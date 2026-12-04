@@ -70,7 +70,7 @@ export const Route = createFileRoute("/wave-a")({
           onPress={() =>
             void run("job", () =>
               finishInBackground(async () => {
-                await new Promise((resolve) => setTimeout(resolve, 5000));
+                await new Promise<void>((resolve) => setTimeout(resolve, 5000));
                 console.log("[wave-a] finishInBackground job completed");
                 return "done";
               }),
