@@ -14,7 +14,7 @@ index 076b0a4412f9eb8220cd201e48ad6e52593ac52e..9c24724efc8203af2b998831cf99a23c
    fun evaluateFile(path: String, sourceURL: String = path): String {
      checkMainThread()
 diff --git a/android/src/main/java/com/margelo/nitroui/runtime/NitroActivity.kt b/android/src/main/java/com/margelo/nitroui/runtime/NitroActivity.kt
-index 33461cb97e2c1076bf875c0edaf46cd4c0bd42f5..6ebdf9c001c7d15aebd05c195adf13ab5a6f564d 100644
+index 33461cb97e2c1076bf875c0edaf46cd4c0bd42f5..110d49b590b56266942f3aba863da717a4dce70a 100644
 --- a/android/src/main/java/com/margelo/nitroui/runtime/NitroActivity.kt
 +++ b/android/src/main/java/com/margelo/nitroui/runtime/NitroActivity.kt
 @@ -44,7 +44,7 @@ open class NitroActivity : AppCompatActivity() {
@@ -56,12 +56,22 @@ index 33461cb97e2c1076bf875c0edaf46cd4c0bd42f5..6ebdf9c001c7d15aebd05c195adf13ab
      val window = HybridApplication.createWindow()
      session.window = window
      window.makeKeyAndVisible()
+@@ -88,7 +88,8 @@ open class NitroActivity : AppCompatActivity() {
+   }
+ 
+   override fun onDestroy() {
+-    session.runtime?.setActive(false)
++    // A finishing Activity leaves a runtime that background work holds running, as headless work does.
++    if (isChangingConfigurations || !NitroRuntimeHost.isRetained) session.runtime?.setActive(false)
+     super.onDestroy()
+     AndroidHost.detach(this, isChangingConfigurations)
+   }
 diff --git a/android/src/main/java/com/margelo/nitroui/runtime/NitroRuntimeHost.kt b/android/src/main/java/com/margelo/nitroui/runtime/NitroRuntimeHost.kt
 new file mode 100644
-index 0000000000000000000000000000000000000000..2ca948ecf65cbf7893542d9fdc22999a01470e97
+index 0000000000000000000000000000000000000000..a17aa2213babfd7ca8892076b508bc65525abe24
 --- /dev/null
 +++ b/android/src/main/java/com/margelo/nitroui/runtime/NitroRuntimeHost.kt
-@@ -0,0 +1,68 @@
+@@ -0,0 +1,91 @@
 +package com.margelo.nitroui.runtime
 +
 +import android.content.Context
@@ -78,6 +88,29 @@ index 0000000000000000000000000000000000000000..2ca948ecf65cbf7893542d9fdc22999a
 +object NitroRuntimeHost {
 +  private const val TAG = "NitroRuntimeHost"
 +  private var current: JSRuntime? = null
++  private var holds = 0
++
++  /** Whether background work, such as a `finishInBackground` job, needs JavaScript to keep running. */
++  val isRetained: Boolean
++    get() {
++      checkMainThread()
++      return holds > 0
++    }
++
++  /**
++   * Keeps the runtime running after its Activity finishes, until [release]. Without it a finished
++   * Activity pauses the runtime, which queues timers and native callbacks until the next Activity.
++   */
++  fun retain() {
++    checkMainThread()
++    holds++
++  }
++
++  /** Ends one [retain]. */
++  fun release() {
++    checkMainThread()
++    if (holds > 0) holds--
++  }
 +
 +  /** The running runtime, or null when none is open. */
 +  val runtime: JSRuntime?
@@ -131,10 +164,10 @@ index 0000000000000000000000000000000000000000..2ca948ecf65cbf7893542d9fdc22999a
 +  }
 +}
 diff --git a/android/src/main/java/com/margelo/nitroui/runtime/NitroSession.kt b/android/src/main/java/com/margelo/nitroui/runtime/NitroSession.kt
-index 4fd4b524135d2d37a247d21af8262fd6403d8e4e..c1dbac69ab66b4d62993d520622671813991bb05 100644
+index 4fd4b524135d2d37a247d21af8262fd6403d8e4e..8d45053fcd5c31d514dfc579a751258310bbdcff 100644
 --- a/android/src/main/java/com/margelo/nitroui/runtime/NitroSession.kt
 +++ b/android/src/main/java/com/margelo/nitroui/runtime/NitroSession.kt
-@@ -4,17 +4,29 @@ import androidx.lifecycle.ViewModel
+@@ -4,17 +4,30 @@ import androidx.lifecycle.ViewModel
  import com.margelo.nitro.renderer.AndroidHost
  import com.margelo.nitro.renderer.HybridWindow
  
@@ -148,6 +181,7 @@ index 4fd4b524135d2d37a247d21af8262fd6403d8e4e..c1dbac69ab66b4d62993d52062267181
  
 +  /** Releases this Activity's window and closes the process's runtime, to restart JavaScript. */
    fun close() {
+-    runtime?.setActive(false)
 +    detach()
 +    NitroRuntimeHost.close()
 +  }
@@ -158,7 +192,8 @@ index 4fd4b524135d2d37a247d21af8262fd6403d8e4e..c1dbac69ab66b4d62993d52062267181
 +   * Activity attaches to it.
 +   */
 +  fun detach() {
-     runtime?.setActive(false)
++    // Background work holding the runtime keeps it running, so its timers and callbacks still fire.
++    if (!NitroRuntimeHost.isRetained) runtime?.setActive(false)
      AndroidHost.clearSession()
 -    runtime?.close()
 -    runtime = null

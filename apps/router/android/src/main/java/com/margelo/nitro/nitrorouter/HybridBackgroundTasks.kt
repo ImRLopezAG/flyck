@@ -215,23 +215,38 @@ internal object FinishRegistry {
 
   private val entries = mutableMapOf<String, Entry>()
 
-  @Synchronized
+  private val main = Handler(Looper.getMainLooper())
+
+  /**
+   * Opens finishing work and holds the process's runtime running until it ends, so finishing the
+   * Activity does not pause the timers and callbacks the work waits on.
+   */
   fun begin(onExpire: () -> Unit): String {
     val token = UUID.randomUUID().toString()
-    entries[token] = Entry(CompletableDeferred(), onExpire)
+    synchronized(this) { entries[token] = Entry(CompletableDeferred(), onExpire) }
+    onMain { NitroRuntimeHost.retain() }
     return token
+  }
+
+  private fun onMain(work: () -> Unit) {
+    if (Looper.myLooper() === Looper.getMainLooper()) work() else main.post(work)
   }
 
   @Synchronized fun done(token: String): CompletableDeferred<Unit>? = entries[token]?.done
 
   fun end(token: String) {
     val entry = synchronized(this) { entries.remove(token) } ?: return
+    onMain { NitroRuntimeHost.release() }
     entry.done.complete(Unit)
   }
 
   fun expire(token: String) {
     val entry = synchronized(this) { entries.remove(token) } ?: return
-    entry.onExpire()
+    // The runtime runs the expiry callback, then may pause with the Activity gone.
+    onMain {
+      entry.onExpire()
+      NitroRuntimeHost.release()
+    }
   }
 }
 

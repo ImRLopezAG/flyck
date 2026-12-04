@@ -57,4 +57,15 @@ describe("router native sources", () => {
     const detach = session.slice(session.indexOf("+  fun detach()"), session.indexOf("onCleared"));
     expect(detach).not.toContain("NitroRuntimeHost.close()");
   });
+
+  it("keep the runtime running after the Activity finishes while finishInBackground work holds it", () => {
+    const patch = read(join(root, "../../patches/nitro-ui-runtime@0.3.0.patch"));
+    // A paused runtime queues timers and callbacks, so the work never ended and its job was lost.
+    expect(patch).toContain("+    if (!NitroRuntimeHost.isRetained) runtime?.setActive(false)");
+    expect(patch).toContain("+    if (isChangingConfigurations || !NitroRuntimeHost.isRetained) session.runtime?.setActive(false)");
+    const source = read(join(kotlinDir, "HybridBackgroundTasks.kt"));
+    const registry = source.slice(source.indexOf("internal object FinishRegistry"), source.indexOf("class FinishWorker"));
+    expect(registry.indexOf("NitroRuntimeHost.retain()")).toBeGreaterThan(registry.indexOf("fun begin"));
+    expect(registry.match(/NitroRuntimeHost\.release\(\)/g)).toHaveLength(2);
+  });
 });
