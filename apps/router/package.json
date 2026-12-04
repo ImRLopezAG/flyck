@@ -3,8 +3,55 @@
   "version": "0.0.0",
   "description": "Mobile-only, file-based router for Nitro UI powered by @tanstack/router-core.",
   "license": "MIT",
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
   "type": "module",
-  "files": ["dist", "README.md", "LICENSE"],
-  "exports": { ".": { "types": "./dist/index.d.ts", "import": "./dist/index.js" } },
-  "devDependencies": { "@nitro-router/ts-config": "workspace:*" }
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./plugin": {
+      "types": "./dist/plugin/index.d.ts",
+      "import": "./dist/plugin/index.js"
+    },
+    "./entry": {
+      "types": "./dist/entry/index.d.ts",
+      "import": "./dist/entry/index.js"
+    }
+  },
+  "scripts": {
+    "build": "vp pack",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vp test run"
+  },
+  "dependencies": {
+    "@tanstack/history": "1.162.5",
+    "@tanstack/router-core": "1.171.39",
+    "@tanstack/router-generator": "1.169.0",
+    "@tanstack/store": "0.11.3"
+  },
+  "devDependencies": {
+    "@nitro-router/ts-config": "workspace:*",
+    "@react-navigation/core": "7.24.0",
+    "@react-navigation/routers": "7.6.5",
+    "@types/node": "24.19.2",
+    "@types/react": "19.3.0",
+    "nitro-ui-core": "0.3.0",
+    "nitro-ui-navigation": "0.3.0",
+    "nitro-ui-renderer": "0.3.0",
+    "react": "19.3.0",
+    "typescript": "7.0.2",
+    "vite-plus": "1.7.0"
+  },
+  "peerDependencies": {
+    "@react-navigation/core": "7.24.0",
+    "nitro-ui-core": "0.3.0",
+    "nitro-ui-navigation": "0.3.0",
+    "nitro-ui-renderer": "0.3.0",
+    "react": "19.3.0"
+  }
 }

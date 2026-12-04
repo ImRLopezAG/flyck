@@ -1,6 +1,10 @@
 {
   "extends": "@nitro-router/ts-config/base.json",
-  "compilerOptions": { "jsx": "react-jsx" },
-  "include": ["src/**/*.ts", "src/**/*.tsx"],
+  "compilerOptions": {
+    "jsx": "react-jsx",
+    "types": ["node"],
+    "lib": ["ES2023"]
+  },
+  "include": ["src/**/*.ts", "src/**/*.tsx", "test/**/*.ts", "test/**/*.tsx"],
   "exclude": ["node_modules", "dist"]
 }
