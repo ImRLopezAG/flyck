@@ -1,0 +1,55 @@
+import { readFileSync } from "node:fs";
+import { parseAst } from "rolldown/parseAst";
+import type { NavigatorKind } from "../router/augment";
+
+/** Route id → the navigator that layout route renders. */
+export type NavigatorMap = Map<string, NavigatorKind>;
+
+const KINDS: readonly string[] = ["stack", "tabs", "split"];
+
+type Node = { type: string; [key: string]: unknown };
+
+/** Visits every object literal in the module looking for a `navigator` property. */
+function* properties(node: unknown): Generator<Node> {
+  if (Array.isArray(node)) {
+    for (const child of node) yield* properties(child);
+    return;
+  }
+  if (typeof node !== "object" || node === null) return;
+  const current = node as Node;
+  if (current.type === "Property") yield current;
+  for (const [key, value] of Object.entries(current)) {
+    if (key !== "type" && typeof value === "object") yield* properties(value);
+  }
+}
+
+/**
+ * Reads a route file's `navigator` option. It must be a string literal, because the tree's
+ * types are generated from it; anything else fails generation naming the file.
+ */
+export function readNavigator(file: string, code = readFileSync(file, "utf8")): NavigatorKind | undefined {
+  if (!code.includes("navigator")) return undefined;
+  const program = parseAst(code, { lang: file.endsWith("x") ? "tsx" : "ts" }, file);
+  for (const property of properties(program.body)) {
+    const key = property.key as Node & { name?: string; value?: unknown };
+    if (key.name !== "navigator" && key.value !== "navigator") continue;
+    const value = property.value as Node & { value?: unknown };
+    if (value.type === "Literal" && typeof value.value === "string" && KINDS.includes(value.value)) {
+      return value.value as NavigatorKind;
+    }
+    throw new Error(
+      `${file}: "navigator" must be the string literal "stack", "tabs" or "split", so the route tree can be typed.`,
+    );
+  }
+  return undefined;
+}
+
+/** The navigator map for every route file the generator found. */
+export function navigatorMap(routesByFile: Map<string, { routeId: string }>): NavigatorMap {
+  const map: NavigatorMap = new Map();
+  for (const [file, { routeId }] of routesByFile) {
+    const navigator = readNavigator(file);
+    if (navigator !== undefined) map.set(routeId, navigator);
+  }
+  return map;
+}

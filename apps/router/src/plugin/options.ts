@@ -1,0 +1,56 @@
+/** The `nitro-router/plugin` options from app.json, with TanStack's file-routing defaults. */
+export interface RouterPluginOptions {
+  /** The folder of route files, relative to the app root. */
+  routesDirectory: string;
+  /** The generated route tree file, relative to the app root. */
+  generatedRouteTree: string;
+  /** Files and folders starting with this prefix are not routes. */
+  routeFileIgnorePrefix: string;
+  /** The module exporting `getRouter`, relative to the generated route tree. */
+  routerEntry: string;
+  /** What the other platform gets for a route that exists on one platform only. */
+  platformRoutes: "notFound" | "error";
+  /** Serves the devtools panel during development. */
+  devtools: boolean | { port?: number };
+}
+
+export const defaultOptions: RouterPluginOptions = {
+  routesDirectory: "src/routes",
+  generatedRouteTree: "src/routeTree.gen.ts",
+  routeFileIgnorePrefix: "-",
+  routerEntry: "./router.tsx",
+  platformRoutes: "notFound",
+  devtools: false,
+};
+
+const stringKeys = ["routesDirectory", "generatedRouteTree", "routeFileIgnorePrefix", "routerEntry"] as const;
+
+/** Validates the JSON options listed with the plugin in app.json and fills in defaults. */
+export function parseOptions(input: unknown): RouterPluginOptions {
+  if (input === undefined || input === null) return { ...defaultOptions };
+  if (typeof input !== "object" || Array.isArray(input)) {
+    throw new Error("nitro-router/plugin options must be an object.");
+  }
+  const options = { ...defaultOptions };
+  for (const [key, value] of Object.entries(input)) {
+    if ((stringKeys as readonly string[]).includes(key)) {
+      if (typeof value !== "string" || value === "") {
+        throw new Error(`nitro-router/plugin option "${key}" must be a non-empty string.`);
+      }
+      options[key as (typeof stringKeys)[number]] = value;
+    } else if (key === "platformRoutes") {
+      if (value !== "notFound" && value !== "error") {
+        throw new Error(`nitro-router/plugin option "platformRoutes" must be "notFound" or "error".`);
+      }
+      options.platformRoutes = value;
+    } else if (key === "devtools") {
+      const valid =
+        typeof value === "boolean" || (typeof value === "object" && value !== null && !Array.isArray(value));
+      if (!valid) throw new Error(`nitro-router/plugin option "devtools" must be true, false or { port }.`);
+      options.devtools = value as RouterPluginOptions["devtools"];
+    } else {
+      throw new Error(`Unknown nitro-router/plugin option "${key}".`);
+    }
+  }
+  return options;
+}

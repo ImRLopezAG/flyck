@@ -1,0 +1,124 @@
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, unlinkSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { Generator, getConfig } from "@tanstack/router-generator";
+import { rolldown } from "rolldown";
+import { afterEach, beforeEach, describe, expect, test } from "vite-plus/test";
+import { createRouteGenerator } from "./generate";
+import nitroRouter from "./index";
+import { defaultOptions, parseOptions } from "./options";
+
+const fixture = join(import.meta.dirname, "__fixtures__/basic");
+let root: string;
+const tree = () => readFileSync(join(root, "src/routeTree.gen.ts"), "utf8");
+const routes = (path: string) => join(root, "src/routes", path);
+
+beforeEach(() => {
+  root = mkdtempSync(join(tmpdir(), "nitro-router-gen-"));
+  cpSync(fixture, root, { recursive: true });
+});
+afterEach(() => rmSync(root, { recursive: true, force: true }));
+
+test("the pinned generator's own output stays as recorded", async () => {
+  const config = getConfig({ routesDirectory: "src/routes", generatedRouteTree: "src/routeTree.gen.ts" }, root);
+  await new Generator({ config, root, writeRouteFiles: false }).run();
+  await expect(tree()).toMatchFileSnapshot("__snapshots__/generator-raw.ts.snap");
+});
+
+describe("route tree generation", () => {
+  test("generates a tree with no @tanstack/react-router import anywhere", async () => {
+    await createRouteGenerator(root, defaultOptions).run();
+    expect(tree()).not.toContain("@tanstack/react-router");
+    expect(tree()).toContain("declare module 'nitro-router'");
+    await expect(tree()).toMatchFileSnapshot("__snapshots__/route-tree.ts.snap");
+  });
+
+  test("the footer registers only the router, typed from the configured routerEntry", async () => {
+    await createRouteGenerator(root, { ...defaultOptions, routerEntry: "./app/router.tsx" }).run();
+    expect(tree()).toContain("import type { getRouter } from './app/router'");
+    const register = tree().match(/interface Register \{([^}]*)\}/)![1]!;
+    expect(register.trim()).toBe("router: Awaited<ReturnType<typeof getRouter>>");
+  });
+
+  test("the footer maps each layout route to its navigator", async () => {
+    await createRouteGenerator(root, defaultOptions).run();
+    expect(tree()).toMatch(/interface RouteNavigators \{\s*'\/_tabs': 'tabs'\s*\}/);
+  });
+
+  test("adding and deleting route files regenerates the tree", async () => {
+    const generator = createRouteGenerator(root, defaultOptions);
+    await generator.run();
+    writeFileSync(
+      routes("about.tsx"),
+      'import { createFileRoute } from "nitro-router";\nexport const Route = createFileRoute("/about")({});\n',
+    );
+    await generator.run({ type: "create", path: routes("about.tsx") });
+    expect(tree()).toContain("'/about'");
+    unlinkSync(routes("about.tsx"));
+    await generator.run({ type: "delete", path: routes("about.tsx") });
+    expect(tree()).not.toContain("'/about'");
+  });
+
+  test("route files stay byte-identical and the tree is not rewritten on a second run", async () => {
+    const generator = createRouteGenerator(root, defaultOptions);
+    const before = readFileSync(routes("notes/$id.tsx"), "utf8");
+    await generator.run();
+    const written = statSync(join(root, "src/routeTree.gen.ts")).mtimeMs;
+    await generator.run();
+    expect(readFileSync(routes("notes/$id.tsx"), "utf8")).toBe(before);
+    expect(statSync(join(root, "src/routeTree.gen.ts")).mtimeMs).toBe(written);
+  });
+
+  test("a new empty route file is scaffolded importing from nitro-router", async () => {
+    const generator = createRouteGenerator(root, defaultOptions);
+    await generator.run();
+    mkdirSync(routes("settings"));
+    writeFileSync(routes("settings/index.tsx"), "");
+    await generator.run({ type: "create", path: routes("settings/index.tsx") });
+    const scaffold = readFileSync(routes("settings/index.tsx"), "utf8");
+    expect(scaffold).toContain('import { createFileRoute } from "nitro-router";');
+    expect(scaffold).toContain('createFileRoute("/settings/")');
+    expect(tree()).toContain("'/settings/'");
+  });
+
+  test("a navigator that is not a string literal fails naming the file", async () => {
+    writeFileSync(
+      routes("_tabs.tsx"),
+      'import { createFileRoute } from "nitro-router";\nconst kind = "tabs";\nexport const Route = createFileRoute("/_tabs")({ navigator: kind });\n',
+    );
+    await expect(createRouteGenerator(root, defaultOptions).run()).rejects.toThrow(
+      /_tabs\.tsx: "navigator" must be the string literal/,
+    );
+  });
+});
+
+describe("plugin options", () => {
+  test("defaults match TanStack's file routing", () => {
+    expect(parseOptions(undefined)).toMatchObject({
+      routesDirectory: "src/routes",
+      generatedRouteTree: "src/routeTree.gen.ts",
+      routeFileIgnorePrefix: "-",
+      platformRoutes: "notFound",
+    });
+  });
+
+  test("an unknown option key fails naming the key", () => {
+    expect(() => parseOptions({ routeDir: "x" })).toThrow('Unknown nitro-router/plugin option "routeDir"');
+  });
+});
+
+test("router-core's isServer resolves to the client module, even under node conditions", async () => {
+  const plugins = nitroRouter({ root, platform: "ios", mode: "production" }, {}).filter(
+    (plugin) => plugin.name === "nitro-router:client-mode",
+  );
+  const build = await rolldown({
+    input: join(import.meta.dirname, "__fixtures__/isServer.ts"),
+    cwd: import.meta.dirname,
+    plugins,
+    platform: "neutral",
+    resolve: { conditionNames: ["node", "import"] },
+  });
+  const { output } = await build.generate({ format: "esm" });
+  expect(output[0].code).toMatch(/isServer_default = false;/);
+  expect(output[0].code).not.toContain("load-server");
+});

@@ -5,8 +5,10 @@
     "types": ["node"],
     "lib": ["ES2023"],
     "exactOptionalPropertyTypes": false,
-    "paths": { "nitro-router/env": ["./src/env.ts"] }
+    "paths": {
+      "nitro-router/env": ["./src/env.ts"]
+    }
   },
   "include": ["src/**/*.ts", "src/**/*.tsx", "test/**/*.ts", "test/**/*.tsx"],
-  "exclude": ["node_modules", "dist", "src/plugin/devtools/panel/**"]
+  "exclude": ["node_modules", "dist", "src/plugin/devtools/panel/**", "src/plugin/__fixtures__/basic/**"]
 }

@@ -1,4 +1,14 @@
 {
   "name": "SyncLab",
-  "modules": ["Modules/*", "node_modules/nitro-ui-glass"]
+  "modules": ["Modules/*", "node_modules/nitro-ui-glass"],
+  "bundler": {
+    "plugins": [
+      [
+        "nitro-router/plugin",
+        {
+          "devtools": true
+        }
+      ]
+    ]
+  }
 }

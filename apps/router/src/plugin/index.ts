@@ -1,13 +1,50 @@
+import { dirname, join } from "node:path";
 import type { Plugin } from "rolldown";
 import { devtoolsPlugin, type DevtoolsPluginContext } from "./devtools";
+import { createRouteGenerator } from "./generate";
+import { parseOptions } from "./options";
 
-export interface NitroRouterPluginOptions {
-  /** Serves the devtools panel during development. */
-  devtools?: boolean | { port?: number };
+export type { RouterPluginOptions } from "./options";
+
+const IS_SERVER = "@tanstack/router-core/isServer";
+
+/**
+ * Router-core picks its server build under `node`, `bun` or `worker` conditions and its
+ * development build leaves `isServer` undefined, so a navigate could do nothing. Nitro UI apps are
+ * always clients, so the module always resolves to the client build.
+ */
+function clientModePlugin(): Plugin {
+  return {
+    name: "nitro-router:client-mode",
+    async resolveId(source, importer) {
+      if (source !== IS_SERVER) return null;
+      const manifest = await this.resolve("@tanstack/router-core/package.json", importer, { skipSelf: true });
+      if (manifest === null) return null;
+      return join(dirname(manifest.id), "dist/esm/isServer/client.js");
+    },
+  };
+}
+
+/** Generates the route tree on build start and again whenever a route file changes. */
+function routeTreePlugin(root: string, options: ReturnType<typeof parseOptions>): Plugin {
+  const generator = createRouteGenerator(root, options);
+  return {
+    name: "nitro-router:route-tree",
+    async buildStart() {
+      await generator.run();
+      this.addWatchFile(generator.routesDirectory);
+    },
+    async watchChange(id, change) {
+      if (!generator.isRouteFile(id)) return;
+      await generator.run({ type: change.event, path: id });
+    },
+  };
 }
 
 /** The `nitro-router/plugin` bundler plugin, listed in app.json's `bundler.plugins`. */
-export default function nitroRouter(context: DevtoolsPluginContext, options?: NitroRouterPluginOptions): Plugin[] {
-  const devtools = options?.devtools;
-  return devtools ? [devtoolsPlugin(context, devtools === true ? {} : devtools)] : [];
+export default function nitroRouter(context: DevtoolsPluginContext, input?: unknown): Plugin[] {
+  const options = parseOptions(input);
+  const plugins = [clientModePlugin(), routeTreePlugin(context.root, options)];
+  if (options.devtools) plugins.push(devtoolsPlugin(context, options.devtools === true ? {} : options.devtools));
+  return plugins;
 }

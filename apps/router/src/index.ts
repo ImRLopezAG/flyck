@@ -29,7 +29,9 @@ export type {
   NotFoundRouteComponent,
   Presentation,
   RouteComponent,
+  RouteNavigators,
   ScreenOptions,
 } from "./router/augment";
 export type { Register, RegisteredRouter } from "./router/register";
+export type { FileRoutesByPath } from "@tanstack/router-core";
 export { defer, isNotFound, isRedirect, notFound, redirect } from "@tanstack/router-core";

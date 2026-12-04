@@ -23,6 +23,12 @@ export type RouteComponent = ComponentType;
 export type ErrorRouteComponent = ComponentType<{ error: unknown; reset: () => void }>;
 export type NotFoundRouteComponent = ComponentType<{ data?: unknown }>;
 
+/**
+ * Route id → the navigator that layout route renders. The generated route tree fills it in,
+ * and screen options are typed from it.
+ */
+export interface RouteNavigators {}
+
 /** Native screen events, alongside TanStack's `onEnter`, `onStay` and `onLeave`. */
 export interface NativeRouteEvents {
   onFocus?: () => void;
