@@ -1,33 +1,54 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
+
+// Nitro UI's networking WebSocket: listener registration instead of `on*` properties.
+const { FakeSocket } = vi.hoisted(() => {
+  class FakeSocket {
+    static last: FakeSocket | undefined;
+    sent: string[] = [];
+    closed = false;
+    private opened: (() => void)[] = [];
+    private closedListeners: (() => void)[] = [];
+    constructor(public url: string) {
+      FakeSocket.last = this;
+    }
+    addOnOpenedListener(listener: () => void) {
+      this.opened.push(listener);
+      return { remove: () => (this.opened = this.opened.filter((l) => l !== listener)) };
+    }
+    addOnClosedListener(listener: () => void) {
+      this.closedListeners.push(listener);
+      return { remove: () => (this.closedListeners = this.closedListeners.filter((l) => l !== listener)) };
+    }
+    addOnErrorListener() {
+      return { remove() {} };
+    }
+    addOnMessageReceivedListener() {
+      return { remove() {} };
+    }
+    async send(data: string) {
+      this.sent.push(data);
+    }
+    close() {
+      this.closed = true;
+    }
+    open() {
+      for (const listener of this.opened) listener();
+    }
+    drop() {
+      for (const listener of this.closedListeners) listener();
+    }
+    snapshots(): DevtoolsSnapshot[] {
+      return this.sent.map((data) => JSON.parse(data).snapshot);
+    }
+  }
+  return { FakeSocket };
+});
+
+vi.mock("nitro-networking", () => ({ WebSocket: FakeSocket }));
 import { createOutletTree } from "../history/outletHistory";
 import { NATIVE_KEY_PARAM } from "../native/reconciler";
 import { connectDevtools, DEFAULT_DEVTOOLS_PORT } from "./client";
 import type { DevtoolsSnapshot } from "./model";
-
-class FakeSocket {
-  static last: FakeSocket | undefined;
-  readyState = 0;
-  sent: string[] = [];
-  onopen: (() => void) | null = null;
-  onclose: (() => void) | null = null;
-  onerror: (() => void) | null = null;
-  constructor(public url: string) {
-    FakeSocket.last = this;
-  }
-  send(data: string) {
-    this.sent.push(data);
-  }
-  close() {
-    this.readyState = 3;
-  }
-  open() {
-    this.readyState = 1;
-    this.onopen?.();
-  }
-  snapshots(): DevtoolsSnapshot[] {
-    return this.sent.map((data) => JSON.parse(data).snapshot);
-  }
-}
 
 function createTree() {
   return createOutletTree({
@@ -39,14 +60,22 @@ function createTree() {
 describe("connectDevtools", () => {
   beforeEach(() => {
     vi.stubGlobal("__DEV__", true);
-    vi.stubGlobal("WebSocket", FakeSocket);
+    // What nitro-router/plugin defines when `devtools` is on.
+    vi.stubGlobal("__NITRO_ROUTER_DEVTOOLS_PORT__", DEFAULT_DEVTOOLS_PORT);
   });
   afterEach(() => {
     vi.unstubAllGlobals();
     FakeSocket.last = undefined;
   });
 
-  it("connects to the bus on localhost by default", () => {
+  it("stays off when the plugin did not turn devtools on", () => {
+    vi.stubGlobal("__NITRO_ROUTER_DEVTOOLS_PORT__", undefined);
+    const devtools = connectDevtools({ windowId: "main", tree: createTree(), layout: { kind: "stack", outlet: "a" } });
+    expect(FakeSocket.last).toBeUndefined();
+    devtools.dispose();
+  });
+
+  it("connects to the bus on the plugin's port", () => {
     const devtools = connectDevtools({ windowId: "main", tree: createTree(), layout: { kind: "stack", outlet: "a" } });
     expect(FakeSocket.last?.url).toBe(`ws://127.0.0.1:${DEFAULT_DEVTOOLS_PORT}/__nitro-router/bus?role=app`);
     devtools.dispose();
@@ -79,7 +108,7 @@ describe("connectDevtools", () => {
     const count = socket.sent.length;
     tree.history().push("/a/other");
     expect(socket.sent.length).toBe(count);
-    expect(socket.readyState).toBe(3);
+    expect(socket.closed).toBe(true);
   });
 
   it("does nothing when __DEV__ is false", () => {

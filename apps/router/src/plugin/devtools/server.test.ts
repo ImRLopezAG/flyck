@@ -95,6 +95,16 @@ describe("devtools server", () => {
     expect(result).not.toBe("open");
   });
 
+  it("a second build on the same port warns and keeps building", async () => {
+    const second = spawn("bun", [fixture, String(port)]);
+    let text = "";
+    second.stdout.on("data", (chunk) => (text += chunk));
+    second.stderr.on("data", (chunk) => (text += chunk));
+    await until(() => text.includes("ready"));
+    second.kill();
+    expect(text).toContain(`nitro-router devtools not started on port ${port}`);
+  });
+
   it("stops when the watcher closes", async () => {
     server.stdin.end();
     await waitFor("closed");

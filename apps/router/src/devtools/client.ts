@@ -1,12 +1,18 @@
 import type { OutletTree } from "../history/outletHistory";
 import { visibleNativeKeys, type NativeLayout, type NativeState } from "../native/reconciler";
 import type { DevtoolsSnapshot } from "./model";
+import { openBusSocket, type BusSocket } from "./socket";
 
 /** Defined by the bundler: true in development, false in release builds, which drop this client. */
 declare const __DEV__: boolean;
 
-/** The port the plugin's devtools server listens on unless configured otherwise. */
-export const DEFAULT_DEVTOOLS_PORT = 8790;
+/**
+ * Defined by nitro-router/plugin as its devtools server's port when `devtools` is on; undefined
+ * otherwise, so an app without the panel never opens a socket.
+ */
+declare const __NITRO_ROUTER_DEVTOOLS_PORT__: number | undefined;
+
+export { DEFAULT_DEVTOOLS_PORT } from "./port";
 
 export interface DevtoolsClientOptions {
   /** Names this window in the panel. */
@@ -28,10 +34,12 @@ const inactive: DevtoolsClient = { reportNative() {}, dispose() {} };
 /** Streams a window's outlet tree and native state to the devtools panel during development. */
 export function connectDevtools(options: DevtoolsClientOptions): DevtoolsClient {
   if (!__DEV__) return inactive;
+  const port = typeof __NITRO_ROUTER_DEVTOOLS_PORT__ === "number" ? __NITRO_ROUTER_DEVTOOLS_PORT__ : undefined;
+  if (options.url === undefined && port === undefined) return inactive;
   const { windowId, tree, layout } = options;
-  const url = options.url ?? `ws://127.0.0.1:${DEFAULT_DEVTOOLS_PORT}/__nitro-router/bus?role=app`;
+  const url = options.url ?? `ws://127.0.0.1:${port}/__nitro-router/bus?role=app`;
   let actual: NativeState | undefined;
-  let socket: WebSocket | undefined;
+  let socket: BusSocket | undefined;
   let disposed = false;
   let retry: ReturnType<typeof setTimeout> | undefined;
 
@@ -47,18 +55,18 @@ export function connectDevtools(options: DevtoolsClientOptions): DevtoolsClient 
   }
 
   function publish() {
-    if (socket?.readyState !== 1) return;
+    if (socket?.open !== true) return;
     socket.send(JSON.stringify({ type: "snapshot", snapshot: current() }));
   }
 
   function connect() {
-    const next = new WebSocket(url);
+    const next = openBusSocket(url, {
+      onOpen: publish,
+      onClose: () => {
+        if (!disposed && socket === next) retry = setTimeout(connect, 2000);
+      },
+    });
     socket = next;
-    next.onopen = publish;
-    next.onerror = () => {};
-    next.onclose = () => {
-      if (!disposed && socket === next) retry = setTimeout(connect, 2000);
-    };
   }
 
   connect();

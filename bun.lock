@@ -34,6 +34,7 @@
         "@types/node": "24.19.2",
         "@types/react": "19.3.0",
         "@types/react-dom": "19.2.3",
+        "nitro-networking": "0.3.0",
         "nitro-ui-core": "0.3.0",
         "nitro-ui-navigation": "0.3.0",
         "nitro-ui-renderer": "0.3.0",
@@ -45,6 +46,7 @@
       },
       "peerDependencies": {
         "@react-navigation/core": "7.24.0",
+        "nitro-networking": "0.3.0",
         "nitro-ui-core": "0.3.0",
         "nitro-ui-navigation": "0.3.0",
         "nitro-ui-renderer": "0.3.0",
@@ -56,6 +58,7 @@
       "dependencies": {
         "@react-navigation/core": "7.24.0",
         "@tanstack/router-core": "1.171.39",
+        "nitro-networking": "0.3.0",
         "nitro-router": "workspace:*",
         "nitro-ui-cli": "0.3.0",
         "nitro-ui-core": "0.3.0",

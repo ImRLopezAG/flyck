@@ -1,5 +1,5 @@
 import type { Plugin } from "rolldown";
-import { DEFAULT_DEVTOOLS_PORT } from "../../devtools/client";
+import { DEFAULT_DEVTOOLS_PORT } from "../../devtools/port";
 
 export interface DevtoolsPluginContext {
   root: string;
@@ -150,11 +150,22 @@ export function devtoolsPlugin(context: DevtoolsPluginContext, options: Devtools
 
   return {
     name,
+    // Tells the app-side client where the bus is; without it the client stays off.
+    options(input) {
+      const transform = (input.transform ??= {});
+      transform.define = { ...transform.define, __NITRO_ROUTER_DEVTOOLS_PORT__: String(port) };
+    },
     async buildStart() {
       if (server !== undefined) return;
       const bun = (globalThis as { Bun?: BunRuntime }).Bun;
       if (bun === undefined) throw new Error("The nitro-router devtools server needs the Bun runtime.");
-      server = startServer(bun, port);
+      try {
+        server = startServer(bun, port);
+      } catch (error) {
+        // Another build, such as the running dev server, already hosts the panel on this port.
+        this.warn(`nitro-router devtools not started on port ${port}: ${(error as Error).message}`);
+        return;
+      }
       process.on("exit", stopOnExit);
     },
     async closeBundle() {
