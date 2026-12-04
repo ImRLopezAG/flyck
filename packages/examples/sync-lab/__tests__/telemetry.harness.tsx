@@ -1,11 +1,13 @@
 import { describe, expect, it } from "nitro-ui-harness";
 import { Text } from "nitro-ui-renderer";
 import { createRootRoute, createRoute } from "nitro-router";
-import { createTelemetry, type TelemetryEvent } from "../../../../apps/router/src/telemetry/index";
+import { createTelemetry, type TelemetryEvent } from "../../../../apps/router/dist/telemetry/index.js";
 import { renderRouter } from "nitro-router/testing";
 import { MMKV } from "nitro-mmkv";
 
-// Import the source entry so this isolated harness can enable telemetry independently of the lab app root.
+// Import the built entry directly: the lab root declares no telemetry, so the bundler plugin turns
+// `nitro-router/telemetry` into a no-op, and the source entry would register its instrumentation
+// in a separate copy of the router modules that `renderRouter` (built `nitro-router`) never sees.
 // This explicitly verifies native persistence, consent and route identity without a vendor SDK.
 describe("telemetry native queue", () => {
   it("holds an offline queue across a client restart and sends after consent and reconnect", async () => {
