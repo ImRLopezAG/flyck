@@ -1,0 +1,3 @@
+// CMake links the SDK, while AGP must also package its prebuilt shared library.
+def sdkLibraries = new File(buildscript.sourceFile.parentFile, "../vendor/libs/android")
+android.sourceSets.main.jniLibs.srcDir(sdkLibraries)

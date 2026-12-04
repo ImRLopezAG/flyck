@@ -24,6 +24,10 @@ export default defineConfig({
       // tasks — begin
       "src/tasks/index.ts",
       // tasks — end
+      // db — begin
+      "src/db/index.ts",
+      "src/plugin/db.ts",
+      // db — end
     ],
     root: "src",
     unbundle: false,

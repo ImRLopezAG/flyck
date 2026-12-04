@@ -12,8 +12,12 @@
   },
   "dependencies": {
     "@nitro-router/splash": "workspace:*",
+    "@nitro-router/turso": "workspace:*",
     "@react-navigation/core": "7.24.0",
+    "@tanstack/db": "1.0.0-rc.1.7",
     "@tanstack/router-core": "1.171.39",
+    "drizzle-orm": "1.0.0-rc.6",
+    "nitro-mmkv": "0.3.0",
     "nitro-networking": "0.3.0",
     "nitro-router": "workspace:*",
     "nitro-ui-cli": "0.3.0",

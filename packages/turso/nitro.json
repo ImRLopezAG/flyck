@@ -1,0 +1,8 @@
+{
+  "$schema": "https://nitro.margelo.com/nitro.schema.json",
+  "environment": "bare",
+  "cxxNamespace": ["turso"],
+  "apple": { "moduleName": "NitroRouterTurso" },
+  "android": { "namespace": ["turso"], "cxxLibName": "NitroRouterTurso" },
+  "ignorePaths": ["**/node_modules", "**/.build"]
+}
