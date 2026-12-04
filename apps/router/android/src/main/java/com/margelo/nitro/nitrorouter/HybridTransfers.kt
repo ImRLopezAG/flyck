@@ -23,7 +23,7 @@ import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
 
-/** Keeps each transfer result in shared preferences until JavaScript receives it. */
+/** Keeps each transfer result in shared preferences until JavaScript acknowledges it. */
 internal object TransferStore {
   private const val PREFERENCES = "nitro-router.transfers"
   private const val KEPT = "kept"
@@ -35,20 +35,26 @@ internal object TransferStore {
     listener = next
     val preferences = context.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE)
     val kept = JSONArray(preferences.getString(KEPT, "[]"))
-    preferences.edit().remove(KEPT).apply()
     for (index in 0 until kept.length()) next(result(kept.getJSONObject(index)))
   }
 
   @Synchronized
   fun finish(context: Context, json: JSONObject) {
-    val current = listener
-    if (current != null) {
-      main.post { current(result(json)) }
-      return
-    }
     val preferences = context.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE)
     val kept = JSONArray(preferences.getString(KEPT, "[]")).put(json)
-    preferences.edit().putString(KEPT, kept.toString()).apply()
+    preferences.edit().putString(KEPT, kept.toString()).commit()
+    val current = listener ?: return
+    main.post { current(result(json)) }
+  }
+
+  /** Forgets the kept results of [id], once an app subscriber received them. */
+  @Synchronized
+  fun acknowledge(context: Context, id: String) {
+    val preferences = context.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE)
+    val kept = JSONArray(preferences.getString(KEPT, "[]"))
+    val rest = JSONArray()
+    for (index in 0 until kept.length()) kept.getJSONObject(index).let { if (it.getString("id") != id) rest.put(it) }
+    preferences.edit().putString(KEPT, rest.toString()).commit()
   }
 
   private fun result(json: JSONObject) =
@@ -94,6 +100,8 @@ class HybridTransfers : HybridTransfersSpec() {
   override fun setListener(listener: Callback<(result: TransferResult) -> Unit>) {
     TransferStore.setListener(AppContext.value) { result -> listener.callAndForget(result) }
   }
+
+  override fun acknowledge(id: String) = TransferStore.acknowledge(AppContext.value, id)
 
   companion object : HybridTransfersSpec.Companion {
     override fun constructor() = HybridTransfers()

@@ -8,6 +8,7 @@ export interface NativeTransfers {
   start(request: TransferRequest): void;
   cancel(id: string): void;
   setListener(listener: (result: TransferResult) => void): void;
+  acknowledge(id: string): void;
 }
 
 /**
@@ -43,11 +44,16 @@ export interface BackgroundTransfers {
 export function createTransfers(native: NativeTransfers | undefined): BackgroundTransfers {
   const listeners = new Set<(result: TransferResult) => void>();
   // Results that arrive before the app's first listener, such as those kept from a past launch.
-  let early: TransferResult[] | undefined = [];
-  // Set at once: the native side then hands over results it kept, which wait here for a listener.
-  native?.setListener((result) => {
-    if (early !== undefined) early.push(result);
+  // Native keeps each one durably until a subscriber received it and it is acknowledged, so a
+  // headless launch that never subscribes does not lose them.
+  let early: TransferResult[] = [];
+  const deliver = (result: TransferResult) => {
     for (const listener of listeners) listener(result);
+    native?.acknowledge(result.id);
+  };
+  native?.setListener((result) => {
+    if (listeners.size === 0) early.push(result);
+    else deliver(result);
   });
   const start = (kind: TransferRequest["kind"], options: TransferOptions, method: string) => {
     if (native === undefined) throw new Error("nitro-router: background transfers need the native module.");
@@ -70,8 +76,11 @@ export function createTransfers(native: NativeTransfers | undefined): Background
     onComplete(listener) {
       listeners.add(listener);
       const pending = early;
-      early = undefined;
-      for (const result of pending ?? []) listener(result);
+      early = [];
+      for (const result of pending) {
+        listener(result);
+        native?.acknowledge(result.id);
+      }
       return () => void listeners.delete(listener);
     },
   };

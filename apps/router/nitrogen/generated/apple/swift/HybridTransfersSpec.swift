@@ -19,6 +19,7 @@ public protocol HybridTransfersSpec_protocol: HybridTransfersSpec_base, HybridOb
   func start(request: TransferRequest) throws -> Void
   func cancel(id: String) throws -> Void
   func setListener(listener: any Callback<(/* result */ TransferResult), Void>) throws -> Void
+  func acknowledge(id: String) throws -> Void
 
   // Static Properties
 

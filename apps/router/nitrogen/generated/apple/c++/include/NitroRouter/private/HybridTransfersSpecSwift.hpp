@@ -60,6 +60,7 @@ namespace margelo::nitro::nitrorouter {
     void start(const ::NitroRouter::TransferRequest& request);
     void cancel(const swift::String& id);
     void setListener(const Callback<void(const ::NitroRouter::TransferResult&)>& listener);
+    void acknowledge(const swift::String& id);
     // Constructor
     static ::NitroRouter::HybridTransfersSpec_cxx constructor();
 

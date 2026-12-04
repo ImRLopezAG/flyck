@@ -57,16 +57,22 @@ final class TransferStore: NSObject, URLSessionDownloadDelegate {
     }
   }
 
-  /// Receives every result, starting with those kept from before.
+  /// Receives every result, starting with those kept from before. Results stay kept until acknowledged.
   func setListener(_ listener: @escaping (TransferResult) -> Void) {
     lock.lock()
     self.listener = listener
     let kept = Self.readKept()
-    Self.writeKept([])
     lock.unlock()
     // Touching the session reconnects it, so transfers that finished meanwhile report in.
     _ = session
     for result in kept { listener(Self.result(result)) }
+  }
+
+  /// Forgets the kept results of `id`, once an app subscriber received them.
+  func acknowledge(_ id: String) {
+    lock.lock()
+    Self.writeKept(Self.readKept().filter { $0["id"] as? String != id })
+    lock.unlock()
   }
 
   /// Called when iOS relaunches the app for the session's events.
@@ -108,7 +114,7 @@ final class TransferStore: NSObject, URLSessionDownloadDelegate {
     ]
     lock.lock()
     let listener = self.listener
-    if listener == nil { Self.writeKept(Self.readKept() + [kept]) }
+    Self.writeKept(Self.readKept() + [kept])
     lock.unlock()
     if let listener { DispatchQueue.main.async { listener(Self.result(kept)) } }
   }
@@ -193,5 +199,9 @@ final class HybridTransfers: HybridTransfersSpec {
     TransferStore.shared.setListener { result in
       do { try listener.callSync(result) } catch { UIErrorHandler.report(error) }
     }
+  }
+
+  func acknowledge(id: String) throws {
+    TransferStore.shared.acknowledge(id)
   }
 }

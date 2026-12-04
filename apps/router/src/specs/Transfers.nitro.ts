@@ -30,8 +30,8 @@ export interface TransferResult {
 
 /**
  * Background transfers: a background `URLSession` on iOS and WorkManager on Android. Results
- * are kept until JavaScript receives them, so those that finished while the app was not
- * running arrive when it sets its listener at the next launch.
+ * are kept durably until JavaScript acknowledges them, so those that finished while the app
+ * was not running (or during a headless launch with no subscriber) arrive at a later launch.
  */
 @Android({
   language: "kotlin",
@@ -47,4 +47,6 @@ export declare class Transfers extends HybridObject {
   cancel(id: string): void;
   /** Receives each result, starting with those kept from before. */
   setListener(listener: (result: TransferResult) => void): void;
+  /** Forgets the kept results of `id`, once an app subscriber received them. */
+  acknowledge(id: string): void;
 }

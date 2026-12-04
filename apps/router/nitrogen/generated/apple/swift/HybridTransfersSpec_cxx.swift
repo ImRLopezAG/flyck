@@ -156,6 +156,15 @@ public final class HybridTransfersSpec_cxx {
     }
   }
 
+  public final func acknowledge(id: String) -> bridge.Result_void {
+    do {
+      try __implementation.acknowledge(id: id)
+      return bridge.Result_void.withValue()
+    } catch {
+      return bridge.Result_void.withError(error.toCpp())
+    }
+  }
+
   // Constructor
 
   public class func constructor() -> bridge.Result_void_ {

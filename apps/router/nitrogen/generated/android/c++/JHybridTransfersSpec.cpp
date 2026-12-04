@@ -30,6 +30,7 @@ namespace margelo::nitro::nitrorouter {
       clazz.registerHybridMethod("start", &JHybridTransfersSpec::start);
       clazz.registerHybridMethod("cancel", &JHybridTransfersSpec::cancel);
       clazz.registerHybridMethod("setListener", &JHybridTransfersSpec::setListener);
+      clazz.registerHybridMethod("acknowledge", &JHybridTransfersSpec::acknowledge);
       clazz.registerHybridConstructor(&JHybridTransfersSpec::constructor);
     });
     return hybridClass;
@@ -83,6 +84,10 @@ namespace margelo::nitro::nitrorouter {
   void JHybridTransfersSpec::setListener(const jni::local_ref<JCallback<margelo::nitro::nitrorouter::JCallback_void_TransferResult::JavaPart>>& listener) {
     static const auto __method = CxxPart::getClass()->getNonvirtualMethod<void(jni::alias_ref<JCallback<margelo::nitro::nitrorouter::JCallback_void_TransferResult::JavaPart>> /* listener */)>("setListener");
     __method(_javaPart, CxxPart::getClass(), listener);
+  }
+  void JHybridTransfersSpec::acknowledge(const jni::local_ref<jni::JString>& id) {
+    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<void(jni::alias_ref<jni::JString> /* id */)>("acknowledge");
+    __method(_javaPart, CxxPart::getClass(), id);
   }
 
 } // namespace margelo::nitro::nitrorouter

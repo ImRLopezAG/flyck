@@ -43,6 +43,13 @@ namespace margelo::nitro::nitrorouter {
     }
   }
 
+  void HybridTransfersSpecSwift::acknowledge(const swift::String& id) {
+    auto __result = _swiftPart.acknowledge(id);
+    if (__result.hasError()) [[unlikely]] {
+      std::rethrow_exception(__result.error());
+    }
+  }
+
   // Constructor
 
   ::NitroRouter::HybridTransfersSpec_cxx HybridTransfersSpecSwift::constructor() {
@@ -58,6 +65,7 @@ namespace margelo::nitro::nitrorouter {
       clazz.registerHybridMethod("start", &HybridTransfersSpecSwift::start);
       clazz.registerHybridMethod("cancel", &HybridTransfersSpecSwift::cancel);
       clazz.registerHybridMethod("setListener", &HybridTransfersSpecSwift::setListener);
+      clazz.registerHybridMethod("acknowledge", &HybridTransfersSpecSwift::acknowledge);
       clazz.registerHybridConstructor(&HybridTransfersSpecSwift::constructor);
     });
     return hybridClass;

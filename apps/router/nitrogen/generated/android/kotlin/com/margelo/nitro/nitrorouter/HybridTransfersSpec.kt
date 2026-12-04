@@ -43,6 +43,10 @@ abstract class HybridTransfersSpec: HybridObject() {
   @Keep
   abstract fun setListener(listener: Callback<(result: TransferResult) -> Unit>): Unit
 
+  @DoNotStrip
+  @Keep
+  abstract fun acknowledge(id: String): Unit
+
   // Default implementation of `HybridObject.toString()`
   override fun toString(): String {
     return "[HybridObject Transfers]"

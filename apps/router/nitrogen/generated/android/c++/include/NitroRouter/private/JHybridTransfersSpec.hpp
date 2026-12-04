@@ -75,6 +75,7 @@ namespace margelo::nitro::nitrorouter {
     void start(const jni::local_ref<JTransferRequest>& request);
     void cancel(const jni::local_ref<jni::JString>& id);
     void setListener(const jni::local_ref<JCallback<margelo::nitro::nitrorouter::JCallback_void_TransferResult::JavaPart>>& listener);
+    void acknowledge(const jni::local_ref<jni::JString>& id);
 
   public:
     // Constructor and static members

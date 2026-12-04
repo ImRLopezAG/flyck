@@ -92,13 +92,15 @@ describe("finishInBackground", () => {
 describe("transfers", () => {
   function fakeTransfers() {
     const started: unknown[] = [];
+    const acknowledged: string[] = [];
     let listener: (result: TransferResult) => void = () => {};
     const native: NativeTransfers = {
       start: (request) => void started.push(request),
       cancel: () => {},
       setListener: (next) => void (listener = next),
+      acknowledge: (id) => void acknowledged.push(id),
     };
-    return { native, started, deliver: (result: TransferResult) => listener(result) };
+    return { native, started, acknowledged, deliver: (result: TransferResult) => listener(result) };
   }
 
   test("starts a download with its headers, and a POST upload by default", () => {
@@ -151,5 +153,19 @@ describe("transfers", () => {
     const seen: string[] = [];
     transfers.onComplete((result) => seen.push(result.id));
     expect(seen).toEqual(["early"]);
+  });
+
+  test("acknowledges a result only once an app subscriber received it", () => {
+    const fake = fakeTransfers();
+    const transfers = createTransfers(fake.native);
+    // A headless launch: results arrive, nobody subscribes, nothing is acknowledged.
+    fake.deliver({ id: "kept", kind: "download", ok: true, status: 200, file: "/tmp/k" });
+    expect(fake.acknowledged).toEqual([]);
+    const seen: string[] = [];
+    transfers.onComplete((result) => seen.push(result.id));
+    expect(fake.acknowledged).toEqual(["kept"]);
+    fake.deliver({ id: "live", kind: "download", ok: true, status: 200, file: "/tmp/l" });
+    expect(seen).toEqual(["kept", "live"]);
+    expect(fake.acknowledged).toEqual(["kept", "live"]);
   });
 });
