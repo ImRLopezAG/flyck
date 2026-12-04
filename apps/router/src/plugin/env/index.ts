@@ -143,30 +143,28 @@ export default function envPlugin(context: EnvPluginContext, options: unknown): 
   };
 
   async function refresh() {
-    {
-      const loaded = loadEnvFiles({
-        root: context.root,
-        mode: context.mode,
-        platform: context.platform,
-        prefix,
-        processEnv: process.env,
-      });
-      const declarations = await loadDeclarations(schemaPath);
-      modules = new Map();
-      values = {};
-      exportValues = new Map();
-      const lines: string[] = [];
-      for (const [exportName, { spec }] of declarations) {
-        const validated = await validateEnv(spec, loaded, prefix);
-        Object.assign(values, validated);
-        exportValues.set(exportName, validated);
-        const fields = Object.entries(validated).map(
-          ([name, value]) => `${JSON.stringify(name)}: ${literal(name, value)}`,
-        );
-        lines.push(`export const ${exportName} = /* @__PURE__ */ Object.freeze({ ${fields.join(", ")} });`);
-      }
-      modules.set(schemaPath, lines.join("\n"));
+    const loaded = loadEnvFiles({
+      root: context.root,
+      mode: context.mode,
+      platform: context.platform,
+      prefix,
+      processEnv: process.env,
+    });
+    const declarations = await loadDeclarations(schemaPath);
+    modules = new Map();
+    values = {};
+    exportValues = new Map();
+    const lines: string[] = [];
+    for (const [exportName, { spec }] of declarations) {
+      const validated = await validateEnv(spec, loaded, prefix);
+      Object.assign(values, validated);
+      exportValues.set(exportName, validated);
+      const fields = Object.entries(validated).map(
+        ([name, value]) => `${JSON.stringify(name)}: ${literal(name, value)}`,
+      );
+      lines.push(`export const ${exportName} = /* @__PURE__ */ Object.freeze({ ${fields.join(", ")} });`);
     }
+    modules.set(schemaPath, lines.join("\n"));
   }
 
   return {

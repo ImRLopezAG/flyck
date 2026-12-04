@@ -1,4 +1,4 @@
-import { useRef, useSyncExternalStore } from "react";
+import { useCallback, useRef, useSyncExternalStore } from "react";
 
 /** A readable store the router creates with `@tanstack/store` atoms. */
 export interface SubscribableStore<T> {
@@ -23,14 +23,14 @@ export function useSelector<T, S>(
     last.current = { value: next };
     return next;
   };
-  return useSyncExternalStore(
-    (listener) => {
+  const subscribe = useCallback(
+    (listener: () => void) => {
       const subscription = store.subscribe(listener);
       return () => subscription.unsubscribe();
     },
-    getSnapshot,
-    getSnapshot,
+    [store],
   );
+  return useSyncExternalStore(subscribe, getSnapshot, getSnapshot);
 }
 
 /** Shallow equality for plain objects and arrays, enough for params, search and selected slices. */

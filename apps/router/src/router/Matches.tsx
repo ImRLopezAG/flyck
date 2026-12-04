@@ -66,8 +66,8 @@ function renderMatch(router: AnyRouter, matches: readonly AnyRouteMatch[], index
 export function Matches({ matches, depth = 0 }: { matches?: readonly AnyRouteMatch[]; depth?: number }) {
   const router = useRouter();
   const scope = useContext(MatchContext);
-  const live = useRouterState({ select: (state) => state.matches });
-  const list = matches ?? scope.matches ?? live;
+  const live = useRouterState({ select: (state) => ((matches ?? scope.matches) ? undefined : state.matches) });
+  const list = matches ?? scope.matches ?? live!;
   const match = list[depth];
   if (match === undefined) {
     // An outlet below a not-found boundary with no child match shows the boundary's not-found screen.

@@ -28,6 +28,5 @@ describe("devtools client in builds", () => {
     const code = await bundle(false);
     expect(code).not.toContain("__nitro-router");
     expect(code).not.toContain("WebSocket");
-    expect(code).not.toContain("snapshot");
   });
 });

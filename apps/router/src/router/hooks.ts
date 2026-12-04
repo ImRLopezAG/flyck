@@ -46,11 +46,6 @@ export function useRouterState<TRouter extends AnyRouter = RegisteredRouter, TSe
   return useSelector(stateStore(router), select as never, shallowEqual) as never;
 }
 
-interface MatchBaseOptions<TSelected, TThrow extends boolean> {
-  select?: (match: never) => TSelected;
-  shouldThrow?: TThrow;
-}
-
 /**
  * Finds the match a hook reads: the one for `from`, or the nearest match of the subtree. Inside
  * a screen this reads the matches its history entry committed, elsewhere the router's current ones.
@@ -58,8 +53,9 @@ interface MatchBaseOptions<TSelected, TThrow extends boolean> {
 function useMatchValue(options: { from?: string; strict?: boolean; shouldThrow?: boolean }): AnyRouteMatch | undefined {
   const scope = useContext(MatchContext);
   const router = useRouter();
-  const live = useSelector(stateStore(router), (state) => state.matches, shallowEqual);
-  const matches = scope.matches ?? live;
+  // A screen reads its own committed matches, so it does not re-render on every navigation.
+  const live = useSelector(stateStore(router), (state) => (scope.matches ? undefined : state.matches), shallowEqual);
+  const matches = scope.matches ?? live!;
   const match =
     options.from !== undefined
       ? matches.find((candidate) => candidate.routeId === options.from)
@@ -107,10 +103,7 @@ export function useMatch<
 >(
   options: UseMatchOptions<TRouter, TFrom, TStrict, ThrowConstraint<TStrict, TThrow>, TSelected>,
 ): ThrowOrOptional<UseMatchResult<TRouter, TFrom, TStrict, TSelected>, TThrow> {
-  const match = useMatchValue(options as never);
-  if (match === undefined) return undefined as never;
-  const select = (options as MatchBaseOptions<TSelected, TThrow>).select as ((match: unknown) => unknown) | undefined;
-  return (select ? select(match) : match) as never;
+  return useMatchField(options, (match) => match) as never;
 }
 
 function useMatchField<T>(options: unknown, read: (match: AnyRouteMatch) => T) {

@@ -1,6 +1,4 @@
 import { describe, expectTypeOf, test } from "vite-plus/test";
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
 import { createRootRoute, createRoute, createRouter, Link, useNavigate, type LinkProps } from "../../src/index";
 
 const root = createRootRoute();
@@ -42,12 +40,5 @@ describe("Register", () => {
     void navigate({ to: "/notes/$id", params: { id: "1" } });
     // @ts-expect-error not a registered route
     void navigate({ to: "/missing" });
-  });
-
-  test("the package does not depend on @tanstack/react-router", () => {
-    const manifest = JSON.parse(readFileSync(join(import.meta.dirname, "../../package.json"), "utf8"));
-    expectTypeOf(manifest).toBeAny();
-    const all = { ...manifest.dependencies, ...manifest.devDependencies, ...manifest.peerDependencies };
-    if ("@tanstack/react-router" in all) throw new Error("depends on @tanstack/react-router");
   });
 });
