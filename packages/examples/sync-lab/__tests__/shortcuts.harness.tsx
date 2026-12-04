@@ -20,7 +20,12 @@ function routeTree(seen: unknown[]) {
   const home = createRoute({ getParentRoute: () => root, path: "/", component: () => <Text>home</Text> });
   const notes = createRoute({ getParentRoute: () => root, path: "notes" });
   const notesIndex = createRoute({ getParentRoute: () => notes, path: "/", component: () => <Text>notes</Text> });
-  const note = createRoute({ getParentRoute: () => notes, path: "$id", middleware: [record], component: Note } as never);
+  const note = createRoute({
+    getParentRoute: () => notes,
+    path: "$id",
+    middleware: [record],
+    component: Note,
+  } as never);
   return root.addChildren([home, notes.addChildren([notesIndex, note])]);
 }
 

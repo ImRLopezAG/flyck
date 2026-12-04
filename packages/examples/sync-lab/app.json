@@ -1,9 +1,6 @@
 {
   "name": "SyncLab",
-  "modules": [
-    "Modules/*",
-    "node_modules/nitro-ui-glass"
-  ],
+  "modules": ["Modules/*", "node_modules/nitro-ui-glass"],
   "bundler": {
     "plugins": [
       [
@@ -11,9 +8,7 @@
         {
           "devtools": true,
           "linking": {
-            "schemes": [
-              "myapp"
-            ]
+            "schemes": ["myapp"]
           },
           "splash": {
             "backgroundColor": "#1d3557",

@@ -45,7 +45,11 @@ export const Route = createFileRoute("/activity")({
         />
         <Button
           label="Update delivery"
-          onPress={() => run("delivery updated", () => delivery.current?.update({ title: "Delivery", text: "On the way", progress: 70 }))}
+          onPress={() =>
+            run("delivery updated", () =>
+              delivery.current?.update({ title: "Delivery", text: "On the way", progress: 70 }),
+            )
+          }
         />
         <Button label="End delivery" onPress={() => run("delivery ended", () => delivery.current?.end())} />
       </Screen>
