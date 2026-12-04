@@ -479,6 +479,20 @@
         "language": "swift"
       }
     },
+    "SecureRandom": {
+      "android": {
+        "implementation": {
+          "className": "HybridSecureRandom"
+        },
+        "language": "kotlin"
+      },
+      "apple": {
+        "implementation": {
+          "className": "HybridSecureRandom"
+        },
+        "language": "swift"
+      }
+    },
     "Transfers": {
       "android": {
         "implementation": {

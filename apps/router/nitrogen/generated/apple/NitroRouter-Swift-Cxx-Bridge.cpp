@@ -50,6 +50,7 @@
 #include <NitroRouter/private/HybridRouterActivitySpecSwift.hpp>
 #include <NitroRouter/private/HybridRouterTelemetrySpecSwift.hpp>
 #include <NitroRouter/private/HybridRouterThemeSpecSwift.hpp>
+#include <NitroRouter/private/HybridSecureRandomSpecSwift.hpp>
 #include <NitroRouter/private/HybridTransfersSpecSwift.hpp>
 #include <NitroRouter/private/TransferKind-Swift.hpp>
 #include <NitroRouter/private/TransferResult-Swift.hpp>
@@ -732,6 +733,16 @@ namespace margelo::nitro::nitrorouter::swift_bridge {
   void* NON_NULL get_std__shared_ptr_margelo__nitro__nitrorouter__HybridRouterThemeSpec_(const std::shared_ptr<HybridObject>& value) {
     auto wrapper = std::dynamic_pointer_cast<margelo::nitro::nitrorouter::HybridRouterThemeSpecSwift>(value);
     if (!wrapper) throw std::runtime_error("HybridRouterThemeSpec is not implemented in Swift");
+    return wrapper->getSwiftPart().toUnsafe();
+  }
+
+  std__shared_ptr_margelo__nitro__nitrorouter__HybridSecureRandomSpec_ create_std__shared_ptr_margelo__nitro__nitrorouter__HybridSecureRandomSpec_(void* NON_NULL pointer) {
+    return std::make_shared<margelo::nitro::nitrorouter::HybridSecureRandomSpecSwift>(::NitroRouter::HybridSecureRandomSpec_cxx::fromUnsafe(pointer));
+  }
+
+  void* NON_NULL get_std__shared_ptr_margelo__nitro__nitrorouter__HybridSecureRandomSpec_(const std::shared_ptr<HybridObject>& value) {
+    auto wrapper = std::dynamic_pointer_cast<margelo::nitro::nitrorouter::HybridSecureRandomSpecSwift>(value);
+    if (!wrapper) throw std::runtime_error("HybridSecureRandomSpec is not implemented in Swift");
     return wrapper->getSwiftPart().toUnsafe();
   }
 

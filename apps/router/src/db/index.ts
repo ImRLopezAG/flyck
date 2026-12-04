@@ -1,3 +1,8 @@
+import { ensureCrypto } from "../native/crypto";
+
+// TanStack DB needs crypto.getRandomValues, which the Nitro UI runtime lacks.
+ensureCrypto();
+
 export { turso } from "./turso";
 export type { TursoDatabase, TursoOptions } from "./turso";
 export { drizzle } from "./drizzle";

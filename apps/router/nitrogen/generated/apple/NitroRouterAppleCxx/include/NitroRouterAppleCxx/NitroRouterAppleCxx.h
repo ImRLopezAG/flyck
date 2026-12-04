@@ -144,6 +144,8 @@ namespace NitroRouter { class UserActivityOptions; }
 namespace NitroRouter { class HybridRouterTelemetrySpec_cxx; }
 // Forward declaration of `HybridRouterThemeSpec_cxx` to properly resolve imports.
 namespace NitroRouter { class HybridRouterThemeSpec_cxx; }
+// Forward declaration of `HybridSecureRandomSpec_cxx` to properly resolve imports.
+namespace NitroRouter { class HybridSecureRandomSpec_cxx; }
 // Forward declaration of `HybridTransfersSpec_cxx` to properly resolve imports.
 namespace NitroRouter { class HybridTransfersSpec_cxx; }
 // Forward declaration of `TransferKind` to properly resolve imports.
@@ -220,6 +222,8 @@ namespace margelo::nitro::nitrorouter { class HybridRouterActivitySpecSwift; }
 namespace margelo::nitro::nitrorouter { class HybridRouterTelemetrySpecSwift; }
 // Forward declaration of `HybridRouterThemeSpecSwift` to properly resolve imports.
 namespace margelo::nitro::nitrorouter { class HybridRouterThemeSpecSwift; }
+// Forward declaration of `HybridSecureRandomSpecSwift` to properly resolve imports.
+namespace margelo::nitro::nitrorouter { class HybridSecureRandomSpecSwift; }
 // Forward declaration of `HybridTransfersSpecSwift` to properly resolve imports.
 namespace margelo::nitro::nitrorouter { class HybridTransfersSpecSwift; }
 
@@ -534,6 +538,13 @@ namespace margelo::nitro::nitrorouter::swift_bridge {
   }
   std__shared_ptr_margelo__nitro__nitrorouter__HybridRouterThemeSpec_ create_std__shared_ptr_margelo__nitro__nitrorouter__HybridRouterThemeSpec_(void* NON_NULL pointer);
   void* NON_NULL get_std__shared_ptr_margelo__nitro__nitrorouter__HybridRouterThemeSpec_(const std::shared_ptr<HybridObject>& value);
+  using std__shared_ptr_margelo__nitro__nitrorouter__HybridSecureRandomSpec_ = std::shared_ptr<margelo::nitro::nitrorouter::HybridSecureRandomSpecSwift>;
+  using std__weak_ptr_margelo__nitro__nitrorouter__HybridSecureRandomSpec_ = std::weak_ptr<margelo::nitro::nitrorouter::HybridSecureRandomSpecSwift>;
+  inline std__weak_ptr_margelo__nitro__nitrorouter__HybridSecureRandomSpec_ weakify_std__shared_ptr_margelo__nitro__nitrorouter__HybridSecureRandomSpec_(const std__shared_ptr_margelo__nitro__nitrorouter__HybridSecureRandomSpec_& value) {
+    return value;
+  }
+  std__shared_ptr_margelo__nitro__nitrorouter__HybridSecureRandomSpec_ create_std__shared_ptr_margelo__nitro__nitrorouter__HybridSecureRandomSpec_(void* NON_NULL pointer);
+  void* NON_NULL get_std__shared_ptr_margelo__nitro__nitrorouter__HybridSecureRandomSpec_(const std::shared_ptr<HybridObject>& value);
   using std__shared_ptr_margelo__nitro__nitrorouter__HybridTransfersSpec_ = std::shared_ptr<margelo::nitro::nitrorouter::HybridTransfersSpecSwift>;
   using std__weak_ptr_margelo__nitro__nitrorouter__HybridTransfersSpec_ = std::weak_ptr<margelo::nitro::nitrorouter::HybridTransfersSpecSwift>;
   inline std__weak_ptr_margelo__nitro__nitrorouter__HybridTransfersSpec_ weakify_std__shared_ptr_margelo__nitro__nitrorouter__HybridTransfersSpec_(const std__shared_ptr_margelo__nitro__nitrorouter__HybridTransfersSpec_& value) {
