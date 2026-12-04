@@ -23,7 +23,8 @@ export function parseShortcuts(input: unknown): StaticShortcut[] {
   const ids = new Set<string>();
   return input.map((entry: unknown, index) => {
     const at = `shortcuts[${index}]`;
-    if (typeof entry !== "object" || entry === null || Array.isArray(entry)) throw new Error(`${at} must be an object.`);
+    if (typeof entry !== "object" || entry === null || Array.isArray(entry))
+      throw new Error(`${at} must be an object.`);
     const { id, title, icon, to, ...rest } = entry as Record<string, unknown>;
     const unknown = Object.keys(rest)[0];
     if (unknown !== undefined) throw new Error(`Unknown nitro-router/plugin option "${at}.${unknown}".`);
@@ -33,7 +34,8 @@ export function parseShortcuts(input: unknown): StaticShortcut[] {
     if (typeof title !== "string" || title.trim() === "" || title.length > 100) {
       throw new Error(`${at}.title must be a non-empty string of at most 100 characters.`);
     }
-    if (typeof to !== "string" || !APP_PATH.test(to)) throw new Error(`${at}.to must be an app path such as "/notes/new".`);
+    if (typeof to !== "string" || !APP_PATH.test(to))
+      throw new Error(`${at}.to must be an app path such as "/notes/new".`);
     const shortcut: StaticShortcut = { id, title, to };
     if (icon !== undefined) shortcut.icon = parseIcon(icon, at);
     return shortcut;
@@ -46,7 +48,10 @@ function parseIcon(icon: unknown, at: string): StaticShortcut["icon"] {
     const { ios, android, ...rest } = icon as Record<string, unknown>;
     const valid = (value: unknown) => value === undefined || (typeof value === "string" && ICON.test(value));
     if (Object.keys(rest).length === 0 && valid(ios) && valid(android)) {
-      return { ...(ios === undefined ? {} : { ios: ios as string }), ...(android === undefined ? {} : { android: android as string }) };
+      return {
+        ...(ios === undefined ? {} : { ios: ios as string }),
+        ...(android === undefined ? {} : { android: android as string }),
+      };
     }
   }
   throw new Error(`${at}.icon must be a symbol name, or { ios, android } symbol names.`);

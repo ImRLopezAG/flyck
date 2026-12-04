@@ -7,6 +7,8 @@ import { platformPlugin } from "./platform";
 import type { Platform } from "./scan";
 import { linkingPlugin } from "./linking";
 import { splashPlugin } from "./splash";
+import { platformImportGuard } from "./ui/platformImportGuard";
+import { stripPlatformProps } from "./ui/stripPlatformProps";
 import { queryPlugin, routerEntryPlugin } from "./virtualEntry";
 
 export type { RouterPluginOptions } from "./options";
@@ -59,7 +61,11 @@ export default function nitroRouter(context: DevtoolsPluginContext, input?: unkn
   ];
   // Tooling runs without a platform; it reads the on-disk tree, typed from the shared or iOS files.
   if (context.platform === "ios" || context.platform === "android") {
-    plugins.push(platformPlugin(context.root, options, context.platform as Platform));
+    plugins.push(
+      platformPlugin(context.root, options, context.platform as Platform),
+      stripPlatformProps(context.platform),
+      platformImportGuard(context.root, context.platform),
+    );
   }
   if (options.devtools) plugins.push(devtoolsPlugin(context, options.devtools === true ? {} : options.devtools));
   return plugins;

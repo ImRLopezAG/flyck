@@ -9,6 +9,7 @@
 #include <NitroModules/HybridClassRegistry.hpp>
 
 #include <NitroRouter/private/HybridAppLifecycleSpecSwift.hpp>
+#include <NitroRouter/private/HybridHostingProbeSpecSwift.hpp>
 #include <NitroRouter/private/HybridIncomingUrlsSpecSwift.hpp>
 #include <NitroRouter/private/HybridNavigationStateSpecSwift.hpp>
 #include <NitroRouter/private/HybridRouterActivitySpecSwift.hpp>
@@ -19,6 +20,7 @@ namespace margelo::nitro::nitrorouter {
     using namespace margelo::nitro::nitrorouter;
 
     HybridClassRegistry::registerHybridClass("nitrorouter.AppLifecycle", HybridAppLifecycleSpecSwift::Class::get());
+    HybridClassRegistry::registerHybridClass("nitrorouter.HostingProbe", HybridHostingProbeSpecSwift::Class::get());
     HybridClassRegistry::registerHybridClass("nitrorouter.IncomingUrls", HybridIncomingUrlsSpecSwift::Class::get());
     HybridClassRegistry::registerHybridClass("nitrorouter.NavigationState", HybridNavigationStateSpecSwift::Class::get());
     HybridClassRegistry::registerHybridClass("nitrorouter.RouterActivity", HybridRouterActivitySpecSwift::Class::get());

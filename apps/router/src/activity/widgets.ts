@@ -30,7 +30,8 @@ export function widgetUrl<TRouter extends AnyRouter = RegisteredRouter, const TT
 /** `href` as a URL under the app's first linking prefix, marked with `source`. */
 export function markedUrl(href: string, source: "widget" | "liveActivity", router = latestRouter()): string {
   const prefix = (router as AnyNitroRouter | undefined)?.linkingPrefixes[0];
-  if (prefix === undefined) throw new Error("nitro-router: widget and Live Activity URLs need a linking scheme or domain.");
+  if (prefix === undefined)
+    throw new Error("nitro-router: widget and Live Activity URLs need a linking scheme or domain.");
   const hash = href.indexOf("#");
   const path = hash === -1 ? href : href.slice(0, hash);
   const marked = `${path}${path.includes("?") ? "&" : "?"}${SOURCE_PARAM}=${source}${hash === -1 ? "" : href.slice(hash)}`;

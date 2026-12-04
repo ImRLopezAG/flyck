@@ -37,3 +37,7 @@ export function View({
 export function Text({ children }: { children?: ReactNode }) {
   return createElement("text", null, children);
 }
+
+export function List({ children }: { children?: ReactNode }) {
+  return createElement("list", null, children);
+}

@@ -62,6 +62,18 @@
       "types": "./dist/activity/index.d.ts",
       "import": "./dist/activity/index.js"
     },
+    "./ui": {
+      "types": "./dist/ui/index.d.ts",
+      "import": "./dist/ui/index.js"
+    },
+    "./ui/ios": {
+      "types": "./dist/ui/ios/index.d.ts",
+      "import": "./dist/ui/ios/index.js"
+    },
+    "./ui/android": {
+      "types": "./dist/ui/android/index.d.ts",
+      "import": "./dist/ui/android/index.js"
+    },
     "./testing": {
       "types": "./dist/testing/index.d.ts",
       "import": "./dist/testing/index.js"

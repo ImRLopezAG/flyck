@@ -76,7 +76,8 @@ export function parseOptions(input: unknown): RouterPluginOptions {
     } else if (key === "liveActivities") {
       options.liveActivities = parseLiveActivities(value);
     } else if (key === "multiWindow") {
-      if (typeof value !== "boolean") throw new Error(`nitro-router/plugin option "multiWindow" must be true or false.`);
+      if (typeof value !== "boolean")
+        throw new Error(`nitro-router/plugin option "multiWindow" must be true or false.`);
       options.multiWindow = value;
     } else {
       throw new Error(`Unknown nitro-router/plugin option "${key}".`);

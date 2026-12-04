@@ -10,5 +10,11 @@
     }
   },
   "include": ["src/**/*.ts", "src/**/*.tsx", "test/**/*.ts", "test/**/*.tsx"],
-  "exclude": ["node_modules", "dist", "src/plugin/devtools/panel/**", "src/plugin/__fixtures__/**"]
+  "exclude": [
+    "node_modules",
+    "dist",
+    "src/plugin/devtools/panel/**",
+    "src/plugin/__fixtures__/**",
+    "src/plugin/ui/__fixtures__/**"
+  ]
 }

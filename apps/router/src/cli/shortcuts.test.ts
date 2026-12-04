@@ -23,7 +23,10 @@ function withShortcuts(shortcuts: unknown[]) {
 beforeEach(() => {
   root = mkdtempSync(join(tmpdir(), "nitro-router-shortcuts-"));
   cpSync(fixture, root, { recursive: true });
-  writeFileSync(join(root, "android/app/build.gradle.kts"), 'android {\n  defaultConfig {\n    applicationId = "com.example.fixture"\n  }\n}\n');
+  writeFileSync(
+    join(root, "android/app/build.gradle.kts"),
+    'android {\n  defaultConfig {\n    applicationId = "com.example.fixture"\n  }\n}\n',
+  );
   withShortcuts([
     { id: "new-note", title: "New note", icon: { ios: "square.and.pencil", android: "ic_edit" }, to: "/notes/new" },
     { id: "inbox", title: "Inbox & more", to: "/inbox" },
@@ -60,7 +63,9 @@ describe("nitro-router setup: shortcuts", () => {
       '<string name="nitro_router_shortcuts_new_note">New note</string>',
     );
     const manifest = read(MANIFEST);
-    expect(manifest).toContain('<meta-data android:name="android.app.shortcuts" android:resource="@xml/nitro_router_shortcuts" />');
+    expect(manifest).toContain(
+      '<meta-data android:name="android.app.shortcuts" android:resource="@xml/nitro_router_shortcuts" />',
+    );
     expect(manifest.indexOf("android.app.shortcuts")).toBeLessThan(manifest.indexOf("</activity>"));
     expect(setup()).toEqual([]);
   });
@@ -76,8 +81,11 @@ describe("nitro-router setup: shortcuts", () => {
     );
     withShortcuts([{ id: "inbox", title: "Inbox", to: "/inbox" }]);
     setup();
-    const items = (parsePlist(read("ios/App/Info.plist")) as { UIApplicationShortcutItems: { UIApplicationShortcutItemType: string }[] })
-      .UIApplicationShortcutItems;
+    const items = (
+      parsePlist(read("ios/App/Info.plist")) as {
+        UIApplicationShortcutItems: { UIApplicationShortcutItemType: string }[];
+      }
+    ).UIApplicationShortcutItems;
     expect(items.map((item) => item.UIApplicationShortcutItemType)).toEqual(["own", "inbox"]);
   });
 
@@ -90,7 +98,9 @@ describe("nitro-router setup: shortcuts", () => {
     withShortcuts([]);
     setup();
     expect(read(MANIFEST)).toBe(without);
-    expect((parsePlist(read("ios/App/Info.plist")) as Record<string, unknown>).UIApplicationShortcutItems).toBeUndefined();
+    expect(
+      (parsePlist(read("ios/App/Info.plist")) as Record<string, unknown>).UIApplicationShortcutItems,
+    ).toBeUndefined();
   });
 
   test("rejects a shortcut whose target is not an app path", () => {

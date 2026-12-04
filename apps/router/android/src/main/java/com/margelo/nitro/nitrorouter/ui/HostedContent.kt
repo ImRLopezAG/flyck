@@ -1,0 +1,53 @@
+package com.margelo.nitro.nitrorouter
+
+import android.view.View
+import android.view.ViewGroup
+import android.widget.FrameLayout
+import com.margelo.nitro.renderer.AndroidHost
+import com.margelo.nitro.renderer.LayoutNode
+import com.margelo.nitro.renderer.ViewState
+import kotlin.math.ceil
+
+/**
+ * The shared base of nitro-router's native UI components: it owns the Nitro view's Android view
+ * and gives the view's Yoga node the size of the hosted control, so the control sits in the same
+ * layout tree as the rest of the app without a wrapper of its own.
+ */
+class HostedContent {
+  val container = FrameLayout(AndroidHost.context)
+  private var content: View? = null
+  /** Called with the milliseconds each Yoga measurement of the content took. */
+  var onMeasure: ((Double) -> Unit)? = null
+
+  val state = ViewState(container, LayoutNode.Measure { width, widthMode, height, heightMode ->
+    measure(width, widthMode, height, heightMode)
+  })
+
+  /** Shows `view` in place of the current content and asks Yoga to measure it. */
+  fun host(view: View) {
+    content?.let(container::removeView)
+    content = view
+    val fill = FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
+    container.addView(view, fill)
+    state.layoutNode.markDirty()
+  }
+
+  private fun measure(width: Float, widthMode: Int, height: Float, heightMode: Int): Long {
+    val view = content ?: return 0L
+    val start = System.nanoTime()
+    val density = container.resources.displayMetrics.density
+    view.measure(spec(width, widthMode, density), spec(height, heightMode, density))
+    onMeasure?.invoke((System.nanoTime() - start) / 1_000_000.0)
+    val measuredWidth = (view.measuredWidth / density).toRawBits().toLong()
+    val measuredHeight = (view.measuredHeight / density).toRawBits().toLong() and 0xffffffffL
+    return (measuredWidth shl 32) or measuredHeight
+  }
+
+  // Yoga's undefined, exactly and at-most modes are 0, 1 and 2.
+  private fun spec(value: Float, mode: Int, density: Float): Int {
+    if (mode == 0) return View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED)
+    val pixels = ceil(value * density).toInt().coerceAtLeast(0)
+    val androidMode = if (mode == 1) View.MeasureSpec.EXACTLY else View.MeasureSpec.AT_MOST
+    return View.MeasureSpec.makeMeasureSpec(pixels, androidMode)
+  }
+}

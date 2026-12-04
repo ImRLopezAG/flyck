@@ -6,4 +6,4 @@
 ///
 
 // The spec's `export declare class IncomingUrls` types this runtime export.
-export {}
+export {};

@@ -55,7 +55,10 @@ describe("nitro-router setup: widgets and Live Activities", () => {
     );
     withOptions({ multiWindow: true });
     setup();
-    expect(plist().UIApplicationSceneManifest).toEqual({ UIApplicationSupportsMultipleScenes: true, UISceneConfigurations: {} });
+    expect(plist().UIApplicationSceneManifest).toEqual({
+      UIApplicationSupportsMultipleScenes: true,
+      UISceneConfigurations: {},
+    });
     expect(setup()).toEqual([]);
   });
 

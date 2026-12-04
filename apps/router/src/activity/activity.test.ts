@@ -35,6 +35,8 @@ describe("widgetUrl", () => {
     const queue = createRoute({ getParentRoute: () => stub, path: "queue" } as never);
     attachSlots(router, [["__root__", "player", stub.addChildren([queue]), () => null]]);
     await firstLoadSettled(router);
-    expect(widgetUrl({ to: "/notes/$id", params: { id: "1" } } as never)).toBe("myapp://notes/1?nitro-router-source=widget");
+    expect(widgetUrl({ to: "/notes/$id", params: { id: "1" } } as never)).toBe(
+      "myapp://notes/1?nitro-router-source=widget",
+    );
   });
 });

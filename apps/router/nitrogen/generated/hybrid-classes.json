@@ -15,6 +15,20 @@
         "language": "swift"
       }
     },
+    "HostingProbe": {
+      "android": {
+        "implementation": {
+          "className": "HybridHostingProbe"
+        },
+        "language": "kotlin"
+      },
+      "apple": {
+        "implementation": {
+          "className": "HybridHostingProbe"
+        },
+        "language": "swift"
+      }
+    },
     "IncomingUrls": {
       "android": {
         "implementation": {

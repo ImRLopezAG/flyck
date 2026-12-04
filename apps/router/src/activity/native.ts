@@ -9,7 +9,10 @@ export function nativeActivity(): RouterActivity | undefined {
     module =
       loadHybrid<RouterActivity>("RouterActivity", (error) => {
         if (process.env.NODE_ENV !== "production") {
-          console.warn("nitro-router: the native module is missing, so shortcuts and Handoff are off. Run nitro-ui prepare.", error);
+          console.warn(
+            "nitro-router: the native module is missing, so shortcuts and Handoff are off. Run nitro-ui prepare.",
+            error,
+          );
         }
       }) ?? null;
   }

@@ -26,7 +26,9 @@ export const LiveActivity = {
     const native = nativeActivity();
     if (native === undefined) throw new Error("nitro-router: Live Activities need nitro-router's native module.");
     const url =
-      options.url === undefined ? undefined : markedUrl(hrefOf(options.url as RouteTarget<AnyRouter, string>), "liveActivity");
+      options.url === undefined
+        ? undefined
+        : markedUrl(hrefOf(options.url as RouteTarget<AnyRouter, string>), "liveActivity");
     const id = native.startLiveActivity(name, JSON.stringify(options.state), url);
     return {
       id,

@@ -18,10 +18,10 @@ export function setWindowOpener(next: WindowOpener | undefined) {
  * Android. Where the device or app has a single window, it navigates there instead. Resolves to
  * whether a window was opened.
  */
-export async function openWindow<TRouter extends AnyRouter = RegisteredRouter, const TTo extends string | undefined = string>(
-  target: RouteTarget<TRouter, TTo>,
-  router: AnyNitroRouter | undefined = latestRouter(),
-): Promise<boolean> {
+export async function openWindow<
+  TRouter extends AnyRouter = RegisteredRouter,
+  const TTo extends string | undefined = string,
+>(target: RouteTarget<TRouter, TTo>, router: AnyNitroRouter | undefined = latestRouter()): Promise<boolean> {
   const href = hrefOf(target as RouteTarget<AnyRouter, string>, router);
   if (opener?.(href) === true) return true;
   await router!.navigate({ href } as never);

@@ -22,9 +22,10 @@ export type UserActivityOptions<
  * blurs. Continuing it on another device, or from a Spotlight result, opens the target through
  * `router.openUrl` with `source: 'handoff'`. Android has no equivalent; nothing is published.
  */
-export function useUserActivity<TRouter extends AnyRouter = RegisteredRouter, const TTo extends string | undefined = string>(
-  options: UserActivityOptions<TRouter, TTo>,
-): void {
+export function useUserActivity<
+  TRouter extends AnyRouter = RegisteredRouter,
+  const TTo extends string | undefined = string,
+>(options: UserActivityOptions<TRouter, TTo>): void {
   const router = useRouter() as AnyNitroRouter;
   const focused = useIsFocused();
   const { title, handoff = true, spotlight = false, ...target } = options as UserActivityOptions<AnyRouter, string>;
