@@ -19,6 +19,8 @@ target_sources(NitroRouter PRIVATE
   "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JCallback_void_std__string_WindowState.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JHybridAppLifecycleSpec.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JHybridIncomingUrlsSpec.cpp"
+  "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JHybridNavigationStateSpec.cpp"
+  "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JSavedNavigationState.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JUrlSubscription.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JWindowState.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/../shared/c++/NitroRouterCxxModule.cpp"

@@ -11,12 +11,15 @@ import { setIncomingUrlSource } from "../linking/linking";
 import { createNativeLinking } from "../linking/native";
 import { setQueryFocusManager } from "../state/focusManager";
 import { createNativeAppState } from "../state/native";
+import { createNativeNavigationState } from "../restore/native";
+import { setNavigationStateStore } from "../restore/snapshot";
 import { Root } from "./Root";
 
 const nativeLinking = createNativeLinking();
 // Installed before the app's router is created, so a cold start can wait for its launch URL.
 setIncomingUrlSource(nativeLinking?.source, prefixes);
 const nativeAppState = createNativeAppState();
+setNavigationStateStore(createNativeNavigationState());
 setQueryFocusManager(focusManager);
 
 Application.registerRoot((scene) => {

@@ -13,6 +13,7 @@
 #include <NitroRouter/private/WindowState-Swift.hpp>
 #include <NitroModules/SwiftResult.hpp>
 #include <NitroRouter/private/HybridIncomingUrlsSpecSwift.hpp>
+#include <NitroRouter/private/HybridNavigationStateSpecSwift.hpp>
 
 namespace margelo::nitro::nitrorouter::swift_bridge {
   std__shared_ptr_margelo__nitro__nitrorouter__HybridAppLifecycleSpec_ create_std__shared_ptr_margelo__nitro__nitrorouter__HybridAppLifecycleSpec_(void* NON_NULL pointer) {
@@ -109,5 +110,15 @@ namespace margelo::nitro::nitrorouter::swift_bridge {
         std::rethrow_exception(__result.error());
       }
     });
+  }
+
+  std__shared_ptr_margelo__nitro__nitrorouter__HybridNavigationStateSpec_ create_std__shared_ptr_margelo__nitro__nitrorouter__HybridNavigationStateSpec_(void* NON_NULL pointer) {
+    return std::make_shared<margelo::nitro::nitrorouter::HybridNavigationStateSpecSwift>(::NitroRouter::HybridNavigationStateSpec_cxx::fromUnsafe(pointer));
+  }
+
+  void* NON_NULL get_std__shared_ptr_margelo__nitro__nitrorouter__HybridNavigationStateSpec_(const std::shared_ptr<HybridObject>& value) {
+    auto wrapper = std::dynamic_pointer_cast<margelo::nitro::nitrorouter::HybridNavigationStateSpecSwift>(value);
+    if (!wrapper) throw std::runtime_error("HybridNavigationStateSpec is not implemented in Swift");
+    return wrapper->getSwiftPart().toUnsafe();
   }
 } // namespace margelo::nitro::nitrorouter::swift_bridge

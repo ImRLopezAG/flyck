@@ -23,6 +23,10 @@ namespace swift { template <class T> class Optional; }
 #endif
 // Forward declaration of `UrlSubscription` to properly resolve imports.
 namespace NitroRouter { class UrlSubscription; }
+// Forward declaration of `HybridNavigationStateSpec_cxx` to properly resolve imports.
+namespace NitroRouter { class HybridNavigationStateSpec_cxx; }
+// Forward declaration of `SavedNavigationState` to properly resolve imports.
+namespace NitroRouter { class SavedNavigationState; }
 #include <NitroModules/HybridObject.hpp>
 // Forward declaration of `HybridAppLifecycleSpecSwift` to properly resolve imports.
 namespace margelo::nitro::nitrorouter { class HybridAppLifecycleSpecSwift; }
@@ -30,6 +34,8 @@ namespace margelo::nitro::nitrorouter { class HybridAppLifecycleSpecSwift; }
 #include <NitroModules/Promise.hpp>
 // Forward declaration of `HybridIncomingUrlsSpecSwift` to properly resolve imports.
 namespace margelo::nitro::nitrorouter { class HybridIncomingUrlsSpecSwift; }
+// Forward declaration of `HybridNavigationStateSpecSwift` to properly resolve imports.
+namespace margelo::nitro::nitrorouter { class HybridNavigationStateSpecSwift; }
 
 namespace margelo::nitro::nitrorouter::swift_bridge {
   using std__shared_ptr_margelo__nitro__nitrorouter__HybridAppLifecycleSpec_ = std::shared_ptr<margelo::nitro::nitrorouter::HybridAppLifecycleSpecSwift>;
@@ -65,4 +71,11 @@ namespace margelo::nitro::nitrorouter::swift_bridge {
   void callAndForget_Callback_void_swift__String(const Callback_void_swift__String& callback, const void* NON_NULL param0);
   Callback_void_swift__String create_Callback_void_swift__String(std::function<Result<void, margelo::nitro::nitrorouter::swift_bridge::ResultTag>(const void* NON_NULL param0)> closure);
   using Result_bool = Result<bool, margelo::nitro::nitrorouter::swift_bridge::ResultTag>;
+  using std__shared_ptr_margelo__nitro__nitrorouter__HybridNavigationStateSpec_ = std::shared_ptr<margelo::nitro::nitrorouter::HybridNavigationStateSpecSwift>;
+  using std__weak_ptr_margelo__nitro__nitrorouter__HybridNavigationStateSpec_ = std::weak_ptr<margelo::nitro::nitrorouter::HybridNavigationStateSpecSwift>;
+  inline std__weak_ptr_margelo__nitro__nitrorouter__HybridNavigationStateSpec_ weakify_std__shared_ptr_margelo__nitro__nitrorouter__HybridNavigationStateSpec_(const std__shared_ptr_margelo__nitro__nitrorouter__HybridNavigationStateSpec_& value) {
+    return value;
+  }
+  std__shared_ptr_margelo__nitro__nitrorouter__HybridNavigationStateSpec_ create_std__shared_ptr_margelo__nitro__nitrorouter__HybridNavigationStateSpec_(void* NON_NULL pointer);
+  void* NON_NULL get_std__shared_ptr_margelo__nitro__nitrorouter__HybridNavigationStateSpec_(const std::shared_ptr<HybridObject>& value);
 } // namespace margelo::nitro::nitrorouter::swift_bridge

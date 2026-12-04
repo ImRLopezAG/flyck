@@ -3,7 +3,7 @@ public import NitroUIRuntime
 public import UIKit
 
 /// The scene delegate of a nitro-router app: Nitro UI's, plus the URLs the app is opened with
-/// and each scene's app state.
+/// each scene's app state, and its navigation state across a system-initiated close.
 /// Adopt it by making the app's `SceneDelegate` subclass it.
 open class NitroRouterSceneDelegate: NitroUISceneDelegate {
   open override func scene(
@@ -15,6 +15,10 @@ open class NitroRouterSceneDelegate: NitroUISceneDelegate {
     let windowId = Self.windowId(scene)
     AppLifecycleStore.shared.connect(windowId)
     AppLifecycleStore.shared.report(windowId, Self.state(of: scene))
+    // The system gives a scene its restoration activity back only when it, not the user, closed it.
+    if let restored = Self.navigationState(session.stateRestorationActivity) {
+      NavigationStateStore.shared.restore(windowId, restored)
+    }
     // Recorded before the app mounts, so the router's first load can start at it.
     if let url = connectionOptions.urlContexts.first?.url {
       IncomingUrlStore.shared.receive(url)
@@ -55,6 +59,28 @@ open class NitroRouterSceneDelegate: NitroUISceneDelegate {
 
   open func sceneDidEnterBackground(_ scene: UIScene) {
     AppLifecycleStore.shared.report(Self.windowId(scene), .background)
+  }
+
+  /// What the system keeps for the scene when it closes it: the router's latest navigation
+  /// snapshot. Nitro UI's delegate does not implement it, so there is no `super` to call.
+  open func stateRestorationActivity(for scene: UIScene) -> NSUserActivity? {
+    guard let snapshot = NavigationStateStore.shared.snapshot(of: Self.windowId(scene)) else { return nil }
+    let activity = NSUserActivity(activityType: Self.navigationStateActivity)
+    activity.addUserInfoEntries(from: [
+      "snapshot": snapshot,
+      "savedAt": Date().timeIntervalSince1970 * 1000,
+    ])
+    return activity
+  }
+
+  private static let navigationStateActivity = "dev.nitro-router.navigation-state"
+
+  private static func navigationState(_ activity: NSUserActivity?) -> SavedNavigationState? {
+    guard let activity, activity.activityType == navigationStateActivity,
+      let snapshot = activity.userInfo?["snapshot"] as? String,
+      let savedAt = activity.userInfo?["savedAt"] as? Double
+    else { return nil }
+    return SavedNavigationState(snapshot: snapshot, savedAt: savedAt)
   }
 
   private static func windowId(_ scene: UIScene) -> String {

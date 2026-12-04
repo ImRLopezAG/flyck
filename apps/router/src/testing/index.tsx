@@ -7,16 +7,27 @@ import type { NativeState } from "../native/reconciler";
 import { createRouter, type AnyNitroRouter } from "../router/createRouter";
 import type { OpenUrlOptions, RouterLinkingOptions } from "../linking/linking";
 import { reportAppState, type AppState } from "../state/appState";
+import {
+  setNavigationStateStore,
+  type NavigationStateStore,
+  type RestoreStateOptions,
+  type SavedNavigationState,
+} from "../restore/snapshot";
 
 export interface RenderRouterOptions {
   routeTree: AnyRoute;
-  /** Where the app starts; the target's outlet gets its root entry beneath it. */
+  /**
+   * Where the app starts; the target's outlet gets its root entry beneath it. A relaunch by
+   * `killAndRestore` takes it as the router's initial route.
+   */
   initialUrl?: string;
   context?: Record<string, unknown>;
   /** The router's `navigationFixes`, for apps that apply the nitro-ui-navigation patch. */
   navigationFixes?: boolean;
   /** The router's `linking`, such as the `prefixes` `openUrl` accepts. */
   linking?: RouterLinkingOptions;
+  /** The router's `restoreState`; `killAndRestore` hands its saved state to the relaunched app. */
+  restoreState?: RestoreStateOptions;
 }
 
 export interface RenderedRouter {
@@ -44,6 +55,32 @@ export interface RenderedRouter {
    * `active` to `background` passes through `inactive`, as on a device, and back again.
    */
   setAppState(state: AppState): void;
+  /**
+   * Closes the app and launches it again, and returns the relaunched app. After a close by the
+   * operating system (`by: 'os'`, the default) the router gets the navigation state it saved,
+   * as `restoreState` restores it on a device; after a user's swipe-kill it starts fresh.
+   */
+  killAndRestore(options?: { by?: "os" | "user" }): Promise<RenderedRouter>;
+}
+
+/** The native snapshot store as the system treats it across a close, kept between relaunches. */
+function systemStore() {
+  const saved = new Map<string, string>();
+  let restored = new Map<string, SavedNavigationState>();
+  const store: NavigationStateStore = {
+    save: (windowId, snapshot) => void saved.set(windowId, snapshot),
+    takeRestored: (windowId) => {
+      const taken = restored.get(windowId);
+      restored.delete(windowId);
+      return taken;
+    },
+  };
+  const close = (byOs: boolean) => {
+    const savedAt = Date.now();
+    restored = new Map(byOs ? [...saved].map(([windowId, snapshot]) => [windowId, { snapshot, savedAt }]) : []);
+    saved.clear();
+  };
+  return { store, close };
 }
 
 const APP_STATE_ORDER: readonly AppState[] = ["active", "inactive", "background"];
@@ -74,7 +111,16 @@ function describeDiff(diff: SnapshotDiff, location: string): string {
  * navigators show it. Native drivers send the actions the native navigators report for the
  * matching gesture, so the reconciler sees them as user-initiated.
  */
-export async function renderRouter(options: RenderRouterOptions): Promise<RenderedRouter> {
+export function renderRouter(options: RenderRouterOptions): Promise<RenderedRouter> {
+  return launch(options, systemStore(), true);
+}
+
+async function launch(
+  options: RenderRouterOptions,
+  system: ReturnType<typeof systemStore>,
+  firstLaunch: boolean,
+): Promise<RenderedRouter> {
+  if (options.restoreState !== undefined) setNavigationStateStore(system.store);
   const probe: NativeProbe = {};
   let router: AnyNitroRouter | undefined;
   const getRouter = () =>
@@ -83,6 +129,9 @@ export async function renderRouter(options: RenderRouterOptions): Promise<Render
       context: options.context,
       navigationFixes: options.navigationFixes,
       linking: options.linking,
+      restoreState: options.restoreState,
+      // A relaunch starts at `initialUrl` as its initial route, beneath any restored screens.
+      ...(firstLaunch || options.initialUrl === undefined ? {} : { initialHref: options.initialUrl }),
     } as never) as AnyNitroRouter);
   await render(
     <NativeProbeContext.Provider value={probe}>
@@ -119,7 +168,8 @@ export async function renderRouter(options: RenderRouterOptions): Promise<Render
     await settle();
   };
 
-  if (options.initialUrl !== undefined) {
+  await mounted.launched;
+  if (firstLaunch && options.initialUrl !== undefined) {
     await mounted.navigate({ to: options.initialUrl } as never);
     await settle();
   }
@@ -142,6 +192,11 @@ export async function renderRouter(options: RenderRouterOptions): Promise<Render
         index += step;
         reportAppState(mounted.windowId, APP_STATE_ORDER[index]!);
       }
+    },
+    killAndRestore: async ({ by = "os" } = {}) => {
+      mounted.disconnect();
+      system.close(by === "os");
+      return launch(options, system, false);
     },
     openUrl: async (url, openOptions) => {
       const opened = await mounted.openUrl(url, openOptions);

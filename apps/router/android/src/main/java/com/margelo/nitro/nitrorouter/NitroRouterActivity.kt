@@ -7,8 +7,8 @@ import androidx.lifecycle.LifecycleEventObserver
 import com.margelo.nitroui.runtime.NitroActivity
 
 /**
- * The activity of a nitro-router app: Nitro UI's, plus the URLs the app is opened with and the
- * app state of its window, one per task. Adopt it by making the app's `MainActivity` extend it.
+ * The activity of a nitro-router app: Nitro UI's, plus the URLs the app is opened with, the
+ * app state of its window, one per task, and its navigation state across a system-initiated close. Adopt it by making the app's `MainActivity` extend it.
  */
 open class NitroRouterActivity : NitroActivity() {
   private val windowId: String
@@ -34,6 +34,8 @@ open class NitroRouterActivity : NitroActivity() {
     // Recorded before the app starts, so the window's router follows this activity's state.
     AppLifecycleStore.connect(windowId)
     if (savedInstanceState == null) AppLifecycleStore.report(windowId, WindowState.INACTIVE)
+    // The system hands back the saved-instance bundle only when it, not the user, closed the task.
+    restoreNavigationState(savedInstanceState)
     lifecycle.addObserver(appStateObserver)
     // Recorded before the app starts, so the router's first load can start at it. A recreated
     // activity keeps its launch intent, which was already handed over.
@@ -47,9 +49,27 @@ open class NitroRouterActivity : NitroActivity() {
     forward(intent)
   }
 
+  override fun onSaveInstanceState(outState: Bundle) {
+    super.onSaveInstanceState(outState)
+    val snapshot = NavigationStateStore.snapshot(windowId) ?: return
+    outState.putString(NAVIGATION_SNAPSHOT, snapshot)
+    outState.putDouble(NAVIGATION_SAVED_AT, System.currentTimeMillis().toDouble())
+  }
+
+  private fun restoreNavigationState(savedInstanceState: Bundle?) {
+    val snapshot = savedInstanceState?.getString(NAVIGATION_SNAPSHOT) ?: return
+    val savedAt = savedInstanceState.getDouble(NAVIGATION_SAVED_AT)
+    NavigationStateStore.restore(windowId, SavedNavigationState(snapshot, savedAt))
+  }
+
   private fun forward(intent: Intent?) {
     if (intent?.action != Intent.ACTION_VIEW) return
     val url = intent.dataString ?: return
     IncomingUrlStore.receive(url)
+  }
+
+  private companion object {
+    const val NAVIGATION_SNAPSHOT = "nitro-router.navigation-snapshot"
+    const val NAVIGATION_SAVED_AT = "nitro-router.navigation-saved-at"
   }
 }

@@ -12,6 +12,7 @@
 #include <NitroRouter/private/JCallback_void_std__string_WindowState.hpp>
 #include <NitroRouter/private/JHybridIncomingUrlsSpec.hpp>
 #include <NitroRouter/private/JCallback_void_std__string.hpp>
+#include <NitroRouter/private/JHybridNavigationStateSpec.hpp>
 
 namespace margelo::nitro::nitrorouter {
   void registerAllNatives() {
@@ -20,8 +21,10 @@ namespace margelo::nitro::nitrorouter {
     margelo::nitro::nitrorouter::JCallback_void_std__string_WindowState::registerNatives();
     margelo::nitro::nitrorouter::JHybridIncomingUrlsSpec::CxxPart::registerNatives();
     margelo::nitro::nitrorouter::JCallback_void_std__string::registerNatives();
+    margelo::nitro::nitrorouter::JHybridNavigationStateSpec::CxxPart::registerNatives();
 
     HybridClassRegistry::registerHybridClass("nitrorouter.AppLifecycle", JHybridAppLifecycleSpec::Class::get());
     HybridClassRegistry::registerHybridClass("nitrorouter.IncomingUrls", JHybridIncomingUrlsSpec::Class::get());
+    HybridClassRegistry::registerHybridClass("nitrorouter.NavigationState", JHybridNavigationStateSpec::Class::get());
   }
 }

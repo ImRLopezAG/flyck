@@ -22,6 +22,16 @@ import {
   type RouterLinkingOptions,
   type UrlSource,
 } from "../linking/linking";
+import { replaySnapshot } from "../restore/replay";
+import {
+  navigationStateStore,
+  readSnapshot,
+  recordSnapshots,
+  restorable,
+  takeSnapshot,
+  type NavigationStateStore,
+  type RestoreStateOptions,
+} from "../restore/snapshot";
 import { deriveOutletLayout, type NavigatorInfo } from "../history/outletLayout";
 import type { NativeLayout } from "../native/reconciler";
 import { connectFocus, focusedEntries } from "../native/events";
@@ -82,6 +92,13 @@ export type NitroRouterOptions<
    * a slot's router shares its app's window.
    */
   windowId?: string;
+  /**
+   * Reopens the app where the user left it when the operating system closed it, with every
+   * stack, tab and slot rebuilt through the normal navigation pipeline, so guards still apply.
+   * A user who closes the app starts fresh, and a launch URL wins over saved state. Routes that
+   * set `restore: false` are left out, together with the screens above them.
+   */
+  restoreState?: RestoreStateOptions;
 };
 
 /** The window a router follows when none was given or is being created. */
@@ -147,6 +164,7 @@ export class Router<
       linking,
       windowId,
       rewrite,
+      restoreState,
       ...routerOptions
     } = options;
     super(
@@ -174,7 +192,13 @@ export class Router<
     ];
     // Only the app's main router answers URLs; a slot's router shares the tree it was given.
     const native = slot === undefined && resolved.layout !== undefined ? incomingUrlSource() : undefined;
-    const launching = native !== undefined || (slot === undefined && linking?.getInitialUrl !== undefined);
+    // Only the app's main router keeps and restores navigation state.
+    const stateStore =
+      slot === undefined && resolved.layout !== undefined && restoreState?.enabled === true
+        ? navigationStateStore()
+        : undefined;
+    const launching =
+      native !== undefined || stateStore !== undefined || (slot === undefined && linking?.getInitialUrl !== undefined);
     // Nitro UI renders synchronously, so a store update is on screen once it returns. Reporting
     // a shown pending state starts `pendingMinMs`. A commit is not reported, since that makes
     // router-core restore scroll through `window.scrollTo`, which Nitro UI does not have.
@@ -233,12 +257,21 @@ export class Router<
       deferInitialLoad: launching,
     });
     const stopPending = connectPending(this as never, outlets);
-    this.launched = launching ? this.#launch(native) : Promise.resolve();
+    this.launched = launching ? this.#launch(native, stateStore, restoreState?.maxAgeMs) : Promise.resolve();
+    const stopSnapshots =
+      stateStore === undefined
+        ? undefined
+        : recordSnapshots({
+            subscribe: outlets.subscribe,
+            take: () => takeSnapshot(outlets.snapshot(), (outlet, href) => this.#canRestore(outlet, href)),
+            save: (snapshot) => stateStore.save(this.windowId, snapshot),
+          });
     const stopIncoming = native?.subscribe((url) => {
       void this.launched.then(() => this.openUrl(url));
     });
     this.disconnect = () => {
       stopIncoming?.();
+      stopSnapshots?.();
       stopAppState();
       stopPending();
       stopFocus();
@@ -280,13 +313,26 @@ export class Router<
     return `${target.pathname}${target.search}${target.hash}`;
   }
 
+  /** Whether no route an outlet's href shows sets `restore: false`. */
+  #canRestore(outlet: string, href: string) {
+    const router = this.slots[outlet]?.router ?? this;
+    const pathname = href.split(/[?#]/)[0]!;
+    return restorable(router.getMatchedRoutes(pathname)[0]);
+  }
+
   /**
    * Cold start: the outlets start at the launch URL, the native one or `getInitialUrl`'s, and
    * the first load runs after it is known. The target's ancestors go beneath it only once it
-   * commits without a redirect or not-found.
+   * commits without a redirect or not-found. Without a launch URL, state the system saved is
+   * rebuilt over the initial route.
    */
-  async #launch(native: { takeInitialUrl(): string | undefined } | undefined) {
+  async #launch(
+    native: { takeInitialUrl(): string | undefined } | undefined,
+    stateStore: NavigationStateStore | undefined,
+    maxAgeMs: number | undefined,
+  ) {
     const nativeUrl = native?.takeInitialUrl();
+    const saved = stateStore?.takeRestored(this.windowId);
     const getInitialUrl = this.#linking?.getInitialUrl;
     const launch: { url: string; source?: UrlSource } | undefined =
       nativeUrl !== undefined
@@ -308,6 +354,8 @@ export class Router<
       return;
     }
     await this.load();
+    const restored = saved === undefined ? undefined : readSnapshot(saved, { maxAgeMs, now: Date.now() });
+    if (restored !== undefined) await replaySnapshot(this as never, restored);
   }
 }
 

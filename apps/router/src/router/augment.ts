@@ -162,6 +162,11 @@ declare module "@tanstack/router-core" {
     presentation?: Presentation;
     /** Middleware that runs before `beforeLoad` on every navigation into this route and its children. */
     middleware?: readonly AnyMiddleware[];
+    /**
+     * `false` leaves this route and its children out of restored navigation state: its stack
+     * restores up to the screen beneath it.
+     */
+    restore?: boolean;
   }
 
   export interface FilebaseRouteOptionsInterface<

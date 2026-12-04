@@ -28,6 +28,20 @@
         },
         "language": "swift"
       }
+    },
+    "NavigationState": {
+      "android": {
+        "implementation": {
+          "className": "HybridNavigationState"
+        },
+        "language": "kotlin"
+      },
+      "apple": {
+        "implementation": {
+          "className": "HybridNavigationState"
+        },
+        "language": "swift"
+      }
     }
   }
 }
