@@ -675,6 +675,7 @@ patches/                     nitro-ui-navigation patches
 | U34 | Remaining shared set and layout aliases | `apps/router/src/ui/` | U31 |
 | U35 | iOS-only components | `apps/router/src/ui/ios/` | U31 |
 | U36 | Android-only components | `apps/router/src/ui/android/` | U31 |
+| U37 | Part-3 review residuals | `apps/router/src/native/`, `apps/router/src/splash/`, `packages/splash/`, `apps/router/src/plugin/` | U12, U19 |
 | U16 | Example app on iOS and Android | `packages/examples/notes/` | U8–U15, U19, U21–U27, U30, U32–U34 |
 | U17 | Docs site | `apps/docs/` | U16 |
 | U18 | Upstream PRs to margelo/nitro-ui | `patches/` (source of the diffs) | U2, U11 |
@@ -1627,6 +1628,31 @@ patches/                     nitro-ui-navigation patches
 
 **Verification:** Tests pass, with emulator screenshots.
 
+### U37. Part-3 review residuals
+
+**Goal:** The review findings part 3 left unapplied are fixed, so later units build on a correct blocker and splash.
+
+**Requirements:** R21 (removal prevention), R29 (`useBlocker`), R18 (focus events), R40 and R70 (splash)
+
+**Dependencies:** U12, U19
+
+**Files:** `apps/router/src/native/events.ts`, `apps/router/src/native/screenEvents.tsx`, `apps/router/src/splash/*`, `packages/splash/` (iOS player), `apps/router/src/plugin/generate.ts` and `apps/router/src/plugin/slots.ts`, with tests
+
+**Approach:**
+1. A blocked back gesture that is approved later removes the screen it was attempted on, by native key. If that screen is gone or no longer on top, the approval is dropped.
+2. A throwing `onFocus` or `onBlur` hook is reported and does not stop later listeners.
+3. The iOS video intro reports its end when playback fails, and a failed `@nitro-router/splash` load falls back to the static layer with a development warning.
+4. Break the circular import between `generate.ts` and `slots.ts`, and merge the duplicated path helpers.
+5. Add the missing tests: the router's `usePreventRemove` and `useBlocker`, `redirect()` state merging, and `parseSplash` validation.
+
+**Test scenarios:**
+- A back attempt blocked on screen B, approved after the user pushed screen C, leaves C in place and keeps B.
+- Two `onFocus` listeners where the first throws: the second still runs.
+- A video file that fails to play fades the overlay at the static-layer cap.
+- `parseSplash` rejects an intro without `maxDurationMs` with the field name.
+
+**Verification:** Tests pass. The blocked-back scenario passes on the iOS simulator.
+
 ### U16. Example app on iOS and Android
 
 **Goal:** A realistic example app demonstrates every R43 feature on both platforms, with router and native in agreement after every step of F1–F5.
@@ -1731,6 +1757,32 @@ The U3 gate must pass before U4 starts. Each unit is tested before the next star
 ## Deferred / Open Questions
 
 These are review items left for the author. They do not block implementation of the units they do not touch.
+
+### From 2026-12-04 part 3 run (U8–U13, U19)
+
+- **Name of the gated-features opt-in** — KTD10 (decision for the user, before U17 documents it)
+
+  U13 shipped it as the router option `navigationFixes`, default off, and sync-lab turns it on.
+
+- **R70's reduce-motion skip has no platform signal** — R70 (splash intro) and U19 (decision for the user)
+
+  Nitro UI 0.3.0 has no reduce-motion API, so `respectReduceMotion` currently does nothing. The default is for U15 to add a reduce-motion query to nitro-router's own native module, which the splash latch then reads.
+
+- **A slot's default screen shows a stray stack bar titled "Screen"** — U8 (decision for the user)
+
+  The default is for slot stacks to hide the header on `default.tsx` unless its `screen` options set one.
+
+- **R13 is only partly met** — R13 (component options under every ancestor layout) and U10
+
+  Header components see `__root`'s providers and their own route's params, but not providers from pathless layouts rendered inside the screen. Closing it needs header items rendered inside each ancestor layout's tree.
+
+- **How part 3 differs from the plan's mechanisms** — KTD5, KTD8 and U19 (implementation notes)
+  - U9's scan feeds the generator a mirror of the routes folder rather than a virtual route list. The generated tree drops `@ts-nocheck` so the variant check reports, and apps set `moduleSuffixes: [".ios", ""]` (Bun warns it does not support it yet).
+  - U8 types slot routes by path (`RouteSlots`), not through `Register`. Slot route files call `createFileRoute("/@player/queue")`, and ancestor layout loaders run again inside each slot router.
+  - U19's Android video uses `VideoView`, not Media3, because Nitro UI's module linking has no hook for extra Gradle dependencies. The CLI replaces an empty `UILaunchScreen` with `UILaunchStoryboardName`, and the bare `nitro-ui bundle` command now needs `--asset-catalog`.
+  - Patch limits: the iOS long-press back menu is not blocked, a dragged prevented sheet on Android does not report the attempt, sheets in split layouts lack header items, and unpatched apps get no header items.
+  - Untested: U8's split-layout simulator check, and Android back with several slot stacks.
+  - A running `nitro-ui start` keeps the old router plugin in memory after `apps/router/dist` is rebuilt (see `docs/solutions/developer-experience/stale-dev-server-keeps-old-router-plugin.md`).
 
 ### From 2026-12-04 part 2 run (U29, U4, U5, U20, U6, U7, U28)
 
