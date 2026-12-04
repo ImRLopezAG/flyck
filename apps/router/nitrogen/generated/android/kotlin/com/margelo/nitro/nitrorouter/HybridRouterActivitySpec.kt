@@ -38,6 +38,26 @@ abstract class HybridRouterActivitySpec: HybridObject() {
   @Keep
   abstract fun setUserActivity(windowId: String, options: UserActivityOptions?): Unit
 
+  @DoNotStrip
+  @Keep
+  abstract fun setWidgetData(key: String, json: String): Unit
+
+  @DoNotStrip
+  @Keep
+  abstract fun reloadWidgets(kind: String?): Unit
+
+  @DoNotStrip
+  @Keep
+  abstract fun startLiveActivity(name: String, stateJson: String, url: String?): String
+
+  @DoNotStrip
+  @Keep
+  abstract fun updateLiveActivity(id: String, stateJson: String): Unit
+
+  @DoNotStrip
+  @Keep
+  abstract fun endLiveActivity(id: String): Unit
+
   // Default implementation of `HybridObject.toString()`
   override fun toString(): String {
     return "[HybridObject RouterActivity]"

@@ -25,9 +25,9 @@ export interface UserActivityOptions {
 }
 
 /**
- * The app's activity surfaces: dynamic home-screen shortcuts, and the activity the focused
- * screen publishes for Handoff and Spotlight (iOS only). Taps and continuations arrive as
- * incoming URLs with their source.
+ * The app's activity surfaces: dynamic home-screen shortcuts, the activity the focused screen
+ * publishes for Handoff and Spotlight (iOS only), widget data shared through the App Group, and
+ * Live Activities. Taps and continuations arrive as incoming URLs with their source.
  */
 @Android({
   language: "kotlin",
@@ -43,4 +43,15 @@ export declare class RouterActivity extends HybridObject {
   setShortcuts(shortcuts: AppShortcut[]): void;
   /** Publishes the window's current activity, or stops publishing it when `options` is undefined. */
   setUserActivity(windowId: string, options: UserActivityOptions | undefined): void;
+  /** Writes `json` under `key` in the storage the app shares with its widgets. */
+  setWidgetData(key: string, json: string): void;
+  /** Asks the system to refresh the app's widgets of `kind`, or all of them. */
+  reloadWidgets(kind: string | undefined): void;
+  /**
+   * Starts a Live Activity (iOS) or a Live Update notification (Android) of `name` with a JSON
+   * content state and the URL a tap opens. Returns its id; throws when the system refuses it.
+   */
+  startLiveActivity(name: string, stateJson: string, url: string | undefined): string;
+  updateLiveActivity(id: string, stateJson: string): void;
+  endLiveActivity(id: string): void;
 }

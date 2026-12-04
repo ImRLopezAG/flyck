@@ -7,16 +7,54 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
-		B8A55E013070000000000002 /* NitroUIFramework.c in Sources */ = {isa = PBXBuildFile; fileRef = B8A55E023070000000000002 /* NitroUIFramework.c */; settings = {COMPILER_FLAGS = "-w -fno-modules -DSTATIC_HERMES -DNDEBUG -fno-strict-aliasing -fno-strict-overflow -I\"$(NITRO_PROJECT_ROOT)/.nitro/native/nitro-hermes/Generated/include\" -I\"$(NITRO_PROJECT_ROOT)/.nitro/native/nitro-hermes/hermes/include\" -I\"$(NITRO_PROJECT_ROOT)/.nitro/native/nitro-ui-runtime/Sources/NitroUIRuntimeCxx/include\""; }; };
-		B8A55E013070000000000001 /* NitroUIImages.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = B8A55E023070000000000001 /* NitroUIImages.xcassets */; };
+		4456F421B3ABA3F02F15CEE5 /* Foundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 36BBC846715723FC577FA0A9 /* Foundation.framework */; };
+		528C5465F9BCDC6EF87CCADF /* SyncLabWidgets.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 6CC429C5B8954CB5572CB7B3 /* SyncLabWidgets.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		8246209BC603B8FF08E8F18C /* SwiftUI.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = EA6CDC77224141720219A532 /* SwiftUI.framework */; };
+		9CC7A2D0C39D20A98B5C0707 /* ActivityKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 3F8977E1E4E3825652230C6B /* ActivityKit.framework */; };
 		B85AAA02305B23CA002C8DF6 /* NitroUIApp in Frameworks */ = {isa = PBXBuildFile; productRef = B85AAA01305B23CA002C8DF6 /* NitroUIApp */; };
+		B8A55E013070000000000001 /* NitroUIImages.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = B8A55E023070000000000001 /* NitroUIImages.xcassets */; };
+		B8A55E013070000000000002 /* NitroUIFramework.c in Sources */ = {isa = PBXBuildFile; fileRef = B8A55E023070000000000002 /* NitroUIFramework.c */; settings = {COMPILER_FLAGS = "-w -fno-modules -DSTATIC_HERMES -DNDEBUG -fno-strict-aliasing -fno-strict-overflow -I\"$(NITRO_PROJECT_ROOT)/.nitro/native/nitro-hermes/Generated/include\" -I\"$(NITRO_PROJECT_ROOT)/.nitro/native/nitro-hermes/hermes/include\" -I\"$(NITRO_PROJECT_ROOT)/.nitro/native/nitro-ui-runtime/Sources/NitroUIRuntimeCxx/include\""; }; };
+		DBE893BA2DF287B2B8B24ECD /* SyncLabWidgets.swift in Sources */ = {isa = PBXBuildFile; fileRef = E6BEC441190060FB4D4DA987 /* SyncLabWidgets.swift */; };
+		EEA851212E260F51E7BC2BBB /* WidgetKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 58F2520DF3A700C31C8CE0BD /* WidgetKit.framework */; };
 /* End PBXBuildFile section */
 
+/* Begin PBXContainerItemProxy section */
+		71502A0FAA9848738816E7BA /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = B85AA9E0305B1D50002C8DF6 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = C572E1E4C96311B410516889;
+			remoteInfo = SyncLabWidgets;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		88B2B9007BE355DB1D999F5F /* Embed Foundation Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				528C5465F9BCDC6EF87CCADF /* SyncLabWidgets.appex in Embed Foundation Extensions */,
+			);
+			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
+
 /* Begin PBXFileReference section */
-		B8A55E023070000000000002 /* NitroUIFramework.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = NitroUIFramework.c; sourceTree = DERIVED_FILE_DIR; };
+		36BBC846715723FC577FA0A9 /* Foundation.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Foundation.framework; path = Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS26.0.sdk/System/Library/Frameworks/Foundation.framework; sourceTree = DEVELOPER_DIR; };
+		3F8977E1E4E3825652230C6B /* ActivityKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = ActivityKit.framework; path = System/Library/Frameworks/ActivityKit.framework; sourceTree = SDKROOT; };
+		58F2520DF3A700C31C8CE0BD /* WidgetKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = WidgetKit.framework; path = System/Library/Frameworks/WidgetKit.framework; sourceTree = SDKROOT; };
+		6CC429C5B8954CB5572CB7B3 /* SyncLabWidgets.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = SyncLabWidgets.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		AABBCCDD0000000000000001 /* NitroUI.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = ../.nitro/NitroUI.xcconfig; sourceTree = "<group>"; };
+		B85AA9E8305B1D50002C8DF6 /* NitroUI.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = NitroUI.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		B8A55E023070000000000001 /* NitroUIImages.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = NitroUIImages.xcassets; sourceTree = DERIVED_FILE_DIR; };
-		AABBCCDD0000000000000001 = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = "../.nitro/NitroUI.xcconfig"; sourceTree = "<group>"; };
-		B85AA9E8305B1D50002C8DF6 /* NitroUI.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = "NitroUI.app"; sourceTree = BUILT_PRODUCTS_DIR; };
+		B8A55E023070000000000002 /* NitroUIFramework.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = NitroUIFramework.c; sourceTree = DERIVED_FILE_DIR; };
+		D93636D6E1BD16450111B151 /* Info.plist */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		E6BEC441190060FB4D4DA987 /* SyncLabWidgets.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SyncLabWidgets.swift; sourceTree = "<group>"; };
+		E9E562632BB9B6A3D578DDB3 /* SyncLabWidgets.entitlements */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.entitlements; path = SyncLabWidgets.entitlements; sourceTree = "<group>"; };
+		EA6CDC77224141720219A532 /* SwiftUI.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = SwiftUI.framework; path = System/Library/Frameworks/SwiftUI.framework; sourceTree = SDKROOT; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
@@ -35,12 +73,23 @@
 			exceptions = (
 				B85AA9FA305B1D52002C8DF6 /* Exceptions for "NitroUI" folder in "NitroUI" target */,
 			);
-			path = "NitroUI";
+			path = NitroUI;
 			sourceTree = "<group>";
 		};
 /* End PBXFileSystemSynchronizedRootGroup section */
 
 /* Begin PBXFrameworksBuildPhase section */
+		8A1B7EE5592D271984D92F04 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				4456F421B3ABA3F02F15CEE5 /* Foundation.framework in Frameworks */,
+				8246209BC603B8FF08E8F18C /* SwiftUI.framework in Frameworks */,
+				EEA851212E260F51E7BC2BBB /* WidgetKit.framework in Frameworks */,
+				9CC7A2D0C39D20A98B5C0707 /* ActivityKit.framework in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		B85AA9E5305B1D50002C8DF6 /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			files = (
@@ -50,6 +99,25 @@
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
+		61CAF88C1B3F90F7E83EF9B1 /* iOS */ = {
+			isa = PBXGroup;
+			children = (
+				36BBC846715723FC577FA0A9 /* Foundation.framework */,
+			);
+			name = iOS;
+			sourceTree = "<group>";
+		};
+		76DA48EB07806A6FB06E8AE3 /* SyncLabWidgets */ = {
+			isa = PBXGroup;
+			children = (
+				E6BEC441190060FB4D4DA987 /* SyncLabWidgets.swift */,
+				D93636D6E1BD16450111B151 /* Info.plist */,
+				E9E562632BB9B6A3D578DDB3 /* SyncLabWidgets.entitlements */,
+			);
+			name = SyncLabWidgets;
+			path = SyncLabWidgets;
+			sourceTree = "<group>";
+		};
 		B85AA9DF305B1D50002C8DF6 = {
 			isa = PBXGroup;
 			children = (
@@ -57,6 +125,8 @@
 				B8A55E023070000000000001 /* NitroUIImages.xcassets */,
 				B85AA9EA305B1D50002C8DF6 /* NitroUI */,
 				B85AA9E9305B1D50002C8DF6 /* Products */,
+				EC48C35177F7A25F90962113 /* Frameworks */,
+				76DA48EB07806A6FB06E8AE3 /* SyncLabWidgets */,
 			);
 			sourceTree = "<group>";
 		};
@@ -64,8 +134,20 @@
 			isa = PBXGroup;
 			children = (
 				B85AA9E8305B1D50002C8DF6 /* NitroUI.app */,
+				6CC429C5B8954CB5572CB7B3 /* SyncLabWidgets.appex */,
 			);
 			name = Products;
+			sourceTree = "<group>";
+		};
+		EC48C35177F7A25F90962113 /* Frameworks */ = {
+			isa = PBXGroup;
+			children = (
+				61CAF88C1B3F90F7E83EF9B1 /* iOS */,
+				EA6CDC77224141720219A532 /* SwiftUI.framework */,
+				58F2520DF3A700C31C8CE0BD /* WidgetKit.framework */,
+				3F8977E1E4E3825652230C6B /* ActivityKit.framework */,
+			);
+			name = Frameworks;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -79,19 +161,40 @@
 				B85AA9E4305B1D50002C8DF6 /* Sources */,
 				B85AA9E5305B1D50002C8DF6 /* Frameworks */,
 				B85AA9E6305B1D50002C8DF6 /* Resources */,
+				88B2B9007BE355DB1D999F5F /* Embed Foundation Extensions */,
 			);
 			buildRules = (
+			);
+			dependencies = (
+				923918901503F2D655249559 /* PBXTargetDependency */,
 			);
 			fileSystemSynchronizedGroups = (
 				B85AA9EA305B1D50002C8DF6 /* NitroUI */,
 			);
-			name = "NitroUI";
+			name = NitroUI;
 			packageProductDependencies = (
 				B85AAA01305B23CA002C8DF6 /* NitroUIApp */,
 			);
-			productName = "NitroUI";
+			productName = NitroUI;
 			productReference = B85AA9E8305B1D50002C8DF6 /* NitroUI.app */;
 			productType = "com.apple.product-type.application";
+		};
+		C572E1E4C96311B410516889 /* SyncLabWidgets */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = E6228D2A7B806EA99B2C8068 /* Build configuration list for PBXNativeTarget "SyncLabWidgets" */;
+			buildPhases = (
+				561B3E52D68A7E2E1FF0C403 /* Sources */,
+				8A1B7EE5592D271984D92F04 /* Frameworks */,
+				637F2705AC784CBA3166146C /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = SyncLabWidgets;
+			productName = SyncLabWidgets;
+			productReference = 6CC429C5B8954CB5572CB7B3 /* SyncLabWidgets.appex */;
+			productType = "com.apple.product-type.app-extension";
 		};
 /* End PBXNativeTarget section */
 
@@ -118,7 +221,7 @@
 			mainGroup = B85AA9DF305B1D50002C8DF6;
 			minimizedProjectReferenceProxies = 1;
 			packageReferences = (
-				B85AAA00305B23CA002C8DF6 /* XCLocalSwiftPackageReference "../.nitro/app" */,
+				B85AAA00305B23CA002C8DF6 /* XCLocalSwiftPackageReference "app" */,
 			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = B85AA9E9305B1D50002C8DF6 /* Products */;
@@ -126,11 +229,19 @@
 			projectRoot = "";
 			targets = (
 				B85AA9E7305B1D50002C8DF6 /* NitroUI */,
+				C572E1E4C96311B410516889 /* SyncLabWidgets */,
 			);
 		};
 /* End PBXProject section */
 
 /* Begin PBXResourcesBuildPhase section */
+		637F2705AC784CBA3166146C /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		B85AA9E6305B1D50002C8DF6 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			files = (
@@ -164,6 +275,14 @@
 /* End PBXShellScriptBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
+		561B3E52D68A7E2E1FF0C403 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				DBE893BA2DF287B2B8B24ECD /* SyncLabWidgets.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		B85AA9E4305B1D50002C8DF6 /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			files = (
@@ -172,17 +291,76 @@
 		};
 /* End PBXSourcesBuildPhase section */
 
+/* Begin PBXTargetDependency section */
+		923918901503F2D655249559 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			name = SyncLabWidgets;
+			target = C572E1E4C96311B410516889 /* SyncLabWidgets */;
+			targetProxy = 71502A0FAA9848738816E7BA /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
 /* Begin XCBuildConfiguration section */
-		B85AA9FC305B1D52002C8DF6 /* Debug configuration for PBXNativeTarget "NitroUI" */ = {
+		32561EE18D7D805C66990647 /* Debug */ = {
 			isa = XCBuildConfiguration;
-			baseConfigurationReference = AABBCCDD0000000000000001;
 			buildSettings = {
+				CLANG_ENABLE_OBJC_WEAK = NO;
+				CODE_SIGN_ENTITLEMENTS = SyncLabWidgets/SyncLabWidgets.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				PRODUCT_BUNDLE_IDENTIFIER = com.example.synclab;
-				MARKETING_VERSION = 1.0.0;
 				CURRENT_PROJECT_VERSION = 1;
 				GENERATE_INFOPLIST_FILE = YES;
-				INFOPLIST_FILE = "NitroUI/Info.plist";
+				INFOPLIST_FILE = SyncLabWidgets/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.example.synclab.widgets;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SKIP_INSTALL = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		6246A1E9334FAC69803743F2 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CLANG_ENABLE_OBJC_WEAK = NO;
+				CODE_SIGN_ENTITLEMENTS = SyncLabWidgets/SyncLabWidgets.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = SyncLabWidgets/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.example.synclab.widgets;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SKIP_INSTALL = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				VALIDATE_PRODUCT = YES;
+			};
+			name = Release;
+		};
+		B85AA9FC305B1D52002C8DF6 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = AABBCCDD0000000000000001 /* NitroUI.xcconfig */;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = NitroUI/NitroUI.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = NitroUI/Info.plist;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
@@ -190,7 +368,9 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
+				MARKETING_VERSION = 1.0.0;
 				OTHER_SWIFT_FLAGS = "$(inherited) -Xfrontend -clang-header-expose-decls=has-expose-attr-or-stdlib";
+				PRODUCT_BUNDLE_IDENTIFIER = com.example.synclab;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				STRING_CATALOG_GENERATE_SYMBOLS = YES;
 				SWIFT_APPROACHABLE_CONCURRENCY = YES;
@@ -203,16 +383,15 @@
 			};
 			name = Debug;
 		};
-		B85AA9FD305B1D52002C8DF6 /* Release configuration for PBXNativeTarget "NitroUI" */ = {
+		B85AA9FD305B1D52002C8DF6 /* Release */ = {
 			isa = XCBuildConfiguration;
-			baseConfigurationReference = AABBCCDD0000000000000001;
+			baseConfigurationReference = AABBCCDD0000000000000001 /* NitroUI.xcconfig */;
 			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = NitroUI/NitroUI.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				PRODUCT_BUNDLE_IDENTIFIER = com.example.synclab;
-				MARKETING_VERSION = 1.0.0;
 				CURRENT_PROJECT_VERSION = 1;
 				GENERATE_INFOPLIST_FILE = YES;
-				INFOPLIST_FILE = "NitroUI/Info.plist";
+				INFOPLIST_FILE = NitroUI/Info.plist;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
@@ -220,7 +399,9 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
+				MARKETING_VERSION = 1.0.0;
 				OTHER_SWIFT_FLAGS = "$(inherited) -Xfrontend -clang-header-expose-decls=has-expose-attr-or-stdlib";
+				PRODUCT_BUNDLE_IDENTIFIER = com.example.synclab;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				STRING_CATALOG_GENERATE_SYMBOLS = YES;
 				SWIFT_APPROACHABLE_CONCURRENCY = YES;
@@ -233,9 +414,9 @@
 			};
 			name = Release;
 		};
-		B85AA9FE305B1D52002C8DF6 /* Debug configuration for PBXProject "NitroUI" */ = {
+		B85AA9FE305B1D52002C8DF6 /* Debug */ = {
 			isa = XCBuildConfiguration;
-			baseConfigurationReference = AABBCCDD0000000000000001;
+			baseConfigurationReference = AABBCCDD0000000000000001 /* NitroUI.xcconfig */;
 			buildSettings = {
 				ALWAYS_SEARCH_USER_PATHS = NO;
 				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
@@ -297,9 +478,9 @@
 			};
 			name = Debug;
 		};
-		B85AA9FF305B1D52002C8DF6 /* Release configuration for PBXProject "NitroUI" */ = {
+		B85AA9FF305B1D52002C8DF6 /* Release */ = {
 			isa = XCBuildConfiguration;
-			baseConfigurationReference = AABBCCDD0000000000000001;
+			baseConfigurationReference = AABBCCDD0000000000000001 /* NitroUI.xcconfig */;
 			buildSettings = {
 				ALWAYS_SEARCH_USER_PATHS = NO;
 				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
@@ -360,25 +541,34 @@
 		B85AA9E3305B1D50002C8DF6 /* Build configuration list for PBXProject "NitroUI" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
-				B85AA9FE305B1D52002C8DF6 /* Debug configuration for PBXProject "NitroUI" */,
-				B85AA9FF305B1D52002C8DF6 /* Release configuration for PBXProject "NitroUI" */,
+				B85AA9FE305B1D52002C8DF6 /* Debug */,
+				B85AA9FF305B1D52002C8DF6 /* Release */,
 			);
 			defaultConfigurationName = Release;
 		};
 		B85AA9FB305B1D52002C8DF6 /* Build configuration list for PBXNativeTarget "NitroUI" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
-				B85AA9FC305B1D52002C8DF6 /* Debug configuration for PBXNativeTarget "NitroUI" */,
-				B85AA9FD305B1D52002C8DF6 /* Release configuration for PBXNativeTarget "NitroUI" */,
+				B85AA9FC305B1D52002C8DF6 /* Debug */,
+				B85AA9FD305B1D52002C8DF6 /* Release */,
 			);
+			defaultConfigurationName = Release;
+		};
+		E6228D2A7B806EA99B2C8068 /* Build configuration list for PBXNativeTarget "SyncLabWidgets" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				6246A1E9334FAC69803743F2 /* Release */,
+				32561EE18D7D805C66990647 /* Debug */,
+			);
+			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
 /* End XCConfigurationList section */
 
 /* Begin XCLocalSwiftPackageReference section */
-		B85AAA00305B23CA002C8DF6 /* XCLocalSwiftPackageReference "../.nitro/app" */ = {
+		B85AAA00305B23CA002C8DF6 /* XCLocalSwiftPackageReference "app" */ = {
 			isa = XCLocalSwiftPackageReference;
-			relativePath = "../.nitro/app";
+			relativePath = ../.nitro/app;
 		};
 /* End XCLocalSwiftPackageReference section */
 

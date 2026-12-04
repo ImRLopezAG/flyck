@@ -67,5 +67,9 @@
 	<array>
 		<string>dev.nitro-router.route</string>
 	</array>
+	<key>NitroRouterAppGroup</key>
+	<string>group.com.example.synclab</string>
+	<key>NSSupportsLiveActivities</key>
+	<true/>
 </dict>
 </plist>

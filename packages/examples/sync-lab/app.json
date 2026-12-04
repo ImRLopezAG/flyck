@@ -38,7 +38,11 @@
               },
               "to": "/notes/7"
             }
-          ]
+          ],
+          "widgets": {
+            "appGroup": "group.com.example.synclab"
+          },
+          "liveActivities": true
         }
       ],
       "nitro-router/plugin/env"

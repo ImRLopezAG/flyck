@@ -1,4 +1,5 @@
 import { parseLinking, type LinkingPluginOptions } from "./linking";
+import { parseLiveActivities, parseWidgets, type WidgetsOptions } from "./activity";
 import { parseShortcuts, type StaticShortcut } from "./shortcuts";
 import { parseSplash, type SplashOptions } from "./splash";
 
@@ -22,6 +23,10 @@ export interface RouterPluginOptions {
   linking?: LinkingPluginOptions | undefined;
   /** Static home-screen shortcuts; `nitro-router setup` writes them natively. */
   shortcuts?: StaticShortcut[] | undefined;
+  /** The App Group the app shares with its widgets; `nitro-router setup` writes it natively. */
+  widgets?: WidgetsOptions | undefined;
+  /** Whether the app runs Live Activities (iOS) and Live Updates (Android). */
+  liveActivities?: boolean | undefined;
 }
 
 export const defaultOptions: RouterPluginOptions = {
@@ -64,6 +69,10 @@ export function parseOptions(input: unknown): RouterPluginOptions {
       options.linking = parseLinking(value);
     } else if (key === "shortcuts") {
       options.shortcuts = parseShortcuts(value);
+    } else if (key === "widgets") {
+      options.widgets = parseWidgets(value);
+    } else if (key === "liveActivities") {
+      options.liveActivities = parseLiveActivities(value);
     } else {
       throw new Error(`Unknown nitro-router/plugin option "${key}".`);
     }

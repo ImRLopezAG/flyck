@@ -21,6 +21,7 @@ import {
   stripPrefix,
   type OpenUrlOptions,
   type RouterLinkingOptions,
+  takeSourceMarker,
   type IncomingUrl,
 } from "../linking/linking";
 import { replaySnapshot } from "../restore/replay";
@@ -301,9 +302,11 @@ export class Router<
    * full stack; `source` reaches middleware and `onEnter` as `location.state.source`.
    */
   async openUrl(url: string, options: OpenUrlOptions = {}): Promise<boolean> {
-    const href = this.#incomingHref(url);
+    const marked = takeSourceMarker(url);
+    const href = this.#incomingHref(marked.url);
     if (href === undefined) return false;
-    await this.navigate({ href, state: { source: options.source ?? "link", [DEEP_LINK_STATE]: true } } as never);
+    const source = marked.source ?? options.source ?? "link";
+    await this.navigate({ href, state: { source, [DEEP_LINK_STATE]: true } } as never);
     return true;
   }
 
@@ -352,9 +355,10 @@ export class Router<
         : getInitialUrl === undefined
           ? undefined
           : await initialUrlWithin(getInitialUrl);
-    const href = launch === undefined ? undefined : this.#incomingHref(launch.url);
+    const marked = launch === undefined ? undefined : takeSourceMarker(launch.url);
+    const href = marked === undefined ? undefined : this.#incomingHref(marked.url);
     if (href !== undefined) {
-      const key = this.outlets.launch(href, { source: launch!.source ?? "link" });
+      const key = this.outlets.launch(href, { source: marked!.source ?? launch!.source ?? "link" });
       const stop = this.subscribe("onResolved", ({ toLocation }) => {
         stop();
         const redirected = isRedirectState(toLocation.state);
@@ -374,8 +378,8 @@ export class Router<
 let latest: AnyNitroRouter | undefined;
 
 /**
- * The router the app created last. Every window's router has the same route tree, so module
- * functions such as `setShortcuts` build hrefs with it.
+ * The app router created last, not counting slot routers. Every window's router has the same
+ * route tree, so module functions such as `setShortcuts` build hrefs with it.
  */
 export const latestRouter = () => latest;
 
@@ -386,7 +390,8 @@ export function createRouter<
   TDehydrated extends Record<string, any> = Record<string, any>,
 >(options: NitroRouterOptions<TRouteTree, TTrailingSlashOption, TDefaultStructuralSharingOption, TDehydrated>) {
   const router = new Router(options);
-  latest = router as unknown as AnyNitroRouter;
+  // A slot's router has the slot's tree; module functions build app hrefs with the app's router.
+  if ((options as { slot?: string }).slot === undefined) latest = router as unknown as AnyNitroRouter;
   return router;
 }
 

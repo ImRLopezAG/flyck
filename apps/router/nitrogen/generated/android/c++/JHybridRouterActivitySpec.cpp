@@ -6,11 +6,11 @@
 ///
 
 #include <NitroRouter/private/JHybridRouterActivitySpec.hpp>
+#include <NitroModules/JNIConverter+String.hpp>
+#include <NitroModules/JSIConverter+JString.hpp>
 #include <NitroRouter/private/JAppShortcut.hpp>
 #include <NitroModules/JNIConverter+Array.hpp>
 #include <NitroModules/JSIConverter+JArrayClass.hpp>
-#include <NitroModules/JNIConverter+String.hpp>
-#include <NitroModules/JSIConverter+JString.hpp>
 #include <NitroRouter/private/JUserActivityOptions.hpp>
 #include <NitroModules/JNIConverter+Optional.hpp>
 #include <NitroModules/JSIConverter+JOptional.hpp>
@@ -31,6 +31,11 @@ namespace margelo::nitro::nitrorouter {
     static const auto hybridClass = HybridClass::create<Class>([](HybridClass& clazz) {
       clazz.registerHybridMethod("setShortcuts", &JHybridRouterActivitySpec::setShortcuts);
       clazz.registerHybridMethod("setUserActivity", &JHybridRouterActivitySpec::setUserActivity);
+      clazz.registerHybridMethod("setWidgetData", &JHybridRouterActivitySpec::setWidgetData);
+      clazz.registerHybridMethod("reloadWidgets", &JHybridRouterActivitySpec::reloadWidgets);
+      clazz.registerHybridMethod("startLiveActivity", &JHybridRouterActivitySpec::startLiveActivity);
+      clazz.registerHybridMethod("updateLiveActivity", &JHybridRouterActivitySpec::updateLiveActivity);
+      clazz.registerHybridMethod("endLiveActivity", &JHybridRouterActivitySpec::endLiveActivity);
       clazz.registerHybridConstructor(&JHybridRouterActivitySpec::constructor);
     });
     return hybridClass;
@@ -80,6 +85,27 @@ namespace margelo::nitro::nitrorouter {
   void JHybridRouterActivitySpec::setUserActivity(const jni::local_ref<jni::JString>& windowId, const jni::local_ref<JOptional<JUserActivityOptions>>& options) {
     static const auto __method = CxxPart::getClass()->getNonvirtualMethod<void(jni::alias_ref<jni::JString> /* windowId */, jni::alias_ref<JOptional<JUserActivityOptions>> /* options */)>("setUserActivity");
     __method(_javaPart, CxxPart::getClass(), windowId, options);
+  }
+  void JHybridRouterActivitySpec::setWidgetData(const jni::local_ref<jni::JString>& key, const jni::local_ref<jni::JString>& json) {
+    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<void(jni::alias_ref<jni::JString> /* key */, jni::alias_ref<jni::JString> /* json */)>("setWidgetData");
+    __method(_javaPart, CxxPart::getClass(), key, json);
+  }
+  void JHybridRouterActivitySpec::reloadWidgets(const jni::local_ref<JOptional<jni::JString>>& kind) {
+    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<void(jni::alias_ref<JOptional<jni::JString>> /* kind */)>("reloadWidgets");
+    __method(_javaPart, CxxPart::getClass(), kind);
+  }
+  jni::local_ref<jni::JString> JHybridRouterActivitySpec::startLiveActivity(const jni::local_ref<jni::JString>& name, const jni::local_ref<jni::JString>& stateJson, const jni::local_ref<JOptional<jni::JString>>& url) {
+    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jni::local_ref<jni::JString>(jni::alias_ref<jni::JString> /* name */, jni::alias_ref<jni::JString> /* stateJson */, jni::alias_ref<JOptional<jni::JString>> /* url */)>("startLiveActivity");
+    auto __result = __method(_javaPart, CxxPart::getClass(), name, stateJson, url);
+    return __result;
+  }
+  void JHybridRouterActivitySpec::updateLiveActivity(const jni::local_ref<jni::JString>& id, const jni::local_ref<jni::JString>& stateJson) {
+    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<void(jni::alias_ref<jni::JString> /* id */, jni::alias_ref<jni::JString> /* stateJson */)>("updateLiveActivity");
+    __method(_javaPart, CxxPart::getClass(), id, stateJson);
+  }
+  void JHybridRouterActivitySpec::endLiveActivity(const jni::local_ref<jni::JString>& id) {
+    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<void(jni::alias_ref<jni::JString> /* id */)>("endLiveActivity");
+    __method(_javaPart, CxxPart::getClass(), id);
   }
 
 } // namespace margelo::nitro::nitrorouter

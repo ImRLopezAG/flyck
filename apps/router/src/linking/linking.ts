@@ -49,6 +49,27 @@ export interface IncomingUrlSource {
   subscribe(listener: (incoming: IncomingUrl) => void): () => void;
 }
 
+/** The query parameter `widgetUrl` and Live Activities mark their URLs' source with. */
+export const SOURCE_PARAM = "nitro-router-source";
+const MARKED_SOURCES: readonly string[] = ["widget", "liveActivity"];
+
+/**
+ * The URL without the source marker widgets and Live Activities add, and the source it named.
+ * Only those two sources are taken from a URL; any other marker is dropped.
+ */
+export function takeSourceMarker(url: string): { url: string; source?: UrlSource } {
+  const query = url.indexOf("?");
+  if (query === -1 || !url.includes(SOURCE_PARAM)) return { url };
+  const hash = url.indexOf("#", query);
+  const end = hash === -1 ? url.length : hash;
+  const params = new URLSearchParams(url.slice(query + 1, end));
+  const marked = params.get(SOURCE_PARAM);
+  params.delete(SOURCE_PARAM);
+  const rest = params.toString();
+  const stripped = `${url.slice(0, query)}${rest === "" ? "" : `?${rest}`}${url.slice(end)}`;
+  return marked !== null && MARKED_SOURCES.includes(marked) ? { url: stripped, source: marked } : { url: stripped };
+}
+
 /** How long a cold start waits for `getInitialUrl`. */
 export const INITIAL_URL_TIMEOUT_MS = 2000;
 

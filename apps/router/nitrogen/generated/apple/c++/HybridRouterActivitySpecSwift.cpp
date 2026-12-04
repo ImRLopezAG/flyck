@@ -34,6 +34,44 @@ namespace margelo::nitro::nitrorouter {
     }
   }
 
+  void HybridRouterActivitySpecSwift::setWidgetData(const swift::String& key, const swift::String& json) {
+    auto __result = _swiftPart.setWidgetData(key, json);
+    if (__result.hasError()) [[unlikely]] {
+      std::rethrow_exception(__result.error());
+    }
+  }
+
+  void HybridRouterActivitySpecSwift::reloadWidgets(const swift::Optional<swift::String>& kind) {
+    auto __result = _swiftPart.reloadWidgets(kind);
+    if (__result.hasError()) [[unlikely]] {
+      std::rethrow_exception(__result.error());
+    }
+  }
+
+  swift::String HybridRouterActivitySpecSwift::startLiveActivity(const swift::String& name, const swift::String& stateJson, const swift::Optional<swift::String>& url) {
+    auto __result = receiveSwiftResult<swift::String>([&](const void* __onResult) {
+      return _swiftPart.startLiveActivity(name, stateJson, url, __onResult);
+    });
+    if (__result.hasError()) [[unlikely]] {
+      std::rethrow_exception(__result.error());
+    }
+    return std::move(__result.value());
+  }
+
+  void HybridRouterActivitySpecSwift::updateLiveActivity(const swift::String& id, const swift::String& stateJson) {
+    auto __result = _swiftPart.updateLiveActivity(id, stateJson);
+    if (__result.hasError()) [[unlikely]] {
+      std::rethrow_exception(__result.error());
+    }
+  }
+
+  void HybridRouterActivitySpecSwift::endLiveActivity(const swift::String& id) {
+    auto __result = _swiftPart.endLiveActivity(id);
+    if (__result.hasError()) [[unlikely]] {
+      std::rethrow_exception(__result.error());
+    }
+  }
+
   // Constructor
 
   ::NitroRouter::HybridRouterActivitySpec_cxx HybridRouterActivitySpecSwift::constructor() {
@@ -48,6 +86,11 @@ namespace margelo::nitro::nitrorouter {
     static const auto hybridClass = HybridClass::create<Class>([](HybridClass& clazz) {
       clazz.registerHybridMethod("setShortcuts", &HybridRouterActivitySpecSwift::setShortcuts);
       clazz.registerHybridMethod("setUserActivity", &HybridRouterActivitySpecSwift::setUserActivity);
+      clazz.registerHybridMethod("setWidgetData", &HybridRouterActivitySpecSwift::setWidgetData);
+      clazz.registerHybridMethod("reloadWidgets", &HybridRouterActivitySpecSwift::reloadWidgets);
+      clazz.registerHybridMethod("startLiveActivity", &HybridRouterActivitySpecSwift::startLiveActivity);
+      clazz.registerHybridMethod("updateLiveActivity", &HybridRouterActivitySpecSwift::updateLiveActivity);
+      clazz.registerHybridMethod("endLiveActivity", &HybridRouterActivitySpecSwift::endLiveActivity);
       clazz.registerHybridConstructor(&HybridRouterActivitySpecSwift::constructor);
     });
     return hybridClass;

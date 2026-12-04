@@ -59,6 +59,11 @@ namespace margelo::nitro::nitrorouter {
     // Methods
     void setShortcuts(const swift::Array<::NitroRouter::AppShortcut>& shortcuts);
     void setUserActivity(const swift::String& windowId, const swift::Optional<::NitroRouter::UserActivityOptions>& options);
+    void setWidgetData(const swift::String& key, const swift::String& json);
+    void reloadWidgets(const swift::Optional<swift::String>& kind);
+    swift::String startLiveActivity(const swift::String& name, const swift::String& stateJson, const swift::Optional<swift::String>& url);
+    void updateLiveActivity(const swift::String& id, const swift::String& stateJson);
+    void endLiveActivity(const swift::String& id);
     // Constructor
     static ::NitroRouter::HybridRouterActivitySpec_cxx constructor();
 

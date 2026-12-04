@@ -12,11 +12,11 @@
 #include <fbjni/fbjni.h>
 #include <stdexcept>
 #include <NitroRouter/private/JHybridRouterActivitySpecJavaPart.hpp>
+#include <NitroModules/JNIConverter+String.hpp>
+#include <NitroModules/JSIConverter+JString.hpp>
 #include <NitroRouter/private/JAppShortcut.hpp>
 #include <NitroModules/JNIConverter+Array.hpp>
 #include <NitroModules/JSIConverter+JArrayClass.hpp>
-#include <NitroModules/JNIConverter+String.hpp>
-#include <NitroModules/JSIConverter+JString.hpp>
 #include <NitroRouter/private/JUserActivityOptions.hpp>
 #include <NitroModules/JNIConverter+Optional.hpp>
 #include <NitroModules/JSIConverter+JOptional.hpp>
@@ -76,6 +76,11 @@ namespace margelo::nitro::nitrorouter {
     // Methods
     void setShortcuts(const jni::local_ref<jni::JArrayClass<JAppShortcut>>& shortcuts);
     void setUserActivity(const jni::local_ref<jni::JString>& windowId, const jni::local_ref<JOptional<JUserActivityOptions>>& options);
+    void setWidgetData(const jni::local_ref<jni::JString>& key, const jni::local_ref<jni::JString>& json);
+    void reloadWidgets(const jni::local_ref<JOptional<jni::JString>>& kind);
+    jni::local_ref<jni::JString> startLiveActivity(const jni::local_ref<jni::JString>& name, const jni::local_ref<jni::JString>& stateJson, const jni::local_ref<JOptional<jni::JString>>& url);
+    void updateLiveActivity(const jni::local_ref<jni::JString>& id, const jni::local_ref<jni::JString>& stateJson);
+    void endLiveActivity(const jni::local_ref<jni::JString>& id);
 
   public:
     // Constructor and static members

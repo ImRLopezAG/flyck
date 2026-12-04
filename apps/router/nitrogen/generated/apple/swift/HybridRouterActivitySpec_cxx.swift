@@ -7,6 +7,7 @@
 internal import NitroModules
 internal import CxxStdlib
 internal import NitroRouterAppleCxx
+internal import NitroModulesAppleCxx
 
 /**
  * A class implementation that bridges HybridRouterActivitySpec over to C++.
@@ -141,6 +142,54 @@ public final class HybridRouterActivitySpec_cxx {
   public final func setUserActivity(windowId: String, options: UserActivityOptions?) -> bridge.Result_void {
     do {
       try __implementation.setUserActivity(windowId: windowId, options: options)
+      return bridge.Result_void.withValue()
+    } catch {
+      return bridge.Result_void.withError(error.toCpp())
+    }
+  }
+
+  public final func setWidgetData(key: String, json: String) -> bridge.Result_void {
+    do {
+      try __implementation.setWidgetData(key: key, json: json)
+      return bridge.Result_void.withValue()
+    } catch {
+      return bridge.Result_void.withError(error.toCpp())
+    }
+  }
+
+  public final func reloadWidgets(kind: String?) -> bridge.Result_void {
+    do {
+      try __implementation.reloadWidgets(kind: kind)
+      return bridge.Result_void.withValue()
+    } catch {
+      return bridge.Result_void.withError(error.toCpp())
+    }
+  }
+
+  public final func startLiveActivity(name: String, stateJson: String, url: String?, __onResult: UnsafeRawPointer) -> bridge.Result_void {
+    do {
+      let value = try __implementation.startLiveActivity(name: name, stateJson: stateJson, url: url)
+      withUnsafePointer(to: value) { pointer in
+        margelo.nitro.SwiftResultConsumer.consume(__onResult, UnsafeRawPointer(pointer))
+      }
+      return bridge.Result_void.withValue()
+    } catch {
+      return bridge.Result_void.withError(error.toCpp())
+    }
+  }
+
+  public final func updateLiveActivity(id: String, stateJson: String) -> bridge.Result_void {
+    do {
+      try __implementation.updateLiveActivity(id: id, stateJson: stateJson)
+      return bridge.Result_void.withValue()
+    } catch {
+      return bridge.Result_void.withError(error.toCpp())
+    }
+  }
+
+  public final func endLiveActivity(id: String) -> bridge.Result_void {
+    do {
+      try __implementation.endLiveActivity(id: id)
       return bridge.Result_void.withValue()
     } catch {
       return bridge.Result_void.withError(error.toCpp())

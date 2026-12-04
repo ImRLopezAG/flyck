@@ -1,0 +1,83 @@
+import { readFileSync } from "node:fs";
+import { basename, join } from "node:path";
+import type { RouterPluginOptions } from "../plugin/options";
+import { findEntitlements } from "./linking";
+import { parsePlist, writePlist, type PlistValue } from "./plist";
+import { iosAppFolder, type Output } from "./splash";
+
+type Dict = Record<string, PlistValue>;
+
+/** The Info.plist key naming the App Group, which the native module reads widget storage from. */
+export const APP_GROUP_KEY = "NitroRouterAppGroup";
+const APP_GROUPS = "com.apple.security.application-groups";
+const START = "<!-- nitro-router live updates: generated from app.json by `nitro-router setup`. -->";
+const END = "<!-- nitro-router live updates: end -->";
+const PERMISSIONS = ["android.permission.POST_NOTIFICATIONS", "android.permission.POST_PROMOTED_NOTIFICATIONS"];
+
+const isDict = (value: PlistValue | undefined): value is Dict =>
+  typeof value === "object" && value !== null && !Array.isArray(value) && !("kind" in value && "text" in value);
+
+/** Info.plist naming `appGroup` for the native module, and asking for Live Activities when on. */
+export function withActivityKeys(plist: Dict, options: Pick<RouterPluginOptions, "widgets" | "liveActivities">): Dict {
+  const { [APP_GROUP_KEY]: _previous, ...rest } = plist;
+  const next: Dict = options.widgets === undefined ? rest : { ...plist, [APP_GROUP_KEY]: options.widgets.appGroup };
+  // Only turned on: an app may ask for Live Activities without nitro-router's.
+  if (options.liveActivities === true) next.NSSupportsLiveActivities = true;
+  return next;
+}
+
+/** Entitlements whose App Group from `setup` is `appGroup`, replacing the one an earlier run wrote. */
+export function withAppGroup(entitlements: Dict, appGroup: string | undefined, owned: string | undefined): Dict {
+  const current = Array.isArray(entitlements[APP_GROUPS]) ? entitlements[APP_GROUPS] : [];
+  const others = current.filter((group) => group !== owned && group !== appGroup);
+  const groups = appGroup === undefined ? others : [...others, appGroup];
+  const { [APP_GROUPS]: _previous, ...rest } = entitlements;
+  return groups.length === 0 ? rest : { ...entitlements, [APP_GROUPS]: groups };
+}
+
+/** AndroidManifest.xml with the notification permissions Live Updates need, between markers. */
+export function withLiveUpdatePermissions(manifest: string, on: boolean): string {
+  const start = manifest.indexOf(START);
+  const end = manifest.indexOf(END);
+  let source = manifest;
+  if (start !== -1 && end !== -1) {
+    source = manifest.slice(0, manifest.lastIndexOf("\n", start) + 1) + manifest.slice(manifest.indexOf("\n", end) + 1);
+  }
+  if (!on) return source;
+  const application = /^([ \t]*)<application\b/m.exec(source);
+  if (application === null) throw new Error("AndroidManifest.xml has no <application> element.");
+  const indent = application[1]!;
+  const lines = [START, ...PERMISSIONS.map((name) => `<uses-permission android:name="${name}" />`), END];
+  const block = lines.map((line) => `${indent}${line}\n`).join("");
+  return source.slice(0, application.index) + block + source.slice(application.index);
+}
+
+/** Every native edit for the `widgets` and `liveActivities` options. */
+export function planActivity(root: string, options: RouterPluginOptions): { outputs: Output[]; notes: string[] } {
+  const outputs: Output[] = [];
+  const notes: string[] = [];
+  const ios = iosAppFolder(root);
+  const plistPath = join(ios, "Info.plist");
+  const plist = parsePlist(readFileSync(plistPath, "utf8"));
+  if (!isDict(plist)) throw new Error("Info.plist is not a dictionary.");
+  const info = plist as Dict;
+  const owned = typeof info[APP_GROUP_KEY] === "string" ? (info[APP_GROUP_KEY] as string) : undefined;
+  outputs.push({ path: plistPath, text: writePlist(withActivityKeys(info, options)) });
+
+  const appGroup = options.widgets?.appGroup;
+  const existing = findEntitlements(ios);
+  if (existing !== undefined || appGroup !== undefined) {
+    const path = existing ?? join(ios, `${basename(ios)}.entitlements`);
+    const current = existing === undefined ? {} : parsePlist(readFileSync(existing, "utf8"));
+    if (!isDict(current)) throw new Error(`${basename(path)} is not a dictionary.`);
+    outputs.push({ path, text: writePlist(withAppGroup(current, appGroup, owned)) });
+  }
+  if (appGroup !== undefined) {
+    notes.push(`ios: add the ${appGroup} App Group to the widget extension's entitlements too.`);
+  }
+
+  const manifestPath = join(root, "android/app/src/main/AndroidManifest.xml");
+  const manifest = readFileSync(manifestPath, "utf8");
+  outputs.push({ path: manifestPath, text: withLiveUpdatePermissions(manifest, options.liveActivities === true) });
+  return { outputs, notes };
+}

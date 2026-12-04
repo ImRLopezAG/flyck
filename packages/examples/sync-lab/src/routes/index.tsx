@@ -21,6 +21,7 @@ export const Route = createFileRoute("/")({
           <Text>Open Sync lab</Text>
         </Link>
         <Button label="Data lab" onPress={() => void navigate({ to: "/data" })} />
+        <Button label="Widgets and Live Activities" onPress={() => void navigate({ to: "/activity" })} />
         <Button label="Prevent-remove lab" onPress={() => void navigate({ to: "/prevent" })} />
         <Button label="Status bar and orientation" onPress={() => void navigate({ to: "/bars" })} />
         <Button label="Account (protected)" onPress={() => void navigate({ to: "/account" })} />

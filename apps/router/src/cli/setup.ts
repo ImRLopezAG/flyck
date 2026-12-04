@@ -1,4 +1,5 @@
 import type { RouterPluginOptions } from "../plugin/options";
+import { planActivity } from "./activity";
 import { planLinking } from "./linking";
 import { planShortcuts } from "./shortcuts";
 import { applySplash, planSplash } from "./splash";
@@ -12,6 +13,8 @@ export function runSetup(root: string, options: RouterPluginOptions) {
   const written = applySplash(linking.outputs);
   const shortcuts = planShortcuts(root, options.shortcuts ?? []);
   written.push(...applySplash(shortcuts.outputs));
+  const activity = planActivity(root, options);
+  written.push(...applySplash(activity.outputs));
   if (options.splash !== undefined) written.push(...applySplash(planSplash(root, options.splash)));
-  return { written: [...new Set(written)], notes: [...linking.notes, ...shortcuts.notes] };
+  return { written: [...new Set(written)], notes: [...linking.notes, ...shortcuts.notes, ...activity.notes] };
 }

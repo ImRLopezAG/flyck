@@ -235,6 +235,27 @@ describe("router.openUrl", () => {
   });
 });
 
+describe("widget and Live Activity taps", () => {
+  it("takes the source from the reserved query parameter and leaves it out of the location", async () => {
+    const native = nativeSource();
+    setIncomingUrlSource(native.source);
+    const { router } = stackApp();
+    await router.launched;
+    native.send("myapp://notes/42?tab=1&nitro-router-source=widget");
+    await settle();
+    expect(router.state.location.href).toBe("/notes/42?tab=1");
+    expect(router.state.location.state.source).toBe("widget");
+  });
+
+  it("ignores a source it does not know and opens the URL as a link", async () => {
+    const { router } = stackApp();
+    await router.launched;
+    await router.openUrl("myapp://notes/42?nitro-router-source=admin");
+    expect(router.state.location.href).toBe("/notes/42");
+    expect(router.state.location.state.source).toBe("link");
+  });
+});
+
 describe("cold start from a shortcut", () => {
   it("opens the shortcut's href at launch with source shortcut, visible to middleware", async () => {
     setIncomingUrlSource(nativeSource("/notes/42", "shortcut").source);

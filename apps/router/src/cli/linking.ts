@@ -50,7 +50,7 @@ export function findMainActivity(root: string): string | undefined {
   return visit(join(root, "android/app/src/main/java"));
 }
 
-function findEntitlements(folder: string): string | undefined {
+export function findEntitlements(folder: string): string | undefined {
   const name = readdirSync(folder).find((entry) => entry.endsWith(".entitlements"));
   return name === undefined ? undefined : join(folder, name);
 }
