@@ -157,6 +157,9 @@ export function OutletStack({
   split?: boolean;
 }) {
   const router = useRouter() as AnyNitroRouter;
+  // Options follow the tree, so a screen whose matches commit after it mounts, as a tab's first
+  // screen on its first selection, gets its route's options.
+  const { snapshot } = useOutlets();
   const [root] = useState(() => router.outlets.snapshot().outlets[outlet]![0]!.nativeKey);
   const component = useMemo(
     () =>
@@ -173,12 +176,7 @@ export function OutletStack({
         component={component}
         initialParams={{ [NATIVE_KEY_PARAM]: root }}
         options={({ route }: { route: { params?: object } }) =>
-          screenOptions(
-            router,
-            outlet,
-            layoutId,
-            findEntry(router.outlets.snapshot(), nativeKeyOf(route.params)),
-          ) as never
+          screenOptions(router, outlet, layoutId, findEntry(snapshot, nativeKeyOf(route.params))) as never
         }
       />
     </Navigator.Navigator>

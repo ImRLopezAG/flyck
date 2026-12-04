@@ -5,6 +5,33 @@ import type { OutletEntry } from "../history/outletHistory";
 import { isNotFound, MatchContext, type MatchScope } from "../router/context";
 import type { AnyNitroRouter } from "../router/createRouter";
 
+/**
+ * Per-screen status bar and orientation, in React Navigation's names. A nested navigator's
+ * visible screen wins over the screen it renders in. They need the nitro-ui-navigation patch.
+ */
+export interface SystemBarScreenOptions {
+  /** `light` text and icons over dark screens, `dark` over light ones, `auto` to follow the color scheme, `inverted` for its opposite. */
+  statusBarStyle?: "auto" | "inverted" | "light" | "dark";
+  /** Whether the status bar is hidden while the screen is visible. */
+  statusBarHidden?: boolean;
+  /** How the status bar animates when the screen shows or hides it. iOS only; defaults to `fade`. */
+  statusBarAnimation?: "none" | "fade" | "slide";
+  /**
+   * The orientations the screen asks for while it is visible. It is a request: Android 16 ignores
+   * orientation locks on screens 600dp or wider for apps targeting SDK 36, and iPad multitasking
+   * windows do not lock.
+   */
+  orientation?:
+    | "default"
+    | "all"
+    | "portrait"
+    | "portrait_up"
+    | "portrait_down"
+    | "landscape"
+    | "landscape_left"
+    | "landscape_right";
+}
+
 /** How a modal or sheet route is presented: a full page sheet, or a sheet resting at half height. */
 const presentations: Record<Presentation, ScreenOptions> = {
   card: {},
@@ -55,20 +82,22 @@ export function routeScreen(
 }
 
 /**
- * A screen's options, lowest to highest precedence: its presentation, the navigator layout's
- * `screenOptions`, then the leaf route's `screen`. `useScreenOptions` applies over these.
+ * A screen's options, lowest to highest precedence: the router's `defaultScreenOptions`, its
+ * presentation, the navigator layout's `screenOptions`, then the leaf route's `screen`.
+ * `useScreenOptions` applies over these.
  */
 export function mergeScreenOptions(
   routes: Record<string, AnyRoute>,
   layoutId: string | undefined,
   matches: readonly AnyRouteMatch[],
-  options: { modal?: boolean | undefined } = {},
+  options: { modal?: boolean | undefined; defaults?: ScreenOptions | undefined } = {},
 ): ScreenOptions {
   const leaf = matches.at(-1);
   const own = optionsOf(routes, leaf?.routeId)?.presentation ?? "card";
   // A redirect can present a card route as a modal.
   const presentation = options.modal === true && own === "card" ? "modal" : own;
   const merged = {
+    ...options.defaults,
     ...presentations[presentation],
     ...optionsOf(routes, layoutId)?.screenOptions,
     ...routeScreen(routes, leaf?.routeId, leaf),
@@ -113,6 +142,7 @@ export function screenOptions(
   if (matches === undefined) return {};
   const options = mergeScreenOptions(router.routesById as Record<string, AnyRoute>, layoutId, matches, {
     modal: entry?.modal,
+    defaults: router.defaultScreenOptions as ScreenOptions,
   });
   return showsSlotDefault(router, outlet, entry) ? { ...options, headerShown: false } : options;
 }

@@ -72,6 +72,7 @@ export function attachSlots(router: AnyNitroRouter, slots: readonly SlotDefiniti
       slot: name,
       context: router.options.context,
       navigationFixes: router.navigationFixes,
+      defaultScreenOptions: router.defaultScreenOptions,
       ...(Default === undefined ? {} : { defaultNotFoundComponent: Default }),
     } as never) as unknown as AnyNitroRouter;
     linkSlotRouter(router, slotRouter);

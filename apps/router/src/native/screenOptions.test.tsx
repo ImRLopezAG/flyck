@@ -3,9 +3,10 @@ import { createElement, type ReactNode } from "react";
 import { renderToString } from "react-dom/server";
 import { describe, expect, it, vi } from "vite-plus/test";
 import { RouterContext } from "../router/context";
-import { createRouter } from "../router/createRouter";
+import { createRouter, type AnyNitroRouter } from "../router/createRouter";
 import { createRootRoute, createRoute } from "../router/route";
-import { mergeScreenOptions } from "./screenOptions";
+import type { OutletEntry } from "../history/outletHistory";
+import { mergeScreenOptions, screenOptions } from "./screenOptions";
 
 const settle = () => new Promise<void>((resolve) => setTimeout(resolve, 10));
 
@@ -79,5 +80,26 @@ describe("screen options", () => {
     await router.navigate({ to: "/notes/$id", params: { id: "7" } } as never);
     const html = render(router, (options.headerTitle as (props: object) => ReactNode)({}));
     expect(html).toBe("title of 42");
+  });
+
+  it("the router's defaultScreenOptions apply beneath the layout's screenOptions and the route's screen", async () => {
+    const root = createRootRoute({ screenOptions: { statusBarStyle: "dark" } } as never);
+    const video = createRoute({
+      getParentRoute: () => root,
+      path: "video",
+      screen: { orientation: "landscape" },
+    } as never);
+    const router = createRouter({
+      routeTree: root.addChildren([video]),
+      initialHref: "/video",
+      defaultScreenOptions: { orientation: "portrait", statusBarStyle: "light", statusBarHidden: false },
+    });
+    await settle();
+    const entry = { matches: router.state.matches } as unknown as OutletEntry;
+    expect(screenOptions(router as unknown as AnyNitroRouter, "main", "__root__", entry)).toEqual({
+      orientation: "landscape",
+      statusBarStyle: "dark",
+      statusBarHidden: false,
+    });
   });
 });

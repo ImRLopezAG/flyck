@@ -49,7 +49,7 @@ index 0000000000000000000000000000000000000000..27d8e6e5e62859043d2ec135b74f0b32
 +  }
 +}
 diff --git a/Sources/NitroUINavigation/HybridNavigationScreen.swift b/Sources/NitroUINavigation/HybridNavigationScreen.swift
-index 4f57d30cf4068244b6e737486e198e021a1b5325..6c3843c40fe7532dd216bc85d332346522b5bbb6 100644
+index 4f57d30cf4068244b6e737486e198e021a1b5325..5cce91a60e7fcafbfe5499d70f5d1bccb3092a80 100644
 --- a/Sources/NitroUINavigation/HybridNavigationScreen.swift
 +++ b/Sources/NitroUINavigation/HybridNavigationScreen.swift
 @@ -40,6 +40,37 @@ final class HybridNavigationScreen: HybridNavigationScreenSpec {
@@ -90,7 +90,37 @@ index 4f57d30cf4068244b6e737486e198e021a1b5325..6c3843c40fe7532dd216bc85d3323465
    var title: String? {
      get { return viewController.viewController.title }
      set { viewController.viewController.title = newValue }
-@@ -241,6 +272,27 @@ final class HybridNavigationScreen: HybridNavigationScreenSpec {
+@@ -76,6 +107,29 @@ final class HybridNavigationScreen: HybridNavigationScreenSpec {
+     set { viewController.viewController.tabBarItem.badgeValue = newValue }
+   }
+ 
++  var statusBarStyle: StatusBarStyle? {
++    didSet { if statusBarStyle != oldValue { systemBarsChanged() } }
++  }
++
++  var statusBarHidden: Bool? {
++    didSet { if statusBarHidden != oldValue { systemBarsChanged() } }
++  }
++
++  var statusBarAnimation: StatusBarAnimation?
++
++  var orientation: ScreenOrientation? {
++    didSet { if orientation != oldValue { systemBarsChanged() } }
++  }
++
++  /// Applies this screen's status bar and orientation if it is a visible one.
++  private func systemBarsChanged() {
++    SystemBars.update(from: viewController.viewController)
++  }
++
++  static func systemBarsState() throws -> SystemBarsState {
++    return SystemBars.state()
++  }
++
+   var sheetAllowedDetents: [Double]? {
+     didSet { needsSheetUpdate = true }
+   }
+@@ -241,6 +295,27 @@ final class HybridNavigationScreen: HybridNavigationScreenSpec {
      }
    }
  
@@ -119,10 +149,18 @@ index 4f57d30cf4068244b6e737486e198e021a1b5325..6c3843c40fe7532dd216bc85d3323465
      // UIKit positions the screen root during transitions. The layout engine positions its children.
    }
 diff --git a/Sources/NitroUINavigation/HybridNavigationStack.swift b/Sources/NitroUINavigation/HybridNavigationStack.swift
-index 51580e66246f5ea95e3b413670181c6a99f0ae7e..f7538f8563489444db5ab7b91217de9f76f1b0a6 100644
+index 51580e66246f5ea95e3b413670181c6a99f0ae7e..44ca0ab0ee87dc22eef2ce79ebf45f1c363fed57 100644
 --- a/Sources/NitroUINavigation/HybridNavigationStack.swift
 +++ b/Sources/NitroUINavigation/HybridNavigationStack.swift
-@@ -18,7 +18,11 @@ final class HybridNavigationStack: HybridNavigationStackSpec {
+@@ -11,27 +11,38 @@ final class HybridNavigationStack: HybridNavigationStackSpec {
+   var parentReference: (any HybridViewSpec)?
+   var gestureRecognizers: [any HybridGestureRecognizerSpec] = []
+ 
+-  private let navigationController = UINavigationController()
++  private let navigationController = ScreenNavigationController()
+   private let delegate = NavigationControllerDelegate()
+   private let modalDelegate = ModalPresentationDelegate()
+   private var screens: [HybridNavigationScreen] = []
    // Each presented modal sits in its own navigation controller, which shows its title bar.
    private var presentedModals: [(screen: HybridNavigationScreen, controller: UINavigationController)] = []
    private var isClosingModals = false
@@ -135,7 +173,17 @@ index 51580e66246f5ea95e3b413670181c6a99f0ae7e..f7538f8563489444db5ab7b91217de9f
    private var listeners: [UUID: any Callback<Double, Void>] = [:]
  
    override init() throws {
-@@ -32,6 +36,9 @@ final class HybridNavigationStack: HybridNavigationStackSpec {
+     try super.init()
+     navigationController.delegate = delegate
++    navigationController.screenForController = { [weak self] controller in
++      self?.screens.first { $0.viewController.viewController === controller }
++    }
+     delegate.onWillShow = { [weak self] controller, animated in
+       guard let self else { return }
+       guard let screen = screens.first(where: { $0.viewController.viewController === controller }) else { return }
+       navigationController.setNavigationBarHidden(!screen.headerShown, animated: animated)
+       updateBarTint(for: controller)
++      SystemBars.update(from: navigationController)
      }
      delegate.onDidShow = { [weak self] in self?.didShow() }
      modalDelegate.onDidDismiss = { [weak self] controller in self?.didDismissModal(controller) }
@@ -145,7 +193,7 @@ index 51580e66246f5ea95e3b413670181c6a99f0ae7e..f7538f8563489444db5ab7b91217de9f
    }
  
    func attachTo(parent: any HybridViewControllerSpec) throws {
-@@ -45,6 +52,7 @@ final class HybridNavigationStack: HybridNavigationStackSpec {
+@@ -45,6 +56,7 @@ final class HybridNavigationStack: HybridNavigationStackSpec {
    }
  
    func removeFromParent() throws {
@@ -153,7 +201,7 @@ index 51580e66246f5ea95e3b413670181c6a99f0ae7e..f7538f8563489444db5ab7b91217de9f
      delegate.restorePopGestures()
      navigationController.willMove(toParent: nil)
      navigationController.view.removeFromSuperview()
-@@ -58,7 +66,7 @@ final class HybridNavigationStack: HybridNavigationStackSpec {
+@@ -58,7 +70,7 @@ final class HybridNavigationStack: HybridNavigationStackSpec {
      screens.removeAll { $0 === screen }
      screens.append(screen)
      screen.parentReference = self
@@ -162,7 +210,7 @@ index 51580e66246f5ea95e3b413670181c6a99f0ae7e..f7538f8563489444db5ab7b91217de9f
    }
  
    func insertBefore(child: any HybridViewSpec, beforeChild: any HybridViewSpec) throws {
-@@ -72,13 +80,13 @@ final class HybridNavigationStack: HybridNavigationStackSpec {
+@@ -72,13 +84,13 @@ final class HybridNavigationStack: HybridNavigationStackSpec {
      }
      screens.insert(screen, at: index)
      screen.parentReference = self
@@ -178,7 +226,7 @@ index 51580e66246f5ea95e3b413670181c6a99f0ae7e..f7538f8563489444db5ab7b91217de9f
    }
  
    func addOnPopListener(listener: any Callback<Double, Void>) throws -> ListenerSubscription {
-@@ -99,6 +107,25 @@ final class HybridNavigationStack: HybridNavigationStackSpec {
+@@ -99,6 +111,25 @@ final class HybridNavigationStack: HybridNavigationStackSpec {
      }
    }
  
@@ -204,7 +252,7 @@ index 51580e66246f5ea95e3b413670181c6a99f0ae7e..f7538f8563489444db5ab7b91217de9f
    /// Applies a screen's header tint after it changes, if that screen is on top.
    func headerTintChanged(in controller: UIViewController) {
      guard navigationController.topViewController === controller else { return }
-@@ -110,13 +137,28 @@ final class HybridNavigationStack: HybridNavigationStackSpec {
+@@ -110,13 +141,28 @@ final class HybridNavigationStack: HybridNavigationStackSpec {
      navigationController.applyHeaderTint(tint, for: controller)
    }
  
@@ -234,7 +282,7 @@ index 51580e66246f5ea95e3b413670181c6a99f0ae7e..f7538f8563489444db5ab7b91217de9f
      updateModals(animated: animated)
    }
  
-@@ -149,6 +191,7 @@ final class HybridNavigationStack: HybridNavigationStackSpec {
+@@ -149,6 +195,7 @@ final class HybridNavigationStack: HybridNavigationStackSpec {
        let controller = UINavigationController(rootViewController: screen.viewController.viewController)
        controller.setNavigationBarHidden(!screen.headerShown, animated: false)
        controller.presentationController?.delegate = modalDelegate
@@ -242,7 +290,7 @@ index 51580e66246f5ea95e3b413670181c6a99f0ae7e..f7538f8563489444db5ab7b91217de9f
        let sheet = controller.sheetPresentationController!
        screen.applySheetOptions(to: sheet)
        sheet.selectedDetentIdentifier = screen.initialSheetDetent()
-@@ -169,11 +212,22 @@ final class HybridNavigationStack: HybridNavigationStackSpec {
+@@ -169,11 +216,24 @@ final class HybridNavigationStack: HybridNavigationStackSpec {
    }
  
    private func didShow() {
@@ -252,6 +300,8 @@ index 51580e66246f5ea95e3b413670181c6a99f0ae7e..f7538f8563489444db5ab7b91217de9f
 -    guard removedCount > 0 else { return }
 -    notifyPop(removedCount)
 +    updateInteractivePop()
++    // A cancelled back swipe leaves the previous screen on top.
++    SystemBars.update(from: navigationController)
 +    let current = navigationController.viewControllers
 +    let popped = requestedControllers.filter { controller in
 +      shownControllers.contains { $0 === controller } && !current.contains { $0 === controller }
@@ -270,6 +320,41 @@ index 51580e66246f5ea95e3b413670181c6a99f0ae7e..f7538f8563489444db5ab7b91217de9f
    }
  
    private func notifyPop(_ removedCount: Int) {
+diff --git a/Sources/NitroUINavigation/HybridNavigationTabs.swift b/Sources/NitroUINavigation/HybridNavigationTabs.swift
+index 261bc62209f17ba4ab25d13182aa0fde731b2ac1..9888f31c2862e170fc4070cdc5f9c03b69a40838 100644
+--- a/Sources/NitroUINavigation/HybridNavigationTabs.swift
++++ b/Sources/NitroUINavigation/HybridNavigationTabs.swift
+@@ -11,7 +11,7 @@ final class HybridNavigationTabs: HybridNavigationTabsSpec {
+   var parentReference: (any HybridViewSpec)?
+   var gestureRecognizers: [any HybridGestureRecognizerSpec] = []
+ 
+-  private let tabBarController = UITabBarController()
++  private let tabBarController = ScreenTabBarController()
+   private let delegate = TabBarControllerDelegate()
+   private var screens: [HybridNavigationScreen] = []
+   private var listeners: [UUID: any Callback<Double, Void>] = [:]
+@@ -23,6 +23,9 @@ final class HybridNavigationTabs: HybridNavigationTabsSpec {
+   override init() throws {
+     try super.init()
+     tabBarController.delegate = delegate
++    tabBarController.screenForController = { [weak self] controller in
++      self?.screens.first { $0.viewController.viewController === controller }
++    }
+     delegate.onDidSelect = { [weak self] controller in self?.didSelect(controller) }
+   }
+ 
+@@ -88,9 +91,11 @@ final class HybridNavigationTabs: HybridNavigationTabsSpec {
+ 
+   private func updateSelection() {
+     tabBarController.selectedIndex = Int(selectedIndex)
++    SystemBars.update(from: tabBarController)
+   }
+ 
+   private func didSelect(_ controller: UIViewController) {
++    SystemBars.update(from: tabBarController)
+     // UIKit's More tab, shown past five tabs, is not one of the screens.
+     guard let index = tabBarController.viewControllers?.firstIndex(of: controller) else { return }
+     let currentListeners = Array(listeners.values)
 diff --git a/Sources/NitroUINavigation/ModalPresentationDelegate.swift b/Sources/NitroUINavigation/ModalPresentationDelegate.swift
 index f2fab0fa433ac06558c9e2175076af0968e84b94..34b713d1ed626193cfd101aea3b06258092f4842 100644
 --- a/Sources/NitroUINavigation/ModalPresentationDelegate.swift
@@ -290,6 +375,180 @@ index f2fab0fa433ac06558c9e2175076af0968e84b94..34b713d1ed626193cfd101aea3b06258
 +    onDidAttemptToDismiss?(presentationController.presentedViewController)
 +  }
  }
+diff --git a/Sources/NitroUINavigation/SystemBars.swift b/Sources/NitroUINavigation/SystemBars.swift
+new file mode 100644
+index 0000000000000000000000000000000000000000..2b0e165f0eebd8fe2cbcaba087e0cf8f75dc5d11
+--- /dev/null
++++ b/Sources/NitroUINavigation/SystemBars.swift
+@@ -0,0 +1,168 @@
++internal import NitroUIRenderer
++internal import UIKit
++
++/// A navigator's controller. Its visible screen, and the visible screens of navigators inside
++/// that screen, decide the status bar and the orientations while it shows.
++protocol ScreenContainerController: UIViewController {
++  var visibleScreen: HybridNavigationScreen? { get }
++}
++
++/// The stack's navigation controller, which takes the status bar and orientations from its top screen.
++final class ScreenNavigationController: UINavigationController, ScreenContainerController {
++  // A navigator shown inside a screen after it opened, as a tab's stack on its first selection, applies its screen's options.
++  override func viewDidAppear(_ animated: Bool) {
++    super.viewDidAppear(animated)
++    SystemBars.update(from: self)
++  }
++
++  var screenForController: ((UIViewController) -> HybridNavigationScreen?)?
++
++  var visibleScreen: HybridNavigationScreen? {
++    guard let top = topViewController else { return nil }
++    return screenForController?(top)
++  }
++
++  override var childForStatusBarStyle: UIViewController? { nil }
++  override var childForStatusBarHidden: UIViewController? { nil }
++  override var preferredStatusBarStyle: UIStatusBarStyle { SystemBars.statusBarStyle(from: self) }
++  override var prefersStatusBarHidden: Bool { SystemBars.statusBarHidden(from: self) }
++  override var preferredStatusBarUpdateAnimation: UIStatusBarAnimation { SystemBars.statusBarAnimation(from: self) }
++  override var supportedInterfaceOrientations: UIInterfaceOrientationMask {
++    SystemBars.orientations(from: self) ?? super.supportedInterfaceOrientations
++  }
++}
++
++/// The tabs' controller, which takes the status bar and orientations from its selected screen.
++final class ScreenTabBarController: UITabBarController, ScreenContainerController {
++  // A navigator shown inside a screen after it opened, as a tab's stack on its first selection, applies its screen's options.
++  override func viewDidAppear(_ animated: Bool) {
++    super.viewDidAppear(animated)
++    SystemBars.update(from: self)
++  }
++
++  var screenForController: ((UIViewController) -> HybridNavigationScreen?)?
++
++  var visibleScreen: HybridNavigationScreen? {
++    guard let selected = selectedViewController else { return nil }
++    return screenForController?(selected)
++  }
++
++  override var childForStatusBarStyle: UIViewController? { nil }
++  override var childForStatusBarHidden: UIViewController? { nil }
++  override var preferredStatusBarStyle: UIStatusBarStyle { SystemBars.statusBarStyle(from: self) }
++  override var prefersStatusBarHidden: Bool { SystemBars.statusBarHidden(from: self) }
++  override var preferredStatusBarUpdateAnimation: UIStatusBarAnimation { SystemBars.statusBarAnimation(from: self) }
++  override var supportedInterfaceOrientations: UIInterfaceOrientationMask {
++    SystemBars.orientations(from: self) ?? super.supportedInterfaceOrientations
++  }
++}
++
++enum SystemBars {
++  /// The visible screens from `container` inwards: the container's own, then those of navigators inside it.
++  static func visibleScreens(from container: ScreenContainerController) -> [HybridNavigationScreen] {
++    var screens: [HybridNavigationScreen] = []
++    var current: ScreenContainerController? = container
++    while let controller = current, let screen = controller.visibleScreen {
++      screens.append(screen)
++      // The screen's first navigator is its main one, ahead of any slots.
++      current = screen.viewController.viewController.children.lazy
++        .compactMap { $0 as? ScreenContainerController }.first
++    }
++    return screens
++  }
++
++  /// The innermost visible screen's value, so a nested screen's option wins over its navigator's screen.
++  private static func innermost<Value>(_ container: ScreenContainerController, _ value: (HybridNavigationScreen) -> Value?) -> Value? {
++    return visibleScreens(from: container).reversed().lazy.compactMap(value).first
++  }
++
++  static func statusBarStyle(from container: ScreenContainerController) -> UIStatusBarStyle {
++    let dark = container.traitCollection.userInterfaceStyle == .dark
++    switch innermost(container, { $0.statusBarStyle }) {
++    case .light: return .lightContent
++    case .dark: return .darkContent
++    case .inverted: return dark ? .darkContent : .lightContent
++    case .auto, nil: return .default
++    }
++  }
++
++  static func statusBarHidden(from container: ScreenContainerController) -> Bool {
++    return innermost(container, { $0.statusBarHidden }) ?? false
++  }
++
++  static func statusBarAnimation(from container: ScreenContainerController) -> UIStatusBarAnimation {
++    switch innermost(container, { $0.statusBarAnimation }) {
++    case .some(.none): return .none
++    case .some(.slide): return .slide
++    case .some(.fade), nil: return .fade
++    }
++  }
++
++  static func orientations(from container: ScreenContainerController) -> UIInterfaceOrientationMask? {
++    switch innermost(container, { $0.orientation }) {
++    case .all: return .all
++    case .portrait: return [.portrait, .portraitUpsideDown]
++    case .portraitUp: return .portrait
++    case .portraitDown: return .portraitUpsideDown
++    case .landscape: return .landscape
++    case .landscapeLeft: return .landscapeLeft
++    case .landscapeRight: return .landscapeRight
++    case .default, nil: return nil
++    }
++  }
++
++  /// Asks UIKit for the status bar and orientations again after a visible screen or its options changed.
++  static func update(from controller: UIViewController) {
++    guard let window = controller.viewIfLoaded?.window, let root = window.rootViewController else { return }
++    UIView.animate(withDuration: 0.25) { root.setNeedsStatusBarAppearanceUpdate() }
++    root.setNeedsUpdateOfSupportedInterfaceOrientations()
++    guard let scene = window.windowScene else { return }
++    let mask = root.supportedInterfaceOrientations
++    let current = scene.effectiveGeometry.interfaceOrientation.mask
++    if !mask.contains(current) {
++      // A request the system can decline, as iPad multitasking windows do.
++      scene.requestGeometryUpdate(.iOS(interfaceOrientations: mask))
++      rotatedAwayFromDevice = true
++    } else if rotatedAwayFromDevice {
++      // Once the screens allow it, the interface returns to how the device is held.
++      let device = UIDevice.current.orientation
++      let held: UIInterfaceOrientationMask = device.isValidInterfaceOrientation
++        ? UIInterfaceOrientation(rawValue: device.rawValue)?.mask ?? .portrait
++        : .portrait
++      guard mask.contains(held) else { return }
++      rotatedAwayFromDevice = false
++      if held != current {
++        scene.requestGeometryUpdate(.iOS(interfaceOrientations: held))
++      }
++    }
++  }
++
++  /// Whether a screen's orientations rotated the interface away from how the device is held.
++  private static var rotatedAwayFromDevice = false
++
++  /// What the window shows now.
++  static func state() -> SystemBarsState {
++    let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
++    let scene = scenes.first { $0.activationState == .foregroundActive } ?? scenes.first
++    let manager = scene?.statusBarManager
++    let dark = scene?.traitCollection.userInterfaceStyle == .dark
++    let style = manager?.statusBarStyle ?? .default
++    return SystemBarsState(
++      statusBarLightContent: style == .lightContent || (style == .default && dark),
++      statusBarHidden: manager?.isStatusBarHidden ?? false,
++      landscape: scene?.effectiveGeometry.interfaceOrientation.isLandscape ?? false
++    )
++  }
++}
++
++private extension UIInterfaceOrientation {
++  var mask: UIInterfaceOrientationMask {
++    switch self {
++    case .portrait: return .portrait
++    case .portraitUpsideDown: return .portraitUpsideDown
++    case .landscapeLeft: return .landscapeLeft
++    case .landscapeRight: return .landscapeRight
++    default: return []
++    }
++  }
++}
 diff --git a/android/src/main/java/com/margelo/nitro/navigation/HybridNavigationHeaderItem.kt b/android/src/main/java/com/margelo/nitro/navigation/HybridNavigationHeaderItem.kt
 new file mode 100644
 index 0000000000000000000000000000000000000000..f65d2cba1cc628eb088c4ee13bb9ee618c2eb44c
@@ -345,10 +604,10 @@ index 0000000000000000000000000000000000000000..f65d2cba1cc628eb088c4ee13bb9ee61
 +  }
 +}
 diff --git a/android/src/main/java/com/margelo/nitro/navigation/HybridNavigationScreen.kt b/android/src/main/java/com/margelo/nitro/navigation/HybridNavigationScreen.kt
-index 2a0023b4dd77ffa14bec59ab2cd2d76bc5f9a027..4cc58fcb7aae3ef6e6803e70e48a88cfc1ca11ee 100644
+index 2a0023b4dd77ffa14bec59ab2cd2d76bc5f9a027..c1f0a1f48263a18277f9a7d5c676c41a3996db25 100644
 --- a/android/src/main/java/com/margelo/nitro/navigation/HybridNavigationScreen.kt
 +++ b/android/src/main/java/com/margelo/nitro/navigation/HybridNavigationScreen.kt
-@@ -62,8 +62,47 @@ class HybridNavigationScreen private constructor(private val controller: HybridV
+@@ -62,8 +62,68 @@ class HybridNavigationScreen private constructor(private val controller: HybridV
  
    override var presentation: ScreenPresentation = ScreenPresentation.CARD
  
@@ -362,6 +621,27 @@ index 2a0023b4dd77ffa14bec59ab2cd2d76bc5f9a027..4cc58fcb7aae3ef6e6803e70e48a88cf
 +
    internal var onOptionsChanged: (() -> Unit)? = null
  
++  override var statusBarStyle: StatusBarStyle? = null
++    set(value) {
++      field = value
++      SystemBars.changed(this)
++    }
++
++  override var statusBarHidden: Boolean? = null
++    set(value) {
++      field = value
++      SystemBars.changed(this)
++    }
++
++  // Android shows and hides the status bar with its own animation.
++  override var statusBarAnimation: StatusBarAnimation? = null
++
++  override var orientation: ScreenOrientation? = null
++    set(value) {
++      field = value
++      SystemBars.changed(this)
++    }
++
 +  /** The views this screen shows in its toolbar, in the order it renders them. */
 +  internal val headerItems = mutableListOf<HybridNavigationHeaderItem>()
 +
@@ -396,6 +676,30 @@ index 2a0023b4dd77ffa14bec59ab2cd2d76bc5f9a027..4cc58fcb7aae3ef6e6803e70e48a88cf
    override var tabBarImage: TabBarImage? = null
      set(value) {
        field = value
+@@ -94,10 +154,14 @@ class HybridNavigationScreen private constructor(private val controller: HybridV
+     AndroidHost.register(this)
+     nativeState.bind(this)
+     updateBackgroundColor(AndroidHost.context)
++    SystemBars.register(this)
+   }
+ 
+   // Switching dark mode recreates the Activity, and this screen moves to the new one with its old color, so it sets the color again.
+-  override fun onActivityAttached(activity: FragmentActivity) = updateBackgroundColor(activity)
++  override fun onActivityAttached(activity: FragmentActivity) {
++    updateBackgroundColor(activity)
++    SystemBars.attach(activity)
++  }
+ 
+   override fun onActivityDetached() = Unit
+ 
+@@ -224,5 +288,7 @@ class HybridNavigationScreen private constructor(private val controller: HybridV
+       val controller = HybridViewController()
+       return HybridNavigationScreen(controller)
+     }
++
++    override fun systemBarsState(): SystemBarsState = SystemBars.state()
+   }
+ }
 diff --git a/android/src/main/java/com/margelo/nitro/navigation/HybridNavigationStack.kt b/android/src/main/java/com/margelo/nitro/navigation/HybridNavigationStack.kt
 index 55b13fcb840b4628175df882ef69dc7fa9d548c5..ddffb0f905de5926194f06f9e005837522a4a355 100644
 --- a/android/src/main/java/com/margelo/nitro/navigation/HybridNavigationStack.kt
@@ -483,11 +787,129 @@ index effd689d515c635b6acb4899d56199d7b12f768f..18b3cf0a4a4e61afba7a6bbfa2cae535
    fun clearBackAction() {
      toolbar.setNavigationOnClickListener(null)
    }
+diff --git a/android/src/main/java/com/margelo/nitro/navigation/SystemBars.kt b/android/src/main/java/com/margelo/nitro/navigation/SystemBars.kt
+new file mode 100644
+index 0000000000000000000000000000000000000000..ffc8f8d891ce0865e0692e431dc1d14140ade294
+--- /dev/null
++++ b/android/src/main/java/com/margelo/nitro/navigation/SystemBars.kt
+@@ -0,0 +1,112 @@
++package com.margelo.nitro.navigation
++
++import android.content.pm.ActivityInfo
++import android.content.res.Configuration
++import androidx.core.view.ViewCompat
++import androidx.core.view.WindowCompat
++import androidx.core.view.WindowInsetsCompat
++import androidx.core.view.WindowInsetsControllerCompat
++import androidx.fragment.app.Fragment
++import androidx.fragment.app.FragmentActivity
++import androidx.fragment.app.FragmentManager
++import com.margelo.nitro.renderer.AndroidHost
++import java.lang.ref.WeakReference
++import java.util.WeakHashMap
++
++/**
++ * The status bar and orientation of the focused screens. A screen applies its options while it
++ * is resumed, and the most recently resumed one wins, which is the innermost visible screen. Once
++ * no resumed screen sets an option, it returns to what the Activity had.
++ */
++internal object SystemBars {
++  private val screens = WeakHashMap<HybridNavigationScreen, Unit>()
++  private val resumed = mutableListOf<HybridNavigationScreen>()
++  private var activity = WeakReference<FragmentActivity>(null)
++  private var original: Original? = null
++
++  private class Original(val lightStatusBars: Boolean, val orientation: Int)
++
++  private val callbacks = object : FragmentManager.FragmentLifecycleCallbacks() {
++    override fun onFragmentResumed(manager: FragmentManager, fragment: Fragment) {
++      val screen = screenOf(fragment) ?: return
++      resumed.remove(screen)
++      resumed.add(screen)
++      apply()
++    }
++
++    override fun onFragmentPaused(manager: FragmentManager, fragment: Fragment) {
++      val screen = screenOf(fragment) ?: return
++      if (resumed.remove(screen)) apply()
++    }
++  }
++
++  private fun screenOf(fragment: Fragment) = screens.keys.firstOrNull { it.fragment === fragment }
++
++  fun register(screen: HybridNavigationScreen) {
++    screens[screen] = Unit
++    runCatching { AndroidHost.activity }.getOrNull()?.let(::attach)
++  }
++
++  fun attach(current: FragmentActivity) {
++    if (activity.get() === current) return
++    activity.get()?.supportFragmentManager?.unregisterFragmentLifecycleCallbacks(callbacks)
++    activity = WeakReference(current)
++    // A recreated Activity starts from its theme again.
++    original = null
++    resumed.clear()
++    current.supportFragmentManager.registerFragmentLifecycleCallbacks(callbacks, true)
++  }
++
++  /** Applies a screen's changed options if it is focused. */
++  fun changed(screen: HybridNavigationScreen) {
++    if (screen in resumed) apply()
++  }
++
++  private fun apply() {
++    val current = activity.get() ?: return
++    val window = current.window
++    val controller = WindowCompat.getInsetsController(window, window.decorView)
++    val original = original ?: Original(controller.isAppearanceLightStatusBars, current.requestedOrientation).also { original = it }
++    val focused = resumed.asReversed()
++    val night = (current.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
++    controller.isAppearanceLightStatusBars = when (focused.firstNotNullOfOrNull { it.statusBarStyle }) {
++      StatusBarStyle.DARK -> true
++      StatusBarStyle.LIGHT -> false
++      StatusBarStyle.AUTO -> !night
++      StatusBarStyle.INVERTED -> night
++      null -> original.lightStatusBars
++    }
++    if (focused.firstNotNullOfOrNull { it.statusBarHidden } == true) {
++      controller.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
++      controller.hide(WindowInsetsCompat.Type.statusBars())
++    } else {
++      controller.show(WindowInsetsCompat.Type.statusBars())
++    }
++    val orientation = focused.firstNotNullOfOrNull { it.orientation }?.let(::requestedOrientation) ?: original.orientation
++    if (current.requestedOrientation != orientation) current.requestedOrientation = orientation
++  }
++
++  private fun requestedOrientation(orientation: ScreenOrientation): Int? = when (orientation) {
++    ScreenOrientation.DEFAULT -> null
++    ScreenOrientation.ALL -> ActivityInfo.SCREEN_ORIENTATION_FULL_SENSOR
++    ScreenOrientation.PORTRAIT -> ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT
++    ScreenOrientation.PORTRAIT_UP -> ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
++    ScreenOrientation.PORTRAIT_DOWN -> ActivityInfo.SCREEN_ORIENTATION_REVERSE_PORTRAIT
++    ScreenOrientation.LANDSCAPE -> ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
++    ScreenOrientation.LANDSCAPE_LEFT -> ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
++    ScreenOrientation.LANDSCAPE_RIGHT -> ActivityInfo.SCREEN_ORIENTATION_REVERSE_LANDSCAPE
++  }
++
++  /** What the window shows now. */
++  fun state(): SystemBarsState {
++    val current = AndroidHost.activity
++    val decor = current.window.decorView
++    val controller = WindowCompat.getInsetsController(current.window, decor)
++    val insets = ViewCompat.getRootWindowInsets(decor)
++    return SystemBarsState(
++      statusBarLightContent = !controller.isAppearanceLightStatusBars,
++      statusBarHidden = insets?.isVisible(WindowInsetsCompat.Type.statusBars()) == false,
++      landscape = current.resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE,
++    )
++  }
++}
 diff --git a/nitrogen/generated/android/NitroUINavigation+autolinking.cmake b/nitrogen/generated/android/NitroUINavigation+autolinking.cmake
-index d8b9f36aa16c0b26e17ac3aea67a6436f15cfa35..d0fabc34f2d3814e7451f31772684e847ebc11d5 100644
+index d8b9f36aa16c0b26e17ac3aea67a6436f15cfa35..ba132a90ad26025589117e82dc2340d8a55cd669 100644
 --- a/nitrogen/generated/android/NitroUINavigation+autolinking.cmake
 +++ b/nitrogen/generated/android/NitroUINavigation+autolinking.cmake
-@@ -22,6 +22,8 @@ target_sources(NitroUINavigation PRIVATE
+@@ -22,15 +22,21 @@ target_sources(NitroUINavigation PRIVATE
    "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JCallback_void_SplitDisplayMode.cpp"
    "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JCallback_void_bool.cpp"
    "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JCallback_void_double.cpp"
@@ -496,6 +918,19 @@ index d8b9f36aa16c0b26e17ac3aea67a6436f15cfa35..d0fabc34f2d3814e7451f31772684e84
    "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JHybridNavigationScreenSpec.cpp"
    "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JHybridNavigationSharedElementSpec.cpp"
    "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JHybridNavigationSplitSpec.cpp"
+   "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JHybridNavigationStackSpec.cpp"
+   "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JHybridNavigationTabsSpec.cpp"
+   "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JListenerSubscription.cpp"
++  "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JScreenOrientation.cpp"
+   "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JScreenPresentation.cpp"
+   "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JSplitBehavior.cpp"
+   "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JSplitDisplayMode.cpp"
++  "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JStatusBarAnimation.cpp"
++  "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JStatusBarStyle.cpp"
++  "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JSystemBarsState.cpp"
+   "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JTabBarImage.cpp"
+   "${CMAKE_CURRENT_LIST_DIR}/../shared/c++/NitroUINavigationCxxModule.cpp"
+ )
 diff --git a/nitrogen/generated/android/NitroUINavigationOnLoad.cpp b/nitrogen/generated/android/NitroUINavigationOnLoad.cpp
 index a8991da0113e7bd31c5e213ba484c395bf73c660..4ccc298da19d9bd7035c67c3e9f858b5695289c9 100644
 --- a/nitrogen/generated/android/NitroUINavigationOnLoad.cpp
@@ -670,10 +1105,35 @@ index 0000000000000000000000000000000000000000..3aea049552d21e796e15e4870484d074
 +
 +} // namespace margelo::nitro::navigation
 diff --git a/nitrogen/generated/android/c++/JHybridNavigationScreenSpec.cpp b/nitrogen/generated/android/c++/JHybridNavigationScreenSpec.cpp
-index c26c8fcfee272ff60c705de7b02c7f89d820495d..b47b8935abaf6930e9148fffcfc6fcef0ce4ca89 100644
+index c26c8fcfee272ff60c705de7b02c7f89d820495d..100048442481e0f655897a370849832eeef2adbc 100644
 --- a/nitrogen/generated/android/c++/JHybridNavigationScreenSpec.cpp
 +++ b/nitrogen/generated/android/c++/JHybridNavigationScreenSpec.cpp
-@@ -44,6 +44,8 @@ namespace margelo::nitro::navigation {
+@@ -24,8 +24,12 @@
+ #include <NitroUINavigation/private/JTabBarImage.hpp>
+ #include <NitroUIRenderer/private/JHybridImageSpec.hpp>
+ #include <NitroUIRenderer/private/JHybridImageLoaderSpec.hpp>
++#include <NitroUINavigation/private/JStatusBarStyle.hpp>
++#include <NitroUINavigation/private/JStatusBarAnimation.hpp>
++#include <NitroUINavigation/private/JScreenOrientation.hpp>
+ #include <NitroModules/JNIConverter+Array.hpp>
+ #include <NitroModules/JSIConverter+JPrimitiveArray.hpp>
++#include <NitroUINavigation/private/JSystemBarsState.hpp>
+ #include <memory>
+ 
+ namespace margelo::nitro::navigation {
+@@ -38,12 +42,20 @@ namespace margelo::nitro::navigation {
+     return JNIConverter<std::shared_ptr<JHybridNavigationScreenSpec>, jni::local_ref<JHybridNavigationScreenSpecJavaPart>>::fromJNI(__result);
+   }
+ 
++  jni::local_ref<JSystemBarsState> JHybridNavigationScreenSpec::systemBarsState() {
++    static const auto __method = JHybridNavigationScreenSpec::JavaPart::javaClassStatic()->getStaticMethod<jni::local_ref<JSystemBarsState>()>("systemBarsState_cxx");
++    auto __result = __method(JHybridNavigationScreenSpec::JavaPart::javaClassStatic());
++    return __result;
++  }
++
+   const std::shared_ptr<const HybridClass>& JHybridNavigationScreenSpec::Class::get() {
+     static const auto hybridClass = HybridClass::create<Class>([](HybridClass& clazz) {
+       clazz.registerHybridProperty("viewController", &JHybridNavigationScreenSpec::getViewController);
        clazz.registerHybridProperty("headerShown", &JHybridNavigationScreenSpec::getHeaderShown, &JHybridNavigationScreenSpec::setHeaderShown);
        clazz.registerHybridProperty("presentation", &JHybridNavigationScreenSpec::getPresentation, &JHybridNavigationScreenSpec::setPresentation);
        clazz.registerHybridProperty("onAndroidBackPress", &JHybridNavigationScreenSpec::getOnAndroidBackPress, &JHybridNavigationScreenSpec::setOnAndroidBackPress);
@@ -682,7 +1142,24 @@ index c26c8fcfee272ff60c705de7b02c7f89d820495d..b47b8935abaf6930e9148fffcfc6fcef
        clazz.registerHybridProperty("androidBackTransition", &JHybridNavigationScreenSpec::getAndroidBackTransition, &JHybridNavigationScreenSpec::setAndroidBackTransition);
        clazz.registerHybridProperty("title", &JHybridNavigationScreenSpec::getTitle, &JHybridNavigationScreenSpec::setTitle);
        clazz.registerHybridProperty("headerTintColor", &JHybridNavigationScreenSpec::getHeaderTintColor, &JHybridNavigationScreenSpec::setHeaderTintColor);
-@@ -126,6 +128,24 @@ namespace margelo::nitro::navigation {
+@@ -51,11 +63,16 @@ namespace margelo::nitro::navigation {
+       clazz.registerHybridProperty("tabBarImage", &JHybridNavigationScreenSpec::getTabBarImage, &JHybridNavigationScreenSpec::setTabBarImage);
+       clazz.registerHybridProperty("tabBarSFSymbol", &JHybridNavigationScreenSpec::getTabBarSFSymbol, &JHybridNavigationScreenSpec::setTabBarSFSymbol);
+       clazz.registerHybridProperty("tabBarBadge", &JHybridNavigationScreenSpec::getTabBarBadge, &JHybridNavigationScreenSpec::setTabBarBadge);
++      clazz.registerHybridProperty("statusBarStyle", &JHybridNavigationScreenSpec::getStatusBarStyle, &JHybridNavigationScreenSpec::setStatusBarStyle);
++      clazz.registerHybridProperty("statusBarHidden", &JHybridNavigationScreenSpec::getStatusBarHidden, &JHybridNavigationScreenSpec::setStatusBarHidden);
++      clazz.registerHybridProperty("statusBarAnimation", &JHybridNavigationScreenSpec::getStatusBarAnimation, &JHybridNavigationScreenSpec::setStatusBarAnimation);
++      clazz.registerHybridProperty("orientation", &JHybridNavigationScreenSpec::getOrientation, &JHybridNavigationScreenSpec::setOrientation);
+       clazz.registerHybridProperty("sheetAllowedDetents", &JHybridNavigationScreenSpec::getSheetAllowedDetents, &JHybridNavigationScreenSpec::setSheetAllowedDetents);
+       clazz.registerHybridProperty("sheetInitialDetentIndex", &JHybridNavigationScreenSpec::getSheetInitialDetentIndex, &JHybridNavigationScreenSpec::setSheetInitialDetentIndex);
+       clazz.registerHybridProperty("sheetGrabberVisible", &JHybridNavigationScreenSpec::getSheetGrabberVisible, &JHybridNavigationScreenSpec::setSheetGrabberVisible);
+       clazz.registerHybridProperty("sheetCornerRadius", &JHybridNavigationScreenSpec::getSheetCornerRadius, &JHybridNavigationScreenSpec::setSheetCornerRadius);
+       clazz.registerHybridConstructor(&JHybridNavigationScreenSpec::constructor);
++      clazz.registerStaticHybridMethod("systemBarsState", &JHybridNavigationScreenSpec::systemBarsState);
+     });
+     return hybridClass;
+   }
+@@ -126,6 +143,24 @@ namespace margelo::nitro::navigation {
      static const auto __method = CxxPart::getClass()->getNonvirtualMethod<void(jni::alias_ref<JOptional<JCallback<margelo::nitro::navigation::JCallback_void::JavaPart>>> /* onAndroidBackPress */)>("setOnAndroidBackPress");
      __method(_javaPart, CxxPart::getClass(), onAndroidBackPress);
    }
@@ -707,6 +1184,292 @@ index c26c8fcfee272ff60c705de7b02c7f89d820495d..b47b8935abaf6930e9148fffcfc6fcef
    jni::local_ref<JOptional<JCallback<margelo::nitro::navigation::JCallback_AndroidBackTransitionFrame_AndroidBackTransitionInput::JavaPart>>> JHybridNavigationScreenSpec::getAndroidBackTransition() {
      static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jni::local_ref<JOptional<JCallback<margelo::nitro::navigation::JCallback_AndroidBackTransitionFrame_AndroidBackTransitionInput::JavaPart>>>()>("getAndroidBackTransition");
      auto __result = __method(_javaPart, CxxPart::getClass());
+@@ -189,6 +224,42 @@ namespace margelo::nitro::navigation {
+     static const auto __method = CxxPart::getClass()->getNonvirtualMethod<void(jni::alias_ref<JOptional<jni::JString>> /* tabBarBadge */)>("setTabBarBadge");
+     __method(_javaPart, CxxPart::getClass(), tabBarBadge);
+   }
++  jni::local_ref<JOptional<JStatusBarStyle>> JHybridNavigationScreenSpec::getStatusBarStyle() {
++    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jni::local_ref<JOptional<JStatusBarStyle>>()>("getStatusBarStyle");
++    auto __result = __method(_javaPart, CxxPart::getClass());
++    return __result;
++  }
++  void JHybridNavigationScreenSpec::setStatusBarStyle(const jni::local_ref<JOptional<JStatusBarStyle>>& statusBarStyle) {
++    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<void(jni::alias_ref<JOptional<JStatusBarStyle>> /* statusBarStyle */)>("setStatusBarStyle");
++    __method(_javaPart, CxxPart::getClass(), statusBarStyle);
++  }
++  jni::local_ref<JOptional<jni::JBoolean>> JHybridNavigationScreenSpec::getStatusBarHidden() {
++    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jni::local_ref<JOptional<jni::JBoolean>>()>("getStatusBarHidden");
++    auto __result = __method(_javaPart, CxxPart::getClass());
++    return __result;
++  }
++  void JHybridNavigationScreenSpec::setStatusBarHidden(const jni::local_ref<JOptional<jni::JBoolean>>& statusBarHidden) {
++    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<void(jni::alias_ref<JOptional<jni::JBoolean>> /* statusBarHidden */)>("setStatusBarHidden");
++    __method(_javaPart, CxxPart::getClass(), statusBarHidden);
++  }
++  jni::local_ref<JOptional<JStatusBarAnimation>> JHybridNavigationScreenSpec::getStatusBarAnimation() {
++    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jni::local_ref<JOptional<JStatusBarAnimation>>()>("getStatusBarAnimation");
++    auto __result = __method(_javaPart, CxxPart::getClass());
++    return __result;
++  }
++  void JHybridNavigationScreenSpec::setStatusBarAnimation(const jni::local_ref<JOptional<JStatusBarAnimation>>& statusBarAnimation) {
++    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<void(jni::alias_ref<JOptional<JStatusBarAnimation>> /* statusBarAnimation */)>("setStatusBarAnimation");
++    __method(_javaPart, CxxPart::getClass(), statusBarAnimation);
++  }
++  jni::local_ref<JOptional<JScreenOrientation>> JHybridNavigationScreenSpec::getOrientation() {
++    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jni::local_ref<JOptional<JScreenOrientation>>()>("getOrientation");
++    auto __result = __method(_javaPart, CxxPart::getClass());
++    return __result;
++  }
++  void JHybridNavigationScreenSpec::setOrientation(const jni::local_ref<JOptional<JScreenOrientation>>& orientation) {
++    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<void(jni::alias_ref<JOptional<JScreenOrientation>> /* orientation */)>("setOrientation");
++    __method(_javaPart, CxxPart::getClass(), orientation);
++  }
+   jni::local_ref<JOptional<jni::JArrayDouble>> JHybridNavigationScreenSpec::getSheetAllowedDetents() {
+     static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jni::local_ref<JOptional<jni::JArrayDouble>>()>("getSheetAllowedDetents");
+     auto __result = __method(_javaPart, CxxPart::getClass());
+diff --git a/nitrogen/generated/android/c++/JScreenOrientation.cpp b/nitrogen/generated/android/c++/JScreenOrientation.cpp
+new file mode 100644
+index 0000000000000000000000000000000000000000..a6e6718b1a28d9449eee9799e77e5b21bdc838a5
+--- /dev/null
++++ b/nitrogen/generated/android/c++/JScreenOrientation.cpp
+@@ -0,0 +1,70 @@
++///
++/// JScreenOrientation.cpp
++/// This file was generated by nitrogen. DO NOT MODIFY THIS FILE.
++/// https://github.com/margelo/nitro
++/// Copyright © Marc Rousavy @ Margelo
++///
++
++#include <NitroUINavigation/private/JScreenOrientation.hpp>
++#include <NitroModules/NitroHash.hpp>
++#include <NitroModules/NumberUtils.hpp>
++#include <NitroModules/JSIString.hpp>
++
++namespace margelo::nitro {
++
++  jni::local_ref<margelo::nitro::navigation::JScreenOrientation> JSIConverter<jni::local_ref<margelo::nitro::navigation::JScreenOrientation>>::fromJSI(jsi::Runtime& runtime, const jsi::Value& value) {
++    return margelo::nitro::navigation::JScreenOrientation::fromValue(valueFromJSI(runtime, value));
++  }
++
++  jni::alias_ref<margelo::nitro::navigation::JScreenOrientation> JSIConverter<jni::alias_ref<margelo::nitro::navigation::JScreenOrientation>>::fromJSI(jsi::Runtime& runtime, const jsi::Value& value) {
++    return margelo::nitro::navigation::JScreenOrientation::borrowedFromValue(valueFromJSI(runtime, value));
++  }
++
++  int32_t JSIConverter<jni::local_ref<margelo::nitro::navigation::JScreenOrientation>>::valueFromJSI(jsi::Runtime& runtime, const jsi::Value& value) {
++    const auto string = value.asString(runtime).utf8(runtime);
++    switch (hashString(string)) {
++      case hashString("default"): return 0;
++      case hashString("all"): return 1;
++      case hashString("portrait"): return 2;
++      case hashString("portrait_up"): return 3;
++      case hashString("portrait_down"): return 4;
++      case hashString("landscape"): return 5;
++      case hashString("landscape_left"): return 6;
++      case hashString("landscape_right"): return 7;
++      default: [[unlikely]]
++        throw std::invalid_argument("Cannot convert \"" + string + "\" to enum ScreenOrientation - invalid value!");
++    }
++  }
++
++  jsi::Value JSIConverter<jni::local_ref<margelo::nitro::navigation::JScreenOrientation>>::toJSI(jsi::Runtime& runtime, jni::alias_ref<margelo::nitro::navigation::JScreenOrientation> value) {
++    switch (value->value()) {
++      case 0: return createJSIString<"default">(runtime);
++      case 1: return createJSIString<"all">(runtime);
++      case 2: return createJSIString<"portrait">(runtime);
++      case 3: return createJSIString<"portrait_up">(runtime);
++      case 4: return createJSIString<"portrait_down">(runtime);
++      case 5: return createJSIString<"landscape">(runtime);
++      case 6: return createJSIString<"landscape_left">(runtime);
++      case 7: return createJSIString<"landscape_right">(runtime);
++      default: [[unlikely]]
++        throw std::invalid_argument("Cannot convert ScreenOrientation to JS - invalid value: " + std::to_string(value->value()) + "!");
++    }
++  }
++
++  bool JSIConverter<jni::local_ref<margelo::nitro::navigation::JScreenOrientation>>::canConvert(jsi::Runtime& runtime, const jsi::Value& value) {
++    if (!value.isString()) return false;
++    const auto string = value.getString(runtime).utf8(runtime);
++    switch (hashString(string)) {
++      case hashString("default"): return true;
++      case hashString("all"): return true;
++      case hashString("portrait"): return true;
++      case hashString("portrait_up"): return true;
++      case hashString("portrait_down"): return true;
++      case hashString("landscape"): return true;
++      case hashString("landscape_left"): return true;
++      case hashString("landscape_right"): return true;
++      default: return false;
++    }
++  }
++
++} // namespace margelo::nitro
+diff --git a/nitrogen/generated/android/c++/JStatusBarAnimation.cpp b/nitrogen/generated/android/c++/JStatusBarAnimation.cpp
+new file mode 100644
+index 0000000000000000000000000000000000000000..78cbc0391b060c386a0e1f26d45c63efea1637c2
+--- /dev/null
++++ b/nitrogen/generated/android/c++/JStatusBarAnimation.cpp
+@@ -0,0 +1,55 @@
++///
++/// JStatusBarAnimation.cpp
++/// This file was generated by nitrogen. DO NOT MODIFY THIS FILE.
++/// https://github.com/margelo/nitro
++/// Copyright © Marc Rousavy @ Margelo
++///
++
++#include <NitroUINavigation/private/JStatusBarAnimation.hpp>
++#include <NitroModules/NitroHash.hpp>
++#include <NitroModules/NumberUtils.hpp>
++#include <NitroModules/JSIString.hpp>
++
++namespace margelo::nitro {
++
++  jni::local_ref<margelo::nitro::navigation::JStatusBarAnimation> JSIConverter<jni::local_ref<margelo::nitro::navigation::JStatusBarAnimation>>::fromJSI(jsi::Runtime& runtime, const jsi::Value& value) {
++    return margelo::nitro::navigation::JStatusBarAnimation::fromValue(valueFromJSI(runtime, value));
++  }
++
++  jni::alias_ref<margelo::nitro::navigation::JStatusBarAnimation> JSIConverter<jni::alias_ref<margelo::nitro::navigation::JStatusBarAnimation>>::fromJSI(jsi::Runtime& runtime, const jsi::Value& value) {
++    return margelo::nitro::navigation::JStatusBarAnimation::borrowedFromValue(valueFromJSI(runtime, value));
++  }
++
++  int32_t JSIConverter<jni::local_ref<margelo::nitro::navigation::JStatusBarAnimation>>::valueFromJSI(jsi::Runtime& runtime, const jsi::Value& value) {
++    const auto string = value.asString(runtime).utf8(runtime);
++    switch (hashString(string)) {
++      case hashString("none"): return 0;
++      case hashString("fade"): return 1;
++      case hashString("slide"): return 2;
++      default: [[unlikely]]
++        throw std::invalid_argument("Cannot convert \"" + string + "\" to enum StatusBarAnimation - invalid value!");
++    }
++  }
++
++  jsi::Value JSIConverter<jni::local_ref<margelo::nitro::navigation::JStatusBarAnimation>>::toJSI(jsi::Runtime& runtime, jni::alias_ref<margelo::nitro::navigation::JStatusBarAnimation> value) {
++    switch (value->value()) {
++      case 0: return createJSIString<"none">(runtime);
++      case 1: return createJSIString<"fade">(runtime);
++      case 2: return createJSIString<"slide">(runtime);
++      default: [[unlikely]]
++        throw std::invalid_argument("Cannot convert StatusBarAnimation to JS - invalid value: " + std::to_string(value->value()) + "!");
++    }
++  }
++
++  bool JSIConverter<jni::local_ref<margelo::nitro::navigation::JStatusBarAnimation>>::canConvert(jsi::Runtime& runtime, const jsi::Value& value) {
++    if (!value.isString()) return false;
++    const auto string = value.getString(runtime).utf8(runtime);
++    switch (hashString(string)) {
++      case hashString("none"): return true;
++      case hashString("fade"): return true;
++      case hashString("slide"): return true;
++      default: return false;
++    }
++  }
++
++} // namespace margelo::nitro
+diff --git a/nitrogen/generated/android/c++/JStatusBarStyle.cpp b/nitrogen/generated/android/c++/JStatusBarStyle.cpp
+new file mode 100644
+index 0000000000000000000000000000000000000000..626d34cf153ed098f93340649162057f120f3233
+--- /dev/null
++++ b/nitrogen/generated/android/c++/JStatusBarStyle.cpp
+@@ -0,0 +1,58 @@
++///
++/// JStatusBarStyle.cpp
++/// This file was generated by nitrogen. DO NOT MODIFY THIS FILE.
++/// https://github.com/margelo/nitro
++/// Copyright © Marc Rousavy @ Margelo
++///
++
++#include <NitroUINavigation/private/JStatusBarStyle.hpp>
++#include <NitroModules/NitroHash.hpp>
++#include <NitroModules/NumberUtils.hpp>
++#include <NitroModules/JSIString.hpp>
++
++namespace margelo::nitro {
++
++  jni::local_ref<margelo::nitro::navigation::JStatusBarStyle> JSIConverter<jni::local_ref<margelo::nitro::navigation::JStatusBarStyle>>::fromJSI(jsi::Runtime& runtime, const jsi::Value& value) {
++    return margelo::nitro::navigation::JStatusBarStyle::fromValue(valueFromJSI(runtime, value));
++  }
++
++  jni::alias_ref<margelo::nitro::navigation::JStatusBarStyle> JSIConverter<jni::alias_ref<margelo::nitro::navigation::JStatusBarStyle>>::fromJSI(jsi::Runtime& runtime, const jsi::Value& value) {
++    return margelo::nitro::navigation::JStatusBarStyle::borrowedFromValue(valueFromJSI(runtime, value));
++  }
++
++  int32_t JSIConverter<jni::local_ref<margelo::nitro::navigation::JStatusBarStyle>>::valueFromJSI(jsi::Runtime& runtime, const jsi::Value& value) {
++    const auto string = value.asString(runtime).utf8(runtime);
++    switch (hashString(string)) {
++      case hashString("auto"): return 0;
++      case hashString("inverted"): return 1;
++      case hashString("light"): return 2;
++      case hashString("dark"): return 3;
++      default: [[unlikely]]
++        throw std::invalid_argument("Cannot convert \"" + string + "\" to enum StatusBarStyle - invalid value!");
++    }
++  }
++
++  jsi::Value JSIConverter<jni::local_ref<margelo::nitro::navigation::JStatusBarStyle>>::toJSI(jsi::Runtime& runtime, jni::alias_ref<margelo::nitro::navigation::JStatusBarStyle> value) {
++    switch (value->value()) {
++      case 0: return createJSIString<"auto">(runtime);
++      case 1: return createJSIString<"inverted">(runtime);
++      case 2: return createJSIString<"light">(runtime);
++      case 3: return createJSIString<"dark">(runtime);
++      default: [[unlikely]]
++        throw std::invalid_argument("Cannot convert StatusBarStyle to JS - invalid value: " + std::to_string(value->value()) + "!");
++    }
++  }
++
++  bool JSIConverter<jni::local_ref<margelo::nitro::navigation::JStatusBarStyle>>::canConvert(jsi::Runtime& runtime, const jsi::Value& value) {
++    if (!value.isString()) return false;
++    const auto string = value.getString(runtime).utf8(runtime);
++    switch (hashString(string)) {
++      case hashString("auto"): return true;
++      case hashString("inverted"): return true;
++      case hashString("light"): return true;
++      case hashString("dark"): return true;
++      default: return false;
++    }
++  }
++
++} // namespace margelo::nitro
+diff --git a/nitrogen/generated/android/c++/JSystemBarsState.cpp b/nitrogen/generated/android/c++/JSystemBarsState.cpp
+new file mode 100644
+index 0000000000000000000000000000000000000000..71a7f2e89079bdb2e6e7ff2f65b213ab186cc392
+--- /dev/null
++++ b/nitrogen/generated/android/c++/JSystemBarsState.cpp
+@@ -0,0 +1,36 @@
++///
++/// JSystemBarsState.cpp
++/// This file was generated by nitrogen. DO NOT MODIFY THIS FILE.
++/// https://github.com/margelo/nitro
++/// Copyright © Marc Rousavy @ Margelo
++///
++
++#include <NitroUINavigation/private/JSystemBarsState.hpp>
++#include <NitroModules/JNIConverter+Primitives.hpp>
++#include <NitroModules/JSIConverter+JNIPrimitives.hpp>
++#include <NitroModules/PropNameIDCache.hpp>
++#include <NitroModules/JSIHelpers.hpp>
++
++namespace margelo::nitro {
++
++  jni::local_ref<margelo::nitro::navigation::JSystemBarsState> JSIConverter<jni::local_ref<margelo::nitro::navigation::JSystemBarsState>>::fromJSI(jsi::Runtime& runtime, const jsi::Value& value) {
++    auto object = value.asObject(runtime);
++    return margelo::nitro::navigation::JSystemBarsState::create(JSIConverter<jboolean>::fromJSI(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "statusBarLightContent"))), JSIConverter<jboolean>::fromJSI(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "statusBarHidden"))), JSIConverter<jboolean>::fromJSI(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "landscape"))));
++  }
++
++  jsi::Value JSIConverter<jni::local_ref<margelo::nitro::navigation::JSystemBarsState>>::toJSI(jsi::Runtime& runtime, jni::alias_ref<margelo::nitro::navigation::JSystemBarsState> value) {
++    jsi::Object object(runtime);
++    object.setProperty(runtime, PropNameIDCache::get(runtime, "statusBarLightContent"), JSIConverter<jboolean>::toJSI(runtime, value->getStatusBarLightContent()));
++    object.setProperty(runtime, PropNameIDCache::get(runtime, "statusBarHidden"), JSIConverter<jboolean>::toJSI(runtime, value->getStatusBarHidden()));
++    object.setProperty(runtime, PropNameIDCache::get(runtime, "landscape"), JSIConverter<jboolean>::toJSI(runtime, value->getLandscape()));
++    return object;
++  }
++
++  bool JSIConverter<jni::local_ref<margelo::nitro::navigation::JSystemBarsState>>::canConvert(jsi::Runtime& runtime, const jsi::Value& value) {
++    if (!value.isObject()) return false;
++    auto object = value.getObject(runtime);
++    if (!isPlainObject(runtime, object)) return false;
++    return JSIConverter<jboolean>::canConvert(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "statusBarLightContent"))) && JSIConverter<jboolean>::canConvert(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "statusBarHidden"))) && JSIConverter<jboolean>::canConvert(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "landscape")));
++  }
++
++} // namespace margelo::nitro
 diff --git a/nitrogen/generated/android/c++/include/NitroUINavigation/private/JHeaderItemPlacement.hpp b/nitrogen/generated/android/c++/include/NitroUINavigation/private/JHeaderItemPlacement.hpp
 new file mode 100644
 index 0000000000000000000000000000000000000000..6a1144fb154cdd062afc7d6685ce063eb5359b7b
@@ -917,10 +1680,23 @@ index 0000000000000000000000000000000000000000..697598dd0977505eadb556ca2cff0b8c
 +
 +} // namespace margelo::nitro::navigation
 diff --git a/nitrogen/generated/android/c++/include/NitroUINavigation/private/JHybridNavigationScreenSpec.hpp b/nitrogen/generated/android/c++/include/NitroUINavigation/private/JHybridNavigationScreenSpec.hpp
-index 32fad4470599418f12490fa86bd71fc170933c30..bd634b640c69ee63115aa5f6c09b401ca08529b3 100644
+index 32fad4470599418f12490fa86bd71fc170933c30..762b313aa4a42b4f1d2cef7ea12f476a33f829e6 100644
 --- a/nitrogen/generated/android/c++/include/NitroUINavigation/private/JHybridNavigationScreenSpec.hpp
 +++ b/nitrogen/generated/android/c++/include/NitroUINavigation/private/JHybridNavigationScreenSpec.hpp
-@@ -89,6 +89,10 @@ namespace margelo::nitro::navigation {
+@@ -30,8 +30,12 @@
+ #include <NitroUINavigation/private/JTabBarImage.hpp>
+ #include <NitroUIRenderer/private/JHybridImageSpecJavaPart.hpp>
+ #include <NitroUIRenderer/private/JHybridImageLoaderSpecJavaPart.hpp>
++#include <NitroUINavigation/private/JStatusBarStyle.hpp>
++#include <NitroUINavigation/private/JStatusBarAnimation.hpp>
++#include <NitroUINavigation/private/JScreenOrientation.hpp>
+ #include <NitroModules/JNIConverter+Array.hpp>
+ #include <NitroModules/JSIConverter+JPrimitiveArray.hpp>
++#include <NitroUINavigation/private/JSystemBarsState.hpp>
+ #include <NitroUINavigation/private/JHybridNavigationScreenSpec.hpp>
+ #include <memory>
+ // Forward declaration of `JHybridNavigationScreenSpec` to properly resolve imports.
+@@ -89,6 +93,10 @@ namespace margelo::nitro::navigation {
      void setPresentation(const jni::local_ref<JScreenPresentation>& presentation);
      jni::local_ref<JOptional<JCallback<margelo::nitro::navigation::JCallback_void::JavaPart>>> getOnAndroidBackPress();
      void setOnAndroidBackPress(const jni::local_ref<JOptional<JCallback<margelo::nitro::navigation::JCallback_void::JavaPart>>>& onAndroidBackPress);
@@ -931,6 +1707,373 @@ index 32fad4470599418f12490fa86bd71fc170933c30..bd634b640c69ee63115aa5f6c09b401c
      jni::local_ref<JOptional<JCallback<margelo::nitro::navigation::JCallback_AndroidBackTransitionFrame_AndroidBackTransitionInput::JavaPart>>> getAndroidBackTransition();
      void setAndroidBackTransition(const jni::local_ref<JOptional<JCallback<margelo::nitro::navigation::JCallback_AndroidBackTransitionFrame_AndroidBackTransitionInput::JavaPart>>>& androidBackTransition);
      jni::local_ref<JOptional<jni::JString>> getTitle();
+@@ -103,6 +111,14 @@ namespace margelo::nitro::navigation {
+     void setTabBarSFSymbol(const jni::local_ref<JOptional<jni::JString>>& tabBarSFSymbol);
+     jni::local_ref<JOptional<jni::JString>> getTabBarBadge();
+     void setTabBarBadge(const jni::local_ref<JOptional<jni::JString>>& tabBarBadge);
++    jni::local_ref<JOptional<JStatusBarStyle>> getStatusBarStyle();
++    void setStatusBarStyle(const jni::local_ref<JOptional<JStatusBarStyle>>& statusBarStyle);
++    jni::local_ref<JOptional<jni::JBoolean>> getStatusBarHidden();
++    void setStatusBarHidden(const jni::local_ref<JOptional<jni::JBoolean>>& statusBarHidden);
++    jni::local_ref<JOptional<JStatusBarAnimation>> getStatusBarAnimation();
++    void setStatusBarAnimation(const jni::local_ref<JOptional<JStatusBarAnimation>>& statusBarAnimation);
++    jni::local_ref<JOptional<JScreenOrientation>> getOrientation();
++    void setOrientation(const jni::local_ref<JOptional<JScreenOrientation>>& orientation);
+     jni::local_ref<JOptional<jni::JArrayDouble>> getSheetAllowedDetents();
+     void setSheetAllowedDetents(const jni::local_ref<JOptional<jni::JArrayDouble>>& sheetAllowedDetents);
+     jni::local_ref<JOptional<jni::JDouble>> getSheetInitialDetentIndex();
+@@ -119,6 +135,7 @@ namespace margelo::nitro::navigation {
+   public:
+     // Constructor and static members
+     static std::shared_ptr<JHybridNavigationScreenSpec> constructor();
++    static jni::local_ref<JSystemBarsState> systemBarsState();
+ 
+   protected:
+     const std::shared_ptr<const HybridClass>& getHybridClass() override {
+diff --git a/nitrogen/generated/android/c++/include/NitroUINavigation/private/JScreenOrientation.hpp b/nitrogen/generated/android/c++/include/NitroUINavigation/private/JScreenOrientation.hpp
+new file mode 100644
+index 0000000000000000000000000000000000000000..517c757c5fc783208f15f9cb1dd3f4aba256836b
+--- /dev/null
++++ b/nitrogen/generated/android/c++/include/NitroUINavigation/private/JScreenOrientation.hpp
+@@ -0,0 +1,102 @@
++///
++/// JScreenOrientation.hpp
++/// This file was generated by nitrogen. DO NOT MODIFY THIS FILE.
++/// https://github.com/margelo/nitro
++/// Copyright © Marc Rousavy @ Margelo
++///
++
++#pragma once
++
++#include <fbjni/fbjni.h>
++#include <NitroModules/JSIConverter.hpp>
++#include <stdexcept>
++
++namespace margelo::nitro::navigation {
++
++  namespace jni = facebook::jni;
++
++  /** JNI access to the Kotlin enum ScreenOrientation. */
++  struct JScreenOrientation final : public jni::JavaClass<JScreenOrientation> {
++    static constexpr auto kJavaDescriptor = "Lcom/margelo/nitro/navigation/ScreenOrientation;";
++
++    int32_t value() const {
++      static const auto field = javaClassStatic()->getField<jint>("value");
++      return getFieldValue(field);
++    }
++
++    static jni::local_ref<JScreenOrientation> fromValue(int32_t value) {
++      return jni::make_local(borrowedFromValue(value));
++    }
++
++    static jni::alias_ref<JScreenOrientation> borrowedFromValue(int32_t value) {
++      static const auto clazz = javaClassStatic();
++      switch (value) {
++        case 0: {
++          static const auto field_DEFAULT = clazz->getStaticField<JScreenOrientation>("DEFAULT");
++          static const auto instance_DEFAULT = jni::make_global(clazz->getStaticFieldValue(field_DEFAULT));
++          return instance_DEFAULT;
++        }
++        case 1: {
++          static const auto field_ALL = clazz->getStaticField<JScreenOrientation>("ALL");
++          static const auto instance_ALL = jni::make_global(clazz->getStaticFieldValue(field_ALL));
++          return instance_ALL;
++        }
++        case 2: {
++          static const auto field_PORTRAIT = clazz->getStaticField<JScreenOrientation>("PORTRAIT");
++          static const auto instance_PORTRAIT = jni::make_global(clazz->getStaticFieldValue(field_PORTRAIT));
++          return instance_PORTRAIT;
++        }
++        case 3: {
++          static const auto field_PORTRAIT_UP = clazz->getStaticField<JScreenOrientation>("PORTRAIT_UP");
++          static const auto instance_PORTRAIT_UP = jni::make_global(clazz->getStaticFieldValue(field_PORTRAIT_UP));
++          return instance_PORTRAIT_UP;
++        }
++        case 4: {
++          static const auto field_PORTRAIT_DOWN = clazz->getStaticField<JScreenOrientation>("PORTRAIT_DOWN");
++          static const auto instance_PORTRAIT_DOWN = jni::make_global(clazz->getStaticFieldValue(field_PORTRAIT_DOWN));
++          return instance_PORTRAIT_DOWN;
++        }
++        case 5: {
++          static const auto field_LANDSCAPE = clazz->getStaticField<JScreenOrientation>("LANDSCAPE");
++          static const auto instance_LANDSCAPE = jni::make_global(clazz->getStaticFieldValue(field_LANDSCAPE));
++          return instance_LANDSCAPE;
++        }
++        case 6: {
++          static const auto field_LANDSCAPE_LEFT = clazz->getStaticField<JScreenOrientation>("LANDSCAPE_LEFT");
++          static const auto instance_LANDSCAPE_LEFT = jni::make_global(clazz->getStaticFieldValue(field_LANDSCAPE_LEFT));
++          return instance_LANDSCAPE_LEFT;
++        }
++        case 7: {
++          static const auto field_LANDSCAPE_RIGHT = clazz->getStaticField<JScreenOrientation>("LANDSCAPE_RIGHT");
++          static const auto instance_LANDSCAPE_RIGHT = jni::make_global(clazz->getStaticFieldValue(field_LANDSCAPE_RIGHT));
++          return instance_LANDSCAPE_RIGHT;
++        }
++        default: [[unlikely]]
++          throw std::invalid_argument("Invalid ScreenOrientation value: " + std::to_string(value));
++      }
++    }
++  };
++
++} // namespace margelo::nitro::navigation
++
++namespace margelo::nitro {
++
++  namespace jni = facebook::jni;
++  namespace jsi = facebook::jsi;
++
++  template <>
++  struct JSIConverter<jni::local_ref<margelo::nitro::navigation::JScreenOrientation>> {
++    static jni::local_ref<margelo::nitro::navigation::JScreenOrientation> fromJSI(jsi::Runtime& runtime, const jsi::Value& value);
++    static jsi::Value toJSI(jsi::Runtime& runtime, jni::alias_ref<margelo::nitro::navigation::JScreenOrientation> value);
++    static bool canConvert(jsi::Runtime& runtime, const jsi::Value& value);
++  protected:
++    static int32_t valueFromJSI(jsi::Runtime& runtime, const jsi::Value& value);
++  };
++
++  // These aliases borrow the immutable singleton owners in borrowedFromValue().
++  template <>
++  struct JSIConverter<jni::alias_ref<margelo::nitro::navigation::JScreenOrientation>> : JSIConverter<jni::local_ref<margelo::nitro::navigation::JScreenOrientation>> {
++    static jni::alias_ref<margelo::nitro::navigation::JScreenOrientation> fromJSI(jsi::Runtime& runtime, const jsi::Value& value);
++  };
++
++} // namespace margelo::nitro
+diff --git a/nitrogen/generated/android/c++/include/NitroUINavigation/private/JStatusBarAnimation.hpp b/nitrogen/generated/android/c++/include/NitroUINavigation/private/JStatusBarAnimation.hpp
+new file mode 100644
+index 0000000000000000000000000000000000000000..337845e7e60d0c7ec8a60c05457b8979f732971e
+--- /dev/null
++++ b/nitrogen/generated/android/c++/include/NitroUINavigation/private/JStatusBarAnimation.hpp
+@@ -0,0 +1,77 @@
++///
++/// JStatusBarAnimation.hpp
++/// This file was generated by nitrogen. DO NOT MODIFY THIS FILE.
++/// https://github.com/margelo/nitro
++/// Copyright © Marc Rousavy @ Margelo
++///
++
++#pragma once
++
++#include <fbjni/fbjni.h>
++#include <NitroModules/JSIConverter.hpp>
++#include <stdexcept>
++
++namespace margelo::nitro::navigation {
++
++  namespace jni = facebook::jni;
++
++  /** JNI access to the Kotlin enum StatusBarAnimation. */
++  struct JStatusBarAnimation final : public jni::JavaClass<JStatusBarAnimation> {
++    static constexpr auto kJavaDescriptor = "Lcom/margelo/nitro/navigation/StatusBarAnimation;";
++
++    int32_t value() const {
++      static const auto field = javaClassStatic()->getField<jint>("value");
++      return getFieldValue(field);
++    }
++
++    static jni::local_ref<JStatusBarAnimation> fromValue(int32_t value) {
++      return jni::make_local(borrowedFromValue(value));
++    }
++
++    static jni::alias_ref<JStatusBarAnimation> borrowedFromValue(int32_t value) {
++      static const auto clazz = javaClassStatic();
++      switch (value) {
++        case 0: {
++          static const auto field_NONE = clazz->getStaticField<JStatusBarAnimation>("NONE");
++          static const auto instance_NONE = jni::make_global(clazz->getStaticFieldValue(field_NONE));
++          return instance_NONE;
++        }
++        case 1: {
++          static const auto field_FADE = clazz->getStaticField<JStatusBarAnimation>("FADE");
++          static const auto instance_FADE = jni::make_global(clazz->getStaticFieldValue(field_FADE));
++          return instance_FADE;
++        }
++        case 2: {
++          static const auto field_SLIDE = clazz->getStaticField<JStatusBarAnimation>("SLIDE");
++          static const auto instance_SLIDE = jni::make_global(clazz->getStaticFieldValue(field_SLIDE));
++          return instance_SLIDE;
++        }
++        default: [[unlikely]]
++          throw std::invalid_argument("Invalid StatusBarAnimation value: " + std::to_string(value));
++      }
++    }
++  };
++
++} // namespace margelo::nitro::navigation
++
++namespace margelo::nitro {
++
++  namespace jni = facebook::jni;
++  namespace jsi = facebook::jsi;
++
++  template <>
++  struct JSIConverter<jni::local_ref<margelo::nitro::navigation::JStatusBarAnimation>> {
++    static jni::local_ref<margelo::nitro::navigation::JStatusBarAnimation> fromJSI(jsi::Runtime& runtime, const jsi::Value& value);
++    static jsi::Value toJSI(jsi::Runtime& runtime, jni::alias_ref<margelo::nitro::navigation::JStatusBarAnimation> value);
++    static bool canConvert(jsi::Runtime& runtime, const jsi::Value& value);
++  protected:
++    static int32_t valueFromJSI(jsi::Runtime& runtime, const jsi::Value& value);
++  };
++
++  // These aliases borrow the immutable singleton owners in borrowedFromValue().
++  template <>
++  struct JSIConverter<jni::alias_ref<margelo::nitro::navigation::JStatusBarAnimation>> : JSIConverter<jni::local_ref<margelo::nitro::navigation::JStatusBarAnimation>> {
++    static jni::alias_ref<margelo::nitro::navigation::JStatusBarAnimation> fromJSI(jsi::Runtime& runtime, const jsi::Value& value);
++  };
++
++} // namespace margelo::nitro
+diff --git a/nitrogen/generated/android/c++/include/NitroUINavigation/private/JStatusBarStyle.hpp b/nitrogen/generated/android/c++/include/NitroUINavigation/private/JStatusBarStyle.hpp
+new file mode 100644
+index 0000000000000000000000000000000000000000..fbd6a7dcc7fd58390c09b7a5858ed436ef89a4a1
+--- /dev/null
++++ b/nitrogen/generated/android/c++/include/NitroUINavigation/private/JStatusBarStyle.hpp
+@@ -0,0 +1,82 @@
++///
++/// JStatusBarStyle.hpp
++/// This file was generated by nitrogen. DO NOT MODIFY THIS FILE.
++/// https://github.com/margelo/nitro
++/// Copyright © Marc Rousavy @ Margelo
++///
++
++#pragma once
++
++#include <fbjni/fbjni.h>
++#include <NitroModules/JSIConverter.hpp>
++#include <stdexcept>
++
++namespace margelo::nitro::navigation {
++
++  namespace jni = facebook::jni;
++
++  /** JNI access to the Kotlin enum StatusBarStyle. */
++  struct JStatusBarStyle final : public jni::JavaClass<JStatusBarStyle> {
++    static constexpr auto kJavaDescriptor = "Lcom/margelo/nitro/navigation/StatusBarStyle;";
++
++    int32_t value() const {
++      static const auto field = javaClassStatic()->getField<jint>("value");
++      return getFieldValue(field);
++    }
++
++    static jni::local_ref<JStatusBarStyle> fromValue(int32_t value) {
++      return jni::make_local(borrowedFromValue(value));
++    }
++
++    static jni::alias_ref<JStatusBarStyle> borrowedFromValue(int32_t value) {
++      static const auto clazz = javaClassStatic();
++      switch (value) {
++        case 0: {
++          static const auto field_AUTO = clazz->getStaticField<JStatusBarStyle>("AUTO");
++          static const auto instance_AUTO = jni::make_global(clazz->getStaticFieldValue(field_AUTO));
++          return instance_AUTO;
++        }
++        case 1: {
++          static const auto field_INVERTED = clazz->getStaticField<JStatusBarStyle>("INVERTED");
++          static const auto instance_INVERTED = jni::make_global(clazz->getStaticFieldValue(field_INVERTED));
++          return instance_INVERTED;
++        }
++        case 2: {
++          static const auto field_LIGHT = clazz->getStaticField<JStatusBarStyle>("LIGHT");
++          static const auto instance_LIGHT = jni::make_global(clazz->getStaticFieldValue(field_LIGHT));
++          return instance_LIGHT;
++        }
++        case 3: {
++          static const auto field_DARK = clazz->getStaticField<JStatusBarStyle>("DARK");
++          static const auto instance_DARK = jni::make_global(clazz->getStaticFieldValue(field_DARK));
++          return instance_DARK;
++        }
++        default: [[unlikely]]
++          throw std::invalid_argument("Invalid StatusBarStyle value: " + std::to_string(value));
++      }
++    }
++  };
++
++} // namespace margelo::nitro::navigation
++
++namespace margelo::nitro {
++
++  namespace jni = facebook::jni;
++  namespace jsi = facebook::jsi;
++
++  template <>
++  struct JSIConverter<jni::local_ref<margelo::nitro::navigation::JStatusBarStyle>> {
++    static jni::local_ref<margelo::nitro::navigation::JStatusBarStyle> fromJSI(jsi::Runtime& runtime, const jsi::Value& value);
++    static jsi::Value toJSI(jsi::Runtime& runtime, jni::alias_ref<margelo::nitro::navigation::JStatusBarStyle> value);
++    static bool canConvert(jsi::Runtime& runtime, const jsi::Value& value);
++  protected:
++    static int32_t valueFromJSI(jsi::Runtime& runtime, const jsi::Value& value);
++  };
++
++  // These aliases borrow the immutable singleton owners in borrowedFromValue().
++  template <>
++  struct JSIConverter<jni::alias_ref<margelo::nitro::navigation::JStatusBarStyle>> : JSIConverter<jni::local_ref<margelo::nitro::navigation::JStatusBarStyle>> {
++    static jni::alias_ref<margelo::nitro::navigation::JStatusBarStyle> fromJSI(jsi::Runtime& runtime, const jsi::Value& value);
++  };
++
++} // namespace margelo::nitro
+diff --git a/nitrogen/generated/android/c++/include/NitroUINavigation/private/JSystemBarsState.hpp b/nitrogen/generated/android/c++/include/NitroUINavigation/private/JSystemBarsState.hpp
+new file mode 100644
+index 0000000000000000000000000000000000000000..589860b080ee6cd11978c6a22aa8bff25c6fedbd
+--- /dev/null
++++ b/nitrogen/generated/android/c++/include/NitroUINavigation/private/JSystemBarsState.hpp
+@@ -0,0 +1,59 @@
++///
++/// JSystemBarsState.hpp
++/// This file was generated by nitrogen. DO NOT MODIFY THIS FILE.
++/// https://github.com/margelo/nitro
++/// Copyright © Marc Rousavy @ Margelo
++///
++
++#pragma once
++
++#include <fbjni/fbjni.h>
++#include <NitroModules/JSIConverter.hpp>
++#include <NitroModules/JNIConverter+Primitives.hpp>
++#include <NitroModules/JSIConverter+JNIPrimitives.hpp>
++
++namespace margelo::nitro::navigation {
++
++  namespace jni = facebook::jni;
++
++  /** JNI access to the Kotlin data class SystemBarsState. */
++  struct JSystemBarsState final : public jni::JavaClass<JSystemBarsState> {
++    static constexpr auto kJavaDescriptor = "Lcom/margelo/nitro/navigation/SystemBarsState;";
++
++    static jni::local_ref<JSystemBarsState> create(jboolean statusBarLightContent, jboolean statusBarHidden, jboolean landscape) {
++      static const auto clazz = javaClassStatic();
++      static const auto create = clazz->getStaticMethod<JSystemBarsState(jboolean, jboolean, jboolean)>("fromCpp");
++      return create(clazz, statusBarLightContent, statusBarHidden, landscape);
++    }
++
++    jboolean getStatusBarLightContent() const {
++      static const auto field = javaClassStatic()->getField<jboolean>("statusBarLightContent");
++      return getFieldValue(field);
++    }
++
++    jboolean getStatusBarHidden() const {
++      static const auto field = javaClassStatic()->getField<jboolean>("statusBarHidden");
++      return getFieldValue(field);
++    }
++
++    jboolean getLandscape() const {
++      static const auto field = javaClassStatic()->getField<jboolean>("landscape");
++      return getFieldValue(field);
++    }
++  };
++
++} // namespace margelo::nitro::navigation
++
++namespace margelo::nitro {
++
++  namespace jni = facebook::jni;
++  namespace jsi = facebook::jsi;
++
++  template <>
++  struct JSIConverter<jni::local_ref<margelo::nitro::navigation::JSystemBarsState>> {
++    static jni::local_ref<margelo::nitro::navigation::JSystemBarsState> fromJSI(jsi::Runtime& runtime, const jsi::Value& value);
++    static jsi::Value toJSI(jsi::Runtime& runtime, jni::alias_ref<margelo::nitro::navigation::JSystemBarsState> value);
++    static bool canConvert(jsi::Runtime& runtime, const jsi::Value& value);
++  };
++
++} // namespace margelo::nitro
 diff --git a/nitrogen/generated/android/kotlin/com/margelo/nitro/navigation/HeaderItemPlacement.kt b/nitrogen/generated/android/kotlin/com/margelo/nitro/navigation/HeaderItemPlacement.kt
 new file mode 100644
 index 0000000000000000000000000000000000000000..ecfdabd5071495110f064e36b00a94209313d6bc
@@ -1080,7 +2223,7 @@ index 0000000000000000000000000000000000000000..9669d5a651f2aaaf85a0877934fd5ff4
 +  }
 +}
 diff --git a/nitrogen/generated/android/kotlin/com/margelo/nitro/navigation/HybridNavigationScreenSpec.kt b/nitrogen/generated/android/kotlin/com/margelo/nitro/navigation/HybridNavigationScreenSpec.kt
-index 0467de1121167d8e41bb96bb2586d4455703af75..a7b180125818762ac4cf9550f096f512e5422b05 100644
+index 0467de1121167d8e41bb96bb2586d4455703af75..386f27173755912f54b44a7c3f8191b1bcee64d3 100644
 --- a/nitrogen/generated/android/kotlin/com/margelo/nitro/navigation/HybridNavigationScreenSpec.kt
 +++ b/nitrogen/generated/android/kotlin/com/margelo/nitro/navigation/HybridNavigationScreenSpec.kt
 @@ -54,6 +54,18 @@ abstract class HybridNavigationScreenSpec: com.margelo.nitro.renderer.HybridView
@@ -1102,6 +2245,306 @@ index 0467de1121167d8e41bb96bb2586d4455703af75..a7b180125818762ac4cf9550f096f512
    @get:DoNotStrip
    @get:Keep
    @set:DoNotStrip
+@@ -96,6 +108,30 @@ abstract class HybridNavigationScreenSpec: com.margelo.nitro.renderer.HybridView
+   @set:Keep
+   abstract var tabBarBadge: String?
+ 
++  @get:DoNotStrip
++  @get:Keep
++  @set:DoNotStrip
++  @set:Keep
++  abstract var statusBarStyle: StatusBarStyle?
++
++  @get:DoNotStrip
++  @get:Keep
++  @set:DoNotStrip
++  @set:Keep
++  abstract var statusBarHidden: Boolean?
++
++  @get:DoNotStrip
++  @get:Keep
++  @set:DoNotStrip
++  @set:Keep
++  abstract var statusBarAnimation: StatusBarAnimation?
++
++  @get:DoNotStrip
++  @get:Keep
++  @set:DoNotStrip
++  @set:Keep
++  abstract var orientation: ScreenOrientation?
++
+   @get:DoNotStrip
+   @get:Keep
+   @set:DoNotStrip
+@@ -154,6 +190,8 @@ abstract class HybridNavigationScreenSpec: com.margelo.nitro.renderer.HybridView
+     // Static Methods
+     /** Creates an instance for JavaScript's `new NavigationScreen(...)`. */
+     fun constructor(): HybridNavigationScreen
++
++    fun systemBarsState(): SystemBarsState
+   }
+ 
+   protected companion object Bridge {
+@@ -169,5 +207,13 @@ abstract class HybridNavigationScreenSpec: com.margelo.nitro.renderer.HybridView
+     private fun constructor_cxx(): HybridNavigationScreenSpec {
+       return HybridNavigationScreen.constructor()
+     }
++
++    // Static methods
++    @JvmStatic
++    @DoNotStrip
++    @Keep
++    private fun systemBarsState_cxx(): SystemBarsState {
++      return HybridNavigationScreen.systemBarsState()
++    }
+   }
+ }
+diff --git a/nitrogen/generated/android/kotlin/com/margelo/nitro/navigation/ScreenOrientation.kt b/nitrogen/generated/android/kotlin/com/margelo/nitro/navigation/ScreenOrientation.kt
+new file mode 100644
+index 0000000000000000000000000000000000000000..307ccdaa505160091a49a27a5ecdef05ffa64f2c
+--- /dev/null
++++ b/nitrogen/generated/android/kotlin/com/margelo/nitro/navigation/ScreenOrientation.kt
+@@ -0,0 +1,64 @@
++///
++/// ScreenOrientation.kt
++/// This file was generated by nitrogen. DO NOT MODIFY THIS FILE.
++/// https://github.com/margelo/nitro
++/// Copyright © Marc Rousavy @ Margelo
++///
++
++package com.margelo.nitro.navigation
++
++import androidx.annotation.Keep
++import com.facebook.proguard.annotations.DoNotStrip
++
++/**
++ * Represents the JavaScript enum/union "ScreenOrientation".
++ */
++@DoNotStrip
++@Keep
++enum class ScreenOrientation(@DoNotStrip @Keep val value: Int) {
++  DEFAULT(0),
++  ALL(1),
++  PORTRAIT(2),
++  PORTRAIT_UP(3),
++  PORTRAIT_DOWN(4),
++  LANDSCAPE(5),
++  LANDSCAPE_LEFT(6),
++  LANDSCAPE_RIGHT(7);
++
++  /**
++   * Get the String value this ScreenOrientation represents.
++   */
++  val stringValue: String
++    get() =
++      when (this) {
++        DEFAULT -> "default"
++        ALL -> "all"
++        PORTRAIT -> "portrait"
++        PORTRAIT_UP -> "portrait_up"
++        PORTRAIT_DOWN -> "portrait_down"
++        LANDSCAPE -> "landscape"
++        LANDSCAPE_LEFT -> "landscape_left"
++        LANDSCAPE_RIGHT -> "landscape_right"
++      }
++
++  override fun toString(): String = stringValue
++
++  companion object {
++    /**
++     * Get a ScreenOrientation for the given String value, or
++     * return `null` if the given value was invalid/unknown.
++     */
++    fun fromString(value: String): ScreenOrientation? =
++      when (value) {
++        "default" -> DEFAULT
++        "all" -> ALL
++        "portrait" -> PORTRAIT
++        "portrait_up" -> PORTRAIT_UP
++        "portrait_down" -> PORTRAIT_DOWN
++        "landscape" -> LANDSCAPE
++        "landscape_left" -> LANDSCAPE_LEFT
++        "landscape_right" -> LANDSCAPE_RIGHT
++        else -> null
++      }
++  }
++}
+diff --git a/nitrogen/generated/android/kotlin/com/margelo/nitro/navigation/StatusBarAnimation.kt b/nitrogen/generated/android/kotlin/com/margelo/nitro/navigation/StatusBarAnimation.kt
+new file mode 100644
+index 0000000000000000000000000000000000000000..2b20c389ba47d97aecb1173e4a9f5cdb937bd399
+--- /dev/null
++++ b/nitrogen/generated/android/kotlin/com/margelo/nitro/navigation/StatusBarAnimation.kt
+@@ -0,0 +1,49 @@
++///
++/// StatusBarAnimation.kt
++/// This file was generated by nitrogen. DO NOT MODIFY THIS FILE.
++/// https://github.com/margelo/nitro
++/// Copyright © Marc Rousavy @ Margelo
++///
++
++package com.margelo.nitro.navigation
++
++import androidx.annotation.Keep
++import com.facebook.proguard.annotations.DoNotStrip
++
++/**
++ * Represents the JavaScript enum/union "StatusBarAnimation".
++ */
++@DoNotStrip
++@Keep
++enum class StatusBarAnimation(@DoNotStrip @Keep val value: Int) {
++  NONE(0),
++  FADE(1),
++  SLIDE(2);
++
++  /**
++   * Get the String value this StatusBarAnimation represents.
++   */
++  val stringValue: String
++    get() =
++      when (this) {
++        NONE -> "none"
++        FADE -> "fade"
++        SLIDE -> "slide"
++      }
++
++  override fun toString(): String = stringValue
++
++  companion object {
++    /**
++     * Get a StatusBarAnimation for the given String value, or
++     * return `null` if the given value was invalid/unknown.
++     */
++    fun fromString(value: String): StatusBarAnimation? =
++      when (value) {
++        "none" -> NONE
++        "fade" -> FADE
++        "slide" -> SLIDE
++        else -> null
++      }
++  }
++}
+diff --git a/nitrogen/generated/android/kotlin/com/margelo/nitro/navigation/StatusBarStyle.kt b/nitrogen/generated/android/kotlin/com/margelo/nitro/navigation/StatusBarStyle.kt
+new file mode 100644
+index 0000000000000000000000000000000000000000..7b3471bdcccee29a6dcf6744192a86c6df8c911c
+--- /dev/null
++++ b/nitrogen/generated/android/kotlin/com/margelo/nitro/navigation/StatusBarStyle.kt
+@@ -0,0 +1,52 @@
++///
++/// StatusBarStyle.kt
++/// This file was generated by nitrogen. DO NOT MODIFY THIS FILE.
++/// https://github.com/margelo/nitro
++/// Copyright © Marc Rousavy @ Margelo
++///
++
++package com.margelo.nitro.navigation
++
++import androidx.annotation.Keep
++import com.facebook.proguard.annotations.DoNotStrip
++
++/**
++ * Represents the JavaScript enum/union "StatusBarStyle".
++ */
++@DoNotStrip
++@Keep
++enum class StatusBarStyle(@DoNotStrip @Keep val value: Int) {
++  AUTO(0),
++  INVERTED(1),
++  LIGHT(2),
++  DARK(3);
++
++  /**
++   * Get the String value this StatusBarStyle represents.
++   */
++  val stringValue: String
++    get() =
++      when (this) {
++        AUTO -> "auto"
++        INVERTED -> "inverted"
++        LIGHT -> "light"
++        DARK -> "dark"
++      }
++
++  override fun toString(): String = stringValue
++
++  companion object {
++    /**
++     * Get a StatusBarStyle for the given String value, or
++     * return `null` if the given value was invalid/unknown.
++     */
++    fun fromString(value: String): StatusBarStyle? =
++      when (value) {
++        "auto" -> AUTO
++        "inverted" -> INVERTED
++        "light" -> LIGHT
++        "dark" -> DARK
++        else -> null
++      }
++  }
++}
+diff --git a/nitrogen/generated/android/kotlin/com/margelo/nitro/navigation/SystemBarsState.kt b/nitrogen/generated/android/kotlin/com/margelo/nitro/navigation/SystemBarsState.kt
+new file mode 100644
+index 0000000000000000000000000000000000000000..5c5350fcafe2ab7159191ba06bb75b0c0234a57d
+--- /dev/null
++++ b/nitrogen/generated/android/kotlin/com/margelo/nitro/navigation/SystemBarsState.kt
+@@ -0,0 +1,57 @@
++///
++/// SystemBarsState.kt
++/// This file was generated by nitrogen. DO NOT MODIFY THIS FILE.
++/// https://github.com/margelo/nitro
++/// Copyright © Marc Rousavy @ Margelo
++///
++
++package com.margelo.nitro.navigation
++
++import androidx.annotation.Keep
++import com.facebook.proguard.annotations.DoNotStrip
++
++
++/**
++ * Represents the JavaScript object/struct "SystemBarsState".
++ */
++@DoNotStrip
++@Keep
++data class SystemBarsState(
++  @DoNotStrip
++  @Keep
++  val statusBarLightContent: Boolean,
++  @DoNotStrip
++  @Keep
++  val statusBarHidden: Boolean,
++  @DoNotStrip
++  @Keep
++  val landscape: Boolean
++) {
++  override fun equals(other: Any?): Boolean {
++    if (this === other) return true
++    if (other !is SystemBarsState) return false
++    return this.statusBarLightContent == other.statusBarLightContent
++      && this.statusBarHidden == other.statusBarHidden
++      && this.landscape == other.landscape
++  }
++
++  override fun hashCode(): Int {
++    var result = this.statusBarLightContent.hashCode()
++    result = 31 * result + this.statusBarHidden.hashCode()
++    result = 31 * result + this.landscape.hashCode()
++    return result
++  }
++
++  companion object {
++    /**
++     * Constructor called from C++
++     */
++    @DoNotStrip
++    @Keep
++    @Suppress("unused")
++    @JvmStatic
++    private fun fromCpp(statusBarLightContent: Boolean, statusBarHidden: Boolean, landscape: Boolean): SystemBarsState {
++      return SystemBarsState(statusBarLightContent, statusBarHidden, landscape)
++    }
++  }
++}
 diff --git a/nitrogen/generated/apple/NitroUINavigation-Swift-Cxx-Bridge.cpp b/nitrogen/generated/apple/NitroUINavigation-Swift-Cxx-Bridge.cpp
 index 4627e3ff4b7685b7db623368f6d6ae55b92b5e15..580da11739b10773bf3172e5fc1e85d1a4a37d33 100644
 --- a/nitrogen/generated/apple/NitroUINavigation-Swift-Cxx-Bridge.cpp
@@ -1136,7 +2579,7 @@ index 4627e3ff4b7685b7db623368f6d6ae55b92b5e15..580da11739b10773bf3172e5fc1e85d1
      return std::make_shared<margelo::nitro::navigation::HybridNavigationScreenSpecSwift>(::NitroUINavigation::HybridNavigationScreenSpec_cxx::fromUnsafe(pointer));
    }
 diff --git a/nitrogen/generated/apple/NitroUINavigationAppleCxx/include/NitroUINavigationAppleCxx/NitroUINavigationAppleCxx.h b/nitrogen/generated/apple/NitroUINavigationAppleCxx/include/NitroUINavigationAppleCxx/NitroUINavigationAppleCxx.h
-index 324ffd73abfd7b069387d6042fab04bb209a6f69..ce4c43c1219fd28c5bc97105cc8c524dbc9fd117 100644
+index 324ffd73abfd7b069387d6042fab04bb209a6f69..ffaf93281848d35ae8187a7a2c4235b83692522a 100644
 --- a/nitrogen/generated/apple/NitroUINavigationAppleCxx/include/NitroUINavigationAppleCxx/NitroUINavigationAppleCxx.h
 +++ b/nitrogen/generated/apple/NitroUINavigationAppleCxx/include/NitroUINavigationAppleCxx/NitroUINavigationAppleCxx.h
 @@ -36,6 +36,10 @@ namespace NitroUIRenderer { class HybridGestureRecognizerSpec_cxx; }
@@ -1150,7 +2593,22 @@ index 324ffd73abfd7b069387d6042fab04bb209a6f69..ce4c43c1219fd28c5bc97105cc8c524d
  // Forward declaration of `HybridNavigationScreenSpec_cxx` to properly resolve imports.
  namespace NitroUINavigation { class HybridNavigationScreenSpec_cxx; }
  // Forward declaration of `HybridViewControllerSpec_cxx` to properly resolve imports.
-@@ -79,6 +83,8 @@ namespace margelo::nitro::renderer { class HybridViewSpecSwift; }
+@@ -57,6 +61,14 @@ namespace NitroUIRenderer { class HybridImageSpec_cxx; }
+ namespace NitroUIRenderer { class HybridImageLoaderSpec_cxx; }
+ // Forward declaration of `TabBarImage_cxx` to properly resolve imports.
+ namespace NitroUINavigation { class TabBarImage_cxx; }
++// Forward declaration of `StatusBarStyle` to properly resolve imports.
++namespace NitroUINavigation { class StatusBarStyle; }
++// Forward declaration of `StatusBarAnimation` to properly resolve imports.
++namespace NitroUINavigation { class StatusBarAnimation; }
++// Forward declaration of `ScreenOrientation` to properly resolve imports.
++namespace NitroUINavigation { class ScreenOrientation; }
++// Forward declaration of `SystemBarsState` to properly resolve imports.
++namespace NitroUINavigation { class SystemBarsState; }
+ // Forward declaration of `HybridNavigationSharedElementSpec_cxx` to properly resolve imports.
+ namespace NitroUINavigation { class HybridNavigationSharedElementSpec_cxx; }
+ // Forward declaration of `HybridNavigationSplitSpec_cxx` to properly resolve imports.
+@@ -79,6 +91,8 @@ namespace margelo::nitro::renderer { class HybridViewSpecSwift; }
  namespace margelo::nitro::renderer { class HybridAnimatorSpecSwift; }
  // Forward declaration of `HybridGestureRecognizerSpecSwift` to properly resolve imports.
  namespace margelo::nitro::renderer { class HybridGestureRecognizerSpecSwift; }
@@ -1159,7 +2617,7 @@ index 324ffd73abfd7b069387d6042fab04bb209a6f69..ce4c43c1219fd28c5bc97105cc8c524d
  // Forward declaration of `HybridNavigationScreenSpecSwift` to properly resolve imports.
  namespace margelo::nitro::navigation { class HybridNavigationScreenSpecSwift; }
  // Forward declaration of `HybridViewControllerSpecSwift` to properly resolve imports.
-@@ -119,6 +125,17 @@ namespace margelo::nitro::navigation::swift_bridge {
+@@ -119,6 +133,17 @@ namespace margelo::nitro::navigation::swift_bridge {
    }
    std__shared_ptr_margelo__nitro__renderer__HybridGestureRecognizerSpec_ create_std__shared_ptr_margelo__nitro__renderer__HybridGestureRecognizerSpec_(void* NON_NULL pointer);
    void* NON_NULL get_std__shared_ptr_margelo__nitro__renderer__HybridGestureRecognizerSpec_(const std::shared_ptr<HybridObject>& value);
@@ -1177,7 +2635,7 @@ index 324ffd73abfd7b069387d6042fab04bb209a6f69..ce4c43c1219fd28c5bc97105cc8c524d
    using std__shared_ptr_margelo__nitro__navigation__HybridNavigationScreenSpec_ = std::shared_ptr<margelo::nitro::navigation::HybridNavigationScreenSpecSwift>;
    using std__weak_ptr_margelo__nitro__navigation__HybridNavigationScreenSpec_ = std::weak_ptr<margelo::nitro::navigation::HybridNavigationScreenSpecSwift>;
    inline std__weak_ptr_margelo__nitro__navigation__HybridNavigationScreenSpec_ weakify_std__shared_ptr_margelo__nitro__navigation__HybridNavigationScreenSpec_(const std__shared_ptr_margelo__nitro__navigation__HybridNavigationScreenSpec_& value) {
-@@ -135,8 +152,6 @@ namespace margelo::nitro::navigation::swift_bridge {
+@@ -135,8 +160,6 @@ namespace margelo::nitro::navigation::swift_bridge {
    std__shared_ptr_margelo__nitro__renderer__HybridViewControllerSpec_ create_std__shared_ptr_margelo__nitro__renderer__HybridViewControllerSpec_(void* NON_NULL pointer);
    void* NON_NULL get_std__shared_ptr_margelo__nitro__renderer__HybridViewControllerSpec_(const std::shared_ptr<HybridObject>& value);
    using Promise_void = Promise<void>;
@@ -1186,7 +2644,7 @@ index 324ffd73abfd7b069387d6042fab04bb209a6f69..ce4c43c1219fd28c5bc97105cc8c524d
    using Result_void = Result<void, margelo::nitro::navigation::swift_bridge::ResultTag>;
    using Callback_void = Callback<void()>;
    Result<void, margelo::nitro::navigation::swift_bridge::ResultTag> callSync_Callback_void(const Callback_void& callback) noexcept;
-@@ -166,7 +181,6 @@ namespace margelo::nitro::navigation::swift_bridge {
+@@ -166,7 +189,6 @@ namespace margelo::nitro::navigation::swift_bridge {
    }
    std__shared_ptr_margelo__nitro__renderer__HybridImageLoaderSpec_ create_std__shared_ptr_margelo__nitro__renderer__HybridImageLoaderSpec_(void* NON_NULL pointer);
    void* NON_NULL get_std__shared_ptr_margelo__nitro__renderer__HybridImageLoaderSpec_(const std::shared_ptr<HybridObject>& value);
@@ -1359,7 +2817,7 @@ index 0000000000000000000000000000000000000000..afbde67de98906fbf5b1349b85443b51
 +
 +} // namespace margelo::nitro
 diff --git a/nitrogen/generated/apple/c++/HybridNavigationScreenSpecSwift.cpp b/nitrogen/generated/apple/c++/HybridNavigationScreenSpecSwift.cpp
-index 0bdd7ac5ac87de624d23139b6a7d1eba59ae2076..f08df26432f82111f8a9d0faaf07322ffbd82287 100644
+index 0bdd7ac5ac87de624d23139b6a7d1eba59ae2076..65760a0af9d0b7e96f7ef0e4115e1e0e75ba3cbc 100644
 --- a/nitrogen/generated/apple/c++/HybridNavigationScreenSpecSwift.cpp
 +++ b/nitrogen/generated/apple/c++/HybridNavigationScreenSpecSwift.cpp
 @@ -46,6 +46,22 @@ namespace margelo::nitro::navigation {
@@ -1385,7 +2843,64 @@ index 0bdd7ac5ac87de624d23139b6a7d1eba59ae2076..f08df26432f82111f8a9d0faaf07322f
    swift::Optional<Callback<::NitroUINavigation::AndroidBackTransitionFrame(const ::NitroUINavigation::AndroidBackTransitionInput&)>> HybridNavigationScreenSpecSwift::getAndroidBackTransition() {
      return _swiftPart.getAndroidBackTransition();
    }
-@@ -152,6 +168,8 @@ namespace margelo::nitro::navigation {
+@@ -102,6 +118,38 @@ namespace margelo::nitro::navigation {
+     return _swiftPart.setTabBarBadge(tabBarBadge);
+   }
+ 
++  swift::Optional<::NitroUINavigation::StatusBarStyle> HybridNavigationScreenSpecSwift::getStatusBarStyle() {
++    return _swiftPart.getStatusBarStyle();
++  }
++
++  void HybridNavigationScreenSpecSwift::setStatusBarStyle(const swift::Optional<::NitroUINavigation::StatusBarStyle>& statusBarStyle) {
++    return _swiftPart.setStatusBarStyle(statusBarStyle);
++  }
++
++  swift::Optional<bool> HybridNavigationScreenSpecSwift::getStatusBarHidden() {
++    return _swiftPart.getStatusBarHidden();
++  }
++
++  void HybridNavigationScreenSpecSwift::setStatusBarHidden(const swift::Optional<bool>& statusBarHidden) {
++    return _swiftPart.setStatusBarHidden(statusBarHidden);
++  }
++
++  swift::Optional<::NitroUINavigation::StatusBarAnimation> HybridNavigationScreenSpecSwift::getStatusBarAnimation() {
++    return _swiftPart.getStatusBarAnimation();
++  }
++
++  void HybridNavigationScreenSpecSwift::setStatusBarAnimation(const swift::Optional<::NitroUINavigation::StatusBarAnimation>& statusBarAnimation) {
++    return _swiftPart.setStatusBarAnimation(statusBarAnimation);
++  }
++
++  swift::Optional<::NitroUINavigation::ScreenOrientation> HybridNavigationScreenSpecSwift::getOrientation() {
++    return _swiftPart.getOrientation();
++  }
++
++  void HybridNavigationScreenSpecSwift::setOrientation(const swift::Optional<::NitroUINavigation::ScreenOrientation>& orientation) {
++    return _swiftPart.setOrientation(orientation);
++  }
++
+   swift::Optional<swift::Array<double>> HybridNavigationScreenSpecSwift::getSheetAllowedDetents() {
+     return _swiftPart.getSheetAllowedDetents();
+   }
+@@ -146,12 +194,26 @@ namespace margelo::nitro::navigation {
+     return ::NitroUINavigation::HybridNavigationScreenSpec_cxx::fromUnsafe(__result.value());
+   }
+ 
++  // Static methods
++
++  ::NitroUINavigation::SystemBarsState HybridNavigationScreenSpecSwift::systemBarsState() {
++    auto __result = receiveSwiftResult<::NitroUINavigation::SystemBarsState>([&](const void* __onResult) {
++      return ::NitroUINavigation::HybridNavigationScreenSpec_cxx::systemBarsState(__onResult);
++    });
++    if (__result.hasError()) [[unlikely]] {
++      std::rethrow_exception(__result.error());
++    }
++    return std::move(__result.value());
++  }
++
+   const std::shared_ptr<const HybridClass>& HybridNavigationScreenSpecSwift::Class::get() {
+     static const auto hybridClass = HybridClass::create<Class>([](HybridClass& clazz) {
+       clazz.registerHybridProperty("viewController", &HybridNavigationScreenSpecSwift::getViewController);
        clazz.registerHybridProperty("headerShown", &HybridNavigationScreenSpecSwift::getHeaderShown, &HybridNavigationScreenSpecSwift::setHeaderShown);
        clazz.registerHybridProperty("presentation", &HybridNavigationScreenSpecSwift::getPresentation, &HybridNavigationScreenSpecSwift::setPresentation);
        clazz.registerHybridProperty("onAndroidBackPress", &HybridNavigationScreenSpecSwift::getOnAndroidBackPress, &HybridNavigationScreenSpecSwift::setOnAndroidBackPress);
@@ -1394,6 +2909,246 @@ index 0bdd7ac5ac87de624d23139b6a7d1eba59ae2076..f08df26432f82111f8a9d0faaf07322f
        clazz.registerHybridProperty("androidBackTransition", &HybridNavigationScreenSpecSwift::getAndroidBackTransition, &HybridNavigationScreenSpecSwift::setAndroidBackTransition);
        clazz.registerHybridProperty("title", &HybridNavigationScreenSpecSwift::getTitle, &HybridNavigationScreenSpecSwift::setTitle);
        clazz.registerHybridProperty("headerTintColor", &HybridNavigationScreenSpecSwift::getHeaderTintColor, &HybridNavigationScreenSpecSwift::setHeaderTintColor);
+@@ -159,11 +221,16 @@ namespace margelo::nitro::navigation {
+       clazz.registerHybridProperty("tabBarImage", &HybridNavigationScreenSpecSwift::getTabBarImage, &HybridNavigationScreenSpecSwift::setTabBarImage);
+       clazz.registerHybridProperty("tabBarSFSymbol", &HybridNavigationScreenSpecSwift::getTabBarSFSymbol, &HybridNavigationScreenSpecSwift::setTabBarSFSymbol);
+       clazz.registerHybridProperty("tabBarBadge", &HybridNavigationScreenSpecSwift::getTabBarBadge, &HybridNavigationScreenSpecSwift::setTabBarBadge);
++      clazz.registerHybridProperty("statusBarStyle", &HybridNavigationScreenSpecSwift::getStatusBarStyle, &HybridNavigationScreenSpecSwift::setStatusBarStyle);
++      clazz.registerHybridProperty("statusBarHidden", &HybridNavigationScreenSpecSwift::getStatusBarHidden, &HybridNavigationScreenSpecSwift::setStatusBarHidden);
++      clazz.registerHybridProperty("statusBarAnimation", &HybridNavigationScreenSpecSwift::getStatusBarAnimation, &HybridNavigationScreenSpecSwift::setStatusBarAnimation);
++      clazz.registerHybridProperty("orientation", &HybridNavigationScreenSpecSwift::getOrientation, &HybridNavigationScreenSpecSwift::setOrientation);
+       clazz.registerHybridProperty("sheetAllowedDetents", &HybridNavigationScreenSpecSwift::getSheetAllowedDetents, &HybridNavigationScreenSpecSwift::setSheetAllowedDetents);
+       clazz.registerHybridProperty("sheetInitialDetentIndex", &HybridNavigationScreenSpecSwift::getSheetInitialDetentIndex, &HybridNavigationScreenSpecSwift::setSheetInitialDetentIndex);
+       clazz.registerHybridProperty("sheetGrabberVisible", &HybridNavigationScreenSpecSwift::getSheetGrabberVisible, &HybridNavigationScreenSpecSwift::setSheetGrabberVisible);
+       clazz.registerHybridProperty("sheetCornerRadius", &HybridNavigationScreenSpecSwift::getSheetCornerRadius, &HybridNavigationScreenSpecSwift::setSheetCornerRadius);
+       clazz.registerHybridConstructor(&HybridNavigationScreenSpecSwift::constructor);
++      clazz.registerStaticHybridMethod("systemBarsState", &HybridNavigationScreenSpecSwift::systemBarsState);
+     });
+     return hybridClass;
+   }
+diff --git a/nitrogen/generated/apple/c++/ScreenOrientation-Swift.cpp b/nitrogen/generated/apple/c++/ScreenOrientation-Swift.cpp
+new file mode 100644
+index 0000000000000000000000000000000000000000..aba14c7eea6fcc4e0e80099897949feebdac4f07
+--- /dev/null
++++ b/nitrogen/generated/apple/c++/ScreenOrientation-Swift.cpp
+@@ -0,0 +1,64 @@
++///
++/// ScreenOrientation-Swift.cpp
++/// This file was generated by nitrogen. DO NOT MODIFY THIS FILE.
++/// https://github.com/margelo/nitro
++/// Copyright © Marc Rousavy @ Margelo
++///
++
++#include <NitroUINavigation/private/ScreenOrientation-Swift.hpp>
++#include <NitroUINavigation/private/NitroUINavigation-Swift-Cxx-Umbrella.hpp>
++#include <NitroModules/NitroDefines.hpp>
++#include <NitroModules/NitroHash.hpp>
++#include <NitroModules/NumberUtils.hpp>
++#include <NitroModules/JSIString.hpp>
++
++namespace margelo::nitro {
++
++  ::NitroUINavigation::ScreenOrientation JSIConverter<::NitroUINavigation::ScreenOrientation>::fromJSI(jsi::Runtime& runtime, const jsi::Value& value) {
++    const auto string = value.asString(runtime).utf8(runtime);
++    switch (hashString(string)) {
++      case hashString("default"): return ::NitroUINavigation::ScreenOrientation::fromRawValue(0);
++      case hashString("all"): return ::NitroUINavigation::ScreenOrientation::fromRawValue(1);
++      case hashString("portrait"): return ::NitroUINavigation::ScreenOrientation::fromRawValue(2);
++      case hashString("portrait_up"): return ::NitroUINavigation::ScreenOrientation::fromRawValue(3);
++      case hashString("portrait_down"): return ::NitroUINavigation::ScreenOrientation::fromRawValue(4);
++      case hashString("landscape"): return ::NitroUINavigation::ScreenOrientation::fromRawValue(5);
++      case hashString("landscape_left"): return ::NitroUINavigation::ScreenOrientation::fromRawValue(6);
++      case hashString("landscape_right"): return ::NitroUINavigation::ScreenOrientation::fromRawValue(7);
++      default: [[unlikely]]
++        throw std::invalid_argument("Cannot convert \"" + string + "\" to enum ScreenOrientation - invalid value!");
++    }
++  }
++
++  jsi::Value JSIConverter<::NitroUINavigation::ScreenOrientation>::toJSI(jsi::Runtime& runtime, const ::NitroUINavigation::ScreenOrientation& value) {
++    switch (value.getRawValue()) {
++      case 0: return createJSIString<"default">(runtime);
++      case 1: return createJSIString<"all">(runtime);
++      case 2: return createJSIString<"portrait">(runtime);
++      case 3: return createJSIString<"portrait_up">(runtime);
++      case 4: return createJSIString<"portrait_down">(runtime);
++      case 5: return createJSIString<"landscape">(runtime);
++      case 6: return createJSIString<"landscape_left">(runtime);
++      case 7: return createJSIString<"landscape_right">(runtime);
++      default: [[unlikely]]
++        throw std::invalid_argument("Cannot convert ScreenOrientation to JS - invalid value: " + std::to_string(value.getRawValue()) + "!");
++    }
++  }
++
++  bool JSIConverter<::NitroUINavigation::ScreenOrientation>::canConvert(jsi::Runtime& runtime, const jsi::Value& value) {
++    if (!value.isString()) return false;
++    const auto string = value.getString(runtime).utf8(runtime);
++    switch (hashString(string)) {
++      case hashString("default"): return true;
++      case hashString("all"): return true;
++      case hashString("portrait"): return true;
++      case hashString("portrait_up"): return true;
++      case hashString("portrait_down"): return true;
++      case hashString("landscape"): return true;
++      case hashString("landscape_left"): return true;
++      case hashString("landscape_right"): return true;
++      default: return false;
++    }
++  }
++
++} // namespace margelo::nitro
+diff --git a/nitrogen/generated/apple/c++/StatusBarAnimation-Swift.cpp b/nitrogen/generated/apple/c++/StatusBarAnimation-Swift.cpp
+new file mode 100644
+index 0000000000000000000000000000000000000000..7d72a197c6a636bd2235e83e46d192da366727de
+--- /dev/null
++++ b/nitrogen/generated/apple/c++/StatusBarAnimation-Swift.cpp
+@@ -0,0 +1,49 @@
++///
++/// StatusBarAnimation-Swift.cpp
++/// This file was generated by nitrogen. DO NOT MODIFY THIS FILE.
++/// https://github.com/margelo/nitro
++/// Copyright © Marc Rousavy @ Margelo
++///
++
++#include <NitroUINavigation/private/StatusBarAnimation-Swift.hpp>
++#include <NitroUINavigation/private/NitroUINavigation-Swift-Cxx-Umbrella.hpp>
++#include <NitroModules/NitroDefines.hpp>
++#include <NitroModules/NitroHash.hpp>
++#include <NitroModules/NumberUtils.hpp>
++#include <NitroModules/JSIString.hpp>
++
++namespace margelo::nitro {
++
++  ::NitroUINavigation::StatusBarAnimation JSIConverter<::NitroUINavigation::StatusBarAnimation>::fromJSI(jsi::Runtime& runtime, const jsi::Value& value) {
++    const auto string = value.asString(runtime).utf8(runtime);
++    switch (hashString(string)) {
++      case hashString("none"): return ::NitroUINavigation::StatusBarAnimation::fromRawValue(0);
++      case hashString("fade"): return ::NitroUINavigation::StatusBarAnimation::fromRawValue(1);
++      case hashString("slide"): return ::NitroUINavigation::StatusBarAnimation::fromRawValue(2);
++      default: [[unlikely]]
++        throw std::invalid_argument("Cannot convert \"" + string + "\" to enum StatusBarAnimation - invalid value!");
++    }
++  }
++
++  jsi::Value JSIConverter<::NitroUINavigation::StatusBarAnimation>::toJSI(jsi::Runtime& runtime, const ::NitroUINavigation::StatusBarAnimation& value) {
++    switch (value.getRawValue()) {
++      case 0: return createJSIString<"none">(runtime);
++      case 1: return createJSIString<"fade">(runtime);
++      case 2: return createJSIString<"slide">(runtime);
++      default: [[unlikely]]
++        throw std::invalid_argument("Cannot convert StatusBarAnimation to JS - invalid value: " + std::to_string(value.getRawValue()) + "!");
++    }
++  }
++
++  bool JSIConverter<::NitroUINavigation::StatusBarAnimation>::canConvert(jsi::Runtime& runtime, const jsi::Value& value) {
++    if (!value.isString()) return false;
++    const auto string = value.getString(runtime).utf8(runtime);
++    switch (hashString(string)) {
++      case hashString("none"): return true;
++      case hashString("fade"): return true;
++      case hashString("slide"): return true;
++      default: return false;
++    }
++  }
++
++} // namespace margelo::nitro
+diff --git a/nitrogen/generated/apple/c++/StatusBarStyle-Swift.cpp b/nitrogen/generated/apple/c++/StatusBarStyle-Swift.cpp
+new file mode 100644
+index 0000000000000000000000000000000000000000..e7aacf205183b366463657a8ceac72487a076d59
+--- /dev/null
++++ b/nitrogen/generated/apple/c++/StatusBarStyle-Swift.cpp
+@@ -0,0 +1,52 @@
++///
++/// StatusBarStyle-Swift.cpp
++/// This file was generated by nitrogen. DO NOT MODIFY THIS FILE.
++/// https://github.com/margelo/nitro
++/// Copyright © Marc Rousavy @ Margelo
++///
++
++#include <NitroUINavigation/private/StatusBarStyle-Swift.hpp>
++#include <NitroUINavigation/private/NitroUINavigation-Swift-Cxx-Umbrella.hpp>
++#include <NitroModules/NitroDefines.hpp>
++#include <NitroModules/NitroHash.hpp>
++#include <NitroModules/NumberUtils.hpp>
++#include <NitroModules/JSIString.hpp>
++
++namespace margelo::nitro {
++
++  ::NitroUINavigation::StatusBarStyle JSIConverter<::NitroUINavigation::StatusBarStyle>::fromJSI(jsi::Runtime& runtime, const jsi::Value& value) {
++    const auto string = value.asString(runtime).utf8(runtime);
++    switch (hashString(string)) {
++      case hashString("auto"): return ::NitroUINavigation::StatusBarStyle::fromRawValue(0);
++      case hashString("inverted"): return ::NitroUINavigation::StatusBarStyle::fromRawValue(1);
++      case hashString("light"): return ::NitroUINavigation::StatusBarStyle::fromRawValue(2);
++      case hashString("dark"): return ::NitroUINavigation::StatusBarStyle::fromRawValue(3);
++      default: [[unlikely]]
++        throw std::invalid_argument("Cannot convert \"" + string + "\" to enum StatusBarStyle - invalid value!");
++    }
++  }
++
++  jsi::Value JSIConverter<::NitroUINavigation::StatusBarStyle>::toJSI(jsi::Runtime& runtime, const ::NitroUINavigation::StatusBarStyle& value) {
++    switch (value.getRawValue()) {
++      case 0: return createJSIString<"auto">(runtime);
++      case 1: return createJSIString<"inverted">(runtime);
++      case 2: return createJSIString<"light">(runtime);
++      case 3: return createJSIString<"dark">(runtime);
++      default: [[unlikely]]
++        throw std::invalid_argument("Cannot convert StatusBarStyle to JS - invalid value: " + std::to_string(value.getRawValue()) + "!");
++    }
++  }
++
++  bool JSIConverter<::NitroUINavigation::StatusBarStyle>::canConvert(jsi::Runtime& runtime, const jsi::Value& value) {
++    if (!value.isString()) return false;
++    const auto string = value.getString(runtime).utf8(runtime);
++    switch (hashString(string)) {
++      case hashString("auto"): return true;
++      case hashString("inverted"): return true;
++      case hashString("light"): return true;
++      case hashString("dark"): return true;
++      default: return false;
++    }
++  }
++
++} // namespace margelo::nitro
+diff --git a/nitrogen/generated/apple/c++/SystemBarsState-Swift.cpp b/nitrogen/generated/apple/c++/SystemBarsState-Swift.cpp
+new file mode 100644
+index 0000000000000000000000000000000000000000..4ca8aee1dd1b87da00a78020bbde2fb5c5909f5c
+--- /dev/null
++++ b/nitrogen/generated/apple/c++/SystemBarsState-Swift.cpp
+@@ -0,0 +1,34 @@
++///
++/// SystemBarsState-Swift.cpp
++/// This file was generated by nitrogen. DO NOT MODIFY THIS FILE.
++/// https://github.com/margelo/nitro
++/// Copyright © Marc Rousavy @ Margelo
++///
++
++#include <NitroUINavigation/private/SystemBarsState-Swift.hpp>
++#include <NitroUINavigation/private/NitroUINavigation-Swift-Cxx-Umbrella.hpp>
++#include <NitroModules/PropNameIDCache.hpp>
++
++namespace margelo::nitro {
++
++  ::NitroUINavigation::SystemBarsState JSIConverter<::NitroUINavigation::SystemBarsState>::fromJSI(jsi::Runtime& runtime, const jsi::Value& value) {
++    auto object = value.asObject(runtime);
++    return ::NitroUINavigation::SystemBarsState::init_cxx(JSIConverter<bool>::fromJSI(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "statusBarLightContent"))), JSIConverter<bool>::fromJSI(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "statusBarHidden"))), JSIConverter<bool>::fromJSI(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "landscape"))));
++  }
++
++  jsi::Value JSIConverter<::NitroUINavigation::SystemBarsState>::toJSI(jsi::Runtime& runtime, const ::NitroUINavigation::SystemBarsState& value) {
++    jsi::Object object(runtime);
++    object.setProperty(runtime, PropNameIDCache::get(runtime, "statusBarLightContent"), JSIConverter<bool>::toJSI(runtime, value.getStatusBarLightContent_cxx()));
++    object.setProperty(runtime, PropNameIDCache::get(runtime, "statusBarHidden"), JSIConverter<bool>::toJSI(runtime, value.getStatusBarHidden_cxx()));
++    object.setProperty(runtime, PropNameIDCache::get(runtime, "landscape"), JSIConverter<bool>::toJSI(runtime, value.getLandscape_cxx()));
++    return object;
++  }
++
++  bool JSIConverter<::NitroUINavigation::SystemBarsState>::canConvert(jsi::Runtime& runtime, const jsi::Value& value) {
++    if (!value.isObject()) return false;
++    auto object = value.getObject(runtime);
++    if (!isPlainObject(runtime, object)) return false;
++    return JSIConverter<bool>::canConvert(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "statusBarLightContent"))) && JSIConverter<bool>::canConvert(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "statusBarHidden"))) && JSIConverter<bool>::canConvert(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "landscape")));
++  }
++
++} // namespace margelo::nitro
 diff --git a/nitrogen/generated/apple/c++/include/NitroUINavigation/private/HeaderItemPlacement-Swift.hpp b/nitrogen/generated/apple/c++/include/NitroUINavigation/private/HeaderItemPlacement-Swift.hpp
 new file mode 100644
 index 0000000000000000000000000000000000000000..f9c615272aa91b9a6e1a069ad78696c498673a0d
@@ -1533,7 +3288,7 @@ index 0000000000000000000000000000000000000000..e5264aefe36c581128bb8747cb55a863
 +
 +} // namespace margelo::nitro
 diff --git a/nitrogen/generated/apple/c++/include/NitroUINavigation/private/HybridNavigationScreenSpecSwift.hpp b/nitrogen/generated/apple/c++/include/NitroUINavigation/private/HybridNavigationScreenSpecSwift.hpp
-index 5f3938c2e47f6bd5e05d0559831450cdae9cdc3c..16c79c2106e5d110eb055bf5efa3662e3741aee9 100644
+index 5f3938c2e47f6bd5e05d0559831450cdae9cdc3c..948f5d6822f1c5040b551fd5f67534ba7e6e931a 100644
 --- a/nitrogen/generated/apple/c++/include/NitroUINavigation/private/HybridNavigationScreenSpecSwift.hpp
 +++ b/nitrogen/generated/apple/c++/include/NitroUINavigation/private/HybridNavigationScreenSpecSwift.hpp
 @@ -63,6 +63,10 @@ namespace margelo::nitro::navigation {
@@ -1547,8 +3302,32 @@ index 5f3938c2e47f6bd5e05d0559831450cdae9cdc3c..16c79c2106e5d110eb055bf5efa3662e
      swift::Optional<Callback<::NitroUINavigation::AndroidBackTransitionFrame(const ::NitroUINavigation::AndroidBackTransitionInput&)>> getAndroidBackTransition();
      void setAndroidBackTransition(const swift::Optional<Callback<::NitroUINavigation::AndroidBackTransitionFrame(const ::NitroUINavigation::AndroidBackTransitionInput&)>>& androidBackTransition);
      swift::Optional<swift::String> getTitle();
+@@ -77,6 +81,14 @@ namespace margelo::nitro::navigation {
+     void setTabBarSFSymbol(const swift::Optional<swift::String>& tabBarSFSymbol);
+     swift::Optional<swift::String> getTabBarBadge();
+     void setTabBarBadge(const swift::Optional<swift::String>& tabBarBadge);
++    swift::Optional<::NitroUINavigation::StatusBarStyle> getStatusBarStyle();
++    void setStatusBarStyle(const swift::Optional<::NitroUINavigation::StatusBarStyle>& statusBarStyle);
++    swift::Optional<bool> getStatusBarHidden();
++    void setStatusBarHidden(const swift::Optional<bool>& statusBarHidden);
++    swift::Optional<::NitroUINavigation::StatusBarAnimation> getStatusBarAnimation();
++    void setStatusBarAnimation(const swift::Optional<::NitroUINavigation::StatusBarAnimation>& statusBarAnimation);
++    swift::Optional<::NitroUINavigation::ScreenOrientation> getOrientation();
++    void setOrientation(const swift::Optional<::NitroUINavigation::ScreenOrientation>& orientation);
+     swift::Optional<swift::Array<double>> getSheetAllowedDetents();
+     void setSheetAllowedDetents(const swift::Optional<swift::Array<double>>& sheetAllowedDetents);
+     swift::Optional<double> getSheetInitialDetentIndex();
+@@ -88,6 +100,8 @@ namespace margelo::nitro::navigation {
+     // Methods
+     // Constructor
+     static ::NitroUINavigation::HybridNavigationScreenSpec_cxx constructor();
++    // Static methods
++    static ::NitroUINavigation::SystemBarsState systemBarsState();
+ 
+   protected:
+     const std::shared_ptr<const HybridClass>& getHybridClass() override {
 diff --git a/nitrogen/generated/apple/c++/include/NitroUINavigation/private/NitroUINavigation-Swift-Cxx-Umbrella.hpp b/nitrogen/generated/apple/c++/include/NitroUINavigation/private/NitroUINavigation-Swift-Cxx-Umbrella.hpp
-index c3199d78e5d343ff3c21ce849b167f55cf2a4940..0db2bc1718f888731afaed74df91d1904946197e 100644
+index c3199d78e5d343ff3c21ce849b167f55cf2a4940..6d77e7b77de651764072ed64da0f3202c7c09724 100644
 --- a/nitrogen/generated/apple/c++/include/NitroUINavigation/private/NitroUINavigation-Swift-Cxx-Umbrella.hpp
 +++ b/nitrogen/generated/apple/c++/include/NitroUINavigation/private/NitroUINavigation-Swift-Cxx-Umbrella.hpp
 @@ -48,6 +48,8 @@
@@ -1560,6 +3339,133 @@ index c3199d78e5d343ff3c21ce849b167f55cf2a4940..0db2bc1718f888731afaed74df91d190
  #include <NitroUINavigation/private/HybridNavigationScreenSpec_cxx-Swift.hpp>
  #include <NitroUIRenderer/private/HybridViewControllerSpec_cxx-Swift.hpp>
  #include <NitroUINavigation/private/ScreenPresentation-Swift.hpp>
+@@ -60,6 +62,10 @@
+ #include <NitroUIRenderer/private/HybridImageSpec_cxx-Swift.hpp>
+ #include <NitroUIRenderer/private/HybridImageLoaderSpec_cxx-Swift.hpp>
+ #include <NitroUINavigation/private/TabBarImage-Swift.hpp>
++#include <NitroUINavigation/private/StatusBarStyle-Swift.hpp>
++#include <NitroUINavigation/private/StatusBarAnimation-Swift.hpp>
++#include <NitroUINavigation/private/ScreenOrientation-Swift.hpp>
++#include <NitroUINavigation/private/SystemBarsState-Swift.hpp>
+ #include <NitroUINavigation/private/HybridNavigationSharedElementSpec_cxx-Swift.hpp>
+ #include <NitroUINavigation/private/HybridNavigationSplitSpec_cxx-Swift.hpp>
+ #include <NitroUINavigation/private/SplitDisplayMode-Swift.hpp>
+diff --git a/nitrogen/generated/apple/c++/include/NitroUINavigation/private/ScreenOrientation-Swift.hpp b/nitrogen/generated/apple/c++/include/NitroUINavigation/private/ScreenOrientation-Swift.hpp
+new file mode 100644
+index 0000000000000000000000000000000000000000..ac37318f819bc19d156a537be8f37b60f3e3e969
+--- /dev/null
++++ b/nitrogen/generated/apple/c++/include/NitroUINavigation/private/ScreenOrientation-Swift.hpp
+@@ -0,0 +1,23 @@
++///
++/// ScreenOrientation-Swift.hpp
++/// This file was generated by nitrogen. DO NOT MODIFY THIS FILE.
++/// https://github.com/margelo/nitro
++/// Copyright © Marc Rousavy @ Margelo
++///
++
++#pragma once
++
++#include <NitroModules/JSIConverter.hpp>
++// Forward declaration of `ScreenOrientation` to properly resolve imports.
++namespace NitroUINavigation { class ScreenOrientation; }
++
++namespace margelo::nitro {
++
++  template <>
++  struct JSIConverter<::NitroUINavigation::ScreenOrientation> {
++    static ::NitroUINavigation::ScreenOrientation fromJSI(jsi::Runtime& runtime, const jsi::Value& value);
++    static jsi::Value toJSI(jsi::Runtime& runtime, const ::NitroUINavigation::ScreenOrientation& value);
++    static bool canConvert(jsi::Runtime& runtime, const jsi::Value& value);
++  };
++
++} // namespace margelo::nitro
+diff --git a/nitrogen/generated/apple/c++/include/NitroUINavigation/private/StatusBarAnimation-Swift.hpp b/nitrogen/generated/apple/c++/include/NitroUINavigation/private/StatusBarAnimation-Swift.hpp
+new file mode 100644
+index 0000000000000000000000000000000000000000..88ac1d5cd7a8867da95db4371082e10b7c2080f4
+--- /dev/null
++++ b/nitrogen/generated/apple/c++/include/NitroUINavigation/private/StatusBarAnimation-Swift.hpp
+@@ -0,0 +1,23 @@
++///
++/// StatusBarAnimation-Swift.hpp
++/// This file was generated by nitrogen. DO NOT MODIFY THIS FILE.
++/// https://github.com/margelo/nitro
++/// Copyright © Marc Rousavy @ Margelo
++///
++
++#pragma once
++
++#include <NitroModules/JSIConverter.hpp>
++// Forward declaration of `StatusBarAnimation` to properly resolve imports.
++namespace NitroUINavigation { class StatusBarAnimation; }
++
++namespace margelo::nitro {
++
++  template <>
++  struct JSIConverter<::NitroUINavigation::StatusBarAnimation> {
++    static ::NitroUINavigation::StatusBarAnimation fromJSI(jsi::Runtime& runtime, const jsi::Value& value);
++    static jsi::Value toJSI(jsi::Runtime& runtime, const ::NitroUINavigation::StatusBarAnimation& value);
++    static bool canConvert(jsi::Runtime& runtime, const jsi::Value& value);
++  };
++
++} // namespace margelo::nitro
+diff --git a/nitrogen/generated/apple/c++/include/NitroUINavigation/private/StatusBarStyle-Swift.hpp b/nitrogen/generated/apple/c++/include/NitroUINavigation/private/StatusBarStyle-Swift.hpp
+new file mode 100644
+index 0000000000000000000000000000000000000000..d6006428c5a4d146675e99f94a6536cb9e3782cf
+--- /dev/null
++++ b/nitrogen/generated/apple/c++/include/NitroUINavigation/private/StatusBarStyle-Swift.hpp
+@@ -0,0 +1,23 @@
++///
++/// StatusBarStyle-Swift.hpp
++/// This file was generated by nitrogen. DO NOT MODIFY THIS FILE.
++/// https://github.com/margelo/nitro
++/// Copyright © Marc Rousavy @ Margelo
++///
++
++#pragma once
++
++#include <NitroModules/JSIConverter.hpp>
++// Forward declaration of `StatusBarStyle` to properly resolve imports.
++namespace NitroUINavigation { class StatusBarStyle; }
++
++namespace margelo::nitro {
++
++  template <>
++  struct JSIConverter<::NitroUINavigation::StatusBarStyle> {
++    static ::NitroUINavigation::StatusBarStyle fromJSI(jsi::Runtime& runtime, const jsi::Value& value);
++    static jsi::Value toJSI(jsi::Runtime& runtime, const ::NitroUINavigation::StatusBarStyle& value);
++    static bool canConvert(jsi::Runtime& runtime, const jsi::Value& value);
++  };
++
++} // namespace margelo::nitro
+diff --git a/nitrogen/generated/apple/c++/include/NitroUINavigation/private/SystemBarsState-Swift.hpp b/nitrogen/generated/apple/c++/include/NitroUINavigation/private/SystemBarsState-Swift.hpp
+new file mode 100644
+index 0000000000000000000000000000000000000000..fb720faf37254623f5133be1e069f68b5c262390
+--- /dev/null
++++ b/nitrogen/generated/apple/c++/include/NitroUINavigation/private/SystemBarsState-Swift.hpp
+@@ -0,0 +1,23 @@
++///
++/// SystemBarsState-Swift.hpp
++/// This file was generated by nitrogen. DO NOT MODIFY THIS FILE.
++/// https://github.com/margelo/nitro
++/// Copyright © Marc Rousavy @ Margelo
++///
++
++#pragma once
++
++#include <NitroModules/JSIConverter.hpp>
++// Forward declaration of `SystemBarsState` to properly resolve imports.
++namespace NitroUINavigation { class SystemBarsState; }
++
++namespace margelo::nitro {
++
++  template <>
++  struct JSIConverter<::NitroUINavigation::SystemBarsState> {
++    static ::NitroUINavigation::SystemBarsState fromJSI(jsi::Runtime& runtime, const jsi::Value& value);
++    static jsi::Value toJSI(jsi::Runtime& runtime, const ::NitroUINavigation::SystemBarsState& value);
++    static bool canConvert(jsi::Runtime& runtime, const jsi::Value& value);
++  };
++
++} // namespace margelo::nitro
 diff --git a/nitrogen/generated/apple/swift/HeaderItemPlacement.swift b/nitrogen/generated/apple/swift/HeaderItemPlacement.swift
 new file mode 100644
 index 0000000000000000000000000000000000000000..cf4e4aab48513204342391e2138598cceb8dc09b
@@ -1863,7 +3769,7 @@ index 0000000000000000000000000000000000000000..14a81db30d6456cb2e0028603b7748f1
 +  }
 +}
 diff --git a/nitrogen/generated/apple/swift/HybridNavigationScreenSpec.swift b/nitrogen/generated/apple/swift/HybridNavigationScreenSpec.swift
-index c2e97a40e4d13761a46fae99cd33636673a23e15..f797fbbf2a66e907fd8d13c1a746eac39a3ae9b5 100644
+index c2e97a40e4d13761a46fae99cd33636673a23e15..3e4273cd7f3248f627b1bbecb35341bc9b7815de 100644
 --- a/nitrogen/generated/apple/swift/HybridNavigationScreenSpec.swift
 +++ b/nitrogen/generated/apple/swift/HybridNavigationScreenSpec.swift
 @@ -18,6 +18,8 @@ public protocol HybridNavigationScreenSpec_protocol: HybridNavigationScreenSpec_
@@ -1875,11 +3781,39 @@ index c2e97a40e4d13761a46fae99cd33636673a23e15..f797fbbf2a66e907fd8d13c1a746eac3
    var androidBackTransition: (any Callback<(/* input */ AndroidBackTransitionInput), AndroidBackTransitionFrame>)? { get set }
    var title: String? { get set }
    var headerTintColor: Double? { get set }
+@@ -25,6 +27,10 @@ public protocol HybridNavigationScreenSpec_protocol: HybridNavigationScreenSpec_
+   var tabBarImage: TabBarImage? { get set }
+   var tabBarSFSymbol: String? { get set }
+   var tabBarBadge: String? { get set }
++  var statusBarStyle: StatusBarStyle? { get set }
++  var statusBarHidden: Bool? { get set }
++  var statusBarAnimation: StatusBarAnimation? { get set }
++  var orientation: ScreenOrientation? { get set }
+   var sheetAllowedDetents: [Double]? { get set }
+   var sheetInitialDetentIndex: Double? { get set }
+   var sheetGrabberVisible: Bool? { get set }
+@@ -37,7 +43,7 @@ public protocol HybridNavigationScreenSpec_protocol: HybridNavigationScreenSpec_
+ 
+ 
+   // Static Methods
+-
++  static func systemBarsState() throws -> SystemBarsState
+ }
+ 
+ public extension HybridNavigationScreenSpec_protocol {
 diff --git a/nitrogen/generated/apple/swift/HybridNavigationScreenSpec_cxx.swift b/nitrogen/generated/apple/swift/HybridNavigationScreenSpec_cxx.swift
-index 1b21520dc0b39f7f1023052eedfb82fbe291c693..fd6696a468b5d6bae7e272106026b7509b83d9da 100644
+index 1b21520dc0b39f7f1023052eedfb82fbe291c693..f4646d980180c26aac875e4d4a704aaeb7a8f1ee 100644
 --- a/nitrogen/generated/apple/swift/HybridNavigationScreenSpec_cxx.swift
 +++ b/nitrogen/generated/apple/swift/HybridNavigationScreenSpec_cxx.swift
-@@ -166,6 +166,24 @@ public final class HybridNavigationScreenSpec_cxx: HybridViewSpec_cxx {
+@@ -8,6 +8,7 @@ internal import NitroModules
+ internal import CxxStdlib
+ internal import NitroUINavigationAppleCxx
+ public import NitroUIRenderer
++internal import NitroModulesAppleCxx
+ 
+ /**
+  * A class implementation that bridges HybridNavigationScreenSpec over to C++.
+@@ -166,6 +167,24 @@ public final class HybridNavigationScreenSpec_cxx: HybridViewSpec_cxx {
      __implementation.onAndroidBackPress = onAndroidBackPress.map { $0 }
    }
  
@@ -1904,6 +3838,341 @@ index 1b21520dc0b39f7f1023052eedfb82fbe291c693..fd6696a468b5d6bae7e272106026b750
    public final func getAndroidBackTransition() -> (margelo.nitro.navigation.swift_bridge.Callback___NitroUINavigation__AndroidBackTransitionFrame___NitroUINavigation__AndroidBackTransitionInput)? {
      let value = __implementation.androidBackTransition
      return value.map { $0.toCpp() }
+@@ -229,6 +248,42 @@ public final class HybridNavigationScreenSpec_cxx: HybridViewSpec_cxx {
+     __implementation.tabBarBadge = tabBarBadge
+   }
+ 
++  public final func getStatusBarStyle() -> StatusBarStyle? {
++    let value = __implementation.statusBarStyle
++    return value
++  }
++
++  public final func setStatusBarStyle(statusBarStyle: StatusBarStyle?) -> Void {
++    __implementation.statusBarStyle = statusBarStyle
++  }
++
++  public final func getStatusBarHidden() -> Bool? {
++    let value = __implementation.statusBarHidden
++    return value
++  }
++
++  public final func setStatusBarHidden(statusBarHidden: Bool?) -> Void {
++    __implementation.statusBarHidden = statusBarHidden
++  }
++
++  public final func getStatusBarAnimation() -> StatusBarAnimation? {
++    let value = __implementation.statusBarAnimation
++    return value
++  }
++
++  public final func setStatusBarAnimation(statusBarAnimation: StatusBarAnimation?) -> Void {
++    __implementation.statusBarAnimation = statusBarAnimation
++  }
++
++  public final func getOrientation() -> ScreenOrientation? {
++    let value = __implementation.orientation
++    return value
++  }
++
++  public final func setOrientation(orientation: ScreenOrientation?) -> Void {
++    __implementation.orientation = orientation
++  }
++
+   public final func getSheetAllowedDetents() -> [Double]? {
+     let value = __implementation.sheetAllowedDetents
+     return value
+@@ -277,4 +332,18 @@ public final class HybridNavigationScreenSpec_cxx: HybridViewSpec_cxx {
+       return bridge.Result_void_.withError(error.toCpp())
+     }
+   }
++
++  // Static methods
++
++  public class func systemBarsState(__onResult: UnsafeRawPointer) -> bridge.Result_void {
++    do {
++      let value = try HybridNavigationScreen.systemBarsState()
++      withUnsafePointer(to: value) { pointer in
++        margelo.nitro.SwiftResultConsumer.consume(__onResult, UnsafeRawPointer(pointer))
++      }
++      return bridge.Result_void.withValue()
++    } catch {
++      return bridge.Result_void.withError(error.toCpp())
++    }
++  }
+ }
+diff --git a/nitrogen/generated/apple/swift/ScreenOrientation.swift b/nitrogen/generated/apple/swift/ScreenOrientation.swift
+new file mode 100644
+index 0000000000000000000000000000000000000000..f4a72e79a5263cb98ca68d4f3097d56552830b89
+--- /dev/null
++++ b/nitrogen/generated/apple/swift/ScreenOrientation.swift
+@@ -0,0 +1,84 @@
++///
++/// ScreenOrientation.swift
++/// This file was generated by nitrogen. DO NOT MODIFY THIS FILE.
++/// https://github.com/margelo/nitro
++/// Copyright © Marc Rousavy @ Margelo
++///
++
++
++
++/**
++ * Represents the JS union `ScreenOrientation`.
++ */
++@_expose(Cxx)
++public enum ScreenOrientation: Int32, CaseIterable, Sendable, CustomStringConvertible {
++  case `default` = 0
++  case `all` = 1
++  case `portrait` = 2
++  case `portraitUp` = 3
++  case `portraitDown` = 4
++  case `landscape` = 5
++  case `landscapeLeft` = 6
++  case `landscapeRight` = 7
++
++  public static func fromRawValue(_ value: Int32) -> Self {
++    return Self(rawValue: value)!
++  }
++}
++
++public extension ScreenOrientation {
++  /**
++   * Get a ScreenOrientation for the given String value, or
++   * return `nil` if the given value was invalid/unknown.
++   */
++  init?(fromString string: String) {
++    switch string {
++      case "default":
++        self = .default
++      case "all":
++        self = .all
++      case "portrait":
++        self = .portrait
++      case "portrait_up":
++        self = .portraitUp
++      case "portrait_down":
++        self = .portraitDown
++      case "landscape":
++        self = .landscape
++      case "landscape_left":
++        self = .landscapeLeft
++      case "landscape_right":
++        self = .landscapeRight
++      default:
++        return nil
++    }
++  }
++
++  /**
++   * Get the String value this ScreenOrientation represents.
++   */
++  var stringValue: String {
++    switch self {
++      case .default:
++        return "default"
++      case .all:
++        return "all"
++      case .portrait:
++        return "portrait"
++      case .portraitUp:
++        return "portrait_up"
++      case .portraitDown:
++        return "portrait_down"
++      case .landscape:
++        return "landscape"
++      case .landscapeLeft:
++        return "landscape_left"
++      case .landscapeRight:
++        return "landscape_right"
++    }
++  }
++
++  var description: String {
++    return stringValue
++  }
++}
+diff --git a/nitrogen/generated/apple/swift/StatusBarAnimation.swift b/nitrogen/generated/apple/swift/StatusBarAnimation.swift
+new file mode 100644
+index 0000000000000000000000000000000000000000..65476dee29f825ce0c08f1a6974b62a79d286933
+--- /dev/null
++++ b/nitrogen/generated/apple/swift/StatusBarAnimation.swift
+@@ -0,0 +1,59 @@
++///
++/// StatusBarAnimation.swift
++/// This file was generated by nitrogen. DO NOT MODIFY THIS FILE.
++/// https://github.com/margelo/nitro
++/// Copyright © Marc Rousavy @ Margelo
++///
++
++
++
++/**
++ * Represents the JS union `StatusBarAnimation`.
++ */
++@_expose(Cxx)
++public enum StatusBarAnimation: Int32, CaseIterable, Sendable, CustomStringConvertible {
++  case `none` = 0
++  case `fade` = 1
++  case `slide` = 2
++
++  public static func fromRawValue(_ value: Int32) -> Self {
++    return Self(rawValue: value)!
++  }
++}
++
++public extension StatusBarAnimation {
++  /**
++   * Get a StatusBarAnimation for the given String value, or
++   * return `nil` if the given value was invalid/unknown.
++   */
++  init?(fromString string: String) {
++    switch string {
++      case "none":
++        self = .none
++      case "fade":
++        self = .fade
++      case "slide":
++        self = .slide
++      default:
++        return nil
++    }
++  }
++
++  /**
++   * Get the String value this StatusBarAnimation represents.
++   */
++  var stringValue: String {
++    switch self {
++      case .none:
++        return "none"
++      case .fade:
++        return "fade"
++      case .slide:
++        return "slide"
++    }
++  }
++
++  var description: String {
++    return stringValue
++  }
++}
+diff --git a/nitrogen/generated/apple/swift/StatusBarStyle.swift b/nitrogen/generated/apple/swift/StatusBarStyle.swift
+new file mode 100644
+index 0000000000000000000000000000000000000000..11fcc252d2e40c570865fbcb7075be5e3799bf83
+--- /dev/null
++++ b/nitrogen/generated/apple/swift/StatusBarStyle.swift
+@@ -0,0 +1,64 @@
++///
++/// StatusBarStyle.swift
++/// This file was generated by nitrogen. DO NOT MODIFY THIS FILE.
++/// https://github.com/margelo/nitro
++/// Copyright © Marc Rousavy @ Margelo
++///
++
++
++
++/**
++ * Represents the JS union `StatusBarStyle`.
++ */
++@_expose(Cxx)
++public enum StatusBarStyle: Int32, CaseIterable, Sendable, CustomStringConvertible {
++  case `auto` = 0
++  case `inverted` = 1
++  case `light` = 2
++  case `dark` = 3
++
++  public static func fromRawValue(_ value: Int32) -> Self {
++    return Self(rawValue: value)!
++  }
++}
++
++public extension StatusBarStyle {
++  /**
++   * Get a StatusBarStyle for the given String value, or
++   * return `nil` if the given value was invalid/unknown.
++   */
++  init?(fromString string: String) {
++    switch string {
++      case "auto":
++        self = .auto
++      case "inverted":
++        self = .inverted
++      case "light":
++        self = .light
++      case "dark":
++        self = .dark
++      default:
++        return nil
++    }
++  }
++
++  /**
++   * Get the String value this StatusBarStyle represents.
++   */
++  var stringValue: String {
++    switch self {
++      case .auto:
++        return "auto"
++      case .inverted:
++        return "inverted"
++      case .light:
++        return "light"
++      case .dark:
++        return "dark"
++    }
++  }
++
++  var description: String {
++    return stringValue
++  }
++}
+diff --git a/nitrogen/generated/apple/swift/SystemBarsState.swift b/nitrogen/generated/apple/swift/SystemBarsState.swift
+new file mode 100644
+index 0000000000000000000000000000000000000000..3e0486c431370b5dec0d16372c7bf4c0829bd44c
+--- /dev/null
++++ b/nitrogen/generated/apple/swift/SystemBarsState.swift
+@@ -0,0 +1,42 @@
++///
++/// SystemBarsState.swift
++/// This file was generated by nitrogen. DO NOT MODIFY THIS FILE.
++/// https://github.com/margelo/nitro
++/// Copyright © Marc Rousavy @ Margelo
++///
++
++internal import NitroModules
++internal import CxxStdlib
++
++@_expose(Cxx)
++public struct SystemBarsState: Equatable, Hashable, Sendable {
++  public let statusBarLightContent: Bool
++  public let statusBarHidden: Bool
++  public let landscape: Bool
++
++  public init(statusBarLightContent: Bool, statusBarHidden: Bool, landscape: Bool) {
++    self.statusBarLightContent = statusBarLightContent
++    self.statusBarHidden = statusBarHidden
++    self.landscape = landscape
++  }
++
++  @_spi(NitroCxx)
++  public static func init_cxx(_ statusBarLightContent: Bool, _ statusBarHidden: Bool, _ landscape: Bool) -> Self {
++    return Self(statusBarLightContent: statusBarLightContent, statusBarHidden: statusBarHidden, landscape: landscape)
++  }
++
++  @_spi(NitroCxx)
++  public borrowing func getStatusBarLightContent_cxx() -> Bool {
++    return self.statusBarLightContent
++  }
++
++  @_spi(NitroCxx)
++  public borrowing func getStatusBarHidden_cxx() -> Bool {
++    return self.statusBarHidden
++  }
++
++  @_spi(NitroCxx)
++  public borrowing func getLandscape_cxx() -> Bool {
++    return self.landscape
++  }
++}
 diff --git a/nitrogen/generated/hybrid-classes.json b/nitrogen/generated/hybrid-classes.json
 index c9dc3c6f830769b7bb7fdc7d7449736336299a52..e71710833dd0747abbde918573be4ed973eaa46a 100644
 --- a/nitrogen/generated/hybrid-classes.json
@@ -1999,10 +4268,24 @@ index 0000000000000000000000000000000000000000..881c853be38560192cfdc038d8d49a90
 +  placement: (item, placement) => { item.placement = placement },
 +})
 diff --git a/src/NativeScreenHost.ts b/src/NativeScreenHost.ts
-index bfc34cec265e52fca63765d7d64ede23c871f290..8949770133276aec0e6795fee608130b0c5668b8 100644
+index bfc34cec265e52fca63765d7d64ede23c871f290..55f0921bfd367b6a0fbba6bf87775ade39e2374a 100644
 --- a/src/NativeScreenHost.ts
 +++ b/src/NativeScreenHost.ts
-@@ -7,6 +7,7 @@ interface NativeScreenHostProps extends SharedViewProps {
+@@ -1,5 +1,12 @@
+ import { processColor, registerView, viewPropsSetters, type ColorValue, type SharedViewProps } from 'nitro-ui-renderer'
+-import type { NavigationScreen, ScreenPresentation, TabBarImage } from './specs/NavigationScreen.nitro'
++import type {
++  NavigationScreen,
++  ScreenOrientation,
++  ScreenPresentation,
++  StatusBarAnimation,
++  StatusBarStyle,
++  TabBarImage,
++} from './specs/NavigationScreen.nitro'
+ 
+ interface NativeScreenHostProps extends SharedViewProps {
+   screen: NavigationScreen
+@@ -7,6 +14,7 @@ interface NativeScreenHostProps extends SharedViewProps {
    headerShown: boolean
    headerTintColor: ColorValue | undefined
    presentation: ScreenPresentation
@@ -2010,24 +4293,44 @@ index bfc34cec265e52fca63765d7d64ede23c871f290..8949770133276aec0e6795fee608130b
    sharedElementId: string | undefined
    sheetAllowedDetents: number[] | undefined
    sheetInitialDetentIndex: number | undefined
-@@ -27,6 +28,7 @@ export const NativeScreenHost = registerView('NavigationScreen', (props) => prop
+@@ -15,6 +23,10 @@ interface NativeScreenHostProps extends SharedViewProps {
+   tabBarImage: TabBarImage | undefined
+   tabBarSFSymbol: string | undefined
+   tabBarBadge: string | undefined
++  statusBarStyle: StatusBarStyle | undefined
++  statusBarHidden: boolean | undefined
++  statusBarAnimation: StatusBarAnimation | undefined
++  orientation: ScreenOrientation | undefined
+ }
+ 
+ declare module 'nitro-ui-renderer' {
+@@ -27,7 +39,12 @@ export const NativeScreenHost = registerView('NavigationScreen', (props) => prop
    ...viewPropsSetters,
    headerShown: (screen, shown) => { screen.headerShown = shown },
    presentation: (screen, presentation) => { screen.presentation = presentation },
 +  preventNativeDismiss: (screen, prevent) => { screen.preventNativeDismiss = prevent },
    title: (screen, title) => { screen.title = title },
++  statusBarStyle: (screen, style) => { screen.statusBarStyle = style },
++  statusBarHidden: (screen, hidden) => { screen.statusBarHidden = hidden },
++  statusBarAnimation: (screen, animation) => { screen.statusBarAnimation = animation },
++  orientation: (screen, orientation) => { screen.orientation = orientation },
    headerTintColor: (screen, color) => { screen.headerTintColor = color === undefined ? undefined : processColor(color) },
    sharedElementId: (screen, id) => { screen.sharedElementId = id },
+   sheetAllowedDetents: (screen, detents) => { screen.sheetAllowedDetents = detents },
 diff --git a/src/StackNavigationOptions.ts b/src/StackNavigationOptions.ts
-index 79c7b9cf38d37e837e54cda58ee7bfab764c7d8b..ae05eada355a4bdd2a9b3aefadcc69f7a03bec1f 100644
+index 79c7b9cf38d37e837e54cda58ee7bfab764c7d8b..513daf4a1ec25691021a9276f32e21b9d31978a9 100644
 --- a/src/StackNavigationOptions.ts
 +++ b/src/StackNavigationOptions.ts
-@@ -1,3 +1,4 @@
+@@ -1,6 +1,8 @@
 +import type { ReactNode } from 'react'
  import type { ColorValue } from 'nitro-ui-renderer'
  import type { createStackNavigator } from './createStackNavigator'
  import type { SharedElement } from './SharedElement'
-@@ -14,6 +15,12 @@ export interface StackNavigationOptions {
++import type { ScreenOrientation, StatusBarAnimation, StatusBarStyle } from './specs/NavigationScreen.nitro'
+ import type { AndroidBackTransition } from './specs/AndroidBackTransition'
+ import type { ScreenPresentation } from './specs/NavigationScreen.nitro'
+ 
+@@ -14,6 +16,12 @@ export interface StackNavigationOptions {
    androidBackTransition?: AndroidBackTransition
    /** The native navigation bar title. Defaults to the route name. */
    title?: string
@@ -2040,35 +4343,56 @@ index 79c7b9cf38d37e837e54cda58ee7bfab764c7d8b..ae05eada355a4bdd2a9b3aefadcc69f7
    /** The color of the native navigation bar title and back button. Defaults to the system color, which follows light and dark mode. */
    headerTintColor?: ColorValue
    /** `card` pushes the screen onto the stack. `modal` shows it as a sheet over the screens below: a page sheet on iOS and a bottom sheet on Android. Defaults to `card`. */
-@@ -29,3 +36,9 @@ export interface StackNavigationOptions {
+@@ -28,4 +36,22 @@ export interface StackNavigationOptions {
+   sheetGrabberVisible?: boolean
    /** The corner radius of a `modal` sheet's top corners. Defaults to the platform's own. */
    sheetCornerRadius?: number
- }
++  /** The status bar content while the screen is visible: `light` text over dark screens, `dark` over light ones, `auto` to follow the color scheme. Defaults to the system's. */
++  statusBarStyle?: StatusBarStyle
++  /** Whether the status bar is hidden while the screen is visible. */
++  statusBarHidden?: boolean
++  /** How the status bar animates when the screen shows or hides it. iOS only. Defaults to `fade`. */
++  statusBarAnimation?: StatusBarAnimation
++  /**
++   * The orientations the screen asks for while it is visible. It is a request: Android 16 ignores
++   * orientation locks on screens 600dp or wider for apps targeting SDK 36, and iPad multitasking
++   * windows do not lock. Defaults to the app's own setting.
++   */
++  orientation?: ScreenOrientation
++}
 +
 +/** What a header item function receives. */
 +export interface HeaderItemProps {
 +  /** The screen's header tint, if it sets one. */
 +  tintColor?: ColorValue
-+}
+ }
 diff --git a/src/StackScreen.tsx b/src/StackScreen.tsx
-index b645789f3f12e4e4c5ec070b6e9013dc6f855643..988b07248c28b0e6f55031f7dc057e35735ef022 100644
+index b645789f3f12e4e4c5ec070b6e9013dc6f855643..9dc4509191e581b1b573b9c97b900c57b33a2109 100644
 --- a/src/StackScreen.tsx
 +++ b/src/StackScreen.tsx
-@@ -1,16 +1,22 @@
+@@ -1,9 +1,20 @@
  import { useLayoutEffect, useState, type ReactNode } from 'react'
  import { ViewControllerContext, type ColorValue } from 'nitro-ui-renderer'
 +import { HeaderItem } from './HeaderItem'
  import { NativeScreenHost } from './NativeScreenHost'
  import { useViewControllerSize } from './useViewControllerSize'
  import type { AndroidBackTransition } from './specs/AndroidBackTransition'
- import { NavigationScreen, type ScreenPresentation, type TabBarImage } from './specs/NavigationScreen.nitro'
- 
+-import { NavigationScreen, type ScreenPresentation, type TabBarImage } from './specs/NavigationScreen.nitro'
++import {
++  NavigationScreen,
++  type ScreenOrientation,
++  type ScreenPresentation,
++  type StatusBarAnimation,
++  type StatusBarStyle,
++  type TabBarImage,
++} from './specs/NavigationScreen.nitro'
++
 +/** A header item sizes to its content; the navigation bar places it. */
 +const HEADER_ITEM_LAYOUT = { position: 'absolute', top: 0, left: 0 } as const
-+
+ 
  export function StackScreen({
    children,
-   title,
+@@ -11,6 +22,8 @@ export function StackScreen({
    headerShown,
    headerTintColor,
    presentation,
@@ -2077,18 +4401,26 @@ index b645789f3f12e4e4c5ec070b6e9013dc6f855643..988b07248c28b0e6f55031f7dc057e35
    onAndroidBackPress,
    androidBackTransition,
    sharedElementId,
-@@ -21,12 +27,20 @@ export function StackScreen({
+@@ -21,12 +34,28 @@ export function StackScreen({
    tabBarImage,
    tabBarSFSymbol,
    tabBarBadge,
 +  headerLeft,
 +  headerRight,
 +  headerTitle,
++  statusBarStyle,
++  statusBarHidden,
++  statusBarAnimation,
++  orientation,
  }: {
    children: ReactNode
 +  headerLeft?: ReactNode
 +  headerRight?: ReactNode
 +  headerTitle?: ReactNode
++  statusBarStyle?: StatusBarStyle
++  statusBarHidden?: boolean
++  statusBarAnimation?: StatusBarAnimation
++  orientation?: ScreenOrientation
    title: string
    headerShown: boolean
    headerTintColor: ColorValue | undefined
@@ -2098,7 +4430,7 @@ index b645789f3f12e4e4c5ec070b6e9013dc6f855643..988b07248c28b0e6f55031f7dc057e35
    onAndroidBackPress?: () => void
    androidBackTransition?: AndroidBackTransition
    sharedElementId: string | undefined
-@@ -45,6 +59,11 @@ export function StackScreen({
+@@ -45,6 +74,11 @@ export function StackScreen({
      screen.onAndroidBackPress = onAndroidBackPress
      return () => { screen.onAndroidBackPress = undefined }
    }, [screen, onAndroidBackPress])
@@ -2110,7 +4442,7 @@ index b645789f3f12e4e4c5ec070b6e9013dc6f855643..988b07248c28b0e6f55031f7dc057e35
    useLayoutEffect(() => {
      if (androidBackTransition === undefined) return
      screen.androidBackTransition = androidBackTransition
-@@ -58,6 +77,7 @@ export function StackScreen({
+@@ -58,6 +92,7 @@ export function StackScreen({
          headerShown={headerShown}
          headerTintColor={headerTintColor}
          presentation={presentation}
@@ -2118,8 +4450,14 @@ index b645789f3f12e4e4c5ec070b6e9013dc6f855643..988b07248c28b0e6f55031f7dc057e35
          sharedElementId={sharedElementId}
          sheetAllowedDetents={sheetAllowedDetents}
          sheetInitialDetentIndex={sheetInitialDetentIndex}
-@@ -68,6 +88,10 @@ export function StackScreen({
+@@ -66,8 +101,16 @@ export function StackScreen({
+         tabBarImage={tabBarImage}
+         tabBarSFSymbol={tabBarSFSymbol}
          tabBarBadge={tabBarBadge}
++        statusBarStyle={statusBarStyle}
++        statusBarHidden={statusBarHidden}
++        statusBarAnimation={statusBarAnimation}
++        orientation={orientation}
          layout={{ position: 'absolute', top: 0, left: 0, width: size.width, height: size.height }}
        >
 +        {/* Header items come first, so the screen's own views never insert before them. */}
@@ -2130,7 +4468,7 @@ index b645789f3f12e4e4c5ec070b6e9013dc6f855643..988b07248c28b0e6f55031f7dc057e35
        </NativeScreenHost>
      </ViewControllerContext.Provider>
 diff --git a/src/createStackNavigator.tsx b/src/createStackNavigator.tsx
-index af85a3259746e4daf4203f4604b1dd98328448df..b7d02899c60ed4aebcb12f29fda205a8e7a1fea8 100644
+index af85a3259746e4daf4203f4604b1dd98328448df..d6043090cf73bc520ca31b79f89ca6236a2e057e 100644
 --- a/src/createStackNavigator.tsx
 +++ b/src/createStackNavigator.tsx
 @@ -1,6 +1,9 @@
@@ -2200,13 +4538,17 @@ index af85a3259746e4daf4203f4604b1dd98328448df..b7d02899c60ed4aebcb12f29fda205a8
          androidBackTransition={androidBackTransition}
          sharedElementId={descriptor.options.sharedElementId}
          sheetAllowedDetents={sheetAllowedDetents}
-@@ -70,13 +99,14 @@ function StackNavigator(props: NavigatorProps) {
+@@ -70,13 +99,18 @@ function StackNavigator(props: NavigatorProps) {
          tabBarImage={undefined}
          tabBarSFSymbol={undefined}
          tabBarBadge={undefined}
 +        headerLeft={headerLeft?.(itemProps)}
 +        headerRight={headerRight?.(itemProps)}
 +        headerTitle={typeof headerTitle === 'function' ? headerTitle({ ...itemProps, children: title }) : undefined}
++        statusBarStyle={descriptor.options.statusBarStyle}
++        statusBarHidden={descriptor.options.statusBarHidden}
++        statusBarAnimation={descriptor.options.statusBarAnimation}
++        orientation={descriptor.options.orientation}
        >
          {element}
        </StackScreen>
@@ -2218,7 +4560,7 @@ index af85a3259746e4daf4203f4604b1dd98328448df..b7d02899c60ed4aebcb12f29fda205a8
  
  type StackTypeBag<ParamList extends ParamListBase> = {
 diff --git a/src/index.ts b/src/index.ts
-index 7172c64a884fa4a2a4fc9e09fa18da6716f00a50..f404646687941aed2583aacf52a147d57f2a4051 100644
+index 7172c64a884fa4a2a4fc9e09fa18da6716f00a50..b418a448b6488e6b7b77c87de4dde2f6af0365a9 100644
 --- a/src/index.ts
 +++ b/src/index.ts
 @@ -1,4 +1,4 @@
@@ -2227,15 +4569,26 @@ index 7172c64a884fa4a2a4fc9e09fa18da6716f00a50..f404646687941aed2583aacf52a147d5
  export { createBottomTabNavigator } from './createBottomTabNavigator'
  export { createSplitNavigator } from './createSplitNavigator'
  export { createStackNavigator } from './createStackNavigator'
-@@ -13,7 +13,7 @@ export {
+@@ -13,9 +13,17 @@ export {
  export { SharedElement, type SharedElementProps } from './SharedElement'
  export type { SplitNavigationOptions } from './SplitNavigationOptions'
  export type { SplitNavigationProp } from './SplitNavigationProp'
 -export type { StackNavigationOptions } from './StackNavigationOptions'
 +export type { HeaderItemProps, StackNavigationOptions } from './StackNavigationOptions'
  export type { StackNavigationProp } from './StackNavigationProp'
- export type { ScreenPresentation, TabBarImage } from './specs/NavigationScreen.nitro'
+-export type { ScreenPresentation, TabBarImage } from './specs/NavigationScreen.nitro'
++export type {
++  ScreenOrientation,
++  ScreenPresentation,
++  StatusBarAnimation,
++  StatusBarStyle,
++  SystemBarsState,
++  TabBarImage,
++} from './specs/NavigationScreen.nitro'
++export { systemBarsState } from './systemBarsState'
  export type { SplitBehavior, SplitDisplayMode } from './specs/NavigationSplit.nitro'
+ export type { TabBarIcon, TabBarSymbol, TabNavigationOptions } from './TabNavigationOptions'
+ export type { TabNavigationProp } from './TabNavigationProp'
 diff --git a/src/specs/NavigationHeaderItem.nitro.ts b/src/specs/NavigationHeaderItem.nitro.ts
 new file mode 100644
 index 0000000000000000000000000000000000000000..001f63e09731c60b807c3bb62df2777d1d5c527e
@@ -2265,10 +4618,44 @@ index 0000000000000000000000000000000000000000..001f63e09731c60b807c3bb62df2777d
 +  placement: HeaderItemPlacement
 +}
 diff --git a/src/specs/NavigationScreen.nitro.ts b/src/specs/NavigationScreen.nitro.ts
-index a159b886476e7025df44a3a4501dd12d22fc0fbb..6e94af9930a0ebd9fa82ba141b589294e964b427 100644
+index a159b886476e7025df44a3a4501dd12d22fc0fbb..1497bcbe5817dcef5c59285c14021561c1068261 100644
 --- a/src/specs/NavigationScreen.nitro.ts
 +++ b/src/specs/NavigationScreen.nitro.ts
-@@ -29,6 +29,13 @@ export declare class NavigationScreen extends View {
+@@ -10,6 +10,33 @@ export type TabBarImage = Image | ImageLoader
+ /** How a stack shows a screen: pushed onto it, or presented as a sheet over the screens below. */
+ export type ScreenPresentation = 'card' | 'modal'
+ 
++/** The status bar content: `light` for light text and icons over dark screens, `dark` for the opposite, `auto` to follow the color scheme, `inverted` for the opposite of it. */
++export type StatusBarStyle = 'auto' | 'inverted' | 'light' | 'dark'
++
++/** How the status bar animates when it is shown or hidden. iOS only. */
++export type StatusBarAnimation = 'none' | 'fade' | 'slide'
++
++/** The orientations a screen asks for. `default` keeps the app's own setting. */
++export type ScreenOrientation =
++  | 'default'
++  | 'all'
++  | 'portrait'
++  | 'portrait_up'
++  | 'portrait_down'
++  | 'landscape'
++  | 'landscape_left'
++  | 'landscape_right'
++
++/** What the system shows now, whichever screen set it. */
++export interface SystemBarsState {
++  /** Whether the status bar shows light text and icons. */
++  statusBarLightContent: boolean
++  /** Whether the status bar is hidden. */
++  statusBarHidden: boolean
++  /** Whether the interface is in a landscape orientation. */
++  landscape: boolean
++}
++
+ /** A React host view whose native placement is managed by the stack controller. */
+ @Android({
+   language: 'kotlin',
+@@ -29,6 +56,13 @@ export declare class NavigationScreen extends View {
    presentation: ScreenPresentation
    /** Called instead of the default stack action when Android delivers system Back to this screen. */
    onAndroidBackPress?: () => void
@@ -2282,3 +4669,37 @@ index a159b886476e7025df44a3a4501dd12d22fc0fbb..6e94af9930a0ebd9fa82ba141b589294
    /** Computes the Android predictive back transition for this screen. */
    androidBackTransition?: AndroidBackTransition
    /** The native navigation bar title. */
+@@ -43,6 +77,14 @@ export declare class NavigationScreen extends View {
+   tabBarSFSymbol: string | undefined
+   /** Text shown in a badge on the native tab bar icon. */
+   tabBarBadge: string | undefined
++  /** The status bar content while this screen is the visible one. Defaults to the system's. */
++  statusBarStyle: StatusBarStyle | undefined
++  /** Whether the status bar is hidden while this screen is the visible one. */
++  statusBarHidden: boolean | undefined
++  /** How the status bar animates when this screen shows or hides it. */
++  statusBarAnimation: StatusBarAnimation | undefined
++  /** The orientations this screen asks for while it is the visible one. A request, which large Android screens and iPad multitasking can ignore. */
++  orientation: ScreenOrientation | undefined
+   /** Heights a modal sheet can rest at, as fractions of the screen height, from lowest to highest. Android allows at most 3. */
+   sheetAllowedDetents: number[] | undefined
+   /** The height a modal sheet opens at: an index into {@linkcode sheetAllowedDetents}, or -1 for the highest. */
+@@ -51,4 +93,6 @@ export declare class NavigationScreen extends View {
+   sheetGrabberVisible: boolean | undefined
+   /** The corner radius of a modal sheet's top corners. */
+   sheetCornerRadius: number | undefined
++  /** The status bar and orientation the system shows now. */
++  static systemBarsState(): SystemBarsState
+ }
+diff --git a/src/systemBarsState.ts b/src/systemBarsState.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..fd38fbde31db29dfbc6f036a6a75fada23905377
+--- /dev/null
++++ b/src/systemBarsState.ts
+@@ -0,0 +1,6 @@
++import { NavigationScreen, type SystemBarsState } from './specs/NavigationScreen.nitro'
++
++/** The status bar and orientation the system shows now, whichever screen set them. */
++export function systemBarsState(): SystemBarsState {
++  return NavigationScreen.systemBarsState()
++}

@@ -43,6 +43,7 @@ import { isNotFound } from "./context";
 import { connectLifecycle } from "./lifecycle";
 import { connectRouter } from "./runtime";
 import { DefaultError, DefaultNotFound, DefaultPending } from "./defaults";
+import type { NavigatorScreenOptions } from "./augment";
 import "./augment";
 
 /** Nitro UI apps have no web origin; router-core still needs one to resolve hrefs. */
@@ -99,6 +100,13 @@ export type NitroRouterOptions<
    * set `restore: false` are left out, together with the screens above them.
    */
   restoreState?: RestoreStateOptions;
+  /**
+   * Stack screen options every screen starts from, beneath its layout's `screenOptions` and its
+   * own `screen`: for example `{ orientation: "portrait" }` for an app that only some screens
+   * rotate. `orientation` is a request, not a lock. Android 16 ignores orientation locks on
+   * screens 600dp or wider for apps targeting SDK 36, and iPad multitasking windows do not lock.
+   */
+  defaultScreenOptions?: NavigatorScreenOptions["stack"];
 };
 
 /** The window a router follows when none was given or is being created. */
@@ -138,6 +146,8 @@ export class Router<
   readonly isFocused: (nativeKey: string) => boolean;
   /** Whether features that need nitro-ui-navigation's #932 and #933 fixes are on. */
   readonly navigationFixes: boolean;
+  /** Stack screen options beneath every screen's layout and route options. */
+  readonly defaultScreenOptions: NavigatorScreenOptions["stack"];
   /** Stops loading on history changes and committing matches to the outlet tree. */
   readonly disconnect: () => void;
   /** URL prefixes `openUrl` accepts: `linking.prefixes` and those of the plugin's `linking`. */
@@ -165,6 +175,7 @@ export class Router<
       windowId,
       rewrite,
       restoreState,
+      defaultScreenOptions,
       ...routerOptions
     } = options;
     super(
@@ -207,6 +218,7 @@ export class Router<
       return matches?.some((match) => match.status === "pending") === true;
     };
     this.navigationFixes = navigationFixes === true;
+    this.defaultScreenOptions = defaultScreenOptions ?? {};
     this.windowId = windowId ?? connectingWindow() ?? MAIN_WINDOW;
     this.subscribeAppState = (listener) => subscribeAppState(this.windowId, listener);
     const stopAppState = subscribeAppState(this.windowId, (state, previous) => {

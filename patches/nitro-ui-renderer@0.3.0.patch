@@ -1,0 +1,19 @@
+diff --git a/Sources/NitroUIRenderer/CustomViewController.swift b/Sources/NitroUIRenderer/CustomViewController.swift
+index d8a4378d9ceb141884e0c1387785c41737faa604..a35802cd957db1ba7a05ff5d0d887bf32fa3bbae 100644
+--- a/Sources/NitroUIRenderer/CustomViewController.swift
++++ b/Sources/NitroUIRenderer/CustomViewController.swift
+@@ -16,6 +16,14 @@ final class CustomViewController: UIViewController {
+ 
+   private var previousSize: CGSize?
+ 
++  // The first navigator shown in this controller, the app's main one ahead of any slots, decides
++  // the status bar and the orientations.
++  override var childForStatusBarStyle: UIViewController? { children.first }
++  override var childForStatusBarHidden: UIViewController? { children.first }
++  override var supportedInterfaceOrientations: UIInterfaceOrientationMask {
++    children.first?.supportedInterfaceOrientations ?? super.supportedInterfaceOrientations
++  }
++
+   override func viewDidLayoutSubviews() {
+     super.viewDidLayoutSubviews()
+     keyboardObserver?.emit()
