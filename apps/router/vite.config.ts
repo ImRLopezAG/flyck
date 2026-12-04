@@ -42,6 +42,7 @@ export default defineConfig({
       // notifications — end
       // style — begin
       "src/style/index.ts",
+      "src/plugin/tailwind.ts",
       // style — end
     ],
     root: "src",

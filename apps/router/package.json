@@ -117,6 +117,10 @@
     "./style": {
       "types": "./dist/style/index.d.ts",
       "import": "./dist/style/index.js"
+    },
+    "./plugin/tailwind": {
+      "types": "./dist/plugin/tailwind.d.ts",
+      "import": "./dist/plugin/tailwind.js"
     }
   },
   "scripts": {

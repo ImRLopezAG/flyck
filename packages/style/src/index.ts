@@ -1,4 +1,5 @@
 export { Styled, type StyledProps } from "./runtime/Styled";
+export { cn, type ClassValue } from "./tailwind/cn";
 export { registerStyleTable } from "./runtime/table";
 export {
   createConditionSource,
