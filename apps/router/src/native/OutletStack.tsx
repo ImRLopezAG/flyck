@@ -1,7 +1,16 @@
 import type { AnyRouteMatch } from "@tanstack/router-core";
 import { useRoute } from "@react-navigation/core";
 import { createSplitNavigator, createStackNavigator, NavigationContainer } from "nitro-ui-navigation";
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type ReactNode,
+} from "react";
 import type { OutletEntry, OutletTreeSnapshot } from "../history/outletHistory";
 import type { Presentation, ScreenOptions } from "../router/augment";
 import { MatchContext } from "../router/context";
@@ -22,6 +31,14 @@ const Stack = createStackNavigator();
 const Split = createSplitNavigator();
 
 type Container = { dispatch(action: object): void; getRootState(): NativeState };
+
+/** Lets the test harness read the root container's native state and send it native actions. */
+export interface NativeProbe {
+  state?: NativeState | undefined;
+  container?: { dispatch(action: object): void } | null;
+}
+
+export const NativeProbeContext = createContext<NativeProbe | null>(null);
 
 /** The entry a native screen shows; a pending replace keeps showing the entry it replaces. */
 export function findEntry(snapshot: OutletTreeSnapshot, nativeKey: string | undefined): OutletEntry | undefined {
@@ -156,7 +173,12 @@ export function SyncedContainer({
     },
     [reconciler, devtools],
   );
+  const probe = useContext(NativeProbeContext);
   const report = (state: NativeState | undefined) => {
+    if (probe !== null) {
+      probe.state = state;
+      probe.container = ref.current;
+    }
     devtools.reportNative(state);
     onNativeState?.(state);
   };

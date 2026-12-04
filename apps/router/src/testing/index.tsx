@@ -1,0 +1,112 @@
+import type { AnyRoute } from "@tanstack/router-core";
+import { render, waitFor } from "nitro-ui-harness";
+import { diffOutlets, snapshotOf, type SnapshotDiff } from "../devtools/model";
+import { Root } from "../entry/Root";
+import { NativeProbeContext, type NativeProbe } from "../native/OutletStack";
+import type { NativeState } from "../native/reconciler";
+import { createRouter, type AnyNitroRouter } from "../router/createRouter";
+
+export interface RenderRouterOptions {
+  routeTree: AnyRoute;
+  /** Where the app starts; the target's outlet gets its root entry beneath it. */
+  initialUrl?: string;
+  context?: Record<string, unknown>;
+}
+
+export interface RenderedRouter {
+  router: AnyNitroRouter;
+  /** Throws a readable diff unless router location, outlet stacks and native stacks agree. */
+  expectInSync(): void;
+  /** Waits until router and native agree, then returns. */
+  settle(options?: { timeout?: number }): Promise<void>;
+  /** The system back action: pops the focused stack, or dismisses a sheet or modal. */
+  nativeBack(): Promise<void>;
+  /** A swipe-back; a cancelled swipe never reaches JavaScript, so nothing changes. */
+  swipeBack(options?: { cancel?: boolean }): Promise<void>;
+  /** Swipes the top sheet or modal down. */
+  dismissSheet(): Promise<void>;
+  /** Taps a tab in the tab bar. `tab` is the tab route's id. */
+  switchTab(tab: string): Promise<void>;
+}
+
+/** The key of the tab navigator that has `tab`, so a tab tap reaches it rather than the root stack. */
+function tabNavigatorKey(state: NativeState | undefined, tab: string): string | undefined {
+  if (state === undefined) return undefined;
+  if (state.routes.some((route) => route.name === tab)) return state.key;
+  for (const route of state.routes) {
+    const key = tabNavigatorKey(route.state, tab);
+    if (key !== undefined) return key;
+  }
+  return undefined;
+}
+
+function describeDiff(diff: SnapshotDiff, location: string): string {
+  const lines = [`router location ${location}; focus router ${diff.focus.router}, native ${diff.focus.native ?? "—"}`];
+  for (const outlet of diff.outlets) {
+    lines.push(
+      `  ${outlet.id} ${outlet.status}: router [${outlet.router.join(", ")}] native [${outlet.native?.join(", ") ?? "unmounted"}]`,
+    );
+  }
+  return lines.join("\n");
+}
+
+/**
+ * Mounts nitro-router's app root with a route tree on the device and waits until the native
+ * navigators show it. Native drivers send the actions the native navigators report for the
+ * matching gesture, so the reconciler sees them as user-initiated.
+ */
+export async function renderRouter(options: RenderRouterOptions): Promise<RenderedRouter> {
+  const probe: NativeProbe = {};
+  let router: AnyNitroRouter | undefined;
+  const getRouter = () =>
+    (router = createRouter({ routeTree: options.routeTree, context: options.context } as never) as AnyNitroRouter);
+  await render(
+    <NativeProbeContext.Provider value={probe}>
+      <Root getRouter={getRouter} />
+    </NativeProbeContext.Provider>,
+  );
+  await waitFor(() => {
+    if (probe.state === undefined || router === undefined) throw new Error("The navigators did not mount.");
+  });
+  const mounted = router!;
+
+  const diff = () => diffOutlets(snapshotOf("test", mounted.outlets, mounted.nativeLayout, probe.state));
+  const expectInSync = () => {
+    const result = diff();
+    const snapshot = mounted.outlets.snapshot();
+    const outlet = snapshot.outlets[snapshot.focused] ?? [];
+    const top = outlet.at(-1)?.href;
+    const location = mounted.state.location.href;
+    const hostOnTop = top === undefined || outlet.at(-1)?.host === true;
+    if (!result.inSync || (!hostOnTop && top !== location)) {
+      throw new Error(`Router and native disagree:\n${describeDiff(result, location)}`);
+    }
+  };
+  const settle = async ({ timeout = 3000 } = {}) => {
+    await waitFor(expectInSync, { timeout });
+  };
+  const send = async (action: object) => {
+    const before = probe.state;
+    probe.container?.dispatch(action);
+    // The navigator reports the change on a later tick; wait for it before checking agreement.
+    await waitFor(() => {
+      if (probe.state === before) throw new Error(`Native did not report ${JSON.stringify(action)}.`);
+    });
+    await settle();
+  };
+
+  if (options.initialUrl !== undefined) {
+    await mounted.navigate({ to: options.initialUrl } as never);
+    await settle();
+  }
+
+  return {
+    router: mounted,
+    expectInSync,
+    settle,
+    nativeBack: () => send({ type: "GO_BACK" }),
+    swipeBack: (swipe) => (swipe?.cancel === true ? settle() : send({ type: "GO_BACK" })),
+    dismissSheet: () => send({ type: "GO_BACK" }),
+    switchTab: (tab) => send({ type: "JUMP_TO", payload: { name: tab }, target: tabNavigatorKey(probe.state, tab) }),
+  };
+}

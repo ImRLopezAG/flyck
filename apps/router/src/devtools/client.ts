@@ -1,6 +1,6 @@
 import type { OutletTree } from "../history/outletHistory";
-import { visibleNativeKeys, type NativeLayout, type NativeState } from "../native/reconciler";
-import type { DevtoolsSnapshot } from "./model";
+import type { NativeLayout, NativeState } from "../native/reconciler";
+import { snapshotOf } from "./model";
 import { openBusSocket, type BusSocket } from "./socket";
 
 /** Defined by the bundler: true in development, false in release builds, which drop this client. */
@@ -43,16 +43,7 @@ export function connectDevtools(options: DevtoolsClientOptions): DevtoolsClient 
   let disposed = false;
   let retry: ReturnType<typeof setTimeout> | undefined;
 
-  function current(): DevtoolsSnapshot {
-    const snapshot = tree.snapshot();
-    const outlets: DevtoolsSnapshot["outlets"] = {};
-    const expected: DevtoolsSnapshot["expected"] = {};
-    for (const [id, entries] of Object.entries(snapshot.outlets)) {
-      outlets[id] = entries.map(({ nativeKey, href, status }) => ({ nativeKey, href, status }));
-      expected[id] = visibleNativeKeys(entries);
-    }
-    return { windowId, layout, focused: snapshot.focused, outlets, expected, actual };
-  }
+  const current = () => snapshotOf(windowId, tree, layout, actual);
 
   function publish() {
     if (socket?.open !== true) return;

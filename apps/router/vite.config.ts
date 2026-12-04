@@ -14,6 +14,7 @@ export default defineConfig({
       "src/plugin/env/index.ts",
       "src/env.ts",
       "src/devtools/index.ts",
+      "src/testing/index.tsx",
     ],
     root: "src",
     unbundle: false,

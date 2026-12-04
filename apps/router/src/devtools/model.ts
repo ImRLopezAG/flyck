@@ -1,4 +1,5 @@
-import { nativeKeyOf, type NativeLayout, type NativeState } from "../native/reconciler";
+import type { OutletTree } from "../history/outletHistory";
+import { nativeKeyOf, visibleNativeKeys, type NativeLayout, type NativeState } from "../native/reconciler";
 
 /** The parts of an outlet entry the panel shows; JSON-safe. */
 export interface DevtoolsEntry {
@@ -76,4 +77,21 @@ export function diffOutlets(snapshot: DevtoolsSnapshot): SnapshotDiff {
     focus: { router: snapshot.focused, native: native.focused, inSync: focusInSync },
     outlets,
   };
+}
+
+/** A window's router stacks, the native stacks they should produce, and what native reported. */
+export function snapshotOf(
+  windowId: string,
+  tree: OutletTree,
+  layout: NativeLayout,
+  actual: NativeState | undefined,
+): DevtoolsSnapshot {
+  const snapshot = tree.snapshot();
+  const outlets: DevtoolsSnapshot["outlets"] = {};
+  const expected: DevtoolsSnapshot["expected"] = {};
+  for (const [id, entries] of Object.entries(snapshot.outlets)) {
+    outlets[id] = entries.map(({ nativeKey, href, status }) => ({ nativeKey, href, status }));
+    expected[id] = visibleNativeKeys(entries);
+  }
+  return { windowId, layout, focused: snapshot.focused, outlets, expected, actual };
 }

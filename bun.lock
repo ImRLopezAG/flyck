@@ -36,6 +36,7 @@
         "@types/react-dom": "19.2.3",
         "nitro-networking": "0.3.0",
         "nitro-ui-core": "0.3.0",
+        "nitro-ui-harness": "0.3.0",
         "nitro-ui-navigation": "0.3.0",
         "nitro-ui-renderer": "0.3.0",
         "react": "19.3.0",
@@ -48,10 +49,14 @@
         "@react-navigation/core": "7.24.0",
         "nitro-networking": "0.3.0",
         "nitro-ui-core": "0.3.0",
+        "nitro-ui-harness": "0.3.0",
         "nitro-ui-navigation": "0.3.0",
         "nitro-ui-renderer": "0.3.0",
         "react": "19.3.0",
       },
+      "optionalPeers": [
+        "nitro-ui-harness",
+      ],
     },
     "packages/examples/sync-lab": {
       "name": "@nitro-router/sync-lab",
