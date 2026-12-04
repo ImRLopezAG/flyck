@@ -23,6 +23,7 @@ export default defineConfig({
       "src/cli/index.ts",
       // db — begin
       "src/db/index.ts",
+      "src/plugin/db.ts",
       // db — end
     ],
     root: "src",

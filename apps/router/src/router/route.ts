@@ -34,6 +34,9 @@ import { useSlots } from "../slots/useSlots";
 import type { NavigatorAboveId, NavigatorScreenOptions, SlotElements } from "./augment";
 import { withMiddleware } from "../middleware/compose";
 import "./augment";
+// db — begin
+import { databaseStartup } from "../db/startup";
+// db — end
 
 /** Hooks and `Link` bound to one route, shared by `Route` and `RootRoute`. */
 function bindRouteApi(route: { id: string; fullPath: string }) {
@@ -235,7 +238,19 @@ export class RootRoute<
       THandlers
     >,
   ) {
-    super(withMiddleware(options));
+    // db — begin
+    const beforeLoad = options?.beforeLoad;
+    super(
+      withMiddleware({
+        ...options,
+        beforeLoad: (context: never) => {
+          const startup = databaseStartup();
+          const load = () => (beforeLoad as ((context: never) => unknown) | undefined)?.(context);
+          return startup ? startup.then(load) : load();
+        },
+      }) as never,
+    );
+    // db — end
     Object.assign(this, bindRouteApi(this as never));
   }
 }

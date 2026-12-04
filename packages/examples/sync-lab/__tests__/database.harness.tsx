@@ -26,3 +26,27 @@ describe("offline database", () => {
     }
   });
 });
+
+describe("Drizzle and bundled migrations", () => {
+  it("migrates a local database and runs a Drizzle insert and select", async () => {
+    const { drizzle, runMigrations } = await import("nitro-router/db");
+    const { sqliteTable, integer, text } = await import("drizzle-orm/sqlite-core");
+    const db = await turso({ path: `migrations-${Date.now()}.db` });
+    try {
+      await runMigrations(db, [
+        { name: "create", hash: "create", sql: ["CREATE TABLE notes (id INTEGER PRIMARY KEY)"] },
+        { name: "title", hash: "title", sql: ["ALTER TABLE notes ADD title TEXT NOT NULL DEFAULT ''"] },
+      ]);
+      const notes = sqliteTable("notes", { id: integer().primaryKey(), title: text().notNull() });
+      const orm = drizzle(db);
+      await orm.insert(notes).values({ id: 1, title: "migrated" });
+      expect(await orm.select().from(notes)).toEqual([{ id: 1, title: "migrated" }]);
+      await orm.transaction(async (tx) => {
+        await tx.update(notes).set({ title: "transaction" });
+      });
+      expect(await orm.select().from(notes)).toEqual([{ id: 1, title: "transaction" }]);
+    } finally {
+      db.close();
+    }
+  });
+});

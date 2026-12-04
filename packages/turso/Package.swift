@@ -13,7 +13,7 @@ let package = Package(
       dependencies: [.product(name: "NitroModules", package: "nitro-core"), "TursoSyncKit"],
       path: ".",
       exclude: ["android", "src", "scripts", "vendor/libs", "nitrogen/generated/android", "nitrogen/generated/shared/javascript", "nitrogen/generated/shared/c++/include"],
-      sources: ["cpp", "ios", "vendor/cpp", "nitrogen/generated/shared/c++", "nitrogen/generated/apple/NitroRouterTursoAutolinking.cpp"],
+      sources: ["cpp", "ios", "vendor/cpp", "nitrogen/generated/shared/c++", "nitrogen/generated/apple/NitroRouterTursoAutolinking.cpp", "nitrogen/generated/apple/c++"],
       publicHeadersPath: "nitrogen/generated/apple/c++/include",
       cxxSettings: [
         .headerSearchPath("cpp"), .headerSearchPath("vendor/cpp"),
