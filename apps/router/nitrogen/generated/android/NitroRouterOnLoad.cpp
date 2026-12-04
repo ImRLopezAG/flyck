@@ -54,6 +54,7 @@
 #include <NitroRouter/private/JCallback_void_double_double.hpp>
 #include <NitroRouter/private/JHybridRouterThemeSpec.hpp>
 #include <NitroRouter/private/JHybridSecureRandomSpec.hpp>
+#include <NitroRouter/private/JHybridShareSpec.hpp>
 #include <NitroRouter/private/JHybridTransfersSpec.hpp>
 #include <NitroRouter/private/JCallback_void_TransferResult.hpp>
 
@@ -106,6 +107,7 @@ namespace margelo::nitro::nitrorouter {
     margelo::nitro::nitrorouter::JCallback_void_double_double::registerNatives();
     margelo::nitro::nitrorouter::JHybridRouterThemeSpec::CxxPart::registerNatives();
     margelo::nitro::nitrorouter::JHybridSecureRandomSpec::CxxPart::registerNatives();
+    margelo::nitro::nitrorouter::JHybridShareSpec::CxxPart::registerNatives();
     margelo::nitro::nitrorouter::JHybridTransfersSpec::CxxPart::registerNatives();
     margelo::nitro::nitrorouter::JCallback_void_TransferResult::registerNatives();
 
@@ -146,6 +148,7 @@ namespace margelo::nitro::nitrorouter {
     HybridClassRegistry::registerHybridClass("nitrorouter.RouterTelemetry", JHybridRouterTelemetrySpec::Class::get());
     HybridClassRegistry::registerHybridClass("nitrorouter.RouterTheme", JHybridRouterThemeSpec::Class::get());
     HybridClassRegistry::registerHybridClass("nitrorouter.SecureRandom", JHybridSecureRandomSpec::Class::get());
+    HybridClassRegistry::registerHybridClass("nitrorouter.Share", JHybridShareSpec::Class::get());
     HybridClassRegistry::registerHybridClass("nitrorouter.Transfers", JHybridTransfersSpec::Class::get());
   }
 }

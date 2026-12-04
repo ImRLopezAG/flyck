@@ -39,6 +39,7 @@
 #include <NitroRouter/private/HybridRouterTelemetrySpecSwift.hpp>
 #include <NitroRouter/private/HybridRouterThemeSpecSwift.hpp>
 #include <NitroRouter/private/HybridSecureRandomSpecSwift.hpp>
+#include <NitroRouter/private/HybridShareSpecSwift.hpp>
 #include <NitroRouter/private/HybridTransfersSpecSwift.hpp>
 
 namespace margelo::nitro::nitrorouter {
@@ -77,6 +78,7 @@ namespace margelo::nitro::nitrorouter {
     HybridClassRegistry::registerHybridClass("nitrorouter.RouterTelemetry", HybridRouterTelemetrySpecSwift::Class::get());
     HybridClassRegistry::registerHybridClass("nitrorouter.RouterTheme", HybridRouterThemeSpecSwift::Class::get());
     HybridClassRegistry::registerHybridClass("nitrorouter.SecureRandom", HybridSecureRandomSpecSwift::Class::get());
+    HybridClassRegistry::registerHybridClass("nitrorouter.Share", HybridShareSpecSwift::Class::get());
     HybridClassRegistry::registerHybridClass("nitrorouter.Transfers", HybridTransfersSpecSwift::Class::get());
   }
 } // namespace margelo::nitro::nitrorouter

@@ -4,6 +4,7 @@ import { parseOptions } from "../plugin/options";
 import { doctorLinking } from "./linking";
 // links — begin
 import { runLinks } from "./links";
+import { doctorShare } from "./share";
 // links — end
 // notifications — begin
 import { doctorNotifications } from "./notifications";
@@ -55,6 +56,9 @@ function main(argv: readonly string[]) {
     // notifications — begin
     problems.push(...doctorNotifications(root));
     // notifications — end
+    // links — begin
+    problems.push(...doctorShare(root));
+    // links — end
     console.log(
       problems.length === 0
         ? "nitro-router doctor: the native files match app.json."

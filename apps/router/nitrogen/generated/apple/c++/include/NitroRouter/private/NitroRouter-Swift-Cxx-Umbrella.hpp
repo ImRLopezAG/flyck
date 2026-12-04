@@ -107,6 +107,9 @@
 #include <NitroRouter/private/HybridRouterTelemetrySpec_cxx-Swift.hpp>
 #include <NitroRouter/private/HybridRouterThemeSpec_cxx-Swift.hpp>
 #include <NitroRouter/private/HybridSecureRandomSpec_cxx-Swift.hpp>
+#include <NitroRouter/private/HybridShareSpec_cxx-Swift.hpp>
+#include <NitroRouter/private/NativeShareResult-Swift.hpp>
+#include <NitroRouter/private/NativeShareRequest-Swift.hpp>
 #include <NitroRouter/private/HybridTransfersSpec_cxx-Swift.hpp>
 #include <NitroRouter/private/TransferKind-Swift.hpp>
 #include <NitroRouter/private/TransferRequest-Swift.hpp>
