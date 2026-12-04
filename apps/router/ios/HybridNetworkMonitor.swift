@@ -1,6 +1,7 @@
 internal import Foundation
 internal import Network
 internal import NitroModules
+internal import NitroUIRenderer
 
 /// Watches the default network with one `NWPathMonitor` for the app's lifetime.
 final class NetworkStore {
