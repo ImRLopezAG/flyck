@@ -5,6 +5,9 @@ import { connectTelemetry } from "./connect";
 import { createTelemetry, type TelemetryClient } from "./core";
 import type { TelemetryOptions, TelemetryProperties } from "./events";
 import { createTelemetryNative } from "./native";
+// auth — begin
+import { observeAuth } from "../auth/session";
+// auth — end
 export type * from "./events";
 export { createTelemetry } from "./core";
 export type { TelemetryClient, TelemetryStorage } from "./core";
@@ -34,9 +37,22 @@ installInstrumentation((router, slot) => {
     client = createTelemetry(config, new MMKV({ id: "nitro-router.telemetry" }));
     observeGlobalErrors((error, source) => client?.captureError(error, { source }));
     native = createTelemetryNative((online) => client?.setOnline(online));
+    // auth — begin
+    if (identity !== undefined) client.identify(identity);
+    // auth — end
   }
   return connectTelemetry(router, client, config, slot);
 });
+// auth — begin
+// createAuth's sign-in identifies the user and sign-out forgets them (R191). A session restored
+// before the first router connects is applied when the client is created.
+let identity: string | undefined;
+observeAuth((summary) => {
+  identity = summary.status === "signedIn" ? summary.userId : undefined;
+  if (identity !== undefined) client?.identify(identity);
+  else client?.resetIdentity();
+});
+// auth — end
 /** Public app telemetry. Calls before an enabled router exists are no-ops. */
 export const telemetry = {
   setConsent(value: boolean) {
@@ -48,6 +64,12 @@ export const telemetry = {
   identify(id: string) {
     client?.identify(id);
   },
+  // auth — begin
+  /** Forgets the identified user; createAuth calls it on sign-out. */
+  resetIdentity() {
+    client?.resetIdentity();
+  },
+  // auth — end
   /** Also accepts connectivity from an app's existing network monitor. */
   setOnline(value: boolean) {
     client?.setOnline(value);

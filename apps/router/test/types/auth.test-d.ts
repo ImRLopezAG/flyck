@@ -1,0 +1,54 @@
+import { expectTypeOf, test } from "vite-plus/test";
+import { createFileRoute, createRootRoute } from "../../src/index";
+import { createAuth, requireAuth, type AuthAdapter } from "../../src/auth/index";
+
+interface WorkOSUser {
+  id: string;
+  orgId: string;
+}
+
+declare const adapter: AuthAdapter<WorkOSUser, { screenHint?: "sign-up" }>;
+const auth = createAuth(adapter);
+
+declare module "@tanstack/router-core" {
+  interface Register {
+    auth: typeof auth;
+  }
+}
+
+const rootRoute = createRootRoute({ auth });
+
+declare module "@tanstack/router-core" {
+  interface FileRoutesByPath {
+    "/_signedIn": {
+      id: "/_signedIn";
+      path: "";
+      fullPath: "";
+      preLoaderRoute: unknown;
+      parentRoute: typeof rootRoute;
+    };
+  }
+}
+
+test("AE28: under requireAuth, context.auth.user is the adapter's User with no null check", () => {
+  createFileRoute("/_signedIn")({
+    middleware: [requireAuth({ redirectTo: "/login" })],
+    loader: async ({ context }) => {
+      expectTypeOf(context.auth.user).toEqualTypeOf<WorkOSUser>();
+      expectTypeOf(context.auth.user.orgId).toEqualTypeOf<string>();
+      expectTypeOf(context.auth.getToken).returns.resolves.toEqualTypeOf<string | null>();
+    },
+  });
+});
+
+test("auth's state is a union narrowed by status, and signIn takes the adapter's options", () => {
+  const state = auth.state();
+  if (state.status === "signedIn") expectTypeOf(state.user).toEqualTypeOf<WorkOSUser>();
+  else expectTypeOf(state.user).toEqualTypeOf<null>();
+  expectTypeOf(auth.signIn).parameter(0).toEqualTypeOf<{ screenHint?: "sign-up" }>();
+});
+
+test("__root's auth option takes a createAuth result", () => {
+  // @ts-expect-error: an adapter must be wrapped by createAuth first.
+  createRootRoute({ auth: adapter });
+});

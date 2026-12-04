@@ -61,6 +61,8 @@ import "./augment";
 import { connectInstrumentation } from "./instrumentation";
 // auth — begin
 import { claimAuthCallback } from "../auth/callbacks";
+import type { AnyAuth } from "../auth/createAuth";
+import { connectAuth } from "../auth/requireAuth";
 // auth — end
 
 /** Nitro UI apps have no web origin; router-core still needs one to resolve hrefs. */
@@ -303,7 +305,14 @@ export class Router<
       // A plain link's source stays open, so a widget or Live Activity marker can name it.
       void this.launched.then(() => this.openUrl(url, source === undefined || source === "link" ? {} : { source }));
     });
+    // auth — begin
+    const rootAuth = (this.routeTree.options as { auth?: AnyAuth }).auth;
+    const stopAuth = rootAuth === undefined ? undefined : connectAuth(this as never, rootAuth);
+    // auth — end
     this.disconnect = () => {
+      // auth — begin
+      stopAuth?.();
+      // auth — end
       instrumentation?.dispose();
       stopIncoming?.();
       stopSnapshots?.();

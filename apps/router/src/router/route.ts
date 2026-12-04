@@ -36,6 +36,9 @@ import { withMiddleware } from "../middleware/compose";
 import "./augment";
 // db — begin
 import { databaseStartup } from "../db/startup";
+// auth — begin
+import type { AnyAuth } from "../auth/createAuth";
+// auth — end
 // db — end
 
 /** Hooks and `Link` bound to one route, shared by `Route` and `RootRoute`. */
@@ -245,6 +248,21 @@ export class RootRoute<
         ...options,
         beforeLoad: (context: never) => {
           const startup = databaseStartup();
+          // auth — begin
+          // `auth` reaches every route as `context.auth`, once the stored session was read.
+          const auth = (options as { auth?: AnyAuth } | undefined)?.auth;
+          if (auth !== undefined) {
+            const own = beforeLoad as ((context: never) => unknown) | undefined;
+            const withAuth = async () => {
+              await auth.ready;
+              const added = { auth: auth.context() };
+              const args = context as unknown as { context: object };
+              const result = await own?.({ ...args, context: { ...args.context, ...added } } as never);
+              return { ...added, ...(result as object | undefined) };
+            };
+            return startup ? startup.then(withAuth) : withAuth();
+          }
+          // auth — end
           const load = () => (beforeLoad as ((context: never) => unknown) | undefined)?.(context);
           return startup ? startup.then(load) : load();
         },

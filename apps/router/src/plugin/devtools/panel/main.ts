@@ -207,6 +207,24 @@ function renderLinking(el: HTMLElement) {
   );
 }
 
+// auth — begin
+function renderSession(el: HTMLElement) {
+  const rows = [...windows.values()]
+    .filter((snapshot) => snapshot.auth !== undefined)
+    .map((snapshot) => [
+      snapshot.windowId,
+      snapshot.auth!.status,
+      snapshot.auth!.userId ?? "",
+      snapshot.auth!.expiresAt === undefined ? "" : new Date(snapshot.auth!.expiresAt).toLocaleString(),
+    ]);
+  el.replaceChildren(
+    rows.length === 0
+      ? element("div", "No session: the app passes no createAuth to __root.")
+      : table(["window", "status", "user", "expires"], rows, "session"),
+  );
+}
+// auth — end
+
 function renderActions(el: HTMLElement) {
   if (el.dataset.ready === "true") return;
   el.dataset.ready = "true";
@@ -279,6 +297,9 @@ new TanStackDevtoolsCore({
     panel("Matches", renderMatches),
     panel("Timeline", renderTimeline),
     panel("Linking", renderLinking),
+    // auth — begin
+    panel("Session", renderSession),
+    // auth — end
     panel("Actions", renderActions),
     panel("Env", renderEnv),
   ],
