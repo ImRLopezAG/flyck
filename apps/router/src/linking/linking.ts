@@ -32,12 +32,21 @@ export interface RouterLinkingOptions {
   filter?: (url: string) => boolean;
 }
 
+/**
+ * A URL the app was opened with, and what opened it. Shortcuts and Handoff hand over an app
+ * href, such as `/notes/42`, rather than a URL.
+ */
+export interface IncomingUrl {
+  url: string;
+  source?: UrlSource;
+}
+
 /** The native side of linking: the URL the app was launched with, and URLs that arrive later. */
 export interface IncomingUrlSource {
   /** The URL the app was launched with, if any. */
-  takeInitialUrl(): string | undefined;
+  takeInitialUrl(): IncomingUrl | undefined;
   /** Receives every URL the app is opened with while it runs. Returns a function that stops it. */
-  subscribe(listener: (url: string) => void): () => void;
+  subscribe(listener: (incoming: IncomingUrl) => void): () => void;
 }
 
 /** How long a cold start waits for `getInitialUrl`. */

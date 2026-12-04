@@ -7,7 +7,13 @@ import { createMiddleware } from "../middleware/createMiddleware";
 import { redirect } from "../middleware/redirect";
 import { createRouter } from "../router/createRouter";
 import { createRootRoute, createRoute } from "../router/route";
-import { setIncomingUrlSource, stripPrefix, type IncomingUrlSource, type RouterLinkingOptions } from "./linking";
+import {
+  setIncomingUrlSource,
+  stripPrefix,
+  type IncomingUrl,
+  type IncomingUrlSource,
+  type RouterLinkingOptions,
+} from "./linking";
 
 const settle = (ms = 30) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
@@ -76,22 +82,22 @@ function tabsApp(options: { navigationFixes?: boolean; linking?: RouterLinkingOp
   return { router, snapshot, hrefs };
 }
 
-/** A native source whose launch URL and later URLs the test controls. */
-function nativeSource(launchUrl?: string) {
-  let listener: ((url: string) => void) | undefined;
-  let initial = launchUrl;
+/** A native source whose launch URL and later URLs, with their sources, the test controls. */
+function nativeSource(launchUrl?: string, launchSource = "link") {
+  let listener: ((incoming: IncomingUrl) => void) | undefined;
+  let initial = launchUrl === undefined ? undefined : { url: launchUrl, source: launchSource };
   const source: IncomingUrlSource = {
     takeInitialUrl: () => {
-      const url = initial;
+      const taken = initial;
       initial = undefined;
-      return url;
+      return taken;
     },
     subscribe: (next) => {
       listener = next;
       return () => (listener = undefined);
     },
   };
-  return { source, send: (url: string) => listener?.(url) };
+  return { source, send: (url: string, from = "link") => listener?.({ url, source: from }) };
 }
 
 describe("stripPrefix", () => {
@@ -209,6 +215,34 @@ describe("router.openUrl", () => {
     await settle();
     expect(router.state.location.pathname).toBe("/settings");
     expect(router.state.location.state.source).toBe("link");
+  });
+
+  it("opens a shortcut's app href the native source sends while running, with source shortcut", async () => {
+    const native = nativeSource();
+    setIncomingUrlSource(native.source);
+    const { router } = stackApp();
+    await router.launched;
+    native.send("/notes/42", "shortcut");
+    await settle();
+    expect(router.state.location.pathname).toBe("/notes/42");
+    expect(router.state.location.state.source).toBe("shortcut");
+  });
+
+  it("does not open a protocol-relative href as an app path", async () => {
+    const { router } = stackApp();
+    await router.launched;
+    expect(await router.openUrl("//evil.com/notes/42")).toBe(false);
+  });
+});
+
+describe("cold start from a shortcut", () => {
+  it("opens the shortcut's href at launch with source shortcut, visible to middleware", async () => {
+    setIncomingUrlSource(nativeSource("/notes/42", "shortcut").source);
+    const { router } = stackApp();
+    await router.launched;
+    await settle();
+    expect(router.state.location.pathname).toBe("/notes/42");
+    expect(router.state.location.state.source).toBe("shortcut");
   });
 });
 

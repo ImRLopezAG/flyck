@@ -33,11 +33,11 @@ abstract class HybridIncomingUrlsSpec: HybridObject() {
   // Methods
   @DoNotStrip
   @Keep
-  abstract fun takeInitialUrl(): String?
+  abstract fun takeInitialUrl(): IncomingUrl?
 
   @DoNotStrip
   @Keep
-  abstract fun addListener(listener: Callback<(url: String) -> Unit>): UrlSubscription
+  abstract fun addListener(listener: Callback<(url: IncomingUrl) -> Unit>): UrlSubscription
 
   @DoNotStrip
   @Keep

@@ -144,7 +144,7 @@ public final class HybridIncomingUrlsSpec_cxx {
 
   public final func addListener(listener: UnsafeRawPointer, __onResult: UnsafeRawPointer) -> bridge.Result_void {
     do {
-      let value = try __implementation.addListener(listener: listener.load(as: margelo.nitro.nitrorouter.swift_bridge.Callback_void_swift__String.self))
+      let value = try __implementation.addListener(listener: listener.load(as: margelo.nitro.nitrorouter.swift_bridge.Callback_void___NitroRouter__IncomingUrl.self))
       withUnsafePointer(to: value) { pointer in
         margelo.nitro.SwiftResultConsumer.consume(__onResult, UnsafeRawPointer(pointer))
       }

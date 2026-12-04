@@ -1,4 +1,5 @@
 import { parseLinking, type LinkingPluginOptions } from "./linking";
+import { parseShortcuts, type StaticShortcut } from "./shortcuts";
 import { parseSplash, type SplashOptions } from "./splash";
 
 /** The `nitro-router/plugin` options from app.json, with TanStack's file-routing defaults. */
@@ -19,6 +20,8 @@ export interface RouterPluginOptions {
   splash?: SplashOptions | undefined;
   /** URL schemes and associated domains that open the app; `nitro-router setup` writes them natively. */
   linking?: LinkingPluginOptions | undefined;
+  /** Static home-screen shortcuts; `nitro-router setup` writes them natively. */
+  shortcuts?: StaticShortcut[] | undefined;
 }
 
 export const defaultOptions: RouterPluginOptions = {
@@ -59,6 +62,8 @@ export function parseOptions(input: unknown): RouterPluginOptions {
       options.splash = parseSplash(value);
     } else if (key === "linking") {
       options.linking = parseLinking(value);
+    } else if (key === "shortcuts") {
+      options.shortcuts = parseShortcuts(value);
     } else {
       throw new Error(`Unknown nitro-router/plugin option "${key}".`);
     }

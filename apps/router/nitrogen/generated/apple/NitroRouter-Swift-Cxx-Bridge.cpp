@@ -13,7 +13,9 @@
 #include <NitroRouter/private/WindowState-Swift.hpp>
 #include <NitroModules/SwiftResult.hpp>
 #include <NitroRouter/private/HybridIncomingUrlsSpecSwift.hpp>
+#include <NitroRouter/private/IncomingUrl-Swift.hpp>
 #include <NitroRouter/private/HybridNavigationStateSpecSwift.hpp>
+#include <NitroRouter/private/HybridRouterActivitySpecSwift.hpp>
 
 namespace margelo::nitro::nitrorouter::swift_bridge {
   std__shared_ptr_margelo__nitro__nitrorouter__HybridAppLifecycleSpec_ create_std__shared_ptr_margelo__nitro__nitrorouter__HybridAppLifecycleSpec_(void* NON_NULL pointer) {
@@ -84,25 +86,25 @@ namespace margelo::nitro::nitrorouter::swift_bridge {
     return wrapper->getSwiftPart().toUnsafe();
   }
 
-  Result<void, margelo::nitro::nitrorouter::swift_bridge::ResultTag> callSync_Callback_void_swift__String(const Callback_void_swift__String& callback, const void* NON_NULL param0) noexcept {
+  Result<void, margelo::nitro::nitrorouter::swift_bridge::ResultTag> callSync_Callback_void___NitroRouter__IncomingUrl(const Callback_void___NitroRouter__IncomingUrl& callback, const void* NON_NULL param0) noexcept {
     try {
-      callback.callSync(NitroModules::copySwiftValue<swift::String>(param0));
+      callback.callSync(NitroModules::copySwiftValue<::NitroRouter::IncomingUrl>(param0));
       return Result<void, margelo::nitro::nitrorouter::swift_bridge::ResultTag>::withValue();
     } catch (...) {
       return Result<void, margelo::nitro::nitrorouter::swift_bridge::ResultTag>::withError(std::current_exception());
     }
   }
 
-  Promise<void> callAsync_Callback_void_swift__String(const Callback_void_swift__String& callback, const void* NON_NULL param0) {
-    return callback.callAsync(NitroModules::copySwiftValue<swift::String>(param0));
+  Promise<void> callAsync_Callback_void___NitroRouter__IncomingUrl(const Callback_void___NitroRouter__IncomingUrl& callback, const void* NON_NULL param0) {
+    return callback.callAsync(NitroModules::copySwiftValue<::NitroRouter::IncomingUrl>(param0));
   }
 
-  void callAndForget_Callback_void_swift__String(const Callback_void_swift__String& callback, const void* NON_NULL param0) {
-    callback.callAndForget(NitroModules::copySwiftValue<swift::String>(param0));
+  void callAndForget_Callback_void___NitroRouter__IncomingUrl(const Callback_void___NitroRouter__IncomingUrl& callback, const void* NON_NULL param0) {
+    callback.callAndForget(NitroModules::copySwiftValue<::NitroRouter::IncomingUrl>(param0));
   }
 
-  Callback_void_swift__String create_Callback_void_swift__String(std::function<Result<void, margelo::nitro::nitrorouter::swift_bridge::ResultTag>(const void* NON_NULL param0)> closure) {
-    return Callback_void_swift__String::make([closure = std::move(closure)](const swift::String& param0) -> void {
+  Callback_void___NitroRouter__IncomingUrl create_Callback_void___NitroRouter__IncomingUrl(std::function<Result<void, margelo::nitro::nitrorouter::swift_bridge::ResultTag>(const void* NON_NULL param0)> closure) {
+    return Callback_void___NitroRouter__IncomingUrl::make([closure = std::move(closure)](const ::NitroRouter::IncomingUrl& param0) -> void {
       auto __result = borrowSwiftValue(param0, [&](const void* param0) {
         return closure(param0);
       });
@@ -119,6 +121,16 @@ namespace margelo::nitro::nitrorouter::swift_bridge {
   void* NON_NULL get_std__shared_ptr_margelo__nitro__nitrorouter__HybridNavigationStateSpec_(const std::shared_ptr<HybridObject>& value) {
     auto wrapper = std::dynamic_pointer_cast<margelo::nitro::nitrorouter::HybridNavigationStateSpecSwift>(value);
     if (!wrapper) throw std::runtime_error("HybridNavigationStateSpec is not implemented in Swift");
+    return wrapper->getSwiftPart().toUnsafe();
+  }
+
+  std__shared_ptr_margelo__nitro__nitrorouter__HybridRouterActivitySpec_ create_std__shared_ptr_margelo__nitro__nitrorouter__HybridRouterActivitySpec_(void* NON_NULL pointer) {
+    return std::make_shared<margelo::nitro::nitrorouter::HybridRouterActivitySpecSwift>(::NitroRouter::HybridRouterActivitySpec_cxx::fromUnsafe(pointer));
+  }
+
+  void* NON_NULL get_std__shared_ptr_margelo__nitro__nitrorouter__HybridRouterActivitySpec_(const std::shared_ptr<HybridObject>& value) {
+    auto wrapper = std::dynamic_pointer_cast<margelo::nitro::nitrorouter::HybridRouterActivitySpecSwift>(value);
+    if (!wrapper) throw std::runtime_error("HybridRouterActivitySpec is not implemented in Swift");
     return wrapper->getSwiftPart().toUnsafe();
   }
 } // namespace margelo::nitro::nitrorouter::swift_bridge

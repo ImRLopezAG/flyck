@@ -12,15 +12,16 @@
 #include <fbjni/fbjni.h>
 #include <stdexcept>
 #include <NitroRouter/private/JHybridIncomingUrlsSpecJavaPart.hpp>
-#include <NitroModules/JNIConverter+String.hpp>
-#include <NitroModules/JSIConverter+JString.hpp>
+#include <NitroRouter/private/JIncomingUrl.hpp>
 #include <NitroModules/JNIConverter+Optional.hpp>
 #include <NitroModules/JSIConverter+JOptional.hpp>
 #include <NitroRouter/private/JUrlSubscription.hpp>
 #include <NitroModules/JNIConverter+Primitives.hpp>
 #include <NitroModules/JSIConverter+JNIPrimitives.hpp>
-#include <NitroRouter/private/JCallback_void_std__string.hpp>
+#include <NitroRouter/private/JCallback_void_IncomingUrl.hpp>
 #include <NitroModules/JNIConverter+Callback.hpp>
+#include <NitroModules/JNIConverter+String.hpp>
+#include <NitroModules/JSIConverter+JString.hpp>
 #include <NitroRouter/private/JHybridIncomingUrlsSpec.hpp>
 #include <memory>
 #include <NitroModules/JNIConverter+HybridObject.hpp>
@@ -75,8 +76,8 @@ namespace margelo::nitro::nitrorouter {
 
   public:
     // Methods
-    jni::local_ref<JOptional<jni::JString>> takeInitialUrl();
-    jni::local_ref<JUrlSubscription> addListener(const jni::local_ref<JCallback<margelo::nitro::nitrorouter::JCallback_void_std__string::JavaPart>>& listener);
+    jni::local_ref<JOptional<JIncomingUrl>> takeInitialUrl();
+    jni::local_ref<JUrlSubscription> addListener(const jni::local_ref<JCallback<margelo::nitro::nitrorouter::JCallback_void_IncomingUrl::JavaPart>>& listener);
     void prepareRelaunch(const jni::local_ref<JOptional<jni::JString>>& url);
     jboolean isReduceMotionEnabled();
 

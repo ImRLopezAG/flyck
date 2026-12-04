@@ -1,13 +1,20 @@
 {
   "name": "SyncLab",
-  "modules": ["Modules/*", "node_modules/nitro-ui-glass"],
+  "modules": [
+    "Modules/*",
+    "node_modules/nitro-ui-glass"
+  ],
   "bundler": {
     "plugins": [
       [
         "nitro-router/plugin",
         {
           "devtools": true,
-          "linking": { "schemes": ["myapp"] },
+          "linking": {
+            "schemes": [
+              "myapp"
+            ]
+          },
           "splash": {
             "backgroundColor": "#1d3557",
             "image": "assets/logo.png",
@@ -21,7 +28,17 @@
               "video": "assets/intro.mp4",
               "until": "ended"
             }
-          }
+          },
+          "shortcuts": [
+            {
+              "id": "note-7",
+              "title": "Note 7",
+              "icon": {
+                "ios": "note.text"
+              },
+              "to": "/notes/7"
+            }
+          ]
         }
       ],
       "nitro-router/plugin/env"

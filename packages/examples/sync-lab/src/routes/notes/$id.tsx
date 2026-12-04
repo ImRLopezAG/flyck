@@ -1,5 +1,6 @@
 import { useContext } from "react";
-import { createFileRoute, notFound, useCanGoBack, useRouter } from "nitro-router";
+import { createFileRoute, notFound, useCanGoBack, useRouter, useRouterState } from "nitro-router";
+import { useUserActivity } from "nitro-router/activity";
 import { Text } from "nitro-ui-renderer";
 import { Screen } from "../../components/Screen";
 import { Button } from "../../components/Button";
@@ -15,10 +16,15 @@ export const Route = createFileRoute("/notes/$id")({
     const { title } = Route.useLoaderData();
     const { id } = Route.useParams();
     const router = useRouter();
+    // Offers the note to Handoff and Spotlight while it is focused.
+    useUserActivity({ title, to: "/notes/$id", params: { id }, spotlight: true });
     const canGoBack = useCanGoBack();
+    // What opened the note: a link, a shortcut, Handoff, a widget or a Live Activity.
+    const source = useRouterState({ select: (state) => (state.location.state as { source?: string }).source });
     return (
       <Screen>
         <Text>{`${title} · id ${id} · provider ${useContext(LabName)} · canGoBack ${String(canGoBack)}`}</Text>
+        <Text>{`source ${source ?? "none"}`}</Text>
         <Button
           label={`Open note ${Number(id) + 1}`}
           onPress={() => void router.navigate({ to: "/notes/$id", params: { id: String(Number(id) + 1) } })}

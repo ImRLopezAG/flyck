@@ -23,8 +23,10 @@ open class NitroRouterSceneDelegate: NitroUISceneDelegate {
     IncomingUrlStore.shared.beginLaunch()
     if let url = connectionOptions.urlContexts.first?.url {
       IncomingUrlStore.shared.receive(url)
-    } else if let url = connectionOptions.userActivities.lazy.compactMap(Self.webpageURL).first {
-      IncomingUrlStore.shared.receive(url)
+    } else if let href = connectionOptions.shortcutItem.flatMap(RouterActivityKeys.href(of:)) {
+      IncomingUrlStore.shared.receive(href, source: .shortcut)
+    } else if let activity = connectionOptions.userActivities.first {
+      Self.continueActivity(activity)
     }
     super.scene(scene, willConnectTo: session, options: connectionOptions)
   }
@@ -36,10 +38,30 @@ open class NitroRouterSceneDelegate: NitroUISceneDelegate {
     }
   }
 
-  /// A universal link while running. Nitro UI's delegate does not implement it, so there is no `super` to call.
+  /// A universal link, or a Handoff or Spotlight continuation, while running. Nitro UI's
+  /// delegate does not implement it, so there is no `super` to call.
   open func scene(_ scene: UIScene, continue userActivity: NSUserActivity) {
-    if let url = Self.webpageURL(userActivity) {
+    Self.continueActivity(userActivity)
+  }
+
+  /// A home-screen shortcut tap while running. Nitro UI's delegate does not implement it, so
+  /// there is no `super` to call.
+  open func windowScene(
+    _ windowScene: UIWindowScene,
+    performActionFor shortcutItem: UIApplicationShortcutItem,
+    completionHandler: @escaping (Bool) -> Void
+  ) {
+    guard let href = RouterActivityKeys.href(of: shortcutItem) else { return completionHandler(false) }
+    IncomingUrlStore.shared.receive(href, source: .shortcut)
+    completionHandler(true)
+  }
+
+  private static func continueActivity(_ activity: NSUserActivity) {
+    if let url = webpageURL(activity) {
       IncomingUrlStore.shared.receive(url)
+    } else if let href = RouterActivityKeys.href(of: activity) {
+      // A Spotlight result opens the indexed activity through the same continuation.
+      IncomingUrlStore.shared.receive(href, source: .handoff)
     }
   }
 

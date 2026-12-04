@@ -1,0 +1,17 @@
+import type { RouterPluginOptions } from "../plugin/options";
+import { planLinking } from "./linking";
+import { planShortcuts } from "./shortcuts";
+import { applySplash, planSplash } from "./splash";
+
+/**
+ * Writes nitro-router's native settings from the plugin options, one part after another so each
+ * part reads what the one before wrote. Returns the files written and what is left to do by hand.
+ */
+export function runSetup(root: string, options: RouterPluginOptions) {
+  const linking = planLinking(root, options.linking ?? {});
+  const written = applySplash(linking.outputs);
+  const shortcuts = planShortcuts(root, options.shortcuts ?? []);
+  written.push(...applySplash(shortcuts.outputs));
+  if (options.splash !== undefined) written.push(...applySplash(planSplash(root, options.splash)));
+  return { written: [...new Set(written)], notes: [...linking.notes, ...shortcuts.notes] };
+}

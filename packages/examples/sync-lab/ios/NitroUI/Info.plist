@@ -45,5 +45,27 @@
 			</array>
 		</dict>
 	</array>
+	<key>UIApplicationShortcutItems</key>
+	<array>
+		<dict>
+			<key>UIApplicationShortcutItemType</key>
+			<string>note-7</string>
+			<key>UIApplicationShortcutItemTitle</key>
+			<string>Note 7</string>
+			<key>UIApplicationShortcutItemIconSymbolName</key>
+			<string>note.text</string>
+			<key>UIApplicationShortcutItemUserInfo</key>
+			<dict>
+				<key>href</key>
+				<string>/notes/7</string>
+				<key>owner</key>
+				<string>nitro-router</string>
+			</dict>
+		</dict>
+	</array>
+	<key>NSUserActivityTypes</key>
+	<array>
+		<string>dev.nitro-router.route</string>
+	</array>
 </dict>
 </plist>

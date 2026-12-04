@@ -20,8 +20,8 @@ namespace margelo::nitro::nitrorouter {
 
   // Methods
 
-  swift::Optional<swift::String> HybridIncomingUrlsSpecSwift::takeInitialUrl() {
-    auto __result = receiveSwiftResult<swift::Optional<swift::String>>([&](const void* __onResult) {
+  swift::Optional<::NitroRouter::IncomingUrl> HybridIncomingUrlsSpecSwift::takeInitialUrl() {
+    auto __result = receiveSwiftResult<swift::Optional<::NitroRouter::IncomingUrl>>([&](const void* __onResult) {
       return _swiftPart.takeInitialUrl(__onResult);
     });
     if (__result.hasError()) [[unlikely]] {
@@ -30,7 +30,7 @@ namespace margelo::nitro::nitrorouter {
     return std::move(__result.value());
   }
 
-  ::NitroRouter::UrlSubscription HybridIncomingUrlsSpecSwift::addListener(const Callback<void(const swift::String&)>& listener) {
+  ::NitroRouter::UrlSubscription HybridIncomingUrlsSpecSwift::addListener(const Callback<void(const ::NitroRouter::IncomingUrl&)>& listener) {
     auto __result = ([&](const void* listener) {
       return receiveSwiftResult<::NitroRouter::UrlSubscription>([&](const void* __onResult) {
         return _swiftPart.addListener(listener, __onResult);

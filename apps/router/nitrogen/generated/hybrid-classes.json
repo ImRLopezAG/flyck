@@ -42,6 +42,20 @@
         },
         "language": "swift"
       }
+    },
+    "RouterActivity": {
+      "android": {
+        "implementation": {
+          "className": "HybridRouterActivity"
+        },
+        "language": "kotlin"
+      },
+      "apple": {
+        "implementation": {
+          "className": "HybridRouterActivity"
+        },
+        "language": "swift"
+      }
     }
   }
 }

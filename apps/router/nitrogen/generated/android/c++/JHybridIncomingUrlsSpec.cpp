@@ -6,15 +6,16 @@
 ///
 
 #include <NitroRouter/private/JHybridIncomingUrlsSpec.hpp>
-#include <NitroModules/JNIConverter+String.hpp>
-#include <NitroModules/JSIConverter+JString.hpp>
+#include <NitroRouter/private/JIncomingUrl.hpp>
 #include <NitroModules/JNIConverter+Optional.hpp>
 #include <NitroModules/JSIConverter+JOptional.hpp>
 #include <NitroRouter/private/JUrlSubscription.hpp>
 #include <NitroModules/JNIConverter+Primitives.hpp>
 #include <NitroModules/JSIConverter+JNIPrimitives.hpp>
-#include <NitroRouter/private/JCallback_void_std__string.hpp>
+#include <NitroRouter/private/JCallback_void_IncomingUrl.hpp>
 #include <NitroModules/JNIConverter+Callback.hpp>
+#include <NitroModules/JNIConverter+String.hpp>
+#include <NitroModules/JSIConverter+JString.hpp>
 #include <memory>
 #include <NitroModules/JNIConverter+HybridObject.hpp>
 
@@ -76,13 +77,13 @@ namespace margelo::nitro::nitrorouter {
 
 
   // Methods
-  jni::local_ref<JOptional<jni::JString>> JHybridIncomingUrlsSpec::takeInitialUrl() {
-    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jni::local_ref<JOptional<jni::JString>>()>("takeInitialUrl");
+  jni::local_ref<JOptional<JIncomingUrl>> JHybridIncomingUrlsSpec::takeInitialUrl() {
+    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jni::local_ref<JOptional<JIncomingUrl>>()>("takeInitialUrl");
     auto __result = __method(_javaPart, CxxPart::getClass());
     return __result;
   }
-  jni::local_ref<JUrlSubscription> JHybridIncomingUrlsSpec::addListener(const jni::local_ref<JCallback<margelo::nitro::nitrorouter::JCallback_void_std__string::JavaPart>>& listener) {
-    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jni::local_ref<JUrlSubscription>(jni::alias_ref<JCallback<margelo::nitro::nitrorouter::JCallback_void_std__string::JavaPart>> /* listener */)>("addListener");
+  jni::local_ref<JUrlSubscription> JHybridIncomingUrlsSpec::addListener(const jni::local_ref<JCallback<margelo::nitro::nitrorouter::JCallback_void_IncomingUrl::JavaPart>>& listener) {
+    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jni::local_ref<JUrlSubscription>(jni::alias_ref<JCallback<margelo::nitro::nitrorouter::JCallback_void_IncomingUrl::JavaPart>> /* listener */)>("addListener");
     auto __result = __method(_javaPart, CxxPart::getClass(), listener);
     return __result;
   }

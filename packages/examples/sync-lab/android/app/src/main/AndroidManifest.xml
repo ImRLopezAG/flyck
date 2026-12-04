@@ -14,6 +14,9 @@
         <data android:scheme="myapp" />
       </intent-filter>
       <!-- nitro-router linking: end -->
+      <!-- nitro-router shortcuts: generated from app.json by `nitro-router setup`. -->
+      <meta-data android:name="android.app.shortcuts" android:resource="@xml/nitro_router_shortcuts" />
+      <!-- nitro-router shortcuts: end -->
     </activity>
   </application>
 </manifest>

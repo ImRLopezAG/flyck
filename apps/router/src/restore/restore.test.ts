@@ -221,7 +221,7 @@ describe("navigation state restoration", () => {
     const system = systemStore();
     await leaveTabsApp();
     system.osKill();
-    setIncomingUrlSource({ takeInitialUrl: () => "myapp://notes/7", subscribe: () => () => {} });
+    setIncomingUrlSource({ takeInitialUrl: () => ({ url: "myapp://notes/7" }), subscribe: () => () => {} });
 
     const { router, hrefs } = tabsApp();
     await router.launched;

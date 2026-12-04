@@ -21,7 +21,7 @@ import {
   stripPrefix,
   type OpenUrlOptions,
   type RouterLinkingOptions,
-  type UrlSource,
+  type IncomingUrl,
 } from "../linking/linking";
 import { replaySnapshot } from "../restore/replay";
 import {
@@ -277,8 +277,8 @@ export class Router<
             take: () => takeSnapshot(outlets.snapshot(), (outlet, href) => this.#canRestore(outlet, href)),
             save: (snapshot) => stateStore.save(this.windowId, snapshot),
           });
-    const stopIncoming = native?.subscribe((url) => {
-      void this.launched.then(() => this.openUrl(url));
+    const stopIncoming = native?.subscribe(({ url, source }) => {
+      void this.launched.then(() => this.openUrl(url, source === undefined ? {} : { source }));
     });
     this.disconnect = () => {
       stopIncoming?.();
@@ -307,9 +307,12 @@ export class Router<
     return true;
   }
 
-  /** The app href an incoming URL routes to, or undefined when it must not route. */
+  /**
+   * The app href an incoming URL routes to, or undefined when it must not route. An app path
+   * such as `/notes/42`, which shortcuts and Handoff hand over, routes as it is.
+   */
   #incomingHref(url: string): string | undefined {
-    const path = stripPrefix(url, this.linkingPrefixes);
+    const path = /^\/(?![/\\])/.test(url) ? url : stripPrefix(url, this.linkingPrefixes);
     if (path === undefined) return undefined;
     if (this.#linking?.filter !== undefined && !this.#linking.filter(url)) return undefined;
     // `nitro:` is not a special scheme, so its URLs have no origin to compare; compare the parts.
@@ -336,16 +339,16 @@ export class Router<
    * rebuilt over the initial route.
    */
   async #launch(
-    native: { takeInitialUrl(): string | undefined } | undefined,
+    native: { takeInitialUrl(): IncomingUrl | undefined } | undefined,
     stateStore: NavigationStateStore | undefined,
     maxAgeMs: number | undefined,
   ) {
     const nativeUrl = native?.takeInitialUrl();
     const saved = stateStore?.takeRestored(this.windowId);
     const getInitialUrl = this.#linking?.getInitialUrl;
-    const launch: { url: string; source?: UrlSource } | undefined =
+    const launch: IncomingUrl | undefined =
       nativeUrl !== undefined
-        ? { url: nativeUrl }
+        ? nativeUrl
         : getInitialUrl === undefined
           ? undefined
           : await initialUrlWithin(getInitialUrl);
@@ -368,13 +371,23 @@ export class Router<
   }
 }
 
+let latest: AnyNitroRouter | undefined;
+
+/**
+ * The router the app created last. Every window's router has the same route tree, so module
+ * functions such as `setShortcuts` build hrefs with it.
+ */
+export const latestRouter = () => latest;
+
 export function createRouter<
   TRouteTree extends AnyRoute,
   TTrailingSlashOption extends TrailingSlashOption = "never",
   TDefaultStructuralSharingOption extends boolean = false,
   TDehydrated extends Record<string, any> = Record<string, any>,
 >(options: NitroRouterOptions<TRouteTree, TTrailingSlashOption, TDefaultStructuralSharingOption, TDehydrated>) {
-  return new Router(options);
+  const router = new Router(options);
+  latest = router as unknown as AnyNitroRouter;
+  return router;
 }
 
 export type AnyNitroRouter = Router<AnyRoute, TrailingSlashOption, boolean, Record<string, any>>;

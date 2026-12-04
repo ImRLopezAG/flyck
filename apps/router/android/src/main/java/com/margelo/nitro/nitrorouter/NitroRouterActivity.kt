@@ -66,13 +66,19 @@ open class NitroRouterActivity : NitroActivity() {
   }
 
   private fun forward(intent: Intent?) {
-    if (intent?.action != Intent.ACTION_VIEW) return
-    val url = intent.dataString ?: return
-    IncomingUrlStore.receive(url)
+    when (intent?.action) {
+      Intent.ACTION_VIEW -> IncomingUrlStore.receive(intent.dataString ?: return)
+      SHORTCUT_ACTION -> IncomingUrlStore.receive(intent.getStringExtra(SHORTCUT_HREF) ?: return, IncomingSource.SHORTCUT)
+    }
   }
 
-  private companion object {
-    const val NAVIGATION_SNAPSHOT = "nitro-router.navigation-snapshot"
-    const val NAVIGATION_SAVED_AT = "nitro-router.navigation-saved-at"
+  companion object {
+    /** The intent action of nitro-router's shortcuts; `setup` writes it into static ones. */
+    const val SHORTCUT_ACTION = "dev.nitrorouter.SHORTCUT"
+    /** The intent extra holding the app href a shortcut opens. */
+    const val SHORTCUT_HREF = "href"
+
+    private const val NAVIGATION_SNAPSHOT = "nitro-router.navigation-snapshot"
+    private const val NAVIGATION_SAVED_AT = "nitro-router.navigation-saved-at"
   }
 }

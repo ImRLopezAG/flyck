@@ -33,7 +33,7 @@ const extendsRouterActivity = (source: string) => new RegExp(`:\\s*${ANDROID_BAS
 const xml = (text: string) =>
   text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
-function findMainActivity(root: string): string | undefined {
+export function findMainActivity(root: string): string | undefined {
   const visit = (directory: string): string | undefined => {
     if (!existsSync(directory)) return undefined;
     for (const entry of readdirSync(directory, { withFileTypes: true })) {
@@ -82,7 +82,9 @@ export function ownedDomains(plist: Dict): string[] {
 /** Info.plist recording `domains` as the `applinks:` domains `setup` wrote, or without the record when none. */
 export function withOwnedDomains(plist: Dict, domains: readonly string[]): Dict {
   const { [OWNED_DOMAINS]: _previous, ...rest } = plist;
-  return domains.length === 0 ? rest : { ...rest, [OWNED_DOMAINS]: [...domains] };
+  if (domains.length === 0) return rest;
+  // Replaced in place, so a re-run leaves the keys in their order.
+  return { ...plist, [OWNED_DOMAINS]: [...domains] };
 }
 
 /**
@@ -127,6 +129,19 @@ function intentFilters(linking: LinkingPluginOptions, indent: string) {
 
 /** AndroidManifest.xml with `setup`'s intent filters in MainActivity matching `linking`. */
 export function withIntentFilters(manifest: string, linking: LinkingPluginOptions): string {
+  return withMainActivityBlock(manifest, { start: START, end: END }, (indent) => intentFilters(linking, indent));
+}
+
+/**
+ * AndroidManifest.xml whose MainActivity holds `block(indent)` between the `start` and `end`
+ * marker lines, replacing an earlier block with the same markers. An empty block removes it.
+ */
+export function withMainActivityBlock(
+  manifest: string,
+  markers: { start: string; end: string },
+  block: (indent: string) => string,
+): string {
+  const { start: START, end: END } = markers;
   const open = /<activity\b[^>]*android:name="\.MainActivity"[^>]*?(\/?)>/.exec(manifest);
   if (open === null) throw new Error("AndroidManifest.xml has no .MainActivity activity.");
   const lineStart = manifest.lastIndexOf("\n", open.index) + 1;
@@ -144,14 +159,13 @@ export function withIntentFilters(manifest: string, linking: LinkingPluginOption
   let body = source.slice(afterOpen, close);
   const start = body.indexOf(START);
   const end = body.indexOf(END);
+  // An earlier block is replaced where it is, so blocks with other markers keep their order.
+  let at = body.lastIndexOf("\n") + 1;
   if (start !== -1 && end !== -1) {
-    const from = body.lastIndexOf("\n", start) + 1;
-    const to = body.indexOf("\n", end) + 1;
-    body = body.slice(0, from) + body.slice(to);
+    at = body.lastIndexOf("\n", start) + 1;
+    body = body.slice(0, at) + body.slice(body.indexOf("\n", end) + 1);
   }
-  const filters = intentFilters(linking, inner);
-  const closeLineStart = body.lastIndexOf("\n") + 1;
-  body = body.slice(0, closeLineStart) + filters + body.slice(closeLineStart);
+  body = body.slice(0, at) + block(inner) + body.slice(at);
   return source.slice(0, afterOpen) + body + source.slice(close);
 }
 

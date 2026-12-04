@@ -7,16 +7,22 @@ import com.margelo.nitro.core.Callback
 import com.margelo.nitro.core.callAndForget
 import com.margelo.nitro.renderer.AndroidHost
 
+/** Where an incoming URL came from, as `router.openUrl`'s `source`. */
+internal enum class IncomingSource(val value: String) {
+  LINK("link"),
+  SHORTCUT("shortcut"),
+}
+
 /**
- * Keeps the URLs `NitroRouterActivity` forwards: the launch URL until JavaScript asks for it,
- * and later URLs until a listener receives them.
+ * Keeps the URLs `NitroRouterActivity` forwards, with their sources: the launch URL until
+ * JavaScript asks for it, and later URLs until a listener receives them.
  */
 internal object IncomingUrlStore {
   private val mainHandler = Handler(Looper.getMainLooper())
-  private var launchUrl: String? = null
+  private var launchUrl: IncomingUrl? = null
   private var launchTaken = false
-  private val queued = mutableListOf<String>()
-  private val listeners = linkedMapOf<Int, (String) -> Unit>()
+  private val queued = mutableListOf<IncomingUrl>()
+  private val listeners = linkedMapOf<Int, (IncomingUrl) -> Unit>()
   private var nextId = 0
 
   /**
@@ -32,30 +38,32 @@ internal object IncomingUrlStore {
     listeners.clear()
   }
 
-  fun receive(url: String) {
-    val current: List<(String) -> Unit>
+  /** `url` is a URL, or an app href for shortcuts. */
+  fun receive(url: String, source: IncomingSource = IncomingSource.LINK) {
+    val incoming = IncomingUrl(url, source.value)
+    val current: List<(IncomingUrl) -> Unit>
     synchronized(this) {
       // Until JavaScript asks, the first URL is the launch URL, however the system delivered it.
       if (!launchTaken && launchUrl == null) {
-        launchUrl = url
+        launchUrl = incoming
         return
       }
       current = listeners.values.toList()
-      if (current.isEmpty()) queued.add(url)
+      if (current.isEmpty()) queued.add(incoming)
     }
-    for (listener in current) listener(url)
+    for (listener in current) listener(incoming)
   }
 
   @Synchronized
-  fun takeInitialUrl(): String? {
+  fun takeInitialUrl(): IncomingUrl? {
     // Kept, so a JavaScript reload in development starts at the launch URL again.
     launchTaken = true
     return launchUrl
   }
 
-  fun add(listener: (String) -> Unit): Int {
+  fun add(listener: (IncomingUrl) -> Unit): Int {
     val id: Int
-    val pending: List<String>
+    val pending: List<IncomingUrl>
     synchronized(this) {
       id = nextId++
       listeners[id] = listener
@@ -74,9 +82,9 @@ internal object IncomingUrlStore {
 }
 
 class HybridIncomingUrls : HybridIncomingUrlsSpec() {
-  override fun takeInitialUrl(): String? = IncomingUrlStore.takeInitialUrl()
+  override fun takeInitialUrl(): IncomingUrl? = IncomingUrlStore.takeInitialUrl()
 
-  override fun addListener(listener: Callback<(url: String) -> Unit>): UrlSubscription {
+  override fun addListener(listener: Callback<(url: IncomingUrl) -> Unit>): UrlSubscription {
     val id = IncomingUrlStore.add { url -> listener.callAndForget(url) }
     val remove: Callback<() -> Unit> =
       Callback.native {

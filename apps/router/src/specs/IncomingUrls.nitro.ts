@@ -2,6 +2,12 @@ import { Android, iOS, type HybridObject } from "nitro-core";
 
 export * from "#nitro/IncomingUrls";
 
+/** A URL the app was opened with, and what opened it: `link`, `shortcut` or `handoff`. */
+export interface IncomingUrl {
+  url: string;
+  source: string;
+}
+
 /** Stops a listener. */
 export interface UrlSubscription {
   remove: () => void;
@@ -23,9 +29,9 @@ export interface UrlSubscription {
 export declare class IncomingUrls extends HybridObject {
   public constructor();
   /** The URL the app was launched with, if any. */
-  takeInitialUrl(): string | undefined;
+  takeInitialUrl(): IncomingUrl | undefined;
   /** Receives each URL the app is opened with after launch, including any that arrived before. */
-  addListener(listener: (url: string) => void): UrlSubscription;
+  addListener(listener: (url: IncomingUrl) => void): UrlSubscription;
   /**
    * Prepares a relaunch of the JavaScript runtime as if the app were opened with `url`, or with no
    * URL when it is undefined. Development tooling calls it before reloading the runtime.

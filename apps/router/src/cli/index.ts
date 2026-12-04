@@ -1,14 +1,16 @@
 #!/usr/bin/env node
 import { relative } from "node:path";
 import { parseOptions } from "../plugin/options";
-import { doctorLinking, planLinking } from "./linking";
+import { doctorLinking } from "./linking";
+import { runSetup } from "./setup";
 import { applySplash, planSplash, readPluginEntry, readSplashOptions } from "./splash";
 
 const usage = `Usage: nitro-router <command>
 
 Commands:
   setup    Writes nitro-router's native settings from app.json: the base classes, the linking
-           URL schemes, associated domains and intent filters, and the splash. Commit the result.
+           URL schemes, associated domains and intent filters, static shortcuts, and the splash.
+           Commit the result.
   doctor   Reports where the native files differ from app.json's nitro-router/plugin options.
   splash   Writes only the native launch layer from app.json's splash option.`;
 
@@ -34,12 +36,9 @@ function main(argv: readonly string[]) {
     return 0;
   }
   if (command === "setup") {
-    const options = pluginOptions(root);
-    const plan = planLinking(root, options.linking ?? {});
-    const written = applySplash(plan.outputs);
-    if (options.splash !== undefined) written.push(...applySplash(planSplash(root, options.splash)));
+    const { written, notes } = runSetup(root, pluginOptions(root));
     report(command, root, written);
-    for (const note of plan.notes) console.log(`  todo: ${note}`);
+    for (const note of notes) console.log(`  todo: ${note}`);
     return 0;
   }
   if (command === "doctor") {
