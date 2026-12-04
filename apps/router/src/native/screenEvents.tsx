@@ -44,7 +44,8 @@ export function useIsFocused(): boolean {
   const router = useRouter() as AnyNitroRouter;
   const { nativeKey } = useScreen("useIsFocused");
   // Read the value from the hook's return value: React Compiler caches other reads.
-  return useSyncExternalStore(router.outlets.subscribe, () => router.isFocused(nativeKey));
+  const read = () => router.isFocused(nativeKey);
+  return useSyncExternalStore(router.outlets.subscribe, read, read);
 }
 
 /**

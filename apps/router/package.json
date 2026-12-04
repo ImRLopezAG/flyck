@@ -54,6 +54,10 @@
       "import": "./dist/devtools/index.js"
     },
     "./devtools-panel": "./src/plugin/devtools/panel/main.ts",
+    "./state": {
+      "types": "./dist/state/index.d.ts",
+      "import": "./dist/state/index.js"
+    },
     "./testing": {
       "types": "./dist/testing/index.d.ts",
       "import": "./dist/testing/index.js"

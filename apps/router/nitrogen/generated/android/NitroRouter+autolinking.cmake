@@ -13,10 +13,14 @@ target_include_directories(NitroRouter PRIVATE
 )
 target_sources(NitroRouter PRIVATE
   "${CMAKE_CURRENT_LIST_DIR}/NitroRouterOnLoad.cpp"
+  "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JAppStateSubscription.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JCallback_void.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JCallback_void_std__string.cpp"
+  "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JCallback_void_std__string_WindowState.cpp"
+  "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JHybridAppLifecycleSpec.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JHybridIncomingUrlsSpec.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JUrlSubscription.cpp"
+  "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JWindowState.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/../shared/c++/NitroRouterCxxModule.cpp"
 )
 

@@ -19,3 +19,8 @@ declare module "virtual:nitro-router/linking" {
   /** The URL prefixes of the plugin's `linking` schemes and domains. */
   export const prefixes: readonly string[];
 }
+
+declare module "virtual:nitro-router/query" {
+  /** TanStack Query's `focusManager` when the app can resolve `@tanstack/query-core`. */
+  export const focusManager: import("../state/focusManager").QueryFocusManager | undefined;
+}

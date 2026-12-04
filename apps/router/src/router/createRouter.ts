@@ -27,6 +27,8 @@ import type { NativeLayout } from "../native/reconciler";
 import { connectFocus, focusedEntries } from "../native/events";
 import { connectPending } from "../native/pending";
 import type { AttachedSlot } from "../slots/slotRouter";
+import { appStateOf, connectingWindow, subscribeAppState, type AppState } from "../state/appState";
+import { connectQueryFocus } from "../state/focusManager";
 import { isNotFound } from "./context";
 import { connectLifecycle } from "./lifecycle";
 import { connectRouter } from "./runtime";
@@ -75,7 +77,15 @@ export type NitroRouterOptions<
    * does not supply, and URLs that must not route. Every URL enters through `router.openUrl`.
    */
   linking?: RouterLinkingOptions;
+  /**
+   * The window whose app state the router follows. nitro-router/entry sets it for each window;
+   * a slot's router shares its app's window.
+   */
+  windowId?: string;
 };
+
+/** The window a router follows when none was given or is being created. */
+const MAIN_WINDOW = "main";
 
 /** What the root native container shows when the outlets were not derived from the route tree. */
 const singleStack: NativeLayout = { kind: "stack", outlet: "main" };
@@ -117,6 +127,10 @@ export class Router<
   readonly linkingPrefixes: string[];
   /** Settles once a cold start has its launch URL, or knows it has none, and started loading. */
   readonly launched: Promise<void>;
+  /** The window whose app state this router follows. */
+  readonly windowId: string;
+  /** Calls `listener` on each change of the window's app state; returns a function that stops it. */
+  readonly subscribeAppState: (listener: () => void) => () => void;
   readonly #linking: RouterLinkingOptions | undefined;
   readonly #rewriteInput: ((options: { url: URL }) => URL | string | undefined) | undefined;
 
@@ -131,6 +145,7 @@ export class Router<
       initialHref: _initialHref,
       navigationFixes,
       linking,
+      windowId,
       rewrite,
       ...routerOptions
     } = options;
@@ -168,6 +183,18 @@ export class Router<
       return matches?.some((match) => match.status === "pending") === true;
     };
     this.navigationFixes = navigationFixes === true;
+    this.windowId = windowId ?? connectingWindow() ?? MAIN_WINDOW;
+    this.subscribeAppState = (listener) => subscribeAppState(this.windowId, listener);
+    const stopAppState = subscribeAppState(this.windowId, (state, previous) => {
+      this.emit({ type: "onAppStateChange", state, previous, windowId: this.windowId } as never);
+    });
+    if (slot === undefined) {
+      connectQueryFocus(
+        routerOptions.context,
+        (listener) => subscribeAppState(this.windowId, listener),
+        () => this.appState,
+      );
+    }
     this.nativeLayout = resolved.layout ?? singleStack;
     this.navigators = resolved.navigators ?? {};
     const layout = this.nativeLayout;
@@ -212,12 +239,18 @@ export class Router<
     });
     this.disconnect = () => {
       stopIncoming?.();
+      stopAppState();
       stopPending();
       stopFocus();
       stopLifecycle();
       stopRouter();
     };
   }
+  /** The app state of the router's window. */
+  get appState(): AppState {
+    return appStateOf(this.windowId);
+  }
+
   /**
    * The one way in for deep links, notification taps, shortcuts, widgets, Live Activities and
    * Handoff. A URL outside the linking prefixes, or one `linking.filter` rejects, is ignored and

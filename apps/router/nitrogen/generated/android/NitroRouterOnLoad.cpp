@@ -7,16 +7,21 @@
 
 #include <NitroRouter/private/NitroRouterOnLoad.hpp>
 #include <NitroModules/HybridClassRegistry.hpp>
-#include <NitroRouter/private/JHybridIncomingUrlsSpec.hpp>
+#include <NitroRouter/private/JHybridAppLifecycleSpec.hpp>
 #include <NitroRouter/private/JCallback_void.hpp>
+#include <NitroRouter/private/JCallback_void_std__string_WindowState.hpp>
+#include <NitroRouter/private/JHybridIncomingUrlsSpec.hpp>
 #include <NitroRouter/private/JCallback_void_std__string.hpp>
 
 namespace margelo::nitro::nitrorouter {
   void registerAllNatives() {
-    margelo::nitro::nitrorouter::JHybridIncomingUrlsSpec::CxxPart::registerNatives();
+    margelo::nitro::nitrorouter::JHybridAppLifecycleSpec::CxxPart::registerNatives();
     margelo::nitro::nitrorouter::JCallback_void::registerNatives();
+    margelo::nitro::nitrorouter::JCallback_void_std__string_WindowState::registerNatives();
+    margelo::nitro::nitrorouter::JHybridIncomingUrlsSpec::CxxPart::registerNatives();
     margelo::nitro::nitrorouter::JCallback_void_std__string::registerNatives();
 
+    HybridClassRegistry::registerHybridClass("nitrorouter.AppLifecycle", JHybridAppLifecycleSpec::Class::get());
     HybridClassRegistry::registerHybridClass("nitrorouter.IncomingUrls", JHybridIncomingUrlsSpec::Class::get());
   }
 }

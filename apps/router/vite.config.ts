@@ -15,6 +15,7 @@ export default defineConfig({
       "src/env.ts",
       "src/devtools/index.ts",
       "src/testing/index.tsx",
+      "src/state/index.ts",
       "src/cli/index.ts",
     ],
     root: "src",

@@ -27,10 +27,13 @@
 #endif
 
 
-#include <NitroRouter/private/HybridIncomingUrlsSpec_cxx-Swift.hpp>
+#include <NitroRouter/private/HybridAppLifecycleSpec_cxx-Swift.hpp>
 #include <NitroModules/NitroModules-Swift-Cxx-Umbrella.hpp>
 #include <NitroModules/JSIConverter+SwiftString.hpp>
-#include <NitroModules/JSIConverter+SwiftOptional.hpp>
+#include <NitroRouter/private/WindowState-Swift.hpp>
 #include <NitroModules/Callback.hpp>
-#include <NitroRouter/private/UrlSubscription-Swift.hpp>
+#include <NitroRouter/private/AppStateSubscription-Swift.hpp>
 #include <NitroModules/Result.hpp>
+#include <NitroRouter/private/HybridIncomingUrlsSpec_cxx-Swift.hpp>
+#include <NitroModules/JSIConverter+SwiftOptional.hpp>
+#include <NitroRouter/private/UrlSubscription-Swift.hpp>

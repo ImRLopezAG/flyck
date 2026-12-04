@@ -6,15 +6,22 @@ import { getRouter } from "virtual:nitro-router/router-entry";
 import { slots } from "virtual:nitro-router/slots";
 import { splash } from "virtual:nitro-router/splash";
 import { prefixes } from "virtual:nitro-router/linking";
+import { focusManager } from "virtual:nitro-router/query";
 import { setIncomingUrlSource } from "../linking/linking";
 import { createNativeLinking } from "../linking/native";
+import { setQueryFocusManager } from "../state/focusManager";
+import { createNativeAppState } from "../state/native";
 import { Root } from "./Root";
 
 const nativeLinking = createNativeLinking();
 // Installed before the app's router is created, so a cold start can wait for its launch URL.
 setIncomingUrlSource(nativeLinking?.source, prefixes);
+const nativeAppState = createNativeAppState();
+setQueryFocusManager(focusManager);
 
 Application.registerRoot((scene) => {
+  // The router this window's root creates follows this window's app state.
+  nativeAppState?.connectWindow();
   const controller = new ViewController();
   controller.view.setBackgroundColor(0xffffffff);
   const window = new Window(scene, controller);

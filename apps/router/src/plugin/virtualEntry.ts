@@ -19,3 +19,27 @@ export function routerEntryPlugin(root: string, options: RouterPluginOptions): P
     },
   };
 }
+
+export const QUERY = "virtual:nitro-router/query";
+const RESOLVED_QUERY = "\0nitro-router:query";
+
+/**
+ * Serves TanStack Query's `focusManager` to nitro-router/entry when the app can resolve
+ * `@tanstack/query-core`, so the router can drive it from app state without depending on it.
+ */
+export function queryPlugin(root: string): Plugin {
+  return {
+    name: "nitro-router:query",
+    resolveId(source) {
+      return source === QUERY ? RESOLVED_QUERY : null;
+    },
+    async load(id) {
+      if (id !== RESOLVED_QUERY) return null;
+      // Resolved from the app, not from nitro-router, which has it only for its own tests.
+      const query = await this.resolve("@tanstack/query-core", resolve(root, "package.json"), { skipSelf: true });
+      return query === null
+        ? "export const focusManager = undefined;"
+        : 'export { focusManager } from "@tanstack/query-core";';
+    },
+  };
+}

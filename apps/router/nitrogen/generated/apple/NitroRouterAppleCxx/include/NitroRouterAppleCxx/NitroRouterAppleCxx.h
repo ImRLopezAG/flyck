@@ -7,30 +7,38 @@
 
 #pragma once
 
+// Forward declaration of `HybridAppLifecycleSpec_cxx` to properly resolve imports.
+namespace NitroRouter { class HybridAppLifecycleSpec_cxx; }
+namespace swift { class String; }
+// Forward declaration of `WindowState` to properly resolve imports.
+namespace NitroRouter { class WindowState; }
+#include <NitroModules/Callback.hpp>
+// Forward declaration of `AppStateSubscription` to properly resolve imports.
+namespace NitroRouter { class AppStateSubscription; }
+#include <NitroModules/Result.hpp>
 // Forward declaration of `HybridIncomingUrlsSpec_cxx` to properly resolve imports.
 namespace NitroRouter { class HybridIncomingUrlsSpec_cxx; }
-namespace swift { class String; }
 #ifndef SWIFT_SWIFT_H
 namespace swift { template <class T> class Optional; }
 #endif
-#include <NitroModules/Callback.hpp>
 // Forward declaration of `UrlSubscription` to properly resolve imports.
 namespace NitroRouter { class UrlSubscription; }
-#include <NitroModules/Result.hpp>
 #include <NitroModules/HybridObject.hpp>
-// Forward declaration of `HybridIncomingUrlsSpecSwift` to properly resolve imports.
-namespace margelo::nitro::nitrorouter { class HybridIncomingUrlsSpecSwift; }
+// Forward declaration of `HybridAppLifecycleSpecSwift` to properly resolve imports.
+namespace margelo::nitro::nitrorouter { class HybridAppLifecycleSpecSwift; }
 #include <NitroModules/NitroDefines.hpp>
 #include <NitroModules/Promise.hpp>
+// Forward declaration of `HybridIncomingUrlsSpecSwift` to properly resolve imports.
+namespace margelo::nitro::nitrorouter { class HybridIncomingUrlsSpecSwift; }
 
 namespace margelo::nitro::nitrorouter::swift_bridge {
-  using std__shared_ptr_margelo__nitro__nitrorouter__HybridIncomingUrlsSpec_ = std::shared_ptr<margelo::nitro::nitrorouter::HybridIncomingUrlsSpecSwift>;
-  using std__weak_ptr_margelo__nitro__nitrorouter__HybridIncomingUrlsSpec_ = std::weak_ptr<margelo::nitro::nitrorouter::HybridIncomingUrlsSpecSwift>;
-  inline std__weak_ptr_margelo__nitro__nitrorouter__HybridIncomingUrlsSpec_ weakify_std__shared_ptr_margelo__nitro__nitrorouter__HybridIncomingUrlsSpec_(const std__shared_ptr_margelo__nitro__nitrorouter__HybridIncomingUrlsSpec_& value) {
+  using std__shared_ptr_margelo__nitro__nitrorouter__HybridAppLifecycleSpec_ = std::shared_ptr<margelo::nitro::nitrorouter::HybridAppLifecycleSpecSwift>;
+  using std__weak_ptr_margelo__nitro__nitrorouter__HybridAppLifecycleSpec_ = std::weak_ptr<margelo::nitro::nitrorouter::HybridAppLifecycleSpecSwift>;
+  inline std__weak_ptr_margelo__nitro__nitrorouter__HybridAppLifecycleSpec_ weakify_std__shared_ptr_margelo__nitro__nitrorouter__HybridAppLifecycleSpec_(const std__shared_ptr_margelo__nitro__nitrorouter__HybridAppLifecycleSpec_& value) {
     return value;
   }
-  std__shared_ptr_margelo__nitro__nitrorouter__HybridIncomingUrlsSpec_ create_std__shared_ptr_margelo__nitro__nitrorouter__HybridIncomingUrlsSpec_(void* NON_NULL pointer);
-  void* NON_NULL get_std__shared_ptr_margelo__nitro__nitrorouter__HybridIncomingUrlsSpec_(const std::shared_ptr<HybridObject>& value);
+  std__shared_ptr_margelo__nitro__nitrorouter__HybridAppLifecycleSpec_ create_std__shared_ptr_margelo__nitro__nitrorouter__HybridAppLifecycleSpec_(void* NON_NULL pointer);
+  void* NON_NULL get_std__shared_ptr_margelo__nitro__nitrorouter__HybridAppLifecycleSpec_(const std::shared_ptr<HybridObject>& value);
   using Promise_void = Promise<void>;
   // Distinct specializations prevent duplicate Swift metadata across module headers.
   struct ResultTag {};
@@ -38,11 +46,23 @@ namespace margelo::nitro::nitrorouter::swift_bridge {
   using Callback_void = Callback<void()>;
   Result<void, margelo::nitro::nitrorouter::swift_bridge::ResultTag> callSync_Callback_void(const Callback_void& callback) noexcept;
   Callback_void create_Callback_void(std::function<Result<void, margelo::nitro::nitrorouter::swift_bridge::ResultTag>()> closure);
+  using Callback_void_swift__String___NitroRouter__WindowState = Callback<void(const swift::String&, ::NitroRouter::WindowState)>;
+  Result<void, margelo::nitro::nitrorouter::swift_bridge::ResultTag> callSync_Callback_void_swift__String___NitroRouter__WindowState(const Callback_void_swift__String___NitroRouter__WindowState& callback, const void* NON_NULL param0, const void* NON_NULL param1) noexcept;
+  Promise<void> callAsync_Callback_void_swift__String___NitroRouter__WindowState(const Callback_void_swift__String___NitroRouter__WindowState& callback, const void* NON_NULL param0, const void* NON_NULL param1);
+  void callAndForget_Callback_void_swift__String___NitroRouter__WindowState(const Callback_void_swift__String___NitroRouter__WindowState& callback, const void* NON_NULL param0, const void* NON_NULL param1);
+  Callback_void_swift__String___NitroRouter__WindowState create_Callback_void_swift__String___NitroRouter__WindowState(std::function<Result<void, margelo::nitro::nitrorouter::swift_bridge::ResultTag>(const void* NON_NULL param0, const void* NON_NULL param1)> closure);
+  using Result_void_ = Result<void*, margelo::nitro::nitrorouter::swift_bridge::ResultTag>;
+  using std__shared_ptr_margelo__nitro__nitrorouter__HybridIncomingUrlsSpec_ = std::shared_ptr<margelo::nitro::nitrorouter::HybridIncomingUrlsSpecSwift>;
+  using std__weak_ptr_margelo__nitro__nitrorouter__HybridIncomingUrlsSpec_ = std::weak_ptr<margelo::nitro::nitrorouter::HybridIncomingUrlsSpecSwift>;
+  inline std__weak_ptr_margelo__nitro__nitrorouter__HybridIncomingUrlsSpec_ weakify_std__shared_ptr_margelo__nitro__nitrorouter__HybridIncomingUrlsSpec_(const std__shared_ptr_margelo__nitro__nitrorouter__HybridIncomingUrlsSpec_& value) {
+    return value;
+  }
+  std__shared_ptr_margelo__nitro__nitrorouter__HybridIncomingUrlsSpec_ create_std__shared_ptr_margelo__nitro__nitrorouter__HybridIncomingUrlsSpec_(void* NON_NULL pointer);
+  void* NON_NULL get_std__shared_ptr_margelo__nitro__nitrorouter__HybridIncomingUrlsSpec_(const std::shared_ptr<HybridObject>& value);
   using Callback_void_swift__String = Callback<void(const swift::String&)>;
   Result<void, margelo::nitro::nitrorouter::swift_bridge::ResultTag> callSync_Callback_void_swift__String(const Callback_void_swift__String& callback, const void* NON_NULL param0) noexcept;
   Promise<void> callAsync_Callback_void_swift__String(const Callback_void_swift__String& callback, const void* NON_NULL param0);
   void callAndForget_Callback_void_swift__String(const Callback_void_swift__String& callback, const void* NON_NULL param0);
   Callback_void_swift__String create_Callback_void_swift__String(std::function<Result<void, margelo::nitro::nitrorouter::swift_bridge::ResultTag>(const void* NON_NULL param0)> closure);
   using Result_bool = Result<bool, margelo::nitro::nitrorouter::swift_bridge::ResultTag>;
-  using Result_void_ = Result<void*, margelo::nitro::nitrorouter::swift_bridge::ResultTag>;
 } // namespace margelo::nitro::nitrorouter::swift_bridge

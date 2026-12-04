@@ -1,6 +1,20 @@
 {
   "version": 2,
   "classes": {
+    "AppLifecycle": {
+      "android": {
+        "implementation": {
+          "className": "HybridAppLifecycle"
+        },
+        "language": "kotlin"
+      },
+      "apple": {
+        "implementation": {
+          "className": "HybridAppLifecycle"
+        },
+        "language": "swift"
+      }
+    },
     "IncomingUrls": {
       "android": {
         "implementation": {

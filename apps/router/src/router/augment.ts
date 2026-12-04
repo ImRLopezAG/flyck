@@ -139,7 +139,19 @@ export interface NativeRouteEvents {
   onTabLongPress?: () => void;
 }
 
+/** What `router.subscribe('onAppStateChange')` receives when the router's window changes state. */
+export interface AppStateChangeEvent {
+  type: "onAppStateChange";
+  state: import("../state/appState").AppState;
+  previous: import("../state/appState").AppState;
+  windowId: string;
+}
+
 declare module "@tanstack/router-core" {
+  export interface RouterEvents {
+    onAppStateChange: AppStateChangeEvent;
+  }
+
   export interface UpdatableRouteOptionsExtensions extends NativeRouteEvents {
     component?: RouteComponent;
     errorComponent?: false | null | undefined | ErrorRouteComponent;

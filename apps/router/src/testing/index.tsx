@@ -6,6 +6,7 @@ import { NativeProbeContext, type NativeProbe } from "../native/OutletStack";
 import type { NativeState } from "../native/reconciler";
 import { createRouter, type AnyNitroRouter } from "../router/createRouter";
 import type { OpenUrlOptions, RouterLinkingOptions } from "../linking/linking";
+import { reportAppState, type AppState } from "../state/appState";
 
 export interface RenderRouterOptions {
   routeTree: AnyRoute;
@@ -38,7 +39,14 @@ export interface RenderedRouter {
   switchTab(tab: string): Promise<void>;
   /** Hands a URL to `router.openUrl`, as an incoming deep link would, and waits until router and native agree. */
   openUrl(url: string, options?: OpenUrlOptions): Promise<boolean>;
+  /**
+   * Moves the router's window to `state`, as the native lifecycle callbacks would. Going from
+   * `active` to `background` passes through `inactive`, as on a device, and back again.
+   */
+  setAppState(state: AppState): void;
 }
+
+const APP_STATE_ORDER: readonly AppState[] = ["active", "inactive", "background"];
 
 /** The key of the tab navigator that has `tab`, so a tab tap reaches it rather than the root stack. */
 function tabNavigatorKey(state: NativeState | undefined, tab: string): string | undefined {
@@ -126,6 +134,15 @@ export async function renderRouter(options: RenderRouterOptions): Promise<Render
     swipeBack: (swipe) => (swipe?.cancel === true ? settle() : send({ type: "GO_BACK" })),
     dismissSheet: () => send({ type: "GO_BACK" }),
     switchTab: (tab) => send({ type: "JUMP_TO", payload: { name: tab }, target: tabNavigatorKey(probe.state, tab) }),
+    setAppState: (state) => {
+      const from = APP_STATE_ORDER.indexOf(mounted.appState);
+      const to = APP_STATE_ORDER.indexOf(state);
+      const step = to > from ? 1 : -1;
+      for (let index = from; index !== to;) {
+        index += step;
+        reportAppState(mounted.windowId, APP_STATE_ORDER[index]!);
+      }
+    },
     openUrl: async (url, openOptions) => {
       const opened = await mounted.openUrl(url, openOptions);
       await settle();
