@@ -103,6 +103,20 @@
         "language": "swift"
       }
     },
+    "BackgroundTasks": {
+      "android": {
+        "implementation": {
+          "className": "HybridBackgroundTasks"
+        },
+        "language": "kotlin"
+      },
+      "apple": {
+        "implementation": {
+          "className": "HybridBackgroundTasks"
+        },
+        "language": "swift"
+      }
+    },
     "ControlBottomSheet": {
       "android": {
         "implementation": {
@@ -405,6 +419,20 @@
       "apple": {
         "implementation": {
           "className": "HybridRouterTheme"
+        },
+        "language": "swift"
+      }
+    },
+    "Transfers": {
+      "android": {
+        "implementation": {
+          "className": "HybridTransfers"
+        },
+        "language": "kotlin"
+      },
+      "apple": {
+        "implementation": {
+          "className": "HybridTransfers"
         },
         "language": "swift"
       }

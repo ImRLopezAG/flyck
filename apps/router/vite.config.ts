@@ -21,6 +21,9 @@ export default defineConfig({
       "src/ui/ios/index.ts",
       "src/ui/android/index.ts",
       "src/cli/index.ts",
+      // tasks — begin
+      "src/tasks/index.ts",
+      // tasks — end
     ],
     root: "src",
     unbundle: false,

@@ -1,10 +1,11 @@
 import NitroUIApp
+import NitroRouter
 import NitroUIDev
 import NitroUIRuntime
 import UIKit
 
 @main
-final class AppDelegate: NitroUIAppDelegate {
+final class AppDelegate: NitroRouterAppDelegate {
   override func application(
     _ application: UIApplication,
     didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?

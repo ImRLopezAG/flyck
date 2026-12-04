@@ -44,6 +44,9 @@
 #include <NitroModules/Callback.hpp>
 #include <NitroRouter/private/AppStateSubscription-Swift.hpp>
 #include <NitroModules/Result.hpp>
+#include <NitroRouter/private/HybridBackgroundTasksSpec_cxx-Swift.hpp>
+#include <NitroRouter/private/TaskNetwork-Swift.hpp>
+#include <NitroRouter/private/NativeTaskSchedule-Swift.hpp>
 #include <NitroUIRenderer/private/HybridViewSpec_cxx-Swift.hpp>
 #include <NitroModules/JSIConverter+SwiftOptional.hpp>
 #include <NitroUIRenderer/private/EdgeInsets-Swift.hpp>
@@ -89,3 +92,7 @@
 #include <NitroRouter/private/AppShortcut-Swift.hpp>
 #include <NitroRouter/private/UserActivityOptions-Swift.hpp>
 #include <NitroRouter/private/HybridRouterThemeSpec_cxx-Swift.hpp>
+#include <NitroRouter/private/HybridTransfersSpec_cxx-Swift.hpp>
+#include <NitroRouter/private/TransferKind-Swift.hpp>
+#include <NitroRouter/private/TransferRequest-Swift.hpp>
+#include <NitroRouter/private/TransferResult-Swift.hpp>
