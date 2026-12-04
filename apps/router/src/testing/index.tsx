@@ -7,6 +7,9 @@ import type { NativeState } from "../native/reconciler";
 import { createRouter, type AnyNitroRouter } from "../router/createRouter";
 import type { OpenUrlOptions, RouterLinkingOptions } from "../linking/linking";
 import { reportAppState, type AppState } from "../state/appState";
+// offline — begin
+import { reportNetwork, type NetworkState } from "../state/network";
+// offline — end
 import {
   setNavigationStateStore,
   type NavigationStateStore,
@@ -55,6 +58,10 @@ export interface RenderedRouter {
    * `active` to `background` passes through `inactive`, as on a device, and back again.
    */
   setAppState(state: AppState): void;
+  // offline — begin
+  /** Reports the network as the native monitor would: `useNetwork`, Query's online state and offline routes follow. */
+  setNetwork(state: Partial<NetworkState>): void;
+  // offline — end
   /**
    * Closes the app and launches it again, and returns the relaunched app. After a close by the
    * operating system (`by: 'os'`, the default) the router gets the navigation state it saved,
@@ -193,6 +200,16 @@ async function launch(
         reportAppState(mounted.windowId, APP_STATE_ORDER[index]!);
       }
     },
+    // offline — begin
+    setNetwork: (state) => {
+      const connected = state.isConnected ?? true;
+      reportNetwork({
+        isConnected: connected,
+        type: state.type ?? (connected ? "wifi" : "none"),
+        isExpensive: state.isExpensive ?? false,
+      });
+    },
+    // offline — end
     killAndRestore: async ({ by = "os" } = {}) => {
       mounted.disconnect();
       system.close(by === "os");

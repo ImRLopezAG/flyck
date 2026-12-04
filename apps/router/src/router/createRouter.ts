@@ -47,6 +47,11 @@ import {
   type AppStateListener,
 } from "../state/appState";
 import { connectQueryFocus } from "../state/focusManager";
+// offline — begin
+import { connectQueryOnline } from "../state/network";
+import { reloadOnReconnect } from "../state/offline";
+import { connectOfflineMutations } from "../state/sync";
+// offline — end
 import { isNotFound } from "./context";
 import { connectLifecycle } from "./lifecycle";
 import { connectRouter } from "./runtime";
@@ -231,6 +236,16 @@ export class Router<
     if (slot === undefined) {
       connectQueryFocus(routerOptions.context, this.subscribeAppState, () => this.appState);
     }
+    // offline — begin
+    const stopOffline: (() => void)[] = [];
+    if (slot === undefined) {
+      connectQueryOnline(routerOptions.context);
+      stopOffline.push(
+        connectOfflineMutations((routerOptions.context as { queryClient?: unknown } | undefined)?.queryClient),
+        reloadOnReconnect(this as never),
+      );
+    }
+    // offline — end
     this.nativeLayout = resolved.layout ?? singleStack;
     this.navigators = resolved.navigators ?? {};
     const layout = this.nativeLayout;
@@ -290,6 +305,9 @@ export class Router<
       stopPending();
       stopFocus();
       stopLifecycle();
+      // offline — begin
+      for (const stop of stopOffline) stop();
+      // offline — end
       stopRouter();
     };
   }

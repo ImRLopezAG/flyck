@@ -34,3 +34,15 @@ export function DefaultNotFound() {
     </View>
   );
 }
+
+/** Shown by a route set to `offline: 'block'` while the device is offline, unless it sets its own. */
+export function DefaultOffline() {
+  return (
+    <View layout={CENTER}>
+      <Text fontSize={20} color={0x8e8e93ff}>
+        You are offline
+      </Text>
+      <Text color={0x8e8e93ff}>This screen needs the network and loads again when it returns.</Text>
+    </View>
+  );
+}

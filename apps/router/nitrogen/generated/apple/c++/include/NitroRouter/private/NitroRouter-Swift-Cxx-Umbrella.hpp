@@ -71,6 +71,7 @@
 #include <NitroRouter/private/ControlDialogAction-Swift.hpp>
 #include <NitroRouter/private/HybridControlIconSpec_cxx-Swift.hpp>
 #include <NitroRouter/private/HybridControlPagerSpec_cxx-Swift.hpp>
+#include <NitroRouter/private/HybridDurableStoreSpec_cxx-Swift.hpp>
 #include <NitroRouter/private/HybridHostingProbeSpec_cxx-Swift.hpp>
 #include <NitroRouter/private/HostingToolkit-Swift.hpp>
 #include <NitroRouter/private/HostingTimings-Swift.hpp>
@@ -85,6 +86,10 @@
 #include <NitroRouter/private/IosSwipeAction-Swift.hpp>
 #include <NitroRouter/private/HybridNavigationStateSpec_cxx-Swift.hpp>
 #include <NitroRouter/private/SavedNavigationState-Swift.hpp>
+#include <NitroRouter/private/HybridNetworkMonitorSpec_cxx-Swift.hpp>
+#include <NitroRouter/private/NetworkType-Swift.hpp>
+#include <NitroRouter/private/NetworkInfo-Swift.hpp>
+#include <NitroRouter/private/NetworkSubscription-Swift.hpp>
 #include <NitroRouter/private/HybridRouterActivitySpec_cxx-Swift.hpp>
 #include <NitroRouter/private/AppShortcut-Swift.hpp>
 #include <NitroRouter/private/UserActivityOptions-Swift.hpp>

@@ -299,6 +299,20 @@
         "language": "swift"
       }
     },
+    "DurableStore": {
+      "android": {
+        "implementation": {
+          "className": "HybridDurableStore"
+        },
+        "language": "kotlin"
+      },
+      "apple": {
+        "implementation": {
+          "className": "HybridDurableStore"
+        },
+        "language": "swift"
+      }
+    },
     "HostingProbe": {
       "android": {
         "implementation": {
@@ -377,6 +391,20 @@
       "apple": {
         "implementation": {
           "className": "HybridNavigationState"
+        },
+        "language": "swift"
+      }
+    },
+    "NetworkMonitor": {
+      "android": {
+        "implementation": {
+          "className": "HybridNetworkMonitor"
+        },
+        "language": "kotlin"
+      },
+      "apple": {
+        "implementation": {
+          "className": "HybridNetworkMonitor"
         },
         "language": "swift"
       }
