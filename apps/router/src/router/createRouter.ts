@@ -9,6 +9,7 @@ import { batch, createAtom } from "@tanstack/store";
 import { createOutletTree, type OutletTree, type OutletTreeOptions } from "../history/outletHistory";
 import { deriveOutletLayout, type NavigatorInfo } from "../history/outletLayout";
 import type { NativeLayout } from "../native/reconciler";
+import { connectFocus, focusedEntries } from "../native/events";
 import { connectLifecycle } from "./lifecycle";
 import { connectRouter } from "./runtime";
 import { DefaultError, DefaultNotFound, DefaultPending } from "./defaults";
@@ -81,6 +82,8 @@ export class Router<
   readonly nativeLayout: NativeLayout;
   /** The native container of `__root` and of each tabs layout and tab, by route id. */
   readonly navigators: Readonly<Record<string, NavigatorInfo>>;
+  /** Whether the screen of a native key is a visible top screen. */
+  readonly isFocused: (nativeKey: string) => boolean;
   /** Whether features that need nitro-ui-navigation's #932 and #933 fixes are on. */
   readonly navigationFixes: boolean;
   /** Stops loading on history changes and committing matches to the outlet tree. */
@@ -116,6 +119,26 @@ export class Router<
     // of their routes is showing then.
     const tabsShowing = () =>
       layout.kind === "tabs" || (outlets.snapshot().outlets[layout.outlet] ?? []).some((entry) => entry.host === true);
+    // A screen is focused when it is its outlet's top screen and nothing covers it: the focused
+    // tab while the tabs are on top of the root stack, the root stack otherwise.
+    const visible = (outlet: string) => {
+      if (slot !== undefined) return outlet === slot;
+      if (outlets.slots.includes(outlet)) return false;
+      if (!tabs.has(outlet)) return true;
+      const snapshot = outlets.snapshot();
+      const rootTop = layout.kind === "stack" ? snapshot.outlets[layout.outlet]?.at(-1) : undefined;
+      return outlet === snapshot.focused && (layout.kind === "tabs" || rootTop?.host === true);
+    };
+    let focusedFor: { snapshot: unknown; keys: Set<string> } | undefined;
+    this.isFocused = (nativeKey) => {
+      const snapshot = outlets.snapshot();
+      if (focusedFor?.snapshot !== snapshot) {
+        focusedFor = { snapshot, keys: new Set(focusedEntries(snapshot, visible).map((entry) => entry.nativeKey)) };
+      }
+      return focusedFor.keys.has(nativeKey);
+    };
+    // Focus runs first, so a popped screen blurs before it leaves.
+    const stopFocus = connectFocus(this as never, outlets, visible);
     const stopLifecycle = connectLifecycle(this as never, outlets, (outlet) => {
       if (slot !== undefined) return outlet === slot;
       if (outlets.slots.includes(outlet)) return false;
@@ -123,6 +146,7 @@ export class Router<
     });
     const stopRouter = connectRouter(this as never, outlets, { forgetOnRedirect: !this.navigationFixes });
     this.disconnect = () => {
+      stopFocus();
       stopLifecycle();
       stopRouter();
     };

@@ -189,3 +189,33 @@ describe("outlet tree history", () => {
     expect(history.location.href).toBe("/s/demo/b/7");
   });
 });
+
+describe("outlet history blockers", () => {
+  const flush = () => new Promise<void>((resolve) => setTimeout(resolve, 0));
+
+  it("a blocker stops back and push, and an unblocked navigation goes ahead", async () => {
+    const tree = createOutletTree(options);
+    const history = tree.history();
+    history.push("/s/demo/a/1");
+    tree.commit(history.location.state.__TSR_key!, []);
+    const seen: string[] = [];
+    let block = true;
+    const stop = history.block({
+      blockerFn: ({ action, nextLocation }) => {
+        seen.push(`${action} ${nextLocation.pathname}`);
+        return block;
+      },
+      enableBeforeUnload: false,
+    });
+    history.back();
+    history.push("/s/demo/a/2");
+    await flush();
+    expect(hrefs(tree, "a")).toEqual(["/s/demo/a", "/s/demo/a/1"]);
+    expect(seen).toEqual(["BACK /s/demo/a", "PUSH /s/demo/a/2"]);
+    block = false;
+    history.back();
+    await flush();
+    expect(hrefs(tree, "a")).toEqual(["/s/demo/a"]);
+    stop();
+  });
+});

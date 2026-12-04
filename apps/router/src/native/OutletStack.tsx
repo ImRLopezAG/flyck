@@ -1,4 +1,5 @@
 import type { AnyRoute, AnyRouteMatch } from "@tanstack/router-core";
+import * as navigationModule from "nitro-ui-navigation";
 import {
   createSplitNavigator,
   createStackNavigator,
@@ -31,6 +32,11 @@ import {
   type NativeLayout,
   type NativeState,
 } from "./reconciler";
+import { dispatchFromRouter, ScreenContext, useScreenPrevention, type NativePreventRemove } from "./screenEvents";
+
+/** Exported by nitro-ui-navigation only with the #933 patch; without it nothing is prevented natively. */
+const nativePreventRemove: NativePreventRemove =
+  (navigationModule as { usePreventRemove?: NativePreventRemove }).usePreventRemove ?? (() => {});
 import { mergeScreenOptions, ScreenOptionsContext } from "./screenOptions";
 
 const Stack = createStackNavigator();
@@ -90,13 +96,22 @@ function modalDepth(router: AnyNitroRouter, matches: readonly AnyRouteMatch[], d
 function EntryScreen({ depth }: { depth: number }) {
   const router = useRouter() as AnyNitroRouter;
   const route = useRoute();
-  const navigation = useNavigation<{ setOptions(options: object): void }>();
+  const navigation = useNavigation<{ setOptions(options: object): void; dispatch(action: object): void }>();
   const { snapshot } = useOutlets();
   const setOptions = useCallback((options: object) => navigation.setOptions(options), [navigation]);
   const entry = findEntry(snapshot, nativeKeyOf(route.params));
   const matches = (entry?.host === true ? hostMatches(snapshot) : entry?.matches) as
     | readonly AnyRouteMatch[]
     | undefined;
+  const nativeKey = nativeKeyOf(route.params) ?? "";
+  const dispatch = useCallback((action: object) => navigation.dispatch(action), [navigation]);
+  const screen = useScreenPrevention({
+    router,
+    nativeKey,
+    leaf: matches?.at(-1),
+    dispatch,
+    nativePreventRemove,
+  });
   const start = matches === undefined ? depth : entry?.modal === true ? modalDepth(router, matches, depth) : depth;
   // Memoized, so a navigator re-render after `useScreenOptions` does not render the route again.
   const content = useMemo(
@@ -113,7 +128,11 @@ function EntryScreen({ depth }: { depth: number }) {
     const Pending = (router.options as { defaultPendingComponent?: () => ReactNode }).defaultPendingComponent;
     return entry?.status === "committed" && entry.host !== true && Pending !== undefined ? <Pending /> : null;
   }
-  return <ScreenOptionsContext.Provider value={setOptions}>{content}</ScreenOptionsContext.Provider>;
+  return (
+    <ScreenContext.Provider value={screen}>
+      <ScreenOptionsContext.Provider value={setOptions}>{content}</ScreenOptionsContext.Provider>
+    </ScreenContext.Provider>
+  );
 }
 
 /** A screen's options in its stack: the tabs host shows no bar of its own. */
@@ -180,7 +199,12 @@ export function SyncedContainer({
   const router = useRouter() as AnyNitroRouter;
   const ref = useRef<Container>(null);
   const reconciler = useMemo(
-    () => createReconciler({ tree: router.outlets, layout, dispatch: (action) => ref.current?.dispatch(action) }),
+    () =>
+      createReconciler({
+        tree: router.outlets,
+        layout,
+        dispatch: (action) => dispatchFromRouter(() => ref.current?.dispatch(action)),
+      }),
     [router, layout],
   );
   // Streams this container's sync state to the devtools panel in development.

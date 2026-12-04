@@ -3,6 +3,8 @@ import { createFileRoute, useNavigate } from "nitro-router";
 import { TapGestureRecognizer, Text, View } from "nitro-ui-renderer";
 import { Button } from "../../../components/Button";
 import { Screen } from "../../../components/Screen";
+import { EventLog } from "../../../components/EventLog";
+import { logged } from "../../../eventLog";
 
 /** A compact tappable label for the navigation bar. */
 function BarButton({ label, onPress }: { label: string; onPress: () => void }) {
@@ -27,6 +29,7 @@ function MessageTitle() {
 }
 
 export const Route = createFileRoute("/_tabs/a/$id")({
+  ...logged("message"),
   screen: ({ params }) => ({ title: `Message ${params.id}`, headerTitle: () => <MessageTitle /> }),
   component: function Message() {
     const { id } = Route.useParams();
@@ -37,6 +40,7 @@ export const Route = createFileRoute("/_tabs/a/$id")({
     });
     return (
       <Screen>
+        <EventLog />
         <Text>{`Message ${id}`}</Text>
         <Text>{`count: ${count}`}</Text>
         <Button

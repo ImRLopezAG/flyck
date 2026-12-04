@@ -89,12 +89,23 @@ export interface RouteNavigators {}
 
 /** Native screen events, alongside TanStack's `onEnter`, `onStay` and `onLeave`. */
 export interface NativeRouteEvents {
+  /** The route's screen became a visible top screen, including on a tab switch. */
   onFocus?: () => void;
+  /** The route's screen stopped being a visible top screen; it can stay mounted underneath. */
   onBlur?: () => void;
+  /** Not fired yet: nitro-ui-navigation 0.3.0 reports no transition events. */
   onTransitionStart?: (event: { closing: boolean }) => void;
+  /** Not fired yet: nitro-ui-navigation 0.3.0 reports no transition events. */
   onTransitionEnd?: (event: { closing: boolean }) => void;
+  /**
+   * Asked before the screen is removed by the back button, a back swipe, Android Back, a sheet
+   * swipe or a router `back`; `preventDefault()` keeps it. Needs the router's `navigationFixes`;
+   * without them it warns once in development and the removal goes ahead.
+   */
   onBeforeRemove?: (event: { preventDefault: () => void }) => void;
+  /** Not fired yet: nitro-ui-navigation 0.3.0 reports no tab press events. */
   onTabPress?: (event: { preventDefault: () => void }) => void;
+  /** Not fired yet: nitro-ui-navigation 0.3.0 reports no tab press events. */
   onTabLongPress?: () => void;
 }
 

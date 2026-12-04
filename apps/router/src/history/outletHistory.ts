@@ -1,6 +1,7 @@
 import {
   createHistory,
   parseHref,
+  type NavigationBlocker,
   type HistoryState,
   type ParsedHistoryState,
   type RouterHistory,
@@ -244,7 +245,10 @@ export function createOutletTree(options: OutletTreeOptions): OutletTree {
       }
       changed();
     };
+    let blockers: NavigationBlocker[] = [];
     const history = createHistory({
+      getBlockers: () => blockers,
+      setBlockers: (next) => (blockers = next),
       getLocation: () => {
         const stack = stackOf(outletOf(view));
         const entry = stack.at(-1)!;
@@ -303,14 +307,71 @@ export function createOutletTree(options: OutletTreeOptions): OutletTree {
     });
     const canGoBack = () =>
       stackOf(outletOf(view)).length > 1 || (view === undefined && rootId !== undefined && outlets[rootId]!.length > 1);
-    const { back, go } = history;
+    const { back, go, push, replace } = history;
+    /**
+     * Runs the navigation unless a blocker blocks it. TanStack's history checks blockers only for
+     * push and replace in a browser, so the outlet history checks every navigation itself.
+     */
+    const guarded = (
+      type: "PUSH" | "REPLACE" | "BACK" | "GO",
+      next: () => { href: string; state: HistoryState },
+      navigateOptions: { ignoreBlocker?: boolean } | undefined,
+      run: () => void,
+    ) => {
+      const active = navigateOptions?.ignoreBlocker === true ? [] : [...blockers];
+      if (active.length === 0) return run();
+      const target = next();
+      void (async () => {
+        for (const blocker of active) {
+          const blocked = await blocker.blockerFn({
+            currentLocation: history.location,
+            nextLocation: parseHref(target.href, target.state as ParsedHistoryState),
+            action: type,
+          });
+          if (blocked) return;
+        }
+        run();
+      })();
+    };
+    /** The entry `count` screens below the top, which a back of that many shows. */
+    const below = (count: number) => {
+      const stack = stackOf(outletOf(view));
+      const entry = stack[Math.max(0, stack.length - 1 - count)]!;
+      return { href: entry.href, state: entry.state };
+    };
     history.canGoBack = canGoBack;
     history.back = (navigateOptions) => {
-      if (canGoBack()) back(navigateOptions);
+      if (canGoBack())
+        guarded(
+          "BACK",
+          () => below(1),
+          navigateOptions,
+          () => back({ ...navigateOptions, ignoreBlocker: true }),
+        );
     };
     history.go = (delta, navigateOptions) => {
-      if (delta >= 0 || canGoBack()) go(delta, navigateOptions);
+      if (delta < 0 && !canGoBack()) return;
+      guarded(
+        "GO",
+        () => below(-delta),
+        navigateOptions,
+        () => go(delta, { ...navigateOptions, ignoreBlocker: true }),
+      );
     };
+    history.push = (href, state, navigateOptions) =>
+      guarded(
+        "PUSH",
+        () => ({ href, state: state ?? {} }),
+        navigateOptions,
+        () => push(href, state, navigateOptions),
+      );
+    history.replace = (href, state, navigateOptions) =>
+      guarded(
+        "REPLACE",
+        () => ({ href, state: state ?? {} }),
+        navigateOptions,
+        () => replace(href, state, navigateOptions),
+      );
     return history;
   }
 

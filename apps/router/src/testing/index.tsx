@@ -11,6 +11,8 @@ export interface RenderRouterOptions {
   /** Where the app starts; the target's outlet gets its root entry beneath it. */
   initialUrl?: string;
   context?: Record<string, unknown>;
+  /** The router's `navigationFixes`, for apps that apply the nitro-ui-navigation patch. */
+  navigationFixes?: boolean;
 }
 
 export interface RenderedRouter {
@@ -19,6 +21,10 @@ export interface RenderedRouter {
   expectInSync(): void;
   /** Waits until router and native agree, then returns. */
   settle(options?: { timeout?: number }): Promise<void>;
+  /** The navigation container's native state, as the navigators last reported it. */
+  nativeState(): NativeState | undefined;
+  /** Sends an action to the navigation container, as a native gesture would. */
+  dispatchNative(action: object): void;
   /** The system back action: pops the focused stack, or dismisses a sheet or modal. */
   nativeBack(): Promise<void>;
   /** A swipe-back; a cancelled swipe never reaches JavaScript, so nothing changes. */
@@ -59,7 +65,11 @@ export async function renderRouter(options: RenderRouterOptions): Promise<Render
   const probe: NativeProbe = {};
   let router: AnyNitroRouter | undefined;
   const getRouter = () =>
-    (router = createRouter({ routeTree: options.routeTree, context: options.context } as never) as AnyNitroRouter);
+    (router = createRouter({
+      routeTree: options.routeTree,
+      context: options.context,
+      navigationFixes: options.navigationFixes,
+    } as never) as AnyNitroRouter);
   await render(
     <NativeProbeContext.Provider value={probe}>
       <Root getRouter={getRouter} />
@@ -102,6 +112,8 @@ export async function renderRouter(options: RenderRouterOptions): Promise<Render
 
   return {
     router: mounted,
+    nativeState: () => probe.state,
+    dispatchNative: (action) => probe.container?.dispatch(action),
     expectInSync,
     settle,
     nativeBack: () => send({ type: "GO_BACK" }),

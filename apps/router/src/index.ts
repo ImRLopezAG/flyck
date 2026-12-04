@@ -19,6 +19,8 @@ export {
 } from "./router/hooks";
 export { useSelector } from "./router/useSelector";
 export { useScreenOptions } from "./native/screenOptions";
+export { useBlocker, useFocusEffect, useIsFocused, usePreventRemove } from "./native/screenEvents";
+export type { BlockerArgs } from "./native/screenEvents";
 export { Link } from "./router/Link";
 export type { LinkProps } from "./router/Link";
 export { Matches, Outlet } from "./router/Matches";
