@@ -34,6 +34,7 @@ namespace margelo::nitro::nitrorouter {
       clazz.registerHybridProperty("segments", &JHybridControlSegmentedSpec::getSegments, &JHybridControlSegmentedSpec::setSegments);
       clazz.registerHybridProperty("selectedIndex", &JHybridControlSegmentedSpec::getSelectedIndex, &JHybridControlSegmentedSpec::setSelectedIndex);
       clazz.registerHybridProperty("disabled", &JHybridControlSegmentedSpec::getDisabled, &JHybridControlSegmentedSpec::setDisabled);
+      clazz.registerHybridProperty("tintColor", &JHybridControlSegmentedSpec::getTintColor, &JHybridControlSegmentedSpec::setTintColor);
       clazz.registerHybridProperty("onChange", &JHybridControlSegmentedSpec::getOnChange, &JHybridControlSegmentedSpec::setOnChange);
       clazz.registerHybridConstructor(&JHybridControlSegmentedSpec::constructor);
     });
@@ -100,6 +101,15 @@ namespace margelo::nitro::nitrorouter {
   void JHybridControlSegmentedSpec::setDisabled(jboolean disabled) {
     static const auto __method = CxxPart::getClass()->getNonvirtualMethod<void(jboolean /* disabled */)>("setDisabled");
     __method(_javaPart, CxxPart::getClass(), disabled);
+  }
+  jdouble JHybridControlSegmentedSpec::getTintColor() {
+    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jdouble()>("getTintColor");
+    auto __result = __method(_javaPart, CxxPart::getClass());
+    return __result;
+  }
+  void JHybridControlSegmentedSpec::setTintColor(jdouble tintColor) {
+    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<void(jdouble /* tintColor */)>("setTintColor");
+    __method(_javaPart, CxxPart::getClass(), tintColor);
   }
   jni::local_ref<JOptional<JCallback<margelo::nitro::nitrorouter::JCallback_void_double::JavaPart>>> JHybridControlSegmentedSpec::getOnChange() {
     static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jni::local_ref<JOptional<JCallback<margelo::nitro::nitrorouter::JCallback_void_double::JavaPart>>>()>("getOnChange");

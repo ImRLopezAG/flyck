@@ -84,6 +84,8 @@ private constructor(private val hosted: HostedContent, private val button: Mater
     set(value) { field = value; needsUpdate = true }
   override var loading: Boolean = false
     set(value) { field = value; needsUpdate = true }
+  override var tintColor: Double = -1.0
+    set(value) { field = value; needsUpdate = true }
   override var menu: Array<ControlMenuAction> = emptyArray()
     set(value) { field = value; needsUpdate = true }
   override var onPress: com.margelo.nitro.core.Callback<() -> Unit>? = null
@@ -111,7 +113,7 @@ private constructor(private val hosted: HostedContent, private val button: Mater
       "large" -> 16f
       else -> 14f
     }
-    applyVariant(button, variant, role)
+    applyVariant(button, variant, role, themeTint(tintColor))
     hosted.invalidate()
   }
 
@@ -122,12 +124,15 @@ private constructor(private val hosted: HostedContent, private val button: Mater
   }
 }
 
+/** The theme's tint from its 0xRRGGBBAA number as ARGB, or null for Material's own primary. */
+internal fun themeTint(rgba: Double): Int? = if (rgba < 0) null else ViewState.colorToArgb(rgba)
+
 /** Material's look for each variant, set on the one button so its listeners survive the change. */
-private fun applyVariant(button: MaterialButton, variant: String, role: String) {
+private fun applyVariant(button: MaterialButton, variant: String, role: String, tint: Int?) {
   val typed = android.util.TypedValue()
   val theme = button.context.theme
   fun color(id: Int) = if (theme.resolveAttribute(id, typed, true)) typed.data else Color.BLACK
-  val primary = color(androidx.appcompat.R.attr.colorPrimary)
+  val primary = tint ?: color(androidx.appcompat.R.attr.colorPrimary)
   val onPrimary = color(com.google.android.material.R.attr.colorOnPrimary)
   val accent = if (role == "destructive") color(androidx.appcompat.R.attr.colorError) else primary
   when (variant) {
@@ -216,6 +221,8 @@ private constructor(private val hosted: HostedContent, private val group: Materi
     set(value) { field = value; needsUpdate = true }
   override var disabled: Boolean = false
     set(value) { field = value; needsUpdate = true }
+  override var tintColor: Double = -1.0
+    set(value) { field = value; needsUpdate = true }
   override var onChange: com.margelo.nitro.core.Callback<(index: Double) -> Unit>? = null
 
   override fun afterUpdate() {
@@ -237,6 +244,15 @@ private constructor(private val hosted: HostedContent, private val group: Materi
     val index = selectedIndex.toInt()
     if (index in segments.indices) group.check(index + 1) else group.clearChecked()
     for (child in 0 until group.childCount) group.getChildAt(child).isEnabled = !disabled
+    themeTint(tintColor)?.let { tint ->
+      // Checked segments fill with the tint; the others keep Material's outlined look.
+      val checked = intArrayOf(android.R.attr.state_checked)
+      for (child in 0 until group.childCount) {
+        val button = group.getChildAt(child) as MaterialButton
+        button.backgroundTintList = ColorStateList(arrayOf(checked, intArrayOf()), intArrayOf(tint, Color.TRANSPARENT))
+        button.setTextColor(ColorStateList(arrayOf(checked, intArrayOf()), intArrayOf(Color.WHITE, tint)))
+      }
+    }
     applying = false
   }
 

@@ -35,6 +35,7 @@ import {
   type NativeState,
 } from "./reconciler";
 import { dispatchFromRouter, ScreenContext, useScreenPrevention, type NativePreventRemove } from "./screenEvents";
+import { useOptionalTheme } from "../theme/useTheme";
 import { ScreenOptionsContext, screenOptions, showsSlotDefault, slotDefaultOptions } from "./screenOptions";
 
 /** Exported by nitro-ui-navigation only with the #933 patch; without it nothing is prevented natively. */
@@ -161,6 +162,8 @@ export function OutletStack({
   // Options follow the tree, so a screen whose matches commit after it mounts, as a tab's first
   // screen on its first selection, gets its route's options.
   const { snapshot } = useOutlets();
+  // The options read it, so a colour scheme change gives every screen the scheme's colours.
+  const theme = useOptionalTheme();
   const [root] = useState(() => router.outlets.snapshot().outlets[outlet]![0]!.nativeKey);
   const component = useMemo(
     () =>
@@ -177,7 +180,7 @@ export function OutletStack({
         component={component}
         initialParams={{ [NATIVE_KEY_PARAM]: root }}
         options={({ route }: { route: { params?: object } }) =>
-          screenOptions(router, outlet, layoutId, findEntry(snapshot, nativeKeyOf(route.params))) as never
+          screenOptions(router, outlet, layoutId, findEntry(snapshot, nativeKeyOf(route.params)), theme) as never
         }
       />
     </Navigator.Navigator>

@@ -91,6 +91,8 @@ namespace margelo::nitro::nitrorouter {
     void setDisabled(jboolean disabled);
     jboolean getLoading();
     void setLoading(jboolean loading);
+    jdouble getTintColor();
+    void setTintColor(jdouble tintColor);
     jni::local_ref<jni::JArrayClass<JControlMenuAction>> getMenu();
     void setMenu(const jni::local_ref<jni::JArrayClass<JControlMenuAction>>& menu);
     jni::local_ref<JOptional<JCallback<margelo::nitro::nitrorouter::JCallback_void::JavaPart>>> getOnPress();

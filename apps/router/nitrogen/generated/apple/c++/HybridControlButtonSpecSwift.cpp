@@ -82,6 +82,14 @@ namespace margelo::nitro::nitrorouter {
     return _swiftPart.setLoading(loading);
   }
 
+  double HybridControlButtonSpecSwift::getTintColor() {
+    return _swiftPart.getTintColor();
+  }
+
+  void HybridControlButtonSpecSwift::setTintColor(double tintColor) {
+    return _swiftPart.setTintColor(tintColor);
+  }
+
   swift::Array<::NitroRouter::ControlMenuAction> HybridControlButtonSpecSwift::getMenu() {
     return _swiftPart.getMenu();
   }
@@ -144,6 +152,7 @@ namespace margelo::nitro::nitrorouter {
       clazz.registerHybridProperty("variant", &HybridControlButtonSpecSwift::getVariant, &HybridControlButtonSpecSwift::setVariant);
       clazz.registerHybridProperty("disabled", &HybridControlButtonSpecSwift::getDisabled, &HybridControlButtonSpecSwift::setDisabled);
       clazz.registerHybridProperty("loading", &HybridControlButtonSpecSwift::getLoading, &HybridControlButtonSpecSwift::setLoading);
+      clazz.registerHybridProperty("tintColor", &HybridControlButtonSpecSwift::getTintColor, &HybridControlButtonSpecSwift::setTintColor);
       clazz.registerHybridProperty("menu", &HybridControlButtonSpecSwift::getMenu, &HybridControlButtonSpecSwift::setMenu);
       clazz.registerHybridProperty("onPress", &HybridControlButtonSpecSwift::getOnPress, &HybridControlButtonSpecSwift::setOnPress);
       clazz.registerHybridProperty("onPressIn", &HybridControlButtonSpecSwift::getOnPressIn, &HybridControlButtonSpecSwift::setOnPressIn);

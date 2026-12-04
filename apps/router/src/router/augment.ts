@@ -10,7 +10,9 @@ import type { ComponentType, ReactNode } from "react";
 import type { AppState } from "../state/appState";
 import type { AnyMiddleware } from "../middleware/createMiddleware";
 import type { BarItemScreenOptions, SystemBarScreenOptions } from "../native/screenOptions";
+import type { Theme } from "../theme/defineTheme";
 import type { RouteLink } from "./Link";
+import type { Register } from "./register";
 import type {
   UseLoaderDataRoute,
   UseLoaderDepsRoute,
@@ -73,10 +75,21 @@ export type NavigatorAboveId<TId extends string> =
 export type OwnNavigator<TId> = TId extends keyof RouteNavigators ? RouteNavigators[TId] : "stack";
 
 /** What a `screen` function receives. `loaderData` is undefined while a pushed screen is pending. */
-export interface ScreenOptionsArgs<TParams, TLoaderData> {
+export interface ScreenOptionsArgs<TParams, TLoaderData> extends ThemeOptionsArgs {
   params: TParams;
   loaderData: TLoaderData | undefined;
 }
+
+/** What every route option function receives: the theme for the colour scheme shown now. */
+export interface ThemeOptionsArgs {
+  /** The app's `src/theme.ts` theme; undefined when the app defines none. */
+  theme: Register extends { theme: unknown } ? Theme : Theme | undefined;
+}
+
+/** A layout's `screenOptions`: an object, or a function of the theme. */
+export type LayoutScreenOptions<TNavigator extends keyof NavigatorScreenOptions> =
+  | NavigatorScreenOptions[TNavigator]
+  | ((args: ThemeOptionsArgs) => NavigatorScreenOptions[TNavigator]);
 
 export type RouteScreenOptions<TNavigator extends keyof NavigatorScreenOptions, TParams, TLoaderData> =
   | NavigatorScreenOptions[TNavigator]
@@ -200,8 +213,8 @@ declare module "@tanstack/router-core" {
       ResolveAllParamsFromParent<TParentRoute, TParams>,
       ResolveLoaderData<TLoaderFn>
     >;
-    /** Defaults for every child screen of this layout, typed for its own navigator. */
-    screenOptions?: NavigatorScreenOptions[OwnNavigator<TId>];
+    /** Defaults for every child screen of this layout, typed for its own navigator: an object, or a function of the theme. */
+    screenOptions?: LayoutScreenOptions<OwnNavigator<TId>>;
   }
 
   export interface RootRouteOptionsExtensions {

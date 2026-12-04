@@ -6,6 +6,8 @@ import type { OutletEntry } from "../history/outletHistory";
 import { isNotFound, MatchContext, RouterContext, type MatchScope } from "../router/context";
 import type { AnyNitroRouter } from "../router/createRouter";
 import { menuOf, runRouteAction, type MenuItem } from "../ui/action";
+import { getTheme } from "../theme/useTheme";
+import type { Theme } from "../theme/defineTheme";
 
 /**
  * Per-screen status bar and orientation, in React Navigation's names. A nested navigator's
@@ -111,10 +113,40 @@ const presentations: Record<Presentation, ScreenOptions> = {
 const RENDERED_OPTIONS = ["headerLeft", "headerRight", "headerTitle", "tabBarIcon"];
 
 type RouteScreenOptions = {
-  screen?: ScreenOptions | ((args: { params: unknown; loaderData: unknown }) => ScreenOptions);
-  screenOptions?: ScreenOptions;
+  screen?:
+    | ScreenOptions
+    | ((args: { params: unknown; loaderData: unknown; theme: Theme | undefined }) => ScreenOptions);
+  screenOptions?: ScreenOptions | ((args: { theme: Theme | undefined }) => ScreenOptions);
   presentation?: Presentation;
 };
+
+/**
+ * The theme's colours as native bar options, under every other option: the primary colour
+ * tints the bars, the card colour fills them, the text colour draws the title, and the
+ * background colour fills the screen. Without a theme the system's own colours stay.
+ */
+export function themeScreenOptions(theme: Theme | undefined = getTheme()): ScreenOptions {
+  if (theme === undefined) return {};
+  const { primary, card, text, background } = theme.colors;
+  return {
+    headerTintColor: primary,
+    headerBackgroundColor: card,
+    headerTitleColor: text,
+    contentBackgroundColor: background,
+    tabBarActiveTintColor: primary,
+    tabBarBackgroundColor: card,
+  };
+}
+
+/** A layout's `screenOptions`: its object, or what its function returns for the current theme. */
+export function layoutScreenOptions(
+  routes: Record<string, AnyRoute>,
+  layoutId: string | undefined,
+  theme: Theme | undefined = getTheme(),
+): ScreenOptions {
+  const options = optionsOf(routes, layoutId)?.screenOptions;
+  return typeof options === "function" ? options({ theme }) : (options ?? {});
+}
 
 const optionsOf = (routes: Record<string, AnyRoute>, id: string | undefined) =>
   (id === undefined ? undefined : routes[id]?.options) as RouteScreenOptions | undefined;
@@ -148,14 +180,15 @@ export function routeScreen(
   routes: Record<string, AnyRoute>,
   routeId: string | undefined,
   match?: AnyRouteMatch,
+  theme: Theme | undefined = getTheme(),
 ): ScreenOptions {
   const screen = optionsOf(routes, routeId)?.screen;
   if (typeof screen !== "function") return screen ?? {};
-  return screen({ params: match?.params ?? {}, loaderData: match?.loaderData });
+  return screen({ params: match?.params ?? {}, loaderData: match?.loaderData, theme });
 }
 
 /**
- * A screen's options, lowest to highest precedence: the router's `defaultScreenOptions`, its
+ * A screen's options, lowest to highest precedence: the theme's colours, the router's `defaultScreenOptions`, its
  * presentation, the navigator layout's `screenOptions`, then the leaf route's `screen`.
  * `useScreenOptions` applies over these.
  */
@@ -163,17 +196,24 @@ export function mergeScreenOptions(
   routes: Record<string, AnyRoute>,
   layoutId: string | undefined,
   matches: readonly AnyRouteMatch[],
-  options: { modal?: boolean | undefined; defaults?: ScreenOptions | undefined; router?: AnyRouter } = {},
+  options: {
+    modal?: boolean | undefined;
+    defaults?: ScreenOptions | undefined;
+    router?: AnyRouter;
+    theme?: Theme | undefined;
+  } = {},
 ): ScreenOptions {
   const leaf = matches.at(-1);
   const own = optionsOf(routes, leaf?.routeId)?.presentation ?? "card";
   // A redirect can present a card route as a modal.
   const presentation = options.modal === true && own === "card" ? "modal" : own;
+  const theme = "theme" in options ? options.theme : getTheme();
   const merged = {
+    ...themeScreenOptions(theme),
     ...options.defaults,
     ...presentations[presentation],
-    ...optionsOf(routes, layoutId)?.screenOptions,
-    ...routeScreen(routes, leaf?.routeId, leaf),
+    ...layoutScreenOptions(routes, layoutId, theme),
+    ...routeScreen(routes, leaf?.routeId, leaf, theme),
   };
   return inMatchScope(merged, { matches, routeId: leaf?.routeId }, options.router ?? null);
 }
@@ -210,6 +250,7 @@ export function screenOptions(
   outlet: string,
   layoutId: string | undefined,
   entry: OutletEntry | undefined,
+  theme: Theme | undefined = getTheme(),
 ) {
   if (entry?.host === true) return { headerShown: false };
   const matches = entry?.matches as readonly AnyRouteMatch[] | undefined;
@@ -218,6 +259,7 @@ export function screenOptions(
     modal: entry?.modal,
     defaults: router.defaultScreenOptions as ScreenOptions,
     router: router as unknown as AnyRouter,
+    theme,
   });
   return showsSlotDefault(router, outlet, entry) ? { ...options, headerShown: false } : options;
 }

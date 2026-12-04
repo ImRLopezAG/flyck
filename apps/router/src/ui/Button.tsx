@@ -2,7 +2,7 @@ import type { AnyRouter, RegisteredRouter } from "@tanstack/router-core";
 import type { SharedViewProps } from "nitro-ui-renderer";
 import type { ReactNode } from "react";
 import { useRouteActions, viewPropsOf, type RouteAction } from "./action";
-import { NativeButton } from "./base/controls";
+import { NativeButton, useControlTint } from "./base/controls";
 
 /** Props a button has on both platforms. */
 export interface ButtonOptions {
@@ -64,8 +64,10 @@ export function Button<TRouter extends AnyRouter = RegisteredRouter, const TTo e
   const merged = platformProps(props) as ButtonOptions & Record<string, unknown> & { variant?: string };
   const actions = useRouteActions(merged);
   const { title, icon, iconOnly, role, size, variant, disabled, loading } = merged;
+  const tintColor = useControlTint();
   return (
     <NativeButton
+      tintColor={tintColor}
       {...viewPropsOf(merged)}
       title={title ?? ""}
       icon={icon}

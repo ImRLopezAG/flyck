@@ -41,6 +41,7 @@ namespace margelo::nitro::nitrorouter {
       clazz.registerHybridProperty("variant", &JHybridControlButtonSpec::getVariant, &JHybridControlButtonSpec::setVariant);
       clazz.registerHybridProperty("disabled", &JHybridControlButtonSpec::getDisabled, &JHybridControlButtonSpec::setDisabled);
       clazz.registerHybridProperty("loading", &JHybridControlButtonSpec::getLoading, &JHybridControlButtonSpec::setLoading);
+      clazz.registerHybridProperty("tintColor", &JHybridControlButtonSpec::getTintColor, &JHybridControlButtonSpec::setTintColor);
       clazz.registerHybridProperty("menu", &JHybridControlButtonSpec::getMenu, &JHybridControlButtonSpec::setMenu);
       clazz.registerHybridProperty("onPress", &JHybridControlButtonSpec::getOnPress, &JHybridControlButtonSpec::setOnPress);
       clazz.registerHybridProperty("onPressIn", &JHybridControlButtonSpec::getOnPressIn, &JHybridControlButtonSpec::setOnPressIn);
@@ -156,6 +157,15 @@ namespace margelo::nitro::nitrorouter {
   void JHybridControlButtonSpec::setLoading(jboolean loading) {
     static const auto __method = CxxPart::getClass()->getNonvirtualMethod<void(jboolean /* loading */)>("setLoading");
     __method(_javaPart, CxxPart::getClass(), loading);
+  }
+  jdouble JHybridControlButtonSpec::getTintColor() {
+    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jdouble()>("getTintColor");
+    auto __result = __method(_javaPart, CxxPart::getClass());
+    return __result;
+  }
+  void JHybridControlButtonSpec::setTintColor(jdouble tintColor) {
+    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<void(jdouble /* tintColor */)>("setTintColor");
+    __method(_javaPart, CxxPart::getClass(), tintColor);
   }
   jni::local_ref<jni::JArrayClass<JControlMenuAction>> JHybridControlButtonSpec::getMenu() {
     static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jni::local_ref<jni::JArrayClass<JControlMenuAction>>()>("getMenu");

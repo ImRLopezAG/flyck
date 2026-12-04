@@ -79,6 +79,8 @@ namespace margelo::nitro::nitrorouter {
     void setSelectedIndex(jdouble selectedIndex);
     jboolean getDisabled();
     void setDisabled(jboolean disabled);
+    jdouble getTintColor();
+    void setTintColor(jdouble tintColor);
     jni::local_ref<JOptional<JCallback<margelo::nitro::nitrorouter::JCallback_void_double::JavaPart>>> getOnChange();
     void setOnChange(const jni::local_ref<JOptional<JCallback<margelo::nitro::nitrorouter::JCallback_void_double::JavaPart>>>& onChange);
 

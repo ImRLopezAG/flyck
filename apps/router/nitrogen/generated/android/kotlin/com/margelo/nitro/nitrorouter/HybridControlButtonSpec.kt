@@ -81,6 +81,12 @@ abstract class HybridControlButtonSpec: com.margelo.nitro.renderer.HybridViewSpe
   @get:Keep
   @set:DoNotStrip
   @set:Keep
+  abstract var tintColor: Double
+
+  @get:DoNotStrip
+  @get:Keep
+  @set:DoNotStrip
+  @set:Keep
   abstract var menu: Array<ControlMenuAction>
 
   @get:DoNotStrip

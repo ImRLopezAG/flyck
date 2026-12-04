@@ -1,7 +1,7 @@
 import type { SharedViewProps } from "nitro-ui-renderer";
 import type { ReactNode } from "react";
 import { viewPropsOf } from "./action";
-import { NativeSegmented } from "./base/controls";
+import { NativeSegmented, useControlTint } from "./base/controls";
 
 /** Props for a {@link SegmentedControl}. */
 export interface SegmentedControlProps extends Omit<SharedViewProps, "children"> {
@@ -18,8 +18,10 @@ export interface SegmentedControlProps extends Omit<SharedViewProps, "children">
  */
 export function SegmentedControl(props: SegmentedControlProps): ReactNode {
   const { segments, selectedIndex, onChange, disabled } = props;
+  const tintColor = useControlTint();
   return (
     <NativeSegmented
+      tintColor={tintColor}
       {...viewPropsOf(props as unknown as Record<string, unknown>)}
       segments={segments as string[]}
       selectedIndex={selectedIndex}

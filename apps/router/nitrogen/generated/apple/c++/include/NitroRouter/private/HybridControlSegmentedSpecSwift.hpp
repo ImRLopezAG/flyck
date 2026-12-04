@@ -62,6 +62,8 @@ namespace margelo::nitro::nitrorouter {
     void setSelectedIndex(double selectedIndex);
     bool getDisabled();
     void setDisabled(bool disabled);
+    double getTintColor();
+    void setTintColor(double tintColor);
     swift::Optional<Callback<void(double)>> getOnChange();
     void setOnChange(const swift::Optional<Callback<void(double)>>& onChange);
     // Methods

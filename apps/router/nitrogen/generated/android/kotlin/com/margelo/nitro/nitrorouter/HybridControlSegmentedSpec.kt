@@ -51,6 +51,12 @@ abstract class HybridControlSegmentedSpec: com.margelo.nitro.renderer.HybridView
   @get:Keep
   @set:DoNotStrip
   @set:Keep
+  abstract var tintColor: Double
+
+  @get:DoNotStrip
+  @get:Keep
+  @set:DoNotStrip
+  @set:Keep
   abstract var onChange: Callback<(index: Double) -> Unit>?
 
   // Methods

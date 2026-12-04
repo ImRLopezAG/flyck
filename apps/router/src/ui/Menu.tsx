@@ -2,7 +2,7 @@ import type { AnyRouter, RegisteredRouter } from "@tanstack/router-core";
 import type { SharedViewProps } from "nitro-ui-renderer";
 import { useMemo, type ReactNode } from "react";
 import { menuOf, useRouteActions, viewPropsOf, type MenuItem } from "./action";
-import { NativeButton } from "./base/controls";
+import { NativeButton, useControlTint } from "./base/controls";
 import { platformProps, type AndroidButtonOptions, type ButtonOptions, type IosButtonOptions } from "./Button";
 
 /** The items of a menu, each with its own typed target. */
@@ -33,8 +33,10 @@ export function Menu<
   const actions = useRouteActions(merged);
   const { title, icon, iconOnly, role, size, variant, disabled, loading, items } = merged;
   const menu = useMemo(() => menuOf(items), [items]);
+  const tintColor = useControlTint();
   return (
     <NativeButton
+      tintColor={tintColor}
       {...viewPropsOf(merged)}
       title={title ?? ""}
       icon={icon}

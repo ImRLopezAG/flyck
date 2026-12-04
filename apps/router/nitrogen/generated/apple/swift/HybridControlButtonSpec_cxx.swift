@@ -206,6 +206,15 @@ public final class HybridControlButtonSpec_cxx: HybridViewSpec_cxx {
     __implementation.loading = loading
   }
 
+  public final func getTintColor() -> Double {
+    let value = __implementation.tintColor
+    return value
+  }
+
+  public final func setTintColor(tintColor: Double) -> Void {
+    __implementation.tintColor = tintColor
+  }
+
   public final func getMenu() -> [ControlMenuAction] {
     let value = __implementation.menu
     return value

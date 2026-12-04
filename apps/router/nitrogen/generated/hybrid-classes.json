@@ -112,6 +112,20 @@
         },
         "language": "swift"
       }
+    },
+    "RouterTheme": {
+      "android": {
+        "implementation": {
+          "className": "HybridRouterTheme"
+        },
+        "language": "kotlin"
+      },
+      "apple": {
+        "implementation": {
+          "className": "HybridRouterTheme"
+        },
+        "language": "swift"
+      }
     }
   }
 }

@@ -161,6 +161,15 @@ public final class HybridControlSegmentedSpec_cxx: HybridViewSpec_cxx {
     __implementation.disabled = disabled
   }
 
+  public final func getTintColor() -> Double {
+    let value = __implementation.tintColor
+    return value
+  }
+
+  public final func setTintColor(tintColor: Double) -> Void {
+    __implementation.tintColor = tintColor
+  }
+
   public final func getOnChange() -> (margelo.nitro.nitrorouter.swift_bridge.Callback_void_double)? {
     let value = __implementation.onChange
     return value.map { $0.toCpp() }

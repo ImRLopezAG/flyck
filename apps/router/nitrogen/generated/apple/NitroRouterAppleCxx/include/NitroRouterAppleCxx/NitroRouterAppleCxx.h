@@ -73,6 +73,8 @@ namespace NitroRouter { class HybridRouterActivitySpec_cxx; }
 namespace NitroRouter { class AppShortcut; }
 // Forward declaration of `UserActivityOptions` to properly resolve imports.
 namespace NitroRouter { class UserActivityOptions; }
+// Forward declaration of `HybridRouterThemeSpec_cxx` to properly resolve imports.
+namespace NitroRouter { class HybridRouterThemeSpec_cxx; }
 #include <NitroModules/HybridObject.hpp>
 // Forward declaration of `HybridAppLifecycleSpecSwift` to properly resolve imports.
 namespace margelo::nitro::nitrorouter { class HybridAppLifecycleSpecSwift; }
@@ -98,6 +100,8 @@ namespace margelo::nitro::nitrorouter { class HybridIncomingUrlsSpecSwift; }
 namespace margelo::nitro::nitrorouter { class HybridNavigationStateSpecSwift; }
 // Forward declaration of `HybridRouterActivitySpecSwift` to properly resolve imports.
 namespace margelo::nitro::nitrorouter { class HybridRouterActivitySpecSwift; }
+// Forward declaration of `HybridRouterThemeSpecSwift` to properly resolve imports.
+namespace margelo::nitro::nitrorouter { class HybridRouterThemeSpecSwift; }
 
 namespace margelo::nitro::nitrorouter::swift_bridge {
   using std__shared_ptr_margelo__nitro__nitrorouter__HybridAppLifecycleSpec_ = std::shared_ptr<margelo::nitro::nitrorouter::HybridAppLifecycleSpecSwift>;
@@ -203,4 +207,11 @@ namespace margelo::nitro::nitrorouter::swift_bridge {
   }
   std__shared_ptr_margelo__nitro__nitrorouter__HybridRouterActivitySpec_ create_std__shared_ptr_margelo__nitro__nitrorouter__HybridRouterActivitySpec_(void* NON_NULL pointer);
   void* NON_NULL get_std__shared_ptr_margelo__nitro__nitrorouter__HybridRouterActivitySpec_(const std::shared_ptr<HybridObject>& value);
+  using std__shared_ptr_margelo__nitro__nitrorouter__HybridRouterThemeSpec_ = std::shared_ptr<margelo::nitro::nitrorouter::HybridRouterThemeSpecSwift>;
+  using std__weak_ptr_margelo__nitro__nitrorouter__HybridRouterThemeSpec_ = std::weak_ptr<margelo::nitro::nitrorouter::HybridRouterThemeSpecSwift>;
+  inline std__weak_ptr_margelo__nitro__nitrorouter__HybridRouterThemeSpec_ weakify_std__shared_ptr_margelo__nitro__nitrorouter__HybridRouterThemeSpec_(const std__shared_ptr_margelo__nitro__nitrorouter__HybridRouterThemeSpec_& value) {
+    return value;
+  }
+  std__shared_ptr_margelo__nitro__nitrorouter__HybridRouterThemeSpec_ create_std__shared_ptr_margelo__nitro__nitrorouter__HybridRouterThemeSpec_(void* NON_NULL pointer);
+  void* NON_NULL get_std__shared_ptr_margelo__nitro__nitrorouter__HybridRouterThemeSpec_(const std::shared_ptr<HybridObject>& value);
 } // namespace margelo::nitro::nitrorouter::swift_bridge

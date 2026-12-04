@@ -6,11 +6,10 @@ import type { RenderNavigator } from "../router/context";
 import type { AnyNitroRouter } from "../router/createRouter";
 import { useRouter } from "../router/hooks";
 import { OutletStack, SyncedContainer, useOutlets } from "./OutletStack";
-import { inMatchScope, routeScreen } from "./screenOptions";
+import { useOptionalTheme } from "../theme/useTheme";
+import { inMatchScope, layoutScreenOptions, routeScreen, themeScreenOptions } from "./screenOptions";
 
 const Tabs = createBottomTabNavigator();
-
-type TabRouteOptions = { screen?: ScreenOptions; screenOptions?: ScreenOptions };
 
 /**
  * A tabs layout's tab navigator. Each tab is named by its route id and shows the tab's own
@@ -22,11 +21,16 @@ function TabsNavigator({ layoutId, tabs, depth }: { layoutId: string; tabs: read
   // The tab navigator mounts on the tab the router focuses; later switches go through the reconciler.
   const [initial] = useState(() => (tabs.includes(snapshot.focused) ? snapshot.focused : tabs[0]));
   const routes = router.routesById as Record<string, AnyRoute>;
-  const layoutOptions = (routes[layoutId]?.options as TabRouteOptions | undefined)?.screenOptions;
+  // Re-rendered on a colour scheme change, so the tab bar takes the scheme's colours.
+  const theme = useOptionalTheme();
+  const layoutOptions: ScreenOptions = {
+    ...themeScreenOptions(theme),
+    ...layoutScreenOptions(routes, layoutId, theme),
+  };
   const tabOptions = (tab: string) => {
     const matches = snapshot.outlets[tab]?.at(-1)?.matches as readonly AnyRouteMatch[] | undefined;
     const match = matches?.find((candidate) => candidate.routeId === tab);
-    return inMatchScope(routeScreen(routes, tab, match), { matches, routeId: tab });
+    return inMatchScope(routeScreen(routes, tab, match, theme), { matches, routeId: tab });
   };
   const screens = useMemo(
     () =>

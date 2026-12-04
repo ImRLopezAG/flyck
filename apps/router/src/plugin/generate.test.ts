@@ -41,6 +41,14 @@ describe("route tree generation", () => {
     expect(register.trim()).toBe("router: Awaited<ReturnType<typeof getRouter>>");
   });
 
+  test("the footer registers src/theme.ts when the app has one", async () => {
+    writeFileSync(join(root, "src/theme.ts"), "export default {};\n");
+    await createRouteGenerator(root, defaultOptions).run();
+    expect(tree()).toContain("import type theme from './theme'");
+    const register = tree().match(/interface Register \{([^}]*)\}/)![1]!;
+    expect(register).toContain("theme: typeof theme");
+  });
+
   test("the footer maps each layout route to its navigator", async () => {
     await createRouteGenerator(root, defaultOptions).run();
     expect(tree()).toMatch(/interface RouteNavigators \{\s*'\/_tabs': 'tabs'\s*'\/_tabs\/': 'stack'\s*\}/);

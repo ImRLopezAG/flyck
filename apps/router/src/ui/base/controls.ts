@@ -1,5 +1,6 @@
 import { NitroModules } from "nitro-core";
-import { registerView, viewPropsSetters, type SharedViewProps } from "nitro-ui-renderer";
+import { processColor, registerView, viewPropsSetters, type SharedViewProps } from "nitro-ui-renderer";
+import { useOptionalTheme } from "../../theme/useTheme";
 import type {
   ControlButton,
   ControlContextMenu,
@@ -17,6 +18,7 @@ export interface NativeButtonProps extends SharedViewProps {
   variant: string;
   disabled: boolean;
   loading: boolean;
+  tintColor: number;
   menu: ControlMenuAction[];
   onPress: () => void;
   onPressIn: () => void;
@@ -36,6 +38,7 @@ export interface NativeSegmentedProps extends SharedViewProps {
   segments: string[];
   selectedIndex: number;
   disabled: boolean;
+  tintColor: number;
   onChange: (index: number) => void;
 }
 
@@ -45,6 +48,12 @@ declare module "nitro-ui-renderer" {
     NitroRouterContextMenu: { view: ControlContextMenu; props: NativeContextMenuProps };
     NitroRouterSegmented: { view: ControlSegmented; props: NativeSegmentedProps };
   }
+}
+
+/** The theme's primary colour as the controls' tint, or -1 for the platform's own accent. */
+export function useControlTint(): number {
+  const primary = useOptionalTheme()?.colors.primary;
+  return primary === undefined ? -1 : processColor(primary);
 }
 
 // What nitrogen's generated binding does; importing that CommonJS file would bundle it into dist.
@@ -73,6 +82,7 @@ export const NativeButton = registerView("NitroRouterButton", () => create<Contr
     "variant",
     "disabled",
     "loading",
+    "tintColor",
     "menu",
     "onPress",
     "onPressIn",
@@ -92,6 +102,6 @@ export const NativeSegmented = registerView(
   () => create<ControlSegmented>("ControlSegmented"),
   {
     ...viewPropsSetters,
-    ...setters<NativeSegmentedProps>(["segments", "selectedIndex", "disabled", "onChange"]),
+    ...setters<NativeSegmentedProps>(["segments", "selectedIndex", "disabled", "tintColor", "onChange"]),
   } as never,
 );

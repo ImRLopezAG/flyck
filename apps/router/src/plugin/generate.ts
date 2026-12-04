@@ -5,6 +5,7 @@ import { getConfig, type GeneratorEvent } from "@tanstack/router-generator";
 import type { CatalogRoute } from "../devtools/protocol";
 import { publishCatalog } from "./devtools/catalog";
 import { routeTreeFooter, type VariantChecks } from "./footer";
+import { themeFile } from "./theme";
 import { generatorFs, importsFromRoutes, quietGenerator, syncMirror } from "./generatorFiles";
 import { posixRelative, withoutExtension } from "./paths";
 import { navigatorMap, type NavigatorMap } from "./navigatorMap";
@@ -116,6 +117,12 @@ export function createRouteGenerator(root: string, options: RouterPluginOptions)
   let navigators: NavigatorMap = new Map();
   let variants: VariantChecks = { imports: [], members: [] };
   let slots: string[] = [];
+  const themeImport = () => {
+    const file = themeFile(root);
+    if (file === undefined) return undefined;
+    const path = relative(treeDirectory, file);
+    return path.startsWith(".") ? path : `./${path}`;
+  };
   const config = getConfig(
     {
       routesDirectory: mirror,
@@ -123,7 +130,7 @@ export function createRouteGenerator(root: string, options: RouterPluginOptions)
       routeFileIgnorePrefix: options.routeFileIgnorePrefix,
       // Without TanStack's `@ts-nocheck`, a disagreement between platform variants is a type error.
       routeTreeFileHeader: ["/* eslint-disable */", "// noinspection JSUnusedGlobalSymbols"],
-      routeTreeFileFooter: () => routeTreeFooter(options.routerEntry, navigators, variants, slots),
+      routeTreeFileFooter: () => routeTreeFooter(options.routerEntry, navigators, variants, slots, themeImport()),
     },
     root,
   );

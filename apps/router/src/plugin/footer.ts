@@ -12,13 +12,15 @@ export interface VariantChecks {
 /**
  * The lines appended to the generated tree: the router type from the app's `getRouter`, which
  * navigator each layout route renders, so links, hooks and screen options are typed, and the
- * check that each route's `.ios` and `.android` files agree.
+ * check that each route's `.ios` and `.android` files agree. With `themeEntry`, the app's
+ * `src/theme.ts` is registered too, so `useTheme().tokens` is typed.
  */
 export function routeTreeFooter(
   routerEntry: string,
   navigators: NavigatorMap,
   variants: VariantChecks = { imports: [], members: [] },
   slots: string[] = [],
+  themeEntry?: string,
 ): string[] {
   const entries = [...navigators].sort(([a], [b]) => a.localeCompare(b));
   const variantLines =
@@ -26,10 +28,12 @@ export function routeTreeFooter(
   return [
     `import type { getRouter } from '${importPath(routerEntry)}'`,
     ...(variants.members.length === 0 ? [] : [`import type { VariantsAgree } from 'nitro-router'`]),
+    ...(themeEntry === undefined ? [] : [`import type theme from '${importPath(themeEntry)}'`]),
     ...variants.imports,
     `declare module 'nitro-router' {`,
     `  interface Register {`,
     `    router: Awaited<ReturnType<typeof getRouter>>`,
+    ...(themeEntry === undefined ? [] : [`    theme: typeof theme`]),
     `  }`,
     `  interface RouteNavigators {`,
     ...entries.map(([id, navigator]) => `    '${id}': '${navigator}'`),

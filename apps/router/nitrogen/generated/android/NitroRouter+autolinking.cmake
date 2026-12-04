@@ -30,6 +30,7 @@ target_sources(NitroRouter PRIVATE
   "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JHybridIncomingUrlsSpec.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JHybridNavigationStateSpec.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JHybridRouterActivitySpec.cpp"
+  "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JHybridRouterThemeSpec.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JIncomingUrl.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JSavedNavigationState.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JUrlSubscription.cpp"

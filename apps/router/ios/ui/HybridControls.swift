@@ -13,6 +13,12 @@ func controlMenu(_ actions: [ControlMenuAction], select: @escaping (Int) -> Void
   })
 }
 
+/// The theme's tint from its 0xRRGGBBAA number, or `nil` for the system tint.
+func themeTint(_ rgba: Double) -> UIColor? {
+  guard rgba >= 0, let value = UInt32(exactly: rgba) else { return nil }
+  return UIColor(rgba: value)
+}
+
 /// Calls a JavaScript callback from a UIKit event, reporting what it throws.
 func report(_ call: () throws -> Void) {
   do { try call() } catch { UIErrorHandler.report(error) }
@@ -62,6 +68,7 @@ final class HybridControlButton: HybridControlButtonSpec {
   var variant = "" { didSet { needsUpdate = true } }
   var disabled = false { didSet { needsUpdate = true } }
   var loading = false { didSet { needsUpdate = true } }
+  var tintColor = -1.0 { didSet { needsUpdate = true } }
   var menu: [ControlMenuAction] = [] { didSet { needsUpdate = true } }
   var onPress: (any Callback<(), Void>)?
   var onPressIn: (any Callback<(), Void>)?
@@ -83,6 +90,7 @@ final class HybridControlButton: HybridControlButtonSpec {
     }
     if role == "destructive" { configuration.baseForegroundColor = .systemRed }
     button.configuration = configuration
+    button.tintColor = themeTint(tintColor)
     button.isEnabled = !disabled && !loading
     button.accessibilityLabel = title
     button.menu = menu.isEmpty ? nil : controlMenu(menu) { [weak self] index in
@@ -176,6 +184,7 @@ final class HybridControlSegmented: HybridControlSegmentedSpec {
   var segments: [String] = [] { didSet { needsUpdate = true } }
   var selectedIndex = 0.0 { didSet { needsUpdate = true } }
   var disabled = false { didSet { needsUpdate = true } }
+  var tintColor = -1.0 { didSet { needsUpdate = true } }
   var onChange: (any Callback<(Double), Void>)?
 
   func afterUpdate() throws {
@@ -188,5 +197,8 @@ final class HybridControlSegmented: HybridControlSegmentedSpec {
     }
     control.selectedSegmentIndex = segments.indices.contains(Int(selectedIndex)) ? Int(selectedIndex) : UISegmentedControl.noSegment
     control.isEnabled = !disabled
+    control.selectedSegmentTintColor = themeTint(tintColor)
+    let selectedText: [NSAttributedString.Key: Any]? = control.selectedSegmentTintColor == nil ? nil : [.foregroundColor: UIColor.white]
+    control.setTitleTextAttributes(selectedText, for: .selected)
   }
 }

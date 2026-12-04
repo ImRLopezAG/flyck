@@ -22,6 +22,7 @@ public protocol HybridControlButtonSpec_protocol: HybridControlButtonSpec_base, 
   var variant: String { get set }
   var disabled: Bool { get set }
   var loading: Bool { get set }
+  var tintColor: Double { get set }
   var menu: [ControlMenuAction] { get set }
   var onPress: (any Callback<(), Void>)? { get set }
   var onPressIn: (any Callback<(), Void>)? { get set }

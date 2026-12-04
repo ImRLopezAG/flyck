@@ -34,6 +34,8 @@ export declare class ControlButton extends View {
   variant: string;
   disabled: boolean;
   loading: boolean;
+  /** The accent colour as 0xRRGGBBAA, from the app theme's primary; -1 for the platform's own. */
+  tintColor: number;
   menu: ControlMenuAction[];
   onPress?: () => void;
   /** Called on touch-down, before the press is released. */
@@ -61,5 +63,7 @@ export declare class ControlSegmented extends View {
   segments: string[];
   selectedIndex: number;
   disabled: boolean;
+  /** The accent colour as 0xRRGGBBAA, from the app theme's primary; -1 for the platform's own. */
+  tintColor: number;
   onChange?: (index: number) => void;
 }

@@ -7,12 +7,16 @@ import { slots } from "virtual:nitro-router/slots";
 import { splash } from "virtual:nitro-router/splash";
 import { prefixes } from "virtual:nitro-router/linking";
 import { focusManager } from "virtual:nitro-router/query";
+import { platform, theme } from "virtual:nitro-router/theme";
+import { Platform } from "nitro-ui-core";
 import { setIncomingUrlSource, setSourceToken } from "../linking/linking";
 import { createNativeLinking } from "../linking/native";
 import { setQueryFocusManager } from "../state/focusManager";
 import { createNativeAppState } from "../state/native";
 import { createNativeNavigationState } from "../restore/native";
 import { setNavigationStateStore } from "../restore/snapshot";
+import { createNativeThemeHost } from "../theme/native";
+import { registerTheme } from "../theme/useTheme";
 import { setWindowOpener } from "../window/openWindow";
 import { Root } from "./Root";
 
@@ -24,6 +28,8 @@ const nativeAppState = createNativeAppState();
 setWindowOpener(nativeAppState === undefined ? undefined : (href) => nativeAppState.openWindow(href));
 setNavigationStateStore(createNativeNavigationState());
 setQueryFocusManager(focusManager);
+// Before the router, so route option functions and the first screens get the stored colour scheme.
+if (theme !== undefined) registerTheme(theme, platform ?? Platform.OS, createNativeThemeHost());
 
 Application.registerRoot((scene) => {
   nativeAppState?.connectWindow();

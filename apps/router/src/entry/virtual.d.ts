@@ -24,3 +24,10 @@ declare module "virtual:nitro-router/query" {
   /** TanStack Query's `focusManager` when the app can resolve `@tanstack/query-core`. */
   export const focusManager: import("../state/focusManager").QueryFocusManager | undefined;
 }
+
+declare module "virtual:nitro-router/theme" {
+  /** The default export of the app's `src/theme.ts`, or `undefined` when it has none. */
+  export const theme: import("../theme/defineTheme").ThemeDefinition<unknown> | undefined;
+  /** The platform the build is for; undefined in tooling builds. */
+  export const platform: "ios" | "android" | undefined;
+}

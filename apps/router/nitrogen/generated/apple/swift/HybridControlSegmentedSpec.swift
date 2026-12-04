@@ -17,6 +17,7 @@ public protocol HybridControlSegmentedSpec_protocol: HybridControlSegmentedSpec_
   var segments: [String] { get set }
   var selectedIndex: Double { get set }
   var disabled: Bool { get set }
+  var tintColor: Double { get set }
   var onChange: (any Callback<(/* index */ Double), Void>)? { get set }
 
   // Methods

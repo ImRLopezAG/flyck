@@ -19,6 +19,7 @@
 #include <NitroRouter/private/JCallback_void_IncomingUrl.hpp>
 #include <NitroRouter/private/JHybridNavigationStateSpec.hpp>
 #include <NitroRouter/private/JHybridRouterActivitySpec.hpp>
+#include <NitroRouter/private/JHybridRouterThemeSpec.hpp>
 
 namespace margelo::nitro::nitrorouter {
   void registerAllNatives() {
@@ -34,6 +35,7 @@ namespace margelo::nitro::nitrorouter {
     margelo::nitro::nitrorouter::JCallback_void_IncomingUrl::registerNatives();
     margelo::nitro::nitrorouter::JHybridNavigationStateSpec::CxxPart::registerNatives();
     margelo::nitro::nitrorouter::JHybridRouterActivitySpec::CxxPart::registerNatives();
+    margelo::nitro::nitrorouter::JHybridRouterThemeSpec::CxxPart::registerNatives();
 
     HybridClassRegistry::registerHybridClass("nitrorouter.AppLifecycle", JHybridAppLifecycleSpec::Class::get());
     HybridClassRegistry::registerHybridClass("nitrorouter.ControlButton", JHybridControlButtonSpec::Class::get());
@@ -43,5 +45,6 @@ namespace margelo::nitro::nitrorouter {
     HybridClassRegistry::registerHybridClass("nitrorouter.IncomingUrls", JHybridIncomingUrlsSpec::Class::get());
     HybridClassRegistry::registerHybridClass("nitrorouter.NavigationState", JHybridNavigationStateSpec::Class::get());
     HybridClassRegistry::registerHybridClass("nitrorouter.RouterActivity", JHybridRouterActivitySpec::Class::get());
+    HybridClassRegistry::registerHybridClass("nitrorouter.RouterTheme", JHybridRouterThemeSpec::Class::get());
   }
 }

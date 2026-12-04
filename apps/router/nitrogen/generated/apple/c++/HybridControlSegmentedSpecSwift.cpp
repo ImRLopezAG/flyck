@@ -42,6 +42,14 @@ namespace margelo::nitro::nitrorouter {
     return _swiftPart.setDisabled(disabled);
   }
 
+  double HybridControlSegmentedSpecSwift::getTintColor() {
+    return _swiftPart.getTintColor();
+  }
+
+  void HybridControlSegmentedSpecSwift::setTintColor(double tintColor) {
+    return _swiftPart.setTintColor(tintColor);
+  }
+
   swift::Optional<Callback<void(double)>> HybridControlSegmentedSpecSwift::getOnChange() {
     return _swiftPart.getOnChange();
   }
@@ -67,6 +75,7 @@ namespace margelo::nitro::nitrorouter {
       clazz.registerHybridProperty("segments", &HybridControlSegmentedSpecSwift::getSegments, &HybridControlSegmentedSpecSwift::setSegments);
       clazz.registerHybridProperty("selectedIndex", &HybridControlSegmentedSpecSwift::getSelectedIndex, &HybridControlSegmentedSpecSwift::setSelectedIndex);
       clazz.registerHybridProperty("disabled", &HybridControlSegmentedSpecSwift::getDisabled, &HybridControlSegmentedSpecSwift::setDisabled);
+      clazz.registerHybridProperty("tintColor", &HybridControlSegmentedSpecSwift::getTintColor, &HybridControlSegmentedSpecSwift::setTintColor);
       clazz.registerHybridProperty("onChange", &HybridControlSegmentedSpecSwift::getOnChange, &HybridControlSegmentedSpecSwift::setOnChange);
       clazz.registerHybridConstructor(&HybridControlSegmentedSpecSwift::constructor);
     });

@@ -72,6 +72,8 @@ namespace margelo::nitro::nitrorouter {
     void setDisabled(bool disabled);
     bool getLoading();
     void setLoading(bool loading);
+    double getTintColor();
+    void setTintColor(double tintColor);
     swift::Array<::NitroRouter::ControlMenuAction> getMenu();
     void setMenu(const swift::Array<::NitroRouter::ControlMenuAction>& menu);
     swift::Optional<Callback<void()>> getOnPress();

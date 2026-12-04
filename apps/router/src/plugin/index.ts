@@ -7,6 +7,7 @@ import { platformPlugin } from "./platform";
 import type { Platform } from "./scan";
 import { linkingPlugin } from "./linking";
 import { splashPlugin } from "./splash";
+import { themePlugin } from "./theme";
 import { platformImportGuard } from "./ui/platformImportGuard";
 import { stripPlatformProps } from "./ui/stripPlatformProps";
 import { queryPlugin, routerEntryPlugin } from "./virtualEntry";
@@ -56,6 +57,7 @@ export default function nitroRouter(context: DevtoolsPluginContext, input?: unkn
     routerEntryPlugin(context.root, options),
     routeTreePlugin(context.root, options),
     splashPlugin(context.root, options.splash),
+    themePlugin(context.root, context.platform),
     linkingPlugin(options.linking),
     queryPlugin(context.root),
   ];
