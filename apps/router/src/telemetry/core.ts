@@ -1,0 +1,67 @@
+import type { NavigationBreadcrumb, TelemetryEvent, TelemetryOptions, TelemetryProperties } from "./events";
+import { TelemetryQueue, type TelemetryStorage } from "./queue";
+import { randomId } from "./traces";
+export type * from "./events";
+export type { TelemetryStorage } from "./queue";
+
+export function createTelemetry(options: TelemetryOptions, storage: TelemetryStorage) {
+  const persisted = storage.getString("consent");
+  let consent = persisted === undefined ? options.consent === true : persisted === "true";
+  let online = true;
+  let routeId: string | undefined;
+  let traceId: string | undefined;
+  let userId: string | undefined;
+  const queue = new TelemetryQueue(storage, options.adapters, () => consent && online);
+  const breadcrumbs: NavigationBreadcrumb[] = [];
+  const record = (event: Omit<TelemetryEvent, "id" | "timestamp">) =>
+    queue.push({ id: randomId(16), timestamp: Date.now(), userId, ...event, routeId: event.routeId ?? routeId });
+  return {
+    record,
+    flush: () => queue.flush(),
+    setConsent(value: boolean) {
+      storage.set("consent", String(value));
+      consent = value;
+      if (value) void queue.flush();
+    },
+    setOnline(value: boolean) {
+      const reconnect = value && !online;
+      online = value;
+      if (reconnect) void queue.flush();
+    },
+    setRoute(value: string | undefined) {
+      routeId = value;
+    },
+    track(name: string, properties?: TelemetryProperties) {
+      record({ type: "event", name, properties });
+    },
+    identify(id: string) {
+      userId = id;
+      record({ type: "identify", name: "identify" });
+    },
+    navigation(crumb: NavigationBreadcrumb) {
+      routeId = crumb.routeId;
+      traceId = crumb.traceId;
+      breadcrumbs.push(crumb);
+      if (breadcrumbs.length > 20) breadcrumbs.shift();
+    },
+    captureError(
+      error: unknown,
+      context: { routeId?: string; traceId?: string; source: string; spans?: TelemetryEvent["spans"] },
+    ) {
+      record({
+        type: "error",
+        name: "error",
+        ...context,
+        traceId: context.traceId ?? traceId,
+        breadcrumbs: breadcrumbs.slice(),
+        properties: {
+          source: context.source,
+          message: error instanceof Error ? error.message : String(error),
+          stack: error instanceof Error ? error.stack : undefined,
+        },
+      });
+    },
+  };
+}
+
+export type TelemetryClient = ReturnType<typeof createTelemetry>;

@@ -1,0 +1,39 @@
+import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { rolldown } from "rolldown";
+import { afterEach, describe, expect, it } from "vite-plus/test";
+import { declaresTelemetry, telemetryPlugin } from "./telemetry";
+const roots: string[] = [];
+afterEach(() => {
+  for (const root of roots.splice(0)) rmSync(root, { recursive: true, force: true });
+});
+describe("telemetry plugin", () => {
+  it("removes telemetry, MMKV and adapter code when root has no telemetry", async () => {
+    const root = mkdtempSync(join(tmpdir(), "telemetry-off-"));
+    roots.push(root);
+    mkdirSync(join(root, "src/routes"), { recursive: true });
+    writeFileSync(join(root, "src/routes/__root.tsx"), "export const Route = createRootRoute({ component: App });");
+    writeFileSync(join(root, "main.ts"), 'import {telemetry} from "nitro-router/telemetry"; telemetry.track("hello");');
+    const bundle = await rolldown({ input: join(root, "main.ts"), plugins: [telemetryPlugin(root)] });
+    try {
+      const result = await bundle.generate({ format: "esm" });
+      const code = result.output
+        .filter((part) => part.type === "chunk")
+        .map((part) => part.code)
+        .join("\n");
+      expect(code).not.toMatch(/MMKV|TelemetryQueue|adapters|captureError|cold_start/);
+      expect(
+        result.output.filter((part) => part.type === "chunk").flatMap((part) => Object.keys(part.modules)),
+      ).toEqual(expect.arrayContaining(["\0nitro-router:telemetry-noop"]));
+    } finally {
+      await bundle.close();
+    }
+  });
+  it("keeps configured and computed options, ignoring comments", () => {
+    expect(declaresTelemetry("createRootRoute({ telemetry: { adapters: [] } })")).toBe(true);
+    expect(declaresTelemetry("createRootRoute({ ...options })")).toBe(true);
+    expect(declaresTelemetry("createRootRoute(options)")).toBe(true);
+    expect(declaresTelemetry("// telemetry is disabled\ncreateRootRoute({ component: App })")).toBe(false);
+  });
+});

@@ -1,0 +1,68 @@
+import { describe, expect, it } from "nitro-ui-harness";
+import { Text } from "nitro-ui-renderer";
+import { createRootRoute, createRoute } from "nitro-router";
+import { createTelemetry, type TelemetryEvent } from "../../../../apps/router/src/telemetry/index";
+import { renderRouter } from "nitro-router/testing";
+import { MMKV } from "nitro-mmkv";
+
+// Import the source entry so this isolated harness can enable telemetry independently of the lab app root.
+// This explicitly verifies native persistence, consent and route identity without a vendor SDK.
+describe("telemetry native queue", () => {
+  it("holds an offline queue across a client restart and sends after consent and reconnect", async () => {
+    const store = new MMKV({ id: "nitro-router.telemetry.harness" });
+    store.clearAll();
+    const events: TelemetryEvent[] = [];
+    const options = {
+      adapters: [
+        {
+          name: "harness",
+          send(batch: TelemetryEvent[]) {
+            events.push(...batch);
+          },
+        },
+      ],
+      consent: false,
+    };
+    const first = createTelemetry(options, store);
+    first.setOnline(false);
+    first.setRoute("/notes/$id");
+    first.track("offline");
+    first.setConsent(true);
+    await first.flush();
+    expect(events.length).toBe(0);
+    const restarted = createTelemetry(options, store);
+    restarted.setOnline(false);
+    restarted.setOnline(true);
+    await restarted.flush();
+    expect(events[0]?.routeId).toBe("/notes/$id");
+    store.clearAll();
+  });
+
+  it("emits a leaf view on blur using the pattern rather than the actual note id", async () => {
+    new MMKV({ id: "nitro-router.telemetry" }).clearAll();
+    const events: TelemetryEvent[] = [];
+    const root = createRootRoute({
+      telemetry: {
+        consent: true,
+        adapters: [
+          {
+            name: "harness",
+            send(batch) {
+              events.push(...batch);
+            },
+          },
+        ],
+      },
+    });
+    const note = createRoute({ getParentRoute: () => root, path: "notes/$id", component: () => <Text>Note</Text> });
+    const other = createRoute({ getParentRoute: () => root, path: "other", component: () => <Text>Other</Text> });
+    const app = await renderRouter({ routeTree: root.addChildren([note, other]), initialUrl: "/notes/42" });
+    await app.router.navigate({ to: "/other" } as never);
+    await app.settle();
+    app.setAppState("background");
+    await app.settle();
+    const view = events.find((event) => event.type === "screen_view");
+    expect(view?.routeId).toBe("/notes/$id");
+    expect(typeof view?.properties?.durationMs).toBe("number");
+  });
+});

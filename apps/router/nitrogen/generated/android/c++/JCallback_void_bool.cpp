@@ -17,25 +17,25 @@ namespace margelo::nitro::nitrorouter {
     return newInstance(callback);
   }
 
-  JNIRetainedValue<void>::Type JCallback_void_bool::JFunction_cxx::invoke(JNIRetainedValue<jboolean>::Type value) const {
+  JNIRetainedValue<void>::Type JCallback_void_bool::JFunction_cxx::invoke(JNIRetainedValue<jboolean>::Type online) const {
     static const auto __method = javaClassStatic()->getMethod<void(jboolean)>("call");
-    __method(self(), JNIRetainedValue<jboolean>::borrow(value));
+    __method(self(), JNIRetainedValue<jboolean>::borrow(online));
   }
 
   jni::local_ref<JCallback_void_bool::JavaPart> JCallback_void_bool::create(CallbackType callback) {
     return newObjectCxxArgs(std::move(callback));
   }
 
-  void JCallback_void_bool::callSync_cxx(jboolean value) {
-    return callSync(value);
+  void JCallback_void_bool::callSync_cxx(jboolean online) {
+    return callSync(online);
   }
 
-  jni::local_ref<JTypedPromise<void>> JCallback_void_bool::callAsync_cxx(jboolean value) {
-    return callAsync<JTypedPromise<void>>(value);
+  jni::local_ref<JTypedPromise<void>> JCallback_void_bool::callAsync_cxx(jboolean online) {
+    return callAsync<JTypedPromise<void>>(online);
   }
 
-  void JCallback_void_bool::callAndForget_cxx(jboolean value) {
-    callAndForget(value);
+  void JCallback_void_bool::callAndForget_cxx(jboolean online) {
+    callAndForget(online);
   }
 
   JCallback_void_bool::CallbackType JCallback_void_bool::fromKotlin(jni::alias_ref<JCallback<JavaPart>> callback) {

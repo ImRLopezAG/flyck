@@ -1,5 +1,6 @@
+import { instrumentationOf } from "./instrumentation";
 import type { AnyRoute, AnyRouteMatch, AnyRouter } from "@tanstack/router-core";
-import { createContext, createElement, useContext, type ComponentType, type ReactNode } from "react";
+import { Component, createContext, createElement, useContext, type ComponentType, type ReactNode } from "react";
 import { isNotFound, MatchContext, NavigatorContext } from "./context";
 import { useRouter, useRouterState } from "./hooks";
 
@@ -53,7 +54,14 @@ function renderMatch(router: AnyRouter, matches: readonly AnyRouteMatch[], index
     const component = closest(router, matches, index, "pendingComponent");
     return component ? createElement(component) : null;
   }
-  return own.component ? createElement(own.component) : createElement(Outlet);
+  if (!own.component) return createElement(Outlet);
+  return createElement(ScreenErrorBoundary, {
+    key: match.id,
+    router,
+    routeId: match.routeId,
+    fallback: closest(router, matches, index, "errorComponent"),
+    children: createElement(own.component),
+  });
 }
 
 /**
@@ -88,4 +96,36 @@ export function Outlet() {
   const navigator = parent === undefined ? undefined : renderNavigator?.(parent, depth);
   if (navigator !== undefined) return navigator;
   return <Matches matches={scope.matches} depth={depth + 1} />;
+}
+
+/** Reports render errors through the same route boundary that handles failed loaders. */
+class ScreenErrorBoundary extends Component<
+  {
+    router: AnyRouter;
+    routeId: string;
+    children: ReactNode;
+    fallback: RouteOptions["errorComponent"];
+  },
+  { failed: boolean; error?: unknown }
+> {
+  override state: { failed: boolean; error?: unknown } = { failed: false };
+  static getDerivedStateFromError(error: unknown) {
+    return { failed: true, error };
+  }
+  override componentDidCatch(error: unknown) {
+    instrumentationOf(this.props.router)?.captureError(error, this.props.routeId, "errorComponent");
+  }
+  override render() {
+    if (!this.state.failed) return this.props.children;
+    const fallback = this.props.fallback;
+    return fallback
+      ? createElement(fallback, {
+          error: this.state.error,
+          reset: () => {
+            this.setState({ failed: false });
+            void this.props.router.invalidate();
+          },
+        })
+      : null;
+  }
 }

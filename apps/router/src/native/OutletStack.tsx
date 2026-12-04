@@ -1,3 +1,4 @@
+import { instrumentationOf } from "../router/instrumentation";
 import type { AnyRouteMatch } from "@tanstack/router-core";
 import * as navigationModule from "nitro-ui-navigation";
 import {
@@ -246,6 +247,7 @@ export function SyncedContainer({
       probe.container = ref.current;
     }
     devtools.reportNative(state);
+    if (state !== undefined) instrumentationOf(router)?.nativeState();
     onNativeState?.(state);
   };
   return (

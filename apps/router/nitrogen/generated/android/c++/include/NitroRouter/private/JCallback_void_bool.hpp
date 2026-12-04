@@ -33,7 +33,7 @@ namespace margelo::nitro::nitrorouter {
     struct JFunction_cxx : jni::JavaClass<JFunction_cxx> {
       static constexpr auto kJavaDescriptor = "Lcom/margelo/nitro/nitrorouter/Callback_void_bool$Function_cxx;";
       static jni::local_ref<JFunction_cxx> create(jni::alias_ref<JCallback<JavaPart>> callback);
-      JNIRetainedValue<void>::Type invoke(JNIRetainedValue<jboolean>::Type value) const;
+      JNIRetainedValue<void>::Type invoke(JNIRetainedValue<jboolean>::Type online) const;
     };
 
   public:
@@ -43,9 +43,9 @@ namespace margelo::nitro::nitrorouter {
     static void registerNatives();
 
   private:
-    void callSync_cxx(jboolean value);
-    jni::local_ref<JTypedPromise<void>> callAsync_cxx(jboolean value);
-    void callAndForget_cxx(jboolean value);
+    void callSync_cxx(jboolean online);
+    jni::local_ref<JTypedPromise<void>> callAsync_cxx(jboolean online);
+    void callAndForget_cxx(jboolean online);
 
   private:
     friend HybridBase;

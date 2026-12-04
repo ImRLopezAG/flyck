@@ -1,0 +1,57 @@
+package com.margelo.nitro.nitrorouter
+
+import android.content.Context
+import android.net.ConnectivityManager
+import android.net.Network
+import android.net.NetworkCapabilities
+import android.os.Handler
+import android.os.Looper
+import android.os.Process
+import android.os.SystemClock
+import android.view.Choreographer
+import com.margelo.nitro.core.Callback
+import com.margelo.nitro.core.callAndForget
+import com.margelo.nitro.renderer.AndroidHost
+
+/** Native clock and reconnect events, instantiated only for enabled telemetry. */
+class HybridRouterTelemetry : HybridRouterTelemetrySpec() {
+  private var networkCallback: ConnectivityManager.NetworkCallback? = null
+  private var manager: ConnectivityManager? = null
+
+  override fun firstDraw(callback: Callback<(Double, Double) -> Unit>) {
+    if (drawn) return
+    drawn = true
+    val start = System.currentTimeMillis() - (SystemClock.elapsedRealtime() - Process.getStartElapsedRealtime())
+    Handler(Looper.getMainLooper()).post {
+      Choreographer.getInstance().postFrameCallback {
+        Choreographer.getInstance().postFrameCallback {
+          callback.callAndForget(System.currentTimeMillis().toDouble(), start.toDouble())
+        }
+      }
+    }
+  }
+
+  override fun observeConnectivity(callback: Callback<(Boolean) -> Unit>) {
+    val context = AndroidHost.context.applicationContext
+    val connectivity = context.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
+    manager = connectivity
+    fun online(): Boolean {
+      val capabilities = connectivity.getNetworkCapabilities(connectivity.activeNetwork) ?: return false
+      return capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) &&
+        capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)
+    }
+    val listener = object : ConnectivityManager.NetworkCallback() {
+      override fun onAvailable(network: Network) { callback.callAndForget(online()) }
+      override fun onLost(network: Network) { callback.callAndForget(online()) }
+      override fun onCapabilitiesChanged(network: Network, capabilities: NetworkCapabilities) { callback.callAndForget(online()) }
+    }
+    // Apps without ACCESS_NETWORK_STATE can still provide their monitor through setOnline.
+    try {
+      callback.callAndForget(online())
+      connectivity.registerDefaultNetworkCallback(listener)
+      networkCallback = listener
+    } catch (_: SecurityException) { callback.callAndForget(false) }
+  }
+
+  companion object { private var drawn = false }
+}

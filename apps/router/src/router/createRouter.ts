@@ -53,6 +53,7 @@ import { connectRouter } from "./runtime";
 import { DefaultError, DefaultNotFound, DefaultPending } from "./defaults";
 import type { NavigatorScreenOptions } from "./augment";
 import "./augment";
+import { connectInstrumentation } from "./instrumentation";
 
 /** Nitro UI apps have no web origin; router-core still needs one to resolve hrefs. */
 const APP_ORIGIN = "nitro://app";
@@ -257,6 +258,7 @@ export class Router<
       }
       return focusedFor.keys.has(nativeKey);
     };
+    const instrumentation = connectInstrumentation(this as unknown as AnyNitroRouter, slot);
     // Focus runs first, so a popped screen blurs before it leaves.
     const stopFocus = connectFocus(this as never, outlets, visible);
     const stopLifecycle = connectLifecycle(this as never, outlets, (outlet) => {
@@ -284,6 +286,7 @@ export class Router<
       void this.launched.then(() => this.openUrl(url, source === undefined || source === "link" ? {} : { source }));
     });
     this.disconnect = () => {
+      instrumentation?.dispose();
       stopIncoming?.();
       stopSnapshots?.();
       stopAppState();

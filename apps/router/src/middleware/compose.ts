@@ -4,29 +4,34 @@ import { runMiddleware, type AnyMiddleware } from "./createMiddleware";
 /** How one route's middleware chain ended, and how long it ran. */
 export interface MiddlewareTiming {
   durationMs: number;
+  navigationKey?: string;
   outcome: "next" | "redirect" | "error";
 }
 
-let observer: ((timing: MiddlewareTiming) => void) | undefined;
+const observers = new Set<(timing: MiddlewareTiming) => void>();
 
 /** Reports each middleware chain's timing to `next`, for the devtools; returns a function that stops. */
 export function observeMiddleware(next: (timing: MiddlewareTiming) => void) {
-  observer = next;
+  observers.add(next);
   return () => {
-    if (observer === next) observer = undefined;
+    observers.delete(next);
   };
 }
 
 /** Runs a route's middleware, reporting how it ended to the observer when there is one. */
 async function timedMiddleware(...args: Parameters<typeof runMiddleware>) {
-  if (observer === undefined) return runMiddleware(...args);
+  if (observers.size === 0) return runMiddleware(...args);
   const started = Date.now();
+  const navigationKey = (args[1].location as unknown as { state?: { __TSR_key?: string } }).state?.__TSR_key;
+  const report = (outcome: MiddlewareTiming["outcome"]) => {
+    for (const observer of observers) observer({ durationMs: Date.now() - started, outcome, navigationKey });
+  };
   try {
     const added = await runMiddleware(...args);
-    observer?.({ durationMs: Date.now() - started, outcome: "next" });
+    report("next");
     return added;
   } catch (error) {
-    observer?.({ durationMs: Date.now() - started, outcome: isRedirect(error) ? "redirect" : "error" });
+    report(isRedirect(error) ? "redirect" : "error");
     throw error;
   }
 }

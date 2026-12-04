@@ -97,6 +97,14 @@
     "./plugin/db": {
       "types": "./dist/plugin/db.d.ts",
       "import": "./dist/plugin/db.js"
+    },
+    "./telemetry": {
+      "types": "./dist/telemetry/index.d.ts",
+      "import": "./dist/telemetry/index.js"
+    },
+    "./plugin/telemetry": {
+      "types": "./dist/plugin/telemetry.d.ts",
+      "import": "./dist/plugin/telemetry.js"
     }
   },
   "scripts": {

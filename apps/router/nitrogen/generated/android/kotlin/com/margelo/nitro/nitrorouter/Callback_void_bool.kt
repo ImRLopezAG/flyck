@@ -16,9 +16,9 @@ import com.margelo.nitro.core.CxxCallback
 import com.margelo.nitro.core.callSync
 
 /**
- * The JNI representation of `Callback<(value: Boolean) -> Unit>`, for the JavaScript callback `(value: boolean) => void`.
+ * The JNI representation of `Callback<(online: Boolean) -> Unit>`, for the JavaScript callback `(online: boolean) => void`.
  * It holds a C++ `Callback<...>`, which calls either a JS function or a native function.
- * Use `Callback<(value: Boolean) -> Unit>` instead of this class in your code.
+ * Use `Callback<(online: Boolean) -> Unit>` instead of this class in your code.
  */
 @DoNotStrip
 @Keep
@@ -29,16 +29,16 @@ import com.margelo.nitro.core.callSync
   "PARAMETER_NAME_CHANGED_ON_OVERRIDE",
 )
 class Callback_void_bool @DoNotStrip @Keep private constructor(hybridData: HybridData): CxxCallback(hybridData), Callback.Arity1<Boolean, Unit> {
-  override fun callSync(value: Boolean): Unit {
-    callSync_cxx(value)
+  override fun callSync(online: Boolean): Unit {
+    callSync_cxx(online)
   }
 
-  override fun callAsync(value: Boolean): Promise<Unit> {
-    return callAsync_cxx(value)
+  override fun callAsync(online: Boolean): Promise<Unit> {
+    return callAsync_cxx(online)
   }
 
-  override fun callAndForget(value: Boolean): Unit {
-    callAndForget_cxx(value)
+  override fun callAndForget(online: Boolean): Unit {
+    callAndForget_cxx(online)
   }
 
   /**
@@ -47,23 +47,23 @@ class Callback_void_bool @DoNotStrip @Keep private constructor(hybridData: Hybri
    */
   @DoNotStrip
   @Keep
-  private class Function_cxx(private val callback: Callback<(value: Boolean) -> Unit>) {
+  private class Function_cxx(private val callback: Callback<(online: Boolean) -> Unit>) {
     @DoNotStrip
     @Keep
-    fun call(value: Boolean): Unit {
-      this.callback.callSync(value)
+    fun call(online: Boolean): Unit {
+      this.callback.callSync(online)
     }
   }
 
   @DoNotStrip
   @Keep
-  private external fun callSync_cxx(value: Boolean): Unit
+  private external fun callSync_cxx(online: Boolean): Unit
 
   @DoNotStrip
   @Keep
-  private external fun callAsync_cxx(value: Boolean): Promise<Unit>
+  private external fun callAsync_cxx(online: Boolean): Promise<Unit>
 
   @DoNotStrip
   @Keep
-  private external fun callAndForget_cxx(value: Boolean): Unit
+  private external fun callAndForget_cxx(online: Boolean): Unit
 }
