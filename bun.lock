@@ -22,6 +22,8 @@
       },
       "dependencies": {
         "@standard-schema/spec": "1.1.0",
+        "@tanstack/db": "1.0.0-rc.1.7",
+        "@tanstack/db-sqlite-persistence-core": "1.0.0-rc.1.7",
         "@tanstack/devtools": "0.17.0",
         "@tanstack/history": "1.162.5",
         "@tanstack/router-core": "1.171.39",
@@ -41,6 +43,7 @@
         "@types/react": "19.3.0",
         "@types/react-dom": "19.2.3",
         "nitro-core": "1.0.0-alpha.nightly.137.gd4793c40b8b8",
+        "nitro-mmkv": "0.3.0",
         "nitro-networking": "0.3.0",
         "nitro-ui-core": "0.3.0",
         "nitro-ui-harness": "0.3.0",
@@ -57,6 +60,7 @@
         "@nitro-router/turso": "workspace:*",
         "@react-navigation/core": "7.24.0",
         "nitro-core": "1.0.0-alpha.nightly.137.gd4793c40b8b8",
+        "nitro-mmkv": "0.3.0",
         "nitro-networking": "0.3.0",
         "nitro-ui-core": "0.3.0",
         "nitro-ui-harness": "0.3.0",
@@ -66,6 +70,7 @@
       },
       "optionalPeers": [
         "@nitro-router/turso",
+        "nitro-mmkv",
         "nitro-ui-harness",
       ],
     },
@@ -75,8 +80,10 @@
         "@nitro-router/splash": "workspace:*",
         "@nitro-router/turso": "workspace:*",
         "@react-navigation/core": "7.24.0",
+        "@tanstack/db": "1.0.0-rc.1.7",
         "@tanstack/router-core": "1.171.39",
         "drizzle-orm": "1.0.0-rc.6",
+        "nitro-mmkv": "0.3.0",
         "nitro-networking": "0.3.0",
         "nitro-router": "workspace:*",
         "nitro-ui-cli": "0.3.0",
@@ -400,6 +407,12 @@
 
     "@standard-schema/spec": ["@standard-schema/spec@1.1.0", "", {}, "sha512-l2aFy5jALhniG5HgqrD6jXLi/rUWrKvqN/qJx6yoJsgKhblVd+iqqU4RCXavm/jPityDo5TCvKMnpjKnOriy0w=="],
 
+    "@tanstack/db": ["@tanstack/db@1.0.0-rc.1.7", "", { "dependencies": { "@standard-schema/spec": "^1.1.0", "@tanstack/db-ivm": "1.0.0-rc.1.5", "@tanstack/pacer-lite": "^0.3.0" }, "peerDependencies": { "typescript": ">=4.7" }, "optionalPeers": ["typescript"] }, "sha512-Su40m34/IhJv+EUZHGbS5Qc9/3HQt559c9CexmvUSKfLzZclTzmmZ2lO4VGMAzp5DyxTZzgpRP2aQKve+FDxiA=="],
+
+    "@tanstack/db-ivm": ["@tanstack/db-ivm@1.0.0-rc.1.5", "", { "peerDependencies": { "typescript": ">=4.7" }, "optionalPeers": ["typescript"] }, "sha512-sbqG4Gveqq9Ivrqapan0CaYAqrplYXVYmqv5bG2lw85/Y8QvUrlUbOFm2Dx7aEHOs6grE5H7G9S+TxPdK5E59A=="],
+
+    "@tanstack/db-sqlite-persistence-core": ["@tanstack/db-sqlite-persistence-core@1.0.0-rc.1.7", "", { "dependencies": { "@standard-schema/spec": "^1.1.0", "@tanstack/db": "1.0.0-rc.1.7" }, "peerDependencies": { "typescript": ">=4.7" }, "optionalPeers": ["typescript"] }, "sha512-yugizvSAVKelam2qZMuP6X2cOsdmlASj9OZUuMrxGNmTaL79t55jjDNP3aa9+XG30R6LKG8kDzGpG6J+mvGMkg=="],
+
     "@tanstack/devtools": ["@tanstack/devtools@0.17.0", "", { "dependencies": { "@neodrag/core": "3.0.0-next.11", "@tanstack/devtools-client": "0.0.8", "@tanstack/devtools-event-bus": "0.4.3", "clsx": "^2.1.1", "goober": "^2.1.16" } }, "sha512-k0ElL62mtlJQ9hY8eSEBH67rG8my0a3WBEoYLH+RaKygqGrkuhtBVEf0WkgxooVsTY9inmBDrjDRL0VY5kUoYw=="],
 
     "@tanstack/devtools-client": ["@tanstack/devtools-client@0.0.8", "", { "dependencies": { "@tanstack/devtools-event-client": "^0.5.0" } }, "sha512-cG3iZkGWCwN330bLBKa8+9r4Of2AXNoz2zUqcsy/4XsD3105ghVBx78cGyvJj9fSclNomPxoqAnDGXXhg1WLvA=="],
@@ -409,6 +422,8 @@
     "@tanstack/devtools-event-client": ["@tanstack/devtools-event-client@0.5.1", "", {}, "sha512-MiBx6Ybr65MFatCnk8IJzhGxd4hvsvEap4aT0gXOC274rV4hm0UPNHxznB5KGYtu84aXrIAsJEBElqzdPe+eeg=="],
 
     "@tanstack/history": ["@tanstack/history@1.162.5", "", {}, "sha512-w1+YvwmTkwt5n8yUqEH3IWZ9DsmorCZW/EQ3KYHnqEgIkOZpH54NvW6/Epq3Dzb8H0ifIeYX8PExvrNLIH5FIA=="],
+
+    "@tanstack/pacer-lite": ["@tanstack/pacer-lite@0.3.0", "", {}, "sha512-+YeHKWX5Zd1Irga2smwAolGtzOcf8VVYhM2QI5XEA5TN58iKKufTjhvrbTCEgLLglR1ynHMGVT/l4m5PkwOdaw=="],
 
     "@tanstack/query-core": ["@tanstack/query-core@5.108.4", "", {}, "sha512-2Ks5dlLWz4eXJrthOyG0qW3SLt3xx0RrQmAmN0rnmogiaaOYuWiAe6HAm9KE2b2v8nig+vraNz8fsfZ6fF6zFg=="],
 
@@ -905,6 +920,8 @@
     "nitro-hermes-linux-x64": ["nitro-hermes-linux-x64@0.0.0-g26fbb82fad39d9d06901adb1d6d630dacc84c877.b3bb940fc2ef06cd7", "", { "os": "linux", "cpu": "x64" }, "sha512-e/b8Cg4tb66oOKm3JEseHkF8ELI1MLBvX0enTHyTNFO1Hd879hhHmlLgV5UBd958ZwlNfFQ1Wr0kUJ78p4Vd0Q=="],
 
     "nitro-hermes-windows64": ["nitro-hermes-windows64@0.0.0-g26fbb82fad39d9d06901adb1d6d630dacc84c877.b3bb940fc2ef06cd7", "", { "os": "win32", "cpu": "x64" }, "sha512-cUx2bJ+AeRmqxtcVounaWB2mx6WTte0+s9DaoNQtUb4soJJtZfhG1XWv2j9Ke/eh4uN7ad+cSe4WO9hRa7RtsA=="],
+
+    "nitro-mmkv": ["nitro-mmkv@0.3.0", "", { "dependencies": { "nitro-core": "1.0.0-alpha.nightly.137.gd4793c40b8b8" } }, "sha512-irhefaTPNNerQJv8Ktm0SphDcaw28Mig29rNqc1KQBsPSLB2YGt6nq8sIyk2HnGqj+7IZfM+3cy+mzHlJi1u6g=="],
 
     "nitro-networking": ["nitro-networking@0.3.0", "", { "dependencies": { "event-target-shim": "5.0.1", "nitro-core": "1.0.0-alpha.nightly.137.gd4793c40b8b8", "web-streams-polyfill": "4.2.0" } }, "sha512-sdSaHV0ey6v80WbwilxNxSdt5YtLErzzInOTjvyA0c5SXU2JJ7aG5oqTiYkz1xoDNZhxYpfYwW1RoH1jSxmVyQ=="],
 

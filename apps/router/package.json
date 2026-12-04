@@ -95,6 +95,8 @@
   },
   "dependencies": {
     "@standard-schema/spec": "1.1.0",
+    "@tanstack/db": "1.0.0-rc.1.7",
+    "@tanstack/db-sqlite-persistence-core": "1.0.0-rc.1.7",
     "@tanstack/devtools": "0.17.0",
     "@tanstack/history": "1.162.5",
     "@tanstack/router-core": "1.171.39",
@@ -114,6 +116,7 @@
     "@types/react": "19.3.0",
     "@types/react-dom": "19.2.3",
     "nitro-core": "1.0.0-alpha.nightly.137.gd4793c40b8b8",
+    "nitro-mmkv": "0.3.0",
     "nitro-networking": "0.3.0",
     "nitro-ui-core": "0.3.0",
     "nitro-ui-harness": "0.3.0",
@@ -130,6 +133,7 @@
     "@nitro-router/turso": "workspace:*",
     "@react-navigation/core": "7.24.0",
     "nitro-core": "1.0.0-alpha.nightly.137.gd4793c40b8b8",
+    "nitro-mmkv": "0.3.0",
     "nitro-networking": "0.3.0",
     "nitro-ui-core": "0.3.0",
     "nitro-ui-harness": "0.3.0",
@@ -142,6 +146,9 @@
       "optional": true
     },
     "@nitro-router/turso": {
+      "optional": true
+    },
+    "nitro-mmkv": {
       "optional": true
     }
   }
