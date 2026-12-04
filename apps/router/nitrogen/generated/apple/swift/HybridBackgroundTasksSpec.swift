@@ -18,6 +18,10 @@ public protocol HybridBackgroundTasksSpec_protocol: HybridBackgroundTasksSpec_ba
   // Methods
   func setHandler(onRun: any Callback<(/* taskId */ String, /* runId */ String), Void>, onExpire: any Callback<(/* runId */ String), Void>) throws -> Void
   func complete(runId: String, success: Bool) throws -> Void
+  func schedule(taskId: String, schedule: NativeTaskSchedule) throws -> Bool
+  func cancel(taskId: String) throws -> Void
+  func beginFinish(onExpire: any Callback<(), Void>) throws -> String
+  func endFinish(token: String) throws -> Void
 
   // Static Properties
 

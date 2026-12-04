@@ -74,6 +74,10 @@
       "types": "./dist/ui/android/index.d.ts",
       "import": "./dist/ui/android/index.js"
     },
+    "./tasks": {
+      "types": "./dist/tasks/index.d.ts",
+      "import": "./dist/tasks/index.js"
+    },
     "./testing": {
       "types": "./dist/testing/index.d.ts",
       "import": "./dist/testing/index.js"

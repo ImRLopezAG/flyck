@@ -3,6 +3,9 @@ import { planActivity } from "./activity";
 import { planLinking } from "./linking";
 import { planShortcuts } from "./shortcuts";
 import { applySplash, planSplash } from "./splash";
+// tasks — begin
+import { planTasks } from "./tasks";
+// tasks — end
 
 /**
  * Writes nitro-router's native settings from the plugin options, one part after another so each
@@ -16,5 +19,11 @@ export function runSetup(root: string, options: RouterPluginOptions) {
   const activity = planActivity(root, options);
   written.push(...applySplash(activity.outputs));
   if (options.splash !== undefined) written.push(...applySplash(planSplash(root, options.splash)));
-  return { written: [...new Set(written)], notes: [...linking.notes, ...shortcuts.notes, ...activity.notes] };
+  const notes = [...linking.notes, ...shortcuts.notes, ...activity.notes];
+  // tasks — begin
+  const tasks = planTasks(root);
+  written.push(...applySplash(tasks.outputs));
+  notes.push(...tasks.notes);
+  // tasks — end
+  return { written: [...new Set(written)], notes };
 }

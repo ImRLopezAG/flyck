@@ -39,6 +39,22 @@ abstract class HybridBackgroundTasksSpec: HybridObject() {
   @Keep
   abstract fun complete(runId: String, success: Boolean): Unit
 
+  @DoNotStrip
+  @Keep
+  abstract fun schedule(taskId: String, schedule: NativeTaskSchedule): Boolean
+
+  @DoNotStrip
+  @Keep
+  abstract fun cancel(taskId: String): Unit
+
+  @DoNotStrip
+  @Keep
+  abstract fun beginFinish(onExpire: Callback<() -> Unit>): String
+
+  @DoNotStrip
+  @Keep
+  abstract fun endFinish(token: String): Unit
+
   // Default implementation of `HybridObject.toString()`
   override fun toString(): String {
     return "[HybridObject BackgroundTasks]"

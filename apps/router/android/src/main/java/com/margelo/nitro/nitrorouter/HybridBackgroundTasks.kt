@@ -4,8 +4,24 @@ import android.content.Context
 import android.os.Handler
 import android.os.Looper
 import android.util.Log
+import android.app.Notification
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.content.pm.ServiceInfo
+import android.os.Build
+import androidx.work.Constraints
 import androidx.work.CoroutineWorker
+import androidx.work.ExistingPeriodicWorkPolicy
+import androidx.work.ExistingWorkPolicy
+import androidx.work.ForegroundInfo
+import androidx.work.NetworkType
+import androidx.work.OneTimeWorkRequestBuilder
+import androidx.work.OutOfQuotaPolicy
+import androidx.work.PeriodicWorkRequestBuilder
+import androidx.work.WorkManager
 import androidx.work.WorkerParameters
+import androidx.work.workDataOf
+import java.util.concurrent.TimeUnit
 import com.margelo.nitro.core.Callback
 import com.margelo.nitro.core.callAndForget
 import com.margelo.nitroui.runtime.NitroRuntimeHost
@@ -24,9 +40,15 @@ internal const val BACKGROUND_TAG = "NitroRouterBackground"
 object HeadlessJs {
   private val main = Handler(Looper.getMainLooper())
 
+  /** Records the process's context before JavaScript runs, so modules work with no Activity. */
+  fun prepare(context: Context) {
+    AppContext.value = context.applicationContext
+  }
+
   /** Calls [work] on the main Looper with JavaScript running, or [skipped] when none can run. */
   fun run(context: Context, label: String, work: () -> Unit, skipped: () -> Unit = {}) {
     val app = context.applicationContext
+    prepare(app)
     main.post {
       val runtime =
         try {
@@ -43,6 +65,17 @@ object HeadlessJs {
       }
     }
   }
+}
+
+/** The application context, set before any JavaScript runs, by an Activity or by headless work. */
+internal object AppContext {
+  @Volatile private var context: Context? = null
+
+  var value: Context
+    get() = checkNotNull(context) { "nitro-router: no application context yet." }
+    set(value) {
+      context = value
+    }
 }
 
 /** A background run the OS started, until JavaScript completes it or its deadline arrives. */
@@ -99,6 +132,49 @@ class HybridBackgroundTasks : HybridBackgroundTasksSpec() {
 
   override fun complete(runId: String, success: Boolean) = onMain { TaskDispatcher.complete(runId, success) }
 
+  /** A periodic WorkManager job. Android runs periodic work at most every 15 minutes. */
+  override fun schedule(taskId: String, schedule: NativeTaskSchedule): Boolean {
+    val network =
+      when (schedule.network) {
+        TaskNetwork.ANY -> NetworkType.CONNECTED
+        TaskNetwork.UNMETERED -> NetworkType.UNMETERED
+        else -> NetworkType.NOT_REQUIRED
+      }
+    val constraints = Constraints.Builder().setRequiredNetworkType(network).setRequiresCharging(schedule.charging).build()
+    val seconds = maxOf(schedule.intervalSeconds.toLong(), TimeUnit.MINUTES.toSeconds(15))
+    val request =
+      PeriodicWorkRequestBuilder<NitroTaskWorker>(seconds, TimeUnit.SECONDS)
+        .setConstraints(constraints)
+        .setInputData(workDataOf(NitroTaskWorker.TASK_ID to taskId))
+        .build()
+    WorkManager.getInstance(AppContext.value)
+      .enqueueUniquePeriodicWork(workName(taskId), ExistingPeriodicWorkPolicy.UPDATE, request)
+    return true
+  }
+
+  override fun cancel(taskId: String) {
+    WorkManager.getInstance(AppContext.value).cancelUniqueWork(workName(taskId))
+  }
+
+  /** Expedited work that keeps the process running until [endFinish]. */
+  override fun beginFinish(onExpire: Callback<() -> Unit>): String {
+    val token = FinishRegistry.begin { onExpire.callAndForget() }
+    val request =
+      OneTimeWorkRequestBuilder<FinishWorker>()
+        .setExpedited(OutOfQuotaPolicy.RUN_AS_NON_EXPEDITED_WORK_REQUEST)
+        .setInputData(workDataOf(FinishWorker.TOKEN to token))
+        .build()
+    WorkManager.getInstance(AppContext.value)
+      .enqueueUniqueWork(FinishWorker.workName(token), ExistingWorkPolicy.REPLACE, request)
+    return token
+  }
+
+  override fun endFinish(token: String) {
+    FinishRegistry.end(token)
+  }
+
+  private fun workName(taskId: String) = "nitro-router.task.$taskId"
+
   private fun onMain(work: () -> Unit) {
     if (Looper.myLooper() === Looper.getMainLooper()) work() else main.post(work)
   }
@@ -130,5 +206,75 @@ class NitroTaskWorker(context: Context, parameters: WorkerParameters) : Coroutin
 
   companion object {
     const val TASK_ID = "taskId"
+  }
+}
+
+/** The finishing work JavaScript has open, by token, until it ends or the OS stops it. */
+internal object FinishRegistry {
+  private class Entry(val done: CompletableDeferred<Unit>, val onExpire: () -> Unit)
+
+  private val entries = mutableMapOf<String, Entry>()
+
+  @Synchronized
+  fun begin(onExpire: () -> Unit): String {
+    val token = UUID.randomUUID().toString()
+    entries[token] = Entry(CompletableDeferred(), onExpire)
+    return token
+  }
+
+  @Synchronized fun done(token: String): CompletableDeferred<Unit>? = entries[token]?.done
+
+  fun end(token: String) {
+    val entry = synchronized(this) { entries.remove(token) } ?: return
+    entry.done.complete(Unit)
+  }
+
+  fun expire(token: String) {
+    val entry = synchronized(this) { entries.remove(token) } ?: return
+    entry.onExpire()
+  }
+}
+
+/** Keeps the process running while JavaScript finishes work after the app is backgrounded. */
+class FinishWorker(context: Context, parameters: WorkerParameters) : CoroutineWorker(context, parameters) {
+  override suspend fun doWork(): Result {
+    val token = inputData.getString(TOKEN) ?: return Result.success()
+    val done = FinishRegistry.done(token) ?: return Result.success()
+    try {
+      done.await()
+    } finally {
+      // Stopped by the OS before JavaScript finished: abort its signal.
+      if (!done.isCompleted) FinishRegistry.expire(token)
+    }
+    return Result.success()
+  }
+
+  /** Before Android 12, expedited work runs as a foreground service, which needs a notification. */
+  override suspend fun getForegroundInfo(): ForegroundInfo = backgroundForegroundInfo(applicationContext, id.hashCode())
+
+  companion object {
+    const val TOKEN = "token"
+
+    fun workName(token: String) = "nitro-router.finish.$token"
+  }
+}
+
+private const val CHANNEL = "nitro-router.background"
+
+/** The quiet notification of nitro-router's foreground background work: finishing work and transfers. */
+internal fun backgroundForegroundInfo(context: Context, id: Int): ForegroundInfo {
+  val manager = context.getSystemService(NotificationManager::class.java)
+  if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && manager.getNotificationChannel(CHANNEL) == null) {
+    manager.createNotificationChannel(NotificationChannel(CHANNEL, "Background work", NotificationManager.IMPORTANCE_MIN))
+  }
+  val icon = context.applicationInfo.icon.takeIf { it != 0 } ?: android.R.drawable.stat_notify_sync
+  val builder =
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) Notification.Builder(context, CHANNEL)
+    else @Suppress("DEPRECATION") Notification.Builder(context)
+  val notification = builder.setSmallIcon(icon).setOngoing(true).build()
+  return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+    ForegroundInfo(id, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC)
+  } else {
+    ForegroundInfo(id, notification)
   }
 }

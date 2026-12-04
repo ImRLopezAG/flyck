@@ -38,6 +38,40 @@ namespace margelo::nitro::nitrorouter {
     }
   }
 
+  bool HybridBackgroundTasksSpecSwift::schedule(const swift::String& taskId, const ::NitroRouter::NativeTaskSchedule& schedule) {
+    auto __result = _swiftPart.schedule(taskId, schedule);
+    if (__result.hasError()) [[unlikely]] {
+      std::rethrow_exception(__result.error());
+    }
+    return std::move(__result.value());
+  }
+
+  void HybridBackgroundTasksSpecSwift::cancel(const swift::String& taskId) {
+    auto __result = _swiftPart.cancel(taskId);
+    if (__result.hasError()) [[unlikely]] {
+      std::rethrow_exception(__result.error());
+    }
+  }
+
+  swift::String HybridBackgroundTasksSpecSwift::beginFinish(const Callback<void()>& onExpire) {
+    auto __result = ([&](const void* onExpire) {
+      return receiveSwiftResult<swift::String>([&](const void* __onResult) {
+        return _swiftPart.beginFinish(onExpire, __onResult);
+      });
+    })(std::addressof(onExpire));
+    if (__result.hasError()) [[unlikely]] {
+      std::rethrow_exception(__result.error());
+    }
+    return std::move(__result.value());
+  }
+
+  void HybridBackgroundTasksSpecSwift::endFinish(const swift::String& token) {
+    auto __result = _swiftPart.endFinish(token);
+    if (__result.hasError()) [[unlikely]] {
+      std::rethrow_exception(__result.error());
+    }
+  }
+
   // Constructor
 
   ::NitroRouter::HybridBackgroundTasksSpec_cxx HybridBackgroundTasksSpecSwift::constructor() {
@@ -52,6 +86,10 @@ namespace margelo::nitro::nitrorouter {
     static const auto hybridClass = HybridClass::create<Class>([](HybridClass& clazz) {
       clazz.registerHybridMethod("setHandler", &HybridBackgroundTasksSpecSwift::setHandler);
       clazz.registerHybridMethod("complete", &HybridBackgroundTasksSpecSwift::complete);
+      clazz.registerHybridMethod("schedule", &HybridBackgroundTasksSpecSwift::schedule);
+      clazz.registerHybridMethod("cancel", &HybridBackgroundTasksSpecSwift::cancel);
+      clazz.registerHybridMethod("beginFinish", &HybridBackgroundTasksSpecSwift::beginFinish);
+      clazz.registerHybridMethod("endFinish", &HybridBackgroundTasksSpecSwift::endFinish);
       clazz.registerHybridConstructor(&HybridBackgroundTasksSpecSwift::constructor);
     });
     return hybridClass;

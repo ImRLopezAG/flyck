@@ -7,6 +7,7 @@
 internal import NitroModules
 internal import CxxStdlib
 internal import NitroRouterAppleCxx
+internal import NitroModulesAppleCxx
 
 /**
  * A class implementation that bridges HybridBackgroundTasksSpec over to C++.
@@ -141,6 +142,45 @@ public final class HybridBackgroundTasksSpec_cxx {
   public final func complete(runId: String, success: Bool) -> bridge.Result_void {
     do {
       try __implementation.complete(runId: runId, success: success)
+      return bridge.Result_void.withValue()
+    } catch {
+      return bridge.Result_void.withError(error.toCpp())
+    }
+  }
+
+  public final func schedule(taskId: String, schedule: NativeTaskSchedule) -> bridge.Result_bool {
+    do {
+      let value = try __implementation.schedule(taskId: taskId, schedule: schedule)
+      return bridge.Result_bool.withValue(value)
+    } catch {
+      return bridge.Result_bool.withError(error.toCpp())
+    }
+  }
+
+  public final func cancel(taskId: String) -> bridge.Result_void {
+    do {
+      try __implementation.cancel(taskId: taskId)
+      return bridge.Result_void.withValue()
+    } catch {
+      return bridge.Result_void.withError(error.toCpp())
+    }
+  }
+
+  public final func beginFinish(onExpire: UnsafeRawPointer, __onResult: UnsafeRawPointer) -> bridge.Result_void {
+    do {
+      let value = try __implementation.beginFinish(onExpire: onExpire.load(as: margelo.nitro.nitrorouter.swift_bridge.Callback_void.self))
+      withUnsafePointer(to: value) { pointer in
+        margelo.nitro.SwiftResultConsumer.consume(__onResult, UnsafeRawPointer(pointer))
+      }
+      return bridge.Result_void.withValue()
+    } catch {
+      return bridge.Result_void.withError(error.toCpp())
+    }
+  }
+
+  public final func endFinish(token: String) -> bridge.Result_void {
+    do {
+      try __implementation.endFinish(token: token)
       return bridge.Result_void.withValue()
     } catch {
       return bridge.Result_void.withError(error.toCpp())

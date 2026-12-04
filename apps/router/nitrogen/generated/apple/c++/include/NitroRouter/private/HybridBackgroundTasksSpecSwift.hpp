@@ -59,6 +59,10 @@ namespace margelo::nitro::nitrorouter {
     // Methods
     void setHandler(const Callback<void(const swift::String&, const swift::String&)>& onRun, const Callback<void(const swift::String&)>& onExpire);
     void complete(const swift::String& runId, bool success);
+    bool schedule(const swift::String& taskId, const ::NitroRouter::NativeTaskSchedule& schedule);
+    void cancel(const swift::String& taskId);
+    swift::String beginFinish(const Callback<void()>& onExpire);
+    void endFinish(const swift::String& token);
     // Constructor
     static ::NitroRouter::HybridBackgroundTasksSpec_cxx constructor();
 

@@ -22,7 +22,20 @@ open class NitroRouterAppDelegate: NitroUIAppDelegate {
     return super.application(application, didFinishLaunchingWithOptions: launchOptions)
   }
 
+  /// Background transfers that finished while the app was not running: the session reconnects
+  /// and delivers them. Subclasses that override this call `super`.
+  open func application(
+    _ application: UIApplication,
+    handleEventsForBackgroundURLSession identifier: String,
+    completionHandler: @escaping () -> Void
+  ) {
+    guard identifier == TransferStore.sessionIdentifier else { return completionHandler() }
+    TransferStore.shared.reconnect(completionHandler: completionHandler)
+  }
+
   private static func run(_ task: BGTask, taskId: String) {
+    // iOS runs a request once, so the next run is asked for at the start of this one.
+    TaskSchedules.submit(taskId)
     let runId = TaskDispatcher.shared.dispatch(
       TaskRun(taskId: taskId, finish: { success in task.setTaskCompleted(success: success) })
     )

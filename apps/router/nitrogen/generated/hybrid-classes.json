@@ -422,6 +422,20 @@
         },
         "language": "swift"
       }
+    },
+    "Transfers": {
+      "android": {
+        "implementation": {
+          "className": "HybridTransfers"
+        },
+        "language": "kotlin"
+      },
+      "apple": {
+        "implementation": {
+          "className": "HybridTransfers"
+        },
+        "language": "swift"
+      }
     }
   }
 }

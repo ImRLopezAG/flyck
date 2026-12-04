@@ -19,6 +19,10 @@ import { createNativeThemeHost } from "../theme/native";
 import { registerTheme } from "../theme/useTheme";
 import { setWindowOpener } from "../window/openWindow";
 import { Root } from "./Root";
+// tasks — begin
+import { tasks } from "virtual:nitro-router/tasks";
+import { registerTasks } from "../tasks/registry";
+// tasks — end
 
 const nativeLinking = createNativeLinking();
 // Installed before the app's router is created, so a cold start can wait for its launch URL.
@@ -30,6 +34,11 @@ setNavigationStateStore(createNativeNavigationState());
 setQueryFocusManager(focusManager);
 // Before the router, so route option functions and the first screens get the stored colour scheme.
 if (theme !== undefined) registerTheme(theme, platform ?? Platform.OS, createNativeThemeHost());
+
+// tasks — begin
+// While the bundle evaluates, before any window: a background launch runs tasks with none.
+registerTasks(tasks);
+// tasks — end
 
 Application.registerRoot((scene) => {
   nativeAppState?.connectWindow();

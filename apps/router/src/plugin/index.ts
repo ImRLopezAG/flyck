@@ -7,6 +7,9 @@ import { platformPlugin } from "./platform";
 import type { Platform } from "./scan";
 import { linkingPlugin } from "./linking";
 import { splashPlugin } from "./splash";
+// tasks — begin
+import { tasksPlugin } from "./tasks";
+// tasks — end
 import { themePlugin } from "./theme";
 import { platformImportGuard } from "./ui/platformImportGuard";
 import { stripPlatformProps } from "./ui/stripPlatformProps";
@@ -60,6 +63,9 @@ export default function nitroRouter(context: DevtoolsPluginContext, input?: unkn
     themePlugin(context.root, context.platform),
     linkingPlugin(options.linking),
     queryPlugin(context.root),
+    // tasks — begin
+    tasksPlugin(context.root),
+    // tasks — end
   ];
   // Tooling runs without a platform; it reads the on-disk tree, typed from the shared or iOS files.
   if (context.platform === "ios" || context.platform === "android") {

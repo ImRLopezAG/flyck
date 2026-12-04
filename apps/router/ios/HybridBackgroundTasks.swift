@@ -1,8 +1,10 @@
+internal import BackgroundTasks
 internal import Foundation
 internal import NitroModules
 internal import NitroUIRenderer
 internal import NitroUIRuntime
 internal import os
+internal import UIKit
 
 /// A background run the OS started, until JavaScript completes it or its deadline arrives.
 struct TaskRun {
@@ -103,7 +105,87 @@ final class HybridBackgroundTasks: HybridBackgroundTasksSpec {
     TaskDispatcher.shared.complete(runId, success: success)
   }
 
+  func schedule(taskId: String, schedule: NativeTaskSchedule) throws -> Bool {
+    guard TaskIdentifiers.permitted().contains(TaskIdentifiers.identifier(of: taskId)) else { return false }
+    TaskSchedules.save(taskId, schedule)
+    TaskSchedules.submit(taskId)
+    return true
+  }
+
+  func cancel(taskId: String) throws {
+    TaskSchedules.remove(taskId)
+    BGTaskScheduler.shared.cancel(taskRequestWithIdentifier: TaskIdentifiers.identifier(of: taskId))
+  }
+
+  func beginFinish(onExpire: any Callback<(), Void>) throws -> String {
+    var id = UIBackgroundTaskIdentifier.invalid
+    let begin = {
+      id = UIApplication.shared.beginBackgroundTask(withName: "nitro-router.finishInBackground") {
+        Self.call { try onExpire.callSync() }
+        UIApplication.shared.endBackgroundTask(id)
+      }
+    }
+    if Thread.isMainThread { begin() } else { DispatchQueue.main.sync(execute: begin) }
+    return String(id.rawValue)
+  }
+
+  func endFinish(token: String) throws {
+    guard let raw = Int(token) else { return }
+    DispatchQueue.main.async { UIApplication.shared.endBackgroundTask(UIBackgroundTaskIdentifier(rawValue: raw)) }
+  }
+
   private static func call(_ body: () throws -> Void) {
     do { try body() } catch { UIErrorHandler.report(error) }
+  }
+}
+
+/// Each task's schedule, kept so the app resubmits it after every run, as iOS requires.
+enum TaskSchedules {
+  private static let key = "dev.nitro-router.task-schedules"
+
+  static func save(_ taskId: String, _ schedule: NativeTaskSchedule) {
+    var all = stored()
+    all[taskId] = [
+      "intervalSeconds": schedule.intervalSeconds,
+      "network": schedule.network.stringValue,
+      "charging": schedule.charging,
+    ]
+    UserDefaults.standard.set(all, forKey: key)
+  }
+
+  static func remove(_ taskId: String) {
+    var all = stored()
+    all.removeValue(forKey: taskId)
+    UserDefaults.standard.set(all, forKey: key)
+  }
+
+  /// Asks iOS for the task's next run: a processing task when it needs power or an unmetered
+  /// network, an app refresh otherwise. The simulator refuses, which only logs.
+  static func submit(_ taskId: String) {
+    guard let entry = stored()[taskId] as? [String: Any],
+      let interval = entry["intervalSeconds"] as? Double
+    else { return }
+    let network = entry["network"] as? String ?? "none"
+    let charging = entry["charging"] as? Bool ?? false
+    let identifier = TaskIdentifiers.identifier(of: taskId)
+    let request: BGTaskRequest
+    if charging || network == "unmetered" {
+      let processing = BGProcessingTaskRequest(identifier: identifier)
+      processing.requiresExternalPower = charging
+      processing.requiresNetworkConnectivity = network != "none"
+      request = processing
+    } else {
+      request = BGAppRefreshTaskRequest(identifier: identifier)
+    }
+    request.earliestBeginDate = Date(timeIntervalSinceNow: interval)
+    do {
+      try BGTaskScheduler.shared.submit(request)
+    } catch {
+      TaskDispatcher.log.info("Could not schedule background task \(taskId, privacy: .public): \(error.localizedDescription, privacy: .public)")
+    }
+  }
+
+  private static func stored() -> [String: Any] {
+    UserDefaults.standard.dictionary(forKey: key) ?? [:]
   }
 }

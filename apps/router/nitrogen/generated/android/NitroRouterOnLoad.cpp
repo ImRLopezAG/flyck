@@ -46,6 +46,8 @@
 #include <NitroRouter/private/JHybridNavigationStateSpec.hpp>
 #include <NitroRouter/private/JHybridRouterActivitySpec.hpp>
 #include <NitroRouter/private/JHybridRouterThemeSpec.hpp>
+#include <NitroRouter/private/JHybridTransfersSpec.hpp>
+#include <NitroRouter/private/JCallback_void_TransferResult.hpp>
 
 namespace margelo::nitro::nitrorouter {
   void registerAllNatives() {
@@ -88,6 +90,8 @@ namespace margelo::nitro::nitrorouter {
     margelo::nitro::nitrorouter::JHybridNavigationStateSpec::CxxPart::registerNatives();
     margelo::nitro::nitrorouter::JHybridRouterActivitySpec::CxxPart::registerNatives();
     margelo::nitro::nitrorouter::JHybridRouterThemeSpec::CxxPart::registerNatives();
+    margelo::nitro::nitrorouter::JHybridTransfersSpec::CxxPart::registerNatives();
+    margelo::nitro::nitrorouter::JCallback_void_TransferResult::registerNatives();
 
     HybridClassRegistry::registerHybridClass("nitrorouter.AndroidBadge", JHybridAndroidBadgeSpec::Class::get());
     HybridClassRegistry::registerHybridClass("nitrorouter.AndroidCard", JHybridAndroidCardSpec::Class::get());
@@ -121,5 +125,6 @@ namespace margelo::nitro::nitrorouter {
     HybridClassRegistry::registerHybridClass("nitrorouter.NavigationState", JHybridNavigationStateSpec::Class::get());
     HybridClassRegistry::registerHybridClass("nitrorouter.RouterActivity", JHybridRouterActivitySpec::Class::get());
     HybridClassRegistry::registerHybridClass("nitrorouter.RouterTheme", JHybridRouterThemeSpec::Class::get());
+    HybridClassRegistry::registerHybridClass("nitrorouter.Transfers", JHybridTransfersSpec::Class::get());
   }
 }

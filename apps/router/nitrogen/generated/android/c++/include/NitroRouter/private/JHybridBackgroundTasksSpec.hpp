@@ -12,13 +12,15 @@
 #include <fbjni/fbjni.h>
 #include <stdexcept>
 #include <NitroRouter/private/JHybridBackgroundTasksSpecJavaPart.hpp>
-#include <NitroRouter/private/JCallback_void_std__string_std__string.hpp>
-#include <NitroModules/JNIConverter+Callback.hpp>
-#include <NitroModules/JNIConverter+String.hpp>
-#include <NitroModules/JSIConverter+JString.hpp>
-#include <NitroRouter/private/JCallback_void_std__string.hpp>
 #include <NitroModules/JNIConverter+Primitives.hpp>
 #include <NitroModules/JSIConverter+JNIPrimitives.hpp>
+#include <NitroModules/JNIConverter+String.hpp>
+#include <NitroModules/JSIConverter+JString.hpp>
+#include <NitroRouter/private/JCallback_void_std__string_std__string.hpp>
+#include <NitroModules/JNIConverter+Callback.hpp>
+#include <NitroRouter/private/JCallback_void_std__string.hpp>
+#include <NitroRouter/private/JNativeTaskSchedule.hpp>
+#include <NitroRouter/private/JCallback_void.hpp>
 #include <NitroRouter/private/JHybridBackgroundTasksSpec.hpp>
 #include <memory>
 #include <NitroModules/JNIConverter+HybridObject.hpp>
@@ -75,6 +77,10 @@ namespace margelo::nitro::nitrorouter {
     // Methods
     void setHandler(const jni::local_ref<JCallback<margelo::nitro::nitrorouter::JCallback_void_std__string_std__string::JavaPart>>& onRun, const jni::local_ref<JCallback<margelo::nitro::nitrorouter::JCallback_void_std__string::JavaPart>>& onExpire);
     void complete(const jni::local_ref<jni::JString>& runId, jboolean success);
+    jboolean schedule(const jni::local_ref<jni::JString>& taskId, const jni::local_ref<JNativeTaskSchedule>& schedule);
+    void cancel(const jni::local_ref<jni::JString>& taskId);
+    jni::local_ref<jni::JString> beginFinish(const jni::local_ref<JCallback<margelo::nitro::nitrorouter::JCallback_void::JavaPart>>& onExpire);
+    void endFinish(const jni::local_ref<jni::JString>& token);
 
   public:
     // Constructor and static members

@@ -34,6 +34,7 @@
 #include <NitroRouter/private/HybridNavigationStateSpecSwift.hpp>
 #include <NitroRouter/private/HybridRouterActivitySpecSwift.hpp>
 #include <NitroRouter/private/HybridRouterThemeSpecSwift.hpp>
+#include <NitroRouter/private/HybridTransfersSpecSwift.hpp>
 
 namespace margelo::nitro::nitrorouter {
   void registerHybridClasses() {
@@ -66,5 +67,6 @@ namespace margelo::nitro::nitrorouter {
     HybridClassRegistry::registerHybridClass("nitrorouter.NavigationState", HybridNavigationStateSpecSwift::Class::get());
     HybridClassRegistry::registerHybridClass("nitrorouter.RouterActivity", HybridRouterActivitySpecSwift::Class::get());
     HybridClassRegistry::registerHybridClass("nitrorouter.RouterTheme", HybridRouterThemeSpecSwift::Class::get());
+    HybridClassRegistry::registerHybridClass("nitrorouter.Transfers", HybridTransfersSpecSwift::Class::get());
   }
 } // namespace margelo::nitro::nitrorouter

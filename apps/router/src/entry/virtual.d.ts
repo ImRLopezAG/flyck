@@ -31,3 +31,10 @@ declare module "virtual:nitro-router/theme" {
   /** The platform the build is for; undefined in tooling builds. */
   export const platform: "ios" | "android" | undefined;
 }
+
+// tasks — begin
+declare module "virtual:nitro-router/tasks" {
+  /** Each file in `src/tasks/`, by task id: the file's exports. */
+  export const tasks: Readonly<Record<string, { Task?: unknown }>>;
+}
+// tasks — end

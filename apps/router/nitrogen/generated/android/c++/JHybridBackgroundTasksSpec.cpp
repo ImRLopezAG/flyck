@@ -6,13 +6,15 @@
 ///
 
 #include <NitroRouter/private/JHybridBackgroundTasksSpec.hpp>
-#include <NitroRouter/private/JCallback_void_std__string_std__string.hpp>
-#include <NitroModules/JNIConverter+Callback.hpp>
-#include <NitroModules/JNIConverter+String.hpp>
-#include <NitroModules/JSIConverter+JString.hpp>
-#include <NitroRouter/private/JCallback_void_std__string.hpp>
 #include <NitroModules/JNIConverter+Primitives.hpp>
 #include <NitroModules/JSIConverter+JNIPrimitives.hpp>
+#include <NitroModules/JNIConverter+String.hpp>
+#include <NitroModules/JSIConverter+JString.hpp>
+#include <NitroRouter/private/JCallback_void_std__string_std__string.hpp>
+#include <NitroModules/JNIConverter+Callback.hpp>
+#include <NitroRouter/private/JCallback_void_std__string.hpp>
+#include <NitroRouter/private/JNativeTaskSchedule.hpp>
+#include <NitroRouter/private/JCallback_void.hpp>
 #include <memory>
 #include <NitroModules/JNIConverter+HybridObject.hpp>
 
@@ -30,6 +32,10 @@ namespace margelo::nitro::nitrorouter {
     static const auto hybridClass = HybridClass::create<Class>([](HybridClass& clazz) {
       clazz.registerHybridMethod("setHandler", &JHybridBackgroundTasksSpec::setHandler);
       clazz.registerHybridMethod("complete", &JHybridBackgroundTasksSpec::complete);
+      clazz.registerHybridMethod("schedule", &JHybridBackgroundTasksSpec::schedule);
+      clazz.registerHybridMethod("cancel", &JHybridBackgroundTasksSpec::cancel);
+      clazz.registerHybridMethod("beginFinish", &JHybridBackgroundTasksSpec::beginFinish);
+      clazz.registerHybridMethod("endFinish", &JHybridBackgroundTasksSpec::endFinish);
       clazz.registerHybridConstructor(&JHybridBackgroundTasksSpec::constructor);
     });
     return hybridClass;
@@ -79,6 +85,24 @@ namespace margelo::nitro::nitrorouter {
   void JHybridBackgroundTasksSpec::complete(const jni::local_ref<jni::JString>& runId, jboolean success) {
     static const auto __method = CxxPart::getClass()->getNonvirtualMethod<void(jni::alias_ref<jni::JString> /* runId */, jboolean /* success */)>("complete");
     __method(_javaPart, CxxPart::getClass(), runId, success);
+  }
+  jboolean JHybridBackgroundTasksSpec::schedule(const jni::local_ref<jni::JString>& taskId, const jni::local_ref<JNativeTaskSchedule>& schedule) {
+    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jboolean(jni::alias_ref<jni::JString> /* taskId */, jni::alias_ref<JNativeTaskSchedule> /* schedule */)>("schedule");
+    auto __result = __method(_javaPart, CxxPart::getClass(), taskId, schedule);
+    return __result;
+  }
+  void JHybridBackgroundTasksSpec::cancel(const jni::local_ref<jni::JString>& taskId) {
+    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<void(jni::alias_ref<jni::JString> /* taskId */)>("cancel");
+    __method(_javaPart, CxxPart::getClass(), taskId);
+  }
+  jni::local_ref<jni::JString> JHybridBackgroundTasksSpec::beginFinish(const jni::local_ref<JCallback<margelo::nitro::nitrorouter::JCallback_void::JavaPart>>& onExpire) {
+    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jni::local_ref<jni::JString>(jni::alias_ref<JCallback<margelo::nitro::nitrorouter::JCallback_void::JavaPart>> /* onExpire */)>("beginFinish");
+    auto __result = __method(_javaPart, CxxPart::getClass(), onExpire);
+    return __result;
+  }
+  void JHybridBackgroundTasksSpec::endFinish(const jni::local_ref<jni::JString>& token) {
+    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<void(jni::alias_ref<jni::JString> /* token */)>("endFinish");
+    __method(_javaPart, CxxPart::getClass(), token);
   }
 
 } // namespace margelo::nitro::nitrorouter
