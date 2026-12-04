@@ -1,0 +1,98 @@
+diff --git a/Sources/NitroUINavigation/HybridNavigationStack.swift b/Sources/NitroUINavigation/HybridNavigationStack.swift
+index 51580e66246f5ea95e3b413670181c6a99f0ae7e..c3902518420fdb2e24f22fe3ef002e42beee3102 100644
+--- a/Sources/NitroUINavigation/HybridNavigationStack.swift
++++ b/Sources/NitroUINavigation/HybridNavigationStack.swift
+@@ -18,7 +18,11 @@ final class HybridNavigationStack: HybridNavigationStackSpec {
+   // Each presented modal sits in its own navigation controller, which shows its title bar.
+   private var presentedModals: [(screen: HybridNavigationScreen, controller: UINavigationController)] = []
+   private var isClosingModals = false
+-  private var expectedCount = 0
++  // The card controllers last handed to UIKit, and the ones UIKit last showed.
++  // A pop is reported only for shown controllers that left without being requested.
++  private var requestedControllers: [UIViewController] = []
++  private var shownControllers: [UIViewController] = []
++  private var isUpdateScheduled = false
+   private var listeners: [UUID: any Callback<Double, Void>] = [:]
+ 
+   override init() throws {
+@@ -58,7 +62,7 @@ final class HybridNavigationStack: HybridNavigationStackSpec {
+     screens.removeAll { $0 === screen }
+     screens.append(screen)
+     screen.parentReference = self
+-    updateControllers()
++    scheduleUpdate()
+   }
+ 
+   func insertBefore(child: any HybridViewSpec, beforeChild: any HybridViewSpec) throws {
+@@ -72,13 +76,13 @@ final class HybridNavigationStack: HybridNavigationStackSpec {
+     }
+     screens.insert(screen, at: index)
+     screen.parentReference = self
+-    updateControllers()
++    scheduleUpdate()
+   }
+ 
+   func removeChild(child: any HybridViewSpec) throws {
+     screens.removeAll { $0 === child }
+     child.parentReference = nil
+-    updateControllers()
++    scheduleUpdate()
+   }
+ 
+   func addOnPopListener(listener: any Callback<Double, Void>) throws -> ListenerSubscription {
+@@ -110,13 +114,27 @@ final class HybridNavigationStack: HybridNavigationStackSpec {
+     navigationController.applyHeaderTint(tint, for: controller)
+   }
+ 
++  /// Applies every child change of one React commit with a single update, so UIKit never
++  /// sees the intermediate stacks of a reset or a replace.
++  private func scheduleUpdate() {
++    if isUpdateScheduled { return }
++    isUpdateScheduled = true
++    DispatchQueue.main.async { [weak self] in
++      guard let self else { return }
++      isUpdateScheduled = false
++      updateControllers()
++    }
++  }
++
+   private func updateControllers() {
+     // The first screen is always pushed, so a modal always has a screen to cover.
+     let cards = screens.filter { $0 === screens.first || $0.presentation == .card }
+     let controllers = cards.map { $0.viewController.viewController }
+-    expectedCount = controllers.count
++    requestedControllers = controllers
+     let animated = navigationController.view.window != nil
+     navigationController.setViewControllers(controllers, animated: animated)
++    // Without a window there is no transition, so UIKit shows the new stack right away.
++    if !animated { shownControllers = controllers }
+     updateModals(animated: animated)
+   }
+ 
+@@ -169,11 +187,21 @@ final class HybridNavigationStack: HybridNavigationStackSpec {
+   }
+ 
+   private func didShow() {
+-    let count = navigationController.viewControllers.count
+-    let removedCount = expectedCount - count
+-    expectedCount = count
+-    guard removedCount > 0 else { return }
+-    notifyPop(removedCount)
++    let current = navigationController.viewControllers
++    let popped = requestedControllers.filter { controller in
++      shownControllers.contains { $0 === controller } && !current.contains { $0 === controller }
++    }
++    shownControllers = current
++    if !popped.isEmpty {
++      requestedControllers.removeAll { controller in popped.contains { $0 === controller } }
++      notifyPop(popped.count)
++    }
++    // UIKit can drop a stack set while a transition runs. Once it settles, show the requested one.
++    let settled = navigationController.transitionCoordinator == nil && !isUpdateScheduled
++    let matches = current.count == requestedControllers.count && zip(current, requestedControllers).allSatisfy { $0 === $1 }
++    if settled && !matches {
++      navigationController.setViewControllers(requestedControllers, animated: true)
++    }
+   }
+ 
+   private func notifyPop(_ removedCount: Int) {
