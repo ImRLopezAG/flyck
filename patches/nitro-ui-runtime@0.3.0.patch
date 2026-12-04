@@ -131,10 +131,10 @@ index 0000000000000000000000000000000000000000..2ca948ecf65cbf7893542d9fdc22999a
 +  }
 +}
 diff --git a/android/src/main/java/com/margelo/nitroui/runtime/NitroSession.kt b/android/src/main/java/com/margelo/nitroui/runtime/NitroSession.kt
-index 4fd4b524135d2d37a247d21af8262fd6403d8e4e..a15b56771eac965370c65705cf23f1f212c2e228 100644
+index 4fd4b524135d2d37a247d21af8262fd6403d8e4e..c1dbac69ab66b4d62993d520622671813991bb05 100644
 --- a/android/src/main/java/com/margelo/nitroui/runtime/NitroSession.kt
 +++ b/android/src/main/java/com/margelo/nitroui/runtime/NitroSession.kt
-@@ -4,15 +4,17 @@ import androidx.lifecycle.ViewModel
+@@ -4,17 +4,29 @@ import androidx.lifecycle.ViewModel
  import com.margelo.nitro.renderer.AndroidHost
  import com.margelo.nitro.renderer.HybridWindow
  
@@ -146,12 +146,25 @@ index 4fd4b524135d2d37a247d21af8262fd6403d8e4e..a15b56771eac965370c65705cf23f1f2
 +    set(value) = NitroRuntimeHost.adopt(value)
    var window: HybridWindow? = null
  
++  /** Releases this Activity's window and closes the process's runtime, to restart JavaScript. */
    fun close() {
++    detach()
++    NitroRuntimeHost.close()
++  }
++
++  /**
++   * Releases only this Activity's window. The runtime belongs to the process and keeps running
++   * background work (a worker, `finishInBackground`) after the Activity finishes; the next
++   * Activity attaches to it.
++   */
++  fun detach() {
      runtime?.setActive(false)
      AndroidHost.clearSession()
 -    runtime?.close()
 -    runtime = null
-+    NitroRuntimeHost.close()
      window = null
    }
  
+-  override fun onCleared() = close()
++  override fun onCleared() = detach()
+ }

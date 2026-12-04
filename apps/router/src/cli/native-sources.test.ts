@@ -8,7 +8,11 @@ const specDir = join(root, "nitrogen/generated/android/kotlin/com/margelo/nitro/
 const read = (path: string) => readFileSync(path, "utf8");
 const kotlinFiles = (dir: string): string[] =>
   readdirSync(dir, { withFileTypes: true }).flatMap((entry) =>
-    entry.isDirectory() ? kotlinFiles(join(dir, entry.name)) : entry.name.endsWith(".kt") ? [join(dir, entry.name)] : [],
+    entry.isDirectory()
+      ? kotlinFiles(join(dir, entry.name))
+      : entry.name.endsWith(".kt")
+        ? [join(dir, entry.name)]
+        : [],
   );
 
 describe("router native sources", () => {
@@ -44,5 +48,13 @@ describe("router native sources", () => {
     expect(finish.indexOf("(200..<300).contains(status)")).toBeGreaterThan(-1);
     expect(finish.indexOf("(200..<300).contains(status)")).toBeLessThan(finish.indexOf("Self.place("));
     expect(source).toContain("replaceItemAt(destination, withItemAt: location)");
+  });
+
+  it("let a finishing Activity release only its window, never the process runtime", () => {
+    const patch = read(join(root, "../../patches/nitro-ui-runtime@0.3.0.patch"));
+    const session = patch.slice(patch.indexOf("runtime/NitroSession.kt"));
+    expect(session).toContain("+  override fun onCleared() = detach()");
+    const detach = session.slice(session.indexOf("+  fun detach()"), session.indexOf("onCleared"));
+    expect(detach).not.toContain("NitroRuntimeHost.close()");
   });
 });
