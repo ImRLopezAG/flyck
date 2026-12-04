@@ -31,7 +31,7 @@ deepened: 2026-12-04
 
 ## Product Contract
 
-Product Contract preservation: changed R2, R13, R32, R37, R38, R40 and R42, and added R46–R115, to record the user-directed decisions on configuration, entry files, the `__root` app root, platform variants, parallel routes, the splash, nitro-router's native module and CLI, typed env variables, the platform integration surfaces, devtools and native UI components. Also added the #955, missing-native-event and Nitro UI native-integration dependencies, and changed the release wording to alpha. Other requirements are unchanged.
+Product Contract preservation: changed R2, R13, R32, R37, R38, R40 and R42, and added R46–R162, to record the user-directed decisions on configuration, entry files, the `__root` app root, platform variants, parallel routes, the splash, nitro-router's native module and CLI, typed env variables, the platform integration surfaces, devtools, native UI components, i18n, theming, notifications, toasts and telemetry. Also added the #955, missing-native-event and Nitro UI native-integration dependencies, and changed the release wording to alpha. Other requirements are unchanged.
 
 ### Summary
 
@@ -79,6 +79,16 @@ Expo Router solves file-based routing for React Native, but it is tied to Metro 
 - **Devtools run in the browser, fed over WebSocket.** The app sends router events to a bus hosted by nitro-router's dev-server plugin, and the panel is a TanStack Devtools shell at `http://localhost:<port>/__nitro-router`. It is enabled by plugin option `devtools: true` and removed from release builds. Governs R99–R104. (session-settled: user-directed — chosen over TanStack's DOM devtools panel, which cannot render on Hermes without a DOM)
 - **Native UI components ship in `nitro-router/ui`, `nitro-router/ui/ios` and `nitro-router/ui/android`, with no Host wrapper.** Each component is a Nitro view in the same Yoga layout tree. Shared components answer to their main name and to both platform names. Platform-only components fail the build when they leak into the other platform's bundle. Governs R105–R115. (session-settled: user-directed — chosen over Expo UI's required `Host`, which stops Yoga layout at the boundary)
 - **Native UI components use SwiftUI and Jetpack Compose by default, falling back to UIKit or Material Views per component where hosting cost matters.** This is an internal detail that can change per component without breaking apps. Governs R105. (proposed, not settled)
+- **i18n is source-first, ported from the user's accord i18n framework (inlined in rosa at `src/lib/i18n`).** Developers write English literals, ids are content hashes, catalogs are PO files per locale, and production builds rewrite `t('…')` to `t.id("<id>")`. The build half is `nitro-router/plugin/i18n` and the runtime half is `nitro-router/i18n`. Governs R116–R120, R123–R126. (session-settled: user-directed — chosen over accord's cookie-and-reload locale switch: a native app has no request cookie and must switch in place)
+- **`t` and the theme are reached through hooks and the option-function argument, never through router context.** `useT()`, `useLocale()` and `useTheme()` serve components, and the `tab`, `screen` and `screenOptions` functions receive `{ t, theme }`. Governs R121, R122, R125, R130. (session-settled: user-directed — chosen over injecting `t` and `theme` into router context: context injection would complicate the router later)
+- **The OS per-app language is the locale source of truth.** Governs R123. (session-settled: user-directed — chosen over nitro-router's own stored preference: Android 13+ and iOS already expose a per-app language setting the user can change outside the app)
+- **Theming is `defineTheme` in `src/theme.ts`, in React Navigation's theme shape plus typed tokens, registered through the generated route-tree footer.** Navigators apply it natively. Governs R127–R132. (session-settled: user-directed — chosen over app-managed styling per screen: native bars and tabs need the colours to come through the navigators)
+- **Push and local notifications ship in nitro-router as `nitro-router/notifications` and `nitro-router/plugin/notifications`, typed against the route tree, with Android FCM push and a per-route `notification` option both in the alpha.** A notification tap goes through the deep-link pipeline, so middleware and auth redirects apply. Governs R133–R142. (session-settled: user-directed — chosen over leaving notifications to apps or a separate SDK: Nitro UI has no notification APIs, and taps must route like deep links)
+- **In-app toasts render in a native overlay window above every navigator, exposed as `toast` in `nitro-router/ui`.** Governs R143–R150. (session-settled: user-directed — chosen over a JS view inside the current screen: an overlay window survives navigation)
+- **Toast defaults are configured once, in `__root`'s `toast` option, with per-route overrides.** Governs R146–R149. (session-settled: user-directed — chosen over a `toast` key in `defineTheme` and over repeating options per call: the root config can read theme colours through `{ theme }` and re-evaluates on light and dark changes)
+- **Telemetry is router events sent to vendors through adapters, configured in `__root`'s `telemetry` option and off by default.** Sentry and PostHog are the only built-in adapters in the alpha, and everything else uses the public adapter interface. Governs R151–R162. (session-settled: user-directed — chosen over a separate config file and over bundling more vendors: `__root` is the app's only root config, and an absent option must ship no telemetry code)
+- **Native crash reporting is in the alpha, started natively at launch from a build-time `nitro-router/plugin/telemetry` entry.** `__root` runs too late for crashes before the bundle loads or inside Hermes. Governs R158–R160. (session-settled: user-directed — chosen over JS-only error reporting: crashes before JS and in Static-Hermes-compiled code would go unreported)
+- **Every leaf screen is tracked by default, keyed by route id, and a route opts out with `telemetry: { track: false }`.** Governs R154, R155. (session-settled: user-directed — chosen over opt-in tracking per route)
 - **A video intro lives in its own package, `packages/splash`.** Apps without a video intro never build its native code. Governs R70. (session-settled: user-directed — chosen over putting video playback in nitro-router's own module: image intros need no native code)
 - **Route files may have `.ios` and `.android` variants, and platform suffixes resolve for every app import.** A route that exists on one platform only becomes a not-found stub on the other by default. Governs R53–R59. (session-settled: user-directed — chosen over no platform files, and over Expo Router's rule that a shared file must always exist: Nitro UI has no web target, so a shared file is not needed)
 - **Parallel routes (slots), modelled on Next.js, are nitro-router's first original API.** Intercepting routes are out. Governs R60–R65. (session-settled: user-directed — chosen over modelling side panes and persistent players as hand-wired screens: slots give each pane its own typed routes, stack, loaders and errors; native `presentation: 'modal'` already covers interception's main use)
@@ -212,6 +222,10 @@ Expo Router solves file-based routing for React Native, but it is tied to Metro 
   - `nitro-router/testing`: `renderRouter` and the harness helpers.
   - `nitro-router/devtools`: the devtools client and on-device overlay.
   - `nitro-router/ui`, `nitro-router/ui/ios` and `nitro-router/ui/android`: native UI components.
+  - `nitro-router/i18n` and `nitro-router/plugin/i18n`: translation runtime and build plugin.
+  - `nitro-router/theme`: `defineTheme` and `useTheme`.
+  - `nitro-router/notifications` and `nitro-router/plugin/notifications`: push and local notifications.
+  - `nitro-router/telemetry`, `nitro-router/telemetry/sentry`, `nitro-router/telemetry/posthog` and `nitro-router/plugin/telemetry`: telemetry and its adapters.
 - R82. `createRouter({ restoreState: { enabled, maxAgeMs } })` turns on navigation state restoration. A route with `restore: false` is excluded, and restoration stops at its parent.
 - R83. Restoration saves every navigator's location (stacks, tabs, slots, modals) as URLs plus a timestamp: in the Activity's saved-instance bundle on Android, and as the scene's `stateRestorationActivity` on iOS. It restores only when the OS killed the app, never after a user swipe-kill, and never when the saved state is older than `maxAgeMs`.
 - R84. Restoration navigates through the normal pipeline (middleware, `beforeLoad`, loaders, stack building), so auth guards still apply. A launch deep link or notification wins over restored state, which wins over the initial route.
@@ -275,6 +289,80 @@ Expo Router solves file-based routing for React Native, but it is tied to Metro 
 - R114. Layout aliases over Nitro UI's `View`: HStack, VStack, ZStack, Row, Column, Box, FlowRow and Spacer. LazyHStack, LazyVStack, LazyRow and LazyColumn map to Nitro's `List` where virtualization matters.
 - R115. Navigation containers, links, text, images, lists, scroll views and refresh controls come from the router and Nitro UI, not `nitro-router/ui`. That covers NavigationStack, TabView, NavigationSplitView, NavigationBar, TopAppBar, toolbars, Link, Text, Image, List, ScrollView, PullToRefreshBox and Namespace.
 
+**Internationalization**
+
+- R116. Developers write English literals with `t('Hello {name}', { name })` and ICU syntax. Each message's id is a 6-character SHA-512 digest of its source, and an explicit `id` is needed only to tell apart identical source strings.
+- R117. Catalogs are PO files, one per locale. A missing or fuzzy translation renders the formatted English source.
+- R118. Production builds rewrite every extracted `t('…')` to `t.id("<id>")`, so English source strings do not ship in non-English lookups.
+- R119. An `app.json` entry `["nitro-router/plugin/i18n", { sourceLocale, locales, catalogsDir, include }]` enables i18n on its own. Catalogs are bundled, and each is parsed only when its locale is first used.
+- R120. `nitro-router i18n extract`, `check` and `translate --provider ./adapter.ts` update catalogs, check drift and ICU arguments without writing, and fill translations through an explicitly supplied adapter.
+- R121. `useT()` returns the translator, and `useLocale()` returns `{ locale, setLocale }`. The `tab`, `screen` and `screenOptions` functions receive `{ t }` as an argument, for example `tab: ({ t }) => ({ title: t('Notes') })`, which is the only entry point outside hooks. `t` is not in router context, so `beforeLoad`, loaders, middleware and `useRouteContext()` do not provide it.
+- R122. `setLocale(next)` loads that locale's catalog, re-renders the translation provider, and re-evaluates the `tab`, `screen` and `screenOptions` functions, so native headers and tabs retitle with no reload and no lost navigation. `locale` and `setLocale` are typed to the configured `locales`.
+- R123. The OS per-app language is the locale source of truth: `LocaleManager` on Android 13+ and the per-app language on iOS. `setLocale` writes to it, and older Android falls back to app storage.
+- R124. `nitro-router setup` writes Android `locales_config.xml` and iOS `CFBundleLocalizations` from `locales`. It can also localize the app name and permission strings (`InfoPlist.strings`, `strings.xml`) from the catalogs.
+- R125. Extraction and the production rewrite recognize `t` from `useT()` results and from the `{ t }` argument of `screen`, `tab` and `screenOptions` functions.
+- R126. Plural rules, relative time and date formatting work on iOS and Android through Hermes `Intl`.
+
+**Theming**
+
+- R127. `src/theme.ts` exports `defineTheme({ light, dark, android: { dynamicColor }, tokens })`, using React Navigation's theme colors (`primary`, `background`, `card`, `text`, `border`, `notification`) plus custom typed `tokens`.
+- R128. A colour value may be a per-platform system colour, such as `{ ios: 'systemBackground', android: 'surface' }`.
+- R129. The theme is registered through the generated route-tree footer, so its tokens are typed with no `declare module`.
+- R130. `useTheme()` returns `{ colors, tokens, colorScheme, setColorScheme }`. `setColorScheme` takes `'system' | 'light' | 'dark'`, is built on Nitro UI's Appearance, and the choice persists. Route option functions receive `{ theme }`. The theme is not in router context.
+- R131. Navigators apply the theme natively (`UINavigationBarAppearance` and `UITabBarAppearance` on iOS, Material colours on Android), and Android `dynamicColor` uses the system's dynamic palette.
+- R132. `nitro-router/ui` maps the theme to `MaterialTheme` and to iOS tint and semantic colours, and the splash configuration can take its colours from the theme.
+
+**Notifications**
+
+- R133. An `app.json` entry `["nitro-router/plugin/notifications", { "ios": { "mode", "provisional" }, "android": { "provider": "fcm", "channels": [...] } }]` enables notifications. FCM push is opt-in through `provider`, and local notifications work without it.
+- R134. `nitro-router setup` writes the native configuration from those options:
+  - iOS: the `aps-environment` entitlement, the `remote-notification` background mode, a `NitroRouterAppDelegate` subclass for token callbacks, and a `UNUserNotificationCenter` delegate.
+  - Android: the `POST_NOTIFICATIONS` permission, the configured channels, a FirebaseMessagingService, and the google-services Gradle wiring.
+
+  `doctor` reports a missing `google-services.json` when FCM is configured.
+- R135. `notifications.requestPermission()` resolves to `'granted' | 'denied' | 'provisional'`. `getPushToken()` resolves to `{ type: 'apns' | 'fcm', token }`, and `onTokenChange(cb)` reports rotations.
+- R136. `notifications.schedule({ title, body, to, params, trigger, channel, badge, actions })` schedules a local notification. `to` and `params` are typed against the route tree like `Link`. `trigger` is `{ at }`, `{ seconds }` or `{ repeat: 'daily', hour }`, and actions may take text input. `cancel(id)` and `setBadge(n)` exist.
+- R137. A notification's payload carries a `url`. Tapping it calls `router.openUrl(url, { source: 'notification' })`, so `linking.filter`, rewrites, middleware and stack building apply (R89).
+- R138. On cold start, a launch tap becomes the initial URL. Native code buffers it until the router is ready, so the tap is never lost before the JS listener mounts.
+- R139. A route may set `notification: { foreground, onAction }`. `foreground({ data, params })` returns how a notification arriving in the foreground is shown (for example `'none'` or `'banner'`), resolved against the currently focused match. `__root`'s `notification` option is the global default. `onAction` receives the chosen action and any text input.
+- R140. `nitro-router/testing` adds `simulateNotificationTap`, including on cold start.
+- R141. The devtools Linking panel can send a test push to the simulator or emulator.
+- R142. A foreground push can render as a toast (R143, R146). Tapping that toast routes through the same pipeline as a notification tap.
+
+**In-app toasts**
+
+- R143. `toast({ title, description, icon, position, offset, width, maxWidth, style, duration, haptic, swipeToDismiss, action, to, params })` from `nitro-router/ui` shows a toast:
+  - `icon` takes SF Symbols and Material icons like tab icons.
+  - `position` is `'top' | 'bottom' | 'center'`.
+  - `width` is `'fill' | 'fit'` or a number.
+  - `style` takes `backgroundColor`, `textColor`, `actionColor`, `borderRadius`, `borderColor`, `shadow` and `blur` (`'regular' | 'prominent'`; system material on iOS, or glass where nitro-ui-glass is available).
+  - `duration` is milliseconds or `'infinite'`.
+  - `haptic` is `'success' | 'warning' | 'error'`.
+
+  `toast.success`, `toast.error` and `toast.warning` are named variants.
+- R144. `toast.custom(({ dismiss }) => <View>…</View>, { position, duration, to, params })` renders any Nitro UI React tree as a toast.
+- R145. Toasts render above every navigator and survive navigation. Each toast's `to` and `params` are typed against the route tree, and tapping it navigates.
+- R146. `__root` sets the app's toast defaults with `toast: ({ theme }) => ({ ...defaults, maxVisible, variants })`. It re-evaluates when the theme's colour scheme changes. A variant sets an icon, haptic, duration or style, or a custom `render` component used through `toast.variant(name, props)`.
+- R147. Any route may set `toast` to override the defaults, and the nearest matched route's config merges over `__root`'s. Precedence, lowest to highest: built-in defaults, `__root` `toast`, the nearest route's `toast`, then the call's options. A variant merges over the base style before the call's options apply.
+- R148. Variant names and each custom variant's props are inferred from `__root`'s config and registered through the generated route-tree footer, so `toast.variant('message', props)` is type-checked with no `declare module`.
+- R149. `router.navigate({ to, toast })` shows the toast after the transition lands.
+- R150. Toasts are announced by VoiceOver and TalkBack, respect reduced motion, and stack with at most `maxVisible` shown at once.
+
+**Telemetry**
+
+- R151. `__root` sets `telemetry: { adapters, consent, sampleRate }`. With no `telemetry` option, nothing is tracked and no telemetry code is in the bundle.
+- R152. Nothing leaves the device until consent is true. `telemetry.setConsent(bool)` persists the choice in nitro-mmkv, and `consent` in `__root` supplies the initial value.
+- R153. `telemetry.track(name, props)` records a custom event with the current route attached, and `telemetry.identify(id)` sets the user id.
+- R154. Each leaf screen shown emits a screen view keyed by route id (for example `/notes/$id`), never the real path, so no ids or personal data are sent by default. A view carries its navigator, tab and slot, and the time on screen from native focus to blur. Layout routes emit no views.
+- R155. A route may set `telemetry: { name, properties, track }`. `name` replaces the route id, `properties({ params, loaderData })` adds properties (the only way params are sent), and `track: false` opts the route out. `track` defaults to true.
+- R156. Each navigation is a trace, in an OpenTelemetry-compatible shape. It has one span per phase: press to navigation start, `beforeLoad` and middleware, each loader, and the end of the native transition. Preload hit rate and pending-screen time are also recorded. `sampleRate.performance` samples traces.
+- R157. Cold start is measured from native process start to the first screen drawn, with marks for the splash and the bundle load.
+- R158. Errors are reported with the route attached: `errorComponent` catches, loader and `beforeLoad` failures, redirect loops, global JS errors and unhandled rejections. Every report carries the last 20 navigations as breadcrumbs.
+- R159. An `app.json` entry `["nitro-router/plugin/telemetry", { "native": { "sentry": { "dsn": { "env": "SENTRY_DSN" } } } }]` configures native crash reporting. `nitro-router setup` adds sentry-cocoa and sentry-android and starts them natively at launch, before the bundle loads.
+- R160. Release stack traces are symbolicated. The build emits source maps for the app's Hermes bytecode, and `nitro-router sourcemaps upload` uploads them with the dSYMs and Android native symbols of the Static-Hermes-compiled React and renderer for each release.
+- R161. Events are queued in nitro-mmkv and sent in batches when the app goes to the background or the network returns, so offline events are not lost.
+- R162. `nitro-router setup` adds the collected data types to `PrivacyInfo.xcprivacy` and prints an Android Data safety checklist. The devtools show a live stream of telemetry events.
+
 **Native integration**
 
 - R71. The `nitro-router` package ships a Nitro module (incoming URLs, splash overlay) autolinked by `nitro-ui prepare` through its `nitro.json`, plus native base classes: `NitroRouterActivity` (extends `NitroActivity`; launch intent and `onNewIntent`) and `NitroRouterSceneDelegate` (extends `NitroUISceneDelegate`; connection-option URLs and user activities, `openURLContexts`, `continue userActivity`). Both call `super` everywhere, and an app adopts them with a one-line change each.
@@ -318,6 +406,24 @@ Expo Router solves file-based routing for React Native, but it is tied to Metro 
   - **Outcome:** The main area still shows `/notes/42`, and back in the player slot returns to its previous screen.
   - **Covered by:** R60, R61, R63, R64
 
+- F6. Change language
+  - **Trigger:** A2 picks Spanish in the app's settings screen, or in the OS per-app language setting.
+  - **Steps:** `setLocale('es')` loads the Spanish catalog and writes the OS per-app language (R123). The translation provider re-renders, and the tab and screen option functions re-run (R122).
+  - **Outcome:** Every visible header, tab title and screen re-renders in Spanish, with no reload and no lost navigation.
+  - **Covered by:** R121, R122, R123
+
+- F7. Notification tap on a killed app while logged out
+  - **Trigger:** A2 taps a "New message" notification whose `url` is `myapp://chats/7` while the app is not running.
+  - **Steps:** Native code buffers the launch tap until the router is ready (R138). The splash stays up while `openUrl` runs `_authed` middleware, which redirects to `/login` (R137, R34).
+  - **Outcome:** Login is the first screen. After signing in, the app can continue to `/chats/7`, and no protected screen showed before login.
+  - **Covered by:** R137, R138, R34, R40
+
+- F8. Crash before the bundle loads
+  - **Trigger:** A native crash happens while the app launches, before the JS bundle has loaded.
+  - **Steps:** The native Sentry SDK, started at launch by nitro-router's setup (R159), records the crash. The next launch uploads it with the release's uploaded symbols (R160).
+  - **Outcome:** The crash appears in Sentry with a symbolicated native stack trace, although no JS ran.
+  - **Covered by:** R159, R160
+
 ### Acceptance Examples
 
 - AE1. **Covers R14, R17.** Given a layout sets `headerTintColor: 'orange'` and a route's `screen` sets `title: 'Note'`, when the component calls `useScreenOptions` with `headerRight` bound to a counter, then the header shows the orange tint, the title "Note" and a button that increments the counter, from the first visible frame.
@@ -331,6 +437,16 @@ Expo Router solves file-based routing for React Native, but it is tied to Metro 
 - AE9. **Covers R53, R57.** Given `settings/haptics.ios.tsx` exists with no Android or shared file and `platformRoutes` is unset, when the Android app opens `/settings/haptics` through a typed `Link`, then it type-checks and Android shows the not-found screen. With `platformRoutes: 'error'`, the dev server fails naming `settings/haptics.ios.tsx`.
 - AE10. **Covers R55.** Given `notes.$id.ios.tsx` parses `id` as a number and `notes.$id.android.tsx` keeps it a string, then type-checking fails.
 - AE11. **Covers R61, R62.** Given a layout with `@player` and `default.tsx` in it, when the app cold-starts at `/notes/42`, then the player slot shows `default.tsx`. After the user navigates the player to `/queue` and then the main area to `/settings`, the player still shows `/queue`.
+- AE12. **Covers R118, R125.** Given messages written through `useT()` and through `{ t }` in `screen`, `tab` and `screenOptions` functions, when a production bundle is built, then every one is in the extracted catalog and appears in the bundle only as `t.id("<id>")`.
+- AE13. **Covers R121, R122.** Given the app shows a Notes stack in English with a tab titled "Notes", when the user calls `setLocale('es')`, then the header and tab retitle to the Spanish catalog's text, screens using `useT()` re-render in Spanish, the stack stays where it was, and the app does not reload.
+- AE14. **Covers R127–R129.** Given `tokens: { spacing: { md: 12 } }` and `colors.primary: { ios: 'systemBlue', android: 'primary' }`, when a screen reads `useTheme().tokens.spacing.md`, then it type-checks with no `declare module`, and each platform's header tint uses its own system colour.
+- AE15. **Covers R139.** Given `/chats/$id` sets `foreground: ({ data, params }) => data.chatId === params.id ? 'none' : 'banner'`, when a push for chat 7 arrives while `/chats/7` is focused, then nothing is shown; when it arrives while `/chats/8` is focused, then a banner shows.
+- AE16. **Covers R136, R137.** Given a notification scheduled with `{ to: '/notes/$id', params: { id: '42' }, trigger: { seconds: 5 } }` and the app in the background, when the user taps it, then the Notes tab opens with `/notes` beneath `/notes/42`. Scheduling it without `params` fails type-checking.
+- AE17. **Covers R145, R149.** Given `router.navigate({ to: '/notes', toast: { title: 'Note deleted', action: { label: 'Undo', onPress } } })`, when the pop transition finishes, then the toast shows and stays visible while the user switches tabs, and tapping Undo calls `onPress`.
+- AE18. **Covers R146–R148.** Given `__root` sets `toast: ({ theme }) => ({ position: 'top', variants: { message: { render: MessageToast } } })` and `/chats/$id` sets `toast: { position: 'bottom' }`, when `toast.success('Saved')` is called on `/chats/7`, then it shows at the bottom with the success variant's icon and haptic; `toast.variant('message', { from: 'Ana' })` type-checks against `MessageToast`'s props, and an unknown variant name fails.
+- AE19. **Covers R154, R155.** Given `/notes/$id` sets no `telemetry` option, when the user opens note 42 from the Notes tab, then one screen view is recorded for `/notes/$id` (not `/notes/42`) with navigator `stack` and tab `notes`, the `_tabs` layout records none, and the view's duration ends when the screen blurs.
+- AE20. **Covers R152, R161.** Given consent is false, when the user navigates and an error occurs, then nothing is sent. When `setConsent(true)` is called while offline, the queued events are sent in a batch once the network returns.
+- AE21. **Covers R156, R158.** Given a loader that throws on `/notes/$id`, when the user opens it, then the error report names the route, carries the last 20 navigations as breadcrumbs, and links to that navigation's trace with its `beforeLoad` and loader spans.
 
 ### Success Criteria
 
@@ -350,6 +466,12 @@ Expo Router solves file-based routing for React Native, but it is tied to Metro 
 - Lottie and Rive splash intros.
 - A `nitro-router widget add` scaffold, ActivityKit push-token remote updates for Live Activities, and Android App Search for Spotlight-style indexing.
 - An upstream Nitro UI runtime bundle-source hook, the prerequisite for any future OTA product. It sits on the upstream proposals list with custom items for Nitro UI's dev menu, the #932 and #933 fixes, incoming-URL events in `Linking`, and the status bar and orientation screen-controller changes.
+- An iOS Notification Service Extension for rich media, which is a separate app target.
+- Silent or background pushes that run JavaScript; Nitro UI has no headless runtime.
+- A push relay service; backends talk to APNs and FCM directly.
+- An in-app inbox or notification centre, which stays app code.
+- A Firebase adapter (Crashlytics or Analytics) and an OpenTelemetry exporter adapter. The span shape stays OpenTelemetry-compatible, so either can be added later.
+- Right-to-left layouts. Nitro UI has no layout-direction support, and a direction change likely needs a restart.
 - Proposing built-in `.env` loading for Nitro UI's bundler upstream. If it lands, the env plugin keeps only prefix filtering and typed validation. This is non-blocking.
 - Proposing incoming-URL events for Nitro UI's own `Linking` module upstream, which would make nitro-router's native base classes unnecessary. This is non-blocking.
 
@@ -360,6 +482,8 @@ Expo Router solves file-based routing for React Native, but it is tied to Metro 
 - Generating native projects; Nitro UI commits `ios/` and `android/`.
 - An Expo Router compatibility layer.
 - Intercepting routes (`(.)x`); native `presentation: 'modal'` covers their main use.
+- Localized URL paths. Deep links stay stable across languages.
+- `t` and the theme in router context, and therefore in `beforeLoad`, loaders, middleware or `useRouteContext()` (R121, R130).
 - Native SDK keys through xcconfig, Gradle `manifestPlaceholders` or `buildConfigField`, and env values that can be switched at runtime; env support covers only public JS values (R77).
 - OTA updates. Release builds compile React and the renderer to native code with Static Hermes, and only app components load from a Hermes bytecode asset through a private, fixed-asset entry. OTA would need an upstream bundle-source hook, runtime-version fingerprinting, signing, channels, rollback and a server, which makes it a separate product. Deep-link schemes and domains, the static splash, and `setup`-written native config always need a store release.
 - General platform gaps that are not router concerns: push notifications, a permissions API, secure storage, crash reporting, haptics, camera and in-app purchases.
@@ -388,6 +512,8 @@ Expo Router solves file-based routing for React Native, but it is tied to Metro 
 - Nitro UI's splash API is `Window.showSplashScreen(resourceName)` and `hideSplashScreen()`, with no timer or fade. iOS overlays the bundled `launch_screen` storyboard, and Android holds the AndroidX `Theme.SplashScreen` starting window. OS launch screens are static, so a video can only play in nitro-router's overlay after launch.
 - `MainActivity` extends `NitroActivity` and `SceneDelegate` extends `NitroUISceneDelegate`. Both base classes are `open`, and neither handles incoming URLs. `nitro-ui prepare` autolinks dependencies whose `nitro.json` declares `"environment": "bare"`.
 - Nitro UI's bundler (`packages/bundler/src/buildOptions.ts`) calls Rolldown directly and defines only `__DEV__` and `process.env.NODE_ENV`. Vite's env handling never runs.
+- Nitro UI has no notification APIs (its only match is the dev menu's error notification). Its React Native migration guide (`nitro-ui-cli/skills/nitro-ui-migrate-react-native/references/native-ui.md:15`) says to test cold links and notification taps before the JS listener mounts. FCM needs the app's `google-services.json` and the google-services Gradle plugin, and APNs needs the push entitlement.
+- Telemetry needs nitro-mmkv for consent and the offline queue, sentry-cocoa and sentry-android for native crashes, and `@sentry/core` linked to the native SDK (`@sentry/react-native` needs React Native). Release symbolication needs the bundler to emit source maps for Hermes bytecode, and symbols for the Static-Hermes-compiled React and renderer.
 - Custom fonts are build-time: Nitro UI packages imported `.ttf`/`.otf` files into the iOS asset catalog and Android font resources, and `Fonts.registerFont` only serves runtime-sent fonts. The splash therefore never waits on font loading.
 - The unscoped npm name `nitro-router` is available; unverified.
 
@@ -400,6 +526,7 @@ Expo Router solves file-based routing for React Native, but it is tied to Metro 
 **Deferred to Implementation**
 
 - Whether R20 and R22 get upstream nitro-ui-navigation events this alpha, patched and sent upstream like #932 and #933, or stay unsupported. Until decided, their options are typed and documented as not yet firing.
+- Whether to copy accord's i18n core into nitro-router, or extract a shared package that both rosa and nitro-router use.
 - Whether to rename the package before the first public alpha. With env, splash, activity, devtools and UI it is effectively a framework, not only a router. This is non-blocking.
 - Whether a cold start straight into a deep stack hydrates without hitting #932 on unpatched Nitro UI. U3 observes it, and the answer decides whether cold-start R39 needs the opt-in.
 
@@ -496,6 +623,29 @@ Expo Router solves file-based routing for React Native, but it is tied to Metro 
 - KTD22. **App state comes from the base classes, per scene or window.** On iOS that is `NitroRouterSceneDelegate`'s four scene lifecycle callbacks. On Android it is a lifecycle observer on `NitroRouterActivity`. Both call `super`. The router stores state per window, and `focusManager` wiring checks for `queryClient` in context once, at router creation (governs R85, R86).
 - KTD23. **The devtools bus starts with TanStack's event client, behind nitro-router's own interface.** `@tanstack/devtools-event-client` 0.5.1 cannot run on Hermes: it needs `EventTarget` and `CustomEvent` and has no WebSocket transport (verified in U29). nitro-router's own small bridge, over `nitro-networking`'s WebSocket, feeds the `@tanstack/devtools` 0.17.0 shell. Nitro UI's dev server cannot host extra routes, so in development the `nitro-router/plugin` factory starts its own small HTTP and WebSocket server on a separate port. That server hosts the bus and the panel at `http://localhost:<port>/__nitro-router` and stops with the dev server. App-side code is gated on `__DEV__`, so release builds drop it (governs R99).
 - KTD24. **Native UI components share one Nitro view base per platform, and the hosting cost is measured before each component's toolkit is chosen.** U31 measures a SwiftUI `UIHostingController` and a Compose `ComposeView` inside Nitro's layout and inside `List` cells. Components that live in lists fall back to UIKit or Material Views when hosting is too costly. The `ios` and `android` prop stripping and the platform-only import check are bundler transforms in `nitro-router/plugin`, which knows `ctx.platform` (governs R105, R108, R113).
+- KTD25. **The i18n port keeps rosa's `core/`, `extract/` and rewrite logic as they are, and replaces only the Vite coordinator.** The new coordinator is a Rolldown plugin: it scans sources at `buildStart`, calls `addWatchFile` on sources and catalogs, and serves a virtual config module holding one lazy `import()` loader per locale, never the messages. The required `gettext-parser@10.0.0` patch comes with it. The binding tracker gains one new root, the `{ t }` argument of `tab`, `screen` and `screenOptions` functions, beside rosa's `useT()`.
+  - The runtime keeps rosa's provider and translator object (callable, with `locale`, `setLocale` and `id`). `useLocale()` exposes `locale` and `setLocale`.
+  - `setLocale` awaits the catalog, writes the OS per-app language through nitro-router's native module, and updates the provider's locale.
+  - Screen-option resolution subscribes to the provider's locale, so only the `tab`, `screen` and `screenOptions` functions re-run. There is no `router.invalidate()`, because loaders never see `t`.
+  - Nothing is placed in router context (governs R116–R126).
+- KTD26. **The theme rides the same generated-footer registration as the router, is reached only through `useTheme()` and the `{ theme }` option-function argument, and navigators read it through screen options.** The footer imports `src/theme.ts` when it exists. Theme colours resolve per platform at build time through the plugin's `ctx.platform`, and nitro-router passes them to the patched nitro-ui-navigation bar and tab appearance options. Android `dynamicColor` reads the system palette through nitro-router's native module. `setColorScheme` persists the choice and drives Nitro UI's Appearance override (governs R127–R132).
+- KTD27. **Notification taps reuse the launch-URL path in nitro-router's native module.**
+  - A new `NitroRouterAppDelegate` receives the APNs token callbacks, and the `UNUserNotificationCenter` delegate is set at launch, before any JS runs.
+  - On Android, `NitroRouterActivity` reads the tap from the launch intent and from `onNewIntent`. A FirebaseMessagingService reports tokens and foreground messages.
+  - Taps join the same buffer as launch URLs (U15), so cold-start taps wait for the router. Foreground messages go to JS, which resolves the focused match's `notification.foreground` or `__root`'s `onForeground`, then shows a banner, a toast or nothing.
+  - Local scheduling uses `UNUserNotificationCenter` on iOS and `AlarmManager` with notification channels on Android (governs R133–R142).
+- KTD28. **Toasts render through nitro-router's own overlay, and use Android's native Snackbar only when the resolved config allows it.**
+  - The toast queue lives in JS. It resolves each toast against built-in defaults, `__root`, the nearest route and the call, and `router.navigate({ toast })` enqueues on the transition's commit.
+  - Android's Snackbar is bottom-only with limited colours, so it renders a toast only when the resolved config is `position: 'bottom'` with nothing beyond colour changes. That keeps its keyboard avoidance and TalkBack behaviour.
+  - Everything else, on both platforms, uses the overlay. That covers top and centre positions, custom width or radius, blur, and `custom` and `render` variants.
+  - The overlay sits above native modals and sheets: a separate `UIWindow` at a high window level on iOS, and an activity-attached window on Android.
+  - U45 first verifies that Nitro UI can mount a second React root in a separate native window. If it cannot, the overlay falls back to a root-level layer above the navigators in `__root`, and the docs say modals cover it (governs R143–R150).
+- KTD29. **Telemetry is an event stream from the router with pluggable adapters, tree-shaken away when `__root` sets no `telemetry`.**
+  - The plugin sees whether `__root` declares `telemetry` and otherwise replaces the module with a no-op, so the bundle carries none of it.
+  - Router events (screen focus and blur from the reconciler, navigation phases from router-core's lifecycle events, errors from boundaries and global handlers) become typed telemetry events and OpenTelemetry-shaped spans.
+  - A queue persisted in nitro-mmkv batches delivery, holds everything until consent, and flushes on backgrounding (U21's app state) or when the network returns.
+  - Adapters implement one public interface.
+  - The Sentry adapter uses `@sentry/core` with a transport bridged to the native SDK, so JS and native events share one session and breadcrumbs (governs R151–R162).
 - KTD18. **nitro-router's native code lives in the `nitro-router` package itself, and video in `packages/splash`.**
   - `apps/router/nitro.json` declares `"environment": "bare"`, so `nitro-ui prepare` autolinks it.
   - `apps/router/ios/` and `apps/router/android/` hold the Nitro module (initial and incoming URLs, splash overlay hooks) and the two base classes (R71).
@@ -617,6 +767,9 @@ apps/router/
     restore/                 navigation state restoration
     window/                  openWindow, useWindow
     testing/                 renderRouter and harness helpers (nitro-router/testing)
+    i18n/                    ported core, extract, rewrite, runtime translator (nitro-router/i18n)
+    plugin/i18n/             Rolldown coordinator, virtual config, lazy catalog loaders
+    theme/                   defineTheme, useTheme, native appearance mapping (nitro-router/theme)
     devtools/                event client, on-device overlay (nitro-router/devtools)
     plugin/devtools/         dev-server bus and browser panel
     ui/                      shared native components, ios/ and android/ platform-only sets
@@ -677,6 +830,16 @@ patches/                     nitro-ui-navigation patches
 | U36 | Android-only components | `apps/router/src/ui/android/` | U31 |
 | U37 | Part-3 review residuals | `apps/router/src/native/`, `apps/router/src/splash/`, `packages/splash/`, `apps/router/src/plugin/` | U12, U19 |
 | U38 | Part-4 review residuals | `apps/router/src/cli/linking.ts`, `apps/router/ios/`, `apps/router/android/`, `apps/router/src/restore/`, `apps/router/src/splash/` | U15, U23, U37 |
+| U39 | i18n core port and build plugin | `apps/router/src/i18n/`, `apps/router/src/plugin/i18n/`, `patches/gettext-parser@10.0.0.patch` | U5 |
+| U40 | i18n hooks, option-function `t`, locale switch and native locale | `apps/router/src/i18n/runtime/`, native module, `apps/router/src/cli/setup.ts` | U39, U6, U10, U15 |
+| U41 | i18n extractor roots, CLI and Intl check | `apps/router/src/i18n/extract/`, `apps/router/src/cli/i18n.ts` | U39, U40 |
+| U42 | Theming | `apps/router/src/theme/`, `patches/nitro-ui-navigation@0.3.0.patch` | U5, U6, U10, U22 |
+| U43 | Notifications native setup and API | `apps/router/src/notifications/`, `apps/router/src/plugin/notifications.ts`, native module, `apps/router/src/cli/setup.ts` | U15, U19, U21 |
+| U44 | Notification routing, per-route option, testing and devtools | `apps/router/src/notifications/`, `apps/router/src/router/augment.ts`, `apps/router/src/testing/`, devtools panel | U43, U13, U28, U30 |
+| U45 | Toasts: API, styling, `__root` defaults and overlay window | `apps/router/src/ui/toast/`, `apps/router/src/router/augment.ts`, `apps/router/src/plugin/footer.ts`, native module | U31, U42, U43 |
+| U46 | Telemetry core: events, screen views, traces, consent and queue | `apps/router/src/telemetry/`, `apps/router/src/router/augment.ts`, `apps/router/src/plugin/telemetry.ts` | U7, U12, U14, U21 |
+| U47 | Sentry and PostHog adapters, native crash reporting and symbol upload | `apps/router/src/telemetry/sentry/`, `apps/router/src/telemetry/posthog/`, `apps/router/src/cli/`, native module | U46, U15, U19 |
+| U48 | Telemetry privacy manifest and devtools stream | `apps/router/src/cli/setup.ts`, devtools panel | U46, U30 |
 | U16 | Example app on iOS and Android | `packages/examples/notes/` | U8–U15, U19, U21–U27, U30, U32–U34 |
 | U17 | Docs site | `apps/docs/` | U16 |
 | U18 | Upstream PRs to margelo/nitro-ui | `patches/` (source of the diffs) | U2, U11 |
@@ -1681,6 +1844,257 @@ patches/                     nitro-ui-navigation patches
 
 **Verification:** Tests pass. The launch-URL replay and restore-under-splash scenarios pass on the iOS simulator and the Android emulator.
 
+### U39. i18n core port and build plugin
+
+**Goal:** `nitro-router/plugin/i18n` extracts, checks and rewrites source-first messages in a Nitro UI build, with lazy per-locale catalogs.
+
+**Requirements:** R116, R117, R118, R119; KTD25
+
+**Dependencies:** U5
+
+**Files:**
+- `apps/router/src/i18n/core/`, `apps/router/src/i18n/extract/` (ported from rosa `src/lib/i18n/core` and `extract`, with their proof tests)
+- `apps/router/src/plugin/i18n/index.ts` (Rolldown coordinator), `apps/router/src/plugin/i18n/virtualConfig.ts`
+- `patches/gettext-parser@10.0.0.patch` and root `patchedDependencies`
+- `apps/router/package.json` (`./plugin/i18n` and `./i18n` exports), tests and fixtures
+
+**Approach:**
+1. Port `core/` and `extract/` unchanged, along with rosa's core proof tests.
+2. Replace the Vite coordinator (module graph, environments, logger) with Rolldown hooks: scan at `buildStart`, watch sources and catalogs with `addWatchFile`, and fail production builds on catalog drift as rosa's plugin does.
+3. Serve a virtual config module with one lazy `import()` loader per locale. A non-source catalog is projected over the English records, so one loaded catalog is self-sufficient.
+
+**Patterns to follow:** rosa `src/lib/i18n/vite/` and `README.md`.
+
+**Test scenarios:**
+- A source file with `t('Hello {name}', { name })` produces a PO entry whose id matches rosa's digest for that string.
+- A production bundle contains `t.id("<id>")` and not the English literal.
+- A missing Spanish entry renders the formatted English source.
+- Editing a catalog during the dev server reloads the app with the new text.
+- A catalog whose ICU arguments disagree with the source fails the production build, naming the message.
+
+**Verification:** Tests pass, including the ported proof tests. A sync-lab release bundle shows rewritten ids.
+
+### U40. i18n hooks, option-function `t`, locale switch and native locale
+
+**Goal:** Components translate through `useT()` and `useLocale()`, option functions through `{ t }`, and switching locale retitles the app in place and follows the OS per-app language.
+
+**Requirements:** R121, R122, R123, R124, F6, AE13; KTD25
+
+**Dependencies:** U39, U6, U10, U15
+
+**Files:**
+- `apps/router/src/i18n/runtime/translator.ts` (rosa's translator object), `apps/router/src/i18n/react.ts` (provider, `useT`, `useLocale`), `apps/router/src/native/screenOptions.tsx` (pass `{ t }` and re-run on locale change)
+- nitro-router's native module (read and write the per-app language on iOS and Android 13+, with app storage on older Android)
+- `apps/router/src/cli/setup.ts` (`locales_config.xml`, `CFBundleLocalizations`, optional `InfoPlist.strings` and `strings.xml`)
+- `apps/router/src/plugin/footer.ts` (register `locales` for typing), tests and `apps/router/test/types/i18n.test-d.ts`
+
+**Approach:**
+1. Start-up reads the OS per-app language and loads that catalog before the splash fades. nitro-router's root renders the translation provider above every navigator.
+2. `setLocale` follows KTD25.
+3. The screen, tab and `screenOptions` functions receive `{ t }`, plus `{ theme }` once U42 lands, and re-run when the locale changes.
+4. `setup` writes the locale lists.
+
+**Test scenarios:**
+- Covers AE13: `setLocale('es')` retitles the header and tab, re-renders `useT()` screens in Spanish, keeps the stack, and does not reload (simulator).
+- A locale switch re-runs `tab` and `screen` functions but not loaders.
+- `useLocale()` returns the current locale and updates after `setLocale`.
+- Type: `setLocale('fr')` fails type-checking when `locales` is `['en', 'es']`.
+- Changing the app's language in OS settings opens the app in that language on the next start (Android 13+ emulator and iOS simulator).
+- `setup` writes `locales_config.xml` and `CFBundleLocalizations` idempotently.
+
+**Verification:** Tests pass. AE13 passes on the iOS simulator and the Android emulator.
+
+### U41. i18n extractor roots, CLI and Intl check
+
+**Goal:** `useT()` results and the `{ t }` option-function argument are extracted and rewritten, the catalog CLI works, and Hermes `Intl` is proven on both platforms.
+
+**Requirements:** R120, R125, R126, AE12
+
+**Dependencies:** U39, U40
+
+**Files:** `apps/router/src/i18n/extract/bindings.ts` (new root), `apps/router/src/cli/i18n.ts` (`extract`, `check`, `translate --provider`), extractor fixtures, `packages/examples/sync-lab/__tests__/intl.harness.tsx`
+
+**Approach:** Add a binding root for the `{ t }` parameter of `screen`, `tab` and `screenOptions` functions (destructured, or by member access on the argument), beside rosa's `useT()` root. Port rosa's CLI onto the `nitro-router` binary.
+
+**Test scenarios:**
+- Covers AE12: `useT()`, `tab: ({ t }) => …`, `screen: (args) => ({ title: args.t('…') })` and `screenOptions: ({ t }) => …` are all extracted and rewritten to `t.id` in a production fixture build.
+- A `t` from an unrelated function named `t` is not extracted.
+- `i18n check` reports drift without writing, and `extract` adds empty entries for new locales.
+- Harness on Android and iOS: `Intl.PluralRules`, `Intl.RelativeTimeFormat` and `Intl.DateTimeFormat` format a sample in `en` and `es`.
+
+**Verification:** Tests pass, and the Intl harness passes on the iOS simulator and the Android emulator.
+
+### U42. Theming
+
+**Goal:** Apps define one typed theme that native bars, tabs, nitro-router UI and the splash all use, with a persisted light, dark or system choice.
+
+**Requirements:** R127, R128, R129, R130, R131, R132, AE14; KTD26
+
+**Dependencies:** U5, U6, U10, U22
+
+**Files:**
+- `apps/router/src/theme/defineTheme.ts`, `apps/router/src/theme/useTheme.ts`, `apps/router/src/theme/native.ts`
+- `apps/router/src/plugin/footer.ts` (theme registration), `apps/router/src/plugin/theme.ts` (per-platform colour resolution)
+- `patches/nitro-ui-navigation@0.3.0.patch` (bar and tab appearance options, if missing)
+- tests and `apps/router/test/types/theme.test-d.ts`
+
+**Approach:** Follows KTD26. Route option functions receive `{ theme }`, and components use `useTheme()`. Nothing is placed in router context. U31–U36 read the theme for `MaterialTheme` and iOS tint, and the splash options may reference theme colours.
+
+**Test scenarios:**
+- Covers AE14: `useTheme().tokens.spacing.md` type-checks with no `declare module`, and an undeclared token fails.
+- A per-platform `primary` colour tints the iOS header with `systemBlue` and the Android top bar with the Material primary colour.
+- `setColorScheme('dark')` switches bars, tabs and screens to dark at once and persists across a relaunch, and `'system'` follows the OS again.
+- Android `dynamicColor: true` takes the system palette on the emulator.
+
+**Verification:** Tests pass. Light, dark and dynamic-colour screenshots on the iOS simulator and the Android emulator.
+
+### U43. Notifications native setup and API
+
+**Goal:** Apps request permission, receive push tokens (APNs, and FCM when configured), and schedule typed local notifications on both platforms.
+
+**Requirements:** R133, R134, R135, R136; KTD27
+
+**Dependencies:** U15, U19, U21
+
+**Files:**
+- `apps/router/src/plugin/notifications.ts` (options), `apps/router/src/notifications/index.ts` (`requestPermission`, `getPushToken`, `onTokenChange`, `schedule`, `cancel`, `setBadge`)
+- nitro-router's native module: `NitroRouterAppDelegate` and the notification-center delegate on iOS, the FirebaseMessagingService and channels on Android, and a nitrogen spec
+- `apps/router/src/cli/setup.ts` and `doctor.ts` (entitlement, background mode, app-delegate base class, `POST_NOTIFICATIONS`, channels, google-services wiring), with native-file fixtures
+- tests and `apps/router/test/types/notifications.test-d.ts`
+
+**Approach:**
+1. `setup` follows R134 and switches the app delegate to `NitroRouterAppDelegate` in one line.
+2. The JS API wraps the native module.
+3. `schedule` builds the URL from `to` and `params` through the router's path builder, and stores it in the payload.
+
+**Test scenarios:**
+- Type: `schedule({ to: '/notes/$id' })` without `params` fails type-checking.
+- `setup` writes the iOS entitlement, background mode and delegate change, and the Android permission, channels and google-services wiring, all idempotently. `doctor` reports a missing `google-services.json` with FCM on.
+- `requestPermission` resolves `granted` after the simulator and emulator permission prompts are accepted.
+- `getPushToken` returns an APNs token on the iOS simulator. On the Android emulator with Google Play services it returns an FCM token, and without FCM configured it reports push unavailable.
+- A `{ seconds: 5 }` local notification appears on both platforms, and `cancel` removes a pending one.
+
+**Verification:** Tests pass. Each scenario passes on the iOS simulator and the Android emulator through the device tools.
+
+### U44. Notification routing, per-route option, testing and devtools
+
+**Goal:** Tapping a notification, cold or warm, opens its route through the deep-link pipeline, and routes decide how foreground notifications show.
+
+**Requirements:** R137, R138, R139, R140, R141, R142, F7, AE15, AE16; KTD27
+
+**Dependencies:** U43, U13, U28, U30
+
+**Files:** `apps/router/src/notifications/routing.ts`, `apps/router/src/router/augment.ts` (`notification` route option, `__root` `onForeground`), `apps/router/src/testing/index.tsx` (`simulateNotificationTap`), devtools Linking panel (send a test push through `simctl push` and `adb`), tests and harness tests
+
+**Test scenarios:**
+- Covers AE16: a tap opens `/notes/42` with `/notes` beneath it, from the background and from a killed app, on both platforms.
+- Covers F7: a cold-start tap while logged out shows login first, and no protected screen renders.
+- Covers AE15: the focused match's `foreground` decides between nothing and a banner.
+- `onAction` receives a reply action's text input.
+- `simulateNotificationTap` on cold start reaches `openUrl` with `source: 'notification'`.
+- The devtools "send test push" button delivers a push to the simulator and the emulator.
+
+**Verification:** Tests pass. F7, AE15 and AE16 pass on the iOS simulator and the Android emulator.
+
+### U45. Toasts: API, styling, `__root` defaults and overlay window
+
+**Goal:** Apps show styled, typed toasts configured once in `__root`, rendered above every navigator and modal, on both platforms.
+
+**Requirements:** R142, R143, R144, R145, R146, R147, R148, R149, R150, AE17, AE18; KTD28
+
+**Dependencies:** U31, U42, U43
+
+**Files:**
+- `apps/router/src/ui/toast/index.ts` (`toast`, named variants, `toast.custom`, `toast.variant`), `apps/router/src/ui/toast/resolve.ts` (precedence merge), `apps/router/src/ui/toast/queue.ts`
+- `apps/router/src/router/augment.ts` (`toast` route option beside `notification`), `apps/router/src/plugin/footer.ts` (variant types)
+- native module: the iOS overlay `UIWindow` and the Android activity-attached window, plus the Snackbar path
+- tests and `apps/router/test/types/toast.test-d.ts`
+
+**Approach:**
+1. First check whether Nitro UI can mount a second React root in a separate native window, and choose the overlay per KTD28.
+2. Build the resolver for R147's precedence, then the queue with `maxVisible`, then rendering.
+3. The renderer uses the Snackbar path only when KTD28 allows, and the overlay otherwise.
+4. Accessibility announcements and reduced motion apply on both paths.
+
+**Test scenarios:**
+- Covers AE17: a toast passed to `navigate` shows after the transition, survives a tab switch, and its action fires.
+- Covers AE18: the route override, the variant merge and the call options resolve in R147's order, and `toast.variant` is typed from `__root`'s config.
+- A toast shows above an open sheet on both platforms (or, on the fallback path, is documented as covered).
+- `position: 'bottom'` with only colour changes uses the Snackbar on Android. `position: 'top'` uses the overlay.
+- Switching to dark mode re-evaluates `__root`'s `toast` and restyles the next toast.
+- A fourth toast with `maxVisible: 3` waits for one to dismiss.
+- VoiceOver and TalkBack announce the toast, and reduced motion removes the slide animation.
+- `toast.custom` renders a Nitro UI tree whose `dismiss` closes it.
+
+**Verification:** Tests pass. Every scenario passes on the iOS simulator and the Android emulator through the device tools, with screenshots.
+
+### U46. Telemetry core: events, screen views, traces, consent and queue
+
+**Goal:** With `__root` `telemetry` set, the router emits screen views, navigation traces, cold-start timing and errors through adapters, held back until consent and delivered in batches. Without it, no telemetry code ships.
+
+**Requirements:** R151, R152, R153, R154, R155, R156, R157, R158, R161, AE19, AE20, AE21; KTD29
+
+**Dependencies:** U7, U12, U14, U21
+
+**Files:**
+- `apps/router/src/telemetry/index.ts` (`telemetry.setConsent`, `track`, `identify`, adapter interface), `apps/router/src/telemetry/events.ts`, `apps/router/src/telemetry/traces.ts`, `apps/router/src/telemetry/queue.ts` (nitro-mmkv)
+- `apps/router/src/router/augment.ts` (`telemetry` on `__root` and routes), `apps/router/src/plugin/telemetry.ts` (no-op replacement when `__root` declares none)
+- native module (process-start time and first-draw mark), tests and harness tests
+
+**Test scenarios:**
+- Covers AE19: one view for `/notes/$id` with navigator, tab and duration, and none for `_tabs`.
+- Covers AE20: nothing sent before consent, then a batch after consent once the network returns.
+- Covers AE21: a loader error report names the route, carries 20 breadcrumbs and links its trace.
+- `track: false` on a route records no view, and `properties` adds params only when returned.
+- A bundle built with no `telemetry` in `__root` contains no telemetry module code.
+- A cold start records process start, splash, bundle load and first draw in order.
+- A redirect loop is reported once with the loop's routes.
+
+**Verification:** Tests pass. A test adapter captures the expected events on the iOS simulator and the Android emulator.
+
+### U47. Sentry and PostHog adapters, native crash reporting and symbol upload
+
+**Goal:** Sentry receives JS errors, traces and native crashes with symbolicated stacks, and PostHog receives screen views and custom events.
+
+**Requirements:** R151 (built-in adapters), R158, R159, R160, F8; KTD29
+
+**Dependencies:** U46, U15, U19
+
+**Files:**
+- `apps/router/src/telemetry/sentry/` (`@sentry/core` with a native-bridged transport), `apps/router/src/telemetry/posthog/`
+- `apps/router/src/plugin/telemetry.ts` (native options), `apps/router/src/cli/setup.ts` (sentry-cocoa and sentry-android, started at launch), `apps/router/src/cli/sourcemaps.ts` (`nitro-router sourcemaps upload`)
+- bundler output of Hermes bytecode source maps (through the plugin, or a `bun patch` of nitro-ui-bundler if it cannot emit them), with tests and fixtures
+
+**Approach:**
+1. `setup` adds the native SDKs and starts them in nitro-router's base classes before the bundle loads.
+2. The Sentry adapter forwards JS events through the native SDK, so sessions and breadcrumbs are shared.
+3. First confirm whether the release bundle can emit source maps for its Hermes bytecode, and where the Static-Hermes symbols for React and the renderer come from. Record the answer.
+4. `sourcemaps upload` sends both for a release.
+
+**Test scenarios:**
+- Covers F8: a forced native crash at launch, before the bundle loads, appears in Sentry with a symbolicated native stack on the next launch (iOS and Android).
+- A JS error in a release build appears with a symbolicated JS stack after `sourcemaps upload`.
+- PostHog receives a screen view and a `track` event with the route attached.
+- `setup` adds the SDKs idempotently, and the build fails clearly when the DSN env variable is missing.
+
+**Verification:** Tests pass. A test Sentry project and PostHog project receive the events from the iOS simulator and the Android emulator. If no test project is available, verify against a local mock endpoint and say so.
+
+### U48. Telemetry privacy manifest and devtools stream
+
+**Goal:** Store submissions declare what telemetry collects, and developers see events live.
+
+**Requirements:** R162
+
+**Dependencies:** U46, U30
+
+**Files:** `apps/router/src/cli/setup.ts` (`PrivacyInfo.xcprivacy` entries, Android Data safety checklist output), devtools Telemetry panel, tests with native-file fixtures
+
+**Test scenarios:**
+- `setup` adds the collected data types for the configured adapters to `PrivacyInfo.xcprivacy`, idempotently, and prints the Android checklist.
+- The devtools Telemetry panel shows screen views and spans live as the app navigates.
+
+**Verification:** Tests pass, and the panel is checked in the browser while the app runs on each platform.
+
 ### U16. Example app on iOS and Android
 
 **Goal:** A realistic example app demonstrates every R43 feature on both platforms, with router and native in agreement after every step of F1–F5.
@@ -1785,6 +2199,50 @@ The U3 gate must pass before U4 starts. Each unit is tested before the next star
 ## Deferred / Open Questions
 
 These are review items left for the author. They do not block implementation of the units they do not touch.
+
+### From 2026-12-04 part 5 run (U38, U30, U24, U25, U26, U31, U32)
+
+- **Android UI scenarios have not run since part 3** — Verification Contract (blocked on devices)
+
+  Stale agent-device sessions from finished runs held the Android emulator and the first iPhone simulator for all of part 5. Only the Android harness (47/47) and builds ran. The catch-up still owed covers:
+  - U3's sync matrix
+  - navigators, modals and split layouts
+  - slots (AE11)
+  - header items, AE1 and `tabBarBadge`
+  - the AE3 and AE4 event order
+  - F3, F4 and AE7
+  - the splash
+  - U24 shortcut taps
+  - U25 Live Updates
+  - U26 on Android
+
+- **Whether to patch nitro-ui-navigation for a bottom toolbar and separate bar items** — R110 and U32 (decision for the user)
+
+  Without the patch, `headerRightItems` render in the single `headerRight` slot: one glass capsule on iOS 26 instead of separate `UIBarButtonItem`s, and toolbar text buttons on Android. The bottom toolbar is not built. The default under the patch-and-upstream decision is to patch.
+
+- **Whether to patch Nitro UI's Gradle for Compose, or use Material Views on Android** — U31 and U33–U36 (decision for the user)
+
+  Compose could not be measured, because Nitro UI's Gradle project lacks the Compose compiler plugin. Material Views measured 231 ms for a List of 100. On iOS, SwiftUI hosting was about 15 times slower to lay out than UIKit (159–229 ms against 40–51 ms for 100 rows), so U32 uses UIKit and Material Views:
+
+  | Component | iOS | Android |
+  |---|---|---|
+  | Button | `UIButton` | `MaterialButton` |
+  | SegmentedControl | `UISegmentedControl` | `MaterialButtonToggleGroup` |
+  | Menu | `UIButton` with `menu` | `PopupMenu` |
+  | ContextMenu | `UIContextMenuInteraction` | long-press `PopupMenu` |
+
+  SwiftUI stays an option only for one-off controls outside lists.
+
+- **How part 5 differs from the plan** — U24, U25, U26, U30, U38 (implementation notes)
+  - `openUrl` accepts bare app paths, and `linking.filter` now receives them too. This behaviour change must be documented.
+  - Widget and Live Activity sources ride in a `nitro-router-source=<source>.<install token>` query parameter, trusted only with the per-install token. Android shortcut and window intents need the token or a static href that `setup` lists.
+  - The app's widget extension must mirror `NitroRouterActivityAttributes`. The Android Live Update reads `title`, `text` and `progress`. Android widget receiver metadata is app-owned and not written by `setup`.
+  - App Group data cannot be shown on the simulator, because CLI builds are unsigned (see `docs/solutions/developer-experience/simulator-builds-unsigned-and-debug-reload-opens-launcher.md`).
+  - Each window keeps its own launch URL, and `takeInitialUrl` takes a window id. A new iPad scene opens full-screen. On Android, the template's `launchMode="singleTask"` probably blocks a second task (untested).
+  - A devtools relaunch in Debug stops at Nitro UI's dev-server launcher and needs one tap.
+  - Restore replay still animates, because native has no per-push animation switch. The splash covers the replay instead.
+  - Not verified on a device: Handoff and Spotlight continuation, ContextMenu long-press, and the U38 launch-URL replay check.
+  - The separate simplify pass did not run. Left for later: shared plist and marker-block helpers in `cli/`, a `parseAppMessage` helper, and dropping closed windows' Android URL stores.
 
 ### From 2026-12-04 part 4 run (U37, U14, U15, U21, U22, U23, U27)
 
