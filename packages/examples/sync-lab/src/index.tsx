@@ -1,4 +1,1 @@
-import { registerApp } from "nitro-ui-renderer";
-import { App } from "./App";
-
-registerApp(App);
+import "nitro-router/entry";

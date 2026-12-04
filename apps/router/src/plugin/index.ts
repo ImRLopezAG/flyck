@@ -3,6 +3,7 @@ import type { Plugin } from "rolldown";
 import { devtoolsPlugin, type DevtoolsPluginContext } from "./devtools";
 import { createRouteGenerator } from "./generate";
 import { parseOptions } from "./options";
+import { routerEntryPlugin } from "./virtualEntry";
 
 export type { RouterPluginOptions } from "./options";
 
@@ -44,7 +45,11 @@ function routeTreePlugin(root: string, options: ReturnType<typeof parseOptions>)
 /** The `nitro-router/plugin` bundler plugin, listed in app.json's `bundler.plugins`. */
 export default function nitroRouter(context: DevtoolsPluginContext, input?: unknown): Plugin[] {
   const options = parseOptions(input);
-  const plugins = [clientModePlugin(), routeTreePlugin(context.root, options)];
+  const plugins = [
+    clientModePlugin(),
+    routerEntryPlugin(context.root, options),
+    routeTreePlugin(context.root, options),
+  ];
   if (options.devtools) plugins.push(devtoolsPlugin(context, options.devtools === true ? {} : options.devtools));
   return plugins;
 }

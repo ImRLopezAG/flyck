@@ -8,3 +8,4 @@ export type { OutletEntry, OutletTree, OutletTreeOptions, OutletTreeSnapshot } f
 export { createReconciler, NATIVE_KEY_PARAM, nativeKeyOf, SCREEN_ROUTE, visibleNativeKeys } from "./native/reconciler";
 export type { NativeAction, NativeLayout, NativeState, Reconciler } from "./native/reconciler";
 export { linkSlotRouter, missingRuntimeGlobals } from "./router/runtime";
+export { Root } from "./entry/Root";

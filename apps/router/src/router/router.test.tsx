@@ -84,6 +84,22 @@ describe("createRouter", () => {
     expect(render(router)).toContain("custom missing");
   });
 
+  it("a screen below the route that handles notFound() renders that route's not-found screen", async () => {
+    const root = createRootRoute({ notFoundComponent: () => "root missing" });
+    const missing = createRoute({
+      getParentRoute: () => root,
+      path: "missing",
+      loader: () => {
+        throw notFound();
+      },
+    });
+    const router = createRouter({ routeTree: root.addChildren([missing]) });
+    await router.navigate({ to: "/missing" } as never);
+    expect(render(router, createElement(Matches, { matches: router.state.matches, depth: 1 }))).toContain(
+      "root missing",
+    );
+  });
+
   it("Link navigates when pressed", async () => {
     const router = createRouter({ routeTree: notesTree() });
     await settle();

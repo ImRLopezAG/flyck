@@ -1,5 +1,5 @@
 import { describe, expect, it, render, waitFor } from "nitro-ui-harness";
-import { App, syncStatus } from "../src/App";
+import { Lab, syncStatus } from "../src/LabApp";
 import { navigate, playerRouter, router, tree } from "../src/lab";
 
 // Router-driven sync cases: after each step the router location, the outlet tree and the
@@ -13,7 +13,7 @@ async function expectSynced(at: string) {
 
 describe("sync", () => {
   it("keeps router, outlet tree and native stacks in agreement", async () => {
-    await render(<App />);
+    await render(<Lab />);
     await expectSynced("/s/demo/a");
 
     navigate("/s/demo/a/1");

@@ -1,5 +1,5 @@
 import type { AnyRouteMatch, AnyRouter } from "@tanstack/router-core";
-import { createContext } from "react";
+import { createContext, type ReactNode } from "react";
 
 export const RouterContext = createContext<AnyRouter | null>(null);
 
@@ -15,3 +15,11 @@ export interface MatchScope {
 }
 
 export const MatchContext = createContext<MatchScope>({});
+
+/**
+ * Renders the native container a navigator layout's children show in. The app root provides it;
+ * without it an `<Outlet />` renders the child route in place.
+ */
+export type RenderNavigator = (match: AnyRouteMatch, depth: number) => ReactNode | undefined;
+
+export const NavigatorContext = createContext<RenderNavigator | null>(null);

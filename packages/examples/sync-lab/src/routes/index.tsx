@@ -1,3 +1,23 @@
-import { createFileRoute } from "nitro-router";
+import { useContext } from "react";
+import { createFileRoute, Link, useNavigate } from "nitro-router";
+import { Text } from "nitro-ui-renderer";
+import { Screen } from "../components/Screen";
+import { Button } from "../components/Button";
+import { LabName } from "./__root";
 
-export const Route = createFileRoute("/")({});
+export const Route = createFileRoute("/")({
+  screen: { title: "Sync lab" },
+  component: function Home() {
+    const navigate = useNavigate();
+    return (
+      <Screen>
+        <Text>{`provider: ${useContext(LabName)}`}</Text>
+        <Button label="Open note 42" onPress={() => void navigate({ to: "/notes/$id", params: { id: "42" } })} />
+        <Button label="Open missing" onPress={() => void navigate({ to: "/notes/$id", params: { id: "missing" } })} />
+        <Link to="/lab">
+          <Text>Open Sync lab</Text>
+        </Link>
+      </Screen>
+    );
+  },
+});

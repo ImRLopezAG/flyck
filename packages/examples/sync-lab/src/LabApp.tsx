@@ -229,7 +229,7 @@ function Small({ label, onPress }: { label: string; onPress: () => void }) {
 const mainLayout: NativeLayout = { kind: "tabs", tabs: [...tabs] };
 const playerLayout: NativeLayout = { kind: "stack", outlet: "player" };
 
-export function App() {
+export function Lab() {
   return (
     <View layout={{ flex: 1 }}>
       <View layout={{ flex: 1 }}>

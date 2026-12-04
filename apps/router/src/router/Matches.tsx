@@ -1,6 +1,6 @@
 import type { AnyRoute, AnyRouteMatch, AnyRouter } from "@tanstack/router-core";
 import { createContext, createElement, useContext, type ComponentType, type ReactNode } from "react";
-import { MatchContext } from "./context";
+import { MatchContext, NavigatorContext } from "./context";
 import { useRouter, useRouterState } from "./hooks";
 
 const DepthContext = createContext(0);
@@ -31,13 +31,23 @@ function closest<K extends keyof RouteOptions>(
   return defaults[name] as RouteOptions[K];
 }
 
+const isNotFound = (match: AnyRouteMatch) =>
+  match.status === "notFound" || (match as { _notFound?: boolean })._notFound === true;
+
+function renderNotFound(router: AnyRouter, matches: readonly AnyRouteMatch[], boundary: number) {
+  const component = closest(router, matches, boundary, "notFoundComponent");
+  const data = (matches[boundary]!.error as { data?: unknown } | undefined)?.data;
+  return component ? createElement(component, { data }) : null;
+}
+
 function renderMatch(router: AnyRouter, matches: readonly AnyRouteMatch[], index: number): ReactNode {
   const match = matches[index]!;
   const own = optionsOf(router, match);
-  if (match.status === "notFound" || (match as { globalNotFound?: boolean }).globalNotFound) {
-    const component = own.notFoundComponent ?? closest(router, matches, index - 1, "notFoundComponent");
-    return component ? createElement(component, { data: (match.error as { data?: unknown } | undefined)?.data }) : null;
-  }
+  // Router-core marks the route that handles a `notFound()` as its boundary. The boundary still
+  // renders its own component, and what its outlet would show becomes its not-found screen.
+  const boundary = matches.findIndex((candidate, i) => i < index && isNotFound(candidate));
+  if (boundary !== -1) return renderNotFound(router, matches, boundary);
+  if (match.status === "notFound") return renderNotFound(router, matches, index);
   if (match.status === "error") {
     const component = closest(router, matches, index, "errorComponent");
     return component ? createElement(component, { error: match.error, reset: () => void router.invalidate() }) : null;
@@ -59,7 +69,11 @@ export function Matches({ matches, depth = 0 }: { matches?: readonly AnyRouteMat
   const live = useRouterState({ select: (state) => state.matches });
   const list = matches ?? scope.matches ?? live;
   const match = list[depth];
-  if (match === undefined) return null;
+  if (match === undefined) {
+    // An outlet below a not-found boundary with no child match shows the boundary's not-found screen.
+    const parent = list[depth - 1];
+    return parent !== undefined && isNotFound(parent) ? renderNotFound(router, list, depth - 1) : null;
+  }
   return (
     <MatchContext.Provider value={{ matches: list, routeId: match.routeId }}>
       <DepthContext.Provider value={depth}>{renderMatch(router, list, depth)}</DepthContext.Provider>
@@ -71,5 +85,9 @@ export function Matches({ matches, depth = 0 }: { matches?: readonly AnyRouteMat
 export function Outlet() {
   const depth = useContext(DepthContext);
   const scope = useContext(MatchContext);
+  const renderNavigator = useContext(NavigatorContext);
+  const parent = scope.matches?.[depth];
+  const navigator = parent === undefined ? undefined : renderNavigator?.(parent, depth);
+  if (navigator !== undefined) return navigator;
   return <Matches matches={scope.matches} depth={depth + 1} />;
 }
