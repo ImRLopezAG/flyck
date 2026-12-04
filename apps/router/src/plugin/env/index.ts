@@ -4,7 +4,8 @@ import { join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import type { StandardSchemaV1 } from "@standard-schema/spec";
 import { rolldown, type Plugin } from "rolldown";
-import { envFileNames, loadEnvFiles } from "./loadEnvFiles";
+import { publishCatalog } from "../devtools/catalog";
+import { envFileNames, loadEnv } from "./loadEnvFiles";
 import { validateEnv } from "./validate";
 
 export interface EnvPluginContext {
@@ -143,7 +144,7 @@ export default function envPlugin(context: EnvPluginContext, options: unknown): 
   };
 
   async function refresh() {
-    const loaded = loadEnvFiles({
+    const { values: loaded, sources } = loadEnv({
       root: context.root,
       mode: context.mode,
       platform: context.platform,
@@ -168,6 +169,16 @@ export default function envPlugin(context: EnvPluginContext, options: unknown): 
       lines.push(`export const ${exportName} = /* @__PURE__ */ Object.freeze({ ${fields.join(", ")} });`);
     }
     modules.set(schemaPath, lines.join("\n"));
+    // The devtools Env panel lists the public values and where each came from.
+    if (context.mode === "development") {
+      publishCatalog({
+        env: Object.entries(values).map(([name, value]) => ({
+          name,
+          value: typeof value === "string" ? value : JSON.stringify(value),
+          source: sources[name] ?? "schema default",
+        })),
+      });
+    }
   }
 
   return {

@@ -1,5 +1,7 @@
 import type { Plugin } from "rolldown";
 import { DEFAULT_DEVTOOLS_PORT } from "../../devtools/port";
+import { parsePanelMessage, type ServerMessage } from "../../devtools/protocol";
+import { currentCatalog, subscribeCatalog } from "./catalog";
 
 export interface DevtoolsPluginContext {
   root: string;
@@ -26,6 +28,7 @@ interface BunServer {
   upgrade(request: Request, options: { data: BusSocket["data"] }): boolean;
   stop(closeActiveConnections?: boolean): Promise<void>;
 }
+type BusServer = BunServer & { unsubscribeCatalog: () => void };
 interface BunRuntime {
   serve(options: {
     hostname: string;
@@ -58,8 +61,9 @@ const page = `<!doctype html>
   </body>
 </html>`;
 
-function startServer(bun: BunRuntime, port: number) {
+function startServer(bun: BunRuntime, port: number): BusServer {
   const panels = new Set<BusSocket>();
+  const apps = new Set<BusSocket>();
   const latest = new Map<string, string>();
   const allowedOrigins = new Set([`http://${HOST}:${port}`, `http://localhost:${port}`]);
   let panelScript: Promise<string> | undefined;
@@ -76,7 +80,19 @@ function startServer(bun: BunRuntime, port: number) {
     for (const panel of panels) panel.send(message);
   }
 
-  return bun.serve({
+  const catalogMessage = () => JSON.stringify({ type: "catalog", catalog: currentCatalog() } satisfies ServerMessage);
+  const unsubscribeCatalog = subscribeCatalog(() => broadcast(catalogMessage()));
+
+  /** Hands a well-formed panel command to the app connection that owns its window. */
+  function forward(raw: string) {
+    const message = parsePanelMessage(raw);
+    if (message === undefined) return;
+    for (const app of apps) {
+      if (app.data.windowIds?.has(message.windowId) === true) app.send(JSON.stringify(message));
+    }
+  }
+
+  const server = bun.serve({
     hostname: HOST,
     port,
     async fetch(request, server) {
@@ -106,20 +122,31 @@ function startServer(bun: BunRuntime, port: number) {
     websocket: {
       maxPayloadLength: MAX_MESSAGE_BYTES,
       open(socket) {
-        if (socket.data.role !== "panel") return;
+        if (socket.data.role !== "panel") {
+          apps.add(socket);
+          return;
+        }
         panels.add(socket);
+        socket.send(catalogMessage());
         for (const message of latest.values()) socket.send(message);
       },
       message(socket, raw) {
-        if (socket.data.role !== "app") return;
         const message = typeof raw === "string" ? raw : new TextDecoder().decode(raw);
-        let windowId: unknown;
+        if (socket.data.role !== "app") return forward(message);
+        let parsed: { type?: unknown; windowId?: unknown; snapshot?: { windowId?: unknown } };
         try {
-          windowId = (JSON.parse(message) as { snapshot?: { windowId?: unknown } }).snapshot?.windowId;
+          parsed = JSON.parse(message) as typeof parsed;
         } catch {
           return;
         }
-        if (typeof windowId !== "string") return;
+        // Timeline events pass through for windows this connection already published.
+        if (parsed.type === "event") {
+          if (typeof parsed.windowId === "string" && socket.data.windowIds?.has(parsed.windowId) === true)
+            broadcast(message);
+          return;
+        }
+        const windowId = parsed.snapshot?.windowId;
+        if (parsed.type !== "snapshot" || typeof windowId !== "string") return;
         // An app has a few windows; cap what one connection can make the server keep.
         const windows = (socket.data.windowIds ??= new Set());
         if (!windows.has(windowId) && (windows.size >= MAX_WINDOWS || latest.size >= MAX_WINDOWS)) return;
@@ -129,6 +156,7 @@ function startServer(bun: BunRuntime, port: number) {
       },
       close(socket) {
         panels.delete(socket);
+        apps.delete(socket);
         if (socket.data.role !== "app") return;
         for (const windowId of socket.data.windowIds ?? []) {
           latest.delete(windowId);
@@ -137,6 +165,7 @@ function startServer(bun: BunRuntime, port: number) {
       },
     },
   });
+  return Object.assign(server, { unsubscribeCatalog });
 }
 
 /**
@@ -147,13 +176,14 @@ export function devtoolsPlugin(context: DevtoolsPluginContext, options: Devtools
   const name = "nitro-router:devtools";
   if (context.mode !== "development") return { name };
   const port = options.port ?? DEFAULT_DEVTOOLS_PORT;
-  let server: BunServer | undefined;
+  let server: BusServer | undefined;
   const stopOnExit = () => void server?.stop(true);
 
   async function stop() {
     process.off("exit", stopOnExit);
     const running = server;
     server = undefined;
+    running?.unsubscribeCatalog();
     await running?.stop(true);
   }
 

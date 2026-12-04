@@ -59,6 +59,7 @@ namespace margelo::nitro::nitrorouter {
     // Methods
     swift::Optional<swift::String> takeInitialUrl();
     ::NitroRouter::UrlSubscription addListener(const Callback<void(const swift::String&)>& listener);
+    void prepareRelaunch(const swift::Optional<swift::String>& url);
     bool isReduceMotionEnabled();
     // Constructor
     static ::NitroRouter::HybridIncomingUrlsSpec_cxx constructor();

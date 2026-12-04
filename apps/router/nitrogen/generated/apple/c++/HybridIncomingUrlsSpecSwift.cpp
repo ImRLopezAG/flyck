@@ -42,6 +42,13 @@ namespace margelo::nitro::nitrorouter {
     return std::move(__result.value());
   }
 
+  void HybridIncomingUrlsSpecSwift::prepareRelaunch(const swift::Optional<swift::String>& url) {
+    auto __result = _swiftPart.prepareRelaunch(url);
+    if (__result.hasError()) [[unlikely]] {
+      std::rethrow_exception(__result.error());
+    }
+  }
+
   bool HybridIncomingUrlsSpecSwift::isReduceMotionEnabled() {
     auto __result = _swiftPart.isReduceMotionEnabled();
     if (__result.hasError()) [[unlikely]] {
@@ -64,6 +71,7 @@ namespace margelo::nitro::nitrorouter {
     static const auto hybridClass = HybridClass::create<Class>([](HybridClass& clazz) {
       clazz.registerHybridMethod("takeInitialUrl", &HybridIncomingUrlsSpecSwift::takeInitialUrl);
       clazz.registerHybridMethod("addListener", &HybridIncomingUrlsSpecSwift::addListener);
+      clazz.registerHybridMethod("prepareRelaunch", &HybridIncomingUrlsSpecSwift::prepareRelaunch);
       clazz.registerHybridMethod("isReduceMotionEnabled", &HybridIncomingUrlsSpecSwift::isReduceMotionEnabled);
       clazz.registerHybridConstructor(&HybridIncomingUrlsSpecSwift::constructor);
     });

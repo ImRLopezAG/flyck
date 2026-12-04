@@ -27,6 +27,13 @@ namespace margelo::nitro::nitrorouter {
     }
   }
 
+  void HybridNavigationStateSpecSwift::prepareRelaunch(const swift::String& windowId, bool restore) {
+    auto __result = _swiftPart.prepareRelaunch(windowId, restore);
+    if (__result.hasError()) [[unlikely]] {
+      std::rethrow_exception(__result.error());
+    }
+  }
+
   swift::Optional<::NitroRouter::SavedNavigationState> HybridNavigationStateSpecSwift::takeRestored(const swift::String& windowId) {
     auto __result = receiveSwiftResult<swift::Optional<::NitroRouter::SavedNavigationState>>([&](const void* __onResult) {
       return _swiftPart.takeRestored(windowId, __onResult);
@@ -50,6 +57,7 @@ namespace margelo::nitro::nitrorouter {
   const std::shared_ptr<const HybridClass>& HybridNavigationStateSpecSwift::Class::get() {
     static const auto hybridClass = HybridClass::create<Class>([](HybridClass& clazz) {
       clazz.registerHybridMethod("save", &HybridNavigationStateSpecSwift::save);
+      clazz.registerHybridMethod("prepareRelaunch", &HybridNavigationStateSpecSwift::prepareRelaunch);
       clazz.registerHybridMethod("takeRestored", &HybridNavigationStateSpecSwift::takeRestored);
       clazz.registerHybridConstructor(&HybridNavigationStateSpecSwift::constructor);
     });

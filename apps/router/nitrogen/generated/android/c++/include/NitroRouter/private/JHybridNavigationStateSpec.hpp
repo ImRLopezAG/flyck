@@ -17,6 +17,8 @@
 #include <NitroModules/JSIConverter+JOptional.hpp>
 #include <NitroModules/JNIConverter+String.hpp>
 #include <NitroModules/JSIConverter+JString.hpp>
+#include <NitroModules/JNIConverter+Primitives.hpp>
+#include <NitroModules/JSIConverter+JNIPrimitives.hpp>
 #include <NitroRouter/private/JHybridNavigationStateSpec.hpp>
 #include <memory>
 #include <NitroModules/JNIConverter+HybridObject.hpp>
@@ -72,6 +74,7 @@ namespace margelo::nitro::nitrorouter {
   public:
     // Methods
     void save(const jni::local_ref<jni::JString>& windowId, const jni::local_ref<jni::JString>& snapshot);
+    void prepareRelaunch(const jni::local_ref<jni::JString>& windowId, jboolean restore);
     jni::local_ref<JOptional<JSavedNavigationState>> takeRestored(const jni::local_ref<jni::JString>& windowId);
 
   public:

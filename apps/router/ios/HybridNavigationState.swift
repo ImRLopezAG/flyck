@@ -29,6 +29,17 @@ final class NavigationStateStore {
     lock.unlock()
   }
 
+  /// The next launch restores the window's latest snapshot, or nothing.
+  func prepareRelaunch(_ windowId: String, restore: Bool) {
+    lock.lock()
+    if restore, let snapshot = saved[windowId] {
+      restored[windowId] = SavedNavigationState(snapshot: snapshot, savedAt: Date().timeIntervalSince1970 * 1000)
+    } else {
+      restored.removeValue(forKey: windowId)
+    }
+    lock.unlock()
+  }
+
   func takeRestored(_ windowId: String) -> SavedNavigationState? {
     lock.lock()
     defer { lock.unlock() }
@@ -40,6 +51,10 @@ final class NavigationStateStore {
 final class HybridNavigationState: HybridNavigationStateSpec {
   func save(windowId: String, snapshot: String) throws {
     NavigationStateStore.shared.save(windowId, snapshot)
+  }
+
+  func prepareRelaunch(windowId: String, restore: Bool) throws {
+    NavigationStateStore.shared.prepareRelaunch(windowId, restore: restore)
   }
 
   func takeRestored(windowId: String) throws -> SavedNavigationState? {

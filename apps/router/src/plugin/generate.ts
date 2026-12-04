@@ -2,6 +2,8 @@ import { readFileSync } from "node:fs";
 import { readFile, writeFile } from "node:fs/promises";
 import { dirname, isAbsolute, join, relative, resolve } from "node:path";
 import { getConfig, type GeneratorEvent } from "@tanstack/router-generator";
+import type { CatalogRoute } from "../devtools/protocol";
+import { publishCatalog } from "./devtools/catalog";
 import { routeTreeFooter, type VariantChecks } from "./footer";
 import { generatorFs, importsFromRoutes, quietGenerator, syncMirror } from "./generatorFiles";
 import { posixRelative, withoutExtension } from "./paths";
@@ -9,7 +11,7 @@ import { navigatorMap, type NavigatorMap } from "./navigatorMap";
 import type { RouterPluginOptions } from "./options";
 import { checkPlatformRoutes, variantCheckLines } from "./platform";
 import { rewriteImports } from "./rewriteImports";
-import { representative, routeIdOf, scanRoutes, scanSlots } from "./scan";
+import { representative, routeIdOf, scanRoutes, scanSlots, type ScannedSlot } from "./scan";
 import { checkSlots, generateSlots, type GeneratedSlot } from "./slots";
 
 /** The file a new, empty route file is filled with: a route importing from nitro-router. */
@@ -76,6 +78,35 @@ export interface RouteGenerator {
  * tree's imports point back at the routes folder without extensions, so each platform's build
  * resolves its own `.ios` or `.android` file.
  */
+/** The routes as the devtools Routes panel lists them: each with its files, navigator and slot. */
+function catalogRoutes(
+  root: string,
+  files: readonly [string, string][],
+  navigators: NavigatorMap,
+  slots: readonly ScannedSlot[],
+): CatalogRoute[] {
+  const variantOf = (file: string): keyof CatalogRoute["files"] =>
+    /\.ios\.[jt]sx?$/.test(file) ? "ios" : /\.android\.[jt]sx?$/.test(file) ? "android" : "shared";
+  const byId = new Map<string, CatalogRoute>();
+  const add = (id: string, file: string, slot?: string) => {
+    const route = byId.get(`${slot ?? ""}:${id}`) ?? { id, files: {} };
+    route.files[variantOf(file)] = posixRelative(root, file);
+    const navigator = slot === undefined ? navigators.get(id) : undefined;
+    if (navigator !== undefined) route.navigator = navigator;
+    if (slot !== undefined) route.slot = slot;
+    byId.set(`${slot ?? ""}:${id}`, route);
+  };
+  for (const [file, id] of files) add(id, file);
+  for (const slot of slots) {
+    for (const route of slot.routes) {
+      for (const file of [route.shared, route.ios, route.android]) {
+        if (file !== undefined) add(routeIdOf(route.key), file, slot.name);
+      }
+    }
+  }
+  return [...byId.values()].sort((a, b) => (a.slot ?? "").localeCompare(b.slot ?? "") || a.id.localeCompare(b.id));
+}
+
 export function createRouteGenerator(root: string, options: RouterPluginOptions): RouteGenerator {
   const routesDirectory = resolve(root, options.routesDirectory);
   const generatedRouteTree = resolve(root, options.generatedRouteTree);
@@ -141,6 +172,7 @@ export function createRouteGenerator(root: string, options: RouterPluginOptions)
       // The navigator map is read from the route files. A rerun alone does not rewrite an
       // unchanged tree, so a fresh generator writes it with the new footer.
       const nextNavigators = navigatorMap(routeFiles);
+      publishCatalog({ routes: catalogRoutes(root, checked, nextNavigators, scannedSlots) });
       const nextVariants = variantCheckLines(routes, treeDirectory);
       const slotsChanged = nextSlots.join("\n") !== slots.join("\n");
       if (!sameMap(nextNavigators, navigators) || !sameLines(nextVariants, variants) || slotsChanged) {

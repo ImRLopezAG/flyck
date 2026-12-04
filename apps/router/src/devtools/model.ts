@@ -19,6 +19,19 @@ export interface DevtoolsSnapshot {
   expected: Record<string, string[]>;
   /** The container's last reported state, undefined until it reports. */
   actual: NativeState | undefined;
+  /** The router's current location and matches, when the client has the router. */
+  location?: string;
+  matches?: DevtoolsMatch[];
+}
+
+/** A route match as the Matches panel shows it. */
+export interface DevtoolsMatch {
+  routeId: string;
+  pathname: string;
+  status: string;
+  params: Record<string, string>;
+  /** Whether the match has loader data. */
+  loaded: boolean;
 }
 
 export type OutletSyncStatus = "in-sync" | "out-of-sync" | "unmounted";

@@ -1,12 +1,23 @@
 // The browser page of the devtools server. The server bundles it with Bun on first request.
 import { TanStackDevtoolsCore } from "@tanstack/devtools";
 import { diffOutlets, type DevtoolsSnapshot, type OutletDiff } from "../../../devtools/model";
-
-type BusMessage = { type: "snapshot"; snapshot: DevtoolsSnapshot } | { type: "closed"; windowId: string };
+import type {
+  DevtoolsCatalog,
+  DevtoolsCommand,
+  PanelMessage,
+  ServerMessage,
+  TimelineEvent,
+} from "../../../devtools/protocol";
 
 const windows = new Map<string, DevtoolsSnapshot>();
-let container: HTMLElement | undefined;
+let catalog: DevtoolsCatalog = {};
+const timeline: (TimelineEvent & { windowId: string })[] = [];
+const MAX_TIMELINE = 200;
 let status = "Connecting to the bus…";
+let socket: WebSocket | undefined;
+let overlayShown = false;
+/** Each panel's element and how it draws itself; redrawn on every bus message. */
+const panels = new Map<string, { el: HTMLElement; draw: (el: HTMLElement) => void }>();
 
 const colors = { "in-sync": "#3fb950", "out-of-sync": "#f85149", unmounted: "#8b949e" } as const;
 
@@ -52,8 +63,7 @@ function rowOf(cells: string[], header = false) {
   return row;
 }
 
-function render() {
-  if (container === undefined) return;
+function renderNavigators(el: HTMLElement) {
   const children: Node[] = [element("div", status, "opacity:.7;margin-bottom:8px")];
   if (windows.size === 0) children.push(element("div", "No app connected. Start the app in development."));
   for (const snapshot of windows.values()) {
@@ -72,41 +82,205 @@ function render() {
     for (const outlet of diff.outlets) block.append(renderOutlet(snapshot, outlet));
     children.push(block);
   }
-  container.replaceChildren(...children);
+  el.replaceChildren(...children);
+}
+
+const TABLE = "border-collapse:collapse;font:12px ui-monospace,monospace";
+
+function table(header: string[], rows: string[][], name: string) {
+  const node = element("table", undefined, TABLE);
+  node.dataset.table = name;
+  node.append(rowOf(header, true));
+  for (const cells of rows) node.append(rowOf(cells));
+  return node;
+}
+
+function renderRoutes(el: HTMLElement) {
+  const routes = catalog.routes ?? [];
+  const rows = routes.map((route) => [
+    route.slot === undefined ? route.id : `@${route.slot} ${route.id}`,
+    route.navigator ?? "",
+    [
+      route.files.shared,
+      route.files.ios && `ios: ${route.files.ios}`,
+      route.files.android && `android: ${route.files.android}`,
+    ]
+      .filter(Boolean)
+      .join(", "),
+  ]);
+  el.replaceChildren(
+    routes.length === 0
+      ? element("div", "The route generator has not run yet.")
+      : table(["route", "navigator", "files"], rows, "routes"),
+  );
+}
+
+function renderMatches(el: HTMLElement) {
+  const children: Node[] = [];
+  for (const snapshot of windows.values()) {
+    children.push(element("h3", `Window ${snapshot.windowId} — ${snapshot.location ?? ""}`, "margin:0 0 4px"));
+    const rows = (snapshot.matches ?? []).map((match) => [
+      match.routeId,
+      match.pathname,
+      match.status,
+      JSON.stringify(match.params),
+      match.loaded ? "yes" : "",
+    ]);
+    children.push(table(["route", "pathname", "status", "params", "loader data"], rows, "matches"));
+  }
+  if (children.length === 0) children.push(element("div", "No app connected."));
+  el.replaceChildren(...children);
+}
+
+function renderTimeline(el: HTMLElement) {
+  const rows = timeline
+    .slice()
+    .reverse()
+    .map((event) => [
+      new Date(event.at).toLocaleTimeString(),
+      event.kind,
+      `${event.from ?? "(launch)"} → ${event.to}`,
+      event.source ?? "",
+      `${event.durationMs} ms`,
+      event.middleware.map((run) => `${run.outcome} ${run.durationMs} ms`).join(", "),
+    ]);
+  el.replaceChildren(
+    rows.length === 0
+      ? element("div", "No navigations yet.")
+      : table(["time", "kind", "navigation", "source", "duration", "middleware"], rows, "timeline"),
+  );
+}
+
+function renderEnv(el: HTMLElement) {
+  const env = catalog.env ?? [];
+  el.replaceChildren(
+    env.length === 0
+      ? element("div", "No public env values; the env plugin is not in app.json or declares none.")
+      : table(
+          ["name", "value", "source"],
+          env.map((entry) => [entry.name, entry.value, entry.source]),
+          "env",
+        ),
+  );
+}
+
+/** The window a command goes to: the first app window; slot containers only report state. */
+const targetWindow = () => [...windows.keys()].find((windowId) => !windowId.includes(" @"));
+
+function send(command: DevtoolsCommand) {
+  const windowId = targetWindow();
+  if (windowId === undefined || socket?.readyState !== WebSocket.OPEN) return;
+  socket.send(JSON.stringify({ type: "command", windowId, command } satisfies PanelMessage));
+}
+
+function button(label: string, onClick: () => void, name: string) {
+  const node = element("button", label, "margin:4px 6px 4px 0;padding:4px 10px");
+  node.dataset.action = name;
+  node.addEventListener("click", onClick);
+  return node;
+}
+
+function renderLinking(el: HTMLElement) {
+  // Kept across redraws, so typing is not lost when a snapshot arrives.
+  if (el.dataset.ready === "true") return;
+  el.dataset.ready = "true";
+  const input = element("input", undefined, "width:100%;box-sizing:border-box;padding:4px;margin-bottom:6px");
+  input.placeholder = "myapp://notes/42";
+  input.dataset.input = "url";
+  const source = element("select", undefined, "margin-right:6px;padding:4px");
+  source.dataset.input = "source";
+  for (const value of ["link", "notification", "shortcut", "widget", "liveActivity", "handoff"]) {
+    const option = element("option", value);
+    option.value = value;
+    source.append(option);
+  }
+  el.append(
+    element(
+      "div",
+      "Open a URL in the app, as an incoming link from the chosen source would.",
+      "opacity:.7;margin-bottom:6px",
+    ),
+    input,
+    source,
+    button("Open", () => send({ type: "openUrl", url: input.value, source: source.value }), "open-url"),
+    button("Cold start at URL", () => send({ type: "relaunch", url: input.value, restore: false }), "cold-start"),
+  );
+}
+
+function renderActions(el: HTMLElement) {
+  if (el.dataset.ready === "true") return;
+  el.dataset.ready = "true";
+  el.append(
+    button("Invalidate", () => send({ type: "invalidate" }), "invalidate"),
+    button("Reset (fresh launch)", () => send({ type: "relaunch", restore: false }), "reset"),
+    button("Kill and restore", () => send({ type: "relaunch", restore: true }), "kill-and-restore"),
+    element("div", "App state", "margin-top:8px;opacity:.7"),
+    button("Active", () => send({ type: "setAppState", state: "active" }), "state-active"),
+    button("Inactive", () => send({ type: "setAppState", state: "inactive" }), "state-inactive"),
+    button("Background", () => send({ type: "setAppState", state: "background" }), "state-background"),
+    element("div", "On-device overlay", "margin-top:8px;opacity:.7"),
+    button(
+      "Toggle URL overlay",
+      () => {
+        overlayShown = !overlayShown;
+        send({ type: "overlay", visible: overlayShown });
+      },
+      "overlay",
+    ),
+  );
+}
+
+function render() {
+  for (const { el, draw } of panels.values()) draw(el);
 }
 
 function connect() {
-  const socket = new WebSocket(`ws://${location.host}/__nitro-router/bus?role=panel`);
-  socket.onopen = () => {
+  const next = new WebSocket(`ws://${location.host}/__nitro-router/bus?role=panel`);
+  socket = next;
+  next.onopen = () => {
     status = "Connected to the bus.";
     render();
   };
-  socket.onmessage = (event) => {
-    const message = JSON.parse(String(event.data)) as BusMessage;
+  next.onmessage = (event) => {
+    const message = JSON.parse(String(event.data)) as ServerMessage;
     if (message.type === "snapshot") windows.set(message.snapshot.windowId, message.snapshot);
-    else windows.delete(message.windowId);
+    else if (message.type === "closed") windows.delete(message.windowId);
+    else if (message.type === "catalog") catalog = message.catalog;
+    else if (message.type === "event") {
+      timeline.push({ ...message.event, windowId: message.windowId });
+      if (timeline.length > MAX_TIMELINE) timeline.shift();
+    }
     render();
   };
-  socket.onclose = () => {
+  next.onclose = () => {
     status = "Disconnected from the bus, retrying…";
     render();
     setTimeout(connect, 1000);
   };
 }
 
+const panel = (name: string, draw: (el: HTMLElement) => void, defaultOpen = false) => ({
+  name,
+  defaultOpen,
+  render(el: HTMLElement) {
+    el.style.cssText = "padding:12px;overflow:auto;height:100%;box-sizing:border-box";
+    el.dataset.panel = name;
+    panels.set(name, { el, draw });
+    draw(el);
+  },
+});
+
 new TanStackDevtoolsCore({
   config: { defaultOpen: true, hideUntilHover: false, hideInAutomation: false, requireUrlFlag: false },
   eventBusConfig: { connectToServerBus: false },
   plugins: [
-    {
-      name: "Navigators",
-      defaultOpen: true,
-      render(el) {
-        container = el;
-        el.style.cssText = "padding:12px;overflow:auto;height:100%;box-sizing:border-box";
-        render();
-      },
-    },
+    panel("Navigators", renderNavigators, true),
+    panel("Routes", renderRoutes),
+    panel("Matches", renderMatches),
+    panel("Timeline", renderTimeline),
+    panel("Linking", renderLinking),
+    panel("Actions", renderActions),
+    panel("Env", renderEnv),
   ],
 }).mount(document.body);
 connect();

@@ -25,6 +25,7 @@ import { Matches } from "../router/Matches";
 import type { AnyNitroRouter } from "../router/createRouter";
 import type { ScreenOptions } from "../router/augment";
 import { connectDevtools } from "../devtools/client";
+import { nativeRelaunch } from "../devtools/relaunch";
 import {
   createReconciler,
   NATIVE_KEY_PARAM,
@@ -191,9 +192,12 @@ export function SyncedContainer({
   layout,
   children,
   onNativeState,
+  slot,
 }: {
   layout: NativeLayout;
   children: ReactNode;
+  /** The slot whose container this is; undefined for the app's root container. */
+  slot?: string;
   onNativeState?: (state: NativeState | undefined) => void;
 }) {
   const router = useRouter() as AnyNitroRouter;
@@ -208,7 +212,24 @@ export function SyncedContainer({
     [router, layout],
   );
   // Streams this container's sync state to the devtools panel in development.
-  const devtools = useMemo(() => connectDevtools({ windowId: "main", tree: router.outlets, layout }), [router, layout]);
+  const devtools = useMemo(
+    () =>
+      connectDevtools({
+        // Each slot's container shows on its own in the panel; commands and the Timeline go to
+        // the app's router, through the root container.
+        windowId: slot === undefined ? "main" : `main @${slot}`,
+        tree: router.outlets,
+        layout,
+        ...(slot === undefined ? { router } : {}),
+        relaunch: (options) => {
+          const relaunch = nativeRelaunch();
+          if (relaunch === undefined)
+            console.warn("nitro-router devtools: relaunching needs nitro-router's native module.");
+          else relaunch(options);
+        },
+      }),
+    [router, layout, slot],
+  );
   useEffect(
     () => () => {
       reconciler.dispose();

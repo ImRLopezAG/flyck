@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { Generator, getConfig } from "@tanstack/router-generator";
 import { rolldown } from "rolldown";
 import { afterEach, beforeEach, describe, expect, test } from "vite-plus/test";
+import { currentCatalog } from "./devtools/catalog";
 import { createRouteGenerator, fileRouteId } from "./generate";
 import nitroRouter from "./index";
 import { defaultOptions, parseOptions } from "./options";
@@ -138,4 +139,40 @@ test("router-core's isServer resolves to the client module, even under node cond
   const { output } = await build.generate({ format: "esm" });
   expect(output[0].code).toMatch(/isServer_default = false;/);
   expect(output[0].code).not.toContain("load-server");
+});
+
+describe("devtools catalog", () => {
+  const catalog = () => currentCatalog().routes ?? [];
+
+  test("lists each route with its navigator", async () => {
+    await createRouteGenerator(root, defaultOptions).run();
+    expect(catalog().find((route) => route.id === "/_tabs")).toEqual({
+      id: "/_tabs",
+      files: { shared: "src/routes/_tabs.tsx" },
+      navigator: "tabs",
+    });
+  });
+
+  const runFixture = async (name: string) => {
+    rmSync(root, { recursive: true, force: true });
+    cpSync(join(import.meta.dirname, "__fixtures__", name), root, { recursive: true });
+    await createRouteGenerator(root, defaultOptions).run();
+  };
+
+  test("lists a route's platform variants", async () => {
+    await runFixture("platform");
+    expect(catalog().find((route) => route.id === "/notes/$id")).toEqual({
+      id: "/notes/$id",
+      files: { ios: "src/routes/notes/$id.ios.tsx", android: "src/routes/notes/$id.android.tsx" },
+    });
+  });
+
+  test("lists a slot's routes under the slot", async () => {
+    await runFixture("slots");
+    expect(catalog().find((route) => route.slot === "player")).toEqual({
+      id: "/queue",
+      files: { shared: "src/routes/@player/queue.tsx" },
+      slot: "player",
+    });
+  });
 });

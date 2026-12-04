@@ -7,6 +7,7 @@ import { attachSlots, type SlotDefinition } from "../slots/slotRouter";
 import { SplashOverlay, type SplashConfig } from "../splash/SplashOverlay";
 import { View } from "nitro-ui-renderer";
 import { Matches } from "../router/Matches";
+import { DevtoolsOverlay } from "../devtools/overlay";
 
 const renderSlot = (name: string) => <SlotOutlet name={name} />;
 const noop = () => {};
@@ -44,12 +45,20 @@ export function Root({
     <RouterContext.Provider value={router}>
       <NavigatorContext.Provider value={renderNavigator}>
         <SlotOutletContext.Provider value={renderSlot}>
-          {splash === undefined ? (
+          {splash === undefined && process.env.NODE_ENV === "production" ? (
             <Matches />
           ) : (
             <View layout={{ flex: 1 }}>
               <Matches />
-              <SplashOverlay splash={splash} router={router} onFirstFrame={onSplashReady} reduceMotion={reduceMotion} />
+              {process.env.NODE_ENV !== "production" && <DevtoolsOverlay router={router} />}
+              {splash !== undefined && (
+                <SplashOverlay
+                  splash={splash}
+                  router={router}
+                  onFirstFrame={onSplashReady}
+                  reduceMotion={reduceMotion}
+                />
+              )}
             </View>
           )}
         </SlotOutletContext.Provider>

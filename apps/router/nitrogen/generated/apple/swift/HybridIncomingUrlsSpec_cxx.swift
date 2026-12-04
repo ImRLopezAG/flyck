@@ -154,6 +154,15 @@ public final class HybridIncomingUrlsSpec_cxx {
     }
   }
 
+  public final func prepareRelaunch(url: String?) -> bridge.Result_void {
+    do {
+      try __implementation.prepareRelaunch(url: url)
+      return bridge.Result_void.withValue()
+    } catch {
+      return bridge.Result_void.withError(error.toCpp())
+    }
+  }
+
   public final func isReduceMotionEnabled() -> bridge.Result_bool {
     do {
       let value = try __implementation.isReduceMotionEnabled()

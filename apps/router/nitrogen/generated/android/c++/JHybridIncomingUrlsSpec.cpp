@@ -32,6 +32,7 @@ namespace margelo::nitro::nitrorouter {
     static const auto hybridClass = HybridClass::create<Class>([](HybridClass& clazz) {
       clazz.registerHybridMethod("takeInitialUrl", &JHybridIncomingUrlsSpec::takeInitialUrl);
       clazz.registerHybridMethod("addListener", &JHybridIncomingUrlsSpec::addListener);
+      clazz.registerHybridMethod("prepareRelaunch", &JHybridIncomingUrlsSpec::prepareRelaunch);
       clazz.registerHybridMethod("isReduceMotionEnabled", &JHybridIncomingUrlsSpec::isReduceMotionEnabled);
       clazz.registerHybridConstructor(&JHybridIncomingUrlsSpec::constructor);
     });
@@ -84,6 +85,10 @@ namespace margelo::nitro::nitrorouter {
     static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jni::local_ref<JUrlSubscription>(jni::alias_ref<JCallback<margelo::nitro::nitrorouter::JCallback_void_std__string::JavaPart>> /* listener */)>("addListener");
     auto __result = __method(_javaPart, CxxPart::getClass(), listener);
     return __result;
+  }
+  void JHybridIncomingUrlsSpec::prepareRelaunch(const jni::local_ref<JOptional<jni::JString>>& url) {
+    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<void(jni::alias_ref<JOptional<jni::JString>> /* url */)>("prepareRelaunch");
+    __method(_javaPart, CxxPart::getClass(), url);
   }
   jboolean JHybridIncomingUrlsSpec::isReduceMotionEnabled() {
     static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jboolean()>("isReduceMotionEnabled");

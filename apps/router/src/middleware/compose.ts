@@ -1,4 +1,35 @@
+import { isRedirect } from "@tanstack/router-core";
 import { runMiddleware, type AnyMiddleware } from "./createMiddleware";
+
+/** How one route's middleware chain ended, and how long it ran. */
+export interface MiddlewareTiming {
+  durationMs: number;
+  outcome: "next" | "redirect" | "error";
+}
+
+let observer: ((timing: MiddlewareTiming) => void) | undefined;
+
+/** Reports each middleware chain's timing to `next`, for the devtools; returns a function that stops. */
+export function observeMiddleware(next: (timing: MiddlewareTiming) => void) {
+  observer = next;
+  return () => {
+    if (observer === next) observer = undefined;
+  };
+}
+
+/** Runs a route's middleware, reporting how it ended to the observer when there is one. */
+async function timedMiddleware(...args: Parameters<typeof runMiddleware>) {
+  if (observer === undefined) return runMiddleware(...args);
+  const started = Date.now();
+  try {
+    const added = await runMiddleware(...args);
+    observer?.({ durationMs: Date.now() - started, outcome: "next" });
+    return added;
+  } catch (error) {
+    observer?.({ durationMs: Date.now() - started, outcome: isRedirect(error) ? "redirect" : "error" });
+    throw error;
+  }
+}
 
 type BeforeLoad = (context: { context: object; location: never; params: Record<string, string> }) => unknown;
 
@@ -14,7 +45,7 @@ export function withMiddleware<T>(options: T): T {
   };
   if (middleware === undefined || middleware.length === 0) return options;
   const compiled = async (args: Parameters<BeforeLoad>[0]) => {
-    const added = await runMiddleware(middleware, args as never);
+    const added = await timedMiddleware(middleware, args as never);
     const own = await beforeLoad?.({ ...args, context: { ...args.context, ...added } });
     return { ...added, ...(own as object | undefined) };
   };

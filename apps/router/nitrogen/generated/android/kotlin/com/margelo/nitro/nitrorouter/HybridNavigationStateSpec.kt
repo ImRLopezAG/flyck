@@ -36,6 +36,10 @@ abstract class HybridNavigationStateSpec: HybridObject() {
 
   @DoNotStrip
   @Keep
+  abstract fun prepareRelaunch(windowId: String, restore: Boolean): Unit
+
+  @DoNotStrip
+  @Keep
   abstract fun takeRestored(windowId: String): SavedNavigationState?
 
   // Default implementation of `HybridObject.toString()`

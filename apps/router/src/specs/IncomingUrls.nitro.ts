@@ -26,6 +26,11 @@ export declare class IncomingUrls extends HybridObject {
   takeInitialUrl(): string | undefined;
   /** Receives each URL the app is opened with after launch, including any that arrived before. */
   addListener(listener: (url: string) => void): UrlSubscription;
+  /**
+   * Prepares a relaunch of the JavaScript runtime as if the app were opened with `url`, or with no
+   * URL when it is undefined. Development tooling calls it before reloading the runtime.
+   */
+  prepareRelaunch(url: string | undefined): void;
   /** Whether the system's reduce-motion setting is on (Android: animations turned off). */
   isReduceMotionEnabled(): boolean;
 }

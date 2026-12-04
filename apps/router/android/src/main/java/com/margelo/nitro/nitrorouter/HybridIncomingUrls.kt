@@ -86,6 +86,11 @@ class HybridIncomingUrls : HybridIncomingUrlsSpec() {
     return UrlSubscription(remove)
   }
 
+  override fun prepareRelaunch(url: String?) {
+    IncomingUrlStore.beginLaunch()
+    if (url != null) IncomingUrlStore.receive(url)
+  }
+
   /** Android has no reduce-motion switch; "Remove animations" sets the animation scales to 0. */
   override fun isReduceMotionEnabled(): Boolean {
     val resolver = AndroidHost.context.contentResolver

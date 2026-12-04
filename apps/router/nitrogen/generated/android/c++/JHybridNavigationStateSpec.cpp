@@ -11,6 +11,8 @@
 #include <NitroModules/JSIConverter+JOptional.hpp>
 #include <NitroModules/JNIConverter+String.hpp>
 #include <NitroModules/JSIConverter+JString.hpp>
+#include <NitroModules/JNIConverter+Primitives.hpp>
+#include <NitroModules/JSIConverter+JNIPrimitives.hpp>
 #include <memory>
 #include <NitroModules/JNIConverter+HybridObject.hpp>
 
@@ -27,6 +29,7 @@ namespace margelo::nitro::nitrorouter {
   const std::shared_ptr<const HybridClass>& JHybridNavigationStateSpec::Class::get() {
     static const auto hybridClass = HybridClass::create<Class>([](HybridClass& clazz) {
       clazz.registerHybridMethod("save", &JHybridNavigationStateSpec::save);
+      clazz.registerHybridMethod("prepareRelaunch", &JHybridNavigationStateSpec::prepareRelaunch);
       clazz.registerHybridMethod("takeRestored", &JHybridNavigationStateSpec::takeRestored);
       clazz.registerHybridConstructor(&JHybridNavigationStateSpec::constructor);
     });
@@ -73,6 +76,10 @@ namespace margelo::nitro::nitrorouter {
   void JHybridNavigationStateSpec::save(const jni::local_ref<jni::JString>& windowId, const jni::local_ref<jni::JString>& snapshot) {
     static const auto __method = CxxPart::getClass()->getNonvirtualMethod<void(jni::alias_ref<jni::JString> /* windowId */, jni::alias_ref<jni::JString> /* snapshot */)>("save");
     __method(_javaPart, CxxPart::getClass(), windowId, snapshot);
+  }
+  void JHybridNavigationStateSpec::prepareRelaunch(const jni::local_ref<jni::JString>& windowId, jboolean restore) {
+    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<void(jni::alias_ref<jni::JString> /* windowId */, jboolean /* restore */)>("prepareRelaunch");
+    __method(_javaPart, CxxPart::getClass(), windowId, restore);
   }
   jni::local_ref<JOptional<JSavedNavigationState>> JHybridNavigationStateSpec::takeRestored(const jni::local_ref<jni::JString>& windowId) {
     static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jni::local_ref<JOptional<JSavedNavigationState>>(jni::alias_ref<jni::JString> /* windowId */)>("takeRestored");

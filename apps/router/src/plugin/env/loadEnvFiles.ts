@@ -36,24 +36,40 @@ export function parseEnv(source: string): Record<string, string> {
 
 /** Loads the env files for a build, overlays process variables and keeps only prefixed names. */
 export function loadEnvFiles(options: LoadEnvOptions): Record<string, string> {
+  return loadEnv(options).values;
+}
+
+/**
+ * The prefixed env values for a build, and where each came from: the env file name that set it
+ * last, or `process` for a process variable.
+ */
+export function loadEnv(options: LoadEnvOptions): { values: Record<string, string>; sources: Record<string, string> } {
   const merged: Record<string, string> = {};
+  const origin: Record<string, string> = {};
   const fileValues = new Map<string, Set<string>>();
   for (const name of envFileNames(options.mode, options.platform)) {
     const path = join(options.root, name);
     if (!existsSync(path)) continue;
     for (const [key, value] of Object.entries(parseEnv(readFileSync(path, "utf8")))) {
       merged[key] = value;
+      origin[key] = name;
       fileValues.set(key, (fileValues.get(key) ?? new Set()).add(value));
     }
   }
   // Bun loads `.env` files into the bundler's own process environment, so a process variable
   // holding a value one of these files sets is that file's copy, not an override.
   for (const [name, value] of Object.entries(options.processEnv)) {
-    if (value !== undefined && fileValues.get(name)?.has(value) !== true) merged[name] = value;
+    if (value !== undefined && fileValues.get(name)?.has(value) !== true) {
+      merged[name] = value;
+      origin[name] = "process";
+    }
   }
   const values: Record<string, string> = {};
+  const sources: Record<string, string> = {};
   for (const [name, value] of Object.entries(merged)) {
-    if (name.startsWith(options.prefix)) values[name] = value;
+    if (!name.startsWith(options.prefix)) continue;
+    values[name] = value;
+    sources[name] = origin[name]!;
   }
-  return values;
+  return { values, sources };
 }

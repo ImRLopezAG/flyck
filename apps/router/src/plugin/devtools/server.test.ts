@@ -24,9 +24,14 @@ function waitFor(text: string) {
 
 function connect(role: string, headers?: Record<string, string>) {
   const socket = new WebSocket(`ws://127.0.0.1:${port}/__nitro-router/bus?role=${role}`, { headers } as never);
-  const messages: unknown[] = [];
-  socket.addEventListener("message", (event) => messages.push(JSON.parse(String(event.data))));
-  return { socket, messages, opened: once(socket as never, "open") };
+  const messages: { type?: string }[] = [];
+  const catalogs: unknown[] = [];
+  socket.addEventListener("message", (event) => {
+    const message = JSON.parse(String(event.data)) as { type?: string; catalog?: unknown };
+    if (message.type === "catalog") catalogs.push(message.catalog);
+    else messages.push(message);
+  });
+  return { socket, messages, catalogs, opened: once(socket as never, "open") };
 }
 
 async function until(condition: () => boolean) {
@@ -87,6 +92,66 @@ describe("devtools server", () => {
     expect(early.messages[1]).toEqual({ type: "closed", windowId: "main" });
     early.socket.close();
     late.socket.close();
+  });
+
+  it("hands a panel command to the app that owns the window, and drops a malformed one", async () => {
+    const app = connect("app");
+    await app.opened;
+    const other = connect("app");
+    await other.opened;
+    app.socket.send(JSON.stringify(snapshot("main")));
+    other.socket.send(JSON.stringify(snapshot("second")));
+    const panel = connect("panel");
+    await panel.opened;
+    await until(() => panel.messages.length === 2);
+    const command = {
+      type: "command",
+      windowId: "main",
+      command: { type: "openUrl", url: "myapp://inbox", source: "notification" },
+    };
+    panel.socket.send(JSON.stringify({ type: "command", windowId: "main", command: { type: "eval", code: "1" } }));
+    panel.socket.send("not json");
+    panel.socket.send(JSON.stringify(command));
+    await until(() => app.messages.length === 1);
+    expect(app.messages).toEqual([command]);
+    expect(other.messages).toEqual([]);
+    app.socket.close();
+    other.socket.close();
+    panel.socket.close();
+  });
+
+  it("passes an app's Timeline events to panels only for the windows it published", async () => {
+    const panel = connect("panel");
+    await panel.opened;
+    const app = connect("app");
+    await app.opened;
+    app.socket.send(JSON.stringify(snapshot("main")));
+    const event = {
+      at: 1,
+      kind: "redirect",
+      from: "/",
+      to: "/login",
+      source: undefined,
+      durationMs: 21,
+      middleware: [{ durationMs: 20, outcome: "redirect" }],
+    };
+    app.socket.send(JSON.stringify({ type: "event", windowId: "other", event }));
+    app.socket.send(JSON.stringify({ type: "event", windowId: "main", event }));
+    await until(() => panel.messages.length === 2);
+    expect(panel.messages[1]).toEqual({ type: "event", windowId: "main", event: JSON.parse(JSON.stringify(event)) });
+    app.socket.close();
+    panel.socket.close();
+  });
+
+  it("sends each panel the catalog the plugins published", async () => {
+    const panel = connect("panel");
+    await panel.opened;
+    await until(() => panel.catalogs.length === 1);
+    expect(panel.catalogs[0]).toEqual({
+      routes: [{ id: "/notes/$id", files: { shared: "src/routes/notes/$id.tsx" } }],
+      env: [{ name: "PUBLIC_API_URL", value: "https://api.example.com", source: ".env" }],
+    });
+    panel.socket.close();
   });
 
   it("refuses bus connections from other web origins", async () => {

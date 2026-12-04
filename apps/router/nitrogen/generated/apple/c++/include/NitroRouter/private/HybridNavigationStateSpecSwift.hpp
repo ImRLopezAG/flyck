@@ -58,6 +58,7 @@ namespace margelo::nitro::nitrorouter {
     // Properties
     // Methods
     void save(const swift::String& windowId, const swift::String& snapshot);
+    void prepareRelaunch(const swift::String& windowId, bool restore);
     swift::Optional<::NitroRouter::SavedNavigationState> takeRestored(const swift::String& windowId);
     // Constructor
     static ::NitroRouter::HybridNavigationStateSpec_cxx constructor();

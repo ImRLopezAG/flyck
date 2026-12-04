@@ -10,7 +10,10 @@ export interface BusSocket {
  * Opens a socket with Nitro UI's networking module; Nitro UI's runtime has no global
  * `WebSocket`. `onClose` also runs when the connection fails.
  */
-export function openBusSocket(url: string, handlers: { onOpen(): void; onClose(): void }): BusSocket {
+export function openBusSocket(
+  url: string,
+  handlers: { onOpen(): void; onClose(): void; onMessage?(text: string): void },
+): BusSocket {
   const socket = new WebSocket(url);
   let open = false;
   let closed = false;
@@ -21,6 +24,9 @@ export function openBusSocket(url: string, handlers: { onOpen(): void; onClose()
     }),
     socket.addOnClosedListener(() => finish()),
     socket.addOnErrorListener(() => finish()),
+    socket.addOnMessageReceivedListener((data) => {
+      if (typeof data === "string") handlers.onMessage?.(data);
+    }),
   ];
   function finish() {
     if (closed) return;

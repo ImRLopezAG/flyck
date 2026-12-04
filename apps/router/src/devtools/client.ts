@@ -1,6 +1,11 @@
 import type { OutletTree } from "../history/outletHistory";
 import type { NativeLayout, NativeState } from "../native/reconciler";
+import type { AnyNitroRouter } from "../router/createRouter";
+import { runCommand, type Relaunch } from "./commands";
 import { snapshotOf } from "./model";
+import type { AppMessage, DevtoolsCommand } from "./protocol";
+import { parseCommand } from "./protocol";
+import { recordTimeline } from "./timeline";
 import { openBusSocket, type BusSocket } from "./socket";
 
 /** Defined by the bundler: true in development, false in release builds, which drop this client. */
@@ -19,6 +24,13 @@ export interface DevtoolsClientOptions {
   windowId: string;
   tree: OutletTree;
   layout: NativeLayout;
+  /**
+   * The window's router. With it the panel's Timeline lists its navigations, and the panel's
+   * commands run on it.
+   */
+  router?: AnyNitroRouter;
+  /** Reloads the runtime for the panel's relaunch commands; without it they only warn. */
+  relaunch?: Relaunch;
   /** The bus URL. Defaults to the plugin's server on 127.0.0.1, which an Android emulator reaches through `adb reverse`. */
   url?: string;
 }
@@ -43,16 +55,45 @@ export function connectDevtools(options: DevtoolsClientOptions): DevtoolsClient 
   let disposed = false;
   let retry: ReturnType<typeof setTimeout> | undefined;
 
-  const current = () => snapshotOf(windowId, tree, layout, actual);
+  const current = () => {
+    const snapshot = snapshotOf(windowId, tree, layout, actual);
+    const router = options.router;
+    if (router === undefined) return snapshot;
+    const matches = router.state.matches.map((match) => ({
+      routeId: match.routeId,
+      pathname: match.pathname,
+      status: match.status,
+      params: match.params as Record<string, string>,
+      loaded: match.loaderData !== undefined,
+    }));
+    return { ...snapshot, location: router.state.location.href, matches };
+  };
+
+  function send(message: AppMessage) {
+    if (socket?.open === true) socket.send(JSON.stringify(message));
+  }
 
   function publish() {
-    if (socket?.open !== true) return;
-    socket.send(JSON.stringify({ type: "snapshot", snapshot: current() }));
+    send({ type: "snapshot", snapshot: current() });
+  }
+
+  /** Runs a command the server forwarded from the panel; malformed ones are dropped. */
+  function receive(text: string) {
+    const router = options.router;
+    if (router === undefined) return;
+    let command: DevtoolsCommand | undefined;
+    try {
+      command = parseCommand((JSON.parse(text) as { command?: unknown }).command);
+    } catch {
+      return;
+    }
+    if (command !== undefined) void runCommand(router, command, options.relaunch);
   }
 
   function connect() {
     const next = openBusSocket(url, {
       onOpen: publish,
+      onMessage: receive,
       onClose: () => {
         if (!disposed && socket === next) retry = setTimeout(connect, 2000);
       },
@@ -62,6 +103,14 @@ export function connectDevtools(options: DevtoolsClientOptions): DevtoolsClient 
 
   connect();
   const stop = tree.subscribe(publish);
+  const stopTimeline =
+    options.router === undefined
+      ? undefined
+      : recordTimeline(options.router, (event) => {
+          send({ type: "event", windowId, event });
+          // Matches change with loads that do not touch the outlet tree.
+          publish();
+        });
   return {
     reportNative(state) {
       actual = state;
@@ -71,6 +120,7 @@ export function connectDevtools(options: DevtoolsClientOptions): DevtoolsClient 
       disposed = true;
       clearTimeout(retry);
       stop();
+      stopTimeline?.();
       socket?.close();
     },
   };

@@ -17,6 +17,7 @@ public protocol HybridNavigationStateSpec_protocol: HybridNavigationStateSpec_ba
 
   // Methods
   func save(windowId: String, snapshot: String) throws -> Void
+  func prepareRelaunch(windowId: String, restore: Bool) throws -> Void
   func takeRestored(windowId: String) throws -> SavedNavigationState?
 
   // Static Properties

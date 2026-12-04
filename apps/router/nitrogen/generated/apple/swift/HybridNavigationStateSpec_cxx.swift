@@ -139,6 +139,15 @@ public final class HybridNavigationStateSpec_cxx {
     }
   }
 
+  public final func prepareRelaunch(windowId: String, restore: Bool) -> bridge.Result_void {
+    do {
+      try __implementation.prepareRelaunch(windowId: windowId, restore: restore)
+      return bridge.Result_void.withValue()
+    } catch {
+      return bridge.Result_void.withError(error.toCpp())
+    }
+  }
+
   public final func takeRestored(windowId: String, __onResult: UnsafeRawPointer) -> bridge.Result_void {
     do {
       let value = try __implementation.takeRestored(windowId: windowId)

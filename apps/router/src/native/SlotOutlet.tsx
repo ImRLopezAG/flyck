@@ -16,7 +16,7 @@ export function SlotOutlet({ name }: { name: string }) {
   return (
     <RouterContext.Provider value={slot.router}>
       <NavigationIndependentTree>
-        <SyncedContainer layout={{ kind: "stack", outlet: name }}>
+        <SyncedContainer layout={{ kind: "stack", outlet: name }} slot={name}>
           <OutletStack outlet={name} depth={slot.depth} />
         </SyncedContainer>
       </NavigationIndependentTree>

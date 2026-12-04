@@ -77,6 +77,7 @@ namespace margelo::nitro::nitrorouter {
     // Methods
     jni::local_ref<JOptional<jni::JString>> takeInitialUrl();
     jni::local_ref<JUrlSubscription> addListener(const jni::local_ref<JCallback<margelo::nitro::nitrorouter::JCallback_void_std__string::JavaPart>>& listener);
+    void prepareRelaunch(const jni::local_ref<JOptional<jni::JString>>& url);
     jboolean isReduceMotionEnabled();
 
   public:

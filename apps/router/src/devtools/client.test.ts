@@ -22,8 +22,13 @@ const { FakeSocket } = vi.hoisted(() => {
     addOnErrorListener() {
       return { remove() {} };
     }
-    addOnMessageReceivedListener() {
-      return { remove() {} };
+    private messageListeners: ((data: string) => void)[] = [];
+    addOnMessageReceivedListener(listener: (data: string) => void) {
+      this.messageListeners.push(listener);
+      return { remove: () => (this.messageListeners = this.messageListeners.filter((l) => l !== listener)) };
+    }
+    receive(data: string) {
+      for (const listener of this.messageListeners) listener(data);
     }
     async send(data: string) {
       this.sent.push(data);
@@ -38,7 +43,10 @@ const { FakeSocket } = vi.hoisted(() => {
       for (const listener of this.closedListeners) listener();
     }
     snapshots(): DevtoolsSnapshot[] {
-      return this.sent.map((data) => JSON.parse(data).snapshot);
+      return this.sent
+        .map((data) => JSON.parse(data))
+        .filter((message) => message.type === "snapshot")
+        .map((message) => message.snapshot);
     }
   }
   return { FakeSocket };
@@ -47,7 +55,11 @@ const { FakeSocket } = vi.hoisted(() => {
 vi.mock("nitro-networking", () => ({ WebSocket: FakeSocket }));
 import { createOutletTree } from "../history/outletHistory";
 import { NATIVE_KEY_PARAM } from "../native/reconciler";
+import { createRouter, type AnyNitroRouter } from "../router/createRouter";
+import { createRootRoute, createRoute } from "../router/route";
+import { firstLoadSettled } from "../splash/firstLoad";
 import { connectDevtools, DEFAULT_DEVTOOLS_PORT } from "./client";
+import { overlayVisible, setOverlayVisible } from "./overlayState";
 import type { DevtoolsSnapshot } from "./model";
 
 function createTree() {
@@ -117,5 +129,79 @@ describe("connectDevtools", () => {
     expect(FakeSocket.last).toBeUndefined();
     devtools.reportNative(undefined);
     devtools.dispose();
+  });
+
+  describe("commands from the panel", () => {
+    /** A router with `/` and `/inbox`, whose `/inbox` records the source it was opened from. */
+    async function connectedApp() {
+      const sources: unknown[] = [];
+      const root = createRootRoute({} as never);
+      const home = createRoute({ getParentRoute: () => root, path: "/" } as never);
+      const inbox = createRoute({
+        getParentRoute: () => root,
+        path: "inbox",
+        beforeLoad: ({ location }: { location: { state: { source?: unknown } } }) =>
+          void sources.push(location.state.source),
+      } as never);
+      const router = createRouter({
+        routeTree: root.addChildren([home, inbox]),
+        linking: { prefixes: ["myapp://"] },
+      } as never) as unknown as AnyNitroRouter;
+      await firstLoadSettled(router);
+      const relaunches: unknown[] = [];
+      const devtools = connectDevtools({
+        windowId: "main",
+        tree: router.outlets,
+        layout: { kind: "stack", outlet: "main" },
+        router,
+        relaunch: (options) => relaunches.push(options),
+      });
+      const socket = FakeSocket.last!;
+      socket.open();
+      const command = (body: object) =>
+        socket.receive(JSON.stringify({ type: "command", windowId: "main", command: body }));
+      return { router, devtools, socket, sources, relaunches, command };
+    }
+    const pause = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
+
+    it("hands a Linking-panel URL sent as a notification to openUrl with that source", async () => {
+      const { router, devtools, sources, command } = await connectedApp();
+      command({ type: "openUrl", url: "myapp://inbox", source: "notification" });
+      await firstLoadSettled(router);
+      await pause(10);
+      expect(router.state.location.pathname).toBe("/inbox");
+      expect(sources).toEqual(["notification"]);
+      devtools.dispose();
+    });
+
+    it("relaunches the app at a simulated cold-start URL", async () => {
+      const { devtools, relaunches, command } = await connectedApp();
+      command({ type: "relaunch", url: "myapp://inbox", restore: false });
+      expect(relaunches).toEqual([{ windowId: "main", url: "myapp://inbox", restore: false }]);
+      devtools.dispose();
+    });
+
+    it("reports each navigation to the Timeline, and toggles the overlay", async () => {
+      const { router, devtools, socket, command } = await connectedApp();
+      await router.navigate({ to: "/inbox" } as never);
+      await pause(10);
+      const events = socket.sent.map((data) => JSON.parse(data)).filter((message) => message.type === "event");
+      expect(events.map((message) => message.event.to)).toEqual(["/inbox"]);
+      command({ type: "overlay", visible: true });
+      expect(overlayVisible()).toBe(true);
+      setOverlayVisible(false);
+      devtools.dispose();
+    });
+
+    it("drops a malformed command", async () => {
+      const { router, devtools, socket, relaunches } = await connectedApp();
+      socket.receive("not json");
+      socket.receive(JSON.stringify({ type: "command", windowId: "main", command: { type: "relaunch" } }));
+      socket.receive(JSON.stringify({ type: "command", windowId: "main", command: { type: "eval", code: "1" } }));
+      await pause(10);
+      expect(relaunches).toEqual([]);
+      expect(router.state.location.pathname).toBe("/");
+      devtools.dispose();
+    });
   });
 });

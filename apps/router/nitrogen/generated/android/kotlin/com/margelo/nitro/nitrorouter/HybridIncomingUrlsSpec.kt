@@ -41,6 +41,10 @@ abstract class HybridIncomingUrlsSpec: HybridObject() {
 
   @DoNotStrip
   @Keep
+  abstract fun prepareRelaunch(url: String?): Unit
+
+  @DoNotStrip
+  @Keep
   abstract fun isReduceMotionEnabled(): Boolean
 
   // Default implementation of `HybridObject.toString()`

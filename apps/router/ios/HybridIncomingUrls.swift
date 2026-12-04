@@ -84,6 +84,11 @@ final class HybridIncomingUrls: HybridIncomingUrlsSpec {
     return UrlSubscription(remove: .native { IncomingUrlStore.shared.remove(id) })
   }
 
+  func prepareRelaunch(url: String?) throws {
+    IncomingUrlStore.shared.beginLaunch()
+    if let url, let parsed = URL(string: url) { IncomingUrlStore.shared.receive(parsed) }
+  }
+
   func isReduceMotionEnabled() throws -> Bool {
     UIAccessibility.isReduceMotionEnabled
   }
