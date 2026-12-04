@@ -47,6 +47,12 @@ export interface OutletTreeOptions {
    * goes on the root stack; any other target dismisses the modals first.
    */
   resolve(href: string): { outlet: string; ancestors: string[]; modal?: boolean };
+  /**
+   * A redirect resets every stack and tab to end at its target, so back cannot reach the
+   * screens before it. It needs the #932 fix in nitro-ui-navigation; without it a redirect
+   * replaces only the current screen.
+   */
+  resetOnRedirect?: boolean;
 }
 
 export interface OutletTreeSnapshot {
@@ -70,7 +76,15 @@ export interface OutletTree {
   tabSelected(tab: string): void;
   /** Marks the entry a router navigation created as loaded, with the matches it rendered. */
   commit(historyKey: string, matches: readonly unknown[]): void;
+  /**
+   * Drops the committed matches of entries `forget` selects, except `keep`'s. Their screens show
+   * a pending state until the router loads them again when they regain focus.
+   */
+  forget(forget: (matches: readonly unknown[]) => boolean, keep: string): void;
 }
+
+const REDIRECT_STATE = "__nitroRedirect";
+const PRESENTATION_STATE = "__nitroPresentation";
 
 let nextNativeKey = 0;
 const createNativeKey = () => `n${++nextNativeKey}`;
@@ -145,8 +159,12 @@ export function createOutletTree(options: OutletTreeOptions): OutletTree {
   const onPrimaryPath = (outlet: string) => outlet === rootId || (outlet === focused && hostShown());
 
   /** Makes the target outlet end exactly at `href`: pops to it, or pushes it with its ancestors. */
-  function pushPrimary(href: string, state: HistoryState) {
-    const { outlet, ancestors, modal = false } = options.resolve(href);
+  function pushPrimary(href: string, state: HistoryState, presentModal = false) {
+    const resolved = options.resolve(href);
+    const { ancestors } = resolved;
+    // A redirect presented as a modal goes on the root stack over everything.
+    const modal = presentModal || resolved.modal === true;
+    const outlet = presentModal && rootId !== undefined ? rootId : resolved.outlet;
     let crossOutlet = outlet !== focused;
     if (rootId !== undefined) {
       const rootStack = stackOf(rootId);
@@ -189,6 +207,32 @@ export function createOutletTree(options: OutletTreeOptions): OutletTree {
     stack.push(entry);
   }
 
+  /** Makes every stack and tab start over, with the primary navigator ending at `href`. */
+  function resetTo(href: string, state: HistoryState) {
+    const { outlet } = options.resolve(href);
+    for (const id of tabIds) {
+      dropPending(outlets[id]!);
+      outlets[id]!.splice(1);
+    }
+    const replacement = (current: OutletEntry) => {
+      const entry = createEntry(href, state, "pending");
+      // The screen on top stays until the target commits, so no stack is ever empty.
+      entry.replacing = current.status === "committed" ? current : current.replacing;
+      return entry;
+    };
+    if (tabIds.has(outlet)) {
+      if (rootId !== undefined) outlets[rootId] = [outlets[rootId]!.find((entry) => entry.host) ?? createHost()];
+      focused = outlet;
+      const tab = outlets[outlet]!;
+      if (tab[0]!.href === href) tab[0] = { ...tab[0]!, state: { ...tab[0]!.state, ...state } as ParsedHistoryState };
+      else tab.push(createEntry(href, state, "pending"));
+      return;
+    }
+    const stack = stackOf(outlet);
+    dropPending(stack);
+    stack.splice(0, stack.length, replacement(stack.at(-1)!));
+  }
+
   function createView(view: OutletView): RouterHistory {
     const pop = (count: number) => {
       // Back at a tab's root leaves the tabs screen on the root stack.
@@ -217,6 +261,18 @@ export function createOutletTree(options: OutletTreeOptions): OutletTree {
         changed();
       },
       replaceState: (href, state) => {
+        const tags = state as Record<string, unknown>;
+        if (view === undefined && tags[PRESENTATION_STATE] === "modal") {
+          dropPending(stackOf(primary()));
+          pushPrimary(href, state, true);
+          changed();
+          return;
+        }
+        if (view === undefined && tags[REDIRECT_STATE] === true && options.resetOnRedirect === true) {
+          resetTo(href, state);
+          changed();
+          return;
+        }
         if (view === undefined && options.resolve(href).outlet !== primary()) {
           dropPending(stackOf(primary()));
           pushPrimary(href, state);
@@ -295,6 +351,18 @@ export function createOutletTree(options: OutletTreeOptions): OutletTree {
       focused = tab;
       changed();
       if (hostShown()) notify("main", "GO");
+    },
+    forget(forget, keep) {
+      let forgot = false;
+      for (const stack of Object.values(outlets)) {
+        stack.forEach((entry, index) => {
+          if (entry.host || entry.state.__TSR_key === keep || entry.matches === undefined) return;
+          if (!forget(entry.matches)) return;
+          stack[index] = { ...entry, matches: undefined };
+          forgot = true;
+        });
+      }
+      if (forgot) changed();
     },
     commit(historyKey, matches) {
       for (const stack of Object.values(outlets)) {

@@ -1,5 +1,6 @@
 import type { UseNavigateResult } from "@tanstack/router-core";
 import type { ComponentType, ReactNode } from "react";
+import type { AnyMiddleware } from "../middleware/createMiddleware";
 import type { RouteLink } from "./Link";
 import type {
   UseLoaderDataRoute,
@@ -53,7 +54,8 @@ declare module "@tanstack/router-core" {
     screen?: ScreenOptions;
     /** Defaults for every child screen of this layout. */
     screenOptions?: ScreenOptions;
-    middleware?: readonly unknown[];
+    /** Middleware that runs before `beforeLoad` on every navigation into this route and its children. */
+    middleware?: readonly AnyMiddleware[];
   }
 
   export interface RootRouteOptionsExtensions {

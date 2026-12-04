@@ -9,7 +9,11 @@ import type {
   RouteConstraints,
   UpdatableRouteOptions,
 } from "@tanstack/router-core";
+import type { AnyMiddleware, MiddlewareContext } from "../middleware/createMiddleware";
 import { createRoute } from "./route";
+
+/** The route context type a route's middleware adds, in the slot router-core reads it from. */
+export type MiddlewareContextFn<TMiddleware> = () => MiddlewareContext<TMiddleware>;
 
 /**
  * Creates the route of one file under the routes folder. The generator keeps the `path`
@@ -26,7 +30,6 @@ export function createFileRoute<
     TRegister = Register,
     TSearchValidator = undefined,
     TParams = ResolveParams<TPath>,
-    TRouteContextFn = AnyContext,
     TBeforeLoadFn = AnyContext,
     TLoaderDeps extends Record<string, any> = {},
     TLoaderFn = undefined,
@@ -34,6 +37,7 @@ export function createFileRoute<
     TSSR = unknown,
     const TMiddlewares = unknown,
     THandlers = undefined,
+    const TClientMiddleware extends readonly AnyMiddleware[] = [],
   >(
     options?: FileBaseRouteOptions<
       TRegister,
@@ -45,7 +49,7 @@ export function createFileRoute<
       TLoaderDeps,
       TLoaderFn,
       AnyContext,
-      TRouteContextFn,
+      MiddlewareContextFn<TClientMiddleware>,
       TBeforeLoadFn,
       AnyContext,
       TSSR,
@@ -61,9 +65,9 @@ export function createFileRoute<
         TLoaderFn,
         TLoaderDeps,
         AnyContext,
-        TRouteContextFn,
+        MiddlewareContextFn<TClientMiddleware>,
         TBeforeLoadFn
-      >,
+      > & { middleware?: TClientMiddleware },
   ): RouteType<
     TRegister,
     TParentRoute,
@@ -74,7 +78,7 @@ export function createFileRoute<
     TSearchValidator,
     TParams,
     AnyContext,
-    TRouteContextFn,
+    MiddlewareContextFn<TClientMiddleware>,
     TBeforeLoadFn,
     TLoaderDeps,
     TLoaderFn,

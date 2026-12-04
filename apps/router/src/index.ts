@@ -35,4 +35,8 @@ export type {
 export type { Register, RegisteredRouter } from "./router/register";
 export type { PlatformVariants, VariantsAgree } from "./router/platform";
 export type { FileRoutesByPath } from "@tanstack/router-core";
-export { defer, isNotFound, isRedirect, notFound, redirect } from "@tanstack/router-core";
+export { defer, isNotFound, isRedirect, notFound } from "@tanstack/router-core";
+export { redirect } from "./middleware/redirect";
+export type { NitroRedirectOptions } from "./middleware/redirect";
+export { createMiddleware } from "./middleware/createMiddleware";
+export type { AnyMiddleware, Middleware, MiddlewareContext, MiddlewareOptions } from "./middleware/createMiddleware";

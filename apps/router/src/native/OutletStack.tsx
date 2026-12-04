@@ -88,7 +88,11 @@ function EntryScreen({ depth }: { depth: number }) {
   const matches = (entry?.host === true ? hostMatches(snapshot) : entry?.matches) as
     | readonly AnyRouteMatch[]
     | undefined;
-  if (matches === undefined) return null;
+  if (matches === undefined) {
+    // A screen whose data was forgotten after a redirect waits for its next load.
+    const Pending = (router.options as { defaultPendingComponent?: () => ReactNode }).defaultPendingComponent;
+    return entry?.status === "committed" && entry.host !== true && Pending !== undefined ? <Pending /> : null;
+  }
   return (
     <MatchContext.Provider value={{ matches }}>
       <Matches matches={matches} depth={entry?.modal === true ? modalDepth(router, matches, depth) : depth} />
@@ -112,7 +116,10 @@ function screenOptions(router: AnyNitroRouter, entry: OutletEntry | undefined): 
   const leaf = (entry?.matches as readonly AnyRouteMatch[] | undefined)?.at(-1);
   if (leaf === undefined) return {};
   const route = (router.routesById as Record<string, { options: RouteOptions }>)[leaf.routeId];
-  return { ...presentations[route?.options.presentation ?? "card"], ...route?.options.screen };
+  // A redirect can present a card route as a modal.
+  const own = route?.options.presentation ?? "card";
+  const presentation = entry?.modal === true && own === "card" ? "modal" : own;
+  return { ...presentations[presentation], ...route?.options.screen };
 }
 
 /**

@@ -1,15 +1,36 @@
-import type { AnyRouter } from "@tanstack/router-core";
+import type { AnyRoute, AnyRouteMatch, AnyRouter } from "@tanstack/router-core";
 import type { OutletTree } from "../history/outletHistory";
+import { REDIRECT_STATE } from "../middleware/redirect";
+
+/** The routes of a match chain that run middleware, which decide who may see its data. */
+function middlewareChain(router: AnyRouter, matches: readonly AnyRouteMatch[]) {
+  const routes = router.routesById as Record<string, AnyRoute>;
+  return matches
+    .filter((match) => ((routes[match.routeId]?.options as { middleware?: unknown[] } | undefined)?.middleware?.length ?? 0) > 0)
+    .map((match) => match.routeId)
+    .join(">");
+}
 
 /**
  * Loads the router on every history change and records each resolved location's matches on
  * the outlet entry that navigation created. Returns a function that disconnects it.
  */
-export function connectRouter(router: AnyRouter, tree: OutletTree) {
+export function connectRouter(router: AnyRouter, tree: OutletTree, options: { forgetOnRedirect?: boolean } = {}) {
   const stopLoading = router.history.subscribe(router.load);
   const stopCommitting = router.subscribe("onResolved", ({ toLocation }) => {
     const key = toLocation.state.__TSR_key;
     if (key !== undefined) tree.commit(key, router.state.matches);
+    // A redirect that only replaced the current screen leaves the others reachable by back, so
+    // screens behind other middleware stop showing their data until they load again.
+    if (
+      options.forgetOnRedirect === true &&
+      key !== undefined &&
+      (toLocation.state as unknown as Record<string, unknown>)[REDIRECT_STATE] === true
+    ) {
+      const target = middlewareChain(router, router.state.matches);
+      tree.forget((matches) => middlewareChain(router, matches as AnyRouteMatch[]) !== target, key);
+      router.clearCache({ filter: (match) => !router.state.matches.some((active) => active.id === match.id) });
+    }
   });
   void router.load();
   return () => {

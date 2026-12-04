@@ -44,6 +44,13 @@ export type NitroRouterOptions<
   slot?: string;
   /** Where a default single-stack history starts. */
   initialHref?: string;
+  /**
+   * Turns on what needs the #932 and #933 fixes in nitro-ui-navigation: redirects that reset
+   * stacks and tabs, and `onBeforeRemove` and `usePreventRemove` blocking native removal. Off by
+   * default until a Nitro UI release contains them; apps that apply the nitro-ui-navigation patch
+   * can turn it on. With it off, a redirect replaces only the current screen.
+   */
+  navigationFixes?: boolean;
 };
 
 /** What the root native container shows when the outlets were not derived from the route tree. */
@@ -52,9 +59,14 @@ const singleStack: NativeLayout = { kind: "stack", outlet: "main" };
 function resolveOutlets(options: NitroRouterOptions<AnyRoute, TrailingSlashOption, boolean, Record<string, any>>) {
   const given = options.outlets;
   if (given !== undefined && "history" in given) return { tree: given };
-  if (given !== undefined) return { tree: createOutletTree(given) };
+  const resetOnRedirect = options.navigationFixes === true;
+  if (given !== undefined) return { tree: createOutletTree({ resetOnRedirect, ...given }) };
   const derived = deriveOutletLayout(options.routeTree!, options.initialHref ?? "/");
-  return { tree: createOutletTree(derived.options), layout: derived.layout, navigators: derived.navigators };
+  return {
+    tree: createOutletTree({ ...derived.options, resetOnRedirect }),
+    layout: derived.layout,
+    navigators: derived.navigators,
+  };
 }
 
 export class Router<
@@ -69,6 +81,8 @@ export class Router<
   readonly nativeLayout: NativeLayout;
   /** The native container of `__root` and of each tabs layout and tab, by route id. */
   readonly navigators: Readonly<Record<string, NavigatorInfo>>;
+  /** Whether features that need nitro-ui-navigation's #932 and #933 fixes are on. */
+  readonly navigationFixes: boolean;
   /** Stops loading on history changes and committing matches to the outlet tree. */
   readonly disconnect: () => void;
 
@@ -77,7 +91,7 @@ export class Router<
   ) {
     const resolved = resolveOutlets(options as never);
     const outlets = resolved.tree;
-    const { outlets: _outlets, slot, initialHref: _initialHref, ...routerOptions } = options;
+    const { outlets: _outlets, slot, initialHref: _initialHref, navigationFixes, ...routerOptions } = options;
     super(
       {
         defaultPendingComponent: DefaultPending,
@@ -93,6 +107,7 @@ export class Router<
       storeConfig,
     );
     this.outlets = outlets;
+    this.navigationFixes = navigationFixes === true;
     this.nativeLayout = resolved.layout ?? singleStack;
     this.navigators = resolved.navigators ?? {};
     const layout = this.nativeLayout;
@@ -106,7 +121,7 @@ export class Router<
       if (outlets.slots.includes(outlet)) return false;
       return !tabs.has(outlet) || tabsShowing();
     });
-    const stopRouter = connectRouter(this as never, outlets);
+    const stopRouter = connectRouter(this as never, outlets, { forgetOnRedirect: !this.navigationFixes });
     this.disconnect = () => {
       stopLifecycle();
       stopRouter();

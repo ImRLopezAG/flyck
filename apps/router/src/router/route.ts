@@ -29,6 +29,7 @@ import {
   type UseSearchRoute,
 } from "./hooks";
 import { Link, type RouteLink } from "./Link";
+import { withMiddleware } from "../middleware/compose";
 import "./augment";
 
 /** Hooks and `Link` bound to one route, shared by `Route` and `RootRoute`. */
@@ -114,7 +115,7 @@ export class Route<
       THandlers
     >,
   ) {
-    super(options);
+    super(withMiddleware(options));
     Object.assign(this, bindRouteApi(this as never));
   }
 }
@@ -225,7 +226,7 @@ export class RootRoute<
       THandlers
     >,
   ) {
-    super(options);
+    super(withMiddleware(options));
     Object.assign(this, bindRouteApi(this as never));
   }
 }
