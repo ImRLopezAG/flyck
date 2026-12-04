@@ -1,6 +1,6 @@
-import { afterEach, describe, expect, test } from "vite-plus/test";
+import { afterEach, describe, expect, test, vi } from "vite-plus/test";
 import { defineTheme, type ColorScheme, type ColorSchemePreference } from "./defineTheme";
-import { getTheme, registerTheme, setColorScheme, type ThemeHost } from "./useTheme";
+import { getTheme, registerTheme, setColorScheme, subscribeTheme, type ThemeHost } from "./useTheme";
 
 const SYSTEM: Record<string, [number, number]> = {
   systemBlue: [0x007affff, 0x0a84ffff],
@@ -61,6 +61,44 @@ describe("theme", () => {
   test("an unknown system colour names the colour", () => {
     registerTheme(defineTheme({ light: { ...colors, primary: "systemNope" }, dark: colors }), "ios", fakeHost().host);
     expect(() => getTheme("light")).toThrow('"systemNope" is not a ios system colour.');
+  });
+
+  test("a missing native module falls back to the JS palette with a development warning", () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const { host } = fakeHost();
+    registerTheme(theme, "ios", { ...host, systemColorsAvailable: () => false });
+    const light = getTheme("light")!;
+    expect(typeof light.colors.primary).toBe("string");
+    expect(light.colors.card).toBe("#f2f2f7");
+    expect(typeof getTheme("dark")!.colors.background).toBe("string");
+    expect(warn).toHaveBeenCalledTimes(1);
+    expect(String(warn.mock.calls[0]![0])).toContain("native module is missing");
+    warn.mockRestore();
+  });
+
+  test("an Android dynamic palette is read again after the host reports a change", () => {
+    let palette = 0x111111ff;
+    let notify = () => {};
+    const { host } = fakeHost();
+    registerTheme(
+      { ...theme, android: { dynamicColor: true } },
+      "android",
+      {
+        ...host,
+        systemColors: (names) => names.map(() => palette),
+        subscribe(onChange) {
+          notify = onChange;
+          return () => {};
+        },
+      },
+    );
+    const stop = subscribeTheme(() => {});
+    expect(getTheme("light")!.colors.card).toBe(0x111111ff);
+    palette = 0x222222ff;
+    expect(getTheme("light")!.colors.card).toBe(0x111111ff);
+    notify();
+    expect(getTheme("light")!.colors.card).toBe(0x222222ff);
+    stop();
   });
 
   test("setColorScheme stores the choice and drives the Appearance override; system follows the OS", () => {
