@@ -21,6 +21,10 @@ export default defineConfig({
       "src/ui/ios/index.ts",
       "src/ui/android/index.ts",
       "src/cli/index.ts",
+      // notifications — begin
+      "src/notifications/index.ts",
+      "src/plugin/notifications.ts",
+      // notifications — end
     ],
     root: "src",
     unbundle: false,

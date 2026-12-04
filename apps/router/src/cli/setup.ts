@@ -3,6 +3,9 @@ import { planActivity } from "./activity";
 import { planLinking } from "./linking";
 import { planShortcuts } from "./shortcuts";
 import { applySplash, planSplash } from "./splash";
+// notifications — begin
+import { applyNotifications } from "./notifications";
+// notifications — end
 
 /**
  * Writes nitro-router's native settings from the plugin options, one part after another so each
@@ -16,5 +19,12 @@ export function runSetup(root: string, options: RouterPluginOptions) {
   const activity = planActivity(root, options);
   written.push(...applySplash(activity.outputs));
   if (options.splash !== undefined) written.push(...applySplash(planSplash(root, options.splash)));
-  return { written: [...new Set(written)], notes: [...linking.notes, ...shortcuts.notes, ...activity.notes] };
+  const notes = [...linking.notes, ...shortcuts.notes, ...activity.notes];
+  // notifications — begin
+  // After the activity part, so it sees whether Live Updates already ask for POST_NOTIFICATIONS.
+  const notifications = applyNotifications(root);
+  written.push(...notifications.written);
+  notes.push(...notifications.notes);
+  // notifications — end
+  return { written: [...new Set(written)], notes };
 }

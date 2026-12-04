@@ -22,5 +22,8 @@
       <meta-data android:name="android.app.shortcuts" android:resource="@xml/nitro_router_shortcuts" />
       <!-- nitro-router shortcuts: end -->
     </activity>
+    <!-- nitro-router notification components: generated from app.json by `nitro-router setup`. -->
+    <receiver android:name="com.margelo.nitro.nitrorouter.NotificationAlarmReceiver" android:exported="false" />
+    <!-- nitro-router notification components: end -->
   </application>
 </manifest>

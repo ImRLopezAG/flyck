@@ -381,6 +381,20 @@
         "language": "swift"
       }
     },
+    "Notifications": {
+      "android": {
+        "implementation": {
+          "className": "HybridNotifications"
+        },
+        "language": "kotlin"
+      },
+      "apple": {
+        "implementation": {
+          "className": "HybridNotifications"
+        },
+        "language": "swift"
+      }
+    },
     "RouterActivity": {
       "android": {
         "implementation": {

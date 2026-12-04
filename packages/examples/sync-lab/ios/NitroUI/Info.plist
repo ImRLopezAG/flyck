@@ -72,5 +72,14 @@
 	<string>group.com.example.synclab</string>
 	<key>NSSupportsLiveActivities</key>
 	<true/>
+	<key>UIBackgroundModes</key>
+	<array>
+		<string>remote-notification</string>
+	</array>
+	<key>NitroRouterNotifications</key>
+	<dict>
+		<key>provisional</key>
+		<false/>
+	</dict>
 </dict>
 </plist>

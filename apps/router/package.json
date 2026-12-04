@@ -77,6 +77,14 @@
     "./testing": {
       "types": "./dist/testing/index.d.ts",
       "import": "./dist/testing/index.js"
+    },
+    "./notifications": {
+      "types": "./dist/notifications/index.d.ts",
+      "import": "./dist/notifications/index.js"
+    },
+    "./plugin/notifications": {
+      "types": "./dist/plugin/notifications.d.ts",
+      "import": "./dist/plugin/notifications.js"
     }
   },
   "scripts": {
