@@ -1,0 +1,106 @@
+internal import AuthenticationServices
+internal import Foundation
+internal import NitroModules
+internal import Security
+internal import UIKit
+
+/** Keychain items under one service, readable after the first unlock so background tasks can refresh tokens. */
+private enum SecureItems {
+  static let service = "nitro-router.secure"
+
+  static func query(_ key: String) -> [String: Any] {
+    [kSecClass as String: kSecClassGenericPassword, kSecAttrService as String: service, kSecAttrAccount as String: key]
+  }
+
+  static func get(_ key: String) throws -> String? {
+    var query = query(key)
+    query[kSecReturnData as String] = true
+    query[kSecMatchLimit as String] = kSecMatchLimitOne
+    var result: CFTypeRef?
+    let status = SecItemCopyMatching(query as CFDictionary, &result)
+    if status == errSecItemNotFound { return nil }
+    guard status == errSecSuccess, let data = result as? Data else {
+      throw RuntimeError("secureStore: reading \"\(key)\" failed (\(status)).")
+    }
+    return String(data: data, encoding: .utf8)
+  }
+
+  static func set(_ key: String, _ value: String) throws {
+    let data = Data(value.utf8)
+    let attributes: [String: Any] = [
+      kSecValueData as String: data,
+      kSecAttrAccessible as String: kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly,
+    ]
+    var status = SecItemUpdate(query(key) as CFDictionary, attributes as CFDictionary)
+    if status == errSecItemNotFound {
+      status = SecItemAdd(query(key).merging(attributes) { $1 } as CFDictionary, nil)
+    }
+    guard status == errSecSuccess else { throw RuntimeError("secureStore: writing \"\(key)\" failed (\(status)).") }
+  }
+
+  static func delete(_ key: String) throws {
+    let status = SecItemDelete(query(key) as CFDictionary)
+    guard status == errSecSuccess || status == errSecItemNotFound else {
+      throw RuntimeError("secureStore: deleting \"\(key)\" failed (\(status)).")
+    }
+  }
+}
+
+/** Anchors the sign-in sheet on the app's key window. */
+private final class AuthPresentation: NSObject, ASWebAuthenticationPresentationContextProviding {
+  func presentationAnchor(for session: ASWebAuthenticationSession) -> ASPresentationAnchor {
+    let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
+    let windows = scenes.flatMap(\.windows)
+    return windows.first(where: \.isKeyWindow) ?? windows.first ?? ASPresentationAnchor()
+  }
+}
+
+final class HybridAuthNative: HybridAuthNativeSpec {
+  private let presentation = AuthPresentation()
+  /** The running session; the system shows one at a time. */
+  private var session: ASWebAuthenticationSession?
+
+  func secureGet(key: String) throws -> any Promise<String?> {
+    .parallel { try SecureItems.get(key) }
+  }
+
+  func secureSet(key: String, value: String) throws -> any Promise<Void> {
+    .parallel { try SecureItems.set(key, value) }
+  }
+
+  func secureDelete(key: String) throws -> any Promise<Void> {
+    .parallel { try SecureItems.delete(key) }
+  }
+
+  func openAuthSession(url: String, callbackUrl: String, ephemeral: Bool) throws -> any Promise<String?> {
+    guard let target = URL(string: url), let callback = URL(string: callbackUrl), let scheme = callback.scheme else {
+      throw RuntimeError("openAuthSession: the URL or the callback URL is not valid.")
+    }
+    let promise = Promise_swift__Optional_swift__String_.pending()
+    DispatchQueue.main.async {
+      let completion: ASWebAuthenticationSession.CompletionHandler = { [weak self] result, error in
+        self?.session = nil
+        if let result { return promise.resolve(result: result.absoluteString) }
+        if let error = error as? ASWebAuthenticationSessionError, error.code == .canceledLogin {
+          return promise.resolve(result: nil)
+        }
+        promise.reject(error: error ?? RuntimeError("openAuthSession: the session ended without a callback."))
+      }
+      let session: ASWebAuthenticationSession
+      if #available(iOS 17.4, *), scheme == "https", let host = callback.host {
+        session = ASWebAuthenticationSession(url: target, callback: .https(host: host, path: callback.path), completionHandler: completion)
+      } else {
+        session = ASWebAuthenticationSession(url: target, callbackURLScheme: scheme, completionHandler: completion)
+      }
+      session.presentationContextProvider = self.presentation
+      session.prefersEphemeralWebBrowserSession = ephemeral
+      self.session?.cancel()
+      self.session = session
+      if !session.start() {
+        self.session = nil
+        promise.reject(error: RuntimeError("openAuthSession: the session could not start."))
+      }
+    }
+    return promise
+  }
+}

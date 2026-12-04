@@ -1,0 +1,162 @@
+package com.margelo.nitro.nitrorouter
+
+import android.content.Context
+import android.net.Uri
+import android.os.Handler
+import android.os.Looper
+import android.security.keystore.KeyGenParameterSpec
+import android.security.keystore.KeyProperties
+import android.util.Base64
+import androidx.browser.customtabs.CustomTabsIntent
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import com.margelo.nitro.core.Promise
+import com.margelo.nitro.renderer.AndroidHost
+import java.security.KeyStore
+import javax.crypto.Cipher
+import javax.crypto.KeyGenerator
+import javax.crypto.SecretKey
+import javax.crypto.spec.GCMParameterSpec
+
+/**
+ * Values encrypted with an AES-GCM key that never leaves the Android Keystore, stored as
+ * base64 `iv + ciphertext` in the app's private preferences.
+ */
+internal object SecureItems {
+  private const val KEYSTORE = "AndroidKeyStore"
+  private const val ALIAS = "nitro-router.secure"
+  private const val PREFERENCES = "nitro-router.secure"
+  private const val IV_BYTES = 12
+
+  private val preferences by lazy { AndroidHost.context.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE) }
+
+  @Synchronized
+  private fun key(): SecretKey {
+    val store = KeyStore.getInstance(KEYSTORE).apply { load(null) }
+    (store.getKey(ALIAS, null) as? SecretKey)?.let { return it }
+    val generator = KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, KEYSTORE)
+    generator.init(
+      KeyGenParameterSpec.Builder(ALIAS, KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT)
+        .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
+        .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
+        .setKeySize(256)
+        .build(),
+    )
+    return generator.generateKey()
+  }
+
+  fun get(name: String): String? {
+    val stored = preferences.getString(name, null) ?: return null
+    return try {
+      val bytes = Base64.decode(stored, Base64.NO_WRAP)
+      val cipher = Cipher.getInstance("AES/GCM/NoPadding")
+      cipher.init(Cipher.DECRYPT_MODE, key(), GCMParameterSpec(128, bytes, 0, IV_BYTES))
+      String(cipher.doFinal(bytes, IV_BYTES, bytes.size - IV_BYTES), Charsets.UTF_8)
+    } catch (error: Exception) {
+      // The key is gone (app data restored to another device, or the Keystore was reset):
+      // the value can never be read again.
+      preferences.edit().remove(name).commit()
+      null
+    }
+  }
+
+  fun set(name: String, value: String) {
+    val cipher = Cipher.getInstance("AES/GCM/NoPadding")
+    cipher.init(Cipher.ENCRYPT_MODE, key())
+    val encrypted = cipher.iv + cipher.doFinal(value.toByteArray(Charsets.UTF_8))
+    preferences.edit().putString(name, Base64.encodeToString(encrypted, Base64.NO_WRAP)).commit()
+  }
+
+  fun delete(name: String) {
+    preferences.edit().remove(name).commit()
+  }
+}
+
+/**
+ * The sign-in running in a Custom Tab. The redirect to its callback URL reaches
+ * `NitroRouterActivity` as an intent, which hands it here before routing sees it.
+ */
+internal object AuthSessions {
+  private val mainHandler = Handler(Looper.getMainLooper())
+  private var pending: Pending? = null
+
+  private class Pending(val callbackUrl: String, val promise: Promise<String?>, val stop: () -> Unit)
+
+  fun matches(url: String, callbackUrl: String): Boolean {
+    if (!url.regionMatches(0, callbackUrl, 0, callbackUrl.length, ignoreCase = true)) return false
+    return url.length == callbackUrl.length || url[callbackUrl.length] in "?#/"
+  }
+
+  /** Completes the pending sign-in with `url` when it is its callback; true when it was consumed. */
+  @Synchronized
+  fun complete(url: String): Boolean {
+    val current = pending ?: return false
+    if (!matches(url, current.callbackUrl)) return false
+    finish(current, url)
+    return true
+  }
+
+  @Synchronized
+  private fun finish(current: Pending, url: String?) {
+    if (pending !== current) return
+    pending = null
+    current.stop()
+    current.promise.resolve(url)
+  }
+
+  fun start(url: String, callbackUrl: String): Promise<String?> {
+    val promise = Promise<String?>()
+    mainHandler.post {
+      val activity =
+        try {
+          AndroidHost.activity
+        } catch (error: Exception) {
+          promise.reject(error)
+          return@post
+        }
+      // The user closing the tab brings the activity back without a callback intent, which
+      // would have arrived first through `onNewIntent`.
+      var left = false
+      lateinit var session: Pending
+      val observer = LifecycleEventObserver { _, event ->
+        when (event) {
+          Lifecycle.Event.ON_PAUSE -> left = true
+          Lifecycle.Event.ON_RESUME -> if (left) mainHandler.postDelayed({ finish(session, null) }, CANCEL_GRACE_MS)
+          else -> Unit
+        }
+      }
+      session = Pending(callbackUrl, promise) { mainHandler.post { activity.lifecycle.removeObserver(observer) } }
+      synchronized(this) {
+        pending?.let { finish(it, null) }
+        pending = session
+      }
+      activity.lifecycle.addObserver(observer)
+      try {
+        CustomTabsIntent.Builder().setShowTitle(true).build().launchUrl(activity, Uri.parse(url))
+      } catch (error: Exception) {
+        synchronized(this) { if (pending === session) pending = null }
+        session.stop()
+        promise.reject(error)
+      }
+    }
+    return promise
+  }
+
+  /** How long after the activity resumes a callback intent may still arrive. */
+  private const val CANCEL_GRACE_MS = 500L
+}
+
+class HybridAuthNative : HybridAuthNativeSpec() {
+  override fun secureGet(key: String): Promise<String?> = Promise.parallel { SecureItems.get(key) }
+
+  override fun secureSet(key: String, value: String): Promise<Unit> = Promise.parallel { SecureItems.set(key, value) }
+
+  override fun secureDelete(key: String): Promise<Unit> = Promise.parallel { SecureItems.delete(key) }
+
+  override fun openAuthSession(url: String, callbackUrl: String, ephemeral: Boolean): Promise<String?> =
+    AuthSessions.start(url, callbackUrl)
+
+  companion object : HybridAuthNativeSpec.Companion {
+    override fun constructor() = HybridAuthNative()
+  }
+}

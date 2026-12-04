@@ -40,6 +40,9 @@ export default defineConfig({
       "src/notifications/index.ts",
       "src/plugin/notifications.ts",
       // notifications — end
+      // auth — begin
+      "src/auth/index.ts",
+      // auth — end
     ],
     root: "src",
     unbundle: false,

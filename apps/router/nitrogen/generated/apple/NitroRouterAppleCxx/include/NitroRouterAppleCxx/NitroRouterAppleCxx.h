@@ -19,6 +19,12 @@ namespace NitroRouter { class WindowState; }
 // Forward declaration of `AppStateSubscription` to properly resolve imports.
 namespace NitroRouter { class AppStateSubscription; }
 #include <NitroModules/Result.hpp>
+// Forward declaration of `HybridAuthNativeSpec_cxx` to properly resolve imports.
+namespace NitroRouter { class HybridAuthNativeSpec_cxx; }
+#ifndef SWIFT_SWIFT_H
+namespace swift { template <class T> class Optional; }
+#endif
+#include <NitroModules/Promise.hpp>
 // Forward declaration of `HybridBackgroundTasksSpec_cxx` to properly resolve imports.
 namespace NitroRouter { class HybridBackgroundTasksSpec_cxx; }
 // Forward declaration of `TaskNetwork` to properly resolve imports.
@@ -27,9 +33,6 @@ namespace NitroRouter { class TaskNetwork; }
 namespace NitroRouter { class NativeTaskSchedule; }
 // Forward declaration of `HybridViewSpec_cxx` to properly resolve imports.
 namespace NitroUIRenderer { class HybridViewSpec_cxx; }
-#ifndef SWIFT_SWIFT_H
-namespace swift { template <class T> class Optional; }
-#endif
 // Forward declaration of `EdgeInsets` to properly resolve imports.
 namespace NitroUIRenderer { class EdgeInsets; }
 // Forward declaration of `Corner` to properly resolve imports.
@@ -123,7 +126,6 @@ namespace NitroRouter { class NetworkSubscription; }
 namespace NitroRouter { class HybridNotificationsSpec_cxx; }
 // Forward declaration of `NotificationPermission` to properly resolve imports.
 namespace NitroRouter { class NotificationPermission; }
-#include <NitroModules/Promise.hpp>
 // Forward declaration of `PushTokenType` to properly resolve imports.
 namespace NitroRouter { class PushTokenType; }
 // Forward declaration of `PushToken` to properly resolve imports.
@@ -158,6 +160,8 @@ namespace NitroRouter { class TransferResult; }
 // Forward declaration of `HybridAppLifecycleSpecSwift` to properly resolve imports.
 namespace margelo::nitro::nitrorouter { class HybridAppLifecycleSpecSwift; }
 #include <NitroModules/NitroDefines.hpp>
+// Forward declaration of `HybridAuthNativeSpecSwift` to properly resolve imports.
+namespace margelo::nitro::nitrorouter { class HybridAuthNativeSpecSwift; }
 // Forward declaration of `HybridBackgroundTasksSpecSwift` to properly resolve imports.
 namespace margelo::nitro::nitrorouter { class HybridBackgroundTasksSpecSwift; }
 // Forward declaration of `HybridViewSpecSwift` to properly resolve imports.
@@ -249,6 +253,19 @@ namespace margelo::nitro::nitrorouter::swift_bridge {
   Callback_void_swift__String___NitroRouter__WindowState create_Callback_void_swift__String___NitroRouter__WindowState(std::function<Result<void, margelo::nitro::nitrorouter::swift_bridge::ResultTag>(const void* NON_NULL param0, const void* NON_NULL param1)> closure);
   using Result_bool = Result<bool, margelo::nitro::nitrorouter::swift_bridge::ResultTag>;
   using Result_void_ = Result<void*, margelo::nitro::nitrorouter::swift_bridge::ResultTag>;
+  using std__shared_ptr_margelo__nitro__nitrorouter__HybridAuthNativeSpec_ = std::shared_ptr<margelo::nitro::nitrorouter::HybridAuthNativeSpecSwift>;
+  using std__weak_ptr_margelo__nitro__nitrorouter__HybridAuthNativeSpec_ = std::weak_ptr<margelo::nitro::nitrorouter::HybridAuthNativeSpecSwift>;
+  inline std__weak_ptr_margelo__nitro__nitrorouter__HybridAuthNativeSpec_ weakify_std__shared_ptr_margelo__nitro__nitrorouter__HybridAuthNativeSpec_(const std__shared_ptr_margelo__nitro__nitrorouter__HybridAuthNativeSpec_& value) {
+    return value;
+  }
+  std__shared_ptr_margelo__nitro__nitrorouter__HybridAuthNativeSpec_ create_std__shared_ptr_margelo__nitro__nitrorouter__HybridAuthNativeSpec_(void* NON_NULL pointer);
+  void* NON_NULL get_std__shared_ptr_margelo__nitro__nitrorouter__HybridAuthNativeSpec_(const std::shared_ptr<HybridObject>& value);
+  using Promise_swift__Optional_swift__String_ = Promise<swift::Optional<swift::String>>;
+  Promise_swift__Optional_swift__String_ create_Promise_swift__Optional_swift__String_();
+  void reject_Promise_swift__Optional_swift__String_(const Promise_swift__Optional_swift__String_& promise, std::exception_ptr error);
+  void listenRejected_Promise_swift__Optional_swift__String_(const Promise_swift__Optional_swift__String_& promise, std::function<void(const std::exception_ptr&)> listener);
+  void resolve_Promise_swift__Optional_swift__String_(const Promise_swift__Optional_swift__String_& promise, const void* NON_NULL value);
+  void listen_Promise_swift__Optional_swift__String_(const Promise_swift__Optional_swift__String_& promise, std::function<void(const void* NON_NULL)> listener);
   using std__shared_ptr_margelo__nitro__nitrorouter__HybridBackgroundTasksSpec_ = std::shared_ptr<margelo::nitro::nitrorouter::HybridBackgroundTasksSpecSwift>;
   using std__weak_ptr_margelo__nitro__nitrorouter__HybridBackgroundTasksSpec_ = std::weak_ptr<margelo::nitro::nitrorouter::HybridBackgroundTasksSpecSwift>;
   inline std__weak_ptr_margelo__nitro__nitrorouter__HybridBackgroundTasksSpec_ weakify_std__shared_ptr_margelo__nitro__nitrorouter__HybridBackgroundTasksSpec_(const std__shared_ptr_margelo__nitro__nitrorouter__HybridBackgroundTasksSpec_& value) {

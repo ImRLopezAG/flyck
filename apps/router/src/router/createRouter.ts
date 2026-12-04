@@ -59,6 +59,9 @@ import { DefaultError, DefaultNotFound, DefaultPending } from "./defaults";
 import type { NavigatorScreenOptions } from "./augment";
 import "./augment";
 import { connectInstrumentation } from "./instrumentation";
+// auth — begin
+import { claimAuthCallback } from "../auth/callbacks";
+// auth — end
 
 /** Nitro UI apps have no web origin; router-core still needs one to resolve hrefs. */
 const APP_ORIGIN = "nitro://app";
@@ -339,6 +342,10 @@ export class Router<
    * such as `/notes/42`, which shortcuts and Handoff hand over, routes as it is.
    */
   #incomingHref(url: string): string | undefined {
+    // auth — begin
+    // A login callback goes to the pending `openAuthSession` and never routes as a screen.
+    if (claimAuthCallback(url)) return undefined;
+    // auth — end
     const path = /^\/(?![/\\])/.test(url) ? url : stripPrefix(url, this.linkingPrefixes);
     if (path === undefined) return undefined;
     if (this.#linking?.filter !== undefined && !this.#linking.filter(url)) return undefined;

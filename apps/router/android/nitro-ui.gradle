@@ -2,4 +2,8 @@
 dependencies {
   // Background tasks, finishing work after backgrounding, and background transfers.
   implementation "androidx.work:work-runtime-ktx:2.10.1"
+  // auth — begin
+  // Custom Tabs for `openAuthSession`.
+  implementation "androidx.browser:browser:1.8.0"
+  // auth — end
 }
