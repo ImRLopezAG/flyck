@@ -13,6 +13,10 @@ export default defineConfig({
       "src/entry/index.tsx",
       "src/plugin/env/index.ts",
       "src/env.ts",
+      // i18n — begin
+      "src/plugin/i18n/index.ts",
+      "src/i18n/index.ts",
+      // i18n — end
       "src/devtools/index.ts",
       "src/testing/index.tsx",
       "src/state/index.ts",
