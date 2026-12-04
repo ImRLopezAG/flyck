@@ -86,8 +86,8 @@ export function deriveOutletLayout(routeTree: AnyRoute, initialHref: string): Ou
     navigators[root.id] = { kind: root.options.navigator === "split" ? "split" : "stack", outlet: ROOT_OUTLET };
   }
 
-  function resolve(href: string) {
-    const pathname = href.split(/[?#]/)[0]!;
+  /** The route a pathname shows: the most specific match, the leaf among equal paths. */
+  function routeAt(pathname: string) {
     let best: RouteLike | undefined;
     let bestScore = -1;
     for (const route of routes) {
@@ -98,15 +98,44 @@ export function deriveOutletLayout(routeTree: AnyRoute, initialHref: string): Ou
         bestScore = value;
       }
     }
-    const presentation = best?.options.presentation;
-    const modal = presentation === "modal" || presentation === "sheet";
-    let outlet: string | undefined;
-    if (!modal || rootIsTabs) {
-      for (let route = best; route !== undefined && outlet === undefined; route = parents.get(route)) {
-        outlet = tabOf.get(route);
-      }
+    return best;
+  }
+
+  /** The tab a route is declared under, if any. */
+  const tabAbove = (route: RouteLike | undefined) => {
+    for (let current = route; current !== undefined; current = parents.get(current)) {
+      const tab = tabOf.get(current);
+      if (tab !== undefined) return tab;
     }
-    return { outlet: outlet ?? (rootIsTabs ? tabs[0]!.id : ROOT_OUTLET), ancestors: [] as string[], modal };
+    return undefined;
+  };
+
+  const isModal = (route: RouteLike | undefined) => {
+    const presentation = route?.options.presentation;
+    return presentation === "modal" || presentation === "sheet";
+  };
+
+  /** The outlet a screen route goes to, ignoring presentation. */
+  const outletOfRoute = (route: RouteLike | undefined) => tabAbove(route) ?? (rootIsTabs ? tabs[0]!.id : ROOT_OUTLET);
+
+  function resolve(href: string) {
+    const pathname = href.split(/[?#]/)[0]!;
+    const best = routeAt(pathname);
+    const modal = isModal(best);
+    const outlet = modal && !rootIsTabs ? ROOT_OUTLET : outletOfRoute(best);
+    // The screens a deep link builds beneath its target: each shorter path that is a screen of
+    // its own in the same outlet, such as a stack's index route beneath its detail.
+    const ancestors: string[] = [];
+    const home = modal ? outletOfRoute(best) : outlet;
+    const segments = segmentsOf(pathname);
+    for (let length = 0; length < segments.length; length++) {
+      const prefix = `/${segments.slice(0, length).join("/")}`;
+      const route = routeAt(prefix);
+      if (route === undefined || childrenOf(route).length > 0 || isModal(route)) continue;
+      if (outletOfRoute(route) !== home || tabs.some((tab) => tab.id === home && tab.root === prefix)) continue;
+      ancestors.push(prefix);
+    }
+    return { outlet, ancestors, modal, tab: modal ? tabAbove(best) : undefined };
   }
 
   const tabIds = tabs.map((tab) => tab.id);

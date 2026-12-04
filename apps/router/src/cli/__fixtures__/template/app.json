@@ -1,0 +1,6 @@
+{
+  "name": "Template",
+  "bundler": {
+    "plugins": [["nitro-router/plugin", { "linking": { "schemes": ["myapp"], "domains": ["example.com"] } }]]
+  }
+}

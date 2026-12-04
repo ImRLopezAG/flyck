@@ -5,6 +5,7 @@ import { Root } from "../entry/Root";
 import { NativeProbeContext, type NativeProbe } from "../native/OutletStack";
 import type { NativeState } from "../native/reconciler";
 import { createRouter, type AnyNitroRouter } from "../router/createRouter";
+import type { OpenUrlOptions, RouterLinkingOptions } from "../linking/linking";
 
 export interface RenderRouterOptions {
   routeTree: AnyRoute;
@@ -13,6 +14,8 @@ export interface RenderRouterOptions {
   context?: Record<string, unknown>;
   /** The router's `navigationFixes`, for apps that apply the nitro-ui-navigation patch. */
   navigationFixes?: boolean;
+  /** The router's `linking`, such as the `prefixes` `openUrl` accepts. */
+  linking?: RouterLinkingOptions;
 }
 
 export interface RenderedRouter {
@@ -33,6 +36,8 @@ export interface RenderedRouter {
   dismissSheet(): Promise<void>;
   /** Taps a tab in the tab bar. `tab` is the tab route's id. */
   switchTab(tab: string): Promise<void>;
+  /** Hands a URL to `router.openUrl`, as an incoming deep link would, and waits until router and native agree. */
+  openUrl(url: string, options?: OpenUrlOptions): Promise<boolean>;
 }
 
 /** The key of the tab navigator that has `tab`, so a tab tap reaches it rather than the root stack. */
@@ -69,6 +74,7 @@ export async function renderRouter(options: RenderRouterOptions): Promise<Render
       routeTree: options.routeTree,
       context: options.context,
       navigationFixes: options.navigationFixes,
+      linking: options.linking,
     } as never) as AnyNitroRouter);
   await render(
     <NativeProbeContext.Provider value={probe}>
@@ -120,5 +126,10 @@ export async function renderRouter(options: RenderRouterOptions): Promise<Render
     swipeBack: (swipe) => (swipe?.cancel === true ? settle() : send({ type: "GO_BACK" })),
     dismissSheet: () => send({ type: "GO_BACK" }),
     switchTab: (tab) => send({ type: "JUMP_TO", payload: { name: tab }, target: tabNavigatorKey(probe.state, tab) }),
+    openUrl: async (url, openOptions) => {
+      const opened = await mounted.openUrl(url, openOptions);
+      await settle();
+      return opened;
+    },
   };
 }

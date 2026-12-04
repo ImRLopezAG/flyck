@@ -21,9 +21,12 @@ export function SplashOverlay({
   splash,
   router,
   onFirstFrame,
+  reduceMotion = false,
 }: {
   splash: SplashConfig;
   router: AnyNitroRouter;
+  /** Whether the system's reduce-motion setting is on; an intro with `respectReduceMotion` is skipped. */
+  reduceMotion?: boolean;
   /** Hides the native launch layer. */
   onFirstFrame: () => void;
 }) {
@@ -34,6 +37,7 @@ export function SplashOverlay({
   const [latch] = useState(() =>
     createSplashLatch({
       intro: splash.intro,
+      reduceMotion,
       onFade: () => {
         let step = 0;
         fadeTimer.current = setInterval(() => {

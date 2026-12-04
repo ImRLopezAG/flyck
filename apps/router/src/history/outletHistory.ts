@@ -47,7 +47,7 @@ export interface OutletTreeOptions {
    * Maps a primary-router href to its outlet and the hrefs that must sit beneath it. A modal
    * goes on the root stack; any other target dismisses the modals first.
    */
-  resolve(href: string): { outlet: string; ancestors: string[]; modal?: boolean };
+  resolve(href: string): { outlet: string; ancestors: string[]; modal?: boolean; tab?: string | undefined };
   /**
    * A redirect resets every stack and tab to end at its target, so back cannot reach the
    * screens before it. It needs the #932 fix in nitro-ui-navigation; without it a redirect
@@ -90,6 +90,16 @@ export interface OutletTree {
   /** Adds a slot's outlet, starting at `root`. */
   addSlot(id: string, root: string): void;
   /**
+   * Starts the primary navigator over at a launch URL, before anything has loaded. A modal is
+   * presented over the screens it needs beneath it. Returns the target entry's history key.
+   */
+  launch(href: string, state: HistoryState): string;
+  /**
+   * Puts the screens a launch target needs beneath it, once its navigation committed without a
+   * redirect or not-found. Does nothing for any other entry, or after the first call.
+   */
+  hydrate(historyKey: string): void;
+  /**
    * Where a redirect inside a slot goes: the app's main router, since a slot's routes do not
    * include the redirect's target.
    */
@@ -99,6 +109,8 @@ export interface OutletTree {
 /** History state a redirect's navigation carries, so the outlet history can tell it apart. */
 export const REDIRECT_STATE = "__nitroRedirect";
 export const PRESENTATION_STATE = "__nitroPresentation";
+/** History state of a navigation that came in as a URL, which builds the target's full stack. */
+export const DEEP_LINK_STATE = "__nitroDeepLink";
 
 let nextNativeKey = 0;
 const createNativeKey = () => `n${++nextNativeKey}`;
@@ -118,22 +130,52 @@ export function createOutletTree(options: OutletTreeOptions): OutletTree {
   const tabIds = new Set(options.tabs.map((tab) => tab.id));
   const rootId = options.root?.id;
   const outlets: Record<string, OutletEntry[]> = {};
-  for (const outlet of [...options.tabs, ...(options.slots ?? [])]) {
-    outlets[outlet.id] = [createEntry(outlet.root, {}, "committed")];
-  }
+  for (const outlet of options.slots ?? []) outlets[outlet.id] = [createEntry(outlet.root, {}, "committed")];
   let focused = options.tabs[0]?.id ?? rootId!;
-  if (options.root !== undefined) {
-    const { root } = options.root;
-    const { outlet } = options.resolve(root);
-    if (tabIds.has(outlet)) {
-      outlets[options.root.id] = [createHost()];
-      focused = outlet;
-      const tab = outlets[outlet]!;
-      if (tab[0]!.href !== root) tab.push(createEntry(root, {}, "committed"));
-    } else {
-      outlets[options.root.id] = [createEntry(root, {}, "committed")];
+  /** The launch target's history key and the screens that go beneath it once it commits. */
+  let hydration: { key: string; outlet: string; ancestors: string[] } | undefined;
+
+  /** Starts every primary outlet over, ending at `href`; returns the target entry. */
+  function seed(href: string, state: HistoryState) {
+    for (const tab of options.tabs) outlets[tab.id] = [createEntry(tab.root, {}, "committed")];
+    focused = options.tabs[0]?.id ?? rootId!;
+    const resolved = options.resolve(href);
+    const target = createEntry(href, state, "committed");
+    const beneath = () => resolved.ancestors.map((ancestor) => createEntry(ancestor, {}, "committed"));
+    if (resolved.modal === true) target.modal = true;
+    if (rootId === undefined) {
+      focused = resolved.outlet;
+      const tab = outlets[resolved.outlet]!;
+      if (tab[0]!.href === href) tab[0] = { ...target, modal: undefined };
+      else tab.push(...(resolved.modal === true ? beneath() : []), target);
+      return target;
     }
+    if (resolved.modal === true) {
+      // A modal needs a screen to present over: the tabs, or the root stack's own screens.
+      if (resolved.tab !== undefined) {
+        focused = resolved.tab;
+        outlets[resolved.tab]!.push(...beneath());
+        outlets[rootId] = [createHost(), target];
+      } else if (resolved.ancestors.length > 0) {
+        outlets[rootId] = [...beneath(), target];
+      } else {
+        outlets[rootId] = [{ ...target, modal: undefined }];
+      }
+      return target;
+    }
+    if (tabIds.has(resolved.outlet)) {
+      outlets[rootId] = [createHost()];
+      focused = resolved.outlet;
+      const tab = outlets[resolved.outlet]!;
+      if (tab[0]!.href === href) tab[0] = target;
+      else tab.push(target);
+    } else {
+      outlets[rootId] = [target];
+    }
+    return target;
   }
+  if (options.root !== undefined) seed(options.root.root, {});
+  else for (const tab of options.tabs) outlets[tab.id] = [createEntry(tab.root, {}, "committed")];
   let snapshot: OutletTreeSnapshot | undefined;
   const listeners = new Set<() => void>();
   const histories = new Map<string, RouterHistory>();
@@ -193,6 +235,10 @@ export function createOutletTree(options: OutletTreeOptions): OutletTree {
       } else {
         crossOutlet = false;
       }
+    }
+    // With the fixes on, a deep link rebuilds its outlet to end at the target with its ancestors.
+    if (!modal && options.resetOnRedirect === true && (state as Record<string, unknown>)[DEEP_LINK_STATE] === true) {
+      crossOutlet = true;
     }
     if (outlet !== rootId) focused = outlet;
     const stack = stackOf(outlet);
@@ -397,6 +443,29 @@ export function createOutletTree(options: OutletTreeOptions): OutletTree {
   const slotIds = (options.slots ?? []).map((slot) => slot.id);
   const tree: OutletTree = {
     slots: slotIds,
+    launch(href, state) {
+      // Nothing has rendered yet, so the target shows nothing until its first load commits.
+      const target = seed(href, state);
+      const { outlet, ancestors, modal } = options.resolve(href);
+      // A modal already has its screens beneath it; any other target gets them only if it commits.
+      hydration =
+        modal === true || ancestors.length === 0 ? undefined : { key: target.state.__TSR_key!, outlet, ancestors };
+      changed();
+      histories.get("main")?.notify({ type: "REPLACE" });
+      return target.state.__TSR_key!;
+    },
+    hydrate(historyKey) {
+      const pending = hydration;
+      hydration = undefined;
+      if (pending === undefined || pending.key !== historyKey) return;
+      const stack = stackOf(pending.outlet);
+      const index = stack.findIndex((entry) => entry.state.__TSR_key === historyKey);
+      if (index === -1) return;
+      const present = new Set(stack.slice(0, index).map((entry) => entry.href));
+      const missing = pending.ancestors.filter((ancestor) => !present.has(ancestor));
+      stack.splice(index, 0, ...missing.map((ancestor) => createEntry(ancestor, {}, "committed")));
+      changed();
+    },
     addSlot(id, root) {
       if (outlets[id] !== undefined) throw new Error(`An outlet named "${id}" already exists.`);
       outlets[id] = [createEntry(root, {}, "committed")];

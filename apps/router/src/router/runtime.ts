@@ -18,7 +18,11 @@ function middlewareChain(router: AnyRouter, matches: readonly AnyRouteMatch[]) {
  * Loads the router on every history change and records each resolved location's matches on
  * the outlet entry that navigation created. Returns a function that disconnects it.
  */
-export function connectRouter(router: AnyRouter, tree: OutletTree, options: { forgetOnRedirect?: boolean } = {}) {
+export function connectRouter(
+  router: AnyRouter,
+  tree: OutletTree,
+  options: { forgetOnRedirect?: boolean; deferInitialLoad?: boolean } = {},
+) {
   const stopLoading = router.history.subscribe(router.load);
   const stopCommitting = router.subscribe("onResolved", ({ toLocation }) => {
     const key = toLocation.state.__TSR_key;
@@ -35,7 +39,8 @@ export function connectRouter(router: AnyRouter, tree: OutletTree, options: { fo
       router.clearCache({ filter: (match) => !router.state.matches.some((active) => active.id === match.id) });
     }
   });
-  void router.load();
+  // A cold start that waits for its launch URL loads once it has it.
+  if (options.deferInitialLoad !== true) void router.load();
   return () => {
     stopLoading();
     stopCommitting();

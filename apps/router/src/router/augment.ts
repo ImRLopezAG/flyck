@@ -208,3 +208,10 @@ declare module "@tanstack/router-core" {
     defaultPendingComponent?: RouteComponent;
   }
 }
+
+declare module "@tanstack/history" {
+  export interface HistoryState {
+    /** Where the URL of a navigation started by `router.openUrl` came from. */
+    source?: import("../linking/linking").UrlSource;
+  }
+}

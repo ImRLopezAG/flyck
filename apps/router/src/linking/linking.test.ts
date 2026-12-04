@@ -1,0 +1,298 @@
+import { createElement } from "react";
+import { renderToString } from "react-dom/server";
+import { afterEach, describe, expect, it, vi } from "vite-plus/test";
+import { RouterContext } from "../router/context";
+import { Matches } from "../router/Matches";
+import { createMiddleware } from "../middleware/createMiddleware";
+import { redirect } from "../middleware/redirect";
+import { createRouter } from "../router/createRouter";
+import { createRootRoute, createRoute } from "../router/route";
+import { setIncomingUrlSource, stripPrefix, type IncomingUrlSource, type RouterLinkingOptions } from "./linking";
+
+const settle = (ms = 30) => new Promise<void>((resolve) => setTimeout(resolve, ms));
+
+afterEach(() => setIncomingUrlSource(undefined));
+
+/**
+ * A root stack: `/` (home), `/login`, `/settings`, and under the auth-guarded `_authed` layout
+ * the sibling `/notes` list and `/notes/$id` detail. `/compose` is a modal.
+ */
+function stackApp(options: { navigationFixes?: boolean; linking?: RouterLinkingOptions; rewrite?: object } = {}) {
+  const session = { user: { id: "ada" } as { id: string } | null };
+  const seen: { middleware: unknown[]; onEnter: unknown[] } = { middleware: [], onEnter: [] };
+  const auth = createMiddleware().handler(({ next, location }) => {
+    seen.middleware.push(location.state.source);
+    if (session.user === null) throw redirect({ to: "/login" } as never);
+    return next();
+  });
+  const notesLoader = vi.fn(() => ({ list: true }));
+  const noteLoader = vi.fn(({ params }: { params: { id: string } }) => ({ id: params.id }));
+  const root = createRootRoute({ notFoundComponent: () => createElement("span", null, "root not found") } as never);
+  const home = createRoute({ getParentRoute: () => root, path: "/" } as never);
+  const login = createRoute({ getParentRoute: () => root, path: "login" } as never);
+  const settings = createRoute({ getParentRoute: () => root, path: "settings" } as never);
+  const compose = createRoute({ getParentRoute: () => root, path: "compose", presentation: "modal" } as never);
+  const authed = createRoute({ getParentRoute: () => root, id: "_authed", middleware: [auth] } as never);
+  const notes = createRoute({ getParentRoute: () => authed, path: "notes", loader: notesLoader } as never);
+  let router: ReturnType<typeof createRouter> | undefined;
+  const note = createRoute({
+    getParentRoute: () => authed,
+    path: "notes/$id",
+    loader: noteLoader,
+    onEnter: () => seen.onEnter.push(router!.state.location.state.source),
+  } as never);
+  const routeTree = root.addChildren([home, login, settings, compose, authed.addChildren([notes, note])]);
+  router = createRouter({
+    routeTree,
+    navigationFixes: options.navigationFixes,
+    linking: { prefixes: ["myapp://", "https://example.com"], ...options.linking },
+    rewrite: options.rewrite,
+  } as never);
+  const hrefs = (outlet = "main") => router!.outlets.snapshot().outlets[outlet]!.map((entry) => entry.href);
+  return { router, session, seen, notesLoader, noteLoader, hrefs };
+}
+
+/** `__root` → `_tabs` (tabs) → a Notes tab (`/notes` list, `/notes/$id`, a `/notes/new` modal) and a Settings tab. */
+function tabsApp(options: { navigationFixes?: boolean; linking?: RouterLinkingOptions } = {}) {
+  const root = createRootRoute({} as never);
+  const tabs = createRoute({ getParentRoute: () => root, id: "_tabs", navigator: "tabs" } as never);
+  const notesTab = createRoute({ getParentRoute: () => tabs, path: "notes" } as never);
+  const notesIndex = createRoute({ getParentRoute: () => notesTab, path: "/" } as never);
+  const note = createRoute({ getParentRoute: () => notesTab, path: "$id" } as never);
+  const newNote = createRoute({ getParentRoute: () => notesTab, path: "new", presentation: "modal" } as never);
+  const settingsTab = createRoute({ getParentRoute: () => tabs, path: "settings" } as never);
+  const settingsIndex = createRoute({ getParentRoute: () => settingsTab, path: "/" } as never);
+  const routeTree = root.addChildren([
+    tabs.addChildren([notesTab.addChildren([notesIndex, note, newNote]), settingsTab.addChildren([settingsIndex])]),
+  ]);
+  const router = createRouter({
+    routeTree,
+    initialHref: "/settings",
+    navigationFixes: options.navigationFixes,
+    linking: { prefixes: ["myapp://"], ...options.linking },
+  } as never);
+  const snapshot = () => router.outlets.snapshot();
+  const hrefs = (outlet: string) => snapshot().outlets[outlet]!.map((entry) => entry.href);
+  return { router, snapshot, hrefs };
+}
+
+/** A native source whose launch URL and later URLs the test controls. */
+function nativeSource(launchUrl?: string) {
+  let listener: ((url: string) => void) | undefined;
+  let initial = launchUrl;
+  const source: IncomingUrlSource = {
+    takeInitialUrl: () => {
+      const url = initial;
+      initial = undefined;
+      return url;
+    },
+    subscribe: (next) => {
+      listener = next;
+      return () => (listener = undefined);
+    },
+  };
+  return { source, send: (url: string) => listener?.(url) };
+}
+
+describe("stripPrefix", () => {
+  it("maps a custom scheme and a domain to app paths, on a boundary only", () => {
+    const prefixes = ["myapp://", "https://example.com"];
+    expect(stripPrefix("myapp://notes/42?x=1", prefixes)).toBe("/notes/42?x=1");
+    expect(stripPrefix("MYAPP://notes", prefixes)).toBe("/notes");
+    expect(stripPrefix("https://example.com/notes/42", prefixes)).toBe("/notes/42");
+    expect(stripPrefix("https://example.com", prefixes)).toBe("/");
+    expect(stripPrefix("https://example.com.evil.com/notes/42", prefixes)).toBeUndefined();
+    expect(stripPrefix("https://evil.com/?https://example.com", prefixes)).toBeUndefined();
+    expect(stripPrefix("otherapp://notes/42", prefixes)).toBeUndefined();
+  });
+});
+
+describe("router.openUrl", () => {
+  it("ignores a URL outside the linking prefixes", async () => {
+    const { router } = stackApp();
+    await router.launched;
+    await router.navigate({ to: "/settings" } as never);
+    expect(await router.openUrl("otherapp://notes/42")).toBe(false);
+    expect(await router.openUrl("https://example.com.evil.com/notes/42")).toBe(false);
+    expect(await router.openUrl("myapp:////evil.com/notes")).toBe(false);
+    expect(router.state.location.pathname).toBe("/settings");
+  });
+
+  it("leaves the current screen unchanged when linking.filter returns false", async () => {
+    const { router, hrefs } = stackApp({ linking: { filter: (url) => !url.includes("/auth/callback") } });
+    await router.navigate({ to: "/settings" } as never);
+    expect(await router.openUrl("myapp://auth/callback?code=1")).toBe(false);
+    expect(router.state.location.pathname).toBe("/settings");
+    expect(hrefs()).toEqual(["/", "/settings"]);
+  });
+
+  it("exposes source to middleware and onEnter through location state", async () => {
+    const { router, seen } = stackApp();
+    await router.openUrl("myapp://notes/42", { source: "notification" });
+    await settle();
+    expect(seen.middleware.at(-1)).toBe("notification");
+    expect(seen.onEnter).toEqual(["notification"]);
+  });
+
+  it("maps an incoming URL through createRouter's rewrite before matching", async () => {
+    const { router } = stackApp({
+      rewrite: {
+        input: ({ url }: { url: URL }) => {
+          if (url.pathname.startsWith("/n/")) url.pathname = `/notes/${url.pathname.slice(3)}`;
+          return url;
+        },
+      },
+    });
+    expect(await router.openUrl("myapp://n/42")).toBe(true);
+    expect(router.state.location.pathname).toBe("/notes/42");
+  });
+
+  it("does not let a rewrite send a URL out of the app", async () => {
+    const { router } = stackApp({ rewrite: { input: () => "https://evil.com/notes" } });
+    await router.navigate({ to: "/settings" } as never);
+    expect(await router.openUrl("myapp://notes/42")).toBe(false);
+    expect(router.state.location.pathname).toBe("/settings");
+  });
+
+  it("renders __root's not-found screen for an unmatched deep link", async () => {
+    const { router } = stackApp();
+    await router.openUrl("myapp://nowhere/at/all");
+    await settle();
+    expect(router.state.location.pathname).toBe("/nowhere/at/all");
+    // The screen the deep link pushed renders its committed matches below `__root`.
+    const entry = router.outlets.snapshot().outlets.main!.at(-1)!;
+    const screen = createElement(Matches, { matches: entry.matches as never, depth: 1 });
+    expect(renderToString(createElement(RouterContext.Provider, { value: router }, screen))).toContain(
+      "root not found",
+    );
+  });
+
+  it("while on Settings, a deep link activates Notes with /notes beneath /notes/42, and back returns to /notes", async () => {
+    const { router, snapshot, hrefs } = tabsApp({ navigationFixes: true });
+    await settle();
+    expect(snapshot().focused).toBe("/_tabs/settings");
+    await router.openUrl("myapp://notes/42");
+    expect(snapshot().focused).toBe("/_tabs/notes");
+    expect(hrefs("/_tabs/notes")).toEqual(["/notes", "/notes/42"]);
+    router.history.back();
+    await settle();
+    expect(router.state.location.pathname).toBe("/notes");
+  });
+
+  it("with the fixes on, a deep link rebuilds its own outlet to end at the target", async () => {
+    const { router, hrefs } = tabsApp({ navigationFixes: true });
+    await router.navigate({ to: "/notes/$id", params: { id: "7" } } as never);
+    await router.openUrl("myapp://notes/42");
+    expect(hrefs("/_tabs/notes")).toEqual(["/notes", "/notes/42"]);
+  });
+
+  it("with the fixes off, a deep link into the current outlet pushes the target", async () => {
+    const { router, hrefs } = tabsApp();
+    await router.navigate({ to: "/notes/$id", params: { id: "7" } } as never);
+    await router.openUrl("myapp://notes/42");
+    expect(hrefs("/_tabs/notes")).toEqual(["/notes", "/notes/7", "/notes/42"]);
+  });
+
+  it("with the fixes on, a deep link on the root stack puts its sibling index beneath the detail", async () => {
+    const { router, hrefs } = stackApp({ navigationFixes: true });
+    await router.navigate({ to: "/settings" } as never);
+    await router.openUrl("myapp://notes/42");
+    expect(hrefs()).toEqual(["/", "/notes", "/notes/42"]);
+  });
+
+  it("opens URLs the native source sends while running", async () => {
+    const native = nativeSource();
+    setIncomingUrlSource(native.source);
+    const { router } = stackApp();
+    await router.launched;
+    native.send("myapp://settings");
+    await settle();
+    expect(router.state.location.pathname).toBe("/settings");
+    expect(router.state.location.state.source).toBe("link");
+  });
+});
+
+describe("cold start", () => {
+  it("opens the native launch URL, with the list hydrated beneath the detail once it commits", async () => {
+    setIncomingUrlSource(nativeSource("myapp://notes/42").source);
+    const { router, hrefs, notesLoader } = stackApp();
+    await router.launched;
+    await settle();
+    expect(router.state.location.pathname).toBe("/notes/42");
+    expect(hrefs()).toEqual(["/", "/notes", "/notes/42"]);
+    // The list beneath has not loaded; it loads when it is shown.
+    expect(notesLoader).not.toHaveBeenCalled();
+    router.history.back();
+    await settle();
+    expect(router.state.location.pathname).toBe("/notes");
+    expect(notesLoader).toHaveBeenCalledTimes(1);
+  });
+
+  it("opens the URL a getInitialUrl resolves after 200 ms", async () => {
+    const getInitialUrl = () => new Promise<string>((resolve) => setTimeout(() => resolve("myapp://settings"), 200));
+    const { router, hrefs } = stackApp({ linking: { getInitialUrl } });
+    await router.launched;
+    await settle();
+    expect(router.state.location.pathname).toBe("/settings");
+    expect(hrefs()).toEqual(["/", "/settings"]);
+  });
+
+  it("falls back to the initial route when getInitialUrl never resolves, after the timeout", async () => {
+    const { router } = stackApp({ linking: { getInitialUrl: () => new Promise<string>(() => {}) } });
+    const started = Date.now();
+    await router.launched;
+    expect(Date.now() - started).toBeGreaterThanOrEqual(1900);
+    await settle();
+    expect(router.state.location.pathname).toBe("/");
+  }, 5000);
+
+  it("the native launch URL wins over getInitialUrl", async () => {
+    setIncomingUrlSource(nativeSource("myapp://settings").source);
+    const getInitialUrl = vi.fn(() => "myapp://notes/1");
+    const { router } = stackApp({ linking: { getInitialUrl } });
+    await router.launched;
+    expect(router.state.location.pathname).toBe("/settings");
+    expect(getInitialUrl).not.toHaveBeenCalled();
+  });
+
+  for (const navigationFixes of [true, false]) {
+    it(`logged out at a protected deep link, with the fixes ${navigationFixes ? "on" : "off"}: /login is the only entry and no protected loader runs`, async () => {
+      setIncomingUrlSource(nativeSource("myapp://notes/42").source);
+      const { router, session, hrefs, notesLoader, noteLoader } = stackApp({ navigationFixes });
+      session.user = null;
+      await router.launched;
+      await settle();
+      expect(router.state.location.pathname).toBe("/login");
+      expect(hrefs()).toEqual(["/login"]);
+      expect(notesLoader).not.toHaveBeenCalled();
+      expect(noteLoader).not.toHaveBeenCalled();
+    });
+  }
+
+  it("presents a modal launch target as a modal over the root stack's index", async () => {
+    setIncomingUrlSource(nativeSource("myapp://compose").source);
+    const { router } = stackApp();
+    await router.launched;
+    await settle();
+    const stack = router.outlets.snapshot().outlets.main!;
+    expect(stack.map((entry) => [entry.href, entry.modal === true])).toEqual([
+      ["/", false],
+      ["/compose", true],
+    ]);
+  });
+
+  it("presents a modal launch target declared under a tab over that tab", async () => {
+    setIncomingUrlSource(nativeSource("myapp://notes/new").source);
+    const { router, snapshot, hrefs } = tabsApp();
+    await router.launched;
+    await settle();
+    const main = snapshot().outlets.main!;
+    expect(main.map((entry) => [entry.host === true, entry.modal === true])).toEqual([
+      [true, false],
+      [false, true],
+    ]);
+    expect(main[1]!.href).toBe("/notes/new");
+    expect(snapshot().focused).toBe("/_tabs/notes");
+    expect(hrefs("/_tabs/notes")).toEqual(["/notes"]);
+  });
+});

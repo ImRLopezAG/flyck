@@ -1,0 +1,13 @@
+{
+  "$schema": "https://nitro.margelo.com/nitro.schema.json",
+  "environment": "bare",
+  "cxxNamespace": ["nitrorouter"],
+  "apple": {
+    "moduleName": "NitroRouter"
+  },
+  "android": {
+    "namespace": ["nitrorouter"],
+    "cxxLibName": "NitroRouter"
+  },
+  "ignorePaths": ["**/node_modules", "**/dist", "**/.build", "**/.swiftpm", "**/__fixtures__"]
+}

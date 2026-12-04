@@ -3,6 +3,7 @@ import "./polyfills";
 
 export { createRouter, Router } from "./router/createRouter";
 export type { AnyNitroRouter, NitroRouterOptions } from "./router/createRouter";
+export type { InitialUrl, OpenUrlOptions, RouterLinkingOptions, UrlSource } from "./linking/linking";
 export { createFileRoute } from "./router/fileRoute";
 export { createRootRoute, createRootRouteWithContext, createRoute, RootRoute, Route } from "./router/route";
 export {

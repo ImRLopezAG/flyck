@@ -6,12 +6,28 @@ import {
   type TrailingSlashOption,
 } from "@tanstack/router-core";
 import { batch, createAtom } from "@tanstack/store";
-import { createOutletTree, type OutletTree, type OutletTreeOptions } from "../history/outletHistory";
+import {
+  createOutletTree,
+  DEEP_LINK_STATE,
+  REDIRECT_STATE,
+  type OutletTree,
+  type OutletTreeOptions,
+} from "../history/outletHistory";
+import {
+  incomingUrlSource,
+  initialUrlWithin,
+  pluginPrefixes,
+  stripPrefix,
+  type OpenUrlOptions,
+  type RouterLinkingOptions,
+  type UrlSource,
+} from "../linking/linking";
 import { deriveOutletLayout, type NavigatorInfo } from "../history/outletLayout";
 import type { NativeLayout } from "../native/reconciler";
 import { connectFocus, focusedEntries } from "../native/events";
 import { connectPending } from "../native/pending";
 import type { AttachedSlot } from "../slots/slotRouter";
+import { isNotFound } from "./context";
 import { connectLifecycle } from "./lifecycle";
 import { connectRouter } from "./runtime";
 import { DefaultError, DefaultNotFound, DefaultPending } from "./defaults";
@@ -54,6 +70,11 @@ export type NitroRouterOptions<
    * can turn it on. With it off, a redirect replaces only the current screen.
    */
   navigationFixes?: boolean;
+  /**
+   * The runtime half of deep linking: extra URL prefixes, a launch URL the operating system
+   * does not supply, and URLs that must not route. Every URL enters through `router.openUrl`.
+   */
+  linking?: RouterLinkingOptions;
 };
 
 /** What the root native container shows when the outlets were not derived from the route tree. */
@@ -92,13 +113,27 @@ export class Router<
   readonly navigationFixes: boolean;
   /** Stops loading on history changes and committing matches to the outlet tree. */
   readonly disconnect: () => void;
+  /** URL prefixes `openUrl` accepts: `linking.prefixes` and those of the plugin's `linking`. */
+  readonly linkingPrefixes: string[];
+  /** Settles once a cold start has its launch URL, or knows it has none, and started loading. */
+  readonly launched: Promise<void>;
+  readonly #linking: RouterLinkingOptions | undefined;
+  readonly #rewriteInput: ((options: { url: URL }) => URL | string | undefined) | undefined;
 
   constructor(
     options: NitroRouterOptions<TRouteTree, TTrailingSlashOption, TDefaultStructuralSharingOption, TDehydrated>,
   ) {
     const resolved = resolveOutlets(options as never);
     const outlets = resolved.tree;
-    const { outlets: _outlets, slot, initialHref: _initialHref, navigationFixes, ...routerOptions } = options;
+    const {
+      outlets: _outlets,
+      slot,
+      initialHref: _initialHref,
+      navigationFixes,
+      linking,
+      rewrite,
+      ...routerOptions
+    } = options;
     super(
       {
         defaultPendingComponent: DefaultPending,
@@ -114,6 +149,17 @@ export class Router<
       storeConfig,
     );
     this.outlets = outlets;
+    this.#linking = linking;
+    // `rewrite` maps incoming URLs only, so the outlet history keeps the app's own paths.
+    this.#rewriteInput = (
+      rewrite as { input?: (options: { url: URL }) => URL | string | undefined } | undefined
+    )?.input;
+    this.linkingPrefixes = [
+      ...new Set([...(linking?.prefixes ?? []), ...(slot === undefined ? pluginPrefixes() : [])]),
+    ];
+    // Only the app's main router answers URLs; a slot's router shares the tree it was given.
+    const native = slot === undefined && resolved.layout !== undefined ? incomingUrlSource() : undefined;
+    const launching = native !== undefined || (slot === undefined && linking?.getInitialUrl !== undefined);
     // Nitro UI renders synchronously, so a store update is on screen once it returns. Reporting
     // a shown pending state starts `pendingMinMs`. A commit is not reported, since that makes
     // router-core restore scroll through `window.scrollTo`, which Nitro UI does not have.
@@ -155,14 +201,80 @@ export class Router<
       if (outlets.slots.includes(outlet)) return false;
       return !tabs.has(outlet) || tabsShowing();
     });
-    const stopRouter = connectRouter(this as never, outlets, { forgetOnRedirect: !this.navigationFixes });
+    const stopRouter = connectRouter(this as never, outlets, {
+      forgetOnRedirect: !this.navigationFixes,
+      deferInitialLoad: launching,
+    });
     const stopPending = connectPending(this as never, outlets);
+    this.launched = launching ? this.#launch(native) : Promise.resolve();
+    const stopIncoming = native?.subscribe((url) => {
+      void this.launched.then(() => this.openUrl(url));
+    });
     this.disconnect = () => {
+      stopIncoming?.();
       stopPending();
       stopFocus();
       stopLifecycle();
       stopRouter();
     };
+  }
+  /**
+   * The one way in for deep links, notification taps, shortcuts, widgets, Live Activities and
+   * Handoff. A URL outside the linking prefixes, or one `linking.filter` rejects, is ignored and
+   * resolves to false. Otherwise it passes through `rewrite`, is matched, and builds the target's
+   * full stack; `source` reaches middleware and `onEnter` as `location.state.source`.
+   */
+  async openUrl(url: string, options: OpenUrlOptions = {}): Promise<boolean> {
+    const href = this.#incomingHref(url);
+    if (href === undefined) return false;
+    await this.navigate({ href, state: { source: options.source ?? "link", [DEEP_LINK_STATE]: true } } as never);
+    return true;
+  }
+
+  /** The app href an incoming URL routes to, or undefined when it must not route. */
+  #incomingHref(url: string): string | undefined {
+    const path = stripPrefix(url, this.linkingPrefixes);
+    if (path === undefined) return undefined;
+    if (this.#linking?.filter !== undefined && !this.#linking.filter(url)) return undefined;
+    // `nitro:` is not a special scheme, so its URLs have no origin to compare; compare the parts.
+    const inApp = (url: URL) => `${url.protocol}//${url.host}` === APP_ORIGIN;
+    let target = new URL(path, APP_ORIGIN);
+    if (!inApp(target)) return undefined;
+    const rewritten = this.#rewriteInput?.({ url: target });
+    if (rewritten !== undefined) target = typeof rewritten === "string" ? new URL(rewritten, APP_ORIGIN) : rewritten;
+    // A rewrite cannot send a URL out of the app.
+    if (!inApp(target)) return undefined;
+    return `${target.pathname}${target.search}${target.hash}`;
+  }
+
+  /**
+   * Cold start: the outlets start at the launch URL, the native one or `getInitialUrl`'s, and
+   * the first load runs after it is known. The target's ancestors go beneath it only once it
+   * commits without a redirect or not-found.
+   */
+  async #launch(native: { takeInitialUrl(): string | undefined } | undefined) {
+    const nativeUrl = native?.takeInitialUrl();
+    const getInitialUrl = this.#linking?.getInitialUrl;
+    const launch: { url: string; source?: UrlSource } | undefined =
+      nativeUrl !== undefined
+        ? { url: nativeUrl }
+        : getInitialUrl === undefined
+          ? undefined
+          : await initialUrlWithin(getInitialUrl);
+    const href = launch === undefined ? undefined : this.#incomingHref(launch.url);
+    if (href !== undefined) {
+      const key = this.outlets.launch(href, { source: launch!.source ?? "link" });
+      const stop = this.subscribe("onResolved", ({ toLocation }) => {
+        stop();
+        const redirected = (toLocation.state as unknown as Record<string, unknown>)[REDIRECT_STATE] === true;
+        const missing = this.state.matches.some((match) => isNotFound(match as never));
+        if (!redirected && !missing && toLocation.state.__TSR_key === key) this.outlets.hydrate(key);
+        else this.outlets.hydrate("");
+      });
+      // Starting over at the target notifies the history, which loads it.
+      return;
+    }
+    await this.load();
   }
 }
 

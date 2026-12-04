@@ -1,3 +1,4 @@
 import NitroUIRuntime
+import NitroRouter
 
-final class SceneDelegate: NitroUISceneDelegate {}
+final class SceneDelegate: NitroRouterSceneDelegate {}

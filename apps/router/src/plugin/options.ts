@@ -1,3 +1,4 @@
+import { parseLinking, type LinkingPluginOptions } from "./linking";
 import { parseSplash, type SplashOptions } from "./splash";
 
 /** The `nitro-router/plugin` options from app.json, with TanStack's file-routing defaults. */
@@ -16,6 +17,8 @@ export interface RouterPluginOptions {
   devtools: boolean | { port?: number };
   /** The cold-start splash: the static launch layer and an optional intro. */
   splash?: SplashOptions | undefined;
+  /** URL schemes and associated domains that open the app; `nitro-router setup` writes them natively. */
+  linking?: LinkingPluginOptions | undefined;
 }
 
 export const defaultOptions: RouterPluginOptions = {
@@ -54,6 +57,8 @@ export function parseOptions(input: unknown): RouterPluginOptions {
       options.devtools = value as RouterPluginOptions["devtools"];
     } else if (key === "splash") {
       options.splash = parseSplash(value);
+    } else if (key === "linking") {
+      options.linking = parseLinking(value);
     } else {
       throw new Error(`Unknown nitro-router/plugin option "${key}".`);
     }

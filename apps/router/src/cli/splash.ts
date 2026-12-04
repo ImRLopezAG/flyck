@@ -11,15 +11,20 @@ const ANDROID_THEME = "Theme.NitroRouter.Splash";
 const ANDROID_IMAGE = "nitro_router_splash_image";
 const ANDROID_COLOR = "nitro_router_splash_background";
 
-/** Reads the `splash` option of the nitro-router/plugin entry in app.json. */
-export function readSplashOptions(root: string): SplashOptions {
+/** The raw options of the nitro-router/plugin entry in app.json, or undefined without one. */
+export function readPluginEntry(root: string): Record<string, unknown> | undefined {
   const app = JSON.parse(readFileSync(join(root, "app.json"), "utf8")) as { bundler?: { plugins?: unknown[] } };
   for (const entry of app.bundler?.plugins ?? []) {
-    if (Array.isArray(entry) && entry[0] === "nitro-router/plugin") {
-      const splash = (entry[1] as { splash?: unknown } | undefined)?.splash;
-      if (splash !== undefined) return parseSplash(splash);
-    }
+    if (entry === "nitro-router/plugin") return {};
+    if (Array.isArray(entry) && entry[0] === "nitro-router/plugin") return (entry[1] ?? {}) as Record<string, unknown>;
   }
+  return undefined;
+}
+
+/** Reads the `splash` option of the nitro-router/plugin entry in app.json. */
+export function readSplashOptions(root: string): SplashOptions {
+  const splash = readPluginEntry(root)?.splash;
+  if (splash !== undefined) return parseSplash(splash);
   throw new Error(`app.json has no "splash" option on its "nitro-router/plugin" entry.`);
 }
 
@@ -34,7 +39,7 @@ const colorComponents = (hex: string) => {
 };
 
 /** The folder holding the iOS app's Info.plist. */
-function iosAppFolder(root: string) {
+export function iosAppFolder(root: string) {
   const ios = join(root, "ios");
   for (const entry of existsSync(ios) ? readdirSync(ios, { withFileTypes: true }) : []) {
     if (entry.isDirectory() && existsSync(join(ios, entry.name, "Info.plist"))) return join(ios, entry.name);

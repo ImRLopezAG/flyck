@@ -1,5 +1,5 @@
 package com.example.synclab
 
-import com.margelo.nitroui.runtime.NitroActivity
+import com.margelo.nitro.nitrorouter.NitroRouterActivity
 
-class MainActivity : NitroActivity()
+class MainActivity : NitroRouterActivity()

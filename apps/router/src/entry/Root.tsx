@@ -22,6 +22,7 @@ export function Root({
   slots = [],
   splash,
   onSplashReady = noop,
+  reduceMotion,
 }: {
   getRouter: () => AnyNitroRouter;
   /** The app's generated slots, which get a router each. */
@@ -30,6 +31,8 @@ export function Root({
   splash?: SplashConfig | undefined;
   /** Hides the native launch layer once the splash overlay's first frame has committed. */
   onSplashReady?: () => void;
+  /** Whether the system's reduce-motion setting is on, for the splash intro. */
+  reduceMotion?: boolean;
 }) {
   const [router] = useState(() => {
     const created = getRouter();
@@ -46,7 +49,7 @@ export function Root({
           ) : (
             <View layout={{ flex: 1 }}>
               <Matches />
-              <SplashOverlay splash={splash} router={router} onFirstFrame={onSplashReady} />
+              <SplashOverlay splash={splash} router={router} onFirstFrame={onSplashReady} reduceMotion={reduceMotion} />
             </View>
           )}
         </SlotOutletContext.Provider>

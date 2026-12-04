@@ -1,0 +1,19 @@
+{
+  "version": 2,
+  "classes": {
+    "IncomingUrls": {
+      "android": {
+        "implementation": {
+          "className": "HybridIncomingUrls"
+        },
+        "language": "kotlin"
+      },
+      "apple": {
+        "implementation": {
+          "className": "HybridIncomingUrls"
+        },
+        "language": "swift"
+      }
+    }
+  }
+}

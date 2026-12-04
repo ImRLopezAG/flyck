@@ -5,7 +5,14 @@ import { Application, renderRoot, ViewController, Window } from "nitro-ui-render
 import { getRouter } from "virtual:nitro-router/router-entry";
 import { slots } from "virtual:nitro-router/slots";
 import { splash } from "virtual:nitro-router/splash";
+import { prefixes } from "virtual:nitro-router/linking";
+import { setIncomingUrlSource } from "../linking/linking";
+import { createNativeLinking } from "../linking/native";
 import { Root } from "./Root";
+
+const nativeLinking = createNativeLinking();
+// Installed before the app's router is created, so a cold start can wait for its launch URL.
+setIncomingUrlSource(nativeLinking?.source, prefixes);
 
 Application.registerRoot((scene) => {
   const controller = new ViewController();
@@ -14,7 +21,13 @@ Application.registerRoot((scene) => {
   // The launch layer stays until the splash overlay, which starts on a matching frame, commits.
   if (splash !== undefined) window.showSplashScreen("launch_screen");
   renderRoot(
-    <Root getRouter={getRouter} slots={slots} splash={splash} onSplashReady={() => window.hideSplashScreen()} />,
+    <Root
+      getRouter={getRouter}
+      slots={slots}
+      splash={splash}
+      onSplashReady={() => window.hideSplashScreen()}
+      reduceMotion={nativeLinking?.isReduceMotionEnabled() ?? false}
+    />,
     controller,
   );
   return window;
