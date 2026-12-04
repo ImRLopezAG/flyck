@@ -105,7 +105,8 @@ class HybridRouterActivity : HybridRouterActivitySpec() {
     if (Build.VERSION.SDK_INT >= 36) {
       val style = Notification.ProgressStyle()
       if (progress != null) style.setProgress(progress) else style.setProgressIndeterminate(true)
-      builder.setStyle(style).setRequestPromotedOngoing(true)
+      // The promoted-ongoing request as its extra, which compiles against SDKs older than 36.
+      builder.setStyle(style).addExtras(android.os.Bundle().apply { putBoolean(REQUEST_PROMOTED_ONGOING, true) })
     } else if (progress != null) {
       builder.setProgress(100, progress, false)
     }
@@ -120,6 +121,8 @@ class HybridRouterActivity : HybridRouterActivitySpec() {
   companion object : HybridRouterActivitySpec.Companion {
     const val WIDGET_PREFERENCES = "nitro-router.widgets"
     private const val CHANNEL = "nitro-router.live-updates"
+    /** `Notification.EXTRA_REQUEST_PROMOTED_ONGOING`, which Android 16 reads for Live Updates. */
+    private const val REQUEST_PROMOTED_ONGOING = "android.requestPromotedOngoing"
     private val liveActivities = mutableMapOf<String, LiveActivity>()
     private var nextNotificationId = 7000
 
