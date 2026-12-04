@@ -102,6 +102,20 @@ describe("slots", () => {
     expect(router.state.matches.every((match) => match.status === "success")).toBe(true);
   });
 
+  it("a slot router takes the app router's navigationFixes", () => {
+    const { player } = setup();
+    expect(player.navigationFixes).toBe(false);
+    const root = createRootRoute();
+    const app = createRouter({
+      routeTree: root.addChildren([]),
+      initialHref: "/",
+      navigationFixes: true,
+    }) as unknown as AnyNitroRouter;
+    const stub = createRootRoute();
+    attachSlots(app, [["__root__", "mini", stub.addChildren([]), undefined]]);
+    expect(app.slots.mini!.router.navigationFixes).toBe(true);
+  });
+
   it("a slow slot loader leaves only the slot pending", async () => {
     const { router, player } = setup();
     await settle();

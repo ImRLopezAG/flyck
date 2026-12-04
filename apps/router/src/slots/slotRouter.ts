@@ -71,13 +71,13 @@ export function attachSlots(router: AnyNitroRouter, slots: readonly SlotDefiniti
       outlets: router.outlets,
       slot: name,
       context: router.options.context,
+      navigationFixes: router.navigationFixes,
       ...(Default === undefined ? {} : { defaultNotFoundComponent: Default }),
     } as never) as unknown as AnyNitroRouter;
     linkSlotRouter(router, slotRouter);
     router.slots[name] = { router: slotRouter, layoutId, depth: chain.length };
   }
   router.outlets.onSlotRedirect = (href, state) => void router.navigate({ href, state, replace: true } as never);
-  // `navigate({ slot })` goes to that slot's router.
   const navigate = router.navigate;
   router.navigate = ((options: { slot?: string }) => {
     if (options?.slot === undefined) return navigate(options as never);
