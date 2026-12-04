@@ -502,6 +502,23 @@ private constructor(override val nativeState: ViewState) :
   override var detents: Array<String> = emptyArray()
   override var onDismiss: Callback<() -> Unit>? = null
 
+  /**
+   * A sheet unmounted while open: the view lives in the dialog, so the renderer's removal from its
+   * parent does not reach it and the dialog would stay on screen. Like the iOS object's `deinit`,
+   * this dismisses the dialog once the unmounted object is released.
+   */
+  override fun dispose() {
+    val sheet = dialog
+    dialog = null
+    if (sheet != null) {
+      AndroidHost.activity.runOnUiThread {
+        sheet.setOnDismissListener(null)
+        if (sheet.isShowing) sheet.dismiss()
+      }
+    }
+    super.dispose()
+  }
+
   override fun afterUpdate() {
     nativeState.afterUpdate()
     if (open && dialog == null) present()
