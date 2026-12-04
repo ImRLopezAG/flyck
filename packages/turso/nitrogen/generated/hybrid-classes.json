@@ -1,0 +1,21 @@
+{
+  "version": 2,
+  "classes": {
+    "TursoInstaller": {
+      "android": {
+        "implementation": {
+          "className": "HybridTursoInstaller",
+          "include": "\"HybridTursoInstaller.hpp\""
+        },
+        "language": "c++"
+      },
+      "apple": {
+        "implementation": {
+          "className": "HybridTursoInstaller",
+          "include": "\"HybridTursoInstaller.hpp\""
+        },
+        "language": "c++"
+      }
+    }
+  }
+}

@@ -77,6 +77,10 @@
     "./testing": {
       "types": "./dist/testing/index.d.ts",
       "import": "./dist/testing/index.js"
+    },
+    "./db": {
+      "types": "./dist/db/index.d.ts",
+      "import": "./dist/db/index.js"
     }
   },
   "scripts": {
@@ -96,6 +100,7 @@
   },
   "devDependencies": {
     "@nitro-router/ts-config": "workspace:*",
+    "@nitro-router/turso": "workspace:*",
     "@react-navigation/core": "7.24.0",
     "@react-navigation/routers": "7.6.5",
     "@tanstack/devtools-event-client": "0.5.1",
@@ -117,6 +122,7 @@
     "zod": "4.6.7"
   },
   "peerDependencies": {
+    "@nitro-router/turso": "workspace:*",
     "@react-navigation/core": "7.24.0",
     "nitro-core": "1.0.0-alpha.nightly.137.gd4793c40b8b8",
     "nitro-networking": "0.3.0",
@@ -128,6 +134,9 @@
   },
   "peerDependenciesMeta": {
     "nitro-ui-harness": {
+      "optional": true
+    },
+    "@nitro-router/turso": {
       "optional": true
     }
   }
