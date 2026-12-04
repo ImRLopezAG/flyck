@@ -2,13 +2,16 @@ import { describe, expect, it, render, waitFor } from "nitro-ui-harness";
 import { createListDataSource, List, View } from "nitro-ui-renderer";
 import { HostingProbe, type HostingTimings } from "nitro-router/internal";
 import { Platform } from "nitro-ui-core";
-import type { ComponentRef } from "react";
 
 // Hosting cost spike for native UI components: a SwiftUI (iOS) or Compose (Android) button
 // against a UIKit or Material View one, sized by Yoga inside Nitro's layout. The timings are
 // printed for the toolkit choice; the assertions cover the layout contract.
 
-type Probe = ComponentRef<typeof HostingProbe>;
+type Probe = {
+  getFrame(): { x: number; y: number; width: number; height: number };
+  readTimings(): HostingTimings;
+  resetTimings(): void;
+};
 const now = () => performance.now();
 
 async function frameOf(ref: { current: Probe | null }) {
@@ -30,11 +33,11 @@ describe("hosted native controls", () => {
     it(`a ${toolkit} control inside a View row takes its intrinsic size from Yoga`, async () => {
       const short = { current: null as Probe | null };
       const long = { current: null as Probe | null };
-      const row = { current: null as ComponentRef<typeof View> | null };
+      const row = { current: null as { getFrame(): { width: number } } | null };
       await render(
-        <View ref={row} layout={{ flexDirection: "row", alignItems: "flex-start", padding: 20 }}>
-          <HostingProbe ref={short} toolkit={toolkit} title="Go" />
-          <HostingProbe ref={long} toolkit={toolkit} title="A much longer button title" />
+        <View ref={row as never} layout={{ flexDirection: "row", alignItems: "flex-start", padding: 20 }}>
+          <HostingProbe ref={short as never} toolkit={toolkit} title="Go" />
+          <HostingProbe ref={long as never} toolkit={toolkit} title="A much longer button title" />
         </View>,
       );
       const shortFrame = await frameOf(short);
@@ -66,19 +69,26 @@ describe("hosting cost", () => {
     const results: Record<string, unknown> = {};
     const titles = Array.from({ length: 100 }, (_, index) => `Row ${index}`);
     // A throwaway render first, so the first toolkit measured does not pay for warm-up alone.
-    await measure((last) => <HostingProbe ref={last} toolkit="classic" title="warm" />);
+    await measure((last) => <HostingProbe ref={last as never} toolkit="classic" title="warm" />);
     for (const toolkit of toolkits) {
-      await measure((last) => <HostingProbe ref={last} toolkit={toolkit} title="warm" />);
+      await measure((last) => <HostingProbe ref={last as never} toolkit={toolkit} title="warm" />);
       const standalone = [];
       for (let run = 0; run < 10; run++) {
         await render(<View />);
-        standalone.push(await measure((last) => <HostingProbe ref={last} toolkit={toolkit} title={`One ${run}`} />));
+        standalone.push(
+          await measure((last) => <HostingProbe ref={last as never} toolkit={toolkit} title={`One ${run}`} />),
+        );
       }
       await render(<View />);
       const stack = await measure((last) => (
         <View>
           {titles.map((title, index) => (
-            <HostingProbe key={title} ref={index === 99 ? last : undefined} toolkit={toolkit} title={title} />
+            <HostingProbe
+              key={title}
+              ref={(index === 99 ? last : undefined) as never}
+              toolkit={toolkit}
+              title={title}
+            />
           ))}
         </View>
       ));
@@ -92,7 +102,7 @@ describe("hosting cost", () => {
           renderers={{
             row: ({ item, index }) => (
               <View layout={{ flexDirection: "row", padding: 4 }}>
-                <HostingProbe ref={index === 0 ? last : undefined} toolkit={toolkit} title={item.data} />
+                <HostingProbe ref={(index === 0 ? last : undefined) as never} toolkit={toolkit} title={item.data} />
               </View>
             ),
           }}

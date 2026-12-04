@@ -31,7 +31,7 @@ deepened: 2026-12-04
 
 ## Product Contract
 
-Product Contract preservation: changed R2, R13, R32, R37, R38, R40 and R42, and added R46–R162, to record the user-directed decisions on configuration, entry files, the `__root` app root, platform variants, parallel routes, the splash, nitro-router's native module and CLI, typed env variables, the platform integration surfaces, devtools, native UI components, i18n, theming, notifications, toasts and telemetry. Also added the #955, missing-native-event and Nitro UI native-integration dependencies, and changed the release wording to alpha. Other requirements are unchanged.
+Product Contract preservation: changed R2, R13, R32, R37, R38, R40 and R42, and added R46–R256, to record the user-directed decisions on configuration, entry files, the `__root` app root, platform variants, parallel routes, the splash, nitro-router's native module and CLI, typed env variables, the platform integration surfaces, devtools, native UI components, i18n, theming, notifications, toasts, telemetry, background tasks, offline behaviour, the database layer, the example apps, authentication, biometric unlock, deep-linking additions, styling, permissions, purchases, flags, secure screens, sheet detents, search indexing, header search, sharing, forms, accessibility and device helpers. Also added the #955, missing-native-event and Nitro UI native-integration dependencies, and changed the release wording to alpha. Other requirements are unchanged.
 
 ### Summary
 
@@ -89,6 +89,19 @@ Expo Router solves file-based routing for React Native, but it is tied to Metro 
 - **Telemetry is router events sent to vendors through adapters, configured in `__root`'s `telemetry` option and off by default.** Sentry and PostHog are the only built-in adapters in the alpha, and everything else uses the public adapter interface. Governs R151–R162. (session-settled: user-directed — chosen over a separate config file and over bundling more vendors: `__root` is the app's only root config, and an absent option must ship no telemetry code)
 - **Native crash reporting is in the alpha, started natively at launch from a build-time `nitro-router/plugin/telemetry` entry.** `__root` runs too late for crashes before the bundle loads or inside Hermes. Governs R158–R160. (session-settled: user-directed — chosen over JS-only error reporting: crashes before JS and in Static-Hermes-compiled code would go unreported)
 - **Every leaf screen is tracked by default, keyed by route id, and a route opts out with `telemetry: { track: false }`.** Governs R154, R155. (session-settled: user-directed — chosen over opt-in tracking per route)
+- **JavaScript runs headless for background work on both platforms, so scheduled tasks and silent pushes are in the alpha.** iOS already runs the bundle in `didFinishLaunching`, before any scene connects. Android gets a process-scoped JS runtime host owned by the `Application`, shipped as a `bun patch` and proposed upstream as a protected or pluggable runtime provider on `NitroActivity`. Governs R163–R165, R170. (session-settled: user-directed — chosen over keeping background JS out of the alpha: the earlier "no headless runtime" assessment was wrong for iOS, and Android needs only a runtime-ownership change)
+- **Background tasks are files under `src/tasks/`, discovered by the plugin like routes, each declared with `defineTask`.** Governs R166–R169. (session-settled: user-directed — chosen over imperative registration at startup: iOS requires task handlers to be registered in `didFinishLaunching`, before app code would run them)
+- **The database layer is an offline-first local data layer: Turso's embedded SQLite in local-only mode by default, Drizzle ORM pinned to the 1.0 release candidate, and TanStack DB as the reactive layer, shipped as `nitro-router/db` and `nitro-router/plugin/db`.** Every route works with no network. Sync to a server is optional and pluggable, either through Turso's `push()`/`pull()` to Turso Cloud or through the app's own API with an MMKV-backed outbox. Neither is required. Governs R174–R181, R183, R184. (session-settled: user-directed — chosen over a cloud-sync product and over Drizzle's stable 0.45 line, which has no Turso Database driver: the database exists for offline work)
+- **Offline behaviour is a route option with a `__root` default, plus Query-based offline mutations for apps without the database layer.** Governs R171–R173. (session-settled: user-directed — chosen over app-level offline handling: network-only routes need a consistent offline state)
+- **Five example apps ship under `packages/examples/`: `notes-offline`, `settings`, `chat`, `todo-rest` and `kitchen-sink`.** Governs R43, R182. (session-settled: user-directed — chosen over a single example app: each stack, from Turso to plain REST, needs a working reference)
+- **The router does not do authentication. It provides the native pieces every provider needs, one adapter interface, and three built-in adapters: WorkOS, Better Auth and generic OIDC.** Clerk is dropped from scope. Governs R185–R196. (session-settled: user-directed — chosen over bundling provider logic and over a Clerk adapter: any provider can connect through the interface, and Clerk's mobile SDK depends on Expo while `clerk-js` expects a browser)
+- **Biometric unlock is in the alpha: the session can sit behind Face ID, Touch ID or BiometricPrompt, the app locks after time in the background, and sensitive routes can ask on each entry.** Governs R201–R207. (session-settled: user-directed — chosen over leaving biometric unlock out of the alpha)
+- **Web links (universal links and App Links) are opt-in per route, and custom-scheme links reach every route not excluded.** Governs R197–R199. (session-settled: user-directed — chosen over exposing every route to web links: web domains are public, while the custom scheme is the app's own)
+- **Styling is built in-house, free and open source, as a standalone workspace package (`packages/style`) that works in any Nitro UI app, and nitro-router re-exports it as `nitro-router/style`, `nitro-router/plugin/tailwind` and `nitro-router/plugin/stylex`.** Router-only integration (theme sharing, `nitro-router/ui` default styles, the devtools panel) stays in nitro-router. Governs R208–R222. (session-settled: user-directed — chosen over NativeWind and Uniwind, which are Metro and Babel transforms targeting React Native and, for Uniwind, paywall core features: Nitro UI is not React Native, and no part of this may be paid)
+- **Tailwind v4 and StyleX are both in the alpha, as two front ends over one CSS-to-native core.** Governs R215–R219. (session-settled: user-directed — chosen over shipping Tailwind alone)
+- **Permissions, in-app purchases, feature flags, secure screens, sheet detents, search indexing, a header search bar, sharing, route forms, accessibility and device helpers are all in the alpha.** Each is native code nitro-router owns or a thin router integration, since Nitro UI has none of them. Governs R223–R256. (session-settled: user-directed — chosen over leaving them to apps; force-update gates, App Clips and Instant Apps, scaffolding, codemods and route-aware end-to-end flows were not picked and are deferred)
+- **In-app purchases use StoreKit 2 and Play Billing directly, with no external service in the alpha.** An adapter interface exists for services such as RevenueCat later. Governs R227–R232. (session-settled: user-directed — chosen over bundling a purchases service)
+- **Route forms are built on TanStack Form, and keyboard handling builds on Nitro UI's own keyboard APIs.** Governs R247–R249. (session-settled: user-directed — chosen over a custom form library and over reimplementing keyboard tracking)
 - **A video intro lives in its own package, `packages/splash`.** Apps without a video intro never build its native code. Governs R70. (session-settled: user-directed — chosen over putting video playback in nitro-router's own module: image intros need no native code)
 - **Route files may have `.ios` and `.android` variants, and platform suffixes resolve for every app import.** A route that exists on one platform only becomes a not-found stub on the other by default. Governs R53–R59. (session-settled: user-directed — chosen over no platform files, and over Expo Router's rule that a shared file must always exist: Nitro UI has no web target, so a shared file is not needed)
 - **Parallel routes (slots), modelled on Next.js, are nitro-router's first original API.** Intercepting routes are out. Governs R60–R65. (session-settled: user-directed — chosen over modelling side panes and persistent players as hand-wired screens: slots give each pane its own typed routes, stack, loaders and errors; native `presentation: 'modal'` already covers interception's main use)
@@ -226,6 +239,11 @@ Expo Router solves file-based routing for React Native, but it is tied to Metro 
   - `nitro-router/theme`: `defineTheme` and `useTheme`.
   - `nitro-router/notifications` and `nitro-router/plugin/notifications`: push and local notifications.
   - `nitro-router/telemetry`, `nitro-router/telemetry/sentry`, `nitro-router/telemetry/posthog` and `nitro-router/plugin/telemetry`: telemetry and its adapters.
+  - `nitro-router/tasks`: `defineTask`, `finishInBackground` and `transfers`.
+  - `nitro-router/auth`, `nitro-router/auth/workos`, `nitro-router/auth/better-auth` and `nitro-router/auth/oidc`: native auth pieces, `createAuth`, `requireAuth` and the built-in adapters.
+  - `nitro-router/style`, `nitro-router/plugin/tailwind` and `nitro-router/plugin/stylex`: re-exports of the standalone styling package.
+  - `nitro-router/permissions` and `nitro-router/plugin/permissions`, `nitro-router/purchases`, `nitro-router/flags`, `nitro-router/share`, `nitro-router/form` and `nitro-router/device`.
+  - `nitro-router/db` and `nitro-router/plugin/db`: Turso, Drizzle and TanStack DB integration.
 - R82. `createRouter({ restoreState: { enabled, maxAgeMs } })` turns on navigation state restoration. A route with `restore: false` is excluded, and restoration stops at its parent.
 - R83. Restoration saves every navigator's location (stacks, tabs, slots, modals) as URLs plus a timestamp: in the Activity's saved-instance bundle on Android, and as the scene's `stateRestorationActivity` on iOS. It restores only when the OS killed the app, never after a user swipe-kill, and never when the saved state is older than `maxAgeMs`.
 - R84. Restoration navigates through the normal pipeline (middleware, `beforeLoad`, loaders, stack building), so auth guards still apply. A launch deep link or notification wins over restored state, which wins over the initial route.
@@ -363,6 +381,175 @@ Expo Router solves file-based routing for React Native, but it is tied to Metro 
 - R161. Events are queued in nitro-mmkv and sent in batches when the app goes to the background or the network returns, so offline events are not lost.
 - R162. `nitro-router setup` adds the collected data types to `PrivacyInfo.xcprivacy` and prints an Android Data safety checklist. The devtools show a live stream of telemetry events.
 
+**Background runtime and tasks**
+
+- R163. On iOS, background launches (background tasks, silent pushes) run the JS bundle before any scene connects. The router mounts navigators only when a scene connects.
+- R164. On Android, a process-scoped JS runtime host owned by the `Application` runs JS without an activity. `NitroActivity` attaches to that host instead of creating its own runtime. WorkManager workers and the FCM service reuse it, posting to the main thread.
+- R165. In Debug builds, where JS comes from the dev server, a headless wake-up runs its task only when a dev runtime is alive, and otherwise skips it and logs why. Release builds always run it.
+- R166. A file under `src/tasks/` exporting `Task = defineTask({ schedule, run })` is discovered by the plugin. `schedule` takes `every`, `network` (`'any' | 'unmetered'`) and `charging`, and maps to iOS `BGAppRefreshTask` or `BGProcessingTask` and to a periodic WorkManager job. `run({ signal })` receives a signal that aborts at the OS deadline.
+- R167. `nitro-router setup` writes `BGTaskSchedulerPermittedIdentifiers` and the background modes on iOS, and the WorkManager wiring on Android.
+- R168. `finishInBackground(fn)` keeps work running after the app is backgrounded: iOS `beginBackgroundTask` (about 30 seconds) and Android expedited WorkManager.
+- R169. `transfers.upload` and `transfers.download({ id, url, file, headers })` run fully natively through a background `URLSession` and WorkManager. Results reach `transfers.onComplete` at the next launch if the app was not running.
+- R170. Silent and background pushes (`content-available` on iOS, data-only FCM on Android) run a JS handler headlessly, for example to trigger a database `pull()`.
+
+**Offline behaviour**
+
+- R171. `useNetwork()` in `nitro-router/state` returns `{ isConnected, type, isExpensive }` from native network monitoring (`NWPathMonitor`, `ConnectivityManager`). It drives TanStack Query's `onlineManager` automatically, as app state already drives `focusManager`.
+- R172. Routes backed by the local database work offline by default. For network-only routes, a route may set `offline: 'cache' | 'block' | 'error'` and an `offlineComponent`, and `__root` sets the default. `'cache'` renders cached data, `'block'` shows the `offlineComponent` until the network returns, and `'error'` raises a typed offline error to the route's `errorComponent`.
+- R173. For apps without the database layer, TanStack Query mutations made offline are persisted, paused and replayed in order with backoff when the network returns. This is the lighter option. `useSyncStatus()` returns `{ pending, failed, lastSyncedAt }`.
+
+**Database**
+
+- R174. `nitro-router/db`'s `turso()` opens Turso's embedded database inside Nitro UI's Hermes runtime. By default it is local-only (`{ path }`, no `url`). With `url` and `authToken` it adds Turso's `push()` and `pull()` to Turso Cloud, and `authToken` may be a function, so tokens can be per user.
+- R175. Drizzle ORM 1.0 (release candidate) works against that database through its `drizzle-orm/tursodatabase` driver.
+- R176. With `nitro-router/plugin/db`, the SQL migrations from `drizzle-kit generate` are bundled and run at startup while the splash shows, before the first loader.
+- R177. TanStack DB's official SQLite persistence runs on Turso through a `SQLiteDriver` implementation.
+- R178. `tursoCollectionOptions({ db, table, getKey })` defines a TanStack DB collection that reads and writes through Drizzle, and refreshes live queries after `pull()`.
+- R179. `mmkvCollectionOptions({ id, schema })` defines a collection persisted in nitro-mmkv, for settings, drafts, the session and offline outboxes.
+- R180. `__root` may set a sync policy: `sync: { db, pull: { onForeground, onReconnect, every }, push: { debounce } }`. Without it, the database makes no network requests at all. A `defineTask` and a silent push can also call `pull()`.
+- R181. Sync state feeds the rest of the router: `useSyncStatus` reads Turso's push and pull state and the custom-API outbox (pending and failed), a failed push can raise `toast.error` through `__root`'s toast config, and sync durations and failures become telemetry spans.
+- R183. A full app built on the database layer runs offline with no sync configured: every route reads and writes locally, and nothing waits for the network.
+- R184. To sync with its own API, an app sends changes from TanStack DB collection `onInsert`, `onUpdate` and `onDelete` handlers. While offline, those changes are queued in an MMKV-backed outbox and replayed in order with backoff when the network returns.
+
+**Examples**
+
+- R182. `packages/examples/` holds five apps, each runnable on the iOS simulator and the Android emulator:
+  - `notes-offline`: Turso, Drizzle and TanStack DB, local-only first, so the whole app works in airplane mode. An optional second step in the same example adds sync to Turso Cloud through a background pull and push-triggered sync.
+  - `settings`: an MMKV collection for theme, locale and toast preferences, styled with Tailwind, with one screen also written in StyleX.
+  - `chat`: a per-route notification `foreground`, an MMKV outbox, toasts when messages send, a notification reply action, and auth with `requireAuth`, return-after-login from a deep link, sign-out resetting the stacks, and a biometric lock toggle in its settings.
+  - `todo-rest`: a TanStack query collection against plain REST, for apps without Turso, with a section showing a local collection whose outbox replays to the REST API.
+  - `kitchen-sink`: navigators, slots, platform routes, native UI and devtools. This app also covers R43.
+
+**Authentication**
+
+- R185. `nitro-router/auth` provides three native pieces, none of which Nitro UI has:
+  - `secureStore.get`, `set` and `delete`, backed by the iOS Keychain and the Android Keystore.
+  - `openAuthSession(url, { callback })`, which opens iOS `ASWebAuthenticationSession` or Android Custom Tabs and resolves to the callback URL or `'cancel'`.
+  - `pkce()`, which returns `{ verifier, challenge }`.
+- R186. An `AuthAdapter<User>` implements `getSession()`, `signIn(opts?)`, `signOut()`, `getToken()` (refreshing when needed) and `onChange(cb)`. `createAuth(adapter)` wraps an adapter for the router.
+- R187. `__root` takes the `auth` object and exposes its state through `beforeLoad`, so `context.auth.user` is typed from the adapter's `User`.
+- R188. `requireAuth({ redirectTo })` is middleware for layouts. A signed-out navigation into a protected subtree redirects to `redirectTo` with the original target in `?redirect=…`, and after sign-in the app continues to that target. This applies to deep links and notification taps too.
+- R189. Sign-in, sign-out and token expiry call `router.invalidate()`. The resulting redirect resets the stacks, so back cannot reach a protected screen after sign-out.
+- R190. `auth.getToken()` serves loaders, the database's custom-API sync handlers and outbox, and background tasks, and refreshes the token when needed.
+- R191. Telemetry calls `identify()` on sign-in and resets the identity on sign-out. The devtools show a session panel.
+- R192. `nitro-router/auth/workos` signs in with WorkOS AuthKit using PKCE through `openAuthSession`, as a public client with no secret in the app.
+- R193. `nitro-router/auth/better-auth` is a `better-auth/client` plugin modelled on `@better-auth/expo`, with `secureStore` and `openAuthSession` in place of Expo's secure store and web browser.
+- R194. `nitro-router/auth/oidc` signs in with any OIDC provider using PKCE: Auth0, Cognito, Keycloak, Zitadel, Supabase OAuth, and Auth.js when its backend acts as an OIDC provider. Auth.js gets a docs page, not its own adapter.
+- R195. The login callback URL (for example `myapp://auth/callback`) is consumed by `openAuthSession` and never becomes a screen. When Android delivers it to the activity instead, the router hands it to the pending login.
+- R196. Session tokens are stored only in `secureStore`, never in plain app storage.
+
+**Deep linking**
+
+- R197. `setup` adds the associated-domains entitlement and Android `autoVerify` intent filters for the web domains in the plugin options, so universal links and App Links open the app.
+- R198. `nitro-router links export` generates `apple-app-site-association` and `assetlinks.json` from the route tree.
+- R199. A route may set `linking: false` to exclude itself from deep links, or `linking: { universal: true }` to accept web links. Web links reach only routes that opted in. Custom-scheme links reach every route not excluded.
+- R200. `nitro-router links test <path>` opens a link on the simulator or emulator, and `nitro-router/testing` adds `simulateDeepLink`.
+
+**Biometric unlock**
+
+- R201. `secureStore.set(key, value, { requireBiometric: true })` stores the value behind biometrics: a Keychain item with `.biometryCurrentSet` access control (`.userPresence` when the device passcode is allowed) on iOS, and a Keystore key requiring user authentication with a BiometricPrompt `CryptoObject` on Android. `secureStore.get(key, { prompt })` shows Face ID or BiometricPrompt.
+- R202. `biometrics.status()` returns `{ available, enrolled, type }`, where `type` is `'faceId' | 'touchId' | 'fingerprint' | 'face' | 'iris' | 'none'`. `biometrics.authenticate({ prompt, allowDeviceCredential })` resolves to `'success' | 'cancel' | 'lockout' | 'unavailable'`.
+- R203. `createAuth(adapter, { biometric: { enabled, lockAfter, allowDeviceCredential, lockRoute } })` stores the session token behind biometrics when `enabled()` is true. On cold start the splash stays up until unlock succeeds, then the router resolves. A cancel shows `lockRoute` (a built-in lock screen by default) with a retry action, and no protected content is ever shown first.
+- R204. After `lockAfter` in the background, returning to the foreground shows the lock screen. While locked, the OS app-switcher snapshot is obscured (a privacy overlay on iOS, `FLAG_SECURE` on Android), so protected content never appears in the switcher.
+- R205. When biometric enrollment changes, the protected key is invalidated (`.biometryCurrentSet`, `setInvalidatedByBiometricEnrollment`). The adapter treats this as signed out, and the user goes through `requireAuth` to login. The app never crashes on it.
+- R206. A route with `biometric: true` asks for biometrics on every entry, even while the app is unlocked. It runs as a middleware step, so deep links and notification taps into it ask too.
+- R207. `setup` writes `NSFaceIDUsageDescription`, localized through the i18n plugin when it is configured. `nitro-router/testing` can mock `biometrics.authenticate` results, and the docs show the iOS Simulator's Face ID menu and the Android emulator's fingerprint controls.
+
+**Styling**
+
+- R208. A standalone styling package in this monorepo works in any Nitro UI app, with or without the router. nitro-router re-exports it as `nitro-router/style`, `nitro-router/plugin/tailwind` and `nitro-router/plugin/stylex`. All of it is free and open source.
+- R209. CSS declarations map onto Nitro UI's two style props:
+  - `layout`: `padding`, `margin`, `gap`, `flex`, `width`, `height` and `position`.
+  - `style`: `background-color` (as `0xRRGGBBAA`), `linear-gradient` (as the native gradient), `border-radius` (as `cornerRadius`), `border-color`, `box-shadow` (as `boxShadow`), `opacity` and `transform`.
+  - `Text` props: text properties.
+- R210. CSS that Nitro UI cannot render (for example `grid` or `float`) produces a build warning naming the file and the declaration.
+- R211. Static styles compile to hoisted constant `layout` and `style` objects with no runtime cost. Dynamic styles use a build-generated atomic lookup table and a small merger.
+- R212. Variants and conditions behave the same in both front ends:
+  - `ios:` and `android:` resolve at build time from the build's platform.
+  - Dark mode follows the theme's `colorScheme`.
+  - Breakpoints and orientation follow the window size, including iPad split view and multi-window.
+  - `active`, `focus` and `disabled` follow press state from gesture recognizers and `TextInput` focus.
+  - `group-*` reads a parent group context.
+  - `motion-reduce` follows the accessibility setting.
+  - Safe-area utilities use Nitro UI's safe areas.
+- R213. Only components that use dynamic conditions subscribe to them. Components with only static styles never re-render for styling.
+- R214. CSS transitions run as native `view.animate()` animations, so theme switches animate natively. `defineTheme` in `src/theme.ts` is the single source of tokens, exposed as Tailwind `@theme` tokens and as StyleX `defineVars` tokens. Per-platform system colours stay dynamic native colours.
+- R215. An `app.json` entry `["nitro-router/plugin/tailwind", { "css": "src/global.css" }]` enables Tailwind v4 through Tailwind's own engine (`@tailwindcss/node` and the `@tailwindcss/oxide` scanner), so `@theme`, `@utility`, `@variant` and plugins behave as on the web.
+- R216. `className` works on every Nitro UI component and on `nitro-router/ui`. Custom variants `ios:`, `android:` and `landscape:`, and safe-area utilities such as `pt-safe` and `pb-safe-or-4`, are provided. `cn()` is exported, and cva and tailwind-variants work.
+- R217. An `app.json` entry `nitro-router/plugin/stylex` runs StyleX's official compiler inside the Rolldown plugin and feeds its atomic CSS into the same core.
+- R218. `stylex.props()` from `nitro-router/style` returns Nitro UI `layout` and `style` props, or class names resolved through the lookup table. `@media (prefers-color-scheme)`, `@media (min-width)`, `:active` and `:focus` map onto the shared conditions, and `stylex.defineVars` and `createTheme` map onto `defineTheme` tokens.
+- R219. StyleX features with no native equivalent (pseudo-elements, `:hover` and the like) produce build warnings, and the docs list them.
+- R220. `nitro-router/ui` components accept `className` and StyleX props, and ship default styles built on the same core.
+- R221. The devtools show the resolved `layout` and `style` for a selected element.
+- R222. The `settings` example is styled with Tailwind, and one of its screens also has a StyleX version.
+
+**Permissions**
+
+- R223. `["nitro-router/plugin/permissions", { camera, photos, location: { whenInUse, always }, ... }]` declares permissions with their usage strings. `setup` writes them to Info.plist and the Android manifest, localized through the i18n plugin when it is configured.
+- R224. `permissions.check(name)` and `permissions.request(name)` resolve to `'granted' | 'denied' | 'blocked' | 'limited' | 'undetermined'`, and `usePermission(name)` returns `{ status, request }`.
+- R225. A route with `permissions: [...]` checks them in a middleware step before its loaders. When one is missing, its `permissionComponent({ permission, status, request, openSettings })` renders, explaining first and then triggering the system prompt, because iOS asks only once.
+- R226. A permission blocked at the OS level offers `openSettings()` instead of a prompt.
+
+**In-app purchases**
+
+- R227. `__root` declares `purchases: { products, entitlements, verify? }`. Products are typed as `subscription`, `nonConsumable` or `consumable`, and entitlements map names to products.
+- R228. `useProducts(ids)` returns localized store products. `purchases.buy(id)` resolves to `'purchased' | 'pending' | 'cancelled'`. `purchases.restore()` and `purchases.manageSubscriptions()` exist, and `useEntitlements()` returns the active entitlements.
+- R229. Without `verify`, purchases are verified on device (StoreKit 2 JWS on iOS, Play Billing on Android). With `verify`, the receipt goes to the app's own backend.
+- R230. Renewals, refunds and revocations arrive through native transaction listeners while the app runs and on foreground, and update entitlements.
+- R231. `requireEntitlement(name, { redirectTo, presentation })` is middleware. After a purchase on the paywall, the paywall dismisses and the app continues to the original target.
+- R232. Purchases are recorded in telemetry automatically. A purchases adapter interface exists, with no external adapter in the alpha.
+
+**Feature flags and experiments**
+
+- R233. `__root` sets `flags: { adapter, cache: 'mmkv', refresh: 'onForeground' }`, with a PostHog adapter, a GrowthBook adapter and a `custom({ fetch })` adapter. Flag names are typed from a `flags.ts` declaration.
+- R234. A route with `flag: name` resolves as not found while the flag is off, including through deep links.
+- R235. A route with `variant: { experiment, components }` renders the component for the user's variant. `useFlag(name)` and `useExperiment(name)` read flags, and exposure is sent through telemetry automatically.
+- R236. Cached flag values are read before the first loader on cold start, so the first screen never flashes the wrong variant.
+
+**Sensitive screens**
+
+- R237. A route with `secure: true`, or `{ screenshots: false, switcher: 'blur' }`, blocks screenshots and screen recording of that screen (`FLAG_SECURE` on Android, the secure text-layer technique on iOS) and hides it in the app switcher.
+- R238. `useScreenCapture(cb)` reports screenshots and recordings of non-secure screens on iOS.
+
+**Sheet detents**
+
+- R239. `presentation: 'sheet'` routes take `sheet: { detents, initialDetent, grabber, cornerRadius, dismissible, backgroundInteraction }`, with detents `'medium'`, `'large'` or a fraction. iOS uses `UISheetPresentationController`, and Android a Material bottom sheet with matching heights.
+- R240. `useSheet()` returns `{ detent, setDetent }`. The detent can be a validated search param, so a deep link opens the sheet at that detent. A non-dismissible sheet blocks swipe-down, and a dismissible one runs `onBeforeRemove` first.
+
+**Search indexing**
+
+- R241. A route with `index: ({ loaderData }) => ({ title, description, keywords, thumbnail, expires })` adds the visited page to the system search index: CoreSpotlight on iOS and AppSearch on Android. Visited pages are indexed by default, and `index: false` opts a route out.
+- R242. `spotlight.index({ to, params, title })` and `spotlight.remove({ to, params })` manage entries directly, with typed `to` and `params`.
+- R243. Opening a search result goes through `openUrl`, so auth, biometrics and middleware apply.
+
+**Header search**
+
+- R244. A screen option `headerSearch: { placeholder, param, hideWhenScrolling, scopes, autoFocus }` shows a native search bar: `UISearchController` with a scope bar on iOS, and a Material 3 search bar with filter chips on Android. `placeholder` may be a function of `{ t }`.
+- R245. The search text is bound both ways, debounced, to the typed search param named by `param`, so a deep link opens with the query filled in.
+
+**Sharing**
+
+- R246. `share({ to, params, title, message })` shares the route's universal link, and `share({ url, files, excludedActivities })` shares URLs and files. Both resolve to `{ completed, activity }`.
+
+**Forms and keyboard**
+
+- R247. `useRouteForm({ defaultValues, validators, onSubmit, preventLeave })` from `nitro-router/form` is TanStack Form bound to the route. With `preventLeave`, unsaved changes ask for confirmation on back swipe, back button and sheet dismissal, through a localized dialog the app can override.
+- R248. A route option `keyboard: { dismissOnNavigate, dismissOnScroll, avoid }` dismisses the keyboard on navigation and on scroll (`'interactive'` included), and `avoid: 'inset'` adds the keyboard inset to the screen's bottom padding. It builds on Nitro UI's `useKeyboardInset()` and `Keyboard.dismiss()`.
+- R249. `returnKeyType="next"` on a form field moves focus to the next field.
+
+**Accessibility**
+
+- R250. On every navigation, VoiceOver and TalkBack focus moves to the new screen and announce its title. A route option `a11y: { announce, focus, maxFontScale }` customizes the announcement, where focus lands (`'header' | 'firstElement' | 'none'`) and the largest font scale.
+- R251. `useAccessibility()` returns `{ screenReader, reduceMotion, boldText, fontScale }`. With reduced motion on, push and sheet animations become fades.
+- R252. The devtools accessibility panel flags missing labels and tap targets under 44 points.
+
+**Device helpers**
+
+- R253. `haptics.impact`, `haptics.notify` and `haptics.selection` play system haptics.
+- R254. `clipboard.set`, `clipboard.get` and `useClipboard()` read and write the clipboard.
+- R255. `review.request()` asks for an in-app review (`SKStoreReviewController`, Play In-App Review).
+- R256. `imagePicker.pick({ media, limit, quality })` uses the system photo picker (PHPicker, Android Photo Picker), which needs no permission. Each device helper is its own small Nitro module, and only imported ones are bundled.
+
 **Native integration**
 
 - R71. The `nitro-router` package ships a Nitro module (incoming URLs, splash overlay) autolinked by `nitro-ui prepare` through its `nitro.json`, plus native base classes: `NitroRouterActivity` (extends `NitroActivity`; launch intent and `onNewIntent`) and `NitroRouterSceneDelegate` (extends `NitroUISceneDelegate`; connection-option URLs and user activities, `openURLContexts`, `continue userActivity`). Both call `super` everywhere, and an app adopts them with a one-line change each.
@@ -424,6 +611,18 @@ Expo Router solves file-based routing for React Native, but it is tied to Metro 
   - **Outcome:** The crash appears in Sentry with a symbolicated native stack trace, although no JS ran.
   - **Covered by:** R159, R160
 
+- F9. Edit offline, sync later in the background (Turso Cloud sync configured)
+  - **Trigger:** A2 edits a note in `notes-offline`, with its optional Turso sync turned on, in airplane mode, then backgrounds the app.
+  - **Steps:** The edit lands in the local Turso database, and the live query updates at once (R178). With no network, `useSyncStatus` reports one pending change (R181). Later, the OS runs the `sync` task with the network back (R166). It calls `push()` then `pull()`, and its signal aborts if the OS deadline arrives first.
+  - **Outcome:** When the app next opens, the edit is on the server and `lastSyncedAt` is recent, without the user doing anything.
+  - **Covered by:** R166, R174, R178, R180, R181
+
+- F10. Deep link to a protected screen while signed out
+  - **Trigger:** A2 opens `myapp://chats/7` in the `chat` example while signed out.
+  - **Steps:** `openUrl` runs `requireAuth`, which redirects to `/login?redirect=/chats/7` (R188). The user signs in through `openAuthSession`, whose callback never shows as a screen (R185, R195). Sign-in invalidates the router (R189), and the app continues to `/chats/7`.
+  - **Outcome:** The user lands on `/chats/7` with the chat list beneath it, and never saw a protected screen while signed out.
+  - **Covered by:** R185, R188, R189, R195
+
 ### Acceptance Examples
 
 - AE1. **Covers R14, R17.** Given a layout sets `headerTintColor: 'orange'` and a route's `screen` sets `title: 'Note'`, when the component calls `useScreenOptions` with `headerRight` bound to a counter, then the header shows the orange tint, the title "Note" and a button that increments the counter, from the first visible frame.
@@ -447,6 +646,26 @@ Expo Router solves file-based routing for React Native, but it is tied to Metro 
 - AE19. **Covers R154, R155.** Given `/notes/$id` sets no `telemetry` option, when the user opens note 42 from the Notes tab, then one screen view is recorded for `/notes/$id` (not `/notes/42`) with navigator `stack` and tab `notes`, the `_tabs` layout records none, and the view's duration ends when the screen blurs.
 - AE20. **Covers R152, R161.** Given consent is false, when the user navigates and an error occurs, then nothing is sent. When `setConsent(true)` is called while offline, the queued events are sent in a batch once the network returns.
 - AE21. **Covers R156, R158.** Given a loader that throws on `/notes/$id`, when the user opens it, then the error report names the route, carries the last 20 navigations as breadcrumbs, and links to that navigation's trace with its `beforeLoad` and loader spans.
+- AE22. **Covers R172.** Given `__root` sets `offline: 'cache'` and `/feed` sets `offline: 'block'` with an `offlineComponent`, when the device goes offline, then `/feed` shows its `offlineComponent` and `/notes` keeps rendering cached data. When the network returns, `/feed` reloads.
+- AE23. **Covers R163, R164, R170.** Given the app is not running, when a silent push arrives, then its JS handler runs and calls `pull()` on both platforms, with no activity or scene and no visible UI.
+- AE24. **Covers R176.** Given a new Drizzle migration in the bundle, when the app cold-starts, then the migration runs while the splash shows, and the first route's loader sees the migrated schema.
+- AE25. **Covers R183, R180.** Given `notes-offline` with no `sync` in `__root` and no `url`, when the device stays in airplane mode, then every route opens, notes can be created, edited and deleted, and the app makes no network requests.
+- AE26. **Covers R189.** Given a signed-in user deep in the Chats tab, when they sign out from Settings, then the app shows `/login`, every stack is reset, and back from login reaches no protected screen.
+- AE27. **Covers R198, R199.** Given `/notes/$id` sets `linking: { universal: true }` and `/settings/billing` sets `linking: false`, when `nitro-router links export` runs, then `apple-app-site-association` and `assetlinks.json` include `/notes/*` and exclude `/settings/billing`. `myapp://settings/billing` opens nothing, and `https://example.com/settings/billing` is not claimed by the app.
+- AE29. **Covers R203.** Given biometric lock enabled and a signed-in session, when the app cold-starts and the user cancels Face ID, then the splash fades to the lock screen with a retry action, and no protected screen rendered. Retrying with a match resolves the router to the last route.
+- AE30. **Covers R204, R205.** Given `lockAfter: '5m'`, when the app returns from 6 minutes in the background, then the lock screen shows, and the app switcher showed an obscured snapshot. After a new fingerprint is enrolled, opening the app goes to login instead of crashing.
+- AE31. **Covers R206.** Given `/settings/payments` sets `biometric: true`, when the user opens it from Settings or through `myapp://settings/payments`, then a biometric prompt shows each time. A cancel leaves the user where they were, or on the home route for a deep link.
+- AE32. **Covers R209, R211, R212.** Given `<View className="p-4 rounded-card bg-card dark:bg-zinc-900 active:scale-95 transition-transform">`, when the app is built, then the static part is a hoisted constant (`layout: { padding: 16 }`, `style: { cornerRadius, background }`), switching to dark mode animates the background natively, and pressing the view scales it to 0.95. A sibling view with only static classes does not re-render on either change.
+- AE33. **Covers R212, R215.** Given `className="text-lg font-semibold ios:font-medium"`, when the app is built for Android, then the `ios:` class is absent from the bundle and the text is semibold. On iOS it is medium.
+- AE34. **Covers R217, R218, R219.** Given a StyleX `card` style with a dark-mode media query and an `:active` transform, when it is spread with `stylex.props(s.card)` on a `View`, then it behaves like the Tailwind example in AE32. A `::before` rule in the same file produces a build warning naming it.
+- AE35. **Covers R210.** Given `className="grid grid-cols-2"`, when the app is built, then the build warns that `grid` is not supported by Nitro UI, naming the file.
+- AE36. **Covers R225.** Given `/notes/scan` declares `permissions: ['camera']` and camera access is undetermined, when the user opens it, then its `permissionComponent` explains first, its `request` shows the system prompt, and granting continues to the scanner without reloading other screens.
+- AE37. **Covers R231.** Given `/_app/export` requires the `pro` entitlement with a modal paywall, when a free user opens it and buys `pro_yearly`, then the paywall dismisses and the app lands on `/export`. `useEntitlements().pro` is true after a relaunch.
+- AE38. **Covers R234, R236.** Given `new-editor` is off, when `myapp://editor-v2` opens, then the not-found screen shows. After the flag turns on and is cached, a cold start opens the new editor with no flash of the old one.
+- AE39. **Covers R240, R245.** Given a sheet route with `detent` as a search param and a list with `headerSearch: { param: 'q' }`, when `myapp://notes?q=milk` and `myapp://notes/filters?detent=large` open, then the search bar shows "milk" with filtered results, and the sheet opens at the large detent.
+- AE40. **Covers R247.** Given a form with `preventLeave` and unsaved changes, when the user swipes back, then a confirmation dialog shows. Discarding leaves, and keeping editing cancels the swipe.
+- AE41. **Covers R250, R251.** Given VoiceOver is on, when a new screen is pushed, then focus moves to its header and its title is announced. With reduced motion on, the push is a fade.
+- AE28. **Covers R187, R190.** Given a WorkOS adapter whose `User` has `orgId`, when a loader under `requireAuth` reads `context.auth.user.orgId`, then it type-checks with no null check, and its fetch carries a token from `auth.getToken()` that is refreshed when expired.
 
 ### Success Criteria
 
@@ -464,10 +683,13 @@ Expo Router solves file-based routing for React Native, but it is tied to Metro 
 - Automatic code splitting per route.
 - Serving the app entry as a virtual module from the plugin instead of the one-line `src/index.tsx` (R52); unverified against Nitro UI's entry resolution.
 - Lottie and Rive splash intros.
-- A `nitro-router widget add` scaffold, ActivityKit push-token remote updates for Live Activities, and Android App Search for Spotlight-style indexing.
+- A `nitro-router widget add` scaffold, and ActivityKit push-token remote updates for Live Activities.
 - An upstream Nitro UI runtime bundle-source hook, the prerequisite for any future OTA product. It sits on the upstream proposals list with custom items for Nitro UI's dev menu, the #932 and #933 fixes, incoming-URL events in `Linking`, and the status bar and orientation screen-controller changes.
 - An iOS Notification Service Extension for rich media, which is a separate app target.
-- Silent or background pushes that run JavaScript; Nitro UI has no headless runtime.
+- Receiving shares (a `shareTarget` route option through an iOS Share Extension and Android `ACTION_SEND`), external purchase adapters such as RevenueCat, a force-update gate (`requireVersion`), App Clips and Instant Apps (`clip: true` routes), scaffolding (`create-nitro-router`, `g route`, llms.txt and agent skills), codemods from Expo Router and React Navigation, and route-aware end-to-end flows with a Maestro bridge. These are deferred past the alpha.
+- A Clerk adapter. Clerk's mobile SDK depends on Expo and `clerk-js` expects a browser.
+- Deferred deep links that survive an app install, which belong to attribution vendors.
+- Compatibility with NativeWind or Uniwind APIs, and any paid tier.
 - A push relay service; backends talk to APNs and FCM directly.
 - An in-app inbox or notification centre, which stays app code.
 - A Firebase adapter (Crashlytics or Analytics) and an OpenTelemetry exporter adapter. The span shape stays OpenTelemetry-compatible, so either can be added later.
@@ -514,6 +736,14 @@ Expo Router solves file-based routing for React Native, but it is tied to Metro 
 - Nitro UI's bundler (`packages/bundler/src/buildOptions.ts`) calls Rolldown directly and defines only `__DEV__` and `process.env.NODE_ENV`. Vite's env handling never runs.
 - Nitro UI has no notification APIs (its only match is the dev menu's error notification). Its React Native migration guide (`nitro-ui-cli/skills/nitro-ui-migrate-react-native/references/native-ui.md:15`) says to test cold links and notification taps before the JS listener mounts. FCM needs the app's `google-services.json` and the google-services Gradle plugin, and APNs needs the push entitlement.
 - Telemetry needs nitro-mmkv for consent and the offline queue, sentry-cocoa and sentry-android for native crashes, and `@sentry/core` linked to the native SDK (`@sentry/react-native` needs React Native). Release symbolication needs the bundler to emit source maps for Hermes bytecode, and symbols for the Static-Hermes-compiled React and renderer.
+- iOS: `NitroUIAppDelegate.application(_:didFinishLaunchingWithOptions:)` calls `runJavaScript()` before any scene connects (`packages/nitro-ui-runtime/Sources/NitroUIRuntime/NitroUIAppDelegate.swift`), and scenes mount later through `RegisterRootCallback.onSceneCreated`. Android: `NitroActivity.startBundled()` is private and builds `JSRuntime(context)`, so there is no JS without an activity, while `JSRuntime` itself is public and confined to the main Looper (`.../runtime/JSRuntime.kt`). This corrects the earlier assessment that Nitro UI has no headless runtime.
+- Nitro UI has no network-state API. nitro-networking provides only `fetch` and `WebSocket`, and nitro-mmkv lives in the nitro-ui repository.
+- Turso: `@tursodatabase/sync-react-native` 0.8.4 is C++ JSI host objects (`cpp/Turso*HostObject.{h,cpp}`) plus a prebuilt `turso-sync-sdk-kit.xcframework` and Android `.so` files. Its only React Native parts are `NativeModules.Turso.install()` (`src/index.ts:50`) and `setFileSystemImpl` (`src/internal/ioProcessor`). Its push and pull conflict and merge semantics are to be confirmed in U54. A self-hosted Turso sync server speaks the same API, which the docs (U17) mention without an example server.
+- Drizzle ORM 1.0.0-rc.6 (`rc` dist-tag) exports `drizzle-orm/tursodatabase`. The stable 0.45.4 has no Turso Database driver.
+- TanStack DB 1.0.0-rc.1.7: `@tanstack/db-sqlite-persistence-core` defines the `SQLiteDriver` interface (`exec`, `query`, `run`, `transaction`; `persisted.ts:669`). `@tanstack/react-native-db-sqlite-persistence` shows the same wrapping over op-sqlite. Whether `localStorageCollectionOptions` accepts a custom `storage` is to be confirmed in U56.
+- Nitro UI has no secure storage, no in-app auth browser session and no PKCE helper (`Linking` has only `openURL`). WorkOS AuthKit's support for PKCE as a public native client with no client secret is to be confirmed in U64. `@better-auth/expo` is the model for the Better Auth plugin.
+- Nitro UI splits styling into `layout` (size, spacing, position) and `style` (paint: `background` as `0xRRGGBBAA` or a gradient, `cornerRadius`, `borderColor`, a `boxShadow` array), per its `docs/content/docs/components/view/index.mdx` and `docs/content/docs/layout.mdx`. The styling core uses lightningcss to parse CSS, Tailwind v4's `@tailwindcss/node` and `@tailwindcss/oxide`, and StyleX's official compiler. How StyleX's compiler output can be consumed outside a CSS file is to be confirmed in U69.
+- Nitro UI has no permissions, purchases, search indexing, sharing, haptics, clipboard, review or photo-picker APIs. It does have keyboard APIs: `useKeyboardInset()` and `Keyboard.dismiss()` (`docs/content/docs/keyboard/`). These features use StoreKit 2 and Play Billing, CoreSpotlight and AppSearch, `UISheetPresentationController` and Material bottom sheets, `UISearchController` and Material 3 search, and TanStack Form.
 - Custom fonts are build-time: Nitro UI packages imported `.ttf`/`.otf` files into the iOS asset catalog and Android font resources, and `Fonts.registerFont` only serves runtime-sent fonts. The splash therefore never waits on font loading.
 - The unscoped npm name `nitro-router` is available; unverified.
 
@@ -646,6 +876,29 @@ Expo Router solves file-based routing for React Native, but it is tied to Metro 
   - A queue persisted in nitro-mmkv batches delivery, holds everything until consent, and flushes on backgrounding (U21's app state) or when the network returns.
   - Adapters implement one public interface.
   - The Sentry adapter uses `@sentry/core` with a transport bridged to the native SDK, so JS and native events share one session and breadcrumbs (governs R151–R162).
+- KTD30. **Headless JS: iOS reuses Nitro UI's launch path, and Android moves runtime ownership to the `Application` through a `bun patch`.**
+  - On iOS, `NitroRouterAppDelegate` registers the `BGTaskScheduler` handlers for every discovered task inside `didFinishLaunching`, as iOS requires, and forwards each run to JS. That JS is already running.
+  - On Android, the nitro-ui-runtime patch adds a process-scoped runtime host. `NitroActivity` attaches to it, and WorkManager workers and the FCM service obtain it and post work to the main Looper.
+  - In Debug, a headless wake-up checks for a live dev runtime and otherwise skips the task and logs why (R165).
+  - The upstream PR asks for a protected or pluggable runtime provider on `NitroActivity` (governs R163–R165, R170).
+- KTD31. **Turso runs local-only by default through a small Nitro module that installs Turso's own JSI host objects into Nitro UI's Hermes runtime. The rest of the stack layers on it, and sync is an optional layer on top.**
+  - The module replaces `NativeModules.Turso.install()` and supplies a filesystem implementation. Sync I/O uses nitro-networking's `fetch`.
+  - Drizzle uses its `tursodatabase` driver. TanStack DB's persistence uses a `SQLiteDriver` over the same connection.
+  - The plugin bundles Drizzle's generated migrations into a virtual module, which the root runs inside the splash latch before the first load.
+  - An optional `__root` `sync` policy schedules Turso `pull()` on foreground, reconnect, an interval and tasks, and debounces `push()`. The custom-API path is a generic outbox: collection handlers enqueue changes in an MMKV collection, and a replayer sends them in order with backoff when `useNetwork` reports online. Without either, the database makes no network requests (governs R174–R181, R183, R184).
+- KTD32. **Auth is a thin adapter layer over three native primitives, wired into the router through middleware and invalidation.**
+  - `secureStore`, `openAuthSession` and `pkce()` live in nitro-router's native module.
+  - `createAuth` keeps the adapter's session in memory and subscribes to `onChange`, which calls `router.invalidate()`. `auth.state()` feeds `__root`'s `beforeLoad`.
+  - `requireAuth` is ordinary middleware (U13). With the gated opt-in on, its redirect resets the stacks. With it off, the existing data-clearing path applies (KTD10).
+  - The return target rides in the `redirect` search param, checked against the route tree, so it can never point outside the app.
+  - A pending `openAuthSession` registers its callback with the URL store (U15), which consumes a matching URL before routing (governs R185–R196).
+- KTD33. **One CSS-to-native core serves both front ends, and both run at build time in Rolldown.**
+  - Tailwind's engine and StyleX's compiler each produce CSS. lightningcss parses it, and the core maps each declaration to `layout`, `style` or `Text` props.
+  - The core splits each element's classes into a static part, hoisted as constants, and a dynamic part, keyed by condition in an atomic lookup table.
+  - A small runtime merger subscribes only components with dynamic conditions to the matching condition sources: the theme colour scheme, window size, press and focus state, group context, and the reduced-motion setting.
+  - Transitions compile to native `view.animate()` calls.
+  - `ios:` and `android:` and their StyleX equivalents are resolved per `ctx.platform`, so the other platform's styles never reach the bundle.
+  - The core lives in `packages/style`, and nitro-router adds only theme sharing, `nitro-router/ui` defaults and the devtools panel (governs R208–R222).
 - KTD18. **nitro-router's native code lives in the `nitro-router` package itself, and video in `packages/splash`.**
   - `apps/router/nitro.json` declares `"environment": "bare"`, so `nitro-ui prepare` autolinks it.
   - `apps/router/ios/` and `apps/router/android/` hold the Nitro module (initial and incoming URLs, splash overlay hooks) and the two base classes (R71).
@@ -784,8 +1037,10 @@ apps/router/
 apps/docs/                   Astro + Fumadocs site
 packages/examples/
   sync-lab/                  U3 prototype app
-  notes/                     R43 example app
+  kitchen-sink/              navigators, slots, platform routes, native UI, devtools (R43)
+  notes-offline/, settings/, chat/, todo-rest/   stack-specific examples (R182)
 packages/splash/             optional video intro Nitro module
+packages/style/              standalone styling: CSS-to-native core, Tailwind and StyleX front ends
 patches/                     nitro-ui-navigation patches
 ```
 
@@ -841,7 +1096,40 @@ patches/                     nitro-ui-navigation patches
 | U47 | Sentry and PostHog adapters, native crash reporting and symbol upload | `apps/router/src/telemetry/sentry/`, `apps/router/src/telemetry/posthog/`, `apps/router/src/cli/`, native module | U46, U15, U19 |
 | U48 | Telemetry privacy manifest and devtools stream | `apps/router/src/cli/setup.ts`, devtools panel | U46, U30 |
 | U49 | Separate native bar items and bottom toolbar | `patches/nitro-ui-navigation@0.3.0.patch`, `apps/router/src/native/screenOptions.tsx` | U32 |
-| U16 | Example app on iOS and Android | `packages/examples/notes/` | U8–U15, U19, U21–U27, U30, U32–U34 |
+| U50 | Headless JS runtime: iOS dispatch, Android runtime host patch | `patches/nitro-ui-runtime@0.3.0.patch`, native module, `apps/router/src/cli/setup.ts` | U15, U21 |
+| U51 | Background tasks and transfers | `apps/router/src/tasks/`, `apps/router/src/plugin/tasks.ts`, native module | U50, U5 |
+| U52 | Silent pushes | `apps/router/src/notifications/`, native module | U50, U44 |
+| U53 | Network state and offline behaviour | `apps/router/src/state/network.ts`, `apps/router/src/router/augment.ts`, `apps/router/src/state/sync.ts` | U21, U14 |
+| U54 | Turso Nitro module | `packages/turso/` (or `apps/router/native/turso`), native module | U1 |
+| U55 | Drizzle driver and bundled migrations | `apps/router/src/db/drizzle.ts`, `apps/router/src/plugin/db.ts` | U54, U19 |
+| U56 | TanStack DB persistence and collections | `apps/router/src/db/persistence.ts`, `apps/router/src/db/collections.ts` | U54, U55 |
+| U57 | Optional sync: Turso policy, custom-API outbox, integrations | `apps/router/src/db/sync.ts`, `apps/router/src/router/augment.ts` | U56, U51, U52, U53, U45, U46 |
+| U58 | Example: notes-offline | `packages/examples/notes-offline/` | U57 |
+| U59 | Example: settings | `packages/examples/settings/` | U56, U40, U42, U45, U70 |
+| U60 | Example: chat | `packages/examples/chat/` | U44, U45, U56, U64, U66 |
+| U61 | Example: todo-rest | `packages/examples/todo-rest/` | U53, U57 |
+| U62 | Native auth pieces: secure store, auth session, PKCE | native module, `apps/router/src/auth/native.ts` | U15 |
+| U63 | `createAuth`, `requireAuth`, session lifecycle | `apps/router/src/auth/`, `apps/router/src/router/augment.ts` | U62, U13, U46, U30 |
+| U64 | Auth adapters: WorkOS, Better Auth, OIDC | `apps/router/src/auth/workos/`, `apps/router/src/auth/better-auth/`, `apps/router/src/auth/oidc/` | U63 |
+| U66 | Biometric unlock | native module, `apps/router/src/auth/biometrics.ts`, `apps/router/src/auth/lock/` | U62, U63, U19, U21 |
+| U65 | Deep-linking additions: web links, links export, route `linking`, link testing | `apps/router/src/cli/links.ts`, `apps/router/src/cli/setup.ts`, `apps/router/src/router/augment.ts`, `apps/router/src/testing/` | U15, U28 |
+| U67 | Styling core: CSS to Nitro UI props, conditions, transitions | `packages/style/src/core/`, `packages/style/src/runtime/` | U5 |
+| U68 | Tailwind front end | `packages/style/src/tailwind/`, `apps/router/src/plugin/tailwind.ts` | U67 |
+| U69 | StyleX front end | `packages/style/src/stylex/`, `apps/router/src/plugin/stylex.ts` | U67 |
+| U70 | Router styling integration: theme tokens, UI defaults, devtools panel | `apps/router/src/style/`, `apps/router/src/ui/`, devtools panel | U67, U68, U69, U42, U32, U30 |
+| U71 | Permissions | `apps/router/src/permissions/`, `apps/router/src/plugin/permissions.ts`, native module | U13, U15, U40 |
+| U72 | In-app purchases | `apps/router/src/purchases/`, native module | U13, U46 |
+| U73 | Feature flags and experiments | `apps/router/src/flags/`, `apps/router/src/plugin/flags.ts` | U13, U46, U19 |
+| U74 | Secure screens and capture detection | native module, `apps/router/src/router/augment.ts` | U7, U66 |
+| U75 | Sheet detents | `patches/nitro-ui-navigation@0.3.0.patch`, `apps/router/src/native/sheet.ts` | U7, U11, U14 |
+| U76 | Search indexing | `apps/router/src/spotlight/`, native module | U15, U24 |
+| U77 | Header search bar | `patches/nitro-ui-navigation@0.3.0.patch`, `apps/router/src/native/headerSearch.ts` | U10, U49 |
+| U78 | Sharing | `apps/router/src/share/`, native module | U65 |
+| U79 | Route forms and keyboard | `apps/router/src/form/`, `apps/router/src/native/keyboard.ts` | U12, U11, U40 |
+| U80 | Accessibility | `apps/router/src/a11y/`, native module, devtools panel | U7, U30 |
+| U81 | Device helpers | `packages/device/` (one Nitro module per helper), `apps/router/src/device/` | U1 |
+| U82 | Part-6 review residuals | `apps/router/src/ui/dialogs.ts`, `apps/router/ios/ui/HybridSharedControls.swift`, `apps/router/src/theme/`, Android BottomSheet, bar-item registry | U33, U42, U49 |
+| U16 | Example app: kitchen-sink | `packages/examples/kitchen-sink/` | U8–U15, U19, U21–U27, U30, U32–U34 |
 | U17 | Docs site | `apps/docs/` | U16 |
 | U18 | Upstream PRs to margelo/nitro-ui | `patches/` (source of the diffs) | U2, U11 |
 
@@ -2113,7 +2401,610 @@ patches/                     nitro-ui-navigation patches
 
 **Verification:** Harness tests pass, and screenshots on the iOS simulator and the Android emulator. The change joins the upstream PRs in U18.
 
-### U16. Example app on iOS and Android
+### U50. Headless JS runtime: iOS dispatch, Android runtime host patch
+
+**Goal:** JS runs for background work with no scene or activity, on both platforms.
+
+**Requirements:** R163, R164, R165; KTD30
+
+**Dependencies:** U15, U21
+
+**Files:**
+- `patches/nitro-ui-runtime@0.3.0.patch`: the Android process-scoped runtime host, and `NitroActivity` attaching to it
+- nitro-router's native module: `NitroRouterAppDelegate` task registration and forwarding, and Android host access for workers and services
+- the Debug wake-up policy, and harness tests
+
+**Test scenarios:**
+- iOS: a background launch with no scene runs JS, and connecting a scene afterwards mounts the navigators.
+- Android: a WorkManager job runs JS with no activity, and opening the app afterwards reuses the same runtime, with no second runtime created.
+- Debug with no dev runtime: the wake-up is skipped and logs the reason. A release build runs it.
+
+**Verification:** Harness tests pass on the iOS simulator and the Android emulator. The runtime patch joins the upstream PRs (U18).
+
+### U51. Background tasks and transfers
+
+**Goal:** Apps declare background tasks as files, finish work after backgrounding, and run native background transfers.
+
+**Requirements:** R166, R167, R168, R169, F9; KTD30
+
+**Dependencies:** U50, U5
+
+**Files:** `apps/router/src/tasks/defineTask.ts`, `apps/router/src/tasks/finishInBackground.ts`, `apps/router/src/tasks/transfers.ts`, `apps/router/src/plugin/tasks.ts` (discovery of `src/tasks/`), native module, `apps/router/src/cli/setup.ts`, tests
+
+**Test scenarios:**
+- A file `src/tasks/sync.ts` is discovered, and `setup` writes its identifier into `BGTaskSchedulerPermittedIdentifiers`, idempotently.
+- A forced run of the task (the iOS simulator's debugger trigger, or WorkManager's test driver) calls `run`. The `signal` aborts when the deadline is simulated.
+- `finishInBackground` completes a 5-second job after backgrounding on both platforms.
+- A background download completes while the app is killed, and `transfers.onComplete` reports it at the next launch.
+
+**Verification:** Tests pass on the iOS simulator and the Android emulator.
+
+### U52. Silent pushes
+
+**Goal:** Silent and data-only pushes run a JS handler headlessly.
+
+**Requirements:** R170, AE23
+
+**Dependencies:** U50, U44
+
+**Files:** `apps/router/src/notifications/silent.ts`, native module (APNs `content-available` handling in `NitroRouterAppDelegate`, FCM data messages in the messaging service), tests
+
+**Test scenarios:**
+- Covers AE23: with the app not running, a silent push runs the handler on both platforms (simulator push and emulator FCM test message), with no UI shown.
+- A silent push while the app is foregrounded runs the handler once.
+
+**Verification:** Tests pass on the iOS simulator and the Android emulator. The notifications scope no longer excludes silent pushes.
+
+### U53. Network state and offline behaviour
+
+**Goal:** Apps read network state, routes declare offline behaviour, and Query mutations survive being offline.
+
+**Requirements:** R171, R172, R173, AE22
+
+**Dependencies:** U21, U14
+
+**Files:** `apps/router/src/state/network.ts` (`useNetwork`, `onlineManager` wiring), native module (`NWPathMonitor`, `ConnectivityManager`), `apps/router/src/router/augment.ts` (`offline`, `offlineComponent`), `apps/router/src/state/sync.ts` (persisted paused mutations, `useSyncStatus`), tests
+
+**Test scenarios:**
+- Covers AE22: going offline shows `/feed`'s `offlineComponent` while `/notes` keeps cached data. Coming back online reloads `/feed`.
+- `useNetwork` reports offline and online on toggling the simulator and emulator network, and `isExpensive` on a metered connection.
+- A mutation made offline is persisted across an app kill, then replays in order with backoff once online. `useSyncStatus` counts it as pending, then synced.
+
+**Verification:** Tests pass on the iOS simulator and the Android emulator.
+
+### U54. Turso Nitro module
+
+**Goal:** Turso's embedded SQLite with cloud sync runs inside Nitro UI's Hermes runtime.
+
+**Requirements:** R174; KTD31
+
+**Dependencies:** U1
+
+**Files:** a Nitro module (in its own package, so apps without a database never link it) that installs Turso's JSI host objects and links the prebuilt `xcframework` and Android `.so` files, a filesystem implementation, nitro-networking `fetch` for sync I/O, and `apps/router/src/db/turso.ts`, with tests
+
+**Approach:**
+1. Install the host objects from `@tursodatabase/sync-react-native` 0.8.4's `cpp/` into the Nitro runtime, replacing `NativeModules.Turso.install()`.
+2. Implement the filesystem hook (`setFileSystemImpl`).
+3. Confirm Turso's push and pull conflict and merge semantics against Turso Cloud, and record them.
+
+**Test scenarios:**
+- The default `turso()` is local-only: it creates a table, inserts and queries on both platforms, and makes no network requests.
+- With a Turso Cloud test database, `push()` then `pull()` on a second install converges. The conflict case behaves as documented in this unit.
+- A function `authToken` is called for each sync and its token used.
+
+**Verification:** Tests pass on the iOS simulator and the Android emulator. If no Turso Cloud test database is available, local-only checks pass and the sync check is reported as not run.
+
+### U55. Drizzle driver and bundled migrations
+
+**Goal:** Drizzle queries run on Turso, and generated migrations run at startup under the splash.
+
+**Requirements:** R175, R176, AE24; KTD31
+
+**Dependencies:** U54, U19
+
+**Files:** `apps/router/src/db/drizzle.ts` (`drizzle-orm/tursodatabase`, pinned `1.0.0-rc.6`), `apps/router/src/plugin/db.ts` (bundle `drizzle-kit generate` output as a virtual module), the splash latch hook, tests
+
+**Test scenarios:**
+- Covers AE24: a new migration runs during the splash, and the first loader sees the new column.
+- A Drizzle query and an insert round-trip on both platforms.
+- A failing migration fades the splash to `__root`'s error screen and reports the migration name.
+
+**Verification:** Tests pass on the iOS simulator and the Android emulator.
+
+### U56. TanStack DB persistence and collections
+
+**Goal:** TanStack DB's official persistence runs on Turso, and apps get Turso- and MMKV-backed collections.
+
+**Requirements:** R177, R178, R179; KTD31
+
+**Dependencies:** U54, U55
+
+**Files:** `apps/router/src/db/persistence.ts` (`SQLiteDriver` over Turso), `apps/router/src/db/collections.ts` (`tursoCollectionOptions`, `mmkvCollectionOptions`), tests
+
+**Approach:** Mirror `@tanstack/react-native-db-sqlite-persistence`. Confirm that `localStorageCollectionOptions` accepts a custom `storage`, and if it does not, build `mmkvCollectionOptions` on the persistence core instead and record why.
+
+**Test scenarios:**
+- TanStack DB's persistence test suite, or its documented contract, passes against the Turso driver.
+- A live query over a `tursoCollectionOptions` collection updates after a local write and after a `pull()` that brings a remote change.
+- An `mmkvCollectionOptions` settings collection survives an app kill.
+
+**Verification:** Tests pass on the iOS simulator and the Android emulator.
+
+### U57. Optional sync: Turso policy, custom-API outbox, integrations
+
+**Goal:** Apps that want sync either declare a Turso pull and push policy in `__root` or send changes to their own API through an offline outbox. Sync state reaches status hooks, toasts and telemetry. With neither, the database stays fully local.
+
+**Requirements:** R180, R181, R183, R184, F9, AE25; KTD31
+
+**Dependencies:** U56, U51, U52, U53, U45, U46
+
+**Files:** `apps/router/src/db/sync.ts`, `apps/router/src/db/outbox.ts` (MMKV outbox and replayer), `apps/router/src/router/augment.ts` (optional `sync` on `__root`), tests
+
+**Test scenarios:**
+- Covers F9: an offline edit is pending, then a background `sync` task pushes and pulls once online, and `lastSyncedAt` updates.
+- `pull: { onForeground: true }` pulls on returning to foreground, and `onReconnect` pulls when the network returns.
+- `push: { debounce: 500 }` sends one push for three quick edits.
+- A failed push raises `toast.error` through `__root`'s toast config and records a telemetry span with the failure.
+- Covers AE25: with no `sync` and no `url`, a network monitor records zero requests from the database during create, edit and delete.
+- A collection `onInsert` handler made offline queues in the outbox, survives an app kill, and replays in order once online. A failing replay backs off, and `useSyncStatus` reports it as failed.
+
+**Verification:** Tests pass on the iOS simulator and the Android emulator.
+
+### U58. Example: notes-offline
+
+**Goal:** A reference app for the offline-first local data layer, with optional Turso Cloud sync as a second step.
+
+**Requirements:** R182 (`notes-offline`), R183, F9, AE25
+
+**Dependencies:** U57
+
+**Files:** `packages/examples/notes-offline/`
+
+**Test scenarios:**
+- Local-only first: in airplane mode with no sync configured, create, edit and delete notes across relaunches (AE25).
+- With the optional Turso sync step turned on: edit a note in airplane mode, background the app, restore the network, and see the edit synced without opening the app (background pull).
+- A push-triggered sync brings another install's edit.
+
+**Verification:** Both scenarios pass on the iOS simulator and the Android emulator, with a recording.
+
+### U59. Example: settings
+
+**Goal:** A reference app for MMKV collections driving theme, locale and toast preferences.
+
+**Requirements:** R182 (`settings`), R222
+
+**Dependencies:** U56, U40, U42, U45, U70
+
+**Files:** `packages/examples/settings/`
+
+**Test scenarios:**
+- Changing theme, locale and toast position persists across a relaunch and applies at once.
+
+**Verification:** Passes on the iOS simulator and the Android emulator.
+
+### U60. Example: chat
+
+**Goal:** A reference app for notifications, outboxes, toasts and auth.
+
+**Requirements:** R182 (`chat`), R188, R189, R203, F10, AE26
+
+**Dependencies:** U44, U45, U56, U64, U66
+
+**Files:** `packages/examples/chat/`
+
+**Test scenarios:**
+- A push for the open chat shows nothing, and a push for another chat shows a banner (AE15).
+- A message sent offline waits in the MMKV outbox, sends when online, and shows a toast.
+- A notification reply action sends the typed reply.
+- A biometric lock toggle in the app's settings locks the app on cold start and after time in the background.
+- Sign-in uses the OIDC adapter against a local dev provider, or WorkOS when a test environment exists. A deep link to a chat while signed out returns there after login (F10), and signing out resets the stacks (AE26).
+
+**Verification:** Passes on the iOS simulator and the Android emulator.
+
+### U61. Example: todo-rest
+
+**Goal:** A reference app for apps without Turso, using a TanStack query collection over plain REST, plus a section where a local collection syncs to the REST API through the outbox.
+
+**Requirements:** R182 (`todo-rest`), R173, R184
+
+**Dependencies:** U53, U57
+
+**Files:** `packages/examples/todo-rest/` (with a tiny local REST server for development)
+
+**Test scenarios:**
+- Adding a todo offline persists the paused mutation, replays it online, and `useSyncStatus` reports it.
+- In the outbox section, a todo created offline in a local collection reaches the REST server in order once online.
+
+**Verification:** Passes on the iOS simulator and the Android emulator.
+
+### U62. Native auth pieces: secure store, auth session, PKCE
+
+**Goal:** Any auth provider can store tokens securely, run a native browser sign-in, and create PKCE pairs.
+
+**Requirements:** R185, R196; KTD32
+
+**Dependencies:** U15
+
+**Files:** nitro-router's native module (Keychain and Keystore storage, `ASWebAuthenticationSession`, Custom Tabs), `apps/router/src/auth/native.ts` (`secureStore`, `openAuthSession`, `pkce`), tests
+
+**Test scenarios:**
+- `secureStore.set` then `get` returns the value after a relaunch, and `delete` removes it, on both platforms.
+- `pkce()` returns a verifier and an S256 challenge that match the RFC 7636 test vector.
+- `openAuthSession` against a local test page resolves with the callback URL, and resolves `'cancel'` when the user closes the sheet.
+- The callback URL never reaches routing as a screen, including when Android delivers it to the activity.
+
+**Verification:** Tests pass on the iOS simulator and the Android emulator.
+
+### U63. `createAuth`, `requireAuth`, session lifecycle
+
+**Goal:** Apps plug an adapter into the router and get typed auth context, protected layouts, return-after-login, token refresh and stack resets on sign-out.
+
+**Requirements:** R186, R187, R188, R189, R190, R191, F10, AE26, AE28; KTD32
+
+**Dependencies:** U62, U13, U46, U30
+
+**Files:** `apps/router/src/auth/createAuth.ts`, `apps/router/src/auth/requireAuth.ts`, `apps/router/src/router/augment.ts` (`auth` on `__root`), the telemetry identify hook, the devtools session panel, tests and `apps/router/test/types/auth.test-d.ts`
+
+**Test scenarios:**
+- Covers F10: a signed-out deep link to a protected route goes to `/login?redirect=…`, then to the target after sign-in.
+- Covers AE26: signing out resets every stack, and back from login reaches nothing protected.
+- Covers AE28: `context.auth.user` is typed from the adapter, and `getToken()` refreshes an expired token once for concurrent callers.
+- A `redirect` param pointing at an unknown path or another app falls back to the home route.
+- Sign-in calls telemetry `identify()`, sign-out resets it, and the devtools panel shows the session.
+
+**Verification:** Tests pass on the iOS simulator and the Android emulator, using a test adapter.
+
+### U64. Auth adapters: WorkOS, Better Auth, OIDC
+
+**Goal:** Apps sign in with WorkOS, Better Auth or any OIDC provider through the built-in adapters.
+
+**Requirements:** R192, R193, R194
+
+**Dependencies:** U63
+
+**Files:** `apps/router/src/auth/workos/`, `apps/router/src/auth/better-auth/` (client plugin modelled on `@better-auth/expo`), `apps/router/src/auth/oidc/`, the Auth.js docs page note, tests
+
+**Approach:**
+1. First confirm that WorkOS AuthKit accepts PKCE from a public native client with no secret, and record the answer. If it does not, stop and report rather than embedding a secret.
+2. The OIDC adapter uses discovery, PKCE, token refresh and end-session.
+
+**Test scenarios:**
+- The OIDC adapter signs in against a local dev OIDC provider (for example a Keycloak or Zitadel container), refreshes, and signs out.
+- The Better Auth plugin signs in against a local Better Auth server, and its session cookie or token lives only in `secureStore`.
+- The WorkOS adapter completes AuthKit sign-in with PKCE against a WorkOS test environment, or the check is reported as not run when none is available.
+
+**Verification:** Tests pass on the iOS simulator and the Android emulator for the adapters with local providers.
+
+### U66. Biometric unlock
+
+**Goal:** Sessions can sit behind biometrics, the app locks after time in the background, and sensitive routes ask on each entry, with no protected content ever shown or leaked to the app switcher.
+
+**Requirements:** R201, R202, R203, R204, R205, R206, R207, AE29, AE30, AE31; KTD32
+
+**Dependencies:** U62, U63, U19, U21
+
+**Files:**
+- native module: `SecAccessControl` Keychain items, Keystore keys with `setUserAuthenticationRequired` and `setInvalidatedByBiometricEnrollment`, `LAContext` and BiometricPrompt, the iOS privacy overlay and Android `FLAG_SECURE`
+- `apps/router/src/auth/biometrics.ts`, `apps/router/src/auth/lock/` (lock state, built-in lock route, `lockAfter` timer on app state)
+- the splash latch hook, the `biometric` route option as middleware, `apps/router/src/cli/setup.ts` (`NSFaceIDUsageDescription`), and testing mocks
+
+**Test scenarios:**
+- Covers AE29: a cold-start cancel shows the lock screen, and a match then resolves the router, on both platforms.
+- Covers AE30: re-lock after `lockAfter`, an obscured app-switcher snapshot, and enrollment change leading to login.
+- Covers AE31: a `biometric: true` route asks on each entry, including through a deep link.
+- `biometrics.status()` reports `faceId` on the iOS simulator with Face ID enrolled and `fingerprint` on the emulator. `lockout` is reported after repeated failures.
+- `setup` writes a localized `NSFaceIDUsageDescription` when i18n is configured.
+
+**Verification:** Tests pass. Each scenario passes on the iOS simulator (Face ID enrolled, match and non-match through the Simulator menu) and the Android emulator (fingerprint enrolled and touched through the emulator controls), driven with the device tools.
+
+### U65. Deep-linking additions: web links, links export, route `linking`, link testing
+
+**Goal:** Web links open opted-in routes, the hosting files come from the route tree, and links are easy to test.
+
+**Requirements:** R197, R198, R199, R200, AE27
+
+**Dependencies:** U15, U28
+
+**Files:** `apps/router/src/cli/setup.ts` (associated domains, `autoVerify` intent filters), `apps/router/src/cli/links.ts` (`links export`, `links test`), `apps/router/src/router/augment.ts` (route `linking` option), `apps/router/src/linking/` (web-link filtering), `apps/router/src/testing/` (`simulateDeepLink`), tests
+
+**Test scenarios:**
+- Covers AE27: the export includes only opted-in routes, a `linking: false` route ignores its custom-scheme link, and an unopted route is not claimed for web links.
+- `setup` writes associated domains and `autoVerify` filters idempotently.
+- `nitro-router links test /notes/42` opens the route on the simulator and the emulator.
+- `simulateDeepLink` reaches `openUrl` with `source: 'deepLink'`.
+
+**Verification:** Tests pass on the iOS simulator and the Android emulator. Universal-link and App Link verification against a real domain is reported as not run when no hosted domain is available.
+
+### U67. Styling core: CSS to Nitro UI props, conditions, transitions
+
+**Goal:** CSS compiles to Nitro UI `layout`, `style` and `Text` props at build time, with conditions handled by a small runtime that re-renders only what needs it.
+
+**Requirements:** R208, R209, R210, R211, R212, R213, R214, AE32, AE35; KTD33
+
+**Dependencies:** U5
+
+**Files:** `packages/style/package.json` (its own published package), `packages/style/src/core/` (lightningcss parsing, declaration mapping, static and dynamic split, atomic table, warnings), `packages/style/src/runtime/` (merger, condition sources, group context, transitions), tests and fixtures
+
+**Test scenarios:**
+- Covers AE32: static classes become a hoisted constant, and a dark-mode change and a press update only the subscribed view.
+- Covers AE35: `grid` warns with the file name.
+- `linear-gradient` becomes the native gradient, `box-shadow` becomes a `boxShadow` array, and a hex colour becomes `0xRRGGBBAA`.
+- Breakpoint and orientation conditions update on window resize, including an iPad split view.
+- `motion-reduce` disables a transition when reduced motion is on.
+
+**Verification:** Tests pass, and the AE32 screen behaves as described on the iOS simulator and the Android emulator.
+
+### U68. Tailwind front end
+
+**Goal:** Apps style any Nitro UI component with Tailwind v4 classes through Tailwind's own engine.
+
+**Requirements:** R215, R216, AE33; KTD33
+
+**Dependencies:** U67
+
+**Files:** `packages/style/src/tailwind/` (Rolldown plugin with `@tailwindcss/node` and `@tailwindcss/oxide`, `ios:`, `android:` and `landscape:` variants, safe-area utilities, `cn()`), `apps/router/src/plugin/tailwind.ts` (re-export), tests and fixtures
+
+**Test scenarios:**
+- Covers AE33: `ios:` classes are absent from an Android bundle.
+- `@theme`, `@utility` and `@variant` in `src/global.css` work as on the web.
+- cva and tailwind-variants produce the expected classes.
+- `pt-safe` pads by the top safe area on a device with a notch.
+- Editing a class while the dev server runs updates the screen.
+
+**Verification:** Tests pass, with screenshots on the iOS simulator and the Android emulator.
+
+### U69. StyleX front end
+
+**Goal:** Apps style Nitro UI components with StyleX through its official compiler, with the same conditions as Tailwind.
+
+**Requirements:** R217, R218, R219, AE34; KTD33
+
+**Dependencies:** U67
+
+**Files:** `packages/style/src/stylex/` (Rolldown integration of the StyleX compiler, the `stylex.props()` runtime, `defineVars` and `createTheme` mapping), `apps/router/src/plugin/stylex.ts` (re-export), tests and fixtures
+
+**Approach:** First confirm how StyleX's compiler output can be consumed outside a CSS file (rule objects or emitted CSS), and record it. List which StyleX features have no native equivalent, and make each a build warning.
+
+**Test scenarios:**
+- Covers AE34: a dark-mode media query and an `:active` transform behave like Tailwind, and `::before` warns.
+- `stylex.defineVars` tokens resolve to `defineTheme` values.
+- `@media (min-width)` follows window breakpoints.
+
+**Verification:** Tests pass, with screenshots on the iOS simulator and the Android emulator.
+
+### U70. Router styling integration: theme tokens, UI defaults, devtools panel
+
+**Goal:** The router's theme, native UI components and devtools work with both styling front ends.
+
+**Requirements:** R214 (theme tokens), R220, R221, R222
+
+**Dependencies:** U67, U68, U69, U42, U32, U30
+
+**Files:** `apps/router/src/style/` (expose `defineTheme` as Tailwind `@theme` tokens and StyleX vars), `apps/router/src/ui/` (`className` and StyleX props, default styles), the devtools styles panel, `packages/examples/settings/` (Tailwind, plus a StyleX screen), tests
+
+**Test scenarios:**
+- A `defineTheme` colour is usable as a Tailwind class and as a StyleX var, and a per-platform system colour stays dynamic.
+- A `Button` from `nitro-router/ui` accepts `className` overrides over its default styles.
+- The devtools panel shows the resolved `layout` and `style` for a selected view.
+- The `settings` example renders the same on its Tailwind and StyleX screens.
+
+**Verification:** Tests pass. The `settings` example runs on the iOS simulator and the Android emulator, with screenshots.
+
+### U71. Permissions
+
+**Goal:** Apps declare permissions once, routes require them with an explain-first screen, and usage strings are written and localized for them.
+
+**Requirements:** R223, R224, R225, R226, AE36
+
+**Dependencies:** U13, U15, U40
+
+**Files:** `apps/router/src/permissions/`, `apps/router/src/plugin/permissions.ts`, native module (camera, photos, location, microphone, contacts and notifications status and requests), `apps/router/src/cli/setup.ts` (usage strings), tests
+
+**Test scenarios:**
+- Covers AE36 on both platforms.
+- A blocked permission shows `openSettings` instead of a prompt.
+- `setup` writes localized usage strings idempotently.
+- Limited photo access reports `'limited'` on iOS.
+
+**Verification:** Tests pass on the iOS simulator and the Android emulator, driving the system prompts through the device tools.
+
+### U72. In-app purchases
+
+**Goal:** Apps sell subscriptions and one-time products through StoreKit 2 and Play Billing, and gate routes by entitlement.
+
+**Requirements:** R227, R228, R229, R230, R231, R232, AE37
+
+**Dependencies:** U13, U46
+
+**Files:** `apps/router/src/purchases/` (`useProducts`, `buy`, `restore`, `useEntitlements`, `manageSubscriptions`, `requireEntitlement`, adapter interface), native module (StoreKit 2 with transaction listeners, Play Billing), tests
+
+**Test scenarios:**
+- Covers AE37 on iOS with a StoreKit configuration file and on Android with Play Billing test products, or report the Android check as not run without a Play test track.
+- A refund or revocation removes the entitlement on the next foreground.
+- `restore()` brings back a non-consumable after reinstall.
+- A purchase records a telemetry event.
+
+**Verification:** Tests pass. AE37 passes on the iOS simulator using a StoreKit configuration file.
+
+### U73. Feature flags and experiments
+
+**Goal:** Routes and components read typed flags and experiments from an adapter, cached for cold start, with exposure reported.
+
+**Requirements:** R233, R234, R235, R236, AE38
+
+**Dependencies:** U13, U46, U19
+
+**Files:** `apps/router/src/flags/` (PostHog, GrowthBook and custom adapters, MMKV cache, `useFlag`, `useExperiment`), `apps/router/src/plugin/flags.ts` (typing from `flags.ts`), route `flag` and `variant` options, tests
+
+**Test scenarios:**
+- Covers AE38.
+- An experiment renders the assigned variant's component and sends one exposure event.
+- An unknown flag name fails type-checking.
+
+**Verification:** Tests pass on the iOS simulator and the Android emulator with the custom adapter.
+
+### U74. Secure screens and capture detection
+
+**Goal:** Sensitive routes cannot be captured or seen in the app switcher, and apps learn when other screens are captured.
+
+**Requirements:** R237, R238
+
+**Dependencies:** U7, U66
+
+**Files:** native module (`FLAG_SECURE` per focused screen, the iOS secure text-layer container, switcher blur reusing the biometric lock overlay), `apps/router/src/router/augment.ts` (`secure`), `useScreenCapture`, tests
+
+**Test scenarios:**
+- A screenshot of a `secure` screen is blank on Android and blanked on iOS, and the app switcher shows it blurred.
+- Leaving the secure screen restores normal capture.
+- `useScreenCapture` fires on an iOS simulator screenshot of a normal screen.
+
+**Verification:** Checked on the iOS simulator and the Android emulator through the device tools.
+
+### U75. Sheet detents
+
+**Goal:** Sheet routes use native detents, and a deep link can open a sheet at a detent.
+
+**Requirements:** R239, R240, AE39 (sheet half)
+
+**Dependencies:** U7, U11, U14
+
+**Files:** `patches/nitro-ui-navigation@0.3.0.patch` (detents, grabber, corner radius, background interaction, Material bottom sheet heights), `apps/router/src/native/sheet.ts` (`useSheet`, search-param binding), tests and harness tests
+
+**Test scenarios:**
+- A `['medium', 'large']` sheet opens at medium, drags to large, and `useSheet().detent` follows.
+- `myapp://notes/filters?detent=large` opens at large.
+- A non-dismissible sheet ignores swipe-down, and a dismissible one runs `onBeforeRemove`.
+
+**Verification:** Harness tests pass, with screenshots on the iOS simulator and the Android emulator. The patch joins the upstream PRs.
+
+### U76. Search indexing
+
+**Goal:** Visited pages and app-chosen entries appear in system search, and results open through the deep-link pipeline.
+
+**Requirements:** R241, R242, R243
+
+**Dependencies:** U15, U24
+
+**Files:** `apps/router/src/spotlight/`, native module (CoreSpotlight, AppSearch), route `index` option, tests
+
+**Test scenarios:**
+- Visiting `/notes/42` indexes it, and searching its title in iOS Spotlight finds it, opening `/notes/42` through `openUrl`.
+- `index: false` keeps a route out, and `spotlight.remove` deletes an entry.
+- An entry past `expires` is gone.
+
+**Verification:** Checked on the iOS simulator and the Android emulator (AppSearch query through a test harness where system search is not driveable).
+
+### U77. Header search bar
+
+**Goal:** Screens get a native search bar bound to a typed search param.
+
+**Requirements:** R244, R245, AE39 (search half)
+
+**Dependencies:** U10, U49
+
+**Files:** `patches/nitro-ui-navigation@0.3.0.patch` (`UISearchController` with scope bar, Material 3 search bar with chips), `apps/router/src/native/headerSearch.ts`, tests
+
+**Test scenarios:**
+- Typing updates `?q=` after the debounce, and `myapp://notes?q=milk` fills the bar.
+- Scopes map to a typed param and to chips on Android.
+- `hideWhenScrolling` hides the bar on scroll on iOS.
+
+**Verification:** Harness tests pass, with screenshots on both platforms. The patch joins the upstream PRs.
+
+### U78. Sharing
+
+**Goal:** Apps share route links, URLs and files through the system share sheet.
+
+**Requirements:** R246
+
+**Dependencies:** U65
+
+**Files:** `apps/router/src/share/`, native module (`UIActivityViewController`, Android share intent), tests
+
+**Test scenarios:**
+- `share({ to: '/notes/$id', params })` shares the route's universal link.
+- Sharing a file returns `{ completed, activity }`, and `excludedActivities` hides Print on iOS.
+
+**Verification:** Checked on the iOS simulator and the Android emulator.
+
+### U79. Route forms and keyboard
+
+**Goal:** Forms built on TanStack Form protect unsaved changes, and routes control keyboard behaviour.
+
+**Requirements:** R247, R248, R249, AE40
+
+**Dependencies:** U12, U11, U40
+
+**Files:** `apps/router/src/form/useRouteForm.ts` (TanStack Form, `preventLeave` through `usePreventRemove`), `apps/router/src/native/keyboard.ts` (route `keyboard` option over `useKeyboardInset()` and `Keyboard.dismiss()`), field focus chaining, tests
+
+**Test scenarios:**
+- Covers AE40 for back swipe, back button and sheet swipe-down on both platforms.
+- `avoid: 'inset'` keeps the focused field above the keyboard.
+- `dismissOnNavigate` closes the keyboard on push.
+- `returnKeyType="next"` moves focus to the next field.
+
+**Verification:** Tests pass on the iOS simulator and the Android emulator.
+
+### U80. Accessibility
+
+**Goal:** Navigation is accessible by default, and the devtools catch common mistakes.
+
+**Requirements:** R250, R251, R252, AE41
+
+**Dependencies:** U7, U30
+
+**Files:** `apps/router/src/a11y/` (focus and announcement on navigation, `useAccessibility`, `maxFontScale`), native module (screen reader, bold text and font scale state), reduced-motion transition switch, devtools accessibility panel, tests
+
+**Test scenarios:**
+- Covers AE41 with VoiceOver on the iOS simulator (Accessibility Inspector) and TalkBack on the emulator.
+- `maxFontScale: 1.6` caps text at the largest accessibility size.
+- The panel flags an unlabeled button and a 30-point tap target.
+
+**Verification:** Checked on the iOS simulator and the Android emulator.
+
+### U81. Device helpers
+
+**Goal:** Apps get haptics, clipboard, review requests and the system photo picker, bundling only what they import.
+
+**Requirements:** R253, R254, R255, R256
+
+**Dependencies:** U1
+
+**Files:** `packages/device/` (one small Nitro module per helper, each autolinked only when installed and imported), `apps/router/src/device/` (re-exports for `nitro-router/device`), tests
+
+**Test scenarios:**
+- Each helper works on both platforms. `imagePicker.pick({ limit: 5 })` returns up to five images with no permission prompt.
+- An app importing only `haptics` links no other helper's native code.
+
+**Verification:** Checked on the iOS simulator and the Android emulator.
+
+### U82. Part-6 review residuals
+
+**Goal:** The findings part 6's review left open are fixed.
+
+**Requirements:** R106 (Alert, ActionSheet, BottomSheet), R110 (bar items), R127–R131 (theming)
+
+**Dependencies:** U33, U42, U49
+
+**Files:** `apps/router/src/ui/dialogs.ts`, `apps/router/ios/ui/HybridSharedControls.swift`, `apps/router/src/theme/` (missing native module), the Android BottomSheet view, the bar-item press registry, tests
+
+**Approach:**
+1. An Alert or ActionSheet action whose `onPress` throws still settles the promise (resolve in a `finally`), and the Android click listener catches the throw.
+2. An iPad action sheet with no cancel action, dismissed by tapping outside, resolves as cancelled.
+3. A missing RouterTheme native module falls back to the JS theme with a development warning instead of throwing.
+4. The Android `dynamicColor` palette refreshes on configuration change.
+5. An Android BottomSheet unmounted while open is dismissed.
+6. Pressed bar-item handlers are removed when their screen unmounts.
+
+**Test scenarios:**
+- A throwing `onPress` resolves the dialog promise on both platforms.
+- An iPad action sheet tapped outside resolves `'cancel'` (iPad simulator).
+- Unmounting a screen with an open BottomSheet leaves no sheet on screen.
+- The bar-item registry is empty after its screen unmounts.
+
+**Verification:** Tests pass on the iOS simulator, an iPad simulator and the Android emulator.
+
+### U16. Example app: kitchen-sink
 
 **Goal:** A realistic example app demonstrates every R43 feature on both platforms, with router and native in agreement after every step of F1–F5.
 
@@ -2122,8 +3013,8 @@ patches/                     nitro-ui-navigation patches
 **Dependencies:** U8, U9, U10, U12, U13, U14, U15, U19, U21–U27, U30, U32–U34
 
 **Files:**
-- `packages/examples/notes/` (Nitro UI app: `app.json` with plugin options including `linking` and `splash`, native files written by `nitro-router setup`, `src/router.tsx`, `src/routes/__root.tsx` with a Query provider, `src/routes/**` with tabs, nested stacks, a modal, a `@player` slot, an `.ios`-only route, `_authed` middleware, deep-link config, loader-backed screens using TanStack Query)
-- `packages/examples/notes/__tests__/flows.harness.tsx`
+- `packages/examples/kitchen-sink/` (Nitro UI app: `app.json` with plugin options including `linking` and `splash`, native files written by `nitro-router setup`, `src/router.tsx`, `src/routes/__root.tsx` with a Query provider, `src/routes/**` with tabs, nested stacks, a modal, a `@player` slot, an `.ios`-only route, `_authed` middleware, deep-link config, loader-backed screens using TanStack Query)
+- `packages/examples/kitchen-sink/__tests__/flows.harness.tsx`
 
 **Approach:** Build on sync-lab's lessons, not its code. sync-lab stays as the sync regression lab. Run the flow matrix on the iOS simulator and the Android emulator.
 
@@ -2217,6 +3108,31 @@ The U3 gate must pass before U4 starts. Each unit is tested before the next star
 ## Deferred / Open Questions
 
 These are review items left for the author. They do not block implementation of the units they do not touch.
+
+### From 2026-12-04 part 6 run (U49, U42, U33–U36, Android catch-up)
+
+- **What Android back closes when the player slot is open** — R61, R9 and KTD14 (decision for the user)
+
+  Back currently closes the player before popping the main screen. The plan's recommendation was that system back pops the main `children` outlet first.
+
+- **`openWindow` on Android phones** — R96 and U26 (decision for the user)
+
+  With the template's `launchMode="singleTask"`, "open in a new window" stays in the same window, yet `openWindow` reports success. The options are changing the launch mode in `setup`, adding a separate document activity, or returning `false` where a second window cannot open.
+
+- **`useCanGoBack()` after a cold deep link** — R39 (decision for the user)
+
+  At a cold-start `/notes/42`, `useCanGoBack()` returns `false` although back goes to the home screen beneath it.
+
+- **Whether the plugin generates an Android keep file for drawables looked up by name** — U19 and U25 (decision for the user)
+
+  Release builds drop drawables an app looks up by name unless a keep entry lists them.
+
+- **How part 6 differs from the plan** (implementation notes)
+  - Breaking changes: `Picker` is now the menu picker and `variant="segmented"` gives the segmented control. `HeaderBarItem.title` is required and `icon` optional.
+  - The colour options and separate bar items added to the nitro-ui-navigation patch join the upstream PRs (U18).
+  - There is a gap of about 1.5 seconds with no logo between the Android system splash and nitro-router's overlay.
+  - A cancelled back swipe cannot be driven by the device tools, so only the harness covers it.
+  - Candidate learnings not yet written: nested-stack detach on Android, the missing app icon for Live Updates, fixed view ids, and release builds dropping drawables looked up by name.
 
 ### From 2026-12-04 part 6 catch-up (Android UI and iOS re-checks)
 
@@ -2316,7 +3232,7 @@ These are review items left for the author. They do not block implementation of 
   Header components see `__root`'s providers and their own route's params, but not providers from pathless layouts rendered inside the screen. Closing it needs header items rendered inside each ancestor layout's tree.
 
 - **How part 3 differs from the plan's mechanisms** — KTD5, KTD8 and U19 (implementation notes)
-  - U9's scan feeds the generator a mirror of the routes folder rather than a virtual route list. The generated tree drops `@ts-nocheck` so the variant check reports, and apps set `moduleSuffixes: [".ios", ""]` (Bun warns it does not support it yet).
+  - U9's scan feeds the generator a mirror of the routes folder rather than a virtual route list. The generated tree drops `@ts-nocheck` so the variant check reports, and apps set `moduleSuffixes: [".ios", ".android", ""]`, so a route that has only an `.android` file still type-checks (Bun warns it does not support `moduleSuffixes` yet).
   - U8 types slot routes by path (`RouteSlots`), not through `Register`. Slot route files call `createFileRoute("/@player/queue")`, and ancestor layout loaders run again inside each slot router.
   - U19's Android video uses `VideoView`, not Media3, because Nitro UI's module linking has no hook for extra Gradle dependencies. The CLI replaces an empty `UILaunchScreen` with `UILaunchStoryboardName`, and the bare `nitro-ui bundle` command now needs `--asset-catalog`.
   - Patch limits: the iOS long-press back menu is not blocked, a dragged prevented sheet on Android does not report the attempt, sheets in split layouts lack header items, and unpatched apps get no header items.

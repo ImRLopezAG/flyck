@@ -4,6 +4,11 @@ import { createRootRoute, createRoute } from "nitro-router";
 import { renderRouter } from "nitro-router/testing";
 import { Button, Menu } from "nitro-router/ui";
 
+// The routes below are not registered, so typed `to`/`params` cannot check against them here.
+type LooseProps = Record<string, unknown>;
+const LooseButton = Button as unknown as (props: LooseProps) => React.ReactNode;
+const LooseMenu = Menu as unknown as (props: LooseProps) => React.ReactNode;
+
 // Native controls with typed targets. The harness cannot touch the screen, so each case calls
 // the callback the native button calls on touch-down, press or menu pick; real taps run on the
 // simulator and emulator.
@@ -24,8 +29,8 @@ function app(loads: string[]) {
     path: "/",
     component: () => (
       <>
-        <Button ref={ref as never} title="Open note 7" to="/notes/$id" params={{ id: "7" }} />
-        <Menu
+        <LooseButton ref={ref} title="Open note 7" to="/notes/$id" params={{ id: "7" }} />
+        <LooseMenu
           ref={
             ((view: NativeButton | null) => {
               menu.current = view;
