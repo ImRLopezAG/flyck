@@ -209,7 +209,7 @@ private constructor(private val hosted: HostedContent, private val group: Materi
     group.isSingleSelection = true
     group.isSelectionRequired = true
     group.addOnButtonCheckedListener { _, id, checked ->
-      if (checked && !applying) onChange?.callSync((id - 1).toDouble())
+      if (checked && !applying) onChange?.callSync(group.indexOfChild(group.findViewById(id)).toDouble())
     }
     hosted.host(group)
   }
@@ -235,14 +235,15 @@ private constructor(private val hosted: HostedContent, private val group: Materi
       group.removeAllViews()
       segments.forEachIndexed { index, title ->
         val button = MaterialButton(group.context, null, com.google.android.material.R.attr.materialButtonOutlinedStyle)
-        button.id = index + 1
+        // Generated ids: a fixed small id can equal a fragment container's id and capture its screen.
+        button.id = View.generateViewId()
         button.text = title
         group.addView(button)
       }
       hosted.invalidate()
     }
     val index = selectedIndex.toInt()
-    if (index in segments.indices) group.check(index + 1) else group.clearChecked()
+    if (index in segments.indices && index < group.childCount) group.check(group.getChildAt(index).id) else group.clearChecked()
     for (child in 0 until group.childCount) group.getChildAt(child).isEnabled = !disabled
     themeTint(tintColor)?.let { tint ->
       // Checked segments fill with the tint; the others keep Material's outlined look.
