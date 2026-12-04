@@ -676,6 +676,7 @@ patches/                     nitro-ui-navigation patches
 | U35 | iOS-only components | `apps/router/src/ui/ios/` | U31 |
 | U36 | Android-only components | `apps/router/src/ui/android/` | U31 |
 | U37 | Part-3 review residuals | `apps/router/src/native/`, `apps/router/src/splash/`, `packages/splash/`, `apps/router/src/plugin/` | U12, U19 |
+| U38 | Part-4 review residuals | `apps/router/src/cli/linking.ts`, `apps/router/ios/`, `apps/router/android/`, `apps/router/src/restore/`, `apps/router/src/splash/` | U15, U23, U37 |
 | U16 | Example app on iOS and Android | `packages/examples/notes/` | U8–U15, U19, U21–U27, U30, U32–U34 |
 | U17 | Docs site | `apps/docs/` | U16 |
 | U18 | Upstream PRs to margelo/nitro-ui | `patches/` (source of the diffs) | U2, U11 |
@@ -1653,6 +1654,33 @@ patches/                     nitro-ui-navigation patches
 
 **Verification:** Tests pass. The blocked-back scenario passes on the iOS simulator.
 
+### U38. Part-4 review residuals
+
+**Goal:** The two P1 bugs and four P2 findings part 4's review left open are fixed.
+
+**Requirements:** R72 (`setup` touches only its own entries), R37 and R89 (incoming URLs), R21 (removal prevention), R82–R84 (restoration), R40 (splash)
+
+**Dependencies:** U15, U23, U37
+
+**Files:** `apps/router/src/cli/linking.ts` and its tests, `apps/router/android/.../HybridIncomingUrls.kt` and the iOS URL store, `apps/router/src/native/screenEvents.tsx`, `apps/router/src/restore/snapshot.ts`, `apps/router/src/splash/SplashOverlay.tsx`
+
+**Approach:**
+1. `setup` records which `applinks:` domains, schemes and intent filters it wrote, and replaces only those. Entries the developer added by hand stay.
+2. The native URL store resets when a fresh activity or scene starts, so reopening a surviving process never replays the old launch URL. This also covers the Android case where a URL sent shortly after launch landed on home.
+3. A late `proceed()` on a blocked `history.go(-n)` removes all `n` screens it was attempted for, when they are still on top.
+4. A `restore: false` route is cut from the snapshot even when it is the first screen of its stack.
+5. The splash waits for the restore replay to finish, and replay pushes without animation, so the user never sees or taps screens mid-replay.
+6. Add `setup` tests for a self-closing `MainActivity`, a custom base class, and an empty `linking`.
+
+**Test scenarios:**
+- `setup` keeps a hand-added `applinks:example.org` while updating its own domain.
+- Reopening the app after backgrounding, with the process alive, does not replay the launch deep link (Android and iOS).
+- A blocked `go(-2)` approved later pops both screens.
+- A stack whose first screen is `restore: false` restores up to its parent.
+- During a restore replay the splash stays up until the last outlet is rebuilt.
+
+**Verification:** Tests pass. The launch-URL replay and restore-under-splash scenarios pass on the iOS simulator and the Android emulator.
+
 ### U16. Example app on iOS and Android
 
 **Goal:** A realistic example app demonstrates every R43 feature on both platforms, with router and native in agreement after every step of F1–F5.
@@ -1757,6 +1785,29 @@ The U3 gate must pass before U4 starts. Each unit is tested before the next star
 ## Deferred / Open Questions
 
 These are review items left for the author. They do not block implementation of the units they do not touch.
+
+### From 2026-12-04 part 4 run (U37, U14, U15, U21, U22, U23, U27)
+
+- **Default for `restoreState.maxAgeMs`** — R82 and U23 (decision for the user)
+
+  It currently has no default, so restored state never expires. A common choice is 24 hours.
+
+- **Whether `orientation: 'portrait'` allows upside-down** — R88 and U22 (decision for the user)
+
+  It does now. iOS excludes upside-down on iPhone by default, so the recommendation is to exclude it.
+
+- **The new public `proceed()` on before-remove events and `usePreventRemove`** — R21 and U37 (confirmation for the user)
+
+  It approves a blocked removal later, removing that screen only if it is still on top.
+
+- **How part 4 differs from the plan** — U14, U15, U21, U22, U23, U27 (implementation notes)
+  - U14: "push first" and "always wait" are `pendingMs` set to `0` and `Infinity`, not a new option.
+  - U15: stack building lives in `outletLayout.ts` and `outletHistory.ts` (no `buildStack.ts`). The launch URL and restored state are kept rather than handed over once, because Debug builds run JS twice at launch. Universal links, App Links and reduce motion are not yet checked on a device. sync-lab tested F3 with `/account` and AE8 with its `a`/`b` tabs, and U16's example app uses the plan's literal routes.
+  - U21: only `sceneDidBecomeActive` can call `super`. The router follows the last connected window, and TanStack's `focusManager` is global, so the last router created drives it.
+  - U22: a second patch, of `nitro-ui-renderer`, was needed and joins the upstream PRs. Stack and tab controllers resolve the innermost visible screen instead of using `childForStatusBarStyle` forwarding. Split layouts and sheets do not apply these options.
+  - U23: a separate `NavigationState` native spec carries a `version` field and href validation. Replay pushes screens with animation.
+  - U27: a nested stack inside a screen that is not its parent's first can still take Back first. An occasional relaunch crash, "host detached" in `HybridImageLoader`, was seen on Android.
+  - See `docs/solutions/developer-experience/bun-patch-loses-edits-and-reformats-nitrogen-output.md` before editing patches.
 
 ### From 2026-12-04 part 3 run (U8–U13, U19)
 
