@@ -145,32 +145,49 @@ function connect(client: OfflineQueryClient, store: MutationStorage): () => void
   };
 
   const refresh = () => {
-    const all = cache.getAll();
+    // Keyed mutations remain visible even after Query garbage-collects a terminal failure.
+    const states = [
+      ...Array.from(outstanding.values(), (entry) => entry.state),
+      ...cache
+        .getAll()
+        .filter((mutation) => isOfflineMutation(mutation) && mutation.options.mutationKey === undefined)
+        .map((mutation) => mutation.state),
+    ];
     reportSyncStatus({
-      pending: all.filter((mutation) => mutation.state.isPaused).length,
-      failed: all.filter((mutation) => isOfflineMutation(mutation) && mutation.state.status === "error").length,
+      pending: states.filter((state) => state.status === "pending").length,
+      failed: states.filter((state) => state.status === "error").length,
     });
   };
 
   let written: string | undefined;
+  // Keep failures even after Query garbage-collects its cache entry.
+  const outstanding = new Map<string, Saved>();
   const persist = () => {
-    const saved: Saved[] = cache
-      .getAll()
-      // A mutation without a key cannot be rebuilt after a kill, because its function is not stored.
-      .filter((mutation) => mutation.state.isPaused && mutation.options.mutationKey !== undefined)
-      .sort((a, b) => a.state.submittedAt - b.state.submittedAt)
-      .map((mutation) => ({
-        mutationKey: mutation.options.mutationKey!,
-        scope: mutation.options.scope,
-        meta: mutation.options.meta,
-        state: mutation.state,
-      }));
+    for (const mutation of cache.getAll()) {
+      if (!isOfflineMutation(mutation) || mutation.options.mutationKey === undefined) continue;
+      let id = mutation.options.meta?.offlineMutationId;
+      if (typeof id !== "string") {
+        id = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}-${Math.random().toString(36).slice(2)}`;
+        mutation.options.meta = { ...mutation.options.meta, offlineMutationId: id };
+      }
+      if (mutation.state.status === "success") {
+        outstanding.delete(id as string);
+      } else if (mutation.state.status === "pending" || mutation.state.status === "error") {
+        outstanding.set(id as string, {
+          mutationKey: mutation.options.mutationKey,
+          scope: mutation.options.scope,
+          meta: mutation.options.meta,
+          state: mutation.state,
+        });
+      }
+    }
+    const saved: Saved[] = Array.from(outstanding.values()).sort((a, b) => a.state.submittedAt - b.state.submittedAt);
     try {
       const text = JSON.stringify(saved);
       if (text === written) return;
-      written = text;
       if (saved.length === 0) store.removeItem(STORAGE_KEY);
       else store.setItem(STORAGE_KEY, text);
+      written = text;
     } catch (error) {
       console.error("nitro-router: could not save the paused mutations.", error);
     }
@@ -184,6 +201,10 @@ function connect(client: OfflineQueryClient, store: MutationStorage): () => void
     } catch (error) {
       console.error("nitro-router: could not read the paused mutations.", error);
     }
+    for (const entry of saved) {
+      const id = entry.meta?.offlineMutationId;
+      if (typeof id === "string") outstanding.set(id, entry);
+    }
     for (const entry of saved.sort((a, b) => a.state.submittedAt - b.state.submittedAt)) {
       // Defaults for the key, such as its `mutationFn` from `setMutationDefaults`, merge in here.
       cache.build(
@@ -194,7 +215,11 @@ function connect(client: OfflineQueryClient, store: MutationStorage): () => void
           meta: entry.meta,
           ...replayOptions,
         },
-        { ...entry.state, isPaused: true, status: "pending" },
+        {
+          ...entry.state,
+          isPaused: entry.state.status !== "error",
+          status: entry.state.status === "error" ? "error" : "pending",
+        },
       );
     }
   };
@@ -203,8 +228,8 @@ function connect(client: OfflineQueryClient, store: MutationStorage): () => void
     if (event.type === "updated" && event.action?.type === "success" && event.mutation !== undefined) {
       if (isOfflineMutation(event.mutation)) reportSyncStatus({ lastSyncedAt: Date.now() });
     }
-    refresh();
     persist();
+    refresh();
   });
 
   const replay = () => void client.resumePausedMutations().catch(() => {});
@@ -231,8 +256,11 @@ const connected = new WeakMap<object, { count: number; stop: () => void }>();
  * Persists TanStack Query mutations made offline, which Query pauses, and replays them in order
  * with backoff once the network returns, also after the app was killed in between. A mutation
  * needs a `mutationKey` and a `mutationFn` set with `queryClient.setMutationDefaults`, since a
- * function cannot be stored. Does nothing for a client that is not TanStack Query's. Returns a
- * function that stops it.
+ * function cannot be stored. The mutation function receives `context.meta.offlineMutationId`,
+ * stable across retries and restarts; send it as an idempotency key to a server that deduplicates
+ * writes. Delivery can repeat if the app dies after the server commits but before acknowledgment.
+ * Terminal failures stay stored and are not automatically retried after restart. Does nothing
+ * for a client that is not TanStack Query's. Returns a function that stops it.
  */
 export function connectOfflineMutations(client: unknown): () => void {
   const target = client as Partial<OfflineQueryClient> | undefined;
