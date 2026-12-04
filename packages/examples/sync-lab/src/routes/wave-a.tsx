@@ -31,7 +31,7 @@ export const Route = createFileRoute("/wave-a")({
     return (
       <Screen>
         <Text>{`network: ${network.isConnected ? "online" : "offline"} ${network.type}`}</Text>
-        <Text>{`status: ${status}`}</Text>
+        <Text>{`status: ${status.slice(0, 90)}`}</Text>
         <Text>{`transfers: ${results.map((r) => `${r.id}=${r.ok ? "ok" : "fail"}:${r.status}`).join(", ") || "none"}`}</Text>
         <Button label="Request permission" onPress={() => void run("permission", requestPermission)} />
         <Button label="Push token" onPress={() => void run("token", getPushToken)} />
