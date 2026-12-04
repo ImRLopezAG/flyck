@@ -240,6 +240,16 @@ describe("reconciler", () => {
     ]);
   });
 
+  it("dispatches nothing and cancels its quiet check after dispose", () => {
+    pushCommitted("/s/demo/a/1");
+    expect(settle).toBeDefined();
+    reconciler.dispose();
+    expect(settle).toBeUndefined();
+    pending.splice(0);
+    pushCommitted("/s/demo/a/2");
+    expect(pending).toEqual([]);
+  });
+
   it("a native tab selection moves the tree's focus", () => {
     native.focused = 1;
     native.stacks[1] = [native.rootKey("b")];

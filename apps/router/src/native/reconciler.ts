@@ -1,4 +1,4 @@
-import type { OutletTree } from "../history/outletHistory";
+import type { OutletEntry, OutletTree } from "../history/outletHistory";
 
 /** The route param that carries an entry's native key. React Navigation's PUSH makes its own route keys. */
 export const NATIVE_KEY_PARAM = "__nitroRouterKey";
@@ -33,7 +33,6 @@ interface Snapshot {
 export interface ReconcilerOptions {
   tree: OutletTree;
   layout: NativeLayout;
-  /** Dispatches a raw action through the navigation container ref. */
   dispatch: (action: NativeAction) => void;
   /** Runs a reconcile pass outside the current callback. Defaults to `queueMicrotask`. */
   schedule?: (task: () => void) => void;
@@ -51,9 +50,7 @@ const afterQuietPeriod = (task: () => void) => {
 };
 
 export interface Reconciler {
-  /** Starts reconciling from the container's first state. */
   ready(state: NativeState): void;
-  /** Receives every state the navigation container reports. */
   onStateChange(state: NativeState | undefined): void;
   dispose(): void;
 }
@@ -64,8 +61,22 @@ const sameKeys = (left: readonly string[], right: readonly string[]) =>
 const isPrefix = (prefix: readonly string[], keys: readonly string[]) =>
   prefix.length < keys.length && prefix.every((key, index) => key === keys[index]);
 
+/** The native key a screen's route params carry. */
+export const nativeKeyOf = (params: object | undefined) =>
+  (params as Partial<ScreenParams> | undefined)?.[NATIVE_KEY_PARAM];
+
+/**
+ * The native keys an outlet's entries should show: committed entries, and for a pending
+ * replace the screen it replaces until it commits.
+ */
+export const visibleNativeKeys = (entries: readonly OutletEntry[]) =>
+  entries.flatMap((entry) => {
+    if (entry.status === "committed") return [entry.nativeKey];
+    return entry.replacing === undefined ? [] : [entry.replacing.nativeKey];
+  });
+
 function routeKeys(stack: NativeState) {
-  return stack.routes.map((route) => (route.params as Partial<ScreenParams> | undefined)?.[NATIVE_KEY_PARAM] ?? "");
+  return stack.routes.map((route) => nativeKeyOf(route.params) ?? "");
 }
 
 const screen = (nativeKey: string): ScreenRoute => ({
@@ -113,10 +124,7 @@ export function createReconciler(options: ReconcilerOptions): Reconciler {
     const snapshot = tree.snapshot();
     const stacks: Record<string, string[]> = {};
     for (const id of outletIds) {
-      stacks[id] = (snapshot.outlets[id] ?? []).flatMap((entry) => {
-        if (entry.status === "committed") return [entry.nativeKey];
-        return entry.replacing === undefined ? [] : [entry.replacing];
-      });
+      stacks[id] = visibleNativeKeys(snapshot.outlets[id] ?? []);
     }
     return { focused: layout.kind === "tabs" ? snapshot.focused : undefined, stacks };
   }
@@ -237,7 +245,6 @@ export function createReconciler(options: ReconcilerOptions): Reconciler {
         actual = reported;
         return;
       }
-      // Native moved on its own. In-flight expectations no longer apply; resync from here.
       const before = actual;
       actual = reported;
       expected = [];

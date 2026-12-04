@@ -56,9 +56,13 @@ export function linkSlotRouter(parent: AnyRouterCore, slot: AnyRouterCore) {
   };
   const stop = parent.subscribe("onResolved", () => {
     const parentParams: Record<string, string> = parent.state.matches.at(-1)?.params ?? {};
-    const slotMatch = slot.state.matches.at(-1);
-    if (slotMatch === undefined) return;
-    const slotParams: Record<string, string> = slotMatch.params;
+    // Compare against where the slot is heading, so a reverted parent also reverts a pending slot load.
+    const [routes, slotParams] = slot.getMatchedRoutes(slot.latestLocation.pathname) as unknown as [
+      { fullPath: string }[],
+      Record<string, string>,
+    ];
+    const leaf = routes.at(-1);
+    if (leaf === undefined) return;
     const changed = Object.keys(slotParams).some(
       (name) => name in parentParams && parentParams[name] !== slotParams[name],
     );
@@ -67,7 +71,7 @@ export function linkSlotRouter(parent: AnyRouterCore, slot: AnyRouterCore) {
     for (const name of Object.keys(params)) {
       if (name in parentParams) params[name] = parentParams[name]!;
     }
-    void slot.navigate({ to: slotMatch.fullPath, params, replace: true } as never);
+    void slot.navigate({ to: leaf.fullPath, params, replace: true } as never);
   });
   return () => {
     parent.invalidate = invalidateParent;

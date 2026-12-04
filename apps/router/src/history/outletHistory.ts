@@ -18,8 +18,8 @@ export interface OutletEntry {
   status: "pending" | "committed";
   /** The router matches this entry committed with, which its screen renders from. */
   matches?: readonly unknown[] | undefined;
-  /** For a pending replace, the native key of the screen that stays until this entry commits. */
-  replacing?: string | undefined;
+  /** For a pending replace, the committed entry whose screen stays until this one commits. */
+  replacing?: OutletEntry | undefined;
 }
 
 export interface OutletDefinition {
@@ -92,8 +92,14 @@ export function createOutletTree(options: OutletTreeOptions): OutletTree {
     return stack;
   };
   const dropPending = (stack: OutletEntry[]) => {
-    while (stack.length > 1 && stack[stack.length - 1]!.status === "pending") stack.pop();
+    // A pending push was never shown, so it goes; a pending replace gives back the screen it replaces.
+    while (stack.length > 1 && stack.at(-1)!.status === "pending") {
+      const { replacing } = stack.at(-1)!;
+      if (replacing === undefined) stack.pop();
+      else stack[stack.length - 1] = replacing;
+    }
   };
+  const trim = (stack: OutletEntry[], count: number) => stack.splice(Math.max(1, stack.length - count));
   const notify = (view: string, type: "BACK" | "GO") => {
     const history = histories.get(view);
     history?.notify(type === "GO" ? { type, index: 0 } : { type });
@@ -130,20 +136,15 @@ export function createOutletTree(options: OutletTreeOptions): OutletTree {
   }
 
   function createView(view: OutletView): RouterHistory {
-    const top = () => {
-      const stack = stackOf(outletOf(view));
-      return stack[stack.length - 1]!;
-    };
     const pop = (count: number) => {
-      const stack = stackOf(outletOf(view));
-      stack.splice(Math.max(1, stack.length - count));
+      trim(stackOf(outletOf(view)), count);
       changed();
     };
     const history = createHistory({
       getLocation: () => {
-        const entry = top();
-        const index = stackOf(outletOf(view)).indexOf(entry);
-        return parseHref(entry.href, { ...entry.state, __TSR_index: index });
+        const stack = stackOf(outletOf(view));
+        const entry = stack.at(-1)!;
+        return parseHref(entry.href, { ...entry.state, __TSR_index: stack.length - 1 });
       },
       getLength: () => stackOf(outletOf(view)).length,
       pushState: (href, state) => {
@@ -156,6 +157,12 @@ export function createOutletTree(options: OutletTreeOptions): OutletTree {
         changed();
       },
       replaceState: (href, state) => {
+        if (view === undefined && options.resolve(href).outlet !== focused) {
+          dropPending(stackOf(focused));
+          pushPrimary(href, state);
+          changed();
+          return;
+        }
         const stack = stackOf(outletOf(view));
         const current = stack[stack.length - 1]!;
         const replacement = createEntry(href, state, "pending");
@@ -164,7 +171,7 @@ export function createOutletTree(options: OutletTreeOptions): OutletTree {
           replacement.status = current.status;
           replacement.matches = current.matches;
         } else if (current.status === "committed") {
-          replacement.replacing = current.nativeKey;
+          replacement.replacing = current;
         } else {
           replacement.replacing = current.replacing;
         }
@@ -215,14 +222,13 @@ export function createOutletTree(options: OutletTreeOptions): OutletTree {
     nativePopped(outlet, count) {
       const stack = stackOf(outlet);
       dropPending(stack);
-      stack.splice(Math.max(1, stack.length - count));
+      trim(stack, count);
       changed();
       if (viewOf(outlet) !== "main" || outlet === focused) notify(viewOf(outlet), "BACK");
     },
     tabSelected(tab) {
       if (!tabIds.has(tab)) throw new Error(`Unknown tab "${tab}".`);
       if (tab === focused) return;
-      // The router's navigation in the tab being left is cancelled by the user's choice.
       dropPending(stackOf(focused));
       focused = tab;
       changed();

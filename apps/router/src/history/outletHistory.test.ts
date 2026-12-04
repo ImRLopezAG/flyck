@@ -152,4 +152,40 @@ describe("outlet tree history", () => {
     expect(entry.status).toBe("committed");
     expect(entry.matches).toBe(matches);
   });
+
+  it("a pending replace keeps the replaced entry, with its matches, until it commits", () => {
+    const tree = createOutletTree(options);
+    const history = tree.history();
+    history.push("/s/demo/a/1");
+    const matches = [{ routeId: "/s/$space/a/$id" }];
+    tree.commit(history.location.state.__TSR_key!, matches);
+    const shown = tree.snapshot().outlets.a![1]!;
+    history.replace("/s/demo/a/2");
+    const replacement = tree.snapshot().outlets.a![1]!;
+    expect(replacement.status).toBe("pending");
+    expect(replacement.replacing?.nativeKey).toBe(shown.nativeKey);
+    expect(replacement.replacing?.matches).toBe(matches);
+  });
+
+  it("a native pop during a pending replace removes the shown screen, not one more", () => {
+    const tree = createOutletTree(options);
+    const history = tree.history();
+    for (const id of [1, 2]) {
+      history.push(`/s/demo/a/${id}`);
+      tree.commit(history.location.state.__TSR_key!, []);
+    }
+    history.replace("/s/demo/a/5");
+    tree.nativePopped("a", 1);
+    expect(hrefs(tree, "a")).toEqual(["/s/demo/a", "/s/demo/a/1"]);
+  });
+
+  it("a replace to another tab's route lands in that tab and cancels nothing shown", () => {
+    const tree = createOutletTree(options);
+    const history = tree.history();
+    history.replace("/s/demo/b/7");
+    expect(tree.snapshot().focused).toBe("b");
+    expect(hrefs(tree, "b")).toEqual(["/s/demo/b", "/s/demo/b/7"]);
+    expect(hrefs(tree, "a")).toEqual(["/s/demo/a"]);
+    expect(history.location.href).toBe("/s/demo/b/7");
+  });
 });

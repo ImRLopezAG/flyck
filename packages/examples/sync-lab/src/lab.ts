@@ -71,8 +71,11 @@ linkSlotRouter(router, playerRouter);
 export function findEntry(nativeKey: string | undefined): OutletEntry | undefined {
   if (nativeKey === undefined) return undefined;
   for (const stack of Object.values(tree.snapshot().outlets)) {
-    const entry = stack.find((candidate) => candidate.nativeKey === nativeKey);
-    if (entry !== undefined) return entry;
+    for (const candidate of stack) {
+      if (candidate.nativeKey === nativeKey) return candidate;
+      // A pending replace keeps the screen it replaces until it commits.
+      if (candidate.replacing?.nativeKey === nativeKey) return candidate.replacing;
+    }
   }
   return undefined;
 }

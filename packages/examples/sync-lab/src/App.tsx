@@ -3,8 +3,10 @@ import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactN
 import {
   createReconciler,
   NATIVE_KEY_PARAM,
+  nativeKeyOf,
   polyfilled,
   SCREEN_ROUTE,
+  visibleNativeKeys,
   type NativeLayout,
   type NativeState,
 } from "nitro-router";
@@ -17,7 +19,6 @@ const Stack = createStackNavigator();
 
 type Container = { dispatch(action: object): void; getRootState(): NativeState };
 
-// The last state each container reported, for the on-screen sync check.
 const nativeStates = new Map<string, NativeState>();
 const statusListeners = new Set<() => void>();
 const statusChanged = () => statusListeners.forEach((listener) => listener());
@@ -35,10 +36,9 @@ const subscribeStatus = (listener: () => void) => {
 };
 
 function nativeKeys(state: NativeState | undefined) {
-  return state?.routes.map((route) => (route.params as Record<string, string> | undefined)?.[NATIVE_KEY_PARAM]);
+  return state?.routes.map((route) => nativeKeyOf(route.params));
 }
 
-/** Compares router location, outlet tree and native state; renders one line for screenshots. */
 export function syncStatus() {
   const snapshot = tree.snapshot();
   const problems: string[] = [];
@@ -54,9 +54,7 @@ export function syncStatus() {
   ];
   for (const [id, state] of outlets) {
     if (state === undefined) continue;
-    const want = snapshot.outlets[id]!.flatMap((entry) =>
-      entry.status === "committed" ? [entry.nativeKey] : entry.replacing === undefined ? [] : [entry.replacing],
-    );
+    const want = visibleNativeKeys(snapshot.outlets[id]!);
     if (JSON.stringify(nativeKeys(state)) !== JSON.stringify(want)) problems.push(`${id} native≠tree`);
   }
   const top = (id: string) => snapshot.outlets[id]!.at(-1)!.href;
@@ -65,22 +63,22 @@ export function syncStatus() {
   if (playerRouter.state.resolvedLocation?.href !== top("player"))
     problems.push(`player=${playerRouter.state.resolvedLocation?.href}`);
   const stacks = outlets
-    .map(([id]) => `${id}:${snapshot.outlets[id]!.map((entry) => entry.href.split("/").slice(3).join("/")).join(",")}`)
+    .map(([id]) => `${id}:${snapshot.outlets[id]!.map((entry) => shortHref(entry.href)).join(",")}`)
     .join(" ");
   return `${problems.length === 0 ? "SYNC OK" : `SYNC MISMATCH ${problems.join("; ")}`} | at ${router.state.resolvedLocation?.href} | ${stacks}`;
 }
 
-function useSyncStatus() {
-  const cache = useRef("");
-  return useSyncExternalStore(subscribeStatus, () => (cache.current = syncStatus()));
-}
+const useSyncStatus = () => useSyncExternalStore(subscribeStatus, syncStatus);
 
 function Button({ label, onPress }: { label: string; onPress: () => void }) {
+  // Callers pass fresh closures; keep one native recognizer and call the latest handler.
+  const handler = useRef(onPress);
+  handler.current = onPress;
   const gestures = useMemo(() => {
     const gesture = new TapGestureRecognizer();
-    gesture.onTap = onPress;
+    gesture.onTap = () => handler.current();
     return [gesture];
-  }, [onPress]);
+  }, []);
   return (
     <View
       gestureRecognizers={gestures}
@@ -100,6 +98,9 @@ function Label({ children, size }: { children: string; size?: number }) {
     </Text>
   );
 }
+
+/** An href without the `/s/<space>` prefix, for compact labels. */
+const shortHref = (href: string) => href.split("/").slice(3).join("/");
 
 const pause = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
@@ -121,7 +122,7 @@ async function pushPopPush(list: string) {
 /** A native screen renders the entry its native key names, from the matches that entry committed. */
 function EntryScreen() {
   const route = useRoute();
-  const nativeKey = (route.params as Record<string, string> | undefined)?.[NATIVE_KEY_PARAM];
+  const nativeKey = nativeKeyOf(route.params);
   useSyncExternalStore(tree.subscribe, tree.snapshot);
   const status = useSyncStatus();
   const entry = findEntry(nativeKey);
@@ -148,12 +149,11 @@ function EntryScreen() {
 }
 
 function entryTitle(params: object | undefined) {
-  const entry = findEntry((params as Record<string, string> | undefined)?.[NATIVE_KEY_PARAM]);
+  const entry = findEntry(nativeKeyOf(params));
   return entry?.href.split("/").slice(3).join("/") ?? "";
 }
 
 function OutletStack({ outlet }: { outlet: string }) {
-  // The stack starts at the outlet's first entry; the reconciler pushes the rest.
   const [root] = useState(() => tree.snapshot().outlets[outlet]![0]!.nativeKey);
   return (
     <Stack.Navigator>
@@ -169,7 +169,6 @@ function OutletStack({ outlet }: { outlet: string }) {
 
 const tabScreens = Object.fromEntries(tabs.map((tab) => [tab, () => <OutletStack outlet={tab} />]));
 
-/** A navigation container whose native navigators follow the outlet tree. */
 function SyncedContainer({ id, layout, children }: { id: string; layout: NativeLayout; children: ReactNode }) {
   const ref = useRef<Container>(null);
   const reconciler = useMemo(
@@ -207,7 +206,7 @@ function Controls() {
   const next = `/s/${space}/${outlet}/${id === undefined ? 1 : Number(id) + 1}`;
   return (
     <View layout={{ flexDirection: "row", flexWrap: "wrap", paddingHorizontal: 8 }}>
-      <Small label={`Open ${next.split("/").slice(3).join("/")}`} onPress={() => navigate(next)} />
+      <Small label={`Open ${shortHref(next)}`} onPress={() => navigate(next)} />
       <Small label="Router back" onPress={() => router.history.back()} />
       <Small label="Open b/7" onPress={() => navigate(`/s/${space}/b/7`)} />
       <Small label={`Rapid ${outlet}/1,2,3`} onPress={() => void rapidPushes(outlet!)} />

@@ -84,6 +84,28 @@ describe("router runtime", () => {
     expect(playerLoader.mock.calls.length).toBeGreaterThan(calls);
   });
 
+  it("a slot follows the parent back when the parent reverts before the slot's load settles", async () => {
+    const { tree, router, slotRouter, playerLoader } = setup();
+    let release: () => void = () => {};
+    playerLoader.mockImplementation(({ params, context }) => {
+      const data = { param: params.space, context: context.space };
+      if (params.space !== "other") return data;
+      return new Promise((resolve) => (release = () => resolve(data))) as never;
+    });
+    connectRouter(router, tree);
+    connectRouter(slotRouter, tree);
+    linkSlotRouter(router, slotRouter);
+    await settle();
+    await router.navigate({ to: "/s/$space/a", params: { space: "other" } } as never);
+    await settle();
+    await router.navigate({ to: "/s/$space/a", params: { space: "demo" } } as never);
+    await settle();
+    release();
+    await settle();
+    expect(slotRouter.state.location.pathname).toBe("/s/demo/player");
+    expect(slotRouter.state.matches.at(-1)?.loaderData).toEqual({ param: "demo", context: "demo" });
+  });
+
   it("navigating the slot leaves the main location untouched", async () => {
     const { tree, router, slotRouter } = setup();
     connectRouter(router, tree);
