@@ -3109,6 +3109,31 @@ The U3 gate must pass before U4 starts. Each unit is tested before the next star
 
 These are review items left for the author. They do not block implementation of the units they do not touch.
 
+### From 2026-12-04 wave A (U39, U43, U46, U50, U51, U53–U56)
+
+- **App backends must de-duplicate offline replays on `context.meta.offlineMutationId`** — R173, R184 and U53 (implementation note for the docs, U17)
+
+  Offline mutations stay stored until the server acknowledges them and keep a stable id across retries and restarts. A replay after a kill can therefore reach the server twice, and the server must treat a repeated id as already applied.
+
+- **Whether simulator builds sign ad hoc so `aps-environment` is embedded** — R135 and U43 (decision for the user)
+
+  CLI simulator builds run with `CODE_SIGNING_ALLOWED=NO`, so `getPushToken()` fails on the iOS simulator. Signing would need a `bun patch` of nitro-ui-cli.
+
+- **Wave A device results still open** (tracked in the wave A follow-up)
+  - On Android, finishing the Activity during a `finishInBackground` job still loses the job, even with the runtime-host lifetime fix.
+  - The Debug dev bundle crashes on start, because seroval (pulled in by router-core) reads `.description` from a well-known `Symbol` that Hermes lacks. Release builds tree-shake it away.
+  - The Android emulator cannot resolve DNS, because the host's Tailscale resolver does not reach it. This blocks the Android network, telemetry-delivery and transfer scenarios.
+
+- **How wave A differs from the plan** (implementation notes)
+  - Turso ships only an arm64 iOS simulator slice, so apps using `nitro-router/db` exclude x86_64 for the simulator. The `setup` docs must say so.
+  - Turso sync goes through a `bun patch` of `@tursodatabase/sync-react-native@0.8.4` that accepts an injected HTTP implementation. The global `fetch` is never replaced, and the patch is an upstream proposal for Turso.
+  - Nitro UI's runtime has no `crypto.getRandomValues`, so `nitro-router/db` installs one backed by a native `SecureRandom` module.
+  - Offline (U53) persists paused mutations in a native `DurableStore`, while telemetry and `mmkvCollectionOptions` use nitro-mmkv. The review judged the duplication acceptable.
+  - The FCM messaging service is copied into the app by `setup`, because Nitro UI's runtime project has no Firebase dependency, and hands messages to JS through `NitroRouterPush`. The FCM path has not been compiled against a real Firebase project.
+  - Telemetry spans end on native state acknowledgement rather than transition end, cold start uses process start and display ticks, and native-dispatched JS errors are not yet observed. The native error observer moves to U47.
+  - i18n extraction from the `{ t }` argument of option functions moves to U41, and the release-bundle id check to U40.
+  - Turso Cloud push and pull conflict semantics remain unknown, because they live in Turso's prebuilt Rust SDK.
+
 ### From 2026-12-04 part 6 run (U49, U42, U33–U36, Android catch-up)
 
 - **What Android back closes when the player slot is open** — R61, R9 and KTD14 (decision for the user)
