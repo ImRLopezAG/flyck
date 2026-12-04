@@ -10,5 +10,5 @@
     }
   },
   "include": ["src/**/*.ts", "src/**/*.tsx", "test/**/*.ts", "test/**/*.tsx"],
-  "exclude": ["node_modules", "dist", "src/plugin/devtools/panel/**", "src/plugin/__fixtures__/basic/**"]
+  "exclude": ["node_modules", "dist", "src/plugin/devtools/panel/**", "src/plugin/__fixtures__/**"]
 }

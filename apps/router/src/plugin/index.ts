@@ -3,6 +3,8 @@ import type { Plugin } from "rolldown";
 import { devtoolsPlugin, type DevtoolsPluginContext } from "./devtools";
 import { createRouteGenerator } from "./generate";
 import { parseOptions } from "./options";
+import { platformPlugin } from "./platform";
+import type { Platform } from "./scan";
 import { routerEntryPlugin } from "./virtualEntry";
 
 export type { RouterPluginOptions } from "./options";
@@ -50,6 +52,10 @@ export default function nitroRouter(context: DevtoolsPluginContext, input?: unkn
     routerEntryPlugin(context.root, options),
     routeTreePlugin(context.root, options),
   ];
+  // Tooling runs without a platform; it reads the on-disk tree, typed from the shared or iOS files.
+  if (context.platform === "ios" || context.platform === "android") {
+    plugins.push(platformPlugin(context.root, options, context.platform as Platform));
+  }
   if (options.devtools) plugins.push(devtoolsPlugin(context, options.devtools === true ? {} : options.devtools));
   return plugins;
 }
