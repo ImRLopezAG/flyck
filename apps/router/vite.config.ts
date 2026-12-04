@@ -43,6 +43,7 @@ export default defineConfig({
       // style — begin
       "src/style/index.ts",
       "src/plugin/tailwind.ts",
+      "src/plugin/stylex.ts",
       // style — end
     ],
     root: "src",

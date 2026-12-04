@@ -121,6 +121,10 @@
     "./plugin/tailwind": {
       "types": "./dist/plugin/tailwind.d.ts",
       "import": "./dist/plugin/tailwind.js"
+    },
+    "./plugin/stylex": {
+      "types": "./dist/plugin/stylex.d.ts",
+      "import": "./dist/plugin/stylex.js"
     }
   },
   "scripts": {

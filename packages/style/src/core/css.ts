@@ -13,6 +13,9 @@ interface Chunk {
   css: string;
   filename: string;
   order: number | undefined;
+  tag: string | undefined;
+  /** lightningcss output, computed once per chunk. */
+  normalized?: string;
 }
 
 export interface StyleSheetOptions {
@@ -24,6 +27,8 @@ export interface AddOptions {
   filename?: string;
   /** A fixed cascade position for every rule in the CSS, such as a StyleX priority. */
   order?: number;
+  /** Marks warnings from this CSS with the front end that added it. */
+  tag?: string;
 }
 
 type Node =
@@ -235,7 +240,9 @@ export class StyleSheet {
 
   /** Adds or replaces the CSS stored under `id`. */
   set(id: string, css: string, options: AddOptions = {}) {
-    this.chunks.set(id, { css, filename: options.filename ?? id, order: options.order });
+    const existing = this.chunks.get(id);
+    if (existing?.css === css && existing.order === options.order) return;
+    this.chunks.set(id, { css, filename: options.filename ?? id, order: options.order, tag: options.tag });
     this.built = undefined;
   }
 
@@ -257,12 +264,18 @@ export class StyleSheet {
     if (this.built !== undefined) return this.built;
     const table: StyleTable = { classes: {}, root: [], initial: {}, noInherit: [] };
     const warnings = new Map<string, StyleWarning[]>();
+    const tags = new Map<string, string>();
     const warn = (className: string, warning: StyleWarning) => {
       const list = warnings.get(className) ?? [];
-      if (!list.some((existing) => existing.message === warning.message)) list.push({ ...warning, className });
+      const tag = tags.get(className) ?? currentTag();
+      if (!list.some((existing) => existing.message === warning.message)) {
+        list.push({ ...warning, className, ...(tag !== undefined && { tag }) });
+      }
       warnings.set(className, list);
     };
     let index = 0;
+    let tag: string | undefined;
+    const currentTag = () => tag;
     const visit = (list: Node[], when: Condition[], order: number | undefined) => {
       for (const node of list) {
         if (node.type === "at") {
@@ -308,19 +321,22 @@ export class StyleSheet {
               order: order ?? specificity(selector) * 1e6 + index,
             };
             (table.classes[target.className] ??= []).push(layer);
+            if (tag !== undefined) tags.set(target.className, tag);
           }
         }
       }
     };
     for (const chunk of this.chunks.values()) {
-      const code = transform({
+      chunk.normalized ??= transform({
         filename: chunk.filename,
         code: Buffer.from(chunk.css),
         targets: TARGETS,
         errorRecovery: true,
       }).code.toString();
-      visit(nodes(code), [], chunk.order);
+      tag = chunk.tag;
+      visit(nodes(chunk.normalized), [], chunk.order);
     }
+    tag = undefined;
     for (const [className, layers] of Object.entries(table.classes)) {
       for (const layer of layers) {
         const { warnings: found } = resolveStyle({ layers: [{ ...layer, when: [] }], table, active: () => true });

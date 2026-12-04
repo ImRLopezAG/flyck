@@ -117,7 +117,9 @@ export function classNamePlugin(context: PluginContext, shared: Shared, options:
         ...(options.textComponents && { textComponents: options.textComponents }),
       });
       const literal = [...literalClassNames(code)].flatMap((name) => shared.sheet.warningsFor(name));
-      warnFor((message) => this.warn(message), file, [...(result?.warnings ?? []), ...literal]);
+      // The StyleX front end reports its own warnings, naming the StyleX rule rather than a class hash.
+      const warnings = [...(result?.warnings ?? []), ...literal].filter((warning) => warning.tag !== "stylex");
+      warnFor((message) => this.warn(message), file, warnings);
       return result === null ? null : { code: result.code, map: result.map };
     },
     renderChunk(code) {

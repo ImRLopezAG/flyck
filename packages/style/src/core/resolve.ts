@@ -1,6 +1,6 @@
 import { mapDeclarations } from "./map";
 import type { Condition, Declaration, Layer, NativeStyle, ResolveEnv, StyleTable, StyleWarning } from "./types";
-import { substituteVars, varNames } from "./values";
+import { substituteVars } from "./values";
 
 export type RootTable = Pick<StyleTable, "root" | "initial" | "noInherit">;
 
@@ -63,7 +63,10 @@ export interface Dependencies {
   conditions: Condition[];
   /** It reads `env()`, such as the safe area. */
   env: boolean;
-  /** It reads a variable an ancestor's class can override. */
+  /**
+   * It reads a variable an ancestor's class can override, or one with no definition or fallback at build
+   * time, such as a StyleX token defined in a module not compiled yet.
+   */
   inherits: boolean;
   /** It sets a variable descendants can read. */
   provides: boolean;
@@ -95,9 +98,15 @@ export function dependencies(
   let env = false;
   let inherits = false;
   let provides = false;
+  const defined = (name: string) =>
+    name in table.initial ||
+    table.root.some((layer) => layer.decls.some(([property]) => property === name)) ||
+    layers.some((layer) => layer.decls.some(([property]) => property === name));
   const visit = (value: string) => {
     if (value.includes("env(")) env = true;
-    for (const name of varNames(value)) {
+    for (const match of value.matchAll(/var\(\s*(--[\w-]+)\s*(,?)/g)) {
+      const name = match[1]!;
+      if (match[2] === "" && !defined(name)) inherits = true;
       if (seen.has(name)) continue;
       seen.add(name);
       if (overridable.has(name)) inherits = true;

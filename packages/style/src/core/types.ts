@@ -98,6 +98,8 @@ export interface NativeStyle {
 /** Something a style uses that Nitro UI cannot render. */
 export interface StyleWarning {
   className?: string;
+  /** The front end whose CSS produced it, when the stylesheet was told. */
+  tag?: string;
   declaration: string;
   message: string;
 }
