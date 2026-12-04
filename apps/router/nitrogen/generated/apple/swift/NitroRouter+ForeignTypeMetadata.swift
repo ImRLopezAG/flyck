@@ -19,9 +19,23 @@ public func __nitro_NitroRouter_metadata_Callback_void(_ request: UInt) -> (Unsa
   return (unsafeBitCast(margelo.nitro.nitrorouter.swift_bridge.Callback_void.self as Any.Type, to: UnsafeRawPointer.self), 0)
 }
 
+/// Exported copy of `$sSo7margeloO5nitroO0037CallbackCBoolVoid_HdFCfaHmaBagEgxsHbgVMa`, the type metadata accessor of `margelo.nitro.Callback<((CBool) -> Void)>`.
+@_silgen_name("nitro_NitroRouter_metadata_Callback_void_bool")
+public func __nitro_NitroRouter_metadata_Callback_void_bool(_ request: UInt) -> (UnsafeRawPointer, UInt) {
+  // Imported C++ records' metadata is always complete (MetadataState::Complete).
+  return (unsafeBitCast(margelo.nitro.nitrorouter.swift_bridge.Callback_void_bool.self as Any.Type, to: UnsafeRawPointer.self), 0)
+}
+
 /// Exported copy of `$sSo7margeloO5nitroO0039CallbackCDoubleVoid_kiFBgaBoaFagChHsicgVMa`, the type metadata accessor of `margelo.nitro.Callback<((CDouble) -> Void)>`.
 @_silgen_name("nitro_NitroRouter_metadata_Callback_void_double")
 public func __nitro_NitroRouter_metadata_Callback_void_double(_ request: UInt) -> (UnsafeRawPointer, UInt) {
   // Imported C++ records' metadata is always complete (MetadataState::Complete).
   return (unsafeBitCast(margelo.nitro.nitrorouter.swift_bridge.Callback_void_double.self as Any.Type, to: UnsafeRawPointer.self), 0)
+}
+
+/// Exported copy of `$sSo7margeloO5nitroO0071Callback__cxxLRef__cxxConstswiftStringVoid_ixBFqaCEaaBfgEqqbBJclakEjadgVMa`, the type metadata accessor of `margelo.nitro.Callback<((__cxxLRef<__cxxConst<swift.String>>) -> Void)>`.
+@_silgen_name("nitro_NitroRouter_metadata_Callback_void_swift__String")
+public func __nitro_NitroRouter_metadata_Callback_void_swift__String(_ request: UInt) -> (UnsafeRawPointer, UInt) {
+  // Imported C++ records' metadata is always complete (MetadataState::Complete).
+  return (unsafeBitCast(margelo.nitro.nitrorouter.swift_bridge.Callback_void_swift__String.self as Any.Type, to: UnsafeRawPointer.self), 0)
 }

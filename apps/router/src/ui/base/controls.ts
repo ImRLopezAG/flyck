@@ -6,6 +6,14 @@ import type {
   ControlContextMenu,
   ControlMenuAction,
   ControlSegmented,
+  ControlSwitch,
+  ControlSlider,
+  ControlPicker,
+  ControlDatePicker,
+  ControlProgress,
+  ControlTextField,
+  ControlSearchBar,
+  ControlBottomSheet,
 } from "../../specs/Controls.nitro";
 
 /** Props of the native button behind `Button`, `IconButton` and `Menu`. */
@@ -42,11 +50,90 @@ export interface NativeSegmentedProps extends SharedViewProps {
   onChange: (index: number) => void;
 }
 
+/** Props of the native views behind the value controls; each is the native property of the same name. */
+export interface NativeSwitchProps extends SharedViewProps {
+  value: boolean;
+  title: string;
+  disabled: boolean;
+  tintColor: number;
+  onChange: (value: boolean) => void;
+}
+
+export interface NativeSliderProps extends SharedViewProps {
+  value: number;
+  minimum: number;
+  maximum: number;
+  step: number;
+  disabled: boolean;
+  tintColor: number;
+  onChange: (value: number) => void;
+}
+
+export interface NativePickerProps extends SharedViewProps {
+  title: string;
+  options: string[];
+  selectedIndex: number;
+  disabled: boolean;
+  tintColor: number;
+  onChange: (index: number) => void;
+}
+
+export interface NativeDatePickerProps extends SharedViewProps {
+  value: number;
+  mode: string;
+  minimum: number;
+  maximum: number;
+  pickerStyle: string;
+  disabled: boolean;
+  tintColor: number;
+  onChange: (value: number) => void;
+}
+
+export interface NativeProgressProps extends SharedViewProps {
+  progress: number;
+  variant: string;
+  tintColor: number;
+}
+
+export interface NativeTextFieldProps extends SharedViewProps {
+  value: string;
+  placeholder: string;
+  secure: boolean;
+  disabled: boolean;
+  keyboardType: string;
+  tintColor: number;
+  onChangeText: (text: string) => void;
+  onSubmit: (text: string) => void;
+}
+
+export interface NativeSearchBarProps extends SharedViewProps {
+  value: string;
+  placeholder: string;
+  docked: boolean;
+  tintColor: number;
+  onChangeText: (text: string) => void;
+  onSubmit: (text: string) => void;
+}
+
+export interface NativeBottomSheetProps extends SharedViewProps {
+  open: boolean;
+  detents: string[];
+  onDismiss: () => void;
+}
+
 declare module "nitro-ui-renderer" {
   interface ViewDefinitionMap {
     NitroRouterButton: { view: ControlButton; props: NativeButtonProps };
     NitroRouterContextMenu: { view: ControlContextMenu; props: NativeContextMenuProps };
     NitroRouterSegmented: { view: ControlSegmented; props: NativeSegmentedProps };
+    NitroRouterSwitch: { view: ControlSwitch; props: NativeSwitchProps };
+    NitroRouterSlider: { view: ControlSlider; props: NativeSliderProps };
+    NitroRouterPicker: { view: ControlPicker; props: NativePickerProps };
+    NitroRouterDatePicker: { view: ControlDatePicker; props: NativeDatePickerProps };
+    NitroRouterProgress: { view: ControlProgress; props: NativeProgressProps };
+    NitroRouterTextField: { view: ControlTextField; props: NativeTextFieldProps };
+    NitroRouterSearchBar: { view: ControlSearchBar; props: NativeSearchBarProps };
+    NitroRouterBottomSheet: { view: ControlBottomSheet; props: NativeBottomSheetProps };
   }
 }
 
@@ -104,4 +191,75 @@ export const NativeSegmented = registerView(
     ...viewPropsSetters,
     ...setters<NativeSegmentedProps>(["segments", "selectedIndex", "disabled", "tintColor", "onChange"]),
   } as never,
+);
+
+export const NativeSwitch = registerView("NitroRouterSwitch", () => create<ControlSwitch>("ControlSwitch"), {
+  ...viewPropsSetters,
+  ...setters<NativeSwitchProps>(["value", "title", "disabled", "tintColor", "onChange"]),
+} as never);
+
+export const NativeSlider = registerView("NitroRouterSlider", () => create<ControlSlider>("ControlSlider"), {
+  ...viewPropsSetters,
+  ...setters<NativeSliderProps>(["value", "minimum", "maximum", "step", "disabled", "tintColor", "onChange"]),
+} as never);
+
+export const NativePicker = registerView("NitroRouterPicker", () => create<ControlPicker>("ControlPicker"), {
+  ...viewPropsSetters,
+  ...setters<NativePickerProps>(["title", "options", "selectedIndex", "disabled", "tintColor", "onChange"]),
+} as never);
+
+export const NativeDatePicker = registerView(
+  "NitroRouterDatePicker",
+  () => create<ControlDatePicker>("ControlDatePicker"),
+  {
+    ...viewPropsSetters,
+    ...setters<NativeDatePickerProps>([
+      "value",
+      "mode",
+      "minimum",
+      "maximum",
+      "pickerStyle",
+      "disabled",
+      "tintColor",
+      "onChange",
+    ]),
+  } as never,
+);
+
+export const NativeProgress = registerView("NitroRouterProgress", () => create<ControlProgress>("ControlProgress"), {
+  ...viewPropsSetters,
+  ...setters<NativeProgressProps>(["progress", "variant", "tintColor"]),
+} as never);
+
+export const NativeTextField = registerView(
+  "NitroRouterTextField",
+  () => create<ControlTextField>("ControlTextField"),
+  {
+    ...viewPropsSetters,
+    ...setters<NativeTextFieldProps>([
+      "value",
+      "placeholder",
+      "secure",
+      "disabled",
+      "keyboardType",
+      "tintColor",
+      "onChangeText",
+      "onSubmit",
+    ]),
+  } as never,
+);
+
+export const NativeSearchBar = registerView(
+  "NitroRouterSearchBar",
+  () => create<ControlSearchBar>("ControlSearchBar"),
+  {
+    ...viewPropsSetters,
+    ...setters<NativeSearchBarProps>(["value", "placeholder", "docked", "tintColor", "onChangeText", "onSubmit"]),
+  } as never,
+);
+
+export const NativeBottomSheet = registerView(
+  "NitroRouterBottomSheet",
+  () => create<ControlBottomSheet>("ControlBottomSheet"),
+  { ...viewPropsSetters, ...setters<NativeBottomSheetProps>(["open", "detents", "onDismiss"]) } as never,
 );

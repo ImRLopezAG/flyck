@@ -14,6 +14,17 @@
 #include <NitroRouter/private/JCallback_void_double.hpp>
 #include <NitroRouter/private/JHybridControlContextMenuSpec.hpp>
 #include <NitroRouter/private/JHybridControlSegmentedSpec.hpp>
+#include <NitroRouter/private/JHybridControlSwitchSpec.hpp>
+#include <NitroRouter/private/JCallback_void_bool.hpp>
+#include <NitroRouter/private/JHybridControlSliderSpec.hpp>
+#include <NitroRouter/private/JHybridControlPickerSpec.hpp>
+#include <NitroRouter/private/JHybridControlDatePickerSpec.hpp>
+#include <NitroRouter/private/JHybridControlProgressSpec.hpp>
+#include <NitroRouter/private/JHybridControlTextFieldSpec.hpp>
+#include <NitroRouter/private/JCallback_void_std__string.hpp>
+#include <NitroRouter/private/JHybridControlSearchBarSpec.hpp>
+#include <NitroRouter/private/JHybridControlBottomSheetSpec.hpp>
+#include <NitroRouter/private/JHybridControlDialogsSpec.hpp>
 #include <NitroRouter/private/JHybridHostingProbeSpec.hpp>
 #include <NitroRouter/private/JHybridIncomingUrlsSpec.hpp>
 #include <NitroRouter/private/JCallback_void_IncomingUrl.hpp>
@@ -30,6 +41,17 @@ namespace margelo::nitro::nitrorouter {
     margelo::nitro::nitrorouter::JCallback_void_double::registerNatives();
     margelo::nitro::nitrorouter::JHybridControlContextMenuSpec::CxxPart::registerNatives();
     margelo::nitro::nitrorouter::JHybridControlSegmentedSpec::CxxPart::registerNatives();
+    margelo::nitro::nitrorouter::JHybridControlSwitchSpec::CxxPart::registerNatives();
+    margelo::nitro::nitrorouter::JCallback_void_bool::registerNatives();
+    margelo::nitro::nitrorouter::JHybridControlSliderSpec::CxxPart::registerNatives();
+    margelo::nitro::nitrorouter::JHybridControlPickerSpec::CxxPart::registerNatives();
+    margelo::nitro::nitrorouter::JHybridControlDatePickerSpec::CxxPart::registerNatives();
+    margelo::nitro::nitrorouter::JHybridControlProgressSpec::CxxPart::registerNatives();
+    margelo::nitro::nitrorouter::JHybridControlTextFieldSpec::CxxPart::registerNatives();
+    margelo::nitro::nitrorouter::JCallback_void_std__string::registerNatives();
+    margelo::nitro::nitrorouter::JHybridControlSearchBarSpec::CxxPart::registerNatives();
+    margelo::nitro::nitrorouter::JHybridControlBottomSheetSpec::CxxPart::registerNatives();
+    margelo::nitro::nitrorouter::JHybridControlDialogsSpec::CxxPart::registerNatives();
     margelo::nitro::nitrorouter::JHybridHostingProbeSpec::CxxPart::registerNatives();
     margelo::nitro::nitrorouter::JHybridIncomingUrlsSpec::CxxPart::registerNatives();
     margelo::nitro::nitrorouter::JCallback_void_IncomingUrl::registerNatives();
@@ -41,6 +63,15 @@ namespace margelo::nitro::nitrorouter {
     HybridClassRegistry::registerHybridClass("nitrorouter.ControlButton", JHybridControlButtonSpec::Class::get());
     HybridClassRegistry::registerHybridClass("nitrorouter.ControlContextMenu", JHybridControlContextMenuSpec::Class::get());
     HybridClassRegistry::registerHybridClass("nitrorouter.ControlSegmented", JHybridControlSegmentedSpec::Class::get());
+    HybridClassRegistry::registerHybridClass("nitrorouter.ControlSwitch", JHybridControlSwitchSpec::Class::get());
+    HybridClassRegistry::registerHybridClass("nitrorouter.ControlSlider", JHybridControlSliderSpec::Class::get());
+    HybridClassRegistry::registerHybridClass("nitrorouter.ControlPicker", JHybridControlPickerSpec::Class::get());
+    HybridClassRegistry::registerHybridClass("nitrorouter.ControlDatePicker", JHybridControlDatePickerSpec::Class::get());
+    HybridClassRegistry::registerHybridClass("nitrorouter.ControlProgress", JHybridControlProgressSpec::Class::get());
+    HybridClassRegistry::registerHybridClass("nitrorouter.ControlTextField", JHybridControlTextFieldSpec::Class::get());
+    HybridClassRegistry::registerHybridClass("nitrorouter.ControlSearchBar", JHybridControlSearchBarSpec::Class::get());
+    HybridClassRegistry::registerHybridClass("nitrorouter.ControlBottomSheet", JHybridControlBottomSheetSpec::Class::get());
+    HybridClassRegistry::registerHybridClass("nitrorouter.ControlDialogs", JHybridControlDialogsSpec::Class::get());
     HybridClassRegistry::registerHybridClass("nitrorouter.HostingProbe", JHybridHostingProbeSpec::Class::get());
     HybridClassRegistry::registerHybridClass("nitrorouter.IncomingUrls", JHybridIncomingUrlsSpec::Class::get());
     HybridClassRegistry::registerHybridClass("nitrorouter.NavigationState", JHybridNavigationStateSpec::Class::get());

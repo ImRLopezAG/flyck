@@ -1,0 +1,607 @@
+package com.margelo.nitro.nitrorouter
+
+import android.app.DatePickerDialog
+import android.app.TimePickerDialog
+import android.content.Context
+import android.content.res.ColorStateList
+import android.text.Editable
+import android.text.InputType
+import android.text.TextWatcher
+import android.text.format.DateFormat
+import android.view.ContextThemeWrapper
+import android.view.View
+import android.view.ViewGroup
+import android.view.inputmethod.EditorInfo
+import android.widget.FrameLayout
+import com.google.android.material.bottomsheet.BottomSheetDialog
+import com.google.android.material.button.MaterialButton
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import com.google.android.material.loadingindicator.LoadingIndicator
+import com.google.android.material.materialswitch.MaterialSwitch
+import com.google.android.material.progressindicator.CircularProgressIndicator
+import com.google.android.material.progressindicator.LinearProgressIndicator
+import com.google.android.material.slider.Slider
+import com.google.android.material.textfield.MaterialAutoCompleteTextView
+import com.google.android.material.textfield.TextInputEditText
+import com.google.android.material.textfield.TextInputLayout
+import com.margelo.nitro.core.Callback
+import com.margelo.nitro.core.callSync
+import com.margelo.nitro.renderer.AndroidHost
+import com.margelo.nitro.renderer.NativeView
+import com.margelo.nitro.renderer.NitroViewGroup
+import com.margelo.nitro.renderer.ViewOperations
+import com.margelo.nitro.renderer.ViewState
+import java.util.Calendar
+import kotlin.math.roundToInt
+
+private val materialContext: Context
+  get() = ContextThemeWrapper(AndroidHost.context, com.google.android.material.R.style.Theme_Material3_DayNight)
+
+/** The Activity under Material 3, for dialogs and sheets. */
+private val materialActivity: Context
+  get() = ContextThemeWrapper(AndroidHost.activity, com.google.android.material.R.style.Theme_Material3_DayNight)
+
+private fun Context.dp(value: Float) = (value * resources.displayMetrics.density).roundToInt()
+
+/** A MaterialSwitch sized by Yoga. */
+class HybridControlSwitch
+private constructor(private val hosted: HostedContent, private val control: MaterialSwitch) :
+  HybridControlSwitchSpec(), NativeView, ViewOperations by hosted.state {
+  override val nativeState: ViewState = hosted.state
+  private var applying = false
+
+  init {
+    nativeState.bind(this)
+    control.setOnCheckedChangeListener { _, checked ->
+      if (applying) return@setOnCheckedChangeListener
+      // Controlled: the switch shows what JavaScript says, so it goes back until the prop arrives.
+      applying = true
+      control.isChecked = value
+      applying = false
+      onChange?.callSync(checked)
+    }
+    hosted.host(control)
+  }
+
+  override var value: Boolean = false
+    set(next) { field = next; applying = true; control.isChecked = next; applying = false }
+  override var title: String = ""
+    set(next) { field = next; control.contentDescription = next }
+  override var disabled: Boolean = false
+    set(next) { field = next; control.isEnabled = !next }
+  override var tintColor: Double = -1.0
+    set(next) {
+      field = next
+      themeTint(next)?.let { tint ->
+        val checked = intArrayOf(android.R.attr.state_checked)
+        control.trackTintList = ColorStateList(arrayOf(checked, intArrayOf()), intArrayOf(tint, control.trackTintList?.defaultColor ?: 0))
+      }
+    }
+  override var onChange: Callback<(value: Boolean) -> Unit>? = null
+
+  override fun afterUpdate() { nativeState.afterUpdate() }
+
+  companion object : HybridControlSwitchSpec.Companion {
+    override fun constructor(): HybridControlSwitch = HybridControlSwitch(HostedContent(), MaterialSwitch(materialContext))
+  }
+}
+
+/** A Material Slider sized by Yoga. */
+class HybridControlSlider
+private constructor(private val hosted: HostedContent, private val control: Slider) :
+  HybridControlSliderSpec(), NativeView, ViewOperations by hosted.state {
+  override val nativeState: ViewState = hosted.state
+  private var applying = false
+
+  init {
+    nativeState.bind(this)
+    control.addOnChangeListener { _, next, fromUser ->
+      if (fromUser && !applying) onChange?.callSync(next.toDouble())
+    }
+    hosted.host(control)
+  }
+
+  private var needsUpdate = true
+  override var value: Double = 0.0
+    set(next) { field = next; needsUpdate = true }
+  override var minimum: Double = 0.0
+    set(next) { field = next; needsUpdate = true }
+  override var maximum: Double = 1.0
+    set(next) { field = next; needsUpdate = true }
+  override var step: Double = 0.0
+    set(next) { field = next; needsUpdate = true }
+  override var disabled: Boolean = false
+    set(next) { field = next; control.isEnabled = !next }
+  override var tintColor: Double = -1.0
+    set(next) {
+      field = next
+      themeTint(next)?.let { tint ->
+        control.trackActiveTintList = ColorStateList.valueOf(tint)
+        control.thumbTintList = ColorStateList.valueOf(tint)
+      }
+    }
+  override var onChange: Callback<(value: Double) -> Unit>? = null
+
+  override fun afterUpdate() {
+    nativeState.afterUpdate()
+    if (!needsUpdate) return
+    needsUpdate = false
+    applying = true
+    // Slider throws on a value off its range or step, so set the range first and snap the value.
+    val to = maximum.coerceAtLeast(minimum + 1e-6)
+    control.valueFrom = minimum.toFloat()
+    control.valueTo = to.toFloat()
+    val range = to - minimum
+    control.stepSize = if (step > 0 && (range / step) % 1.0 < 1e-6) step.toFloat() else 0f
+    var snapped = value.coerceIn(minimum, to)
+    if (control.stepSize > 0) snapped = minimum + ((snapped - minimum) / step).roundToInt() * step
+    control.value = snapped.toFloat()
+    applying = false
+  }
+
+  companion object : HybridControlSliderSpec.Companion {
+    override fun constructor(): HybridControlSlider = HybridControlSlider(HostedContent(), Slider(materialContext))
+  }
+}
+
+/** An exposed dropdown menu: an outlined field whose menu picks one option. */
+class HybridControlPicker
+private constructor(
+  private val hosted: HostedContent,
+  private val layout: TextInputLayout,
+  private val field: MaterialAutoCompleteTextView,
+) : HybridControlPickerSpec(), NativeView, ViewOperations by hosted.state {
+  override val nativeState: ViewState = hosted.state
+
+  init {
+    nativeState.bind(this)
+    field.inputType = InputType.TYPE_NULL
+    field.setOnItemClickListener { _, _, position, _ ->
+      // Controlled: the field shows what JavaScript says, so it goes back until the prop arrives.
+      needsUpdate = true
+      afterUpdate()
+      onChange?.callSync(position.toDouble())
+    }
+    layout.addView(field, android.widget.LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+    layout.endIconMode = TextInputLayout.END_ICON_DROPDOWN_MENU
+    hosted.host(layout)
+  }
+
+  private var needsUpdate = true
+  override var title: String = ""
+    set(next) { field = next; needsUpdate = true }
+  override var options: Array<String> = emptyArray()
+    set(next) { field = next; needsUpdate = true }
+  override var selectedIndex: Double = 0.0
+    set(next) { field = next; needsUpdate = true }
+  override var disabled: Boolean = false
+    set(next) { field = next; needsUpdate = true }
+  override var tintColor: Double = -1.0
+    set(next) { field = next; needsUpdate = true }
+  override var onChange: Callback<(index: Double) -> Unit>? = null
+
+  override fun afterUpdate() {
+    nativeState.afterUpdate()
+    if (!needsUpdate) return
+    needsUpdate = false
+    layout.hint = title.ifEmpty { null }
+    field.setSimpleItems(options)
+    val index = selectedIndex.toInt()
+    field.setText(options.getOrNull(index) ?: "", false)
+    layout.isEnabled = !disabled
+    themeTint(tintColor)?.let { layout.boxStrokeColor = it; layout.hintTextColor = ColorStateList.valueOf(it) }
+    hosted.invalidate()
+  }
+
+  companion object : HybridControlPickerSpec.Companion {
+    override fun constructor(): HybridControlPicker {
+      val context = materialContext
+      val layout = TextInputLayout(context, null, com.google.android.material.R.attr.textInputOutlinedExposedDropdownMenuStyle)
+      return HybridControlPicker(HostedContent(), layout, MaterialAutoCompleteTextView(layout.context))
+    }
+  }
+}
+
+/** A field showing the date or time; tapping it opens Android's date and then time dialogs. */
+class HybridControlDatePicker
+private constructor(private val hosted: HostedContent, private val button: MaterialButton) :
+  HybridControlDatePickerSpec(), NativeView, ViewOperations by hosted.state {
+  override val nativeState: ViewState = hosted.state
+
+  init {
+    nativeState.bind(this)
+    button.setOnClickListener { pick() }
+    hosted.host(button)
+  }
+
+  private var needsUpdate = true
+  override var value: Double = 0.0
+    set(next) { field = next; needsUpdate = true }
+  override var mode: String = "date"
+    set(next) { field = next; needsUpdate = true }
+  override var minimum: Double = Double.NaN
+  override var maximum: Double = Double.NaN
+  override var pickerStyle: String = "compact"
+  override var disabled: Boolean = false
+    set(next) { field = next; button.isEnabled = !next }
+  override var tintColor: Double = -1.0
+    set(next) { field = next; themeTint(next)?.let { button.setTextColor(it) } }
+  override var onChange: Callback<(value: Double) -> Unit>? = null
+
+  override fun afterUpdate() {
+    nativeState.afterUpdate()
+    if (!needsUpdate) return
+    needsUpdate = false
+    val context = button.context
+    val date = java.util.Date(value.toLong())
+    val day = DateFormat.getMediumDateFormat(context).format(date)
+    val time = DateFormat.getTimeFormat(context).format(date)
+    button.text = when (mode) {
+      "time" -> time
+      "datetime" -> "$day  $time"
+      else -> day
+    }
+    hosted.invalidate()
+  }
+
+  private fun pick() {
+    val calendar = Calendar.getInstance().apply { timeInMillis = value.toLong() }
+    val context = materialActivity
+    fun pickTime() {
+      TimePickerDialog(context, { _, hour, minute ->
+        calendar.set(Calendar.HOUR_OF_DAY, hour)
+        calendar.set(Calendar.MINUTE, minute)
+        onChange?.callSync(calendar.timeInMillis.toDouble())
+      }, calendar.get(Calendar.HOUR_OF_DAY), calendar.get(Calendar.MINUTE), DateFormat.is24HourFormat(context)).show()
+    }
+    if (mode == "time") return pickTime()
+    val dialog = DatePickerDialog(context, { _, year, month, dayOfMonth ->
+      calendar.set(year, month, dayOfMonth)
+      if (mode == "datetime") pickTime() else onChange?.callSync(calendar.timeInMillis.toDouble())
+    }, calendar.get(Calendar.YEAR), calendar.get(Calendar.MONTH), calendar.get(Calendar.DAY_OF_MONTH))
+    if (!minimum.isNaN()) dialog.datePicker.minDate = minimum.toLong()
+    if (!maximum.isNaN()) dialog.datePicker.maxDate = maximum.toLong()
+    dialog.show()
+  }
+
+  companion object : HybridControlDatePickerSpec.Companion {
+    override fun constructor(): HybridControlDatePicker = HybridControlDatePicker(
+      HostedContent(),
+      MaterialButton(materialContext, null, com.google.android.material.R.attr.materialButtonOutlinedStyle),
+    )
+  }
+}
+
+/** Material's linear and circular progress indicators, and its LoadingIndicator. */
+class HybridControlProgress
+private constructor(private val hosted: HostedContent) :
+  HybridControlProgressSpec(), NativeView, ViewOperations by hosted.state {
+  override val nativeState: ViewState = hosted.state
+  private var shownKind = ""
+
+  init { nativeState.bind(this) }
+
+  private var needsUpdate = true
+  override var progress: Double = -1.0
+    set(next) { field = next; needsUpdate = true }
+  override var variant: String = ""
+    set(next) { field = next; needsUpdate = true }
+  override var tintColor: Double = -1.0
+    set(next) { field = next; needsUpdate = true }
+
+  override fun afterUpdate() {
+    nativeState.afterUpdate()
+    if (!needsUpdate) return
+    needsUpdate = false
+    val kind = variant.ifEmpty { if (progress >= 0) "linear" else "circular" }
+    val context = materialContext
+    val tint = themeTint(tintColor)
+    if (kind != shownKind) {
+      shownKind = kind
+      hosted.host(
+        when (kind) {
+          "loading" -> LoadingIndicator(context)
+          "linear" -> LinearProgressIndicator(context)
+          else -> CircularProgressIndicator(context)
+        },
+      )
+    }
+    val view = (hosted.container.getChildAt(0))
+    when (view) {
+      is LoadingIndicator -> tint?.let { view.setIndicatorColor(it) }
+      is com.google.android.material.progressindicator.BaseProgressIndicator<*> -> {
+        // Changing indeterminate needs the indicator hidden.
+        val indeterminate = progress < 0
+        if (view.isIndeterminate != indeterminate) {
+          view.visibility = View.INVISIBLE
+          view.isIndeterminate = indeterminate
+          view.visibility = View.VISIBLE
+        }
+        if (!indeterminate) view.setProgressCompat((progress.coerceIn(0.0, 1.0) * 100).roundToInt(), true)
+        tint?.let { view.setIndicatorColor(it) }
+      }
+    }
+    view.contentDescription = if (progress >= 0) "${(progress * 100).roundToInt()}%" else null
+  }
+
+  companion object : HybridControlProgressSpec.Companion {
+    override fun constructor(): HybridControlProgress = HybridControlProgress(HostedContent())
+  }
+}
+
+/** Reports text edits and the keyboard's action key. */
+private fun watch(field: android.widget.EditText, changed: (String) -> Unit, submit: (String) -> Unit, applying: () -> Boolean) {
+  field.addTextChangedListener(object : TextWatcher {
+    override fun beforeTextChanged(text: CharSequence?, start: Int, count: Int, after: Int) = Unit
+    override fun onTextChanged(text: CharSequence?, start: Int, before: Int, count: Int) = Unit
+    override fun afterTextChanged(text: Editable?) { if (!applying()) changed(text?.toString() ?: "") }
+  })
+  field.setOnEditorActionListener { view, action, _ ->
+    if (action == EditorInfo.IME_ACTION_DONE || action == EditorInfo.IME_ACTION_SEARCH) {
+      submit(view.text?.toString() ?: "")
+    }
+    false
+  }
+}
+
+/** A Material outlined TextInputLayout; `secure` hides the text and adds the show-password toggle. */
+class HybridControlTextField
+private constructor(
+  private val hosted: HostedContent,
+  private val layout: TextInputLayout,
+  private val field: TextInputEditText,
+) : HybridControlTextFieldSpec(), NativeView, ViewOperations by hosted.state {
+  override val nativeState: ViewState = hosted.state
+  private var applying = false
+
+  init {
+    nativeState.bind(this)
+    layout.addView(field, android.widget.LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+    field.imeOptions = EditorInfo.IME_ACTION_DONE
+    field.isSingleLine = true
+    watch(field, { onChangeText?.callSync(it) }, { onSubmit?.callSync(it) }) { applying }
+    hosted.host(layout)
+  }
+
+  private var needsUpdate = true
+  override var value: String = ""
+    set(next) {
+      field = next
+      if (this.field.text?.toString() != next) { applying = true; this.field.setText(next); this.field.setSelection(next.length); applying = false }
+    }
+  override var placeholder: String = ""
+    set(next) { field = next; layout.hint = next.ifEmpty { null } }
+  override var secure: Boolean = false
+    set(next) { field = next; needsUpdate = true }
+  override var disabled: Boolean = false
+    set(next) { field = next; layout.isEnabled = !next }
+  override var keyboardType: String = "default"
+    set(next) { field = next; needsUpdate = true }
+  override var tintColor: Double = -1.0
+    set(next) { field = next; themeTint(next)?.let { layout.boxStrokeColor = it; layout.hintTextColor = ColorStateList.valueOf(it) } }
+  override var onChangeText: Callback<(text: String) -> Unit>? = null
+  override var onSubmit: Callback<(text: String) -> Unit>? = null
+
+  override fun afterUpdate() {
+    nativeState.afterUpdate()
+    if (!needsUpdate) return
+    needsUpdate = false
+    val type = when (keyboardType) {
+      "email" -> InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS
+      "number" -> InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL
+      "phone" -> InputType.TYPE_CLASS_PHONE
+      "url" -> InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_URI
+      else -> InputType.TYPE_CLASS_TEXT
+    }
+    field.inputType = if (secure) InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD else type
+    layout.endIconMode = if (secure) TextInputLayout.END_ICON_PASSWORD_TOGGLE else TextInputLayout.END_ICON_NONE
+    hosted.invalidate()
+  }
+
+  companion object : HybridControlTextFieldSpec.Companion {
+    override fun constructor(): HybridControlTextField {
+      val layout = TextInputLayout(materialContext, null, com.google.android.material.R.attr.textInputOutlinedStyle)
+      return HybridControlTextField(HostedContent(), layout, TextInputEditText(layout.context))
+    }
+  }
+}
+
+/**
+ * A Material 3 search field: a full-width pill like SearchBar, or with `docked` the docked
+ * search bar's outlined field, at most 360dp wide and anchored in place.
+ */
+class HybridControlSearchBar
+private constructor(
+  private val hosted: HostedContent,
+  private val layout: TextInputLayout,
+  private val field: TextInputEditText,
+) : HybridControlSearchBarSpec(), NativeView, ViewOperations by hosted.state {
+  override val nativeState: ViewState = hosted.state
+  private var applying = false
+
+  init {
+    nativeState.bind(this)
+    layout.addView(field, android.widget.LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+    field.imeOptions = EditorInfo.IME_ACTION_SEARCH
+    field.isSingleLine = true
+    field.inputType = InputType.TYPE_CLASS_TEXT
+    layout.startIconDrawable = layout.context.getDrawable(android.R.drawable.ic_menu_search)
+    layout.endIconMode = TextInputLayout.END_ICON_CLEAR_TEXT
+    layout.isHintEnabled = false
+    watch(field, { onChangeText?.callSync(it) }, { onSubmit?.callSync(it) }) { applying }
+    hosted.host(layout)
+  }
+
+  private var needsUpdate = true
+  override var value: String = ""
+    set(next) {
+      field = next
+      if (this.field.text?.toString() != next) { applying = true; this.field.setText(next); applying = false }
+    }
+  override var placeholder: String = ""
+    set(next) { field = next; this.field.hint = next }
+  override var docked: Boolean = false
+    set(next) { field = next; needsUpdate = true }
+  override var tintColor: Double = -1.0
+    set(next) { field = next; needsUpdate = true }
+  override var onChangeText: Callback<(text: String) -> Unit>? = null
+  override var onSubmit: Callback<(text: String) -> Unit>? = null
+
+  override fun afterUpdate() {
+    nativeState.afterUpdate()
+    if (!needsUpdate) return
+    needsUpdate = false
+    val context = layout.context
+    val radius = context.dp(28f).toFloat()
+    layout.setBoxCornerRadii(radius, radius, radius, radius)
+    val typed = android.util.TypedValue()
+    fun color(id: Int) = if (context.theme.resolveAttribute(id, typed, true)) typed.data else 0
+    if (docked) {
+      // The docked bar: an outlined field that keeps its place and width.
+      layout.boxBackgroundMode = TextInputLayout.BOX_BACKGROUND_OUTLINE
+      layout.boxStrokeColor = themeTint(tintColor) ?: color(com.google.android.material.R.attr.colorOutline)
+      layout.boxBackgroundColor = color(com.google.android.material.R.attr.colorSurface)
+      layout.contentDescription = "docked search bar"
+    } else {
+      layout.boxBackgroundMode = TextInputLayout.BOX_BACKGROUND_FILLED
+      layout.boxBackgroundColor = color(com.google.android.material.R.attr.colorSurfaceContainerHigh)
+      layout.boxStrokeWidth = 0
+      layout.boxStrokeWidthFocused = 0
+      layout.contentDescription = "search bar"
+    }
+    // The docked bar is at most 360dp wide, as Material 3 specifies.
+    val params = layout.layoutParams as FrameLayout.LayoutParams
+    params.width = if (docked) context.dp(360f) else ViewGroup.LayoutParams.MATCH_PARENT
+    layout.layoutParams = params
+    hosted.invalidate()
+  }
+
+  companion object : HybridControlSearchBarSpec.Companion {
+    override fun constructor(): HybridControlSearchBar {
+      val layout = TextInputLayout(materialContext, null, com.google.android.material.R.attr.textInputFilledStyle)
+      return HybridControlSearchBar(HostedContent(), layout, TextInputEditText(layout.context))
+    }
+  }
+}
+
+/** Shows its children in a BottomSheetDialog while `open`; the view returns to its place, hidden, when it closes. */
+class HybridControlBottomSheet
+private constructor(override val nativeState: ViewState) :
+  HybridControlBottomSheetSpec(), NativeView, ViewOperations by nativeState {
+  private var dialog: BottomSheetDialog? = null
+  private var home: ViewGroup? = null
+
+  init {
+    nativeState.bind(this)
+    nativeState.view.visibility = View.GONE
+  }
+
+  override var open: Boolean = false
+  override var detents: Array<String> = emptyArray()
+  override var onDismiss: Callback<() -> Unit>? = null
+
+  override fun afterUpdate() {
+    nativeState.afterUpdate()
+    if (open && dialog == null) present()
+    if (!open) dialog?.let { close(it, reporting = false) }
+  }
+
+  private fun present() {
+    val view = nativeState.view
+    home = view.parent as? ViewGroup
+    home?.removeView(view)
+    view.visibility = View.VISIBLE
+    val sheet = BottomSheetDialog(materialActivity)
+    // Sizes the content to its Yoga frame: the dialog would otherwise stretch it to the screen.
+    val frame = object : FrameLayout(sheet.context) {
+      override fun onMeasure(widthSpec: Int, heightSpec: Int) {
+        val unspecified = MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED)
+        view.measure(unspecified, unspecified)
+        setMeasuredDimension(MeasureSpec.getSize(widthSpec), view.measuredHeight + context.dp(24f))
+      }
+
+      override fun onLayout(changed: Boolean, l: Int, t: Int, r: Int, b: Int) {
+        view.layout(0, 0, view.measuredWidth, view.measuredHeight)
+      }
+    }
+    frame.addView(view)
+    sheet.setContentView(frame)
+    sheet.behavior.skipCollapsed = detents.isNotEmpty() && detents.all { it == "large" }
+    sheet.setOnDismissListener { if (dialog === sheet) close(sheet, reporting = true) }
+    dialog = sheet
+    sheet.show()
+  }
+
+  /** Puts the view back where the renderer placed it, and reports a dismissal the user made. */
+  private fun close(sheet: BottomSheetDialog, reporting: Boolean) {
+    dialog = null
+    if (sheet.isShowing) sheet.dismiss()
+    val view = nativeState.view
+    (view.parent as? ViewGroup)?.removeView(view)
+    view.visibility = View.GONE
+    home?.addView(view)
+    if (reporting) onDismiss?.callSync()
+  }
+
+  companion object : HybridControlBottomSheetSpec.Companion {
+    override fun constructor(): HybridControlBottomSheet =
+      HybridControlBottomSheet(ViewState(NitroViewGroup(AndroidHost.context)))
+  }
+}
+
+/** Material alert dialogs, and Material dialogs listing actions, reporting the chosen index once. */
+class HybridControlDialogs : HybridControlDialogsSpec() {
+  override fun show(
+    style: String,
+    title: String,
+    message: String,
+    actions: Array<ControlDialogAction>,
+    tintColor: Double,
+    onResult: Callback<(index: Double) -> Unit>,
+  ) {
+    AndroidHost.activity.runOnUiThread {
+      var reported = false
+      fun finish(index: Int) {
+        if (reported) return
+        reported = true
+        onResult.callSync(index.toDouble())
+      }
+      val builder = MaterialAlertDialogBuilder(materialActivity)
+      if (title.isNotEmpty()) builder.setTitle(title)
+      val all = if (actions.isEmpty()) arrayOf(ControlDialogAction("OK", "normal")) else actions
+      val cancel = all.indexOfFirst { it.role == "cancel" }
+      val listed = all.indices.filter { it != cancel }
+      if (style == "actionSheet" || listed.size > 2) {
+        // A dialog with actions: the actions as a list, a cancel action as the dialog's button.
+        // A message would replace the list, so it joins the title.
+        if (message.isNotEmpty()) builder.setTitle(listOf(title, message).filter { it.isNotEmpty() }.joinToString("\n"))
+        val labels = listed.map { index ->
+          val label = android.text.SpannableString(all[index].title)
+          if (all[index].role == "destructive") {
+            val typed = android.util.TypedValue()
+            val error = if (materialActivity.theme.resolveAttribute(androidx.appcompat.R.attr.colorError, typed, true)) typed.data else android.graphics.Color.RED
+            label.setSpan(android.text.style.ForegroundColorSpan(error), 0, label.length, 0)
+          }
+          label as CharSequence
+        }.toTypedArray()
+        builder.setItems(labels) { _, which -> finish(listed[which]) }
+      } else {
+        if (message.isNotEmpty()) builder.setMessage(message)
+        listed.getOrNull(0)?.let { index -> builder.setPositiveButton(all[index].title) { _, _ -> finish(index) } }
+        listed.getOrNull(1)?.let { index -> builder.setNeutralButton(all[index].title) { _, _ -> finish(index) } }
+      }
+      if (cancel >= 0) builder.setNegativeButton(all[cancel].title) { _, _ -> finish(cancel) }
+      builder.setOnDismissListener { finish(-1) }
+      val dialog = builder.show()
+      themeTint(tintColor)?.let { tint ->
+        for (which in intArrayOf(android.content.DialogInterface.BUTTON_POSITIVE, android.content.DialogInterface.BUTTON_NEUTRAL, android.content.DialogInterface.BUTTON_NEGATIVE)) {
+          dialog.getButton(which)?.setTextColor(tint)
+        }
+      }
+    }
+  }
+
+  companion object : HybridControlDialogsSpec.Companion {
+    override fun constructor() = HybridControlDialogs()
+  }
+}

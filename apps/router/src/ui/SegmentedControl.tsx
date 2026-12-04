@@ -33,5 +33,3 @@ export function SegmentedControl(props: SegmentedControlProps): ReactNode {
 
 /** {@link SegmentedControl} under its Compose name. */
 export const SegmentedButton = SegmentedControl;
-/** {@link SegmentedControl} under SwiftUI's name for a segmented picker. */
-export const Picker = SegmentedControl;

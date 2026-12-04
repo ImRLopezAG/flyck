@@ -15,6 +15,20 @@
         "language": "swift"
       }
     },
+    "ControlBottomSheet": {
+      "android": {
+        "implementation": {
+          "className": "HybridControlBottomSheet"
+        },
+        "language": "kotlin"
+      },
+      "apple": {
+        "implementation": {
+          "className": "HybridControlBottomSheet"
+        },
+        "language": "swift"
+      }
+    },
     "ControlButton": {
       "android": {
         "implementation": {
@@ -43,6 +57,76 @@
         "language": "swift"
       }
     },
+    "ControlDatePicker": {
+      "android": {
+        "implementation": {
+          "className": "HybridControlDatePicker"
+        },
+        "language": "kotlin"
+      },
+      "apple": {
+        "implementation": {
+          "className": "HybridControlDatePicker"
+        },
+        "language": "swift"
+      }
+    },
+    "ControlDialogs": {
+      "android": {
+        "implementation": {
+          "className": "HybridControlDialogs"
+        },
+        "language": "kotlin"
+      },
+      "apple": {
+        "implementation": {
+          "className": "HybridControlDialogs"
+        },
+        "language": "swift"
+      }
+    },
+    "ControlPicker": {
+      "android": {
+        "implementation": {
+          "className": "HybridControlPicker"
+        },
+        "language": "kotlin"
+      },
+      "apple": {
+        "implementation": {
+          "className": "HybridControlPicker"
+        },
+        "language": "swift"
+      }
+    },
+    "ControlProgress": {
+      "android": {
+        "implementation": {
+          "className": "HybridControlProgress"
+        },
+        "language": "kotlin"
+      },
+      "apple": {
+        "implementation": {
+          "className": "HybridControlProgress"
+        },
+        "language": "swift"
+      }
+    },
+    "ControlSearchBar": {
+      "android": {
+        "implementation": {
+          "className": "HybridControlSearchBar"
+        },
+        "language": "kotlin"
+      },
+      "apple": {
+        "implementation": {
+          "className": "HybridControlSearchBar"
+        },
+        "language": "swift"
+      }
+    },
     "ControlSegmented": {
       "android": {
         "implementation": {
@@ -53,6 +137,48 @@
       "apple": {
         "implementation": {
           "className": "HybridControlSegmented"
+        },
+        "language": "swift"
+      }
+    },
+    "ControlSlider": {
+      "android": {
+        "implementation": {
+          "className": "HybridControlSlider"
+        },
+        "language": "kotlin"
+      },
+      "apple": {
+        "implementation": {
+          "className": "HybridControlSlider"
+        },
+        "language": "swift"
+      }
+    },
+    "ControlSwitch": {
+      "android": {
+        "implementation": {
+          "className": "HybridControlSwitch"
+        },
+        "language": "kotlin"
+      },
+      "apple": {
+        "implementation": {
+          "className": "HybridControlSwitch"
+        },
+        "language": "swift"
+      }
+    },
+    "ControlTextField": {
+      "android": {
+        "implementation": {
+          "className": "HybridControlTextField"
+        },
+        "language": "kotlin"
+      },
+      "apple": {
+        "implementation": {
+          "className": "HybridControlTextField"
         },
         "language": "swift"
       }

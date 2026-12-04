@@ -6,16 +6,7 @@ import { RouterContext } from "../router/context";
 import { createRouter } from "../router/createRouter";
 import { createRootRoute, createRoute } from "../router/route";
 import { inMatchScope } from "../native/screenOptions";
-import {
-  Button,
-  ContextMenu,
-  DropdownMenu,
-  IconButton,
-  Menu,
-  Picker,
-  SegmentedButton,
-  SegmentedControl,
-} from "./index";
+import { Button, ContextMenu, DropdownMenu, IconButton, Menu, SegmentedButton, SegmentedControl } from "./index";
 
 const settle = (ms = 10) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
@@ -138,7 +129,6 @@ describe("Menu and ContextMenu", () => {
   it("platform names are the same components", () => {
     expect(DropdownMenu).toBe(Menu);
     expect(SegmentedButton).toBe(SegmentedControl);
-    expect(Picker).toBe(SegmentedControl);
   });
 });
 

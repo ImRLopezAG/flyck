@@ -1,9 +1,18 @@
-import { Android, iOS } from "nitro-core";
+import { Android, iOS, type HybridObject } from "nitro-core";
 import type { View } from "nitro-ui-renderer/hybrids";
 
 export * from "#nitro/ControlButton";
 export * from "#nitro/ControlContextMenu";
 export * from "#nitro/ControlSegmented";
+export * from "#nitro/ControlSwitch";
+export * from "#nitro/ControlSlider";
+export * from "#nitro/ControlPicker";
+export * from "#nitro/ControlDatePicker";
+export * from "#nitro/ControlProgress";
+export * from "#nitro/ControlTextField";
+export * from "#nitro/ControlSearchBar";
+export * from "#nitro/ControlBottomSheet";
+export * from "#nitro/ControlDialogs";
 
 /** One entry of a native menu. */
 export interface ControlMenuAction {
@@ -66,4 +75,153 @@ export declare class ControlSegmented extends View {
   /** The accent colour as 0xRRGGBBAA, from the app theme's primary; -1 for the platform's own. */
   tintColor: number;
   onChange?: (index: number) => void;
+}
+
+/** An on/off switch: a UISwitch or a MaterialSwitch. */
+@iOS({ language: "swift", implementation: { className: "HybridControlSwitch" } })
+@Android({ language: "kotlin", implementation: { className: "HybridControlSwitch" } })
+export declare class ControlSwitch extends View {
+  public constructor();
+  value: boolean;
+  /** Read to accessibility. */
+  title: string;
+  disabled: boolean;
+  /** The accent colour as 0xRRGGBBAA, from the app theme's primary; -1 for the platform's own. */
+  tintColor: number;
+  onChange?: (value: boolean) => void;
+}
+
+/** A value picked along a track: a UISlider or a Material Slider. */
+@iOS({ language: "swift", implementation: { className: "HybridControlSlider" } })
+@Android({ language: "kotlin", implementation: { className: "HybridControlSlider" } })
+export declare class ControlSlider extends View {
+  public constructor();
+  value: number;
+  minimum: number;
+  maximum: number;
+  /** The distance between allowed values; 0 for a continuous track. */
+  step: number;
+  disabled: boolean;
+  /** The accent colour as 0xRRGGBBAA, from the app theme's primary; -1 for the platform's own. */
+  tintColor: number;
+  onChange?: (value: number) => void;
+}
+
+/** One option out of a list, picked from a menu: a pop-up UIButton or an exposed dropdown menu. */
+@iOS({ language: "swift", implementation: { className: "HybridControlPicker" } })
+@Android({ language: "kotlin", implementation: { className: "HybridControlPicker" } })
+export declare class ControlPicker extends View {
+  public constructor();
+  /** The field's label on Android, read to accessibility on iOS. */
+  title: string;
+  options: string[];
+  selectedIndex: number;
+  disabled: boolean;
+  /** The accent colour as 0xRRGGBBAA, from the app theme's primary; -1 for the platform's own. */
+  tintColor: number;
+  onChange?: (index: number) => void;
+}
+
+/** A date or time: a compact UIDatePicker, or a field that opens Android's date and time dialogs. */
+@iOS({ language: "swift", implementation: { className: "HybridControlDatePicker" } })
+@Android({ language: "kotlin", implementation: { className: "HybridControlDatePicker" } })
+export declare class ControlDatePicker extends View {
+  public constructor();
+  /** Milliseconds since 1970. */
+  value: number;
+  /** `date`, `time` or `datetime`. */
+  mode: string;
+  /** The earliest and latest allowed values in milliseconds since 1970; NaN for none. */
+  minimum: number;
+  maximum: number;
+  /** iOS's UIDatePicker style: `compact`, `inline` or `wheels`. */
+  pickerStyle: string;
+  disabled: boolean;
+  /** The accent colour as 0xRRGGBBAA, from the app theme's primary; -1 for the platform's own. */
+  tintColor: number;
+  onChange?: (value: number) => void;
+}
+
+/** Progress: a UIProgressView or UIActivityIndicatorView; Material's linear, circular and loading indicators. */
+@iOS({ language: "swift", implementation: { className: "HybridControlProgress" } })
+@Android({ language: "kotlin", implementation: { className: "HybridControlProgress" } })
+export declare class ControlProgress extends View {
+  public constructor();
+  /** From 0 to 1, or -1 for an indeterminate spinner. */
+  progress: number;
+  /** `linear`, `circular` or `loading`. */
+  variant: string;
+  /** The accent colour as 0xRRGGBBAA, from the app theme's primary; -1 for the platform's own. */
+  tintColor: number;
+}
+
+/** Text input: a UITextField or a Material TextInputLayout. */
+@iOS({ language: "swift", implementation: { className: "HybridControlTextField" } })
+@Android({ language: "kotlin", implementation: { className: "HybridControlTextField" } })
+export declare class ControlTextField extends View {
+  public constructor();
+  value: string;
+  placeholder: string;
+  /** Hides the text as it is typed. */
+  secure: boolean;
+  disabled: boolean;
+  /** `default`, `email`, `number`, `phone` or `url`. */
+  keyboardType: string;
+  /** The accent colour as 0xRRGGBBAA, from the app theme's primary; -1 for the platform's own. */
+  tintColor: number;
+  onChangeText?: (text: string) => void;
+  onSubmit?: (text: string) => void;
+}
+
+/** A search field: a UISearchBar, or a Material search field, full-width or docked. */
+@iOS({ language: "swift", implementation: { className: "HybridControlSearchBar" } })
+@Android({ language: "kotlin", implementation: { className: "HybridControlSearchBar" } })
+export declare class ControlSearchBar extends View {
+  public constructor();
+  value: string;
+  placeholder: string;
+  /** Android's docked search bar; iOS ignores it. */
+  docked: boolean;
+  /** The accent colour as 0xRRGGBBAA, from the app theme's primary; -1 for the platform's own. */
+  tintColor: number;
+  onChangeText?: (text: string) => void;
+  onSubmit?: (text: string) => void;
+}
+
+/** Shows its children in a sheet over the app: a UISheetPresentationController or a BottomSheetDialog. */
+@iOS({ language: "swift", implementation: { className: "HybridControlBottomSheet" } })
+@Android({ language: "kotlin", implementation: { className: "HybridControlBottomSheet" } })
+export declare class ControlBottomSheet extends View {
+  public constructor();
+  open: boolean;
+  /** iOS sheet heights: `medium` and `large`. */
+  detents: string[];
+  /** Called when the user dismisses the sheet. */
+  onDismiss?: () => void;
+}
+
+/** One button of an alert or action sheet. */
+export interface ControlDialogAction {
+  title: string;
+  /** `normal`, `destructive` or `cancel`. */
+  role: string;
+}
+
+/** Shows alerts and action sheets: UIAlertController on iOS, Material dialogs on Android. */
+@iOS({ language: "swift", implementation: { className: "HybridControlDialogs" } })
+@Android({ language: "kotlin", implementation: { className: "HybridControlDialogs" } })
+export declare class ControlDialogs extends HybridObject {
+  public constructor();
+  /**
+   * Shows an `alert` or an `actionSheet` and calls `onResult` once with the chosen action's
+   * index, or -1 when the dialog is dismissed without one.
+   */
+  show(
+    style: string,
+    title: string,
+    message: string,
+    actions: ControlDialogAction[],
+    tintColor: number,
+    onResult: (index: number) => void,
+  ): void;
 }

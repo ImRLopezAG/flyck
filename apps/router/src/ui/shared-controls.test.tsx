@@ -1,0 +1,177 @@
+import { NitroModules } from "nitro-core";
+import type { ReactElement } from "react";
+import { renderToString } from "react-dom/server";
+import { describe, expect, it, vi } from "vite-plus/test";
+import { renderedNativeViews } from "../../test/stubs/nitro-ui-renderer";
+import {
+  ActionSheet,
+  Alert,
+  AlertDialog,
+  BottomSheet,
+  ConfirmationDialog,
+  DatePicker,
+  DateTimePicker,
+  DockedSearchBar,
+  ExposedDropdownMenuBox,
+  LoadingIndicator,
+  ModalBottomSheet,
+  Picker,
+  ProgressIndicator,
+  ProgressView,
+  SearchBar,
+  SegmentedControl,
+  Slider,
+  Switch,
+  TextField,
+  Toggle,
+} from "./index";
+
+/** Renders `element` and returns the last native view it drew. */
+function draw(element: ReactElement) {
+  renderedNativeViews.length = 0;
+  renderToString(element);
+  return renderedNativeViews.at(-1)!;
+}
+
+type Change<T> = { onChange(value: T): void };
+
+describe("shared controls", () => {
+  it("platform names are the same components", () => {
+    expect(Toggle).toBe(Switch);
+    expect(ExposedDropdownMenuBox).toBe(Picker);
+    expect(DateTimePicker).toBe(DatePicker);
+    expect(ProgressIndicator).toBe(ProgressView);
+    expect(LoadingIndicator).toBe(ProgressView);
+    expect(DockedSearchBar).toBe(SearchBar);
+    expect(ModalBottomSheet).toBe(BottomSheet);
+    expect(AlertDialog).toBe(Alert);
+    expect(ConfirmationDialog).toBe(ActionSheet);
+  });
+
+  it("Switch shows its value and reports a change", () => {
+    const onChange = vi.fn();
+    const view = draw(<Toggle value title="Wi-Fi" onChange={onChange} />);
+    expect(view.name).toBe("NitroRouterSwitch");
+    expect(view.props).toMatchObject({ value: true, title: "Wi-Fi", disabled: false, tintColor: -1 });
+    (view.props as unknown as Change<boolean>).onChange(false);
+    expect(onChange).toHaveBeenCalledWith(false);
+  });
+
+  it("Slider passes its range and step, and the platform's options win", () => {
+    const onChange = vi.fn();
+    const view = draw(<Slider value={3} min={0} max={10} step={1} onChange={onChange} ios={{ step: 2 }} />);
+    expect(view.props).toMatchObject({ value: 3, minimum: 0, maximum: 10, step: 2 });
+    (view.props as unknown as Change<number>).onChange(4);
+    expect(onChange).toHaveBeenCalledWith(4);
+  });
+
+  it("Picker is a menu picker, and a segmented one with variant `segmented`", () => {
+    const onChange = vi.fn();
+    const menu = draw(
+      <ExposedDropdownMenuBox title="Size" options={["S", "M"]} selectedIndex={1} onChange={onChange} />,
+    );
+    expect(menu.name).toBe("NitroRouterPicker");
+    expect(menu.props).toMatchObject({ title: "Size", options: ["S", "M"], selectedIndex: 1 });
+    (menu.props as unknown as Change<number>).onChange(0);
+    expect(onChange).toHaveBeenCalledWith(0);
+    const segmented = draw(<Picker variant="segmented" options={["S", "M"]} selectedIndex={0} />);
+    expect(segmented.name).toBe(draw(<SegmentedControl segments={[]} selectedIndex={0} />).name);
+    expect(segmented.props).toMatchObject({ segments: ["S", "M"], selectedIndex: 0 });
+  });
+
+  it("DatePicker sends milliseconds and reports a Date", () => {
+    const onChange = vi.fn();
+    const value = new Date(Date.UTC(2026, 11, 4));
+    const view = draw(<DatePicker value={value} mode="datetime" onChange={onChange} ios={{ pickerStyle: "inline" }} />);
+    expect(view.props).toMatchObject({ value: value.getTime(), mode: "datetime", pickerStyle: "inline" });
+    expect(Number.isNaN(view.props.minimum)).toBe(true);
+    (view.props as unknown as Change<number>).onChange(value.getTime() + 1000);
+    expect(onChange).toHaveBeenCalledWith(new Date(value.getTime() + 1000));
+  });
+
+  it("ProgressView is a clamped bar with a value and indeterminate without", () => {
+    expect(draw(<ProgressView value={1.5} />).props).toMatchObject({ progress: 1, variant: "" });
+    expect(draw(<LoadingIndicator android={{ variant: "loading" }} />).props).toMatchObject({
+      progress: -1,
+      variant: "loading",
+    });
+  });
+
+  it("TextField `secure` renders a secure field and text edits round-trip", () => {
+    const onChangeText = vi.fn();
+    const view = draw(<TextField value="" placeholder="Password" secure onChangeText={onChangeText} />);
+    expect(view.name).toBe("NitroRouterTextField");
+    expect(view.props).toMatchObject({ secure: true, placeholder: "Password", keyboardType: "default" });
+    (view.props.onChangeText as (text: string) => void)("hunter2");
+    expect(onChangeText).toHaveBeenCalledWith("hunter2");
+  });
+
+  it("SearchBar `docked` asks for the docked variant", () => {
+    expect(draw(<SearchBar value="" />).props).toMatchObject({ docked: false });
+    expect(draw(<DockedSearchBar value="" docked />).props).toMatchObject({ docked: true });
+    expect(draw(<SearchBar value="" android={{ docked: true }} />).props).toMatchObject({ docked: true });
+  });
+
+  it("BottomSheet hosts its children and reports a dismissal", () => {
+    const onDismiss = vi.fn();
+    const html = renderToString(
+      <ModalBottomSheet open onDismiss={onDismiss} ios={{ detents: ["medium"] }}>
+        <Switch value={false} />
+      </ModalBottomSheet>,
+    );
+    expect(html).toContain("<NitroRouterBottomSheet>");
+    const sheet = renderedNativeViews.find((view) => view.name === "NitroRouterBottomSheet")!;
+    expect(sheet.props).toMatchObject({ open: true, detents: ["medium"] });
+    (sheet.props.onDismiss as () => void)();
+    expect(onDismiss).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("Alert and ActionSheet", () => {
+  // The native object is created once, so one fake answers every case with the index set last.
+  const shown: unknown[][] = [];
+  let picked = 0;
+  class FakeDialogs {
+    show(...args: unknown[]) {
+      shown.push(args);
+      (args[5] as (index: number) => void)(picked);
+    }
+  }
+  vi.spyOn(NitroModules, "getHybridClass").mockReturnValue(FakeDialogs as never);
+  function fakeDialogs(pick: number) {
+    shown.length = 0;
+    picked = pick;
+    return shown;
+  }
+
+  it("Alert resolves with the chosen action and calls its onPress", async () => {
+    const shown = fakeDialogs(1);
+    const onPress = vi.fn();
+    const choice = await AlertDialog.show({
+      title: "Delete?",
+      message: "This cannot be undone.",
+      actions: [
+        { title: "Cancel", role: "cancel" },
+        { title: "Delete", role: "destructive", onPress },
+      ],
+    });
+    expect(choice?.title).toBe("Delete");
+    expect(onPress).toHaveBeenCalledTimes(1);
+    expect(shown[0]!.slice(0, 4)).toEqual([
+      "alert",
+      "Delete?",
+      "This cannot be undone.",
+      [
+        { title: "Cancel", role: "cancel" },
+        { title: "Delete", role: "destructive" },
+      ],
+    ]);
+  });
+
+  it("ActionSheet resolves with the chosen action, or null when dismissed", async () => {
+    const shown = fakeDialogs(-1);
+    const choice = await ConfirmationDialog.show({ actions: [{ title: "Share" }] });
+    expect(choice).toBeNull();
+    expect(shown[0]![0]).toBe("actionSheet");
+  });
+});
