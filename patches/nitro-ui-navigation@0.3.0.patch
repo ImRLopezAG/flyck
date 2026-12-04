@@ -4468,7 +4468,7 @@ index b645789f3f12e4e4c5ec070b6e9013dc6f855643..9dc4509191e581b1b573b9c97b900c57
        </NativeScreenHost>
      </ViewControllerContext.Provider>
 diff --git a/src/createStackNavigator.tsx b/src/createStackNavigator.tsx
-index af85a3259746e4daf4203f4604b1dd98328448df..d6043090cf73bc520ca31b79f89ca6236a2e057e 100644
+index af85a3259746e4daf4203f4604b1dd98328448df..489a07d16ee81ef19448b79dc3481368d23aa583 100644
 --- a/src/createStackNavigator.tsx
 +++ b/src/createStackNavigator.tsx
 @@ -1,6 +1,9 @@
@@ -4503,7 +4503,7 @@ index af85a3259746e4daf4203f4604b1dd98328448df..d6043090cf73bc520ca31b79f89ca623
 +  descriptors: StackDescriptors
 +}) {
 +  const { preventedRoutes } = usePreventRemoveContext()
-+  return state.routes.map((route) => {
++  return state.routes.map((route, index) => {
      const descriptor = descriptors[route.key]
      if (descriptor === undefined) {
        throw new Error(`Missing descriptor for ${route.name}`)
@@ -4515,7 +4515,7 @@ index af85a3259746e4daf4203f4604b1dd98328448df..d6043090cf73bc520ca31b79f89ca623
      const headerShown = descriptor.options.headerShown ?? true
      const presentation = descriptor.options.presentation ?? 'card'
      const { sheetAllowedDetents, sheetGrabberVisible, sheetCornerRadius } = descriptor.options
-@@ -53,6 +75,11 @@ function StackNavigator(props: NavigatorProps) {
+@@ -53,6 +75,14 @@ function StackNavigator(props: NavigatorProps) {
      const sheetInitialDetentIndex = descriptor.options.sheetInitialDetentIndex === 'last' ? -1 : descriptor.options.sheetInitialDetentIndex
      const element = descriptor.render()
      const androidBackTransition = descriptor.options.androidBackTransition ?? defaultBackTransition
@@ -4523,11 +4523,14 @@ index af85a3259746e4daf4203f4604b1dd98328448df..d6043090cf73bc520ca31b79f89ca623
 +    // pop from JavaScript, which runs `beforeRemove` and goes ahead once prevention is lifted.
 +    const preventNativeDismiss = preventedRoutes[route.key]?.preventRemove === true
 +    const onDismissAttempt = () => navigation.dispatch({ ...StackActions.pop(1), source: route.key, target: state.key })
-+    const onAndroidBackPress = descriptor.options.onAndroidBackPress ?? (preventNativeDismiss ? onDismissAttempt : undefined)
++    // Android Back reaches the innermost stack that handles it, so only a screen this stack can pop
++    // takes it over. A nested stack's prevention also marks the screen hosting it, which would
++    // otherwise catch Back before the nested stack.
++    const onAndroidBackPress = descriptor.options.onAndroidBackPress ?? (preventNativeDismiss && index > 0 ? onDismissAttempt : undefined)
      return (
        <StackScreen
          key={route.key}
-@@ -60,7 +87,9 @@ function StackNavigator(props: NavigatorProps) {
+@@ -60,7 +90,9 @@ function StackNavigator(props: NavigatorProps) {
          headerShown={headerShown}
          headerTintColor={descriptor.options.headerTintColor}
          presentation={presentation}
@@ -4538,7 +4541,7 @@ index af85a3259746e4daf4203f4604b1dd98328448df..d6043090cf73bc520ca31b79f89ca623
          androidBackTransition={androidBackTransition}
          sharedElementId={descriptor.options.sharedElementId}
          sheetAllowedDetents={sheetAllowedDetents}
-@@ -70,13 +99,18 @@ function StackNavigator(props: NavigatorProps) {
+@@ -70,13 +102,18 @@ function StackNavigator(props: NavigatorProps) {
          tabBarImage={undefined}
          tabBarSFSymbol={undefined}
          tabBarBadge={undefined}
