@@ -1,6 +1,10 @@
 import type { AnyRouteMatch, AnyRouter } from "@tanstack/router-core";
 import { createContext, type ReactNode } from "react";
 
+/** Whether a match renders its not-found screen. */
+export const isNotFound = (match: AnyRouteMatch) =>
+  match.status === "notFound" || (match as { _notFound?: boolean })._notFound === true;
+
 export const RouterContext = createContext<AnyRouter | null>(null);
 
 /**

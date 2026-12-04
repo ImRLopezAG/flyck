@@ -29,6 +29,8 @@ export interface SplashLatch {
   loadSettled(): void;
   /** A video intro played to its end. */
   introEnded(): void;
+  /** The video intro cannot play: the static layer stays, capped as if no intro was configured. */
+  introFailed(): void;
   dispose(): void;
 }
 
@@ -53,6 +55,7 @@ export function createSplashLatch(options: SplashLatchOptions): SplashLatch {
   const check = () => {
     if (loaded && introDone) fade();
   };
+  const started = Date.now();
   timers.push(setTimeout(fade, intro?.maxDurationMs ?? DEFAULT_STATIC_MAX_MS));
   if (playsIntro && intro!.until !== "ended" && intro!.minDurationMs !== undefined) {
     timers.push(
@@ -75,8 +78,32 @@ export function createSplashLatch(options: SplashLatchOptions): SplashLatch {
       introDone = true;
       check();
     },
+    introFailed() {
+      introDone = true;
+      check();
+      if (!done) timers.push(setTimeout(fade, Math.max(0, started + DEFAULT_STATIC_MAX_MS - Date.now())));
+    },
     dispose() {
       for (const timer of timers) clearTimeout(timer);
     },
   };
+}
+
+/**
+ * Loads the `@nitro-router/splash` video player. When it fails to load, it warns in development
+ * and the static layer stays in its place; resolves to undefined then.
+ */
+export async function loadIntroVideo<T>(load: () => Promise<T>, latch: SplashLatch): Promise<T | undefined> {
+  try {
+    return await load();
+  } catch (error) {
+    if (process.env.NODE_ENV !== "production") {
+      console.warn(
+        "nitro-router: the @nitro-router/splash video intro failed to load; showing the static splash.",
+        error,
+      );
+    }
+    latch.introFailed();
+    return undefined;
+  }
 }

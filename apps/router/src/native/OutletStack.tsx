@@ -1,4 +1,4 @@
-import type { AnyRoute, AnyRouteMatch } from "@tanstack/router-core";
+import type { AnyRouteMatch } from "@tanstack/router-core";
 import * as navigationModule from "nitro-ui-navigation";
 import {
   createSplitNavigator,
@@ -23,6 +23,7 @@ import { MatchContext } from "../router/context";
 import { useRouter } from "../router/hooks";
 import { Matches } from "../router/Matches";
 import type { AnyNitroRouter } from "../router/createRouter";
+import type { ScreenOptions } from "../router/augment";
 import { connectDevtools } from "../devtools/client";
 import {
   createReconciler,
@@ -33,7 +34,7 @@ import {
   type NativeState,
 } from "./reconciler";
 import { dispatchFromRouter, ScreenContext, useScreenPrevention, type NativePreventRemove } from "./screenEvents";
-import { mergeScreenOptions, ScreenOptionsContext } from "./screenOptions";
+import { ScreenOptionsContext, screenOptions, showsSlotDefault, slotDefaultOptions } from "./screenOptions";
 
 /** Exported by nitro-ui-navigation only with the #933 patch; without it nothing is prevented natively. */
 const nativePreventRemove: NativePreventRemove =
@@ -93,13 +94,17 @@ function modalDepth(router: AnyNitroRouter, matches: readonly AnyRouteMatch[], d
   return Math.min(start, matches.length - 1);
 }
 
-function EntryScreen({ depth }: { depth: number }) {
+function EntryScreen({ depth, outlet }: { depth: number; outlet: string }) {
   const router = useRouter() as AnyNitroRouter;
   const route = useRoute();
   const navigation = useNavigation<{ setOptions(options: object): void; dispatch(action: object): void }>();
   const { snapshot } = useOutlets();
-  const setOptions = useCallback((options: object) => navigation.setOptions(options), [navigation]);
   const entry = findEntry(snapshot, nativeKeyOf(route.params));
+  const slotDefault = showsSlotDefault(router, outlet, entry);
+  const setOptions = useCallback(
+    (options: ScreenOptions) => navigation.setOptions(slotDefault ? slotDefaultOptions(options) : options),
+    [navigation, slotDefault],
+  );
   const matches = (entry?.host === true ? hostMatches(snapshot) : entry?.matches) as
     | readonly AnyRouteMatch[]
     | undefined;
@@ -135,14 +140,6 @@ function EntryScreen({ depth }: { depth: number }) {
   );
 }
 
-/** A screen's options in its stack: the tabs host shows no bar of its own. */
-function screenOptions(router: AnyNitroRouter, layoutId: string | undefined, entry: OutletEntry | undefined) {
-  if (entry?.host === true) return { headerShown: false };
-  const matches = entry?.matches as readonly AnyRouteMatch[] | undefined;
-  if (matches === undefined) return {};
-  return mergeScreenOptions(router.routesById as Record<string, AnyRoute>, layoutId, matches, { modal: entry?.modal });
-}
-
 /**
  * One outlet's stack: a native stack whose screens are the outlet's entries. A split shows the
  * first entry as its sidebar and stacks the rest over it as details, on one stack at compact width.
@@ -164,9 +161,9 @@ export function OutletStack({
   const component = useMemo(
     () =>
       function Screen() {
-        return <EntryScreen depth={depth} />;
+        return <EntryScreen depth={depth} outlet={outlet} />;
       },
-    [depth],
+    [depth, outlet],
   );
   const Navigator = split ? Split : Stack;
   return (
@@ -176,7 +173,12 @@ export function OutletStack({
         component={component}
         initialParams={{ [NATIVE_KEY_PARAM]: root }}
         options={({ route }: { route: { params?: object } }) =>
-          screenOptions(router, layoutId, findEntry(router.outlets.snapshot(), nativeKeyOf(route.params))) as never
+          screenOptions(
+            router,
+            outlet,
+            layoutId,
+            findEntry(router.outlets.snapshot(), nativeKeyOf(route.params)),
+          ) as never
         }
       />
     </Navigator.Navigator>

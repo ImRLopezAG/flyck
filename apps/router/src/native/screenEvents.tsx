@@ -9,6 +9,7 @@ import {
   useSyncExternalStore,
   type EffectCallback,
 } from "react";
+import type { OutletTreeSnapshot } from "../history/outletHistory";
 import type { AnyNitroRouter } from "../router/createRouter";
 import { useRouter } from "../router/hooks";
 
@@ -19,9 +20,15 @@ interface Screen {
   register(handler: PreventHandler): () => void;
 }
 
+/** A blocked removal attempt. `proceed()` removes the screen after all, unless it is gone or no longer on top. */
+export interface PreventRemoveData {
+  action: object;
+  proceed: () => void;
+}
+
 interface PreventHandler {
   prevent: boolean;
-  onPreventRemove: (data: { action: object }) => void;
+  onPreventRemove: (data: PreventRemoveData) => void;
 }
 
 export const ScreenContext = createContext<Screen | null>(null);
@@ -53,8 +60,10 @@ export function useFocusEffect(effect: EffectCallback): void {
  * While `prevent` is true, the user cannot remove the screen with the back button, a back
  * swipe, Android Back or a sheet swipe, and each attempt calls `onPreventRemove`. It needs the
  * router's `navigationFixes`; without them it warns once in development and does not block.
+ * `data.proceed()` approves an attempt later: it removes the screen the attempt was made on,
+ * and does nothing once that screen is gone or no longer on top.
  */
-export function usePreventRemove(prevent: boolean, onPreventRemove: (data: { action: object }) => void): void {
+export function usePreventRemove(prevent: boolean, onPreventRemove: (data: PreventRemoveData) => void): void {
   const screen = useScreen("usePreventRemove");
   const latest = useRef(onPreventRemove);
   latest.current = onPreventRemove;
@@ -103,6 +112,14 @@ export function dispatchFromRouter(dispatch: () => void) {
 
 let warned = false;
 
+/** Whether the screen with `nativeKey` is the committed top entry of its outlet. */
+export function isOnTop(snapshot: OutletTreeSnapshot, nativeKey: string) {
+  return Object.values(snapshot.outlets).some((entries) => {
+    const top = entries.at(-1);
+    return top?.nativeKey === nativeKey && top.status === "committed";
+  });
+}
+
 /**
  * A screen's removal prevention: its route's `onBeforeRemove` and its components'
  * `usePreventRemove`. With `navigationFixes`, native removal asks them first; a router `back`
@@ -124,7 +141,7 @@ export function useScreenPrevention(options: {
   const [screen] = useState<Screen>(() => ({ nativeKey, register }));
   const onBeforeRemove = (
     (router.routesById as Record<string, AnyRoute>)[leaf?.routeId ?? ""]?.options as
-      | { onBeforeRemove?: (event: { preventDefault: () => void }) => void }
+      | { onBeforeRemove?: (event: { preventDefault: () => void; proceed: () => void }) => void }
       | undefined
   )?.onBeforeRemove;
   const wantsPrevention = onBeforeRemove !== undefined || handlers.some((handler) => handler.prevent);
@@ -136,13 +153,22 @@ export function useScreenPrevention(options: {
         "navigationFixes option, which needs the #933 fix in nitro-ui-navigation.",
     );
   }
-  /** Asks the screen's handlers; returns whether one of them cancelled the removal. */
-  const cancelled = (action: object) => {
+  /**
+   * Asks the screen's handlers; returns whether one of them cancelled the removal. `remove`
+   * carries out the removal if a handler approves it later while the screen is still on top.
+   */
+  const cancelled = (action: object, remove: () => void) => {
     let prevented = false;
-    onBeforeRemove?.({ preventDefault: () => (prevented = true) });
+    let settled = false;
+    const proceed = () => {
+      if (settled || !isOnTop(router.outlets.snapshot(), nativeKey)) return;
+      settled = true;
+      remove();
+    };
+    onBeforeRemove?.({ preventDefault: () => (prevented = true), proceed });
     for (const handler of handlers) {
       if (!handler.prevent) continue;
-      handler.onPreventRemove({ action });
+      handler.onPreventRemove({ action, proceed });
       prevented = true;
     }
     return prevented;
@@ -151,13 +177,17 @@ export function useScreenPrevention(options: {
   latest.current = cancelled;
   nativePreventRemove(enabled && wantsPrevention, ({ data }) => {
     // The router already decided; its pop goes through. A user's attempt asks the handlers.
-    if (routerDispatching || !latest.current(data.action)) queueMicrotask(() => dispatch(data.action));
+    // The attempt's action skips this screen's prevention when it is dispatched again.
+    const remove = () => dispatch(data.action);
+    if (routerDispatching || !latest.current(data.action, remove)) queueMicrotask(remove);
   });
   const focused = useSyncExternalStore(router.outlets.subscribe, () => router.isFocused(nativeKey));
   useEffect(() => {
     if (!enabled || !wantsPrevention || !focused) return undefined;
     return router.history.block({
-      blockerFn: ({ action }) => (action === "BACK" || action === "GO") && latest.current({ type: action }),
+      blockerFn: ({ action }) =>
+        (action === "BACK" || action === "GO") &&
+        latest.current({ type: action }, () => router.history.back({ ignoreBlocker: true })),
       enableBeforeUnload: false,
     });
   }, [router, enabled, wantsPrevention, focused]);

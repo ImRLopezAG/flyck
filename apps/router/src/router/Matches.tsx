@@ -1,6 +1,6 @@
 import type { AnyRoute, AnyRouteMatch, AnyRouter } from "@tanstack/router-core";
 import { createContext, createElement, useContext, type ComponentType, type ReactNode } from "react";
-import { MatchContext, NavigatorContext } from "./context";
+import { isNotFound, MatchContext, NavigatorContext } from "./context";
 import { useRouter, useRouterState } from "./hooks";
 
 const DepthContext = createContext(0);
@@ -30,9 +30,6 @@ function closest<K extends keyof RouteOptions>(
   const name = `default${key[0]!.toUpperCase()}${key.slice(1)}`;
   return defaults[name] as RouteOptions[K];
 }
-
-const isNotFound = (match: AnyRouteMatch) =>
-  match.status === "notFound" || (match as { _notFound?: boolean })._notFound === true;
 
 function renderNotFound(router: AnyRouter, matches: readonly AnyRouteMatch[], boundary: number) {
   const component = closest(router, matches, boundary, "notFoundComponent");

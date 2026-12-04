@@ -3,6 +3,7 @@ import { createMiddleware } from "../middleware/createMiddleware";
 import { redirect } from "../middleware/redirect";
 import { createRouter, type AnyNitroRouter } from "../router/createRouter";
 import { createRootRoute, createRoute } from "../router/route";
+import { screenOptions, slotDefaultOptions } from "../native/screenOptions";
 import { attachSlots } from "./slotRouter";
 
 const settle = (ms = 20) => new Promise<void>((resolve) => setTimeout(resolve, ms));
@@ -125,5 +126,28 @@ describe("slots", () => {
     expect(router.state.status).toBe("idle");
     await settle(250);
     expect(player.state.matches.at(-1)?.loaderData).toBe("late");
+  });
+
+  it("a slot's default screen hides the stack header; a slot route's screen keeps it", async () => {
+    const { router, player, slotTop } = setup();
+    await settle();
+    expect(screenOptions(player, "player", undefined, slotTop())).toMatchObject({ headerShown: false });
+    await player.navigate({ to: "/queue" } as never);
+    await settle();
+    expect(screenOptions(player, "player", undefined, slotTop())).not.toHaveProperty("headerShown");
+    // A main-stack not-found screen is not a slot default and keeps its header.
+    await router.navigate({ to: "/missing" } as never);
+    await settle();
+    const mainTop = router.outlets.snapshot().outlets.main!.at(-1);
+    expect(screenOptions(router, "main", undefined, mainTop)).not.toHaveProperty("headerShown");
+  });
+
+  it("a slot's default screen shows the header once its options set a title", () => {
+    expect(slotDefaultOptions({ title: "Player" } as never)).toEqual({ headerShown: true, title: "Player" });
+    expect(slotDefaultOptions({ title: "Player", headerShown: false } as never)).toEqual({
+      headerShown: false,
+      title: "Player",
+    });
+    expect(slotDefaultOptions({ headerTintColor: "red" } as never)).toEqual({ headerTintColor: "red" });
   });
 });

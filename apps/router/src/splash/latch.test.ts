@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vite-plus/test";
-import { createSplashLatch } from "./latch";
+import { createSplashLatch, DEFAULT_STATIC_MAX_MS, loadIntroVideo } from "./latch";
 
 describe("splash latch", () => {
   it("fades only once the first load settled and the intro ended, in either order", () => {
@@ -76,5 +76,42 @@ describe("splash latch", () => {
     expect(fade).toHaveBeenCalledTimes(1);
     expect(latch.done).toBe(true);
     vi.useRealTimers();
+  });
+
+  it("a video intro that cannot play fades the overlay at the static-layer cap, not the intro's", () => {
+    vi.useFakeTimers();
+    const fade = vi.fn();
+    const latch = createSplashLatch({ intro: { until: "ended", maxDurationMs: 10_000 }, onFade: fade });
+    vi.advanceTimersByTime(1000);
+    latch.introFailed();
+    vi.advanceTimersByTime(DEFAULT_STATIC_MAX_MS - 1001);
+    expect(fade).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(1);
+    expect(fade).toHaveBeenCalledTimes(1);
+    vi.useRealTimers();
+  });
+
+  it("a failed video intro fades as soon as the first load settled", () => {
+    vi.useFakeTimers();
+    const fade = vi.fn();
+    const latch = createSplashLatch({ intro: { until: "ended", maxDurationMs: 10_000 }, onFade: fade });
+    latch.introFailed();
+    expect(fade).not.toHaveBeenCalled();
+    latch.loadSettled();
+    expect(fade).toHaveBeenCalledTimes(1);
+    vi.useRealTimers();
+  });
+
+  it("a failed @nitro-router/splash load warns in development and falls back to the static layer", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const fade = vi.fn();
+    const latch = createSplashLatch({ intro: { until: "ended", maxDurationMs: 10_000 }, onFade: fade });
+    const video = await loadIntroVideo(() => Promise.reject(new Error("module missing")), latch);
+    expect(video).toBeUndefined();
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining("@nitro-router/splash"), expect.any(Error));
+    latch.loadSettled();
+    expect(fade).toHaveBeenCalledTimes(1);
+    latch.dispose();
+    warn.mockRestore();
   });
 });

@@ -9,7 +9,7 @@ final class SplashVideoView: UIView {
   var playerLayer: AVPlayerLayer { layer as! AVPlayerLayer }
 }
 
-/// Plays a bundled video once, muted and without controls, and reports its end.
+/// Plays a bundled video once, muted and without controls, and reports its end, or a failure to play as its end.
 final class HybridSplashVideo: HybridSplashVideoSpec {
   typealias AllowedChildrenType = Never
 
@@ -18,6 +18,8 @@ final class HybridSplashVideo: HybridSplashVideoSpec {
   var parentReference: (any HybridViewSpec)?
   var gestureRecognizers: [any HybridGestureRecognizerSpec] = []
   private var endObserver: NSObjectProtocol?
+  private var failObserver: NSObjectProtocol?
+  private var statusObservation: NSKeyValueObservation?
   private var ended = false
 
   var onEnd: (any Callback<(), Void>)?
@@ -49,10 +51,18 @@ final class HybridSplashVideo: HybridSplashVideoSpec {
     let item = AVPlayerItem(url: url)
     let player = AVPlayer(playerItem: item)
     player.isMuted = true
-    if let endObserver { NotificationCenter.default.removeObserver(endObserver) }
+    stopObserving()
     endObserver = NotificationCenter.default.addObserver(
       forName: .AVPlayerItemDidPlayToEndTime, object: item, queue: .main
     ) { [weak self] _ in self?.finish() }
+    // A file that cannot be decoded, or playback that stops early, ends the intro too.
+    failObserver = NotificationCenter.default.addObserver(
+      forName: .AVPlayerItemFailedToPlayToEndTime, object: item, queue: .main
+    ) { [weak self] _ in self?.finish() }
+    statusObservation = item.observe(\.status, options: [.initial, .new]) { [weak self] item, _ in
+      guard item.status == .failed else { return }
+      DispatchQueue.main.async { self?.finish() }
+    }
     view.playerLayer.player = player
     player.play()
   }
@@ -67,7 +77,16 @@ final class HybridSplashVideo: HybridSplashVideoSpec {
     }
   }
 
-  deinit {
+  private func stopObserving() {
     if let endObserver { NotificationCenter.default.removeObserver(endObserver) }
+    if let failObserver { NotificationCenter.default.removeObserver(failObserver) }
+    statusObservation?.invalidate()
+    endObserver = nil
+    failObserver = nil
+    statusObservation = nil
+  }
+
+  deinit {
+    stopObserving()
   }
 }

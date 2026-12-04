@@ -128,10 +128,11 @@ export interface NativeRouteEvents {
   onTransitionEnd?: (event: { closing: boolean }) => void;
   /**
    * Asked before the screen is removed by the back button, a back swipe, Android Back, a sheet
-   * swipe or a router `back`; `preventDefault()` keeps it. Needs the router's `navigationFixes`;
+   * swipe or a router `back`; `preventDefault()` keeps it, and a later `proceed()` removes it
+   * after all, unless it is gone or no longer on top. Needs the router's `navigationFixes`;
    * without them it warns once in development and the removal goes ahead.
    */
-  onBeforeRemove?: (event: { preventDefault: () => void }) => void;
+  onBeforeRemove?: (event: { preventDefault: () => void; proceed: () => void }) => void;
   /** Not fired yet: nitro-ui-navigation 0.3.0 reports no tab press events. */
   onTabPress?: (event: { preventDefault: () => void }) => void;
   /** Not fired yet: nitro-ui-navigation 0.3.0 reports no tab press events. */

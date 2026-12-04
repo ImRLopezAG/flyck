@@ -32,8 +32,14 @@ const leafOf = (entry: OutletEntry) => (entry.matches as readonly AnyRouteMatch[
  */
 export function connectFocus(router: AnyRouter, tree: OutletTree, includes: (outlet: string) => boolean) {
   const routes = router.routesById as Record<string, AnyRoute>;
-  const hook = (routeId: string, name: "onFocus" | "onBlur") =>
-    (routes[routeId]?.options as Record<string, FocusHook> | undefined)?.[name];
+  // A hook that throws is reported and does not stop the other screens' hooks.
+  const run = (routeId: string, name: "onFocus" | "onBlur") => {
+    try {
+      (routes[routeId]?.options as Record<string, FocusHook> | undefined)?.[name]?.();
+    } catch (error) {
+      console.error(`nitro-router: ${name} of ${routeId} threw.`, error);
+    }
+  };
   let focused = new Map<string, string>();
   const update = () => {
     const next = new Map<string, string>();
@@ -43,8 +49,8 @@ export function connectFocus(router: AnyRouter, tree: OutletTree, includes: (out
     }
     const previous = focused;
     focused = next;
-    for (const [key, routeId] of previous) if (next.get(key) !== routeId) hook(routeId, "onBlur")?.();
-    for (const [key, routeId] of next) if (previous.get(key) !== routeId) hook(routeId, "onFocus")?.();
+    for (const [key, routeId] of previous) if (next.get(key) !== routeId) run(routeId, "onBlur");
+    for (const [key, routeId] of next) if (previous.get(key) !== routeId) run(routeId, "onFocus");
   };
   update();
   return tree.subscribe(update);

@@ -1,7 +1,9 @@
 import type { AnyRoute, AnyRouteMatch } from "@tanstack/router-core";
 import { createContext, useContext, useLayoutEffect, type ReactNode } from "react";
 import type { Presentation, ScreenOptions } from "../router/augment";
-import { MatchContext, type MatchScope } from "../router/context";
+import type { OutletEntry } from "../history/outletHistory";
+import { isNotFound, MatchContext, type MatchScope } from "../router/context";
+import type { AnyNitroRouter } from "../router/createRouter";
 
 /** How a modal or sheet route is presented: a full page sheet, or a sheet resting at half height. */
 const presentations: Record<Presentation, ScreenOptions> = {
@@ -88,4 +90,39 @@ export function useScreenOptions(options: ScreenOptions): void {
   useLayoutEffect(() => {
     setOptions(inMatchScope(options, scope));
   });
+}
+
+/**
+ * Whether a slot stack's entry shows the slot's `default.tsx`: its location matches none of the
+ * slot's routes. That screen shows no header unless its own options set one.
+ */
+export function showsSlotDefault(router: AnyNitroRouter, outlet: string, entry: OutletEntry | undefined) {
+  const leaf = (entry?.matches as readonly AnyRouteMatch[] | undefined)?.at(-1);
+  return router.outlets.slots.includes(outlet) && leaf !== undefined && isNotFound(leaf);
+}
+
+/** A screen's options in its stack: the tabs host and a slot's default screen show no bar of their own. */
+export function screenOptions(
+  router: AnyNitroRouter,
+  outlet: string,
+  layoutId: string | undefined,
+  entry: OutletEntry | undefined,
+) {
+  if (entry?.host === true) return { headerShown: false };
+  const matches = entry?.matches as readonly AnyRouteMatch[] | undefined;
+  if (matches === undefined) return {};
+  const options = mergeScreenOptions(router.routesById as Record<string, AnyRoute>, layoutId, matches, {
+    modal: entry?.modal,
+  });
+  return showsSlotDefault(router, outlet, entry) ? { ...options, headerShown: false } : options;
+}
+
+/**
+ * Options a slot's default screen sets with `useScreenOptions`: setting a title shows the
+ * header its stack hides, unless the options also set `headerShown`.
+ */
+export function slotDefaultOptions(options: ScreenOptions): ScreenOptions {
+  const record = options as Record<string, unknown>;
+  const setsHeader = record.title !== undefined || record.headerTitle !== undefined;
+  return setsHeader ? { headerShown: true, ...options } : options;
 }

@@ -1,17 +1,21 @@
 import { mkdirSync } from "node:fs";
-import { join, relative, resolve } from "node:path";
+import { join, resolve } from "node:path";
 import { getConfig } from "@tanstack/router-generator";
-import { generatorFs, importsFromRoutes, quietGenerator, syncMirror, writeIfChanged } from "./generate";
+import {
+  generatorFs,
+  importsFromRoutes,
+  posixRelative,
+  quietGenerator,
+  syncMirror,
+  withoutExtension,
+  writeIfChanged,
+} from "./generatorFiles";
 import { rewriteImports } from "./rewriteImports";
 import type { ScannedSlot } from "./scan";
 
 /** A relative import path from `from`'s folder, without the extension or platform suffix. */
 const importFrom = (from: string, file: string) => {
-  const path = relative(from, file)
-    .split(/[\\/]/)
-    .join("/")
-    .replace(/\.[cm]?[jt]sx?$/, "")
-    .replace(/\.(ios|android)$/, "");
+  const path = withoutExtension(posixRelative(from, file));
   return path.startsWith(".") ? path : `./${path}`;
 };
 
@@ -26,7 +30,7 @@ const slotFolder = (slot: ScannedSlot) =>
 export function checkSlots(slots: readonly ScannedSlot[], routesDirectory: string) {
   const seen = new Map<string, ScannedSlot>();
   for (const slot of slots) {
-    const folder = relative(routesDirectory, slot.directory).split(/[\\/]/).join("/");
+    const folder = posixRelative(routesDirectory, slot.directory);
     if (slot.defaultFile === undefined && !slot.catchAll) {
       throw new Error(
         `${folder} has no default.tsx. Add ${folder}/default.tsx for locations none of its routes match, ` +
@@ -72,10 +76,7 @@ export async function generateSlots(root: string, slots: readonly ScannedSlot[])
     const rewrite = (code: string) =>
       pointAtSlot(rewriteImports(code)).replace(
         new RegExp(
-          `(["'])\\./${relative(folder, slot.directory)
-            .split(/[\\\\/]/)
-            .join("/")
-            .replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}/__root\\1`,
+          `(["'])\\./${posixRelative(folder, slot.directory).replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}/__root\\1`,
           "g",
         ),
         (_match, quote: string) => `${quote}./routes/__root${quote}`,

@@ -3,7 +3,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type ComponentType } from
 import { useRouterState } from "../router/hooks";
 import type { AnyNitroRouter } from "../router/createRouter";
 import type { SplashConfig, SplashVideoProps } from "./config";
-import { createSplashLatch } from "./latch";
+import { createSplashLatch, loadIntroVideo } from "./latch";
 
 export type { SplashConfig, SplashVideoProps } from "./config";
 
@@ -67,7 +67,9 @@ export function SplashOverlay({
   useEffect(() => {
     const load = splash.intro?.loadVideo;
     if (!latch.playsIntro || load === undefined) return;
-    void load().then((module) => setVideo(() => module.SplashVideo));
+    void loadIntroVideo(load, latch).then((module) => {
+      if (module !== undefined) setVideo(() => module.SplashVideo);
+    });
   }, [splash, latch]);
   if (opacity === 0) return null;
   const intro = latch.playsIntro && introStarted ? splash.intro : undefined;

@@ -1,5 +1,6 @@
-import { describe, expect, it } from "vite-plus/test";
+import { describe, expect, it, vi } from "vite-plus/test";
 import { createRouter } from "../router/createRouter";
+import { connectFocus } from "./events";
 import { createRootRoute, createRoute } from "../router/route";
 
 const settle = () => new Promise<void>((resolve) => setTimeout(resolve, 10));
@@ -84,5 +85,57 @@ describe("focus events", () => {
     router.outlets.nativePopped("main", 1);
     await settle();
     expect(router.isFocused(notesKey)).toBe(true);
+  });
+
+  it("an onFocus hook that throws is reported, and the next screen's onFocus still runs", () => {
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    const failure = new Error("focus failed");
+    const second = vi.fn();
+    const routesById = {
+      "/first": {
+        options: {
+          onFocus: () => {
+            throw failure;
+          },
+        },
+      },
+      "/second": { options: { onFocus: second } },
+    };
+    const entry = (outlet: string) => ({
+      nativeKey: outlet,
+      status: "committed",
+      matches: [{ routeId: `/${outlet}` }],
+    });
+    const snapshot = { outlets: { first: [entry("first")], second: [entry("second")] } };
+    const tree = { snapshot: () => snapshot, subscribe: () => () => {} };
+    expect(() => connectFocus({ routesById } as never, tree as never, () => true)).not.toThrow();
+    expect(second).toHaveBeenCalledTimes(1);
+    expect(error).toHaveBeenCalledWith(expect.stringContaining("/first"), failure);
+    error.mockRestore();
+  });
+
+  it("an onBlur hook that throws does not stop the newly focused screen's onFocus", async () => {
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    const log: string[] = [];
+    const root = createRootRoute();
+    const notes = createRoute({
+      getParentRoute: () => root,
+      path: "notes",
+      onBlur: () => {
+        throw new Error("blur failed");
+      },
+    } as never);
+    const note = createRoute({
+      getParentRoute: () => root,
+      path: "notes/$id",
+      onFocus: () => log.push("focus note"),
+    } as never);
+    const router = createRouter({ routeTree: root.addChildren([notes, note]), initialHref: "/notes" });
+    await settle();
+    await router.navigate({ to: "/notes/$id", params: { id: "1" } } as never);
+    await settle();
+    expect(log).toEqual(["focus note"]);
+    expect(error).toHaveBeenCalledTimes(1);
+    error.mockRestore();
   });
 });

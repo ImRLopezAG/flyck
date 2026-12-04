@@ -1,5 +1,7 @@
+import type { ReactNode } from "react";
 import { describe, expect, fn, it, spyOn, waitFor } from "nitro-ui-harness";
-import { createRootRoute, createRoute } from "nitro-router";
+import { Text } from "nitro-ui-renderer";
+import { createRootRoute, createRoute, useBlocker, usePreventRemove } from "nitro-router";
 import { renderRouter } from "nitro-router/testing";
 
 // onBeforeRemove against native removal. The harness cannot swipe, so a removal attempt is
@@ -7,12 +9,18 @@ import { renderRouter } from "nitro-router/testing";
 
 const pause = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
-function routes(onBeforeRemove: (event: { preventDefault: () => void }) => void) {
+type BeforeRemove = { preventDefault: () => void; proceed: () => void };
+
+function routes(onBeforeRemove: (event: BeforeRemove) => void, Draft?: () => ReactNode) {
   const root = createRootRoute();
   const list = createRoute({ getParentRoute: () => root, path: "/" });
-  const draft = createRoute({ getParentRoute: () => root, path: "draft", onBeforeRemove } as never);
-  return root.addChildren([list, draft]);
+  const draft = createRoute({ getParentRoute: () => root, path: "draft", onBeforeRemove, component: Draft } as never);
+  const next = createRoute({ getParentRoute: () => root, path: "next" });
+  return root.addChildren([list, draft, next]);
 }
+
+const hrefs = (app: Awaited<ReturnType<typeof renderRouter>>) =>
+  app.router.outlets.snapshot().outlets.main!.map((entry) => entry.href);
 
 const stackKeys = (state: { routes: unknown[] } | undefined) => state?.routes.length;
 
@@ -60,5 +68,82 @@ describe("events", () => {
     const warnings = warn.mock.calls.filter((call) => String(call[0]).includes("navigationFixes"));
     expect(warnings.length).toBe(1);
     warn.mockRestore();
+  });
+
+  it("a blocked back approved later removes the screen it was attempted on", async () => {
+    let approve = () => {};
+    const app = await renderRouter({
+      routeTree: routes((event) => {
+        event.preventDefault();
+        approve = event.proceed;
+      }),
+      initialUrl: "/draft",
+      navigationFixes: true,
+    });
+    await app.settle();
+    app.dispatchNative({ type: "GO_BACK" });
+    await pause(800);
+    expect(hrefs(app)).toEqual(["/", "/draft"]);
+    approve();
+    await waitFor(() => expect(app.router.state.location.pathname).toBe("/"), { timeout: 3000 });
+    await app.settle();
+    expect(stackKeys(app.nativeState())).toBe(1);
+  });
+
+  it("a back blocked on B and approved after C was pushed leaves C in place and keeps B", async () => {
+    let approve = () => {};
+    const app = await renderRouter({
+      routeTree: routes((event) => {
+        event.preventDefault();
+        approve = event.proceed;
+      }),
+      initialUrl: "/draft",
+      navigationFixes: true,
+    });
+    await app.settle();
+    app.dispatchNative({ type: "GO_BACK" });
+    await pause(800);
+    await app.router.navigate({ to: "/next" } as never);
+    await app.settle();
+    approve();
+    await pause(800);
+    expect(hrefs(app)).toEqual(["/", "/draft", "/next"]);
+    expect(app.router.state.location.pathname).toBe("/next");
+    expect(stackKeys(app.nativeState())).toBe(3);
+    app.expectInSync();
+  });
+
+  it("usePreventRemove blocks a native back while prevent is true and reports the attempt", async () => {
+    const attempts = fn();
+    function Draft() {
+      usePreventRemove(true, attempts);
+      return <Text>draft</Text>;
+    }
+    const app = await renderRouter({ routeTree: routes(() => {}, Draft), initialUrl: "/draft", navigationFixes: true });
+    await app.settle();
+    app.dispatchNative({ type: "GO_BACK" });
+    await pause(800);
+    expect(attempts).toHaveBeenCalledTimes(1);
+    expect(app.router.state.location.pathname).toBe("/draft");
+    expect(stackKeys(app.nativeState())).toBe(2);
+    app.expectInSync();
+  });
+
+  it("useBlocker blocks the router navigations shouldBlockFn returns true for", async () => {
+    const shouldBlockFn = fn(({ next }: { next: { pathname: string } }) => next.pathname === "/next");
+    function Draft() {
+      useBlocker({ shouldBlockFn });
+      return <Text>draft</Text>;
+    }
+    const app = await renderRouter({ routeTree: routes(() => {}, Draft), initialUrl: "/draft", navigationFixes: true });
+    await app.settle();
+    // A blocked navigation never resolves, so it is not awaited.
+    void app.router.navigate({ to: "/next" } as never);
+    await pause(300);
+    expect(shouldBlockFn).toHaveBeenCalled();
+    expect(app.router.state.location.pathname).toBe("/draft");
+    app.router.history.back();
+    await waitFor(() => expect(app.router.state.location.pathname).toBe("/"), { timeout: 3000 });
+    await app.settle();
   });
 });
