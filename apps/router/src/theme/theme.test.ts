@@ -80,18 +80,14 @@ describe("theme", () => {
     let palette = 0x111111ff;
     let notify = () => {};
     const { host } = fakeHost();
-    registerTheme(
-      { ...theme, android: { dynamicColor: true } },
-      "android",
-      {
-        ...host,
-        systemColors: (names) => names.map(() => palette),
-        subscribe(onChange) {
-          notify = onChange;
-          return () => {};
-        },
+    registerTheme({ ...theme, android: { dynamicColor: true } }, "android", {
+      ...host,
+      systemColors: (names) => names.map(() => palette),
+      subscribe(onChange) {
+        notify = onChange;
+        return () => {};
       },
-    );
+    });
     const stop = subscribeTheme(() => {});
     expect(getTheme("light")!.colors.card).toBe(0x111111ff);
     palette = 0x222222ff;

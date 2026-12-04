@@ -6,7 +6,7 @@ import { RouterContext } from "../router/context";
 import { createRouter, type AnyNitroRouter } from "../router/createRouter";
 import { createRootRoute, createRoute } from "../router/route";
 import type { OutletEntry } from "../history/outletHistory";
-import { inMatchScope, mergeScreenOptions, screenOptions } from "./screenOptions";
+import { barPressScreens, inMatchScope, mergeScreenOptions, releaseBarPresses, screenOptions } from "./screenOptions";
 
 const settle = () => new Promise<void>((resolve) => setTimeout(resolve, 10));
 
@@ -120,5 +120,16 @@ describe("screen options", () => {
     press("toolbar", 0, -1);
     expect(share).toHaveBeenCalledTimes(1);
     expect(archive).toHaveBeenCalledTimes(1);
+  });
+
+  it("releasing a screen's bar handlers empties the registry", async () => {
+    const { router } = notesTree();
+    await settle();
+    const leaf = router.state.matches.at(-1)!;
+    const scope = { matches: router.state.matches, routeId: leaf.routeId };
+    inMatchScope({ headerRightItems: [{ title: "Share", onPress: vi.fn() }] } as never, scope, router);
+    expect(barPressScreens()).toContain(leaf.id);
+    releaseBarPresses(leaf.id);
+    expect(barPressScreens()).not.toContain(leaf.id);
   });
 });

@@ -37,7 +37,13 @@ import {
 } from "./reconciler";
 import { dispatchFromRouter, ScreenContext, useScreenPrevention, type NativePreventRemove } from "./screenEvents";
 import { useOptionalTheme } from "../theme/useTheme";
-import { ScreenOptionsContext, screenOptions, showsSlotDefault, slotDefaultOptions } from "./screenOptions";
+import {
+  releaseBarPresses,
+  ScreenOptionsContext,
+  screenOptions,
+  showsSlotDefault,
+  slotDefaultOptions,
+} from "./screenOptions";
 
 /** Exported by nitro-ui-navigation only with the #933 patch; without it nothing is prevented natively. */
 const nativePreventRemove: NativePreventRemove =
@@ -120,6 +126,9 @@ function EntryScreen({ depth, outlet }: { depth: number; outlet: string }) {
     dispatch,
     nativePreventRemove,
   });
+  // The screen's bar item handlers go with it.
+  const leafId = matches?.at(-1)?.id;
+  useEffect(() => () => releaseBarPresses(leafId), [leafId]);
   const start = matches === undefined ? depth : entry?.modal === true ? modalDepth(router, matches, depth) : depth;
   // Memoized, so a navigator re-render after `useScreenOptions` does not render the route again.
   const content = useMemo(
