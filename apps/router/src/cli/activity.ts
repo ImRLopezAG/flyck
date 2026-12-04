@@ -48,8 +48,10 @@ export function withLiveUpdatePermissions(manifest: string, on: boolean): string
   const start = manifest.indexOf(START);
   const end = manifest.indexOf(END);
   let source = manifest;
+  let at = -1;
   if (start !== -1 && end !== -1) {
-    source = manifest.slice(0, manifest.lastIndexOf("\n", start) + 1) + manifest.slice(manifest.indexOf("\n", end) + 1);
+    at = manifest.lastIndexOf("\n", start) + 1;
+    source = manifest.slice(0, at) + manifest.slice(manifest.indexOf("\n", end) + 1);
   }
   if (!on) return source;
   const application = /^([ \t]*)<application\b/m.exec(source);
@@ -57,7 +59,9 @@ export function withLiveUpdatePermissions(manifest: string, on: boolean): string
   const indent = application[1]!;
   const lines = [START, ...PERMISSIONS.map((name) => `<uses-permission android:name="${name}" />`), END];
   const block = lines.map((line) => `${indent}${line}\n`).join("");
-  return source.slice(0, application.index) + block + source.slice(application.index);
+  // Kept where it was, so it does not trade places with another block before <application>.
+  const before = at !== -1 && at <= application.index ? at : application.index;
+  return source.slice(0, before) + block + source.slice(before);
 }
 
 /** Every native edit for the `widgets` and `liveActivities` options. */

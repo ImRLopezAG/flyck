@@ -16,6 +16,9 @@ const BACKGROUND_MODES = "UIBackgroundModes";
 const REMOTE = "remote-notification";
 const PERMISSION = "android.permission.POST_NOTIFICATIONS";
 const RECEIVER = "com.margelo.nitro.nitrorouter.NotificationAlarmReceiver";
+/** Restores scheduled notifications after a reboot or an app update, which clear every alarm. */
+const BOOT_RECEIVER = "com.margelo.nitro.nitrorouter.NotificationBootReceiver";
+const BOOT_PERMISSION = "android.permission.RECEIVE_BOOT_COMPLETED";
 const SERVICE_CLASS = "dev.nitrorouter.fcm.NitroRouterMessagingService";
 const SERVICE_FILE = "android/app/src/main/java/dev/nitrorouter/fcm/NitroRouterMessagingService.kt";
 const CHANNELS_FILE = "android/app/src/main/res/raw/nitro_router_notifications.json";
@@ -110,7 +113,7 @@ function block(lines: readonly string[], markers: { start: string; end: string }
  * inside it. Without options both blocks go.
  */
 export function withNotificationManifest(manifest: string, options: NotificationsPluginOptions | undefined): string {
-  let [source] = withoutBlock(manifest, PERMISSION_MARKERS);
+  let [source, permissionAt] = withoutBlock(manifest, PERMISSION_MARKERS);
   let at: number;
   [source, at] = withoutBlock(source, APPLICATION_MARKERS);
   if (options === undefined) return source;
@@ -119,7 +122,16 @@ export function withNotificationManifest(manifest: string, options: Notification
   const close = /^([ \t]*)<\/application>/m.exec(source);
   if (application === null || close === null) throw new Error("AndroidManifest.xml has no <application> element.");
   const indent = application[1]!;
-  const components = [`<receiver android:name="${RECEIVER}" android:exported="false" />`];
+  const components = [
+    `<receiver android:name="${RECEIVER}" android:exported="false" />`,
+    // Exported only so the system's protected boot broadcasts reach it.
+    `<receiver android:name="${BOOT_RECEIVER}" android:exported="true">`,
+    "  <intent-filter>",
+    '    <action android:name="android.intent.action.BOOT_COMPLETED" />',
+    '    <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />',
+    "  </intent-filter>",
+    "</receiver>",
+  ];
   if (options.android?.provider === "fcm") {
     components.push(
       `<service android:name="${SERVICE_CLASS}" android:exported="false">`,
@@ -133,11 +145,14 @@ export function withNotificationManifest(manifest: string, options: Notification
   const insertAt = at !== -1 && at > application.index && at <= close.index ? at : close.index;
   source = source.slice(0, insertAt) + inner + source.slice(insertAt);
 
-  const asked = new RegExp(`android:name="${PERMISSION.replace(/\./g, "\\.")}"`).test(source);
-  const permission = asked
-    ? ""
-    : block([`<uses-permission android:name="${PERMISSION}" />`], PERMISSION_MARKERS, indent);
-  return source.slice(0, application.index) + permission + source.slice(application.index);
+  const asks = (name: string) => new RegExp(`android:name="${name.replace(/\./g, "\\.")}"`).test(source);
+  const permissions = [PERMISSION, BOOT_PERMISSION]
+    .filter((name) => !asks(name))
+    .map((name) => `<uses-permission android:name="${name}" />`);
+  const permission = block(permissions, PERMISSION_MARKERS, indent);
+  // Kept where it was, so it does not trade places with another block before <application>.
+  const before = permissionAt !== -1 && permissionAt <= application.index ? permissionAt : application.index;
+  return source.slice(0, before) + permission + source.slice(before);
 }
 
 /** The channels file the native module creates its channels from. */

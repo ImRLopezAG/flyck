@@ -76,6 +76,10 @@ describe("nitro-router setup: notifications", () => {
     expect(text).toContain(
       '<receiver android:name="com.margelo.nitro.nitrorouter.NotificationAlarmReceiver" android:exported="false" />',
     );
+    // A reboot clears every alarm: the boot receiver restores scheduled notifications.
+    expect(text).toContain('<uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />');
+    expect(text).toContain('<receiver android:name="com.margelo.nitro.nitrorouter.NotificationBootReceiver"');
+    expect(text).toContain('<action android:name="android.intent.action.BOOT_COMPLETED" />');
     expect(text).not.toContain("MESSAGING_EVENT");
     expect(JSON.parse(read("android/app/src/main/res/raw/nitro_router_notifications.json"))).toEqual({
       channels: [

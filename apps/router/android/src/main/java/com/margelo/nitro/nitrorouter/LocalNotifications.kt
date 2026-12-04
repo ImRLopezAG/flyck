@@ -75,6 +75,19 @@ internal object LocalNotifications {
     if (at == null) deliver(context, request.id) else setAlarm(context, request.id, at)
   }
 
+  /**
+   * Sets every stored request's alarm again after a reboot or an app update cleared them. A
+   * one-shot whose time passed meanwhile is posted now; a daily one moves to its next time.
+   */
+  fun restore(context: Context) {
+    val now = System.currentTimeMillis()
+    for (id in preferences(context).all.keys) {
+      val text = preferences(context).getString(id, null) ?: continue
+      val at = nextTime(JSONObject(text))
+      if (at == null || at <= now) deliver(context, id) else setAlarm(context, id, at)
+    }
+  }
+
   fun cancel(context: Context, id: String) {
     preferences(context).edit().remove(id).apply()
     context.getSystemService(AlarmManager::class.java).cancel(alarmIntent(context, id))
@@ -205,6 +218,14 @@ internal object LocalNotifications {
       actions.put(entry)
     }
     return json.put("actions", actions)
+  }
+}
+
+/** Restores scheduled notifications after a reboot or app update; `setup` declares it in the manifest. */
+class NotificationBootReceiver : BroadcastReceiver() {
+  override fun onReceive(context: Context, intent: Intent) {
+    if (intent.action != Intent.ACTION_BOOT_COMPLETED && intent.action != Intent.ACTION_MY_PACKAGE_REPLACED) return
+    LocalNotifications.restore(context)
   }
 }
 
