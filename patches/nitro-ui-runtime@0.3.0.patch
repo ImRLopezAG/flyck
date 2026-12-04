@@ -1,0 +1,157 @@
+diff --git a/android/src/main/java/com/margelo/nitroui/runtime/JSRuntime.kt b/android/src/main/java/com/margelo/nitroui/runtime/JSRuntime.kt
+index 076b0a4412f9eb8220cd201e48ad6e52593ac52e..9c24724efc8203af2b998831cf99a23ca985bcd0 100644
+--- a/android/src/main/java/com/margelo/nitroui/runtime/JSRuntime.kt
++++ b/android/src/main/java/com/margelo/nitroui/runtime/JSRuntime.kt
+@@ -22,6 +22,10 @@ class JSRuntime(context: Context) : AutoCloseable {
+     RuntimeResources.setActive(true)
+   }
+ 
++  /** Whether the runtime is still open. */
++  val isOpen: Boolean
++    get() = mHybridData.isValid
++
+   /** Runs the file at [path], naming it [sourceURL] in stack traces. */
+   fun evaluateFile(path: String, sourceURL: String = path): String {
+     checkMainThread()
+diff --git a/android/src/main/java/com/margelo/nitroui/runtime/NitroActivity.kt b/android/src/main/java/com/margelo/nitroui/runtime/NitroActivity.kt
+index 33461cb97e2c1076bf875c0edaf46cd4c0bd42f5..6ebdf9c001c7d15aebd05c195adf13ab5a6f564d 100644
+--- a/android/src/main/java/com/margelo/nitroui/runtime/NitroActivity.kt
++++ b/android/src/main/java/com/margelo/nitroui/runtime/NitroActivity.kt
+@@ -44,7 +44,7 @@ open class NitroActivity : AppCompatActivity() {
+     container.doOnLayout {
+       AndroidHost.attach(this, ::reload)
+       val window = session.window
+-      if (window == null) start()
++      if (window == null) start(attach = true)
+       else {
+         window.makeKeyAndVisible()
+         session.runtime?.setActive(true)
+@@ -52,19 +52,19 @@ open class NitroActivity : AppCompatActivity() {
+     }
+   }
+ 
+-  private fun start() {
+-    if (BuildConfig.DEBUG) DevServerStart.start(this) else startBundled()
++  /** Starts JavaScript, or with [attach] opens a window on the runtime background work already started. */
++  private fun start(attach: Boolean = false) {
++    if (BuildConfig.DEBUG) DevServerStart.start(this) else startBundled(attach)
+   }
+ 
+-  private fun startBundled() {
+-    session.close()
+-    val source = filesDir.resolve(bundleAsset)
+-    assets.open(bundleAsset).use { input ->
+-      source.outputStream().use { output -> input.copyTo(output) }
++  private fun startBundled(attach: Boolean) {
++    val running = if (attach) NitroRuntimeHost.runtime else null
++    if (running == null) {
++      session.close()
++      NitroRuntimeHost.startBundled(this, bundleAsset)
++    } else {
++      running.setActive(true)
+     }
+-    val runtime = JSRuntime(this)
+-    session.runtime = runtime
+-    runtime.evaluateFile(source.absolutePath)
+     val window = HybridApplication.createWindow()
+     session.window = window
+     window.makeKeyAndVisible()
+diff --git a/android/src/main/java/com/margelo/nitroui/runtime/NitroRuntimeHost.kt b/android/src/main/java/com/margelo/nitroui/runtime/NitroRuntimeHost.kt
+new file mode 100644
+index 0000000000000000000000000000000000000000..2ca948ecf65cbf7893542d9fdc22999a01470e97
+--- /dev/null
++++ b/android/src/main/java/com/margelo/nitroui/runtime/NitroRuntimeHost.kt
+@@ -0,0 +1,68 @@
++package com.margelo.nitroui.runtime
++
++import android.content.Context
++import android.os.Looper
++import android.util.Log
++
++/**
++ * The process's JavaScript runtime. The Application's process owns it rather than an Activity, so
++ * background work such as a WorkManager worker or a push service can run JavaScript with no
++ * Activity. A `NitroActivity` that starts later attaches to the runtime already running.
++ *
++ * Confined to the main Looper, like [JSRuntime].
++ */
++object NitroRuntimeHost {
++  private const val TAG = "NitroRuntimeHost"
++  private var current: JSRuntime? = null
++
++  /** The running runtime, or null when none is open. */
++  val runtime: JSRuntime?
++    get() {
++      checkMainThread()
++      return current?.takeIf { it.isOpen }
++    }
++
++  /**
++   * The running runtime, starting the bundled JavaScript without a window when none runs. A
++   * Debug build loads JavaScript from the dev server through an Activity, so it returns the
++   * running dev runtime or null, logging why there is none.
++   */
++  fun obtain(context: Context, bundleAsset: String = "main.js"): JSRuntime? {
++    runtime?.let { return it }
++    if (BuildConfig.DEBUG) {
++      Log.i(TAG, "No dev runtime is running: open the app connected to the dev server to run background JavaScript.")
++      return null
++    }
++    return startBundled(context.applicationContext, bundleAsset)
++  }
++
++  /** Copies the bundle out of the APK's assets and runs it in a new runtime, closing the old one. */
++  internal fun startBundled(context: Context, bundleAsset: String): JSRuntime {
++    close()
++    val source = context.filesDir.resolve(bundleAsset)
++    context.assets.open(bundleAsset).use { input -> source.outputStream().use { output -> input.copyTo(output) } }
++    val runtime = JSRuntime(context.applicationContext)
++    current = runtime
++    runtime.evaluateFile(source.absolutePath)
++    return runtime
++  }
++
++  /** Makes [runtime] the process's runtime. A Debug Activity adopts each dev runtime it starts. */
++  internal fun adopt(runtime: JSRuntime?) {
++    checkMainThread()
++    if (current !== runtime) close()
++    current = runtime
++  }
++
++  /** Closes the running runtime. */
++  internal fun close() {
++    checkMainThread()
++    val runtime = current ?: return
++    current = null
++    runtime.close()
++  }
++
++  private fun checkMainThread() {
++    check(Looper.myLooper() === Looper.getMainLooper()) { "Access NitroRuntimeHost on the main Looper." }
++  }
++}
+diff --git a/android/src/main/java/com/margelo/nitroui/runtime/NitroSession.kt b/android/src/main/java/com/margelo/nitroui/runtime/NitroSession.kt
+index 4fd4b524135d2d37a247d21af8262fd6403d8e4e..a15b56771eac965370c65705cf23f1f212c2e228 100644
+--- a/android/src/main/java/com/margelo/nitroui/runtime/NitroSession.kt
++++ b/android/src/main/java/com/margelo/nitroui/runtime/NitroSession.kt
+@@ -4,15 +4,17 @@ import androidx.lifecycle.ViewModel
+ import com.margelo.nitro.renderer.AndroidHost
+ import com.margelo.nitro.renderer.HybridWindow
+ 
++/** An Activity's window on the process's runtime, which [NitroRuntimeHost] holds. */
+ internal class NitroSession : ViewModel() {
+-  var runtime: JSRuntime? = null
++  var runtime: JSRuntime?
++    get() = NitroRuntimeHost.runtime
++    set(value) = NitroRuntimeHost.adopt(value)
+   var window: HybridWindow? = null
+ 
+   fun close() {
+     runtime?.setActive(false)
+     AndroidHost.clearSession()
+-    runtime?.close()
+-    runtime = null
++    NitroRuntimeHost.close()
+     window = null
+   }
+ 

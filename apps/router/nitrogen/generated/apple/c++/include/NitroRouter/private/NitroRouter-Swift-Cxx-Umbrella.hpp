@@ -44,6 +44,7 @@
 #include <NitroModules/Callback.hpp>
 #include <NitroRouter/private/AppStateSubscription-Swift.hpp>
 #include <NitroModules/Result.hpp>
+#include <NitroRouter/private/HybridBackgroundTasksSpec_cxx-Swift.hpp>
 #include <NitroUIRenderer/private/HybridViewSpec_cxx-Swift.hpp>
 #include <NitroModules/JSIConverter+SwiftOptional.hpp>
 #include <NitroUIRenderer/private/EdgeInsets-Swift.hpp>

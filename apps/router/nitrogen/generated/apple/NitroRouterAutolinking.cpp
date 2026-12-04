@@ -9,6 +9,7 @@
 #include <NitroModules/HybridClassRegistry.hpp>
 
 #include <NitroRouter/private/HybridAppLifecycleSpecSwift.hpp>
+#include <NitroRouter/private/HybridBackgroundTasksSpecSwift.hpp>
 #include <NitroRouter/private/HybridControlButtonSpecSwift.hpp>
 #include <NitroRouter/private/HybridControlContextMenuSpecSwift.hpp>
 #include <NitroRouter/private/HybridControlSegmentedSpecSwift.hpp>
@@ -40,6 +41,7 @@ namespace margelo::nitro::nitrorouter {
     using namespace margelo::nitro::nitrorouter;
 
     HybridClassRegistry::registerHybridClass("nitrorouter.AppLifecycle", HybridAppLifecycleSpecSwift::Class::get());
+    HybridClassRegistry::registerHybridClass("nitrorouter.BackgroundTasks", HybridBackgroundTasksSpecSwift::Class::get());
     HybridClassRegistry::registerHybridClass("nitrorouter.ControlButton", HybridControlButtonSpecSwift::Class::get());
     HybridClassRegistry::registerHybridClass("nitrorouter.ControlContextMenu", HybridControlContextMenuSpecSwift::Class::get());
     HybridClassRegistry::registerHybridClass("nitrorouter.ControlSegmented", HybridControlSegmentedSpecSwift::Class::get());

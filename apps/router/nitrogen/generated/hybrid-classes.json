@@ -103,6 +103,20 @@
         "language": "swift"
       }
     },
+    "BackgroundTasks": {
+      "android": {
+        "implementation": {
+          "className": "HybridBackgroundTasks"
+        },
+        "language": "kotlin"
+      },
+      "apple": {
+        "implementation": {
+          "className": "HybridBackgroundTasks"
+        },
+        "language": "swift"
+      }
+    },
     "ControlBottomSheet": {
       "android": {
         "implementation": {
