@@ -91,8 +91,9 @@ export interface OutletTree {
   onSlotRedirect?: ((href: string, state: HistoryState) => void) | undefined;
 }
 
-const REDIRECT_STATE = "__nitroRedirect";
-const PRESENTATION_STATE = "__nitroPresentation";
+/** History state a redirect's navigation carries, so the outlet history can tell it apart. */
+export const REDIRECT_STATE = "__nitroRedirect";
+export const PRESENTATION_STATE = "__nitroPresentation";
 
 let nextNativeKey = 0;
 const createNativeKey = () => `n${++nextNativeKey}`;

@@ -8,13 +8,14 @@ import { SplashOverlay, type SplashConfig } from "../splash/SplashOverlay";
 import { View } from "nitro-ui-renderer";
 import { Matches } from "../router/Matches";
 
+const renderSlot = (name: string) => <SlotOutlet name={name} />;
+const noop = () => {};
+
 /**
  * nitro-router's app root: creates the router once from the app's `getRouter`, and renders
  * `__root` around the native navigators. `__root` is a navigator, a stack by default, so its
  * `<Outlet />` is the app's root native container and a modal anywhere presents over everything.
  */
-const renderSlot = (name: string) => <SlotOutlet name={name} />;
-const noop = () => {};
 
 export function Root({
   getRouter,

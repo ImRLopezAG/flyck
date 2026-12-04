@@ -1,6 +1,6 @@
 import type { AnyRoute, AnyRouteMatch, AnyRouter } from "@tanstack/router-core";
 import type { OutletTree } from "../history/outletHistory";
-import { REDIRECT_STATE } from "../middleware/redirect";
+import { REDIRECT_STATE } from "../history/outletHistory";
 
 /** The routes of a match chain that run middleware, which decide who may see its data. */
 function middlewareChain(router: AnyRouter, matches: readonly AnyRouteMatch[]) {

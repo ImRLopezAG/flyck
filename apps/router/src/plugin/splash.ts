@@ -1,6 +1,6 @@
 import { existsSync } from "node:fs";
 import { createRequire } from "node:module";
-import { resolve } from "node:path";
+import { basename, extname, resolve } from "node:path";
 import type { Plugin } from "rolldown";
 
 /** The `splash` plugin option, as written in app.json. */
@@ -51,6 +51,17 @@ export function parseSplash(input: unknown): SplashOptions {
 export const colorNumber = (hex: string | undefined) =>
   hex === undefined ? undefined : Number.parseInt(`${hex.slice(1)}ff`, 16);
 
+/**
+ * The file name a video intro gets in both native projects: Android resource names allow only
+ * lowercase letters, digits and underscores, so both apps use that form.
+ */
+export function videoResourceName(path: string) {
+  const extension = extname(path);
+  return `${basename(path, extension)
+    .toLowerCase()
+    .replace(/[^a-z0-9_]/g, "_")}${extension.toLowerCase()}`;
+}
+
 export const SPLASH = "virtual:nitro-router/splash";
 const RESOLVED = "\0nitro-router:splash";
 
@@ -79,13 +90,6 @@ export function splashPlugin(root: string, splash: SplashOptions | undefined): P
         if (!existsSync(resolve(root, intro.video)))
           throw new Error(`splash.intro.video ${intro.video} does not exist.`);
       }
-      const video =
-        intro?.video === undefined
-          ? undefined
-          : intro.video
-              .split("/")
-              .pop()!
-              .replace(/\.[^.]+$/, "");
       return [
         image(splash.image, "image"),
         image(splash.dark?.image, "darkImage"),
@@ -100,7 +104,7 @@ export function splashPlugin(root: string, splash: SplashOptions | undefined): P
         `  intro: ${
           intro === undefined
             ? "undefined"
-            : `{ ...${JSON.stringify({ ...intro, video: video })}, image: introImage, loadVideo }`
+            : `{ ...${JSON.stringify({ ...intro, video: intro.video === undefined ? undefined : videoResourceName(intro.video) })}, image: introImage, loadVideo }`
         },`,
         `};`,
       ].join("\n");

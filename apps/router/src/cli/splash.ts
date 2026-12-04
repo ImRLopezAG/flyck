@@ -1,6 +1,6 @@
 import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
-import { basename, dirname, extname, join, resolve } from "node:path";
-import { colorNumber, parseSplash, type SplashOptions } from "../plugin/splash";
+import { dirname, extname, join, resolve } from "node:path";
+import { colorNumber, parseSplash, videoResourceName, type SplashOptions } from "../plugin/splash";
 
 /** One native file `splash` writes: its text, or the source of a copied asset. */
 type Output = { path: string; text: string } | { path: string; copy: string };
@@ -186,15 +186,11 @@ export function planSplash(root: string, options: SplashOptions): Output[] {
   }
   outputs.push({ path: manifestPath, text: withSplashTheme(manifest) });
 
-  // A video intro plays from the app bundle, so it is copied into both native projects.
   const video = options.intro?.video;
   if (video !== undefined) {
-    const name = basename(video);
+    const name = videoResourceName(video);
     outputs.push({ path: join(ios, name), copy: resolve(root, video) });
-    outputs.push({
-      path: join(main, "res/raw", name.toLowerCase().replace(/[^a-z0-9_.]/g, "_")),
-      copy: resolve(root, video),
-    });
+    outputs.push({ path: join(main, "res/raw", name), copy: resolve(root, video) });
   }
   return outputs;
 }

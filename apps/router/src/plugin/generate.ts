@@ -1,14 +1,14 @@
 import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { chmod, chown, readFile, rename, stat, writeFile } from "node:fs/promises";
 import { dirname, isAbsolute, join, relative, resolve } from "node:path";
-import { Generator, getConfig, type GeneratorEvent } from "@tanstack/router-generator";
+import { Generator, getConfig, type Config, type GeneratorEvent } from "@tanstack/router-generator";
 import { routeTreeFooter, type VariantChecks } from "./footer";
 import { navigatorMap, type NavigatorMap } from "./navigatorMap";
 import type { RouterPluginOptions } from "./options";
 import { checkPlatformRoutes, variantCheckLines } from "./platform";
 import { rewriteImports } from "./rewriteImports";
 import { representative, routeIdOf, scanRoutes, scanSlots, type ScannedRoute } from "./scan";
-import { checkSlots, generateSlots, type SlotPaths } from "./slots";
+import { checkSlots, generateSlots, type GeneratedSlot } from "./slots";
 
 /** The file a new, empty route file is filled with: a route importing from nitro-router. */
 export function routeTemplate(routeId: string): string {
@@ -50,7 +50,7 @@ function checkRoutePaths(files: Iterable<[file: string, routeId: string]>) {
 
 const sameMap = (a: NavigatorMap, b: NavigatorMap) =>
   a.size === b.size && [...a].every(([id, navigator]) => b.get(id) === navigator);
-const slotLines = (slots: readonly SlotPaths[]) => {
+const slotLines = (slots: readonly GeneratedSlot[]) => {
   const byLayout = new Map<string, string[]>();
   for (const slot of slots) {
     const paths = slot.paths.map((path) => `'${path}'`).join(" | ") || "never";
@@ -80,14 +80,7 @@ export function syncMirror(mirror: string, routes: readonly ScannedRoute[]) {
   list(mirror);
   for (const path of existing) if (!wanted.has(path)) rmSync(path);
   for (const [path, route] of wanted) {
-    const content = readFileSync(representative(route), "utf8");
-    let current: string | undefined;
-    try {
-      current = readFileSync(path, "utf8");
-    } catch {}
-    if (current === content) continue;
-    mkdirSync(dirname(path), { recursive: true });
-    writeFileSync(path, content);
+    writeIfChanged(path, readFileSync(representative(route), "utf8"));
   }
 }
 
@@ -98,6 +91,56 @@ export function importsFromRoutes(treeDirectory: string, mirror: string, routesD
   const real = posix(relative(treeDirectory, routesDirectory));
   const prefix = new RegExp(`(["'])(?:\\./)?${scanned.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}/`, "g");
   return (code: string) => code.replace(prefix, (_match, quote: string) => `${quote}./${real}/`);
+}
+
+/**
+ * The fs the generator writes through. The tree goes through a temporary file, so `rewrite`
+ * runs on it before it replaces the real one.
+ */
+export function generatorFs(tree: string, rewrite: (code: string) => string) {
+  return {
+    stat: (path: string) => stat(path, { bigint: true }) as never,
+    chmod,
+    chown,
+    writeFile: (path: string, content: string) => writeFile(path, content),
+    async readFile(path: string) {
+      try {
+        const [fileContent, info] = await Promise.all([readFile(path, "utf8"), stat(path, { bigint: true })]);
+        return { fileContent, stat: { mtimeMs: info.mtimeMs } };
+      } catch {
+        return "file-not-existing" as const;
+      }
+    },
+    async rename(from: string, to: string) {
+      if (resolve(to) === tree) await writeFile(from, rewrite(await readFile(from, "utf8")));
+      await rename(from, to);
+    },
+  };
+}
+
+/**
+ * TanStack's generator, without its "out of date" warnings: route files import from
+ * nitro-router, which it always reports as out of date because it expects its own package.
+ */
+export function quietGenerator(config: Config, root: string, fs: ReturnType<typeof generatorFs>) {
+  const generator = new Generator({ config, root, fs, writeRouteFiles: false });
+  const logger = (generator as unknown as { logger: { warn(message: string): void } }).logger;
+  const warn = logger.warn.bind(logger);
+  logger.warn = (message: string) => {
+    if (!message.includes("is out of date")) warn(message);
+  };
+  return generator;
+}
+
+/** Writes `text` to `path` only when it differs, so watchers see no change otherwise. */
+export function writeIfChanged(path: string, text: string) {
+  let current: string | undefined;
+  try {
+    current = readFileSync(path, "utf8");
+  } catch {}
+  if (current === text) return;
+  mkdirSync(dirname(path), { recursive: true });
+  writeFileSync(path, text);
 }
 
 export interface RouteGenerator {
@@ -132,44 +175,14 @@ export function createRouteGenerator(root: string, options: RouterPluginOptions)
       routesDirectory: mirror,
       generatedRouteTree,
       routeFileIgnorePrefix: options.routeFileIgnorePrefix,
-      // The tree is type-checked, so a disagreement between platform variants is reported.
+      // Without TanStack's `@ts-nocheck`, a disagreement between platform variants is a type error.
       routeTreeFileHeader: ["/* eslint-disable */", "// noinspection JSUnusedGlobalSymbols"],
       routeTreeFileFooter: () => routeTreeFooter(options.routerEntry, navigators, variants, slots),
     },
     root,
   );
-  const fs = {
-    stat: (path: string) => stat(path, { bigint: true }) as never,
-    chmod,
-    chown,
-    writeFile: (path: string, content: string) => writeFile(path, content),
-    async readFile(path: string) {
-      try {
-        const [fileContent, info] = await Promise.all([readFile(path, "utf8"), stat(path, { bigint: true })]);
-        return { fileContent, stat: { mtimeMs: info.mtimeMs } };
-      } catch {
-        return "file-not-existing" as const;
-      }
-    },
-    async rename(from: string, to: string) {
-      // The tree goes through a temporary file; rewrite it before it replaces the real one.
-      if (resolve(to) === generatedRouteTree) {
-        await writeFile(from, pointAtRoutes(rewriteImports(await readFile(from, "utf8"))));
-      }
-      await rename(from, to);
-    },
-  };
-  const createGenerator = () => {
-    const generator = new Generator({ config, root, fs, writeRouteFiles: false });
-    // Route files import from nitro-router, which the generator always reports as out of date
-    // because it expects its own target package; their paths are checked by `checkRoutePaths`.
-    const logger = (generator as unknown as { logger: { warn(message: string): void } }).logger;
-    const warn = logger.warn.bind(logger);
-    logger.warn = (message: string) => {
-      if (!message.includes("is out of date")) warn(message);
-    };
-    return generator;
-  };
+  const fs = generatorFs(generatedRouteTree, (code) => pointAtRoutes(rewriteImports(code)));
+  const createGenerator = () => quietGenerator(config, root, fs);
   let generator = createGenerator();
 
   async function scaffold(path: string) {

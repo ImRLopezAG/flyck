@@ -1,12 +1,10 @@
-import { mkdirSync, writeFileSync } from "node:fs";
-import { readFile, rename, stat, writeFile, chmod, chown } from "node:fs/promises";
+import { mkdirSync } from "node:fs";
 import { join, relative, resolve } from "node:path";
-import { Generator, getConfig } from "@tanstack/router-generator";
-import { importsFromRoutes, syncMirror } from "./generate";
+import { getConfig } from "@tanstack/router-generator";
+import { generatorFs, importsFromRoutes, quietGenerator, syncMirror, writeIfChanged } from "./generate";
 import { rewriteImports } from "./rewriteImports";
 import type { ScannedSlot } from "./scan";
 
-/** The folder name of a slot's generated files. */
 /** A relative import path from `from`'s folder, without the extension or platform suffix. */
 const importFrom = (from: string, file: string) => {
   const path = relative(from, file)
@@ -17,6 +15,7 @@ const importFrom = (from: string, file: string) => {
   return path.startsWith(".") ? path : `./${path}`;
 };
 
+/** The folder name of a slot's generated files. */
 const slotFolder = (slot: ScannedSlot) =>
   `${slot.layoutId === "__root__" ? "root" : slot.layoutId.slice(1).replace(/[^A-Za-z0-9_$-]+/g, "_")}@${slot.name}`;
 
@@ -44,30 +43,8 @@ export function checkSlots(slots: readonly ScannedSlot[], routesDirectory: strin
 
 const ROOT_STUB = `import { createRootRoute } from "nitro-router";\n\nexport const Route = createRootRoute();\n`;
 
-/** The fs the generator writes through, rewriting the tree as it lands. */
-function generatorFs(tree: string, rewrite: (code: string) => string) {
-  return {
-    stat: (path: string) => stat(path, { bigint: true }) as never,
-    chmod,
-    chown,
-    writeFile: (path: string, content: string) => writeFile(path, content),
-    async readFile(path: string) {
-      try {
-        const [fileContent, info] = await Promise.all([readFile(path, "utf8"), stat(path, { bigint: true })]);
-        return { fileContent, stat: { mtimeMs: info.mtimeMs } };
-      } catch {
-        return "file-not-existing" as const;
-      }
-    },
-    async rename(from: string, to: string) {
-      if (resolve(to) === tree) await writeFile(from, rewrite(await readFile(from, "utf8")));
-      await rename(from, to);
-    },
-  };
-}
-
-/** A slot's route paths, as `navigate({ slot })` accepts them. */
-export interface SlotPaths {
+/** A generated slot and the paths its routes take, as `navigate({ slot })` accepts them. */
+export interface GeneratedSlot {
   layoutId: string;
   name: string;
   paths: string[];
@@ -78,17 +55,17 @@ export interface SlotPaths {
  * would clash with the app's tree, and writes the registry `nitro-router/entry` reads. A slot's
  * routes sit under clones of `__root` and the slot's layouts at runtime.
  */
-export async function generateSlots(root: string, slots: readonly ScannedSlot[]): Promise<SlotPaths[]> {
+export async function generateSlots(root: string, slots: readonly ScannedSlot[]): Promise<GeneratedSlot[]> {
   const cache = resolve(root, "node_modules/.cache/nitro-router/slots");
   mkdirSync(cache, { recursive: true });
-  const result: SlotPaths[] = [];
+  const result: GeneratedSlot[] = [];
   const lines: string[] = [];
   const entries: string[] = [];
   for (const [index, slot] of slots.entries()) {
     const folder = join(cache, slotFolder(slot));
     const mirror = join(folder, "routes");
     syncMirror(mirror, slot.routes);
-    writeFileSync(join(mirror, "__root.tsx"), ROOT_STUB);
+    writeIfChanged(join(mirror, "__root.tsx"), ROOT_STUB);
     const tree = join(folder, "tree.gen.js");
     const pointAtSlot = importsFromRoutes(folder, mirror, slot.directory);
     // The stub root stays in the mirror; every other route imports the slot's own files.
@@ -107,12 +84,7 @@ export async function generateSlots(root: string, slots: readonly ScannedSlot[])
       { routesDirectory: mirror, generatedRouteTree: tree, disableTypes: true, routeFileIgnorePrefix: "-" },
       root,
     );
-    const generator = new Generator({ config, root, fs: generatorFs(tree, rewrite), writeRouteFiles: false });
-    const logger = (generator as unknown as { logger: { warn(message: string): void } }).logger;
-    const warn = logger.warn.bind(logger);
-    logger.warn = (message: string) => {
-      if (!message.includes("is out of date")) warn(message);
-    };
+    const generator = quietGenerator(config, root, generatorFs(tree, rewrite));
     await generator.run();
     const paths = [...generator.getRoutesByFileMap().values()]
       .map(({ routeId }) => routeId)
@@ -141,6 +113,6 @@ export async function generateSlots(root: string, slots: readonly ScannedSlot[])
     "];",
     "",
   ].join("\n");
-  writeFileSync(join(cache, "index.js"), registry);
+  writeIfChanged(join(cache, "index.js"), registry);
   return result;
 }

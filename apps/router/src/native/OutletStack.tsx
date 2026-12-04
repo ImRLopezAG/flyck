@@ -33,11 +33,11 @@ import {
   type NativeState,
 } from "./reconciler";
 import { dispatchFromRouter, ScreenContext, useScreenPrevention, type NativePreventRemove } from "./screenEvents";
+import { mergeScreenOptions, ScreenOptionsContext } from "./screenOptions";
 
 /** Exported by nitro-ui-navigation only with the #933 patch; without it nothing is prevented natively. */
 const nativePreventRemove: NativePreventRemove =
   (navigationModule as { usePreventRemove?: NativePreventRemove }).usePreventRemove ?? (() => {});
-import { mergeScreenOptions, ScreenOptionsContext } from "./screenOptions";
 
 const Stack = createStackNavigator();
 const Split = createSplitNavigator();

@@ -1,7 +1,6 @@
 import type { AnyRoute, AnyRouteMatch } from "@tanstack/router-core";
 import { createBottomTabNavigator } from "nitro-ui-navigation";
 import { useMemo, useState, type ReactNode } from "react";
-import type { AnyRouteMatch as Match } from "@tanstack/router-core";
 import type { ScreenOptions } from "../router/augment";
 import type { RenderNavigator } from "../router/context";
 import type { AnyNitroRouter } from "../router/createRouter";
@@ -24,9 +23,8 @@ function TabsNavigator({ layoutId, tabs, depth }: { layoutId: string; tabs: read
   const [initial] = useState(() => (tabs.includes(snapshot.focused) ? snapshot.focused : tabs[0]));
   const routes = router.routesById as Record<string, AnyRoute>;
   const layoutOptions = (routes[layoutId]?.options as TabRouteOptions | undefined)?.screenOptions;
-  // A tab's own `screen` options, such as `tabBarBadge`, read its route's match in its stack.
   const tabOptions = (tab: string) => {
-    const matches = snapshot.outlets[tab]?.at(-1)?.matches as readonly Match[] | undefined;
+    const matches = snapshot.outlets[tab]?.at(-1)?.matches as readonly AnyRouteMatch[] | undefined;
     const match = matches?.find((candidate) => candidate.routeId === tab);
     return inMatchScope(routeScreen(routes, tab, match), { matches, routeId: tab });
   };
