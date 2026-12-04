@@ -1,6 +1,94 @@
 {
   "version": 2,
   "classes": {
+    "AndroidBadge": {
+      "android": {
+        "implementation": {
+          "className": "HybridAndroidBadge"
+        },
+        "language": "kotlin"
+      }
+    },
+    "AndroidCard": {
+      "android": {
+        "implementation": {
+          "className": "HybridAndroidCard"
+        },
+        "language": "kotlin"
+      }
+    },
+    "AndroidCarousel": {
+      "android": {
+        "implementation": {
+          "className": "HybridAndroidCarousel"
+        },
+        "language": "kotlin"
+      }
+    },
+    "AndroidCheckbox": {
+      "android": {
+        "implementation": {
+          "className": "HybridAndroidCheckbox"
+        },
+        "language": "kotlin"
+      }
+    },
+    "AndroidChip": {
+      "android": {
+        "implementation": {
+          "className": "HybridAndroidChip"
+        },
+        "language": "kotlin"
+      }
+    },
+    "AndroidFab": {
+      "android": {
+        "implementation": {
+          "className": "HybridAndroidFab"
+        },
+        "language": "kotlin"
+      }
+    },
+    "AndroidRadioButton": {
+      "android": {
+        "implementation": {
+          "className": "HybridAndroidRadioButton"
+        },
+        "language": "kotlin"
+      }
+    },
+    "AndroidSnackbar": {
+      "android": {
+        "implementation": {
+          "className": "HybridAndroidSnackbar"
+        },
+        "language": "kotlin"
+      }
+    },
+    "AndroidSplitButton": {
+      "android": {
+        "implementation": {
+          "className": "HybridAndroidSplitButton"
+        },
+        "language": "kotlin"
+      }
+    },
+    "AndroidToggleButton": {
+      "android": {
+        "implementation": {
+          "className": "HybridAndroidToggleButton"
+        },
+        "language": "kotlin"
+      }
+    },
+    "AndroidTooltip": {
+      "android": {
+        "implementation": {
+          "className": "HybridAndroidTooltip"
+        },
+        "language": "kotlin"
+      }
+    },
     "AppLifecycle": {
       "android": {
         "implementation": {

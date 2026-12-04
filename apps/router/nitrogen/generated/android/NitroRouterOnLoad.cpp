@@ -7,15 +7,26 @@
 
 #include <NitroRouter/private/NitroRouterOnLoad.hpp>
 #include <NitroModules/HybridClassRegistry.hpp>
-#include <NitroRouter/private/JHybridAppLifecycleSpec.hpp>
+#include <NitroRouter/private/JHybridAndroidBadgeSpec.hpp>
+#include <NitroRouter/private/JHybridAndroidCardSpec.hpp>
 #include <NitroRouter/private/JCallback_void.hpp>
+#include <NitroRouter/private/JHybridAndroidChipSpec.hpp>
+#include <NitroRouter/private/JHybridAndroidCheckboxSpec.hpp>
+#include <NitroRouter/private/JCallback_void_bool.hpp>
+#include <NitroRouter/private/JHybridAndroidRadioButtonSpec.hpp>
+#include <NitroRouter/private/JHybridAndroidFabSpec.hpp>
+#include <NitroRouter/private/JHybridAndroidTooltipSpec.hpp>
+#include <NitroRouter/private/JHybridAndroidToggleButtonSpec.hpp>
+#include <NitroRouter/private/JHybridAndroidSplitButtonSpec.hpp>
+#include <NitroRouter/private/JCallback_void_double.hpp>
+#include <NitroRouter/private/JHybridAndroidCarouselSpec.hpp>
+#include <NitroRouter/private/JHybridAndroidSnackbarSpec.hpp>
+#include <NitroRouter/private/JHybridAppLifecycleSpec.hpp>
 #include <NitroRouter/private/JCallback_void_std__string_WindowState.hpp>
 #include <NitroRouter/private/JHybridControlButtonSpec.hpp>
-#include <NitroRouter/private/JCallback_void_double.hpp>
 #include <NitroRouter/private/JHybridControlContextMenuSpec.hpp>
 #include <NitroRouter/private/JHybridControlSegmentedSpec.hpp>
 #include <NitroRouter/private/JHybridControlSwitchSpec.hpp>
-#include <NitroRouter/private/JCallback_void_bool.hpp>
 #include <NitroRouter/private/JHybridControlSliderSpec.hpp>
 #include <NitroRouter/private/JHybridControlPickerSpec.hpp>
 #include <NitroRouter/private/JHybridControlDatePickerSpec.hpp>
@@ -36,15 +47,26 @@
 
 namespace margelo::nitro::nitrorouter {
   void registerAllNatives() {
-    margelo::nitro::nitrorouter::JHybridAppLifecycleSpec::CxxPart::registerNatives();
+    margelo::nitro::nitrorouter::JHybridAndroidBadgeSpec::CxxPart::registerNatives();
+    margelo::nitro::nitrorouter::JHybridAndroidCardSpec::CxxPart::registerNatives();
     margelo::nitro::nitrorouter::JCallback_void::registerNatives();
+    margelo::nitro::nitrorouter::JHybridAndroidChipSpec::CxxPart::registerNatives();
+    margelo::nitro::nitrorouter::JHybridAndroidCheckboxSpec::CxxPart::registerNatives();
+    margelo::nitro::nitrorouter::JCallback_void_bool::registerNatives();
+    margelo::nitro::nitrorouter::JHybridAndroidRadioButtonSpec::CxxPart::registerNatives();
+    margelo::nitro::nitrorouter::JHybridAndroidFabSpec::CxxPart::registerNatives();
+    margelo::nitro::nitrorouter::JHybridAndroidTooltipSpec::CxxPart::registerNatives();
+    margelo::nitro::nitrorouter::JHybridAndroidToggleButtonSpec::CxxPart::registerNatives();
+    margelo::nitro::nitrorouter::JHybridAndroidSplitButtonSpec::CxxPart::registerNatives();
+    margelo::nitro::nitrorouter::JCallback_void_double::registerNatives();
+    margelo::nitro::nitrorouter::JHybridAndroidCarouselSpec::CxxPart::registerNatives();
+    margelo::nitro::nitrorouter::JHybridAndroidSnackbarSpec::CxxPart::registerNatives();
+    margelo::nitro::nitrorouter::JHybridAppLifecycleSpec::CxxPart::registerNatives();
     margelo::nitro::nitrorouter::JCallback_void_std__string_WindowState::registerNatives();
     margelo::nitro::nitrorouter::JHybridControlButtonSpec::CxxPart::registerNatives();
-    margelo::nitro::nitrorouter::JCallback_void_double::registerNatives();
     margelo::nitro::nitrorouter::JHybridControlContextMenuSpec::CxxPart::registerNatives();
     margelo::nitro::nitrorouter::JHybridControlSegmentedSpec::CxxPart::registerNatives();
     margelo::nitro::nitrorouter::JHybridControlSwitchSpec::CxxPart::registerNatives();
-    margelo::nitro::nitrorouter::JCallback_void_bool::registerNatives();
     margelo::nitro::nitrorouter::JHybridControlSliderSpec::CxxPart::registerNatives();
     margelo::nitro::nitrorouter::JHybridControlPickerSpec::CxxPart::registerNatives();
     margelo::nitro::nitrorouter::JHybridControlDatePickerSpec::CxxPart::registerNatives();
@@ -63,6 +85,17 @@ namespace margelo::nitro::nitrorouter {
     margelo::nitro::nitrorouter::JHybridRouterActivitySpec::CxxPart::registerNatives();
     margelo::nitro::nitrorouter::JHybridRouterThemeSpec::CxxPart::registerNatives();
 
+    HybridClassRegistry::registerHybridClass("nitrorouter.AndroidBadge", JHybridAndroidBadgeSpec::Class::get());
+    HybridClassRegistry::registerHybridClass("nitrorouter.AndroidCard", JHybridAndroidCardSpec::Class::get());
+    HybridClassRegistry::registerHybridClass("nitrorouter.AndroidChip", JHybridAndroidChipSpec::Class::get());
+    HybridClassRegistry::registerHybridClass("nitrorouter.AndroidCheckbox", JHybridAndroidCheckboxSpec::Class::get());
+    HybridClassRegistry::registerHybridClass("nitrorouter.AndroidRadioButton", JHybridAndroidRadioButtonSpec::Class::get());
+    HybridClassRegistry::registerHybridClass("nitrorouter.AndroidFab", JHybridAndroidFabSpec::Class::get());
+    HybridClassRegistry::registerHybridClass("nitrorouter.AndroidTooltip", JHybridAndroidTooltipSpec::Class::get());
+    HybridClassRegistry::registerHybridClass("nitrorouter.AndroidToggleButton", JHybridAndroidToggleButtonSpec::Class::get());
+    HybridClassRegistry::registerHybridClass("nitrorouter.AndroidSplitButton", JHybridAndroidSplitButtonSpec::Class::get());
+    HybridClassRegistry::registerHybridClass("nitrorouter.AndroidCarousel", JHybridAndroidCarouselSpec::Class::get());
+    HybridClassRegistry::registerHybridClass("nitrorouter.AndroidSnackbar", JHybridAndroidSnackbarSpec::Class::get());
     HybridClassRegistry::registerHybridClass("nitrorouter.AppLifecycle", JHybridAppLifecycleSpec::Class::get());
     HybridClassRegistry::registerHybridClass("nitrorouter.ControlButton", JHybridControlButtonSpec::Class::get());
     HybridClassRegistry::registerHybridClass("nitrorouter.ControlContextMenu", JHybridControlContextMenuSpec::Class::get());
