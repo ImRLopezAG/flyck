@@ -8,6 +8,10 @@ import type { AnyNitroRouter } from "../router/createRouter";
 import { menuOf, runRouteAction, type MenuItem } from "../ui/action";
 import { getTheme } from "../theme/useTheme";
 import type { Theme } from "../theme/defineTheme";
+// sheet-search — begin
+import { withHeaderSearch } from "./headerSearch";
+import { sheetScreenOptions } from "./sheet";
+// sheet-search — end
 
 /**
  * Per-screen status bar and orientation, in React Navigation's names. A nested navigator's
@@ -181,7 +185,13 @@ export function inMatchScope(
   scope: MatchScope,
   router: AnyRouter | null = null,
 ): ScreenOptions {
-  const options = withBarItems(screenOptions, router, scope.matches?.at(-1)?.id);
+  // sheet-search — begin
+  const options = withHeaderSearch(
+    withBarItems(screenOptions, router, scope.matches?.at(-1)?.id),
+    router,
+    scope.matches,
+  );
+  // sheet-search — end
   const wrapped = { ...options };
   for (const key of RENDERED_OPTIONS) {
     const render = options[key];
@@ -236,6 +246,10 @@ export function mergeScreenOptions(
     ...layoutScreenOptions(routes, layoutId, theme),
     ...routeScreen(routes, leaf?.routeId, leaf, theme),
   };
+  // sheet-search — begin
+  // A sheet route's `sheet` option sets its native sheet, over the default half-then-full sheet.
+  if (presentation === "sheet") Object.assign(merged, sheetScreenOptions(routes, leaf, options.router ?? null));
+  // sheet-search — end
   return inMatchScope(merged, { matches, routeId: leaf?.routeId }, options.router ?? null);
 }
 

@@ -13,6 +13,10 @@ import type { OfflineMode } from "../state/offline";
 // offline — end
 import type { AnyMiddleware } from "../middleware/createMiddleware";
 import type { BarItemScreenOptions, SystemBarScreenOptions } from "../native/screenOptions";
+// sheet-search — begin
+import type { HeaderSearchScreenOptions } from "../native/headerSearch";
+import type { SheetOptions } from "../native/sheet";
+// sheet-search — end
 import type { Theme } from "../theme/defineTheme";
 import type { RouteLink } from "./Link";
 import type { Register } from "./register";
@@ -37,9 +41,27 @@ export type ScreenOptions = Record<string, unknown>;
 /** The screen options each navigator accepts for its screens. */
 export interface NavigatorScreenOptions {
   // The router fills the navigator's own bar button data from `headerRightItems` and `toolbarItems`.
-  stack: Omit<StackNavigationOptions, "headerRightBarItems" | "toolbarItems" | "onBarItemPress"> &
+  stack: Omit<
+    StackNavigationOptions,
+    | "headerRightBarItems"
+    | "toolbarItems"
+    | "onBarItemPress"
+    // sheet-search — begin
+    // The router fills the native search bar from `headerSearch` and the sheet from the route's `sheet`.
+    | "headerSearch"
+    | "headerSearchText"
+    | "headerSearchScopeIndex"
+    | "onHeaderSearchTextChange"
+    | "onHeaderSearchScopeChange"
+    | "sheetSelectedDetentIndex"
+    | "onSheetDetentChange"
+    // sheet-search — end
+  > &
     SystemBarScreenOptions &
-    BarItemScreenOptions;
+    BarItemScreenOptions &
+    // sheet-search — begin
+    HeaderSearchScreenOptions;
+  // sheet-search — end
   tabs: TabNavigationOptions;
   split: SplitNavigationOptions;
 }
@@ -198,6 +220,14 @@ declare module "@tanstack/router-core" {
     /** Shown while the route is blocked offline; the closest one above wins, then `defaultOfflineComponent`. */
     offlineComponent?: RouteComponent;
     // offline — end
+    // sheet-search — begin
+    /**
+     * A `presentation: 'sheet'` route's native sheet: its detents, the one it opens at, grabber,
+     * corners, whether the user can close it, and background interaction. `useSheet()` reads and
+     * moves the detent, which a `detent` search param can hold.
+     */
+    sheet?: SheetOptions;
+    // sheet-search — end
   }
 
   export interface FilebaseRouteOptionsInterface<
