@@ -91,7 +91,8 @@ class HybridRouterActivity : HybridRouterActivitySpec() {
     val state = JSONObject(stateJson)
     val builder =
       Notification.Builder(context, CHANNEL)
-        .setSmallIcon(context.applicationInfo.icon)
+        // An app without android:icon reports 0, which the system rejects, so fall back to a system icon.
+        .setSmallIcon(context.applicationInfo.icon.takeIf { it != 0 } ?: android.R.drawable.stat_notify_sync)
         .setContentTitle(state.optString("title", activity.name))
         .setContentText(state.optString("text", ""))
         .setOngoing(true)
