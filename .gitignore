@@ -1,0 +1,14 @@
+node_modules
+dist
+out
+*.tgz
+coverage
+*.log
+.env
+.env.*
+!.env.example
+.turbo
+.astro
+.DS_Store
+*.tsbuildinfo
+routeTree.gen.ts

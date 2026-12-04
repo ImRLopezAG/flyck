@@ -1,0 +1,10 @@
+{
+  "name": "nitro-router",
+  "version": "0.0.0",
+  "description": "Mobile-only, file-based router for Nitro UI powered by @tanstack/router-core.",
+  "license": "MIT",
+  "type": "module",
+  "files": ["dist", "README.md", "LICENSE"],
+  "exports": { ".": { "types": "./dist/index.d.ts", "import": "./dist/index.js" } },
+  "devDependencies": { "@nitro-router/ts-config": "workspace:*" }
+}
