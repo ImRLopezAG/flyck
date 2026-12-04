@@ -383,7 +383,8 @@ Expo Router solves file-based routing for React Native, but it is tied to Metro 
 - nitro-ui-navigation 0.3.0 has no native transition, tab-press or tab-long-press events, which R20 and R22 need.
 - `@tanstack/router-generator` hardcodes `@tanstack/<target>-router` as its import module (open RFC TanStack/router discussion #7957). The plugin rewrites it (KTD5).
 - Nitro UI's Hermes runtime lacks `Symbol.species`, `Symbol.unscopables`, `self` and `Response`, and router-core's serializer and redirect check need them (verified in U3). nitro-router polyfills them in `polyfills.ts`, which must load before router-core. `URL`, `URLSearchParams`, `Headers`, `AbortController` and `queueMicrotask` exist.
-- The Nitro bundler already resolves router-core's client `isServer` build. Vitest under Node needs the test alias in `apps/router/vite.config.ts`.
+- `nitro-router/plugin` forces router-core's client `isServer` build, even under `node` resolve conditions (verified in U5). Vitest under Node also needs the test alias in `apps/router/vite.config.ts`.
+- Hermes lacks `EventTarget` and `CustomEvent`, and Nitro UI has no global `WebSocket`. Devtools therefore use nitro-router's own bridge over `nitro-networking`'s WebSocket, which needs `nitro-ui prepare` and a native rebuild (verified in U29).
 - Nitro UI's splash API is `Window.showSplashScreen(resourceName)` and `hideSplashScreen()`, with no timer or fade. iOS overlays the bundled `launch_screen` storyboard, and Android holds the AndroidX `Theme.SplashScreen` starting window. OS launch screens are static, so a video can only play in nitro-router's overlay after launch.
 - `MainActivity` extends `NitroActivity` and `SceneDelegate` extends `NitroUISceneDelegate`. Both base classes are `open`, and neither handles incoming URLs. `nitro-ui prepare` autolinks dependencies whose `nitro.json` declares `"environment": "bare"`.
 - Nitro UI's bundler (`packages/bundler/src/buildOptions.ts`) calls Rolldown directly and defines only `__DEV__` and `process.env.NODE_ENV`. Vite's env handling never runs.
@@ -470,7 +471,7 @@ Expo Router solves file-based routing for React Native, but it is tied to Metro 
   - With the opt-in off, `onBeforeRemove` warns in development and does not block.
 
   This instantiates the patch-and-upstream Key Decision (governs R21, R35, R39). The opt-in mechanism itself is a planning choice.
-- KTD11. **Local fixes and upstream backports live as `bun patch` files under root `patches/` and `patchedDependencies`.** The upstream PR #927 backport for `nitro-ui-bundler`, `nitro-ui-cli` and `nitro-ui-harness` is applied exactly as merged and is removed when the pinned Nitro UI version contains it. Only the example apps install nitro-ui-navigation, so the patch reaches only them. nitro-router declares nitro-ui-navigation as a peer, so its consumers never receive the patch. Each patch carries its harness test in the example app. The #933 patch includes the nitrogen-regenerated spec files. This instantiates the patch-and-upstream Key Decision (governs R21, R35, R39, R43). (session-settled: user-directed — chosen over forking the native stack into nitro-router: forbids divergence from Nitro UI)
+- KTD11. **Local fixes and upstream backports live as `bun patch` files under root `patches/` and `patchedDependencies`.** The upstream PR #927 backport for `nitro-ui-bundler`, `nitro-ui-cli` and `nitro-ui-harness` carries the merged runtime source. It omits #927's docs, tests and Android Gradle-plugin change, so U16 adds the Gradle change if the Android build needs it. It is removed when the pinned Nitro UI version contains #927. Only the example apps install nitro-ui-navigation, so the patch reaches only them. nitro-router declares nitro-ui-navigation as a peer, so its consumers never receive the patch. Each patch carries its harness test in the example app. The #933 patch includes the nitrogen-regenerated spec files. This instantiates the patch-and-upstream Key Decision (governs R21, R35, R39, R43). (session-settled: user-directed — chosen over forking the native stack into nitro-router: forbids divergence from Nitro UI)
 - KTD12. **A layout's `navigator` must be a string literal.** The generator records only option names, not values. The plugin reads `navigator` from the layout file's `createFileRoute` options with its own parse and emits the route → navigator type map (R15). A non-literal value fails generation with the file name.
 - KTD13. **Middleware compiles to `beforeLoad` in nitro-router's own `createFileRoute`.** The runtime wrapper runs the route's own middleware, then the user's `beforeLoad`, merging context (R30–R34). Global middleware is simply `__root`'s middleware (R49). Router-core calls each matched route's `beforeLoad` once, parent to child, so global middleware runs once per navigation and in the order R32 requires. Because nitro-router owns `createFileRoute`'s generics, the merged context type is passed through as the route's `beforeLoad` context. No generator transform is needed.
 - KTD14. **Cross-outlet navigation makes the target outlet end exactly at the target.** If the target is already in that tab's or slot's stack, the stack pops to it, otherwise the target is pushed with its parent entries beneath. Back then stays within the outlet, and the tab navigator's own `backBehavior` handles back at a tab root. Navigating to a non-modal target while a modal is up dismisses the modals first.
@@ -493,7 +494,7 @@ Expo Router solves file-based routing for React Native, but it is tied to Metro 
   - On launch, the native module reports whether OS-saved state exists. The root then rebuilds the outlet tree by replaying each outlet's URLs through `openUrl` with `source: 'restore'`, so guards run.
   - A redirect during replay truncates that outlet at the redirect. This instantiates the restoration Key Decision (governs R82–R84).
 - KTD22. **App state comes from the base classes, per scene or window.** On iOS that is `NitroRouterSceneDelegate`'s four scene lifecycle callbacks. On Android it is a lifecycle observer on `NitroRouterActivity`. Both call `super`. The router stores state per window, and `focusManager` wiring checks for `queryClient` in context once, at router creation (governs R85, R86).
-- KTD23. **The devtools bus starts with TanStack's event client, behind nitro-router's own interface.** U29 first checks whether `@tanstack/devtools-event-client` 0.5.1 can send from Hermes over Nitro UI's `WebSocket`. If it cannot, nitro-router's own small WebSocket bridge feeds the same `@tanstack/devtools` 0.17.0 shell. Nitro UI's dev server cannot host extra routes, so in development the `nitro-router/plugin` factory starts its own small HTTP and WebSocket server on a separate port. That server hosts the bus and the panel at `http://localhost:<port>/__nitro-router` and stops with the dev server. App-side code is gated on `__DEV__`, so release builds drop it (governs R99).
+- KTD23. **The devtools bus starts with TanStack's event client, behind nitro-router's own interface.** `@tanstack/devtools-event-client` 0.5.1 cannot run on Hermes: it needs `EventTarget` and `CustomEvent` and has no WebSocket transport (verified in U29). nitro-router's own small bridge, over `nitro-networking`'s WebSocket, feeds the `@tanstack/devtools` 0.17.0 shell. Nitro UI's dev server cannot host extra routes, so in development the `nitro-router/plugin` factory starts its own small HTTP and WebSocket server on a separate port. That server hosts the bus and the panel at `http://localhost:<port>/__nitro-router` and stops with the dev server. App-side code is gated on `__DEV__`, so release builds drop it (governs R99).
 - KTD24. **Native UI components share one Nitro view base per platform, and the hosting cost is measured before each component's toolkit is chosen.** U31 measures a SwiftUI `UIHostingController` and a Compose `ComposeView` inside Nitro's layout and inside `List` cells. Components that live in lists fall back to UIKit or Material Views when hosting is too costly. The `ios` and `android` prop stripping and the platform-only import check are bundler transforms in `nitro-router/plugin`, which knows `ctx.platform` (governs R105, R108, R113).
 - KTD18. **nitro-router's native code lives in the `nitro-router` package itself, and video in `packages/splash`.**
   - `apps/router/nitro.json` declares `"environment": "bare"`, so `nitro-ui prepare` autolinks it.
@@ -583,7 +584,7 @@ slotLocation(slot) := top entry of that slot's outlet
 | Risk | Decision |
 |---|---|
 | Published Nitro UI 0.3.0 lacks app bundler plugins (upstream PR #927 merged after the release). | Mitigated: backport #927 through `bun patch` (KTD11). U5 verifies that a plugin listed in sync-lab's `app.json` runs in both the dev server and a release build. Raise the minimum Nitro UI version when a release contains it. |
-| On iOS 27, a full-height `_UIFloatingBarContainerView` sits over content in a stack nested in a tab, so taps never reach that content (seen in U3). | Mitigated: U7 confirms it in nitro-ui's example app first. If confirmed, it is fixed in the nitro-ui-navigation `bun patch` and added to the upstream PRs (U18), per the patch-and-upstream decision. |
+| Screen content is laid out under the translucent iOS navigation bar, so controls near the top get no taps. U3 first read this as an iOS 27 overlay bug, and U7 showed plain nitro-ui-navigation behaves the same. | Resolved without a patch: screens pad by `useSafeAreaInsets().top`. Default screen and example layouts follow that rule (see `docs/solutions/ui-bugs/content-under-native-nav-bar-blocks-taps.md`). |
 | The #932 patch does not remove every spurious pop, for example during a swipe overlapping a router push. | Mitigated: U2's harness covers the issue's cases, and U3's rapid-navigation scenarios run on the patched build. A remaining failure stops work at U3. |
 | `@tanstack/router-generator`'s virtual route list cannot carry platform variants or slot folders with correct route ids. | Mitigated: U5 pins generator output with fixtures first. If the virtual list cannot express them, the plugin emits those trees itself and keeps the generator for the main tree only. Decided at U8 and U9 against the fixtures. |
 | A child `RouterCore` per slot (KTD8) cannot be typed through one `Register`. | Mitigated: U3 proves the runtime side, and U8 starts with the slot type tests. If typing fails, slot routes are typed from the generated per-slot tree directly, without `Register`. |
@@ -980,7 +981,6 @@ patches/                     nitro-ui-navigation patches
 
 ### U7. Native navigators and modals
 
-**Execution note:** First reproduce the iOS 27 tap-blocking overlay over stacks nested in tabs (see Risks) in nitro-ui's own example app. If it is confirmed, fix it in the nitro-ui-navigation patch with a harness test before building the navigators on top.
 
 **Goal:** `navigator: 'stack' | 'tabs' | 'split'` layouts render the matching native containers from the route tree, with modals and two-way sync generalized from U3.
 
@@ -1732,15 +1732,36 @@ The U3 gate must pass before U4 starts. Each unit is tested before the next star
 
 These are review items left for the author. They do not block implementation of the units they do not touch.
 
+### From 2026-12-04 part 2 run (U29, U4, U5, U20, U6, U7, U28)
+
+- **Component screen options need `headerRight` support that nitro-ui-navigation 0.3.0 lacks** — R13 (component options under `__root`), U6, U10 and U32 (decision for the user)
+
+  U6's "provider readable from `headerRight`" scenario could not be built. The default for U10 is to add component header items to the nitro-ui-navigation `bun patch` and send it upstream with the other screen-controller changes, per the patch-and-upstream decision.
+
+- **Whether a process env variable whose text equals a file value counts as an override** — U20 (decision for the user)
+
+  Bun copies `.env` files into `process.env`, so the plugin now treats an identical value as Bun's copy, and the platform file's precedence holds. An explicit CI override with the same text therefore no longer wins over a platform file.
+
+- **Known limits of the current navigators and harness** — U7 and U28 (implementation notes for later units)
+  - Each tab needs its own layout route (`_tabs/a/route.tsx`), and only one tabs layout per app is supported.
+  - Stack screens share one screen name keyed by native key. Tab screens use route ids.
+  - An app that cold-starts on a modal route shows it as a plain page. U15 must present it as a modal.
+  - A tabs screen can briefly show another tab's content while a load is pending.
+  - Optional `{-$param}` segments resolve to the wrong outlet.
+  - `expectInSync` compares against the container's JavaScript state, because Nitro UI has no native inspection call.
+  - `openUrl`, `killAndRestore` and `setAppState` arrive with U15, U23 and U21.
+  - The split layout shows the title "Screen" on its first mount.
+  - Missing tests: the socket adapter's reconnect and error paths, lifecycle on tab switch and replace, `import.meta.env` inlining, `dismissSheet`, and `expectInSync`'s location-mismatch branch.
+  - The devtools bus accepts clients that send no `Origin`, which is acceptable on localhost in development and must be reviewed before the docs recommend remote use.
+  - `Route.Link` types targets from `string`, so relative-path typing is lost.
+  - `apps/router` turns off `exactOptionalPropertyTypes`, because Nitro UI's TypeScript source does not compile with it.
+  - Extra exports `./internal` (for sync-lab) and `./devtools-panel` exist.
+
 ### From 2026-12-04 part 1 run (U1–U3)
 
 - **How to gate or document default behaviour on stock nitro-ui-navigation 0.3.0** — Goal Capsule stop condition, KTD10 (gated opt-in) and U3 (decision for the user, needed before U16 and U17)
 
   Apps without the #932 patch lose rapid router pushes, because UIKit reports spurious pops and the stack returns to the list. Push-pop-push loses the navigation, and replacing a stack's only screen keeps showing the old screen (the #955 shape, hit by a slot following its parent). Router and native still agree afterwards, but the user's navigation is lost. Options are documenting these as known alpha issues with the patch as the workaround, or widening the KTD10 opt-in to cover them.
-
-- **Whether to patch the iOS 27 tap-blocking overlay over stacks nested in tabs, or only report it** — Risks and U7 (decision for the user)
-
-  The default in U7 is to confirm it in nitro-ui's example app and, if confirmed, fix it in the `bun patch` and add it to the upstream PRs.
 
 - **Whether 300 ms is the right quiet period before the reconciler resyncs from native** — KTD3 (advisory)
 
