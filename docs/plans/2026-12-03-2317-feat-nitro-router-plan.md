@@ -2218,6 +2218,17 @@ The U3 gate must pass before U4 starts. Each unit is tested before the next star
 
 These are review items left for the author. They do not block implementation of the units they do not touch.
 
+### From 2026-12-04 part 6 catch-up (Android UI and iOS re-checks)
+
+- **Android catch-up passed on the emulator** — U3 matrix (push, router and system back, rapid pushes and backs, cross-tab push into a never-visited tab, player slot, redirect, warm and cold deep links), modal, sheet, prevent-remove, split, AE1, AE3, AE4, AE7, AE11, F3, F4, `tabBarBadge`, U24 shortcut, U25 Live Update, U30 overlay and Linking commands, U38 launch-URL replay, U32 controls. iOS: U8 split and U38 replay pass. Evidence: `/tmp/nitro-router-evidence/part6/`.
+- **Fixed during the catch-up** — system back from a pushed tabs screen crashed in `NavigationStack.removeFromParent` (nitro-ui-navigation patch); the Android splash intro rendered black and the overlay logo was smaller than the launch icon; Android Live Updates failed when the app declares no `android:icon`.
+- **What Android back pops with a slot stack open (decision for the user)** — back currently pops the most recently pushed slot stack (the player) before the main outlet. The part-1 review recommendation (back pops the main `children` outlet) has not been adopted.
+- **`openWindow` on Android (decision for the user)** — with the template's `launchMode="singleTask"` the new-document intent lands in the existing task, so no second window opens, yet `openWindow` resolves `true`. Options: `launchMode="singleTop"` or a separate document activity, or have the opener report `false` on phones.
+- **`useCanGoBack()` after a cold deep link** — reads `false` at `/notes/42` while native back pops to the hydrated `/` beneath it.
+- **Android splash gap** — about 1.5 s of background without the logo between the system splash and the overlay while the overlay image decodes.
+- **Not driveable** — a held-then-cancelled predictive-back swipe: agent-device has no held edge drag, so the harness alone covers it.
+- **sync-lab Native UI** — the control row overflows on a phone, and the header's Share and More items are in the accessibility tree but not drawn (U49).
+
 ### From 2026-12-04 part 5 run (U38, U30, U24, U25, U26, U31, U32)
 
 - **Android UI scenarios have not run since part 3** — Verification Contract (blocked on devices)
