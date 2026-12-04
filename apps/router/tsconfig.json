@@ -4,7 +4,8 @@
     "jsx": "react-jsx",
     "types": ["node"],
     "lib": ["ES2023"],
-    "exactOptionalPropertyTypes": false
+    "exactOptionalPropertyTypes": false,
+    "paths": { "nitro-router/env": ["./src/env.ts"] }
   },
   "include": ["src/**/*.ts", "src/**/*.tsx", "test/**/*.ts", "test/**/*.tsx"],
   "exclude": ["node_modules", "dist"]

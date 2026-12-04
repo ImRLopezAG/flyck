@@ -18,6 +18,14 @@
       "types": "./dist/plugin/index.d.ts",
       "import": "./dist/plugin/index.js"
     },
+    "./plugin/env": {
+      "types": "./dist/plugin/env/index.d.ts",
+      "import": "./dist/plugin/env/index.js"
+    },
+    "./env": {
+      "types": "./dist/env.d.ts",
+      "import": "./dist/env.js"
+    },
     "./entry": {
       "types": "./dist/entry/index.d.ts",
       "import": "./dist/entry/index.js"
@@ -33,10 +41,12 @@
     "test": "vp test run"
   },
   "dependencies": {
+    "@standard-schema/spec": "1.1.0",
     "@tanstack/history": "1.162.5",
     "@tanstack/router-core": "1.171.39",
     "@tanstack/router-generator": "1.169.0",
-    "@tanstack/store": "0.11.3"
+    "@tanstack/store": "0.11.3",
+    "rolldown": "1.3.4"
   },
   "devDependencies": {
     "@nitro-router/ts-config": "workspace:*",
@@ -51,7 +61,8 @@
     "react": "19.3.0",
     "react-dom": "19.3.0",
     "typescript": "7.0.2",
-    "vite-plus": "1.7.0"
+    "vite-plus": "1.7.0",
+    "zod": "4.6.7"
   },
   "peerDependencies": {
     "@react-navigation/core": "7.24.0",
