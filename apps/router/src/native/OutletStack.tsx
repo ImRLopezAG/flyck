@@ -50,7 +50,22 @@ function hostMatches(snapshot: OutletTreeSnapshot) {
 }
 
 /** A native screen renders the matches its history entry committed, from `depth` down. */
+/**
+ * A modal sits on the root stack, but its matches still include the navigator layouts and tab
+ * it was declared under. Its screen renders from below the last of them, so it shows the modal
+ * route rather than the tabs again.
+ */
+function modalDepth(router: AnyNitroRouter, matches: readonly AnyRouteMatch[], depth: number) {
+  const tabs = new Set(Object.values(router.navigators).flatMap((info) => (info.kind === "tabs" ? info.tabs : [])));
+  let start = depth;
+  matches.forEach((match, index) => {
+    if (router.navigators[match.routeId] !== undefined || tabs.has(match.routeId)) start = Math.max(start, index + 1);
+  });
+  return Math.min(start, matches.length - 1);
+}
+
 function EntryScreen({ depth }: { depth: number }) {
+  const router = useRouter() as AnyNitroRouter;
   const route = useRoute();
   const { snapshot } = useOutlets();
   const entry = findEntry(snapshot, nativeKeyOf(route.params));
@@ -60,7 +75,7 @@ function EntryScreen({ depth }: { depth: number }) {
   if (matches === undefined) return null;
   return (
     <MatchContext.Provider value={{ matches }}>
-      <Matches matches={matches} depth={depth} />
+      <Matches matches={matches} depth={entry?.modal === true ? modalDepth(router, matches, depth) : depth} />
     </MatchContext.Provider>
   );
 }

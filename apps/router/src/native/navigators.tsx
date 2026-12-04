@@ -26,9 +26,10 @@ function TabsNavigator({ layoutId, tabs, depth }: { layoutId: string; tabs: read
     () =>
       tabs.map((tab) => {
         const split = router.navigators[tab]?.kind === "split";
+        const TabStack = () => <OutletStack outlet={tab} depth={depth} split={split} />;
         return {
           tab,
-          component: () => <OutletStack outlet={tab} depth={depth} split={split} />,
+          component: TabStack,
           options: (routes[tab]?.options as TabRouteOptions | undefined)?.screen ?? {},
         };
       }),
