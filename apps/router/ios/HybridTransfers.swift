@@ -79,16 +79,14 @@ final class TransferStore: NSObject, URLSessionDownloadDelegate {
 
   func urlSession(_ session: URLSession, downloadTask: URLSessionDownloadTask, didFinishDownloadingTo location: URL) {
     guard let description = Self.describe(downloadTask) else { return }
-    // The temporary file is gone once this returns, so it moves now.
-    let destination = Self.fileURL(description.file)
+    // The temporary file is gone once this returns, so it moves now — but only a successful
+    // response replaces the destination; an error body never overwrites a good file.
+    let status = (downloadTask.response as? HTTPURLResponse)?.statusCode ?? 0
     var error: String?
-    do {
-      let manager = FileManager.default
-      try manager.createDirectory(at: destination.deletingLastPathComponent(), withIntermediateDirectories: true)
-      if manager.fileExists(atPath: destination.path) { try manager.removeItem(at: destination) }
-      try manager.moveItem(at: location, to: destination)
-    } catch let moveError {
-      error = moveError.localizedDescription
+    if (200..<300).contains(status) {
+      error = Self.place(location, at: Self.fileURL(description.file))
+    } else {
+      error = "HTTP \(status)"
     }
     lock.lock()
     moved[downloadTask.taskIdentifier] = error ?? ""
@@ -121,6 +119,22 @@ final class TransferStore: NSObject, URLSessionDownloadDelegate {
     finishEvents = nil
     lock.unlock()
     if let handler { DispatchQueue.main.async(execute: handler) }
+  }
+
+  /// Moves `location` to `destination`, atomically replacing an existing file. Returns an error message.
+  static func place(_ location: URL, at destination: URL) -> String? {
+    let manager = FileManager.default
+    do {
+      try manager.createDirectory(at: destination.deletingLastPathComponent(), withIntermediateDirectories: true)
+      if manager.fileExists(atPath: destination.path) {
+        _ = try manager.replaceItemAt(destination, withItemAt: location)
+      } else {
+        try manager.moveItem(at: location, to: destination)
+      }
+      return nil
+    } catch {
+      return error.localizedDescription
+    }
   }
 
   private static func describe(_ task: URLSessionTask) -> Description? {

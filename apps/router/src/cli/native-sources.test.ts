@@ -36,4 +36,13 @@ describe("router native sources", () => {
     const start = source.slice(source.indexOf("fun start()"), source.indexOf("fun state()"));
     expect(start.indexOf("started = true")).toBeGreaterThan(start.indexOf("registerDefaultNetworkCallback"));
   });
+
+  it("replace an iOS download destination only after a 2xx response, atomically", () => {
+    const source = read(join(root, "ios/HybridTransfers.swift"));
+    const finish = source.slice(source.indexOf("didFinishDownloadingTo"), source.indexOf("didCompleteWithError"));
+    expect(finish).not.toContain("removeItem");
+    expect(finish.indexOf("(200..<300).contains(status)")).toBeGreaterThan(-1);
+    expect(finish.indexOf("(200..<300).contains(status)")).toBeLessThan(finish.indexOf("Self.place("));
+    expect(source).toContain("replaceItemAt(destination, withItemAt: location)");
+  });
 });
