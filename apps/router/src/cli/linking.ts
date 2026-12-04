@@ -2,6 +2,9 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { basename, join } from "node:path";
 import type { LinkingPluginOptions } from "../plugin/linking";
 import { parsePlist, writePlist, type PlistValue } from "./plist";
+// links — begin
+import { webPathsOf, type WebPaths } from "./links";
+// links — end
 import { iosAppFolder, type Output } from "./splash";
 
 type Dict = Record<string, PlistValue>;
@@ -101,10 +104,21 @@ export function withAppLinks(entitlements: Dict, domains: readonly string[], own
   return rest;
 }
 
+// links — begin
+/** An App Link filter's `<data>` for a web path pattern: an exact `path`, or a `pathPattern` for `*`. */
+function pathData(pattern: string) {
+  if (!pattern.includes("*")) return `android:path="${xml(pattern)}"`;
+  return `android:pathPattern="${xml(pattern.replace(/\./g, "\\\\.").replace(/\*/g, ".*"))}"`;
+}
+// links — end
+
 /** The intent filters `setup` owns inside MainActivity, between its marker comments. */
-function intentFilters(linking: LinkingPluginOptions, indent: string) {
+function intentFilters(linking: LinkingPluginOptions, indent: string, paths?: WebPaths) {
   const schemes = linking.schemes ?? [];
-  const domains = linking.domains ?? [];
+  // links — begin
+  // With a route tree, App Links are claimed only for the opted-in routes' paths, and not at all without any.
+  const domains = paths !== undefined && paths.include.length === 0 ? [] : (linking.domains ?? []);
+  // links — end
   if (schemes.length === 0 && domains.length === 0) return "";
   const view = [
     `${indent}  <action android:name="android.intent.action.VIEW" />`,
@@ -121,6 +135,9 @@ function intentFilters(linking: LinkingPluginOptions, indent: string) {
     lines.push(`${indent}<intent-filter android:autoVerify="true">`, ...view);
     lines.push(`${indent}  <data android:scheme="https" />`);
     for (const domain of domains) lines.push(`${indent}  <data android:host="${xml(domain)}" />`);
+    // links — begin
+    for (const pattern of paths?.include ?? []) lines.push(`${indent}  <data ${pathData(pattern)} />`);
+    // links — end
     lines.push(`${indent}</intent-filter>`);
   }
   lines.push(`${indent}${END}`);
@@ -128,8 +145,8 @@ function intentFilters(linking: LinkingPluginOptions, indent: string) {
 }
 
 /** AndroidManifest.xml with `setup`'s intent filters in MainActivity matching `linking`. */
-export function withIntentFilters(manifest: string, linking: LinkingPluginOptions): string {
-  return withMainActivityBlock(manifest, { start: START, end: END }, (indent) => intentFilters(linking, indent));
+export function withIntentFilters(manifest: string, linking: LinkingPluginOptions, paths?: WebPaths): string {
+  return withMainActivityBlock(manifest, { start: START, end: END }, (indent) => intentFilters(linking, indent, paths));
 }
 
 /**
@@ -248,7 +265,10 @@ export function planLinking(root: string, linking: LinkingPluginOptions): Linkin
   }
 
   const manifestPath = join(root, "android/app/src/main/AndroidManifest.xml");
-  outputs.push({ path: manifestPath, text: withIntentFilters(readFileSync(manifestPath, "utf8"), linking) });
+  // links — begin
+  const paths = webPathsOf(root);
+  // links — end
+  outputs.push({ path: manifestPath, text: withIntentFilters(readFileSync(manifestPath, "utf8"), linking, paths) });
   return { outputs, notes };
 }
 
@@ -296,7 +316,7 @@ export function doctorLinking(root: string, linking: LinkingPluginOptions): stri
     problems.push(`android: MainActivity does not extend ${ANDROID_BASE.to}.`);
   }
   const manifest = readFileSync(join(root, "android/app/src/main/AndroidManifest.xml"), "utf8");
-  if (withIntentFilters(manifest, linking) !== manifest) {
+  if (withIntentFilters(manifest, linking, webPathsOf(root)) !== manifest) {
     problems.push("android: MainActivity's intent filters do not match app.json's linking.");
   }
   return problems;

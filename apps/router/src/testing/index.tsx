@@ -222,3 +222,14 @@ async function launch(
     },
   };
 }
+
+// links — begin
+/**
+ * Opens `url` as an incoming deep link would: it reaches `router.openUrl` with `source:
+ * 'deepLink'`, goes through the linking prefixes and each route's `linking`, and the call waits
+ * until router and native agree. Resolves to whether the app opened it.
+ */
+export function simulateDeepLink(app: RenderedRouter, url: string): Promise<boolean> {
+  return app.openUrl(url, { source: "deepLink" });
+}
+// links — end

@@ -6,6 +6,9 @@ export type UrlSource =
   | "widget"
   | "liveActivity"
   | "handoff"
+  // links — begin
+  | "deepLink"
+  // links — end
   | (string & Record<never, never>);
 
 export interface OpenUrlOptions {
