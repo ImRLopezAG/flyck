@@ -78,7 +78,7 @@ Expo Router solves file-based routing for React Native, but it is tied to Metro 
 - **OTA updates are a separate future product, not part of nitro-router.** Release builds compile React and the renderer to native code with Static Hermes, and Nitro UI has no bundle-source hook. (session-settled: user-directed — chosen over building OTA into the router)
 - **Devtools run in the browser, fed over WebSocket.** The app sends router events to a bus hosted by nitro-router's dev-server plugin, and the panel is a TanStack Devtools shell at `http://localhost:<port>/__nitro-router`. It is enabled by plugin option `devtools: true` and removed from release builds. Governs R99–R104. (session-settled: user-directed — chosen over TanStack's DOM devtools panel, which cannot render on Hermes without a DOM)
 - **Native UI components ship in `nitro-router/ui`, `nitro-router/ui/ios` and `nitro-router/ui/android`, with no Host wrapper.** Each component is a Nitro view in the same Yoga layout tree. Shared components answer to their main name and to both platform names. Platform-only components fail the build when they leak into the other platform's bundle. Governs R105–R115. (session-settled: user-directed — chosen over Expo UI's required `Host`, which stops Yoga layout at the boundary)
-- **Native UI components use SwiftUI and Jetpack Compose by default, falling back to UIKit or Material Views per component where hosting cost matters.** This is an internal detail that can change per component without breaking apps. Governs R105. (proposed, not settled)
+- **Native UI components use UIKit and Material Views by default, with SwiftUI only for one-off controls outside lists.** U31 measured SwiftUI hosting at about 15 times UIKit's layout cost in lists, and Compose needs a Gradle change Nitro UI lacks. The toolkit stays an internal detail that can change per component without breaking apps. Governs R105. (session-settled: user-approved — chosen over SwiftUI and Compose by default: measured hosting cost, and no Compose compiler in Nitro UI's Gradle setup)
 - **i18n is source-first, ported from the user's accord i18n framework (inlined in rosa at `src/lib/i18n`).** Developers write English literals, ids are content hashes, catalogs are PO files per locale, and production builds rewrite `t('…')` to `t.id("<id>")`. The build half is `nitro-router/plugin/i18n` and the runtime half is `nitro-router/i18n`. Governs R116–R120, R123–R126. (session-settled: user-directed — chosen over accord's cookie-and-reload locale switch: a native app has no request cookie and must switch in place)
 - **`t` and the theme are reached through hooks and the option-function argument, never through router context.** `useT()`, `useLocale()` and `useTheme()` serve components, and the `tab`, `screen` and `screenOptions` functions receive `{ t, theme }`. Governs R121, R122, R125, R130. (session-settled: user-directed — chosen over injecting `t` and `theme` into router context: context injection would complicate the router later)
 - **The OS per-app language is the locale source of truth.** Governs R123. (session-settled: user-directed — chosen over nitro-router's own stored preference: Android 13+ and iOS already expose a per-app language setting the user can change outside the app)
@@ -840,6 +840,7 @@ patches/                     nitro-ui-navigation patches
 | U46 | Telemetry core: events, screen views, traces, consent and queue | `apps/router/src/telemetry/`, `apps/router/src/router/augment.ts`, `apps/router/src/plugin/telemetry.ts` | U7, U12, U14, U21 |
 | U47 | Sentry and PostHog adapters, native crash reporting and symbol upload | `apps/router/src/telemetry/sentry/`, `apps/router/src/telemetry/posthog/`, `apps/router/src/cli/`, native module | U46, U15, U19 |
 | U48 | Telemetry privacy manifest and devtools stream | `apps/router/src/cli/setup.ts`, devtools panel | U46, U30 |
+| U49 | Separate native bar items and bottom toolbar | `patches/nitro-ui-navigation@0.3.0.patch`, `apps/router/src/native/screenOptions.tsx` | U32 |
 | U16 | Example app on iOS and Android | `packages/examples/notes/` | U8–U15, U19, U21–U27, U30, U32–U34 |
 | U17 | Docs site | `apps/docs/` | U16 |
 | U18 | Upstream PRs to margelo/nitro-ui | `patches/` (source of the diffs) | U2, U11 |
@@ -2095,6 +2096,23 @@ patches/                     nitro-ui-navigation patches
 
 **Verification:** Tests pass, and the panel is checked in the browser while the app runs on each platform.
 
+### U49. Separate native bar items and bottom toolbar
+
+**Goal:** `headerRightItems` render as separate native bar items, and screens can set a bottom toolbar.
+
+**Requirements:** R110
+
+**Dependencies:** U32
+
+**Files:** `patches/nitro-ui-navigation@0.3.0.patch` (separate `UIBarButtonItem`s and Material top-bar actions with overflow menus, and a bottom toolbar option on both platforms, with nitrogen-regenerated files), `apps/router/src/native/screenOptions.tsx` (`headerRightItems`, toolbar option types), harness tests
+
+**Test scenarios:**
+- Three `headerRightItems` render as three separate `UIBarButtonItem`s (separate glass capsules on iOS 26) and as Material top-bar actions, with overflow beyond the bar's room.
+- An item with `menu` opens a native menu, and an item with `to` navigates.
+- A bottom toolbar with two items shows above the home indicator on iOS and at the bottom on Android, and taps reach their handlers.
+
+**Verification:** Harness tests pass, and screenshots on the iOS simulator and the Android emulator. The change joins the upstream PRs in U18.
+
 ### U16. Example app on iOS and Android
 
 **Goal:** A realistic example app demonstrates every R43 feature on both platforms, with router and native in agreement after every step of F1–F5.
@@ -2216,11 +2234,11 @@ These are review items left for the author. They do not block implementation of 
   - U25 Live Updates
   - U26 on Android
 
-- **Whether to patch nitro-ui-navigation for a bottom toolbar and separate bar items** — R110 and U32 (decision for the user)
+- **Separate native bar items and a bottom toolbar: patch nitro-ui-navigation** — R110 and U49 (decided by the user on 2026-12-04)
 
-  Without the patch, `headerRightItems` render in the single `headerRight` slot: one glass capsule on iOS 26 instead of separate `UIBarButtonItem`s, and toolbar text buttons on Android. The bottom toolbar is not built. The default under the patch-and-upstream decision is to patch.
+  The nitro-ui-navigation `bun patch` gains separate `UIBarButtonItem`s and Material top-bar actions, plus a bottom toolbar option, and these join the upstream PRs (U18).
 
-- **Whether to patch Nitro UI's Gradle for Compose, or use Material Views on Android** — U31 and U33–U36 (decision for the user)
+- **Android components use Material Views, not Compose** — U31 and U33–U36 (decided by the user on 2026-12-04; Compose can be revisited per component later)
 
   Compose could not be measured, because Nitro UI's Gradle project lacks the Compose compiler plugin. Material Views measured 231 ms for a List of 100. On iOS, SwiftUI hosting was about 15 times slower to lay out than UIKit (159–229 ms against 40–51 ms for 100 rows), so U32 uses UIKit and Material Views:
 
@@ -2231,6 +2249,7 @@ These are review items left for the author. They do not block implementation of 
   | Menu | `UIButton` with `menu` | `PopupMenu` |
   | ContextMenu | `UIContextMenuInteraction` | long-press `PopupMenu` |
 
+  On Android, every component in U33–U36 uses Material Views, matching UIKit on iOS.
   SwiftUI stays an option only for one-off controls outside lists.
 
 - **How part 5 differs from the plan** — U24, U25, U26, U30, U38 (implementation notes)
