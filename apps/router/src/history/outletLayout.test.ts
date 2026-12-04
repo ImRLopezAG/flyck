@@ -1,0 +1,142 @@
+import { describe, expect, it } from "vite-plus/test";
+import { createRootRoute, createRoute } from "../router/route";
+import { createOutletTree } from "./outletHistory";
+import { deriveOutletLayout } from "./outletLayout";
+
+/** `/` and `/settings` on the root stack, a `_tabs` layout with a `feed` tab and a `notes` stack tab. */
+function appTree() {
+  const root = createRootRoute();
+  const home = createRoute({ getParentRoute: () => root, path: "/" });
+  const settings = createRoute({ getParentRoute: () => root, path: "settings" });
+  const tabs = createRoute({ getParentRoute: () => root, id: "_tabs", navigator: "tabs" });
+  const feed = createRoute({ getParentRoute: () => tabs, path: "feed" });
+  const feedIndex = createRoute({ getParentRoute: () => feed, path: "/" });
+  const post = createRoute({ getParentRoute: () => feed, path: "$postId" });
+  const notes = createRoute({ getParentRoute: () => tabs, path: "notes", navigator: "stack" });
+  const notesIndex = createRoute({ getParentRoute: () => notes, path: "/" });
+  const note = createRoute({ getParentRoute: () => notes, path: "$id" });
+  const compose = createRoute({ getParentRoute: () => notes, path: "compose", presentation: "modal" });
+  const share = createRoute({ getParentRoute: () => notes, path: "share", presentation: "sheet" });
+  return root.addChildren([
+    home,
+    settings,
+    tabs.addChildren([feed.addChildren([feedIndex, post]), notes.addChildren([notesIndex, note, compose, share])]),
+  ]);
+}
+
+const hrefs = (tree: ReturnType<typeof createOutletTree>, outlet: string) =>
+  tree.snapshot().outlets[outlet]!.map((entry) => (entry.host ? "<tabs>" : entry.href));
+
+function commitTop(tree: ReturnType<typeof createOutletTree>) {
+  tree.commit(tree.history().location.state.__TSR_key!, []);
+}
+
+describe("outlet layout from the route tree", () => {
+  it("a tree with a tabs layout and a notes stack produces the expected screen lists", () => {
+    const { navigators, layout, options } = deriveOutletLayout(appTree(), "/");
+    expect(navigators).toEqual({
+      __root__: { kind: "stack", outlet: "main" },
+      "/_tabs": { kind: "tabs", tabs: ["/_tabs/feed", "/_tabs/notes"] },
+      "/_tabs/feed": { kind: "stack", outlet: "/_tabs/feed" },
+      "/_tabs/notes": { kind: "stack", outlet: "/_tabs/notes" },
+    });
+    expect(layout).toEqual({ kind: "stack", outlet: "main", tabs: ["/_tabs/feed", "/_tabs/notes"] });
+    expect(options.root).toEqual({ id: "main", root: "/" });
+    expect(options.tabs).toEqual([
+      { id: "/_tabs/feed", root: "/feed" },
+      { id: "/_tabs/notes", root: "/notes" },
+    ]);
+    expect(options.resolve("/notes/7")).toEqual({ outlet: "/_tabs/notes", ancestors: [], modal: false });
+    expect(options.resolve("/feed?tab=1")).toEqual({ outlet: "/_tabs/feed", ancestors: [], modal: false });
+    expect(options.resolve("/settings")).toEqual({ outlet: "main", ancestors: [], modal: false });
+  });
+
+  it("a tree without navigators is one root stack", () => {
+    const root = createRootRoute();
+    const tree = root.addChildren([createRoute({ getParentRoute: () => root, path: "/" })]);
+    const { navigators, layout, options } = deriveOutletLayout(tree, "/");
+    expect(navigators).toEqual({ __root__: { kind: "stack", outlet: "main" } });
+    expect(layout).toEqual({ kind: "stack", outlet: "main" });
+    expect(options.tabs).toEqual([]);
+  });
+
+  it("navigating into a tab pushes the tabs screen on the root stack and the target in its tab", () => {
+    const tree = createOutletTree(deriveOutletLayout(appTree(), "/").options);
+    const history = tree.history();
+    history.push("/notes/7");
+    expect(hrefs(tree, "main")).toEqual(["/", "<tabs>"]);
+    expect(hrefs(tree, "/_tabs/notes")).toEqual(["/notes", "/notes/7"]);
+    expect(tree.snapshot().focused).toBe("/_tabs/notes");
+    expect(history.location.href).toBe("/notes/7");
+  });
+
+  it("an app starting inside a tab starts with the tabs screen on the root stack", () => {
+    const tree = createOutletTree(deriveOutletLayout(appTree(), "/notes/3").options);
+    expect(hrefs(tree, "main")).toEqual(["<tabs>"]);
+    expect(hrefs(tree, "/_tabs/notes")).toEqual(["/notes", "/notes/3"]);
+    expect(tree.history().location.href).toBe("/notes/3");
+  });
+
+  it("a modal entry from inside a tab is placed on the root stack", () => {
+    const tree = createOutletTree(deriveOutletLayout(appTree(), "/notes").options);
+    const history = tree.history();
+    history.push("/notes/compose");
+    commitTop(tree);
+    expect(hrefs(tree, "main")).toEqual(["<tabs>", "/notes/compose"]);
+    expect(tree.snapshot().outlets.main!.at(-1)!.modal).toBe(true);
+    expect(hrefs(tree, "/_tabs/notes")).toEqual(["/notes"]);
+    expect(history.location.href).toBe("/notes/compose");
+    history.push("/notes/share");
+    expect(hrefs(tree, "main")).toEqual(["<tabs>", "/notes/compose", "/notes/share"]);
+  });
+
+  it("navigating to a tab route while a modal is up removes the modal entries first", () => {
+    const tree = createOutletTree(deriveOutletLayout(appTree(), "/notes").options);
+    const history = tree.history();
+    history.push("/notes/compose");
+    commitTop(tree);
+    history.push("/notes/share");
+    commitTop(tree);
+    history.push("/feed/1");
+    expect(hrefs(tree, "main")).toEqual(["<tabs>"]);
+    expect(hrefs(tree, "/_tabs/feed")).toEqual(["/feed", "/feed/1"]);
+    expect(tree.snapshot().focused).toBe("/_tabs/feed");
+    expect(history.location.href).toBe("/feed/1");
+  });
+
+  it("a native sheet dismissal removes only the modal entries", () => {
+    const tree = createOutletTree(deriveOutletLayout(appTree(), "/notes").options);
+    const history = tree.history();
+    history.push("/notes/9");
+    commitTop(tree);
+    history.push("/notes/share");
+    commitTop(tree);
+    tree.nativePopped("main", 1);
+    expect(hrefs(tree, "main")).toEqual(["<tabs>"]);
+    expect(hrefs(tree, "/_tabs/notes")).toEqual(["/notes", "/notes/9"]);
+    expect(history.location.href).toBe("/notes/9");
+  });
+
+  it("navigating to a root stack route over the tabs pops back to it when it is beneath", () => {
+    const tree = createOutletTree(deriveOutletLayout(appTree(), "/").options);
+    const history = tree.history();
+    history.push("/notes/7");
+    commitTop(tree);
+    history.push("/");
+    expect(hrefs(tree, "main")).toEqual(["/"]);
+    // The tabs screen is gone, so its tabs start over at their roots.
+    expect(hrefs(tree, "/_tabs/notes")).toEqual(["/notes"]);
+    expect(history.location.href).toBe("/");
+  });
+
+  it("router back at a tab root pops the tabs screen off the root stack", () => {
+    const tree = createOutletTree(deriveOutletLayout(appTree(), "/").options);
+    const history = tree.history();
+    history.push("/feed");
+    commitTop(tree);
+    expect(history.canGoBack()).toBe(true);
+    history.back();
+    expect(hrefs(tree, "main")).toEqual(["/"]);
+    expect(history.location.href).toBe("/");
+  });
+});

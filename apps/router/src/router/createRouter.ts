@@ -7,6 +7,9 @@ import {
 } from "@tanstack/router-core";
 import { batch, createAtom } from "@tanstack/store";
 import { createOutletTree, type OutletTree, type OutletTreeOptions } from "../history/outletHistory";
+import { deriveOutletLayout, type NavigatorInfo } from "../history/outletLayout";
+import type { NativeLayout } from "../native/reconciler";
+import { connectLifecycle } from "./lifecycle";
 import { connectRouter } from "./runtime";
 import { DefaultError, DefaultNotFound, DefaultPending } from "./defaults";
 import "./augment";
@@ -32,8 +35,9 @@ export type NitroRouterOptions<
   "history" | "isServer" | "origin"
 > & {
   /**
-   * The navigation history: a tree of outlets, one per stack, tab and slot. Defaults to one
-   * stack starting at `initialHref`. Pass an existing tree to create a slot's router on it.
+   * The navigation history: a tree of outlets, one per stack, tab and slot. Defaults to the
+   * outlets of the route tree's navigator layouts, starting at `initialHref`. Pass an existing
+   * tree to create a slot's router on it.
    */
   outlets?: OutletTree | OutletTreeOptions;
   /** With an existing outlet tree, the slot whose stack this router drives. */
@@ -42,15 +46,15 @@ export type NitroRouterOptions<
   initialHref?: string;
 };
 
+/** What the root native container shows when the outlets were not derived from the route tree. */
+const singleStack: NativeLayout = { kind: "stack", outlet: "main" };
+
 function resolveOutlets(options: NitroRouterOptions<AnyRoute, TrailingSlashOption, boolean, Record<string, any>>) {
   const given = options.outlets;
-  if (given !== undefined && "history" in given) return given;
-  return createOutletTree(
-    given ?? {
-      tabs: [{ id: "main", root: options.initialHref ?? "/" }],
-      resolve: () => ({ outlet: "main", ancestors: [] }),
-    },
-  );
+  if (given !== undefined && "history" in given) return { tree: given };
+  if (given !== undefined) return { tree: createOutletTree(given) };
+  const derived = deriveOutletLayout(options.routeTree!, options.initialHref ?? "/");
+  return { tree: createOutletTree(derived.options), layout: derived.layout, navigators: derived.navigators };
 }
 
 export class Router<
@@ -61,13 +65,18 @@ export class Router<
 > extends RouterCore<TRouteTree, TTrailingSlashOption, TDefaultStructuralSharingOption, RouterHistory, TDehydrated> {
   /** The outlet tree this router's history reads and writes. */
   readonly outlets: OutletTree;
+  /** What the root native container shows. */
+  readonly nativeLayout: NativeLayout;
+  /** The native container of `__root` and of each tabs layout and tab, by route id. */
+  readonly navigators: Readonly<Record<string, NavigatorInfo>>;
   /** Stops loading on history changes and committing matches to the outlet tree. */
   readonly disconnect: () => void;
 
   constructor(
     options: NitroRouterOptions<TRouteTree, TTrailingSlashOption, TDefaultStructuralSharingOption, TDehydrated>,
   ) {
-    const outlets = resolveOutlets(options as never);
+    const resolved = resolveOutlets(options as never);
+    const outlets = resolved.tree;
     const { outlets: _outlets, slot, initialHref: _initialHref, ...routerOptions } = options;
     super(
       {
@@ -84,7 +93,16 @@ export class Router<
       storeConfig,
     );
     this.outlets = outlets;
-    this.disconnect = connectRouter(this as never, outlets);
+    this.nativeLayout = resolved.layout ?? singleStack;
+    this.navigators = resolved.navigators ?? {};
+    const stopLifecycle = connectLifecycle(this as never, outlets, (outlet) =>
+      slot === undefined ? !outlets.slots.includes(outlet) : outlet === slot,
+    );
+    const stopRouter = connectRouter(this as never, outlets);
+    this.disconnect = () => {
+      stopLifecycle();
+      stopRouter();
+    };
   }
 }
 

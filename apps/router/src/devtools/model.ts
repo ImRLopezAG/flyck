@@ -37,15 +37,18 @@ export interface SnapshotDiff {
 
 const keysOf = (stack: NativeState) => stack.routes.map((route) => nativeKeyOf(route.params) ?? "");
 
+function readTabs(state: NativeState, stacks: Record<string, string[]>) {
+  for (const route of state.routes) if (route.state !== undefined) stacks[route.name] = keysOf(route.state);
+  return state.routes[state.index]?.name;
+}
+
 function readNative(layout: NativeLayout, state: NativeState | undefined) {
   const stacks: Record<string, string[]> = {};
   if (state === undefined) return { focused: undefined, stacks };
-  if (layout.kind === "stack") {
-    stacks[layout.outlet] = keysOf(state);
-    return { focused: layout.outlet, stacks };
-  }
-  for (const route of state.routes) if (route.state !== undefined) stacks[route.name] = keysOf(route.state);
-  return { focused: state.routes[state.index]?.name, stacks };
+  if (layout.kind === "tabs") return { focused: readTabs(state, stacks), stacks };
+  stacks[layout.outlet] = keysOf(state);
+  const host = layout.tabs === undefined ? undefined : state.routes.find((route) => route.state !== undefined);
+  return { focused: host === undefined ? layout.outlet : readTabs(host.state!, stacks), stacks };
 }
 
 const sameKeys = (left: readonly string[], right: readonly string[]) =>
@@ -54,7 +57,8 @@ const sameKeys = (left: readonly string[], right: readonly string[]) =>
 /** Compares each outlet's router stack with the native stack the container reported. */
 export function diffOutlets(snapshot: DevtoolsSnapshot): SnapshotDiff {
   const native = readNative(snapshot.layout, snapshot.actual);
-  const ids = snapshot.layout.kind === "tabs" ? snapshot.layout.tabs : [snapshot.layout.outlet];
+  const { layout } = snapshot;
+  const ids = layout.kind === "tabs" ? layout.tabs : [layout.outlet, ...(layout.tabs ?? [])];
   const outlets = ids.map((id): OutletDiff => {
     const router = snapshot.expected[id] ?? [];
     const reported = native.stacks[id];
@@ -62,7 +66,11 @@ export function diffOutlets(snapshot: DevtoolsSnapshot): SnapshotDiff {
     return { id, status: sameKeys(router, reported) ? "in-sync" : "out-of-sync", router, native: reported };
   });
   const focusInSync =
-    snapshot.layout.kind === "stack" || native.focused === undefined || native.focused === snapshot.focused;
+    (layout.kind === "stack" && layout.tabs === undefined) ||
+    native.focused === undefined ||
+    // Without the tabs screen shown, the root stack is focused whatever tab the router keeps.
+    (layout.kind === "stack" && native.focused === layout.outlet) ||
+    native.focused === snapshot.focused;
   return {
     inSync: focusInSync && outlets.every((outlet) => outlet.status !== "out-of-sync"),
     focus: { router: snapshot.focused, native: native.focused, inSync: focusInSync },

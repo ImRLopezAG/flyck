@@ -22,7 +22,11 @@ export interface NativeState {
   routes: { name: string; key: string; params?: object | undefined; state?: NativeState | undefined }[];
 }
 
-export type NativeLayout = { kind: "tabs"; tabs: string[] } | { kind: "stack"; outlet: string };
+/**
+ * What a navigation container shows: a tab navigator whose tabs hold stacks, or a stack. A
+ * stack with `tabs` has one screen, the outlet tree's host entry, that shows those tabs.
+ */
+export type NativeLayout = { kind: "tabs"; tabs: string[] } | { kind: "stack"; outlet: string; tabs?: string[] };
 
 interface Snapshot {
   focused?: string | undefined;
@@ -97,7 +101,8 @@ export function createReconciler(options: ReconcilerOptions): Reconciler {
   const schedule = options.schedule ?? queueMicrotask;
   const whenQuiet = options.whenQuiet ?? afterQuietPeriod;
   let cancelQuietCheck: (() => void) | undefined;
-  const outletIds = layout.kind === "tabs" ? layout.tabs : [layout.outlet];
+  const tabIds = layout.tabs ?? [];
+  const outletIds = layout.kind === "tabs" ? layout.tabs : [layout.outlet, ...tabIds];
   let actual: Snapshot | undefined;
   let expected: Snapshot[] = [];
   const stackKeys = new Map<string, string>();
@@ -105,19 +110,40 @@ export function createReconciler(options: ReconcilerOptions): Reconciler {
   let isScheduled = false;
   let disposed = false;
 
-  function read(state: NativeState): Snapshot {
-    if (layout.kind === "stack") {
-      stackKeys.set(layout.outlet, state.key);
-      return { stacks: { [layout.outlet]: routeKeys(state) } };
-    }
+  function readTabs(state: NativeState, stacks: Record<string, string[]>) {
     navigatorKey = state.key;
-    const stacks: Record<string, string[]> = {};
     for (const route of state.routes) {
       if (route.state === undefined) continue;
       stackKeys.set(route.name, route.state.key);
       stacks[route.name] = routeKeys(route.state);
     }
-    return { focused: state.routes[state.index]?.name, stacks };
+    return state.routes[state.index]?.name;
+  }
+
+  function read(state: NativeState): Snapshot {
+    if (layout.kind === "tabs") {
+      const stacks: Record<string, string[]> = {};
+      return { focused: readTabs(state, stacks), stacks };
+    }
+    stackKeys.set(layout.outlet, state.key);
+    const stacks = { [layout.outlet]: routeKeys(state) };
+    // The tab navigator reports in once the screen hosting it has mounted.
+    const host = layout.tabs === undefined ? undefined : state.routes.find((route) => route.state !== undefined);
+    return { focused: host === undefined ? undefined : readTabs(host.state!, stacks), stacks };
+  }
+
+  const hostKey = () =>
+    layout.kind === "stack"
+      ? tree.snapshot().outlets[layout.outlet]?.find((entry) => entry.host)?.nativeKey
+      : undefined;
+
+  /** The state after an outlet's stack changes; without the host screen the tabs are gone. */
+  function withStack(base: Snapshot, id: string, keys: string[]): Snapshot {
+    if (layout.kind === "stack" && layout.tabs !== undefined && id === layout.outlet) {
+      const host = hostKey();
+      if (host === undefined || !keys.includes(host)) return { stacks: { [id]: keys } };
+    }
+    return { ...base, stacks: { ...base.stacks, [id]: keys } };
   }
 
   function desired(): Snapshot {
@@ -126,12 +152,13 @@ export function createReconciler(options: ReconcilerOptions): Reconciler {
     for (const id of outletIds) {
       stacks[id] = visibleNativeKeys(snapshot.outlets[id] ?? []);
     }
-    return { focused: layout.kind === "tabs" ? snapshot.focused : undefined, stacks };
+    return { focused: layout.kind === "tabs" || tabIds.length > 0 ? snapshot.focused : undefined, stacks };
   }
 
   /** Whether a reported state is the expected one. A stack that mounts shows its initial route. */
   function matches(expectedState: Snapshot, reported: Snapshot) {
-    if (expectedState.focused !== reported.focused) return false;
+    // A tab navigator that mounts shows the tab the tree focuses, so an unknown focus matches any.
+    if (expectedState.focused !== undefined && expectedState.focused !== reported.focused) return false;
     return outletIds.every((id) => {
       const want = expectedState.stacks[id];
       const got = reported.stacks[id];
@@ -149,7 +176,9 @@ export function createReconciler(options: ReconcilerOptions): Reconciler {
       if (before === undefined || after === undefined) continue;
       if (isPrefix(after, before)) tree.nativePopped(id, before.length - after.length);
     }
-    if (to.focused !== undefined && to.focused !== from.focused) tree.tabSelected(to.focused);
+    if (to.focused !== undefined && from.focused !== undefined && to.focused !== from.focused) {
+      tree.tabSelected(to.focused);
+    }
   }
 
   function reconcile() {
@@ -162,13 +191,18 @@ export function createReconciler(options: ReconcilerOptions): Reconciler {
       base = next;
       dispatch(action);
     };
-    if (want.focused !== undefined && want.focused !== base.focused) {
+    const jump = () => {
+      // Without a reported focus the tab navigator is not mounted yet.
+      if (want.focused === undefined || base.focused === undefined || want.focused === base.focused) return;
       send(
         { type: "JUMP_TO", payload: { name: want.focused }, target: navigatorKey },
         { ...base, focused: want.focused },
       );
-    }
+    };
+    // A root stack goes first, so a tabs screen it pushes can mount before its tabs change.
+    if (layout.kind === "tabs") jump();
     for (const id of outletIds) {
+      if (layout.kind === "stack" && id === tabIds[0]) jump();
       const target = want.stacks[id]!;
       const current = base.stacks[id];
       const stackKey = stackKeys.get(id);
@@ -179,20 +213,20 @@ export function createReconciler(options: ReconcilerOptions): Reconciler {
       if (common === 0) {
         send(
           { type: "RESET", payload: { index: target.length - 1, routes: target.map(screen) }, target: stackKey },
-          { ...base, stacks: { ...base.stacks, [id]: target } },
+          withStack(base, id, target),
         );
         continue;
       }
       if (common < current.length) {
         send(
           { type: "POP", payload: { count: current.length - common }, target: stackKey },
-          { ...base, stacks: { ...base.stacks, [id]: current.slice(0, common) } },
+          withStack(base, id, current.slice(0, common)),
         );
       }
       for (let index = common; index < target.length; index++) {
         send(
           { type: "PUSH", payload: screen(target[index]!), target: stackKey },
-          { ...base, stacks: { ...base.stacks, [id]: target.slice(0, index + 1) } },
+          withStack(base, id, target.slice(0, index + 1)),
         );
       }
     }
@@ -243,6 +277,8 @@ export function createReconciler(options: ReconcilerOptions): Reconciler {
       }
       if (matches(actual, reported)) {
         actual = reported;
+        // A stack that mounted may now take the changes that waited for it.
+        requestReconcile();
         return;
       }
       const before = actual;

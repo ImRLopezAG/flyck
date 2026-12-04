@@ -14,6 +14,7 @@ export const Route = createFileRoute("/")({
         <Text>{`provider: ${useContext(LabName)}`}</Text>
         <Button label="Open note 42" onPress={() => void navigate({ to: "/notes/$id", params: { id: "42" } })} />
         <Button label="Open missing" onPress={() => void navigate({ to: "/notes/$id", params: { id: "missing" } })} />
+        <Button label="Open tabs" onPress={() => void navigate({ to: "/a" })} />
         <Link to="/lab">
           <Text>Open Sync lab</Text>
         </Link>

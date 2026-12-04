@@ -20,6 +20,10 @@ export interface OutletEntry {
   matches?: readonly unknown[] | undefined;
   /** For a pending replace, the committed entry whose screen stays until this one commits. */
   replacing?: OutletEntry | undefined;
+  /** A root stack entry presented as a modal or sheet. */
+  modal?: boolean;
+  /** The root stack entry that shows the tab outlets; the location is then the focused tab's. */
+  host?: boolean;
 }
 
 export interface OutletDefinition {
@@ -29,12 +33,20 @@ export interface OutletDefinition {
 }
 
 export interface OutletTreeOptions {
+  /**
+   * The root stack. It presents modals, and one of its screens shows the tabs. Without it the
+   * tabs are the primary navigator.
+   */
+  root?: OutletDefinition;
   /** Tab outlets of the primary navigator, the first is focused initially. */
   tabs: OutletDefinition[];
   /** Named slots, each with its own stack that is always visible. */
   slots?: OutletDefinition[];
-  /** Maps a primary-router href to its tab and the hrefs that must sit beneath it. */
-  resolve(href: string): { outlet: string; ancestors: string[] };
+  /**
+   * Maps a primary-router href to its outlet and the hrefs that must sit beneath it. A modal
+   * goes on the root stack; any other target dismisses the modals first.
+   */
+  resolve(href: string): { outlet: string; ancestors: string[]; modal?: boolean };
 }
 
 export interface OutletTreeSnapshot {
@@ -45,6 +57,8 @@ export interface OutletTreeSnapshot {
 export type OutletView = { slot: string } | undefined;
 
 export interface OutletTree {
+  /** The ids of the slot outlets. */
+  readonly slots: readonly string[];
   /** The router history of the primary navigator, or of one slot. */
   history(view?: OutletView): RouterHistory;
   snapshot: () => OutletTreeSnapshot;
@@ -70,22 +84,44 @@ function createEntry(href: string, state: HistoryState, status: OutletEntry["sta
   return { nativeKey: createNativeKey(), href, state: parsed, status };
 }
 
+const createHost = (): OutletEntry => ({ ...createEntry("", {}, "committed"), host: true });
+
 export function createOutletTree(options: OutletTreeOptions): OutletTree {
   const tabIds = new Set(options.tabs.map((tab) => tab.id));
+  const rootId = options.root?.id;
   const outlets: Record<string, OutletEntry[]> = {};
   for (const outlet of [...options.tabs, ...(options.slots ?? [])]) {
     outlets[outlet.id] = [createEntry(outlet.root, {}, "committed")];
   }
-  let focused = options.tabs[0]!.id;
+  let focused = options.tabs[0]?.id ?? rootId!;
+  if (options.root !== undefined) {
+    const { root } = options.root;
+    const { outlet } = options.resolve(root);
+    if (tabIds.has(outlet)) {
+      outlets[options.root.id] = [createHost()];
+      focused = outlet;
+      const tab = outlets[outlet]!;
+      if (tab[0]!.href !== root) tab.push(createEntry(root, {}, "committed"));
+    } else {
+      outlets[options.root.id] = [createEntry(root, {}, "committed")];
+    }
+  }
   let snapshot: OutletTreeSnapshot | undefined;
   const listeners = new Set<() => void>();
   const histories = new Map<string, RouterHistory>();
 
+  const hostShown = () => rootId === undefined || outlets[rootId]!.at(-1)!.host === true;
+  /** The outlet whose top entry is the primary location. */
+  const primary = () => (hostShown() ? focused : rootId!);
   const changed = () => {
+    // Without the tabs screen on the root stack the tabs are gone natively, so they start over.
+    if (rootId !== undefined && !outlets[rootId]!.some((entry) => entry.host)) {
+      for (const id of tabIds) outlets[id]!.splice(1);
+    }
     snapshot = undefined;
     for (const listener of listeners) listener();
   };
-  const outletOf = (view: OutletView) => view?.slot ?? focused;
+  const outletOf = (view: OutletView) => view?.slot ?? primary();
   const stackOf = (id: string) => {
     const stack = outlets[id];
     if (stack === undefined) throw new Error(`Unknown outlet "${id}".`);
@@ -104,14 +140,30 @@ export function createOutletTree(options: OutletTreeOptions): OutletTree {
     const history = histories.get(view);
     history?.notify(type === "GO" ? { type, index: 0 } : { type });
   };
-  const viewOf = (outlet: string) => (tabIds.has(outlet) ? "main" : outlet);
+  const viewOf = (outlet: string) => (tabIds.has(outlet) || outlet === rootId ? "main" : outlet);
+  /** Whether an outlet's top entry is the primary location. */
+  const onPrimaryPath = (outlet: string) => outlet === rootId || (outlet === focused && hostShown());
 
   /** Makes the target outlet end exactly at `href`: pops to it, or pushes it with its ancestors. */
   function pushPrimary(href: string, state: HistoryState) {
-    const { outlet, ancestors } = options.resolve(href);
+    const { outlet, ancestors, modal = false } = options.resolve(href);
+    let crossOutlet = outlet !== focused;
+    if (rootId !== undefined) {
+      const rootStack = stackOf(rootId);
+      dropPending(rootStack);
+      if (!modal) {
+        while (rootStack.length > 1 && rootStack.at(-1)!.modal) rootStack.pop();
+      }
+      if (tabIds.has(outlet)) {
+        const host = rootStack.findIndex((entry) => entry.host);
+        if (host === -1) rootStack.push(createHost());
+        else rootStack.splice(host + 1);
+      } else {
+        crossOutlet = false;
+      }
+    }
+    if (outlet !== rootId) focused = outlet;
     const stack = stackOf(outlet);
-    const crossOutlet = outlet !== focused;
-    focused = outlet;
     dropPending(stack);
     const existing = stack.findIndex((entry) => entry.href === href);
     if (existing !== -1) {
@@ -132,12 +184,20 @@ export function createOutletTree(options: OutletTreeOptions): OutletTree {
         if (!present.has(ancestor)) stack.push(createEntry(ancestor, {}, "committed"));
       }
     }
-    stack.push(createEntry(href, state, "pending"));
+    const entry = createEntry(href, state, "pending");
+    if (modal) entry.modal = true;
+    stack.push(entry);
   }
 
   function createView(view: OutletView): RouterHistory {
     const pop = (count: number) => {
-      trim(stackOf(outletOf(view)), count);
+      // Back at a tab's root leaves the tabs screen on the root stack.
+      for (let left = count; left > 0; left--) {
+        const stack = stackOf(outletOf(view));
+        if (stack.length > 1) stack.pop();
+        else if (view === undefined && rootId !== undefined && outlets[rootId]!.length > 1) outlets[rootId]!.pop();
+        else break;
+      }
       changed();
     };
     const history = createHistory({
@@ -157,8 +217,8 @@ export function createOutletTree(options: OutletTreeOptions): OutletTree {
         changed();
       },
       replaceState: (href, state) => {
-        if (view === undefined && options.resolve(href).outlet !== focused) {
-          dropPending(stackOf(focused));
+        if (view === undefined && options.resolve(href).outlet !== primary()) {
+          dropPending(stackOf(primary()));
           pushPrimary(href, state);
           changed();
           return;
@@ -185,7 +245,8 @@ export function createOutletTree(options: OutletTreeOptions): OutletTree {
       },
       createHref: (href) => href,
     });
-    const canGoBack = () => stackOf(outletOf(view)).length > 1;
+    const canGoBack = () =>
+      stackOf(outletOf(view)).length > 1 || (view === undefined && rootId !== undefined && outlets[rootId]!.length > 1);
     const { back, go } = history;
     history.canGoBack = canGoBack;
     history.back = (navigateOptions) => {
@@ -198,6 +259,7 @@ export function createOutletTree(options: OutletTreeOptions): OutletTree {
   }
 
   return {
+    slots: (options.slots ?? []).map((slot) => slot.id),
     history(view) {
       const id = view?.slot ?? "main";
       let history = histories.get(id);
@@ -224,7 +286,7 @@ export function createOutletTree(options: OutletTreeOptions): OutletTree {
       dropPending(stack);
       trim(stack, count);
       changed();
-      if (viewOf(outlet) !== "main" || outlet === focused) notify(viewOf(outlet), "BACK");
+      if (viewOf(outlet) !== "main" || onPrimaryPath(outlet)) notify(viewOf(outlet), "BACK");
     },
     tabSelected(tab) {
       if (!tabIds.has(tab)) throw new Error(`Unknown tab "${tab}".`);
@@ -232,7 +294,7 @@ export function createOutletTree(options: OutletTreeOptions): OutletTree {
       dropPending(stackOf(focused));
       focused = tab;
       changed();
-      notify("main", "GO");
+      if (hostShown()) notify("main", "GO");
     },
     commit(historyKey, matches) {
       for (const stack of Object.values(outlets)) {

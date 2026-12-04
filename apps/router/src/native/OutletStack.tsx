@@ -1,9 +1,9 @@
 import type { AnyRouteMatch } from "@tanstack/router-core";
 import { useRoute } from "@react-navigation/core";
-import { createStackNavigator, NavigationContainer } from "nitro-ui-navigation";
+import { createSplitNavigator, createStackNavigator, NavigationContainer } from "nitro-ui-navigation";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import type { OutletEntry, OutletTreeSnapshot } from "../history/outletHistory";
-import type { ScreenOptions } from "../router/augment";
+import type { Presentation, ScreenOptions } from "../router/augment";
 import { MatchContext } from "../router/context";
 import { useRouter } from "../router/hooks";
 import { Matches } from "../router/Matches";
@@ -19,6 +19,7 @@ import {
 } from "./reconciler";
 
 const Stack = createStackNavigator();
+const Split = createSplitNavigator();
 
 type Container = { dispatch(action: object): void; getRootState(): NativeState };
 
@@ -34,11 +35,18 @@ export function findEntry(snapshot: OutletTreeSnapshot, nativeKey: string | unde
   return undefined;
 }
 
-function useOutlets() {
+export function useOutlets() {
   const router = useRouter() as AnyNitroRouter;
   // Read the snapshot from the hook's return value: React Compiler caches other reads.
   const snapshot = useSyncExternalStore(router.outlets.subscribe, router.outlets.snapshot);
   return { tree: router.outlets, snapshot };
+}
+
+/** The matches the screen hosting the tabs renders: the focused tab's, or any tab's that has loaded. */
+function hostMatches(snapshot: OutletTreeSnapshot) {
+  const focused = snapshot.outlets[snapshot.focused]?.at(-1);
+  const candidates = [focused, ...Object.values(snapshot.outlets).flat()];
+  return candidates.find((entry) => entry?.host !== true && entry?.matches !== undefined)?.matches;
 }
 
 /** A native screen renders the matches its history entry committed, from `depth` down. */
@@ -46,7 +54,9 @@ function EntryScreen({ depth }: { depth: number }) {
   const route = useRoute();
   const { snapshot } = useOutlets();
   const entry = findEntry(snapshot, nativeKeyOf(route.params));
-  const matches = entry?.matches as readonly AnyRouteMatch[] | undefined;
+  const matches = (entry?.host === true ? hostMatches(snapshot) : entry?.matches) as
+    | readonly AnyRouteMatch[]
+    | undefined;
   if (matches === undefined) return null;
   return (
     <MatchContext.Provider value={{ matches }}>
@@ -55,16 +65,30 @@ function EntryScreen({ depth }: { depth: number }) {
   );
 }
 
+type RouteOptions = { screen?: ScreenOptions; presentation?: Presentation };
+
+/** How a modal or sheet route is presented: a full page sheet, or a sheet resting at half height. */
+const presentations: Record<Presentation, ScreenOptions> = {
+  card: {},
+  modal: { presentation: "modal" },
+  sheet: { presentation: "modal", sheetAllowedDetents: [0.5, 1], sheetGrabberVisible: true },
+};
+
 /** The leaf route's `screen` options for a screen, in its parent navigator's terms. */
 function screenOptions(router: AnyNitroRouter, entry: OutletEntry | undefined): ScreenOptions {
+  // The tabs show their own stacks' bars.
+  if (entry?.host === true) return { headerShown: false };
   const leaf = (entry?.matches as readonly AnyRouteMatch[] | undefined)?.at(-1);
   if (leaf === undefined) return {};
-  const route = (router.routesById as Record<string, { options: { screen?: ScreenOptions } }>)[leaf.routeId];
-  return route?.options.screen ?? {};
+  const route = (router.routesById as Record<string, { options: RouteOptions }>)[leaf.routeId];
+  return { ...presentations[route?.options.presentation ?? "card"], ...route?.options.screen };
 }
 
-/** One outlet's stack: a native stack whose screens are the outlet's entries. */
-export function OutletStack({ outlet, depth }: { outlet: string; depth: number }) {
+/**
+ * One outlet's stack: a native stack whose screens are the outlet's entries. A split shows the
+ * first entry as its sidebar and stacks the rest over it as details, on one stack at compact width.
+ */
+export function OutletStack({ outlet, depth, split = false }: { outlet: string; depth: number; split?: boolean }) {
   const router = useRouter() as AnyNitroRouter;
   const [root] = useState(() => router.outlets.snapshot().outlets[outlet]![0]!.nativeKey);
   const component = useMemo(
@@ -74,17 +98,18 @@ export function OutletStack({ outlet, depth }: { outlet: string; depth: number }
       },
     [depth],
   );
+  const Navigator = split ? Split : Stack;
   return (
-    <Stack.Navigator>
-      <Stack.Screen
+    <Navigator.Navigator>
+      <Navigator.Screen
         name={SCREEN_ROUTE}
         component={component}
         initialParams={{ [NATIVE_KEY_PARAM]: root }}
-        options={({ route }) =>
+        options={({ route }: { route: { params?: object } }) =>
           screenOptions(router, findEntry(router.outlets.snapshot(), nativeKeyOf(route.params))) as never
         }
       />
-    </Stack.Navigator>
+    </Navigator.Navigator>
   );
 }
 
@@ -135,17 +160,5 @@ export function SyncedContainer({
     >
       {children}
     </NavigationContainer>
-  );
-}
-
-const rootLayout: NativeLayout = { kind: "stack", outlet: "main" };
-
-/** `__root`'s navigator: a native stack, unless `__root` sets another `navigator`. */
-export function RootNavigator() {
-  useOutlets();
-  return (
-    <SyncedContainer layout={rootLayout}>
-      <OutletStack outlet="main" depth={1} />
-    </SyncedContainer>
   );
 }
