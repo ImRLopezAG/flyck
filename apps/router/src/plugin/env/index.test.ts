@@ -96,6 +96,18 @@ test("watching includes .env.local even when that file does not exist yet", asyn
   expect(watched).toContain(join(root, ".env.ios.local"));
 });
 
+test("editing an env file during watch reloads the values the schema module inlines", async () => {
+  write(".env", "NITRO_PUBLIC_API_URL=https://before.example\n");
+  const plugin = envPlugin({ root, platform: "ios", mode: "development" }, { schema: join(app, "env.ts") });
+  const context = { addWatchFile() {} };
+  await (plugin.buildStart as unknown as (this: typeof context) => Promise<void>).call(context);
+  const load = plugin.load as unknown as (this: typeof context, id: string) => string | null;
+  expect(load.call(context, join(app, "env.ts"))).toContain("https://before.example");
+  write(".env", "NITRO_PUBLIC_API_URL=https://after.example\n");
+  await (plugin.watchChange as unknown as (id: string) => Promise<void>)(join(root, ".env"));
+  expect(load.call(context, join(app, "env.ts"))).toContain("https://after.example");
+});
+
 test("rejects options that are not an object with string fields", () => {
   expect(() => envPlugin({ root, platform: "ios", mode: "development" }, { prefix: 1 })).toThrow(/prefix/);
 });

@@ -50,6 +50,14 @@ test("a process variable overrides every file value", () => {
   expect(values).toEqual({ NITRO_PUBLIC_API_URL: "https://process.example" });
 });
 
+test("a process copy of a file value, as Bun loads .env itself, does not beat a platform file", () => {
+  write(".env", "NITRO_PUBLIC_API_URL=https://env.example\n");
+  write(".env.ios", "NITRO_PUBLIC_API_URL=https://ios.example\n");
+  const processEnv = { NITRO_PUBLIC_API_URL: "https://env.example" };
+  const values = loadEnvFiles({ ...base, root, platform: "ios", processEnv });
+  expect(values).toEqual({ NITRO_PUBLIC_API_URL: "https://ios.example" });
+});
+
 test("unprefixed variables are dropped", () => {
   write(".env", "SECRET_KEY=hunter2\nNITRO_PUBLIC_API_URL=https://env.example\n");
   expect(loadEnvFiles({ ...base, root })).toEqual({ NITRO_PUBLIC_API_URL: "https://env.example" });

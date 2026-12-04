@@ -4,6 +4,7 @@ import { Text } from "nitro-ui-renderer";
 import { Screen } from "../components/Screen";
 import { Button } from "../components/Button";
 import { LabName } from "./__root";
+import { env } from "../env";
 
 export const Route = createFileRoute("/")({
   screen: { title: "Sync lab" },
@@ -12,6 +13,7 @@ export const Route = createFileRoute("/")({
     return (
       <Screen>
         <Text>{`provider: ${useContext(LabName)}`}</Text>
+        <Text>{`env: ${String(env.NITRO_PUBLIC_LAB_LABEL)}`}</Text>
         <Button label="Open note 42" onPress={() => void navigate({ to: "/notes/$id", params: { id: "42" } })} />
         <Button label="Open missing" onPress={() => void navigate({ to: "/notes/$id", params: { id: "missing" } })} />
         <Button label="Open tabs" onPress={() => void navigate({ to: "/a" })} />

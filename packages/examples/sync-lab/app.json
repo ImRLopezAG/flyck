@@ -8,7 +8,8 @@
         {
           "devtools": true
         }
-      ]
+      ],
+      "nitro-router/plugin/env"
     ]
   }
 }

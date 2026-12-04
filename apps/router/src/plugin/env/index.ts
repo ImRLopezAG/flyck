@@ -136,11 +136,14 @@ export default function envPlugin(context: EnvPluginContext, options: unknown): 
   let values: Record<string, unknown> = {};
   let exportValues = new Map<string, Record<string, unknown>>();
 
-  return {
-    name: "nitro-router:env",
-    async buildStart() {
-      for (const name of envFileNames(context.mode, context.platform)) this.addWatchFile(join(context.root, name));
-      this.addWatchFile(schemaPath);
+  const envFiles = envFileNames(context.mode, context.platform).map((name) => join(context.root, name));
+  /** Makes a module depend on every env file, so editing one transforms it again. */
+  const watchEnvFiles = (plugin: { addWatchFile(id: string): void }) => {
+    for (const file of envFiles) plugin.addWatchFile(file);
+  };
+
+  async function refresh() {
+    {
       const loaded = loadEnvFiles({
         root: context.root,
         mode: context.mode,
@@ -163,9 +166,26 @@ export default function envPlugin(context: EnvPluginContext, options: unknown): 
         lines.push(`export const ${exportName} = /* @__PURE__ */ Object.freeze({ ${fields.join(", ")} });`);
       }
       modules.set(schemaPath, lines.join("\n"));
+    }
+  }
+
+  return {
+    name: "nitro-router:env",
+    async buildStart() {
+      watchEnvFiles(this);
+      this.addWatchFile(schemaPath);
+      await refresh();
+    },
+    async watchChange(id) {
+      // The dev server does not run buildStart again, so reload the values here; the modules
+      // that depend on the env files are transformed again with them.
+      if (id === schemaPath || envFiles.includes(id)) await refresh();
     },
     load(id) {
-      return modules.get(id) ?? null;
+      const code = modules.get(id);
+      if (code === undefined) return null;
+      watchEnvFiles(this);
+      return code;
     },
     async transform(code, id) {
       if (id === schemaPath || id.includes("/node_modules/")) return null;
@@ -199,6 +219,7 @@ export default function envPlugin(context: EnvPluginContext, options: unknown): 
         }
       });
       if (edits.length === 0) return null;
+      watchEnvFiles(this);
       let output = code;
       for (const edit of edits.sort((a, b) => b.start - a.start)) {
         output = `${output.slice(0, edit.start)}(${edit.text})${output.slice(edit.end)}`;
