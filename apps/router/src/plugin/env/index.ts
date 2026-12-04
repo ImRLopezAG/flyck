@@ -156,6 +156,9 @@ export default function envPlugin(context: EnvPluginContext, options: unknown): 
     exportValues = new Map();
     const lines: string[] = [];
     for (const [exportName, { spec }] of declarations) {
+      if (!/^[A-Za-z_$][\w$]*$/.test(exportName)) {
+        throw new Error(`${schemaPath}: env export "${exportName}" must be a plain identifier.`);
+      }
       const validated = await validateEnv(spec, loaded, prefix);
       Object.assign(values, validated);
       exportValues.set(exportName, validated);

@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { Generator, getConfig } from "@tanstack/router-generator";
 import { rolldown } from "rolldown";
 import { afterEach, beforeEach, describe, expect, test } from "vite-plus/test";
-import { createRouteGenerator } from "./generate";
+import { createRouteGenerator, fileRouteId } from "./generate";
 import nitroRouter from "./index";
 import { defaultOptions, parseOptions } from "./options";
 
@@ -90,6 +90,13 @@ describe("route tree generation", () => {
       /_tabs\.tsx: "navigator" must be the string literal/,
     );
   });
+});
+
+test("a new route file's id follows TanStack's file naming", () => {
+  const dir = "/app/src/routes";
+  expect(fileRouteId(dir, `${dir}/settings/index.tsx`)).toBe("/settings/");
+  expect(fileRouteId(dir, `${dir}/_tabs/a/route.tsx`)).toBe("/_tabs/a");
+  expect(fileRouteId(dir, `${dir}/notes/$id.tsx`)).toBe("/notes/$id");
 });
 
 describe("plugin options", () => {

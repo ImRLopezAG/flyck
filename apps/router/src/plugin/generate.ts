@@ -12,7 +12,7 @@ export function routeTemplate(routeId: string): string {
   return [
     `import { createFileRoute } from "nitro-router";`,
     ``,
-    `export const Route = createFileRoute("${routeId}")({`,
+    `export const Route = createFileRoute(${JSON.stringify(routeId)})({`,
     `  component: RouteComponent,`,
     `});`,
     ``,
@@ -29,7 +29,8 @@ export function fileRouteId(routesDirectory: string, file: string): string {
     .replace(/\.[cm]?[jt]sx?$/, "")
     .split(/[\\/]/)
     .join("/");
-  return `/${path.replace(/(^|\/)index$/, "$1")}`;
+  // `route.tsx` is its folder's layout; `index.tsx` is the folder's index route.
+  return `/${path.replace(/\/route$/, "").replace(/(^|\/)index$/, "$1")}`;
 }
 
 /** Warns about a route file whose `createFileRoute` path no longer matches its location. */
@@ -109,6 +110,8 @@ export function createRouteGenerator(root: string, options: RouterPluginOptions)
   async function scaffold(path: string) {
     const content = await readFile(path, "utf8").catch(() => undefined);
     if (content === undefined || content.trim() !== "") return false;
+    // The root route is created with createRootRoute, which this template does not cover.
+    if (fileRouteId(routesDirectory, path) === "/__root") return false;
     await writeFile(path, routeTemplate(fileRouteId(routesDirectory, path)));
     return true;
   }

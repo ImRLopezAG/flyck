@@ -13,11 +13,13 @@ export interface DevtoolsPluginOptions {
 }
 
 const BASE = "/__nitro-router";
+const MAX_WINDOWS = 64;
+const MAX_MESSAGE_BYTES = 1024 * 1024;
 const HOST = "127.0.0.1";
 
 // The bundler runs under Bun; these are the parts of its API the server uses.
 interface BusSocket {
-  data: { role: string; windowId?: string };
+  data: { role: string; windowIds?: Set<string> };
   send(message: string): void;
 }
 interface BunServer {
@@ -33,6 +35,7 @@ interface BunRuntime {
       open(socket: BusSocket): void;
       message(socket: BusSocket, message: string | Uint8Array): void;
       close(socket: BusSocket): void;
+      maxPayloadLength?: number;
     };
   }): BunServer;
   build(options: { entrypoints: string[]; target: "browser" }): Promise<{
@@ -87,7 +90,8 @@ function startServer(bun: BunRuntime, port: number) {
           return new Response(await panelScript, { headers: { "content-type": "text/javascript; charset=utf-8" } });
         } catch (error) {
           panelScript = undefined;
-          return new Response(String(error), { status: 500 });
+          console.error("nitro-router devtools panel failed to build:", error);
+          return new Response("The devtools panel failed to build; see the dev server output.", { status: 500 });
         }
       }
       if (pathname === `${BASE}/bus`) {
@@ -100,6 +104,7 @@ function startServer(bun: BunRuntime, port: number) {
       return new Response("Not found", { status: 404 });
     },
     websocket: {
+      maxPayloadLength: MAX_MESSAGE_BYTES,
       open(socket) {
         if (socket.data.role !== "panel") return;
         panels.add(socket);
@@ -115,16 +120,20 @@ function startServer(bun: BunRuntime, port: number) {
           return;
         }
         if (typeof windowId !== "string") return;
-        socket.data.windowId = windowId;
+        // An app has a few windows; cap what one connection can make the server keep.
+        const windows = (socket.data.windowIds ??= new Set());
+        if (!windows.has(windowId) && (windows.size >= MAX_WINDOWS || latest.size >= MAX_WINDOWS)) return;
+        windows.add(windowId);
         latest.set(windowId, message);
         broadcast(message);
       },
       close(socket) {
         panels.delete(socket);
-        const { windowId } = socket.data;
-        if (socket.data.role !== "app" || windowId === undefined) return;
-        latest.delete(windowId);
-        broadcast(JSON.stringify({ type: "closed", windowId }));
+        if (socket.data.role !== "app") return;
+        for (const windowId of socket.data.windowIds ?? []) {
+          latest.delete(windowId);
+          broadcast(JSON.stringify({ type: "closed", windowId }));
+        }
       },
     },
   });

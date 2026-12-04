@@ -95,9 +95,17 @@ export class Router<
     this.outlets = outlets;
     this.nativeLayout = resolved.layout ?? singleStack;
     this.navigators = resolved.navigators ?? {};
-    const stopLifecycle = connectLifecycle(this as never, outlets, (outlet) =>
-      slot === undefined ? !outlets.slots.includes(outlet) : outlet === slot,
-    );
+    const layout = this.nativeLayout;
+    const tabs = new Set(layout.tabs ?? []);
+    // Tab stacks keep their root entries while the tabs screen is off the root stack, but none
+    // of their routes is showing then.
+    const tabsShowing = () =>
+      layout.kind === "tabs" || (outlets.snapshot().outlets[layout.outlet] ?? []).some((entry) => entry.host === true);
+    const stopLifecycle = connectLifecycle(this as never, outlets, (outlet) => {
+      if (slot !== undefined) return outlet === slot;
+      if (outlets.slots.includes(outlet)) return false;
+      return !tabs.has(outlet) || tabsShowing();
+    });
     const stopRouter = connectRouter(this as never, outlets);
     this.disconnect = () => {
       stopLifecycle();

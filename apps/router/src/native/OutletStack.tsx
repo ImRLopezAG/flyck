@@ -1,6 +1,5 @@
 import type { AnyRouteMatch } from "@tanstack/router-core";
-import { useRoute } from "@react-navigation/core";
-import { createSplitNavigator, createStackNavigator, NavigationContainer } from "nitro-ui-navigation";
+import { createSplitNavigator, createStackNavigator, NavigationContainer, useRoute } from "nitro-ui-navigation";
 import {
   createContext,
   useContext,
