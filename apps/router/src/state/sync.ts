@@ -103,6 +103,7 @@ interface MutationState {
 interface MutationLike {
   options: { mutationKey?: readonly unknown[]; scope?: { id: string }; meta?: Record<string, unknown> };
   state: MutationState;
+  setOptions: (options: MutationLike["options"] & Record<string, unknown>) => void;
 }
 
 interface MutationCacheLike {
@@ -110,13 +111,11 @@ interface MutationCacheLike {
   subscribe(
     listener: (event: { type: string; mutation?: MutationLike; action?: { type: string } }) => void,
   ): () => void;
-  build(client: unknown, options: Record<string, unknown>, state?: MutationState): MutationLike;
+  build: (client: unknown, options: Record<string, unknown>, state?: MutationState) => MutationLike;
 }
 
 export interface OfflineQueryClient {
   getMutationCache(): MutationCacheLike;
-  getDefaultOptions(): { mutations?: Record<string, unknown> } & Record<string, unknown>;
-  setDefaultOptions(options: Record<string, unknown>): void;
   resumePausedMutations(): Promise<unknown>;
 }
 
@@ -131,18 +130,33 @@ const isOfflineMutation = (mutation: MutationLike) => mutation.options.scope?.id
 
 function connect(client: OfflineQueryClient, store: MutationStorage): () => void {
   const cache = client.getMutationCache();
-  const original = client.getDefaultOptions().mutations;
   const replayOptions = { retry: RETRIES, retryDelay };
 
-  // Mutations created while offline get the shared scope and retry settings; online ones keep
-  // the app's own, so they still run in parallel.
-  const applyDefaults = (offline: boolean) => {
-    const defaults = client.getDefaultOptions();
-    client.setDefaultOptions({
-      ...defaults,
-      mutations: offline ? { ...original, scope: { id: OFFLINE_SCOPE }, ...replayOptions } : original,
-    });
+  // Intercept construction before Query registers a mutation in its scope queue. Existing
+  // observers already hold defaulted options, so changing client defaults cannot do this.
+  const originalBuild = cache.build;
+  const build: MutationCacheLike["build"] = (target, options, state) => {
+    const mutation = originalBuild.call(
+      cache,
+      target,
+      !networkState().isConnected ? { ...options, scope: { id: OFFLINE_SCOPE }, ...replayOptions } : options,
+      state,
+    );
+    if (isOfflineMutation(mutation)) {
+      const setOptions = mutation.setOptions.bind(mutation);
+      // Observers refresh options on render. Keep this mutation in the queue it was registered
+      // in, with the same identity, even if the observer's next options were defaulted online.
+      mutation.setOptions = (next) =>
+        setOptions({
+          ...next,
+          scope: { id: OFFLINE_SCOPE },
+          ...replayOptions,
+          meta: { ...next.meta, offlineMutationId: mutation.options.meta?.offlineMutationId },
+        });
+    }
+    return mutation;
   };
+  cache.build = build;
 
   const refresh = () => {
     // Keyed mutations remain visible even after Query garbage-collects a terminal failure.
@@ -233,20 +247,18 @@ function connect(client: OfflineQueryClient, store: MutationStorage): () => void
   });
 
   const replay = () => void client.resumePausedMutations().catch(() => {});
-  applyDefaults(!networkState().isConnected);
   restore();
   refresh();
   if (networkState().isConnected) replay();
   const stopNetwork = subscribeNetwork((state, previous) => {
     if (state.isConnected === previous.isConnected) return;
-    applyDefaults(!state.isConnected);
     if (state.isConnected) replay();
   });
 
   return () => {
     stopCache();
     stopNetwork();
-    applyDefaults(false);
+    if (cache.build === build) cache.build = originalBuild;
   };
 }
 
