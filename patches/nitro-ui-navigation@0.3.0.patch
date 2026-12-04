@@ -1,5 +1,47 @@
+diff --git a/Sources/NitroUINavigation/HybridNavigationScreen.swift b/Sources/NitroUINavigation/HybridNavigationScreen.swift
+index 4f57d30cf4068244b6e737486e198e021a1b5325..d61d0984095d89c2e09252f230e63de681d24f3f 100644
+--- a/Sources/NitroUINavigation/HybridNavigationScreen.swift
++++ b/Sources/NitroUINavigation/HybridNavigationScreen.swift
+@@ -40,6 +40,37 @@ final class HybridNavigationScreen: HybridNavigationScreenSpec {
+ 
+   var presentation: ScreenPresentation = .card
+ 
++  var preventNativeDismiss = false {
++    didSet {
++      guard preventNativeDismiss != oldValue else { return }
++      updateDismissPrevention()
++    }
++  }
++
++  var onDismissAttempt: (any Callback<(), Void>)?
++
++  /// Tells JavaScript that the user tried to remove this screen while it prevents removal.
++  func notifyDismissAttempt() {
++    do {
++      try onDismissAttempt?.callSync(())
++    } catch {
++      UIErrorHandler.report(error)
++    }
++  }
++
++  private func updateDismissPrevention() {
++    let controller = viewController.viewController
++    // The back button asks JavaScript instead of popping.
++    controller.navigationItem.backAction = preventNativeDismiss
++      ? UIAction { [weak self] _ in self?.notifyDismissAttempt() }
++      : nil
++    // An open sheet stays when swiped down, and its presentation delegate reports the attempt.
++    if presentation == .modal {
++      controller.navigationController?.isModalInPresentation = preventNativeDismiss
++    }
++    (parentReference as? HybridNavigationStack)?.dismissPreventionChanged()
++  }
++
+   var title: String? {
+     get { return viewController.viewController.title }
+     set { viewController.viewController.title = newValue }
 diff --git a/Sources/NitroUINavigation/HybridNavigationStack.swift b/Sources/NitroUINavigation/HybridNavigationStack.swift
-index 51580e66246f5ea95e3b413670181c6a99f0ae7e..c3902518420fdb2e24f22fe3ef002e42beee3102 100644
+index 51580e66246f5ea95e3b413670181c6a99f0ae7e..f7538f8563489444db5ab7b91217de9f76f1b0a6 100644
 --- a/Sources/NitroUINavigation/HybridNavigationStack.swift
 +++ b/Sources/NitroUINavigation/HybridNavigationStack.swift
 @@ -18,7 +18,11 @@ final class HybridNavigationStack: HybridNavigationStackSpec {
@@ -15,7 +57,25 @@ index 51580e66246f5ea95e3b413670181c6a99f0ae7e..c3902518420fdb2e24f22fe3ef002e42
    private var listeners: [UUID: any Callback<Double, Void>] = [:]
  
    override init() throws {
-@@ -58,7 +62,7 @@ final class HybridNavigationStack: HybridNavigationStackSpec {
+@@ -32,6 +36,9 @@ final class HybridNavigationStack: HybridNavigationStackSpec {
+     }
+     delegate.onDidShow = { [weak self] in self?.didShow() }
+     modalDelegate.onDidDismiss = { [weak self] controller in self?.didDismissModal(controller) }
++    modalDelegate.onDidAttemptToDismiss = { [weak self] controller in
++      self?.presentedModals.first { $0.controller === controller }?.screen.notifyDismissAttempt()
++    }
+   }
+ 
+   func attachTo(parent: any HybridViewControllerSpec) throws {
+@@ -45,6 +52,7 @@ final class HybridNavigationStack: HybridNavigationStackSpec {
+   }
+ 
+   func removeFromParent() throws {
++    updateInteractivePop(leaving: true)
+     delegate.restorePopGestures()
+     navigationController.willMove(toParent: nil)
+     navigationController.view.removeFromSuperview()
+@@ -58,7 +66,7 @@ final class HybridNavigationStack: HybridNavigationStackSpec {
      screens.removeAll { $0 === screen }
      screens.append(screen)
      screen.parentReference = self
@@ -24,7 +84,7 @@ index 51580e66246f5ea95e3b413670181c6a99f0ae7e..c3902518420fdb2e24f22fe3ef002e42
    }
  
    func insertBefore(child: any HybridViewSpec, beforeChild: any HybridViewSpec) throws {
-@@ -72,13 +76,13 @@ final class HybridNavigationStack: HybridNavigationStackSpec {
+@@ -72,13 +80,13 @@ final class HybridNavigationStack: HybridNavigationStackSpec {
      }
      screens.insert(screen, at: index)
      screen.parentReference = self
@@ -40,7 +100,33 @@ index 51580e66246f5ea95e3b413670181c6a99f0ae7e..c3902518420fdb2e24f22fe3ef002e42
    }
  
    func addOnPopListener(listener: any Callback<Double, Void>) throws -> ListenerSubscription {
-@@ -110,13 +114,27 @@ final class HybridNavigationStack: HybridNavigationStackSpec {
+@@ -99,6 +107,25 @@ final class HybridNavigationStack: HybridNavigationStackSpec {
+     }
+   }
+ 
++  /// A screen's prevention changed; the top screen's decides whether a back swipe can start.
++  func dismissPreventionChanged() {
++    updateInteractivePop()
++  }
++
++  private func updateInteractivePop(leaving: Bool = false) {
++    let top = navigationController.topViewController
++    let prevented = !leaving && screens.first { $0.viewController.viewController === top }?.preventNativeDismiss == true
++    // A stack around this one would take the swipe instead, so its pop gestures wait too.
++    var controller: UINavigationController? = navigationController
++    while let current = controller {
++      current.interactivePopGestureRecognizer?.isEnabled = !prevented
++      if #available(iOS 26.0, *) {
++        current.interactiveContentPopGestureRecognizer?.isEnabled = !prevented
++      }
++      controller = current.navigationController
++    }
++  }
++
+   /// Applies a screen's header tint after it changes, if that screen is on top.
+   func headerTintChanged(in controller: UIViewController) {
+     guard navigationController.topViewController === controller else { return }
+@@ -110,13 +137,28 @@ final class HybridNavigationStack: HybridNavigationStackSpec {
      navigationController.applyHeaderTint(tint, for: controller)
    }
  
@@ -64,12 +150,21 @@ index 51580e66246f5ea95e3b413670181c6a99f0ae7e..c3902518420fdb2e24f22fe3ef002e42
 +    requestedControllers = controllers
      let animated = navigationController.view.window != nil
      navigationController.setViewControllers(controllers, animated: animated)
++    updateInteractivePop()
 +    // Without a window there is no transition, so UIKit shows the new stack right away.
 +    if !animated { shownControllers = controllers }
      updateModals(animated: animated)
    }
  
-@@ -169,11 +187,21 @@ final class HybridNavigationStack: HybridNavigationStackSpec {
+@@ -149,6 +191,7 @@ final class HybridNavigationStack: HybridNavigationStackSpec {
+       let controller = UINavigationController(rootViewController: screen.viewController.viewController)
+       controller.setNavigationBarHidden(!screen.headerShown, animated: false)
+       controller.presentationController?.delegate = modalDelegate
++      controller.isModalInPresentation = screen.preventNativeDismiss
+       let sheet = controller.sheetPresentationController!
+       screen.applySheetOptions(to: sheet)
+       sheet.selectedDetentIdentifier = screen.initialSheetDetent()
+@@ -169,11 +212,22 @@ final class HybridNavigationStack: HybridNavigationStackSpec {
    }
  
    private func didShow() {
@@ -78,6 +173,7 @@ index 51580e66246f5ea95e3b413670181c6a99f0ae7e..c3902518420fdb2e24f22fe3ef002e42
 -    expectedCount = count
 -    guard removedCount > 0 else { return }
 -    notifyPop(removedCount)
++    updateInteractivePop()
 +    let current = navigationController.viewControllers
 +    let popped = requestedControllers.filter { controller in
 +      shownControllers.contains { $0 === controller } && !current.contains { $0 === controller }
@@ -96,3 +192,403 @@ index 51580e66246f5ea95e3b413670181c6a99f0ae7e..c3902518420fdb2e24f22fe3ef002e42
    }
  
    private func notifyPop(_ removedCount: Int) {
+diff --git a/Sources/NitroUINavigation/ModalPresentationDelegate.swift b/Sources/NitroUINavigation/ModalPresentationDelegate.swift
+index f2fab0fa433ac06558c9e2175076af0968e84b94..34b713d1ed626193cfd101aea3b06258092f4842 100644
+--- a/Sources/NitroUINavigation/ModalPresentationDelegate.swift
++++ b/Sources/NitroUINavigation/ModalPresentationDelegate.swift
+@@ -2,9 +2,15 @@ internal import UIKit
+ 
+ final class ModalPresentationDelegate: NSObject, UIAdaptivePresentationControllerDelegate {
+   var onDidDismiss: ((UIViewController) -> Void)?
++  var onDidAttemptToDismiss: ((UIViewController) -> Void)?
+ 
+   // UIKit only calls this when the user swipes the sheet down, not when our code closes it.
+   func presentationControllerDidDismiss(_ presentationController: UIPresentationController) {
+     onDidDismiss?(presentationController.presentedViewController)
+   }
++
++  // UIKit calls this instead when the sheet is modal in presentation, so the swipe did nothing.
++  func presentationControllerDidAttemptToDismiss(_ presentationController: UIPresentationController) {
++    onDidAttemptToDismiss?(presentationController.presentedViewController)
++  }
+ }
+diff --git a/android/src/main/java/com/margelo/nitro/navigation/HybridNavigationScreen.kt b/android/src/main/java/com/margelo/nitro/navigation/HybridNavigationScreen.kt
+index 2a0023b4dd77ffa14bec59ab2cd2d76bc5f9a027..0559541addbeea8c3673de028d629288b1726658 100644
+--- a/android/src/main/java/com/margelo/nitro/navigation/HybridNavigationScreen.kt
++++ b/android/src/main/java/com/margelo/nitro/navigation/HybridNavigationScreen.kt
+@@ -62,6 +62,14 @@ class HybridNavigationScreen private constructor(private val controller: HybridV
+ 
+   override var presentation: ScreenPresentation = ScreenPresentation.CARD
+ 
++  override var preventNativeDismiss: Boolean = false
++    set(value) {
++      field = value
++      onOptionsChanged?.invoke()
++    }
++
++  override var onDismissAttempt: Callback<() -> Unit>? = null
++
+   internal var onOptionsChanged: (() -> Unit)? = null
+ 
+   override var tabBarImage: TabBarImage? = null
+diff --git a/android/src/main/java/com/margelo/nitro/navigation/HybridNavigationStack.kt b/android/src/main/java/com/margelo/nitro/navigation/HybridNavigationStack.kt
+index 55b13fcb840b4628175df882ef69dc7fa9d548c5..f3d65a9c191be71330ed6621649c7a281c8050d0 100644
+--- a/android/src/main/java/com/margelo/nitro/navigation/HybridNavigationStack.kt
++++ b/android/src/main/java/com/margelo/nitro/navigation/HybridNavigationStack.kt
+@@ -35,7 +35,12 @@ private constructor(
+   private var displayedScreen: HybridNavigationScreen? = null
+   private val listeners = mutableSetOf<Callback<(Double) -> Unit>>()
+   private var backGesture: BackGesture? = null
+-  private val onToolbarBack = View.OnClickListener { popTopScreen() }
++  private val onToolbarBack = View.OnClickListener {
++    // A screen that prevents removal asks JavaScript instead of popping.
++    val top = cards().lastOrNull()
++    val attempt = top?.onDismissAttempt
++    if (top?.preventNativeDismiss == true && attempt != null) attempt.callOnUI() else popTopScreen()
++  }
+ 
+   // Back pops down to this many screens. A split in one column has its sidebar under this stack, so there Back pops them all.
+   internal var minimumScreens = 1
+diff --git a/android/src/main/java/com/margelo/nitro/navigation/ModalSheet.kt b/android/src/main/java/com/margelo/nitro/navigation/ModalSheet.kt
+index b9f79185701b9cc09c73b2583cc67bf3dceda556..eae1096a8bda983f287562e7c012fd3bd3125c48 100644
+--- a/android/src/main/java/com/margelo/nitro/navigation/ModalSheet.kt
++++ b/android/src/main/java/com/margelo/nitro/navigation/ModalSheet.kt
+@@ -178,5 +178,7 @@ class ModalSheet : BottomSheetDialogFragment() {
+     toolbar.title = screen.title ?: ""
+     toolbar.visibility = if (screen.headerShown) View.VISIBLE else View.GONE
+     back.isEnabled = screen.onAndroidBackPress != null
++    // A sheet that prevents removal can't be dragged away or closed by a tap outside it.
++    isCancelable = !screen.preventNativeDismiss
+   }
+ }
+diff --git a/nitrogen/generated/android/c++/JHybridNavigationScreenSpec.cpp b/nitrogen/generated/android/c++/JHybridNavigationScreenSpec.cpp
+index c26c8fcfee272ff60c705de7b02c7f89d820495d..b47b8935abaf6930e9148fffcfc6fcef0ce4ca89 100644
+--- a/nitrogen/generated/android/c++/JHybridNavigationScreenSpec.cpp
++++ b/nitrogen/generated/android/c++/JHybridNavigationScreenSpec.cpp
+@@ -44,6 +44,8 @@ namespace margelo::nitro::navigation {
+       clazz.registerHybridProperty("headerShown", &JHybridNavigationScreenSpec::getHeaderShown, &JHybridNavigationScreenSpec::setHeaderShown);
+       clazz.registerHybridProperty("presentation", &JHybridNavigationScreenSpec::getPresentation, &JHybridNavigationScreenSpec::setPresentation);
+       clazz.registerHybridProperty("onAndroidBackPress", &JHybridNavigationScreenSpec::getOnAndroidBackPress, &JHybridNavigationScreenSpec::setOnAndroidBackPress);
++      clazz.registerHybridProperty("preventNativeDismiss", &JHybridNavigationScreenSpec::getPreventNativeDismiss, &JHybridNavigationScreenSpec::setPreventNativeDismiss);
++      clazz.registerHybridProperty("onDismissAttempt", &JHybridNavigationScreenSpec::getOnDismissAttempt, &JHybridNavigationScreenSpec::setOnDismissAttempt);
+       clazz.registerHybridProperty("androidBackTransition", &JHybridNavigationScreenSpec::getAndroidBackTransition, &JHybridNavigationScreenSpec::setAndroidBackTransition);
+       clazz.registerHybridProperty("title", &JHybridNavigationScreenSpec::getTitle, &JHybridNavigationScreenSpec::setTitle);
+       clazz.registerHybridProperty("headerTintColor", &JHybridNavigationScreenSpec::getHeaderTintColor, &JHybridNavigationScreenSpec::setHeaderTintColor);
+@@ -126,6 +128,24 @@ namespace margelo::nitro::navigation {
+     static const auto __method = CxxPart::getClass()->getNonvirtualMethod<void(jni::alias_ref<JOptional<JCallback<margelo::nitro::navigation::JCallback_void::JavaPart>>> /* onAndroidBackPress */)>("setOnAndroidBackPress");
+     __method(_javaPart, CxxPart::getClass(), onAndroidBackPress);
+   }
++  jboolean JHybridNavigationScreenSpec::getPreventNativeDismiss() {
++    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jboolean()>("getPreventNativeDismiss");
++    auto __result = __method(_javaPart, CxxPart::getClass());
++    return __result;
++  }
++  void JHybridNavigationScreenSpec::setPreventNativeDismiss(jboolean preventNativeDismiss) {
++    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<void(jboolean /* preventNativeDismiss */)>("setPreventNativeDismiss");
++    __method(_javaPart, CxxPart::getClass(), preventNativeDismiss);
++  }
++  jni::local_ref<JOptional<JCallback<margelo::nitro::navigation::JCallback_void::JavaPart>>> JHybridNavigationScreenSpec::getOnDismissAttempt() {
++    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jni::local_ref<JOptional<JCallback<margelo::nitro::navigation::JCallback_void::JavaPart>>>()>("getOnDismissAttempt");
++    auto __result = __method(_javaPart, CxxPart::getClass());
++    return __result;
++  }
++  void JHybridNavigationScreenSpec::setOnDismissAttempt(const jni::local_ref<JOptional<JCallback<margelo::nitro::navigation::JCallback_void::JavaPart>>>& onDismissAttempt) {
++    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<void(jni::alias_ref<JOptional<JCallback<margelo::nitro::navigation::JCallback_void::JavaPart>>> /* onDismissAttempt */)>("setOnDismissAttempt");
++    __method(_javaPart, CxxPart::getClass(), onDismissAttempt);
++  }
+   jni::local_ref<JOptional<JCallback<margelo::nitro::navigation::JCallback_AndroidBackTransitionFrame_AndroidBackTransitionInput::JavaPart>>> JHybridNavigationScreenSpec::getAndroidBackTransition() {
+     static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jni::local_ref<JOptional<JCallback<margelo::nitro::navigation::JCallback_AndroidBackTransitionFrame_AndroidBackTransitionInput::JavaPart>>>()>("getAndroidBackTransition");
+     auto __result = __method(_javaPart, CxxPart::getClass());
+diff --git a/nitrogen/generated/android/c++/include/NitroUINavigation/private/JHybridNavigationScreenSpec.hpp b/nitrogen/generated/android/c++/include/NitroUINavigation/private/JHybridNavigationScreenSpec.hpp
+index 32fad4470599418f12490fa86bd71fc170933c30..bd634b640c69ee63115aa5f6c09b401ca08529b3 100644
+--- a/nitrogen/generated/android/c++/include/NitroUINavigation/private/JHybridNavigationScreenSpec.hpp
++++ b/nitrogen/generated/android/c++/include/NitroUINavigation/private/JHybridNavigationScreenSpec.hpp
+@@ -89,6 +89,10 @@ namespace margelo::nitro::navigation {
+     void setPresentation(const jni::local_ref<JScreenPresentation>& presentation);
+     jni::local_ref<JOptional<JCallback<margelo::nitro::navigation::JCallback_void::JavaPart>>> getOnAndroidBackPress();
+     void setOnAndroidBackPress(const jni::local_ref<JOptional<JCallback<margelo::nitro::navigation::JCallback_void::JavaPart>>>& onAndroidBackPress);
++    jboolean getPreventNativeDismiss();
++    void setPreventNativeDismiss(jboolean preventNativeDismiss);
++    jni::local_ref<JOptional<JCallback<margelo::nitro::navigation::JCallback_void::JavaPart>>> getOnDismissAttempt();
++    void setOnDismissAttempt(const jni::local_ref<JOptional<JCallback<margelo::nitro::navigation::JCallback_void::JavaPart>>>& onDismissAttempt);
+     jni::local_ref<JOptional<JCallback<margelo::nitro::navigation::JCallback_AndroidBackTransitionFrame_AndroidBackTransitionInput::JavaPart>>> getAndroidBackTransition();
+     void setAndroidBackTransition(const jni::local_ref<JOptional<JCallback<margelo::nitro::navigation::JCallback_AndroidBackTransitionFrame_AndroidBackTransitionInput::JavaPart>>>& androidBackTransition);
+     jni::local_ref<JOptional<jni::JString>> getTitle();
+diff --git a/nitrogen/generated/android/kotlin/com/margelo/nitro/navigation/HybridNavigationScreenSpec.kt b/nitrogen/generated/android/kotlin/com/margelo/nitro/navigation/HybridNavigationScreenSpec.kt
+index 0467de1121167d8e41bb96bb2586d4455703af75..a7b180125818762ac4cf9550f096f512e5422b05 100644
+--- a/nitrogen/generated/android/kotlin/com/margelo/nitro/navigation/HybridNavigationScreenSpec.kt
++++ b/nitrogen/generated/android/kotlin/com/margelo/nitro/navigation/HybridNavigationScreenSpec.kt
+@@ -54,6 +54,18 @@ abstract class HybridNavigationScreenSpec: com.margelo.nitro.renderer.HybridView
+   @set:Keep
+   abstract var onAndroidBackPress: Callback<() -> Unit>?
+ 
++  @get:DoNotStrip
++  @get:Keep
++  @set:DoNotStrip
++  @set:Keep
++  abstract var preventNativeDismiss: Boolean
++
++  @get:DoNotStrip
++  @get:Keep
++  @set:DoNotStrip
++  @set:Keep
++  abstract var onDismissAttempt: Callback<() -> Unit>?
++
+   @get:DoNotStrip
+   @get:Keep
+   @set:DoNotStrip
+diff --git a/nitrogen/generated/apple/c++/HybridNavigationScreenSpecSwift.cpp b/nitrogen/generated/apple/c++/HybridNavigationScreenSpecSwift.cpp
+index 0bdd7ac5ac87de624d23139b6a7d1eba59ae2076..f08df26432f82111f8a9d0faaf07322ffbd82287 100644
+--- a/nitrogen/generated/apple/c++/HybridNavigationScreenSpecSwift.cpp
++++ b/nitrogen/generated/apple/c++/HybridNavigationScreenSpecSwift.cpp
+@@ -46,6 +46,22 @@ namespace margelo::nitro::navigation {
+     return _swiftPart.setOnAndroidBackPress(onAndroidBackPress);
+   }
+ 
++  bool HybridNavigationScreenSpecSwift::getPreventNativeDismiss() {
++    return _swiftPart.getPreventNativeDismiss();
++  }
++
++  void HybridNavigationScreenSpecSwift::setPreventNativeDismiss(bool preventNativeDismiss) {
++    return _swiftPart.setPreventNativeDismiss(preventNativeDismiss);
++  }
++
++  swift::Optional<Callback<void()>> HybridNavigationScreenSpecSwift::getOnDismissAttempt() {
++    return _swiftPart.getOnDismissAttempt();
++  }
++
++  void HybridNavigationScreenSpecSwift::setOnDismissAttempt(const swift::Optional<Callback<void()>>& onDismissAttempt) {
++    return _swiftPart.setOnDismissAttempt(onDismissAttempt);
++  }
++
+   swift::Optional<Callback<::NitroUINavigation::AndroidBackTransitionFrame(const ::NitroUINavigation::AndroidBackTransitionInput&)>> HybridNavigationScreenSpecSwift::getAndroidBackTransition() {
+     return _swiftPart.getAndroidBackTransition();
+   }
+@@ -152,6 +168,8 @@ namespace margelo::nitro::navigation {
+       clazz.registerHybridProperty("headerShown", &HybridNavigationScreenSpecSwift::getHeaderShown, &HybridNavigationScreenSpecSwift::setHeaderShown);
+       clazz.registerHybridProperty("presentation", &HybridNavigationScreenSpecSwift::getPresentation, &HybridNavigationScreenSpecSwift::setPresentation);
+       clazz.registerHybridProperty("onAndroidBackPress", &HybridNavigationScreenSpecSwift::getOnAndroidBackPress, &HybridNavigationScreenSpecSwift::setOnAndroidBackPress);
++      clazz.registerHybridProperty("preventNativeDismiss", &HybridNavigationScreenSpecSwift::getPreventNativeDismiss, &HybridNavigationScreenSpecSwift::setPreventNativeDismiss);
++      clazz.registerHybridProperty("onDismissAttempt", &HybridNavigationScreenSpecSwift::getOnDismissAttempt, &HybridNavigationScreenSpecSwift::setOnDismissAttempt);
+       clazz.registerHybridProperty("androidBackTransition", &HybridNavigationScreenSpecSwift::getAndroidBackTransition, &HybridNavigationScreenSpecSwift::setAndroidBackTransition);
+       clazz.registerHybridProperty("title", &HybridNavigationScreenSpecSwift::getTitle, &HybridNavigationScreenSpecSwift::setTitle);
+       clazz.registerHybridProperty("headerTintColor", &HybridNavigationScreenSpecSwift::getHeaderTintColor, &HybridNavigationScreenSpecSwift::setHeaderTintColor);
+diff --git a/nitrogen/generated/apple/c++/include/NitroUINavigation/private/HybridNavigationScreenSpecSwift.hpp b/nitrogen/generated/apple/c++/include/NitroUINavigation/private/HybridNavigationScreenSpecSwift.hpp
+index 5f3938c2e47f6bd5e05d0559831450cdae9cdc3c..16c79c2106e5d110eb055bf5efa3662e3741aee9 100644
+--- a/nitrogen/generated/apple/c++/include/NitroUINavigation/private/HybridNavigationScreenSpecSwift.hpp
++++ b/nitrogen/generated/apple/c++/include/NitroUINavigation/private/HybridNavigationScreenSpecSwift.hpp
+@@ -63,6 +63,10 @@ namespace margelo::nitro::navigation {
+     void setPresentation(::NitroUINavigation::ScreenPresentation presentation);
+     swift::Optional<Callback<void()>> getOnAndroidBackPress();
+     void setOnAndroidBackPress(const swift::Optional<Callback<void()>>& onAndroidBackPress);
++    bool getPreventNativeDismiss();
++    void setPreventNativeDismiss(bool preventNativeDismiss);
++    swift::Optional<Callback<void()>> getOnDismissAttempt();
++    void setOnDismissAttempt(const swift::Optional<Callback<void()>>& onDismissAttempt);
+     swift::Optional<Callback<::NitroUINavigation::AndroidBackTransitionFrame(const ::NitroUINavigation::AndroidBackTransitionInput&)>> getAndroidBackTransition();
+     void setAndroidBackTransition(const swift::Optional<Callback<::NitroUINavigation::AndroidBackTransitionFrame(const ::NitroUINavigation::AndroidBackTransitionInput&)>>& androidBackTransition);
+     swift::Optional<swift::String> getTitle();
+diff --git a/nitrogen/generated/apple/swift/HybridNavigationScreenSpec.swift b/nitrogen/generated/apple/swift/HybridNavigationScreenSpec.swift
+index c2e97a40e4d13761a46fae99cd33636673a23e15..f797fbbf2a66e907fd8d13c1a746eac39a3ae9b5 100644
+--- a/nitrogen/generated/apple/swift/HybridNavigationScreenSpec.swift
++++ b/nitrogen/generated/apple/swift/HybridNavigationScreenSpec.swift
+@@ -18,6 +18,8 @@ public protocol HybridNavigationScreenSpec_protocol: HybridNavigationScreenSpec_
+   var headerShown: Bool { get set }
+   var presentation: ScreenPresentation { get set }
+   var onAndroidBackPress: (any Callback<(), Void>)? { get set }
++  var preventNativeDismiss: Bool { get set }
++  var onDismissAttempt: (any Callback<(), Void>)? { get set }
+   var androidBackTransition: (any Callback<(/* input */ AndroidBackTransitionInput), AndroidBackTransitionFrame>)? { get set }
+   var title: String? { get set }
+   var headerTintColor: Double? { get set }
+diff --git a/nitrogen/generated/apple/swift/HybridNavigationScreenSpec_cxx.swift b/nitrogen/generated/apple/swift/HybridNavigationScreenSpec_cxx.swift
+index 1b21520dc0b39f7f1023052eedfb82fbe291c693..fd6696a468b5d6bae7e272106026b7509b83d9da 100644
+--- a/nitrogen/generated/apple/swift/HybridNavigationScreenSpec_cxx.swift
++++ b/nitrogen/generated/apple/swift/HybridNavigationScreenSpec_cxx.swift
+@@ -166,6 +166,24 @@ public final class HybridNavigationScreenSpec_cxx: HybridViewSpec_cxx {
+     __implementation.onAndroidBackPress = onAndroidBackPress.map { $0 }
+   }
+ 
++  public final func getPreventNativeDismiss() -> Bool {
++    let value = __implementation.preventNativeDismiss
++    return value
++  }
++
++  public final func setPreventNativeDismiss(preventNativeDismiss: Bool) -> Void {
++    __implementation.preventNativeDismiss = preventNativeDismiss
++  }
++
++  public final func getOnDismissAttempt() -> (margelo.nitro.navigation.swift_bridge.Callback_void)? {
++    let value = __implementation.onDismissAttempt
++    return value.map { $0.toCpp() }
++  }
++
++  public final func setOnDismissAttempt(onDismissAttempt: (margelo.nitro.navigation.swift_bridge.Callback_void)?) -> Void {
++    __implementation.onDismissAttempt = onDismissAttempt.map { $0 }
++  }
++
+   public final func getAndroidBackTransition() -> (margelo.nitro.navigation.swift_bridge.Callback___NitroUINavigation__AndroidBackTransitionFrame___NitroUINavigation__AndroidBackTransitionInput)? {
+     let value = __implementation.androidBackTransition
+     return value.map { $0.toCpp() }
+diff --git a/src/NativeScreenHost.ts b/src/NativeScreenHost.ts
+index bfc34cec265e52fca63765d7d64ede23c871f290..8949770133276aec0e6795fee608130b0c5668b8 100644
+--- a/src/NativeScreenHost.ts
++++ b/src/NativeScreenHost.ts
+@@ -7,6 +7,7 @@ interface NativeScreenHostProps extends SharedViewProps {
+   headerShown: boolean
+   headerTintColor: ColorValue | undefined
+   presentation: ScreenPresentation
++  preventNativeDismiss: boolean
+   sharedElementId: string | undefined
+   sheetAllowedDetents: number[] | undefined
+   sheetInitialDetentIndex: number | undefined
+@@ -27,6 +28,7 @@ export const NativeScreenHost = registerView('NavigationScreen', (props) => prop
+   ...viewPropsSetters,
+   headerShown: (screen, shown) => { screen.headerShown = shown },
+   presentation: (screen, presentation) => { screen.presentation = presentation },
++  preventNativeDismiss: (screen, prevent) => { screen.preventNativeDismiss = prevent },
+   title: (screen, title) => { screen.title = title },
+   headerTintColor: (screen, color) => { screen.headerTintColor = color === undefined ? undefined : processColor(color) },
+   sharedElementId: (screen, id) => { screen.sharedElementId = id },
+diff --git a/src/StackScreen.tsx b/src/StackScreen.tsx
+index b645789f3f12e4e4c5ec070b6e9013dc6f855643..7f0268b80cf7b3585834ddadb320ea376fa365ca 100644
+--- a/src/StackScreen.tsx
++++ b/src/StackScreen.tsx
+@@ -11,6 +11,8 @@ export function StackScreen({
+   headerShown,
+   headerTintColor,
+   presentation,
++  preventNativeDismiss = false,
++  onDismissAttempt,
+   onAndroidBackPress,
+   androidBackTransition,
+   sharedElementId,
+@@ -27,6 +29,8 @@ export function StackScreen({
+   headerShown: boolean
+   headerTintColor: ColorValue | undefined
+   presentation: ScreenPresentation
++  preventNativeDismiss?: boolean
++  onDismissAttempt?: () => void
+   onAndroidBackPress?: () => void
+   androidBackTransition?: AndroidBackTransition
+   sharedElementId: string | undefined
+@@ -45,6 +49,11 @@ export function StackScreen({
+     screen.onAndroidBackPress = onAndroidBackPress
+     return () => { screen.onAndroidBackPress = undefined }
+   }, [screen, onAndroidBackPress])
++  useLayoutEffect(() => {
++    if (onDismissAttempt === undefined) return
++    screen.onDismissAttempt = onDismissAttempt
++    return () => { screen.onDismissAttempt = undefined }
++  }, [screen, onDismissAttempt])
+   useLayoutEffect(() => {
+     if (androidBackTransition === undefined) return
+     screen.androidBackTransition = androidBackTransition
+@@ -58,6 +67,7 @@ export function StackScreen({
+         headerShown={headerShown}
+         headerTintColor={headerTintColor}
+         presentation={presentation}
++        preventNativeDismiss={preventNativeDismiss}
+         sharedElementId={sharedElementId}
+         sheetAllowedDetents={sheetAllowedDetents}
+         sheetInitialDetentIndex={sheetInitialDetentIndex}
+diff --git a/src/createStackNavigator.tsx b/src/createStackNavigator.tsx
+index af85a3259746e4daf4203f4604b1dd98328448df..b2bb6085af086131fee41c06e8dfb052004ac2b8 100644
+--- a/src/createStackNavigator.tsx
++++ b/src/createStackNavigator.tsx
+@@ -1,6 +1,9 @@
+ import {
+   createNavigatorFactory,
+   useNavigationBuilder,
++  usePreventRemoveContext,
++  type Descriptor,
++  type NavigationHelpers,
+   type DefaultNavigatorOptions,
+   type ParamListBase,
+   type TypedNavigator,
+@@ -40,7 +43,24 @@ function StackNavigator(props: NavigatorProps) {
+     }
+   }, [stack, parent, navigation, state.key])
+ 
+-  const screens = state.routes.map((route) => {
++  const content = (
++    <NativeStackHost stack={stack} layout={{ flex: 1 }}>
++      <StackScreens state={state} navigation={navigation} descriptors={descriptors} />
++    </NativeStackHost>
++  )
++  return render(content)
++}
++
++type StackDescriptors = Record<string, Descriptor<StackNavigationOptions, StackNavigationProp<ParamListBase>, StackNavigationState<ParamListBase>['routes'][number]>>
++
++/** The stack's screens. It renders inside the navigator, where screens register `usePreventRemove`. */
++function StackScreens({ state, navigation, descriptors }: {
++  state: StackNavigationState<ParamListBase>
++  navigation: NavigationHelpers<ParamListBase>
++  descriptors: StackDescriptors
++}) {
++  const { preventedRoutes } = usePreventRemoveContext()
++  return state.routes.map((route) => {
+     const descriptor = descriptors[route.key]
+     if (descriptor === undefined) {
+       throw new Error(`Missing descriptor for ${route.name}`)
+@@ -53,6 +73,11 @@ function StackNavigator(props: NavigatorProps) {
+     const sheetInitialDetentIndex = descriptor.options.sheetInitialDetentIndex === 'last' ? -1 : descriptor.options.sheetInitialDetentIndex
+     const element = descriptor.render()
+     const androidBackTransition = descriptor.options.androidBackTransition ?? defaultBackTransition
++    // A prevented screen stays when the user tries to remove it natively. The attempt becomes a
++    // pop from JavaScript, which runs `beforeRemove` and goes ahead once prevention is lifted.
++    const preventNativeDismiss = preventedRoutes[route.key]?.preventRemove === true
++    const onDismissAttempt = () => navigation.dispatch({ ...StackActions.pop(1), source: route.key, target: state.key })
++    const onAndroidBackPress = descriptor.options.onAndroidBackPress ?? (preventNativeDismiss ? onDismissAttempt : undefined)
+     return (
+       <StackScreen
+         key={route.key}
+@@ -60,7 +85,9 @@ function StackNavigator(props: NavigatorProps) {
+         headerShown={headerShown}
+         headerTintColor={descriptor.options.headerTintColor}
+         presentation={presentation}
+-        onAndroidBackPress={descriptor.options.onAndroidBackPress}
++        preventNativeDismiss={preventNativeDismiss}
++        onDismissAttempt={onDismissAttempt}
++        onAndroidBackPress={onAndroidBackPress}
+         androidBackTransition={androidBackTransition}
+         sharedElementId={descriptor.options.sharedElementId}
+         sheetAllowedDetents={sheetAllowedDetents}
+@@ -75,8 +102,6 @@ function StackNavigator(props: NavigatorProps) {
+       </StackScreen>
+     )
+   })
+-  const content = <NativeStackHost stack={stack} layout={{ flex: 1 }}>{screens}</NativeStackHost>
+-  return render(content)
+ }
+ 
+ type StackTypeBag<ParamList extends ParamListBase> = {
+diff --git a/src/index.ts b/src/index.ts
+index 7172c64a884fa4a2a4fc9e09fa18da6716f00a50..bc64a5d84c7a8f2fd10e6defbd47e8713c797c0e 100644
+--- a/src/index.ts
++++ b/src/index.ts
+@@ -1,4 +1,4 @@
+-export { BaseNavigationContainer as NavigationContainer, useNavigation, useRoute } from '@react-navigation/core'
++export { BaseNavigationContainer as NavigationContainer, useNavigation, usePreventRemove, useRoute } from '@react-navigation/core'
+ export { createBottomTabNavigator } from './createBottomTabNavigator'
+ export { createSplitNavigator } from './createSplitNavigator'
+ export { createStackNavigator } from './createStackNavigator'
+diff --git a/src/specs/NavigationScreen.nitro.ts b/src/specs/NavigationScreen.nitro.ts
+index a159b886476e7025df44a3a4501dd12d22fc0fbb..6e94af9930a0ebd9fa82ba141b589294e964b427 100644
+--- a/src/specs/NavigationScreen.nitro.ts
++++ b/src/specs/NavigationScreen.nitro.ts
+@@ -29,6 +29,13 @@ export declare class NavigationScreen extends View {
+   presentation: ScreenPresentation
+   /** Called instead of the default stack action when Android delivers system Back to this screen. */
+   onAndroidBackPress?: () => void
++  /**
++   * Keeps the user from removing this screen natively: the back button, back swipe, Android
++   * Back and a sheet swipe-down do nothing, and each attempt calls {@linkcode onDismissAttempt}.
++   */
++  preventNativeDismiss: boolean
++  /** Called when the user tries to remove a screen that sets {@linkcode preventNativeDismiss}. */
++  onDismissAttempt?: () => void
+   /** Computes the Android predictive back transition for this screen. */
+   androidBackTransition?: AndroidBackTransition
+   /** The native navigation bar title. */
