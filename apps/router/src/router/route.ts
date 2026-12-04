@@ -29,6 +29,8 @@ import {
   type UseSearchRoute,
 } from "./hooks";
 import { Link, type RouteLink } from "./Link";
+import { useScreenOptions } from "../native/screenOptions";
+import type { NavigatorAboveId, NavigatorScreenOptions } from "./augment";
 import { withMiddleware } from "../middleware/compose";
 import "./augment";
 
@@ -44,6 +46,7 @@ function bindRouteApi(route: { id: string; fullPath: string }) {
     useLoaderData: ((options) => useLoaderData(Object.assign({}, options, from()))) as UseLoaderDataRoute<string>,
     useNavigate: () => useNavigate({ from: route.fullPath }),
     Link: (props: object) => createElement(Link as never, { from: route.fullPath, ...props }),
+    useScreenOptions: (options: object) => useScreenOptions(options as never),
   };
 }
 
@@ -94,6 +97,7 @@ export class Route<
   declare useLoaderData: UseLoaderDataRoute<TId>;
   declare useNavigate: () => UseNavigateResult<TFullPath>;
   declare Link: RouteLink<TFullPath>;
+  declare useScreenOptions: (options: NavigatorScreenOptions[NavigatorAboveId<TId & string>]) => void;
 
   constructor(
     options?: RouteOptions<
@@ -211,6 +215,7 @@ export class RootRoute<
   declare useLoaderData: UseLoaderDataRoute<"__root__">;
   declare useNavigate: () => UseNavigateResult<"/">;
   declare Link: RouteLink<"/">;
+  declare useScreenOptions: (options: NavigatorScreenOptions["stack"]) => void;
 
   constructor(
     options?: RootRouteOptions<

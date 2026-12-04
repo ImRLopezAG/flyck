@@ -42,7 +42,17 @@ describe("route tree generation", () => {
 
   test("the footer maps each layout route to its navigator", async () => {
     await createRouteGenerator(root, defaultOptions).run();
-    expect(tree()).toMatch(/interface RouteNavigators \{\s*'\/_tabs': 'tabs'\s*\}/);
+    expect(tree()).toMatch(/interface RouteNavigators \{\s*'\/_tabs': 'tabs'\s*'\/_tabs\/': 'stack'\s*\}/);
+  });
+
+  test("a tab with no navigator of its own is recorded as the stack it renders", async () => {
+    mkdirSync(routes("_tabs/inbox"), { recursive: true });
+    writeFileSync(
+      routes("_tabs/inbox/route.tsx"),
+      'import { createFileRoute } from "nitro-router";\nexport const Route = createFileRoute("/_tabs/inbox")({});\n',
+    );
+    await createRouteGenerator(root, defaultOptions).run();
+    expect(tree()).toContain("'/_tabs/inbox': 'stack'");
   });
 
   test("adding and deleting route files regenerates the tree", async () => {

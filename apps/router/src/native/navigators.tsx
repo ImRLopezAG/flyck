@@ -1,11 +1,13 @@
 import type { AnyRoute, AnyRouteMatch } from "@tanstack/router-core";
 import { createBottomTabNavigator } from "nitro-ui-navigation";
 import { useMemo, useState, type ReactNode } from "react";
+import type { AnyRouteMatch as Match } from "@tanstack/router-core";
 import type { ScreenOptions } from "../router/augment";
 import type { RenderNavigator } from "../router/context";
 import type { AnyNitroRouter } from "../router/createRouter";
 import { useRouter } from "../router/hooks";
 import { OutletStack, SyncedContainer, useOutlets } from "./OutletStack";
+import { inMatchScope, routeScreen } from "./screenOptions";
 
 const Tabs = createBottomTabNavigator();
 
@@ -22,23 +24,25 @@ function TabsNavigator({ layoutId, tabs, depth }: { layoutId: string; tabs: read
   const [initial] = useState(() => (tabs.includes(snapshot.focused) ? snapshot.focused : tabs[0]));
   const routes = router.routesById as Record<string, AnyRoute>;
   const layoutOptions = (routes[layoutId]?.options as TabRouteOptions | undefined)?.screenOptions;
+  // A tab's own `screen` options, such as `tabBarBadge`, read its route's match in its stack.
+  const tabOptions = (tab: string) => {
+    const matches = snapshot.outlets[tab]?.at(-1)?.matches as readonly Match[] | undefined;
+    const match = matches?.find((candidate) => candidate.routeId === tab);
+    return inMatchScope(routeScreen(routes, tab, match), { matches, routeId: tab });
+  };
   const screens = useMemo(
     () =>
       tabs.map((tab) => {
         const split = router.navigators[tab]?.kind === "split";
-        const TabStack = () => <OutletStack outlet={tab} depth={depth} split={split} />;
-        return {
-          tab,
-          component: TabStack,
-          options: (routes[tab]?.options as TabRouteOptions | undefined)?.screen ?? {},
-        };
+        const TabStack = () => <OutletStack outlet={tab} depth={depth} layoutId={tab} split={split} />;
+        return { tab, component: TabStack };
       }),
-    [router, routes, tabs, depth],
+    [router, tabs, depth],
   );
   return (
     <Tabs.Navigator initialRouteName={initial} screenOptions={layoutOptions as never}>
-      {screens.map(({ tab, component, options }) => (
-        <Tabs.Screen key={tab} name={tab} component={component} options={options as never} />
+      {screens.map(({ tab, component }) => (
+        <Tabs.Screen key={tab} name={tab} component={component} options={tabOptions(tab) as never} />
       ))}
     </Tabs.Navigator>
   );
@@ -53,7 +57,7 @@ function RootNavigator() {
   if (layout.kind === "tabs") {
     content = <TabsNavigator layoutId="__root__" tabs={layout.tabs} depth={1} />;
   } else {
-    content = <OutletStack outlet={layout.outlet} depth={1} split={root?.kind === "split"} />;
+    content = <OutletStack outlet={layout.outlet} depth={1} layoutId="__root__" split={root?.kind === "split"} />;
   }
   return <SyncedContainer layout={layout}>{content}</SyncedContainer>;
 }

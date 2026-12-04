@@ -16,7 +16,7 @@ const iosSettings = createRoute({
   getParentRoute: () => root,
   path: "settings",
   loader: () => ({ haptics: true }),
-  screen: { title: "Settings", headerLargeTitle: true },
+  screen: { title: "Settings", headerShown: true },
 });
 const androidSettings = createRoute({
   getParentRoute: () => root,

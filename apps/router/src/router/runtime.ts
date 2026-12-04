@@ -6,7 +6,10 @@ import { REDIRECT_STATE } from "../middleware/redirect";
 function middlewareChain(router: AnyRouter, matches: readonly AnyRouteMatch[]) {
   const routes = router.routesById as Record<string, AnyRoute>;
   return matches
-    .filter((match) => ((routes[match.routeId]?.options as { middleware?: unknown[] } | undefined)?.middleware?.length ?? 0) > 0)
+    .filter(
+      (match) =>
+        ((routes[match.routeId]?.options as { middleware?: unknown[] } | undefined)?.middleware?.length ?? 0) > 0,
+    )
     .map((match) => match.routeId)
     .join(">");
 }

@@ -1,7 +1,14 @@
-import type { AnyRouteMatch } from "@tanstack/router-core";
-import { createSplitNavigator, createStackNavigator, NavigationContainer, useRoute } from "nitro-ui-navigation";
+import type { AnyRoute, AnyRouteMatch } from "@tanstack/router-core";
+import {
+  createSplitNavigator,
+  createStackNavigator,
+  NavigationContainer,
+  useNavigation,
+  useRoute,
+} from "nitro-ui-navigation";
 import {
   createContext,
+  useCallback,
   useContext,
   useEffect,
   useMemo,
@@ -11,7 +18,6 @@ import {
   type ReactNode,
 } from "react";
 import type { OutletEntry, OutletTreeSnapshot } from "../history/outletHistory";
-import type { Presentation, ScreenOptions } from "../router/augment";
 import { MatchContext } from "../router/context";
 import { useRouter } from "../router/hooks";
 import { Matches } from "../router/Matches";
@@ -25,6 +31,7 @@ import {
   type NativeLayout,
   type NativeState,
 } from "./reconciler";
+import { mergeScreenOptions, ScreenOptionsContext } from "./screenOptions";
 
 const Stack = createStackNavigator();
 const Split = createSplitNavigator();
@@ -83,50 +90,56 @@ function modalDepth(router: AnyNitroRouter, matches: readonly AnyRouteMatch[], d
 function EntryScreen({ depth }: { depth: number }) {
   const router = useRouter() as AnyNitroRouter;
   const route = useRoute();
+  const navigation = useNavigation<{ setOptions(options: object): void }>();
   const { snapshot } = useOutlets();
+  const setOptions = useCallback((options: object) => navigation.setOptions(options), [navigation]);
   const entry = findEntry(snapshot, nativeKeyOf(route.params));
   const matches = (entry?.host === true ? hostMatches(snapshot) : entry?.matches) as
     | readonly AnyRouteMatch[]
     | undefined;
+  const start = matches === undefined ? depth : entry?.modal === true ? modalDepth(router, matches, depth) : depth;
+  // Memoized, so a navigator re-render after `useScreenOptions` does not render the route again.
+  const content = useMemo(
+    () =>
+      matches === undefined ? null : (
+        <MatchContext.Provider value={{ matches }}>
+          <Matches matches={matches} depth={start} />
+        </MatchContext.Provider>
+      ),
+    [matches, start],
+  );
   if (matches === undefined) {
     // A screen whose data was forgotten after a redirect waits for its next load.
     const Pending = (router.options as { defaultPendingComponent?: () => ReactNode }).defaultPendingComponent;
     return entry?.status === "committed" && entry.host !== true && Pending !== undefined ? <Pending /> : null;
   }
-  return (
-    <MatchContext.Provider value={{ matches }}>
-      <Matches matches={matches} depth={entry?.modal === true ? modalDepth(router, matches, depth) : depth} />
-    </MatchContext.Provider>
-  );
+  return <ScreenOptionsContext.Provider value={setOptions}>{content}</ScreenOptionsContext.Provider>;
 }
 
-type RouteOptions = { screen?: ScreenOptions; presentation?: Presentation };
-
-/** How a modal or sheet route is presented: a full page sheet, or a sheet resting at half height. */
-const presentations: Record<Presentation, ScreenOptions> = {
-  card: {},
-  modal: { presentation: "modal" },
-  sheet: { presentation: "modal", sheetAllowedDetents: [0.5, 1], sheetGrabberVisible: true },
-};
-
-/** The leaf route's `screen` options for a screen, in its parent navigator's terms. */
-function screenOptions(router: AnyNitroRouter, entry: OutletEntry | undefined): ScreenOptions {
-  // The tabs show their own stacks' bars.
+/** A screen's options in its stack: the tabs host shows no bar of its own. */
+function screenOptions(router: AnyNitroRouter, layoutId: string | undefined, entry: OutletEntry | undefined) {
   if (entry?.host === true) return { headerShown: false };
-  const leaf = (entry?.matches as readonly AnyRouteMatch[] | undefined)?.at(-1);
-  if (leaf === undefined) return {};
-  const route = (router.routesById as Record<string, { options: RouteOptions }>)[leaf.routeId];
-  // A redirect can present a card route as a modal.
-  const own = route?.options.presentation ?? "card";
-  const presentation = entry?.modal === true && own === "card" ? "modal" : own;
-  return { ...presentations[presentation], ...route?.options.screen };
+  const matches = entry?.matches as readonly AnyRouteMatch[] | undefined;
+  if (matches === undefined) return {};
+  return mergeScreenOptions(router.routesById as Record<string, AnyRoute>, layoutId, matches, { modal: entry?.modal });
 }
 
 /**
  * One outlet's stack: a native stack whose screens are the outlet's entries. A split shows the
  * first entry as its sidebar and stacks the rest over it as details, on one stack at compact width.
  */
-export function OutletStack({ outlet, depth, split = false }: { outlet: string; depth: number; split?: boolean }) {
+export function OutletStack({
+  outlet,
+  depth,
+  layoutId,
+  split = false,
+}: {
+  outlet: string;
+  depth: number;
+  /** The navigator layout route whose `screenOptions` this stack's screens take. */
+  layoutId?: string;
+  split?: boolean;
+}) {
   const router = useRouter() as AnyNitroRouter;
   const [root] = useState(() => router.outlets.snapshot().outlets[outlet]![0]!.nativeKey);
   const component = useMemo(
@@ -144,7 +157,7 @@ export function OutletStack({ outlet, depth, split = false }: { outlet: string; 
         component={component}
         initialParams={{ [NATIVE_KEY_PARAM]: root }}
         options={({ route }: { route: { params?: object } }) =>
-          screenOptions(router, findEntry(router.outlets.snapshot(), nativeKeyOf(route.params))) as never
+          screenOptions(router, layoutId, findEntry(router.outlets.snapshot(), nativeKeyOf(route.params))) as never
         }
       />
     </Navigator.Navigator>

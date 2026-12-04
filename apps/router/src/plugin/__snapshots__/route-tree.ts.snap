@@ -106,5 +106,7 @@ declare module 'nitro-router' {
 
   interface RouteNavigators {
     '/_tabs': 'tabs'
+
+    '/_tabs/': 'stack'
   }
 }

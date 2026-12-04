@@ -1,5 +1,55 @@
+diff --git a/Sources/NitroUINavigation/HybridNavigationHeaderItem.swift b/Sources/NitroUINavigation/HybridNavigationHeaderItem.swift
+new file mode 100644
+index 0000000000000000000000000000000000000000..27d8e6e5e62859043d2ec135b74f0b32eb53a57d
+--- /dev/null
++++ b/Sources/NitroUINavigation/HybridNavigationHeaderItem.swift
+@@ -0,0 +1,44 @@
++internal import NitroModules
++internal import NitroUIRenderer
++internal import UIKit
++
++/// A view the screen that renders it shows in its navigation bar, at the size its content lays out to.
++final class HybridNavigationHeaderItem: HybridNavigationHeaderItemSpec {
++  typealias AllowedChildrenType = any View
++
++  let view = UIView()
++  let layoutNode = LayoutNode()
++  var gestureRecognizers: [any HybridGestureRecognizerSpec] = []
++  private lazy var barItem = UIBarButtonItem(customView: view)
++
++  weak var parentReference: (any HybridViewSpec)? {
++    didSet {
++      if oldValue !== parentReference { (oldValue as? HybridNavigationScreen)?.removeHeaderItem(self) }
++      (parentReference as? HybridNavigationScreen)?.showHeaderItem(self)
++    }
++  }
++
++  var placement: HeaderItemPlacement = .right {
++    didSet {
++      guard placement != oldValue, let screen = parentReference as? HybridNavigationScreen else { return }
++      screen.removeHeaderItem(self, placement: oldValue)
++      screen.showHeaderItem(self)
++    }
++  }
++
++  /// The bar button holding this view, for the left and right placements.
++  var barButtonItem: UIBarButtonItem { barItem }
++
++  func setFrame(frame: Frame) throws {
++    // The bar places the item; the layout only decides its size.
++    let size = CGSize(width: frame.width, height: frame.height)
++    guard view.bounds.size != size else { return }
++    view.bounds.size = size
++    view.invalidateIntrinsicContentSize()
++    // A bar button takes its custom view's new size when the view is set again.
++    if barItem.customView === view {
++      barItem.customView = nil
++      barItem.customView = view
++    }
++  }
++}
 diff --git a/Sources/NitroUINavigation/HybridNavigationScreen.swift b/Sources/NitroUINavigation/HybridNavigationScreen.swift
-index 4f57d30cf4068244b6e737486e198e021a1b5325..d61d0984095d89c2e09252f230e63de681d24f3f 100644
+index 4f57d30cf4068244b6e737486e198e021a1b5325..6c3843c40fe7532dd216bc85d332346522b5bbb6 100644
 --- a/Sources/NitroUINavigation/HybridNavigationScreen.swift
 +++ b/Sources/NitroUINavigation/HybridNavigationScreen.swift
 @@ -40,6 +40,37 @@ final class HybridNavigationScreen: HybridNavigationScreenSpec {
@@ -40,6 +90,34 @@ index 4f57d30cf4068244b6e737486e198e021a1b5325..d61d0984095d89c2e09252f230e63de6
    var title: String? {
      get { return viewController.viewController.title }
      set { viewController.viewController.title = newValue }
+@@ -241,6 +272,27 @@ final class HybridNavigationScreen: HybridNavigationScreenSpec {
+     }
+   }
+ 
++  /// Puts a header item the screen renders in its navigation bar.
++  func showHeaderItem(_ item: HybridNavigationHeaderItem) {
++    let navigationItem = viewController.viewController.navigationItem
++    item.view.removeFromSuperview()
++    switch item.placement {
++    case .left: navigationItem.leftBarButtonItem = item.barButtonItem
++    case .right: navigationItem.rightBarButtonItem = item.barButtonItem
++    case .title: navigationItem.titleView = item.view
++    }
++  }
++
++  /// Takes a header item out of the navigation bar, if it is still the one shown there.
++  func removeHeaderItem(_ item: HybridNavigationHeaderItem, placement: HeaderItemPlacement? = nil) {
++    let navigationItem = viewController.viewController.navigationItem
++    switch placement ?? item.placement {
++    case .left: if navigationItem.leftBarButtonItem === item.barButtonItem { navigationItem.leftBarButtonItem = nil }
++    case .right: if navigationItem.rightBarButtonItem === item.barButtonItem { navigationItem.rightBarButtonItem = nil }
++    case .title: if navigationItem.titleView === item.view { navigationItem.titleView = nil }
++    }
++  }
++
+   func setFrame(frame: Frame) throws {
+     // UIKit positions the screen root during transitions. The layout engine positions its children.
+   }
 diff --git a/Sources/NitroUINavigation/HybridNavigationStack.swift b/Sources/NitroUINavigation/HybridNavigationStack.swift
 index 51580e66246f5ea95e3b413670181c6a99f0ae7e..f7538f8563489444db5ab7b91217de9f76f1b0a6 100644
 --- a/Sources/NitroUINavigation/HybridNavigationStack.swift
@@ -212,11 +290,65 @@ index f2fab0fa433ac06558c9e2175076af0968e84b94..34b713d1ed626193cfd101aea3b06258
 +    onDidAttemptToDismiss?(presentationController.presentedViewController)
 +  }
  }
+diff --git a/android/src/main/java/com/margelo/nitro/navigation/HybridNavigationHeaderItem.kt b/android/src/main/java/com/margelo/nitro/navigation/HybridNavigationHeaderItem.kt
+new file mode 100644
+index 0000000000000000000000000000000000000000..f65d2cba1cc628eb088c4ee13bb9ee618c2eb44c
+--- /dev/null
++++ b/android/src/main/java/com/margelo/nitro/navigation/HybridNavigationHeaderItem.kt
+@@ -0,0 +1,48 @@
++package com.margelo.nitro.navigation
++
++import android.view.ViewGroup
++import com.margelo.nitro.renderer.AndroidHost
++import com.margelo.nitro.renderer.Frame
++import com.margelo.nitro.renderer.NativeView
++import com.margelo.nitro.renderer.NitroViewGroup
++import com.margelo.nitro.renderer.ViewOperations
++import com.margelo.nitro.renderer.ViewState
++import kotlin.math.roundToInt
++
++/** A view the screen that renders it shows in its toolbar, at the size its content lays out to. */
++class HybridNavigationHeaderItem
++private constructor(override val nativeState: ViewState) :
++  HybridNavigationHeaderItemSpec(), NativeView, ViewOperations by nativeState {
++  override var placement: HeaderItemPlacement = HeaderItemPlacement.RIGHT
++    set(value) {
++      field = value
++      onChanged?.invoke()
++    }
++
++  internal var onChanged: (() -> Unit)? = null
++
++  internal val view
++    get() = nativeState.view
++
++  init {
++    nativeState.bind(this)
++  }
++
++  override fun setFrame(frame: Frame) {
++    nativeState.setFrame(frame)
++    // The toolbar places the item; the layout only decides its size.
++    val width = (frame.width * nativeState.density).roundToInt().coerceAtLeast(0)
++    val height = (frame.height * nativeState.density).roundToInt().coerceAtLeast(0)
++    val params = view.layoutParams ?: ViewGroup.LayoutParams(width, height)
++    if (params.width == width && params.height == height && view.layoutParams != null) return
++    params.width = width
++    params.height = height
++    view.layoutParams = params
++  }
++
++  companion object : HybridNavigationHeaderItemSpec.Companion {
++    override fun constructor(): HybridNavigationHeaderItem {
++      return HybridNavigationHeaderItem(ViewState(NitroViewGroup(AndroidHost.context)))
++    }
++  }
++}
 diff --git a/android/src/main/java/com/margelo/nitro/navigation/HybridNavigationScreen.kt b/android/src/main/java/com/margelo/nitro/navigation/HybridNavigationScreen.kt
-index 2a0023b4dd77ffa14bec59ab2cd2d76bc5f9a027..0559541addbeea8c3673de028d629288b1726658 100644
+index 2a0023b4dd77ffa14bec59ab2cd2d76bc5f9a027..4cc58fcb7aae3ef6e6803e70e48a88cfc1ca11ee 100644
 --- a/android/src/main/java/com/margelo/nitro/navigation/HybridNavigationScreen.kt
 +++ b/android/src/main/java/com/margelo/nitro/navigation/HybridNavigationScreen.kt
-@@ -62,6 +62,14 @@ class HybridNavigationScreen private constructor(private val controller: HybridV
+@@ -62,8 +62,47 @@ class HybridNavigationScreen private constructor(private val controller: HybridV
  
    override var presentation: ScreenPresentation = ScreenPresentation.CARD
  
@@ -230,9 +362,42 @@ index 2a0023b4dd77ffa14bec59ab2cd2d76bc5f9a027..0559541addbeea8c3673de028d629288
 +
    internal var onOptionsChanged: (() -> Unit)? = null
  
++  /** The views this screen shows in its toolbar, in the order it renders them. */
++  internal val headerItems = mutableListOf<HybridNavigationHeaderItem>()
++
++  override fun appendChild(child: HybridViewSpec) {
++    nativeState.appendChild(child)
++    if (child is HybridNavigationHeaderItem) addHeaderItem(child)
++  }
++
++  override fun insertBefore(child: HybridViewSpec, beforeChild: HybridViewSpec) {
++    nativeState.insertBefore(child, beforeChild)
++    if (child is HybridNavigationHeaderItem) addHeaderItem(child)
++  }
++
++  override fun removeChild(child: HybridViewSpec) {
++    if (child is HybridNavigationHeaderItem) {
++      headerItems.remove(child)
++      child.onChanged = null
++      (child.view.parent as? ViewGroup)?.removeView(child.view)
++      ViewState.of(child).parentReference = null
++      onOptionsChanged?.invoke()
++      return
++    }
++    nativeState.removeChild(child)
++  }
++
++  private fun addHeaderItem(item: HybridNavigationHeaderItem) {
++    if (item !in headerItems) headerItems.add(item)
++    item.onChanged = { onOptionsChanged?.invoke() }
++    onOptionsChanged?.invoke()
++  }
++
    override var tabBarImage: TabBarImage? = null
+     set(value) {
+       field = value
 diff --git a/android/src/main/java/com/margelo/nitro/navigation/HybridNavigationStack.kt b/android/src/main/java/com/margelo/nitro/navigation/HybridNavigationStack.kt
-index 55b13fcb840b4628175df882ef69dc7fa9d548c5..f3d65a9c191be71330ed6621649c7a281c8050d0 100644
+index 55b13fcb840b4628175df882ef69dc7fa9d548c5..ddffb0f905de5926194f06f9e005837522a4a355 100644
 --- a/android/src/main/java/com/margelo/nitro/navigation/HybridNavigationStack.kt
 +++ b/android/src/main/java/com/margelo/nitro/navigation/HybridNavigationStack.kt
 @@ -35,7 +35,12 @@ private constructor(
@@ -249,6 +414,14 @@ index 55b13fcb840b4628175df882ef69dc7fa9d548c5..f3d65a9c191be71330ed6621649c7a28
  
    // Back pops down to this many screens. A split in one column has its sidebar under this stack, so there Back pops them all.
    internal var minimumScreens = 1
+@@ -399,6 +404,7 @@ private constructor(
+     val visibilityChanged = surface.updateHeader(
+       screen.title, screen.headerTintArgb, screen.headerShown, canGoBack, action,
+     )
++    surface.setHeaderItems(screen.headerItems)
+     val gesture = backGesture
+     if (visibilityChanged && gesture?.phase == BackGesturePhase.TRACKING &&
+       (gesture.outgoing === screen || gesture.incoming === screen)) {
 diff --git a/android/src/main/java/com/margelo/nitro/navigation/ModalSheet.kt b/android/src/main/java/com/margelo/nitro/navigation/ModalSheet.kt
 index b9f79185701b9cc09c73b2583cc67bf3dceda556..eae1096a8bda983f287562e7c012fd3bd3125c48 100644
 --- a/android/src/main/java/com/margelo/nitro/navigation/ModalSheet.kt
@@ -261,6 +434,241 @@ index b9f79185701b9cc09c73b2583cc67bf3dceda556..eae1096a8bda983f287562e7c012fd3b
 +    isCancelable = !screen.preventNativeDismiss
    }
  }
+diff --git a/android/src/main/java/com/margelo/nitro/navigation/NavigationStackScreenView.kt b/android/src/main/java/com/margelo/nitro/navigation/NavigationStackScreenView.kt
+index effd689d515c635b6acb4899d56199d7b12f768f..18b3cf0a4a4e61afba7a6bbfa2cae535029fdef6 100644
+--- a/android/src/main/java/com/margelo/nitro/navigation/NavigationStackScreenView.kt
++++ b/android/src/main/java/com/margelo/nitro/navigation/NavigationStackScreenView.kt
+@@ -4,6 +4,7 @@ import android.content.Context
+ import android.text.SpannableString
+ import android.text.Spanned
+ import android.text.style.ForegroundColorSpan
++import android.view.Gravity
+ import android.view.MotionEvent
+ import android.view.View
+ import android.view.ViewGroup
+@@ -62,6 +63,36 @@ internal class NavigationStackScreenView(context: Context, val content: View) :
+     return true
+   }
+ 
++  private var headerViews = listOf<View>()
++
++  /** Shows the screen's header items in the toolbar, where the title item replaces the title. */
++  fun setHeaderItems(items: List<HybridNavigationHeaderItem>) {
++    val views = items.map { it.view }
++    for (view in headerViews) if (view !in views && view.parent === toolbar) toolbar.removeView(view)
++    headerViews = views
++    for (item in items) {
++      val view = item.view
++      val gravity = when (item.placement) {
++        HeaderItemPlacement.LEFT -> Gravity.START
++        HeaderItemPlacement.RIGHT -> Gravity.END
++        HeaderItemPlacement.TITLE -> Gravity.CENTER_HORIZONTAL
++      }
++      val size = view.layoutParams
++      val params = Toolbar.LayoutParams(
++        size?.width ?: ViewGroup.LayoutParams.WRAP_CONTENT,
++        size?.height ?: ViewGroup.LayoutParams.WRAP_CONTENT,
++        gravity or Gravity.CENTER_VERTICAL,
++      )
++      if (view.parent !== toolbar) {
++        (view.parent as? ViewGroup)?.removeView(view)
++        toolbar.addView(view, params)
++      } else {
++        view.layoutParams = params
++      }
++    }
++    if (items.any { it.placement == HeaderItemPlacement.TITLE }) toolbar.title = null
++  }
++
+   fun clearBackAction() {
+     toolbar.setNavigationOnClickListener(null)
+   }
+diff --git a/nitrogen/generated/android/NitroUINavigation+autolinking.cmake b/nitrogen/generated/android/NitroUINavigation+autolinking.cmake
+index d8b9f36aa16c0b26e17ac3aea67a6436f15cfa35..d0fabc34f2d3814e7451f31772684e847ebc11d5 100644
+--- a/nitrogen/generated/android/NitroUINavigation+autolinking.cmake
++++ b/nitrogen/generated/android/NitroUINavigation+autolinking.cmake
+@@ -22,6 +22,8 @@ target_sources(NitroUINavigation PRIVATE
+   "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JCallback_void_SplitDisplayMode.cpp"
+   "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JCallback_void_bool.cpp"
+   "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JCallback_void_double.cpp"
++  "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JHeaderItemPlacement.cpp"
++  "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JHybridNavigationHeaderItemSpec.cpp"
+   "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JHybridNavigationScreenSpec.cpp"
+   "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JHybridNavigationSharedElementSpec.cpp"
+   "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JHybridNavigationSplitSpec.cpp"
+diff --git a/nitrogen/generated/android/NitroUINavigationOnLoad.cpp b/nitrogen/generated/android/NitroUINavigationOnLoad.cpp
+index a8991da0113e7bd31c5e213ba484c395bf73c660..4ccc298da19d9bd7035c67c3e9f858b5695289c9 100644
+--- a/nitrogen/generated/android/NitroUINavigationOnLoad.cpp
++++ b/nitrogen/generated/android/NitroUINavigationOnLoad.cpp
+@@ -7,6 +7,7 @@
+ 
+ #include <NitroUINavigation/private/NitroUINavigationOnLoad.hpp>
+ #include <NitroModules/HybridClassRegistry.hpp>
++#include <NitroUINavigation/private/JHybridNavigationHeaderItemSpec.hpp>
+ #include <NitroUINavigation/private/JHybridNavigationScreenSpec.hpp>
+ #include <NitroUINavigation/private/JCallback_void.hpp>
+ #include <NitroUINavigation/private/JCallback_AndroidBackTransitionFrame_AndroidBackTransitionInput.hpp>
+@@ -20,6 +21,7 @@
+ 
+ namespace margelo::nitro::navigation {
+   void registerAllNatives() {
++    margelo::nitro::navigation::JHybridNavigationHeaderItemSpec::CxxPart::registerNatives();
+     margelo::nitro::navigation::JHybridNavigationScreenSpec::CxxPart::registerNatives();
+     margelo::nitro::navigation::JCallback_void::registerNatives();
+     margelo::nitro::navigation::JCallback_AndroidBackTransitionFrame_AndroidBackTransitionInput::registerNatives();
+@@ -31,6 +33,7 @@ namespace margelo::nitro::navigation {
+     margelo::nitro::navigation::JHybridNavigationStackSpec::CxxPart::registerNatives();
+     margelo::nitro::navigation::JHybridNavigationTabsSpec::CxxPart::registerNatives();
+ 
++    HybridClassRegistry::registerHybridClass("navigation.NavigationHeaderItem", JHybridNavigationHeaderItemSpec::Class::get());
+     HybridClassRegistry::registerHybridClass("navigation.NavigationScreen", JHybridNavigationScreenSpec::Class::get());
+     HybridClassRegistry::registerHybridClass("navigation.NavigationSharedElement", JHybridNavigationSharedElementSpec::Class::get());
+     HybridClassRegistry::registerHybridClass("navigation.NavigationSplit", JHybridNavigationSplitSpec::Class::get());
+diff --git a/nitrogen/generated/android/c++/JHeaderItemPlacement.cpp b/nitrogen/generated/android/c++/JHeaderItemPlacement.cpp
+new file mode 100644
+index 0000000000000000000000000000000000000000..e2cdc76652e4447750fd499b7658f294d788bbaa
+--- /dev/null
++++ b/nitrogen/generated/android/c++/JHeaderItemPlacement.cpp
+@@ -0,0 +1,55 @@
++///
++/// JHeaderItemPlacement.cpp
++/// This file was generated by nitrogen. DO NOT MODIFY THIS FILE.
++/// https://github.com/margelo/nitro
++/// Copyright © Marc Rousavy @ Margelo
++///
++
++#include <NitroUINavigation/private/JHeaderItemPlacement.hpp>
++#include <NitroModules/NitroHash.hpp>
++#include <NitroModules/NumberUtils.hpp>
++#include <NitroModules/JSIString.hpp>
++
++namespace margelo::nitro {
++
++  jni::local_ref<margelo::nitro::navigation::JHeaderItemPlacement> JSIConverter<jni::local_ref<margelo::nitro::navigation::JHeaderItemPlacement>>::fromJSI(jsi::Runtime& runtime, const jsi::Value& value) {
++    return margelo::nitro::navigation::JHeaderItemPlacement::fromValue(valueFromJSI(runtime, value));
++  }
++
++  jni::alias_ref<margelo::nitro::navigation::JHeaderItemPlacement> JSIConverter<jni::alias_ref<margelo::nitro::navigation::JHeaderItemPlacement>>::fromJSI(jsi::Runtime& runtime, const jsi::Value& value) {
++    return margelo::nitro::navigation::JHeaderItemPlacement::borrowedFromValue(valueFromJSI(runtime, value));
++  }
++
++  int32_t JSIConverter<jni::local_ref<margelo::nitro::navigation::JHeaderItemPlacement>>::valueFromJSI(jsi::Runtime& runtime, const jsi::Value& value) {
++    const auto string = value.asString(runtime).utf8(runtime);
++    switch (hashString(string)) {
++      case hashString("left"): return 0;
++      case hashString("right"): return 1;
++      case hashString("title"): return 2;
++      default: [[unlikely]]
++        throw std::invalid_argument("Cannot convert \"" + string + "\" to enum HeaderItemPlacement - invalid value!");
++    }
++  }
++
++  jsi::Value JSIConverter<jni::local_ref<margelo::nitro::navigation::JHeaderItemPlacement>>::toJSI(jsi::Runtime& runtime, jni::alias_ref<margelo::nitro::navigation::JHeaderItemPlacement> value) {
++    switch (value->value()) {
++      case 0: return createJSIString<"left">(runtime);
++      case 1: return createJSIString<"right">(runtime);
++      case 2: return createJSIString<"title">(runtime);
++      default: [[unlikely]]
++        throw std::invalid_argument("Cannot convert HeaderItemPlacement to JS - invalid value: " + std::to_string(value->value()) + "!");
++    }
++  }
++
++  bool JSIConverter<jni::local_ref<margelo::nitro::navigation::JHeaderItemPlacement>>::canConvert(jsi::Runtime& runtime, const jsi::Value& value) {
++    if (!value.isString()) return false;
++    const auto string = value.getString(runtime).utf8(runtime);
++    switch (hashString(string)) {
++      case hashString("left"): return true;
++      case hashString("right"): return true;
++      case hashString("title"): return true;
++      default: return false;
++    }
++  }
++
++} // namespace margelo::nitro
+diff --git a/nitrogen/generated/android/c++/JHybridNavigationHeaderItemSpec.cpp b/nitrogen/generated/android/c++/JHybridNavigationHeaderItemSpec.cpp
+new file mode 100644
+index 0000000000000000000000000000000000000000..3aea049552d21e796e15e4870484d0742a6f5dbd
+--- /dev/null
++++ b/nitrogen/generated/android/c++/JHybridNavigationHeaderItemSpec.cpp
+@@ -0,0 +1,78 @@
++///
++/// JHybridNavigationHeaderItemSpec.cpp
++/// This file was generated by nitrogen. DO NOT MODIFY THIS FILE.
++/// https://github.com/margelo/nitro
++/// Copyright © Marc Rousavy @ Margelo
++///
++
++#include <NitroUINavigation/private/JHybridNavigationHeaderItemSpec.hpp>
++#include <NitroUINavigation/private/JHeaderItemPlacement.hpp>
++#include <memory>
++#include <NitroModules/JNIConverter+HybridObject.hpp>
++
++namespace margelo::nitro::navigation {
++
++  JHybridNavigationHeaderItemSpec::~JHybridNavigationHeaderItemSpec() = default;
++
++  std::shared_ptr<JHybridNavigationHeaderItemSpec> JHybridNavigationHeaderItemSpec::constructor() {
++    static const auto __method = JHybridNavigationHeaderItemSpec::JavaPart::javaClassStatic()->getStaticMethod<jni::local_ref<JHybridNavigationHeaderItemSpecJavaPart>()>("constructor_cxx");
++    auto __result = __method(JHybridNavigationHeaderItemSpec::JavaPart::javaClassStatic());
++    return JNIConverter<std::shared_ptr<JHybridNavigationHeaderItemSpec>, jni::local_ref<JHybridNavigationHeaderItemSpecJavaPart>>::fromJNI(__result);
++  }
++
++  const std::shared_ptr<const HybridClass>& JHybridNavigationHeaderItemSpec::Class::get() {
++    static const auto hybridClass = HybridClass::create<Class>([](HybridClass& clazz) {
++      clazz.registerHybridProperty("placement", &JHybridNavigationHeaderItemSpec::getPlacement, &JHybridNavigationHeaderItemSpec::setPlacement);
++      clazz.registerHybridConstructor(&JHybridNavigationHeaderItemSpec::constructor);
++    });
++    return hybridClass;
++  }
++
++  std::shared_ptr<JHybridNavigationHeaderItemSpec> JHybridNavigationHeaderItemSpecJavaPart::getJHybridNavigationHeaderItemSpec() {
++    auto hybridObject = JHybridObject::JavaPart::getJHybridObject();
++    auto castHybridObject = std::dynamic_pointer_cast<JHybridNavigationHeaderItemSpec>(hybridObject);
++    if (castHybridObject == nullptr) [[unlikely]] {
++      throw std::runtime_error("Failed to downcast JHybridObject to JHybridNavigationHeaderItemSpec!");
++    }
++    return castHybridObject;
++  }
++
++  jni::local_ref<JHybridNavigationHeaderItemSpec::CxxPart::jhybriddata> JHybridNavigationHeaderItemSpec::CxxPart::initHybrid(jni::alias_ref<jhybridobject> jThis) {
++    return makeCxxInstance(jThis);
++  }
++
++  jni::alias_ref<jni::JClass> JHybridNavigationHeaderItemSpec::CxxPart::getClass() {
++    static const auto __field = CxxPart::javaClassStatic()->getStaticField<jni::JClass>("implementationClass_cxx");
++    static const auto __class = jni::make_global(CxxPart::javaClassStatic()->getStaticFieldValue(__field));
++    return __class;
++  }
++
++  std::shared_ptr<JHybridObject> JHybridNavigationHeaderItemSpec::CxxPart::createHybridObject(jni::alias_ref<JHybridObject::JavaPart> javaPart) {
++    auto castJavaPart = jni::dynamic_ref_cast<JHybridNavigationHeaderItemSpec::JavaPart>(javaPart);
++    if (castJavaPart == nullptr) [[unlikely]] {
++      throw std::runtime_error("Failed to cast JHybridObject::JavaPart to JHybridNavigationHeaderItemSpec::JavaPart!");
++    }
++    return std::make_shared<JHybridNavigationHeaderItemSpec>(castJavaPart);
++  }
++
++  void JHybridNavigationHeaderItemSpec::CxxPart::registerNatives() {
++    registerHybrid({
++      makeNativeMethod("initHybrid", JHybridNavigationHeaderItemSpec::CxxPart::initHybrid),
++    });
++  }
++
++  // Properties
++  jni::local_ref<JHeaderItemPlacement> JHybridNavigationHeaderItemSpec::getPlacement() {
++    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jni::local_ref<JHeaderItemPlacement>()>("getPlacement");
++    auto __result = __method(_javaPart, CxxPart::getClass());
++    return __result;
++  }
++  void JHybridNavigationHeaderItemSpec::setPlacement(const jni::local_ref<JHeaderItemPlacement>& placement) {
++    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<void(jni::alias_ref<JHeaderItemPlacement> /* placement */)>("setPlacement");
++    __method(_javaPart, CxxPart::getClass(), placement);
++  }
++
++  // Methods
++
++
++} // namespace margelo::nitro::navigation
 diff --git a/nitrogen/generated/android/c++/JHybridNavigationScreenSpec.cpp b/nitrogen/generated/android/c++/JHybridNavigationScreenSpec.cpp
 index c26c8fcfee272ff60c705de7b02c7f89d820495d..b47b8935abaf6930e9148fffcfc6fcef0ce4ca89 100644
 --- a/nitrogen/generated/android/c++/JHybridNavigationScreenSpec.cpp
@@ -299,6 +707,215 @@ index c26c8fcfee272ff60c705de7b02c7f89d820495d..b47b8935abaf6930e9148fffcfc6fcef
    jni::local_ref<JOptional<JCallback<margelo::nitro::navigation::JCallback_AndroidBackTransitionFrame_AndroidBackTransitionInput::JavaPart>>> JHybridNavigationScreenSpec::getAndroidBackTransition() {
      static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jni::local_ref<JOptional<JCallback<margelo::nitro::navigation::JCallback_AndroidBackTransitionFrame_AndroidBackTransitionInput::JavaPart>>>()>("getAndroidBackTransition");
      auto __result = __method(_javaPart, CxxPart::getClass());
+diff --git a/nitrogen/generated/android/c++/include/NitroUINavigation/private/JHeaderItemPlacement.hpp b/nitrogen/generated/android/c++/include/NitroUINavigation/private/JHeaderItemPlacement.hpp
+new file mode 100644
+index 0000000000000000000000000000000000000000..6a1144fb154cdd062afc7d6685ce063eb5359b7b
+--- /dev/null
++++ b/nitrogen/generated/android/c++/include/NitroUINavigation/private/JHeaderItemPlacement.hpp
+@@ -0,0 +1,77 @@
++///
++/// JHeaderItemPlacement.hpp
++/// This file was generated by nitrogen. DO NOT MODIFY THIS FILE.
++/// https://github.com/margelo/nitro
++/// Copyright © Marc Rousavy @ Margelo
++///
++
++#pragma once
++
++#include <fbjni/fbjni.h>
++#include <NitroModules/JSIConverter.hpp>
++#include <stdexcept>
++
++namespace margelo::nitro::navigation {
++
++  namespace jni = facebook::jni;
++
++  /** JNI access to the Kotlin enum HeaderItemPlacement. */
++  struct JHeaderItemPlacement final : public jni::JavaClass<JHeaderItemPlacement> {
++    static constexpr auto kJavaDescriptor = "Lcom/margelo/nitro/navigation/HeaderItemPlacement;";
++
++    int32_t value() const {
++      static const auto field = javaClassStatic()->getField<jint>("value");
++      return getFieldValue(field);
++    }
++
++    static jni::local_ref<JHeaderItemPlacement> fromValue(int32_t value) {
++      return jni::make_local(borrowedFromValue(value));
++    }
++
++    static jni::alias_ref<JHeaderItemPlacement> borrowedFromValue(int32_t value) {
++      static const auto clazz = javaClassStatic();
++      switch (value) {
++        case 0: {
++          static const auto field_LEFT = clazz->getStaticField<JHeaderItemPlacement>("LEFT");
++          static const auto instance_LEFT = jni::make_global(clazz->getStaticFieldValue(field_LEFT));
++          return instance_LEFT;
++        }
++        case 1: {
++          static const auto field_RIGHT = clazz->getStaticField<JHeaderItemPlacement>("RIGHT");
++          static const auto instance_RIGHT = jni::make_global(clazz->getStaticFieldValue(field_RIGHT));
++          return instance_RIGHT;
++        }
++        case 2: {
++          static const auto field_TITLE = clazz->getStaticField<JHeaderItemPlacement>("TITLE");
++          static const auto instance_TITLE = jni::make_global(clazz->getStaticFieldValue(field_TITLE));
++          return instance_TITLE;
++        }
++        default: [[unlikely]]
++          throw std::invalid_argument("Invalid HeaderItemPlacement value: " + std::to_string(value));
++      }
++    }
++  };
++
++} // namespace margelo::nitro::navigation
++
++namespace margelo::nitro {
++
++  namespace jni = facebook::jni;
++  namespace jsi = facebook::jsi;
++
++  template <>
++  struct JSIConverter<jni::local_ref<margelo::nitro::navigation::JHeaderItemPlacement>> {
++    static jni::local_ref<margelo::nitro::navigation::JHeaderItemPlacement> fromJSI(jsi::Runtime& runtime, const jsi::Value& value);
++    static jsi::Value toJSI(jsi::Runtime& runtime, jni::alias_ref<margelo::nitro::navigation::JHeaderItemPlacement> value);
++    static bool canConvert(jsi::Runtime& runtime, const jsi::Value& value);
++  protected:
++    static int32_t valueFromJSI(jsi::Runtime& runtime, const jsi::Value& value);
++  };
++
++  // These aliases borrow the immutable singleton owners in borrowedFromValue().
++  template <>
++  struct JSIConverter<jni::alias_ref<margelo::nitro::navigation::JHeaderItemPlacement>> : JSIConverter<jni::local_ref<margelo::nitro::navigation::JHeaderItemPlacement>> {
++    static jni::alias_ref<margelo::nitro::navigation::JHeaderItemPlacement> fromJSI(jsi::Runtime& runtime, const jsi::Value& value);
++  };
++
++} // namespace margelo::nitro
+diff --git a/nitrogen/generated/android/c++/include/NitroUINavigation/private/JHybridNavigationHeaderItemSpec.hpp b/nitrogen/generated/android/c++/include/NitroUINavigation/private/JHybridNavigationHeaderItemSpec.hpp
+new file mode 100644
+index 0000000000000000000000000000000000000000..836fef76176bfb971401e096ae013fdab25ae1e6
+--- /dev/null
++++ b/nitrogen/generated/android/c++/include/NitroUINavigation/private/JHybridNavigationHeaderItemSpec.hpp
+@@ -0,0 +1,87 @@
++///
++/// JHybridNavigationHeaderItemSpec.hpp
++/// This file was generated by nitrogen. DO NOT MODIFY THIS FILE.
++/// https://github.com/margelo/nitro
++/// Copyright © Marc Rousavy @ Margelo
++///
++
++#pragma once
++
++#include <NitroModules/JHybridObject.hpp>
++#include <NitroModules/HybridClass.hpp>
++#include <fbjni/fbjni.h>
++#include <stdexcept>
++#include <NitroUINavigation/private/JHybridNavigationHeaderItemSpecJavaPart.hpp>
++#include <NitroUINavigation/private/JHeaderItemPlacement.hpp>
++#include <NitroUINavigation/private/JHybridNavigationHeaderItemSpec.hpp>
++#include <memory>
++#include <NitroModules/JNIConverter+HybridObject.hpp>
++// Forward declaration of `JHybridNavigationHeaderItemSpec` to properly resolve imports.
++namespace margelo::nitro::navigation { class JHybridNavigationHeaderItemSpec; }
++#include <NitroUIRenderer/private/JHybridViewSpec.hpp>
++
++namespace margelo::nitro::navigation {
++
++  namespace jni = facebook::jni;
++
++  class JHybridNavigationHeaderItemSpec final : public margelo::nitro::renderer::JHybridViewSpec {
++  public:
++    struct Class {
++      using Base = margelo::nitro::renderer::JHybridViewSpec::Class;
++      static constexpr const char* name = "NavigationHeaderItem";
++      static const std::shared_ptr<const HybridClass>& get();
++    };
++
++  public:
++    using JavaPart = JHybridNavigationHeaderItemSpecJavaPart;
++    struct CxxPart : public jni::HybridClass<CxxPart, margelo::nitro::renderer::JHybridViewSpec::CxxPart> {
++      static constexpr auto kJavaDescriptor = "Lcom/margelo/nitro/navigation/HybridNavigationHeaderItemSpec$CxxPart;";
++      static jni::local_ref<jhybriddata> initHybrid(jni::alias_ref<jhybridobject> jThis);
++      static void registerNatives();
++      static jni::alias_ref<jni::JClass> getClass();
++      using HybridBase::HybridBase;
++    protected:
++      std::shared_ptr<JHybridObject> createHybridObject(jni::alias_ref<JHybridObject::JavaPart> javaPart) override;
++    };
++
++  public:
++    explicit JHybridNavigationHeaderItemSpec(jni::alias_ref<JHybridNavigationHeaderItemSpec::JavaPart> javaPart):
++      margelo::nitro::renderer::JHybridViewSpec(javaPart),
++      _javaPart(jni::static_ref_cast<JavaPart>(JHybridObject::getJavaPart())) {
++      #ifdef NITRO_DEBUG
++      if (!jni::isSameObject(_javaPart->getClass(), CxxPart::getClass())) [[unlikely]] {
++        throw std::runtime_error("NavigationHeaderItem requires its configured implementation when inheritance and multiple implementations are disabled.");
++      }
++      #endif
++    }
++    // Defined in the owning library so RTTI has one identity across modules.
++    ~JHybridNavigationHeaderItemSpec() override;
++
++  public:
++    inline jni::alias_ref<JHybridNavigationHeaderItemSpec::JavaPart> getJavaPart() const noexcept {
++      return _javaPart;
++    }
++
++  public:
++    // Properties
++    jni::local_ref<JHeaderItemPlacement> getPlacement();
++    void setPlacement(const jni::local_ref<JHeaderItemPlacement>& placement);
++
++  public:
++    // Methods
++
++
++  public:
++    // Constructor and static members
++    static std::shared_ptr<JHybridNavigationHeaderItemSpec> constructor();
++
++  protected:
++    const std::shared_ptr<const HybridClass>& getHybridClass() override {
++      return Class::get();
++    }
++
++  private:
++    jni::alias_ref<JHybridNavigationHeaderItemSpec::JavaPart> _javaPart;
++  };
++
++} // namespace margelo::nitro::navigation
+diff --git a/nitrogen/generated/android/c++/include/NitroUINavigation/private/JHybridNavigationHeaderItemSpecJavaPart.hpp b/nitrogen/generated/android/c++/include/NitroUINavigation/private/JHybridNavigationHeaderItemSpecJavaPart.hpp
+new file mode 100644
+index 0000000000000000000000000000000000000000..697598dd0977505eadb556ca2cff0b8c39be91b0
+--- /dev/null
++++ b/nitrogen/generated/android/c++/include/NitroUINavigation/private/JHybridNavigationHeaderItemSpecJavaPart.hpp
+@@ -0,0 +1,27 @@
++///
++/// JHybridNavigationHeaderItemSpecJavaPart.hpp
++/// This file was generated by nitrogen. DO NOT MODIFY THIS FILE.
++/// https://github.com/margelo/nitro
++/// Copyright © Marc Rousavy @ Margelo
++///
++
++#pragma once
++
++#include <NitroModules/JHybridObject.hpp>
++#include <fbjni/fbjni.h>
++#include <memory>
++#include <NitroUIRenderer/private/JHybridViewSpecJavaPart.hpp>
++
++namespace margelo::nitro::navigation {
++
++  namespace jni = facebook::jni;
++
++  class JHybridNavigationHeaderItemSpec;
++
++  struct JHybridNavigationHeaderItemSpecJavaPart : public jni::JavaClass<JHybridNavigationHeaderItemSpecJavaPart, margelo::nitro::renderer::JHybridViewSpecJavaPart> {
++    using HybridType = JHybridNavigationHeaderItemSpec;
++    static constexpr auto kJavaDescriptor = "Lcom/margelo/nitro/navigation/HybridNavigationHeaderItemSpec;";
++    std::shared_ptr<JHybridNavigationHeaderItemSpec> getJHybridNavigationHeaderItemSpec();
++  };
++
++} // namespace margelo::nitro::navigation
 diff --git a/nitrogen/generated/android/c++/include/NitroUINavigation/private/JHybridNavigationScreenSpec.hpp b/nitrogen/generated/android/c++/include/NitroUINavigation/private/JHybridNavigationScreenSpec.hpp
 index 32fad4470599418f12490fa86bd71fc170933c30..bd634b640c69ee63115aa5f6c09b401ca08529b3 100644
 --- a/nitrogen/generated/android/c++/include/NitroUINavigation/private/JHybridNavigationScreenSpec.hpp
@@ -314,6 +931,154 @@ index 32fad4470599418f12490fa86bd71fc170933c30..bd634b640c69ee63115aa5f6c09b401c
      jni::local_ref<JOptional<JCallback<margelo::nitro::navigation::JCallback_AndroidBackTransitionFrame_AndroidBackTransitionInput::JavaPart>>> getAndroidBackTransition();
      void setAndroidBackTransition(const jni::local_ref<JOptional<JCallback<margelo::nitro::navigation::JCallback_AndroidBackTransitionFrame_AndroidBackTransitionInput::JavaPart>>>& androidBackTransition);
      jni::local_ref<JOptional<jni::JString>> getTitle();
+diff --git a/nitrogen/generated/android/kotlin/com/margelo/nitro/navigation/HeaderItemPlacement.kt b/nitrogen/generated/android/kotlin/com/margelo/nitro/navigation/HeaderItemPlacement.kt
+new file mode 100644
+index 0000000000000000000000000000000000000000..ecfdabd5071495110f064e36b00a94209313d6bc
+--- /dev/null
++++ b/nitrogen/generated/android/kotlin/com/margelo/nitro/navigation/HeaderItemPlacement.kt
+@@ -0,0 +1,49 @@
++///
++/// HeaderItemPlacement.kt
++/// This file was generated by nitrogen. DO NOT MODIFY THIS FILE.
++/// https://github.com/margelo/nitro
++/// Copyright © Marc Rousavy @ Margelo
++///
++
++package com.margelo.nitro.navigation
++
++import androidx.annotation.Keep
++import com.facebook.proguard.annotations.DoNotStrip
++
++/**
++ * Represents the JavaScript enum/union "HeaderItemPlacement".
++ */
++@DoNotStrip
++@Keep
++enum class HeaderItemPlacement(@DoNotStrip @Keep val value: Int) {
++  LEFT(0),
++  RIGHT(1),
++  TITLE(2);
++
++  /**
++   * Get the String value this HeaderItemPlacement represents.
++   */
++  val stringValue: String
++    get() =
++      when (this) {
++        LEFT -> "left"
++        RIGHT -> "right"
++        TITLE -> "title"
++      }
++
++  override fun toString(): String = stringValue
++
++  companion object {
++    /**
++     * Get a HeaderItemPlacement for the given String value, or
++     * return `null` if the given value was invalid/unknown.
++     */
++    fun fromString(value: String): HeaderItemPlacement? =
++      when (value) {
++        "left" -> LEFT
++        "right" -> RIGHT
++        "title" -> TITLE
++        else -> null
++      }
++  }
++}
+diff --git a/nitrogen/generated/android/kotlin/com/margelo/nitro/navigation/HybridNavigationHeaderItemSpec.kt b/nitrogen/generated/android/kotlin/com/margelo/nitro/navigation/HybridNavigationHeaderItemSpec.kt
+new file mode 100644
+index 0000000000000000000000000000000000000000..9669d5a651f2aaaf85a0877934fd5ff467fa770f
+--- /dev/null
++++ b/nitrogen/generated/android/kotlin/com/margelo/nitro/navigation/HybridNavigationHeaderItemSpec.kt
+@@ -0,0 +1,87 @@
++///
++/// HybridNavigationHeaderItemSpec.kt
++/// This file was generated by nitrogen. DO NOT MODIFY THIS FILE.
++/// https://github.com/margelo/nitro
++/// Copyright © Marc Rousavy @ Margelo
++///
++
++package com.margelo.nitro.navigation
++
++import androidx.annotation.Keep
++import com.facebook.jni.HybridData
++import com.facebook.proguard.annotations.DoNotStrip
++import dalvik.annotation.optimization.FastNative
++import com.margelo.nitro.navigation.HybridNavigationHeaderItem
++import com.margelo.nitro.renderer.HybridViewSpec
++import com.margelo.nitro.core.HybridObject
++
++/**
++ * A Kotlin class representing the NavigationHeaderItem HybridObject.
++ * Implement this abstract class to create Kotlin-based instances of NavigationHeaderItem.
++ */
++@DoNotStrip
++@Keep
++@Suppress(
++  "KotlinJniMissingFunction", "unused",
++  "RedundantSuppression", "RedundantUnitReturnType", "SimpleRedundantLet",
++  "LocalVariableName", "PropertyName", "PrivatePropertyName", "FunctionName"
++)
++abstract class HybridNavigationHeaderItemSpec: com.margelo.nitro.renderer.HybridViewSpec() {
++  // Properties
++  @get:DoNotStrip
++  @get:Keep
++  @set:DoNotStrip
++  @set:Keep
++  abstract var placement: HeaderItemPlacement
++
++  // Methods
++
++
++  // Default implementation of `HybridObject.toString()`
++  override fun toString(): String {
++    return "[HybridObject NavigationHeaderItem]"
++  }
++
++  // C++ backing class
++  @DoNotStrip
++  @Keep
++  protected open class CxxPart(javaPart: HybridNavigationHeaderItemSpec): com.margelo.nitro.renderer.HybridViewSpec.CxxPart(javaPart) {
++    // C++ JHybridNavigationHeaderItemSpec::CxxPart::initHybrid(...)
++    @FastNative
++    external override fun initHybrid(): HybridData
++
++    companion object {
++      @DoNotStrip
++      @Keep
++      @JvmField
++      val implementationClass_cxx: Class<out HybridNavigationHeaderItemSpec> = HybridNavigationHeaderItem::class.java
++    }
++  }
++  override fun createCxxPart(): CxxPart {
++    return CxxPart(this)
++  }
++
++  interface Companion {
++    // Static Properties
++
++
++    // Static Methods
++    /** Creates an instance for JavaScript's `new NavigationHeaderItem(...)`. */
++    fun constructor(): HybridNavigationHeaderItem
++  }
++
++  protected companion object Bridge {
++    protected const val TAG = "HybridNavigationHeaderItemSpec"
++
++    private val implementationCompanion: Companion
++      get() = HybridNavigationHeaderItem
++
++    // Constructor
++    @JvmStatic
++    @DoNotStrip
++    @Keep
++    private fun constructor_cxx(): HybridNavigationHeaderItemSpec {
++      return HybridNavigationHeaderItem.constructor()
++    }
++  }
++}
 diff --git a/nitrogen/generated/android/kotlin/com/margelo/nitro/navigation/HybridNavigationScreenSpec.kt b/nitrogen/generated/android/kotlin/com/margelo/nitro/navigation/HybridNavigationScreenSpec.kt
 index 0467de1121167d8e41bb96bb2586d4455703af75..a7b180125818762ac4cf9550f096f512e5422b05 100644
 --- a/nitrogen/generated/android/kotlin/com/margelo/nitro/navigation/HybridNavigationScreenSpec.kt
@@ -337,6 +1102,262 @@ index 0467de1121167d8e41bb96bb2586d4455703af75..a7b180125818762ac4cf9550f096f512
    @get:DoNotStrip
    @get:Keep
    @set:DoNotStrip
+diff --git a/nitrogen/generated/apple/NitroUINavigation-Swift-Cxx-Bridge.cpp b/nitrogen/generated/apple/NitroUINavigation-Swift-Cxx-Bridge.cpp
+index 4627e3ff4b7685b7db623368f6d6ae55b92b5e15..580da11739b10773bf3172e5fc1e85d1a4a37d33 100644
+--- a/nitrogen/generated/apple/NitroUINavigation-Swift-Cxx-Bridge.cpp
++++ b/nitrogen/generated/apple/NitroUINavigation-Swift-Cxx-Bridge.cpp
+@@ -6,6 +6,7 @@
+ ///
+ #include <NitroUINavigation/private/NitroUINavigation-Swift-Cxx-Umbrella.hpp>
+ #include <NitroUIRendererAppleCxx/NitroUIRendererAppleCxx.h>
++#include <NitroUINavigation/private/HybridNavigationHeaderItemSpecSwift.hpp>
+ #include <NitroUINavigation/private/HybridNavigationScreenSpecSwift.hpp>
+ #include <NitroModules/Callback.hpp>
+ #include <NitroModules/JSIConverter+SwiftOptional.hpp>
+@@ -47,6 +48,20 @@ namespace margelo::nitro::navigation::swift_bridge {
+     return margelo::nitro::renderer::swift_bridge::get_std__shared_ptr_margelo__nitro__renderer__HybridGestureRecognizerSpec_(value);
+   }
+ 
++  std__shared_ptr_margelo__nitro__navigation__HybridNavigationHeaderItemSpec_ create_std__shared_ptr_margelo__nitro__navigation__HybridNavigationHeaderItemSpec_(void* NON_NULL pointer) {
++    return std::make_shared<margelo::nitro::navigation::HybridNavigationHeaderItemSpecSwift>(::NitroUINavigation::HybridNavigationHeaderItemSpec_cxx::fromUnsafe(pointer));
++  }
++
++  void* NON_NULL get_std__shared_ptr_margelo__nitro__navigation__HybridNavigationHeaderItemSpec_(const std::shared_ptr<HybridObject>& value) {
++    auto wrapper = std::dynamic_pointer_cast<margelo::nitro::navigation::HybridNavigationHeaderItemSpecSwift>(value);
++    if (!wrapper) throw std::runtime_error("HybridNavigationHeaderItemSpec is not implemented in Swift");
++    return wrapper->getSwiftPart().toUnsafe();
++  }
++
++  std::shared_ptr<margelo::nitro::renderer::HybridViewSpecSwift> upcast_NavigationHeaderItem_to_View(const std__shared_ptr_margelo__nitro__navigation__HybridNavigationHeaderItemSpec_& value) {
++    return value;
++  }
++
+   std__shared_ptr_margelo__nitro__navigation__HybridNavigationScreenSpec_ create_std__shared_ptr_margelo__nitro__navigation__HybridNavigationScreenSpec_(void* NON_NULL pointer) {
+     return std::make_shared<margelo::nitro::navigation::HybridNavigationScreenSpecSwift>(::NitroUINavigation::HybridNavigationScreenSpec_cxx::fromUnsafe(pointer));
+   }
+diff --git a/nitrogen/generated/apple/NitroUINavigationAppleCxx/include/NitroUINavigationAppleCxx/NitroUINavigationAppleCxx.h b/nitrogen/generated/apple/NitroUINavigationAppleCxx/include/NitroUINavigationAppleCxx/NitroUINavigationAppleCxx.h
+index 324ffd73abfd7b069387d6042fab04bb209a6f69..ce4c43c1219fd28c5bc97105cc8c524dbc9fd117 100644
+--- a/nitrogen/generated/apple/NitroUINavigationAppleCxx/include/NitroUINavigationAppleCxx/NitroUINavigationAppleCxx.h
++++ b/nitrogen/generated/apple/NitroUINavigationAppleCxx/include/NitroUINavigationAppleCxx/NitroUINavigationAppleCxx.h
+@@ -36,6 +36,10 @@ namespace NitroUIRenderer { class HybridGestureRecognizerSpec_cxx; }
+ namespace NitroUIRenderer { class AnimationCurve; }
+ #include <NitroModules/Callback.hpp>
+ #include <NitroModules/Result.hpp>
++// Forward declaration of `HybridNavigationHeaderItemSpec_cxx` to properly resolve imports.
++namespace NitroUINavigation { class HybridNavigationHeaderItemSpec_cxx; }
++// Forward declaration of `HeaderItemPlacement` to properly resolve imports.
++namespace NitroUINavigation { class HeaderItemPlacement; }
+ // Forward declaration of `HybridNavigationScreenSpec_cxx` to properly resolve imports.
+ namespace NitroUINavigation { class HybridNavigationScreenSpec_cxx; }
+ // Forward declaration of `HybridViewControllerSpec_cxx` to properly resolve imports.
+@@ -79,6 +83,8 @@ namespace margelo::nitro::renderer { class HybridViewSpecSwift; }
+ namespace margelo::nitro::renderer { class HybridAnimatorSpecSwift; }
+ // Forward declaration of `HybridGestureRecognizerSpecSwift` to properly resolve imports.
+ namespace margelo::nitro::renderer { class HybridGestureRecognizerSpecSwift; }
++// Forward declaration of `HybridNavigationHeaderItemSpecSwift` to properly resolve imports.
++namespace margelo::nitro::navigation { class HybridNavigationHeaderItemSpecSwift; }
+ // Forward declaration of `HybridNavigationScreenSpecSwift` to properly resolve imports.
+ namespace margelo::nitro::navigation { class HybridNavigationScreenSpecSwift; }
+ // Forward declaration of `HybridViewControllerSpecSwift` to properly resolve imports.
+@@ -119,6 +125,17 @@ namespace margelo::nitro::navigation::swift_bridge {
+   }
+   std__shared_ptr_margelo__nitro__renderer__HybridGestureRecognizerSpec_ create_std__shared_ptr_margelo__nitro__renderer__HybridGestureRecognizerSpec_(void* NON_NULL pointer);
+   void* NON_NULL get_std__shared_ptr_margelo__nitro__renderer__HybridGestureRecognizerSpec_(const std::shared_ptr<HybridObject>& value);
++  using std__shared_ptr_margelo__nitro__navigation__HybridNavigationHeaderItemSpec_ = std::shared_ptr<margelo::nitro::navigation::HybridNavigationHeaderItemSpecSwift>;
++  using std__weak_ptr_margelo__nitro__navigation__HybridNavigationHeaderItemSpec_ = std::weak_ptr<margelo::nitro::navigation::HybridNavigationHeaderItemSpecSwift>;
++  inline std__weak_ptr_margelo__nitro__navigation__HybridNavigationHeaderItemSpec_ weakify_std__shared_ptr_margelo__nitro__navigation__HybridNavigationHeaderItemSpec_(const std__shared_ptr_margelo__nitro__navigation__HybridNavigationHeaderItemSpec_& value) {
++    return value;
++  }
++  std__shared_ptr_margelo__nitro__navigation__HybridNavigationHeaderItemSpec_ create_std__shared_ptr_margelo__nitro__navigation__HybridNavigationHeaderItemSpec_(void* NON_NULL pointer);
++  void* NON_NULL get_std__shared_ptr_margelo__nitro__navigation__HybridNavigationHeaderItemSpec_(const std::shared_ptr<HybridObject>& value);
++  std::shared_ptr<margelo::nitro::renderer::HybridViewSpecSwift> upcast_NavigationHeaderItem_to_View(const std__shared_ptr_margelo__nitro__navigation__HybridNavigationHeaderItemSpec_& value);
++  // Distinct specializations prevent duplicate Swift metadata across module headers.
++  struct ResultTag {};
++  using Result_void_ = Result<void*, margelo::nitro::navigation::swift_bridge::ResultTag>;
+   using std__shared_ptr_margelo__nitro__navigation__HybridNavigationScreenSpec_ = std::shared_ptr<margelo::nitro::navigation::HybridNavigationScreenSpecSwift>;
+   using std__weak_ptr_margelo__nitro__navigation__HybridNavigationScreenSpec_ = std::weak_ptr<margelo::nitro::navigation::HybridNavigationScreenSpecSwift>;
+   inline std__weak_ptr_margelo__nitro__navigation__HybridNavigationScreenSpec_ weakify_std__shared_ptr_margelo__nitro__navigation__HybridNavigationScreenSpec_(const std__shared_ptr_margelo__nitro__navigation__HybridNavigationScreenSpec_& value) {
+@@ -135,8 +152,6 @@ namespace margelo::nitro::navigation::swift_bridge {
+   std__shared_ptr_margelo__nitro__renderer__HybridViewControllerSpec_ create_std__shared_ptr_margelo__nitro__renderer__HybridViewControllerSpec_(void* NON_NULL pointer);
+   void* NON_NULL get_std__shared_ptr_margelo__nitro__renderer__HybridViewControllerSpec_(const std::shared_ptr<HybridObject>& value);
+   using Promise_void = Promise<void>;
+-  // Distinct specializations prevent duplicate Swift metadata across module headers.
+-  struct ResultTag {};
+   using Result_void = Result<void, margelo::nitro::navigation::swift_bridge::ResultTag>;
+   using Callback_void = Callback<void()>;
+   Result<void, margelo::nitro::navigation::swift_bridge::ResultTag> callSync_Callback_void(const Callback_void& callback) noexcept;
+@@ -166,7 +181,6 @@ namespace margelo::nitro::navigation::swift_bridge {
+   }
+   std__shared_ptr_margelo__nitro__renderer__HybridImageLoaderSpec_ create_std__shared_ptr_margelo__nitro__renderer__HybridImageLoaderSpec_(void* NON_NULL pointer);
+   void* NON_NULL get_std__shared_ptr_margelo__nitro__renderer__HybridImageLoaderSpec_(const std::shared_ptr<HybridObject>& value);
+-  using Result_void_ = Result<void*, margelo::nitro::navigation::swift_bridge::ResultTag>;
+   using std__shared_ptr_margelo__nitro__navigation__HybridNavigationSharedElementSpec_ = std::shared_ptr<margelo::nitro::navigation::HybridNavigationSharedElementSpecSwift>;
+   using std__weak_ptr_margelo__nitro__navigation__HybridNavigationSharedElementSpec_ = std::weak_ptr<margelo::nitro::navigation::HybridNavigationSharedElementSpecSwift>;
+   inline std__weak_ptr_margelo__nitro__navigation__HybridNavigationSharedElementSpec_ weakify_std__shared_ptr_margelo__nitro__navigation__HybridNavigationSharedElementSpec_(const std__shared_ptr_margelo__nitro__navigation__HybridNavigationSharedElementSpec_& value) {
+diff --git a/nitrogen/generated/apple/NitroUINavigationAutolinking.cpp b/nitrogen/generated/apple/NitroUINavigationAutolinking.cpp
+index aac2b332ea49538f467e15846c788a4fd78857cb..0bd003a28efc86d3d48e161141e10810ac2084f3 100644
+--- a/nitrogen/generated/apple/NitroUINavigationAutolinking.cpp
++++ b/nitrogen/generated/apple/NitroUINavigationAutolinking.cpp
+@@ -8,6 +8,7 @@
+ #include <NitroUINavigation/NitroUINavigationAutolinking.hpp>
+ #include <NitroModules/HybridClassRegistry.hpp>
+ 
++#include <NitroUINavigation/private/HybridNavigationHeaderItemSpecSwift.hpp>
+ #include <NitroUINavigation/private/HybridNavigationScreenSpecSwift.hpp>
+ #include <NitroUINavigation/private/HybridNavigationSharedElementSpecSwift.hpp>
+ #include <NitroUINavigation/private/HybridNavigationSplitSpecSwift.hpp>
+@@ -19,6 +20,7 @@ namespace margelo::nitro::navigation {
+     using namespace margelo::nitro;
+     using namespace margelo::nitro::navigation;
+ 
++    HybridClassRegistry::registerHybridClass("navigation.NavigationHeaderItem", HybridNavigationHeaderItemSpecSwift::Class::get());
+     HybridClassRegistry::registerHybridClass("navigation.NavigationScreen", HybridNavigationScreenSpecSwift::Class::get());
+     HybridClassRegistry::registerHybridClass("navigation.NavigationSharedElement", HybridNavigationSharedElementSpecSwift::Class::get());
+     HybridClassRegistry::registerHybridClass("navigation.NavigationSplit", HybridNavigationSplitSpecSwift::Class::get());
+diff --git a/nitrogen/generated/apple/c++/HeaderItemPlacement-Swift.cpp b/nitrogen/generated/apple/c++/HeaderItemPlacement-Swift.cpp
+new file mode 100644
+index 0000000000000000000000000000000000000000..33ba6dee6edb961d3370dffd3b5bf3d00844a40f
+--- /dev/null
++++ b/nitrogen/generated/apple/c++/HeaderItemPlacement-Swift.cpp
+@@ -0,0 +1,49 @@
++///
++/// HeaderItemPlacement-Swift.cpp
++/// This file was generated by nitrogen. DO NOT MODIFY THIS FILE.
++/// https://github.com/margelo/nitro
++/// Copyright © Marc Rousavy @ Margelo
++///
++
++#include <NitroUINavigation/private/HeaderItemPlacement-Swift.hpp>
++#include <NitroUINavigation/private/NitroUINavigation-Swift-Cxx-Umbrella.hpp>
++#include <NitroModules/NitroDefines.hpp>
++#include <NitroModules/NitroHash.hpp>
++#include <NitroModules/NumberUtils.hpp>
++#include <NitroModules/JSIString.hpp>
++
++namespace margelo::nitro {
++
++  ::NitroUINavigation::HeaderItemPlacement JSIConverter<::NitroUINavigation::HeaderItemPlacement>::fromJSI(jsi::Runtime& runtime, const jsi::Value& value) {
++    const auto string = value.asString(runtime).utf8(runtime);
++    switch (hashString(string)) {
++      case hashString("left"): return ::NitroUINavigation::HeaderItemPlacement::fromRawValue(0);
++      case hashString("right"): return ::NitroUINavigation::HeaderItemPlacement::fromRawValue(1);
++      case hashString("title"): return ::NitroUINavigation::HeaderItemPlacement::fromRawValue(2);
++      default: [[unlikely]]
++        throw std::invalid_argument("Cannot convert \"" + string + "\" to enum HeaderItemPlacement - invalid value!");
++    }
++  }
++
++  jsi::Value JSIConverter<::NitroUINavigation::HeaderItemPlacement>::toJSI(jsi::Runtime& runtime, const ::NitroUINavigation::HeaderItemPlacement& value) {
++    switch (value.getRawValue()) {
++      case 0: return createJSIString<"left">(runtime);
++      case 1: return createJSIString<"right">(runtime);
++      case 2: return createJSIString<"title">(runtime);
++      default: [[unlikely]]
++        throw std::invalid_argument("Cannot convert HeaderItemPlacement to JS - invalid value: " + std::to_string(value.getRawValue()) + "!");
++    }
++  }
++
++  bool JSIConverter<::NitroUINavigation::HeaderItemPlacement>::canConvert(jsi::Runtime& runtime, const jsi::Value& value) {
++    if (!value.isString()) return false;
++    const auto string = value.getString(runtime).utf8(runtime);
++    switch (hashString(string)) {
++      case hashString("left"): return true;
++      case hashString("right"): return true;
++      case hashString("title"): return true;
++      default: return false;
++    }
++  }
++
++} // namespace margelo::nitro
+diff --git a/nitrogen/generated/apple/c++/HybridNavigationHeaderItemSpecSwift.cpp b/nitrogen/generated/apple/c++/HybridNavigationHeaderItemSpecSwift.cpp
+new file mode 100644
+index 0000000000000000000000000000000000000000..d838e094b7aad01db7a12e9085d7008b873a5378
+--- /dev/null
++++ b/nitrogen/generated/apple/c++/HybridNavigationHeaderItemSpecSwift.cpp
+@@ -0,0 +1,49 @@
++///
++/// HybridNavigationHeaderItemSpecSwift.cpp
++/// This file was generated by nitrogen. DO NOT MODIFY THIS FILE.
++/// https://github.com/margelo/nitro
++/// Copyright © Marc Rousavy @ Margelo
++///
++
++#include <NitroUINavigation/private/HybridNavigationHeaderItemSpecSwift.hpp>
++#include <NitroModules/SwiftConverter.hpp>
++#include <NitroModules/SwiftResult.hpp>
++#include <optional>
++
++namespace margelo::nitro::navigation {
++
++  std::string HybridNavigationHeaderItemSpecSwift::toString() {
++    return SwiftConverter<std::string, swift::String>::fromSwift(_swiftPart.toString());
++  }
++
++  // Properties
++
++  ::NitroUINavigation::HeaderItemPlacement HybridNavigationHeaderItemSpecSwift::getPlacement() {
++    return _swiftPart.getPlacement();
++  }
++
++  void HybridNavigationHeaderItemSpecSwift::setPlacement(::NitroUINavigation::HeaderItemPlacement placement) {
++    return _swiftPart.setPlacement(placement);
++  }
++
++  // Methods
++
++  // Constructor
++
++  ::NitroUINavigation::HybridNavigationHeaderItemSpec_cxx HybridNavigationHeaderItemSpecSwift::constructor() {
++    auto __result = ::NitroUINavigation::HybridNavigationHeaderItemSpec_cxx::constructor();
++    if (__result.hasError()) [[unlikely]] {
++      std::rethrow_exception(__result.error());
++    }
++    return ::NitroUINavigation::HybridNavigationHeaderItemSpec_cxx::fromUnsafe(__result.value());
++  }
++
++  const std::shared_ptr<const HybridClass>& HybridNavigationHeaderItemSpecSwift::Class::get() {
++    static const auto hybridClass = HybridClass::create<Class>([](HybridClass& clazz) {
++      clazz.registerHybridProperty("placement", &HybridNavigationHeaderItemSpecSwift::getPlacement, &HybridNavigationHeaderItemSpecSwift::setPlacement);
++      clazz.registerHybridConstructor(&HybridNavigationHeaderItemSpecSwift::constructor);
++    });
++    return hybridClass;
++  }
++
++} // namespace margelo::nitro::navigation
+diff --git a/nitrogen/generated/apple/c++/HybridNavigationHeaderItemSpec_cxx-Swift.cpp b/nitrogen/generated/apple/c++/HybridNavigationHeaderItemSpec_cxx-Swift.cpp
+new file mode 100644
+index 0000000000000000000000000000000000000000..afbde67de98906fbf5b1349b85443b5194c851c8
+--- /dev/null
++++ b/nitrogen/generated/apple/c++/HybridNavigationHeaderItemSpec_cxx-Swift.cpp
+@@ -0,0 +1,28 @@
++///
++/// HybridNavigationHeaderItemSpec_cxx-Swift.cpp
++/// This file was generated by nitrogen. DO NOT MODIFY THIS FILE.
++/// https://github.com/margelo/nitro
++/// Copyright © Marc Rousavy @ Margelo
++///
++
++#include <NitroUINavigation/private/HybridNavigationHeaderItemSpec_cxx-Swift.hpp>
++#include <NitroUINavigation/private/NitroUINavigation-Swift-Cxx-Umbrella.hpp>
++#include <NitroUINavigation/private/HybridNavigationHeaderItemSpecSwift.hpp>
++
++namespace margelo::nitro {
++
++  ::NitroUINavigation::HybridNavigationHeaderItemSpec_cxx JSIConverter<::NitroUINavigation::HybridNavigationHeaderItemSpec_cxx>::fromJSI(jsi::Runtime& runtime, const jsi::Value& value) {
++    auto hybridSpec = JSIConverter<std::shared_ptr<margelo::nitro::navigation::HybridNavigationHeaderItemSpecSwift>>::fromJSI(runtime, value);
++    return ::NitroUINavigation::HybridNavigationHeaderItemSpec_cxx::fromUnsafe(margelo::nitro::navigation::swift_bridge::get_std__shared_ptr_margelo__nitro__navigation__HybridNavigationHeaderItemSpec_(hybridSpec));
++  }
++
++  jsi::Value JSIConverter<::NitroUINavigation::HybridNavigationHeaderItemSpec_cxx>::toJSI(jsi::Runtime& runtime, const ::NitroUINavigation::HybridNavigationHeaderItemSpec_cxx& value) {
++    auto hybridSpec = ::NitroUINavigation::HybridNavigationHeaderItemSpec_cxx::getCxxPart(value);
++    return JSIConverter<std::shared_ptr<margelo::nitro::navigation::HybridNavigationHeaderItemSpecSwift>>::toJSI(runtime, hybridSpec);
++  }
++
++  bool JSIConverter<::NitroUINavigation::HybridNavigationHeaderItemSpec_cxx>::canConvert(jsi::Runtime& runtime, const jsi::Value& value) {
++    return JSIConverter<std::shared_ptr<margelo::nitro::navigation::HybridNavigationHeaderItemSpecSwift>>::canConvert(runtime, value);
++  }
++
++} // namespace margelo::nitro
 diff --git a/nitrogen/generated/apple/c++/HybridNavigationScreenSpecSwift.cpp b/nitrogen/generated/apple/c++/HybridNavigationScreenSpecSwift.cpp
 index 0bdd7ac5ac87de624d23139b6a7d1eba59ae2076..f08df26432f82111f8a9d0faaf07322ffbd82287 100644
 --- a/nitrogen/generated/apple/c++/HybridNavigationScreenSpecSwift.cpp
@@ -373,6 +1394,144 @@ index 0bdd7ac5ac87de624d23139b6a7d1eba59ae2076..f08df26432f82111f8a9d0faaf07322f
        clazz.registerHybridProperty("androidBackTransition", &HybridNavigationScreenSpecSwift::getAndroidBackTransition, &HybridNavigationScreenSpecSwift::setAndroidBackTransition);
        clazz.registerHybridProperty("title", &HybridNavigationScreenSpecSwift::getTitle, &HybridNavigationScreenSpecSwift::setTitle);
        clazz.registerHybridProperty("headerTintColor", &HybridNavigationScreenSpecSwift::getHeaderTintColor, &HybridNavigationScreenSpecSwift::setHeaderTintColor);
+diff --git a/nitrogen/generated/apple/c++/include/NitroUINavigation/private/HeaderItemPlacement-Swift.hpp b/nitrogen/generated/apple/c++/include/NitroUINavigation/private/HeaderItemPlacement-Swift.hpp
+new file mode 100644
+index 0000000000000000000000000000000000000000..f9c615272aa91b9a6e1a069ad78696c498673a0d
+--- /dev/null
++++ b/nitrogen/generated/apple/c++/include/NitroUINavigation/private/HeaderItemPlacement-Swift.hpp
+@@ -0,0 +1,23 @@
++///
++/// HeaderItemPlacement-Swift.hpp
++/// This file was generated by nitrogen. DO NOT MODIFY THIS FILE.
++/// https://github.com/margelo/nitro
++/// Copyright © Marc Rousavy @ Margelo
++///
++
++#pragma once
++
++#include <NitroModules/JSIConverter.hpp>
++// Forward declaration of `HeaderItemPlacement` to properly resolve imports.
++namespace NitroUINavigation { class HeaderItemPlacement; }
++
++namespace margelo::nitro {
++
++  template <>
++  struct JSIConverter<::NitroUINavigation::HeaderItemPlacement> {
++    static ::NitroUINavigation::HeaderItemPlacement fromJSI(jsi::Runtime& runtime, const jsi::Value& value);
++    static jsi::Value toJSI(jsi::Runtime& runtime, const ::NitroUINavigation::HeaderItemPlacement& value);
++    static bool canConvert(jsi::Runtime& runtime, const jsi::Value& value);
++  };
++
++} // namespace margelo::nitro
+diff --git a/nitrogen/generated/apple/c++/include/NitroUINavigation/private/HybridNavigationHeaderItemSpecSwift.hpp b/nitrogen/generated/apple/c++/include/NitroUINavigation/private/HybridNavigationHeaderItemSpecSwift.hpp
+new file mode 100644
+index 0000000000000000000000000000000000000000..a5a4e6abc886324205f90e937633273a309525e1
+--- /dev/null
++++ b/nitrogen/generated/apple/c++/include/NitroUINavigation/private/HybridNavigationHeaderItemSpecSwift.hpp
+@@ -0,0 +1,74 @@
++///
++/// HybridNavigationHeaderItemSpecSwift.hpp
++/// This file was generated by nitrogen. DO NOT MODIFY THIS FILE.
++/// https://github.com/margelo/nitro
++/// Copyright © Marc Rousavy @ Margelo
++///
++
++#pragma once
++
++#include <NitroModules/HybridObject.hpp>
++#include <NitroModules/HybridClass.hpp>
++#include <NitroUIRenderer/private/HybridViewSpecSwift.hpp>
++
++// This implementation header is consumed only by C++ translation units.
++#include <NitroUINavigation/private/NitroUINavigation-Swift-Cxx-Umbrella.hpp>
++
++namespace margelo::nitro::navigation {
++
++  /**
++   * The C++ part of HybridNavigationHeaderItemSpec_cxx.swift.
++   *
++   * HybridNavigationHeaderItemSpecSwift accesses the concrete Swift wrapper and registers
++   * its Swift signatures for JS. C++ callers use a separate adapter when needed.
++   */
++  class HybridNavigationHeaderItemSpecSwift final : public margelo::nitro::renderer::HybridViewSpecSwift {
++  public:
++    struct Class {
++      using Base = margelo::nitro::renderer::HybridViewSpecSwift::Class;
++      static constexpr const char* name = "NavigationHeaderItem";
++      static const std::shared_ptr<const HybridClass>& get();
++    };
++
++  public:
++    // Constructor from a Swift instance
++    explicit HybridNavigationHeaderItemSpecSwift(const ::NitroUINavigation::HybridNavigationHeaderItemSpec_cxx& swiftPart):
++      margelo::nitro::renderer::HybridViewSpecSwift(swiftPart),
++      _swiftPart(swiftPart) { }
++
++  public:
++    // Get the Swift part
++    ::NitroUINavigation::HybridNavigationHeaderItemSpec_cxx& getSwiftPart() noexcept {
++      return _swiftPart;
++    }
++
++    // HybridObject overrides
++    size_t getExternalMemorySize() noexcept override {
++      return _swiftPart.getMemorySize();
++    }
++    bool equals(const std::shared_ptr<HybridObject>& other) override {
++      auto value = std::dynamic_pointer_cast<HybridNavigationHeaderItemSpecSwift>(other);
++      return value && _swiftPart.equals(value->_swiftPart);
++    }
++    void dispose() override {
++      _swiftPart.dispose();
++    }
++    std::string toString() override;
++
++    // Properties
++    ::NitroUINavigation::HeaderItemPlacement getPlacement();
++    void setPlacement(::NitroUINavigation::HeaderItemPlacement placement);
++    // Methods
++    // Constructor
++    static ::NitroUINavigation::HybridNavigationHeaderItemSpec_cxx constructor();
++
++  protected:
++    const std::shared_ptr<const HybridClass>& getHybridClass() override {
++      return Class::get();
++    }
++
++  private:
++    ::NitroUINavigation::HybridNavigationHeaderItemSpec_cxx _swiftPart;
++  };
++
++} // namespace margelo::nitro::navigation
+diff --git a/nitrogen/generated/apple/c++/include/NitroUINavigation/private/HybridNavigationHeaderItemSpec_cxx-Swift.hpp b/nitrogen/generated/apple/c++/include/NitroUINavigation/private/HybridNavigationHeaderItemSpec_cxx-Swift.hpp
+new file mode 100644
+index 0000000000000000000000000000000000000000..e5264aefe36c581128bb8747cb55a863a2b581de
+--- /dev/null
++++ b/nitrogen/generated/apple/c++/include/NitroUINavigation/private/HybridNavigationHeaderItemSpec_cxx-Swift.hpp
+@@ -0,0 +1,23 @@
++///
++/// HybridNavigationHeaderItemSpec_cxx-Swift.hpp
++/// This file was generated by nitrogen. DO NOT MODIFY THIS FILE.
++/// https://github.com/margelo/nitro
++/// Copyright © Marc Rousavy @ Margelo
++///
++
++#pragma once
++
++#include <NitroModules/JSIConverter.hpp>
++// Forward declaration of `HybridNavigationHeaderItemSpec_cxx` to properly resolve imports.
++namespace NitroUINavigation { class HybridNavigationHeaderItemSpec_cxx; }
++
++namespace margelo::nitro {
++
++  template <>
++  struct JSIConverter<::NitroUINavigation::HybridNavigationHeaderItemSpec_cxx> {
++    static ::NitroUINavigation::HybridNavigationHeaderItemSpec_cxx fromJSI(jsi::Runtime& runtime, const jsi::Value& value);
++    static jsi::Value toJSI(jsi::Runtime& runtime, const ::NitroUINavigation::HybridNavigationHeaderItemSpec_cxx& value);
++    static bool canConvert(jsi::Runtime& runtime, const jsi::Value& value);
++  };
++
++} // namespace margelo::nitro
 diff --git a/nitrogen/generated/apple/c++/include/NitroUINavigation/private/HybridNavigationScreenSpecSwift.hpp b/nitrogen/generated/apple/c++/include/NitroUINavigation/private/HybridNavigationScreenSpecSwift.hpp
 index 5f3938c2e47f6bd5e05d0559831450cdae9cdc3c..16c79c2106e5d110eb055bf5efa3662e3741aee9 100644
 --- a/nitrogen/generated/apple/c++/include/NitroUINavigation/private/HybridNavigationScreenSpecSwift.hpp
@@ -388,6 +1547,321 @@ index 5f3938c2e47f6bd5e05d0559831450cdae9cdc3c..16c79c2106e5d110eb055bf5efa3662e
      swift::Optional<Callback<::NitroUINavigation::AndroidBackTransitionFrame(const ::NitroUINavigation::AndroidBackTransitionInput&)>> getAndroidBackTransition();
      void setAndroidBackTransition(const swift::Optional<Callback<::NitroUINavigation::AndroidBackTransitionFrame(const ::NitroUINavigation::AndroidBackTransitionInput&)>>& androidBackTransition);
      swift::Optional<swift::String> getTitle();
+diff --git a/nitrogen/generated/apple/c++/include/NitroUINavigation/private/NitroUINavigation-Swift-Cxx-Umbrella.hpp b/nitrogen/generated/apple/c++/include/NitroUINavigation/private/NitroUINavigation-Swift-Cxx-Umbrella.hpp
+index c3199d78e5d343ff3c21ce849b167f55cf2a4940..0db2bc1718f888731afaed74df91d1904946197e 100644
+--- a/nitrogen/generated/apple/c++/include/NitroUINavigation/private/NitroUINavigation-Swift-Cxx-Umbrella.hpp
++++ b/nitrogen/generated/apple/c++/include/NitroUINavigation/private/NitroUINavigation-Swift-Cxx-Umbrella.hpp
+@@ -48,6 +48,8 @@
+ #include <NitroUIRenderer/private/AnimationCurve-Swift.hpp>
+ #include <NitroModules/Callback.hpp>
+ #include <NitroModules/Result.hpp>
++#include <NitroUINavigation/private/HybridNavigationHeaderItemSpec_cxx-Swift.hpp>
++#include <NitroUINavigation/private/HeaderItemPlacement-Swift.hpp>
+ #include <NitroUINavigation/private/HybridNavigationScreenSpec_cxx-Swift.hpp>
+ #include <NitroUIRenderer/private/HybridViewControllerSpec_cxx-Swift.hpp>
+ #include <NitroUINavigation/private/ScreenPresentation-Swift.hpp>
+diff --git a/nitrogen/generated/apple/swift/HeaderItemPlacement.swift b/nitrogen/generated/apple/swift/HeaderItemPlacement.swift
+new file mode 100644
+index 0000000000000000000000000000000000000000..cf4e4aab48513204342391e2138598cceb8dc09b
+--- /dev/null
++++ b/nitrogen/generated/apple/swift/HeaderItemPlacement.swift
+@@ -0,0 +1,59 @@
++///
++/// HeaderItemPlacement.swift
++/// This file was generated by nitrogen. DO NOT MODIFY THIS FILE.
++/// https://github.com/margelo/nitro
++/// Copyright © Marc Rousavy @ Margelo
++///
++
++
++
++/**
++ * Represents the JS union `HeaderItemPlacement`.
++ */
++@_expose(Cxx)
++public enum HeaderItemPlacement: Int32, CaseIterable, Sendable, CustomStringConvertible {
++  case `left` = 0
++  case `right` = 1
++  case `title` = 2
++
++  public static func fromRawValue(_ value: Int32) -> Self {
++    return Self(rawValue: value)!
++  }
++}
++
++public extension HeaderItemPlacement {
++  /**
++   * Get a HeaderItemPlacement for the given String value, or
++   * return `nil` if the given value was invalid/unknown.
++   */
++  init?(fromString string: String) {
++    switch string {
++      case "left":
++        self = .left
++      case "right":
++        self = .right
++      case "title":
++        self = .title
++      default:
++        return nil
++    }
++  }
++
++  /**
++   * Get the String value this HeaderItemPlacement represents.
++   */
++  var stringValue: String {
++    switch self {
++      case .left:
++        return "left"
++      case .right:
++        return "right"
++      case .title:
++        return "title"
++    }
++  }
++
++  var description: String {
++    return stringValue
++  }
++}
+diff --git a/nitrogen/generated/apple/swift/HybridNavigationHeaderItemSpec.swift b/nitrogen/generated/apple/swift/HybridNavigationHeaderItemSpec.swift
+new file mode 100644
+index 0000000000000000000000000000000000000000..394c683f25b90c24fcce2d436c7c37be20300351
+--- /dev/null
++++ b/nitrogen/generated/apple/swift/HybridNavigationHeaderItemSpec.swift
+@@ -0,0 +1,67 @@
++///
++/// HybridNavigationHeaderItemSpec.swift
++/// This file was generated by nitrogen. DO NOT MODIFY THIS FILE.
++/// https://github.com/margelo/nitro
++/// Copyright © Marc Rousavy @ Margelo
++///
++
++public import NitroModules
++public import NitroUIRenderer
++
++/// See ``HybridNavigationHeaderItemSpec``
++public protocol HybridNavigationHeaderItemSpec_protocol: HybridNavigationHeaderItemSpec_base, HybridObject, HybridViewSpec_protocol {
++  // Constructor
++  init() throws
++
++  // Properties
++  var placement: HeaderItemPlacement { get set }
++
++  // Methods
++
++
++  // Static Properties
++
++
++  // Static Methods
++
++}
++
++public extension HybridNavigationHeaderItemSpec_protocol {
++  /// Default implementation of ``HybridObject.toString``
++  func toString() -> String {
++    return "[HybridObject NavigationHeaderItem]"
++  }
++}
++
++/// See ``HybridNavigationHeaderItemSpec``
++open class HybridNavigationHeaderItemSpec_base: HybridViewSpec_base {
++  private weak var cxxWrapper: HybridNavigationHeaderItemSpec_cxx? = nil
++  public override init() throws {
++    try super.init()
++  }
++  public final override func getCxxWrapper() -> HybridNavigationHeaderItemSpec_cxx {
++  #if DEBUG
++    guard self is any HybridNavigationHeaderItemSpec else {
++      fatalError("`self` is not a `HybridNavigationHeaderItemSpec`! Did you accidentally inherit from `HybridNavigationHeaderItemSpec_base` instead of `HybridNavigationHeaderItemSpec`?")
++    }
++  #endif
++    if let cxxWrapper = self.cxxWrapper {
++      return cxxWrapper
++    } else {
++      let cxxWrapper = HybridNavigationHeaderItemSpec_cxx(self as! any HybridNavigationHeaderItemSpec)
++      self.cxxWrapper = cxxWrapper
++      return cxxWrapper
++    }
++  }
++}
++
++/**
++ * A Swift base-protocol representing the NavigationHeaderItem HybridObject.
++ * Implement this protocol to create Swift-based instances of NavigationHeaderItem.
++ * ```swift
++ * class HybridNavigationHeaderItem : HybridNavigationHeaderItemSpec {
++ *   // ...
++ * }
++ * ```
++ */
++public typealias HybridNavigationHeaderItemSpec = HybridNavigationHeaderItemSpec_protocol & HybridNavigationHeaderItemSpec_base
+diff --git a/nitrogen/generated/apple/swift/HybridNavigationHeaderItemSpec_cxx.swift b/nitrogen/generated/apple/swift/HybridNavigationHeaderItemSpec_cxx.swift
+new file mode 100644
+index 0000000000000000000000000000000000000000..14a81db30d6456cb2e0028603b7748f18dab2b6b
+--- /dev/null
++++ b/nitrogen/generated/apple/swift/HybridNavigationHeaderItemSpec_cxx.swift
+@@ -0,0 +1,158 @@
++///
++/// HybridNavigationHeaderItemSpec_cxx.swift
++/// This file was generated by nitrogen. DO NOT MODIFY THIS FILE.
++/// https://github.com/margelo/nitro
++/// Copyright © Marc Rousavy @ Margelo
++///
++internal import NitroModules
++internal import CxxStdlib
++internal import NitroUINavigationAppleCxx
++public import NitroUIRenderer
++
++/**
++ * A class implementation that bridges HybridNavigationHeaderItemSpec over to C++.
++ * In C++, we cannot use Swift protocols - so we need to wrap it in a class to make it strongly defined.
++ */
++@_expose(Cxx)
++public final class HybridNavigationHeaderItemSpec_cxx: HybridViewSpec_cxx {
++  /**
++   * The Swift <> C++ bridge's namespace (`margelo::nitro::navigation::swift_bridge`)
++   * from `NitroUINavigationAppleCxx/NitroUINavigationAppleCxx.h`.
++   * This contains specialized C++ templates, and C++ helper functions that can be accessed from Swift.
++   */
++  public typealias bridge = margelo.nitro.navigation.swift_bridge
++
++  /**
++   * Holds the Swift implementation of `HybridNavigationHeaderItemSpec`.
++   */
++  private let __implementation: HybridNavigationHeaderItem
++
++  /**
++   * Holds a weak pointer to the C++ class that wraps the Swift class.
++   */
++  private var __cxxPart: bridge.std__weak_ptr_margelo__nitro__navigation__HybridNavigationHeaderItemSpec_ = .init()
++
++  /**
++   * Create a new `HybridNavigationHeaderItemSpec_cxx` that wraps the given `HybridNavigationHeaderItemSpec`.
++   */
++  public init(_ implementation: any HybridNavigationHeaderItemSpec) {
++    guard let implementation = implementation as? HybridNavigationHeaderItem else {
++      preconditionFailure("NavigationHeaderItem selects HybridNavigationHeaderItem as its Swift implementation. Every instance must inherit HybridNavigationHeaderItem.")
++    }
++    self.__implementation = implementation
++    super.init(implementation)
++  }
++
++  /**
++   * Get the actual `HybridNavigationHeaderItemSpec` instance this class wraps.
++   */
++  @inline(__always)
++  public func getHybridNavigationHeaderItemSpec() -> any HybridNavigationHeaderItemSpec {
++    return __implementation
++  }
++
++  /**
++   * Casts this instance to a retained unsafe raw pointer.
++   * This acquires one additional strong reference on the object!
++   */
++  public override func toUnsafe() -> UnsafeMutableRawPointer {
++    return Unmanaged.passRetained(self).toOpaque()
++  }
++
++  /**
++   * Casts an unsafe pointer to a `HybridNavigationHeaderItemSpec_cxx`.
++   * The pointer has to be a retained opaque `Unmanaged<HybridNavigationHeaderItemSpec_cxx>`.
++   * This removes one strong reference from the object!
++   */
++  public override class func fromUnsafe(pointer: UnsafeMutableRawPointer) -> HybridNavigationHeaderItemSpec_cxx {
++    return Unmanaged<HybridNavigationHeaderItemSpec_cxx>.fromOpaque(pointer).takeRetainedValue()
++  }
++
++  /**
++   * Gets (or creates) the C++ part of this Hybrid Object.
++   * This handle keeps the original native object alive.
++   */
++  public func getCxxPart() -> bridge.std__shared_ptr_margelo__nitro__navigation__HybridNavigationHeaderItemSpec_ {
++    let cached = __cxxPart.lock()
++    if cached.use_count() > 0 {
++      return cached
++    }
++    let value = bridge.create_std__shared_ptr_margelo__nitro__navigation__HybridNavigationHeaderItemSpec_(self.toUnsafe())
++    __cxxPart = bridge.weakify_std__shared_ptr_margelo__nitro__navigation__HybridNavigationHeaderItemSpec_(value)
++    return value
++  }
++
++  // Keep the base accessor in Swift to avoid exporting the same imported pointer
++  // metadata from two modules when the base belongs to an external module.
++  @_expose(!Cxx)
++  public override func getCxxPart() -> bridge.std__shared_ptr_margelo__nitro__renderer__HybridViewSpec_ {
++    let own: bridge.std__shared_ptr_margelo__nitro__navigation__HybridNavigationHeaderItemSpec_ = getCxxPart()
++    return bridge.upcast_NavigationHeaderItem_to_View(own)
++  }
++
++  // A static borrowing accessor lets C++ pass a const reference without copying it.
++  // TODO: Remove this adapter and call the instance method directly once
++  // https://github.com/swiftlang/swift/pull/92862 is merged and supported by our Swift toolchain.
++  @_spi(NitroCxx)
++  public static func getCxxPart(_ value: borrowing HybridNavigationHeaderItemSpec_cxx) -> bridge.std__shared_ptr_margelo__nitro__navigation__HybridNavigationHeaderItemSpec_ {
++    return value.getCxxPart()
++  }
++
++  /**
++   * Get the memory size of the Swift class (plus size of any other allocations)
++   * so the JS VM can properly track it and garbage-collect the JS object if needed.
++   */
++  @inline(__always)
++  public override var memorySize: Int {
++    return MemoryHelper.getSizeOf(__implementation) + __implementation.memorySize
++  }
++
++  /**
++   * Compares this object with the given [other] object for reference equality.
++   */
++  @inline(__always)
++  public func equals(other: HybridNavigationHeaderItemSpec_cxx) -> Bool {
++    return __implementation === other.__implementation
++  }
++
++  /**
++   * Call dispose() on the Swift class.
++   * This _may_ be called manually from JS.
++   */
++  @inline(__always)
++  public override func dispose() {
++    __implementation.dispose()
++  }
++
++  /**
++   * Call toString() on the Swift class.
++   */
++  @inline(__always)
++  public override func toString() -> String {
++    return __implementation.toString()
++  }
++
++  // Properties
++
++  public final func getPlacement() -> HeaderItemPlacement {
++    let value = __implementation.placement
++    return value
++  }
++
++  public final func setPlacement(placement: HeaderItemPlacement) -> Void {
++    __implementation.placement = placement
++  }
++
++  // Methods
++
++  // Constructor
++
++  public class func constructor() -> bridge.Result_void_ {
++    do {
++      let value = try HybridNavigationHeaderItem()
++      return bridge.Result_void_.withValue(value.getCxxWrapper().toUnsafe())
++    } catch {
++      return bridge.Result_void_.withError(error.toCpp())
++    }
++  }
++}
 diff --git a/nitrogen/generated/apple/swift/HybridNavigationScreenSpec.swift b/nitrogen/generated/apple/swift/HybridNavigationScreenSpec.swift
 index c2e97a40e4d13761a46fae99cd33636673a23e15..f797fbbf2a66e907fd8d13c1a746eac39a3ae9b5 100644
 --- a/nitrogen/generated/apple/swift/HybridNavigationScreenSpec.swift
@@ -430,6 +1904,100 @@ index 1b21520dc0b39f7f1023052eedfb82fbe291c693..fd6696a468b5d6bae7e272106026b750
    public final func getAndroidBackTransition() -> (margelo.nitro.navigation.swift_bridge.Callback___NitroUINavigation__AndroidBackTransitionFrame___NitroUINavigation__AndroidBackTransitionInput)? {
      let value = __implementation.androidBackTransition
      return value.map { $0.toCpp() }
+diff --git a/nitrogen/generated/hybrid-classes.json b/nitrogen/generated/hybrid-classes.json
+index c9dc3c6f830769b7bb7fdc7d7449736336299a52..e71710833dd0747abbde918573be4ed973eaa46a 100644
+--- a/nitrogen/generated/hybrid-classes.json
++++ b/nitrogen/generated/hybrid-classes.json
+@@ -1,6 +1,20 @@
+ {
+   "version": 2,
+   "classes": {
++    "NavigationHeaderItem": {
++      "android": {
++        "implementation": {
++          "className": "HybridNavigationHeaderItem"
++        },
++        "language": "kotlin"
++      },
++      "apple": {
++        "implementation": {
++          "className": "HybridNavigationHeaderItem"
++        },
++        "language": "swift"
++      }
++    },
+     "NavigationScreen": {
+       "android": {
+         "implementation": {
+diff --git a/nitrogen/generated/shared/javascript/NavigationHeaderItem.cjs b/nitrogen/generated/shared/javascript/NavigationHeaderItem.cjs
+new file mode 100644
+index 0000000000000000000000000000000000000000..8eee46ea7e2adc82c6bd1da0375bf05b21a08bcb
+--- /dev/null
++++ b/nitrogen/generated/shared/javascript/NavigationHeaderItem.cjs
+@@ -0,0 +1,19 @@
++///
++/// NavigationHeaderItem.cjs
++/// This file was generated by nitrogen. DO NOT MODIFY THIS FILE.
++/// https://github.com/margelo/nitro
++/// Copyright © Marc Rousavy @ Margelo
++///
++
++const { NitroModules } = require('nitro-core')
++
++let hybridClass
++
++module.exports = {
++  get NavigationHeaderItem() {
++    if (hybridClass === undefined) {
++      hybridClass = NitroModules.getHybridClass('navigation.NavigationHeaderItem')
++    }
++    return hybridClass
++  },
++}
+diff --git a/nitrogen/generated/shared/javascript/NavigationHeaderItem.d.cts b/nitrogen/generated/shared/javascript/NavigationHeaderItem.d.cts
+new file mode 100644
+index 0000000000000000000000000000000000000000..3caefe923eca1424e03890fe53f67a7a4d471ba3
+--- /dev/null
++++ b/nitrogen/generated/shared/javascript/NavigationHeaderItem.d.cts
+@@ -0,0 +1,9 @@
++///
++/// NavigationHeaderItem.d.cts
++/// This file was generated by nitrogen. DO NOT MODIFY THIS FILE.
++/// https://github.com/margelo/nitro
++/// Copyright © Marc Rousavy @ Margelo
++///
++
++// The spec's `export declare class NavigationHeaderItem` types this runtime export.
++export {}
+diff --git a/src/HeaderItem.ts b/src/HeaderItem.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..881c853be38560192cfdc038d8d49a90a7ddd6be
+--- /dev/null
++++ b/src/HeaderItem.ts
+@@ -0,0 +1,23 @@
++import type { ReactNode } from 'react'
++import { registerView, viewPropsSetters, type SharedViewProps } from 'nitro-ui-renderer'
++import { NavigationHeaderItem, type HeaderItemPlacement } from './specs/NavigationHeaderItem.nitro'
++
++interface HeaderItemProps extends Omit<SharedViewProps, 'children'> {
++  placement: HeaderItemPlacement
++  children: ReactNode
++}
++
++declare module 'nitro-ui-renderer' {
++  interface ViewDefinitionMap {
++    NavigationHeaderItem: { view: NavigationHeaderItem; props: HeaderItemProps }
++  }
++}
++
++/**
++ * Shows its children in the navigation bar of the screen rendering it. It stays in the screen's
++ * React tree, so the children see the screen's providers and context.
++ */
++export const HeaderItem = registerView('NavigationHeaderItem', () => new NavigationHeaderItem(), {
++  ...viewPropsSetters,
++  placement: (item, placement) => { item.placement = placement },
++})
 diff --git a/src/NativeScreenHost.ts b/src/NativeScreenHost.ts
 index bfc34cec265e52fca63765d7d64ede23c871f290..8949770133276aec0e6795fee608130b0c5668b8 100644
 --- a/src/NativeScreenHost.ts
@@ -450,11 +2018,57 @@ index bfc34cec265e52fca63765d7d64ede23c871f290..8949770133276aec0e6795fee608130b
    title: (screen, title) => { screen.title = title },
    headerTintColor: (screen, color) => { screen.headerTintColor = color === undefined ? undefined : processColor(color) },
    sharedElementId: (screen, id) => { screen.sharedElementId = id },
+diff --git a/src/StackNavigationOptions.ts b/src/StackNavigationOptions.ts
+index 79c7b9cf38d37e837e54cda58ee7bfab764c7d8b..ae05eada355a4bdd2a9b3aefadcc69f7a03bec1f 100644
+--- a/src/StackNavigationOptions.ts
++++ b/src/StackNavigationOptions.ts
+@@ -1,3 +1,4 @@
++import type { ReactNode } from 'react'
+ import type { ColorValue } from 'nitro-ui-renderer'
+ import type { createStackNavigator } from './createStackNavigator'
+ import type { SharedElement } from './SharedElement'
+@@ -14,6 +15,12 @@ export interface StackNavigationOptions {
+   androidBackTransition?: AndroidBackTransition
+   /** The native navigation bar title. Defaults to the route name. */
+   title?: string
++  /** Renders the view at the leading edge of the navigation bar, after the back button. */
++  headerLeft?: (props: HeaderItemProps) => ReactNode
++  /** Renders the view at the trailing edge of the navigation bar. */
++  headerRight?: (props: HeaderItemProps) => ReactNode
++  /** The title: a string, or a function that renders a view in its place. */
++  headerTitle?: string | ((props: HeaderItemProps & { children: string }) => ReactNode)
+   /** The color of the native navigation bar title and back button. Defaults to the system color, which follows light and dark mode. */
+   headerTintColor?: ColorValue
+   /** `card` pushes the screen onto the stack. `modal` shows it as a sheet over the screens below: a page sheet on iOS and a bottom sheet on Android. Defaults to `card`. */
+@@ -29,3 +36,9 @@ export interface StackNavigationOptions {
+   /** The corner radius of a `modal` sheet's top corners. Defaults to the platform's own. */
+   sheetCornerRadius?: number
+ }
++
++/** What a header item function receives. */
++export interface HeaderItemProps {
++  /** The screen's header tint, if it sets one. */
++  tintColor?: ColorValue
++}
 diff --git a/src/StackScreen.tsx b/src/StackScreen.tsx
-index b645789f3f12e4e4c5ec070b6e9013dc6f855643..7f0268b80cf7b3585834ddadb320ea376fa365ca 100644
+index b645789f3f12e4e4c5ec070b6e9013dc6f855643..988b07248c28b0e6f55031f7dc057e35735ef022 100644
 --- a/src/StackScreen.tsx
 +++ b/src/StackScreen.tsx
-@@ -11,6 +11,8 @@ export function StackScreen({
+@@ -1,16 +1,22 @@
+ import { useLayoutEffect, useState, type ReactNode } from 'react'
+ import { ViewControllerContext, type ColorValue } from 'nitro-ui-renderer'
++import { HeaderItem } from './HeaderItem'
+ import { NativeScreenHost } from './NativeScreenHost'
+ import { useViewControllerSize } from './useViewControllerSize'
+ import type { AndroidBackTransition } from './specs/AndroidBackTransition'
+ import { NavigationScreen, type ScreenPresentation, type TabBarImage } from './specs/NavigationScreen.nitro'
+ 
++/** A header item sizes to its content; the navigation bar places it. */
++const HEADER_ITEM_LAYOUT = { position: 'absolute', top: 0, left: 0 } as const
++
+ export function StackScreen({
+   children,
+   title,
    headerShown,
    headerTintColor,
    presentation,
@@ -463,7 +2077,19 @@ index b645789f3f12e4e4c5ec070b6e9013dc6f855643..7f0268b80cf7b3585834ddadb320ea37
    onAndroidBackPress,
    androidBackTransition,
    sharedElementId,
-@@ -27,6 +29,8 @@ export function StackScreen({
+@@ -21,12 +27,20 @@ export function StackScreen({
+   tabBarImage,
+   tabBarSFSymbol,
+   tabBarBadge,
++  headerLeft,
++  headerRight,
++  headerTitle,
+ }: {
+   children: ReactNode
++  headerLeft?: ReactNode
++  headerRight?: ReactNode
++  headerTitle?: ReactNode
+   title: string
    headerShown: boolean
    headerTintColor: ColorValue | undefined
    presentation: ScreenPresentation
@@ -472,7 +2098,7 @@ index b645789f3f12e4e4c5ec070b6e9013dc6f855643..7f0268b80cf7b3585834ddadb320ea37
    onAndroidBackPress?: () => void
    androidBackTransition?: AndroidBackTransition
    sharedElementId: string | undefined
-@@ -45,6 +49,11 @@ export function StackScreen({
+@@ -45,6 +59,11 @@ export function StackScreen({
      screen.onAndroidBackPress = onAndroidBackPress
      return () => { screen.onAndroidBackPress = undefined }
    }, [screen, onAndroidBackPress])
@@ -484,7 +2110,7 @@ index b645789f3f12e4e4c5ec070b6e9013dc6f855643..7f0268b80cf7b3585834ddadb320ea37
    useLayoutEffect(() => {
      if (androidBackTransition === undefined) return
      screen.androidBackTransition = androidBackTransition
-@@ -58,6 +67,7 @@ export function StackScreen({
+@@ -58,6 +77,7 @@ export function StackScreen({
          headerShown={headerShown}
          headerTintColor={headerTintColor}
          presentation={presentation}
@@ -492,8 +2118,19 @@ index b645789f3f12e4e4c5ec070b6e9013dc6f855643..7f0268b80cf7b3585834ddadb320ea37
          sharedElementId={sharedElementId}
          sheetAllowedDetents={sheetAllowedDetents}
          sheetInitialDetentIndex={sheetInitialDetentIndex}
+@@ -68,6 +88,10 @@ export function StackScreen({
+         tabBarBadge={tabBarBadge}
+         layout={{ position: 'absolute', top: 0, left: 0, width: size.width, height: size.height }}
+       >
++        {/* Header items come first, so the screen's own views never insert before them. */}
++        {headerLeft != null && <HeaderItem placement="left" layout={HEADER_ITEM_LAYOUT}>{headerLeft}</HeaderItem>}
++        {headerTitle != null && <HeaderItem placement="title" layout={HEADER_ITEM_LAYOUT}>{headerTitle}</HeaderItem>}
++        {headerRight != null && <HeaderItem placement="right" layout={HEADER_ITEM_LAYOUT}>{headerRight}</HeaderItem>}
+         {children}
+       </NativeScreenHost>
+     </ViewControllerContext.Provider>
 diff --git a/src/createStackNavigator.tsx b/src/createStackNavigator.tsx
-index af85a3259746e4daf4203f4604b1dd98328448df..b2bb6085af086131fee41c06e8dfb052004ac2b8 100644
+index af85a3259746e4daf4203f4604b1dd98328448df..b7d02899c60ed4aebcb12f29fda205a8e7a1fea8 100644
 --- a/src/createStackNavigator.tsx
 +++ b/src/createStackNavigator.tsx
 @@ -1,6 +1,9 @@
@@ -506,7 +2143,7 @@ index af85a3259746e4daf4203f4604b1dd98328448df..b2bb6085af086131fee41c06e8dfb052
    type DefaultNavigatorOptions,
    type ParamListBase,
    type TypedNavigator,
-@@ -40,7 +43,24 @@ function StackNavigator(props: NavigatorProps) {
+@@ -40,12 +43,31 @@ function StackNavigator(props: NavigatorProps) {
      }
    }, [stack, parent, navigation, state.key])
  
@@ -532,7 +2169,15 @@ index af85a3259746e4daf4203f4604b1dd98328448df..b2bb6085af086131fee41c06e8dfb052
      const descriptor = descriptors[route.key]
      if (descriptor === undefined) {
        throw new Error(`Missing descriptor for ${route.name}`)
-@@ -53,6 +73,11 @@ function StackNavigator(props: NavigatorProps) {
+     }
+-    const title = descriptor.options.title ?? route.name
++    const { headerTitle, headerLeft, headerRight, headerTintColor } = descriptor.options
++    const title = (typeof headerTitle === 'string' ? headerTitle : undefined) ?? descriptor.options.title ?? route.name
++    const itemProps = { tintColor: headerTintColor }
+     const headerShown = descriptor.options.headerShown ?? true
+     const presentation = descriptor.options.presentation ?? 'card'
+     const { sheetAllowedDetents, sheetGrabberVisible, sheetCornerRadius } = descriptor.options
+@@ -53,6 +75,11 @@ function StackNavigator(props: NavigatorProps) {
      const sheetInitialDetentIndex = descriptor.options.sheetInitialDetentIndex === 'last' ? -1 : descriptor.options.sheetInitialDetentIndex
      const element = descriptor.render()
      const androidBackTransition = descriptor.options.androidBackTransition ?? defaultBackTransition
@@ -544,7 +2189,7 @@ index af85a3259746e4daf4203f4604b1dd98328448df..b2bb6085af086131fee41c06e8dfb052
      return (
        <StackScreen
          key={route.key}
-@@ -60,7 +85,9 @@ function StackNavigator(props: NavigatorProps) {
+@@ -60,7 +87,9 @@ function StackNavigator(props: NavigatorProps) {
          headerShown={headerShown}
          headerTintColor={descriptor.options.headerTintColor}
          presentation={presentation}
@@ -555,7 +2200,15 @@ index af85a3259746e4daf4203f4604b1dd98328448df..b2bb6085af086131fee41c06e8dfb052
          androidBackTransition={androidBackTransition}
          sharedElementId={descriptor.options.sharedElementId}
          sheetAllowedDetents={sheetAllowedDetents}
-@@ -75,8 +102,6 @@ function StackNavigator(props: NavigatorProps) {
+@@ -70,13 +99,14 @@ function StackNavigator(props: NavigatorProps) {
+         tabBarImage={undefined}
+         tabBarSFSymbol={undefined}
+         tabBarBadge={undefined}
++        headerLeft={headerLeft?.(itemProps)}
++        headerRight={headerRight?.(itemProps)}
++        headerTitle={typeof headerTitle === 'function' ? headerTitle({ ...itemProps, children: title }) : undefined}
+       >
+         {element}
        </StackScreen>
      )
    })
@@ -565,7 +2218,7 @@ index af85a3259746e4daf4203f4604b1dd98328448df..b2bb6085af086131fee41c06e8dfb052
  
  type StackTypeBag<ParamList extends ParamListBase> = {
 diff --git a/src/index.ts b/src/index.ts
-index 7172c64a884fa4a2a4fc9e09fa18da6716f00a50..bc64a5d84c7a8f2fd10e6defbd47e8713c797c0e 100644
+index 7172c64a884fa4a2a4fc9e09fa18da6716f00a50..f404646687941aed2583aacf52a147d57f2a4051 100644
 --- a/src/index.ts
 +++ b/src/index.ts
 @@ -1,4 +1,4 @@
@@ -574,6 +2227,43 @@ index 7172c64a884fa4a2a4fc9e09fa18da6716f00a50..bc64a5d84c7a8f2fd10e6defbd47e871
  export { createBottomTabNavigator } from './createBottomTabNavigator'
  export { createSplitNavigator } from './createSplitNavigator'
  export { createStackNavigator } from './createStackNavigator'
+@@ -13,7 +13,7 @@ export {
+ export { SharedElement, type SharedElementProps } from './SharedElement'
+ export type { SplitNavigationOptions } from './SplitNavigationOptions'
+ export type { SplitNavigationProp } from './SplitNavigationProp'
+-export type { StackNavigationOptions } from './StackNavigationOptions'
++export type { HeaderItemProps, StackNavigationOptions } from './StackNavigationOptions'
+ export type { StackNavigationProp } from './StackNavigationProp'
+ export type { ScreenPresentation, TabBarImage } from './specs/NavigationScreen.nitro'
+ export type { SplitBehavior, SplitDisplayMode } from './specs/NavigationSplit.nitro'
+diff --git a/src/specs/NavigationHeaderItem.nitro.ts b/src/specs/NavigationHeaderItem.nitro.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..001f63e09731c60b807c3bb62df2777d1d5c527e
+--- /dev/null
++++ b/src/specs/NavigationHeaderItem.nitro.ts
+@@ -0,0 +1,22 @@
++import { Android, iOS } from 'nitro-core'
++import type { View } from 'nitro-ui-renderer/hybrids'
++
++export * from '#nitro/NavigationHeaderItem'
++
++/** Where a header item shows in its screen's navigation bar. */
++export type HeaderItemPlacement = 'left' | 'right' | 'title'
++
++/** A view shown in the navigation bar of the screen that renders it, sized by its content. */
++@Android({
++  language: 'kotlin',
++  implementation: { className: 'HybridNavigationHeaderItem' },
++})
++@iOS({
++  language: 'swift',
++  implementation: { className: 'HybridNavigationHeaderItem' },
++})
++export declare class NavigationHeaderItem extends View {
++  public constructor()
++  /** Where in the navigation bar this view shows. */
++  placement: HeaderItemPlacement
++}
 diff --git a/src/specs/NavigationScreen.nitro.ts b/src/specs/NavigationScreen.nitro.ts
 index a159b886476e7025df44a3a4501dd12d22fc0fbb..6e94af9930a0ebd9fa82ba141b589294e964b427 100644
 --- a/src/specs/NavigationScreen.nitro.ts

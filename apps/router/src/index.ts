@@ -18,6 +18,7 @@ export {
   useSearch,
 } from "./router/hooks";
 export { useSelector } from "./router/useSelector";
+export { useScreenOptions } from "./native/screenOptions";
 export { Link } from "./router/Link";
 export type { LinkProps } from "./router/Link";
 export { Matches, Outlet } from "./router/Matches";
@@ -26,6 +27,7 @@ export type {
   ErrorRouteComponent,
   NativeRouteEvents,
   NavigatorKind,
+  NavigatorScreenOptions,
   NotFoundRouteComponent,
   Presentation,
   RouteComponent,

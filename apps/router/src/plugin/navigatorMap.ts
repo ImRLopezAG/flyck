@@ -44,12 +44,31 @@ export function readNavigator(file: string, code = readFileSync(file, "utf8")): 
   return undefined;
 }
 
-/** The navigator map for every route file the generator found. */
+/** The nearest route id above `routeId` among `ids`. */
+function parentOf(routeId: string, ids: ReadonlySet<string>) {
+  let current = routeId;
+  while (current.includes("/")) {
+    current = current.slice(0, current.lastIndexOf("/"));
+    if (ids.has(current)) return current;
+  }
+  return undefined;
+}
+
+/**
+ * The navigator map for every route file the generator found. A tab without its own
+ * `navigator` shows its screens in a stack, so it is recorded as one.
+ */
 export function navigatorMap(routesByFile: Map<string, { routeId: string }>): NavigatorMap {
   const map: NavigatorMap = new Map();
   for (const [file, { routeId }] of routesByFile) {
     const navigator = readNavigator(file);
     if (navigator !== undefined) map.set(routeId, navigator);
+  }
+  const ids = new Set([...routesByFile.values()].map(({ routeId }) => routeId));
+  for (const id of ids) {
+    if (map.has(id)) continue;
+    const parent = parentOf(id, ids);
+    if (parent !== undefined && map.get(parent) === "tabs") map.set(id, "stack");
   }
   return map;
 }

@@ -1,4 +1,11 @@
-import type { UseNavigateResult } from "@tanstack/router-core";
+import type {
+  AnyContext,
+  AnyRoute,
+  ResolveAllParamsFromParent,
+  ResolveLoaderData,
+  UseNavigateResult,
+} from "@tanstack/router-core";
+import type { SplitNavigationOptions, StackNavigationOptions, TabNavigationOptions } from "nitro-ui-navigation";
 import type { ComponentType, ReactNode } from "react";
 import type { AnyMiddleware } from "../middleware/createMiddleware";
 import type { RouteLink } from "./Link";
@@ -19,6 +26,56 @@ export type Presentation = "card" | "modal" | "sheet";
 
 /** Screen option values, named as in React Navigation. Typed per navigator by the generated route map. */
 export type ScreenOptions = Record<string, unknown>;
+
+/** The screen options each navigator accepts for its screens. */
+export interface NavigatorScreenOptions {
+  stack: StackNavigationOptions;
+  tabs: TabNavigationOptions;
+  split: SplitNavigationOptions;
+}
+
+/** The navigator a route's screen shows in: the nearest layout above it with one, else `__root`'s stack. */
+export type ParentNavigator<TParentRoute> = TParentRoute extends {
+  types: { id: infer TId; parentRoute: infer TGrandparent };
+}
+  ? TId extends keyof RouteNavigators
+    ? RouteNavigators[TId]
+    : TId extends "__root__"
+      ? "stack"
+      : ParentNavigator<TGrandparent>
+  : "stack";
+
+/** A route id without its last segment: `/_tabs/a/$id` becomes `/_tabs/a`. */
+type ParentId<TId extends string> = TId extends `${infer THead}/${infer TTail}`
+  ? TTail extends `${string}/${string}`
+    ? `${THead}/${ParentId<TTail>}`
+    : THead
+  : "";
+
+/** The navigator of the nearest layout above a route id, else `__root`'s stack. */
+export type NavigatorAboveId<TId extends string> =
+  ParentId<TId> extends infer TParent extends string
+    ? TParent extends ""
+      ? RouteNavigators extends { __root__: infer TRoot }
+        ? TRoot
+        : "stack"
+      : TParent extends keyof RouteNavigators
+        ? RouteNavigators[TParent]
+        : NavigatorAboveId<TParent>
+    : "stack";
+
+/** A route's own navigator, whose screens its `screenOptions` apply to. */
+export type OwnNavigator<TId> = TId extends keyof RouteNavigators ? RouteNavigators[TId] : "stack";
+
+/** What a `screen` function receives. `loaderData` is undefined while a pushed screen is pending. */
+export interface ScreenOptionsArgs<TParams, TLoaderData> {
+  params: TParams;
+  loaderData: TLoaderData | undefined;
+}
+
+export type RouteScreenOptions<TNavigator extends keyof NavigatorScreenOptions, TParams, TLoaderData> =
+  | NavigatorScreenOptions[TNavigator]
+  | ((args: ScreenOptionsArgs<TParams, TLoaderData>) => NavigatorScreenOptions[TNavigator]);
 
 export type RouteComponent = ComponentType;
 export type ErrorRouteComponent = ComponentType<{ error: unknown; reset: () => void }>;
@@ -50,12 +107,38 @@ declare module "@tanstack/router-core" {
     /** Makes this route a layout whose children render in a native stack, tab bar or split view. */
     navigator?: NavigatorKind;
     presentation?: Presentation;
-    /** Options for this route's own screen in its parent navigator. */
-    screen?: ScreenOptions;
-    /** Defaults for every child screen of this layout. */
-    screenOptions?: ScreenOptions;
     /** Middleware that runs before `beforeLoad` on every navigation into this route and its children. */
     middleware?: readonly AnyMiddleware[];
+  }
+
+  export interface FilebaseRouteOptionsInterface<
+    TRegister,
+    TParentRoute extends AnyRoute = AnyRoute,
+    TId extends string = string,
+    TPath extends string = string,
+    TSearchValidator = undefined,
+    TParams = {},
+    TLoaderDeps extends Record<string, any> = {},
+    TLoaderFn = undefined,
+    TRouterContext = {},
+    TRouteContextFn = AnyContext,
+    TBeforeLoadFn = AnyContext,
+    TRemountDepsFn = AnyContext,
+    TSSR = unknown,
+    TServerMiddlewares = unknown,
+    THandlers = undefined,
+  > {
+    /**
+     * Options for this route's own screen in its parent navigator: an object, or a function of
+     * the route's params and loader data. Typed for that navigator.
+     */
+    screen?: RouteScreenOptions<
+      ParentNavigator<TParentRoute>,
+      ResolveAllParamsFromParent<TParentRoute, TParams>,
+      ResolveLoaderData<TLoaderFn>
+    >;
+    /** Defaults for every child screen of this layout, typed for its own navigator. */
+    screenOptions?: NavigatorScreenOptions[OwnNavigator<TId>];
   }
 
   export interface RootRouteOptionsExtensions {
@@ -71,6 +154,8 @@ declare module "@tanstack/router-core" {
     useLoaderData: UseLoaderDataRoute<TId>;
     useNavigate: () => UseNavigateResult<TFullPath>;
     Link: RouteLink<TFullPath>;
+    /** Sets this screen's options from component state, over the layout's and the route's. */
+    useScreenOptions: (options: NavigatorScreenOptions[NavigatorAboveId<TId & string>]) => void;
   }
 
   export interface RouterOptionsExtensions {
