@@ -1,0 +1,113 @@
+diff --git a/lib/commonjs/internal/ioProcessor.js b/lib/commonjs/internal/ioProcessor.js
+index 232f07de1d00f38e3822cd4f1b0678646c7bda39..3b5d293a055d076e6236a693bb4882c671603a1e 100644
+--- a/lib/commonjs/internal/ioProcessor.js
++++ b/lib/commonjs/internal/ioProcessor.js
+@@ -6,6 +6,7 @@ Object.defineProperty(exports, "__esModule", {
+ exports.drainSyncIo = drainSyncIo;
+ exports.processIoItem = processIoItem;
+ exports.setFileSystemImpl = setFileSystemImpl;
++exports.setHttpImpl = setHttpImpl;
+ /**
+  * IO Processor
+  *
+@@ -24,6 +25,11 @@ exports.setFileSystemImpl = setFileSystemImpl;
+  * IO context contains auth and URL information for HTTP requests
+  */
+ 
++let httpImpl;
++function setHttpImpl(implementation) {
++  httpImpl = implementation;
++}
++
+ // Allow users to optionally override file system implementation
+ let fsReadFileOverride = null;
+ let fsWriteFileOverride = null;
+@@ -189,7 +195,7 @@ async function processHttpRequest(item, context) {
+   // Make the HTTP request
+   let response;
+   try {
+-    response = await fetch(fullUrl, options);
++    response = await (httpImpl ?? fetch)(fullUrl, options);
+   } catch (e) {
+     // Detailed error logging
+     const errorDetails = {
+diff --git a/lib/module/internal/ioProcessor.js b/lib/module/internal/ioProcessor.js
+index 14e49de4feb3954ce315cb1dbcfd38aa8d62ebbe..6642ace0f988087ff487fefc11d78a4796a47969 100644
+--- a/lib/module/internal/ioProcessor.js
++++ b/lib/module/internal/ioProcessor.js
+@@ -18,6 +18,11 @@
+  * IO context contains auth and URL information for HTTP requests
+  */
+ 
++let httpImpl;
++export function setHttpImpl(implementation) {
++  httpImpl = implementation;
++}
++
+ // Allow users to optionally override file system implementation
+ let fsReadFileOverride = null;
+ let fsWriteFileOverride = null;
+@@ -183,7 +188,7 @@ async function processHttpRequest(item, context) {
+   // Make the HTTP request
+   let response;
+   try {
+-    response = await fetch(fullUrl, options);
++    response = await (httpImpl ?? fetch)(fullUrl, options);
+   } catch (e) {
+     // Detailed error logging
+     const errorDetails = {
+diff --git a/lib/typescript/internal/ioProcessor.d.ts b/lib/typescript/internal/ioProcessor.d.ts
+index 0ef28c6245d1738a916fc27c55136600bb49da58..18f63f2773699202aeeb0d40412ccfbf9bc8ad55 100644
+--- a/lib/typescript/internal/ioProcessor.d.ts
++++ b/lib/typescript/internal/ioProcessor.d.ts
+@@ -1,3 +1,10 @@
++/** HTTP transport used only by Turso sync IO. Defaults to the runtime fetch. */
++export type HttpImplementation = (url: string, options: {
++  method: string;
++  headers: Record<string, string>;
++  body?: ArrayBuffer;
++}) => Promise<{ status: number; arrayBuffer(): Promise<ArrayBuffer> }>;
++export declare function setHttpImpl(implementation: HttpImplementation): void;
+ /**
+  * IO Processor
+  *
+diff --git a/src/internal/ioProcessor.ts b/src/internal/ioProcessor.ts
+index d0dce268b303a77b0bcea169c7320f6c6890cd8f..69f89b7caf06474642adbce3c51c7ee0e9e85194 100644
+--- a/src/internal/ioProcessor.ts
++++ b/src/internal/ioProcessor.ts
+@@ -24,6 +24,17 @@ export interface IoContext {
+   baseUrl?: string | (() => string | null);
+ }
+ 
++/** HTTP transport used only by Turso sync IO. Defaults to the runtime fetch. */
++export type HttpImplementation = (url: string, options: {
++  method: string;
++  headers: Record<string, string>;
++  body?: ArrayBuffer;
++}) => Promise<{ status: number; arrayBuffer(): Promise<ArrayBuffer> }>;
++let httpImpl: HttpImplementation | undefined;
++export function setHttpImpl(implementation: HttpImplementation): void {
++  httpImpl = implementation;
++}
++
+ // Allow users to optionally override file system implementation
+ let fsReadFileOverride: ((path: string) => Promise<Uint8Array>) | null = null;
+ let fsWriteFileOverride: ((path: string, data: Uint8Array) => Promise<void>) | null = null;
+@@ -179,7 +190,7 @@ async function processHttpRequest(item: NativeSyncIoItem, context: IoContext): P
+   }
+ 
+   // Build fetch options
+-  const options: RequestInit = {
++  const options: Parameters<HttpImplementation>[1] = {
+     method: request.method,
+     headers: { ...request.headers },
+   };
+@@ -198,7 +209,7 @@ async function processHttpRequest(item: NativeSyncIoItem, context: IoContext): P
+   // Make the HTTP request
+   let response;
+   try {
+-    response = await fetch(fullUrl, options);
++    response = await (httpImpl ?? fetch)(fullUrl, options);
+   } catch (e) {
+     // Detailed error logging
+     const errorDetails = {

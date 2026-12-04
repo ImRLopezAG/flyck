@@ -22,6 +22,7 @@ export function SplashOverlay({
   splash,
   router,
   onFirstFrame,
+  onHidden,
   reduceMotion = false,
 }: {
   splash: SplashConfig;
@@ -30,9 +31,17 @@ export function SplashOverlay({
   reduceMotion?: boolean;
   /** Hides the native launch layer. */
   onFirstFrame: () => void;
+  /** Called once, after the fade commits and the overlay no longer covers the content. */
+  onHidden?: () => void;
 }) {
   const dark = useColorScheme() === "dark";
   const [opacity, setOpacity] = useState(1);
+  const notifiedHidden = useRef(false);
+  useEffect(() => {
+    if (opacity !== 0 || notifiedHidden.current) return;
+    notifiedHidden.current = true;
+    onHidden?.();
+  }, [opacity, onHidden]);
   const [Video, setVideo] = useState<ComponentType<SplashVideoProps> | null>(null);
   const fadeTimer = useRef<ReturnType<typeof setInterval>>(undefined);
   const [latch] = useState(() =>

@@ -33,6 +33,7 @@
     "nitro-ui-harness@0.3.0": "patches/nitro-ui-harness@0.3.0.patch",
     "nitro-ui-renderer@0.3.0": "patches/nitro-ui-renderer@0.3.0.patch",
     "nitro-ui-runtime@0.3.0": "patches/nitro-ui-runtime@0.3.0.patch",
-    "gettext-parser@10.0.0": "patches/gettext-parser@10.0.0.patch"
+    "gettext-parser@10.0.0": "patches/gettext-parser@10.0.0.patch",
+    "@tursodatabase/sync-react-native@0.8.4": "patches/@tursodatabase%2Fsync-react-native@0.8.4.patch"
   }
 }

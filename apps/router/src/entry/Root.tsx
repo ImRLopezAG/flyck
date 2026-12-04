@@ -1,5 +1,5 @@
 import { startupMark } from "../router/instrumentation";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { createRenderNavigator } from "../native/navigators";
 import type { AnyNitroRouter } from "../router/createRouter";
 import { NavigatorContext, RouterContext, SlotOutletContext } from "../router/context";
@@ -8,6 +8,7 @@ import { attachSlots, type SlotDefinition } from "../slots/slotRouter";
 import { SplashOverlay, type SplashConfig } from "../splash/SplashOverlay";
 import { View } from "nitro-ui-renderer";
 import { Matches } from "../router/Matches";
+import { firstLoadSettled } from "../splash/firstLoad";
 import { DevtoolsOverlay } from "../devtools/overlay";
 
 const renderSlot = (name: string) => <SlotOutlet name={name} />;
@@ -36,14 +37,28 @@ export function Root({
   /** Whether the system's reduce-motion setting is on, for the splash intro. */
   reduceMotion?: boolean;
 }) {
-  useEffect(() => {
-    startupMark("firstDraw");
-  }, []);
   const [router] = useState(() => {
     const created = getRouter();
     attachSlots(created, slots);
     return created;
   });
+  const [loaded, setLoaded] = useState(false);
+  const [splashHidden, setSplashHidden] = useState(splash === undefined);
+  const marked = useRef(false);
+  useEffect(() => {
+    let active = true;
+    void firstLoadSettled(router).then(() => {
+      if (active) setLoaded(true);
+    });
+    return () => {
+      active = false;
+    };
+  }, [router]);
+  useEffect(() => {
+    if (!loaded || !splashHidden || marked.current) return;
+    marked.current = true;
+    startupMark("firstDraw");
+  }, [loaded, splashHidden]);
   const [renderNavigator] = useState(() => createRenderNavigator(router));
   return (
     <RouterContext.Provider value={router}>
@@ -60,6 +75,7 @@ export function Root({
                   splash={splash}
                   router={router}
                   onFirstFrame={onSplashReady}
+                  onHidden={() => setSplashHidden(true)}
                   reduceMotion={reduceMotion}
                 />
               )}

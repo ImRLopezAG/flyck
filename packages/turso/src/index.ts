@@ -3,6 +3,7 @@ import { setFileSystemImpl } from "#turso/io";
 import { TursoInstaller } from "./specs/TursoInstaller.nitro";
 
 export { Database };
+export { setHttpImpl } from "#turso/io";
 export type { DatabaseOpts, BindParams, Row, SQLiteValue } from "@tursodatabase/sync-react-native/lib/typescript/types";
 
 /** Installs Turso into this runtime, without loading React Native's entry point. */
