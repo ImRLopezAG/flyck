@@ -1,36 +1,11 @@
-import type { RouterHistory } from "@tanstack/history";
-import { RouterCore, type AnyRoute } from "@tanstack/router-core";
-import { batch, createAtom } from "@tanstack/store";
+import type { AnyRouter } from "@tanstack/router-core";
 import type { OutletTree } from "../history/outletHistory";
-
-/** Nitro UI apps have no web origin; router-core still needs one to resolve hrefs. */
-const APP_ORIGIN = "nitro://app";
-
-export interface RouterCoreOptions {
-  routeTree: AnyRoute;
-  history: RouterHistory;
-  context?: Record<string, unknown>;
-}
-
-export type AnyRouterCore = RouterCore<AnyRoute, "never", false, RouterHistory, Record<string, any>>;
-
-/**
- * Creates a client-mode router. Without `isServer: false` router-core detects a server
- * (no `document`) and `navigate` does nothing; without `origin` it reads `window.origin`.
- */
-export function createRouterCore(options: RouterCoreOptions): AnyRouterCore {
-  return new RouterCore({ ...options, isServer: false, origin: APP_ORIGIN } as never, () => ({
-    createMutableStore: createAtom,
-    createReadonlyStore: createAtom,
-    batch,
-  }));
-}
 
 /**
  * Loads the router on every history change and records each resolved location's matches on
  * the outlet entry that navigation created. Returns a function that disconnects it.
  */
-export function connectRouter(router: AnyRouterCore, tree: OutletTree) {
+export function connectRouter(router: AnyRouter, tree: OutletTree) {
   const stopLoading = router.history.subscribe(router.load);
   const stopCommitting = router.subscribe("onResolved", ({ toLocation }) => {
     const key = toLocation.state.__TSR_key;
@@ -47,7 +22,7 @@ export function connectRouter(router: AnyRouterCore, tree: OutletTree) {
  * Keeps a slot router in step with its parent: the slot's location takes the parent's path
  * params for the layouts they share, and invalidating the parent reloads the slot.
  */
-export function linkSlotRouter(parent: AnyRouterCore, slot: AnyRouterCore) {
+export function linkSlotRouter(parent: AnyRouter, slot: AnyRouter) {
   const invalidateParent = parent.invalidate;
   parent.invalidate = (options) => {
     const done = invalidateParent(options);

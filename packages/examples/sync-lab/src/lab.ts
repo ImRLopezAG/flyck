@@ -1,13 +1,5 @@
-import {
-  connectRouter,
-  createOutletTree,
-  createRouterCore,
-  linkSlotRouter,
-  missingRuntimeGlobals,
-  type OutletEntry,
-} from "nitro-router";
-// After nitro-router, which defines the symbols router-core needs when it loads.
-import { BaseRootRoute, BaseRoute, redirect } from "@tanstack/router-core";
+import { createRootRoute, createRoute, createRouter, redirect } from "nitro-router";
+import { createOutletTree, linkSlotRouter, missingRuntimeGlobals, type OutletEntry } from "nitro-router/internal";
 
 // A hand-written route tree: a `$space` layout whose middleware puts the space in the
 // context, two tabs that are each a list and a detail, and a `player` slot under the same layout.
@@ -25,8 +17,8 @@ export const tree = createOutletTree({
 });
 
 function spaceLayout() {
-  const root = new BaseRootRoute({});
-  const space = new BaseRoute({
+  const root = createRootRoute();
+  const space = createRoute({
     getParentRoute: () => root,
     path: "s/$space",
     beforeLoad: ({ params }: { params: { space: string } }) => ({ space: params.space }),
@@ -36,7 +28,7 @@ function spaceLayout() {
 
 const main = spaceLayout();
 // `a/locked` always redirects, so the screen it would show must never appear.
-const locked = new BaseRoute({
+const locked = createRoute({
   getParentRoute: () => main.space,
   path: "a/locked",
   beforeLoad: ({ params }: { params: { space: string } }) => {
@@ -45,27 +37,24 @@ const locked = new BaseRoute({
 } as never);
 main.root.addChildren([
   main.space.addChildren([
-    ...["a", "a/$id", "b", "b/$id"].map((path) => new BaseRoute({ getParentRoute: () => main.space, path } as never)),
+    ...["a", "a/$id", "b", "b/$id"].map((path) => createRoute({ getParentRoute: () => main.space, path } as never)),
     locked,
   ]),
 ]);
-export const router = createRouterCore({ routeTree: main.root, history: tree.history() });
+export const router = createRouter({ routeTree: main.root, outlets: tree });
 
 const slot = spaceLayout();
-const player = ["player", "player/queue"].map(
-  (path) =>
-    new BaseRoute({
-      getParentRoute: () => slot.space,
-      path,
-      loader: ({ params, context }: { params: { space: string }; context: { space: string } }) =>
-        `${params.space}/${context.space}`,
-    } as never),
+const player = ["player", "player/queue"].map((path) =>
+  createRoute({
+    getParentRoute: () => slot.space,
+    path,
+    loader: ({ params, context }: { params: { space: string }; context: { space: string } }) =>
+      `${params.space}/${context.space}`,
+  } as never),
 );
 slot.root.addChildren([slot.space.addChildren(player)]);
-export const playerRouter = createRouterCore({ routeTree: slot.root, history: tree.history({ slot: "player" }) });
+export const playerRouter = createRouter({ routeTree: slot.root, outlets: tree, slot: "player" });
 
-connectRouter(router, tree);
-connectRouter(playerRouter, tree);
 linkSlotRouter(router, playerRouter);
 
 export function findEntry(nativeKey: string | undefined): OutletEntry | undefined {

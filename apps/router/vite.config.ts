@@ -5,7 +5,7 @@ export default defineConfig({
     tsconfig: "tsconfig.build.json",
     outExtensions: () => ({ js: ".js", dts: ".d.ts" }),
     report: false,
-    entry: ["src/polyfills.ts", "src/index.ts", "src/plugin/index.ts", "src/entry/index.tsx"],
+    entry: ["src/polyfills.ts", "src/index.ts", "src/internal.ts", "src/plugin/index.ts", "src/entry/index.tsx"],
     root: "src",
     unbundle: false,
     format: "esm",
@@ -17,7 +17,11 @@ export default defineConfig({
   },
   test: {
     // Tests run under Node's export conditions, which select router-core's server build.
-    alias: { "@tanstack/router-core/isServer": "@tanstack/router-core/dist/esm/isServer/client.js" },
+    alias: {
+      "@tanstack/router-core/isServer": "@tanstack/router-core/dist/esm/isServer/client.js",
+      // Nitro UI's renderer needs the native runtime; unit tests render through a plain stand-in.
+      "nitro-ui-renderer": new URL("test/stubs/nitro-ui-renderer.tsx", import.meta.url).pathname,
+    },
     include: ["src/**/*.test.{ts,tsx}", "test/**/*.test.{ts,tsx}"],
     typecheck: { enabled: true, include: ["test/types/**/*.test-d.ts"] },
   },

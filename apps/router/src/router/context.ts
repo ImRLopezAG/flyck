@@ -1,0 +1,17 @@
+import type { AnyRouteMatch, AnyRouter } from "@tanstack/router-core";
+import { createContext } from "react";
+
+export const RouterContext = createContext<AnyRouter | null>(null);
+
+/**
+ * The matches a screen renders from, and which of them the current subtree belongs to.
+ * A screen passes the matches its history entry committed, so a blurred screen keeps showing
+ * what it showed when it was on top. Without `matches` the router's current matches are used.
+ */
+export interface MatchScope {
+  matches?: readonly AnyRouteMatch[] | undefined;
+  /** The route id of the nearest match, or undefined for the leaf. */
+  routeId?: string | undefined;
+}
+
+export const MatchContext = createContext<MatchScope>({});

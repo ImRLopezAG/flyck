@@ -1,0 +1,10 @@
+// Unstable internals for the sync regression lab; not part of the public API.
+import "./polyfills";
+
+export { polyfilled } from "./polyfills";
+export { RouterContext, MatchContext } from "./router/context";
+export { createOutletTree } from "./history/outletHistory";
+export type { OutletEntry, OutletTree, OutletTreeOptions, OutletTreeSnapshot } from "./history/outletHistory";
+export { createReconciler, NATIVE_KEY_PARAM, nativeKeyOf, SCREEN_ROUTE, visibleNativeKeys } from "./native/reconciler";
+export type { NativeAction, NativeLayout, NativeState, Reconciler } from "./native/reconciler";
+export { linkSlotRouter, missingRuntimeGlobals } from "./router/runtime";

@@ -1,0 +1,309 @@
+import {
+  BaseRootRoute,
+  BaseRoute,
+  type AnyContext,
+  type AnyRoute,
+  type UseNavigateResult,
+  type Register,
+  type ResolveFullPath,
+  type ResolveId,
+  type ResolveParams,
+  type RootRouteOptions,
+  type RouteConstraints,
+  type RouteOptions,
+} from "@tanstack/router-core";
+import { createElement } from "react";
+import {
+  useLoaderData,
+  useLoaderDeps,
+  useMatch,
+  useNavigate,
+  useParams,
+  useRouteContext,
+  useSearch,
+  type UseLoaderDataRoute,
+  type UseLoaderDepsRoute,
+  type UseMatchRoute,
+  type UseParamsRoute,
+  type UseRouteContextRoute,
+  type UseSearchRoute,
+} from "./hooks";
+import { Link, type RouteLink } from "./Link";
+import "./augment";
+
+/** Hooks and `Link` bound to one route, shared by `Route` and `RootRoute`. */
+function bindRouteApi(route: { id: string; fullPath: string }) {
+  const from = () => ({ from: route.id }) as never;
+  return {
+    useMatch: ((options) => useMatch(Object.assign({}, options, from()))) as UseMatchRoute<string>,
+    useRouteContext: ((options) => useRouteContext(Object.assign({}, options, from()))) as UseRouteContextRoute<string>,
+    useSearch: ((options) => useSearch(Object.assign({}, options, from()))) as UseSearchRoute<string>,
+    useParams: ((options) => useParams(Object.assign({}, options, from()))) as UseParamsRoute<string>,
+    useLoaderDeps: ((options) => useLoaderDeps(Object.assign({}, options, from()))) as UseLoaderDepsRoute<string>,
+    useLoaderData: ((options) => useLoaderData(Object.assign({}, options, from()))) as UseLoaderDataRoute<string>,
+    useNavigate: () => useNavigate({ from: route.fullPath }),
+    Link: (props: object) => createElement(Link as never, { from: route.fullPath, ...props }),
+  };
+}
+
+export class Route<
+  in out TRegister = unknown,
+  in out TParentRoute extends RouteConstraints["TParentRoute"] = AnyRoute,
+  in out TPath extends RouteConstraints["TPath"] = "/",
+  in out TFullPath extends RouteConstraints["TFullPath"] = ResolveFullPath<TParentRoute, TPath>,
+  in out TCustomId extends RouteConstraints["TCustomId"] = string,
+  in out TId extends RouteConstraints["TId"] = ResolveId<TParentRoute, TCustomId, TPath>,
+  in out TSearchValidator = undefined,
+  in out TParams = ResolveParams<TPath>,
+  in out TRouterContext = AnyContext,
+  in out TRouteContextFn = AnyContext,
+  in out TBeforeLoadFn = AnyContext,
+  in out TLoaderDeps extends Record<string, any> = {},
+  in out TLoaderFn = undefined,
+  in out TChildren = unknown,
+  in out TFileRouteTypes = unknown,
+  in out TSSR = unknown,
+  in out TServerMiddlewares = unknown,
+  in out THandlers = undefined,
+> extends BaseRoute<
+  TRegister,
+  TParentRoute,
+  TPath,
+  TFullPath,
+  TCustomId,
+  TId,
+  TSearchValidator,
+  TParams,
+  TRouterContext,
+  TRouteContextFn,
+  TBeforeLoadFn,
+  TLoaderDeps,
+  TLoaderFn,
+  TChildren,
+  TFileRouteTypes,
+  TSSR,
+  TServerMiddlewares,
+  THandlers
+> {
+  declare useMatch: UseMatchRoute<TId>;
+  declare useRouteContext: UseRouteContextRoute<TId>;
+  declare useSearch: UseSearchRoute<TId>;
+  declare useParams: UseParamsRoute<TId>;
+  declare useLoaderDeps: UseLoaderDepsRoute<TId>;
+  declare useLoaderData: UseLoaderDataRoute<TId>;
+  declare useNavigate: () => UseNavigateResult<TFullPath>;
+  declare Link: RouteLink<TFullPath>;
+
+  constructor(
+    options?: RouteOptions<
+      TRegister,
+      TParentRoute,
+      TId,
+      TCustomId,
+      TFullPath,
+      TPath,
+      TSearchValidator,
+      TParams,
+      TLoaderDeps,
+      TLoaderFn,
+      TRouterContext,
+      TRouteContextFn,
+      TBeforeLoadFn,
+      TSSR,
+      TServerMiddlewares,
+      THandlers
+    >,
+  ) {
+    super(options);
+    Object.assign(this, bindRouteApi(this as never));
+  }
+}
+
+export function createRoute<
+  TRegister = unknown,
+  TParentRoute extends RouteConstraints["TParentRoute"] = AnyRoute,
+  TPath extends RouteConstraints["TPath"] = "/",
+  TFullPath extends RouteConstraints["TFullPath"] = ResolveFullPath<TParentRoute, TPath>,
+  TCustomId extends RouteConstraints["TCustomId"] = string,
+  TId extends RouteConstraints["TId"] = ResolveId<TParentRoute, TCustomId, TPath>,
+  TSearchValidator = undefined,
+  TParams = ResolveParams<TPath>,
+  TRouteContextFn = AnyContext,
+  TBeforeLoadFn = AnyContext,
+  TLoaderDeps extends Record<string, any> = {},
+  TLoaderFn = undefined,
+  TChildren = unknown,
+  TSSR = unknown,
+  const TServerMiddlewares = unknown,
+>(
+  options: RouteOptions<
+    TRegister,
+    TParentRoute,
+    TId,
+    TCustomId,
+    TFullPath,
+    TPath,
+    TSearchValidator,
+    TParams,
+    TLoaderDeps,
+    TLoaderFn,
+    AnyContext,
+    TRouteContextFn,
+    TBeforeLoadFn,
+    TSSR,
+    TServerMiddlewares
+  >,
+) {
+  return new Route<
+    TRegister,
+    TParentRoute,
+    TPath,
+    TFullPath,
+    TCustomId,
+    TId,
+    TSearchValidator,
+    TParams,
+    AnyContext,
+    TRouteContextFn,
+    TBeforeLoadFn,
+    TLoaderDeps,
+    TLoaderFn,
+    TChildren,
+    unknown,
+    TSSR,
+    TServerMiddlewares
+  >(options);
+}
+
+export class RootRoute<
+  in out TRegister = unknown,
+  in out TSearchValidator = undefined,
+  in out TRouterContext = {},
+  in out TRouteContextFn = AnyContext,
+  in out TBeforeLoadFn = AnyContext,
+  in out TLoaderDeps extends Record<string, any> = {},
+  in out TLoaderFn = undefined,
+  in out TChildren = unknown,
+  in out TFileRouteTypes = unknown,
+  in out TSSR = unknown,
+  in out TServerMiddlewares = unknown,
+  in out THandlers = undefined,
+> extends BaseRootRoute<
+  TRegister,
+  TSearchValidator,
+  TRouterContext,
+  TRouteContextFn,
+  TBeforeLoadFn,
+  TLoaderDeps,
+  TLoaderFn,
+  TChildren,
+  TFileRouteTypes,
+  TSSR,
+  TServerMiddlewares,
+  THandlers
+> {
+  declare useMatch: UseMatchRoute<"__root__">;
+  declare useRouteContext: UseRouteContextRoute<"__root__">;
+  declare useSearch: UseSearchRoute<"__root__">;
+  declare useParams: UseParamsRoute<"__root__">;
+  declare useLoaderDeps: UseLoaderDepsRoute<"__root__">;
+  declare useLoaderData: UseLoaderDataRoute<"__root__">;
+  declare useNavigate: () => UseNavigateResult<"/">;
+  declare Link: RouteLink<"/">;
+
+  constructor(
+    options?: RootRouteOptions<
+      TRegister,
+      TSearchValidator,
+      TRouterContext,
+      TRouteContextFn,
+      TBeforeLoadFn,
+      TLoaderDeps,
+      TLoaderFn,
+      TSSR,
+      TServerMiddlewares,
+      THandlers
+    >,
+  ) {
+    super(options);
+    Object.assign(this, bindRouteApi(this as never));
+  }
+}
+
+export function createRootRoute<
+  TRegister = Register,
+  TSearchValidator = undefined,
+  TRouterContext = {},
+  TRouteContextFn = AnyContext,
+  TBeforeLoadFn = AnyContext,
+  TLoaderDeps extends Record<string, any> = {},
+  TLoaderFn = undefined,
+  TSSR = unknown,
+  const TServerMiddlewares = unknown,
+  THandlers = undefined,
+>(
+  options?: RootRouteOptions<
+    TRegister,
+    TSearchValidator,
+    TRouterContext,
+    TRouteContextFn,
+    TBeforeLoadFn,
+    TLoaderDeps,
+    TLoaderFn,
+    TSSR,
+    TServerMiddlewares,
+    THandlers
+  >,
+) {
+  return new RootRoute<
+    TRegister,
+    TSearchValidator,
+    TRouterContext,
+    TRouteContextFn,
+    TBeforeLoadFn,
+    TLoaderDeps,
+    TLoaderFn,
+    unknown,
+    unknown,
+    TSSR,
+    TServerMiddlewares,
+    THandlers
+  >(options);
+}
+
+/** A root route whose router `context` must satisfy `TRouterContext`. */
+export function createRootRouteWithContext<TRouterContext extends {}>() {
+  return <
+    TRegister = Register,
+    TRouteContextFn = AnyContext,
+    TBeforeLoadFn = AnyContext,
+    TSearchValidator = undefined,
+    TLoaderDeps extends Record<string, any> = {},
+    TLoaderFn = undefined,
+    TSSR = unknown,
+    TServerMiddlewares = unknown,
+  >(
+    options?: RootRouteOptions<
+      TRegister,
+      TSearchValidator,
+      TRouterContext,
+      TRouteContextFn,
+      TBeforeLoadFn,
+      TLoaderDeps,
+      TLoaderFn,
+      TSSR,
+      TServerMiddlewares
+    >,
+  ) =>
+    createRootRoute<
+      TRegister,
+      TSearchValidator,
+      TRouterContext,
+      TRouteContextFn,
+      TBeforeLoadFn,
+      TLoaderDeps,
+      TLoaderFn,
+      TSSR,
+      TServerMiddlewares
+    >(options);
+}

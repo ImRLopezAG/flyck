@@ -21,6 +21,10 @@
     "./entry": {
       "types": "./dist/entry/index.d.ts",
       "import": "./dist/entry/index.js"
+    },
+    "./internal": {
+      "types": "./dist/internal.d.ts",
+      "import": "./dist/internal.js"
     }
   },
   "scripts": {
@@ -40,10 +44,12 @@
     "@react-navigation/routers": "7.6.5",
     "@types/node": "24.19.2",
     "@types/react": "19.3.0",
+    "@types/react-dom": "19.2.3",
     "nitro-ui-core": "0.3.0",
     "nitro-ui-navigation": "0.3.0",
     "nitro-ui-renderer": "0.3.0",
     "react": "19.3.0",
+    "react-dom": "19.3.0",
     "typescript": "7.0.2",
     "vite-plus": "1.7.0"
   },

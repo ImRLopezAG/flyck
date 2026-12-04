@@ -1,7 +1,8 @@
-import { BaseRootRoute, BaseRoute } from "@tanstack/router-core";
 import { describe, expect, it, vi } from "vite-plus/test";
 import { createOutletTree } from "../history/outletHistory";
-import { connectRouter, createRouterCore, linkSlotRouter } from "./runtime";
+import { createRouter } from "./createRouter";
+import { createRootRoute, createRoute } from "./route";
+import { linkSlotRouter } from "./runtime";
 
 function createTree() {
   return createOutletTree({
@@ -19,8 +20,8 @@ function createTree() {
 
 /** The layout every route sits under: its middleware adds the space to the context. */
 function spaceLayout() {
-  const root = new BaseRootRoute({});
-  const space = new BaseRoute({
+  const root = createRootRoute();
+  const space = createRoute({
     getParentRoute: () => root,
     path: "s/$space",
     beforeLoad: ({ params }: { params: { space: string } }) => ({ space: params.space }),
@@ -31,29 +32,28 @@ function spaceLayout() {
 function setup() {
   const tree = createTree();
   const main = spaceLayout();
-  const tabRoutes = ["a", "a/$id", "b", "b/$id"].map(
-    (path) => new BaseRoute({ getParentRoute: () => main.space, path } as never),
+  const tabRoutes = ["a", "a/$id", "b", "b/$id"].map((path) =>
+    createRoute({ getParentRoute: () => main.space, path } as never),
   );
   main.root.addChildren([main.space.addChildren(tabRoutes)]);
-  const router = createRouterCore({ routeTree: main.root, history: tree.history() });
+  const router = createRouter({ routeTree: main.root, outlets: tree });
 
   const slot = spaceLayout();
   const playerLoader = vi.fn(({ params, context }: { params: { space: string }; context: { space: string } }) => ({
     param: params.space,
     context: context.space,
   }));
-  const player = new BaseRoute({ getParentRoute: () => slot.space, path: "player", loader: playerLoader } as never);
+  const player = createRoute({ getParentRoute: () => slot.space, path: "player", loader: playerLoader } as never);
   slot.root.addChildren([slot.space.addChildren([player])]);
-  const slotRouter = createRouterCore({ routeTree: slot.root, history: tree.history({ slot: "player" }) });
+  const slotRouter = createRouter({ routeTree: slot.root, outlets: tree, slot: "player" });
   return { tree, router, slotRouter, playerLoader };
 }
 
-const settle = () => new Promise((resolve) => setTimeout(resolve, 10));
+const settle = () => new Promise<void>((resolve) => setTimeout(() => resolve(), 10));
 
 describe("router runtime", () => {
   it("runs in client mode, so navigate commits to the outlet tree", async () => {
     const { tree, router } = setup();
-    connectRouter(router, tree);
     await settle();
     expect(router.isServer).toBe(false);
     await router.navigate({ to: "/s/$space/a/$id", params: { space: "demo", id: "1" } } as never);
@@ -65,9 +65,7 @@ describe("router runtime", () => {
   });
 
   it("a slot loader reads the parent's path param and context, and follows the parent", async () => {
-    const { tree, router, slotRouter, playerLoader } = setup();
-    connectRouter(router, tree);
-    connectRouter(slotRouter, tree);
+    const { router, slotRouter, playerLoader } = setup();
     linkSlotRouter(router, slotRouter);
     await settle();
     expect(slotRouter.state.matches.at(-1)?.loaderData).toEqual({ param: "demo", context: "demo" });
@@ -85,15 +83,13 @@ describe("router runtime", () => {
   });
 
   it("a slot follows the parent back when the parent reverts before the slot's load settles", async () => {
-    const { tree, router, slotRouter, playerLoader } = setup();
+    const { router, slotRouter, playerLoader } = setup();
     let release: () => void = () => {};
     playerLoader.mockImplementation(({ params, context }) => {
       const data = { param: params.space, context: context.space };
       if (params.space !== "other") return data;
       return new Promise((resolve) => (release = () => resolve(data))) as never;
     });
-    connectRouter(router, tree);
-    connectRouter(slotRouter, tree);
     linkSlotRouter(router, slotRouter);
     await settle();
     await router.navigate({ to: "/s/$space/a", params: { space: "other" } } as never);
@@ -107,9 +103,7 @@ describe("router runtime", () => {
   });
 
   it("navigating the slot leaves the main location untouched", async () => {
-    const { tree, router, slotRouter } = setup();
-    connectRouter(router, tree);
-    connectRouter(slotRouter, tree);
+    const { router, slotRouter } = setup();
     await settle();
     slotRouter.history.push("/s/demo/player");
     await settle();

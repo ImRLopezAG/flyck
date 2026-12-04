@@ -1,9 +1,35 @@
-// Prototype surface for the sync-lab app; the public router API replaces it.
 // Must stay the first import: it defines symbols router-core reads when it loads.
-export { polyfilled } from "./polyfills";
-export { createOutletTree } from "./history/outletHistory";
-export type { OutletEntry, OutletTree, OutletTreeOptions, OutletTreeSnapshot } from "./history/outletHistory";
-export { createReconciler, NATIVE_KEY_PARAM, nativeKeyOf, SCREEN_ROUTE, visibleNativeKeys } from "./native/reconciler";
-export type { NativeAction, NativeLayout, NativeState, Reconciler } from "./native/reconciler";
-export { connectRouter, createRouterCore, linkSlotRouter, missingRuntimeGlobals } from "./router/runtime";
-export type { AnyRouterCore } from "./router/runtime";
+import "./polyfills";
+
+export { createRouter, Router } from "./router/createRouter";
+export type { AnyNitroRouter, NitroRouterOptions } from "./router/createRouter";
+export { createFileRoute } from "./router/fileRoute";
+export { createRootRoute, createRootRouteWithContext, createRoute, RootRoute, Route } from "./router/route";
+export {
+  useCanGoBack,
+  useLoaderData,
+  useLoaderDeps,
+  useMatch,
+  useNavigate,
+  useParams,
+  useRouteContext,
+  useRouter,
+  useRouterState,
+  useSearch,
+} from "./router/hooks";
+export { useSelector } from "./router/useSelector";
+export { Link } from "./router/Link";
+export type { LinkProps } from "./router/Link";
+export { Matches, Outlet } from "./router/Matches";
+export { DefaultError, DefaultNotFound, DefaultPending } from "./router/defaults";
+export type {
+  ErrorRouteComponent,
+  NativeRouteEvents,
+  NavigatorKind,
+  NotFoundRouteComponent,
+  Presentation,
+  RouteComponent,
+  ScreenOptions,
+} from "./router/augment";
+export type { Register, RegisteredRouter } from "./router/register";
+export { defer, isNotFound, isRedirect, notFound, redirect } from "@tanstack/router-core";
