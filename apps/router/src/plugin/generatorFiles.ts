@@ -1,16 +1,9 @@
 import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { chmod, chown, readFile, rename, stat, writeFile } from "node:fs/promises";
-import { dirname, join, relative, resolve } from "node:path";
+import { dirname, join, resolve } from "node:path";
 import { Generator, type Config } from "@tanstack/router-generator";
+import { escapeRegExp, posixRelative } from "./paths";
 import { representative, type ScannedRoute } from "./scan";
-
-// Helpers the route tree generator and the slot generator share.
-
-/** `to` relative to `from`, with `/` separators. */
-export const posixRelative = (from: string, to: string) => relative(from, to).split(/[\\/]/).join("/");
-
-/** A route file path without its extension or `.ios`/`.android` suffix. */
-export const withoutExtension = (path: string) => path.replace(/\.[cm]?[jt]sx?$/, "").replace(/\.(ios|android)$/, "");
 
 /**
  * Writes the folder the generator scans: one file per route, with `.ios` and `.android`
@@ -39,7 +32,7 @@ export function syncMirror(mirror: string, routes: readonly ScannedRoute[]) {
 export function importsFromRoutes(treeDirectory: string, mirror: string, routesDirectory: string) {
   const scanned = posixRelative(treeDirectory, mirror);
   const real = posixRelative(treeDirectory, routesDirectory);
-  const prefix = new RegExp(`(["'])(?:\\./)?${scanned.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}/`, "g");
+  const prefix = new RegExp(`(["'])(?:\\./)?${escapeRegExp(scanned)}/`, "g");
   return (code: string) => code.replace(prefix, (_match, quote: string) => `${quote}./${real}/`);
 }
 

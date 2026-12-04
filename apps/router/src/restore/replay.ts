@@ -1,4 +1,4 @@
-import { REDIRECT_STATE } from "../history/outletHistory";
+import { isRedirectState } from "../history/outletHistory";
 import { isNotFound } from "../router/context";
 import type { AnyNitroRouter } from "../router/createRouter";
 import { TABS_HOST, type RestoreSnapshot } from "./snapshot";
@@ -18,7 +18,7 @@ async function replayOutlet(router: AnyNitroRouter, outlet: string, hrefs: reado
     if (index === 0 && router.outlets.snapshot().outlets[outlet]?.[0]?.href === href) continue;
     await router.navigate({ href, state: { source: RESTORE_SOURCE } } as never);
     const location = router.state.location;
-    const redirected = (location.state as unknown as Record<string, unknown>)[REDIRECT_STATE] === true;
+    const redirected = isRedirectState(location.state);
     if (redirected || location.href !== href || router.state.matches.some((match) => isNotFound(match as never))) break;
     pushed++;
   }

@@ -1,15 +1,8 @@
 import { mkdirSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { getConfig } from "@tanstack/router-generator";
-import {
-  generatorFs,
-  importsFromRoutes,
-  posixRelative,
-  quietGenerator,
-  syncMirror,
-  withoutExtension,
-  writeIfChanged,
-} from "./generatorFiles";
+import { generatorFs, importsFromRoutes, quietGenerator, syncMirror, writeIfChanged } from "./generatorFiles";
+import { escapeRegExp, posixRelative, withoutExtension } from "./paths";
 import { rewriteImports } from "./rewriteImports";
 import type { ScannedSlot } from "./scan";
 
@@ -75,10 +68,7 @@ export async function generateSlots(root: string, slots: readonly ScannedSlot[])
     // The stub root stays in the mirror; every other route imports the slot's own files.
     const rewrite = (code: string) =>
       pointAtSlot(rewriteImports(code)).replace(
-        new RegExp(
-          `(["'])\\./${posixRelative(folder, slot.directory).replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}/__root\\1`,
-          "g",
-        ),
+        new RegExp(`(["'])\\./${escapeRegExp(posixRelative(folder, slot.directory))}/__root\\1`, "g"),
         (_match, quote: string) => `${quote}./routes/__root${quote}`,
       );
     const config = getConfig(

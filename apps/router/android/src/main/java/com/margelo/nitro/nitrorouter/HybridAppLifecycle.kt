@@ -42,7 +42,6 @@ internal object AppLifecycleStore {
   }
 }
 
-/** nitro-router's native module: each window's app state. */
 class HybridAppLifecycle : HybridAppLifecycleSpec() {
   override fun connectingWindowId(): String = AppLifecycleStore.connectingWindowId()
 

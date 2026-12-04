@@ -92,7 +92,8 @@ function write(value: PlistValue, depth: number): string {
   if (typeof value === "string") return `${indent}<string>${encode(value)}</string>\n`;
   if (typeof value === "boolean") return `${indent}<${value}/>\n`;
   if (typeof value === "number") {
-    return `${indent}<${Number.isInteger(value) ? "integer" : "real"}>${value}</${Number.isInteger(value) ? "integer" : "real"}>\n`;
+    const tag = Number.isInteger(value) ? "integer" : "real";
+    return `${indent}<${tag}>${value}</${tag}>\n`;
   }
   if (Array.isArray(value)) {
     if (value.length === 0) return `${indent}<array/>\n`;

@@ -1,13 +1,13 @@
 /** Whether a window is in the foreground and taking input, visible but not, or off screen. */
 export type AppState = "active" | "inactive" | "background";
 
-type Listener = (state: AppState, previous: AppState) => void;
+export type AppStateListener = (state: AppState, previous: AppState) => void;
 
 /** A window with no report yet is taken as active: it reports otherwise as soon as it is not. */
 const DEFAULT_STATE: AppState = "active";
 
 const states = new Map<string, AppState>();
-const listeners = new Map<string, Set<Listener>>();
+const listeners = new Map<string, Set<AppStateListener>>();
 let connecting: string | undefined;
 
 /** The id the next router binds to when none is given: the window being created. */
@@ -18,14 +18,13 @@ export function setConnectingWindow(windowId: string | undefined) {
   connecting = windowId;
 }
 
-/** A window's app state. */
 export const appStateOf = (windowId: string) => states.get(windowId) ?? DEFAULT_STATE;
 
 /** Records a window's new app state and tells that window's listeners, only when it changed. */
 export function reportAppState(windowId: string, state: AppState) {
   const previous = appStateOf(windowId);
-  states.set(windowId, state);
   if (previous === state) return;
+  states.set(windowId, state);
   // A copy, so a listener that unsubscribes does not skip the next one.
   for (const listener of Array.from(listeners.get(windowId) ?? [])) {
     try {
@@ -37,12 +36,13 @@ export function reportAppState(windowId: string, state: AppState) {
 }
 
 /** Calls `listener` on each change of a window's app state. Returns a function that stops it. */
-export function subscribeAppState(windowId: string, listener: Listener) {
+export function subscribeAppState(windowId: string, listener: AppStateListener) {
   let set = listeners.get(windowId);
   if (set === undefined) listeners.set(windowId, (set = new Set()));
   set.add(listener);
   return () => {
     set.delete(listener);
+    if (set.size === 0 && listeners.get(windowId) === set) listeners.delete(windowId);
   };
 }
 

@@ -1,5 +1,6 @@
 import { readdirSync } from "node:fs";
-import { join, relative } from "node:path";
+import { join } from "node:path";
+import { posixRelative } from "./paths";
 
 export type Platform = "ios" | "android";
 export const PLATFORMS: readonly Platform[] = ["ios", "android"];
@@ -49,7 +50,7 @@ export function scanRoutes(routesDirectory: string, ignorePrefix: string): Scann
       }
       const extension = entry.name.match(ROUTE_FILE)?.[0];
       if (extension === undefined) continue;
-      const stem = relative(routesDirectory, path).slice(0, -extension.length).split(/[\\/]/).join("/");
+      const stem = posixRelative(routesDirectory, path).slice(0, -extension.length);
       const platform = stem.match(VARIANT)?.[1] as Platform | undefined;
       const key = platform === undefined ? stem : stem.slice(0, -platform.length - 1);
       const route = routes.get(key) ?? { key, extension };
@@ -88,7 +89,7 @@ export function scanSlots(routesDirectory: string, ignorePrefix: string): Scanne
         visit(path);
         continue;
       }
-      const layoutKey = relative(routesDirectory, directory).split(/[\\/]/).join("/");
+      const layoutKey = posixRelative(routesDirectory, directory);
       const all = scanRoutes(path, ignorePrefix);
       const fallback = all.find((route) => route.key === "default");
       slots.push({

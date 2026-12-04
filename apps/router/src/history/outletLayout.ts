@@ -1,6 +1,6 @@
 import { trimPathRight, type AnyRoute } from "@tanstack/router-core";
 import type { NativeLayout } from "../native/reconciler";
-import type { OutletTreeOptions } from "./outletHistory";
+import { pathOf, type OutletTreeOptions } from "./outletHistory";
 
 /** The native container a navigator layout renders, keyed by its route id. */
 export type NavigatorInfo = { kind: "stack" | "split"; outlet: string } | { kind: "tabs"; tabs: string[] };
@@ -119,7 +119,7 @@ export function deriveOutletLayout(routeTree: AnyRoute, initialHref: string): Ou
   const outletOfRoute = (route: RouteLike | undefined) => tabAbove(route) ?? (rootIsTabs ? tabs[0]!.id : ROOT_OUTLET);
 
   function resolve(href: string) {
-    const pathname = href.split(/[?#]/)[0]!;
+    const pathname = pathOf(href)!;
     const best = routeAt(pathname);
     const modal = isModal(best);
     const outlet = modal && !rootIsTabs ? ROOT_OUTLET : outletOfRoute(best);

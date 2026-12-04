@@ -3,7 +3,7 @@ import { dirname, extname, join, resolve } from "node:path";
 import { colorNumber, parseSplash, videoResourceName, type SplashOptions } from "../plugin/splash";
 
 /** One native file `splash` writes: its text, or the source of a copied asset. */
-type Output = { path: string; text: string } | { path: string; copy: string };
+export type Output = { path: string; text: string } | { path: string; copy: string };
 
 const IMAGE = "LaunchScreenImage";
 const BACKGROUND = "LaunchScreenBackground";

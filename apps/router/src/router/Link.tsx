@@ -92,8 +92,9 @@ export function Link<
   }, [router]);
   const mode = props.disabled === true ? false : preloadModeOf(router, props.preload);
   const showPreload = mode === "viewport" || mode === "render";
-  const navigation = navigationOf(props as Record<string, unknown>);
-  const href = showPreload ? router.buildLocation(navigation as never).href : undefined;
+  const href = showPreload
+    ? router.buildLocation(navigationOf(props as Record<string, unknown>) as never).href
+    : undefined;
   useEffect(() => {
     if (href !== undefined) preloadLink(router, navigationOf(latest.current as Record<string, unknown>));
   }, [router, href]);

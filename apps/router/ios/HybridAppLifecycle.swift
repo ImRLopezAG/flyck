@@ -54,7 +54,6 @@ final class AppLifecycleStore {
   }
 }
 
-/// nitro-router's native module: each window's app state.
 final class HybridAppLifecycle: HybridAppLifecycleSpec {
   func connectingWindowId() throws -> String {
     AppLifecycleStore.shared.connectingWindowId()

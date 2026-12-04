@@ -48,9 +48,7 @@ describe("outlet layout from the route tree", () => {
     ]);
     expect(options.resolve("/notes/7")).toEqual({ outlet: "/_tabs/notes", ancestors: [], modal: false });
     expect(options.resolve("/feed?tab=1")).toEqual({ outlet: "/_tabs/feed", ancestors: [], modal: false });
-    // A deep link builds the root stack's index beneath its other screens.
     expect(options.resolve("/settings")).toEqual({ outlet: "main", ancestors: ["/"], modal: false });
-    // A modal declared under a tab names the tab it is presented over.
     expect(options.resolve("/notes/compose")).toEqual({
       outlet: "main",
       ancestors: [],

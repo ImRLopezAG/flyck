@@ -23,7 +23,6 @@ setNavigationStateStore(createNativeNavigationState());
 setQueryFocusManager(focusManager);
 
 Application.registerRoot((scene) => {
-  // The router this window's root creates follows this window's app state.
   nativeAppState?.connectWindow();
   const controller = new ViewController();
   controller.view.setBackgroundColor(0xffffffff);

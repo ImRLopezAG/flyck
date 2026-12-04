@@ -1,11 +1,10 @@
 import { existsSync, readFileSync, realpathSync } from "node:fs";
 import { dirname, isAbsolute, relative, resolve } from "node:path";
 import type { Plugin } from "rolldown";
+import { posixRelative } from "./paths";
 import { readNavigator } from "./navigatorMap";
 import type { RouterPluginOptions } from "./options";
 import { missingPlatforms, PLATFORMS, routeIdOf, type Platform, type ScannedRoute } from "./scan";
-
-const relativeTo = (directory: string, file: string) => relative(directory, file).split(/[\\/]/).join("/");
 
 /**
  * Fails generation for what the route tree cannot express: a one-platform route under
@@ -19,7 +18,7 @@ export function checkPlatformRoutes(
   for (const route of routes) {
     const missing = missingPlatforms(route);
     if (missing.length > 0 && platformRoutes === "error") {
-      const present = relativeTo(routesDirectory, (route.ios ?? route.android)!);
+      const present = posixRelative(routesDirectory, (route.ios ?? route.android)!);
       const fixes = missing.map((platform) => `${route.key}.${platform}${route.extension}`);
       throw new Error(
         `${present} exists on one platform only. Add ${fixes.join(" or ")}, add a shared ` +
@@ -29,7 +28,7 @@ export function checkPlatformRoutes(
     if (route.ios !== undefined && route.android !== undefined) {
       if (readNavigator(route.ios) !== readNavigator(route.android)) {
         throw new Error(
-          `${relativeTo(routesDirectory, route.ios)} and ${relativeTo(routesDirectory, route.android)} ` +
+          `${posixRelative(routesDirectory, route.ios)} and ${posixRelative(routesDirectory, route.android)} ` +
             `must use the same navigator.`,
         );
       }
@@ -63,7 +62,7 @@ export function variantCheckLines(routes: readonly ScannedRoute[], treeDirectory
     used.add(name);
     const names = PLATFORMS.map((platform) => {
       const variable = `${name}${platform === "ios" ? "Ios" : "Android"}Variant`;
-      const path = relativeTo(treeDirectory, route[platform]!).replace(/\.[cm]?[jt]sx?$/, "");
+      const path = posixRelative(treeDirectory, route[platform]!).replace(/\.[cm]?[jt]sx?$/, "");
       imports.push(`import type { Route as ${variable} } from './${path}'`);
       return variable;
     });
@@ -108,7 +107,7 @@ export function platformPlugin(root: string, options: RouterPluginOptions, platf
       const inRoutes = !relative(routesDirectory, target).startsWith("..");
       if (inRoutes && onOtherPlatformOnly(target)) {
         const shared = await this.resolve(target, from, { skipSelf: true });
-        if (shared === null) return `${MISSING_ROUTE}${relativeTo(routesDirectory, target)}`;
+        if (shared === null) return `${MISSING_ROUTE}${posixRelative(routesDirectory, target)}`;
       }
       return null;
     },

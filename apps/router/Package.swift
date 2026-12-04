@@ -17,7 +17,6 @@ let cxxSettings: [CXXSetting] = [
 let swiftSources = ["ios", "\(generated)/apple/swift"]
 let bridgeSources = ["c++", "\(name)-Swift-Cxx-Bridge.cpp", "\(name)Autolinking.cpp"]
 
-// Bare-host integration. Nitrogen generates the bindings; this manifest owns the targets.
 let package = Package(
   name: name,
   platforms: [.iOS(.v16), .macOS(.v13)],

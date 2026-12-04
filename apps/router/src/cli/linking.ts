@@ -2,13 +2,7 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { basename, join } from "node:path";
 import type { LinkingPluginOptions } from "../plugin/linking";
 import { parsePlist, writePlist, type PlistValue } from "./plist";
-import { iosAppFolder } from "./splash";
-
-/** One native file `setup` writes, with its new text. */
-export interface TextOutput {
-  path: string;
-  text: string;
-}
+import { iosAppFolder, type Output } from "./splash";
 
 type Dict = Record<string, PlistValue>;
 
@@ -29,10 +23,14 @@ const ANDROID_BASE = {
 const isDict = (value: PlistValue | undefined): value is Dict =>
   typeof value === "object" && value !== null && !Array.isArray(value) && !("kind" in value && "text" in value);
 
+const isOwnUrlType = (type: PlistValue) => isDict(type) && (type as Dict).CFBundleURLName === URL_TYPE_NAME;
+const isAppLink = (entry: PlistValue): entry is string => typeof entry === "string" && entry.startsWith("applinks:");
+const subclassesRouterDelegate = (source: string) => new RegExp(`:\\s*${IOS_BASE.to}\\b`).test(source);
+const extendsRouterActivity = (source: string) => new RegExp(`:\\s*${ANDROID_BASE.to}\\s*\\(`).test(source);
+
 const xml = (text: string) =>
   text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
-/** The app's MainActivity, under android/app/src/main/java. */
 function findMainActivity(root: string): string | undefined {
   const visit = (directory: string): string | undefined => {
     if (!existsSync(directory)) return undefined;
@@ -50,7 +48,6 @@ function findMainActivity(root: string): string | undefined {
   return visit(join(root, "android/app/src/main/java"));
 }
 
-/** The entitlements file of the iOS app folder, if it has one. */
 function findEntitlements(folder: string): string | undefined {
   const name = readdirSync(folder).find((entry) => entry.endsWith(".entitlements"));
   return name === undefined ? undefined : join(folder, name);
@@ -59,7 +56,7 @@ function findEntitlements(folder: string): string | undefined {
 /** Info.plist with `setup`'s URL type holding exactly `schemes`, or without it when there are none. */
 export function withUrlSchemes(plist: Dict, schemes: readonly string[]): Dict {
   const types = Array.isArray(plist.CFBundleURLTypes) ? [...plist.CFBundleURLTypes] : [];
-  const index = types.findIndex((type) => isDict(type) && (type as Dict).CFBundleURLName === URL_TYPE_NAME);
+  const index = types.findIndex(isOwnUrlType);
   const own: Dict = { CFBundleURLName: URL_TYPE_NAME, CFBundleURLSchemes: [...schemes] };
   if (schemes.length === 0) {
     if (index !== -1) types.splice(index, 1);
@@ -77,7 +74,7 @@ export function withUrlSchemes(plist: Dict, schemes: readonly string[]): Dict {
 /** Entitlements whose `applinks:` associated domains are exactly `domains`; other kinds stay. */
 export function withAppLinks(entitlements: Dict, domains: readonly string[]): Dict {
   const current = Array.isArray(entitlements[ASSOCIATED_DOMAINS]) ? entitlements[ASSOCIATED_DOMAINS] : [];
-  const others = current.filter((entry) => typeof entry !== "string" || !entry.startsWith("applinks:"));
+  const others = current.filter((entry) => !isAppLink(entry));
   const next = { ...entitlements, [ASSOCIATED_DOMAINS]: [...others, ...domains.map((domain) => `applinks:${domain}`)] };
   if ((next[ASSOCIATED_DOMAINS] as PlistValue[]).length > 0) return next;
   const { [ASSOCIATED_DOMAINS]: _empty, ...rest } = next;
@@ -117,9 +114,7 @@ export function withIntentFilters(manifest: string, linking: LinkingPluginOption
   const lineStart = manifest.lastIndexOf("\n", open.index) + 1;
   const activityIndent = manifest.slice(lineStart, open.index);
   const inner = `${activityIndent}  `;
-  let body: string;
   let afterOpen = open.index + open[0].length;
-  let close: number;
   let source = manifest;
   if (open[1] === "/") {
     // A self-closing activity gets a body to hold the filters.
@@ -127,8 +122,8 @@ export function withIntentFilters(manifest: string, linking: LinkingPluginOption
     source = manifest.slice(0, open.index) + expanded + manifest.slice(afterOpen);
     afterOpen = open.index + expanded.indexOf(">") + 1;
   }
-  close = source.indexOf("</activity>", afterOpen);
-  body = source.slice(afterOpen, close);
+  const close = source.indexOf("</activity>", afterOpen);
+  let body = source.slice(afterOpen, close);
   const start = body.indexOf(START);
   const end = body.indexOf(END);
   if (start !== -1 && end !== -1) {
@@ -144,7 +139,7 @@ export function withIntentFilters(manifest: string, linking: LinkingPluginOption
 
 /** The SceneDelegate subclassing `NitroRouterSceneDelegate`, importing its module. */
 export function withSceneDelegateBase(source: string): string | undefined {
-  if (new RegExp(`:\\s*${IOS_BASE.to}\\b`).test(source)) return source;
+  if (subclassesRouterDelegate(source)) return source;
   const base = new RegExp(`(class\\s+SceneDelegate\\s*:\\s*)${IOS_BASE.from}\\b`);
   if (!base.test(source)) return undefined;
   let next = source.replace(base, `$1${IOS_BASE.to}`);
@@ -157,9 +152,8 @@ export function withSceneDelegateBase(source: string): string | undefined {
   return next;
 }
 
-/** The MainActivity extending `NitroRouterActivity`. */
 export function withActivityBase(source: string): string | undefined {
-  if (new RegExp(`:\\s*${ANDROID_BASE.to}\\s*\\(`).test(source)) return source;
+  if (extendsRouterActivity(source)) return source;
   const base = new RegExp(`(class\\s+MainActivity\\s*:\\s*)${ANDROID_BASE.from}(\\s*\\()`);
   if (!base.test(source)) return undefined;
   let next = source.replace(base, `$1${ANDROID_BASE.to}$2`);
@@ -171,14 +165,14 @@ export function withActivityBase(source: string): string | undefined {
 }
 
 export interface LinkingPlan {
-  outputs: TextOutput[];
+  outputs: Output[];
   /** What `setup` could not change itself, for the developer to do. */
   notes: string[];
 }
 
 /** Every native linking edit `setup` makes, from the plugin's `linking` option. */
 export function planLinking(root: string, linking: LinkingPluginOptions): LinkingPlan {
-  const outputs: TextOutput[] = [];
+  const outputs: Output[] = [];
   const notes: string[] = [];
   const ios = iosAppFolder(root);
 
@@ -230,14 +224,12 @@ export function doctorLinking(root: string, linking: LinkingPluginOptions): stri
   const domains = linking.domains ?? [];
 
   const sceneDelegate = join(ios, "SceneDelegate.swift");
-  if (!existsSync(sceneDelegate) || !new RegExp(`:\\s*${IOS_BASE.to}\\b`).test(readFileSync(sceneDelegate, "utf8"))) {
+  if (!existsSync(sceneDelegate) || !subclassesRouterDelegate(readFileSync(sceneDelegate, "utf8"))) {
     problems.push(`ios: SceneDelegate does not subclass ${IOS_BASE.to}.`);
   }
   const plist = parsePlist(readFileSync(join(ios, "Info.plist"), "utf8")) as Dict;
   const types = Array.isArray(plist.CFBundleURLTypes) ? plist.CFBundleURLTypes : [];
-  const own = types.find((type) => isDict(type) && (type as Dict).CFBundleURLName === URL_TYPE_NAME) as
-    | Dict
-    | undefined;
+  const own = types.find(isOwnUrlType) as Dict | undefined;
   const listed = (Array.isArray(own?.CFBundleURLSchemes) ? own.CFBundleURLSchemes : []).filter(
     (entry): entry is string => typeof entry === "string",
   );
@@ -252,7 +244,7 @@ export function doctorLinking(root: string, linking: LinkingPluginOptions): stri
   const entitlements =
     entitlementsPath === undefined ? {} : (parsePlist(readFileSync(entitlementsPath, "utf8")) as Dict);
   const appLinks = (Array.isArray(entitlements[ASSOCIATED_DOMAINS]) ? entitlements[ASSOCIATED_DOMAINS] : [])
-    .filter((entry): entry is string => typeof entry === "string" && entry.startsWith("applinks:"))
+    .filter(isAppLink)
     .map((entry) => entry.slice("applinks:".length));
   for (const domain of domains) {
     if (!appLinks.includes(domain))
@@ -264,7 +256,7 @@ export function doctorLinking(root: string, linking: LinkingPluginOptions): stri
   }
 
   const activity = findMainActivity(root);
-  if (activity === undefined || !new RegExp(`:\\s*${ANDROID_BASE.to}\\s*\\(`).test(readFileSync(activity, "utf8"))) {
+  if (activity === undefined || !extendsRouterActivity(readFileSync(activity, "utf8"))) {
     problems.push(`android: MainActivity does not extend ${ANDROID_BASE.to}.`);
   }
   const manifest = readFileSync(join(root, "android/app/src/main/AndroidManifest.xml"), "utf8");

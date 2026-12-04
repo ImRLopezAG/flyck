@@ -9,7 +9,8 @@ import { batch, createAtom } from "@tanstack/store";
 import {
   createOutletTree,
   DEEP_LINK_STATE,
-  REDIRECT_STATE,
+  isRedirectState,
+  pathOf,
   type OutletTree,
   type OutletTreeOptions,
 } from "../history/outletHistory";
@@ -37,7 +38,13 @@ import type { NativeLayout } from "../native/reconciler";
 import { connectFocus, focusedEntries } from "../native/events";
 import { connectPending } from "../native/pending";
 import type { AttachedSlot } from "../slots/slotRouter";
-import { appStateOf, connectingWindow, subscribeAppState, type AppState } from "../state/appState";
+import {
+  appStateOf,
+  connectingWindow,
+  subscribeAppState,
+  type AppState,
+  type AppStateListener,
+} from "../state/appState";
 import { connectQueryFocus } from "../state/focusManager";
 import { isNotFound } from "./context";
 import { connectLifecycle } from "./lifecycle";
@@ -109,7 +116,6 @@ export type NitroRouterOptions<
   defaultScreenOptions?: NavigatorScreenOptions["stack"];
 };
 
-/** The window a router follows when none was given or is being created. */
 const MAIN_WINDOW = "main";
 
 /** What the root native container shows when the outlets were not derived from the route tree. */
@@ -157,7 +163,7 @@ export class Router<
   /** The window whose app state this router follows. */
   readonly windowId: string;
   /** Calls `listener` on each change of the window's app state; returns a function that stops it. */
-  readonly subscribeAppState: (listener: () => void) => () => void;
+  readonly subscribeAppState: (listener: AppStateListener) => () => void;
   readonly #linking: RouterLinkingOptions | undefined;
   readonly #rewriteInput: ((options: { url: URL }) => URL | string | undefined) | undefined;
 
@@ -201,13 +207,10 @@ export class Router<
     this.linkingPrefixes = [
       ...new Set([...(linking?.prefixes ?? []), ...(slot === undefined ? pluginPrefixes() : [])]),
     ];
-    // Only the app's main router answers URLs; a slot's router shares the tree it was given.
-    const native = slot === undefined && resolved.layout !== undefined ? incomingUrlSource() : undefined;
-    // Only the app's main router keeps and restores navigation state.
-    const stateStore =
-      slot === undefined && resolved.layout !== undefined && restoreState?.enabled === true
-        ? navigationStateStore()
-        : undefined;
+    // A slot's router shares the tree it was given.
+    const isMainRouter = slot === undefined && resolved.layout !== undefined;
+    const native = isMainRouter ? incomingUrlSource() : undefined;
+    const stateStore = isMainRouter && restoreState?.enabled === true ? navigationStateStore() : undefined;
     const launching =
       native !== undefined || stateStore !== undefined || (slot === undefined && linking?.getInitialUrl !== undefined);
     // Nitro UI renders synchronously, so a store update is on screen once it returns. Reporting
@@ -225,11 +228,7 @@ export class Router<
       this.emit({ type: "onAppStateChange", state, previous, windowId: this.windowId } as never);
     });
     if (slot === undefined) {
-      connectQueryFocus(
-        routerOptions.context,
-        (listener) => subscribeAppState(this.windowId, listener),
-        () => this.appState,
-      );
+      connectQueryFocus(routerOptions.context, this.subscribeAppState, () => this.appState);
     }
     this.nativeLayout = resolved.layout ?? singleStack;
     this.navigators = resolved.navigators ?? {};
@@ -291,7 +290,6 @@ export class Router<
       stopRouter();
     };
   }
-  /** The app state of the router's window. */
   get appState(): AppState {
     return appStateOf(this.windowId);
   }
@@ -328,8 +326,7 @@ export class Router<
   /** Whether no route an outlet's href shows sets `restore: false`. */
   #canRestore(outlet: string, href: string) {
     const router = this.slots[outlet]?.router ?? this;
-    const pathname = href.split(/[?#]/)[0]!;
-    return restorable(router.getMatchedRoutes(pathname)[0]);
+    return restorable(router.getMatchedRoutes(pathOf(href)!)[0]);
   }
 
   /**
@@ -357,7 +354,7 @@ export class Router<
       const key = this.outlets.launch(href, { source: launch!.source ?? "link" });
       const stop = this.subscribe("onResolved", ({ toLocation }) => {
         stop();
-        const redirected = (toLocation.state as unknown as Record<string, unknown>)[REDIRECT_STATE] === true;
+        const redirected = isRedirectState(toLocation.state);
         const missing = this.state.matches.some((match) => isNotFound(match as never));
         if (!redirected && !missing && toLocation.state.__TSR_key === key) this.outlets.hydrate(key);
         else this.outlets.hydrate("");

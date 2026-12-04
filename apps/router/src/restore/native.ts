@@ -1,6 +1,6 @@
-import { NitroModules } from "nitro-core";
 import type { NavigationState } from "../specs/NavigationState.nitro";
 import type { NavigationStateStore } from "./snapshot";
+import { loadHybrid } from "../native/hybrid";
 
 /**
  * nitro-router's native snapshot store, which `NitroRouterSceneDelegate` and `NitroRouterActivity`
@@ -8,16 +8,8 @@ import type { NavigationStateStore } from "./snapshot";
  * nitro-router was added, nothing is restored.
  */
 export function createNativeNavigationState(): NavigationStateStore | undefined {
-  let module: NavigationState;
-  try {
-    // What nitrogen's generated binding does; importing that CommonJS file would bundle it into dist.
-    const NativeNavigationState = NitroModules.getHybridClass(
-      "nitrorouter.NavigationState",
-    ) as new () => NavigationState;
-    module = new NativeNavigationState();
-  } catch {
-    return undefined;
-  }
+  const module = loadHybrid<NavigationState>("NavigationState");
+  if (module === undefined) return undefined;
   return {
     save: (windowId, snapshot) => module.save(windowId, snapshot),
     takeRestored: (windowId) => module.takeRestored(windowId),

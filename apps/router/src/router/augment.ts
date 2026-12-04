@@ -7,6 +7,7 @@ import type {
 } from "@tanstack/router-core";
 import type { SplitNavigationOptions, StackNavigationOptions, TabNavigationOptions } from "nitro-ui-navigation";
 import type { ComponentType, ReactNode } from "react";
+import type { AppState } from "../state/appState";
 import type { AnyMiddleware } from "../middleware/createMiddleware";
 import type { SystemBarScreenOptions } from "../native/screenOptions";
 import type { RouteLink } from "./Link";
@@ -143,8 +144,8 @@ export interface NativeRouteEvents {
 /** What `router.subscribe('onAppStateChange')` receives when the router's window changes state. */
 export interface AppStateChangeEvent {
   type: "onAppStateChange";
-  state: import("../state/appState").AppState;
-  previous: import("../state/appState").AppState;
+  state: AppState;
+  previous: AppState;
   windowId: string;
 }
 

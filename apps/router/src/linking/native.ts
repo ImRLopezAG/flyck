@@ -1,6 +1,6 @@
-import { NitroModules } from "nitro-core";
 import type { IncomingUrls } from "../specs/IncomingUrls.nitro";
 import type { IncomingUrlSource } from "./linking";
+import { loadHybrid } from "../native/hybrid";
 
 export interface NativeLinking {
   source: IncomingUrlSource;
@@ -13,17 +13,12 @@ export interface NativeLinking {
  * deep links are off and development builds warn.
  */
 export function createNativeLinking(): NativeLinking | undefined {
-  let module: IncomingUrls;
-  try {
-    // What nitrogen's generated binding does; importing that CommonJS file would bundle it into dist.
-    const NativeIncomingUrls = NitroModules.getHybridClass("nitrorouter.IncomingUrls") as new () => IncomingUrls;
-    module = new NativeIncomingUrls();
-  } catch (error) {
+  const module = loadHybrid<IncomingUrls>("IncomingUrls", (error) => {
     if (process.env.NODE_ENV !== "production") {
       console.warn("nitro-router: the native module is missing, so deep links are off. Run nitro-ui prepare.", error);
     }
-    return undefined;
-  }
+  });
+  if (module === undefined) return undefined;
   return {
     source: {
       takeInitialUrl: () => module.takeInitialUrl(),

@@ -1,6 +1,6 @@
-import { NitroModules } from "nitro-core";
 import type { AppLifecycle } from "../specs/AppLifecycle.nitro";
 import { reportAppState, setConnectingWindow } from "./appState";
+import { loadHybrid } from "../native/hybrid";
 
 /** nitro-router's native app state, which `NitroRouterSceneDelegate` and `NitroRouterActivity` feed. */
 export interface NativeAppState {
@@ -13,14 +13,8 @@ export interface NativeAppState {
  * app whose native project was not prepared since nitro-router was added, every window stays active.
  */
 export function createNativeAppState(): NativeAppState | undefined {
-  let module: AppLifecycle;
-  try {
-    // What nitrogen's generated binding does; importing that CommonJS file would bundle it into dist.
-    const NativeAppLifecycle = NitroModules.getHybridClass("nitrorouter.AppLifecycle") as new () => AppLifecycle;
-    module = new NativeAppLifecycle();
-  } catch {
-    return undefined;
-  }
+  const module = loadHybrid<AppLifecycle>("AppLifecycle");
+  if (module === undefined) return undefined;
   module.addListener((windowId, state) => reportAppState(windowId, state));
   return {
     connectWindow() {

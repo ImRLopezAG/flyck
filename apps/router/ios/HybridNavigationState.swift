@@ -37,7 +37,6 @@ final class NavigationStateStore {
   }
 }
 
-/// nitro-router's native module: each window's navigation snapshot.
 final class HybridNavigationState: HybridNavigationStateSpec {
   func save(windowId: String, snapshot: String) throws {
     NavigationStateStore.shared.save(windowId, snapshot)

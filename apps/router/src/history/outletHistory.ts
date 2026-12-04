@@ -112,10 +112,15 @@ export const PRESENTATION_STATE = "__nitroPresentation";
 /** History state of a navigation that came in as a URL, which builds the target's full stack. */
 export const DEEP_LINK_STATE = "__nitroDeepLink";
 
+/** Whether history state carries the tag `key`. */
+export const hasState = (state: unknown, key: string): boolean => (state as Record<string, unknown>)[key] === true;
+/** Whether history state belongs to a redirect's navigation. */
+export const isRedirectState = (state: unknown): boolean => hasState(state, REDIRECT_STATE);
+
 let nextNativeKey = 0;
 const createNativeKey = () => `n${++nextNativeKey}`;
 const createHistoryKey = () => Math.random().toString(36).slice(2, 10);
-const pathOf = (href: string) => href.split(/[?#]/)[0];
+export const pathOf = (href: string) => href.split(/[?#]/)[0];
 
 function createEntry(href: string, state: HistoryState, status: OutletEntry["status"]): OutletEntry {
   const parsed = { __TSR_index: 0, ...state } as ParsedHistoryState;
@@ -151,7 +156,6 @@ export function createOutletTree(options: OutletTreeOptions): OutletTree {
       return target;
     }
     if (resolved.modal === true) {
-      // A modal needs a screen to present over: the tabs, or the root stack's own screens.
       if (resolved.tab !== undefined) {
         focused = resolved.tab;
         outlets[resolved.tab]!.push(...beneath());
@@ -236,8 +240,7 @@ export function createOutletTree(options: OutletTreeOptions): OutletTree {
         crossOutlet = false;
       }
     }
-    // With the fixes on, a deep link rebuilds its outlet to end at the target with its ancestors.
-    if (!modal && options.resetOnRedirect === true && (state as Record<string, unknown>)[DEEP_LINK_STATE] === true) {
+    if (!modal && options.resetOnRedirect === true && hasState(state, DEEP_LINK_STATE)) {
       crossOutlet = true;
     }
     if (outlet !== rootId) focused = outlet;

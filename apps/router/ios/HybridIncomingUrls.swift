@@ -58,7 +58,6 @@ final class IncomingUrlStore {
   }
 }
 
-/// nitro-router's native module: incoming URLs and the reduce-motion setting.
 final class HybridIncomingUrls: HybridIncomingUrlsSpec {
   func takeInitialUrl() throws -> String? {
     IncomingUrlStore.shared.takeInitialUrl()

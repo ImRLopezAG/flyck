@@ -60,7 +60,6 @@ internal object IncomingUrlStore {
   }
 }
 
-/** nitro-router's native module: incoming URLs and the reduce-motion setting. */
 class HybridIncomingUrls : HybridIncomingUrlsSpec() {
   override fun takeInitialUrl(): String? = IncomingUrlStore.takeInitialUrl()
 

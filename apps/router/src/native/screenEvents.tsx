@@ -182,7 +182,8 @@ export function useScreenPrevention(options: {
     const remove = () => dispatch(data.action);
     if (routerDispatching || !latest.current(data.action, remove)) queueMicrotask(remove);
   });
-  const focused = useSyncExternalStore(router.outlets.subscribe, () => router.isFocused(nativeKey));
+  const isFocused = () => router.isFocused(nativeKey);
+  const focused = useSyncExternalStore(router.outlets.subscribe, isFocused, isFocused);
   useEffect(() => {
     if (!enabled || !wantsPrevention || !focused) return undefined;
     return router.history.block({

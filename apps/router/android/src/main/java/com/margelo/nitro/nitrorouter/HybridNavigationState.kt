@@ -25,7 +25,6 @@ internal object NavigationStateStore {
   @Synchronized fun takeRestored(windowId: String): SavedNavigationState? = restored[windowId]
 }
 
-/** nitro-router's native module: each window's navigation snapshot. */
 class HybridNavigationState : HybridNavigationStateSpec() {
   override fun save(windowId: String, snapshot: String) = NavigationStateStore.save(windowId, snapshot)
 

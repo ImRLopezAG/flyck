@@ -3,14 +3,8 @@ import { readFile, writeFile } from "node:fs/promises";
 import { dirname, isAbsolute, join, relative, resolve } from "node:path";
 import { getConfig, type GeneratorEvent } from "@tanstack/router-generator";
 import { routeTreeFooter, type VariantChecks } from "./footer";
-import {
-  generatorFs,
-  importsFromRoutes,
-  posixRelative,
-  quietGenerator,
-  syncMirror,
-  withoutExtension,
-} from "./generatorFiles";
+import { generatorFs, importsFromRoutes, quietGenerator, syncMirror } from "./generatorFiles";
+import { posixRelative, withoutExtension } from "./paths";
 import { navigatorMap, type NavigatorMap } from "./navigatorMap";
 import type { RouterPluginOptions } from "./options";
 import { checkPlatformRoutes, variantCheckLines } from "./platform";
