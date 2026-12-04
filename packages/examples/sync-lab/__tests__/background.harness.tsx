@@ -31,5 +31,6 @@ describe("background transfers", () => {
     const result = results.find((entry) => entry.id === "harness-download")!;
     expect(result.ok).toBe(true);
     expect(result.status).toBe(200);
-  });
+    // The run's default 5 s test timeout would fail the test long before the 30 s wait for the download.
+  }, 40000);
 });
