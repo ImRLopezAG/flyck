@@ -18,11 +18,19 @@ const isDict = (value: PlistValue | undefined): value is Dict =>
   typeof value === "object" && value !== null && !Array.isArray(value) && !("kind" in value && "text" in value);
 
 /** Info.plist naming `appGroup` for the native module, and asking for Live Activities when on. */
-export function withActivityKeys(plist: Dict, options: Pick<RouterPluginOptions, "widgets" | "liveActivities">): Dict {
+export function withActivityKeys(
+  plist: Dict,
+  options: Pick<RouterPluginOptions, "widgets" | "liveActivities" | "multiWindow">,
+): Dict {
   const { [APP_GROUP_KEY]: _previous, ...rest } = plist;
   const next: Dict = options.widgets === undefined ? rest : { ...plist, [APP_GROUP_KEY]: options.widgets.appGroup };
   // Only turned on: an app may ask for Live Activities without nitro-router's.
   if (options.liveActivities === true) next.NSSupportsLiveActivities = true;
+  // Only turned on, as for Live Activities: an app may support scenes for its own reasons.
+  if (options.multiWindow === true) {
+    const manifest = isDict(plist.UIApplicationSceneManifest) ? (plist.UIApplicationSceneManifest as Dict) : {};
+    next.UIApplicationSceneManifest = { ...manifest, UIApplicationSupportsMultipleScenes: true };
+  }
   return next;
 }
 

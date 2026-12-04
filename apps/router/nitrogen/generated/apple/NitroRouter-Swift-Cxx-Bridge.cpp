@@ -13,6 +13,7 @@
 #include <NitroRouter/private/WindowState-Swift.hpp>
 #include <NitroModules/SwiftResult.hpp>
 #include <NitroRouter/private/HybridIncomingUrlsSpecSwift.hpp>
+#include <NitroModules/JSIConverter+SwiftOptional.hpp>
 #include <NitroRouter/private/IncomingUrl-Swift.hpp>
 #include <NitroRouter/private/HybridNavigationStateSpecSwift.hpp>
 #include <NitroRouter/private/HybridRouterActivitySpecSwift.hpp>

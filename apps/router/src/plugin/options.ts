@@ -27,6 +27,8 @@ export interface RouterPluginOptions {
   widgets?: WidgetsOptions | undefined;
   /** Whether the app runs Live Activities (iOS) and Live Updates (Android). */
   liveActivities?: boolean | undefined;
+  /** Whether the app runs several windows (iPadOS scenes); `setup` turns on multiple scenes. */
+  multiWindow?: boolean | undefined;
 }
 
 export const defaultOptions: RouterPluginOptions = {
@@ -73,6 +75,9 @@ export function parseOptions(input: unknown): RouterPluginOptions {
       options.widgets = parseWidgets(value);
     } else if (key === "liveActivities") {
       options.liveActivities = parseLiveActivities(value);
+    } else if (key === "multiWindow") {
+      if (typeof value !== "boolean") throw new Error(`nitro-router/plugin option "multiWindow" must be true or false.`);
+      options.multiWindow = value;
     } else {
       throw new Error(`Unknown nitro-router/plugin option "${key}".`);
     }

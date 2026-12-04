@@ -40,7 +40,7 @@ open class NitroRouterActivity : NitroActivity() {
     // Recorded before the app starts, so the router's first load can start at it. A recreated
     // activity keeps its runtime and its launch intent, which was already handed over.
     if (savedInstanceState == null) {
-      IncomingUrlStore.beginLaunch()
+      IncomingUrlStore.beginLaunch(windowId)
       forward(intent)
     }
     super.onCreate(savedInstanceState)
@@ -67,15 +67,19 @@ open class NitroRouterActivity : NitroActivity() {
 
   private fun forward(intent: Intent?) {
     when (intent?.action) {
-      Intent.ACTION_VIEW -> IncomingUrlStore.receive(intent.dataString ?: return)
-      SHORTCUT_ACTION -> IncomingUrlStore.receive(intent.getStringExtra(SHORTCUT_HREF) ?: return, IncomingSource.SHORTCUT)
+      Intent.ACTION_VIEW -> IncomingUrlStore.receive(windowId, intent.dataString ?: return)
+      SHORTCUT_ACTION ->
+        IncomingUrlStore.receive(windowId, intent.getStringExtra(SHORTCUT_HREF) ?: return, IncomingSource.SHORTCUT)
+      WINDOW_ACTION -> IncomingUrlStore.receive(windowId, intent.getStringExtra(SHORTCUT_HREF) ?: return)
     }
   }
 
   companion object {
     /** The intent action of nitro-router's shortcuts; `setup` writes it into static ones. */
     const val SHORTCUT_ACTION = "dev.nitrorouter.SHORTCUT"
-    /** The intent extra holding the app href a shortcut opens. */
+    /** The intent action `openWindow` starts a new window's activity with. */
+    const val WINDOW_ACTION = "dev.nitrorouter.WINDOW"
+    /** The intent extra holding the app href a shortcut or new window opens. */
     const val SHORTCUT_HREF = "href"
 
     private const val NAVIGATION_SNAPSHOT = "nitro-router.navigation-snapshot"

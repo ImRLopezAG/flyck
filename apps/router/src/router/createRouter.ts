@@ -278,7 +278,8 @@ export class Router<
             take: () => takeSnapshot(outlets.snapshot(), (outlet, href) => this.#canRestore(outlet, href)),
             save: (snapshot) => stateStore.save(this.windowId, snapshot),
           });
-    const stopIncoming = native?.subscribe(({ url, source }) => {
+    const stopIncoming = native?.subscribe(({ url, source, windowId: target }) => {
+      if (target !== undefined && target !== this.windowId) return;
       void this.launched.then(() => this.openUrl(url, source === undefined ? {} : { source }));
     });
     this.disconnect = () => {

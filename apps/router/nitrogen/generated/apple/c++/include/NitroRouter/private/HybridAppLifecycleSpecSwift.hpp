@@ -60,6 +60,7 @@ namespace margelo::nitro::nitrorouter {
     swift::String connectingWindowId();
     ::NitroRouter::WindowState getState(const swift::String& windowId);
     ::NitroRouter::AppStateSubscription addListener(const Callback<void(const swift::String&, ::NitroRouter::WindowState)>& listener);
+    bool openWindow(const swift::String& href);
     // Constructor
     static ::NitroRouter::HybridAppLifecycleSpec_cxx constructor();
 

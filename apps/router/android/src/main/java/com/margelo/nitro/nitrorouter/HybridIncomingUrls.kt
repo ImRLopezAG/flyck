@@ -14,10 +14,11 @@ internal enum class IncomingSource(val value: String) {
 }
 
 /**
- * Keeps the URLs `NitroRouterActivity` forwards, with their sources: the launch URL until
- * JavaScript asks for it, and later URLs until a listener receives them.
+ * Keeps the URLs `NitroRouterActivity` forwards, with their sources, for one window: the launch
+ * URL until JavaScript asks for it, and later URLs until a listener receives them. Each window
+ * (task) runs its own JavaScript runtime, so each has its own store.
  */
-internal object IncomingUrlStore {
+internal class WindowUrlStore {
   private val mainHandler = Handler(Looper.getMainLooper())
   private var launchUrl: IncomingUrl? = null
   private var launchTaken = false
@@ -25,22 +26,7 @@ internal object IncomingUrlStore {
   private val listeners = linkedMapOf<Int, (IncomingUrl) -> Unit>()
   private var nextId = 0
 
-  /**
-   * A new activity is starting a new JavaScript runtime: the URL it was opened with, if any, is
-   * its launch URL. What the store kept for the closed runtime, its launch URL and listeners,
-   * must not be used again.
-   */
-  @Synchronized
-  fun beginLaunch() {
-    launchUrl = null
-    launchTaken = false
-    queued.clear()
-    listeners.clear()
-  }
-
-  /** `url` is a URL, or an app href for shortcuts. */
-  fun receive(url: String, source: IncomingSource = IncomingSource.LINK) {
-    val incoming = IncomingUrl(url, source.value)
+  fun receive(incoming: IncomingUrl) {
     val current: List<(IncomingUrl) -> Unit>
     synchronized(this) {
       // Until JavaScript asks, the first URL is the launch URL, however the system delivered it.
@@ -81,22 +67,47 @@ internal object IncomingUrlStore {
   }
 }
 
+/** Each window's URL store, by window id (the activity's task id). */
+internal object IncomingUrlStore {
+  private val windows = mutableMapOf<String, WindowUrlStore>()
+
+  @Synchronized fun of(windowId: String): WindowUrlStore = windows.getOrPut(windowId) { WindowUrlStore() }
+
+  /**
+   * A new activity is starting a new JavaScript runtime for the window: the URL it was opened
+   * with, if any, is its launch URL. What the store kept for a closed runtime, its launch URL
+   * and listeners, must not be used again. Other windows keep theirs.
+   */
+  @Synchronized
+  fun beginLaunch(windowId: String) {
+    windows[windowId] = WindowUrlStore()
+  }
+
+  /** `url` is a URL, or an app href for shortcuts and new windows. */
+  fun receive(windowId: String, url: String, source: IncomingSource = IncomingSource.LINK) =
+    of(windowId).receive(IncomingUrl(url, source.value, windowId))
+}
+
 class HybridIncomingUrls : HybridIncomingUrlsSpec() {
-  override fun takeInitialUrl(): IncomingUrl? = IncomingUrlStore.takeInitialUrl()
+  /** The window whose runtime created this module, which connected just before it started. */
+  private val windowId = AppLifecycleStore.connectingWindowId()
+
+  override fun takeInitialUrl(): IncomingUrl? = IncomingUrlStore.of(windowId).takeInitialUrl()
 
   override fun addListener(listener: Callback<(url: IncomingUrl) -> Unit>): UrlSubscription {
-    val id = IncomingUrlStore.add { url -> listener.callAndForget(url) }
+    val store = IncomingUrlStore.of(windowId)
+    val id = store.add { url -> listener.callAndForget(url) }
     val remove: Callback<() -> Unit> =
       Callback.native {
-        IncomingUrlStore.remove(id)
+        store.remove(id)
         Unit
       }
     return UrlSubscription(remove)
   }
 
   override fun prepareRelaunch(url: String?) {
-    IncomingUrlStore.beginLaunch()
-    if (url != null) IncomingUrlStore.receive(url)
+    IncomingUrlStore.beginLaunch(windowId)
+    if (url != null) IncomingUrlStore.receive(windowId, url)
   }
 
   /** Android has no reduce-motion switch; "Remove animations" sets the animation scales to 0. */

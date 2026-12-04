@@ -166,6 +166,15 @@ public final class HybridAppLifecycleSpec_cxx {
     }
   }
 
+  public final func openWindow(href: String) -> bridge.Result_bool {
+    do {
+      let value = try __implementation.openWindow(href: href)
+      return bridge.Result_bool.withValue(value)
+    } catch {
+      return bridge.Result_bool.withError(error.toCpp())
+    }
+  }
+
   // Constructor
 
   public class func constructor() -> bridge.Result_void_ {

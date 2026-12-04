@@ -13,13 +13,14 @@ namespace margelo::nitro {
 
   ::NitroRouter::IncomingUrl JSIConverter<::NitroRouter::IncomingUrl>::fromJSI(jsi::Runtime& runtime, const jsi::Value& value) {
     auto object = value.asObject(runtime);
-    return ::NitroRouter::IncomingUrl::init_cxx(JSIConverter<swift::String>::fromJSI(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "url"))), JSIConverter<swift::String>::fromJSI(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "source"))));
+    return ::NitroRouter::IncomingUrl::init_cxx(JSIConverter<swift::String>::fromJSI(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "url"))), JSIConverter<swift::String>::fromJSI(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "source"))), JSIConverter<swift::Optional<swift::String>>::fromJSI(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "windowId"))));
   }
 
   jsi::Value JSIConverter<::NitroRouter::IncomingUrl>::toJSI(jsi::Runtime& runtime, const ::NitroRouter::IncomingUrl& value) {
     jsi::Object object(runtime);
     object.setProperty(runtime, PropNameIDCache::get(runtime, "url"), JSIConverter<swift::String>::toJSI(runtime, value.getUrl_cxx()));
     object.setProperty(runtime, PropNameIDCache::get(runtime, "source"), JSIConverter<swift::String>::toJSI(runtime, value.getSource_cxx()));
+    object.setProperty(runtime, PropNameIDCache::get(runtime, "windowId"), JSIConverter<swift::Optional<swift::String>>::toJSI(runtime, value.getWindowId_cxx()));
     return object;
   }
 
@@ -27,7 +28,7 @@ namespace margelo::nitro {
     if (!value.isObject()) return false;
     auto object = value.getObject(runtime);
     if (!isPlainObject(runtime, object)) return false;
-    return JSIConverter<swift::String>::canConvert(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "url"))) && JSIConverter<swift::String>::canConvert(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "source")));
+    return JSIConverter<swift::String>::canConvert(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "url"))) && JSIConverter<swift::String>::canConvert(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "source"))) && JSIConverter<swift::Optional<swift::String>>::canConvert(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "windowId")));
   }
 
 } // namespace margelo::nitro

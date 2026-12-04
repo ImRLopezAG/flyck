@@ -52,6 +52,14 @@ namespace margelo::nitro::nitrorouter {
     return std::move(__result.value());
   }
 
+  bool HybridAppLifecycleSpecSwift::openWindow(const swift::String& href) {
+    auto __result = _swiftPart.openWindow(href);
+    if (__result.hasError()) [[unlikely]] {
+      std::rethrow_exception(__result.error());
+    }
+    return std::move(__result.value());
+  }
+
   // Constructor
 
   ::NitroRouter::HybridAppLifecycleSpec_cxx HybridAppLifecycleSpecSwift::constructor() {
@@ -67,6 +75,7 @@ namespace margelo::nitro::nitrorouter {
       clazz.registerHybridMethod("connectingWindowId", &HybridAppLifecycleSpecSwift::connectingWindowId);
       clazz.registerHybridMethod("getState", &HybridAppLifecycleSpecSwift::getState);
       clazz.registerHybridMethod("addListener", &HybridAppLifecycleSpecSwift::addListener);
+      clazz.registerHybridMethod("openWindow", &HybridAppLifecycleSpecSwift::openWindow);
       clazz.registerHybridConstructor(&HybridAppLifecycleSpecSwift::constructor);
     });
     return hybridClass;

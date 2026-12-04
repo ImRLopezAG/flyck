@@ -8,6 +8,8 @@
 #include <NitroRouter/private/JIncomingUrl.hpp>
 #include <NitroModules/JNIConverter+String.hpp>
 #include <NitroModules/JSIConverter+JString.hpp>
+#include <NitroModules/JNIConverter+Optional.hpp>
+#include <NitroModules/JSIConverter+JOptional.hpp>
 #include <NitroModules/PropNameIDCache.hpp>
 #include <NitroModules/JSIHelpers.hpp>
 
@@ -15,13 +17,14 @@ namespace margelo::nitro {
 
   jni::local_ref<margelo::nitro::nitrorouter::JIncomingUrl> JSIConverter<jni::local_ref<margelo::nitro::nitrorouter::JIncomingUrl>>::fromJSI(jsi::Runtime& runtime, const jsi::Value& value) {
     auto object = value.asObject(runtime);
-    return margelo::nitro::nitrorouter::JIncomingUrl::create(JSIConverter<jni::local_ref<jni::JString>>::fromJSI(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "url"))), JSIConverter<jni::local_ref<jni::JString>>::fromJSI(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "source"))));
+    return margelo::nitro::nitrorouter::JIncomingUrl::create(JSIConverter<jni::local_ref<jni::JString>>::fromJSI(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "url"))), JSIConverter<jni::local_ref<jni::JString>>::fromJSI(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "source"))), JSIConverter<jni::local_ref<JOptional<jni::JString>>>::fromJSI(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "windowId"))));
   }
 
   jsi::Value JSIConverter<jni::local_ref<margelo::nitro::nitrorouter::JIncomingUrl>>::toJSI(jsi::Runtime& runtime, jni::alias_ref<margelo::nitro::nitrorouter::JIncomingUrl> value) {
     jsi::Object object(runtime);
     object.setProperty(runtime, PropNameIDCache::get(runtime, "url"), JSIConverter<jni::local_ref<jni::JString>>::toJSI(runtime, value->getUrl()));
     object.setProperty(runtime, PropNameIDCache::get(runtime, "source"), JSIConverter<jni::local_ref<jni::JString>>::toJSI(runtime, value->getSource()));
+    object.setProperty(runtime, PropNameIDCache::get(runtime, "windowId"), JSIConverter<jni::local_ref<JOptional<jni::JString>>>::toJSI(runtime, value->getWindowId()));
     return object;
   }
 
@@ -29,7 +32,7 @@ namespace margelo::nitro {
     if (!value.isObject()) return false;
     auto object = value.getObject(runtime);
     if (!isPlainObject(runtime, object)) return false;
-    return JSIConverter<jni::local_ref<jni::JString>>::canConvert(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "url"))) && JSIConverter<jni::local_ref<jni::JString>>::canConvert(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "source")));
+    return JSIConverter<jni::local_ref<jni::JString>>::canConvert(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "url"))) && JSIConverter<jni::local_ref<jni::JString>>::canConvert(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "source"))) && JSIConverter<jni::local_ref<JOptional<jni::JString>>>::canConvert(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "windowId")));
   }
 
 } // namespace margelo::nitro

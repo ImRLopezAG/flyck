@@ -22,11 +22,11 @@ open class NitroRouterSceneDelegate: NitroUISceneDelegate {
     // Recorded before the app mounts, so the router's first load can start at it.
     IncomingUrlStore.shared.beginLaunch()
     if let url = connectionOptions.urlContexts.first?.url {
-      IncomingUrlStore.shared.receive(url)
+      IncomingUrlStore.shared.receive(url, windowId: windowId)
     } else if let href = connectionOptions.shortcutItem.flatMap(RouterActivityKeys.href(of:)) {
-      IncomingUrlStore.shared.receive(href, source: .shortcut)
+      IncomingUrlStore.shared.receive(href, source: .shortcut, windowId: windowId)
     } else if let activity = connectionOptions.userActivities.first {
-      Self.continueActivity(activity)
+      Self.continueActivity(activity, windowId: windowId)
     }
     super.scene(scene, willConnectTo: session, options: connectionOptions)
   }
@@ -34,14 +34,14 @@ open class NitroRouterSceneDelegate: NitroUISceneDelegate {
   /// A custom-scheme URL while running. Nitro UI's delegate does not implement it, so there is no `super` to call.
   open func scene(_ scene: UIScene, openURLContexts URLContexts: Set<UIOpenURLContext>) {
     for context in URLContexts {
-      IncomingUrlStore.shared.receive(context.url)
+      IncomingUrlStore.shared.receive(context.url, windowId: Self.windowId(scene))
     }
   }
 
   /// A universal link, or a Handoff or Spotlight continuation, while running. Nitro UI's
   /// delegate does not implement it, so there is no `super` to call.
   open func scene(_ scene: UIScene, continue userActivity: NSUserActivity) {
-    Self.continueActivity(userActivity)
+    Self.continueActivity(userActivity, windowId: Self.windowId(scene))
   }
 
   /// A home-screen shortcut tap while running. Nitro UI's delegate does not implement it, so
@@ -52,16 +52,19 @@ open class NitroRouterSceneDelegate: NitroUISceneDelegate {
     completionHandler: @escaping (Bool) -> Void
   ) {
     guard let href = RouterActivityKeys.href(of: shortcutItem) else { return completionHandler(false) }
-    IncomingUrlStore.shared.receive(href, source: .shortcut)
+    IncomingUrlStore.shared.receive(href, source: .shortcut, windowId: Self.windowId(windowScene))
     completionHandler(true)
   }
 
-  private static func continueActivity(_ activity: NSUserActivity) {
+  private static func continueActivity(_ activity: NSUserActivity, windowId: String) {
     if let url = webpageURL(activity) {
-      IncomingUrlStore.shared.receive(url)
+      IncomingUrlStore.shared.receive(url, windowId: windowId)
     } else if let href = RouterActivityKeys.href(of: activity) {
       // A Spotlight result opens the indexed activity through the same continuation.
-      IncomingUrlStore.shared.receive(href, source: .handoff)
+      IncomingUrlStore.shared.receive(href, source: .handoff, windowId: windowId)
+    } else if let href = RouterActivityKeys.windowHref(of: activity) {
+      // A window `openWindow` opened starts at its href.
+      IncomingUrlStore.shared.receive(href, source: .link, windowId: windowId)
     }
   }
 

@@ -22,18 +22,23 @@ data class IncomingUrl(
   val url: String,
   @DoNotStrip
   @Keep
-  val source: String
+  val source: String,
+  @DoNotStrip
+  @Keep
+  val windowId: String?
 ) {
   override fun equals(other: Any?): Boolean {
     if (this === other) return true
     if (other !is IncomingUrl) return false
     return this.url == other.url
       && this.source == other.source
+      && (this.windowId == null && other.windowId == null || this.windowId != null && other.windowId != null && this.windowId == other.windowId)
   }
 
   override fun hashCode(): Int {
     var result = this.url.hashCode()
     result = 31 * result + this.source.hashCode()
+    result = 31 * result + (if (this.windowId != null) this.windowId.hashCode() else 0)
     return result
   }
 
@@ -45,8 +50,8 @@ data class IncomingUrl(
     @Keep
     @Suppress("unused")
     @JvmStatic
-    private fun fromCpp(url: String, source: String): IncomingUrl {
-      return IncomingUrl(url, source)
+    private fun fromCpp(url: String, source: String, windowId: String?): IncomingUrl {
+      return IncomingUrl(url, source, windowId)
     }
   }
 }

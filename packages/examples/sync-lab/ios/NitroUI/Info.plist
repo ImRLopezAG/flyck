@@ -18,7 +18,7 @@
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>
-		<false/>
+		<true/>
 		<key>UISceneConfigurations</key>
 		<dict>
 			<key>UIWindowSceneSessionRoleApplication</key>
@@ -66,6 +66,7 @@
 	<key>NSUserActivityTypes</key>
 	<array>
 		<string>dev.nitro-router.route</string>
+		<string>dev.nitro-router.window</string>
 	</array>
 	<key>NitroRouterAppGroup</key>
 	<string>group.com.example.synclab</string>

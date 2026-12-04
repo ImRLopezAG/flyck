@@ -6,6 +6,8 @@ import { loadHybrid } from "../native/hybrid";
 export interface NativeAppState {
   /** Binds the next router to the window that connected last and records its current state. */
   connectWindow(): void;
+  /** Opens an app href in a new window; false where there is a single window. */
+  openWindow(href: string): boolean;
 }
 
 /**
@@ -22,5 +24,6 @@ export function createNativeAppState(): NativeAppState | undefined {
       setConnectingWindow(windowId);
       reportAppState(windowId, module.getState(windowId));
     },
+    openWindow: (href) => module.openWindow(href),
   };
 }

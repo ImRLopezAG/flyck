@@ -43,6 +43,10 @@ abstract class HybridAppLifecycleSpec: HybridObject() {
   @Keep
   abstract fun addListener(listener: Callback<(windowId: String, state: WindowState) -> Unit>): AppStateSubscription
 
+  @DoNotStrip
+  @Keep
+  abstract fun openWindow(href: String): Boolean
+
   // Default implementation of `HybridObject.toString()`
   override fun toString(): String {
     return "[HybridObject AppLifecycle]"

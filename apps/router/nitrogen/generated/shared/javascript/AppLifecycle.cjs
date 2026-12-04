@@ -5,15 +5,15 @@
 /// Copyright © Marc Rousavy @ Margelo
 ///
 
-const { NitroModules } = require("nitro-core");
+const { NitroModules } = require('nitro-core')
 
-let hybridClass;
+let hybridClass
 
 module.exports = {
   get AppLifecycle() {
     if (hybridClass === undefined) {
-      hybridClass = NitroModules.getHybridClass("nitrorouter.AppLifecycle");
+      hybridClass = NitroModules.getHybridClass('nitrorouter.AppLifecycle')
     }
-    return hybridClass;
+    return hybridClass
   },
-};
+}

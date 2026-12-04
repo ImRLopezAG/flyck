@@ -12,15 +12,17 @@ internal import CxxStdlib
 public struct IncomingUrl: Equatable, Hashable, Sendable {
   public let url: String
   public let source: String
+  public let windowId: String?
 
-  public init(url: String, source: String) {
+  public init(url: String, source: String, windowId: String?) {
     self.url = url
     self.source = source
+    self.windowId = windowId
   }
 
   @_spi(NitroCxx)
-  public static func init_cxx(_ url: String, _ source: String) -> Self {
-    return Self(url: url, source: source)
+  public static func init_cxx(_ url: String, _ source: String, _ windowId: String?) -> Self {
+    return Self(url: url, source: source, windowId: windowId)
   }
 
   @_spi(NitroCxx)
@@ -31,5 +33,10 @@ public struct IncomingUrl: Equatable, Hashable, Sendable {
   @_spi(NitroCxx)
   public borrowing func getSource_cxx() -> String {
     return self.source
+  }
+
+  @_spi(NitroCxx)
+  public borrowing func getWindowId_cxx() -> String? {
+    return self.windowId
   }
 }

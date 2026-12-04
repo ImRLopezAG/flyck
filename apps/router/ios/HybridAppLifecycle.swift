@@ -1,6 +1,7 @@
 internal import Foundation
 internal import NitroModules
 internal import NitroUIRenderer
+internal import UIKit
 
 /// Keeps each window's app state, which `NitroRouterSceneDelegate` forwards per scene.
 final class AppLifecycleStore {
@@ -72,5 +73,17 @@ final class HybridAppLifecycle: HybridAppLifecycleSpec {
       }
     }
     return AppStateSubscription(remove: .native { AppLifecycleStore.shared.remove(id) })
+  }
+
+  func openWindow(href: String) throws -> Bool {
+    guard UIApplication.shared.supportsMultipleScenes else { return false }
+    let activity = NSUserActivity(activityType: RouterActivityKeys.windowActivityType)
+    activity.userInfo = [RouterActivityKeys.href: href]
+    DispatchQueue.main.async {
+      UIApplication.shared.requestSceneSessionActivation(nil, userActivity: activity, options: nil) { error in
+        UIErrorHandler.report(error)
+      }
+    }
+    return true
   }
 }

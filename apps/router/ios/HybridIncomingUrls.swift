@@ -31,13 +31,14 @@ final class IncomingUrlStore {
     lock.unlock()
   }
 
-  func receive(_ url: URL, source: IncomingSource = .link) {
-    receive(url.absoluteString, source: source)
+  func receive(_ url: URL, source: IncomingSource = .link, windowId: String? = nil) {
+    receive(url.absoluteString, source: source, windowId: windowId)
   }
 
-  /// `url` is a URL, or an app href for shortcuts and Handoff.
-  func receive(_ url: String, source: IncomingSource) {
-    let incoming = IncomingUrl(url: url, source: source.rawValue)
+  /// `url` is a URL, or an app href for shortcuts and Handoff. With a `windowId`, only that
+  /// window's router opens it.
+  func receive(_ url: String, source: IncomingSource, windowId: String? = nil) {
+    let incoming = IncomingUrl(url: url, source: source.rawValue, windowId: windowId)
     lock.lock()
     // Until JavaScript asks, the first URL is the launch URL, however the system delivered it.
     if !launchTaken && launchUrl == nil {

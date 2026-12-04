@@ -52,3 +52,5 @@ export { redirect } from "./middleware/redirect";
 export type { NitroRedirectOptions } from "./middleware/redirect";
 export { createMiddleware } from "./middleware/createMiddleware";
 export type { AnyMiddleware, Middleware, MiddlewareContext, MiddlewareOptions } from "./middleware/createMiddleware";
+export { openWindow, type WindowInfo } from "./window/openWindow";
+export { useWindow } from "./window/useWindow";

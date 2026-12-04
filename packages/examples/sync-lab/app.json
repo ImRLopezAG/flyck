@@ -42,7 +42,8 @@
           "widgets": {
             "appGroup": "group.com.example.synclab"
           },
-          "liveActivities": true
+          "liveActivities": true,
+          "multiWindow": true
         }
       ],
       "nitro-router/plugin/env"

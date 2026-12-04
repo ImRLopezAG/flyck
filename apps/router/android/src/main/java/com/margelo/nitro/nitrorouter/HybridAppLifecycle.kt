@@ -1,7 +1,9 @@
 package com.margelo.nitro.nitrorouter
 
+import android.content.Intent
 import com.margelo.nitro.core.Callback
 import com.margelo.nitro.core.callAndForget
+import com.margelo.nitro.renderer.AndroidHost
 
 /** Keeps each window's app state, which `NitroRouterActivity` forwards per task. */
 internal object AppLifecycleStore {
@@ -55,6 +57,24 @@ class HybridAppLifecycle : HybridAppLifecycleSpec() {
         Unit
       }
     return AppStateSubscription(remove)
+  }
+
+  /** A new document task beside the current one, in split screen where the device allows it. */
+  override fun openWindow(href: String): Boolean {
+    val context = AndroidHost.context
+    val launch = context.packageManager.getLaunchIntentForPackage(context.packageName)?.component ?: return false
+    val intent =
+      Intent(NitroRouterActivity.WINDOW_ACTION)
+        .setComponent(launch)
+        .putExtra(NitroRouterActivity.SHORTCUT_HREF, href)
+        .addFlags(
+          Intent.FLAG_ACTIVITY_NEW_TASK or
+            Intent.FLAG_ACTIVITY_NEW_DOCUMENT or
+            Intent.FLAG_ACTIVITY_MULTIPLE_TASK or
+            Intent.FLAG_ACTIVITY_LAUNCH_ADJACENT
+        )
+    context.startActivity(intent)
+    return true
   }
 
   companion object : HybridAppLifecycleSpec.Companion {

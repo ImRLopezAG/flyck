@@ -9,6 +9,7 @@ const DEFAULT_STATE: AppState = "active";
 const states = new Map<string, AppState>();
 const listeners = new Map<string, Set<AppStateListener>>();
 let connecting: string | undefined;
+let primary: string | undefined;
 
 /** The id the next router binds to when none is given: the window being created. */
 export const connectingWindow = () => connecting;
@@ -16,7 +17,11 @@ export const connectingWindow = () => connecting;
 /** Sets the window the next router is created for; nitro-router/entry does this per window. */
 export function setConnectingWindow(windowId: string | undefined) {
   connecting = windowId;
+  primary ??= windowId;
 }
+
+/** The app's first window; undefined until one connects, as in an app without the native module. */
+export const primaryWindow = () => primary;
 
 export const appStateOf = (windowId: string) => states.get(windowId) ?? DEFAULT_STATE;
 
@@ -48,6 +53,7 @@ export function subscribeAppState(windowId: string, listener: AppStateListener) 
 
 /** Forgets every window's state and listeners; for tests. */
 export function resetAppStates() {
+  primary = undefined;
   states.clear();
   listeners.clear();
   connecting = undefined;

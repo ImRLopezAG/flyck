@@ -35,8 +35,8 @@
 #include <NitroRouter/private/AppStateSubscription-Swift.hpp>
 #include <NitroModules/Result.hpp>
 #include <NitroRouter/private/HybridIncomingUrlsSpec_cxx-Swift.hpp>
-#include <NitroRouter/private/IncomingUrl-Swift.hpp>
 #include <NitroModules/JSIConverter+SwiftOptional.hpp>
+#include <NitroRouter/private/IncomingUrl-Swift.hpp>
 #include <NitroRouter/private/UrlSubscription-Swift.hpp>
 #include <NitroRouter/private/HybridNavigationStateSpec_cxx-Swift.hpp>
 #include <NitroRouter/private/SavedNavigationState-Swift.hpp>

@@ -30,4 +30,9 @@ export declare class AppLifecycle extends HybridObject {
   getState(windowId: string): WindowState;
   /** Receives each window's state changes. */
   addListener(listener: (windowId: string, state: WindowState) => void): AppStateSubscription;
+  /**
+   * Opens `href` in a new window: a new scene on iPadOS, a new task beside the current one on
+   * Android. Returns false where the app or device has a single window.
+   */
+  openWindow(href: string): boolean;
 }

@@ -1,5 +1,13 @@
 import { useContext } from "react";
-import { createFileRoute, notFound, useCanGoBack, useRouter, useRouterState } from "nitro-router";
+import {
+  createFileRoute,
+  notFound,
+  openWindow,
+  useCanGoBack,
+  useRouter,
+  useRouterState,
+  useWindow,
+} from "nitro-router";
 import { useUserActivity } from "nitro-router/activity";
 import { Text } from "nitro-ui-renderer";
 import { Screen } from "../../components/Screen";
@@ -25,12 +33,23 @@ export const Route = createFileRoute("/notes/$id")({
       <Screen>
         <Text>{`${title} · id ${id} · provider ${useContext(LabName)} · canGoBack ${String(canGoBack)}`}</Text>
         <Text>{`source ${source ?? "none"}`}</Text>
+        <WindowLine />
         <Button
           label={`Open note ${Number(id) + 1}`}
           onPress={() => void router.navigate({ to: "/notes/$id", params: { id: String(Number(id) + 1) } })}
         />
         <Button label="Router back" onPress={() => router.history.back()} />
+        <Button
+          label={`Open note ${Number(id) + 10} in a new window`}
+          onPress={() => void openWindow({ to: "/notes/$id", params: { id: String(Number(id) + 10) } })}
+        />
       </Screen>
     );
   },
 });
+
+/** Which window the screen is in, for the multi-window lab. */
+function WindowLine() {
+  const window = useWindow();
+  return <Text>{`window ${window.isPrimary ? "primary" : "secondary"}`}</Text>;
+}

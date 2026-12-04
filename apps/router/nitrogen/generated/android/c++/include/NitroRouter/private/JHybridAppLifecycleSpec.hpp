@@ -16,6 +16,8 @@
 #include <NitroModules/JSIConverter+JString.hpp>
 #include <NitroRouter/private/JWindowState.hpp>
 #include <NitroRouter/private/JAppStateSubscription.hpp>
+#include <NitroModules/JNIConverter+Primitives.hpp>
+#include <NitroModules/JSIConverter+JNIPrimitives.hpp>
 #include <NitroRouter/private/JCallback_void_std__string_WindowState.hpp>
 #include <NitroModules/JNIConverter+Callback.hpp>
 #include <NitroRouter/private/JHybridAppLifecycleSpec.hpp>
@@ -75,6 +77,7 @@ namespace margelo::nitro::nitrorouter {
     jni::local_ref<jni::JString> connectingWindowId();
     jni::local_ref<JWindowState> getState(const jni::local_ref<jni::JString>& windowId);
     jni::local_ref<JAppStateSubscription> addListener(const jni::local_ref<JCallback<margelo::nitro::nitrorouter::JCallback_void_std__string_WindowState::JavaPart>>& listener);
+    jboolean openWindow(const jni::local_ref<jni::JString>& href);
 
   public:
     // Constructor and static members

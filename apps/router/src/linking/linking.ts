@@ -39,6 +39,8 @@ export interface RouterLinkingOptions {
 export interface IncomingUrl {
   url: string;
   source?: UrlSource;
+  /** The window the URL arrived for; only that window's router opens it. Undefined for any. */
+  windowId?: string;
 }
 
 /** The native side of linking: the URL the app was launched with, and URLs that arrive later. */

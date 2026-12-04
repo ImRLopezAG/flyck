@@ -48,7 +48,7 @@ describe("nitro-router setup: shortcuts", () => {
         UIApplicationShortcutItemUserInfo: { href: "/inbox", owner: "nitro-router" },
       },
     ]);
-    expect(plist.NSUserActivityTypes).toEqual(["dev.nitro-router.route"]);
+    expect(plist.NSUserActivityTypes).toEqual(["dev.nitro-router.route", "dev.nitro-router.window"]);
     const xml = read(SHORTCUTS);
     expect(xml).toContain('android:shortcutId="new-note"');
     expect(xml).toContain('android:icon="@drawable/ic_edit"');

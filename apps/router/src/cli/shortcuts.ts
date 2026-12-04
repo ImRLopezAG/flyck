@@ -7,8 +7,11 @@ import { iosAppFolder, type Output } from "./splash";
 
 type Dict = Record<string, PlistValue>;
 
-/** The `NSUserActivity` type screens publish for Handoff and Spotlight; the native module uses it too. */
-export const USER_ACTIVITY_TYPE = "dev.nitro-router.route";
+/**
+ * The `NSUserActivity` types the native module uses: the one screens publish for Handoff and
+ * Spotlight, and the one `openWindow` hands a new scene.
+ */
+export const USER_ACTIVITY_TYPES = ["dev.nitro-router.route", "dev.nitro-router.window"];
 /** The user-info key marking the shortcut items `setup` owns in Info.plist. */
 const OWNER = "owner";
 const OWNER_NAME = "nitro-router";
@@ -56,7 +59,8 @@ export function withShortcutItems(plist: Dict, shortcuts: readonly StaticShortcu
   if (items.length === 0) delete next.UIApplicationShortcutItems;
   else next.UIApplicationShortcutItems = items;
   const types = Array.isArray(plist.NSUserActivityTypes) ? plist.NSUserActivityTypes : [];
-  if (!types.includes(USER_ACTIVITY_TYPE)) next.NSUserActivityTypes = [...types, USER_ACTIVITY_TYPE];
+  const missing = USER_ACTIVITY_TYPES.filter((type) => !types.includes(type));
+  if (missing.length > 0) next.NSUserActivityTypes = [...types, ...missing];
   return next;
 }
 

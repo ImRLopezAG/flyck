@@ -10,6 +10,8 @@ internal import WidgetKit
 enum RouterActivityKeys {
   /// The `NSUserActivity` type a screen publishes; `setup` lists it under `NSUserActivityTypes`.
   static let activityType = "dev.nitro-router.route"
+  /// The `NSUserActivity` type `openWindow` hands a new scene; `setup` lists it too.
+  static let windowActivityType = "dev.nitro-router.window"
   /// The app href a shortcut or activity opens.
   static let href = "href"
 
@@ -19,6 +21,10 @@ enum RouterActivityKeys {
 
   static func href(of activity: NSUserActivity) -> String? {
     activity.activityType == activityType ? activity.userInfo?[href] as? String : nil
+  }
+
+  static func windowHref(of activity: NSUserActivity) -> String? {
+    activity.activityType == windowActivityType ? activity.userInfo?[href] as? String : nil
   }
 }
 

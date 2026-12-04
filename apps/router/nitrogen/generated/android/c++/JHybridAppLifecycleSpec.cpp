@@ -10,6 +10,8 @@
 #include <NitroModules/JSIConverter+JString.hpp>
 #include <NitroRouter/private/JWindowState.hpp>
 #include <NitroRouter/private/JAppStateSubscription.hpp>
+#include <NitroModules/JNIConverter+Primitives.hpp>
+#include <NitroModules/JSIConverter+JNIPrimitives.hpp>
 #include <NitroRouter/private/JCallback_void_std__string_WindowState.hpp>
 #include <NitroModules/JNIConverter+Callback.hpp>
 #include <memory>
@@ -30,6 +32,7 @@ namespace margelo::nitro::nitrorouter {
       clazz.registerHybridMethod("connectingWindowId", &JHybridAppLifecycleSpec::connectingWindowId);
       clazz.registerHybridMethod("getState", &JHybridAppLifecycleSpec::getState);
       clazz.registerHybridMethod("addListener", &JHybridAppLifecycleSpec::addListener);
+      clazz.registerHybridMethod("openWindow", &JHybridAppLifecycleSpec::openWindow);
       clazz.registerHybridConstructor(&JHybridAppLifecycleSpec::constructor);
     });
     return hybridClass;
@@ -85,6 +88,11 @@ namespace margelo::nitro::nitrorouter {
   jni::local_ref<JAppStateSubscription> JHybridAppLifecycleSpec::addListener(const jni::local_ref<JCallback<margelo::nitro::nitrorouter::JCallback_void_std__string_WindowState::JavaPart>>& listener) {
     static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jni::local_ref<JAppStateSubscription>(jni::alias_ref<JCallback<margelo::nitro::nitrorouter::JCallback_void_std__string_WindowState::JavaPart>> /* listener */)>("addListener");
     auto __result = __method(_javaPart, CxxPart::getClass(), listener);
+    return __result;
+  }
+  jboolean JHybridAppLifecycleSpec::openWindow(const jni::local_ref<jni::JString>& href) {
+    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jboolean(jni::alias_ref<jni::JString> /* href */)>("openWindow");
+    auto __result = __method(_javaPart, CxxPart::getClass(), href);
     return __result;
   }
 

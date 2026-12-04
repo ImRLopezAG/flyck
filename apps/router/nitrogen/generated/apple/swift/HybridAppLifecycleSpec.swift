@@ -19,6 +19,7 @@ public protocol HybridAppLifecycleSpec_protocol: HybridAppLifecycleSpec_base, Hy
   func connectingWindowId() throws -> String
   func getState(windowId: String) throws -> WindowState
   func addListener(listener: any Callback<(/* windowId */ String, /* state */ WindowState), Void>) throws -> AppStateSubscription
+  func openWindow(href: String) throws -> Bool
 
   // Static Properties
 

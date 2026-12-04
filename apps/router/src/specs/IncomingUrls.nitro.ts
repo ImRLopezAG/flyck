@@ -6,6 +6,8 @@ export * from "#nitro/IncomingUrls";
 export interface IncomingUrl {
   url: string;
   source: string;
+  /** The window it arrived for; undefined when any window may open it. */
+  windowId?: string;
 }
 
 /** Stops a listener. */

@@ -39,6 +39,26 @@ describe("nitro-router setup: widgets and Live Activities", () => {
     expect(setup()).toEqual([]);
   });
 
+  test("multiWindow turns on multiple scenes and keeps the scene configurations", () => {
+    const manifest = [
+      "\t<key>UIApplicationSceneManifest</key>",
+      "\t<dict>",
+      "\t\t<key>UIApplicationSupportsMultipleScenes</key>",
+      "\t\t<false/>",
+      "\t\t<key>UISceneConfigurations</key>",
+      "\t\t<dict/>",
+      "\t</dict>",
+    ].join("\n");
+    writeFileSync(
+      join(root, "ios/App/Info.plist"),
+      read("ios/App/Info.plist").replace("</dict>\n</plist>", `${manifest}\n</dict>\n</plist>`),
+    );
+    withOptions({ multiWindow: true });
+    setup();
+    expect(plist().UIApplicationSceneManifest).toEqual({ UIApplicationSupportsMultipleScenes: true, UISceneConfigurations: {} });
+    expect(setup()).toEqual([]);
+  });
+
   test("replaces its own App Group and keeps one added by hand", () => {
     setup();
     writeFileSync(

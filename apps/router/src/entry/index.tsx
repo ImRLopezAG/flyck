@@ -13,12 +13,14 @@ import { setQueryFocusManager } from "../state/focusManager";
 import { createNativeAppState } from "../state/native";
 import { createNativeNavigationState } from "../restore/native";
 import { setNavigationStateStore } from "../restore/snapshot";
+import { setWindowOpener } from "../window/openWindow";
 import { Root } from "./Root";
 
 const nativeLinking = createNativeLinking();
 // Installed before the app's router is created, so a cold start can wait for its launch URL.
 setIncomingUrlSource(nativeLinking?.source, prefixes);
 const nativeAppState = createNativeAppState();
+setWindowOpener(nativeAppState === undefined ? undefined : (href) => nativeAppState.openWindow(href));
 setNavigationStateStore(createNativeNavigationState());
 setQueryFocusManager(focusManager);
 

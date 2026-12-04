@@ -11,6 +11,8 @@
 #include <NitroModules/JSIConverter.hpp>
 #include <NitroModules/JNIConverter+String.hpp>
 #include <NitroModules/JSIConverter+JString.hpp>
+#include <NitroModules/JNIConverter+Optional.hpp>
+#include <NitroModules/JSIConverter+JOptional.hpp>
 
 namespace margelo::nitro::nitrorouter {
 
@@ -20,10 +22,10 @@ namespace margelo::nitro::nitrorouter {
   struct JIncomingUrl final : public jni::JavaClass<JIncomingUrl> {
     static constexpr auto kJavaDescriptor = "Lcom/margelo/nitro/nitrorouter/IncomingUrl;";
 
-    static jni::local_ref<JIncomingUrl> create(jni::alias_ref<jni::JString> url, jni::alias_ref<jni::JString> source) {
+    static jni::local_ref<JIncomingUrl> create(jni::alias_ref<jni::JString> url, jni::alias_ref<jni::JString> source, jni::alias_ref<JOptional<jni::JString>> windowId) {
       static const auto clazz = javaClassStatic();
-      static const auto create = clazz->getStaticMethod<JIncomingUrl(jni::alias_ref<jni::JString>, jni::alias_ref<jni::JString>)>("fromCpp");
-      return create(clazz, url, source);
+      static const auto create = clazz->getStaticMethod<JIncomingUrl(jni::alias_ref<jni::JString>, jni::alias_ref<jni::JString>, jni::alias_ref<JOptional<jni::JString>>)>("fromCpp");
+      return create(clazz, url, source, windowId);
     }
 
     jni::local_ref<jni::JString> getUrl() const {
@@ -33,6 +35,11 @@ namespace margelo::nitro::nitrorouter {
 
     jni::local_ref<jni::JString> getSource() const {
       static const auto field = javaClassStatic()->getField<jni::JString>("source");
+      return getFieldValue(field);
+    }
+
+    jni::local_ref<JOptional<jni::JString>> getWindowId() const {
+      static const auto field = javaClassStatic()->getField<JOptional<jni::JString>>("windowId");
       return getFieldValue(field);
     }
   };
