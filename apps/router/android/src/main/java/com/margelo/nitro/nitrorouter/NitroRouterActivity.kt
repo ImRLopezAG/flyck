@@ -38,8 +38,11 @@ open class NitroRouterActivity : NitroActivity() {
     restoreNavigationState(savedInstanceState)
     lifecycle.addObserver(appStateObserver)
     // Recorded before the app starts, so the router's first load can start at it. A recreated
-    // activity keeps its launch intent, which was already handed over.
-    if (savedInstanceState == null) forward(intent)
+    // activity keeps its runtime and its launch intent, which was already handed over.
+    if (savedInstanceState == null) {
+      IncomingUrlStore.beginLaunch()
+      forward(intent)
+    }
     super.onCreate(savedInstanceState)
   }
 

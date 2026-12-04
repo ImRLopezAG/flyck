@@ -53,7 +53,8 @@ const shown = (entry: OutletEntry) => (entry.status === "committed" ? entry : en
 
 /**
  * The outlet tree as hrefs. Pending screens are left out, and each outlet stops before its first
- * screen that `canRestore` rejects; an outlet's first screen always stays.
+ * screen that `canRestore` rejects. An outlet whose first screen it rejects is saved empty, so
+ * it starts where the app starts it.
  */
 export function takeSnapshot(
   tree: OutletTreeSnapshot,
@@ -69,7 +70,7 @@ export function takeSnapshot(
         hrefs.push(TABS_HOST);
         continue;
       }
-      if (hrefs.length > 0 && !canRestore(outlet, screen.href)) break;
+      if (!canRestore(outlet, screen.href)) break;
       hrefs.push(screen.href);
     }
     outlets[outlet] = hrefs;

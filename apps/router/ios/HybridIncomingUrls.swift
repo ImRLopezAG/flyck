@@ -14,6 +14,16 @@ final class IncomingUrlStore {
   private var queued: [String] = []
   private var listeners: [UUID: (String) -> Void] = [:]
 
+  /// A scene is connecting: the URL it was opened with, if any, is its launch URL. One the
+  /// store kept for an earlier scene must not open again.
+  func beginLaunch() {
+    lock.lock()
+    launchUrl = nil
+    launchTaken = false
+    queued = []
+    lock.unlock()
+  }
+
   func receive(_ url: URL) {
     let text = url.absoluteString
     lock.lock()

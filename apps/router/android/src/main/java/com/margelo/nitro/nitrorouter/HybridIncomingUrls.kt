@@ -19,6 +19,19 @@ internal object IncomingUrlStore {
   private val listeners = linkedMapOf<Int, (String) -> Unit>()
   private var nextId = 0
 
+  /**
+   * A new activity is starting a new JavaScript runtime: the URL it was opened with, if any, is
+   * its launch URL. What the store kept for the closed runtime, its launch URL and listeners,
+   * must not be used again.
+   */
+  @Synchronized
+  fun beginLaunch() {
+    launchUrl = null
+    launchTaken = false
+    queued.clear()
+    listeners.clear()
+  }
+
   fun receive(url: String) {
     val current: List<(String) -> Unit>
     synchronized(this) {

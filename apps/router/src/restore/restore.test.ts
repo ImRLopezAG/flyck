@@ -5,6 +5,7 @@ import { redirect } from "../middleware/redirect";
 import { createRouter, type AnyNitroRouter } from "../router/createRouter";
 import { createRootRoute, createRoute } from "../router/route";
 import { attachSlots } from "../slots/slotRouter";
+import { firstLoadSettled } from "../splash/firstLoad";
 import { readSnapshot, setNavigationStateStore, type SavedNavigationState } from "./snapshot";
 
 const settle = (ms = 30) => new Promise<void>((resolve) => setTimeout(resolve, ms));
@@ -41,7 +42,8 @@ function systemStore() {
  * `restore: false`) and a Settings tab (`/settings`, `/settings/a`, `/settings/a/b`), plus a
  * `player` slot with `/queue`.
  */
-function tabsApp(options: { maxAgeMs?: number } = {}) {
+function tabsApp(options: { maxAgeMs?: number; settingsRestore?: false } = {}) {
+  const { settingsRestore, ...restoreOptions } = options;
   const root = createRootRoute({} as never);
   const tabs = createRoute({ getParentRoute: () => root, id: "_tabs", navigator: "tabs" } as never);
   const notes = createRoute({ getParentRoute: () => tabs, path: "notes" } as never);
@@ -49,7 +51,11 @@ function tabsApp(options: { maxAgeMs?: number } = {}) {
   const note = createRoute({ getParentRoute: () => notes, path: "$id" } as never);
   const edit = createRoute({ getParentRoute: () => notes, path: "$id/edit", restore: false } as never);
   const settings = createRoute({ getParentRoute: () => tabs, path: "settings" } as never);
-  const settingsIndex = createRoute({ getParentRoute: () => settings, path: "/" } as never);
+  const settingsIndex = createRoute({
+    getParentRoute: () => settings,
+    path: "/",
+    ...(settingsRestore === undefined ? {} : { restore: settingsRestore }),
+  } as never);
   const a = createRoute({ getParentRoute: () => settings, path: "a" } as never);
   const b = createRoute({ getParentRoute: () => settings, path: "a/b" } as never);
   const routeTree = root.addChildren([
@@ -60,7 +66,7 @@ function tabsApp(options: { maxAgeMs?: number } = {}) {
     initialHref: "/notes",
     navigationFixes: true,
     linking: { prefixes: ["myapp://"] },
-    restoreState: { enabled: true, ...options },
+    restoreState: { enabled: true, ...restoreOptions },
   } as never) as unknown as AnyNitroRouter;
   const stub = createRootRoute();
   const queue = createRoute({ getParentRoute: () => stub, path: "queue" } as never);
@@ -135,6 +141,35 @@ describe("navigation state restoration", () => {
     await settle();
     expect(hrefs("/_tabs/notes")).toEqual(["/notes", "/notes/1"]);
     expect(router.state.location.pathname).toBe("/notes/1");
+  });
+
+  it("leaves out a stack whose first screen sets `restore: false`, with the screens above it", async () => {
+    const system = systemStore();
+    const first = tabsApp({ settingsRestore: false });
+    await first.router.launched;
+    await first.router.navigate({ to: "/settings/a" } as never);
+    await first.router.navigate({ to: "/settings/a/b" } as never);
+    await first.router.navigate({ to: "/notes/1" } as never);
+    first.router.disconnect();
+    system.osKill();
+
+    const { router, hrefs } = tabsApp({ settingsRestore: false });
+    await router.launched;
+    await settle();
+    expect(hrefs("/_tabs/settings")).toEqual(["/settings"]);
+    expect(hrefs("/_tabs/notes")).toEqual(["/notes", "/notes/1"]);
+  });
+
+  it("settles the first load for the splash only after the restore replay rebuilt every outlet", async () => {
+    const system = systemStore();
+    await leaveTabsApp();
+    system.osKill();
+
+    const { router, hrefs } = tabsApp();
+    await firstLoadSettled(router);
+    expect(hrefs("/_tabs/notes")).toEqual(["/notes", "/notes/1", "/notes/2"]);
+    expect(hrefs("/_tabs/settings")).toEqual(["/settings", "/settings/a", "/settings/a/b"]);
+    expect(hrefs("player").slice(1)).toEqual(["/queue"]);
   });
 
   it("ignores saved state older than maxAgeMs", async () => {

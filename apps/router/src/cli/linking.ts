@@ -9,6 +9,8 @@ type Dict = Record<string, PlistValue>;
 /** The URL type `setup` owns in Info.plist, found by this name; other URL types are left alone. */
 export const URL_TYPE_NAME = "nitro-router";
 const ASSOCIATED_DOMAINS = "com.apple.developer.associated-domains";
+/** The Info.plist key where `setup` records the `applinks:` domains it wrote, so it replaces only those. */
+export const OWNED_DOMAINS = "NitroRouterAssociatedDomains";
 const START = "<!-- nitro-router linking: generated from app.json by `nitro-router setup`. -->";
 const END = "<!-- nitro-router linking: end -->";
 
@@ -71,10 +73,26 @@ export function withUrlSchemes(plist: Dict, schemes: readonly string[]): Dict {
   return next;
 }
 
-/** Entitlements whose `applinks:` associated domains are exactly `domains`; other kinds stay. */
-export function withAppLinks(entitlements: Dict, domains: readonly string[]): Dict {
+/** The `applinks:` domains an earlier `setup` run recorded writing. */
+export function ownedDomains(plist: Dict): string[] {
+  const owned = plist[OWNED_DOMAINS];
+  return Array.isArray(owned) ? owned.filter((entry): entry is string => typeof entry === "string") : [];
+}
+
+/** Info.plist recording `domains` as the `applinks:` domains `setup` wrote, or without the record when none. */
+export function withOwnedDomains(plist: Dict, domains: readonly string[]): Dict {
+  const { [OWNED_DOMAINS]: _previous, ...rest } = plist;
+  return domains.length === 0 ? rest : { ...rest, [OWNED_DOMAINS]: [...domains] };
+}
+
+/**
+ * Entitlements whose `applinks:` domains from `setup` are exactly `domains`. Domains in `owned`,
+ * which an earlier run wrote, are replaced; every other associated domain stays.
+ */
+export function withAppLinks(entitlements: Dict, domains: readonly string[], owned: readonly string[]): Dict {
   const current = Array.isArray(entitlements[ASSOCIATED_DOMAINS]) ? entitlements[ASSOCIATED_DOMAINS] : [];
-  const others = current.filter((entry) => !isAppLink(entry));
+  const ours = new Set([...owned, ...domains].map((domain) => `applinks:${domain}`));
+  const others = current.filter((entry) => !(isAppLink(entry) && ours.has(entry)));
   const next = { ...entitlements, [ASSOCIATED_DOMAINS]: [...others, ...domains.map((domain) => `applinks:${domain}`)] };
   if ((next[ASSOCIATED_DOMAINS] as PlistValue[]).length > 0) return next;
   const { [ASSOCIATED_DOMAINS]: _empty, ...rest } = next;
@@ -188,15 +206,19 @@ export function planLinking(root: string, linking: LinkingPluginOptions): Linkin
   const plistPath = join(ios, "Info.plist");
   const plist = parsePlist(readFileSync(plistPath, "utf8"));
   if (!isDict(plist)) throw new Error("Info.plist is not a dictionary.");
-  outputs.push({ path: plistPath, text: writePlist(withUrlSchemes(plist, linking.schemes ?? [])) });
-
   const domains = linking.domains ?? [];
+  const owned = ownedDomains(plist);
+  outputs.push({
+    path: plistPath,
+    text: writePlist(withOwnedDomains(withUrlSchemes(plist, linking.schemes ?? []), domains)),
+  });
+
   const existing = findEntitlements(ios);
   if (existing !== undefined || domains.length > 0) {
     const path = existing ?? join(ios, `${basename(ios)}.entitlements`);
     const current = existing === undefined ? {} : parsePlist(readFileSync(existing, "utf8"));
     if (!isDict(current)) throw new Error(`${basename(path)} is not a dictionary.`);
-    outputs.push({ path, text: writePlist(withAppLinks(current, domains)) });
+    outputs.push({ path, text: writePlist(withAppLinks(current, domains, owned)) });
     if (existing === undefined) {
       notes.push(`ios: set the app target's Code Signing Entitlements to ${basename(ios)}/${basename(path)}.`);
     }
@@ -251,7 +273,7 @@ export function doctorLinking(root: string, linking: LinkingPluginOptions): stri
       problems.push(`ios: associated domain "applinks:${domain}" is missing from the entitlements.`);
   }
   for (const domain of appLinks) {
-    if (!domains.includes(domain))
+    if (ownedDomains(plist).includes(domain) && !domains.includes(domain))
       problems.push(`ios: the entitlements list "applinks:${domain}", which app.json does not.`);
   }
 

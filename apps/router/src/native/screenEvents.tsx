@@ -122,6 +122,19 @@ export function isOnTop(snapshot: OutletTreeSnapshot, nativeKey: string) {
 }
 
 /**
+ * How many screens a back from the top screen `nativeKey` to `href` removes: the screens above
+ * the nearest entry showing `href` in that screen's outlet, at least one.
+ */
+function screensAbove(snapshot: OutletTreeSnapshot, nativeKey: string, href: string) {
+  for (const entries of Object.values(snapshot.outlets)) {
+    if (entries.at(-1)?.nativeKey !== nativeKey) continue;
+    const target = entries.findLastIndex((entry, index) => index < entries.length - 1 && entry.href === href);
+    return target === -1 ? 1 : entries.length - 1 - target;
+  }
+  return 1;
+}
+
+/**
  * A screen's removal prevention: its route's `onBeforeRemove` and its components'
  * `usePreventRemove`. With `navigationFixes`, native removal asks them first; a router `back`
  * out of the screen asks them through a history blocker.
@@ -187,9 +200,12 @@ export function useScreenPrevention(options: {
   useEffect(() => {
     if (!enabled || !wantsPrevention || !focused) return undefined;
     return router.history.block({
-      blockerFn: ({ action }) =>
-        (action === "BACK" || action === "GO") &&
-        latest.current({ type: action }, () => router.history.back({ ignoreBlocker: true })),
+      blockerFn: ({ action, nextLocation }) => {
+        if (action !== "BACK" && action !== "GO") return false;
+        // Approved later, the attempt removes every screen it would have, this one on top.
+        const count = screensAbove(router.outlets.snapshot(), nativeKey, nextLocation.href);
+        return latest.current({ type: action }, () => router.history.go(-count, { ignoreBlocker: true }));
+      },
       enableBeforeUnload: false,
     });
   }, [router, enabled, wantsPrevention, focused]);

@@ -34,9 +34,13 @@ describe("nitro-router setup: linking", () => {
     );
     const plist = parsePlist(read("ios/App/Info.plist")) as Record<string, unknown>;
     expect(plist.CFBundleURLTypes).toEqual([{ CFBundleURLName: "nitro-router", CFBundleURLSchemes: ["myapp"] }]);
-    // Every other entry is untouched.
+    // It records the domains it wrote, and every other entry is untouched.
+    expect(plist.NitroRouterAssociatedDomains).toEqual(["example.com"]);
     expect(
-      read("ios/App/Info.plist").replace(/\t<key>CFBundleURLTypes<\/key>\n\t<array>[\s\S]*?\n\t<\/array>\n/, ""),
+      read("ios/App/Info.plist").replace(
+        /\t<key>(CFBundleURLTypes|NitroRouterAssociatedDomains)<\/key>\n\t<array>[\s\S]*?\n\t<\/array>\n/g,
+        "",
+      ),
     ).toBe(original.plist);
     const entitlements = parsePlist(read("ios/App/App.entitlements")) as Record<string, unknown>;
     expect(entitlements["com.apple.developer.associated-domains"]).toEqual(["applinks:example.com"]);
@@ -90,6 +94,70 @@ describe("nitro-router setup: linking", () => {
     const manifest = read(MANIFEST);
     expect(manifest).not.toContain('android:scheme="myapp"');
     expect(manifest.match(/nitro-router linking: generated/g)).toHaveLength(1);
+  });
+
+  test("keeps an applinks domain added by hand while replacing its own", () => {
+    setup();
+    const entitlementsPath = join(root, "ios/App/App.entitlements");
+    writeFileSync(
+      entitlementsPath,
+      read("ios/App/App.entitlements").replace(
+        "<string>applinks:example.com</string>",
+        "<string>applinks:example.org</string>\n\t\t<string>applinks:example.com</string>",
+      ),
+    );
+    writeFileSync(join(root, "app.json"), read("app.json").replace("example.com", "notes.example.com"));
+    setup();
+    const entitlements = parsePlist(read("ios/App/App.entitlements")) as Record<string, unknown>;
+    expect(entitlements["com.apple.developer.associated-domains"]).toEqual([
+      "applinks:example.org",
+      "applinks:notes.example.com",
+    ]);
+    expect(doctorLinking(root, linking())).toEqual([]);
+  });
+
+  test("keeps an applinks domain that was there before the first run", () => {
+    writeFileSync(
+      join(root, "ios/App/App.entitlements"),
+      '<?xml version="1.0" encoding="UTF-8"?>\n<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">\n<plist version="1.0">\n<dict>\n\t<key>com.apple.developer.associated-domains</key>\n\t<array>\n\t\t<string>applinks:example.org</string>\n\t</array>\n</dict>\n</plist>\n',
+    );
+    setup();
+    const entitlements = parsePlist(read("ios/App/App.entitlements")) as Record<string, unknown>;
+    expect(entitlements["com.apple.developer.associated-domains"]).toEqual([
+      "applinks:example.org",
+      "applinks:example.com",
+    ]);
+  });
+
+  test("gives a self-closing MainActivity a body for its intent filters", () => {
+    writeFileSync(
+      join(root, MANIFEST),
+      read(MANIFEST).replace(/<activity ([^>]*)>[\s\S]*<\/activity>/, "<activity $1 />"),
+    );
+    setup();
+    const manifest = read(MANIFEST);
+    expect(manifest).toMatch(/<activity [^>]*android:name="\.MainActivity"[^>]*[^/]>\n/);
+    expect(manifest).toContain('<data android:scheme="myapp" />');
+    expect(manifest.indexOf('<data android:scheme="myapp" />')).toBeLessThan(manifest.indexOf("</activity>"));
+    expect(setup()).toEqual([]);
+  });
+
+  test("leaves a MainActivity with a custom base class alone and says what to do", () => {
+    writeFileSync(join(root, ACTIVITY), "package com.example.fixture\n\nclass MainActivity : BaseActivity()\n");
+    const { outputs, notes } = planLinking(root, linking());
+    expect(outputs.map((output) => output.path)).not.toContain(join(root, ACTIVITY));
+    expect(notes).toContain("MainActivity.kt: make MainActivity extend NitroRouterActivity.");
+  });
+
+  test("an empty linking option removes what an earlier run wrote and nothing else", () => {
+    const original = { plist: read("ios/App/Info.plist"), manifest: read(MANIFEST) };
+    setup();
+    writeFileSync(join(root, "app.json"), '{ "bundler": { "plugins": [["nitro-router/plugin", {}]] } }\n');
+    setup();
+    expect(read("ios/App/Info.plist")).toBe(original.plist);
+    expect(read(MANIFEST)).toBe(original.manifest);
+    const entitlements = parsePlist(read("ios/App/App.entitlements")) as Record<string, unknown>;
+    expect(entitlements["com.apple.developer.associated-domains"]).toBeUndefined();
   });
 });
 

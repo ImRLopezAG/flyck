@@ -1,8 +1,8 @@
 import { Image, useColorScheme, View } from "nitro-ui-renderer";
 import { useEffect, useLayoutEffect, useRef, useState, type ComponentType } from "react";
-import { useRouterState } from "../router/hooks";
 import type { AnyNitroRouter } from "../router/createRouter";
 import type { SplashConfig, SplashVideoProps } from "./config";
+import { firstLoadSettled } from "./firstLoad";
 import { createSplashLatch, loadIntroVideo } from "./latch";
 
 export type { SplashConfig, SplashVideoProps } from "./config";
@@ -52,15 +52,9 @@ export function SplashOverlay({
   useLayoutEffect(() => onFirstFrame(), [onFirstFrame]);
   // The intro starts on the frame after the one that matches the native launch layer.
   useEffect(() => setIntroStarted(true), []);
-  // The first load has settled once the router is idle at a resolved location, after any root
-  // middleware, redirect or error.
-  const settled = useRouterState({
-    router,
-    select: (state) => state.status === "idle" && state.resolvedLocation !== undefined,
-  });
   useEffect(() => {
-    if (settled) latch.loadSettled();
-  }, [settled, latch]);
+    void firstLoadSettled(router).then(() => latch.loadSettled());
+  }, [router, latch]);
   useEffect(
     () => () => {
       latch.dispose();

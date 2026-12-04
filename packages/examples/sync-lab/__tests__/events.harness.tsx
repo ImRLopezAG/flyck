@@ -16,7 +16,8 @@ function routes(onBeforeRemove: (event: BeforeRemove) => void, Draft?: () => Rea
   const list = createRoute({ getParentRoute: () => root, path: "/" });
   const draft = createRoute({ getParentRoute: () => root, path: "draft", onBeforeRemove, component: Draft } as never);
   const next = createRoute({ getParentRoute: () => root, path: "next" });
-  return root.addChildren([list, draft, next]);
+  const middle = createRoute({ getParentRoute: () => root, path: "middle" });
+  return root.addChildren([list, middle, draft, next]);
 }
 
 const hrefs = (app: Awaited<ReturnType<typeof renderRouter>>) =>
@@ -88,6 +89,30 @@ describe("events", () => {
     await waitFor(() => expect(app.router.state.location.pathname).toBe("/"), { timeout: 3000 });
     await app.settle();
     expect(stackKeys(app.nativeState())).toBe(1);
+  });
+
+  it("a blocked go(-2) approved later pops both screens", async () => {
+    let approve = () => {};
+    const app = await renderRouter({
+      routeTree: routes((event) => {
+        event.preventDefault();
+        approve = event.proceed;
+      }),
+      initialUrl: "/",
+      navigationFixes: true,
+    });
+    await app.router.navigate({ to: "/middle" } as never);
+    await app.router.navigate({ to: "/draft" } as never);
+    await app.settle();
+    app.router.history.go(-2);
+    await pause(500);
+    expect(hrefs(app)).toEqual(["/", "/middle", "/draft"]);
+    approve();
+    await waitFor(() => expect(app.router.state.location.pathname).toBe("/"), { timeout: 3000 });
+    await app.settle();
+    expect(hrefs(app)).toEqual(["/"]);
+    expect(stackKeys(app.nativeState())).toBe(1);
+    app.expectInSync();
   });
 
   it("a back blocked on B and approved after C was pushed leaves C in place and keeps B", async () => {
