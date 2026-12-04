@@ -13,6 +13,8 @@ export * from "#nitro/ControlTextField";
 export * from "#nitro/ControlSearchBar";
 export * from "#nitro/ControlBottomSheet";
 export * from "#nitro/ControlDialogs";
+export * from "#nitro/ControlIcon";
+export * from "#nitro/ControlPager";
 
 /** One entry of a native menu. */
 export interface ControlMenuAction {
@@ -224,4 +226,31 @@ export declare class ControlDialogs extends HybridObject {
     tintColor: number,
     onResult: (index: number) => void,
   ): void;
+}
+
+/** A symbol image: an SF Symbol in a UIImageView, or a drawable in an ImageView. */
+@iOS({ language: "swift", implementation: { className: "HybridControlIcon" } })
+@Android({ language: "kotlin", implementation: { className: "HybridControlIcon" } })
+export declare class ControlIcon extends View {
+  public constructor();
+  /** An SF Symbol name on iOS, a drawable resource name on Android. */
+  name: string;
+  /** The symbol's point size on iOS; Android scales the drawable to the view. */
+  size: number;
+  /** The colour as 0xRRGGBBAA; -1 for the platform's own. */
+  tintColor: number;
+}
+
+/**
+ * Pages its children side by side, one screen-width page at a time: a paging UIScrollView on
+ * iOS and a snapping horizontal pager on Android.
+ */
+@iOS({ language: "swift", implementation: { className: "HybridControlPager" } })
+@Android({ language: "kotlin", implementation: { className: "HybridControlPager" } })
+export declare class ControlPager extends View {
+  public constructor();
+  /** The page shown; changing it scrolls there. */
+  index: number;
+  /** Called when a swipe settles on another page. */
+  onIndexChange?: (index: number) => void;
 }

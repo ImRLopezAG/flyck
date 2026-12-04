@@ -85,6 +85,34 @@
         "language": "swift"
       }
     },
+    "ControlIcon": {
+      "android": {
+        "implementation": {
+          "className": "HybridControlIcon"
+        },
+        "language": "kotlin"
+      },
+      "apple": {
+        "implementation": {
+          "className": "HybridControlIcon"
+        },
+        "language": "swift"
+      }
+    },
+    "ControlPager": {
+      "android": {
+        "implementation": {
+          "className": "HybridControlPager"
+        },
+        "language": "kotlin"
+      },
+      "apple": {
+        "implementation": {
+          "className": "HybridControlPager"
+        },
+        "language": "swift"
+      }
+    },
     "ControlPicker": {
       "android": {
         "implementation": {

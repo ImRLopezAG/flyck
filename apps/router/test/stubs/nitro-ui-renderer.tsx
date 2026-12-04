@@ -56,3 +56,13 @@ export function registerView(name: string) {
   NativeView.displayName = name;
   return NativeView;
 }
+
+/** Unit tests see the light scheme. */
+export function useColorScheme() {
+  return "light";
+}
+
+/** Numbers are already 0xRRGGBBAA; strings stay as they are. */
+export function processColor(color: number | string) {
+  return color;
+}

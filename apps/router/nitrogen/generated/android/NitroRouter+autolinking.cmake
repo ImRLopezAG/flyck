@@ -31,6 +31,8 @@ target_sources(NitroRouter PRIVATE
   "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JHybridControlContextMenuSpec.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JHybridControlDatePickerSpec.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JHybridControlDialogsSpec.cpp"
+  "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JHybridControlIconSpec.cpp"
+  "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JHybridControlPagerSpec.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JHybridControlPickerSpec.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JHybridControlProgressSpec.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JHybridControlSearchBarSpec.cpp"

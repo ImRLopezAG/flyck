@@ -25,6 +25,8 @@
 #include <NitroRouter/private/HybridControlSearchBarSpecSwift.hpp>
 #include <NitroRouter/private/HybridControlBottomSheetSpecSwift.hpp>
 #include <NitroRouter/private/HybridControlDialogsSpecSwift.hpp>
+#include <NitroRouter/private/HybridControlIconSpecSwift.hpp>
+#include <NitroRouter/private/HybridControlPagerSpecSwift.hpp>
 #include <NitroRouter/private/HybridHostingProbeSpecSwift.hpp>
 #include <NitroRouter/private/HybridIncomingUrlsSpecSwift.hpp>
 #include <NitroModules/JSIConverter+SwiftOptional.hpp>
@@ -342,6 +344,34 @@ namespace margelo::nitro::nitrorouter::swift_bridge {
     auto wrapper = std::dynamic_pointer_cast<margelo::nitro::nitrorouter::HybridControlDialogsSpecSwift>(value);
     if (!wrapper) throw std::runtime_error("HybridControlDialogsSpec is not implemented in Swift");
     return wrapper->getSwiftPart().toUnsafe();
+  }
+
+  std__shared_ptr_margelo__nitro__nitrorouter__HybridControlIconSpec_ create_std__shared_ptr_margelo__nitro__nitrorouter__HybridControlIconSpec_(void* NON_NULL pointer) {
+    return std::make_shared<margelo::nitro::nitrorouter::HybridControlIconSpecSwift>(::NitroRouter::HybridControlIconSpec_cxx::fromUnsafe(pointer));
+  }
+
+  void* NON_NULL get_std__shared_ptr_margelo__nitro__nitrorouter__HybridControlIconSpec_(const std::shared_ptr<HybridObject>& value) {
+    auto wrapper = std::dynamic_pointer_cast<margelo::nitro::nitrorouter::HybridControlIconSpecSwift>(value);
+    if (!wrapper) throw std::runtime_error("HybridControlIconSpec is not implemented in Swift");
+    return wrapper->getSwiftPart().toUnsafe();
+  }
+
+  std::shared_ptr<margelo::nitro::renderer::HybridViewSpecSwift> upcast_ControlIcon_to_View(const std__shared_ptr_margelo__nitro__nitrorouter__HybridControlIconSpec_& value) {
+    return value;
+  }
+
+  std__shared_ptr_margelo__nitro__nitrorouter__HybridControlPagerSpec_ create_std__shared_ptr_margelo__nitro__nitrorouter__HybridControlPagerSpec_(void* NON_NULL pointer) {
+    return std::make_shared<margelo::nitro::nitrorouter::HybridControlPagerSpecSwift>(::NitroRouter::HybridControlPagerSpec_cxx::fromUnsafe(pointer));
+  }
+
+  void* NON_NULL get_std__shared_ptr_margelo__nitro__nitrorouter__HybridControlPagerSpec_(const std::shared_ptr<HybridObject>& value) {
+    auto wrapper = std::dynamic_pointer_cast<margelo::nitro::nitrorouter::HybridControlPagerSpecSwift>(value);
+    if (!wrapper) throw std::runtime_error("HybridControlPagerSpec is not implemented in Swift");
+    return wrapper->getSwiftPart().toUnsafe();
+  }
+
+  std::shared_ptr<margelo::nitro::renderer::HybridViewSpecSwift> upcast_ControlPager_to_View(const std__shared_ptr_margelo__nitro__nitrorouter__HybridControlPagerSpec_& value) {
+    return value;
   }
 
   std__shared_ptr_margelo__nitro__nitrorouter__HybridHostingProbeSpec_ create_std__shared_ptr_margelo__nitro__nitrorouter__HybridHostingProbeSpec_(void* NON_NULL pointer) {

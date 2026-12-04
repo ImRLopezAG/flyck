@@ -26,6 +26,7 @@ export const Route = createFileRoute("/")({
         <Button label="Status bar and orientation" onPress={() => void navigate({ to: "/bars" })} />
         <Button label="Native UI" onPress={() => void navigate({ to: "/ui" })} />
         <Button label="Shared controls" onPress={() => void navigate({ to: "/controls" })} />
+        <Button label="Shared set" onPress={() => void navigate({ to: "/shared-set" })} />
         <Button label="Theme" onPress={() => void navigate({ to: "/theme" })} />
         <Button label="Account (protected)" onPress={() => void navigate({ to: "/account" })} />
         <Button label="Compose (log in to continue)" onPress={() => void navigate({ to: "/compose" })} />

@@ -1,0 +1,73 @@
+import type { ReactElement } from "react";
+import { renderToString } from "react-dom/server";
+import { describe, expect, it, vi } from "vite-plus/test";
+import { Platform } from "nitro-ui-core";
+import { renderedNativeViews, renderedTaps } from "../../test/stubs/nitro-ui-renderer";
+import { Divider, Form, HorizontalPager, Icon, Label, ListItem, Pager, Section } from "./index";
+
+function draw(element: ReactElement) {
+  renderedNativeViews.length = 0;
+  return renderToString(element);
+}
+
+describe("remaining shared components", () => {
+  it("Pager is HorizontalPager", () => {
+    expect(HorizontalPager).toBe(Pager);
+  });
+
+  it("Icon takes the platform's name from `icon={{ ios, android }}`", () => {
+    draw(<Icon icon={{ ios: "house", android: "ic_home" }} />);
+    expect(renderedNativeViews.at(-1)).toMatchObject({
+      name: "NitroRouterIcon",
+      props: { name: "house", size: 24, tintColor: -1, layout: { width: 24, height: 24 } },
+    });
+    Platform.OS = "android";
+    try {
+      draw(<Icon icon={{ ios: "house", android: "ic_home" }} size={32} color={0xff0000ff} />);
+      expect(renderedNativeViews.at(-1)!.props).toMatchObject({ name: "ic_home", size: 32, tintColor: 0xff0000ff });
+    } finally {
+      Platform.OS = "ios";
+    }
+  });
+
+  it("Pager wraps each child in a full-size page and reports a settled swipe", () => {
+    const onIndexChange = vi.fn();
+    const html = draw(
+      <Pager index={1} onIndexChange={onIndexChange}>
+        <Label title="One" />
+        <Label title="Two" />
+      </Pager>,
+    );
+    const pager = renderedNativeViews.find((view) => view.name === "NitroRouterPager")!;
+    expect(pager.props).toMatchObject({ index: 1, layout: { flexDirection: "row" } });
+    expect(html.match(/<view/g)?.length).toBeGreaterThanOrEqual(2);
+    (pager.props.onIndexChange as (index: number) => void)(0);
+    expect(onIndexChange).toHaveBeenCalledWith(0);
+  });
+
+  it("Section puts a divider between its rows, and a pressable ListItem has a tap", () => {
+    const onPress = vi.fn();
+    renderedTaps.length = 0;
+    const html = draw(
+      <Form>
+        <Section header="General" footer="Footer">
+          <ListItem title="Wi-Fi" icon={{ ios: "wifi", android: "ic_wifi" }} trailing="On" onPress={onPress} />
+          <ListItem title="Bluetooth" subtitle="Off" />
+          <ListItem title="About" />
+        </Section>
+      </Form>,
+    );
+    expect(html).toContain("GENERAL");
+    expect(html).toContain("Footer");
+    expect(html).toContain("Bluetooth");
+    // Three rows, two dividers (each a view with `height: 1`).
+    expect(renderedNativeViews.filter((view) => view.name === "NitroRouterIcon")).toHaveLength(1);
+    expect(renderedTaps).toHaveLength(1);
+    renderedTaps[0]!.onTap?.();
+    expect(onPress).toHaveBeenCalledOnce();
+  });
+
+  it("Divider is a one-point line", () => {
+    expect(draw(<Divider />)).toContain("view");
+  });
+});

@@ -25,7 +25,7 @@ private val material: Context
   get() = ContextThemeWrapper(AndroidHost.context, com.google.android.material.R.style.Theme_Material3_DayNight)
 
 /** A drawable resource by name: the app's own first, then Android's. */
-private fun drawableId(context: Context, name: String): Int {
+internal fun drawableId(context: Context, name: String): Int {
   val own = context.resources.getIdentifier(name, "drawable", context.packageName)
   return if (own != 0) own else context.resources.getIdentifier(name, "drawable", "android")
 }

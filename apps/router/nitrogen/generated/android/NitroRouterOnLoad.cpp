@@ -25,6 +25,8 @@
 #include <NitroRouter/private/JHybridControlSearchBarSpec.hpp>
 #include <NitroRouter/private/JHybridControlBottomSheetSpec.hpp>
 #include <NitroRouter/private/JHybridControlDialogsSpec.hpp>
+#include <NitroRouter/private/JHybridControlIconSpec.hpp>
+#include <NitroRouter/private/JHybridControlPagerSpec.hpp>
 #include <NitroRouter/private/JHybridHostingProbeSpec.hpp>
 #include <NitroRouter/private/JHybridIncomingUrlsSpec.hpp>
 #include <NitroRouter/private/JCallback_void_IncomingUrl.hpp>
@@ -52,6 +54,8 @@ namespace margelo::nitro::nitrorouter {
     margelo::nitro::nitrorouter::JHybridControlSearchBarSpec::CxxPart::registerNatives();
     margelo::nitro::nitrorouter::JHybridControlBottomSheetSpec::CxxPart::registerNatives();
     margelo::nitro::nitrorouter::JHybridControlDialogsSpec::CxxPart::registerNatives();
+    margelo::nitro::nitrorouter::JHybridControlIconSpec::CxxPart::registerNatives();
+    margelo::nitro::nitrorouter::JHybridControlPagerSpec::CxxPart::registerNatives();
     margelo::nitro::nitrorouter::JHybridHostingProbeSpec::CxxPart::registerNatives();
     margelo::nitro::nitrorouter::JHybridIncomingUrlsSpec::CxxPart::registerNatives();
     margelo::nitro::nitrorouter::JCallback_void_IncomingUrl::registerNatives();
@@ -72,6 +76,8 @@ namespace margelo::nitro::nitrorouter {
     HybridClassRegistry::registerHybridClass("nitrorouter.ControlSearchBar", JHybridControlSearchBarSpec::Class::get());
     HybridClassRegistry::registerHybridClass("nitrorouter.ControlBottomSheet", JHybridControlBottomSheetSpec::Class::get());
     HybridClassRegistry::registerHybridClass("nitrorouter.ControlDialogs", JHybridControlDialogsSpec::Class::get());
+    HybridClassRegistry::registerHybridClass("nitrorouter.ControlIcon", JHybridControlIconSpec::Class::get());
+    HybridClassRegistry::registerHybridClass("nitrorouter.ControlPager", JHybridControlPagerSpec::Class::get());
     HybridClassRegistry::registerHybridClass("nitrorouter.HostingProbe", JHybridHostingProbeSpec::Class::get());
     HybridClassRegistry::registerHybridClass("nitrorouter.IncomingUrls", JHybridIncomingUrlsSpec::Class::get());
     HybridClassRegistry::registerHybridClass("nitrorouter.NavigationState", JHybridNavigationStateSpec::Class::get());

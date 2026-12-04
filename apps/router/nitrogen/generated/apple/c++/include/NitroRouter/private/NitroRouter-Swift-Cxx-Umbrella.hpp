@@ -69,6 +69,8 @@
 #include <NitroRouter/private/HybridControlBottomSheetSpec_cxx-Swift.hpp>
 #include <NitroRouter/private/HybridControlDialogsSpec_cxx-Swift.hpp>
 #include <NitroRouter/private/ControlDialogAction-Swift.hpp>
+#include <NitroRouter/private/HybridControlIconSpec_cxx-Swift.hpp>
+#include <NitroRouter/private/HybridControlPagerSpec_cxx-Swift.hpp>
 #include <NitroRouter/private/HybridHostingProbeSpec_cxx-Swift.hpp>
 #include <NitroRouter/private/HostingToolkit-Swift.hpp>
 #include <NitroRouter/private/HostingTimings-Swift.hpp>

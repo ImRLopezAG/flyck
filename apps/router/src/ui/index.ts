@@ -41,3 +41,8 @@ export {
 } from "./SearchBar";
 export { BottomSheet, ModalBottomSheet, type BottomSheetProps } from "./BottomSheet";
 export { ActionSheet, Alert, AlertDialog, ConfirmationDialog, type DialogAction, type DialogOptions } from "./dialogs";
+export { Divider, type DividerProps } from "./Divider";
+export { Icon, type IconProps, type PlatformIcon } from "./Icon";
+export { Label, type LabelProps } from "./Label";
+export { HorizontalPager, Pager, type PagerProps } from "./Pager";
+export { Form, ListItem, Section, type FormProps, type ListItemProps, type SectionProps } from "./Form";

@@ -14,6 +14,8 @@ import type {
   ControlTextField,
   ControlSearchBar,
   ControlBottomSheet,
+  ControlIcon,
+  ControlPager,
 } from "../../specs/Controls.nitro";
 
 /** Props of the native button behind `Button`, `IconButton` and `Menu`. */
@@ -121,6 +123,17 @@ export interface NativeBottomSheetProps extends SharedViewProps {
   onDismiss: () => void;
 }
 
+export interface NativeIconProps extends SharedViewProps {
+  name: string;
+  size: number;
+  tintColor: number;
+}
+
+export interface NativePagerProps extends SharedViewProps {
+  index: number;
+  onIndexChange: (index: number) => void;
+}
+
 declare module "nitro-ui-renderer" {
   interface ViewDefinitionMap {
     NitroRouterButton: { view: ControlButton; props: NativeButtonProps };
@@ -134,6 +147,8 @@ declare module "nitro-ui-renderer" {
     NitroRouterTextField: { view: ControlTextField; props: NativeTextFieldProps };
     NitroRouterSearchBar: { view: ControlSearchBar; props: NativeSearchBarProps };
     NitroRouterBottomSheet: { view: ControlBottomSheet; props: NativeBottomSheetProps };
+    NitroRouterIcon: { view: ControlIcon; props: NativeIconProps };
+    NitroRouterPager: { view: ControlPager; props: NativePagerProps };
   }
 }
 
@@ -263,3 +278,13 @@ export const NativeBottomSheet = registerView(
   () => create<ControlBottomSheet>("ControlBottomSheet"),
   { ...viewPropsSetters, ...setters<NativeBottomSheetProps>(["open", "detents", "onDismiss"]) } as never,
 );
+
+export const NativeIcon = registerView("NitroRouterIcon", () => create<ControlIcon>("ControlIcon"), {
+  ...viewPropsSetters,
+  ...setters<NativeIconProps>(["name", "size", "tintColor"]),
+} as never);
+
+export const NativePager = registerView("NitroRouterPager", () => create<ControlPager>("ControlPager"), {
+  ...viewPropsSetters,
+  ...setters<NativePagerProps>(["index", "onIndexChange"]),
+} as never);

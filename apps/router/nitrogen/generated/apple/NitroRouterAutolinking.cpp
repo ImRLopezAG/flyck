@@ -21,6 +21,8 @@
 #include <NitroRouter/private/HybridControlSearchBarSpecSwift.hpp>
 #include <NitroRouter/private/HybridControlBottomSheetSpecSwift.hpp>
 #include <NitroRouter/private/HybridControlDialogsSpecSwift.hpp>
+#include <NitroRouter/private/HybridControlIconSpecSwift.hpp>
+#include <NitroRouter/private/HybridControlPagerSpecSwift.hpp>
 #include <NitroRouter/private/HybridHostingProbeSpecSwift.hpp>
 #include <NitroRouter/private/HybridIncomingUrlsSpecSwift.hpp>
 #include <NitroRouter/private/HybridNavigationStateSpecSwift.hpp>
@@ -45,6 +47,8 @@ namespace margelo::nitro::nitrorouter {
     HybridClassRegistry::registerHybridClass("nitrorouter.ControlSearchBar", HybridControlSearchBarSpecSwift::Class::get());
     HybridClassRegistry::registerHybridClass("nitrorouter.ControlBottomSheet", HybridControlBottomSheetSpecSwift::Class::get());
     HybridClassRegistry::registerHybridClass("nitrorouter.ControlDialogs", HybridControlDialogsSpecSwift::Class::get());
+    HybridClassRegistry::registerHybridClass("nitrorouter.ControlIcon", HybridControlIconSpecSwift::Class::get());
+    HybridClassRegistry::registerHybridClass("nitrorouter.ControlPager", HybridControlPagerSpecSwift::Class::get());
     HybridClassRegistry::registerHybridClass("nitrorouter.HostingProbe", HybridHostingProbeSpecSwift::Class::get());
     HybridClassRegistry::registerHybridClass("nitrorouter.IncomingUrls", HybridIncomingUrlsSpecSwift::Class::get());
     HybridClassRegistry::registerHybridClass("nitrorouter.NavigationState", HybridNavigationStateSpecSwift::Class::get());
