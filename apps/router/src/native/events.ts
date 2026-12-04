@@ -1,4 +1,5 @@
 import type { AnyRoute, AnyRouteMatch, AnyRouter } from "@tanstack/router-core";
+import { instrumentationOf } from "../router/instrumentation";
 import type { OutletEntry, OutletTree, OutletTreeSnapshot } from "../history/outletHistory";
 
 type FocusHook = (() => void) | undefined;
@@ -49,8 +50,18 @@ export function connectFocus(router: AnyRouter, tree: OutletTree, includes: (out
     }
     const previous = focused;
     focused = next;
-    for (const [key, routeId] of previous) if (next.get(key) !== routeId) run(routeId, "onBlur");
-    for (const [key, routeId] of next) if (previous.get(key) !== routeId) run(routeId, "onFocus");
+    for (const [key, routeId] of previous)
+      if (next.get(key) !== routeId) {
+        instrumentationOf(router)?.blur(key);
+        run(routeId, "onBlur");
+      }
+    for (const entry of focusedEntries(tree.snapshot(), includes)) {
+      const leaf = leafOf(entry);
+      if (leaf !== undefined && previous.get(entry.nativeKey) !== leaf.routeId) {
+        instrumentationOf(router)?.focus(entry, leaf);
+        run(leaf.routeId, "onFocus");
+      }
+    }
   };
   update();
   return tree.subscribe(update);

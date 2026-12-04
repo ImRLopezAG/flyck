@@ -1,3 +1,4 @@
+import { startupMark } from "../router/instrumentation";
 // Defines what router-core reads when it loads, so it must evaluate before the app's router.
 import "../polyfills";
 import { Application, renderRoot, ViewController, Window } from "nitro-ui-renderer";
@@ -20,6 +21,7 @@ import { registerTheme } from "../theme/useTheme";
 import { setWindowOpener } from "../window/openWindow";
 import { Root } from "./Root";
 
+startupMark("bundleLoad");
 const nativeLinking = createNativeLinking();
 // Installed before the app's router is created, so a cold start can wait for its launch URL.
 setIncomingUrlSource(nativeLinking?.source, prefixes);
@@ -37,7 +39,10 @@ Application.registerRoot((scene) => {
   controller.view.setBackgroundColor(0xffffffff);
   const window = new Window(scene, controller);
   // The launch layer stays until the splash overlay, which starts on a matching frame, commits.
-  if (splash !== undefined) window.showSplashScreen("launch_screen");
+  if (splash !== undefined) {
+    startupMark("splash");
+    window.showSplashScreen("launch_screen");
+  }
   renderRoot(
     <Root
       getRouter={getRouter}

@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { startupMark } from "../router/instrumentation";
+import { useEffect, useState } from "react";
 import { createRenderNavigator } from "../native/navigators";
 import type { AnyNitroRouter } from "../router/createRouter";
 import { NavigatorContext, RouterContext, SlotOutletContext } from "../router/context";
@@ -35,6 +36,9 @@ export function Root({
   /** Whether the system's reduce-motion setting is on, for the splash intro. */
   reduceMotion?: boolean;
 }) {
+  useEffect(() => {
+    startupMark("firstDraw");
+  }, []);
   const [router] = useState(() => {
     const created = getRouter();
     attachSlots(created, slots);

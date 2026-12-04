@@ -77,6 +77,14 @@
     "./testing": {
       "types": "./dist/testing/index.d.ts",
       "import": "./dist/testing/index.js"
+    },
+    "./telemetry": {
+      "types": "./dist/telemetry/index.d.ts",
+      "import": "./dist/telemetry/index.js"
+    },
+    "./plugin/telemetry": {
+      "types": "./dist/plugin/telemetry.d.ts",
+      "import": "./dist/plugin/telemetry.js"
     }
   },
   "scripts": {
@@ -104,6 +112,7 @@
     "@types/react": "19.3.0",
     "@types/react-dom": "19.2.3",
     "nitro-core": "1.0.0-alpha.nightly.137.gd4793c40b8b8",
+    "nitro-mmkv": "0.3.0",
     "nitro-networking": "0.3.0",
     "nitro-ui-core": "0.3.0",
     "nitro-ui-harness": "0.3.0",
@@ -119,6 +128,7 @@
   "peerDependencies": {
     "@react-navigation/core": "7.24.0",
     "nitro-core": "1.0.0-alpha.nightly.137.gd4793c40b8b8",
+    "nitro-mmkv": "0.3.0",
     "nitro-networking": "0.3.0",
     "nitro-ui-core": "0.3.0",
     "nitro-ui-harness": "0.3.0",
@@ -128,6 +138,9 @@
   },
   "peerDependenciesMeta": {
     "nitro-ui-harness": {
+      "optional": true
+    },
+    "nitro-mmkv": {
       "optional": true
     }
   }

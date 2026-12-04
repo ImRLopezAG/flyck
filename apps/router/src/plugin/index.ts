@@ -1,3 +1,6 @@
+// telemetry — begin
+import { telemetryPlugin } from "./telemetry";
+// telemetry — end
 import { dirname, join } from "node:path";
 import type { Plugin } from "rolldown";
 import { devtoolsPlugin, type DevtoolsPluginContext } from "./devtools";
@@ -53,6 +56,9 @@ function routeTreePlugin(root: string, options: ReturnType<typeof parseOptions>)
 export default function nitroRouter(context: DevtoolsPluginContext, input?: unknown): Plugin[] {
   const options = parseOptions(input);
   const plugins = [
+    // telemetry — begin
+    telemetryPlugin(context.root, options.routesDirectory),
+    // telemetry — end
     clientModePlugin(),
     routerEntryPlugin(context.root, options),
     routeTreePlugin(context.root, options),

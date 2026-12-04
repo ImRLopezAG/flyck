@@ -6,6 +6,10 @@ export default defineConfig({
     outExtensions: () => ({ js: ".js", dts: ".d.ts" }),
     report: false,
     entry: [
+      // telemetry — begin
+      "src/telemetry/index.ts",
+      "src/plugin/telemetry.ts",
+      // telemetry — end
       "src/polyfills.ts",
       "src/index.ts",
       "src/internal.ts",

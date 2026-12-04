@@ -1,3 +1,4 @@
+import { instrumentationOf } from "./instrumentation";
 import type { AnyRouter, LinkOptions, RegisteredRouter } from "@tanstack/router-core";
 import { LongPressGestureRecognizer, TapGestureRecognizer, View } from "nitro-ui-renderer";
 import { useEffect, useMemo, useRef, type ComponentProps, type ReactNode } from "react";
@@ -74,6 +75,7 @@ export function Link<
     tap.onTap = () => {
       const current = latest.current as Record<string, unknown> & LinkProps;
       if (current.disabled === true) return;
+      instrumentationOf(router)?.press();
       if (current.onPress?.() === false) return;
       void router.navigate(navigationOf(current) as never);
     };
