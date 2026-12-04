@@ -13,7 +13,7 @@ deepened: 2026-12-04
 
 ## Goal Capsule
 
-- **Objective:** A Nitro UI developer adds files under `src/routes/` and gets a native iOS and Android app with stacks, tabs, split views and parallel slots, typed links and params, route data loading, auth guards and deep links, written with TanStack Router's `createFileRoute` API and configured entirely from `app.json`, `src/router.tsx` and an optional `src/app.ts`.
+- **Objective:** A Nitro UI developer adds files under `src/routes/` and gets a native iOS and Android app with stacks, tabs, split views and parallel slots, typed links and params, route data loading, auth guards and deep links, written with TanStack Router's `createFileRoute` API and configured entirely from `app.json` plugin options, `src/router.tsx` and the root route `src/routes/__root.tsx`.
 - **Means:** `@tanstack/router-core` resolves what to show; nitro-ui-navigation's native navigators show it, kept in step by a slot-aware navigation history and a reconciler (KTD1, KTD2). A nitro-router bundler plugin generates the route tree (KTD5).
 - **Release:** alpha. Pre-1.0 Nitro UI is pinned exactly (KTD9).
 - **Product authority:** this plan. Decisions marked `session-settled:` in Key Decisions and Key Technical Decisions are final.
@@ -22,7 +22,7 @@ deepened: 2026-12-04
   - U3's unpatched run shows ungated default behaviour failing on stock Nitro UI 0.3.0. Report which behaviours fail, and let the user decide how to gate or document them before U4.
   - Research or execution shows a `session-settled:` decision cannot work. Stop and report; do not work around it.
   - Any action that publishes outside this repo, such as opening the upstream PRs in U18. Ask first.
-  - Committing. Commit only when the user asks.
+  - Committing. Commit only when the user asks (granted 2026-12-04 for U1–U3: one local commit per unit).
 - **Execution profile:** nitro-router lands as one branch and one PR in this repo, opened only when the user asks. The #932 and #933 fixes also go to margelo/nitro-ui as two separate upstream PRs (U18). That repo is separate, so this is not a split of this PR.
 - **Who finishes:** `ce-work` executes the units in order. The user approves commits and the upstream PRs.
 - **Open blockers:** none for planning. Released upstream fixes for #932 and #933 gate making R21, R35 and R39 the default (KTD10).
@@ -31,11 +31,11 @@ deepened: 2026-12-04
 
 ## Product Contract
 
-Product Contract preservation: changed R2, R32, R37, R38 and R40, and added R46–R65, to record the user-directed decisions on configuration, entry files, platform variants and parallel routes. Also added the #955 and missing-native-event dependencies, and changed the release wording to alpha. Other requirements are unchanged.
+Product Contract preservation: changed R2, R13, R32, R37, R38, R40 and R42, and added R46–R80, to record the user-directed decisions on configuration, entry files, the `__root` app root, platform variants, parallel routes, the splash, nitro-router's native module and CLI, and typed env variables. Also added the #955, missing-native-event and Nitro UI native-integration dependencies, and changed the release wording to alpha. Other requirements are unchanged.
 
 ### Summary
 
-`nitro-router` is a mobile-only router package for Nitro UI, released as an alpha. Route files use TanStack Router's `createFileRoute`, extended through module augmentation with native navigator, screen option, native event, middleware and slot options. Apps configure it through plugin options in `app.json`, a Start-style `src/router.tsx` and an optional `src/app.ts`. It ships in a Bun + Turborepo monorepo with a docs site and example apps.
+`nitro-router` is a mobile-only router package for Nitro UI, released as an alpha. Route files use TanStack Router's `createFileRoute`, extended through module augmentation with native navigator, screen option, native event, middleware and slot options. Apps configure it through plugin options in `app.json`, a Start-style `src/router.tsx`, and a `__root.tsx` root route that is the app's root layout. nitro-router ships its own native module and a small CLI that writes the native settings it owns: deep-link entries and the splash screen. It ships in a Bun + Turborepo monorepo with a docs site and example apps.
 
 The plan proves the riskiest part first. A custom history is kept in step with native stacks and tabs, and checked on the iOS simulator against a locally patched nitro-ui-navigation. Everything else is built on that proven core, in the brainstorm's order.
 
@@ -60,18 +60,22 @@ Expo Router solves file-based routing for React Native, but it is tied to Metro 
 - **Client middleware uses Start's builder style and compiles to `beforeLoad`.** No "after" phase. Governs R30–R34. (session-settled: user-directed — chosen over Start's server middleware: runs on device, typed into child context)
 - **No server functions.** Governs R45. (session-settled: user-directed — chosen over Start's typed RPC: function IDs change on redeploy and break installed app versions)
 - **One product, built in order:** core routing and navigators, then parallel routes, then screen options and events, then middleware, then data, preload and deep links. Each step ships with its docs and example coverage.
-- **nitro-router ships its own small Nitro module for incoming URLs** rather than waiting on an upstream Nitro UI change. Governs R37.
 - **Upstream bugs are fixed upstream, not worked around in nitro-router.** Features they block stay gated until the fix ships. Governs R21, R35, R39.
 - **The #932 and #933 fixes are developed as `bun patch` patches of nitro-ui-navigation applied in this workspace's example apps, then sent upstream as two PRs, #932 first.** nitro-router never forks the native stack, and an app-level patch covers only the app it is applied to, so R21, R35 and R39 stay gated in nitro-router until the upstream release. Governs R21, R35, R39, R43. (session-settled: user-directed — chosen over waiting for upstream before prototyping, and over forking the native stack into nitro-router: the prototype needs working resets now, and a fork would diverge from Nitro UI)
 - **This release is an alpha.** Governs R41. (session-settled: user-directed — chosen over calling it a first stable version: Nitro UI itself is pre-1.0 and several features are gated on upstream fixes)
 - **Build-time configuration is JSON options on the plugin's `app.json` entry; there is no `vite.config` and no TypeScript app config.** Nitro UI's app config schema drops unknown top-level keys and offers apps only `bundler.plugins` entries. Governs R2, R46, R47. (session-settled: user-directed — chosen over a `vite.config` or an `app.config.ts`: Nitro UI exposes neither to apps)
-- **Entry files mirror TanStack Start:** `src/router.tsx` exports `getRouter()`, an optional `src/app.ts` exports `appInstance = createApp(...)`, and the generator appends the `Register` declaration. nitro-router owns the app root. Governs R48–R52. (session-settled: user-directed — chosen over users writing `declare module` and rendering a `RouterProvider` themselves: matches Start, and lets nitro-router own launch URL, splash and navigator mounting)
+- **Entry files mirror TanStack Start:** `src/router.tsx` exports `getRouter()`, and the generator appends the `Register` declaration. nitro-router owns the app root. Governs R48, R50–R52. (session-settled: user-directed — chosen over users writing `declare module` and rendering a `RouterProvider` themselves: matches Start, and lets nitro-router own launch URL, splash and navigator mounting)
+- **`src/routes/__root.tsx`, built with `createRootRouteWithContext`, is the app root, and there is no `app.ts`.** Global middleware is `__root`'s `middleware`, URL rewrites are `createRouter`'s `rewrite`, and deep-link prefixes are plugin options. Governs R13, R32, R38, R49, R50, R66, R67. (session-settled: user-directed — chosen over a separate `src/app.ts` with `createApp`: TanStack's root route already carries providers, typed context and global middleware, so a second config file had nothing left to hold)
+- **The splash is configured in plugin JSON, runs on cold start only, and is never a route's pending UI.** A static OS launch layer is generated once, and an optional intro overlay renders above every navigator. Governs R40, R68–R70. (session-settled: user-directed — chosen over `__root`'s `pendingComponent`: router-core gives an invalidated match a pending delay of 0, so `router.invalidate()` on logout would replay the intro)
+- **nitro-router ships its own Nitro module and native base classes, plus a `setup` / `splash` / `doctor` CLI that writes and checks only nitro-router's own native settings.** Apps switch `MainActivity` and `SceneDelegate` to nitro-router's subclasses with one line each. Governs R37, R71–R73. (session-settled: user-directed — chosen over waiting for incoming-URL events in Nitro UI's `Linking` module, and over an Expo-style native config system: Nitro UI has no CNG and strips unknown app.json keys, so nitro-router stays scoped to the settings it owns)
+- **Typed env variables ship inside nitro-router as the bundler plugin `nitro-router/plugin/env` and the runtime `defineEnv` from `nitro-router/env`.** Nitro UI's bundler calls Rolldown directly and defines only `__DEV__` and `process.env.NODE_ENV`, with no `.env` loading or `import.meta.env`. Governs R74–R80. (session-settled: user-directed — chosen over a separate monorepo package or an upstream Nitro UI change)
+- **A video intro lives in its own package, `packages/splash`.** Apps without a video intro never build its native code. Governs R70. (session-settled: user-directed — chosen over putting video playback in nitro-router's own module: image intros need no native code)
 - **Route files may have `.ios` and `.android` variants, and platform suffixes resolve for every app import.** A route that exists on one platform only becomes a not-found stub on the other by default. Governs R53–R59. (session-settled: user-directed — chosen over no platform files, and over Expo Router's rule that a shared file must always exist: Nitro UI has no web target, so a shared file is not needed)
 - **Parallel routes (slots), modelled on Next.js, are nitro-router's first original API.** Intercepting routes are out. Governs R60–R65. (session-settled: user-directed — chosen over modelling side panes and persistent players as hand-wired screens: slots give each pane its own typed routes, stack, loaders and errors; native `presentation: 'modal'` already covers interception's main use)
 
 ### Actors
 
-- A1. App developer: writes route files, layouts, slots, middleware, `router.tsx`, `app.ts` and screens in a Nitro UI app.
+- A1. App developer: writes route files, layouts, slots, middleware, `router.tsx`, `__root.tsx` and screens in a Nitro UI app.
 - A2. App user: taps, swipes back, switches tabs and opens deep links on a device.
 - A3. Operating system: pops screens (back gesture, Android back), delivers launch and incoming URLs.
 - A4. Nitro UI dev server and bundler: runs the route generator plugin and reloads on file changes.
@@ -85,15 +89,15 @@ Expo Router solves file-based routing for React Native, but it is tied to Metro 
 - R3. The generated tree imports `createFileRoute` and related APIs from `nitro-router`, never from `@tanstack/react-router`.
 - R4. The package depends on `@tanstack/router-core` and never requires `react-dom` or `@tanstack/react-router` at runtime.
 - R5. Route options extend `createFileRoute` through module augmentation, so all standard TanStack route options keep working with their TanStack meaning.
-- R46. Build-time settings are JSON options on the plugin entry: `routesDirectory`, `generatedRouteTree`, `routeFileIgnorePrefix`, `platformRoutes`, and optional `routerEntry` and `appEntry`. No other config file is read.
+- R46. Build-time settings are JSON options on the plugin entry: `routesDirectory`, `generatedRouteTree`, `routeFileIgnorePrefix`, `platformRoutes`, an optional `routerEntry`, `linking` (deep-link prefixes, URL schemes and associated domains) and `splash` (R68). No other config file is read.
 - R47. `routeTree.gen.ts` is written to disk so the editor and `tsc` see the route types.
 
 **Entry and app root**
 
-- R48. `src/router.tsx` exports `getRouter()`, which returns `createRouter({ routeTree, context, ...options })` accepting TanStack's router options (`defaultPreload`, `defaultPendingMs`, `defaultPendingMinMs`, `defaultPendingComponent`, `defaultErrorComponent`, and so on).
-- R49. An optional `src/app.ts` exports `appInstance = createApp(() => ({ middleware, linking, splash }))`: global `middleware` that runs before every navigation ahead of route middleware, `linking: { prefixes, rewrite }`, and `splash: { holdUntilFirstNavigation }`.
-- R50. Developers never write `declare module` for nitro-router. The generator appends to `routeTree.gen.ts` a `Register` declaration on `nitro-router` whose `router` type comes from `getRouter` and whose `config` type comes from `appInstance.getOptions`, so links, hooks and middleware context are typed.
-- R51. nitro-router owns the app root: it calls `getRouter()`, applies `app.ts`, reads the launch URL, holds the splash screen and mounts the navigators. Developers do not render a router provider.
+- R48. `src/router.tsx` exports `getRouter()`, which returns `createRouter({ routeTree, context, ...options })` accepting TanStack's router options (`defaultPreload`, `defaultPendingMs`, `defaultPendingMinMs`, `defaultPendingComponent`, `defaultErrorComponent`, `rewrite`, and so on). `context` is type-checked against the root route's `RouterContext`.
+- R49. `src/routes/__root.tsx` exports `Route = createRootRouteWithContext<RouterContext>()({ ... })` as the app's root layout: providers (Query, theme and so on), auth for typed context, and an `<Outlet />`. Its `middleware` is the global middleware, and context flows from `RouterContext` through middleware and `beforeLoad` additions to every child.
+- R50. Developers never write `declare module` for nitro-router. The generator appends to `routeTree.gen.ts` a `Register` declaration on `nitro-router` whose `router` type comes from `getRouter`, so links, hooks and middleware context are typed.
+- R51. nitro-router owns the app root: it calls `getRouter()`, reads the launch URL, runs the splash (R40) and mounts the navigators. Developers do not render a router provider.
 - R52. The app's entry file is a one-line `src/index.tsx` that imports `nitro-router/entry`.
 
 **Navigators**
@@ -104,6 +108,8 @@ Expo Router solves file-based routing for React Native, but it is tied to Metro 
 - R9. Native-initiated navigation (back gesture, Android back button, sheet dismissal, tab switch) updates router state so router location and native screens never disagree.
 - R10. Router-initiated navigation maps to the native action that matches the target: push, pop, tab switch, modal or sheet presentation, or stack reset.
 - R11. A leaf route with `presentation: 'modal'` or `'sheet'` is presented over the nearest root stack.
+- R66. `__root` is itself a navigator, `stack` by default, so a `presentation: 'modal'` route anywhere is presented over the whole app, tabs included.
+- R67. `__root`'s `errorComponent` and `notFoundComponent` are the global fallbacks. The one-platform stub route (R57) and unmatched deep links render them unless a closer route defines its own.
 
 **Platform route variants**
 
@@ -127,7 +133,7 @@ Expo Router solves file-based routing for React Native, but it is tied to Metro 
 **Screen options**
 
 - R12. A route can set static `screen` options, either as an object or as a function receiving typed `params` and `loaderData`.
-- R13. Option values that are components (`headerTitle`, `headerRight`, …) render inside the route's match context, so they can call that route's hooks.
+- R13. Option values that are components (`headerTitle`, `headerRight`, tab icons, …) render inside the route's match context, within the React tree under `__root` and every ancestor layout, so they can call that route's hooks and use the providers those layouts render (Query, theme, auth).
 - R14. `Route.useScreenOptions` lets a screen component set options from component state; updates apply before the frame is shown.
 - R15. `screen`, `screenOptions` and `useScreenOptions` accept only the option keys valid for the route's parent navigator, enforced by types.
 - R16. Option names and meanings match React Navigation's (`title`, `headerRight`, `headerLargeTitle`, `presentation`, `tabBarBadge`, …).
@@ -155,7 +161,7 @@ Expo Router solves file-based routing for React Native, but it is tied to Metro 
 
 - R30. `createMiddleware()` builds middleware with Start's builder shape: `.middleware([deps])` and `.handler(({ context, location, next }) => next({ context }))`.
 - R31. Routes accept `middleware: [...]`; a layout's middleware applies to every route beneath it.
-- R32. Global middleware from `app.ts` (R49) runs first, then route middleware runs parent to child and in array order. All of it runs before any loader, on every navigation into the subtree including back navigation.
+- R32. Global middleware on `__root` (R49) runs first, then route middleware runs parent to child and in array order. All of it runs before any loader, on every navigation into the subtree including back navigation.
 - R33. Context added through `next({ context })` is typed in the route's and all descendants' `beforeLoad`, `loader` and components.
 - R34. Throwing `redirect()` or `notFound()` from middleware stops the chain.
 - R35. A middleware redirect resets the native stack and tabs by default, so the user cannot swipe back into a protected screen.
@@ -163,15 +169,36 @@ Expo Router solves file-based routing for React Native, but it is tied to Metro 
 
 **Deep links and launch**
 
-- R37. The app reads the URL it was launched with and receives URLs while running, on iOS (custom scheme and universal links) and Android (custom scheme and app links), for the prefixes listed in `app.ts` `linking.prefixes`.
-- R38. Incoming URLs pass through the `app.ts` `linking.rewrite` and TanStack URL rewrites before matching, so external URL shapes can map to internal routes.
+- R37. The app reads the URL it was launched with and receives URLs while running, on iOS (custom scheme and universal links) and Android (custom scheme and app links), for the prefixes listed in the plugin options' `linking` (R46).
+- R38. Incoming URLs pass through the `rewrite` option of `createRouter` before matching, so external URL shapes can map to internal routes.
 - R39. A deep link builds the full native stack for the target (for example list then detail), not only the target screen.
-- R40. On cold start, when `app.ts` sets `splash.holdUntilFirstNavigation`, the native splash screen stays visible until the first navigation, including middleware and blocking loaders, resolves.
+- R40. On cold start the splash stays visible until the first navigation, including root middleware and blocking loaders, is ready and any configured intro has finished. It then fades into the first screen. It never reappears on `router.invalidate()` or any later navigation.
+- R68. The splash is configured in the plugin options: `splash: { backgroundColor, image, dark: { backgroundColor, image }, intro: { video, resizeMode, until: 'ended', minDurationMs?, maxDurationMs, respectReduceMotion } }`.
+- R69. `bunx nitro-router splash` generates the static launch layer from that JSON, once: iOS `launch_screen.storyboard`, the Android `Theme.SplashScreen` style, and their assets. The developer commits the result.
+- R70. An intro is an overlay rendered above all navigators, never a route. It plays on cold start only, skips under reduced motion when `respectReduceMotion` is set, starts on a frame matching the static launch layer, and finishes at its end (`until: 'ended'`) or after `minDurationMs`, capped by `maxDurationMs`. Image intros need no native code. Video intros need the separate `packages/splash` module.
 
 **Workspace, docs and examples**
 
 - R41. The repository is a Bun workspaces + Turborepo monorepo with `apps/router` (the `nitro-router` package), `apps/docs`, `packages/examples/*` and `packages/ts-config`, following the layout and tooling of the loom repository.
-- R42. The docs site covers installation, `app.json` plugin options, entry files, file conventions, platform variants, navigators, slots, screen options, events, middleware, data loading, deep links, and migrating from Expo Router.
+- R42. The docs site covers installation, `app.json` plugin options, the `setup` / `splash` / `doctor` CLI, entry files and `__root`, file conventions, platform variants, navigators, slots, screen options, events, middleware, data loading, deep links, and migrating from Expo Router.
+**Typed environment variables**
+
+- R74. A separate `app.json` entry, `["nitro-router/plugin/env", { "prefix": "NITRO_PUBLIC_", "schema": "./src/env.ts" }]`, enables env loading on its own, independently of `nitro-router/plugin`.
+- R75. `defineEnv` from `nitro-router/env` declares the public variables with Standard Schema validators (Zod, Valibot, ArkType), for example `export const env = defineEnv({ public: { NITRO_PUBLIC_API_URL: z.url() } })`, and exposes them fully typed.
+- R76. Values load from `.env`, `.env.local`, `.env.[mode]` and `.env.[mode].local` with Vite's precedence, plus `.env.ios` or `.env.android` chosen by the build's platform. Process environment variables override file values.
+- R77. Only variables with the configured prefix (default `NITRO_PUBLIC_`) reach the bundle. All others are ignored, because the JS bundle ships to the device and can be extracted.
+- R78. Values are inlined at build time, so branches that depend on them are removed when unused.
+- R79. Validation runs when the dev server starts and when a release bundle is built. A missing or invalid value fails `bun run start` and the release build with a message naming the variable and the problem.
+- R80. While the dev server runs, editing an env file reloads the app.
+
+**Native integration**
+
+- R71. The `nitro-router` package ships a Nitro module (incoming URLs, splash overlay) autolinked by `nitro-ui prepare` through its `nitro.json`, plus native base classes: `NitroRouterActivity` (extends `NitroActivity`; launch intent and `onNewIntent`) and `NitroRouterSceneDelegate` (extends `NitroUISceneDelegate`; connection-option URLs and user activities, `openURLContexts`, `continue userActivity`). Both call `super` everywhere, and an app adopts them with a one-line change each.
+- R72. `bunx nitro-router setup` writes, from the plugin options, the two base-class changes, the `linking` entries (iOS URL schemes in Info.plist and associated domains in entitlements, Android intent filters with `autoVerify` app links) and the splash resources. `bunx nitro-router doctor` reports drift between the plugin options and those native files.
+- R73. nitro-router configures only its own native settings (`linking`, `splash`). Permissions, usage strings, background modes and icons stay in the app's own native files.
+
+**Examples**
+
 - R43. At least one example app runs on both the iOS simulator and the Android emulator and exercises tabs with nested stacks, a modal, a slot, a platform-specific route, a protected area with middleware, a deep link, and loader-backed screens.
 
 **Exclusions as rules**
@@ -193,7 +220,7 @@ Expo Router solves file-based routing for React Native, but it is tied to Metro 
   - **Covered by:** R9, R21, R18, R28
 - F3. Cold-start deep link while logged out
   - **Trigger:** A3 launches the app with `myapp://notes/42`.
-  - **Steps:** Splash stays up (R40). The URL passes through rewrites (R38). `_authed` middleware throws `redirect({ to: '/login' })` (R34). The stack is reset to `/login?from=…` (R35).
+  - **Steps:** The static launch layer and any intro stay up (R40). The URL passes through rewrites (R38). `_authed` middleware throws `redirect({ to: '/login' })` (R34). The stack is reset to `/login?from=…` (R35).
   - **Outcome:** Login is the first screen shown; no protected screen ever renders.
   - **Covered by:** R37, R38, R40, R34, R35
 - F4. Logout
@@ -224,7 +251,7 @@ Expo Router solves file-based routing for React Native, but it is tied to Metro 
 ### Success Criteria
 
 - The example in R43 runs F1–F5 on the iOS simulator and the Android emulator with router location and native stack in agreement after every step.
-- A developer familiar with TanStack Router or TanStack Start can write `router.tsx`, `app.ts` and a route file without reading native-specific docs beyond navigators, slots and screen options.
+- A developer familiar with TanStack Router or TanStack Start can write `router.tsx`, `__root.tsx` and a route file without reading native-specific docs beyond navigators, slots and screen options.
 - `ce-work` can execute this plan without inventing behaviour for navigation sync, options precedence, middleware semantics, slots or deep links.
 
 ### Scope Boundaries
@@ -236,6 +263,9 @@ Expo Router solves file-based routing for React Native, but it is tied to Metro 
 - Shared element transitions driven from route options.
 - Automatic code splitting per route.
 - Serving the app entry as a virtual module from the plugin instead of the one-line `src/index.tsx` (R52); unverified against Nitro UI's entry resolution.
+- Lottie and Rive splash intros.
+- Proposing built-in `.env` loading for Nitro UI's bundler upstream. If it lands, the env plugin keeps only prefix filtering and typed validation. This is non-blocking.
+- Proposing incoming-URL events for Nitro UI's own `Linking` module upstream, which would make nitro-router's native base classes unnecessary. This is non-blocking.
 
 **Outside this product's identity**
 
@@ -244,6 +274,8 @@ Expo Router solves file-based routing for React Native, but it is tied to Metro 
 - Generating native projects; Nitro UI commits `ios/` and `android/`.
 - An Expo Router compatibility layer.
 - Intercepting routes (`(.)x`); native `presentation: 'modal'` covers their main use.
+- Native SDK keys through xcconfig, Gradle `manifestPlaceholders` or `buildConfigField`, and env values that can be switched at runtime; env support covers only public JS values (R77).
+- An Expo-style native config system for permissions, usage strings, background modes or icons (R73). That could become a separate future package, such as `packages/native-config`, or an upstream proposal.
 
 **Considered and not built**
 
@@ -262,6 +294,10 @@ Expo Router solves file-based routing for React Native, but it is tied to Metro 
 - nitro-ui-navigation 0.3.0 has no native transition, tab-press or tab-long-press events, which R20 and R22 need.
 - `@tanstack/router-generator` hardcodes `@tanstack/<target>-router` as its import module (open RFC TanStack/router discussion #7957). The plugin rewrites it (KTD5).
 - Nitro UI's JS runtime provides `URL`, `URLSearchParams`, `AbortController` and `queueMicrotask`, or nitro-router can polyfill them. U3 verifies this.
+- Nitro UI's splash API is `Window.showSplashScreen(resourceName)` and `hideSplashScreen()`, with no timer or fade. iOS overlays the bundled `launch_screen` storyboard, and Android holds the AndroidX `Theme.SplashScreen` starting window. OS launch screens are static, so a video can only play in nitro-router's overlay after launch.
+- `MainActivity` extends `NitroActivity` and `SceneDelegate` extends `NitroUISceneDelegate`. Both base classes are `open`, and neither handles incoming URLs. `nitro-ui prepare` autolinks dependencies whose `nitro.json` declares `"environment": "bare"`.
+- Nitro UI's bundler (`packages/bundler/src/buildOptions.ts`) calls Rolldown directly and defines only `__DEV__` and `process.env.NODE_ENV`. Vite's env handling never runs.
+- Custom fonts are build-time: Nitro UI packages imported `.ttf`/`.otf` files into the iOS asset catalog and Android font resources, and `Fonts.registerFont` only serves runtime-sent fonts. The splash therefore never waits on font loading.
 - The unscoped npm name `nitro-router` is available; unverified.
 
 ### Outstanding Questions
@@ -299,7 +335,10 @@ Expo Router solves file-based routing for React Native, but it is tied to Metro 
 - `@tanstack/react-native-router` 0.0.1 (official alpha; linear history only, stale against core 1.171): prior art, not a base.
 - Next.js parallel routes: https://nextjs.org/docs/app/api-reference/file-conventions/parallel-routes
 - Reference monorepo: the local loom repository (Bun workspaces, Turborepo, vite-plus `vp pack`/`vp test`/`vp lint`, shared ts-config, root `patchedDependencies` with `patches/`).
-- Reference Start app entry files: the local one-office repository, `apps/web/src/router.tsx`, `start.ts` and the tail of `routeTree.gen.ts`.
+- Reference Start app entry files: the local one-office repository, `apps/web/src/router.tsx` and the tail of `routeTree.gen.ts`.
+- `@tanstack/router-core` `src/load-client.ts` (around lines 1488–1495): an invalid match gets pending delay 0, which is why the splash is not a route's pending UI. `@tanstack/react-router` `src/Match.tsx:29`: a route uses its own `pendingComponent`, then `defaultPendingComponent`, with no parent fallback.
+- nitro-ui-renderer 0.3.0 README ("Splash screens", "Bundled fonts"), `src/specs/Window.nitro.ts` and `src/specs/Fonts.nitro.ts`.
+- nitro-ui app template: `NitroActivity` / `NitroUISceneDelegate` base classes, and the `nitro.json` `environment: bare` autolinking used by `nitro-ui prepare`.
 
 ---
 
@@ -313,7 +352,7 @@ Expo Router solves file-based routing for React Native, but it is tied to Metro 
   - A `replace` to the same leaf route, such as a search-only change, keeps the native key and updates the entry in place with no native dispatch. A replace that changes the route gets a new native key.
 
   A redirect that replaces a pending entry therefore never shows the pre-redirect screen. The alternative, deriving history from React Navigation state, would force a native push before data arrives.
-- KTD3. **Native wins, measured against what the reconciler last dispatched.** Nitro UI reports a swipe-back, back button, sheet dismissal or tab tap only after it has happened, with no veto. In `onStateChange`, a change counts as native-initiated only when it differs from the reconciler's expected native state, not from history. Intermediate states from the reconciler's own dispatches are therefore never misread as user pops. A native change is written back to the outlet tree with origin `native`, triggers one `notify` and so one `router.load`, and cancels any pending router navigation in that outlet. Guards and redirects after a native pop can only correct forward. The exception is a screen prevented from removal under the #933 opt-in (KTD10).
+- KTD3. **Native wins, measured against what the reconciler last dispatched.** Nitro UI reports a swipe-back, back button, sheet dismissal or tab tap only after it has happened, with no veto. The reconciler keeps the ordered list of native states it expects from in-flight actions and consumes them as `onStateChange` acknowledges them. A change counts as native-initiated only when it matches none of them, not when it differs from history. Intermediate states from the reconciler's own dispatches are therefore never misread as user pops. (session-settled: user-approved — chosen over comparing against a single final expected state: two queued pushes would read the intermediate state as a user pop) A native change is written back to the outlet tree with origin `native`, triggers one `notify` and so one `router.load`, and cancels any pending router navigation in that outlet. Guards and redirects after a native pop can only correct forward. The exception is a screen prevented from removal under the #933 opt-in (KTD10).
 - KTD4. **Each entry keeps its own committed matches.** `router.state` describes only the focused location, but blurred screens, inactive tabs and other slots still render. An entry snapshots its matches when it commits, and screens render from their entry's snapshot. Refocusing an entry reloads it through `router.load` under `staleTime` (R28). `onEnter`/`onLeave` fire when the first live entry matching a route appears or the last one is removed. Pushing over a screen or switching tabs therefore never fires leave (R19, AE3, AE4).
 - KTD5. **The plugin is nitro-router's own Rolldown plugin wrapping `@tanstack/router-generator`.** It reads the JSON options (R46). It scans the routes folder itself, resolving platform variants and slots, and feeds the generator a resolved virtual route list. It constructs the generator with `writeRouteFiles: false`, because the generator's route-file transform would otherwise add `@tanstack/react-router` imports to route files and start a rewrite loop with the watcher. It rewrites imports only in the generated tree, and scaffolds new empty route files itself from a template that imports from `nitro-router`. It appends the `Register` footer through `routeTreeFileFooter` (R50), calls `addWatchFile` on the routes folder, and resolves `.ios`/`.android` suffixes in `resolveId` (R59). TanStack's `router-plugin` has no Rolldown entry and needs Vite's `configResolved`, which Nitro UI's plugin list does not provide. Aliasing `@tanstack/react-router` would break R3.
 - KTD6. **The plugin forces router-core into client mode.** `@tanstack/router-core/isServer` resolves to `true` under `node`, `bun` or `worker` conditions, or when `document` is undefined. In that mode `navigate` and `commitLocation` return without doing anything. The plugin's `resolveId` maps it to the client build. `createRouter` also passes `isServer: false` and an `origin`, because otherwise `window?.origin` throws, and leaves scroll restoration off.
@@ -339,12 +378,27 @@ Expo Router solves file-based routing for React Native, but it is tied to Metro 
   This instantiates the patch-and-upstream Key Decision (governs R21, R35, R39). The opt-in mechanism itself is a planning choice.
 - KTD11. **Local fixes live as `bun patch` files under root `patches/` and `patchedDependencies`.** Only the example apps install nitro-ui-navigation, so the patch reaches only them. nitro-router declares nitro-ui-navigation as a peer, so its consumers never receive the patch. Each patch carries its harness test in the example app. The #933 patch includes the nitrogen-regenerated spec files. This instantiates the patch-and-upstream Key Decision (governs R21, R35, R39, R43). (session-settled: user-directed — chosen over forking the native stack into nitro-router: forbids divergence from Nitro UI)
 - KTD12. **A layout's `navigator` must be a string literal.** The generator records only option names, not values. The plugin reads `navigator` from the layout file's `createFileRoute` options with its own parse and emits the route → navigator type map (R15). A non-literal value fails generation with the file name.
-- KTD13. **Middleware compiles to `beforeLoad` in nitro-router's own `createFileRoute`.** The runtime wrapper runs app-global middleware, then the route's middleware, then the user's `beforeLoad`, merging context (R30–R34). Because nitro-router owns `createFileRoute`'s generics, the merged context type is passed through as the route's `beforeLoad` context. No generator transform is needed.
+- KTD13. **Middleware compiles to `beforeLoad` in nitro-router's own `createFileRoute`.** The runtime wrapper runs the route's own middleware, then the user's `beforeLoad`, merging context (R30–R34). Global middleware is simply `__root`'s middleware (R49). Router-core calls each matched route's `beforeLoad` once, parent to child, so global middleware runs once per navigation and in the order R32 requires. Because nitro-router owns `createFileRoute`'s generics, the merged context type is passed through as the route's `beforeLoad` context. No generator transform is needed.
 - KTD14. **Cross-outlet navigation makes the target outlet end exactly at the target.** If the target is already in that tab's or slot's stack, the stack pops to it, otherwise the target is pushed with its parent entries beneath. Back then stays within the outlet, and the tab navigator's own `backBehavior` handles back at a tab root. Navigating to a non-modal target while a modal is up dismisses the modals first.
   - Tabs render their stack only after their first visit. When the target tab's stack has not mounted, the reconciler dispatches `jumpTo` and holds the remaining pushes for that outlet.
   - It dispatches the held pushes when `onStateChange` first reports that tab's nested stack, and it treats the stack's initial route as expected, not as a native change.
 - KTD15. **Platform route trees are virtual modules keyed on `ctx.platform`; the on-disk tree serves types.** For each platform, the plugin's scan picks the platform file over the shared one and fills a missing platform with a `notFound()` stub (R57) or fails (R58). The generated tree includes a type-level check that variants agree (R55). The plugin's `resolveId` and `load` serve the platform's virtual tree for every import of the configured `generatedRouteTree` path. `router.tsx`'s `routeTree` import therefore gets that platform's tree, and the on-disk file is never bundled.
 - KTD16. **Docs use Astro with Fumadocs, as in loom.** Resolves the brainstorm's deferred docs-stack question.
+- KTD17. **The splash is a nitro-router overlay driven by a one-shot cold-start latch, separate from route pending state.** This instantiates the splash Key Decision (governs R40, R68–R70).
+  - `nitro-router/entry` calls `Window.showSplashScreen('launch_screen')` before the first render.
+  - Once the overlay's first frame, matching the static layer, has committed, it calls `hideSplashScreen()`. The overlay is the configured image, or the `packages/splash` video view.
+  - The overlay fades out when both of these hold: the first router load resolved (`router.load` settles, including root middleware, a redirect or an error), and the intro finished (`until: 'ended'`, or `minDurationMs`), capped by `maxDurationMs`.
+  - The latch never re-arms, so `router.invalidate()` and later navigations cannot show it again.
+- KTD19. **The env plugin replaces `import.meta.env.<NAME>` and `env.<NAME>` reads with literals at build time.** This instantiates the env Key Decision (governs R74–R80).
+  - At `buildStart` it loads the env files for `ctx.mode` and `ctx.platform` with Vite's precedence, overlays prefixed process variables, and drops unprefixed names.
+  - It imports the schema module the options name, through Rolldown's module loading, and validates the public values with each Standard Schema validator. The first invalid or missing value fails the build with its name and the validator's message.
+  - It serves `defineEnv`'s values through a virtual module of inlined literals, so minification removes dead branches.
+  - It calls `addWatchFile` on each candidate env file, including ones not yet present, so an edit or a new file reloads the dev app.
+- KTD18. **nitro-router's native code lives in the `nitro-router` package itself, and video in `packages/splash`.**
+  - `apps/router/nitro.json` declares `"environment": "bare"`, so `nitro-ui prepare` autolinks it.
+  - `apps/router/ios/` and `apps/router/android/` hold the Nitro module (initial and incoming URLs, splash overlay hooks) and the two base classes (R71).
+  - The CLI (`apps/router/src/cli/`, binary `nitro-router`) edits native files with small targeted text patches it can detect and re-apply idempotently. `doctor` runs the same detection without writing.
+  - `packages/splash` is a separate Nitro module: an `AVPlayerLayer` view on iOS and a Media3 view on Android, muted with no controls. nitro-router loads it only when `splash.intro.video` is set.
 
 ### High-Level Technical Design
 
@@ -361,7 +415,8 @@ flowchart TB
   end
   subgraph Run["Runtime (device)"]
     EN["nitro-router/entry"] --> GR["getRouter() from src/router.tsx"]
-    EN --> AP["appInstance from src/app.ts"]
+    EN --> AP["__root.tsx root route (providers, context, global middleware)"]
+    EN --> SP["Splash overlay (cold-start latch)"]
     GR --> RC["RouterCore (main) + slot RouterCores"]
     HI["Outlet-tree history"] -- "subscribe: router.load" --> RC
     RC -- "navigate: push / replace" --> HI
@@ -436,7 +491,7 @@ slotLocation(slot) := top entry of that slot's outlet
 ### Implementation Constraints
 
 - Files are TypeScript under `apps/router/src/`, built with `vp pack` into `dist`, and tested with `vp test`, following loom's `apps/kello/vite.config.ts`.
-- The package exports are `nitro-router`, `nitro-router/plugin` and `nitro-router/entry`.
+- The package exports are `nitro-router`, `nitro-router/plugin`, `nitro-router/plugin/env`, `nitro-router/env` and `nitro-router/entry`, plus the `nitro-router` CLI binary.
 - No DOM globals in runtime code (R44). Runtime code never imports `react-dom` or `@tanstack/react-router` (R4). From `@react-navigation/core` it imports only `NavigationIndependentTree` (KTD9).
 - Native verification uses the example apps on the iOS simulator through the device automation tools, plus `nitro-ui test` harness tests. Android runs in U16 and for the Android half of U12.
 
@@ -450,16 +505,22 @@ apps/router/
     history/                 outlet-tree history
     native/                  reconciler, navigators, screen options, events
     slots/                   slot routers and useSlots
-    middleware/              createMiddleware, createApp
-    linking/                 launch URL, incoming URLs, splash
+    middleware/              createMiddleware
+    linking/                 launch URL, incoming URLs
+    splash/                  splash overlay and cold-start latch
+    cli/                     setup, splash, doctor
     entry/                   nitro-router/entry root
     plugin/                  Rolldown plugin, scan, generator wrapper
-  native/                    Nitro module for incoming URLs (Swift, Kotlin, nitrogen spec)
+    plugin/env/              env-file loading, prefix filter, validation, inlining
+    env.ts                   defineEnv runtime API
+  ios/, android/             Nitro module and NitroRouterSceneDelegate / NitroRouterActivity
+  nitro.json                 bare-environment autolinking
   test/types/                type tests
 apps/docs/                   Astro + Fumadocs site
 packages/examples/
   sync-lab/                  U3 prototype app
   notes/                     R43 example app
+packages/splash/             optional video intro Nitro module
 patches/                     nitro-ui-navigation patches
 ```
 
@@ -474,7 +535,8 @@ patches/                     nitro-ui-navigation patches
 | U3 | History-sync prototype (go/no-go gate) | `apps/router/src/history/`, `apps/router/src/native/` | U1, U2 |
 | U4 | Router runtime and route API | `apps/router/src/router/` | U3 |
 | U5 | Generator plugin | `apps/router/src/plugin/` | U4 |
-| U6 | Entry, app config and app root | `apps/router/src/entry/`, `apps/router/src/middleware/createApp.ts` | U4, U5 |
+| U20 | Typed env plugin | `apps/router/src/plugin/env/`, `apps/router/src/env.ts` | U1 |
+| U6 | Entry, `__root` and app root | `apps/router/src/entry/`, `apps/router/src/router/rootRoute.ts` | U4, U5 |
 | U7 | Native navigators and modals | `apps/router/src/native/` | U3, U6 |
 | U8 | Parallel routes (slots) | `apps/router/src/slots/`, `apps/router/src/plugin/` | U7 |
 | U9 | Platform route variants | `apps/router/src/plugin/` | U5 |
@@ -483,8 +545,9 @@ patches/                     nitro-ui-navigation patches
 | U12 | Native events | `apps/router/src/native/events.ts` | U7, U11 |
 | U13 | Middleware and redirects | `apps/router/src/middleware/` | U6, U7 |
 | U14 | Data loading, pending and preload | `apps/router/src/router/`, `apps/router/src/native/` | U7, U13 |
-| U15 | Deep links and launch | `apps/router/src/linking/`, `apps/router/native/` | U13 |
-| U16 | Example app on iOS and Android | `packages/examples/notes/` | U8–U15 |
+| U15 | Deep links, native module and CLI | `apps/router/src/linking/`, `apps/router/ios/`, `apps/router/android/`, `apps/router/src/cli/` | U13 |
+| U19 | Splash: launch layer, intro overlay, video module | `apps/router/src/splash/`, `apps/router/src/cli/`, `packages/splash/` | U6, U7 |
+| U16 | Example app on iOS and Android | `packages/examples/notes/` | U8–U15, U19 |
 | U17 | Docs site | `apps/docs/` | U16 |
 | U18 | Upstream PRs to margelo/nitro-ui | `patches/` (source of the diffs) | U2, U11 |
 
@@ -572,8 +635,8 @@ patches/                     nitro-ui-navigation patches
 2. Build the reconciler (KTD2, KTD3).
    - Diff desired entries (by key) against the expected native state.
    - Dispatch minimal raw actions through the container ref.
-   - Update the expected state at dispatch time.
-   - Classify `onStateChange` diffs against expected.
+   - Append each dispatch's resulting native state to an ordered expected list at dispatch time.
+   - Consume expected states as `onStateChange` acknowledges them; classify a state as native only when it matches none.
 3. Construct `RouterCore` in client mode (KTD6), with the main router plus one child router for the `player` slot sharing the outlet tree. The slot gets its own container inside `NavigationIndependentTree` (KTD8).
 4. Wire the lab app by hand, with no generator yet.
 5. Check runtime globals at startup: `URL`, `URLSearchParams`, `AbortController`, `queueMicrotask`, `self`.
@@ -668,7 +731,7 @@ patches/                     nitro-ui-navigation patches
 1. Validate the JSON options with defaults matching TanStack's: `src/routes`, `src/routeTree.gen.ts`, prefix `-`, `platformRoutes: 'notFound'`.
 2. In `buildStart`, scan, generate and write the tree. Call `addWatchFile` on the routes folder, and regenerate on `watchChange`.
 3. Run the generator with `writeRouteFiles: false`, rewrite imports in the generated tree, and scaffold new empty route files from nitro-router's own template (KTD5).
-4. Append the `Register` footer, importing types from `routerEntry` (default `./router.tsx`) and `appEntry` (default `./app.ts`, omitted when absent).
+4. Append the `Register` footer, importing the `getRouter` type from `routerEntry` (default `./router.tsx`) and registering only `router`.
 5. Emit the route → navigator map from string literals (KTD12).
 6. Resolve `@tanstack/router-core/isServer` to the client build (KTD6).
 
@@ -678,7 +741,7 @@ patches/                     nitro-ui-navigation patches
 
 **Test scenarios:**
 - A fixture folder with `__root.tsx`, `_tabs.tsx` (`navigator: 'tabs'`) and `notes/$id.tsx` generates a tree with no `@tanstack/react-router` import anywhere.
-- The generated footer declares `Register` with `router` and `config`, and omits `config` when `app.ts` is absent.
+- The generated footer declares `Register` with `router` only, importing the type from the configured `routerEntry`.
 - Adding a file under the routes folder during watch regenerates the tree.
 - Deleting a file during watch regenerates the tree.
 - A route file that imports `createFileRoute` from `nitro-router` stays byte-identical after two generation runs, and no watch-triggered regeneration follows.
@@ -690,35 +753,74 @@ patches/                     nitro-ui-navigation patches
 
 **Verification:** Plugin tests pass. With the plugin listed in sync-lab's `app.json`, adding a route file on the running dev server updates the tree and the editor types.
 
-### U6. Entry, app config and app root
+### U20. Typed env plugin
 
-**Goal:** A Nitro UI app needs only `app.json`, `src/router.tsx`, an optional `src/app.ts`, route files and a one-line `src/index.tsx`.
+**Goal:** An app adds `nitro-router/plugin/env` to `app.json` and reads typed, validated public env values through `defineEnv`, with platform-specific env files and dev reloads.
 
-**Requirements:** R48, R49, R50, R51, R52
+**Requirements:** R74, R75, R76, R77, R78, R79, R80; KTD19
+
+**Dependencies:** U1
+
+**Files:**
+- `apps/router/src/plugin/env/index.ts` (default-exported factory `(ctx, options) => RolldownPlugin`), `apps/router/src/plugin/env/loadEnvFiles.ts`, `apps/router/src/plugin/env/validate.ts`
+- `apps/router/src/env.ts` (`defineEnv`, exported as `nitro-router/env`)
+- `apps/router/package.json` (exports for `./plugin/env` and `./env`), `apps/router/vite.config.ts` (pack entries)
+- `apps/router/src/plugin/env/*.test.ts`, `apps/router/src/plugin/env/__fixtures__/`, `apps/router/test/types/env.test-d.ts`
+
+**Approach:**
+1. Load env files in Vite's order, `.env` < `.env.local` < `.env.[mode]` < `.env.[mode].local`, then layer `.env.ios` or `.env.android` by `ctx.platform` (with its `.local` variant) on top, then prefixed process variables.
+2. Keep only names with the configured prefix (R77).
+3. Load the schema module, validate with each Standard Schema validator, and fail with the variable name and message (R79).
+4. Inline validated values as literals through a virtual module behind `defineEnv` (R78), and watch every candidate env file (R80).
+5. `defineEnv` returns the validated values, typed from the validators' output types.
+
+**Patterns to follow:** Vite's `loadEnv` precedence; router-core's Standard Schema handling in `validateSearch`.
+
+**Test scenarios:**
+- With `.env` and `.env.local` both setting a name, the `.env.local` value wins.
+- `.env.android` overrides `.env` only in an Android build, for example `10.0.2.2` against `localhost`.
+- A process variable overrides every file value.
+- An unprefixed variable in `.env` never appears in the bundle output.
+- A missing required variable fails the build, naming the variable.
+- An invalid URL fails the build with the validator's message.
+- A built bundle contains the literal value and no reference to the env file or a runtime lookup. A branch on a false literal is removed.
+- Type: `env.NITRO_PUBLIC_API_URL` has the validator's output type, and an undeclared name fails type-checking.
+- Watching includes `.env.local` even when that file does not exist yet.
+
+**Verification:** Tests pass. In sync-lab, an env value from `.env.ios` shows on the iOS simulator, and editing it reloads the app with the new value.
+
+### U6. Entry, `__root` and app root
+
+**Goal:** A Nitro UI app needs only `app.json`, `src/router.tsx`, `src/routes/__root.tsx`, route files and a one-line `src/index.tsx`.
+
+**Requirements:** R13 (tree placement), R48, R49, R50, R51, R52, R66, R67
 
 **Dependencies:** U4, U5
 
 **Files:**
 - `apps/router/src/entry/index.tsx` (`nitro-router/entry`), `apps/router/src/entry/Root.tsx`
-- `apps/router/src/middleware/createApp.ts`
-- `apps/router/src/plugin/virtualEntry.ts` (virtual module that imports the configured `routerEntry` and `appEntry`)
+- `apps/router/src/router/rootRoute.ts` (`createRootRouteWithContext`, root navigator default)
+- `apps/router/src/plugin/virtualEntry.ts` (virtual module that imports the configured `routerEntry`)
 - `apps/router/src/entry/*.test.tsx`, `apps/router/test/types/register.test-d.ts`
 
 **Approach:**
 1. The entry calls `registerApp` with nitro-router's root.
-2. The root calls `getRouter()` once and applies `appInstance.getOptions()`.
-3. It mounts the `NavigationContainer` and reconciler from U3.
-4. Launch URL and splash hooks stay no-ops until U15.
-5. `createApp` stores the options factory and exposes `getOptions`.
+2. The root calls `getRouter()` once and mounts the `NavigationContainer` and reconciler from U3.
+3. `__root` renders as the outermost layout. Its component, providers and `<Outlet />` wrap every navigator, and `__root` is a `stack` navigator unless it sets `navigator` (R66).
+4. Screen-option components and every screen render inside the `__root` tree and their ancestor layouts (R13).
+5. `__root`'s `errorComponent` and `notFoundComponent` back up routes that define none (R67).
+6. Launch URL and splash hooks stay no-ops until U15 and U19.
 
-**Patterns to follow:** one-office `apps/web/src/router.tsx` and `start.ts`; Start's `createStart`.
+**Patterns to follow:** one-office `apps/web/src/router.tsx` and the tail of its `routeTree.gen.ts`; `@tanstack/react-router` `createRootRouteWithContext`.
 
 **Test scenarios:**
-- With only `router.tsx`, the root renders the index route.
-- With `app.ts` present, its options are read once at startup.
+- With `router.tsx` and `__root.tsx`, the root renders the index route inside `__root`'s component.
+- A provider rendered by `__root` is readable from a screen and from a `headerRight` component.
+- A `presentation: 'modal'` route under a tabs layout is presented on `__root`'s stack, above the tab bar.
+- A route with no `notFoundComponent` that throws `notFound()` renders `__root`'s `notFoundComponent`.
 - `getRouter` is called exactly once across re-renders.
-- Type: `Register['config']` exposes `app.ts` options, and `Register['router']` types `Link` targets with no user `declare module`.
-- Type: a missing `app.ts` leaves `config` unset without errors.
+- Type: `getRouter()`'s `context` must satisfy the root's `RouterContext`, and a missing field fails type-checking.
+- Type: `Register['router']` types `Link` targets with no user `declare module`.
 
 **Verification:** sync-lab is converted to the entry-file shape. It boots on the iOS simulator from a one-line `src/index.tsx` and still passes U3's simulator matrix.
 
@@ -786,6 +888,40 @@ patches/                     nitro-ui-navigation patches
 - Simulator: in a split layout with `@sidebar` and `@detail`, each column keeps its own stack and back.
 
 **Verification:** Tests pass. The slot scenarios run in sync-lab on the iOS simulator with the outlet snapshot and native state in agreement.
+
+### U19. Splash: launch layer, intro overlay and video module
+
+**Goal:** A cold start shows a generated static launch layer, then an optional image or video intro, and fades into the first screen once the first navigation and the intro are both done. It never reappears.
+
+**Requirements:** R40, R46 (`splash`), R68, R69, R70, R72 (splash part), F3; KTD17, KTD18
+
+**Dependencies:** U6, U7
+
+**Files:**
+- `apps/router/src/splash/SplashOverlay.tsx`, `apps/router/src/splash/latch.ts`, `apps/router/src/splash/*.test.ts(x)`
+- `apps/router/src/cli/index.ts` (the `nitro-router` binary), `apps/router/src/cli/splash.ts`, `apps/router/src/cli/templates/` (storyboard, Android theme and drawable templates), `apps/router/src/cli/*.test.ts` with native-file fixtures
+- `apps/router/package.json` (`bin`)
+- `packages/splash/` (Nitro module: `nitro.json` bare, nitrogen spec for a video view, Swift `AVPlayerLayer` view, Kotlin Media3 view, JS wrapper)
+
+**Approach:**
+1. `bunx nitro-router splash` reads the plugin options' `splash` and writes `launch_screen.storyboard`, the Android `Theme.SplashScreen` style, and light and dark assets. It also writes `UILaunchStoryboardName` and the activity theme when missing. The developer commits the output, and the command is idempotent.
+2. `nitro-router/entry` calls `Window.showSplashScreen('launch_screen')` before rendering. It hands over to the overlay through `hideSplashScreen()` once the overlay's first frame has committed (KTD17).
+3. The overlay renders above every navigator. A cold-start latch decides when it fades: the first router load has settled, and the intro has finished or reached `minDurationMs`, capped by `maxDurationMs`. Under reduced motion with `respectReduceMotion`, the intro is skipped.
+4. A video intro uses `packages/splash`, muted with no controls. nitro-router imports it lazily only when `splash.intro.video` is set, and fails with a clear message when the package is not installed.
+
+**Patterns to follow:** nitro-ui-renderer README "Splash screens"; nitro-ui-renderer's module layout for `packages/splash`.
+
+**Test scenarios:**
+- The latch fades the overlay only after both the first load settles and the intro ends. Each order of the two events is covered.
+- `maxDurationMs` fades the overlay while a loader is still pending, and the first route's pending screen is visible after it.
+- A first navigation that redirects to login fades into login, and no protected screen is visible during the fade.
+- `router.invalidate()` after the first load never shows the overlay again.
+- With reduced motion on and `respectReduceMotion`, the intro is skipped and the overlay fades as soon as the first load settles.
+- `splash` writes the storyboard, theme and assets from fixture options, and a second run changes nothing.
+- A video intro configured without `packages/splash` installed fails with a message naming the package.
+- Simulator: cold start shows the static layer, then the intro, then the first screen with no flash between layers. Logging out and back in never replays it.
+
+**Verification:** Tests pass. Image and video intros run on the iOS simulator in sync-lab, with screenshots of each layer. Android is checked in U16.
 
 ### U9. Platform route variants
 
@@ -904,7 +1040,7 @@ patches/                     nitro-ui-navigation patches
 
 **Goal:** Global and route middleware run in order with typed context, and redirects present or reset as requested.
 
-**Requirements:** R30, R31, R32, R33, R34, R35, R36, R49 (global middleware), F3, F4, AE6, AE7; KTD10, KTD13
+**Requirements:** R30, R31, R32, R33, R34, R35, R36, R49 (`__root` middleware as global middleware), F3, F4, AE6, AE7; KTD10, KTD13
 
 **Dependencies:** U6, U7
 
@@ -915,14 +1051,14 @@ patches/                     nitro-ui-navigation patches
 
 **Approach:**
 1. `createMiddleware` builder with `.middleware()` and `.handler()`.
-2. Compose global, then parent-to-child route middleware, then `beforeLoad` (KTD13).
+2. Each route's `beforeLoad` wrapper runs that route's middleware, then its own `beforeLoad`. `__root`'s middleware is the global middleware (KTD13).
 3. `redirect({ presentation: 'modal' })` presents over the current stack (R36).
 4. Default redirects reset stacks and tabs when the KTD10 opt-in is on, and otherwise replace the current entry.
 5. Pending UI starts only after middleware and `beforeLoad` resolve, so no protected screen renders before a redirect (F3).
 6. With the KTD10 opt-in off, a redirect clears protected entries' snapshots and cached loader data in every outlet (KTD10).
 
 **Test scenarios:**
-- Global middleware runs before root route middleware, which runs before child middleware, on push and on back navigation.
+- `__root` middleware runs once per navigation, before layout middleware, which runs before child middleware, on push and on back navigation.
 - Covers AE6: a loader under `_authed` reads `context.user.id` with no null check.
 - A middleware that throws `redirect()` stops later middleware and loaders.
 - A middleware that throws `notFound()` renders `notFoundComponent`.
@@ -965,40 +1101,44 @@ patches/                     nitro-ui-navigation patches
 
 **Verification:** Tests pass. F1 runs on the iOS simulator.
 
-### U15. Deep links and launch
+### U15. Deep links, native module and CLI
 
-**Goal:** The app opens at the launch URL and handles incoming URLs, building full stacks, with the splash held until the first navigation resolves.
+**Goal:** The app opens at the launch URL and handles incoming URLs, building full stacks. nitro-router's native module, base classes and `setup` / `doctor` linking support make that a one-line change per platform.
 
-**Requirements:** R37, R38, R39, R40, R49 (`linking`, `splash`), F3, AE8; KTD10
+**Requirements:** R37, R38, R39, R46 (`linking`), R71, R72 (linking part), R73, F3, AE8; KTD10, KTD18
 
-**Dependencies:** U13
+**Dependencies:** U13, U19 (CLI scaffold)
 
 **Files:**
-- `apps/router/native/` (Nitro module: nitrogen spec for initial URL and URL events, Swift and Kotlin implementations)
-- `apps/router/src/linking/linking.ts`, `buildStack.ts`, `splash.ts`
-- `apps/router/src/linking/*.test.ts`
+- `apps/router/nitro.json`, `apps/router/src/specs/IncomingUrls.nitro.ts` (nitrogen spec: initial URL, URL events), generated nitrogen output
+- `apps/router/ios/NitroRouterSceneDelegate.swift`, `apps/router/ios/HybridIncomingUrls.swift`, `apps/router/Package.swift` (or the podspec Nitro UI's prepare expects)
+- `apps/router/android/src/main/java/.../NitroRouterActivity.kt`, `.../HybridIncomingUrls.kt`
+- `apps/router/src/linking/linking.ts`, `buildStack.ts`, `apps/router/src/linking/*.test.ts`
+- `apps/router/src/cli/setup.ts` and `apps/router/src/cli/doctor.ts` (linking edits), `apps/router/src/cli/*.test.ts` with native-file fixtures
 
 **Approach:**
-1. Confirm on sync-lab how a Nitro module observes the launch URL and later URLs under Nitro UI's app and scene delegates. On iOS that means the scene delegate's URL and user-activity callbacks. On Android it means the host activity's intent and new-intent callbacks. Record the chosen hook in this unit.
-2. The Nitro module exposes the initial URL and an incoming-URL event for custom schemes, universal links and app links.
-3. List the app edits the module needs, for the R42 installation docs:
-   - nitro-router in `app.json` `modules`.
-   - iOS URL types and associated domains.
-   - Android intent filters.
-4. URLs are filtered by `linking.prefixes`, passed through `linking.rewrite` and TanStack rewrites, then matched.
-5. Cold start hydrates the outlet tree, and so the `NavigationContainer` `initialState`, with the target's parent entries. Hydration happens only after the target navigation commits, including global and route middleware and `beforeLoad`, with no redirect or `notFound`. On a redirect, the stack starts at the redirect target and the parents are discarded.
-6. Deep links while running build the stack: KTD14 for the outlet, and a keyed reset when the KTD10 opt-in is on.
-7. The splash is held when `holdUntilFirstNavigation` is set, and released when the first navigation resolves.
+1. `NitroRouterSceneDelegate` subclasses `NitroUISceneDelegate`. It reads connection-option URLs and user activities on connect, and handles `scene(_:openURLContexts:)` and `scene(_:continue:)`, calling `super` in each case.
+2. `NitroRouterActivity` subclasses `NitroActivity`. It reads the launch intent in `onCreate` and handles `onNewIntent`, calling `super`.
+3. Both base classes forward URLs to the Nitro module. The module buffers the launch URL until JS asks for it, then emits later URLs as events.
+4. `setup` switches `MainActivity` and `SceneDelegate` to those base classes. From the plugin options' `linking` it writes URL schemes to Info.plist, associated domains to the entitlements, and Android intent filters, with `autoVerify` for app links.
+5. `doctor` reports any drift between the options and the native files. Both commands are idempotent and touch only these entries (R73).
+6. URLs are filtered by the `linking` prefixes, passed through `createRouter`'s `rewrite` (R38), then matched.
+7. Cold start hydrates the outlet tree, and so the `NavigationContainer` `initialState`, with the target's parent entries. Hydration happens only after the target navigation commits, including `__root` and route middleware and `beforeLoad`, with no redirect or `notFound`. On a redirect, the stack starts at the redirect target and the parents are discarded.
+8. Deep links while running build the stack: KTD14 for the outlet, and a keyed reset when the KTD10 opt-in is on.
+
+**Patterns to follow:** nitro-ui-renderer's own Nitro module layout (`nitro.json`, `nitrogen/`, `Sources/`, `android/`); the template app's `MainActivity` and `SceneDelegate`.
 
 **Test scenarios:**
-- A URL outside `linking.prefixes` is ignored.
-- A rewrite maps `myapp://n/42` to `/notes/42`.
+- A URL outside the `linking` prefixes is ignored.
+- A `createRouter` `rewrite` maps `myapp://n/42` to `/notes/42`.
 - Covers AE8: while on Settings, an incoming `myapp://notes/42` activates Notes with `/notes` beneath `/notes/42`, and back returns to `/notes` (simulator, opt-in on).
 - Covers F3: a logged-out cold start at `myapp://notes/42` shows login first, and no protected screen renders (simulator).
 - With the opt-in off, a logged-out cold start at `myapp://notes/42` leaves `/login` as the only entry, and the `/notes` loader is never called.
-- With `holdUntilFirstNavigation`, the splash stays until a slow blocking loader resolves.
+- `setup` on the template's native files switches both base classes and adds the scheme, domain and intent filter. A second run changes nothing.
+- `doctor` reports a scheme in the options that is missing from Info.plist, and reports nothing after `setup`.
+- An unmatched deep link renders `__root`'s `notFoundComponent` (R67).
 
-**Verification:** Tests pass. AE8 and F3 pass on the iOS simulator. Custom-scheme launch is confirmed on Android in U16.
+**Verification:** Tests pass. AE8 and F3 pass on the iOS simulator, with sync-lab adopting the base classes through `setup`. Custom-scheme launch is confirmed on Android in U16.
 
 ### U16. Example app on iOS and Android
 
@@ -1009,7 +1149,7 @@ patches/                     nitro-ui-navigation patches
 **Dependencies:** U8, U9, U10, U12, U13, U14, U15
 
 **Files:**
-- `packages/examples/notes/` (Nitro UI app: `app.json` with plugin options, `src/router.tsx`, `src/app.ts`, `src/routes/**` with tabs, nested stacks, a modal, a `@player` slot, an `.ios`-only route, `_authed` middleware, deep-link config, loader-backed screens using TanStack Query)
+- `packages/examples/notes/` (Nitro UI app: `app.json` with plugin options including `linking` and `splash`, native files written by `nitro-router setup`, `src/router.tsx`, `src/routes/__root.tsx` with a Query provider, `src/routes/**` with tabs, nested stacks, a modal, a `@player` slot, an `.ios`-only route, `_authed` middleware, deep-link config, loader-backed screens using TanStack Query)
 - `packages/examples/notes/__tests__/flows.harness.tsx`
 
 **Approach:** Build on sync-lab's lessons, not its code. sync-lab stays as the sync regression lab. Run the flow matrix on the iOS simulator and the Android emulator.
@@ -1036,7 +1176,8 @@ patches/                     nitro-ui-navigation patches
 - Installation, `app.json` options and entry files.
 - File conventions and platform variants, including `moduleSuffixes`.
 - Navigators, slots, screen options and events.
-- Middleware and `app.ts`, data loading and deep links.
+- Middleware and `__root`, data loading, deep links, and the `setup` / `splash` / `doctor` CLI with its scope rule (nitro-router edits only its own native settings).
+- The splash: the static layer, image and video intros, and the `packages/splash` opt-in.
 - The gated-features opt-in and its upstream requirement.
 - Migrating from Expo Router.
 - An alpha notice on the landing page.
@@ -1072,13 +1213,13 @@ patches/                     nitro-ui-navigation patches
 |---|---|---|
 | Install | `bun install` applies `patchedDependencies` without errors | all units |
 | Build | `bun run build` | all units |
-| Types | `bun run typecheck`, including `apps/router/test/types/*.test-d.ts` | U4–U15 |
-| Unit tests | `bun run test` (`vp test` per package) | U1, U3–U15 |
+| Types | `bun run typecheck`, including `apps/router/test/types/*.test-d.ts` | U4–U15, U19, U20 |
+| Unit tests | `bun run test` (`vp test` per package) | U1, U3–U15, U19, U20 |
 | Lint and format | `bun run lint`, `bun run format:check` | all units |
 | Native harness | `bun run nitro-ui test --platform ios <name>` inside the example app | U2, U3, U7, U11, U16 |
-| Simulator flows | Drive the example app on the iOS simulator with the device automation tools; screenshot each step | U3, U6–U8, U10, U12–U16 |
+| Simulator flows | Drive the example app on the iOS simulator with the device automation tools; screenshot each step | U3, U6–U8, U10, U12–U16, U19, U20 |
 | Android | The same flows on the Android emulator | U11 (Android cases), U16 |
-| Security review | Review of changed code by the reviewer role, covering the Nitro URL module, URL prefix filtering and rewrite input handling | U15, U16 |
+| Security review | Review of changed code by the reviewer role, covering the Nitro URL module, URL prefix filtering, rewrite input handling, the CLI's native-file edits and the env plugin's prefix filter | U15, U16, U19, U20 |
 
 The U3 gate must pass before U4 starts. Each unit is tested before the next starts, and the code review and implementation review run per unit.
 
@@ -1104,15 +1245,10 @@ These are review items left for the author. They do not block implementation of 
 
 ### From 2026-12-04 review
 
-- **Two queued router pushes can be misread as a user pop** — Planning Contract, KTD3 (native wins, measured against what the reconciler last dispatched) and U3 (history-sync prototype) (P1, whole-doc cross-model, confidence 75)
+- **(Resolved 2026-12-04: folded into KTD3 and U3)** **Two queued router pushes can be misread as a user pop** — Planning Contract, KTD3 (native wins, measured against what the reconciler last dispatched) and U3 (history-sync prototype) (P1, whole-doc cross-model, confidence 75)
 
   An intermediate native state between two in-flight reconciler actions differs from the single final expected state. KTD3 would classify it as native-initiated, cancel the pending navigation and desync router and native. U3's own scenario expects the opposite.
   Change: the reconciler keeps the ordered list of native states it expects from in-flight actions, and consumes them as `onStateChange` acknowledges them. A state counts as native-initiated only when it matches none of them.
-
-- **Global middleware would run once per matched route** — Planning Contract, KTD13 (middleware compiles to `beforeLoad`) and U13 (middleware and redirects) (P1, whole-doc cross-model, confidence 75)
-
-  Router-core calls each matched route's `beforeLoad`. Wrapping every route's `beforeLoad` with global middleware therefore runs global middleware several times per navigation, which breaks the order and side-effect count that R32 (global then parent-to-child middleware) promises.
-  Change: global middleware runs once, in the root route's `beforeLoad`. Each route's wrapper runs only that route's own middleware, then its `beforeLoad`.
 
 - **A deep-linked detail screen may have no list screen beneath it** — Product Contract AE8 (deep link builds `/notes` beneath `/notes/42`) and U15 (deep links and launch) (P1, whole-doc cross-model, confidence 75)
 
@@ -1145,6 +1281,6 @@ These are review items left for the author. They do not block implementation of 
 
   With a mini-player slot and the main area both deeper than their roots, system back has no stated target, so U8 and U16 cannot test against an expectation. Recommendation: system back pops the main `children` outlet, and a slot's stack pops only through its own header back or gesture.
 
-- **The splash hold has no timeout or failure exit** — Product Contract R40 and R49 (splash held until the first navigation) and U15 (P2, design-lens, confidence 75)
+- **What the splash does when there is no intro and the first loader hangs** — Product Contract R40 and R68 (splash configuration) and U19 (P2, design-lens, confidence 75)
 
-  If the first loader hangs on a bad network, the app stays on the splash screen with no way out. Recommendation: add a maximum hold time with a stated default. After it elapses, the first route's pending screen shows, and a loader failure releases the splash to the error screen.
+  `maxDurationMs` caps an intro. With only the static layer configured, a first loader that hangs on a bad network keeps the app on the splash screen with no way out. Recommendation: apply a default cap (for example 3 s) to the static layer too. After it, the first route's pending screen shows, and a loader failure fades to `__root`'s error screen.
