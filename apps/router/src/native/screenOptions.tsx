@@ -80,24 +80,45 @@ function nativeBarItem(item: HeaderBarItem) {
   };
 }
 
+type BarPlacement = "header" | "toolbar";
+type BarPress = (index: number, menuIndex: number) => void;
+
+/**
+ * Each screen's press handlers per bar, keyed by the screen's leaf match. The route's options
+ * and `useScreenOptions` each set some bars, and the navigator merges their options shallowly,
+ * so whichever `onBarItemPress` wins must still reach the other's items.
+ */
+const barPresses = new Map<string, Partial<Record<BarPlacement, BarPress>>>();
+
 /**
  * `headerRightItems` and `toolbarItems` as the navigator's native bar buttons. A press comes
  * back with the bar, the item and the menu entry, and runs that entry's `onPress` or navigation.
  */
-function withBarItems(options: ScreenOptions, router: AnyRouter | null): ScreenOptions {
+function withBarItems(options: ScreenOptions, router: AnyRouter | null, screenKey: string | undefined): ScreenOptions {
   const header = options.headerRightItems as readonly HeaderBarItem[] | undefined;
   const toolbar = options.toolbarItems as readonly HeaderBarItem[] | undefined;
   if (header === undefined && toolbar === undefined) return options;
   const { headerRightItems: _header, toolbarItems: _toolbar, ...rest } = options;
-  const bars = { header: header ?? [], toolbar: toolbar ?? [] };
+  const pressOn =
+    (items: readonly HeaderBarItem[]): BarPress =>
+    (index, menuIndex) => {
+      const item = items[index];
+      const action = menuIndex < 0 ? item : item?.menu?.[menuIndex];
+      runRouteAction(router, action as never);
+    };
+  const own: Partial<Record<BarPlacement, BarPress>> = {
+    ...(header === undefined ? {} : { header: pressOn(header) }),
+    ...(toolbar === undefined ? {} : { toolbar: pressOn(toolbar) }),
+  };
+  const presses = screenKey === undefined ? own : { ...barPresses.get(screenKey), ...own };
+  if (screenKey !== undefined) barPresses.set(screenKey, presses);
   return {
     ...rest,
     ...(header === undefined ? {} : { headerRightBarItems: header.map(nativeBarItem) }),
     ...(toolbar === undefined ? {} : { toolbarItems: toolbar.map(nativeBarItem) }),
-    onBarItemPress: (placement: keyof typeof bars, index: number, menuIndex: number) => {
-      const item = bars[placement][index];
-      const action = menuIndex < 0 ? item : item?.menu?.[menuIndex];
-      runRouteAction(router, action as never);
+    onBarItemPress: (placement: BarPlacement, index: number, menuIndex: number) => {
+      const current = screenKey === undefined ? presses : barPresses.get(screenKey);
+      current?.[placement]?.(index, menuIndex);
     },
   };
 }
@@ -160,7 +181,7 @@ export function inMatchScope(
   scope: MatchScope,
   router: AnyRouter | null = null,
 ): ScreenOptions {
-  const options = withBarItems(screenOptions, router);
+  const options = withBarItems(screenOptions, router, scope.matches?.at(-1)?.id);
   const wrapped = { ...options };
   for (const key of RENDERED_OPTIONS) {
     const render = options[key];

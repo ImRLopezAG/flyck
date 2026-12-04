@@ -29,7 +29,7 @@ function TabsNavigator({ layoutId, tabs, depth }: { layoutId: string; tabs: read
   const tabOptions = (tab: string) => {
     const matches = snapshot.outlets[tab]?.at(-1)?.matches as readonly AnyRouteMatch[] | undefined;
     const match = matches?.find((candidate) => candidate.routeId === tab);
-    return inMatchScope(routeScreen(routes, tab, match, theme), { matches, routeId: tab });
+    return inMatchScope(routeScreen(routes, tab, match, theme), { matches, routeId: tab }, router as never);
   };
   const screens = useMemo(
     () =>

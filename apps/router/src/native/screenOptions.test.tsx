@@ -6,7 +6,7 @@ import { RouterContext } from "../router/context";
 import { createRouter, type AnyNitroRouter } from "../router/createRouter";
 import { createRootRoute, createRoute } from "../router/route";
 import type { OutletEntry } from "../history/outletHistory";
-import { mergeScreenOptions, screenOptions } from "./screenOptions";
+import { inMatchScope, mergeScreenOptions, screenOptions } from "./screenOptions";
 
 const settle = () => new Promise<void>((resolve) => setTimeout(resolve, 10));
 
@@ -101,5 +101,24 @@ describe("screen options", () => {
       statusBarStyle: "dark",
       statusBarHidden: false,
     });
+  });
+
+  it("a press on the route's header items still runs after useScreenOptions sets the toolbar", async () => {
+    const { router } = notesTree();
+    await settle();
+    const scope = { matches: router.state.matches, routeId: router.state.matches.at(-1)?.routeId };
+    const share = vi.fn();
+    const archive = vi.fn();
+    const fromRoute = inMatchScope({ headerRightItems: [{ title: "Share", onPress: share }] } as never, scope, router);
+    // navigation.setOptions merges shallowly, so the later handler replaces the route's.
+    const merged = {
+      ...fromRoute,
+      ...inMatchScope({ toolbarItems: [{ title: "Archive", onPress: archive }] } as never, scope, router),
+    };
+    const press = merged.onBarItemPress as (placement: string, index: number, menuIndex: number) => void;
+    press("header", 0, -1);
+    press("toolbar", 0, -1);
+    expect(share).toHaveBeenCalledTimes(1);
+    expect(archive).toHaveBeenCalledTimes(1);
   });
 });
