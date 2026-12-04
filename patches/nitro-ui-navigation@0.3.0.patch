@@ -549,6 +549,19 @@ index 0000000000000000000000000000000000000000..2b0e165f0eebd8fe2cbcaba087e0cf8f
 +    }
 +  }
 +}
+diff --git a/android/src/main/java/com/margelo/nitro/navigation/FragmentLeaving.kt b/android/src/main/java/com/margelo/nitro/navigation/FragmentLeaving.kt
+new file mode 100644
+index 0000000000000000000000000000000000000000..818b285a6aa5960580210e81ee89df46cd1030e9
+--- /dev/null
++++ b/android/src/main/java/com/margelo/nitro/navigation/FragmentLeaving.kt
+@@ -0,0 +1,7 @@
++package com.margelo.nitro.navigation
++
++import androidx.fragment.app.Fragment
++
++/** True while this fragment and every ancestor is added and none of them is being removed. */
++internal fun Fragment.isAttachedAndStaying(): Boolean =
++  generateSequence(this) { it.parentFragment }.all { it.isAdded && !it.isRemoving && !it.childFragmentManager.isDestroyed }
 diff --git a/android/src/main/java/com/margelo/nitro/navigation/HybridNavigationHeaderItem.kt b/android/src/main/java/com/margelo/nitro/navigation/HybridNavigationHeaderItem.kt
 new file mode 100644
 index 0000000000000000000000000000000000000000..f65d2cba1cc628eb088c4ee13bb9ee618c2eb44c
@@ -701,7 +714,7 @@ index 2a0023b4dd77ffa14bec59ab2cd2d76bc5f9a027..c1f0a1f48263a18277f9a7d5c676c41a
    }
  }
 diff --git a/android/src/main/java/com/margelo/nitro/navigation/HybridNavigationStack.kt b/android/src/main/java/com/margelo/nitro/navigation/HybridNavigationStack.kt
-index 55b13fcb840b4628175df882ef69dc7fa9d548c5..ddffb0f905de5926194f06f9e005837522a4a355 100644
+index 55b13fcb840b4628175df882ef69dc7fa9d548c5..4216293c40aad888b900866cd5668c06cf116395 100644
 --- a/android/src/main/java/com/margelo/nitro/navigation/HybridNavigationStack.kt
 +++ b/android/src/main/java/com/margelo/nitro/navigation/HybridNavigationStack.kt
 @@ -35,7 +35,12 @@ private constructor(
@@ -718,7 +731,17 @@ index 55b13fcb840b4628175df882ef69dc7fa9d548c5..ddffb0f905de5926194f06f9e0058375
  
    // Back pops down to this many screens. A split in one column has its sidebar under this stack, so there Back pops them all.
    internal var minimumScreens = 1
-@@ -399,6 +404,7 @@ private constructor(
+@@ -282,7 +287,8 @@ private constructor(
+   override fun removeFromParent() {
+     val parent = parentController ?: return
+     clearBackGesture()
+-    val manager = if (parent.fragment.isAdded) parent.fragment.childFragmentManager else null
++    // When an ancestor screen is already leaving (an outer stack popped it), this stack's fragments leave with it.
++    val manager = if (parent.fragment.isAttachedAndStaying()) parent.fragment.childFragmentManager else null
+     check(manager?.isStateSaved != true) { "Detach navigation while the Activity is active." }
+     for (screen in screens) releaseScreenSurface(screen)
+     if (manager != null) {
+@@ -399,6 +405,7 @@ private constructor(
      val visibilityChanged = surface.updateHeader(
        screen.title, screen.headerTintArgb, screen.headerShown, canGoBack, action,
      )
@@ -726,6 +749,20 @@ index 55b13fcb840b4628175df882ef69dc7fa9d548c5..ddffb0f905de5926194f06f9e0058375
      val gesture = backGesture
      if (visibilityChanged && gesture?.phase == BackGesturePhase.TRACKING &&
        (gesture.outgoing === screen || gesture.incoming === screen)) {
+diff --git a/android/src/main/java/com/margelo/nitro/navigation/HybridNavigationTabs.kt b/android/src/main/java/com/margelo/nitro/navigation/HybridNavigationTabs.kt
+index 800bdfacee8b0420eda6e148b4ebd39a4ac08869..048ecea25f31451da48fe730109f288881233132 100644
+--- a/android/src/main/java/com/margelo/nitro/navigation/HybridNavigationTabs.kt
++++ b/android/src/main/java/com/margelo/nitro/navigation/HybridNavigationTabs.kt
+@@ -112,7 +112,8 @@ private constructor(
+ 
+   override fun removeFromParent() {
+     val parent = parentController ?: return
+-    if (parent.fragment.isAdded) {
++    // When an ancestor screen is already leaving (an outer stack popped it), these fragments leave with it.
++    if (parent.fragment.isAttachedAndStaying()) {
+       val manager = parent.fragment.childFragmentManager
+       check(!manager.isStateSaved) { "Detach navigation while the Activity is active." }
+       val transaction = manager.beginTransaction()
 diff --git a/android/src/main/java/com/margelo/nitro/navigation/ModalSheet.kt b/android/src/main/java/com/margelo/nitro/navigation/ModalSheet.kt
 index b9f79185701b9cc09c73b2583cc67bf3dceda556..eae1096a8bda983f287562e7c012fd3bd3125c48 100644
 --- a/android/src/main/java/com/margelo/nitro/navigation/ModalSheet.kt

@@ -10,7 +10,7 @@ const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 // UIKit reports any spurious change on its transition's didShow, after the animation.
 const settle = () => pause(1500);
 
-function setup(seen: string[]) {
+function setup(seen: string[], initialHref = "/inbox") {
   const screen = (name: string) =>
     function Screen() {
       seen.push(name);
@@ -35,7 +35,7 @@ function setup(seen: string[]) {
     tabs.addChildren([inbox.addChildren([inboxIndex, message, compose]), library.addChildren([libraryIndex])]),
   ]);
   let router: ReturnType<typeof createRouter> | undefined;
-  const getRouter = () => (router = createRouter({ routeTree, initialHref: "/inbox" }));
+  const getRouter = () => (router = createRouter({ routeTree, initialHref }));
   return { getRouter, router: () => router! };
 }
 
@@ -96,5 +96,25 @@ describe("navigators", () => {
     await settle();
     expect(hrefs(router(), "main")).toEqual(["<tabs>"]);
     expect(router().state.location.pathname).toBe("/library");
+  });
+
+  // Popping the tabs screen unmounts the stacks inside it while the outer stack is removing their
+  // ancestor fragment; on Android that used to throw "Detach navigation while the Activity is active".
+  it("pops a tabs screen whose tab holds a pushed stack, back to the screen below", async () => {
+    const seen: string[] = [];
+    const { getRouter, router } = setup(seen, "/");
+    await render(<Root getRouter={getRouter as never} />);
+    await waitFor(() => expect(seen).toContain("home"));
+    await router().navigate({ to: "/inbox/$id", params: { id: "1" } } as never);
+    await waitFor(() => expect(seen).toContain("message"));
+    await settle();
+    expect(hrefs(router(), "main")).toEqual(["/", "<tabs>"]);
+    router().history.back();
+    await settle();
+    expect(router().state.location.pathname).toBe("/inbox");
+    router().history.back();
+    await settle();
+    expect(router().state.location.pathname).toBe("/");
+    expect(hrefs(router(), "main")).toEqual(["/"]);
   });
 });
