@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from "vite-plus/test";
 const state = vi.hoisted(() => ({ options: undefined as unknown, connect: vi.fn(), install: vi.fn() }));
 vi.mock("@nitro-router/turso", () => ({
   installTurso: state.install,
+  setHttpImpl: vi.fn(),
   Database: class {
     constructor(options: unknown) {
       state.options = options;
