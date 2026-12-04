@@ -41,7 +41,21 @@
           "multiWindow": true
         }
       ],
-      "nitro-router/plugin/env"
+      "nitro-router/plugin/env",
+      [
+        "nitro-router/plugin/notifications",
+        {
+          "android": {
+            "channels": [
+              {
+                "id": "messages",
+                "name": "Messages",
+                "importance": "high"
+              }
+            ]
+          }
+        }
+      ]
     ]
   }
 }

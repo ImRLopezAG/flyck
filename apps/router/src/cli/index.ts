@@ -2,6 +2,9 @@
 import { relative } from "node:path";
 import { parseOptions } from "../plugin/options";
 import { doctorLinking } from "./linking";
+// notifications — begin
+import { doctorNotifications } from "./notifications";
+// notifications — end
 import { runSetup } from "./setup";
 import { applySplash, planSplash, readPluginEntry, readSplashOptions } from "./splash";
 
@@ -9,7 +12,8 @@ const usage = `Usage: nitro-router <command>
 
 Commands:
   setup    Writes nitro-router's native settings from app.json: the base classes, the linking
-           URL schemes, associated domains and intent filters, static shortcuts, and the splash.
+           URL schemes, associated domains and intent filters, static shortcuts, the splash, and
+           notifications from the nitro-router/plugin/notifications entry.
            Commit the result.
   doctor   Reports where the native files differ from app.json's nitro-router/plugin options.
   splash   Writes only the native launch layer from app.json's splash option.`;
@@ -43,6 +47,9 @@ function main(argv: readonly string[]) {
   }
   if (command === "doctor") {
     const problems = doctorLinking(root, pluginOptions(root).linking ?? {});
+    // notifications — begin
+    problems.push(...doctorNotifications(root));
+    // notifications — end
     console.log(
       problems.length === 0
         ? "nitro-router doctor: the native files match app.json."

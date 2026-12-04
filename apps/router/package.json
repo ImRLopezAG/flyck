@@ -105,6 +105,14 @@
     "./plugin/telemetry": {
       "types": "./dist/plugin/telemetry.d.ts",
       "import": "./dist/plugin/telemetry.js"
+    },
+    "./notifications": {
+      "types": "./dist/notifications/index.d.ts",
+      "import": "./dist/notifications/index.js"
+    },
+    "./plugin/notifications": {
+      "types": "./dist/plugin/notifications.d.ts",
+      "import": "./dist/plugin/notifications.js"
     }
   },
   "scripts": {

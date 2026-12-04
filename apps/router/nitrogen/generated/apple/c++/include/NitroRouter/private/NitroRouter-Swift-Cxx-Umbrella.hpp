@@ -93,6 +93,14 @@
 #include <NitroRouter/private/NetworkType-Swift.hpp>
 #include <NitroRouter/private/NetworkInfo-Swift.hpp>
 #include <NitroRouter/private/NetworkSubscription-Swift.hpp>
+#include <NitroRouter/private/HybridNotificationsSpec_cxx-Swift.hpp>
+#include <NitroRouter/private/NotificationPermission-Swift.hpp>
+#include <NitroModules/Promise.hpp>
+#include <NitroRouter/private/PushTokenType-Swift.hpp>
+#include <NitroRouter/private/PushToken-Swift.hpp>
+#include <NitroRouter/private/PushTokenSubscription-Swift.hpp>
+#include <NitroRouter/private/NativeNotificationAction-Swift.hpp>
+#include <NitroRouter/private/NativeNotificationRequest-Swift.hpp>
 #include <NitroRouter/private/HybridRouterActivitySpec_cxx-Swift.hpp>
 #include <NitroRouter/private/AppShortcut-Swift.hpp>
 #include <NitroRouter/private/UserActivityOptions-Swift.hpp>

@@ -80,6 +80,12 @@
 	<array>
 		<string>fetch</string>
 		<string>processing</string>
+		<string>remote-notification</string>
 	</array>
+	<key>NitroRouterNotifications</key>
+	<dict>
+		<key>provisional</key>
+		<false/>
+	</dict>
 </dict>
 </plist>

@@ -12,11 +12,11 @@
  */
 @_expose(Cxx)
 public enum NetworkType: Int32, CaseIterable, Sendable, CustomStringConvertible {
-  case `wifi` = 0
-  case `cellular` = 1
-  case `ethernet` = 2
-  case `other` = 3
-  case `none` = 4
+  case `none` = 0
+  case `wifi` = 1
+  case `cellular` = 2
+  case `ethernet` = 3
+  case `other` = 4
 
   public static func fromRawValue(_ value: Int32) -> Self {
     return Self(rawValue: value)!
@@ -30,6 +30,8 @@ public extension NetworkType {
    */
   init?(fromString string: String) {
     switch string {
+      case "none":
+        self = .none
       case "wifi":
         self = .wifi
       case "cellular":
@@ -38,8 +40,6 @@ public extension NetworkType {
         self = .ethernet
       case "other":
         self = .other
-      case "none":
-        self = .none
       default:
         return nil
     }
@@ -50,6 +50,8 @@ public extension NetworkType {
    */
   var stringValue: String {
     switch self {
+      case .none:
+        return "none"
       case .wifi:
         return "wifi"
       case .cellular:
@@ -58,8 +60,6 @@ public extension NetworkType {
         return "ethernet"
       case .other:
         return "other"
-      case .none:
-        return "none"
     }
   }
 

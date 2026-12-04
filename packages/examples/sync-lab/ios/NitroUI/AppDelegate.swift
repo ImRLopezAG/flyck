@@ -3,6 +3,7 @@ import NitroRouter
 import NitroUIDev
 import NitroUIRuntime
 import UIKit
+import NitroRouter
 
 @main
 final class AppDelegate: NitroRouterAppDelegate {

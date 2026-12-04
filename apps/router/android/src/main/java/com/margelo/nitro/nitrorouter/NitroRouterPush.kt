@@ -1,0 +1,46 @@
+package com.margelo.nitro.nitrorouter
+
+import android.content.Context
+
+/**
+ * Where the FCM messaging service `nitro-router setup` copies into the app hands its tokens and
+ * messages. Token listeners hear each token that differs from the last one the app saw, across
+ * launches too.
+ */
+object NitroRouterPush {
+  private const val PREFERENCES = "nitro-router.push"
+  private const val TOKEN = "token"
+
+  private val listeners = linkedMapOf<Int, (String) -> Unit>()
+  private var nextId = 0
+
+  /** Receives each data message; the background handler sets it, and until then they are dropped. */
+  @Volatile var messageHandler: ((data: Map<String, String>, title: String?, body: String?) -> Unit)? = null
+
+  fun receiveToken(context: Context, token: String) {
+    val preferences = context.applicationContext.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE)
+    val current: List<(String) -> Unit>
+    synchronized(this) {
+      if (preferences.getString(TOKEN, null) == token) return
+      preferences.edit().putString(TOKEN, token).apply()
+      current = listeners.values.toList()
+    }
+    for (listener in current) listener(token)
+  }
+
+  fun receiveMessage(context: Context, data: Map<String, String>, title: String?, body: String?) {
+    messageHandler?.invoke(data, title, body)
+  }
+
+  @Synchronized
+  internal fun add(listener: (String) -> Unit): Int {
+    val id = nextId++
+    listeners[id] = listener
+    return id
+  }
+
+  @Synchronized
+  internal fun remove(id: Int) {
+    listeners.remove(id)
+  }
+}

@@ -42,6 +42,11 @@
 #include <NitroRouter/private/HybridNetworkMonitorSpecSwift.hpp>
 #include <NitroRouter/private/NetworkType-Swift.hpp>
 #include <NitroRouter/private/NetworkInfo-Swift.hpp>
+#include <NitroRouter/private/HybridNotificationsSpecSwift.hpp>
+#include <NitroRouter/private/NotificationPermission-Swift.hpp>
+#include <NitroModules/Promise.hpp>
+#include <NitroRouter/private/PushTokenType-Swift.hpp>
+#include <NitroRouter/private/PushToken-Swift.hpp>
 #include <NitroRouter/private/HybridRouterActivitySpecSwift.hpp>
 #include <NitroRouter/private/HybridRouterTelemetrySpecSwift.hpp>
 #include <NitroRouter/private/HybridRouterThemeSpecSwift.hpp>
@@ -599,6 +604,80 @@ namespace margelo::nitro::nitrorouter::swift_bridge {
 
   Callback_void___NitroRouter__NetworkInfo create_Callback_void___NitroRouter__NetworkInfo(std::function<Result<void, margelo::nitro::nitrorouter::swift_bridge::ResultTag>(const void* NON_NULL param0)> closure) {
     return Callback_void___NitroRouter__NetworkInfo::make([closure = std::move(closure)](const ::NitroRouter::NetworkInfo& param0) -> void {
+      auto __result = borrowSwiftValue(param0, [&](const void* param0) {
+        return closure(param0);
+      });
+      if (__result.hasError()) [[unlikely]] {
+        std::rethrow_exception(__result.error());
+      }
+    });
+  }
+
+  std__shared_ptr_margelo__nitro__nitrorouter__HybridNotificationsSpec_ create_std__shared_ptr_margelo__nitro__nitrorouter__HybridNotificationsSpec_(void* NON_NULL pointer) {
+    return std::make_shared<margelo::nitro::nitrorouter::HybridNotificationsSpecSwift>(::NitroRouter::HybridNotificationsSpec_cxx::fromUnsafe(pointer));
+  }
+
+  void* NON_NULL get_std__shared_ptr_margelo__nitro__nitrorouter__HybridNotificationsSpec_(const std::shared_ptr<HybridObject>& value) {
+    auto wrapper = std::dynamic_pointer_cast<margelo::nitro::nitrorouter::HybridNotificationsSpecSwift>(value);
+    if (!wrapper) throw std::runtime_error("HybridNotificationsSpec is not implemented in Swift");
+    return wrapper->getSwiftPart().toUnsafe();
+  }
+
+  Promise___NitroRouter__NotificationPermission create_Promise___NitroRouter__NotificationPermission() { return Promise___NitroRouter__NotificationPermission::pending(); }
+
+  void reject_Promise___NitroRouter__NotificationPermission(const Promise___NitroRouter__NotificationPermission& promise, std::exception_ptr error) { promise.reject(std::move(error)); }
+
+  void listenRejected_Promise___NitroRouter__NotificationPermission(const Promise___NitroRouter__NotificationPermission& promise, std::function<void(const std::exception_ptr&)> listener) { promise.addOnRejectedListener(std::move(listener)); }
+
+  void resolve_Promise___NitroRouter__NotificationPermission(const Promise___NitroRouter__NotificationPermission& promise, const void* NON_NULL value) {
+    promise.resolve(NitroModules::copySwiftValue<::NitroRouter::NotificationPermission>(value));
+  }
+
+  void listen_Promise___NitroRouter__NotificationPermission(const Promise___NitroRouter__NotificationPermission& promise, std::function<void(const void* NON_NULL)> listener) {
+    promise.addOnResolvedListener([listener = std::move(listener)](const ::NitroRouter::NotificationPermission& value) {
+      NitroModules::withSwiftValue(value, [&](const void* pointer) {
+        listener(pointer);
+      });
+    });
+  }
+
+  Promise___NitroRouter__PushToken create_Promise___NitroRouter__PushToken() { return Promise___NitroRouter__PushToken::pending(); }
+
+  void reject_Promise___NitroRouter__PushToken(const Promise___NitroRouter__PushToken& promise, std::exception_ptr error) { promise.reject(std::move(error)); }
+
+  void listenRejected_Promise___NitroRouter__PushToken(const Promise___NitroRouter__PushToken& promise, std::function<void(const std::exception_ptr&)> listener) { promise.addOnRejectedListener(std::move(listener)); }
+
+  void resolve_Promise___NitroRouter__PushToken(const Promise___NitroRouter__PushToken& promise, const void* NON_NULL value) {
+    promise.resolve(NitroModules::copySwiftValue<::NitroRouter::PushToken>(value));
+  }
+
+  void listen_Promise___NitroRouter__PushToken(const Promise___NitroRouter__PushToken& promise, std::function<void(const void* NON_NULL)> listener) {
+    promise.addOnResolvedListener([listener = std::move(listener)](const ::NitroRouter::PushToken& value) {
+      NitroModules::withSwiftValue(value, [&](const void* pointer) {
+        listener(pointer);
+      });
+    });
+  }
+
+  Result<void, margelo::nitro::nitrorouter::swift_bridge::ResultTag> callSync_Callback_void___NitroRouter__PushToken(const Callback_void___NitroRouter__PushToken& callback, const void* NON_NULL param0) noexcept {
+    try {
+      callback.callSync(NitroModules::copySwiftValue<::NitroRouter::PushToken>(param0));
+      return Result<void, margelo::nitro::nitrorouter::swift_bridge::ResultTag>::withValue();
+    } catch (...) {
+      return Result<void, margelo::nitro::nitrorouter::swift_bridge::ResultTag>::withError(std::current_exception());
+    }
+  }
+
+  Promise<void> callAsync_Callback_void___NitroRouter__PushToken(const Callback_void___NitroRouter__PushToken& callback, const void* NON_NULL param0) {
+    return callback.callAsync(NitroModules::copySwiftValue<::NitroRouter::PushToken>(param0));
+  }
+
+  void callAndForget_Callback_void___NitroRouter__PushToken(const Callback_void___NitroRouter__PushToken& callback, const void* NON_NULL param0) {
+    callback.callAndForget(NitroModules::copySwiftValue<::NitroRouter::PushToken>(param0));
+  }
+
+  Callback_void___NitroRouter__PushToken create_Callback_void___NitroRouter__PushToken(std::function<Result<void, margelo::nitro::nitrorouter::swift_bridge::ResultTag>(const void* NON_NULL param0)> closure) {
+    return Callback_void___NitroRouter__PushToken::make([closure = std::move(closure)](const ::NitroRouter::PushToken& param0) -> void {
       auto __result = borrowSwiftValue(param0, [&](const void* param0) {
         return closure(param0);
       });

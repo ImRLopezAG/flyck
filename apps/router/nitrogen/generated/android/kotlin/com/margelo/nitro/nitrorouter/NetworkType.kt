@@ -16,11 +16,11 @@ import com.facebook.proguard.annotations.DoNotStrip
 @DoNotStrip
 @Keep
 enum class NetworkType(@DoNotStrip @Keep val value: Int) {
-  WIFI(0),
-  CELLULAR(1),
-  ETHERNET(2),
-  OTHER(3),
-  NONE(4);
+  NONE(0),
+  WIFI(1),
+  CELLULAR(2),
+  ETHERNET(3),
+  OTHER(4);
 
   /**
    * Get the String value this NetworkType represents.
@@ -28,11 +28,11 @@ enum class NetworkType(@DoNotStrip @Keep val value: Int) {
   val stringValue: String
     get() =
       when (this) {
+        NONE -> "none"
         WIFI -> "wifi"
         CELLULAR -> "cellular"
         ETHERNET -> "ethernet"
         OTHER -> "other"
-        NONE -> "none"
       }
 
   override fun toString(): String = stringValue
@@ -44,11 +44,11 @@ enum class NetworkType(@DoNotStrip @Keep val value: Int) {
      */
     fun fromString(value: String): NetworkType? =
       when (value) {
+        "none" -> NONE
         "wifi" -> WIFI
         "cellular" -> CELLULAR
         "ethernet" -> ETHERNET
         "other" -> OTHER
-        "none" -> NONE
         else -> null
       }
   }

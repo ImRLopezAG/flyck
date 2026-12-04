@@ -36,6 +36,10 @@ export default defineConfig({
       "src/db/index.ts",
       "src/plugin/db.ts",
       // db — end
+      // notifications — begin
+      "src/notifications/index.ts",
+      "src/plugin/notifications.ts",
+      // notifications — end
     ],
     root: "src",
     unbundle: false,

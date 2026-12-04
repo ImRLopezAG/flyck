@@ -23,11 +23,11 @@ namespace margelo::nitro {
   int32_t JSIConverter<jni::local_ref<margelo::nitro::nitrorouter::JNetworkType>>::valueFromJSI(jsi::Runtime& runtime, const jsi::Value& value) {
     const auto string = value.asString(runtime).utf8(runtime);
     switch (hashString(string)) {
-      case hashString("wifi"): return 0;
-      case hashString("cellular"): return 1;
-      case hashString("ethernet"): return 2;
-      case hashString("other"): return 3;
-      case hashString("none"): return 4;
+      case hashString("none"): return 0;
+      case hashString("wifi"): return 1;
+      case hashString("cellular"): return 2;
+      case hashString("ethernet"): return 3;
+      case hashString("other"): return 4;
       default: [[unlikely]]
         throw std::invalid_argument("Cannot convert \"" + string + "\" to enum NetworkType - invalid value!");
     }
@@ -35,11 +35,11 @@ namespace margelo::nitro {
 
   jsi::Value JSIConverter<jni::local_ref<margelo::nitro::nitrorouter::JNetworkType>>::toJSI(jsi::Runtime& runtime, jni::alias_ref<margelo::nitro::nitrorouter::JNetworkType> value) {
     switch (value->value()) {
-      case 0: return createJSIString<"wifi">(runtime);
-      case 1: return createJSIString<"cellular">(runtime);
-      case 2: return createJSIString<"ethernet">(runtime);
-      case 3: return createJSIString<"other">(runtime);
-      case 4: return createJSIString<"none">(runtime);
+      case 0: return createJSIString<"none">(runtime);
+      case 1: return createJSIString<"wifi">(runtime);
+      case 2: return createJSIString<"cellular">(runtime);
+      case 3: return createJSIString<"ethernet">(runtime);
+      case 4: return createJSIString<"other">(runtime);
       default: [[unlikely]]
         throw std::invalid_argument("Cannot convert NetworkType to JS - invalid value: " + std::to_string(value->value()) + "!");
     }
@@ -49,11 +49,11 @@ namespace margelo::nitro {
     if (!value.isString()) return false;
     const auto string = value.getString(runtime).utf8(runtime);
     switch (hashString(string)) {
+      case hashString("none"): return true;
       case hashString("wifi"): return true;
       case hashString("cellular"): return true;
       case hashString("ethernet"): return true;
       case hashString("other"): return true;
-      case hashString("none"): return true;
       default: return false;
     }
   }

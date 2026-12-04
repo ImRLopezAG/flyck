@@ -9,6 +9,9 @@ import { applySplash, planSplash } from "./splash";
 // tasks — begin
 import { planTasks } from "./tasks";
 // tasks — end
+// notifications — begin
+import { applyNotifications } from "./notifications";
+// notifications — end
 
 /**
  * Writes nitro-router's native settings from the plugin options, one part after another so each
@@ -31,5 +34,11 @@ export function runSetup(root: string, options: RouterPluginOptions) {
   written.push(...applySplash(tasks.outputs));
   notes.push(...tasks.notes);
   // tasks — end
+  // notifications — begin
+  // After the activity part, so it sees whether Live Updates already ask for POST_NOTIFICATIONS.
+  const notifications = applyNotifications(root);
+  written.push(...notifications.written);
+  notes.push(...notifications.notes);
+  // notifications — end
   return { written: [...new Set(written)], notes };
 }
