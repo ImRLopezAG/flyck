@@ -49,10 +49,43 @@ index 0000000000000000000000000000000000000000..27d8e6e5e62859043d2ec135b74f0b32
 +  }
 +}
 diff --git a/Sources/NitroUINavigation/HybridNavigationScreen.swift b/Sources/NitroUINavigation/HybridNavigationScreen.swift
-index 4f57d30cf4068244b6e737486e198e021a1b5325..5cce91a60e7fcafbfe5499d70f5d1bccb3092a80 100644
+index 4f57d30cf4068244b6e737486e198e021a1b5325..4668cee2c286590e9e929153f7bc495793ef4299 100644
 --- a/Sources/NitroUINavigation/HybridNavigationScreen.swift
 +++ b/Sources/NitroUINavigation/HybridNavigationScreen.swift
-@@ -40,6 +40,37 @@ final class HybridNavigationScreen: HybridNavigationScreenSpec {
+@@ -15,6 +15,32 @@ final class HybridNavigationScreen: HybridNavigationScreenSpec {
+     viewController = try HybridViewController()
+     try super.init()
+     view.backgroundColor = .systemBackground
++    Self.liveScreens.add(self)
++  }
++
++  /// Every screen alive, to find the visible one's bars.
++  private static let liveScreens = NSHashTable<HybridNavigationScreen>.weakObjects()
++
++  static func barItemsState() throws -> BarItemsState {
++    let visible = liveScreens.allObjects.filter { screen in
++      let controller = screen.viewController.viewController
++      return (screen.headerRightBarItems != nil || screen.showsToolbar)
++        && controller.viewIfLoaded?.window != nil
++        && controller.navigationController?.topViewController === controller
++    }
++    guard let screen = visible.last else {
++      return BarItemsState(headerRight: [], headerOverflow: 0, toolbarShown: false, toolbar: [])
++    }
++    let controller = screen.viewController.viewController
++    let label = { (item: UIBarButtonItem) in item.accessibilityLabel ?? item.title ?? "" }
++    let right = (controller.navigationItem.rightBarButtonItems ?? []).reversed().filter { $0.customView == nil }
++    let toolbar = (controller.toolbarItems ?? []).filter { $0.accessibilityLabel != nil }
++    return BarItemsState(
++      headerRight: right.map(label),
++      headerOverflow: 0,
++      toolbarShown: controller.navigationController?.isToolbarHidden == false,
++      toolbar: toolbar.map(label)
++    )
+   }
+ 
+   var onAndroidBackPress: (any Callback<(), Void>)? {
+@@ -40,6 +66,37 @@ final class HybridNavigationScreen: HybridNavigationScreenSpec {
  
    var presentation: ScreenPresentation = .card
  
@@ -90,7 +123,7 @@ index 4f57d30cf4068244b6e737486e198e021a1b5325..5cce91a60e7fcafbfe5499d70f5d1bcc
    var title: String? {
      get { return viewController.viewController.title }
      set { viewController.viewController.title = newValue }
-@@ -76,6 +107,29 @@ final class HybridNavigationScreen: HybridNavigationScreenSpec {
+@@ -76,6 +133,29 @@ final class HybridNavigationScreen: HybridNavigationScreenSpec {
      set { viewController.viewController.tabBarItem.badgeValue = newValue }
    }
  
@@ -120,17 +153,92 @@ index 4f57d30cf4068244b6e737486e198e021a1b5325..5cce91a60e7fcafbfe5499d70f5d1bcc
    var sheetAllowedDetents: [Double]? {
      didSet { needsSheetUpdate = true }
    }
-@@ -241,6 +295,27 @@ final class HybridNavigationScreen: HybridNavigationScreenSpec {
+@@ -241,6 +321,106 @@ final class HybridNavigationScreen: HybridNavigationScreenSpec {
      }
    }
  
++  var headerRightBarItems: [BarItem]? {
++    didSet { updateRightBarItems() }
++  }
++
++  var toolbarItems: [BarItem]? {
++    didSet { updateToolbar() }
++  }
++
++  var onBarItemPress: (any Callback<(BarItemPlacement, Double, Double), Void>)?
++
++  /// The `headerRight` view, shown after the bar buttons.
++  private var hostedRightItem: UIBarButtonItem?
++
++  /// Whether the stack shows its bottom toolbar for this screen.
++  var showsToolbar: Bool { toolbarItems?.isEmpty == false }
++
++  private func barItemPressed(_ placement: BarItemPlacement, _ index: Int, _ menuIndex: Int) {
++    do {
++      try onBarItemPress?.callSync((placement, Double(index), Double(menuIndex)))
++    } catch {
++      UIErrorHandler.report(error)
++    }
++  }
++
++  /// One native bar button: it runs the press, or opens its entries as a native menu.
++  private func barButton(_ item: BarItem, placement: BarItemPlacement, index: Int) -> UIBarButtonItem {
++    let image = item.icon.flatMap { UIImage(systemName: $0) }
++    // The item draws its action's image, or its title when there is no image.
++    let title = image == nil ? item.title : nil
++    let button: UIBarButtonItem
++    if let entries = item.menu {
++      let actions = entries.enumerated().map { menuIndex, entry in
++        var attributes: UIMenuElement.Attributes = []
++        if entry.destructive == true { attributes.insert(.destructive) }
++        if entry.disabled == true { attributes.insert(.disabled) }
++        return UIAction(title: entry.title, image: entry.icon.flatMap { UIImage(systemName: $0) }, attributes: attributes) {
++          [weak self] _ in self?.barItemPressed(placement, index, menuIndex)
++        }
++      }
++      button = UIBarButtonItem(title: title, image: image, primaryAction: nil, menu: UIMenu(children: actions))
++    } else {
++      let action = UIAction(title: title ?? "", image: image) { [weak self] _ in self?.barItemPressed(placement, index, -1) }
++      button = UIBarButtonItem(title: title, image: image, primaryAction: action, menu: nil)
++    }
++    button.accessibilityLabel = item.title
++    button.isEnabled = item.disabled != true
++    // On iOS 26 each header button gets its own Liquid Glass capsule.
++    if #available(iOS 26.0, *), placement == .header { button.sharesBackground = false }
++    return button
++  }
++
++  /// The trailing bar buttons, first item leftmost, followed by the `headerRight` view.
++  private func updateRightBarItems() {
++    let buttons = (headerRightBarItems ?? []).enumerated().map { barButton($1, placement: .header, index: $0) }
++    // UIKit lists trailing items from the edge inwards.
++    let items = (hostedRightItem.map { [$0] } ?? []) + buttons.reversed()
++    viewController.viewController.navigationItem.rightBarButtonItems = items
++  }
++
++  /// The bottom toolbar's buttons, spread evenly, and the toolbar shown while this screen is on top.
++  private func updateToolbar() {
++    let controller = viewController.viewController
++    var items: [UIBarButtonItem] = [.flexibleSpace()]
++    for (index, item) in (toolbarItems ?? []).enumerated() {
++      items.append(barButton(item, placement: .toolbar, index: index))
++      items.append(.flexibleSpace())
++    }
++    controller.toolbarItems = showsToolbar ? items : nil
++    if let stack = controller.navigationController, stack.topViewController === controller {
++      stack.setToolbarHidden(!showsToolbar, animated: false)
++    }
++  }
++
 +  /// Puts a header item the screen renders in its navigation bar.
 +  func showHeaderItem(_ item: HybridNavigationHeaderItem) {
 +    let navigationItem = viewController.viewController.navigationItem
 +    item.view.removeFromSuperview()
 +    switch item.placement {
 +    case .left: navigationItem.leftBarButtonItem = item.barButtonItem
-+    case .right: navigationItem.rightBarButtonItem = item.barButtonItem
++    case .right:
++      hostedRightItem = item.barButtonItem
++      updateRightBarItems()
 +    case .title: navigationItem.titleView = item.view
 +    }
 +  }
@@ -140,7 +248,11 @@ index 4f57d30cf4068244b6e737486e198e021a1b5325..5cce91a60e7fcafbfe5499d70f5d1bcc
 +    let navigationItem = viewController.viewController.navigationItem
 +    switch placement ?? item.placement {
 +    case .left: if navigationItem.leftBarButtonItem === item.barButtonItem { navigationItem.leftBarButtonItem = nil }
-+    case .right: if navigationItem.rightBarButtonItem === item.barButtonItem { navigationItem.rightBarButtonItem = nil }
++    case .right:
++      if hostedRightItem === item.barButtonItem {
++        hostedRightItem = nil
++        updateRightBarItems()
++      }
 +    case .title: if navigationItem.titleView === item.view { navigationItem.titleView = nil }
 +    }
 +  }
@@ -149,10 +261,10 @@ index 4f57d30cf4068244b6e737486e198e021a1b5325..5cce91a60e7fcafbfe5499d70f5d1bcc
      // UIKit positions the screen root during transitions. The layout engine positions its children.
    }
 diff --git a/Sources/NitroUINavigation/HybridNavigationStack.swift b/Sources/NitroUINavigation/HybridNavigationStack.swift
-index 51580e66246f5ea95e3b413670181c6a99f0ae7e..44ca0ab0ee87dc22eef2ce79ebf45f1c363fed57 100644
+index 51580e66246f5ea95e3b413670181c6a99f0ae7e..f0e54e5c9aaf15accb2e4384754e2f6cfda2736b 100644
 --- a/Sources/NitroUINavigation/HybridNavigationStack.swift
 +++ b/Sources/NitroUINavigation/HybridNavigationStack.swift
-@@ -11,27 +11,38 @@ final class HybridNavigationStack: HybridNavigationStackSpec {
+@@ -11,27 +11,39 @@ final class HybridNavigationStack: HybridNavigationStackSpec {
    var parentReference: (any HybridViewSpec)?
    var gestureRecognizers: [any HybridGestureRecognizerSpec] = []
  
@@ -182,6 +294,7 @@ index 51580e66246f5ea95e3b413670181c6a99f0ae7e..44ca0ab0ee87dc22eef2ce79ebf45f1c
        guard let self else { return }
        guard let screen = screens.first(where: { $0.viewController.viewController === controller }) else { return }
        navigationController.setNavigationBarHidden(!screen.headerShown, animated: animated)
++      navigationController.setToolbarHidden(!screen.showsToolbar, animated: animated)
        updateBarTint(for: controller)
 +      SystemBars.update(from: navigationController)
      }
@@ -193,7 +306,7 @@ index 51580e66246f5ea95e3b413670181c6a99f0ae7e..44ca0ab0ee87dc22eef2ce79ebf45f1c
    }
  
    func attachTo(parent: any HybridViewControllerSpec) throws {
-@@ -45,6 +56,7 @@ final class HybridNavigationStack: HybridNavigationStackSpec {
+@@ -45,6 +57,7 @@ final class HybridNavigationStack: HybridNavigationStackSpec {
    }
  
    func removeFromParent() throws {
@@ -201,7 +314,7 @@ index 51580e66246f5ea95e3b413670181c6a99f0ae7e..44ca0ab0ee87dc22eef2ce79ebf45f1c
      delegate.restorePopGestures()
      navigationController.willMove(toParent: nil)
      navigationController.view.removeFromSuperview()
-@@ -58,7 +70,7 @@ final class HybridNavigationStack: HybridNavigationStackSpec {
+@@ -58,7 +71,7 @@ final class HybridNavigationStack: HybridNavigationStackSpec {
      screens.removeAll { $0 === screen }
      screens.append(screen)
      screen.parentReference = self
@@ -210,7 +323,7 @@ index 51580e66246f5ea95e3b413670181c6a99f0ae7e..44ca0ab0ee87dc22eef2ce79ebf45f1c
    }
  
    func insertBefore(child: any HybridViewSpec, beforeChild: any HybridViewSpec) throws {
-@@ -72,13 +84,13 @@ final class HybridNavigationStack: HybridNavigationStackSpec {
+@@ -72,13 +85,13 @@ final class HybridNavigationStack: HybridNavigationStackSpec {
      }
      screens.insert(screen, at: index)
      screen.parentReference = self
@@ -226,7 +339,7 @@ index 51580e66246f5ea95e3b413670181c6a99f0ae7e..44ca0ab0ee87dc22eef2ce79ebf45f1c
    }
  
    func addOnPopListener(listener: any Callback<Double, Void>) throws -> ListenerSubscription {
-@@ -99,6 +111,25 @@ final class HybridNavigationStack: HybridNavigationStackSpec {
+@@ -99,6 +112,25 @@ final class HybridNavigationStack: HybridNavigationStackSpec {
      }
    }
  
@@ -252,7 +365,7 @@ index 51580e66246f5ea95e3b413670181c6a99f0ae7e..44ca0ab0ee87dc22eef2ce79ebf45f1c
    /// Applies a screen's header tint after it changes, if that screen is on top.
    func headerTintChanged(in controller: UIViewController) {
      guard navigationController.topViewController === controller else { return }
-@@ -110,13 +141,28 @@ final class HybridNavigationStack: HybridNavigationStackSpec {
+@@ -110,13 +142,28 @@ final class HybridNavigationStack: HybridNavigationStackSpec {
      navigationController.applyHeaderTint(tint, for: controller)
    }
  
@@ -282,15 +395,17 @@ index 51580e66246f5ea95e3b413670181c6a99f0ae7e..44ca0ab0ee87dc22eef2ce79ebf45f1c
      updateModals(animated: animated)
    }
  
-@@ -149,6 +195,7 @@ final class HybridNavigationStack: HybridNavigationStackSpec {
+@@ -148,7 +195,9 @@ final class HybridNavigationStack: HybridNavigationStackSpec {
+     for screen in added {
        let controller = UINavigationController(rootViewController: screen.viewController.viewController)
        controller.setNavigationBarHidden(!screen.headerShown, animated: false)
++      controller.setToolbarHidden(!screen.showsToolbar, animated: false)
        controller.presentationController?.delegate = modalDelegate
 +      controller.isModalInPresentation = screen.preventNativeDismiss
        let sheet = controller.sheetPresentationController!
        screen.applySheetOptions(to: sheet)
        sheet.selectedDetentIdentifier = screen.initialSheetDetent()
-@@ -169,11 +216,24 @@ final class HybridNavigationStack: HybridNavigationStackSpec {
+@@ -169,11 +218,24 @@ final class HybridNavigationStack: HybridNavigationStackSpec {
    }
  
    private func didShow() {
@@ -617,10 +732,10 @@ index 0000000000000000000000000000000000000000..f65d2cba1cc628eb088c4ee13bb9ee61
 +  }
 +}
 diff --git a/android/src/main/java/com/margelo/nitro/navigation/HybridNavigationScreen.kt b/android/src/main/java/com/margelo/nitro/navigation/HybridNavigationScreen.kt
-index 2a0023b4dd77ffa14bec59ab2cd2d76bc5f9a027..c1f0a1f48263a18277f9a7d5c676c41a3996db25 100644
+index 2a0023b4dd77ffa14bec59ab2cd2d76bc5f9a027..09610cf07c26e2e5d7ff0079f8dcc5b063fed6eb 100644
 --- a/android/src/main/java/com/margelo/nitro/navigation/HybridNavigationScreen.kt
 +++ b/android/src/main/java/com/margelo/nitro/navigation/HybridNavigationScreen.kt
-@@ -62,8 +62,68 @@ class HybridNavigationScreen private constructor(private val controller: HybridV
+@@ -62,8 +62,92 @@ class HybridNavigationScreen private constructor(private val controller: HybridV
  
    override var presentation: ScreenPresentation = ScreenPresentation.CARD
  
@@ -654,6 +769,30 @@ index 2a0023b4dd77ffa14bec59ab2cd2d76bc5f9a027..c1f0a1f48263a18277f9a7d5c676c41a
 +      field = value
 +      SystemBars.changed(this)
 +    }
++
++  override var headerRightBarItems: Array<BarItem>? = null
++    set(value) {
++      field = value
++      onOptionsChanged?.invoke()
++    }
++
++  override var toolbarItems: Array<BarItem>? = null
++    set(value) {
++      field = value
++      onOptionsChanged?.invoke()
++    }
++
++  override var onBarItemPress: Callback<(placement: BarItemPlacement, index: Double, menuIndex: Double) -> Unit>? = null
++
++  /** Reports a bar button press, or with `menuIndex` >= 0 the menu entry chosen. Bar taps already run on the JS looper. */
++  internal fun barItemPressed(placement: BarItemPlacement, index: Int, menuIndex: Int) {
++    try {
++      (onBarItemPress as? Callback.Arity3<BarItemPlacement, Double, Double, Unit>)
++        ?.callSync(placement, index.toDouble(), menuIndex.toDouble())
++    } catch (error: Throwable) {
++      GlobalErrorHandler.reportError(ErrorSource.NATIVE_CALLBACK, error)
++    }
++  }
 +
 +  /** The views this screen shows in its toolbar, in the order it renders them. */
 +  internal val headerItems = mutableListOf<HybridNavigationHeaderItem>()
@@ -689,7 +828,7 @@ index 2a0023b4dd77ffa14bec59ab2cd2d76bc5f9a027..c1f0a1f48263a18277f9a7d5c676c41a
    override var tabBarImage: TabBarImage? = null
      set(value) {
        field = value
-@@ -94,10 +154,14 @@ class HybridNavigationScreen private constructor(private val controller: HybridV
+@@ -94,10 +178,14 @@ class HybridNavigationScreen private constructor(private val controller: HybridV
      AndroidHost.register(this)
      nativeState.bind(this)
      updateBackgroundColor(AndroidHost.context)
@@ -705,16 +844,22 @@ index 2a0023b4dd77ffa14bec59ab2cd2d76bc5f9a027..c1f0a1f48263a18277f9a7d5c676c41a
  
    override fun onActivityDetached() = Unit
  
-@@ -224,5 +288,7 @@ class HybridNavigationScreen private constructor(private val controller: HybridV
+@@ -224,5 +312,13 @@ class HybridNavigationScreen private constructor(private val controller: HybridV
        val controller = HybridViewController()
        return HybridNavigationScreen(controller)
      }
 +
 +    override fun systemBarsState(): SystemBarsState = SystemBars.state()
++
++    override fun barItemsState(): BarItemsState {
++      val screen = SystemBars.focusedScreens().lastOrNull { it.headerRightBarItems != null || it.toolbarItems != null }
++      val surface = screen?.fragment?.view as? NavigationStackScreenView
++      return surface?.barItemsState() ?: BarItemsState(arrayOf(), 0.0, false, arrayOf())
++    }
    }
  }
 diff --git a/android/src/main/java/com/margelo/nitro/navigation/HybridNavigationStack.kt b/android/src/main/java/com/margelo/nitro/navigation/HybridNavigationStack.kt
-index 55b13fcb840b4628175df882ef69dc7fa9d548c5..4216293c40aad888b900866cd5668c06cf116395 100644
+index 55b13fcb840b4628175df882ef69dc7fa9d548c5..30aac4038049d930f089078e193c9141d51d00ac 100644
 --- a/android/src/main/java/com/margelo/nitro/navigation/HybridNavigationStack.kt
 +++ b/android/src/main/java/com/margelo/nitro/navigation/HybridNavigationStack.kt
 @@ -35,7 +35,12 @@ private constructor(
@@ -741,11 +886,12 @@ index 55b13fcb840b4628175df882ef69dc7fa9d548c5..4216293c40aad888b900866cd5668c06
      check(manager?.isStateSaved != true) { "Detach navigation while the Activity is active." }
      for (screen in screens) releaseScreenSurface(screen)
      if (manager != null) {
-@@ -399,6 +405,7 @@ private constructor(
+@@ -399,6 +405,8 @@ private constructor(
      val visibilityChanged = surface.updateHeader(
        screen.title, screen.headerTintArgb, screen.headerShown, canGoBack, action,
      )
 +    surface.setHeaderItems(screen.headerItems)
++    surface.setBarItems(screen.headerRightBarItems, screen.toolbarItems, screen::barItemPressed)
      val gesture = backGesture
      if (visibilityChanged && gesture?.phase == BackGesturePhase.TRACKING &&
        (gesture.outgoing === screen || gesture.incoming === screen)) {
@@ -776,18 +922,59 @@ index b9f79185701b9cc09c73b2583cc67bf3dceda556..eae1096a8bda983f287562e7c012fd3b
    }
  }
 diff --git a/android/src/main/java/com/margelo/nitro/navigation/NavigationStackScreenView.kt b/android/src/main/java/com/margelo/nitro/navigation/NavigationStackScreenView.kt
-index effd689d515c635b6acb4899d56199d7b12f768f..18b3cf0a4a4e61afba7a6bbfa2cae535029fdef6 100644
+index effd689d515c635b6acb4899d56199d7b12f768f..e33160959c7d0afbd8e6f2bbb097e43edd02d59e 100644
 --- a/android/src/main/java/com/margelo/nitro/navigation/NavigationStackScreenView.kt
 +++ b/android/src/main/java/com/margelo/nitro/navigation/NavigationStackScreenView.kt
-@@ -4,6 +4,7 @@ import android.content.Context
+@@ -4,19 +4,32 @@ import android.content.Context
  import android.text.SpannableString
  import android.text.Spanned
  import android.text.style.ForegroundColorSpan
++import android.content.res.ColorStateList
++import android.graphics.Color
++import android.graphics.drawable.Drawable
 +import android.view.Gravity
++import android.view.Menu
++import android.view.MenuItem
  import android.view.MotionEvent
  import android.view.View
  import android.view.ViewGroup
-@@ -62,6 +63,36 @@ internal class NavigationStackScreenView(context: Context, val content: View) :
+ import android.widget.LinearLayout
++import android.widget.PopupMenu
+ import android.widget.Toolbar
+ import androidx.core.graphics.Insets
+ import androidx.core.view.ViewCompat
+ import androidx.core.view.WindowInsetsCompat
++import com.google.android.material.button.MaterialButton
+ import com.google.android.material.color.MaterialColors
+ 
+ // Keep the fragment transition on its own view so app updates can still style the content.
+ internal class NavigationStackScreenView(context: Context, val content: View) : LinearLayout(context) {
+   private val toolbar = Toolbar(context)
++  private val bottomBar = LinearLayout(context)
++  private val iconTint =
++    MaterialColors.getColor(context, com.google.android.material.R.attr.colorOnSurfaceVariant, Color.GRAY)
++  private val errorColor =
++    MaterialColors.getColor(context, android.R.attr.colorError, Color.RED)
+   private val headerBackground =
+     MaterialColors.getColor(context, android.R.attr.colorBackground, "NavigationStackScreen")
+   private var navigationIconTint: Int? = null
+@@ -27,7 +40,14 @@ internal class NavigationStackScreenView(context: Context, val content: View) :
+     toolbar.visibility = GONE
+     val toolbarHeight = (56 * resources.displayMetrics.density).toInt()
+     addView(toolbar, LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, toolbarHeight))
+-    addView(content, LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
++    addView(content, LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
++    bottomBar.visibility = GONE
++    bottomBar.orientation = HORIZONTAL
++    bottomBar.gravity = Gravity.CENTER_VERTICAL
++    bottomBar.setBackgroundColor(
++      MaterialColors.getColor(context, com.google.android.material.R.attr.colorSurfaceContainer, headerBackground),
++    )
++    addView(bottomBar, LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+     ViewCompat.setOnApplyWindowInsetsListener(this) { _, insets ->
+       val types = WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout()
+       systemInsets = insets.getInsets(types)
+@@ -62,6 +82,143 @@ internal class NavigationStackScreenView(context: Context, val content: View) :
      return true
    }
  
@@ -821,15 +1008,133 @@ index effd689d515c635b6acb4899d56199d7b12f768f..18b3cf0a4a4e61afba7a6bbfa2cae535
 +    if (items.any { it.placement == HeaderItemPlacement.TITLE }) toolbar.title = null
 +  }
 +
++  private var shownBarItems: Pair<List<BarItem>, List<BarItem>>? = null
++
++  /**
++   * Shows the header bar buttons as toolbar actions, where those without room go into the
++   * overflow menu, and the bottom bar buttons in a bar along the bottom edge.
++   */
++  fun setBarItems(
++    header: Array<BarItem>?,
++    bottom: Array<BarItem>?,
++    onPress: (BarItemPlacement, Int, Int) -> Unit,
++  ) {
++    val next = (header?.toList() ?: emptyList()) to (bottom?.toList() ?: emptyList())
++    if (next == shownBarItems) return
++    shownBarItems = next
++    val menu = toolbar.menu
++    menu.clear()
++    next.first.forEachIndexed { index, item ->
++      val entries = item.menu
++      val action = if (entries == null) {
++        menu.add(Menu.NONE, Menu.NONE, index, item.title).apply {
++          setOnMenuItemClickListener { onPress(BarItemPlacement.HEADER, index, -1); true }
++        }
++      } else {
++        val sub = menu.addSubMenu(Menu.NONE, Menu.NONE, index, item.title)
++        entries.forEachIndexed { menuIndex, entry ->
++          sub.add(Menu.NONE, Menu.NONE, menuIndex, entryTitle(entry)).apply {
++            isEnabled = entry.disabled != true
++            setOnMenuItemClickListener { onPress(BarItemPlacement.HEADER, index, menuIndex); true }
++          }
++        }
++        sub.item
++      }
++      action.icon = item.icon?.let(::drawable)
++      action.isEnabled = item.disabled != true
++      action.contentDescription = item.title
++      action.setShowAsAction(MenuItem.SHOW_AS_ACTION_IF_ROOM)
++    }
++    bottomBar.removeAllViews()
++    next.second.forEachIndexed { index, item -> bottomBar.addView(bottomButton(item, index, onPress), barButtonParams()) }
++    bottomBar.visibility = if (next.second.isEmpty()) GONE else VISIBLE
++    updatePadding()
++  }
++
++  /** What the toolbar and the bottom bar show now. */
++  fun barItemsState(): BarItemsState {
++    val menu = toolbar.menu
++    val titles = (0 until menu.size()).map { menu.getItem(it).title.toString() }
++    val actions = (0 until toolbar.childCount).map { toolbar.getChildAt(it) }
++      .filterIsInstance<android.widget.ActionMenuView>().firstOrNull()
++    val shown = actions?.let { view ->
++      (0 until view.childCount).count { view.getChildAt(it).javaClass.simpleName == "ActionMenuItemView" }
++    } ?: 0
++    val buttons = (0 until bottomBar.childCount).map { bottomBar.getChildAt(it).contentDescription.toString() }
++    return BarItemsState(
++      titles.toTypedArray(),
++      (titles.size - shown).toDouble(),
++      bottomBar.visibility == VISIBLE,
++      buttons.toTypedArray(),
++    )
++  }
++
++  private fun barButtonParams() = LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
++
++  private fun bottomButton(item: BarItem, index: Int, onPress: (BarItemPlacement, Int, Int) -> Unit): View {
++    val button = MaterialButton(context, null, android.R.attr.borderlessButtonStyle)
++    val icon = item.icon?.let(::drawable)
++    if (icon != null) {
++      button.icon = icon
++      button.iconTint = ColorStateList.valueOf(iconTint)
++      button.iconGravity = MaterialButton.ICON_GRAVITY_TEXT_TOP
++      button.iconPadding = 0
++    } else {
++      button.text = item.title
++    }
++    button.contentDescription = item.title
++    button.isEnabled = item.disabled != true
++    val entries = item.menu
++    button.setOnClickListener {
++      if (entries == null) {
++        onPress(BarItemPlacement.TOOLBAR, index, -1)
++        return@setOnClickListener
++      }
++      val popup = PopupMenu(context, button)
++      entries.forEachIndexed { menuIndex, entry ->
++        popup.menu.add(Menu.NONE, menuIndex, menuIndex, entryTitle(entry)).isEnabled = entry.disabled != true
++      }
++      popup.setOnMenuItemClickListener { onPress(BarItemPlacement.TOOLBAR, index, it.itemId); true }
++      popup.show()
++    }
++    return button
++  }
++
++  private fun entryTitle(entry: BarMenuEntry): CharSequence {
++    if (entry.destructive != true) return entry.title
++    val styled = SpannableString(entry.title)
++    styled.setSpan(ForegroundColorSpan(errorColor), 0, entry.title.length, Spanned.SPAN_INCLUSIVE_INCLUSIVE)
++    return styled
++  }
++
++  /** An app drawable by resource name, then a framework one; `null` shows the title instead. */
++  private fun drawable(name: String): Drawable? {
++    val own = resources.getIdentifier(name, "drawable", context.packageName)
++    val id = if (own != 0) own else resources.getIdentifier(name, "drawable", "android")
++    if (id == 0) return null
++    return context.getDrawable(id)?.mutate()?.apply { setTint(iconTint) }
++  }
++
    fun clearBackAction() {
      toolbar.setNavigationOnClickListener(null)
    }
+@@ -76,6 +233,10 @@ internal class NavigationStackScreenView(context: Context, val content: View) :
+   private fun updatePadding() {
+     val insets = if (toolbar.visibility == VISIBLE) systemInsets else Insets.NONE
+     setPadding(insets.left, insets.top, insets.right, 0)
++    // The bottom bar sits above the navigation bar, and its color runs behind it.
++    val barHeight = (64 * resources.displayMetrics.density).toInt()
++    bottomBar.minimumHeight = barHeight + systemInsets.bottom
++    bottomBar.setPadding(0, 0, 0, systemInsets.bottom)
+   }
+ 
+   override fun dispatchTouchEvent(event: MotionEvent): Boolean {
 diff --git a/android/src/main/java/com/margelo/nitro/navigation/SystemBars.kt b/android/src/main/java/com/margelo/nitro/navigation/SystemBars.kt
 new file mode 100644
-index 0000000000000000000000000000000000000000..ffc8f8d891ce0865e0692e431dc1d14140ade294
+index 0000000000000000000000000000000000000000..c00aaef891b38d639db2e7d15fabe3928999c111
 --- /dev/null
 +++ b/android/src/main/java/com/margelo/nitro/navigation/SystemBars.kt
-@@ -0,0 +1,112 @@
+@@ -0,0 +1,115 @@
 +package com.margelo.nitro.navigation
 +
 +import android.content.pm.ActivityInfo
@@ -889,6 +1194,9 @@ index 0000000000000000000000000000000000000000..ffc8f8d891ce0865e0692e431dc1d141
 +    current.supportFragmentManager.registerFragmentLifecycleCallbacks(callbacks, true)
 +  }
 +
++  /** The resumed screens, outermost first. */
++  fun focusedScreens(): List<HybridNavigationScreen> = resumed.toList()
++
 +  /** Applies a screen's changed options if it is focused. */
 +  fun changed(screen: HybridNavigationScreen) {
 +    if (screen in resumed) apply()
@@ -943,10 +1251,20 @@ index 0000000000000000000000000000000000000000..ffc8f8d891ce0865e0692e431dc1d141
 +  }
 +}
 diff --git a/nitrogen/generated/android/NitroUINavigation+autolinking.cmake b/nitrogen/generated/android/NitroUINavigation+autolinking.cmake
-index d8b9f36aa16c0b26e17ac3aea67a6436f15cfa35..ba132a90ad26025589117e82dc2340d8a55cd669 100644
+index d8b9f36aa16c0b26e17ac3aea67a6436f15cfa35..88d3631a6a148c685e73243236df5a6420699937 100644
 --- a/nitrogen/generated/android/NitroUINavigation+autolinking.cmake
 +++ b/nitrogen/generated/android/NitroUINavigation+autolinking.cmake
-@@ -22,15 +22,21 @@ target_sources(NitroUINavigation PRIVATE
+@@ -17,20 +17,31 @@ target_sources(NitroUINavigation PRIVATE
+   "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JAndroidBackTransitionFrame.cpp"
+   "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JAndroidBackTransitionInput.cpp"
+   "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JAndroidBackTransitionStyle.cpp"
++  "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JBarItem.cpp"
++  "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JBarItemPlacement.cpp"
++  "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JBarItemsState.cpp"
++  "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JBarMenuEntry.cpp"
+   "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JCallback_AndroidBackTransitionFrame_AndroidBackTransitionInput.cpp"
+   "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JCallback_void.cpp"
++  "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JCallback_void_BarItemPlacement_double_double.cpp"
    "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JCallback_void_SplitDisplayMode.cpp"
    "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JCallback_void_bool.cpp"
    "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JCallback_void_double.cpp"
@@ -969,10 +1287,10 @@ index d8b9f36aa16c0b26e17ac3aea67a6436f15cfa35..ba132a90ad26025589117e82dc2340d8
    "${CMAKE_CURRENT_LIST_DIR}/../shared/c++/NitroUINavigationCxxModule.cpp"
  )
 diff --git a/nitrogen/generated/android/NitroUINavigationOnLoad.cpp b/nitrogen/generated/android/NitroUINavigationOnLoad.cpp
-index a8991da0113e7bd31c5e213ba484c395bf73c660..4ccc298da19d9bd7035c67c3e9f858b5695289c9 100644
+index a8991da0113e7bd31c5e213ba484c395bf73c660..cfe1a16845b1e57d4684ea2d5426c7b158c0738c 100644
 --- a/nitrogen/generated/android/NitroUINavigationOnLoad.cpp
 +++ b/nitrogen/generated/android/NitroUINavigationOnLoad.cpp
-@@ -7,6 +7,7 @@
+@@ -7,9 +7,11 @@
  
  #include <NitroUINavigation/private/NitroUINavigationOnLoad.hpp>
  #include <NitroModules/HybridClassRegistry.hpp>
@@ -980,7 +1298,11 @@ index a8991da0113e7bd31c5e213ba484c395bf73c660..4ccc298da19d9bd7035c67c3e9f858b5
  #include <NitroUINavigation/private/JHybridNavigationScreenSpec.hpp>
  #include <NitroUINavigation/private/JCallback_void.hpp>
  #include <NitroUINavigation/private/JCallback_AndroidBackTransitionFrame_AndroidBackTransitionInput.hpp>
-@@ -20,6 +21,7 @@
++#include <NitroUINavigation/private/JCallback_void_BarItemPlacement_double_double.hpp>
+ #include <NitroUINavigation/private/JHybridNavigationSharedElementSpec.hpp>
+ #include <NitroUINavigation/private/JHybridNavigationSplitSpec.hpp>
+ #include <NitroUINavigation/private/JCallback_void_bool.hpp>
+@@ -20,9 +22,11 @@
  
  namespace margelo::nitro::navigation {
    void registerAllNatives() {
@@ -988,7 +1310,11 @@ index a8991da0113e7bd31c5e213ba484c395bf73c660..4ccc298da19d9bd7035c67c3e9f858b5
      margelo::nitro::navigation::JHybridNavigationScreenSpec::CxxPart::registerNatives();
      margelo::nitro::navigation::JCallback_void::registerNatives();
      margelo::nitro::navigation::JCallback_AndroidBackTransitionFrame_AndroidBackTransitionInput::registerNatives();
-@@ -31,6 +33,7 @@ namespace margelo::nitro::navigation {
++    margelo::nitro::navigation::JCallback_void_BarItemPlacement_double_double::registerNatives();
+     margelo::nitro::navigation::JHybridNavigationSharedElementSpec::CxxPart::registerNatives();
+     margelo::nitro::navigation::JHybridNavigationSplitSpec::CxxPart::registerNatives();
+     margelo::nitro::navigation::JCallback_void_bool::registerNatives();
+@@ -31,6 +35,7 @@ namespace margelo::nitro::navigation {
      margelo::nitro::navigation::JHybridNavigationStackSpec::CxxPart::registerNatives();
      margelo::nitro::navigation::JHybridNavigationTabsSpec::CxxPart::registerNatives();
  
@@ -996,6 +1322,271 @@ index a8991da0113e7bd31c5e213ba484c395bf73c660..4ccc298da19d9bd7035c67c3e9f858b5
      HybridClassRegistry::registerHybridClass("navigation.NavigationScreen", JHybridNavigationScreenSpec::Class::get());
      HybridClassRegistry::registerHybridClass("navigation.NavigationSharedElement", JHybridNavigationSharedElementSpec::Class::get());
      HybridClassRegistry::registerHybridClass("navigation.NavigationSplit", JHybridNavigationSplitSpec::Class::get());
+diff --git a/nitrogen/generated/android/c++/JBarItem.cpp b/nitrogen/generated/android/c++/JBarItem.cpp
+new file mode 100644
+index 0000000000000000000000000000000000000000..56d36490130dae7a4a756fce32068682887bd32c
+--- /dev/null
++++ b/nitrogen/generated/android/c++/JBarItem.cpp
+@@ -0,0 +1,44 @@
++///
++/// JBarItem.cpp
++/// This file was generated by nitrogen. DO NOT MODIFY THIS FILE.
++/// https://github.com/margelo/nitro
++/// Copyright © Marc Rousavy @ Margelo
++///
++
++#include <NitroUINavigation/private/JBarItem.hpp>
++#include <NitroModules/JNIConverter+String.hpp>
++#include <NitroModules/JSIConverter+JString.hpp>
++#include <NitroModules/JNIConverter+Optional.hpp>
++#include <NitroModules/JSIConverter+JOptional.hpp>
++#include <NitroModules/JNIConverter+Primitives.hpp>
++#include <NitroModules/JSIConverter+JNIPrimitives.hpp>
++#include <NitroUINavigation/private/JBarMenuEntry.hpp>
++#include <NitroModules/JNIConverter+Array.hpp>
++#include <NitroModules/JSIConverter+JArrayClass.hpp>
++#include <NitroModules/PropNameIDCache.hpp>
++#include <NitroModules/JSIHelpers.hpp>
++
++namespace margelo::nitro {
++
++  jni::local_ref<margelo::nitro::navigation::JBarItem> JSIConverter<jni::local_ref<margelo::nitro::navigation::JBarItem>>::fromJSI(jsi::Runtime& runtime, const jsi::Value& value) {
++    auto object = value.asObject(runtime);
++    return margelo::nitro::navigation::JBarItem::create(JSIConverter<jni::local_ref<jni::JString>>::fromJSI(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "title"))), JSIConverter<jni::local_ref<JOptional<jni::JString>>>::fromJSI(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "icon"))), JSIConverter<jni::local_ref<JOptional<jni::JBoolean>>>::fromJSI(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "disabled"))), JSIConverter<jni::local_ref<JOptional<jni::JArrayClass<margelo::nitro::navigation::JBarMenuEntry>>>>::fromJSI(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "menu"))));
++  }
++
++  jsi::Value JSIConverter<jni::local_ref<margelo::nitro::navigation::JBarItem>>::toJSI(jsi::Runtime& runtime, jni::alias_ref<margelo::nitro::navigation::JBarItem> value) {
++    jsi::Object object(runtime);
++    object.setProperty(runtime, PropNameIDCache::get(runtime, "title"), JSIConverter<jni::local_ref<jni::JString>>::toJSI(runtime, value->getTitle()));
++    object.setProperty(runtime, PropNameIDCache::get(runtime, "icon"), JSIConverter<jni::local_ref<JOptional<jni::JString>>>::toJSI(runtime, value->getIcon()));
++    object.setProperty(runtime, PropNameIDCache::get(runtime, "disabled"), JSIConverter<jni::local_ref<JOptional<jni::JBoolean>>>::toJSI(runtime, value->getDisabled()));
++    object.setProperty(runtime, PropNameIDCache::get(runtime, "menu"), JSIConverter<jni::local_ref<JOptional<jni::JArrayClass<margelo::nitro::navigation::JBarMenuEntry>>>>::toJSI(runtime, value->getMenu()));
++    return object;
++  }
++
++  bool JSIConverter<jni::local_ref<margelo::nitro::navigation::JBarItem>>::canConvert(jsi::Runtime& runtime, const jsi::Value& value) {
++    if (!value.isObject()) return false;
++    auto object = value.getObject(runtime);
++    if (!isPlainObject(runtime, object)) return false;
++    return JSIConverter<jni::local_ref<jni::JString>>::canConvert(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "title"))) && JSIConverter<jni::local_ref<JOptional<jni::JString>>>::canConvert(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "icon"))) && JSIConverter<jni::local_ref<JOptional<jni::JBoolean>>>::canConvert(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "disabled"))) && JSIConverter<jni::local_ref<JOptional<jni::JArrayClass<margelo::nitro::navigation::JBarMenuEntry>>>>::canConvert(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "menu")));
++  }
++
++} // namespace margelo::nitro
+diff --git a/nitrogen/generated/android/c++/JBarItemPlacement.cpp b/nitrogen/generated/android/c++/JBarItemPlacement.cpp
+new file mode 100644
+index 0000000000000000000000000000000000000000..1f8a00087af833e5aa988c328a44852813d56fd8
+--- /dev/null
++++ b/nitrogen/generated/android/c++/JBarItemPlacement.cpp
+@@ -0,0 +1,52 @@
++///
++/// JBarItemPlacement.cpp
++/// This file was generated by nitrogen. DO NOT MODIFY THIS FILE.
++/// https://github.com/margelo/nitro
++/// Copyright © Marc Rousavy @ Margelo
++///
++
++#include <NitroUINavigation/private/JBarItemPlacement.hpp>
++#include <NitroModules/NitroHash.hpp>
++#include <NitroModules/NumberUtils.hpp>
++#include <NitroModules/JSIString.hpp>
++
++namespace margelo::nitro {
++
++  jni::local_ref<margelo::nitro::navigation::JBarItemPlacement> JSIConverter<jni::local_ref<margelo::nitro::navigation::JBarItemPlacement>>::fromJSI(jsi::Runtime& runtime, const jsi::Value& value) {
++    return margelo::nitro::navigation::JBarItemPlacement::fromValue(valueFromJSI(runtime, value));
++  }
++
++  jni::alias_ref<margelo::nitro::navigation::JBarItemPlacement> JSIConverter<jni::alias_ref<margelo::nitro::navigation::JBarItemPlacement>>::fromJSI(jsi::Runtime& runtime, const jsi::Value& value) {
++    return margelo::nitro::navigation::JBarItemPlacement::borrowedFromValue(valueFromJSI(runtime, value));
++  }
++
++  int32_t JSIConverter<jni::local_ref<margelo::nitro::navigation::JBarItemPlacement>>::valueFromJSI(jsi::Runtime& runtime, const jsi::Value& value) {
++    const auto string = value.asString(runtime).utf8(runtime);
++    switch (hashString(string)) {
++      case hashString("header"): return 0;
++      case hashString("toolbar"): return 1;
++      default: [[unlikely]]
++        throw std::invalid_argument("Cannot convert \"" + string + "\" to enum BarItemPlacement - invalid value!");
++    }
++  }
++
++  jsi::Value JSIConverter<jni::local_ref<margelo::nitro::navigation::JBarItemPlacement>>::toJSI(jsi::Runtime& runtime, jni::alias_ref<margelo::nitro::navigation::JBarItemPlacement> value) {
++    switch (value->value()) {
++      case 0: return createJSIString<"header">(runtime);
++      case 1: return createJSIString<"toolbar">(runtime);
++      default: [[unlikely]]
++        throw std::invalid_argument("Cannot convert BarItemPlacement to JS - invalid value: " + std::to_string(value->value()) + "!");
++    }
++  }
++
++  bool JSIConverter<jni::local_ref<margelo::nitro::navigation::JBarItemPlacement>>::canConvert(jsi::Runtime& runtime, const jsi::Value& value) {
++    if (!value.isString()) return false;
++    const auto string = value.getString(runtime).utf8(runtime);
++    switch (hashString(string)) {
++      case hashString("header"): return true;
++      case hashString("toolbar"): return true;
++      default: return false;
++    }
++  }
++
++} // namespace margelo::nitro
+diff --git a/nitrogen/generated/android/c++/JBarItemsState.cpp b/nitrogen/generated/android/c++/JBarItemsState.cpp
+new file mode 100644
+index 0000000000000000000000000000000000000000..f0a547be702a55345b329e89942f8f9963ebd457
+--- /dev/null
++++ b/nitrogen/generated/android/c++/JBarItemsState.cpp
+@@ -0,0 +1,41 @@
++///
++/// JBarItemsState.cpp
++/// This file was generated by nitrogen. DO NOT MODIFY THIS FILE.
++/// https://github.com/margelo/nitro
++/// Copyright © Marc Rousavy @ Margelo
++///
++
++#include <NitroUINavigation/private/JBarItemsState.hpp>
++#include <NitroModules/JNIConverter+String.hpp>
++#include <NitroModules/JSIConverter+JString.hpp>
++#include <NitroModules/JNIConverter+Array.hpp>
++#include <NitroModules/JSIConverter+JArrayClass.hpp>
++#include <NitroModules/JNIConverter+Primitives.hpp>
++#include <NitroModules/JSIConverter+JNIPrimitives.hpp>
++#include <NitroModules/PropNameIDCache.hpp>
++#include <NitroModules/JSIHelpers.hpp>
++
++namespace margelo::nitro {
++
++  jni::local_ref<margelo::nitro::navigation::JBarItemsState> JSIConverter<jni::local_ref<margelo::nitro::navigation::JBarItemsState>>::fromJSI(jsi::Runtime& runtime, const jsi::Value& value) {
++    auto object = value.asObject(runtime);
++    return margelo::nitro::navigation::JBarItemsState::create(JSIConverter<jni::local_ref<jni::JArrayClass<jni::JString>>>::fromJSI(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "headerRight"))), JSIConverter<jdouble>::fromJSI(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "headerOverflow"))), JSIConverter<jboolean>::fromJSI(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "toolbarShown"))), JSIConverter<jni::local_ref<jni::JArrayClass<jni::JString>>>::fromJSI(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "toolbar"))));
++  }
++
++  jsi::Value JSIConverter<jni::local_ref<margelo::nitro::navigation::JBarItemsState>>::toJSI(jsi::Runtime& runtime, jni::alias_ref<margelo::nitro::navigation::JBarItemsState> value) {
++    jsi::Object object(runtime);
++    object.setProperty(runtime, PropNameIDCache::get(runtime, "headerRight"), JSIConverter<jni::local_ref<jni::JArrayClass<jni::JString>>>::toJSI(runtime, value->getHeaderRight()));
++    object.setProperty(runtime, PropNameIDCache::get(runtime, "headerOverflow"), JSIConverter<jdouble>::toJSI(runtime, value->getHeaderOverflow()));
++    object.setProperty(runtime, PropNameIDCache::get(runtime, "toolbarShown"), JSIConverter<jboolean>::toJSI(runtime, value->getToolbarShown()));
++    object.setProperty(runtime, PropNameIDCache::get(runtime, "toolbar"), JSIConverter<jni::local_ref<jni::JArrayClass<jni::JString>>>::toJSI(runtime, value->getToolbar()));
++    return object;
++  }
++
++  bool JSIConverter<jni::local_ref<margelo::nitro::navigation::JBarItemsState>>::canConvert(jsi::Runtime& runtime, const jsi::Value& value) {
++    if (!value.isObject()) return false;
++    auto object = value.getObject(runtime);
++    if (!isPlainObject(runtime, object)) return false;
++    return JSIConverter<jni::local_ref<jni::JArrayClass<jni::JString>>>::canConvert(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "headerRight"))) && JSIConverter<jdouble>::canConvert(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "headerOverflow"))) && JSIConverter<jboolean>::canConvert(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "toolbarShown"))) && JSIConverter<jni::local_ref<jni::JArrayClass<jni::JString>>>::canConvert(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "toolbar")));
++  }
++
++} // namespace margelo::nitro
+diff --git a/nitrogen/generated/android/c++/JBarMenuEntry.cpp b/nitrogen/generated/android/c++/JBarMenuEntry.cpp
+new file mode 100644
+index 0000000000000000000000000000000000000000..33f965b693d50f38525ac3ab7c5ac07e375204fc
+--- /dev/null
++++ b/nitrogen/generated/android/c++/JBarMenuEntry.cpp
+@@ -0,0 +1,41 @@
++///
++/// JBarMenuEntry.cpp
++/// This file was generated by nitrogen. DO NOT MODIFY THIS FILE.
++/// https://github.com/margelo/nitro
++/// Copyright © Marc Rousavy @ Margelo
++///
++
++#include <NitroUINavigation/private/JBarMenuEntry.hpp>
++#include <NitroModules/JNIConverter+String.hpp>
++#include <NitroModules/JSIConverter+JString.hpp>
++#include <NitroModules/JNIConverter+Optional.hpp>
++#include <NitroModules/JSIConverter+JOptional.hpp>
++#include <NitroModules/JNIConverter+Primitives.hpp>
++#include <NitroModules/JSIConverter+JNIPrimitives.hpp>
++#include <NitroModules/PropNameIDCache.hpp>
++#include <NitroModules/JSIHelpers.hpp>
++
++namespace margelo::nitro {
++
++  jni::local_ref<margelo::nitro::navigation::JBarMenuEntry> JSIConverter<jni::local_ref<margelo::nitro::navigation::JBarMenuEntry>>::fromJSI(jsi::Runtime& runtime, const jsi::Value& value) {
++    auto object = value.asObject(runtime);
++    return margelo::nitro::navigation::JBarMenuEntry::create(JSIConverter<jni::local_ref<jni::JString>>::fromJSI(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "title"))), JSIConverter<jni::local_ref<JOptional<jni::JString>>>::fromJSI(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "icon"))), JSIConverter<jni::local_ref<JOptional<jni::JBoolean>>>::fromJSI(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "destructive"))), JSIConverter<jni::local_ref<JOptional<jni::JBoolean>>>::fromJSI(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "disabled"))));
++  }
++
++  jsi::Value JSIConverter<jni::local_ref<margelo::nitro::navigation::JBarMenuEntry>>::toJSI(jsi::Runtime& runtime, jni::alias_ref<margelo::nitro::navigation::JBarMenuEntry> value) {
++    jsi::Object object(runtime);
++    object.setProperty(runtime, PropNameIDCache::get(runtime, "title"), JSIConverter<jni::local_ref<jni::JString>>::toJSI(runtime, value->getTitle()));
++    object.setProperty(runtime, PropNameIDCache::get(runtime, "icon"), JSIConverter<jni::local_ref<JOptional<jni::JString>>>::toJSI(runtime, value->getIcon()));
++    object.setProperty(runtime, PropNameIDCache::get(runtime, "destructive"), JSIConverter<jni::local_ref<JOptional<jni::JBoolean>>>::toJSI(runtime, value->getDestructive()));
++    object.setProperty(runtime, PropNameIDCache::get(runtime, "disabled"), JSIConverter<jni::local_ref<JOptional<jni::JBoolean>>>::toJSI(runtime, value->getDisabled()));
++    return object;
++  }
++
++  bool JSIConverter<jni::local_ref<margelo::nitro::navigation::JBarMenuEntry>>::canConvert(jsi::Runtime& runtime, const jsi::Value& value) {
++    if (!value.isObject()) return false;
++    auto object = value.getObject(runtime);
++    if (!isPlainObject(runtime, object)) return false;
++    return JSIConverter<jni::local_ref<jni::JString>>::canConvert(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "title"))) && JSIConverter<jni::local_ref<JOptional<jni::JString>>>::canConvert(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "icon"))) && JSIConverter<jni::local_ref<JOptional<jni::JBoolean>>>::canConvert(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "destructive"))) && JSIConverter<jni::local_ref<JOptional<jni::JBoolean>>>::canConvert(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "disabled")));
++  }
++
++} // namespace margelo::nitro
+diff --git a/nitrogen/generated/android/c++/JCallback_void_BarItemPlacement_double_double.cpp b/nitrogen/generated/android/c++/JCallback_void_BarItemPlacement_double_double.cpp
+new file mode 100644
+index 0000000000000000000000000000000000000000..a2005095ac26c873531542943b1692a90b5e56d0
+--- /dev/null
++++ b/nitrogen/generated/android/c++/JCallback_void_BarItemPlacement_double_double.cpp
+@@ -0,0 +1,57 @@
++///
++/// JCallback_void_BarItemPlacement_double_double.cpp
++/// This file was generated by nitrogen. DO NOT MODIFY THIS FILE.
++/// https://github.com/margelo/nitro
++/// Copyright © Marc Rousavy @ Margelo
++///
++
++#include <NitroUINavigation/private/JCallback_void_BarItemPlacement_double_double.hpp>
++#include <NitroModules/JNIConverter+Promise.hpp>
++#include <NitroModules/JSIConverter+JTypedPromise.hpp>
++#include <NitroUINavigation/private/JBarItemPlacement.hpp>
++#include <NitroModules/JNIConverter+Primitives.hpp>
++#include <NitroModules/JSIConverter+JNIPrimitives.hpp>
++
++namespace margelo::nitro::navigation {
++
++  jni::local_ref<JCallback_void_BarItemPlacement_double_double::JFunction_cxx> JCallback_void_BarItemPlacement_double_double::JFunction_cxx::create(jni::alias_ref<JCallback<JavaPart>> callback) {
++    return newInstance(callback);
++  }
++
++  JNIRetainedValue<void>::Type JCallback_void_BarItemPlacement_double_double::JFunction_cxx::invoke(JNIRetainedValue<jni::local_ref<margelo::nitro::navigation::JBarItemPlacement>>::Type placement, JNIRetainedValue<jdouble>::Type index, JNIRetainedValue<jdouble>::Type menuIndex) const {
++    static const auto __method = javaClassStatic()->getMethod<void(jni::alias_ref<JBarItemPlacement>, jdouble, jdouble)>("call");
++    __method(self(), JNIRetainedValue<jni::local_ref<margelo::nitro::navigation::JBarItemPlacement>>::borrow(placement), JNIRetainedValue<jdouble>::borrow(index), JNIRetainedValue<jdouble>::borrow(menuIndex));
++  }
++
++  jni::local_ref<JCallback_void_BarItemPlacement_double_double::JavaPart> JCallback_void_BarItemPlacement_double_double::create(CallbackType callback) {
++    return newObjectCxxArgs(std::move(callback));
++  }
++
++  void JCallback_void_BarItemPlacement_double_double::callSync_cxx(jni::alias_ref<JBarItemPlacement> placement, jdouble index, jdouble menuIndex) {
++    return callSync(placement, index, menuIndex);
++  }
++
++  jni::local_ref<JTypedPromise<void>> JCallback_void_BarItemPlacement_double_double::callAsync_cxx(jni::alias_ref<JBarItemPlacement> placement, jdouble index, jdouble menuIndex) {
++    return callAsync<JTypedPromise<void>>(placement, index, menuIndex);
++  }
++
++  void JCallback_void_BarItemPlacement_double_double::callAndForget_cxx(jni::alias_ref<JBarItemPlacement> placement, jdouble index, jdouble menuIndex) {
++    callAndForget(placement, index, menuIndex);
++  }
++
++  JCallback_void_BarItemPlacement_double_double::CallbackType JCallback_void_BarItemPlacement_double_double::fromKotlin(jni::alias_ref<JCallback<JavaPart>> callback) {
++    auto function = JFunction_cxx::create(callback);
++    return CallbackType::make(JNICallable<JFunction_cxx, NativeSignature>(jni::make_global(function)));
++  }
++
++  void JCallback_void_BarItemPlacement_double_double::registerNatives() {
++    registerHybrid({
++      makeNativeMethod("callSync_cxx", JCallback_void_BarItemPlacement_double_double::callSync_cxx),
++      makeNativeMethod("callAsync_cxx", JCallback_void_BarItemPlacement_double_double::callAsync_cxx),
++      makeNativeMethod("callAndForget_cxx", JCallback_void_BarItemPlacement_double_double::callAndForget_cxx),
++    });
++  }
++
++  JCallback_void_BarItemPlacement_double_double::JCallback_void_BarItemPlacement_double_double(CallbackType callback) : HybridBase(std::move(callback)) {}
++
++} // namespace margelo::nitro::navigation
 diff --git a/nitrogen/generated/android/c++/JHeaderItemPlacement.cpp b/nitrogen/generated/android/c++/JHeaderItemPlacement.cpp
 new file mode 100644
 index 0000000000000000000000000000000000000000..e2cdc76652e4447750fd499b7658f294d788bbaa
@@ -1142,10 +1733,10 @@ index 0000000000000000000000000000000000000000..3aea049552d21e796e15e4870484d074
 +
 +} // namespace margelo::nitro::navigation
 diff --git a/nitrogen/generated/android/c++/JHybridNavigationScreenSpec.cpp b/nitrogen/generated/android/c++/JHybridNavigationScreenSpec.cpp
-index c26c8fcfee272ff60c705de7b02c7f89d820495d..100048442481e0f655897a370849832eeef2adbc 100644
+index c26c8fcfee272ff60c705de7b02c7f89d820495d..590095e9d976caa90724ea28cdc171b70dcbab0f 100644
 --- a/nitrogen/generated/android/c++/JHybridNavigationScreenSpec.cpp
 +++ b/nitrogen/generated/android/c++/JHybridNavigationScreenSpec.cpp
-@@ -24,8 +24,12 @@
+@@ -24,8 +24,17 @@
  #include <NitroUINavigation/private/JTabBarImage.hpp>
  #include <NitroUIRenderer/private/JHybridImageSpec.hpp>
  #include <NitroUIRenderer/private/JHybridImageLoaderSpec.hpp>
@@ -1154,14 +1745,25 @@ index c26c8fcfee272ff60c705de7b02c7f89d820495d..100048442481e0f655897a370849832e
 +#include <NitroUINavigation/private/JScreenOrientation.hpp>
  #include <NitroModules/JNIConverter+Array.hpp>
  #include <NitroModules/JSIConverter+JPrimitiveArray.hpp>
++#include <NitroUINavigation/private/JBarItem.hpp>
++#include <NitroModules/JSIConverter+JArrayClass.hpp>
++#include <NitroUINavigation/private/JCallback_void_BarItemPlacement_double_double.hpp>
++#include <NitroUINavigation/private/JBarItemPlacement.hpp>
++#include <NitroUINavigation/private/JBarItemsState.hpp>
 +#include <NitroUINavigation/private/JSystemBarsState.hpp>
  #include <memory>
  
  namespace margelo::nitro::navigation {
-@@ -38,12 +42,20 @@ namespace margelo::nitro::navigation {
+@@ -38,12 +47,26 @@ namespace margelo::nitro::navigation {
      return JNIConverter<std::shared_ptr<JHybridNavigationScreenSpec>, jni::local_ref<JHybridNavigationScreenSpecJavaPart>>::fromJNI(__result);
    }
  
++  jni::local_ref<JBarItemsState> JHybridNavigationScreenSpec::barItemsState() {
++    static const auto __method = JHybridNavigationScreenSpec::JavaPart::javaClassStatic()->getStaticMethod<jni::local_ref<JBarItemsState>()>("barItemsState_cxx");
++    auto __result = __method(JHybridNavigationScreenSpec::JavaPart::javaClassStatic());
++    return __result;
++  }
++
 +  jni::local_ref<JSystemBarsState> JHybridNavigationScreenSpec::systemBarsState() {
 +    static const auto __method = JHybridNavigationScreenSpec::JavaPart::javaClassStatic()->getStaticMethod<jni::local_ref<JSystemBarsState>()>("systemBarsState_cxx");
 +    auto __result = __method(JHybridNavigationScreenSpec::JavaPart::javaClassStatic());
@@ -1179,7 +1781,7 @@ index c26c8fcfee272ff60c705de7b02c7f89d820495d..100048442481e0f655897a370849832e
        clazz.registerHybridProperty("androidBackTransition", &JHybridNavigationScreenSpec::getAndroidBackTransition, &JHybridNavigationScreenSpec::setAndroidBackTransition);
        clazz.registerHybridProperty("title", &JHybridNavigationScreenSpec::getTitle, &JHybridNavigationScreenSpec::setTitle);
        clazz.registerHybridProperty("headerTintColor", &JHybridNavigationScreenSpec::getHeaderTintColor, &JHybridNavigationScreenSpec::setHeaderTintColor);
-@@ -51,11 +63,16 @@ namespace margelo::nitro::navigation {
+@@ -51,11 +74,20 @@ namespace margelo::nitro::navigation {
        clazz.registerHybridProperty("tabBarImage", &JHybridNavigationScreenSpec::getTabBarImage, &JHybridNavigationScreenSpec::setTabBarImage);
        clazz.registerHybridProperty("tabBarSFSymbol", &JHybridNavigationScreenSpec::getTabBarSFSymbol, &JHybridNavigationScreenSpec::setTabBarSFSymbol);
        clazz.registerHybridProperty("tabBarBadge", &JHybridNavigationScreenSpec::getTabBarBadge, &JHybridNavigationScreenSpec::setTabBarBadge);
@@ -1191,12 +1793,16 @@ index c26c8fcfee272ff60c705de7b02c7f89d820495d..100048442481e0f655897a370849832e
        clazz.registerHybridProperty("sheetInitialDetentIndex", &JHybridNavigationScreenSpec::getSheetInitialDetentIndex, &JHybridNavigationScreenSpec::setSheetInitialDetentIndex);
        clazz.registerHybridProperty("sheetGrabberVisible", &JHybridNavigationScreenSpec::getSheetGrabberVisible, &JHybridNavigationScreenSpec::setSheetGrabberVisible);
        clazz.registerHybridProperty("sheetCornerRadius", &JHybridNavigationScreenSpec::getSheetCornerRadius, &JHybridNavigationScreenSpec::setSheetCornerRadius);
++      clazz.registerHybridProperty("headerRightBarItems", &JHybridNavigationScreenSpec::getHeaderRightBarItems, &JHybridNavigationScreenSpec::setHeaderRightBarItems);
++      clazz.registerHybridProperty("toolbarItems", &JHybridNavigationScreenSpec::getToolbarItems, &JHybridNavigationScreenSpec::setToolbarItems);
++      clazz.registerHybridProperty("onBarItemPress", &JHybridNavigationScreenSpec::getOnBarItemPress, &JHybridNavigationScreenSpec::setOnBarItemPress);
        clazz.registerHybridConstructor(&JHybridNavigationScreenSpec::constructor);
++      clazz.registerStaticHybridMethod("barItemsState", &JHybridNavigationScreenSpec::barItemsState);
 +      clazz.registerStaticHybridMethod("systemBarsState", &JHybridNavigationScreenSpec::systemBarsState);
      });
      return hybridClass;
    }
-@@ -126,6 +143,24 @@ namespace margelo::nitro::navigation {
+@@ -126,6 +158,24 @@ namespace margelo::nitro::navigation {
      static const auto __method = CxxPart::getClass()->getNonvirtualMethod<void(jni::alias_ref<JOptional<JCallback<margelo::nitro::navigation::JCallback_void::JavaPart>>> /* onAndroidBackPress */)>("setOnAndroidBackPress");
      __method(_javaPart, CxxPart::getClass(), onAndroidBackPress);
    }
@@ -1221,7 +1827,7 @@ index c26c8fcfee272ff60c705de7b02c7f89d820495d..100048442481e0f655897a370849832e
    jni::local_ref<JOptional<JCallback<margelo::nitro::navigation::JCallback_AndroidBackTransitionFrame_AndroidBackTransitionInput::JavaPart>>> JHybridNavigationScreenSpec::getAndroidBackTransition() {
      static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jni::local_ref<JOptional<JCallback<margelo::nitro::navigation::JCallback_AndroidBackTransitionFrame_AndroidBackTransitionInput::JavaPart>>>()>("getAndroidBackTransition");
      auto __result = __method(_javaPart, CxxPart::getClass());
-@@ -189,6 +224,42 @@ namespace margelo::nitro::navigation {
+@@ -189,6 +239,42 @@ namespace margelo::nitro::navigation {
      static const auto __method = CxxPart::getClass()->getNonvirtualMethod<void(jni::alias_ref<JOptional<jni::JString>> /* tabBarBadge */)>("setTabBarBadge");
      __method(_javaPart, CxxPart::getClass(), tabBarBadge);
    }
@@ -1264,6 +1870,40 @@ index c26c8fcfee272ff60c705de7b02c7f89d820495d..100048442481e0f655897a370849832e
    jni::local_ref<JOptional<jni::JArrayDouble>> JHybridNavigationScreenSpec::getSheetAllowedDetents() {
      static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jni::local_ref<JOptional<jni::JArrayDouble>>()>("getSheetAllowedDetents");
      auto __result = __method(_javaPart, CxxPart::getClass());
+@@ -225,6 +311,33 @@ namespace margelo::nitro::navigation {
+     static const auto __method = CxxPart::getClass()->getNonvirtualMethod<void(jni::alias_ref<JOptional<jni::JDouble>> /* sheetCornerRadius */)>("setSheetCornerRadius");
+     __method(_javaPart, CxxPart::getClass(), sheetCornerRadius);
+   }
++  jni::local_ref<JOptional<jni::JArrayClass<JBarItem>>> JHybridNavigationScreenSpec::getHeaderRightBarItems() {
++    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jni::local_ref<JOptional<jni::JArrayClass<JBarItem>>>()>("getHeaderRightBarItems");
++    auto __result = __method(_javaPart, CxxPart::getClass());
++    return __result;
++  }
++  void JHybridNavigationScreenSpec::setHeaderRightBarItems(const jni::local_ref<JOptional<jni::JArrayClass<JBarItem>>>& headerRightBarItems) {
++    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<void(jni::alias_ref<JOptional<jni::JArrayClass<JBarItem>>> /* headerRightBarItems */)>("setHeaderRightBarItems");
++    __method(_javaPart, CxxPart::getClass(), headerRightBarItems);
++  }
++  jni::local_ref<JOptional<jni::JArrayClass<JBarItem>>> JHybridNavigationScreenSpec::getToolbarItems() {
++    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jni::local_ref<JOptional<jni::JArrayClass<JBarItem>>>()>("getToolbarItems");
++    auto __result = __method(_javaPart, CxxPart::getClass());
++    return __result;
++  }
++  void JHybridNavigationScreenSpec::setToolbarItems(const jni::local_ref<JOptional<jni::JArrayClass<JBarItem>>>& toolbarItems) {
++    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<void(jni::alias_ref<JOptional<jni::JArrayClass<JBarItem>>> /* toolbarItems */)>("setToolbarItems");
++    __method(_javaPart, CxxPart::getClass(), toolbarItems);
++  }
++  jni::local_ref<JOptional<JCallback<margelo::nitro::navigation::JCallback_void_BarItemPlacement_double_double::JavaPart>>> JHybridNavigationScreenSpec::getOnBarItemPress() {
++    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jni::local_ref<JOptional<JCallback<margelo::nitro::navigation::JCallback_void_BarItemPlacement_double_double::JavaPart>>>()>("getOnBarItemPress");
++    auto __result = __method(_javaPart, CxxPart::getClass());
++    return __result;
++  }
++  void JHybridNavigationScreenSpec::setOnBarItemPress(const jni::local_ref<JOptional<JCallback<margelo::nitro::navigation::JCallback_void_BarItemPlacement_double_double::JavaPart>>>& onBarItemPress) {
++    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<void(jni::alias_ref<JOptional<JCallback<margelo::nitro::navigation::JCallback_void_BarItemPlacement_double_double::JavaPart>>> /* onBarItemPress */)>("setOnBarItemPress");
++    __method(_javaPart, CxxPart::getClass(), onBarItemPress);
++  }
+ 
+   // Methods
+ 
 diff --git a/nitrogen/generated/android/c++/JScreenOrientation.cpp b/nitrogen/generated/android/c++/JScreenOrientation.cpp
 new file mode 100644
 index 0000000000000000000000000000000000000000..a6e6718b1a28d9449eee9799e77e5b21bdc838a5
@@ -1507,6 +2147,371 @@ index 0000000000000000000000000000000000000000..71a7f2e89079bdb2e6e7ff2f65b213ab
 +  }
 +
 +} // namespace margelo::nitro
+diff --git a/nitrogen/generated/android/c++/include/NitroUINavigation/private/JBarItem.hpp b/nitrogen/generated/android/c++/include/NitroUINavigation/private/JBarItem.hpp
+new file mode 100644
+index 0000000000000000000000000000000000000000..0175f38efc5cb09952640edb817cb7a5b17cc538
+--- /dev/null
++++ b/nitrogen/generated/android/c++/include/NitroUINavigation/private/JBarItem.hpp
+@@ -0,0 +1,71 @@
++///
++/// JBarItem.hpp
++/// This file was generated by nitrogen. DO NOT MODIFY THIS FILE.
++/// https://github.com/margelo/nitro
++/// Copyright © Marc Rousavy @ Margelo
++///
++
++#pragma once
++
++#include <fbjni/fbjni.h>
++#include <NitroModules/JSIConverter.hpp>
++#include <NitroModules/JNIConverter+String.hpp>
++#include <NitroModules/JSIConverter+JString.hpp>
++#include <NitroModules/JNIConverter+Optional.hpp>
++#include <NitroModules/JSIConverter+JOptional.hpp>
++#include <NitroModules/JNIConverter+Primitives.hpp>
++#include <NitroModules/JSIConverter+JNIPrimitives.hpp>
++#include <NitroUINavigation/private/JBarMenuEntry.hpp>
++#include <NitroModules/JNIConverter+Array.hpp>
++#include <NitroModules/JSIConverter+JArrayClass.hpp>
++
++namespace margelo::nitro::navigation {
++
++  namespace jni = facebook::jni;
++
++  /** JNI access to the Kotlin data class BarItem. */
++  struct JBarItem final : public jni::JavaClass<JBarItem> {
++    static constexpr auto kJavaDescriptor = "Lcom/margelo/nitro/navigation/BarItem;";
++
++    static jni::local_ref<JBarItem> create(jni::alias_ref<jni::JString> title, jni::alias_ref<JOptional<jni::JString>> icon, jni::alias_ref<JOptional<jni::JBoolean>> disabled, jni::alias_ref<JOptional<jni::JArrayClass<JBarMenuEntry>>> menu) {
++      static const auto clazz = javaClassStatic();
++      static const auto create = clazz->getStaticMethod<JBarItem(jni::alias_ref<jni::JString>, jni::alias_ref<JOptional<jni::JString>>, jni::alias_ref<JOptional<jni::JBoolean>>, jni::alias_ref<JOptional<jni::JArrayClass<JBarMenuEntry>>>)>("fromCpp");
++      return create(clazz, title, icon, disabled, menu);
++    }
++
++    jni::local_ref<jni::JString> getTitle() const {
++      static const auto field = javaClassStatic()->getField<jni::JString>("title");
++      return getFieldValue(field);
++    }
++
++    jni::local_ref<JOptional<jni::JString>> getIcon() const {
++      static const auto field = javaClassStatic()->getField<JOptional<jni::JString>>("icon");
++      return getFieldValue(field);
++    }
++
++    jni::local_ref<JOptional<jni::JBoolean>> getDisabled() const {
++      static const auto field = javaClassStatic()->getField<JOptional<jni::JBoolean>>("disabled");
++      return getFieldValue(field);
++    }
++
++    jni::local_ref<JOptional<jni::JArrayClass<JBarMenuEntry>>> getMenu() const {
++      static const auto field = javaClassStatic()->getField<JOptional<jni::JArrayClass<JBarMenuEntry>>>("menu");
++      return getFieldValue(field);
++    }
++  };
++
++} // namespace margelo::nitro::navigation
++
++namespace margelo::nitro {
++
++  namespace jni = facebook::jni;
++  namespace jsi = facebook::jsi;
++
++  template <>
++  struct JSIConverter<jni::local_ref<margelo::nitro::navigation::JBarItem>> {
++    static jni::local_ref<margelo::nitro::navigation::JBarItem> fromJSI(jsi::Runtime& runtime, const jsi::Value& value);
++    static jsi::Value toJSI(jsi::Runtime& runtime, jni::alias_ref<margelo::nitro::navigation::JBarItem> value);
++    static bool canConvert(jsi::Runtime& runtime, const jsi::Value& value);
++  };
++
++} // namespace margelo::nitro
+diff --git a/nitrogen/generated/android/c++/include/NitroUINavigation/private/JBarItemPlacement.hpp b/nitrogen/generated/android/c++/include/NitroUINavigation/private/JBarItemPlacement.hpp
+new file mode 100644
+index 0000000000000000000000000000000000000000..8d033f1f83b8266cf22d6d04e51348db3b63833c
+--- /dev/null
++++ b/nitrogen/generated/android/c++/include/NitroUINavigation/private/JBarItemPlacement.hpp
+@@ -0,0 +1,72 @@
++///
++/// JBarItemPlacement.hpp
++/// This file was generated by nitrogen. DO NOT MODIFY THIS FILE.
++/// https://github.com/margelo/nitro
++/// Copyright © Marc Rousavy @ Margelo
++///
++
++#pragma once
++
++#include <fbjni/fbjni.h>
++#include <NitroModules/JSIConverter.hpp>
++#include <stdexcept>
++
++namespace margelo::nitro::navigation {
++
++  namespace jni = facebook::jni;
++
++  /** JNI access to the Kotlin enum BarItemPlacement. */
++  struct JBarItemPlacement final : public jni::JavaClass<JBarItemPlacement> {
++    static constexpr auto kJavaDescriptor = "Lcom/margelo/nitro/navigation/BarItemPlacement;";
++
++    int32_t value() const {
++      static const auto field = javaClassStatic()->getField<jint>("value");
++      return getFieldValue(field);
++    }
++
++    static jni::local_ref<JBarItemPlacement> fromValue(int32_t value) {
++      return jni::make_local(borrowedFromValue(value));
++    }
++
++    static jni::alias_ref<JBarItemPlacement> borrowedFromValue(int32_t value) {
++      static const auto clazz = javaClassStatic();
++      switch (value) {
++        case 0: {
++          static const auto field_HEADER = clazz->getStaticField<JBarItemPlacement>("HEADER");
++          static const auto instance_HEADER = jni::make_global(clazz->getStaticFieldValue(field_HEADER));
++          return instance_HEADER;
++        }
++        case 1: {
++          static const auto field_TOOLBAR = clazz->getStaticField<JBarItemPlacement>("TOOLBAR");
++          static const auto instance_TOOLBAR = jni::make_global(clazz->getStaticFieldValue(field_TOOLBAR));
++          return instance_TOOLBAR;
++        }
++        default: [[unlikely]]
++          throw std::invalid_argument("Invalid BarItemPlacement value: " + std::to_string(value));
++      }
++    }
++  };
++
++} // namespace margelo::nitro::navigation
++
++namespace margelo::nitro {
++
++  namespace jni = facebook::jni;
++  namespace jsi = facebook::jsi;
++
++  template <>
++  struct JSIConverter<jni::local_ref<margelo::nitro::navigation::JBarItemPlacement>> {
++    static jni::local_ref<margelo::nitro::navigation::JBarItemPlacement> fromJSI(jsi::Runtime& runtime, const jsi::Value& value);
++    static jsi::Value toJSI(jsi::Runtime& runtime, jni::alias_ref<margelo::nitro::navigation::JBarItemPlacement> value);
++    static bool canConvert(jsi::Runtime& runtime, const jsi::Value& value);
++  protected:
++    static int32_t valueFromJSI(jsi::Runtime& runtime, const jsi::Value& value);
++  };
++
++  // These aliases borrow the immutable singleton owners in borrowedFromValue().
++  template <>
++  struct JSIConverter<jni::alias_ref<margelo::nitro::navigation::JBarItemPlacement>> : JSIConverter<jni::local_ref<margelo::nitro::navigation::JBarItemPlacement>> {
++    static jni::alias_ref<margelo::nitro::navigation::JBarItemPlacement> fromJSI(jsi::Runtime& runtime, const jsi::Value& value);
++  };
++
++} // namespace margelo::nitro
+diff --git a/nitrogen/generated/android/c++/include/NitroUINavigation/private/JBarItemsState.hpp b/nitrogen/generated/android/c++/include/NitroUINavigation/private/JBarItemsState.hpp
+new file mode 100644
+index 0000000000000000000000000000000000000000..d465865bd2859be242aa852bed6aa2905d31e76f
+--- /dev/null
++++ b/nitrogen/generated/android/c++/include/NitroUINavigation/private/JBarItemsState.hpp
+@@ -0,0 +1,68 @@
++///
++/// JBarItemsState.hpp
++/// This file was generated by nitrogen. DO NOT MODIFY THIS FILE.
++/// https://github.com/margelo/nitro
++/// Copyright © Marc Rousavy @ Margelo
++///
++
++#pragma once
++
++#include <fbjni/fbjni.h>
++#include <NitroModules/JSIConverter.hpp>
++#include <NitroModules/JNIConverter+String.hpp>
++#include <NitroModules/JSIConverter+JString.hpp>
++#include <NitroModules/JNIConverter+Array.hpp>
++#include <NitroModules/JSIConverter+JArrayClass.hpp>
++#include <NitroModules/JNIConverter+Primitives.hpp>
++#include <NitroModules/JSIConverter+JNIPrimitives.hpp>
++
++namespace margelo::nitro::navigation {
++
++  namespace jni = facebook::jni;
++
++  /** JNI access to the Kotlin data class BarItemsState. */
++  struct JBarItemsState final : public jni::JavaClass<JBarItemsState> {
++    static constexpr auto kJavaDescriptor = "Lcom/margelo/nitro/navigation/BarItemsState;";
++
++    static jni::local_ref<JBarItemsState> create(jni::alias_ref<jni::JArrayClass<jni::JString>> headerRight, jdouble headerOverflow, jboolean toolbarShown, jni::alias_ref<jni::JArrayClass<jni::JString>> toolbar) {
++      static const auto clazz = javaClassStatic();
++      static const auto create = clazz->getStaticMethod<JBarItemsState(jni::alias_ref<jni::JArrayClass<jni::JString>>, jdouble, jboolean, jni::alias_ref<jni::JArrayClass<jni::JString>>)>("fromCpp");
++      return create(clazz, headerRight, headerOverflow, toolbarShown, toolbar);
++    }
++
++    jni::local_ref<jni::JArrayClass<jni::JString>> getHeaderRight() const {
++      static const auto field = javaClassStatic()->getField<jni::JArrayClass<jni::JString>>("headerRight");
++      return getFieldValue(field);
++    }
++
++    jdouble getHeaderOverflow() const {
++      static const auto field = javaClassStatic()->getField<jdouble>("headerOverflow");
++      return getFieldValue(field);
++    }
++
++    jboolean getToolbarShown() const {
++      static const auto field = javaClassStatic()->getField<jboolean>("toolbarShown");
++      return getFieldValue(field);
++    }
++
++    jni::local_ref<jni::JArrayClass<jni::JString>> getToolbar() const {
++      static const auto field = javaClassStatic()->getField<jni::JArrayClass<jni::JString>>("toolbar");
++      return getFieldValue(field);
++    }
++  };
++
++} // namespace margelo::nitro::navigation
++
++namespace margelo::nitro {
++
++  namespace jni = facebook::jni;
++  namespace jsi = facebook::jsi;
++
++  template <>
++  struct JSIConverter<jni::local_ref<margelo::nitro::navigation::JBarItemsState>> {
++    static jni::local_ref<margelo::nitro::navigation::JBarItemsState> fromJSI(jsi::Runtime& runtime, const jsi::Value& value);
++    static jsi::Value toJSI(jsi::Runtime& runtime, jni::alias_ref<margelo::nitro::navigation::JBarItemsState> value);
++    static bool canConvert(jsi::Runtime& runtime, const jsi::Value& value);
++  };
++
++} // namespace margelo::nitro
+diff --git a/nitrogen/generated/android/c++/include/NitroUINavigation/private/JBarMenuEntry.hpp b/nitrogen/generated/android/c++/include/NitroUINavigation/private/JBarMenuEntry.hpp
+new file mode 100644
+index 0000000000000000000000000000000000000000..de815ff2025d9592ebc799d3dc3476fc14f06f82
+--- /dev/null
++++ b/nitrogen/generated/android/c++/include/NitroUINavigation/private/JBarMenuEntry.hpp
+@@ -0,0 +1,68 @@
++///
++/// JBarMenuEntry.hpp
++/// This file was generated by nitrogen. DO NOT MODIFY THIS FILE.
++/// https://github.com/margelo/nitro
++/// Copyright © Marc Rousavy @ Margelo
++///
++
++#pragma once
++
++#include <fbjni/fbjni.h>
++#include <NitroModules/JSIConverter.hpp>
++#include <NitroModules/JNIConverter+String.hpp>
++#include <NitroModules/JSIConverter+JString.hpp>
++#include <NitroModules/JNIConverter+Optional.hpp>
++#include <NitroModules/JSIConverter+JOptional.hpp>
++#include <NitroModules/JNIConverter+Primitives.hpp>
++#include <NitroModules/JSIConverter+JNIPrimitives.hpp>
++
++namespace margelo::nitro::navigation {
++
++  namespace jni = facebook::jni;
++
++  /** JNI access to the Kotlin data class BarMenuEntry. */
++  struct JBarMenuEntry final : public jni::JavaClass<JBarMenuEntry> {
++    static constexpr auto kJavaDescriptor = "Lcom/margelo/nitro/navigation/BarMenuEntry;";
++
++    static jni::local_ref<JBarMenuEntry> create(jni::alias_ref<jni::JString> title, jni::alias_ref<JOptional<jni::JString>> icon, jni::alias_ref<JOptional<jni::JBoolean>> destructive, jni::alias_ref<JOptional<jni::JBoolean>> disabled) {
++      static const auto clazz = javaClassStatic();
++      static const auto create = clazz->getStaticMethod<JBarMenuEntry(jni::alias_ref<jni::JString>, jni::alias_ref<JOptional<jni::JString>>, jni::alias_ref<JOptional<jni::JBoolean>>, jni::alias_ref<JOptional<jni::JBoolean>>)>("fromCpp");
++      return create(clazz, title, icon, destructive, disabled);
++    }
++
++    jni::local_ref<jni::JString> getTitle() const {
++      static const auto field = javaClassStatic()->getField<jni::JString>("title");
++      return getFieldValue(field);
++    }
++
++    jni::local_ref<JOptional<jni::JString>> getIcon() const {
++      static const auto field = javaClassStatic()->getField<JOptional<jni::JString>>("icon");
++      return getFieldValue(field);
++    }
++
++    jni::local_ref<JOptional<jni::JBoolean>> getDestructive() const {
++      static const auto field = javaClassStatic()->getField<JOptional<jni::JBoolean>>("destructive");
++      return getFieldValue(field);
++    }
++
++    jni::local_ref<JOptional<jni::JBoolean>> getDisabled() const {
++      static const auto field = javaClassStatic()->getField<JOptional<jni::JBoolean>>("disabled");
++      return getFieldValue(field);
++    }
++  };
++
++} // namespace margelo::nitro::navigation
++
++namespace margelo::nitro {
++
++  namespace jni = facebook::jni;
++  namespace jsi = facebook::jsi;
++
++  template <>
++  struct JSIConverter<jni::local_ref<margelo::nitro::navigation::JBarMenuEntry>> {
++    static jni::local_ref<margelo::nitro::navigation::JBarMenuEntry> fromJSI(jsi::Runtime& runtime, const jsi::Value& value);
++    static jsi::Value toJSI(jsi::Runtime& runtime, jni::alias_ref<margelo::nitro::navigation::JBarMenuEntry> value);
++    static bool canConvert(jsi::Runtime& runtime, const jsi::Value& value);
++  };
++
++} // namespace margelo::nitro
+diff --git a/nitrogen/generated/android/c++/include/NitroUINavigation/private/JCallback_void_BarItemPlacement_double_double.hpp b/nitrogen/generated/android/c++/include/NitroUINavigation/private/JCallback_void_BarItemPlacement_double_double.hpp
+new file mode 100644
+index 0000000000000000000000000000000000000000..ba4d9cdca3983e84bd0134b50ac89f9f9b5e15df
+--- /dev/null
++++ b/nitrogen/generated/android/c++/include/NitroUINavigation/private/JCallback_void_BarItemPlacement_double_double.hpp
+@@ -0,0 +1,56 @@
++///
++/// JCallback_void_BarItemPlacement_double_double.hpp
++/// This file was generated by nitrogen. DO NOT MODIFY THIS FILE.
++/// https://github.com/margelo/nitro
++/// Copyright © Marc Rousavy @ Margelo
++///
++
++#pragma once
++
++#include <NitroModules/JCallback.hpp>
++#include <NitroModules/JNICallable.hpp>
++#include <NitroModules/JNICallback.hpp>
++#include <NitroModules/JSIConverter+JCallback.hpp>
++#include <NitroModules/JNIConverter+Promise.hpp>
++#include <NitroModules/JSIConverter+JTypedPromise.hpp>
++#include <NitroUINavigation/private/JBarItemPlacement.hpp>
++#include <NitroModules/JNIConverter+Primitives.hpp>
++#include <NitroModules/JSIConverter+JNIPrimitives.hpp>
++
++namespace margelo::nitro::navigation {
++
++  namespace jni = facebook::jni;
++
++  /**
++   * The C++ part of the Kotlin `Callback_void_BarItemPlacement_double_double`, which holds a `Callback<...>` in `JNICallback`.
++   */
++  class JCallback_void_BarItemPlacement_double_double final : public jni::HybridClass<JCallback_void_BarItemPlacement_double_double, JNICallback<void(jni::local_ref<margelo::nitro::navigation::JBarItemPlacement>, jdouble, jdouble)>> {
++  public:
++    static constexpr auto kJavaDescriptor = "Lcom/margelo/nitro/navigation/Callback_void_BarItemPlacement_double_double;";
++
++    /**
++     * The Kotlin `Callback_void_BarItemPlacement_double_double.Function_cxx`, which calls a Kotlin callback.
++     */
++    struct JFunction_cxx : jni::JavaClass<JFunction_cxx> {
++      static constexpr auto kJavaDescriptor = "Lcom/margelo/nitro/navigation/Callback_void_BarItemPlacement_double_double$Function_cxx;";
++      static jni::local_ref<JFunction_cxx> create(jni::alias_ref<JCallback<JavaPart>> callback);
++      JNIRetainedValue<void>::Type invoke(JNIRetainedValue<jni::local_ref<margelo::nitro::navigation::JBarItemPlacement>>::Type placement, JNIRetainedValue<jdouble>::Type index, JNIRetainedValue<jdouble>::Type menuIndex) const;
++    };
++
++  public:
++    static jni::local_ref<JavaPart> create(CallbackType callback);
++    /** Wraps a callback implemented in Kotlin in a C++ `Callback<...>`. */
++    static CallbackType fromKotlin(jni::alias_ref<JCallback<JavaPart>> callback);
++    static void registerNatives();
++
++  private:
++    void callSync_cxx(jni::alias_ref<JBarItemPlacement> placement, jdouble index, jdouble menuIndex);
++    jni::local_ref<JTypedPromise<void>> callAsync_cxx(jni::alias_ref<JBarItemPlacement> placement, jdouble index, jdouble menuIndex);
++    void callAndForget_cxx(jni::alias_ref<JBarItemPlacement> placement, jdouble index, jdouble menuIndex);
++
++  private:
++    friend HybridBase;
++    explicit JCallback_void_BarItemPlacement_double_double(CallbackType callback);
++  };
++
++} // namespace margelo::nitro::navigation
 diff --git a/nitrogen/generated/android/c++/include/NitroUINavigation/private/JHeaderItemPlacement.hpp b/nitrogen/generated/android/c++/include/NitroUINavigation/private/JHeaderItemPlacement.hpp
 new file mode 100644
 index 0000000000000000000000000000000000000000..6a1144fb154cdd062afc7d6685ce063eb5359b7b
@@ -1717,10 +2722,10 @@ index 0000000000000000000000000000000000000000..697598dd0977505eadb556ca2cff0b8c
 +
 +} // namespace margelo::nitro::navigation
 diff --git a/nitrogen/generated/android/c++/include/NitroUINavigation/private/JHybridNavigationScreenSpec.hpp b/nitrogen/generated/android/c++/include/NitroUINavigation/private/JHybridNavigationScreenSpec.hpp
-index 32fad4470599418f12490fa86bd71fc170933c30..762b313aa4a42b4f1d2cef7ea12f476a33f829e6 100644
+index 32fad4470599418f12490fa86bd71fc170933c30..0b50fabc588dfa99fbbe0995b4277535efca4440 100644
 --- a/nitrogen/generated/android/c++/include/NitroUINavigation/private/JHybridNavigationScreenSpec.hpp
 +++ b/nitrogen/generated/android/c++/include/NitroUINavigation/private/JHybridNavigationScreenSpec.hpp
-@@ -30,8 +30,12 @@
+@@ -30,8 +30,17 @@
  #include <NitroUINavigation/private/JTabBarImage.hpp>
  #include <NitroUIRenderer/private/JHybridImageSpecJavaPart.hpp>
  #include <NitroUIRenderer/private/JHybridImageLoaderSpecJavaPart.hpp>
@@ -1729,11 +2734,16 @@ index 32fad4470599418f12490fa86bd71fc170933c30..762b313aa4a42b4f1d2cef7ea12f476a
 +#include <NitroUINavigation/private/JScreenOrientation.hpp>
  #include <NitroModules/JNIConverter+Array.hpp>
  #include <NitroModules/JSIConverter+JPrimitiveArray.hpp>
++#include <NitroUINavigation/private/JBarItem.hpp>
++#include <NitroModules/JSIConverter+JArrayClass.hpp>
++#include <NitroUINavigation/private/JCallback_void_BarItemPlacement_double_double.hpp>
++#include <NitroUINavigation/private/JBarItemPlacement.hpp>
++#include <NitroUINavigation/private/JBarItemsState.hpp>
 +#include <NitroUINavigation/private/JSystemBarsState.hpp>
  #include <NitroUINavigation/private/JHybridNavigationScreenSpec.hpp>
  #include <memory>
  // Forward declaration of `JHybridNavigationScreenSpec` to properly resolve imports.
-@@ -89,6 +93,10 @@ namespace margelo::nitro::navigation {
+@@ -89,6 +98,10 @@ namespace margelo::nitro::navigation {
      void setPresentation(const jni::local_ref<JScreenPresentation>& presentation);
      jni::local_ref<JOptional<JCallback<margelo::nitro::navigation::JCallback_void::JavaPart>>> getOnAndroidBackPress();
      void setOnAndroidBackPress(const jni::local_ref<JOptional<JCallback<margelo::nitro::navigation::JCallback_void::JavaPart>>>& onAndroidBackPress);
@@ -1744,7 +2754,7 @@ index 32fad4470599418f12490fa86bd71fc170933c30..762b313aa4a42b4f1d2cef7ea12f476a
      jni::local_ref<JOptional<JCallback<margelo::nitro::navigation::JCallback_AndroidBackTransitionFrame_AndroidBackTransitionInput::JavaPart>>> getAndroidBackTransition();
      void setAndroidBackTransition(const jni::local_ref<JOptional<JCallback<margelo::nitro::navigation::JCallback_AndroidBackTransitionFrame_AndroidBackTransitionInput::JavaPart>>>& androidBackTransition);
      jni::local_ref<JOptional<jni::JString>> getTitle();
-@@ -103,6 +111,14 @@ namespace margelo::nitro::navigation {
+@@ -103,6 +116,14 @@ namespace margelo::nitro::navigation {
      void setTabBarSFSymbol(const jni::local_ref<JOptional<jni::JString>>& tabBarSFSymbol);
      jni::local_ref<JOptional<jni::JString>> getTabBarBadge();
      void setTabBarBadge(const jni::local_ref<JOptional<jni::JString>>& tabBarBadge);
@@ -1759,10 +2769,24 @@ index 32fad4470599418f12490fa86bd71fc170933c30..762b313aa4a42b4f1d2cef7ea12f476a
      jni::local_ref<JOptional<jni::JArrayDouble>> getSheetAllowedDetents();
      void setSheetAllowedDetents(const jni::local_ref<JOptional<jni::JArrayDouble>>& sheetAllowedDetents);
      jni::local_ref<JOptional<jni::JDouble>> getSheetInitialDetentIndex();
-@@ -119,6 +135,7 @@ namespace margelo::nitro::navigation {
+@@ -111,6 +132,12 @@ namespace margelo::nitro::navigation {
+     void setSheetGrabberVisible(const jni::local_ref<JOptional<jni::JBoolean>>& sheetGrabberVisible);
+     jni::local_ref<JOptional<jni::JDouble>> getSheetCornerRadius();
+     void setSheetCornerRadius(const jni::local_ref<JOptional<jni::JDouble>>& sheetCornerRadius);
++    jni::local_ref<JOptional<jni::JArrayClass<JBarItem>>> getHeaderRightBarItems();
++    void setHeaderRightBarItems(const jni::local_ref<JOptional<jni::JArrayClass<JBarItem>>>& headerRightBarItems);
++    jni::local_ref<JOptional<jni::JArrayClass<JBarItem>>> getToolbarItems();
++    void setToolbarItems(const jni::local_ref<JOptional<jni::JArrayClass<JBarItem>>>& toolbarItems);
++    jni::local_ref<JOptional<JCallback<margelo::nitro::navigation::JCallback_void_BarItemPlacement_double_double::JavaPart>>> getOnBarItemPress();
++    void setOnBarItemPress(const jni::local_ref<JOptional<JCallback<margelo::nitro::navigation::JCallback_void_BarItemPlacement_double_double::JavaPart>>>& onBarItemPress);
+ 
+   public:
+     // Methods
+@@ -119,6 +146,8 @@ namespace margelo::nitro::navigation {
    public:
      // Constructor and static members
      static std::shared_ptr<JHybridNavigationScreenSpec> constructor();
++    static jni::local_ref<JBarItemsState> barItemsState();
 +    static jni::local_ref<JSystemBarsState> systemBarsState();
  
    protected:
@@ -2111,6 +3135,337 @@ index 0000000000000000000000000000000000000000..589860b080ee6cd11978c6a22aa8bff2
 +  };
 +
 +} // namespace margelo::nitro
+diff --git a/nitrogen/generated/android/kotlin/com/margelo/nitro/navigation/BarItem.kt b/nitrogen/generated/android/kotlin/com/margelo/nitro/navigation/BarItem.kt
+new file mode 100644
+index 0000000000000000000000000000000000000000..cbff1ec99e8dac7d4b21600ff8b2002a0add3372
+--- /dev/null
++++ b/nitrogen/generated/android/kotlin/com/margelo/nitro/navigation/BarItem.kt
+@@ -0,0 +1,62 @@
++///
++/// BarItem.kt
++/// This file was generated by nitrogen. DO NOT MODIFY THIS FILE.
++/// https://github.com/margelo/nitro
++/// Copyright © Marc Rousavy @ Margelo
++///
++
++package com.margelo.nitro.navigation
++
++import androidx.annotation.Keep
++import com.facebook.proguard.annotations.DoNotStrip
++
++
++/**
++ * Represents the JavaScript object/struct "BarItem".
++ */
++@DoNotStrip
++@Keep
++data class BarItem(
++  @DoNotStrip
++  @Keep
++  val title: String,
++  @DoNotStrip
++  @Keep
++  val icon: String?,
++  @DoNotStrip
++  @Keep
++  val disabled: Boolean?,
++  @DoNotStrip
++  @Keep
++  val menu: Array<BarMenuEntry>?
++) {
++  override fun equals(other: Any?): Boolean {
++    if (this === other) return true
++    if (other !is BarItem) return false
++    return this.title == other.title
++      && (this.icon == null && other.icon == null || this.icon != null && other.icon != null && this.icon == other.icon)
++      && (this.disabled == null && other.disabled == null || this.disabled != null && other.disabled != null && this.disabled == other.disabled)
++      && (this.menu == null && other.menu == null || this.menu != null && other.menu != null && this.menu.contentDeepEquals(other.menu))
++  }
++
++  override fun hashCode(): Int {
++    var result = this.title.hashCode()
++    result = 31 * result + (if (this.icon != null) this.icon.hashCode() else 0)
++    result = 31 * result + (if (this.disabled != null) this.disabled.hashCode() else 0)
++    result = 31 * result + (if (this.menu != null) this.menu.contentDeepHashCode() else 0)
++    return result
++  }
++
++  companion object {
++    /**
++     * Constructor called from C++
++     */
++    @DoNotStrip
++    @Keep
++    @Suppress("unused")
++    @JvmStatic
++    private fun fromCpp(title: String, icon: String?, disabled: Boolean?, menu: Array<BarMenuEntry>?): BarItem {
++      return BarItem(title, icon, disabled, menu)
++    }
++  }
++}
+diff --git a/nitrogen/generated/android/kotlin/com/margelo/nitro/navigation/BarItemPlacement.kt b/nitrogen/generated/android/kotlin/com/margelo/nitro/navigation/BarItemPlacement.kt
+new file mode 100644
+index 0000000000000000000000000000000000000000..75962c5042231fd5e7f6b3f931a6077af803646d
+--- /dev/null
++++ b/nitrogen/generated/android/kotlin/com/margelo/nitro/navigation/BarItemPlacement.kt
+@@ -0,0 +1,46 @@
++///
++/// BarItemPlacement.kt
++/// This file was generated by nitrogen. DO NOT MODIFY THIS FILE.
++/// https://github.com/margelo/nitro
++/// Copyright © Marc Rousavy @ Margelo
++///
++
++package com.margelo.nitro.navigation
++
++import androidx.annotation.Keep
++import com.facebook.proguard.annotations.DoNotStrip
++
++/**
++ * Represents the JavaScript enum/union "BarItemPlacement".
++ */
++@DoNotStrip
++@Keep
++enum class BarItemPlacement(@DoNotStrip @Keep val value: Int) {
++  HEADER(0),
++  TOOLBAR(1);
++
++  /**
++   * Get the String value this BarItemPlacement represents.
++   */
++  val stringValue: String
++    get() =
++      when (this) {
++        HEADER -> "header"
++        TOOLBAR -> "toolbar"
++      }
++
++  override fun toString(): String = stringValue
++
++  companion object {
++    /**
++     * Get a BarItemPlacement for the given String value, or
++     * return `null` if the given value was invalid/unknown.
++     */
++    fun fromString(value: String): BarItemPlacement? =
++      when (value) {
++        "header" -> HEADER
++        "toolbar" -> TOOLBAR
++        else -> null
++      }
++  }
++}
+diff --git a/nitrogen/generated/android/kotlin/com/margelo/nitro/navigation/BarItemsState.kt b/nitrogen/generated/android/kotlin/com/margelo/nitro/navigation/BarItemsState.kt
+new file mode 100644
+index 0000000000000000000000000000000000000000..5f79c852204bf1807b117d3026c8439d999504d5
+--- /dev/null
++++ b/nitrogen/generated/android/kotlin/com/margelo/nitro/navigation/BarItemsState.kt
+@@ -0,0 +1,62 @@
++///
++/// BarItemsState.kt
++/// This file was generated by nitrogen. DO NOT MODIFY THIS FILE.
++/// https://github.com/margelo/nitro
++/// Copyright © Marc Rousavy @ Margelo
++///
++
++package com.margelo.nitro.navigation
++
++import androidx.annotation.Keep
++import com.facebook.proguard.annotations.DoNotStrip
++
++
++/**
++ * Represents the JavaScript object/struct "BarItemsState".
++ */
++@DoNotStrip
++@Keep
++data class BarItemsState(
++  @DoNotStrip
++  @Keep
++  val headerRight: Array<String>,
++  @DoNotStrip
++  @Keep
++  val headerOverflow: Double,
++  @DoNotStrip
++  @Keep
++  val toolbarShown: Boolean,
++  @DoNotStrip
++  @Keep
++  val toolbar: Array<String>
++) {
++  override fun equals(other: Any?): Boolean {
++    if (this === other) return true
++    if (other !is BarItemsState) return false
++    return this.headerRight.contentDeepEquals(other.headerRight)
++      && this.headerOverflow.toBits() == other.headerOverflow.toBits()
++      && this.toolbarShown == other.toolbarShown
++      && this.toolbar.contentDeepEquals(other.toolbar)
++  }
++
++  override fun hashCode(): Int {
++    var result = this.headerRight.contentDeepHashCode()
++    result = 31 * result + this.headerOverflow.hashCode()
++    result = 31 * result + this.toolbarShown.hashCode()
++    result = 31 * result + this.toolbar.contentDeepHashCode()
++    return result
++  }
++
++  companion object {
++    /**
++     * Constructor called from C++
++     */
++    @DoNotStrip
++    @Keep
++    @Suppress("unused")
++    @JvmStatic
++    private fun fromCpp(headerRight: Array<String>, headerOverflow: Double, toolbarShown: Boolean, toolbar: Array<String>): BarItemsState {
++      return BarItemsState(headerRight, headerOverflow, toolbarShown, toolbar)
++    }
++  }
++}
+diff --git a/nitrogen/generated/android/kotlin/com/margelo/nitro/navigation/BarMenuEntry.kt b/nitrogen/generated/android/kotlin/com/margelo/nitro/navigation/BarMenuEntry.kt
+new file mode 100644
+index 0000000000000000000000000000000000000000..e7d71a8d31096473bb89c0b39cd9170f177650b9
+--- /dev/null
++++ b/nitrogen/generated/android/kotlin/com/margelo/nitro/navigation/BarMenuEntry.kt
+@@ -0,0 +1,62 @@
++///
++/// BarMenuEntry.kt
++/// This file was generated by nitrogen. DO NOT MODIFY THIS FILE.
++/// https://github.com/margelo/nitro
++/// Copyright © Marc Rousavy @ Margelo
++///
++
++package com.margelo.nitro.navigation
++
++import androidx.annotation.Keep
++import com.facebook.proguard.annotations.DoNotStrip
++
++
++/**
++ * Represents the JavaScript object/struct "BarMenuEntry".
++ */
++@DoNotStrip
++@Keep
++data class BarMenuEntry(
++  @DoNotStrip
++  @Keep
++  val title: String,
++  @DoNotStrip
++  @Keep
++  val icon: String?,
++  @DoNotStrip
++  @Keep
++  val destructive: Boolean?,
++  @DoNotStrip
++  @Keep
++  val disabled: Boolean?
++) {
++  override fun equals(other: Any?): Boolean {
++    if (this === other) return true
++    if (other !is BarMenuEntry) return false
++    return this.title == other.title
++      && (this.icon == null && other.icon == null || this.icon != null && other.icon != null && this.icon == other.icon)
++      && (this.destructive == null && other.destructive == null || this.destructive != null && other.destructive != null && this.destructive == other.destructive)
++      && (this.disabled == null && other.disabled == null || this.disabled != null && other.disabled != null && this.disabled == other.disabled)
++  }
++
++  override fun hashCode(): Int {
++    var result = this.title.hashCode()
++    result = 31 * result + (if (this.icon != null) this.icon.hashCode() else 0)
++    result = 31 * result + (if (this.destructive != null) this.destructive.hashCode() else 0)
++    result = 31 * result + (if (this.disabled != null) this.disabled.hashCode() else 0)
++    return result
++  }
++
++  companion object {
++    /**
++     * Constructor called from C++
++     */
++    @DoNotStrip
++    @Keep
++    @Suppress("unused")
++    @JvmStatic
++    private fun fromCpp(title: String, icon: String?, destructive: Boolean?, disabled: Boolean?): BarMenuEntry {
++      return BarMenuEntry(title, icon, destructive, disabled)
++    }
++  }
++}
+diff --git a/nitrogen/generated/android/kotlin/com/margelo/nitro/navigation/Callback_void_BarItemPlacement_double_double.kt b/nitrogen/generated/android/kotlin/com/margelo/nitro/navigation/Callback_void_BarItemPlacement_double_double.kt
+new file mode 100644
+index 0000000000000000000000000000000000000000..af9ad83f0367b247809a18a549a182855666f077
+--- /dev/null
++++ b/nitrogen/generated/android/kotlin/com/margelo/nitro/navigation/Callback_void_BarItemPlacement_double_double.kt
+@@ -0,0 +1,69 @@
++///
++/// Callback_void_BarItemPlacement_double_double.kt
++/// This file was generated by nitrogen. DO NOT MODIFY THIS FILE.
++/// https://github.com/margelo/nitro
++/// Copyright © Marc Rousavy @ Margelo
++///
++
++package com.margelo.nitro.navigation
++
++import androidx.annotation.Keep
++import com.facebook.jni.HybridData
++import com.facebook.proguard.annotations.DoNotStrip
++import com.margelo.nitro.core.Callback
++import com.margelo.nitro.core.Promise
++import com.margelo.nitro.core.CxxCallback
++import com.margelo.nitro.core.callSync
++
++/**
++ * The JNI representation of `Callback<(placement: BarItemPlacement, index: Double, menuIndex: Double) -> Unit>`, for the JavaScript callback `(placement: enum, index: number, menuIndex: number) => void`.
++ * It holds a C++ `Callback<...>`, which calls either a JS function or a native function.
++ * Use `Callback<(placement: BarItemPlacement, index: Double, menuIndex: Double) -> Unit>` instead of this class in your code.
++ */
++@DoNotStrip
++@Keep
++@Suppress(
++  "KotlinJniMissingFunction", "unused",
++  "RedundantSuppression", "RedundantUnitReturnType", "FunctionName",
++  "ConvertSecondaryConstructorToPrimary", "ClassName", "LocalVariableName",
++  "PARAMETER_NAME_CHANGED_ON_OVERRIDE",
++)
++class Callback_void_BarItemPlacement_double_double @DoNotStrip @Keep private constructor(hybridData: HybridData): CxxCallback(hybridData), Callback.Arity3<BarItemPlacement, Double, Double, Unit> {
++  override fun callSync(placement: BarItemPlacement, index: Double, menuIndex: Double): Unit {
++    callSync_cxx(placement, index, menuIndex)
++  }
++
++  override fun callAsync(placement: BarItemPlacement, index: Double, menuIndex: Double): Promise<Unit> {
++    return callAsync_cxx(placement, index, menuIndex)
++  }
++
++  override fun callAndForget(placement: BarItemPlacement, index: Double, menuIndex: Double): Unit {
++    callAndForget_cxx(placement, index, menuIndex)
++  }
++
++  /**
++   * Lets C++ call a callback implemented in Kotlin through a JNI entry point.
++   * C++ creates it when such a callback crosses JNI.
++   */
++  @DoNotStrip
++  @Keep
++  private class Function_cxx(private val callback: Callback<(placement: BarItemPlacement, index: Double, menuIndex: Double) -> Unit>) {
++    @DoNotStrip
++    @Keep
++    fun call(placement: BarItemPlacement, index: Double, menuIndex: Double): Unit {
++      this.callback.callSync(placement, index, menuIndex)
++    }
++  }
++
++  @DoNotStrip
++  @Keep
++  private external fun callSync_cxx(placement: BarItemPlacement, index: Double, menuIndex: Double): Unit
++
++  @DoNotStrip
++  @Keep
++  private external fun callAsync_cxx(placement: BarItemPlacement, index: Double, menuIndex: Double): Promise<Unit>
++
++  @DoNotStrip
++  @Keep
++  private external fun callAndForget_cxx(placement: BarItemPlacement, index: Double, menuIndex: Double): Unit
++}
 diff --git a/nitrogen/generated/android/kotlin/com/margelo/nitro/navigation/HeaderItemPlacement.kt b/nitrogen/generated/android/kotlin/com/margelo/nitro/navigation/HeaderItemPlacement.kt
 new file mode 100644
 index 0000000000000000000000000000000000000000..ecfdabd5071495110f064e36b00a94209313d6bc
@@ -2260,7 +3615,7 @@ index 0000000000000000000000000000000000000000..9669d5a651f2aaaf85a0877934fd5ff4
 +  }
 +}
 diff --git a/nitrogen/generated/android/kotlin/com/margelo/nitro/navigation/HybridNavigationScreenSpec.kt b/nitrogen/generated/android/kotlin/com/margelo/nitro/navigation/HybridNavigationScreenSpec.kt
-index 0467de1121167d8e41bb96bb2586d4455703af75..386f27173755912f54b44a7c3f8191b1bcee64d3 100644
+index 0467de1121167d8e41bb96bb2586d4455703af75..8aa8f97d59bddbbafd0047273e6fdc6d2ec381bc 100644
 --- a/nitrogen/generated/android/kotlin/com/margelo/nitro/navigation/HybridNavigationScreenSpec.kt
 +++ b/nitrogen/generated/android/kotlin/com/margelo/nitro/navigation/HybridNavigationScreenSpec.kt
 @@ -54,6 +54,18 @@ abstract class HybridNavigationScreenSpec: com.margelo.nitro.renderer.HybridView
@@ -2313,21 +3668,55 @@ index 0467de1121167d8e41bb96bb2586d4455703af75..386f27173755912f54b44a7c3f8191b1
    @get:DoNotStrip
    @get:Keep
    @set:DoNotStrip
-@@ -154,6 +190,8 @@ abstract class HybridNavigationScreenSpec: com.margelo.nitro.renderer.HybridView
+@@ -120,6 +156,24 @@ abstract class HybridNavigationScreenSpec: com.margelo.nitro.renderer.HybridView
+   @set:Keep
+   abstract var sheetCornerRadius: Double?
+ 
++  @get:DoNotStrip
++  @get:Keep
++  @set:DoNotStrip
++  @set:Keep
++  abstract var headerRightBarItems: Array<BarItem>?
++
++  @get:DoNotStrip
++  @get:Keep
++  @set:DoNotStrip
++  @set:Keep
++  abstract var toolbarItems: Array<BarItem>?
++
++  @get:DoNotStrip
++  @get:Keep
++  @set:DoNotStrip
++  @set:Keep
++  abstract var onBarItemPress: Callback<(placement: BarItemPlacement, index: Double, menuIndex: Double) -> Unit>?
++
+   // Methods
+ 
+ 
+@@ -154,6 +208,10 @@ abstract class HybridNavigationScreenSpec: com.margelo.nitro.renderer.HybridView
      // Static Methods
      /** Creates an instance for JavaScript's `new NavigationScreen(...)`. */
      fun constructor(): HybridNavigationScreen
++
++    fun barItemsState(): BarItemsState
 +
 +    fun systemBarsState(): SystemBarsState
    }
  
    protected companion object Bridge {
-@@ -169,5 +207,13 @@ abstract class HybridNavigationScreenSpec: com.margelo.nitro.renderer.HybridView
+@@ -169,5 +227,20 @@ abstract class HybridNavigationScreenSpec: com.margelo.nitro.renderer.HybridView
      private fun constructor_cxx(): HybridNavigationScreenSpec {
        return HybridNavigationScreen.constructor()
      }
 +
 +    // Static methods
++    @JvmStatic
++    @DoNotStrip
++    @Keep
++    private fun barItemsState_cxx(): BarItemsState {
++      return HybridNavigationScreen.barItemsState()
++    }
++
 +    @JvmStatic
 +    @DoNotStrip
 +    @Keep
@@ -2583,7 +3972,7 @@ index 0000000000000000000000000000000000000000..5c5350fcafe2ab7159191ba06bb75b0c
 +  }
 +}
 diff --git a/nitrogen/generated/apple/NitroUINavigation-Swift-Cxx-Bridge.cpp b/nitrogen/generated/apple/NitroUINavigation-Swift-Cxx-Bridge.cpp
-index 4627e3ff4b7685b7db623368f6d6ae55b92b5e15..580da11739b10773bf3172e5fc1e85d1a4a37d33 100644
+index 4627e3ff4b7685b7db623368f6d6ae55b92b5e15..94c00856321cdd1cbd3e5aa4b259383384da64af 100644
 --- a/nitrogen/generated/apple/NitroUINavigation-Swift-Cxx-Bridge.cpp
 +++ b/nitrogen/generated/apple/NitroUINavigation-Swift-Cxx-Bridge.cpp
 @@ -6,6 +6,7 @@
@@ -2594,7 +3983,15 @@ index 4627e3ff4b7685b7db623368f6d6ae55b92b5e15..580da11739b10773bf3172e5fc1e85d1
  #include <NitroUINavigation/private/HybridNavigationScreenSpecSwift.hpp>
  #include <NitroModules/Callback.hpp>
  #include <NitroModules/JSIConverter+SwiftOptional.hpp>
-@@ -47,6 +48,20 @@ namespace margelo::nitro::navigation::swift_bridge {
+@@ -16,6 +17,7 @@
+ #include <NitroUINavigation/private/AndroidBackSwipeEdge-Swift.hpp>
+ #include <NitroUINavigation/private/AndroidBackTransitionInput-Swift.hpp>
+ #include <NitroModules/SwiftResult.hpp>
++#include <NitroUINavigation/private/BarItemPlacement-Swift.hpp>
+ #include <NitroUINavigation/private/HybridNavigationSharedElementSpecSwift.hpp>
+ #include <NitroUINavigation/private/HybridNavigationSplitSpecSwift.hpp>
+ #include <NitroUINavigation/private/SplitDisplayMode-Swift.hpp>
+@@ -47,6 +49,20 @@ namespace margelo::nitro::navigation::swift_bridge {
      return margelo::nitro::renderer::swift_bridge::get_std__shared_ptr_margelo__nitro__renderer__HybridGestureRecognizerSpec_(value);
    }
  
@@ -2615,8 +4012,43 @@ index 4627e3ff4b7685b7db623368f6d6ae55b92b5e15..580da11739b10773bf3172e5fc1e85d1
    std__shared_ptr_margelo__nitro__navigation__HybridNavigationScreenSpec_ create_std__shared_ptr_margelo__nitro__navigation__HybridNavigationScreenSpec_(void* NON_NULL pointer) {
      return std::make_shared<margelo::nitro::navigation::HybridNavigationScreenSpecSwift>(::NitroUINavigation::HybridNavigationScreenSpec_cxx::fromUnsafe(pointer));
    }
+@@ -152,6 +168,34 @@ namespace margelo::nitro::navigation::swift_bridge {
+     return margelo::nitro::renderer::swift_bridge::get_std__shared_ptr_margelo__nitro__renderer__HybridImageLoaderSpec_(value);
+   }
+ 
++  Result<void, margelo::nitro::navigation::swift_bridge::ResultTag> callSync_Callback_void___NitroUINavigation__BarItemPlacement_double_double(const Callback_void___NitroUINavigation__BarItemPlacement_double_double& callback, const void* NON_NULL param0, double param1, double param2) noexcept {
++    try {
++      callback.callSync(NitroModules::copySwiftValue<::NitroUINavigation::BarItemPlacement>(param0), param1, param2);
++      return Result<void, margelo::nitro::navigation::swift_bridge::ResultTag>::withValue();
++    } catch (...) {
++      return Result<void, margelo::nitro::navigation::swift_bridge::ResultTag>::withError(std::current_exception());
++    }
++  }
++
++  Promise<void> callAsync_Callback_void___NitroUINavigation__BarItemPlacement_double_double(const Callback_void___NitroUINavigation__BarItemPlacement_double_double& callback, const void* NON_NULL param0, double param1, double param2) {
++    return callback.callAsync(NitroModules::copySwiftValue<::NitroUINavigation::BarItemPlacement>(param0), param1, param2);
++  }
++
++  void callAndForget_Callback_void___NitroUINavigation__BarItemPlacement_double_double(const Callback_void___NitroUINavigation__BarItemPlacement_double_double& callback, const void* NON_NULL param0, double param1, double param2) {
++    callback.callAndForget(NitroModules::copySwiftValue<::NitroUINavigation::BarItemPlacement>(param0), param1, param2);
++  }
++
++  Callback_void___NitroUINavigation__BarItemPlacement_double_double create_Callback_void___NitroUINavigation__BarItemPlacement_double_double(std::function<Result<void, margelo::nitro::navigation::swift_bridge::ResultTag>(const void* NON_NULL param0, double param1, double param2)> closure) {
++    return Callback_void___NitroUINavigation__BarItemPlacement_double_double::make([closure = std::move(closure)](::NitroUINavigation::BarItemPlacement param0, double param1, double param2) -> void {
++      auto __result = borrowSwiftValue(param0, [&](const void* param0) {
++        return closure(param0, param1, param2);
++      });
++      if (__result.hasError()) [[unlikely]] {
++        std::rethrow_exception(__result.error());
++      }
++    });
++  }
++
+   std__shared_ptr_margelo__nitro__navigation__HybridNavigationSharedElementSpec_ create_std__shared_ptr_margelo__nitro__navigation__HybridNavigationSharedElementSpec_(void* NON_NULL pointer) {
+     return std::make_shared<margelo::nitro::navigation::HybridNavigationSharedElementSpecSwift>(::NitroUINavigation::HybridNavigationSharedElementSpec_cxx::fromUnsafe(pointer));
+   }
 diff --git a/nitrogen/generated/apple/NitroUINavigationAppleCxx/include/NitroUINavigationAppleCxx/NitroUINavigationAppleCxx.h b/nitrogen/generated/apple/NitroUINavigationAppleCxx/include/NitroUINavigationAppleCxx/NitroUINavigationAppleCxx.h
-index 324ffd73abfd7b069387d6042fab04bb209a6f69..ffaf93281848d35ae8187a7a2c4235b83692522a 100644
+index 324ffd73abfd7b069387d6042fab04bb209a6f69..7cde1888201e666fc1bc3bf97dbc052f1cd54ba9 100644
 --- a/nitrogen/generated/apple/NitroUINavigationAppleCxx/include/NitroUINavigationAppleCxx/NitroUINavigationAppleCxx.h
 +++ b/nitrogen/generated/apple/NitroUINavigationAppleCxx/include/NitroUINavigationAppleCxx/NitroUINavigationAppleCxx.h
 @@ -36,6 +36,10 @@ namespace NitroUIRenderer { class HybridGestureRecognizerSpec_cxx; }
@@ -2630,7 +4062,7 @@ index 324ffd73abfd7b069387d6042fab04bb209a6f69..ffaf93281848d35ae8187a7a2c4235b8
  // Forward declaration of `HybridNavigationScreenSpec_cxx` to properly resolve imports.
  namespace NitroUINavigation { class HybridNavigationScreenSpec_cxx; }
  // Forward declaration of `HybridViewControllerSpec_cxx` to properly resolve imports.
-@@ -57,6 +61,14 @@ namespace NitroUIRenderer { class HybridImageSpec_cxx; }
+@@ -57,6 +61,22 @@ namespace NitroUIRenderer { class HybridImageSpec_cxx; }
  namespace NitroUIRenderer { class HybridImageLoaderSpec_cxx; }
  // Forward declaration of `TabBarImage_cxx` to properly resolve imports.
  namespace NitroUINavigation { class TabBarImage_cxx; }
@@ -2640,12 +4072,20 @@ index 324ffd73abfd7b069387d6042fab04bb209a6f69..ffaf93281848d35ae8187a7a2c4235b8
 +namespace NitroUINavigation { class StatusBarAnimation; }
 +// Forward declaration of `ScreenOrientation` to properly resolve imports.
 +namespace NitroUINavigation { class ScreenOrientation; }
++// Forward declaration of `BarMenuEntry` to properly resolve imports.
++namespace NitroUINavigation { class BarMenuEntry; }
++// Forward declaration of `BarItem` to properly resolve imports.
++namespace NitroUINavigation { class BarItem; }
++// Forward declaration of `BarItemPlacement` to properly resolve imports.
++namespace NitroUINavigation { class BarItemPlacement; }
++// Forward declaration of `BarItemsState` to properly resolve imports.
++namespace NitroUINavigation { class BarItemsState; }
 +// Forward declaration of `SystemBarsState` to properly resolve imports.
 +namespace NitroUINavigation { class SystemBarsState; }
  // Forward declaration of `HybridNavigationSharedElementSpec_cxx` to properly resolve imports.
  namespace NitroUINavigation { class HybridNavigationSharedElementSpec_cxx; }
  // Forward declaration of `HybridNavigationSplitSpec_cxx` to properly resolve imports.
-@@ -79,6 +91,8 @@ namespace margelo::nitro::renderer { class HybridViewSpecSwift; }
+@@ -79,6 +99,8 @@ namespace margelo::nitro::renderer { class HybridViewSpecSwift; }
  namespace margelo::nitro::renderer { class HybridAnimatorSpecSwift; }
  // Forward declaration of `HybridGestureRecognizerSpecSwift` to properly resolve imports.
  namespace margelo::nitro::renderer { class HybridGestureRecognizerSpecSwift; }
@@ -2654,7 +4094,7 @@ index 324ffd73abfd7b069387d6042fab04bb209a6f69..ffaf93281848d35ae8187a7a2c4235b8
  // Forward declaration of `HybridNavigationScreenSpecSwift` to properly resolve imports.
  namespace margelo::nitro::navigation { class HybridNavigationScreenSpecSwift; }
  // Forward declaration of `HybridViewControllerSpecSwift` to properly resolve imports.
-@@ -119,6 +133,17 @@ namespace margelo::nitro::navigation::swift_bridge {
+@@ -119,6 +141,17 @@ namespace margelo::nitro::navigation::swift_bridge {
    }
    std__shared_ptr_margelo__nitro__renderer__HybridGestureRecognizerSpec_ create_std__shared_ptr_margelo__nitro__renderer__HybridGestureRecognizerSpec_(void* NON_NULL pointer);
    void* NON_NULL get_std__shared_ptr_margelo__nitro__renderer__HybridGestureRecognizerSpec_(const std::shared_ptr<HybridObject>& value);
@@ -2672,7 +4112,7 @@ index 324ffd73abfd7b069387d6042fab04bb209a6f69..ffaf93281848d35ae8187a7a2c4235b8
    using std__shared_ptr_margelo__nitro__navigation__HybridNavigationScreenSpec_ = std::shared_ptr<margelo::nitro::navigation::HybridNavigationScreenSpecSwift>;
    using std__weak_ptr_margelo__nitro__navigation__HybridNavigationScreenSpec_ = std::weak_ptr<margelo::nitro::navigation::HybridNavigationScreenSpecSwift>;
    inline std__weak_ptr_margelo__nitro__navigation__HybridNavigationScreenSpec_ weakify_std__shared_ptr_margelo__nitro__navigation__HybridNavigationScreenSpec_(const std__shared_ptr_margelo__nitro__navigation__HybridNavigationScreenSpec_& value) {
-@@ -135,8 +160,6 @@ namespace margelo::nitro::navigation::swift_bridge {
+@@ -135,8 +168,6 @@ namespace margelo::nitro::navigation::swift_bridge {
    std__shared_ptr_margelo__nitro__renderer__HybridViewControllerSpec_ create_std__shared_ptr_margelo__nitro__renderer__HybridViewControllerSpec_(void* NON_NULL pointer);
    void* NON_NULL get_std__shared_ptr_margelo__nitro__renderer__HybridViewControllerSpec_(const std::shared_ptr<HybridObject>& value);
    using Promise_void = Promise<void>;
@@ -2681,11 +4121,16 @@ index 324ffd73abfd7b069387d6042fab04bb209a6f69..ffaf93281848d35ae8187a7a2c4235b8
    using Result_void = Result<void, margelo::nitro::navigation::swift_bridge::ResultTag>;
    using Callback_void = Callback<void()>;
    Result<void, margelo::nitro::navigation::swift_bridge::ResultTag> callSync_Callback_void(const Callback_void& callback) noexcept;
-@@ -166,7 +189,6 @@ namespace margelo::nitro::navigation::swift_bridge {
+@@ -166,7 +197,11 @@ namespace margelo::nitro::navigation::swift_bridge {
    }
    std__shared_ptr_margelo__nitro__renderer__HybridImageLoaderSpec_ create_std__shared_ptr_margelo__nitro__renderer__HybridImageLoaderSpec_(void* NON_NULL pointer);
    void* NON_NULL get_std__shared_ptr_margelo__nitro__renderer__HybridImageLoaderSpec_(const std::shared_ptr<HybridObject>& value);
 -  using Result_void_ = Result<void*, margelo::nitro::navigation::swift_bridge::ResultTag>;
++  using Callback_void___NitroUINavigation__BarItemPlacement_double_double = Callback<void(::NitroUINavigation::BarItemPlacement, double, double)>;
++  Result<void, margelo::nitro::navigation::swift_bridge::ResultTag> callSync_Callback_void___NitroUINavigation__BarItemPlacement_double_double(const Callback_void___NitroUINavigation__BarItemPlacement_double_double& callback, const void* NON_NULL param0, double param1, double param2) noexcept;
++  Promise<void> callAsync_Callback_void___NitroUINavigation__BarItemPlacement_double_double(const Callback_void___NitroUINavigation__BarItemPlacement_double_double& callback, const void* NON_NULL param0, double param1, double param2);
++  void callAndForget_Callback_void___NitroUINavigation__BarItemPlacement_double_double(const Callback_void___NitroUINavigation__BarItemPlacement_double_double& callback, const void* NON_NULL param0, double param1, double param2);
++  Callback_void___NitroUINavigation__BarItemPlacement_double_double create_Callback_void___NitroUINavigation__BarItemPlacement_double_double(std::function<Result<void, margelo::nitro::navigation::swift_bridge::ResultTag>(const void* NON_NULL param0, double param1, double param2)> closure);
    using std__shared_ptr_margelo__nitro__navigation__HybridNavigationSharedElementSpec_ = std::shared_ptr<margelo::nitro::navigation::HybridNavigationSharedElementSpecSwift>;
    using std__weak_ptr_margelo__nitro__navigation__HybridNavigationSharedElementSpec_ = std::weak_ptr<margelo::nitro::navigation::HybridNavigationSharedElementSpecSwift>;
    inline std__weak_ptr_margelo__nitro__navigation__HybridNavigationSharedElementSpec_ weakify_std__shared_ptr_margelo__nitro__navigation__HybridNavigationSharedElementSpec_(const std__shared_ptr_margelo__nitro__navigation__HybridNavigationSharedElementSpec_& value) {
@@ -2709,6 +4154,181 @@ index aac2b332ea49538f467e15846c788a4fd78857cb..0bd003a28efc86d3d48e161141e10810
      HybridClassRegistry::registerHybridClass("navigation.NavigationScreen", HybridNavigationScreenSpecSwift::Class::get());
      HybridClassRegistry::registerHybridClass("navigation.NavigationSharedElement", HybridNavigationSharedElementSpecSwift::Class::get());
      HybridClassRegistry::registerHybridClass("navigation.NavigationSplit", HybridNavigationSplitSpecSwift::Class::get());
+diff --git a/nitrogen/generated/apple/c++/BarItem-Swift.cpp b/nitrogen/generated/apple/c++/BarItem-Swift.cpp
+new file mode 100644
+index 0000000000000000000000000000000000000000..552789a56ff6a02cfaf42caa4f9cea26e2359434
+--- /dev/null
++++ b/nitrogen/generated/apple/c++/BarItem-Swift.cpp
+@@ -0,0 +1,35 @@
++///
++/// BarItem-Swift.cpp
++/// This file was generated by nitrogen. DO NOT MODIFY THIS FILE.
++/// https://github.com/margelo/nitro
++/// Copyright © Marc Rousavy @ Margelo
++///
++
++#include <NitroUINavigation/private/BarItem-Swift.hpp>
++#include <NitroUINavigation/private/NitroUINavigation-Swift-Cxx-Umbrella.hpp>
++#include <NitroModules/PropNameIDCache.hpp>
++
++namespace margelo::nitro {
++
++  ::NitroUINavigation::BarItem JSIConverter<::NitroUINavigation::BarItem>::fromJSI(jsi::Runtime& runtime, const jsi::Value& value) {
++    auto object = value.asObject(runtime);
++    return ::NitroUINavigation::BarItem::init_cxx(JSIConverter<swift::String>::fromJSI(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "title"))), JSIConverter<swift::Optional<swift::String>>::fromJSI(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "icon"))), JSIConverter<swift::Optional<bool>>::fromJSI(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "disabled"))), JSIConverter<swift::Optional<swift::Array<::NitroUINavigation::BarMenuEntry>>>::fromJSI(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "menu"))));
++  }
++
++  jsi::Value JSIConverter<::NitroUINavigation::BarItem>::toJSI(jsi::Runtime& runtime, const ::NitroUINavigation::BarItem& value) {
++    jsi::Object object(runtime);
++    object.setProperty(runtime, PropNameIDCache::get(runtime, "title"), JSIConverter<swift::String>::toJSI(runtime, value.getTitle_cxx()));
++    object.setProperty(runtime, PropNameIDCache::get(runtime, "icon"), JSIConverter<swift::Optional<swift::String>>::toJSI(runtime, value.getIcon_cxx()));
++    object.setProperty(runtime, PropNameIDCache::get(runtime, "disabled"), JSIConverter<swift::Optional<bool>>::toJSI(runtime, value.getDisabled_cxx()));
++    object.setProperty(runtime, PropNameIDCache::get(runtime, "menu"), JSIConverter<swift::Optional<swift::Array<::NitroUINavigation::BarMenuEntry>>>::toJSI(runtime, value.getMenu_cxx()));
++    return object;
++  }
++
++  bool JSIConverter<::NitroUINavigation::BarItem>::canConvert(jsi::Runtime& runtime, const jsi::Value& value) {
++    if (!value.isObject()) return false;
++    auto object = value.getObject(runtime);
++    if (!isPlainObject(runtime, object)) return false;
++    return JSIConverter<swift::String>::canConvert(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "title"))) && JSIConverter<swift::Optional<swift::String>>::canConvert(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "icon"))) && JSIConverter<swift::Optional<bool>>::canConvert(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "disabled"))) && JSIConverter<swift::Optional<swift::Array<::NitroUINavigation::BarMenuEntry>>>::canConvert(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "menu")));
++  }
++
++} // namespace margelo::nitro
+diff --git a/nitrogen/generated/apple/c++/BarItemPlacement-Swift.cpp b/nitrogen/generated/apple/c++/BarItemPlacement-Swift.cpp
+new file mode 100644
+index 0000000000000000000000000000000000000000..2e74a0ef669478bf7434be7555212d11fd6aa7dd
+--- /dev/null
++++ b/nitrogen/generated/apple/c++/BarItemPlacement-Swift.cpp
+@@ -0,0 +1,46 @@
++///
++/// BarItemPlacement-Swift.cpp
++/// This file was generated by nitrogen. DO NOT MODIFY THIS FILE.
++/// https://github.com/margelo/nitro
++/// Copyright © Marc Rousavy @ Margelo
++///
++
++#include <NitroUINavigation/private/BarItemPlacement-Swift.hpp>
++#include <NitroUINavigation/private/NitroUINavigation-Swift-Cxx-Umbrella.hpp>
++#include <NitroModules/NitroDefines.hpp>
++#include <NitroModules/NitroHash.hpp>
++#include <NitroModules/NumberUtils.hpp>
++#include <NitroModules/JSIString.hpp>
++
++namespace margelo::nitro {
++
++  ::NitroUINavigation::BarItemPlacement JSIConverter<::NitroUINavigation::BarItemPlacement>::fromJSI(jsi::Runtime& runtime, const jsi::Value& value) {
++    const auto string = value.asString(runtime).utf8(runtime);
++    switch (hashString(string)) {
++      case hashString("header"): return ::NitroUINavigation::BarItemPlacement::fromRawValue(0);
++      case hashString("toolbar"): return ::NitroUINavigation::BarItemPlacement::fromRawValue(1);
++      default: [[unlikely]]
++        throw std::invalid_argument("Cannot convert \"" + string + "\" to enum BarItemPlacement - invalid value!");
++    }
++  }
++
++  jsi::Value JSIConverter<::NitroUINavigation::BarItemPlacement>::toJSI(jsi::Runtime& runtime, const ::NitroUINavigation::BarItemPlacement& value) {
++    switch (value.getRawValue()) {
++      case 0: return createJSIString<"header">(runtime);
++      case 1: return createJSIString<"toolbar">(runtime);
++      default: [[unlikely]]
++        throw std::invalid_argument("Cannot convert BarItemPlacement to JS - invalid value: " + std::to_string(value.getRawValue()) + "!");
++    }
++  }
++
++  bool JSIConverter<::NitroUINavigation::BarItemPlacement>::canConvert(jsi::Runtime& runtime, const jsi::Value& value) {
++    if (!value.isString()) return false;
++    const auto string = value.getString(runtime).utf8(runtime);
++    switch (hashString(string)) {
++      case hashString("header"): return true;
++      case hashString("toolbar"): return true;
++      default: return false;
++    }
++  }
++
++} // namespace margelo::nitro
+diff --git a/nitrogen/generated/apple/c++/BarItemsState-Swift.cpp b/nitrogen/generated/apple/c++/BarItemsState-Swift.cpp
+new file mode 100644
+index 0000000000000000000000000000000000000000..5fe595ee4863382d6d639e70c45d26fd2c1e9c4d
+--- /dev/null
++++ b/nitrogen/generated/apple/c++/BarItemsState-Swift.cpp
+@@ -0,0 +1,35 @@
++///
++/// BarItemsState-Swift.cpp
++/// This file was generated by nitrogen. DO NOT MODIFY THIS FILE.
++/// https://github.com/margelo/nitro
++/// Copyright © Marc Rousavy @ Margelo
++///
++
++#include <NitroUINavigation/private/BarItemsState-Swift.hpp>
++#include <NitroUINavigation/private/NitroUINavigation-Swift-Cxx-Umbrella.hpp>
++#include <NitroModules/PropNameIDCache.hpp>
++
++namespace margelo::nitro {
++
++  ::NitroUINavigation::BarItemsState JSIConverter<::NitroUINavigation::BarItemsState>::fromJSI(jsi::Runtime& runtime, const jsi::Value& value) {
++    auto object = value.asObject(runtime);
++    return ::NitroUINavigation::BarItemsState::init_cxx(JSIConverter<swift::Array<swift::String>>::fromJSI(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "headerRight"))), JSIConverter<double>::fromJSI(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "headerOverflow"))), JSIConverter<bool>::fromJSI(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "toolbarShown"))), JSIConverter<swift::Array<swift::String>>::fromJSI(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "toolbar"))));
++  }
++
++  jsi::Value JSIConverter<::NitroUINavigation::BarItemsState>::toJSI(jsi::Runtime& runtime, const ::NitroUINavigation::BarItemsState& value) {
++    jsi::Object object(runtime);
++    object.setProperty(runtime, PropNameIDCache::get(runtime, "headerRight"), JSIConverter<swift::Array<swift::String>>::toJSI(runtime, value.getHeaderRight_cxx()));
++    object.setProperty(runtime, PropNameIDCache::get(runtime, "headerOverflow"), JSIConverter<double>::toJSI(runtime, value.getHeaderOverflow_cxx()));
++    object.setProperty(runtime, PropNameIDCache::get(runtime, "toolbarShown"), JSIConverter<bool>::toJSI(runtime, value.getToolbarShown_cxx()));
++    object.setProperty(runtime, PropNameIDCache::get(runtime, "toolbar"), JSIConverter<swift::Array<swift::String>>::toJSI(runtime, value.getToolbar_cxx()));
++    return object;
++  }
++
++  bool JSIConverter<::NitroUINavigation::BarItemsState>::canConvert(jsi::Runtime& runtime, const jsi::Value& value) {
++    if (!value.isObject()) return false;
++    auto object = value.getObject(runtime);
++    if (!isPlainObject(runtime, object)) return false;
++    return JSIConverter<swift::Array<swift::String>>::canConvert(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "headerRight"))) && JSIConverter<double>::canConvert(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "headerOverflow"))) && JSIConverter<bool>::canConvert(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "toolbarShown"))) && JSIConverter<swift::Array<swift::String>>::canConvert(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "toolbar")));
++  }
++
++} // namespace margelo::nitro
+diff --git a/nitrogen/generated/apple/c++/BarMenuEntry-Swift.cpp b/nitrogen/generated/apple/c++/BarMenuEntry-Swift.cpp
+new file mode 100644
+index 0000000000000000000000000000000000000000..c15135f3aa17be73a9f3e2c360c9d17d776fb58a
+--- /dev/null
++++ b/nitrogen/generated/apple/c++/BarMenuEntry-Swift.cpp
+@@ -0,0 +1,35 @@
++///
++/// BarMenuEntry-Swift.cpp
++/// This file was generated by nitrogen. DO NOT MODIFY THIS FILE.
++/// https://github.com/margelo/nitro
++/// Copyright © Marc Rousavy @ Margelo
++///
++
++#include <NitroUINavigation/private/BarMenuEntry-Swift.hpp>
++#include <NitroUINavigation/private/NitroUINavigation-Swift-Cxx-Umbrella.hpp>
++#include <NitroModules/PropNameIDCache.hpp>
++
++namespace margelo::nitro {
++
++  ::NitroUINavigation::BarMenuEntry JSIConverter<::NitroUINavigation::BarMenuEntry>::fromJSI(jsi::Runtime& runtime, const jsi::Value& value) {
++    auto object = value.asObject(runtime);
++    return ::NitroUINavigation::BarMenuEntry::init_cxx(JSIConverter<swift::String>::fromJSI(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "title"))), JSIConverter<swift::Optional<swift::String>>::fromJSI(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "icon"))), JSIConverter<swift::Optional<bool>>::fromJSI(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "destructive"))), JSIConverter<swift::Optional<bool>>::fromJSI(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "disabled"))));
++  }
++
++  jsi::Value JSIConverter<::NitroUINavigation::BarMenuEntry>::toJSI(jsi::Runtime& runtime, const ::NitroUINavigation::BarMenuEntry& value) {
++    jsi::Object object(runtime);
++    object.setProperty(runtime, PropNameIDCache::get(runtime, "title"), JSIConverter<swift::String>::toJSI(runtime, value.getTitle_cxx()));
++    object.setProperty(runtime, PropNameIDCache::get(runtime, "icon"), JSIConverter<swift::Optional<swift::String>>::toJSI(runtime, value.getIcon_cxx()));
++    object.setProperty(runtime, PropNameIDCache::get(runtime, "destructive"), JSIConverter<swift::Optional<bool>>::toJSI(runtime, value.getDestructive_cxx()));
++    object.setProperty(runtime, PropNameIDCache::get(runtime, "disabled"), JSIConverter<swift::Optional<bool>>::toJSI(runtime, value.getDisabled_cxx()));
++    return object;
++  }
++
++  bool JSIConverter<::NitroUINavigation::BarMenuEntry>::canConvert(jsi::Runtime& runtime, const jsi::Value& value) {
++    if (!value.isObject()) return false;
++    auto object = value.getObject(runtime);
++    if (!isPlainObject(runtime, object)) return false;
++    return JSIConverter<swift::String>::canConvert(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "title"))) && JSIConverter<swift::Optional<swift::String>>::canConvert(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "icon"))) && JSIConverter<swift::Optional<bool>>::canConvert(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "destructive"))) && JSIConverter<swift::Optional<bool>>::canConvert(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "disabled")));
++  }
++
++} // namespace margelo::nitro
 diff --git a/nitrogen/generated/apple/c++/HeaderItemPlacement-Swift.cpp b/nitrogen/generated/apple/c++/HeaderItemPlacement-Swift.cpp
 new file mode 100644
 index 0000000000000000000000000000000000000000..33ba6dee6edb961d3370dffd3b5bf3d00844a40f
@@ -2854,7 +4474,7 @@ index 0000000000000000000000000000000000000000..afbde67de98906fbf5b1349b85443b51
 +
 +} // namespace margelo::nitro
 diff --git a/nitrogen/generated/apple/c++/HybridNavigationScreenSpecSwift.cpp b/nitrogen/generated/apple/c++/HybridNavigationScreenSpecSwift.cpp
-index 0bdd7ac5ac87de624d23139b6a7d1eba59ae2076..65760a0af9d0b7e96f7ef0e4115e1e0e75ba3cbc 100644
+index 0bdd7ac5ac87de624d23139b6a7d1eba59ae2076..65121164a6ed9541553cfab6ce1a9a75b3bfcf15 100644
 --- a/nitrogen/generated/apple/c++/HybridNavigationScreenSpecSwift.cpp
 +++ b/nitrogen/generated/apple/c++/HybridNavigationScreenSpecSwift.cpp
 @@ -46,6 +46,22 @@ namespace margelo::nitro::navigation {
@@ -2919,11 +4539,52 @@ index 0bdd7ac5ac87de624d23139b6a7d1eba59ae2076..65760a0af9d0b7e96f7ef0e4115e1e0e
    swift::Optional<swift::Array<double>> HybridNavigationScreenSpecSwift::getSheetAllowedDetents() {
      return _swiftPart.getSheetAllowedDetents();
    }
-@@ -146,12 +194,26 @@ namespace margelo::nitro::navigation {
+@@ -134,6 +182,30 @@ namespace margelo::nitro::navigation {
+     return _swiftPart.setSheetCornerRadius(sheetCornerRadius);
+   }
+ 
++  swift::Optional<swift::Array<::NitroUINavigation::BarItem>> HybridNavigationScreenSpecSwift::getHeaderRightBarItems() {
++    return _swiftPart.getHeaderRightBarItems();
++  }
++
++  void HybridNavigationScreenSpecSwift::setHeaderRightBarItems(const swift::Optional<swift::Array<::NitroUINavigation::BarItem>>& headerRightBarItems) {
++    return _swiftPart.setHeaderRightBarItems(headerRightBarItems);
++  }
++
++  swift::Optional<swift::Array<::NitroUINavigation::BarItem>> HybridNavigationScreenSpecSwift::getToolbarItems() {
++    return _swiftPart.getToolbarItems();
++  }
++
++  void HybridNavigationScreenSpecSwift::setToolbarItems(const swift::Optional<swift::Array<::NitroUINavigation::BarItem>>& toolbarItems) {
++    return _swiftPart.setToolbarItems(toolbarItems);
++  }
++
++  swift::Optional<Callback<void(::NitroUINavigation::BarItemPlacement, double, double)>> HybridNavigationScreenSpecSwift::getOnBarItemPress() {
++    return _swiftPart.getOnBarItemPress();
++  }
++
++  void HybridNavigationScreenSpecSwift::setOnBarItemPress(const swift::Optional<Callback<void(::NitroUINavigation::BarItemPlacement, double, double)>>& onBarItemPress) {
++    return _swiftPart.setOnBarItemPress(onBarItemPress);
++  }
++
+   // Methods
+ 
+   // Constructor
+@@ -146,12 +218,36 @@ namespace margelo::nitro::navigation {
      return ::NitroUINavigation::HybridNavigationScreenSpec_cxx::fromUnsafe(__result.value());
    }
  
 +  // Static methods
++
++  ::NitroUINavigation::BarItemsState HybridNavigationScreenSpecSwift::barItemsState() {
++    auto __result = receiveSwiftResult<::NitroUINavigation::BarItemsState>([&](const void* __onResult) {
++      return ::NitroUINavigation::HybridNavigationScreenSpec_cxx::barItemsState(__onResult);
++    });
++    if (__result.hasError()) [[unlikely]] {
++      std::rethrow_exception(__result.error());
++    }
++    return std::move(__result.value());
++  }
 +
 +  ::NitroUINavigation::SystemBarsState HybridNavigationScreenSpecSwift::systemBarsState() {
 +    auto __result = receiveSwiftResult<::NitroUINavigation::SystemBarsState>([&](const void* __onResult) {
@@ -2946,7 +4607,7 @@ index 0bdd7ac5ac87de624d23139b6a7d1eba59ae2076..65760a0af9d0b7e96f7ef0e4115e1e0e
        clazz.registerHybridProperty("androidBackTransition", &HybridNavigationScreenSpecSwift::getAndroidBackTransition, &HybridNavigationScreenSpecSwift::setAndroidBackTransition);
        clazz.registerHybridProperty("title", &HybridNavigationScreenSpecSwift::getTitle, &HybridNavigationScreenSpecSwift::setTitle);
        clazz.registerHybridProperty("headerTintColor", &HybridNavigationScreenSpecSwift::getHeaderTintColor, &HybridNavigationScreenSpecSwift::setHeaderTintColor);
-@@ -159,11 +221,16 @@ namespace margelo::nitro::navigation {
+@@ -159,11 +255,20 @@ namespace margelo::nitro::navigation {
        clazz.registerHybridProperty("tabBarImage", &HybridNavigationScreenSpecSwift::getTabBarImage, &HybridNavigationScreenSpecSwift::setTabBarImage);
        clazz.registerHybridProperty("tabBarSFSymbol", &HybridNavigationScreenSpecSwift::getTabBarSFSymbol, &HybridNavigationScreenSpecSwift::setTabBarSFSymbol);
        clazz.registerHybridProperty("tabBarBadge", &HybridNavigationScreenSpecSwift::getTabBarBadge, &HybridNavigationScreenSpecSwift::setTabBarBadge);
@@ -2958,7 +4619,11 @@ index 0bdd7ac5ac87de624d23139b6a7d1eba59ae2076..65760a0af9d0b7e96f7ef0e4115e1e0e
        clazz.registerHybridProperty("sheetInitialDetentIndex", &HybridNavigationScreenSpecSwift::getSheetInitialDetentIndex, &HybridNavigationScreenSpecSwift::setSheetInitialDetentIndex);
        clazz.registerHybridProperty("sheetGrabberVisible", &HybridNavigationScreenSpecSwift::getSheetGrabberVisible, &HybridNavigationScreenSpecSwift::setSheetGrabberVisible);
        clazz.registerHybridProperty("sheetCornerRadius", &HybridNavigationScreenSpecSwift::getSheetCornerRadius, &HybridNavigationScreenSpecSwift::setSheetCornerRadius);
++      clazz.registerHybridProperty("headerRightBarItems", &HybridNavigationScreenSpecSwift::getHeaderRightBarItems, &HybridNavigationScreenSpecSwift::setHeaderRightBarItems);
++      clazz.registerHybridProperty("toolbarItems", &HybridNavigationScreenSpecSwift::getToolbarItems, &HybridNavigationScreenSpecSwift::setToolbarItems);
++      clazz.registerHybridProperty("onBarItemPress", &HybridNavigationScreenSpecSwift::getOnBarItemPress, &HybridNavigationScreenSpecSwift::setOnBarItemPress);
        clazz.registerHybridConstructor(&HybridNavigationScreenSpecSwift::constructor);
++      clazz.registerStaticHybridMethod("barItemsState", &HybridNavigationScreenSpecSwift::barItemsState);
 +      clazz.registerStaticHybridMethod("systemBarsState", &HybridNavigationScreenSpecSwift::systemBarsState);
      });
      return hybridClass;
@@ -3186,6 +4851,122 @@ index 0000000000000000000000000000000000000000..4ca8aee1dd1b87da00a78020bbde2fb5
 +  }
 +
 +} // namespace margelo::nitro
+diff --git a/nitrogen/generated/apple/c++/include/NitroUINavigation/private/BarItem-Swift.hpp b/nitrogen/generated/apple/c++/include/NitroUINavigation/private/BarItem-Swift.hpp
+new file mode 100644
+index 0000000000000000000000000000000000000000..0de1fb91ab162a959d0b12cd97f0a1b03c4444ee
+--- /dev/null
++++ b/nitrogen/generated/apple/c++/include/NitroUINavigation/private/BarItem-Swift.hpp
+@@ -0,0 +1,23 @@
++///
++/// BarItem-Swift.hpp
++/// This file was generated by nitrogen. DO NOT MODIFY THIS FILE.
++/// https://github.com/margelo/nitro
++/// Copyright © Marc Rousavy @ Margelo
++///
++
++#pragma once
++
++#include <NitroModules/JSIConverter.hpp>
++// Forward declaration of `BarItem` to properly resolve imports.
++namespace NitroUINavigation { class BarItem; }
++
++namespace margelo::nitro {
++
++  template <>
++  struct JSIConverter<::NitroUINavigation::BarItem> {
++    static ::NitroUINavigation::BarItem fromJSI(jsi::Runtime& runtime, const jsi::Value& value);
++    static jsi::Value toJSI(jsi::Runtime& runtime, const ::NitroUINavigation::BarItem& value);
++    static bool canConvert(jsi::Runtime& runtime, const jsi::Value& value);
++  };
++
++} // namespace margelo::nitro
+diff --git a/nitrogen/generated/apple/c++/include/NitroUINavigation/private/BarItemPlacement-Swift.hpp b/nitrogen/generated/apple/c++/include/NitroUINavigation/private/BarItemPlacement-Swift.hpp
+new file mode 100644
+index 0000000000000000000000000000000000000000..6a09efb18062eabdbdd50594a1081a5841027481
+--- /dev/null
++++ b/nitrogen/generated/apple/c++/include/NitroUINavigation/private/BarItemPlacement-Swift.hpp
+@@ -0,0 +1,23 @@
++///
++/// BarItemPlacement-Swift.hpp
++/// This file was generated by nitrogen. DO NOT MODIFY THIS FILE.
++/// https://github.com/margelo/nitro
++/// Copyright © Marc Rousavy @ Margelo
++///
++
++#pragma once
++
++#include <NitroModules/JSIConverter.hpp>
++// Forward declaration of `BarItemPlacement` to properly resolve imports.
++namespace NitroUINavigation { class BarItemPlacement; }
++
++namespace margelo::nitro {
++
++  template <>
++  struct JSIConverter<::NitroUINavigation::BarItemPlacement> {
++    static ::NitroUINavigation::BarItemPlacement fromJSI(jsi::Runtime& runtime, const jsi::Value& value);
++    static jsi::Value toJSI(jsi::Runtime& runtime, const ::NitroUINavigation::BarItemPlacement& value);
++    static bool canConvert(jsi::Runtime& runtime, const jsi::Value& value);
++  };
++
++} // namespace margelo::nitro
+diff --git a/nitrogen/generated/apple/c++/include/NitroUINavigation/private/BarItemsState-Swift.hpp b/nitrogen/generated/apple/c++/include/NitroUINavigation/private/BarItemsState-Swift.hpp
+new file mode 100644
+index 0000000000000000000000000000000000000000..423bf0d431b1842da022970a9fc9fdcc520e115c
+--- /dev/null
++++ b/nitrogen/generated/apple/c++/include/NitroUINavigation/private/BarItemsState-Swift.hpp
+@@ -0,0 +1,23 @@
++///
++/// BarItemsState-Swift.hpp
++/// This file was generated by nitrogen. DO NOT MODIFY THIS FILE.
++/// https://github.com/margelo/nitro
++/// Copyright © Marc Rousavy @ Margelo
++///
++
++#pragma once
++
++#include <NitroModules/JSIConverter.hpp>
++// Forward declaration of `BarItemsState` to properly resolve imports.
++namespace NitroUINavigation { class BarItemsState; }
++
++namespace margelo::nitro {
++
++  template <>
++  struct JSIConverter<::NitroUINavigation::BarItemsState> {
++    static ::NitroUINavigation::BarItemsState fromJSI(jsi::Runtime& runtime, const jsi::Value& value);
++    static jsi::Value toJSI(jsi::Runtime& runtime, const ::NitroUINavigation::BarItemsState& value);
++    static bool canConvert(jsi::Runtime& runtime, const jsi::Value& value);
++  };
++
++} // namespace margelo::nitro
+diff --git a/nitrogen/generated/apple/c++/include/NitroUINavigation/private/BarMenuEntry-Swift.hpp b/nitrogen/generated/apple/c++/include/NitroUINavigation/private/BarMenuEntry-Swift.hpp
+new file mode 100644
+index 0000000000000000000000000000000000000000..db7afd795e0aff520dc6fb56279217ce05d361a0
+--- /dev/null
++++ b/nitrogen/generated/apple/c++/include/NitroUINavigation/private/BarMenuEntry-Swift.hpp
+@@ -0,0 +1,23 @@
++///
++/// BarMenuEntry-Swift.hpp
++/// This file was generated by nitrogen. DO NOT MODIFY THIS FILE.
++/// https://github.com/margelo/nitro
++/// Copyright © Marc Rousavy @ Margelo
++///
++
++#pragma once
++
++#include <NitroModules/JSIConverter.hpp>
++// Forward declaration of `BarMenuEntry` to properly resolve imports.
++namespace NitroUINavigation { class BarMenuEntry; }
++
++namespace margelo::nitro {
++
++  template <>
++  struct JSIConverter<::NitroUINavigation::BarMenuEntry> {
++    static ::NitroUINavigation::BarMenuEntry fromJSI(jsi::Runtime& runtime, const jsi::Value& value);
++    static jsi::Value toJSI(jsi::Runtime& runtime, const ::NitroUINavigation::BarMenuEntry& value);
++    static bool canConvert(jsi::Runtime& runtime, const jsi::Value& value);
++  };
++
++} // namespace margelo::nitro
 diff --git a/nitrogen/generated/apple/c++/include/NitroUINavigation/private/HeaderItemPlacement-Swift.hpp b/nitrogen/generated/apple/c++/include/NitroUINavigation/private/HeaderItemPlacement-Swift.hpp
 new file mode 100644
 index 0000000000000000000000000000000000000000..f9c615272aa91b9a6e1a069ad78696c498673a0d
@@ -3325,7 +5106,7 @@ index 0000000000000000000000000000000000000000..e5264aefe36c581128bb8747cb55a863
 +
 +} // namespace margelo::nitro
 diff --git a/nitrogen/generated/apple/c++/include/NitroUINavigation/private/HybridNavigationScreenSpecSwift.hpp b/nitrogen/generated/apple/c++/include/NitroUINavigation/private/HybridNavigationScreenSpecSwift.hpp
-index 5f3938c2e47f6bd5e05d0559831450cdae9cdc3c..948f5d6822f1c5040b551fd5f67534ba7e6e931a 100644
+index 5f3938c2e47f6bd5e05d0559831450cdae9cdc3c..7d10a03568e8807b4217b4e009a9a13658701fd5 100644
 --- a/nitrogen/generated/apple/c++/include/NitroUINavigation/private/HybridNavigationScreenSpecSwift.hpp
 +++ b/nitrogen/generated/apple/c++/include/NitroUINavigation/private/HybridNavigationScreenSpecSwift.hpp
 @@ -63,6 +63,10 @@ namespace margelo::nitro::navigation {
@@ -3354,20 +5135,38 @@ index 5f3938c2e47f6bd5e05d0559831450cdae9cdc3c..948f5d6822f1c5040b551fd5f67534ba
      swift::Optional<swift::Array<double>> getSheetAllowedDetents();
      void setSheetAllowedDetents(const swift::Optional<swift::Array<double>>& sheetAllowedDetents);
      swift::Optional<double> getSheetInitialDetentIndex();
-@@ -88,6 +100,8 @@ namespace margelo::nitro::navigation {
+@@ -85,9 +97,18 @@ namespace margelo::nitro::navigation {
+     void setSheetGrabberVisible(const swift::Optional<bool>& sheetGrabberVisible);
+     swift::Optional<double> getSheetCornerRadius();
+     void setSheetCornerRadius(const swift::Optional<double>& sheetCornerRadius);
++    swift::Optional<swift::Array<::NitroUINavigation::BarItem>> getHeaderRightBarItems();
++    void setHeaderRightBarItems(const swift::Optional<swift::Array<::NitroUINavigation::BarItem>>& headerRightBarItems);
++    swift::Optional<swift::Array<::NitroUINavigation::BarItem>> getToolbarItems();
++    void setToolbarItems(const swift::Optional<swift::Array<::NitroUINavigation::BarItem>>& toolbarItems);
++    swift::Optional<Callback<void(::NitroUINavigation::BarItemPlacement, double, double)>> getOnBarItemPress();
++    void setOnBarItemPress(const swift::Optional<Callback<void(::NitroUINavigation::BarItemPlacement, double, double)>>& onBarItemPress);
      // Methods
      // Constructor
      static ::NitroUINavigation::HybridNavigationScreenSpec_cxx constructor();
 +    // Static methods
++    static ::NitroUINavigation::BarItemsState barItemsState();
 +    static ::NitroUINavigation::SystemBarsState systemBarsState();
  
    protected:
      const std::shared_ptr<const HybridClass>& getHybridClass() override {
 diff --git a/nitrogen/generated/apple/c++/include/NitroUINavigation/private/NitroUINavigation-Swift-Cxx-Umbrella.hpp b/nitrogen/generated/apple/c++/include/NitroUINavigation/private/NitroUINavigation-Swift-Cxx-Umbrella.hpp
-index c3199d78e5d343ff3c21ce849b167f55cf2a4940..6d77e7b77de651764072ed64da0f3202c7c09724 100644
+index c3199d78e5d343ff3c21ce849b167f55cf2a4940..3ecf9f650846c687379e65c7750e8fee4639d7b4 100644
 --- a/nitrogen/generated/apple/c++/include/NitroUINavigation/private/NitroUINavigation-Swift-Cxx-Umbrella.hpp
 +++ b/nitrogen/generated/apple/c++/include/NitroUINavigation/private/NitroUINavigation-Swift-Cxx-Umbrella.hpp
-@@ -48,6 +48,8 @@
+@@ -14,6 +14,7 @@
+ #pragma clang diagnostic ignored "-Wdollar-in-identifier-extension"
+ #pragma redefine_extname $sSo7margeloO5nitroO00149Callback__cxxLRef__cxxConstNitroUINavigationAndroidBackTransitionInputNitroUINavigationAndroidBackTransitionFrame_kbBFCcaIHfaEpubGFaGcCbxIjlakABaadAcVMa _nitro_NitroUINavigation_metadata_Callback___NitroUINavigation__AndroidBackTransitionFrame___NitroUINavigation__AndroidBackTransitionInput
+ #pragma redefine_extname $sSo7margeloO5nitroO0031CallbackVoid_dCJJcaCjargEexqtbgVMa _nitro_NitroUINavigation_metadata_Callback_void
++#pragma redefine_extname $sSo7margeloO5nitroO0089CallbackNitroUINavigationBarItemPlacementCDoubleCDoubleVoid_AyHByhahaFHbaJigEpiEfIaFBgCfgVMa _nitro_NitroUINavigation_metadata_Callback_void___NitroUINavigation__BarItemPlacement_double_double
+ #pragma clang diagnostic pop
+ // Private C++ implementation includes. Never import this umbrella from Swift.
+ // Include Swift defined types. They define swift::Optional and swift::Array,
+@@ -48,6 +49,8 @@
  #include <NitroUIRenderer/private/AnimationCurve-Swift.hpp>
  #include <NitroModules/Callback.hpp>
  #include <NitroModules/Result.hpp>
@@ -3376,13 +5175,17 @@ index c3199d78e5d343ff3c21ce849b167f55cf2a4940..6d77e7b77de651764072ed64da0f3202
  #include <NitroUINavigation/private/HybridNavigationScreenSpec_cxx-Swift.hpp>
  #include <NitroUIRenderer/private/HybridViewControllerSpec_cxx-Swift.hpp>
  #include <NitroUINavigation/private/ScreenPresentation-Swift.hpp>
-@@ -60,6 +62,10 @@
+@@ -60,6 +63,14 @@
  #include <NitroUIRenderer/private/HybridImageSpec_cxx-Swift.hpp>
  #include <NitroUIRenderer/private/HybridImageLoaderSpec_cxx-Swift.hpp>
  #include <NitroUINavigation/private/TabBarImage-Swift.hpp>
 +#include <NitroUINavigation/private/StatusBarStyle-Swift.hpp>
 +#include <NitroUINavigation/private/StatusBarAnimation-Swift.hpp>
 +#include <NitroUINavigation/private/ScreenOrientation-Swift.hpp>
++#include <NitroUINavigation/private/BarMenuEntry-Swift.hpp>
++#include <NitroUINavigation/private/BarItem-Swift.hpp>
++#include <NitroUINavigation/private/BarItemPlacement-Swift.hpp>
++#include <NitroUINavigation/private/BarItemsState-Swift.hpp>
 +#include <NitroUINavigation/private/SystemBarsState-Swift.hpp>
  #include <NitroUINavigation/private/HybridNavigationSharedElementSpec_cxx-Swift.hpp>
  #include <NitroUINavigation/private/HybridNavigationSplitSpec_cxx-Swift.hpp>
@@ -3503,6 +5306,303 @@ index 0000000000000000000000000000000000000000..fb720faf37254623f5133be1e069f68b
 +  };
 +
 +} // namespace margelo::nitro
+diff --git a/nitrogen/generated/apple/swift/BarItem.swift b/nitrogen/generated/apple/swift/BarItem.swift
+new file mode 100644
+index 0000000000000000000000000000000000000000..ac6e9ae6490b1b39c0c91abfafd49077f16ea135
+--- /dev/null
++++ b/nitrogen/generated/apple/swift/BarItem.swift
+@@ -0,0 +1,49 @@
++///
++/// BarItem.swift
++/// This file was generated by nitrogen. DO NOT MODIFY THIS FILE.
++/// https://github.com/margelo/nitro
++/// Copyright © Marc Rousavy @ Margelo
++///
++
++internal import NitroModules
++internal import CxxStdlib
++
++@_expose(Cxx)
++public struct BarItem: Equatable, Hashable, Sendable {
++  public let title: String
++  public let icon: String?
++  public let disabled: Bool?
++  public let menu: [BarMenuEntry]?
++
++  public init(title: String, icon: String?, disabled: Bool?, menu: [BarMenuEntry]?) {
++    self.title = title
++    self.icon = icon
++    self.disabled = disabled
++    self.menu = menu
++  }
++
++  @_spi(NitroCxx)
++  public static func init_cxx(_ title: String, _ icon: String?, _ disabled: Bool?, _ menu: [BarMenuEntry]?) -> Self {
++    return Self(title: title, icon: icon, disabled: disabled, menu: menu)
++  }
++
++  @_spi(NitroCxx)
++  public borrowing func getTitle_cxx() -> String {
++    return self.title
++  }
++
++  @_spi(NitroCxx)
++  public borrowing func getIcon_cxx() -> String? {
++    return self.icon
++  }
++
++  @_spi(NitroCxx)
++  public borrowing func getDisabled_cxx() -> Bool? {
++    return self.disabled
++  }
++
++  @_spi(NitroCxx)
++  public borrowing func getMenu_cxx() -> [BarMenuEntry]? {
++    return self.menu
++  }
++}
+diff --git a/nitrogen/generated/apple/swift/BarItemPlacement.swift b/nitrogen/generated/apple/swift/BarItemPlacement.swift
+new file mode 100644
+index 0000000000000000000000000000000000000000..a2a7d1154b69c7bec513dfe2bad38686a1631dcf
+--- /dev/null
++++ b/nitrogen/generated/apple/swift/BarItemPlacement.swift
+@@ -0,0 +1,54 @@
++///
++/// BarItemPlacement.swift
++/// This file was generated by nitrogen. DO NOT MODIFY THIS FILE.
++/// https://github.com/margelo/nitro
++/// Copyright © Marc Rousavy @ Margelo
++///
++
++
++
++/**
++ * Represents the JS union `BarItemPlacement`.
++ */
++@_expose(Cxx)
++public enum BarItemPlacement: Int32, CaseIterable, Sendable, CustomStringConvertible {
++  case `header` = 0
++  case `toolbar` = 1
++
++  public static func fromRawValue(_ value: Int32) -> Self {
++    return Self(rawValue: value)!
++  }
++}
++
++public extension BarItemPlacement {
++  /**
++   * Get a BarItemPlacement for the given String value, or
++   * return `nil` if the given value was invalid/unknown.
++   */
++  init?(fromString string: String) {
++    switch string {
++      case "header":
++        self = .header
++      case "toolbar":
++        self = .toolbar
++      default:
++        return nil
++    }
++  }
++
++  /**
++   * Get the String value this BarItemPlacement represents.
++   */
++  var stringValue: String {
++    switch self {
++      case .header:
++        return "header"
++      case .toolbar:
++        return "toolbar"
++    }
++  }
++
++  var description: String {
++    return stringValue
++  }
++}
+diff --git a/nitrogen/generated/apple/swift/BarItemsState.swift b/nitrogen/generated/apple/swift/BarItemsState.swift
+new file mode 100644
+index 0000000000000000000000000000000000000000..8fbfbb6e2bc41ef62d7de172a1c8b20c6a7519a6
+--- /dev/null
++++ b/nitrogen/generated/apple/swift/BarItemsState.swift
+@@ -0,0 +1,49 @@
++///
++/// BarItemsState.swift
++/// This file was generated by nitrogen. DO NOT MODIFY THIS FILE.
++/// https://github.com/margelo/nitro
++/// Copyright © Marc Rousavy @ Margelo
++///
++
++internal import NitroModules
++internal import CxxStdlib
++
++@_expose(Cxx)
++public struct BarItemsState: Equatable, Hashable, Sendable {
++  public let headerRight: [String]
++  public let headerOverflow: Double
++  public let toolbarShown: Bool
++  public let toolbar: [String]
++
++  public init(headerRight: [String], headerOverflow: Double, toolbarShown: Bool, toolbar: [String]) {
++    self.headerRight = headerRight
++    self.headerOverflow = headerOverflow
++    self.toolbarShown = toolbarShown
++    self.toolbar = toolbar
++  }
++
++  @_spi(NitroCxx)
++  public static func init_cxx(_ headerRight: [String], _ headerOverflow: Double, _ toolbarShown: Bool, _ toolbar: [String]) -> Self {
++    return Self(headerRight: headerRight, headerOverflow: headerOverflow, toolbarShown: toolbarShown, toolbar: toolbar)
++  }
++
++  @_spi(NitroCxx)
++  public borrowing func getHeaderRight_cxx() -> [String] {
++    return self.headerRight
++  }
++
++  @_spi(NitroCxx)
++  public borrowing func getHeaderOverflow_cxx() -> Double {
++    return self.headerOverflow
++  }
++
++  @_spi(NitroCxx)
++  public borrowing func getToolbarShown_cxx() -> Bool {
++    return self.toolbarShown
++  }
++
++  @_spi(NitroCxx)
++  public borrowing func getToolbar_cxx() -> [String] {
++    return self.toolbar
++  }
++}
+diff --git a/nitrogen/generated/apple/swift/BarMenuEntry.swift b/nitrogen/generated/apple/swift/BarMenuEntry.swift
+new file mode 100644
+index 0000000000000000000000000000000000000000..98698765d451a49a3f535de086b3c04279d1d0eb
+--- /dev/null
++++ b/nitrogen/generated/apple/swift/BarMenuEntry.swift
+@@ -0,0 +1,49 @@
++///
++/// BarMenuEntry.swift
++/// This file was generated by nitrogen. DO NOT MODIFY THIS FILE.
++/// https://github.com/margelo/nitro
++/// Copyright © Marc Rousavy @ Margelo
++///
++
++internal import NitroModules
++internal import CxxStdlib
++
++@_expose(Cxx)
++public struct BarMenuEntry: Equatable, Hashable, Sendable {
++  public let title: String
++  public let icon: String?
++  public let destructive: Bool?
++  public let disabled: Bool?
++
++  public init(title: String, icon: String?, destructive: Bool?, disabled: Bool?) {
++    self.title = title
++    self.icon = icon
++    self.destructive = destructive
++    self.disabled = disabled
++  }
++
++  @_spi(NitroCxx)
++  public static func init_cxx(_ title: String, _ icon: String?, _ destructive: Bool?, _ disabled: Bool?) -> Self {
++    return Self(title: title, icon: icon, destructive: destructive, disabled: disabled)
++  }
++
++  @_spi(NitroCxx)
++  public borrowing func getTitle_cxx() -> String {
++    return self.title
++  }
++
++  @_spi(NitroCxx)
++  public borrowing func getIcon_cxx() -> String? {
++    return self.icon
++  }
++
++  @_spi(NitroCxx)
++  public borrowing func getDestructive_cxx() -> Bool? {
++    return self.destructive
++  }
++
++  @_spi(NitroCxx)
++  public borrowing func getDisabled_cxx() -> Bool? {
++    return self.disabled
++  }
++}
+diff --git a/nitrogen/generated/apple/swift/Callback_void___NitroUINavigation__BarItemPlacement_double_double.swift b/nitrogen/generated/apple/swift/Callback_void___NitroUINavigation__BarItemPlacement_double_double.swift
+new file mode 100644
+index 0000000000000000000000000000000000000000..28ecfe907c945a54c297492de6ef4113cffda3bf
+--- /dev/null
++++ b/nitrogen/generated/apple/swift/Callback_void___NitroUINavigation__BarItemPlacement_double_double.swift
+@@ -0,0 +1,66 @@
++///
++/// Callback_void___NitroUINavigation__BarItemPlacement_double_double.swift
++/// This file was generated by nitrogen. DO NOT MODIFY THIS FILE.
++/// https://github.com/margelo/nitro
++/// Copyright © Marc Rousavy @ Margelo
++///
++
++public import NitroModules
++internal import CxxStdlib
++internal import NitroUINavigationAppleCxx
++
++public typealias Callback_void___NitroUINavigation__BarItemPlacement_double_double = margelo.nitro.navigation.swift_bridge.Callback_void___NitroUINavigation__BarItemPlacement_double_double
++
++extension Callback_void___NitroUINavigation__BarItemPlacement_double_double {
++  public typealias Arguments = (BarItemPlacement, Double, Double)
++  public typealias Return = Void
++  public typealias AsyncResult = margelo.nitro.navigation.swift_bridge.Promise_void
++  private typealias bridge = margelo.nitro.navigation.swift_bridge
++
++  public func __nitroCallSync(_ arguments: Arguments) throws -> Return {
++    return try withUnsafePointer(to: arguments.0) { (param0: UnsafePointer<BarItemPlacement>) -> Return in
++      let __result = bridge.callSync_Callback_void___NitroUINavigation__BarItemPlacement_double_double(self, param0, arguments.1, arguments.2)
++      if __result.hasError() {
++        throw RuntimeError.from(cppError: __result.error())
++      }
++    }
++  }
++  public func __nitroCallAsync(_ arguments: Arguments) -> AsyncResult {
++    return withUnsafePointer(to: arguments.0) { (param0: UnsafePointer<BarItemPlacement>) -> AsyncResult in
++      return bridge.callAsync_Callback_void___NitroUINavigation__BarItemPlacement_double_double(self, param0, arguments.1, arguments.2)
++    }
++  }
++  public func __nitroCallAndForget(_ arguments: Arguments) {
++    return withUnsafePointer(to: arguments.0) { (param0: UnsafePointer<BarItemPlacement>) -> Void in
++      bridge.callAndForget_Callback_void___NitroUINavigation__BarItemPlacement_double_double(self, param0, arguments.1, arguments.2)
++    }
++  }
++  public init(_ closure: @escaping @Sendable (BarItemPlacement, Double, Double) throws -> Return) {
++    self = bridge.create_Callback_void___NitroUINavigation__BarItemPlacement_double_double(.init { (param0: UnsafeRawPointer!, param1: Double, param2: Double) -> bridge.Result_void in
++      do {
++        try closure(param0.load(as: BarItemPlacement.self), param1, param2)
++        return bridge.Result_void.withValue()
++      } catch {
++        return bridge.Result_void.withError(error.toCpp())
++      }
++    })
++  }
++}
++
++extension Callback<(BarItemPlacement, Double, Double), Void> where Self == Callback_void___NitroUINavigation__BarItemPlacement_double_double {
++  /// Creates a native callback from an escaping Swift closure.
++  public static func native(_ closure: @escaping @Sendable (BarItemPlacement, Double, Double) throws -> Void) -> Self {
++    return Self(closure)
++  }
++}
++
++extension Callback<(BarItemPlacement, Double, Double), Void> {
++  func toCpp() -> Callback_void___NitroUINavigation__BarItemPlacement_double_double {
++    if let value = self as? Callback_void___NitroUINavigation__BarItemPlacement_double_double {
++      return value
++    }
++    return Callback_void___NitroUINavigation__BarItemPlacement_double_double { (param0: BarItemPlacement, param1: Double, param2: Double) -> Void in
++      try self.callSync((param0, param1, param2))
++    }
++  }
++}
 diff --git a/nitrogen/generated/apple/swift/HeaderItemPlacement.swift b/nitrogen/generated/apple/swift/HeaderItemPlacement.swift
 new file mode 100644
 index 0000000000000000000000000000000000000000..cf4e4aab48513204342391e2138598cceb8dc09b
@@ -3806,7 +5906,7 @@ index 0000000000000000000000000000000000000000..14a81db30d6456cb2e0028603b7748f1
 +  }
 +}
 diff --git a/nitrogen/generated/apple/swift/HybridNavigationScreenSpec.swift b/nitrogen/generated/apple/swift/HybridNavigationScreenSpec.swift
-index c2e97a40e4d13761a46fae99cd33636673a23e15..3e4273cd7f3248f627b1bbecb35341bc9b7815de 100644
+index c2e97a40e4d13761a46fae99cd33636673a23e15..699a6a34367f6d0d4ea6bcdee54b8024e45d55e0 100644
 --- a/nitrogen/generated/apple/swift/HybridNavigationScreenSpec.swift
 +++ b/nitrogen/generated/apple/swift/HybridNavigationScreenSpec.swift
 @@ -18,6 +18,8 @@ public protocol HybridNavigationScreenSpec_protocol: HybridNavigationScreenSpec_
@@ -3818,7 +5918,7 @@ index c2e97a40e4d13761a46fae99cd33636673a23e15..3e4273cd7f3248f627b1bbecb35341bc
    var androidBackTransition: (any Callback<(/* input */ AndroidBackTransitionInput), AndroidBackTransitionFrame>)? { get set }
    var title: String? { get set }
    var headerTintColor: Double? { get set }
-@@ -25,6 +27,10 @@ public protocol HybridNavigationScreenSpec_protocol: HybridNavigationScreenSpec_
+@@ -25,10 +27,17 @@ public protocol HybridNavigationScreenSpec_protocol: HybridNavigationScreenSpec_
    var tabBarImage: TabBarImage? { get set }
    var tabBarSFSymbol: String? { get set }
    var tabBarBadge: String? { get set }
@@ -3829,17 +5929,25 @@ index c2e97a40e4d13761a46fae99cd33636673a23e15..3e4273cd7f3248f627b1bbecb35341bc
    var sheetAllowedDetents: [Double]? { get set }
    var sheetInitialDetentIndex: Double? { get set }
    var sheetGrabberVisible: Bool? { get set }
-@@ -37,7 +43,7 @@ public protocol HybridNavigationScreenSpec_protocol: HybridNavigationScreenSpec_
+   var sheetCornerRadius: Double? { get set }
++  var headerRightBarItems: [BarItem]? { get set }
++  var toolbarItems: [BarItem]? { get set }
++  var onBarItemPress: (any Callback<(/* placement */ BarItemPlacement, /* index */ Double, /* menuIndex */ Double), Void>)? { get set }
+ 
+   // Methods
+ 
+@@ -37,7 +46,8 @@ public protocol HybridNavigationScreenSpec_protocol: HybridNavigationScreenSpec_
  
  
    // Static Methods
 -
++  static func barItemsState() throws -> BarItemsState
 +  static func systemBarsState() throws -> SystemBarsState
  }
  
  public extension HybridNavigationScreenSpec_protocol {
 diff --git a/nitrogen/generated/apple/swift/HybridNavigationScreenSpec_cxx.swift b/nitrogen/generated/apple/swift/HybridNavigationScreenSpec_cxx.swift
-index 1b21520dc0b39f7f1023052eedfb82fbe291c693..f4646d980180c26aac875e4d4a704aaeb7a8f1ee 100644
+index 1b21520dc0b39f7f1023052eedfb82fbe291c693..6705a67975baca017ad59a66c7fb9f54c06e1230 100644
 --- a/nitrogen/generated/apple/swift/HybridNavigationScreenSpec_cxx.swift
 +++ b/nitrogen/generated/apple/swift/HybridNavigationScreenSpec_cxx.swift
 @@ -8,6 +8,7 @@ internal import NitroModules
@@ -3918,12 +6026,58 @@ index 1b21520dc0b39f7f1023052eedfb82fbe291c693..f4646d980180c26aac875e4d4a704aae
    public final func getSheetAllowedDetents() -> [Double]? {
      let value = __implementation.sheetAllowedDetents
      return value
-@@ -277,4 +332,18 @@ public final class HybridNavigationScreenSpec_cxx: HybridViewSpec_cxx {
+@@ -265,6 +320,33 @@ public final class HybridNavigationScreenSpec_cxx: HybridViewSpec_cxx {
+     __implementation.sheetCornerRadius = sheetCornerRadius
+   }
+ 
++  public final func getHeaderRightBarItems() -> [BarItem]? {
++    let value = __implementation.headerRightBarItems
++    return value
++  }
++
++  public final func setHeaderRightBarItems(headerRightBarItems: [BarItem]?) -> Void {
++    __implementation.headerRightBarItems = headerRightBarItems
++  }
++
++  public final func getToolbarItems() -> [BarItem]? {
++    let value = __implementation.toolbarItems
++    return value
++  }
++
++  public final func setToolbarItems(toolbarItems: [BarItem]?) -> Void {
++    __implementation.toolbarItems = toolbarItems
++  }
++
++  public final func getOnBarItemPress() -> (margelo.nitro.navigation.swift_bridge.Callback_void___NitroUINavigation__BarItemPlacement_double_double)? {
++    let value = __implementation.onBarItemPress
++    return value.map { $0.toCpp() }
++  }
++
++  public final func setOnBarItemPress(onBarItemPress: (margelo.nitro.navigation.swift_bridge.Callback_void___NitroUINavigation__BarItemPlacement_double_double)?) -> Void {
++    __implementation.onBarItemPress = onBarItemPress.map { $0 }
++  }
++
+   // Methods
+ 
+   // Constructor
+@@ -277,4 +359,30 @@ public final class HybridNavigationScreenSpec_cxx: HybridViewSpec_cxx {
        return bridge.Result_void_.withError(error.toCpp())
      }
    }
 +
 +  // Static methods
++
++  public class func barItemsState(__onResult: UnsafeRawPointer) -> bridge.Result_void {
++    do {
++      let value = try HybridNavigationScreen.barItemsState()
++      withUnsafePointer(to: value) { pointer in
++        margelo.nitro.SwiftResultConsumer.consume(__onResult, UnsafeRawPointer(pointer))
++      }
++      return bridge.Result_void.withValue()
++    } catch {
++      return bridge.Result_void.withError(error.toCpp())
++    }
++  }
 +
 +  public class func systemBarsState(__onResult: UnsafeRawPointer) -> bridge.Result_void {
 +    do {
@@ -3937,6 +6091,21 @@ index 1b21520dc0b39f7f1023052eedfb82fbe291c693..f4646d980180c26aac875e4d4a704aae
 +    }
 +  }
  }
+diff --git a/nitrogen/generated/apple/swift/NitroUINavigation+ForeignTypeMetadata.swift b/nitrogen/generated/apple/swift/NitroUINavigation+ForeignTypeMetadata.swift
+index 6c22aefe91acf2d1740d6d58d267959de450aa17..9a479fa1b52e874b96056f91cba47a170881b0cf 100644
+--- a/nitrogen/generated/apple/swift/NitroUINavigation+ForeignTypeMetadata.swift
++++ b/nitrogen/generated/apple/swift/NitroUINavigation+ForeignTypeMetadata.swift
+@@ -25,3 +25,10 @@ public func __nitro_NitroUINavigation_metadata_Callback_void(_ request: UInt) ->
+   // Imported C++ records' metadata is always complete (MetadataState::Complete).
+   return (unsafeBitCast(margelo.nitro.navigation.swift_bridge.Callback_void.self as Any.Type, to: UnsafeRawPointer.self), 0)
+ }
++
++/// Exported copy of `$sSo7margeloO5nitroO0089CallbackNitroUINavigationBarItemPlacementCDoubleCDoubleVoid_AyHByhahaFHbaJigEpiEfIaFBgCfgVMa`, the type metadata accessor of `margelo.nitro.Callback<((NitroUINavigation.BarItemPlacement, CDouble, CDouble) -> Void)>`.
++@_silgen_name("nitro_NitroUINavigation_metadata_Callback_void___NitroUINavigation__BarItemPlacement_double_double")
++public func __nitro_NitroUINavigation_metadata_Callback_void___NitroUINavigation__BarItemPlacement_double_double(_ request: UInt) -> (UnsafeRawPointer, UInt) {
++  // Imported C++ records' metadata is always complete (MetadataState::Complete).
++  return (unsafeBitCast(margelo.nitro.navigation.swift_bridge.Callback_void___NitroUINavigation__BarItemPlacement_double_double.self as Any.Type, to: UnsafeRawPointer.self), 0)
++}
 diff --git a/nitrogen/generated/apple/swift/ScreenOrientation.swift b/nitrogen/generated/apple/swift/ScreenOrientation.swift
 new file mode 100644
 index 0000000000000000000000000000000000000000..f4a72e79a5263cb98ca68d4f3097d56552830b89
@@ -4305,13 +6474,14 @@ index 0000000000000000000000000000000000000000..881c853be38560192cfdc038d8d49a90
 +  placement: (item, placement) => { item.placement = placement },
 +})
 diff --git a/src/NativeScreenHost.ts b/src/NativeScreenHost.ts
-index bfc34cec265e52fca63765d7d64ede23c871f290..55f0921bfd367b6a0fbba6bf87775ade39e2374a 100644
+index bfc34cec265e52fca63765d7d64ede23c871f290..d68b9bb9d12b92c3cbfeb1b32f8a99477ca4f852 100644
 --- a/src/NativeScreenHost.ts
 +++ b/src/NativeScreenHost.ts
-@@ -1,5 +1,12 @@
+@@ -1,5 +1,13 @@
  import { processColor, registerView, viewPropsSetters, type ColorValue, type SharedViewProps } from 'nitro-ui-renderer'
 -import type { NavigationScreen, ScreenPresentation, TabBarImage } from './specs/NavigationScreen.nitro'
 +import type {
++  BarItem,
 +  NavigationScreen,
 +  ScreenOrientation,
 +  ScreenPresentation,
@@ -4322,7 +6492,7 @@ index bfc34cec265e52fca63765d7d64ede23c871f290..55f0921bfd367b6a0fbba6bf87775ade
  
  interface NativeScreenHostProps extends SharedViewProps {
    screen: NavigationScreen
-@@ -7,6 +14,7 @@ interface NativeScreenHostProps extends SharedViewProps {
+@@ -7,6 +15,7 @@ interface NativeScreenHostProps extends SharedViewProps {
    headerShown: boolean
    headerTintColor: ColorValue | undefined
    presentation: ScreenPresentation
@@ -4330,7 +6500,7 @@ index bfc34cec265e52fca63765d7d64ede23c871f290..55f0921bfd367b6a0fbba6bf87775ade
    sharedElementId: string | undefined
    sheetAllowedDetents: number[] | undefined
    sheetInitialDetentIndex: number | undefined
-@@ -15,6 +23,10 @@ interface NativeScreenHostProps extends SharedViewProps {
+@@ -15,6 +24,12 @@ interface NativeScreenHostProps extends SharedViewProps {
    tabBarImage: TabBarImage | undefined
    tabBarSFSymbol: string | undefined
    tabBarBadge: string | undefined
@@ -4338,10 +6508,12 @@ index bfc34cec265e52fca63765d7d64ede23c871f290..55f0921bfd367b6a0fbba6bf87775ade
 +  statusBarHidden: boolean | undefined
 +  statusBarAnimation: StatusBarAnimation | undefined
 +  orientation: ScreenOrientation | undefined
++  headerRightBarItems: BarItem[] | undefined
++  toolbarItems: BarItem[] | undefined
  }
  
  declare module 'nitro-ui-renderer' {
-@@ -27,7 +39,12 @@ export const NativeScreenHost = registerView('NavigationScreen', (props) => prop
+@@ -27,7 +42,14 @@ export const NativeScreenHost = registerView('NavigationScreen', (props) => prop
    ...viewPropsSetters,
    headerShown: (screen, shown) => { screen.headerShown = shown },
    presentation: (screen, presentation) => { screen.presentation = presentation },
@@ -4351,23 +6523,31 @@ index bfc34cec265e52fca63765d7d64ede23c871f290..55f0921bfd367b6a0fbba6bf87775ade
 +  statusBarHidden: (screen, hidden) => { screen.statusBarHidden = hidden },
 +  statusBarAnimation: (screen, animation) => { screen.statusBarAnimation = animation },
 +  orientation: (screen, orientation) => { screen.orientation = orientation },
++  headerRightBarItems: (screen, items) => { screen.headerRightBarItems = items },
++  toolbarItems: (screen, items) => { screen.toolbarItems = items },
    headerTintColor: (screen, color) => { screen.headerTintColor = color === undefined ? undefined : processColor(color) },
    sharedElementId: (screen, id) => { screen.sharedElementId = id },
    sheetAllowedDetents: (screen, detents) => { screen.sheetAllowedDetents = detents },
 diff --git a/src/StackNavigationOptions.ts b/src/StackNavigationOptions.ts
-index 79c7b9cf38d37e837e54cda58ee7bfab764c7d8b..513daf4a1ec25691021a9276f32e21b9d31978a9 100644
+index 79c7b9cf38d37e837e54cda58ee7bfab764c7d8b..fa8007c92db6995d243db7949cb0cb741aa1dda7 100644
 --- a/src/StackNavigationOptions.ts
 +++ b/src/StackNavigationOptions.ts
-@@ -1,6 +1,8 @@
+@@ -1,6 +1,14 @@
 +import type { ReactNode } from 'react'
  import type { ColorValue } from 'nitro-ui-renderer'
  import type { createStackNavigator } from './createStackNavigator'
  import type { SharedElement } from './SharedElement'
-+import type { ScreenOrientation, StatusBarAnimation, StatusBarStyle } from './specs/NavigationScreen.nitro'
++import type {
++  BarItem,
++  BarItemPlacement,
++  ScreenOrientation,
++  StatusBarAnimation,
++  StatusBarStyle,
++} from './specs/NavigationScreen.nitro'
  import type { AndroidBackTransition } from './specs/AndroidBackTransition'
  import type { ScreenPresentation } from './specs/NavigationScreen.nitro'
  
-@@ -14,6 +16,12 @@ export interface StackNavigationOptions {
+@@ -14,6 +22,22 @@ export interface StackNavigationOptions {
    androidBackTransition?: AndroidBackTransition
    /** The native navigation bar title. Defaults to the route name. */
    title?: string
@@ -4377,10 +6557,20 @@ index 79c7b9cf38d37e837e54cda58ee7bfab764c7d8b..513daf4a1ec25691021a9276f32e21b9
 +  headerRight?: (props: HeaderItemProps) => ReactNode
 +  /** The title: a string, or a function that renders a view in its place. */
 +  headerTitle?: string | ((props: HeaderItemProps & { children: string }) => ReactNode)
++  /**
++   * Native buttons at the trailing edge of the navigation bar, in order, before `headerRight`:
++   * separate `UIBarButtonItem`s on iOS and toolbar actions on Android, which moves those without
++   * room into its overflow menu.
++   */
++  headerRightBarItems?: BarItem[]
++  /** Native buttons in a toolbar at the bottom of the screen. */
++  toolbarItems?: BarItem[]
++  /** Called when a bar button is pressed (`menuIndex` -1) or one of its menu entries is chosen. */
++  onBarItemPress?: (placement: BarItemPlacement, index: number, menuIndex: number) => void
    /** The color of the native navigation bar title and back button. Defaults to the system color, which follows light and dark mode. */
    headerTintColor?: ColorValue
    /** `card` pushes the screen onto the stack. `modal` shows it as a sheet over the screens below: a page sheet on iOS and a bottom sheet on Android. Defaults to `card`. */
-@@ -28,4 +36,22 @@ export interface StackNavigationOptions {
+@@ -28,4 +52,22 @@ export interface StackNavigationOptions {
    sheetGrabberVisible?: boolean
    /** The corner radius of a `modal` sheet's top corners. Defaults to the platform's own. */
    sheetCornerRadius?: number
@@ -4404,10 +6594,10 @@ index 79c7b9cf38d37e837e54cda58ee7bfab764c7d8b..513daf4a1ec25691021a9276f32e21b9
 +  tintColor?: ColorValue
  }
 diff --git a/src/StackScreen.tsx b/src/StackScreen.tsx
-index b645789f3f12e4e4c5ec070b6e9013dc6f855643..9dc4509191e581b1b573b9c97b900c57b33a2109 100644
+index b645789f3f12e4e4c5ec070b6e9013dc6f855643..f45b790a56e9c9e85cea77ced30293f4b6c949cc 100644
 --- a/src/StackScreen.tsx
 +++ b/src/StackScreen.tsx
-@@ -1,9 +1,20 @@
+@@ -1,9 +1,22 @@
  import { useLayoutEffect, useState, type ReactNode } from 'react'
  import { ViewControllerContext, type ColorValue } from 'nitro-ui-renderer'
 +import { HeaderItem } from './HeaderItem'
@@ -4417,6 +6607,8 @@ index b645789f3f12e4e4c5ec070b6e9013dc6f855643..9dc4509191e581b1b573b9c97b900c57
 -import { NavigationScreen, type ScreenPresentation, type TabBarImage } from './specs/NavigationScreen.nitro'
 +import {
 +  NavigationScreen,
++  type BarItem,
++  type BarItemPlacement,
 +  type ScreenOrientation,
 +  type ScreenPresentation,
 +  type StatusBarAnimation,
@@ -4429,7 +6621,7 @@ index b645789f3f12e4e4c5ec070b6e9013dc6f855643..9dc4509191e581b1b573b9c97b900c57
  
  export function StackScreen({
    children,
-@@ -11,6 +22,8 @@ export function StackScreen({
+@@ -11,6 +24,8 @@ export function StackScreen({
    headerShown,
    headerTintColor,
    presentation,
@@ -4438,7 +6630,7 @@ index b645789f3f12e4e4c5ec070b6e9013dc6f855643..9dc4509191e581b1b573b9c97b900c57
    onAndroidBackPress,
    androidBackTransition,
    sharedElementId,
-@@ -21,12 +34,28 @@ export function StackScreen({
+@@ -21,12 +36,34 @@ export function StackScreen({
    tabBarImage,
    tabBarSFSymbol,
    tabBarBadge,
@@ -4449,7 +6641,13 @@ index b645789f3f12e4e4c5ec070b6e9013dc6f855643..9dc4509191e581b1b573b9c97b900c57
 +  statusBarHidden,
 +  statusBarAnimation,
 +  orientation,
++  headerRightBarItems,
++  toolbarItems,
++  onBarItemPress,
  }: {
++  headerRightBarItems?: BarItem[]
++  toolbarItems?: BarItem[]
++  onBarItemPress?: (placement: BarItemPlacement, index: number, menuIndex: number) => void
    children: ReactNode
 +  headerLeft?: ReactNode
 +  headerRight?: ReactNode
@@ -4467,7 +6665,7 @@ index b645789f3f12e4e4c5ec070b6e9013dc6f855643..9dc4509191e581b1b573b9c97b900c57
    onAndroidBackPress?: () => void
    androidBackTransition?: AndroidBackTransition
    sharedElementId: string | undefined
-@@ -45,6 +74,11 @@ export function StackScreen({
+@@ -45,6 +82,16 @@ export function StackScreen({
      screen.onAndroidBackPress = onAndroidBackPress
      return () => { screen.onAndroidBackPress = undefined }
    }, [screen, onAndroidBackPress])
@@ -4476,10 +6674,15 @@ index b645789f3f12e4e4c5ec070b6e9013dc6f855643..9dc4509191e581b1b573b9c97b900c57
 +    screen.onDismissAttempt = onDismissAttempt
 +    return () => { screen.onDismissAttempt = undefined }
 +  }, [screen, onDismissAttempt])
++  useLayoutEffect(() => {
++    if (onBarItemPress === undefined) return
++    screen.onBarItemPress = onBarItemPress
++    return () => { screen.onBarItemPress = undefined }
++  }, [screen, onBarItemPress])
    useLayoutEffect(() => {
      if (androidBackTransition === undefined) return
      screen.androidBackTransition = androidBackTransition
-@@ -58,6 +92,7 @@ export function StackScreen({
+@@ -58,6 +105,7 @@ export function StackScreen({
          headerShown={headerShown}
          headerTintColor={headerTintColor}
          presentation={presentation}
@@ -4487,7 +6690,7 @@ index b645789f3f12e4e4c5ec070b6e9013dc6f855643..9dc4509191e581b1b573b9c97b900c57
          sharedElementId={sharedElementId}
          sheetAllowedDetents={sheetAllowedDetents}
          sheetInitialDetentIndex={sheetInitialDetentIndex}
-@@ -66,8 +101,16 @@ export function StackScreen({
+@@ -66,8 +114,18 @@ export function StackScreen({
          tabBarImage={tabBarImage}
          tabBarSFSymbol={tabBarSFSymbol}
          tabBarBadge={tabBarBadge}
@@ -4495,6 +6698,8 @@ index b645789f3f12e4e4c5ec070b6e9013dc6f855643..9dc4509191e581b1b573b9c97b900c57
 +        statusBarHidden={statusBarHidden}
 +        statusBarAnimation={statusBarAnimation}
 +        orientation={orientation}
++        headerRightBarItems={headerRightBarItems}
++        toolbarItems={toolbarItems}
          layout={{ position: 'absolute', top: 0, left: 0, width: size.width, height: size.height }}
        >
 +        {/* Header items come first, so the screen's own views never insert before them. */}
@@ -4505,7 +6710,7 @@ index b645789f3f12e4e4c5ec070b6e9013dc6f855643..9dc4509191e581b1b573b9c97b900c57
        </NativeScreenHost>
      </ViewControllerContext.Provider>
 diff --git a/src/createStackNavigator.tsx b/src/createStackNavigator.tsx
-index af85a3259746e4daf4203f4604b1dd98328448df..489a07d16ee81ef19448b79dc3481368d23aa583 100644
+index af85a3259746e4daf4203f4604b1dd98328448df..820f71fb371c67296a17b0ccfe8f77a8e22d68cf 100644
 --- a/src/createStackNavigator.tsx
 +++ b/src/createStackNavigator.tsx
 @@ -1,6 +1,9 @@
@@ -4578,7 +6783,7 @@ index af85a3259746e4daf4203f4604b1dd98328448df..489a07d16ee81ef19448b79dc3481368
          androidBackTransition={androidBackTransition}
          sharedElementId={descriptor.options.sharedElementId}
          sheetAllowedDetents={sheetAllowedDetents}
-@@ -70,13 +102,18 @@ function StackNavigator(props: NavigatorProps) {
+@@ -70,13 +102,21 @@ function StackNavigator(props: NavigatorProps) {
          tabBarImage={undefined}
          tabBarSFSymbol={undefined}
          tabBarBadge={undefined}
@@ -4589,6 +6794,9 @@ index af85a3259746e4daf4203f4604b1dd98328448df..489a07d16ee81ef19448b79dc3481368
 +        statusBarHidden={descriptor.options.statusBarHidden}
 +        statusBarAnimation={descriptor.options.statusBarAnimation}
 +        orientation={descriptor.options.orientation}
++        headerRightBarItems={descriptor.options.headerRightBarItems}
++        toolbarItems={descriptor.options.toolbarItems}
++        onBarItemPress={descriptor.options.onBarItemPress}
        >
          {element}
        </StackScreen>
@@ -4600,7 +6808,7 @@ index af85a3259746e4daf4203f4604b1dd98328448df..489a07d16ee81ef19448b79dc3481368
  
  type StackTypeBag<ParamList extends ParamListBase> = {
 diff --git a/src/index.ts b/src/index.ts
-index 7172c64a884fa4a2a4fc9e09fa18da6716f00a50..b418a448b6488e6b7b77c87de4dde2f6af0365a9 100644
+index 7172c64a884fa4a2a4fc9e09fa18da6716f00a50..f473b3fc76b8bfac05e71e8db574932fc3790470 100644
 --- a/src/index.ts
 +++ b/src/index.ts
 @@ -1,4 +1,4 @@
@@ -4609,7 +6817,7 @@ index 7172c64a884fa4a2a4fc9e09fa18da6716f00a50..b418a448b6488e6b7b77c87de4dde2f6
  export { createBottomTabNavigator } from './createBottomTabNavigator'
  export { createSplitNavigator } from './createSplitNavigator'
  export { createStackNavigator } from './createStackNavigator'
-@@ -13,9 +13,17 @@ export {
+@@ -13,9 +13,21 @@ export {
  export { SharedElement, type SharedElementProps } from './SharedElement'
  export type { SplitNavigationOptions } from './SplitNavigationOptions'
  export type { SplitNavigationProp } from './SplitNavigationProp'
@@ -4618,6 +6826,10 @@ index 7172c64a884fa4a2a4fc9e09fa18da6716f00a50..b418a448b6488e6b7b77c87de4dde2f6
  export type { StackNavigationProp } from './StackNavigationProp'
 -export type { ScreenPresentation, TabBarImage } from './specs/NavigationScreen.nitro'
 +export type {
++  BarItem,
++  BarItemPlacement,
++  BarItemsState,
++  BarMenuEntry,
 +  ScreenOrientation,
 +  ScreenPresentation,
 +  StatusBarAnimation,
@@ -4625,7 +6837,7 @@ index 7172c64a884fa4a2a4fc9e09fa18da6716f00a50..b418a448b6488e6b7b77c87de4dde2f6
 +  SystemBarsState,
 +  TabBarImage,
 +} from './specs/NavigationScreen.nitro'
-+export { systemBarsState } from './systemBarsState'
++export { barItemsState, systemBarsState } from './systemBarsState'
  export type { SplitBehavior, SplitDisplayMode } from './specs/NavigationSplit.nitro'
  export type { TabBarIcon, TabBarSymbol, TabNavigationOptions } from './TabNavigationOptions'
  export type { TabNavigationProp } from './TabNavigationProp'
@@ -4658,10 +6870,10 @@ index 0000000000000000000000000000000000000000..001f63e09731c60b807c3bb62df2777d
 +  placement: HeaderItemPlacement
 +}
 diff --git a/src/specs/NavigationScreen.nitro.ts b/src/specs/NavigationScreen.nitro.ts
-index a159b886476e7025df44a3a4501dd12d22fc0fbb..1497bcbe5817dcef5c59285c14021561c1068261 100644
+index a159b886476e7025df44a3a4501dd12d22fc0fbb..f78b312ca20b39f2d452b538380922cbe6f77107 100644
 --- a/src/specs/NavigationScreen.nitro.ts
 +++ b/src/specs/NavigationScreen.nitro.ts
-@@ -10,6 +10,33 @@ export type TabBarImage = Image | ImageLoader
+@@ -10,6 +10,68 @@ export type TabBarImage = Image | ImageLoader
  /** How a stack shows a screen: pushed onto it, or presented as a sheet over the screens below. */
  export type ScreenPresentation = 'card' | 'modal'
  
@@ -4692,10 +6904,45 @@ index a159b886476e7025df44a3a4501dd12d22fc0fbb..1497bcbe5817dcef5c59285c14021561
 +  landscape: boolean
 +}
 +
++/** One entry of a bar button's native menu. */
++export interface BarMenuEntry {
++  title: string
++  /** An SF Symbol name on iOS, a drawable resource name on Android. */
++  icon?: string
++  destructive?: boolean
++  disabled?: boolean
++}
++
++/** A native bar button: a `UIBarButtonItem` on iOS, a toolbar action on Android. */
++export interface BarItem {
++  /** Shown when there is no icon, in the Android overflow menu, and read to accessibility. */
++  title: string
++  /** An SF Symbol name on iOS, a drawable resource name on Android. */
++  icon?: string
++  disabled?: boolean
++  /** Entries the button opens as a native menu instead of pressing. */
++  menu?: BarMenuEntry[]
++}
++
++/** Which of a screen's bars holds a bar button. */
++export type BarItemPlacement = 'header' | 'toolbar'
++
++/** What the visible screen's native bars show, for tests. */
++export interface BarItemsState {
++  /** The navigation bar's trailing buttons, first to last, by accessibility label. */
++  headerRight: string[]
++  /** How many of them sit in the overflow menu. Always 0 on iOS. */
++  headerOverflow: number
++  /** Whether the bottom toolbar shows. */
++  toolbarShown: boolean
++  /** The bottom toolbar's buttons, by accessibility label. */
++  toolbar: string[]
++}
++
  /** A React host view whose native placement is managed by the stack controller. */
  @Android({
    language: 'kotlin',
-@@ -29,6 +56,13 @@ export declare class NavigationScreen extends View {
+@@ -29,6 +91,13 @@ export declare class NavigationScreen extends View {
    presentation: ScreenPresentation
    /** Called instead of the default stack action when Android delivers system Back to this screen. */
    onAndroidBackPress?: () => void
@@ -4709,7 +6956,7 @@ index a159b886476e7025df44a3a4501dd12d22fc0fbb..1497bcbe5817dcef5c59285c14021561
    /** Computes the Android predictive back transition for this screen. */
    androidBackTransition?: AndroidBackTransition
    /** The native navigation bar title. */
-@@ -43,6 +77,14 @@ export declare class NavigationScreen extends View {
+@@ -43,6 +112,14 @@ export declare class NavigationScreen extends View {
    tabBarSFSymbol: string | undefined
    /** Text shown in a badge on the native tab bar icon. */
    tabBarBadge: string | undefined
@@ -4724,22 +6971,35 @@ index a159b886476e7025df44a3a4501dd12d22fc0fbb..1497bcbe5817dcef5c59285c14021561
    /** Heights a modal sheet can rest at, as fractions of the screen height, from lowest to highest. Android allows at most 3. */
    sheetAllowedDetents: number[] | undefined
    /** The height a modal sheet opens at: an index into {@linkcode sheetAllowedDetents}, or -1 for the highest. */
-@@ -51,4 +93,6 @@ export declare class NavigationScreen extends View {
+@@ -51,4 +128,14 @@ export declare class NavigationScreen extends View {
    sheetGrabberVisible: boolean | undefined
    /** The corner radius of a modal sheet's top corners. */
    sheetCornerRadius: number | undefined
++  /** Buttons at the trailing edge of the navigation bar, in order, each its own native item. Android moves those without room into the overflow menu. */
++  headerRightBarItems: BarItem[] | undefined
++  /** Buttons in a toolbar at the bottom of the screen, spread across it. */
++  toolbarItems: BarItem[] | undefined
++  /** Called when a bar button is pressed, with `menuIndex` -1, or when one of its menu entries is chosen. */
++  onBarItemPress?: (placement: BarItemPlacement, index: number, menuIndex: number) => void
++  /** What the native bars of the topmost visible screen with bar buttons show. */
++  static barItemsState(): BarItemsState
 +  /** The status bar and orientation the system shows now. */
 +  static systemBarsState(): SystemBarsState
  }
 diff --git a/src/systemBarsState.ts b/src/systemBarsState.ts
 new file mode 100644
-index 0000000000000000000000000000000000000000..fd38fbde31db29dfbc6f036a6a75fada23905377
+index 0000000000000000000000000000000000000000..af29663f705128e23d1bc62f2f73288160f38df9
 --- /dev/null
 +++ b/src/systemBarsState.ts
-@@ -0,0 +1,6 @@
-+import { NavigationScreen, type SystemBarsState } from './specs/NavigationScreen.nitro'
+@@ -0,0 +1,11 @@
++import { NavigationScreen, type BarItemsState, type SystemBarsState } from './specs/NavigationScreen.nitro'
 +
 +/** The status bar and orientation the system shows now, whichever screen set them. */
 +export function systemBarsState(): SystemBarsState {
 +  return NavigationScreen.systemBarsState()
++}
++
++/** What the native bars of the topmost visible screen with bar buttons show. */
++export function barItemsState(): BarItemsState {
++  return NavigationScreen.barItemsState()
 +}

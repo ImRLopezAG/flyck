@@ -9,10 +9,17 @@ export const Route = createFileRoute("/ui")({
   screen: {
     title: "Native UI",
     headerRightItems: [
-      { icon: "square.and.arrow.up", title: "Share", onPress: () => console.log("[ui] share") },
+      {
+        icon: "square.and.arrow.up",
+        title: "Share",
+        android: { icon: "ic_menu_share" },
+        onPress: () => console.log("[ui] share"),
+      },
+      { icon: "star", title: "Fast", android: { icon: "btn_star" }, to: "/data/fast" },
       {
         icon: "ellipsis.circle",
         title: "More",
+        android: { icon: "ic_menu_more" },
         menu: [
           { title: "Fast data", to: "/data/fast" },
           { title: "Note 42", to: "/notes/$id", params: { id: "42" } },
@@ -23,6 +30,14 @@ export const Route = createFileRoute("/ui")({
   },
   component: function NativeUi() {
     const [range, setRange] = useState(0);
+    const [lastTool, setLastTool] = useState("none");
+    // A bottom toolbar whose taps show on the screen.
+    Route.useScreenOptions({
+      toolbarItems: [
+        { icon: "tray.and.arrow.down", title: "Archive", onPress: () => setLastTool("Archive") },
+        { icon: "square.and.pencil", title: "Compose", onPress: () => setLastTool("Compose") },
+      ],
+    });
     return (
       <Screen>
         <VStack spacing={12}>
@@ -43,6 +58,7 @@ export const Route = createFileRoute("/ui")({
           />
           <SegmentedControl segments={["Day", "Week", "Month"]} selectedIndex={range} onChange={setRange} />
           <Text>{`range: ${["Day", "Week", "Month"][range]}`}</Text>
+          <Text>{`toolbar: ${lastTool}`}</Text>
           <ContextMenu items={[{ title: "Open note 9", to: "/notes/$id", params: { id: "9" } }]}>
             <Text>Long-press me for a context menu</Text>
           </ContextMenu>

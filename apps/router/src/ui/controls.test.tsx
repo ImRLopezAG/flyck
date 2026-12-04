@@ -152,26 +152,49 @@ describe("SegmentedControl", () => {
   });
 });
 
-describe("headerRightItems", () => {
-  it("renders each item as a native bar button, and an item with `menu` as a native menu", () => {
-    const onPress = vi.fn();
+describe("headerRightItems and toolbarItems", () => {
+  it("become separate native bar buttons, with presses, menus and targets routed back", async () => {
+    const { router } = notesApp();
+    await settle();
+    const share = vi.fn();
+    const shelve = vi.fn();
     const options = inMatchScope(
       {
         headerRightItems: [
-          { icon: "square.and.arrow.up", title: "Share", onPress },
-          { icon: "ellipsis.circle", title: "More", menu: [{ title: "Rename" }] },
+          { icon: "square.and.arrow.up", title: "Share", onPress: share },
+          {
+            icon: "ellipsis.circle",
+            title: "More",
+            menu: [{ title: "Note 42", to: "/notes/$id", params: { id: "42" } }],
+          },
+          { icon: "trash", title: "Delete", disabled: true, android: { icon: "ic_menu_delete" } },
+        ],
+        toolbarItems: [
+          { title: "Shelve", onPress: shelve },
+          { icon: "plus", title: "Add", to: "/notes" },
         ],
       },
       { matches: [], routeId: undefined },
+      router,
     );
-    const headerRight = options.headerRight as (props: object) => ReactElement;
-    expect(typeof headerRight).toBe("function");
-    renderedNativeViews.length = 0;
-    renderToString(headerRight({}));
-    const [share, more] = renderedNativeViews;
-    expect(share!.props).toMatchObject({ icon: "square.and.arrow.up", iconOnly: true, menu: [] });
-    expect(more!.props).toMatchObject({ icon: "ellipsis.circle", iconOnly: true, menu: [{ title: "Rename" }] });
-    (share!.props as unknown as Callbacks).onPress();
-    expect(onPress).toHaveBeenCalledTimes(1);
+    expect(options.headerRight).toBeUndefined();
+    expect(options.headerRightItems).toBeUndefined();
+    expect(options.headerRightBarItems).toEqual([
+      { title: "Share", icon: "square.and.arrow.up" },
+      { title: "More", icon: "ellipsis.circle", menu: [{ title: "Note 42" }] },
+      { title: "Delete", icon: "trash", disabled: true },
+    ]);
+    expect(options.toolbarItems).toEqual([{ title: "Shelve" }, { title: "Add", icon: "plus" }]);
+    const press = options.onBarItemPress as (placement: string, index: number, menuIndex: number) => void;
+    press("header", 0, -1);
+    expect(share).toHaveBeenCalledTimes(1);
+    press("toolbar", 0, -1);
+    expect(shelve).toHaveBeenCalledTimes(1);
+    press("header", 1, 0);
+    await settle();
+    expect(router.state.location.pathname).toBe("/notes/42");
+    press("toolbar", 1, -1);
+    await settle();
+    expect(router.state.location.pathname).toBe("/notes");
   });
 });

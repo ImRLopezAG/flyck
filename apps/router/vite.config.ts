@@ -39,6 +39,7 @@ export default defineConfig({
       "nitro-ui-renderer": new URL("test/stubs/nitro-ui-renderer.tsx", import.meta.url).pathname,
       // The UI components import nitro-core, which needs the native runtime too.
       "nitro-core": new URL("test/stubs/nitro-core.ts", import.meta.url).pathname,
+      "nitro-ui-core": new URL("test/stubs/nitro-ui-core.ts", import.meta.url).pathname,
     },
     include: ["src/**/*.test.{ts,tsx}", "test/**/*.test.{ts,tsx}"],
     typecheck: { enabled: true, include: ["test/types/**/*.test-d.ts"] },

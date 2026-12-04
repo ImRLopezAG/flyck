@@ -75,6 +75,15 @@ export const menuOf = (items: readonly LooseItem[]): ControlMenuAction[] =>
     ...(disabled === undefined ? {} : { disabled }),
   }));
 
+/** Runs an action: its `onPress`, then, unless that returned `false`, its navigation. */
+export function runRouteAction(router: AnyRouter | null, action: LooseAction | undefined) {
+  if (action === undefined || action.disabled === true) return;
+  if (action.onPress?.() === false) return;
+  if (action.to === undefined) return;
+  if (router === null) throw new Error("nitro-router: a control with `to` must render inside the app's router.");
+  void router.navigate(targetOf(action) as never);
+}
+
 /**
  * Stable callbacks for a control's press-in, press and menu events, reading the latest props.
  * The router is optional: a control without a target works outside a router.
@@ -94,12 +103,7 @@ export function useRouteActions(props: LooseAction & { items?: readonly LooseIte
       const target = routerFor(action);
       if (target !== undefined) preloadLink(target, targetOf(action));
     };
-    const run = (action: LooseAction | undefined) => {
-      if (action === undefined || action.disabled === true) return;
-      if (action.onPress?.() === false) return;
-      const target = routerFor(action);
-      if (target !== undefined) void target.navigate(targetOf(action) as never);
-    };
+    const run = (action: LooseAction | undefined) => runRouteAction(router, action);
     return {
       pressIn: () => {
         latest.current.onPressIn?.();

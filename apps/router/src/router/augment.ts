@@ -31,7 +31,10 @@ export type ScreenOptions = Record<string, unknown>;
 
 /** The screen options each navigator accepts for its screens. */
 export interface NavigatorScreenOptions {
-  stack: StackNavigationOptions & SystemBarScreenOptions & BarItemScreenOptions;
+  // The router fills the navigator's own bar button data from `headerRightItems` and `toolbarItems`.
+  stack: Omit<StackNavigationOptions, "headerRightBarItems" | "toolbarItems" | "onBarItemPress"> &
+    SystemBarScreenOptions &
+    BarItemScreenOptions;
   tabs: TabNavigationOptions;
   split: SplitNavigationOptions;
 }
