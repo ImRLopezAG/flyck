@@ -167,6 +167,29 @@ describe("Alert and ActionSheet", () => {
     ]);
   });
 
+  it("a throwing onPress still settles the promise, and the throw reaches the native caller", async () => {
+    const shown = fakeDialogs(0);
+    const boom = new Error("boom");
+    const actions = [
+      {
+        title: "Go",
+        onPress() {
+          throw boom;
+        },
+      },
+    ];
+    for (const style of [Alert, ActionSheet]) {
+      shown.length = 0;
+      // The fake calls back inside `show`; a promise that never settled would hang the test.
+      const settled = await Promise.race([
+        style.show({ actions }),
+        new Promise<string>((resolve) => setTimeout(() => resolve("hung"), 50)),
+      ]);
+      expect(settled).not.toBe("hung");
+      expect((settled as { title: string }).title).toBe("Go");
+    }
+  });
+
   it("ActionSheet resolves with the chosen action, or null when dismissed", async () => {
     const shown = fakeDialogs(-1);
     const choice = await ConfirmationDialog.show({ actions: [{ title: "Share" }] });

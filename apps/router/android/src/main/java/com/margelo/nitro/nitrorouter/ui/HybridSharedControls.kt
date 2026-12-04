@@ -566,7 +566,12 @@ class HybridControlDialogs : HybridControlDialogsSpec() {
       fun finish(index: Int) {
         if (reported) return
         reported = true
-        onResult.callSync(index.toDouble())
+        // An action's `onPress` can throw in JavaScript; that must not escape the click listener.
+        try {
+          onResult.callSync(index.toDouble())
+        } catch (error: Throwable) {
+          android.util.Log.e("nitro-router", "A dialog action's onPress threw.", error)
+        }
       }
       val builder = MaterialAlertDialogBuilder(materialActivity)
       if (title.isNotEmpty()) builder.setTitle(title)

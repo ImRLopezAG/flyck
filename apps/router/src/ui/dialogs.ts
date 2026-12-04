@@ -37,8 +37,12 @@ function show<Action extends DialogAction>(style: string, options: DialogOptions
       primary === undefined ? -1 : processColor(primary),
       (index) => {
         const action = actions[index] ?? null;
-        action?.onPress?.();
-        resolve(action);
+        // A throwing `onPress` still settles the promise; the throw goes on to the native caller.
+        try {
+          action?.onPress?.();
+        } finally {
+          resolve(action);
+        }
       },
     );
   });
