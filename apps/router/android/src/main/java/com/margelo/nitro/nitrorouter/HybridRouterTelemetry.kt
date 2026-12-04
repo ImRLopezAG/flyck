@@ -53,5 +53,9 @@ class HybridRouterTelemetry : HybridRouterTelemetrySpec() {
     } catch (_: SecurityException) { callback.callAndForget(false) }
   }
 
-  companion object { private var drawn = false }
+  companion object : HybridRouterTelemetrySpec.Companion {
+    private var drawn = false
+
+    override fun constructor() = HybridRouterTelemetry()
+  }
 }
