@@ -6,4 +6,4 @@
 ///
 
 // The spec's `export declare class HostingProbe` types this runtime export.
-export {};
+export {}

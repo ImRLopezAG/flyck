@@ -6,4 +6,4 @@
 ///
 
 // The spec's `export declare class NavigationState` types this runtime export.
-export {};
+export {}

@@ -1,3 +1,4 @@
+import { Platform } from "nitro-ui-core";
 import { Image, useColorScheme, View } from "nitro-ui-renderer";
 import { useEffect, useLayoutEffect, useRef, useState, type ComponentType } from "react";
 import type { AnyNitroRouter } from "../router/createRouter";
@@ -77,7 +78,7 @@ export function SplashOverlay({
     <View layout={FILL} style={{ background, opacity }}>
       {image !== undefined && (
         <View layout={{ ...FILL, alignItems: "center", justifyContent: "center" }}>
-          <Image image={image} resizeMode="contain" layout={{ width: 160, height: 160 }} />
+          <LaunchLogo image={image} />
         </View>
       )}
       {intro?.image !== undefined && (
@@ -91,6 +92,25 @@ export function SplashOverlay({
           layout={FILL}
         />
       )}
+    </View>
+  );
+}
+
+/**
+ * The launch image at the size the native launch layer drew it, so the overlay's first frame
+ * matches. iOS centres it at 160 pt. Android's splash screen scales the icon to 288 dp and masks
+ * it to a 192 dp circle.
+ */
+function LaunchLogo({ image }: { image: NonNullable<SplashConfig["image"]> }) {
+  if (Platform.OS !== "android") {
+    return <Image image={image} resizeMode="contain" layout={{ width: 160, height: 160 }} />;
+  }
+  return (
+    <View
+      layout={{ width: 192, height: 192, overflow: "hidden", alignItems: "center", justifyContent: "center" }}
+      style={{ cornerRadius: 96 }}
+    >
+      <Image image={image} resizeMode="contain" layout={{ width: 288, height: 288, flexShrink: 0 }} />
     </View>
   );
 }
