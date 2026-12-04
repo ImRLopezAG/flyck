@@ -315,7 +315,7 @@ private final class SearchBarDelegate: NSObject, UISearchBarDelegate {
 }
 
 /// The view controller presented by the topmost one in the key window.
-private func topViewController() -> UIViewController? {
+func topViewController() -> UIViewController? {
   let window = UIApplication.shared.connectedScenes
     .compactMap { ($0 as? UIWindowScene)?.keyWindow }
     .first

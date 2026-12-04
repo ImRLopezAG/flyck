@@ -25,6 +25,11 @@
 #include <NitroRouter/private/HybridControlPagerSpecSwift.hpp>
 #include <NitroRouter/private/HybridHostingProbeSpecSwift.hpp>
 #include <NitroRouter/private/HybridIncomingUrlsSpecSwift.hpp>
+#include <NitroRouter/private/HybridIosColorPickerSpecSwift.hpp>
+#include <NitroRouter/private/HybridIosGaugeSpecSwift.hpp>
+#include <NitroRouter/private/HybridIosDisclosureSpecSwift.hpp>
+#include <NitroRouter/private/HybridIosPopoverSpecSwift.hpp>
+#include <NitroRouter/private/HybridIosSwipeActionsSpecSwift.hpp>
 #include <NitroRouter/private/HybridNavigationStateSpecSwift.hpp>
 #include <NitroRouter/private/HybridRouterActivitySpecSwift.hpp>
 #include <NitroRouter/private/HybridRouterThemeSpecSwift.hpp>
@@ -51,6 +56,11 @@ namespace margelo::nitro::nitrorouter {
     HybridClassRegistry::registerHybridClass("nitrorouter.ControlPager", HybridControlPagerSpecSwift::Class::get());
     HybridClassRegistry::registerHybridClass("nitrorouter.HostingProbe", HybridHostingProbeSpecSwift::Class::get());
     HybridClassRegistry::registerHybridClass("nitrorouter.IncomingUrls", HybridIncomingUrlsSpecSwift::Class::get());
+    HybridClassRegistry::registerHybridClass("nitrorouter.IosColorPicker", HybridIosColorPickerSpecSwift::Class::get());
+    HybridClassRegistry::registerHybridClass("nitrorouter.IosGauge", HybridIosGaugeSpecSwift::Class::get());
+    HybridClassRegistry::registerHybridClass("nitrorouter.IosDisclosure", HybridIosDisclosureSpecSwift::Class::get());
+    HybridClassRegistry::registerHybridClass("nitrorouter.IosPopover", HybridIosPopoverSpecSwift::Class::get());
+    HybridClassRegistry::registerHybridClass("nitrorouter.IosSwipeActions", HybridIosSwipeActionsSpecSwift::Class::get());
     HybridClassRegistry::registerHybridClass("nitrorouter.NavigationState", HybridNavigationStateSpecSwift::Class::get());
     HybridClassRegistry::registerHybridClass("nitrorouter.RouterActivity", HybridRouterActivitySpecSwift::Class::get());
     HybridClassRegistry::registerHybridClass("nitrorouter.RouterTheme", HybridRouterThemeSpecSwift::Class::get());

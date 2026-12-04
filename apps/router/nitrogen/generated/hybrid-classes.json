@@ -239,6 +239,46 @@
         "language": "swift"
       }
     },
+    "IosColorPicker": {
+      "apple": {
+        "implementation": {
+          "className": "HybridIosColorPicker"
+        },
+        "language": "swift"
+      }
+    },
+    "IosDisclosure": {
+      "apple": {
+        "implementation": {
+          "className": "HybridIosDisclosure"
+        },
+        "language": "swift"
+      }
+    },
+    "IosGauge": {
+      "apple": {
+        "implementation": {
+          "className": "HybridIosGauge"
+        },
+        "language": "swift"
+      }
+    },
+    "IosPopover": {
+      "apple": {
+        "implementation": {
+          "className": "HybridIosPopover"
+        },
+        "language": "swift"
+      }
+    },
+    "IosSwipeActions": {
+      "apple": {
+        "implementation": {
+          "className": "HybridIosSwipeActions"
+        },
+        "language": "swift"
+      }
+    },
     "NavigationState": {
       "android": {
         "implementation": {

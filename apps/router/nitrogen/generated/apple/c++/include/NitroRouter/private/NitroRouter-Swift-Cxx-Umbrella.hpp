@@ -77,6 +77,12 @@
 #include <NitroRouter/private/HybridIncomingUrlsSpec_cxx-Swift.hpp>
 #include <NitroRouter/private/IncomingUrl-Swift.hpp>
 #include <NitroRouter/private/UrlSubscription-Swift.hpp>
+#include <NitroRouter/private/HybridIosColorPickerSpec_cxx-Swift.hpp>
+#include <NitroRouter/private/HybridIosGaugeSpec_cxx-Swift.hpp>
+#include <NitroRouter/private/HybridIosDisclosureSpec_cxx-Swift.hpp>
+#include <NitroRouter/private/HybridIosPopoverSpec_cxx-Swift.hpp>
+#include <NitroRouter/private/HybridIosSwipeActionsSpec_cxx-Swift.hpp>
+#include <NitroRouter/private/IosSwipeAction-Swift.hpp>
 #include <NitroRouter/private/HybridNavigationStateSpec_cxx-Swift.hpp>
 #include <NitroRouter/private/SavedNavigationState-Swift.hpp>
 #include <NitroRouter/private/HybridRouterActivitySpec_cxx-Swift.hpp>

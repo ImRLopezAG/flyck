@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { rolldown } from "rolldown";
 import { describe, expect, test } from "vite-plus/test";
@@ -47,5 +48,29 @@ describe("platform-only imports", () => {
 
   test("the import stays in the iOS build", async () => {
     expect(await bundle("leaked.tsx", "ios")).toContain("nitro-router/ui/ios");
+  });
+
+  test("every nitro-router/ui/ios component fails an Android build that uses it outside Platform.OS", async () => {
+    const barrel = readFileSync(join(import.meta.dirname, "../../ui/ios/index.ts"), "utf8");
+    const components = [...barrel.matchAll(/^\s+([A-Z]\w+),$/gm)].map((match) => match[1]);
+    expect(components).toEqual([
+      "ColorPicker",
+      "ControlGroup",
+      "DisclosureGroup",
+      "Gauge",
+      "Overlay",
+      "Popover",
+      "SwipeActions",
+    ]);
+    const fixture = readFileSync(join(fixtures, "iosSet.tsx"), "utf8");
+    for (const name of components) expect(fixture).toContain(name);
+    await expect(bundle("iosSetLeaked.tsx", "android")).rejects.toThrow(/iosSetLeaked\.tsx.*nitro-router\/ui\/ios/s);
+  });
+
+  test("all of them behind Platform.OS === 'ios' build for Android without the import", async () => {
+    const code = await bundle("iosSet.tsx", "android");
+    expect(code).not.toContain("nitro-router/ui/ios");
+    expect(code).not.toMatch(/ColorPicker|ControlGroup|DisclosureGroup|Gauge|Overlay|Popover|SwipeActions/);
+    expect(await bundle("iosSet.tsx", "ios")).toContain("nitro-router/ui/ios");
   });
 });
