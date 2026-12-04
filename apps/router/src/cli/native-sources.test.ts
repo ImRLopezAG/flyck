@@ -21,4 +21,19 @@ describe("router native sources", () => {
     expect(broken).toEqual([]);
   });
 
+  it("deliver iOS network changes through the runtime dispatcher, not callSync", () => {
+    const source = read(join(root, "ios/HybridNetworkMonitor.swift"));
+    expect(source).not.toContain("callSync");
+    expect(source).toContain("listener.callAndForget(info)");
+  });
+
+  it("start Android network monitoring from the headless app context and seed it from the active network", () => {
+    const source = read(join(kotlinDir, "HybridNetworkMonitor.kt"));
+    expect(source).not.toContain("AndroidHost.context");
+    expect(source).toContain("AppContext.value");
+    expect(source).toContain("manager.activeNetwork");
+    // `started` flips only after the callback registered, so a failed start is retried.
+    const start = source.slice(source.indexOf("fun start()"), source.indexOf("fun state()"));
+    expect(start.indexOf("started = true")).toBeGreaterThan(start.indexOf("registerDefaultNetworkCallback"));
+  });
 });

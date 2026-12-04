@@ -73,13 +73,8 @@ final class HybridNetworkMonitor: HybridNetworkMonitorSpec {
   }
 
   func addListener(listener: any Callback<(NetworkInfo), Void>) throws -> NetworkSubscription {
-    let id = NetworkStore.shared.add { info in
-      do {
-        try listener.callSync(info)
-      } catch {
-        UIErrorHandler.report(error)
-      }
-    }
+    // NWPathMonitor delivers on its own queue; callAndForget hops to the runtime's dispatcher.
+    let id = NetworkStore.shared.add { info in listener.callAndForget(info) }
     return NetworkSubscription(remove: .native { NetworkStore.shared.remove(id) })
   }
 }

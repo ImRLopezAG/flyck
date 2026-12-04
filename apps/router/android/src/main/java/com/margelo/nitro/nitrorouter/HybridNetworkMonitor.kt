@@ -4,9 +4,9 @@ import android.content.Context
 import android.net.ConnectivityManager
 import android.net.Network
 import android.net.NetworkCapabilities
+import android.util.Log
 import com.margelo.nitro.core.Callback
 import com.margelo.nitro.core.callAndForget
-import com.margelo.nitro.renderer.AndroidHost
 
 /** Watches the default network with one `ConnectivityManager` callback for the app's lifetime. */
 internal object NetworkStore {
@@ -48,11 +48,16 @@ internal object NetworkStore {
     for (receiver in receivers) receiver(next)
   }
 
+  /**
+   * Registers the default-network callback once, with the application context recorded by
+   * `HeadlessJs.prepare` (so a cold headless launch with no Activity works), and seeds the state
+   * from the active network. Retried on the next call when registration fails.
+   */
   @Synchronized
   fun start() {
     if (started) return
-    started = true
-    val manager = AndroidHost.context.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
+    val manager = AppContext.value.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
+    current = describe(manager.getNetworkCapabilities(manager.activeNetwork))
     manager.registerDefaultNetworkCallback(
       object : ConnectivityManager.NetworkCallback() {
         override fun onCapabilitiesChanged(network: Network, capabilities: NetworkCapabilities) {
@@ -64,6 +69,7 @@ internal object NetworkStore {
         }
       }
     )
+    started = true
   }
 
   @Synchronized fun state(): NetworkInfo = current
@@ -83,12 +89,20 @@ internal object NetworkStore {
 
 class HybridNetworkMonitor : HybridNetworkMonitorSpec() {
   init {
-    NetworkStore.start()
+    try {
+      NetworkStore.start()
+    } catch (error: Exception) {
+      Log.w(BACKGROUND_TAG, "Network monitoring could not start yet; retrying on next use.", error)
+    }
   }
 
-  override fun getState(): NetworkInfo = NetworkStore.state()
+  override fun getState(): NetworkInfo {
+    NetworkStore.start()
+    return NetworkStore.state()
+  }
 
   override fun addListener(listener: Callback<(info: NetworkInfo) -> Unit>): NetworkSubscription {
+    NetworkStore.start()
     val id = NetworkStore.add { info -> listener.callAndForget(info) }
     val remove: Callback<() -> Unit> =
       Callback.native {
