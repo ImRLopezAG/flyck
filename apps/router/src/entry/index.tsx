@@ -7,13 +7,16 @@ import { getRouter } from "virtual:nitro-router/router-entry";
 import { slots } from "virtual:nitro-router/slots";
 import { splash } from "virtual:nitro-router/splash";
 import { prefixes } from "virtual:nitro-router/linking";
-import { focusManager } from "virtual:nitro-router/query";
+import { focusManager, onlineManager } from "virtual:nitro-router/query";
 import { platform, theme } from "virtual:nitro-router/theme";
 import { Platform } from "nitro-ui-core";
 import { setIncomingUrlSource, setSourceToken } from "../linking/linking";
 import { createNativeLinking } from "../linking/native";
 import { setQueryFocusManager } from "../state/focusManager";
 import { createNativeAppState } from "../state/native";
+// offline — begin
+import { createNativeNetwork, setQueryOnlineManager } from "../state/network";
+// offline — end
 import { createNativeNavigationState } from "../restore/native";
 import { setNavigationStateStore } from "../restore/snapshot";
 import { createNativeThemeHost } from "../theme/native";
@@ -34,6 +37,11 @@ const nativeAppState = createNativeAppState();
 setWindowOpener(nativeAppState === undefined ? undefined : (href) => nativeAppState.openWindow(href));
 setNavigationStateStore(createNativeNavigationState());
 setQueryFocusManager(focusManager);
+// offline — begin
+// Before the router, so its first screens and Query's online state start from the real network.
+setQueryOnlineManager(onlineManager);
+createNativeNetwork();
+// offline — end
 // Before the router, so route option functions and the first screens get the stored colour scheme.
 if (theme !== undefined) registerTheme(theme, platform ?? Platform.OS, createNativeThemeHost());
 

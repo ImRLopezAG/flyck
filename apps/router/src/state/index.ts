@@ -6,6 +6,14 @@ import type { AppState } from "./appState";
 
 export type { AppState } from "./appState";
 export type { AppStateChangeEvent } from "../router/augment";
+// offline — begin
+export { useNetwork } from "./network";
+export type { NetworkState } from "./network";
+export { isOfflineError, OfflineError } from "./offline";
+export type { OfflineMode } from "./offline";
+export { setMutationStorage, useSyncStatus } from "./sync";
+export type { MutationStorage, SyncStatus } from "./sync";
+// offline — end
 
 /** The app state of the window the component renders in: `'active'`, `'inactive'` or `'background'`. */
 export function useAppState(): AppState {

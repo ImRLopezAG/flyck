@@ -1,6 +1,9 @@
 import type { RouterPluginOptions } from "../plugin/options";
 import { planActivity } from "./activity";
 import { planLinking } from "./linking";
+// offline — begin
+import { planNetwork } from "./network";
+// offline — end
 import { planShortcuts } from "./shortcuts";
 import { applySplash, planSplash } from "./splash";
 // tasks — begin
@@ -18,6 +21,9 @@ export function runSetup(root: string, options: RouterPluginOptions) {
   written.push(...applySplash(shortcuts.outputs));
   const activity = planActivity(root, options);
   written.push(...applySplash(activity.outputs));
+  // offline — begin
+  written.push(...applySplash(planNetwork(root).outputs));
+  // offline — end
   if (options.splash !== undefined) written.push(...applySplash(planSplash(root, options.splash)));
   const notes = [...linking.notes, ...shortcuts.notes, ...activity.notes];
   // tasks — begin

@@ -1,7 +1,10 @@
 import { instrumentationOf } from "./instrumentation";
 import type { AnyRoute, AnyRouteMatch, AnyRouter } from "@tanstack/router-core";
 import { Component, createContext, createElement, useContext, type ComponentType, type ReactNode } from "react";
+import { useNetwork } from "../state/network";
+import { OfflineError, offlineModeAt } from "../state/offline";
 import { isNotFound, MatchContext, NavigatorContext } from "./context";
+import { DefaultOffline } from "./defaults";
 import { useRouter, useRouterState } from "./hooks";
 
 const DepthContext = createContext(0);
@@ -11,6 +14,7 @@ type RouteOptions = {
   errorComponent?: ComponentType<{ error: unknown; reset: () => void }> | false | null;
   notFoundComponent?: ComponentType<{ data?: unknown }>;
   pendingComponent?: ComponentType;
+  offlineComponent?: ComponentType;
 };
 
 const optionsOf = (router: AnyRouter, match: AnyRouteMatch) =>
@@ -38,7 +42,7 @@ function renderNotFound(router: AnyRouter, matches: readonly AnyRouteMatch[], bo
   return component ? createElement(component, { data }) : null;
 }
 
-function renderMatch(router: AnyRouter, matches: readonly AnyRouteMatch[], index: number): ReactNode {
+function renderMatch(router: AnyRouter, matches: readonly AnyRouteMatch[], index: number, offline: boolean): ReactNode {
   const match = matches[index]!;
   const own = optionsOf(router, match);
   // Router-core marks the route that handles a `notFound()` as its boundary. The boundary still
@@ -46,6 +50,18 @@ function renderMatch(router: AnyRouter, matches: readonly AnyRouteMatch[], index
   const boundary = matches.findIndex((candidate, i) => i < index && isNotFound(candidate));
   if (boundary !== -1) return renderNotFound(router, matches, boundary);
   if (match.status === "notFound") return renderNotFound(router, matches, index);
+  if (offline) {
+    const mode = offlineModeAt(router, matches, index);
+    if (mode === "block") {
+      return createElement(closest(router, matches, index, "offlineComponent") ?? DefaultOffline);
+    }
+    if (mode === "error") {
+      const component = closest(router, matches, index, "errorComponent");
+      return component
+        ? createElement(component, { error: new OfflineError(match.routeId), reset: () => void router.invalidate() })
+        : null;
+    }
+  }
   if (match.status === "error") {
     const component = closest(router, matches, index, "errorComponent");
     return component ? createElement(component, { error: match.error, reset: () => void router.invalidate() }) : null;
@@ -70,6 +86,7 @@ function renderMatch(router: AnyRouter, matches: readonly AnyRouteMatch[], index
  */
 export function Matches({ matches, depth = 0 }: { matches?: readonly AnyRouteMatch[]; depth?: number }) {
   const router = useRouter();
+  const offline = !useNetwork().isConnected;
   const scope = useContext(MatchContext);
   const live = useRouterState({ select: (state) => ((matches ?? scope.matches) ? undefined : state.matches) });
   const list = matches ?? scope.matches ?? live!;
@@ -82,7 +99,7 @@ export function Matches({ matches, depth = 0 }: { matches?: readonly AnyRouteMat
   }
   return (
     <MatchContext.Provider value={{ matches: list, routeId: match.routeId }}>
-      <DepthContext.Provider value={depth}>{renderMatch(router, list, depth)}</DepthContext.Provider>
+      <DepthContext.Provider value={depth}>{renderMatch(router, list, depth, offline)}</DepthContext.Provider>
     </MatchContext.Provider>
   );
 }

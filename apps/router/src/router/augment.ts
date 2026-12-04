@@ -8,6 +8,9 @@ import type {
 import type { SplitNavigationOptions, StackNavigationOptions, TabNavigationOptions } from "nitro-ui-navigation";
 import type { ComponentType, ReactNode } from "react";
 import type { AppState } from "../state/appState";
+// offline — begin
+import type { OfflineMode } from "../state/offline";
+// offline — end
 import type { AnyMiddleware } from "../middleware/createMiddleware";
 import type { BarItemScreenOptions, SystemBarScreenOptions } from "../native/screenOptions";
 import type { Theme } from "../theme/defineTheme";
@@ -185,6 +188,16 @@ declare module "@tanstack/router-core" {
      * restores up to the screen beneath it.
      */
     restore?: boolean;
+    // offline — begin
+    /**
+     * What this route and its children do while the device is offline: `'cache'` renders cached
+     * data, `'block'` shows `offlineComponent` until the network returns, and `'error'` raises an
+     * `OfflineError` to `errorComponent`. `__root` sets the default; without one it is `'cache'`.
+     */
+    offline?: OfflineMode;
+    /** Shown while the route is blocked offline; the closest one above wins, then `defaultOfflineComponent`. */
+    offlineComponent?: RouteComponent;
+    // offline — end
   }
 
   export interface FilebaseRouteOptionsInterface<
@@ -241,6 +254,9 @@ declare module "@tanstack/router-core" {
     defaultErrorComponent?: ErrorRouteComponent;
     defaultNotFoundComponent?: NotFoundRouteComponent;
     defaultPendingComponent?: RouteComponent;
+    // offline — begin
+    defaultOfflineComponent?: RouteComponent;
+    // offline — end
   }
 }
 

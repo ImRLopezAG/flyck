@@ -23,6 +23,10 @@ declare module "virtual:nitro-router/linking" {
 declare module "virtual:nitro-router/query" {
   /** TanStack Query's `focusManager` when the app can resolve `@tanstack/query-core`. */
   export const focusManager: import("../state/focusManager").QueryFocusManager | undefined;
+  // offline — begin
+  /** TanStack Query's `onlineManager` when the app can resolve `@tanstack/query-core`. */
+  export const onlineManager: import("../state/network").QueryOnlineManager | undefined;
+  // offline — end
 }
 
 declare module "virtual:nitro-router/theme" {
