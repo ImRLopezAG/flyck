@@ -70,9 +70,10 @@ export function Matches({ matches, depth = 0 }: { matches?: readonly AnyRouteMat
   const list = matches ?? scope.matches ?? live!;
   const match = list[depth];
   if (match === undefined) {
-    // An outlet below a not-found boundary with no child match shows the boundary's not-found screen.
-    const parent = list[depth - 1];
-    return parent !== undefined && isNotFound(parent) ? renderNotFound(router, list, depth - 1) : null;
+    // An outlet below a not-found boundary with no child match shows the boundary's not-found
+    // screen, as does a slot whose location matches none of its routes.
+    const boundary = list.findLastIndex((candidate, index) => index < depth && isNotFound(candidate));
+    return boundary === -1 ? null : renderNotFound(router, list, boundary);
   }
   return (
     <MatchContext.Provider value={{ matches: list, routeId: match.routeId }}>

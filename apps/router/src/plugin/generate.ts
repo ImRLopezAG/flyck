@@ -7,7 +7,8 @@ import { navigatorMap, type NavigatorMap } from "./navigatorMap";
 import type { RouterPluginOptions } from "./options";
 import { checkPlatformRoutes, variantCheckLines } from "./platform";
 import { rewriteImports } from "./rewriteImports";
-import { representative, routeIdOf, scanRoutes, type ScannedRoute } from "./scan";
+import { representative, routeIdOf, scanRoutes, scanSlots, type ScannedRoute } from "./scan";
+import { checkSlots, generateSlots, type SlotPaths } from "./slots";
 
 /** The file a new, empty route file is filled with: a route importing from nitro-router. */
 export function routeTemplate(routeId: string): string {
@@ -49,6 +50,14 @@ function checkRoutePaths(files: Iterable<[file: string, routeId: string]>) {
 
 const sameMap = (a: NavigatorMap, b: NavigatorMap) =>
   a.size === b.size && [...a].every(([id, navigator]) => b.get(id) === navigator);
+const slotLines = (slots: readonly SlotPaths[]) => {
+  const byLayout = new Map<string, string[]>();
+  for (const slot of slots) {
+    const paths = slot.paths.map((path) => `'${path}'`).join(" | ") || "never";
+    byLayout.set(slot.layoutId, [...(byLayout.get(slot.layoutId) ?? []), `      ${slot.name}: ${paths}`]);
+  }
+  return [...byLayout].flatMap(([layout, members]) => [`    '${layout}': {`, ...members, `    }`]);
+};
 const sameLines = (a: VariantChecks, b: VariantChecks) =>
   a.imports.join("\n") === b.imports.join("\n") && a.members.join("\n") === b.members.join("\n");
 
@@ -57,7 +66,7 @@ const sameLines = (a: VariantChecks, b: VariantChecks) =>
  * variants collapsed onto their shared name, so TanStack's file naming never reads a platform
  * suffix as a path segment. Only changed files are rewritten, and stale ones are removed.
  */
-function syncMirror(mirror: string, routes: readonly ScannedRoute[]) {
+export function syncMirror(mirror: string, routes: readonly ScannedRoute[]) {
   const wanted = new Map(routes.map((route) => [join(mirror, `${route.key}${route.extension}`), route]));
   const existing: string[] = [];
   const list = (directory: string) => {
@@ -83,7 +92,7 @@ function syncMirror(mirror: string, routes: readonly ScannedRoute[]) {
 }
 
 /** Rewrites the tree's imports of the scanned folder to the routes folder, without extensions. */
-function importsFromRoutes(treeDirectory: string, mirror: string, routesDirectory: string) {
+export function importsFromRoutes(treeDirectory: string, mirror: string, routesDirectory: string) {
   const posix = (path: string) => path.split(/[\\/]/).join("/");
   const scanned = posix(relative(treeDirectory, mirror));
   const real = posix(relative(treeDirectory, routesDirectory));
@@ -117,6 +126,7 @@ export function createRouteGenerator(root: string, options: RouterPluginOptions)
   const pointAtRoutes = importsFromRoutes(treeDirectory, mirror, routesDirectory);
   let navigators: NavigatorMap = new Map();
   let variants: VariantChecks = { imports: [], members: [] };
+  let slots: string[] = [];
   const config = getConfig(
     {
       routesDirectory: mirror,
@@ -124,7 +134,7 @@ export function createRouteGenerator(root: string, options: RouterPluginOptions)
       routeFileIgnorePrefix: options.routeFileIgnorePrefix,
       // The tree is type-checked, so a disagreement between platform variants is reported.
       routeTreeFileHeader: ["/* eslint-disable */", "// noinspection JSUnusedGlobalSymbols"],
-      routeTreeFileFooter: () => routeTreeFooter(options.routerEntry, navigators, variants),
+      routeTreeFileFooter: () => routeTreeFooter(options.routerEntry, navigators, variants, slots),
     },
     root,
   );
@@ -182,6 +192,9 @@ export function createRouteGenerator(root: string, options: RouterPluginOptions)
       if (event?.type === "create") await scaffold(event.path);
       const routes = scanRoutes(routesDirectory, options.routeFileIgnorePrefix);
       checkPlatformRoutes(routes, routesDirectory, options.platformRoutes);
+      const scannedSlots = scanSlots(routesDirectory, options.routeFileIgnorePrefix);
+      checkSlots(scannedSlots, routesDirectory);
+      const nextSlots = slotLines(await generateSlots(root, scannedSlots));
       syncMirror(mirror, routes);
       await generator.run();
       // The generator names routes by the mirror's files; map them back to the route files.
@@ -201,9 +214,11 @@ export function createRouteGenerator(root: string, options: RouterPluginOptions)
       // unchanged tree, so a fresh generator writes it with the new footer.
       const nextNavigators = navigatorMap(routeFiles);
       const nextVariants = variantCheckLines(routes, treeDirectory);
-      if (!sameMap(nextNavigators, navigators) || !sameLines(nextVariants, variants)) {
+      const slotsChanged = nextSlots.join("\n") !== slots.join("\n");
+      if (!sameMap(nextNavigators, navigators) || !sameLines(nextVariants, variants) || slotsChanged) {
         navigators = nextNavigators;
         variants = nextVariants;
+        slots = nextSlots;
         generator = createGenerator();
         await generator.run();
       }

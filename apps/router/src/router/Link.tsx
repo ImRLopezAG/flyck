@@ -49,6 +49,7 @@ const NAVIGATION_KEYS = [
   "disabled",
   "activeOptions",
   "startTransition",
+  "slot",
 ] as const;
 
 /** A pressable view that navigates on tap. */

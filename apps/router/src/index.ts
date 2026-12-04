@@ -34,6 +34,11 @@ export type {
   Presentation,
   RouteComponent,
   RouteNavigators,
+  RouteSlots,
+  SlotElements,
+  SlotNavigate,
+  SlotNavigateOptions,
+  SlotPaths,
   ScreenOptions,
 } from "./router/augment";
 export type { Register, RegisteredRouter } from "./router/register";

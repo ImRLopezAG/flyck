@@ -23,3 +23,6 @@ export const MatchContext = createContext<MatchScope>({});
 export type RenderNavigator = (match: AnyRouteMatch, depth: number) => ReactNode | undefined;
 
 export const NavigatorContext = createContext<RenderNavigator | null>(null);
+
+/** Renders a named slot's native outlet. The app root provides it. */
+export const SlotOutletContext = createContext<((name: string) => ReactNode) | null>(null);

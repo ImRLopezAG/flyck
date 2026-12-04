@@ -18,6 +18,7 @@ export function routeTreeFooter(
   routerEntry: string,
   navigators: NavigatorMap,
   variants: VariantChecks = { imports: [], members: [] },
+  slots: string[] = [],
 ): string[] {
   const entries = [...navigators].sort(([a], [b]) => a.localeCompare(b));
   const variantLines =
@@ -34,6 +35,7 @@ export function routeTreeFooter(
     ...entries.map(([id, navigator]) => `    '${id}': '${navigator}'`),
     `  }`,
     ...variantLines,
+    ...(slots.length === 0 ? [] : [`  interface RouteSlots {`, ...slots, `  }`]),
     `}`,
   ];
 }

@@ -21,6 +21,7 @@ import type {
 } from "@tanstack/router-core";
 import { useContext } from "react";
 import { MatchContext, RouterContext } from "./context";
+import type { SlotNavigate } from "./augment";
 import { shallowEqual, useSelector, type SubscribableStore } from "./useSelector";
 
 export function useRouter<TRouter extends AnyRouter = RegisteredRouter>(): TRouter {
@@ -195,13 +196,18 @@ export function useRouteContext<
   return useMatchField(options, (match) => match.context) as never;
 }
 
+/**
+ * Navigates the app, or with `slot`, only that named slot, typed against the slot's routes.
+ */
 export function useNavigate<
   TRouter extends AnyRouter = RegisteredRouter,
   TDefaultFrom extends string = string,
->(defaults?: { from?: TDefaultFrom }): UseNavigateResult<TDefaultFrom> {
+>(defaults?: { from?: TDefaultFrom }): UseNavigateResult<TDefaultFrom> & SlotNavigate {
   const router = useRouter<TRouter>();
   return ((options: Record<string, unknown>) =>
-    router.navigate({ from: defaults?.from, ...options } as never)) as UseNavigateResult<TDefaultFrom>;
+    router.navigate(
+      ("slot" in options ? options : { from: defaults?.from, ...options }) as never,
+    )) as UseNavigateResult<TDefaultFrom> & SlotNavigate;
 }
 
 /** Whether the router has a screen to go back to in the focused stack. */

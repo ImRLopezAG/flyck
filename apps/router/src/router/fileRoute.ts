@@ -15,16 +15,24 @@ import { createRoute } from "./route";
 /** The route context type a route's middleware adds, in the slot router-core reads it from. */
 export type MiddlewareContextFn<TMiddleware> = () => MiddlewareContext<TMiddleware>;
 
+/** A route file inside a `@name` slot folder, named by its path: `/@player/queue`. */
+export type SlotFilePath = `/@${string}` | `${string}/@${string}`;
+
+/** What the generated tree declares about a route file; slot routes live in their own untyped tree. */
+type FileRouteInfo<TFilePath> = TFilePath extends keyof FileRoutesByPath
+  ? FileRoutesByPath[TFilePath]
+  : { parentRoute: AnyRoute; id: string; path: string; fullPath: string };
+
 /**
  * Creates the route of one file under the routes folder. The generator keeps the `path`
  * argument in step with the file's location.
  */
 export function createFileRoute<
-  TFilePath extends keyof FileRoutesByPath,
-  TParentRoute extends AnyRoute = FileRoutesByPath[TFilePath]["parentRoute"],
-  TId extends RouteConstraints["TId"] = FileRoutesByPath[TFilePath]["id"],
-  TPath extends RouteConstraints["TPath"] = FileRoutesByPath[TFilePath]["path"],
-  TFullPath extends RouteConstraints["TFullPath"] = FileRoutesByPath[TFilePath]["fullPath"],
+  TFilePath extends keyof FileRoutesByPath | SlotFilePath,
+  TParentRoute extends AnyRoute = FileRouteInfo<TFilePath>["parentRoute"],
+  TId extends RouteConstraints["TId"] = FileRouteInfo<TFilePath>["id"],
+  TPath extends RouteConstraints["TPath"] = FileRouteInfo<TFilePath>["path"],
+  TFullPath extends RouteConstraints["TFullPath"] = FileRouteInfo<TFilePath>["fullPath"],
 >(_path?: TFilePath) {
   return <
     TRegister = Register,

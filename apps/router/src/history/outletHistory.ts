@@ -82,6 +82,13 @@ export interface OutletTree {
    * a pending state until the router loads them again when they regain focus.
    */
   forget(forget: (matches: readonly unknown[]) => boolean, keep: string): void;
+  /** Adds a slot's outlet, starting at `root`. */
+  addSlot(id: string, root: string): void;
+  /**
+   * Where a redirect inside a slot goes: the app's main router, since a slot's routes do not
+   * include the redirect's target.
+   */
+  onSlotRedirect?: ((href: string, state: HistoryState) => void) | undefined;
 }
 
 const REDIRECT_STATE = "__nitroRedirect";
@@ -266,6 +273,12 @@ export function createOutletTree(options: OutletTreeOptions): OutletTree {
       },
       replaceState: (href, state) => {
         const tags = state as Record<string, unknown>;
+        if (view !== undefined && tags[REDIRECT_STATE] === true && tree.onSlotRedirect !== undefined) {
+          dropPending(stackOf(view.slot));
+          changed();
+          tree.onSlotRedirect(href, state);
+          return;
+        }
         if (view === undefined && tags[PRESENTATION_STATE] === "modal") {
           dropPending(stackOf(primary()));
           pushPrimary(href, state, true);
@@ -375,8 +388,15 @@ export function createOutletTree(options: OutletTreeOptions): OutletTree {
     return history;
   }
 
-  return {
-    slots: (options.slots ?? []).map((slot) => slot.id),
+  const slotIds = (options.slots ?? []).map((slot) => slot.id);
+  const tree: OutletTree = {
+    slots: slotIds,
+    addSlot(id, root) {
+      if (outlets[id] !== undefined) throw new Error(`An outlet named "${id}" already exists.`);
+      outlets[id] = [createEntry(root, {}, "committed")];
+      slotIds.push(id);
+      changed();
+    },
     history(view) {
       const id = view?.slot ?? "main";
       let history = histories.get(id);
@@ -435,4 +455,5 @@ export function createOutletTree(options: OutletTreeOptions): OutletTree {
       }
     },
   };
+  return tree;
 }

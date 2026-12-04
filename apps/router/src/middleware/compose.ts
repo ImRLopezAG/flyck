@@ -13,12 +13,19 @@ export function withMiddleware<T>(options: T): T {
     beforeLoad?: BeforeLoad;
   };
   if (middleware === undefined || middleware.length === 0) return options;
-  return {
-    ...options,
-    beforeLoad: async (args: Parameters<BeforeLoad>[0]) => {
-      const added = await runMiddleware(middleware, args as never);
-      const own = await beforeLoad?.({ ...args, context: { ...args.context, ...added } });
-      return { ...added, ...(own as object | undefined) };
-    },
-  } as T;
+  const compiled = async (args: Parameters<BeforeLoad>[0]) => {
+    const added = await runMiddleware(middleware, args as never);
+    const own = await beforeLoad?.({ ...args, context: { ...args.context, ...added } });
+    return { ...added, ...(own as object | undefined) };
+  };
+  return { ...options, beforeLoad: Object.assign(compiled, { [OWN_BEFORE_LOAD]: beforeLoad ?? null }) } as T;
+}
+
+const OWN_BEFORE_LOAD = Symbol("nitro-router.ownBeforeLoad");
+
+/** A route's options as the app wrote them, with its own `beforeLoad` rather than the compiled one. */
+export function ownOptions(options: object): Record<string, unknown> {
+  const { beforeLoad, ...rest } = options as { beforeLoad?: Record<symbol, unknown> };
+  if (beforeLoad === undefined || !(OWN_BEFORE_LOAD in beforeLoad)) return { ...rest, beforeLoad };
+  return { ...rest, beforeLoad: beforeLoad[OWN_BEFORE_LOAD] ?? undefined };
 }

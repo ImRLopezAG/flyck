@@ -87,6 +87,35 @@ export type NotFoundRouteComponent = ComponentType<{ data?: unknown }>;
  */
 export interface RouteNavigators {}
 
+/**
+ * Layout route id → its named slots → the paths each slot's routes take. The generated route
+ * tree fills it in from `@name` folders.
+ */
+export interface RouteSlots {}
+
+type UnionToIntersection<U> = (U extends unknown ? (value: U) => void : never) extends (value: infer I) => void
+  ? I
+  : never;
+
+/** Every slot name → the paths its routes take. */
+export type SlotPaths =
+  UnionToIntersection<RouteSlots[keyof RouteSlots]> extends infer T ? { [K in keyof T]: T[K] } : never;
+
+/** A layout's slots, as `Route.useSlots()` returns them. */
+export type SlotElements<TId> = TId extends keyof RouteSlots ? { [K in keyof RouteSlots[TId]]: ReactNode } : {};
+
+/** A navigation inside a named slot, typed against that slot's routes. */
+export interface SlotNavigateOptions<TSlot extends keyof SlotPaths> {
+  slot: TSlot;
+  to: SlotPaths[TSlot];
+  params?: Record<string, string>;
+  search?: Record<string, unknown>;
+  replace?: boolean;
+}
+
+/** `navigate({ to, slot })`: navigates inside a named slot only. */
+export type SlotNavigate = <TSlot extends keyof SlotPaths>(options: SlotNavigateOptions<TSlot>) => Promise<void>;
+
 /** Native screen events, alongside TanStack's `onEnter`, `onStay` and `onLeave`. */
 export interface NativeRouteEvents {
   /** The route's screen became a visible top screen, including on a tab switch. */
@@ -165,6 +194,8 @@ declare module "@tanstack/router-core" {
     useLoaderData: UseLoaderDataRoute<TId>;
     useNavigate: () => UseNavigateResult<TFullPath>;
     Link: RouteLink<TFullPath>;
+    /** This layout's named slots, each rendered as its own native stack. */
+    useSlots: () => SlotElements<TId>;
     /** Sets this screen's options from component state, over the layout's and the route's. */
     useScreenOptions: (options: NavigatorScreenOptions[NavigatorAboveId<TId & string>]) => void;
   }

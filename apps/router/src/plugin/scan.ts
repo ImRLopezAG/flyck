@@ -43,7 +43,8 @@ export function scanRoutes(routesDirectory: string, ignorePrefix: string): Scann
       if (entry.name.startsWith(".") || (ignorePrefix !== "" && entry.name.startsWith(ignorePrefix))) continue;
       const path = join(directory, entry.name);
       if (entry.isDirectory()) {
-        visit(path);
+        // A `@name` folder is a slot with its own route tree, not part of this one.
+        if (!entry.name.startsWith("@")) visit(path);
         continue;
       }
       const extension = entry.name.match(ROUTE_FILE)?.[0];
@@ -58,4 +59,48 @@ export function scanRoutes(routesDirectory: string, ignorePrefix: string): Scann
   };
   visit(routesDirectory);
   return [...routes.values()].sort((a, b) => a.key.localeCompare(b.key));
+}
+
+/** A `@name` folder: a named slot of the layout in the folder that holds it. */
+export interface ScannedSlot {
+  name: string;
+  /** The layout's route id, `__root__` for the routes folder itself. */
+  layoutId: string;
+  /** The `@name` folder. */
+  directory: string;
+  /** The slot's routes, keyed relative to its folder; `default` is not one of them. */
+  routes: ScannedRoute[];
+  /** What the slot shows when its location matches none of its routes. */
+  defaultFile?: string | undefined;
+  /** A top-level `$` route matches everything, so the slot is never unmatched. */
+  catchAll: boolean;
+}
+
+/** Finds every `@name` slot folder under the routes folder. */
+export function scanSlots(routesDirectory: string, ignorePrefix: string): ScannedSlot[] {
+  const slots: ScannedSlot[] = [];
+  const visit = (directory: string) => {
+    for (const entry of readdirSync(directory, { withFileTypes: true })) {
+      if (!entry.isDirectory() || entry.name.startsWith(".")) continue;
+      if (ignorePrefix !== "" && entry.name.startsWith(ignorePrefix)) continue;
+      const path = join(directory, entry.name);
+      if (!entry.name.startsWith("@")) {
+        visit(path);
+        continue;
+      }
+      const layoutKey = relative(routesDirectory, directory).split(/[\\/]/).join("/");
+      const all = scanRoutes(path, ignorePrefix);
+      const fallback = all.find((route) => route.key === "default");
+      slots.push({
+        name: entry.name.slice(1),
+        layoutId: layoutKey === "" ? "__root__" : routeIdOf(layoutKey),
+        directory: path,
+        routes: all.filter((route) => route !== fallback),
+        defaultFile: fallback === undefined ? undefined : representative(fallback),
+        catchAll: all.some((route) => route.key === "$"),
+      });
+    }
+  };
+  visit(routesDirectory);
+  return slots.sort((a, b) => `${a.layoutId}@${a.name}`.localeCompare(`${b.layoutId}@${b.name}`));
 }

@@ -97,7 +97,9 @@ export function platformPlugin(root: string, options: RouterPluginOptions, platf
       if (importer === undefined || source.startsWith("\0")) return null;
       if (!source.startsWith(".") && !isAbsolute(source)) return null;
       const from = importer === VIRTUAL_TREE ? treePath : importer;
-      if (from.startsWith("\0") || from.includes("/node_modules/")) return null;
+      // App files, and the slot trees generated into the cache, resolve platform suffixes.
+      const generated = from.includes("/node_modules/.cache/nitro-router/");
+      if (from.startsWith("\0") || (from.includes("/node_modules/") && !generated)) return null;
       const target = resolve(dirname(from), source);
       if (stripExtension(target) === stripExtension(treePath)) return VIRTUAL_TREE;
       if (HAS_EXTENSION.test(source)) return null;

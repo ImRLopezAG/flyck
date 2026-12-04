@@ -10,6 +10,7 @@ import { createOutletTree, type OutletTree, type OutletTreeOptions } from "../hi
 import { deriveOutletLayout, type NavigatorInfo } from "../history/outletLayout";
 import type { NativeLayout } from "../native/reconciler";
 import { connectFocus, focusedEntries } from "../native/events";
+import type { AttachedSlot } from "../slots/slotRouter";
 import { connectLifecycle } from "./lifecycle";
 import { connectRouter } from "./runtime";
 import { DefaultError, DefaultNotFound, DefaultPending } from "./defaults";
@@ -82,6 +83,8 @@ export class Router<
   readonly nativeLayout: NativeLayout;
   /** The native container of `__root` and of each tabs layout and tab, by route id. */
   readonly navigators: Readonly<Record<string, NavigatorInfo>>;
+  /** Each named slot's router, by slot name; filled in by the app root from the generated slots. */
+  readonly slots: Record<string, AttachedSlot> = {};
   /** Whether the screen of a native key is a visible top screen. */
   readonly isFocused: (nativeKey: string) => boolean;
   /** Whether features that need nitro-ui-navigation's #932 and #933 fixes are on. */

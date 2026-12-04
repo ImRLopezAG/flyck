@@ -30,7 +30,8 @@ import {
 } from "./hooks";
 import { Link, type RouteLink } from "./Link";
 import { useScreenOptions } from "../native/screenOptions";
-import type { NavigatorAboveId, NavigatorScreenOptions } from "./augment";
+import { useSlots } from "../slots/useSlots";
+import type { NavigatorAboveId, NavigatorScreenOptions, SlotElements } from "./augment";
 import { withMiddleware } from "../middleware/compose";
 import "./augment";
 
@@ -47,6 +48,7 @@ function bindRouteApi(route: { id: string; fullPath: string }) {
     useNavigate: () => useNavigate({ from: route.fullPath }),
     Link: (props: object) => createElement(Link as never, { from: route.fullPath, ...props }),
     useScreenOptions: (options: object) => useScreenOptions(options as never),
+    useSlots: () => useSlots(route.id),
   };
 }
 
@@ -98,6 +100,7 @@ export class Route<
   declare useNavigate: () => UseNavigateResult<TFullPath>;
   declare Link: RouteLink<TFullPath>;
   declare useScreenOptions: (options: NavigatorScreenOptions[NavigatorAboveId<TId & string>]) => void;
+  declare useSlots: () => SlotElements<TId>;
 
   constructor(
     options?: RouteOptions<
@@ -216,6 +219,7 @@ export class RootRoute<
   declare useNavigate: () => UseNavigateResult<"/">;
   declare Link: RouteLink<"/">;
   declare useScreenOptions: (options: NavigatorScreenOptions["stack"]) => void;
+  declare useSlots: () => SlotElements<"__root__">;
 
   constructor(
     options?: RootRouteOptions<
