@@ -93,6 +93,15 @@ export const Route = createFileRoute("/wave-a")({
             )
           }
         />
+        <Button
+          label="Download large"
+          onPress={() =>
+            void run("download", () =>
+              // Large enough to still be running when the app is killed, for the relaunch report check.
+              transfers.download({ id: "lab-large", url: "https://proof.ovh.net/files/100Mb.dat", file: "lab/large.bin" }),
+            )
+          }
+        />
       </Screen>
     );
   },
