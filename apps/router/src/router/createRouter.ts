@@ -10,6 +10,7 @@ import { createOutletTree, type OutletTree, type OutletTreeOptions } from "../hi
 import { deriveOutletLayout, type NavigatorInfo } from "../history/outletLayout";
 import type { NativeLayout } from "../native/reconciler";
 import { connectFocus, focusedEntries } from "../native/events";
+import { connectPending } from "../native/pending";
 import type { AttachedSlot } from "../slots/slotRouter";
 import { connectLifecycle } from "./lifecycle";
 import { connectRouter } from "./runtime";
@@ -113,6 +114,13 @@ export class Router<
       storeConfig,
     );
     this.outlets = outlets;
+    // Nitro UI renders synchronously, so a store update is on screen once it returns. Reporting
+    // a shown pending state starts `pendingMinMs`. A commit is not reported, since that makes
+    // router-core restore scroll through `window.scrollTo`, which Nitro UI does not have.
+    this.startTransition = async (update, matches) => {
+      update();
+      return matches?.some((match) => match.status === "pending") === true;
+    };
     this.navigationFixes = navigationFixes === true;
     this.nativeLayout = resolved.layout ?? singleStack;
     this.navigators = resolved.navigators ?? {};
@@ -148,7 +156,9 @@ export class Router<
       return !tabs.has(outlet) || tabsShowing();
     });
     const stopRouter = connectRouter(this as never, outlets, { forgetOnRedirect: !this.navigationFixes });
+    const stopPending = connectPending(this as never, outlets);
     this.disconnect = () => {
+      stopPending();
       stopFocus();
       stopLifecycle();
       stopRouter();

@@ -1,7 +1,8 @@
 import type { AnyRouter, LinkOptions, RegisteredRouter } from "@tanstack/router-core";
-import { TapGestureRecognizer, View } from "nitro-ui-renderer";
-import { useMemo, useRef, type ComponentProps, type ReactNode } from "react";
+import { LongPressGestureRecognizer, TapGestureRecognizer, View } from "nitro-ui-renderer";
+import { useEffect, useMemo, useRef, type ComponentProps, type ReactNode } from "react";
 import { useRouter } from "./hooks";
+import { preloadLink, preloadModeOf } from "./preload";
 
 type ViewProps = Omit<ComponentProps<typeof View>, "gestureRecognizers" | "children">;
 
@@ -52,7 +53,14 @@ const NAVIGATION_KEYS = [
   "slot",
 ] as const;
 
-/** A pressable view that navigates on tap. */
+const navigationOf = (props: Record<string, unknown>) =>
+  Object.fromEntries(NAVIGATION_KEYS.filter((key) => key in props).map((key) => [key, props[key]]));
+
+/**
+ * A pressable view that navigates on tap. With `preload="intent"` its target starts loading on
+ * press-in; with `"viewport"` or `"render"` it loads once the link shows, which in a `List` is
+ * when its cell becomes visible.
+ */
 export function Link<
   TRouter extends AnyRouter = RegisteredRouter,
   const TFrom extends string = string,
@@ -67,13 +75,28 @@ export function Link<
       const current = latest.current as Record<string, unknown> & LinkProps;
       if (current.disabled === true) return;
       if (current.onPress?.() === false) return;
-      const navigation = Object.fromEntries(
-        NAVIGATION_KEYS.filter((key) => key in current).map((key) => [key, current[key]]),
-      );
-      void router.navigate(navigation as never);
+      void router.navigate(navigationOf(current) as never);
     };
-    return [tap];
+    // A zero-length press begins on touch-down. It preloads there and declines to begin, so the
+    // tap and any scrolling parent still get the touch.
+    const pressIn = new LongPressGestureRecognizer();
+    pressIn.minimumPressDuration = 0;
+    pressIn.gestureRecognizerShouldBegin = () => {
+      const current = latest.current as Record<string, unknown> & LinkProps;
+      if (current.disabled !== true && preloadModeOf(router, current.preload) === "intent") {
+        preloadLink(router, navigationOf(current));
+      }
+      return false;
+    };
+    return [tap, pressIn];
   }, [router]);
+  const mode = props.disabled === true ? false : preloadModeOf(router, props.preload);
+  const showPreload = mode === "viewport" || mode === "render";
+  const navigation = navigationOf(props as Record<string, unknown>);
+  const href = showPreload ? router.buildLocation(navigation as never).href : undefined;
+  useEffect(() => {
+    if (href !== undefined) preloadLink(router, navigationOf(latest.current as Record<string, unknown>));
+  }, [router, href]);
   const view = { ...(props as Record<string, unknown>) };
   for (const key of [...NAVIGATION_KEYS, "onPress", "children"]) delete view[key];
   return (

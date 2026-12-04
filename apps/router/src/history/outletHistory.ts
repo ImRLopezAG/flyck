@@ -78,6 +78,11 @@ export interface OutletTree {
   /** Marks the entry a router navigation created as loaded, with the matches it rendered. */
   commit(historyKey: string, matches: readonly unknown[]): void;
   /**
+   * Shows a pending entry before it loads, with the matches the router presents while its data
+   * is pending. Its `commit` later swaps in the loaded matches.
+   */
+  present(historyKey: string, matches: readonly unknown[]): void;
+  /**
    * Drops the committed matches of entries `forget` selects, except `keep`'s. Their screens show
    * a pending state until the router loads them again when they regain focus.
    */
@@ -445,6 +450,14 @@ export function createOutletTree(options: OutletTreeOptions): OutletTree {
         });
       }
       if (forgot) changed();
+    },
+    present(historyKey, matches) {
+      for (const stack of Object.values(outlets)) {
+        const index = stack.findIndex((candidate) => candidate.state.__TSR_key === historyKey);
+        if (index === -1) continue;
+        if (stack[index]!.status === "pending") tree.commit(historyKey, matches);
+        return;
+      }
     },
     commit(historyKey, matches) {
       for (const stack of Object.values(outlets)) {
