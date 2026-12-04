@@ -1,9 +1,13 @@
-import type { AnyRoute, AnyRouteMatch } from "@tanstack/router-core";
+import type { AnyRoute, AnyRouteMatch, AnyRouter } from "@tanstack/router-core";
 import { createContext, useContext, useLayoutEffect, type ReactNode } from "react";
 import type { Presentation, ScreenOptions } from "../router/augment";
 import type { OutletEntry } from "../history/outletHistory";
 import { isNotFound, MatchContext, type MatchScope } from "../router/context";
 import type { AnyNitroRouter } from "../router/createRouter";
+import type { MenuItem } from "../ui/action";
+import { IconButton } from "../ui/Button";
+import { HStack } from "../ui/layout";
+import { Menu } from "../ui/Menu";
 
 /**
  * Per-screen status bar and orientation, in React Navigation's names. A nested navigator's
@@ -32,6 +36,54 @@ export interface SystemBarScreenOptions {
     | "landscape_right";
 }
 
+/** A native navigation-bar button: an icon that runs `onPress` or navigates, or opens `menu`. */
+export interface HeaderBarItem {
+  /** An SF Symbol name on iOS, a drawable resource name on Android. */
+  icon: string;
+  /** Read to accessibility. */
+  title?: string;
+  disabled?: boolean;
+  onPress?: () => boolean | void;
+  /** Opens these entries as a native menu instead of pressing. */
+  menu?: readonly MenuItem<AnyRouter, string | undefined>[];
+  to?: string;
+  params?: unknown;
+  search?: unknown;
+}
+
+/** Stack screen options that render native bar buttons. */
+export interface BarItemScreenOptions {
+  /** Icon buttons at the trailing edge of the navigation bar, in order; they replace `headerRight`. */
+  headerRightItems?: readonly HeaderBarItem[];
+}
+
+/**
+ * `headerRightItems` as the `headerRight` the navigator renders: native buttons and menus in the
+ * bar, plain on iOS so the bar's own Liquid Glass shows behind them, text-style on Android.
+ * The navigator patch exposes the bar's trailing edge as one custom view, so the buttons share it.
+ */
+function withBarItems(options: ScreenOptions): ScreenOptions {
+  const items = options.headerRightItems as readonly HeaderBarItem[] | undefined;
+  if (items === undefined) return options;
+  const { headerRightItems: _items, ...rest } = options;
+  // The bar's own style for each platform; neither platform object would survive the app's build here.
+  const style = { variant: "bar" } as object;
+  return {
+    ...rest,
+    headerRight: () => (
+      <HStack spacing={4} layout={{ alignItems: "center" }}>
+        {items.map(({ menu, title, ...item }, index) =>
+          menu === undefined ? (
+            <IconButton key={index} {...(item as object)} title={title ?? item.icon} {...style} />
+          ) : (
+            <Menu key={index} icon={item.icon} title={title ?? item.icon} iconOnly items={menu as never} {...style} />
+          ),
+        )}
+      </HStack>
+    ),
+  };
+}
+
 /** How a modal or sheet route is presented: a full page sheet, or a sheet resting at half height. */
 const presentations: Record<Presentation, ScreenOptions> = {
   card: {},
@@ -55,7 +107,8 @@ const optionsOf = (routes: Record<string, AnyRoute>, id: string | undefined) =>
  * Wraps the options that render views so they read the screen's own matches: a `headerTitle`
  * calling `Route.useParams()` gets its route's params.
  */
-export function inMatchScope(options: ScreenOptions, scope: MatchScope): ScreenOptions {
+export function inMatchScope(screenOptions: ScreenOptions, scope: MatchScope): ScreenOptions {
+  const options = withBarItems(screenOptions);
   const wrapped = { ...options };
   for (const key of RENDERED_OPTIONS) {
     const render = options[key];

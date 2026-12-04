@@ -9,7 +9,7 @@ import type { SplitNavigationOptions, StackNavigationOptions, TabNavigationOptio
 import type { ComponentType, ReactNode } from "react";
 import type { AppState } from "../state/appState";
 import type { AnyMiddleware } from "../middleware/createMiddleware";
-import type { SystemBarScreenOptions } from "../native/screenOptions";
+import type { BarItemScreenOptions, SystemBarScreenOptions } from "../native/screenOptions";
 import type { RouteLink } from "./Link";
 import type {
   UseLoaderDataRoute,
@@ -31,7 +31,7 @@ export type ScreenOptions = Record<string, unknown>;
 
 /** The screen options each navigator accepts for its screens. */
 export interface NavigatorScreenOptions {
-  stack: StackNavigationOptions & SystemBarScreenOptions;
+  stack: StackNavigationOptions & SystemBarScreenOptions & BarItemScreenOptions;
   tabs: TabNavigationOptions;
   split: SplitNavigationOptions;
 }

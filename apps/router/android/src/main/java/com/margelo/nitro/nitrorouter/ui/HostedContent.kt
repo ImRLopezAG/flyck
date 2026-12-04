@@ -32,6 +32,11 @@ class HostedContent {
     state.layoutNode.markDirty()
   }
 
+  /** Asks Yoga to measure the content again, after a change to what it shows. */
+  fun invalidate() {
+    state.layoutNode.markDirty()
+  }
+
   private fun measure(width: Float, widthMode: Int, height: Float, heightMode: Int): Long {
     val view = content ?: return 0L
     val start = System.nanoTime()

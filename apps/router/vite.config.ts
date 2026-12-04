@@ -37,6 +37,8 @@ export default defineConfig({
       "@tanstack/router-core/isServer": "@tanstack/router-core/dist/esm/isServer/client.js",
       // Nitro UI's renderer needs the native runtime; unit tests render through a plain stand-in.
       "nitro-ui-renderer": new URL("test/stubs/nitro-ui-renderer.tsx", import.meta.url).pathname,
+      // The UI components import nitro-core, which needs the native runtime too.
+      "nitro-core": new URL("test/stubs/nitro-core.ts", import.meta.url).pathname,
     },
     include: ["src/**/*.test.{ts,tsx}", "test/**/*.test.{ts,tsx}"],
     typecheck: { enabled: true, include: ["test/types/**/*.test-d.ts"] },

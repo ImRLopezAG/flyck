@@ -43,6 +43,14 @@ namespace NitroUIRenderer { class HybridAnimatorSpec_cxx; }
 namespace NitroUIRenderer { class HybridGestureRecognizerSpec_cxx; }
 // Forward declaration of `AnimationCurve` to properly resolve imports.
 namespace NitroUIRenderer { class AnimationCurve; }
+// Forward declaration of `HybridControlButtonSpec_cxx` to properly resolve imports.
+namespace NitroRouter { class HybridControlButtonSpec_cxx; }
+// Forward declaration of `ControlMenuAction` to properly resolve imports.
+namespace NitroRouter { class ControlMenuAction; }
+// Forward declaration of `HybridControlContextMenuSpec_cxx` to properly resolve imports.
+namespace NitroRouter { class HybridControlContextMenuSpec_cxx; }
+// Forward declaration of `HybridControlSegmentedSpec_cxx` to properly resolve imports.
+namespace NitroRouter { class HybridControlSegmentedSpec_cxx; }
 // Forward declaration of `HybridHostingProbeSpec_cxx` to properly resolve imports.
 namespace NitroRouter { class HybridHostingProbeSpec_cxx; }
 // Forward declaration of `HostingToolkit` to properly resolve imports.
@@ -76,6 +84,12 @@ namespace margelo::nitro::renderer { class HybridViewSpecSwift; }
 namespace margelo::nitro::renderer { class HybridAnimatorSpecSwift; }
 // Forward declaration of `HybridGestureRecognizerSpecSwift` to properly resolve imports.
 namespace margelo::nitro::renderer { class HybridGestureRecognizerSpecSwift; }
+// Forward declaration of `HybridControlButtonSpecSwift` to properly resolve imports.
+namespace margelo::nitro::nitrorouter { class HybridControlButtonSpecSwift; }
+// Forward declaration of `HybridControlContextMenuSpecSwift` to properly resolve imports.
+namespace margelo::nitro::nitrorouter { class HybridControlContextMenuSpecSwift; }
+// Forward declaration of `HybridControlSegmentedSpecSwift` to properly resolve imports.
+namespace margelo::nitro::nitrorouter { class HybridControlSegmentedSpecSwift; }
 // Forward declaration of `HybridHostingProbeSpecSwift` to properly resolve imports.
 namespace margelo::nitro::nitrorouter { class HybridHostingProbeSpecSwift; }
 // Forward declaration of `HybridIncomingUrlsSpecSwift` to properly resolve imports.
@@ -128,6 +142,33 @@ namespace margelo::nitro::nitrorouter::swift_bridge {
   }
   std__shared_ptr_margelo__nitro__renderer__HybridGestureRecognizerSpec_ create_std__shared_ptr_margelo__nitro__renderer__HybridGestureRecognizerSpec_(void* NON_NULL pointer);
   void* NON_NULL get_std__shared_ptr_margelo__nitro__renderer__HybridGestureRecognizerSpec_(const std::shared_ptr<HybridObject>& value);
+  using std__shared_ptr_margelo__nitro__nitrorouter__HybridControlButtonSpec_ = std::shared_ptr<margelo::nitro::nitrorouter::HybridControlButtonSpecSwift>;
+  using std__weak_ptr_margelo__nitro__nitrorouter__HybridControlButtonSpec_ = std::weak_ptr<margelo::nitro::nitrorouter::HybridControlButtonSpecSwift>;
+  inline std__weak_ptr_margelo__nitro__nitrorouter__HybridControlButtonSpec_ weakify_std__shared_ptr_margelo__nitro__nitrorouter__HybridControlButtonSpec_(const std__shared_ptr_margelo__nitro__nitrorouter__HybridControlButtonSpec_& value) {
+    return value;
+  }
+  std__shared_ptr_margelo__nitro__nitrorouter__HybridControlButtonSpec_ create_std__shared_ptr_margelo__nitro__nitrorouter__HybridControlButtonSpec_(void* NON_NULL pointer);
+  void* NON_NULL get_std__shared_ptr_margelo__nitro__nitrorouter__HybridControlButtonSpec_(const std::shared_ptr<HybridObject>& value);
+  std::shared_ptr<margelo::nitro::renderer::HybridViewSpecSwift> upcast_ControlButton_to_View(const std__shared_ptr_margelo__nitro__nitrorouter__HybridControlButtonSpec_& value);
+  using Callback_void_double = Callback<void(double)>;
+  Result<void, margelo::nitro::nitrorouter::swift_bridge::ResultTag> callSync_Callback_void_double(const Callback_void_double& callback, double param0) noexcept;
+  Callback_void_double create_Callback_void_double(std::function<Result<void, margelo::nitro::nitrorouter::swift_bridge::ResultTag>(double param0)> closure);
+  using std__shared_ptr_margelo__nitro__nitrorouter__HybridControlContextMenuSpec_ = std::shared_ptr<margelo::nitro::nitrorouter::HybridControlContextMenuSpecSwift>;
+  using std__weak_ptr_margelo__nitro__nitrorouter__HybridControlContextMenuSpec_ = std::weak_ptr<margelo::nitro::nitrorouter::HybridControlContextMenuSpecSwift>;
+  inline std__weak_ptr_margelo__nitro__nitrorouter__HybridControlContextMenuSpec_ weakify_std__shared_ptr_margelo__nitro__nitrorouter__HybridControlContextMenuSpec_(const std__shared_ptr_margelo__nitro__nitrorouter__HybridControlContextMenuSpec_& value) {
+    return value;
+  }
+  std__shared_ptr_margelo__nitro__nitrorouter__HybridControlContextMenuSpec_ create_std__shared_ptr_margelo__nitro__nitrorouter__HybridControlContextMenuSpec_(void* NON_NULL pointer);
+  void* NON_NULL get_std__shared_ptr_margelo__nitro__nitrorouter__HybridControlContextMenuSpec_(const std::shared_ptr<HybridObject>& value);
+  std::shared_ptr<margelo::nitro::renderer::HybridViewSpecSwift> upcast_ControlContextMenu_to_View(const std__shared_ptr_margelo__nitro__nitrorouter__HybridControlContextMenuSpec_& value);
+  using std__shared_ptr_margelo__nitro__nitrorouter__HybridControlSegmentedSpec_ = std::shared_ptr<margelo::nitro::nitrorouter::HybridControlSegmentedSpecSwift>;
+  using std__weak_ptr_margelo__nitro__nitrorouter__HybridControlSegmentedSpec_ = std::weak_ptr<margelo::nitro::nitrorouter::HybridControlSegmentedSpecSwift>;
+  inline std__weak_ptr_margelo__nitro__nitrorouter__HybridControlSegmentedSpec_ weakify_std__shared_ptr_margelo__nitro__nitrorouter__HybridControlSegmentedSpec_(const std__shared_ptr_margelo__nitro__nitrorouter__HybridControlSegmentedSpec_& value) {
+    return value;
+  }
+  std__shared_ptr_margelo__nitro__nitrorouter__HybridControlSegmentedSpec_ create_std__shared_ptr_margelo__nitro__nitrorouter__HybridControlSegmentedSpec_(void* NON_NULL pointer);
+  void* NON_NULL get_std__shared_ptr_margelo__nitro__nitrorouter__HybridControlSegmentedSpec_(const std::shared_ptr<HybridObject>& value);
+  std::shared_ptr<margelo::nitro::renderer::HybridViewSpecSwift> upcast_ControlSegmented_to_View(const std__shared_ptr_margelo__nitro__nitrorouter__HybridControlSegmentedSpec_& value);
   using std__shared_ptr_margelo__nitro__nitrorouter__HybridHostingProbeSpec_ = std::shared_ptr<margelo::nitro::nitrorouter::HybridHostingProbeSpecSwift>;
   using std__weak_ptr_margelo__nitro__nitrorouter__HybridHostingProbeSpec_ = std::weak_ptr<margelo::nitro::nitrorouter::HybridHostingProbeSpecSwift>;
   inline std__weak_ptr_margelo__nitro__nitrorouter__HybridHostingProbeSpec_ weakify_std__shared_ptr_margelo__nitro__nitrorouter__HybridHostingProbeSpec_(const std__shared_ptr_margelo__nitro__nitrorouter__HybridHostingProbeSpec_& value) {

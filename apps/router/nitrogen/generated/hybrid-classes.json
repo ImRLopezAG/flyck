@@ -15,6 +15,48 @@
         "language": "swift"
       }
     },
+    "ControlButton": {
+      "android": {
+        "implementation": {
+          "className": "HybridControlButton"
+        },
+        "language": "kotlin"
+      },
+      "apple": {
+        "implementation": {
+          "className": "HybridControlButton"
+        },
+        "language": "swift"
+      }
+    },
+    "ControlContextMenu": {
+      "android": {
+        "implementation": {
+          "className": "HybridControlContextMenu"
+        },
+        "language": "kotlin"
+      },
+      "apple": {
+        "implementation": {
+          "className": "HybridControlContextMenu"
+        },
+        "language": "swift"
+      }
+    },
+    "ControlSegmented": {
+      "android": {
+        "implementation": {
+          "className": "HybridControlSegmented"
+        },
+        "language": "kotlin"
+      },
+      "apple": {
+        "implementation": {
+          "className": "HybridControlSegmented"
+        },
+        "language": "swift"
+      }
+    },
     "HostingProbe": {
       "android": {
         "implementation": {

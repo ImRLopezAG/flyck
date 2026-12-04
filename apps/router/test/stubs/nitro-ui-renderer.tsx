@@ -41,3 +41,18 @@ export function Text({ children }: { children?: ReactNode }) {
 export function List({ children }: { children?: ReactNode }) {
   return createElement("list", null, children);
 }
+
+export const viewPropsSetters = {};
+
+/** The props of every registered native view rendered so far, so tests can fire its callbacks. */
+export const renderedNativeViews: { name: string; props: Record<string, unknown> }[] = [];
+
+/** A registered native view renders as an element named after it and records its props. */
+export function registerView(name: string) {
+  const NativeView = (props: Record<string, unknown>) => {
+    renderedNativeViews.push({ name, props });
+    return createElement(name, null, props.children as ReactNode);
+  };
+  NativeView.displayName = name;
+  return NativeView;
+}

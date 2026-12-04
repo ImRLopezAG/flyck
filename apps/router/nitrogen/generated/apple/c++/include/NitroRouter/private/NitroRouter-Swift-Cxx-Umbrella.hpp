@@ -6,7 +6,15 @@
 ///
 
 #pragma once
-
+// TODO: Remove once react-nitro's minimum Xcode includes https://github.com/swiftlang/swift/pull/93293.
+// Works around https://github.com/swiftlang/swift/issues/93289: NitroRouter-Swift.h calls hidden
+// Swift metadata accessors, so call the exported functions in NitroRouter+ForeignTypeMetadata.swift
+// instead. Must precede every -Swift.h include.
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wdollar-in-identifier-extension"
+#pragma redefine_extname $sSo7margeloO5nitroO0031CallbackVoid_dCJJcaCjargEexqtbgVMa _nitro_NitroRouter_metadata_Callback_void
+#pragma redefine_extname $sSo7margeloO5nitroO0039CallbackCDoubleVoid_kiFBgaBoaFagChHsicgVMa _nitro_NitroRouter_metadata_Callback_void_double
+#pragma clang diagnostic pop
 // Private C++ implementation includes. Never import this umbrella from Swift.
 // Include Swift defined types. They define swift::Optional and swift::Array,
 // which the C++ helpers below only forward-declare for Swift's importer.
@@ -45,6 +53,10 @@
 #include <NitroUIRenderer/private/HybridAnimatorSpec_cxx-Swift.hpp>
 #include <NitroUIRenderer/private/HybridGestureRecognizerSpec_cxx-Swift.hpp>
 #include <NitroUIRenderer/private/AnimationCurve-Swift.hpp>
+#include <NitroRouter/private/HybridControlButtonSpec_cxx-Swift.hpp>
+#include <NitroRouter/private/ControlMenuAction-Swift.hpp>
+#include <NitroRouter/private/HybridControlContextMenuSpec_cxx-Swift.hpp>
+#include <NitroRouter/private/HybridControlSegmentedSpec_cxx-Swift.hpp>
 #include <NitroRouter/private/HybridHostingProbeSpec_cxx-Swift.hpp>
 #include <NitroRouter/private/HostingToolkit-Swift.hpp>
 #include <NitroRouter/private/HostingTimings-Swift.hpp>

@@ -13,6 +13,9 @@
 #include <NitroRouter/private/WindowState-Swift.hpp>
 #include <NitroModules/SwiftResult.hpp>
 #include <NitroUIRendererAppleCxx/NitroUIRendererAppleCxx.h>
+#include <NitroRouter/private/HybridControlButtonSpecSwift.hpp>
+#include <NitroRouter/private/HybridControlContextMenuSpecSwift.hpp>
+#include <NitroRouter/private/HybridControlSegmentedSpecSwift.hpp>
 #include <NitroRouter/private/HybridHostingProbeSpecSwift.hpp>
 #include <NitroRouter/private/HybridIncomingUrlsSpecSwift.hpp>
 #include <NitroModules/JSIConverter+SwiftOptional.hpp>
@@ -101,6 +104,66 @@ namespace margelo::nitro::nitrorouter::swift_bridge {
 
   void* NON_NULL get_std__shared_ptr_margelo__nitro__renderer__HybridGestureRecognizerSpec_(const std::shared_ptr<HybridObject>& value) {
     return margelo::nitro::renderer::swift_bridge::get_std__shared_ptr_margelo__nitro__renderer__HybridGestureRecognizerSpec_(value);
+  }
+
+  std__shared_ptr_margelo__nitro__nitrorouter__HybridControlButtonSpec_ create_std__shared_ptr_margelo__nitro__nitrorouter__HybridControlButtonSpec_(void* NON_NULL pointer) {
+    return std::make_shared<margelo::nitro::nitrorouter::HybridControlButtonSpecSwift>(::NitroRouter::HybridControlButtonSpec_cxx::fromUnsafe(pointer));
+  }
+
+  void* NON_NULL get_std__shared_ptr_margelo__nitro__nitrorouter__HybridControlButtonSpec_(const std::shared_ptr<HybridObject>& value) {
+    auto wrapper = std::dynamic_pointer_cast<margelo::nitro::nitrorouter::HybridControlButtonSpecSwift>(value);
+    if (!wrapper) throw std::runtime_error("HybridControlButtonSpec is not implemented in Swift");
+    return wrapper->getSwiftPart().toUnsafe();
+  }
+
+  std::shared_ptr<margelo::nitro::renderer::HybridViewSpecSwift> upcast_ControlButton_to_View(const std__shared_ptr_margelo__nitro__nitrorouter__HybridControlButtonSpec_& value) {
+    return value;
+  }
+
+  Result<void, margelo::nitro::nitrorouter::swift_bridge::ResultTag> callSync_Callback_void_double(const Callback_void_double& callback, double param0) noexcept {
+    try {
+      callback.callSync(param0);
+      return Result<void, margelo::nitro::nitrorouter::swift_bridge::ResultTag>::withValue();
+    } catch (...) {
+      return Result<void, margelo::nitro::nitrorouter::swift_bridge::ResultTag>::withError(std::current_exception());
+    }
+  }
+
+  Callback_void_double create_Callback_void_double(std::function<Result<void, margelo::nitro::nitrorouter::swift_bridge::ResultTag>(double param0)> closure) {
+    return Callback_void_double::make([closure = std::move(closure)](double param0) -> void {
+      auto __result = closure(param0);
+      if (__result.hasError()) [[unlikely]] {
+        std::rethrow_exception(__result.error());
+      }
+    });
+  }
+
+  std__shared_ptr_margelo__nitro__nitrorouter__HybridControlContextMenuSpec_ create_std__shared_ptr_margelo__nitro__nitrorouter__HybridControlContextMenuSpec_(void* NON_NULL pointer) {
+    return std::make_shared<margelo::nitro::nitrorouter::HybridControlContextMenuSpecSwift>(::NitroRouter::HybridControlContextMenuSpec_cxx::fromUnsafe(pointer));
+  }
+
+  void* NON_NULL get_std__shared_ptr_margelo__nitro__nitrorouter__HybridControlContextMenuSpec_(const std::shared_ptr<HybridObject>& value) {
+    auto wrapper = std::dynamic_pointer_cast<margelo::nitro::nitrorouter::HybridControlContextMenuSpecSwift>(value);
+    if (!wrapper) throw std::runtime_error("HybridControlContextMenuSpec is not implemented in Swift");
+    return wrapper->getSwiftPart().toUnsafe();
+  }
+
+  std::shared_ptr<margelo::nitro::renderer::HybridViewSpecSwift> upcast_ControlContextMenu_to_View(const std__shared_ptr_margelo__nitro__nitrorouter__HybridControlContextMenuSpec_& value) {
+    return value;
+  }
+
+  std__shared_ptr_margelo__nitro__nitrorouter__HybridControlSegmentedSpec_ create_std__shared_ptr_margelo__nitro__nitrorouter__HybridControlSegmentedSpec_(void* NON_NULL pointer) {
+    return std::make_shared<margelo::nitro::nitrorouter::HybridControlSegmentedSpecSwift>(::NitroRouter::HybridControlSegmentedSpec_cxx::fromUnsafe(pointer));
+  }
+
+  void* NON_NULL get_std__shared_ptr_margelo__nitro__nitrorouter__HybridControlSegmentedSpec_(const std::shared_ptr<HybridObject>& value) {
+    auto wrapper = std::dynamic_pointer_cast<margelo::nitro::nitrorouter::HybridControlSegmentedSpecSwift>(value);
+    if (!wrapper) throw std::runtime_error("HybridControlSegmentedSpec is not implemented in Swift");
+    return wrapper->getSwiftPart().toUnsafe();
+  }
+
+  std::shared_ptr<margelo::nitro::renderer::HybridViewSpecSwift> upcast_ControlSegmented_to_View(const std__shared_ptr_margelo__nitro__nitrorouter__HybridControlSegmentedSpec_& value) {
+    return value;
   }
 
   std__shared_ptr_margelo__nitro__nitrorouter__HybridHostingProbeSpec_ create_std__shared_ptr_margelo__nitro__nitrorouter__HybridHostingProbeSpec_(void* NON_NULL pointer) {

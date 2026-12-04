@@ -9,6 +9,9 @@
 #include <NitroModules/HybridClassRegistry.hpp>
 
 #include <NitroRouter/private/HybridAppLifecycleSpecSwift.hpp>
+#include <NitroRouter/private/HybridControlButtonSpecSwift.hpp>
+#include <NitroRouter/private/HybridControlContextMenuSpecSwift.hpp>
+#include <NitroRouter/private/HybridControlSegmentedSpecSwift.hpp>
 #include <NitroRouter/private/HybridHostingProbeSpecSwift.hpp>
 #include <NitroRouter/private/HybridIncomingUrlsSpecSwift.hpp>
 #include <NitroRouter/private/HybridNavigationStateSpecSwift.hpp>
@@ -20,6 +23,9 @@ namespace margelo::nitro::nitrorouter {
     using namespace margelo::nitro::nitrorouter;
 
     HybridClassRegistry::registerHybridClass("nitrorouter.AppLifecycle", HybridAppLifecycleSpecSwift::Class::get());
+    HybridClassRegistry::registerHybridClass("nitrorouter.ControlButton", HybridControlButtonSpecSwift::Class::get());
+    HybridClassRegistry::registerHybridClass("nitrorouter.ControlContextMenu", HybridControlContextMenuSpecSwift::Class::get());
+    HybridClassRegistry::registerHybridClass("nitrorouter.ControlSegmented", HybridControlSegmentedSpecSwift::Class::get());
     HybridClassRegistry::registerHybridClass("nitrorouter.HostingProbe", HybridHostingProbeSpecSwift::Class::get());
     HybridClassRegistry::registerHybridClass("nitrorouter.IncomingUrls", HybridIncomingUrlsSpecSwift::Class::get());
     HybridClassRegistry::registerHybridClass("nitrorouter.NavigationState", HybridNavigationStateSpecSwift::Class::get());
