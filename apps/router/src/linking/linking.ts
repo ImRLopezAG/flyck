@@ -45,8 +45,8 @@ export interface IncomingUrl {
 
 /** The native side of linking: the URL the app was launched with, and URLs that arrive later. */
 export interface IncomingUrlSource {
-  /** The URL the app was launched with, if any. */
-  takeInitialUrl(): IncomingUrl | undefined;
+  /** The URL the window was launched with, if any. */
+  takeInitialUrl(windowId: string): IncomingUrl | undefined;
   /** Receives every URL the app is opened with while it runs. Returns a function that stops it. */
   subscribe(listener: (incoming: IncomingUrl) => void): () => void;
 }
@@ -55,21 +55,42 @@ export interface IncomingUrlSource {
 export const SOURCE_PARAM = "nitro-router-source";
 const MARKED_SOURCES: readonly string[] = ["widget", "liveActivity"];
 
+let sourceToken: string | undefined;
+
+/**
+ * Installs the per-install secret that widget and Live Activity URLs carry with their source,
+ * so a URL from outside the app cannot claim one; nitro-router/entry reads it from the native
+ * module. Without it no marker is honored.
+ */
+export function setSourceToken(token: string | undefined) {
+  sourceToken = token;
+}
+
+/** The marker value for `source`, carrying the install's secret. */
+export function sourceMarker(source: "widget" | "liveActivity"): string {
+  if (sourceToken === undefined)
+    throw new Error("nitro-router: widget and Live Activity URLs need nitro-router's native module.");
+  return `${source}.${sourceToken}`;
+}
+
 /**
  * The URL without the source marker widgets and Live Activities add, and the source it named.
- * Only those two sources are taken from a URL; any other marker is dropped.
+ * A marker counts only when it carries the install's secret; any other is dropped. The rest of
+ * the query is kept as it was written.
  */
 export function takeSourceMarker(url: string): { url: string; source?: UrlSource } {
   const query = url.indexOf("?");
-  if (query === -1 || !url.includes(SOURCE_PARAM)) return { url };
+  if (query === -1) return { url };
   const hash = url.indexOf("#", query);
   const end = hash === -1 ? url.length : hash;
-  const params = new URLSearchParams(url.slice(query + 1, end));
-  const marked = params.get(SOURCE_PARAM);
-  params.delete(SOURCE_PARAM);
-  const rest = params.toString();
+  const pairs = url.slice(query + 1, end).split("&");
+  const marker = pairs.find((pair) => pair.startsWith(`${SOURCE_PARAM}=`));
+  if (marker === undefined) return { url };
+  const rest = pairs.filter((pair) => pair !== marker).join("&");
   const stripped = `${url.slice(0, query)}${rest === "" ? "" : `?${rest}`}${url.slice(end)}`;
-  return marked !== null && MARKED_SOURCES.includes(marked) ? { url: stripped, source: marked } : { url: stripped };
+  const [source, token] = decodeURIComponent(marker.slice(SOURCE_PARAM.length + 1)).split(".");
+  const trusted = sourceToken !== undefined && token === sourceToken && MARKED_SOURCES.includes(source!);
+  return trusted ? { url: stripped, source: source! } : { url: stripped };
 }
 
 /** How long a cold start waits for `getInitialUrl`. */

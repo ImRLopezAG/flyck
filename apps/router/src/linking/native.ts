@@ -4,6 +4,7 @@ import { loadHybrid } from "../native/hybrid";
 
 export interface NativeLinking {
   source: IncomingUrlSource;
+  installToken(): string;
   isReduceMotionEnabled(): boolean;
 }
 
@@ -21,12 +22,13 @@ export function createNativeLinking(): NativeLinking | undefined {
   if (module === undefined) return undefined;
   return {
     source: {
-      takeInitialUrl: () => module.takeInitialUrl(),
+      takeInitialUrl: (windowId) => module.takeInitialUrl(windowId),
       subscribe(listener) {
         const subscription = module.addListener(listener);
         return () => subscription.remove();
       },
     },
+    installToken: () => module.installToken(),
     isReduceMotionEnabled: () => module.isReduceMotionEnabled(),
   };
 }

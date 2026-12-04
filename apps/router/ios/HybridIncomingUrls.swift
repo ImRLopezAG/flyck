@@ -10,24 +10,27 @@ enum IncomingSource: String {
   case handoff
 }
 
-/// Keeps the URLs `NitroRouterSceneDelegate` forwards, with their sources: the launch URL until
-/// JavaScript asks for it, and later URLs until a listener receives them.
+/// Keeps the URLs `NitroRouterSceneDelegate` forwards, with their sources: each window's launch
+/// URL until its router asks for it, and later URLs until a listener receives them. Every scene
+/// shares one JavaScript runtime, so routers pick their own window's URLs by window id.
 final class IncomingUrlStore {
   static let shared = IncomingUrlStore()
 
+  /// The launch URL a relaunch from development tooling hands to whichever window asks first.
+  private static let anyWindow = ""
+
   private let lock = NSLock()
-  private var launchUrl: IncomingUrl?
-  private var launchTaken = false
+  private var launchUrls: [String: IncomingUrl] = [:]
+  private var launchTaken: Set<String> = []
   private var queued: [IncomingUrl] = []
   private var listeners: [UUID: (IncomingUrl) -> Void] = [:]
 
-  /// A scene is connecting: the URL it was opened with, if any, is its launch URL. One the
-  /// store kept for an earlier scene must not open again.
-  func beginLaunch() {
+  /// A scene is connecting: the URL it was opened with, if any, is its launch URL. Other windows
+  /// keep theirs, and URLs waiting for listeners stay queued.
+  func beginLaunch(_ windowId: String) {
     lock.lock()
-    launchUrl = nil
-    launchTaken = false
-    queued = []
+    launchUrls[windowId] = nil
+    launchTaken.remove(windowId)
     lock.unlock()
   }
 
@@ -36,13 +39,13 @@ final class IncomingUrlStore {
   }
 
   /// `url` is a URL, or an app href for shortcuts and Handoff. With a `windowId`, only that
-  /// window's router opens it.
+  /// window's router opens it; until that router asks, it is the window's launch URL.
   func receive(_ url: String, source: IncomingSource, windowId: String? = nil) {
     let incoming = IncomingUrl(url: url, source: source.rawValue, windowId: windowId)
+    let window = windowId ?? Self.anyWindow
     lock.lock()
-    // Until JavaScript asks, the first URL is the launch URL, however the system delivered it.
-    if !launchTaken && launchUrl == nil {
-      launchUrl = incoming
+    if !launchTaken.contains(window) && launchUrls[window] == nil {
+      launchUrls[window] = incoming
       lock.unlock()
       return
     }
@@ -52,12 +55,22 @@ final class IncomingUrlStore {
     for listener in current { listener(incoming) }
   }
 
-  func takeInitialUrl() -> IncomingUrl? {
+  func takeInitialUrl(_ windowId: String) -> IncomingUrl? {
     lock.lock()
     defer { lock.unlock() }
     // Kept, so a JavaScript reload in development starts at the launch URL again.
-    launchTaken = true
-    return launchUrl
+    launchTaken.insert(windowId)
+    return launchUrls[windowId] ?? launchUrls[Self.anyWindow]
+  }
+
+  /// The next launch of every window starts at `url`, or at no URL.
+  func prepareRelaunch(_ url: String?) {
+    lock.lock()
+    launchUrls = [:]
+    launchTaken = []
+    queued = []
+    if let url { launchUrls[Self.anyWindow] = IncomingUrl(url: url, source: IncomingSource.link.rawValue, windowId: nil) }
+    lock.unlock()
   }
 
   func add(_ listener: @escaping (IncomingUrl) -> Void) -> UUID {
@@ -81,9 +94,25 @@ final class IncomingUrlStore {
   }
 }
 
+/// The install's random secret, created on first use and kept in the app's own defaults.
+enum InstallToken {
+  private static let key = "dev.nitro-router.install-token"
+
+  static var value: String {
+    if let token = UserDefaults.standard.string(forKey: key) { return token }
+    let token = UUID().uuidString.replacingOccurrences(of: "-", with: "").lowercased()
+    UserDefaults.standard.set(token, forKey: key)
+    return token
+  }
+}
+
 final class HybridIncomingUrls: HybridIncomingUrlsSpec {
-  func takeInitialUrl() throws -> IncomingUrl? {
-    IncomingUrlStore.shared.takeInitialUrl()
+  func takeInitialUrl(windowId: String) throws -> IncomingUrl? {
+    IncomingUrlStore.shared.takeInitialUrl(windowId)
+  }
+
+  func installToken() throws -> String {
+    InstallToken.value
   }
 
   func addListener(listener: any Callback<(IncomingUrl), Void>) throws -> UrlSubscription {
@@ -98,8 +127,7 @@ final class HybridIncomingUrls: HybridIncomingUrlsSpec {
   }
 
   func prepareRelaunch(url: String?) throws {
-    IncomingUrlStore.shared.beginLaunch()
-    if let url { IncomingUrlStore.shared.receive(url, source: .link) }
+    IncomingUrlStore.shared.prepareRelaunch(url)
   }
 
   func isReduceMotionEnabled() throws -> Bool {

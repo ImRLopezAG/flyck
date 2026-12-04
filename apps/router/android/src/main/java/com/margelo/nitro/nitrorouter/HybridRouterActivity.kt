@@ -24,7 +24,8 @@ class HybridRouterActivity : HybridRouterActivitySpec() {
         val intent =
           Intent(NitroRouterActivity.SHORTCUT_ACTION)
             .setComponent(launch)
-            .putExtra(NitroRouterActivity.SHORTCUT_HREF, shortcut.href)
+            .putExtra(NitroRouterActivity.HREF_EXTRA, shortcut.href)
+            .putExtra(NitroRouterActivity.TOKEN_EXTRA, InstallToken.value(context))
         val builder =
           ShortcutInfoCompat.Builder(context, shortcut.id).setShortLabel(shortcut.title).setIntent(intent)
         shortcut.subtitle?.let { builder.setLongLabel(it) }

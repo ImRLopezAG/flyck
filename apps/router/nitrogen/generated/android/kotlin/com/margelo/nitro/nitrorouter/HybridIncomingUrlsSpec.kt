@@ -33,7 +33,11 @@ abstract class HybridIncomingUrlsSpec: HybridObject() {
   // Methods
   @DoNotStrip
   @Keep
-  abstract fun takeInitialUrl(): IncomingUrl?
+  abstract fun takeInitialUrl(windowId: String): IncomingUrl?
+
+  @DoNotStrip
+  @Keep
+  abstract fun installToken(): String
 
   @DoNotStrip
   @Keep

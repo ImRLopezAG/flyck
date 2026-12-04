@@ -9,6 +9,7 @@ import { createRouter } from "../router/createRouter";
 import { createRootRoute, createRoute } from "../router/route";
 import {
   setIncomingUrlSource,
+  setSourceToken,
   stripPrefix,
   type IncomingUrl,
   type IncomingUrlSource,
@@ -236,23 +237,38 @@ describe("router.openUrl", () => {
 });
 
 describe("widget and Live Activity taps", () => {
-  it("takes the source from the reserved query parameter and leaves it out of the location", async () => {
+  afterEach(() => setSourceToken(undefined));
+
+  it("takes the source from a marker carrying the install's token and leaves it out of the location", async () => {
+    setSourceToken("t0ken");
     const native = nativeSource();
     setIncomingUrlSource(native.source);
     const { router } = stackApp();
     await router.launched;
-    native.send("myapp://notes/42?tab=1&nitro-router-source=widget");
+    native.send("myapp://notes/42?tab=1&nitro-router-source=widget.t0ken");
     await settle();
     expect(router.state.location.href).toBe("/notes/42?tab=1");
     expect(router.state.location.state.source).toBe("widget");
   });
 
-  it("ignores a source it does not know and opens the URL as a link", async () => {
+  it("does not let an outside URL claim a widget source without the token", async () => {
+    setSourceToken("t0ken");
+    const native = nativeSource();
+    setIncomingUrlSource(native.source);
     const { router } = stackApp();
     await router.launched;
-    await router.openUrl("myapp://notes/42?nitro-router-source=admin");
+    native.send("myapp://notes/42?nitro-router-source=widget");
+    await settle();
     expect(router.state.location.href).toBe("/notes/42");
     expect(router.state.location.state.source).toBe("link");
+  });
+
+  it("keeps an explicit source over a marker", async () => {
+    setSourceToken("t0ken");
+    const { router } = stackApp();
+    await router.launched;
+    await router.openUrl("myapp://notes/42?nitro-router-source=widget.t0ken", { source: "notification" });
+    expect(router.state.location.state.source).toBe("notification");
   });
 });
 

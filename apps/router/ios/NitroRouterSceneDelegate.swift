@@ -20,7 +20,7 @@ open class NitroRouterSceneDelegate: NitroUISceneDelegate {
       NavigationStateStore.shared.restore(windowId, restored)
     }
     // Recorded before the app mounts, so the router's first load can start at it.
-    IncomingUrlStore.shared.beginLaunch()
+    IncomingUrlStore.shared.beginLaunch(windowId)
     if let url = connectionOptions.urlContexts.first?.url {
       IncomingUrlStore.shared.receive(url, windowId: windowId)
     } else if let href = connectionOptions.shortcutItem.flatMap(RouterActivityKeys.href(of:)) {

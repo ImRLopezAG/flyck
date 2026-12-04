@@ -66,7 +66,8 @@ class HybridAppLifecycle : HybridAppLifecycleSpec() {
     val intent =
       Intent(NitroRouterActivity.WINDOW_ACTION)
         .setComponent(launch)
-        .putExtra(NitroRouterActivity.SHORTCUT_HREF, href)
+        .putExtra(NitroRouterActivity.HREF_EXTRA, href)
+        .putExtra(NitroRouterActivity.TOKEN_EXTRA, InstallToken.value(context))
         .addFlags(
           Intent.FLAG_ACTIVITY_NEW_TASK or
             Intent.FLAG_ACTIVITY_NEW_DOCUMENT or

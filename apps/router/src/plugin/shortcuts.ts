@@ -30,6 +30,9 @@ export function parseShortcuts(input: unknown): StaticShortcut[] {
     if (unknown !== undefined) throw new Error(`Unknown nitro-router/plugin option "${at}.${unknown}".`);
     if (typeof id !== "string" || !ID.test(id)) throw new Error(`${at}.id must be letters, digits, ".", "_" or "-".`);
     if (ids.has(id)) throw new Error(`${at}.id "${id}" is used twice.`);
+    const resource = id.replace(/[^A-Za-z0-9_]/g, "_");
+    const clash = [...ids].find((other) => other.replace(/[^A-Za-z0-9_]/g, "_") === resource);
+    if (clash !== undefined) throw new Error(`${at}.id "${id}" names the same Android resource as "${clash}".`);
     ids.add(id);
     if (typeof title !== "string" || title.trim() === "" || title.length > 100) {
       throw new Error(`${at}.title must be a non-empty string of at most 100 characters.`);

@@ -6,7 +6,10 @@ import { createRouter, type AnyNitroRouter } from "../router/createRouter";
 import { createRootRoute, createRoute } from "../router/route";
 import { attachSlots } from "../slots/slotRouter";
 import { firstLoadSettled } from "../splash/firstLoad";
+import { setSourceToken } from "../linking/linking";
 import { widgetUrl } from "./widgets";
+
+setSourceToken("t0ken");
 
 function app() {
   const root = createRootRoute({} as never);
@@ -23,7 +26,7 @@ describe("widgetUrl", () => {
     const router = app();
     await firstLoadSettled(router);
     const url = widgetUrl({ to: "/notes/$id", params: { id: "42" }, search: { tab: 1 } } as never);
-    expect(url).toBe("myapp://notes/42?tab=1&nitro-router-source=widget");
+    expect(url).toBe("myapp://notes/42?tab=1&nitro-router-source=widget.t0ken");
     await router.openUrl(url);
     expect(router.state.location.href).toBe("/notes/42?tab=1");
     expect(router.state.location.state.source).toBe("widget");
@@ -36,7 +39,7 @@ describe("widgetUrl", () => {
     attachSlots(router, [["__root__", "player", stub.addChildren([queue]), () => null]]);
     await firstLoadSettled(router);
     expect(widgetUrl({ to: "/notes/$id", params: { id: "1" } } as never)).toBe(
-      "myapp://notes/1?nitro-router-source=widget",
+      "myapp://notes/1?nitro-router-source=widget.t0ken",
     );
   });
 });

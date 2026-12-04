@@ -130,9 +130,21 @@ public final class HybridIncomingUrlsSpec_cxx {
 
   // Methods
 
-  public final func takeInitialUrl(__onResult: UnsafeRawPointer) -> bridge.Result_void {
+  public final func takeInitialUrl(windowId: String, __onResult: UnsafeRawPointer) -> bridge.Result_void {
     do {
-      let value = try __implementation.takeInitialUrl()
+      let value = try __implementation.takeInitialUrl(windowId: windowId)
+      withUnsafePointer(to: value) { pointer in
+        margelo.nitro.SwiftResultConsumer.consume(__onResult, UnsafeRawPointer(pointer))
+      }
+      return bridge.Result_void.withValue()
+    } catch {
+      return bridge.Result_void.withError(error.toCpp())
+    }
+  }
+
+  public final func installToken(__onResult: UnsafeRawPointer) -> bridge.Result_void {
+    do {
+      let value = try __implementation.installToken()
       withUnsafePointer(to: value) { pointer in
         margelo.nitro.SwiftResultConsumer.consume(__onResult, UnsafeRawPointer(pointer))
       }

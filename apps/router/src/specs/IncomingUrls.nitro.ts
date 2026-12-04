@@ -30,8 +30,13 @@ export interface UrlSubscription {
 })
 export declare class IncomingUrls extends HybridObject {
   public constructor();
-  /** The URL the app was launched with, if any. */
-  takeInitialUrl(): IncomingUrl | undefined;
+  /** The URL the window was launched with, if any. */
+  takeInitialUrl(windowId: string): IncomingUrl | undefined;
+  /**
+   * A random secret kept for the app's install. Widget and Live Activity URLs, and the intents
+   * of shortcuts and new windows, carry it, so another app cannot pose as them.
+   */
+  installToken(): string;
   /** Receives each URL the app is opened with after launch, including any that arrived before. */
   addListener(listener: (url: IncomingUrl) => void): UrlSubscription;
   /**

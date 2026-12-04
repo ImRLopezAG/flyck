@@ -20,9 +20,19 @@ namespace margelo::nitro::nitrorouter {
 
   // Methods
 
-  swift::Optional<::NitroRouter::IncomingUrl> HybridIncomingUrlsSpecSwift::takeInitialUrl() {
+  swift::Optional<::NitroRouter::IncomingUrl> HybridIncomingUrlsSpecSwift::takeInitialUrl(const swift::String& windowId) {
     auto __result = receiveSwiftResult<swift::Optional<::NitroRouter::IncomingUrl>>([&](const void* __onResult) {
-      return _swiftPart.takeInitialUrl(__onResult);
+      return _swiftPart.takeInitialUrl(windowId, __onResult);
+    });
+    if (__result.hasError()) [[unlikely]] {
+      std::rethrow_exception(__result.error());
+    }
+    return std::move(__result.value());
+  }
+
+  swift::String HybridIncomingUrlsSpecSwift::installToken() {
+    auto __result = receiveSwiftResult<swift::String>([&](const void* __onResult) {
+      return _swiftPart.installToken(__onResult);
     });
     if (__result.hasError()) [[unlikely]] {
       std::rethrow_exception(__result.error());
@@ -70,6 +80,7 @@ namespace margelo::nitro::nitrorouter {
   const std::shared_ptr<const HybridClass>& HybridIncomingUrlsSpecSwift::Class::get() {
     static const auto hybridClass = HybridClass::create<Class>([](HybridClass& clazz) {
       clazz.registerHybridMethod("takeInitialUrl", &HybridIncomingUrlsSpecSwift::takeInitialUrl);
+      clazz.registerHybridMethod("installToken", &HybridIncomingUrlsSpecSwift::installToken);
       clazz.registerHybridMethod("addListener", &HybridIncomingUrlsSpecSwift::addListener);
       clazz.registerHybridMethod("prepareRelaunch", &HybridIncomingUrlsSpecSwift::prepareRelaunch);
       clazz.registerHybridMethod("isReduceMotionEnabled", &HybridIncomingUrlsSpecSwift::isReduceMotionEnabled);

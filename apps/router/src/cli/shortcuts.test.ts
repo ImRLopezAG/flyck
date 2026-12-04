@@ -103,6 +103,32 @@ describe("nitro-router setup: shortcuts", () => {
     ).toBeUndefined();
   });
 
+  test("lists the static hrefs for the app to trust, and escapes titles for Android resources", () => {
+    withShortcuts([{ id: "say", title: `Say "hi" it's @home`, to: "/notes/it's" }]);
+    setup();
+    const values = read("android/app/src/main/res/values/nitro_router_shortcuts.xml");
+    expect(values).toContain(`<string name="nitro_router_shortcuts_say">Say \\"hi\\" it\\'s @home</string>`);
+    expect(values).toContain(`<item>/notes/it\\'s</item>`);
+    expect(read(SHORTCUTS)).toContain(`<extra android:name="href" android:value="/notes/it&apos;s" />`);
+  });
+
+  test("escapes a title starting with @ so Android does not read it as a resource", () => {
+    withShortcuts([{ id: "home", title: "@home", to: "/" }]);
+    setup();
+    expect(read("android/app/src/main/res/values/nitro_router_shortcuts.xml")).toContain(">\\@home</string>");
+  });
+
+  test("rejects ids that would name the same Android resource", () => {
+    expect(() =>
+      parseOptions({
+        shortcuts: [
+          { id: "new-note", title: "A", to: "/a" },
+          { id: "new_note", title: "B", to: "/b" },
+        ],
+      }),
+    ).toThrow('shortcuts[1].id "new_note" names the same Android resource as "new-note".');
+  });
+
   test("rejects a shortcut whose target is not an app path", () => {
     expect(() => parseOptions({ shortcuts: [{ id: "x", title: "X", to: "https://evil.com" }] })).toThrow(
       'shortcuts[0].to must be an app path such as "/notes/new".',

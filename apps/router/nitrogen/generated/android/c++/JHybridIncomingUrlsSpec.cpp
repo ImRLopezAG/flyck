@@ -9,13 +9,13 @@
 #include <NitroRouter/private/JIncomingUrl.hpp>
 #include <NitroModules/JNIConverter+Optional.hpp>
 #include <NitroModules/JSIConverter+JOptional.hpp>
+#include <NitroModules/JNIConverter+String.hpp>
+#include <NitroModules/JSIConverter+JString.hpp>
 #include <NitroRouter/private/JUrlSubscription.hpp>
 #include <NitroModules/JNIConverter+Primitives.hpp>
 #include <NitroModules/JSIConverter+JNIPrimitives.hpp>
 #include <NitroRouter/private/JCallback_void_IncomingUrl.hpp>
 #include <NitroModules/JNIConverter+Callback.hpp>
-#include <NitroModules/JNIConverter+String.hpp>
-#include <NitroModules/JSIConverter+JString.hpp>
 #include <memory>
 #include <NitroModules/JNIConverter+HybridObject.hpp>
 
@@ -32,6 +32,7 @@ namespace margelo::nitro::nitrorouter {
   const std::shared_ptr<const HybridClass>& JHybridIncomingUrlsSpec::Class::get() {
     static const auto hybridClass = HybridClass::create<Class>([](HybridClass& clazz) {
       clazz.registerHybridMethod("takeInitialUrl", &JHybridIncomingUrlsSpec::takeInitialUrl);
+      clazz.registerHybridMethod("installToken", &JHybridIncomingUrlsSpec::installToken);
       clazz.registerHybridMethod("addListener", &JHybridIncomingUrlsSpec::addListener);
       clazz.registerHybridMethod("prepareRelaunch", &JHybridIncomingUrlsSpec::prepareRelaunch);
       clazz.registerHybridMethod("isReduceMotionEnabled", &JHybridIncomingUrlsSpec::isReduceMotionEnabled);
@@ -77,8 +78,13 @@ namespace margelo::nitro::nitrorouter {
 
 
   // Methods
-  jni::local_ref<JOptional<JIncomingUrl>> JHybridIncomingUrlsSpec::takeInitialUrl() {
-    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jni::local_ref<JOptional<JIncomingUrl>>()>("takeInitialUrl");
+  jni::local_ref<JOptional<JIncomingUrl>> JHybridIncomingUrlsSpec::takeInitialUrl(const jni::local_ref<jni::JString>& windowId) {
+    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jni::local_ref<JOptional<JIncomingUrl>>(jni::alias_ref<jni::JString> /* windowId */)>("takeInitialUrl");
+    auto __result = __method(_javaPart, CxxPart::getClass(), windowId);
+    return __result;
+  }
+  jni::local_ref<jni::JString> JHybridIncomingUrlsSpec::installToken() {
+    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jni::local_ref<jni::JString>()>("installToken");
     auto __result = __method(_javaPart, CxxPart::getClass());
     return __result;
   }

@@ -67,6 +67,21 @@ internal class WindowUrlStore {
   }
 }
 
+/** The install's random secret, created on first use and kept in the app's own preferences. */
+internal object InstallToken {
+  private const val PREFERENCES = "nitro-router"
+  private const val KEY = "install-token"
+
+  @Synchronized
+  fun value(context: android.content.Context): String {
+    val preferences = context.getSharedPreferences(PREFERENCES, android.content.Context.MODE_PRIVATE)
+    preferences.getString(KEY, null)?.let { return it }
+    val token = java.util.UUID.randomUUID().toString().replace("-", "")
+    preferences.edit().putString(KEY, token).apply()
+    return token
+  }
+}
+
 /** Each window's URL store, by window id (the activity's task id). */
 internal object IncomingUrlStore {
   private val windows = mutableMapOf<String, WindowUrlStore>()
@@ -92,7 +107,10 @@ class HybridIncomingUrls : HybridIncomingUrlsSpec() {
   /** The window whose runtime created this module, which connected just before it started. */
   private val windowId = AppLifecycleStore.connectingWindowId()
 
-  override fun takeInitialUrl(): IncomingUrl? = IncomingUrlStore.of(windowId).takeInitialUrl()
+  /** This runtime belongs to one window, so the id JavaScript passes is its own. */
+  override fun takeInitialUrl(windowId: String): IncomingUrl? = IncomingUrlStore.of(this.windowId).takeInitialUrl()
+
+  override fun installToken(): String = InstallToken.value(AndroidHost.context)
 
   override fun addListener(listener: Callback<(url: IncomingUrl) -> Unit>): UrlSubscription {
     val store = IncomingUrlStore.of(windowId)

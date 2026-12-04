@@ -1,6 +1,6 @@
 import type { AnyRouter, RegisteredRouter } from "@tanstack/router-core";
 import { latestRouter, type AnyNitroRouter } from "../router/createRouter";
-import { SOURCE_PARAM } from "../linking/linking";
+import { SOURCE_PARAM, sourceMarker } from "../linking/linking";
 import { nativeActivity } from "./native";
 import { hrefOf, type RouteTarget } from "./target";
 
@@ -34,6 +34,6 @@ export function markedUrl(href: string, source: "widget" | "liveActivity", route
     throw new Error("nitro-router: widget and Live Activity URLs need a linking scheme or domain.");
   const hash = href.indexOf("#");
   const path = hash === -1 ? href : href.slice(0, hash);
-  const marked = `${path}${path.includes("?") ? "&" : "?"}${SOURCE_PARAM}=${source}${hash === -1 ? "" : href.slice(hash)}`;
+  const marked = `${path}${path.includes("?") ? "&" : "?"}${SOURCE_PARAM}=${encodeURIComponent(sourceMarker(source))}${hash === -1 ? "" : href.slice(hash)}`;
   return `${prefix.replace(/\/$/, "")}${marked}`;
 }

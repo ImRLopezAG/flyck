@@ -16,7 +16,8 @@ public protocol HybridIncomingUrlsSpec_protocol: HybridIncomingUrlsSpec_base, Hy
 
 
   // Methods
-  func takeInitialUrl() throws -> IncomingUrl?
+  func takeInitialUrl(windowId: String) throws -> IncomingUrl?
+  func installToken() throws -> String
   func addListener(listener: any Callback<(/* url */ IncomingUrl), Void>) throws -> UrlSubscription
   func prepareRelaunch(url: String?) throws -> Void
   func isReduceMotionEnabled() throws -> Bool

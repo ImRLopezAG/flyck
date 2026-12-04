@@ -280,7 +280,8 @@ export class Router<
           });
     const stopIncoming = native?.subscribe(({ url, source, windowId: target }) => {
       if (target !== undefined && target !== this.windowId) return;
-      void this.launched.then(() => this.openUrl(url, source === undefined ? {} : { source }));
+      // A plain link's source stays open, so a widget or Live Activity marker can name it.
+      void this.launched.then(() => this.openUrl(url, source === undefined || source === "link" ? {} : { source }));
     });
     this.disconnect = () => {
       stopIncoming?.();
@@ -306,7 +307,8 @@ export class Router<
     const marked = takeSourceMarker(url);
     const href = this.#incomingHref(marked.url);
     if (href === undefined) return false;
-    const source = marked.source ?? options.source ?? "link";
+    // An explicit source wins; a widget or Live Activity marker only fills in for the default.
+    const source = options.source ?? marked.source ?? "link";
     await this.navigate({ href, state: { source, [DEEP_LINK_STATE]: true } } as never);
     return true;
   }
@@ -343,11 +345,11 @@ export class Router<
    * rebuilt over the initial route.
    */
   async #launch(
-    native: { takeInitialUrl(): IncomingUrl | undefined } | undefined,
+    native: { takeInitialUrl(windowId: string): IncomingUrl | undefined } | undefined,
     stateStore: NavigationStateStore | undefined,
     maxAgeMs: number | undefined,
   ) {
-    const nativeUrl = native?.takeInitialUrl();
+    const nativeUrl = native?.takeInitialUrl(this.windowId);
     const saved = stateStore?.takeRestored(this.windowId);
     const getInitialUrl = this.#linking?.getInitialUrl;
     const launch: IncomingUrl | undefined =
@@ -359,7 +361,9 @@ export class Router<
     const marked = launch === undefined ? undefined : takeSourceMarker(launch.url);
     const href = marked === undefined ? undefined : this.#incomingHref(marked.url);
     if (href !== undefined) {
-      const key = this.outlets.launch(href, { source: marked!.source ?? launch!.source ?? "link" });
+      const key = this.outlets.launch(href, {
+        source: launch!.source !== undefined && launch!.source !== "link" ? launch!.source : (marked!.source ?? "link"),
+      });
       const stop = this.subscribe("onResolved", ({ toLocation }) => {
         stop();
         const redirected = isRedirectState(toLocation.state);

@@ -68,10 +68,26 @@ open class NitroRouterActivity : NitroActivity() {
   private fun forward(intent: Intent?) {
     when (intent?.action) {
       Intent.ACTION_VIEW -> IncomingUrlStore.receive(windowId, intent.dataString ?: return)
-      SHORTCUT_ACTION ->
-        IncomingUrlStore.receive(windowId, intent.getStringExtra(SHORTCUT_HREF) ?: return, IncomingSource.SHORTCUT)
-      WINDOW_ACTION -> IncomingUrlStore.receive(windowId, intent.getStringExtra(SHORTCUT_HREF) ?: return)
+      SHORTCUT_ACTION -> {
+        val href = intent.getStringExtra(HREF_EXTRA) ?: return
+        if (fromThisApp(intent) || href in staticShortcutHrefs()) {
+          IncomingUrlStore.receive(windowId, href, IncomingSource.SHORTCUT)
+        }
+      }
+      WINDOW_ACTION -> if (fromThisApp(intent)) IncomingUrlStore.receive(windowId, intent.getStringExtra(HREF_EXTRA) ?: return)
     }
+  }
+
+  /**
+   * The activity is exported, so any app can send it these actions. Intents this app built,
+   * dynamic shortcuts and new windows, carry the install's secret.
+   */
+  private fun fromThisApp(intent: Intent) = intent.getStringExtra(TOKEN_EXTRA) == InstallToken.value(this)
+
+  /** The hrefs of the static shortcuts `nitro-router setup` wrote, which carry no secret. */
+  private fun staticShortcutHrefs(): Set<String> {
+    val id = resources.getIdentifier(STATIC_HREFS, "array", packageName)
+    return if (id == 0) emptySet() else resources.getStringArray(id).toSet()
   }
 
   companion object {
@@ -80,7 +96,11 @@ open class NitroRouterActivity : NitroActivity() {
     /** The intent action `openWindow` starts a new window's activity with. */
     const val WINDOW_ACTION = "dev.nitrorouter.WINDOW"
     /** The intent extra holding the app href a shortcut or new window opens. */
-    const val SHORTCUT_HREF = "href"
+    const val HREF_EXTRA = "href"
+    /** The intent extra holding the install's secret on intents this app built. */
+    const val TOKEN_EXTRA = "token"
+    /** The string array `nitro-router setup` writes with the static shortcuts' hrefs. */
+    private const val STATIC_HREFS = "nitro_router_shortcut_hrefs"
 
     private const val NAVIGATION_SNAPSHOT = "nitro-router.navigation-snapshot"
     private const val NAVIGATION_SAVED_AT = "nitro-router.navigation-saved-at"
