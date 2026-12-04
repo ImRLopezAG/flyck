@@ -5,6 +5,7 @@ import { createRouteGenerator } from "./generate";
 import { parseOptions } from "./options";
 import { platformPlugin } from "./platform";
 import type { Platform } from "./scan";
+import { splashPlugin } from "./splash";
 import { routerEntryPlugin } from "./virtualEntry";
 
 export type { RouterPluginOptions } from "./options";
@@ -51,6 +52,7 @@ export default function nitroRouter(context: DevtoolsPluginContext, input?: unkn
     clientModePlugin(),
     routerEntryPlugin(context.root, options),
     routeTreePlugin(context.root, options),
+    splashPlugin(context.root, options.splash),
   ];
   // Tooling runs without a platform; it reads the on-disk tree, typed from the shared or iOS files.
   if (context.platform === "ios" || context.platform === "android") {

@@ -1,0 +1,19 @@
+{
+  "version": 2,
+  "classes": {
+    "SplashVideo": {
+      "android": {
+        "implementation": {
+          "className": "HybridSplashVideo"
+        },
+        "language": "kotlin"
+      },
+      "apple": {
+        "implementation": {
+          "className": "HybridSplashVideo"
+        },
+        "language": "swift"
+      }
+    }
+  }
+}

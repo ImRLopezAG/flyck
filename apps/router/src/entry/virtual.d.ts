@@ -9,3 +9,8 @@ declare module "virtual:nitro-router/slots" {
 
   export const slots: readonly SlotDefinition[];
 }
+
+declare module "virtual:nitro-router/splash" {
+  /** The plugin's `splash` option, or `undefined` when the app has none. */
+  export const splash: import("../splash/config").MaybeSplashConfig;
+}

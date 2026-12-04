@@ -1,3 +1,5 @@
+import { parseSplash, type SplashOptions } from "./splash";
+
 /** The `nitro-router/plugin` options from app.json, with TanStack's file-routing defaults. */
 export interface RouterPluginOptions {
   /** The folder of route files, relative to the app root. */
@@ -12,6 +14,8 @@ export interface RouterPluginOptions {
   platformRoutes: "notFound" | "error";
   /** Serves the devtools panel during development. */
   devtools: boolean | { port?: number };
+  /** The cold-start splash: the static launch layer and an optional intro. */
+  splash?: SplashOptions | undefined;
 }
 
 export const defaultOptions: RouterPluginOptions = {
@@ -48,6 +52,8 @@ export function parseOptions(input: unknown): RouterPluginOptions {
         typeof value === "boolean" || (typeof value === "object" && value !== null && !Array.isArray(value));
       if (!valid) throw new Error(`nitro-router/plugin option "devtools" must be true, false or { port }.`);
       options.devtools = value as RouterPluginOptions["devtools"];
+    } else if (key === "splash") {
+      options.splash = parseSplash(value);
     } else {
       throw new Error(`Unknown nitro-router/plugin option "${key}".`);
     }

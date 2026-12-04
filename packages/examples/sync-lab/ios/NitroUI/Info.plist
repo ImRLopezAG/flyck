@@ -32,7 +32,7 @@
 			</array>
 		</dict>
 	</dict>
-	<key>UILaunchScreen</key>
-	<dict/>
+	<key>UILaunchStoryboardName</key>
+	<string>launch_screen</string>
 </dict>
 </plist>

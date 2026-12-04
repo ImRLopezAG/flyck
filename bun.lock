@@ -17,6 +17,9 @@
     "apps/router": {
       "name": "nitro-router",
       "version": "0.0.0",
+      "bin": {
+        "nitro-router": "./dist/cli/index.js",
+      },
       "dependencies": {
         "@standard-schema/spec": "1.1.0",
         "@tanstack/devtools": "0.17.0",
@@ -61,6 +64,7 @@
     "packages/examples/sync-lab": {
       "name": "@nitro-router/sync-lab",
       "dependencies": {
+        "@nitro-router/splash": "workspace:*",
         "@react-navigation/core": "7.24.0",
         "@tanstack/router-core": "1.171.39",
         "nitro-networking": "0.3.0",
@@ -76,6 +80,21 @@
         "@types/react": "19.3.0",
         "nitro-ui-harness": "0.3.0",
         "typescript": "7.0.2",
+      },
+    },
+    "packages/splash": {
+      "name": "@nitro-router/splash",
+      "version": "0.0.0",
+      "devDependencies": {
+        "nitro-core": "1.0.0-alpha.nightly.137.gd4793c40b8b8",
+        "nitro-ui-renderer": "0.3.0",
+        "nitrogen": "1.0.0-alpha.nightly.137.gd4793c40b8b8",
+        "react": "19.3.0",
+      },
+      "peerDependencies": {
+        "nitro-core": "1.0.0-alpha.nightly.137.gd4793c40b8b8",
+        "nitro-ui-renderer": "0.3.0",
+        "react": "19.3.0",
       },
     },
     "packages/ts-config": {
@@ -141,6 +160,8 @@
     "@neodrag/core": ["@neodrag/core@3.0.0-next.11", "", {}, "sha512-3WQWxyrbxiaK9zS5JU2wJsW2gpoQlZBXVghduBh61JpqaeE0T0cte8R0qYK2RuJo3J2TYQYqxO19CpG/C1i5eg=="],
 
     "@nitro-router/docs": ["@nitro-router/docs@workspace:apps/docs"],
+
+    "@nitro-router/splash": ["@nitro-router/splash@workspace:packages/splash"],
 
     "@nitro-router/sync-lab": ["@nitro-router/sync-lab@workspace:packages/examples/sync-lab"],
 

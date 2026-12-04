@@ -11,6 +11,7 @@
     "test:ios": "nitro-ui test --platform ios"
   },
   "dependencies": {
+    "@nitro-router/splash": "workspace:*",
     "@react-navigation/core": "7.24.0",
     "@tanstack/router-core": "1.171.39",
     "nitro-networking": "0.3.0",

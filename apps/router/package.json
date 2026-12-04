@@ -3,6 +3,9 @@
   "version": "0.0.0",
   "description": "Mobile-only, file-based router for Nitro UI powered by @tanstack/router-core.",
   "license": "MIT",
+  "bin": {
+    "nitro-router": "./dist/cli/index.js"
+  },
   "files": [
     "dist",
     "src/plugin/devtools/panel/main.ts",

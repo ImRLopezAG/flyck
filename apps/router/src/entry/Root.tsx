@@ -4,6 +4,8 @@ import type { AnyNitroRouter } from "../router/createRouter";
 import { NavigatorContext, RouterContext, SlotOutletContext } from "../router/context";
 import { SlotOutlet } from "../native/SlotOutlet";
 import { attachSlots, type SlotDefinition } from "../slots/slotRouter";
+import { SplashOverlay, type SplashConfig } from "../splash/SplashOverlay";
+import { View } from "nitro-ui-renderer";
 import { Matches } from "../router/Matches";
 
 /**
@@ -12,14 +14,21 @@ import { Matches } from "../router/Matches";
  * `<Outlet />` is the app's root native container and a modal anywhere presents over everything.
  */
 const renderSlot = (name: string) => <SlotOutlet name={name} />;
+const noop = () => {};
 
 export function Root({
   getRouter,
   slots = [],
+  splash,
+  onSplashReady = noop,
 }: {
   getRouter: () => AnyNitroRouter;
   /** The app's generated slots, which get a router each. */
   slots?: readonly SlotDefinition[];
+  /** The cold-start splash from the plugin's `splash` option. */
+  splash?: SplashConfig | undefined;
+  /** Hides the native launch layer once the splash overlay's first frame has committed. */
+  onSplashReady?: () => void;
 }) {
   const [router] = useState(() => {
     const created = getRouter();
@@ -31,7 +40,14 @@ export function Root({
     <RouterContext.Provider value={router}>
       <NavigatorContext.Provider value={renderNavigator}>
         <SlotOutletContext.Provider value={renderSlot}>
-          <Matches />
+          {splash === undefined ? (
+            <Matches />
+          ) : (
+            <View layout={{ flex: 1 }}>
+              <Matches />
+              <SplashOverlay splash={splash} router={router} onFirstFrame={onSplashReady} />
+            </View>
+          )}
         </SlotOutletContext.Provider>
       </NavigatorContext.Provider>
     </RouterContext.Provider>
