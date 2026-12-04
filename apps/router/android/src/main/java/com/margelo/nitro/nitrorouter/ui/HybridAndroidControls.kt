@@ -654,6 +654,7 @@ class HybridAndroidCarousel private constructor(private val hosted: HostedConten
   private val recycler = RecyclerView(m3)
   private val adapter = CarouselAdapter(this)
   private var appliedStrategy = ""
+  private var needsUpdate = true
 
   init {
     nativeState.bind(this)
@@ -664,15 +665,19 @@ class HybridAndroidCarousel private constructor(private val hosted: HostedConten
   }
 
   override var items: Array<AndroidCarouselItem> = arrayOf()
+    set(next) { field = next; needsUpdate = true }
   override var strategy: String = "multiBrowse"
   override var itemWidth: Double = 186.0
+    set(next) { field = next; needsUpdate = true }
   override var shapeRadius: Double = -1.0
+    set(next) { field = next; needsUpdate = true }
   override var onItemPress: Callback<(index: Double) -> Unit>? = null
 
   override fun afterUpdate() {
     nativeState.afterUpdate()
     if (strategy != appliedStrategy) {
       appliedStrategy = strategy
+      needsUpdate = true
       recycler.layoutManager = CarouselLayoutManager(
         when (strategy) {
           "hero" -> HeroCarouselStrategy()
@@ -681,6 +686,8 @@ class HybridAndroidCarousel private constructor(private val hosted: HostedConten
         },
       )
     }
+    if (!needsUpdate) return
+    needsUpdate = false
     @Suppress("NotifyDataSetChanged")
     adapter.notifyDataSetChanged()
   }

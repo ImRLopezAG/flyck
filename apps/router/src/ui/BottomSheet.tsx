@@ -25,7 +25,6 @@ export function BottomSheet(props: BottomSheetProps): ReactNode {
   return (
     <NativeBottomSheet
       {...view}
-      // The content is laid out at the sheet's width from the top, wherever the sheet is declared.
       layout={SHEET_LAYOUT}
       open={open}
       detents={(ios?.detents ?? []) as string[]}

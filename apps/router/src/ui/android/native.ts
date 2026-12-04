@@ -1,4 +1,3 @@
-import { NitroModules } from "nitro-core";
 import { registerView, viewPropsSetters, type SharedViewProps } from "nitro-ui-renderer";
 import type {
   AndroidBadge,
@@ -13,6 +12,7 @@ import type {
   AndroidToggleButton,
   AndroidTooltip,
 } from "../../specs/AndroidControls.nitro";
+import { create, setters } from "../base/controls";
 
 export interface NativeBadgeProps extends SharedViewProps {
   text: string;
@@ -116,22 +116,12 @@ declare module "nitro-ui-renderer" {
 }
 
 // What nitrogen's generated binding does; importing that CommonJS file would bundle it into dist.
-const create = <T>(name: string) =>
-  new (NitroModules.getHybridClass(`nitrorouter.${name}`) as new () => T)();
 
 /** Registers a view whose every prop is a plain native property of the same name. */
 function register(name: string, keys: readonly string[]) {
-  const setters = Object.fromEntries(
-    keys.map((key) => [
-      key,
-      (view: Record<string, unknown>, value: unknown) => {
-        view[key] = value;
-      },
-    ]),
-  );
   return registerView(`NitroRouter${name}` as never, (() => create(name)) as never, {
     ...viewPropsSetters,
-    ...setters,
+    ...setters<Record<string, unknown>>(keys),
   } as never);
 }
 

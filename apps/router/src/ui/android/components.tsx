@@ -414,15 +414,21 @@ export interface CarouselProps extends Omit<SharedViewProps, "children"> {
 export function Carousel(props: CarouselProps): ReactNode {
   const { items, strategy, itemWidth, radius, onItemPress, layout, ...view } = props;
   const theme = useMaterialTheme();
+  const primary = theme.colors.primary;
+  const nativeItems = useMemo(
+    () =>
+      items.map((item) => ({
+        title: item.title,
+        color: rgba(item.color ?? primary),
+        icon: item.icon ?? "",
+      })),
+    [items, primary],
+  );
   return (
     <NativeCarousel
       {...view}
       layout={{ height: 196, ...layout }}
-      items={items.map((item) => ({
-        title: item.title,
-        color: rgba(item.color ?? theme.colors.primary),
-        icon: item.icon ?? "",
-      }))}
+      items={nativeItems}
       strategy={strategy ?? "multiBrowse"}
       itemWidth={itemWidth ?? 186}
       shapeRadius={radius ?? theme.shapes.large ?? -1}

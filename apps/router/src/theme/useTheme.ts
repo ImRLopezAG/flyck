@@ -119,6 +119,8 @@ export function setColorScheme(scheme: ColorSchemePreference): void {
 const subscribe = (onChange: () => void) => state?.host.subscribe(onChange) ?? (() => {});
 const currentScheme = () => state?.host.colorScheme();
 
+const results = new WeakMap<Theme, UseThemeResult>();
+
 /** What `useTheme()` returns. */
 export interface UseThemeResult extends Theme {
   setColorScheme: typeof setColorScheme;
@@ -129,10 +131,14 @@ export interface UseThemeResult extends Theme {
  * scheme changes, and `setColorScheme` to choose one.
  */
 export function useTheme(): UseThemeResult {
-  const scheme = useSyncExternalStore(subscribe, currentScheme, currentScheme);
-  const theme = scheme === undefined ? undefined : getTheme(scheme);
+  const theme = useOptionalTheme();
   if (theme === undefined) throw new Error("useTheme needs a theme: export defineTheme(...) from src/theme.ts.");
-  return { ...theme, setColorScheme };
+  let result = results.get(theme);
+  if (result === undefined) {
+    result = { ...theme, setColorScheme };
+    results.set(theme, result);
+  }
+  return result;
 }
 
 /** The current theme for navigators, re-rendering on a scheme change; undefined without a theme. */

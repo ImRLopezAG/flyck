@@ -18,7 +18,7 @@ import com.margelo.nitro.renderer.ViewState
  * Plays a video from `res/raw` once, muted and without controls, and reports its end.
  *
  * It draws into a TextureView rather than a VideoView: a VideoView's SurfaceView sits outside the
- * view hierarchy, so the splash overlay showed it as a black hole and could not fade it.
+ * view hierarchy, so it can't be faded.
  */
 class HybridSplashVideo private constructor(
   private val texture: TextureView,

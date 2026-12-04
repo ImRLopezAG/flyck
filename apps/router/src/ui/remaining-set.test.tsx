@@ -3,18 +3,28 @@ import { renderToString } from "react-dom/server";
 import { describe, expect, it, vi } from "vite-plus/test";
 import { Platform } from "nitro-ui-core";
 import { renderedNativeViews, renderedTaps } from "../../test/stubs/nitro-ui-renderer";
-import { Divider, Form, HorizontalPager, Icon, Label, ListItem, Pager, Section } from "./index";
+import { Form, Icon, Label, ListItem, Pager, Section } from "./index";
+
+/** Every stub View's props, so tests can find views by their layout. */
+const drawnViews = vi.hoisted(() => [] as { layout?: { height?: number } }[]);
+vi.mock("nitro-ui-renderer", async (importOriginal) => {
+  const original = await importOriginal<typeof import("../../test/stubs/nitro-ui-renderer")>();
+  return {
+    ...original,
+    View: (props: Parameters<typeof original.View>[0] & { layout?: { height?: number } }) => {
+      drawnViews.push(props);
+      return original.View(props);
+    },
+  };
+});
 
 function draw(element: ReactElement) {
   renderedNativeViews.length = 0;
+  drawnViews.length = 0;
   return renderToString(element);
 }
 
 describe("remaining shared components", () => {
-  it("Pager is HorizontalPager", () => {
-    expect(HorizontalPager).toBe(Pager);
-  });
-
   it("Icon takes the platform's name from `icon={{ ios, android }}`", () => {
     draw(<Icon icon={{ ios: "house", android: "ic_home" }} />);
     expect(renderedNativeViews.at(-1)).toMatchObject({
@@ -60,14 +70,10 @@ describe("remaining shared components", () => {
     expect(html).toContain("GENERAL");
     expect(html).toContain("Footer");
     expect(html).toContain("Bluetooth");
-    // Three rows, two dividers (each a view with `height: 1`).
+    expect(drawnViews.filter((view) => view.layout?.height === 1)).toHaveLength(2);
     expect(renderedNativeViews.filter((view) => view.name === "NitroRouterIcon")).toHaveLength(1);
     expect(renderedTaps).toHaveLength(1);
     renderedTaps[0]!.onTap?.();
     expect(onPress).toHaveBeenCalledOnce();
-  });
-
-  it("Divider is a one-point line", () => {
-    expect(draw(<Divider />)).toContain("view");
   });
 });

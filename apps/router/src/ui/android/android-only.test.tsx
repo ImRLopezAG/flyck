@@ -24,7 +24,6 @@ function draw(element: ReactElement) {
 
 const view = (name: string) => renderedNativeViews.find((rendered) => rendered.name === name)!;
 
-// The test renderer passes colours through unconverted.
 describe("Android-only components", () => {
   it("Badge is a dot without text and a pill with it", () => {
     draw(<Badge />);

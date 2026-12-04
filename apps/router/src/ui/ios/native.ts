@@ -1,4 +1,3 @@
-import { NitroModules } from "nitro-core";
 import { registerView, viewPropsSetters, type SharedViewProps } from "nitro-ui-renderer";
 import type {
   IosColorPicker,
@@ -8,6 +7,7 @@ import type {
   IosSwipeAction,
   IosSwipeActions,
 } from "../../specs/IosControls.nitro";
+import { create, setters } from "../base/controls";
 
 export interface NativeColorPickerProps extends SharedViewProps {
   color: number;
@@ -54,30 +54,16 @@ declare module "nitro-ui-renderer" {
 }
 
 // What nitrogen's generated binding does; importing that CommonJS file would bundle it into dist.
-const create = <T>(name: string) =>
-  new (NitroModules.getHybridClass(`nitrorouter.${name}`) as new () => T)();
-
-/** Every prop is a plain native property of the same name. */
-function setters(keys: readonly string[]) {
-  return Object.fromEntries(
-    keys.map((key) => [
-      key,
-      (view: Record<string, unknown>, value: unknown) => {
-        view[key] = value;
-      },
-    ]),
-  );
-}
 
 export const NativeColorPicker = registerView(
   "NitroRouterIosColorPicker",
   () => create<IosColorPicker>("IosColorPicker"),
-  { ...viewPropsSetters, ...setters(["color", "title", "supportsAlpha", "onChange"]) } as never,
+  { ...viewPropsSetters, ...setters<NativeColorPickerProps>(["color", "title", "supportsAlpha", "onChange"]) } as never,
 );
 
 export const NativeGauge = registerView("NitroRouterIosGauge", () => create<IosGauge>("IosGauge"), {
   ...viewPropsSetters,
-  ...setters(["value", "minimum", "maximum", "label", "gaugeStyle", "tintColor"]),
+  ...setters<NativeGaugeProps>(["value", "minimum", "maximum", "label", "gaugeStyle", "tintColor"]),
 } as never);
 
 export const NativeDisclosure = registerView(
@@ -85,7 +71,7 @@ export const NativeDisclosure = registerView(
   () => create<IosDisclosure>("IosDisclosure"),
   {
     ...viewPropsSetters,
-    ...setters(["title", "expanded", "tintColor", "onToggle"]),
+    ...setters<NativeDisclosureProps>(["title", "expanded", "tintColor", "onToggle"]),
   } as never,
 );
 
@@ -94,12 +80,12 @@ export const NativePopover = registerView(
   () => create<IosPopover>("IosPopover"),
   {
     ...viewPropsSetters,
-    ...setters(["open", "onDismiss"]),
+    ...setters<NativePopoverProps>(["open", "onDismiss"]),
   } as never,
 );
 
 export const NativeSwipeActions = registerView(
   "NitroRouterIosSwipeActions",
   () => create<IosSwipeActions>("IosSwipeActions"),
-  { ...viewPropsSetters, ...setters(["actions", "tintColor", "onAction"]) } as never,
+  { ...viewPropsSetters, ...setters<NativeSwipeActionsProps>(["actions", "tintColor", "onAction"]) } as never,
 );

@@ -1,5 +1,5 @@
 import { processColor, View, type SharedViewProps, type ViewProps } from "nitro-ui-renderer";
-import { useState, type ReactNode } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import { useControlTint } from "../base/controls";
 import {
   NativeColorPicker,
@@ -174,16 +174,21 @@ export interface SwipeActionsProps extends SharedViewProps {
 export function SwipeActions(props: SwipeActionsProps): ReactNode {
   const { actions, onAction, children, ...view } = props;
   const tintColor = useControlTint();
-  return (
-    <NativeSwipeActions
-      tintColor={tintColor}
-      {...view}
-      actions={actions.map((action) => ({
+  const nativeActions = useMemo(
+    () =>
+      actions.map((action) => ({
         title: action.title,
         icon: action.icon,
         destructive: action.destructive,
         color: action.color === undefined ? -1 : processColor(action.color),
-      }))}
+      })),
+    [actions],
+  );
+  return (
+    <NativeSwipeActions
+      tintColor={tintColor}
+      {...view}
+      actions={nativeActions}
       onAction={(index) => onAction?.(index)}
     >
       {children}

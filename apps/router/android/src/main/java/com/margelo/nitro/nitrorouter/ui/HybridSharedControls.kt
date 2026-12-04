@@ -34,6 +34,9 @@ import com.margelo.nitro.renderer.ViewState
 import java.util.Calendar
 import kotlin.math.roundToInt
 
+/** Material 3's maximum width for a docked search bar. */
+private const val DOCKED_SEARCH_MAX_WIDTH_DP = 360f
+
 private val materialContext: Context
   get() = ContextThemeWrapper(AndroidHost.context, com.google.android.material.R.style.Theme_Material3_DayNight)
 
@@ -469,9 +472,8 @@ private constructor(
       layout.boxStrokeWidthFocused = 0
       layout.contentDescription = "search bar"
     }
-    // The docked bar is at most 360dp wide, as Material 3 specifies.
     val params = layout.layoutParams as FrameLayout.LayoutParams
-    params.width = if (docked) context.dp(360f) else ViewGroup.LayoutParams.MATCH_PARENT
+    params.width = if (docked) context.dp(DOCKED_SEARCH_MAX_WIDTH_DP) else ViewGroup.LayoutParams.MATCH_PARENT
     layout.layoutParams = params
     hosted.invalidate()
   }

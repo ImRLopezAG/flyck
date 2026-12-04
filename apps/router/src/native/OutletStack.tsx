@@ -162,7 +162,6 @@ export function OutletStack({
   // Options follow the tree, so a screen whose matches commit after it mounts, as a tab's first
   // screen on its first selection, gets its route's options.
   const { snapshot } = useOutlets();
-  // The options read it, so a colour scheme change gives every screen the scheme's colours.
   const theme = useOptionalTheme();
   const [root] = useState(() => router.outlets.snapshot().outlets[outlet]![0]!.nativeKey);
   const component = useMemo(

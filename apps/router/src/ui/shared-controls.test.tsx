@@ -26,7 +26,6 @@ import {
   Toggle,
 } from "./index";
 
-/** Renders `element` and returns the last native view it drew. */
 function draw(element: ReactElement) {
   renderedNativeViews.length = 0;
   renderToString(element);

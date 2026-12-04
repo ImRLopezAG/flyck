@@ -21,7 +21,6 @@ function TabsNavigator({ layoutId, tabs, depth }: { layoutId: string; tabs: read
   // The tab navigator mounts on the tab the router focuses; later switches go through the reconciler.
   const [initial] = useState(() => (tabs.includes(snapshot.focused) ? snapshot.focused : tabs[0]));
   const routes = router.routesById as Record<string, AnyRoute>;
-  // Re-rendered on a colour scheme change, so the tab bar takes the scheme's colours.
   const theme = useOptionalTheme();
   const layoutOptions: ScreenOptions = {
     ...themeScreenOptions(theme),

@@ -159,10 +159,10 @@ export function useControlTint(): number {
 }
 
 // What nitrogen's generated binding does; importing that CommonJS file would bundle it into dist.
-const create = <T>(name: string) => new (NitroModules.getHybridClass(`nitrorouter.${name}`) as new () => T)();
+export const create = <T>(name: string) => new (NitroModules.getHybridClass(`nitrorouter.${name}`) as new () => T)();
 
 /** Every prop is a plain native property of the same name. */
-function setters<Props extends object>(keys: readonly (keyof Props & string)[]) {
+export function setters<Props extends object>(keys: readonly (keyof Props & string)[]) {
   return Object.fromEntries(
     keys.map((key) => [
       key,
