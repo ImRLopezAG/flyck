@@ -5,7 +5,7 @@ export default defineConfig({
     tsconfig: "tsconfig.build.json",
     outExtensions: () => ({ js: ".js", dts: ".d.ts" }),
     report: false,
-    entry: ["src/index.ts", "src/plugin/index.ts", "src/entry/index.tsx"],
+    entry: ["src/polyfills.ts", "src/index.ts", "src/plugin/index.ts", "src/entry/index.tsx"],
     root: "src",
     unbundle: false,
     format: "esm",
@@ -16,6 +16,8 @@ export default defineConfig({
     deps: { neverBundle: true },
   },
   test: {
+    // Tests run under Node's export conditions, which select router-core's server build.
+    alias: { "@tanstack/router-core/isServer": "@tanstack/router-core/dist/esm/isServer/client.js" },
     include: ["src/**/*.test.{ts,tsx}", "test/**/*.test.{ts,tsx}"],
     typecheck: { enabled: true, include: ["test/types/**/*.test-d.ts"] },
   },

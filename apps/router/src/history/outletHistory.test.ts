@@ -1,0 +1,155 @@
+import { describe, expect, it, vi } from "vite-plus/test";
+import { createOutletTree, type OutletTreeOptions } from "./outletHistory";
+
+const options: OutletTreeOptions = {
+  tabs: [
+    { id: "a", root: "/s/demo/a" },
+    { id: "b", root: "/s/demo/b" },
+  ],
+  slots: [{ id: "player", root: "/s/demo/player" }],
+  resolve(href) {
+    const [, , space, tab, id] = href.split("?")[0]!.split("/");
+    const root = `/s/${space}/${tab}`;
+    return { outlet: tab!, ancestors: id === undefined ? [] : [root] };
+  },
+};
+
+function hrefs(tree: ReturnType<typeof createOutletTree>, outlet: string) {
+  return tree.snapshot().outlets[outlet]!.map((entry) => entry.href);
+}
+
+describe("outlet tree history", () => {
+  it("pushing on the focused tab adds one entry with a new key", () => {
+    const tree = createOutletTree(options);
+    const history = tree.history();
+    const before = tree.snapshot().outlets.a![0]!;
+    history.push("/s/demo/a/1");
+    const outlet = tree.snapshot().outlets.a!;
+    expect(outlet.map((entry) => entry.href)).toEqual(["/s/demo/a", "/s/demo/a/1"]);
+    expect(outlet[1]!.nativeKey).not.toBe(before.nativeKey);
+    expect(history.location.href).toBe("/s/demo/a/1");
+  });
+
+  it("a native pop of two entries removes them, notifies once, and leaves other tabs alone", () => {
+    const tree = createOutletTree(options);
+    const history = tree.history();
+    history.push("/s/demo/b/9");
+    history.push("/s/demo/a/1");
+    tree.commit(history.location.state.__TSR_key!, []);
+    history.push("/s/demo/a/2");
+    tree.commit(history.location.state.__TSR_key!, []);
+    const listener = vi.fn();
+    history.subscribe(listener);
+    tree.nativePopped("a", 2);
+    expect(hrefs(tree, "a")).toEqual(["/s/demo/a"]);
+    expect(hrefs(tree, "b")).toEqual(["/s/demo/b", "/s/demo/b/9"]);
+    expect(listener).toHaveBeenCalledTimes(1);
+    expect(history.location.href).toBe("/s/demo/a");
+  });
+
+  it("selecting another tab moves the location there and keeps both stacks", () => {
+    const tree = createOutletTree(options);
+    const history = tree.history();
+    history.push("/s/demo/a/1");
+    tree.commit(history.location.state.__TSR_key!, []);
+    tree.tabSelected("b");
+    expect(history.location.href).toBe("/s/demo/b");
+    expect(hrefs(tree, "a")).toEqual(["/s/demo/a", "/s/demo/a/1"]);
+    tree.tabSelected("a");
+    expect(history.location.href).toBe("/s/demo/a/1");
+  });
+
+  it("a native pop while a router push is pending cancels it and lands on the revealed entry", () => {
+    const tree = createOutletTree(options);
+    const history = tree.history();
+    history.push("/s/demo/a/1");
+    tree.commit(history.location.state.__TSR_key!, []);
+    history.push("/s/demo/a/2");
+    tree.nativePopped("a", 1);
+    expect(hrefs(tree, "a")).toEqual(["/s/demo/a"]);
+    expect(history.location.href).toBe("/s/demo/a");
+  });
+
+  it("navigating the player slot changes only its outlet", () => {
+    const tree = createOutletTree(options);
+    const main = tree.history();
+    const player = tree.history({ slot: "player" });
+    const mainListener = vi.fn();
+    main.subscribe(mainListener);
+    player.push("/s/demo/player/queue");
+    expect(hrefs(tree, "player")).toEqual(["/s/demo/player", "/s/demo/player/queue"]);
+    expect(main.location.href).toBe("/s/demo/a");
+    expect(player.location.href).toBe("/s/demo/player/queue");
+    expect(mainListener).not.toHaveBeenCalled();
+  });
+
+  it("back at the root of an outlet does not notify", () => {
+    const tree = createOutletTree(options);
+    const history = tree.history();
+    const listener = vi.fn();
+    history.subscribe(listener);
+    expect(history.canGoBack()).toBe(false);
+    history.back();
+    history.go(-1);
+    expect(listener).not.toHaveBeenCalled();
+    expect(hrefs(tree, "a")).toEqual(["/s/demo/a"]);
+  });
+
+  it("a search-only replace keeps the entry's native key", () => {
+    const tree = createOutletTree(options);
+    const history = tree.history();
+    history.push("/s/demo/a/1");
+    const key = tree.snapshot().outlets.a![1]!.nativeKey;
+    history.replace("/s/demo/a/1?tab=notes");
+    const entry = tree.snapshot().outlets.a![1]!;
+    expect(entry.nativeKey).toBe(key);
+    expect(entry.href).toBe("/s/demo/a/1?tab=notes");
+  });
+
+  it("a replace to another route gets a new native key", () => {
+    const tree = createOutletTree(options);
+    const history = tree.history();
+    history.push("/s/demo/a/1");
+    const key = tree.snapshot().outlets.a![1]!.nativeKey;
+    history.replace("/s/demo/a/2");
+    expect(tree.snapshot().outlets.a![1]!.nativeKey).not.toBe(key);
+  });
+
+  it("a navigation to a never-visited tab's detail focuses it with the list beneath", () => {
+    const tree = createOutletTree(options);
+    const history = tree.history();
+    history.push("/s/demo/b/7");
+    expect(tree.snapshot().focused).toBe("b");
+    expect(hrefs(tree, "b")).toEqual(["/s/demo/b", "/s/demo/b/7"]);
+    expect(history.location.href).toBe("/s/demo/b/7");
+  });
+
+  it("a navigation to an entry already in the target tab pops back to it", () => {
+    const tree = createOutletTree(options);
+    const history = tree.history();
+    history.push("/s/demo/b/7");
+    history.push("/s/demo/a/1");
+    history.push("/s/demo/b");
+    expect(hrefs(tree, "b")).toEqual(["/s/demo/b"]);
+    expect(tree.snapshot().focused).toBe("b");
+  });
+
+  it("a newer push in the same outlet supersedes a pending one", () => {
+    const tree = createOutletTree(options);
+    const history = tree.history();
+    history.push("/s/demo/a/1");
+    history.push("/s/demo/a/2");
+    expect(hrefs(tree, "a")).toEqual(["/s/demo/a", "/s/demo/a/2"]);
+  });
+
+  it("committing an entry stores its matches", () => {
+    const tree = createOutletTree(options);
+    const history = tree.history();
+    history.push("/s/demo/a/1");
+    const matches = [{ routeId: "/s/$space/a/$id" }];
+    tree.commit(history.location.state.__TSR_key!, matches);
+    const entry = tree.snapshot().outlets.a![1]!;
+    expect(entry.status).toBe("committed");
+    expect(entry.matches).toBe(matches);
+  });
+});
