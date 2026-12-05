@@ -13,10 +13,13 @@ target_include_directories(NitroRouter PRIVATE
 )
 target_sources(NitroRouter PRIVATE
   "${CMAKE_CURRENT_LIST_DIR}/NitroRouterOnLoad.cpp"
+  "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JAccessibilityState.cpp"
+  "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JAccessibilitySubscription.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JAndroidCarouselItem.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JAppShortcut.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JAppStateSubscription.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JCallback_void.cpp"
+  "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JCallback_void_AccessibilityState.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JCallback_void_IncomingUrl.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JCallback_void_NetworkInfo.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JCallback_void_PushToken.cpp"
@@ -65,6 +68,7 @@ target_sources(NitroRouter PRIVATE
   "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JHybridNavigationStateSpec.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JHybridNetworkMonitorSpec.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JHybridNotificationsSpec.cpp"
+  "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JHybridRouterAccessibilitySpec.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JHybridRouterActivitySpec.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JHybridRouterTelemetrySpec.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JHybridRouterThemeSpec.cpp"

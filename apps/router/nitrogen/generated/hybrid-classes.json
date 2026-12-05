@@ -451,6 +451,20 @@
         "language": "swift"
       }
     },
+    "RouterAccessibility": {
+      "android": {
+        "implementation": {
+          "className": "HybridRouterAccessibility"
+        },
+        "language": "kotlin"
+      },
+      "apple": {
+        "implementation": {
+          "className": "HybridRouterAccessibility"
+        },
+        "language": "swift"
+      }
+    },
     "RouterActivity": {
       "android": {
         "implementation": {

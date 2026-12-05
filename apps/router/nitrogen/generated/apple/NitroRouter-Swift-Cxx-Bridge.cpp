@@ -48,6 +48,8 @@
 #include <NitroRouter/private/NotificationPermission-Swift.hpp>
 #include <NitroRouter/private/PushTokenType-Swift.hpp>
 #include <NitroRouter/private/PushToken-Swift.hpp>
+#include <NitroRouter/private/HybridRouterAccessibilitySpecSwift.hpp>
+#include <NitroRouter/private/AccessibilityState-Swift.hpp>
 #include <NitroRouter/private/HybridRouterActivitySpecSwift.hpp>
 #include <NitroRouter/private/HybridRouterTelemetrySpecSwift.hpp>
 #include <NitroRouter/private/HybridRouterThemeSpecSwift.hpp>
@@ -710,6 +712,44 @@ namespace margelo::nitro::nitrorouter::swift_bridge {
 
   Callback_void___NitroRouter__PushToken create_Callback_void___NitroRouter__PushToken(std::function<Result<void, margelo::nitro::nitrorouter::swift_bridge::ResultTag>(const void* NON_NULL param0)> closure) {
     return Callback_void___NitroRouter__PushToken::make([closure = std::move(closure)](const ::NitroRouter::PushToken& param0) -> void {
+      auto __result = borrowSwiftValue(param0, [&](const void* param0) {
+        return closure(param0);
+      });
+      if (__result.hasError()) [[unlikely]] {
+        std::rethrow_exception(__result.error());
+      }
+    });
+  }
+
+  std__shared_ptr_margelo__nitro__nitrorouter__HybridRouterAccessibilitySpec_ create_std__shared_ptr_margelo__nitro__nitrorouter__HybridRouterAccessibilitySpec_(void* NON_NULL pointer) {
+    return std::make_shared<margelo::nitro::nitrorouter::HybridRouterAccessibilitySpecSwift>(::NitroRouter::HybridRouterAccessibilitySpec_cxx::fromUnsafe(pointer));
+  }
+
+  void* NON_NULL get_std__shared_ptr_margelo__nitro__nitrorouter__HybridRouterAccessibilitySpec_(const std::shared_ptr<HybridObject>& value) {
+    auto wrapper = std::dynamic_pointer_cast<margelo::nitro::nitrorouter::HybridRouterAccessibilitySpecSwift>(value);
+    if (!wrapper) throw std::runtime_error("HybridRouterAccessibilitySpec is not implemented in Swift");
+    return wrapper->getSwiftPart().toUnsafe();
+  }
+
+  Result<void, margelo::nitro::nitrorouter::swift_bridge::ResultTag> callSync_Callback_void___NitroRouter__AccessibilityState(const Callback_void___NitroRouter__AccessibilityState& callback, const void* NON_NULL param0) noexcept {
+    try {
+      callback.callSync(NitroModules::copySwiftValue<::NitroRouter::AccessibilityState>(param0));
+      return Result<void, margelo::nitro::nitrorouter::swift_bridge::ResultTag>::withValue();
+    } catch (...) {
+      return Result<void, margelo::nitro::nitrorouter::swift_bridge::ResultTag>::withError(std::current_exception());
+    }
+  }
+
+  Promise<void> callAsync_Callback_void___NitroRouter__AccessibilityState(const Callback_void___NitroRouter__AccessibilityState& callback, const void* NON_NULL param0) {
+    return callback.callAsync(NitroModules::copySwiftValue<::NitroRouter::AccessibilityState>(param0));
+  }
+
+  void callAndForget_Callback_void___NitroRouter__AccessibilityState(const Callback_void___NitroRouter__AccessibilityState& callback, const void* NON_NULL param0) {
+    callback.callAndForget(NitroModules::copySwiftValue<::NitroRouter::AccessibilityState>(param0));
+  }
+
+  Callback_void___NitroRouter__AccessibilityState create_Callback_void___NitroRouter__AccessibilityState(std::function<Result<void, margelo::nitro::nitrorouter::swift_bridge::ResultTag>(const void* NON_NULL param0)> closure) {
+    return Callback_void___NitroRouter__AccessibilityState::make([closure = std::move(closure)](const ::NitroRouter::AccessibilityState& param0) -> void {
       auto __result = borrowSwiftValue(param0, [&](const void* param0) {
         return closure(param0);
       });
