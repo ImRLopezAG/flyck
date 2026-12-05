@@ -101,7 +101,9 @@ describe("account outbox replay", () => {
       outbox.storage.getItem(KEY);
       const stop = persistLikeTheRouter(queryClient, (value) => outbox.storage.setItem(KEY, value));
 
-      void new MutationObserver(queryClient, { mutationKey: ["send-message"] })
+      void new MutationObserver<void, Error, { owner: string; text: string }>(queryClient, {
+        mutationKey: ["send-message"],
+      })
         .mutate({ owner: "ada", text: "from ada" })
         .catch(() => {});
       await Bun.sleep(0);
