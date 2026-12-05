@@ -27,6 +27,9 @@ import {
 // links — begin
 import { acceptsLink, linkPolicy } from "../linking/routeLinking";
 // links — end
+// search-indexing — begin
+import { connectSearchIndexing } from "../spotlight/connect";
+// search-indexing — end
 import { replaySnapshot } from "../restore/replay";
 import {
   navigationStateStore,
@@ -307,11 +310,17 @@ export class Router<
       // A plain link's source stays open, so a widget or Live Activity marker can name it.
       void this.launched.then(() => this.openUrl(url, source === undefined || source === "link" ? {} : { source }));
     });
+    // search-indexing — begin
+    const stopSearchIndexing = isMainRouter ? connectSearchIndexing(this as never) : undefined;
+    // search-indexing — end
     // auth — begin
     const rootAuth = (this.routeTree.options as { auth?: AnyAuth }).auth;
     const stopAuth = rootAuth === undefined ? undefined : connectAuth(this as never, rootAuth);
     // auth — end
     this.disconnect = () => {
+      // search-indexing — begin
+      stopSearchIndexing?.();
+      // search-indexing — end
       // auth — begin
       stopAuth?.();
       // auth — end

@@ -122,6 +122,10 @@
       "types": "./dist/plugin/notifications.d.ts",
       "import": "./dist/plugin/notifications.js"
     },
+    "./spotlight": {
+      "types": "./dist/spotlight/index.d.ts",
+      "import": "./dist/spotlight/index.js"
+    },
     "./style": {
       "types": "./dist/style/index.d.ts",
       "import": "./dist/style/index.js"

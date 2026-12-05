@@ -51,6 +51,9 @@ export default defineConfig({
       // auth — begin
       "src/auth/index.ts",
       // auth — end
+      // search-indexing — begin
+      "src/spotlight/index.ts",
+      // search-indexing — end
     ],
     root: "src",
     unbundle: false,

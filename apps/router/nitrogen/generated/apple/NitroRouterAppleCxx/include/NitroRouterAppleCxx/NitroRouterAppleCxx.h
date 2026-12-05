@@ -146,6 +146,12 @@ namespace NitroRouter { class UserActivityOptions; }
 namespace NitroRouter { class HybridRouterTelemetrySpec_cxx; }
 // Forward declaration of `HybridRouterThemeSpec_cxx` to properly resolve imports.
 namespace NitroRouter { class HybridRouterThemeSpec_cxx; }
+// Forward declaration of `HybridSearchIndexSpec_cxx` to properly resolve imports.
+namespace NitroRouter { class HybridSearchIndexSpec_cxx; }
+// Forward declaration of `SwiftContainer_swift__Array___NitroRouter__SearchEntry_` to properly resolve imports.
+namespace NitroRouter { class SwiftContainer_swift__Array___NitroRouter__SearchEntry_; }
+// Forward declaration of `SearchEntry` to properly resolve imports.
+namespace NitroRouter { class SearchEntry; }
 // Forward declaration of `HybridSecureRandomSpec_cxx` to properly resolve imports.
 namespace NitroRouter { class HybridSecureRandomSpec_cxx; }
 // Forward declaration of `HybridShareSpec_cxx` to properly resolve imports.
@@ -232,6 +238,8 @@ namespace margelo::nitro::nitrorouter { class HybridRouterActivitySpecSwift; }
 namespace margelo::nitro::nitrorouter { class HybridRouterTelemetrySpecSwift; }
 // Forward declaration of `HybridRouterThemeSpecSwift` to properly resolve imports.
 namespace margelo::nitro::nitrorouter { class HybridRouterThemeSpecSwift; }
+// Forward declaration of `HybridSearchIndexSpecSwift` to properly resolve imports.
+namespace margelo::nitro::nitrorouter { class HybridSearchIndexSpecSwift; }
 // Forward declaration of `HybridSecureRandomSpecSwift` to properly resolve imports.
 namespace margelo::nitro::nitrorouter { class HybridSecureRandomSpecSwift; }
 // Forward declaration of `HybridShareSpecSwift` to properly resolve imports.
@@ -563,6 +571,19 @@ namespace margelo::nitro::nitrorouter::swift_bridge {
   }
   std__shared_ptr_margelo__nitro__nitrorouter__HybridRouterThemeSpec_ create_std__shared_ptr_margelo__nitro__nitrorouter__HybridRouterThemeSpec_(void* NON_NULL pointer);
   void* NON_NULL get_std__shared_ptr_margelo__nitro__nitrorouter__HybridRouterThemeSpec_(const std::shared_ptr<HybridObject>& value);
+  using std__shared_ptr_margelo__nitro__nitrorouter__HybridSearchIndexSpec_ = std::shared_ptr<margelo::nitro::nitrorouter::HybridSearchIndexSpecSwift>;
+  using std__weak_ptr_margelo__nitro__nitrorouter__HybridSearchIndexSpec_ = std::weak_ptr<margelo::nitro::nitrorouter::HybridSearchIndexSpecSwift>;
+  inline std__weak_ptr_margelo__nitro__nitrorouter__HybridSearchIndexSpec_ weakify_std__shared_ptr_margelo__nitro__nitrorouter__HybridSearchIndexSpec_(const std__shared_ptr_margelo__nitro__nitrorouter__HybridSearchIndexSpec_& value) {
+    return value;
+  }
+  std__shared_ptr_margelo__nitro__nitrorouter__HybridSearchIndexSpec_ create_std__shared_ptr_margelo__nitro__nitrorouter__HybridSearchIndexSpec_(void* NON_NULL pointer);
+  void* NON_NULL get_std__shared_ptr_margelo__nitro__nitrorouter__HybridSearchIndexSpec_(const std::shared_ptr<HybridObject>& value);
+  using Promise___NitroRouter__SwiftContainer_swift__Array___NitroRouter__SearchEntry_ = Promise<::NitroRouter::SwiftContainer_swift__Array___NitroRouter__SearchEntry_>;
+  Promise___NitroRouter__SwiftContainer_swift__Array___NitroRouter__SearchEntry_ create_Promise___NitroRouter__SwiftContainer_swift__Array___NitroRouter__SearchEntry_();
+  void reject_Promise___NitroRouter__SwiftContainer_swift__Array___NitroRouter__SearchEntry_(const Promise___NitroRouter__SwiftContainer_swift__Array___NitroRouter__SearchEntry_& promise, std::exception_ptr error);
+  void listenRejected_Promise___NitroRouter__SwiftContainer_swift__Array___NitroRouter__SearchEntry_(const Promise___NitroRouter__SwiftContainer_swift__Array___NitroRouter__SearchEntry_& promise, std::function<void(const std::exception_ptr&)> listener);
+  void resolve_Promise___NitroRouter__SwiftContainer_swift__Array___NitroRouter__SearchEntry_(const Promise___NitroRouter__SwiftContainer_swift__Array___NitroRouter__SearchEntry_& promise, const void* NON_NULL value);
+  void listen_Promise___NitroRouter__SwiftContainer_swift__Array___NitroRouter__SearchEntry_(const Promise___NitroRouter__SwiftContainer_swift__Array___NitroRouter__SearchEntry_& promise, std::function<void(const void* NON_NULL)> listener);
   using std__shared_ptr_margelo__nitro__nitrorouter__HybridSecureRandomSpec_ = std::shared_ptr<margelo::nitro::nitrorouter::HybridSecureRandomSpecSwift>;
   using std__weak_ptr_margelo__nitro__nitrorouter__HybridSecureRandomSpec_ = std::weak_ptr<margelo::nitro::nitrorouter::HybridSecureRandomSpecSwift>;
   inline std__weak_ptr_margelo__nitro__nitrorouter__HybridSecureRandomSpec_ weakify_std__shared_ptr_margelo__nitro__nitrorouter__HybridSecureRandomSpec_(const std__shared_ptr_margelo__nitro__nitrorouter__HybridSecureRandomSpec_& value) {

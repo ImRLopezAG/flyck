@@ -107,6 +107,9 @@
 #include <NitroRouter/private/UserActivityOptions-Swift.hpp>
 #include <NitroRouter/private/HybridRouterTelemetrySpec_cxx-Swift.hpp>
 #include <NitroRouter/private/HybridRouterThemeSpec_cxx-Swift.hpp>
+#include <NitroRouter/private/HybridSearchIndexSpec_cxx-Swift.hpp>
+#include <NitroRouter/private/SearchEntry-Swift.hpp>
+#include <NitroRouter/private/SwiftContainer_swift__Array___NitroRouter__SearchEntry_-Swift.hpp>
 #include <NitroRouter/private/HybridSecureRandomSpec_cxx-Swift.hpp>
 #include <NitroRouter/private/HybridShareSpec_cxx-Swift.hpp>
 #include <NitroRouter/private/NativeShareResult-Swift.hpp>
