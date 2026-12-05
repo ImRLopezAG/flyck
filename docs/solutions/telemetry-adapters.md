@@ -2,7 +2,7 @@
 
 Configure JS adapters on the root route's `telemetry` option. Import `sentry` from
 `nitro-router/telemetry/sentry` and `posthog` from `nitro-router/telemetry/posthog`.
-Sentry requires a release identifier; PostHog requires a project API key and a
+Sentry requires a release identifier; its optional `dist` must match the upload for that platform/build; PostHog requires a project API key and a
 persisted anonymous installation `distinctId`. JS events use the existing
 consent-gated MMKV queue. Native crash collection starts before JavaScript and
 cannot use a consent decision made after bundle load: ship the native plugin
@@ -46,13 +46,13 @@ through the bundler map to original sources, stages the JavaScript under the
 bundle's filename, and invokes `sentry-cli`:
 
 ```sh
-nitro-router sourcemaps upload --release my-app@1 --bundle path/main.hbc \
+nitro-router sourcemaps upload --release my-app@1 --dist ios-1 --bundle path/main.hbc \
   --dsym path/App.app.dSYM --symbols path/unstripped-libraries
 ```
 
-Install and authenticate `sentry-cli` separately. Use the same release in native
+Install and authenticate `sentry-cli` separately. Upload staging aligns the JS mapping reference and composed map filename with the bundle, explicitly includes its extension, and disables rewriting to preserve bytecode coordinates. Use the same release in native
 configuration and the JS adapter. Native-only symbol upload is supported without
-`--bundle`. Match the bundle filename/URL to the release runtime's stack filenames.
+`--bundle`. Native loaders name stack frames with installed file paths. The adapter normalizes these to `app:///` plus the bundle filename, matching upload staging. Both platforms can use the same bundle filename: set a distinct `dist` in each JS adapter configuration and invoke the uploader separately with the matching `--dist` for each platform.
 
 Static-Hermes currently reconstructs factories as strings without their original
 maps, so original JS source maps for that path remain unavailable. React and the

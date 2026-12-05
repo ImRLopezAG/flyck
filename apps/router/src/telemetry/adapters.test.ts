@@ -1,6 +1,6 @@
 import { createServer } from "node:http";
 import { afterEach, expect, it, vi } from "vite-plus/test";
-import { sentry } from "./sentry";
+import { sentry, stackFrames } from "./sentry";
 import { posthog } from "./posthog";
 import type { TelemetryEvent } from "./events";
 import { createTelemetry } from "./core";
@@ -49,6 +49,7 @@ it("bridges a Sentry envelope and shared native breadcrumbs only after consent",
   const breadcrumbs: unknown[] = [];
   const adapter = sentry({
     release: "app@1",
+    dist: "ios-1",
     bridge: {
       addBreadcrumb: (crumb) => {
         breadcrumbs.push(crumb);
@@ -81,9 +82,12 @@ it("bridges a Sentry envelope and shared native breadcrumbs only after consent",
   expect(item.type).toBe("event");
   expect(payload).toMatchObject({
     release: "app@1",
+    dist: "ios-1",
     tags: { route: "/notes/$id" },
     contexts: { trace: { trace_id: event.traceId } },
-    exception: { values: [{ value: "broken", stacktrace: { frames: [{ filename: "app.js", lineno: 3, colno: 5 }] } }] },
+    exception: {
+      values: [{ value: "broken", stacktrace: { frames: [{ filename: "app:///app.js", lineno: 3, colno: 5 }] } }],
+    },
   });
   expect(breadcrumbs).toHaveLength(1);
 });
@@ -110,4 +114,13 @@ it("retains rejected adapter batches for retry", async () => {
   const mock = await endpoint(503);
   const adapter = posthog({ apiKey: "key", host: mock.url, distinctId: "device" });
   await expect(adapter.send([{ ...event, type: "event" }])).rejects.toThrow("503");
+});
+
+it("normalizes installed Hermes paths to the uploaded artifact URL", () => {
+  for (const filename of ["file:///private/App.app/main.hbc", "/data/user/0/app/files/main.hbc", "main.hbc"]) {
+    expect(stackFrames(`loader@${filename}:1:123`)).toEqual([
+      { function: "loader", filename: "app:///main.hbc", lineno: 1, colno: 123, in_app: true },
+    ]);
+  }
+  expect(stackFrames("loader@http://localhost:8081/main.js:2:3")[0]?.filename).toBe("http://localhost:8081/main.js");
 });

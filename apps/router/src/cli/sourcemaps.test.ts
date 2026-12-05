@@ -35,14 +35,18 @@ it("uploads retained JavaScript with its composed map rather than bytecode", () 
   const bundle = join(root, "main.hbc");
   try {
     writeFileSync(bundle, "binary bytecode");
-    writeFileSync(bundle + ".js", "throw Error('original');");
+    writeFileSync(bundle + ".js", "throw Error('original');\n//# sourceMappingURL=main.js.map");
     const map = JSON.stringify({ version: 3, sources: ["main.js"], names: [], mappings: "AAAA" });
     writeFileSync(bundle + ".hbc.map", map);
     writeFileSync(bundle + ".js.map", map);
     let uploaded = false;
-    runSourcemaps(["upload", "--release", "test@1", "--bundle", bundle], (args) => {
+    runSourcemaps(["upload", "--release", "test@1", "--dist", "ios-1", "--bundle", bundle], (args) => {
       const directory = args.at(-1)!;
-      expect(readFileSync(join(directory, "main.hbc"), "utf8")).toBe("throw Error('original');");
+      expect(readFileSync(join(directory, "main.hbc"), "utf8")).toBe(
+        "throw Error('original');\n//# sourceMappingURL=main.hbc.map\n",
+      );
+      expect(JSON.parse(readFileSync(join(directory, "main.hbc.map"), "utf8")).file).toBe("main.hbc");
+      expect(args).toEqual(expect.arrayContaining(["--dist", "ios-1", "--no-rewrite", "--ext", "hbc", "--ext", "map"]));
       expect(JSON.parse(readFileSync(join(directory, "main.hbc.map"), "utf8")).sources).toEqual(["main.js"]);
       uploaded = true;
     });
@@ -50,4 +54,12 @@ it("uploads retained JavaScript with its composed map rather than bytecode", () 
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
+});
+
+it("rejects colliding artifact names before upload", () => {
+  expect(() =>
+    runSourcemaps(["upload", "--release", "test", "--bundle", "ios/main.hbc", "--bundle", "android/main.hbc"], () => {
+      throw new Error("unexpected upload");
+    }),
+  ).toThrow("filenames must be unique");
 });

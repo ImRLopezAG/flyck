@@ -1,7 +1,7 @@
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync, copyFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { basename, join, resolve } from "node:path";
+import { basename, extname, join, resolve } from "node:path";
 import remapping from "@jridgewell/remapping";
 /** Compose Hermes bytecode offsets through the bundler map to original application sources. */
 export function composeHermesMap(bytecodeMap: string, javascriptMap: string) {
@@ -19,13 +19,13 @@ export function runSourcemaps(
 ) {
   if (argv[0] !== "upload")
     throw new Error(
-      "Usage: nitro-router sourcemaps upload --release NAME [--bundle FILE] [--dsym PATH] [--symbols PATH]",
+      "Usage: nitro-router sourcemaps upload --release NAME [--dist BUILD] [--bundle FILE] [--dsym PATH] [--symbols PATH]",
     );
   const values = new Map<string, string[]>();
   for (let index = 1; index < argv.length; index += 2) {
     const key = argv[index]!;
     const value = argv[index + 1];
-    if (!["--release", "--bundle", "--dsym", "--symbols"].includes(key) || !value)
+    if (!["--release", "--dist", "--bundle", "--dsym", "--symbols"].includes(key) || !value)
       throw new Error(`Invalid sourcemaps argument: ${key}`);
     values.set(key, [...(values.get(key) ?? []), value]);
   }
@@ -33,6 +33,8 @@ export function runSourcemaps(
   if (!release)
     throw new Error("sourcemaps upload requires --release matching both native and JS telemetry configuration.");
   const bundles = values.get("--bundle") ?? [];
+  if (new Set(bundles.map((file) => basename(file))).size !== bundles.length)
+    throw new Error("Bundle filenames must be unique within one upload.");
   const symbols = [...(values.get("--dsym") ?? []), ...(values.get("--symbols") ?? [])];
   if (!bundles.length && !symbols.length) throw new Error("Supply --bundle, --dsym or --symbols.");
   // Validate all inputs before any upload. Credentials remain in sentry-cli's environment/config.
@@ -48,11 +50,31 @@ export function runSourcemaps(
   try {
     for (const file of bundles) {
       const name = basename(file);
-      copyFileSync(file + ".js", join(directory, name));
-      const map = composeHermesMap(readFileSync(file + ".hbc.map", "utf8"), readFileSync(file + ".js.map", "utf8"));
-      writeFileSync(join(directory, name + ".map"), map);
+      const javascript = readFileSync(file + ".js", "utf8")
+        .replace(/^[ \t]*\/\/[#@]\s*sourceMappingURL=.*$/gm, "")
+        .trimEnd();
+      writeFileSync(join(directory, name), `${javascript}\n//# sourceMappingURL=${encodeURIComponent(name)}.map\n`);
+      const map = JSON.parse(
+        composeHermesMap(readFileSync(file + ".hbc.map", "utf8"), readFileSync(file + ".js.map", "utf8")),
+      );
+      map.file = name;
+      writeFileSync(join(directory, name + ".map"), JSON.stringify(map));
     }
-    if (bundles.length) run(["sourcemaps", "upload", "--release", release, "--url-prefix", "app:///", directory]);
+    if (bundles.length) {
+      const extensions = [...new Set([...bundles.map((file) => extname(file).slice(1)), "map"])];
+      run([
+        "sourcemaps",
+        "upload",
+        "--no-rewrite",
+        "--release",
+        release,
+        "--url-prefix",
+        "app:///",
+        ...(values.get("--dist")?.[0] ? ["--dist", values.get("--dist")![0]!] : []),
+        ...extensions.flatMap((extension) => ["--ext", extension]),
+        directory,
+      ]);
+    }
     if (symbols.length) run(["debug-files", "upload", ...symbols.map((file) => resolve(file))]);
   } finally {
     rmSync(directory, { recursive: true, force: true });

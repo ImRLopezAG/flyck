@@ -22,7 +22,7 @@ Commands:
            URL schemes, associated domains and intent filters, static shortcuts, the splash, and
            notifications from the nitro-router/plugin/notifications entry.
            Commit the result.
-  sourcemaps upload --release NAME [--bundle FILE] [--dsym PATH] [--symbols PATH]
+  sourcemaps upload --release NAME [--dist BUILD] [--bundle FILE] [--dsym PATH] [--symbols PATH]
            Uploads composed Hermes maps and native debug symbols with sentry-cli.
   doctor   Reports where the native files differ from app.json's nitro-router/plugin options.
   splash   Writes only the native launch layer from app.json's splash option.

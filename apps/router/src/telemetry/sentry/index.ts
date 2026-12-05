@@ -11,6 +11,8 @@ export interface SentryBridge {
 export interface SentryOptions {
   release: string;
   environment?: string;
+  /** Matches sourcemaps upload --dist; distinguish platform/build variants sharing a release. */
+  dist?: string;
   /** Overrides the native transport for tests or a host integration. No JS HTTP session is created. */
   bridge?: SentryBridge;
 }
@@ -26,7 +28,9 @@ export function stackFrames(stack: unknown) {
         ? [
             {
               function: match[1]?.trim() || "?",
-              filename: match[2],
+              filename: /^https?:\/\//.test(match[2]!)
+                ? match[2]
+                : `app:///${match[2]!.replace(/\\/g, "/").split("/").at(-1)}`,
               lineno: Number(match[3]),
               colno: Number(match[4]),
               in_app: true,
@@ -87,6 +91,7 @@ function sentryEvent(event: TelemetryEvent, options: SentryOptions) {
     platform: "javascript",
     release: options.release,
     environment: options.environment,
+    dist: options.dist,
     tags: { route: event.routeId },
     user: event.userId === undefined ? undefined : { id: event.userId },
     contexts: event.traceId
