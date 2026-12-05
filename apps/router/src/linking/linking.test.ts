@@ -284,9 +284,27 @@ describe("cold start from a shortcut", () => {
 });
 
 describe("cold start", () => {
-  it("opens the native launch URL, with the list hydrated beneath the detail once it commits", async () => {
+  // followups — begin
+  it("with the fixes off, a cold deep link opens only the target screen", async () => {
     setIncomingUrlSource(nativeSource("myapp://notes/42").source);
-    const { router, hrefs, notesLoader } = stackApp();
+    const { router, hrefs } = stackApp();
+    await router.launched;
+    await settle();
+    expect(router.state.location.pathname).toBe("/notes/42");
+    expect(hrefs()).toEqual(["/notes/42"]);
+  });
+
+  it("with the fixes off, a running deep link on the root stack does not put the list beneath the detail", async () => {
+    const { router, hrefs } = stackApp();
+    await router.navigate({ to: "/settings" } as never);
+    await router.openUrl("myapp://notes/42");
+    expect(hrefs()).toEqual(["/", "/settings", "/notes/42"]);
+  });
+  // followups — end
+
+  it("with the fixes on, opens the native launch URL, with the list hydrated beneath the detail once it commits", async () => {
+    setIncomingUrlSource(nativeSource("myapp://notes/42").source);
+    const { router, hrefs, notesLoader } = stackApp({ navigationFixes: true });
     await router.launched;
     await settle();
     expect(router.state.location.pathname).toBe("/notes/42");
@@ -301,7 +319,7 @@ describe("cold start", () => {
 
   it("opens the URL a getInitialUrl resolves after 200 ms", async () => {
     const getInitialUrl = () => new Promise<string>((resolve) => setTimeout(() => resolve("myapp://settings"), 200));
-    const { router, hrefs } = stackApp({ linking: { getInitialUrl } });
+    const { router, hrefs } = stackApp({ navigationFixes: true, linking: { getInitialUrl } });
     await router.launched;
     await settle();
     expect(router.state.location.pathname).toBe("/settings");

@@ -54,6 +54,13 @@ export interface OutletTreeOptions {
    * replaces only the current screen.
    */
   resetOnRedirect?: boolean;
+  // followups — begin
+  /**
+   * A cold deep link puts the target's parent screens beneath it once it commits (R39). It
+   * needs the same upstream fixes; without it only the target screen opens (KTD10).
+   */
+  buildDeepLinkStack?: boolean;
+  // followups — end
 }
 
 export interface OutletTreeSnapshot {
@@ -452,7 +459,9 @@ export function createOutletTree(options: OutletTreeOptions): OutletTree {
       const { outlet, ancestors, modal } = options.resolve(href);
       // A modal already has its screens beneath it; any other target gets them only if it commits.
       hydration =
-        modal === true || ancestors.length === 0 ? undefined : { key: target.state.__TSR_key!, outlet, ancestors };
+        modal === true || ancestors.length === 0 || options.buildDeepLinkStack !== true // followups
+          ? undefined
+          : { key: target.state.__TSR_key!, outlet, ancestors };
       changed();
       histories.get("main")?.notify({ type: "REPLACE" });
       return target.state.__TSR_key!;
