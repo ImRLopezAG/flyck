@@ -1,3 +1,6 @@
+// optional-sync — begin
+import { createSync } from "../db/sync";
+// optional-sync — end
 // purchases — begin
 import { connectPurchases } from "../purchases/connect";
 // purchases — end
@@ -293,6 +296,18 @@ export class Router<
       );
     }
     // offline — end
+    // optional-sync — begin
+    const syncPolicy = this.routeTree.options.sync;
+    const syncConnection =
+      slot === undefined && syncPolicy
+        ? createSync(syncPolicy, {
+            windowId: this.windowId,
+            onPushError: () => {
+              showToast.error({ title: "Could not sync changes" });
+            },
+          })
+        : undefined;
+    // optional-sync — end
     this.nativeLayout = resolved.layout ?? singleStack;
     this.navigators = resolved.navigators ?? {};
     const layout = this.nativeLayout;
@@ -416,6 +431,9 @@ export class Router<
       // keyboard — end
       // accessibility — end
       stopLifecycle();
+      // optional-sync — begin
+      syncConnection?.dispose();
+      // optional-sync — end
       // offline — begin
       for (const stop of stopOffline) stop();
       // offline — end

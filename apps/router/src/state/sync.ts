@@ -5,6 +5,8 @@ import { networkState, subscribeNetwork } from "./network";
 
 /** How many changes wait to be sent, how many gave up, and when one last reached the server. */
 export interface SyncStatus {
+  pushing?: boolean;
+  pulling?: boolean;
   pending: number;
   failed: number;
   /** Milliseconds since the epoch; undefined until a change has synced. */
@@ -21,17 +23,50 @@ const syncStatus = () => status;
 /** Merges `change` into the sync status and tells `useSyncStatus` readers, only when it changed. */
 export function reportSyncStatus(change: Partial<SyncStatus>) {
   const next = { ...status, ...change };
-  if (next.pending === status.pending && next.failed === status.failed && next.lastSyncedAt === status.lastSyncedAt) {
+  if (
+    next.pending === status.pending &&
+    next.failed === status.failed &&
+    next.lastSyncedAt === status.lastSyncedAt &&
+    next.pushing === status.pushing &&
+    next.pulling === status.pulling
+  ) {
     return;
   }
   status = next;
   for (const listener of Array.from(listeners)) listener();
 }
 
+// Contributions from databases and paused mutations share one public status.
+const sources = new Map<object, Partial<SyncStatus>>();
+export function syncStatusSource() {
+  const source = {};
+  const aggregate = () => {
+    const values = [...sources.values()];
+    reportSyncStatus({
+      pending: values.reduce((sum, value) => sum + (value.pending ?? 0), 0),
+      failed: values.reduce((sum, value) => sum + (value.failed ?? 0), 0),
+      pushing: values.some((value) => value.pushing),
+      pulling: values.some((value) => value.pulling),
+    });
+  };
+  return {
+    update(change: Partial<SyncStatus>) {
+      sources.set(source, { ...sources.get(source), ...change });
+      aggregate();
+      if (change.lastSyncedAt !== undefined) reportSyncStatus({ lastSyncedAt: change.lastSyncedAt });
+    },
+    dispose() {
+      sources.delete(source);
+      aggregate();
+    },
+  };
+}
+
 /** Forgets the sync status; for tests. */
 export function resetSyncStatus() {
   status = INITIAL;
   listeners.clear();
+  sources.clear();
 }
 
 /**
@@ -92,6 +127,9 @@ function defaultStorage(): MutationStorage {
   };
 }
 
+/** The durable store also used for optional database sync markers. */
+export const mutationStorage = () => (storage ??= defaultStorage());
+
 // The slice of TanStack Query's client this reads, so nitro-router does not import query-core.
 interface MutationState {
   status: string;
@@ -130,6 +168,7 @@ const isOfflineMutation = (mutation: MutationLike) => mutation.options.scope?.id
 
 function connect(client: OfflineQueryClient, store: MutationStorage): () => void {
   const cache = client.getMutationCache();
+  const source = syncStatusSource();
   const replayOptions = { retry: RETRIES, retryDelay };
 
   // Intercept construction before Query registers a mutation in its scope queue. Existing
@@ -139,7 +178,9 @@ function connect(client: OfflineQueryClient, store: MutationStorage): () => void
     const mutation = originalBuild.call(
       cache,
       target,
-      !networkState().isConnected ? { ...options, scope: { id: OFFLINE_SCOPE }, ...replayOptions } : options,
+      !networkState().isConnected || (options.scope as { id?: string } | undefined)?.id === OFFLINE_SCOPE
+        ? { ...options, scope: { id: OFFLINE_SCOPE }, ...replayOptions }
+        : options,
       state,
     );
     if (isOfflineMutation(mutation)) {
@@ -167,7 +208,7 @@ function connect(client: OfflineQueryClient, store: MutationStorage): () => void
         .filter((mutation) => isOfflineMutation(mutation) && mutation.options.mutationKey === undefined)
         .map((mutation) => mutation.state),
     ];
-    reportSyncStatus({
+    source.update({
       pending: states.filter((state) => state.status === "pending").length,
       failed: states.filter((state) => state.status === "error").length,
     });
@@ -240,7 +281,7 @@ function connect(client: OfflineQueryClient, store: MutationStorage): () => void
 
   const stopCache = cache.subscribe((event) => {
     if (event.type === "updated" && event.action?.type === "success" && event.mutation !== undefined) {
-      if (isOfflineMutation(event.mutation)) reportSyncStatus({ lastSyncedAt: Date.now() });
+      if (isOfflineMutation(event.mutation)) source.update({ lastSyncedAt: Date.now() });
     }
     persist();
     refresh();
@@ -258,6 +299,7 @@ function connect(client: OfflineQueryClient, store: MutationStorage): () => void
   return () => {
     stopCache();
     stopNetwork();
+    source.dispose();
     if (cache.build === build) cache.build = originalBuild;
   };
 }

@@ -8,7 +8,7 @@ import type { TursoDatabaseDatabase } from "drizzle-orm/tursodatabase";
 import type { MMKV } from "nitro-mmkv";
 import { NitroModules } from "nitro-core";
 import type { TursoDatabase } from "./turso";
-import { withDatabaseLock } from "./connection";
+import { databaseChanged, observeDatabasePull } from "./syncEvents";
 
 const observers = new WeakMap<TursoDatabase, Set<() => Promise<void>>>();
 function watchDatabase(db: TursoDatabase, listener: () => Promise<void>): () => void {
@@ -16,12 +16,7 @@ function watchDatabase(db: TursoDatabase, listener: () => Promise<void>): () => 
   if (!listeners) {
     listeners = new Set();
     observers.set(db, listeners);
-    const pull = db.pull.bind(db);
-    db.pull = async (...args: Parameters<TursoDatabase["pull"]>) => {
-      const result = await withDatabaseLock(db, () => pull(...args));
-      await refreshDatabase(db);
-      return result;
-    };
+    observeDatabasePull(db, () => refreshDatabase(db));
   }
   listeners.add(listener);
   return () => {
@@ -97,6 +92,7 @@ export function tursoCollectionOptions<TTable extends SQLiteTable, TKey extends 
       await db.transaction(async (tx) => {
         for (const mutation of transaction.mutations) await tx.insert(table).values(mutation.modified as never);
       });
+      databaseChanged(db.$client);
       await refreshDatabase(db.$client);
     },
     onUpdate: async ({ transaction }) => {
@@ -107,12 +103,14 @@ export function tursoCollectionOptions<TTable extends SQLiteTable, TKey extends 
             .set(mutation.changes as never)
             .where(where(mutation.original));
       });
+      databaseChanged(db.$client);
       await refreshDatabase(db.$client);
     },
     onDelete: async ({ transaction }) => {
       await db.transaction(async (tx) => {
         for (const mutation of transaction.mutations) await tx.delete(table).where(where(mutation.original));
       });
+      databaseChanged(db.$client);
       await refreshDatabase(db.$client);
     },
   };
