@@ -251,8 +251,9 @@ export function createBiometricLock(options: BiometricLockOptions, dependencies:
     async refresh() {
       if (!dependencies.hasSession()) return;
       if (options.enabled()) {
-        await protect();
+        // The cover goes up first, so a failed write leaves the app covered.
         setShield(true);
+        await protect();
       } else {
         await unprotect();
         setShield(false);
@@ -273,8 +274,8 @@ export function createBiometricLock(options: BiometricLockOptions, dependencies:
     },
     async signedIn() {
       if (!options.enabled()) return;
-      await protect();
       setShield(true);
+      await protect();
     },
     async signedOut() {
       backgroundAt = undefined;
