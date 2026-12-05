@@ -114,18 +114,26 @@ describe("router native sources", () => {
     expect(cover).toContain("IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS");
     const attach = cover.slice(cover.indexOf("private fun attach()"), cover.indexOf("private fun build("));
     expect(attach.indexOf("hideFromAccessibility(activity)")).toBeLessThan(attach.indexOf("addView(next"));
-    const detach = cover.slice(cover.indexOf("private fun detach()"), cover.indexOf("private fun hideFromAccessibility"));
+    const detach = cover.slice(
+      cover.indexOf("private fun detach()"),
+      cover.indexOf("private fun hideFromAccessibility"),
+    );
     expect(detach).toContain("revealToAccessibility()");
   });
 
   it("clear FLAG_SECURE on Android only from windows the privacy shield marked itself", () => {
     const source = read(join(kotlinDir, "Biometrics.kt"));
-    const shield = source.slice(source.indexOf("internal object PrivacyShield"), source.indexOf("internal object LockCover"));
+    const shield = source.slice(
+      source.indexOf("internal object PrivacyShield"),
+      source.indexOf("internal object LockCover"),
+    );
     const apply = shield.slice(shield.indexOf("fun apply(window: android.view.Window)"));
     // Already secure with the shield off: an app's own secure dialog keeps its flag.
     const off = apply.slice(apply.indexOf("} else"));
     expect(off).toContain("owned.remove(window)");
-    expect(off.indexOf("owned.remove(window)")).toBeLessThan(off.indexOf("clearFlags(WindowManager.LayoutParams.FLAG_SECURE)"));
+    expect(off.indexOf("owned.remove(window)")).toBeLessThan(
+      off.indexOf("clearFlags(WindowManager.LayoutParams.FLAG_SECURE)"),
+    );
     // On, off, on: the shield takes ownership only of a window it found unsecured.
     const on = apply.slice(0, apply.indexOf("} else"));
     expect(on).toContain("FLAG_SECURE) == 0");

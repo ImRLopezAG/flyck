@@ -11,10 +11,7 @@ const read = (name: string) => readFileSync(join(root, name), "utf8");
 const HELLO = messageId({ message: "Hello {name}" });
 
 function app(locales: string[]) {
-  write(
-    "app.json",
-    JSON.stringify({ bundler: { plugins: [["nitro-router/plugin/i18n", { locales }]] } }),
-  );
+  write("app.json", JSON.stringify({ bundler: { plugins: [["nitro-router/plugin/i18n", { locales }]] } }));
 }
 
 beforeEach(() => {
@@ -51,14 +48,8 @@ describe("nitro-router i18n", () => {
     const entry = (message: string) =>
       `#: app.json\nmsgctxt "${id}"\nmsgid "Unlock with Face ID."\nmsgstr "${message}"\n`;
     const en = read("src/locales/en.po");
-    write(
-      "src/locales/en.po",
-      en.replace(entry("Unlock with Face ID."), "").replace(entry(""), ""),
-    );
-    write(
-      "src/locales/es.po",
-      read("src/locales/es.po").replace(entry(""), entry("Desbloquea con Face ID.")),
-    );
+    write("src/locales/en.po", en.replace(entry("Unlock with Face ID."), "").replace(entry(""), ""));
+    write("src/locales/es.po", read("src/locales/es.po").replace(entry(""), entry("Desbloquea con Face ID.")));
     expect(read("src/locales/en.po")).not.toContain(id);
     expect(await runI18n(root, ["extract"])).toBe(0);
     expect(read("src/locales/es.po")).toContain(entry("Desbloquea con Face ID."));
@@ -69,10 +60,7 @@ describe("nitro-router i18n", () => {
     const plugins = [
       ["nitro-router/plugin", { auth: { faceIdUsageDescription: "Unlock with Face ID." } }],
       ["nitro-router/plugin/i18n", { locales: ["en", "es"] }],
-      [
-        "nitro-router/plugin/permissions",
-        { camera: "Scan codes.", location: { whenInUse: "Find places." } },
-      ],
+      ["nitro-router/plugin/permissions", { camera: "Scan codes.", location: { whenInUse: "Find places." } }],
     ];
     write("app.json", JSON.stringify({ bundler: { plugins } }));
     expect(await runI18n(root, ["extract"])).toBe(0);
@@ -92,21 +80,15 @@ describe("nitro-router i18n", () => {
     const after = read("src/locales/es.po");
     expect(after).not.toContain("#~");
     for (const [source, message] of Object.entries(translations))
-      expect(after).toContain(
-        `msgctxt "${messageId({ message: source })}"\nmsgid "${source}"\nmsgstr "${message}"`,
-      );
+      expect(after).toContain(`msgctxt "${messageId({ message: source })}"\nmsgid "${source}"\nmsgstr "${message}"`);
   });
 
   test("extract writes the catalogs, and adds empty entries for a new locale", async () => {
     expect(await runI18n(root, ["extract"])).toBe(0);
-    expect(read("src/locales/es.po")).toContain(
-      `msgctxt "${HELLO}"\nmsgid "Hello {name}"\nmsgstr ""`,
-    );
+    expect(read("src/locales/es.po")).toContain(`msgctxt "${HELLO}"\nmsgid "Hello {name}"\nmsgstr ""`);
     app(["en", "es", "fr"]);
     expect(await runI18n(root, ["extract"])).toBe(0);
-    expect(read("src/locales/fr.po")).toContain(
-      `msgctxt "${HELLO}"\nmsgid "Hello {name}"\nmsgstr ""`,
-    );
+    expect(read("src/locales/fr.po")).toContain(`msgctxt "${HELLO}"\nmsgid "Hello {name}"\nmsgstr ""`);
   });
 
   test("check reports drift without writing", async () => {
@@ -122,10 +104,7 @@ describe("nitro-router i18n", () => {
     await runI18n(root, ["extract"]);
     write(
       "src/locales/es.po",
-      read("src/locales/es.po").replace(
-        '"Hello {name}"\nmsgstr ""',
-        '"Hello {name}"\nmsgstr "Hola {nombre}"',
-      ),
+      read("src/locales/es.po").replace('"Hello {name}"\nmsgstr ""', '"Hello {name}"\nmsgstr "Hola {nombre}"'),
     );
     expect(await runI18n(root, ["check"])).toBe(1);
     expect(String(vi.mocked(console.error).mock.calls.flat().join("\n"))).toContain(HELLO);
@@ -137,9 +116,7 @@ describe("nitro-router i18n", () => {
       "adapter.mjs",
       `export default { async translate(message, locale) { return message.source.replace("Hello", locale === "es" ? "Hola" : "?"); } };\n`,
     );
-    expect(
-      await runI18n(root, ["translate", "--locale", "es", "--provider", "./adapter.mjs"]),
-    ).toBe(0);
+    expect(await runI18n(root, ["translate", "--locale", "es", "--provider", "./adapter.mjs"])).toBe(0);
     expect(read("src/locales/es.po")).toContain(`msgstr "Hola {name}"`);
     expect(await runI18n(root, ["check"])).toBe(0);
   });
