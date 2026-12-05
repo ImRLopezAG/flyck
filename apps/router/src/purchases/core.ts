@@ -49,14 +49,11 @@ export function createPurchases<T extends PurchasesOptions>(
       }
       if (transaction.revoked || (transaction.expiresAt !== undefined && transaction.expiresAt <= Date.now())) continue;
       if (options.products[transaction.productId] !== "consumable") verifiedGrants.push(transaction);
-      // A background lookup must not consume undelivered credits. A backend verifier may
-      // fulfil durably before returning true; otherwise an explicit buy delivers the result.
-      if (
-        options.products[transaction.productId] !== "consumable" ||
-        buying === transaction.productId ||
-        options.verify !== undefined
-      )
-        await adapter.finish(transaction.id);
+      if (options.products[transaction.productId] === "consumable") {
+        if (options.deliver === undefined) continue;
+        await options.deliver(transaction);
+      }
+      await adapter.finish(transaction.id);
     }
     if (disposed) return;
     grants = verifiedGrants;
@@ -89,6 +86,8 @@ export function createPurchases<T extends PurchasesOptions>(
     products: (ids: readonly (keyof T["products"] & string)[]) => adapter.products(ids),
     buy(id: keyof T["products"] & string) {
       if (!Object.hasOwn(options.products, id)) return Promise.reject(new Error(`Unknown purchase product: ${id}`));
+      if (options.products[id] === "consumable" && options.deliver === undefined)
+        return Promise.reject(new Error("nitro-router: buying consumables requires a durable deliver callback."));
       return serial(async () => {
         const result = await adapter.buy(id);
         if (result.status === "purchased") {

@@ -59,15 +59,74 @@ describe("purchases", () => {
       vi.useRealTimers();
     }
   });
-  it("keeps unfinished consumables available until an explicit buy delivers them", async () => {
+  it("does not consume background purchases with verification alone or buy without delivery", async () => {
     const native = store();
     native.set([{ ...transaction, productId: "coins" }]);
-    const client = createPurchases(config, native.adapter);
+    const client = createPurchases({ ...config, verify: async () => true }, native.adapter);
     await client.ready;
     await client.restore();
     expect(native.adapter.finish).not.toHaveBeenCalled();
-    expect(await client.buy("coins")).toBe("purchased");
+    await expect(client.buy("coins")).rejects.toThrow("deliver");
+    expect(native.adapter.finish).not.toHaveBeenCalled();
+    client.dispose();
+  });
+  it("waits for durable delivery before finishing an explicit consumable purchase", async () => {
+    const native = store();
+    let complete!: () => void;
+    const delivery = new Promise<void>((resolve) => {
+      complete = resolve;
+    });
+    const deliver = vi.fn(() => delivery);
+    const client = createPurchases({ ...config, deliver }, native.adapter);
+    await client.ready;
+    const buying = client.buy("coins");
+    await vi.waitFor(() =>
+      expect(deliver).toHaveBeenCalledWith(expect.objectContaining({ id: "t1", productId: "coins" })),
+    );
+    expect(native.adapter.finish).not.toHaveBeenCalled();
+    complete();
+    expect(await buying).toBe("purchased");
     expect(native.adapter.finish).toHaveBeenCalledWith("t1");
+    client.dispose();
+  });
+  it("offers failed delivery again on launch and safely retries after finish fails", async () => {
+    const native = store();
+    native.set([{ ...transaction, productId: "coins" }]);
+    const delivered = new Set<string>();
+    let credits = 0;
+    const deliver = vi.fn(async (purchase: PurchaseTransaction) => {
+      if (!delivered.has(purchase.id)) {
+        delivered.add(purchase.id);
+        credits += 100;
+      }
+    });
+    deliver.mockRejectedValueOnce(new Error("delivery offline"));
+    const first = createPurchases({ ...config, deliver }, native.adapter);
+    await expect(first.ready).rejects.toThrow("delivery offline");
+    expect(native.adapter.finish).not.toHaveBeenCalled();
+    first.dispose();
+    native.adapter.finish = vi.fn().mockRejectedValueOnce(new Error("finish offline")).mockResolvedValue(undefined);
+    const next = createPurchases({ ...config, deliver }, native.adapter);
+    await expect(next.ready).rejects.toThrow("finish offline");
+    expect(credits).toBe(100);
+    await next.refresh();
+    expect(credits).toBe(100);
+    expect(deliver).toHaveBeenCalledTimes(3);
+    expect(native.adapter.finish).toHaveBeenCalledTimes(2);
+    next.dispose();
+  });
+  it("never delivers unverified, revoked or expired consumables", async () => {
+    const native = store();
+    native.set([
+      { ...transaction, productId: "coins", verified: false },
+      { ...transaction, id: "revoked", productId: "coins", revoked: true },
+      { ...transaction, id: "expired", productId: "coins", expiresAt: Date.now() - 1 },
+    ]);
+    const deliver = vi.fn(async () => {});
+    const client = createPurchases({ ...config, deliver }, native.adapter);
+    await client.ready;
+    expect(deliver).not.toHaveBeenCalled();
+    expect(native.adapter.finish).not.toHaveBeenCalled();
     client.dispose();
   });
   it("expires access while running and does not grant revoked or consumable ownership", async () => {
