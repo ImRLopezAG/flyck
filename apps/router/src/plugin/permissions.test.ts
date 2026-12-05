@@ -43,4 +43,21 @@ describe("nitro-router/plugin/permissions options", () => {
     expect(transform("export const x = 1;", "/app/src/other.ts")).toBeNull();
     expect(transform("export const x = 1;", id)).toBeNull();
   });
+
+  // The permissions runtime reaches router-core, which reads well-known symbols as it loads, so it
+  // must come after the polyfills that define them on Hermes.
+  test("the permissions runtime is imported after the entry's polyfills", () => {
+    const plugin = permissionsPlugin({}, { camera: "Scan" });
+    const transform = (plugin.transform as (code: string, id: string) => { code: string } | null).bind({} as never);
+    for (const polyfills of ['import "../polyfills-BsnfYqtm.js";', 'import "../polyfills";']) {
+      const entry = [
+        'import { a as startupMark } from "../instrumentation-Bw07e-N3.js";',
+        polyfills,
+        'import { getRouter } from "virtual:nitro-router/router-entry";',
+        "",
+      ].join("\n");
+      const lines = transform(entry, "/app/node_modules/nitro-router/dist/entry/index.js")!.code.split("\n");
+      expect(lines.indexOf('import "nitro-router/permissions";')).toBe(lines.indexOf(polyfills) + 1);
+    }
+  });
 });
