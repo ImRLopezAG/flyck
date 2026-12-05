@@ -68,3 +68,11 @@ test("Route.useScreenOptions accepts its parent navigator's options only", () =>
   // @ts-expect-error tabBarBadge is a tab option
   note.useScreenOptions({ tabBarBadge: 2 });
 });
+
+test("a stack screen can ask for a large title; a tab route cannot", () => {
+  createFileRoute("/_tabs/notes/$id")({ screen: { title: "Note", headerLargeTitle: true } });
+  // @ts-expect-error headerLargeTitle is a switch
+  createFileRoute("/_tabs/notes/$id")({ screen: { headerLargeTitle: "yes" } });
+  // @ts-expect-error headerLargeTitle is a stack option, and this route is a tab
+  createFileRoute("/_tabs/notes")({ screen: { headerLargeTitle: true } });
+});

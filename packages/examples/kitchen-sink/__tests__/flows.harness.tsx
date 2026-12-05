@@ -48,6 +48,17 @@ describe("kitchen-sink flows", () => {
     app.expectInSync();
   });
 
+  it("the notes list asks for a large title, and the note pushed over it does not", async () => {
+    const app = await launch("/notes");
+    await app.router.navigate({ to: "/notes/$id", params: { id: "42" } });
+    await app.settle();
+    const routes = app.router.routesById as Record<string, { options: { screen?: unknown } }>;
+    expect((routes[`${NOTES}/`]!.options.screen as { headerLargeTitle?: boolean }).headerLargeTitle).toBe(true);
+    const note = routes[`${NOTES}/$id`]!.options.screen;
+    expect(typeof note === "object" && note !== null && "headerLargeTitle" in note).toBe(false);
+    app.expectInSync();
+  });
+
   it("swipe back returns to the list and agrees with native", async () => {
     const app = await launch("/notes/42");
     await app.swipeBack();

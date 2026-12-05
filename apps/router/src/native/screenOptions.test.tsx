@@ -47,6 +47,29 @@ describe("screen options", () => {
     expect(options).toEqual({ headerTintColor: "orange", title: "Notes" });
   });
 
+  it("a large title set on one screen reaches the stack's options for that screen only", async () => {
+    const root = createRootRoute({ screenOptions: { headerLargeTitle: false } } as never);
+    const notes = createRoute({
+      getParentRoute: () => root,
+      path: "notes",
+      screen: { title: "Notes", headerLargeTitle: true },
+    } as never);
+    const note = createRoute({ getParentRoute: () => root, path: "notes/$id", screen: { title: "Note" } } as never);
+    const router = createRouter({ routeTree: root.addChildren([notes, note]), initialHref: "/notes" });
+    await settle();
+    const routes = router.routesById as Record<string, AnyRoute>;
+    expect(mergeScreenOptions(routes, "__root__", router.state.matches)).toEqual({
+      headerLargeTitle: true,
+      title: "Notes",
+    });
+    await router.navigate({ to: "/notes/$id", params: { id: "1" } } as never);
+    await settle();
+    expect(mergeScreenOptions(routes, "__root__", router.state.matches)).toEqual({
+      headerLargeTitle: false,
+      title: "Note",
+    });
+  });
+
   it("a screen function receives the parsed params and the loader data", async () => {
     const { router, routes, screen } = notesTree();
     await router.navigate({ to: "/notes/$id", params: { id: "42" } } as never);

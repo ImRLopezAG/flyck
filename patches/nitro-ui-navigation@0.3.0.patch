@@ -93,7 +93,7 @@ index 0000000000000000000000000000000000000000..27d8e6e5e62859043d2ec135b74f0b32
 +  }
 +}
 diff --git a/Sources/NitroUINavigation/HybridNavigationScreen.swift b/Sources/NitroUINavigation/HybridNavigationScreen.swift
-index 4f57d30cf4068244b6e737486e198e021a1b5325..40f7f3b47f1e89ce818b4103bd5c8d5a1298417b 100644
+index 4f57d30cf4068244b6e737486e198e021a1b5325..3091a21b213ffd2fe76577204bb692177b800013 100644
 --- a/Sources/NitroUINavigation/HybridNavigationScreen.swift
 +++ b/Sources/NitroUINavigation/HybridNavigationScreen.swift
 @@ -15,6 +15,32 @@ final class HybridNavigationScreen: HybridNavigationScreenSpec {
@@ -129,7 +129,7 @@ index 4f57d30cf4068244b6e737486e198e021a1b5325..40f7f3b47f1e89ce818b4103bd5c8d5a
    }
  
    var onAndroidBackPress: (any Callback<(), Void>)? {
-@@ -40,15 +66,66 @@ final class HybridNavigationScreen: HybridNavigationScreenSpec {
+@@ -40,15 +66,74 @@ final class HybridNavigationScreen: HybridNavigationScreenSpec {
  
    var presentation: ScreenPresentation = .card
  
@@ -187,6 +187,14 @@ index 4f57d30cf4068244b6e737486e198e021a1b5325..40f7f3b47f1e89ce818b4103bd5c8d5a
 +    didSet { needsHeaderTintUpdate = true }
 +  }
 +
++  var headerLargeTitle: Bool? {
++    didSet {
++      guard headerLargeTitle != oldValue else { return }
++      // The stack sets each screen's display mode and the bar's large title preference.
++      (parentReference as? HybridNavigationStack)?.largeTitleChanged()
++    }
++  }
++
 +  var contentBackgroundColor: Double? {
 +    didSet {
 +      guard contentBackgroundColor != oldValue else { return }
@@ -197,7 +205,7 @@ index 4f57d30cf4068244b6e737486e198e021a1b5325..40f7f3b47f1e89ce818b4103bd5c8d5a
    /// The tint shown while this screen is on top of a stack, or `nil` for the system color.
    private(set) var headerTint: UIColor?
    private var needsHeaderTintUpdate = false
-@@ -76,6 +153,29 @@ final class HybridNavigationScreen: HybridNavigationScreenSpec {
+@@ -76,6 +161,29 @@ final class HybridNavigationScreen: HybridNavigationScreenSpec {
      set { viewController.viewController.tabBarItem.badgeValue = newValue }
    }
  
@@ -227,7 +235,7 @@ index 4f57d30cf4068244b6e737486e198e021a1b5325..40f7f3b47f1e89ce818b4103bd5c8d5a
    var sheetAllowedDetents: [Double]? {
      didSet { needsSheetUpdate = true }
    }
-@@ -92,7 +192,22 @@ final class HybridNavigationScreen: HybridNavigationScreenSpec {
+@@ -92,7 +200,22 @@ final class HybridNavigationScreen: HybridNavigationScreenSpec {
      didSet { needsSheetUpdate = true }
    }
  
@@ -250,7 +258,7 @@ index 4f57d30cf4068244b6e737486e198e021a1b5325..40f7f3b47f1e89ce818b4103bd5c8d5a
  
    func afterUpdate() throws {
      if needsHeaderTintUpdate {
-@@ -111,19 +226,36 @@ final class HybridNavigationScreen: HybridNavigationScreenSpec {
+@@ -111,19 +234,36 @@ final class HybridNavigationScreen: HybridNavigationScreenSpec {
  
    private func updateHeaderTint() throws {
      let controller = viewController.viewController
@@ -298,7 +306,7 @@ index 4f57d30cf4068244b6e737486e198e021a1b5325..40f7f3b47f1e89ce818b4103bd5c8d5a
      }
      // The stack or split that shows the screen tints the back button for it.
      (parentReference as? HybridNavigationStack)?.headerTintChanged(in: controller)
-@@ -147,9 +279,61 @@ final class HybridNavigationScreen: HybridNavigationScreenSpec {
+@@ -147,9 +287,61 @@ final class HybridNavigationScreen: HybridNavigationScreenSpec {
      if let index = sheetInitialDetentIndex, index != -1, detents.indices.contains(Int(index)) == false {
        throw RuntimeError("sheetInitialDetentIndex \(Int(index)) is out of range for \(detents.count) sheet heights.")
      }
@@ -362,7 +370,7 @@ index 4f57d30cf4068244b6e737486e198e021a1b5325..40f7f3b47f1e89ce818b4103bd5c8d5a
    }
  
    /// Sets the sheet's heights, grabber and corners.
-@@ -165,12 +349,17 @@ final class HybridNavigationScreen: HybridNavigationScreenSpec {
+@@ -165,12 +357,17 @@ final class HybridNavigationScreen: HybridNavigationScreenSpec {
      }
      sheet.prefersGrabberVisible = sheetGrabberVisible ?? false
      sheet.preferredCornerRadius = sheetCornerRadius.map { CGFloat($0) }
@@ -382,7 +390,7 @@ index 4f57d30cf4068244b6e737486e198e021a1b5325..40f7f3b47f1e89ce818b4103bd5c8d5a
      return detentIdentifier(index == -1 ? fractions.count - 1 : index)
    }
  
-@@ -241,7 +430,234 @@ final class HybridNavigationScreen: HybridNavigationScreenSpec {
+@@ -241,7 +438,234 @@ final class HybridNavigationScreen: HybridNavigationScreenSpec {
      }
    }
  
@@ -618,7 +626,7 @@ index 4f57d30cf4068244b6e737486e198e021a1b5325..40f7f3b47f1e89ce818b4103bd5c8d5a
 +  }
 +}
 diff --git a/Sources/NitroUINavigation/HybridNavigationStack.swift b/Sources/NitroUINavigation/HybridNavigationStack.swift
-index 51580e66246f5ea95e3b413670181c6a99f0ae7e..7393730c4643de6b7095a24d1fa09c77dfb93ff3 100644
+index 51580e66246f5ea95e3b413670181c6a99f0ae7e..0a420cf16e10314ea3bfb8ccf784a36a3ec794a4 100644
 --- a/Sources/NitroUINavigation/HybridNavigationStack.swift
 +++ b/Sources/NitroUINavigation/HybridNavigationStack.swift
 @@ -11,27 +11,55 @@ final class HybridNavigationStack: HybridNavigationStackSpec {
@@ -719,7 +727,7 @@ index 51580e66246f5ea95e3b413670181c6a99f0ae7e..7393730c4643de6b7095a24d1fa09c77
    }
  
    func addOnPopListener(listener: any Callback<Double, Void>) throws -> ListenerSubscription {
-@@ -99,6 +134,25 @@ final class HybridNavigationStack: HybridNavigationStackSpec {
+@@ -99,24 +134,77 @@ final class HybridNavigationStack: HybridNavigationStackSpec {
      }
    }
  
@@ -745,7 +753,29 @@ index 51580e66246f5ea95e3b413670181c6a99f0ae7e..7393730c4643de6b7095a24d1fa09c77
    /// Applies a screen's header tint after it changes, if that screen is on top.
    func headerTintChanged(in controller: UIViewController) {
      guard navigationController.topViewController === controller else { return }
-@@ -110,13 +164,28 @@ final class HybridNavigationStack: HybridNavigationStackSpec {
+     applyBarTint(for: controller)
+   }
+ 
++  /// A screen's `headerLargeTitle` changed.
++  func largeTitleChanged() {
++    updateLargeTitles()
++  }
++
++  /// Once a screen asks for a large title the bar prefers large titles, and every screen states
++  /// its own mode, so a large title never carries over to a screen that did not ask for one.
++  private func updateLargeTitles() {
++    if screens.contains(where: { $0.headerLargeTitle == true }) {
++      navigationController.navigationBar.prefersLargeTitles = true
++    }
++    guard navigationController.navigationBar.prefersLargeTitles else { return }
++    for screen in screens {
++      screen.viewController.viewController.navigationItem.largeTitleDisplayMode =
++        screen.headerLargeTitle == true ? .always : .never
++    }
++  }
++
+   private func applyBarTint(for controller: UIViewController) {
+     let tint = screens.first { $0.viewController.viewController === controller }?.headerTint
      navigationController.applyHeaderTint(tint, for: controller)
    }
  
@@ -768,6 +798,7 @@ index 51580e66246f5ea95e3b413670181c6a99f0ae7e..7393730c4643de6b7095a24d1fa09c77
 -    expectedCount = controllers.count
 +    requestedControllers = controllers
      let animated = navigationController.view.window != nil
++    updateLargeTitles()
      navigationController.setViewControllers(controllers, animated: animated)
 +    updateInteractivePop()
 +    // Without a window there is no transition, so UIKit shows the new stack right away.
@@ -775,7 +806,7 @@ index 51580e66246f5ea95e3b413670181c6a99f0ae7e..7393730c4643de6b7095a24d1fa09c77
      updateModals(animated: animated)
    }
  
-@@ -146,9 +215,20 @@ final class HybridNavigationStack: HybridNavigationStackSpec {
+@@ -146,9 +234,20 @@ final class HybridNavigationStack: HybridNavigationStackSpec {
  
    private func present(_ added: [HybridNavigationScreen], animated: Bool) {
      for screen in added {
@@ -796,7 +827,7 @@ index 51580e66246f5ea95e3b413670181c6a99f0ae7e..7393730c4643de6b7095a24d1fa09c77
        let sheet = controller.sheetPresentationController!
        screen.applySheetOptions(to: sheet)
        sheet.selectedDetentIdentifier = screen.initialSheetDetent()
-@@ -169,11 +249,24 @@ final class HybridNavigationStack: HybridNavigationStackSpec {
+@@ -169,11 +268,24 @@ final class HybridNavigationStack: HybridNavigationStackSpec {
    }
  
    private func didShow() {
@@ -1187,10 +1218,10 @@ index 0000000000000000000000000000000000000000..f65d2cba1cc628eb088c4ee13bb9ee61
 +  }
 +}
 diff --git a/android/src/main/java/com/margelo/nitro/navigation/HybridNavigationScreen.kt b/android/src/main/java/com/margelo/nitro/navigation/HybridNavigationScreen.kt
-index 2a0023b4dd77ffa14bec59ab2cd2d76bc5f9a027..8d42fc21785697286f504b76e75860e4072358be 100644
+index 2a0023b4dd77ffa14bec59ab2cd2d76bc5f9a027..3e3cd69916e52bedcac3fbf78377d1c42f7c087c 100644
 --- a/android/src/main/java/com/margelo/nitro/navigation/HybridNavigationScreen.kt
 +++ b/android/src/main/java/com/margelo/nitro/navigation/HybridNavigationScreen.kt
-@@ -54,6 +54,36 @@ class HybridNavigationScreen private constructor(private val controller: HybridV
+@@ -54,6 +54,40 @@ class HybridNavigationScreen private constructor(private val controller: HybridV
    internal var headerTintArgb: Int? = null
      private set
  
@@ -1214,6 +1245,10 @@ index 2a0023b4dd77ffa14bec59ab2cd2d76bc5f9a027..8d42fc21785697286f504b76e75860e4
 +  internal var headerTitleArgb: Int? = null
 +    private set
 +
++  // Android's top bar has no large title that collapses with the content, so this is kept and
++  // not shown.
++  override var headerLargeTitle: Boolean? = null
++
 +  override var contentBackgroundColor: Double? = null
 +    set(value) {
 +      contentBackgroundArgb = value?.let(ViewState::colorToArgb)
@@ -1227,7 +1262,7 @@ index 2a0023b4dd77ffa14bec59ab2cd2d76bc5f9a027..8d42fc21785697286f504b76e75860e4
    override var headerShown: Boolean = true
      set(value) {
        field = value
-@@ -62,8 +92,92 @@ class HybridNavigationScreen private constructor(private val controller: HybridV
+@@ -62,8 +96,92 @@ class HybridNavigationScreen private constructor(private val controller: HybridV
  
    override var presentation: ScreenPresentation = ScreenPresentation.CARD
  
@@ -1320,7 +1355,7 @@ index 2a0023b4dd77ffa14bec59ab2cd2d76bc5f9a027..8d42fc21785697286f504b76e75860e4
    override var tabBarImage: TabBarImage? = null
      set(value) {
        field = value
-@@ -94,10 +208,14 @@ class HybridNavigationScreen private constructor(private val controller: HybridV
+@@ -94,10 +212,14 @@ class HybridNavigationScreen private constructor(private val controller: HybridV
      AndroidHost.register(this)
      nativeState.bind(this)
      updateBackgroundColor(AndroidHost.context)
@@ -1336,7 +1371,7 @@ index 2a0023b4dd77ffa14bec59ab2cd2d76bc5f9a027..8d42fc21785697286f504b76e75860e4
  
    override fun onActivityDetached() = Unit
  
-@@ -115,9 +233,80 @@ class HybridNavigationScreen private constructor(private val controller: HybridV
+@@ -115,9 +237,80 @@ class HybridNavigationScreen private constructor(private val controller: HybridV
      require(detents.size <= 3) { "Android sheets can rest at 3 heights at most." }
      require(detents.contentEquals(detents.sorted().toDoubleArray())) { "sheetAllowedDetents must go from lowest to highest." }
      require(detents.all { it > 0 && it <= 1 }) { "sheetAllowedDetents heights must be above 0 and at most 1." }
@@ -1420,7 +1455,7 @@ index 2a0023b4dd77ffa14bec59ab2cd2d76bc5f9a027..8d42fc21785697286f504b76e75860e4
      }
    }
  
-@@ -224,5 +413,25 @@ class HybridNavigationScreen private constructor(private val controller: HybridV
+@@ -224,5 +417,25 @@ class HybridNavigationScreen private constructor(private val controller: HybridV
        val controller = HybridViewController()
        return HybridNavigationScreen(controller)
      }
@@ -2841,7 +2876,7 @@ index 0000000000000000000000000000000000000000..3aea049552d21e796e15e4870484d074
 +
 +} // namespace margelo::nitro::navigation
 diff --git a/nitrogen/generated/android/c++/JHybridNavigationScreenSpec.cpp b/nitrogen/generated/android/c++/JHybridNavigationScreenSpec.cpp
-index c26c8fcfee272ff60c705de7b02c7f89d820495d..1ba1ee2c65ff96f85cdbdd0e15649fcb13992665 100644
+index c26c8fcfee272ff60c705de7b02c7f89d820495d..b6f70ce10c95cb1131327ab7ef9246fad33317d8 100644
 --- a/nitrogen/generated/android/c++/JHybridNavigationScreenSpec.cpp
 +++ b/nitrogen/generated/android/c++/JHybridNavigationScreenSpec.cpp
 @@ -24,8 +24,22 @@
@@ -2867,7 +2902,7 @@ index c26c8fcfee272ff60c705de7b02c7f89d820495d..1ba1ee2c65ff96f85cdbdd0e15649fcb
  #include <memory>
  
  namespace margelo::nitro::navigation {
-@@ -38,24 +52,72 @@ namespace margelo::nitro::navigation {
+@@ -38,24 +52,73 @@ namespace margelo::nitro::navigation {
      return JNIConverter<std::shared_ptr<JHybridNavigationScreenSpec>, jni::local_ref<JHybridNavigationScreenSpecJavaPart>>::fromJNI(__result);
    }
  
@@ -2908,6 +2943,7 @@ index c26c8fcfee272ff60c705de7b02c7f89d820495d..1ba1ee2c65ff96f85cdbdd0e15649fcb
        clazz.registerHybridProperty("headerTintColor", &JHybridNavigationScreenSpec::getHeaderTintColor, &JHybridNavigationScreenSpec::setHeaderTintColor);
 +      clazz.registerHybridProperty("headerBackgroundColor", &JHybridNavigationScreenSpec::getHeaderBackgroundColor, &JHybridNavigationScreenSpec::setHeaderBackgroundColor);
 +      clazz.registerHybridProperty("headerTitleColor", &JHybridNavigationScreenSpec::getHeaderTitleColor, &JHybridNavigationScreenSpec::setHeaderTitleColor);
++      clazz.registerHybridProperty("headerLargeTitle", &JHybridNavigationScreenSpec::getHeaderLargeTitle, &JHybridNavigationScreenSpec::setHeaderLargeTitle);
 +      clazz.registerHybridProperty("contentBackgroundColor", &JHybridNavigationScreenSpec::getContentBackgroundColor, &JHybridNavigationScreenSpec::setContentBackgroundColor);
        clazz.registerHybridProperty("sharedElementId", &JHybridNavigationScreenSpec::getSharedElementId, &JHybridNavigationScreenSpec::setSharedElementId);
        clazz.registerHybridProperty("tabBarImage", &JHybridNavigationScreenSpec::getTabBarImage, &JHybridNavigationScreenSpec::setTabBarImage);
@@ -2940,7 +2976,7 @@ index c26c8fcfee272ff60c705de7b02c7f89d820495d..1ba1ee2c65ff96f85cdbdd0e15649fcb
      });
      return hybridClass;
    }
-@@ -126,6 +188,24 @@ namespace margelo::nitro::navigation {
+@@ -126,6 +189,24 @@ namespace margelo::nitro::navigation {
      static const auto __method = CxxPart::getClass()->getNonvirtualMethod<void(jni::alias_ref<JOptional<JCallback<margelo::nitro::navigation::JCallback_void::JavaPart>>> /* onAndroidBackPress */)>("setOnAndroidBackPress");
      __method(_javaPart, CxxPart::getClass(), onAndroidBackPress);
    }
@@ -2965,7 +3001,7 @@ index c26c8fcfee272ff60c705de7b02c7f89d820495d..1ba1ee2c65ff96f85cdbdd0e15649fcb
    jni::local_ref<JOptional<JCallback<margelo::nitro::navigation::JCallback_AndroidBackTransitionFrame_AndroidBackTransitionInput::JavaPart>>> JHybridNavigationScreenSpec::getAndroidBackTransition() {
      static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jni::local_ref<JOptional<JCallback<margelo::nitro::navigation::JCallback_AndroidBackTransitionFrame_AndroidBackTransitionInput::JavaPart>>>()>("getAndroidBackTransition");
      auto __result = __method(_javaPart, CxxPart::getClass());
-@@ -153,6 +233,33 @@ namespace margelo::nitro::navigation {
+@@ -153,6 +234,42 @@ namespace margelo::nitro::navigation {
      static const auto __method = CxxPart::getClass()->getNonvirtualMethod<void(jni::alias_ref<JOptional<jni::JDouble>> /* headerTintColor */)>("setHeaderTintColor");
      __method(_javaPart, CxxPart::getClass(), headerTintColor);
    }
@@ -2987,6 +3023,15 @@ index c26c8fcfee272ff60c705de7b02c7f89d820495d..1ba1ee2c65ff96f85cdbdd0e15649fcb
 +    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<void(jni::alias_ref<JOptional<jni::JDouble>> /* headerTitleColor */)>("setHeaderTitleColor");
 +    __method(_javaPart, CxxPart::getClass(), headerTitleColor);
 +  }
++  jni::local_ref<JOptional<jni::JBoolean>> JHybridNavigationScreenSpec::getHeaderLargeTitle() {
++    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jni::local_ref<JOptional<jni::JBoolean>>()>("getHeaderLargeTitle");
++    auto __result = __method(_javaPart, CxxPart::getClass());
++    return __result;
++  }
++  void JHybridNavigationScreenSpec::setHeaderLargeTitle(const jni::local_ref<JOptional<jni::JBoolean>>& headerLargeTitle) {
++    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<void(jni::alias_ref<JOptional<jni::JBoolean>> /* headerLargeTitle */)>("setHeaderLargeTitle");
++    __method(_javaPart, CxxPart::getClass(), headerLargeTitle);
++  }
 +  jni::local_ref<JOptional<jni::JDouble>> JHybridNavigationScreenSpec::getContentBackgroundColor() {
 +    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jni::local_ref<JOptional<jni::JDouble>>()>("getContentBackgroundColor");
 +    auto __result = __method(_javaPart, CxxPart::getClass());
@@ -2999,7 +3044,7 @@ index c26c8fcfee272ff60c705de7b02c7f89d820495d..1ba1ee2c65ff96f85cdbdd0e15649fcb
    jni::local_ref<JOptional<jni::JString>> JHybridNavigationScreenSpec::getSharedElementId() {
      static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jni::local_ref<JOptional<jni::JString>>()>("getSharedElementId");
      auto __result = __method(_javaPart, CxxPart::getClass());
-@@ -189,6 +296,42 @@ namespace margelo::nitro::navigation {
+@@ -189,6 +306,42 @@ namespace margelo::nitro::navigation {
      static const auto __method = CxxPart::getClass()->getNonvirtualMethod<void(jni::alias_ref<JOptional<jni::JString>> /* tabBarBadge */)>("setTabBarBadge");
      __method(_javaPart, CxxPart::getClass(), tabBarBadge);
    }
@@ -3042,7 +3087,7 @@ index c26c8fcfee272ff60c705de7b02c7f89d820495d..1ba1ee2c65ff96f85cdbdd0e15649fcb
    jni::local_ref<JOptional<jni::JArrayDouble>> JHybridNavigationScreenSpec::getSheetAllowedDetents() {
      static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jni::local_ref<JOptional<jni::JArrayDouble>>()>("getSheetAllowedDetents");
      auto __result = __method(_javaPart, CxxPart::getClass());
-@@ -225,6 +368,105 @@ namespace margelo::nitro::navigation {
+@@ -225,6 +378,105 @@ namespace margelo::nitro::navigation {
      static const auto __method = CxxPart::getClass()->getNonvirtualMethod<void(jni::alias_ref<JOptional<jni::JDouble>> /* sheetCornerRadius */)>("setSheetCornerRadius");
      __method(_javaPart, CxxPart::getClass(), sheetCornerRadius);
    }
@@ -4269,7 +4314,7 @@ index 0000000000000000000000000000000000000000..697598dd0977505eadb556ca2cff0b8c
 +
 +} // namespace margelo::nitro::navigation
 diff --git a/nitrogen/generated/android/c++/include/NitroUINavigation/private/JHybridNavigationScreenSpec.hpp b/nitrogen/generated/android/c++/include/NitroUINavigation/private/JHybridNavigationScreenSpec.hpp
-index 32fad4470599418f12490fa86bd71fc170933c30..d16cbccc8c1fd3f88e9272a17d4d5449367abd3a 100644
+index 32fad4470599418f12490fa86bd71fc170933c30..888af462cbf72ea1ebea92ff85f4fee5c0ac7555 100644
 --- a/nitrogen/generated/android/c++/include/NitroUINavigation/private/JHybridNavigationScreenSpec.hpp
 +++ b/nitrogen/generated/android/c++/include/NitroUINavigation/private/JHybridNavigationScreenSpec.hpp
 @@ -30,8 +30,22 @@
@@ -4295,7 +4340,7 @@ index 32fad4470599418f12490fa86bd71fc170933c30..d16cbccc8c1fd3f88e9272a17d4d5449
  #include <NitroUINavigation/private/JHybridNavigationScreenSpec.hpp>
  #include <memory>
  // Forward declaration of `JHybridNavigationScreenSpec` to properly resolve imports.
-@@ -89,12 +103,22 @@ namespace margelo::nitro::navigation {
+@@ -89,12 +103,24 @@ namespace margelo::nitro::navigation {
      void setPresentation(const jni::local_ref<JScreenPresentation>& presentation);
      jni::local_ref<JOptional<JCallback<margelo::nitro::navigation::JCallback_void::JavaPart>>> getOnAndroidBackPress();
      void setOnAndroidBackPress(const jni::local_ref<JOptional<JCallback<margelo::nitro::navigation::JCallback_void::JavaPart>>>& onAndroidBackPress);
@@ -4313,12 +4358,14 @@ index 32fad4470599418f12490fa86bd71fc170933c30..d16cbccc8c1fd3f88e9272a17d4d5449
 +    void setHeaderBackgroundColor(const jni::local_ref<JOptional<jni::JDouble>>& headerBackgroundColor);
 +    jni::local_ref<JOptional<jni::JDouble>> getHeaderTitleColor();
 +    void setHeaderTitleColor(const jni::local_ref<JOptional<jni::JDouble>>& headerTitleColor);
++    jni::local_ref<JOptional<jni::JBoolean>> getHeaderLargeTitle();
++    void setHeaderLargeTitle(const jni::local_ref<JOptional<jni::JBoolean>>& headerLargeTitle);
 +    jni::local_ref<JOptional<jni::JDouble>> getContentBackgroundColor();
 +    void setContentBackgroundColor(const jni::local_ref<JOptional<jni::JDouble>>& contentBackgroundColor);
      jni::local_ref<JOptional<jni::JString>> getSharedElementId();
      void setSharedElementId(const jni::local_ref<JOptional<jni::JString>>& sharedElementId);
      jni::local_ref<JOptional<JTabBarImage>> getTabBarImage();
-@@ -103,6 +127,14 @@ namespace margelo::nitro::navigation {
+@@ -103,6 +129,14 @@ namespace margelo::nitro::navigation {
      void setTabBarSFSymbol(const jni::local_ref<JOptional<jni::JString>>& tabBarSFSymbol);
      jni::local_ref<JOptional<jni::JString>> getTabBarBadge();
      void setTabBarBadge(const jni::local_ref<JOptional<jni::JString>>& tabBarBadge);
@@ -4333,7 +4380,7 @@ index 32fad4470599418f12490fa86bd71fc170933c30..d16cbccc8c1fd3f88e9272a17d4d5449
      jni::local_ref<JOptional<jni::JArrayDouble>> getSheetAllowedDetents();
      void setSheetAllowedDetents(const jni::local_ref<JOptional<jni::JArrayDouble>>& sheetAllowedDetents);
      jni::local_ref<JOptional<jni::JDouble>> getSheetInitialDetentIndex();
-@@ -111,6 +143,28 @@ namespace margelo::nitro::navigation {
+@@ -111,6 +145,28 @@ namespace margelo::nitro::navigation {
      void setSheetGrabberVisible(const jni::local_ref<JOptional<jni::JBoolean>>& sheetGrabberVisible);
      jni::local_ref<JOptional<jni::JDouble>> getSheetCornerRadius();
      void setSheetCornerRadius(const jni::local_ref<JOptional<jni::JDouble>>& sheetCornerRadius);
@@ -4362,7 +4409,7 @@ index 32fad4470599418f12490fa86bd71fc170933c30..d16cbccc8c1fd3f88e9272a17d4d5449
  
    public:
      // Methods
-@@ -119,6 +173,10 @@ namespace margelo::nitro::navigation {
+@@ -119,6 +175,10 @@ namespace margelo::nitro::navigation {
    public:
      // Constructor and static members
      static std::shared_ptr<JHybridNavigationScreenSpec> constructor();
@@ -5502,7 +5549,7 @@ index 0000000000000000000000000000000000000000..9669d5a651f2aaaf85a0877934fd5ff4
 +  }
 +}
 diff --git a/nitrogen/generated/android/kotlin/com/margelo/nitro/navigation/HybridNavigationScreenSpec.kt b/nitrogen/generated/android/kotlin/com/margelo/nitro/navigation/HybridNavigationScreenSpec.kt
-index 0467de1121167d8e41bb96bb2586d4455703af75..743c7948662dde2cb93aeed4a1cd9041f9805cc8 100644
+index 0467de1121167d8e41bb96bb2586d4455703af75..093b1f7a52e37bd4fd509a80a2518f795ef3616b 100644
 --- a/nitrogen/generated/android/kotlin/com/margelo/nitro/navigation/HybridNavigationScreenSpec.kt
 +++ b/nitrogen/generated/android/kotlin/com/margelo/nitro/navigation/HybridNavigationScreenSpec.kt
 @@ -54,6 +54,18 @@ abstract class HybridNavigationScreenSpec: com.margelo.nitro.renderer.HybridView
@@ -5524,7 +5571,7 @@ index 0467de1121167d8e41bb96bb2586d4455703af75..743c7948662dde2cb93aeed4a1cd9041
    @get:DoNotStrip
    @get:Keep
    @set:DoNotStrip
-@@ -72,6 +84,24 @@ abstract class HybridNavigationScreenSpec: com.margelo.nitro.renderer.HybridView
+@@ -72,6 +84,30 @@ abstract class HybridNavigationScreenSpec: com.margelo.nitro.renderer.HybridView
    @set:Keep
    abstract var headerTintColor: Double?
  
@@ -5544,12 +5591,18 @@ index 0467de1121167d8e41bb96bb2586d4455703af75..743c7948662dde2cb93aeed4a1cd9041
 +  @get:Keep
 +  @set:DoNotStrip
 +  @set:Keep
++  abstract var headerLargeTitle: Boolean?
++
++  @get:DoNotStrip
++  @get:Keep
++  @set:DoNotStrip
++  @set:Keep
 +  abstract var contentBackgroundColor: Double?
 +
    @get:DoNotStrip
    @get:Keep
    @set:DoNotStrip
-@@ -96,6 +126,30 @@ abstract class HybridNavigationScreenSpec: com.margelo.nitro.renderer.HybridView
+@@ -96,6 +132,30 @@ abstract class HybridNavigationScreenSpec: com.margelo.nitro.renderer.HybridView
    @set:Keep
    abstract var tabBarBadge: String?
  
@@ -5580,7 +5633,7 @@ index 0467de1121167d8e41bb96bb2586d4455703af75..743c7948662dde2cb93aeed4a1cd9041
    @get:DoNotStrip
    @get:Keep
    @set:DoNotStrip
-@@ -120,6 +174,72 @@ abstract class HybridNavigationScreenSpec: com.margelo.nitro.renderer.HybridView
+@@ -120,6 +180,72 @@ abstract class HybridNavigationScreenSpec: com.margelo.nitro.renderer.HybridView
    @set:Keep
    abstract var sheetCornerRadius: Double?
  
@@ -5653,7 +5706,7 @@ index 0467de1121167d8e41bb96bb2586d4455703af75..743c7948662dde2cb93aeed4a1cd9041
    // Methods
  
  
-@@ -154,6 +274,14 @@ abstract class HybridNavigationScreenSpec: com.margelo.nitro.renderer.HybridView
+@@ -154,6 +280,14 @@ abstract class HybridNavigationScreenSpec: com.margelo.nitro.renderer.HybridView
      // Static Methods
      /** Creates an instance for JavaScript's `new NavigationScreen(...)`. */
      fun constructor(): HybridNavigationScreen
@@ -5668,7 +5721,7 @@ index 0467de1121167d8e41bb96bb2586d4455703af75..743c7948662dde2cb93aeed4a1cd9041
    }
  
    protected companion object Bridge {
-@@ -169,5 +297,34 @@ abstract class HybridNavigationScreenSpec: com.margelo.nitro.renderer.HybridView
+@@ -169,5 +303,34 @@ abstract class HybridNavigationScreenSpec: com.margelo.nitro.renderer.HybridView
      private fun constructor_cxx(): HybridNavigationScreenSpec {
        return HybridNavigationScreen.constructor()
      }
@@ -6718,7 +6771,7 @@ index 0000000000000000000000000000000000000000..afbde67de98906fbf5b1349b85443b51
 +
 +} // namespace margelo::nitro
 diff --git a/nitrogen/generated/apple/c++/HybridNavigationScreenSpecSwift.cpp b/nitrogen/generated/apple/c++/HybridNavigationScreenSpecSwift.cpp
-index 0bdd7ac5ac87de624d23139b6a7d1eba59ae2076..bf9586a550807abcddf18937a0ca55334841952a 100644
+index 0bdd7ac5ac87de624d23139b6a7d1eba59ae2076..fbaddd8e142ed8956a7728f6e16a3f117acc8656 100644
 --- a/nitrogen/generated/apple/c++/HybridNavigationScreenSpecSwift.cpp
 +++ b/nitrogen/generated/apple/c++/HybridNavigationScreenSpecSwift.cpp
 @@ -46,6 +46,22 @@ namespace margelo::nitro::navigation {
@@ -6744,7 +6797,7 @@ index 0bdd7ac5ac87de624d23139b6a7d1eba59ae2076..bf9586a550807abcddf18937a0ca5533
    swift::Optional<Callback<::NitroUINavigation::AndroidBackTransitionFrame(const ::NitroUINavigation::AndroidBackTransitionInput&)>> HybridNavigationScreenSpecSwift::getAndroidBackTransition() {
      return _swiftPart.getAndroidBackTransition();
    }
-@@ -70,6 +86,30 @@ namespace margelo::nitro::navigation {
+@@ -70,6 +86,38 @@ namespace margelo::nitro::navigation {
      return _swiftPart.setHeaderTintColor(headerTintColor);
    }
  
@@ -6764,6 +6817,14 @@ index 0bdd7ac5ac87de624d23139b6a7d1eba59ae2076..bf9586a550807abcddf18937a0ca5533
 +    return _swiftPart.setHeaderTitleColor(headerTitleColor);
 +  }
 +
++  swift::Optional<bool> HybridNavigationScreenSpecSwift::getHeaderLargeTitle() {
++    return _swiftPart.getHeaderLargeTitle();
++  }
++
++  void HybridNavigationScreenSpecSwift::setHeaderLargeTitle(const swift::Optional<bool>& headerLargeTitle) {
++    return _swiftPart.setHeaderLargeTitle(headerLargeTitle);
++  }
++
 +  swift::Optional<double> HybridNavigationScreenSpecSwift::getContentBackgroundColor() {
 +    return _swiftPart.getContentBackgroundColor();
 +  }
@@ -6775,7 +6836,7 @@ index 0bdd7ac5ac87de624d23139b6a7d1eba59ae2076..bf9586a550807abcddf18937a0ca5533
    swift::Optional<swift::String> HybridNavigationScreenSpecSwift::getSharedElementId() {
      return _swiftPart.getSharedElementId();
    }
-@@ -102,6 +142,38 @@ namespace margelo::nitro::navigation {
+@@ -102,6 +150,38 @@ namespace margelo::nitro::navigation {
      return _swiftPart.setTabBarBadge(tabBarBadge);
    }
  
@@ -6814,7 +6875,7 @@ index 0bdd7ac5ac87de624d23139b6a7d1eba59ae2076..bf9586a550807abcddf18937a0ca5533
    swift::Optional<swift::Array<double>> HybridNavigationScreenSpecSwift::getSheetAllowedDetents() {
      return _swiftPart.getSheetAllowedDetents();
    }
-@@ -134,6 +206,94 @@ namespace margelo::nitro::navigation {
+@@ -134,6 +214,94 @@ namespace margelo::nitro::navigation {
      return _swiftPart.setSheetCornerRadius(sheetCornerRadius);
    }
  
@@ -6909,7 +6970,7 @@ index 0bdd7ac5ac87de624d23139b6a7d1eba59ae2076..bf9586a550807abcddf18937a0ca5533
    // Methods
  
    // Constructor
-@@ -146,24 +306,90 @@ namespace margelo::nitro::navigation {
+@@ -146,24 +314,91 @@ namespace margelo::nitro::navigation {
      return ::NitroUINavigation::HybridNavigationScreenSpec_cxx::fromUnsafe(__result.value());
    }
  
@@ -6968,6 +7029,7 @@ index 0bdd7ac5ac87de624d23139b6a7d1eba59ae2076..bf9586a550807abcddf18937a0ca5533
        clazz.registerHybridProperty("headerTintColor", &HybridNavigationScreenSpecSwift::getHeaderTintColor, &HybridNavigationScreenSpecSwift::setHeaderTintColor);
 +      clazz.registerHybridProperty("headerBackgroundColor", &HybridNavigationScreenSpecSwift::getHeaderBackgroundColor, &HybridNavigationScreenSpecSwift::setHeaderBackgroundColor);
 +      clazz.registerHybridProperty("headerTitleColor", &HybridNavigationScreenSpecSwift::getHeaderTitleColor, &HybridNavigationScreenSpecSwift::setHeaderTitleColor);
++      clazz.registerHybridProperty("headerLargeTitle", &HybridNavigationScreenSpecSwift::getHeaderLargeTitle, &HybridNavigationScreenSpecSwift::setHeaderLargeTitle);
 +      clazz.registerHybridProperty("contentBackgroundColor", &HybridNavigationScreenSpecSwift::getContentBackgroundColor, &HybridNavigationScreenSpecSwift::setContentBackgroundColor);
        clazz.registerHybridProperty("sharedElementId", &HybridNavigationScreenSpecSwift::getSharedElementId, &HybridNavigationScreenSpecSwift::setSharedElementId);
        clazz.registerHybridProperty("tabBarImage", &HybridNavigationScreenSpecSwift::getTabBarImage, &HybridNavigationScreenSpecSwift::setTabBarImage);
@@ -7612,10 +7674,10 @@ index 0000000000000000000000000000000000000000..e5264aefe36c581128bb8747cb55a863
 +
 +} // namespace margelo::nitro
 diff --git a/nitrogen/generated/apple/c++/include/NitroUINavigation/private/HybridNavigationScreenSpecSwift.hpp b/nitrogen/generated/apple/c++/include/NitroUINavigation/private/HybridNavigationScreenSpecSwift.hpp
-index 5f3938c2e47f6bd5e05d0559831450cdae9cdc3c..315c5f191f6388429813575de9f510dd8708ecb3 100644
+index 5f3938c2e47f6bd5e05d0559831450cdae9cdc3c..00422c34b3d5b7554e6bc2bdfe3daa1ea531d382 100644
 --- a/nitrogen/generated/apple/c++/include/NitroUINavigation/private/HybridNavigationScreenSpecSwift.hpp
 +++ b/nitrogen/generated/apple/c++/include/NitroUINavigation/private/HybridNavigationScreenSpecSwift.hpp
-@@ -63,12 +63,22 @@ namespace margelo::nitro::navigation {
+@@ -63,12 +63,24 @@ namespace margelo::nitro::navigation {
      void setPresentation(::NitroUINavigation::ScreenPresentation presentation);
      swift::Optional<Callback<void()>> getOnAndroidBackPress();
      void setOnAndroidBackPress(const swift::Optional<Callback<void()>>& onAndroidBackPress);
@@ -7633,12 +7695,14 @@ index 5f3938c2e47f6bd5e05d0559831450cdae9cdc3c..315c5f191f6388429813575de9f510dd
 +    void setHeaderBackgroundColor(const swift::Optional<double>& headerBackgroundColor);
 +    swift::Optional<double> getHeaderTitleColor();
 +    void setHeaderTitleColor(const swift::Optional<double>& headerTitleColor);
++    swift::Optional<bool> getHeaderLargeTitle();
++    void setHeaderLargeTitle(const swift::Optional<bool>& headerLargeTitle);
 +    swift::Optional<double> getContentBackgroundColor();
 +    void setContentBackgroundColor(const swift::Optional<double>& contentBackgroundColor);
      swift::Optional<swift::String> getSharedElementId();
      void setSharedElementId(const swift::Optional<swift::String>& sharedElementId);
      swift::Optional<::NitroUINavigation::TabBarImage_cxx> getTabBarImage();
-@@ -77,6 +87,14 @@ namespace margelo::nitro::navigation {
+@@ -77,6 +89,14 @@ namespace margelo::nitro::navigation {
      void setTabBarSFSymbol(const swift::Optional<swift::String>& tabBarSFSymbol);
      swift::Optional<swift::String> getTabBarBadge();
      void setTabBarBadge(const swift::Optional<swift::String>& tabBarBadge);
@@ -7653,7 +7717,7 @@ index 5f3938c2e47f6bd5e05d0559831450cdae9cdc3c..315c5f191f6388429813575de9f510dd
      swift::Optional<swift::Array<double>> getSheetAllowedDetents();
      void setSheetAllowedDetents(const swift::Optional<swift::Array<double>>& sheetAllowedDetents);
      swift::Optional<double> getSheetInitialDetentIndex();
-@@ -85,9 +103,36 @@ namespace margelo::nitro::navigation {
+@@ -85,9 +105,36 @@ namespace margelo::nitro::navigation {
      void setSheetGrabberVisible(const swift::Optional<bool>& sheetGrabberVisible);
      swift::Optional<double> getSheetCornerRadius();
      void setSheetCornerRadius(const swift::Optional<double>& sheetCornerRadius);
@@ -8680,10 +8744,10 @@ index 0000000000000000000000000000000000000000..14a81db30d6456cb2e0028603b7748f1
 +  }
 +}
 diff --git a/nitrogen/generated/apple/swift/HybridNavigationScreenSpec.swift b/nitrogen/generated/apple/swift/HybridNavigationScreenSpec.swift
-index c2e97a40e4d13761a46fae99cd33636673a23e15..cad95789eafd968a679a73f87fbf3c6aa05813b6 100644
+index c2e97a40e4d13761a46fae99cd33636673a23e15..f7592fd3f503a6869da493cfa135a608e5dae820 100644
 --- a/nitrogen/generated/apple/swift/HybridNavigationScreenSpec.swift
 +++ b/nitrogen/generated/apple/swift/HybridNavigationScreenSpec.swift
-@@ -18,17 +18,37 @@ public protocol HybridNavigationScreenSpec_protocol: HybridNavigationScreenSpec_
+@@ -18,17 +18,38 @@ public protocol HybridNavigationScreenSpec_protocol: HybridNavigationScreenSpec_
    var headerShown: Bool { get set }
    var presentation: ScreenPresentation { get set }
    var onAndroidBackPress: (any Callback<(), Void>)? { get set }
@@ -8694,6 +8758,7 @@ index c2e97a40e4d13761a46fae99cd33636673a23e15..cad95789eafd968a679a73f87fbf3c6a
    var headerTintColor: Double? { get set }
 +  var headerBackgroundColor: Double? { get set }
 +  var headerTitleColor: Double? { get set }
++  var headerLargeTitle: Bool? { get set }
 +  var contentBackgroundColor: Double? { get set }
    var sharedElementId: String? { get set }
    var tabBarImage: TabBarImage? { get set }
@@ -8721,7 +8786,7 @@ index c2e97a40e4d13761a46fae99cd33636673a23e15..cad95789eafd968a679a73f87fbf3c6a
  
    // Methods
  
-@@ -37,7 +57,10 @@ public protocol HybridNavigationScreenSpec_protocol: HybridNavigationScreenSpec_
+@@ -37,7 +58,10 @@ public protocol HybridNavigationScreenSpec_protocol: HybridNavigationScreenSpec_
  
  
    // Static Methods
@@ -8734,7 +8799,7 @@ index c2e97a40e4d13761a46fae99cd33636673a23e15..cad95789eafd968a679a73f87fbf3c6a
  
  public extension HybridNavigationScreenSpec_protocol {
 diff --git a/nitrogen/generated/apple/swift/HybridNavigationScreenSpec_cxx.swift b/nitrogen/generated/apple/swift/HybridNavigationScreenSpec_cxx.swift
-index 1b21520dc0b39f7f1023052eedfb82fbe291c693..6350a2ca13a83a42c2b1efde7f0540a883d0b532 100644
+index 1b21520dc0b39f7f1023052eedfb82fbe291c693..8148c8c6a28a6a2d59a8b7e9866afb6e3489ea8b 100644
 --- a/nitrogen/generated/apple/swift/HybridNavigationScreenSpec_cxx.swift
 +++ b/nitrogen/generated/apple/swift/HybridNavigationScreenSpec_cxx.swift
 @@ -8,6 +8,7 @@ internal import NitroModules
@@ -8770,7 +8835,7 @@ index 1b21520dc0b39f7f1023052eedfb82fbe291c693..6350a2ca13a83a42c2b1efde7f0540a8
    public final func getAndroidBackTransition() -> (margelo.nitro.navigation.swift_bridge.Callback___NitroUINavigation__AndroidBackTransitionFrame___NitroUINavigation__AndroidBackTransitionInput)? {
      let value = __implementation.androidBackTransition
      return value.map { $0.toCpp() }
-@@ -193,6 +212,33 @@ public final class HybridNavigationScreenSpec_cxx: HybridViewSpec_cxx {
+@@ -193,6 +212,42 @@ public final class HybridNavigationScreenSpec_cxx: HybridViewSpec_cxx {
      __implementation.headerTintColor = headerTintColor
    }
  
@@ -8792,6 +8857,15 @@ index 1b21520dc0b39f7f1023052eedfb82fbe291c693..6350a2ca13a83a42c2b1efde7f0540a8
 +    __implementation.headerTitleColor = headerTitleColor
 +  }
 +
++  public final func getHeaderLargeTitle() -> Bool? {
++    let value = __implementation.headerLargeTitle
++    return value
++  }
++
++  public final func setHeaderLargeTitle(headerLargeTitle: Bool?) -> Void {
++    __implementation.headerLargeTitle = headerLargeTitle
++  }
++
 +  public final func getContentBackgroundColor() -> Double? {
 +    let value = __implementation.contentBackgroundColor
 +    return value
@@ -8804,7 +8878,7 @@ index 1b21520dc0b39f7f1023052eedfb82fbe291c693..6350a2ca13a83a42c2b1efde7f0540a8
    public final func getSharedElementId() -> String? {
      let value = __implementation.sharedElementId
      return value
-@@ -229,6 +275,42 @@ public final class HybridNavigationScreenSpec_cxx: HybridViewSpec_cxx {
+@@ -229,6 +284,42 @@ public final class HybridNavigationScreenSpec_cxx: HybridViewSpec_cxx {
      __implementation.tabBarBadge = tabBarBadge
    }
  
@@ -8847,7 +8921,7 @@ index 1b21520dc0b39f7f1023052eedfb82fbe291c693..6350a2ca13a83a42c2b1efde7f0540a8
    public final func getSheetAllowedDetents() -> [Double]? {
      let value = __implementation.sheetAllowedDetents
      return value
-@@ -265,6 +347,105 @@ public final class HybridNavigationScreenSpec_cxx: HybridViewSpec_cxx {
+@@ -265,6 +356,105 @@ public final class HybridNavigationScreenSpec_cxx: HybridViewSpec_cxx {
      __implementation.sheetCornerRadius = sheetCornerRadius
    }
  
@@ -8953,7 +9027,7 @@ index 1b21520dc0b39f7f1023052eedfb82fbe291c693..6350a2ca13a83a42c2b1efde7f0540a8
    // Methods
  
    // Constructor
-@@ -277,4 +458,54 @@ public final class HybridNavigationScreenSpec_cxx: HybridViewSpec_cxx {
+@@ -277,4 +467,54 @@ public final class HybridNavigationScreenSpec_cxx: HybridViewSpec_cxx {
        return bridge.Result_void_.withError(error.toCpp())
      }
    }
@@ -9495,10 +9569,10 @@ index 0000000000000000000000000000000000000000..881c853be38560192cfdc038d8d49a90
 +  placement: (item, placement) => { item.placement = placement },
 +})
 diff --git a/src/NativeScreenHost.ts b/src/NativeScreenHost.ts
-index bfc34cec265e52fca63765d7d64ede23c871f290..db48920a36380419e894c0783ee2134d44c06828 100644
+index bfc34cec265e52fca63765d7d64ede23c871f290..50ba3515e152f44446f0d7e0818b18445c54e947 100644
 --- a/src/NativeScreenHost.ts
 +++ b/src/NativeScreenHost.ts
-@@ -1,20 +1,44 @@
+@@ -1,20 +1,45 @@
  import { processColor, registerView, viewPropsSetters, type ColorValue, type SharedViewProps } from 'nitro-ui-renderer'
 -import type { NavigationScreen, ScreenPresentation, TabBarImage } from './specs/NavigationScreen.nitro'
 +import type {
@@ -9519,6 +9593,7 @@ index bfc34cec265e52fca63765d7d64ede23c871f290..db48920a36380419e894c0783ee2134d
    headerTintColor: ColorValue | undefined
 +  headerBackgroundColor: ColorValue | undefined
 +  headerTitleColor: ColorValue | undefined
++  headerLargeTitle: boolean | undefined
 +  contentBackgroundColor: ColorValue | undefined
    presentation: ScreenPresentation
 +  preventNativeDismiss: boolean
@@ -9544,7 +9619,7 @@ index bfc34cec265e52fca63765d7d64ede23c871f290..db48920a36380419e894c0783ee2134d
  }
  
  declare module 'nitro-ui-renderer' {
-@@ -27,13 +51,28 @@ export const NativeScreenHost = registerView('NavigationScreen', (props) => prop
+@@ -27,13 +52,29 @@ export const NativeScreenHost = registerView('NavigationScreen', (props) => prop
    ...viewPropsSetters,
    headerShown: (screen, shown) => { screen.headerShown = shown },
    presentation: (screen, presentation) => { screen.presentation = presentation },
@@ -9559,6 +9634,7 @@ index bfc34cec265e52fca63765d7d64ede23c871f290..db48920a36380419e894c0783ee2134d
    headerTintColor: (screen, color) => { screen.headerTintColor = color === undefined ? undefined : processColor(color) },
 +  headerBackgroundColor: (screen, color) => { screen.headerBackgroundColor = color === undefined ? undefined : processColor(color) },
 +  headerTitleColor: (screen, color) => { screen.headerTitleColor = color === undefined ? undefined : processColor(color) },
++  headerLargeTitle: (screen, large) => { screen.headerLargeTitle = large },
 +  contentBackgroundColor: (screen, color) => { screen.contentBackgroundColor = color === undefined ? undefined : processColor(color) },
    sharedElementId: (screen, id) => { screen.sharedElementId = id },
    sheetAllowedDetents: (screen, detents) => { screen.sheetAllowedDetents = detents },
@@ -9598,7 +9674,7 @@ index b3b4fd3e3c455c7dee227a577ced34f34f687469..270afbbcda73da3ea0d6458146d61e27
 +  barBackgroundColor: (tabs, color) => { tabs.barBackgroundColor = color === undefined ? undefined : processColor(color) },
  })
 diff --git a/src/StackNavigationOptions.ts b/src/StackNavigationOptions.ts
-index 79c7b9cf38d37e837e54cda58ee7bfab764c7d8b..cba587728cf2d75624b0d097aea49a972b9a120a 100644
+index 79c7b9cf38d37e837e54cda58ee7bfab764c7d8b..34d27b32ad106247fe0fdf7730f75dbf8f165ed3 100644
 --- a/src/StackNavigationOptions.ts
 +++ b/src/StackNavigationOptions.ts
 @@ -1,6 +1,15 @@
@@ -9617,7 +9693,7 @@ index 79c7b9cf38d37e837e54cda58ee7bfab764c7d8b..cba587728cf2d75624b0d097aea49a97
  import type { AndroidBackTransition } from './specs/AndroidBackTransition'
  import type { ScreenPresentation } from './specs/NavigationScreen.nitro'
  
-@@ -14,8 +23,30 @@ export interface StackNavigationOptions {
+@@ -14,8 +23,36 @@ export interface StackNavigationOptions {
    androidBackTransition?: AndroidBackTransition
    /** The native navigation bar title. Defaults to the route name. */
    title?: string
@@ -9643,12 +9719,18 @@ index 79c7b9cf38d37e837e54cda58ee7bfab764c7d8b..cba587728cf2d75624b0d097aea49a97
 +  headerBackgroundColor?: ColorValue
 +  /** The navigation bar title's color, over `headerTintColor`. Defaults to the system's. */
 +  headerTitleColor?: ColorValue
++  /**
++   * Shows a large title that collapses into the bar as the content scrolls: the bar's
++   * `prefersLargeTitles` with this screen's `largeTitleDisplayMode` on iOS. Android's top bar has
++   * no large title, so it has no effect there. Defaults to false.
++   */
++  headerLargeTitle?: boolean
 +  /** The screen's background. Defaults to the system's. */
 +  contentBackgroundColor?: ColorValue
    /** `card` pushes the screen onto the stack. `modal` shows it as a sheet over the screens below: a page sheet on iOS and a bottom sheet on Android. Defaults to `card`. */
    presentation?: ScreenPresentation
    /** The ID of the {@link SharedElement} on both screens for the transition into and out of this screen. Available on iOS 18+ and Android. */
-@@ -28,4 +59,40 @@ export interface StackNavigationOptions {
+@@ -28,4 +65,40 @@ export interface StackNavigationOptions {
    sheetGrabberVisible?: boolean
    /** The corner radius of a `modal` sheet's top corners. Defaults to the platform's own. */
    sheetCornerRadius?: number
@@ -9690,10 +9772,10 @@ index 79c7b9cf38d37e837e54cda58ee7bfab764c7d8b..cba587728cf2d75624b0d097aea49a97
 +  tintColor?: ColorValue
  }
 diff --git a/src/StackScreen.tsx b/src/StackScreen.tsx
-index b645789f3f12e4e4c5ec070b6e9013dc6f855643..9c75f7603667ecda9f5d86df4b172a20faed67e9 100644
+index b645789f3f12e4e4c5ec070b6e9013dc6f855643..75d9fe2d18d27854ad9456719ef5698f81c2f804 100644
 --- a/src/StackScreen.tsx
 +++ b/src/StackScreen.tsx
-@@ -1,16 +1,35 @@
+@@ -1,16 +1,36 @@
  import { useLayoutEffect, useState, type ReactNode } from 'react'
  import { ViewControllerContext, type ColorValue } from 'nitro-ui-renderer'
 +import { HeaderItem } from './HeaderItem'
@@ -9723,6 +9805,7 @@ index b645789f3f12e4e4c5ec070b6e9013dc6f855643..9c75f7603667ecda9f5d86df4b172a20
    headerTintColor,
 +  headerBackgroundColor,
 +  headerTitleColor,
++  headerLargeTitle,
 +  contentBackgroundColor,
    presentation,
 +  preventNativeDismiss = false,
@@ -9730,7 +9813,7 @@ index b645789f3f12e4e4c5ec070b6e9013dc6f855643..9c75f7603667ecda9f5d86df4b172a20
    onAndroidBackPress,
    androidBackTransition,
    sharedElementId,
-@@ -18,15 +37,48 @@ export function StackScreen({
+@@ -18,15 +38,49 @@ export function StackScreen({
    sheetInitialDetentIndex,
    sheetGrabberVisible,
    sheetCornerRadius,
@@ -9772,6 +9855,7 @@ index b645789f3f12e4e4c5ec070b6e9013dc6f855643..9c75f7603667ecda9f5d86df4b172a20
    headerTintColor: ColorValue | undefined
 +  headerBackgroundColor?: ColorValue | undefined
 +  headerTitleColor?: ColorValue | undefined
++  headerLargeTitle?: boolean | undefined
 +  contentBackgroundColor?: ColorValue | undefined
    presentation: ScreenPresentation
 +  preventNativeDismiss?: boolean
@@ -9779,7 +9863,7 @@ index b645789f3f12e4e4c5ec070b6e9013dc6f855643..9c75f7603667ecda9f5d86df4b172a20
    onAndroidBackPress?: () => void
    androidBackTransition?: AndroidBackTransition
    sharedElementId: string | undefined
-@@ -34,6 +86,14 @@ export function StackScreen({
+@@ -34,6 +88,14 @@ export function StackScreen({
    sheetInitialDetentIndex: number | undefined
    sheetGrabberVisible: boolean | undefined
    sheetCornerRadius: number | undefined
@@ -9794,7 +9878,7 @@ index b645789f3f12e4e4c5ec070b6e9013dc6f855643..9c75f7603667ecda9f5d86df4b172a20
    tabBarImage: TabBarImage | undefined
    tabBarSFSymbol: string | undefined
    tabBarBadge: string | undefined
-@@ -45,6 +105,31 @@ export function StackScreen({
+@@ -45,6 +107,31 @@ export function StackScreen({
      screen.onAndroidBackPress = onAndroidBackPress
      return () => { screen.onAndroidBackPress = undefined }
    }, [screen, onAndroidBackPress])
@@ -9826,12 +9910,13 @@ index b645789f3f12e4e4c5ec070b6e9013dc6f855643..9c75f7603667ecda9f5d86df4b172a20
    useLayoutEffect(() => {
      if (androidBackTransition === undefined) return
      screen.androidBackTransition = androidBackTransition
-@@ -57,17 +142,36 @@ export function StackScreen({
+@@ -57,17 +144,37 @@ export function StackScreen({
          title={title}
          headerShown={headerShown}
          headerTintColor={headerTintColor}
 +        headerBackgroundColor={headerBackgroundColor}
 +        headerTitleColor={headerTitleColor}
++        headerLargeTitle={headerLargeTitle}
 +        contentBackgroundColor={contentBackgroundColor}
          presentation={presentation}
 +        preventNativeDismiss={preventNativeDismiss}
@@ -9900,7 +9985,7 @@ index ea6b201786e676361f5487b98fa5b15f3289ccb3..e0ef50180c2381a22633fcd20226eaf6
  }
  
 diff --git a/src/createStackNavigator.tsx b/src/createStackNavigator.tsx
-index af85a3259746e4daf4203f4604b1dd98328448df..89f29518edd88fe02a44ff2a07c1f4f1b7baf004 100644
+index af85a3259746e4daf4203f4604b1dd98328448df..3359cd62ed42df408c90b16870397c26267204fe 100644
 --- a/src/createStackNavigator.tsx
 +++ b/src/createStackNavigator.tsx
 @@ -1,6 +1,9 @@
@@ -9947,7 +10032,7 @@ index af85a3259746e4daf4203f4604b1dd98328448df..89f29518edd88fe02a44ff2a07c1f4f1
      const headerShown = descriptor.options.headerShown ?? true
      const presentation = descriptor.options.presentation ?? 'card'
      const { sheetAllowedDetents, sheetGrabberVisible, sheetCornerRadius } = descriptor.options
-@@ -53,32 +75,74 @@ function StackNavigator(props: NavigatorProps) {
+@@ -53,32 +75,75 @@ function StackNavigator(props: NavigatorProps) {
      const sheetInitialDetentIndex = descriptor.options.sheetInitialDetentIndex === 'last' ? -1 : descriptor.options.sheetInitialDetentIndex
      const element = descriptor.render()
      const androidBackTransition = descriptor.options.androidBackTransition ?? defaultBackTransition
@@ -9972,6 +10057,7 @@ index af85a3259746e4daf4203f4604b1dd98328448df..89f29518edd88fe02a44ff2a07c1f4f1
          headerTintColor={descriptor.options.headerTintColor}
 +        headerBackgroundColor={descriptor.options.headerBackgroundColor}
 +        headerTitleColor={descriptor.options.headerTitleColor}
++        headerLargeTitle={descriptor.options.headerLargeTitle}
 +        contentBackgroundColor={descriptor.options.contentBackgroundColor}
          presentation={presentation}
 -        onAndroidBackPress={descriptor.options.onAndroidBackPress}
@@ -10091,7 +10177,7 @@ index 0000000000000000000000000000000000000000..001f63e09731c60b807c3bb62df2777d
 +  placement: HeaderItemPlacement
 +}
 diff --git a/src/specs/NavigationScreen.nitro.ts b/src/specs/NavigationScreen.nitro.ts
-index a159b886476e7025df44a3a4501dd12d22fc0fbb..be7309b20e5e9e202607455a13d18949015f13ee 100644
+index a159b886476e7025df44a3a4501dd12d22fc0fbb..d4a50ad1695db089032f7b8b14e78b24414a369e 100644
 --- a/src/specs/NavigationScreen.nitro.ts
 +++ b/src/specs/NavigationScreen.nitro.ts
 @@ -10,6 +10,102 @@ export type TabBarImage = Image | ImageLoader
@@ -10197,7 +10283,7 @@ index a159b886476e7025df44a3a4501dd12d22fc0fbb..be7309b20e5e9e202607455a13d18949
  /** A React host view whose native placement is managed by the stack controller. */
  @Android({
    language: 'kotlin',
-@@ -29,12 +125,25 @@ export declare class NavigationScreen extends View {
+@@ -29,12 +125,27 @@ export declare class NavigationScreen extends View {
    presentation: ScreenPresentation
    /** Called instead of the default stack action when Android delivers system Back to this screen. */
    onAndroidBackPress?: () => void
@@ -10218,12 +10304,14 @@ index a159b886476e7025df44a3a4501dd12d22fc0fbb..be7309b20e5e9e202607455a13d18949
 +  headerBackgroundColor: number | undefined
 +  /** The navigation bar title's color as 0xRRGGBBAA, over {@linkcode headerTintColor}. Defaults to the system's. */
 +  headerTitleColor: number | undefined
++  /** Whether the navigation bar shows a large title that collapses as the content scrolls. iOS only; Android keeps its standard top bar. */
++  headerLargeTitle: boolean | undefined
 +  /** The screen's background as 0xRRGGBBAA. Defaults to the system's. */
 +  contentBackgroundColor: number | undefined
    /** Identifies the view pair used when entering and leaving this screen. */
    sharedElementId: string | undefined
    /** The native tab bar image. */
-@@ -43,6 +152,14 @@ export declare class NavigationScreen extends View {
+@@ -43,6 +154,14 @@ export declare class NavigationScreen extends View {
    tabBarSFSymbol: string | undefined
    /** Text shown in a badge on the native tab bar icon. */
    tabBarBadge: string | undefined
@@ -10238,7 +10326,7 @@ index a159b886476e7025df44a3a4501dd12d22fc0fbb..be7309b20e5e9e202607455a13d18949
    /** Heights a modal sheet can rest at, as fractions of the screen height, from lowest to highest. Android allows at most 3. */
    sheetAllowedDetents: number[] | undefined
    /** The height a modal sheet opens at: an index into {@linkcode sheetAllowedDetents}, or -1 for the highest. */
-@@ -51,4 +168,34 @@ export declare class NavigationScreen extends View {
+@@ -51,4 +170,34 @@ export declare class NavigationScreen extends View {
    sheetGrabberVisible: boolean | undefined
    /** The corner radius of a modal sheet's top corners. */
    sheetCornerRadius: number | undefined
