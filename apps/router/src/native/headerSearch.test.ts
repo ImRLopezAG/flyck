@@ -90,6 +90,16 @@ describe("header search", () => {
     expect(navigate).not.toHaveBeenCalled();
   });
 
+  it("a write that comes due after moving to another screen is dropped", async () => {
+    const tree = notesTree({ param: "q", debounceMs: 50 });
+    const options = await optionsAt(tree, "/notes?q=milk");
+    (options.onHeaderSearchTextChange as (text: string) => void)("egg");
+    await tree.router.navigate({ href: "/" } as never);
+    await new Promise<void>((resolve) => setTimeout(resolve, 100));
+    await settle();
+    expect(tree.router.state.location.pathname).toBe("/");
+  });
+
   it("clearing the field drops the param", async () => {
     const tree = notesTree({ param: "q", debounceMs: 0 });
     const options = await optionsAt(tree, "/notes?q=milk");

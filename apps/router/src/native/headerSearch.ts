@@ -109,6 +109,8 @@ export function withHeaderSearch(
       clearTimeout(pendingWrites.get(key)?.timer);
       const write = () => {
         pendingWrites.delete(key);
+        // Typing on a screen that is no longer current must not bring it back.
+        if (router.state.location.pathname !== leaf.pathname) return;
         writeSearch(router, leaf, { [search.param]: next });
       };
       const delay = search.debounceMs ?? DEFAULT_DEBOUNCE_MS;
