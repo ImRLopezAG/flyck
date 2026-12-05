@@ -34,6 +34,31 @@ function store() {
   };
 }
 describe("purchases", () => {
+  it.each(["ownership", "verification"])("drops expired access when %s refresh fails", async (failure) => {
+    vi.useFakeTimers();
+    const native = store();
+    native.set([{ ...transaction, expiresAt: Date.now() + 1000 }]);
+    const verify = vi.fn(async () => true);
+    const client = createPurchases({ ...config, verify }, native.adapter);
+    try {
+      await client.ready;
+      expect(client.getSnapshot().pro).toBe(true);
+      if (failure === "ownership")
+        native.adapter.current = async () => {
+          throw new Error("offline");
+        };
+      else verify.mockRejectedValue(new Error("offline"));
+      await vi.advanceTimersByTimeAsync(1001);
+      expect(client.getSnapshot().pro).toBe(false);
+      native.adapter.current = async () => [{ ...transaction, expiresAt: Date.now() + 1000 }];
+      verify.mockResolvedValue(true);
+      await client.refresh();
+      expect(client.getSnapshot().pro).toBe(true);
+    } finally {
+      client.dispose();
+      vi.useRealTimers();
+    }
+  });
   it("keeps unfinished consumables available until an explicit buy delivers them", async () => {
     const native = store();
     native.set([{ ...transaction, productId: "coins" }]);
