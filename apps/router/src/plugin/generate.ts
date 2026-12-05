@@ -14,7 +14,7 @@ import { readI18nEntry } from "./i18n/entry";
 // i18n — end
 import { generatorFs, importsFromRoutes, quietGenerator, syncMirror } from "./generatorFiles";
 import { posixRelative, withoutExtension } from "./paths";
-import { navigatorMap, type NavigatorMap } from "./navigatorMap";
+import { checkAccessories, navigatorMap, type NavigatorMap } from "./navigatorMap";
 import type { RouterPluginOptions } from "./options";
 import { checkPlatformRoutes, variantCheckLines } from "./platform";
 import { rewriteImports } from "./rewriteImports";
@@ -206,6 +206,7 @@ export function createRouteGenerator(root: string, options: RouterPluginOptions)
       // The navigator map is read from the route files. A rerun alone does not rewrite an
       // unchanged tree, so a fresh generator writes it with the new footer.
       const nextNavigators = navigatorMap(routeFiles);
+      checkAccessories(routeFiles, nextNavigators, scannedSlots);
       publishCatalog({ routes: catalogRoutes(root, checked, nextNavigators, scannedSlots) });
       const nextVariants = variantCheckLines(routes, treeDirectory);
       const slotsChanged = nextSlots.join("\n") !== slots.join("\n");

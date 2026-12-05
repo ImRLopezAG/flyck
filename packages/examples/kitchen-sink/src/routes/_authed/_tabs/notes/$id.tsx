@@ -26,7 +26,8 @@ export const Route = createFileRoute("/_authed/_tabs/notes/$id")({
     </Screen>
   ),
   // The header title comes from the loader's data.
-  screen: ({ loaderData }) => ({ title: loaderData?.title ?? "Note" }),
+  // A note reads full height: the tab bar and the player above it hide while it shows.
+  screen: ({ loaderData }) => ({ title: loaderData?.title ?? "Note", tabBarHidden: true }),
   component: function NoteDetail() {
     const { id } = Route.useParams();
     const { data: note } = useSuspenseQuery(noteQuery(id));

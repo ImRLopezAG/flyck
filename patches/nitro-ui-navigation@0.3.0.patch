@@ -93,10 +93,10 @@ index 0000000000000000000000000000000000000000..27d8e6e5e62859043d2ec135b74f0b32
 +  }
 +}
 diff --git a/Sources/NitroUINavigation/HybridNavigationScreen.swift b/Sources/NitroUINavigation/HybridNavigationScreen.swift
-index 4f57d30cf4068244b6e737486e198e021a1b5325..8556e0d8884379bf9f733123d38a26ab51092cc0 100644
+index 4f57d30cf4068244b6e737486e198e021a1b5325..23c4541eb7716bb4268d9e8df3b0db3799676beb 100644
 --- a/Sources/NitroUINavigation/HybridNavigationScreen.swift
 +++ b/Sources/NitroUINavigation/HybridNavigationScreen.swift
-@@ -15,6 +15,32 @@ final class HybridNavigationScreen: HybridNavigationScreenSpec {
+@@ -15,6 +15,36 @@ final class HybridNavigationScreen: HybridNavigationScreenSpec {
      viewController = try HybridViewController()
      try super.init()
      view.backgroundColor = .systemBackground
@@ -105,6 +105,10 @@ index 4f57d30cf4068244b6e737486e198e021a1b5325..8556e0d8884379bf9f733123d38a26ab
 +
 +  /// Every screen alive, to find the visible one's bars.
 +  private static let liveScreens = NSHashTable<HybridNavigationScreen>.weakObjects()
++
++  static func tabBarsState() throws -> TabBarsState {
++    return HybridNavigationTabs.state()
++  }
 +
 +  static func barItemsState() throws -> BarItemsState {
 +    let visible = liveScreens.allObjects.filter { screen in
@@ -129,7 +133,7 @@ index 4f57d30cf4068244b6e737486e198e021a1b5325..8556e0d8884379bf9f733123d38a26ab
    }
  
    var onAndroidBackPress: (any Callback<(), Void>)? {
-@@ -40,15 +66,76 @@ final class HybridNavigationScreen: HybridNavigationScreenSpec {
+@@ -40,15 +70,76 @@ final class HybridNavigationScreen: HybridNavigationScreenSpec {
  
    var presentation: ScreenPresentation = .card
  
@@ -207,10 +211,17 @@ index 4f57d30cf4068244b6e737486e198e021a1b5325..8556e0d8884379bf9f733123d38a26ab
    /// The tint shown while this screen is on top of a stack, or `nil` for the system color.
    private(set) var headerTint: UIColor?
    private var needsHeaderTintUpdate = false
-@@ -76,6 +163,29 @@ final class HybridNavigationScreen: HybridNavigationScreenSpec {
+@@ -76,6 +167,36 @@ final class HybridNavigationScreen: HybridNavigationScreenSpec {
      set { viewController.viewController.tabBarItem.badgeValue = newValue }
    }
  
++  var tabBarHidden: Bool? {
++    didSet { if tabBarHidden != oldValue { HybridNavigationTabs.updateBarVisibility() } }
++  }
++
++  /// Read by the tab navigator when the screen is added to it.
++  var tabAccessory = false
++
 +  var statusBarStyle: StatusBarStyle? {
 +    didSet { if statusBarStyle != oldValue { systemBarsChanged() } }
 +  }
@@ -237,7 +248,7 @@ index 4f57d30cf4068244b6e737486e198e021a1b5325..8556e0d8884379bf9f733123d38a26ab
    var sheetAllowedDetents: [Double]? {
      didSet { needsSheetUpdate = true }
    }
-@@ -92,7 +202,22 @@ final class HybridNavigationScreen: HybridNavigationScreenSpec {
+@@ -92,7 +213,22 @@ final class HybridNavigationScreen: HybridNavigationScreenSpec {
      didSet { needsSheetUpdate = true }
    }
  
@@ -260,7 +271,7 @@ index 4f57d30cf4068244b6e737486e198e021a1b5325..8556e0d8884379bf9f733123d38a26ab
  
    func afterUpdate() throws {
      if needsHeaderTintUpdate {
-@@ -111,19 +236,46 @@ final class HybridNavigationScreen: HybridNavigationScreenSpec {
+@@ -111,19 +247,46 @@ final class HybridNavigationScreen: HybridNavigationScreenSpec {
  
    private func updateHeaderTint() throws {
      let controller = viewController.viewController
@@ -318,7 +329,7 @@ index 4f57d30cf4068244b6e737486e198e021a1b5325..8556e0d8884379bf9f733123d38a26ab
      }
      // The stack or split that shows the screen tints the back button for it.
      (parentReference as? HybridNavigationStack)?.headerTintChanged(in: controller)
-@@ -147,9 +299,61 @@ final class HybridNavigationScreen: HybridNavigationScreenSpec {
+@@ -147,9 +310,61 @@ final class HybridNavigationScreen: HybridNavigationScreenSpec {
      if let index = sheetInitialDetentIndex, index != -1, detents.indices.contains(Int(index)) == false {
        throw RuntimeError("sheetInitialDetentIndex \(Int(index)) is out of range for \(detents.count) sheet heights.")
      }
@@ -382,7 +393,7 @@ index 4f57d30cf4068244b6e737486e198e021a1b5325..8556e0d8884379bf9f733123d38a26ab
    }
  
    /// Sets the sheet's heights, grabber and corners.
-@@ -165,12 +369,17 @@ final class HybridNavigationScreen: HybridNavigationScreenSpec {
+@@ -165,12 +380,17 @@ final class HybridNavigationScreen: HybridNavigationScreenSpec {
      }
      sheet.prefersGrabberVisible = sheetGrabberVisible ?? false
      sheet.preferredCornerRadius = sheetCornerRadius.map { CGFloat($0) }
@@ -402,7 +413,19 @@ index 4f57d30cf4068244b6e737486e198e021a1b5325..8556e0d8884379bf9f733123d38a26ab
      return detentIdentifier(index == -1 ? fractions.count - 1 : index)
    }
  
-@@ -241,7 +450,234 @@ final class HybridNavigationScreen: HybridNavigationScreenSpec {
+@@ -184,7 +404,10 @@ final class HybridNavigationScreen: HybridNavigationScreenSpec {
+       guard let image = UIImage(systemName: symbol) else {
+         throw RuntimeError("No SF Symbol named \"\(symbol)\" found.")
+       }
+-      item.image = image
++      // Tab bars show filled symbols, as Apple's apps do; UIKit does not pick the fill itself.
++      let filled = symbol.hasSuffix(".fill") ? nil : UIImage(systemName: symbol + ".fill")
++      item.image = filled ?? image
++      item.selectedImage = filled ?? image
+       return
+     }
+     switch tabBarImage {
+@@ -241,7 +464,234 @@ final class HybridNavigationScreen: HybridNavigationScreenSpec {
      }
    }
  
@@ -888,10 +911,10 @@ index 51580e66246f5ea95e3b413670181c6a99f0ae7e..e9eca0df0ece0cb15ce53f2260174058
  
    private func notifyPop(_ removedCount: Int) {
 diff --git a/Sources/NitroUINavigation/HybridNavigationTabs.swift b/Sources/NitroUINavigation/HybridNavigationTabs.swift
-index 261bc62209f17ba4ab25d13182aa0fde731b2ac1..0e90ba4887de85159aaf4cd59bde4ca63065cfe4 100644
+index 261bc62209f17ba4ab25d13182aa0fde731b2ac1..ff971a4fd44690e0826b66486d2d374c1c76970a 100644
 --- a/Sources/NitroUINavigation/HybridNavigationTabs.swift
 +++ b/Sources/NitroUINavigation/HybridNavigationTabs.swift
-@@ -11,7 +11,7 @@ final class HybridNavigationTabs: HybridNavigationTabsSpec {
+@@ -11,19 +11,63 @@ final class HybridNavigationTabs: HybridNavigationTabsSpec {
    var parentReference: (any HybridViewSpec)?
    var gestureRecognizers: [any HybridGestureRecognizerSpec] = []
  
@@ -899,8 +922,23 @@ index 261bc62209f17ba4ab25d13182aa0fde731b2ac1..0e90ba4887de85159aaf4cd59bde4ca6
 +  private let tabBarController = ScreenTabBarController()
    private let delegate = TabBarControllerDelegate()
    private var screens: [HybridNavigationScreen] = []
++  /// The screen shown above the tab bar instead of as a tab.
++  private var accessory: HybridNavigationScreen?
++  /// Before iOS 26, the accessory's bar pinned above the tab bar.
++  private var accessoryBar: UIView?
++  private var barHidden = false
++
++  /// The accessory's height before iOS 26, where the app places it above the tab bar.
++  private static let accessoryHeight: CGFloat = 56
++  private static let live = NSHashTable<HybridNavigationTabs>.weakObjects()
++
++  /// Hides each tab bar, with its accessory, while a visible screen in its selected tab asks for it.
++  static func updateBarVisibility() {
++    for tabs in live.allObjects { tabs.updateBarVisibility() }
++  }
    private var listeners: [UUID: any Callback<Double, Void>] = [:]
-@@ -20,9 +20,37 @@ final class HybridNavigationTabs: HybridNavigationTabsSpec {
+ 
+   var selectedIndex: Double = 0 {
      didSet { updateSelection() }
    }
  
@@ -927,6 +965,7 @@ index 261bc62209f17ba4ab25d13182aa0fde731b2ac1..0e90ba4887de85159aaf4cd59bde4ca6
 +      bar.standardAppearance = appearance
 +      bar.scrollEdgeAppearance = nil
 +    }
++    updateAccessoryBackground()
 +  }
 +
    override init() throws {
@@ -936,9 +975,206 @@ index 261bc62209f17ba4ab25d13182aa0fde731b2ac1..0e90ba4887de85159aaf4cd59bde4ca6
 +      self?.screens.first { $0.viewController.viewController === controller }
 +    }
      delegate.onDidSelect = { [weak self] controller in self?.didSelect(controller) }
++    Self.live.add(self)
    }
  
-@@ -88,9 +116,13 @@ final class HybridNavigationTabs: HybridNavigationTabsSpec {
+   func attachTo(parent: any HybridViewControllerSpec) throws {
+@@ -33,9 +77,14 @@ final class HybridNavigationTabs: HybridNavigationTabsSpec {
+     tabBarController.view.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+     view.addSubview(tabBarController.view)
+     tabBarController.didMove(toParent: parentController)
++    containAccessory()
+   }
+ 
+   func removeFromParent() throws {
++    if let controller = accessory?.viewController.viewController, controller.parent != nil {
++      controller.willMove(toParent: nil)
++      controller.removeFromParent()
++    }
+     tabBarController.willMove(toParent: nil)
+     tabBarController.view.removeFromSuperview()
+     tabBarController.removeFromParent()
+@@ -45,6 +94,7 @@ final class HybridNavigationTabs: HybridNavigationTabsSpec {
+     guard let screen = child as? HybridNavigationScreen else {
+       throw RuntimeError("A tab navigator only accepts navigation screens.")
+     }
++    if screen.tabAccessory { return setAccessory(screen) }
+     screens.removeAll { $0 === screen }
+     screens.append(screen)
+     screen.parentReference = self
+@@ -56,6 +106,9 @@ final class HybridNavigationTabs: HybridNavigationTabsSpec {
+     guard let screen = child as? HybridNavigationScreen else {
+       throw RuntimeError("A tab navigator only accepts navigation screens.")
+     }
++    if screen.tabAccessory { return setAccessory(screen) }
++    // Every tab goes before the accessory, which is not one of the tabs.
++    if beforeChild === accessory { return try appendChild(child: child) }
+     screens.removeAll { $0 === screen }
+     guard let index = screens.firstIndex(where: { $0 === beforeChild }) else {
+       throw RuntimeError("The screen to insert before is not in these tabs.")
+@@ -66,6 +119,11 @@ final class HybridNavigationTabs: HybridNavigationTabsSpec {
+   }
+ 
+   func removeChild(child: any HybridViewSpec) throws {
++    if child === accessory {
++      removeAccessory()
++      child.parentReference = nil
++      return
++    }
+     screens.removeAll { $0 === child }
+     child.parentReference = nil
+     updateControllers()
+@@ -80,17 +138,163 @@ final class HybridNavigationTabs: HybridNavigationTabsSpec {
+     return ListenerSubscription(remove: remove)
+   }
+ 
++  /// Whether `controller` is a tab bar's accessory.
++  static func isAccessory(_ controller: UIViewController) -> Bool {
++    return live.allObjects.contains { $0.accessory?.viewController.viewController === controller }
++  }
++
++  /// Turns off the back swipe of every stack inside an accessory, so it stays with the tabs' stacks.
++  static func disableAccessoryPopGestures() {
++    for tabs in live.allObjects {
++      guard let controller = tabs.accessory?.viewController.viewController else { continue }
++      var pending = controller.children
++      while let next = pending.popLast() {
++        if let stack = next as? UINavigationController {
++          stack.interactivePopGestureRecognizer?.isEnabled = false
++          if #available(iOS 26.0, *) { stack.interactiveContentPopGestureRecognizer?.isEnabled = false }
++        }
++        pending.append(contentsOf: next.children)
++      }
++    }
++  }
++
++  /// The shown tab bar, the innermost in the window, and its accessory.
++  static func state() -> TabBarsState {
++    let shown = live.allObjects.filter { $0.tabBarController.viewIfLoaded?.window != nil }
++    guard let tabs = shown.last, let window = tabs.tabBarController.view.window else {
++      return TabBarsState(tabBarShown: false, tabBarTop: 0, tabBarBottom: 0, accessoryShown: false, accessoryTop: 0, accessoryBottom: 0, windowHeight: 0)
++    }
++    let bar = tabs.tabBarController.tabBar
++    let barFrame = bar.convert(bar.bounds, to: window)
++    let accessoryView = tabs.accessory?.viewController.viewController.viewIfLoaded
++    let accessoryFrame = accessoryView.map { $0.convert($0.bounds, to: window) } ?? .zero
++    let accessoryShown = accessoryView?.window != nil && accessoryView?.isHiddenOrHasHiddenAncestor == false && !tabs.barHidden
++    return TabBarsState(
++      tabBarShown: !tabs.barHidden && !bar.isHidden && bar.window != nil,
++      tabBarTop: barFrame.minY,
++      tabBarBottom: barFrame.maxY,
++      accessoryShown: accessoryShown,
++      accessoryTop: accessoryFrame.minY,
++      accessoryBottom: accessoryFrame.maxY,
++      windowHeight: window.bounds.height
++    )
++  }
++
++  private func setAccessory(_ screen: HybridNavigationScreen) {
++    if accessory === screen { return }
++    removeAccessory()
++    accessory = screen
++    screen.parentReference = self
++    let controller = screen.viewController.viewController
++    // The tab bar controller owns only its tabs, so the accessory belongs to the controller the tabs are in.
++    containAccessory()
++    if #available(iOS 26.0, *) {
++      if !barHidden { tabBarController.setBottomAccessory(UITabAccessory(contentView: controller.view), animated: false) }
++    } else {
++      // The same bar material as the tab bar below it, with a hairline on top, so both read as one unit.
++      let bar = UIVisualEffectView(effect: UIBlurEffect(style: .systemChromeMaterial))
++      bar.translatesAutoresizingMaskIntoConstraints = false
++      controller.view.translatesAutoresizingMaskIntoConstraints = false
++      bar.contentView.addSubview(controller.view)
++      let hairline = UIView()
++      hairline.translatesAutoresizingMaskIntoConstraints = false
++      hairline.backgroundColor = .separator
++      bar.contentView.addSubview(hairline)
++      NSLayoutConstraint.activate([
++        hairline.leadingAnchor.constraint(equalTo: bar.leadingAnchor),
++        hairline.trailingAnchor.constraint(equalTo: bar.trailingAnchor),
++        hairline.topAnchor.constraint(equalTo: bar.topAnchor),
++        hairline.heightAnchor.constraint(equalToConstant: 1 / UIScreen.main.scale),
++      ])
++      tabBarController.view.insertSubview(bar, belowSubview: tabBarController.tabBar)
++      NSLayoutConstraint.activate([
++        bar.leadingAnchor.constraint(equalTo: tabBarController.view.leadingAnchor),
++        bar.trailingAnchor.constraint(equalTo: tabBarController.view.trailingAnchor),
++        bar.bottomAnchor.constraint(equalTo: tabBarController.tabBar.topAnchor),
++        bar.heightAnchor.constraint(equalToConstant: Self.accessoryHeight),
++        controller.view.leadingAnchor.constraint(equalTo: bar.safeAreaLayoutGuide.leadingAnchor),
++        controller.view.trailingAnchor.constraint(equalTo: bar.safeAreaLayoutGuide.trailingAnchor),
++        controller.view.topAnchor.constraint(equalTo: bar.topAnchor),
++        controller.view.bottomAnchor.constraint(equalTo: bar.bottomAnchor),
++      ])
++      bar.isHidden = barHidden
++      accessoryBar = bar
++      updateAccessoryBackground()
++    }
++    updateContentInsets()
++  }
++
++  private func containAccessory() {
++    guard let controller = accessory?.viewController.viewController,
++          let parent = tabBarController.parent, controller.parent !== parent else { return }
++    parent.addChild(controller)
++    controller.didMove(toParent: parent)
++  }
++
++  /// Before iOS 26, the accessory bar takes the tab bar's opaque background when one is set.
++  private func updateAccessoryBackground() {
++    guard let bar = accessoryBar as? UIVisualEffectView else { return }
++    let background = barBackgroundColor.flatMap { UInt32(exactly: $0) }.map { UIColor(rgba: $0) }
++    bar.effect = background == nil ? UIBlurEffect(style: .systemChromeMaterial) : nil
++    bar.backgroundColor = background
++  }
++
++  private func removeAccessory() {
++    guard let screen = accessory else { return }
++    let controller = screen.viewController.viewController
++    if controller.parent != nil { controller.willMove(toParent: nil) }
++    if #available(iOS 26.0, *) {
++      tabBarController.setBottomAccessory(nil, animated: false)
++    }
++    controller.view.removeFromSuperview()
++    accessoryBar?.removeFromSuperview()
++    accessoryBar = nil
++    controller.removeFromParent()
++    accessory = nil
++    updateContentInsets()
++  }
++
++  /// Before iOS 26 the tabs' content ends above the accessory bar; iOS 26 insets it for the bottom accessory itself.
++  private func updateContentInsets() {
++    if #available(iOS 26.0, *) { return }
++    let inset = accessory != nil && !barHidden ? Self.accessoryHeight : 0
++    for screen in screens {
++      screen.viewController.viewController.additionalSafeAreaInsets.bottom = inset
++    }
++  }
++
++  private func updateBarVisibility() {
++    let hidden = SystemBars.visibleScreens(from: tabBarController).contains { $0.tabBarHidden == true }
++    if hidden == barHidden { return }
++    barHidden = hidden
++    if #available(iOS 18.0, *) {
++      tabBarController.setTabBarHidden(hidden, animated: true)
++    } else {
++      tabBarController.tabBar.isHidden = hidden
++    }
++    if #available(iOS 26.0, *), let controller = accessory?.viewController.viewController {
++      tabBarController.setBottomAccessory(hidden ? nil : UITabAccessory(contentView: controller.view), animated: true)
++    }
++    accessoryBar?.isHidden = hidden
++    updateContentInsets()
++  }
++
+   private func updateControllers() {
+     let controllers = screens.map { $0.viewController.viewController }
+     tabBarController.setViewControllers(controllers, animated: false)
++    updateContentInsets()
+     updateSelection()
+   }
  
    private func updateSelection() {
      tabBarController.selectedIndex = Int(selectedIndex)
@@ -952,6 +1188,21 @@ index 261bc62209f17ba4ab25d13182aa0fde731b2ac1..0e90ba4887de85159aaf4cd59bde4ca6
      // UIKit's More tab, shown past five tabs, is not one of the screens.
      guard let index = tabBarController.viewControllers?.firstIndex(of: controller) else { return }
      let currentListeners = Array(listeners.values)
+@@ -104,3 +308,14 @@ final class HybridNavigationTabs: HybridNavigationTabsSpec {
+     }
+   }
+ }
++
++private extension UIView {
++  var isHiddenOrHasHiddenAncestor: Bool {
++    var view: UIView? = self
++    while let current = view {
++      if current.isHidden || current.alpha == 0 { return true }
++      view = current.superview
++    }
++    return false
++  }
++}
 diff --git a/Sources/NitroUINavigation/ModalPresentationDelegate.swift b/Sources/NitroUINavigation/ModalPresentationDelegate.swift
 index f2fab0fa433ac06558c9e2175076af0968e84b94..97892686ed3f1f3394421c8cc750500bc868e00b 100644
 --- a/Sources/NitroUINavigation/ModalPresentationDelegate.swift
@@ -1086,10 +1337,10 @@ index 82709f769c271c43722ffd8314903b335d21bef2..bee594a436470743a85f0d5987473b6c
  }
 diff --git a/Sources/NitroUINavigation/PopGestures.swift b/Sources/NitroUINavigation/PopGestures.swift
 new file mode 100644
-index 0000000000000000000000000000000000000000..364b549590460cd517584ff1da10108a59aeae92
+index 0000000000000000000000000000000000000000..dd6c76c0f13fb29289cac22717e6c7c5bac106d5
 --- /dev/null
 +++ b/Sources/NitroUINavigation/PopGestures.swift
-@@ -0,0 +1,40 @@
+@@ -0,0 +1,42 @@
 +internal import UIKit
 +
 +/// A back swipe goes to the innermost visible stack that can go back. Otherwise UIKit can let a
@@ -1100,6 +1351,7 @@ index 0000000000000000000000000000000000000000..364b549590460cd517584ff1da10108a
 +    var outermost = controller
 +    while let parent = outermost.parent { outermost = parent }
 +    claim(in: outermost)
++    HybridNavigationTabs.disableAccessoryPopGestures()
 +  }
 +
 +  /// Sets the pop gestures of every visible stack at or under `controller`. Returns whether one of
@@ -1127,15 +1379,16 @@ index 0000000000000000000000000000000000000000..364b549590460cd517584ff1da10108a
 +  /// Only the selected tab is on screen.
 +  private static func visibleChildren(of controller: UIViewController) -> [UIViewController] {
 +    if let tabs = controller as? UITabBarController { return tabs.selectedViewController.map { [$0] } ?? [] }
-+    return controller.children
++    // A tab bar's accessory, such as a mini player, never takes the back swipe.
++    return controller.children.filter { !HybridNavigationTabs.isAccessory($0) }
 +  }
 +}
 diff --git a/Sources/NitroUINavigation/SystemBars.swift b/Sources/NitroUINavigation/SystemBars.swift
 new file mode 100644
-index 0000000000000000000000000000000000000000..36985f715f6f682cfd8228296c387b7745ed73f0
+index 0000000000000000000000000000000000000000..ece168a96b4c10973495954de7722708c76c9b19
 --- /dev/null
 +++ b/Sources/NitroUINavigation/SystemBars.swift
-@@ -0,0 +1,217 @@
+@@ -0,0 +1,218 @@
 +internal import NitroUIRenderer
 +internal import UIKit
 +
@@ -1300,6 +1553,7 @@ index 0000000000000000000000000000000000000000..36985f715f6f682cfd8228296c387b77
 +
 +  /// Asks UIKit for the status bar and orientations again after a visible screen or its options changed.
 +  static func update(from controller: UIViewController) {
++    HybridNavigationTabs.updateBarVisibility()
 +    guard let window = controller.viewIfLoaded?.window, let root = window.rootViewController else { return }
 +    UIView.animate(withDuration: 0.25) { root.setNeedsStatusBarAppearanceUpdate() }
 +    root.setNeedsUpdateOfSupportedInterfaceOrientations()
@@ -1421,7 +1675,7 @@ index 0000000000000000000000000000000000000000..f65d2cba1cc628eb088c4ee13bb9ee61
 +  }
 +}
 diff --git a/android/src/main/java/com/margelo/nitro/navigation/HybridNavigationScreen.kt b/android/src/main/java/com/margelo/nitro/navigation/HybridNavigationScreen.kt
-index 2a0023b4dd77ffa14bec59ab2cd2d76bc5f9a027..3e3cd69916e52bedcac3fbf78377d1c42f7c087c 100644
+index 2a0023b4dd77ffa14bec59ab2cd2d76bc5f9a027..db41e6c2fbc9135a5316f02c4804565da135b38a 100644
 --- a/android/src/main/java/com/margelo/nitro/navigation/HybridNavigationScreen.kt
 +++ b/android/src/main/java/com/margelo/nitro/navigation/HybridNavigationScreen.kt
 @@ -54,6 +54,40 @@ class HybridNavigationScreen private constructor(private val controller: HybridV
@@ -1558,7 +1812,23 @@ index 2a0023b4dd77ffa14bec59ab2cd2d76bc5f9a027..3e3cd69916e52bedcac3fbf78377d1c4
    override var tabBarImage: TabBarImage? = null
      set(value) {
        field = value
-@@ -94,10 +212,14 @@ class HybridNavigationScreen private constructor(private val controller: HybridV
+@@ -79,6 +197,15 @@ class HybridNavigationScreen private constructor(private val controller: HybridV
+   internal var tabBarIconDrawable: Drawable? = null
+     private set
+ 
++  override var tabBarHidden: Boolean? = null
++    set(value) {
++      field = value
++      SystemBars.changed(this)
++    }
++
++  /** Read by the tab navigator when the screen is added to it. */
++  override var tabAccessory: Boolean = false
++
+   override var tabBarBadge: String? = null
+     set(value) {
+       field = value
+@@ -94,10 +221,14 @@ class HybridNavigationScreen private constructor(private val controller: HybridV
      AndroidHost.register(this)
      nativeState.bind(this)
      updateBackgroundColor(AndroidHost.context)
@@ -1574,7 +1844,7 @@ index 2a0023b4dd77ffa14bec59ab2cd2d76bc5f9a027..3e3cd69916e52bedcac3fbf78377d1c4
  
    override fun onActivityDetached() = Unit
  
-@@ -115,9 +237,80 @@ class HybridNavigationScreen private constructor(private val controller: HybridV
+@@ -115,9 +246,80 @@ class HybridNavigationScreen private constructor(private val controller: HybridV
      require(detents.size <= 3) { "Android sheets can rest at 3 heights at most." }
      require(detents.contentEquals(detents.sorted().toDoubleArray())) { "sheetAllowedDetents must go from lowest to highest." }
      require(detents.all { it > 0 && it <= 1 }) { "sheetAllowedDetents heights must be above 0 and at most 1." }
@@ -1658,7 +1928,7 @@ index 2a0023b4dd77ffa14bec59ab2cd2d76bc5f9a027..3e3cd69916e52bedcac3fbf78377d1c4
      }
    }
  
-@@ -224,5 +417,25 @@ class HybridNavigationScreen private constructor(private val controller: HybridV
+@@ -224,5 +426,27 @@ class HybridNavigationScreen private constructor(private val controller: HybridV
        val controller = HybridViewController()
        return HybridNavigationScreen(controller)
      }
@@ -1677,6 +1947,8 @@ index 2a0023b4dd77ffa14bec59ab2cd2d76bc5f9a027..3e3cd69916e52bedcac3fbf78377d1c4
 +      return surface?.searchState() ?: HeaderSearchState(false, "", "", arrayOf(), -1.0)
 +    }
 +
++    override fun tabBarsState(): TabBarsState = HybridNavigationTabs.state()
++
 +    override fun barItemsState(): BarItemsState {
 +      val screen = SystemBars.focusedScreens().lastOrNull { it.headerRightBarItems != null || it.toolbarItems != null }
 +      val surface = screen?.fragment?.view as? NavigationStackScreenView
@@ -1685,7 +1957,7 @@ index 2a0023b4dd77ffa14bec59ab2cd2d76bc5f9a027..3e3cd69916e52bedcac3fbf78377d1c4
    }
  }
 diff --git a/android/src/main/java/com/margelo/nitro/navigation/HybridNavigationStack.kt b/android/src/main/java/com/margelo/nitro/navigation/HybridNavigationStack.kt
-index 55b13fcb840b4628175df882ef69dc7fa9d548c5..e209a67df68a3a62b6efe1a6d3d6af915629243e 100644
+index 55b13fcb840b4628175df882ef69dc7fa9d548c5..de7d875188e162e4da0785aa86e95591c6c4ed6d 100644
 --- a/android/src/main/java/com/margelo/nitro/navigation/HybridNavigationStack.kt
 +++ b/android/src/main/java/com/margelo/nitro/navigation/HybridNavigationStack.kt
 @@ -35,7 +35,12 @@ private constructor(
@@ -1723,11 +1995,40 @@ index 55b13fcb840b4628175df882ef69dc7fa9d548c5..e209a67df68a3a62b6efe1a6d3d6af91
      val gesture = backGesture
      if (visibilityChanged && gesture?.phase == BackGesturePhase.TRACKING &&
        (gesture.outgoing === screen || gesture.incoming === screen)) {
+@@ -415,7 +425,9 @@ private constructor(
+       gesture?.phase == BackGesturePhase.COMMITTING &&
+         cards.size == 2 && gesture.incoming === cards.first() && cards.first().onAndroidBackPress == null
+     // Let the next gesture start with another handler or Android itself while the confirmed pop finishes.
+-    back.isEnabled = handlesBack && resumed && !finishingRootPopWithoutHandler &&
++    // A tab bar's accessory, such as a mini player, never takes system Back from the tabs.
++    val inAccessory = HybridNavigationTabs.isAccessoryFragment(boundFragment)
++    back.isEnabled = handlesBack && !inAccessory && resumed && !finishingRootPopWithoutHandler &&
+       (cards.size > minimumScreens || screen?.onAndroidBackPress != null)
+     if (gesture?.phase == BackGesturePhase.TRACKING && screen?.onAndroidBackPress != null) {
+       gesture.preview?.restore()
 diff --git a/android/src/main/java/com/margelo/nitro/navigation/HybridNavigationTabs.kt b/android/src/main/java/com/margelo/nitro/navigation/HybridNavigationTabs.kt
-index 800bdfacee8b0420eda6e148b4ebd39a4ac08869..27267ec3698da6ee6155d21959fd20b0989565dd 100644
+index 800bdfacee8b0420eda6e148b4ebd39a4ac08869..204e2981beb623dfc7cc5e19c6336d1b4a863b27 100644
 --- a/android/src/main/java/com/margelo/nitro/navigation/HybridNavigationTabs.kt
 +++ b/android/src/main/java/com/margelo/nitro/navigation/HybridNavigationTabs.kt
-@@ -45,6 +45,31 @@ private constructor(
+@@ -19,6 +19,7 @@ class HybridNavigationTabs
+ private constructor(
+   private val container: LinearLayout,
+   private val content: FragmentContainerView,
++  private val accessoryContainer: FragmentContainerView,
+   private var bar: BottomNavigationView,
+   override val nativeState: ViewState,
+ ) : HybridNavigationTabsSpec(), NativeView, ViewOperations by nativeState, ActivityAttachment {
+@@ -27,6 +28,9 @@ private constructor(
+   private var boundLifecycle: Lifecycle? = null
+   private var parentController: HybridViewController? = null
+   private val screens = mutableListOf<HybridNavigationScreen>()
++  // The screen shown directly above the bottom navigation instead of as a tab.
++  private var accessory: HybridNavigationScreen? = null
++  private var barHidden = false
+   private val listeners = mutableSetOf<Callback<(Double) -> Unit>>()
+   private var selected = 0
+   // Selecting a menu item from code calls the bar's listener like a tap does.
+@@ -45,10 +49,50 @@ private constructor(
        updateScreens()
      }
  
@@ -1753,21 +2054,41 @@ index 800bdfacee8b0420eda6e148b4ebd39a4ac08869..27267ec3698da6ee6155d21959fd20b0
 +      bar.itemIconTintList = colors
 +      bar.itemTextColor = colors
 +    }
-+    barBackgroundColor?.let(ViewState::colorToArgb)?.let(bar::setBackgroundColor)
++    // Without a colour the bar goes back to Material's own surface, so it matches the accessory again.
++    val custom = barBackgroundColor?.let(ViewState::colorToArgb)
++    if (custom != null) bar.setBackgroundColor(custom)
++    else bar.setBackgroundColor(
++      com.google.android.material.color.MaterialColors.getColor(
++        bar, com.google.android.material.R.attr.colorSurfaceContainer, android.graphics.Color.TRANSPARENT,
++      )
++    )
++    // The accessory and the bottom navigation read as one bottom unit, on the same surface.
++    val surface = barBackgroundColor?.let(ViewState::colorToArgb)
++      ?: com.google.android.material.color.MaterialColors.getColor(
++        bar, com.google.android.material.R.attr.colorSurfaceContainer, android.graphics.Color.TRANSPARENT,
++      )
++    accessoryContainer.setBackgroundColor(surface)
 +  }
 +
    init {
++    live[this] = Unit
      AndroidHost.register(this)
      nativeState.bind(this)
-@@ -100,6 +125,7 @@ private constructor(
+     listenToBar()
++    updateBarColors()
+     // A split moves a screen to another of its stacks by removing its fragment and adding it again. Tabs inside that screen then start over with it.
+     container.addOnAttachStateChangeListener(
+       object : View.OnAttachStateChangeListener {
+@@ -100,6 +144,8 @@ private constructor(
      container.addView(replacement, bar.layoutParams)
      bar = replacement
      listenToBar()
 +    updateBarColors()
++    updateAccessoryVisibility()
      updateMenu()
      bindFragment()
    }
-@@ -112,7 +138,8 @@ private constructor(
+@@ -112,11 +158,12 @@ private constructor(
  
    override fun removeFromParent() {
      val parent = parentController ?: return
@@ -1777,6 +2098,165 @@ index 800bdfacee8b0420eda6e148b4ebd39a4ac08869..27267ec3698da6ee6155d21959fd20b0
        val manager = parent.fragment.childFragmentManager
        check(!manager.isStateSaved) { "Detach navigation while the Activity is active." }
        val transaction = manager.beginTransaction()
+-      for (screen in screens) {
++      for (screen in screens + listOfNotNull(accessory)) {
+         val fragment = screen.fragment
+         if (fragment.isAdded) transaction.remove(fragment)
+       }
+@@ -131,6 +178,7 @@ private constructor(
+     require(child is HybridNavigationScreen) {
+       "NavigationTabs only accepts NavigationScreen children."
+     }
++    if (child.tabAccessory) return setAccessory(child)
+     screens.remove(child)
+     screens.add(child)
+     child.nativeState.parentReference = this
+@@ -145,6 +193,9 @@ private constructor(
+     require(child is HybridNavigationScreen) {
+       "NavigationTabs only accepts NavigationScreen children."
+     }
++    if (child.tabAccessory) return setAccessory(child)
++    // Every tab goes before the accessory, which is not one of the tabs.
++    if (beforeChild === accessory) return appendChild(child)
+     require(beforeChild in screens) { "beforeChild does not belong to these tabs." }
+     screens.remove(child)
+     val index = screens.indexOf(beforeChild)
+@@ -160,6 +211,13 @@ private constructor(
+     require(child is HybridNavigationScreen) {
+       "NavigationTabs only accepts NavigationScreen children."
+     }
++    if (child === accessory) {
++      accessory = null
++      child.nativeState.parentReference = null
++      updateAccessoryVisibility()
++      updateScreens()
++      return
++    }
+     screens.remove(child)
+     child.nativeState.parentReference = null
+     child.onOptionsChanged = null
+@@ -178,6 +236,26 @@ private constructor(
+     return ListenerSubscription(remove)
+   }
+ 
++  private fun setAccessory(screen: HybridNavigationScreen) {
++    accessory = screen
++    screen.nativeState.parentReference = this
++    updateAccessoryVisibility()
++    updateScreens()
++  }
++
++  private fun updateAccessoryVisibility() {
++    accessoryContainer.visibility = if (accessory != null && !barHidden) View.VISIBLE else View.GONE
++    bar.visibility = if (barHidden) View.GONE else View.VISIBLE
++  }
++
++  /** Hides the bottom navigation, with the accessory, while a focused screen asks for it. */
++  private fun updateBarVisibility(focused: List<HybridNavigationScreen>) {
++    val hidden = focused.any { it.tabBarHidden == true }
++    if (hidden == barHidden) return
++    barHidden = hidden
++    updateAccessoryVisibility()
++  }
++
+   private fun updateMenu() {
+     val menu = bar.menu
+     // Adding or removing an item inflates every item view again, so keep the existing items
+@@ -195,7 +273,17 @@ private constructor(
+ 
+   private fun updateBadge(itemId: Int, badge: String?) {
+     if (badge == null) bar.removeBadge(itemId)
+-    else bar.getOrCreateBadge(itemId).text = badge
++    else {
++      val drawable = bar.getOrCreateBadge(itemId)
++      // A count gets Material's number badge, with its 999+ truncation and spoken description.
++      val count = badge.toIntOrNull()
++      if (count != null && count >= 0) {
++        drawable.clearText()
++        drawable.number = count
++      } else {
++        drawable.text = badge
++      }
++    }
+   }
+ 
+   private fun updateBarSelection() {
+@@ -210,12 +298,18 @@ private constructor(
+     val manager = parent.fragment.childFragmentManager
+     if (manager.isStateSaved) return
+     val expected = screens.map { it.fragment }
++    val accessoryFragment = accessory?.fragment
+     // React removes a selected tab before it updates the selected index.
+     val active = screens.getOrNull(selected)?.fragment
+     val transaction = manager.beginTransaction()
+     transaction.setReorderingAllowed(true)
+     for (fragment in manager.fragments) {
+       if (fragment.id == content.id && fragment !in expected) transaction.remove(fragment)
++      if (fragment.id == accessoryContainer.id && fragment !== accessoryFragment) transaction.remove(fragment)
++    }
++    if (accessoryFragment != null) {
++      if (!accessoryFragment.isAdded) transaction.add(accessoryContainer.id, accessoryFragment)
++      transaction.setMaxLifecycle(accessoryFragment, Lifecycle.State.RESUMED)
+     }
+     for (fragment in expected) {
+       if (!fragment.isAdded) transaction.add(content.id, fragment)
+@@ -232,6 +326,36 @@ private constructor(
+   }
+ 
+   companion object : HybridNavigationTabsSpec.Companion {
++    private const val ACCESSORY_HEIGHT_DP = 64f
++    private val live = java.util.WeakHashMap<HybridNavigationTabs, Unit>()
++
++    /** The shown tab bar, the last attached one that shows, and its accessory, in window dp. */
++    internal fun state(): TabBarsState {
++      val tabs = live.keys.lastOrNull { it.container.isAttachedToWindow && it.container.isShown }
++        ?: return TabBarsState(false, 0.0, 0.0, false, 0.0, 0.0, 0.0)
++      val density = tabs.container.resources.displayMetrics.density
++      fun edges(view: View): Pair<Double, Double> {
++        val location = IntArray(2)
++        view.getLocationInWindow(location)
++        return (location[1] / density).toDouble() to ((location[1] + view.height) / density).toDouble()
++      }
++      val bar = edges(tabs.bar)
++      val accessory = edges(tabs.accessoryContainer)
++      val window = tabs.container.rootView.height / density
++      return TabBarsState(
++        tabs.bar.isShown, bar.first, bar.second,
++        tabs.accessoryContainer.isShown && tabs.accessory != null, accessory.first, accessory.second,
++        window.toDouble(),
++      )
++    }
++
++    internal fun isAccessoryFragment(fragment: androidx.fragment.app.Fragment?): Boolean =
++      fragment != null && live.keys.any { it.accessory?.fragment === fragment }
++
++    internal fun updateBarVisibility(focused: List<HybridNavigationScreen>) {
++      for (tabs in live.keys.toList()) tabs.updateBarVisibility(focused)
++    }
++
+     override fun constructor(): HybridNavigationTabs {
+       val context = AndroidHost.context
+       val root = LinearLayout(context)
+@@ -240,12 +364,18 @@ private constructor(
+       content.id = View.generateViewId()
+       val contentLayout = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f)
+       root.addView(content, contentLayout)
++      // The accessory sits between the tabs' content and the bottom navigation, so neither covers the content.
++      val accessoryContainer = FragmentContainerView(context)
++      accessoryContainer.id = View.generateViewId()
++      accessoryContainer.visibility = View.GONE
++      val accessoryHeight = (ACCESSORY_HEIGHT_DP * context.resources.displayMetrics.density).toInt()
++      root.addView(accessoryContainer, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, accessoryHeight))
+       val bar = makeBar(context)
+       val barLayout =
+         LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+       root.addView(bar, barLayout)
+       val state = ViewState(root)
+-      return HybridNavigationTabs(root, content, bar, state)
++      return HybridNavigationTabs(root, content, accessoryContainer, bar, state)
+     }
+ 
+     private fun makeBar(context: Context): BottomNavigationView {
 diff --git a/android/src/main/java/com/margelo/nitro/navigation/ModalSheet.kt b/android/src/main/java/com/margelo/nitro/navigation/ModalSheet.kt
 index b9f79185701b9cc09c73b2583cc67bf3dceda556..b77e611e92120d48ab29f73dd899a2cbb3276f3a 100644
 --- a/android/src/main/java/com/margelo/nitro/navigation/ModalSheet.kt
@@ -2308,10 +2788,10 @@ index effd689d515c635b6acb4899d56199d7b12f768f..dc892ff1e60fa5b05801835d647243e8
    override fun dispatchTouchEvent(event: MotionEvent): Boolean {
 diff --git a/android/src/main/java/com/margelo/nitro/navigation/SystemBars.kt b/android/src/main/java/com/margelo/nitro/navigation/SystemBars.kt
 new file mode 100644
-index 0000000000000000000000000000000000000000..c00aaef891b38d639db2e7d15fabe3928999c111
+index 0000000000000000000000000000000000000000..1242f430d7c216dbd8419e4ef5bfc2f133af261a
 --- /dev/null
 +++ b/android/src/main/java/com/margelo/nitro/navigation/SystemBars.kt
-@@ -0,0 +1,115 @@
+@@ -0,0 +1,116 @@
 +package com.margelo.nitro.navigation
 +
 +import android.content.pm.ActivityInfo
@@ -2385,6 +2865,7 @@ index 0000000000000000000000000000000000000000..c00aaef891b38d639db2e7d15fabe392
 +    val controller = WindowCompat.getInsetsController(window, window.decorView)
 +    val original = original ?: Original(controller.isAppearanceLightStatusBars, current.requestedOrientation).also { original = it }
 +    val focused = resumed.asReversed()
++    HybridNavigationTabs.updateBarVisibility(focused)
 +    val night = (current.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
 +    controller.isAppearanceLightStatusBars = when (focused.firstNotNullOfOrNull { it.statusBarStyle }) {
 +      StatusBarStyle.DARK -> true
@@ -2428,10 +2909,10 @@ index 0000000000000000000000000000000000000000..c00aaef891b38d639db2e7d15fabe392
 +  }
 +}
 diff --git a/nitrogen/generated/android/NitroUINavigation+autolinking.cmake b/nitrogen/generated/android/NitroUINavigation+autolinking.cmake
-index d8b9f36aa16c0b26e17ac3aea67a6436f15cfa35..3f1619bc499074f3308caf9de596a1ae5179d02c 100644
+index d8b9f36aa16c0b26e17ac3aea67a6436f15cfa35..33604c884509eac1f7f90b92284629352044c2c8 100644
 --- a/nitrogen/generated/android/NitroUINavigation+autolinking.cmake
 +++ b/nitrogen/generated/android/NitroUINavigation+autolinking.cmake
-@@ -17,20 +17,35 @@ target_sources(NitroUINavigation PRIVATE
+@@ -17,21 +17,37 @@ target_sources(NitroUINavigation PRIVATE
    "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JAndroidBackTransitionFrame.cpp"
    "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JAndroidBackTransitionInput.cpp"
    "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JAndroidBackTransitionStyle.cpp"
@@ -2465,8 +2946,10 @@ index d8b9f36aa16c0b26e17ac3aea67a6436f15cfa35..3f1619bc499074f3308caf9de596a1ae
 +  "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JStatusBarStyle.cpp"
 +  "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JSystemBarsState.cpp"
    "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JTabBarImage.cpp"
++  "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JTabBarsState.cpp"
    "${CMAKE_CURRENT_LIST_DIR}/../shared/c++/NitroUINavigationCxxModule.cpp"
  )
+ 
 diff --git a/nitrogen/generated/android/NitroUINavigationOnLoad.cpp b/nitrogen/generated/android/NitroUINavigationOnLoad.cpp
 index a8991da0113e7bd31c5e213ba484c395bf73c660..0299a50208c0deb76601bd2957010837725dfc71 100644
 --- a/nitrogen/generated/android/NitroUINavigationOnLoad.cpp
@@ -3079,10 +3562,10 @@ index 0000000000000000000000000000000000000000..3aea049552d21e796e15e4870484d074
 +
 +} // namespace margelo::nitro::navigation
 diff --git a/nitrogen/generated/android/c++/JHybridNavigationScreenSpec.cpp b/nitrogen/generated/android/c++/JHybridNavigationScreenSpec.cpp
-index c26c8fcfee272ff60c705de7b02c7f89d820495d..b6f70ce10c95cb1131327ab7ef9246fad33317d8 100644
+index c26c8fcfee272ff60c705de7b02c7f89d820495d..87ffa3f13e21a9c967ac31c1cb75cf03ae878496 100644
 --- a/nitrogen/generated/android/c++/JHybridNavigationScreenSpec.cpp
 +++ b/nitrogen/generated/android/c++/JHybridNavigationScreenSpec.cpp
-@@ -24,8 +24,22 @@
+@@ -24,8 +24,23 @@
  #include <NitroUINavigation/private/JTabBarImage.hpp>
  #include <NitroUIRenderer/private/JHybridImageSpec.hpp>
  #include <NitroUIRenderer/private/JHybridImageLoaderSpec.hpp>
@@ -3100,12 +3583,13 @@ index c26c8fcfee272ff60c705de7b02c7f89d820495d..b6f70ce10c95cb1131327ab7ef9246fa
 +#include <NitroUINavigation/private/JBarItemPlacement.hpp>
 +#include <NitroUINavigation/private/JBarItemsState.hpp>
 +#include <NitroUINavigation/private/JSystemBarsState.hpp>
++#include <NitroUINavigation/private/JTabBarsState.hpp>
 +#include <NitroUINavigation/private/JSheetState.hpp>
 +#include <NitroUINavigation/private/JHeaderSearchState.hpp>
  #include <memory>
  
  namespace margelo::nitro::navigation {
-@@ -38,24 +52,73 @@ namespace margelo::nitro::navigation {
+@@ -38,24 +53,82 @@ namespace margelo::nitro::navigation {
      return JNIConverter<std::shared_ptr<JHybridNavigationScreenSpec>, jni::local_ref<JHybridNavigationScreenSpecJavaPart>>::fromJNI(__result);
    }
  
@@ -3117,6 +3601,12 @@ index c26c8fcfee272ff60c705de7b02c7f89d820495d..b6f70ce10c95cb1131327ab7ef9246fa
 +
 +  jni::local_ref<JSystemBarsState> JHybridNavigationScreenSpec::systemBarsState() {
 +    static const auto __method = JHybridNavigationScreenSpec::JavaPart::javaClassStatic()->getStaticMethod<jni::local_ref<JSystemBarsState>()>("systemBarsState_cxx");
++    auto __result = __method(JHybridNavigationScreenSpec::JavaPart::javaClassStatic());
++    return __result;
++  }
++
++  jni::local_ref<JTabBarsState> JHybridNavigationScreenSpec::tabBarsState() {
++    static const auto __method = JHybridNavigationScreenSpec::JavaPart::javaClassStatic()->getStaticMethod<jni::local_ref<JTabBarsState>()>("tabBarsState_cxx");
 +    auto __result = __method(JHybridNavigationScreenSpec::JavaPart::javaClassStatic());
 +    return __result;
 +  }
@@ -3152,6 +3642,8 @@ index c26c8fcfee272ff60c705de7b02c7f89d820495d..b6f70ce10c95cb1131327ab7ef9246fa
        clazz.registerHybridProperty("tabBarImage", &JHybridNavigationScreenSpec::getTabBarImage, &JHybridNavigationScreenSpec::setTabBarImage);
        clazz.registerHybridProperty("tabBarSFSymbol", &JHybridNavigationScreenSpec::getTabBarSFSymbol, &JHybridNavigationScreenSpec::setTabBarSFSymbol);
        clazz.registerHybridProperty("tabBarBadge", &JHybridNavigationScreenSpec::getTabBarBadge, &JHybridNavigationScreenSpec::setTabBarBadge);
++      clazz.registerHybridProperty("tabBarHidden", &JHybridNavigationScreenSpec::getTabBarHidden, &JHybridNavigationScreenSpec::setTabBarHidden);
++      clazz.registerHybridProperty("tabAccessory", &JHybridNavigationScreenSpec::getTabAccessory, &JHybridNavigationScreenSpec::setTabAccessory);
 +      clazz.registerHybridProperty("statusBarStyle", &JHybridNavigationScreenSpec::getStatusBarStyle, &JHybridNavigationScreenSpec::setStatusBarStyle);
 +      clazz.registerHybridProperty("statusBarHidden", &JHybridNavigationScreenSpec::getStatusBarHidden, &JHybridNavigationScreenSpec::setStatusBarHidden);
 +      clazz.registerHybridProperty("statusBarAnimation", &JHybridNavigationScreenSpec::getStatusBarAnimation, &JHybridNavigationScreenSpec::setStatusBarAnimation);
@@ -3174,12 +3666,13 @@ index c26c8fcfee272ff60c705de7b02c7f89d820495d..b6f70ce10c95cb1131327ab7ef9246fa
        clazz.registerHybridConstructor(&JHybridNavigationScreenSpec::constructor);
 +      clazz.registerStaticHybridMethod("barItemsState", &JHybridNavigationScreenSpec::barItemsState);
 +      clazz.registerStaticHybridMethod("systemBarsState", &JHybridNavigationScreenSpec::systemBarsState);
++      clazz.registerStaticHybridMethod("tabBarsState", &JHybridNavigationScreenSpec::tabBarsState);
 +      clazz.registerStaticHybridMethod("sheetState", &JHybridNavigationScreenSpec::sheetState);
 +      clazz.registerStaticHybridMethod("headerSearchState", &JHybridNavigationScreenSpec::headerSearchState);
      });
      return hybridClass;
    }
-@@ -126,6 +189,24 @@ namespace margelo::nitro::navigation {
+@@ -126,6 +199,24 @@ namespace margelo::nitro::navigation {
      static const auto __method = CxxPart::getClass()->getNonvirtualMethod<void(jni::alias_ref<JOptional<JCallback<margelo::nitro::navigation::JCallback_void::JavaPart>>> /* onAndroidBackPress */)>("setOnAndroidBackPress");
      __method(_javaPart, CxxPart::getClass(), onAndroidBackPress);
    }
@@ -3204,7 +3697,7 @@ index c26c8fcfee272ff60c705de7b02c7f89d820495d..b6f70ce10c95cb1131327ab7ef9246fa
    jni::local_ref<JOptional<JCallback<margelo::nitro::navigation::JCallback_AndroidBackTransitionFrame_AndroidBackTransitionInput::JavaPart>>> JHybridNavigationScreenSpec::getAndroidBackTransition() {
      static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jni::local_ref<JOptional<JCallback<margelo::nitro::navigation::JCallback_AndroidBackTransitionFrame_AndroidBackTransitionInput::JavaPart>>>()>("getAndroidBackTransition");
      auto __result = __method(_javaPart, CxxPart::getClass());
-@@ -153,6 +234,42 @@ namespace margelo::nitro::navigation {
+@@ -153,6 +244,42 @@ namespace margelo::nitro::navigation {
      static const auto __method = CxxPart::getClass()->getNonvirtualMethod<void(jni::alias_ref<JOptional<jni::JDouble>> /* headerTintColor */)>("setHeaderTintColor");
      __method(_javaPart, CxxPart::getClass(), headerTintColor);
    }
@@ -3247,10 +3740,28 @@ index c26c8fcfee272ff60c705de7b02c7f89d820495d..b6f70ce10c95cb1131327ab7ef9246fa
    jni::local_ref<JOptional<jni::JString>> JHybridNavigationScreenSpec::getSharedElementId() {
      static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jni::local_ref<JOptional<jni::JString>>()>("getSharedElementId");
      auto __result = __method(_javaPart, CxxPart::getClass());
-@@ -189,6 +306,42 @@ namespace margelo::nitro::navigation {
+@@ -189,6 +316,60 @@ namespace margelo::nitro::navigation {
      static const auto __method = CxxPart::getClass()->getNonvirtualMethod<void(jni::alias_ref<JOptional<jni::JString>> /* tabBarBadge */)>("setTabBarBadge");
      __method(_javaPart, CxxPart::getClass(), tabBarBadge);
    }
++  jni::local_ref<JOptional<jni::JBoolean>> JHybridNavigationScreenSpec::getTabBarHidden() {
++    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jni::local_ref<JOptional<jni::JBoolean>>()>("getTabBarHidden");
++    auto __result = __method(_javaPart, CxxPart::getClass());
++    return __result;
++  }
++  void JHybridNavigationScreenSpec::setTabBarHidden(const jni::local_ref<JOptional<jni::JBoolean>>& tabBarHidden) {
++    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<void(jni::alias_ref<JOptional<jni::JBoolean>> /* tabBarHidden */)>("setTabBarHidden");
++    __method(_javaPart, CxxPart::getClass(), tabBarHidden);
++  }
++  jboolean JHybridNavigationScreenSpec::getTabAccessory() {
++    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jboolean()>("getTabAccessory");
++    auto __result = __method(_javaPart, CxxPart::getClass());
++    return __result;
++  }
++  void JHybridNavigationScreenSpec::setTabAccessory(jboolean tabAccessory) {
++    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<void(jboolean /* tabAccessory */)>("setTabAccessory");
++    __method(_javaPart, CxxPart::getClass(), tabAccessory);
++  }
 +  jni::local_ref<JOptional<JStatusBarStyle>> JHybridNavigationScreenSpec::getStatusBarStyle() {
 +    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jni::local_ref<JOptional<JStatusBarStyle>>()>("getStatusBarStyle");
 +    auto __result = __method(_javaPart, CxxPart::getClass());
@@ -3290,7 +3801,7 @@ index c26c8fcfee272ff60c705de7b02c7f89d820495d..b6f70ce10c95cb1131327ab7ef9246fa
    jni::local_ref<JOptional<jni::JArrayDouble>> JHybridNavigationScreenSpec::getSheetAllowedDetents() {
      static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jni::local_ref<JOptional<jni::JArrayDouble>>()>("getSheetAllowedDetents");
      auto __result = __method(_javaPart, CxxPart::getClass());
-@@ -225,6 +378,105 @@ namespace margelo::nitro::navigation {
+@@ -225,6 +406,105 @@ namespace margelo::nitro::navigation {
      static const auto __method = CxxPart::getClass()->getNonvirtualMethod<void(jni::alias_ref<JOptional<jni::JDouble>> /* sheetCornerRadius */)>("setSheetCornerRadius");
      __method(_javaPart, CxxPart::getClass(), sheetCornerRadius);
    }
@@ -3725,6 +4236,52 @@ index 0000000000000000000000000000000000000000..71a7f2e89079bdb2e6e7ff2f65b213ab
 +    auto object = value.getObject(runtime);
 +    if (!isPlainObject(runtime, object)) return false;
 +    return JSIConverter<jboolean>::canConvert(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "statusBarLightContent"))) && JSIConverter<jboolean>::canConvert(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "statusBarHidden"))) && JSIConverter<jboolean>::canConvert(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "landscape")));
++  }
++
++} // namespace margelo::nitro
+diff --git a/nitrogen/generated/android/c++/JTabBarsState.cpp b/nitrogen/generated/android/c++/JTabBarsState.cpp
+new file mode 100644
+index 0000000000000000000000000000000000000000..422876f81b94152a8d613542361f56543006ca36
+--- /dev/null
++++ b/nitrogen/generated/android/c++/JTabBarsState.cpp
+@@ -0,0 +1,40 @@
++///
++/// JTabBarsState.cpp
++/// This file was generated by nitrogen. DO NOT MODIFY THIS FILE.
++/// https://github.com/margelo/nitro
++/// Copyright © Marc Rousavy @ Margelo
++///
++
++#include <NitroUINavigation/private/JTabBarsState.hpp>
++#include <NitroModules/JNIConverter+Primitives.hpp>
++#include <NitroModules/JSIConverter+JNIPrimitives.hpp>
++#include <NitroModules/PropNameIDCache.hpp>
++#include <NitroModules/JSIHelpers.hpp>
++
++namespace margelo::nitro {
++
++  jni::local_ref<margelo::nitro::navigation::JTabBarsState> JSIConverter<jni::local_ref<margelo::nitro::navigation::JTabBarsState>>::fromJSI(jsi::Runtime& runtime, const jsi::Value& value) {
++    auto object = value.asObject(runtime);
++    return margelo::nitro::navigation::JTabBarsState::create(JSIConverter<jboolean>::fromJSI(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "tabBarShown"))), JSIConverter<jdouble>::fromJSI(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "tabBarTop"))), JSIConverter<jdouble>::fromJSI(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "tabBarBottom"))), JSIConverter<jboolean>::fromJSI(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "accessoryShown"))), JSIConverter<jdouble>::fromJSI(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "accessoryTop"))), JSIConverter<jdouble>::fromJSI(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "accessoryBottom"))), JSIConverter<jdouble>::fromJSI(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "windowHeight"))));
++  }
++
++  jsi::Value JSIConverter<jni::local_ref<margelo::nitro::navigation::JTabBarsState>>::toJSI(jsi::Runtime& runtime, jni::alias_ref<margelo::nitro::navigation::JTabBarsState> value) {
++    jsi::Object object(runtime);
++    object.setProperty(runtime, PropNameIDCache::get(runtime, "tabBarShown"), JSIConverter<jboolean>::toJSI(runtime, value->getTabBarShown()));
++    object.setProperty(runtime, PropNameIDCache::get(runtime, "tabBarTop"), JSIConverter<jdouble>::toJSI(runtime, value->getTabBarTop()));
++    object.setProperty(runtime, PropNameIDCache::get(runtime, "tabBarBottom"), JSIConverter<jdouble>::toJSI(runtime, value->getTabBarBottom()));
++    object.setProperty(runtime, PropNameIDCache::get(runtime, "accessoryShown"), JSIConverter<jboolean>::toJSI(runtime, value->getAccessoryShown()));
++    object.setProperty(runtime, PropNameIDCache::get(runtime, "accessoryTop"), JSIConverter<jdouble>::toJSI(runtime, value->getAccessoryTop()));
++    object.setProperty(runtime, PropNameIDCache::get(runtime, "accessoryBottom"), JSIConverter<jdouble>::toJSI(runtime, value->getAccessoryBottom()));
++    object.setProperty(runtime, PropNameIDCache::get(runtime, "windowHeight"), JSIConverter<jdouble>::toJSI(runtime, value->getWindowHeight()));
++    return object;
++  }
++
++  bool JSIConverter<jni::local_ref<margelo::nitro::navigation::JTabBarsState>>::canConvert(jsi::Runtime& runtime, const jsi::Value& value) {
++    if (!value.isObject()) return false;
++    auto object = value.getObject(runtime);
++    if (!isPlainObject(runtime, object)) return false;
++    return JSIConverter<jboolean>::canConvert(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "tabBarShown"))) && JSIConverter<jdouble>::canConvert(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "tabBarTop"))) && JSIConverter<jdouble>::canConvert(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "tabBarBottom"))) && JSIConverter<jboolean>::canConvert(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "accessoryShown"))) && JSIConverter<jdouble>::canConvert(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "accessoryTop"))) && JSIConverter<jdouble>::canConvert(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "accessoryBottom"))) && JSIConverter<jdouble>::canConvert(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "windowHeight")));
 +  }
 +
 +} // namespace margelo::nitro
@@ -4517,10 +5074,10 @@ index 0000000000000000000000000000000000000000..697598dd0977505eadb556ca2cff0b8c
 +
 +} // namespace margelo::nitro::navigation
 diff --git a/nitrogen/generated/android/c++/include/NitroUINavigation/private/JHybridNavigationScreenSpec.hpp b/nitrogen/generated/android/c++/include/NitroUINavigation/private/JHybridNavigationScreenSpec.hpp
-index 32fad4470599418f12490fa86bd71fc170933c30..888af462cbf72ea1ebea92ff85f4fee5c0ac7555 100644
+index 32fad4470599418f12490fa86bd71fc170933c30..0c2eab14ddada4e1bd3338f33477c5f49944f8e8 100644
 --- a/nitrogen/generated/android/c++/include/NitroUINavigation/private/JHybridNavigationScreenSpec.hpp
 +++ b/nitrogen/generated/android/c++/include/NitroUINavigation/private/JHybridNavigationScreenSpec.hpp
-@@ -30,8 +30,22 @@
+@@ -30,8 +30,23 @@
  #include <NitroUINavigation/private/JTabBarImage.hpp>
  #include <NitroUIRenderer/private/JHybridImageSpecJavaPart.hpp>
  #include <NitroUIRenderer/private/JHybridImageLoaderSpecJavaPart.hpp>
@@ -4538,12 +5095,13 @@ index 32fad4470599418f12490fa86bd71fc170933c30..888af462cbf72ea1ebea92ff85f4fee5
 +#include <NitroUINavigation/private/JBarItemPlacement.hpp>
 +#include <NitroUINavigation/private/JBarItemsState.hpp>
 +#include <NitroUINavigation/private/JSystemBarsState.hpp>
++#include <NitroUINavigation/private/JTabBarsState.hpp>
 +#include <NitroUINavigation/private/JSheetState.hpp>
 +#include <NitroUINavigation/private/JHeaderSearchState.hpp>
  #include <NitroUINavigation/private/JHybridNavigationScreenSpec.hpp>
  #include <memory>
  // Forward declaration of `JHybridNavigationScreenSpec` to properly resolve imports.
-@@ -89,12 +103,24 @@ namespace margelo::nitro::navigation {
+@@ -89,12 +104,24 @@ namespace margelo::nitro::navigation {
      void setPresentation(const jni::local_ref<JScreenPresentation>& presentation);
      jni::local_ref<JOptional<JCallback<margelo::nitro::navigation::JCallback_void::JavaPart>>> getOnAndroidBackPress();
      void setOnAndroidBackPress(const jni::local_ref<JOptional<JCallback<margelo::nitro::navigation::JCallback_void::JavaPart>>>& onAndroidBackPress);
@@ -4568,10 +5126,14 @@ index 32fad4470599418f12490fa86bd71fc170933c30..888af462cbf72ea1ebea92ff85f4fee5
      jni::local_ref<JOptional<jni::JString>> getSharedElementId();
      void setSharedElementId(const jni::local_ref<JOptional<jni::JString>>& sharedElementId);
      jni::local_ref<JOptional<JTabBarImage>> getTabBarImage();
-@@ -103,6 +129,14 @@ namespace margelo::nitro::navigation {
+@@ -103,6 +130,18 @@ namespace margelo::nitro::navigation {
      void setTabBarSFSymbol(const jni::local_ref<JOptional<jni::JString>>& tabBarSFSymbol);
      jni::local_ref<JOptional<jni::JString>> getTabBarBadge();
      void setTabBarBadge(const jni::local_ref<JOptional<jni::JString>>& tabBarBadge);
++    jni::local_ref<JOptional<jni::JBoolean>> getTabBarHidden();
++    void setTabBarHidden(const jni::local_ref<JOptional<jni::JBoolean>>& tabBarHidden);
++    jboolean getTabAccessory();
++    void setTabAccessory(jboolean tabAccessory);
 +    jni::local_ref<JOptional<JStatusBarStyle>> getStatusBarStyle();
 +    void setStatusBarStyle(const jni::local_ref<JOptional<JStatusBarStyle>>& statusBarStyle);
 +    jni::local_ref<JOptional<jni::JBoolean>> getStatusBarHidden();
@@ -4583,7 +5145,7 @@ index 32fad4470599418f12490fa86bd71fc170933c30..888af462cbf72ea1ebea92ff85f4fee5
      jni::local_ref<JOptional<jni::JArrayDouble>> getSheetAllowedDetents();
      void setSheetAllowedDetents(const jni::local_ref<JOptional<jni::JArrayDouble>>& sheetAllowedDetents);
      jni::local_ref<JOptional<jni::JDouble>> getSheetInitialDetentIndex();
-@@ -111,6 +145,28 @@ namespace margelo::nitro::navigation {
+@@ -111,6 +150,28 @@ namespace margelo::nitro::navigation {
      void setSheetGrabberVisible(const jni::local_ref<JOptional<jni::JBoolean>>& sheetGrabberVisible);
      jni::local_ref<JOptional<jni::JDouble>> getSheetCornerRadius();
      void setSheetCornerRadius(const jni::local_ref<JOptional<jni::JDouble>>& sheetCornerRadius);
@@ -4612,12 +5174,13 @@ index 32fad4470599418f12490fa86bd71fc170933c30..888af462cbf72ea1ebea92ff85f4fee5
  
    public:
      // Methods
-@@ -119,6 +175,10 @@ namespace margelo::nitro::navigation {
+@@ -119,6 +180,11 @@ namespace margelo::nitro::navigation {
    public:
      // Constructor and static members
      static std::shared_ptr<JHybridNavigationScreenSpec> constructor();
 +    static jni::local_ref<JBarItemsState> barItemsState();
 +    static jni::local_ref<JSystemBarsState> systemBarsState();
++    static jni::local_ref<JTabBarsState> tabBarsState();
 +    static jni::local_ref<JSheetState> sheetState();
 +    static jni::local_ref<JHeaderSearchState> headerSearchState();
  
@@ -5052,6 +5615,91 @@ index 0000000000000000000000000000000000000000..589860b080ee6cd11978c6a22aa8bff2
 +  struct JSIConverter<jni::local_ref<margelo::nitro::navigation::JSystemBarsState>> {
 +    static jni::local_ref<margelo::nitro::navigation::JSystemBarsState> fromJSI(jsi::Runtime& runtime, const jsi::Value& value);
 +    static jsi::Value toJSI(jsi::Runtime& runtime, jni::alias_ref<margelo::nitro::navigation::JSystemBarsState> value);
++    static bool canConvert(jsi::Runtime& runtime, const jsi::Value& value);
++  };
++
++} // namespace margelo::nitro
+diff --git a/nitrogen/generated/android/c++/include/NitroUINavigation/private/JTabBarsState.hpp b/nitrogen/generated/android/c++/include/NitroUINavigation/private/JTabBarsState.hpp
+new file mode 100644
+index 0000000000000000000000000000000000000000..813ea495368157867a1b13451442c6be949ad38e
+--- /dev/null
++++ b/nitrogen/generated/android/c++/include/NitroUINavigation/private/JTabBarsState.hpp
+@@ -0,0 +1,79 @@
++///
++/// JTabBarsState.hpp
++/// This file was generated by nitrogen. DO NOT MODIFY THIS FILE.
++/// https://github.com/margelo/nitro
++/// Copyright © Marc Rousavy @ Margelo
++///
++
++#pragma once
++
++#include <fbjni/fbjni.h>
++#include <NitroModules/JSIConverter.hpp>
++#include <NitroModules/JNIConverter+Primitives.hpp>
++#include <NitroModules/JSIConverter+JNIPrimitives.hpp>
++
++namespace margelo::nitro::navigation {
++
++  namespace jni = facebook::jni;
++
++  /** JNI access to the Kotlin data class TabBarsState. */
++  struct JTabBarsState final : public jni::JavaClass<JTabBarsState> {
++    static constexpr auto kJavaDescriptor = "Lcom/margelo/nitro/navigation/TabBarsState;";
++
++    static jni::local_ref<JTabBarsState> create(jboolean tabBarShown, jdouble tabBarTop, jdouble tabBarBottom, jboolean accessoryShown, jdouble accessoryTop, jdouble accessoryBottom, jdouble windowHeight) {
++      static const auto clazz = javaClassStatic();
++      static const auto create = clazz->getStaticMethod<JTabBarsState(jboolean, jdouble, jdouble, jboolean, jdouble, jdouble, jdouble)>("fromCpp");
++      return create(clazz, tabBarShown, tabBarTop, tabBarBottom, accessoryShown, accessoryTop, accessoryBottom, windowHeight);
++    }
++
++    jboolean getTabBarShown() const {
++      static const auto field = javaClassStatic()->getField<jboolean>("tabBarShown");
++      return getFieldValue(field);
++    }
++
++    jdouble getTabBarTop() const {
++      static const auto field = javaClassStatic()->getField<jdouble>("tabBarTop");
++      return getFieldValue(field);
++    }
++
++    jdouble getTabBarBottom() const {
++      static const auto field = javaClassStatic()->getField<jdouble>("tabBarBottom");
++      return getFieldValue(field);
++    }
++
++    jboolean getAccessoryShown() const {
++      static const auto field = javaClassStatic()->getField<jboolean>("accessoryShown");
++      return getFieldValue(field);
++    }
++
++    jdouble getAccessoryTop() const {
++      static const auto field = javaClassStatic()->getField<jdouble>("accessoryTop");
++      return getFieldValue(field);
++    }
++
++    jdouble getAccessoryBottom() const {
++      static const auto field = javaClassStatic()->getField<jdouble>("accessoryBottom");
++      return getFieldValue(field);
++    }
++
++    jdouble getWindowHeight() const {
++      static const auto field = javaClassStatic()->getField<jdouble>("windowHeight");
++      return getFieldValue(field);
++    }
++  };
++
++} // namespace margelo::nitro::navigation
++
++namespace margelo::nitro {
++
++  namespace jni = facebook::jni;
++  namespace jsi = facebook::jsi;
++
++  template <>
++  struct JSIConverter<jni::local_ref<margelo::nitro::navigation::JTabBarsState>> {
++    static jni::local_ref<margelo::nitro::navigation::JTabBarsState> fromJSI(jsi::Runtime& runtime, const jsi::Value& value);
++    static jsi::Value toJSI(jsi::Runtime& runtime, jni::alias_ref<margelo::nitro::navigation::JTabBarsState> value);
 +    static bool canConvert(jsi::Runtime& runtime, const jsi::Value& value);
 +  };
 +
@@ -5752,7 +6400,7 @@ index 0000000000000000000000000000000000000000..9669d5a651f2aaaf85a0877934fd5ff4
 +  }
 +}
 diff --git a/nitrogen/generated/android/kotlin/com/margelo/nitro/navigation/HybridNavigationScreenSpec.kt b/nitrogen/generated/android/kotlin/com/margelo/nitro/navigation/HybridNavigationScreenSpec.kt
-index 0467de1121167d8e41bb96bb2586d4455703af75..093b1f7a52e37bd4fd509a80a2518f795ef3616b 100644
+index 0467de1121167d8e41bb96bb2586d4455703af75..bc3cea997ab1cac526e97fc1772dd5b137674655 100644
 --- a/nitrogen/generated/android/kotlin/com/margelo/nitro/navigation/HybridNavigationScreenSpec.kt
 +++ b/nitrogen/generated/android/kotlin/com/margelo/nitro/navigation/HybridNavigationScreenSpec.kt
 @@ -54,6 +54,18 @@ abstract class HybridNavigationScreenSpec: com.margelo.nitro.renderer.HybridView
@@ -5805,10 +6453,22 @@ index 0467de1121167d8e41bb96bb2586d4455703af75..093b1f7a52e37bd4fd509a80a2518f79
    @get:DoNotStrip
    @get:Keep
    @set:DoNotStrip
-@@ -96,6 +132,30 @@ abstract class HybridNavigationScreenSpec: com.margelo.nitro.renderer.HybridView
+@@ -96,6 +132,42 @@ abstract class HybridNavigationScreenSpec: com.margelo.nitro.renderer.HybridView
    @set:Keep
    abstract var tabBarBadge: String?
  
++  @get:DoNotStrip
++  @get:Keep
++  @set:DoNotStrip
++  @set:Keep
++  abstract var tabBarHidden: Boolean?
++
++  @get:DoNotStrip
++  @get:Keep
++  @set:DoNotStrip
++  @set:Keep
++  abstract var tabAccessory: Boolean
++
 +  @get:DoNotStrip
 +  @get:Keep
 +  @set:DoNotStrip
@@ -5836,7 +6496,7 @@ index 0467de1121167d8e41bb96bb2586d4455703af75..093b1f7a52e37bd4fd509a80a2518f79
    @get:DoNotStrip
    @get:Keep
    @set:DoNotStrip
-@@ -120,6 +180,72 @@ abstract class HybridNavigationScreenSpec: com.margelo.nitro.renderer.HybridView
+@@ -120,6 +192,72 @@ abstract class HybridNavigationScreenSpec: com.margelo.nitro.renderer.HybridView
    @set:Keep
    abstract var sheetCornerRadius: Double?
  
@@ -5909,7 +6569,7 @@ index 0467de1121167d8e41bb96bb2586d4455703af75..093b1f7a52e37bd4fd509a80a2518f79
    // Methods
  
  
-@@ -154,6 +280,14 @@ abstract class HybridNavigationScreenSpec: com.margelo.nitro.renderer.HybridView
+@@ -154,6 +292,16 @@ abstract class HybridNavigationScreenSpec: com.margelo.nitro.renderer.HybridView
      // Static Methods
      /** Creates an instance for JavaScript's `new NavigationScreen(...)`. */
      fun constructor(): HybridNavigationScreen
@@ -5918,13 +6578,15 @@ index 0467de1121167d8e41bb96bb2586d4455703af75..093b1f7a52e37bd4fd509a80a2518f79
 +
 +    fun systemBarsState(): SystemBarsState
 +
++    fun tabBarsState(): TabBarsState
++
 +    fun sheetState(): SheetState
 +
 +    fun headerSearchState(): HeaderSearchState
    }
  
    protected companion object Bridge {
-@@ -169,5 +303,34 @@ abstract class HybridNavigationScreenSpec: com.margelo.nitro.renderer.HybridView
+@@ -169,5 +317,41 @@ abstract class HybridNavigationScreenSpec: com.margelo.nitro.renderer.HybridView
      private fun constructor_cxx(): HybridNavigationScreenSpec {
        return HybridNavigationScreen.constructor()
      }
@@ -5942,6 +6604,13 @@ index 0467de1121167d8e41bb96bb2586d4455703af75..093b1f7a52e37bd4fd509a80a2518f79
 +    @Keep
 +    private fun systemBarsState_cxx(): SystemBarsState {
 +      return HybridNavigationScreen.systemBarsState()
++    }
++
++    @JvmStatic
++    @DoNotStrip
++    @Keep
++    private fun tabBarsState_cxx(): TabBarsState {
++      return HybridNavigationScreen.tabBarsState()
 +    }
 +
 +    @JvmStatic
@@ -6291,6 +6960,89 @@ index 0000000000000000000000000000000000000000..5c5350fcafe2ab7159191ba06bb75b0c
 +    }
 +  }
 +}
+diff --git a/nitrogen/generated/android/kotlin/com/margelo/nitro/navigation/TabBarsState.kt b/nitrogen/generated/android/kotlin/com/margelo/nitro/navigation/TabBarsState.kt
+new file mode 100644
+index 0000000000000000000000000000000000000000..8d69dec320f1b57443ffa121c42ce10e1b886133
+--- /dev/null
++++ b/nitrogen/generated/android/kotlin/com/margelo/nitro/navigation/TabBarsState.kt
+@@ -0,0 +1,77 @@
++///
++/// TabBarsState.kt
++/// This file was generated by nitrogen. DO NOT MODIFY THIS FILE.
++/// https://github.com/margelo/nitro
++/// Copyright © Marc Rousavy @ Margelo
++///
++
++package com.margelo.nitro.navigation
++
++import androidx.annotation.Keep
++import com.facebook.proguard.annotations.DoNotStrip
++
++
++/**
++ * Represents the JavaScript object/struct "TabBarsState".
++ */
++@DoNotStrip
++@Keep
++data class TabBarsState(
++  @DoNotStrip
++  @Keep
++  val tabBarShown: Boolean,
++  @DoNotStrip
++  @Keep
++  val tabBarTop: Double,
++  @DoNotStrip
++  @Keep
++  val tabBarBottom: Double,
++  @DoNotStrip
++  @Keep
++  val accessoryShown: Boolean,
++  @DoNotStrip
++  @Keep
++  val accessoryTop: Double,
++  @DoNotStrip
++  @Keep
++  val accessoryBottom: Double,
++  @DoNotStrip
++  @Keep
++  val windowHeight: Double
++) {
++  override fun equals(other: Any?): Boolean {
++    if (this === other) return true
++    if (other !is TabBarsState) return false
++    return this.tabBarShown == other.tabBarShown
++      && this.tabBarTop.toBits() == other.tabBarTop.toBits()
++      && this.tabBarBottom.toBits() == other.tabBarBottom.toBits()
++      && this.accessoryShown == other.accessoryShown
++      && this.accessoryTop.toBits() == other.accessoryTop.toBits()
++      && this.accessoryBottom.toBits() == other.accessoryBottom.toBits()
++      && this.windowHeight.toBits() == other.windowHeight.toBits()
++  }
++
++  override fun hashCode(): Int {
++    var result = this.tabBarShown.hashCode()
++    result = 31 * result + this.tabBarTop.hashCode()
++    result = 31 * result + this.tabBarBottom.hashCode()
++    result = 31 * result + this.accessoryShown.hashCode()
++    result = 31 * result + this.accessoryTop.hashCode()
++    result = 31 * result + this.accessoryBottom.hashCode()
++    result = 31 * result + this.windowHeight.hashCode()
++    return result
++  }
++
++  companion object {
++    /**
++     * Constructor called from C++
++     */
++    @DoNotStrip
++    @Keep
++    @Suppress("unused")
++    @JvmStatic
++    private fun fromCpp(tabBarShown: Boolean, tabBarTop: Double, tabBarBottom: Double, accessoryShown: Boolean, accessoryTop: Double, accessoryBottom: Double, windowHeight: Double): TabBarsState {
++      return TabBarsState(tabBarShown, tabBarTop, tabBarBottom, accessoryShown, accessoryTop, accessoryBottom, windowHeight)
++    }
++  }
++}
 diff --git a/nitrogen/generated/apple/NitroUINavigation-Swift-Cxx-Bridge.cpp b/nitrogen/generated/apple/NitroUINavigation-Swift-Cxx-Bridge.cpp
 index 4627e3ff4b7685b7db623368f6d6ae55b92b5e15..d28c53a3a2f7c53ee4a0859c2b8110ab1badaba8 100644
 --- a/nitrogen/generated/apple/NitroUINavigation-Swift-Cxx-Bridge.cpp
@@ -6441,7 +7193,7 @@ index 4627e3ff4b7685b7db623368f6d6ae55b92b5e15..d28c53a3a2f7c53ee4a0859c2b8110ab
      try {
        callback.callSync(NitroModules::copySwiftValue<::NitroUINavigation::SplitDisplayMode>(param0));
 diff --git a/nitrogen/generated/apple/NitroUINavigationAppleCxx/include/NitroUINavigationAppleCxx/NitroUINavigationAppleCxx.h b/nitrogen/generated/apple/NitroUINavigationAppleCxx/include/NitroUINavigationAppleCxx/NitroUINavigationAppleCxx.h
-index 324ffd73abfd7b069387d6042fab04bb209a6f69..9834da43acb04e0290144053cbc95dbdcbfd2774 100644
+index 324ffd73abfd7b069387d6042fab04bb209a6f69..d7bf9b978871d4b56960f5a966e7ed64af67708f 100644
 --- a/nitrogen/generated/apple/NitroUINavigationAppleCxx/include/NitroUINavigationAppleCxx/NitroUINavigationAppleCxx.h
 +++ b/nitrogen/generated/apple/NitroUINavigationAppleCxx/include/NitroUINavigationAppleCxx/NitroUINavigationAppleCxx.h
 @@ -36,6 +36,10 @@ namespace NitroUIRenderer { class HybridGestureRecognizerSpec_cxx; }
@@ -6455,7 +7207,7 @@ index 324ffd73abfd7b069387d6042fab04bb209a6f69..9834da43acb04e0290144053cbc95dbd
  // Forward declaration of `HybridNavigationScreenSpec_cxx` to properly resolve imports.
  namespace NitroUINavigation { class HybridNavigationScreenSpec_cxx; }
  // Forward declaration of `HybridViewControllerSpec_cxx` to properly resolve imports.
-@@ -57,6 +61,28 @@ namespace NitroUIRenderer { class HybridImageSpec_cxx; }
+@@ -57,6 +61,30 @@ namespace NitroUIRenderer { class HybridImageSpec_cxx; }
  namespace NitroUIRenderer { class HybridImageLoaderSpec_cxx; }
  // Forward declaration of `TabBarImage_cxx` to properly resolve imports.
  namespace NitroUINavigation { class TabBarImage_cxx; }
@@ -6477,6 +7229,8 @@ index 324ffd73abfd7b069387d6042fab04bb209a6f69..9834da43acb04e0290144053cbc95dbd
 +namespace NitroUINavigation { class BarItemsState; }
 +// Forward declaration of `SystemBarsState` to properly resolve imports.
 +namespace NitroUINavigation { class SystemBarsState; }
++// Forward declaration of `TabBarsState` to properly resolve imports.
++namespace NitroUINavigation { class TabBarsState; }
 +// Forward declaration of `SheetState` to properly resolve imports.
 +namespace NitroUINavigation { class SheetState; }
 +// Forward declaration of `HeaderSearchState` to properly resolve imports.
@@ -6484,7 +7238,7 @@ index 324ffd73abfd7b069387d6042fab04bb209a6f69..9834da43acb04e0290144053cbc95dbd
  // Forward declaration of `HybridNavigationSharedElementSpec_cxx` to properly resolve imports.
  namespace NitroUINavigation { class HybridNavigationSharedElementSpec_cxx; }
  // Forward declaration of `HybridNavigationSplitSpec_cxx` to properly resolve imports.
-@@ -79,6 +105,8 @@ namespace margelo::nitro::renderer { class HybridViewSpecSwift; }
+@@ -79,6 +107,8 @@ namespace margelo::nitro::renderer { class HybridViewSpecSwift; }
  namespace margelo::nitro::renderer { class HybridAnimatorSpecSwift; }
  // Forward declaration of `HybridGestureRecognizerSpecSwift` to properly resolve imports.
  namespace margelo::nitro::renderer { class HybridGestureRecognizerSpecSwift; }
@@ -6493,7 +7247,7 @@ index 324ffd73abfd7b069387d6042fab04bb209a6f69..9834da43acb04e0290144053cbc95dbd
  // Forward declaration of `HybridNavigationScreenSpecSwift` to properly resolve imports.
  namespace margelo::nitro::navigation { class HybridNavigationScreenSpecSwift; }
  // Forward declaration of `HybridViewControllerSpecSwift` to properly resolve imports.
-@@ -119,6 +147,17 @@ namespace margelo::nitro::navigation::swift_bridge {
+@@ -119,6 +149,17 @@ namespace margelo::nitro::navigation::swift_bridge {
    }
    std__shared_ptr_margelo__nitro__renderer__HybridGestureRecognizerSpec_ create_std__shared_ptr_margelo__nitro__renderer__HybridGestureRecognizerSpec_(void* NON_NULL pointer);
    void* NON_NULL get_std__shared_ptr_margelo__nitro__renderer__HybridGestureRecognizerSpec_(const std::shared_ptr<HybridObject>& value);
@@ -6511,7 +7265,7 @@ index 324ffd73abfd7b069387d6042fab04bb209a6f69..9834da43acb04e0290144053cbc95dbd
    using std__shared_ptr_margelo__nitro__navigation__HybridNavigationScreenSpec_ = std::shared_ptr<margelo::nitro::navigation::HybridNavigationScreenSpecSwift>;
    using std__weak_ptr_margelo__nitro__navigation__HybridNavigationScreenSpec_ = std::weak_ptr<margelo::nitro::navigation::HybridNavigationScreenSpecSwift>;
    inline std__weak_ptr_margelo__nitro__navigation__HybridNavigationScreenSpec_ weakify_std__shared_ptr_margelo__nitro__navigation__HybridNavigationScreenSpec_(const std__shared_ptr_margelo__nitro__navigation__HybridNavigationScreenSpec_& value) {
-@@ -135,8 +174,6 @@ namespace margelo::nitro::navigation::swift_bridge {
+@@ -135,8 +176,6 @@ namespace margelo::nitro::navigation::swift_bridge {
    std__shared_ptr_margelo__nitro__renderer__HybridViewControllerSpec_ create_std__shared_ptr_margelo__nitro__renderer__HybridViewControllerSpec_(void* NON_NULL pointer);
    void* NON_NULL get_std__shared_ptr_margelo__nitro__renderer__HybridViewControllerSpec_(const std::shared_ptr<HybridObject>& value);
    using Promise_void = Promise<void>;
@@ -6520,7 +7274,7 @@ index 324ffd73abfd7b069387d6042fab04bb209a6f69..9834da43acb04e0290144053cbc95dbd
    using Result_void = Result<void, margelo::nitro::navigation::swift_bridge::ResultTag>;
    using Callback_void = Callback<void()>;
    Result<void, margelo::nitro::navigation::swift_bridge::ResultTag> callSync_Callback_void(const Callback_void& callback) noexcept;
-@@ -166,7 +203,19 @@ namespace margelo::nitro::navigation::swift_bridge {
+@@ -166,7 +205,19 @@ namespace margelo::nitro::navigation::swift_bridge {
    }
    std__shared_ptr_margelo__nitro__renderer__HybridImageLoaderSpec_ create_std__shared_ptr_margelo__nitro__renderer__HybridImageLoaderSpec_(void* NON_NULL pointer);
    void* NON_NULL get_std__shared_ptr_margelo__nitro__renderer__HybridImageLoaderSpec_(const std::shared_ptr<HybridObject>& value);
@@ -6541,7 +7295,7 @@ index 324ffd73abfd7b069387d6042fab04bb209a6f69..9834da43acb04e0290144053cbc95dbd
    using std__shared_ptr_margelo__nitro__navigation__HybridNavigationSharedElementSpec_ = std::shared_ptr<margelo::nitro::navigation::HybridNavigationSharedElementSpecSwift>;
    using std__weak_ptr_margelo__nitro__navigation__HybridNavigationSharedElementSpec_ = std::weak_ptr<margelo::nitro::navigation::HybridNavigationSharedElementSpecSwift>;
    inline std__weak_ptr_margelo__nitro__navigation__HybridNavigationSharedElementSpec_ weakify_std__shared_ptr_margelo__nitro__navigation__HybridNavigationSharedElementSpec_(const std__shared_ptr_margelo__nitro__navigation__HybridNavigationSharedElementSpec_& value) {
-@@ -186,9 +235,6 @@ namespace margelo::nitro::navigation::swift_bridge {
+@@ -186,9 +237,6 @@ namespace margelo::nitro::navigation::swift_bridge {
    using Callback_void_bool = Callback<void(bool)>;
    Result<void, margelo::nitro::navigation::swift_bridge::ResultTag> callSync_Callback_void_bool(const Callback_void_bool& callback, bool param0) noexcept;
    Callback_void_bool create_Callback_void_bool(std::function<Result<void, margelo::nitro::navigation::swift_bridge::ResultTag>(bool param0)> closure);
@@ -6974,7 +7728,7 @@ index 0000000000000000000000000000000000000000..afbde67de98906fbf5b1349b85443b51
 +
 +} // namespace margelo::nitro
 diff --git a/nitrogen/generated/apple/c++/HybridNavigationScreenSpecSwift.cpp b/nitrogen/generated/apple/c++/HybridNavigationScreenSpecSwift.cpp
-index 0bdd7ac5ac87de624d23139b6a7d1eba59ae2076..fbaddd8e142ed8956a7728f6e16a3f117acc8656 100644
+index 0bdd7ac5ac87de624d23139b6a7d1eba59ae2076..eb9f6389eda7e885809e59dab52b06c1133fddb2 100644
 --- a/nitrogen/generated/apple/c++/HybridNavigationScreenSpecSwift.cpp
 +++ b/nitrogen/generated/apple/c++/HybridNavigationScreenSpecSwift.cpp
 @@ -46,6 +46,22 @@ namespace margelo::nitro::navigation {
@@ -7039,10 +7793,26 @@ index 0bdd7ac5ac87de624d23139b6a7d1eba59ae2076..fbaddd8e142ed8956a7728f6e16a3f11
    swift::Optional<swift::String> HybridNavigationScreenSpecSwift::getSharedElementId() {
      return _swiftPart.getSharedElementId();
    }
-@@ -102,6 +150,38 @@ namespace margelo::nitro::navigation {
+@@ -102,6 +150,54 @@ namespace margelo::nitro::navigation {
      return _swiftPart.setTabBarBadge(tabBarBadge);
    }
  
++  swift::Optional<bool> HybridNavigationScreenSpecSwift::getTabBarHidden() {
++    return _swiftPart.getTabBarHidden();
++  }
++
++  void HybridNavigationScreenSpecSwift::setTabBarHidden(const swift::Optional<bool>& tabBarHidden) {
++    return _swiftPart.setTabBarHidden(tabBarHidden);
++  }
++
++  bool HybridNavigationScreenSpecSwift::getTabAccessory() {
++    return _swiftPart.getTabAccessory();
++  }
++
++  void HybridNavigationScreenSpecSwift::setTabAccessory(bool tabAccessory) {
++    return _swiftPart.setTabAccessory(tabAccessory);
++  }
++
 +  swift::Optional<::NitroUINavigation::StatusBarStyle> HybridNavigationScreenSpecSwift::getStatusBarStyle() {
 +    return _swiftPart.getStatusBarStyle();
 +  }
@@ -7078,7 +7848,7 @@ index 0bdd7ac5ac87de624d23139b6a7d1eba59ae2076..fbaddd8e142ed8956a7728f6e16a3f11
    swift::Optional<swift::Array<double>> HybridNavigationScreenSpecSwift::getSheetAllowedDetents() {
      return _swiftPart.getSheetAllowedDetents();
    }
-@@ -134,6 +214,94 @@ namespace margelo::nitro::navigation {
+@@ -134,6 +230,94 @@ namespace margelo::nitro::navigation {
      return _swiftPart.setSheetCornerRadius(sheetCornerRadius);
    }
  
@@ -7173,7 +7943,7 @@ index 0bdd7ac5ac87de624d23139b6a7d1eba59ae2076..fbaddd8e142ed8956a7728f6e16a3f11
    // Methods
  
    // Constructor
-@@ -146,24 +314,91 @@ namespace margelo::nitro::navigation {
+@@ -146,24 +330,104 @@ namespace margelo::nitro::navigation {
      return ::NitroUINavigation::HybridNavigationScreenSpec_cxx::fromUnsafe(__result.value());
    }
  
@@ -7192,6 +7962,16 @@ index 0bdd7ac5ac87de624d23139b6a7d1eba59ae2076..fbaddd8e142ed8956a7728f6e16a3f11
 +  ::NitroUINavigation::SystemBarsState HybridNavigationScreenSpecSwift::systemBarsState() {
 +    auto __result = receiveSwiftResult<::NitroUINavigation::SystemBarsState>([&](const void* __onResult) {
 +      return ::NitroUINavigation::HybridNavigationScreenSpec_cxx::systemBarsState(__onResult);
++    });
++    if (__result.hasError()) [[unlikely]] {
++      std::rethrow_exception(__result.error());
++    }
++    return std::move(__result.value());
++  }
++
++  ::NitroUINavigation::TabBarsState HybridNavigationScreenSpecSwift::tabBarsState() {
++    auto __result = receiveSwiftResult<::NitroUINavigation::TabBarsState>([&](const void* __onResult) {
++      return ::NitroUINavigation::HybridNavigationScreenSpec_cxx::tabBarsState(__onResult);
 +    });
 +    if (__result.hasError()) [[unlikely]] {
 +      std::rethrow_exception(__result.error());
@@ -7238,6 +8018,8 @@ index 0bdd7ac5ac87de624d23139b6a7d1eba59ae2076..fbaddd8e142ed8956a7728f6e16a3f11
        clazz.registerHybridProperty("tabBarImage", &HybridNavigationScreenSpecSwift::getTabBarImage, &HybridNavigationScreenSpecSwift::setTabBarImage);
        clazz.registerHybridProperty("tabBarSFSymbol", &HybridNavigationScreenSpecSwift::getTabBarSFSymbol, &HybridNavigationScreenSpecSwift::setTabBarSFSymbol);
        clazz.registerHybridProperty("tabBarBadge", &HybridNavigationScreenSpecSwift::getTabBarBadge, &HybridNavigationScreenSpecSwift::setTabBarBadge);
++      clazz.registerHybridProperty("tabBarHidden", &HybridNavigationScreenSpecSwift::getTabBarHidden, &HybridNavigationScreenSpecSwift::setTabBarHidden);
++      clazz.registerHybridProperty("tabAccessory", &HybridNavigationScreenSpecSwift::getTabAccessory, &HybridNavigationScreenSpecSwift::setTabAccessory);
 +      clazz.registerHybridProperty("statusBarStyle", &HybridNavigationScreenSpecSwift::getStatusBarStyle, &HybridNavigationScreenSpecSwift::setStatusBarStyle);
 +      clazz.registerHybridProperty("statusBarHidden", &HybridNavigationScreenSpecSwift::getStatusBarHidden, &HybridNavigationScreenSpecSwift::setStatusBarHidden);
 +      clazz.registerHybridProperty("statusBarAnimation", &HybridNavigationScreenSpecSwift::getStatusBarAnimation, &HybridNavigationScreenSpecSwift::setStatusBarAnimation);
@@ -7260,6 +8042,7 @@ index 0bdd7ac5ac87de624d23139b6a7d1eba59ae2076..fbaddd8e142ed8956a7728f6e16a3f11
        clazz.registerHybridConstructor(&HybridNavigationScreenSpecSwift::constructor);
 +      clazz.registerStaticHybridMethod("barItemsState", &HybridNavigationScreenSpecSwift::barItemsState);
 +      clazz.registerStaticHybridMethod("systemBarsState", &HybridNavigationScreenSpecSwift::systemBarsState);
++      clazz.registerStaticHybridMethod("tabBarsState", &HybridNavigationScreenSpecSwift::tabBarsState);
 +      clazz.registerStaticHybridMethod("sheetState", &HybridNavigationScreenSpecSwift::sheetState);
 +      clazz.registerStaticHybridMethod("headerSearchState", &HybridNavigationScreenSpecSwift::headerSearchState);
      });
@@ -7561,6 +8344,50 @@ index 0000000000000000000000000000000000000000..4ca8aee1dd1b87da00a78020bbde2fb5
 +    auto object = value.getObject(runtime);
 +    if (!isPlainObject(runtime, object)) return false;
 +    return JSIConverter<bool>::canConvert(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "statusBarLightContent"))) && JSIConverter<bool>::canConvert(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "statusBarHidden"))) && JSIConverter<bool>::canConvert(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "landscape")));
++  }
++
++} // namespace margelo::nitro
+diff --git a/nitrogen/generated/apple/c++/TabBarsState-Swift.cpp b/nitrogen/generated/apple/c++/TabBarsState-Swift.cpp
+new file mode 100644
+index 0000000000000000000000000000000000000000..75dc7c57deb034a6c471cad077dd84c49b581914
+--- /dev/null
++++ b/nitrogen/generated/apple/c++/TabBarsState-Swift.cpp
+@@ -0,0 +1,38 @@
++///
++/// TabBarsState-Swift.cpp
++/// This file was generated by nitrogen. DO NOT MODIFY THIS FILE.
++/// https://github.com/margelo/nitro
++/// Copyright © Marc Rousavy @ Margelo
++///
++
++#include <NitroUINavigation/private/TabBarsState-Swift.hpp>
++#include <NitroUINavigation/private/NitroUINavigation-Swift-Cxx-Umbrella.hpp>
++#include <NitroModules/PropNameIDCache.hpp>
++
++namespace margelo::nitro {
++
++  ::NitroUINavigation::TabBarsState JSIConverter<::NitroUINavigation::TabBarsState>::fromJSI(jsi::Runtime& runtime, const jsi::Value& value) {
++    auto object = value.asObject(runtime);
++    return ::NitroUINavigation::TabBarsState::init_cxx(JSIConverter<bool>::fromJSI(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "tabBarShown"))), JSIConverter<double>::fromJSI(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "tabBarTop"))), JSIConverter<double>::fromJSI(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "tabBarBottom"))), JSIConverter<bool>::fromJSI(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "accessoryShown"))), JSIConverter<double>::fromJSI(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "accessoryTop"))), JSIConverter<double>::fromJSI(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "accessoryBottom"))), JSIConverter<double>::fromJSI(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "windowHeight"))));
++  }
++
++  jsi::Value JSIConverter<::NitroUINavigation::TabBarsState>::toJSI(jsi::Runtime& runtime, const ::NitroUINavigation::TabBarsState& value) {
++    jsi::Object object(runtime);
++    object.setProperty(runtime, PropNameIDCache::get(runtime, "tabBarShown"), JSIConverter<bool>::toJSI(runtime, value.getTabBarShown_cxx()));
++    object.setProperty(runtime, PropNameIDCache::get(runtime, "tabBarTop"), JSIConverter<double>::toJSI(runtime, value.getTabBarTop_cxx()));
++    object.setProperty(runtime, PropNameIDCache::get(runtime, "tabBarBottom"), JSIConverter<double>::toJSI(runtime, value.getTabBarBottom_cxx()));
++    object.setProperty(runtime, PropNameIDCache::get(runtime, "accessoryShown"), JSIConverter<bool>::toJSI(runtime, value.getAccessoryShown_cxx()));
++    object.setProperty(runtime, PropNameIDCache::get(runtime, "accessoryTop"), JSIConverter<double>::toJSI(runtime, value.getAccessoryTop_cxx()));
++    object.setProperty(runtime, PropNameIDCache::get(runtime, "accessoryBottom"), JSIConverter<double>::toJSI(runtime, value.getAccessoryBottom_cxx()));
++    object.setProperty(runtime, PropNameIDCache::get(runtime, "windowHeight"), JSIConverter<double>::toJSI(runtime, value.getWindowHeight_cxx()));
++    return object;
++  }
++
++  bool JSIConverter<::NitroUINavigation::TabBarsState>::canConvert(jsi::Runtime& runtime, const jsi::Value& value) {
++    if (!value.isObject()) return false;
++    auto object = value.getObject(runtime);
++    if (!isPlainObject(runtime, object)) return false;
++    return JSIConverter<bool>::canConvert(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "tabBarShown"))) && JSIConverter<double>::canConvert(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "tabBarTop"))) && JSIConverter<double>::canConvert(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "tabBarBottom"))) && JSIConverter<bool>::canConvert(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "accessoryShown"))) && JSIConverter<double>::canConvert(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "accessoryTop"))) && JSIConverter<double>::canConvert(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "accessoryBottom"))) && JSIConverter<double>::canConvert(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "windowHeight")));
 +  }
 +
 +} // namespace margelo::nitro
@@ -7877,7 +8704,7 @@ index 0000000000000000000000000000000000000000..e5264aefe36c581128bb8747cb55a863
 +
 +} // namespace margelo::nitro
 diff --git a/nitrogen/generated/apple/c++/include/NitroUINavigation/private/HybridNavigationScreenSpecSwift.hpp b/nitrogen/generated/apple/c++/include/NitroUINavigation/private/HybridNavigationScreenSpecSwift.hpp
-index 5f3938c2e47f6bd5e05d0559831450cdae9cdc3c..00422c34b3d5b7554e6bc2bdfe3daa1ea531d382 100644
+index 5f3938c2e47f6bd5e05d0559831450cdae9cdc3c..6f4cbff1160e60edc42e629067914cd37869ab8b 100644
 --- a/nitrogen/generated/apple/c++/include/NitroUINavigation/private/HybridNavigationScreenSpecSwift.hpp
 +++ b/nitrogen/generated/apple/c++/include/NitroUINavigation/private/HybridNavigationScreenSpecSwift.hpp
 @@ -63,12 +63,24 @@ namespace margelo::nitro::navigation {
@@ -7905,10 +8732,14 @@ index 5f3938c2e47f6bd5e05d0559831450cdae9cdc3c..00422c34b3d5b7554e6bc2bdfe3daa1e
      swift::Optional<swift::String> getSharedElementId();
      void setSharedElementId(const swift::Optional<swift::String>& sharedElementId);
      swift::Optional<::NitroUINavigation::TabBarImage_cxx> getTabBarImage();
-@@ -77,6 +89,14 @@ namespace margelo::nitro::navigation {
+@@ -77,6 +89,18 @@ namespace margelo::nitro::navigation {
      void setTabBarSFSymbol(const swift::Optional<swift::String>& tabBarSFSymbol);
      swift::Optional<swift::String> getTabBarBadge();
      void setTabBarBadge(const swift::Optional<swift::String>& tabBarBadge);
++    swift::Optional<bool> getTabBarHidden();
++    void setTabBarHidden(const swift::Optional<bool>& tabBarHidden);
++    bool getTabAccessory();
++    void setTabAccessory(bool tabAccessory);
 +    swift::Optional<::NitroUINavigation::StatusBarStyle> getStatusBarStyle();
 +    void setStatusBarStyle(const swift::Optional<::NitroUINavigation::StatusBarStyle>& statusBarStyle);
 +    swift::Optional<bool> getStatusBarHidden();
@@ -7920,7 +8751,7 @@ index 5f3938c2e47f6bd5e05d0559831450cdae9cdc3c..00422c34b3d5b7554e6bc2bdfe3daa1e
      swift::Optional<swift::Array<double>> getSheetAllowedDetents();
      void setSheetAllowedDetents(const swift::Optional<swift::Array<double>>& sheetAllowedDetents);
      swift::Optional<double> getSheetInitialDetentIndex();
-@@ -85,9 +105,36 @@ namespace margelo::nitro::navigation {
+@@ -85,9 +109,37 @@ namespace margelo::nitro::navigation {
      void setSheetGrabberVisible(const swift::Optional<bool>& sheetGrabberVisible);
      swift::Optional<double> getSheetCornerRadius();
      void setSheetCornerRadius(const swift::Optional<double>& sheetCornerRadius);
@@ -7952,6 +8783,7 @@ index 5f3938c2e47f6bd5e05d0559831450cdae9cdc3c..00422c34b3d5b7554e6bc2bdfe3daa1e
 +    // Static methods
 +    static ::NitroUINavigation::BarItemsState barItemsState();
 +    static ::NitroUINavigation::SystemBarsState systemBarsState();
++    static ::NitroUINavigation::TabBarsState tabBarsState();
 +    static ::NitroUINavigation::SheetState sheetState();
 +    static ::NitroUINavigation::HeaderSearchState headerSearchState();
  
@@ -7973,7 +8805,7 @@ index b4379b9ab81e3bca7b1dde342af094227dcc67d1..a36a8d4dd3d7ccc4e53ac737aa14e25c
      void setSelectedIndex(double selectedIndex);
      // Methods
 diff --git a/nitrogen/generated/apple/c++/include/NitroUINavigation/private/NitroUINavigation-Swift-Cxx-Umbrella.hpp b/nitrogen/generated/apple/c++/include/NitroUINavigation/private/NitroUINavigation-Swift-Cxx-Umbrella.hpp
-index c3199d78e5d343ff3c21ce849b167f55cf2a4940..5e733f4c24b5c705dcc9cc3fac95f0471fd41092 100644
+index c3199d78e5d343ff3c21ce849b167f55cf2a4940..98db1dfac844ba82e7baf173d30c57edd97d0eed 100644
 --- a/nitrogen/generated/apple/c++/include/NitroUINavigation/private/NitroUINavigation-Swift-Cxx-Umbrella.hpp
 +++ b/nitrogen/generated/apple/c++/include/NitroUINavigation/private/NitroUINavigation-Swift-Cxx-Umbrella.hpp
 @@ -14,6 +14,9 @@
@@ -7995,7 +8827,7 @@ index c3199d78e5d343ff3c21ce849b167f55cf2a4940..5e733f4c24b5c705dcc9cc3fac95f047
  #include <NitroUINavigation/private/HybridNavigationScreenSpec_cxx-Swift.hpp>
  #include <NitroUIRenderer/private/HybridViewControllerSpec_cxx-Swift.hpp>
  #include <NitroUINavigation/private/ScreenPresentation-Swift.hpp>
-@@ -60,6 +65,17 @@
+@@ -60,6 +65,18 @@
  #include <NitroUIRenderer/private/HybridImageSpec_cxx-Swift.hpp>
  #include <NitroUIRenderer/private/HybridImageLoaderSpec_cxx-Swift.hpp>
  #include <NitroUINavigation/private/TabBarImage-Swift.hpp>
@@ -8008,6 +8840,7 @@ index c3199d78e5d343ff3c21ce849b167f55cf2a4940..5e733f4c24b5c705dcc9cc3fac95f047
 +#include <NitroUINavigation/private/BarItemPlacement-Swift.hpp>
 +#include <NitroUINavigation/private/BarItemsState-Swift.hpp>
 +#include <NitroUINavigation/private/SystemBarsState-Swift.hpp>
++#include <NitroUINavigation/private/TabBarsState-Swift.hpp>
 +#include <NitroUINavigation/private/SheetState-Swift.hpp>
 +#include <NitroUINavigation/private/HeaderSearchState-Swift.hpp>
  #include <NitroUINavigation/private/HybridNavigationSharedElementSpec_cxx-Swift.hpp>
@@ -8154,6 +8987,35 @@ index 0000000000000000000000000000000000000000..fb720faf37254623f5133be1e069f68b
 +  struct JSIConverter<::NitroUINavigation::SystemBarsState> {
 +    static ::NitroUINavigation::SystemBarsState fromJSI(jsi::Runtime& runtime, const jsi::Value& value);
 +    static jsi::Value toJSI(jsi::Runtime& runtime, const ::NitroUINavigation::SystemBarsState& value);
++    static bool canConvert(jsi::Runtime& runtime, const jsi::Value& value);
++  };
++
++} // namespace margelo::nitro
+diff --git a/nitrogen/generated/apple/c++/include/NitroUINavigation/private/TabBarsState-Swift.hpp b/nitrogen/generated/apple/c++/include/NitroUINavigation/private/TabBarsState-Swift.hpp
+new file mode 100644
+index 0000000000000000000000000000000000000000..542330a6dbdf4bffc93f1e3d328713028b27e7d3
+--- /dev/null
++++ b/nitrogen/generated/apple/c++/include/NitroUINavigation/private/TabBarsState-Swift.hpp
+@@ -0,0 +1,23 @@
++///
++/// TabBarsState-Swift.hpp
++/// This file was generated by nitrogen. DO NOT MODIFY THIS FILE.
++/// https://github.com/margelo/nitro
++/// Copyright © Marc Rousavy @ Margelo
++///
++
++#pragma once
++
++#include <NitroModules/JSIConverter.hpp>
++// Forward declaration of `TabBarsState` to properly resolve imports.
++namespace NitroUINavigation { class TabBarsState; }
++
++namespace margelo::nitro {
++
++  template <>
++  struct JSIConverter<::NitroUINavigation::TabBarsState> {
++    static ::NitroUINavigation::TabBarsState fromJSI(jsi::Runtime& runtime, const jsi::Value& value);
++    static jsi::Value toJSI(jsi::Runtime& runtime, const ::NitroUINavigation::TabBarsState& value);
 +    static bool canConvert(jsi::Runtime& runtime, const jsi::Value& value);
 +  };
 +
@@ -8947,10 +9809,10 @@ index 0000000000000000000000000000000000000000..14a81db30d6456cb2e0028603b7748f1
 +  }
 +}
 diff --git a/nitrogen/generated/apple/swift/HybridNavigationScreenSpec.swift b/nitrogen/generated/apple/swift/HybridNavigationScreenSpec.swift
-index c2e97a40e4d13761a46fae99cd33636673a23e15..f7592fd3f503a6869da493cfa135a608e5dae820 100644
+index c2e97a40e4d13761a46fae99cd33636673a23e15..bf20c8550c84a5405a237d313fd0e422c402f65d 100644
 --- a/nitrogen/generated/apple/swift/HybridNavigationScreenSpec.swift
 +++ b/nitrogen/generated/apple/swift/HybridNavigationScreenSpec.swift
-@@ -18,17 +18,38 @@ public protocol HybridNavigationScreenSpec_protocol: HybridNavigationScreenSpec_
+@@ -18,17 +18,40 @@ public protocol HybridNavigationScreenSpec_protocol: HybridNavigationScreenSpec_
    var headerShown: Bool { get set }
    var presentation: ScreenPresentation { get set }
    var onAndroidBackPress: (any Callback<(), Void>)? { get set }
@@ -8967,6 +9829,8 @@ index c2e97a40e4d13761a46fae99cd33636673a23e15..f7592fd3f503a6869da493cfa135a608
    var tabBarImage: TabBarImage? { get set }
    var tabBarSFSymbol: String? { get set }
    var tabBarBadge: String? { get set }
++  var tabBarHidden: Bool? { get set }
++  var tabAccessory: Bool { get set }
 +  var statusBarStyle: StatusBarStyle? { get set }
 +  var statusBarHidden: Bool? { get set }
 +  var statusBarAnimation: StatusBarAnimation? { get set }
@@ -8989,20 +9853,21 @@ index c2e97a40e4d13761a46fae99cd33636673a23e15..f7592fd3f503a6869da493cfa135a608
  
    // Methods
  
-@@ -37,7 +58,10 @@ public protocol HybridNavigationScreenSpec_protocol: HybridNavigationScreenSpec_
+@@ -37,7 +60,11 @@ public protocol HybridNavigationScreenSpec_protocol: HybridNavigationScreenSpec_
  
  
    // Static Methods
 -
 +  static func barItemsState() throws -> BarItemsState
 +  static func systemBarsState() throws -> SystemBarsState
++  static func tabBarsState() throws -> TabBarsState
 +  static func sheetState() throws -> SheetState
 +  static func headerSearchState() throws -> HeaderSearchState
  }
  
  public extension HybridNavigationScreenSpec_protocol {
 diff --git a/nitrogen/generated/apple/swift/HybridNavigationScreenSpec_cxx.swift b/nitrogen/generated/apple/swift/HybridNavigationScreenSpec_cxx.swift
-index 1b21520dc0b39f7f1023052eedfb82fbe291c693..8148c8c6a28a6a2d59a8b7e9866afb6e3489ea8b 100644
+index 1b21520dc0b39f7f1023052eedfb82fbe291c693..7de4282322e0b668215e712c6ed897f893d75013 100644
 --- a/nitrogen/generated/apple/swift/HybridNavigationScreenSpec_cxx.swift
 +++ b/nitrogen/generated/apple/swift/HybridNavigationScreenSpec_cxx.swift
 @@ -8,6 +8,7 @@ internal import NitroModules
@@ -9081,10 +9946,28 @@ index 1b21520dc0b39f7f1023052eedfb82fbe291c693..8148c8c6a28a6a2d59a8b7e9866afb6e
    public final func getSharedElementId() -> String? {
      let value = __implementation.sharedElementId
      return value
-@@ -229,6 +284,42 @@ public final class HybridNavigationScreenSpec_cxx: HybridViewSpec_cxx {
+@@ -229,6 +284,60 @@ public final class HybridNavigationScreenSpec_cxx: HybridViewSpec_cxx {
      __implementation.tabBarBadge = tabBarBadge
    }
  
++  public final func getTabBarHidden() -> Bool? {
++    let value = __implementation.tabBarHidden
++    return value
++  }
++
++  public final func setTabBarHidden(tabBarHidden: Bool?) -> Void {
++    __implementation.tabBarHidden = tabBarHidden
++  }
++
++  public final func getTabAccessory() -> Bool {
++    let value = __implementation.tabAccessory
++    return value
++  }
++
++  public final func setTabAccessory(tabAccessory: Bool) -> Void {
++    __implementation.tabAccessory = tabAccessory
++  }
++
 +  public final func getStatusBarStyle() -> StatusBarStyle? {
 +    let value = __implementation.statusBarStyle
 +    return value
@@ -9124,7 +10007,7 @@ index 1b21520dc0b39f7f1023052eedfb82fbe291c693..8148c8c6a28a6a2d59a8b7e9866afb6e
    public final func getSheetAllowedDetents() -> [Double]? {
      let value = __implementation.sheetAllowedDetents
      return value
-@@ -265,6 +356,105 @@ public final class HybridNavigationScreenSpec_cxx: HybridViewSpec_cxx {
+@@ -265,6 +374,105 @@ public final class HybridNavigationScreenSpec_cxx: HybridViewSpec_cxx {
      __implementation.sheetCornerRadius = sheetCornerRadius
    }
  
@@ -9230,7 +10113,7 @@ index 1b21520dc0b39f7f1023052eedfb82fbe291c693..8148c8c6a28a6a2d59a8b7e9866afb6e
    // Methods
  
    // Constructor
-@@ -277,4 +467,54 @@ public final class HybridNavigationScreenSpec_cxx: HybridViewSpec_cxx {
+@@ -277,4 +485,66 @@ public final class HybridNavigationScreenSpec_cxx: HybridViewSpec_cxx {
        return bridge.Result_void_.withError(error.toCpp())
      }
    }
@@ -9252,6 +10135,18 @@ index 1b21520dc0b39f7f1023052eedfb82fbe291c693..8148c8c6a28a6a2d59a8b7e9866afb6e
 +  public class func systemBarsState(__onResult: UnsafeRawPointer) -> bridge.Result_void {
 +    do {
 +      let value = try HybridNavigationScreen.systemBarsState()
++      withUnsafePointer(to: value) { pointer in
++        margelo.nitro.SwiftResultConsumer.consume(__onResult, UnsafeRawPointer(pointer))
++      }
++      return bridge.Result_void.withValue()
++    } catch {
++      return bridge.Result_void.withError(error.toCpp())
++    }
++  }
++
++  public class func tabBarsState(__onResult: UnsafeRawPointer) -> bridge.Result_void {
++    do {
++      let value = try HybridNavigationScreen.tabBarsState()
 +      withUnsafePointer(to: value) { pointer in
 +        margelo.nitro.SwiftResultConsumer.consume(__onResult, UnsafeRawPointer(pointer))
 +      }
@@ -9677,6 +10572,82 @@ index 0000000000000000000000000000000000000000..3e0486c431370b5dec0d16372c7bf4c0
 +    return self.landscape
 +  }
 +}
+diff --git a/nitrogen/generated/apple/swift/TabBarsState.swift b/nitrogen/generated/apple/swift/TabBarsState.swift
+new file mode 100644
+index 0000000000000000000000000000000000000000..ece5cb60d33c26c5b86456cbab1f5dd0dc22bd12
+--- /dev/null
++++ b/nitrogen/generated/apple/swift/TabBarsState.swift
+@@ -0,0 +1,70 @@
++///
++/// TabBarsState.swift
++/// This file was generated by nitrogen. DO NOT MODIFY THIS FILE.
++/// https://github.com/margelo/nitro
++/// Copyright © Marc Rousavy @ Margelo
++///
++
++internal import NitroModules
++internal import CxxStdlib
++
++@_expose(Cxx)
++public struct TabBarsState: Equatable, Hashable, Sendable {
++  public let tabBarShown: Bool
++  public let tabBarTop: Double
++  public let tabBarBottom: Double
++  public let accessoryShown: Bool
++  public let accessoryTop: Double
++  public let accessoryBottom: Double
++  public let windowHeight: Double
++
++  public init(tabBarShown: Bool, tabBarTop: Double, tabBarBottom: Double, accessoryShown: Bool, accessoryTop: Double, accessoryBottom: Double, windowHeight: Double) {
++    self.tabBarShown = tabBarShown
++    self.tabBarTop = tabBarTop
++    self.tabBarBottom = tabBarBottom
++    self.accessoryShown = accessoryShown
++    self.accessoryTop = accessoryTop
++    self.accessoryBottom = accessoryBottom
++    self.windowHeight = windowHeight
++  }
++
++  @_spi(NitroCxx)
++  public static func init_cxx(_ tabBarShown: Bool, _ tabBarTop: Double, _ tabBarBottom: Double, _ accessoryShown: Bool, _ accessoryTop: Double, _ accessoryBottom: Double, _ windowHeight: Double) -> Self {
++    return Self(tabBarShown: tabBarShown, tabBarTop: tabBarTop, tabBarBottom: tabBarBottom, accessoryShown: accessoryShown, accessoryTop: accessoryTop, accessoryBottom: accessoryBottom, windowHeight: windowHeight)
++  }
++
++  @_spi(NitroCxx)
++  public borrowing func getTabBarShown_cxx() -> Bool {
++    return self.tabBarShown
++  }
++
++  @_spi(NitroCxx)
++  public borrowing func getTabBarTop_cxx() -> Double {
++    return self.tabBarTop
++  }
++
++  @_spi(NitroCxx)
++  public borrowing func getTabBarBottom_cxx() -> Double {
++    return self.tabBarBottom
++  }
++
++  @_spi(NitroCxx)
++  public borrowing func getAccessoryShown_cxx() -> Bool {
++    return self.accessoryShown
++  }
++
++  @_spi(NitroCxx)
++  public borrowing func getAccessoryTop_cxx() -> Double {
++    return self.accessoryTop
++  }
++
++  @_spi(NitroCxx)
++  public borrowing func getAccessoryBottom_cxx() -> Double {
++    return self.accessoryBottom
++  }
++
++  @_spi(NitroCxx)
++  public borrowing func getWindowHeight_cxx() -> Double {
++    return self.windowHeight
++  }
++}
 diff --git a/nitrogen/generated/hybrid-classes.json b/nitrogen/generated/hybrid-classes.json
 index c9dc3c6f830769b7bb7fdc7d7449736336299a52..e71710833dd0747abbde918573be4ed973eaa46a 100644
 --- a/nitrogen/generated/hybrid-classes.json
@@ -9772,10 +10743,10 @@ index 0000000000000000000000000000000000000000..881c853be38560192cfdc038d8d49a90
 +  placement: (item, placement) => { item.placement = placement },
 +})
 diff --git a/src/NativeScreenHost.ts b/src/NativeScreenHost.ts
-index bfc34cec265e52fca63765d7d64ede23c871f290..50ba3515e152f44446f0d7e0818b18445c54e947 100644
+index bfc34cec265e52fca63765d7d64ede23c871f290..915da4824c583ee92ee84dab2661b18f096c788d 100644
 --- a/src/NativeScreenHost.ts
 +++ b/src/NativeScreenHost.ts
-@@ -1,20 +1,45 @@
+@@ -1,20 +1,47 @@
  import { processColor, registerView, viewPropsSetters, type ColorValue, type SharedViewProps } from 'nitro-ui-renderer'
 -import type { NavigationScreen, ScreenPresentation, TabBarImage } from './specs/NavigationScreen.nitro'
 +import type {
@@ -9815,6 +10786,8 @@ index bfc34cec265e52fca63765d7d64ede23c871f290..50ba3515e152f44446f0d7e0818b1844
    tabBarBadge: string | undefined
 +  statusBarStyle: StatusBarStyle | undefined
 +  statusBarHidden: boolean | undefined
++  tabBarHidden?: boolean | undefined
++  tabAccessory?: boolean
 +  statusBarAnimation: StatusBarAnimation | undefined
 +  orientation: ScreenOrientation | undefined
 +  headerRightBarItems: BarItem[] | undefined
@@ -9822,7 +10795,7 @@ index bfc34cec265e52fca63765d7d64ede23c871f290..50ba3515e152f44446f0d7e0818b1844
  }
  
  declare module 'nitro-ui-renderer' {
-@@ -27,13 +52,29 @@ export const NativeScreenHost = registerView('NavigationScreen', (props) => prop
+@@ -27,13 +54,31 @@ export const NativeScreenHost = registerView('NavigationScreen', (props) => prop
    ...viewPropsSetters,
    headerShown: (screen, shown) => { screen.headerShown = shown },
    presentation: (screen, presentation) => { screen.presentation = presentation },
@@ -9830,6 +10803,8 @@ index bfc34cec265e52fca63765d7d64ede23c871f290..50ba3515e152f44446f0d7e0818b1844
    title: (screen, title) => { screen.title = title },
 +  statusBarStyle: (screen, style) => { screen.statusBarStyle = style },
 +  statusBarHidden: (screen, hidden) => { screen.statusBarHidden = hidden },
++  tabBarHidden: (screen, hidden) => { screen.tabBarHidden = hidden },
++  tabAccessory: (screen, accessory) => { screen.tabAccessory = accessory ?? false },
 +  statusBarAnimation: (screen, animation) => { screen.statusBarAnimation = animation },
 +  orientation: (screen, orientation) => { screen.orientation = orientation },
 +  headerRightBarItems: (screen, items) => { screen.headerRightBarItems = items },
@@ -9877,7 +10852,7 @@ index b3b4fd3e3c455c7dee227a577ced34f34f687469..270afbbcda73da3ea0d6458146d61e27
 +  barBackgroundColor: (tabs, color) => { tabs.barBackgroundColor = color === undefined ? undefined : processColor(color) },
  })
 diff --git a/src/StackNavigationOptions.ts b/src/StackNavigationOptions.ts
-index 79c7b9cf38d37e837e54cda58ee7bfab764c7d8b..34d27b32ad106247fe0fdf7730f75dbf8f165ed3 100644
+index 79c7b9cf38d37e837e54cda58ee7bfab764c7d8b..36f1ad2e9b84ac896717c90f76d5d5b87bcf189f 100644
 --- a/src/StackNavigationOptions.ts
 +++ b/src/StackNavigationOptions.ts
 @@ -1,6 +1,15 @@
@@ -9933,7 +10908,7 @@ index 79c7b9cf38d37e837e54cda58ee7bfab764c7d8b..34d27b32ad106247fe0fdf7730f75dbf
    /** `card` pushes the screen onto the stack. `modal` shows it as a sheet over the screens below: a page sheet on iOS and a bottom sheet on Android. Defaults to `card`. */
    presentation?: ScreenPresentation
    /** The ID of the {@link SharedElement} on both screens for the transition into and out of this screen. Available on iOS 18+ and Android. */
-@@ -28,4 +65,40 @@ export interface StackNavigationOptions {
+@@ -28,4 +65,42 @@ export interface StackNavigationOptions {
    sheetGrabberVisible?: boolean
    /** The corner radius of a `modal` sheet's top corners. Defaults to the platform's own. */
    sheetCornerRadius?: number
@@ -9959,6 +10934,8 @@ index 79c7b9cf38d37e837e54cda58ee7bfab764c7d8b..34d27b32ad106247fe0fdf7730f75dbf
 +  statusBarStyle?: StatusBarStyle
 +  /** Whether the status bar is hidden while the screen is visible. */
 +  statusBarHidden?: boolean
++  /** Whether the enclosing tab bar, with its accessory, hides while this screen is the visible one. */
++  tabBarHidden?: boolean
 +  /** How the status bar animates when the screen shows or hides it. iOS only. Defaults to `fade`. */
 +  statusBarAnimation?: StatusBarAnimation
 +  /**
@@ -9975,7 +10952,7 @@ index 79c7b9cf38d37e837e54cda58ee7bfab764c7d8b..34d27b32ad106247fe0fdf7730f75dbf
 +  tintColor?: ColorValue
  }
 diff --git a/src/StackScreen.tsx b/src/StackScreen.tsx
-index b645789f3f12e4e4c5ec070b6e9013dc6f855643..75d9fe2d18d27854ad9456719ef5698f81c2f804 100644
+index b645789f3f12e4e4c5ec070b6e9013dc6f855643..4aea61b5c788598a670982363b6b9e4e8d4d1a74 100644
 --- a/src/StackScreen.tsx
 +++ b/src/StackScreen.tsx
 @@ -1,16 +1,36 @@
@@ -10016,7 +10993,7 @@ index b645789f3f12e4e4c5ec070b6e9013dc6f855643..75d9fe2d18d27854ad9456719ef5698f
    onAndroidBackPress,
    androidBackTransition,
    sharedElementId,
-@@ -18,15 +38,49 @@ export function StackScreen({
+@@ -18,15 +38,53 @@ export function StackScreen({
    sheetInitialDetentIndex,
    sheetGrabberVisible,
    sheetCornerRadius,
@@ -10036,6 +11013,8 @@ index b645789f3f12e4e4c5ec070b6e9013dc6f855643..75d9fe2d18d27854ad9456719ef5698f
 +  headerTitle,
 +  statusBarStyle,
 +  statusBarHidden,
++  tabBarHidden,
++  tabAccessory,
 +  statusBarAnimation,
 +  orientation,
 +  headerRightBarItems,
@@ -10051,6 +11030,8 @@ index b645789f3f12e4e4c5ec070b6e9013dc6f855643..75d9fe2d18d27854ad9456719ef5698f
 +  headerTitle?: ReactNode
 +  statusBarStyle?: StatusBarStyle
 +  statusBarHidden?: boolean
++  tabBarHidden?: boolean
++  tabAccessory?: boolean
 +  statusBarAnimation?: StatusBarAnimation
 +  orientation?: ScreenOrientation
    title: string
@@ -10066,7 +11047,7 @@ index b645789f3f12e4e4c5ec070b6e9013dc6f855643..75d9fe2d18d27854ad9456719ef5698f
    onAndroidBackPress?: () => void
    androidBackTransition?: AndroidBackTransition
    sharedElementId: string | undefined
-@@ -34,6 +88,14 @@ export function StackScreen({
+@@ -34,6 +92,14 @@ export function StackScreen({
    sheetInitialDetentIndex: number | undefined
    sheetGrabberVisible: boolean | undefined
    sheetCornerRadius: number | undefined
@@ -10081,7 +11062,7 @@ index b645789f3f12e4e4c5ec070b6e9013dc6f855643..75d9fe2d18d27854ad9456719ef5698f
    tabBarImage: TabBarImage | undefined
    tabBarSFSymbol: string | undefined
    tabBarBadge: string | undefined
-@@ -45,6 +107,31 @@ export function StackScreen({
+@@ -45,6 +111,31 @@ export function StackScreen({
      screen.onAndroidBackPress = onAndroidBackPress
      return () => { screen.onAndroidBackPress = undefined }
    }, [screen, onAndroidBackPress])
@@ -10113,7 +11094,7 @@ index b645789f3f12e4e4c5ec070b6e9013dc6f855643..75d9fe2d18d27854ad9456719ef5698f
    useLayoutEffect(() => {
      if (androidBackTransition === undefined) return
      screen.androidBackTransition = androidBackTransition
-@@ -57,17 +144,37 @@ export function StackScreen({
+@@ -57,17 +148,39 @@ export function StackScreen({
          title={title}
          headerShown={headerShown}
          headerTintColor={headerTintColor}
@@ -10138,6 +11119,8 @@ index b645789f3f12e4e4c5ec070b6e9013dc6f855643..75d9fe2d18d27854ad9456719ef5698f
          tabBarBadge={tabBarBadge}
 +        statusBarStyle={statusBarStyle}
 +        statusBarHidden={statusBarHidden}
++        tabBarHidden={tabBarHidden}
++        tabAccessory={tabAccessory}
 +        statusBarAnimation={statusBarAnimation}
 +        orientation={orientation}
 +        headerRightBarItems={headerRightBarItems}
@@ -10173,22 +11156,48 @@ index 7c7203e9ae22fbbaaddebea7a838c5ac0c4e82c9..2d0e2353c21dfa667a77e9496b939ab1
    lazy?: boolean
  }
 diff --git a/src/createBottomTabNavigator.tsx b/src/createBottomTabNavigator.tsx
-index ea6b201786e676361f5487b98fa5b15f3289ccb3..e0ef50180c2381a22633fcd20226eaf60c687129 100644
+index ea6b201786e676361f5487b98fa5b15f3289ccb3..f5e167ea969d014c257ae6a083345d7ad938861e 100644
 --- a/src/createBottomTabNavigator.tsx
 +++ b/src/createBottomTabNavigator.tsx
-@@ -74,7 +74,9 @@ function BottomTabNavigator(props: NavigatorProps) {
+@@ -6,7 +6,7 @@ import {
+   type TypedNavigator,
+ } from '@react-navigation/core'
+ import { TabActions, TabRouter, type TabActionHelpers, type TabNavigationState, type TabRouterOptions } from '@react-navigation/routers'
+-import { useLayoutEffect, useState } from 'react'
++import { useLayoutEffect, useState, type ReactNode } from 'react'
+ import { useRootContext } from 'nitro-ui-renderer'
+ import { NativeTabsHost } from './NativeTabsHost'
+ import { StackScreen } from './StackScreen'
+@@ -18,7 +18,10 @@ import type { TabNavigationProp } from './TabNavigationProp'
+ type NavigatorProps = DefaultNavigatorOptions<
+   ParamListBase, undefined, TabNavigationState<ParamListBase>,
+   TabNavigationOptions, {}, TabNavigationProp<ParamListBase>
+-> & TabRouterOptions
++> & TabRouterOptions & {
++  /** Shown above the tab bar on every tab: `UITabBarController.bottomAccessory` on iOS 26 and later, a bar above the tab bar before it, and a bar above the bottom navigation on Android. */
++  accessory?: ReactNode
++}
+ 
+ function BottomTabNavigator(props: NavigatorProps) {
+   const { state, navigation, descriptors, render } = useNavigationBuilder<
+@@ -74,7 +77,14 @@ function BottomTabNavigator(props: NavigatorProps) {
        </StackScreen>
      )
    })
 -  const content = <NativeTabsHost tabs={tabs} selectedIndex={state.index} layout={{ flex: 1 }}>{screens}</NativeTabsHost>
 +  // The bar's colors are the bar's, not a tab's; the focused tab's options decide them.
 +  const barOptions = descriptors[focusedRoute.key]?.options
-+  const content = <NativeTabsHost tabs={tabs} selectedIndex={state.index} tintColor={barOptions?.tabBarActiveTintColor} barBackgroundColor={barOptions?.tabBarBackgroundColor} layout={{ flex: 1 }}>{screens}</NativeTabsHost>
++  const accessory = props.accessory == null ? null : (
++    <StackScreen key="tab-accessory" tabAccessory title="" contentBackgroundColor="transparent" headerShown={false} headerTintColor={undefined} presentation="card" sharedElementId={undefined} sheetAllowedDetents={undefined} sheetInitialDetentIndex={undefined} sheetGrabberVisible={undefined} sheetCornerRadius={undefined} tabBarImage={undefined} tabBarSFSymbol={undefined} tabBarBadge={undefined}>
++      {props.accessory}
++    </StackScreen>
++  )
++  const content = <NativeTabsHost tabs={tabs} selectedIndex={state.index} tintColor={barOptions?.tabBarActiveTintColor} barBackgroundColor={barOptions?.tabBarBackgroundColor} layout={{ flex: 1 }}>{screens}{accessory}</NativeTabsHost>
    return render(content)
  }
  
 diff --git a/src/createStackNavigator.tsx b/src/createStackNavigator.tsx
-index af85a3259746e4daf4203f4604b1dd98328448df..3359cd62ed42df408c90b16870397c26267204fe 100644
+index af85a3259746e4daf4203f4604b1dd98328448df..1fde47607bb5b771378b67f1393e537c7b090309 100644
 --- a/src/createStackNavigator.tsx
 +++ b/src/createStackNavigator.tsx
 @@ -1,6 +1,9 @@
@@ -10235,7 +11244,7 @@ index af85a3259746e4daf4203f4604b1dd98328448df..3359cd62ed42df408c90b16870397c26
      const headerShown = descriptor.options.headerShown ?? true
      const presentation = descriptor.options.presentation ?? 'card'
      const { sheetAllowedDetents, sheetGrabberVisible, sheetCornerRadius } = descriptor.options
-@@ -53,32 +75,75 @@ function StackNavigator(props: NavigatorProps) {
+@@ -53,32 +75,76 @@ function StackNavigator(props: NavigatorProps) {
      const sheetInitialDetentIndex = descriptor.options.sheetInitialDetentIndex === 'last' ? -1 : descriptor.options.sheetInitialDetentIndex
      const element = descriptor.render()
      const androidBackTransition = descriptor.options.androidBackTransition ?? defaultBackTransition
@@ -10294,6 +11303,7 @@ index af85a3259746e4daf4203f4604b1dd98328448df..3359cd62ed42df408c90b16870397c26
 +        headerTitle={typeof headerTitle === 'function' ? headerTitle({ ...itemProps, children: title }) : undefined}
 +        statusBarStyle={descriptor.options.statusBarStyle}
 +        statusBarHidden={descriptor.options.statusBarHidden}
++        tabBarHidden={descriptor.options.tabBarHidden}
 +        statusBarAnimation={descriptor.options.statusBarAnimation}
 +        orientation={descriptor.options.orientation}
 +        headerRightBarItems={descriptor.options.headerRightBarItems}
@@ -10315,7 +11325,7 @@ index af85a3259746e4daf4203f4604b1dd98328448df..3359cd62ed42df408c90b16870397c26
    ParamList: ParamList
    NavigatorID: undefined
 diff --git a/src/index.ts b/src/index.ts
-index 7172c64a884fa4a2a4fc9e09fa18da6716f00a50..4b0e81346a0b09a9cf02b2e9563c17c53974f0c2 100644
+index 7172c64a884fa4a2a4fc9e09fa18da6716f00a50..f969087f3dd88f92f1cb507ba0cd093b2632c52d 100644
 --- a/src/index.ts
 +++ b/src/index.ts
 @@ -1,4 +1,4 @@
@@ -10347,7 +11357,7 @@ index 7172c64a884fa4a2a4fc9e09fa18da6716f00a50..4b0e81346a0b09a9cf02b2e9563c17c5
 +  SystemBarsState,
 +  TabBarImage,
 +} from './specs/NavigationScreen.nitro'
-+export { barItemsState, headerSearchState, sheetState, systemBarsState } from './systemBarsState'
++export { barItemsState, headerSearchState, sheetState, systemBarsState, tabBarsState } from './systemBarsState'
  export type { SplitBehavior, SplitDisplayMode } from './specs/NavigationSplit.nitro'
  export type { TabBarIcon, TabBarSymbol, TabNavigationOptions } from './TabNavigationOptions'
  export type { TabNavigationProp } from './TabNavigationProp'
@@ -10380,10 +11390,10 @@ index 0000000000000000000000000000000000000000..001f63e09731c60b807c3bb62df2777d
 +  placement: HeaderItemPlacement
 +}
 diff --git a/src/specs/NavigationScreen.nitro.ts b/src/specs/NavigationScreen.nitro.ts
-index a159b886476e7025df44a3a4501dd12d22fc0fbb..d4a50ad1695db089032f7b8b14e78b24414a369e 100644
+index a159b886476e7025df44a3a4501dd12d22fc0fbb..ce7af6c603a4e937f3470c5a5d39499c1b19ff19 100644
 --- a/src/specs/NavigationScreen.nitro.ts
 +++ b/src/specs/NavigationScreen.nitro.ts
-@@ -10,6 +10,102 @@ export type TabBarImage = Image | ImageLoader
+@@ -10,6 +10,118 @@ export type TabBarImage = Image | ImageLoader
  /** How a stack shows a screen: pushed onto it, or presented as a sheet over the screens below. */
  export type ScreenPresentation = 'card' | 'modal'
  
@@ -10449,6 +11459,22 @@ index a159b886476e7025df44a3a4501dd12d22fc0fbb..d4a50ad1695db089032f7b8b14e78b24
 +  toolbar: string[]
 +}
 +
++/** Where the shown tab bar and its accessory sit, in window points, for tests. */
++export interface TabBarsState {
++  /** Whether a tab bar shows in the window. */
++  tabBarShown: boolean
++  /** The tab bar's top and bottom edges. */
++  tabBarTop: number
++  tabBarBottom: number
++  /** Whether the tab bar's accessory shows. */
++  accessoryShown: boolean
++  /** The accessory's top and bottom edges. */
++  accessoryTop: number
++  accessoryBottom: number
++  /** The window's height. */
++  windowHeight: number
++}
++
 +/** What the topmost open sheet shows, for tests. */
 +export interface SheetState {
 +  /** Whether a sheet is open. */
@@ -10486,7 +11512,7 @@ index a159b886476e7025df44a3a4501dd12d22fc0fbb..d4a50ad1695db089032f7b8b14e78b24
  /** A React host view whose native placement is managed by the stack controller. */
  @Android({
    language: 'kotlin',
-@@ -29,12 +125,27 @@ export declare class NavigationScreen extends View {
+@@ -29,12 +141,27 @@ export declare class NavigationScreen extends View {
    presentation: ScreenPresentation
    /** Called instead of the default stack action when Android delivers system Back to this screen. */
    onAndroidBackPress?: () => void
@@ -10514,10 +11540,14 @@ index a159b886476e7025df44a3a4501dd12d22fc0fbb..d4a50ad1695db089032f7b8b14e78b24
    /** Identifies the view pair used when entering and leaving this screen. */
    sharedElementId: string | undefined
    /** The native tab bar image. */
-@@ -43,6 +154,14 @@ export declare class NavigationScreen extends View {
+@@ -43,6 +170,18 @@ export declare class NavigationScreen extends View {
    tabBarSFSymbol: string | undefined
    /** Text shown in a badge on the native tab bar icon. */
    tabBarBadge: string | undefined
++  /** Whether the tab bar, and the accessory above it, hide while this screen is the visible one in its tabs. */
++  tabBarHidden: boolean | undefined
++  /** Whether this screen is its tab navigator's accessory, shown above the tab bar instead of as a tab. */
++  tabAccessory: boolean
 +  /** The status bar content while this screen is the visible one. Defaults to the system's. */
 +  statusBarStyle: StatusBarStyle | undefined
 +  /** Whether the status bar is hidden while this screen is the visible one. */
@@ -10529,7 +11559,7 @@ index a159b886476e7025df44a3a4501dd12d22fc0fbb..d4a50ad1695db089032f7b8b14e78b24
    /** Heights a modal sheet can rest at, as fractions of the screen height, from lowest to highest. Android allows at most 3. */
    sheetAllowedDetents: number[] | undefined
    /** The height a modal sheet opens at: an index into {@linkcode sheetAllowedDetents}, or -1 for the highest. */
-@@ -51,4 +170,34 @@ export declare class NavigationScreen extends View {
+@@ -51,4 +190,36 @@ export declare class NavigationScreen extends View {
    sheetGrabberVisible: boolean | undefined
    /** The corner radius of a modal sheet's top corners. */
    sheetCornerRadius: number | undefined
@@ -10559,6 +11589,8 @@ index a159b886476e7025df44a3a4501dd12d22fc0fbb..d4a50ad1695db089032f7b8b14e78b24
 +  static barItemsState(): BarItemsState
 +  /** The status bar and orientation the system shows now. */
 +  static systemBarsState(): SystemBarsState
++  /** Where the shown tab bar and its accessory sit. */
++  static tabBarsState(): TabBarsState
 +  /** The topmost open sheet's height and background interaction. */
 +  static sheetState(): SheetState
 +  /** The visible screen's search bar. */
@@ -10581,17 +11613,23 @@ index a3adc1bc2f19fe2048e1f9ddde9dd7d4f1b1e9c1..d33970caa7f074da9d7c3c19cc87a148
    /** Observes the index of a tab the user selects in the native tab bar. */
 diff --git a/src/systemBarsState.ts b/src/systemBarsState.ts
 new file mode 100644
-index 0000000000000000000000000000000000000000..34ffc5e0fa9bd5baa24ef645b90a3b48672d8c25
+index 0000000000000000000000000000000000000000..d733c5cb86c67586fb3651625b83b83f17fd0bc2
 --- /dev/null
 +++ b/src/systemBarsState.ts
-@@ -0,0 +1,27 @@
+@@ -0,0 +1,33 @@
 +import {
 +  NavigationScreen,
 +  type BarItemsState,
 +  type HeaderSearchState,
 +  type SheetState,
 +  type SystemBarsState,
++  type TabBarsState,
 +} from './specs/NavigationScreen.nitro'
++
++/** Where the shown tab bar and its accessory sit, in window points. */
++export function tabBarsState(): TabBarsState {
++  return NavigationScreen.tabBarsState()
++}
 +
 +/** The status bar and orientation the system shows now, whichever screen set them. */
 +export function systemBarsState(): SystemBarsState {

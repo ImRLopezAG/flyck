@@ -1,4 +1,4 @@
-import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, test } from "vite-plus/test";
@@ -47,5 +47,56 @@ describe("slot route trees", () => {
     await createRouteGenerator(root, defaultOptions).run();
     expect(existsSync(join(root, cache, "index.js"))).toBe(true);
     expect(read(`${cache}/index.js`)).toContain("export const slots = [\n];");
+  });
+});
+
+describe("a tabs layout's accessory", () => {
+  // Moves the fixture's @player slot under a `_tabs` layout that shows it above its tab bar.
+  const tabs = (options: string) => {
+    mkdirSync(join(root, "src/routes/_tabs"), { recursive: true });
+    writeFileSync(
+      join(root, "src/routes/_tabs/home.tsx"),
+      'import { createFileRoute } from "nitro-router";\nexport const Route = createFileRoute("/_tabs/home")({});\n',
+    );
+    writeFileSync(
+      join(root, "src/routes/_tabs.tsx"),
+      `import { createFileRoute } from "nitro-router";\nexport const Route = createFileRoute("/_tabs")({ ${options} });\n`,
+    );
+  };
+  const tabsWithPlayer = (options: string) => {
+    tabs(options);
+    renameSync(join(root, "src/routes/@player"), join(root, "src/routes/_tabs/@player"));
+  };
+
+  test("an accessory naming the layout's own slot generates", async () => {
+    tabsWithPlayer('navigator: "tabs", accessory: "player"');
+    await createRouteGenerator(root, defaultOptions).run();
+    expect(read("src/routeTree.gen.ts")).toMatch(/'\/_tabs': \{\s*player: '\/queue'\s*\}/);
+  });
+
+  test("an accessory naming an unknown slot fails generation naming the layout's slots", async () => {
+    tabsWithPlayer('navigator: "tabs", accessory: "sidebar"');
+    await expect(createRouteGenerator(root, defaultOptions).run()).rejects.toThrow(
+      /accessory "sidebar" is not a slot of this layout; its slots are "player"/,
+    );
+  });
+
+  test("a slot of another layout is not this layout's accessory", async () => {
+    tabs('navigator: "tabs", accessory: "player"');
+    await expect(createRouteGenerator(root, defaultOptions).run()).rejects.toThrow(/it has no slots/);
+  });
+
+  test("an accessory on a layout that is not tabs fails generation", async () => {
+    tabsWithPlayer('navigator: "stack", accessory: "player"');
+    await expect(createRouteGenerator(root, defaultOptions).run()).rejects.toThrow(
+      /"accessory" needs navigator: "tabs"/,
+    );
+  });
+
+  test("an accessory that is not a string literal fails generation", async () => {
+    tabsWithPlayer('navigator: "tabs", accessory: ["player"][0]');
+    await expect(createRouteGenerator(root, defaultOptions).run()).rejects.toThrow(
+      /"accessory" must be a string literal/,
+    );
   });
 });

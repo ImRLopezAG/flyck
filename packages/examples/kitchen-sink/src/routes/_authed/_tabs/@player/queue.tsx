@@ -1,0 +1,30 @@
+import { useSuspenseQuery } from "@tanstack/react-query";
+import { createFileRoute, useRouter } from "nitro-router";
+import { Button } from "nitro-router/ui";
+import { Text } from "nitro-ui-renderer";
+import { PlayerBar } from "../../../../PlayerBar";
+import { queueQuery } from "../../../../queryClient";
+
+// Navigating here with `slot: "player"` runs only this slot's loader; the main screen stays put.
+export const Route = createFileRoute("/_authed/_tabs/@player/queue")({
+  screen: { headerShown: false },
+  loader: ({ context }) => context.queryClient.ensureQueryData(queueQuery),
+  component: function Queue() {
+    const { data: tracks } = useSuspenseQuery(queueQuery);
+    const router = useRouter();
+    return (
+      <PlayerBar>
+        <Text
+          layout={{ flex: 1 }}
+          numberOfLines={1}
+        >{`Up next: ${tracks.map((track) => track.title).join(", ")}`}</Text>
+        <Button
+          title="Close"
+          ios={{ variant: "plain" }}
+          android={{ variant: "text" }}
+          onPress={() => router.history.back()}
+        />
+      </PlayerBar>
+    );
+  },
+});
