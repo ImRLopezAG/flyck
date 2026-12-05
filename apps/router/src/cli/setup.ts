@@ -1,6 +1,9 @@
 import type { RouterPluginOptions } from "../plugin/options";
 import { planActivity } from "./activity";
 import { planLinking } from "./linking";
+// links — begin
+import { planShare } from "./share";
+// links — end
 // offline — begin
 import { planNetwork } from "./network";
 // offline — end
@@ -40,5 +43,8 @@ export function runSetup(root: string, options: RouterPluginOptions) {
   written.push(...notifications.written);
   notes.push(...notifications.notes);
   // notifications — end
+  // links — begin
+  written.push(...applySplash(planShare(root).outputs));
+  // links — end
   return { written: [...new Set(written)], notes };
 }

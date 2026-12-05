@@ -314,3 +314,17 @@ declare module "@tanstack/router-core" {
   }
 }
 // auth — end
+
+// links — begin
+declare module "@tanstack/router-core" {
+  export interface UpdatableRouteOptionsExtensions {
+    /**
+     * `false` leaves this route and its children out of deep links, so no custom-scheme or web
+     * link opens them. `{ universal: true }` also accepts web links (universal links and App
+     * Links) and puts the route in `nitro-router links export`. Without it, custom-scheme links
+     * reach the route and web links do not. A child's own setting wins over its layout's.
+     */
+    linking?: import("../linking/routeLinking").RouteLinking;
+  }
+}
+// links — end

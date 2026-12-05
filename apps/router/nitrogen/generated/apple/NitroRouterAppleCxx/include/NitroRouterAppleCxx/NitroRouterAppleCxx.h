@@ -148,6 +148,12 @@ namespace NitroRouter { class HybridRouterTelemetrySpec_cxx; }
 namespace NitroRouter { class HybridRouterThemeSpec_cxx; }
 // Forward declaration of `HybridSecureRandomSpec_cxx` to properly resolve imports.
 namespace NitroRouter { class HybridSecureRandomSpec_cxx; }
+// Forward declaration of `HybridShareSpec_cxx` to properly resolve imports.
+namespace NitroRouter { class HybridShareSpec_cxx; }
+// Forward declaration of `NativeShareResult` to properly resolve imports.
+namespace NitroRouter { class NativeShareResult; }
+// Forward declaration of `NativeShareRequest` to properly resolve imports.
+namespace NitroRouter { class NativeShareRequest; }
 // Forward declaration of `HybridTransfersSpec_cxx` to properly resolve imports.
 namespace NitroRouter { class HybridTransfersSpec_cxx; }
 // Forward declaration of `TransferKind` to properly resolve imports.
@@ -228,6 +234,8 @@ namespace margelo::nitro::nitrorouter { class HybridRouterTelemetrySpecSwift; }
 namespace margelo::nitro::nitrorouter { class HybridRouterThemeSpecSwift; }
 // Forward declaration of `HybridSecureRandomSpecSwift` to properly resolve imports.
 namespace margelo::nitro::nitrorouter { class HybridSecureRandomSpecSwift; }
+// Forward declaration of `HybridShareSpecSwift` to properly resolve imports.
+namespace margelo::nitro::nitrorouter { class HybridShareSpecSwift; }
 // Forward declaration of `HybridTransfersSpecSwift` to properly resolve imports.
 namespace margelo::nitro::nitrorouter { class HybridTransfersSpecSwift; }
 
@@ -562,6 +570,19 @@ namespace margelo::nitro::nitrorouter::swift_bridge {
   }
   std__shared_ptr_margelo__nitro__nitrorouter__HybridSecureRandomSpec_ create_std__shared_ptr_margelo__nitro__nitrorouter__HybridSecureRandomSpec_(void* NON_NULL pointer);
   void* NON_NULL get_std__shared_ptr_margelo__nitro__nitrorouter__HybridSecureRandomSpec_(const std::shared_ptr<HybridObject>& value);
+  using std__shared_ptr_margelo__nitro__nitrorouter__HybridShareSpec_ = std::shared_ptr<margelo::nitro::nitrorouter::HybridShareSpecSwift>;
+  using std__weak_ptr_margelo__nitro__nitrorouter__HybridShareSpec_ = std::weak_ptr<margelo::nitro::nitrorouter::HybridShareSpecSwift>;
+  inline std__weak_ptr_margelo__nitro__nitrorouter__HybridShareSpec_ weakify_std__shared_ptr_margelo__nitro__nitrorouter__HybridShareSpec_(const std__shared_ptr_margelo__nitro__nitrorouter__HybridShareSpec_& value) {
+    return value;
+  }
+  std__shared_ptr_margelo__nitro__nitrorouter__HybridShareSpec_ create_std__shared_ptr_margelo__nitro__nitrorouter__HybridShareSpec_(void* NON_NULL pointer);
+  void* NON_NULL get_std__shared_ptr_margelo__nitro__nitrorouter__HybridShareSpec_(const std::shared_ptr<HybridObject>& value);
+  using Promise___NitroRouter__NativeShareResult = Promise<::NitroRouter::NativeShareResult>;
+  Promise___NitroRouter__NativeShareResult create_Promise___NitroRouter__NativeShareResult();
+  void reject_Promise___NitroRouter__NativeShareResult(const Promise___NitroRouter__NativeShareResult& promise, std::exception_ptr error);
+  void listenRejected_Promise___NitroRouter__NativeShareResult(const Promise___NitroRouter__NativeShareResult& promise, std::function<void(const std::exception_ptr&)> listener);
+  void resolve_Promise___NitroRouter__NativeShareResult(const Promise___NitroRouter__NativeShareResult& promise, const void* NON_NULL value);
+  void listen_Promise___NitroRouter__NativeShareResult(const Promise___NitroRouter__NativeShareResult& promise, std::function<void(const void* NON_NULL)> listener);
   using std__shared_ptr_margelo__nitro__nitrorouter__HybridTransfersSpec_ = std::shared_ptr<margelo::nitro::nitrorouter::HybridTransfersSpecSwift>;
   using std__weak_ptr_margelo__nitro__nitrorouter__HybridTransfersSpec_ = std::weak_ptr<margelo::nitro::nitrorouter::HybridTransfersSpecSwift>;
   inline std__weak_ptr_margelo__nitro__nitrorouter__HybridTransfersSpec_ weakify_std__shared_ptr_margelo__nitro__nitrorouter__HybridTransfersSpec_(const std__shared_ptr_margelo__nitro__nitrorouter__HybridTransfersSpec_& value) {

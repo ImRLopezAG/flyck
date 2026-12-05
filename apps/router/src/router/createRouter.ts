@@ -24,6 +24,9 @@ import {
   takeSourceMarker,
   type IncomingUrl,
 } from "../linking/linking";
+// links — begin
+import { acceptsLink, linkPolicy } from "../linking/routeLinking";
+// links — end
 import { replaySnapshot } from "../restore/replay";
 import {
   navigationStateStore,
@@ -355,7 +358,8 @@ export class Router<
     // A login callback goes to the pending `openAuthSession` and never routes as a screen.
     if (claimAuthCallback(url)) return undefined;
     // auth — end
-    const path = /^\/(?![/\\])/.test(url) ? url : stripPrefix(url, this.linkingPrefixes);
+    const isAppPath = /^\/(?![/\\])/.test(url);
+    const path = isAppPath ? url : stripPrefix(url, this.linkingPrefixes);
     if (path === undefined) return undefined;
     if (this.#linking?.filter !== undefined && !this.#linking.filter(url)) return undefined;
     // `nitro:` is not a special scheme, so its URLs have no origin to compare; compare the parts.
@@ -366,6 +370,10 @@ export class Router<
     if (rewritten !== undefined) target = typeof rewritten === "string" ? new URL(rewritten, APP_ORIGIN) : rewritten;
     // A rewrite cannot send a URL out of the app.
     if (!inApp(target)) return undefined;
+    // links — begin
+    // A URL under a prefix is a deep link, which a route's `linking` can refuse; an app path is not.
+    if (!isAppPath && !acceptsLink(linkPolicy(this.getMatchedRoutes(target.pathname)[0]), url)) return undefined;
+    // links — end
     return `${target.pathname}${target.search}${target.hash}`;
   }
 

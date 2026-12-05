@@ -2,6 +2,10 @@
 import { relative } from "node:path";
 import { parseOptions } from "../plugin/options";
 import { doctorLinking } from "./linking";
+// links — begin
+import { runLinks } from "./links";
+import { doctorShare } from "./share";
+// links — end
 // notifications — begin
 import { doctorNotifications } from "./notifications";
 // notifications — end
@@ -16,7 +20,9 @@ Commands:
            notifications from the nitro-router/plugin/notifications entry.
            Commit the result.
   doctor   Reports where the native files differ from app.json's nitro-router/plugin options.
-  splash   Writes only the native launch layer from app.json's splash option.`;
+  splash   Writes only the native launch layer from app.json's splash option.
+  links    export writes the apple-app-site-association and assetlinks.json files from the route
+           tree; test opens a link on the simulator and the emulator.`;
 
 function report(command: string, root: string, written: readonly string[]) {
   console.log(
@@ -50,6 +56,9 @@ function main(argv: readonly string[]) {
     // notifications — begin
     problems.push(...doctorNotifications(root));
     // notifications — end
+    // links — begin
+    problems.push(...doctorShare(root));
+    // links — end
     console.log(
       problems.length === 0
         ? "nitro-router doctor: the native files match app.json."
@@ -57,6 +66,9 @@ function main(argv: readonly string[]) {
     );
     return problems.length === 0 ? 0 : 1;
   }
+  // links — begin
+  if (command === "links") return runLinks(root, argv.slice(1));
+  // links — end
   console.log(usage);
   return command === undefined || command === "--help" ? 0 : 1;
 }

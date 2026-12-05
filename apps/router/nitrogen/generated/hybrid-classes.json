@@ -507,6 +507,20 @@
         "language": "swift"
       }
     },
+    "Share": {
+      "android": {
+        "implementation": {
+          "className": "HybridShare"
+        },
+        "language": "kotlin"
+      },
+      "apple": {
+        "implementation": {
+          "className": "HybridShare"
+        },
+        "language": "swift"
+      }
+    },
     "Transfers": {
       "android": {
         "implementation": {
