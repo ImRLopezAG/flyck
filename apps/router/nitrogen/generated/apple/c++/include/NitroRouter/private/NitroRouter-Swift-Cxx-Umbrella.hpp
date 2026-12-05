@@ -45,8 +45,8 @@
 #include <NitroRouter/private/AppStateSubscription-Swift.hpp>
 #include <NitroModules/Result.hpp>
 #include <NitroRouter/private/HybridAuthNativeSpec_cxx-Swift.hpp>
-#include <NitroModules/JSIConverter+SwiftOptional.hpp>
 #include <NitroModules/Promise.hpp>
+#include <NitroModules/JSIConverter+SwiftOptional.hpp>
 #include <NitroRouter/private/HybridBackgroundTasksSpec_cxx-Swift.hpp>
 #include <NitroRouter/private/TaskNetwork-Swift.hpp>
 #include <NitroRouter/private/NativeTaskSchedule-Swift.hpp>

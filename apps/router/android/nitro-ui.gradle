@@ -17,5 +17,8 @@ dependencies {
   // auth — begin
   // Custom Tabs for `openAuthSession`.
   implementation "androidx.browser:browser:1.8.0"
+  // auth-adapters — begin
+  implementation "com.squareup.okhttp3:okhttp:4.12.0"
+  // auth-adapters — end
   // auth — end
 }

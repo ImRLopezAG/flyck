@@ -129,6 +129,16 @@ public final class HybridAuthNativeSpec_cxx {
 
   // Methods
 
+  public final func request(url: String, method: String, headers: String, body: String?, __outResult: UnsafeMutableRawPointer) -> bridge.Result_void {
+    do {
+      let value = try __implementation.request(url: url, method: method, headers: headers, body: body)
+      __outResult.initializeMemory(as: margelo.nitro.nitrorouter.swift_bridge.Promise_swift__String.self, repeating: value.toCpp(), count: 1)
+      return bridge.Result_void.withValue()
+    } catch {
+      return bridge.Result_void.withError(error.toCpp())
+    }
+  }
+
   public final func secureGet(key: String, __outResult: UnsafeMutableRawPointer) -> bridge.Result_void {
     do {
       let value = try __implementation.secureGet(key: key)

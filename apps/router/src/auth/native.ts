@@ -90,3 +90,7 @@ export function pkce(): { verifier: string; challenge: string; method: "S256" } 
   const verifier = base64url(crypto.getRandomValues(new Uint8Array(32)));
   return { verifier, challenge: pkceChallenge(verifier), method: "S256" };
 }
+
+/** Internal auth transport, isolated from shared HTTP cookies and caches. */
+export const authRequest = (url: string, method: string, headers: string, body?: string) =>
+  native().request(url, method, headers, body);

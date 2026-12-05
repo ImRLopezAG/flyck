@@ -20,6 +20,16 @@ namespace margelo::nitro::nitrorouter {
 
   // Methods
 
+  Promise<swift::String> HybridAuthNativeSpecSwift::request(const swift::String& url, const swift::String& method, const swift::String& headers, const swift::Optional<swift::String>& body) {
+    auto __result = withCxxResult<Promise<swift::String>>([&](void* __outResult) {
+      return _swiftPart.request(url, method, headers, body, __outResult);
+    });
+    if (__result.hasError()) [[unlikely]] {
+      std::rethrow_exception(__result.error());
+    }
+    return std::move(__result.value());
+  }
+
   Promise<swift::Optional<swift::String>> HybridAuthNativeSpecSwift::secureGet(const swift::String& key) {
     auto __result = withCxxResult<Promise<swift::Optional<swift::String>>>([&](void* __outResult) {
       return _swiftPart.secureGet(key, __outResult);
@@ -72,6 +82,7 @@ namespace margelo::nitro::nitrorouter {
 
   const std::shared_ptr<const HybridClass>& HybridAuthNativeSpecSwift::Class::get() {
     static const auto hybridClass = HybridClass::create<Class>([](HybridClass& clazz) {
+      clazz.registerHybridMethod("request", &HybridAuthNativeSpecSwift::request);
       clazz.registerHybridMethod("secureGet", &HybridAuthNativeSpecSwift::secureGet);
       clazz.registerHybridMethod("secureSet", &HybridAuthNativeSpecSwift::secureSet);
       clazz.registerHybridMethod("secureDelete", &HybridAuthNativeSpecSwift::secureDelete);

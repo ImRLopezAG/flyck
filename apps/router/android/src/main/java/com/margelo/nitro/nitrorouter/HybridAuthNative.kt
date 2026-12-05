@@ -1,5 +1,7 @@
 package com.margelo.nitro.nitrorouter
 
+import okhttp3.MediaType.Companion.toMediaTypeOrNull
+import okhttp3.RequestBody.Companion.toRequestBody
 import android.content.Context
 import android.net.Uri
 import android.os.Handler
@@ -147,6 +149,31 @@ internal object AuthSessions {
 }
 
 class HybridAuthNative : HybridAuthNativeSpec() {
+  private val authHttp = okhttp3.OkHttpClient.Builder()
+    .cookieJar(okhttp3.CookieJar.NO_COOKIES)
+    .cache(null)
+    .followRedirects(false)
+    .followSslRedirects(false)
+    .callTimeout(30, java.util.concurrent.TimeUnit.SECONDS)
+    .build()
+
+  override fun request(url: String, method: String, headers: String, body: String?): Promise<String> = Promise.async {
+    try {
+      val fields = org.json.JSONObject(headers)
+      val builder = okhttp3.Request.Builder().url(url)
+      fields.keys().forEach { name -> builder.header(name, fields.getString(name)) }
+      val contentType = fields.optString("content-type", "application/json").toMediaTypeOrNull()
+      val payload = body?.toRequestBody(contentType)
+      builder.method(method, payload)
+      authHttp.newCall(builder.build()).execute().use { response ->
+        if (response.code in 300..399) throw Exception("Auth request failed.")
+        val responseHeaders = org.json.JSONObject()
+        response.headers.names().forEach { name -> responseHeaders.put(name.lowercase(), response.headers.values(name).joinToString(", ")) }
+        org.json.JSONObject().put("status", response.code).put("headers", responseHeaders).put("body", response.body?.string() ?: "").toString()
+      }
+    } catch (_: Exception) { throw Exception("Auth request failed.") }
+  }
+
   override fun secureGet(key: String): Promise<String?> = Promise.parallel { SecureItems.get(key) }
 
   override fun secureSet(key: String, value: String): Promise<Unit> = Promise.parallel { SecureItems.set(key, value) }

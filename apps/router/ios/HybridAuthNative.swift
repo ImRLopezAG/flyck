@@ -55,10 +55,49 @@ private final class AuthPresentation: NSObject, ASWebAuthenticationPresentationC
   }
 }
 
+private final class AuthHTTPDelegate: NSObject, URLSessionTaskDelegate {
+  func urlSession(_ session: URLSession, task: URLSessionTask, willPerformHTTPRedirection response: HTTPURLResponse, newRequest request: URLRequest, completionHandler: @escaping (URLRequest?) -> Void) {
+    completionHandler(nil)
+  }
+}
+
 final class HybridAuthNative: HybridAuthNativeSpec {
   private let presentation = AuthPresentation()
   /** The running session; the system shows one at a time. */
   private var session: ASWebAuthenticationSession?
+
+  func request(url: String, method: String, headers: String, body: String?) throws -> any Promise<String> {
+    let promise = Promise_swift__String.pending()
+    guard let target = URL(string: url), ["https", "http"].contains(target.scheme ?? "") else {
+      throw RuntimeError("Auth request failed.")
+    }
+    var request = URLRequest(url: target)
+    request.httpMethod = method
+    request.httpBody = body?.data(using: .utf8)
+    request.allHTTPHeaderFields = try JSONSerialization.jsonObject(with: Data(headers.utf8)) as? [String: String]
+    request.httpShouldHandleCookies = false
+    let config = URLSessionConfiguration.ephemeral
+    config.httpCookieStorage = nil
+    config.httpShouldSetCookies = false
+    config.urlCache = nil
+    config.timeoutIntervalForRequest = 30
+    let session = URLSession(configuration: config, delegate: AuthHTTPDelegate(), delegateQueue: nil)
+    session.dataTask(with: request) { data, response, error in
+      defer { session.finishTasksAndInvalidate() }
+      guard error == nil, let response = response as? HTTPURLResponse, !(300..<400).contains(response.statusCode) else {
+        promise.reject(error: RuntimeError("Auth request failed."))
+        return
+      }
+      do {
+        var fields = [String: String]()
+        for (name, value) in response.allHeaderFields { fields[String(describing: name).lowercased()] = String(describing: value) }
+        let envelope: [String: Any] = ["status": response.statusCode, "headers": fields, "body": String(data: data ?? Data(), encoding: .utf8) ?? ""]
+        let encoded = try JSONSerialization.data(withJSONObject: envelope)
+        promise.resolve(result: String(decoding: encoded, as: UTF8.self))
+      } catch { promise.reject(error: RuntimeError("Auth request failed.")) }
+    }.resume()
+    return promise
+  }
 
   func secureGet(key: String) throws -> any Promise<String?> {
     .parallel { try SecureItems.get(key) }

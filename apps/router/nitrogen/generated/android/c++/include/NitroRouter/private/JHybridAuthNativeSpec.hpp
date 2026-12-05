@@ -14,10 +14,10 @@
 #include <NitroRouter/private/JHybridAuthNativeSpecJavaPart.hpp>
 #include <NitroModules/JNIConverter+String.hpp>
 #include <NitroModules/JSIConverter+JString.hpp>
-#include <NitroModules/JNIConverter+Optional.hpp>
-#include <NitroModules/JSIConverter+JOptional.hpp>
 #include <NitroModules/JNIConverter+Promise.hpp>
 #include <NitroModules/JSIConverter+JTypedPromise.hpp>
+#include <NitroModules/JNIConverter+Optional.hpp>
+#include <NitroModules/JSIConverter+JOptional.hpp>
 #include <NitroModules/JNIConverter+Primitives.hpp>
 #include <NitroModules/JSIConverter+JNIPrimitives.hpp>
 #include <NitroRouter/private/JHybridAuthNativeSpec.hpp>
@@ -74,6 +74,7 @@ namespace margelo::nitro::nitrorouter {
 
   public:
     // Methods
+    jni::local_ref<JTypedPromise<jni::local_ref<jni::JString>>> request(const jni::local_ref<jni::JString>& url, const jni::local_ref<jni::JString>& method, const jni::local_ref<jni::JString>& headers, const jni::local_ref<JOptional<jni::JString>>& body);
     jni::local_ref<JTypedPromise<jni::local_ref<JOptional<jni::JString>>>> secureGet(const jni::local_ref<jni::JString>& key);
     jni::local_ref<JTypedPromise<void>> secureSet(const jni::local_ref<jni::JString>& key, const jni::local_ref<jni::JString>& value);
     jni::local_ref<JTypedPromise<void>> secureDelete(const jni::local_ref<jni::JString>& key);

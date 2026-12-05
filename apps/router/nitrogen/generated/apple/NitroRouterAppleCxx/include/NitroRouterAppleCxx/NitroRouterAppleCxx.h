@@ -21,10 +21,10 @@ namespace NitroRouter { class AppStateSubscription; }
 #include <NitroModules/Result.hpp>
 // Forward declaration of `HybridAuthNativeSpec_cxx` to properly resolve imports.
 namespace NitroRouter { class HybridAuthNativeSpec_cxx; }
+#include <NitroModules/Promise.hpp>
 #ifndef SWIFT_SWIFT_H
 namespace swift { template <class T> class Optional; }
 #endif
-#include <NitroModules/Promise.hpp>
 // Forward declaration of `HybridBackgroundTasksSpec_cxx` to properly resolve imports.
 namespace NitroRouter { class HybridBackgroundTasksSpec_cxx; }
 // Forward declaration of `TaskNetwork` to properly resolve imports.
@@ -310,6 +310,12 @@ namespace margelo::nitro::nitrorouter::swift_bridge {
   }
   std__shared_ptr_margelo__nitro__nitrorouter__HybridAuthNativeSpec_ create_std__shared_ptr_margelo__nitro__nitrorouter__HybridAuthNativeSpec_(void* NON_NULL pointer);
   void* NON_NULL get_std__shared_ptr_margelo__nitro__nitrorouter__HybridAuthNativeSpec_(const std::shared_ptr<HybridObject>& value);
+  using Promise_swift__String = Promise<swift::String>;
+  Promise_swift__String create_Promise_swift__String();
+  void reject_Promise_swift__String(const Promise_swift__String& promise, std::exception_ptr error);
+  void listenRejected_Promise_swift__String(const Promise_swift__String& promise, std::function<void(const std::exception_ptr&)> listener);
+  void resolve_Promise_swift__String(const Promise_swift__String& promise, const void* NON_NULL value);
+  void listen_Promise_swift__String(const Promise_swift__String& promise, std::function<void(const void* NON_NULL)> listener);
   using Promise_swift__Optional_swift__String_ = Promise<swift::Optional<swift::String>>;
   Promise_swift__Optional_swift__String_ create_Promise_swift__Optional_swift__String_();
   void reject_Promise_swift__Optional_swift__String_(const Promise_swift__Optional_swift__String_& promise, std::exception_ptr error);
@@ -598,12 +604,6 @@ namespace margelo::nitro::nitrorouter::swift_bridge {
   }
   std__shared_ptr_margelo__nitro__nitrorouter__HybridPurchasesSpec_ create_std__shared_ptr_margelo__nitro__nitrorouter__HybridPurchasesSpec_(void* NON_NULL pointer);
   void* NON_NULL get_std__shared_ptr_margelo__nitro__nitrorouter__HybridPurchasesSpec_(const std::shared_ptr<HybridObject>& value);
-  using Promise_swift__String = Promise<swift::String>;
-  Promise_swift__String create_Promise_swift__String();
-  void reject_Promise_swift__String(const Promise_swift__String& promise, std::exception_ptr error);
-  void listenRejected_Promise_swift__String(const Promise_swift__String& promise, std::function<void(const std::exception_ptr&)> listener);
-  void resolve_Promise_swift__String(const Promise_swift__String& promise, const void* NON_NULL value);
-  void listen_Promise_swift__String(const Promise_swift__String& promise, std::function<void(const void* NON_NULL)> listener);
   using std__shared_ptr_margelo__nitro__nitrorouter__HybridRouterAccessibilitySpec_ = std::shared_ptr<margelo::nitro::nitrorouter::HybridRouterAccessibilitySpecSwift>;
   using std__weak_ptr_margelo__nitro__nitrorouter__HybridRouterAccessibilitySpec_ = std::weak_ptr<margelo::nitro::nitrorouter::HybridRouterAccessibilitySpecSwift>;
   inline std__weak_ptr_margelo__nitro__nitrorouter__HybridRouterAccessibilitySpec_ weakify_std__shared_ptr_margelo__nitro__nitrorouter__HybridRouterAccessibilitySpec_(const std__shared_ptr_margelo__nitro__nitrorouter__HybridRouterAccessibilitySpec_& value) {

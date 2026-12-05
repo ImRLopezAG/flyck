@@ -17,6 +17,8 @@ export * from "#nitro/AuthNative";
 })
 export declare class AuthNative extends HybridObject {
   public constructor();
+  /** Isolated HTTP: no cookie jar, no cache and no redirects. Returns a JSON response envelope. */
+  request(url: string, method: string, headers: string, body: string | undefined): Promise<string>;
   /** The stored value, or undefined when there is none or it can no longer be decrypted. */
   secureGet(key: string): Promise<string | undefined>;
   secureSet(key: string, value: string): Promise<void>;

@@ -8,10 +8,10 @@
 #include <NitroRouter/private/JHybridAuthNativeSpec.hpp>
 #include <NitroModules/JNIConverter+String.hpp>
 #include <NitroModules/JSIConverter+JString.hpp>
-#include <NitroModules/JNIConverter+Optional.hpp>
-#include <NitroModules/JSIConverter+JOptional.hpp>
 #include <NitroModules/JNIConverter+Promise.hpp>
 #include <NitroModules/JSIConverter+JTypedPromise.hpp>
+#include <NitroModules/JNIConverter+Optional.hpp>
+#include <NitroModules/JSIConverter+JOptional.hpp>
 #include <NitroModules/JNIConverter+Primitives.hpp>
 #include <NitroModules/JSIConverter+JNIPrimitives.hpp>
 #include <memory>
@@ -29,6 +29,7 @@ namespace margelo::nitro::nitrorouter {
 
   const std::shared_ptr<const HybridClass>& JHybridAuthNativeSpec::Class::get() {
     static const auto hybridClass = HybridClass::create<Class>([](HybridClass& clazz) {
+      clazz.registerHybridMethod("request", &JHybridAuthNativeSpec::request);
       clazz.registerHybridMethod("secureGet", &JHybridAuthNativeSpec::secureGet);
       clazz.registerHybridMethod("secureSet", &JHybridAuthNativeSpec::secureSet);
       clazz.registerHybridMethod("secureDelete", &JHybridAuthNativeSpec::secureDelete);
@@ -75,6 +76,11 @@ namespace margelo::nitro::nitrorouter {
 
 
   // Methods
+  jni::local_ref<JTypedPromise<jni::local_ref<jni::JString>>> JHybridAuthNativeSpec::request(const jni::local_ref<jni::JString>& url, const jni::local_ref<jni::JString>& method, const jni::local_ref<jni::JString>& headers, const jni::local_ref<JOptional<jni::JString>>& body) {
+    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jni::local_ref<JTypedPromise<jni::local_ref<jni::JString>>>(jni::alias_ref<jni::JString> /* url */, jni::alias_ref<jni::JString> /* method */, jni::alias_ref<jni::JString> /* headers */, jni::alias_ref<JOptional<jni::JString>> /* body */)>("request");
+    auto __result = __method(_javaPart, CxxPart::getClass(), url, method, headers, body);
+    return __result;
+  }
   jni::local_ref<JTypedPromise<jni::local_ref<JOptional<jni::JString>>>> JHybridAuthNativeSpec::secureGet(const jni::local_ref<jni::JString>& key) {
     static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jni::local_ref<JTypedPromise<jni::local_ref<JOptional<jni::JString>>>>(jni::alias_ref<jni::JString> /* key */)>("secureGet");
     auto __result = __method(_javaPart, CxxPart::getClass(), key);

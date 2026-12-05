@@ -57,6 +57,11 @@ export default defineConfig({
       // style — end
       // auth — begin
       "src/auth/index.ts",
+      // auth-adapters — begin
+      "src/auth/workos/index.ts",
+      "src/auth/better-auth/index.ts",
+      "src/auth/oidc/index.ts",
+      // auth-adapters — end
       // auth — end
       // flags — begin
       "src/flags/index.ts",
