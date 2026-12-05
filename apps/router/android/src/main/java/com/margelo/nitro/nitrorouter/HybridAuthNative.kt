@@ -165,7 +165,8 @@ class HybridAuthNative : HybridAuthNativeSpec() {
       val builder = okhttp3.Request.Builder().url(url)
       fields.keys().forEach { name -> builder.header(name, fields.getString(name)) }
       val contentType = fields.optString("content-type", "application/json").toMediaTypeOrNull()
-      val payload = body?.toRequestBody(contentType)
+      // OkHttp refuses a body on GET and HEAD, which fetch clients can pass as an empty string.
+      val payload = if (method.uppercase() == "GET" || method.uppercase() == "HEAD") null else body?.toRequestBody(contentType)
       builder.method(method, payload)
       authHttp.newCall(builder.build()).execute().use { response ->
         if (response.code in 300..399) throw Exception("Auth request failed.")
