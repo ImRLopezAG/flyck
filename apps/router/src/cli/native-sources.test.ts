@@ -65,6 +65,13 @@ describe("router native sources", () => {
     expect(silent).toMatch(/if \(title == null && body == null\)\s+SilentPushes\.receive/);
   });
 
+  it("report iOS limited Contacts access as limited through the availability-guarded status", () => {
+    const source = read(join(root, "ios/HybridPermissions.swift"));
+    const contacts = source.slice(source.indexOf("CNContactStore.authorizationStatus"), source.indexOf("case .location:", source.indexOf("CNContactStore.authorizationStatus")));
+    expect(contacts).not.toContain("rawValue == 3");
+    expect(contacts).toMatch(/#available\(iOS 18\.0, \*\)[\s\S]*== \.limited/);
+  });
+
   it("let a finishing Activity release only its window, never the process runtime", () => {
     const patch = read(join(root, "../../patches/nitro-ui-runtime@0.3.0.patch"));
     const session = patch.slice(patch.indexOf("runtime/NitroSession.kt"));

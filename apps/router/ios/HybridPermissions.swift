@@ -142,8 +142,9 @@ final class HybridPermissions: HybridPermissionsSpec {
       case .notDetermined: return .undetermined
       case .authorized: return .granted
       default:
-        // iOS 18 adds a limited status (raw value 3) that older SDKs have no case for.
-        return CNContactStore.authorizationStatus(for: .contacts).rawValue == 3 ? .limited : .blocked
+        // iOS 18 adds a limited status.
+        if #available(iOS 18.0, *), CNContactStore.authorizationStatus(for: .contacts) == .limited { return .limited }
+        return .blocked
       }
     case .location:
       return await MainActor.run {
