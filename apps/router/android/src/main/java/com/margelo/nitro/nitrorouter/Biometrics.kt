@@ -308,9 +308,21 @@ internal object PrivacyShield {
     }
   }
 
+  /**
+   * The windows this shield marked secure. A window the app or a library marked secure itself is
+   * never cleared here. Weak, so a closed dialog's window is not kept.
+   */
+  private val owned = java.util.Collections.newSetFromMap(java.util.WeakHashMap<android.view.Window, Boolean>())
+
   fun apply(window: android.view.Window) {
-    if (enabled) window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
-    else window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
+    if (enabled) {
+      if ((window.attributes.flags and WindowManager.LayoutParams.FLAG_SECURE) == 0) {
+        window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+        owned.add(window)
+      }
+    } else {
+      if (owned.remove(window)) window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
+    }
   }
 }
 
