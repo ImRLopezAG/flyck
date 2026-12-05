@@ -127,10 +127,10 @@ export type NitroRouterOptions<
   /** Where a default single-stack history starts. */
   initialHref?: string;
   /**
-   * Turns on what needs the #932 and #933 fixes in nitro-ui-navigation: redirects that reset
-   * stacks and tabs, and `onBeforeRemove` and `usePreventRemove` blocking native removal. Off by
-   * default until a Nitro UI release contains them; apps that apply the nitro-ui-navigation patch
-   * can turn it on. With it off, a redirect replaces only the current screen.
+   * Turns on what needs the #932 fix in nitro-ui-navigation: redirects that reset
+   * stacks and tabs. Off by default until a Nitro UI release contains them; apps that apply the
+   * nitro-ui-navigation patch can turn it on. With it off, a redirect replaces only the current
+   * screen. `onBeforeRemove` and `usePreventRemove` do not depend on it.
    */
   navigationFixes?: boolean;
   /**

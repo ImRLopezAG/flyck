@@ -19,7 +19,8 @@ export interface RouteFormOptions {
    * "Discard changes?" dialog; an object changes its texts or replaces it with `confirm`. A
    * successful submit saves the changes, and a router `back` while `onSubmit` runs goes through. The
    * user's own back button or swipe during a submit still asks.
-   * Needs the router's `navigationFixes`.
+   * A router `back` is asked in every app; the native gestures need the nitro-ui-navigation build
+   * that exports `usePreventRemove`.
    */
   preventLeave?: boolean | LeaveConfirmation;
 }
