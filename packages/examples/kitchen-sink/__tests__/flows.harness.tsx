@@ -1,5 +1,6 @@
 import { QueryClient } from "@tanstack/react-query";
-import { describe, expect, it } from "nitro-ui-harness";
+import type { ReactNode } from "react";
+import { describe, expect, it, waitFor } from "nitro-ui-harness";
 import { Platform } from "nitro-ui-core";
 import { renderRouter } from "nitro-router/testing";
 import { session } from "../src/auth";
@@ -129,11 +130,32 @@ describe("kitchen-sink flows", () => {
     app.expectInSync();
   });
 
-  it("the iOS-only route exists on iOS and is not found on Android", async () => {
+  it("the iOS-only route shows its screen on iOS and the not-found screen on Android", async () => {
     const app = await launch("/notes");
-    await app.router.navigate({ to: "/ios-only" } as never);
+    // Record which component renders. Android's bundle still has the route, for typed links,
+    // but it throws notFound() before loading, so __root's not-found screen renders.
+    const rendered: string[] = [];
+    const routes = app.router.routesById as Record<
+      string,
+      { options: { component?: unknown; notFoundComponent?: unknown } }
+    >;
+    const record = (route: (typeof routes)[string], key: "component" | "notFoundComponent", name: string) => {
+      const Original = route.options[key] as ((props: object) => ReactNode) | undefined;
+      if (Original === undefined) return;
+      route.options[key] = (props: object) => {
+        rendered.push(name);
+        return <Original {...props} />;
+      };
+    };
+    record(routes["/ios-only"]!, "component", "ios-only screen");
+    record(routes["__root__"]!, "notFoundComponent", "not found");
+    await app.router.navigate({ to: "/ios-only" });
     await app.settle();
-    const matched = app.router.state.matches.some((match) => match.routeId === "/ios-only");
-    expect(matched).toBe(Platform.OS === "ios");
+    expect(at(app)).toBe("/ios-only");
+    const match = app.router.state.matches.find((candidate) => candidate.routeId === "/ios-only");
+    expect(match?.status).toBe(Platform.OS === "ios" ? "success" : "notFound");
+    await waitFor(() => expect(rendered).toContain(Platform.OS === "ios" ? "ios-only screen" : "not found"));
+    expect(rendered).not.toContain(Platform.OS === "ios" ? "not found" : "ios-only screen");
+    app.expectInSync();
   });
 });
