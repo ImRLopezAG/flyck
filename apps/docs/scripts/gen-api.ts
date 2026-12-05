@@ -85,7 +85,7 @@ function locate(file: string, name: string, seen = new Set<string>()): { file: s
       }
     }
   }
-  for (const m of code.matchAll(/export\s+\*\s+from\s*["']([^"']+)["']/g)) {
+  for (const m of code.matchAll(/export\s+(?:type\s+)?\*\s+from\s*["']([^"']+)["']/g)) {
     const target = resolveModule(file, m[1]!);
     if (target) {
       const hit = locate(target, name, seen);
@@ -126,9 +126,11 @@ function collect(file: string, seen = new Set<string>()): ExportEntry[] {
       } else add(name, isType, origin ?? file, orig!.trim());
     }
   }
-  for (const m of code.matchAll(/^export\s+\*\s+from\s*["']([^"']+)["']/gm)) {
-    const target = resolveModule(file, m[1]!);
-    if (target) entries.push(...collect(target, seen));
+  for (const m of code.matchAll(/^export\s+(type\s+)?\*\s+from\s*["']([^"']+)["']/gm)) {
+    const target = resolveModule(file, m[2]!);
+    if (!target) continue;
+    const nested = collect(target, seen);
+    entries.push(...(m[1] ? nested.map((item) => ({ ...item, isType: true })) : nested));
   }
   for (const m of code.matchAll(/^export\s+(?:declare\s+)?(?:async\s+)?(function\*?|const|let|class|interface|type|enum|abstract\s+class)\s+([A-Za-z_$][\w$]*)/gm)) {
     add(m[2]!, false, undefined);

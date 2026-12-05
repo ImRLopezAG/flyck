@@ -117,7 +117,7 @@ export function getRouter() {
 }
 ```
 
-`navigationFixes` is the opt-in for features that need the patched nitro-ui-navigation: stack-reset redirects, deep-link stack building and cancellable removal (KTD10). It defaults off. Turn it on only when your app applies the patch.
+`navigationFixes` is the opt-in for features that need the patched nitro-ui-navigation: stack-reset redirects and cancellable removal. It defaults off. The plan's KTD10 also puts deep-link stack building behind this option, but in the current code `openUrl` builds the full stack whether `navigationFixes` is on or off; see [Gated features](/docs/routing/gated-features). Turn it on only when your app applies the patch.
 
 ## Entry file
 
