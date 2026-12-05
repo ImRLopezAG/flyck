@@ -199,3 +199,54 @@ describe("route permissions", () => {
     expect(error).toMatchObject({ permission: "location", status: "denied" });
   });
 });
+
+describe("auth, biometric and permissions on one route", () => {
+  it("signs in first, then asks for biometrics, then checks permissions", async () => {
+    const { mockBiometrics } = await import("../auth/mockBiometrics");
+    const { redirect } = await import("../middleware/redirect");
+    const calls: string[] = [];
+    const mock = mockBiometrics();
+    cleanups.push(() => mock.restore());
+    let signedIn = false;
+    native.statuses.camera = "granted";
+    const check = native.check;
+    native.check = async (name: string) => {
+      calls.push(`permission:${name}`);
+      return check(name);
+    };
+    cleanups.push(() => (native.check = check));
+    const auth = createMiddleware().handler(async ({ next }) => {
+      calls.push(`auth (prompts: ${mock.prompts.length})`);
+      if (!signedIn) throw redirect({ to: "/login" } as never);
+      return next();
+    });
+    const root = createRootRoute({} as never);
+    const home = createRoute({ getParentRoute: () => root, path: "/" } as never);
+    const login = createRoute({ getParentRoute: () => root, path: "login" } as never);
+    const scan = createRoute({
+      getParentRoute: () => root,
+      path: "scan",
+      middleware: [auth],
+      biometric: true,
+      permissions: ["camera"],
+      loader: () => void calls.push(`loader (prompts: ${mock.prompts.length})`),
+    } as never);
+    const router = createRouter({ routeTree: root.addChildren([home, login, scan]), initialHref: "/" } as never);
+    cleanups.push(() => router.disconnect());
+    await settle();
+
+    await router.navigate({ to: "/scan" } as never);
+    await settle();
+    expect(router.state.location.pathname).toBe("/login");
+    expect(mock.prompts).toEqual([]);
+    expect(calls).toEqual(["auth (prompts: 0)"]);
+
+    calls.length = 0;
+    signedIn = true;
+    await router.navigate({ to: "/scan" } as never);
+    await settle();
+    expect(router.state.location.pathname).toBe("/scan");
+    expect(mock.prompts).toHaveLength(1);
+    expect(calls).toEqual(["auth (prompts: 0)", "permission:camera", "loader (prompts: 1)"]);
+  });
+});

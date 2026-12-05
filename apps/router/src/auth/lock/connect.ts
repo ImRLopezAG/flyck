@@ -86,7 +86,7 @@ interface GateArgs {
 }
 
 /**
- * The check a `biometric: true` route runs on every entry, before its middleware: a deep link
+ * The check a `biometric: true` route runs on every entry, after its middleware and before its permissions: a deep link
  * or notification tap into it asks too. A cancel returns to the screen that was showing, or to
  * home for a deep link. Reloading the open route does not ask again.
  */
