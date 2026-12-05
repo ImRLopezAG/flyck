@@ -17,7 +17,8 @@ export interface RouteFormOptions {
    * Asks before the screen closes while the form has unsaved changes: on the back button, a back
    * swipe, Android Back, a sheet swipe-down and a router `back`. `true` shows a localized
    * "Discard changes?" dialog; an object changes its texts or replaces it with `confirm`. A
-   * successful submit saves the changes, and navigation from inside `onSubmit` goes through.
+   * successful submit saves the changes, and a router `back` while `onSubmit` runs goes through. The
+   * user's own back button or swipe during a submit still asks.
    * Needs the router's `navigationFixes`.
    */
   preventLeave?: boolean | LeaveConfirmation;
@@ -107,9 +108,10 @@ export function useRouteForm<
     if (screen === null) return undefined;
     return screen.register({
       prevent,
-      onPreventRemove: ({ proceed }) =>
+      onPreventRemove: ({ proceed, byRouter }) =>
         askToLeave({
           submitting: () => submitting.current,
+          byRouter,
           confirm: leaveDialog(latest.current ?? {}),
           proceed,
         }),

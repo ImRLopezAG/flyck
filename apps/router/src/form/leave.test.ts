@@ -18,12 +18,31 @@ describe("leaving a form with unsaved changes", () => {
     expect(proceed).not.toHaveBeenCalled();
   });
 
-  it("lets a submit's own navigation through without asking", () => {
+  it("lets a router navigation made while submitting through without asking", () => {
     const proceed = vi.fn();
     const confirm = vi.fn(async () => false);
-    askToLeave({ submitting: () => true, confirm, proceed });
+    askToLeave({ submitting: () => true, byRouter: true, confirm, proceed });
     expect(confirm).not.toHaveBeenCalled();
     expect(proceed).toHaveBeenCalledTimes(1);
+  });
+
+  it("still asks when the user goes back during a pending submit and discards", async () => {
+    const proceed = vi.fn();
+    const confirm = vi.fn(async () => true);
+    askToLeave({ submitting: () => true, byRouter: false, confirm, proceed });
+    expect(proceed).not.toHaveBeenCalled();
+    await flush();
+    expect(confirm).toHaveBeenCalledTimes(1);
+    expect(proceed).toHaveBeenCalledTimes(1);
+  });
+
+  it("still asks when the user goes back during a pending submit and keeps editing", async () => {
+    const proceed = vi.fn();
+    const confirm = vi.fn(async () => false);
+    askToLeave({ submitting: () => true, byRouter: false, confirm, proceed });
+    await flush();
+    expect(confirm).toHaveBeenCalledTimes(1);
+    expect(proceed).not.toHaveBeenCalled();
   });
 
   it("keeps the screen when the dialog fails", async () => {
