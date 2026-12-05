@@ -3,8 +3,9 @@ import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { parsePermissions, type PermissionsPluginOptions } from "../plugin/permissions";
 import { readNotificationsEntry } from "./notifications";
-import { parsePlist, writePlist, type PlistValue } from "./plist";
+import { parsePlist, type PlistValue } from "./plist";
 import { iosAppFolder, type Output } from "./splash";
+import { planUsageStrings } from "./usage-strings";
 
 type Dict = Record<string, PlistValue>;
 
@@ -30,12 +31,7 @@ export function readPermissionsEntry(root: string): PermissionsPluginOptions | u
   return undefined;
 }
 
-/**
- * The iOS usage strings the options declare, keyed by Info.plist key. They are written as the
- * app's base-language values. Localized permission strings plug in here: a later step reads
- * these same keys and writes one `InfoPlist.strings` per locale from the i18n catalogs, and the
- * Android labels the same way, without changing what the rest of `setup` does.
- */
+/** The iOS usage strings the options declare, keyed by Info.plist key, in the source language. */
 export function usageStrings(options: PermissionsPluginOptions): Record<string, string> {
   return {
     ...(options.camera === undefined ? {} : { NSCameraUsageDescription: options.camera }),
@@ -54,21 +50,20 @@ export function usageStrings(options: PermissionsPluginOptions): Record<string, 
   };
 }
 
-/**
- * Info.plist with the usage strings the options declare. Keys an earlier run wrote that the
- * options no longer declare are removed, found through the `NitroRouterPermissions` key; other
- * keys stay. Without options everything an earlier run wrote goes.
- */
-export function withUsageStrings(plist: Dict, options: PermissionsPluginOptions | undefined): Dict {
+/** The usage-string keys an earlier run wrote that the options no longer declare. */
+function staleKeys(plist: Dict, strings: Record<string, string>): string[] {
   const previous = Array.isArray(plist[PERMISSIONS_KEY]) ? (plist[PERMISSIONS_KEY] as PlistValue[]) : [];
-  const strings = options === undefined ? {} : usageStrings(options);
-  const keys = Object.keys(strings);
-  // Keys stay where they are when they are still declared, so a rerun does not reorder the file.
-  const stale = (key: string) =>
-    key === PERMISSIONS_KEY ? keys.length === 0 : previous.includes(key) && !(key in strings);
-  const kept = Object.fromEntries(Object.entries(plist).filter(([key]) => !stale(key)));
-  return { ...kept, ...strings, ...(keys.length === 0 ? {} : { [PERMISSIONS_KEY]: keys }) };
+  return previous.filter((key): key is string => typeof key === "string" && !(key in strings));
 }
+
+/** Records the written keys in `NitroRouterPermissions`, or removes it when there are none. */
+const withPermissionsKey =
+  (keys: string[]) =>
+  (plist: Dict): Dict => {
+    const { [PERMISSIONS_KEY]: _previous, ...rest } = plist;
+    // The key stays where it is on a rerun, so the file is not reordered.
+    return keys.length === 0 ? rest : { ...plist, [PERMISSIONS_KEY]: keys };
+  };
 
 /**
  * The `uses-permission` lines the options need. Photos ask for the images permission on Android 13
@@ -135,17 +130,29 @@ export function withPermissionManifest(
   return source.slice(0, insertAt) + block + source.slice(insertAt);
 }
 
-/** Every native edit for the permissions plugin entry; without it, removes what `setup` wrote. */
-export function planPermissions(root: string, options: PermissionsPluginOptions | undefined): { outputs: Output[] } {
-  const outputs: Output[] = [];
-  const plistPath = join(iosAppFolder(root), "Info.plist");
-  const plist = parsePlist(readFileSync(plistPath, "utf8"));
+/**
+ * Every native edit for the permissions plugin entry: the usage strings, localized with i18n
+ * configured, and the manifest's permissions. Without the entry, removes what `setup` wrote.
+ * Keys an earlier run wrote that the options no longer declare are removed, found through the
+ * `NitroRouterPermissions` key; other keys stay.
+ */
+export function planPermissions(
+  root: string,
+  options: PermissionsPluginOptions | undefined,
+): { outputs: Output[]; notes: string[] } {
+  const plist = parsePlist(readFileSync(join(iosAppFolder(root), "Info.plist"), "utf8"));
   if (!isDict(plist)) throw new Error("Info.plist is not a dictionary.");
-  outputs.push({ path: plistPath, text: writePlist(withUsageStrings(plist, options)) });
+  const strings = options === undefined ? {} : usageStrings(options);
+  const { outputs, notes } = planUsageStrings(root, {
+    strings,
+    stale: staleKeys(plist, strings),
+    plist: withPermissionsKey(Object.keys(strings)),
+    label: "The permission usage strings",
+  });
   const manifestPath = join(root, MANIFEST);
   const used = readNotificationsEntry(root) !== undefined;
   outputs.push({ path: manifestPath, text: withPermissionManifest(readFileSync(manifestPath, "utf8"), options, used) });
-  return { outputs };
+  return { outputs, notes };
 }
 
 /** What differs between the permissions plugin entry and the native files, one line each. */

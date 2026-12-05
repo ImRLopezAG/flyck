@@ -75,3 +75,68 @@ describe("nitro-router setup: Face ID", () => {
     expect(notes.some((note) => note.includes("fr"))).toBe(true);
   });
 });
+
+describe("nitro-router setup: localized usage strings for Face ID and permissions together", () => {
+  const translate = (locale: string, pairs: Record<string, string>) =>
+    writeFileSync(
+      join(root, `src/locales/${locale}.po`),
+      encodeCatalog({
+        locale,
+        messages: Object.fromEntries(
+          Object.entries(pairs).map(([source, message]) => [
+            messageId({ message: source }),
+            { source, message, locations: [], obsolete: false, fuzzy: false },
+          ]),
+        ),
+      }),
+    );
+  function withPermissions(options: Record<string, unknown> | undefined) {
+    const app = JSON.parse(read("app.json"));
+    app.bundler.plugins = app.bundler.plugins.filter(
+      (entry: unknown) => !(Array.isArray(entry) && entry[0] === "nitro-router/plugin/permissions"),
+    );
+    if (options !== undefined) app.bundler.plugins.push(["nitro-router/plugin/permissions", options]);
+    writeFileSync(join(root, "app.json"), JSON.stringify(app));
+  }
+  const STRINGS = "ios/App/es.lproj/InfoPlist.strings";
+
+  test("translates both, keeps the app's own keys, and changes nothing on a rerun", () => {
+    configure({ i18n: ["en", "es"] });
+    withPermissions({ camera: "Scan codes", location: { whenInUse: "Find stores" } });
+    mkdirSync(join(root, "src/locales"), { recursive: true });
+    translate("es", { [USAGE]: "Desbloquea tus notas con Face ID.", "Scan codes": "Escanear códigos" });
+    mkdirSync(join(root, "ios/App/es.lproj"), { recursive: true });
+    writeFileSync(join(root, STRINGS), '/* App strings */\n"CFBundleDisplayName" = "Notas";\n');
+
+    const { notes } = setup();
+    const strings = read(STRINGS);
+    expect(strings).toContain('"CFBundleDisplayName" = "Notas";');
+    expect(strings).toContain("/* App strings */");
+    expect(strings).toContain('"NSFaceIDUsageDescription" = "Desbloquea tus notas con Face ID.";');
+    expect(strings).toContain('"NSCameraUsageDescription" = "Escanear códigos";');
+    // No finished translation yet: the source text, and a note.
+    expect(strings).toContain('"NSLocationWhenInUseUsageDescription" = "Find stores";');
+    expect(notes.some((note) => note.includes("NSLocationWhenInUseUsageDescription"))).toBe(true);
+    const plist = read(PLIST);
+    expect(plist).toContain("<string>Scan codes</string>");
+
+    expect(setup().written).toEqual([]);
+    expect(read(STRINGS)).toBe(strings);
+  });
+
+  test("a permission no longer declared leaves the localized files, and the app's keys stay", () => {
+    configure({ i18n: ["en", "es"] });
+    withPermissions({ camera: "Scan codes", contacts: "Invite friends" });
+    mkdirSync(join(root, "ios/App/es.lproj"), { recursive: true });
+    writeFileSync(join(root, STRINGS), '"CFBundleDisplayName" = "Notas";\n');
+    setup();
+    expect(read(STRINGS)).toContain("NSContactsUsageDescription");
+    withPermissions({ camera: "Scan codes" });
+    setup();
+    const strings = read(STRINGS);
+    expect(strings).not.toContain("NSContactsUsageDescription");
+    expect(strings).toContain('"CFBundleDisplayName" = "Notas";');
+    expect(strings).toContain("NSCameraUsageDescription");
+    expect(strings).toContain("NSFaceIDUsageDescription");
+  });
+});

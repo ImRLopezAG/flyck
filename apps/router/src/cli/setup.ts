@@ -58,7 +58,9 @@ export function runSetup(root: string, options: RouterPluginOptions) {
   // notifications — end
   // permissions — begin
   // After the notifications part, so POST_NOTIFICATIONS is declared once, by whichever owns it.
-  written.push(...applySplash(planPermissions(root, readPermissionsEntry(root)).outputs));
+  const permissionSetup = planPermissions(root, readPermissionsEntry(root));
+  written.push(...applySplash(permissionSetup.outputs));
+  notes.push(...permissionSetup.notes);
   // permissions — end
   // links — begin
   written.push(...applySplash(planShare(root).outputs));

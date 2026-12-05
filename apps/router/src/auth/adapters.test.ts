@@ -408,7 +408,7 @@ describe("with the biometric lock on", () => {
       auth.lock!.lock();
       let token: string | null | undefined;
       void auth.getToken().then((value) => (token = value));
-      await new Promise((resolve) => setTimeout(resolve, 30));
+      await new Promise<void>((resolve) => setTimeout(resolve, 30));
       expect(token).toBeUndefined();
       await auth.lock!.unlock();
       await vi.waitFor(() => expect(token).toMatch(/^access-/));
