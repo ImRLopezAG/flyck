@@ -33,4 +33,14 @@ describe("nitro-router/plugin/permissions options", () => {
     expect(() => permissionsPlugin({}, { camera: 3 })).toThrow("camera");
     expect(permissionsPlugin({}, { camera: "Scan" }).name).toBe("nitro-router:permissions");
   });
+
+  test("the bundler plugin makes the router entry import the permissions runtime", () => {
+    const plugin = permissionsPlugin({}, { camera: "Scan" });
+    const transform = (plugin.transform as (code: string, id: string) => { code: string } | null).bind({} as never);
+    const entry = 'import { getRouter } from "virtual:nitro-router/router-entry";\n';
+    const id = "/app/node_modules/nitro-router/dist/entry/index.js";
+    expect(transform(entry, id)?.code).toBe(`import "nitro-router/permissions";\n${entry}`);
+    expect(transform("export const x = 1;", "/app/src/other.ts")).toBeNull();
+    expect(transform("export const x = 1;", id)).toBeNull();
+  });
 });
