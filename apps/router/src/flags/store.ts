@@ -8,6 +8,8 @@ export interface FlagStorage {
 }
 
 const CACHE_KEY = "snapshot";
+/** Whose values `CACHE_KEY` holds; an empty string is signed out. */
+const OWNER_KEY = "owner";
 
 /** The default of an on/off flag is its declared value, and an undeclared flag is off. */
 function defaultOf(declaration: FlagDeclaration, name: string): FlagValue {
@@ -63,10 +65,28 @@ export function createFlagStore(options: FlagStoreOptions) {
   const cached = parse(storage.getString(CACHE_KEY));
   let values: FlagSnapshot | undefined;
   const current = () => (values ??= sanitize(options.declaration(), cached));
+  /** The user the held values belong to. A cache saved before owners were recorded is the current user's. */
+  let owner = storage.getString(OWNER_KEY) ?? options.userId() ?? "";
+  /** Counts identity changes, so an answer fetched for a previous user can be told apart. */
+  let generation = 0;
   const pinned = new Map<string, string>();
   const exposed = new Set<string>();
   const listeners = new Set<(changed: readonly string[]) => void>();
   let inflight: Promise<void> | undefined;
+
+  /** Drops the previous user's values, pinned variants and exposures when the user has changed. */
+  function followIdentity(identity: string) {
+    if (identity === owner) return;
+    const before = current();
+    owner = identity;
+    generation += 1;
+    inflight = undefined;
+    values = {};
+    pinned.clear();
+    exposed.clear();
+    const changed = Object.keys(before);
+    if (changed.length > 0) for (const listener of listeners) listener(changed);
+  }
 
   return {
     /** An on/off flag's value: the provider's, else the declared default. */
@@ -98,25 +118,40 @@ export function createFlagStore(options: FlagStoreOptions) {
         listeners.delete(listener);
       };
     },
-    /** Fetches the flags; concurrent callers share one request. A failure keeps the current values. */
+    /**
+     * Fetches the flags for the signed-in user; concurrent callers for the same user share one
+     * request. When the user has changed, the previous user's values are dropped, a new request
+     * starts and the answer of the old one is discarded. A failure keeps the current values.
+     */
     refresh(): Promise<void> {
-      inflight ??= (async () => {
+      const identity = options.userId() ?? "";
+      followIdentity(identity);
+      if (inflight !== undefined) return inflight;
+      const mine = generation;
+      let request: Promise<void> | undefined;
+      request = (async () => {
         try {
           const before = current();
-          const next = sanitize(options.declaration(), await adapter.fetch({ userId: options.userId() }));
+          const answer = await adapter.fetch({ userId: options.userId() });
+          if (mine !== generation) return;
+          const next = sanitize(options.declaration(), answer);
           storage.set(CACHE_KEY, JSON.stringify(next));
+          storage.set(OWNER_KEY, identity);
           const changed = [...new Set([...Object.keys(before), ...Object.keys(next)])].filter(
             (name) => before[name] !== next[name],
           );
           values = next;
           if (changed.length > 0) for (const listener of listeners) listener(changed);
         } catch (error) {
-          if (process.env.NODE_ENV !== "production") console.warn("nitro-router: fetching flags failed.", error);
+          if (mine === generation && process.env.NODE_ENV !== "production") {
+            console.warn("nitro-router: fetching flags failed.", error);
+          }
         } finally {
-          inflight = undefined;
+          if (inflight === request) inflight = undefined;
         }
       })();
-      return inflight;
+      inflight = request;
+      return request;
     },
   };
 }

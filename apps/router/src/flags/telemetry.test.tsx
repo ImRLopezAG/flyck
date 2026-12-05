@@ -33,7 +33,10 @@ describe("exposure through telemetry", () => {
     const { custom } = await import("./adapters");
     const cached: FlagSnapshot = { checkout: "green" };
     configureFlagRuntime({
-      storage: () => ({ getString: () => JSON.stringify(cached), set: () => {} }),
+      storage: () => ({
+        getString: (key: string) => (key === "snapshot" ? JSON.stringify(cached) : undefined),
+        set: () => {},
+      }),
       userId: () => undefined,
     });
     const root = createRootRoute({
