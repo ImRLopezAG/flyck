@@ -2,6 +2,7 @@ import { QueryClient } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import { describe, expect, it, waitFor } from "nitro-ui-harness";
 import { Platform } from "nitro-ui-core";
+import { isNotFound } from "nitro-router";
 import { appSlots, renderRouter, withTheme } from "nitro-router/testing";
 import { session } from "../src/auth";
 import { routeTree } from "../src/routeTree.gen";
@@ -179,8 +180,14 @@ describe("kitchen-sink flows", () => {
     await app.router.navigate({ to: "/ios-only" });
     await app.settle();
     expect(at(app)).toBe("/ios-only");
-    const match = app.router.state.matches.find((candidate) => candidate.routeId === "/ios-only");
-    expect(match?.status).toBe(Platform.OS === "ios" ? "success" : "notFound");
+    const matchOf = (routeId: string) => app.router.state.matches.find((candidate) => candidate.routeId === routeId);
+    if (Platform.OS === "ios") {
+      expect(matchOf("/ios-only")?.status).toBe("success");
+    } else {
+      // The not-found goes to the nearest route with a not-found screen, here __root__, which
+      // carries the error; the routes below it never run, so their matches stay unloaded.
+      expect(isNotFound(matchOf("__root__")?.error)).toBe(true);
+    }
     await waitFor(() => expect(rendered).toContain(Platform.OS === "ios" ? "ios-only screen" : "not found"));
     expect(rendered).not.toContain(Platform.OS === "ios" ? "not found" : "ios-only screen");
     app.expectInSync();
