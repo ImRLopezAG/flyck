@@ -16,9 +16,9 @@ import com.margelo.nitro.core.CxxCallback
 import com.margelo.nitro.core.callSync
 
 /**
- * The JNI representation of `Callback<(text: String) -> Unit>`, for the JavaScript callback `(text: string) => void`.
+ * The JNI representation of `Callback<(pushId: String) -> Unit>`, for the JavaScript callback `(pushId: string) => void`.
  * It holds a C++ `Callback<...>`, which calls either a JS function or a native function.
- * Use `Callback<(text: String) -> Unit>` instead of this class in your code.
+ * Use `Callback<(pushId: String) -> Unit>` instead of this class in your code.
  */
 @DoNotStrip
 @Keep
@@ -29,16 +29,16 @@ import com.margelo.nitro.core.callSync
   "PARAMETER_NAME_CHANGED_ON_OVERRIDE",
 )
 class Callback_void_std__string @DoNotStrip @Keep private constructor(hybridData: HybridData): CxxCallback(hybridData), Callback.Arity1<String, Unit> {
-  override fun callSync(text: String): Unit {
-    callSync_cxx(text)
+  override fun callSync(pushId: String): Unit {
+    callSync_cxx(pushId)
   }
 
-  override fun callAsync(text: String): Promise<Unit> {
-    return callAsync_cxx(text)
+  override fun callAsync(pushId: String): Promise<Unit> {
+    return callAsync_cxx(pushId)
   }
 
-  override fun callAndForget(text: String): Unit {
-    callAndForget_cxx(text)
+  override fun callAndForget(pushId: String): Unit {
+    callAndForget_cxx(pushId)
   }
 
   /**
@@ -47,23 +47,23 @@ class Callback_void_std__string @DoNotStrip @Keep private constructor(hybridData
    */
   @DoNotStrip
   @Keep
-  private class Function_cxx(private val callback: Callback<(text: String) -> Unit>) {
+  private class Function_cxx(private val callback: Callback<(pushId: String) -> Unit>) {
     @DoNotStrip
     @Keep
-    fun call(text: String): Unit {
-      this.callback.callSync(text)
+    fun call(pushId: String): Unit {
+      this.callback.callSync(pushId)
     }
   }
 
   @DoNotStrip
   @Keep
-  private external fun callSync_cxx(text: String): Unit
+  private external fun callSync_cxx(pushId: String): Unit
 
   @DoNotStrip
   @Keep
-  private external fun callAsync_cxx(text: String): Promise<Unit>
+  private external fun callAsync_cxx(pushId: String): Promise<Unit>
 
   @DoNotStrip
   @Keep
-  private external fun callAndForget_cxx(text: String): Unit
+  private external fun callAndForget_cxx(pushId: String): Unit
 }

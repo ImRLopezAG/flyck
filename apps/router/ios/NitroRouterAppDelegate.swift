@@ -57,6 +57,20 @@ open class NitroRouterAppDelegate: NitroUIAppDelegate {
     PushTokenStore.shared.fail(error)
   }
 
+  // notifications-silent — begin
+  /// A silent push (`content-available`): JavaScript runs its handler, then iOS suspends the app
+  /// again. The app may be launched in the background for it, with no scene. Nitro UI's delegate
+  /// does not implement this, so there is no `super` to call.
+  @objc(application:didReceiveRemoteNotification:fetchCompletionHandler:)
+  open func application(
+    _ application: UIApplication,
+    didReceiveRemoteNotification userInfo: [AnyHashable: Any],
+    fetchCompletionHandler completionHandler: @escaping (UIBackgroundFetchResult) -> Void
+  ) {
+    SilentPushDispatcher.shared.receive(userInfo, completion: completionHandler)
+  }
+  // notifications-silent — end
+
   private static func run(_ task: BGTask, taskId: String) {
     // iOS runs a request once, so the next run is asked for at the start of this one.
     TaskSchedules.submit(taskId)

@@ -17,25 +17,25 @@ namespace margelo::nitro::nitrorouter {
     return newInstance(callback);
   }
 
-  JNIRetainedValue<void>::Type JCallback_void_std__string::JFunction_cxx::invoke(JNIRetainedValue<jni::local_ref<jni::JString>>::Type text) const {
+  JNIRetainedValue<void>::Type JCallback_void_std__string::JFunction_cxx::invoke(JNIRetainedValue<jni::local_ref<jni::JString>>::Type pushId) const {
     static const auto __method = javaClassStatic()->getMethod<void(jni::alias_ref<jni::JString>)>("call");
-    __method(self(), JNIRetainedValue<jni::local_ref<jni::JString>>::borrow(text));
+    __method(self(), JNIRetainedValue<jni::local_ref<jni::JString>>::borrow(pushId));
   }
 
   jni::local_ref<JCallback_void_std__string::JavaPart> JCallback_void_std__string::create(CallbackType callback) {
     return newObjectCxxArgs(std::move(callback));
   }
 
-  void JCallback_void_std__string::callSync_cxx(jni::alias_ref<jni::JString> text) {
-    return callSync(text);
+  void JCallback_void_std__string::callSync_cxx(jni::alias_ref<jni::JString> pushId) {
+    return callSync(pushId);
   }
 
-  jni::local_ref<JTypedPromise<void>> JCallback_void_std__string::callAsync_cxx(jni::alias_ref<jni::JString> text) {
-    return callAsync<JTypedPromise<void>>(text);
+  jni::local_ref<JTypedPromise<void>> JCallback_void_std__string::callAsync_cxx(jni::alias_ref<jni::JString> pushId) {
+    return callAsync<JTypedPromise<void>>(pushId);
   }
 
-  void JCallback_void_std__string::callAndForget_cxx(jni::alias_ref<jni::JString> text) {
-    callAndForget(text);
+  void JCallback_void_std__string::callAndForget_cxx(jni::alias_ref<jni::JString> pushId) {
+    callAndForget(pushId);
   }
 
   JCallback_void_std__string::CallbackType JCallback_void_std__string::fromKotlin(jni::alias_ref<JCallback<JavaPart>> callback) {

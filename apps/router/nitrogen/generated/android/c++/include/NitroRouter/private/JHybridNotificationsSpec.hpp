@@ -28,6 +28,8 @@
 #include <NitroRouter/private/JNativeForegroundNotification.hpp>
 #include <NitroRouter/private/JCallback_void_NativeNotificationResponse.hpp>
 #include <NitroRouter/private/JNativeNotificationResponse.hpp>
+#include <NitroRouter/private/JCallback_void_std__string_std__string.hpp>
+#include <NitroRouter/private/JCallback_void_std__string.hpp>
 #include <NitroRouter/private/JHybridNotificationsSpec.hpp>
 #include <memory>
 #include <NitroModules/JNIConverter+HybridObject.hpp>
@@ -91,6 +93,8 @@ namespace margelo::nitro::nitrorouter {
     jni::local_ref<JPushTokenSubscription> addForegroundListener(const jni::local_ref<JCallback<margelo::nitro::nitrorouter::JCallback_void_NativeForegroundNotification::JavaPart>>& listener);
     void presentForeground(const jni::local_ref<jni::JString>& requestId, const jni::local_ref<jni::JString>& presentation);
     jni::local_ref<JPushTokenSubscription> addResponseListener(const jni::local_ref<JCallback<margelo::nitro::nitrorouter::JCallback_void_NativeNotificationResponse::JavaPart>>& listener);
+    void setSilentHandler(const jni::local_ref<JCallback<margelo::nitro::nitrorouter::JCallback_void_std__string_std__string::JavaPart>>& onPush, const jni::local_ref<JCallback<margelo::nitro::nitrorouter::JCallback_void_std__string::JavaPart>>& onExpire);
+    void completeSilent(const jni::local_ref<jni::JString>& pushId, jboolean success);
 
   public:
     // Constructor and static members

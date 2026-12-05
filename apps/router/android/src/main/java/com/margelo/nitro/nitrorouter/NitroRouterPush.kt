@@ -14,9 +14,6 @@ object NitroRouterPush {
   private val listeners = linkedMapOf<Int, (String) -> Unit>()
   private var nextId = 0
 
-  /** Receives each data message; the background handler sets it, and until then they are dropped. */
-  @Volatile var messageHandler: ((data: Map<String, String>, title: String?, body: String?) -> Unit)? = null
-
   fun receiveToken(context: Context, token: String) {
     val preferences = context.applicationContext.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE)
     val current: List<(String) -> Unit>
@@ -34,7 +31,9 @@ object NitroRouterPush {
     // as the app decides, like a local one.
     if (title != null) LocalNotifications.showPush(context, title, body, data["url"], notificationData(data))
     // notifications-routing — end
-    messageHandler?.invoke(data, title, body)
+    // notifications-silent — begin
+    SilentPushes.receive(context, data)
+    // notifications-silent — end
   }
 
   @Synchronized

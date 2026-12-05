@@ -77,7 +77,7 @@ final class TaskDispatcher {
 
   /// Debug JavaScript comes from the dev server, and a background launch has no launcher to
   /// connect to it, so only a runtime the developer started runs tasks.
-  private static var isDebugWithoutRuntime: Bool {
+  static var isDebugWithoutRuntime: Bool {
     #if DEBUG
     return NitroUIAppDelegate.devLoader != nil
     #else

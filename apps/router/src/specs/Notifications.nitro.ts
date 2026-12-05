@@ -113,4 +113,14 @@ export declare class Notifications extends HybridObject {
   /** Receives action buttons and replies, including ones chosen before the listener was added. */
   addResponseListener(listener: (response: NativeNotificationResponse) => void): PushTokenSubscription;
   // notifications-routing — end
+  // notifications-silent — begin
+  /**
+   * Receives each silent push (`content-available` on iOS, a data message on Android), including
+   * ones that woke the app before the handler was set. `data` is the payload's custom data as a
+   * JSON object. `onExpire` is called when the OS deadline arrives before `completeSilent`.
+   */
+  setSilentHandler(onPush: (pushId: string, data: string) => void, onExpire: (pushId: string) => void): void;
+  /** Reports that the handlers for `pushId` finished, so the OS can suspend the app again. */
+  completeSilent(pushId: string, success: boolean): void;
+  // notifications-silent — end
 }

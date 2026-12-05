@@ -224,6 +224,24 @@ public final class HybridNotificationsSpec_cxx {
     }
   }
 
+  public final func setSilentHandler(onPush: UnsafeRawPointer, onExpire: UnsafeRawPointer) -> bridge.Result_void {
+    do {
+      try __implementation.setSilentHandler(onPush: onPush.load(as: margelo.nitro.nitrorouter.swift_bridge.Callback_void_swift__String_swift__String.self), onExpire: onExpire.load(as: margelo.nitro.nitrorouter.swift_bridge.Callback_void_swift__String.self))
+      return bridge.Result_void.withValue()
+    } catch {
+      return bridge.Result_void.withError(error.toCpp())
+    }
+  }
+
+  public final func completeSilent(pushId: String, success: Bool) -> bridge.Result_void {
+    do {
+      try __implementation.completeSilent(pushId: pushId, success: success)
+      return bridge.Result_void.withValue()
+    } catch {
+      return bridge.Result_void.withError(error.toCpp())
+    }
+  }
+
   // Constructor
 
   public class func constructor() -> bridge.Result_void_ {

@@ -68,6 +68,14 @@ abstract class HybridNotificationsSpec: HybridObject() {
   @Keep
   abstract fun addResponseListener(listener: Callback<(response: NativeNotificationResponse) -> Unit>): PushTokenSubscription
 
+  @DoNotStrip
+  @Keep
+  abstract fun setSilentHandler(onPush: Callback<(pushId: String, data: String) -> Unit>, onExpire: Callback<(pushId: String) -> Unit>): Unit
+
+  @DoNotStrip
+  @Keep
+  abstract fun completeSilent(pushId: String, success: Boolean): Unit
+
   // Default implementation of `HybridObject.toString()`
   override fun toString(): String {
     return "[HybridObject Notifications]"

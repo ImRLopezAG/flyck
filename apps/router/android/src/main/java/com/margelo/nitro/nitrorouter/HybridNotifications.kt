@@ -3,6 +3,8 @@ package com.margelo.nitro.nitrorouter
 import android.Manifest
 import android.content.pm.PackageManager
 import android.os.Build
+import android.os.Handler
+import android.os.Looper
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
@@ -127,6 +129,26 @@ class HybridNotifications : HybridNotificationsSpec() {
     return PushTokenSubscription(remove)
   }
   // notifications-routing — end
+
+  // notifications-silent — begin
+  override fun setSilentHandler(
+    onPush: Callback<(pushId: String, data: String) -> Unit>,
+    onExpire: Callback<(pushId: String) -> Unit>,
+  ) {
+    onMain {
+      SilentPushDispatcher.setHandler(
+        { pushId, data -> onPush.callAndForget(pushId, data) },
+        { pushId -> onExpire.callAndForget(pushId) },
+      )
+    }
+  }
+
+  override fun completeSilent(pushId: String, success: Boolean) = onMain { SilentPushDispatcher.complete(pushId, success) }
+
+  private fun onMain(work: () -> Unit) {
+    if (Looper.myLooper() === Looper.getMainLooper()) work() else Handler(Looper.getMainLooper()).post(work)
+  }
+  // notifications-silent — end
 
   /** Android launchers count notifications themselves; a notification's `badge` sets its count. */
   override fun setBadge(count: Double): Promise<Unit> = Promise.resolved(Unit)

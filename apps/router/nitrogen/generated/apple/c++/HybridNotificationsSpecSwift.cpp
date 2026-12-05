@@ -110,6 +110,24 @@ namespace margelo::nitro::nitrorouter {
     return std::move(__result.value());
   }
 
+  void HybridNotificationsSpecSwift::setSilentHandler(const Callback<void(const swift::String&, const swift::String&)>& onPush, const Callback<void(const swift::String&)>& onExpire) {
+    auto __result = ([&](const void* onPush) {
+      return ([&](const void* onExpire) {
+        return _swiftPart.setSilentHandler(onPush, onExpire);
+      })(std::addressof(onExpire));
+    })(std::addressof(onPush));
+    if (__result.hasError()) [[unlikely]] {
+      std::rethrow_exception(__result.error());
+    }
+  }
+
+  void HybridNotificationsSpecSwift::completeSilent(const swift::String& pushId, bool success) {
+    auto __result = _swiftPart.completeSilent(pushId, success);
+    if (__result.hasError()) [[unlikely]] {
+      std::rethrow_exception(__result.error());
+    }
+  }
+
   // Constructor
 
   ::NitroRouter::HybridNotificationsSpec_cxx HybridNotificationsSpecSwift::constructor() {
@@ -131,6 +149,8 @@ namespace margelo::nitro::nitrorouter {
       clazz.registerHybridMethod("addForegroundListener", &HybridNotificationsSpecSwift::addForegroundListener);
       clazz.registerHybridMethod("presentForeground", &HybridNotificationsSpecSwift::presentForeground);
       clazz.registerHybridMethod("addResponseListener", &HybridNotificationsSpecSwift::addResponseListener);
+      clazz.registerHybridMethod("setSilentHandler", &HybridNotificationsSpecSwift::setSilentHandler);
+      clazz.registerHybridMethod("completeSilent", &HybridNotificationsSpecSwift::completeSilent);
       clazz.registerHybridConstructor(&HybridNotificationsSpecSwift::constructor);
     });
     return hybridClass;
