@@ -32,7 +32,9 @@ object NitroRouterPush {
     if (title != null) LocalNotifications.showPush(context, title, body, data["url"], notificationData(data))
     // notifications-routing — end
     // notifications-silent — begin
-    SilentPushes.receive(context, data)
+    // Only a data-only message is silent: FCM also delivers a notification message here while the
+    // app is in the foreground, and that one is not a silent push.
+    if (title == null && body == null) SilentPushes.receive(context, data)
     // notifications-silent — end
   }
 

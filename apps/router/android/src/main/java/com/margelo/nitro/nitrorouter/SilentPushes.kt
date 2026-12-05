@@ -4,6 +4,7 @@ import android.content.Context
 import android.os.Handler
 import android.os.Looper
 import android.util.Log
+import com.margelo.nitroui.runtime.NitroRuntimeHost
 import java.util.UUID
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
@@ -69,8 +70,27 @@ internal object SilentPushes {
    */
   fun receive(context: Context, data: Map<String, String>) {
     val finished = CountDownLatch(1)
-    val push = SilentPush(JSONObject(data).toString()) { finished.countDown() }
-    HeadlessJs.run(context, "silent push", { SilentPushDispatcher.dispatch(push) }) { finished.countDown() }
+    // The push holds the runtime from the moment it starts until it completes, expires or is
+    // skipped, so a finished Activity's paused runtime still runs the handler.
+    var held = false
+    val release = {
+      if (held) {
+        held = false
+        NitroRuntimeHost.release()
+      }
+      finished.countDown()
+    }
+    val push = SilentPush(JSONObject(data).toString()) { release() }
+    HeadlessJs.run(
+      context,
+      "silent push",
+      {
+        NitroRuntimeHost.retain()
+        held = true
+        NitroRuntimeHost.runtime?.setActive(true)
+        SilentPushDispatcher.dispatch(push)
+      },
+    ) { release() }
     if (Looper.myLooper() === Looper.getMainLooper()) return
     if (!finished.await(SilentPushDispatcher.DEADLINE_SECONDS, TimeUnit.SECONDS)) {
       main.post { SilentPushDispatcher.expire(push.id) }

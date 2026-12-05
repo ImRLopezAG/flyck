@@ -50,6 +50,21 @@ describe("router native sources", () => {
     expect(source).toContain("replaceItemAt(destination, withItemAt: location)");
   });
 
+  it("hold and reactivate the process runtime for each Android silent push, releasing it when the push ends", () => {
+    const source = read(join(kotlinDir, "SilentPushes.kt"));
+    const receive = source.slice(source.indexOf("fun receive("));
+    // A runtime paused by a finished Activity queues callbacks, so the push needs it active.
+    expect(receive).toContain("NitroRuntimeHost.retain()");
+    expect(receive).toContain("setActive(true)");
+    expect(receive).toContain("NitroRuntimeHost.release()");
+  });
+
+  it("run Android silent pushes only for data-only messages", () => {
+    const source = read(join(kotlinDir, "NitroRouterPush.kt"));
+    const silent = source.slice(source.indexOf("notifications-silent — begin"));
+    expect(silent).toMatch(/if \(title == null && body == null\)\s+SilentPushes\.receive/);
+  });
+
   it("let a finishing Activity release only its window, never the process runtime", () => {
     const patch = read(join(root, "../../patches/nitro-ui-runtime@0.3.0.patch"));
     const session = patch.slice(patch.indexOf("runtime/NitroSession.kt"));
