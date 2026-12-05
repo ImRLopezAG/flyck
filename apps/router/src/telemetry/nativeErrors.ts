@@ -9,7 +9,12 @@ export function observeNativeErrors(report: (error: unknown, source: string) => 
     const error = new Error(message);
     // Native JSError.what() already contains the original Hermes stack; do not claim this observer's stack.
     error.stack = message;
-    report(error, `native.${sources[Number(source)] ?? source}`);
+    try {
+      report(error, `native.${sources[Number(source)] ?? source}`);
+    } catch {
+      // An observer failure would itself enter GlobalErrorHandler and repeat indefinitely.
+      // The original native report still follows Nitro's existing reporting path.
+    }
   });
   return () => native.removeGlobalErrorObserver(token);
 }

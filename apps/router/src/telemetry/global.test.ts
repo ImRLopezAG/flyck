@@ -51,3 +51,25 @@ it("observes native-dispatched errors through Nitro without replacing native rep
   stop();
   expect(remove).toHaveBeenCalledWith(7);
 });
+
+it("does not report a failing telemetry sink back into the native error dispatcher", async () => {
+  const { observeNativeErrors } = await import("./nativeErrors");
+  let notify!: (source: string, message: string) => void;
+  const stop = observeNativeErrors(
+    () => {
+      throw new Error("storage unavailable");
+    },
+    {
+      addGlobalErrorObserver(callback) {
+        notify = callback;
+        return 1;
+      },
+      removeGlobalErrorObserver() {},
+    },
+  );
+  try {
+    expect(() => notify("3", "original error")).not.toThrow();
+  } finally {
+    stop();
+  }
+});
