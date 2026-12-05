@@ -13,9 +13,19 @@ export const lockSettingRead = secureStore.get(LOCK_KEY).then(
 );
 
 export async function setAppLock(enabled: boolean) {
+  const previous = appLock.enabled;
   appLock.enabled = enabled;
-  await secureStore.set(LOCK_KEY, enabled ? "1" : "0");
-  await auth.lock?.refresh();
+  try {
+    await secureStore.set(LOCK_KEY, enabled ? "1" : "0");
+    await auth.lock?.refresh();
+  } catch (error) {
+    // Turning the lock on fails without an enrolled biometric: keep the app as it was, unlocked
+    // and without the privacy shield, instead of half on.
+    appLock.enabled = previous;
+    await secureStore.set(LOCK_KEY, previous ? "1" : "0");
+    await auth.lock?.refresh().catch(() => undefined);
+    throw error;
+  }
 }
 
 /**

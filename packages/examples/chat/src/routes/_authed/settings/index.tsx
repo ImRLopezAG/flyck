@@ -27,10 +27,13 @@ export const Route = createFileRoute("/_authed/settings/")({
     const [locked, setLocked] = useState(appLock.enabled);
     const [status, setStatus] = useState<string | undefined>();
     useEffect(() => auth.subscribe((state) => setUser(state.user)), []);
-    const run = (label: string, action: () => Promise<unknown>) =>
+    const run = (label: string, action: () => Promise<unknown>, onError?: () => void) =>
       void action().then(
         () => setStatus(label),
-        (error: unknown) => setStatus(error instanceof Error ? error.message : String(error)),
+        (error: unknown) => {
+          onError?.();
+          setStatus(error instanceof Error ? error.message : String(error));
+        },
       );
     return (
       <ScrollView>
@@ -50,7 +53,12 @@ export const Route = createFileRoute("/_authed/settings/")({
                     value={locked}
                     onChange={(next: boolean) => {
                       setLocked(next);
-                      run(next ? "App lock on" : "App lock off", () => setAppLock(next));
+                      // A device without an enrolled biometric cannot turn the lock on: show it off again.
+                      run(
+                        next ? "App lock on" : "App lock off",
+                        () => setAppLock(next),
+                        () => setLocked(!next),
+                      );
                     }}
                   />
                 }
