@@ -1,7 +1,14 @@
 import { transformAsync, type PluginItem } from "@babel/core";
 import stylexBabelPlugin from "@stylexjs/babel-plugin";
 import type { Plugin } from "rolldown";
-import { classNamePlugin, createWarner, sharedStyles, STYLEX_SOURCES, type PluginContext } from "../core/plugin";
+import {
+  classNamePlugin,
+  createWarner,
+  isTransformable,
+  sharedStyles,
+  STYLEX_SOURCES,
+  type PluginContext,
+} from "../core/plugin";
 
 export type { PluginContext };
 
@@ -14,8 +21,6 @@ export interface StylexPluginOptions {
 
 /** One atomic rule from StyleX's compiler: its class (or variable) hash, its CSS and its cascade priority. */
 type StylexRule = [hash: string, css: { ltr: string; rtl: string | null }, priority: number];
-
-const SOURCE = /\.[cm]?[jt]sx?$/;
 
 /**
  * `nitro-router/plugin/stylex` (or `@nitro-router/style/plugin/stylex`): StyleX through its official
@@ -35,7 +40,7 @@ export default function stylexPlugin(context: PluginContext, options: StylexPlug
       order: "pre",
       async handler(code, id) {
         const file = id.split("?")[0]!;
-        if (!SOURCE.test(file) || file.includes("/node_modules/") || file.startsWith("\0")) return null;
+        if (!isTransformable(file)) return null;
         if (!importSources.some((source) => code.includes(source))) return null;
         const result = await transformAsync(code, {
           filename: file,

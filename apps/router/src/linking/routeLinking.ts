@@ -30,7 +30,7 @@ export function linkPolicy(chain: readonly RouteWithLinking[]): LinkPolicy {
 }
 
 /** Whether a URL is a web link, which only routes that opted in accept. */
-export const isWebUrl = (url: string) => /^https?:\/\//i.test(url);
+const isWebUrl = (url: string) => /^https?:\/\//i.test(url);
 
 /** Whether a URL of the given kind may open a route with `policy`. */
 export const acceptsLink = (policy: LinkPolicy, url: string) => (isWebUrl(url) ? policy.universal : !policy.excluded);

@@ -65,11 +65,10 @@ import { connectInstrumentation } from "./instrumentation";
 // auth — begin
 import { claimAuthCallback } from "../auth/callbacks";
 import type { AnyAuth } from "../auth/createAuth";
-import { connectAuth } from "../auth/requireAuth";
+import { APP_ORIGIN, connectAuth } from "../auth/requireAuth";
 // auth — end
 
 /** Nitro UI apps have no web origin; router-core still needs one to resolve hrefs. */
-const APP_ORIGIN = "nitro://app";
 
 const storeConfig = () => ({ createMutableStore: createAtom, createReadonlyStore: createAtom, batch });
 

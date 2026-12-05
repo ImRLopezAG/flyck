@@ -20,7 +20,7 @@ export interface RequireAuthOptions {
 }
 
 /** Nitro UI apps have no web origin; the router resolves hrefs against this one. */
-const APP_ORIGIN = "nitro://app";
+export const APP_ORIGIN = "nitro://app";
 
 interface RouteMatcher {
   /** Router-core's: the matched branch, the raw params and the route found, if any. */

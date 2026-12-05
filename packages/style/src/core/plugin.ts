@@ -63,6 +63,10 @@ export interface ClassNamePluginOptions {
 
 const SOURCE = /\.[cm]?[jt]sx?$/;
 
+/** Whether a module id is app source the style plugins transform. */
+export const isTransformable = (file: string) =>
+  SOURCE.test(file) && !file.includes("/node_modules/") && !file.startsWith("\0");
+
 /** Reports each warning once per file, naming the file. */
 export function createWarner(root: string) {
   const reported = new Map<string, Set<string>>();
@@ -108,7 +112,7 @@ export function classNamePlugin(context: PluginContext, shared: Shared, options:
     },
     transform(code, id) {
       const file = id.split("?")[0]!;
-      if (!SOURCE.test(file) || file.includes("/node_modules/") || file.startsWith("\0")) return null;
+      if (!isTransformable(file)) return null;
       const result = transformClassNames(code, file, {
         compile: (className) => compileClassName(shared.sheet, className),
         runtime: RUNTIME,

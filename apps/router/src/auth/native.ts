@@ -2,7 +2,7 @@ import type { AuthNative } from "../specs/AuthNative.nitro";
 import { ensureCrypto } from "../native/crypto";
 import { loadHybrid } from "../native/hybrid";
 import { awaitCallback, isUnderCallback } from "./callbacks";
-import { sha256 } from "./sha256";
+import { sha256 } from "@noble/hashes/sha2.js";
 
 let module: AuthNative | undefined;
 
