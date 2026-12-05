@@ -17,6 +17,9 @@ import type { BarItemScreenOptions, SystemBarScreenOptions } from "../native/scr
 import type { HeaderSearchScreenOptions } from "../native/headerSearch";
 import type { SheetOptions } from "../native/sheet";
 // sheet-search — end
+// accessibility — begin
+import type { A11yOptions } from "../a11y/options";
+// accessibility — end
 import type { Theme } from "../theme/defineTheme";
 import type { RouteLink } from "./Link";
 import type { Register } from "./register";
@@ -228,6 +231,14 @@ declare module "@tanstack/router-core" {
      */
     sheet?: SheetOptions;
     // sheet-search — end
+    // accessibility — begin
+    /**
+     * What the screen reader does when this route's screen shows, and the largest text scale
+     * `useScaledFontSize` applies on it: `announce` is what it says (the screen's title by
+     * default), `focus` where it lands. `__root` sets the default for every screen.
+     */
+    a11y?: A11yOptions;
+    // accessibility — end
   }
 
   export interface FilebaseRouteOptionsInterface<

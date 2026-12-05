@@ -62,6 +62,9 @@ import { DefaultError, DefaultNotFound, DefaultPending } from "./defaults";
 import type { NavigatorScreenOptions } from "./augment";
 import "./augment";
 import { connectInstrumentation } from "./instrumentation";
+// accessibility — begin
+import { connectAccessibility } from "../a11y/connect";
+// accessibility — end
 // auth — begin
 import { claimAuthCallback } from "../auth/callbacks";
 import type { AnyAuth } from "../auth/createAuth";
@@ -283,6 +286,9 @@ export class Router<
     const instrumentation = connectInstrumentation(this as unknown as AnyNitroRouter, slot);
     // Focus runs first, so a popped screen blurs before it leaves.
     const stopFocus = connectFocus(this as never, outlets, visible);
+    // accessibility — begin
+    const stopAccessibility = slot === undefined ? connectAccessibility(this as never, outlets, visible) : undefined;
+    // accessibility — end
     const stopLifecycle = connectLifecycle(this as never, outlets, (outlet) => {
       if (slot !== undefined) return outlet === slot;
       if (outlets.slots.includes(outlet)) return false;
@@ -321,6 +327,9 @@ export class Router<
       stopAppState();
       stopPending();
       stopFocus();
+      // accessibility — begin
+      stopAccessibility?.();
+      // accessibility — end
       stopLifecycle();
       // offline — begin
       for (const stop of stopOffline) stop();

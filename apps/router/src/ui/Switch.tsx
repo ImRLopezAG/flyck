@@ -1,5 +1,8 @@
 import type { SharedViewProps } from "nitro-ui-renderer";
 import type { ReactNode } from "react";
+// accessibility — begin
+import { useAuditedControl } from "../a11y/audit";
+// accessibility — end
 import { NativeSwitch, useControlTint } from "./base/controls";
 import { platformProps } from "./Button";
 
@@ -21,6 +24,9 @@ export type SwitchProps = Omit<SharedViewProps, "children"> &
 export function Switch(props: SwitchProps): ReactNode {
   const { value, onChange, title, disabled, ...view } = platformProps(props);
   const tintColor = useControlTint();
+  // accessibility — begin
+  useAuditedControl("Switch", title, (view as { layout?: object }).layout);
+  // accessibility — end
   return (
     <NativeSwitch
       tintColor={tintColor}
