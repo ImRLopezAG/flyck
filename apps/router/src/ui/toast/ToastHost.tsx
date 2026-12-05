@@ -25,6 +25,20 @@ function translucent(color: ResolvedToast["style"]["backgroundColor"], blur: "re
   return `${color}${blur === "prominent" ? "f0" : "d9"}`;
 }
 
+/** Fades a toast in while it slides from its edge to its place. */
+export function slideToastIn(view: ViewRef, position: ToastPosition): void {
+  const from = position === "bottom" ? SLIDE_DISTANCE : position === "top" ? -SLIDE_DISTANCE : 0;
+  view.opacity = 0;
+  view.setTranslation(0, from, 0);
+  // The animator does nothing until it is started.
+  view
+    .animate(0.25, AnimationCurve.EaseOut, () => {
+      view.opacity = 1;
+      view.setTranslation(0, 0, 0);
+    })
+    .startAnimation();
+}
+
 function ToastCard({ entry, reduceMotion }: { entry: QueuedToast; reduceMotion: boolean }): ReactNode {
   const { id, toast } = entry;
   const dismiss = () => toastQueue.dismiss(id);
@@ -60,13 +74,7 @@ function ToastCard({ entry, reduceMotion }: { entry: QueuedToast; reduceMotion: 
   const slideIn = (view: ViewRef | null) => {
     if (view === null || slid.current || reduceMotion) return;
     slid.current = true;
-    const from = toast.position === "bottom" ? SLIDE_DISTANCE : toast.position === "top" ? -SLIDE_DISTANCE : 0;
-    view.opacity = 0;
-    view.setTranslation(0, from, 0);
-    view.animate(0.25, AnimationCurve.EaseOut, () => {
-      view.opacity = 1;
-      view.setTranslation(0, 0, 0);
-    });
+    slideToastIn(view, toast.position);
   };
 
   const { style } = toast;

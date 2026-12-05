@@ -6,7 +6,7 @@ import { createRouter } from "../../router/createRouter";
 import { createRootRoute, createRoute } from "../../router/route";
 import { toastQueue } from "./index";
 import { resolveToast } from "./resolve";
-import { ToastStack } from "./ToastHost";
+import { slideToastIn, ToastStack } from "./ToastHost";
 
 function clear() {
   for (const entry of [...toastQueue.visible()]) toastQueue.dismiss(entry.id);
@@ -67,5 +67,28 @@ describe("ToastStack", () => {
     expect(render()).toContain("Custom body");
     dismiss!();
     expect(toastQueue.visible()).toEqual([]);
+  });
+});
+
+describe("slideToastIn", () => {
+  it("starts the slide from the toast's edge to its place", () => {
+    const steps: string[] = [];
+    const view = {
+      set opacity(value: number) {
+        steps.push(`opacity ${value}`);
+      },
+      setTranslation: (x: number, y: number) => steps.push(`translate ${x},${y}`),
+      animate: (_duration: number, _curve: unknown, animations: () => void) => {
+        steps.push("animate");
+        return {
+          startAnimation: () => {
+            steps.push("start");
+            animations();
+          },
+        };
+      },
+    };
+    slideToastIn(view as never, "top");
+    expect(steps).toEqual(["opacity 0", "translate 0,-24", "animate", "start", "opacity 1", "translate 0,0"]);
   });
 });
