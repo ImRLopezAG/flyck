@@ -16,15 +16,23 @@ export interface HeaderSearchScope {
  * a `UISearchController` with a scope bar on iOS, a Material 3 search field with filter chips on
  * Android.
  */
-export interface HeaderSearchOptions {
+// followups — begin
+/**
+ * A search param of a route, typed like `Link`'s `search`: a key of the route's validated search
+ * params. Without a known route (`any`) it is any string.
+ */
+export type SearchParam<TSearch = any> = keyof TSearch & string;
+// followups — end
+
+export interface HeaderSearchOptions<TSearch = any> {
   /** The search param holding the text, such as `q`, so `myapp://notes?q=milk` opens with it filled in. */
-  param: string;
+  param: SearchParam<TSearch>;
   /** Shown in the empty field: a string, or a function of `{ t }` for a translated one. */
   placeholder?: string | ((args: { t: SearchTranslate }) => string);
   /** iOS: whether the bar slides away as the content scrolls up. Defaults to true. */
   hideWhenScrolling?: boolean;
   /** The scopes and the search param holding the picked one's `value`. The first is picked when the param is empty. */
-  scopes?: { param: string; items: readonly HeaderSearchScope[] };
+  scopes?: { param: SearchParam<TSearch>; items: readonly HeaderSearchScope[] };
   /** Whether the field takes focus when the screen first shows. Defaults to false. */
   autoFocus?: boolean;
   /** How long typing pauses before the text is written to the URL. Defaults to 300 ms. */
@@ -32,8 +40,8 @@ export interface HeaderSearchOptions {
 }
 
 /** Stack screen options that show a native search bar. */
-export interface HeaderSearchScreenOptions {
-  headerSearch?: HeaderSearchOptions;
+export interface HeaderSearchScreenOptions<TSearch = any> {
+  headerSearch?: HeaderSearchOptions<TSearch>;
 }
 
 const DEFAULT_DEBOUNCE_MS = 300;
