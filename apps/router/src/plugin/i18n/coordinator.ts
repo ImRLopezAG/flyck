@@ -11,6 +11,7 @@ import { reconcileCatalogs, type ReconcileReport } from "../../i18n/core/reconci
 import type { ExtractedMessage, SourceCatalog } from "../../i18n/core/types";
 import type { Diagnostic } from "../../i18n/extract/diagnostics";
 import { extract } from "../../i18n/extract/extract";
+import { declaredUsageStrings } from "../../cli/declared-usage-strings";
 import type { I18nConfig } from "../../i18n/config";
 
 export interface CoordinatorInput {
@@ -110,6 +111,9 @@ export function createCoordinator({ root, options }: CoordinatorInput) {
       messages.push(...result.messages);
       diagnostics.push(...result.diagnostics);
     }
+
+    // The usage strings app.json declares are translated from the catalogs too.
+    for (const message of declaredUsageStrings(root)) messages.push({ message, location: "app.json" });
 
     return {
       messages,

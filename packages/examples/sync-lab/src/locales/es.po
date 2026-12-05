@@ -6,6 +6,21 @@ msgstr ""
 "Content-Type: text/plain; charset=utf-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 
+#: app.json
+msgctxt "CsZSYI"
+msgid "SyncLab finds friends in your contacts."
+msgstr ""
+
+#: app.json
+msgctxt "DB8klm"
+msgid "SyncLab records short clips."
+msgstr ""
+
+#: app.json
+msgctxt "DVWd11"
+msgid "Sync Lab unlocks its session with Face ID."
+msgstr "Sync Lab desbloquea su sesión con Face ID."
+
 #: src/routes/_tabs/a/index.tsx
 msgctxt "RwRXPy"
 msgid "Switch to English"
@@ -27,15 +42,25 @@ msgctxt "WdbwRC"
 msgid "Search groceries"
 msgstr "Buscar compras"
 
+#: app.json
+msgctxt "bC-AcV"
+msgid "SyncLab reads photos you pick."
+msgstr ""
+
+#: app.json
+msgctxt "deDWNq"
+msgid "SyncLab shows what is near you."
+msgstr ""
+
+#: app.json
+msgctxt "lzQYlg"
+msgid "SyncLab alerts you when you are near a saved place."
+msgstr ""
+
 #: src/routes/_tabs/a/index.tsx
 msgctxt "sjSCaP"
 msgid "Inbox tab"
 msgstr "Pestaña de bandeja de entrada"
-
-#: app.json
-msgctxt "DVWd11"
-msgid "Sync Lab unlocks its session with Face ID."
-msgstr "Sync Lab desbloquea su sesión con Face ID."
 
 #: app.json
 msgctxt "wZMmJ-"

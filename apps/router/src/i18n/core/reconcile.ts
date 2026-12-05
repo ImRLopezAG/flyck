@@ -62,7 +62,9 @@ export function reconcileCatalogs(input: ReconcileInput) {
     )
       throw new Error(`Message ID collision with retained source: ${id}`);
 
-    if (!before && work) throw new Error(`Message ID collision with target-only record: ${id}`);
+    // A target record for the same text, such as one translated before the source had it, is adopted.
+    if (!before && work && work.source !== next.message)
+      throw new Error(`Message ID collision with target-only record: ${id}`);
     source[id] = { ...next, state: "active" };
 
     const changed = (!!before && before.message !== next.message) || (!!work && work.source !== next.message);
