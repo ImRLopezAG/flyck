@@ -32,6 +32,8 @@ export {
   type ProgressViewProps,
 } from "./ProgressView";
 export { TextField, type TextFieldOptions, type TextFieldProps } from "./TextField";
+export { ScrollView } from "./ScrollView";
+export { FocusChainContext, createFocusChain, type FocusChain, type Focusable } from "./focusChain";
 export {
   DockedSearchBar,
   SearchBar,

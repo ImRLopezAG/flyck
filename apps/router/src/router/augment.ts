@@ -18,6 +18,9 @@ import type { BarItemScreenOptions, SystemBarScreenOptions } from "../native/scr
 import type { HeaderSearchScreenOptions } from "../native/headerSearch";
 import type { SheetOptions } from "../native/sheet";
 // sheet-search — end
+// keyboard — begin
+import type { KeyboardOptions } from "../native/keyboard";
+// keyboard — end
 // accessibility — begin
 import type { A11yOptions } from "../a11y/options";
 // accessibility — end
@@ -254,6 +257,14 @@ declare module "@tanstack/router-core" {
      */
     a11y?: A11yOptions;
     // accessibility — end
+    // keyboard — begin
+    /**
+     * How the keyboard behaves on this route's screen: hidden on navigation (the default) and on
+     * scroll, and avoided with `avoid: 'inset'`. A child's options win over its parents', and
+     * `__root` sets the default for every screen.
+     */
+    keyboard?: KeyboardOptions;
+    // keyboard — end
   }
 
   export interface FilebaseRouteOptionsInterface<

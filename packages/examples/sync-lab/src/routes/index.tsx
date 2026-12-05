@@ -30,6 +30,7 @@ export const Route = createFileRoute("/")({
         <Button label="Shared set" onPress={() => void navigate({ to: "/shared-set" })} />
         <Button label="Theme" onPress={() => void navigate({ to: "/theme" })} />
         <Button label="Accessibility lab" onPress={() => void navigate({ to: "/a11y-lab" })} />
+        <Button label="Forms lab" onPress={() => void navigate({ to: "/forms-lab" })} />
         <Button label="Account (protected)" onPress={() => void navigate({ to: "/account" })} />
         <Button label="Compose (log in to continue)" onPress={() => void navigate({ to: "/compose" })} />
       </Screen>

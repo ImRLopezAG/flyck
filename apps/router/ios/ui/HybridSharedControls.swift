@@ -224,6 +224,7 @@ final class HybridControlTextField: HybridControlTextFieldSpec {
   let layoutNode = LayoutNode()
   private let hosted: HostedContent
   private let field = UITextField()
+  private let delegate = TextFieldDelegate()
   var view: HostedContainerView { hosted.container }
   var parentReference: (any HybridViewSpec)?
   var gestureRecognizers: [any HybridGestureRecognizerSpec] = []
@@ -237,12 +238,34 @@ final class HybridControlTextField: HybridControlTextFieldSpec {
       let text = field.text ?? ""
       report { try self.onChangeText?.callSync(text) }
     }, for: .editingChanged)
-    field.addAction(UIAction { [weak self] _ in
-      guard let self else { return }
-      let text = field.text ?? ""
-      report { try self.onSubmit?.callSync(text) }
-    }, for: .editingDidEndOnExit)
+    delegate.owner = self
+    field.delegate = delegate
     hosted.host(field)
+  }
+
+  /// The return key: submits, and hides the keyboard unless focus moves on to the next field.
+  fileprivate func returnPressed() {
+    let text = field.text ?? ""
+    report { try onSubmit?.callSync(text) }
+    if returnKeyType != "next" { field.resignFirstResponder() }
+  }
+
+  var returnKeyType = "default" {
+    didSet {
+      field.returnKeyType = switch returnKeyType {
+      case "done": .done
+      case "next": .next
+      case "go": .go
+      case "search": .search
+      case "send": .send
+      default: .default
+      }
+      field.reloadInputViews()
+    }
+  }
+
+  func focus() throws -> Bool {
+    field.becomeFirstResponder()
   }
 
   var value = "" { didSet { if field.text != value { field.text = value } } }
@@ -300,6 +323,15 @@ final class HybridControlSearchBar: HybridControlSearchBarSpec {
 }
 
 /// The search bar's delegate; UIKit needs an NSObject, which a hybrid object cannot be.
+private final class TextFieldDelegate: NSObject, UITextFieldDelegate {
+  weak var owner: HybridControlTextField?
+
+  func textFieldShouldReturn(_ textField: UITextField) -> Bool {
+    owner?.returnPressed()
+    return false
+  }
+}
+
 private final class SearchBarDelegate: NSObject, UISearchBarDelegate {
   weak var owner: HybridControlSearchBar?
 

@@ -106,6 +106,7 @@ export interface NativeTextFieldProps extends SharedViewProps {
   tintColor: number;
   onChangeText: (text: string) => void;
   onSubmit: (text: string) => void;
+  returnKeyType: string;
 }
 
 export interface NativeSearchBarProps extends SharedViewProps {
@@ -260,6 +261,7 @@ export const NativeTextField = registerView(
       "tintColor",
       "onChangeText",
       "onSubmit",
+      "returnKeyType",
     ]),
   } as never,
 );

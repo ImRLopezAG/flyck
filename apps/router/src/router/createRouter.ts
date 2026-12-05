@@ -70,6 +70,9 @@ import "./augment";
 import { connectInstrumentation } from "./instrumentation";
 // accessibility — begin
 import { connectAccessibility } from "../a11y/connect";
+// keyboard — begin
+import { connectKeyboard } from "../native/keyboard";
+// keyboard — end
 // accessibility — end
 // auth — begin
 import { claimAuthCallback, isAuthCallback } from "../auth/callbacks";
@@ -319,6 +322,9 @@ export class Router<
     // accessibility — begin
     const stopAccessibility = slot === undefined ? connectAccessibility(this as never, outlets, visible) : undefined;
     // accessibility — end
+    // keyboard — begin
+    const stopKeyboard = connectKeyboard(this as never, outlets, visible);
+    // keyboard — end
     const stopLifecycle = connectLifecycle(this as never, outlets, (outlet) => {
       if (slot !== undefined) return outlet === slot;
       if (outlets.slots.includes(outlet)) return false;
@@ -393,6 +399,9 @@ export class Router<
       stopFocus();
       // accessibility — begin
       stopAccessibility?.();
+      // keyboard — begin
+      stopKeyboard();
+      // keyboard — end
       // accessibility — end
       stopLifecycle();
       // offline — begin

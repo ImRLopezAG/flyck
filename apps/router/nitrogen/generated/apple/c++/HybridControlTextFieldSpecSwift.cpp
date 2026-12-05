@@ -82,7 +82,23 @@ namespace margelo::nitro::nitrorouter {
     return _swiftPart.setOnSubmit(onSubmit);
   }
 
+  swift::String HybridControlTextFieldSpecSwift::getReturnKeyType() {
+    return _swiftPart.getReturnKeyType();
+  }
+
+  void HybridControlTextFieldSpecSwift::setReturnKeyType(const swift::String& returnKeyType) {
+    return _swiftPart.setReturnKeyType(returnKeyType);
+  }
+
   // Methods
+
+  bool HybridControlTextFieldSpecSwift::focus() {
+    auto __result = _swiftPart.focus();
+    if (__result.hasError()) [[unlikely]] {
+      std::rethrow_exception(__result.error());
+    }
+    return std::move(__result.value());
+  }
 
   // Constructor
 
@@ -104,6 +120,8 @@ namespace margelo::nitro::nitrorouter {
       clazz.registerHybridProperty("tintColor", &HybridControlTextFieldSpecSwift::getTintColor, &HybridControlTextFieldSpecSwift::setTintColor);
       clazz.registerHybridProperty("onChangeText", &HybridControlTextFieldSpecSwift::getOnChangeText, &HybridControlTextFieldSpecSwift::setOnChangeText);
       clazz.registerHybridProperty("onSubmit", &HybridControlTextFieldSpecSwift::getOnSubmit, &HybridControlTextFieldSpecSwift::setOnSubmit);
+      clazz.registerHybridProperty("returnKeyType", &HybridControlTextFieldSpecSwift::getReturnKeyType, &HybridControlTextFieldSpecSwift::setReturnKeyType);
+      clazz.registerHybridMethod("focus", &HybridControlTextFieldSpecSwift::focus);
       clazz.registerHybridConstructor(&HybridControlTextFieldSpecSwift::constructor);
     });
     return hybridClass;
