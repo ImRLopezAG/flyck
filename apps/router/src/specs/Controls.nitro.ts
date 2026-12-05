@@ -173,6 +173,13 @@ export declare class ControlTextField extends View {
   tintColor: number;
   onChangeText?: (text: string) => void;
   onSubmit?: (text: string) => void;
+  /**
+   * The return key: `default`, `done`, `next`, `go`, `search` or `send`. With `next` the return
+   * key keeps the keyboard up, so JavaScript can move focus to the next field.
+   */
+  returnKeyType: string;
+  /** Starts editing and shows the keyboard; returns whether the field took focus. */
+  focus(): boolean;
 }
 
 /** A search field: a UISearchBar, or a Material search field, full-width or docked. */

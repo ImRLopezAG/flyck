@@ -87,10 +87,12 @@ namespace margelo::nitro::nitrorouter {
     void setOnChangeText(const jni::local_ref<JOptional<JCallback<margelo::nitro::nitrorouter::JCallback_void_std__string::JavaPart>>>& onChangeText);
     jni::local_ref<JOptional<JCallback<margelo::nitro::nitrorouter::JCallback_void_std__string::JavaPart>>> getOnSubmit();
     void setOnSubmit(const jni::local_ref<JOptional<JCallback<margelo::nitro::nitrorouter::JCallback_void_std__string::JavaPart>>>& onSubmit);
+    jni::local_ref<jni::JString> getReturnKeyType();
+    void setReturnKeyType(const jni::local_ref<jni::JString>& returnKeyType);
 
   public:
     // Methods
-
+    jboolean focus();
 
   public:
     // Constructor and static members

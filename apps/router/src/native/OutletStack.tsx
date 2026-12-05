@@ -41,6 +41,9 @@ import { useOptionalTheme } from "../theme/useTheme";
 // i18n — begin
 import { useT } from "../i18n/react";
 // i18n — end
+// keyboard — begin
+import { KeyboardScreen } from "./KeyboardScreen";
+// keyboard — end
 import {
   releaseBarPresses,
   ScreenOptionsContext,
@@ -157,7 +160,13 @@ function EntryScreen({ depth, outlet }: { depth: number; outlet: string }) {
   }
   return (
     <ScreenContext.Provider value={screen}>
-      <ScreenOptionsContext.Provider value={setOptions}>{content}</ScreenOptionsContext.Provider>
+      <ScreenOptionsContext.Provider value={setOptions}>
+        {/* keyboard — begin */}
+        <KeyboardScreen router={router} matches={matches}>
+          {content}
+        </KeyboardScreen>
+        {/* keyboard — end */}
+      </ScreenOptionsContext.Provider>
     </ScreenContext.Provider>
   );
 }

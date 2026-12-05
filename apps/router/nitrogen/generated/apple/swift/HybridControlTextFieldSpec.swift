@@ -22,9 +22,10 @@ public protocol HybridControlTextFieldSpec_protocol: HybridControlTextFieldSpec_
   var tintColor: Double { get set }
   var onChangeText: (any Callback<(/* text */ String), Void>)? { get set }
   var onSubmit: (any Callback<(/* text */ String), Void>)? { get set }
+  var returnKeyType: String { get set }
 
   // Methods
-
+  func focus() throws -> Bool
 
   // Static Properties
 

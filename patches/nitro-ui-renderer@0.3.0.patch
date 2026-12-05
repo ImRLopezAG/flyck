@@ -1,3 +1,22 @@
+diff --git a/Sources/NitroUIRenderer/Components/HybridScrollView.swift b/Sources/NitroUIRenderer/Components/HybridScrollView.swift
+index 777be01a346faac14995d69044d5e8646b2ed699..152820c26003a082c2204b4c870202a2bd8f965b 100644
+--- a/Sources/NitroUIRenderer/Components/HybridScrollView.swift
++++ b/Sources/NitroUIRenderer/Components/HybridScrollView.swift
+@@ -42,4 +42,14 @@ final class HybridScrollView: HybridScrollViewSpec {
+ 
+   // Only Android uses this.
+   var isNestedScrollingEnabled: Bool?
++
++  var keyboardDismissMode: String? {
++    didSet {
++      view.keyboardDismissMode = switch keyboardDismissMode {
++      case "onDrag": .onDrag
++      case "interactive": .interactive
++      default: .none
++      }
++    }
++  }
+ }
 diff --git a/Sources/NitroUIRenderer/CustomViewController.swift b/Sources/NitroUIRenderer/CustomViewController.swift
 index d8a4378d9ceb141884e0c1387785c41737faa604..a35802cd957db1ba7a05ff5d0d887bf32fa3bbae 100644
 --- a/Sources/NitroUIRenderer/CustomViewController.swift
@@ -79,4 +98,248 @@ index b8590d1a7c63e71cd8325064e1ea82f4ac5ebd68..7f677d749a500688860108362d8e394a
 +      UIErrorHandler.report(error)
 +    }
    }
+ }
+diff --git a/android/src/main/java/com/margelo/nitro/renderer/HybridScrollView.kt b/android/src/main/java/com/margelo/nitro/renderer/HybridScrollView.kt
+index a96f2c11de0eeb90d8b41a03edc09ebc2e94b705..c7b04ff52c4a0cb0c5aa512a729a255a178d24f6 100644
+--- a/android/src/main/java/com/margelo/nitro/renderer/HybridScrollView.kt
++++ b/android/src/main/java/com/margelo/nitro/renderer/HybridScrollView.kt
+@@ -23,6 +23,12 @@ class HybridScrollView private constructor(override val nativeState: ViewState)
+       nativeState.view.isNestedScrollingEnabled = value == true
+     }
+ 
++  override var keyboardDismissMode: String? = null
++    set(value) {
++      field = value
++      (nativeState.view as NitroScrollView).dismissesKeyboardOnDrag = value == "onDrag" || value == "interactive"
++    }
++
+   override fun appendChild(child: HybridViewSpec) {
+     require(child is HybridScrollViewContent) { "ScrollView only accepts ScrollViewContent." }
+     nativeState.appendChild(child)
+diff --git a/android/src/main/java/com/margelo/nitro/renderer/NitroScrollView.kt b/android/src/main/java/com/margelo/nitro/renderer/NitroScrollView.kt
+index c0cd1438449b6c3460ead3a2adf212c3b5d9ed24..62a90cac52da3764043a7c348e54c4837be54ae6 100644
+--- a/android/src/main/java/com/margelo/nitro/renderer/NitroScrollView.kt
++++ b/android/src/main/java/com/margelo/nitro/renderer/NitroScrollView.kt
+@@ -3,13 +3,31 @@ package com.margelo.nitro.renderer
+ import android.content.Context
+ import android.graphics.Canvas
+ import android.view.MotionEvent
++import android.view.inputmethod.InputMethodManager
+ import android.widget.ScrollView
+ 
+ class NitroScrollView(context: Context) : ScrollView(context), GestureHost {
+   override var observeTouch: ((MotionEvent) -> Unit)? = null
+ 
++  /** Hides the software keyboard once per drag, when the drag starts scrolling. */
++  var dismissesKeyboardOnDrag = false
++  private var touching = false
++  private var dismissedThisDrag = false
++
++  override fun onScrollChanged(left: Int, top: Int, oldLeft: Int, oldTop: Int) {
++    super.onScrollChanged(left, top, oldLeft, oldTop)
++    if (!dismissesKeyboardOnDrag || !touching || dismissedThisDrag) return
++    dismissedThisDrag = true
++    val keyboard = context.getSystemService(InputMethodManager::class.java) ?: return
++    if (keyboard.hideSoftInputFromWindow(windowToken, 0)) rootView.findFocus()?.clearFocus()
++  }
++
+   override fun dispatchTouchEvent(event: MotionEvent): Boolean {
+     if (!isEnabled) return false
++    when (event.actionMasked) {
++      MotionEvent.ACTION_DOWN -> { touching = true; dismissedThisDrag = false }
++      MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> touching = false
++    }
+     observeTouch?.invoke(event)
+     val handled = super.dispatchTouchEvent(event)
+     return handled || observeTouch != null
+diff --git a/nitrogen/generated/android/c++/JHybridScrollViewSpec.cpp b/nitrogen/generated/android/c++/JHybridScrollViewSpec.cpp
+index 7d7ef1cb27e25acdbaa120db2ab59701f2c1f7ca..5c8f8eb10a46643b966828678f17b212db758774 100644
+--- a/nitrogen/generated/android/c++/JHybridScrollViewSpec.cpp
++++ b/nitrogen/generated/android/c++/JHybridScrollViewSpec.cpp
+@@ -11,6 +11,8 @@
+ #include <NitroUIRenderer/private/JContentInsetAdjustmentBehavior.hpp>
+ #include <NitroModules/JNIConverter+Optional.hpp>
+ #include <NitroModules/JSIConverter+JOptional.hpp>
++#include <NitroModules/JNIConverter+String.hpp>
++#include <NitroModules/JSIConverter+JString.hpp>
+ #include <memory>
+ #include <NitroModules/JNIConverter+HybridObject.hpp>
+ 
+@@ -30,6 +32,7 @@ namespace margelo::nitro::renderer {
+       clazz.registerHybridProperty("showsHorizontalScrollIndicator", &JHybridScrollViewSpec::getShowsHorizontalScrollIndicator, &JHybridScrollViewSpec::setShowsHorizontalScrollIndicator);
+       clazz.registerHybridProperty("contentInsetAdjustmentBehavior", &JHybridScrollViewSpec::getContentInsetAdjustmentBehavior, &JHybridScrollViewSpec::setContentInsetAdjustmentBehavior);
+       clazz.registerHybridProperty("isNestedScrollingEnabled", &JHybridScrollViewSpec::getIsNestedScrollingEnabled, &JHybridScrollViewSpec::setIsNestedScrollingEnabled);
++      clazz.registerHybridProperty("keyboardDismissMode", &JHybridScrollViewSpec::getKeyboardDismissMode, &JHybridScrollViewSpec::setKeyboardDismissMode);
+       clazz.registerHybridConstructor(&JHybridScrollViewSpec::constructor);
+     });
+     return hybridClass;
+@@ -105,6 +108,15 @@ namespace margelo::nitro::renderer {
+     static const auto __method = CxxPart::getClass()->getNonvirtualMethod<void(jni::alias_ref<JOptional<jni::JBoolean>> /* isNestedScrollingEnabled */)>("setNestedScrollingEnabled");
+     __method(_javaPart, CxxPart::getClass(), isNestedScrollingEnabled);
+   }
++  jni::local_ref<JOptional<jni::JString>> JHybridScrollViewSpec::getKeyboardDismissMode() {
++    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jni::local_ref<JOptional<jni::JString>>()>("getKeyboardDismissMode");
++    auto __result = __method(_javaPart, CxxPart::getClass());
++    return __result;
++  }
++  void JHybridScrollViewSpec::setKeyboardDismissMode(const jni::local_ref<JOptional<jni::JString>>& keyboardDismissMode) {
++    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<void(jni::alias_ref<JOptional<jni::JString>> /* keyboardDismissMode */)>("setKeyboardDismissMode");
++    __method(_javaPart, CxxPart::getClass(), keyboardDismissMode);
++  }
+ 
+   // Methods
+ 
+diff --git a/nitrogen/generated/android/c++/include/NitroUIRenderer/private/JHybridScrollViewSpec.hpp b/nitrogen/generated/android/c++/include/NitroUIRenderer/private/JHybridScrollViewSpec.hpp
+index 62d59c5bad6bd51f4e03b8945b818b27fa57d95f..8c86ea9ea68527ba6c708908bc98036454927cdc 100644
+--- a/nitrogen/generated/android/c++/include/NitroUIRenderer/private/JHybridScrollViewSpec.hpp
++++ b/nitrogen/generated/android/c++/include/NitroUIRenderer/private/JHybridScrollViewSpec.hpp
+@@ -17,6 +17,8 @@
+ #include <NitroUIRenderer/private/JContentInsetAdjustmentBehavior.hpp>
+ #include <NitroModules/JNIConverter+Optional.hpp>
+ #include <NitroModules/JSIConverter+JOptional.hpp>
++#include <NitroModules/JNIConverter+String.hpp>
++#include <NitroModules/JSIConverter+JString.hpp>
+ #include <NitroUIRenderer/private/JHybridScrollViewSpec.hpp>
+ #include <memory>
+ #include <NitroModules/JNIConverter+HybridObject.hpp>
+@@ -76,6 +78,8 @@ namespace margelo::nitro::renderer {
+     void setContentInsetAdjustmentBehavior(const jni::local_ref<JContentInsetAdjustmentBehavior>& contentInsetAdjustmentBehavior);
+     jni::local_ref<JOptional<jni::JBoolean>> getIsNestedScrollingEnabled();
+     void setIsNestedScrollingEnabled(const jni::local_ref<JOptional<jni::JBoolean>>& isNestedScrollingEnabled);
++    jni::local_ref<JOptional<jni::JString>> getKeyboardDismissMode();
++    void setKeyboardDismissMode(const jni::local_ref<JOptional<jni::JString>>& keyboardDismissMode);
+ 
+   public:
+     // Methods
+diff --git a/nitrogen/generated/android/kotlin/com/margelo/nitro/renderer/HybridScrollViewSpec.kt b/nitrogen/generated/android/kotlin/com/margelo/nitro/renderer/HybridScrollViewSpec.kt
+index 32ec7315f5562db1a5b50848ac4e6dcdde7b3426..2a51cee567990cacdd553c169c3a48e3734f7401 100644
+--- a/nitrogen/generated/android/kotlin/com/margelo/nitro/renderer/HybridScrollViewSpec.kt
++++ b/nitrogen/generated/android/kotlin/com/margelo/nitro/renderer/HybridScrollViewSpec.kt
+@@ -51,6 +51,12 @@ abstract class HybridScrollViewSpec: HybridViewSpec() {
+   @set:Keep
+   abstract var isNestedScrollingEnabled: Boolean?
+ 
++  @get:DoNotStrip
++  @get:Keep
++  @set:DoNotStrip
++  @set:Keep
++  abstract var keyboardDismissMode: String?
++
+   // Methods
+ 
+ 
+diff --git a/nitrogen/generated/apple/c++/HybridScrollViewSpecSwift.cpp b/nitrogen/generated/apple/c++/HybridScrollViewSpecSwift.cpp
+index ced187a8f8326a2eef4ea2c479c16642ca7fce52..84261a1ae5a7a06c87ec7ad0438153307d1acc45 100644
+--- a/nitrogen/generated/apple/c++/HybridScrollViewSpecSwift.cpp
++++ b/nitrogen/generated/apple/c++/HybridScrollViewSpecSwift.cpp
+@@ -50,6 +50,14 @@ namespace margelo::nitro::renderer {
+     return _swiftPart.setIsNestedScrollingEnabled(isNestedScrollingEnabled);
+   }
+ 
++  swift::Optional<swift::String> HybridScrollViewSpecSwift::getKeyboardDismissMode() {
++    return _swiftPart.getKeyboardDismissMode();
++  }
++
++  void HybridScrollViewSpecSwift::setKeyboardDismissMode(const swift::Optional<swift::String>& keyboardDismissMode) {
++    return _swiftPart.setKeyboardDismissMode(keyboardDismissMode);
++  }
++
+   // Methods
+ 
+   // Constructor
+@@ -68,6 +76,7 @@ namespace margelo::nitro::renderer {
+       clazz.registerHybridProperty("showsHorizontalScrollIndicator", &HybridScrollViewSpecSwift::getShowsHorizontalScrollIndicator, &HybridScrollViewSpecSwift::setShowsHorizontalScrollIndicator);
+       clazz.registerHybridProperty("contentInsetAdjustmentBehavior", &HybridScrollViewSpecSwift::getContentInsetAdjustmentBehavior, &HybridScrollViewSpecSwift::setContentInsetAdjustmentBehavior);
+       clazz.registerHybridProperty("isNestedScrollingEnabled", &HybridScrollViewSpecSwift::getIsNestedScrollingEnabled, &HybridScrollViewSpecSwift::setIsNestedScrollingEnabled);
++      clazz.registerHybridProperty("keyboardDismissMode", &HybridScrollViewSpecSwift::getKeyboardDismissMode, &HybridScrollViewSpecSwift::setKeyboardDismissMode);
+       clazz.registerHybridConstructor(&HybridScrollViewSpecSwift::constructor);
+     });
+     return hybridClass;
+diff --git a/nitrogen/generated/apple/c++/include/NitroUIRenderer/private/HybridScrollViewSpecSwift.hpp b/nitrogen/generated/apple/c++/include/NitroUIRenderer/private/HybridScrollViewSpecSwift.hpp
+index cee5fe74dd2e9bcc585d77eb9b84610bee5032a1..8254b71a42cb23229d4dd350ded644e7aae3abf0 100644
+--- a/nitrogen/generated/apple/c++/include/NitroUIRenderer/private/HybridScrollViewSpecSwift.hpp
++++ b/nitrogen/generated/apple/c++/include/NitroUIRenderer/private/HybridScrollViewSpecSwift.hpp
+@@ -64,6 +64,8 @@ namespace margelo::nitro::renderer {
+     void setContentInsetAdjustmentBehavior(::NitroUIRenderer::ContentInsetAdjustmentBehavior contentInsetAdjustmentBehavior);
+     swift::Optional<bool> getIsNestedScrollingEnabled();
+     void setIsNestedScrollingEnabled(const swift::Optional<bool>& isNestedScrollingEnabled);
++    swift::Optional<swift::String> getKeyboardDismissMode();
++    void setKeyboardDismissMode(const swift::Optional<swift::String>& keyboardDismissMode);
+     // Methods
+     // Constructor
+     static ::NitroUIRenderer::HybridScrollViewSpec_cxx constructor();
+diff --git a/nitrogen/generated/apple/swift/HybridScrollViewSpec.swift b/nitrogen/generated/apple/swift/HybridScrollViewSpec.swift
+index f8646d72dfb15540b7d4022b72309f6d6d92e221..1a09e7657be4b21a8bd0ead70f2b1ce71ce3995f 100644
+--- a/nitrogen/generated/apple/swift/HybridScrollViewSpec.swift
++++ b/nitrogen/generated/apple/swift/HybridScrollViewSpec.swift
+@@ -17,6 +17,7 @@ public protocol HybridScrollViewSpec_protocol: HybridScrollViewSpec_base, Hybrid
+   var showsHorizontalScrollIndicator: Bool { get set }
+   var contentInsetAdjustmentBehavior: ContentInsetAdjustmentBehavior { get set }
+   var isNestedScrollingEnabled: Bool? { get set }
++  var keyboardDismissMode: String? { get set }
+ 
+   // Methods
+ 
+diff --git a/nitrogen/generated/apple/swift/HybridScrollViewSpec_cxx.swift b/nitrogen/generated/apple/swift/HybridScrollViewSpec_cxx.swift
+index 79a736650170d2069ea775ea8640b084e6888955..3b598e1773ca5a4243e2dc4432baa6f4a0fb3ea6 100644
+--- a/nitrogen/generated/apple/swift/HybridScrollViewSpec_cxx.swift
++++ b/nitrogen/generated/apple/swift/HybridScrollViewSpec_cxx.swift
+@@ -169,6 +169,15 @@ public final class HybridScrollViewSpec_cxx: HybridViewSpec_cxx {
+     __implementation.isNestedScrollingEnabled = isNestedScrollingEnabled
+   }
+ 
++  public final func getKeyboardDismissMode() -> String? {
++    let value = __implementation.keyboardDismissMode
++    return value
++  }
++
++  public final func setKeyboardDismissMode(keyboardDismissMode: String?) -> Void {
++    __implementation.keyboardDismissMode = keyboardDismissMode
++  }
++
+   // Methods
+ 
+   // Constructor
+diff --git a/src/components/ScrollView.tsx b/src/components/ScrollView.tsx
+index 2fbac64f86ce04854dbc1f7203e038baff2c7105..51a3da2be53a2de6719f773fe418a085092c101d 100644
+--- a/src/components/ScrollView.tsx
++++ b/src/components/ScrollView.tsx
+@@ -22,6 +22,12 @@ export interface ScrollViewProps extends SharedViewProps {
+    * Android only. iOS ignores it. Defaults to false.
+    */
+   isNestedScrollingEnabled?: boolean;
++  /**
++   * How a drag hides the software keyboard: `none`, `onDrag` when the drag starts, or
++   * `interactive` following the finger on iOS (Android hides it when the drag starts).
++   * Defaults to `none`.
++   */
++  keyboardDismissMode?: "none" | "onDrag" | "interactive";
+ }
+ 
+ const ScrollViewHostComponent = registerView(
+@@ -41,6 +47,9 @@ const ScrollViewHostComponent = registerView(
+     isNestedScrollingEnabled(view, propValue) {
+       view.isNestedScrollingEnabled = propValue;
+     },
++    keyboardDismissMode(view, propValue) {
++      view.keyboardDismissMode = propValue ?? "none";
++    },
+   },
+ );
+ 
+diff --git a/src/specs/ScrollView.nitro.ts b/src/specs/ScrollView.nitro.ts
+index 689e8792c0794d0a87060bfeb9c809999b1672de..8b6cc22ddc930f8ce6c52a36a642d37e3f0a9fa9 100644
+--- a/src/specs/ScrollView.nitro.ts
++++ b/src/specs/ScrollView.nitro.ts
+@@ -40,4 +40,11 @@ export declare class ScrollView extends View {
+    * @default false
+    */
+   isNestedScrollingEnabled?: boolean
++
++  /**
++   * How a drag hides the software keyboard: `none`, `onDrag` when the drag starts, or
++   * `interactive` following the finger on iOS (Android hides it when the drag starts).
++   * @default 'none'
++   */
++  keyboardDismissMode?: string
  }

@@ -12,6 +12,7 @@ import android.view.ContextThemeWrapper
 import android.view.View
 import android.view.ViewGroup
 import android.view.inputmethod.EditorInfo
+import android.view.inputmethod.InputMethodManager
 import android.widget.FrameLayout
 import com.google.android.material.bottomsheet.BottomSheetDialog
 import com.google.android.material.button.MaterialButton
@@ -363,7 +364,41 @@ private constructor(
     field.imeOptions = EditorInfo.IME_ACTION_DONE
     field.isSingleLine = true
     watch(field, { onChangeText?.callSync(it) }, { onSubmit?.callSync(it) }) { applying }
+    // A return key other than done submits too; `next` leaves moving focus to JavaScript.
+    field.setOnEditorActionListener { view, action, _ ->
+      when (action) {
+        EditorInfo.IME_ACTION_DONE, EditorInfo.IME_ACTION_GO, EditorInfo.IME_ACTION_SEARCH, EditorInfo.IME_ACTION_SEND -> {
+          onSubmit?.callSync(view.text?.toString() ?: "")
+          false
+        }
+        EditorInfo.IME_ACTION_NEXT -> {
+          onSubmit?.callSync(view.text?.toString() ?: "")
+          true
+        }
+        else -> false
+      }
+    }
     hosted.host(layout)
+  }
+
+  override var returnKeyType: String = "default"
+    set(next) {
+      field = next
+      this.field.imeOptions = when (next) {
+        "next" -> EditorInfo.IME_ACTION_NEXT
+        "go" -> EditorInfo.IME_ACTION_GO
+        "search" -> EditorInfo.IME_ACTION_SEARCH
+        "send" -> EditorInfo.IME_ACTION_SEND
+        else -> EditorInfo.IME_ACTION_DONE
+      }
+    }
+
+  override fun focus(): Boolean {
+    val focused = field.requestFocus()
+    if (focused) {
+      field.context.getSystemService(InputMethodManager::class.java)?.showSoftInput(field, InputMethodManager.SHOW_IMPLICIT)
+    }
+    return focused
   }
 
   private var needsUpdate = true

@@ -206,7 +206,25 @@ public final class HybridControlTextFieldSpec_cxx: HybridViewSpec_cxx {
     __implementation.onSubmit = onSubmit.map { $0 }
   }
 
+  public final func getReturnKeyType() -> String {
+    let value = __implementation.returnKeyType
+    return value
+  }
+
+  public final func setReturnKeyType(returnKeyType: String) -> Void {
+    __implementation.returnKeyType = returnKeyType
+  }
+
   // Methods
+
+  public final func focus() -> bridge.Result_bool {
+    do {
+      let value = try __implementation.focus()
+      return bridge.Result_bool.withValue(value)
+    } catch {
+      return bridge.Result_bool.withError(error.toCpp())
+    }
+  }
 
   // Constructor
 

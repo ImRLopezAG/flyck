@@ -37,6 +37,8 @@ namespace margelo::nitro::nitrorouter {
       clazz.registerHybridProperty("tintColor", &JHybridControlTextFieldSpec::getTintColor, &JHybridControlTextFieldSpec::setTintColor);
       clazz.registerHybridProperty("onChangeText", &JHybridControlTextFieldSpec::getOnChangeText, &JHybridControlTextFieldSpec::setOnChangeText);
       clazz.registerHybridProperty("onSubmit", &JHybridControlTextFieldSpec::getOnSubmit, &JHybridControlTextFieldSpec::setOnSubmit);
+      clazz.registerHybridProperty("returnKeyType", &JHybridControlTextFieldSpec::getReturnKeyType, &JHybridControlTextFieldSpec::setReturnKeyType);
+      clazz.registerHybridMethod("focus", &JHybridControlTextFieldSpec::focus);
       clazz.registerHybridConstructor(&JHybridControlTextFieldSpec::constructor);
     });
     return hybridClass;
@@ -148,8 +150,21 @@ namespace margelo::nitro::nitrorouter {
     static const auto __method = CxxPart::getClass()->getNonvirtualMethod<void(jni::alias_ref<JOptional<JCallback<margelo::nitro::nitrorouter::JCallback_void_std__string::JavaPart>>> /* onSubmit */)>("setOnSubmit");
     __method(_javaPart, CxxPart::getClass(), onSubmit);
   }
+  jni::local_ref<jni::JString> JHybridControlTextFieldSpec::getReturnKeyType() {
+    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jni::local_ref<jni::JString>()>("getReturnKeyType");
+    auto __result = __method(_javaPart, CxxPart::getClass());
+    return __result;
+  }
+  void JHybridControlTextFieldSpec::setReturnKeyType(const jni::local_ref<jni::JString>& returnKeyType) {
+    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<void(jni::alias_ref<jni::JString> /* returnKeyType */)>("setReturnKeyType");
+    __method(_javaPart, CxxPart::getClass(), returnKeyType);
+  }
 
   // Methods
-
+  jboolean JHybridControlTextFieldSpec::focus() {
+    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jboolean()>("focus");
+    auto __result = __method(_javaPart, CxxPart::getClass());
+    return __result;
+  }
 
 } // namespace margelo::nitro::nitrorouter

@@ -77,8 +77,16 @@ abstract class HybridControlTextFieldSpec: com.margelo.nitro.renderer.HybridView
   @set:Keep
   abstract var onSubmit: Callback<(text: String) -> Unit>?
 
-  // Methods
+  @get:DoNotStrip
+  @get:Keep
+  @set:DoNotStrip
+  @set:Keep
+  abstract var returnKeyType: String
 
+  // Methods
+  @DoNotStrip
+  @Keep
+  abstract fun focus(): Boolean
 
   // Default implementation of `HybridObject.toString()`
   override fun toString(): String {

@@ -72,7 +72,10 @@ namespace margelo::nitro::nitrorouter {
     void setOnChangeText(const swift::Optional<Callback<void(const swift::String&)>>& onChangeText);
     swift::Optional<Callback<void(const swift::String&)>> getOnSubmit();
     void setOnSubmit(const swift::Optional<Callback<void(const swift::String&)>>& onSubmit);
+    swift::String getReturnKeyType();
+    void setReturnKeyType(const swift::String& returnKeyType);
     // Methods
+    bool focus();
     // Constructor
     static ::NitroRouter::HybridControlTextFieldSpec_cxx constructor();
 

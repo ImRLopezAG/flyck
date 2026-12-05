@@ -58,6 +58,9 @@ export default defineConfig({
       // auth — begin
       "src/auth/index.ts",
       // auth — end
+      // forms — begin
+      "src/form/index.ts",
+      // forms — end
       // flags — begin
       "src/flags/index.ts",
       // flags — end

@@ -96,3 +96,16 @@ export function useSafeAreaInsets() {
   return { top: 0, right: 0, bottom: 0, left: 0 };
 }
 // notifications-routing — end
+
+// keyboard — begin
+/** The keyboard; tests replace nitro-router's host instead. */
+export const Keyboard = { dismiss: async () => {} };
+
+export function useKeyboardInset() {
+  return 0;
+}
+
+export function ScrollView({ children, ...props }: { children?: ReactNode }) {
+  return createElement("scroll", props as object, children);
+}
+// keyboard — end
