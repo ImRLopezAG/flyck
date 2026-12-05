@@ -7,3 +7,5 @@ declare module "virtual:nitro-router/i18n/catalog/*" {
   const messages: Readonly<Record<string, string>>;
   export default messages;
 }
+
+declare module "virtual:nitro-router/i18n/intl" {}

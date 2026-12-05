@@ -3,12 +3,14 @@ import { join } from "node:path";
 import type { Plugin } from "rolldown";
 import type { I18nConfig } from "../../i18n/config";
 import { readOptions } from "./index";
+import { INTL_ID, renderIntlPolyfills } from "./intlPolyfills";
 import { CONFIG_ID } from "./virtualConfig";
 
 const ENTRY = "nitro-router/plugin/i18n";
 /** What nitro-router's entry imports: the i18n config when app.json enables i18n, else undefined. */
 export const I18N_ENTRY = "virtual:nitro-router/i18n-entry";
 const RESOLVED = "\0nitro-router:i18n-entry";
+const RESOLVED_INTL = "\0nitro-router:i18n-intl";
 
 /** The validated options of app.json's nitro-router/plugin/i18n entry, or undefined without one. */
 export function readI18nEntry(root: string): I18nConfig | undefined {
@@ -30,9 +32,15 @@ export function i18nEntryPlugin(root: string): Plugin {
   return {
     name: "nitro-router:i18n-entry",
     resolveId(source) {
+      if (source === INTL_ID) return RESOLVED_INTL;
       return source === I18N_ENTRY ? RESOLVED : null;
     },
     load(id) {
+      // The Intl APIs Hermes lacks, with data for the app's locales; nothing when i18n is off.
+      if (id === RESOLVED_INTL) {
+        this.addWatchFile(join(root, "app.json"));
+        return renderIntlPolyfills(readI18nEntry(root)?.locales ?? []);
+      }
       if (id !== RESOLVED) return null;
       this.addWatchFile(join(root, "app.json"));
       return readI18nEntry(root) === undefined

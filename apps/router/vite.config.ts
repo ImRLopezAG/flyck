@@ -83,6 +83,8 @@ export default defineConfig({
       // The UI components import nitro-core, which needs the native runtime too.
       "nitro-core": new URL("test/stubs/nitro-core.ts", import.meta.url).pathname,
       "nitro-ui-core": new URL("test/stubs/nitro-ui-core.ts", import.meta.url).pathname,
+      // Node has the Intl APIs the app bundle polyfills for Hermes.
+      "virtual:nitro-router/i18n/intl": new URL("test/stubs/empty.ts", import.meta.url).pathname,
     },
     include: ["src/**/*.test.{ts,tsx}", "test/**/*.test.{ts,tsx}"],
     typecheck: { enabled: true, include: ["test/types/**/*.test-d.ts"] },
