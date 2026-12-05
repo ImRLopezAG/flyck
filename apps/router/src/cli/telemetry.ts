@@ -144,15 +144,23 @@ export function planTelemetry(root: string) {
       text: JSON.stringify({ dsn, release: sentry.release, environment: sentry.environment }) + "\n",
     });
     const manifest = join(root, "android/app/src/main/AndroidManifest.xml");
-    const xml = readFileSync(manifest, "utf8");
-    if (!xml.includes('android:name="io.sentry.auto-init"'))
-      outputs.push({
-        path: manifest,
-        text: xml.replace(
-          "</application>",
-          '  <meta-data android:name="io.sentry.auto-init" android:value="false" />\n  </application>',
-        ),
-      });
+    let xml = readFileSync(manifest, "utf8");
+    const autoInit = '<meta-data android:name="io.sentry.auto-init" android:value="false" />';
+    if (!xml.includes('android:name="io.sentry.auto-init"')) {
+      xml = xml.replace("</application>", `  ${autoInit}\n  </application>`);
+    } else {
+      xml = xml.replace(
+        /(<meta-data\b(?=[^>]*android:name="io\.sentry\.auto-init")[^>]*android:value=")[^"]*(")/g,
+        "$1false$2",
+      );
+    }
+    if (!xml.includes('android:name="com.margelo.nitro.nitrorouter.TelemetryInitProvider"')) {
+      xml = xml.replace(
+        "</application>",
+        '  <provider android:name="com.margelo.nitro.nitrorouter.TelemetryInitProvider" android:authorities="${applicationId}.nitro-router.telemetry" android:exported="false" android:initOrder="100" />\n  </application>',
+      );
+    }
+    outputs.push({ path: manifest, text: xml });
   }
   const privacy = join(ios, "PrivacyInfo.xcprivacy");
   const existing = existsSync(privacy) ? (parsePlist(readFileSync(privacy, "utf8")) as Record<string, PlistValue>) : {};

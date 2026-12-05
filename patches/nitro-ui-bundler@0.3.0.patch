@@ -167,7 +167,7 @@ index 0000000000000000000000000000000000000000..0312d8ae6344d6c1f95bf8d96537d24f
 +  }))
 +}
 diff --git a/src/release.ts b/src/release.ts
-index 84977aa59d785ffe8e078da681419a5e4f279d1a..7a75ecf0da5af55f7ba4d1e05a961442f70b896c 100644
+index 84977aa59d785ffe8e078da681419a5e4f279d1a..1c9135f4e371f7a64ede1f1f076384bfbed1b89e 100644
 --- a/src/release.ts
 +++ b/src/release.ts
 @@ -4,24 +4,25 @@ import { basename, dirname, join } from 'node:path'
@@ -202,7 +202,7 @@ index 84977aa59d785ffe8e078da681419a5e4f279d1a..7a75ecf0da5af55f7ba4d1e05a961442
    const status = await process.exited
    if (status !== 0) {
      const name = basename(compiler)
-@@ -58,7 +59,14 @@ __attribute__((constructor)) static void registerNitroUIFramework(void) {
+@@ -58,7 +59,17 @@ __attribute__((constructor)) static void registerNitroUIFramework(void) {
        }
      }
  
@@ -214,6 +214,9 @@ index 84977aa59d785ffe8e078da681419a5e4f279d1a..7a75ecf0da5af55f7ba4d1e05a961442
 +      await copyFile(bytecode + '.map', file + '.hbc.map')
 +      await copyFile(source + '.map', file + '.js.map')
 +      await copyFile(source, file + '.js')
++    } else {
++      // A previous opt-in build must not leave maps that describe different bytecode.
++      for (const suffix of ['.hbc.map', '.js.map', '.js']) await rm(file + suffix, { force: true })
 +    }
      if (frameworkSource !== undefined) await publishFrameworkSource(unit, frameworkSource)
      await rename(bytecode, file)

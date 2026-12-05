@@ -33,7 +33,9 @@ enum TelemetrySentry {
     guard started, let data = json.data(using: .utf8),
       let value = try JSONSerialization.jsonObject(with: data) as? [String: Any],
       let type = NSClassFromString("SentryBreadcrumb") as? NSObject.Type,
-      let sdk = NSClassFromString("SentrySDKInternal") as? NSObject.Type else { return }
+      let sdk = NSClassFromString("SentrySDKInternal") as? NSObject.Type else {
+      throw NSError(domain: "NitroRouter.Sentry", code: 1, userInfo: [NSLocalizedDescriptionKey: "Native Sentry transport unavailable; run setup."])
+    }
     guard let crumb = type.perform(NSSelectorFromString("new"))?.takeRetainedValue() as? NSObject else { return }
     for key in ["category", "message", "data"] { if let value = value[key] { crumb.setValue(value, forKey: key) } }
     if let timestamp = value["timestamp"] as? Double { crumb.setValue(Date(timeIntervalSince1970: timestamp), forKey: "timestamp") }

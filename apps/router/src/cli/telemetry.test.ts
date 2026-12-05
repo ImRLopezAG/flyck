@@ -68,6 +68,10 @@ it("writes native SDK configuration and privacy files idempotently from app.json
     expect(plan.notes.join("\n")).toContain("Android Data safety checklist");
     expect(readFileSync(join(root, "android/app/build.gradle.kts"), "utf8")).toContain("sentry-android:7.22.6");
     expect(readFileSync(join(root, "ios/App/Info.plist"), "utf8")).toContain("test@1");
+    const manifest = readFileSync(join(root, "android/app/src/main/AndroidManifest.xml"), "utf8");
+    expect(manifest).toContain("com.margelo.nitro.nitrorouter.TelemetryInitProvider");
+    expect(manifest).toContain('android:exported="false"');
+    expect(manifest.match(/TelemetryInitProvider/g)).toHaveLength(1);
     expect(applySplash(planTelemetry(root).outputs)).toEqual([]);
   } finally {
     rmSync(root, { recursive: true, force: true });

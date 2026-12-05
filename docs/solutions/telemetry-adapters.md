@@ -25,7 +25,7 @@ in `app.json`'s `bundler.plugins` and run `nitro-router setup`:
 `posthog: true` declares the adapter's data types during setup; configure its JS
 adapter on the root route as well. Setup pins sentry-cocoa 8.55.0 (Sentry-Dynamic)
 and sentry-android 7.22.6, starts the SDK before bundle loading in the router base
-classes, merges the privacy manifest, and prints the Android Data safety review
+classes (plus an Android initializer for headless launches), merges the privacy manifest, and prints the Android Data safety review
 items. Review custom properties and identity use against the app's declarations.
 The generated iOS app uses a synchronized source group that includes the privacy
 manifest; custom Xcode layouts must include it in their app target.
@@ -41,7 +41,7 @@ selectors and Android serializer methods.
 The original release pipeline used Hermes `-g0`, emitted no bytecode map, and
 removed its temporary JavaScript. The bundler patch preserves the default and,
 when the telemetry plugin enables `sourceMaps`, retains `<bundle>.js`,
-`<bundle>.js.map`, and `<bundle>.hbc.map`. The uploader composes bytecode offsets
+`<bundle>.js.map`, and `<bundle>.hbc.map`. Rebuilding the same output with maps disabled removes the generated sidecars. The uploader composes bytecode offsets
 through the bundler map to original sources, stages the JavaScript under the
 bundle's filename, and invokes `sentry-cli`:
 
