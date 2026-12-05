@@ -1681,10 +1681,10 @@ index 0000000000000000000000000000000000000000..f65d2cba1cc628eb088c4ee13bb9ee61
 +  }
 +}
 diff --git a/android/src/main/java/com/margelo/nitro/navigation/HybridNavigationScreen.kt b/android/src/main/java/com/margelo/nitro/navigation/HybridNavigationScreen.kt
-index 2a0023b4dd77ffa14bec59ab2cd2d76bc5f9a027..db41e6c2fbc9135a5316f02c4804565da135b38a 100644
+index 2a0023b4dd77ffa14bec59ab2cd2d76bc5f9a027..77440433f6d646e6c9e154bc8a5e0bc4402a7995 100644
 --- a/android/src/main/java/com/margelo/nitro/navigation/HybridNavigationScreen.kt
 +++ b/android/src/main/java/com/margelo/nitro/navigation/HybridNavigationScreen.kt
-@@ -54,6 +54,40 @@ class HybridNavigationScreen private constructor(private val controller: HybridV
+@@ -54,6 +54,41 @@ class HybridNavigationScreen private constructor(private val controller: HybridV
    internal var headerTintArgb: Int? = null
      private set
  
@@ -1716,6 +1716,7 @@ index 2a0023b4dd77ffa14bec59ab2cd2d76bc5f9a027..db41e6c2fbc9135a5316f02c4804565d
 +    set(value) {
 +      contentBackgroundArgb = value?.let(ViewState::colorToArgb)
 +      field = value
++      contentBackgroundArgb?.let { nativeState.setBackgroundColor(ViewState.argbToColor(it)) }
 +      onOptionsChanged?.invoke()
 +    }
 +
@@ -1725,7 +1726,7 @@ index 2a0023b4dd77ffa14bec59ab2cd2d76bc5f9a027..db41e6c2fbc9135a5316f02c4804565d
    override var headerShown: Boolean = true
      set(value) {
        field = value
-@@ -62,8 +96,92 @@ class HybridNavigationScreen private constructor(private val controller: HybridV
+@@ -62,8 +97,92 @@ class HybridNavigationScreen private constructor(private val controller: HybridV
  
    override var presentation: ScreenPresentation = ScreenPresentation.CARD
  
@@ -1818,7 +1819,7 @@ index 2a0023b4dd77ffa14bec59ab2cd2d76bc5f9a027..db41e6c2fbc9135a5316f02c4804565d
    override var tabBarImage: TabBarImage? = null
      set(value) {
        field = value
-@@ -79,6 +197,15 @@ class HybridNavigationScreen private constructor(private val controller: HybridV
+@@ -79,6 +198,15 @@ class HybridNavigationScreen private constructor(private val controller: HybridV
    internal var tabBarIconDrawable: Drawable? = null
      private set
  
@@ -1834,7 +1835,7 @@ index 2a0023b4dd77ffa14bec59ab2cd2d76bc5f9a027..db41e6c2fbc9135a5316f02c4804565d
    override var tabBarBadge: String? = null
      set(value) {
        field = value
-@@ -94,10 +221,14 @@ class HybridNavigationScreen private constructor(private val controller: HybridV
+@@ -94,15 +222,21 @@ class HybridNavigationScreen private constructor(private val controller: HybridV
      AndroidHost.register(this)
      nativeState.bind(this)
      updateBackgroundColor(AndroidHost.context)
@@ -1850,7 +1851,15 @@ index 2a0023b4dd77ffa14bec59ab2cd2d76bc5f9a027..db41e6c2fbc9135a5316f02c4804565d
  
    override fun onActivityDetached() = Unit
  
-@@ -115,9 +246,80 @@ class HybridNavigationScreen private constructor(private val controller: HybridV
+   private fun updateBackgroundColor(context: Context) {
+-    val argb = MaterialColors.getColor(context, android.R.attr.colorBackground, "NavigationScreen")
++    // A screen's own content colour wins, so a transparent one, as on the tab bar's accessory,
++    // lets the surface behind it show.
++    val argb = contentBackgroundArgb ?: MaterialColors.getColor(context, android.R.attr.colorBackground, "NavigationScreen")
+     nativeState.setBackgroundColor(ViewState.argbToColor(argb))
+   }
+ 
+@@ -115,9 +249,80 @@ class HybridNavigationScreen private constructor(private val controller: HybridV
      require(detents.size <= 3) { "Android sheets can rest at 3 heights at most." }
      require(detents.contentEquals(detents.sorted().toDoubleArray())) { "sheetAllowedDetents must go from lowest to highest." }
      require(detents.all { it > 0 && it <= 1 }) { "sheetAllowedDetents heights must be above 0 and at most 1." }
@@ -1934,7 +1943,7 @@ index 2a0023b4dd77ffa14bec59ab2cd2d76bc5f9a027..db41e6c2fbc9135a5316f02c4804565d
      }
    }
  
-@@ -224,5 +426,27 @@ class HybridNavigationScreen private constructor(private val controller: HybridV
+@@ -224,5 +429,27 @@ class HybridNavigationScreen private constructor(private val controller: HybridV
        val controller = HybridViewController()
        return HybridNavigationScreen(controller)
      }
