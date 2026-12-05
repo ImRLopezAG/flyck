@@ -17,19 +17,19 @@ export const Route = createFileRoute("/")({
         <Section header={t("Preferences")}>
           <ListItem
             title={t("Appearance")}
-            icon={{ ios: "paintbrush", android: "ic_home" }}
+            icon={{ ios: "paintbrush", android: "ic_settings_palette" }}
             trailing={prefs.theme}
             onPress={() => void navigate({ to: "/appearance" })}
           />
           <ListItem
             title={t("Language")}
-            icon={{ ios: "globe", android: "ic_home" }}
+            icon={{ ios: "globe", android: "ic_settings_language" }}
             trailing={prefs.locale === "es" ? "Español" : "English"}
             onPress={() => void navigate({ to: "/language" })}
           />
           <ListItem
             title={t("Notifications")}
-            icon={{ ios: "bell", android: "ic_home" }}
+            icon={{ ios: "bell", android: "ic_settings_notifications" }}
             trailing={prefs.toastPosition}
             onPress={() => void navigate({ to: "/notifications" })}
           />
@@ -38,7 +38,7 @@ export const Route = createFileRoute("/")({
           <ListItem
             title={prefs.name}
             subtitle={prefs.email}
-            icon={{ ios: "person.crop.circle", android: "ic_home" }}
+            icon={{ ios: "person.crop.circle", android: "ic_settings_account" }}
             onPress={() => void navigate({ to: "/profile" })}
           />
         </Section>
