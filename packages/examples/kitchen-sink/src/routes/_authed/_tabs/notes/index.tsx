@@ -8,6 +8,8 @@ export const Route = createFileRoute("/_authed/_tabs/notes/")({
   loader: ({ context }) => context.queryClient.ensureQueryData(notesQuery),
   screen: {
     title: "Notes",
+    // A large title that collapses as the list scrolls, on iOS. Android keeps its standard top bar.
+    headerLargeTitle: true,
     // A native bar button that opens the compose modal.
     headerRightItems: [
       { icon: "square.and.pencil", title: "New note", android: { icon: "ic_input_add" }, to: "/notes/new" },

@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
-import { useNetwork, useSyncStatus } from "nitro-router/state";
+import { useNetwork } from "nitro-router/state";
 import { Text, useSafeAreaInsets, View } from "nitro-ui-renderer";
+import { useOutboxCounts } from "./outbox";
 
 /** Screen content starts below the native navigation bar, which overlaps it otherwise. */
 export function Screen({ children }: { children: ReactNode }) {
@@ -11,7 +12,7 @@ export function Screen({ children }: { children: ReactNode }) {
 /** "Offline" and the outbox size while anything waits; nothing while online with an empty outbox. */
 export function ConnectionBanner() {
   const network = useNetwork();
-  const { pending, failed } = useSyncStatus();
+  const { pending, failed } = useOutboxCounts();
   if (network.isConnected && pending === 0 && failed === 0) return null;
   const parts = [
     network.isConnected ? "Online" : "Offline",

@@ -6,6 +6,7 @@ import { createRootRoute, createRoute } from "nitro-router";
 import { createAuth, requireAuth, type AuthAdapter, type AuthSession } from "nitro-router/auth";
 import { setMutationStorage, useSyncStatus } from "nitro-router/state";
 import { mockBiometrics, renderRouter, simulateNotificationTap } from "nitro-router/testing";
+import { createAccountOutbox } from "../src/accountOutbox";
 import { chatIdFromUrl, foregroundFor } from "../src/logic";
 
 // The chat example's flows against the native stacks, with a test auth adapter in place of the
@@ -145,16 +146,14 @@ describe("chat example", () => {
   it("a message sent offline waits in the MMKV outbox and sends once online", async () => {
     const store = new MMKV({ id: "chat-harness.outbox" });
     store.clearAll();
-    setMutationStorage({
-      getItem: (key) => store.getString(key),
-      setItem: (key, value) => store.set(key, value),
-      removeItem: (key) => void store.remove(key),
-    });
     const sent: string[] = [];
     const queryClient = new QueryClient();
     queryClient.setMutationDefaults(["send-message"], {
       mutationFn: async (variables: { text: string }) => void sent.push(variables.text),
     });
+    const outbox = createAccountOutbox(store, queryClient);
+    outbox.setAccount("ada");
+    setMutationStorage(outbox.storage);
     const auth = createAuth(testAdapter(true));
     await auth.ready;
     const app = await renderRouter({
@@ -165,15 +164,56 @@ describe("chat example", () => {
       context: { queryClient },
     });
     app.setNetwork({ isConnected: false });
-    void new MutationObserver<void, Error, { text: string }>(queryClient, { mutationKey: ["send-message"] })
-      .mutate({ text: "hello" })
+    void new MutationObserver<void, Error, { owner: string; text: string }>(queryClient, {
+      mutationKey: ["send-message"],
+    })
+      .mutate({ owner: "ada", text: "hello" })
       .catch(() => {});
     await waitFor(() => expect(seen.outbox).toBe("1"));
-    expect(store.getAllKeys().length).toBeGreaterThan(0);
+    expect(store.getAllKeys().length).toBeGreaterThan(1);
     expect(sent).toEqual([]);
     app.setNetwork({ isConnected: true });
     await waitFor(() => expect(sent).toEqual(["hello"]));
     await waitFor(() => expect(seen.outbox).toBe("0"));
+    setMutationStorage(undefined);
+  });
+
+  it("a message one account queued offline is not sent or shown after another account signs in", async () => {
+    const store = new MMKV({ id: "chat-harness.accounts" });
+    store.clearAll();
+    const sent: string[] = [];
+    const queryClient = new QueryClient();
+    const outbox = createAccountOutbox(store, queryClient);
+    queryClient.setMutationDefaults(["send-message"], {
+      mutationFn: async (variables: { owner: string; text: string }) =>
+        void sent.push(`${variables.text} by ${variables.owner} as ${outbox.account()}`),
+    });
+    outbox.setAccount("ada");
+    setMutationStorage(outbox.storage);
+    const auth = createAuth(testAdapter(true));
+    await auth.ready;
+    const app = await renderRouter({
+      routeTree: routeTree(auth),
+      initialUrl: "/chats/1",
+      navigationFixes: true,
+      linking,
+      context: { queryClient },
+    });
+    app.setNetwork({ isConnected: false });
+    void new MutationObserver<void, Error, { owner: string; text: string }>(queryClient, {
+      mutationKey: ["send-message"],
+    })
+      .mutate({ owner: "ada", text: "from ada" })
+      .catch(() => {});
+    await waitFor(() => expect(queryClient.getMutationCache().getAll().length).toBe(1));
+    outbox.setAccount(null);
+    outbox.setAccount("grace");
+    expect(queryClient.getMutationCache().getAll()).toHaveLength(0);
+    app.setNetwork({ isConnected: true });
+    await app.settle();
+    expect(sent).toEqual([]);
+    outbox.setAccount("ada");
+    await waitFor(() => expect(sent).toEqual(["from ada by ada as ada"]));
     setMutationStorage(undefined);
   });
 

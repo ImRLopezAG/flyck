@@ -30,16 +30,20 @@ The app reaches it at `http://localhost:8787` with `allowInsecureLocalhost`. A r
 
 ## What it shows
 
-| Feature                                                                                                       | Where                                                                                  |
-| ------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
-| Sign-in with the OIDC adapter, `requireAuth`, return to a deep link after login, and stack resets on sign-out | `src/auth.ts`, `src/routes/_authed.tsx`, `src/routes/login.tsx`                        |
-| A biometric app lock, switched on in Settings, that asks on cold start and after 30 s in the background       | `src/auth.ts`, `src/routes/_authed/settings/index.tsx`                                 |
-| Foreground notifications: none for the open chat, a banner for another chat                                   | `notification.foreground` in `src/routes/_authed/chats/$id.tsx`                        |
-| A notification Reply action that sends the typed text                                                         | `notification.onAction` in the same route, and the scheduled notifications in Settings |
-| An offline outbox in MMKV that sends in order once online, with a toast                                       | `src/outbox.ts`, and `ConnectionBanner` in `src/components.tsx`                        |
-| Toasts                                                                                                        | `toast` on `__root`, and the outbox and reply toasts                                   |
-| Deep links (`chat://chats/2`, `https://chat.example.com/chats/2`) and sharing a chat's link                   | `linking` in `app.json` and `src/router.tsx`, and `share` in the chat route            |
-| The composer form and keyboard avoidance                                                                      | `useRouteForm` and `keyboard` in the chat route                                        |
-| The header search bar bound to `?q=`                                                                          | `headerSearch` in `src/routes/_authed/chats/index.tsx`                                 |
+| Feature                                                                                                       | Where                                                                                   |
+| ------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
+| Sign-in with the OIDC adapter, `requireAuth`, return to a deep link after login, and stack resets on sign-out | `src/auth.ts`, `src/routes/_authed.tsx`, `src/routes/login.tsx`                         |
+| A biometric app lock, switched on in Settings, that asks on cold start and after 30 s in the background       | `src/auth.ts`, `src/routes/_authed/settings/index.tsx`                                  |
+| Foreground notifications: none for the open chat, a banner for another chat                                   | `notification.foreground` in `src/routes/_authed/chats/$id.tsx`                         |
+| A notification Reply action that sends the typed text                                                         | `notification.onAction` in the same route, and the scheduled notifications in Settings  |
+| An offline outbox in MMKV that sends in order once online, with a toast                                       | `src/outbox.ts`, `src/accountOutbox.ts`, and `ConnectionBanner` in `src/components.tsx` |
+| Toasts                                                                                                        | `toast` on `__root`, and the outbox and reply toasts                                    |
+| Deep links (`chat://chats/2`, `https://chat.example.com/chats/2`) and sharing a chat's link                   | `linking` in `app.json` and `src/router.tsx`, and `share` in the chat route             |
+| The composer form and keyboard avoidance                                                                      | `useRouteForm` and `keyboard` in the chat route                                         |
+| The header search bar bound to `?q=`                                                                          | `headerSearch` in `src/routes/_authed/chats/index.tsx`                                  |
+
+## The outbox and accounts
+
+Every queued message records the account that wrote it, and the stored queue is kept per account. Only the signed-in account's messages are shown, counted in the banner, or sent, and a message is sent only with that account's token. Signing out does not delete the queue: the messages stay on the device and go out when the same account signs in again. Another account that signs in on the device never sees or sends them. Messages queued before this split carry no account and are never sent.
 
 Push delivery needs APNs and FCM credentials, so Settings schedules local notifications in place of pushes from a server. The routing is the same for both.
