@@ -261,14 +261,23 @@ internal object ProtectedItems {
 }
 
 /**
- * While on, the activity's window is marked secure: the app switcher shows it blank and
- * screenshots are blocked. `NitroRouterActivity` applies it again to a recreated activity.
+ * While on, the activity's window and its dialogs' windows (which is how sheets show) are marked
+ * secure: the app switcher shows them blank and screenshots are blocked. A dialog has a window of
+ * its own that does not take the activity's flag, so each one is marked as it starts.
+ * `NitroRouterActivity` applies it again to a recreated activity.
  */
 internal object PrivacyShield {
   @Volatile var enabled = false
     private set
 
   private val mainHandler = Handler(Looper.getMainLooper())
+
+  private val dialogWatcher =
+    object : androidx.fragment.app.FragmentManager.FragmentLifecycleCallbacks() {
+      override fun onFragmentStarted(manager: androidx.fragment.app.FragmentManager, fragment: androidx.fragment.app.Fragment) {
+        if (fragment is androidx.fragment.app.DialogFragment) fragment.dialog?.window?.let(::apply)
+      }
+    }
 
   fun setEnabled(on: Boolean) {
     enabled = on
@@ -279,7 +288,23 @@ internal object PrivacyShield {
         } catch (error: Exception) {
           return@post
         }
-      apply(activity.window)
+      apply(activity)
+    }
+  }
+
+  /** Marks the activity's window and every dialog it shows now or later. */
+  fun apply(activity: Activity) {
+    apply(activity.window)
+    val manager = (activity as? androidx.fragment.app.FragmentActivity)?.supportFragmentManager ?: return
+    manager.unregisterFragmentLifecycleCallbacks(dialogWatcher)
+    manager.registerFragmentLifecycleCallbacks(dialogWatcher, true)
+    applyToDialogs(manager)
+  }
+
+  private fun applyToDialogs(manager: androidx.fragment.app.FragmentManager) {
+    for (fragment in manager.fragments) {
+      if (fragment is androidx.fragment.app.DialogFragment) fragment.dialog?.window?.let(::apply)
+      if (fragment.isAdded) applyToDialogs(fragment.childFragmentManager)
     }
   }
 
