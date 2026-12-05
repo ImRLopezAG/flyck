@@ -1,9 +1,12 @@
 import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import { describe, expect, test } from "vite-plus/test";
 import { mergeStringsFile, withKnownRegions } from "./usage-strings";
 
 const project = readFileSync(
-  new URL("../../../../packages/examples/sync-lab/ios/NitroUI.xcodeproj/project.pbxproj", import.meta.url),
+  fileURLToPath(
+    new URL("../../../../packages/examples/sync-lab/ios/NitroUI.xcodeproj/project.pbxproj", import.meta.url),
+  ),
   "utf8",
 );
 
