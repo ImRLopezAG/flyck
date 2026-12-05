@@ -3,6 +3,9 @@ import { isRedirect } from "@tanstack/router-core";
 import { flagGate, ownVariantOptions, withVariant } from "../flags/route";
 // flags — end
 import { runMiddleware, type AnyMiddleware } from "./createMiddleware";
+// biometric — begin
+import { biometricGate } from "../auth/lock/connect";
+// biometric — end
 
 /** How one route's middleware chain ended, and how long it ran. */
 export interface MiddlewareTiming {
@@ -52,17 +55,25 @@ export function withMiddleware<T>(options: T): T {
   options = withVariant(options);
   const gate = flagGate(options);
   // flags — end
+  // biometric — begin
+  const askBiometric = biometricGate(options);
+  // biometric — end
   const { middleware, beforeLoad } = (options ?? {}) as {
     middleware?: readonly AnyMiddleware[];
     beforeLoad?: BeforeLoad;
   };
   // flags — begin
-  if ((middleware === undefined || middleware.length === 0) && gate === undefined) return options;
+  if ((middleware === undefined || middleware.length === 0) && gate === undefined && askBiometric === undefined) {
+    return options;
+  }
   // flags — end
   const compiled = async (args: Parameters<BeforeLoad>[0]) => {
     // flags — begin
     gate?.();
     // flags — end
+    // biometric — begin
+    await askBiometric?.(args as never);
+    // biometric — end
     const added =
       middleware === undefined || middleware.length === 0 ? {} : await timedMiddleware(middleware, args as never);
     const own = await beforeLoad?.({ ...args, context: { ...args.context, ...added } });

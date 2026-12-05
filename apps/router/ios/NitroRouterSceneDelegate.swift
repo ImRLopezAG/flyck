@@ -81,6 +81,10 @@ open class NitroRouterSceneDelegate: NitroUISceneDelegate {
   // Nitro UI's delegate does not implement the next three, so there is no `super` to call.
   // Subclasses that override them call `super`.
   open func sceneWillResignActive(_ scene: UIScene) {
+    // biometric — begin
+    // Covered now, before the system snapshots the window for the app switcher.
+    PrivacyShield.shared.cover(scene)
+    // biometric — end
     AppLifecycleStore.shared.report(Self.windowId(scene), .inactive)
   }
 

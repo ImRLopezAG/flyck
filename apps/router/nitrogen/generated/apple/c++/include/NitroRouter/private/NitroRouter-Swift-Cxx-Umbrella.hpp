@@ -47,6 +47,10 @@
 #include <NitroRouter/private/HybridAuthNativeSpec_cxx-Swift.hpp>
 #include <NitroModules/JSIConverter+SwiftOptional.hpp>
 #include <NitroModules/Promise.hpp>
+#include <NitroRouter/private/BiometricKind-Swift.hpp>
+#include <NitroRouter/private/BiometricStatusInfo-Swift.hpp>
+#include <NitroRouter/private/BiometricOutcome-Swift.hpp>
+#include <NitroRouter/private/ProtectedRead-Swift.hpp>
 #include <NitroRouter/private/HybridBackgroundTasksSpec_cxx-Swift.hpp>
 #include <NitroRouter/private/TaskNetwork-Swift.hpp>
 #include <NitroRouter/private/NativeTaskSchedule-Swift.hpp>

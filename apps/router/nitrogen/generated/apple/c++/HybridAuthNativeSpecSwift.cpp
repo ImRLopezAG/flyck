@@ -60,6 +60,60 @@ namespace margelo::nitro::nitrorouter {
     return std::move(__result.value());
   }
 
+  ::NitroRouter::BiometricStatusInfo HybridAuthNativeSpecSwift::biometricStatus() {
+    auto __result = receiveSwiftResult<::NitroRouter::BiometricStatusInfo>([&](const void* __onResult) {
+      return _swiftPart.biometricStatus(__onResult);
+    });
+    if (__result.hasError()) [[unlikely]] {
+      std::rethrow_exception(__result.error());
+    }
+    return std::move(__result.value());
+  }
+
+  Promise<::NitroRouter::BiometricOutcome> HybridAuthNativeSpecSwift::authenticate(const swift::String& prompt, bool allowDeviceCredential) {
+    auto __result = withCxxResult<Promise<::NitroRouter::BiometricOutcome>>([&](void* __outResult) {
+      return _swiftPart.authenticate(prompt, allowDeviceCredential, __outResult);
+    });
+    if (__result.hasError()) [[unlikely]] {
+      std::rethrow_exception(__result.error());
+    }
+    return std::move(__result.value());
+  }
+
+  Promise<void> HybridAuthNativeSpecSwift::secureSetProtected(const swift::String& key, const swift::String& value, bool allowDeviceCredential) {
+    auto __result = withCxxResult<Promise<void>>([&](void* __outResult) {
+      return _swiftPart.secureSetProtected(key, value, allowDeviceCredential, __outResult);
+    });
+    if (__result.hasError()) [[unlikely]] {
+      std::rethrow_exception(__result.error());
+    }
+    return std::move(__result.value());
+  }
+
+  Promise<::NitroRouter::ProtectedRead> HybridAuthNativeSpecSwift::secureGetProtected(const swift::String& key, const swift::String& prompt) {
+    auto __result = withCxxResult<Promise<::NitroRouter::ProtectedRead>>([&](void* __outResult) {
+      return _swiftPart.secureGetProtected(key, prompt, __outResult);
+    });
+    if (__result.hasError()) [[unlikely]] {
+      std::rethrow_exception(__result.error());
+    }
+    return std::move(__result.value());
+  }
+
+  void HybridAuthNativeSpecSwift::setPrivacyShield(bool enabled) {
+    auto __result = _swiftPart.setPrivacyShield(enabled);
+    if (__result.hasError()) [[unlikely]] {
+      std::rethrow_exception(__result.error());
+    }
+  }
+
+  void HybridAuthNativeSpecSwift::releasePrivacyShield() {
+    auto __result = _swiftPart.releasePrivacyShield();
+    if (__result.hasError()) [[unlikely]] {
+      std::rethrow_exception(__result.error());
+    }
+  }
+
   // Constructor
 
   ::NitroRouter::HybridAuthNativeSpec_cxx HybridAuthNativeSpecSwift::constructor() {
@@ -76,6 +130,12 @@ namespace margelo::nitro::nitrorouter {
       clazz.registerHybridMethod("secureSet", &HybridAuthNativeSpecSwift::secureSet);
       clazz.registerHybridMethod("secureDelete", &HybridAuthNativeSpecSwift::secureDelete);
       clazz.registerHybridMethod("openAuthSession", &HybridAuthNativeSpecSwift::openAuthSession);
+      clazz.registerHybridMethod("biometricStatus", &HybridAuthNativeSpecSwift::biometricStatus);
+      clazz.registerHybridMethod("authenticate", &HybridAuthNativeSpecSwift::authenticate);
+      clazz.registerHybridMethod("secureSetProtected", &HybridAuthNativeSpecSwift::secureSetProtected);
+      clazz.registerHybridMethod("secureGetProtected", &HybridAuthNativeSpecSwift::secureGetProtected);
+      clazz.registerHybridMethod("setPrivacyShield", &HybridAuthNativeSpecSwift::setPrivacyShield);
+      clazz.registerHybridMethod("releasePrivacyShield", &HybridAuthNativeSpecSwift::releasePrivacyShield);
       clazz.registerHybridConstructor(&HybridAuthNativeSpecSwift::constructor);
     });
     return hybridClass;

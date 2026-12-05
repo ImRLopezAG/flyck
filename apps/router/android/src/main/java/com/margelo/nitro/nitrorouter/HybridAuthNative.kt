@@ -151,10 +151,33 @@ class HybridAuthNative : HybridAuthNativeSpec() {
 
   override fun secureSet(key: String, value: String): Promise<Unit> = Promise.parallel { SecureItems.set(key, value) }
 
-  override fun secureDelete(key: String): Promise<Unit> = Promise.parallel { SecureItems.delete(key) }
+  override fun secureDelete(key: String): Promise<Unit> =
+    Promise.parallel {
+      SecureItems.delete(key)
+      // biometric — begin
+      ProtectedItems.delete(key)
+      // biometric — end
+    }
 
   override fun openAuthSession(url: String, callbackUrl: String, ephemeral: Boolean): Promise<String?> =
     AuthSessions.start(url, callbackUrl)
+
+  // biometric — begin
+  override fun biometricStatus(): BiometricStatusInfo = Biometrics.status()
+
+  override fun authenticate(prompt: String, allowDeviceCredential: Boolean): Promise<BiometricOutcome> =
+    Biometrics.authenticate(prompt, allowDeviceCredential)
+
+  override fun secureSetProtected(key: String, value: String, allowDeviceCredential: Boolean): Promise<Unit> =
+    Promise.parallel { ProtectedItems.set(key, value, allowDeviceCredential) }
+
+  override fun secureGetProtected(key: String, prompt: String): Promise<ProtectedRead> = ProtectedItems.get(key, prompt)
+
+  override fun setPrivacyShield(enabled: Boolean) = PrivacyShield.setEnabled(enabled)
+
+  // Android marks the window secure instead of covering it; there is nothing to remove.
+  override fun releasePrivacyShield() = Unit
+  // biometric — end
 
   companion object : HybridAuthNativeSpec.Companion {
     override fun constructor() = HybridAuthNative()

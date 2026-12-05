@@ -10,6 +10,10 @@ import { View } from "nitro-ui-renderer";
 import { Matches } from "../router/Matches";
 import { firstLoadSettled } from "../splash/firstLoad";
 import { DevtoolsOverlay } from "../devtools/overlay";
+// biometric — begin
+import type { AnyAuth } from "../auth/createAuth";
+import { LockScreen } from "../auth/lock/LockScreen";
+// biometric — end
 
 const renderSlot = (name: string) => <SlotOutlet name={name} />;
 const noop = () => {};
@@ -60,11 +64,16 @@ export function Root({
     startupMark("firstDraw");
   }, [loaded, splashHidden]);
   const [renderNavigator] = useState(() => createRenderNavigator(router));
+  // biometric — begin
+  // The built-in lock screen, unless the app routes to its own `lockRoute`.
+  const lock = (router.routeTree?.options as { auth?: AnyAuth } | undefined)?.auth?.lock;
+  const lockScreen = lock !== undefined && lock.options.lockRoute === undefined ? lock : undefined;
+  // biometric — end
   return (
     <RouterContext.Provider value={router}>
       <NavigatorContext.Provider value={renderNavigator}>
         <SlotOutletContext.Provider value={renderSlot}>
-          {splash === undefined && process.env.NODE_ENV === "production" ? (
+          {splash === undefined && lockScreen === undefined && process.env.NODE_ENV === "production" ? (
             <Matches />
           ) : (
             <View layout={{ flex: 1 }}>
@@ -79,6 +88,9 @@ export function Root({
                   reduceMotion={reduceMotion}
                 />
               )}
+              {/* biometric — begin: above the splash, so a cancelled cold-start prompt shows it at once. */}
+              {lockScreen !== undefined && <LockScreen lock={lockScreen} />}
+              {/* biometric — end */}
             </View>
           )}
         </SlotOutletContext.Provider>

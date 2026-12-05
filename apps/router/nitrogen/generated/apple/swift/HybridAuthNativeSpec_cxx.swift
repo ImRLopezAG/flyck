@@ -7,6 +7,7 @@
 internal import NitroModules
 internal import CxxStdlib
 internal import NitroRouterAppleCxx
+internal import NitroModulesAppleCxx
 
 /**
  * A class implementation that bridges HybridAuthNativeSpec over to C++.
@@ -163,6 +164,66 @@ public final class HybridAuthNativeSpec_cxx {
     do {
       let value = try __implementation.openAuthSession(url: url, callbackUrl: callbackUrl, ephemeral: ephemeral)
       __outResult.initializeMemory(as: margelo.nitro.nitrorouter.swift_bridge.Promise_swift__Optional_swift__String_.self, repeating: value.toCpp(), count: 1)
+      return bridge.Result_void.withValue()
+    } catch {
+      return bridge.Result_void.withError(error.toCpp())
+    }
+  }
+
+  public final func biometricStatus(__onResult: UnsafeRawPointer) -> bridge.Result_void {
+    do {
+      let value = try __implementation.biometricStatus()
+      withUnsafePointer(to: value) { pointer in
+        margelo.nitro.SwiftResultConsumer.consume(__onResult, UnsafeRawPointer(pointer))
+      }
+      return bridge.Result_void.withValue()
+    } catch {
+      return bridge.Result_void.withError(error.toCpp())
+    }
+  }
+
+  public final func authenticate(prompt: String, allowDeviceCredential: Bool, __outResult: UnsafeMutableRawPointer) -> bridge.Result_void {
+    do {
+      let value = try __implementation.authenticate(prompt: prompt, allowDeviceCredential: allowDeviceCredential)
+      __outResult.initializeMemory(as: margelo.nitro.nitrorouter.swift_bridge.Promise___NitroRouter__BiometricOutcome.self, repeating: value.toCpp(), count: 1)
+      return bridge.Result_void.withValue()
+    } catch {
+      return bridge.Result_void.withError(error.toCpp())
+    }
+  }
+
+  public final func secureSetProtected(key: String, value: String, allowDeviceCredential: Bool, __outResult: UnsafeMutableRawPointer) -> bridge.Result_void {
+    do {
+      let value = try __implementation.secureSetProtected(key: key, value: value, allowDeviceCredential: allowDeviceCredential)
+      __outResult.initializeMemory(as: margelo.nitro.nitrorouter.swift_bridge.Promise_void.self, repeating: value.toCpp(), count: 1)
+      return bridge.Result_void.withValue()
+    } catch {
+      return bridge.Result_void.withError(error.toCpp())
+    }
+  }
+
+  public final func secureGetProtected(key: String, prompt: String, __outResult: UnsafeMutableRawPointer) -> bridge.Result_void {
+    do {
+      let value = try __implementation.secureGetProtected(key: key, prompt: prompt)
+      __outResult.initializeMemory(as: margelo.nitro.nitrorouter.swift_bridge.Promise___NitroRouter__ProtectedRead.self, repeating: value.toCpp(), count: 1)
+      return bridge.Result_void.withValue()
+    } catch {
+      return bridge.Result_void.withError(error.toCpp())
+    }
+  }
+
+  public final func setPrivacyShield(enabled: Bool) -> bridge.Result_void {
+    do {
+      try __implementation.setPrivacyShield(enabled: enabled)
+      return bridge.Result_void.withValue()
+    } catch {
+      return bridge.Result_void.withError(error.toCpp())
+    }
+  }
+
+  public final func releasePrivacyShield() -> bridge.Result_void {
+    do {
+      try __implementation.releasePrivacyShield()
       return bridge.Result_void.withValue()
     } catch {
       return bridge.Result_void.withError(error.toCpp())

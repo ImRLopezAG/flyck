@@ -61,7 +61,7 @@ export function linkingPlugin(linking: LinkingPluginOptions | undefined, auth?: 
       if (id !== RESOLVED) return null;
       const prefixes = `export const prefixes = ${JSON.stringify(linking === undefined ? [] : linkingPrefixes(linking))};`;
       // followups — begin
-      return `${prefixes}\nexport const authCallbacks = ${JSON.stringify(auth === undefined ? [] : [auth.callback])};`;
+      return `${prefixes}\nexport const authCallbacks = ${JSON.stringify(auth?.callback === undefined ? [] : [auth.callback])};`;
       // followups — end
     },
   };

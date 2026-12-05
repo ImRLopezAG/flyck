@@ -1,6 +1,7 @@
 import type { AuthNative } from "../specs/AuthNative.nitro";
 import { ensureCrypto } from "../native/crypto";
 import { loadHybrid } from "../native/hybrid";
+import { BiometricError, biometricsBackend } from "./biometrics";
 import { awaitCallback, isUnderCallback } from "./callbacks";
 import { sha256 } from "@noble/hashes/sha2.js";
 
@@ -14,8 +15,25 @@ function native(): AuthNative {
   return module;
 }
 
-/** Options for one secure item. Biometric protection (`requireBiometric`) arrives with biometric unlock. */
-export interface SecureStoreOptions {}
+/** Options for one secure item. */
+export interface SecureStoreOptions {
+  /**
+   * Stores the value behind biometrics: on iOS a Keychain item bound to the enrolled faces or
+   * fingers, on Android a Keystore key that needs the user's authentication. A change of
+   * enrollment makes the value unreadable, and `get` then resolves to undefined.
+   */
+  requireBiometric?: boolean;
+  /** With `requireBiometric`, the device passcode also opens the value, and a new enrollment keeps it. */
+  allowDeviceCredential?: boolean;
+}
+
+export interface SecureGetOptions {
+  /**
+   * Reads a value stored with `requireBiometric`, showing Face ID or BiometricPrompt with this
+   * text. A cancelled or locked-out prompt rejects with a `BiometricError`.
+   */
+  prompt?: string;
+}
 
 /**
  * Small secrets such as session and refresh tokens: the iOS Keychain (readable after the first
@@ -23,10 +41,24 @@ export interface SecureStoreOptions {}
  * Keystore key. Session tokens belong here, never in plain app storage.
  */
 export const secureStore = {
-  get(key: string, _options?: SecureStoreOptions): Promise<string | undefined> {
-    return native().secureGet(key);
+  async get(key: string, options?: SecureGetOptions): Promise<string | undefined> {
+    if (options?.prompt === undefined) return native().secureGet(key);
+    const read = await biometricsBackend().getProtected(key, options.prompt);
+    switch (read.outcome) {
+      case "success":
+        return read.value;
+      // A new enrollment invalidated the key; the value is gone, as if signed out.
+      case "invalidated":
+      case "missing":
+        return undefined;
+      default:
+        throw new BiometricError(read.outcome);
+    }
   },
-  set(key: string, value: string, _options?: SecureStoreOptions): Promise<void> {
+  set(key: string, value: string, options?: SecureStoreOptions): Promise<void> {
+    if (options?.requireBiometric === true) {
+      return biometricsBackend().setProtected(key, value, options.allowDeviceCredential === true);
+    }
     return native().secureSet(key, value);
   },
   delete(key: string): Promise<void> {

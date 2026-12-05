@@ -61,6 +61,12 @@ namespace margelo::nitro::nitrorouter {
     Promise<void> secureSet(const swift::String& key, const swift::String& value);
     Promise<void> secureDelete(const swift::String& key);
     Promise<swift::Optional<swift::String>> openAuthSession(const swift::String& url, const swift::String& callbackUrl, bool ephemeral);
+    ::NitroRouter::BiometricStatusInfo biometricStatus();
+    Promise<::NitroRouter::BiometricOutcome> authenticate(const swift::String& prompt, bool allowDeviceCredential);
+    Promise<void> secureSetProtected(const swift::String& key, const swift::String& value, bool allowDeviceCredential);
+    Promise<::NitroRouter::ProtectedRead> secureGetProtected(const swift::String& key, const swift::String& prompt);
+    void setPrivacyShield(bool enabled);
+    void releasePrivacyShield();
     // Constructor
     static ::NitroRouter::HybridAuthNativeSpec_cxx constructor();
 

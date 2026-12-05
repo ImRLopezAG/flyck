@@ -79,6 +79,9 @@ import { claimAuthCallback, isAuthCallback } from "../auth/callbacks";
 import type { AnyAuth } from "../auth/createAuth";
 import { APP_ORIGIN, connectAuth } from "../auth/requireAuth";
 // auth — end
+// biometric — begin
+import { connectBiometricLock, trackResolvedLocation } from "../auth/lock/connect";
+// biometric — end
 // flags — begin
 import { connectFlags } from "../flags/connect";
 // flags — end
@@ -356,6 +359,11 @@ export class Router<
     const rootAuth = (this.routeTree.options as { auth?: AnyAuth }).auth;
     const stopAuth = rootAuth === undefined ? undefined : connectAuth(this as never, rootAuth);
     // auth — end
+    // biometric — begin
+    const stopLock =
+      rootAuth === undefined || slot !== undefined ? undefined : connectBiometricLock(this as never, rootAuth);
+    const stopResolved = slot === undefined ? trackResolvedLocation(this as never) : undefined;
+    // biometric — end
     // flags — begin
     const stopFlags = slot === undefined ? connectFlags(this as never) : undefined;
     // flags — end
@@ -391,6 +399,10 @@ export class Router<
       // auth — begin
       stopAuth?.();
       // auth — end
+      // biometric — begin
+      stopLock?.();
+      stopResolved?.();
+      // biometric — end
       instrumentation?.dispose();
       stopIncoming?.();
       stopSnapshots?.();

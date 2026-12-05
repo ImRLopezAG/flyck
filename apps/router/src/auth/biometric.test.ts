@@ -1,0 +1,289 @@
+import { afterEach, describe, expect, it } from "vite-plus/test";
+import { createRouter } from "../router/createRouter";
+import { createRootRoute, createRoute } from "../router/route";
+import { reportAppState, resetAppStates } from "../state/appState";
+import { biometrics, BiometricError } from "./biometrics";
+import { createAuth, type AuthAdapter, type AuthSession } from "./createAuth";
+import { toMilliseconds } from "./lock/duration";
+import { mockBiometrics, type MockBiometrics } from "./mockBiometrics";
+import { secureStore } from "./native";
+import { requireAuth } from "./requireAuth";
+
+const settle = () => new Promise<void>((resolve) => setTimeout(resolve, 30));
+
+interface User {
+  id: string;
+}
+
+let mock: MockBiometrics | undefined;
+const useMock = (...args: Parameters<typeof mockBiometrics>) => (mock = mockBiometrics(...args));
+afterEach(() => {
+  mock?.restore();
+  mock = undefined;
+  resetAppStates();
+});
+
+function adapter(initial: AuthSession<User> | null) {
+  let session = initial;
+  const listeners = new Set<(session: AuthSession<User> | null) => void>();
+  const value: AuthAdapter<User> = {
+    getSession: async () => session,
+    signIn: async () => (session = { user: { id: "ada" } }),
+    signOut: async () => {
+      session = null;
+    },
+    getToken: async () => (session === null ? null : "token"),
+    onChange: (listener) => {
+      listeners.add(listener);
+      return () => listeners.delete(listener);
+    },
+  };
+  return value;
+}
+
+/** `__root` with a biometric lock → home, login, `_authed/notes` and `_authed/payments` (`biometric: true`). */
+function setup(
+  options: {
+    signedIn?: boolean;
+    initialHref?: string;
+    lockAfter?: number;
+    lockRoute?: string;
+    now?: () => number;
+    enabled?: () => boolean;
+  } = {},
+) {
+  const auth = createAuth(adapter(options.signedIn === false ? null : { user: { id: "ada" } }), {
+    biometric: {
+      enabled: options.enabled ?? (() => true),
+      lockAfter: options.lockAfter ?? 5 * 60_000,
+      lockRoute: options.lockRoute,
+      prompt: "Unlock Notes",
+    },
+    now: options.now,
+  } as never);
+  const loaded: string[] = [];
+  const root = createRootRoute({ auth } as never);
+  const home = createRoute({ getParentRoute: () => root, path: "/" } as never);
+  const login = createRoute({ getParentRoute: () => root, path: "login" } as never);
+  const locked = createRoute({ getParentRoute: () => root, path: "locked" } as never);
+  const authed = createRoute({
+    getParentRoute: () => root,
+    id: "_authed",
+    middleware: [requireAuth({ redirectTo: "/login" })],
+  } as never);
+  const notes = createRoute({
+    getParentRoute: () => authed,
+    path: "notes",
+    loader: () => void loaded.push("notes"),
+  } as never);
+  const payments = createRoute({
+    getParentRoute: () => authed,
+    path: "payments",
+    biometric: true,
+    loader: () => void loaded.push("payments"),
+  } as never);
+  const router = createRouter({
+    routeTree: root.addChildren([home, login, locked, authed.addChildren([notes, payments])]),
+    initialHref: options.initialHref ?? "/notes",
+    navigationFixes: true,
+    linking: { prefixes: ["myapp://"] },
+  } as never);
+  const lock = (auth as unknown as { lock: import("./lock/createLock").BiometricLock }).lock;
+  return { auth, router, loaded, lock };
+}
+
+describe("biometrics", () => {
+  it("reports the device's status and maps prompt outcomes", async () => {
+    useMock({ status: { type: "fingerprint" } });
+    expect(await biometrics.status()).toEqual({ available: true, enrolled: true, type: "fingerprint" });
+    mock!.next("cancel", "lockout");
+    expect(await biometrics.authenticate({ prompt: "Pay" })).toBe("cancel");
+    expect(await biometrics.authenticate({ prompt: "Pay" })).toBe("lockout");
+    expect(await biometrics.authenticate({ prompt: "Pay" })).toBe("success");
+    expect(mock!.prompts).toEqual(["Pay", "Pay", "Pay"]);
+  });
+
+  it("reports unavailable when nothing is enrolled", async () => {
+    useMock({ status: { enrolled: false } });
+    expect(await biometrics.authenticate({ prompt: "Pay" })).toBe("unavailable");
+  });
+});
+
+describe("secureStore with requireBiometric", () => {
+  it("reads a protected value through the prompt, and rejects a cancelled prompt", async () => {
+    useMock();
+    await secureStore.set("refresh", "r-1", { requireBiometric: true });
+    expect(await secureStore.get("refresh", { prompt: "Sign in" })).toBe("r-1");
+    mock!.next("cancel");
+    await expect(secureStore.get("refresh", { prompt: "Sign in" })).rejects.toBeInstanceOf(BiometricError);
+  });
+
+  it("resolves undefined once a new enrollment invalidated the value", async () => {
+    useMock();
+    await secureStore.set("refresh", "r-1", { requireBiometric: true });
+    mock!.changeEnrollment();
+    expect(await secureStore.get("refresh", { prompt: "Sign in" })).toBeUndefined();
+  });
+});
+
+describe("lockAfter", () => {
+  it("reads milliseconds and short duration strings, and refuses a typo", () => {
+    expect(toMilliseconds(1500)).toBe(1500);
+    expect(toMilliseconds("30s")).toBe(30_000);
+    expect(toMilliseconds("5m")).toBe(300_000);
+    expect(() => toMilliseconds("5 minutes" as never)).toThrow(/duration/);
+  });
+});
+
+describe("biometric lock", () => {
+  it("cold start: a cancelled prompt keeps the protected screen from loading; a match then resolves the last route", async () => {
+    useMock();
+    mock!.next("cancel");
+    const first = setup();
+    await settle();
+    // A fresh install has no unlock item yet: the first start authenticates and writes it.
+    expect(mock!.prompts).toEqual(["Unlock Notes"]);
+    expect(first.lock.status()).toBe("locked");
+    expect(first.loaded).toEqual([]);
+    expect(first.router.state.status).not.toBe("idle");
+    expect(await first.lock.unlock()).toBe("success");
+    await settle();
+    expect(first.lock.status()).toBe("unlocked");
+    expect(first.router.state.location.pathname).toBe("/notes");
+    expect(first.loaded).toEqual(["notes"]);
+  });
+
+  it("a signed-out start never prompts", async () => {
+    useMock();
+    const { router, lock } = setup({ signedIn: false, initialHref: "/" });
+    await settle();
+    expect(mock!.prompts).toEqual([]);
+    expect(lock.status()).toBe("unlocked");
+    expect(router.state.location.pathname).toBe("/");
+  });
+
+  it("locks after lockAfter in the background, with the app switcher covered, and not before", async () => {
+    useMock();
+    let now = 0;
+    const { router, lock } = setup({ now: () => now });
+    await settle();
+    expect(lock.status()).toBe("unlocked");
+    // Covered from the moment a session sits behind the lock, so the switcher snapshot is obscured.
+    expect(mock!.shield.enabled).toBe(true);
+    reportAppState(router.windowId, "background");
+    now += 4 * 60_000;
+    reportAppState(router.windowId, "active");
+    expect(lock.status()).toBe("unlocked");
+    reportAppState(router.windowId, "background");
+    now += 6 * 60_000;
+    mock!.next("cancel");
+    reportAppState(router.windowId, "active");
+    expect(lock.status()).toBe("locked");
+    await settle();
+    expect(lock.status()).toBe("locked");
+    // The prompt's own dismissal makes the app active again, which must not ask again.
+    const asked = mock!.prompts.length;
+    reportAppState(router.windowId, "inactive");
+    reportAppState(router.windowId, "active");
+    await settle();
+    expect(mock!.prompts.length).toBe(asked);
+    expect(await lock.unlock()).toBe("success");
+    expect(lock.status()).toBe("unlocked");
+    expect(router.state.location.pathname).toBe("/notes");
+  });
+
+  it("an enrollment change ends the session and sends the user through requireAuth to login", async () => {
+    useMock();
+    let now = 0;
+    const { auth, router, lock } = setup({ now: () => now });
+    await settle();
+    mock!.changeEnrollment();
+    reportAppState(router.windowId, "background");
+    now += 10 * 60_000;
+    reportAppState(router.windowId, "active");
+    await settle();
+    expect(auth.state().status).toBe("signedOut");
+    expect(lock.status()).toBe("unlocked");
+    expect(mock!.shield.enabled).toBe(false);
+    expect(router.state.location.pathname).toBe("/login");
+  });
+
+  it("with lockRoute, a locked start redirects there and an unlock continues to the target", async () => {
+    useMock();
+    mock!.next("cancel");
+    const { router, lock, loaded } = setup({ lockRoute: "/locked" });
+    await settle();
+    expect(router.state.location.pathname).toBe("/locked");
+    expect(router.state.location.search).toEqual({ redirect: "/notes" });
+    expect(loaded).toEqual([]);
+    await lock.unlock();
+    await settle();
+    expect(router.state.location.pathname).toBe("/notes");
+  });
+
+  it("signing in with the lock on protects the session; signing out drops it", async () => {
+    useMock();
+    const { auth } = setup({ signedIn: false, initialHref: "/" });
+    await settle();
+    await auth.signIn();
+    expect(mock!.items.has("nitro-router.unlock")).toBe(true);
+    expect(mock!.shield.enabled).toBe(true);
+    await auth.signOut();
+    expect(mock!.items.has("nitro-router.unlock")).toBe(false);
+    expect(mock!.shield.enabled).toBe(false);
+  });
+
+  it("with the lock off, nothing prompts or covers", async () => {
+    useMock();
+    const { lock } = setup({ enabled: () => false });
+    await settle();
+    expect(mock!.prompts).toEqual([]);
+    expect(lock.status()).toBe("unlocked");
+    expect(mock!.shield.enabled).toBe(false);
+  });
+});
+
+describe("biometric routes", () => {
+  it("asks on every entry, even while unlocked; a cancel leaves the user where they were", async () => {
+    useMock();
+    const { router, loaded } = setup();
+    await settle();
+    const before = mock!.prompts.length;
+    await router.navigate({ to: "/payments" } as never);
+    await settle();
+    expect(router.state.location.pathname).toBe("/payments");
+    await router.navigate({ to: "/notes" } as never);
+    await settle();
+    mock!.next("cancel");
+    await router.navigate({ to: "/payments" } as never);
+    await settle();
+    expect(mock!.prompts.length - before).toBe(2);
+    expect(router.state.location.pathname).toBe("/notes");
+    expect(loaded.filter((name) => name === "payments")).toEqual(["payments"]);
+  });
+
+  it("asks for a deep link too, and a cancelled deep link lands on home", async () => {
+    useMock();
+    const { router, loaded } = setup({ initialHref: "/" });
+    await settle();
+    const before = mock!.prompts.length;
+    mock!.next("cancel");
+    await router.openUrl("myapp://payments");
+    await settle();
+    expect(mock!.prompts.length - before).toBe(1);
+    expect(router.state.location.pathname).toBe("/");
+    expect(loaded).not.toContain("payments");
+  });
+
+  it("a reload of the open route does not ask again", async () => {
+    useMock();
+    const { router } = setup();
+    await settle();
+    await router.navigate({ to: "/payments" } as never);
+    await settle();
+    const asked = mock!.prompts.length;
+    await router.invalidate();
+    await settle();
+    expect(mock!.prompts.length).toBe(asked);
+  });
+});
