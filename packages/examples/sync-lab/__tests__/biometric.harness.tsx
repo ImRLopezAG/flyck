@@ -66,10 +66,12 @@ describe("biometric unlock", () => {
     try {
       mock.next("cancel");
       const { auth, routeTree, loaded } = setup();
-      const app = await renderRouter({ routeTree, initialUrl: "/notes", navigationFixes: true, linking });
+      // Nothing protected mounts under a locked cold start, so the navigators mount after the unlock.
+      const rendering = renderRouter({ routeTree, initialUrl: "/notes", navigationFixes: true, linking });
       await waitFor(() => expect(auth.lock!.status()).toBe("locked"));
       expect(loaded).toEqual([]);
       expect(await auth.lock!.unlock()).toBe("success");
+      const app = await rendering;
       await app.settle();
       expect(app.router.state.location.pathname).toBe("/notes");
       expect(loaded).toEqual(["notes"]);
