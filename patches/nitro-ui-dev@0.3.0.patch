@@ -1,0 +1,46 @@
+diff --git a/android/src/main/java/com/margelo/nitro/dev/SavedBundles.kt b/android/src/main/java/com/margelo/nitro/dev/SavedBundles.kt
+index b22e12a64dcec27787754ec1fe6af2ed7137dcbc..1d442a8ada010a506a0715b9de6ad980042d83b7 100644
+--- a/android/src/main/java/com/margelo/nitro/dev/SavedBundles.kt
++++ b/android/src/main/java/com/margelo/nitro/dev/SavedBundles.kt
+@@ -1,6 +1,7 @@
+ package com.margelo.nitro.dev
+ 
+ import java.io.File
++import java.io.FileOutputStream
+ import java.net.URLDecoder
+ import java.util.UUID
+ 
+@@ -19,8 +20,8 @@ internal object SavedBundles {
+     val pair = server.resolve(version)
+     pair.mkdirs()
+     try {
+-      client.copyTo(pair.resolve("client.js"))
+-      app.copyTo(pair.resolve("app.js"))
++      copySynced(client, pair.resolve("client.js"))
++      copySynced(app, pair.resolve("app.js"))
+       // Readers see the old pair until both new files are ready.
+       val current = server.resolve("current.part")
+       current.writeText(version)
+@@ -42,10 +43,21 @@ internal object SavedBundles {
+     val pair = server.resolve(current.readText())
+     val client = pair.resolve("client.js")
+     val app = pair.resolve("app.js")
+-    if (client.isFile == false || app.isFile == false) return null
++    // A pair cut short by a kill or power loss can be empty, and an empty app script never starts the app.
++    if (client.length() == 0L || app.length() == 0L) return null
+     return Files(client, app)
+   }
+ 
++  /** Copies a script and flushes it to disk, so the pair is complete before `current` points at it. */
++  private fun copySynced(source: File, target: File) {
++    source.inputStream().use { input ->
++      FileOutputStream(target).use { output ->
++        input.copyTo(output)
++        output.fd.sync()
++      }
++    }
++  }
++
+   fun list(): List<Entry> {
+     val servers = directory.listFiles { file -> file.isDirectory }.orEmpty()
+     return servers.mapNotNull { server ->
