@@ -17,9 +17,28 @@ const LOCALE_DATA = ["@formatjs/intl-pluralrules", "@formatjs/intl-relativetimef
 /** An absolute path, so the app's bundle finds the polyfills where nitro-router installed them. */
 const resolvePath = (specifier: string) => fileURLToPath(import.meta.resolve(specifier));
 
-/** The locale's data file, falling back to its language (`en-GB` to `en`) when there is no exact one. */
+/**
+ * The data files to try for a locale, most specific first: without Unicode or private-use
+ * extensions, then dropping subtags (`pt-PT-u-nu-latn` to `pt-PT`, then `pt`).
+ */
+function candidates(locale: string): string[] {
+  let tag: string;
+  try {
+    tag = Intl.getCanonicalLocales(locale)[0] ?? locale;
+  } catch {
+    tag = locale;
+  }
+  const subtags = tag.split("-");
+  const extension = subtags.findIndex((subtag, index) => index > 0 && subtag.length === 1);
+  const base = extension === -1 ? subtags : subtags.slice(0, extension);
+  const tried = new Set<string>([locale, tag]);
+  for (let length = base.length; length > 0; length--) tried.add(base.slice(0, length).join("-"));
+  return [...tried];
+}
+
+/** The locale's data file, falling back to less specific tags (`en-GB` to `en`) when there is no exact one. */
 function localeData(pkg: string, locale: string): string | undefined {
-  for (const candidate of [locale, locale.split("-")[0]!]) {
+  for (const candidate of candidates(locale)) {
     try {
       const path = resolvePath(`${pkg}/locale-data/${candidate}.js`);
       if (existsSync(path)) return path;

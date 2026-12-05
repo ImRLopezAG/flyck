@@ -43,3 +43,10 @@ test("loads the language's data for a regional locale", () => {
 test("is empty without locales", () => {
   expect(renderIntlPolyfills([])).toBe("export {};\n");
 });
+
+test("loads the regional data, not the language's, for a locale with a Unicode extension", () => {
+  // pt-PT and pt disagree on zero ("other" and "one"), so the regional file matters.
+  const module = renderIntlPolyfills(["pt-PT-u-nu-latn"]);
+  expect(module).toMatch(/intl-pluralrules\/locale-data\/pt-PT\.js/);
+  expect(module).not.toMatch(/intl-pluralrules\/locale-data\/pt\.js/);
+});
