@@ -1,5 +1,5 @@
 import { rootRouteId as ROOT_ROUTE_ID, type AnyRoute } from "@tanstack/router-core";
-import { stripPrefix } from "../linking/linking";
+import { focusedWindowOf } from "../state/appState";
 import { toast } from "../ui/toast/index";
 
 /**
@@ -72,9 +72,17 @@ export interface NotificationRouteOptions<TParams = Record<string, string>> {
 }
 
 let events: NotificationEvents | undefined;
+/** The connected routers, in the order they connected; one of them owns each native event. */
+const routers: RoutingRouter[] = [];
+let stopNative: (() => void) | undefined;
+/** Actions run one at a time, in the order they arrived. */
+let actions: Promise<void> = Promise.resolve();
 
 /** Installs the native notification events; nitro-router/entry does this before the app's router is created. */
 export function setNotificationEvents(next: NotificationEvents | undefined) {
+  stopNative?.();
+  stopNative = undefined;
+  routers.length = 0;
   events = next;
 }
 
@@ -82,8 +90,13 @@ export function setNotificationEvents(next: NotificationEvents | undefined) {
 interface RoutingRouter {
   state: { matches: readonly RouteMatchLike[] };
   routesById: Record<string, AnyRoute>;
-  linkingPrefixes: readonly string[];
+  windowId: string;
+  options: { context?: object };
   matchRoutes(pathname: string, search?: object): RouteMatchLike[];
+  buildLocation(options: { to: string; state?: object }): object;
+  navigate(options: object): Promise<void>;
+  /** The app href `openUrl` would open for a URL, or undefined when it would refuse it. */
+  resolveIncomingUrl(url: string): string | undefined;
   openUrl(url: string, options: { source: string }): Promise<boolean>;
 }
 
@@ -92,6 +105,7 @@ type Key = keyof NotificationRouteOptions;
 interface RouteMatchLike {
   routeId: string;
   params: Record<string, string>;
+  search?: Record<string, unknown>;
 }
 
 /**
@@ -132,18 +146,61 @@ function foregroundOf(router: RoutingRouter, notification: ForegroundNotificatio
   }
 }
 
-/** The matches of the route a notification's URL opens; none when it has no app URL, which leaves `__root`. */
-function targetMatches(router: RoutingRouter, url: string | undefined) {
-  const path =
-    url === undefined ? undefined : /^\/(?![/\\])/.test(url) ? url : stripPrefix(url, router.linkingPrefixes);
-  if (path === undefined) return [];
-  const { pathname } = new URL(path, "nitro://app");
-  return router.matchRoutes(pathname, {});
+/**
+ * The matches of the route a notification's URL opens, under the same URL policy as a tap:
+ * prefixes, `linking.filter`, `rewrite` and the route's `linking`. Only `__root` for an action
+ * without a URL; undefined when the policy refuses the URL.
+ */
+function targetMatches(router: RoutingRouter, url: string | undefined): RouteMatchLike[] | undefined {
+  if (url === undefined) return [{ routeId: ROOT_ROUTE_ID, params: {} }];
+  const href = router.resolveIncomingUrl(url);
+  if (href === undefined) return undefined;
+  const { pathname, searchParams } = new URL(href, "nitro://app");
+  return router.matchRoutes(pathname, Object.fromEntries(searchParams));
+}
+
+type BeforeLoad = (args: Record<string, unknown>) => unknown;
+
+/**
+ * Whether the target's guards let the user in: each matched route's `beforeLoad`, which carries
+ * its middleware such as `requireAuth`, runs parent to child as a navigation there would, with
+ * `source: 'notification'`. A redirect, a not-found or an error refuses.
+ */
+async function authorized(router: RoutingRouter, matches: readonly RouteMatchLike[], href: string) {
+  const location = router.buildLocation({ to: href, state: { source: "notification" } });
+  let context: object = { ...router.options.context };
+  try {
+    for (const match of matches) {
+      const beforeLoad = (router.routesById[match.routeId]?.options as { beforeLoad?: BeforeLoad } | undefined)
+        ?.beforeLoad;
+      if (beforeLoad === undefined) continue;
+      const added = await beforeLoad({
+        context,
+        location,
+        params: match.params,
+        search: match.search ?? {},
+        cause: "enter",
+        preload: false,
+        matches,
+        abortController: new AbortController(),
+        navigate: (options: object) => router.navigate(options),
+        buildLocation: (options: { to: string }) => router.buildLocation(options),
+      });
+      if (typeof added === "object" && added !== null) context = { ...context, ...added };
+    }
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 async function act(router: RoutingRouter, event: NotificationActionEvent) {
-  const found = nearest(router, targetMatches(router, event.url), "onAction");
+  const matches = targetMatches(router, event.url);
+  if (matches === undefined) return;
+  const found = nearest(router, matches, "onAction");
   if (found === undefined) return;
+  const href = event.url === undefined ? "/" : router.resolveIncomingUrl(event.url)!;
+  if (!(await authorized(router, matches, href))) return;
   try {
     await found.handler({
       action: event.actionId,
@@ -158,30 +215,58 @@ async function act(router: RoutingRouter, event: NotificationActionEvent) {
   }
 }
 
+function present(native: NotificationEvents, router: RoutingRouter, notification: ForegroundNotification) {
+  const presentation = foregroundOf(router, notification);
+  native.present(notification.requestId, presentation === "banner" ? "banner" : "none");
+  if (presentation === "toast") {
+    const { url } = notification;
+    toast({
+      title: notification.title ?? "",
+      ...(notification.body === undefined ? {} : { description: notification.body }),
+      ...(url === undefined ? {} : { onPress: () => void router.openUrl(url, { source: "notification" }) }),
+    } as never);
+  }
+}
+
+/** The router of the window taking input, which alone answers each native event. */
+function owner(): RoutingRouter | undefined {
+  const windowId = focusedWindowOf(routers.map((router) => router.windowId));
+  return routers.find((router) => router.windowId === windowId);
+}
+
 /**
  * Answers foreground arrivals from the focused route's `notification.foreground` and hands action
- * responses to `onAction`. Taps need nothing here: the native side queues them with the launch
- * URLs, so they reach `router.openUrl` with `source: 'notification'`. Returns a function that stops it.
+ * responses to `onAction`. With several windows, the window taking input answers each event, so
+ * an action runs once and a banner follows the screen the user is looking at. Taps need nothing
+ * here: the native side queues them with the launch URLs, so they reach `router.openUrl` with
+ * `source: 'notification'`. Returns a function that stops it.
  */
 export function connectNotificationRouting(router: RoutingRouter): () => void {
   const native = events;
   if (native === undefined) return () => {};
-  const stopForeground = native.subscribeForeground((notification) => {
-    const presentation = foregroundOf(router, notification);
-    native.present(notification.requestId, presentation === "banner" ? "banner" : "none");
-    if (presentation === "toast") {
-      const { url } = notification;
-      toast({
-        title: notification.title ?? "",
-        ...(notification.body === undefined ? {} : { description: notification.body }),
-        ...(url === undefined ? {} : { onPress: () => void router.openUrl(url, { source: "notification" }) }),
-      } as never);
-    }
-  });
-  const stopActions = native.subscribeActions((event) => void act(router, event));
+  routers.push(router);
+  if (stopNative === undefined) {
+    const stopForeground = native.subscribeForeground((notification) => {
+      const target = owner();
+      if (target !== undefined) present(native, target, notification);
+    });
+    const stopActions = native.subscribeActions((event) => {
+      const target = owner();
+      if (target !== undefined) actions = actions.then(() => act(target, event));
+    });
+    stopNative = () => {
+      stopForeground();
+      stopActions();
+    };
+  }
   return () => {
-    stopForeground();
-    stopActions();
+    const index = routers.indexOf(router);
+    if (index === -1) return;
+    routers.splice(index, 1);
+    if (routers.length === 0 && events === native) {
+      stopNative?.();
+      stopNative = undefined;
+    }
   };
 }
 

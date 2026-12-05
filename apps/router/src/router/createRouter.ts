@@ -66,7 +66,7 @@ import type { NavigatorScreenOptions } from "./augment";
 import "./augment";
 import { connectInstrumentation } from "./instrumentation";
 // auth — begin
-import { claimAuthCallback } from "../auth/callbacks";
+import { claimAuthCallback, isAuthCallback } from "../auth/callbacks";
 import type { AnyAuth } from "../auth/createAuth";
 import { APP_ORIGIN, connectAuth } from "../auth/requireAuth";
 // auth — end
@@ -404,13 +404,22 @@ export class Router<
   }
 
   /**
+   * The app href `openUrl` would open for `url`, after the linking prefixes, `linking.filter`,
+   * `rewrite` and the target route's `linking`; undefined when it would refuse the URL. It opens
+   * nothing and leaves a pending sign-in alone.
+   */
+  resolveIncomingUrl(url: string): string | undefined {
+    return this.#incomingHref(takeSourceMarker(url).url, false);
+  }
+
+  /**
    * The app href an incoming URL routes to, or undefined when it must not route. An app path
    * such as `/notes/42`, which shortcuts and Handoff hand over, routes as it is.
    */
-  #incomingHref(url: string): string | undefined {
+  #incomingHref(url: string, claim = true): string | undefined {
     // auth — begin
     // A login callback goes to the pending `openAuthSession` and never routes as a screen.
-    if (claimAuthCallback(url)) return undefined;
+    if (claim ? claimAuthCallback(url) : isAuthCallback(url)) return undefined;
     // auth — end
     const isAppPath = /^\/(?![/\\])/.test(url);
     const path = isAppPath ? url : stripPrefix(url, this.linkingPrefixes);
