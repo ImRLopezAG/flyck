@@ -93,7 +93,7 @@ index 0000000000000000000000000000000000000000..27d8e6e5e62859043d2ec135b74f0b32
 +  }
 +}
 diff --git a/Sources/NitroUINavigation/HybridNavigationScreen.swift b/Sources/NitroUINavigation/HybridNavigationScreen.swift
-index 4f57d30cf4068244b6e737486e198e021a1b5325..3091a21b213ffd2fe76577204bb692177b800013 100644
+index 4f57d30cf4068244b6e737486e198e021a1b5325..8556e0d8884379bf9f733123d38a26ab51092cc0 100644
 --- a/Sources/NitroUINavigation/HybridNavigationScreen.swift
 +++ b/Sources/NitroUINavigation/HybridNavigationScreen.swift
 @@ -15,6 +15,32 @@ final class HybridNavigationScreen: HybridNavigationScreenSpec {
@@ -129,7 +129,7 @@ index 4f57d30cf4068244b6e737486e198e021a1b5325..3091a21b213ffd2fe76577204bb69217
    }
  
    var onAndroidBackPress: (any Callback<(), Void>)? {
-@@ -40,15 +66,74 @@ final class HybridNavigationScreen: HybridNavigationScreenSpec {
+@@ -40,15 +66,76 @@ final class HybridNavigationScreen: HybridNavigationScreenSpec {
  
    var presentation: ScreenPresentation = .card
  
@@ -192,6 +192,8 @@ index 4f57d30cf4068244b6e737486e198e021a1b5325..3091a21b213ffd2fe76577204bb69217
 +      guard headerLargeTitle != oldValue else { return }
 +      // The stack sets each screen's display mode and the bar's large title preference.
 +      (parentReference as? HybridNavigationStack)?.largeTitleChanged()
++      // The bar's look at the scroll edge depends on it.
++      needsHeaderTintUpdate = true
 +    }
 +  }
 +
@@ -205,7 +207,7 @@ index 4f57d30cf4068244b6e737486e198e021a1b5325..3091a21b213ffd2fe76577204bb69217
    /// The tint shown while this screen is on top of a stack, or `nil` for the system color.
    private(set) var headerTint: UIColor?
    private var needsHeaderTintUpdate = false
-@@ -76,6 +161,29 @@ final class HybridNavigationScreen: HybridNavigationScreenSpec {
+@@ -76,6 +163,29 @@ final class HybridNavigationScreen: HybridNavigationScreenSpec {
      set { viewController.viewController.tabBarItem.badgeValue = newValue }
    }
  
@@ -235,7 +237,7 @@ index 4f57d30cf4068244b6e737486e198e021a1b5325..3091a21b213ffd2fe76577204bb69217
    var sheetAllowedDetents: [Double]? {
      didSet { needsSheetUpdate = true }
    }
-@@ -92,7 +200,22 @@ final class HybridNavigationScreen: HybridNavigationScreenSpec {
+@@ -92,7 +202,22 @@ final class HybridNavigationScreen: HybridNavigationScreenSpec {
      didSet { needsSheetUpdate = true }
    }
  
@@ -258,7 +260,7 @@ index 4f57d30cf4068244b6e737486e198e021a1b5325..3091a21b213ffd2fe76577204bb69217
  
    func afterUpdate() throws {
      if needsHeaderTintUpdate {
-@@ -111,19 +234,36 @@ final class HybridNavigationScreen: HybridNavigationScreenSpec {
+@@ -111,19 +236,46 @@ final class HybridNavigationScreen: HybridNavigationScreenSpec {
  
    private func updateHeaderTint() throws {
      let controller = viewController.viewController
@@ -301,12 +303,22 @@ index 4f57d30cf4068244b6e737486e198e021a1b5325..3091a21b213ffd2fe76577204bb69217
 -      headerTint = nil
 -      controller.navigationItem.standardAppearance = nil
 +      controller.navigationItem.compactAppearance = appearance
-+      // With a background, the bar keeps it at the scroll edge too instead of turning transparent.
-+      controller.navigationItem.scrollEdgeAppearance = background == nil ? nil : appearance
++      if background != nil && headerLargeTitle == true {
++        // A large title sits in the content under the bar at the scroll edge, so the bar stays
++        // transparent there and takes its background once the title collapses.
++        let edge = UINavigationBarAppearance()
++        edge.configureWithTransparentBackground()
++        edge.titleTextAttributes = appearance.titleTextAttributes
++        edge.largeTitleTextAttributes = appearance.largeTitleTextAttributes
++        controller.navigationItem.scrollEdgeAppearance = edge
++      } else {
++        // With a background, the bar keeps it at the scroll edge too instead of turning transparent.
++        controller.navigationItem.scrollEdgeAppearance = background == nil ? nil : appearance
++      }
      }
      // The stack or split that shows the screen tints the back button for it.
      (parentReference as? HybridNavigationStack)?.headerTintChanged(in: controller)
-@@ -147,9 +287,61 @@ final class HybridNavigationScreen: HybridNavigationScreenSpec {
+@@ -147,9 +299,61 @@ final class HybridNavigationScreen: HybridNavigationScreenSpec {
      if let index = sheetInitialDetentIndex, index != -1, detents.indices.contains(Int(index)) == false {
        throw RuntimeError("sheetInitialDetentIndex \(Int(index)) is out of range for \(detents.count) sheet heights.")
      }
@@ -370,7 +382,7 @@ index 4f57d30cf4068244b6e737486e198e021a1b5325..3091a21b213ffd2fe76577204bb69217
    }
  
    /// Sets the sheet's heights, grabber and corners.
-@@ -165,12 +357,17 @@ final class HybridNavigationScreen: HybridNavigationScreenSpec {
+@@ -165,12 +369,17 @@ final class HybridNavigationScreen: HybridNavigationScreenSpec {
      }
      sheet.prefersGrabberVisible = sheetGrabberVisible ?? false
      sheet.preferredCornerRadius = sheetCornerRadius.map { CGFloat($0) }
@@ -390,7 +402,7 @@ index 4f57d30cf4068244b6e737486e198e021a1b5325..3091a21b213ffd2fe76577204bb69217
      return detentIdentifier(index == -1 ? fractions.count - 1 : index)
    }
  
-@@ -241,7 +438,234 @@ final class HybridNavigationScreen: HybridNavigationScreenSpec {
+@@ -241,7 +450,234 @@ final class HybridNavigationScreen: HybridNavigationScreenSpec {
      }
    }
  
@@ -626,7 +638,7 @@ index 4f57d30cf4068244b6e737486e198e021a1b5325..3091a21b213ffd2fe76577204bb69217
 +  }
 +}
 diff --git a/Sources/NitroUINavigation/HybridNavigationStack.swift b/Sources/NitroUINavigation/HybridNavigationStack.swift
-index 51580e66246f5ea95e3b413670181c6a99f0ae7e..8905f738c430e3c3143e55bee87bb6c5d4f096c2 100644
+index 51580e66246f5ea95e3b413670181c6a99f0ae7e..7064603b7924e2e513a8019e8551746b2528a0b9 100644
 --- a/Sources/NitroUINavigation/HybridNavigationStack.swift
 +++ b/Sources/NitroUINavigation/HybridNavigationStack.swift
 @@ -11,27 +11,55 @@ final class HybridNavigationStack: HybridNavigationStackSpec {
@@ -737,7 +749,7 @@ index 51580e66246f5ea95e3b413670181c6a99f0ae7e..8905f738c430e3c3143e55bee87bb6c5
    }
  
    func addOnPopListener(listener: any Callback<Double, Void>) throws -> ListenerSubscription {
-@@ -99,24 +138,67 @@ final class HybridNavigationStack: HybridNavigationStackSpec {
+@@ -99,24 +138,69 @@ final class HybridNavigationStack: HybridNavigationStackSpec {
      }
    }
  
@@ -772,6 +784,8 @@ index 51580e66246f5ea95e3b413670181c6a99f0ae7e..8905f738c430e3c3143e55bee87bb6c5
 +      screen.viewController.viewController.navigationItem.largeTitleDisplayMode =
 +        screen.headerLargeTitle == true ? .always : .never
 +    }
++    // Set after the screen was pushed, the bar is sized again to take the top screen's mode.
++    navigationController.sizeForLargeTitles()
 +  }
 +
    private func applyBarTint(for controller: UIViewController) {
@@ -806,7 +820,7 @@ index 51580e66246f5ea95e3b413670181c6a99f0ae7e..8905f738c430e3c3143e55bee87bb6c5
      updateModals(animated: animated)
    }
  
-@@ -146,9 +228,20 @@ final class HybridNavigationStack: HybridNavigationStackSpec {
+@@ -146,9 +230,20 @@ final class HybridNavigationStack: HybridNavigationStackSpec {
  
    private func present(_ added: [HybridNavigationScreen], animated: Bool) {
      for screen in added {
@@ -827,7 +841,7 @@ index 51580e66246f5ea95e3b413670181c6a99f0ae7e..8905f738c430e3c3143e55bee87bb6c5
        let sheet = controller.sheetPresentationController!
        screen.applySheetOptions(to: sheet)
        sheet.selectedDetentIdentifier = screen.initialSheetDetent()
-@@ -169,11 +262,24 @@ final class HybridNavigationStack: HybridNavigationStackSpec {
+@@ -169,11 +264,24 @@ final class HybridNavigationStack: HybridNavigationStackSpec {
    }
  
    private func didShow() {
@@ -1025,10 +1039,10 @@ index 0000000000000000000000000000000000000000..0a6408ab9285f7fd9f0066c2e3ca1984
 +}
 diff --git a/Sources/NitroUINavigation/SystemBars.swift b/Sources/NitroUINavigation/SystemBars.swift
 new file mode 100644
-index 0000000000000000000000000000000000000000..2b0e165f0eebd8fe2cbcaba087e0cf8f75dc5d11
+index 0000000000000000000000000000000000000000..36985f715f6f682cfd8228296c387b7745ed73f0
 --- /dev/null
 +++ b/Sources/NitroUINavigation/SystemBars.swift
-@@ -0,0 +1,168 @@
+@@ -0,0 +1,217 @@
 +internal import NitroUIRenderer
 +internal import UIKit
 +
@@ -1044,6 +1058,55 @@ index 0000000000000000000000000000000000000000..2b0e165f0eebd8fe2cbcaba087e0cf8f
 +  override func viewDidAppear(_ animated: Bool) {
 +    super.viewDidAppear(animated)
 +    SystemBars.update(from: self)
++    sizeForLargeTitles()
++  }
++
++  override func viewDidLayoutSubviews() {
++    super.viewDidLayoutSubviews()
++    sizeForLargeTitles()
++  }
++
++  /// The inline bar's height is at most this; a bar showing a large title is taller.
++  private static let inlineBarHeight: CGFloat = 60
++
++  private var isLargeTitleSizingScheduled = false
++
++  /// A bar that starts preferring large titles after its screen was pushed keeps its inline height
++  /// until it is sized again. It is sized while the top screen asks for a large title and its
++  /// content is at the top, so a title the user collapsed by scrolling stays collapsed. Sized
++  /// outside the layout pass that noticed it; sized inside one, the bar grows without its title.
++  func sizeForLargeTitles() {
++    guard !isLargeTitleSizingScheduled, needsLargeTitleSizing() else { return }
++    isLargeTitleSizingScheduled = true
++    DispatchQueue.main.async { [weak self] in
++      guard let self else { return }
++      isLargeTitleSizingScheduled = false
++      guard needsLargeTitleSizing() else { return }
++      navigationBar.sizeToFit()
++      view.setNeedsLayout()
++      view.layoutIfNeeded()
++    }
++  }
++
++  private func needsLargeTitleSizing() -> Bool {
++    guard navigationBar.prefersLargeTitles, view.window != nil,
++          navigationBar.frame.height <= Self.inlineBarHeight,
++          let top = topViewController, top.navigationItem.largeTitleDisplayMode == .always else { return false }
++    if let scroll = Self.firstScrollView(in: top.view),
++       scroll.contentOffset.y > -scroll.adjustedContentInset.top + 1 {
++      return false
++    }
++    return true
++  }
++
++  private static func firstScrollView(in view: UIView) -> UIScrollView? {
++    var queue = [view]
++    while !queue.isEmpty {
++      let next = queue.removeFirst()
++      if let scroll = next as? UIScrollView { return scroll }
++      queue.append(contentsOf: next.subviews)
++    }
++    return nil
 +  }
 +
 +  var screenForController: ((UIViewController) -> HybridNavigationScreen?)?
