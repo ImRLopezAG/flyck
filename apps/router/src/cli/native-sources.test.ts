@@ -98,4 +98,23 @@ describe("router native sources", () => {
     expect(registry.indexOf("NitroRuntimeHost.retain()")).toBeGreaterThan(registry.indexOf("fun begin"));
     expect(registry.match(/NitroRuntimeHost\.release\(\)/g)).toHaveLength(2);
   });
+
+  it("hide the app under the iOS lock cover from VoiceOver, and restore it on hide", () => {
+    const source = read(join(root, "ios/Biometrics.swift"));
+    const cover = source.slice(source.indexOf("final class LockCover"), source.indexOf("class LockCoverController"));
+    const show = cover.slice(cover.indexOf("func show("), cover.indexOf("func hide()"));
+    const hide = cover.slice(cover.indexOf("private func hideNow()"));
+    expect(show).toContain("window.accessibilityElementsHidden = true");
+    expect(hide).toContain("entry.window.accessibilityElementsHidden = entry.wasHidden");
+  });
+
+  it("hide the app under the Android lock cover from TalkBack, and restore it on detach", () => {
+    const source = read(join(kotlinDir, "Biometrics.kt"));
+    const cover = source.slice(source.indexOf("internal object LockCover"));
+    expect(cover).toContain("IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS");
+    const attach = cover.slice(cover.indexOf("private fun attach()"), cover.indexOf("private fun build("));
+    expect(attach.indexOf("hideFromAccessibility(activity)")).toBeLessThan(attach.indexOf("addView(next"));
+    const detach = cover.slice(cover.indexOf("private fun detach()"), cover.indexOf("private fun hideFromAccessibility"));
+    expect(detach).toContain("revealToAccessibility()");
+  });
 });

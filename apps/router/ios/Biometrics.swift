@@ -187,6 +187,8 @@ final class LockCover {
   static let shared = LockCover()
   private var windows: [UIWindow] = []
   private var previousKey: UIWindow?
+  /// The app's windows under the cover, with whether VoiceOver could reach them before.
+  private var hiddenFromAccessibility: [(window: UIWindow, wasHidden: Bool)] = []
 
   func show(title: String, action: String, dark: Bool, onUnlock: @escaping () -> Void) {
     DispatchQueue.main.async {
@@ -196,7 +198,12 @@ final class LockCover {
         for window in scene.windows where window.isKeyWindow {
           self.previousKey = window
         }
-        for window in scene.windows { window.endEditing(true) }
+        for window in scene.windows {
+          window.endEditing(true)
+          // A modal view only scopes VoiceOver within its own window: hide the app beneath.
+          self.hiddenFromAccessibility.append((window, window.accessibilityElementsHidden))
+          window.accessibilityElementsHidden = true
+        }
         let window = UIWindow(windowScene: scene)
         // Toasts sit at `.alert + 1`.
         window.windowLevel = .alert + 2
@@ -205,6 +212,7 @@ final class LockCover {
         window.makeKeyAndVisible()
         self.windows.append(window)
       }
+      UIAccessibility.post(notification: .screenChanged, argument: nil)
     }
   }
 
@@ -219,6 +227,9 @@ final class LockCover {
       window.rootViewController = nil
     }
     windows.removeAll()
+    for entry in hiddenFromAccessibility { entry.window.accessibilityElementsHidden = entry.wasHidden }
+    hiddenFromAccessibility.removeAll()
+    UIAccessibility.post(notification: .screenChanged, argument: nil)
     previousKey?.makeKey()
     previousKey = nil
   }

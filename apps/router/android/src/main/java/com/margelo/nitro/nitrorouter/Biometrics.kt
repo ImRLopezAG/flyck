@@ -328,6 +328,8 @@ internal object LockCover {
   private var request: Request? = null
   private var view: View? = null
   private var host: Activity? = null
+  /** The app's windows under the cover, with their accessibility setting before it showed. */
+  private val hiddenFromAccessibility = mutableListOf<Pair<View, Int>>()
 
   val showing: Boolean
     get() = request != null
@@ -366,6 +368,29 @@ internal object LockCover {
     }
     view = null
     host = null
+    revealToAccessibility()
+  }
+
+  /** TalkBack reaches windows under an opaque one, so the app beneath is hidden from it. */
+  private fun hideFromAccessibility(activity: Activity) {
+    val roots = mutableListOf(activity.window.decorView)
+    (activity as? androidx.fragment.app.FragmentActivity)?.supportFragmentManager?.let { collectDialogs(it, roots) }
+    for (root in roots) {
+      hiddenFromAccessibility.add(root to root.importantForAccessibility)
+      root.importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
+    }
+  }
+
+  private fun collectDialogs(manager: androidx.fragment.app.FragmentManager, into: MutableList<View>) {
+    for (fragment in manager.fragments) {
+      if (fragment is androidx.fragment.app.DialogFragment) fragment.dialog?.window?.decorView?.let(into::add)
+      if (fragment.isAdded) collectDialogs(fragment.childFragmentManager, into)
+    }
+  }
+
+  private fun revealToAccessibility() {
+    for ((root, previous) in hiddenFromAccessibility) root.importantForAccessibility = previous
+    hiddenFromAccessibility.clear()
   }
 
   private fun attach() {
@@ -399,6 +424,7 @@ internal object LockCover {
         this.token = token
         title = "nitro-router lock"
       }
+    hideFromAccessibility(activity)
     activity.windowManager.addView(next, params)
     view = next
     host = activity
