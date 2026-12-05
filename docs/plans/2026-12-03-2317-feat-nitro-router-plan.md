@@ -3133,9 +3133,9 @@ These are review items left for the author. They do not block implementation of 
 
 ### From 2026-12-05 waves B and C (U62, U63, U65, U67–U69, U75–U78, U81, U82; U40, U41, U44, U45, U47, U48, U72, U73, U80)
 
-- **Revoking telemetry consent: drop or keep queued JS events** — R152, AE20 and U46 (decision for the user)
+- **Revoking telemetry consent keeps queued JS events** — R152, AE20 and U46 (user-decided 2026-12-05)
 
-  Events queued while consent is false are sent once it becomes true, which is AE20. After a revoke the JS queue keeps its events and sends them on the next grant, as `consent.test.ts` expects. Native Sentry reports are already deleted on revoke. The contract does not say what a revoke does to queued JS events.
+  After a revoke, the JS telemetry queue keeps its events and sends them on the next grant, as `consent.test.ts` expects. Nothing leaves the device while consent is false. Native Sentry reports are still deleted on revoke.
 
 - **Simulator signing and a Play test track** — R135, R139 and U72 (decision for the user)
 
