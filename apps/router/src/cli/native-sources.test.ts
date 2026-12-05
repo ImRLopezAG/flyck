@@ -67,7 +67,10 @@ describe("router native sources", () => {
 
   it("report iOS limited Contacts access as limited through the availability-guarded status", () => {
     const source = read(join(root, "ios/HybridPermissions.swift"));
-    const contacts = source.slice(source.indexOf("CNContactStore.authorizationStatus"), source.indexOf("case .location:", source.indexOf("CNContactStore.authorizationStatus")));
+    const contacts = source.slice(
+      source.indexOf("CNContactStore.authorizationStatus"),
+      source.indexOf("case .location:", source.indexOf("CNContactStore.authorizationStatus")),
+    );
     expect(contacts).not.toContain("rawValue == 3");
     expect(contacts).toMatch(/#available\(iOS 18\.0, \*\)[\s\S]*== \.limited/);
   });

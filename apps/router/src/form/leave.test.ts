@@ -6,14 +6,14 @@ const flush = () => new Promise<void>((resolve) => setTimeout(resolve, 0));
 describe("leaving a form with unsaved changes", () => {
   it("removes the screen when the user discards", async () => {
     const proceed = vi.fn();
-    askToLeave({ submitting: () => false, confirm: async () => true, proceed });
+    askToLeave({ submitting: () => false, byRouter: false, confirm: async () => true, proceed });
     await flush();
     expect(proceed).toHaveBeenCalledTimes(1);
   });
 
   it("keeps the screen when the user keeps editing", async () => {
     const proceed = vi.fn();
-    askToLeave({ submitting: () => false, confirm: async () => false, proceed });
+    askToLeave({ submitting: () => false, byRouter: false, confirm: async () => false, proceed });
     await flush();
     expect(proceed).not.toHaveBeenCalled();
   });
@@ -48,7 +48,12 @@ describe("leaving a form with unsaved changes", () => {
   it("keeps the screen when the dialog fails", async () => {
     const proceed = vi.fn();
     const error = vi.spyOn(console, "error").mockImplementation(() => {});
-    askToLeave({ submitting: () => false, confirm: async () => Promise.reject(new Error("no module")), proceed });
+    askToLeave({
+      submitting: () => false,
+      byRouter: false,
+      confirm: async () => Promise.reject(new Error("no module")),
+      proceed,
+    });
     await flush();
     expect(proceed).not.toHaveBeenCalled();
     expect(error).toHaveBeenCalled();
