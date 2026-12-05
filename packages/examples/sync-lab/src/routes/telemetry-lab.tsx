@@ -28,6 +28,8 @@ export const Route = createFileRoute("/telemetry-lab")({
           onPress={() => (telemetry.track("lab_event", { n: sent + 1 }), setSent(sent + 1))}
         />
         <Button label="Throw a JS error" onPress={() => setTimeout(failLabAction, 0)} />
+        <Button label="Throw in the press handler" onPress={failLabAction} />
+        <Button label="Reject a promise" onPress={() => void Promise.reject(new Error("Telemetry lab rejection"))} />
         <Button label="Flush" onPress={() => void telemetry.flush()} />
       </Screen>
     );
