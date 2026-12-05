@@ -34,5 +34,26 @@
 	</dict>
 	<key>UILaunchStoryboardName</key>
 	<string>launch_screen</string>
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleURLName</key>
+			<string>nitro-router</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>nrsettings</string>
+			</array>
+		</dict>
+	</array>
+	<key>NSUserActivityTypes</key>
+	<array>
+		<string>dev.nitro-router.route</string>
+		<string>dev.nitro-router.window</string>
+	</array>
+	<key>CFBundleLocalizations</key>
+	<array>
+		<string>en</string>
+		<string>es</string>
+	</array>
 </dict>
 </plist>
