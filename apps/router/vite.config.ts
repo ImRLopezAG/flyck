@@ -51,6 +51,9 @@ export default defineConfig({
       // auth — begin
       "src/auth/index.ts",
       // auth — end
+      // flags — begin
+      "src/flags/index.ts",
+      // flags — end
     ],
     root: "src",
     unbundle: false,

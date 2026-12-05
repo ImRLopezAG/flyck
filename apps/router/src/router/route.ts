@@ -34,6 +34,10 @@ import { useSlots } from "../slots/useSlots";
 import type { NavigatorAboveId, NavigatorScreenOptions, SlotElements } from "./augment";
 import { withMiddleware } from "../middleware/compose";
 import "./augment";
+// flags — begin
+import { installFlags } from "../flags/registry";
+import type { FlagsOptions } from "../flags/types";
+// flags — end
 // db — begin
 import { databaseStartup } from "../db/startup";
 // auth — begin
@@ -241,6 +245,11 @@ export class RootRoute<
       THandlers
     >,
   ) {
+    // flags — begin
+    // Reads the cached flag values now, before any router exists, so the first load already sees them.
+    const flags = (options as { flags?: FlagsOptions } | undefined)?.flags;
+    if (flags !== undefined) installFlags(flags);
+    // flags — end
     // db — begin
     const beforeLoad = options?.beforeLoad;
     super(

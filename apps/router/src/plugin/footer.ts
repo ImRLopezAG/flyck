@@ -22,6 +22,9 @@ export function routeTreeFooter(
   variants: VariantChecks = { imports: [], members: [] },
   slots: string[] = [],
   themeEntry?: string,
+  // flags — begin
+  flagsEntry?: string,
+  // flags — end
 ): string[] {
   const entries = [...navigators].sort(([a], [b]) => a.localeCompare(b));
   const variantLines =
@@ -31,6 +34,9 @@ export function routeTreeFooter(
     `import type { RootAuth } from 'nitro-router'`, // followups
     ...(variants.members.length === 0 ? [] : [`import type { VariantsAgree } from 'nitro-router'`]),
     ...(themeEntry === undefined ? [] : [`import type theme from '${importPath(themeEntry)}'`]),
+    // flags — begin
+    ...(flagsEntry === undefined ? [] : [`import type flags from '${importPath(flagsEntry)}'`]),
+    // flags — end
     ...variants.imports,
     `declare module 'nitro-router' {`,
     `  interface Register {`,
@@ -38,6 +44,9 @@ export function routeTreeFooter(
     // followups: `__root`'s `auth` option types `context.auth` with no app `declare module` (R50).
     `    auth: RootAuth<typeof rootRouteImport>`,
     ...(themeEntry === undefined ? [] : [`    theme: typeof theme`]),
+    // flags — begin
+    ...(flagsEntry === undefined ? [] : [`    flags: typeof flags`]),
+    // flags — end
     `  }`,
     `  interface RouteNavigators {`,
     ...entries.map(([id, navigator]) => `    '${id}': '${navigator}'`),

@@ -11,6 +11,9 @@ import { createTelemetryNative } from "./native";
 // auth — begin
 import { observeAuth } from "../auth/session";
 // auth — end
+// flags — begin
+import { observeExposure } from "../flags/exposure";
+// flags — end
 export type * from "./events";
 export { createTelemetry } from "./core";
 export type { TelemetryClient, TelemetryStorage } from "./core";
@@ -56,6 +59,10 @@ observeAuth((summary) => {
   else client?.resetIdentity();
 });
 // auth — end
+// flags — begin
+// An experiment's first shown variant is reported as it happens, with no call from the app.
+observeExposure((exposure) => client?.track("experiment_exposure", { ...exposure }));
+// flags — end
 /** Public app telemetry. Calls before an enabled router exists are no-ops. */
 export const telemetry = {
   setConsent(value: boolean) {

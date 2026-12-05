@@ -1,4 +1,7 @@
 import { isRedirect } from "@tanstack/router-core";
+// flags — begin
+import { flagGate, ownVariantOptions, withVariant } from "../flags/route";
+// flags — end
 import { runMiddleware, type AnyMiddleware } from "./createMiddleware";
 
 /** How one route's middleware chain ended, and how long it ran. */
@@ -44,13 +47,24 @@ type BeforeLoad = (context: { context: object; location: never; params: Record<s
  * `beforeLoad` once per navigation, parent to child, so `__root`'s middleware runs first.
  */
 export function withMiddleware<T>(options: T): T {
+  // flags — begin
+  // A route's `variant` swaps its component, and its `flag` is checked before any middleware runs.
+  options = withVariant(options);
+  const gate = flagGate(options);
+  // flags — end
   const { middleware, beforeLoad } = (options ?? {}) as {
     middleware?: readonly AnyMiddleware[];
     beforeLoad?: BeforeLoad;
   };
-  if (middleware === undefined || middleware.length === 0) return options;
+  // flags — begin
+  if ((middleware === undefined || middleware.length === 0) && gate === undefined) return options;
+  // flags — end
   const compiled = async (args: Parameters<BeforeLoad>[0]) => {
-    const added = await timedMiddleware(middleware, args as never);
+    // flags — begin
+    gate?.();
+    // flags — end
+    const added =
+      middleware === undefined || middleware.length === 0 ? {} : await timedMiddleware(middleware, args as never);
     const own = await beforeLoad?.({ ...args, context: { ...args.context, ...added } });
     return { ...added, ...(own as object | undefined) };
   };
@@ -62,6 +76,9 @@ const OWN_BEFORE_LOAD = Symbol("nitro-router.ownBeforeLoad");
 /** A route's options as the app wrote them, with its own `beforeLoad` rather than the compiled one. */
 export function ownOptions(options: object): Record<string, unknown> {
   const { beforeLoad, ...rest } = options as { beforeLoad?: Record<symbol, unknown> };
-  if (beforeLoad === undefined || !(OWN_BEFORE_LOAD in beforeLoad)) return { ...rest, beforeLoad };
-  return { ...rest, beforeLoad: beforeLoad[OWN_BEFORE_LOAD] ?? undefined };
+  // flags — begin
+  const unwrapped = ownVariantOptions(rest);
+  // flags — end
+  if (beforeLoad === undefined || !(OWN_BEFORE_LOAD in beforeLoad)) return { ...unwrapped, beforeLoad };
+  return { ...unwrapped, beforeLoad: beforeLoad[OWN_BEFORE_LOAD] ?? undefined };
 }

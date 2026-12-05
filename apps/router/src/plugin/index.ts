@@ -1,6 +1,9 @@
 // telemetry — begin
 import { telemetryPlugin } from "./telemetry";
 // telemetry — end
+// flags — begin
+import { flagsPlugin } from "./flags";
+// flags — end
 import { dirname, join } from "node:path";
 import type { Plugin } from "rolldown";
 import { devtoolsPlugin, type DevtoolsPluginContext } from "./devtools";
@@ -72,6 +75,9 @@ export default function nitroRouter(context: DevtoolsPluginContext, input?: unkn
     // tasks — begin
     tasksPlugin(context.root),
     // tasks — end
+    // flags — begin
+    flagsPlugin(context.root),
+    // flags — end
   ];
   // Tooling runs without a platform; it reads the on-disk tree, typed from the shared or iOS files.
   if (context.platform === "ios" || context.platform === "android") {

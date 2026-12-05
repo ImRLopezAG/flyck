@@ -1,0 +1,359 @@
+import type { AnyRouter } from "@tanstack/router-core";
+import { createElement } from "react";
+import { renderToString } from "react-dom/server";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
+import { reportAppState, resetAppStates } from "../state/appState";
+import { RouterContext } from "../router/context";
+import { createRouter } from "../router/createRouter";
+import { Matches } from "../router/Matches";
+import { ownOptions, withMiddleware } from "../middleware/compose";
+import { createRootRoute, createRoute } from "../router/route";
+import { custom, growthbook, posthog } from "./adapters";
+import { observeExposure, type ExposureEvent } from "./exposure";
+import { configureFlagRuntime, registerFlagDeclaration, resetFlags } from "./registry";
+import { createFlagStore, type FlagStorage } from "./store";
+import type { FlagDeclaration, FlagFetchContext, FlagSnapshot, FlagsAdapter } from "./types";
+
+const settle = (ms = 15) => new Promise<void>((resolve) => setTimeout(resolve, ms));
+const render = (router: AnyRouter) =>
+  renderToString(createElement(RouterContext.Provider, { value: router }, createElement(Matches)));
+
+/** An in-memory stand-in for the MMKV instance that keeps the last snapshot. */
+function memory(initial?: FlagSnapshot): FlagStorage & { saved: () => unknown } {
+  const data = new Map<string, string>();
+  if (initial !== undefined) data.set("snapshot", JSON.stringify(initial));
+  return {
+    getString: (key) => data.get(key),
+    set: (key, value) => void data.set(key, value),
+    saved: () => (data.has("snapshot") ? JSON.parse(data.get("snapshot")!) : undefined),
+  };
+}
+
+/** An adapter whose answer the test controls, and which records who it was asked for. */
+function controlled(answer: () => Promise<FlagSnapshot> | FlagSnapshot) {
+  const asked: FlagFetchContext[] = [];
+  const adapter: FlagsAdapter = {
+    name: "test",
+    fetch: async (context) => {
+      asked.push(context);
+      return answer();
+    },
+  };
+  return { adapter, asked };
+}
+
+const declaration: FlagDeclaration = { "new-editor": false, checkout: ["control", "green"] };
+const never = () => new Promise<FlagSnapshot>(() => {});
+
+function storeOf(options: { cached?: FlagSnapshot; answer?: () => Promise<FlagSnapshot> | FlagSnapshot }) {
+  const storage = memory(options.cached);
+  const { adapter, asked } = controlled(options.answer ?? never);
+  const store = createFlagStore({ adapter, storage, declaration: () => declaration, userId: () => "ada" });
+  return { store, storage, asked };
+}
+
+describe("flag store", () => {
+  it("reads the cached values before any fetch answers", () => {
+    const { store } = storeOf({ cached: { "new-editor": true, checkout: "green" } });
+    expect(store.get("new-editor")).toBe(true);
+    expect(store.variant("checkout")).toBe("green");
+  });
+
+  it("uses the declared default for a flag the provider never reported, and off for an undeclared one", () => {
+    const { store } = storeOf({});
+    expect(store.get("new-editor")).toBe(false);
+    expect(store.get("undeclared")).toBe(false);
+    expect(store.variant("checkout")).toBeUndefined();
+  });
+
+  it("a fetch replaces the values, saves them for the next start and names what changed", async () => {
+    const { store, storage, asked } = storeOf({
+      cached: { "new-editor": false },
+      answer: () => ({ "new-editor": true, checkout: "green" }),
+    });
+    const changes: (readonly string[])[] = [];
+    store.subscribe((changed) => changes.push(changed));
+    await store.refresh();
+    expect(store.get("new-editor")).toBe(true);
+    expect(storage.saved()).toEqual({ "new-editor": true, checkout: "green" });
+    expect(changes).toEqual([["new-editor", "checkout"]]);
+    expect(asked).toEqual([{ userId: "ada" }]);
+  });
+
+  it("a failed fetch keeps the cached values and saves nothing", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const { store, storage } = storeOf({
+      cached: { "new-editor": true },
+      answer: () => Promise.reject(new Error("offline")),
+    });
+    await store.refresh();
+    expect(store.get("new-editor")).toBe(true);
+    expect(storage.saved()).toEqual({ "new-editor": true });
+    warn.mockRestore();
+  });
+
+  it("drops a value of the wrong kind and a variant the declaration does not list", async () => {
+    const { store, storage } = storeOf({
+      answer: () => ({ "new-editor": "yes", checkout: "purple", other: true }) as FlagSnapshot,
+    });
+    await store.refresh();
+    expect(store.get("new-editor")).toBe(false);
+    expect(store.variant("checkout")).toBeUndefined();
+    expect(storage.saved()).toEqual({ other: true });
+  });
+
+  it("ignores a corrupt cache", () => {
+    const storage = memory();
+    storage.set("snapshot", "{not json");
+    const { adapter } = controlled(never);
+    const store = createFlagStore({ adapter, storage, declaration: () => declaration, userId: () => undefined });
+    expect(store.get("new-editor")).toBe(false);
+  });
+
+  it("keeps an experiment's variant for the session when a fetch assigns another, until the next start", async () => {
+    const { store, storage } = storeOf({ cached: { checkout: "control" }, answer: () => ({ checkout: "green" }) });
+    expect(store.variant("checkout")).toBe("control");
+    await store.refresh();
+    expect(store.variant("checkout")).toBe("control");
+    expect(storage.saved()).toEqual({ checkout: "green" });
+    const nextStart = createFlagStore({
+      adapter: controlled(never).adapter,
+      storage,
+      declaration: () => declaration,
+      userId: () => undefined,
+    });
+    expect(nextStart.variant("checkout")).toBe("green");
+  });
+
+  it("an experiment with no assignment yet takes the first one a fetch brings", async () => {
+    const { store } = storeOf({ answer: () => ({ checkout: "green" }) });
+    expect(store.variant("checkout")).toBeUndefined();
+    await store.refresh();
+    expect(store.variant("checkout")).toBe("green");
+  });
+
+  it("shares one request between concurrent refreshes", async () => {
+    const { store, asked } = storeOf({ answer: () => ({}) });
+    await Promise.all([store.refresh(), store.refresh()]);
+    expect(asked).toHaveLength(1);
+  });
+
+  it("reports an experiment's exposure once per session, naming the adapter", () => {
+    const { store } = storeOf({ cached: { checkout: "green" } });
+    const seen: ExposureEvent[] = [];
+    const stop = observeExposure((event) => seen.push(event));
+    store.expose("checkout", "green");
+    store.expose("checkout", "green");
+    stop();
+    expect(seen).toEqual([{ experiment: "checkout", variant: "green", adapter: "test" }]);
+  });
+});
+
+describe("adapters", () => {
+  const response = (body: unknown, ok = true) => ({ ok, status: ok ? 200 : 503, json: async () => body });
+
+  it("custom hands the user to your fetch and returns what it resolves", async () => {
+    const adapter = custom({ fetch: async ({ userId }) => ({ "new-editor": userId === "ada" }) });
+    expect(adapter.name).toBe("custom");
+    expect(await adapter.fetch({ userId: "ada" })).toEqual({ "new-editor": true });
+  });
+
+  it("posthog posts the key and the user's id to /decide and returns its featureFlags", async () => {
+    const fetcher = vi.fn(async () => response({ featureFlags: { "new-editor": true, checkout: "green" } }));
+    const adapter = posthog({ apiKey: "phc_key", host: "https://eu.i.posthog.com/", fetch: fetcher });
+    expect(await adapter.fetch({ userId: "ada" })).toEqual({ "new-editor": true, checkout: "green" });
+    const [url, init] = fetcher.mock.calls[0] as unknown as [string, { method: string; body: string }];
+    expect(url).toBe("https://eu.i.posthog.com/decide?v=3");
+    expect(init.method).toBe("POST");
+    expect(JSON.parse(init.body)).toEqual({ api_key: "phc_key", distinct_id: "ada" });
+  });
+
+  it("posthog evaluates for an anonymous id while nobody is signed in", async () => {
+    const fetcher = vi.fn(async () => response({}));
+    await posthog({ apiKey: "k", fetch: fetcher }).fetch({ userId: undefined });
+    const [url, init] = fetcher.mock.calls[0] as unknown as [string, { body: string }];
+    expect(url).toBe("https://us.i.posthog.com/decide?v=3");
+    expect(JSON.parse(init.body).distinct_id).toBe("anonymous");
+  });
+
+  it("growthbook asks for remote evaluation with the attributes and keeps each feature's evaluated value", async () => {
+    const fetcher = vi.fn(async () =>
+      response({
+        features: { "new-editor": { defaultValue: true }, checkout: { defaultValue: "green" }, n: { defaultValue: 3 } },
+      }),
+    );
+    const adapter = growthbook({ clientKey: "sdk-1", attributes: { plan: "pro" }, fetch: fetcher });
+    expect(await adapter.fetch({ userId: "ada" })).toEqual({ "new-editor": true, checkout: "green" });
+    const [url, init] = fetcher.mock.calls[0] as unknown as [string, { body: string }];
+    expect(url).toBe("https://cdn.growthbook.io/api/eval/sdk-1");
+    expect(JSON.parse(init.body)).toEqual({ attributes: { plan: "pro", id: "ada" } });
+  });
+
+  it("an adapter rejects when the provider answers with an error status", async () => {
+    const adapter = posthog({ apiKey: "k", fetch: async () => response({}, false) });
+    await expect(adapter.fetch({ userId: undefined })).rejects.toThrow("503");
+  });
+});
+
+describe("routes", () => {
+  beforeEach(() => {
+    resetFlags();
+    resetAppStates();
+  });
+  afterEach(() => resetFlags());
+
+  /** `__root` with `flags`, a public `/` and a gated `/editor-v2` that renders the new editor. */
+  function appWith(options: {
+    storage: FlagStorage;
+    answer?: () => Promise<FlagSnapshot> | FlagSnapshot;
+    initialHref?: string;
+  }) {
+    configureFlagRuntime({ storage: () => options.storage, userId: () => undefined });
+    registerFlagDeclaration(declaration);
+    const { adapter, asked } = controlled(options.answer ?? never);
+    const loads: string[] = [];
+    const root = createRootRoute({ flags: { adapter } } as never);
+    const home = createRoute({ getParentRoute: () => root, path: "/", component: () => "home" } as never);
+    const editor = createRoute({
+      getParentRoute: () => root,
+      path: "editor-v2",
+      flag: "new-editor",
+      loader: () => void loads.push("editor"),
+      component: () => "new editor",
+      notFoundComponent: () => "editor not found",
+    } as never);
+    const router = createRouter({
+      routeTree: root.addChildren([home, editor]),
+      initialHref: options.initialHref ?? "/",
+    } as never);
+    return { router: router as unknown as AnyRouter, asked, loads, adapter };
+  }
+
+  it("a deep link to a route whose flag is off shows the not-found screen and never runs the loader", async () => {
+    const { router, loads } = appWith({ storage: memory({ "new-editor": false }) });
+    await settle();
+    expect(await (router as never as { openUrl(url: string): Promise<boolean> }).openUrl("/editor-v2")).toBe(true);
+    await settle();
+    expect(render(router)).toContain("editor not found");
+    expect(loads).toEqual([]);
+  });
+
+  it("a flag the provider never reported counts as off", async () => {
+    const { router } = appWith({ storage: memory(), initialHref: "/editor-v2" });
+    await settle();
+    expect(render(router)).toContain("editor not found");
+  });
+
+  it("a cold start with the flag cached on opens the new editor with no not-found before the first fetch answers", async () => {
+    const { router, asked } = appWith({ storage: memory({ "new-editor": true }), initialHref: "/editor-v2" });
+    const shown: string[] = [];
+    const stop = (router as never as { subscribe: (e: string, f: () => void) => () => void }).subscribe(
+      "onResolved",
+      () => void shown.push(render(router)),
+    );
+    await settle();
+    stop();
+    expect(shown.length).toBeGreaterThan(0);
+    expect(shown.every((html) => html.includes("new editor"))).toBe(true);
+    // The fetch was asked for, and is still pending: the cache alone decided the first screen.
+    expect(asked).toHaveLength(1);
+  });
+
+  it("turning the flag on after the app started reloads the gated route", async () => {
+    let on = false;
+    const { router } = appWith({
+      storage: memory({ "new-editor": false }),
+      initialHref: "/editor-v2",
+      answer: () => ({ "new-editor": on }),
+    });
+    await settle();
+    expect(render(router)).toContain("editor not found");
+    on = true;
+    reportAppState("main", "background");
+    reportAppState("main", "active");
+    // Router-core keeps a reloading match pending for its default pending time before it shows.
+    await vi.waitFor(() => expect(render(router)).toContain("new editor"), { timeout: 4000 });
+  });
+
+  it("a change to a flag no route gates on does not reload the router, and a gated one does", async () => {
+    let answer: FlagSnapshot = { "new-editor": true };
+    const { router } = appWith({
+      storage: memory({ "new-editor": true }),
+      initialHref: "/editor-v2",
+      answer: () => answer,
+    });
+    await settle();
+    const invalidate = vi.spyOn(router, "invalidate");
+    answer = { "new-editor": true, checkout: "green" };
+    reportAppState("main", "background");
+    reportAppState("main", "active");
+    await settle();
+    expect(invalidate).not.toHaveBeenCalled();
+    answer = { "new-editor": false, checkout: "green" };
+    reportAppState("main", "background");
+    reportAppState("main", "active");
+    await settle();
+    expect(invalidate).toHaveBeenCalledTimes(1);
+  });
+
+  it("a route with a flag and no `flags` on __root fails with a message naming the flag", async () => {
+    resetFlags();
+    const root = createRootRoute();
+    const gated = createRoute({
+      getParentRoute: () => root,
+      path: "editor-v2",
+      flag: "new-editor",
+      errorComponent: ({ error }: { error: unknown }) => (error as Error).message,
+    } as never);
+    const router = createRouter({ routeTree: root.addChildren([gated]), initialHref: "/editor-v2" } as never);
+    await settle();
+    expect(render(router as never)).toContain("but __root sets no `flags`");
+  });
+
+  describe("variant", () => {
+    function experiment(cached: FlagSnapshot | undefined) {
+      configureFlagRuntime({ storage: () => memory(cached), userId: () => undefined });
+      registerFlagDeclaration(declaration);
+      const root = createRootRoute({ flags: { adapter: controlled(never).adapter } } as never);
+      const buy = createRoute({
+        getParentRoute: () => root,
+        path: "/",
+        component: () => "buy (control)",
+        variant: {
+          experiment: "checkout",
+          components: { green: () => "buy (green)", control: () => "buy (control!)" },
+        },
+      } as never);
+      return createRouter({ routeTree: root.addChildren([buy]), initialHref: "/" } as never) as unknown as AnyRouter;
+    }
+
+    it("renders the screen of the assigned variant", async () => {
+      const router = experiment({ checkout: "green" });
+      await settle();
+      expect(render(router)).toContain("buy (green)");
+    });
+
+    it("renders the route's own component while no variant is assigned", async () => {
+      const router = experiment(undefined);
+      await settle();
+      expect(render(router)).toContain("buy (control)");
+      expect(render(router)).not.toContain("green");
+    });
+
+    it("a slot router rebuilds the route from the options the app wrote, not the variant wrapper", () => {
+      const component = () => "buy";
+      const options = { variant: { experiment: "checkout", components: {} }, component, flag: "new-editor" };
+      const compiled = withMiddleware(options) as typeof options & { beforeLoad: unknown };
+      expect(compiled.component).not.toBe(component);
+      const own = ownOptions(compiled);
+      expect(own.component).toBe(component);
+      expect(own.beforeLoad).toBeUndefined();
+    });
+
+    it("ignores a variant the declaration does not list", async () => {
+      const router = experiment({ checkout: "purple" });
+      await settle();
+      expect(render(router)).toContain("buy (control)");
+    });
+  });
+});
