@@ -9,6 +9,7 @@ import android.view.HapticFeedbackConstants
 import android.view.View
 import android.view.ViewGroup
 import android.view.WindowManager
+import android.widget.FrameLayout
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import com.google.android.material.snackbar.BaseTransientBottomBar
@@ -66,12 +67,27 @@ class HybridToastOverlay : HybridToastOverlaySpec() {
   }
 
   override fun show(position: String, controller: HybridViewControllerSpec) {
-    val view = (controller as? HybridViewController)?.rootState?.view ?: throw Error("The toast overlay needs a Nitro UI view controller.")
+    val root = (controller as? HybridViewController)?.rootState?.view ?: throw Error("The toast overlay needs a Nitro UI view controller.")
     onMain {
       val manager = AndroidHost.activity.windowManager
+      val view = frame(root)
       if (view.isAttachedToWindow) manager.removeViewImmediate(view)
       manager.addView(view, params(position, view))
       views[position] = view
+    }
+  }
+
+  /**
+   * The window's content: the React root laid out at the screen's height, so the toasts measure
+   * at their natural size, inside a frame the window clips to the toasts' height. Laid out at the
+   * window's own height, the root would squeeze the toasts to nothing before they are measured.
+   */
+  private fun frame(root: View): View {
+    (root.parent as? FrameLayout)?.let { return it }
+    val screenHeight = AndroidHost.activity.window.decorView.height.takeIf { it > 0 }
+      ?: AndroidHost.context.resources.displayMetrics.heightPixels
+    return FrameLayout(AndroidHost.context).apply {
+      addView(root, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, screenHeight))
     }
   }
 
