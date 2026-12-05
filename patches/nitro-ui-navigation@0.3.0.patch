@@ -626,7 +626,7 @@ index 4f57d30cf4068244b6e737486e198e021a1b5325..3091a21b213ffd2fe76577204bb69217
 +  }
 +}
 diff --git a/Sources/NitroUINavigation/HybridNavigationStack.swift b/Sources/NitroUINavigation/HybridNavigationStack.swift
-index 51580e66246f5ea95e3b413670181c6a99f0ae7e..0a420cf16e10314ea3bfb8ccf784a36a3ec794a4 100644
+index 51580e66246f5ea95e3b413670181c6a99f0ae7e..8905f738c430e3c3143e55bee87bb6c5d4f096c2 100644
 --- a/Sources/NitroUINavigation/HybridNavigationStack.swift
 +++ b/Sources/NitroUINavigation/HybridNavigationStack.swift
 @@ -11,27 +11,55 @@ final class HybridNavigationStack: HybridNavigationStackSpec {
@@ -687,11 +687,16 @@ index 51580e66246f5ea95e3b413670181c6a99f0ae7e..0a420cf16e10314ea3bfb8ccf784a36a
    }
  
    func attachTo(parent: any HybridViewControllerSpec) throws {
-@@ -45,7 +73,14 @@ final class HybridNavigationStack: HybridNavigationStackSpec {
+@@ -42,13 +70,24 @@ final class HybridNavigationStack: HybridNavigationStackSpec {
+     view.addSubview(navigationController.view)
+     navigationController.didMove(toParent: parentController)
+     delegate.updatePopGestures(in: navigationController)
++    // A stack inside a screen takes the back swipe from the stacks around it once it can go back.
++    updateInteractivePop()
    }
  
    func removeFromParent() throws {
-+    updateInteractivePop(leaving: true)
++    let container = navigationController.parent
      delegate.restorePopGestures()
 +    // A stack that leaves the screen closes its sheets too, as on Android, so none outlives its screens.
 +    if let bottom = presentedModals.first?.controller {
@@ -702,7 +707,12 @@ index 51580e66246f5ea95e3b413670181c6a99f0ae7e..0a420cf16e10314ea3bfb8ccf784a36a
      navigationController.willMove(toParent: nil)
      navigationController.view.removeFromSuperview()
      navigationController.removeFromParent()
-@@ -58,7 +93,7 @@ final class HybridNavigationStack: HybridNavigationStackSpec {
++    // The stacks around this one can take a back swipe again.
++    if let container { PopGestures.refresh(from: container) }
+   }
+ 
+   func appendChild(child: any HybridViewSpec) throws {
+@@ -58,7 +97,7 @@ final class HybridNavigationStack: HybridNavigationStackSpec {
      screens.removeAll { $0 === screen }
      screens.append(screen)
      screen.parentReference = self
@@ -711,7 +721,7 @@ index 51580e66246f5ea95e3b413670181c6a99f0ae7e..0a420cf16e10314ea3bfb8ccf784a36a
    }
  
    func insertBefore(child: any HybridViewSpec, beforeChild: any HybridViewSpec) throws {
-@@ -72,13 +107,13 @@ final class HybridNavigationStack: HybridNavigationStackSpec {
+@@ -72,13 +111,13 @@ final class HybridNavigationStack: HybridNavigationStackSpec {
      }
      screens.insert(screen, at: index)
      screen.parentReference = self
@@ -727,7 +737,7 @@ index 51580e66246f5ea95e3b413670181c6a99f0ae7e..0a420cf16e10314ea3bfb8ccf784a36a
    }
  
    func addOnPopListener(listener: any Callback<Double, Void>) throws -> ListenerSubscription {
-@@ -99,24 +134,77 @@ final class HybridNavigationStack: HybridNavigationStackSpec {
+@@ -99,24 +138,67 @@ final class HybridNavigationStack: HybridNavigationStackSpec {
      }
    }
  
@@ -736,18 +746,8 @@ index 51580e66246f5ea95e3b413670181c6a99f0ae7e..0a420cf16e10314ea3bfb8ccf784a36a
 +    updateInteractivePop()
 +  }
 +
-+  private func updateInteractivePop(leaving: Bool = false) {
-+    let top = navigationController.topViewController
-+    let prevented = !leaving && screens.first { $0.viewController.viewController === top }?.preventNativeDismiss == true
-+    // A stack around this one would take the swipe instead, so its pop gestures wait too.
-+    var controller: UINavigationController? = navigationController
-+    while let current = controller {
-+      current.interactivePopGestureRecognizer?.isEnabled = !prevented
-+      if #available(iOS 26.0, *) {
-+        current.interactiveContentPopGestureRecognizer?.isEnabled = !prevented
-+      }
-+      controller = current.navigationController
-+    }
++  private func updateInteractivePop() {
++    PopGestures.refresh(from: navigationController)
 +  }
 +
    /// Applies a screen's header tint after it changes, if that screen is on top.
@@ -806,7 +806,7 @@ index 51580e66246f5ea95e3b413670181c6a99f0ae7e..0a420cf16e10314ea3bfb8ccf784a36a
      updateModals(animated: animated)
    }
  
-@@ -146,9 +234,20 @@ final class HybridNavigationStack: HybridNavigationStackSpec {
+@@ -146,9 +228,20 @@ final class HybridNavigationStack: HybridNavigationStackSpec {
  
    private func present(_ added: [HybridNavigationScreen], animated: Bool) {
      for screen in added {
@@ -827,7 +827,7 @@ index 51580e66246f5ea95e3b413670181c6a99f0ae7e..0a420cf16e10314ea3bfb8ccf784a36a
        let sheet = controller.sheetPresentationController!
        screen.applySheetOptions(to: sheet)
        sheet.selectedDetentIdentifier = screen.initialSheetDetent()
-@@ -169,11 +268,24 @@ final class HybridNavigationStack: HybridNavigationStackSpec {
+@@ -169,11 +262,24 @@ final class HybridNavigationStack: HybridNavigationStackSpec {
    }
  
    private func didShow() {
@@ -858,7 +858,7 @@ index 51580e66246f5ea95e3b413670181c6a99f0ae7e..0a420cf16e10314ea3bfb8ccf784a36a
  
    private func notifyPop(_ removedCount: Int) {
 diff --git a/Sources/NitroUINavigation/HybridNavigationTabs.swift b/Sources/NitroUINavigation/HybridNavigationTabs.swift
-index 261bc62209f17ba4ab25d13182aa0fde731b2ac1..d265624bb0f1084745ca2bc6d7f29fba39870419 100644
+index 261bc62209f17ba4ab25d13182aa0fde731b2ac1..0e90ba4887de85159aaf4cd59bde4ca63065cfe4 100644
 --- a/Sources/NitroUINavigation/HybridNavigationTabs.swift
 +++ b/Sources/NitroUINavigation/HybridNavigationTabs.swift
 @@ -11,7 +11,7 @@ final class HybridNavigationTabs: HybridNavigationTabsSpec {
@@ -908,15 +908,17 @@ index 261bc62209f17ba4ab25d13182aa0fde731b2ac1..d265624bb0f1084745ca2bc6d7f29fba
      delegate.onDidSelect = { [weak self] controller in self?.didSelect(controller) }
    }
  
-@@ -88,9 +116,11 @@ final class HybridNavigationTabs: HybridNavigationTabsSpec {
+@@ -88,9 +116,13 @@ final class HybridNavigationTabs: HybridNavigationTabsSpec {
  
    private func updateSelection() {
      tabBarController.selectedIndex = Int(selectedIndex)
 +    SystemBars.update(from: tabBarController)
++    PopGestures.refresh(from: tabBarController)
    }
  
    private func didSelect(_ controller: UIViewController) {
 +    SystemBars.update(from: tabBarController)
++    PopGestures.refresh(from: tabBarController)
      // UIKit's More tab, shown past five tabs, is not one of the screens.
      guard let index = tabBarController.viewControllers?.firstIndex(of: controller) else { return }
      let currentListeners = Array(listeners.values)
@@ -976,6 +978,51 @@ index 82709f769c271c43722ffd8314903b335d21bef2..a54815b9d07f160860c0a7002e387c22
    func navigationController(_ navigationController: UINavigationController,
                              willShow viewController: UIViewController,
                              animated: Bool) {
+diff --git a/Sources/NitroUINavigation/PopGestures.swift b/Sources/NitroUINavigation/PopGestures.swift
+new file mode 100644
+index 0000000000000000000000000000000000000000..0a6408ab9285f7fd9f0066c2e3ca19842cf285f6
+--- /dev/null
++++ b/Sources/NitroUINavigation/PopGestures.swift
+@@ -0,0 +1,39 @@
++internal import UIKit
++
++/// A back swipe goes to the innermost visible stack that can go back. Otherwise UIKit can let a
++/// stack around it win, so a swipe on a tab's pushed screen would pop the whole tabs screen.
++enum PopGestures {
++  /// Decides again which stack takes a back swipe, across the hierarchy around `controller`.
++  static func refresh(from controller: UIViewController) {
++    var outermost = controller
++    while let parent = outermost.parent { outermost = parent }
++    claim(in: outermost)
++  }
++
++  /// Sets the pop gestures of every visible stack at or under `controller`. Returns whether one of
++  /// them claims the swipe: it can go back, or its top screen prevents leaving.
++  @discardableResult
++  private static func claim(in controller: UIViewController) -> Bool {
++    guard let stack = controller as? UINavigationController else {
++      var claimed = false
++      for child in visibleChildren(of: controller) {
++        if claim(in: child) { claimed = true }
++      }
++      return claimed
++    }
++    let innerClaims = stack.topViewController.map { claim(in: $0) } ?? false
++    let prevented = (stack as? ScreenNavigationController)?.visibleScreen?.preventNativeDismiss == true
++    let enabled = !innerClaims && !prevented
++    stack.interactivePopGestureRecognizer?.isEnabled = enabled
++    if #available(iOS 26.0, *) {
++      stack.interactiveContentPopGestureRecognizer?.isEnabled = enabled
++    }
++    return innerClaims || prevented || stack.viewControllers.count > 1
++  }
++
++  /// Only the selected tab is on screen.
++  private static func visibleChildren(of controller: UIViewController) -> [UIViewController] {
++    if let tabs = controller as? UITabBarController { return tabs.selectedViewController.map { [$0] } ?? [] }
++    return controller.children
++  }
++}
 diff --git a/Sources/NitroUINavigation/SystemBars.swift b/Sources/NitroUINavigation/SystemBars.swift
 new file mode 100644
 index 0000000000000000000000000000000000000000..2b0e165f0eebd8fe2cbcaba087e0cf8f75dc5d11
