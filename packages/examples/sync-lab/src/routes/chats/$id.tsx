@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { createFileRoute } from "nitro-router";
-import { schedule } from "nitro-router/notifications";
+import { requestPermission, schedule } from "nitro-router/notifications";
 import { toast } from "nitro-router/ui";
 import { Text } from "nitro-ui-renderer";
 import { Button } from "../../components/Button";
@@ -36,6 +36,7 @@ export const Route = createFileRoute("/chats/$id")({
     return (
       <Screen>
         <Text>{`chat ${id}`}</Text>
+        <Button label="Allow notifications" onPress={() => void requestPermission()} />
         <Text>{`replies: ${replies.join(" | ") || "none"}`}</Text>
         <Button label="Notify this chat in 5 s" onPress={() => notify(id)} />
         <Button label="Notify chat 7 in 5 s" onPress={() => notify("7")} />

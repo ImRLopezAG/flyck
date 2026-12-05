@@ -60,7 +60,8 @@ export const Route = createRootRouteWithContext<{ lab: string }>()({
   // notifications-routing — begin
   toast: ({ theme }) => ({
     maxVisible: 3,
-    style: { backgroundColor: theme?.colorScheme === "dark" ? "#2c2c2e" : "#323232", shadow: true },
+    // Colour only, so a bottom toast without extras can be the Snackbar on Android.
+    style: { backgroundColor: theme?.colorScheme === "dark" ? "#2c2c2e" : "#323232" },
     variants: { message: { render: MessageToast, duration: "infinite" } },
   }),
   // notifications-routing — end
