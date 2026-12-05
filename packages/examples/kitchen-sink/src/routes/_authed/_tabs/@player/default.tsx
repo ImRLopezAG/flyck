@@ -9,7 +9,12 @@ export default function PlayerIdle() {
   return (
     <PlayerBar>
       <Text layout={{ flex: 1 }}>Nothing playing</Text>
-      <Button title="Up next" onPress={() => void navigate({ to: "/queue", slot: "player" })} />
+      <Button
+        title="Up next"
+        ios={{ variant: "plain" }}
+        android={{ variant: "text" }}
+        onPress={() => void navigate({ to: "/queue", slot: "player" })}
+      />
     </PlayerBar>
   );
 }

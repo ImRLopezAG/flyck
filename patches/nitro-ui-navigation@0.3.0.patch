@@ -93,7 +93,7 @@ index 0000000000000000000000000000000000000000..27d8e6e5e62859043d2ec135b74f0b32
 +  }
 +}
 diff --git a/Sources/NitroUINavigation/HybridNavigationScreen.swift b/Sources/NitroUINavigation/HybridNavigationScreen.swift
-index 4f57d30cf4068244b6e737486e198e021a1b5325..96d831a7dd16a7383946ea37dabb81aa17bd8fbc 100644
+index 4f57d30cf4068244b6e737486e198e021a1b5325..3f827e27fa76ab904c01ba31cd6509e046e963dc 100644
 --- a/Sources/NitroUINavigation/HybridNavigationScreen.swift
 +++ b/Sources/NitroUINavigation/HybridNavigationScreen.swift
 @@ -15,6 +15,36 @@ final class HybridNavigationScreen: HybridNavigationScreenSpec {
@@ -401,7 +401,19 @@ index 4f57d30cf4068244b6e737486e198e021a1b5325..96d831a7dd16a7383946ea37dabb81aa
      return detentIdentifier(index == -1 ? fractions.count - 1 : index)
    }
  
-@@ -241,7 +449,234 @@ final class HybridNavigationScreen: HybridNavigationScreenSpec {
+@@ -184,7 +392,10 @@ final class HybridNavigationScreen: HybridNavigationScreenSpec {
+       guard let image = UIImage(systemName: symbol) else {
+         throw RuntimeError("No SF Symbol named \"\(symbol)\" found.")
+       }
+-      item.image = image
++      // Tab bars show filled symbols, as Apple's apps do; UIKit does not pick the fill itself.
++      let filled = symbol.hasSuffix(".fill") ? nil : UIImage(systemName: symbol + ".fill")
++      item.image = filled ?? image
++      item.selectedImage = filled ?? image
+       return
+     }
+     switch tabBarImage {
+@@ -241,7 +452,234 @@ final class HybridNavigationScreen: HybridNavigationScreenSpec {
      }
    }
  
@@ -869,7 +881,7 @@ index 51580e66246f5ea95e3b413670181c6a99f0ae7e..8905f738c430e3c3143e55bee87bb6c5
  
    private func notifyPop(_ removedCount: Int) {
 diff --git a/Sources/NitroUINavigation/HybridNavigationTabs.swift b/Sources/NitroUINavigation/HybridNavigationTabs.swift
-index 261bc62209f17ba4ab25d13182aa0fde731b2ac1..4e4e6a8a4361bc26e4adc0188b999818e4e732a4 100644
+index 261bc62209f17ba4ab25d13182aa0fde731b2ac1..5e2339fa28b81e1811e9f1d81a2d215c338dee2b 100644
 --- a/Sources/NitroUINavigation/HybridNavigationTabs.swift
 +++ b/Sources/NitroUINavigation/HybridNavigationTabs.swift
 @@ -11,19 +11,62 @@ final class HybridNavigationTabs: HybridNavigationTabsSpec {
@@ -981,10 +993,30 @@ index 261bc62209f17ba4ab25d13182aa0fde731b2ac1..4e4e6a8a4361bc26e4adc0188b999818
      screens.removeAll { $0 === child }
      child.parentReference = nil
      updateControllers()
-@@ -80,17 +137,124 @@ final class HybridNavigationTabs: HybridNavigationTabsSpec {
+@@ -80,17 +137,144 @@ final class HybridNavigationTabs: HybridNavigationTabsSpec {
      return ListenerSubscription(remove: remove)
    }
  
++  /// Whether `controller` is a tab bar's accessory.
++  static func isAccessory(_ controller: UIViewController) -> Bool {
++    return live.allObjects.contains { $0.accessory?.viewController.viewController === controller }
++  }
++
++  /// Turns off the back swipe of every stack inside an accessory, so it stays with the tabs' stacks.
++  static func disableAccessoryPopGestures() {
++    for tabs in live.allObjects {
++      guard let controller = tabs.accessory?.viewController.viewController else { continue }
++      var pending = controller.children
++      while let next = pending.popLast() {
++        if let stack = next as? UINavigationController {
++          stack.interactivePopGestureRecognizer?.isEnabled = false
++          if #available(iOS 26.0, *) { stack.interactiveContentPopGestureRecognizer?.isEnabled = false }
++        }
++        pending.append(contentsOf: next.children)
++      }
++    }
++  }
++
 +  /// The shown tab bar, the innermost in the window, and its accessory.
 +  static func state() -> TabBarsState {
 +    let shown = live.allObjects.filter { $0.tabBarController.viewIfLoaded?.window != nil }
@@ -1106,7 +1138,7 @@ index 261bc62209f17ba4ab25d13182aa0fde731b2ac1..4e4e6a8a4361bc26e4adc0188b999818
      // UIKit's More tab, shown past five tabs, is not one of the screens.
      guard let index = tabBarController.viewControllers?.firstIndex(of: controller) else { return }
      let currentListeners = Array(listeners.values)
-@@ -104,3 +268,14 @@ final class HybridNavigationTabs: HybridNavigationTabsSpec {
+@@ -104,3 +288,14 @@ final class HybridNavigationTabs: HybridNavigationTabsSpec {
      }
    }
  }
@@ -1179,10 +1211,10 @@ index 82709f769c271c43722ffd8314903b335d21bef2..a54815b9d07f160860c0a7002e387c22
                              animated: Bool) {
 diff --git a/Sources/NitroUINavigation/PopGestures.swift b/Sources/NitroUINavigation/PopGestures.swift
 new file mode 100644
-index 0000000000000000000000000000000000000000..0a6408ab9285f7fd9f0066c2e3ca19842cf285f6
+index 0000000000000000000000000000000000000000..a2596197299fc23e9c967f8dd4702f3f0e412738
 --- /dev/null
 +++ b/Sources/NitroUINavigation/PopGestures.swift
-@@ -0,0 +1,39 @@
+@@ -0,0 +1,41 @@
 +internal import UIKit
 +
 +/// A back swipe goes to the innermost visible stack that can go back. Otherwise UIKit can let a
@@ -1193,6 +1225,7 @@ index 0000000000000000000000000000000000000000..0a6408ab9285f7fd9f0066c2e3ca1984
 +    var outermost = controller
 +    while let parent = outermost.parent { outermost = parent }
 +    claim(in: outermost)
++    HybridNavigationTabs.disableAccessoryPopGestures()
 +  }
 +
 +  /// Sets the pop gestures of every visible stack at or under `controller`. Returns whether one of
@@ -1219,7 +1252,8 @@ index 0000000000000000000000000000000000000000..0a6408ab9285f7fd9f0066c2e3ca1984
 +  /// Only the selected tab is on screen.
 +  private static func visibleChildren(of controller: UIViewController) -> [UIViewController] {
 +    if let tabs = controller as? UITabBarController { return tabs.selectedViewController.map { [$0] } ?? [] }
-+    return controller.children
++    // A tab bar's accessory, such as a mini player, never takes the back swipe.
++    return controller.children.filter { !HybridNavigationTabs.isAccessory($0) }
 +  }
 +}
 diff --git a/Sources/NitroUINavigation/SystemBars.swift b/Sources/NitroUINavigation/SystemBars.swift
@@ -1747,7 +1781,7 @@ index 2a0023b4dd77ffa14bec59ab2cd2d76bc5f9a027..db41e6c2fbc9135a5316f02c4804565d
    }
  }
 diff --git a/android/src/main/java/com/margelo/nitro/navigation/HybridNavigationStack.kt b/android/src/main/java/com/margelo/nitro/navigation/HybridNavigationStack.kt
-index 55b13fcb840b4628175df882ef69dc7fa9d548c5..e209a67df68a3a62b6efe1a6d3d6af915629243e 100644
+index 55b13fcb840b4628175df882ef69dc7fa9d548c5..de7d875188e162e4da0785aa86e95591c6c4ed6d 100644
 --- a/android/src/main/java/com/margelo/nitro/navigation/HybridNavigationStack.kt
 +++ b/android/src/main/java/com/margelo/nitro/navigation/HybridNavigationStack.kt
 @@ -35,7 +35,12 @@ private constructor(
@@ -1785,8 +1819,19 @@ index 55b13fcb840b4628175df882ef69dc7fa9d548c5..e209a67df68a3a62b6efe1a6d3d6af91
      val gesture = backGesture
      if (visibilityChanged && gesture?.phase == BackGesturePhase.TRACKING &&
        (gesture.outgoing === screen || gesture.incoming === screen)) {
+@@ -415,7 +425,9 @@ private constructor(
+       gesture?.phase == BackGesturePhase.COMMITTING &&
+         cards.size == 2 && gesture.incoming === cards.first() && cards.first().onAndroidBackPress == null
+     // Let the next gesture start with another handler or Android itself while the confirmed pop finishes.
+-    back.isEnabled = handlesBack && resumed && !finishingRootPopWithoutHandler &&
++    // A tab bar's accessory, such as a mini player, never takes system Back from the tabs.
++    val inAccessory = HybridNavigationTabs.isAccessoryFragment(boundFragment)
++    back.isEnabled = handlesBack && !inAccessory && resumed && !finishingRootPopWithoutHandler &&
+       (cards.size > minimumScreens || screen?.onAndroidBackPress != null)
+     if (gesture?.phase == BackGesturePhase.TRACKING && screen?.onAndroidBackPress != null) {
+       gesture.preview?.restore()
 diff --git a/android/src/main/java/com/margelo/nitro/navigation/HybridNavigationTabs.kt b/android/src/main/java/com/margelo/nitro/navigation/HybridNavigationTabs.kt
-index 800bdfacee8b0420eda6e148b4ebd39a4ac08869..e5b8d0e4d4465c72c77dbd9d043deb6354bf4be7 100644
+index 800bdfacee8b0420eda6e148b4ebd39a4ac08869..a716c8963175705618b4a108d66075061abef184 100644
 --- a/android/src/main/java/com/margelo/nitro/navigation/HybridNavigationTabs.kt
 +++ b/android/src/main/java/com/margelo/nitro/navigation/HybridNavigationTabs.kt
 @@ -19,6 +19,7 @@ class HybridNavigationTabs
@@ -1807,7 +1852,7 @@ index 800bdfacee8b0420eda6e148b4ebd39a4ac08869..e5b8d0e4d4465c72c77dbd9d043deb63
    private val listeners = mutableSetOf<Callback<(Double) -> Unit>>()
    private var selected = 0
    // Selecting a menu item from code calls the bar's listener like a tap does.
-@@ -45,7 +49,33 @@ private constructor(
+@@ -45,10 +49,43 @@ private constructor(
        updateScreens()
      }
  
@@ -1834,6 +1879,12 @@ index 800bdfacee8b0420eda6e148b4ebd39a4ac08869..e5b8d0e4d4465c72c77dbd9d043deb63
 +      bar.itemTextColor = colors
 +    }
 +    barBackgroundColor?.let(ViewState::colorToArgb)?.let(bar::setBackgroundColor)
++    // The accessory and the bottom navigation read as one bottom unit, on the same surface.
++    val surface = barBackgroundColor?.let(ViewState::colorToArgb)
++      ?: com.google.android.material.color.MaterialColors.getColor(
++        bar, com.google.android.material.R.attr.colorSurfaceContainer, android.graphics.Color.TRANSPARENT,
++      )
++    accessoryContainer.setBackgroundColor(surface)
 +  }
 +
    init {
@@ -1841,7 +1892,11 @@ index 800bdfacee8b0420eda6e148b4ebd39a4ac08869..e5b8d0e4d4465c72c77dbd9d043deb63
      AndroidHost.register(this)
      nativeState.bind(this)
      listenToBar()
-@@ -100,6 +130,8 @@ private constructor(
++    updateBarColors()
+     // A split moves a screen to another of its stacks by removing its fragment and adding it again. Tabs inside that screen then start over with it.
+     container.addOnAttachStateChangeListener(
+       object : View.OnAttachStateChangeListener {
+@@ -100,6 +137,8 @@ private constructor(
      container.addView(replacement, bar.layoutParams)
      bar = replacement
      listenToBar()
@@ -1850,7 +1905,7 @@ index 800bdfacee8b0420eda6e148b4ebd39a4ac08869..e5b8d0e4d4465c72c77dbd9d043deb63
      updateMenu()
      bindFragment()
    }
-@@ -112,11 +144,12 @@ private constructor(
+@@ -112,11 +151,12 @@ private constructor(
  
    override fun removeFromParent() {
      val parent = parentController ?: return
@@ -1865,7 +1920,7 @@ index 800bdfacee8b0420eda6e148b4ebd39a4ac08869..e5b8d0e4d4465c72c77dbd9d043deb63
          val fragment = screen.fragment
          if (fragment.isAdded) transaction.remove(fragment)
        }
-@@ -131,6 +164,7 @@ private constructor(
+@@ -131,6 +171,7 @@ private constructor(
      require(child is HybridNavigationScreen) {
        "NavigationTabs only accepts NavigationScreen children."
      }
@@ -1873,7 +1928,7 @@ index 800bdfacee8b0420eda6e148b4ebd39a4ac08869..e5b8d0e4d4465c72c77dbd9d043deb63
      screens.remove(child)
      screens.add(child)
      child.nativeState.parentReference = this
-@@ -145,6 +179,9 @@ private constructor(
+@@ -145,6 +186,9 @@ private constructor(
      require(child is HybridNavigationScreen) {
        "NavigationTabs only accepts NavigationScreen children."
      }
@@ -1883,7 +1938,7 @@ index 800bdfacee8b0420eda6e148b4ebd39a4ac08869..e5b8d0e4d4465c72c77dbd9d043deb63
      require(beforeChild in screens) { "beforeChild does not belong to these tabs." }
      screens.remove(child)
      val index = screens.indexOf(beforeChild)
-@@ -160,6 +197,13 @@ private constructor(
+@@ -160,6 +204,13 @@ private constructor(
      require(child is HybridNavigationScreen) {
        "NavigationTabs only accepts NavigationScreen children."
      }
@@ -1897,7 +1952,7 @@ index 800bdfacee8b0420eda6e148b4ebd39a4ac08869..e5b8d0e4d4465c72c77dbd9d043deb63
      screens.remove(child)
      child.nativeState.parentReference = null
      child.onOptionsChanged = null
-@@ -178,6 +222,26 @@ private constructor(
+@@ -178,6 +229,26 @@ private constructor(
      return ListenerSubscription(remove)
    }
  
@@ -1924,7 +1979,26 @@ index 800bdfacee8b0420eda6e148b4ebd39a4ac08869..e5b8d0e4d4465c72c77dbd9d043deb63
    private fun updateMenu() {
      val menu = bar.menu
      // Adding or removing an item inflates every item view again, so keep the existing items
-@@ -210,12 +274,18 @@ private constructor(
+@@ -195,7 +266,17 @@ private constructor(
+ 
+   private fun updateBadge(itemId: Int, badge: String?) {
+     if (badge == null) bar.removeBadge(itemId)
+-    else bar.getOrCreateBadge(itemId).text = badge
++    else {
++      val drawable = bar.getOrCreateBadge(itemId)
++      // A count gets Material's number badge, with its 999+ truncation and spoken description.
++      val count = badge.toIntOrNull()
++      if (count != null && count >= 0) {
++        drawable.clearText()
++        drawable.number = count
++      } else {
++        drawable.text = badge
++      }
++    }
+   }
+ 
+   private fun updateBarSelection() {
+@@ -210,12 +291,18 @@ private constructor(
      val manager = parent.fragment.childFragmentManager
      if (manager.isStateSaved) return
      val expected = screens.map { it.fragment }
@@ -1943,7 +2017,7 @@ index 800bdfacee8b0420eda6e148b4ebd39a4ac08869..e5b8d0e4d4465c72c77dbd9d043deb63
      }
      for (fragment in expected) {
        if (!fragment.isAdded) transaction.add(content.id, fragment)
-@@ -232,6 +302,33 @@ private constructor(
+@@ -232,6 +319,36 @@ private constructor(
    }
  
    companion object : HybridNavigationTabsSpec.Companion {
@@ -1970,6 +2044,9 @@ index 800bdfacee8b0420eda6e148b4ebd39a4ac08869..e5b8d0e4d4465c72c77dbd9d043deb63
 +      )
 +    }
 +
++    internal fun isAccessoryFragment(fragment: androidx.fragment.app.Fragment?): Boolean =
++      fragment != null && live.keys.any { it.accessory?.fragment === fragment }
++
 +    internal fun updateBarVisibility(focused: List<HybridNavigationScreen>) {
 +      for (tabs in live.keys.toList()) tabs.updateBarVisibility(focused)
 +    }
@@ -1977,7 +2054,7 @@ index 800bdfacee8b0420eda6e148b4ebd39a4ac08869..e5b8d0e4d4465c72c77dbd9d043deb63
      override fun constructor(): HybridNavigationTabs {
        val context = AndroidHost.context
        val root = LinearLayout(context)
-@@ -240,12 +337,18 @@ private constructor(
+@@ -240,12 +357,18 @@ private constructor(
        content.id = View.generateViewId()
        val contentLayout = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f)
        root.addView(content, contentLayout)

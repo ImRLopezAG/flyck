@@ -18,7 +18,12 @@ export const Route = createFileRoute("/_authed/_tabs/@player/queue")({
           layout={{ flex: 1 }}
           numberOfLines={1}
         >{`Up next: ${tracks.map((track) => track.title).join(", ")}`}</Text>
-        <Button title="Close" onPress={() => router.history.back()} />
+        <Button
+          title="Close"
+          ios={{ variant: "plain" }}
+          android={{ variant: "text" }}
+          onPress={() => router.history.back()}
+        />
       </PlayerBar>
     );
   },

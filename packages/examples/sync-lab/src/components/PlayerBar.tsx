@@ -1,4 +1,5 @@
 import { useMemo, useRef } from "react";
+import { useTheme } from "nitro-router";
 import { TapGestureRecognizer, Text, useSafeAreaInsets, View } from "nitro-ui-renderer";
 
 /**
@@ -15,6 +16,7 @@ export function PlayerBar({
   onAction?: () => void;
 }) {
   const insets = useSafeAreaInsets();
+  const { colors } = useTheme();
   const handler = useRef(onAction);
   handler.current = onAction;
   const gestures = useMemo(() => {
@@ -37,8 +39,8 @@ export function PlayerBar({
         {children}
       </Text>
       {action === undefined ? null : (
-        <View gestureRecognizers={gestures} layout={{ paddingVertical: 6, paddingHorizontal: 8 }}>
-          <Text color={0x2f6fedff}>{action}</Text>
+        <View gestureRecognizers={gestures} layout={{ minHeight: 44, justifyContent: "center", paddingHorizontal: 8 }}>
+          <Text color={colors.primary}>{action}</Text>
         </View>
       )}
     </View>

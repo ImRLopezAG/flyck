@@ -53,6 +53,20 @@ describe("the tab bar's accessory", () => {
     app.expectInSync();
   });
 
+  it("back pops the tab's stack, not the player's", async () => {
+    const app = await launch("/a");
+    await shown();
+    await app.router.navigate({ to: "/a/fullscreen" } as never);
+    await app.settle();
+    const player = app.router.slots.player!.router;
+    await app.router.navigate({ to: "/queue", slot: "player" } as never);
+    await app.settle();
+    await app.swipeBack();
+    expect(at(app)).toBe("/a");
+    expect(player.state.location.pathname).toBe("/queue");
+    app.expectInSync();
+  });
+
   it("a screen that hides the tab bar hides the accessory too", async () => {
     const app = await launch("/a");
     await shown();
