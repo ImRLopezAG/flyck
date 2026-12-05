@@ -1,5 +1,5 @@
 import type { SharedViewProps } from "nitro-ui-renderer";
-import { useContext, useLayoutEffect, useRef, type ReactNode } from "react";
+import { useCallback, useContext, useLayoutEffect, useRef, type ReactNode, type Ref } from "react";
 import type { ControlTextField } from "../specs/Controls.nitro";
 import { NativeTextField, useControlTint } from "./base/controls";
 import { platformProps } from "./Button";
@@ -30,18 +30,28 @@ export type TextFieldProps = Omit<SharedViewProps, "children"> &
 
 /** Text input: a UITextField on iOS and a Material outlined text field on Android. */
 export function TextField(props: TextFieldProps): ReactNode {
-  const { value, onChangeText, onSubmit, placeholder, secure, disabled, keyboardType, returnKeyType, ...view } =
+  const { value, onChangeText, onSubmit, placeholder, secure, disabled, keyboardType, returnKeyType, ...rest } =
     platformProps(props);
+  // The app's own ref still gets the native field; the focus chain keeps a ref of its own.
+  const { ref: appRef, ...view } = rest as typeof rest & { ref?: Ref<ControlTextField> };
   const tintColor = useControlTint();
   const chain = useContext(FocusChainContext);
   const native = useRef<ControlTextField | null>(null);
   const self = useRef<Focusable>({ focus: () => native.current?.focus() ?? false });
   useLayoutEffect(() => chain.register(self.current), [chain]);
+  const attach = useCallback(
+    (field: ControlTextField | null) => {
+      native.current = field;
+      if (typeof appRef === "function") appRef(field);
+      else if (appRef != null) (appRef as { current: ControlTextField | null }).current = field;
+    },
+    [appRef],
+  );
   return (
     <NativeTextField
       tintColor={tintColor}
       {...view}
-      ref={native as never}
+      ref={attach as never}
       value={value}
       placeholder={placeholder ?? ""}
       secure={secure === true}

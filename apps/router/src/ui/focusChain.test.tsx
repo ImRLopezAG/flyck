@@ -42,6 +42,21 @@ describe("focus chain", () => {
     renderToString(<TextField value="" />);
     expect(renderedNativeViews.at(-1)!.props).toMatchObject({ returnKeyType: "default" });
   });
+
+  it("TextField still hands the native field to a ref the app passes", () => {
+    renderedNativeViews.length = 0;
+    const objectRef = { current: null as unknown };
+    const callbackRef = vi.fn();
+    renderToString(<TextField value="" {...({ ref: objectRef } as object)} />);
+    const attach = renderedNativeViews.at(-1)!.props.ref as (value: unknown) => void;
+    const native = { focus: () => true };
+    attach(native);
+    expect(objectRef.current).toBe(native);
+    renderedNativeViews.length = 0;
+    renderToString(<TextField value="" {...({ ref: callbackRef } as object)} />);
+    (renderedNativeViews.at(-1)!.props.ref as (value: unknown) => void)(native);
+    expect(callbackRef).toHaveBeenCalledWith(native);
+  });
 });
 
 describe("ScrollView", () => {
