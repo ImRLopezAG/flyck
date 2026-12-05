@@ -1141,7 +1141,7 @@ patches/                     nitro-ui-navigation patches
 | U83 | Configurable paths and tsconfig aliases | `apps/router/src/plugin/` (options, paths resolver, generator, theme, flags, tasks, platform), `apps/router/src/cli/`, `apps/router/src/testing/`, examples | U5, U9, U20, U26, U39, U51, U68, U73 |
 | U82 | Part-6 review residuals | `apps/router/src/ui/dialogs.ts`, `apps/router/ios/ui/HybridSharedControls.swift`, `apps/router/src/theme/`, Android BottomSheet, bar-item registry | U33, U42, U49 |
 | U16 | Example app: kitchen-sink | `packages/examples/kitchen-sink/` | U8–U15, U19, U21–U27, U30, U32–U34 |
-| U17 | Docs site | `apps/docs/` | U16 |
+| U17 | Update the existing docs site | `apps/docs/` (existing, from `feat/build-router-docs`) | U16, U59, U60, U83 |
 | U18 | Upstream PRs to margelo/nitro-ui | `patches/` (source of the diffs) | U2, U11 |
 
 ### U1. Workspace and toolchain bootstrap
@@ -3063,30 +3063,27 @@ patches/                     nitro-ui-navigation patches
 
 **Verification:** The harness passes on both platforms. A screen recording of F1–F5 on each platform is captured for review.
 
-### U17. Docs site
+### U17. Update the existing docs site
 
-**Goal:** Developers can install and use nitro-router from the docs alone.
+**Goal:** Developers can install and use nitro-router from the docs alone, and the docs match the shipped code.
 
-**Requirements:** R42; KTD16
+**Requirements:** R42, R257–R259; KTD16, KTD34
 
-**Dependencies:** U16
+**Dependencies:** U16, U59, U60, U83 (U17 runs after U83 merges, or as wave F's last unit, never in parallel with U83)
 
-**Files:** `apps/docs/` (Astro + Fumadocs: `package.json`, `astro.config.mjs`, `src/content/docs/**`)
+**Files:** `apps/docs/` (Astro 7.4 + Fumadocs 16.19 / @fumadocs/astro 0.3, `src/content/docs/**`)
 
-**Approach:** Mirror loom's `apps/docs` setup. Pages:
-- Installation, `app.json` options and entry files.
-- File conventions and platform variants, including `moduleSuffixes`, and a "Path aliases" section on tsconfig `paths` (R259).
-- A "Project structure" page showing the default layout next to a `src/app` + `modules/` layout, with every path option (R257, R258).
-- Navigators, slots, screen options and events.
-- Middleware and `__root`, data loading, deep links, and the `setup` / `splash` / `doctor` CLI with its scope rule (nitro-router edits only its own native settings).
-- The splash: the static layer, image and video intros, and the `packages/splash` opt-in.
-- The gated-features opt-in and its upstream requirement.
-- Migrating from Expo Router.
-- An alpha notice on the landing page.
+**Starting point:** the site already exists on branch `feat/build-router-docs` (`1ad0b99`..`f7d75b5`, 76 MDX pages: getting-started, routing, 27 feature pages, guides, reference, alpha-status, upstream-patches). It builds 78 pages. It is merged into wave F's integration branch, or into alpha after wave E, whichever comes first, and is not rebuilt. (session-settled: user-directed, 2026-12-05 — chosen over rebuilding the site)
 
-**Test expectation:** none, because this unit is content only. The docs build and typecheck in the pipeline.
+**Approach:**
+1. Replace each stale "Planned" note (26 pages) for a feature that has shipped with the real API, taken from the code on the merged tree. That covers auth, biometrics, telemetry, database and optional sync, secure screens, permissions, purchases, flags, forms, share, device helpers, accessibility, search indexing, header search and presentation/detents. Features that are still planned keep the note, with the API from the plan. Never invent an API.
+2. After U83: rewrite `getting-started/project-structure.mdx` and `guides/configuration.mdx` for `srcDirectory`, the `*Entry`/`*Directory` options and `routeFileIgnorePattern`, showing the default layout next to a `src/app` + `modules/` layout. Add a "Path aliases" section on tsconfig `paths` to the platform-files page (R259), and correct every `routerEntry` mention to its `srcDirectory` base.
+3. Add one page each for the settings, chat and kitchen-sink examples, including the note that a fresh checkout's gitignored route tree appears only after the first bundle or native build.
+4. Put the recorded gaps on `alpha-status.mdx`: `nitro-router/testing` cannot simulate a foreground notification, the current locale cannot be read outside React, and any header options confirmed missing.
 
-**Verification:** `bun run build` builds the docs. Each code sample matches the example app's working code.
+**Test expectation:** none, because this unit is content only.
+
+**Verification:** The docs `build` and typecheck pass. A browser check of the main pages covers navigation, search, dark and light mode, code blocks and phone width. Wave F's review checks the docs against the code.
 
 ### U18. Upstream PRs to margelo/nitro-ui
 
