@@ -1,6 +1,6 @@
 import { describe, expect, it, waitFor } from "nitro-ui-harness";
 import { Text } from "nitro-ui-renderer";
-import { MutationObserver, QueryClient } from "@tanstack/query-core";
+import { MutationObserver, onlineManager, QueryClient } from "@tanstack/query-core";
 import { MMKV } from "nitro-mmkv";
 import { createRootRoute, createRoute } from "nitro-router";
 import { createAuth, requireAuth, type AuthAdapter, type AuthSession } from "nitro-router/auth";
@@ -8,6 +8,15 @@ import { setMutationStorage, useSyncStatus } from "nitro-router/state";
 import { mockBiometrics, renderRouter, simulateNotificationTap } from "nitro-router/testing";
 import { createAccountOutbox } from "../src/accountOutbox";
 import { chatIdFromUrl, foregroundFor } from "../src/logic";
+
+/**
+ * The app's entry connects TanStack Query's onlineManager to the network state; the harness
+ * renders routes without it, so going offline drives both here.
+ */
+function setOnline(app: { setNetwork(state: { isConnected: boolean }): void }, isConnected: boolean) {
+  app.setNetwork({ isConnected });
+  onlineManager.setOnline(isConnected);
+}
 
 // The chat example's flows against the native stacks, with a test auth adapter in place of the
 // dev OIDC provider. The tree mirrors the app's: login, then Chats and Settings tabs behind
@@ -154,6 +163,8 @@ describe("chat example", () => {
     const outbox = createAccountOutbox(store, queryClient);
     outbox.setAccount("ada");
     setMutationStorage(outbox.storage);
+    // As the app's provider does: a mounted client resumes paused mutations once back online.
+    queryClient.mount();
     const auth = createAuth(testAdapter(true));
     await auth.ready;
     const app = await renderRouter({
@@ -163,7 +174,7 @@ describe("chat example", () => {
       linking,
       context: { queryClient },
     });
-    app.setNetwork({ isConnected: false });
+    setOnline(app, false);
     void new MutationObserver<void, Error, { owner: string; text: string }>(queryClient, {
       mutationKey: ["send-message"],
     })
@@ -172,9 +183,10 @@ describe("chat example", () => {
     await waitFor(() => expect(seen.outbox).toBe("1"));
     expect(store.getAllKeys().length).toBeGreaterThan(1);
     expect(sent).toEqual([]);
-    app.setNetwork({ isConnected: true });
+    setOnline(app, true);
     await waitFor(() => expect(sent).toEqual(["hello"]));
     await waitFor(() => expect(seen.outbox).toBe("0"));
+    queryClient.unmount();
     setMutationStorage(undefined);
   });
 
@@ -199,7 +211,7 @@ describe("chat example", () => {
       linking,
       context: { queryClient },
     });
-    app.setNetwork({ isConnected: false });
+    setOnline(app, false);
     void new MutationObserver<void, Error, { owner: string; text: string }>(queryClient, {
       mutationKey: ["send-message"],
     })
@@ -209,7 +221,7 @@ describe("chat example", () => {
     outbox.setAccount(null);
     outbox.setAccount("grace");
     expect(queryClient.getMutationCache().getAll()).toHaveLength(0);
-    app.setNetwork({ isConnected: true });
+    setOnline(app, true);
     await app.settle();
     expect(sent).toEqual([]);
     outbox.setAccount("ada");
@@ -224,7 +236,8 @@ describe("chat example", () => {
         biometric: { enabled: () => true, lockAfter: "30s", prompt: "Unlock Chat" },
       });
       mock.next("cancel");
-      const app = await renderRouter({
+      // Nothing protected mounts under a locked cold start, so the navigators mount after the unlock.
+      const rendering = renderRouter({
         routeTree: routeTree(auth),
         initialUrl: "/chats",
         navigationFixes: true,
@@ -232,6 +245,7 @@ describe("chat example", () => {
       });
       await waitFor(() => expect(auth.lock!.status()).toBe("locked"));
       await auth.lock!.unlock();
+      const app = await rendering;
       await app.settle();
       expect(auth.lock!.status()).not.toBe("locked");
       expect(app.router.state.location.pathname).toBe("/chats");
