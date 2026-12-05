@@ -83,6 +83,38 @@ describe("router native sources", () => {
     expect(detach).not.toContain("NitroRuntimeHost.close()");
   });
 
+  it("keep UIKit's back swipe when a stack's delegate can fade its transitions", () => {
+    const patch = read(join(root, "../../patches/nitro-ui-navigation@0.3.0.patch"));
+    const delegate = patch.slice(patch.indexOf("NitroUINavigation/NavigationControllerDelegate.swift"));
+    // A navigation delegate that has the animator method turns off the back swipe, even when it returns nil.
+    expect(delegate).toContain("animationControllerFor operation:");
+    expect(delegate).toContain("override func responds(to aSelector: Selector!) -> Bool");
+    expect(delegate).toContain(
+      "if aSelector == Self.animatorSelector { return UIAccessibility.isReduceMotionEnabled }",
+    );
+    // UIKit reads the delegate's methods when it is set, so it is set again when Reduce Motion changes.
+    expect(delegate).toContain("UIAccessibility.reduceMotionStatusDidChangeNotification");
+    // Every navigation controller gets the delegate through attach, which keeps it up to date.
+    expect(patch).toContain("+    delegate.attach(to: navigationController)");
+    expect(patch).toContain("+      column.delegate.attach(to: column.navigation)");
+    expect(patch).not.toMatch(/^\+.*\.delegate = (column\.)?delegate$/m);
+  });
+
+  it("ask a screen that prevents removal on an iOS back swipe instead of turning the swipe off", () => {
+    const patch = read(join(root, "../../patches/nitro-ui-navigation@0.3.0.patch"));
+    const delegate = patch.slice(patch.indexOf("NitroUINavigation/NavigationControllerDelegate.swift"));
+    // The stack's own delegate takes the swipe while the top screen prevents removal, and reports it.
+    expect(delegate).toContain("controller.isNavigationBarHidden || Self.visibleScreenPrevents(controller)");
+    expect(delegate).toMatch(
+      /screen\.preventNativeDismiss \{\n\+\s+reportSwipeAttempt\(on: screen\)\n\+\s+return false/,
+    );
+    expect(delegate).toContain("screen.notifyDismissAttempt()");
+    // A prevented stack keeps its pop gestures; only the stacks around it lose theirs.
+    const popGestures = patch.slice(patch.indexOf("NitroUINavigation/PopGestures.swift"));
+    expect(popGestures).toContain("+    let enabled = !innerClaims\n");
+    expect(popGestures).not.toContain("+    let enabled = !innerClaims && !prevented");
+  });
+
   it("keep the runtime running after the Activity finishes while finishInBackground work holds it", () => {
     const patch = read(join(root, "../../patches/nitro-ui-runtime@0.3.0.patch"));
     // A paused runtime queues timers and callbacks, so the work never ended and its job was lost.

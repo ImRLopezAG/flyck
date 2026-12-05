@@ -637,8 +637,21 @@ index 4f57d30cf4068244b6e737486e198e021a1b5325..8556e0d8884379bf9f733123d38a26ab
 +    screen?.searchScopeChanged(selectedScope)
 +  }
 +}
+diff --git a/Sources/NitroUINavigation/HybridNavigationSplit.swift b/Sources/NitroUINavigation/HybridNavigationSplit.swift
+index c226d16550bdb66acfe23c318cd2719a58445beb..2b04abca6fc5b9fbf1e45616b2a80c595b5352cc 100644
+--- a/Sources/NitroUINavigation/HybridNavigationSplit.swift
++++ b/Sources/NitroUINavigation/HybridNavigationSplit.swift
+@@ -134,7 +134,7 @@ final class HybridNavigationSplit: HybridNavigationSplitSpec {
+     delegate.onDidHideInspector = { [weak self] in self?.didHideInspector() }
+     inspectorSheetDelegate.onDidDismiss = { [weak self] _ in self?.didCloseInspector() }
+     for column in [primary, secondary, compact, inspector] {
+-      column.navigation.delegate = column.delegate
++      column.delegate.attach(to: column.navigation)
+       column.delegate.onWillShow = { [weak self, weak column] controller, animated in
+         guard let self, let column else { return }
+         guard let screen = screens.first(where: { $0.viewController.viewController === controller }) else { return }
 diff --git a/Sources/NitroUINavigation/HybridNavigationStack.swift b/Sources/NitroUINavigation/HybridNavigationStack.swift
-index 51580e66246f5ea95e3b413670181c6a99f0ae7e..7064603b7924e2e513a8019e8551746b2528a0b9 100644
+index 51580e66246f5ea95e3b413670181c6a99f0ae7e..e9eca0df0ece0cb15ce53f2260174058448925fa 100644
 --- a/Sources/NitroUINavigation/HybridNavigationStack.swift
 +++ b/Sources/NitroUINavigation/HybridNavigationStack.swift
 @@ -11,27 +11,55 @@ final class HybridNavigationStack: HybridNavigationStackSpec {
@@ -676,7 +689,8 @@ index 51580e66246f5ea95e3b413670181c6a99f0ae7e..7064603b7924e2e513a8019e8551746b
  
    override init() throws {
      try super.init()
-     navigationController.delegate = delegate
+-    navigationController.delegate = delegate
++    delegate.attach(to: navigationController)
 +    navigationController.screenForController = { [weak self] controller in
 +      self?.screens.first { $0.viewController.viewController === controller }
 +    }
@@ -749,12 +763,14 @@ index 51580e66246f5ea95e3b413670181c6a99f0ae7e..7064603b7924e2e513a8019e8551746b
    }
  
    func addOnPopListener(listener: any Callback<Double, Void>) throws -> ListenerSubscription {
-@@ -99,24 +138,69 @@ final class HybridNavigationStack: HybridNavigationStackSpec {
+@@ -99,24 +138,71 @@ final class HybridNavigationStack: HybridNavigationStackSpec {
      }
    }
  
 +  /// A screen's prevention changed; the top screen's decides whether a back swipe can start.
 +  func dismissPreventionChanged() {
++    // While the top screen prevents removal, a back swipe asks it instead of popping.
++    if navigationController.transitionCoordinator == nil { delegate.updatePopGestures(in: navigationController) }
 +    updateInteractivePop()
 +  }
 +
@@ -820,7 +836,7 @@ index 51580e66246f5ea95e3b413670181c6a99f0ae7e..7064603b7924e2e513a8019e8551746b
      updateModals(animated: animated)
    }
  
-@@ -146,9 +230,20 @@ final class HybridNavigationStack: HybridNavigationStackSpec {
+@@ -146,9 +232,20 @@ final class HybridNavigationStack: HybridNavigationStackSpec {
  
    private func present(_ added: [HybridNavigationScreen], animated: Bool) {
      for screen in added {
@@ -841,7 +857,7 @@ index 51580e66246f5ea95e3b413670181c6a99f0ae7e..7064603b7924e2e513a8019e8551746b
        let sheet = controller.sheetPresentationController!
        screen.applySheetOptions(to: sheet)
        sheet.selectedDetentIdentifier = screen.initialSheetDetent()
-@@ -169,11 +264,24 @@ final class HybridNavigationStack: HybridNavigationStackSpec {
+@@ -169,11 +266,24 @@ final class HybridNavigationStack: HybridNavigationStackSpec {
    }
  
    private func didShow() {
@@ -965,39 +981,115 @@ index f2fab0fa433ac06558c9e2175076af0968e84b94..97892686ed3f1f3394421c8cc750500b
 +  }
  }
 diff --git a/Sources/NitroUINavigation/NavigationControllerDelegate.swift b/Sources/NitroUINavigation/NavigationControllerDelegate.swift
-index 82709f769c271c43722ffd8314903b335d21bef2..a54815b9d07f160860c0a7002e387c22df177bbd 100644
+index 82709f769c271c43722ffd8314903b335d21bef2..bee594a436470743a85f0d5987473b6ca62e17b6 100644
 --- a/Sources/NitroUINavigation/NavigationControllerDelegate.swift
 +++ b/Sources/NitroUINavigation/NavigationControllerDelegate.swift
-@@ -44,6 +44,23 @@ final class NavigationControllerDelegate: NSObject, UINavigationControllerDelega
-     return controller.viewControllers.count > 1 && controller.transitionCoordinator == nil
+@@ -7,9 +7,49 @@ final class NavigationControllerDelegate: NSObject, UINavigationControllerDelega
+   private weak var navigationController: UINavigationController?
+   private weak var systemEdgeDelegate: (any UIGestureRecognizerDelegate)?
+   private weak var systemContentDelegate: (any UIGestureRecognizerDelegate)?
++  private weak var attachedController: UINavigationController?
++  private var reduceMotionObserver: (any NSObjectProtocol)?
++  private var needsDelegateRefresh = false
++
++  private static let animatorSelector =
++    #selector(UINavigationControllerDelegate.navigationController(_:animationControllerFor:from:to:))
++
++  deinit {
++    if let reduceMotionObserver { NotificationCenter.default.removeObserver(reduceMotionObserver) }
++  }
++
++  /// Becomes `controller`'s delegate. UIKit reads which methods a delegate has when it is set, so
++  /// it is set again whenever Reduce Motion changes.
++  func attach(to controller: UINavigationController) {
++    attachedController = controller
++    controller.delegate = self
++    guard reduceMotionObserver == nil else { return }
++    reduceMotionObserver = NotificationCenter.default.addObserver(
++      forName: UIAccessibility.reduceMotionStatusDidChangeNotification, object: nil, queue: .main
++    ) { [weak self] _ in
++      self?.needsDelegateRefresh = true
++      self?.refreshDelegateIfIdle()
++    }
++  }
++
++  private func refreshDelegateIfIdle() {
++    guard needsDelegateRefresh, let controller = attachedController, controller.delegate === self,
++          controller.transitionCoordinator == nil else { return }
++    needsDelegateRefresh = false
++    controller.delegate = nil
++    controller.delegate = self
++  }
++
++  /// A delegate that has the animator method turns off UIKit's own back swipe, even when it
++  /// returns nil. So the method exists only while Reduce Motion is on.
++  override func responds(to aSelector: Selector!) -> Bool {
++    if aSelector == Self.animatorSelector { return UIAccessibility.isReduceMotionEnabled }
++    return super.responds(to: aSelector)
++  }
+ 
+   func updatePopGestures(in controller: UINavigationController) {
+-    guard controller.isNavigationBarHidden else {
++    // UIKit's own delegate starts the swipe only while the bar shows, and never asks before it pops.
++    guard controller.isNavigationBarHidden || Self.visibleScreenPrevents(controller) else {
+       restorePopGestures()
+       return
+     }
+@@ -40,8 +80,37 @@ final class NavigationControllerDelegate: NSObject, UINavigationControllerDelega
    }
  
-+  /// With Reduce Motion on, pushes and pops cross-fade instead of sliding.
+   func gestureRecognizerShouldBegin(_ gestureRecognizer: UIGestureRecognizer) -> Bool {
+-    guard let controller = navigationController else { return false }
+-    return controller.viewControllers.count > 1 && controller.transitionCoordinator == nil
++    guard let controller = navigationController, controller.transitionCoordinator == nil else { return false }
++    // A screen that prevents removal is asked, as with its back button, and the swipe never starts.
++    if let screen = (controller as? ScreenNavigationController)?.visibleScreen, screen.preventNativeDismiss {
++      reportSwipeAttempt(on: screen)
++      return false
++    }
++    return controller.viewControllers.count > 1
++  }
++
++  private var lastSwipeAttempt = Date.distantPast
++
++  /// The edge and content swipes can both try to start for one touch; the screen hears of it once.
++  private func reportSwipeAttempt(on screen: HybridNavigationScreen) {
++    let now = Date()
++    guard now.timeIntervalSince(lastSwipeAttempt) > 0.5 else { return }
++    lastSwipeAttempt = now
++    screen.notifyDismissAttempt()
++  }
++
++  private static func visibleScreenPrevents(_ controller: UINavigationController) -> Bool {
++    (controller as? ScreenNavigationController)?.visibleScreen?.preventNativeDismiss == true
++  }
++
++  /// With Reduce Motion on, pushes and pops cross-fade instead of sliding. UIKit turns its back
++  /// swipe off while this method exists, so screens then close with the back button.
 +  func navigationController(_ navigationController: UINavigationController,
 +                            animationControllerFor operation: UINavigationController.Operation,
 +                            from fromVC: UIViewController,
 +                            to toVC: UIViewController) -> (any UIViewControllerAnimatedTransitioning)? {
 +    guard UIAccessibility.isReduceMotionEnabled, operation != .none else { return nil }
-+    // A back swipe follows the finger, which a fade cannot do; UIKit's own interactive pop runs.
-+    if operation == .pop && isSwipingBack(navigationController) { return nil }
 +    return FadeTransition(operation: operation)
-+  }
-+
-+  private func isSwipingBack(_ controller: UINavigationController) -> Bool {
-+    var recognizers = [controller.interactivePopGestureRecognizer]
-+    if #available(iOS 26.0, *) { recognizers.append(controller.interactiveContentPopGestureRecognizer) }
-+    return recognizers.contains { $0?.state == .began || $0?.state == .changed }
-+  }
-+
+   }
+ 
    func navigationController(_ navigationController: UINavigationController,
-                             willShow viewController: UIViewController,
+@@ -54,6 +123,8 @@ final class NavigationControllerDelegate: NSObject, UINavigationControllerDelega
+                             didShow viewController: UIViewController,
                              animated: Bool) {
+     updatePopGestures(in: navigationController)
++    // Reduce Motion changed during the transition.
++    DispatchQueue.main.async { [weak self] in self?.refreshDelegateIfIdle() }
+     onDidShow?()
+   }
+ }
 diff --git a/Sources/NitroUINavigation/PopGestures.swift b/Sources/NitroUINavigation/PopGestures.swift
 new file mode 100644
-index 0000000000000000000000000000000000000000..0a6408ab9285f7fd9f0066c2e3ca19842cf285f6
+index 0000000000000000000000000000000000000000..364b549590460cd517584ff1da10108a59aeae92
 --- /dev/null
 +++ b/Sources/NitroUINavigation/PopGestures.swift
-@@ -0,0 +1,39 @@
+@@ -0,0 +1,40 @@
 +internal import UIKit
 +
 +/// A back swipe goes to the innermost visible stack that can go back. Otherwise UIKit can let a
@@ -1023,7 +1115,8 @@ index 0000000000000000000000000000000000000000..0a6408ab9285f7fd9f0066c2e3ca1984
 +    }
 +    let innerClaims = stack.topViewController.map { claim(in: $0) } ?? false
 +    let prevented = (stack as? ScreenNavigationController)?.visibleScreen?.preventNativeDismiss == true
-+    let enabled = !innerClaims && !prevented
++    // A stack whose top screen prevents removal keeps its swipe, which asks the screen instead of popping.
++    let enabled = !innerClaims
 +    stack.interactivePopGestureRecognizer?.isEnabled = enabled
 +    if #available(iOS 26.0, *) {
 +      stack.interactiveContentPopGestureRecognizer?.isEnabled = enabled
