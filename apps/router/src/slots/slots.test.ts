@@ -161,6 +161,24 @@ describe("slots", () => {
     expect(screenOptions(router, "main", undefined, mainTop, theme)).toMatchObject({ contentBackgroundColor: "#000" });
   });
 
+  it("a slot route that sets the theme's own background colour keeps it", async () => {
+    const { player, slotTop } = setup();
+    const theme = {
+      colorScheme: "dark",
+      colors: { primary: "#0af", card: "#111", text: "#fff", background: "#000" },
+    } as never;
+    await settle();
+    await player.navigate({ to: "/queue" } as never);
+    await settle();
+    const queue = Object.values(player.routesById as Record<string, { options: object }>).find(
+      (route) => (route as { path?: string }).path === "queue",
+    )!;
+    Object.assign(queue.options, { screen: { contentBackgroundColor: "#000" } });
+    expect(screenOptions(player, "player", undefined, slotTop(), theme)).toMatchObject({
+      contentBackgroundColor: "#000",
+    });
+  });
+
   it("a slot's default screen shows the header once its options set a title", () => {
     expect(slotDefaultOptions({ title: "Player" } as never)).toEqual({ headerShown: true, title: "Player" });
     expect(slotDefaultOptions({ title: "Player", headerShown: false } as never)).toEqual({
