@@ -3276,7 +3276,7 @@ These are review items left for the author. They do not block implementation of 
   - Android `status-orientation` "useScreenOptions hides the bar" fails intermittently, only in full-suite harness runs.
   - Devtools "Send test push" targets `simctl … booted` and `adb` without `-s`, which is ambiguous with several devices running.
   - The devtools Telemetry and Accessibility panels were not checked on device, because port 8790 was held by another dev server.
-  - The iOS back swipe under Reduce Motion now uses UIKit's interactive pop. The edge gesture could not be driven on the simulator.
+  - Under Reduce Motion, iOS screens close with the back button only, because no interactive back swipe exists with the fade transition. (Corrected 2026-12-05: an earlier note said the swipe used UIKit's interactive pop, which was never true. Giving the navigation delegate an animator method had turned the back swipe off for every app; the fix in wave E sets the animator only while Reduce Motion is on.)
   - iOS 27 adds a full-screen `_UIFloatingBarContainerView` ("Toolbar") accessibility node to every screen, as in stock apps. It is not ours, and it is left alone unless VoiceOver lands on it.
   - Spotlight's own search UI cannot be driven by agent-device, and universal and App Links were not checked against a hosted domain.
 
