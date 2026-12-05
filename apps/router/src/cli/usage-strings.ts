@@ -103,7 +103,8 @@ export function planUsageStrings(root: string, plan: UsageStringsPlan): { output
   const app = iosAppFolder(root);
   const plistPath = join(app, "Info.plist");
   const plist = parsePlist(readFileSync(plistPath, "utf8"));
-  if (typeof plist !== "object" || plist === null || Array.isArray(plist)) throw new Error("Info.plist is not a dictionary.");
+  if (typeof plist !== "object" || plist === null || Array.isArray(plist))
+    throw new Error("Info.plist is not a dictionary.");
   const kept = Object.fromEntries(Object.entries(plist as Dict).filter(([key]) => !stale.includes(key)));
   const base = plan.plist ?? ((value: Dict) => value);
   const outputs: Output[] = [{ path: plistPath, text: writePlist(base({ ...kept, ...plan.strings })) }];
@@ -124,7 +125,9 @@ export function planUsageStrings(root: string, plan: UsageStringsPlan): { output
       }),
     );
     if (untranslated.length > 0) {
-      notes.push(`${plan.label} has no ${locale} translation yet for ${untranslated.join(", ")}; iOS shows the source text.`);
+      notes.push(
+        `${plan.label} has no ${locale} translation yet for ${untranslated.join(", ")}; iOS shows the source text.`,
+      );
     }
     outputs.push({ path, text: mergeStringsFile(current, strings, stale) });
   }
