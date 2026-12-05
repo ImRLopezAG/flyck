@@ -3109,6 +3109,28 @@ The U3 gate must pass before U4 starts. Each unit is tested before the next star
 
 These are review items left for the author. They do not block implementation of the units they do not touch.
 
+### From 2026-12-05 wave D (U52, U64, U66, U70, U71, U79)
+
+- **Silent pushes have not been delivered on a device** — R136 and U52 (needs signed builds or FCM)
+
+  The iOS simulator rejects background-only pushes (`UNErrorDomain 1401`), and Android has no FCM configuration. A static check confirms the iOS `application:didReceiveRemoteNotification:fetchCompletionHandler:` selector is exported and `remote-notification` is in `UIBackgroundModes`. The killed-app, foreground and deadline scenarios stay open.
+
+- **Device results still open**
+  - iOS Keychain flows (the kept session, cold-start unlock, enrollment change, auth adapter sign-in) need signed builds. They pass on Android.
+  - On an Android sheet with unsaved edits, the swipe-down is blocked without a "Discard changes?" dialog, while Back asks. The Nitro UI patch blocks the drag.
+  - Android 16 reports a dismissed PIN-recovery step as `cancel`, not `lockout`. The iOS phone keypad has no Return key, so a return on the last field can't submit there.
+  - The screen-reader hiding under the lock and `FLAG_SECURE` ownership are covered only by source-level tests, so they need a VoiceOver and TalkBack re-check. On iOS, a toast window that appears after the lock is up is not hidden from VoiceOver, though the cover sits above it.
+  - Five sync-lab usage strings have no Spanish translation yet.
+
+- **How wave D differs from the plan** (implementation notes)
+  - With the biometric lock on, a session's credentials sit in one biometric-protected vault item (`<storageKey>.protected`). `getToken()` and refresh wait for unlock. A plain `<storageKey>.session` keeps the user and expiry, so the app knows a session exists before unlock. This is accepted under R203.
+  - While locked, a native lock window covers everything, sheets, dialogs and toast windows included, and the app beneath is hidden from VoiceOver and TalkBack. The app-switcher shield fails closed. A custom `lockRoute` gets no native cover.
+  - A route runs its middleware (auth), then the biometric check, then `permissions`.
+  - Face ID and permission usage strings go through one writer (`cli/usage-strings.ts`), localized from the catalogs. Extraction keeps them live. `InfoPlist.strings` files are bundled through Xcode's synchronized folder, and setup adds `knownRegions`.
+  - Silent push handlers run only for data-only messages on Android, where a message counts as data-only when it has no title and no body. The handler holds an active runtime for each push.
+  - `PreventRemoveData.byRouter` separates router-started removals from user gestures. Only router navigation is let through while a submit is pending.
+  - Theme colours reach Tailwind and StyleX as `--color-theme-*` variables, filled from native colours at runtime. Custom theme tokens (spacing, radii) are not exposed. The styled `settings` example screens live in sync-lab's `/style-theme-lab` until U59 creates `packages/examples/settings`, and U59 must port them.
+
 ### From 2026-12-05 waves B and C (U62, U63, U65, U67–U69, U75–U78, U81, U82; U40, U41, U44, U45, U47, U48, U72, U73, U80)
 
 - **Revoking telemetry consent: drop or keep queued JS events** — R152, AE20 and U46 (decision for the user)
