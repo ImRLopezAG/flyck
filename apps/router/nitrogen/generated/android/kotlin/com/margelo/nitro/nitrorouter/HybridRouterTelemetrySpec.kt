@@ -37,6 +37,14 @@ abstract class HybridRouterTelemetrySpec: HybridObject() {
 
   @DoNotStrip
   @Keep
+  abstract fun captureEnvelope(envelope: String): Unit
+
+  @DoNotStrip
+  @Keep
+  abstract fun addBreadcrumb(breadcrumb: String): Unit
+
+  @DoNotStrip
+  @Keep
   abstract fun observeConnectivity(callback: Callback<(online: Boolean) -> Unit>): Unit
 
   // Default implementation of `HybridObject.toString()`

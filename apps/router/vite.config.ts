@@ -8,6 +8,10 @@ export default defineConfig({
     entry: [
       // telemetry — begin
       "src/telemetry/index.ts",
+      // telemetry-adapters — begin
+      "src/telemetry/sentry/index.ts",
+      "src/telemetry/posthog/index.ts",
+      // telemetry-adapters — end
       "src/plugin/telemetry.ts",
       // telemetry — end
       "src/polyfills.ts",

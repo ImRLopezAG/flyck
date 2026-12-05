@@ -29,6 +29,20 @@ namespace margelo::nitro::nitrorouter {
     }
   }
 
+  void HybridRouterTelemetrySpecSwift::captureEnvelope(const swift::String& envelope) {
+    auto __result = _swiftPart.captureEnvelope(envelope);
+    if (__result.hasError()) [[unlikely]] {
+      std::rethrow_exception(__result.error());
+    }
+  }
+
+  void HybridRouterTelemetrySpecSwift::addBreadcrumb(const swift::String& breadcrumb) {
+    auto __result = _swiftPart.addBreadcrumb(breadcrumb);
+    if (__result.hasError()) [[unlikely]] {
+      std::rethrow_exception(__result.error());
+    }
+  }
+
   void HybridRouterTelemetrySpecSwift::observeConnectivity(const Callback<void(bool)>& callback) {
     auto __result = ([&](const void* callback) {
       return _swiftPart.observeConnectivity(callback);
@@ -51,6 +65,8 @@ namespace margelo::nitro::nitrorouter {
   const std::shared_ptr<const HybridClass>& HybridRouterTelemetrySpecSwift::Class::get() {
     static const auto hybridClass = HybridClass::create<Class>([](HybridClass& clazz) {
       clazz.registerHybridMethod("firstDraw", &HybridRouterTelemetrySpecSwift::firstDraw);
+      clazz.registerHybridMethod("captureEnvelope", &HybridRouterTelemetrySpecSwift::captureEnvelope);
+      clazz.registerHybridMethod("addBreadcrumb", &HybridRouterTelemetrySpecSwift::addBreadcrumb);
       clazz.registerHybridMethod("observeConnectivity", &HybridRouterTelemetrySpecSwift::observeConnectivity);
       clazz.registerHybridConstructor(&HybridRouterTelemetrySpecSwift::constructor);
     });

@@ -18,6 +18,9 @@ class HybridRouterTelemetry : HybridRouterTelemetrySpec() {
   private var networkCallback: ConnectivityManager.NetworkCallback? = null
   private var manager: ConnectivityManager? = null
 
+  override fun captureEnvelope(envelope: String) { TelemetrySentry.capture(envelope) }
+  override fun addBreadcrumb(breadcrumb: String) { TelemetrySentry.breadcrumb(breadcrumb) }
+
   override fun firstDraw(callback: Callback<(Double, Double) -> Unit>) {
     if (drawn) return
     drawn = true

@@ -1,3 +1,6 @@
+// telemetry-adapters — begin
+import { planTelemetry } from "./telemetry";
+// telemetry-adapters — end
 import type { RouterPluginOptions } from "../plugin/options";
 import { planActivity } from "./activity";
 import { planLinking } from "./linking";
@@ -46,5 +49,10 @@ export function runSetup(root: string, options: RouterPluginOptions) {
   // links — begin
   written.push(...applySplash(planShare(root).outputs));
   // links — end
+  // telemetry-adapters — begin
+  const telemetry = planTelemetry(root);
+  written.push(...applySplash(telemetry.outputs));
+  notes.push(...telemetry.notes);
+  // telemetry-adapters — end
   return { written: [...new Set(written)], notes };
 }

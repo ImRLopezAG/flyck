@@ -16,6 +16,9 @@ open class NitroRouterAppDelegate: NitroUIAppDelegate {
     _ application: UIApplication,
     didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?
   ) -> Bool {
+    // telemetry-adapters — begin
+    TelemetrySentry.start()
+    // telemetry-adapters — end
     UNUserNotificationCenter.current().delegate = NotificationCenterDelegate.shared
     // iOS accepts handlers only until launch finishes, before the app's JavaScript could add them.
     for identifier in TaskIdentifiers.permitted() {

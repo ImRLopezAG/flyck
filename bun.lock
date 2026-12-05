@@ -22,8 +22,10 @@
       },
       "dependencies": {
         "@formatjs/icu-messageformat-parser": "3.5.21",
+        "@jridgewell/remapping": "2.3.5",
         "@nitro-router/style": "workspace:*",
         "@noble/hashes": "2.4.0",
+        "@sentry/core": "11.23.0",
         "@standard-schema/spec": "1.1.0",
         "@tanstack/db": "1.0.0-rc.1.7",
         "@tanstack/db-sqlite-persistence-core": "1.0.0-rc.1.7",
@@ -185,6 +187,7 @@
     "@tursodatabase/sync-react-native@0.8.4": "patches/@tursodatabase%2Fsync-react-native@0.8.4.patch",
     "nitro-ui-bundler@0.3.0": "patches/nitro-ui-bundler@0.3.0.patch",
     "nitro-ui-harness@0.3.0": "patches/nitro-ui-harness@0.3.0.patch",
+    "nitro-core@1.0.0-alpha.nightly.137.gd4793c40b8b8": "patches/nitro-core@1.0.0-alpha.nightly.137.gd4793c40b8b8.patch",
     "gettext-parser@10.0.0": "patches/gettext-parser@10.0.0.patch",
     "nitro-ui-runtime@0.3.0": "patches/nitro-ui-runtime@0.3.0.patch",
     "nitro-ui-cli@0.3.0": "patches/nitro-ui-cli@0.3.0.patch",
@@ -474,6 +477,10 @@
     "@rolldown/pluginutils": ["@rolldown/pluginutils@1.1.1", "", {}, "sha512-glFIJDvLNDtJhT9qrMFWLPbvS+skxgt4L0K8Ei2YtnhPysAJnsI7nyxSJxKj4ADeKX0OLjC4ntRkwpLOoS3rwA=="],
 
     "@schummar/icu-type-parser": ["@schummar/icu-type-parser@1.21.5", "", {}, "sha512-bXHSaW5jRTmke9Vd0h5P7BtWZG9Znqb8gSDxZnxaGSJnGwPLDPfS+3g0BKzeWqzgZPsIVZkM7m2tbo18cm5HBw=="],
+
+    "@sentry/conventions": ["@sentry/conventions@0.37.0", "", {}, "sha512-5bJK79u1g3ATUn9pbv7v5DrBSBjc30Ae9NkjSj6YhR6PlZO80gHyppXnl7O6hsujwuRHhb9hVWIUA1dlkD1YFQ=="],
+
+    "@sentry/core": ["@sentry/core@11.23.0", "", { "dependencies": { "@sentry/conventions": "^0.37.0" } }, "sha512-P3n6gGJXkTWvymroIVaQjk5O9yMngLONxHT8kn9B2ehgLytgCi1R0wgy2EVVfVnrCSFI9OPkaxX4ZwZYGMrz0w=="],
 
     "@shikijs/core": ["@shikijs/core@4.6.0", "", { "dependencies": { "@shikijs/primitive": "4.6.0", "@shikijs/types": "4.6.0", "@shikijs/vscode-textmate": "^10.1.0", "@types/hast": "^3.0.5", "hast-util-to-html": "^9.0.6" } }, "sha512-bfd4OKgvoyXYiYmMRuleA656P4V7M/Du9lcTl38Ngm6KszMj7bq4J1IGZwSYR4c95Tv5UQALtYNWUwaI9UT3xw=="],
 

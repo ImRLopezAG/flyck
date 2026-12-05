@@ -17,6 +17,8 @@ public protocol HybridRouterTelemetrySpec_protocol: HybridRouterTelemetrySpec_ba
 
   // Methods
   func firstDraw(callback: any Callback<(/* firstDraw */ Double, /* processStart */ Double), Void>) throws -> Void
+  func captureEnvelope(envelope: String) throws -> Void
+  func addBreadcrumb(breadcrumb: String) throws -> Void
   func observeConnectivity(callback: any Callback<(/* online */ Bool), Void>) throws -> Void
 
   // Static Properties

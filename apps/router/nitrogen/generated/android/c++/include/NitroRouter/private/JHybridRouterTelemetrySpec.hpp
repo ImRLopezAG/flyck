@@ -16,6 +16,8 @@
 #include <NitroModules/JNIConverter+Callback.hpp>
 #include <NitroModules/JNIConverter+Primitives.hpp>
 #include <NitroModules/JSIConverter+JNIPrimitives.hpp>
+#include <NitroModules/JNIConverter+String.hpp>
+#include <NitroModules/JSIConverter+JString.hpp>
 #include <NitroRouter/private/JCallback_void_bool.hpp>
 #include <NitroRouter/private/JHybridRouterTelemetrySpec.hpp>
 #include <memory>
@@ -72,6 +74,8 @@ namespace margelo::nitro::nitrorouter {
   public:
     // Methods
     void firstDraw(const jni::local_ref<JCallback<margelo::nitro::nitrorouter::JCallback_void_double_double::JavaPart>>& callback);
+    void captureEnvelope(const jni::local_ref<jni::JString>& envelope);
+    void addBreadcrumb(const jni::local_ref<jni::JString>& breadcrumb);
     void observeConnectivity(const jni::local_ref<JCallback<margelo::nitro::nitrorouter::JCallback_void_bool::JavaPart>>& callback);
 
   public:

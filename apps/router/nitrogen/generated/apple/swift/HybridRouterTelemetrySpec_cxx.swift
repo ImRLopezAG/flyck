@@ -138,6 +138,24 @@ public final class HybridRouterTelemetrySpec_cxx {
     }
   }
 
+  public final func captureEnvelope(envelope: String) -> bridge.Result_void {
+    do {
+      try __implementation.captureEnvelope(envelope: envelope)
+      return bridge.Result_void.withValue()
+    } catch {
+      return bridge.Result_void.withError(error.toCpp())
+    }
+  }
+
+  public final func addBreadcrumb(breadcrumb: String) -> bridge.Result_void {
+    do {
+      try __implementation.addBreadcrumb(breadcrumb: breadcrumb)
+      return bridge.Result_void.withValue()
+    } catch {
+      return bridge.Result_void.withError(error.toCpp())
+    }
+  }
+
   public final func observeConnectivity(callback: UnsafeRawPointer) -> bridge.Result_void {
     do {
       try __implementation.observeConnectivity(callback: callback.load(as: margelo.nitro.nitrorouter.swift_bridge.Callback_void_bool.self))
