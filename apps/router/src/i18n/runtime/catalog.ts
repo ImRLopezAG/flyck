@@ -1,4 +1,5 @@
 import type { CatalogMessages, I18nRuntimeConfig } from "../config";
+import { builtInMessages } from "./builtin";
 
 /** A promise React's `use` can read synchronously once it has settled. */
 export type CatalogThenable = Promise<CatalogMessages> & {
@@ -10,8 +11,8 @@ export type CatalogThenable = Promise<CatalogMessages> & {
 const catalogs = new Map<string, CatalogThenable>();
 
 /**
- * Loads a locale's catalog once per process or page. Unsupported locales
- * resolve to an empty catalog so every message renders its English literal.
+ * Loads a locale's catalog once per process or page, over nitro-router's own translations.
+ * Unsupported locales resolve to an empty catalog so every message renders its English literal.
  */
 export function loadCatalog(config: I18nRuntimeConfig, locale: string): Promise<CatalogMessages> {
   const cached = catalogs.get(locale);
@@ -20,7 +21,9 @@ export function loadCatalog(config: I18nRuntimeConfig, locale: string): Promise<
   const loader = config.loaders[locale];
 
   const thenable: CatalogThenable = (loader ? loader() : Promise.resolve({})).then(
-    (messages) => {
+    (own) => {
+      // The router's own texts sit beneath the app's catalog.
+      const messages = { ...builtInMessages(locale), ...own };
       thenable.status = "fulfilled";
       thenable.value = messages;
 
