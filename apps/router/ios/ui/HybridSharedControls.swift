@@ -392,6 +392,23 @@ private final class SheetDelegate: NSObject, UISheetPresentationControllerDelega
   }
 }
 
+/// Reports an action sheet shown as an iPad popover as cancelled when a tap outside dismisses it.
+/// With a cancel action UIKit runs that action instead, so this only matters without one; a
+/// picked action dismisses the popover in code, which does not call this.
+private final class PopoverCancelDelegate: NSObject, UIPopoverPresentationControllerDelegate {
+  private let cancelled: () -> Void
+
+  init(cancelled: @escaping () -> Void) {
+    self.cancelled = cancelled
+  }
+
+  func popoverPresentationControllerDidDismissPopover(_ popoverPresentationController: UIPopoverPresentationController) {
+    cancelled()
+  }
+}
+
+private var popoverCancelKey: UInt8 = 0
+
 /// UIAlertController alerts and action sheets that report the chosen action's index once.
 final class HybridControlDialogs: HybridControlDialogsSpec {
   func show(
@@ -432,6 +449,12 @@ final class HybridControlDialogs: HybridControlDialogsSpec {
         popover.sourceView = presenter.view
         popover.sourceRect = CGRect(x: presenter.view.bounds.midX, y: presenter.view.bounds.maxY, width: 0, height: 0)
         popover.permittedArrowDirections = []
+        if !actions.contains(where: { $0.role == "cancel" }) {
+          // The popover's delegate is weak, so the controller keeps it alive.
+          let delegate = PopoverCancelDelegate { report { try onResult.callSync(-1) } }
+          popover.delegate = delegate
+          objc_setAssociatedObject(controller, &popoverCancelKey, delegate, .OBJC_ASSOCIATION_RETAIN_NONATOMIC)
+        }
       }
       presenter.present(controller, animated: true)
     }

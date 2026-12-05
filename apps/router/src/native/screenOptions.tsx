@@ -90,6 +90,14 @@ type BarPress = (index: number, menuIndex: number) => void;
  */
 const barPresses = new Map<string, Partial<Record<BarPlacement, BarPress>>>();
 
+/** Forgets a screen's bar press handlers; its screen calls this when it unmounts. */
+export function releaseBarPresses(screenKey: string | undefined): void {
+  if (screenKey !== undefined) barPresses.delete(screenKey);
+}
+
+/** The screens that have bar press handlers; for tests. */
+export const barPressScreens = (): string[] => Array.from(barPresses.keys());
+
 /**
  * `headerRightItems` and `toolbarItems` as the navigator's native bar buttons. A press comes
  * back with the bar, the item and the menu entry, and runs that entry's `onPress` or navigation.

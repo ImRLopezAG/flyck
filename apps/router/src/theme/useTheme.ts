@@ -14,11 +14,14 @@ import type {
 export interface ThemeHost {
   /** Each system colour as 0xRRGGBBAA, or -1 for an unknown name. */
   systemColors(names: string[], dark: boolean, dynamic: boolean): number[];
+  /** False when the platform side that resolves system colours is missing; assumed true when absent. */
+  systemColorsAvailable?(): boolean;
   storedColorScheme(): ColorSchemePreference;
   storeColorScheme(scheme: ColorSchemePreference): void;
   /** Nitro UI's Appearance override: a scheme, or `auto` to follow the system. */
   setAppearance(scheme: ColorScheme | "auto"): void;
   colorScheme(): ColorScheme;
+  /** Calls `onChange` when the scheme or the system's palette may have changed. */
   subscribe(onChange: () => void): () => void;
   /** Whether a string is a CSS colour, which is kept as it is. */
   isCssColor(value: string): boolean;
@@ -36,6 +39,28 @@ const DYNAMIC_ROLES: ThemeColors<string> = {
   notification: "error",
 };
 
+/** What system colour names resolve to without the native module, in iOS's default palette. */
+const FALLBACK_COLORS: Record<ColorScheme, ThemeColors<string>> = {
+  light: {
+    primary: "#007aff",
+    background: "#ffffff",
+    card: "#f2f2f7",
+    text: "#000000",
+    border: "#c6c6c8",
+    notification: "#ff3b30",
+  },
+  dark: {
+    primary: "#0a84ff",
+    background: "#000000",
+    card: "#1c1c1e",
+    text: "#ffffff",
+    border: "#38383a",
+    notification: "#ff453a",
+  },
+};
+
+let warnedMissing = false;
+
 const COLOR_NAMES = Object.keys(DYNAMIC_ROLES) as (keyof ThemeColors)[];
 
 let state:
@@ -52,6 +77,7 @@ export function registerTheme(definition: ThemeDefinition<unknown> | undefined, 
     return;
   }
   state = { definition, platform, host, cache: new Map() };
+  warnedMissing = false;
   const stored = host.storedColorScheme();
   if (stored !== "system") host.setAppearance(stored);
 }
@@ -73,7 +99,14 @@ function resolveColors(scheme: ColorScheme): ThemeColors<ResolvedColor> {
   );
   // Strings that are not CSS colours are system colour names, resolved natively in one call.
   const system = values.filter((value): value is string => typeof value === "string" && !host.isCssColor(value));
-  const native = system.length === 0 ? [] : host.systemColors(system, scheme === "dark", dynamic);
+  const missing = system.length > 0 && host.systemColorsAvailable?.() === false;
+  if (missing && !warnedMissing && process.env.NODE_ENV !== "production") {
+    warnedMissing = true;
+    console.warn(
+      "nitro-router: the native module is missing, so the theme's system colours use a built-in palette. Run nitro-ui prepare.",
+    );
+  }
+  const native = system.length === 0 || missing ? [] : host.systemColors(system, scheme === "dark", dynamic);
   const colors = {} as ThemeColors<ResolvedColor>;
   COLOR_NAMES.forEach((name, index) => {
     const value = values[index];
@@ -81,6 +114,10 @@ function resolveColors(scheme: ColorScheme): ThemeColors<ResolvedColor> {
     const systemIndex = typeof value === "string" ? system.indexOf(value) : -1;
     if (systemIndex === -1) {
       colors[name] = value;
+      return;
+    }
+    if (missing) {
+      colors[name] = FALLBACK_COLORS[scheme][name];
       return;
     }
     const rgba = native[systemIndex];
@@ -116,8 +153,23 @@ export function setColorScheme(scheme: ColorSchemePreference): void {
   state.host.setAppearance(scheme === "system" ? "auto" : scheme);
 }
 
-const subscribe = (onChange: () => void) => state?.host.subscribe(onChange) ?? (() => {});
-const currentScheme = () => state?.host.colorScheme();
+/**
+ * Calls `onChange` when the theme may have changed. An Android dynamic palette follows the
+ * wallpaper and configuration, so the host's report also drops the palette read before.
+ */
+export function subscribeTheme(onChange: () => void): () => void {
+  const current = state;
+  if (current === undefined) return () => {};
+  return current.host.subscribe(() => {
+    if (state === current && current.platform === "android" && current.definition.android?.dynamicColor === true) {
+      current.cache.clear();
+    }
+    onChange();
+  });
+}
+
+/** The theme for the scheme shown now, the same object until the theme changes. */
+const currentTheme = () => (state === undefined ? undefined : getTheme());
 
 const results = new WeakMap<Theme, UseThemeResult>();
 
@@ -143,6 +195,5 @@ export function useTheme(): UseThemeResult {
 
 /** The current theme for navigators, re-rendering on a scheme change; undefined without a theme. */
 export function useOptionalTheme(): Theme | undefined {
-  const scheme = useSyncExternalStore(subscribe, currentScheme, currentScheme);
-  return scheme === undefined ? undefined : getTheme(scheme);
+  return useSyncExternalStore(subscribeTheme, currentTheme, currentTheme);
 }
