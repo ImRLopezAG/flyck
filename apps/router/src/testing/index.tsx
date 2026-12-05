@@ -94,6 +94,9 @@ function systemStore() {
   return { store, close };
 }
 
+/** Tasks `settle` waits after agreement, for screen effects and their re-renders to commit. */
+const SETTLE_ROUNDS = 3;
+
 const APP_STATE_ORDER: readonly AppState[] = ["active", "inactive", "background"];
 
 /** The key of the tab navigator that has `tab`, so a tab tap reaches it rather than the root stack. */
@@ -176,6 +179,11 @@ async function launch(
     }
   };
   const settle = async ({ timeout = 3000 } = {}) => {
+    await waitFor(expectInSync, { timeout });
+    // Agreement can come before React has run the new screens' effects and the renders they
+    // cause, such as a usePreventRemove registering. React runs one round per task, so wait out
+    // a few before the test acts, then check again.
+    for (let round = 0; round < SETTLE_ROUNDS; round++) await new Promise<void>((resolve) => setTimeout(resolve, 0));
     await waitFor(expectInSync, { timeout });
   };
   const send = async (action: object) => {
