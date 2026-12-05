@@ -29,7 +29,7 @@ export const Route = createFileRoute("/_authed/chats/")({
     return (
       <ScrollView>
         <ScrollViewContent>
-          <Screen>
+          <Screen scrolls>
             <ConnectionBanner />
             {shown.length === 0 ? <Text>{`No chats match "${q ?? ""}".`}</Text> : null}
             <Section>

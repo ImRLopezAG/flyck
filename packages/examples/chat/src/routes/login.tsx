@@ -27,7 +27,7 @@ export const Route = createFileRoute("/login")({
       <Screen>
         <Text>Sign in to read and send messages.</Text>
         {redirect === undefined ? null : <Text>{`You will continue to ${redirect}.`}</Text>}
-        <Button title="Sign in" onPress={signIn} />
+        <Button title="Sign in" ios={{ variant: "prominent" }} onPress={signIn} />
         {status === undefined ? null : <Text>{status}</Text>}
       </Screen>
     );

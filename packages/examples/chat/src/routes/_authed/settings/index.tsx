@@ -41,7 +41,7 @@ export const Route = createFileRoute("/_authed/settings/")({
     return (
       <ScrollView>
         <ScrollViewContent>
-          <Screen>
+          <Screen scrolls>
             <Section header="Account">
               <ListItem
                 title={typeof user?.name === "string" ? user.name : (user?.id ?? "Signed out")}

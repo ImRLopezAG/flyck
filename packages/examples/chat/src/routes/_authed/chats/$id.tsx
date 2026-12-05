@@ -57,7 +57,7 @@ export const Route = createFileRoute("/_authed/chats/$id")({
       <View layout={{ flex: 1 }}>
         <ScrollView layout={{ flex: 1 }}>
           <ScrollViewContent>
-            <Screen>
+            <Screen scrolls>
               <ConnectionBanner />
               {messages.map((message) => (
                 <Text key={message.id}>{`${message.from}: ${message.text}`}</Text>

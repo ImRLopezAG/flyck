@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { Platform } from "nitro-ui-core";
 import { useNetwork } from "nitro-router/state";
 import { Text, useSafeAreaInsets, View } from "nitro-ui-renderer";
 import { useOutboxCounts } from "./outbox";
@@ -8,9 +9,11 @@ import { useOutboxCounts } from "./outbox";
  * from its content's height rather than from zero, so it also works inside a scroll view, which
  * has no height for `flex: 1` to fill.
  */
-export function Screen({ children }: { children: ReactNode }) {
+export function Screen({ children, scrolls = false }: { children: ReactNode; scrolls?: boolean }) {
   const insets = useSafeAreaInsets();
-  return <View layout={{ flexGrow: 1, paddingTop: insets.top + 8, paddingHorizontal: 16, gap: 8 }}>{children}</View>;
+  // Inside a scroll view, UIKit already insets the content below the iOS navigation bar.
+  const top = scrolls && Platform.OS === "ios" ? 0 : insets.top;
+  return <View layout={{ flexGrow: 1, paddingTop: top + 8, paddingHorizontal: 16, gap: 8 }}>{children}</View>;
 }
 
 /** "Offline" and the outbox size while anything waits; nothing while online with an empty outbox. */
