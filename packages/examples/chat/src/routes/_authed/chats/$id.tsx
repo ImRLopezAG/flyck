@@ -1,0 +1,90 @@
+import { useEffect } from "react";
+import { createFileRoute, useRouter } from "nitro-router";
+import { useRouteForm } from "nitro-router/form";
+import { share } from "nitro-router/share";
+import { Button, HStack, ScrollView, TextField, toast } from "nitro-router/ui";
+import { ScrollViewContent, Text, View } from "nitro-ui-renderer";
+import { fetchMessages } from "../../../api";
+import { ConnectionBanner, Screen } from "../../../components";
+import { foregroundFor } from "../../../logic";
+import { onDelivered, sendMessage, useOutbox } from "../../../outbox";
+
+// One conversation. `chat://chats/2` and `https://chat.example.com/chats/2` open it; signed out,
+// they go through login and come back here. While it is open, a notification about this chat
+// stays silent and one about another chat shows a banner. A notification's reply action sends
+// the typed text through the outbox.
+export const Route = createFileRoute("/_authed/chats/$id")({
+  linking: { universal: true },
+  loader: ({ params }) => fetchMessages(params.id),
+  offline: "cache",
+  screen: ({ params }) => ({ title: `Chat ${params.id}` }),
+  keyboard: { avoid: "inset", dismissOnScroll: "interactive" },
+  notification: {
+    foreground: ({ notification, params }) => foregroundFor(notification.url, params.id),
+    onAction: ({ action, text, params }) => {
+      if (action !== "reply" || text === undefined || text.trim() === "") return;
+      sendMessage(params.id, text.trim());
+      toast({ title: `Reply sent to chat ${params.id}`, position: "bottom" });
+    },
+  },
+  component: function ChatScreen() {
+    const { id } = Route.useParams();
+    const messages = Route.useLoaderData();
+    const waiting = useOutbox(id);
+    const router = useRouter();
+    // Reload when one of this chat's messages reaches the server, including outbox replays.
+    useEffect(
+      () =>
+        onDelivered((message) => {
+          if (message.chatId === id) void router.invalidate();
+        }),
+      [id, router],
+    );
+    const form = useRouteForm({
+      defaultValues: { text: "" },
+      onSubmit: ({ value, formApi }) => {
+        const text = value.text.trim();
+        if (text === "") return;
+        sendMessage(id, text);
+        formApi.reset();
+      },
+    });
+    return (
+      <View layout={{ flex: 1 }}>
+        <ScrollView layout={{ flex: 1 }}>
+          <ScrollViewContent>
+            <Screen>
+              <ConnectionBanner />
+              {messages.map((message) => (
+                <Text key={message.id}>{`${message.from}: ${message.text}`}</Text>
+              ))}
+              {waiting.map((text, index) => (
+                <Text key={`outbox-${index}`} color="#8e8e93">{`you (waiting): ${text}`}</Text>
+              ))}
+              <Button
+                title="Share this chat"
+                ios={{ variant: "plain" }}
+                onPress={() => void share({ to: "/chats/$id", params: { id }, title: `Chat ${id}` }).catch(() => {})}
+              />
+            </Screen>
+          </ScrollViewContent>
+        </ScrollView>
+        <HStack spacing={8} layout={{ padding: 12 }}>
+          <form.Field name="text">
+            {(field) => (
+              <TextField
+                value={field.state.value}
+                onChangeText={field.handleChange}
+                placeholder="Message"
+                returnKeyType="send"
+                onSubmit={() => void form.handleSubmit()}
+                layout={{ flex: 1 }}
+              />
+            )}
+          </form.Field>
+          <Button title="Send" onPress={() => void form.handleSubmit()} />
+        </HStack>
+      </View>
+    );
+  },
+});

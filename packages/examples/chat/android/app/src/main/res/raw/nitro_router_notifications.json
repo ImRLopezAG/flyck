@@ -1,0 +1,9 @@
+{
+  "channels": [
+    {
+      "id": "messages",
+      "name": "Messages",
+      "importance": "high"
+    }
+  ]
+}

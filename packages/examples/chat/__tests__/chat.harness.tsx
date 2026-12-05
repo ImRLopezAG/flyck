@@ -1,0 +1,227 @@
+import { describe, expect, it, waitFor } from "nitro-ui-harness";
+import { Text } from "nitro-ui-renderer";
+import { MutationObserver, QueryClient } from "@tanstack/query-core";
+import { MMKV } from "nitro-mmkv";
+import { createRootRoute, createRoute } from "nitro-router";
+import { createAuth, requireAuth, type AuthAdapter, type AuthSession } from "nitro-router/auth";
+import { setMutationStorage, useSyncStatus } from "nitro-router/state";
+import { mockBiometrics, renderRouter, simulateNotificationTap } from "nitro-router/testing";
+import { chatIdFromUrl, foregroundFor } from "../src/logic";
+
+// The chat example's flows against the native stacks, with a test auth adapter in place of the
+// dev OIDC provider. The tree mirrors the app's: login, then Chats and Settings tabs behind
+// requireAuth. Sign-in through the real provider and the foreground banner are checked on device.
+
+interface User {
+  id: string;
+}
+
+function testAdapter(signedIn = false): AuthAdapter<User> {
+  let session: AuthSession<User> | null = signedIn ? { user: { id: "ada" } } : null;
+  const listeners = new Set<(session: AuthSession<User> | null) => void>();
+  const emit = () => listeners.forEach((listener) => listener(session));
+  return {
+    getSession: async () => session,
+    signIn: async () => {
+      session = { user: { id: "ada" } };
+      emit();
+      return session;
+    },
+    signOut: async () => {
+      session = null;
+      emit();
+    },
+    getToken: async () => (session === null ? null : "token"),
+    onChange: (listener) => {
+      listeners.add(listener);
+      return () => listeners.delete(listener);
+    },
+  };
+}
+
+const seen: Record<string, string> = {};
+
+function routeTree(auth: ReturnType<typeof createAuth<User>>, replies: string[] = []) {
+  const screen = (name: string) => () => <Text>{name}</Text>;
+  const root = createRootRoute({ auth, notification: { foreground: () => "banner" } } as never);
+  const login = createRoute({ getParentRoute: () => root, path: "login", component: screen("login") });
+  const authed = createRoute({
+    getParentRoute: () => root,
+    id: "_authed",
+    navigator: "tabs",
+    middleware: [requireAuth({ redirectTo: "/login" })],
+  } as never);
+  const chatsTab = createRoute({ getParentRoute: () => authed, path: "chats" } as never);
+  const chats = createRoute({ getParentRoute: () => chatsTab, path: "/", component: screen("chats") } as never);
+  const chat = createRoute({
+    getParentRoute: () => chatsTab,
+    path: "$id",
+    component: () => {
+      const Outbox = () => {
+        const sync = useSyncStatus();
+        seen.outbox = `${sync.pending}`;
+        return <Text>{`outbox ${sync.pending}`}</Text>;
+      };
+      return <Outbox />;
+    },
+    notification: {
+      foreground: ({ notification, params }: { notification: { url?: string }; params: { id: string } }) =>
+        foregroundFor(notification.url, params.id),
+      onAction: ({ action, text, params }: { action: string; text?: string; params: { id: string } }) => {
+        if (action === "reply" && text !== undefined) replies.push(`${params.id}: ${text}`);
+      },
+    },
+  } as never);
+  const settingsTab = createRoute({ getParentRoute: () => authed, path: "settings" } as never);
+  const settings = createRoute({
+    getParentRoute: () => settingsTab,
+    path: "/",
+    component: screen("settings"),
+  } as never);
+  return root.addChildren([
+    login,
+    authed.addChildren([chatsTab.addChildren([chats, chat]), settingsTab.addChildren([settings])]),
+  ]);
+}
+
+const linking = { prefixes: ["chat://", "https://chat.example.com"] };
+
+describe("chat example", () => {
+  it("a signed-out link to a chat goes to login, then back to the chat after sign-in", async () => {
+    const auth = createAuth(testAdapter());
+    const app = await renderRouter({
+      routeTree: routeTree(auth),
+      initialUrl: "/login",
+      navigationFixes: true,
+      linking,
+    });
+    expect(await app.openUrl("chat://chats/7")).toBe(true);
+    await waitFor(() => expect(app.router.state.location.pathname).toBe("/login"));
+    expect(app.router.state.location.search).toEqual({ redirect: "/chats/7" });
+    await auth.signIn();
+    await waitFor(() => expect(app.router.state.location.pathname).toBe("/chats/7"));
+    app.expectInSync();
+  });
+
+  it("signing out resets the stacks to login, and back reaches no chat", async () => {
+    const auth = createAuth(testAdapter(true));
+    await auth.ready;
+    const app = await renderRouter({
+      routeTree: routeTree(auth),
+      initialUrl: "/chats",
+      navigationFixes: true,
+      linking,
+    });
+    await app.router.navigate({ to: "/chats/$id", params: { id: "2" } } as never);
+    await app.settle();
+    await auth.signOut();
+    await waitFor(() => expect(app.router.state.location.pathname).toBe("/login"));
+    await app.settle();
+    app.dispatchNative({ type: "GO_BACK" });
+    await app.settle();
+    expect(app.router.state.location.pathname.startsWith("/chats")).toBe(false);
+  });
+
+  it("a notification's reply action reaches the chat with the typed text", async () => {
+    const auth = createAuth(testAdapter(true));
+    await auth.ready;
+    const replies: string[] = [];
+    const app = await renderRouter({
+      routeTree: routeTree(auth, replies),
+      initialUrl: "/settings",
+      navigationFixes: true,
+      linking,
+    });
+    await simulateNotificationTap(app, "chat://chats/3", { action: "reply", text: "On my way" });
+    expect(replies).toEqual(["3: On my way"]);
+  });
+
+  it("a notification for the open chat stays silent and one for another chat shows a banner", () => {
+    expect(chatIdFromUrl("chat://chats/3")).toBe("3");
+    expect(foregroundFor("chat://chats/3", "3")).toBe("none");
+    expect(foregroundFor("chat://chats/4", "3")).toBe("banner");
+  });
+
+  it("a message sent offline waits in the MMKV outbox and sends once online", async () => {
+    const store = new MMKV({ id: "chat-harness.outbox" });
+    store.clearAll();
+    setMutationStorage({
+      getItem: (key) => store.getString(key),
+      setItem: (key, value) => store.set(key, value),
+      removeItem: (key) => void store.remove(key),
+    });
+    const sent: string[] = [];
+    const queryClient = new QueryClient();
+    queryClient.setMutationDefaults(["send-message"], {
+      mutationFn: async (variables: { text: string }) => void sent.push(variables.text),
+    });
+    const auth = createAuth(testAdapter(true));
+    await auth.ready;
+    const app = await renderRouter({
+      routeTree: routeTree(auth),
+      initialUrl: "/chats/1",
+      navigationFixes: true,
+      linking,
+      context: { queryClient },
+    });
+    app.setNetwork({ isConnected: false });
+    void new MutationObserver<void, Error, { text: string }>(queryClient, { mutationKey: ["send-message"] })
+      .mutate({ text: "hello" })
+      .catch(() => {});
+    await waitFor(() => expect(seen.outbox).toBe("1"));
+    expect(store.getAllKeys().length).toBeGreaterThan(0);
+    expect(sent).toEqual([]);
+    app.setNetwork({ isConnected: true });
+    await waitFor(() => expect(sent).toEqual(["hello"]));
+    await waitFor(() => expect(seen.outbox).toBe("0"));
+    setMutationStorage(undefined);
+  });
+
+  it("with the app lock on, a cold start shows the lock until biometrics pass", async () => {
+    const mock = mockBiometrics();
+    try {
+      const auth = createAuth(testAdapter(true), {
+        biometric: { enabled: () => true, lockAfter: "30s", prompt: "Unlock Chat" },
+      });
+      mock.next("cancel");
+      const app = await renderRouter({
+        routeTree: routeTree(auth),
+        initialUrl: "/chats",
+        navigationFixes: true,
+        linking,
+      });
+      await waitFor(() => expect(auth.lock!.status()).toBe("locked"));
+      await auth.lock!.unlock();
+      await app.settle();
+      expect(auth.lock!.status()).not.toBe("locked");
+      expect(app.router.state.location.pathname).toBe("/chats");
+    } finally {
+      mock.restore();
+    }
+  });
+
+  it("with the app lock on, time in the background locks the app again", async () => {
+    const mock = mockBiometrics();
+    try {
+      let now = 0;
+      const auth = createAuth(testAdapter(true), {
+        biometric: { enabled: () => true, lockAfter: "30s", prompt: "Unlock Chat" },
+        now: () => now,
+      });
+      const app = await renderRouter({
+        routeTree: routeTree(auth),
+        initialUrl: "/chats",
+        navigationFixes: true,
+        linking,
+      });
+      await app.settle();
+      app.setAppState("background");
+      now += 60_000;
+      mock.next("cancel");
+      app.setAppState("active");
+      await waitFor(() => expect(auth.lock!.status()).toBe("locked"));
+    } finally {
+      mock.restore();
+    }
+  });
+});

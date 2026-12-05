@@ -1,0 +1,77 @@
+import { useEffect, useState } from "react";
+import { createFileRoute } from "nitro-router";
+import { requestPermission, schedule } from "nitro-router/notifications";
+import { Button, Section, Switch, ListItem, ScrollView } from "nitro-router/ui";
+import { ScrollViewContent, Text } from "nitro-ui-renderer";
+import { appLock, auth, setAppLock } from "../../../auth";
+import { Screen } from "../../../components";
+
+/**
+ * Schedules a local notification standing in for a push from the server: tapping it opens the
+ * chat, and its Reply action sends the typed text.
+ */
+const simulateIncoming = (chat: string) =>
+  schedule({
+    title: `New message in chat ${chat}`,
+    body: "Are you coming tonight?",
+    to: "/chats/$id",
+    params: { id: chat },
+    trigger: { seconds: 5 },
+    actions: [{ id: "reply", title: "Reply", textInput: { placeholder: "Message" } }],
+  });
+
+export const Route = createFileRoute("/_authed/settings/")({
+  screen: { title: "Settings" },
+  component: function Settings() {
+    const [user, setUser] = useState(auth.state().user);
+    const [locked, setLocked] = useState(appLock.enabled);
+    const [status, setStatus] = useState<string | undefined>();
+    useEffect(() => auth.subscribe((state) => setUser(state.user)), []);
+    const run = (label: string, action: () => Promise<unknown>) =>
+      void action().then(
+        () => setStatus(label),
+        (error: unknown) => setStatus(error instanceof Error ? error.message : String(error)),
+      );
+    return (
+      <ScrollView>
+        <ScrollViewContent>
+          <Screen>
+            <Section header="Account">
+              <ListItem
+                title={typeof user?.name === "string" ? user.name : (user?.id ?? "Signed out")}
+                subtitle="Signed in with the dev provider"
+              />
+            </Section>
+            <Section header="Security" footer="Locks on cold start and after 30 seconds in the background.">
+              <ListItem
+                title="App lock"
+                trailing={
+                  <Switch
+                    value={locked}
+                    onChange={(next: boolean) => {
+                      setLocked(next);
+                      run(next ? "App lock on" : "App lock off", () => setAppLock(next));
+                    }}
+                  />
+                }
+              />
+            </Section>
+            <Section header="Notifications" footer="A local notification stands in for a push from the server.">
+              <Button title="Allow notifications" onPress={() => run("Permission asked", requestPermission)} />
+              <Button
+                title="Message in chat 1 in 5 s"
+                onPress={() => run("Scheduled for chat 1", () => simulateIncoming("1"))}
+              />
+              <Button
+                title="Message in chat 2 in 5 s"
+                onPress={() => run("Scheduled for chat 2", () => simulateIncoming("2"))}
+              />
+            </Section>
+            <Button title="Sign out" role="destructive" onPress={() => run("Signed out", () => auth.signOut())} />
+            {status === undefined ? null : <Text>{status}</Text>}
+          </Screen>
+        </ScrollViewContent>
+      </ScrollView>
+    );
+  },
+});

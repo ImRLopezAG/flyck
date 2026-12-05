@@ -1,0 +1,40 @@
+{
+  "name": "Chat",
+  "modules": ["Modules/*"],
+  "bundler": {
+    "plugins": [
+      [
+        "nitro-router/plugin",
+        {
+          "auth": {
+            "callback": "chat://auth/callback",
+            "faceIdUsageDescription": "Chat unlocks with Face ID when the app lock is on."
+          },
+          "linking": {
+            "schemes": ["chat"]
+          }
+        }
+      ],
+      [
+        "nitro-router/plugin/notifications",
+        {
+          "android": {
+            "channels": [
+              {
+                "id": "messages",
+                "name": "Messages",
+                "importance": "high"
+              }
+            ]
+          }
+        }
+      ],
+      [
+        "nitro-router/plugin/permissions",
+        {
+          "notifications": true
+        }
+      ]
+    ]
+  }
+}
