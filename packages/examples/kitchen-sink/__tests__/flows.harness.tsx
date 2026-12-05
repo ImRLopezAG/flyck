@@ -1,0 +1,139 @@
+import { QueryClient } from "@tanstack/react-query";
+import { describe, expect, it } from "nitro-ui-harness";
+import { Platform } from "nitro-ui-core";
+import { renderRouter } from "nitro-router/testing";
+import { session } from "../src/auth";
+import { routeTree } from "../src/routeTree.gen";
+
+// The app's key flows, run against its real route tree: after every step the router location,
+// the outlet stacks and the native screens must agree.
+
+const linking = { prefixes: ["kitchensink://"] };
+
+async function launch(initialUrl: string, signedIn = true) {
+  session.user = signedIn ? { name: "Ada" } : null;
+  const app = await renderRouter({
+    routeTree,
+    initialUrl,
+    context: { queryClient: new QueryClient() },
+    navigationFixes: true,
+    linking,
+  });
+  await app.settle();
+  return app;
+}
+
+const at = (app: Awaited<ReturnType<typeof launch>>) => app.router.state.location.pathname;
+const stack = (app: Awaited<ReturnType<typeof launch>>, outlet: string) =>
+  app.router.outlets.snapshot().outlets[outlet]?.map((entry) => entry.href) ?? [];
+
+const NOTES = "/_authed/_tabs/notes";
+
+describe("kitchen-sink flows", () => {
+  it("push with a loader: the note opens over the list, which stays mounted", async () => {
+    const app = await launch("/notes");
+    await app.router.navigate({ to: "/notes/$id", params: { id: "42" } });
+    await app.settle();
+    expect(at(app)).toBe("/notes/42");
+    expect(stack(app, NOTES)).toEqual(["/notes", "/notes/42"]);
+    app.expectInSync();
+  });
+
+  it("a slow loader still ends on the note, in sync", async () => {
+    const app = await launch("/notes");
+    await app.router.navigate({ to: "/notes/$id", params: { id: "7" } });
+    await app.settle({ timeout: 5000 });
+    expect(at(app)).toBe("/notes/7");
+    app.expectInSync();
+  });
+
+  it("swipe back returns to the list and agrees with native", async () => {
+    const app = await launch("/notes/42");
+    await app.swipeBack();
+    expect(at(app)).toBe("/notes");
+    expect(stack(app, NOTES)).toEqual(["/notes"]);
+    app.expectInSync();
+  });
+
+  it("system back at a nested stack pops one screen", async () => {
+    const app = await launch("/notes/1");
+    await app.router.navigate({ to: "/notes/$id", params: { id: "42" } });
+    await app.settle();
+    await app.nativeBack();
+    expect(at(app)).toBe("/notes/1");
+    expect(stack(app, NOTES)).toEqual(["/notes", "/notes/1"]);
+    app.expectInSync();
+  });
+
+  it("a deep link while signed out shows login first, then the note after signing in", async () => {
+    const app = await launch("/login", false);
+    expect(await app.openUrl("kitchensink://notes/42")).toBe(true);
+    expect(at(app)).toBe("/login");
+    expect(stack(app, NOTES)).toEqual([]);
+    app.expectInSync();
+
+    session.user = { name: "Ada" };
+    const from = (app.router.state.location.search as { from?: string }).from;
+    expect(from).toBe("/notes/42");
+    app.router.history.replace(from!);
+    await app.settle();
+    expect(at(app)).toBe("/notes/42");
+    app.expectInSync();
+  });
+
+  it("signing out resets to login, and back reaches no protected screen", async () => {
+    const app = await launch("/settings");
+    await app.switchTab(NOTES);
+    await app.router.navigate({ to: "/notes/$id", params: { id: "42" } });
+    await app.settle();
+    session.user = null;
+    await app.router.invalidate();
+    await app.settle();
+    expect(at(app)).toBe("/login");
+    await app.nativeBack();
+    expect(at(app)).toBe("/login");
+    app.expectInSync();
+  });
+
+  it("navigating the player slot leaves the main screen alone, and back pops the slot only", async () => {
+    const app = await launch("/notes/42");
+    const player = app.router.slots.player!.router;
+    await app.router.navigate({ to: "/queue", slot: "player" } as never);
+    await app.settle();
+    expect(player.state.location.pathname).toBe("/queue");
+    expect(at(app)).toBe("/notes/42");
+    player.history.back();
+    await app.settle();
+    expect(player.state.location.pathname).not.toBe("/queue");
+    expect(at(app)).toBe("/notes/42");
+    app.expectInSync();
+  });
+
+  it("the compose modal opens over the tabs and closes with system back", async () => {
+    const app = await launch("/notes");
+    await app.router.navigate({ to: "/notes/new" });
+    await app.settle();
+    expect(at(app)).toBe("/notes/new");
+    await app.nativeBack();
+    expect(at(app)).toBe("/notes");
+    app.expectInSync();
+  });
+
+  it("the sheet opens with detents and closes when swiped down", async () => {
+    const app = await launch("/explore");
+    await app.router.navigate({ to: "/explore/sheet" });
+    await app.settle();
+    expect(at(app)).toBe("/explore/sheet");
+    await app.dismissSheet();
+    expect(at(app)).toBe("/explore");
+    app.expectInSync();
+  });
+
+  it("the iOS-only route exists on iOS and is not found on Android", async () => {
+    const app = await launch("/notes");
+    await app.router.navigate({ to: "/ios-only" } as never);
+    await app.settle();
+    const matched = app.router.state.matches.some((match) => match.routeId === "/ios-only");
+    expect(matched).toBe(Platform.OS === "ios");
+  });
+});

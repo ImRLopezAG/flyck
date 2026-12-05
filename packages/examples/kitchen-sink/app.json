@@ -1,0 +1,23 @@
+{
+  "name": "KitchenSink",
+  "modules": ["Modules/*"],
+  "bundler": {
+    "plugins": [
+      [
+        "nitro-router/plugin",
+        {
+          "devtools": true,
+          "linking": {
+            "schemes": ["kitchensink"]
+          },
+          "splash": {
+            "backgroundColor": "#3a2a6b",
+            "dark": {
+              "backgroundColor": "#120d24"
+            }
+          }
+        }
+      ]
+    ]
+  }
+}
