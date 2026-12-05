@@ -3030,6 +3030,8 @@ patches/                     nitro-ui-navigation patches
 - Android: modals host the same screen view as pushes, so header items, search, colours and tint work in sheets. Push and pop slide (Material shared axis X), with predictive back. A plain `modal` opens full screen. `MaterialToolbar` at 64 dp that lifts on scroll. Header search is the M3 pill with a vector icon.
 - New options: `presentation: 'fullScreen'`; `headerLeftItems`; `HeaderBarItem.style: 'plain' | 'prominent'` and `group`; `headerBackTitle`; `headerBackVisible`.
 
+**Added from the wave E device pass (2026-12-05):** the router owns the iOS top inset, because three of four examples doubled it; a `tabBarHidden` screen gets the system bar inset at the bottom; the Debug error indicator must not cover the tab bar or bottom controls.
+
 **Test scenarios:** bars at the top and mid-scroll in light and dark; a recording of push, pop and predictive back; a `fullScreen` form with Close and Save; a themed `modal`; medium and large sheets; header search with scopes; harness checks for bar items inside an Android modal and sheet detent indices.
 
 **Verification:** Unit and harness tests, and light and dark screenshots of each scenario on the iOS simulator and the Android emulator, reviewed by a paired UI critic.
@@ -3048,6 +3050,8 @@ patches/                     nitro-ui-navigation patches
 - New props: `TextField` `autoComplete`, `autoCapitalize`, `autoCorrect`, `clearButton`, `multiline`, `label`, `error` and `helper`; an iOS `tinted` button variant.
 - The examples use system grouped backgrounds and theme roles instead of hard-coded colours.
 
+**Added from the wave E device pass (2026-12-05):** bare `Text` defaults to the theme's text colour, because every example needed a themed wrapper for dark mode; Android status and navigation bar icon styles follow the resolved scheme without an app-level night theme; iOS `ListItem` navigation rows show a disclosure chevron; `Form` puts a gap between a section footer and the next header on Android.
+
 **Test scenarios:** every button variant enabled, pressed, disabled and destructive; controls and the tab bar with dynamic colour under two wallpapers; a sign-in form at default and largest text size, with autofill and an error; the chat composer growing to four lines; date, time, action sheet and segmented control.
 
 **Verification:** Unit and harness tests, and light and dark screenshots on both platforms, reviewed by a paired UI critic.
@@ -3065,6 +3069,8 @@ patches/                     nitro-ui-navigation patches
 - Android: `tabBarLabelVisibility: 'auto' | 'labeled' | 'selected' | 'unlabeled'`; a dot badge (`tabBarBadge: true`); animated hiding; a clear error past five tabs; the active indicator colour follows the theme.
 - Both: tapping the selected tab pops its stack to the root, then scrolls to the top.
 - Deferred: the iPad sidebar-adaptable style, tab groups, and the Android navigation rail and adaptive navigation.
+
+**Added from the wave E device pass (2026-12-05):** the iOS accessory keeps the app tint in dark mode; in Android landscape the player plus bottom bar take about 40% of the height, which the deferred navigation rail would solve.
 
 **Test scenarios:** minimise on scroll; the search tab; a hidden tab; each label mode; a dot badge; tap-to-root and scroll-to-top on both platforms; the accessory in both placements.
 
