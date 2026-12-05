@@ -69,6 +69,9 @@ open class NitroRouterActivity : NitroActivity() {
   private fun forward(intent: Intent?) {
     when (intent?.action) {
       Intent.ACTION_VIEW -> {
+        // A view intent is an outside deep link and carries a full URL. A bare app path would skip
+        // the routes' `linking` policy, which only shortcuts and Handoff may do.
+        if (intent.data?.scheme.isNullOrEmpty()) return
         val url = intent.dataString ?: return
         // auth — begin
         // A sign-in's callback goes to the pending `openAuthSession`, never to routing.
