@@ -240,6 +240,24 @@ public final class HybridAuthNativeSpec_cxx {
     }
   }
 
+  public final func showLockCover(title: String, action: String, dark: Bool, onUnlock: UnsafeRawPointer) -> bridge.Result_void {
+    do {
+      try __implementation.showLockCover(title: title, action: action, dark: dark, onUnlock: onUnlock.load(as: margelo.nitro.nitrorouter.swift_bridge.Callback_void.self))
+      return bridge.Result_void.withValue()
+    } catch {
+      return bridge.Result_void.withError(error.toCpp())
+    }
+  }
+
+  public final func hideLockCover() -> bridge.Result_void {
+    do {
+      try __implementation.hideLockCover()
+      return bridge.Result_void.withValue()
+    } catch {
+      return bridge.Result_void.withError(error.toCpp())
+    }
+  }
+
   // Constructor
 
   public class func constructor() -> bridge.Result_void_ {

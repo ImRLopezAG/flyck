@@ -68,6 +68,8 @@ namespace margelo::nitro::nitrorouter {
     Promise<::NitroRouter::ProtectedRead> secureGetProtected(const swift::String& key, const swift::String& prompt);
     void setPrivacyShield(bool enabled);
     void releasePrivacyShield();
+    void showLockCover(const swift::String& title, const swift::String& action, bool dark, const Callback<void()>& onUnlock);
+    void hideLockCover();
     // Constructor
     static ::NitroRouter::HybridAuthNativeSpec_cxx constructor();
 

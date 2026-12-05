@@ -1,6 +1,11 @@
 import type { AuthAdapter, AuthSession } from "./createAuth";
 import { authRequest, secureStore } from "./native";
-import { createCredentialVault, type AdapterCredentials, type CredentialProtection, type CredentialVault } from "./vault";
+import {
+  createCredentialVault,
+  type AdapterCredentials,
+  type CredentialProtection,
+  type CredentialVault,
+} from "./vault";
 
 export interface StoredSession<User> {
   session: AuthSession<User>;

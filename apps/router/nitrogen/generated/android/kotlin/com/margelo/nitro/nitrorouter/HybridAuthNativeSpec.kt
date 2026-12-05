@@ -12,6 +12,7 @@ import com.facebook.jni.HybridData
 import com.facebook.proguard.annotations.DoNotStrip
 import dalvik.annotation.optimization.FastNative
 import com.margelo.nitro.core.Promise
+import com.margelo.nitro.core.Callback
 import com.margelo.nitro.nitrorouter.HybridAuthNative
 import com.margelo.nitro.core.HybridObject
 
@@ -74,6 +75,14 @@ abstract class HybridAuthNativeSpec: HybridObject() {
   @DoNotStrip
   @Keep
   abstract fun releasePrivacyShield(): Unit
+
+  @DoNotStrip
+  @Keep
+  abstract fun showLockCover(title: String, action: String, dark: Boolean, onUnlock: Callback<() -> Unit>): Unit
+
+  @DoNotStrip
+  @Keep
+  abstract fun hideLockCover(): Unit
 
   // Default implementation of `HybridObject.toString()`
   override fun toString(): String {

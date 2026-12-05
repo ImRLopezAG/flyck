@@ -44,7 +44,12 @@ class HybridToastOverlay : HybridToastOverlaySpec() {
       ViewGroup.LayoutParams.MATCH_PARENT,
       heights[position] ?: 1,
       WindowManager.LayoutParams.TYPE_APPLICATION,
-      WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL,
+      WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
+        WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL or
+        // biometric — begin
+        // Like the activity, kept out of the app switcher and screenshots while the lock is on.
+        (if (PrivacyShield.enabled) WindowManager.LayoutParams.FLAG_SECURE else 0),
+        // biometric — end
       PixelFormat.TRANSLUCENT,
     ).apply {
       // An application window takes the activity's token; the decor view's token is only for its sub-windows.
@@ -74,6 +79,10 @@ class HybridToastOverlay : HybridToastOverlaySpec() {
       if (view.isAttachedToWindow) manager.removeViewImmediate(view)
       manager.addView(view, params(position, view))
       views[position] = view
+      // biometric — begin
+      // A toast added while locked would sit above the lock cover; the cover goes back on top.
+      LockCover.raise()
+      // biometric — end
     }
   }
 

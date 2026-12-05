@@ -27,6 +27,8 @@ public protocol HybridAuthNativeSpec_protocol: HybridAuthNativeSpec_base, Hybrid
   func secureGetProtected(key: String, prompt: String) throws -> any Promise<ProtectedRead>
   func setPrivacyShield(enabled: Bool) throws -> Void
   func releasePrivacyShield() throws -> Void
+  func showLockCover(title: String, action: String, dark: Bool, onUnlock: any Callback<(), Void>) throws -> Void
+  func hideLockCover() throws -> Void
 
   // Static Properties
 

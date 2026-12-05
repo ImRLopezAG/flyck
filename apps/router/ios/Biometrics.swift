@@ -179,3 +179,98 @@ final class PrivacyShield {
     covers.removeAll()
   }
 }
+
+/// While the app is locked, an opaque window above every window of each scene: above sheets and
+/// modals UIKit presents, alerts and the toast windows. It takes the keyboard from any field
+/// under it and keeps it until the unlock.
+final class LockCover {
+  static let shared = LockCover()
+  private var windows: [UIWindow] = []
+  private var previousKey: UIWindow?
+
+  func show(title: String, action: String, dark: Bool, onUnlock: @escaping () -> Void) {
+    DispatchQueue.main.async {
+      self.hideNow()
+      let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
+      for scene in scenes {
+        for window in scene.windows where window.isKeyWindow {
+          self.previousKey = window
+        }
+        for window in scene.windows { window.endEditing(true) }
+        let window = UIWindow(windowScene: scene)
+        // Toasts sit at `.alert + 1`.
+        window.windowLevel = .alert + 2
+        window.overrideUserInterfaceStyle = dark ? .dark : .light
+        window.rootViewController = LockCoverController(title: title, action: action, onUnlock: onUnlock)
+        window.makeKeyAndVisible()
+        self.windows.append(window)
+      }
+    }
+  }
+
+  func hide() {
+    DispatchQueue.main.async { self.hideNow() }
+  }
+
+  private func hideNow() {
+    guard !windows.isEmpty else { return }
+    for window in windows {
+      window.isHidden = true
+      window.rootViewController = nil
+    }
+    windows.removeAll()
+    previousKey?.makeKey()
+    previousKey = nil
+  }
+}
+
+private final class LockCoverController: UIViewController {
+  private let titleText: String
+  private let actionText: String
+  private let onUnlock: () -> Void
+
+  init(title: String, action: String, onUnlock: @escaping () -> Void) {
+    self.titleText = title
+    self.actionText = action
+    self.onUnlock = onUnlock
+    super.init(nibName: nil, bundle: nil)
+  }
+
+  @available(*, unavailable)
+  required init?(coder: NSCoder) { fatalError("init(coder:) is not supported") }
+
+  override func viewDidLoad() {
+    super.viewDidLoad()
+    view.backgroundColor = .systemBackground
+    view.accessibilityViewIsModal = true
+    let label = UILabel()
+    label.text = titleText
+    label.font = .preferredFont(forTextStyle: .title2).withTraits(.traitBold)
+    label.adjustsFontForContentSizeCategory = true
+    label.textAlignment = .center
+    label.numberOfLines = 0
+    label.accessibilityTraits = .header
+    var configuration = UIButton.Configuration.filled()
+    configuration.title = actionText
+    configuration.buttonSize = .large
+    let button = UIButton(configuration: configuration, primaryAction: UIAction { [weak self] _ in self?.onUnlock() })
+    let stack = UIStackView(arrangedSubviews: [label, button])
+    stack.axis = .vertical
+    stack.alignment = .center
+    stack.spacing = 24
+    stack.translatesAutoresizingMaskIntoConstraints = false
+    view.addSubview(stack)
+    NSLayoutConstraint.activate([
+      stack.centerYAnchor.constraint(equalTo: view.safeAreaLayoutGuide.centerYAnchor),
+      stack.leadingAnchor.constraint(equalTo: view.layoutMarginsGuide.leadingAnchor),
+      stack.trailingAnchor.constraint(equalTo: view.layoutMarginsGuide.trailingAnchor),
+    ])
+  }
+}
+
+private extension UIFont {
+  func withTraits(_ traits: UIFontDescriptor.SymbolicTraits) -> UIFont {
+    guard let descriptor = fontDescriptor.withSymbolicTraits(traits) else { return self }
+    return UIFont(descriptor: descriptor, size: 0)
+  }
+}

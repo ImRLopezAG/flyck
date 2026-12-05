@@ -39,8 +39,19 @@ export interface BiometricLock {
   subscribe(listener: (status: LockStatus) => void): () => void;
   /** Applies a change of `enabled()`: protects the signed-in session, or drops the protection. */
   refresh(): Promise<void>;
-  /** The lock screen is showing, so the cover put up for the app switcher may go. */
-  presented(): void;
+  /**
+   * The lock screen is showing, so the cover put up for the app switcher may go. With `cover`,
+   * the built-in lock screen also shows natively above every sheet, modal and toast until the
+   * unlock, since those sit above the app's own views.
+   */
+  presented(cover?: LockCoverOptions): void;
+}
+
+/** The native lock screen's text and colors. */
+export interface LockCoverOptions {
+  title: string;
+  action: string;
+  dark: boolean;
 }
 
 /** What `createAuth` and the router hand the lock; internal. */
@@ -103,11 +114,30 @@ export function createBiometricLock(options: BiometricLockOptions, dependencies:
       // Without the native module there is no cover to remove.
     }
   };
+  let covered = false;
+  const showCover = (cover: LockCoverOptions) => {
+    try {
+      backend().showLockCover(cover.title, cover.action, cover.dark, () => void unlock());
+      covered = true;
+    } catch (error) {
+      if (process.env.NODE_ENV !== "production") console.warn("nitro-router: the lock cover failed.", error);
+    }
+  };
+  const hideCover = () => {
+    if (!covered) return;
+    covered = false;
+    try {
+      backend().hideLockCover();
+    } catch {
+      // Without the native module there is no cover to remove.
+    }
+  };
   const setStatus = (next: LockStatus) => {
     if (status === next) return;
     status = next;
     shown = false;
     if (next === "unlocked") {
+      hideCover();
       const resolved = waiting;
       waiting = [];
       for (const resolve of resolved) resolve();
@@ -229,8 +259,10 @@ export function createBiometricLock(options: BiometricLockOptions, dependencies:
         setStatus("unlocked");
       }
     },
-    presented() {
+    presented(cover) {
       if (status !== "locked") return;
+      // The native cover goes up before the app switcher's cover comes down.
+      if (cover !== undefined && !covered) showCover(cover);
       shown = true;
       release();
     },

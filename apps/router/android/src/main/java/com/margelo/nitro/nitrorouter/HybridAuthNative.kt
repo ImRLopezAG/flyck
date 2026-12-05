@@ -12,6 +12,7 @@ import android.util.Base64
 import androidx.browser.customtabs.CustomTabsIntent
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
+import com.margelo.nitro.core.Callback
 import com.margelo.nitro.core.Promise
 import com.margelo.nitro.renderer.AndroidHost
 import java.security.KeyStore
@@ -204,6 +205,11 @@ class HybridAuthNative : HybridAuthNativeSpec() {
 
   // Android marks the window secure instead of covering it; there is nothing to remove.
   override fun releasePrivacyShield() = Unit
+
+  override fun showLockCover(title: String, action: String, dark: Boolean, onUnlock: Callback<() -> Unit>) =
+    LockCover.show(title, action, dark) { onUnlock.callAndForget() }
+
+  override fun hideLockCover() = LockCover.hide()
   // biometric — end
 
   companion object : HybridAuthNativeSpec.Companion {

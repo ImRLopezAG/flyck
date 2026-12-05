@@ -20,6 +20,8 @@ export interface MockBiometrics {
   changeEnrollment(): void;
   /** Whether the app switcher cover is on, and how often it was released. */
   readonly shield: { readonly enabled: boolean; readonly releases: number };
+  /** The native lock screen above every sheet and toast, while it shows. */
+  readonly cover: { readonly title: string; readonly action: string; readonly unlock: () => void } | undefined;
   /** The protected items, as stored. */
   readonly items: ReadonlyMap<string, string>;
   /** The `secureStore` items stored without biometrics. */
@@ -45,6 +47,7 @@ export function mockBiometrics(options: MockBiometricsOptions = {}): MockBiometr
   const secureItems = new Map<string, string>();
   const invalidated = new Set<string>();
   const shield = { enabled: false, releases: 0 };
+  let cover: MockBiometrics["cover"];
   const status: BiometricStatus = { available: true, enrolled: true, type: "faceId", ...options.status };
   const ask = (prompt: string): BiometricOutcome => {
     prompts.push(prompt);
@@ -74,6 +77,12 @@ export function mockBiometrics(options: MockBiometricsOptions = {}): MockBiometr
     releasePrivacyShield: () => {
       shield.releases += 1;
     },
+    showLockCover: (title, action, _dark, onUnlock) => {
+      cover = { title, action, unlock: onUnlock };
+    },
+    hideLockCover: () => {
+      cover = undefined;
+    },
   });
   setSecureItemsBackend({
     get: async (key) => secureItems.get(key),
@@ -89,6 +98,9 @@ export function mockBiometrics(options: MockBiometricsOptions = {}): MockBiometr
       items.clear();
     },
     shield,
+    get cover() {
+      return cover;
+    },
     items,
     secureItems,
     restore: () => {

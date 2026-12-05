@@ -70,4 +70,11 @@ export declare class AuthNative extends HybridObject {
   setPrivacyShield(enabled: boolean): void;
   /** Removes the iOS cover put up when the app left the foreground. The app calls it once it shows no protected content. */
   releasePrivacyShield(): void;
+  /**
+   * Shows an opaque lock screen above every window, sheet, dialog and toast of the app, with
+   * `title` and an `action` button that calls `onUnlock`. It stays until `hideLockCover`.
+   * `dark` picks the colors.
+   */
+  showLockCover(title: string, action: string, dark: boolean, onUnlock: () => void): void;
+  hideLockCover(): void;
 }

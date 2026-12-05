@@ -386,7 +386,10 @@ describe("biometric lock with an adapter's credentials", () => {
   it("turning the lock off moves the tokens out and deletes the protected copy; on again moves them back", async () => {
     useMock();
     let enabled = true;
-    const auth = createAuth(tokenAdapter(), options(() => enabled));
+    const auth = createAuth(
+      tokenAdapter(),
+      options(() => enabled),
+    );
     await auth.ready;
     await auth.signIn();
     await auth.getToken();
@@ -403,16 +406,61 @@ describe("biometric lock with an adapter's credentials", () => {
   it("an unprotected session from before the lock was on moves behind biometrics on the first unlock", async () => {
     useMock();
     let enabled = false;
-    const first = createAuth(tokenAdapter(), options(() => enabled));
+    const first = createAuth(
+      tokenAdapter(),
+      options(() => enabled),
+    );
     await first.ready;
     await first.signIn();
     await first.getToken();
     expect(plain()).toContain("refresh-1");
     enabled = true;
-    const auth = createAuth(tokenAdapter(), options(() => enabled));
+    const auth = createAuth(
+      tokenAdapter(),
+      options(() => enabled),
+    );
     await auth.ready;
     expect(auth.lock!.status()).toBe("unlocked");
     expect(plain()).not.toContain("refresh-");
     expect(await auth.getToken()).toBe("access-1");
+  });
+});
+
+describe("the built-in lock screen above sheets and toasts", () => {
+  it("puts a native lock screen above everything before the app switcher cover goes, and keeps it until the unlock", async () => {
+    useMock();
+    let now = 0;
+    const { router, lock } = setup({ now: () => now });
+    await settle();
+    reportAppState(router.windowId, "background");
+    now += 6 * 60_000;
+    mock!.next("cancel");
+    reportAppState(router.windowId, "active");
+    await settle();
+    expect(lock.status()).toBe("locked");
+    const releases = mock!.shield.releases;
+    // What the built-in lock screen does once it shows.
+    lock.presented({ title: "Locked", action: "Unlock", dark: false });
+    expect(mock!.cover).toMatchObject({ title: "Locked", action: "Unlock" });
+    expect(mock!.shield.releases).toBe(releases + 1);
+    // A cancelled prompt from the native screen's button leaves everything covered.
+    mock!.next("cancel");
+    mock!.cover!.unlock();
+    await settle();
+    expect(lock.status()).toBe("locked");
+    expect(mock!.cover).toBeDefined();
+    mock!.cover!.unlock();
+    await settle();
+    expect(lock.status()).toBe("unlocked");
+    expect(mock!.cover).toBeUndefined();
+  });
+
+  it("with a lockRoute, the app's own lock route shows and no native screen covers it", async () => {
+    useMock();
+    const { lock } = setup({ lockRoute: "/locked" });
+    await settle();
+    lock.lock();
+    lock.presented();
+    expect(mock!.cover).toBeUndefined();
   });
 });

@@ -124,6 +124,22 @@ namespace margelo::nitro::nitrorouter {
     }
   }
 
+  void HybridAuthNativeSpecSwift::showLockCover(const swift::String& title, const swift::String& action, bool dark, const Callback<void()>& onUnlock) {
+    auto __result = ([&](const void* onUnlock) {
+      return _swiftPart.showLockCover(title, action, dark, onUnlock);
+    })(std::addressof(onUnlock));
+    if (__result.hasError()) [[unlikely]] {
+      std::rethrow_exception(__result.error());
+    }
+  }
+
+  void HybridAuthNativeSpecSwift::hideLockCover() {
+    auto __result = _swiftPart.hideLockCover();
+    if (__result.hasError()) [[unlikely]] {
+      std::rethrow_exception(__result.error());
+    }
+  }
+
   // Constructor
 
   ::NitroRouter::HybridAuthNativeSpec_cxx HybridAuthNativeSpecSwift::constructor() {
@@ -147,6 +163,8 @@ namespace margelo::nitro::nitrorouter {
       clazz.registerHybridMethod("secureGetProtected", &HybridAuthNativeSpecSwift::secureGetProtected);
       clazz.registerHybridMethod("setPrivacyShield", &HybridAuthNativeSpecSwift::setPrivacyShield);
       clazz.registerHybridMethod("releasePrivacyShield", &HybridAuthNativeSpecSwift::releasePrivacyShield);
+      clazz.registerHybridMethod("showLockCover", &HybridAuthNativeSpecSwift::showLockCover);
+      clazz.registerHybridMethod("hideLockCover", &HybridAuthNativeSpecSwift::hideLockCover);
       clazz.registerHybridConstructor(&HybridAuthNativeSpecSwift::constructor);
     });
     return hybridClass;
