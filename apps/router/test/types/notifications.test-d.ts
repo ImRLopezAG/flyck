@@ -1,5 +1,8 @@
 import { describe, expectTypeOf, test } from "vite-plus/test";
 import { requestPermission, schedule, type NotificationPermission } from "../../src/notifications/index";
+// notifications-routing — begin
+import { createFileRoute, createRootRoute } from "../../src/index";
+// notifications-routing — end
 
 // The registered router (route-api.test-d.ts) has /notes and /notes/$id.
 describe("notification targets", () => {
@@ -29,3 +32,39 @@ describe("notification targets", () => {
     expectTypeOf<NotificationPermission>().toEqualTypeOf<"granted" | "denied" | "provisional">();
   });
 });
+
+// notifications-routing — begin
+// screen-options.test-d.ts declares the file route /_tabs/notes/$id.
+describe("the notification route option", () => {
+  test("foreground gets the route's typed params and returns banner or none", () => {
+    createFileRoute("/_tabs/notes/$id")({
+      notification: {
+        foreground: ({ data, params }) => {
+          expectTypeOf(params.id).toEqualTypeOf<string>();
+          return data.noteId === params.id ? "none" : "banner";
+        },
+        onAction: ({ action, text, params }) => {
+          expectTypeOf(action).toEqualTypeOf<string>();
+          expectTypeOf(text).toEqualTypeOf<string | undefined>();
+          expectTypeOf(params.id).toEqualTypeOf<string>();
+        },
+      },
+    });
+  });
+
+  test("an unknown presentation or a param the route lacks fails to type-check", () => {
+    // @ts-expect-error only banner, toast and none
+    createFileRoute("/_tabs/notes/$id")({ notification: { foreground: () => "alert" } });
+    createFileRoute("/_tabs/notes/$id")({
+      notification: {
+        // @ts-expect-error /_tabs/notes/$id has no `chatId` param
+        foreground: ({ params }) => (params.chatId === "1" ? "none" : "banner"),
+      },
+    });
+  });
+
+  test("__root sets the default", () => {
+    createRootRoute({ notification: { foreground: () => "none" } });
+  });
+});
+// notifications-routing — end

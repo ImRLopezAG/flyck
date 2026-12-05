@@ -11,6 +11,9 @@ import com.margelo.nitro.renderer.AndroidHost
 internal enum class IncomingSource(val value: String) {
   LINK("link"),
   SHORTCUT("shortcut"),
+  // notifications-routing — begin
+  NOTIFICATION("notification"),
+  // notifications-routing — end
 }
 
 /**

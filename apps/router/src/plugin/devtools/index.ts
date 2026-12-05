@@ -2,6 +2,9 @@ import type { Plugin } from "rolldown";
 import { DEFAULT_DEVTOOLS_PORT } from "../../devtools/port";
 import { parsePanelMessage, type ServerMessage } from "../../devtools/protocol";
 import { currentCatalog, subscribeCatalog } from "./catalog";
+// notifications-routing — begin
+import { parseTestPush, sendTestPush } from "./push";
+// notifications-routing — end
 
 export interface DevtoolsPluginContext {
   root: string;
@@ -61,7 +64,7 @@ const page = `<!doctype html>
   </body>
 </html>`;
 
-function startServer(bun: BunRuntime, port: number): BusServer {
+function startServer(bun: BunRuntime, port: number, root: string): BusServer {
   const panels = new Set<BusSocket>();
   const apps = new Set<BusSocket>();
   const latest = new Map<string, string>();
@@ -110,6 +113,23 @@ function startServer(bun: BunRuntime, port: number): BusServer {
           return new Response("The devtools panel failed to build; see the dev server output.", { status: 500 });
         }
       }
+      // notifications-routing — begin
+      if (pathname === `${BASE}/push` && request.method === "POST") {
+        // Runs simctl or adb, so only the panel page, on this server's origin, may ask.
+        const origin = request.headers.get("origin");
+        if (origin === null || !allowedOrigins.has(origin)) return new Response("Forbidden", { status: 403 });
+        const raw = await request.text();
+        if (raw.length > MAX_MESSAGE_BYTES) return new Response("Too large", { status: 413 });
+        let push;
+        try {
+          push = parseTestPush(JSON.parse(raw));
+        } catch {
+          push = undefined;
+        }
+        if (push === undefined) return new Response("Expected a test push", { status: 400 });
+        return Response.json(await sendTestPush(root, push));
+      }
+      // notifications-routing — end
       if (pathname === `${BASE}/bus`) {
         const origin = request.headers.get("origin");
         if (origin !== null && !allowedOrigins.has(origin)) return new Response("Forbidden", { status: 403 });
@@ -201,7 +221,7 @@ export function devtoolsPlugin(context: DevtoolsPluginContext, options: Devtools
       const bun = (globalThis as { Bun?: BunRuntime }).Bun;
       if (bun === undefined) throw new Error("The nitro-router devtools server needs the Bun runtime.");
       try {
-        server = startServer(bun, port);
+        server = startServer(bun, port, context.root);
       } catch (error) {
         // Another build, such as the running dev server, already hosts the panel on this port.
         this.warn(`nitro-router devtools not started on port ${port}: ${(error as Error).message}`);

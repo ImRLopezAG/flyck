@@ -191,6 +191,39 @@ public final class HybridNotificationsSpec_cxx {
     }
   }
 
+  public final func addForegroundListener(listener: UnsafeRawPointer, __onResult: UnsafeRawPointer) -> bridge.Result_void {
+    do {
+      let value = try __implementation.addForegroundListener(listener: listener.load(as: margelo.nitro.nitrorouter.swift_bridge.Callback_void___NitroRouter__NativeForegroundNotification.self))
+      withUnsafePointer(to: value) { pointer in
+        margelo.nitro.SwiftResultConsumer.consume(__onResult, UnsafeRawPointer(pointer))
+      }
+      return bridge.Result_void.withValue()
+    } catch {
+      return bridge.Result_void.withError(error.toCpp())
+    }
+  }
+
+  public final func presentForeground(requestId: String, presentation: String) -> bridge.Result_void {
+    do {
+      try __implementation.presentForeground(requestId: requestId, presentation: presentation)
+      return bridge.Result_void.withValue()
+    } catch {
+      return bridge.Result_void.withError(error.toCpp())
+    }
+  }
+
+  public final func addResponseListener(listener: UnsafeRawPointer, __onResult: UnsafeRawPointer) -> bridge.Result_void {
+    do {
+      let value = try __implementation.addResponseListener(listener: listener.load(as: margelo.nitro.nitrorouter.swift_bridge.Callback_void___NitroRouter__NativeNotificationResponse.self))
+      withUnsafePointer(to: value) { pointer in
+        margelo.nitro.SwiftResultConsumer.consume(__onResult, UnsafeRawPointer(pointer))
+      }
+      return bridge.Result_void.withValue()
+    } catch {
+      return bridge.Result_void.withError(error.toCpp())
+    }
+  }
+
   // Constructor
 
   public class func constructor() -> bridge.Result_void_ {

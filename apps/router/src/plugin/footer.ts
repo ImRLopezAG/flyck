@@ -53,6 +53,10 @@ export function routeTreeFooter(
     // i18n — begin
     ...(locales === undefined ? [] : [`    locales: readonly [${locales.map((locale) => `'${locale}'`).join(", ")}]`]),
     // i18n — end
+    // notifications-routing — begin
+    // `toast.variant` reads its names and props from `__root`'s `toast` config.
+    `    toastRoot: typeof rootRouteImport`,
+    // notifications-routing — end
     `  }`,
     `  interface RouteNavigators {`,
     ...entries.map(([id, navigator]) => `    '${id}': '${navigator}'`),

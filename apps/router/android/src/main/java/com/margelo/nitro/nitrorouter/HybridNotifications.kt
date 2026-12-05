@@ -100,6 +100,34 @@ class HybridNotifications : HybridNotificationsSpec() {
     LocalNotifications.cancel(AndroidHost.context, id)
   }
 
+  // notifications-routing — begin
+  override fun addForegroundListener(
+    listener: Callback<(notification: NativeForegroundNotification) -> Unit>,
+  ): PushTokenSubscription {
+    val id = ForegroundNotifications.add { notification -> listener.callAndForget(notification) }
+    val remove: Callback<() -> Unit> =
+      Callback.native {
+        ForegroundNotifications.remove(id)
+        Unit
+      }
+    return PushTokenSubscription(remove)
+  }
+
+  override fun presentForeground(requestId: String, presentation: String) {
+    ForegroundNotifications.answer(requestId, presentation)
+  }
+
+  override fun addResponseListener(listener: Callback<(response: NativeNotificationResponse) -> Unit>): PushTokenSubscription {
+    val id = NotificationResponses.add { response -> listener.callAndForget(response) }
+    val remove: Callback<() -> Unit> =
+      Callback.native {
+        NotificationResponses.remove(id)
+        Unit
+      }
+    return PushTokenSubscription(remove)
+  }
+  // notifications-routing — end
+
   /** Android launchers count notifications themselves; a notification's `badge` sets its count. */
   override fun setBadge(count: Double): Promise<Unit> = Promise.resolved(Unit)
 

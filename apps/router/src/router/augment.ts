@@ -406,3 +406,73 @@ declare module "@tanstack/router-core" {
   }
 }
 // links — end
+
+// notifications-routing — begin
+declare module "@tanstack/router-core" {
+  export interface FilebaseRouteOptionsInterface<
+    TRegister,
+    TParentRoute extends AnyRoute = AnyRoute,
+    TId extends string = string,
+    TPath extends string = string,
+    TSearchValidator = undefined,
+    TParams = {},
+    TLoaderDeps extends Record<string, any> = {},
+    TLoaderFn = undefined,
+    TRouterContext = {},
+    TRouteContextFn = AnyContext,
+    TBeforeLoadFn = AnyContext,
+    TRemountDepsFn = AnyContext,
+    TSSR = unknown,
+    TServerMiddlewares = unknown,
+    THandlers = undefined,
+  > {
+    /**
+     * How notifications meet this route. `foreground({ data, params })` decides how a notification
+     * arriving while this route is on screen shows: `'banner'`, `'toast'` or `'none'`. `onAction` hears
+     * action buttons and replies on notifications whose URL opens this route. The nearest route
+     * that sets one wins, and `__root`'s is the default; without any, foreground notifications
+     * show as banners.
+     */
+    notification?: import("../notifications/routing").NotificationRouteOptions<
+      ResolveAllParamsFromParent<TParentRoute, TParams>
+    >;
+  }
+}
+// notifications-routing — end
+
+// notifications-routing — begin
+declare module "@tanstack/router-core" {
+  export interface RootRouteOptionsExtensions {
+    /**
+     * The app's toast defaults: position, look, duration, `maxVisible` and named `variants`, or a
+     * function of `{ theme }` that runs again for each toast, so light and dark both fit.
+     */
+    toast?: import("../ui/toast/resolve").ToastRootOption;
+  }
+  export interface FilebaseRouteOptionsInterface<
+    TRegister,
+    TParentRoute extends AnyRoute = AnyRoute,
+    TId extends string = string,
+    TPath extends string = string,
+    TSearchValidator = undefined,
+    TParams = {},
+    TLoaderDeps extends Record<string, any> = {},
+    TLoaderFn = undefined,
+    TRouterContext = {},
+    TRouteContextFn = AnyContext,
+    TBeforeLoadFn = AnyContext,
+    TRemountDepsFn = AnyContext,
+    TSSR = unknown,
+    TServerMiddlewares = unknown,
+    THandlers = undefined,
+  > {
+    /**
+     * On `__root`, the app's toast defaults. On any other route, overrides of them while it, or a
+     * child, is on screen; the nearest route's override wins.
+     */
+    toast?: TId extends "__root__"
+      ? import("../ui/toast/resolve").ToastRootOption
+      : import("../ui/toast/resolve").ToastRouteOption;
+  }
+}
+// notifications-routing — end

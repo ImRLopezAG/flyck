@@ -8,6 +8,9 @@ enum IncomingSource: String {
   case link
   case shortcut
   case handoff
+  // notifications-routing — begin
+  case notification
+  // notifications-routing — end
 }
 
 /// Keeps the URLs `NitroRouterSceneDelegate` forwards, with their sources: each window's launch
@@ -44,7 +47,12 @@ final class IncomingUrlStore {
     let incoming = IncomingUrl(url: url, source: source.rawValue, windowId: windowId)
     let window = windowId ?? Self.anyWindow
     lock.lock()
-    if !launchTaken.contains(window) && launchUrls[window] == nil {
+    // notifications-routing — begin
+    // A URL for any window, such as a notification tap, is a launch URL only until some window's
+    // router has asked; one that arrives later must reach a listener instead.
+    let launching = windowId == nil ? launchTaken.isEmpty : !launchTaken.contains(window)
+    // notifications-routing — end
+    if launching && launchUrls[window] == nil {
       launchUrls[window] = incoming
       lock.unlock()
       return

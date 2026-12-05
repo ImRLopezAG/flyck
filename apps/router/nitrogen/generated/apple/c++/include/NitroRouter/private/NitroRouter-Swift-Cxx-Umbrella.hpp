@@ -102,6 +102,8 @@
 #include <NitroRouter/private/PushTokenSubscription-Swift.hpp>
 #include <NitroRouter/private/NativeNotificationAction-Swift.hpp>
 #include <NitroRouter/private/NativeNotificationRequest-Swift.hpp>
+#include <NitroRouter/private/NativeForegroundNotification-Swift.hpp>
+#include <NitroRouter/private/NativeNotificationResponse-Swift.hpp>
 #include <NitroRouter/private/HybridRouterActivitySpec_cxx-Swift.hpp>
 #include <NitroRouter/private/AppShortcut-Swift.hpp>
 #include <NitroRouter/private/UserActivityOptions-Swift.hpp>
@@ -112,6 +114,10 @@
 #include <NitroRouter/private/HybridShareSpec_cxx-Swift.hpp>
 #include <NitroRouter/private/NativeShareResult-Swift.hpp>
 #include <NitroRouter/private/NativeShareRequest-Swift.hpp>
+#include <NitroRouter/private/HybridToastOverlaySpec_cxx-Swift.hpp>
+#include <NitroRouter/private/SnackbarHandle-Swift.hpp>
+#include <NitroUIRenderer/private/HybridViewControllerSpec_cxx-Swift.hpp>
+#include <NitroRouter/private/SnackbarRequest-Swift.hpp>
 #include <NitroRouter/private/HybridTransfersSpec_cxx-Swift.hpp>
 #include <NitroRouter/private/TransferKind-Swift.hpp>
 #include <NitroRouter/private/TransferRequest-Swift.hpp>

@@ -314,6 +314,9 @@ export function createRootRoute<
   const TServerMiddlewares = unknown,
   THandlers = undefined,
   const TAuth extends AnyAuth | undefined = undefined, // followups
+  // notifications-routing — begin
+  TToast extends import("../ui/toast/resolve").ToastRootOption = import("../ui/toast/resolve").ToastRootOption,
+  // notifications-routing — end
 >(
   options?: RootRouteOptions<
     TRegister,
@@ -326,22 +329,29 @@ export function createRootRoute<
     TSSR,
     TServerMiddlewares,
     THandlers
-  > & { auth?: TAuth }, // followups
+  > & { auth?: TAuth } & // followups
+    // notifications-routing — begin
+    { toast?: TToast },
+  // notifications-routing — end
 ): RootRoute<
-  TRegister,
-  TSearchValidator,
-  TRouterContext,
-  TRouteContextFn,
-  TBeforeLoadFn,
-  TLoaderDeps,
-  TLoaderFn,
-  unknown,
-  unknown,
-  TSSR,
-  TServerMiddlewares,
-  THandlers
-> &
-  RootAuthCarrier<TAuth> {
+    TRegister,
+    TSearchValidator,
+    TRouterContext,
+    TRouteContextFn,
+    TBeforeLoadFn,
+    TLoaderDeps,
+    TLoaderFn,
+    unknown,
+    unknown,
+    TSSR,
+    TServerMiddlewares,
+    THandlers
+  > &
+  RootAuthCarrier<TAuth> &
+  // notifications-routing — begin
+  // Type only: the generated route tree registers `toast.variant`'s names and props from it.
+  { readonly "~toast"?: TToast } {
+  // notifications-routing — end
   return new RootRoute<
     TRegister,
     TSearchValidator,
@@ -355,7 +365,7 @@ export function createRootRoute<
     TSSR,
     TServerMiddlewares,
     THandlers
-  >(options);
+  >(options) as never;
 }
 
 /** A root route whose router `context` must satisfy `TRouterContext`. */
@@ -370,6 +380,9 @@ export function createRootRouteWithContext<TRouterContext extends {}>() {
     TSSR = unknown,
     TServerMiddlewares = unknown,
     const TAuth extends AnyAuth | undefined = undefined, // followups
+    // notifications-routing — begin
+    TToast extends import("../ui/toast/resolve").ToastRootOption = import("../ui/toast/resolve").ToastRootOption,
+    // notifications-routing — end
   >(
     options?: RootRouteOptions<
       TRegister,
@@ -381,7 +394,7 @@ export function createRootRouteWithContext<TRouterContext extends {}>() {
       TLoaderFn,
       TSSR,
       TServerMiddlewares
-    > & { auth?: TAuth }, // followups
+    > & { auth?: TAuth } & { toast?: TToast },
   ) =>
     createRootRoute<
       TRegister,
@@ -394,6 +407,7 @@ export function createRootRouteWithContext<TRouterContext extends {}>() {
       TSSR,
       TServerMiddlewares,
       undefined,
-      TAuth
+      TAuth,
+      TToast
     >(options);
 }

@@ -1,0 +1,72 @@
+import type { ResolvedToast } from "./resolve";
+
+/** A toast in the queue. */
+export interface QueuedToast {
+  id: string;
+  toast: ResolvedToast;
+}
+
+export interface ToastQueue {
+  /** Adds a toast, shown now when fewer than `maxVisible` are, else after; returns its id. */
+  show(toast: ResolvedToast, maxVisible: number): string;
+  dismiss(id: string): void;
+  /** The toasts on screen, oldest first. */
+  visible(): readonly QueuedToast[];
+  subscribe(listener: () => void): () => void;
+}
+
+/**
+ * The toasts on screen and those waiting. A toast's duration counts from when it shows, and
+ * `onShow` hears each one as it does.
+ */
+export function createToastQueue(options: { onShow?: (entry: QueuedToast) => void } = {}): ToastQueue {
+  let visible: QueuedToast[] = [];
+  const waiting: { entry: QueuedToast; maxVisible: number }[] = [];
+  const timers = new Map<string, ReturnType<typeof setTimeout>>();
+  const listeners = new Set<() => void>();
+  let counter = 0;
+
+  const notify = () => {
+    for (const listener of [...listeners]) listener();
+  };
+
+  const reveal = (entry: QueuedToast) => {
+    visible = [...visible, entry];
+    const { duration } = entry.toast;
+    if (duration !== "infinite")
+      timers.set(
+        entry.id,
+        setTimeout(() => queue.dismiss(entry.id), duration),
+      );
+    options.onShow?.(entry);
+  };
+
+  const queue: ToastQueue = {
+    show(toast, maxVisible) {
+      const entry = { id: `toast-${++counter}`, toast };
+      if (visible.length < Math.max(1, maxVisible)) reveal(entry);
+      else waiting.push({ entry, maxVisible });
+      notify();
+      return entry.id;
+    },
+    dismiss(id) {
+      const waitingIndex = waiting.findIndex(({ entry }) => entry.id === id);
+      if (waitingIndex !== -1) {
+        waiting.splice(waitingIndex, 1);
+        return;
+      }
+      if (!visible.some((entry) => entry.id === id)) return;
+      clearTimeout(timers.get(id));
+      timers.delete(id);
+      visible = visible.filter((entry) => entry.id !== id);
+      while (waiting.length > 0 && visible.length < Math.max(1, waiting[0]!.maxVisible)) reveal(waiting.shift()!.entry);
+      notify();
+    },
+    visible: () => visible,
+    subscribe(listener) {
+      listeners.add(listener);
+      return () => listeners.delete(listener);
+    },
+  };
+  return queue;
+}

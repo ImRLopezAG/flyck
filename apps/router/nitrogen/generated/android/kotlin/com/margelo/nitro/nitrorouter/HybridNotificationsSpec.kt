@@ -56,6 +56,18 @@ abstract class HybridNotificationsSpec: HybridObject() {
   @Keep
   abstract fun setBadge(count: Double): Promise<Unit>
 
+  @DoNotStrip
+  @Keep
+  abstract fun addForegroundListener(listener: Callback<(notification: NativeForegroundNotification) -> Unit>): PushTokenSubscription
+
+  @DoNotStrip
+  @Keep
+  abstract fun presentForeground(requestId: String, presentation: String): Unit
+
+  @DoNotStrip
+  @Keep
+  abstract fun addResponseListener(listener: Callback<(response: NativeNotificationResponse) -> Unit>): PushTokenSubscription
+
   // Default implementation of `HybridObject.toString()`
   override fun toString(): String {
     return "[HybridObject Notifications]"

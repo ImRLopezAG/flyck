@@ -45,6 +45,31 @@ export interface NativeNotificationRequest {
   actions: NativeNotificationAction[];
 }
 
+// notifications-routing — begin
+/** A notification that arrived while the app is in the foreground; JavaScript answers how to show it. */
+export interface NativeForegroundNotification {
+  /** Names this arrival in `presentForeground`. */
+  requestId: string;
+  notificationId: string;
+  title?: string;
+  body?: string;
+  url?: string;
+  /** The payload's custom data as a JSON object. */
+  data: string;
+}
+
+/** The user chose an action button on a notification, or sent a reply. */
+export interface NativeNotificationResponse {
+  notificationId: string;
+  actionId: string;
+  /** The reply text of an action with a text field. */
+  text?: string;
+  url?: string;
+  /** The payload's custom data as a JSON object. */
+  data: string;
+}
+// notifications-routing — end
+
 /** Stops a listener. */
 export interface PushTokenSubscription {
   remove: () => void;
@@ -77,4 +102,15 @@ export declare class Notifications extends HybridObject {
   cancel(id: string): void;
   /** Sets the app icon's badge (iOS). Android launchers count notifications instead. */
   setBadge(count: number): Promise<void>;
+  // notifications-routing — begin
+  /**
+   * Receives notifications that arrive while the app is in the foreground, each to be answered
+   * with `presentForeground`. Without a listener they show as banners.
+   */
+  addForegroundListener(listener: (notification: NativeForegroundNotification) => void): PushTokenSubscription;
+  /** Shows the foreground arrival `requestId` as `banner`, or drops it with `none`. */
+  presentForeground(requestId: string, presentation: string): void;
+  /** Receives action buttons and replies, including ones chosen before the listener was added. */
+  addResponseListener(listener: (response: NativeNotificationResponse) => void): PushTokenSubscription;
+  // notifications-routing — end
 }

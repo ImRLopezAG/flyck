@@ -37,6 +37,11 @@ import { registerI18n } from "../i18n/runtime/locale";
 import { tasks } from "virtual:nitro-router/tasks";
 import { registerTasks } from "../tasks/registry";
 // tasks — end
+// notifications-routing — begin
+import { createNativeNotificationEvents } from "../notifications/native";
+import { setNotificationEvents } from "../notifications/routing";
+import { mountToastOverlay } from "../ui/toast/overlay";
+// notifications-routing — end
 
 startupMark("bundleLoad");
 // followups: before the launch URL is read, so a callback from a killed sign-in never routes.
@@ -45,6 +50,12 @@ const nativeLinking = createNativeLinking();
 // Installed before the app's router is created, so a cold start can wait for its launch URL.
 setIncomingUrlSource(nativeLinking?.source, prefixes);
 setSourceToken(nativeLinking?.installToken());
+// notifications-routing — begin
+// Before the router, which answers foreground notifications and hands actions to routes.
+setNotificationEvents(createNativeNotificationEvents());
+// Toasts render in their own windows, created when the first one shows.
+mountToastOverlay({ reduceMotion: () => nativeLinking?.isReduceMotionEnabled() ?? false });
+// notifications-routing — end
 const nativeAppState = createNativeAppState();
 setWindowOpener(nativeAppState === undefined ? undefined : (href) => nativeAppState.openWindow(href));
 setNavigationStateStore(createNativeNavigationState());

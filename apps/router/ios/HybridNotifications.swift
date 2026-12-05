@@ -139,6 +139,34 @@ final class HybridNotifications: HybridNotificationsSpec {
     .async { try await UNUserNotificationCenter.current().setBadgeCount(Int(count)) }
   }
 
+  // notifications-routing — begin
+  func addForegroundListener(listener: any Callback<(NativeForegroundNotification), Void>) throws -> PushTokenSubscription {
+    let id = ForegroundNotifications.shared.add { notification in
+      do {
+        try listener.callSync(notification)
+      } catch {
+        UIErrorHandler.report(error)
+      }
+    }
+    return PushTokenSubscription(remove: .native { ForegroundNotifications.shared.remove(id) })
+  }
+
+  func presentForeground(requestId: String, presentation: String) throws {
+    ForegroundNotifications.shared.answer(requestId, presentation: presentation)
+  }
+
+  func addResponseListener(listener: any Callback<(NativeNotificationResponse), Void>) throws -> PushTokenSubscription {
+    let id = NotificationResponses.shared.add { response in
+      do {
+        try listener.callSync(response)
+      } catch {
+        UIErrorHandler.report(error)
+      }
+    }
+    return PushTokenSubscription(remove: .native { NotificationResponses.shared.remove(id) })
+  }
+  // notifications-routing — end
+
   private static func trigger(of request: NativeNotificationRequest) throws -> UNNotificationTrigger? {
     if let seconds = request.seconds {
       return UNTimeIntervalNotificationTrigger(timeInterval: max(seconds, 1), repeats: false)
@@ -164,10 +192,11 @@ final class HybridNotifications: HybridNotificationsSpec {
       + actions.map { "\($0.id):\($0.textInput ? "input" : "button")" }.joined(separator: ",")
     let buttons: [UNNotificationAction] = actions.map { action in
       if action.textInput {
+        // Opens the app, as on Android, so the reply reaches the router's `onAction`.
         return UNTextInputNotificationAction(
           identifier: action.id,
           title: action.title,
-          options: [],
+          options: [.foreground],
           textInputButtonTitle: action.buttonTitle ?? "Send",
           textInputPlaceholder: action.placeholder ?? ""
         )

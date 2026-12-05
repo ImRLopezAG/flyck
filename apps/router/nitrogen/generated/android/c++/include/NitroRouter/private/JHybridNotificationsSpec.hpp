@@ -24,6 +24,10 @@
 #include <NitroModules/JSIConverter+JString.hpp>
 #include <NitroModules/JNIConverter+Primitives.hpp>
 #include <NitroModules/JSIConverter+JNIPrimitives.hpp>
+#include <NitroRouter/private/JCallback_void_NativeForegroundNotification.hpp>
+#include <NitroRouter/private/JNativeForegroundNotification.hpp>
+#include <NitroRouter/private/JCallback_void_NativeNotificationResponse.hpp>
+#include <NitroRouter/private/JNativeNotificationResponse.hpp>
 #include <NitroRouter/private/JHybridNotificationsSpec.hpp>
 #include <memory>
 #include <NitroModules/JNIConverter+HybridObject.hpp>
@@ -84,6 +88,9 @@ namespace margelo::nitro::nitrorouter {
     jni::local_ref<JTypedPromise<void>> schedule(const jni::local_ref<JNativeNotificationRequest>& request);
     void cancel(const jni::local_ref<jni::JString>& id);
     jni::local_ref<JTypedPromise<void>> setBadge(jdouble count);
+    jni::local_ref<JPushTokenSubscription> addForegroundListener(const jni::local_ref<JCallback<margelo::nitro::nitrorouter::JCallback_void_NativeForegroundNotification::JavaPart>>& listener);
+    void presentForeground(const jni::local_ref<jni::JString>& requestId, const jni::local_ref<jni::JString>& presentation);
+    jni::local_ref<JPushTokenSubscription> addResponseListener(const jni::local_ref<JCallback<margelo::nitro::nitrorouter::JCallback_void_NativeNotificationResponse::JavaPart>>& listener);
 
   public:
     // Constructor and static members

@@ -29,6 +29,11 @@ object NitroRouterPush {
   }
 
   fun receiveMessage(context: Context, data: Map<String, String>, title: String?, body: String?) {
+    // notifications-routing — begin
+    // FCM hands a notification message to the app only while it is in the foreground; it shows
+    // as the app decides, like a local one.
+    if (title != null) LocalNotifications.showPush(context, title, body, data["url"], notificationData(data))
+    // notifications-routing — end
     messageHandler?.invoke(data, title, body)
   }
 

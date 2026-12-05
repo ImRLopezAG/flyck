@@ -231,7 +231,7 @@ const PACKAGE = /^[A-Za-z][A-Za-z0-9_]*(\.[A-Za-z][A-Za-z0-9_]*)+$/;
 const FINGERPRINT = /^([0-9A-F]{2}:){31}[0-9A-F]{2}$/;
 
 /** The app's bundle id and team from the Xcode project: the shortest bundle id is the app's, not an extension's. */
-function iosIdentity(root: string): { bundleId?: string; teamId?: string } {
+export function iosIdentity(root: string): { bundleId?: string; teamId?: string } {
   const ios = join(root, "ios");
   const project = existsSync(ios) ? readdirSync(ios).find((entry) => entry.endsWith(".xcodeproj")) : undefined;
   const file = project === undefined ? undefined : join(ios, project, "project.pbxproj");

@@ -34,6 +34,9 @@ internal object LocalNotifications {
   const val URL_EXTRA = "url"
   const val ACTION_EXTRA = "actionId"
   const val REPLY_KEY = "reply"
+  // notifications-routing — begin
+  const val DATA_EXTRA = "data"
+  // notifications-routing — end
 
   private fun preferences(context: Context) =
     context.applicationContext.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE)
@@ -98,13 +101,33 @@ internal object LocalNotifications {
   fun deliver(context: Context, id: String) {
     val text = preferences(context).getString(id, null) ?: return
     val request = JSONObject(text)
-    post(context, id, request)
+    // notifications-routing — begin
+    present(context, id, request)
+    // notifications-routing — end
     if (request.has("dailyHour")) {
       setAlarm(context, id, nextTime(request)!!)
     } else {
       preferences(context).edit().remove(id).apply()
     }
   }
+
+  // notifications-routing — begin
+  /** Posts a notification now, as a push arriving: in the foreground, the app decides how it shows. */
+  fun showPush(context: Context, title: String, body: String?, url: String?, data: String) {
+    val request = JSONObject().put("title", title).put("data", data)
+    body?.let { request.put("body", it) }
+    url?.let { request.put("url", it) }
+    present(context, "nitro-router-push-${System.currentTimeMillis()}", request)
+  }
+
+  private fun present(context: Context, id: String, request: JSONObject) {
+    val url = request.optString("url").ifEmpty { null }
+    val data = request.optString("data").ifEmpty { "{}" }
+    ForegroundNotifications.present(id, request.getString("title"), request.optString("body").ifEmpty { null }, url, data) {
+      post(context, id, request)
+    }
+  }
+  // notifications-routing — end
 
   private fun post(context: Context, id: String, request: JSONObject) {
     if (Build.VERSION.SDK_INT >= 33 &&
@@ -121,7 +144,7 @@ internal object LocalNotifications {
         .setSmallIcon(context.applicationInfo.icon.takeIf { it != 0 } ?: android.R.drawable.ic_dialog_info)
         .setContentTitle(request.getString("title"))
         .setAutoCancel(true)
-        .setContentIntent(openIntent(context, id, url, null, mutable = false))
+        .setContentIntent(openIntent(context, id, url, null, mutable = false, data = request.optString("data")))
     request.optString("body").ifEmpty { null }?.let { builder.setContentText(it) }
     if (request.has("badge")) builder.setNumber(request.getInt("badge"))
     val actions = request.optJSONArray("actions") ?: JSONArray()
@@ -129,7 +152,7 @@ internal object LocalNotifications {
       val action = actions.getJSONObject(index)
       val actionId = action.getString("id")
       val textInput = action.optBoolean("textInput")
-      val pending = openIntent(context, id, url, actionId, mutable = textInput)
+      val pending = openIntent(context, id, url, actionId, mutable = textInput, data = request.optString("data"))
       val button = NotificationCompat.Action.Builder(0, action.getString("title"), pending)
       if (textInput) {
         button.addRemoteInput(RemoteInput.Builder(REPLY_KEY).setLabel(action.optString("placeholder")).build())
@@ -140,7 +163,14 @@ internal object LocalNotifications {
   }
 
   /** Opens the app's launcher activity with the notification's id, URL and chosen action. */
-  private fun openIntent(context: Context, id: String, url: String?, actionId: String?, mutable: Boolean): PendingIntent {
+  private fun openIntent(
+    context: Context,
+    id: String,
+    url: String?,
+    actionId: String?,
+    mutable: Boolean,
+    data: String = "",
+  ): PendingIntent {
     val launch = context.packageManager.getLaunchIntentForPackage(context.packageName)?.component
     val intent =
       Intent(OPEN_ACTION)
@@ -150,6 +180,11 @@ internal object LocalNotifications {
         .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP)
     if (url != null) intent.putExtra(URL_EXTRA, url)
     if (actionId != null) intent.putExtra(ACTION_EXTRA, actionId)
+    // notifications-routing — begin
+    if (data.isNotEmpty()) intent.putExtra(DATA_EXTRA, data)
+    // The activity is exported; the install's secret shows the intent came from this app.
+    intent.putExtra(NitroRouterActivity.TOKEN_EXTRA, InstallToken.value(context))
+    // notifications-routing — end
     // A reply action's text is added to the intent, so it must stay mutable; it names its component.
     val flags = PendingIntent.FLAG_UPDATE_CURRENT or (if (mutable) PendingIntent.FLAG_MUTABLE else PendingIntent.FLAG_IMMUTABLE)
     return PendingIntent.getActivity(context, 0, intent, flags)

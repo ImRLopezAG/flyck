@@ -64,3 +64,35 @@ export function useColorScheme() {
 export function processColor(color: number | string) {
   return color;
 }
+
+// notifications-routing — begin
+/** A pan recognizer; tests set `state` and `translation` and call `onPan` by hand. */
+export class PanGestureRecognizer {
+  state = 0;
+  onPan: ((recognizer: PanGestureRecognizer) => void) | undefined;
+  translationValue = { x: 0, y: 0 };
+  translation() {
+    return this.translationValue;
+  }
+}
+
+export enum GestureRecognizerState {
+  Possible,
+  Began,
+  Changed,
+  Ended,
+  Cancelled,
+  Failed,
+}
+
+export enum AnimationCurve {
+  Linear,
+  EaseIn,
+  EaseOut,
+  EaseInOut,
+}
+
+export function useSafeAreaInsets() {
+  return { top: 0, right: 0, bottom: 0, left: 0 };
+}
+// notifications-routing — end

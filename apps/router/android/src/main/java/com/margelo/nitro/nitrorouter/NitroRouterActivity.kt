@@ -89,8 +89,43 @@ open class NitroRouterActivity : NitroActivity() {
         }
       }
       WINDOW_ACTION -> if (fromThisApp(intent)) IncomingUrlStore.receive(windowId, intent.getStringExtra(HREF_EXTRA) ?: return)
+      // notifications-routing — begin
+      LocalNotifications.OPEN_ACTION -> if (fromThisApp(intent)) forwardNotification(intent)
+      Intent.ACTION_MAIN -> forwardPushTap(intent)
+      // notifications-routing — end
     }
   }
+
+  // notifications-routing — begin
+  /** A tap on one of this app's notifications opens its URL; an action button or reply goes to `onAction`. */
+  private fun forwardNotification(intent: Intent) {
+    val id = intent.getStringExtra(LocalNotifications.ID_EXTRA) ?: return
+    val url = intent.getStringExtra(LocalNotifications.URL_EXTRA)
+    val actionId = intent.getStringExtra(LocalNotifications.ACTION_EXTRA)
+    if (actionId == null) {
+      if (url != null) IncomingUrlStore.receive(windowId, url, IncomingSource.NOTIFICATION)
+      return
+    }
+    val text =
+      androidx.core.app.RemoteInput.getResultsFromIntent(intent)?.getCharSequence(LocalNotifications.REPLY_KEY)?.toString()
+    // An action leaves its notification up; a reply's would show a spinner until it is replaced.
+    androidx.core.app.NotificationManagerCompat.from(this).cancel(id, 0)
+    val data = intent.getStringExtra(LocalNotifications.DATA_EXTRA) ?: "{}"
+    NotificationResponses.receive(NativeNotificationResponse(id, actionId, text, url, data))
+  }
+
+  /**
+   * A tap on a push the system showed while the app was in the background starts the launcher
+   * activity with the message's data as extras. Any app can start it that way, so only a full URL
+   * opens, which the routes' `linking` policy then checks like any outside deep link.
+   */
+  private fun forwardPushTap(intent: Intent) {
+    if (intent.getStringExtra("google.message_id") == null) return
+    val url = intent.getStringExtra("url") ?: return
+    if (android.net.Uri.parse(url).scheme.isNullOrEmpty()) return
+    IncomingUrlStore.receive(windowId, url, IncomingSource.NOTIFICATION)
+  }
+  // notifications-routing — end
 
   /**
    * The activity is exported, so any app can send it these actions. Intents this app built,

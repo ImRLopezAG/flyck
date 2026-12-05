@@ -50,6 +50,8 @@
 #include <NitroRouter/private/JCallback_void_NetworkInfo.hpp>
 #include <NitroRouter/private/JHybridNotificationsSpec.hpp>
 #include <NitroRouter/private/JCallback_void_PushToken.hpp>
+#include <NitroRouter/private/JCallback_void_NativeForegroundNotification.hpp>
+#include <NitroRouter/private/JCallback_void_NativeNotificationResponse.hpp>
 #include <NitroRouter/private/JHybridRouterActivitySpec.hpp>
 #include <NitroRouter/private/JHybridRouterLocaleSpec.hpp>
 #include <NitroRouter/private/JHybridRouterTelemetrySpec.hpp>
@@ -57,6 +59,7 @@
 #include <NitroRouter/private/JHybridRouterThemeSpec.hpp>
 #include <NitroRouter/private/JHybridSecureRandomSpec.hpp>
 #include <NitroRouter/private/JHybridShareSpec.hpp>
+#include <NitroRouter/private/JHybridToastOverlaySpec.hpp>
 #include <NitroRouter/private/JHybridTransfersSpec.hpp>
 #include <NitroRouter/private/JCallback_void_TransferResult.hpp>
 
@@ -105,6 +108,8 @@ namespace margelo::nitro::nitrorouter {
     margelo::nitro::nitrorouter::JCallback_void_NetworkInfo::registerNatives();
     margelo::nitro::nitrorouter::JHybridNotificationsSpec::CxxPart::registerNatives();
     margelo::nitro::nitrorouter::JCallback_void_PushToken::registerNatives();
+    margelo::nitro::nitrorouter::JCallback_void_NativeForegroundNotification::registerNatives();
+    margelo::nitro::nitrorouter::JCallback_void_NativeNotificationResponse::registerNatives();
     margelo::nitro::nitrorouter::JHybridRouterActivitySpec::CxxPart::registerNatives();
     margelo::nitro::nitrorouter::JHybridRouterLocaleSpec::CxxPart::registerNatives();
     margelo::nitro::nitrorouter::JHybridRouterTelemetrySpec::CxxPart::registerNatives();
@@ -112,6 +117,7 @@ namespace margelo::nitro::nitrorouter {
     margelo::nitro::nitrorouter::JHybridRouterThemeSpec::CxxPart::registerNatives();
     margelo::nitro::nitrorouter::JHybridSecureRandomSpec::CxxPart::registerNatives();
     margelo::nitro::nitrorouter::JHybridShareSpec::CxxPart::registerNatives();
+    margelo::nitro::nitrorouter::JHybridToastOverlaySpec::CxxPart::registerNatives();
     margelo::nitro::nitrorouter::JHybridTransfersSpec::CxxPart::registerNatives();
     margelo::nitro::nitrorouter::JCallback_void_TransferResult::registerNatives();
 
@@ -155,6 +161,7 @@ namespace margelo::nitro::nitrorouter {
     HybridClassRegistry::registerHybridClass("nitrorouter.RouterTheme", JHybridRouterThemeSpec::Class::get());
     HybridClassRegistry::registerHybridClass("nitrorouter.SecureRandom", JHybridSecureRandomSpec::Class::get());
     HybridClassRegistry::registerHybridClass("nitrorouter.Share", JHybridShareSpec::Class::get());
+    HybridClassRegistry::registerHybridClass("nitrorouter.ToastOverlay", JHybridToastOverlaySpec::Class::get());
     HybridClassRegistry::registerHybridClass("nitrorouter.Transfers", JHybridTransfersSpec::Class::get());
   }
 }
