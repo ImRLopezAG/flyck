@@ -1,6 +1,7 @@
 import { describe, expect, it, waitFor } from "nitro-ui-harness";
 import { Appearance } from "nitro-ui-renderer";
-import { renderRouter, withTheme } from "nitro-router/testing";
+import { renderRouter, withI18n, withTheme } from "nitro-router/testing";
+import i18n from "virtual:nitro-router/i18n/config";
 import { routeTree } from "../src/routeTree.gen";
 import theme from "../src/theme";
 import {
@@ -15,6 +16,9 @@ import {
 // The settings example against the real platform: the preferences collection lives in native
 // storage, a change applies at once, and every screen renders in step with the native stacks.
 // Colours and translated text on screen are checked from the device scenarios in the README.
+
+// The app entry registers i18n from app.json; a test registers it itself.
+withI18n(i18n);
 
 async function reset() {
   await savePreferences({ ...DEFAULT_PREFERENCES });
