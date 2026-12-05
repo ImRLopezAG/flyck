@@ -149,6 +149,112 @@ describe("flag store", () => {
   });
 });
 
+describe("flag store identity", () => {
+  /** An adapter whose requests the test settles one by one, per user. */
+  function deferred() {
+    const pending: { userId: string | undefined; resolve: (snapshot: FlagSnapshot) => void }[] = [];
+    const adapter: FlagsAdapter = {
+      name: "test",
+      fetch: ({ userId }) => new Promise<FlagSnapshot>((resolve) => pending.push({ userId, resolve })),
+    };
+    return { adapter, pending };
+  }
+  function build(initial?: FlagSnapshot) {
+    const { adapter, pending } = deferred();
+    const storage = memory(initial);
+    const state = { user: "A" as string | undefined };
+    const store = createFlagStore({ adapter, storage, declaration: () => declaration, userId: () => state.user });
+    return { store, storage, pending, state };
+  }
+
+  it("starts a request for the new user while the previous user's is still pending, and ignores the old answer", async () => {
+    const { store, storage, pending, state } = build();
+    const first = store.refresh();
+    state.user = "B";
+    const second = store.refresh();
+    expect(pending.map((request) => request.userId)).toEqual(["A", "B"]);
+    pending[0]!.resolve({ "new-editor": true });
+    await first;
+    expect(store.get("new-editor")).toBe(false);
+    expect(storage.saved()).toBeUndefined();
+    pending[1]!.resolve({ checkout: "green" });
+    await second;
+    expect(store.variant("checkout")).toBe("green");
+    expect(store.get("new-editor")).toBe(false);
+    expect(storage.saved()).toEqual({ checkout: "green" });
+  });
+
+  it("keeps sharing one request for the same user", async () => {
+    const { store, pending } = build();
+    const first = store.refresh();
+    const second = store.refresh();
+    expect(pending).toHaveLength(1);
+    pending[0]!.resolve({});
+    await Promise.all([first, second]);
+  });
+
+  it("drops an answer that arrives after sign-out and does not show the previous user's values", async () => {
+    const { store, storage, pending, state } = build({ "new-editor": true });
+    const first = store.refresh();
+    state.user = undefined;
+    const second = store.refresh();
+    expect(store.get("new-editor")).toBe(false);
+    pending[0]!.resolve({ "new-editor": true, checkout: "green" });
+    await first;
+    expect(store.get("new-editor")).toBe(false);
+    expect(store.variant("checkout")).toBeUndefined();
+    pending[1]!.resolve({});
+    await second;
+    expect(storage.saved()).toEqual({});
+  });
+
+  it("a user never reads the previous user's cached values, nor their pinned variant", async () => {
+    const { store, pending, state } = build({ checkout: "green", "new-editor": true });
+    expect(store.variant("checkout")).toBe("green");
+    state.user = "B";
+    const refreshed = store.refresh();
+    expect(store.get("new-editor")).toBe(false);
+    expect(store.variant("checkout")).toBeUndefined();
+    pending[0]!.resolve({ checkout: "control" });
+    await refreshed;
+    expect(store.variant("checkout")).toBe("control");
+  });
+
+  it("settles on the last identity after several changes in a row, whatever order answers come in", async () => {
+    const { store, storage, pending, state } = build();
+    const all: Promise<void>[] = [store.refresh()];
+    for (const user of ["B", undefined, "C"]) {
+      state.user = user;
+      all.push(store.refresh());
+    }
+    expect(pending.map((request) => request.userId)).toEqual(["A", "B", undefined, "C"]);
+    pending[3]!.resolve({ checkout: "green" });
+    pending[1]!.resolve({ checkout: "control" });
+    pending[0]!.resolve({ "new-editor": true });
+    pending[2]!.resolve({ "new-editor": true });
+    await Promise.all(all);
+    expect(store.variant("checkout")).toBe("green");
+    expect(store.get("new-editor")).toBe(false);
+    expect(storage.saved()).toEqual({ checkout: "green" });
+  });
+
+  it("does not reuse a cache saved for another user at the next start", async () => {
+    const { store, storage, pending } = build();
+    const refreshed = store.refresh();
+    pending[0]!.resolve({ "new-editor": true });
+    await refreshed;
+    const nextStart = createFlagStore({
+      adapter: deferred().adapter,
+      storage,
+      declaration: () => declaration,
+      userId: () => "B",
+    });
+    expect(nextStart.get("new-editor")).toBe(true);
+    void nextStart.refresh();
+    expect(nextStart.get("new-editor")).toBe(false);
+  });
+});
+
 describe("adapters", () => {
   const response = (body: unknown, ok = true) => ({ ok, status: ok ? 200 : 503, json: async () => body });
 
