@@ -6,6 +6,10 @@ import { NativeProbeContext, type NativeProbe } from "../native/OutletStack";
 import type { NativeState } from "../native/reconciler";
 import { createRouter, type AnyNitroRouter } from "../router/createRouter";
 import type { OpenUrlOptions, RouterLinkingOptions } from "../linking/linking";
+// notifications-routing — begin
+import { incomingUrlSource, pluginPrefixes, setIncomingUrlSource } from "../linking/linking";
+import { handleNotificationAction } from "../notifications/routing";
+// notifications-routing — end
 import { reportAppState, type AppState } from "../state/appState";
 // offline — begin
 import { reportNetwork, type NetworkState } from "../state/network";
@@ -126,20 +130,29 @@ async function launch(
   options: RenderRouterOptions,
   system: ReturnType<typeof systemStore>,
   firstLaunch: boolean,
+  // notifications-routing — begin
+  launchTap?: string,
+  // notifications-routing — end
 ): Promise<RenderedRouter> {
   if (options.restoreState !== undefined) setNavigationStateStore(system.store);
   const probe: NativeProbe = {};
   let router: AnyNitroRouter | undefined;
   const getRouter = () =>
-    (router = createRouter({
-      routeTree: options.routeTree,
-      context: options.context,
-      navigationFixes: options.navigationFixes,
-      linking: options.linking,
-      restoreState: options.restoreState,
-      // A relaunch starts at `initialUrl` as its initial route, beneath any restored screens.
-      ...(firstLaunch || options.initialUrl === undefined ? {} : { initialHref: options.initialUrl }),
-    } as never) as AnyNitroRouter);
+    // notifications-routing — begin
+    withLaunchTap(
+      launchTap,
+      () =>
+        // notifications-routing — end
+        (router = createRouter({
+          routeTree: options.routeTree,
+          context: options.context,
+          navigationFixes: options.navigationFixes,
+          linking: options.linking,
+          restoreState: options.restoreState,
+          // A relaunch starts at `initialUrl` as its initial route, beneath any restored screens.
+          ...(firstLaunch || options.initialUrl === undefined ? {} : { initialHref: options.initialUrl }),
+        } as never) as AnyNitroRouter),
+    );
   await render(
     <NativeProbeContext.Provider value={probe}>
       <Root getRouter={getRouter} />
@@ -176,7 +189,10 @@ async function launch(
   };
 
   await mounted.launched;
-  if (firstLaunch && options.initialUrl !== undefined) {
+  // notifications-routing — begin
+  if (launchTap !== undefined) await settle();
+  // notifications-routing — end
+  if (firstLaunch && launchTap === undefined && options.initialUrl !== undefined) {
     await mounted.navigate({ to: options.initialUrl } as never);
     await settle();
   }
@@ -233,3 +249,73 @@ export function simulateDeepLink(app: RenderedRouter, url: string): Promise<bool
   return app.openUrl(url, { source: "deepLink" });
 }
 // links — end
+
+// notifications-routing — begin
+/** Creates the router with a native launch URL that a notification tap supplied, as a cold start would. */
+function withLaunchTap<T>(url: string | undefined, create: () => T): T {
+  if (url === undefined) return create();
+  const previous = incomingUrlSource();
+  const prefixes = pluginPrefixes();
+  let launchUrl: { url: string; source: string } | undefined = { url, source: "notification" };
+  setIncomingUrlSource(
+    {
+      takeInitialUrl: () => {
+        const taken = launchUrl;
+        launchUrl = undefined;
+        return taken;
+      },
+      subscribe: () => () => {},
+    },
+    prefixes,
+  );
+  try {
+    return create();
+  } finally {
+    setIncomingUrlSource(previous, prefixes);
+  }
+}
+
+/** An action button or reply on the tapped notification. */
+export interface SimulatedNotificationAction {
+  /** The action's id. */
+  action: string;
+  /** The reply text, for an action with `textInput`. */
+  text?: string;
+  data?: Record<string, unknown>;
+  notificationId?: string;
+}
+
+/**
+ * Taps a notification whose payload `url` is `url`, as the native side delivers it: it reaches
+ * `router.openUrl` with `source: 'notification'`, so the linking prefixes, rewrites, middleware
+ * and stack building apply, and the call waits until router and native agree. With `action`, the
+ * user chose an action button or sent a reply instead, which goes to the target route's
+ * `notification.onAction`. Resolves to whether the tap opened the URL.
+ *
+ * Given render options instead of a rendered app, the tap launches the app (a cold start): the
+ * URL is the native launch URL, the first screen is its target or wherever middleware sends it,
+ * and the launched app is returned.
+ */
+export function simulateNotificationTap(
+  app: RenderedRouter,
+  url: string,
+  action?: SimulatedNotificationAction,
+): Promise<boolean>;
+export function simulateNotificationTap(options: RenderRouterOptions, url: string): Promise<RenderedRouter>;
+export async function simulateNotificationTap(
+  target: RenderedRouter | RenderRouterOptions,
+  url: string,
+  action?: SimulatedNotificationAction,
+): Promise<boolean | RenderedRouter> {
+  if (!("router" in target)) return launch(target, systemStore(), true, url);
+  if (action === undefined) return target.openUrl(url, { source: "notification" });
+  await handleNotificationAction(target.router as never, {
+    notificationId: action.notificationId ?? "simulated",
+    actionId: action.action,
+    ...(action.text === undefined ? {} : { text: action.text }),
+    url,
+    data: action.data ?? {},
+  });
+  return false;
+}
+// notifications-routing — end

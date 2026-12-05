@@ -63,6 +63,27 @@ describe("devtools server", () => {
     server.kill();
   });
 
+  // notifications-routing — begin
+  it("sends a test push only for a well-formed request from the panel's own origin", async () => {
+    const post = (body: string, origin?: string) =>
+      fetch(`${base}/push`, {
+        method: "POST",
+        headers: { "content-type": "application/json", ...(origin === undefined ? {} : { origin }) },
+        body,
+      });
+    const push = JSON.stringify({ platform: "ios", title: "Hi", url: "myapp://notes/42" });
+    expect((await post(push)).status).toBe(403);
+    expect((await post(push, "https://evil.example")).status).toBe(403);
+    const origin = `http://127.0.0.1:${port}`;
+    expect((await post("not json", origin)).status).toBe(400);
+    expect((await post(JSON.stringify({ platform: "web", title: "Hi" }), origin)).status).toBe(400);
+    // The fixture runs in a folder without an Xcode project, so nothing is sent.
+    const response = await post(push, origin);
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({ ok: false, message: expect.stringContaining("bundle id") });
+  });
+  // notifications-routing — end
+
   it("serves the panel page and its script", async () => {
     const page = await fetch(base);
     expect(page.status).toBe(200);

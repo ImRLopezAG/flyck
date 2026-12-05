@@ -18,6 +18,9 @@ const PERMISSION = "android.permission.POST_NOTIFICATIONS";
 const RECEIVER = "com.margelo.nitro.nitrorouter.NotificationAlarmReceiver";
 /** Restores scheduled notifications after a reboot or an app update, which clear every alarm. */
 const BOOT_RECEIVER = "com.margelo.nitro.nitrorouter.NotificationBootReceiver";
+// notifications-routing — begin
+const TEST_PUSH_RECEIVER = "com.margelo.nitro.nitrorouter.NotificationTestPushReceiver";
+// notifications-routing — end
 const BOOT_PERMISSION = "android.permission.RECEIVE_BOOT_COMPLETED";
 const SERVICE_CLASS = "dev.nitrorouter.fcm.NitroRouterMessagingService";
 const SERVICE_FILE = "android/app/src/main/java/dev/nitrorouter/fcm/NitroRouterMessagingService.kt";
@@ -131,6 +134,11 @@ export function withNotificationManifest(manifest: string, options: Notification
     '    <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />',
     "  </intent-filter>",
     "</receiver>",
+    // notifications-routing — begin
+    // The devtools "send test push" reaches it through adb. Only the shell holds DUMP, and the
+    // receiver ignores broadcasts in builds that are not debuggable.
+    `<receiver android:name="${TEST_PUSH_RECEIVER}" android:exported="true" android:permission="android.permission.DUMP" />`,
+    // notifications-routing — end
   ];
   if (options.android?.provider === "fcm") {
     components.push(

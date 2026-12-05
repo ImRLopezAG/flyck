@@ -27,12 +27,20 @@ import { Root } from "./Root";
 import { tasks } from "virtual:nitro-router/tasks";
 import { registerTasks } from "../tasks/registry";
 // tasks — end
+// notifications-routing — begin
+import { createNativeNotificationEvents } from "../notifications/native";
+import { setNotificationEvents } from "../notifications/routing";
+// notifications-routing — end
 
 startupMark("bundleLoad");
 const nativeLinking = createNativeLinking();
 // Installed before the app's router is created, so a cold start can wait for its launch URL.
 setIncomingUrlSource(nativeLinking?.source, prefixes);
 setSourceToken(nativeLinking?.installToken());
+// notifications-routing — begin
+// Before the router, which answers foreground notifications and hands actions to routes.
+setNotificationEvents(createNativeNotificationEvents());
+// notifications-routing — end
 const nativeAppState = createNativeAppState();
 setWindowOpener(nativeAppState === undefined ? undefined : (href) => nativeAppState.openWindow(href));
 setNavigationStateStore(createNativeNavigationState());

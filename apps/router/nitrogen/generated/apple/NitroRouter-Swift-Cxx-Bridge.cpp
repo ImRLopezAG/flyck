@@ -48,6 +48,8 @@
 #include <NitroRouter/private/NotificationPermission-Swift.hpp>
 #include <NitroRouter/private/PushTokenType-Swift.hpp>
 #include <NitroRouter/private/PushToken-Swift.hpp>
+#include <NitroRouter/private/NativeForegroundNotification-Swift.hpp>
+#include <NitroRouter/private/NativeNotificationResponse-Swift.hpp>
 #include <NitroRouter/private/HybridRouterActivitySpecSwift.hpp>
 #include <NitroRouter/private/HybridRouterTelemetrySpecSwift.hpp>
 #include <NitroRouter/private/HybridRouterThemeSpecSwift.hpp>
@@ -710,6 +712,62 @@ namespace margelo::nitro::nitrorouter::swift_bridge {
 
   Callback_void___NitroRouter__PushToken create_Callback_void___NitroRouter__PushToken(std::function<Result<void, margelo::nitro::nitrorouter::swift_bridge::ResultTag>(const void* NON_NULL param0)> closure) {
     return Callback_void___NitroRouter__PushToken::make([closure = std::move(closure)](const ::NitroRouter::PushToken& param0) -> void {
+      auto __result = borrowSwiftValue(param0, [&](const void* param0) {
+        return closure(param0);
+      });
+      if (__result.hasError()) [[unlikely]] {
+        std::rethrow_exception(__result.error());
+      }
+    });
+  }
+
+  Result<void, margelo::nitro::nitrorouter::swift_bridge::ResultTag> callSync_Callback_void___NitroRouter__NativeForegroundNotification(const Callback_void___NitroRouter__NativeForegroundNotification& callback, const void* NON_NULL param0) noexcept {
+    try {
+      callback.callSync(NitroModules::copySwiftValue<::NitroRouter::NativeForegroundNotification>(param0));
+      return Result<void, margelo::nitro::nitrorouter::swift_bridge::ResultTag>::withValue();
+    } catch (...) {
+      return Result<void, margelo::nitro::nitrorouter::swift_bridge::ResultTag>::withError(std::current_exception());
+    }
+  }
+
+  Promise<void> callAsync_Callback_void___NitroRouter__NativeForegroundNotification(const Callback_void___NitroRouter__NativeForegroundNotification& callback, const void* NON_NULL param0) {
+    return callback.callAsync(NitroModules::copySwiftValue<::NitroRouter::NativeForegroundNotification>(param0));
+  }
+
+  void callAndForget_Callback_void___NitroRouter__NativeForegroundNotification(const Callback_void___NitroRouter__NativeForegroundNotification& callback, const void* NON_NULL param0) {
+    callback.callAndForget(NitroModules::copySwiftValue<::NitroRouter::NativeForegroundNotification>(param0));
+  }
+
+  Callback_void___NitroRouter__NativeForegroundNotification create_Callback_void___NitroRouter__NativeForegroundNotification(std::function<Result<void, margelo::nitro::nitrorouter::swift_bridge::ResultTag>(const void* NON_NULL param0)> closure) {
+    return Callback_void___NitroRouter__NativeForegroundNotification::make([closure = std::move(closure)](const ::NitroRouter::NativeForegroundNotification& param0) -> void {
+      auto __result = borrowSwiftValue(param0, [&](const void* param0) {
+        return closure(param0);
+      });
+      if (__result.hasError()) [[unlikely]] {
+        std::rethrow_exception(__result.error());
+      }
+    });
+  }
+
+  Result<void, margelo::nitro::nitrorouter::swift_bridge::ResultTag> callSync_Callback_void___NitroRouter__NativeNotificationResponse(const Callback_void___NitroRouter__NativeNotificationResponse& callback, const void* NON_NULL param0) noexcept {
+    try {
+      callback.callSync(NitroModules::copySwiftValue<::NitroRouter::NativeNotificationResponse>(param0));
+      return Result<void, margelo::nitro::nitrorouter::swift_bridge::ResultTag>::withValue();
+    } catch (...) {
+      return Result<void, margelo::nitro::nitrorouter::swift_bridge::ResultTag>::withError(std::current_exception());
+    }
+  }
+
+  Promise<void> callAsync_Callback_void___NitroRouter__NativeNotificationResponse(const Callback_void___NitroRouter__NativeNotificationResponse& callback, const void* NON_NULL param0) {
+    return callback.callAsync(NitroModules::copySwiftValue<::NitroRouter::NativeNotificationResponse>(param0));
+  }
+
+  void callAndForget_Callback_void___NitroRouter__NativeNotificationResponse(const Callback_void___NitroRouter__NativeNotificationResponse& callback, const void* NON_NULL param0) {
+    callback.callAndForget(NitroModules::copySwiftValue<::NitroRouter::NativeNotificationResponse>(param0));
+  }
+
+  Callback_void___NitroRouter__NativeNotificationResponse create_Callback_void___NitroRouter__NativeNotificationResponse(std::function<Result<void, margelo::nitro::nitrorouter::swift_bridge::ResultTag>(const void* NON_NULL param0)> closure) {
+    return Callback_void___NitroRouter__NativeNotificationResponse::make([closure = std::move(closure)](const ::NitroRouter::NativeNotificationResponse& param0) -> void {
       auto __result = borrowSwiftValue(param0, [&](const void* param0) {
         return closure(param0);
       });

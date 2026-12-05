@@ -22,6 +22,9 @@ public protocol HybridNotificationsSpec_protocol: HybridNotificationsSpec_base, 
   func schedule(request: NativeNotificationRequest) throws -> any Promise<Void>
   func cancel(id: String) throws -> Void
   func setBadge(count: Double) throws -> any Promise<Void>
+  func addForegroundListener(listener: any Callback<(/* notification */ NativeForegroundNotification), Void>) throws -> PushTokenSubscription
+  func presentForeground(requestId: String, presentation: String) throws -> Void
+  func addResponseListener(listener: any Callback<(/* response */ NativeNotificationResponse), Void>) throws -> PushTokenSubscription
 
   // Static Properties
 

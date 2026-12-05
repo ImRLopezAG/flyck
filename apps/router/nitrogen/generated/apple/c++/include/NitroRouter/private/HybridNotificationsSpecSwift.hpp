@@ -63,6 +63,9 @@ namespace margelo::nitro::nitrorouter {
     Promise<void> schedule(const ::NitroRouter::NativeNotificationRequest& request);
     void cancel(const swift::String& id);
     Promise<void> setBadge(double count);
+    ::NitroRouter::PushTokenSubscription addForegroundListener(const Callback<void(const ::NitroRouter::NativeForegroundNotification&)>& listener);
+    void presentForeground(const swift::String& requestId, const swift::String& presentation);
+    ::NitroRouter::PushTokenSubscription addResponseListener(const Callback<void(const ::NitroRouter::NativeNotificationResponse&)>& listener);
     // Constructor
     static ::NitroRouter::HybridNotificationsSpec_cxx constructor();
 

@@ -205,7 +205,51 @@ function renderLinking(el: HTMLElement) {
     button("Open", () => send({ type: "openUrl", url: input.value, source: source.value }), "open-url"),
     button("Cold start at URL", () => send({ type: "relaunch", url: input.value, restore: false }), "cold-start"),
   );
+  // notifications-routing — begin
+  el.append(...testPushControls(() => input.value));
+  // notifications-routing — end
 }
+
+// notifications-routing — begin
+/** Sends a real push to the booted simulator (`simctl push`) or the connected emulator (adb), opening `url()` when tapped. */
+function testPushControls(url: () => string): Node[] {
+  const title = element("input", undefined, "padding:4px;margin-right:6px");
+  title.placeholder = "Push title";
+  title.value = "Test push";
+  title.dataset.input = "push-title";
+  const platform = element("select", undefined, "margin-right:6px;padding:4px");
+  platform.dataset.input = "push-platform";
+  for (const value of ["ios", "android"]) {
+    const option = element("option", value === "ios" ? "iOS simulator" : "Android emulator");
+    option.value = value;
+    platform.append(option);
+  }
+  const result = element("div", "", "opacity:.7;margin-top:4px");
+  result.dataset.output = "push-result";
+  const sendPush = async () => {
+    result.textContent = "Sending…";
+    try {
+      const response = await fetch("/__nitro-router/push", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ platform: platform.value, title: title.value, url: url() || undefined }),
+      });
+      result.textContent = response.ok
+        ? ((await response.json()) as { message: string }).message
+        : `The server refused the push (${response.status}).`;
+    } catch (error) {
+      result.textContent = `The push failed: ${(error as Error).message}`;
+    }
+  };
+  return [
+    element("div", "Send a test push to the device, opening the URL above when tapped.", "margin-top:12px;opacity:.7"),
+    title,
+    platform,
+    button("Send test push", () => void sendPush(), "send-push"),
+    result,
+  ];
+}
+// notifications-routing — end
 
 // auth — begin
 function renderSession(el: HTMLElement) {

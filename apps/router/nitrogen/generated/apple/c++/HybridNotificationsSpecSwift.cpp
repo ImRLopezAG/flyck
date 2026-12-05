@@ -79,6 +79,37 @@ namespace margelo::nitro::nitrorouter {
     return std::move(__result.value());
   }
 
+  ::NitroRouter::PushTokenSubscription HybridNotificationsSpecSwift::addForegroundListener(const Callback<void(const ::NitroRouter::NativeForegroundNotification&)>& listener) {
+    auto __result = ([&](const void* listener) {
+      return receiveSwiftResult<::NitroRouter::PushTokenSubscription>([&](const void* __onResult) {
+        return _swiftPart.addForegroundListener(listener, __onResult);
+      });
+    })(std::addressof(listener));
+    if (__result.hasError()) [[unlikely]] {
+      std::rethrow_exception(__result.error());
+    }
+    return std::move(__result.value());
+  }
+
+  void HybridNotificationsSpecSwift::presentForeground(const swift::String& requestId, const swift::String& presentation) {
+    auto __result = _swiftPart.presentForeground(requestId, presentation);
+    if (__result.hasError()) [[unlikely]] {
+      std::rethrow_exception(__result.error());
+    }
+  }
+
+  ::NitroRouter::PushTokenSubscription HybridNotificationsSpecSwift::addResponseListener(const Callback<void(const ::NitroRouter::NativeNotificationResponse&)>& listener) {
+    auto __result = ([&](const void* listener) {
+      return receiveSwiftResult<::NitroRouter::PushTokenSubscription>([&](const void* __onResult) {
+        return _swiftPart.addResponseListener(listener, __onResult);
+      });
+    })(std::addressof(listener));
+    if (__result.hasError()) [[unlikely]] {
+      std::rethrow_exception(__result.error());
+    }
+    return std::move(__result.value());
+  }
+
   // Constructor
 
   ::NitroRouter::HybridNotificationsSpec_cxx HybridNotificationsSpecSwift::constructor() {
@@ -97,6 +128,9 @@ namespace margelo::nitro::nitrorouter {
       clazz.registerHybridMethod("schedule", &HybridNotificationsSpecSwift::schedule);
       clazz.registerHybridMethod("cancel", &HybridNotificationsSpecSwift::cancel);
       clazz.registerHybridMethod("setBadge", &HybridNotificationsSpecSwift::setBadge);
+      clazz.registerHybridMethod("addForegroundListener", &HybridNotificationsSpecSwift::addForegroundListener);
+      clazz.registerHybridMethod("presentForeground", &HybridNotificationsSpecSwift::presentForeground);
+      clazz.registerHybridMethod("addResponseListener", &HybridNotificationsSpecSwift::addResponseListener);
       clazz.registerHybridConstructor(&HybridNotificationsSpecSwift::constructor);
     });
     return hybridClass;

@@ -50,6 +50,8 @@
 #include <NitroRouter/private/JCallback_void_NetworkInfo.hpp>
 #include <NitroRouter/private/JHybridNotificationsSpec.hpp>
 #include <NitroRouter/private/JCallback_void_PushToken.hpp>
+#include <NitroRouter/private/JCallback_void_NativeForegroundNotification.hpp>
+#include <NitroRouter/private/JCallback_void_NativeNotificationResponse.hpp>
 #include <NitroRouter/private/JHybridRouterActivitySpec.hpp>
 #include <NitroRouter/private/JHybridRouterTelemetrySpec.hpp>
 #include <NitroRouter/private/JCallback_void_double_double.hpp>
@@ -104,6 +106,8 @@ namespace margelo::nitro::nitrorouter {
     margelo::nitro::nitrorouter::JCallback_void_NetworkInfo::registerNatives();
     margelo::nitro::nitrorouter::JHybridNotificationsSpec::CxxPart::registerNatives();
     margelo::nitro::nitrorouter::JCallback_void_PushToken::registerNatives();
+    margelo::nitro::nitrorouter::JCallback_void_NativeForegroundNotification::registerNatives();
+    margelo::nitro::nitrorouter::JCallback_void_NativeNotificationResponse::registerNatives();
     margelo::nitro::nitrorouter::JHybridRouterActivitySpec::CxxPart::registerNatives();
     margelo::nitro::nitrorouter::JHybridRouterTelemetrySpec::CxxPart::registerNatives();
     margelo::nitro::nitrorouter::JCallback_void_double_double::registerNatives();

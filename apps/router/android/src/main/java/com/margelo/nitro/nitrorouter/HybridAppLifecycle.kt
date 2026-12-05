@@ -31,6 +31,11 @@ internal object AppLifecycleStore {
 
   @Synchronized fun state(windowId: String): WindowState = states[windowId] ?: WindowState.ACTIVE
 
+  // notifications-routing — begin
+  /** Whether a window is visible: active, or inactive behind a system dialog. */
+  @Synchronized fun anyWindowOnScreen(): Boolean = states.values.any { it != WindowState.BACKGROUND }
+  // notifications-routing — end
+
   @Synchronized
   fun add(listener: (String, WindowState) -> Unit): Int {
     val id = nextId++

@@ -1,5 +1,6 @@
 public import BackgroundTasks
 internal import Foundation
+internal import ObjectiveC
 public import NitroUIRuntime
 public import UIKit
 internal import UserNotifications
@@ -16,7 +17,7 @@ open class NitroRouterAppDelegate: NitroUIAppDelegate {
     _ application: UIApplication,
     didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?
   ) -> Bool {
-    UNUserNotificationCenter.current().delegate = NotificationCenterDelegate.shared
+    UNUserNotificationCenter.current().delegate = NotificationCenterDelegate.asDelegate
     // iOS accepts handlers only until launch finishes, before the app's JavaScript could add them.
     for identifier in TaskIdentifiers.permitted() {
       guard let taskId = TaskIdentifiers.taskId(of: identifier) else { continue }
@@ -78,23 +79,49 @@ enum TaskIdentifiers {
   }
 }
 
-/// Shows notifications that arrive while the app is in the foreground. Taps are not routed yet.
-final class NotificationCenterDelegate: NSObject, UNUserNotificationCenterDelegate {
-  static let shared = NotificationCenterDelegate()
+/// Routes notification taps and actions, and asks JavaScript how to show notifications that arrive
+/// in the foreground. A tap joins the launch URLs with `notification` as its source, so a tap that
+/// launched the app waits for the router like any launch URL.
+///
+/// nitro-router builds with C++ interoperability, which imports the presentation options so that a
+/// Swift `willPresent` never matches the protocol and iOS never calls it. The methods are therefore
+/// exposed by their Objective-C selectors and the protocol is added at runtime.
+final class NotificationCenterDelegate: NSObject {
+  static let shared: NotificationCenterDelegate = {
+    class_addProtocol(NotificationCenterDelegate.self, UNUserNotificationCenterDelegate.self)
+    return NotificationCenterDelegate()
+  }()
 
-  func userNotificationCenter(
-    _ center: UNUserNotificationCenter,
-    willPresent notification: UNNotification,
-    withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions) -> Void
-  ) {
-    completionHandler([.banner, .list, .sound, .badge])
+  /// This object as the notification center's delegate.
+  static var asDelegate: any UNUserNotificationCenterDelegate {
+    unsafeBitCast(shared, to: (any UNUserNotificationCenterDelegate).self)
   }
 
-  func userNotificationCenter(
+  @objc(userNotificationCenter:willPresentNotification:withCompletionHandler:)
+  func willPresent(
     _ center: UNUserNotificationCenter,
-    didReceive response: UNNotificationResponse,
-    withCompletionHandler completionHandler: @escaping () -> Void
+    notification: UNNotification,
+    completionHandler: @escaping (UNNotificationPresentationOptions) -> Void
   ) {
+    ForegroundNotifications.shared.ask(notification, completion: completionHandler)
+  }
+
+  @objc(userNotificationCenter:didReceiveNotificationResponse:withCompletionHandler:)
+  func didReceive(
+    _ center: UNUserNotificationCenter,
+    response: UNNotificationResponse,
+    completionHandler: @escaping () -> Void
+  ) {
+    switch response.actionIdentifier {
+    case UNNotificationDefaultActionIdentifier:
+      if let url = NotificationPayload.url(of: response.notification.request.content) {
+        IncomingUrlStore.shared.receive(url, source: .notification)
+      }
+    case UNNotificationDismissActionIdentifier:
+      break
+    default:
+      NotificationResponses.shared.receive(response)
+    }
     completionHandler()
   }
 }

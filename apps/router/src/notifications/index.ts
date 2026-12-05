@@ -139,3 +139,12 @@ export function cancel(id: string): void {
 export async function setBadge(count: number): Promise<void> {
   await nativeNotifications()?.setBadge(count);
 }
+
+// notifications-routing — begin
+export type {
+  ForegroundPresentation,
+  NotificationActionArgs,
+  NotificationForegroundArgs,
+  NotificationRouteOptions,
+} from "./routing";
+// notifications-routing — end

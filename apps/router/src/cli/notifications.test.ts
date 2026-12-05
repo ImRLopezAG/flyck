@@ -80,6 +80,12 @@ describe("nitro-router setup: notifications", () => {
     expect(text).toContain('<uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />');
     expect(text).toContain('<receiver android:name="com.margelo.nitro.nitrorouter.NotificationBootReceiver"');
     expect(text).toContain('<action android:name="android.intent.action.BOOT_COMPLETED" />');
+    // notifications-routing — begin
+    // The devtools test push reaches it through adb; only the shell holds DUMP.
+    expect(text).toContain(
+      '<receiver android:name="com.margelo.nitro.nitrorouter.NotificationTestPushReceiver" android:exported="true" android:permission="android.permission.DUMP" />',
+    );
+    // notifications-routing — end
     expect(text).not.toContain("MESSAGING_EVENT");
     expect(JSON.parse(read("android/app/src/main/res/raw/nitro_router_notifications.json"))).toEqual({
       channels: [

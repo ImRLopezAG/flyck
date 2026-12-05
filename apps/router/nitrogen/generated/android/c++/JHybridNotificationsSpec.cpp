@@ -18,6 +18,10 @@
 #include <NitroModules/JSIConverter+JString.hpp>
 #include <NitroModules/JNIConverter+Primitives.hpp>
 #include <NitroModules/JSIConverter+JNIPrimitives.hpp>
+#include <NitroRouter/private/JCallback_void_NativeForegroundNotification.hpp>
+#include <NitroRouter/private/JNativeForegroundNotification.hpp>
+#include <NitroRouter/private/JCallback_void_NativeNotificationResponse.hpp>
+#include <NitroRouter/private/JNativeNotificationResponse.hpp>
 #include <memory>
 #include <NitroModules/JNIConverter+HybridObject.hpp>
 
@@ -39,6 +43,9 @@ namespace margelo::nitro::nitrorouter {
       clazz.registerHybridMethod("schedule", &JHybridNotificationsSpec::schedule);
       clazz.registerHybridMethod("cancel", &JHybridNotificationsSpec::cancel);
       clazz.registerHybridMethod("setBadge", &JHybridNotificationsSpec::setBadge);
+      clazz.registerHybridMethod("addForegroundListener", &JHybridNotificationsSpec::addForegroundListener);
+      clazz.registerHybridMethod("presentForeground", &JHybridNotificationsSpec::presentForeground);
+      clazz.registerHybridMethod("addResponseListener", &JHybridNotificationsSpec::addResponseListener);
       clazz.registerHybridConstructor(&JHybridNotificationsSpec::constructor);
     });
     return hybridClass;
@@ -108,6 +115,20 @@ namespace margelo::nitro::nitrorouter {
   jni::local_ref<JTypedPromise<void>> JHybridNotificationsSpec::setBadge(jdouble count) {
     static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jni::local_ref<JTypedPromise<void>>(jdouble /* count */)>("setBadge");
     auto __result = __method(_javaPart, CxxPart::getClass(), count);
+    return __result;
+  }
+  jni::local_ref<JPushTokenSubscription> JHybridNotificationsSpec::addForegroundListener(const jni::local_ref<JCallback<margelo::nitro::nitrorouter::JCallback_void_NativeForegroundNotification::JavaPart>>& listener) {
+    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jni::local_ref<JPushTokenSubscription>(jni::alias_ref<JCallback<margelo::nitro::nitrorouter::JCallback_void_NativeForegroundNotification::JavaPart>> /* listener */)>("addForegroundListener");
+    auto __result = __method(_javaPart, CxxPart::getClass(), listener);
+    return __result;
+  }
+  void JHybridNotificationsSpec::presentForeground(const jni::local_ref<jni::JString>& requestId, const jni::local_ref<jni::JString>& presentation) {
+    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<void(jni::alias_ref<jni::JString> /* requestId */, jni::alias_ref<jni::JString> /* presentation */)>("presentForeground");
+    __method(_javaPart, CxxPart::getClass(), requestId, presentation);
+  }
+  jni::local_ref<JPushTokenSubscription> JHybridNotificationsSpec::addResponseListener(const jni::local_ref<JCallback<margelo::nitro::nitrorouter::JCallback_void_NativeNotificationResponse::JavaPart>>& listener) {
+    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jni::local_ref<JPushTokenSubscription>(jni::alias_ref<JCallback<margelo::nitro::nitrorouter::JCallback_void_NativeNotificationResponse::JavaPart>> /* listener */)>("addResponseListener");
+    auto __result = __method(_javaPart, CxxPart::getClass(), listener);
     return __result;
   }
 
