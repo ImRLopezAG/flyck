@@ -344,7 +344,8 @@ export class Router<
     const stopAccessibility = slot === undefined ? connectAccessibility(this as never, outlets, visible) : undefined;
     // accessibility — end
     // screen-security — begin
-    const stopSecureScreens = slot === undefined ? connectSecureScreens(this as never, outlets, visible) : undefined;
+    const stopSecureScreens =
+      slot === undefined ? connectSecureScreens(this as never, outlets, visible, () => this.slots) : undefined;
     // screen-security — end
     // keyboard — begin
     const stopKeyboard = connectKeyboard(this as never, outlets, visible);

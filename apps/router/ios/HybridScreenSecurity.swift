@@ -5,15 +5,18 @@ internal import UIKit
 /// Keeps windows out of screenshots and recordings, and reports captures.
 ///
 /// A window's layer moves into the layer tree of a secure text field, which the system leaves
-/// blank in screenshots, recordings and mirroring. It is undone when the screen stops asking.
+/// blank in screenshots, recordings and mirroring. A window whose layer cannot be moved there is
+/// covered with an opaque view instead. It is undone when the screen stops asking.
 final class ScreenSecurityStore {
   static let shared = ScreenSecurityStore()
 
-  /// A window and the secure field its layer sits in.
+  /// A window and the secure field its layer sits in, or the opaque cover hiding it when the
+  /// layer could not be moved.
   private final class SecuredWindow {
     weak var window: UIWindow?
     let field = UITextField()
     var originalSuperlayer: CALayer?
+    var opaqueCover: UIView?
 
     init(_ window: UIWindow) {
       self.window = window
@@ -23,28 +26,87 @@ final class ScreenSecurityStore {
       field.isAccessibilityElement = false
     }
 
-    func secure() {
-      guard let window, originalSuperlayer == nil else { return }
-      originalSuperlayer = window.layer.superlayer
+    /// Moves the window's layer into the secure canvas and returns whether it got there. On
+    /// failure nothing is left half moved and the window is covered instead.
+    func secure() -> Bool {
+      guard let window else { return false }
+      if originalSuperlayer != nil { return true }
+      if opaqueCover != nil { return false }
+      guard let original = window.layer.superlayer else {
+        addOpaqueCover(to: window)
+        return false
+      }
       field.frame = window.bounds
       window.addSubview(field)
-      // The secure canvas is the field layer's first sublayer from iOS 17 and its last before.
-      let canvas = Self.canvas(of: field)
-      window.layer.superlayer?.addSublayer(field.layer)
-      canvas?.addSublayer(window.layer)
+      field.layoutIfNeeded()
+      guard let canvas = Self.canvas(of: field) else {
+        field.removeFromSuperview()
+        addOpaqueCover(to: window)
+        return false
+      }
+      originalSuperlayer = original
+      original.addSublayer(field.layer)
+      canvas.addSublayer(window.layer)
+      // The move counts only if the layer really sits in the canvas inside the field.
+      if window.layer.superlayer === canvas && Self.isInside(canvas, field.layer) { return true }
+      undoMove(window)
+      addOpaqueCover(to: window)
+      return false
     }
 
     func restore() {
-      guard let window else { return }
+      if let window { undoMove(window) }
+      opaqueCover?.removeFromSuperview()
+      opaqueCover = nil
+    }
+
+    private func undoMove(_ window: UIWindow) {
+      guard let original = originalSuperlayer else { return }
       field.layer.removeFromSuperlayer()
-      if let original = originalSuperlayer { original.addSublayer(window.layer) }
+      original.addSublayer(window.layer)
       field.removeFromSuperview()
       originalSuperlayer = nil
     }
 
+    /// The same opaque cover the app switcher shield shows, kept on top of the window.
+    private func addOpaqueCover(to window: UIWindow) {
+      let cover = UIView(frame: window.bounds)
+      cover.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+      cover.backgroundColor = .systemBackground
+      let blur = UIVisualEffectView(effect: UIBlurEffect(style: .systemThickMaterial))
+      blur.frame = cover.bounds
+      blur.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+      cover.addSubview(blur)
+      cover.accessibilityElementsHidden = true
+      window.addSubview(cover)
+      opaqueCover = cover
+    }
+
+    /// Keeps the cover above views added after it.
+    func raiseCover() {
+      if let cover = opaqueCover { cover.superview?.bringSubviewToFront(cover) }
+    }
+
+    /// The secure field's canvas: the view whose type names a canvas, which is the one the
+    /// system blanks. The sublayer order (first from iOS 17, last before) is only a fallback, and
+    /// only for a layer of one of the field's own subviews.
     private static func canvas(of field: UITextField) -> CALayer? {
-      if #available(iOS 17.0, *) { return field.layer.sublayers?.first }
-      return field.layer.sublayers?.last
+      let views = field.subviews
+      if let named = views.first(where: { String(describing: type(of: $0)).contains("Canvas") }) { return named.layer }
+      let sublayers = field.layer.sublayers ?? []
+      let ordered: CALayer?
+      if #available(iOS 17.0, *) { ordered = sublayers.first } else { ordered = sublayers.last }
+      guard let ordered, views.contains(where: { $0.layer === ordered }) else { return nil }
+      return ordered
+    }
+
+    private static func isInside(_ layer: CALayer, _ ancestor: CALayer) -> Bool {
+      var current: CALayer? = layer
+      while let one = current {
+        if one === ancestor { return true }
+        current = one.superlayer
+      }
+      return false
     }
   }
 
@@ -52,42 +114,54 @@ final class ScreenSecurityStore {
   private var blocking = false
   private var windowObserver: NSObjectProtocol?
 
-  private let lock = NSLock()
-  private var listeners: [UUID: (CaptureEvent) -> Void] = [:]
-  private var captureObservers: [NSObjectProtocol] = []
-
-  func setBlocking(_ on: Bool) {
-    DispatchQueue.main.async {
-      self.blocking = on
-      if on {
-        self.secureNewWindows()
-        if self.windowObserver == nil {
-          // A toast or alert window that shows later is held to the same rule.
-          self.windowObserver = NotificationCenter.default.addObserver(
-            forName: UIWindow.didBecomeVisibleNotification, object: nil, queue: .main
-          ) { [weak self] _ in self?.secureNewWindows() }
-        }
-      } else {
-        if let observer = self.windowObserver { NotificationCenter.default.removeObserver(observer) }
-        self.windowObserver = nil
-        for entry in self.secured.values { entry.restore() }
-        self.secured.removeAll()
+  /// Main thread. Returns whether every visible window's capture is blocked.
+  func setBlocking(_ on: Bool) -> Bool {
+    blocking = on
+    if on {
+      if windowObserver == nil {
+        // A toast or alert window that shows later is held to the same rule.
+        windowObserver = NotificationCenter.default.addObserver(
+          forName: UIWindow.didBecomeVisibleNotification, object: nil, queue: .main
+        ) { [weak self] _ in _ = self?.secureNewWindows() }
       }
+      return secureNewWindows()
     }
+    if let observer = windowObserver { NotificationCenter.default.removeObserver(observer) }
+    windowObserver = nil
+    for entry in secured.values { entry.restore() }
+    secured.removeAll()
+    return false
   }
 
-  /// Secures each visible window not secured yet. Main thread.
-  func secureNewWindows() {
-    guard blocking else { return }
+  /// Secures each visible window not secured yet, covering any it could not. Main thread.
+  /// Returns whether every window is secured.
+  @discardableResult
+  func secureNewWindows() -> Bool {
+    guard blocking else { return false }
     secured = secured.filter { $0.value.window != nil }
+    var all = true
+    var any = false
     for scene in UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene }) {
-      for window in scene.windows where !window.isHidden && secured[ObjectIdentifier(window)] == nil {
+      for window in scene.windows where !window.isHidden {
+        any = true
+        if let entry = secured[ObjectIdentifier(window)] {
+          if entry.opaqueCover != nil {
+            entry.raiseCover()
+            all = false
+          }
+          continue
+        }
         let entry = SecuredWindow(window)
-        entry.secure()
+        if !entry.secure() { all = false }
         secured[ObjectIdentifier(window)] = entry
       }
     }
+    return all && any
   }
+
+  private let lock = NSLock()
+  private var listeners: [UUID: (CaptureEvent) -> Void] = [:]
+  private var captureObservers: [NSObjectProtocol] = []
 
   func isRecording() -> Bool {
     let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
@@ -146,10 +220,15 @@ final class ScreenSecurityStore {
 }
 
 final class HybridScreenSecurity: HybridScreenSecuritySpec {
-  func setSecure(blockCapture: Bool, hideSwitcher: Bool) throws {
-    ScreenSecurityStore.shared.setBlocking(blockCapture)
+  /// Returns whether capture is blocked: only a window layer confirmed inside the secure canvas
+  /// counts. A window it could not secure is covered, so nothing sensitive shows.
+  func setSecure(blockCapture: Bool, hideSwitcher: Bool) throws -> Bool {
     PrivacyShield.shared.setScreenHidesSwitcher(hideSwitcher)
+    if Thread.isMainThread { return ScreenSecurityStore.shared.setBlocking(blockCapture) }
+    return DispatchQueue.main.sync { ScreenSecurityStore.shared.setBlocking(blockCapture) }
   }
+
+  func canDetectRecording() throws -> Bool { true }
 
   func isRecording() throws -> Bool {
     if Thread.isMainThread { return ScreenSecurityStore.shared.isRecording() }

@@ -7,13 +7,17 @@ import { configureScreenSecurity, type ScreenSecurityHost } from "./state";
 
 const settle = () => new Promise<void>((resolve) => setTimeout(resolve, 10));
 
-function fakeHost() {
+function fakeHost(options: { protects?: boolean } = {}) {
   const calls: { blockCapture: boolean; hideSwitcher: boolean }[] = [];
   const listeners = new Set<(event: CaptureEvent) => void>();
   let recording = false;
   const host: ScreenSecurityHost = {
-    setSecure: (blockCapture, hideSwitcher) => void calls.push({ blockCapture, hideSwitcher }),
+    setSecure: (blockCapture, hideSwitcher) => {
+      calls.push({ blockCapture, hideSwitcher });
+      return blockCapture && options.protects !== false;
+    },
     isRecording: () => recording,
+    canDetectRecording: () => true,
     addCaptureListener(listener) {
       listeners.add(listener);
       return { remove: () => void listeners.delete(listener) };
@@ -96,6 +100,108 @@ describe("secure screens", () => {
   });
 });
 
+describe("secure screens across routers and slots", () => {
+  const app = (initialHref: string) => {
+    const root = createRootRoute();
+    const home = createRoute({ getParentRoute: () => root, path: "/" });
+    const vault = createRoute({ getParentRoute: () => root, path: "/vault", secure: true } as never);
+    return createRouter({ routeTree: root.addChildren([home, vault]), initialHref } as never);
+  };
+
+  it("keeps window A's secure screen protected when window B leaves its own", async () => {
+    const fake = fakeHost();
+    configureScreenSecurity(fake.host);
+    const a = app("/vault");
+    const b = app("/vault");
+    await Promise.all([a.launched, b.launched]);
+    await settle();
+    expect(fake.last).toEqual({ blockCapture: true, hideSwitcher: true });
+    await b.navigate({ to: "/" } as never);
+    await settle();
+    expect(fake.last).toEqual({ blockCapture: true, hideSwitcher: true });
+    await a.navigate({ to: "/" } as never);
+    await settle();
+    expect(fake.last).toEqual({ blockCapture: false, hideSwitcher: false });
+    a.disconnect();
+    b.disconnect();
+  });
+
+  it("keeps window A's secure screen protected when window B disconnects", async () => {
+    const fake = fakeHost();
+    configureScreenSecurity(fake.host);
+    const a = app("/vault");
+    const b = app("/vault");
+    await Promise.all([a.launched, b.launched]);
+    await settle();
+    b.disconnect();
+    expect(fake.last).toEqual({ blockCapture: true, hideSwitcher: true });
+    a.disconnect();
+    expect(fake.last).toEqual({ blockCapture: false, hideSwitcher: false });
+  });
+
+  it("protects a secure route showing in a slot", async () => {
+    const { attachSlots } = await import("../slots/slotRouter");
+    const fake = fakeHost();
+    configureScreenSecurity(fake.host);
+    const root = createRootRoute();
+    const layout = createRoute({ getParentRoute: () => root, id: "_app" } as never);
+    const home = createRoute({ getParentRoute: () => layout, path: "/" } as never);
+    const router = createRouter({
+      routeTree: root.addChildren([(layout as never as { addChildren: (c: unknown[]) => never }).addChildren([home])]),
+      initialHref: "/",
+    } as never);
+    const stub = createRootRoute();
+    const plain = createRoute({ getParentRoute: () => stub, path: "plain" } as never);
+    const card = createRoute({ getParentRoute: () => stub, path: "card", secure: { screenshots: false } } as never);
+    attachSlots(router as never, [["/_app", "detail", stub.addChildren([plain, card]), undefined as never]]);
+    await settle();
+    await router.navigate({ to: "/plain", slot: "detail" } as never);
+    await settle();
+    expect(fake.last ?? { blockCapture: false, hideSwitcher: false }).toEqual({
+      blockCapture: false,
+      hideSwitcher: false,
+    });
+    await router.navigate({ to: "/card", slot: "detail" } as never);
+    await settle();
+    expect(fake.last).toEqual({ blockCapture: true, hideSwitcher: false });
+    await router.navigate({ to: "/plain", slot: "detail" } as never);
+    await settle();
+    expect(fake.last).toEqual({ blockCapture: false, hideSwitcher: false });
+    router.disconnect();
+  });
+
+  it("reports captures of a secure screen when the native module could not block them", async () => {
+    const { isBlockingCapture } = await import("./state");
+    const fake = fakeHost({ protects: false });
+    configureScreenSecurity(fake.host);
+    const a = app("/vault");
+    await a.launched;
+    await settle();
+    expect(fake.last).toEqual({ blockCapture: true, hideSwitcher: true });
+    expect(isBlockingCapture()).toBe(false);
+    a.disconnect();
+  });
+
+  it("does not suppress captures when the native module throws", async () => {
+    const { isBlockingCapture } = await import("./state");
+    const fake = fakeHost();
+    configureScreenSecurity({
+      ...fake.host,
+      setSecure: () => {
+        throw new Error("no window");
+      },
+    });
+    const error = console.error;
+    console.error = () => {};
+    const a = app("/vault");
+    await a.launched;
+    await settle();
+    console.error = error;
+    expect(isBlockingCapture()).toBe(false);
+    a.disconnect();
+  });
+});
+
 describe("screen capture", () => {
   it("reports screenshots and recordings, and not those of a screen that blocks capture", async () => {
     const { mockScreenSecurity } = await import("./mockScreenSecurity");
@@ -122,5 +228,26 @@ describe("screen capture", () => {
     const Probe = () => createElement("span", null, String(useScreenCapture().recording));
     expect(renderToString(createElement(Probe))).toContain("true");
     mock.restore();
+  });
+
+  it("reconciles a recording that started before the hook subscribed, and says when it cannot detect one", async () => {
+    const { readRecording } = await import("./useScreenCapture");
+    const fake = fakeHost();
+    let registered = false;
+    configureScreenSecurity({
+      ...fake.host,
+      // Like Android, the native side learns the current state only once a listener registers.
+      isRecording: () => registered,
+      addCaptureListener(listener) {
+        registered = true;
+        return fake.host.addCaptureListener(listener);
+      },
+    });
+    expect(readRecording()).toEqual({ recording: false, available: true });
+    const subscription = (await import("./state")).screenSecurityHost()!.addCaptureListener(() => {});
+    expect(readRecording()).toEqual({ recording: true, available: true });
+    subscription.remove();
+    configureScreenSecurity({ ...fake.host, canDetectRecording: () => false });
+    expect(readRecording()).toEqual({ recording: false, available: false });
   });
 });

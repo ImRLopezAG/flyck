@@ -46,10 +46,15 @@ internal object CaptureStore {
             recording = active
             emit(CaptureEvent(CaptureKind.RECORDING, active))
           }
-        // The first callback also gives the current state.
+        // Registering returns the current state without calling back, so it is published here:
+        // a recording that was already running reaches listeners that joined after it started.
         val initial = activity.windowManager.addScreenRecordingCallback(activity.mainExecutor, callback)
-        recording = initial == android.view.WindowManager.SCREEN_RECORDING_STATE_VISIBLE
+        val active = initial == android.view.WindowManager.SCREEN_RECORDING_STATE_VISIBLE
         recordingCallback = callback
+        if (active != recording) {
+          recording = active
+          emit(CaptureEvent(CaptureKind.RECORDING, active))
+        }
       }
     } catch (error: SecurityException) {
       // The permission is missing from a manifest that overrode the library's.
@@ -94,6 +99,8 @@ internal object CaptureStore {
 
   fun isRecording(): Boolean = recording
 
+  fun canDetectRecording(): Boolean = Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM
+
   fun add(listener: (CaptureEvent) -> Unit): Int {
     val id: Int
     synchronized(this) {
@@ -124,9 +131,15 @@ internal object CaptureStore {
 }
 
 class HybridScreenSecurity : HybridScreenSecuritySpec() {
-  override fun setSecure(blockCapture: Boolean, hideSwitcher: Boolean) = PrivacyShield.setScreen(blockCapture, hideSwitcher)
+  /** `FLAG_SECURE` is honoured on every supported version, so a request to block is in effect. */
+  override fun setSecure(blockCapture: Boolean, hideSwitcher: Boolean): Boolean {
+    PrivacyShield.setScreen(blockCapture, hideSwitcher)
+    return blockCapture
+  }
 
   override fun isRecording(): Boolean = CaptureStore.isRecording()
+
+  override fun canDetectRecording(): Boolean = CaptureStore.canDetectRecording()
 
   override fun addCaptureListener(listener: Callback<(event: CaptureEvent) -> Unit>): CaptureSubscription {
     val id = CaptureStore.add { event -> listener.callAndForget(event) }

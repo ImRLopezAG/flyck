@@ -57,8 +57,9 @@ namespace margelo::nitro::nitrorouter {
 
     // Properties
     // Methods
-    void setSecure(bool blockCapture, bool hideSwitcher);
+    bool setSecure(bool blockCapture, bool hideSwitcher);
     bool isRecording();
+    bool canDetectRecording();
     ::NitroRouter::CaptureSubscription addCaptureListener(const Callback<void(const ::NitroRouter::CaptureEvent&)>& listener);
     // Constructor
     static ::NitroRouter::HybridScreenSecuritySpec_cxx constructor();

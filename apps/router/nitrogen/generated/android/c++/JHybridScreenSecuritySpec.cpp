@@ -29,6 +29,7 @@ namespace margelo::nitro::nitrorouter {
     static const auto hybridClass = HybridClass::create<Class>([](HybridClass& clazz) {
       clazz.registerHybridMethod("setSecure", &JHybridScreenSecuritySpec::setSecure);
       clazz.registerHybridMethod("isRecording", &JHybridScreenSecuritySpec::isRecording);
+      clazz.registerHybridMethod("canDetectRecording", &JHybridScreenSecuritySpec::canDetectRecording);
       clazz.registerHybridMethod("addCaptureListener", &JHybridScreenSecuritySpec::addCaptureListener);
       clazz.registerHybridConstructor(&JHybridScreenSecuritySpec::constructor);
     });
@@ -72,12 +73,18 @@ namespace margelo::nitro::nitrorouter {
 
 
   // Methods
-  void JHybridScreenSecuritySpec::setSecure(jboolean blockCapture, jboolean hideSwitcher) {
-    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<void(jboolean /* blockCapture */, jboolean /* hideSwitcher */)>("setSecure");
-    __method(_javaPart, CxxPart::getClass(), blockCapture, hideSwitcher);
+  jboolean JHybridScreenSecuritySpec::setSecure(jboolean blockCapture, jboolean hideSwitcher) {
+    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jboolean(jboolean /* blockCapture */, jboolean /* hideSwitcher */)>("setSecure");
+    auto __result = __method(_javaPart, CxxPart::getClass(), blockCapture, hideSwitcher);
+    return __result;
   }
   jboolean JHybridScreenSecuritySpec::isRecording() {
     static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jboolean()>("isRecording");
+    auto __result = __method(_javaPart, CxxPart::getClass());
+    return __result;
+  }
+  jboolean JHybridScreenSecuritySpec::canDetectRecording() {
+    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jboolean()>("canDetectRecording");
     auto __result = __method(_javaPart, CxxPart::getClass());
     return __result;
   }
