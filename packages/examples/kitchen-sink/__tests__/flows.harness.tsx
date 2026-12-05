@@ -2,6 +2,7 @@ import { QueryClient } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import { describe, expect, it, waitFor } from "nitro-ui-harness";
 import { Platform } from "nitro-ui-core";
+import { tabBarsState } from "nitro-ui-navigation";
 import { isNotFound } from "nitro-router";
 import { appSlots, renderRouter, withTheme } from "nitro-router/testing";
 import { session } from "../src/auth";
@@ -194,5 +195,64 @@ describe("kitchen-sink flows", () => {
     await waitFor(() => expect(rendered).toContain(Platform.OS === "ios" ? "ios-only screen" : "not found"));
     expect(rendered).not.toContain(Platform.OS === "ios" ? "not found" : "ios-only screen");
     app.expectInSync();
+  });
+  describe("the player above the tab bar", () => {
+    /** Waits for the tab bar and the player to both show, then returns where they sit. */
+    const shown = async () => {
+      await waitFor(() => expect(tabBarsState()).toMatchObject({ tabBarShown: true, accessoryShown: true }), {
+        timeout: 5000,
+      });
+      return tabBarsState();
+    };
+
+    it("the tab bar sits at the bottom and the player directly above it", async () => {
+      const app = await launch("/notes");
+      const bars = await shown();
+      // The bar ends near the window's bottom edge; iOS 26 floats it a little above the home indicator.
+      expect(bars.tabBarBottom).toBeGreaterThan(bars.windowHeight - 48);
+      expect(bars.accessoryBottom).toBeLessThanOrEqual(bars.tabBarTop + 1);
+      expect(bars.tabBarTop - bars.accessoryBottom).toBeLessThan(24);
+      expect(bars.accessoryBottom - bars.accessoryTop).toBeGreaterThan(30);
+      app.expectInSync();
+    });
+
+    it("player navigation changes only the player, and switching tabs keeps its screen", async () => {
+      const app = await launch("/notes");
+      await shown();
+      const player = app.router.slots.player!.router;
+      await app.router.navigate({ to: "/queue", slot: "player" } as never);
+      await app.settle();
+      expect(player.state.location.pathname).toBe("/queue");
+      expect(at(app)).toBe("/notes");
+      await app.router.navigate({ to: "/explore" });
+      await app.settle();
+      expect(at(app)).toBe("/explore");
+      expect(player.state.location.pathname).toBe("/queue");
+      await shown();
+      app.expectInSync();
+    });
+
+    it("a note hides the tab bar and the player with it, and back shows both again", async () => {
+      const app = await launch("/notes");
+      await shown();
+      await app.router.navigate({ to: "/notes/$id", params: { id: "42" } });
+      await app.settle();
+      await waitFor(() => expect(tabBarsState()).toMatchObject({ tabBarShown: false, accessoryShown: false }), {
+        timeout: 5000,
+      });
+      app.router.history.back();
+      await app.settle();
+      await shown();
+      app.expectInSync();
+    });
+
+    it("the signed-out login screen shows no tab bar and no player", async () => {
+      const app = await launch("/notes", false);
+      expect(at(app)).toBe("/login");
+      await waitFor(() => expect(tabBarsState()).toMatchObject({ tabBarShown: false, accessoryShown: false }), {
+        timeout: 5000,
+      });
+      app.expectInSync();
+    });
   });
 });

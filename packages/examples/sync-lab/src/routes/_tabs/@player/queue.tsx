@@ -1,11 +1,14 @@
-import { createFileRoute } from "nitro-router";
-import { Text, View } from "nitro-ui-renderer";
+import { createFileRoute, useRouter } from "nitro-router";
+import { PlayerBar } from "../../../components/PlayerBar";
 
-export const Route = createFileRoute("/@player/queue")({
+export const Route = createFileRoute("/_tabs/@player/queue")({
   screen: { headerShown: false },
-  component: () => (
-    <View layout={{ flex: 1, padding: 12 }}>
-      <Text>Player: queue</Text>
-    </View>
-  ),
+  component: function Queue() {
+    const router = useRouter();
+    return (
+      <PlayerBar action="Close" onAction={() => router.history.back()}>
+        Player: queue
+      </PlayerBar>
+    );
+  },
 });

@@ -7,13 +7,8 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     const { queryClient } = Route.useRouteContext();
     return (
       <QueryClientProvider client={queryClient}>
-        <View layout={{ flex: 1 }}>
-          <View layout={{ flex: 1 }}>
-            <Outlet />
-          </View>
-          {/* The mini player: a slot with its own routes and stack, untouched by main navigation. */}
-          <View layout={{ height: 120 }}>{Route.useSlots().player}</View>
-        </View>
+        {/* The mini player is the tabs layout's accessory, above the tab bar. */}
+        <Outlet />
       </QueryClientProvider>
     );
   },

@@ -41,7 +41,7 @@ function stackTree() {
 
 function tabsTree() {
   const root = createRootRoute();
-  const tabs = createRoute({ getParentRoute: () => root, id: "_tabs", navigator: "tabs" });
+  const tabs = createRoute({ getParentRoute: () => root, id: "_bars", navigator: "tabs" });
   const inbox = createRoute({ getParentRoute: () => tabs, path: "inbox", screen: { title: "Inbox" } });
   const inboxIndex = createRoute({
     getParentRoute: () => inbox,
@@ -96,10 +96,10 @@ describe("status bar and orientation", () => {
   it("switching tabs applies the target tab's top screen's options", async () => {
     const app = await renderRouter({ routeTree: tabsTree(), initialUrl: "/inbox" });
     await shows({ statusBarLightContent: false, statusBarHidden: false });
-    await app.switchTab("/_tabs/library");
+    await app.switchTab("/_bars/library");
     await app.settle();
     await shows({ statusBarLightContent: true });
-    await app.switchTab("/_tabs/inbox");
+    await app.switchTab("/_bars/inbox");
     await app.settle();
     await shows({ statusBarLightContent: false });
   });

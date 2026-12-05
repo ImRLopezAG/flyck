@@ -47,8 +47,14 @@ export const Route = createFileRoute("/controls")({
             </HStack>
             <Slider value={level} min={0} max={10} step={1} onChange={setLevel} />
             <Text>{`slider: ${level}`}</Text>
-            <Picker title="Size" options={SIZES} selectedIndex={size} onChange={setSize} />
-            <ExposedDropdownMenuBox title="Size" options={SIZES} selectedIndex={size} onChange={setSize} />
+            {/* Two different controls for the same choice: the shared menu picker, and Material's exposed dropdown menu. */}
+            <Picker title="Size (menu picker)" options={SIZES} selectedIndex={size} onChange={setSize} />
+            <ExposedDropdownMenuBox
+              title="Size (exposed dropdown)"
+              options={SIZES}
+              selectedIndex={size}
+              onChange={setSize}
+            />
             <Picker variant="segmented" options={SIZES} selectedIndex={size} onChange={setSize} />
             <Text>{`picker: ${SIZES[size]}`}</Text>
             <DatePicker value={when} mode="datetime" onChange={setWhen} />
