@@ -9,6 +9,7 @@ import { resetSyncStatus, setMutationStorage, useSyncStatus } from "../state/syn
 import { createRouter } from "../router/createRouter";
 import { createRootRoute, createRoute } from "../router/route";
 import { setToastPresenter, toastQueue } from "../ui/toast/index";
+import { sdkFixture } from "../../test/fixtures/turso";
 
 const cleanups: (() => void)[] = [];
 const online = (isConnected: boolean) => reportNetwork({ isConnected, type: "wifi", isExpensive: false });
@@ -30,6 +31,39 @@ afterEach(() => {
   vi.useRealTimers();
 });
 const database = () => ({ path: "mock.db", push: vi.fn(async () => {}), pull: vi.fn(async () => true) });
+
+it.each([true, false])("recovers a committed write without a pending counter after restart (online: %s)", async (connected) => {
+  vi.useFakeTimers();
+  const data = new Map<string, string>();
+  setMutationStorage({
+    getItem: (key) => data.get(key),
+    setItem: (key, value) => void data.set(key, value),
+    removeItem: (key) => void data.delete(key),
+  });
+  const native = sdkFixture();
+  Object.defineProperty(native, "path", { value: "crash.db" });
+  const sent: unknown[] = [];
+  native.push = async () => {
+    sent.push(...(await native.all("SELECT * FROM notes")));
+  };
+  online(false);
+  const first = createSync({ db: native, push: { debounce: 500 } });
+  await native.exec("BEGIN; INSERT INTO notes VALUES (1, 'survives crash'); COMMIT;");
+  // Stop at the crash boundary: SQL committed, but no change notification was persisted.
+  expect(data.size).toBe(0);
+  first.dispose();
+  online(connected);
+  const restarted = createSync({ db: native, push: { debounce: 500 } });
+  cleanups.push(() => restarted.dispose());
+  expect(status().pending).toBe(0);
+  await vi.advanceTimersByTimeAsync(500);
+  if (!connected) {
+    expect(sent).toEqual([]);
+    online(true);
+    await vi.advanceTimersByTimeAsync(500);
+  }
+  expect(sent).toEqual([{ id: 1, title: "survives crash" }]);
+});
 
 it("stays local without a policy, then debounces three local edits into one push", async () => {
   vi.useFakeTimers();

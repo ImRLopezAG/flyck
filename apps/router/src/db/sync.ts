@@ -146,11 +146,11 @@ function connect(policy: SyncPolicy, defaultError?: (error: unknown) => void) {
   const pull = () => run("pull", () => originalPull.call(db));
   db.push = push;
   db.pull = pull;
-  const schedulePush = () => {
-    if (!policy.push || !pending || !networkState().isConnected) return;
+  const schedulePush = (reconcile = false) => {
+    if (!policy.push || (!pending && !reconcile) || !networkState().isConnected) return;
     clearTimeout(timer);
     timer = setTimeout(() => {
-      if (pending) void push().catch(() => {});
+      if (pending || reconcile) void push().catch(() => {});
     }, policy.push.debounce);
   };
   const schedulePull = () => {
@@ -163,13 +163,15 @@ function connect(policy: SyncPolicy, defaultError?: (error: unknown) => void) {
   });
   const stopNetwork = subscribeNetwork((state, previous) => {
     if (state.isConnected && !previous.isConnected) {
-      schedulePush();
+      schedulePush(true);
       if (policy.pull?.onReconnect) schedulePull();
     }
   });
   const interval = policy.pull?.every === undefined ? undefined : setInterval(schedulePull, policy.pull.every);
   update();
-  schedulePush();
+  // SQL commits and the advisory counter use separate stores. Always ask the SDK to
+  // push on startup/reconnect, including after a crash before the counter was saved.
+  schedulePush(true);
   return {
     refs: 0,
     schedulePull,
