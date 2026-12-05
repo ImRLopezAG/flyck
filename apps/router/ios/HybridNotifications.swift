@@ -167,6 +167,26 @@ final class HybridNotifications: HybridNotificationsSpec {
   }
   // notifications-routing — end
 
+  // notifications-silent — begin
+  func setSilentHandler(
+    onPush: any Callback<(String, String), Void>,
+    onExpire: any Callback<(String), Void>
+  ) throws {
+    SilentPushDispatcher.shared.setHandler(
+      onPush: { pushId, data in Self.call { try onPush.callSync(pushId, data) } },
+      onExpire: { pushId in Self.call { try onExpire.callSync(pushId) } }
+    )
+  }
+
+  func completeSilent(pushId: String, success: Bool) throws {
+    SilentPushDispatcher.shared.complete(pushId, success: success)
+  }
+
+  private static func call(_ body: () throws -> Void) {
+    do { try body() } catch { UIErrorHandler.report(error) }
+  }
+  // notifications-silent — end
+
   private static func trigger(of request: NativeNotificationRequest) throws -> UNNotificationTrigger? {
     if let seconds = request.seconds {
       return UNTimeIntervalNotificationTrigger(timeInterval: max(seconds, 1), repeats: false)

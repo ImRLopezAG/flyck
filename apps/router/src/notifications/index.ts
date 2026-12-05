@@ -148,3 +148,7 @@ export type {
   NotificationRouteOptions,
 } from "./routing";
 // notifications-routing — end
+
+// notifications-silent — begin
+export { onSilentPush, type SilentPush, type SilentPushHandler } from "./silent";
+// notifications-silent — end

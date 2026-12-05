@@ -25,6 +25,8 @@ public protocol HybridNotificationsSpec_protocol: HybridNotificationsSpec_base, 
   func addForegroundListener(listener: any Callback<(/* notification */ NativeForegroundNotification), Void>) throws -> PushTokenSubscription
   func presentForeground(requestId: String, presentation: String) throws -> Void
   func addResponseListener(listener: any Callback<(/* response */ NativeNotificationResponse), Void>) throws -> PushTokenSubscription
+  func setSilentHandler(onPush: any Callback<(/* pushId */ String, /* data */ String), Void>, onExpire: any Callback<(/* pushId */ String), Void>) throws -> Void
+  func completeSilent(pushId: String, success: Bool) throws -> Void
 
   // Static Properties
 

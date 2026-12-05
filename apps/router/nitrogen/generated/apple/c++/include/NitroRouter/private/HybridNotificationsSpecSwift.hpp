@@ -66,6 +66,8 @@ namespace margelo::nitro::nitrorouter {
     ::NitroRouter::PushTokenSubscription addForegroundListener(const Callback<void(const ::NitroRouter::NativeForegroundNotification&)>& listener);
     void presentForeground(const swift::String& requestId, const swift::String& presentation);
     ::NitroRouter::PushTokenSubscription addResponseListener(const Callback<void(const ::NitroRouter::NativeNotificationResponse&)>& listener);
+    void setSilentHandler(const Callback<void(const swift::String&, const swift::String&)>& onPush, const Callback<void(const swift::String&)>& onExpire);
+    void completeSilent(const swift::String& pushId, bool success);
     // Constructor
     static ::NitroRouter::HybridNotificationsSpec_cxx constructor();
 

@@ -22,6 +22,8 @@
 #include <NitroRouter/private/JNativeForegroundNotification.hpp>
 #include <NitroRouter/private/JCallback_void_NativeNotificationResponse.hpp>
 #include <NitroRouter/private/JNativeNotificationResponse.hpp>
+#include <NitroRouter/private/JCallback_void_std__string_std__string.hpp>
+#include <NitroRouter/private/JCallback_void_std__string.hpp>
 #include <memory>
 #include <NitroModules/JNIConverter+HybridObject.hpp>
 
@@ -46,6 +48,8 @@ namespace margelo::nitro::nitrorouter {
       clazz.registerHybridMethod("addForegroundListener", &JHybridNotificationsSpec::addForegroundListener);
       clazz.registerHybridMethod("presentForeground", &JHybridNotificationsSpec::presentForeground);
       clazz.registerHybridMethod("addResponseListener", &JHybridNotificationsSpec::addResponseListener);
+      clazz.registerHybridMethod("setSilentHandler", &JHybridNotificationsSpec::setSilentHandler);
+      clazz.registerHybridMethod("completeSilent", &JHybridNotificationsSpec::completeSilent);
       clazz.registerHybridConstructor(&JHybridNotificationsSpec::constructor);
     });
     return hybridClass;
@@ -130,6 +134,14 @@ namespace margelo::nitro::nitrorouter {
     static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jni::local_ref<JPushTokenSubscription>(jni::alias_ref<JCallback<margelo::nitro::nitrorouter::JCallback_void_NativeNotificationResponse::JavaPart>> /* listener */)>("addResponseListener");
     auto __result = __method(_javaPart, CxxPart::getClass(), listener);
     return __result;
+  }
+  void JHybridNotificationsSpec::setSilentHandler(const jni::local_ref<JCallback<margelo::nitro::nitrorouter::JCallback_void_std__string_std__string::JavaPart>>& onPush, const jni::local_ref<JCallback<margelo::nitro::nitrorouter::JCallback_void_std__string::JavaPart>>& onExpire) {
+    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<void(jni::alias_ref<JCallback<margelo::nitro::nitrorouter::JCallback_void_std__string_std__string::JavaPart>> /* onPush */, jni::alias_ref<JCallback<margelo::nitro::nitrorouter::JCallback_void_std__string::JavaPart>> /* onExpire */)>("setSilentHandler");
+    __method(_javaPart, CxxPart::getClass(), onPush, onExpire);
+  }
+  void JHybridNotificationsSpec::completeSilent(const jni::local_ref<jni::JString>& pushId, jboolean success) {
+    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<void(jni::alias_ref<jni::JString> /* pushId */, jboolean /* success */)>("completeSilent");
+    __method(_javaPart, CxxPart::getClass(), pushId, success);
   }
 
 } // namespace margelo::nitro::nitrorouter
