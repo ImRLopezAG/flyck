@@ -7,6 +7,8 @@ import { safeRedirect } from "../auth/requireAuth";
 let active: PurchasesClient | undefined;
 let configuration: PurchasesOptions | undefined;
 let references = 0;
+/** Whether the store could not load, so a refresh failing the same way says nothing new. */
+let storeUnavailable = false;
 export function purchasesClient() {
   if (active === undefined) throw new Error("nitro-router: configure purchases on __root first.");
   return active;
@@ -25,7 +27,12 @@ export function connectPurchases(router: PurchaseRouter, options: PurchasesOptio
   if (active === undefined) {
     configuration = options;
     active = createPurchases(options, nativePurchases(options), purchaseEvent);
-    void active.ready.catch(() => console.error("nitro-router: could not load store ownership."));
+    // No store, as on an emulator without billing, is a state the app handles, not an error.
+    storeUnavailable = false;
+    void active.ready.catch((error: unknown) => {
+      storeUnavailable = true;
+      console.warn("nitro-router: could not load store ownership.", error);
+    });
   }
   const client = active;
   references++;
@@ -38,7 +45,9 @@ export function connectPurchases(router: PurchaseRouter, options: PurchasesOptio
   });
   const stopState = router.subscribeAppState((state) => {
     if (state === "active")
-      void client.refresh().catch(() => console.error("nitro-router: could not refresh store ownership."));
+      void client.refresh().catch((error: unknown) => {
+        if (!storeUnavailable) console.warn("nitro-router: could not refresh store ownership.", error);
+      });
   });
   return () => {
     stopState();
