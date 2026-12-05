@@ -12,39 +12,20 @@ export function createPurchases<T extends PurchasesOptions>(
   let queue = Promise.resolve();
   let disposed = false;
   let expiryTimer: ReturnType<typeof setTimeout> | undefined;
-  async function apply(transactions: PurchaseTransaction[], buying?: string) {
-    const active = new Set<string>();
-    for (const transaction of transactions) {
-      if (!Object.hasOwn(options.products, transaction.productId)) continue;
-      const verified = options.verify === undefined ? transaction.verified : await options.verify(transaction);
-      if (!verified) {
-        if (buying) throw new Error("nitro-router: purchase verification failed.");
-        continue;
-      }
-      if (transaction.revoked || (transaction.expiresAt !== undefined && transaction.expiresAt <= Date.now())) continue;
-      if (options.products[transaction.productId] !== "consumable") active.add(transaction.productId);
-      // A background lookup must not consume undelivered credits. A backend verifier may
-      // fulfil durably before returning true; otherwise an explicit buy delivers the result.
-      if (
-        options.products[transaction.productId] !== "consumable" ||
-        buying === transaction.productId ||
-        options.verify !== undefined
-      )
-        await adapter.finish(transaction.id);
-    }
+  let grants: PurchaseTransaction[] = [];
+  function publishGrants() {
     if (disposed) return;
     clearTimeout(expiryTimer);
-    const expires = transactions
-      .filter(
-        (transaction) =>
-          active.has(transaction.productId) &&
-          transaction.expiresAt !== undefined &&
-          transaction.expiresAt > Date.now(),
-      )
-      .map((transaction) => transaction.expiresAt!);
+    grants = grants.filter((transaction) => transaction.expiresAt === undefined || transaction.expiresAt > Date.now());
+    const active = new Set(grants.map((transaction) => transaction.productId));
+    const expires = grants.flatMap((transaction) =>
+      transaction.expiresAt === undefined ? [] : [transaction.expiresAt],
+    );
     if (expires.length > 0)
       expiryTimer = setTimeout(
         () => {
+          // Local expiry must not wait for the network or the serialized store queue.
+          publishGrants();
           void refresh().catch(() => {});
         },
         Math.min(2_147_483_647, Math.max(1, Math.min(...expires) - Date.now())),
@@ -56,6 +37,27 @@ export function createPurchases<T extends PurchasesOptions>(
       snapshot = next;
       for (const listener of listeners) listener();
     }
+  }
+  async function apply(transactions: PurchaseTransaction[], buying?: string) {
+    const verifiedGrants: PurchaseTransaction[] = [];
+    for (const transaction of transactions) {
+      if (!Object.hasOwn(options.products, transaction.productId)) continue;
+      const verified = options.verify === undefined ? transaction.verified : await options.verify(transaction);
+      if (!verified) {
+        if (buying) throw new Error("nitro-router: purchase verification failed.");
+        continue;
+      }
+      if (transaction.revoked || (transaction.expiresAt !== undefined && transaction.expiresAt <= Date.now())) continue;
+      if (options.products[transaction.productId] !== "consumable") verifiedGrants.push(transaction);
+      if (options.products[transaction.productId] === "consumable") {
+        if (options.deliver === undefined) continue;
+        await options.deliver(transaction);
+      }
+      await adapter.finish(transaction.id);
+    }
+    if (disposed) return;
+    grants = verifiedGrants;
+    publishGrants();
   }
   // Serialize refreshes and purchases so a pre-purchase snapshot cannot overwrite the grant.
   function serial<R>(work: () => Promise<R>): Promise<R> {
@@ -84,6 +86,8 @@ export function createPurchases<T extends PurchasesOptions>(
     products: (ids: readonly (keyof T["products"] & string)[]) => adapter.products(ids),
     buy(id: keyof T["products"] & string) {
       if (!Object.hasOwn(options.products, id)) return Promise.reject(new Error(`Unknown purchase product: ${id}`));
+      if (options.products[id] === "consumable" && options.deliver === undefined)
+        return Promise.reject(new Error("nitro-router: buying consumables requires a durable deliver callback."));
       return serial(async () => {
         const result = await adapter.buy(id);
         if (result.status === "purchased") {

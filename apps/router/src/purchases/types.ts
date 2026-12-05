@@ -23,6 +23,12 @@ export interface PurchasesOptions {
   entitlements: Readonly<Record<string, readonly string[]>>;
   /** The app's backend must validate signature, app identity, ownership, expiry and revocation. */
   verify?: (transaction: PurchaseTransaction) => Promise<boolean>;
+  /**
+   * Durably fulfil consumables before they are finished. Required to buy consumables.
+   * May run again after a crash or failed finish: credit and deduplicate by transaction ID
+   * atomically. Reject on failure so the store can offer the transaction again.
+   */
+  deliver?: (transaction: PurchaseTransaction) => Promise<void>;
 }
 /** Public boundary for a later purchases service; the alpha ships only the native adapter. */
 export interface PurchasesAdapter {
@@ -30,7 +36,7 @@ export interface PurchasesAdapter {
   buy(id: string): Promise<{ status: PurchaseStatus; transactions: PurchaseTransaction[] }>;
   current(): Promise<PurchaseTransaction[]>;
   restore(): Promise<PurchaseTransaction[]>;
-  /** Acknowledge/finish only after verification; consumables are consumed here. */
+  /** Acknowledge/finish after verification and durable delivery; consumables are consumed here. */
   finish: (id: string) => Promise<void>;
   manageSubscriptions(): Promise<void>;
   subscribe(changed: () => void): () => void;
@@ -44,6 +50,11 @@ export type EntitlementName = Extract<keyof RegisteredPurchases["entitlements"],
 export function definePurchases<
   const P extends Readonly<Record<string, ProductType>>,
   const E extends Readonly<Record<string, readonly (keyof P & string)[]>>,
->(options: { products: P; entitlements: E; verify?: PurchasesOptions["verify"] }) {
+>(options: {
+  products: P;
+  entitlements: E;
+  verify?: PurchasesOptions["verify"];
+  deliver?: PurchasesOptions["deliver"];
+}) {
   return options;
 }

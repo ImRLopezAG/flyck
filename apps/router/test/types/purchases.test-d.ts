@@ -1,9 +1,18 @@
 import { expectTypeOf, test } from "vite-plus/test";
 import { createRootRoute } from "../../src/index";
-import { definePurchases, purchases, requireEntitlement, useEntitlements } from "../../src/purchases/index";
+import {
+  definePurchases,
+  purchases,
+  requireEntitlement,
+  useEntitlements,
+  type PurchaseTransaction,
+} from "../../src/purchases/index";
 const config = definePurchases({
   products: { pro_yearly: "subscription", lifetime: "nonConsumable", coins: "consumable" },
   entitlements: { pro: ["pro_yearly", "lifetime"] },
+  async deliver(transaction) {
+    expectTypeOf(transaction).toEqualTypeOf<PurchaseTransaction>();
+  },
 });
 declare module "../../src/index" {
   interface Register {
