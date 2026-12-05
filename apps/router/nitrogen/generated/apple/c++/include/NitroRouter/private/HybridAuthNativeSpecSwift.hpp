@@ -57,6 +57,7 @@ namespace margelo::nitro::nitrorouter {
 
     // Properties
     // Methods
+    Promise<swift::String> request(const swift::String& url, const swift::String& method, const swift::String& headers, const swift::Optional<swift::String>& body);
     Promise<swift::Optional<swift::String>> secureGet(const swift::String& key);
     Promise<void> secureSet(const swift::String& key, const swift::String& value);
     Promise<void> secureDelete(const swift::String& key);

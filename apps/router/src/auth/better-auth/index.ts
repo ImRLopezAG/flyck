@@ -1,0 +1,231 @@
+import { createAuthClient, type BetterAuthClientPlugin, type ClientStore } from "better-auth/client";
+import { parseSetCookieHeader } from "better-auth/cookies/utils";
+import { authFetch, endpoint, sessionAdapter, type StoredSession } from "../adapter-session";
+import { openAuthSession, pkce, secureStore } from "../native";
+
+export interface BetterAuthOptions {
+  /** The full Better Auth base URL, normally https://example.com/api/auth. */
+  baseURL: string;
+  callbackURL: string;
+  storageKey?: string;
+  cookiePrefix?: string;
+  allowInsecureLocalhost?: boolean;
+}
+interface Cookie {
+  value: string;
+  expires?: number;
+}
+
+/** Use with better-auth/client. The server needs @better-auth/expo's authorization proxy. */
+export interface NativeClientPlugin {
+  id: "nitro-router-native";
+  getActions: (
+    _fetch: unknown,
+    store: ClientStore,
+  ) => { getCookie: () => Promise<string>; clearNativeSession: () => Promise<void> };
+  fetchPlugins: NonNullable<BetterAuthClientPlugin["fetchPlugins"]>;
+}
+export function nativeClient(options: BetterAuthOptions): NativeClientPlugin {
+  const base = endpoint(options.baseURL, options.allowInsecureLocalhost).replace(/\/$/, "");
+  const key = `${options.storageKey ?? `nitro-router.better-auth:${base}`}:cookies`;
+  const prefix = options.cookiePrefix ?? "better-auth";
+  let writes: Promise<unknown> = Promise.resolve();
+  let notify: (() => void) | undefined;
+  const read = async (): Promise<Record<string, Cookie>> => {
+    const raw = await secureStore.get(key);
+    try {
+      return raw ? JSON.parse(raw) : {};
+    } catch {
+      return {};
+    }
+  };
+  const cookie = async () =>
+    Object.entries(await read())
+      .filter(([, c]) => c.expires === undefined || c.expires > Date.now())
+      .map(([name, c]) => `${name}=${c.value}`)
+      .join("; ");
+  const merge = (header: string) => {
+    const next = writes.then(async () => {
+      const cookies = await read();
+      const sessionValues = () =>
+        JSON.stringify(
+          Object.entries(cookies)
+            .filter(([name]) => /session_(token|data)/.test(name))
+            .map(([name, cookie]) => [name, cookie.value])
+            .sort(([a], [b]) => a!.localeCompare(b!)),
+        );
+      const previous = sessionValues();
+      for (const [name, value] of parseSetCookieHeader(header)) {
+        const normalized = name.replace(/^__(Secure|Host)-/, "");
+        if (!normalized.startsWith(`${prefix}.`) && !normalized.startsWith(`${prefix}-`)) continue;
+        const expires =
+          value["max-age"] !== undefined ? Date.now() + value["max-age"] * 1000 : value.expires?.getTime();
+        if (expires !== undefined && expires <= Date.now()) delete cookies[name];
+        else cookies[name] = { value: value.value, expires };
+      }
+      await secureStore.set(key, JSON.stringify(cookies));
+      if (previous !== sessionValues()) notify?.();
+    });
+    writes = next.catch(() => {});
+    return next;
+  };
+  return {
+    id: "nitro-router-native",
+    getActions(_fetch: unknown, store: ClientStore) {
+      notify = () => store.notify("$sessionSignal");
+      return { getCookie: cookie, clearNativeSession: () => secureStore.delete(key) };
+    },
+    fetchPlugins: [
+      {
+        id: "nitro-router-native-fetch",
+        name: "Native secure session transport",
+        async init(url, request) {
+          const target = new URL(url.startsWith("/") ? `${base}${url}` : url, `${base}/`);
+          const root = new URL(base);
+          if (
+            target.origin !== root.origin ||
+            !(target.pathname === root.pathname || target.pathname.startsWith(`${root.pathname}/`))
+          )
+            throw new Error("Better Auth request outside the configured server.");
+          const headers = new Headers(
+            Object.fromEntries(
+              Object.entries(request?.headers ?? {}).filter(
+                (entry): entry is [string, string] =>
+                  typeof entry[1] === "string" && entry[0].toLowerCase() !== "cookie",
+              ),
+            ),
+          );
+          const stored = await cookie();
+          if (stored) headers.set("cookie", stored);
+          headers.set("expo-origin", `${new URL(options.callbackURL).protocol}//`);
+          headers.set("x-skip-oauth-proxy", "true");
+          const body = request?.body;
+          if (body && typeof body === "object" && "callbackURL" in body) {
+            const callback = new URL(options.callbackURL);
+            callback.searchParams.set("nr_state", pkce().verifier);
+            body.callbackURL = callback.toString();
+          }
+          return {
+            url,
+            options: {
+              ...request,
+              customFetchImpl: (async (input: string, init: any) => {
+                const fields: Record<string, string> = {};
+                new Headers(init?.headers).forEach((value, name) => {
+                  fields[name] = value;
+                });
+                return authFetch(String(input), { method: init?.method, headers: fields, body: init?.body });
+              }) as never,
+              headers,
+              credentials: "omit" as const,
+              redirect: "error" as const,
+            },
+          };
+        },
+        hooks: {
+          async onSuccess(context) {
+            const header = context.response.headers.get("set-cookie");
+            if (header) await merge(header);
+            const path = new URL(context.request.url, base).pathname;
+            if (path.endsWith("/sign-out")) {
+              await secureStore.delete(key);
+              return;
+            }
+            if (!path.endsWith("/sign-in/social") || !context.data?.url) return;
+            const body =
+              typeof context.request.body === "string" ? JSON.parse(context.request.body) : context.request.body;
+            const expected = new URL(body.callbackURL);
+            if (!expected.searchParams.get("nr_state")) throw new Error("Missing native sign-in state.");
+            const authorization = endpoint(context.data.url, options.allowInsecureLocalhost);
+            const params = new URLSearchParams({ authorizationURL: authorization });
+            const cookies = await read();
+            const oauthState = Object.entries(cookies).find(
+              ([name]) => name.replace(/^__(Secure|Host)-/, "") === `${prefix}.oauth_state`,
+            );
+            if (oauthState) params.set("oauthState", oauthState[1].value);
+            const result = await openAuthSession(`${base}/expo-authorization-proxy?${params.toString()}`, {
+              callback: options.callbackURL,
+            });
+            if (result === "cancel") return;
+            const callback = new URL(result);
+            if (
+              callback.protocol !== expected.protocol ||
+              callback.host !== expected.host ||
+              callback.pathname !== expected.pathname ||
+              callback.hash ||
+              callback.searchParams.getAll("nr_state").length !== 1 ||
+              callback.searchParams.get("nr_state") !== expected.searchParams.get("nr_state")
+            )
+              throw new Error("Invalid Better Auth callback state.");
+            const returned = callback.searchParams.get("cookie");
+            if (!returned) throw new Error("Missing Better Auth session cookie.");
+            await merge(returned);
+          },
+        },
+      },
+    ],
+  } satisfies BetterAuthClientPlugin;
+}
+
+export interface BetterAuthUser {
+  id: string;
+  email: string;
+  [field: string]: unknown;
+}
+export type BetterAuthSignIn = { provider: string } | { email: string; password: string };
+
+/** Router adapter paired with the same native plugin apps can install in their own client. */
+export function createBetterAuthAdapter(options: BetterAuthOptions) {
+  const plugin = nativeClient(options);
+  const client = createAuthClient({ baseURL: options.baseURL, plugins: [plugin] });
+  const session = async (): Promise<StoredSession<BetterAuthUser> | null> => {
+    let response;
+    try {
+      response = await client.getSession({ query: { disableCookieCache: true } });
+    } catch {
+      throw new Error("Better Auth session request failed.");
+    }
+    if (response.error) throw new Error("Better Auth session request failed.");
+    if (!response.data) return null;
+    const { user, session: current } = response.data;
+    const expiresAt = new Date(current.expiresAt).getTime();
+    if (
+      typeof user?.id !== "string" ||
+      typeof current.token !== "string" ||
+      !current.token ||
+      !Number.isFinite(expiresAt)
+    )
+      throw new Error("Invalid Better Auth session response.");
+    if (expiresAt <= Date.now()) return null;
+    return { session: { user, expiresAt }, accessToken: current.token };
+  };
+  return sessionAdapter<BetterAuthUser, BetterAuthSignIn>({
+    storageKey: options.storageKey ?? `nitro-router.better-auth:${options.baseURL.replace(/\/$/, "")}`,
+    async login(input) {
+      try {
+        const result =
+          "provider" in input
+            ? await client.signIn.social({
+                provider: input.provider,
+                callbackURL: options.callbackURL,
+                disableRedirect: true,
+              })
+            : await client.signIn.email(input);
+        if (result.error) throw new Error();
+      } catch {
+        throw new Error("Better Auth sign-in failed.");
+      }
+      return session();
+    },
+    refresh: session,
+    async logout() {
+      try {
+        await client.signOut();
+      } catch {
+        throw new Error("Better Auth sign-out failed.");
+      } finally {
+        await client.clearNativeSession();
+      }
+    },
+  });
+}

@@ -157,6 +157,18 @@
     "./telemetry/posthog": {
       "types": "./dist/telemetry/posthog/index.d.ts",
       "import": "./dist/telemetry/posthog/index.js"
+    },
+    "./auth/workos": {
+      "types": "./dist/auth/workos/index.d.ts",
+      "import": "./dist/auth/workos/index.js"
+    },
+    "./auth/better-auth": {
+      "types": "./dist/auth/better-auth/index.d.ts",
+      "import": "./dist/auth/better-auth/index.js"
+    },
+    "./auth/oidc": {
+      "types": "./dist/auth/oidc/index.d.ts",
+      "import": "./dist/auth/oidc/index.js"
     }
   },
   "scripts": {
@@ -174,6 +186,8 @@
     "@jridgewell/remapping": "2.3.5",
     "@nitro-router/style": "workspace:*",
     "@noble/hashes": "2.4.0",
+    "@oslojs/crypto": "1.0.1",
+    "@oslojs/encoding": "1.1.0",
     "@sentry/core": "11.23.0",
     "@standard-schema/spec": "1.1.0",
     "@tanstack/db": "1.0.0-rc.1.7",
@@ -201,6 +215,7 @@
     "@types/node": "24.19.2",
     "@types/react": "19.3.0",
     "@types/react-dom": "19.2.3",
+    "better-auth": "1.7.29",
     "nitro-core": "1.0.0-alpha.nightly.137.gd4793c40b8b8",
     "nitro-mmkv": "0.3.0",
     "nitro-networking": "0.3.0",
@@ -218,6 +233,7 @@
   "peerDependencies": {
     "@nitro-router/turso": "workspace:*",
     "@react-navigation/core": "7.24.0",
+    "better-auth": "1.7.29",
     "nitro-core": "1.0.0-alpha.nightly.137.gd4793c40b8b8",
     "nitro-mmkv": "0.3.0",
     "nitro-networking": "0.3.0",
@@ -235,6 +251,9 @@
       "optional": true
     },
     "nitro-mmkv": {
+      "optional": true
+    },
+    "better-auth": {
       "optional": true
     }
   }

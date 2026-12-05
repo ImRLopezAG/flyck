@@ -33,6 +33,10 @@ abstract class HybridAuthNativeSpec: HybridObject() {
   // Methods
   @DoNotStrip
   @Keep
+  abstract fun request(url: String, method: String, headers: String, body: String?): Promise<String>
+
+  @DoNotStrip
+  @Keep
   abstract fun secureGet(key: String): Promise<String?>
 
   @DoNotStrip

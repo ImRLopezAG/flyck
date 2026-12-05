@@ -16,6 +16,7 @@ public protocol HybridAuthNativeSpec_protocol: HybridAuthNativeSpec_base, Hybrid
 
 
   // Methods
+  func request(url: String, method: String, headers: String, body: String?) throws -> any Promise<String>
   func secureGet(key: String) throws -> any Promise<String?>
   func secureSet(key: String, value: String) throws -> any Promise<Void>
   func secureDelete(key: String) throws -> any Promise<Void>

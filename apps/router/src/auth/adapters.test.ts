@@ -1,0 +1,389 @@
+import { afterEach, describe, expect, it, vi } from "vite-plus/test";
+import { createServer } from "node:http";
+import { generateKeyPairSync, sign } from "node:crypto";
+import { NitroModules } from "nitro-core";
+import { createOidcAdapter } from "./oidc";
+import { pkceChallenge } from "./native";
+
+const items = new Map<string, string>();
+let browser: (url: string, callback: string) => Promise<string | undefined>;
+class Native {
+  request = async (url: string, method: string, headers: string, body?: string) => {
+    const response = await fetch(url, {
+      method,
+      headers: JSON.parse(headers),
+      body,
+      credentials: "omit",
+      redirect: "error",
+    } as never);
+    return JSON.stringify({
+      status: response.status,
+      headers: Object.fromEntries(response.headers),
+      body: await response.text(),
+    });
+  };
+  secureGet = async (key: string) => items.get(key);
+  secureSet = async (key: string, value: string) => void items.set(key, value);
+  secureDelete = async (key: string) => void items.delete(key);
+  openAuthSession = (url: string, callback: string) => browser(url, callback);
+}
+afterEach(() => {
+  items.clear();
+  vi.restoreAllMocks();
+});
+
+async function provider(algorithm: "RS256" | "ES256" = "RS256") {
+  vi.spyOn(NitroModules, "getHybridClass").mockReturnValue(Native as never);
+  const keys =
+    algorithm === "ES256"
+      ? generateKeyPairSync("ec", { namedCurve: "P-256" })
+      : generateKeyPairSync("rsa", { modulusLength: 2048 });
+  let nonce = "";
+  let challenge = "";
+  let refreshes = 0;
+  let badNonce = false;
+  let rejectRefresh = false;
+  let tamper = false;
+  let claimsOverride = {};
+  const grants: URLSearchParams[] = [];
+  const server = createServer(async (request, response) => {
+    const chunks = [];
+    for await (const chunk of request) chunks.push(chunk);
+    const body = new URLSearchParams(Buffer.concat(chunks).toString());
+    response.setHeader("content-type", "application/json");
+    const send = (data: unknown) => response.end(JSON.stringify(data));
+    if (request.url === "/.well-known/openid-configuration")
+      return send({
+        issuer,
+        authorization_endpoint: `${issuer}/authorize`,
+        token_endpoint: `${issuer}/token`,
+        jwks_uri: `${issuer}/jwks`,
+        end_session_endpoint: `${issuer}/logout`,
+      });
+    if (request.url === "/jwks")
+      return send({ keys: [{ ...keys.publicKey.export({ format: "jwk" }), kid: "test", alg: algorithm, use: "sig" }] });
+    if (request.url === "/token") {
+      grants.push(body);
+      if (body.get("grant_type") === "refresh_token") {
+        refreshes++;
+        if (rejectRefresh) {
+          response.statusCode = 400;
+          return send({ error: "invalid_grant", error_description: "secret token" });
+        }
+      } else expect(pkceChallenge(body.get("code_verifier")!)).toBe(challenge);
+      const payload = {
+        iss: issuer,
+        aud: "client",
+        sub: "alice",
+        nonce: badNonce ? "wrong" : nonce,
+        iat: Math.floor(Date.now() / 1000),
+        exp: Math.floor(Date.now() / 1000) + 300,
+        ...claimsOverride,
+      };
+      const unsigned = `${Buffer.from(JSON.stringify({ alg: algorithm, kid: "test" })).toString("base64url")}.${Buffer.from(JSON.stringify(payload)).toString("base64url")}`;
+      const id = `${unsigned}.${sign("sha256", Buffer.from(unsigned), { key: keys.privateKey, dsaEncoding: "ieee-p1363" }).toString("base64url")}`;
+      return send({
+        access_token: `access-${refreshes}`,
+        refresh_token: `refresh-${refreshes}`,
+        token_type: "Bearer",
+        expires_in: 1,
+        id_token: tamper ? `${id.slice(0, -8)}AAAAAAAA` : id,
+      });
+    }
+    response.statusCode = 404;
+    send({});
+  });
+  await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+  const issuer = `http://127.0.0.1:${(server.address() as { port: number }).port}`;
+  browser = async (raw, callback) => {
+    const url = new URL(raw);
+    if (url.pathname === "/logout") return `${callback}?state=${url.searchParams.get("state")}`;
+    nonce = url.searchParams.get("nonce")!;
+    challenge = url.searchParams.get("code_challenge")!;
+    expect(url.searchParams.get("code_challenge_method")).toBe("S256");
+    return `${callback}?code=code&state=${url.searchParams.get("state")}`;
+  };
+  const adapter = createOidcAdapter({
+    issuer,
+    clientId: "client",
+    redirectUri: "myapp://auth/callback",
+    postLogoutRedirectUri: "myapp://auth/logout",
+    allowInsecureLocalhost: true,
+  });
+  return {
+    adapter,
+    grants,
+    tamper: () => {
+      tamper = true;
+    },
+    claims: (claims: object) => {
+      claimsOverride = claims;
+    },
+    badNonce: () => {
+      badNonce = true;
+    },
+    rejectRefresh: () => {
+      rejectRefresh = true;
+    },
+    close: () => new Promise<void>((resolve) => server.close(() => resolve())),
+  };
+}
+
+describe("OIDC adapter", () => {
+  it("discovers, signs in using PKCE, rotates refresh tokens and ends the session", async () => {
+    const p = await provider();
+    try {
+      const changed = vi.fn();
+      p.adapter.onChange(changed);
+      const session = await p.adapter.signIn();
+      expect(session?.user.sub).toBe("alice");
+      expect(session?.user.id).toBe("alice");
+      expect(JSON.stringify(session)).not.toContain("access-");
+      expect(items.size).toBe(1);
+      expect(await Promise.all([p.adapter.getToken(), p.adapter.getToken()])).toEqual(["access-1", "access-1"]);
+      expect(p.grants).toHaveLength(2);
+      expect(p.grants[1]!.get("refresh_token")).toBe("refresh-0");
+      expect([...items.values()][0]).toContain("refresh-1");
+      await p.adapter.signOut();
+      expect(items.size).toBe(0);
+      expect(await p.adapter.getSession()).toBeNull();
+      expect(changed).toHaveBeenLastCalledWith(null);
+    } finally {
+      await p.close();
+    }
+  });
+  it("rejects state substitution before exchanging a code", async () => {
+    const p = await provider();
+    browser = async (_url, callback) => `${callback}?code=stolen&state=wrong`;
+    try {
+      await expect(p.adapter.signIn()).rejects.toThrow(/state/);
+      expect(p.grants).toHaveLength(0);
+      expect(items.size).toBe(0);
+    } finally {
+      await p.close();
+    }
+  });
+  it("rejects a signed ID token with the wrong nonce", async () => {
+    const p = await provider();
+    p.badNonce();
+    try {
+      await expect(p.adapter.signIn()).rejects.toThrow(/token/);
+      expect(items.size).toBe(0);
+    } finally {
+      await p.close();
+    }
+  });
+  it("clears a revoked session without exposing the vendor error body", async () => {
+    const p = await provider();
+    try {
+      await p.adapter.signIn();
+      p.rejectRefresh();
+      expect(await p.adapter.getToken()).toBeNull();
+      expect(items.size).toBe(0);
+    } finally {
+      await p.close();
+    }
+  });
+});
+
+it("WorkOS uses public-client PKCE and persists rotated credentials only in secure storage", async () => {
+  const { createWorkosAdapter } = await import("./workos");
+  vi.spyOn(NitroModules, "getHybridClass").mockReturnValue(Native as never);
+  const bodies: any[] = [];
+  let challenge = "";
+  const server = createServer(async (req, res) => {
+    const chunks = [];
+    for await (const c of req) chunks.push(c);
+    const data = JSON.parse(Buffer.concat(chunks).toString());
+    bodies.push(data);
+    expect(data.client_secret).toBeUndefined();
+    if (data.grant_type === "authorization_code") expect(pkceChallenge(data.code_verifier)).toBe(challenge);
+    res.setHeader("content-type", "application/json");
+    const exp = Buffer.from(JSON.stringify({ exp: Date.now() / 1000 + 1 })).toString("base64url");
+    res.end(
+      JSON.stringify({
+        user: { id: "user", email: "user@example.com" },
+        access_token: `a.${exp}.sig`,
+        refresh_token: `refresh-${bodies.length}`,
+      }),
+    );
+  });
+  await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+  browser = async (raw, callback) => {
+    const u = new URL(raw);
+    challenge = u.searchParams.get("code_challenge")!;
+    expect(u.searchParams.get("provider")).toBe("authkit");
+    return `${callback}?code=code&state=${u.searchParams.get("state")}`;
+  };
+  try {
+    const adapter = createWorkosAdapter({
+      clientId: "client",
+      redirectUri: "myapp://auth/callback",
+      apiUrl: `http://127.0.0.1:${(server.address() as { port: number }).port}`,
+      allowInsecureLocalhost: true,
+    });
+    expect((await adapter.signIn())?.user.id).toBe("user");
+    await adapter.getToken();
+    expect(bodies[1].refresh_token).toBe("refresh-1");
+    expect([...items.values()][0]).toContain("refresh-2");
+    await adapter.signOut();
+    expect(items.size).toBe(0);
+  } finally {
+    await new Promise<void>((resolve) => server.close(() => resolve()));
+  }
+});
+
+it("Better Auth's client plugin transports and rotates cookies through secureStore", async () => {
+  const { createBetterAuthAdapter } = await import("./better-auth");
+  vi.spyOn(NitroModules, "getHybridClass").mockReturnValue(Native as never);
+  const received: string[] = [];
+  const server = createServer(async (req, res) => {
+    received.push(req.headers.cookie ?? "");
+    expect(req.headers["expo-origin"]).toBe("myapp://");
+    res.setHeader("content-type", "application/json");
+    if (req.url === "/api/auth/sign-in/email") {
+      res.setHeader("set-cookie", "better-auth.session_token=signed-1; Path=/; HttpOnly; Max-Age=3600");
+      res.end(JSON.stringify({ user: { id: "alice", email: "alice@example.com" }, token: "token-1" }));
+    } else if (req.url?.startsWith("/api/auth/get-session")) {
+      res.setHeader("set-cookie", "better-auth.session_token=signed-2; Path=/; HttpOnly; Max-Age=3600");
+      res.end(
+        JSON.stringify({
+          user: { id: "alice", email: "alice@example.com" },
+          session: { id: "session", token: "token-1", expiresAt: new Date(Date.now() + 1000).toISOString() },
+        }),
+      );
+    } else {
+      res.end("{}");
+    }
+  });
+  await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+  try {
+    const adapter = createBetterAuthAdapter({
+      baseURL: `http://127.0.0.1:${(server.address() as { port: number }).port}/api/auth`,
+      callbackURL: "myapp://auth/callback",
+      allowInsecureLocalhost: true,
+    });
+    expect((await adapter.signIn({ email: "alice@example.com", password: "test" }))?.user.id).toBe("alice");
+    expect(received).toContain("better-auth.session_token=signed-1");
+    expect(await adapter.getToken()).toBe("token-1");
+    expect(received).toContain("better-auth.session_token=signed-2");
+    await adapter.signOut();
+    expect(items.size).toBe(0);
+  } finally {
+    await new Promise<void>((resolve) => server.close(() => resolve()));
+  }
+});
+
+it.each([{ aud: "another-client" }, { iss: "https://attacker.example" }, { exp: 1 }, { azp: "another-client" }])(
+  "rejects invalid signed OIDC claims %j",
+  async (claims) => {
+    const p = await provider();
+    p.claims(claims);
+    try {
+      await expect(p.adapter.signIn()).rejects.toThrow(/token/);
+      expect(items.size).toBe(0);
+    } finally {
+      await p.close();
+    }
+  },
+);
+it("rejects a forged signature", async () => {
+  const p = await provider();
+  p.tamper();
+  try {
+    await expect(p.adapter.signIn()).rejects.toThrow(/token/);
+    expect(items.size).toBe(0);
+  } finally {
+    await p.close();
+  }
+});
+it("cancellation neither exchanges a code nor stores a session", async () => {
+  const p = await provider();
+  browser = async () => undefined;
+  try {
+    expect(await p.adapter.signIn()).toBeNull();
+    expect(p.grants).toHaveLength(0);
+    expect(items.size).toBe(0);
+  } finally {
+    await p.close();
+  }
+});
+it("serializes logout after refresh so credentials cannot be resurrected", async () => {
+  const { sessionAdapter } = await import("./adapter-session");
+  vi.spyOn(NitroModules, "getHybridClass").mockReturnValue(Native as never);
+  let release!: () => void;
+  const pending = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  const adapter = sessionAdapter({
+    storageKey: "race",
+    login: async () => ({ session: { user: { id: "alice" }, expiresAt: 1 }, accessToken: "old" }),
+    refresh: async () => {
+      await pending;
+      return { session: { user: { id: "alice" }, expiresAt: Date.now() + 60000 }, accessToken: "new" };
+    },
+    logout: async () => {},
+  });
+  await adapter.signIn();
+  const token = adapter.getToken();
+  const logout = adapter.signOut();
+  release();
+  await token;
+  await logout;
+  expect(items.size).toBe(0);
+  expect(await adapter.getToken()).toBeNull();
+});
+
+it.each([false, true])("Better Auth binds a browser callback to its sign-in attempt (tamper=%s)", async (tamper) => {
+  const { createBetterAuthAdapter } = await import("./better-auth");
+  vi.spyOn(NitroModules, "getHybridClass").mockReturnValue(Native as never);
+  let returnTo = "";
+  const server = createServer(async (req, res) => {
+    res.setHeader("content-type", "application/json");
+    if (req.url === "/api/auth/sign-in/social") {
+      const chunks = [];
+      for await (const c of req) chunks.push(c);
+      returnTo = JSON.parse(Buffer.concat(chunks).toString()).callbackURL;
+      res.setHeader("set-cookie", "better-auth.oauth_state=oauth-state; Max-Age=600; HttpOnly");
+      return res.end(JSON.stringify({ url: "https://identity.example/authorize", redirect: true }));
+    }
+    res.end(
+      JSON.stringify({
+        user: { id: "alice", email: "alice@example.com" },
+        session: { token: "session-token", expiresAt: new Date(Date.now() + 60000).toISOString() },
+      }),
+    );
+  });
+  await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+  browser = async (raw) => {
+    const proxy = new URL(raw);
+    expect(proxy.pathname).toBe("/api/auth/expo-authorization-proxy");
+    expect(proxy.searchParams.get("oauthState")).toBe("oauth-state");
+    const callback = new URL(returnTo);
+    if (tamper) callback.searchParams.set("nr_state", "attacker");
+    callback.searchParams.set("cookie", "better-auth.session_token=signed-social; Max-Age=3600; HttpOnly");
+    return callback.toString();
+  };
+  try {
+    const adapter = createBetterAuthAdapter({
+      baseURL: `http://127.0.0.1:${(server.address() as { port: number }).port}/api/auth`,
+      callbackURL: "myapp://auth/callback",
+      allowInsecureLocalhost: true,
+    });
+    if (tamper) {
+      await expect(adapter.signIn({ provider: "google" })).rejects.toThrow("Better Auth sign-in failed.");
+      expect([...items.values()].join()).not.toContain("signed-social");
+    } else expect((await adapter.signIn({ provider: "google" }))?.user.id).toBe("alice");
+  } finally {
+    await new Promise<void>((resolve) => server.close(() => resolve()));
+  }
+});
+
+it("accepts ES256 providers using a verified P-256 signature", async () => {
+  const p = await provider("ES256");
+  try {
+    expect((await p.adapter.signIn())?.user.id).toBe("alice");
+  } finally {
+    await p.close();
+  }
+});
