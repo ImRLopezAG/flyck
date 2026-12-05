@@ -69,6 +69,26 @@ describe("entitlement routing", () => {
     expect(router.state.location.pathname).toBe("/paywall");
   });
 
+  it("keeps a protected route closed when a later ownership refresh fails, even after an earlier grant", async () => {
+    store.unavailable = true;
+    const router = setup();
+    await settle();
+    // The store recovers and reports ownership: the route opens.
+    store.unavailable = false;
+    store.owned = [{ id: "t", productId: "pro_yearly", receipt: "signed", verified: true }];
+    await router.navigate({ to: "/export" } as never);
+    await settle();
+    expect(router.state.location.pathname).toBe("/export");
+    await router.navigate({ to: "/" } as never);
+    await settle();
+    // Ownership is revoked while the store is unreachable: the earlier grant must not admit the user.
+    store.owned = [];
+    store.unavailable = true;
+    await router.navigate({ to: "/export" } as never);
+    await settle();
+    expect(router.state.location.pathname).toBe("/paywall");
+  });
+
   it("AE37: replaces the modal paywall with the original route after purchase, and rehydrates ownership on relaunch", async () => {
     const router = setup();
     await settle();

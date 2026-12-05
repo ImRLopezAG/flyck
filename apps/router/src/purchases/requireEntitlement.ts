@@ -7,9 +7,18 @@ import type { EntitlementName } from "./types";
 export function requireEntitlement(name: EntitlementName, options: { redirectTo: string; presentation?: "modal" }) {
   return createMiddleware().handler(async ({ location, next }) => {
     const client = purchasesClient();
-    // Without an answer from the store, the user is treated as not entitled: the paywall opens.
-    await client.ready.catch(() => client.refresh()).catch(() => {});
-    if (!Object.hasOwn(client.getSnapshot(), name) || !client.getSnapshot()[name]) {
+    // Without a fresh answer from the store, the user is treated as not entitled and the paywall
+    // opens: an earlier grant is not trusted once the store stops answering, since it may be revoked.
+    const answered = await client.ready.then(
+      () => true,
+      () =>
+        client.refresh().then(
+          () => true,
+          () => false,
+        ),
+    );
+    const snapshot = client.getSnapshot();
+    if (!answered || !Object.hasOwn(snapshot, name) || !snapshot[name]) {
       throw redirect({
         to: options.redirectTo,
         presentation: options.presentation,
