@@ -18,6 +18,8 @@ declare module "virtual:nitro-router/splash" {
 declare module "virtual:nitro-router/linking" {
   /** The URL prefixes of the plugin's `linking` schemes and domains. */
   export const prefixes: readonly string[];
+  /** The plugin's `auth.callback` URLs, which never route. */
+  export const authCallbacks: readonly string[];
 }
 
 declare module "virtual:nitro-router/query" {

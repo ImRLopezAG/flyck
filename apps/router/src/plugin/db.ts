@@ -3,6 +3,7 @@ import { readdir, readFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import type { Plugin } from "rolldown";
 import type { BundledMigration } from "../db/migrations";
+import { resolveRouterEntry } from "./options";
 
 const VIRTUAL = "virtual:nitro-router/db";
 const RESOLVED = "\0nitro-router:db";
@@ -11,8 +12,10 @@ export interface DatabasePluginOptions {
   database: string;
   /** drizzle-kit generate output directory. */
   migrations?: string;
-  /** Must match nitro-router/plugin's routerEntry. */
+  /** Must match nitro-router/plugin's routerEntry: relative to the generated route tree. */
   routerEntry?: string;
+  /** Must match nitro-router/plugin's generatedRouteTree when that is not the default. */
+  generatedRouteTree?: string;
 }
 
 /** Reads Drizzle 1.0's timestamped migration folders; never executes drizzle-kit at runtime. */
@@ -38,7 +41,7 @@ export default function databasePlugin(context: { root: string }, options: Datab
   if (!options || typeof options.database !== "string")
     throw new Error("nitro-router/plugin/db requires a database module");
   const directory = resolve(context.root, options.migrations ?? "drizzle");
-  const routerEntry = resolve(context.root, options.routerEntry ?? "src/router.tsx");
+  const routerEntry = resolveRouterEntry(context.root, options);
   const database = resolve(context.root, options.database);
   return {
     name: "nitro-router:db",

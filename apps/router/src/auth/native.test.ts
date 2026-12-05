@@ -3,6 +3,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test"
 import { createRootRoute, createRoute } from "../router/route";
 import { createRouter } from "../router/createRouter";
 import { openAuthSession, pkce, pkceChallenge, secureStore } from "./native";
+import { registerAuthCallbacks } from "./callbacks";
+import { setIncomingUrlSource } from "../linking/linking";
 
 /** A stand-in for the native module: an in-memory secure store and a scripted auth browser. */
 class FakeAuthNative {
@@ -91,3 +93,30 @@ describe("openAuthSession", () => {
     expect(router.state.location.pathname).toBe("/");
   });
 });
+
+// followups — begin
+describe("auth callbacks declared in the plugin options", () => {
+  afterEach(() => setIncomingUrlSource(undefined));
+
+  it("a cold start at a callback left by a killed sign-in opens the initial route, not the callback", async () => {
+    registerAuthCallbacks(["myapp://declared/callback"]);
+    setIncomingUrlSource({
+      takeInitialUrl: () => ({ url: "myapp://declared/callback?code=stale", source: "link" }),
+      subscribe: () => () => {},
+    });
+    const root = createRootRoute();
+    const home = createRoute({ getParentRoute: () => root, path: "/" });
+    const callback = createRoute({ getParentRoute: () => root, path: "declared/callback" });
+    const router = createRouter({
+      routeTree: root.addChildren([home, callback]),
+      initialHref: "/",
+      linking: { prefixes: ["myapp://"] },
+    } as never);
+    await router.launched;
+    await settle();
+    expect(router.state.location.pathname).toBe("/");
+    expect(await router.openUrl("myapp://declared/callback?code=late")).toBe(false);
+    expect(router.state.location.pathname).toBe("/");
+  });
+});
+// followups — end

@@ -2,6 +2,7 @@ import type {
   AnyContext,
   AnyRoute,
   ResolveAllParamsFromParent,
+  ResolveFullSearchSchema,
   ResolveLoaderData,
   UseNavigateResult,
 } from "@tanstack/router-core";
@@ -116,9 +117,21 @@ export type LayoutScreenOptions<TNavigator extends keyof NavigatorScreenOptions>
   | NavigatorScreenOptions[TNavigator]
   | ((args: ThemeOptionsArgs) => NavigatorScreenOptions[TNavigator]);
 
-export type RouteScreenOptions<TNavigator extends keyof NavigatorScreenOptions, TParams, TLoaderData> =
-  | NavigatorScreenOptions[TNavigator]
-  | ((args: ScreenOptionsArgs<TParams, TLoaderData>) => NavigatorScreenOptions[TNavigator]);
+export type RouteScreenOptions<TNavigator extends keyof NavigatorScreenOptions, TParams, TLoaderData, TSearch = any> =
+  | SearchScreenOptions<TNavigator, TSearch>
+  | ((args: ScreenOptionsArgs<TParams, TLoaderData>) => SearchScreenOptions<TNavigator, TSearch>);
+
+// followups — begin
+/**
+ * A navigator's screen options with search-bound params (`headerSearch.param`, its scopes'
+ * param) typed against the route's validated search params. `any` leaves them plain strings.
+ */
+export type SearchScreenOptions<TNavigator extends keyof NavigatorScreenOptions, TSearch = any> = {
+  stack: Omit<NavigatorScreenOptions["stack"], "headerSearch"> & HeaderSearchScreenOptions<TSearch>;
+  tabs: NavigatorScreenOptions["tabs"];
+  split: NavigatorScreenOptions["split"];
+}[TNavigator];
+// followups — end
 
 export type RouteComponent = ComponentType;
 export type ErrorRouteComponent = ComponentType<{ error: unknown; reset: () => void }>;
@@ -221,12 +234,7 @@ declare module "@tanstack/router-core" {
     offlineComponent?: RouteComponent;
     // offline — end
     // sheet-search — begin
-    /**
-     * A `presentation: 'sheet'` route's native sheet: its detents, the one it opens at, grabber,
-     * corners, whether the user can close it, and background interaction. `useSheet()` reads and
-     * moves the detent, which a `detent` search param can hold.
-     */
-    sheet?: SheetOptions;
+    // followups: `sheet` moved to FilebaseRouteOptionsInterface, typed by the route's search params.
     // sheet-search — end
   }
 
@@ -254,8 +262,17 @@ declare module "@tanstack/router-core" {
     screen?: RouteScreenOptions<
       ParentNavigator<TParentRoute>,
       ResolveAllParamsFromParent<TParentRoute, TParams>,
-      ResolveLoaderData<TLoaderFn>
+      ResolveLoaderData<TLoaderFn>,
+      ResolveFullSearchSchema<TParentRoute, TSearchValidator> // followups
     >;
+    // followups — begin
+    /**
+     * A `presentation: 'sheet'` route's native sheet: its detents, the one it opens at, grabber,
+     * corners, whether the user can close it, and background interaction. `useSheet()` reads and
+     * moves the detent, which one of the route's search params can hold.
+     */
+    sheet?: SheetOptions<ResolveFullSearchSchema<TParentRoute, TSearchValidator>>;
+    // followups — end
     /** Defaults for every child screen of this layout, typed for its own navigator: an object, or a function of the theme. */
     screenOptions?: LayoutScreenOptions<OwnNavigator<TId>>;
   }

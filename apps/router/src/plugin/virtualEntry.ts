@@ -1,6 +1,6 @@
-import { dirname, resolve } from "node:path";
+import { resolve } from "node:path";
 import type { Plugin } from "rolldown";
-import type { RouterPluginOptions } from "./options";
+import { resolveRouterEntry, type RouterPluginOptions } from "./options";
 
 export const ROUTER_ENTRY = "virtual:nitro-router/router-entry";
 export const SLOTS = "virtual:nitro-router/slots";
@@ -10,12 +10,11 @@ export const SLOTS = "virtual:nitro-router/slots";
  * the generated slot registry.
  */
 export function routerEntryPlugin(root: string, options: RouterPluginOptions): Plugin {
-  const treeDirectory = dirname(resolve(root, options.generatedRouteTree));
   return {
     name: "nitro-router:router-entry",
     resolveId(source) {
       if (source === SLOTS) return resolve(root, "node_modules/.cache/nitro-router/slots/index.js");
-      return source === ROUTER_ENTRY ? resolve(treeDirectory, options.routerEntry) : null;
+      return source === ROUTER_ENTRY ? resolveRouterEntry(root, options) : null;
     },
   };
 }

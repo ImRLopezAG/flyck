@@ -99,9 +99,13 @@ export const routeTree = rootRouteImport
 
 import type { getRouter } from './router'
 
+import type { RootAuth } from 'nitro-router'
+
 declare module 'nitro-router' {
   interface Register {
     router: Awaited<ReturnType<typeof getRouter>>
+
+    auth: RootAuth<typeof rootRouteImport>
   }
 
   interface RouteNavigators {

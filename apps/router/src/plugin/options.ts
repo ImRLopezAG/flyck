@@ -1,7 +1,9 @@
+import { dirname, resolve } from "node:path";
 import { parseLinking, type LinkingPluginOptions } from "./linking";
 import { parseLiveActivities, parseWidgets, type WidgetsOptions } from "./activity";
 import { parseShortcuts, type StaticShortcut } from "./shortcuts";
 import { parseSplash, type SplashOptions } from "./splash";
+import { parseAuth, type AuthPluginOptions } from "./auth"; // followups
 
 /** The `nitro-router/plugin` options from app.json, with TanStack's file-routing defaults. */
 export interface RouterPluginOptions {
@@ -29,6 +31,10 @@ export interface RouterPluginOptions {
   liveActivities?: boolean | undefined;
   /** Whether the app runs several windows (iPadOS scenes); `setup` turns on multiple scenes. */
   multiWindow?: boolean | undefined;
+  // followups — begin
+  /** The login callback URL: it never routes, from the very first launch (R195). */
+  auth?: AuthPluginOptions | undefined;
+  // followups — end
 }
 
 export const defaultOptions: RouterPluginOptions = {
@@ -39,6 +45,18 @@ export const defaultOptions: RouterPluginOptions = {
   platformRoutes: "notFound",
   devtools: false,
 };
+
+/**
+ * The absolute path of the module exporting `getRouter`. `routerEntry` is relative to the
+ * generated route tree, so the defaults resolve to `<root>/src/router.tsx`.
+ */
+export function resolveRouterEntry(
+  root: string,
+  options: { routerEntry?: string | undefined; generatedRouteTree?: string | undefined },
+): string {
+  const tree = resolve(root, options.generatedRouteTree ?? defaultOptions.generatedRouteTree);
+  return resolve(dirname(tree), options.routerEntry ?? defaultOptions.routerEntry);
+}
 
 const stringKeys = ["routesDirectory", "generatedRouteTree", "routeFileIgnorePrefix", "routerEntry"] as const;
 
@@ -79,6 +97,10 @@ export function parseOptions(input: unknown): RouterPluginOptions {
       if (typeof value !== "boolean")
         throw new Error(`nitro-router/plugin option "multiWindow" must be true or false.`);
       options.multiWindow = value;
+      // followups — begin
+    } else if (key === "auth") {
+      options.auth = parseAuth(value);
+      // followups — end
     } else {
       throw new Error(`Unknown nitro-router/plugin option "${key}".`);
     }

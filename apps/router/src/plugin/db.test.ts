@@ -2,7 +2,8 @@ import { mkdtemp, mkdir, writeFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { expect, it } from "vite-plus/test";
-import { bundleMigrations } from "./db";
+import databasePlugin, { bundleMigrations } from "./db";
+import { defaultOptions, resolveRouterEntry } from "./options";
 
 it("bundles rc generated migration folders in order, splitting only breakpoints", async () => {
   const root = await mkdtemp(join(tmpdir(), "nitro-migrations-"));
@@ -22,3 +23,18 @@ it("bundles rc generated migration folders in order, splitting only breakpoints"
     await rm(root, { recursive: true });
   }
 });
+
+// followups — begin
+it("transforms the same router entry nitro-router/plugin resolves, by default and when configured", () => {
+  const root = "/app";
+  const transforms = (options: { routerEntry?: string }, id: string) => {
+    const plugin = databasePlugin({ root }, { database: "src/db.ts", ...options });
+    return (plugin.transform as (code: string, id: string) => unknown)("", id) !== null;
+  };
+  expect(transforms({}, resolveRouterEntry(root, defaultOptions))).toBe(true);
+  expect(transforms({}, "/app/src/router.tsx")).toBe(true);
+  const configured = { routerEntry: "./app/router.tsx" };
+  expect(transforms(configured, resolveRouterEntry(root, { ...defaultOptions, ...configured }))).toBe(true);
+  expect(transforms(configured, "/app/src/app/router.tsx")).toBe(true);
+});
+// followups — end

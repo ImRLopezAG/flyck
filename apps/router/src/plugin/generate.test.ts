@@ -34,11 +34,16 @@ describe("route tree generation", () => {
     await expect(tree()).toMatchFileSnapshot("__snapshots__/route-tree.ts.snap");
   });
 
-  test("the footer registers only the router, typed from the configured routerEntry", async () => {
+  test("the footer registers the router, typed from the configured routerEntry, and __root's auth", async () => {
     await createRouteGenerator(root, { ...defaultOptions, routerEntry: "./app/router.tsx" }).run();
     expect(tree()).toContain("import type { getRouter } from './app/router'");
+    expect(tree()).toContain("import type { RootAuth } from 'nitro-router'");
     const register = tree().match(/interface Register \{([^}]*)\}/)![1]!;
-    expect(register.trim()).toBe("router: Awaited<ReturnType<typeof getRouter>>");
+    expect(register.trim().split(/\n\s*/)).toEqual([
+      "router: Awaited<ReturnType<typeof getRouter>>",
+      // followups: developers never write `declare module` (R50).
+      "auth: RootAuth<typeof rootRouteImport>",
+    ]);
   });
 
   test("the footer registers src/theme.ts when the app has one", async () => {

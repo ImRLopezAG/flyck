@@ -1,5 +1,5 @@
 import { expectTypeOf, test } from "vite-plus/test";
-import { createFileRoute, createRootRoute } from "../../src/index";
+import { createFileRoute, createRootRoute, type RootAuth } from "../../src/index";
 import { createAuth, requireAuth, type AuthAdapter } from "../../src/auth/index";
 
 interface WorkOSUser {
@@ -10,13 +10,14 @@ interface WorkOSUser {
 declare const adapter: AuthAdapter<WorkOSUser, { screenHint?: "sign-up" }>;
 const auth = createAuth(adapter);
 
-declare module "@tanstack/router-core" {
+const rootRoute = createRootRoute({ auth });
+
+// What the generated route tree's footer declares: `auth` comes from `__root`'s `auth` option.
+declare module "../../src/index" {
   interface Register {
-    auth: typeof auth;
+    auth: RootAuth<typeof rootRoute>;
   }
 }
-
-const rootRoute = createRootRoute({ auth });
 
 declare module "@tanstack/router-core" {
   interface FileRoutesByPath {
@@ -52,3 +53,11 @@ test("__root's auth option takes a createAuth result", () => {
   // @ts-expect-error: an adapter must be wrapped by createAuth first.
   createRootRoute({ auth: adapter });
 });
+
+// followups — begin
+test("a root route without auth registers no auth", () => {
+  const plain = createRootRoute();
+  expectTypeOf<RootAuth<typeof plain>>().toEqualTypeOf<undefined>();
+  expectTypeOf<RootAuth<typeof rootRoute>>().toEqualTypeOf<typeof auth>();
+});
+// followups — end

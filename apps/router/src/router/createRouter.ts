@@ -139,10 +139,11 @@ function resolveOutlets(options: NitroRouterOptions<AnyRoute, TrailingSlashOptio
   const given = options.outlets;
   if (given !== undefined && "history" in given) return { tree: given };
   const resetOnRedirect = options.navigationFixes === true;
-  if (given !== undefined) return { tree: createOutletTree({ resetOnRedirect, ...given }) };
+  const buildDeepLinkStack = resetOnRedirect; // followups
+  if (given !== undefined) return { tree: createOutletTree({ resetOnRedirect, buildDeepLinkStack, ...given }) };
   const derived = deriveOutletLayout(options.routeTree!, options.initialHref ?? "/");
   return {
-    tree: createOutletTree({ ...derived.options, resetOnRedirect }),
+    tree: createOutletTree({ ...derived.options, resetOnRedirect, buildDeepLinkStack }),
     layout: derived.layout,
     navigators: derived.navigators,
   };
@@ -335,8 +336,8 @@ export class Router<
   /**
    * The one way in for deep links, notification taps, shortcuts, widgets, Live Activities and
    * Handoff. A URL outside the linking prefixes, or one `linking.filter` rejects, is ignored and
-   * resolves to false. Otherwise it passes through `rewrite`, is matched, and builds the target's
-   * full stack; `source` reaches middleware and `onEnter` as `location.state.source`.
+   * resolves to false. Otherwise it passes through `rewrite`, is matched, and, with
+   * `navigationFixes` on, builds the target's full stack (only the target opens with it off); `source` reaches middleware and `onEnter` as `location.state.source`.
    */
   async openUrl(url: string, options: OpenUrlOptions = {}): Promise<boolean> {
     const marked = takeSourceMarker(url);

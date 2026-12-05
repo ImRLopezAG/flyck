@@ -4,11 +4,13 @@ import type { ScreenOptions } from "../router/augment";
 import { MatchContext, RouterContext } from "../router/context";
 import { ScreenOptionsContext } from "./screenOptions";
 
+import type { SearchParam } from "./headerSearch"; // followups
+
 /** A height a sheet rests at: `medium` is half the screen, `large` all of it, a number that fraction of it. */
 export type SheetDetent = "medium" | "large" | number;
 
 /** How a `presentation: 'sheet'` route's sheet looks and behaves. */
-export interface SheetOptions {
+export interface SheetOptions<TSearch = any> {
   /** The heights the sheet rests at. Defaults to `['medium', 'large']`. Android allows at most 3. */
   detents?: readonly SheetDetent[];
   /** The height it opens at. Defaults to the lowest. */
@@ -33,7 +35,7 @@ export interface SheetOptions {
    * `/filters?detent=large` opens the sheet there. It is used when the route has a
    * `validateSearch`, and `false` turns it off. Defaults to `detent`.
    */
-  param?: string | false;
+  param?: SearchParam<TSearch> | false;
 }
 
 const DEFAULT_DETENTS: readonly SheetDetent[] = ["medium", "large"];

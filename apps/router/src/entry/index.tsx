@@ -6,11 +6,12 @@ import { Application, renderRoot, ViewController, Window } from "nitro-ui-render
 import { getRouter } from "virtual:nitro-router/router-entry";
 import { slots } from "virtual:nitro-router/slots";
 import { splash } from "virtual:nitro-router/splash";
-import { prefixes } from "virtual:nitro-router/linking";
+import { authCallbacks, prefixes } from "virtual:nitro-router/linking";
 import { focusManager, onlineManager } from "virtual:nitro-router/query";
 import { platform, theme } from "virtual:nitro-router/theme";
 import { Platform } from "nitro-ui-core";
 import { setIncomingUrlSource, setSourceToken } from "../linking/linking";
+import { registerAuthCallbacks } from "../auth/callbacks"; // followups
 import { createNativeLinking } from "../linking/native";
 import { setQueryFocusManager } from "../state/focusManager";
 import { createNativeAppState } from "../state/native";
@@ -29,6 +30,8 @@ import { registerTasks } from "../tasks/registry";
 // tasks — end
 
 startupMark("bundleLoad");
+// followups: before the launch URL is read, so a callback from a killed sign-in never routes.
+registerAuthCallbacks(authCallbacks);
 const nativeLinking = createNativeLinking();
 // Installed before the app's router is created, so a cold start can wait for its launch URL.
 setIncomingUrlSource(nativeLinking?.source, prefixes);
