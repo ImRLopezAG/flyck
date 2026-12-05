@@ -334,19 +334,19 @@ export function createRootRoute<
     { toast?: TToast },
   // notifications-routing — end
 ): RootRoute<
-    TRegister,
-    TSearchValidator,
-    TRouterContext,
-    TRouteContextFn,
-    TBeforeLoadFn,
-    TLoaderDeps,
-    TLoaderFn,
-    unknown,
-    unknown,
-    TSSR,
-    TServerMiddlewares,
-    THandlers
-  > &
+  TRegister,
+  TSearchValidator,
+  TRouterContext,
+  TRouteContextFn,
+  TBeforeLoadFn,
+  TLoaderDeps,
+  TLoaderFn,
+  unknown,
+  unknown,
+  TSSR,
+  TServerMiddlewares,
+  THandlers
+> &
   RootAuthCarrier<TAuth> &
   // notifications-routing — begin
   // Type only: the generated route tree registers `toast.variant`'s names and props from it.

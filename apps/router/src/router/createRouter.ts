@@ -1,3 +1,6 @@
+// purchases — begin
+import { connectPurchases } from "../purchases/connect";
+// purchases — end
 import type { RouterHistory } from "@tanstack/history";
 import {
   RouterCore,
@@ -349,6 +352,11 @@ export class Router<
     }) as typeof navigate;
     const stopNotifications = slot === undefined ? connectNotificationRouting(this as never) : undefined;
     // notifications-routing — end
+    // purchases — begin
+    const purchaseOptions = (this.routeTree.options as { purchases?: import("../purchases/types").PurchasesOptions })
+      .purchases;
+    const stopPurchases = purchaseOptions === undefined ? undefined : connectPurchases(this as never, purchaseOptions);
+    // purchases — end
     this.disconnect = () => {
       // flags — begin
       stopFlags?.();
@@ -356,6 +364,9 @@ export class Router<
       // notifications-routing — begin
       stopNotifications?.();
       // notifications-routing — end
+      // purchases — begin
+      stopPurchases?.();
+      // purchases — end
       // auth — begin
       stopAuth?.();
       // auth — end

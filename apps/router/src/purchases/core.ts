@@ -1,0 +1,113 @@
+import type { PurchasesAdapter, PurchasesOptions, PurchaseTransaction } from "./types";
+
+/** Store ownership is the source of truth. Nothing persisted in JS can grant an entitlement. */
+export function createPurchases<T extends PurchasesOptions>(
+  options: T,
+  adapter: PurchasesAdapter,
+  track: (name: string, properties: Record<string, string>) => void = () => {},
+) {
+  type State = { readonly [K in keyof T["entitlements"]]: boolean };
+  let snapshot = Object.fromEntries(Object.keys(options.entitlements).map((name) => [name, false])) as State;
+  const listeners = new Set<() => void>();
+  let queue = Promise.resolve();
+  let disposed = false;
+  let expiryTimer: ReturnType<typeof setTimeout> | undefined;
+  async function apply(transactions: PurchaseTransaction[], buying?: string) {
+    const active = new Set<string>();
+    for (const transaction of transactions) {
+      if (!Object.hasOwn(options.products, transaction.productId)) continue;
+      const verified = options.verify === undefined ? transaction.verified : await options.verify(transaction);
+      if (!verified) {
+        if (buying) throw new Error("nitro-router: purchase verification failed.");
+        continue;
+      }
+      if (transaction.revoked || (transaction.expiresAt !== undefined && transaction.expiresAt <= Date.now())) continue;
+      if (options.products[transaction.productId] !== "consumable") active.add(transaction.productId);
+      // A background lookup must not consume undelivered credits. A backend verifier may
+      // fulfil durably before returning true; otherwise an explicit buy delivers the result.
+      if (
+        options.products[transaction.productId] !== "consumable" ||
+        buying === transaction.productId ||
+        options.verify !== undefined
+      )
+        await adapter.finish(transaction.id);
+    }
+    if (disposed) return;
+    clearTimeout(expiryTimer);
+    const expires = transactions
+      .filter(
+        (transaction) =>
+          active.has(transaction.productId) &&
+          transaction.expiresAt !== undefined &&
+          transaction.expiresAt > Date.now(),
+      )
+      .map((transaction) => transaction.expiresAt!);
+    if (expires.length > 0)
+      expiryTimer = setTimeout(
+        () => {
+          void refresh().catch(() => {});
+        },
+        Math.min(2_147_483_647, Math.max(1, Math.min(...expires) - Date.now())),
+      );
+    const next = Object.fromEntries(
+      Object.entries(options.entitlements).map(([name, ids]) => [name, ids.some((id) => active.has(id))]),
+    ) as State;
+    if (Object.keys(next).some((key) => next[key] !== snapshot[key])) {
+      snapshot = next;
+      for (const listener of listeners) listener();
+    }
+  }
+  // Serialize refreshes and purchases so a pre-purchase snapshot cannot overwrite the grant.
+  function serial<R>(work: () => Promise<R>): Promise<R> {
+    const result = queue.then(work);
+    queue = result.then(
+      () => {},
+      () => {},
+    );
+    return result;
+  }
+  const refresh = () => serial(async () => apply(await adapter.current()));
+  const stop = adapter.subscribe(() => {
+    void refresh().catch(() => {});
+  });
+  const ready = refresh();
+  return {
+    ready,
+    refresh,
+    getSnapshot: () => snapshot,
+    subscribe: (listener: () => void) => {
+      listeners.add(listener);
+      return () => {
+        listeners.delete(listener);
+      };
+    },
+    products: (ids: readonly (keyof T["products"] & string)[]) => adapter.products(ids),
+    buy(id: keyof T["products"] & string) {
+      if (!Object.hasOwn(options.products, id)) return Promise.reject(new Error(`Unknown purchase product: ${id}`));
+      return serial(async () => {
+        const result = await adapter.buy(id);
+        if (result.status === "purchased") {
+          if (!result.transactions.some((transaction) => transaction.productId === id))
+            throw new Error("nitro-router: purchase verification returned no transaction.");
+          // The native result includes the complete current ownership set, not just this product.
+          await apply(result.transactions, id);
+        }
+        track("purchase", { productId: id, status: result.status });
+        return result.status;
+      });
+    },
+    restore: () =>
+      serial(async () => {
+        await apply(await adapter.restore());
+        track("purchase_restore", {});
+      }),
+    manageSubscriptions: () => adapter.manageSubscriptions(),
+    dispose() {
+      disposed = true;
+      clearTimeout(expiryTimer);
+      stop();
+      listeners.clear();
+    },
+  };
+}
+export type PurchasesClient = ReturnType<typeof createPurchases>;

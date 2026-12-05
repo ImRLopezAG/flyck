@@ -476,3 +476,11 @@ declare module "@tanstack/router-core" {
   }
 }
 // notifications-routing — end
+
+// purchases — begin
+declare module "@tanstack/router-core" {
+  export interface RootRouteOptionsExtensions {
+    purchases?: import("../purchases/types").PurchasesOptions;
+  }
+}
+// purchases — end
