@@ -105,6 +105,7 @@ Expo Router solves file-based routing for React Native, but it is tied to Metro 
 - **A video intro lives in its own package, `packages/splash`.** Apps without a video intro never build its native code. Governs R70. (session-settled: user-directed — chosen over putting video playback in nitro-router's own module: image intros need no native code)
 - **Route files may have `.ios` and `.android` variants, and platform suffixes resolve for every app import.** A route that exists on one platform only becomes a not-found stub on the other by default. Governs R53–R59. (session-settled: user-directed — chosen over no platform files, and over Expo Router's rule that a shared file must always exist: Nitro UI has no web target, so a shared file is not needed)
 - **Parallel routes (slots), modelled on Next.js, are nitro-router's first original API.** Intercepting routes are out. Governs R60–R65. (session-settled: user-directed — chosen over modelling side panes and persistent players as hand-wired screens: slots give each pane its own typed routes, stack, loaders and errors; native `presentation: 'modal'` already covers interception's main use)
+- **Every convention path is configurable, Start-style, and tsconfig `paths` aliases get platform resolution.** Apps can rename `src/routes` (for example to `app`), colocate `modules/` and `__tests__/` beside routes with `routeFileIgnorePattern`, and move the theme, flags and tasks entries. Every path resolves from `srcDirectory` as TanStack Start does. `routerEntry` resolving from `srcDirectory` is a breaking change accepted for the alpha. Governs R1, R46, R59, R74, R119, R127, R166, R215, R233, R257–R259. (session-settled: user-directed, 2026-12-05 — chosen over fixed `src/` conventions and over leaving aliased imports without `.ios`/`.android` resolution)
 
 ### Actors
 
@@ -117,12 +118,12 @@ Expo Router solves file-based routing for React Native, but it is tied to Metro 
 
 **File-based routing and generation**
 
-- R1. Routes are declared as files under a configurable routes directory using TanStack Router's file conventions (`__root`, pathless `_layout`, `$param`, groups, index routes).
+- R1. Routes are declared as files under a configurable routes directory using TanStack Router's file conventions (`__root`, pathless `_layout`, `$param`, groups, index routes). The routes directory is `routesDirectory`, resolved from `srcDirectory`, and `routeFileIgnorePattern` keeps colocated files such as `modules/` and `__tests__/` out of the route tree (amended 2026-12-05 by R257).
 - R2. A Nitro UI bundler plugin, registered in `app.json` `bundler.plugins` as `"nitro-router/plugin"` or `["nitro-router/plugin", { ...options }]`, generates the route tree and regenerates it when route files are added, changed or removed while the dev server runs.
 - R3. The generated tree imports `createFileRoute` and related APIs from `nitro-router`, never from `@tanstack/react-router`.
 - R4. The package depends on `@tanstack/router-core` and never requires `react-dom` or `@tanstack/react-router` at runtime.
 - R5. Route options extend `createFileRoute` through module augmentation, so all standard TanStack route options keep working with their TanStack meaning.
-- R46. Build-time settings are JSON options on the plugin entry: `routesDirectory`, `generatedRouteTree`, `routeFileIgnorePrefix`, `platformRoutes`, an optional `routerEntry`, `linking` (deep-link prefixes, URL schemes and associated domains) and `splash` (R68). No other config file is read.
+- R46. Build-time settings are JSON options on the plugin entry: `srcDirectory`, `routesDirectory`, `routeFileIgnorePattern`, `routeFileIgnorePrefix`, `generatedRouteTree`, `routerEntry`, `themeEntry`, `flagsEntry`, `tasksDirectory`, `platformRoutes`, `linking` (deep-link prefixes, URL schemes and associated domains) and `splash` (R68). Every path option resolves as R257 describes. No other config file is read (amended 2026-12-05 by R257).
 - R47. `routeTree.gen.ts` is written to disk so the editor and `tsc` see the route types.
 
 **Entry and app root**
@@ -152,7 +153,10 @@ Expo Router solves file-based routing for React Native, but it is tied to Metro 
 - R56. A route with variants for both platforms needs no shared file.
 - R57. The plugin option `platformRoutes: 'error' | 'notFound'` governs a route that exists on one platform only. With the default `'notFound'`, the other platform gets a route that throws `notFound()`, so typed links and deep links still work and that platform shows the not-found screen.
 - R58. With `platformRoutes: 'error'`, a one-platform route fails the dev server and the build with a message naming the file and the ways to fix it.
-- R59. `.ios` and `.android` suffixes resolve for every app import, not only routes. The docs show the `tsconfig` `moduleSuffixes` setting that makes the editor resolve iOS files by default.
+- R59. `.ios` and `.android` suffixes resolve for every app import, not only routes, including imports through tsconfig `paths` aliases (R259). The docs show the `tsconfig` `moduleSuffixes` setting that makes the editor resolve iOS files by default (amended 2026-12-05 by R259).
+- R257. Every convention path is a `nitro-router/plugin` option, named and resolved as TanStack Start does: `srcDirectory` (default `src`, relative to the app root), and relative to it `routesDirectory` (`routes`), `generatedRouteTree` (`routeTree.gen.ts`), `routerEntry` (`router.tsx`), `themeEntry` (`theme.ts`), `flagsEntry` (`flags.ts`) and `tasksDirectory` (`tasks`). Files are `*Entry` and folders are `*Directory`, and TanStack's own option names are unchanged. Path options of the other `app.json` entries (env `schema`, tailwind `css`, i18n `catalogsDir` and any later plugin path) resolve from the same `srcDirectory`, and `.env*` files stay at the app root. `themeEntry`, `flagsEntry` and `tasksDirectory` auto-detect their default when unset (`.ts` or `.tsx` for theme and flags), fail the build naming the path when set but missing, and turn detection off when `false`. `routerEntry` resolves from `srcDirectory`, not from the generated tree. With no options set, behaviour is unchanged. `nitro-router setup --routes <dir>` writes the folder and the options, and `doctor` warns about near-miss names (`themes.ts`, `task/`, `flag.ts`) under `srcDirectory`.
+- R258. `routeFileIgnorePattern` (a regex, no default) has TanStack's semantics, matched against the path relative to `routesDirectory`. It applies to route scanning, slot scanning, the generator and platform variant resolution. Ignored files are ordinary modules: never routes, never not-found stubs, and their `.ios` and `.android` variants resolve like any other import. `doctor` warns about route-shaped files the pattern hides.
+- R259. Imports through tsconfig `paths` aliases get the same `.ios` and `.android` resolution as relative imports. The patterns are read from the app's tsconfig, following `extends`. Aliased imports into the routes directory get the same not-found stub handling as relative ones, respecting R258. Bare package imports are never retried. Tests and `nitro-router/testing` resolve aliases the same way, and the `setup` template writes `"paths": { "@/*": ["./src/*"] }` next to `moduleSuffixes`.
 
 **Parallel routes (slots)**
 
@@ -216,7 +220,7 @@ Expo Router solves file-based routing for React Native, but it is tied to Metro 
 - R42. The docs site covers installation, `app.json` plugin options, the `setup` / `splash` / `doctor` CLI, entry files and `__root`, file conventions, platform variants, navigators, slots, screen options, events, middleware, data loading, deep links, and migrating from Expo Router.
 **Typed environment variables**
 
-- R74. A separate `app.json` entry, `["nitro-router/plugin/env", { "prefix": "NITRO_PUBLIC_", "schema": "./src/env.ts" }]`, enables env loading on its own, independently of `nitro-router/plugin`.
+- R74. A separate `app.json` entry, `["nitro-router/plugin/env", { "prefix": "NITRO_PUBLIC_", "schema": "./src/env.ts" }]`, enables env loading on its own, independently of `nitro-router/plugin`. `schema` resolves from `srcDirectory`, and `.env*` files stay at the app root (amended 2026-12-05 by R257).
 - R75. `defineEnv` from `nitro-router/env` declares the public variables with Standard Schema validators (Zod, Valibot, ArkType), for example `export const env = defineEnv({ public: { NITRO_PUBLIC_API_URL: z.url() } })`, and exposes them fully typed.
 - R76. Values load from `.env`, `.env.local`, `.env.[mode]` and `.env.[mode].local` with Vite's precedence, plus `.env.ios` or `.env.android` chosen by the build's platform. Process environment variables override file values.
 - R77. Only variables with the configured prefix (default `NITRO_PUBLIC_`) reach the bundle. All others are ignored, because the JS bundle ships to the device and can be extracted.
@@ -312,7 +316,7 @@ Expo Router solves file-based routing for React Native, but it is tied to Metro 
 - R116. Developers write English literals with `t('Hello {name}', { name })` and ICU syntax. Each message's id is a 6-character SHA-512 digest of its source, and an explicit `id` is needed only to tell apart identical source strings.
 - R117. Catalogs are PO files, one per locale. A missing or fuzzy translation renders the formatted English source.
 - R118. Production builds rewrite every extracted `t('…')` to `t.id("<id>")`, so English source strings do not ship in non-English lookups.
-- R119. An `app.json` entry `["nitro-router/plugin/i18n", { sourceLocale, locales, catalogsDir, include }]` enables i18n on its own. Catalogs are bundled, and each is parsed only when its locale is first used.
+- R119. An `app.json` entry `["nitro-router/plugin/i18n", { sourceLocale, locales, catalogsDir, include }]` enables i18n on its own. Catalogs are bundled, and each is parsed only when its locale is first used. `catalogsDir` resolves from `srcDirectory` (amended 2026-12-05 by R257).
 - R120. `nitro-router i18n extract`, `check` and `translate --provider ./adapter.ts` update catalogs, check drift and ICU arguments without writing, and fill translations through an explicitly supplied adapter.
 - R121. `useT()` returns the translator, and `useLocale()` returns `{ locale, setLocale }`. The `tab`, `screen` and `screenOptions` functions receive `{ t }` as an argument, for example `tab: ({ t }) => ({ title: t('Notes') })`, which is the only entry point outside hooks. `t` is not in router context, so `beforeLoad`, loaders, middleware and `useRouteContext()` do not provide it.
 - R122. `setLocale(next)` loads that locale's catalog, re-renders the translation provider, and re-evaluates the `tab`, `screen` and `screenOptions` functions, so native headers and tabs retitle with no reload and no lost navigation. `locale` and `setLocale` are typed to the configured `locales`.
@@ -323,7 +327,7 @@ Expo Router solves file-based routing for React Native, but it is tied to Metro 
 
 **Theming**
 
-- R127. `src/theme.ts` exports `defineTheme({ light, dark, android: { dynamicColor }, tokens })`, using React Navigation's theme colors (`primary`, `background`, `card`, `text`, `border`, `notification`) plus custom typed `tokens`.
+- R127. The theme entry (`themeEntry`, default `theme.ts` or `theme.tsx` under `srcDirectory`, amended 2026-12-05 by R257) exports `defineTheme({ light, dark, android: { dynamicColor }, tokens })`, using React Navigation's theme colors (`primary`, `background`, `card`, `text`, `border`, `notification`) plus custom typed `tokens`.
 - R128. A colour value may be a per-platform system colour, such as `{ ios: 'systemBackground', android: 'surface' }`.
 - R129. The theme is registered through the generated route-tree footer, so its tokens are typed with no `declare module`.
 - R130. `useTheme()` returns `{ colors, tokens, colorScheme, setColorScheme }`. `setColorScheme` takes `'system' | 'light' | 'dark'`, is built on Nitro UI's Appearance, and the choice persists. Route option functions receive `{ theme }`. The theme is not in router context.
@@ -386,7 +390,7 @@ Expo Router solves file-based routing for React Native, but it is tied to Metro 
 - R163. On iOS, background launches (background tasks, silent pushes) run the JS bundle before any scene connects. The router mounts navigators only when a scene connects.
 - R164. On Android, a process-scoped JS runtime host owned by the `Application` runs JS without an activity. `NitroActivity` attaches to that host instead of creating its own runtime. WorkManager workers and the FCM service reuse it, posting to the main thread.
 - R165. In Debug builds, where JS comes from the dev server, a headless wake-up runs its task only when a dev runtime is alive, and otherwise skips it and logs why. Release builds always run it.
-- R166. A file under `src/tasks/` exporting `Task = defineTask({ schedule, run })` is discovered by the plugin. `schedule` takes `every`, `network` (`'any' | 'unmetered'`) and `charging`, and maps to iOS `BGAppRefreshTask` or `BGProcessingTask` and to a periodic WorkManager job. `run({ signal })` receives a signal that aborts at the OS deadline.
+- R166. A file under the tasks directory (`tasksDirectory`, default `tasks` under `srcDirectory`, amended 2026-12-05 by R257) exporting `Task = defineTask({ schedule, run })` is discovered by the plugin. `schedule` takes `every`, `network` (`'any' | 'unmetered'`) and `charging`, and maps to iOS `BGAppRefreshTask` or `BGProcessingTask` and to a periodic WorkManager job. `run({ signal })` receives a signal that aborts at the OS deadline.
 - R167. `nitro-router setup` writes `BGTaskSchedulerPermittedIdentifiers` and the background modes on iOS, and the WorkManager wiring on Android.
 - R168. `finishInBackground(fn)` keeps work running after the app is backgrounded: iOS `beginBackgroundTask` (about 30 seconds) and Android expedited WorkManager.
 - R169. `transfers.upload` and `transfers.download({ id, url, file, headers })` run fully natively through a background `URLSession` and WorkManager. Results reach `transfers.onComplete` at the next launch if the app was not running.
@@ -474,7 +478,7 @@ Expo Router solves file-based routing for React Native, but it is tied to Metro 
   - Safe-area utilities use Nitro UI's safe areas.
 - R213. Only components that use dynamic conditions subscribe to them. Components with only static styles never re-render for styling.
 - R214. CSS transitions run as native `view.animate()` animations, so theme switches animate natively. `defineTheme` in `src/theme.ts` is the single source of tokens, exposed as Tailwind `@theme` tokens and as StyleX `defineVars` tokens. Per-platform system colours stay dynamic native colours.
-- R215. An `app.json` entry `["nitro-router/plugin/tailwind", { "css": "src/global.css" }]` enables Tailwind v4 through Tailwind's own engine (`@tailwindcss/node` and the `@tailwindcss/oxide` scanner), so `@theme`, `@utility`, `@variant` and plugins behave as on the web.
+- R215. An `app.json` entry `["nitro-router/plugin/tailwind", { "css": "src/global.css" }]` enables Tailwind v4 through Tailwind's own engine (`@tailwindcss/node` and the `@tailwindcss/oxide` scanner), so `@theme`, `@utility`, `@variant` and plugins behave as on the web. `css` resolves from `srcDirectory` (amended 2026-12-05 by R257).
 - R216. `className` works on every Nitro UI component and on `nitro-router/ui`. Custom variants `ios:`, `android:` and `landscape:`, and safe-area utilities such as `pt-safe` and `pb-safe-or-4`, are provided. `cn()` is exported, and cva and tailwind-variants work.
 - R217. An `app.json` entry `nitro-router/plugin/stylex` runs StyleX's official compiler inside the Rolldown plugin and feeds its atomic CSS into the same core.
 - R218. `stylex.props()` from `nitro-router/style` returns Nitro UI `layout` and `style` props, or class names resolved through the lookup table. `@media (prefers-color-scheme)`, `@media (min-width)`, `:active` and `:focus` map onto the shared conditions, and `stylex.defineVars` and `createTheme` map onto `defineTheme` tokens.
@@ -501,7 +505,7 @@ Expo Router solves file-based routing for React Native, but it is tied to Metro 
 
 **Feature flags and experiments**
 
-- R233. `__root` sets `flags: { adapter, cache: 'mmkv', refresh: 'onForeground' }`, with a PostHog adapter, a GrowthBook adapter and a `custom({ fetch })` adapter. Flag names are typed from a `flags.ts` declaration.
+- R233. `__root` sets `flags: { adapter, cache: 'mmkv', refresh: 'onForeground' }`, with a PostHog adapter, a GrowthBook adapter and a `custom({ fetch })` adapter. Flag names are typed from the flags entry (`flagsEntry`, default `flags.ts` or `flags.tsx` under `srcDirectory`, amended 2026-12-05 by R257).
 - R234. A route with `flag: name` resolves as not found while the flag is off, including through deep links.
 - R235. A route with `variant: { experiment, components }` renders the component for the user's variant. `useFlag(name)` and `useExperiment(name)` read flags, and exposure is sent through telemetry automatically.
 - R236. Cached flag values are read before the first loader on cold start, so the first screen never flashes the wrong variant.
@@ -899,6 +903,12 @@ Expo Router solves file-based routing for React Native, but it is tied to Metro 
   - Transitions compile to native `view.animate()` calls.
   - `ios:` and `android:` and their StyleX equivalents are resolved per `ctx.platform`, so the other platform's styles never reach the bundle.
   - The core lives in `packages/style`, and nitro-router adds only theme sharing, `nitro-router/ui` defaults and the devtools panel (governs R208–R222).
+- KTD34. **Convention paths resolve from one `srcDirectory`, and platform resolution covers tsconfig `paths` aliases.**
+  - One resolver turns the plugin options into absolute paths, relative to `srcDirectory`, and every plugin (generator, theme, flags, tasks, env, tailwind, i18n, platform) reads paths only through it. Nothing hard-codes `src/`. This replaces the fixed paths in `plugin/theme.ts`, `plugin/flags.ts` and `plugin/tasks.ts`, and the generated-tree-relative `routerEntry` in `plugin/options.ts`.
+  - `routeFileIgnorePattern` is compiled once and shared by `scanRoutes`, `scanSlots`, the generator config and the platform plugin, which must treat ignored files as ordinary modules. Today `modules/Foo.ios.tsx` under the routes folder, imported on Android, becomes a MISSING_ROUTE stub (`plugin/platform.ts`).
+  - Rolldown applies tsconfig `paths` by default but ignores `moduleSuffixes`, and the platform plugin skips any source not starting with `.` or `/`. For a source matching a `paths` pattern (read from the app tsconfig, following `extends`), the plugin tries `this.resolve(`${source}.${platform}`, importer, { skipSelf: true })` first, then the bare path. Bare package imports are never retried.
+  - Test setups and `nitro-router/testing` set Vite 8's `resolve.tsconfigPaths: true` and use the same platform plugin.
+  - Governs R257–R259. (session-settled: user-directed, 2026-12-05)
 - KTD18. **nitro-router's native code lives in the `nitro-router` package itself, and video in `packages/splash`.**
   - `apps/router/nitro.json` declares `"environment": "bare"`, so `nitro-ui prepare` autolinks it.
   - `apps/router/ios/` and `apps/router/android/` hold the Nitro module (initial and incoming URLs, splash overlay hooks) and the two base classes (R71).
@@ -1128,6 +1138,7 @@ patches/                     nitro-ui-navigation patches
 | U79 | Route forms and keyboard | `apps/router/src/form/`, `apps/router/src/native/keyboard.ts` | U12, U11, U40 |
 | U80 | Accessibility | `apps/router/src/a11y/`, native module, devtools panel | U7, U30 |
 | U81 | Device helpers | `packages/device/` (one Nitro module per helper), `apps/router/src/device/` | U1 |
+| U83 | Configurable paths and tsconfig aliases | `apps/router/src/plugin/` (options, paths resolver, generator, theme, flags, tasks, platform), `apps/router/src/cli/`, `apps/router/src/testing/`, examples | U5, U9, U20, U26, U39, U51, U68, U73 |
 | U82 | Part-6 review residuals | `apps/router/src/ui/dialogs.ts`, `apps/router/ios/ui/HybridSharedControls.swift`, `apps/router/src/theme/`, Android BottomSheet, bar-item registry | U33, U42, U49 |
 | U16 | Example app: kitchen-sink | `packages/examples/kitchen-sink/` | U8–U15, U19, U21–U27, U30, U32–U34 |
 | U17 | Docs site | `apps/docs/` | U16 |
@@ -3004,6 +3015,32 @@ patches/                     nitro-ui-navigation patches
 
 **Verification:** Tests pass on the iOS simulator, an iPad simulator and the Android emulator.
 
+### U83. Configurable paths and tsconfig aliases
+
+**Goal:** Apps choose their own folder layout (for example `src/app` with colocated `modules/` and `__tests__/`), and aliased imports resolve platform variants like relative ones.
+
+**Requirements:** R1, R46, R59, R74, R119, R127, R166, R215, R233 (as amended), R257, R258, R259; KTD34
+
+**Dependencies:** U5, U9, U20, U26, U39, U51, U68, U73
+
+**Files:** `apps/router/src/plugin/options.ts` and a new paths resolver, `plugin/generate.ts`, `plugin/theme.ts`, `plugin/flags.ts`, `plugin/tasks.ts`, `plugin/platform.ts`, the env, tailwind and i18n plugins, `apps/router/src/cli/setup.ts` and `doctor`, `apps/router/src/testing/`, the setup template, the examples, tests
+
+**Approach:**
+1. Add the options and one resolver that every plugin reads paths through. Defaults keep today's behaviour exactly.
+2. `themeEntry`, `flagsEntry` and `tasksDirectory`: auto-detect when unset, fail naming the path when set but missing, and turn off when `false`.
+3. Compile `routeFileIgnorePattern` once and share it between `scanRoutes`, `scanSlots`, the generator config and the platform plugin.
+4. Move `routerEntry` resolution to `srcDirectory`. Update the examples and the template for this breaking change.
+5. Platform plugin: retry sources matching a tsconfig `paths` pattern with the platform suffix first, then the bare path. Apply the not-found stub handling to aliased imports into the routes directory.
+6. Tests and `nitro-router/testing` set `resolve.tsconfigPaths: true`.
+7. CLI: `setup --routes <dir>`, the template's `"@/*"` path, and `doctor` warnings for near-miss names and route-shaped files the ignore pattern hides.
+
+**Test scenarios:**
+- Paths: a routes directory renamed to `app`; `modules/` and `__tests__/` ignored, including `.ios` files inside them; a custom `srcDirectory`; custom theme, flags and tasks entries; a configured entry that is missing fails the build naming it; `false` turns detection off; `routerEntry` resolves from `srcDirectory`; defaults unchanged.
+- Aliases: an alias with shared and `.ios` files picks the iOS file on iOS and the shared file on Android; an alias to an iOS-only file resolves on iOS and gives the not-found stub on Android when it is a route; an `extends` chain; a workspace package through an alias; a non-alias package import is untouched.
+- Harness, on both platforms: a sync-lab variant using an `app` routes directory with a colocated `modules/` folder and an aliased `.ios` import builds and renders.
+
+**Verification:** Unit tests, plus the harness and a native build on the iOS simulator and the Android emulator.
+
 ### U16. Example app: kitchen-sink
 
 **Goal:** A realistic example app demonstrates every R43 feature on both platforms, with router and native in agreement after every step of F1–F5.
@@ -3038,7 +3075,8 @@ patches/                     nitro-ui-navigation patches
 
 **Approach:** Mirror loom's `apps/docs` setup. Pages:
 - Installation, `app.json` options and entry files.
-- File conventions and platform variants, including `moduleSuffixes`.
+- File conventions and platform variants, including `moduleSuffixes`, and a "Path aliases" section on tsconfig `paths` (R259).
+- A "Project structure" page showing the default layout next to a `src/app` + `modules/` layout, with every path option (R257, R258).
 - Navigators, slots, screen options and events.
 - Middleware and `__root`, data loading, deep links, and the `setup` / `splash` / `doctor` CLI with its scope rule (nitro-router edits only its own native settings).
 - The splash: the static layer, image and video intros, and the `packages/splash` opt-in.
