@@ -47,4 +47,65 @@ export function telemetryPlugin(root: string, routesDirectory = "src/routes"): P
     },
   };
 }
-export default telemetryPlugin;
+export interface TelemetryPluginOptions {
+  native?: { sentry?: { dsn: string | { env: string }; release?: string; environment?: string } };
+  posthog?: boolean;
+  sourceMaps?: boolean;
+}
+
+export function parseTelemetryOptions(value: unknown): TelemetryPluginOptions {
+  if (value === undefined) return {};
+  if (typeof value !== "object" || value === null || Array.isArray(value))
+    throw new Error("Telemetry options must be an object.");
+  const options = value as TelemetryPluginOptions;
+  if (options.sourceMaps !== undefined && typeof options.sourceMaps !== "boolean")
+    throw new Error("sourceMaps must be boolean.");
+  if (options.posthog !== undefined && typeof options.posthog !== "boolean")
+    throw new Error("posthog must be boolean.");
+  if (options.native !== undefined) {
+    const sentry = options.native?.sentry;
+    if (!sentry || typeof sentry !== "object") throw new Error("native.sentry is required.");
+    const dsn = sentry.dsn;
+    if (
+      !(typeof dsn === "string" && dsn.length > 0) &&
+      !(
+        typeof dsn === "object" &&
+        dsn !== null &&
+        typeof dsn.env === "string" &&
+        /^[A-Za-z_][A-Za-z0-9_]*$/.test(dsn.env)
+      )
+    )
+      throw new Error("native.sentry.dsn must be a DSN or { env: NAME }.");
+    for (const key of ["release", "environment"] as const)
+      if (sentry[key] !== undefined && typeof sentry[key] !== "string")
+        throw new Error(`native.sentry.${key} must be a string.`);
+  }
+  return options;
+}
+
+export function resolveSentryDsn(options: TelemetryPluginOptions): string | undefined {
+  const dsn = options.native?.sentry?.dsn;
+  if (dsn === undefined) return undefined;
+  const value = typeof dsn === "string" ? dsn : process.env[dsn.env];
+  if (!value) throw new Error(`Telemetry: missing DSN environment variable ${typeof dsn === "string" ? "" : dsn.env}.`);
+  const url = new URL(value);
+  if (!["https:", "http:"].includes(url.protocol) || !url.username || !/\/\d+$/.test(url.pathname))
+    throw new Error("Telemetry: invalid Sentry DSN.");
+  return value;
+}
+
+/** The standalone app.json factory, distinct from the router's internal tree-shaking plugin. */
+export default function telemetryAdapterPlugin(context: { root: string }, value?: unknown): Plugin {
+  const options = parseTelemetryOptions(value);
+  const plugin = telemetryPlugin(context.root);
+  return {
+    ...plugin,
+    name: "nitro-router:telemetry-adapters",
+    options() {
+      resolveSentryDsn(options);
+    },
+    outputOptions(output) {
+      if (options.sourceMaps) output.sourcemap = true;
+    },
+  };
+}

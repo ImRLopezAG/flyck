@@ -37,3 +37,19 @@ describe("telemetry plugin", () => {
     expect(declaresTelemetry("// telemetry is disabled\ncreateRootRoute({ component: App })")).toBe(false);
   });
 });
+
+it("supports the standalone bundler.plugins factory context", async () => {
+  const { default: factory } = await import("./telemetry");
+  const root = mkdtempSync(join(tmpdir(), "telemetry-factory-"));
+  roots.push(root);
+  mkdirSync(join(root, "src/routes"), { recursive: true });
+  writeFileSync(join(root, "src/routes/__root.tsx"), "createRootRoute({component: App})");
+  writeFileSync(join(root, "main.ts"), 'import {telemetry} from "nitro-router/telemetry"; telemetry.track("test")');
+  const plugin = factory({ root }, {});
+  const bundle = await rolldown({ input: join(root, "main.ts"), plugins: [plugin] });
+  try {
+    await expect(bundle.generate({ format: "esm" })).resolves.toBeDefined();
+  } finally {
+    await bundle.close();
+  }
+});
