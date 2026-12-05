@@ -7,11 +7,14 @@ import { requireEntitlement } from "./requireEntitlement";
 import { observePurchases } from "./events";
 import type { PurchaseTransaction, PurchasesAdapter } from "./types";
 
-const store = vi.hoisted(() => ({ owned: [] as PurchaseTransaction[], changed: () => {} }));
+const store = vi.hoisted(() => ({ owned: [] as PurchaseTransaction[], changed: () => {}, unavailable: false }));
 vi.mock("./native", () => ({
   nativePurchases: (): PurchasesAdapter => ({
     products: async () => [],
-    current: async () => store.owned,
+    current: async () => {
+      if (store.unavailable) throw new Error("Play Billing unavailable: 3");
+      return store.owned;
+    },
     restore: async () => store.owned,
     buy: async (productId) => {
       store.owned = [{ id: "t", productId, receipt: "signed", verified: true }];
@@ -30,6 +33,7 @@ const cleanups: (() => void)[] = [];
 afterEach(() => {
   cleanups.splice(0).forEach((cleanup) => cleanup());
   store.owned = [];
+  store.unavailable = false;
 });
 function setup() {
   const root = createRootRoute({
@@ -56,6 +60,15 @@ function setup() {
   return router;
 }
 describe("entitlement routing", () => {
+  it("sends a protected route to the paywall when the store cannot report ownership", async () => {
+    store.unavailable = true;
+    const router = setup();
+    await settle();
+    await router.navigate({ to: "/export" } as never);
+    await settle();
+    expect(router.state.location.pathname).toBe("/paywall");
+  });
+
   it("AE37: replaces the modal paywall with the original route after purchase, and rehydrates ownership on relaunch", async () => {
     const router = setup();
     await settle();

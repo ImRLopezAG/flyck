@@ -7,7 +7,8 @@ import type { EntitlementName } from "./types";
 export function requireEntitlement(name: EntitlementName, options: { redirectTo: string; presentation?: "modal" }) {
   return createMiddleware().handler(async ({ location, next }) => {
     const client = purchasesClient();
-    await client.ready.catch(() => client.refresh());
+    // Without an answer from the store, the user is treated as not entitled: the paywall opens.
+    await client.ready.catch(() => client.refresh()).catch(() => {});
     if (!Object.hasOwn(client.getSnapshot(), name) || !client.getSnapshot()[name]) {
       throw redirect({
         to: options.redirectTo,
