@@ -1716,7 +1716,7 @@ index 2a0023b4dd77ffa14bec59ab2cd2d76bc5f9a027..77440433f6d646e6c9e154bc8a5e0bc4
 +    set(value) {
 +      contentBackgroundArgb = value?.let(ViewState::colorToArgb)
 +      field = value
-+      contentBackgroundArgb?.let { nativeState.setBackgroundColor(ViewState.argbToColor(it)) }
++      updateBackgroundColor(AndroidHost.context)
 +      onOptionsChanged?.invoke()
 +    }
 +
