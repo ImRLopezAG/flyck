@@ -23,6 +23,10 @@ import { createNativeThemeHost } from "../theme/native";
 import { registerTheme } from "../theme/useTheme";
 import { setWindowOpener } from "../window/openWindow";
 import { Root } from "./Root";
+// flags — begin
+import { flags } from "virtual:nitro-router/flags";
+import { registerFlagDeclaration } from "../flags/registry";
+// flags — end
 // tasks — begin
 import { tasks } from "virtual:nitro-router/tasks";
 import { registerTasks } from "../tasks/registry";
@@ -44,6 +48,11 @@ createNativeNetwork();
 // offline — end
 // Before the router, so route option functions and the first screens get the stored colour scheme.
 if (theme !== undefined) registerTheme(theme, platform ?? Platform.OS, createNativeThemeHost());
+
+// flags — begin
+// Before the first load, which reads flag values against the declaration's kinds and defaults.
+registerFlagDeclaration(flags);
+// flags — end
 
 // tasks — begin
 // While the bundle evaluates, before any window: a background launch runs tasks with none.

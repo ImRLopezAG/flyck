@@ -67,6 +67,9 @@ import { claimAuthCallback } from "../auth/callbacks";
 import type { AnyAuth } from "../auth/createAuth";
 import { APP_ORIGIN, connectAuth } from "../auth/requireAuth";
 // auth — end
+// flags — begin
+import { connectFlags } from "../flags/connect";
+// flags — end
 
 /** Nitro UI apps have no web origin; router-core still needs one to resolve hrefs. */
 
@@ -311,7 +314,13 @@ export class Router<
     const rootAuth = (this.routeTree.options as { auth?: AnyAuth }).auth;
     const stopAuth = rootAuth === undefined ? undefined : connectAuth(this as never, rootAuth);
     // auth — end
+    // flags — begin
+    const stopFlags = slot === undefined ? connectFlags(this as never) : undefined;
+    // flags — end
     this.disconnect = () => {
+      // flags — begin
+      stopFlags?.();
+      // flags — end
       // auth — begin
       stopAuth?.();
       // auth — end

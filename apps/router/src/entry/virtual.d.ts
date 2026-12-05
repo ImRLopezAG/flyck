@@ -36,6 +36,13 @@ declare module "virtual:nitro-router/theme" {
   export const platform: "ios" | "android" | undefined;
 }
 
+// flags — begin
+declare module "virtual:nitro-router/flags" {
+  /** The default export of the app's `src/flags.ts`, or `undefined` when it has none. */
+  export const flags: import("../flags/types").FlagDeclaration | undefined;
+}
+// flags — end
+
 // tasks — begin
 declare module "virtual:nitro-router/tasks" {
   /** Each file in `src/tasks/`, by task id: the file's exports. */

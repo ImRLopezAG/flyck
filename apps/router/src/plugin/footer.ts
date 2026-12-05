@@ -21,6 +21,9 @@ export function routeTreeFooter(
   variants: VariantChecks = { imports: [], members: [] },
   slots: string[] = [],
   themeEntry?: string,
+  // flags — begin
+  flagsEntry?: string,
+  // flags — end
 ): string[] {
   const entries = [...navigators].sort(([a], [b]) => a.localeCompare(b));
   const variantLines =
@@ -29,11 +32,17 @@ export function routeTreeFooter(
     `import type { getRouter } from '${importPath(routerEntry)}'`,
     ...(variants.members.length === 0 ? [] : [`import type { VariantsAgree } from 'nitro-router'`]),
     ...(themeEntry === undefined ? [] : [`import type theme from '${importPath(themeEntry)}'`]),
+    // flags — begin
+    ...(flagsEntry === undefined ? [] : [`import type flags from '${importPath(flagsEntry)}'`]),
+    // flags — end
     ...variants.imports,
     `declare module 'nitro-router' {`,
     `  interface Register {`,
     `    router: Awaited<ReturnType<typeof getRouter>>`,
     ...(themeEntry === undefined ? [] : [`    theme: typeof theme`]),
+    // flags — begin
+    ...(flagsEntry === undefined ? [] : [`    flags: typeof flags`]),
+    // flags — end
     `  }`,
     `  interface RouteNavigators {`,
     ...entries.map(([id, navigator]) => `    '${id}': '${navigator}'`),
