@@ -1,0 +1,26 @@
+import type { ReactNode } from "react";
+import { useNetwork, useSyncStatus } from "nitro-router/state";
+import { Text, useSafeAreaInsets, View } from "nitro-ui-renderer";
+
+/** Screen content starts below the native navigation bar, which overlaps it otherwise. */
+export function Screen({ children }: { children: ReactNode }) {
+  const insets = useSafeAreaInsets();
+  return <View layout={{ flex: 1, paddingTop: insets.top + 8, paddingHorizontal: 16, gap: 8 }}>{children}</View>;
+}
+
+/** "Offline" and the outbox size while anything waits; nothing while online with an empty outbox. */
+export function ConnectionBanner() {
+  const network = useNetwork();
+  const { pending, failed } = useSyncStatus();
+  if (network.isConnected && pending === 0 && failed === 0) return null;
+  const parts = [
+    network.isConnected ? "Online" : "Offline",
+    pending > 0 ? `${pending} waiting in the outbox` : undefined,
+    failed > 0 ? `${failed} failed` : undefined,
+  ].filter(Boolean);
+  return (
+    <View layout={{ padding: 8 }} style={{ background: network.isConnected ? "#1b5e20" : "#6d4c41", cornerRadius: 8 }}>
+      <Text color="#ffffff">{parts.join(" · ")}</Text>
+    </View>
+  );
+}
