@@ -6,6 +6,9 @@ export type UrlSource =
   | "widget"
   | "liveActivity"
   | "handoff"
+  // search-indexing — begin
+  | "search"
+  // search-indexing — end
   // links — begin
   | "deepLink"
   // links — end

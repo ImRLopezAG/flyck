@@ -2,6 +2,11 @@
 dependencies {
   // Background tasks, finishing work after backgrounding, and background transfers.
   implementation "androidx.work:work-runtime-ktx:2.10.1"
+  // search-indexing — begin
+  // AppSearch's local storage for the search index.
+  implementation "androidx.appsearch:appsearch:1.1.0"
+  implementation "androidx.appsearch:appsearch-local-storage:1.1.0"
+  // search-indexing — end
   // auth — begin
   // Custom Tabs for `openAuthSession`.
   implementation "androidx.browser:browser:1.8.0"
