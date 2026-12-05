@@ -33,11 +33,15 @@ export declare class ScreenSecurity extends HybridObject {
   /**
    * Sets what the visible screen asks for. `blockCapture` blanks screenshots and recordings of
    * it; `hideSwitcher` blurs or blanks it in the app switcher. Both false lifts the screen's
-   * own restrictions and leaves the biometric lock's alone.
+   * own restrictions and leaves the biometric lock's alone. Returns whether screenshots and
+   * recordings are blocked now. When `blockCapture` could not be honoured it returns false and
+   * covers the app's windows with an opaque view instead, so the content stays hidden.
    */
-  setSecure(blockCapture: boolean, hideSwitcher: boolean): void;
+  setSecure(blockCapture: boolean, hideSwitcher: boolean): boolean;
   /** Whether the screen is being recorded or mirrored now. Always false on Android below 15. */
   isRecording(): boolean;
+  /** Whether `isRecording` can tell: false on Android below 15. */
+  canDetectRecording(): boolean;
   /** Receives each screenshot, and each start and end of a recording. */
   addCaptureListener(listener: (event: CaptureEvent) => void): CaptureSubscription;
 }

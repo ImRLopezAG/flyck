@@ -2,7 +2,7 @@ import type { AnyRoute, AnyRouteMatch, AnyRouter } from "@tanstack/router-core";
 import type { OutletEntry, OutletTree } from "../history/outletHistory";
 import { focusedEntries } from "../native/events";
 import { NOT_SECURE, resolveSecure, routeSecure, type SecureRequest } from "./options";
-import { screenSecurityHost, setBlockingCapture } from "./state";
+import { setSecureRequest } from "./state";
 
 /**
  * What the visible screens of `matches` ask for. The leaf's own `secure` option wins over its
@@ -16,41 +16,56 @@ export function secureRequest(routes: Record<string, AnyRoute>, matches: readonl
   return NOT_SECURE;
 }
 
+/** A slot's router and the layout it belongs to. */
+interface SecureSlot {
+  router: { routesById: unknown };
+  layoutId: string;
+}
+
+const union = (a: SecureRequest, b: SecureRequest): SecureRequest => ({
+  blockCapture: a.blockCapture || b.blockCapture,
+  hideSwitcher: a.hideSwitcher || b.hideSwitcher,
+});
+
 /**
  * Asks the native module to keep each visible secure screen out of screenshots, recordings and
- * the app switcher, and lifts it when the screen is left. The native module is not loaded until
- * a secure screen shows. Returns a function that stops it and lifts the restriction.
+ * the app switcher, and lifts it when the screen is left. Screens in the slots of a visible
+ * layout count too. Each router's request joins those of the app's other windows, so leaving
+ * one window's secure screen keeps another's. The native module is not loaded until a secure
+ * screen shows. Returns a function that stops it and drops this router's request.
  */
-export function connectSecureScreens(router: AnyRouter, tree: OutletTree, includes: (outlet: string) => boolean) {
+export function connectSecureScreens(
+  router: AnyRouter,
+  tree: OutletTree,
+  includes: (outlet: string) => boolean,
+  slots: () => Record<string, SecureSlot> = () => ({}),
+) {
   const routes = router.routesById as Record<string, AnyRoute>;
-  let applied = NOT_SECURE;
-  const apply = (next: SecureRequest) => {
-    if (next.blockCapture === applied.blockCapture && next.hideSwitcher === applied.hideSwitcher) return;
-    applied = next;
-    setBlockingCapture(next.blockCapture);
-    try {
-      screenSecurityHost()?.setSecure(next.blockCapture, next.hideSwitcher);
-    } catch (error) {
-      console.error("nitro-router: securing the screen failed.", error);
-    }
-  };
+  const owner = {};
   const update = () => {
+    const snapshot = tree.snapshot();
     let request = NOT_SECURE;
-    for (const entry of focusedEntries(tree.snapshot(), includes) as OutletEntry[]) {
+    const shownRoutes = new Set<string>();
+    for (const entry of focusedEntries(snapshot, includes) as OutletEntry[]) {
       const matches = entry.matches as readonly AnyRouteMatch[] | undefined;
       if (matches === undefined) continue;
-      const one = secureRequest(routes, matches);
-      request = {
-        blockCapture: request.blockCapture || one.blockCapture,
-        hideSwitcher: request.hideSwitcher || one.hideSwitcher,
-      };
+      for (const match of matches) shownRoutes.add(match.routeId);
+      request = union(request, secureRequest(routes, matches));
     }
-    apply(request);
+    for (const [name, slot] of Object.entries(slots())) {
+      if (!shownRoutes.has(slot.layoutId)) continue;
+      for (const entry of focusedEntries(snapshot, (outlet) => outlet === name) as OutletEntry[]) {
+        const matches = entry.matches as readonly AnyRouteMatch[] | undefined;
+        if (matches === undefined) continue;
+        request = union(request, secureRequest(slot.router.routesById as Record<string, AnyRoute>, matches));
+      }
+    }
+    setSecureRequest(owner, request);
   };
   update();
   const stop = tree.subscribe(update);
   return () => {
     stop();
-    apply(NOT_SECURE);
+    setSecureRequest(owner, undefined);
   };
 }

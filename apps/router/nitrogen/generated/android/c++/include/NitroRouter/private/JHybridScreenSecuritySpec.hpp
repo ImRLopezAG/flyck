@@ -72,8 +72,9 @@ namespace margelo::nitro::nitrorouter {
 
   public:
     // Methods
-    void setSecure(jboolean blockCapture, jboolean hideSwitcher);
+    jboolean setSecure(jboolean blockCapture, jboolean hideSwitcher);
     jboolean isRecording();
+    jboolean canDetectRecording();
     jni::local_ref<JCaptureSubscription> addCaptureListener(const jni::local_ref<JCallback<margelo::nitro::nitrorouter::JCallback_void_CaptureEvent::JavaPart>>& listener);
 
   public:

@@ -20,15 +20,24 @@ namespace margelo::nitro::nitrorouter {
 
   // Methods
 
-  void HybridScreenSecuritySpecSwift::setSecure(bool blockCapture, bool hideSwitcher) {
+  bool HybridScreenSecuritySpecSwift::setSecure(bool blockCapture, bool hideSwitcher) {
     auto __result = _swiftPart.setSecure(blockCapture, hideSwitcher);
     if (__result.hasError()) [[unlikely]] {
       std::rethrow_exception(__result.error());
     }
+    return std::move(__result.value());
   }
 
   bool HybridScreenSecuritySpecSwift::isRecording() {
     auto __result = _swiftPart.isRecording();
+    if (__result.hasError()) [[unlikely]] {
+      std::rethrow_exception(__result.error());
+    }
+    return std::move(__result.value());
+  }
+
+  bool HybridScreenSecuritySpecSwift::canDetectRecording() {
+    auto __result = _swiftPart.canDetectRecording();
     if (__result.hasError()) [[unlikely]] {
       std::rethrow_exception(__result.error());
     }
@@ -61,6 +70,7 @@ namespace margelo::nitro::nitrorouter {
     static const auto hybridClass = HybridClass::create<Class>([](HybridClass& clazz) {
       clazz.registerHybridMethod("setSecure", &HybridScreenSecuritySpecSwift::setSecure);
       clazz.registerHybridMethod("isRecording", &HybridScreenSecuritySpecSwift::isRecording);
+      clazz.registerHybridMethod("canDetectRecording", &HybridScreenSecuritySpecSwift::canDetectRecording);
       clazz.registerHybridMethod("addCaptureListener", &HybridScreenSecuritySpecSwift::addCaptureListener);
       clazz.registerHybridConstructor(&HybridScreenSecuritySpecSwift::constructor);
     });

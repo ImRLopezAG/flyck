@@ -28,8 +28,12 @@ export function mockScreenSecurity(): MockScreenSecurity {
     for (const listener of Array.from(listeners)) listener(event);
   };
   configureScreenSecurity({
-    setSecure: (blockCapture, hideSwitcher) => void requests.push({ blockCapture, hideSwitcher }),
+    setSecure: (blockCapture, hideSwitcher) => {
+      requests.push({ blockCapture, hideSwitcher });
+      return blockCapture;
+    },
     isRecording: () => recording,
+    canDetectRecording: () => true,
     addCaptureListener(listener) {
       listeners.add(listener);
       return { remove: () => void listeners.delete(listener) };

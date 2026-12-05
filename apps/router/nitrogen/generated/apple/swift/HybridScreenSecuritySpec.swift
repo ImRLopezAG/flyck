@@ -16,8 +16,9 @@ public protocol HybridScreenSecuritySpec_protocol: HybridScreenSecuritySpec_base
 
 
   // Methods
-  func setSecure(blockCapture: Bool, hideSwitcher: Bool) throws -> Void
+  func setSecure(blockCapture: Bool, hideSwitcher: Bool) throws -> Bool
   func isRecording() throws -> Bool
+  func canDetectRecording() throws -> Bool
   func addCaptureListener(listener: any Callback<(/* event */ CaptureEvent), Void>) throws -> CaptureSubscription
 
   // Static Properties

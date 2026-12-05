@@ -130,18 +130,27 @@ public final class HybridScreenSecuritySpec_cxx {
 
   // Methods
 
-  public final func setSecure(blockCapture: Bool, hideSwitcher: Bool) -> bridge.Result_void {
+  public final func setSecure(blockCapture: Bool, hideSwitcher: Bool) -> bridge.Result_bool {
     do {
-      try __implementation.setSecure(blockCapture: blockCapture, hideSwitcher: hideSwitcher)
-      return bridge.Result_void.withValue()
+      let value = try __implementation.setSecure(blockCapture: blockCapture, hideSwitcher: hideSwitcher)
+      return bridge.Result_bool.withValue(value)
     } catch {
-      return bridge.Result_void.withError(error.toCpp())
+      return bridge.Result_bool.withError(error.toCpp())
     }
   }
 
   public final func isRecording() -> bridge.Result_bool {
     do {
       let value = try __implementation.isRecording()
+      return bridge.Result_bool.withValue(value)
+    } catch {
+      return bridge.Result_bool.withError(error.toCpp())
+    }
+  }
+
+  public final func canDetectRecording() -> bridge.Result_bool {
+    do {
+      let value = try __implementation.canDetectRecording()
       return bridge.Result_bool.withValue(value)
     } catch {
       return bridge.Result_bool.withError(error.toCpp())

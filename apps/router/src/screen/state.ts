@@ -1,10 +1,14 @@
 import { loadHybrid } from "../native/hybrid";
 import type { CaptureEvent, CaptureSubscription, ScreenSecurity } from "../specs/ScreenSecurity.nitro";
+import { NOT_SECURE, type SecureRequest } from "./options";
 
 /** What the screen security store needs from the platform; nitro-router's native module in apps. */
 export interface ScreenSecurityHost {
-  setSecure(blockCapture: boolean, hideSwitcher: boolean): void;
+  /** Returns whether screenshots and recordings are blocked now, as asked. */
+  setSecure(blockCapture: boolean, hideSwitcher: boolean): boolean;
   isRecording(): boolean;
+  /** Whether the platform can tell that the screen is being recorded. */
+  canDetectRecording(): boolean;
   addCaptureListener(listener: (event: CaptureEvent) => void): CaptureSubscription;
 }
 
@@ -20,6 +24,8 @@ export function configureScreenSecurity(next: ScreenSecurityHost | undefined): v
   host = next;
   loaded = next !== undefined;
   blocking = false;
+  requests.clear();
+  applied = NOT_SECURE;
 }
 
 /** The host, loading the native module on first use; undefined without it, as before a native rebuild. */
@@ -38,9 +44,45 @@ export function screenSecurityHost(): ScreenSecurityHost | undefined {
   return host;
 }
 
-/** Whether the visible screen blocks capture now. Captures of such a screen are not reported. */
+/**
+ * Whether the native module confirmed that capture is blocked now. Captures are not reported
+ * then, since they came out blank. A request the native module could not honour leaves this
+ * false, so captures of the sensitive screen still reach the app.
+ */
 export const isBlockingCapture = () => blocking;
 
 export function setBlockingCapture(value: boolean): void {
   blocking = value;
+}
+
+/** Each owner's request (one per window's router); the native module gets their union. */
+const requests = new Map<object, SecureRequest>();
+let applied: SecureRequest = NOT_SECURE;
+
+/**
+ * Sets what `owner` asks for; `undefined` drops its request. The native module is asked for what
+ * every owner asks for together, so one window leaving its secure screen keeps another's.
+ */
+export function setSecureRequest(owner: object, request: SecureRequest | undefined): void {
+  if (request === undefined || (!request.blockCapture && !request.hideSwitcher)) requests.delete(owner);
+  else requests.set(owner, request);
+  let blockCapture = false;
+  let hideSwitcher = false;
+  for (const one of requests.values()) {
+    blockCapture ||= one.blockCapture;
+    hideSwitcher ||= one.hideSwitcher;
+  }
+  if (blockCapture === applied.blockCapture && hideSwitcher === applied.hideSwitcher) return;
+  applied = { blockCapture, hideSwitcher };
+  // Until the native module confirms it, nothing counts as blocked.
+  blocking = false;
+  try {
+    const confirmed = screenSecurityHost()?.setSecure(blockCapture, hideSwitcher) === true;
+    blocking = blockCapture && confirmed;
+    if (blockCapture && !confirmed && process.env.NODE_ENV !== "production") {
+      console.warn("nitro-router: screenshots of the secure screen could not be blocked, so captures are reported.");
+    }
+  } catch (error) {
+    console.error("nitro-router: securing the screen failed.", error);
+  }
 }

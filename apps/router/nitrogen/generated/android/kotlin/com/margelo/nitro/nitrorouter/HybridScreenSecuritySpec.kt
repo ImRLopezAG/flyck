@@ -33,11 +33,15 @@ abstract class HybridScreenSecuritySpec: HybridObject() {
   // Methods
   @DoNotStrip
   @Keep
-  abstract fun setSecure(blockCapture: Boolean, hideSwitcher: Boolean): Unit
+  abstract fun setSecure(blockCapture: Boolean, hideSwitcher: Boolean): Boolean
 
   @DoNotStrip
   @Keep
   abstract fun isRecording(): Boolean
+
+  @DoNotStrip
+  @Keep
+  abstract fun canDetectRecording(): Boolean
 
   @DoNotStrip
   @Keep
