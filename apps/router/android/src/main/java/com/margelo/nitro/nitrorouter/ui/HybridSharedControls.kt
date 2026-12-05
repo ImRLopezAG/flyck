@@ -9,6 +9,7 @@ import android.text.InputType
 import android.text.TextWatcher
 import android.text.format.DateFormat
 import android.view.ContextThemeWrapper
+import android.view.KeyEvent
 import android.view.View
 import android.view.ViewGroup
 import android.view.inputmethod.EditorInfo
@@ -333,6 +334,12 @@ private constructor(private val hosted: HostedContent) :
   }
 }
 
+/**
+ * Set when a text field moved focus on a hardware Enter's key down, so the field that took focus
+ * ignores that key's up. Fields live on the main thread.
+ */
+private var swallowEnterUp = false
+
 /** Reports text edits and the keyboard's action key. */
 private fun watch(field: android.widget.EditText, changed: (String) -> Unit, submit: (String) -> Unit, applying: () -> Boolean) {
   field.addTextChangedListener(object : TextWatcher {
@@ -365,7 +372,7 @@ private constructor(
     field.isSingleLine = true
     watch(field, { onChangeText?.callSync(it) }, { onSubmit?.callSync(it) }) { applying }
     // A return key other than done submits too; `next` leaves moving focus to JavaScript.
-    field.setOnEditorActionListener { view, action, _ ->
+    field.setOnEditorActionListener { view, action, event ->
       when (action) {
         EditorInfo.IME_ACTION_DONE, EditorInfo.IME_ACTION_GO, EditorInfo.IME_ACTION_SEARCH, EditorInfo.IME_ACTION_SEND -> {
           onSubmit?.callSync(view.text?.toString() ?: "")
@@ -373,10 +380,19 @@ private constructor(
         }
         EditorInfo.IME_ACTION_NEXT -> {
           onSubmit?.callSync(view.text?.toString() ?: "")
+          // A hardware Enter acts on key down. Its key up reaches the field JavaScript just
+          // focused, which would move focus on again by itself.
+          if (event?.keyCode == KeyEvent.KEYCODE_ENTER && event.action == KeyEvent.ACTION_DOWN) swallowEnterUp = true
           true
         }
         else -> false
       }
+    }
+    field.setOnKeyListener { _, keyCode, event ->
+      if (keyCode == KeyEvent.KEYCODE_ENTER && event.action == KeyEvent.ACTION_UP && swallowEnterUp) {
+        swallowEnterUp = false
+        true
+      } else false
     }
     hosted.host(layout)
   }
