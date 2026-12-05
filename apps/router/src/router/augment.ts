@@ -562,3 +562,30 @@ declare module "@tanstack/router-core" {
   }
 }
 // purchases — end
+
+// optional-sync — begin
+declare module "@tanstack/router-core" {
+  export interface RootRouteOptionsExtensions {
+    sync?: import("../db/sync").SyncPolicy;
+  }
+  export interface FilebaseRouteOptionsInterface<
+    TRegister,
+    TParentRoute extends AnyRoute = AnyRoute,
+    TId extends string = string,
+    TPath extends string = string,
+    TSearchValidator = undefined,
+    TParams = {},
+    TLoaderDeps extends Record<string, any> = {},
+    TLoaderFn = undefined,
+    TRouterContext = {},
+    TRouteContextFn = AnyContext,
+    TBeforeLoadFn = AnyContext,
+    TRemountDepsFn = AnyContext,
+    TSSR = unknown,
+    TServerMiddlewares = unknown,
+    THandlers = undefined,
+  > {
+    sync?: TId extends "__root__" ? import("../db/sync").SyncPolicy : never;
+  }
+}
+// optional-sync — end

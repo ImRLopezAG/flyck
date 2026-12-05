@@ -95,3 +95,8 @@ export const telemetry = {
 import { observePurchases } from "../purchases/events";
 observePurchases((name, properties) => telemetry.track(name, properties));
 // purchases — end
+
+// optional-sync — begin
+import { observeSyncSpans } from "../db/syncEvents";
+observeSyncSpans((span) => client?.record({ type: "trace", name: span.name, traceId: span.traceId, spans: [span] }));
+// optional-sync — end
