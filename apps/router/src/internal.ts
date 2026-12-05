@@ -16,6 +16,9 @@ export { createNativeThemeHost } from "./theme/native";
 // styling — begin
 export { connectThemeStyles, themeVariables } from "./theme/styles";
 // styling — end
+// screen-security — begin
+export { screenSecurityHost } from "./screen/state";
+// screen-security — end
 // accessibility — begin
 export { configureAccessibility, getAccessibility, accessibilityHost } from "./a11y/state";
 export { auditIssues, resetAudit } from "./a11y/audit";

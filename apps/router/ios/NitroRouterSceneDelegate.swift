@@ -75,6 +75,10 @@ open class NitroRouterSceneDelegate: NitroUISceneDelegate {
 
   open override func sceneDidBecomeActive(_ scene: UIScene) {
     super.sceneDidBecomeActive(scene)
+    // screen-security — begin
+    PrivacyShield.shared.uncoverScreen(scene)
+    ScreenSecurityStore.shared.secureNewWindows()
+    // screen-security — end
     AppLifecycleStore.shared.report(Self.windowId(scene), .active)
   }
 

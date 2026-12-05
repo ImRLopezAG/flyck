@@ -267,8 +267,28 @@ internal object ProtectedItems {
  * `NitroRouterActivity` applies it again to a recreated activity.
  */
 internal object PrivacyShield {
-  @Volatile var enabled = false
-    private set
+  /** Whether the biometric lock asks for the shield. */
+  @Volatile private var lockEnabled = false
+
+  /** Whether the visible screen blocks screenshots (a route's `secure` option). */
+  @Volatile private var screenBlocksCapture = false
+
+  /** Whether the visible screen asks to be hidden in the app switcher only. */
+  @Volatile private var screenHidesSwitcher = false
+
+  /** Whether windows are marked secure now, for either reason. */
+  val enabled: Boolean
+    get() = wanted
+
+  private val wanted: Boolean
+    // Below Android 13 only the secure flag blanks the app switcher.
+    get() =
+      lockEnabled ||
+        screenBlocksCapture ||
+        (screenHidesSwitcher && android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.TIRAMISU)
+
+  /** Whether this shield turned the app switcher snapshot off, so it turns it back on. */
+  private var recentsHidden = false
 
   private val mainHandler = Handler(Looper.getMainLooper())
 
@@ -279,8 +299,20 @@ internal object PrivacyShield {
       }
     }
 
+  /** The biometric lock's reason. */
   fun setEnabled(on: Boolean) {
-    enabled = on
+    lockEnabled = on
+    refresh()
+  }
+
+  /** The visible screen's reason; it never changes what the lock asked for. */
+  fun setScreen(blockCapture: Boolean, hideSwitcher: Boolean) {
+    screenBlocksCapture = blockCapture
+    screenHidesSwitcher = hideSwitcher
+    refresh()
+  }
+
+  private fun refresh() {
     mainHandler.post {
       val activity =
         try {
@@ -294,6 +326,7 @@ internal object PrivacyShield {
 
   /** Marks the activity's window and every dialog it shows now or later. */
   fun apply(activity: Activity) {
+    applyRecents(activity)
     apply(activity.window)
     val manager = (activity as? androidx.fragment.app.FragmentActivity)?.supportFragmentManager ?: return
     manager.unregisterFragmentLifecycleCallbacks(dialogWatcher)
@@ -314,8 +347,25 @@ internal object PrivacyShield {
    */
   private val owned = java.util.Collections.newSetFromMap(java.util.WeakHashMap<android.view.Window, Boolean>())
 
+  /**
+   * Android 13 and later can blank the app switcher snapshot without blocking screenshots. The
+   * lock and a screen that blocks capture use the secure flag, which blanks it already.
+   */
+  private fun applyRecents(activity: Activity) {
+    if (android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.TIRAMISU) return
+    val hide = screenHidesSwitcher && !screenBlocksCapture && !lockEnabled
+    if (hide) {
+      activity.setRecentsScreenshotEnabled(false)
+      recentsHidden = true
+    } else if (recentsHidden) {
+      // Only what this shield turned off: a recreated activity starts enabled again.
+      activity.setRecentsScreenshotEnabled(true)
+      recentsHidden = false
+    }
+  }
+
   fun apply(window: android.view.Window) {
-    if (enabled) {
+    if (wanted) {
       if ((window.attributes.flags and WindowManager.LayoutParams.FLAG_SECURE) == 0) {
         window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
         owned.add(window)

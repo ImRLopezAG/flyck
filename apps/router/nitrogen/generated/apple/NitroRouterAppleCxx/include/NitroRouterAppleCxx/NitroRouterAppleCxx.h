@@ -176,6 +176,14 @@ namespace NitroRouter { class HybridRouterLocaleSpec_cxx; }
 namespace NitroRouter { class HybridRouterTelemetrySpec_cxx; }
 // Forward declaration of `HybridRouterThemeSpec_cxx` to properly resolve imports.
 namespace NitroRouter { class HybridRouterThemeSpec_cxx; }
+// Forward declaration of `HybridScreenSecuritySpec_cxx` to properly resolve imports.
+namespace NitroRouter { class HybridScreenSecuritySpec_cxx; }
+// Forward declaration of `CaptureSubscription` to properly resolve imports.
+namespace NitroRouter { class CaptureSubscription; }
+// Forward declaration of `CaptureKind` to properly resolve imports.
+namespace NitroRouter { class CaptureKind; }
+// Forward declaration of `CaptureEvent` to properly resolve imports.
+namespace NitroRouter { class CaptureEvent; }
 // Forward declaration of `HybridSearchIndexSpec_cxx` to properly resolve imports.
 namespace NitroRouter { class HybridSearchIndexSpec_cxx; }
 // Forward declaration of `SwiftContainer_swift__Array___NitroRouter__SearchEntry_` to properly resolve imports.
@@ -284,6 +292,8 @@ namespace margelo::nitro::nitrorouter { class HybridRouterLocaleSpecSwift; }
 namespace margelo::nitro::nitrorouter { class HybridRouterTelemetrySpecSwift; }
 // Forward declaration of `HybridRouterThemeSpecSwift` to properly resolve imports.
 namespace margelo::nitro::nitrorouter { class HybridRouterThemeSpecSwift; }
+// Forward declaration of `HybridScreenSecuritySpecSwift` to properly resolve imports.
+namespace margelo::nitro::nitrorouter { class HybridScreenSecuritySpecSwift; }
 // Forward declaration of `HybridSearchIndexSpecSwift` to properly resolve imports.
 namespace margelo::nitro::nitrorouter { class HybridSearchIndexSpecSwift; }
 // Forward declaration of `HybridSecureRandomSpecSwift` to properly resolve imports.
@@ -688,6 +698,18 @@ namespace margelo::nitro::nitrorouter::swift_bridge {
   }
   std__shared_ptr_margelo__nitro__nitrorouter__HybridRouterThemeSpec_ create_std__shared_ptr_margelo__nitro__nitrorouter__HybridRouterThemeSpec_(void* NON_NULL pointer);
   void* NON_NULL get_std__shared_ptr_margelo__nitro__nitrorouter__HybridRouterThemeSpec_(const std::shared_ptr<HybridObject>& value);
+  using std__shared_ptr_margelo__nitro__nitrorouter__HybridScreenSecuritySpec_ = std::shared_ptr<margelo::nitro::nitrorouter::HybridScreenSecuritySpecSwift>;
+  using std__weak_ptr_margelo__nitro__nitrorouter__HybridScreenSecuritySpec_ = std::weak_ptr<margelo::nitro::nitrorouter::HybridScreenSecuritySpecSwift>;
+  inline std__weak_ptr_margelo__nitro__nitrorouter__HybridScreenSecuritySpec_ weakify_std__shared_ptr_margelo__nitro__nitrorouter__HybridScreenSecuritySpec_(const std__shared_ptr_margelo__nitro__nitrorouter__HybridScreenSecuritySpec_& value) {
+    return value;
+  }
+  std__shared_ptr_margelo__nitro__nitrorouter__HybridScreenSecuritySpec_ create_std__shared_ptr_margelo__nitro__nitrorouter__HybridScreenSecuritySpec_(void* NON_NULL pointer);
+  void* NON_NULL get_std__shared_ptr_margelo__nitro__nitrorouter__HybridScreenSecuritySpec_(const std::shared_ptr<HybridObject>& value);
+  using Callback_void___NitroRouter__CaptureEvent = Callback<void(const ::NitroRouter::CaptureEvent&)>;
+  Result<void, margelo::nitro::nitrorouter::swift_bridge::ResultTag> callSync_Callback_void___NitroRouter__CaptureEvent(const Callback_void___NitroRouter__CaptureEvent& callback, const void* NON_NULL param0) noexcept;
+  Promise<void> callAsync_Callback_void___NitroRouter__CaptureEvent(const Callback_void___NitroRouter__CaptureEvent& callback, const void* NON_NULL param0);
+  void callAndForget_Callback_void___NitroRouter__CaptureEvent(const Callback_void___NitroRouter__CaptureEvent& callback, const void* NON_NULL param0);
+  Callback_void___NitroRouter__CaptureEvent create_Callback_void___NitroRouter__CaptureEvent(std::function<Result<void, margelo::nitro::nitrorouter::swift_bridge::ResultTag>(const void* NON_NULL param0)> closure);
   using std__shared_ptr_margelo__nitro__nitrorouter__HybridSearchIndexSpec_ = std::shared_ptr<margelo::nitro::nitrorouter::HybridSearchIndexSpecSwift>;
   using std__weak_ptr_margelo__nitro__nitrorouter__HybridSearchIndexSpec_ = std::weak_ptr<margelo::nitro::nitrorouter::HybridSearchIndexSpecSwift>;
   inline std__weak_ptr_margelo__nitro__nitrorouter__HybridSearchIndexSpec_ weakify_std__shared_ptr_margelo__nitro__nitrorouter__HybridSearchIndexSpec_(const std__shared_ptr_margelo__nitro__nitrorouter__HybridSearchIndexSpec_& value) {

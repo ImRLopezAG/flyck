@@ -73,6 +73,9 @@ import "./augment";
 import { connectInstrumentation } from "./instrumentation";
 // accessibility — begin
 import { connectAccessibility } from "../a11y/connect";
+// screen-security — begin
+import { connectSecureScreens } from "../screen/connect";
+// screen-security — end
 // keyboard — begin
 import { connectKeyboard } from "../native/keyboard";
 // keyboard — end
@@ -340,6 +343,9 @@ export class Router<
     // accessibility — begin
     const stopAccessibility = slot === undefined ? connectAccessibility(this as never, outlets, visible) : undefined;
     // accessibility — end
+    // screen-security — begin
+    const stopSecureScreens = slot === undefined ? connectSecureScreens(this as never, outlets, visible) : undefined;
+    // screen-security — end
     // keyboard — begin
     const stopKeyboard = connectKeyboard(this as never, outlets, visible);
     // keyboard — end
@@ -424,6 +430,9 @@ export class Router<
       stopAppState();
       stopPending();
       stopFocus();
+      // screen-security — begin
+      stopSecureScreens?.();
+      // screen-security — end
       // accessibility — begin
       stopAccessibility?.();
       // keyboard — begin
