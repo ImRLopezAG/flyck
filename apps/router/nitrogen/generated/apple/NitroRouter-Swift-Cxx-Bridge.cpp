@@ -50,6 +50,8 @@
 #include <NitroRouter/private/PushToken-Swift.hpp>
 #include <NitroRouter/private/NativeForegroundNotification-Swift.hpp>
 #include <NitroRouter/private/NativeNotificationResponse-Swift.hpp>
+#include <NitroRouter/private/HybridPermissionsSpecSwift.hpp>
+#include <NitroRouter/private/PermissionStatus-Swift.hpp>
 #include <NitroRouter/private/HybridPurchasesSpecSwift.hpp>
 #include <NitroRouter/private/HybridRouterAccessibilitySpecSwift.hpp>
 #include <NitroRouter/private/AccessibilityState-Swift.hpp>
@@ -783,6 +785,34 @@ namespace margelo::nitro::nitrorouter::swift_bridge {
       if (__result.hasError()) [[unlikely]] {
         std::rethrow_exception(__result.error());
       }
+    });
+  }
+
+  std__shared_ptr_margelo__nitro__nitrorouter__HybridPermissionsSpec_ create_std__shared_ptr_margelo__nitro__nitrorouter__HybridPermissionsSpec_(void* NON_NULL pointer) {
+    return std::make_shared<margelo::nitro::nitrorouter::HybridPermissionsSpecSwift>(::NitroRouter::HybridPermissionsSpec_cxx::fromUnsafe(pointer));
+  }
+
+  void* NON_NULL get_std__shared_ptr_margelo__nitro__nitrorouter__HybridPermissionsSpec_(const std::shared_ptr<HybridObject>& value) {
+    auto wrapper = std::dynamic_pointer_cast<margelo::nitro::nitrorouter::HybridPermissionsSpecSwift>(value);
+    if (!wrapper) throw std::runtime_error("HybridPermissionsSpec is not implemented in Swift");
+    return wrapper->getSwiftPart().toUnsafe();
+  }
+
+  Promise___NitroRouter__PermissionStatus create_Promise___NitroRouter__PermissionStatus() { return Promise___NitroRouter__PermissionStatus::pending(); }
+
+  void reject_Promise___NitroRouter__PermissionStatus(const Promise___NitroRouter__PermissionStatus& promise, std::exception_ptr error) { promise.reject(std::move(error)); }
+
+  void listenRejected_Promise___NitroRouter__PermissionStatus(const Promise___NitroRouter__PermissionStatus& promise, std::function<void(const std::exception_ptr&)> listener) { promise.addOnRejectedListener(std::move(listener)); }
+
+  void resolve_Promise___NitroRouter__PermissionStatus(const Promise___NitroRouter__PermissionStatus& promise, const void* NON_NULL value) {
+    promise.resolve(NitroModules::copySwiftValue<::NitroRouter::PermissionStatus>(value));
+  }
+
+  void listen_Promise___NitroRouter__PermissionStatus(const Promise___NitroRouter__PermissionStatus& promise, std::function<void(const void* NON_NULL)> listener) {
+    promise.addOnResolvedListener([listener = std::move(listener)](const ::NitroRouter::PermissionStatus& value) {
+      NitroModules::withSwiftValue(value, [&](const void* pointer) {
+        listener(pointer);
+      });
     });
   }
 

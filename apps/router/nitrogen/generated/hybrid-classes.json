@@ -451,6 +451,20 @@
         "language": "swift"
       }
     },
+    "Permissions": {
+      "android": {
+        "implementation": {
+          "className": "HybridPermissions"
+        },
+        "language": "kotlin"
+      },
+      "apple": {
+        "implementation": {
+          "className": "HybridPermissions"
+        },
+        "language": "swift"
+      }
+    },
     "Purchases": {
       "android": {
         "implementation": {

@@ -50,6 +50,10 @@ export default defineConfig({
       "src/notifications/index.ts",
       "src/plugin/notifications.ts",
       // notifications — end
+      // permissions — begin
+      "src/permissions/index.ts",
+      "src/plugin/permissions.ts",
+      // permissions — end
       // style — begin
       "src/style/index.ts",
       "src/plugin/tailwind.ts",

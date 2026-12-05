@@ -57,6 +57,20 @@
         }
       ],
       [
+        "nitro-router/plugin/permissions",
+        {
+          "camera": "SyncLab scans codes with the camera.",
+          "microphone": "SyncLab records short clips.",
+          "photos": "SyncLab reads photos you pick.",
+          "contacts": "SyncLab finds friends in your contacts.",
+          "location": {
+            "whenInUse": "SyncLab shows what is near you.",
+            "always": "SyncLab alerts you when you are near a saved place."
+          },
+          "notifications": true
+        }
+      ],
+      [
         "nitro-router/plugin/telemetry",
         {
           "native": { "sentry": { "dsn": "http://sync-lab@localhost:8899/1", "release": "sync-lab@1" } },

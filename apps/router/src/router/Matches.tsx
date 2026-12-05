@@ -5,6 +5,10 @@ import { useNetwork } from "../state/network";
 import { OfflineError, offlineModeAt } from "../state/offline";
 import { isNotFound, MatchContext, NavigatorContext } from "./context";
 import { DefaultOffline } from "./defaults";
+// permissions — begin
+import { DefaultPermission } from "./defaults";
+import { isMissingPermission, permissionRuntime } from "../permissions/runtime";
+// permissions — end
 import { useRouter, useRouterState } from "./hooks";
 
 const DepthContext = createContext(0);
@@ -15,6 +19,9 @@ type RouteOptions = {
   notFoundComponent?: ComponentType<{ data?: unknown }>;
   pendingComponent?: ComponentType;
   offlineComponent?: ComponentType;
+  // permissions — begin
+  permissionComponent?: ComponentType;
+  // permissions — end
 };
 
 const optionsOf = (router: AnyRouter, match: AnyRouteMatch) =>
@@ -62,6 +69,19 @@ function renderMatch(router: AnyRouter, matches: readonly AnyRouteMatch[], index
         : null;
     }
   }
+  // permissions — begin
+  // A route missing a permission shows its `permissionComponent` instead of the error screen.
+  const gate = permissionRuntime()?.gate;
+  if (match.status === "error" && gate !== undefined && isMissingPermission(match.error)) {
+    return createElement(gate, {
+      key: match.error.permission,
+      router,
+      routeId: match.routeId,
+      error: match.error,
+      component: (closest(router, matches, index, "permissionComponent") ?? DefaultPermission) as never,
+    });
+  }
+  // permissions — end
   if (match.status === "error") {
     const component = closest(router, matches, index, "errorComponent");
     return component ? createElement(component, { error: match.error, reset: () => void router.invalidate() }) : null;
