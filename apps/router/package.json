@@ -130,6 +130,10 @@
       "types": "./dist/flags/index.d.ts",
       "import": "./dist/flags/index.js"
     },
+    "./spotlight": {
+      "types": "./dist/spotlight/index.d.ts",
+      "import": "./dist/spotlight/index.js"
+    },
     "./style": {
       "types": "./dist/style/index.d.ts",
       "import": "./dist/style/index.js"

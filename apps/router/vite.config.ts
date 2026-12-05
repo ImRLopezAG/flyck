@@ -61,6 +61,9 @@ export default defineConfig({
       // flags — begin
       "src/flags/index.ts",
       // flags — end
+      // search-indexing — begin
+      "src/spotlight/index.ts",
+      // search-indexing — end
     ],
     root: "src",
     unbundle: false,

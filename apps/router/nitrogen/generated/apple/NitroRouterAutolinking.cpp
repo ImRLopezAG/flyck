@@ -42,6 +42,7 @@
 #include <NitroRouter/private/HybridRouterLocaleSpecSwift.hpp>
 #include <NitroRouter/private/HybridRouterTelemetrySpecSwift.hpp>
 #include <NitroRouter/private/HybridRouterThemeSpecSwift.hpp>
+#include <NitroRouter/private/HybridSearchIndexSpecSwift.hpp>
 #include <NitroRouter/private/HybridSecureRandomSpecSwift.hpp>
 #include <NitroRouter/private/HybridShareSpecSwift.hpp>
 #include <NitroRouter/private/HybridToastOverlaySpecSwift.hpp>
@@ -86,6 +87,7 @@ namespace margelo::nitro::nitrorouter {
     HybridClassRegistry::registerHybridClass("nitrorouter.RouterLocale", HybridRouterLocaleSpecSwift::Class::get());
     HybridClassRegistry::registerHybridClass("nitrorouter.RouterTelemetry", HybridRouterTelemetrySpecSwift::Class::get());
     HybridClassRegistry::registerHybridClass("nitrorouter.RouterTheme", HybridRouterThemeSpecSwift::Class::get());
+    HybridClassRegistry::registerHybridClass("nitrorouter.SearchIndex", HybridSearchIndexSpecSwift::Class::get());
     HybridClassRegistry::registerHybridClass("nitrorouter.SecureRandom", HybridSecureRandomSpecSwift::Class::get());
     HybridClassRegistry::registerHybridClass("nitrorouter.Share", HybridShareSpecSwift::Class::get());
     HybridClassRegistry::registerHybridClass("nitrorouter.ToastOverlay", HybridToastOverlaySpecSwift::Class::get());

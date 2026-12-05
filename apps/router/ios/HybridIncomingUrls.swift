@@ -11,6 +11,9 @@ enum IncomingSource: String {
   // notifications-routing — begin
   case notification
   // notifications-routing — end
+  // search-indexing — begin
+  case search
+  // search-indexing — end
 }
 
 /// Keeps the URLs `NitroRouterSceneDelegate` forwards, with their sources: each window's launch

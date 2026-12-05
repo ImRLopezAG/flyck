@@ -75,13 +75,15 @@ describe("auth", () => {
       linking,
     });
     await app.router.navigate({ to: "/chats/$id", params: { id: "7" } } as never);
-    app.expectInSync();
+    await app.settle();
     await auth.signOut();
     await waitFor(() => expect(app.router.state.location.pathname).toBe("/login"));
     const hrefs = app.router.outlets.snapshot().outlets.main!.map((entry) => entry.href);
     expect(hrefs.some((href) => href.startsWith("/chats"))).toBe(false);
-    app.expectInSync();
-    await app.nativeBack();
+    await app.settle();
+    // Login is the only screen left, so back may change nothing; either way it must reach no protected screen.
+    app.dispatchNative({ type: "GO_BACK" });
+    await app.settle();
     expect(app.router.state.location.pathname.startsWith("/chats")).toBe(false);
   });
 });

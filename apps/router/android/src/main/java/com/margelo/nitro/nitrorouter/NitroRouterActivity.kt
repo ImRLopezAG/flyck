@@ -88,6 +88,16 @@ open class NitroRouterActivity : NitroActivity() {
           IncomingUrlStore.receive(windowId, href, IncomingSource.SHORTCUT)
         }
       }
+      // search-indexing — begin
+      SEARCH_ACTION -> {
+        // Only an intent this app built, carrying the install's secret, opens an indexed page,
+        // and only as an app path, so no other app can route through it.
+        val href = intent.getStringExtra(HREF_EXTRA) ?: return
+        if (fromThisApp(intent) && href.startsWith("/") && !href.startsWith("//") && !href.startsWith("/\\")) {
+          IncomingUrlStore.receive(windowId, href, IncomingSource.SEARCH)
+        }
+      }
+      // search-indexing — end
       WINDOW_ACTION -> if (fromThisApp(intent)) IncomingUrlStore.receive(windowId, intent.getStringExtra(HREF_EXTRA) ?: return)
       // notifications-routing — begin
       LocalNotifications.OPEN_ACTION -> if (fromThisApp(intent)) forwardNotification(intent)
@@ -142,6 +152,10 @@ open class NitroRouterActivity : NitroActivity() {
   companion object {
     /** The intent action of nitro-router's shortcuts; `setup` writes it into static ones. */
     const val SHORTCUT_ACTION = "dev.nitrorouter.SHORTCUT"
+    // search-indexing — begin
+    /** The intent action a search result opens its page with; the intent carries the install's secret. */
+    const val SEARCH_ACTION = "dev.nitrorouter.SEARCH"
+    // search-indexing — end
     /** The intent action `openWindow` starts a new window's activity with. */
     const val WINDOW_ACTION = "dev.nitrorouter.WINDOW"
     /** The intent extra holding the app href a shortcut or new window opens. */

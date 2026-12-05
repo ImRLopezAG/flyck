@@ -16,6 +16,7 @@ import {
   testLink,
   testUrl,
   type CommandResult,
+  type RunCommand,
 } from "./links";
 import { applySplash, readPluginEntry } from "./splash";
 
@@ -248,8 +249,14 @@ describe("nitro-router links test", () => {
       calls.push([command, ...args]);
       return ok;
     });
-    expect(calls[0]).toEqual(["xcrun", "simctl", "openurl", "booted", "myapp://notes/42"]);
-    expect(calls[1]).toEqual([
+    expect(calls.find((call) => call.includes("openurl"))).toEqual([
+      "xcrun",
+      "simctl",
+      "openurl",
+      "booted",
+      "myapp://notes/42",
+    ]);
+    expect(calls.find((call) => call[0] === "adb")).toEqual([
       "adb",
       "-e",
       "shell",
@@ -266,6 +273,39 @@ describe("nitro-router links test", () => {
     ]);
     expect(lines).toEqual(["ios: opened myapp://notes/42", "android: opened myapp://notes/42"]);
     expect(code).toBe(0);
+  });
+
+  test("refuses to guess the simulator when several are booted", () => {
+    const calls: string[][] = [];
+    const booted = JSON.stringify({
+      devices: {
+        "com.apple.CoreSimulator.SimRuntime.iOS-27-0": [
+          { udid: "AAA", name: "iPhone A", state: "Booted" },
+          { udid: "BBB", name: "iPhone B", state: "Booted" },
+        ],
+      },
+    });
+    const result = testLink(root, "/a", { web: false, platform: "ios" }, (command, args) => {
+      calls.push([command, ...args]);
+      return args.includes("list") ? { status: 0, output: booted } : ok;
+    });
+    expect(result.code).toBe(1);
+    expect(result.lines[0]).toContain("2 simulators are booted");
+    expect(result.lines[0]).toContain("AAA");
+    expect(result.lines[0]).toContain("--device");
+    expect(calls.some((call) => call.includes("openurl"))).toBe(false);
+  });
+
+  test("--device opens the link on that simulator or emulator", () => {
+    const calls: string[][] = [];
+    const record: RunCommand = (command, args) => {
+      calls.push([command, ...args]);
+      return ok;
+    };
+    testLink(root, "/a", { web: false, platform: "ios", device: "AAA" }, record);
+    testLink(root, "/a", { web: false, platform: "android", device: "emulator-5556" }, record);
+    expect(calls[0]).toEqual(["xcrun", "simctl", "openurl", "AAA", "myapp://a"]);
+    expect(calls[1]!.slice(0, 3)).toEqual(["adb", "-s", "emulator-5556"]);
   });
 
   test("quotes the URL for the device's shell", () => {
@@ -318,5 +358,12 @@ describe("links test arguments", () => {
     });
     expect(() => parseTestArgs(["/notes/42", "--platform", "web"])).toThrow("--platform must be ios or android.");
     expect(() => parseTestArgs([])).toThrow("links test takes one path or URL.");
+    expect(parseTestArgs(["/a", "--platform", "ios", "--device", "AAA"])).toEqual({
+      target: "/a",
+      web: false,
+      platform: "ios",
+      device: "AAA",
+    });
+    expect(() => parseTestArgs(["/a", "--device", "AAA"])).toThrow("--device needs --platform");
   });
 });

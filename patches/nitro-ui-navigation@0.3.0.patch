@@ -93,7 +93,7 @@ index 0000000000000000000000000000000000000000..27d8e6e5e62859043d2ec135b74f0b32
 +  }
 +}
 diff --git a/Sources/NitroUINavigation/HybridNavigationScreen.swift b/Sources/NitroUINavigation/HybridNavigationScreen.swift
-index 4f57d30cf4068244b6e737486e198e021a1b5325..51dce6585643c3d9df7d94b18d992bc98ebe3f71 100644
+index 4f57d30cf4068244b6e737486e198e021a1b5325..e6b07ca37533ce36d373f0895072c428a9a90e31 100644
 --- a/Sources/NitroUINavigation/HybridNavigationScreen.swift
 +++ b/Sources/NitroUINavigation/HybridNavigationScreen.swift
 @@ -15,6 +15,32 @@ final class HybridNavigationScreen: HybridNavigationScreenSpec {
@@ -290,7 +290,7 @@ index 4f57d30cf4068244b6e737486e198e021a1b5325..51dce6585643c3d9df7d94b18d992bc9
      }
      // The stack or split that shows the screen tints the back button for it.
      (parentReference as? HybridNavigationStack)?.headerTintChanged(in: controller)
-@@ -147,9 +274,60 @@ final class HybridNavigationScreen: HybridNavigationScreenSpec {
+@@ -147,9 +274,61 @@ final class HybridNavigationScreen: HybridNavigationScreenSpec {
      if let index = sheetInitialDetentIndex, index != -1, detents.indices.contains(Int(index)) == false {
        throw RuntimeError("sheetInitialDetentIndex \(Int(index)) is out of range for \(detents.count) sheet heights.")
      }
@@ -338,6 +338,7 @@ index 4f57d30cf4068244b6e737486e198e021a1b5325..51dce6585643c3d9df7d94b18d992bc9
 +    let open = liveScreens.allObjects.compactMap { screen -> (HybridNavigationScreen, UISheetPresentationController)? in
 +      guard screen.presentation == .modal, let sheet = screen.presentedSheet,
 +        sheet.presentedViewController.presentedViewController == nil,
++        HybridNavigationStack.closingSheets.contains(sheet.presentedViewController) == false,
 +        sheet.presentedViewController.viewIfLoaded?.window != nil else { return nil }
 +      return (screen, sheet)
 +    }
@@ -353,7 +354,7 @@ index 4f57d30cf4068244b6e737486e198e021a1b5325..51dce6585643c3d9df7d94b18d992bc9
    }
  
    /// Sets the sheet's heights, grabber and corners.
-@@ -165,12 +343,17 @@ final class HybridNavigationScreen: HybridNavigationScreenSpec {
+@@ -165,12 +344,17 @@ final class HybridNavigationScreen: HybridNavigationScreenSpec {
      }
      sheet.prefersGrabberVisible = sheetGrabberVisible ?? false
      sheet.preferredCornerRadius = sheetCornerRadius.map { CGFloat($0) }
@@ -373,7 +374,7 @@ index 4f57d30cf4068244b6e737486e198e021a1b5325..51dce6585643c3d9df7d94b18d992bc9
      return detentIdentifier(index == -1 ? fractions.count - 1 : index)
    }
  
-@@ -241,7 +424,234 @@ final class HybridNavigationScreen: HybridNavigationScreenSpec {
+@@ -241,7 +425,234 @@ final class HybridNavigationScreen: HybridNavigationScreenSpec {
      }
    }
  
@@ -609,10 +610,10 @@ index 4f57d30cf4068244b6e737486e198e021a1b5325..51dce6585643c3d9df7d94b18d992bc9
 +  }
 +}
 diff --git a/Sources/NitroUINavigation/HybridNavigationStack.swift b/Sources/NitroUINavigation/HybridNavigationStack.swift
-index 51580e66246f5ea95e3b413670181c6a99f0ae7e..c8f50cbd3dfd5a45698c70d99bccff63b4342529 100644
+index 51580e66246f5ea95e3b413670181c6a99f0ae7e..7393730c4643de6b7095a24d1fa09c77dfb93ff3 100644
 --- a/Sources/NitroUINavigation/HybridNavigationStack.swift
 +++ b/Sources/NitroUINavigation/HybridNavigationStack.swift
-@@ -11,27 +11,42 @@ final class HybridNavigationStack: HybridNavigationStackSpec {
+@@ -11,27 +11,55 @@ final class HybridNavigationStack: HybridNavigationStackSpec {
    var parentReference: (any HybridViewSpec)?
    var gestureRecognizers: [any HybridGestureRecognizerSpec] = []
  
@@ -625,6 +626,19 @@ index 51580e66246f5ea95e3b413670181c6a99f0ae7e..c8f50cbd3dfd5a45698c70d99bccff63
    private var presentedModals: [(screen: HybridNavigationScreen, controller: UINavigationController)] = []
    private var isClosingModals = false
 -  private var expectedCount = 0
++  /// Sheets of removed stacks that are still closing. They block new sheets and never count as open.
++  static let closingSheets = NSHashTable<UIViewController>.weakObjects()
++
++  /// Closes a removed stack's sheet through the presenter that stays in the window.
++  private static func close(_ sheet: UIViewController) {
++    // UIKit ignores a dismissal while the sheet is still opening, so close it once it has opened.
++    if sheet.isBeingPresented, let coordinator = sheet.transitionCoordinator {
++      coordinator.animate(alongsideTransition: nil) { _ in close(sheet) }
++      return
++    }
++    (sheet.presentingViewController ?? sheet).dismiss(animated: false) { closingSheets.remove(sheet) }
++  }
++
 +  // The card controllers last handed to UIKit, and the ones UIKit last showed.
 +  // A pop is reported only for shown controllers that left without being requested.
 +  private var requestedControllers: [UIViewController] = []
@@ -657,15 +671,22 @@ index 51580e66246f5ea95e3b413670181c6a99f0ae7e..c8f50cbd3dfd5a45698c70d99bccff63
    }
  
    func attachTo(parent: any HybridViewControllerSpec) throws {
-@@ -45,6 +60,7 @@ final class HybridNavigationStack: HybridNavigationStackSpec {
+@@ -45,7 +73,14 @@ final class HybridNavigationStack: HybridNavigationStackSpec {
    }
  
    func removeFromParent() throws {
 +    updateInteractivePop(leaving: true)
      delegate.restorePopGestures()
++    // A stack that leaves the screen closes its sheets too, as on Android, so none outlives its screens.
++    if let bottom = presentedModals.first?.controller {
++      presentedModals.removeAll()
++      Self.closingSheets.add(bottom)
++      Self.close(bottom)
++    }
      navigationController.willMove(toParent: nil)
      navigationController.view.removeFromSuperview()
-@@ -58,7 +74,7 @@ final class HybridNavigationStack: HybridNavigationStackSpec {
+     navigationController.removeFromParent()
+@@ -58,7 +93,7 @@ final class HybridNavigationStack: HybridNavigationStackSpec {
      screens.removeAll { $0 === screen }
      screens.append(screen)
      screen.parentReference = self
@@ -674,7 +695,7 @@ index 51580e66246f5ea95e3b413670181c6a99f0ae7e..c8f50cbd3dfd5a45698c70d99bccff63
    }
  
    func insertBefore(child: any HybridViewSpec, beforeChild: any HybridViewSpec) throws {
-@@ -72,13 +88,13 @@ final class HybridNavigationStack: HybridNavigationStackSpec {
+@@ -72,13 +107,13 @@ final class HybridNavigationStack: HybridNavigationStackSpec {
      }
      screens.insert(screen, at: index)
      screen.parentReference = self
@@ -690,7 +711,7 @@ index 51580e66246f5ea95e3b413670181c6a99f0ae7e..c8f50cbd3dfd5a45698c70d99bccff63
    }
  
    func addOnPopListener(listener: any Callback<Double, Void>) throws -> ListenerSubscription {
-@@ -99,6 +115,25 @@ final class HybridNavigationStack: HybridNavigationStackSpec {
+@@ -99,6 +134,25 @@ final class HybridNavigationStack: HybridNavigationStackSpec {
      }
    }
  
@@ -716,7 +737,7 @@ index 51580e66246f5ea95e3b413670181c6a99f0ae7e..c8f50cbd3dfd5a45698c70d99bccff63
    /// Applies a screen's header tint after it changes, if that screen is on top.
    func headerTintChanged(in controller: UIViewController) {
      guard navigationController.topViewController === controller else { return }
-@@ -110,13 +145,28 @@ final class HybridNavigationStack: HybridNavigationStackSpec {
+@@ -110,13 +164,28 @@ final class HybridNavigationStack: HybridNavigationStackSpec {
      navigationController.applyHeaderTint(tint, for: controller)
    }
  
@@ -746,8 +767,17 @@ index 51580e66246f5ea95e3b413670181c6a99f0ae7e..c8f50cbd3dfd5a45698c70d99bccff63
      updateModals(animated: animated)
    }
  
-@@ -148,7 +198,11 @@ final class HybridNavigationStack: HybridNavigationStackSpec {
+@@ -146,9 +215,20 @@ final class HybridNavigationStack: HybridNavigationStackSpec {
+ 
+   private func present(_ added: [HybridNavigationScreen], animated: Bool) {
      for screen in added {
++      // Presentations share the window's context, so a sheet that a removed stack is still closing
++      // blocks this one: UIKit refuses to present over it. Try again once it has gone.
++      let host = presentedModals.last?.controller ?? navigationController
++      if let blocking = host.presentedViewController, Self.closingSheets.contains(blocking) {
++        DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) { [weak self] in self?.updateModals(animated: animated) }
++        return
++      }
        let controller = UINavigationController(rootViewController: screen.viewController.viewController)
        controller.setNavigationBarHidden(!screen.headerShown, animated: false)
 +      controller.setToolbarHidden(!screen.showsToolbar, animated: false)
@@ -758,7 +788,7 @@ index 51580e66246f5ea95e3b413670181c6a99f0ae7e..c8f50cbd3dfd5a45698c70d99bccff63
        let sheet = controller.sheetPresentationController!
        screen.applySheetOptions(to: sheet)
        sheet.selectedDetentIdentifier = screen.initialSheetDetent()
-@@ -169,11 +223,24 @@ final class HybridNavigationStack: HybridNavigationStackSpec {
+@@ -169,11 +249,24 @@ final class HybridNavigationStack: HybridNavigationStackSpec {
    }
  
    private func didShow() {

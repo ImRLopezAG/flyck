@@ -385,3 +385,37 @@ describe("cold start", () => {
     expect(hrefs("/_tabs/notes")).toEqual(["/notes"]);
   });
 });
+
+// search-indexing — begin
+describe("search results", () => {
+  it("opens an indexed page's app href with source search while running", async () => {
+    const native = nativeSource();
+    setIncomingUrlSource(native.source);
+    const { router } = stackApp();
+    await router.launched;
+    native.send("/notes/42", "search");
+    await settle();
+    expect(router.state.location.pathname).toBe("/notes/42");
+    expect(router.state.location.state.source).toBe("search");
+  });
+
+  it("starts the app at an indexed page with source search on a cold start", async () => {
+    setIncomingUrlSource(nativeSource("/notes/42", "search").source);
+    const { router } = stackApp();
+    await router.launched;
+    await settle();
+    expect(router.state.location.pathname).toBe("/notes/42");
+    expect(router.state.location.state.source).toBe("search");
+  });
+
+  it("goes through linking.filter, so the app can refuse a result", async () => {
+    const native = nativeSource();
+    setIncomingUrlSource(native.source);
+    const { router } = stackApp({ linking: { filter: (url) => !url.startsWith("/notes/42") } });
+    await router.launched;
+    native.send("/notes/42", "search");
+    await settle();
+    expect(router.state.location.pathname).not.toBe("/notes/42");
+  });
+});
+// search-indexing — end

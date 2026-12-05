@@ -335,16 +335,16 @@ const run: RunCommand = (command, args) => {
   };
 };
 
-/** The commands that open `url` on the booted simulator and on the running emulator. */
-export function openCommands(url: string, packageName: string | undefined) {
+/** The commands that open `url` on the booted simulator and on the running emulator, or on the named `device`. */
+export function openCommands(url: string, packageName: string | undefined, device?: string) {
   // `adb shell` joins its arguments and the device's shell reads them, so the URL is quoted.
   const quoted = `'${url.replace(/'/g, `'\\''`)}'`;
   return {
-    ios: ["xcrun", ["simctl", "openurl", "booted", url]] as const,
+    ios: ["xcrun", ["simctl", "openurl", device ?? "booted", url]] as const,
     android: [
       "adb",
       [
-        "-e",
+        ...(device === undefined ? ["-e"] : ["-s", device]),
         "shell",
         "am",
         "start",
@@ -361,24 +361,52 @@ export function openCommands(url: string, packageName: string | undefined) {
   };
 }
 
+/** The booted simulators as `udid (name)`, or an empty list when simctl's answer can't be read. */
+function bootedSimulators(exec: RunCommand): string[] {
+  const result = exec("xcrun", ["simctl", "list", "devices", "booted", "--json"]);
+  if (result.status !== 0) return [];
+  try {
+    const { devices } = JSON.parse(result.output) as {
+      devices: Record<string, { udid: string; name: string; state: string }[]>;
+    };
+    return Object.values(devices)
+      .flat()
+      .filter((device) => device.state === "Booted")
+      .map((device) => `${device.udid} (${device.name})`);
+  } catch {
+    return [];
+  }
+}
+
 /**
  * `nitro-router links test <path>`: opens the link on the iOS simulator and the Android
- * emulator, or on the one `platform` names. Resolves to the lines to print and the exit code.
+ * emulator, or on the one `platform` names, or on its `device`. Resolves to the lines to print and the exit code.
  */
 export function testLink(
   root: string,
   path: string,
-  options: { web: boolean; platform?: "ios" | "android" | undefined },
+  options: { web: boolean; platform?: "ios" | "android" | undefined; device?: string | undefined },
   exec: RunCommand = run,
 ): { lines: string[]; code: number } {
   const url = testUrl(root, path, options.web);
   const packageName = androidPackage(root);
   check("package", packageName, PACKAGE);
-  const commands = openCommands(url, packageName);
+  const commands = openCommands(url, packageName, options.device);
   const platforms = options.platform === undefined ? (["ios", "android"] as const) : ([options.platform] as const);
   const lines: string[] = [];
   let opened = 0;
   for (const platform of platforms) {
+    // simctl's "booted" picks one of several booted simulators without saying which, so the link
+    // could open on another device while this reports success.
+    if (platform === "ios" && options.device === undefined) {
+      const booted = bootedSimulators(exec);
+      if (booted.length > 1) {
+        lines.push(
+          `ios: could not open ${url}: ${booted.length} simulators are booted (${booted.join(", ")}); pass --platform ios --device <udid>`,
+        );
+        continue;
+      }
+    }
     const [command, args] = commands[platform];
     const result = exec(command, args);
     const failed = result.status !== 0 || (platform === "android" && /Error:|Exception/.test(result.output));
@@ -399,15 +427,16 @@ Commands:
   export [--out <dir>] [--team-id <id>] [--bundle-id <id>] [--package <name>] [--sha256 <fingerprint>]
          Writes apple-app-site-association and assetlinks.json for the routes that set
          linking: { universal: true }; host them at /.well-known/ on each linking domain.
-  test <path> [--web] [--platform ios|android]
+  test <path> [--web] [--platform ios|android [--device <udid|serial>]]
          Opens a link on the booted iOS simulator and the running Android emulator.`;
 
 /** `nitro-router links ...`: prints its result and returns the exit code. */
-/** `links test`'s arguments: one path or URL, `--web`, and an optional `--platform ios|android`. */
+/** `links test`'s arguments: one path or URL, `--web`, an optional `--platform ios|android` and its `--device`. */
 export function parseTestArgs(args: readonly string[]): {
   target: string;
   web: boolean;
   platform: "ios" | "android" | undefined;
+  device?: string;
 } {
   const web = args.includes("--web");
   const platformAt = args.indexOf("--platform");
@@ -415,11 +444,21 @@ export function parseTestArgs(args: readonly string[]): {
   if (platformAt !== -1 && platform !== "ios" && platform !== "android") {
     throw new Error(`--platform must be ios or android.`);
   }
-  const positional = args.filter(
-    (arg, index) => arg !== "--web" && (platformAt === -1 || (index !== platformAt && index !== platformAt + 1)),
-  );
+  const deviceAt = args.indexOf("--device");
+  const device = deviceAt === -1 ? undefined : args[deviceAt + 1];
+  if (deviceAt !== -1 && (device === undefined || device.startsWith("--"))) throw new Error("--device needs a value.");
+  if (device !== undefined && platform === undefined)
+    throw new Error("--device needs --platform, since a device belongs to one platform.");
+  // The flags' own positions and the values after them.
+  const flagged = new Set([platformAt, deviceAt].filter((at) => at !== -1).flatMap((at) => [at, at + 1]));
+  const positional = args.filter((arg, index) => arg !== "--web" && !flagged.has(index));
   if (positional.length !== 1) throw new Error("links test takes one path or URL.");
-  return { target: positional[0]!, web, platform: platform as "ios" | "android" | undefined };
+  return {
+    target: positional[0]!,
+    web,
+    platform: platform as "ios" | "android" | undefined,
+    ...(device === undefined ? {} : { device }),
+  };
 }
 
 export function runLinks(root: string, args: readonly string[]): number {
@@ -433,8 +472,8 @@ export function runLinks(root: string, args: readonly string[]): number {
     return 0;
   }
   if (subcommand === "test") {
-    const { target, web, platform } = parseTestArgs(rest);
-    const { lines, code } = testLink(root, target, { web, platform });
+    const { target, web, platform, device } = parseTestArgs(rest);
+    const { lines, code } = testLink(root, target, { web, platform, device });
     for (const line of lines) console.log(line);
     return code;
   }

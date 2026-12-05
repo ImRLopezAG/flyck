@@ -14,6 +14,9 @@ internal enum class IncomingSource(val value: String) {
   // notifications-routing — begin
   NOTIFICATION("notification"),
   // notifications-routing — end
+  // search-indexing — begin
+  SEARCH("search"),
+  // search-indexing — end
 }
 
 /**

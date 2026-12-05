@@ -19,6 +19,14 @@ List a front end in `app.json`'s bundler plugins:
 
 Without nitro-router, use `@nitro-router/style/plugin/tailwind` and `@nitro-router/style/plugin/stylex`.
 
+`className` type-checks on every component once the program loads `nitro-router/style` (or
+`@nitro-router/style`). A file that imports from it is enough; a Tailwind-only app adds it to
+`tsconfig.json`'s `compilerOptions.types`:
+
+```json
+"types": ["nitro-router/style"]
+```
+
 ## How it works
 
 Tailwind's engine (`@tailwindcss/node` with the `@tailwindcss/oxide` scanner) and StyleX's Babel compiler

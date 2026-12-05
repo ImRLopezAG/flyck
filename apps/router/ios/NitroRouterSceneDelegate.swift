@@ -62,6 +62,11 @@ open class NitroRouterSceneDelegate: NitroUISceneDelegate {
     } else if let href = RouterActivityKeys.href(of: activity) {
       // A Spotlight result opens the indexed activity through the same continuation.
       IncomingUrlStore.shared.receive(href, source: .handoff, windowId: windowId)
+    // search-indexing — begin
+    } else if let href = SearchIndexKeys.href(of: activity) {
+      // A Spotlight result for an entry nitro-router indexed.
+      IncomingUrlStore.shared.receive(href, source: .search, windowId: windowId)
+    // search-indexing — end
     } else if let href = RouterActivityKeys.windowHref(of: activity) {
       // A window `openWindow` opened starts at its href.
       IncomingUrlStore.shared.receive(href, source: .link, windowId: windowId)
