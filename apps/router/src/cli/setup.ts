@@ -15,6 +15,9 @@ import { planTasks } from "./tasks";
 // notifications — begin
 import { applyNotifications } from "./notifications";
 // notifications — end
+// i18n — begin
+import { planLocales } from "./locales";
+// i18n — end
 
 /**
  * Writes nitro-router's native settings from the plugin options, one part after another so each
@@ -46,5 +49,8 @@ export function runSetup(root: string, options: RouterPluginOptions) {
   // links — begin
   written.push(...applySplash(planShare(root).outputs));
   // links — end
+  // i18n — begin
+  written.push(...applySplash(planLocales(root).outputs));
+  // i18n — end
   return { written: [...new Set(written)], notes };
 }

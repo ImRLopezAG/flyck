@@ -1,0 +1,22 @@
+msgid ""
+msgstr ""
+"Language: en\n"
+"X-Generator: nitro-router\n"
+"X-Message-Key: msgctxt\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+#: src/routes/_tabs/a/index.tsx
+msgctxt "RwRXPy"
+msgid "Switch to English"
+msgstr "Switch to English"
+
+#: src/routes/_tabs/a/index.tsx
+msgctxt "US0bHp"
+msgid "Switch to Spanish"
+msgstr "Switch to Spanish"
+
+#: src/routes/_tabs/a/index.tsx
+msgctxt "sjSCaP"
+msgid "Inbox tab"
+msgstr "Inbox tab"

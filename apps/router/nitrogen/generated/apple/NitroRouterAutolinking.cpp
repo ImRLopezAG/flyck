@@ -37,6 +37,7 @@
 #include <NitroRouter/private/HybridNetworkMonitorSpecSwift.hpp>
 #include <NitroRouter/private/HybridNotificationsSpecSwift.hpp>
 #include <NitroRouter/private/HybridRouterActivitySpecSwift.hpp>
+#include <NitroRouter/private/HybridRouterLocaleSpecSwift.hpp>
 #include <NitroRouter/private/HybridRouterTelemetrySpecSwift.hpp>
 #include <NitroRouter/private/HybridRouterThemeSpecSwift.hpp>
 #include <NitroRouter/private/HybridSecureRandomSpecSwift.hpp>
@@ -77,6 +78,7 @@ namespace margelo::nitro::nitrorouter {
     HybridClassRegistry::registerHybridClass("nitrorouter.NetworkMonitor", HybridNetworkMonitorSpecSwift::Class::get());
     HybridClassRegistry::registerHybridClass("nitrorouter.Notifications", HybridNotificationsSpecSwift::Class::get());
     HybridClassRegistry::registerHybridClass("nitrorouter.RouterActivity", HybridRouterActivitySpecSwift::Class::get());
+    HybridClassRegistry::registerHybridClass("nitrorouter.RouterLocale", HybridRouterLocaleSpecSwift::Class::get());
     HybridClassRegistry::registerHybridClass("nitrorouter.RouterTelemetry", HybridRouterTelemetrySpecSwift::Class::get());
     HybridClassRegistry::registerHybridClass("nitrorouter.RouterTheme", HybridRouterThemeSpecSwift::Class::get());
     HybridClassRegistry::registerHybridClass("nitrorouter.SecureRandom", HybridSecureRandomSpecSwift::Class::get());

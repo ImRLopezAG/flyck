@@ -105,6 +105,7 @@
 #include <NitroRouter/private/HybridRouterActivitySpec_cxx-Swift.hpp>
 #include <NitroRouter/private/AppShortcut-Swift.hpp>
 #include <NitroRouter/private/UserActivityOptions-Swift.hpp>
+#include <NitroRouter/private/HybridRouterLocaleSpec_cxx-Swift.hpp>
 #include <NitroRouter/private/HybridRouterTelemetrySpec_cxx-Swift.hpp>
 #include <NitroRouter/private/HybridRouterThemeSpec_cxx-Swift.hpp>
 #include <NitroRouter/private/HybridSecureRandomSpec_cxx-Swift.hpp>

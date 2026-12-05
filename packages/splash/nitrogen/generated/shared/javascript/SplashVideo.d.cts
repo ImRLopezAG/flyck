@@ -6,4 +6,4 @@
 ///
 
 // The spec's `export declare class SplashVideo` types this runtime export.
-export {};
+export {}

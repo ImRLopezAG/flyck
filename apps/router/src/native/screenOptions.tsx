@@ -12,6 +12,9 @@ import type { Theme } from "../theme/defineTheme";
 import { withHeaderSearch } from "./headerSearch";
 import { sheetScreenOptions } from "./sheet";
 // sheet-search — end
+// i18n — begin
+import { getTranslator, type Translator } from "../i18n/runtime/locale";
+// i18n — end
 
 /**
  * Per-screen status bar and orientation, in React Navigation's names. A nested navigator's
@@ -148,8 +151,8 @@ const RENDERED_OPTIONS = ["headerLeft", "headerRight", "headerTitle", "tabBarIco
 type RouteScreenOptions = {
   screen?:
     | ScreenOptions
-    | ((args: { params: unknown; loaderData: unknown; theme: Theme | undefined }) => ScreenOptions);
-  screenOptions?: ScreenOptions | ((args: { theme: Theme | undefined }) => ScreenOptions);
+    | ((args: { params: unknown; loaderData: unknown; theme: Theme | undefined; t: Translator }) => ScreenOptions);
+  screenOptions?: ScreenOptions | ((args: { theme: Theme | undefined; t: Translator }) => ScreenOptions);
   presentation?: Presentation;
 };
 
@@ -171,14 +174,17 @@ export function themeScreenOptions(theme: Theme | undefined = getTheme()): Scree
   };
 }
 
-/** A layout's `screenOptions`: its object, or what its function returns for the current theme. */
+/** A layout's `screenOptions`: its object, or what its function returns for the current theme and locale. */
 export function layoutScreenOptions(
   routes: Record<string, AnyRoute>,
   layoutId: string | undefined,
   theme: Theme | undefined = getTheme(),
+  // i18n — begin
+  t: Translator = getTranslator(),
+  // i18n — end
 ): ScreenOptions {
   const options = optionsOf(routes, layoutId)?.screenOptions;
-  return typeof options === "function" ? options({ theme }) : (options ?? {});
+  return typeof options === "function" ? options({ theme, t }) : (options ?? {});
 }
 
 const optionsOf = (routes: Record<string, AnyRoute>, id: string | undefined) =>
@@ -220,10 +226,13 @@ export function routeScreen(
   routeId: string | undefined,
   match?: AnyRouteMatch,
   theme: Theme | undefined = getTheme(),
+  // i18n — begin
+  t: Translator = getTranslator(),
+  // i18n — end
 ): ScreenOptions {
   const screen = optionsOf(routes, routeId)?.screen;
   if (typeof screen !== "function") return screen ?? {};
-  return screen({ params: match?.params ?? {}, loaderData: match?.loaderData, theme });
+  return screen({ params: match?.params ?? {}, loaderData: match?.loaderData, theme, t });
 }
 
 /**
@@ -240,6 +249,9 @@ export function mergeScreenOptions(
     defaults?: ScreenOptions | undefined;
     router?: AnyRouter;
     theme?: Theme | undefined;
+    // i18n — begin
+    t?: Translator;
+    // i18n — end
   } = {},
 ): ScreenOptions {
   const leaf = matches.at(-1);
@@ -247,12 +259,15 @@ export function mergeScreenOptions(
   // A redirect can present a card route as a modal.
   const presentation = options.modal === true && own === "card" ? "modal" : own;
   const theme = "theme" in options ? options.theme : getTheme();
+  // i18n — begin
+  const t = options.t ?? getTranslator();
+  // i18n — end
   const merged = {
     ...themeScreenOptions(theme),
     ...options.defaults,
     ...presentations[presentation],
-    ...layoutScreenOptions(routes, layoutId, theme),
-    ...routeScreen(routes, leaf?.routeId, leaf, theme),
+    ...layoutScreenOptions(routes, layoutId, theme, t),
+    ...routeScreen(routes, leaf?.routeId, leaf, theme, t),
   };
   // sheet-search — begin
   // A sheet route's `sheet` option sets its native sheet, over the default half-then-full sheet.
@@ -294,6 +309,9 @@ export function screenOptions(
   layoutId: string | undefined,
   entry: OutletEntry | undefined,
   theme: Theme | undefined = getTheme(),
+  // i18n — begin
+  t: Translator = getTranslator(),
+  // i18n — end
 ) {
   if (entry?.host === true) return { headerShown: false };
   const matches = entry?.matches as readonly AnyRouteMatch[] | undefined;
@@ -303,6 +321,9 @@ export function screenOptions(
     defaults: router.defaultScreenOptions as ScreenOptions,
     router: router as unknown as AnyRouter,
     theme,
+    // i18n — begin
+    t,
+    // i18n — end
   });
   return showsSlotDefault(router, outlet, entry) ? { ...options, headerShown: false } : options;
 }

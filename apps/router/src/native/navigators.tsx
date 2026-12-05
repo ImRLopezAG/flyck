@@ -7,6 +7,9 @@ import type { AnyNitroRouter } from "../router/createRouter";
 import { useRouter } from "../router/hooks";
 import { OutletStack, SyncedContainer, useOutlets } from "./OutletStack";
 import { useOptionalTheme } from "../theme/useTheme";
+// i18n — begin
+import { useT } from "../i18n/react";
+// i18n — end
 import { inMatchScope, layoutScreenOptions, routeScreen, themeScreenOptions } from "./screenOptions";
 
 const Tabs = createBottomTabNavigator();
@@ -22,14 +25,18 @@ function TabsNavigator({ layoutId, tabs, depth }: { layoutId: string; tabs: read
   const [initial] = useState(() => (tabs.includes(snapshot.focused) ? snapshot.focused : tabs[0]));
   const routes = router.routesById as Record<string, AnyRoute>;
   const theme = useOptionalTheme();
+  // i18n — begin
+  // A locale switch re-renders the navigator, so the tab titles re-run in the new locale.
+  const t = useT();
+  // i18n — end
   const layoutOptions: ScreenOptions = {
     ...themeScreenOptions(theme),
-    ...layoutScreenOptions(routes, layoutId, theme),
+    ...layoutScreenOptions(routes, layoutId, theme, t),
   };
   const tabOptions = (tab: string) => {
     const matches = snapshot.outlets[tab]?.at(-1)?.matches as readonly AnyRouteMatch[] | undefined;
     const match = matches?.find((candidate) => candidate.routeId === tab);
-    return inMatchScope(routeScreen(routes, tab, match, theme), { matches, routeId: tab }, router as never);
+    return inMatchScope(routeScreen(routes, tab, match, theme, t), { matches, routeId: tab }, router as never);
   };
   const screens = useMemo(
     () =>

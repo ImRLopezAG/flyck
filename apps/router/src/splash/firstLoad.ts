@@ -1,5 +1,8 @@
 import type { SubscribableStore } from "../router/useSelector";
 import type { AnyNitroRouter } from "../router/createRouter";
+// i18n — begin
+import { i18nReady } from "../i18n/runtime/locale";
+// i18n — end
 
 /** Whether the router is idle at a resolved location, after any root middleware, redirect or error. */
 const idle = (router: AnyNitroRouter) => router.state.status === "idle" && router.state.resolvedLocation !== undefined;
@@ -24,5 +27,9 @@ function whenIdle(router: AnyNitroRouter): Promise<void> {
  */
 export async function firstLoadSettled(router: AnyNitroRouter): Promise<void> {
   await router.launched;
+  // i18n — begin
+  // The first screens show in the OS per-app language, never English first.
+  await i18nReady();
+  // i18n — end
   await whenIdle(router);
 }

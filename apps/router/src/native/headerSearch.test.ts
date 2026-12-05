@@ -4,6 +4,11 @@ import { createRouter } from "../router/createRouter";
 import { createRootRoute, createRoute } from "../router/route";
 import { cancelHeaderSearchWrite } from "./headerSearch";
 import { mergeScreenOptions } from "./screenOptions";
+// i18n — begin
+import { messageId } from "../i18n/core/identity";
+import { resetCatalogs } from "../i18n/runtime/catalog";
+import { i18nReady, registerI18n } from "../i18n/runtime/locale";
+// i18n — end
 
 const settle = () => new Promise<void>((resolve) => setTimeout(resolve, 10));
 
@@ -122,4 +127,26 @@ describe("header search", () => {
     expect(placeholder).toHaveBeenCalled();
     expect((options.headerSearch as { placeholder: string }).placeholder).toBe("Search notes");
   });
+
+  // i18n — begin
+  it("a placeholder function translates with the app's locale", async () => {
+    registerI18n(
+      {
+        locales: ["en", "es"],
+        sourceLocale: "en",
+        loaders: {
+          en: async () => ({}),
+          es: async () => ({ [messageId({ message: "Search notes" })]: "Buscar notas" }),
+        },
+      },
+      { languages: () => ["es"], setLanguage: () => {} },
+    );
+    await i18nReady();
+    const placeholder = ({ t }: { t: (message: string) => string }) => t("Search notes");
+    const options = await optionsAt(notesTree({ param: "q", placeholder }), "/notes");
+    expect((options.headerSearch as { placeholder: string }).placeholder).toBe("Buscar notas");
+    registerI18n(undefined, { languages: () => [], setLanguage: () => {} });
+    resetCatalogs();
+  });
+  // i18n — end
 });

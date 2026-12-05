@@ -23,6 +23,11 @@ import { createNativeThemeHost } from "../theme/native";
 import { registerTheme } from "../theme/useTheme";
 import { setWindowOpener } from "../window/openWindow";
 import { Root } from "./Root";
+// i18n — begin
+import { i18n } from "virtual:nitro-router/i18n-entry";
+import { createNativeLocaleHost } from "../i18n/native";
+import { registerI18n } from "../i18n/runtime/locale";
+// i18n — end
 // tasks — begin
 import { tasks } from "virtual:nitro-router/tasks";
 import { registerTasks } from "../tasks/registry";
@@ -44,6 +49,10 @@ createNativeNetwork();
 // offline — end
 // Before the router, so route option functions and the first screens get the stored colour scheme.
 if (theme !== undefined) registerTheme(theme, platform ?? Platform.OS, createNativeThemeHost());
+// i18n — begin
+// Before the router, so the OS per-app language's catalog starts loading; the splash waits for it.
+if (i18n !== undefined) registerI18n(i18n, createNativeLocaleHost());
+// i18n — end
 
 // tasks — begin
 // While the bundle evaluates, before any window: a background launch runs tasks with none.

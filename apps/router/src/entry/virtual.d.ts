@@ -36,6 +36,13 @@ declare module "virtual:nitro-router/theme" {
   export const platform: "ios" | "android" | undefined;
 }
 
+// i18n — begin
+declare module "virtual:nitro-router/i18n-entry" {
+  /** The i18n config when app.json lists nitro-router/plugin/i18n, or `undefined`. */
+  export const i18n: import("../i18n/config").I18nRuntimeConfig | undefined;
+}
+// i18n — end
+
 // tasks — begin
 declare module "virtual:nitro-router/tasks" {
   /** Each file in `src/tasks/`, by task id: the file's exports. */

@@ -14,6 +14,9 @@ import { splashPlugin } from "./splash";
 import { tasksPlugin } from "./tasks";
 // tasks — end
 import { themePlugin } from "./theme";
+// i18n — begin
+import { i18nEntryPlugin } from "./i18n/entry";
+// i18n — end
 import { platformImportGuard } from "./ui/platformImportGuard";
 import { stripPlatformProps } from "./ui/stripPlatformProps";
 import { queryPlugin, routerEntryPlugin } from "./virtualEntry";
@@ -72,6 +75,9 @@ export default function nitroRouter(context: DevtoolsPluginContext, input?: unkn
     // tasks — begin
     tasksPlugin(context.root),
     // tasks — end
+    // i18n — begin
+    i18nEntryPlugin(context.root),
+    // i18n — end
   ];
   // Tooling runs without a platform; it reads the on-disk tree, typed from the shared or iOS files.
   if (context.platform === "ios" || context.platform === "android") {

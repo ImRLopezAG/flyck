@@ -5,3 +5,5 @@ export { defineI18nConfig } from "./config";
 export { messageId } from "./core/identity";
 export { loadCatalog } from "./runtime/catalog";
 export { createSourceTranslator, type T, type TranslationOptions } from "./runtime/translator";
+export { setLocale, type Locale, type Translator } from "./runtime/locale";
+export { useLocale, useT } from "./react";

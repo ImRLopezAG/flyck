@@ -465,6 +465,20 @@
         "language": "swift"
       }
     },
+    "RouterLocale": {
+      "android": {
+        "implementation": {
+          "className": "HybridRouterLocale"
+        },
+        "language": "kotlin"
+      },
+      "apple": {
+        "implementation": {
+          "className": "HybridRouterLocale"
+        },
+        "language": "swift"
+      }
+    },
     "RouterTelemetry": {
       "android": {
         "implementation": {

@@ -38,6 +38,9 @@ import {
 } from "./reconciler";
 import { dispatchFromRouter, ScreenContext, useScreenPrevention, type NativePreventRemove } from "./screenEvents";
 import { useOptionalTheme } from "../theme/useTheme";
+// i18n — begin
+import { useT } from "../i18n/react";
+// i18n — end
 import {
   releaseBarPresses,
   ScreenOptionsContext,
@@ -180,6 +183,10 @@ export function OutletStack({
   // screen on its first selection, gets its route's options.
   const { snapshot } = useOutlets();
   const theme = useOptionalTheme();
+  // i18n — begin
+  // A locale switch re-renders the stack, so its screens' option functions re-run in the new locale.
+  const t = useT();
+  // i18n — end
   const [root] = useState(() => router.outlets.snapshot().outlets[outlet]![0]!.nativeKey);
   const component = useMemo(
     () =>
@@ -196,7 +203,7 @@ export function OutletStack({
         component={component}
         initialParams={{ [NATIVE_KEY_PARAM]: root }}
         options={({ route }: { route: { params?: object } }) =>
-          screenOptions(router, outlet, layoutId, findEntry(snapshot, nativeKeyOf(route.params)), theme) as never
+          screenOptions(router, outlet, layoutId, findEntry(snapshot, nativeKeyOf(route.params)), theme, t) as never
         }
       />
     </Navigator.Navigator>

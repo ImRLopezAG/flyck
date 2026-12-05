@@ -55,6 +55,12 @@
             ]
           }
         }
+      ],
+      [
+        "nitro-router/plugin/i18n",
+        {
+          "locales": ["en", "es"]
+        }
       ]
     ]
   }

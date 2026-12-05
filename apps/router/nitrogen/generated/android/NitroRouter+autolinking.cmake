@@ -66,6 +66,7 @@ target_sources(NitroRouter PRIVATE
   "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JHybridNetworkMonitorSpec.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JHybridNotificationsSpec.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JHybridRouterActivitySpec.cpp"
+  "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JHybridRouterLocaleSpec.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JHybridRouterTelemetrySpec.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JHybridRouterThemeSpec.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JHybridSecureRandomSpec.cpp"

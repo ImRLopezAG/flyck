@@ -1,5 +1,8 @@
 import type { AnyRouteMatch, AnyRouter } from "@tanstack/router-core";
 import type { ScreenOptions } from "../router/augment";
+// i18n — begin
+import { getTranslator } from "../i18n/runtime/locale";
+// i18n — end
 
 /** Translates a source-language message. */
 export type SearchTranslate = (message: string, values?: Record<string, string | number>) => string;
@@ -37,15 +40,6 @@ export interface HeaderSearchScreenOptions {
 }
 
 const DEFAULT_DEBOUNCE_MS = 300;
-
-/**
- * The translator option functions receive. Until the app's locale translator reaches screen
- * options, it shows the source-language message with its values filled in.
- */
-const sourceTranslate: SearchTranslate = (message, values) =>
-  values === undefined
-    ? message
-    : message.replace(/\{(\w+)\}/g, (whole, key: string) => (key in values ? String(values[key]) : whole));
 
 /** Pending text writes per screen, keyed by its leaf match, so the latest keystroke wins. */
 const pendingWrites = new Map<string, { timer: ReturnType<typeof setTimeout>; text: string }>();
@@ -90,7 +84,7 @@ export function withHeaderSearch(
     items.findIndex((item) => item.value === params[search.scopes?.param ?? ""]),
   );
   const placeholder =
-    typeof search.placeholder === "function" ? search.placeholder({ t: sourceTranslate }) : (search.placeholder ?? "");
+    typeof search.placeholder === "function" ? search.placeholder({ t: getTranslator() }) : (search.placeholder ?? "");
   const key = leaf?.id ?? "";
   return {
     ...rest,
