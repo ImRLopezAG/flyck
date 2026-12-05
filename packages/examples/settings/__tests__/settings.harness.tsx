@@ -1,8 +1,6 @@
 import { describe, expect, it, waitFor } from "nitro-ui-harness";
 import { Appearance } from "nitro-ui-renderer";
-import { Platform } from "nitro-ui-core";
-import { createNativeThemeHost, registerTheme } from "nitro-router/internal";
-import { renderRouter } from "nitro-router/testing";
+import { renderRouter, withTheme } from "nitro-router/testing";
 import { routeTree } from "../src/routeTree.gen";
 import theme from "../src/theme";
 import {
@@ -18,15 +16,13 @@ import {
 // storage, a change applies at once, and every screen renders in step with the native stacks.
 // Colours and translated text on screen are checked from the device scenarios in the README.
 
-const platform = Platform.OS as "ios" | "android";
-
 async function reset() {
   await savePreferences({ ...DEFAULT_PREFERENCES });
 }
 
 describe("settings preferences", () => {
   it("keep every choice in native storage, so a relaunch finds them", async () => {
-    registerTheme(theme, platform, createNativeThemeHost());
+    withTheme(theme);
     await loadPreferences();
     await savePreferences({ theme: "dark", locale: "es", toastPosition: "bottom", name: "Grace" });
     // A relaunch builds the collection again from the same storage.
@@ -38,7 +34,7 @@ describe("settings preferences", () => {
   });
 
   it("apply the colour scheme at once", async () => {
-    registerTheme(theme, platform, createNativeThemeHost());
+    withTheme(theme);
     await loadPreferences();
     await savePreferences({ theme: "dark" });
     await waitFor(() => expect(Appearance.getColorScheme()).toBe("dark"), { timeout: 3000 });
@@ -67,7 +63,7 @@ describe("settings preferences", () => {
 
 describe("settings screens", () => {
   it("open in sync, the Tailwind and StyleX appearance screens included", async () => {
-    registerTheme(theme, platform, createNativeThemeHost());
+    withTheme(theme);
     for (const url of ["/", "/appearance", "/appearance-stylex", "/language", "/notifications", "/profile"]) {
       const app = await renderRouter({ routeTree, initialUrl: url });
       await app.settle();

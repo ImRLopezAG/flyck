@@ -337,3 +337,6 @@ export type { MockBiometrics, MockBiometricsOptions } from "../auth/mockBiometri
 export { mockScreenSecurity } from "../screen/mockScreenSecurity";
 export type { MockScreenSecurity } from "../screen/mockScreenSecurity";
 // screen-security — end
+
+export { withTheme } from "./theme";
+export type { WithThemeOptions } from "./theme";
