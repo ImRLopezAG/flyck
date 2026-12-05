@@ -5,7 +5,7 @@ const config = definePurchases({
   products: { pro_yearly: "subscription", lifetime: "nonConsumable", coins: "consumable" },
   entitlements: { pro: ["pro_yearly", "lifetime"] },
 });
-declare module "@tanstack/router-core" {
+declare module "../../src/index" {
   interface Register {
     purchases: typeof config;
   }
