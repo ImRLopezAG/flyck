@@ -42,7 +42,7 @@ export const Route = createFileRoute("/shared-set")({
           <VStack spacing={10} layout={{ padding: 16 }}>
             <HStack spacing={12} layout={{ alignItems: "center" }}>
               <Icon icon={{ ios: "house", android: homeIcon }} size={32} />
-              <Icon icon={{ ios: "star.fill", android: "btn_star_big_on" }} />
+              <Icon icon={{ ios: "star.fill", android: "ic_star" }} />
               <Label title="Home" icon={{ ios: "house", android: homeIcon }} />
               <Spacer />
               <Text>end</Text>
@@ -64,7 +64,7 @@ export const Route = createFileRoute("/shared-set")({
               <Section header="Network" footer="Rows grouped in a section.">
                 <ListItem
                   title="Wi-Fi"
-                  icon={{ ios: "wifi", android: "stat_sys_data_bluetooth" }}
+                  icon={{ ios: "wifi", android: "ic_wifi" }}
                   trailing={<Switch value={wifi} onChange={setWifi} />}
                 />
                 <ListItem title="Bluetooth" subtitle="Connected" trailing="On" onPress={() => setTapped("Bluetooth")} />

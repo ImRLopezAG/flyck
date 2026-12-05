@@ -8,11 +8,11 @@ export const Route = createFileRoute("/_authed/_tabs/explore/bar-items")({
   screen: {
     title: "Bar items",
     headerRightItems: [
-      { icon: "star", title: "Favourite note", android: { icon: "btn_star" }, to: "/notes/$id", params: { id: "42" } },
+      { icon: "star", title: "Favourite note", android: { icon: "ic_star" }, to: "/notes/$id", params: { id: "42" } },
       {
         icon: "ellipsis.circle",
         title: "More",
-        android: { icon: "ic_menu_more" },
+        android: { icon: "ic_more_vert" },
         menu: [
           { title: "Open the sheet", to: "/explore/sheet" },
           { title: "Open note 1", to: "/notes/$id", params: { id: "1" } },

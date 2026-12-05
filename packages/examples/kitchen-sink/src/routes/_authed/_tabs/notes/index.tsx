@@ -12,7 +12,7 @@ export const Route = createFileRoute("/_authed/_tabs/notes/")({
     headerLargeTitle: true,
     // A native bar button that opens the compose modal.
     headerRightItems: [
-      { icon: "square.and.pencil", title: "New note", android: { icon: "ic_input_add" }, to: "/notes/new" },
+      { icon: "square.and.pencil", title: "New note", android: { icon: "ic_add" }, to: "/notes/new" },
     ],
   },
   component: function Notes() {
