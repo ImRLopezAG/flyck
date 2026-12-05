@@ -165,7 +165,7 @@ Expo Router solves file-based routing for React Native, but it is tied to Metro 
 - R62. On cold start or a deep link, a slot the URL does not match renders that slot's `default.tsx`. A named slot that can be unmatched must have a `default.tsx`, or generation fails.
 - R63. Each slot has its own pending and error states.
 - R64. `navigate({ to, slot })` and the matching `Link` prop target a slot, and are type-checked against that slot's routes.
-- R65. Slots work inside `split` navigators (for example `@sidebar` and `@detail` columns), and as persistent UI with its own stack (for example a mini player).
+- R65. Slots work inside `split` navigators (for example `@sidebar` and `@detail` columns), and as persistent UI with its own stack (for example a mini player). A `tabs` layout can show one of its slots as the tab bar's accessory: `UITabBarController.bottomAccessory` on iOS 26 and later, a bar placed directly above the Material bottom navigation on Android, so a mini player sits above the tabs rather than in a box under them (amended 2026-12-05, user-directed).
 
 **Screen options**
 
@@ -1139,6 +1139,7 @@ patches/                     nitro-ui-navigation patches
 | U80 | Accessibility | `apps/router/src/a11y/`, native module, devtools panel | U7, U30 |
 | U81 | Device helpers | `packages/device/` (one Nitro module per helper), `apps/router/src/device/` | U1 |
 | U83 | Configurable paths and tsconfig aliases | `apps/router/src/plugin/` (options, paths resolver, generator, theme, flags, tasks, platform), `apps/router/src/cli/`, `apps/router/src/testing/`, examples | U5, U9, U20, U26, U39, U51, U68, U73 |
+| U84 | Tab bar accessory slot | `patches/nitro-ui-navigation@0.3.0.patch`, `apps/router/src/native/`, `apps/router/src/router/augment.ts`, examples | U8, U7, U49 |
 | U82 | Part-6 review residuals | `apps/router/src/ui/dialogs.ts`, `apps/router/ios/ui/HybridSharedControls.swift`, `apps/router/src/theme/`, Android BottomSheet, bar-item registry | U33, U42, U49 |
 | U16 | Example app: kitchen-sink | `packages/examples/kitchen-sink/` | U8–U15, U19, U21–U27, U30, U32–U34 |
 | U17 | Update the existing docs site | `apps/docs/` (existing, from `feat/build-router-docs`) | U16, U59, U60, U83 |
@@ -2988,6 +2989,30 @@ patches/                     nitro-ui-navigation patches
 - An app importing only `haptics` links no other helper's native code.
 
 **Verification:** Checked on the iOS simulator and the Android emulator.
+
+### U84. Tab bar accessory slot
+
+**Goal:** A mini player or similar persistent UI sits above the native tab bar, the way iOS and Android apps place it, instead of in a box under the tabs.
+
+**Requirements:** R65 (as amended), R60–R64
+
+**Dependencies:** U7, U8, U49
+
+**Files:** `patches/nitro-ui-navigation@0.3.0.patch` (tabs accessory on both platforms), the tabs screen options and `augment.ts` (a typed `accessory` option naming one of the layout's slots), the slot outlet wiring, `packages/examples/kitchen-sink` and `packages/examples/sync-lab` (use it, add tab icons, safe-area padding), tests
+
+**Approach:**
+1. A `tabs` layout takes `accessory: '<slot name>'`, type-checked against the layout's own slots. The slot keeps its own routes, stack, pending and error states (R61–R63).
+2. iOS 26 and later: render the slot into `UITabBarController.bottomAccessory` (with the inline and expanded placements the system provides). Earlier iOS: a bar pinned above the tab bar, with the tab content's bottom inset adjusted.
+3. Android: a bar laid out directly above the Material bottom navigation, with the tab content's bottom inset adjusted, and hidden with the bottom navigation when a screen hides it.
+4. The examples drop their fixed-height slot boxes, use the accessory, and get tab icons and safe-area padding.
+
+**Test scenarios:**
+- On both platforms the tab bar sits at the bottom of the screen and the accessory sits directly above it. Tab content is not covered by either.
+- `navigate({ to: '/queue', slot: 'player' })` changes only the accessory. Switching tabs keeps the accessory's screen.
+- A screen that hides the tab bar hides the accessory with it. A modal or sheet covers both.
+- `accessory` names an unknown slot: a type error, and a generation error.
+
+**Verification:** Unit and type tests, harness on both platforms, and screenshots on the iOS simulator and the Android emulator.
 
 ### U82. Part-6 review residuals
 
