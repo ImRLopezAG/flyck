@@ -1,7 +1,11 @@
 import { describe, expect, it, waitFor } from "nitro-ui-harness";
 import { tabBarsState } from "nitro-ui-navigation";
-import { appSlots, renderRouter } from "nitro-router/testing";
+import { appSlots, renderRouter, withTheme } from "nitro-router/testing";
 import { routeTree } from "../src/routeTree.gen";
+import theme from "../src/theme";
+
+// The app entry registers src/theme.ts; the player reads its primary colour.
+withTheme(theme);
 
 // The lab's tabs show the player slot as the tab bar's accessory: above the tab bar on every
 // tab, with its own stack, and hidden with the tab bar.
