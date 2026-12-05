@@ -55,7 +55,14 @@
             ]
           }
         }
-      ]
+      ],
+      [
+        "nitro-router/plugin/tailwind",
+        {
+          "css": "src/global.css"
+        }
+      ],
+      "nitro-router/plugin/stylex"
     ]
   }
 }
