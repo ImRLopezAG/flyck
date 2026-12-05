@@ -3,6 +3,7 @@ import { useFlag } from "nitro-router/flags";
 import { useT } from "nitro-router/i18n";
 import { ListItem, Section } from "nitro-router/ui";
 import { Page } from "../components/Page";
+import { useValueLabels } from "../labels";
 import { usePreferences } from "../preferences";
 
 export const Route = createFileRoute("/")({
@@ -11,6 +12,7 @@ export const Route = createFileRoute("/")({
     const t = useT();
     const navigate = Route.useNavigate();
     const prefs = usePreferences();
+    const labels = useValueLabels();
     const experimental = useFlag("experimental-section");
     return (
       <Page>
@@ -18,7 +20,7 @@ export const Route = createFileRoute("/")({
           <ListItem
             title={t("Appearance")}
             icon={{ ios: "paintbrush", android: "ic_settings_palette" }}
-            trailing={prefs.theme}
+            trailing={labels[prefs.theme] ?? prefs.theme}
             onPress={() => void navigate({ to: "/appearance" })}
           />
           <ListItem
@@ -30,7 +32,7 @@ export const Route = createFileRoute("/")({
           <ListItem
             title={t("Notifications")}
             icon={{ ios: "bell", android: "ic_settings_notifications" }}
-            trailing={prefs.toastPosition}
+            trailing={labels[prefs.toastPosition] ?? prefs.toastPosition}
             onPress={() => void navigate({ to: "/notifications" })}
           />
         </Section>

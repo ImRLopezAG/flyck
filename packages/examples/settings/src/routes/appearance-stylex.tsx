@@ -2,6 +2,7 @@ import { createFileRoute, useTheme } from "nitro-router";
 import { useT } from "nitro-router/i18n";
 import { Section } from "nitro-router/ui";
 import { Page } from "../components/Page";
+import { useValueLabels } from "../labels";
 import { StyleXPreview } from "../components/Preview";
 import { SchemeControl } from "./appearance";
 
@@ -11,9 +12,10 @@ export const Route = createFileRoute("/appearance-stylex")({
   component: function AppearanceStyleX() {
     const t = useT();
     const { colorScheme } = useTheme();
+    const labels = useValueLabels();
     return (
       <Page>
-        <Section header={t("Colour scheme")} footer={`${t("Showing")}: ${colorScheme}`}>
+        <Section header={t("Colour scheme")} footer={`${t("Showing")}: ${labels[colorScheme] ?? colorScheme}`}>
           <SchemeControl />
         </Section>
         <StyleXPreview title={t("StyleX card")} accent={t("Primary")} />

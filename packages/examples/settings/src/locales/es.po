@@ -6,6 +6,11 @@ msgstr ""
 "Content-Type: text/plain; charset=utf-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 
+#: src/labels.ts
+msgctxt "-CwN9C"
+msgid "System"
+msgstr "Sistema"
+
 #: src/routes/index.tsx
 #: src/routes/reminders.tsx
 msgctxt "-vBFap"
@@ -38,6 +43,11 @@ msgstr "Apariencia"
 msgctxt "2U-Yen"
 msgid "Reminders need notifications."
 msgstr "Los recordatorios necesitan notificaciones."
+
+#: src/labels.ts
+msgctxt "3cc4Ct"
+msgid "Light"
+msgstr "Claro"
 
 #: src/routes/notifications.tsx
 msgctxt "5MzWot"
@@ -101,6 +111,11 @@ msgctxt "PCSt5T"
 msgid "Preferences"
 msgstr "Preferencias"
 
+#: src/labels.ts
+msgctxt "QPmWTa"
+msgid "Center"
+msgstr "Centro"
+
 #: src/routes/index.tsx
 msgctxt "TwyMau"
 msgid "Account"
@@ -110,6 +125,11 @@ msgstr "Cuenta"
 msgctxt "XBXdZ_"
 msgid "Appearance (StyleX)"
 msgstr "Apariencia (StyleX)"
+
+#: src/labels.ts
+msgctxt "X_9XdX"
+msgid "Top"
+msgstr "Arriba"
 
 #: src/routes/reminders.tsx
 msgctxt "ZafqLi"
@@ -142,6 +162,11 @@ msgstr "Posición de los avisos"
 msgctxt "fsB_4p"
 msgid "Saved"
 msgstr "Guardado"
+
+#: src/labels.ts
+msgctxt "hFAjsX"
+msgid "Bottom"
+msgstr "Abajo"
 
 #: src/routes/profile.tsx
 msgctxt "itPgxd"
@@ -188,6 +213,11 @@ msgstr "Correo electrónico"
 msgctxt "t2Wr8I"
 msgid "Primary"
 msgstr "Principal"
+
+#: src/labels.ts
+msgctxt "tOdNiY"
+msgid "Dark"
+msgstr "Oscuro"
 
 #: src/routes/index.tsx
 #: src/routes/language.tsx
