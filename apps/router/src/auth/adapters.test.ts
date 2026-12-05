@@ -276,6 +276,40 @@ it("Better Auth's client plugin transports and rotates cookies through secureSto
   }
 });
 
+it("hands the native request no body when the fetch client passes null, as Nitro's optional string needs", async () => {
+  const { authFetch } = await import("./adapter-session");
+  vi.spyOn(NitroModules, "getHybridClass").mockReturnValue(Native as never);
+  const bodies: unknown[] = [];
+  vi.spyOn(globalThis, "fetch").mockImplementation((async (_url: string, init: { body?: unknown }) => {
+    bodies.push(init.body);
+    // Nitro converts an optional string from a string or undefined, never null.
+    if (init.body === null) throw new TypeError("Value is null, expected a String");
+    return new Response("{}", { status: 200 });
+  }) as never);
+  const response = await authFetch("http://127.0.0.1:9/api/auth/get-session", { method: "GET", body: null as never });
+  expect(response.ok).toBe(true);
+  expect(bodies).toEqual([undefined]);
+});
+
+it("Better Auth's adapter starts in a runtime without a global Request, as Nitro UI's is", async () => {
+  const { createBetterAuthAdapter } = await import("./better-auth");
+  vi.spyOn(NitroModules, "getHybridClass").mockReturnValue(Native as never);
+  const original = globalThis.Request;
+  delete (globalThis as { Request?: unknown }).Request;
+  try {
+    expect(() =>
+      createBetterAuthAdapter({
+        baseURL: "http://127.0.0.1:9/api/auth",
+        callbackURL: "myapp://auth/callback",
+        allowInsecureLocalhost: true,
+      }),
+    ).not.toThrow();
+    expect("Request" in globalThis).toBe(false);
+  } finally {
+    globalThis.Request = original;
+  }
+});
+
 it.each([{ aud: "another-client" }, { iss: "https://attacker.example" }, { exp: 1 }, { azp: "another-client" }])(
   "rejects invalid signed OIDC claims %j",
   async (claims) => {

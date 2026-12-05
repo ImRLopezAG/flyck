@@ -188,7 +188,8 @@ export async function authFetch(
 ): Promise<AuthResponse> {
   try {
     const data = JSON.parse(
-      await authRequest(url, init?.method ?? "GET", JSON.stringify(init?.headers ?? {}), init?.body),
+      // Fetch clients pass a null body for GET; the native request takes a string or nothing.
+      await authRequest(url, init?.method ?? "GET", JSON.stringify(init?.headers ?? {}), init?.body ?? undefined),
     );
     const response: AuthResponse = {
       ok: data.status >= 200 && data.status < 300,

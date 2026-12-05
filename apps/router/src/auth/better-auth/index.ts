@@ -189,6 +189,22 @@ export interface BetterAuthUser {
 export type BetterAuthSignIn = { provider: string } | { email: string; password: string };
 
 /** Router adapter paired with the same native plugin apps can install in their own client. */
+/**
+ * Better Auth's client checks `Request.prototype` once, while it is created. Nitro UI's runtime has
+ * no global `Request`, and this adapter's native transport never builds one, so a stand-in exists
+ * only for that check.
+ */
+function withoutGlobalRequest<T>(create: () => T): T {
+  const scope = globalThis as { Request?: unknown };
+  if (scope.Request !== undefined) return create();
+  scope.Request = class Request {};
+  try {
+    return create();
+  } finally {
+    delete scope.Request;
+  }
+}
+
 export function createBetterAuthAdapter(options: BetterAuthOptions) {
   const base = endpoint(options.baseURL, options.allowInsecureLocalhost).replace(/\/$/, "");
   const storageKey = options.storageKey ?? `nitro-router.better-auth:${options.baseURL.replace(/\/$/, "")}`;
@@ -196,7 +212,7 @@ export function createBetterAuthAdapter(options: BetterAuthOptions) {
   // biometric lock protects both with one prompt.
   const vault = createCredentialVault(`${storageKey}.protected`, [storageKey, cookieKey(options, base)]);
   const plugin = createNativeClient(options, vault);
-  const client = createAuthClient({ baseURL: options.baseURL, plugins: [plugin] });
+  const client = withoutGlobalRequest(() => createAuthClient({ baseURL: options.baseURL, plugins: [plugin] }));
   const session = async (): Promise<StoredSession<BetterAuthUser> | null> => {
     let response;
     try {
