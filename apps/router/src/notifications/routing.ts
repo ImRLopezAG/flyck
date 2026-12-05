@@ -1,8 +1,12 @@
 import { rootRouteId as ROOT_ROUTE_ID, type AnyRoute } from "@tanstack/router-core";
 import { stripPrefix } from "../linking/linking";
+import { toast } from "../ui/toast/index";
 
-/** How a notification that arrives while the app is in the foreground is shown. */
-export type ForegroundPresentation = "none" | "banner";
+/**
+ * How a notification that arrives while the app is in the foreground is shown: not at all, as the
+ * system banner, or as an in-app toast whose tap opens it like a notification tap.
+ */
+export type ForegroundPresentation = "none" | "banner" | "toast";
 
 /** A notification arriving while the app is in the foreground, waiting for the app to say how to show it. */
 export interface ForegroundNotification {
@@ -30,8 +34,8 @@ export interface NotificationActionEvent {
 /** The native side of notification routing: foreground arrivals and action responses. */
 export interface NotificationEvents {
   subscribeForeground(listener: (notification: ForegroundNotification) => void): () => void;
-  /** Tells the native side how to show the foreground arrival `requestId`. */
-  present(requestId: string, presentation: ForegroundPresentation): void;
+  /** Tells the native side how to show the foreground arrival `requestId`: as a banner, or not. */
+  present(requestId: string, presentation: "none" | "banner"): void;
   subscribeActions(listener: (event: NotificationActionEvent) => void): () => void;
 }
 
@@ -80,6 +84,7 @@ interface RoutingRouter {
   routesById: Record<string, AnyRoute>;
   linkingPrefixes: readonly string[];
   matchRoutes(pathname: string, search?: object): RouteMatchLike[];
+  openUrl(url: string, options: { source: string }): Promise<boolean>;
 }
 
 type Key = keyof NotificationRouteOptions;
@@ -120,7 +125,7 @@ function foregroundOf(router: RoutingRouter, notification: ForegroundNotificatio
         url: notification.url,
       },
     });
-    return presentation === "none" ? "none" : "banner";
+    return presentation === "none" || presentation === "toast" ? presentation : "banner";
   } catch (error) {
     console.error("nitro-router: a route's notification.foreground threw; showing a banner.", error);
     return "banner";
@@ -162,7 +167,16 @@ export function connectNotificationRouting(router: RoutingRouter): () => void {
   const native = events;
   if (native === undefined) return () => {};
   const stopForeground = native.subscribeForeground((notification) => {
-    native.present(notification.requestId, foregroundOf(router, notification));
+    const presentation = foregroundOf(router, notification);
+    native.present(notification.requestId, presentation === "banner" ? "banner" : "none");
+    if (presentation === "toast") {
+      const { url } = notification;
+      toast({
+        title: notification.title ?? "",
+        ...(notification.body === undefined ? {} : { description: notification.body }),
+        ...(url === undefined ? {} : { onPress: () => void router.openUrl(url, { source: "notification" }) }),
+      } as never);
+    }
   });
   const stopActions = native.subscribeActions((event) => void act(router, event));
   return () => {

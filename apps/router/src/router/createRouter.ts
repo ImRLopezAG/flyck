@@ -69,6 +69,8 @@ import { APP_ORIGIN, connectAuth } from "../auth/requireAuth";
 // auth — end
 // notifications-routing — begin
 import { connectNotificationRouting } from "../notifications/routing";
+import type { AnyRouter, NavigateFn, NavigateOptions, RegisteredRouter } from "@tanstack/router-core";
+import { toast as showToast, type ToastOptions } from "../ui/toast/index";
 // notifications-routing — end
 
 /** Nitro UI apps have no web origin; router-core still needs one to resolve hrefs. */
@@ -181,6 +183,21 @@ export class Router<
   readonly windowId: string;
   /** Calls `listener` on each change of the window's app state; returns a function that stops it. */
   readonly subscribeAppState: (listener: AppStateListener) => () => void;
+  // notifications-routing — begin
+  /** Navigates; with `toast`, shows it once the navigation lands. */
+  declare navigate: NavigateFn &
+    (<
+      TRouter extends RegisteredRouter = RegisteredRouter,
+      TTo extends string | undefined = undefined,
+      TFrom extends string = string,
+      TMaskFrom extends string = TFrom,
+      TMaskTo extends string = "",
+    >(
+      options: NavigateOptions<TRouter, TFrom, TTo, TMaskFrom, TMaskTo> & {
+        toast?: ToastOptions<AnyRouter, string | undefined>;
+      },
+    ) => Promise<void>);
+  // notifications-routing — end
   readonly #linking: RouterLinkingOptions | undefined;
   readonly #rewriteInput: ((options: { url: URL }) => URL | string | undefined) | undefined;
 
@@ -315,6 +332,14 @@ export class Router<
     const stopAuth = rootAuth === undefined ? undefined : connectAuth(this as never, rootAuth);
     // auth — end
     // notifications-routing — begin
+    // `navigate({ toast })` shows the toast once the navigation lands.
+    const navigate = this.navigate;
+    this.navigate = (async (navigateOptions: { toast?: ToastOptions<AnyRouter, string | undefined> }) => {
+      const { toast: landed, ...rest } = navigateOptions;
+      const result = await navigate(rest as never);
+      if (landed !== undefined) showToast(landed as never);
+      return result;
+    }) as typeof navigate;
     const stopNotifications = slot === undefined ? connectNotificationRouting(this as never) : undefined;
     // notifications-routing — end
     this.disconnect = () => {

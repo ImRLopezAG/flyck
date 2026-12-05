@@ -30,6 +30,7 @@ import { registerTasks } from "../tasks/registry";
 // notifications-routing — begin
 import { createNativeNotificationEvents } from "../notifications/native";
 import { setNotificationEvents } from "../notifications/routing";
+import { mountToastOverlay } from "../ui/toast/overlay";
 // notifications-routing — end
 
 startupMark("bundleLoad");
@@ -40,6 +41,8 @@ setSourceToken(nativeLinking?.installToken());
 // notifications-routing — begin
 // Before the router, which answers foreground notifications and hands actions to routes.
 setNotificationEvents(createNativeNotificationEvents());
+// Toasts render in their own windows, created when the first one shows.
+mountToastOverlay({ reduceMotion: () => nativeLinking?.isReduceMotionEnabled() ?? false });
 // notifications-routing — end
 const nativeAppState = createNativeAppState();
 setWindowOpener(nativeAppState === undefined ? undefined : (href) => nativeAppState.openWindow(href));

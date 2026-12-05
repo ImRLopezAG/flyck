@@ -113,6 +113,10 @@
 #include <NitroRouter/private/HybridShareSpec_cxx-Swift.hpp>
 #include <NitroRouter/private/NativeShareResult-Swift.hpp>
 #include <NitroRouter/private/NativeShareRequest-Swift.hpp>
+#include <NitroRouter/private/HybridToastOverlaySpec_cxx-Swift.hpp>
+#include <NitroRouter/private/SnackbarHandle-Swift.hpp>
+#include <NitroUIRenderer/private/HybridViewControllerSpec_cxx-Swift.hpp>
+#include <NitroRouter/private/SnackbarRequest-Swift.hpp>
 #include <NitroRouter/private/HybridTransfersSpec_cxx-Swift.hpp>
 #include <NitroRouter/private/TransferKind-Swift.hpp>
 #include <NitroRouter/private/TransferRequest-Swift.hpp>

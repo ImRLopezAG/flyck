@@ -53,7 +53,7 @@ describe("the notification route option", () => {
   });
 
   test("an unknown presentation or a param the route lacks fails to type-check", () => {
-    // @ts-expect-error only banner and none
+    // @ts-expect-error only banner, toast and none
     createFileRoute("/_tabs/notes/$id")({ notification: { foreground: () => "alert" } });
     createFileRoute("/_tabs/notes/$id")({
       notification: {

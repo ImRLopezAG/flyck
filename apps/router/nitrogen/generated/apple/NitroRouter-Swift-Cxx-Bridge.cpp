@@ -56,6 +56,7 @@
 #include <NitroRouter/private/HybridSecureRandomSpecSwift.hpp>
 #include <NitroRouter/private/HybridShareSpecSwift.hpp>
 #include <NitroRouter/private/NativeShareResult-Swift.hpp>
+#include <NitroRouter/private/HybridToastOverlaySpecSwift.hpp>
 #include <NitroRouter/private/HybridTransfersSpecSwift.hpp>
 #include <NitroRouter/private/TransferKind-Swift.hpp>
 #include <NitroRouter/private/TransferResult-Swift.hpp>
@@ -861,6 +862,24 @@ namespace margelo::nitro::nitrorouter::swift_bridge {
         listener(pointer);
       });
     });
+  }
+
+  std__shared_ptr_margelo__nitro__nitrorouter__HybridToastOverlaySpec_ create_std__shared_ptr_margelo__nitro__nitrorouter__HybridToastOverlaySpec_(void* NON_NULL pointer) {
+    return std::make_shared<margelo::nitro::nitrorouter::HybridToastOverlaySpecSwift>(::NitroRouter::HybridToastOverlaySpec_cxx::fromUnsafe(pointer));
+  }
+
+  void* NON_NULL get_std__shared_ptr_margelo__nitro__nitrorouter__HybridToastOverlaySpec_(const std::shared_ptr<HybridObject>& value) {
+    auto wrapper = std::dynamic_pointer_cast<margelo::nitro::nitrorouter::HybridToastOverlaySpecSwift>(value);
+    if (!wrapper) throw std::runtime_error("HybridToastOverlaySpec is not implemented in Swift");
+    return wrapper->getSwiftPart().toUnsafe();
+  }
+
+  std__shared_ptr_margelo__nitro__renderer__HybridViewControllerSpec_ create_std__shared_ptr_margelo__nitro__renderer__HybridViewControllerSpec_(void* NON_NULL pointer) {
+    return margelo::nitro::renderer::swift_bridge::create_std__shared_ptr_margelo__nitro__renderer__HybridViewControllerSpec_(pointer);
+  }
+
+  void* NON_NULL get_std__shared_ptr_margelo__nitro__renderer__HybridViewControllerSpec_(const std::shared_ptr<HybridObject>& value) {
+    return margelo::nitro::renderer::swift_bridge::get_std__shared_ptr_margelo__nitro__renderer__HybridViewControllerSpec_(value);
   }
 
   std__shared_ptr_margelo__nitro__nitrorouter__HybridTransfersSpec_ create_std__shared_ptr_margelo__nitro__nitrorouter__HybridTransfersSpec_(void* NON_NULL pointer) {

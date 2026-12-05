@@ -284,6 +284,9 @@ export function createRootRoute<
   TSSR = unknown,
   const TServerMiddlewares = unknown,
   THandlers = undefined,
+  // notifications-routing — begin
+  TToast extends import("../ui/toast/resolve").ToastRootOption = import("../ui/toast/resolve").ToastRootOption,
+  // notifications-routing — end
 >(
   options?: RootRouteOptions<
     TRegister,
@@ -296,7 +299,10 @@ export function createRootRoute<
     TSSR,
     TServerMiddlewares,
     THandlers
-  >,
+  > &
+    // notifications-routing — begin
+    { toast?: TToast },
+  // notifications-routing — end
 ) {
   return new RootRoute<
     TRegister,
@@ -311,7 +317,24 @@ export function createRootRoute<
     TSSR,
     TServerMiddlewares,
     THandlers
-  >(options);
+  >(options) as RootRoute<
+    TRegister,
+    TSearchValidator,
+    TRouterContext,
+    TRouteContextFn,
+    TBeforeLoadFn,
+    TLoaderDeps,
+    TLoaderFn,
+    unknown,
+    unknown,
+    TSSR,
+    TServerMiddlewares,
+    THandlers
+  > &
+    // notifications-routing — begin
+    // Type only: the generated route tree registers `toast.variant`'s names and props from it.
+    { readonly "~toast"?: TToast };
+  // notifications-routing — end
 }
 
 /** A root route whose router `context` must satisfy `TRouterContext`. */
@@ -325,6 +348,9 @@ export function createRootRouteWithContext<TRouterContext extends {}>() {
     TLoaderFn = undefined,
     TSSR = unknown,
     TServerMiddlewares = unknown,
+    // notifications-routing — begin
+    TToast extends import("../ui/toast/resolve").ToastRootOption = import("../ui/toast/resolve").ToastRootOption,
+    // notifications-routing — end
   >(
     options?: RootRouteOptions<
       TRegister,
@@ -336,7 +362,7 @@ export function createRootRouteWithContext<TRouterContext extends {}>() {
       TLoaderFn,
       TSSR,
       TServerMiddlewares
-    >,
+    > & { toast?: TToast },
   ) =>
     createRootRoute<
       TRegister,
@@ -347,6 +373,8 @@ export function createRootRouteWithContext<TRouterContext extends {}>() {
       TLoaderDeps,
       TLoaderFn,
       TSSR,
-      TServerMiddlewares
+      TServerMiddlewares,
+      undefined,
+      TToast
     >(options);
 }

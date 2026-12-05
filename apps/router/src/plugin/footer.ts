@@ -34,6 +34,10 @@ export function routeTreeFooter(
     `  interface Register {`,
     `    router: Awaited<ReturnType<typeof getRouter>>`,
     ...(themeEntry === undefined ? [] : [`    theme: typeof theme`]),
+    // notifications-routing — begin
+    // `toast.variant` reads its names and props from `__root`'s `toast` config.
+    `    toastRoot: typeof rootRouteImport`,
+    // notifications-routing — end
     `  }`,
     `  interface RouteNavigators {`,
     ...entries.map(([id, navigator]) => `    '${id}': '${navigator}'`),

@@ -10,6 +10,7 @@ import {
   type NotificationActionEvent,
   type NotificationEvents,
 } from "./routing";
+import { toastQueue } from "../ui/toast/index";
 
 const settle = (ms = 30) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
@@ -189,6 +190,24 @@ describe("foreground notifications", () => {
     expect(native.listening()).toBe(true);
     router.disconnect();
     expect(native.listening()).toBe(false);
+  });
+});
+
+describe("foreground notifications as toasts", () => {
+  it("'toast' shows the push as a toast instead of a banner, and a tap opens its URL as a notification", async () => {
+    const native = nativeEvents();
+    setNotificationEvents(native.events);
+    const { router } = chatApp({ rootNotification: { foreground: () => "toast" } });
+    await router.launched;
+    native.arrive({ requestId: "t", title: "Ana", body: "On my way", url: "myapp://notes/9" });
+    expect(native.presented).toEqual([["t", "none"]]);
+    const [shown] = toastQueue.visible();
+    expect(shown?.toast).toMatchObject({ title: "Ana", description: "On my way" });
+    shown!.toast.onPress!();
+    await settle();
+    expect(router.state.location.pathname).toBe("/notes/9");
+    expect(router.state.location.state.source).toBe("notification");
+    toastQueue.dismiss(shown!.id);
   });
 });
 

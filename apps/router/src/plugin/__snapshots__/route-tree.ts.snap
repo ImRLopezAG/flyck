@@ -102,6 +102,8 @@ import type { getRouter } from './router'
 declare module 'nitro-router' {
   interface Register {
     router: Awaited<ReturnType<typeof getRouter>>
+
+    toastRoot: typeof rootRouteImport
   }
 
   interface RouteNavigators {

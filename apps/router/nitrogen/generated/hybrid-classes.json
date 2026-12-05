@@ -521,6 +521,20 @@
         "language": "swift"
       }
     },
+    "ToastOverlay": {
+      "android": {
+        "implementation": {
+          "className": "HybridToastOverlay"
+        },
+        "language": "kotlin"
+      },
+      "apple": {
+        "implementation": {
+          "className": "HybridToastOverlay"
+        },
+        "language": "swift"
+      }
+    },
     "Transfers": {
       "android": {
         "implementation": {

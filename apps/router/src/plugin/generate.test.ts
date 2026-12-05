@@ -34,11 +34,17 @@ describe("route tree generation", () => {
     await expect(tree()).toMatchFileSnapshot("__snapshots__/route-tree.ts.snap");
   });
 
-  test("the footer registers only the router, typed from the configured routerEntry", async () => {
+  test("the footer registers the router, typed from the configured routerEntry, and __root for toasts", async () => {
     await createRouteGenerator(root, { ...defaultOptions, routerEntry: "./app/router.tsx" }).run();
     expect(tree()).toContain("import type { getRouter } from './app/router'");
     const register = tree().match(/interface Register \{([^}]*)\}/)![1]!;
-    expect(register.trim()).toBe("router: Awaited<ReturnType<typeof getRouter>>");
+    // notifications-routing — begin
+    expect(register.trim().split(/\s*\n\s*/)).toEqual([
+      "router: Awaited<ReturnType<typeof getRouter>>",
+      "toastRoot: typeof rootRouteImport",
+    ]);
+    expect(tree()).toContain("import { Route as rootRouteImport } from './routes/__root'");
+    // notifications-routing — end
   });
 
   test("the footer registers src/theme.ts when the app has one", async () => {
