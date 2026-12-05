@@ -99,6 +99,25 @@ index b8590d1a7c63e71cd8325064e1ea82f4ac5ebd68..7f677d749a500688860108362d8e394a
 +    }
    }
  }
+diff --git a/android/src/main/java/com/margelo/nitro/renderer/HybridImageLoader.kt b/android/src/main/java/com/margelo/nitro/renderer/HybridImageLoader.kt
+index 8c3d3672a02f8e2b8358146bd9e0ab2b9f5163da..8cf4b763095456736518f3bf3fae2aaf94c85f26 100644
+--- a/android/src/main/java/com/margelo/nitro/renderer/HybridImageLoader.kt
++++ b/android/src/main/java/com/margelo/nitro/renderer/HybridImageLoader.kt
+@@ -38,7 +38,13 @@ private constructor(
+   private fun loadSource(): Promise<DecodeImage> {
+     source?.let { return it }
+     val callback = checkNotNull(load) { "The image loader is disposed." }
+-    val input = callback.callSync()
++    // A reload detaches the runtime before views leave the window; an image shown then fails to
++    // load instead of crashing the app.
++    val input = try {
++      callback.callSync()
++    } catch (error: RuntimeException) {
++      return Promise.rejected(error)
++    }
+     val result = Promise<DecodeImage>()
+     if (allowCaching) source = result
+     input.then { value ->
 diff --git a/android/src/main/java/com/margelo/nitro/renderer/HybridScrollView.kt b/android/src/main/java/com/margelo/nitro/renderer/HybridScrollView.kt
 index a96f2c11de0eeb90d8b41a03edc09ebc2e94b705..c7b04ff52c4a0cb0c5aa512a729a255a178d24f6 100644
 --- a/android/src/main/java/com/margelo/nitro/renderer/HybridScrollView.kt

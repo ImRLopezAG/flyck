@@ -27,11 +27,11 @@ export function connectPurchases(router: PurchaseRouter, options: PurchasesOptio
   if (active === undefined) {
     configuration = options;
     active = createPurchases(options, nativePurchases(options), purchaseEvent);
-    // No store, as on an emulator without billing, is a state the app handles, not an error.
+    // No store, as on an emulator without billing, is a state the app handles: it is logged at info level, so it raises no Debug indicator.
     storeUnavailable = false;
     void active.ready.catch((error: unknown) => {
       storeUnavailable = true;
-      console.warn("nitro-router: could not load store ownership.", error);
+      console.info("nitro-router: could not load store ownership.", error);
     });
   }
   const client = active;

@@ -1,5 +1,6 @@
 import { createFileRoute } from "nitro-router";
-import { createListDataSource, ScrollView, ScrollViewContent, Text, View } from "nitro-ui-renderer";
+import { createListDataSource, ScrollView, ScrollViewContent, Text, View, useSafeAreaInsets } from "nitro-ui-renderer";
+import { Platform } from "nitro-ui-core";
 import {
   Box,
   Divider,
@@ -36,10 +37,13 @@ export const Route = createFileRoute("/shared-set")({
       );
       return source;
     }, []);
+    // The last row clears Android's gesture bar; UIKit insets the iOS scroll view for the home indicator itself.
+    const insets = useSafeAreaInsets();
+    const bottom = Platform.OS === "ios" ? 0 : insets.bottom;
     return (
       <ScrollView>
         <ScrollViewContent>
-          <VStack spacing={10} layout={{ padding: 16 }}>
+          <VStack spacing={10} layout={{ padding: 16, paddingBottom: bottom + 16 }}>
             <HStack spacing={12} layout={{ alignItems: "center" }}>
               <Icon icon={{ ios: "house", android: homeIcon }} size={32} />
               <Icon icon={{ ios: "star.fill", android: "ic_star" }} />
