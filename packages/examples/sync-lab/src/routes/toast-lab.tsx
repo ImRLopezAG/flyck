@@ -23,6 +23,20 @@ export const Route = createFileRoute("/toast-lab")({
           onPress={() => (toast({ title: "Saved", description: "Top overlay" }), setCount(count + 1))}
         />
         <Button
+          label="Centre toast"
+          onPress={() => toast({ title: "Centred", description: "Middle of the screen", position: "center" })}
+        />
+        <Button
+          label="Bottom two-line overlay toast"
+          onPress={() =>
+            toast({
+              title: "Upload finished",
+              description: "Three photos were added to the shared album and are now visible to everyone in it.",
+              position: "bottom",
+            })
+          }
+        />
+        <Button
           label="Bottom colour-only (Snackbar on Android)"
           onPress={() =>
             toast({
