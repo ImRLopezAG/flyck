@@ -2,7 +2,7 @@ import { NitroModules } from "nitro-core";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { createRootRoute, createRoute } from "../router/route";
 import { createRouter } from "../router/createRouter";
-import { openAuthSession, pkce, pkceChallenge, secureStore } from "./native";
+import { authRequest, openAuthSession, pkce, pkceChallenge, secureStore } from "./native";
 import { registerAuthCallbacks } from "./callbacks";
 import { setIncomingUrlSource } from "../linking/linking";
 import { mockBiometrics } from "./mockBiometrics";
@@ -15,6 +15,11 @@ class FakeAuthNative {
   secureSet = async (key: string, value: string) => void FakeAuthNative.items.set(key, value);
   secureDelete = async (key: string) => void FakeAuthNative.items.delete(key);
   openAuthSession = (url: string, callbackUrl: string) => FakeAuthNative.browser(url, callbackUrl);
+  static requests: { method: string; body: string | undefined }[] = [];
+  request = async (_url: string, method: string, _headers: string, body: string | undefined) => {
+    FakeAuthNative.requests.push({ method, body });
+    return JSON.stringify({ status: 200, headers: {}, body: "" });
+  };
 }
 
 beforeEach(() => {
@@ -39,6 +44,27 @@ describe("pkce", () => {
     expect(first.challenge).toBe(pkceChallenge(first.verifier));
     expect(first.method).toBe("S256");
     expect(second.verifier).not.toBe(first.verifier);
+  });
+});
+
+describe("authRequest", () => {
+  it("sends no body for a GET or HEAD with an empty or absent body", async () => {
+    FakeAuthNative.requests = [];
+    await authRequest("https://a.test", "GET", "{}", "");
+    await authRequest("https://a.test", "head", "{}", undefined);
+    await authRequest("https://a.test", "POST", "{}", "");
+    expect(FakeAuthNative.requests).toEqual([
+      { method: "GET", body: undefined },
+      { method: "head", body: undefined },
+      { method: "POST", body: "" },
+    ]);
+  });
+
+  it("rejects a GET or HEAD with a body before it reaches the transport", async () => {
+    FakeAuthNative.requests = [];
+    await expect(authRequest("https://a.test", "GET", "{}", "{}")).rejects.toThrow(/GET request cannot have a body/);
+    await expect(authRequest("https://a.test", "HEAD", "{}", "x")).rejects.toThrow(/HEAD request cannot have a body/);
+    expect(FakeAuthNative.requests).toEqual([]);
   });
 });
 

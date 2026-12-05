@@ -160,5 +160,12 @@ export function pkce(): { verifier: string; challenge: string; method: "S256" } 
 }
 
 /** Internal auth transport, isolated from shared HTTP cookies and caches. */
-export const authRequest = (url: string, method: string, headers: string, body?: string) =>
-  native().request(url, method, headers, body);
+export const authRequest = async (url: string, method: string, headers: string, body?: string) => {
+  const verb = method.toUpperCase();
+  if (verb === "GET" || verb === "HEAD") {
+    // Fetch clients pass an empty body on GET and HEAD, which Android's HTTP client refuses.
+    if (body !== undefined && body !== "") throw new Error(`nitro-router/auth: a ${verb} request cannot have a body.`);
+    return native().request(url, method, headers, undefined);
+  }
+  return native().request(url, method, headers, body);
+};
