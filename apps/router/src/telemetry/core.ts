@@ -38,6 +38,12 @@ export function createTelemetry(options: TelemetryOptions, storage: TelemetrySto
       userId = id;
       record({ type: "identify", name: "identify" });
     },
+    // auth — begin
+    /** Forgets the user on sign-out; later events carry no user id. */
+    resetIdentity() {
+      userId = undefined;
+    },
+    // auth — end
     navigation(crumb: NavigationBreadcrumb) {
       routeId = crumb.routeId;
       traceId = crumb.traceId;

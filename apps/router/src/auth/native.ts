@@ -1,0 +1,92 @@
+import type { AuthNative } from "../specs/AuthNative.nitro";
+import { ensureCrypto } from "../native/crypto";
+import { loadHybrid } from "../native/hybrid";
+import { awaitCallback, isUnderCallback } from "./callbacks";
+import { sha256 } from "./sha256";
+
+let module: AuthNative | undefined;
+
+function native(): AuthNative {
+  module ??= loadHybrid<AuthNative>("AuthNative");
+  if (module === undefined) {
+    throw new Error("nitro-router/auth needs nitro-router's native module. Run nitro-ui prepare.");
+  }
+  return module;
+}
+
+/** Options for one secure item. Biometric protection (`requireBiometric`) arrives with biometric unlock. */
+export interface SecureStoreOptions {}
+
+/**
+ * Small secrets such as session and refresh tokens: the iOS Keychain (readable after the first
+ * unlock, never synced or backed up to another device), and on Android values encrypted with a
+ * Keystore key. Session tokens belong here, never in plain app storage.
+ */
+export const secureStore = {
+  get(key: string, _options?: SecureStoreOptions): Promise<string | undefined> {
+    return native().secureGet(key);
+  },
+  set(key: string, value: string, _options?: SecureStoreOptions): Promise<void> {
+    return native().secureSet(key, value);
+  },
+  delete(key: string): Promise<void> {
+    return native().secureDelete(key);
+  },
+};
+
+export interface AuthSessionOptions {
+  /**
+   * The redirect URL the provider returns to, such as `myapp://auth/callback`. The redirect is
+   * handed to the sign-in and never routes as a screen.
+   */
+  callback: string;
+  /** iOS: do not share cookies with Safari, so the user signs in afresh. Ignored on Android. */
+  ephemeral?: boolean;
+}
+
+/**
+ * Opens `url` in the system's auth browser (`ASWebAuthenticationSession`, Android Custom Tabs)
+ * and resolves to the URL it redirected to under `callback`, or `'cancel'` when the user closed it.
+ */
+export async function openAuthSession(url: string, options: AuthSessionOptions): Promise<string> {
+  const { callback } = options;
+  let resolveRouted!: (url: string) => void;
+  const routed = new Promise<string>((resolve) => (resolveRouted = resolve));
+  // Android may deliver the redirect to the activity, which forwards it to the router.
+  const stop = awaitCallback(callback, resolveRouted);
+  try {
+    const result = await Promise.race([native().openAuthSession(url, callback, options.ephemeral === true), routed]);
+    if (result === undefined) return "cancel";
+    if (!isUnderCallback(result, callback))
+      throw new Error("openAuthSession: the redirect is not under the callback URL.");
+    return result;
+  } finally {
+    stop();
+  }
+}
+
+const base64url = (bytes: Uint8Array) => {
+  const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
+  let out = "";
+  for (let i = 0; i < bytes.length; i += 3) {
+    const n = (bytes[i]! << 16) | ((bytes[i + 1] ?? 0) << 8) | (bytes[i + 2] ?? 0);
+    const chars = Math.min(4, Math.ceil(((bytes.length - i) * 8) / 6));
+    for (let j = 0; j < chars; j++) out += alphabet[(n >> (18 - j * 6)) & 63];
+  }
+  return out;
+};
+
+/** The RFC 7636 S256 challenge of a PKCE `verifier`. */
+export function pkceChallenge(verifier: string): string {
+  if (!/^[A-Za-z0-9._~-]{43,128}$/.test(verifier)) throw new Error("pkceChallenge: not an RFC 7636 verifier.");
+  return base64url(sha256(Uint8Array.from(verifier, (char) => char.charCodeAt(0))));
+}
+
+/** A fresh PKCE pair: a 43-character verifier from 32 secure random bytes and its S256 challenge. */
+export function pkce(): { verifier: string; challenge: string; method: "S256" } {
+  ensureCrypto();
+  const crypto = (globalThis as { crypto?: { getRandomValues?: (array: Uint8Array) => Uint8Array } }).crypto;
+  if (crypto?.getRandomValues === undefined) throw new Error("pkce: no secure random source is available.");
+  const verifier = base64url(crypto.getRandomValues(new Uint8Array(32)));
+  return { verifier, challenge: pkceChallenge(verifier), method: "S256" };
+}

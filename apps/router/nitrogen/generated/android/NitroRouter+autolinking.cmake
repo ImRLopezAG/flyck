@@ -43,6 +43,7 @@ target_sources(NitroRouter PRIVATE
   "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JHybridAndroidToggleButtonSpec.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JHybridAndroidTooltipSpec.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JHybridAppLifecycleSpec.cpp"
+  "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JHybridAuthNativeSpec.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JHybridBackgroundTasksSpec.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JHybridControlBottomSheetSpec.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JHybridControlButtonSpec.cpp"

@@ -302,3 +302,15 @@ declare module "@tanstack/router-core" {
   }
 }
 // telemetry — end
+
+// auth — begin
+declare module "@tanstack/router-core" {
+  export interface RootRouteOptionsExtensions {
+    /**
+     * The app's `createAuth(adapter)`. Its state reaches every route as `context.auth`, the first
+     * load waits for the stored session, and sign-in, sign-out and token expiry invalidate the router.
+     */
+    auth?: import("../auth/createAuth").AnyAuth;
+  }
+}
+// auth — end

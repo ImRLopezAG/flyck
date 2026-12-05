@@ -44,11 +44,13 @@
 #include <NitroModules/Callback.hpp>
 #include <NitroRouter/private/AppStateSubscription-Swift.hpp>
 #include <NitroModules/Result.hpp>
+#include <NitroRouter/private/HybridAuthNativeSpec_cxx-Swift.hpp>
+#include <NitroModules/JSIConverter+SwiftOptional.hpp>
+#include <NitroModules/Promise.hpp>
 #include <NitroRouter/private/HybridBackgroundTasksSpec_cxx-Swift.hpp>
 #include <NitroRouter/private/TaskNetwork-Swift.hpp>
 #include <NitroRouter/private/NativeTaskSchedule-Swift.hpp>
 #include <NitroUIRenderer/private/HybridViewSpec_cxx-Swift.hpp>
-#include <NitroModules/JSIConverter+SwiftOptional.hpp>
 #include <NitroUIRenderer/private/EdgeInsets-Swift.hpp>
 #include <NitroUIRenderer/private/Corner-Swift.hpp>
 #include <NitroModules/JSIConverter+SwiftArray.hpp>
@@ -95,7 +97,6 @@
 #include <NitroRouter/private/NetworkSubscription-Swift.hpp>
 #include <NitroRouter/private/HybridNotificationsSpec_cxx-Swift.hpp>
 #include <NitroRouter/private/NotificationPermission-Swift.hpp>
-#include <NitroModules/Promise.hpp>
 #include <NitroRouter/private/PushTokenType-Swift.hpp>
 #include <NitroRouter/private/PushToken-Swift.hpp>
 #include <NitroRouter/private/PushTokenSubscription-Swift.hpp>

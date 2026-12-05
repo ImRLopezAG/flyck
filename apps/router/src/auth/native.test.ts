@@ -1,0 +1,93 @@
+import { NitroModules } from "nitro-core";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
+import { createRootRoute, createRoute } from "../router/route";
+import { createRouter } from "../router/createRouter";
+import { openAuthSession, pkce, pkceChallenge, secureStore } from "./native";
+
+/** A stand-in for the native module: an in-memory secure store and a scripted auth browser. */
+class FakeAuthNative {
+  static items = new Map<string, string>();
+  static browser: (url: string, callbackUrl: string) => Promise<string | undefined> = () => new Promise(() => {});
+  secureGet = async (key: string) => FakeAuthNative.items.get(key);
+  secureSet = async (key: string, value: string) => void FakeAuthNative.items.set(key, value);
+  secureDelete = async (key: string) => void FakeAuthNative.items.delete(key);
+  openAuthSession = (url: string, callbackUrl: string) => FakeAuthNative.browser(url, callbackUrl);
+}
+
+beforeEach(() => {
+  FakeAuthNative.items.clear();
+  vi.spyOn(NitroModules, "getHybridClass").mockReturnValue(FakeAuthNative as never);
+});
+afterEach(() => vi.restoreAllMocks());
+
+const settle = () => new Promise<void>((resolve) => setTimeout(resolve, 20));
+
+describe("pkce", () => {
+  it("derives the RFC 7636 appendix B challenge from its verifier", () => {
+    expect(pkceChallenge("dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk")).toBe(
+      "E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM",
+    );
+  });
+
+  it("returns a fresh 43-character base64url verifier with its S256 challenge", () => {
+    const first = pkce();
+    const second = pkce();
+    expect(first.verifier).toMatch(/^[A-Za-z0-9_-]{43}$/);
+    expect(first.challenge).toBe(pkceChallenge(first.verifier));
+    expect(first.method).toBe("S256");
+    expect(second.verifier).not.toBe(first.verifier);
+  });
+});
+
+describe("secureStore", () => {
+  it("sets, gets and deletes through the native store", async () => {
+    await secureStore.set("session", "token-1");
+    expect(await secureStore.get("session")).toBe("token-1");
+    await secureStore.delete("session");
+    expect(await secureStore.get("session")).toBeUndefined();
+  });
+});
+
+describe("openAuthSession", () => {
+  it("resolves to the callback URL the browser was redirected to", async () => {
+    FakeAuthNative.browser = async (_url, callback) => `${callback}?code=abc&state=xyz`;
+    await expect(
+      openAuthSession("https://id.example.com/authorize", { callback: "myapp://auth/callback" }),
+    ).resolves.toBe("myapp://auth/callback?code=abc&state=xyz");
+  });
+
+  it("resolves 'cancel' when the user closes the browser", async () => {
+    FakeAuthNative.browser = async () => undefined;
+    await expect(
+      openAuthSession("https://id.example.com/authorize", { callback: "myapp://auth/callback" }),
+    ).resolves.toBe("cancel");
+  });
+
+  it("rejects a redirect that is not under the callback URL", async () => {
+    FakeAuthNative.browser = async () => "myapp://auth/callbackevil?code=abc";
+    await expect(
+      openAuthSession("https://id.example.com/authorize", { callback: "myapp://auth/callback" }),
+    ).rejects.toThrow(/callback/);
+  });
+
+  it("consumes a callback URL the app is opened with, which never reaches routing", async () => {
+    FakeAuthNative.browser = () => new Promise(() => {});
+    const root = createRootRoute();
+    const home = createRoute({ getParentRoute: () => root, path: "/" });
+    const callback = createRoute({ getParentRoute: () => root, path: "auth/callback" });
+    const router = createRouter({
+      routeTree: root.addChildren([home, callback]),
+      initialHref: "/",
+      linking: { prefixes: ["myapp://"] },
+    } as never);
+    await settle();
+    const pending = openAuthSession("https://id.example.com/authorize", { callback: "myapp://auth/callback" });
+    // Android hands the redirect to the activity, which forwards it to the router.
+    expect(await router.openUrl("myapp://auth/callback?code=abc")).toBe(false);
+    await expect(pending).resolves.toBe("myapp://auth/callback?code=abc");
+    expect(router.state.location.pathname).toBe("/");
+    // A late duplicate of the same callback does not route either.
+    expect(await router.openUrl("myapp://auth/callback?code=abc")).toBe(false);
+    expect(router.state.location.pathname).toBe("/");
+  });
+});

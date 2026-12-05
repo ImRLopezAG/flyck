@@ -12,6 +12,26 @@ const storage = (): TelemetryStorage => {
 };
 
 describe("telemetry delivery", () => {
+  // auth — begin
+  it("stops tagging events with the user once the identity is reset on sign-out", async () => {
+    const sent: TelemetryEvent[] = [];
+    const client = createTelemetry(
+      { adapters: [{ name: "test", send: (events) => void sent.push(...events) }], consent: true },
+      storage(),
+    );
+    client.identify("ada");
+    client.track("signed in");
+    client.resetIdentity();
+    client.track("signed out");
+    await client.flush();
+    expect(sent.map((event) => [event.name, event.userId])).toEqual([
+      ["identify", "ada"],
+      ["signed in", "ada"],
+      ["signed out", undefined],
+    ]);
+  });
+  // auth — end
+
   it("persists consent and offline events, then batches them on reconnect", async () => {
     const store = storage();
     const batches: readonly TelemetryEvent[][] = [];

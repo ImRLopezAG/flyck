@@ -68,7 +68,14 @@ open class NitroRouterActivity : NitroActivity() {
 
   private fun forward(intent: Intent?) {
     when (intent?.action) {
-      Intent.ACTION_VIEW -> IncomingUrlStore.receive(windowId, intent.dataString ?: return)
+      Intent.ACTION_VIEW -> {
+        val url = intent.dataString ?: return
+        // auth — begin
+        // A sign-in's callback goes to the pending `openAuthSession`, never to routing.
+        if (AuthSessions.complete(url)) return
+        // auth — end
+        IncomingUrlStore.receive(windowId, url)
+      }
       SHORTCUT_ACTION -> {
         val href = intent.getStringExtra(HREF_EXTRA) ?: return
         if (fromThisApp(intent) || href in staticShortcutHrefs()) {

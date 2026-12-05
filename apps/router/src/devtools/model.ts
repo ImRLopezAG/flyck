@@ -22,6 +22,10 @@ export interface DevtoolsSnapshot {
   /** The router's current location and matches, when the client has the router. */
   location?: string;
   matches?: DevtoolsMatch[];
+  // auth — begin
+  /** The app's session from createAuth: status, user id and expiry, never a token. */
+  auth?: import("../auth/session").AuthSummary;
+  // auth — end
 }
 
 /** A route match as the Matches panel shows it. */

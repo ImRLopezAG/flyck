@@ -59,6 +59,11 @@ import { DefaultError, DefaultNotFound, DefaultPending } from "./defaults";
 import type { NavigatorScreenOptions } from "./augment";
 import "./augment";
 import { connectInstrumentation } from "./instrumentation";
+// auth — begin
+import { claimAuthCallback } from "../auth/callbacks";
+import type { AnyAuth } from "../auth/createAuth";
+import { connectAuth } from "../auth/requireAuth";
+// auth — end
 
 /** Nitro UI apps have no web origin; router-core still needs one to resolve hrefs. */
 const APP_ORIGIN = "nitro://app";
@@ -300,7 +305,14 @@ export class Router<
       // A plain link's source stays open, so a widget or Live Activity marker can name it.
       void this.launched.then(() => this.openUrl(url, source === undefined || source === "link" ? {} : { source }));
     });
+    // auth — begin
+    const rootAuth = (this.routeTree.options as { auth?: AnyAuth }).auth;
+    const stopAuth = rootAuth === undefined ? undefined : connectAuth(this as never, rootAuth);
+    // auth — end
     this.disconnect = () => {
+      // auth — begin
+      stopAuth?.();
+      // auth — end
       instrumentation?.dispose();
       stopIncoming?.();
       stopSnapshots?.();
@@ -339,6 +351,10 @@ export class Router<
    * such as `/notes/42`, which shortcuts and Handoff hand over, routes as it is.
    */
   #incomingHref(url: string): string | undefined {
+    // auth — begin
+    // A login callback goes to the pending `openAuthSession` and never routes as a screen.
+    if (claimAuthCallback(url)) return undefined;
+    // auth — end
     const path = /^\/(?![/\\])/.test(url) ? url : stripPrefix(url, this.linkingPrefixes);
     if (path === undefined) return undefined;
     if (this.#linking?.filter !== undefined && !this.#linking.filter(url)) return undefined;

@@ -23,6 +23,7 @@
 #include <NitroRouter/private/JHybridAndroidSnackbarSpec.hpp>
 #include <NitroRouter/private/JHybridAppLifecycleSpec.hpp>
 #include <NitroRouter/private/JCallback_void_std__string_WindowState.hpp>
+#include <NitroRouter/private/JHybridAuthNativeSpec.hpp>
 #include <NitroRouter/private/JHybridBackgroundTasksSpec.hpp>
 #include <NitroRouter/private/JCallback_void_std__string_std__string.hpp>
 #include <NitroRouter/private/JCallback_void_std__string.hpp>
@@ -75,6 +76,7 @@ namespace margelo::nitro::nitrorouter {
     margelo::nitro::nitrorouter::JHybridAndroidSnackbarSpec::CxxPart::registerNatives();
     margelo::nitro::nitrorouter::JHybridAppLifecycleSpec::CxxPart::registerNatives();
     margelo::nitro::nitrorouter::JCallback_void_std__string_WindowState::registerNatives();
+    margelo::nitro::nitrorouter::JHybridAuthNativeSpec::CxxPart::registerNatives();
     margelo::nitro::nitrorouter::JHybridBackgroundTasksSpec::CxxPart::registerNatives();
     margelo::nitro::nitrorouter::JCallback_void_std__string_std__string::registerNatives();
     margelo::nitro::nitrorouter::JCallback_void_std__string::registerNatives();
@@ -121,6 +123,7 @@ namespace margelo::nitro::nitrorouter {
     HybridClassRegistry::registerHybridClass("nitrorouter.AndroidCarousel", JHybridAndroidCarouselSpec::Class::get());
     HybridClassRegistry::registerHybridClass("nitrorouter.AndroidSnackbar", JHybridAndroidSnackbarSpec::Class::get());
     HybridClassRegistry::registerHybridClass("nitrorouter.AppLifecycle", JHybridAppLifecycleSpec::Class::get());
+    HybridClassRegistry::registerHybridClass("nitrorouter.AuthNative", JHybridAuthNativeSpec::Class::get());
     HybridClassRegistry::registerHybridClass("nitrorouter.BackgroundTasks", JHybridBackgroundTasksSpec::Class::get());
     HybridClassRegistry::registerHybridClass("nitrorouter.ControlButton", JHybridControlButtonSpec::Class::get());
     HybridClassRegistry::registerHybridClass("nitrorouter.ControlContextMenu", JHybridControlContextMenuSpec::Class::get());

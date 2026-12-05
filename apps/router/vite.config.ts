@@ -45,6 +45,9 @@ export default defineConfig({
       "src/plugin/tailwind.ts",
       "src/plugin/stylex.ts",
       // style — end
+      // auth — begin
+      "src/auth/index.ts",
+      // auth — end
     ],
     root: "src",
     unbundle: false,

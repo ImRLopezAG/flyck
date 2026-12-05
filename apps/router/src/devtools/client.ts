@@ -3,6 +3,9 @@ import type { NativeLayout, NativeState } from "../native/reconciler";
 import type { AnyNitroRouter } from "../router/createRouter";
 import { runCommand, type Relaunch } from "./commands";
 import { snapshotOf } from "./model";
+// auth — begin
+import { currentAuth, observeAuth } from "../auth/session";
+// auth — end
 import type { AppMessage, DevtoolsCommand } from "./protocol";
 import { parseCommand } from "./protocol";
 import { recordTimeline } from "./timeline";
@@ -56,7 +59,10 @@ export function connectDevtools(options: DevtoolsClientOptions): DevtoolsClient 
   let retry: ReturnType<typeof setTimeout> | undefined;
 
   const current = () => {
-    const snapshot = snapshotOf(windowId, tree, layout, actual);
+    // auth — begin
+    const auth = currentAuth();
+    const snapshot = { ...snapshotOf(windowId, tree, layout, actual), ...(auth === undefined ? {} : { auth }) };
+    // auth — end
     const router = options.router;
     if (router === undefined) return snapshot;
     const matches = router.state.matches.map((match) => ({
@@ -103,6 +109,9 @@ export function connectDevtools(options: DevtoolsClientOptions): DevtoolsClient 
 
   connect();
   const stop = tree.subscribe(publish);
+  // auth — begin
+  const stopAuth = observeAuth(publish);
+  // auth — end
   const stopTimeline =
     options.router === undefined
       ? undefined
@@ -120,6 +129,9 @@ export function connectDevtools(options: DevtoolsClientOptions): DevtoolsClient 
       disposed = true;
       clearTimeout(retry);
       stop();
+      // auth — begin
+      stopAuth();
+      // auth — end
       stopTimeline?.();
       socket?.close();
     },
