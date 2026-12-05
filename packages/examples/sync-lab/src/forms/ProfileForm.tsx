@@ -1,7 +1,7 @@
 import { useRouter } from "nitro-router";
 import { useRouteForm } from "nitro-router/form";
 import { Button, ScrollView, TextField, VStack } from "nitro-router/ui";
-import { Text } from "nitro-ui-renderer";
+import { ScrollViewContent, Text } from "nitro-ui-renderer";
 
 /** Saved profile values, kept across screens so the lab shows what a submit wrote. */
 export const savedProfile = { name: "Ada", email: "ada@example.com", phone: "" };
@@ -20,45 +20,47 @@ export function ProfileForm() {
   });
   return (
     <ScrollView>
-      <VStack spacing={12} layout={{ padding: 16 }}>
-        <form.Field name="name">
-          {(field) => (
-            <TextField
-              value={field.state.value}
-              onChangeText={field.handleChange}
-              placeholder="Name"
-              returnKeyType="next"
-            />
-          )}
-        </form.Field>
-        <form.Field name="email">
-          {(field) => (
-            <TextField
-              value={field.state.value}
-              onChangeText={field.handleChange}
-              placeholder="Email"
-              keyboardType="email"
-              returnKeyType="next"
-            />
-          )}
-        </form.Field>
-        <form.Field name="phone">
-          {(field) => (
-            <TextField
-              value={field.state.value}
-              onChangeText={field.handleChange}
-              placeholder="Phone"
-              keyboardType="phone"
-              returnKeyType="done"
-              onSubmit={() => void form.handleSubmit()}
-            />
-          )}
-        </form.Field>
-        <form.Subscribe selector={(state) => state.isDirty}>
-          {(dirty) => <Text>{dirty ? "Unsaved changes" : "No changes"}</Text>}
-        </form.Subscribe>
-        <Button title="Save" onPress={() => void form.handleSubmit()} />
-      </VStack>
+      <ScrollViewContent>
+        <VStack spacing={12} layout={{ padding: 16 }}>
+          <form.Field name="name">
+            {(field) => (
+              <TextField
+                value={field.state.value}
+                onChangeText={field.handleChange}
+                placeholder="Name"
+                returnKeyType="next"
+              />
+            )}
+          </form.Field>
+          <form.Field name="email">
+            {(field) => (
+              <TextField
+                value={field.state.value}
+                onChangeText={field.handleChange}
+                placeholder="Email"
+                keyboardType="email"
+                returnKeyType="next"
+              />
+            )}
+          </form.Field>
+          <form.Field name="phone">
+            {(field) => (
+              <TextField
+                value={field.state.value}
+                onChangeText={field.handleChange}
+                placeholder="Phone"
+                keyboardType="phone"
+                returnKeyType="done"
+                onSubmit={() => void form.handleSubmit()}
+              />
+            )}
+          </form.Field>
+          <form.Subscribe selector={(state) => state.isDirty}>
+            {(dirty) => <Text>{dirty ? "Unsaved changes" : "No changes"}</Text>}
+          </form.Subscribe>
+          <Button title="Save" onPress={() => void form.handleSubmit()} />
+        </VStack>
+      </ScrollViewContent>
     </ScrollView>
   );
 }

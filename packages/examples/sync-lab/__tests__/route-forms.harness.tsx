@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { describe, expect, fn, it, waitFor } from "nitro-ui-harness";
-import { Text } from "nitro-ui-renderer";
+import { ScrollViewContent, Text } from "nitro-ui-renderer";
 import { createRootRoute, createRoute, useRouter } from "nitro-router";
 import { useRouteForm } from "nitro-router/form";
 import { ScrollView, TextField } from "nitro-router/ui";
@@ -27,11 +27,13 @@ function Draft({ confirm }: { confirm: Confirm }) {
   edits.submit = () => form.handleSubmit();
   return (
     <ScrollView>
-      <form.Field name="title">
-        {(field) => <TextField value={field.state.value} onChangeText={field.handleChange} returnKeyType="next" />}
-      </form.Field>
-      <TextField value="" returnKeyType="done" />
-      <Text>draft</Text>
+      <ScrollViewContent>
+        <form.Field name="title">
+          {(field) => <TextField value={field.state.value} onChangeText={field.handleChange} returnKeyType="next" />}
+        </form.Field>
+        <TextField value="" returnKeyType="done" />
+        <Text>draft</Text>
+      </ScrollViewContent>
     </ScrollView>
   );
 }
