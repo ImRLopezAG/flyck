@@ -333,3 +333,7 @@ export async function simulateNotificationTap(
 export { mockBiometrics } from "../auth/mockBiometrics";
 export type { MockBiometrics, MockBiometricsOptions } from "../auth/mockBiometrics";
 // biometric — end
+// screen-security — begin
+export { mockScreenSecurity } from "../screen/mockScreenSecurity";
+export type { MockScreenSecurity } from "../screen/mockScreenSecurity";
+// screen-security — end

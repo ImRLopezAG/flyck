@@ -35,6 +35,10 @@ export type {
 // accessibility — begin
 export { useAccessibility, useScaledFontSize, type A11yOptions, type AccessibilityState } from "./a11y";
 // accessibility — end
+// screen-security — begin
+export { useScreenCapture, type ScreenCaptureEvent } from "./screen/useScreenCapture";
+export type { SecureOption } from "./screen/options";
+// screen-security — end
 export { useBlocker, useFocusEffect, useIsFocused, usePreventRemove } from "./native/screenEvents";
 export type { BlockerArgs } from "./native/screenEvents";
 export { Link } from "./router/Link";

@@ -61,6 +61,9 @@
 #include <NitroRouter/private/HybridRouterLocaleSpecSwift.hpp>
 #include <NitroRouter/private/HybridRouterTelemetrySpecSwift.hpp>
 #include <NitroRouter/private/HybridRouterThemeSpecSwift.hpp>
+#include <NitroRouter/private/HybridScreenSecuritySpecSwift.hpp>
+#include <NitroRouter/private/CaptureKind-Swift.hpp>
+#include <NitroRouter/private/CaptureEvent-Swift.hpp>
 #include <NitroRouter/private/HybridSearchIndexSpecSwift.hpp>
 #include <NitroModules/JSIConverter+SwiftArray.hpp>
 #include <NitroRouter/private/SearchEntry-Swift.hpp>
@@ -976,6 +979,44 @@ namespace margelo::nitro::nitrorouter::swift_bridge {
     auto wrapper = std::dynamic_pointer_cast<margelo::nitro::nitrorouter::HybridRouterThemeSpecSwift>(value);
     if (!wrapper) throw std::runtime_error("HybridRouterThemeSpec is not implemented in Swift");
     return wrapper->getSwiftPart().toUnsafe();
+  }
+
+  std__shared_ptr_margelo__nitro__nitrorouter__HybridScreenSecuritySpec_ create_std__shared_ptr_margelo__nitro__nitrorouter__HybridScreenSecuritySpec_(void* NON_NULL pointer) {
+    return std::make_shared<margelo::nitro::nitrorouter::HybridScreenSecuritySpecSwift>(::NitroRouter::HybridScreenSecuritySpec_cxx::fromUnsafe(pointer));
+  }
+
+  void* NON_NULL get_std__shared_ptr_margelo__nitro__nitrorouter__HybridScreenSecuritySpec_(const std::shared_ptr<HybridObject>& value) {
+    auto wrapper = std::dynamic_pointer_cast<margelo::nitro::nitrorouter::HybridScreenSecuritySpecSwift>(value);
+    if (!wrapper) throw std::runtime_error("HybridScreenSecuritySpec is not implemented in Swift");
+    return wrapper->getSwiftPart().toUnsafe();
+  }
+
+  Result<void, margelo::nitro::nitrorouter::swift_bridge::ResultTag> callSync_Callback_void___NitroRouter__CaptureEvent(const Callback_void___NitroRouter__CaptureEvent& callback, const void* NON_NULL param0) noexcept {
+    try {
+      callback.callSync(NitroModules::copySwiftValue<::NitroRouter::CaptureEvent>(param0));
+      return Result<void, margelo::nitro::nitrorouter::swift_bridge::ResultTag>::withValue();
+    } catch (...) {
+      return Result<void, margelo::nitro::nitrorouter::swift_bridge::ResultTag>::withError(std::current_exception());
+    }
+  }
+
+  Promise<void> callAsync_Callback_void___NitroRouter__CaptureEvent(const Callback_void___NitroRouter__CaptureEvent& callback, const void* NON_NULL param0) {
+    return callback.callAsync(NitroModules::copySwiftValue<::NitroRouter::CaptureEvent>(param0));
+  }
+
+  void callAndForget_Callback_void___NitroRouter__CaptureEvent(const Callback_void___NitroRouter__CaptureEvent& callback, const void* NON_NULL param0) {
+    callback.callAndForget(NitroModules::copySwiftValue<::NitroRouter::CaptureEvent>(param0));
+  }
+
+  Callback_void___NitroRouter__CaptureEvent create_Callback_void___NitroRouter__CaptureEvent(std::function<Result<void, margelo::nitro::nitrorouter::swift_bridge::ResultTag>(const void* NON_NULL param0)> closure) {
+    return Callback_void___NitroRouter__CaptureEvent::make([closure = std::move(closure)](const ::NitroRouter::CaptureEvent& param0) -> void {
+      auto __result = borrowSwiftValue(param0, [&](const void* param0) {
+        return closure(param0);
+      });
+      if (__result.hasError()) [[unlikely]] {
+        std::rethrow_exception(__result.error());
+      }
+    });
   }
 
   std__shared_ptr_margelo__nitro__nitrorouter__HybridSearchIndexSpec_ create_std__shared_ptr_margelo__nitro__nitrorouter__HybridSearchIndexSpec_(void* NON_NULL pointer) {

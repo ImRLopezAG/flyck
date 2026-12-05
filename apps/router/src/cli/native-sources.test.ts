@@ -139,4 +139,31 @@ describe("router native sources", () => {
     expect(on).toContain("FLAG_SECURE) == 0");
     expect(on.indexOf("FLAG_SECURE) == 0")).toBeLessThan(on.indexOf("owned.add(window)"));
   });
+
+  it("keeps the lock's and a screen's reasons for the Android shield apart", () => {
+    const source = read(join(kotlinDir, "Biometrics.kt"));
+    const shield = source.slice(
+      source.indexOf("internal object PrivacyShield"),
+      source.indexOf("internal object LockCover"),
+    );
+    // A screen's request never writes the lock's flag, and the flag is on when either asks.
+    expect(shield).toContain("fun setScreen(");
+    expect(shield.slice(shield.indexOf("fun setScreen("), shield.indexOf("private fun refresh"))).not.toContain(
+      "lockEnabled =",
+    );
+    expect(shield).toMatch(/lockEnabled \|\|\s+screenBlocksCapture/);
+    // The recents snapshot is turned back on only when this shield turned it off, and never under the lock.
+    expect(shield).toContain("recentsHidden");
+    expect(shield).toContain("!lockEnabled");
+  });
+
+  it("removes only the iOS covers a screen put up when the scene is active again", () => {
+    const source = read(join(root, "ios/Biometrics.swift"));
+    const shield = source.slice(source.indexOf("final class PrivacyShield"), source.indexOf("final class LockCover"));
+    const uncover = shield.slice(shield.indexOf("func uncoverScreen"), shield.indexOf("func release()"));
+    expect(uncover).toContain("!entry.byLock");
+    // The lock's cover stays until JavaScript releases it.
+    expect(shield.slice(shield.indexOf("func release()"))).toContain("removeLockCovers");
+    expect(read(join(root, "ios/NitroRouterSceneDelegate.swift"))).toContain("uncoverScreen(scene)");
+  });
 });

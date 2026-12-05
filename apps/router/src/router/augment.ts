@@ -271,6 +271,15 @@ declare module "@tanstack/router-core" {
      */
     a11y?: A11yOptions;
     // accessibility — end
+    // screen-security — begin
+    /**
+     * Keeps this route's screen out of screenshots, screen recordings and the app switcher:
+     * `true` does all three. `{ screenshots: false, switcher: 'blur' }` picks them one by one,
+     * where `screenshots: false` blocks capture. A child's option replaces its parent's, and
+     * `__root` sets the default for every screen.
+     */
+    secure?: import("../screen/options").SecureOption;
+    // screen-security — end
     // keyboard — begin
     /**
      * How the keyboard behaves on this route's screen: hidden on navigation (the default) and on
