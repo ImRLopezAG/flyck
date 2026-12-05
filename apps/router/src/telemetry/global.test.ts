@@ -29,3 +29,25 @@ describe("global telemetry errors", () => {
     ]);
   });
 });
+
+it("observes native-dispatched errors through Nitro without replacing native reporting", async () => {
+  const { observeNativeErrors } = await import("./nativeErrors");
+  let notify!: (source: string, message: string) => void;
+  const remove = vi.fn();
+  const stop = observeNativeErrors(
+    (error, source) => {
+      expect(source).toBe("native.timer");
+      expect((error as Error).message).toBe("timer failed");
+    },
+    {
+      addGlobalErrorObserver(callback) {
+        notify = callback;
+        return 7;
+      },
+      removeGlobalErrorObserver: remove,
+    },
+  );
+  notify("3", "timer failed");
+  stop();
+  expect(remove).toHaveBeenCalledWith(7);
+});
