@@ -1,4 +1,5 @@
 import type { BiometricOutcome } from "../specs/AuthNative.nitro";
+import { setSecureItemsBackend } from "./native";
 import { setBiometricsBackend, type BiometricResult, type BiometricStatus } from "./biometrics";
 
 export interface MockBiometricsOptions {
@@ -21,14 +22,16 @@ export interface MockBiometrics {
   readonly shield: { readonly enabled: boolean; readonly releases: number };
   /** The protected items, as stored. */
   readonly items: ReadonlyMap<string, string>;
+  /** The `secureStore` items stored without biometrics. */
+  readonly secureItems: ReadonlyMap<string, string>;
   /** Restores the native module. */
   restore(): void;
 }
 
 /**
  * Replaces Face ID, Touch ID and BiometricPrompt with scripted results, for Node and harness
- * tests: `biometrics.authenticate`, `secureStore` items stored with `requireBiometric`, and the
- * biometric lock all go through it.
+ * tests: `biometrics.authenticate`, every `secureStore` item, with or without `requireBiometric`,
+ * and the biometric lock all go through it.
  *
  * On device, the real prompts are driven from the iOS Simulator's Features › Face ID menu
  * (Enrolled, then Matching Face or Non-matching Face) and from the Android emulator's Extended
@@ -39,6 +42,7 @@ export function mockBiometrics(options: MockBiometricsOptions = {}): MockBiometr
   const queue: BiometricResult[] = [];
   const prompts: string[] = [];
   const items = new Map<string, string>();
+  const secureItems = new Map<string, string>();
   const invalidated = new Set<string>();
   const shield = { enabled: false, releases: 0 };
   const status: BiometricStatus = { available: true, enrolled: true, type: "faceId", ...options.status };
@@ -71,6 +75,11 @@ export function mockBiometrics(options: MockBiometricsOptions = {}): MockBiometr
       shield.releases += 1;
     },
   });
+  setSecureItemsBackend({
+    get: async (key) => secureItems.get(key),
+    set: async (key, value) => void secureItems.set(key, value),
+    delete: async (key) => void secureItems.delete(key),
+  });
   return {
     next: (...results) => void queue.push(...results),
     respond: (result) => void (fallback = result),
@@ -81,6 +90,10 @@ export function mockBiometrics(options: MockBiometricsOptions = {}): MockBiometr
     },
     shield,
     items,
-    restore: () => setBiometricsBackend(undefined),
+    secureItems,
+    restore: () => {
+      setBiometricsBackend(undefined);
+      setSecureItemsBackend(undefined);
+    },
   };
 }

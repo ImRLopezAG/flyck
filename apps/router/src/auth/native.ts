@@ -15,6 +15,36 @@ function native(): AuthNative {
   return module;
 }
 
+/** The unprotected secure item calls, which `mockBiometrics` replaces in tests. */
+export interface SecureItemsBackend {
+  get(key: string): Promise<string | undefined>;
+  set(key: string, value: string): Promise<void>;
+  delete(key: string): Promise<void>;
+}
+
+let itemsOverride: SecureItemsBackend | undefined;
+
+/** Replaces the unprotected secure items, or restores the native ones with undefined. For tests. */
+export function setSecureItemsBackend(backend: SecureItemsBackend | undefined) {
+  itemsOverride = backend;
+}
+
+function items(): SecureItemsBackend {
+  if (itemsOverride !== undefined) return itemsOverride;
+  const module = native();
+  return {
+    get: (key) => module.secureGet(key),
+    set: (key, value) => module.secureSet(key, value),
+    delete: (key) => module.secureDelete(key),
+  };
+}
+
+// The native delete removes the plain and the protected item; a test double keeps them apart.
+async function removeBoth(key: string): Promise<void> {
+  await items().delete(key);
+  await biometricsBackend().deleteProtected(key);
+}
+
 /** Options for one secure item. */
 export interface SecureStoreOptions {
   /**
@@ -42,7 +72,7 @@ export interface SecureGetOptions {
  */
 export const secureStore = {
   async get(key: string, options?: SecureGetOptions): Promise<string | undefined> {
-    if (options?.prompt === undefined) return native().secureGet(key);
+    if (options?.prompt === undefined) return items().get(key);
     const read = await biometricsBackend().getProtected(key, options.prompt);
     switch (read.outcome) {
       case "success":
@@ -55,14 +85,20 @@ export const secureStore = {
         throw new BiometricError(read.outcome);
     }
   },
-  set(key: string, value: string, options?: SecureStoreOptions): Promise<void> {
+  /**
+   * Stores `value`. A key holds one copy: storing it with a different protection deletes the
+   * other copy first, so a key moved behind biometrics never stays readable without them.
+   */
+  async set(key: string, value: string, options?: SecureStoreOptions): Promise<void> {
+    await removeBoth(key);
     if (options?.requireBiometric === true) {
       return biometricsBackend().setProtected(key, value, options.allowDeviceCredential === true);
     }
-    return native().secureSet(key, value);
+    return items().set(key, value);
   },
+  /** Deletes the key, protected or not. */
   delete(key: string): Promise<void> {
-    return native().secureDelete(key);
+    return removeBoth(key);
   },
 };
 
