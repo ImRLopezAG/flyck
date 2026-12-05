@@ -5,12 +5,12 @@ import { readFile } from "node:fs/promises";
 import { createRequire } from "node:module";
 import { dirname, extname, join, resolve } from "node:path";
 import type { Plugin } from "rolldown";
-import { classNamePlugin, sharedStyles, type PluginContext } from "../core/plugin";
+import { classNamePlugin, sharedStyles, type PluginContext, type SharedPluginOptions } from "../core/plugin";
 import { PRESET } from "./preset";
 
 export type { PluginContext };
 
-export interface TailwindPluginOptions {
+export interface TailwindPluginOptions extends SharedPluginOptions {
   /** The app's Tailwind entry stylesheet. Defaults to `src/global.css`. */
   css?: string;
   /** Components besides names containing "Text" that take Text props such as `text-lg`. */
@@ -54,7 +54,7 @@ export default function tailwindPlugin(context: PluginContext, options: Tailwind
   const setup = async () => {
     const css = existsSync(cssFile) ? await readFile(cssFile, "utf8") : FALLBACK_CSS;
     dependencies.clear();
-    compiler = await compile(`${css}\n${PRESET}\n`, {
+    compiler = await compile(`${css}\n${PRESET}\n${options.preamble ?? ""}\n`, {
       base: dirname(cssFile),
       from: cssFile,
       onDependency: (path) => dependencies.add(path),

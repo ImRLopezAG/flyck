@@ -22,6 +22,9 @@ import { createNativeNavigationState } from "../restore/native";
 import { setNavigationStateStore } from "../restore/snapshot";
 import { createNativeThemeHost } from "../theme/native";
 import { registerTheme } from "../theme/useTheme";
+// styling — begin
+import { connectThemeStyles } from "../theme/styles";
+// styling — end
 import { setWindowOpener } from "../window/openWindow";
 import { Root } from "./Root";
 // flags — begin
@@ -67,6 +70,10 @@ createNativeNetwork();
 // offline — end
 // Before the router, so route option functions and the first screens get the stored colour scheme.
 if (theme !== undefined) registerTheme(theme, platform ?? Platform.OS, createNativeThemeHost());
+// styling — begin
+// Theme colours reach Tailwind and StyleX classes as root variables.
+if (theme !== undefined) connectThemeStyles();
+// styling — end
 // i18n — begin
 // Before the router, so the OS per-app language's catalog starts loading; the splash waits for it.
 if (i18n !== undefined) registerI18n(i18n, createNativeLocaleHost());

@@ -12,6 +12,9 @@ import { currentAuth, observeAuth } from "../auth/session";
 // accessibility — begin
 import { auditIssues, subscribeAudit } from "../a11y/audit";
 // accessibility — end
+// styling — begin
+import { styledViews, watchStyles } from "./styles";
+// styling — end
 import type { AppMessage, DevtoolsCommand } from "./protocol";
 import { parseCommand } from "./protocol";
 import { recordTimeline } from "./timeline";
@@ -72,6 +75,9 @@ export function connectDevtools(options: DevtoolsClientOptions): DevtoolsClient 
     // accessibility — begin
     snapshot.a11y = auditIssues();
     // accessibility — end
+    // styling — begin
+    snapshot.styles = styledViews();
+    // styling — end
     const router = options.router;
     if (router === undefined) return snapshot;
     const matches = router.state.matches.map((match) => ({
@@ -124,6 +130,16 @@ export function connectDevtools(options: DevtoolsClientOptions): DevtoolsClient 
   // accessibility — begin
   const stopAudit = subscribeAudit(publish);
   // accessibility — end
+  // styling — begin
+  // Styled views report on every render; one snapshot carries a burst of them.
+  let stylesTimer: ReturnType<typeof setTimeout> | undefined;
+  const stopStyles = watchStyles(() => {
+    stylesTimer ??= setTimeout(() => {
+      stylesTimer = undefined;
+      publish();
+    }, 100);
+  });
+  // styling — end
   // auth — begin
   const stopAuth = observeAuth(publish);
   // auth — end
@@ -150,6 +166,10 @@ export function connectDevtools(options: DevtoolsClientOptions): DevtoolsClient 
       // accessibility — begin
       stopAudit();
       // accessibility — end
+      // styling — begin
+      clearTimeout(stylesTimer);
+      stopStyles();
+      // styling — end
       // auth — begin
       stopAuth();
       // auth — end

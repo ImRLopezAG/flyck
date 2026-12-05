@@ -55,6 +55,11 @@ const changes = createConditionSource(0);
 /** Replaces condition sources, such as the colour scheme with an app theme's. Styled views re-subscribe. */
 export function setConditionSources(next: Partial<ConditionSources>) {
   Object.assign(sources, next);
+  bumpSourceGeneration();
+}
+
+/** Re-renders views with runtime conditions, as after a source or a root variable changes. */
+export function bumpSourceGeneration() {
   changes.set(changes.get() + 1);
 }
 

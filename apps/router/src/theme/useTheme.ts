@@ -9,6 +9,7 @@ import type {
   ThemeDefinition,
   ThemeTokens,
 } from "./defineTheme";
+import { THEME_FALLBACK_COLORS } from "./preamble";
 
 /** What the theme needs from the platform; nitro-router's native module and Nitro UI's Appearance in apps. */
 export interface ThemeHost {
@@ -40,24 +41,7 @@ const DYNAMIC_ROLES: ThemeColors<string> = {
 };
 
 /** What system colour names resolve to without the native module, in iOS's default palette. */
-const FALLBACK_COLORS: Record<ColorScheme, ThemeColors<string>> = {
-  light: {
-    primary: "#007aff",
-    background: "#ffffff",
-    card: "#f2f2f7",
-    text: "#000000",
-    border: "#c6c6c8",
-    notification: "#ff3b30",
-  },
-  dark: {
-    primary: "#0a84ff",
-    background: "#000000",
-    card: "#1c1c1e",
-    text: "#ffffff",
-    border: "#38383a",
-    notification: "#ff453a",
-  },
-};
+const FALLBACK_COLORS = THEME_FALLBACK_COLORS;
 
 let warnedMissing = false;
 

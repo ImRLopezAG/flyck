@@ -30,6 +30,10 @@ export interface DevtoolsSnapshot {
   /** Missing labels and tap targets under 44 points among the controls mounted now. */
   a11y?: import("../a11y/audit").AccessibilityIssue[];
   // accessibility — end
+  // styling — begin
+  /** Mounted views styled with Tailwind or StyleX, with the layout and style they resolve to. */
+  styles?: import("./styles").StyledViewSnapshot[];
+  // styling — end
 }
 
 /** A route match as the Matches panel shows it. */

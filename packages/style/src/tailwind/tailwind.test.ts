@@ -20,9 +20,13 @@ async function app() {
   return root;
 }
 
-async function build(root: string, platform: "ios" | "android") {
+async function build(
+  root: string,
+  platform: "ios" | "android",
+  options: { preamble?: string; mode?: "development" | "production" } = {},
+) {
   const warnings: string[] = [];
-  const plugins = tailwindPlugin({ root, platform });
+  const plugins = tailwindPlugin({ root, platform, mode: options.mode }, { preamble: options.preamble });
   const bundle = await rolldown({
     input: join(root, "src/App.tsx"),
     plugins,
@@ -138,5 +142,36 @@ describe("Tailwind front end", () => {
       kind: "static",
       native: { layout: { padding: 16 }, style: { cornerRadius: 14, background: 0x4f46e5ff } },
     });
+  });
+
+  test("a preamble's @theme colour becomes a class that follows the colour scheme", async () => {
+    const root = await app();
+    const file = join(root, "src/App.tsx");
+    await writeFile(
+      file,
+      `${await readFile(file, "utf8")}\nexport const Themed = () => <View className="bg-tone" />;\n`,
+    );
+    const preamble = `@theme { --color-tone: #111111; }
+@media (prefers-color-scheme: dark) { :root { --color-tone: #eeeeee; } }`;
+    await build(root, "ios", { preamble });
+    const { sheet } = sharedStyles({ root, platform: "ios" }, "tailwind");
+    const compiled = compileClassName(sheet, "bg-tone");
+    if (compiled.kind !== "dynamic") throw new Error("expected a scheme dependency");
+    expect(compiled.descriptor.deps.conditions).toContainEqual({ kind: "scheme", value: "dark" });
+    const resolve = (dark: boolean) =>
+      resolveStyle({
+        layers: compiled.descriptor.layers,
+        table: sheet.table,
+        active: (condition) => condition.kind === "scheme" && condition.value === (dark ? "dark" : "light"),
+      }).native.style;
+    expect(resolve(false)).toEqual({ background: 0x111111ff });
+    expect(resolve(true)).toEqual({ background: 0xeeeeeeff });
+  });
+
+  test("development builds render constant classes through the runtime with their class list, for inspection", async () => {
+    const dev = await build(await app(), "ios", { mode: "development" });
+    expect(dev.code).toContain('__l:"card-padrounded-cardbg-brand"');
+    const release = await build(await app(), "ios", { mode: "production" });
+    expect(release.code).not.toContain("__l:");
   });
 });
