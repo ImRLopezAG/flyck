@@ -1,0 +1,35 @@
+{
+  "name": "Settings",
+  "modules": ["Modules/*"],
+  "bundler": {
+    "plugins": [
+      [
+        "nitro-router/plugin",
+        {
+          "linking": {
+            "schemes": ["nrsettings"]
+          }
+        }
+      ],
+      [
+        "nitro-router/plugin/permissions",
+        {
+          "notifications": true
+        }
+      ],
+      [
+        "nitro-router/plugin/i18n",
+        {
+          "locales": ["en", "es"]
+        }
+      ],
+      [
+        "nitro-router/plugin/tailwind",
+        {
+          "css": "src/global.css"
+        }
+      ],
+      "nitro-router/plugin/stylex"
+    ]
+  }
+}
