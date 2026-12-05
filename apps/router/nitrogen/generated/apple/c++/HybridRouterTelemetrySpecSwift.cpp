@@ -20,6 +20,13 @@ namespace margelo::nitro::nitrorouter {
 
   // Methods
 
+  void HybridRouterTelemetrySpecSwift::setConsent(bool consent) {
+    auto __result = _swiftPart.setConsent(consent);
+    if (__result.hasError()) [[unlikely]] {
+      std::rethrow_exception(__result.error());
+    }
+  }
+
   void HybridRouterTelemetrySpecSwift::firstDraw(const Callback<void(double, double)>& callback) {
     auto __result = ([&](const void* callback) {
       return _swiftPart.firstDraw(callback);
@@ -64,6 +71,7 @@ namespace margelo::nitro::nitrorouter {
 
   const std::shared_ptr<const HybridClass>& HybridRouterTelemetrySpecSwift::Class::get() {
     static const auto hybridClass = HybridClass::create<Class>([](HybridClass& clazz) {
+      clazz.registerHybridMethod("setConsent", &HybridRouterTelemetrySpecSwift::setConsent);
       clazz.registerHybridMethod("firstDraw", &HybridRouterTelemetrySpecSwift::firstDraw);
       clazz.registerHybridMethod("captureEnvelope", &HybridRouterTelemetrySpecSwift::captureEnvelope);
       clazz.registerHybridMethod("addBreadcrumb", &HybridRouterTelemetrySpecSwift::addBreadcrumb);

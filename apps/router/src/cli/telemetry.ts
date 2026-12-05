@@ -166,7 +166,7 @@ export function planTelemetry(root: string) {
   const existing = existsSync(privacy) ? (parsePlist(readFileSync(privacy, "utf8")) as Record<string, PlistValue>) : {};
   outputs.push({ path: privacy, text: writePlist(telemetryPrivacy(existing, options)) });
   notes.push(
-    "Android Data safety checklist: declare crash logs, diagnostics and performance data for Sentry; app interactions for PostHog; user IDs when identify() is used. Review custom event properties, retention, deletion, encryption in transit and vendor sharing in Play Console. Verify the iOS privacy manifest is included in the app target. Native crash collection starts before JS consent; obtain consent before enabling the native plugin in the shipped build.",
+    "Android Data safety checklist: declare crash logs, diagnostics and performance data for Sentry; app interactions for PostHog; user IDs when identify() is used. Review custom event properties, retention, deletion, encryption in transit and vendor sharing in Play Console. Verify the iOS privacy manifest is included in the app target. Native crash collection stays off until consent is granted and uses the persisted choice on later launches.",
   );
   return { outputs, notes };
 }

@@ -18,6 +18,8 @@ class HybridRouterTelemetry : HybridRouterTelemetrySpec() {
   private var networkCallback: ConnectivityManager.NetworkCallback? = null
   private var manager: ConnectivityManager? = null
 
+  override fun setConsent(consent: Boolean) { TelemetrySentry.setConsent(AndroidHost.context.applicationContext, consent) }
+
   override fun captureEnvelope(envelope: String) { TelemetrySentry.capture(envelope) }
   override fun addBreadcrumb(breadcrumb: String) { TelemetrySentry.breadcrumb(breadcrumb) }
 

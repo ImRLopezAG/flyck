@@ -6,10 +6,10 @@
 ///
 
 #include <NitroRouter/private/JHybridRouterTelemetrySpec.hpp>
-#include <NitroRouter/private/JCallback_void_double_double.hpp>
-#include <NitroModules/JNIConverter+Callback.hpp>
 #include <NitroModules/JNIConverter+Primitives.hpp>
 #include <NitroModules/JSIConverter+JNIPrimitives.hpp>
+#include <NitroRouter/private/JCallback_void_double_double.hpp>
+#include <NitroModules/JNIConverter+Callback.hpp>
 #include <NitroModules/JNIConverter+String.hpp>
 #include <NitroModules/JSIConverter+JString.hpp>
 #include <NitroRouter/private/JCallback_void_bool.hpp>
@@ -28,6 +28,7 @@ namespace margelo::nitro::nitrorouter {
 
   const std::shared_ptr<const HybridClass>& JHybridRouterTelemetrySpec::Class::get() {
     static const auto hybridClass = HybridClass::create<Class>([](HybridClass& clazz) {
+      clazz.registerHybridMethod("setConsent", &JHybridRouterTelemetrySpec::setConsent);
       clazz.registerHybridMethod("firstDraw", &JHybridRouterTelemetrySpec::firstDraw);
       clazz.registerHybridMethod("captureEnvelope", &JHybridRouterTelemetrySpec::captureEnvelope);
       clazz.registerHybridMethod("addBreadcrumb", &JHybridRouterTelemetrySpec::addBreadcrumb);
@@ -74,6 +75,10 @@ namespace margelo::nitro::nitrorouter {
 
 
   // Methods
+  void JHybridRouterTelemetrySpec::setConsent(jboolean consent) {
+    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<void(jboolean /* consent */)>("setConsent");
+    __method(_javaPart, CxxPart::getClass(), consent);
+  }
   void JHybridRouterTelemetrySpec::firstDraw(const jni::local_ref<JCallback<margelo::nitro::nitrorouter::JCallback_void_double_double::JavaPart>>& callback) {
     static const auto __method = CxxPart::getClass()->getNonvirtualMethod<void(jni::alias_ref<JCallback<margelo::nitro::nitrorouter::JCallback_void_double_double::JavaPart>> /* callback */)>("firstDraw");
     __method(_javaPart, CxxPart::getClass(), callback);

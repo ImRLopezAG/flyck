@@ -16,7 +16,7 @@ vi.mock("nitro-mmkv", () => ({
     }
   },
 }));
-vi.mock("../telemetry/native", () => ({ createTelemetryNative: () => ({ firstDraw: () => {} }) }));
+vi.mock("../telemetry/native", () => ({ createTelemetryNative: () => undefined }));
 
 const settle = (ms = 15) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 

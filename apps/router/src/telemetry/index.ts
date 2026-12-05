@@ -42,10 +42,11 @@ installInstrumentation((router, slot) => {
   if (slot === undefined) config = own && "adapters" in own ? own : undefined;
   if (config === undefined) return undefined;
   if (client === undefined) {
-    client = createTelemetry(config, new MMKV({ id: "nitro-router.telemetry" }));
+    native = createTelemetryNative();
+    client = createTelemetry(config, new MMKV({ id: "nitro-router.telemetry" }), native?.setConsent);
+    native?.observeConnectivity((online) => client?.setOnline(online));
     observeGlobalErrors((error, source) => client?.captureError(error, { source }));
     observeNativeErrors((error, source) => client?.captureError(error, { source }), NitroModules);
-    native = createTelemetryNative((online) => client?.setOnline(online));
     // auth — begin
     if (identity !== undefined) client.identify(identity);
     // auth — end
