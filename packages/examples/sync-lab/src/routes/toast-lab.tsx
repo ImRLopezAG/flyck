@@ -23,6 +23,13 @@ export const Route = createFileRoute("/toast-lab")({
           onPress={() => (toast({ title: "Saved", description: "Top overlay" }), setCount(count + 1))}
         />
         <Button
+          label="Sheet, then a toast"
+          onPress={() => {
+            void router.navigate({ to: "/a/share" });
+            setTimeout(() => toast({ title: "Above the sheet" }), 1000);
+          }}
+        />
+        <Button
           label="Centre toast"
           onPress={() => toast({ title: "Centred", description: "Middle of the screen", position: "center" })}
         />
