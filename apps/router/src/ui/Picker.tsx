@@ -1,5 +1,8 @@
 import type { SharedViewProps } from "nitro-ui-renderer";
 import type { ReactNode } from "react";
+// accessibility — begin
+import { useAuditedControl } from "../a11y/audit";
+// accessibility — end
 import { NativePicker, useControlTint } from "./base/controls";
 import { platformProps } from "./Button";
 import { SegmentedControl } from "./SegmentedControl";
@@ -28,6 +31,10 @@ export type PickerProps = Omit<SharedViewProps, "children"> &
 export function Picker(props: PickerProps): ReactNode {
   const { options, selectedIndex, onChange, title, disabled, variant, ...view } = platformProps(props);
   const tintColor = useControlTint();
+  // accessibility — begin
+  // A segmented picker reads its segments' own titles.
+  useAuditedControl("Picker", variant === "segmented" ? "segments" : title, (view as { layout?: object }).layout);
+  // accessibility — end
   if (variant === "segmented") {
     return (
       <SegmentedControl

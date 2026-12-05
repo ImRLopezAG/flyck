@@ -13,3 +13,8 @@ export { HostingProbe, type HostingProbeProps } from "./ui/base/HostingProbe";
 export type { HostingTimings } from "./specs/HostingProbe.nitro";
 export { registerTheme, getTheme } from "./theme/useTheme";
 export { createNativeThemeHost } from "./theme/native";
+// accessibility — begin
+export { configureAccessibility, getAccessibility, accessibilityHost } from "./a11y/state";
+export { auditIssues, resetAudit } from "./a11y/audit";
+export { renderedFontSize } from "./a11y/fontScale";
+// accessibility — end

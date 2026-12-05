@@ -9,6 +9,9 @@ import { snapshotOf } from "./model";
 // auth — begin
 import { currentAuth, observeAuth } from "../auth/session";
 // auth — end
+// accessibility — begin
+import { auditIssues, subscribeAudit } from "../a11y/audit";
+// accessibility — end
 import type { AppMessage, DevtoolsCommand } from "./protocol";
 import { parseCommand } from "./protocol";
 import { recordTimeline } from "./timeline";
@@ -66,6 +69,9 @@ export function connectDevtools(options: DevtoolsClientOptions): DevtoolsClient 
     const auth = currentAuth();
     const snapshot = { ...snapshotOf(windowId, tree, layout, actual), ...(auth === undefined ? {} : { auth }) };
     // auth — end
+    // accessibility — begin
+    snapshot.a11y = auditIssues();
+    // accessibility — end
     const router = options.router;
     if (router === undefined) return snapshot;
     const matches = router.state.matches.map((match) => ({
@@ -115,6 +121,9 @@ export function connectDevtools(options: DevtoolsClientOptions): DevtoolsClient 
   // telemetry-adapters — begin
   const stopTelemetry = observeTelemetry((event) => send({ type: "telemetry", windowId, event }));
   // telemetry-adapters — end
+  // accessibility — begin
+  const stopAudit = subscribeAudit(publish);
+  // accessibility — end
   // auth — begin
   const stopAuth = observeAuth(publish);
   // auth — end
@@ -138,6 +147,9 @@ export function connectDevtools(options: DevtoolsClientOptions): DevtoolsClient 
       // telemetry-adapters — begin
       stopTelemetry();
       // telemetry-adapters — end
+      // accessibility — begin
+      stopAudit();
+      // accessibility — end
       // auth — begin
       stopAuth();
       // auth — end

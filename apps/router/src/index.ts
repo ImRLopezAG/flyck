@@ -32,6 +32,9 @@ export type {
   SearchTranslate,
 } from "./native/headerSearch";
 // sheet-search — end
+// accessibility — begin
+export { useAccessibility, useScaledFontSize, type A11yOptions, type AccessibilityState } from "./a11y";
+// accessibility — end
 export { useBlocker, useFocusEffect, useIsFocused, usePreventRemove } from "./native/screenEvents";
 export type { BlockerArgs } from "./native/screenEvents";
 export { Link } from "./router/Link";
