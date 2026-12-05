@@ -1,6 +1,6 @@
 import { createFileRoute } from "nitro-router";
 import { Gauge } from "nitro-router/ui/ios";
-import { Text } from "nitro-ui-renderer";
+import { Text } from "../components/Text";
 import { useEffect, useState } from "react";
 import { Screen } from "../components/Screen";
 

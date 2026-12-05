@@ -35,7 +35,7 @@ export function PlayerBar({
         paddingRight: insets.right + 16,
       }}
     >
-      <Text layout={{ flex: 1 }} numberOfLines={1}>
+      <Text layout={{ flex: 1 }} numberOfLines={1} color={colors.text}>
         {children}
       </Text>
       {action === undefined ? null : (

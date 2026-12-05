@@ -11,9 +11,7 @@ export const Route = createFileRoute("/_authed/_tabs/notes/")({
     // A large title that collapses as the list scrolls, on iOS. Android keeps its standard top bar.
     headerLargeTitle: true,
     // A native bar button that opens the compose modal.
-    headerRightItems: [
-      { icon: "square.and.pencil", title: "New note", android: { icon: "ic_add" }, to: "/notes/new" },
-    ],
+    headerRightItems: [{ icon: "square.and.pencil", title: "New note", android: { icon: "ic_add" }, to: "/notes/new" }],
   },
   component: function Notes() {
     const { data: notes } = useSuspenseQuery(notesQuery);

@@ -11,7 +11,7 @@ import {
   TextField,
   VStack,
 } from "nitro-router/ui";
-import { Text } from "nitro-ui-renderer";
+import { Text } from "../../../../components/Text";
 import { useState } from "react";
 import { Screen } from "../../../../components/Screen";
 

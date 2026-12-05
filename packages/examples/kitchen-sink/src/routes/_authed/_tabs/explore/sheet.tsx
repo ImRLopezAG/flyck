@@ -1,6 +1,6 @@
 import { createFileRoute, useRouter, useSheet } from "nitro-router";
 import { Button, HStack, VStack } from "nitro-router/ui";
-import { Text } from "nitro-ui-renderer";
+import { Text } from "../../../../components/Text";
 import { Screen } from "../../../../components/Screen";
 
 // A route presented as a sheet. Its detent can be read and set from inside.

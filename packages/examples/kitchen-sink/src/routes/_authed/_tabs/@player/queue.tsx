@@ -1,7 +1,7 @@
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute, useRouter } from "nitro-router";
 import { Button } from "nitro-router/ui";
-import { Text } from "nitro-ui-renderer";
+import { Text } from "../../../../components/Text";
 import { PlayerBar } from "../../../../PlayerBar";
 import { queueQuery } from "../../../../queryClient";
 

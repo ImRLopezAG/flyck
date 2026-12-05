@@ -1,6 +1,6 @@
 import { useNavigate } from "nitro-router";
 import { Button } from "nitro-router/ui";
-import { Text } from "nitro-ui-renderer";
+import { Text } from "../../../../components/Text";
 import { PlayerBar } from "../../../../PlayerBar";
 
 // The player slot before anything has played, as on a cold start.
