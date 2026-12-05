@@ -3109,6 +3109,40 @@ The U3 gate must pass before U4 starts. Each unit is tested before the next star
 
 These are review items left for the author. They do not block implementation of the units they do not touch.
 
+### From 2026-12-05 waves B and C (U62, U63, U65, U67–U69, U75–U78, U81, U82; U40, U41, U44, U45, U47, U48, U72, U73, U80)
+
+- **Revoking telemetry consent: drop or keep queued JS events** — R152, AE20 and U46 (decision for the user)
+
+  Events queued while consent is false are sent once it becomes true, which is AE20. After a revoke the JS queue keeps its events and sends them on the next grant, as `consent.test.ts` expects. Native Sentry reports are already deleted on revoke. The contract does not say what a revoke does to queued JS events.
+
+- **Simulator signing and a Play test track** — R135, R139 and U72 (decision for the user)
+
+  Unsigned simulator builds cannot get an iOS push token or use the Keychain (`secureStore`, `-34018`). Android purchases need a Play test track. Until then these are n/a on device, and iOS StoreKit checks need an Xcode-launched run with `Purchases.storekit`.
+
+- **Gaps against the contract, deferred**
+  - R143: toast `blur` is a translucent fill, not a native material view. Nitro UI has no material view.
+  - R124: setup does not yet generate a localized app name or permission strings (`InfoPlist.strings`, `strings.xml`) from the catalogs.
+  - R251 and AE41: TalkBack focus moving to a pushed screen's header is unconfirmed (the emulator had no text-to-speech engine), and VoiceOver cannot run in the Simulator.
+
+- **Device results still open**
+  - Android `status-orientation` "useScreenOptions hides the bar" fails intermittently, only in full-suite harness runs.
+  - Devtools "Send test push" targets `simctl … booted` and `adb` without `-s`, which is ambiguous with several devices running.
+  - The devtools Telemetry and Accessibility panels were not checked on device, because port 8790 was held by another dev server.
+  - The iOS back swipe under Reduce Motion now uses UIKit's interactive pop. The edge gesture could not be driven on the simulator.
+  - iOS 27 adds a full-screen `_UIFloatingBarContainerView` ("Toolbar") accessibility node to every screen, as in stock apps. It is not ours, and it is left alone unless VoiceOver lands on it.
+  - Spotlight's own search UI cannot be driven by agent-device, and universal and App Links were not checked against a hosted domain.
+
+- **How waves B and C differ from the plan** (implementation notes)
+  - Hermes lacks `Intl.PluralRules` and `Intl.RelativeTimeFormat`. The i18n entry loads the `@formatjs` polyfills only when they are missing, with data for the configured locales only.
+  - Consumables need `purchases.deliver(transaction)`, which must credit idempotently by transaction id. A purchase is finished only after delivery resolves, and an undelivered one is offered again. `buy` of a consumable without `deliver` rejects.
+  - `requireEntitlement` opens the paywall whenever the store gives no fresh answer, even after an earlier grant. Locally known expired grants are dropped at their deadline.
+  - Notification actions go through the same URL policy as `openUrl` (`router.resolveIncomingUrl`), and the target's `beforeLoad` and middleware run before `onAction`. A refused action is dropped silently. One focused window owns each notification event.
+  - A user change resets flags to their defaults until the new user's fetch answers. Experiment variants are not pinned across users, and the cache records its owner.
+  - `navigate({ toast })` is typed on `router.navigate` only, not `useNavigate()`, because router-core's navigate options cannot be augmented.
+  - Android has no system search results list, so `spotlight.openResult(href)` is Android-only. Play has no running-app refund callback, so ownership refreshes every 30 s while observed and on foreground.
+  - Nitro UI patches added in these waves: `nitro-ui-dev` (flush saved dev bundles, reject empty ones), plus `nitro-ui-navigation` changes (sheets close with their stack, reduced-motion fades, the interactive pop) and the gesture fix (a throwing `@objc` action no longer crashes iOS).
+  - Type tests register on `nitro-router`. Registering on `@tanstack/router-core` together with the `toastRoot` registration collapsed every registered type.
+
 ### From 2026-12-04 wave A (U39, U43, U46, U50, U51, U53–U56)
 
 - **App backends must de-duplicate offline replays on `context.meta.offlineMutationId`** — R173, R184 and U53 (implementation note for the docs, U17)
