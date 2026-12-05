@@ -3,10 +3,14 @@ import { useNetwork } from "nitro-router/state";
 import { Text, useSafeAreaInsets, View } from "nitro-ui-renderer";
 import { useOutboxCounts } from "./outbox";
 
-/** Screen content starts below the native navigation bar, which overlaps it otherwise. */
+/**
+ * Screen content starts below the native navigation bar, which overlaps it otherwise. It grows
+ * from its content's height rather than from zero, so it also works inside a scroll view, which
+ * has no height for `flex: 1` to fill.
+ */
 export function Screen({ children }: { children: ReactNode }) {
   const insets = useSafeAreaInsets();
-  return <View layout={{ flex: 1, paddingTop: insets.top + 8, paddingHorizontal: 16, gap: 8 }}>{children}</View>;
+  return <View layout={{ flexGrow: 1, paddingTop: insets.top + 8, paddingHorizontal: 16, gap: 8 }}>{children}</View>;
 }
 
 /** "Offline" and the outbox size while anything waits; nothing while online with an empty outbox. */
