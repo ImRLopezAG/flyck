@@ -2,6 +2,7 @@ import type { AnyRoute } from "@tanstack/router-core";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { createRouter } from "../router/createRouter";
 import { createRootRoute, createRoute } from "../router/route";
+import { cancelHeaderSearchWrite } from "./headerSearch";
 import { mergeScreenOptions } from "./screenOptions";
 
 const settle = () => new Promise<void>((resolve) => setTimeout(resolve, 10));
@@ -76,6 +77,17 @@ describe("header search", () => {
     await settle();
     expect(tree.router.state.location.search).toEqual({ q: "egg" });
     expect(tree.router.history.length).toBe(length);
+  });
+
+  it("a screen that goes away before the debounce drops its pending write", async () => {
+    const tree = notesTree({ param: "q", debounceMs: 200 });
+    const options = await optionsAt(tree, "/notes?q=milk");
+    const navigate = vi.spyOn(tree.router, "navigate");
+    vi.useFakeTimers();
+    (options.onHeaderSearchTextChange as (text: string) => void)("egg");
+    cancelHeaderSearchWrite(tree.router.state.matches.at(-1)!.id);
+    vi.advanceTimersByTime(250);
+    expect(navigate).not.toHaveBeenCalled();
   });
 
   it("clearing the field drops the param", async () => {

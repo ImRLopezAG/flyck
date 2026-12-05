@@ -1,4 +1,5 @@
 import { instrumentationOf } from "../router/instrumentation";
+import { cancelHeaderSearchWrite } from "./headerSearch";
 import type { AnyRouteMatch } from "@tanstack/router-core";
 import * as navigationModule from "nitro-ui-navigation";
 import {
@@ -126,9 +127,15 @@ function EntryScreen({ depth, outlet }: { depth: number; outlet: string }) {
     dispatch,
     nativePreventRemove,
   });
-  // The screen's bar item handlers go with it.
+  // The screen's bar item handlers and unwritten search text go with it.
   const leafId = matches?.at(-1)?.id;
-  useEffect(() => () => releaseBarPresses(leafId), [leafId]);
+  useEffect(
+    () => () => {
+      releaseBarPresses(leafId);
+      cancelHeaderSearchWrite(leafId);
+    },
+    [leafId],
+  );
   const start = matches === undefined ? depth : entry?.modal === true ? modalDepth(router, matches, depth) : depth;
   // Memoized, so a navigator re-render after `useScreenOptions` does not render the route again.
   const content = useMemo(

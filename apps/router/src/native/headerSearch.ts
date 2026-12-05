@@ -50,6 +50,13 @@ const sourceTranslate: SearchTranslate = (message, values) =>
 /** Pending text writes per screen, keyed by its leaf match, so the latest keystroke wins. */
 const pendingWrites = new Map<string, { timer: ReturnType<typeof setTimeout>; text: string }>();
 
+/** Drops a screen's unwritten search text, so a screen that goes away does not navigate back to itself. */
+export function cancelHeaderSearchWrite(screenKey: string | undefined): void {
+  if (screenKey === undefined) return;
+  clearTimeout(pendingWrites.get(screenKey)?.timer);
+  pendingWrites.delete(screenKey);
+}
+
 /** Writes search params onto the screen's own location, replacing the history entry. */
 function writeSearch(router: AnyRouter, leaf: AnyRouteMatch, changes: Record<string, string | undefined>) {
   // The latest location's search, so a scope pick right after typing keeps the typed text.
