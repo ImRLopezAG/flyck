@@ -1,5 +1,6 @@
 import type { Plugin } from "rolldown";
 import { linkingPrefixes } from "../linking/linking";
+import type { AuthPluginOptions } from "./auth"; // followups
 
 /** The `linking` plugin option, as written in app.json. */
 export interface LinkingPluginOptions {
@@ -46,8 +47,11 @@ export function parseLinking(input: unknown): LinkingPluginOptions {
 export const LINKING = "virtual:nitro-router/linking";
 const RESOLVED = "\0nitro-router:linking";
 
-/** Serves the URL prefixes the plugin's `linking` option answers to nitro-router/entry. */
-export function linkingPlugin(linking: LinkingPluginOptions | undefined): Plugin {
+/**
+ * Serves the URL prefixes the plugin's `linking` option answers to nitro-router/entry, and the
+ * `auth` callback, which must never route.
+ */
+export function linkingPlugin(linking: LinkingPluginOptions | undefined, auth?: AuthPluginOptions): Plugin {
   return {
     name: "nitro-router:linking",
     resolveId(source) {
@@ -55,7 +59,10 @@ export function linkingPlugin(linking: LinkingPluginOptions | undefined): Plugin
     },
     load(id) {
       if (id !== RESOLVED) return null;
-      return `export const prefixes = ${JSON.stringify(linking === undefined ? [] : linkingPrefixes(linking))};`;
+      const prefixes = `export const prefixes = ${JSON.stringify(linking === undefined ? [] : linkingPrefixes(linking))};`;
+      // followups — begin
+      return `${prefixes}\nexport const authCallbacks = ${JSON.stringify(auth === undefined ? [] : [auth.callback])};`;
+      // followups — end
     },
   };
 }

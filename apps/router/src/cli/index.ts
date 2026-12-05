@@ -2,6 +2,7 @@
 import { relative } from "node:path";
 import { parseOptions } from "../plugin/options";
 import { doctorLinking } from "./linking";
+import { linkingWithAuth } from "../plugin/auth"; // followups
 // links — begin
 import { runLinks } from "./links";
 import { doctorShare } from "./share";
@@ -52,7 +53,8 @@ function main(argv: readonly string[]) {
     return 0;
   }
   if (command === "doctor") {
-    const problems = doctorLinking(root, pluginOptions(root).linking ?? {});
+    const options = pluginOptions(root);
+    const problems = doctorLinking(root, linkingWithAuth(options.linking, options.auth)); // followups
     // notifications — begin
     problems.push(...doctorNotifications(root));
     // notifications — end

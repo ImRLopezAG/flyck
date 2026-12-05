@@ -67,7 +67,7 @@ export default function nitroRouter(context: DevtoolsPluginContext, input?: unkn
     routeTreePlugin(context.root, options),
     splashPlugin(context.root, options.splash),
     themePlugin(context.root, context.platform),
-    linkingPlugin(options.linking),
+    linkingPlugin(options.linking, options.auth),
     queryPlugin(context.root),
     // tasks — begin
     tasksPlugin(context.root),

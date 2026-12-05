@@ -14,6 +14,16 @@ export function isUnderCallback(url: string, callback: string): boolean {
   return url.length === callback.length || /^[/?#]/.test(url.slice(callback.length));
 }
 
+// followups — begin
+/**
+ * Marks the plugin's `auth.callback` URLs as callbacks before the router starts, so one the
+ * system delivers on the cold start after a killed sign-in is dropped instead of routed.
+ */
+export function registerAuthCallbacks(callbacks: readonly string[]): void {
+  for (const callback of callbacks) known.add(callback);
+}
+// followups — end
+
 /** Waits for `callback`'s URL; returns a function that stops waiting. */
 export function awaitCallback(callback: string, resolve: (url: string) => void): () => void {
   known.add(callback);

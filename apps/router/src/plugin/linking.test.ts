@@ -24,7 +24,7 @@ describe("linkingPlugin", () => {
     const plugin = linkingPlugin({ schemes: ["myapp"], domains: ["example.com"] });
     const resolved = (plugin.resolveId as (source: string) => string | null)(LINKING)!;
     expect((plugin.load as (id: string) => string)(resolved)).toBe(
-      'export const prefixes = ["myapp://","https://example.com"];',
+      'export const prefixes = ["myapp://","https://example.com"];\nexport const authCallbacks = [];',
     );
   });
 });

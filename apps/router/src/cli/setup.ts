@@ -1,6 +1,7 @@
 import type { RouterPluginOptions } from "../plugin/options";
 import { planActivity } from "./activity";
 import { planLinking } from "./linking";
+import { linkingWithAuth } from "../plugin/auth"; // followups
 // links — begin
 import { planShare } from "./share";
 // links — end
@@ -21,7 +22,7 @@ import { applyNotifications } from "./notifications";
  * part reads what the one before wrote. Returns the files written and what is left to do by hand.
  */
 export function runSetup(root: string, options: RouterPluginOptions) {
-  const linking = planLinking(root, options.linking ?? {});
+  const linking = planLinking(root, linkingWithAuth(options.linking, options.auth)); // followups
   const written = applySplash(linking.outputs);
   const shortcuts = planShortcuts(root, options.shortcuts ?? []);
   written.push(...applySplash(shortcuts.outputs));
