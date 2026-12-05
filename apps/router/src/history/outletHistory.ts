@@ -277,6 +277,25 @@ export function createOutletTree(options: OutletTreeOptions): OutletTree {
     stack.push(entry);
   }
 
+  /**
+   * A replace into another outlet takes the screen it replaces off its stack, so back cannot
+   * return to it: a root stack screen, the tabs screen when the target is on the root stack, or
+   * the top of a tab when the target is in another tab. A tab's root stays.
+   */
+  function leaveReplaced(target: string) {
+    if (rootId !== undefined && !hostShown()) {
+      outlets[rootId]!.pop();
+      return;
+    }
+    if (rootId !== undefined && !tabIds.has(target)) {
+      const rootStack = outlets[rootId]!;
+      rootStack.splice(rootStack.findIndex((entry) => entry.host));
+      return;
+    }
+    const tab = outlets[focused]!;
+    if (tab.length > 1) tab.pop();
+  }
+
   /** Makes every stack and tab start over, with the primary navigator ending at `href`. */
   function resetTo(href: string, state: HistoryState) {
     const { outlet } = options.resolve(href);
@@ -354,6 +373,9 @@ export function createOutletTree(options: OutletTreeOptions): OutletTree {
         }
         if (view === undefined && options.resolve(href).outlet !== primary()) {
           dropPending(stackOf(primary()));
+          const target = options.resolve(href);
+          // A modal presents over the screens beneath it, so they stay.
+          if (target.modal !== true) leaveReplaced(target.outlet);
           pushPrimary(href, state);
           changed();
           return;
