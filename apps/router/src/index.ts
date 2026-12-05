@@ -22,6 +22,15 @@ export {
 export { useSelector } from "./router/useSelector";
 export { useScreenOptions } from "./native/screenOptions";
 export type { BarItemScreenOptions, HeaderBarItem, SystemBarScreenOptions } from "./native/screenOptions";
+// sheet-search — begin
+export { useSheet, type SheetControls, type SheetDetent, type SheetOptions } from "./native/sheet";
+export type {
+  HeaderSearchOptions,
+  HeaderSearchScope,
+  HeaderSearchScreenOptions,
+  SearchTranslate,
+} from "./native/headerSearch";
+// sheet-search — end
 export { useBlocker, useFocusEffect, useIsFocused, usePreventRemove } from "./native/screenEvents";
 export type { BlockerArgs } from "./native/screenEvents";
 export { Link } from "./router/Link";
