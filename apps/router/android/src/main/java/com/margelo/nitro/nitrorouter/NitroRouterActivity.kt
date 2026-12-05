@@ -44,6 +44,7 @@ open class NitroRouterActivity : NitroActivity() {
     // biometric — begin
     // A recreated activity keeps the app switcher blank while a session sits behind the lock.
     PrivacyShield.apply(window)
+    LockCover.reattach(this)
     // biometric — end
     // Recorded before the app starts, so the router's first load can start at it. A recreated
     // activity keeps its runtime and its launch intent, which was already handed over.

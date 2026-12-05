@@ -31,6 +31,8 @@ export interface BiometricsBackend {
   deleteProtected(key: string): Promise<void>;
   setPrivacyShield(enabled: boolean): void;
   releasePrivacyShield(): void;
+  showLockCover(title: string, action: string, dark: boolean, onUnlock: () => void): void;
+  hideLockCover(): void;
 }
 
 let native: AuthNative | undefined;
@@ -54,6 +56,8 @@ function nativeBackend(): BiometricsBackend {
     deleteProtected: (key) => module.secureDelete(key),
     setPrivacyShield: (enabled) => module.setPrivacyShield(enabled),
     releasePrivacyShield: () => module.releasePrivacyShield(),
+    showLockCover: (title, action, dark, onUnlock) => module.showLockCover(title, action, dark, onUnlock),
+    hideLockCover: () => module.hideLockCover(),
   };
 }
 

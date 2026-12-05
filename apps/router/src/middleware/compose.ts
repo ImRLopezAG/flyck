@@ -66,16 +66,15 @@ export function withMiddleware<T>(options: T): T {
     middleware?: readonly AnyMiddleware[];
     beforeLoad?: BeforeLoad;
   };
-  let middleware = declared;
+  const middleware = declared ?? [];
+  let last: AnyMiddleware[] = [];
   // permissions — begin
   // A route's `permissions` become the last middleware step, so a signed-out user is sent to
   // sign in before being asked for a permission, and both run before `beforeLoad`.
   const needed = (options as { permissions?: readonly PermissionName[] } | undefined)?.permissions;
   if (needed !== undefined && needed.length > 0) {
     const required = needed;
-    const own = middleware ?? [];
-    middleware = [
-      ...own,
+    last = [
       {
         "~types": undefined as never,
         dependencies: [],
@@ -94,7 +93,7 @@ export function withMiddleware<T>(options: T): T {
   }
   // permissions — end
   // flags — begin
-  if ((middleware === undefined || middleware.length === 0) && gate === undefined && askBiometric === undefined) {
+  if (middleware.length === 0 && last.length === 0 && gate === undefined && askBiometric === undefined) {
     return options;
   }
   // flags — end
@@ -102,11 +101,16 @@ export function withMiddleware<T>(options: T): T {
     // flags — begin
     gate?.();
     // flags — end
+    // The route's middleware, such as `requireAuth`, runs first, so a signed-out user signs in
+    // before any biometric prompt; then the biometric check; then the permissions.
+    let added = middleware.length === 0 ? {} : await timedMiddleware(middleware, args as never);
     // biometric — begin
     await askBiometric?.(args as never);
     // biometric — end
-    const added =
-      middleware === undefined || middleware.length === 0 ? {} : await timedMiddleware(middleware, args as never);
+    if (last.length > 0) {
+      const context = { ...args.context, ...added };
+      added = { ...added, ...(await timedMiddleware(last, { ...args, context } as never)) };
+    }
     const own = await beforeLoad?.({ ...args, context: { ...args.context, ...added } });
     return { ...added, ...(own as object | undefined) };
   };

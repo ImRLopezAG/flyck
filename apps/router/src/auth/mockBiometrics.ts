@@ -1,4 +1,5 @@
 import type { BiometricOutcome } from "../specs/AuthNative.nitro";
+import { setSecureItemsBackend } from "./native";
 import { setBiometricsBackend, type BiometricResult, type BiometricStatus } from "./biometrics";
 
 export interface MockBiometricsOptions {
@@ -19,16 +20,20 @@ export interface MockBiometrics {
   changeEnrollment(): void;
   /** Whether the app switcher cover is on, and how often it was released. */
   readonly shield: { readonly enabled: boolean; readonly releases: number };
+  /** The native lock screen above every sheet and toast, while it shows. */
+  readonly cover: { readonly title: string; readonly action: string; readonly unlock: () => void } | undefined;
   /** The protected items, as stored. */
   readonly items: ReadonlyMap<string, string>;
+  /** The `secureStore` items stored without biometrics. */
+  readonly secureItems: ReadonlyMap<string, string>;
   /** Restores the native module. */
   restore(): void;
 }
 
 /**
  * Replaces Face ID, Touch ID and BiometricPrompt with scripted results, for Node and harness
- * tests: `biometrics.authenticate`, `secureStore` items stored with `requireBiometric`, and the
- * biometric lock all go through it.
+ * tests: `biometrics.authenticate`, every `secureStore` item, with or without `requireBiometric`,
+ * and the biometric lock all go through it.
  *
  * On device, the real prompts are driven from the iOS Simulator's Features › Face ID menu
  * (Enrolled, then Matching Face or Non-matching Face) and from the Android emulator's Extended
@@ -39,8 +44,10 @@ export function mockBiometrics(options: MockBiometricsOptions = {}): MockBiometr
   const queue: BiometricResult[] = [];
   const prompts: string[] = [];
   const items = new Map<string, string>();
+  const secureItems = new Map<string, string>();
   const invalidated = new Set<string>();
   const shield = { enabled: false, releases: 0 };
+  let cover: MockBiometrics["cover"];
   const status: BiometricStatus = { available: true, enrolled: true, type: "faceId", ...options.status };
   const ask = (prompt: string): BiometricOutcome => {
     prompts.push(prompt);
@@ -70,6 +77,17 @@ export function mockBiometrics(options: MockBiometricsOptions = {}): MockBiometr
     releasePrivacyShield: () => {
       shield.releases += 1;
     },
+    showLockCover: (title, action, _dark, onUnlock) => {
+      cover = { title, action, unlock: onUnlock };
+    },
+    hideLockCover: () => {
+      cover = undefined;
+    },
+  });
+  setSecureItemsBackend({
+    get: async (key) => secureItems.get(key),
+    set: async (key, value) => void secureItems.set(key, value),
+    delete: async (key) => void secureItems.delete(key),
   });
   return {
     next: (...results) => void queue.push(...results),
@@ -80,7 +98,14 @@ export function mockBiometrics(options: MockBiometricsOptions = {}): MockBiometr
       items.clear();
     },
     shield,
+    get cover() {
+      return cover;
+    },
     items,
-    restore: () => setBiometricsBackend(undefined),
+    secureItems,
+    restore: () => {
+      setBiometricsBackend(undefined);
+      setSecureItemsBackend(undefined);
+    },
   };
 }

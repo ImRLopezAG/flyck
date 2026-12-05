@@ -1,5 +1,11 @@
 import type { AuthAdapter, AuthSession } from "./createAuth";
 import { authRequest, secureStore } from "./native";
+import {
+  createCredentialVault,
+  type AdapterCredentials,
+  type CredentialProtection,
+  type CredentialVault,
+} from "./vault";
 
 export interface StoredSession<User> {
   session: AuthSession<User>;
@@ -9,13 +15,26 @@ export interface StoredSession<User> {
   nonce?: string;
 }
 
-/** Serializes mutations so a refresh cannot restore credentials after logout. */
+/**
+ * The shared adapter core. Credentials live in a `CredentialVault`, which the biometric lock can
+ * put behind Face ID, Touch ID or BiometricPrompt: then the tokens are only read after an
+ * unlock, and `getToken` and refreshes wait for it. Mutations are serialized so a refresh
+ * cannot restore credentials after logout.
+ */
 export function sessionAdapter<User, SignIn = void>(options: {
   storageKey: string;
+  /** The adapter's own vault, when it keeps more credentials in it than the session, such as cookies. */
+  vault?: CredentialVault;
   login: (input: SignIn) => Promise<StoredSession<User> | null>;
   refresh: (stored: StoredSession<User>) => Promise<StoredSession<User> | null>;
   logout: (stored: StoredSession<User> | null) => Promise<void>;
 }): AuthAdapter<User, SignIn> {
+  const key = options.storageKey;
+  // Behind biometrics, the user and expiry stay readable without a prompt, so the app knows a
+  // session exists before the unlock; the tokens do not.
+  const summaryKey = `${key}.session`;
+  const vault = options.vault ?? createCredentialVault(`${key}.protected`, [key]);
+  let protection: CredentialProtection = null;
   const listeners = new Set<(session: AuthSession<User> | null) => void>();
   let queue: Promise<unknown> = Promise.resolve();
   let refreshing: Promise<string | null> | undefined;
@@ -24,21 +43,46 @@ export function sessionAdapter<User, SignIn = void>(options: {
     queue = next.catch(() => {});
     return next;
   };
-  const read = async (): Promise<StoredSession<User> | null> => {
-    const raw = await secureStore.get(options.storageKey);
-    if (raw === undefined) return null;
+  const parse = (raw: string | undefined): StoredSession<User> | null | undefined => {
+    if (raw === undefined) return undefined;
     try {
       const data = JSON.parse(raw) as StoredSession<User>;
-      if (!data.session?.user || typeof data.accessToken !== "string") throw new Error();
+      if (!data.session?.user) throw new Error();
       return data;
     } catch {
-      await secureStore.delete(options.storageKey);
       return null;
     }
   };
+  const read = async (): Promise<StoredSession<User> | null> => {
+    const data = parse(await vault.get(key));
+    if (data === undefined) return null;
+    if (data === null || typeof data.accessToken !== "string") {
+      await vault.delete(key);
+      await secureStore.delete(summaryKey);
+      return null;
+    }
+    return data;
+  };
+  /** The session without its tokens, readable while the credentials are locked. */
+  const summary = async (): Promise<AuthSession<User> | null> => {
+    const stored = parse(await secureStore.get(summaryKey));
+    if (stored) return stored.session;
+    // Credentials stored before the lock was turned on are still unprotected; the unlock moves them.
+    return parse(await secureStore.get(key))?.session ?? null;
+  };
+  const writeSummary = async (session: AuthSession<User> | null) => {
+    if (session !== null && protection !== null) {
+      await secureStore.set(summaryKey, JSON.stringify({ session }));
+    } else await secureStore.delete(summaryKey);
+  };
   const save = async (data: StoredSession<User> | null) => {
-    if (data) await secureStore.set(options.storageKey, JSON.stringify(data));
-    else await secureStore.delete(options.storageKey);
+    if (data) {
+      await vault.set(key, JSON.stringify(data));
+      await writeSummary(data.session);
+    } else {
+      await vault.delete(key);
+      await secureStore.delete(summaryKey);
+    }
     for (const listener of listeners) listener(data?.session ?? null);
   };
   const current = async () => {
@@ -49,22 +93,53 @@ export function sessionAdapter<User, SignIn = void>(options: {
     }
     return stored;
   };
+  const credentials: AdapterCredentials = {
+    configure(next) {
+      protection = next;
+      vault.configure(next);
+    },
+    async protect(next) {
+      await vault.protect(next);
+      protection = next;
+      const stored = parse(await vault.get(key));
+      await writeSummary(stored ? stored.session : null);
+    },
+    unlock: (prompt) => vault.unlock(prompt),
+    lock: () => vault.lock(),
+    locked: () => vault.locked(),
+    async wipe() {
+      await vault.wipe();
+      await secureStore.delete(summaryKey);
+    },
+  };
   return {
-    getSession: () => serial(async () => (await current())?.session ?? null),
+    getSession: () =>
+      serial(async () => {
+        if (vault.locked()) return summary();
+        return vault.hold(async () => (await current())?.session ?? null);
+      }),
     signIn: (input) =>
-      serial(async () => {
-        const data = await options.login(input);
-        if (data) await save(data);
-        return data?.session ?? null;
-      }),
-    signOut: () =>
-      serial(async () => {
-        const stored = await read();
-        await save(null);
-        await options.logout(stored);
-      }),
+      serial(() =>
+        vault.hold(async () => {
+          const data = await options.login(input);
+          if (data) await save(data);
+          return data?.session ?? null;
+        }),
+      ),
+    signOut: async () => {
+      // Signing out from the lock screen cannot read the locked tokens to revoke them; the
+      // local session ends anyway.
+      if (vault.locked()) await vault.wipe();
+      return serial(() =>
+        vault.hold(async () => {
+          const stored = await read();
+          await save(null);
+          await options.logout(stored);
+        }),
+      );
+    },
     getToken() {
-      refreshing ??= serial(async () => (await current())?.accessToken ?? null).finally(() => {
+      refreshing ??= serial(() => vault.hold(async () => (await current())?.accessToken ?? null)).finally(() => {
         refreshing = undefined;
       });
       return refreshing;
@@ -75,6 +150,7 @@ export function sessionAdapter<User, SignIn = void>(options: {
         listeners.delete(listener);
       };
     },
+    credentials,
   };
 }
 

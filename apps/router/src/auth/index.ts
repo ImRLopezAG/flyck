@@ -9,7 +9,13 @@ export type { AuthSummary } from "./session";
 export { biometrics, BiometricError } from "./biometrics";
 export type { AuthenticateOptions, BiometricResult, BiometricStatus, BiometricType } from "./biometrics";
 export type { SecureGetOptions } from "./native";
-export type { BiometricLock, BiometricLockOptions, LockStatus, UnlockResult } from "./lock/createLock";
+export type {
+  BiometricLock,
+  BiometricLockOptions,
+  LockCoverOptions,
+  LockStatus,
+  UnlockResult,
+} from "./lock/createLock";
 export type { BiometricRouteOption } from "./lock/connect";
 export type { Duration } from "./lock/duration";
 export { LockScreen, useLockState } from "./lock/LockScreen";

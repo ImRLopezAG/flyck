@@ -141,6 +141,14 @@ final class HybridAuthNative: HybridAuthNativeSpec {
   func releasePrivacyShield() throws {
     PrivacyShield.shared.release()
   }
+
+  func showLockCover(title: String, action: String, dark: Bool, onUnlock: any Callback<(), Void>) throws {
+    LockCover.shared.show(title: title, action: action, dark: dark) { onUnlock.callAndForget() }
+  }
+
+  func hideLockCover() throws {
+    LockCover.shared.hide()
+  }
   // biometric — end
 
   func openAuthSession(url: String, callbackUrl: String, ephemeral: Bool) throws -> any Promise<String?> {

@@ -5,6 +5,7 @@ import { createRouter } from "../router/createRouter";
 import { openAuthSession, pkce, pkceChallenge, secureStore } from "./native";
 import { registerAuthCallbacks } from "./callbacks";
 import { setIncomingUrlSource } from "../linking/linking";
+import { mockBiometrics } from "./mockBiometrics";
 
 /** A stand-in for the native module: an in-memory secure store and a scripted auth browser. */
 class FakeAuthNative {
@@ -120,3 +121,39 @@ describe("auth callbacks declared in the plugin options", () => {
   });
 });
 // followups — end
+
+describe("secureStore protection changes", () => {
+  it("moves a value behind biometrics and deletes the unprotected copy", async () => {
+    const mock = mockBiometrics();
+    try {
+      await secureStore.set("refresh", "r-1");
+      await secureStore.set("refresh", "r-2", { requireBiometric: true });
+      expect(mock.secureItems.has("refresh")).toBe(false);
+      expect(await secureStore.get("refresh")).toBeUndefined();
+      expect(await secureStore.get("refresh", { prompt: "Unlock" })).toBe("r-2");
+      // After a new enrollment the protected copy is gone, and no older copy comes back.
+      mock.changeEnrollment();
+      expect(await secureStore.get("refresh")).toBeUndefined();
+      expect(await secureStore.get("refresh", { prompt: "Unlock" })).toBeUndefined();
+    } finally {
+      mock.restore();
+    }
+  });
+
+  it("drops the protected copy when the value is stored without biometrics again", async () => {
+    const mock = mockBiometrics();
+    try {
+      await secureStore.set("refresh", "r-1", { requireBiometric: true });
+      await secureStore.set("refresh", "r-2");
+      expect(mock.items.has("refresh")).toBe(false);
+      expect(await secureStore.get("refresh", { prompt: "Unlock" })).toBeUndefined();
+      expect(await secureStore.get("refresh")).toBe("r-2");
+      await secureStore.set("refresh", "r-3", { requireBiometric: true });
+      await secureStore.delete("refresh");
+      expect(mock.items.has("refresh")).toBe(false);
+      expect(mock.secureItems.has("refresh")).toBe(false);
+    } finally {
+      mock.restore();
+    }
+  });
+});

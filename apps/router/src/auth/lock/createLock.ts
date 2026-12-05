@@ -1,5 +1,6 @@
 import type { AppState } from "../../state/appState";
 import { biometricsBackend, type BiometricResult, type BiometricsBackend } from "../biometrics";
+import type { AdapterCredentials } from "../vault";
 import { toMilliseconds, type Duration } from "./duration";
 
 export interface BiometricLockOptions {
@@ -38,8 +39,19 @@ export interface BiometricLock {
   subscribe(listener: (status: LockStatus) => void): () => void;
   /** Applies a change of `enabled()`: protects the signed-in session, or drops the protection. */
   refresh(): Promise<void>;
-  /** The lock screen is showing, so the cover put up for the app switcher may go. */
-  presented(): void;
+  /**
+   * The lock screen is showing, so the cover put up for the app switcher may go. With `cover`,
+   * the built-in lock screen also shows natively above every sheet, modal and toast until the
+   * unlock, since those sit above the app's own views.
+   */
+  presented(cover?: LockCoverOptions): void;
+}
+
+/** The native lock screen's text and colors. */
+export interface LockCoverOptions {
+  title: string;
+  action: string;
+  dark: boolean;
 }
 
 /** What `createAuth` and the router hand the lock; internal. */
@@ -51,7 +63,10 @@ export interface LockHost extends BiometricLock {
   appState(state: AppState): void;
 }
 
-/** The protected item an unlock reads; bound to the current enrollment, so a new face or finger invalidates it. */
+/**
+ * The protected item an unlock reads when the adapter cannot protect its own credentials; bound
+ * to the current enrollment, so a new face or finger invalidates it.
+ */
 export const UNLOCK_KEY = "nitro-router.unlock";
 
 export interface LockDependencies {
@@ -61,6 +76,8 @@ export interface LockDependencies {
   onInvalidated: () => Promise<void>;
   /** Whether there is a signed-in session. */
   hasSession: () => boolean;
+  /** The adapter's credentials, which the unlock reads through the prompt. */
+  credentials?: AdapterCredentials;
 }
 
 export function createBiometricLock(options: BiometricLockOptions, dependencies: LockDependencies): LockHost {
@@ -97,11 +114,30 @@ export function createBiometricLock(options: BiometricLockOptions, dependencies:
       // Without the native module there is no cover to remove.
     }
   };
+  let covered = false;
+  const showCover = (cover: LockCoverOptions) => {
+    try {
+      backend().showLockCover(cover.title, cover.action, cover.dark, () => void unlock());
+      covered = true;
+    } catch (error) {
+      if (process.env.NODE_ENV !== "production") console.warn("nitro-router: the lock cover failed.", error);
+    }
+  };
+  const hideCover = () => {
+    if (!covered) return;
+    covered = false;
+    try {
+      backend().hideLockCover();
+    } catch {
+      // Without the native module there is no cover to remove.
+    }
+  };
   const setStatus = (next: LockStatus) => {
     if (status === next) return;
     status = next;
     shown = false;
     if (next === "unlocked") {
+      hideCover();
       const resolved = waiting;
       waiting = [];
       for (const resolve of resolved) resolve();
@@ -109,18 +145,34 @@ export function createBiometricLock(options: BiometricLockOptions, dependencies:
     notify();
   };
   const active = () => dependencies.hasSession() && options.enabled();
+  const credentials = dependencies.credentials;
+  // The session's own credentials go behind biometrics; without them, a marker item does.
+  const protect = () =>
+    credentials !== undefined
+      ? credentials.protect({ allowDeviceCredential: allow })
+      : backend().setProtected(UNLOCK_KEY, "1", allow);
+  const unprotect = async () => {
+    if (credentials !== undefined) await credentials.protect(null);
+    else
+      await backend()
+        .deleteProtected(UNLOCK_KEY)
+        .catch(() => {});
+  };
 
   const attempt = async (): Promise<UnlockResult> => {
-    const read = await backend().getProtected(UNLOCK_KEY, prompt);
-    switch (read.outcome) {
+    const outcome =
+      credentials !== undefined
+        ? await credentials.unlock(prompt)
+        : (await backend().getProtected(UNLOCK_KEY, prompt)).outcome;
+    switch (outcome) {
       case "success":
         setStatus("unlocked");
         return "success";
       case "missing": {
         // The lock was turned on without a protected item yet: authenticate, then write it.
-        const outcome = await backend().authenticate(prompt, allow);
-        if (outcome !== "success") return outcome === "cancel" || outcome === "lockout" ? outcome : "unavailable";
-        await backend().setProtected(UNLOCK_KEY, "1", allow);
+        const asked = await backend().authenticate(prompt, allow);
+        if (asked !== "success") return asked === "cancel" || asked === "lockout" ? asked : "unavailable";
+        await protect();
         setStatus("unlocked");
         return "success";
       }
@@ -133,7 +185,7 @@ export function createBiometricLock(options: BiometricLockOptions, dependencies:
         return "unavailable";
       }
       default:
-        return read.outcome;
+        return outcome;
     }
   };
   const safeStatus = () => {
@@ -144,9 +196,11 @@ export function createBiometricLock(options: BiometricLockOptions, dependencies:
     }
   };
   const invalidate = async (): Promise<UnlockResult> => {
-    await backend()
-      .deleteProtected(UNLOCK_KEY)
-      .catch(() => {});
+    if (credentials !== undefined) await credentials.wipe().catch(() => {});
+    else
+      await backend()
+        .deleteProtected(UNLOCK_KEY)
+        .catch(() => {});
     await dependencies.onInvalidated();
     setShield(false);
     setStatus("unlocked");
@@ -176,6 +230,7 @@ export function createBiometricLock(options: BiometricLockOptions, dependencies:
 
   const lock = () => {
     if (!active()) return;
+    credentials?.lock();
     setShield(true);
     setStatus("locked");
   };
@@ -196,18 +251,18 @@ export function createBiometricLock(options: BiometricLockOptions, dependencies:
     async refresh() {
       if (!dependencies.hasSession()) return;
       if (options.enabled()) {
-        await backend().setProtected(UNLOCK_KEY, "1", allow);
+        await protect();
         setShield(true);
       } else {
-        await backend()
-          .deleteProtected(UNLOCK_KEY)
-          .catch(() => {});
+        await unprotect();
         setShield(false);
         setStatus("unlocked");
       }
     },
-    presented() {
+    presented(cover) {
       if (status !== "locked") return;
+      // The native cover goes up before the app switcher's cover comes down.
+      if (cover !== undefined && !covered) showCover(cover);
       shown = true;
       release();
     },
@@ -218,16 +273,18 @@ export function createBiometricLock(options: BiometricLockOptions, dependencies:
     },
     async signedIn() {
       if (!options.enabled()) return;
-      await backend().setProtected(UNLOCK_KEY, "1", allow);
+      await protect();
       setShield(true);
     },
     async signedOut() {
       backgroundAt = undefined;
       setShield(false);
       setStatus("unlocked");
-      await backend()
-        .deleteProtected(UNLOCK_KEY)
-        .catch(() => {});
+      // The adapter deleted its credentials when it signed out.
+      if (credentials === undefined)
+        await backend()
+          .deleteProtected(UNLOCK_KEY)
+          .catch(() => {});
     },
     appState(state) {
       if (state === "background") {

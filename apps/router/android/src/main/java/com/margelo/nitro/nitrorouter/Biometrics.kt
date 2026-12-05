@@ -9,12 +9,26 @@ import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyPermanentlyInvalidatedException
 import android.security.keystore.KeyProperties
 import android.util.Base64
+import android.app.Activity
+import android.graphics.Color
+import android.graphics.PixelFormat
+import android.graphics.Typeface
+import android.util.TypedValue
+import android.view.Gravity
+import android.view.View
+import android.view.ViewGroup
 import android.view.WindowManager
+import android.view.inputmethod.InputMethodManager
+import android.widget.FrameLayout
+import android.widget.LinearLayout
+import android.widget.TextView
+import com.google.android.material.button.MaterialButton
 import androidx.biometric.BiometricManager
 import androidx.biometric.BiometricManager.Authenticators.BIOMETRIC_STRONG
 import androidx.biometric.BiometricManager.Authenticators.DEVICE_CREDENTIAL
 import androidx.biometric.BiometricPrompt
 import androidx.core.content.ContextCompat
+import androidx.core.view.ViewCompat
 import androidx.fragment.app.FragmentActivity
 import com.margelo.nitro.core.Promise
 import com.margelo.nitro.renderer.AndroidHost
@@ -272,5 +286,142 @@ internal object PrivacyShield {
   fun apply(window: android.view.Window) {
     if (enabled) window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
     else window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
+  }
+}
+
+/**
+ * While the app is locked, an opaque application window above the activity, its dialogs (which
+ * is how sheets show) and the toast windows. Windows of one type stack in the order they were
+ * added, so the cover is added last and raised again when a toast window is added after it. It
+ * is secure, takes focus and the keyboard from any field under it, and comes back on a
+ * recreated activity.
+ */
+internal object LockCover {
+  private class Request(val title: String, val action: String, val dark: Boolean, val onUnlock: () -> Unit)
+
+  private val main = Handler(Looper.getMainLooper())
+  private var request: Request? = null
+  private var view: View? = null
+  private var host: Activity? = null
+
+  val showing: Boolean
+    get() = request != null
+
+  fun show(title: String, action: String, dark: Boolean, onUnlock: () -> Unit) {
+    main.post {
+      request = Request(title, action, dark, onUnlock)
+      attach()
+    }
+  }
+
+  fun hide() {
+    main.post {
+      request = null
+      detach()
+    }
+  }
+
+  /** Puts the cover back on top after another window was added above it. Call on the main thread. */
+  fun raise() {
+    if (request != null) attach()
+  }
+
+  /** Shows the cover on a recreated activity once its window can take one. */
+  fun reattach(activity: Activity) {
+    if (request == null) return
+    activity.window.decorView.post { attach() }
+  }
+
+  private fun detach() {
+    val current = view ?: return
+    try {
+      if (current.isAttachedToWindow) host?.windowManager?.removeViewImmediate(current)
+    } catch (error: Exception) {
+      // The activity's window is already gone.
+    }
+    view = null
+    host = null
+  }
+
+  private fun attach() {
+    val request = request ?: return
+    val activity =
+      try {
+        AndroidHost.activity
+      } catch (error: Exception) {
+        return
+      }
+    if (activity.isFinishing) return
+    val token = activity.window.attributes.token
+    if (token == null) {
+      activity.window.decorView.post { attach() }
+      return
+    }
+    detach()
+    activity.currentFocus?.let { focused ->
+      (activity.getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager)
+        .hideSoftInputFromWindow(focused.windowToken, 0)
+    }
+    val next = build(activity, request)
+    val params =
+      WindowManager.LayoutParams(
+        ViewGroup.LayoutParams.MATCH_PARENT,
+        ViewGroup.LayoutParams.MATCH_PARENT,
+        WindowManager.LayoutParams.TYPE_APPLICATION,
+        WindowManager.LayoutParams.FLAG_SECURE or WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
+        PixelFormat.OPAQUE,
+      ).apply {
+        this.token = token
+        title = "nitro-router lock"
+      }
+    activity.windowManager.addView(next, params)
+    view = next
+    host = activity
+  }
+
+  private fun build(activity: Activity, request: Request): View {
+    val density = activity.resources.displayMetrics.density
+    val foreground = if (request.dark) Color.WHITE else Color.BLACK
+    val label =
+      TextView(activity).apply {
+        text = request.title
+        setTextColor(foreground)
+        setTextSize(TypedValue.COMPLEX_UNIT_SP, 22f)
+        setTypeface(typeface, Typeface.BOLD)
+        gravity = Gravity.CENTER
+        isFocusable = true
+      }
+    ViewCompat.setAccessibilityHeading(label, true)
+    val button =
+      MaterialButton(activity).apply {
+        text = request.action
+        setOnClickListener { request.onUnlock() }
+      }
+    val column =
+      LinearLayout(activity).apply {
+        orientation = LinearLayout.VERTICAL
+        gravity = Gravity.CENTER_HORIZONTAL
+        addView(label)
+        addView(
+          button,
+          LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+            topMargin = (24 * density).toInt()
+          },
+        )
+      }
+    return FrameLayout(activity).apply {
+      setBackgroundColor(if (request.dark) Color.BLACK else Color.WHITE)
+      isClickable = true
+      isFocusable = true
+      isFocusableInTouchMode = true
+      // The back gesture must not reach the screens under the lock.
+      setOnKeyListener { _, keyCode, _ -> keyCode == android.view.KeyEvent.KEYCODE_BACK }
+      addView(
+        column,
+        FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER)
+          .apply { setMargins((24 * density).toInt(), 0, (24 * density).toInt(), 0) },
+      )
+      post { requestFocus() }
+    }
   }
 }

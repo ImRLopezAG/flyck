@@ -8,6 +8,7 @@ import { toMilliseconds } from "./lock/duration";
 import { mockBiometrics, type MockBiometrics } from "./mockBiometrics";
 import { secureStore } from "./native";
 import { requireAuth } from "./requireAuth";
+import { sessionAdapter } from "./adapter-session";
 
 const settle = () => new Promise<void>((resolve) => setTimeout(resolve, 30));
 
@@ -285,5 +286,181 @@ describe("biometric routes", () => {
     await router.invalidate();
     await settle();
     expect(mock!.prompts.length).toBe(asked);
+  });
+});
+
+describe("biometric lock with an adapter's credentials", () => {
+  const far = () => Date.now() + 3_600_000;
+  function tokenAdapter(log: string[] = []) {
+    let rotation = 0;
+    return sessionAdapter<User>({
+      storageKey: "test.session",
+      login: async () => ({
+        session: { user: { id: "ada" }, expiresAt: Date.now() - 1 },
+        accessToken: "access-0",
+        refreshToken: "refresh-0",
+      }),
+      refresh: async (stored) => {
+        log.push(`refresh with ${stored.refreshToken}`);
+        rotation += 1;
+        return {
+          session: { user: { id: "ada" }, expiresAt: far() },
+          accessToken: `access-${rotation}`,
+          refreshToken: `refresh-${rotation}`,
+        };
+      },
+      logout: async () => {},
+    });
+  }
+  const options = (enabled = () => true) => ({ biometric: { enabled, prompt: "Unlock Notes" } }) as never;
+  const stored = () => [...mock!.secureItems.values(), ...mock!.items.values()].join(" ");
+  const plain = () => [...mock!.secureItems.values()].join(" ");
+
+  it("stores the session's tokens behind biometrics, never in ordinary storage", async () => {
+    useMock();
+    const auth = createAuth(tokenAdapter(), options());
+    await auth.ready;
+    await auth.signIn();
+    expect(await auth.getToken()).toBe("access-1");
+    expect(stored()).toContain("refresh-1");
+    expect(plain()).not.toContain("refresh-");
+    expect(plain()).not.toContain("access-");
+  });
+
+  it("holds getToken and refreshes while locked, and releases them after the unlock", async () => {
+    useMock();
+    const log: string[] = [];
+    const auth = createAuth(tokenAdapter(log), options());
+    await auth.ready;
+    await auth.signIn();
+    const lock = auth.lock!;
+    lock.lock();
+    let token: string | null | undefined;
+    void auth.getToken().then((value) => (token = value));
+    await settle();
+    expect(token).toBeUndefined();
+    expect(log).toEqual([]);
+    expect(await lock.unlock()).toBe("success");
+    await settle();
+    expect(token).toBe("access-1");
+    expect(log).toEqual(["refresh with refresh-0"]);
+  });
+
+  it("cold start: the tokens are read through the prompt, and a cancel keeps them locked", async () => {
+    useMock();
+    const first = createAuth(tokenAdapter(), options());
+    await first.ready;
+    await first.signIn();
+    await first.getToken();
+    const prompts = mock!.prompts.length;
+    mock!.next("cancel");
+    const auth = createAuth(tokenAdapter(), options());
+    await auth.ready;
+    expect(mock!.prompts.length - prompts).toBe(1);
+    expect(auth.state().status).toBe("signedIn");
+    expect(auth.lock!.status()).toBe("locked");
+    let token: string | null | undefined;
+    void auth.getToken().then((value) => (token = value));
+    await settle();
+    expect(token).toBeUndefined();
+    expect(await auth.lock!.unlock()).toBe("success");
+    await settle();
+    expect(token).toBe("access-1");
+  });
+
+  it("an enrollment change leaves no readable credentials and signs out", async () => {
+    useMock();
+    const first = createAuth(tokenAdapter(), options());
+    await first.ready;
+    await first.signIn();
+    await first.getToken();
+    mock!.changeEnrollment();
+    const auth = createAuth(tokenAdapter(), options());
+    await auth.ready;
+    await settle();
+    expect(auth.state().status).toBe("signedOut");
+    expect(await auth.getToken()).toBeNull();
+    expect(stored()).not.toContain("refresh-");
+  });
+
+  it("turning the lock off moves the tokens out and deletes the protected copy; on again moves them back", async () => {
+    useMock();
+    let enabled = true;
+    const auth = createAuth(
+      tokenAdapter(),
+      options(() => enabled),
+    );
+    await auth.ready;
+    await auth.signIn();
+    await auth.getToken();
+    enabled = false;
+    await auth.lock!.refresh();
+    expect([...mock!.items.values()].join(" ")).not.toContain("refresh-");
+    expect(plain()).toContain("refresh-1");
+    enabled = true;
+    await auth.lock!.refresh();
+    expect(plain()).not.toContain("refresh-");
+    expect([...mock!.items.values()].join(" ")).toContain("refresh-1");
+  });
+
+  it("an unprotected session from before the lock was on moves behind biometrics on the first unlock", async () => {
+    useMock();
+    let enabled = false;
+    const first = createAuth(
+      tokenAdapter(),
+      options(() => enabled),
+    );
+    await first.ready;
+    await first.signIn();
+    await first.getToken();
+    expect(plain()).toContain("refresh-1");
+    enabled = true;
+    const auth = createAuth(
+      tokenAdapter(),
+      options(() => enabled),
+    );
+    await auth.ready;
+    expect(auth.lock!.status()).toBe("unlocked");
+    expect(plain()).not.toContain("refresh-");
+    expect(await auth.getToken()).toBe("access-1");
+  });
+});
+
+describe("the built-in lock screen above sheets and toasts", () => {
+  it("puts a native lock screen above everything before the app switcher cover goes, and keeps it until the unlock", async () => {
+    useMock();
+    let now = 0;
+    const { router, lock } = setup({ now: () => now });
+    await settle();
+    reportAppState(router.windowId, "background");
+    now += 6 * 60_000;
+    mock!.next("cancel");
+    reportAppState(router.windowId, "active");
+    await settle();
+    expect(lock.status()).toBe("locked");
+    const releases = mock!.shield.releases;
+    // What the built-in lock screen does once it shows.
+    lock.presented({ title: "Locked", action: "Unlock", dark: false });
+    expect(mock!.cover).toMatchObject({ title: "Locked", action: "Unlock" });
+    expect(mock!.shield.releases).toBe(releases + 1);
+    // A cancelled prompt from the native screen's button leaves everything covered.
+    mock!.next("cancel");
+    mock!.cover!.unlock();
+    await settle();
+    expect(lock.status()).toBe("locked");
+    expect(mock!.cover).toBeDefined();
+    mock!.cover!.unlock();
+    await settle();
+    expect(lock.status()).toBe("unlocked");
+    expect(mock!.cover).toBeUndefined();
+  });
+
+  it("with a lockRoute, the app's own lock route shows and no native screen covers it", async () => {
+    useMock();
+    const { lock } = setup({ lockRoute: "/locked" });
+    await settle();
+    lock.lock();
+    lock.presented();
+    expect(mock!.cover).toBeUndefined();
   });
 });

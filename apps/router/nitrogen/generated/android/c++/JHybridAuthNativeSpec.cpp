@@ -17,6 +17,8 @@
 #include <NitroRouter/private/JProtectedRead.hpp>
 #include <NitroModules/JNIConverter+Primitives.hpp>
 #include <NitroModules/JSIConverter+JNIPrimitives.hpp>
+#include <NitroRouter/private/JCallback_void.hpp>
+#include <NitroModules/JNIConverter+Callback.hpp>
 #include <memory>
 #include <NitroModules/JNIConverter+HybridObject.hpp>
 
@@ -43,6 +45,8 @@ namespace margelo::nitro::nitrorouter {
       clazz.registerHybridMethod("secureGetProtected", &JHybridAuthNativeSpec::secureGetProtected);
       clazz.registerHybridMethod("setPrivacyShield", &JHybridAuthNativeSpec::setPrivacyShield);
       clazz.registerHybridMethod("releasePrivacyShield", &JHybridAuthNativeSpec::releasePrivacyShield);
+      clazz.registerHybridMethod("showLockCover", &JHybridAuthNativeSpec::showLockCover);
+      clazz.registerHybridMethod("hideLockCover", &JHybridAuthNativeSpec::hideLockCover);
       clazz.registerHybridConstructor(&JHybridAuthNativeSpec::constructor);
     });
     return hybridClass;
@@ -136,6 +140,14 @@ namespace margelo::nitro::nitrorouter {
   }
   void JHybridAuthNativeSpec::releasePrivacyShield() {
     static const auto __method = CxxPart::getClass()->getNonvirtualMethod<void()>("releasePrivacyShield");
+    __method(_javaPart, CxxPart::getClass());
+  }
+  void JHybridAuthNativeSpec::showLockCover(const jni::local_ref<jni::JString>& title, const jni::local_ref<jni::JString>& action, jboolean dark, const jni::local_ref<JCallback<margelo::nitro::nitrorouter::JCallback_void::JavaPart>>& onUnlock) {
+    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<void(jni::alias_ref<jni::JString> /* title */, jni::alias_ref<jni::JString> /* action */, jboolean /* dark */, jni::alias_ref<JCallback<margelo::nitro::nitrorouter::JCallback_void::JavaPart>> /* onUnlock */)>("showLockCover");
+    __method(_javaPart, CxxPart::getClass(), title, action, dark, onUnlock);
+  }
+  void JHybridAuthNativeSpec::hideLockCover() {
+    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<void()>("hideLockCover");
     __method(_javaPart, CxxPart::getClass());
   }
 

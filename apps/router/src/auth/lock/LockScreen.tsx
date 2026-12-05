@@ -15,7 +15,8 @@ export function useLockState(lock: BiometricLock) {
 
 /**
  * The built-in lock screen: an opaque layer above every navigator while the app is locked,
- * with a retry action. Protected screens never load under it on cold start; after a return
+ * with a retry action. Sheets, modals and toasts sit above the app's views, so the same screen
+ * also shows natively above all of them. Protected screens never load under it on cold start; after a return
  * from the background it covers the screen that was showing, which shows again on unlock.
  */
 export function LockScreen({
@@ -30,8 +31,8 @@ export function LockScreen({
   const { status, unlocking } = useLockState(lock);
   const dark = useColorScheme() === "dark";
   useEffect(() => {
-    if (status === "locked") lock.presented();
-  }, [lock, status]);
+    if (status === "locked") lock.presented({ title, action: retry, dark });
+  }, [lock, status, title, retry, dark]);
   if (status !== "locked") return null;
   return (
     <View

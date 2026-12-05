@@ -23,6 +23,8 @@
 #include <NitroRouter/private/JProtectedRead.hpp>
 #include <NitroModules/JNIConverter+Primitives.hpp>
 #include <NitroModules/JSIConverter+JNIPrimitives.hpp>
+#include <NitroRouter/private/JCallback_void.hpp>
+#include <NitroModules/JNIConverter+Callback.hpp>
 #include <NitroRouter/private/JHybridAuthNativeSpec.hpp>
 #include <memory>
 #include <NitroModules/JNIConverter+HybridObject.hpp>
@@ -88,6 +90,8 @@ namespace margelo::nitro::nitrorouter {
     jni::local_ref<JTypedPromise<jni::local_ref<JProtectedRead>>> secureGetProtected(const jni::local_ref<jni::JString>& key, const jni::local_ref<jni::JString>& prompt);
     void setPrivacyShield(jboolean enabled);
     void releasePrivacyShield();
+    void showLockCover(const jni::local_ref<jni::JString>& title, const jni::local_ref<jni::JString>& action, jboolean dark, const jni::local_ref<JCallback<margelo::nitro::nitrorouter::JCallback_void::JavaPart>>& onUnlock);
+    void hideLockCover();
 
   public:
     // Constructor and static members
