@@ -55,7 +55,8 @@ describe("search indexing", () => {
     await waitFor(async () => expect(await found("Harness manual")).toEqual([]), { timeout: 15000 });
     await spotlight.removeAll();
     app.expectInSync();
-  });
+    // The manual entry needs its 4 s to expire, which alone nearly fills the default timeout.
+  }, 30000);
 
   it("opens a result through openUrl with source search, and a refused result stays closed", async () => {
     const app = await renderRouter({
