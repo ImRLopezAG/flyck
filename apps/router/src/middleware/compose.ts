@@ -83,7 +83,8 @@ export function withMiddleware<T>(options: T): T {
           const runtime = permissionRuntime();
           if (runtime === undefined) {
             throw new Error(
-              "nitro-router: a route sets `permissions` but nitro-router/permissions was never imported.",
+              "nitro-router: a route sets `permissions` but nitro-router/permissions was never imported. " +
+                "Add nitro-router/plugin/permissions to app.json, or import nitro-router/permissions.",
             );
           }
           return runtime.middleware(required).run(args);

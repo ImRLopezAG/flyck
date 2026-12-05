@@ -23,6 +23,11 @@ interface Screen {
 /** A blocked removal attempt. `proceed()` removes the screen after all, unless it is gone or no longer on top. */
 export interface PreventRemoveData {
   action: object;
+  /**
+   * Whether a router `back` or `go` made the attempt, as opposed to the user's back button,
+   * swipe or Android Back.
+   */
+  byRouter: boolean;
   proceed: () => void;
 }
 
@@ -171,7 +176,7 @@ export function useScreenPrevention(options: {
    * Asks the screen's handlers; returns whether one of them cancelled the removal. `remove`
    * carries out the removal if a handler approves it later while the screen is still on top.
    */
-  const cancelled = (action: object, remove: () => void) => {
+  const cancelled = (action: object, remove: () => void, byRouter: boolean) => {
     let prevented = false;
     let settled = false;
     const proceed = () => {
@@ -182,7 +187,7 @@ export function useScreenPrevention(options: {
     onBeforeRemove?.({ preventDefault: () => (prevented = true), proceed });
     for (const handler of handlers) {
       if (!handler.prevent) continue;
-      handler.onPreventRemove({ action, proceed });
+      handler.onPreventRemove({ action, byRouter, proceed });
       prevented = true;
     }
     return prevented;
@@ -193,7 +198,7 @@ export function useScreenPrevention(options: {
     // The router already decided; its pop goes through. A user's attempt asks the handlers.
     // The attempt's action skips this screen's prevention when it is dispatched again.
     const remove = () => dispatch(data.action);
-    if (routerDispatching || !latest.current(data.action, remove)) queueMicrotask(remove);
+    if (routerDispatching || !latest.current(data.action, remove, false)) queueMicrotask(remove);
   });
   const isFocused = () => router.isFocused(nativeKey);
   const focused = useSyncExternalStore(router.outlets.subscribe, isFocused, isFocused);
@@ -204,7 +209,7 @@ export function useScreenPrevention(options: {
         if (action !== "BACK" && action !== "GO") return false;
         // Approved later, the attempt removes every screen it would have, this one on top.
         const count = screensAbove(router.outlets.snapshot(), nativeKey, nextLocation.href);
-        return latest.current({ type: action }, () => router.history.go(-count, { ignoreBlocker: true }));
+        return latest.current({ type: action }, () => router.history.go(-count, { ignoreBlocker: true }), true);
       },
       enableBeforeUnload: false,
     });

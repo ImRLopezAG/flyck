@@ -60,10 +60,20 @@ export function parsePermissions(input: unknown): PermissionsPluginOptions {
 }
 
 /**
- * The bundler half of `nitro-router/plugin/permissions`: it checks the options at build time.
+ * The bundler half of `nitro-router/plugin/permissions`: it checks the options at build time and
+ * makes the router bundle the permissions runtime.
  * `nitro-router setup` reads the same entry and writes the usage strings and manifest entries.
  */
 export default function permissionsPlugin(_context: unknown, options: unknown): Plugin {
   parsePermissions(options);
-  return { name: "nitro-router:permissions" };
+  return {
+    name: "nitro-router:permissions",
+    // The router's entry imports the runtime, so routes with `permissions` work without the app
+    // importing `nitro-router/permissions` itself.
+    transform(code, id) {
+      if (!/[/\\]entry[/\\]index\.(?:[cm]?js|tsx?)$/.test(id) || !code.includes("virtual:nitro-router/router-entry"))
+        return null;
+      return { code: `import "nitro-router/permissions";\n${code}`, map: null };
+    },
+  };
 }

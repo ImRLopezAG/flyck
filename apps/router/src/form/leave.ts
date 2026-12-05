@@ -34,15 +34,18 @@ export function leaveDialog(options: LeaveConfirmation, show: ShowAlert = Alert.
 }
 
 /**
- * Handles one blocked attempt to leave: a submit's own navigation leaves at once; otherwise the
- * screen goes only if the user confirms.
+ * Handles one blocked attempt to leave: a router navigation made while the form submits, such as
+ * `onSubmit` going back, leaves at once; a user's back button, swipe or Back, even during a
+ * submit, goes only if the user confirms.
  */
 export function askToLeave(options: {
   submitting: () => boolean;
+  /** Whether the router started the attempt, rather than a gesture or button of the user's. */
+  byRouter: boolean;
   confirm: () => Promise<boolean>;
   proceed: () => void;
 }) {
-  if (options.submitting()) {
+  if (options.byRouter && options.submitting()) {
     options.proceed();
     return;
   }

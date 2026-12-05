@@ -6,30 +6,54 @@ const flush = () => new Promise<void>((resolve) => setTimeout(resolve, 0));
 describe("leaving a form with unsaved changes", () => {
   it("removes the screen when the user discards", async () => {
     const proceed = vi.fn();
-    askToLeave({ submitting: () => false, confirm: async () => true, proceed });
+    askToLeave({ submitting: () => false, byRouter: false, confirm: async () => true, proceed });
     await flush();
     expect(proceed).toHaveBeenCalledTimes(1);
   });
 
   it("keeps the screen when the user keeps editing", async () => {
     const proceed = vi.fn();
-    askToLeave({ submitting: () => false, confirm: async () => false, proceed });
+    askToLeave({ submitting: () => false, byRouter: false, confirm: async () => false, proceed });
     await flush();
     expect(proceed).not.toHaveBeenCalled();
   });
 
-  it("lets a submit's own navigation through without asking", () => {
+  it("lets a router navigation made while submitting through without asking", () => {
     const proceed = vi.fn();
     const confirm = vi.fn(async () => false);
-    askToLeave({ submitting: () => true, confirm, proceed });
+    askToLeave({ submitting: () => true, byRouter: true, confirm, proceed });
     expect(confirm).not.toHaveBeenCalled();
     expect(proceed).toHaveBeenCalledTimes(1);
+  });
+
+  it("still asks when the user goes back during a pending submit and discards", async () => {
+    const proceed = vi.fn();
+    const confirm = vi.fn(async () => true);
+    askToLeave({ submitting: () => true, byRouter: false, confirm, proceed });
+    expect(proceed).not.toHaveBeenCalled();
+    await flush();
+    expect(confirm).toHaveBeenCalledTimes(1);
+    expect(proceed).toHaveBeenCalledTimes(1);
+  });
+
+  it("still asks when the user goes back during a pending submit and keeps editing", async () => {
+    const proceed = vi.fn();
+    const confirm = vi.fn(async () => false);
+    askToLeave({ submitting: () => true, byRouter: false, confirm, proceed });
+    await flush();
+    expect(confirm).toHaveBeenCalledTimes(1);
+    expect(proceed).not.toHaveBeenCalled();
   });
 
   it("keeps the screen when the dialog fails", async () => {
     const proceed = vi.fn();
     const error = vi.spyOn(console, "error").mockImplementation(() => {});
-    askToLeave({ submitting: () => false, confirm: async () => Promise.reject(new Error("no module")), proceed });
+    askToLeave({
+      submitting: () => false,
+      byRouter: false,
+      confirm: async () => Promise.reject(new Error("no module")),
+      proceed,
+    });
     await flush();
     expect(proceed).not.toHaveBeenCalled();
     expect(error).toHaveBeenCalled();
