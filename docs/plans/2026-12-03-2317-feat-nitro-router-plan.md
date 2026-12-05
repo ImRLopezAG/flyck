@@ -1140,6 +1140,9 @@ patches/                     nitro-ui-navigation patches
 | U81 | Device helpers | `packages/device/` (one Nitro module per helper), `apps/router/src/device/` | U1 |
 | U83 | Configurable paths and tsconfig aliases | `apps/router/src/plugin/` (options, paths resolver, generator, theme, flags, tasks, platform), `apps/router/src/cli/`, `apps/router/src/testing/`, examples | U5, U9, U20, U26, U39, U51, U68, U73 |
 | U84 | Tab bar accessory slot | `patches/nitro-ui-navigation@0.3.0.patch`, `apps/router/src/native/`, `apps/router/src/router/augment.ts`, examples | U8, U7, U49 |
+| U85 | Native UI conformance: bars, navigation and modals | `patches/nitro-ui-navigation@0.3.0.patch`, `apps/router/src/native/screenOptions.tsx`, examples | U7, U10, U49, U84 |
+| U86 | Native UI conformance: controls, forms and theming | `apps/router/ios/ui/`, `apps/router/android/.../ui/`, `apps/router/src/ui/`, examples | U33, U42, U49, U70 |
+| U87 | Native tab variants | `patches/nitro-ui-navigation@0.3.0.patch`, tabs options in `augment.ts`, examples | U7, U84 |
 | U82 | Part-6 review residuals | `apps/router/src/ui/dialogs.ts`, `apps/router/ios/ui/HybridSharedControls.swift`, `apps/router/src/theme/`, Android BottomSheet, bar-item registry | U33, U42, U49 |
 | U16 | Example app: kitchen-sink | `packages/examples/kitchen-sink/` | U8–U15, U19, U21–U27, U30, U32–U34 |
 | U17 | Update the existing docs site | `apps/docs/` (existing, from `feat/build-router-docs`) | U16, U59, U60, U83 |
@@ -3013,6 +3016,59 @@ patches/                     nitro-ui-navigation patches
 - `accessory` names an unknown slot: a type error, and a generation error.
 
 **Verification:** Unit and type tests, harness on both platforms, and screenshots on the iOS simulator and the Android emulator.
+
+### U85. Native UI conformance: bars, navigation and modals
+
+**Goal:** Headers, transitions, modals and sheets look and behave like native iOS 26/27 and Android 16 apps.
+
+**Requirements:** R10–R16, R106, R110 (session-settled: user-directed, 2026-12-05 — scope from the UI critic's audit; chosen over fixing only blockers and over including after-alpha features)
+
+**Dependencies:** U7, U10, U49, U84
+
+**Scope (from the 2026-12-05 UI audit):**
+- iOS: themed apps keep translucent bars, transparent at the scroll edge and glass on iOS 26 (the theme stops setting header and tab bar backgrounds). Sheet detents 0.5 and 1 map to `.medium()` and `.large()`. Modals use the same navigation controller as pushes, so tint and large titles apply. `headerLeft` sits beside Back.
+- Android: modals host the same screen view as pushes, so header items, search, colours and tint work in sheets. Push and pop slide (Material shared axis X), with predictive back. A plain `modal` opens full screen. `MaterialToolbar` at 64 dp that lifts on scroll. Header search is the M3 pill with a vector icon.
+- New options: `presentation: 'fullScreen'`; `headerLeftItems`; `HeaderBarItem.style: 'plain' | 'prominent'` and `group`; `headerBackTitle`; `headerBackVisible`.
+
+**Test scenarios:** bars at the top and mid-scroll in light and dark; a recording of push, pop and predictive back; a `fullScreen` form with Close and Save; a themed `modal`; medium and large sheets; header search with scopes; harness checks for bar items inside an Android modal and sheet detent indices.
+
+**Verification:** Unit and harness tests, and light and dark screenshots of each scenario on the iOS simulator and the Android emulator, reviewed by a paired UI critic.
+
+### U86. Native UI conformance: controls, forms and theming
+
+**Goal:** `nitro-router/ui` controls and forms look, scale and respond like native controls on both platforms, in the app's colours.
+
+**Requirements:** R100–R110, R127–R131 (session-settled: user-directed, 2026-12-05 — scope from the UI critic's audit)
+
+**Dependencies:** U33, U42, U49, U70
+
+**Scope (from the 2026-12-05 UI audit):**
+- Android: controls, dialogs and the bottom bar use the app's palette, and dynamic colour when `android.dynamicColor` is set, instead of stock Material 3. Buttons get stateful colours, so disabled, pressed and per-style ripples are right. Material date and time pickers. ActionSheet is a bottom sheet. Destructive items use `colorError`. A 48 dp minimum tap target. BottomSheet has a drag handle.
+- iOS: destructive prominent buttons are a red fill; one cross-platform default button style. List, section and field text follows Dynamic Type. Text fields lose the rounded-rect border. The segmented control is untinted. BottomSheet content is pinned to the safe area.
+- New props: `TextField` `autoComplete`, `autoCapitalize`, `autoCorrect`, `clearButton`, `multiline`, `label`, `error` and `helper`; an iOS `tinted` button variant.
+- The examples use system grouped backgrounds and theme roles instead of hard-coded colours.
+
+**Test scenarios:** every button variant enabled, pressed, disabled and destructive; controls and the tab bar with dynamic colour under two wallpapers; a sign-in form at default and largest text size, with autofill and an error; the chat composer growing to four lines; date, time, action sheet and segmented control.
+
+**Verification:** Unit and harness tests, and light and dark screenshots on both platforms, reviewed by a paired UI critic.
+
+### U87. Native tab variants
+
+**Goal:** Tabs offer the variants iPhone and Android apps use, not just one bar style.
+
+**Requirements:** R9, R65 (session-settled: user-directed, 2026-12-05)
+
+**Dependencies:** U7, U84
+
+**Scope:**
+- iOS: an internal move to `UITab`; `tabBarMinimizeBehavior: 'automatic' | 'never' | 'onScrollDown' | 'onScrollUp'`; a search tab (`tabRole: 'search'`); `tabHidden`; `useTabAccessoryPlacement(): 'inline' | 'expanded'`.
+- Android: `tabBarLabelVisibility: 'auto' | 'labeled' | 'selected' | 'unlabeled'`; a dot badge (`tabBarBadge: true`); animated hiding; a clear error past five tabs; the active indicator colour follows the theme.
+- Both: tapping the selected tab pops its stack to the root, then scrolls to the top.
+- Deferred: the iPad sidebar-adaptable style, tab groups, and the Android navigation rail and adaptive navigation.
+
+**Test scenarios:** minimise on scroll; the search tab; a hidden tab; each label mode; a dot badge; tap-to-root and scroll-to-top on both platforms; the accessory in both placements.
+
+**Verification:** Unit and harness tests, and screenshots and recordings on both platforms, reviewed by a paired UI critic.
 
 ### U82. Part-6 review residuals
 
