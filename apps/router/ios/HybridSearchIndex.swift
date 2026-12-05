@@ -64,8 +64,12 @@ final class HybridSearchIndex: HybridSearchIndexSpec {
     .async {
       // Spotlight's query language: `*` is a wildcard, `c` ignores case, `d` ignores diacritics.
       let escaped = text.replacingOccurrences(of: "\\", with: "\\\\").replacingOccurrences(of: "\"", with: "\\\"")
+      // An entry's words are its title, description and keywords, as Android's AppSearch matches them.
+      let match = ["title", "contentDescription", "keywords", "textContent"]
+        .map { "\($0) == \"*\(escaped)*\"cd" }
+        .joined(separator: " || ")
       let query = CSSearchQuery(
-        queryString: "title == \"*\(escaped)*\"cd || textContent == \"*\(escaped)*\"cd",
+        queryString: match,
         attributes: ["title", "contentDescription", "keywords", "thumbnailURL"]
       )
       let max = Int(limit)

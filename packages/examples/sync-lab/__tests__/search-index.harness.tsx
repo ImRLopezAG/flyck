@@ -39,6 +39,8 @@ describe("search indexing", () => {
     const app = await renderRouter({ routeTree: routeTree(), initialUrl: "/", linking: { prefixes: ["myapp://"] } });
     expect(await simulateDeepLink(app, "myapp://notes/42")).toBe(true);
     await waitFor(async () => expect(await found("Harness note 42")).toEqual(["/notes/42"]), { timeout: 10000 });
+    // A keyword finds a page as its title does, on both platforms.
+    expect(await found("harnessword")).toEqual(["/notes/42"]);
     expect(await simulateDeepLink(app, "myapp://hidden")).toBe(true);
     await spotlight.index({
       to: "/notes/$id",
