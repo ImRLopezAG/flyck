@@ -15,6 +15,8 @@
 #include <NitroRouter/private/HybridAuthNativeSpecSwift.hpp>
 #include <NitroModules/JSIConverter+SwiftOptional.hpp>
 #include <NitroModules/Promise.hpp>
+#include <NitroRouter/private/BiometricOutcome-Swift.hpp>
+#include <NitroRouter/private/ProtectedRead-Swift.hpp>
 #include <NitroRouter/private/HybridBackgroundTasksSpecSwift.hpp>
 #include <NitroUIRendererAppleCxx/NitroUIRendererAppleCxx.h>
 #include <NitroRouter/private/HybridControlButtonSpecSwift.hpp>
@@ -150,6 +152,42 @@ namespace margelo::nitro::nitrorouter::swift_bridge {
 
   void listen_Promise_swift__Optional_swift__String_(const Promise_swift__Optional_swift__String_& promise, std::function<void(const void* NON_NULL)> listener) {
     promise.addOnResolvedListener([listener = std::move(listener)](const swift::Optional<swift::String>& value) {
+      NitroModules::withSwiftValue(value, [&](const void* pointer) {
+        listener(pointer);
+      });
+    });
+  }
+
+  Promise___NitroRouter__BiometricOutcome create_Promise___NitroRouter__BiometricOutcome() { return Promise___NitroRouter__BiometricOutcome::pending(); }
+
+  void reject_Promise___NitroRouter__BiometricOutcome(const Promise___NitroRouter__BiometricOutcome& promise, std::exception_ptr error) { promise.reject(std::move(error)); }
+
+  void listenRejected_Promise___NitroRouter__BiometricOutcome(const Promise___NitroRouter__BiometricOutcome& promise, std::function<void(const std::exception_ptr&)> listener) { promise.addOnRejectedListener(std::move(listener)); }
+
+  void resolve_Promise___NitroRouter__BiometricOutcome(const Promise___NitroRouter__BiometricOutcome& promise, const void* NON_NULL value) {
+    promise.resolve(NitroModules::copySwiftValue<::NitroRouter::BiometricOutcome>(value));
+  }
+
+  void listen_Promise___NitroRouter__BiometricOutcome(const Promise___NitroRouter__BiometricOutcome& promise, std::function<void(const void* NON_NULL)> listener) {
+    promise.addOnResolvedListener([listener = std::move(listener)](const ::NitroRouter::BiometricOutcome& value) {
+      NitroModules::withSwiftValue(value, [&](const void* pointer) {
+        listener(pointer);
+      });
+    });
+  }
+
+  Promise___NitroRouter__ProtectedRead create_Promise___NitroRouter__ProtectedRead() { return Promise___NitroRouter__ProtectedRead::pending(); }
+
+  void reject_Promise___NitroRouter__ProtectedRead(const Promise___NitroRouter__ProtectedRead& promise, std::exception_ptr error) { promise.reject(std::move(error)); }
+
+  void listenRejected_Promise___NitroRouter__ProtectedRead(const Promise___NitroRouter__ProtectedRead& promise, std::function<void(const std::exception_ptr&)> listener) { promise.addOnRejectedListener(std::move(listener)); }
+
+  void resolve_Promise___NitroRouter__ProtectedRead(const Promise___NitroRouter__ProtectedRead& promise, const void* NON_NULL value) {
+    promise.resolve(NitroModules::copySwiftValue<::NitroRouter::ProtectedRead>(value));
+  }
+
+  void listen_Promise___NitroRouter__ProtectedRead(const Promise___NitroRouter__ProtectedRead& promise, std::function<void(const void* NON_NULL)> listener) {
+    promise.addOnResolvedListener([listener = std::move(listener)](const ::NitroRouter::ProtectedRead& value) {
       NitroModules::withSwiftValue(value, [&](const void* pointer) {
         listener(pointer);
       });

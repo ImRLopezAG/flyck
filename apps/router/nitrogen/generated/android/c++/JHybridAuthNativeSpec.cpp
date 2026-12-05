@@ -12,6 +12,9 @@
 #include <NitroModules/JSIConverter+JOptional.hpp>
 #include <NitroModules/JNIConverter+Promise.hpp>
 #include <NitroModules/JSIConverter+JTypedPromise.hpp>
+#include <NitroRouter/private/JBiometricStatusInfo.hpp>
+#include <NitroRouter/private/JBiometricOutcome.hpp>
+#include <NitroRouter/private/JProtectedRead.hpp>
 #include <NitroModules/JNIConverter+Primitives.hpp>
 #include <NitroModules/JSIConverter+JNIPrimitives.hpp>
 #include <memory>
@@ -33,6 +36,12 @@ namespace margelo::nitro::nitrorouter {
       clazz.registerHybridMethod("secureSet", &JHybridAuthNativeSpec::secureSet);
       clazz.registerHybridMethod("secureDelete", &JHybridAuthNativeSpec::secureDelete);
       clazz.registerHybridMethod("openAuthSession", &JHybridAuthNativeSpec::openAuthSession);
+      clazz.registerHybridMethod("biometricStatus", &JHybridAuthNativeSpec::biometricStatus);
+      clazz.registerHybridMethod("authenticate", &JHybridAuthNativeSpec::authenticate);
+      clazz.registerHybridMethod("secureSetProtected", &JHybridAuthNativeSpec::secureSetProtected);
+      clazz.registerHybridMethod("secureGetProtected", &JHybridAuthNativeSpec::secureGetProtected);
+      clazz.registerHybridMethod("setPrivacyShield", &JHybridAuthNativeSpec::setPrivacyShield);
+      clazz.registerHybridMethod("releasePrivacyShield", &JHybridAuthNativeSpec::releasePrivacyShield);
       clazz.registerHybridConstructor(&JHybridAuthNativeSpec::constructor);
     });
     return hybridClass;
@@ -94,6 +103,34 @@ namespace margelo::nitro::nitrorouter {
     static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jni::local_ref<JTypedPromise<jni::local_ref<JOptional<jni::JString>>>>(jni::alias_ref<jni::JString> /* url */, jni::alias_ref<jni::JString> /* callbackUrl */, jboolean /* ephemeral */)>("openAuthSession");
     auto __result = __method(_javaPart, CxxPart::getClass(), url, callbackUrl, ephemeral);
     return __result;
+  }
+  jni::local_ref<JBiometricStatusInfo> JHybridAuthNativeSpec::biometricStatus() {
+    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jni::local_ref<JBiometricStatusInfo>()>("biometricStatus");
+    auto __result = __method(_javaPart, CxxPart::getClass());
+    return __result;
+  }
+  jni::local_ref<JTypedPromise<jni::local_ref<JBiometricOutcome>>> JHybridAuthNativeSpec::authenticate(const jni::local_ref<jni::JString>& prompt, jboolean allowDeviceCredential) {
+    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jni::local_ref<JTypedPromise<jni::local_ref<JBiometricOutcome>>>(jni::alias_ref<jni::JString> /* prompt */, jboolean /* allowDeviceCredential */)>("authenticate");
+    auto __result = __method(_javaPart, CxxPart::getClass(), prompt, allowDeviceCredential);
+    return __result;
+  }
+  jni::local_ref<JTypedPromise<void>> JHybridAuthNativeSpec::secureSetProtected(const jni::local_ref<jni::JString>& key, const jni::local_ref<jni::JString>& value, jboolean allowDeviceCredential) {
+    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jni::local_ref<JTypedPromise<void>>(jni::alias_ref<jni::JString> /* key */, jni::alias_ref<jni::JString> /* value */, jboolean /* allowDeviceCredential */)>("secureSetProtected");
+    auto __result = __method(_javaPart, CxxPart::getClass(), key, value, allowDeviceCredential);
+    return __result;
+  }
+  jni::local_ref<JTypedPromise<jni::local_ref<JProtectedRead>>> JHybridAuthNativeSpec::secureGetProtected(const jni::local_ref<jni::JString>& key, const jni::local_ref<jni::JString>& prompt) {
+    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jni::local_ref<JTypedPromise<jni::local_ref<JProtectedRead>>>(jni::alias_ref<jni::JString> /* key */, jni::alias_ref<jni::JString> /* prompt */)>("secureGetProtected");
+    auto __result = __method(_javaPart, CxxPart::getClass(), key, prompt);
+    return __result;
+  }
+  void JHybridAuthNativeSpec::setPrivacyShield(jboolean enabled) {
+    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<void(jboolean /* enabled */)>("setPrivacyShield");
+    __method(_javaPart, CxxPart::getClass(), enabled);
+  }
+  void JHybridAuthNativeSpec::releasePrivacyShield() {
+    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<void()>("releasePrivacyShield");
+    __method(_javaPart, CxxPart::getClass());
   }
 
 } // namespace margelo::nitro::nitrorouter

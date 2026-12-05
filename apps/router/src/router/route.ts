@@ -43,6 +43,9 @@ import { databaseStartup } from "../db/startup";
 // auth — begin
 import type { AnyAuth } from "../auth/createAuth";
 // auth — end
+// biometric — begin
+import { lockGate } from "../auth/lock/connect";
+// biometric — end
 // db — end
 
 /** Hooks and `Link` bound to one route, shared by `Route` and `RootRoute`. */
@@ -264,6 +267,9 @@ export class RootRoute<
             const own = beforeLoad as ((context: never) => unknown) | undefined;
             const withAuth = async () => {
               await auth.ready;
+              // biometric — begin
+              await lockGate(auth, (context as unknown as { location: never }).location);
+              // biometric — end
               const added = { auth: auth.context() };
               const args = context as unknown as { context: object };
               const result = await own?.({ ...args, context: { ...args.context, ...added } } as never);

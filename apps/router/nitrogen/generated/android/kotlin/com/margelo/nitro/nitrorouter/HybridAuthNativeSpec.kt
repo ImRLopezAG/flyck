@@ -47,6 +47,30 @@ abstract class HybridAuthNativeSpec: HybridObject() {
   @Keep
   abstract fun openAuthSession(url: String, callbackUrl: String, ephemeral: Boolean): Promise<String?>
 
+  @DoNotStrip
+  @Keep
+  abstract fun biometricStatus(): BiometricStatusInfo
+
+  @DoNotStrip
+  @Keep
+  abstract fun authenticate(prompt: String, allowDeviceCredential: Boolean): Promise<BiometricOutcome>
+
+  @DoNotStrip
+  @Keep
+  abstract fun secureSetProtected(key: String, value: String, allowDeviceCredential: Boolean): Promise<Unit>
+
+  @DoNotStrip
+  @Keep
+  abstract fun secureGetProtected(key: String, prompt: String): Promise<ProtectedRead>
+
+  @DoNotStrip
+  @Keep
+  abstract fun setPrivacyShield(enabled: Boolean): Unit
+
+  @DoNotStrip
+  @Keep
+  abstract fun releasePrivacyShield(): Unit
+
   // Default implementation of `HybridObject.toString()`
   override fun toString(): String {
     return "[HybridObject AuthNative]"

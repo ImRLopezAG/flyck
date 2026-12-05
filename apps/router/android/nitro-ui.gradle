@@ -18,4 +18,8 @@ dependencies {
   // Custom Tabs for `openAuthSession`.
   implementation "androidx.browser:browser:1.8.0"
   // auth — end
+  // biometric — begin
+  // BiometricPrompt for biometric unlock and protected secure items.
+  implementation "androidx.biometric:biometric:1.1.0"
+  // biometric — end
 }

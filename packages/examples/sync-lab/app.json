@@ -7,6 +7,9 @@
         "nitro-router/plugin",
         {
           "devtools": true,
+          "auth": {
+            "faceIdUsageDescription": "Sync Lab unlocks its session with Face ID."
+          },
           "linking": {
             "schemes": ["myapp"]
           },

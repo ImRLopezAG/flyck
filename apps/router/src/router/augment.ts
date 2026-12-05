@@ -254,6 +254,14 @@ declare module "@tanstack/router-core" {
      */
     a11y?: A11yOptions;
     // accessibility — end
+    // biometric — begin
+    /**
+     * Asks for Face ID, Touch ID or BiometricPrompt on every entry into this route, even while
+     * the app is unlocked, deep links and notification taps included. A cancel stays on the
+     * screen that was showing, or goes home for a deep link.
+     */
+    biometric?: import("../auth/lock/connect").BiometricRouteOption;
+    // biometric — end
   }
 
   export interface FilebaseRouteOptionsInterface<

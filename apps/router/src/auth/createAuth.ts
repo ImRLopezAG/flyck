@@ -1,4 +1,7 @@
 import { publishAuth } from "./session";
+// biometric — begin
+import { createBiometricLock, type BiometricLock, type BiometricLockOptions, type LockHost } from "./lock/createLock";
+// biometric — end
 
 /** A signed-in session as an adapter reports it. Tokens stay in the adapter and `secureStore`. */
 export interface AuthSession<TUser> {
@@ -36,6 +39,16 @@ export type AuthContext<TUser> = AuthState<TUser> & { getToken: () => Promise<st
 export interface CreateAuthOptions<TUser> {
   /** The id telemetry identifies the user by. Defaults to the user's `id` when it is a string. */
   userId?: (user: TUser) => string | undefined;
+  // biometric — begin
+  /**
+   * Puts the session behind Face ID, Touch ID or BiometricPrompt. On cold start the splash
+   * stays until the unlock; a cancel shows the lock screen. The app locks again after
+   * `lockAfter` in the background, and the app switcher never shows its content.
+   */
+  biometric?: BiometricLockOptions;
+  /** The clock `lockAfter` is measured with; for tests. */
+  now?: () => number;
+  // biometric — end
 }
 
 export interface Auth<TUser, TSignInOptions = void> {
@@ -50,6 +63,10 @@ export interface Auth<TUser, TSignInOptions = void> {
   getToken: () => Promise<string | null>;
   /** Calls `listener` after each change of session. Returns a function that stops. */
   subscribe: (listener: (state: AuthState<TUser>, previous: AuthState<TUser>) => void) => () => void;
+  // biometric — begin
+  /** The biometric lock, when `biometric` was given. */
+  readonly lock: BiometricLock | undefined;
+  // biometric — end
 }
 
 export type AnyAuth = Auth<any, any>;
@@ -91,10 +108,41 @@ export function createAuth<TUser, TSignInOptions = void>(
     for (const listener of listeners) listener(state, previous);
   };
 
+  // biometric — begin
+  // Ends the session the lock can no longer open, such as after a new fingerprint was enrolled.
+  const endSession = async () => {
+    try {
+      await adapter.signOut();
+    } catch (error) {
+      if (process.env.NODE_ENV !== "production") console.warn("nitro-router: signing out failed.", error);
+    }
+    set(null);
+  };
+  let lockHost: LockHost | undefined;
+  let held: AuthSession<TUser> | null = null;
+  if (options.biometric !== undefined) {
+    lockHost = createBiometricLock(options.biometric, {
+      now: options.now,
+      onInvalidated: endSession,
+      hasSession: () => state.status === "signedIn" || (state.status === "loading" && held !== null),
+    });
+  }
+  // biometric — end
   publishAuth({ status: "loading" });
-  adapter.onChange(set);
+  adapter.onChange((session) => {
+    // biometric — begin
+    if (session === null && state.status === "signedIn") void lockHost?.signedOut();
+    // biometric — end
+    set(session);
+  });
   const ready = adapter.getSession().then(
-    (session) => {
+    async (session) => {
+      // biometric — begin
+      // The splash stays while the cold-start prompt shows; a cancel leaves the app locked.
+      held = session;
+      if (session !== null && lockHost !== undefined) await lockHost.start();
+      held = null;
+      // biometric — end
       if (state.status === "loading") set(session);
     },
     (error: unknown) => {
@@ -130,14 +178,23 @@ export function createAuth<TUser, TSignInOptions = void>(
       await ready;
       const session = await adapter.signIn(signInOptions);
       if (session !== null) set(session);
+      // biometric — begin
+      if (session !== null) await lockHost?.signedIn();
+      // biometric — end
       return state;
     },
     async signOut() {
       await ready;
       await adapter.signOut();
       set(null);
+      // biometric — begin
+      await lockHost?.signedOut();
+      // biometric — end
     },
     getToken,
+    // biometric — begin
+    lock: lockHost,
+    // biometric — end
     subscribe(listener) {
       listeners.add(listener);
       return () => {

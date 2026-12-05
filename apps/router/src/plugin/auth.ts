@@ -7,7 +7,14 @@ export interface AuthPluginOptions {
    * `openAuthSession`. It never routes, even on the cold start after the app was killed while a
    * sign-in was open, and `nitro-router setup` registers its scheme or domain natively.
    */
-  callback: string;
+  callback?: string;
+  // biometric — begin
+  /**
+   * Why the app uses Face ID, which iOS shows the first time it asks. `setup` writes it as
+   * `NSFaceIDUsageDescription`, translated from the i18n catalogs when i18n is configured.
+   */
+  faceIdUsageDescription?: string;
+  // biometric — end
 }
 
 const SCHEME = /^([a-z][a-z0-9+.-]*):\/\//i;
@@ -18,9 +25,19 @@ export function parseAuth(input: unknown): AuthPluginOptions {
     throw new Error(`nitro-router/plugin option "auth" must be an object.`);
   }
   for (const key of Object.keys(input)) {
-    if (key !== "callback") throw new Error(`Unknown nitro-router/plugin option "auth.${key}".`);
+    if (key !== "callback" && key !== "faceIdUsageDescription") {
+      throw new Error(`Unknown nitro-router/plugin option "auth.${key}".`);
+    }
   }
   const { callback } = input as { callback?: unknown };
+  // biometric — begin
+  const { faceIdUsageDescription: usage } = input as { faceIdUsageDescription?: unknown };
+  if (usage !== undefined && (typeof usage !== "string" || usage.trim() === "")) {
+    throw new Error(`nitro-router/plugin option "auth.faceIdUsageDescription" must be a non-empty string.`);
+  }
+  // An app may use the auth option for biometrics alone.
+  if (callback === undefined && usage !== undefined) return { faceIdUsageDescription: usage as string };
+  // biometric — end
   const scheme = typeof callback === "string" ? SCHEME.exec(callback)?.[1]?.toLowerCase() : undefined;
   const valid =
     scheme !== undefined &&
@@ -32,7 +49,12 @@ export function parseAuth(input: unknown): AuthPluginOptions {
       `nitro-router/plugin option "auth.callback" must be a URL like "myapp://auth/callback" or "https://example.com/auth/callback".`,
     );
   }
-  return { callback: callback as string };
+  return {
+    callback: callback as string,
+    // biometric — begin
+    ...(usage === undefined ? {} : { faceIdUsageDescription: usage as string }),
+    // biometric — end
+  };
 }
 
 function hostOf(url: string): string | undefined {
@@ -53,7 +75,7 @@ export function linkingWithAuth(
   auth: AuthPluginOptions | undefined,
 ): LinkingPluginOptions {
   const result: LinkingPluginOptions = { ...linking };
-  if (auth === undefined) return result;
+  if (auth?.callback === undefined) return result;
   const scheme = SCHEME.exec(auth.callback)![1]!.toLowerCase();
   const [key, value] =
     scheme === "https" ? (["domains", hostOf(auth.callback)!] as const) : (["schemes", scheme] as const);

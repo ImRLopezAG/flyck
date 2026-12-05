@@ -5,3 +5,12 @@ export type { AnyAuth, Auth, AuthAdapter, AuthContext, AuthSession, AuthState, C
 export { requireAuth, safeRedirect } from "./requireAuth";
 export type { RegisteredUser, RequireAuthOptions, SignedInContext } from "./requireAuth";
 export type { AuthSummary } from "./session";
+// biometric — begin
+export { biometrics, BiometricError } from "./biometrics";
+export type { AuthenticateOptions, BiometricResult, BiometricStatus, BiometricType } from "./biometrics";
+export type { SecureGetOptions } from "./native";
+export type { BiometricLock, BiometricLockOptions, LockStatus, UnlockResult } from "./lock/createLock";
+export type { BiometricRouteOption } from "./lock/connect";
+export type { Duration } from "./lock/duration";
+export { LockScreen, useLockState } from "./lock/LockScreen";
+// biometric — end

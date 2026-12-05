@@ -25,6 +25,14 @@ namespace NitroRouter { class HybridAuthNativeSpec_cxx; }
 namespace swift { template <class T> class Optional; }
 #endif
 #include <NitroModules/Promise.hpp>
+// Forward declaration of `BiometricKind` to properly resolve imports.
+namespace NitroRouter { class BiometricKind; }
+// Forward declaration of `BiometricStatusInfo` to properly resolve imports.
+namespace NitroRouter { class BiometricStatusInfo; }
+// Forward declaration of `BiometricOutcome` to properly resolve imports.
+namespace NitroRouter { class BiometricOutcome; }
+// Forward declaration of `ProtectedRead` to properly resolve imports.
+namespace NitroRouter { class ProtectedRead; }
 // Forward declaration of `HybridBackgroundTasksSpec_cxx` to properly resolve imports.
 namespace NitroRouter { class HybridBackgroundTasksSpec_cxx; }
 // Forward declaration of `TaskNetwork` to properly resolve imports.
@@ -316,6 +324,18 @@ namespace margelo::nitro::nitrorouter::swift_bridge {
   void listenRejected_Promise_swift__Optional_swift__String_(const Promise_swift__Optional_swift__String_& promise, std::function<void(const std::exception_ptr&)> listener);
   void resolve_Promise_swift__Optional_swift__String_(const Promise_swift__Optional_swift__String_& promise, const void* NON_NULL value);
   void listen_Promise_swift__Optional_swift__String_(const Promise_swift__Optional_swift__String_& promise, std::function<void(const void* NON_NULL)> listener);
+  using Promise___NitroRouter__BiometricOutcome = Promise<::NitroRouter::BiometricOutcome>;
+  Promise___NitroRouter__BiometricOutcome create_Promise___NitroRouter__BiometricOutcome();
+  void reject_Promise___NitroRouter__BiometricOutcome(const Promise___NitroRouter__BiometricOutcome& promise, std::exception_ptr error);
+  void listenRejected_Promise___NitroRouter__BiometricOutcome(const Promise___NitroRouter__BiometricOutcome& promise, std::function<void(const std::exception_ptr&)> listener);
+  void resolve_Promise___NitroRouter__BiometricOutcome(const Promise___NitroRouter__BiometricOutcome& promise, const void* NON_NULL value);
+  void listen_Promise___NitroRouter__BiometricOutcome(const Promise___NitroRouter__BiometricOutcome& promise, std::function<void(const void* NON_NULL)> listener);
+  using Promise___NitroRouter__ProtectedRead = Promise<::NitroRouter::ProtectedRead>;
+  Promise___NitroRouter__ProtectedRead create_Promise___NitroRouter__ProtectedRead();
+  void reject_Promise___NitroRouter__ProtectedRead(const Promise___NitroRouter__ProtectedRead& promise, std::exception_ptr error);
+  void listenRejected_Promise___NitroRouter__ProtectedRead(const Promise___NitroRouter__ProtectedRead& promise, std::function<void(const std::exception_ptr&)> listener);
+  void resolve_Promise___NitroRouter__ProtectedRead(const Promise___NitroRouter__ProtectedRead& promise, const void* NON_NULL value);
+  void listen_Promise___NitroRouter__ProtectedRead(const Promise___NitroRouter__ProtectedRead& promise, std::function<void(const void* NON_NULL)> listener);
   using std__shared_ptr_margelo__nitro__nitrorouter__HybridBackgroundTasksSpec_ = std::shared_ptr<margelo::nitro::nitrorouter::HybridBackgroundTasksSpecSwift>;
   using std__weak_ptr_margelo__nitro__nitrorouter__HybridBackgroundTasksSpec_ = std::weak_ptr<margelo::nitro::nitrorouter::HybridBackgroundTasksSpecSwift>;
   inline std__weak_ptr_margelo__nitro__nitrorouter__HybridBackgroundTasksSpec_ weakify_std__shared_ptr_margelo__nitro__nitrorouter__HybridBackgroundTasksSpec_(const std__shared_ptr_margelo__nitro__nitrorouter__HybridBackgroundTasksSpec_& value) {

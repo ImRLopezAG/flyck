@@ -22,6 +22,9 @@ import { applyNotifications } from "./notifications";
 // i18n — begin
 import { planLocales } from "./locales";
 // i18n — end
+// biometric — begin
+import { planBiometrics } from "./biometrics";
+// biometric — end
 
 /**
  * Writes nitro-router's native settings from the plugin options, one part after another so each
@@ -61,5 +64,11 @@ export function runSetup(root: string, options: RouterPluginOptions) {
   // i18n — begin
   written.push(...applySplash(planLocales(root).outputs));
   // i18n — end
+  // biometric — begin
+  // After the locales part, which rewrites Info.plist too.
+  const biometricSetup = planBiometrics(root, options.auth);
+  written.push(...applySplash(biometricSetup.outputs));
+  notes.push(...biometricSetup.notes);
+  // biometric — end
   return { written: [...new Set(written)], notes };
 }

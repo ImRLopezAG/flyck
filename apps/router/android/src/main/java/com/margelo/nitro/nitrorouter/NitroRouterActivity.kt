@@ -41,6 +41,10 @@ open class NitroRouterActivity : NitroActivity() {
     // The system hands back the saved-instance bundle only when it, not the user, closed the task.
     restoreNavigationState(savedInstanceState)
     lifecycle.addObserver(appStateObserver)
+    // biometric — begin
+    // A recreated activity keeps the app switcher blank while a session sits behind the lock.
+    PrivacyShield.apply(window)
+    // biometric — end
     // Recorded before the app starts, so the router's first load can start at it. A recreated
     // activity keeps its runtime and its launch intent, which was already handed over.
     if (savedInstanceState == null) {

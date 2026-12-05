@@ -69,8 +69,40 @@ final class HybridAuthNative: HybridAuthNativeSpec {
   }
 
   func secureDelete(key: String) throws -> any Promise<Void> {
-    .parallel { try SecureItems.delete(key) }
+    .parallel {
+      try SecureItems.delete(key)
+      // biometric — begin
+      ProtectedItems.delete(key)
+      // biometric — end
+    }
   }
+
+  // biometric — begin
+  func biometricStatus() throws -> BiometricStatusInfo {
+    Biometrics.status()
+  }
+
+  func authenticate(prompt: String, allowDeviceCredential: Bool) throws -> any Promise<BiometricOutcome> {
+    .async { await Biometrics.authenticate(prompt: prompt, allowDeviceCredential: allowDeviceCredential) }
+  }
+
+  func secureSetProtected(key: String, value: String, allowDeviceCredential: Bool) throws -> any Promise<Void> {
+    .parallel { try ProtectedItems.set(key, value, allowDeviceCredential: allowDeviceCredential) }
+  }
+
+  func secureGetProtected(key: String, prompt: String) throws -> any Promise<ProtectedRead> {
+    // Off the main thread: the Keychain read waits while Face ID shows.
+    .parallel { ProtectedItems.get(key, prompt: prompt) }
+  }
+
+  func setPrivacyShield(enabled: Bool) throws {
+    PrivacyShield.shared.setEnabled(enabled)
+  }
+
+  func releasePrivacyShield() throws {
+    PrivacyShield.shared.release()
+  }
+  // biometric — end
 
   func openAuthSession(url: String, callbackUrl: String, ephemeral: Bool) throws -> any Promise<String?> {
     guard let target = URL(string: url), let callback = URL(string: callbackUrl), let scheme = callback.scheme else {
