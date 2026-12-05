@@ -13,7 +13,8 @@ export interface VariantChecks {
  * The lines appended to the generated tree: the router type from the app's `getRouter`, which
  * navigator each layout route renders, so links, hooks and screen options are typed, and the
  * check that each route's `.ios` and `.android` files agree. With `themeEntry`, the app's
- * `src/theme.ts` is registered too, so `useTheme().tokens` is typed.
+ * `src/theme.ts` is registered too, so `useTheme().tokens` is typed. `__root`'s `auth` option is
+ * registered as `auth`, so `context.auth.user` is typed.
  */
 export function routeTreeFooter(
   routerEntry: string,
@@ -27,12 +28,15 @@ export function routeTreeFooter(
     variants.members.length === 0 ? [] : [`  interface PlatformVariants {`, ...variants.members, `  }`];
   return [
     `import type { getRouter } from '${importPath(routerEntry)}'`,
+    `import type { RootAuth } from 'nitro-router'`, // followups
     ...(variants.members.length === 0 ? [] : [`import type { VariantsAgree } from 'nitro-router'`]),
     ...(themeEntry === undefined ? [] : [`import type theme from '${importPath(themeEntry)}'`]),
     ...variants.imports,
     `declare module 'nitro-router' {`,
     `  interface Register {`,
     `    router: Awaited<ReturnType<typeof getRouter>>`,
+    // followups: `__root`'s `auth` option types `context.auth` with no app `declare module` (R50).
+    `    auth: RootAuth<typeof rootRouteImport>`,
     ...(themeEntry === undefined ? [] : [`    theme: typeof theme`]),
     `  }`,
     `  interface RouteNavigators {`,

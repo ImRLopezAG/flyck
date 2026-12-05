@@ -273,6 +273,26 @@ export class RootRoute<
   }
 }
 
+// followups — begin
+/** Type-only: the `auth` a root route was created with, so the generated tree can register it. */
+export interface RootAuthCarrier<TAuth> {
+  readonly "~auth"?: TAuth;
+}
+
+/**
+ * The `auth` option of a root route, or `undefined` without one. The generated route tree
+ * registers it as `Register["auth"]`, so apps never declare it themselves (R50).
+ */
+export type RootAuth<TRoute> =
+  TRoute extends RootAuthCarrier<infer TAuth>
+    ? unknown extends TAuth
+      ? undefined
+      : Exclude<TAuth, undefined> extends never
+        ? undefined
+        : Exclude<TAuth, undefined>
+    : undefined;
+// followups — end
+
 export function createRootRoute<
   TRegister = Register,
   TSearchValidator = undefined,
@@ -284,6 +304,7 @@ export function createRootRoute<
   TSSR = unknown,
   const TServerMiddlewares = unknown,
   THandlers = undefined,
+  const TAuth extends AnyAuth | undefined = undefined, // followups
 >(
   options?: RootRouteOptions<
     TRegister,
@@ -296,8 +317,22 @@ export function createRootRoute<
     TSSR,
     TServerMiddlewares,
     THandlers
-  >,
-) {
+  > & { auth?: TAuth }, // followups
+): RootRoute<
+  TRegister,
+  TSearchValidator,
+  TRouterContext,
+  TRouteContextFn,
+  TBeforeLoadFn,
+  TLoaderDeps,
+  TLoaderFn,
+  unknown,
+  unknown,
+  TSSR,
+  TServerMiddlewares,
+  THandlers
+> &
+  RootAuthCarrier<TAuth> {
   return new RootRoute<
     TRegister,
     TSearchValidator,
@@ -325,6 +360,7 @@ export function createRootRouteWithContext<TRouterContext extends {}>() {
     TLoaderFn = undefined,
     TSSR = unknown,
     TServerMiddlewares = unknown,
+    const TAuth extends AnyAuth | undefined = undefined, // followups
   >(
     options?: RootRouteOptions<
       TRegister,
@@ -336,7 +372,7 @@ export function createRootRouteWithContext<TRouterContext extends {}>() {
       TLoaderFn,
       TSSR,
       TServerMiddlewares
-    >,
+    > & { auth?: TAuth }, // followups
   ) =>
     createRootRoute<
       TRegister,
@@ -347,6 +383,8 @@ export function createRootRouteWithContext<TRouterContext extends {}>() {
       TLoaderDeps,
       TLoaderFn,
       TSSR,
-      TServerMiddlewares
+      TServerMiddlewares,
+      undefined,
+      TAuth
     >(options);
 }

@@ -4,8 +4,8 @@ import { redirect } from "../middleware/redirect";
 import type { AnyAuth, Auth, AuthContext, AuthState } from "./createAuth";
 
 /**
- * The app's user type, once the app registers its auth:
- * `declare module "nitro-router" { interface Register { auth: typeof auth } }`.
+ * The app's user type, from `__root`'s `auth` option, which the generated route tree registers
+ * on `Register` (the app never declares it).
  */
 export type RegisteredUser = Register extends { auth: Auth<infer TUser, any> } ? TUser : unknown;
 

@@ -7,6 +7,7 @@ export type { RestoreStateOptions } from "./restore/snapshot";
 export type { InitialUrl, OpenUrlOptions, RouterLinkingOptions, UrlSource } from "./linking/linking";
 export { createFileRoute } from "./router/fileRoute";
 export { createRootRoute, createRootRouteWithContext, createRoute, RootRoute, Route } from "./router/route";
+export type { RootAuth } from "./router/route"; // followups
 export {
   useCanGoBack,
   useLoaderData,
