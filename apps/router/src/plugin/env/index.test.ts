@@ -111,3 +111,9 @@ test("editing an env file during watch reloads the values the schema module inli
 test("rejects options that are not an object with string fields", () => {
   expect(() => envPlugin({ root, platform: "ios", mode: "development" }, { prefix: 1 })).toThrow(/prefix/);
 });
+
+test("iOS and Android bundles built at the same time both get their values", async () => {
+  write(".env", "NITRO_PUBLIC_API_URL=https://api.example\n");
+  const codes = await Promise.all([build("ios"), build("android"), build("ios"), build("android")]);
+  for (const code of codes) expect(code).toMatch(/["'`]https:\/\/api\.example["'`]/);
+});

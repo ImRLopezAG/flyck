@@ -23,7 +23,8 @@ export interface EnvPluginOptions {
 
 const ENV_MODULE = "nitro-router/env";
 const CAPTURE_MODULE = "\0nitro-router-env-capture";
-const CAPTURE_KEY = Symbol.for("nitro-router.env.capture");
+/** Each schema load records into its own key, so builds for both platforms can load at once. */
+let captureCount = 0;
 
 interface Declaration {
   env: object;
@@ -47,6 +48,8 @@ function readOptions(options: unknown): Required<EnvPluginOptions> {
 
 /** Bundles and runs the schema module with a `defineEnv` that records each declaration. */
 async function loadDeclarations(schemaPath: string): Promise<Map<string, Declaration>> {
+  const name = `nitro-router.env.capture.${++captureCount}`;
+  const key = Symbol.for(name);
   const capture: Plugin = {
     name: "nitro-router:env-capture",
     resolveId(source) {
@@ -54,7 +57,7 @@ async function loadDeclarations(schemaPath: string): Promise<Map<string, Declara
     },
     load(id) {
       if (id !== CAPTURE_MODULE) return null;
-      return `export function defineEnv(spec) { const env = {}; globalThis[Symbol.for("nitro-router.env.capture")].push({ env, spec: spec.public }); return env; }`;
+      return `export function defineEnv(spec) { const env = {}; globalThis[Symbol.for(${JSON.stringify(name)})].push({ env, spec: spec.public }); return env; }`;
     },
   };
   const bundle = await rolldown({ input: schemaPath, plugins: [capture], platform: "node", logLevel: "silent" });
@@ -65,7 +68,7 @@ async function loadDeclarations(schemaPath: string): Promise<Map<string, Declara
     const { output } = await bundle.generate({ format: "esm" });
     const file = join(directory, "schema.mjs");
     await writeFile(file, output[0].code);
-    global[CAPTURE_KEY] = declarations;
+    global[key] = declarations;
     const exports = (await import(/* @vite-ignore */ pathToFileURL(file).href)) as Record<string, unknown>;
     const found = new Map<string, Declaration>();
     for (const [name, value] of Object.entries(exports)) {
@@ -78,7 +81,7 @@ async function loadDeclarations(schemaPath: string): Promise<Map<string, Declara
     if (found.size === 0) throw new Error(`${schemaPath} must export the result of defineEnv.`);
     return found;
   } finally {
-    delete global[CAPTURE_KEY];
+    delete global[key];
     await bundle.close();
     await rm(directory, { recursive: true, force: true });
   }
