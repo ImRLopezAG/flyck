@@ -1,3 +1,4 @@
+import { dirname, resolve } from "node:path";
 import { parseLinking, type LinkingPluginOptions } from "./linking";
 import { parseLiveActivities, parseWidgets, type WidgetsOptions } from "./activity";
 import { parseShortcuts, type StaticShortcut } from "./shortcuts";
@@ -39,6 +40,18 @@ export const defaultOptions: RouterPluginOptions = {
   platformRoutes: "notFound",
   devtools: false,
 };
+
+/**
+ * The absolute path of the module exporting `getRouter`. `routerEntry` is relative to the
+ * generated route tree, so the defaults resolve to `<root>/src/router.tsx`.
+ */
+export function resolveRouterEntry(
+  root: string,
+  options: { routerEntry?: string | undefined; generatedRouteTree?: string | undefined },
+): string {
+  const tree = resolve(root, options.generatedRouteTree ?? defaultOptions.generatedRouteTree);
+  return resolve(dirname(tree), options.routerEntry ?? defaultOptions.routerEntry);
+}
 
 const stringKeys = ["routesDirectory", "generatedRouteTree", "routeFileIgnorePrefix", "routerEntry"] as const;
 

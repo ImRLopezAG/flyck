@@ -20,7 +20,7 @@ Run `drizzle-kit generate` during development. Add a second app.json bundler plu
 ["nitro-router/plugin/db", { "database": "src/database.ts", "migrations": "drizzle" }]
 ```
 
-The database module default-exports a Turso database, a Drizzle database, or a promise for either. It must not import the app router. The plugin bundles Drizzle 1.0's timestamped directories containing `migration.sql`; legacy journal directories must first be upgraded with `drizzle-kit up`. Set `routerEntry` if the app uses a path other than `src/router.tsx`.
+The database module default-exports a Turso database, a Drizzle database, or a promise for either. It must not import the app router. The plugin bundles Drizzle 1.0's timestamped directories containing `migration.sql`; legacy journal directories must first be upgraded with `drizzle-kit up`. Set `routerEntry` (and `generatedRouteTree`) to the same values as `nitro-router/plugin` if the app uses a path other than `src/router.tsx`; like there, `routerEntry` is relative to the generated route tree.
 
 The virtual module registers migrations before the router module evaluates. The root's beforeLoad waits for them before any loader; the existing first-load splash latch remains pending. Failure rolls back the current migration, includes its name in the error and reaches the root's error component. Successful migrations are recorded by name and SHA-256; changing applied SQL fails explicitly. This journal is separate from Drizzle's CLI migrator journal; use the bundled runner consistently for the app database.
 
