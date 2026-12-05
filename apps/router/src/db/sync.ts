@@ -86,75 +86,86 @@ function connect(policy: SyncPolicy, defaultError?: (error: unknown) => void) {
   const originalPull = db.pull;
   let queue: Promise<unknown> = Promise.resolve();
   let timer: ReturnType<typeof setTimeout> | undefined;
-  const run = <T>(name: "push" | "pull", operation: () => Promise<T>): Promise<T> => {
-    const result = queue
-      .catch(() => {})
-      .then(async () => {
-        if (disposed) throw new Error("Sync policy was disposed");
-        if (!networkState().isConnected) throw new Error("Sync requires a network connection");
-        const startTime = Date.now();
-        source.update(name === "push" ? { pushing: true } : { pulling: true });
-        let error = false;
-        try {
-          const acknowledged = pending;
-          const result = await operation();
-          if (!disposed) {
-            failures.delete(name);
-            if (name === "push") {
-              pending = Math.max(0, pending - acknowledged);
-              persist();
-            }
-            update();
-            source.update({ lastSyncedAt: Date.now() });
-          }
-          return result;
-        } catch (cause) {
-          error = true;
-          if (!disposed) {
-            failures.add(name);
-            update();
-            if (name === "push") {
-              try {
-                (policy.onPushError ?? defaultError)?.(cause);
-              } catch (callbackError) {
-                console.error("nitro-router: sync error callback failed", callbackError);
-              }
-            }
-          }
-          throw cause;
-        } finally {
-          emitSyncSpan({
-            traceId: randomId(16),
-            spanId: randomId(8),
-            name: `sync.${name}`,
-            startTime,
-            endTime: Date.now(),
-            attributes: {},
-            status: { code: error ? "ERROR" : "OK" },
-          });
-          if (!disposed) source.update(name === "push" ? { pushing: false } : { pulling: false });
-        }
-      });
+  const enqueue = <T>(operation: () => Promise<T>): Promise<T> => {
+    const result = queue.catch(() => {}).then(operation);
     queue = result;
     return result;
   };
+  const run = async <T>(name: "push" | "pull", operation: () => Promise<T>): Promise<T> => {
+    if (disposed) throw new Error("Sync policy was disposed");
+    if (!networkState().isConnected) throw new Error("Sync requires a network connection");
+    const startTime = Date.now();
+    source.update(name === "push" ? { pushing: true } : { pulling: true });
+    let error = false;
+    try {
+      const acknowledged = pending;
+      const result = await operation();
+      if (!disposed) {
+        failures.delete(name);
+        if (name === "push") {
+          pending = Math.max(0, pending - acknowledged);
+          persist();
+        }
+        update();
+        source.update({ lastSyncedAt: Date.now() });
+      }
+      return result;
+    } catch (cause) {
+      error = true;
+      if (!disposed) {
+        failures.add(name);
+        update();
+        if (name === "push") {
+          try {
+            (policy.onPushError ?? defaultError)?.(cause);
+          } catch (callbackError) {
+            console.error("nitro-router: sync error callback failed", callbackError);
+          }
+        }
+      }
+      throw cause;
+    } finally {
+      emitSyncSpan({
+        traceId: randomId(16),
+        spanId: randomId(8),
+        name: `sync.${name}`,
+        startTime,
+        endTime: Date.now(),
+        attributes: {},
+        status: { code: error ? "ERROR" : "OK" },
+      });
+      if (!disposed) source.update(name === "push" ? { pushing: false } : { pulling: false });
+    }
+  };
+  const pushOperation = () => run("push", () => withDatabaseLock(db, () => originalPush.call(db)));
+  // Collection pull wrappers already own the database lock and refresh reactive readers.
+  const pullOperation = () => run("pull", () => originalPull.call(db));
   const push = () => {
     clearTimeout(timer);
-    return run("push", () => withDatabaseLock(db, () => originalPush.call(db)));
+    return enqueue(pushOperation);
   };
-  // Collection pull wrappers already own the database lock and refresh reactive readers.
-  const pull = () => run("pull", () => originalPull.call(db));
+  const pull = () => enqueue(pullOperation);
+  const sync = (options: { signal?: AbortSignal } = {}) => {
+    clearTimeout(timer);
+    return enqueue(async () => {
+      options.signal?.throwIfAborted();
+      await pushOperation();
+      options.signal?.throwIfAborted();
+      await pullOperation();
+      options.signal?.throwIfAborted();
+    });
+  };
   db.push = push;
   db.pull = pull;
-  const schedulePush = () => {
-    if (!policy.push || !pending || !networkState().isConnected) return;
+  const schedulePush = (reconcile = false) => {
+    if (!policy.push || (!pending && !reconcile) || !networkState().isConnected) return;
     clearTimeout(timer);
     timer = setTimeout(() => {
-      if (pending) void push().catch(() => {});
+      if (pending || reconcile) void push().catch(() => {});
     }, policy.push.debounce);
   };
   const schedulePull = () => {
-    if (networkState().isConnected) void pull().catch(() => {});
+    if (networkState().isConnected) void sync().catch(() => {});
   };
   const stopChanges = observeDatabaseChanges(db, () => {
     pending++;
@@ -163,15 +174,18 @@ function connect(policy: SyncPolicy, defaultError?: (error: unknown) => void) {
   });
   const stopNetwork = subscribeNetwork((state, previous) => {
     if (state.isConnected && !previous.isConnected) {
-      schedulePush();
+      schedulePush(true);
       if (policy.pull?.onReconnect) schedulePull();
     }
   });
   const interval = policy.pull?.every === undefined ? undefined : setInterval(schedulePull, policy.pull.every);
   update();
-  schedulePush();
+  // SQL commits and the advisory counter use separate stores. Always ask the SDK to
+  // push on startup/reconnect, including after a crash before the counter was saved.
+  schedulePush(true);
   return {
     refs: 0,
+    sync,
     schedulePull,
     dispose() {
       disposed = true;
@@ -193,10 +207,7 @@ export async function syncDatabase(db: SyncDatabase, options: { signal?: AbortSi
   // and publish timing and lastSyncedAt, without installing any lifecycle scheduling.
   const temporary = controllers.has(db) ? undefined : createSync({ db });
   try {
-    await db.push();
-    options.signal?.throwIfAborted();
-    await db.pull();
-    options.signal?.throwIfAborted();
+    await controllers.get(db)!.sync(options);
   } finally {
     temporary?.dispose();
   }
