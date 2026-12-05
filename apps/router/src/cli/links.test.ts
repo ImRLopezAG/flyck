@@ -9,6 +9,7 @@ import {
   exportLinks,
   openCommands,
   parseFlags,
+  parseTestArgs,
   parseRouteTree,
   pathPatterns,
   readLinking,
@@ -301,3 +302,21 @@ describe("nitro-router links test", () => {
   });
 });
 // links — end
+
+describe("links test arguments", () => {
+  test("take the path with or without a platform", () => {
+    expect(parseTestArgs(["/notes/42"])).toEqual({ target: "/notes/42", web: false, platform: undefined });
+    expect(parseTestArgs(["--platform", "android", "/notes/42"])).toEqual({
+      target: "/notes/42",
+      web: false,
+      platform: "android",
+    });
+    expect(parseTestArgs(["/notes/42", "--web", "--platform", "ios"])).toEqual({
+      target: "/notes/42",
+      web: true,
+      platform: "ios",
+    });
+    expect(() => parseTestArgs(["/notes/42", "--platform", "web"])).toThrow("--platform must be ios or android.");
+    expect(() => parseTestArgs([])).toThrow("links test takes one path or URL.");
+  });
+});

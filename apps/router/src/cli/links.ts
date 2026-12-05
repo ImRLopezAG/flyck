@@ -403,6 +403,25 @@ Commands:
          Opens a link on the booted iOS simulator and the running Android emulator.`;
 
 /** `nitro-router links ...`: prints its result and returns the exit code. */
+/** `links test`'s arguments: one path or URL, `--web`, and an optional `--platform ios|android`. */
+export function parseTestArgs(args: readonly string[]): {
+  target: string;
+  web: boolean;
+  platform: "ios" | "android" | undefined;
+} {
+  const web = args.includes("--web");
+  const platformAt = args.indexOf("--platform");
+  const platform = platformAt === -1 ? undefined : args[platformAt + 1];
+  if (platformAt !== -1 && platform !== "ios" && platform !== "android") {
+    throw new Error(`--platform must be ios or android.`);
+  }
+  const positional = args.filter(
+    (arg, index) => arg !== "--web" && (platformAt === -1 || (index !== platformAt && index !== platformAt + 1)),
+  );
+  if (positional.length !== 1) throw new Error("links test takes one path or URL.");
+  return { target: positional[0]!, web, platform: platform as "ios" | "android" | undefined };
+}
+
 export function runLinks(root: string, args: readonly string[]): number {
   const [subcommand, ...rest] = args;
   if (subcommand === "export") {
@@ -414,15 +433,8 @@ export function runLinks(root: string, args: readonly string[]): number {
     return 0;
   }
   if (subcommand === "test") {
-    const web = rest.includes("--web");
-    const platformAt = rest.indexOf("--platform");
-    const platform = platformAt === -1 ? undefined : rest[platformAt + 1];
-    if (platform !== undefined && platform !== "ios" && platform !== "android") {
-      throw new Error(`--platform must be ios or android.`);
-    }
-    const positional = rest.filter((arg, index) => arg !== "--web" && arg !== "--platform" && index !== platformAt + 1);
-    if (positional.length !== 1) throw new Error("links test takes one path or URL.");
-    const { lines, code } = testLink(root, positional[0]!, { web, platform });
+    const { target, web, platform } = parseTestArgs(rest);
+    const { lines, code } = testLink(root, target, { web, platform });
     for (const line of lines) console.log(line);
     return code;
   }
