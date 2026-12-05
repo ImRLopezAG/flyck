@@ -911,7 +911,7 @@ index 51580e66246f5ea95e3b413670181c6a99f0ae7e..e9eca0df0ece0cb15ce53f2260174058
  
    private func notifyPop(_ removedCount: Int) {
 diff --git a/Sources/NitroUINavigation/HybridNavigationTabs.swift b/Sources/NitroUINavigation/HybridNavigationTabs.swift
-index 261bc62209f17ba4ab25d13182aa0fde731b2ac1..f0c6964e12f641af3f95ab57ab81d1b3e4e16ad4 100644
+index 261bc62209f17ba4ab25d13182aa0fde731b2ac1..68ca886bec78ec94cbb685b1a3ab69b084f237b2 100644
 --- a/Sources/NitroUINavigation/HybridNavigationTabs.swift
 +++ b/Sources/NitroUINavigation/HybridNavigationTabs.swift
 @@ -11,19 +11,63 @@ final class HybridNavigationTabs: HybridNavigationTabsSpec {
@@ -1009,7 +1009,7 @@ index 261bc62209f17ba4ab25d13182aa0fde731b2ac1..f0c6964e12f641af3f95ab57ab81d1b3
      screens.removeAll { $0 === child }
      child.parentReference = nil
      updateControllers()
-@@ -80,17 +133,170 @@ final class HybridNavigationTabs: HybridNavigationTabsSpec {
+@@ -80,17 +133,164 @@ final class HybridNavigationTabs: HybridNavigationTabsSpec {
      return ListenerSubscription(remove: remove)
    }
  
@@ -1061,8 +1061,11 @@ index 261bc62209f17ba4ab25d13182aa0fde731b2ac1..f0c6964e12f641af3f95ab57ab81d1b3
 +    accessory = screen
 +    screen.parentReference = self
 +    let controller = screen.viewController.viewController
-+    // UIKit requires the controller of a view in the tab bar controller's view tree to be its child.
-+    containAccessory()
++    tabBarController.accessoryController = controller
++    if tabBarController.viewIfLoaded?.window != nil {
++      controller.beginAppearanceTransition(true, animated: false)
++      controller.endAppearanceTransition()
++    }
 +    if #available(iOS 26.0, *) {
 +      if !barHidden { tabBarController.setBottomAccessory(UITabAccessory(contentView: controller.view), animated: false) }
 +    } else {
@@ -1099,20 +1102,6 @@ index 261bc62209f17ba4ab25d13182aa0fde731b2ac1..f0c6964e12f641af3f95ab57ab81d1b3
 +    updateContentInsets()
 +  }
 +
-+  /// Makes the accessory a child of the tab bar controller, whose view holds the accessory on every iOS version.
-+  /// It is not one of the tabs: tab traversal skips it through `isAccessory`.
-+  private func containAccessory() {
-+    guard let controller = accessory?.viewController.viewController, controller.parent !== tabBarController else { return }
-+    if controller.parent != nil { controller.removeFromParent() }
-+    tabBarController.addChild(controller)
-+    controller.didMove(toParent: tabBarController)
-+    // The tab bar controller forwards appearance to it from now on; catch it up if the tabs already show.
-+    if tabBarController.viewIfLoaded?.window != nil {
-+      controller.beginAppearanceTransition(true, animated: false)
-+      controller.endAppearanceTransition()
-+    }
-+  }
-+
 +  /// Before iOS 26, the accessory bar takes the tab bar's opaque background when one is set.
 +  private func updateAccessoryBackground() {
 +    guard let bar = accessoryBar as? UIVisualEffectView else { return }
@@ -1124,14 +1113,19 @@ index 261bc62209f17ba4ab25d13182aa0fde731b2ac1..f0c6964e12f641af3f95ab57ab81d1b3
 +  private func removeAccessory() {
 +    guard let screen = accessory else { return }
 +    let controller = screen.viewController.viewController
-+    if controller.parent != nil { controller.willMove(toParent: nil) }
++    if tabBarController.accessoryController === controller {
++      if tabBarController.viewIfLoaded?.window != nil {
++        controller.beginAppearanceTransition(false, animated: false)
++        controller.endAppearanceTransition()
++      }
++      tabBarController.accessoryController = nil
++    }
 +    if #available(iOS 26.0, *) {
 +      tabBarController.setBottomAccessory(nil, animated: false)
 +    }
 +    controller.view.removeFromSuperview()
 +    accessoryBar?.removeFromSuperview()
 +    accessoryBar = nil
-+    controller.removeFromParent()
 +    accessory = nil
 +    updateContentInsets()
 +  }
@@ -1180,7 +1174,7 @@ index 261bc62209f17ba4ab25d13182aa0fde731b2ac1..f0c6964e12f641af3f95ab57ab81d1b3
      // UIKit's More tab, shown past five tabs, is not one of the screens.
      guard let index = tabBarController.viewControllers?.firstIndex(of: controller) else { return }
      let currentListeners = Array(listeners.values)
-@@ -104,3 +310,14 @@ final class HybridNavigationTabs: HybridNavigationTabsSpec {
+@@ -104,3 +304,14 @@ final class HybridNavigationTabs: HybridNavigationTabsSpec {
      }
    }
  }
@@ -1377,10 +1371,10 @@ index 0000000000000000000000000000000000000000..dd6c76c0f13fb29289cac22717e6c7c5
 +}
 diff --git a/Sources/NitroUINavigation/SystemBars.swift b/Sources/NitroUINavigation/SystemBars.swift
 new file mode 100644
-index 0000000000000000000000000000000000000000..aa086e921f7c42f23f7606ccc73ff6ef367ca64f
+index 0000000000000000000000000000000000000000..2ce0a56d2a958342812da94f40dfa2bfc7449e18
 --- /dev/null
 +++ b/Sources/NitroUINavigation/SystemBars.swift
-@@ -0,0 +1,239 @@
+@@ -0,0 +1,238 @@
 +internal import NitroUIRenderer
 +internal import UIKit
 +
@@ -1469,29 +1463,28 @@ index 0000000000000000000000000000000000000000..aa086e921f7c42f23f7606ccc73ff6ef
 +  // A navigator shown inside a screen after it opened, as a tab's stack on its first selection, applies its screen's options.
 +  override func viewWillAppear(_ animated: Bool) {
 +    super.viewWillAppear(animated)
-+    for child in nonTabChildren { child.beginAppearanceTransition(true, animated: animated) }
++    accessoryController?.beginAppearanceTransition(true, animated: animated)
 +  }
 +
 +  override func viewDidAppear(_ animated: Bool) {
 +    super.viewDidAppear(animated)
-+    for child in nonTabChildren { child.endAppearanceTransition() }
++    accessoryController?.endAppearanceTransition()
 +    SystemBars.update(from: self)
 +  }
 +
 +  override func viewWillDisappear(_ animated: Bool) {
 +    super.viewWillDisappear(animated)
-+    for child in nonTabChildren { child.beginAppearanceTransition(false, animated: animated) }
++    accessoryController?.beginAppearanceTransition(false, animated: animated)
 +  }
 +
 +  override func viewDidDisappear(_ animated: Bool) {
 +    super.viewDidDisappear(animated)
-+    for child in nonTabChildren { child.endAppearanceTransition() }
++    accessoryController?.endAppearanceTransition()
 +  }
 +
-+  /// The accessory child, which UIKit treats like an unselected tab and so never forwards appearance to.
-+  var nonTabChildren: [UIViewController] {
-+    children.filter { HybridNavigationTabs.isAccessory($0) }
-+  }
++  /// The accessory's controller. It is not a child of this controller, because on iOS 26 a child counts as a tab
++  /// and takes a slot in the bar, so it gets its appearance calls from here.
++  weak var accessoryController: UIViewController?
 +
 +  var screenForController: ((UIViewController) -> HybridNavigationScreen?)?
 +
