@@ -225,6 +225,28 @@ function renderSession(el: HTMLElement) {
 }
 // auth — end
 
+// accessibility — begin
+const ISSUE_TEXT = { "missing-label": "No label read to accessibility", "small-target": "Tap target under 44 points" };
+
+function renderAccessibility(el: HTMLElement) {
+  const rows: string[][] = [];
+  for (const snapshot of windows.values()) {
+    for (const issue of snapshot.a11y ?? []) {
+      const size =
+        issue.width === undefined && issue.height === undefined ? "" : `${issue.width ?? "?"} × ${issue.height ?? "?"}`;
+      rows.push([snapshot.windowId, issue.kind, ISSUE_TEXT[issue.issue], size]);
+    }
+  }
+  el.replaceChildren(
+    windows.size === 0
+      ? element("div", "No app connected.")
+      : rows.length === 0
+        ? element("div", "No accessibility problems among the controls on screen.")
+        : table(["window", "control", "problem", "declared size"], rows, "accessibility"),
+  );
+}
+// accessibility — end
+
 function renderActions(el: HTMLElement) {
   if (el.dataset.ready === "true") return;
   el.dataset.ready = "true";
@@ -297,6 +319,9 @@ new TanStackDevtoolsCore({
     panel("Matches", renderMatches),
     panel("Timeline", renderTimeline),
     panel("Linking", renderLinking),
+    // accessibility — begin
+    panel("Accessibility", renderAccessibility),
+    // accessibility — end
     // auth — begin
     panel("Session", renderSession),
     // auth — end
