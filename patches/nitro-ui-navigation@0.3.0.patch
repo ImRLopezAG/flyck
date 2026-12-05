@@ -911,7 +911,7 @@ index 51580e66246f5ea95e3b413670181c6a99f0ae7e..e9eca0df0ece0cb15ce53f2260174058
  
    private func notifyPop(_ removedCount: Int) {
 diff --git a/Sources/NitroUINavigation/HybridNavigationTabs.swift b/Sources/NitroUINavigation/HybridNavigationTabs.swift
-index 261bc62209f17ba4ab25d13182aa0fde731b2ac1..ff971a4fd44690e0826b66486d2d374c1c76970a 100644
+index 261bc62209f17ba4ab25d13182aa0fde731b2ac1..320ee927517e9f67721110a889e0c7ebcda65cf9 100644
 --- a/Sources/NitroUINavigation/HybridNavigationTabs.swift
 +++ b/Sources/NitroUINavigation/HybridNavigationTabs.swift
 @@ -11,19 +11,63 @@ final class HybridNavigationTabs: HybridNavigationTabsSpec {
@@ -979,22 +979,7 @@ index 261bc62209f17ba4ab25d13182aa0fde731b2ac1..ff971a4fd44690e0826b66486d2d374c
    }
  
    func attachTo(parent: any HybridViewControllerSpec) throws {
-@@ -33,9 +77,14 @@ final class HybridNavigationTabs: HybridNavigationTabsSpec {
-     tabBarController.view.autoresizingMask = [.flexibleWidth, .flexibleHeight]
-     view.addSubview(tabBarController.view)
-     tabBarController.didMove(toParent: parentController)
-+    containAccessory()
-   }
- 
-   func removeFromParent() throws {
-+    if let controller = accessory?.viewController.viewController, controller.parent != nil {
-+      controller.willMove(toParent: nil)
-+      controller.removeFromParent()
-+    }
-     tabBarController.willMove(toParent: nil)
-     tabBarController.view.removeFromSuperview()
-     tabBarController.removeFromParent()
-@@ -45,6 +94,7 @@ final class HybridNavigationTabs: HybridNavigationTabsSpec {
+@@ -45,6 +89,7 @@ final class HybridNavigationTabs: HybridNavigationTabsSpec {
      guard let screen = child as? HybridNavigationScreen else {
        throw RuntimeError("A tab navigator only accepts navigation screens.")
      }
@@ -1002,7 +987,7 @@ index 261bc62209f17ba4ab25d13182aa0fde731b2ac1..ff971a4fd44690e0826b66486d2d374c
      screens.removeAll { $0 === screen }
      screens.append(screen)
      screen.parentReference = self
-@@ -56,6 +106,9 @@ final class HybridNavigationTabs: HybridNavigationTabsSpec {
+@@ -56,6 +101,9 @@ final class HybridNavigationTabs: HybridNavigationTabsSpec {
      guard let screen = child as? HybridNavigationScreen else {
        throw RuntimeError("A tab navigator only accepts navigation screens.")
      }
@@ -1012,7 +997,7 @@ index 261bc62209f17ba4ab25d13182aa0fde731b2ac1..ff971a4fd44690e0826b66486d2d374c
      screens.removeAll { $0 === screen }
      guard let index = screens.firstIndex(where: { $0 === beforeChild }) else {
        throw RuntimeError("The screen to insert before is not in these tabs.")
-@@ -66,6 +119,11 @@ final class HybridNavigationTabs: HybridNavigationTabsSpec {
+@@ -66,6 +114,11 @@ final class HybridNavigationTabs: HybridNavigationTabsSpec {
    }
  
    func removeChild(child: any HybridViewSpec) throws {
@@ -1024,7 +1009,7 @@ index 261bc62209f17ba4ab25d13182aa0fde731b2ac1..ff971a4fd44690e0826b66486d2d374c
      screens.removeAll { $0 === child }
      child.parentReference = nil
      updateControllers()
-@@ -80,17 +138,163 @@ final class HybridNavigationTabs: HybridNavigationTabsSpec {
+@@ -80,17 +133,165 @@ final class HybridNavigationTabs: HybridNavigationTabsSpec {
      return ListenerSubscription(remove: remove)
    }
  
@@ -1076,7 +1061,7 @@ index 261bc62209f17ba4ab25d13182aa0fde731b2ac1..ff971a4fd44690e0826b66486d2d374c
 +    accessory = screen
 +    screen.parentReference = self
 +    let controller = screen.viewController.viewController
-+    // The tab bar controller owns only its tabs, so the accessory belongs to the controller the tabs are in.
++    // UIKit requires the controller of a view in the tab bar controller's view tree to be its child.
 +    containAccessory()
 +    if #available(iOS 26.0, *) {
 +      if !barHidden { tabBarController.setBottomAccessory(UITabAccessory(contentView: controller.view), animated: false) }
@@ -1114,11 +1099,13 @@ index 261bc62209f17ba4ab25d13182aa0fde731b2ac1..ff971a4fd44690e0826b66486d2d374c
 +    updateContentInsets()
 +  }
 +
++  /// Makes the accessory a child of the tab bar controller, whose view holds the accessory on every iOS version.
++  /// It is not one of the tabs: tab traversal skips it through `isAccessory`.
 +  private func containAccessory() {
-+    guard let controller = accessory?.viewController.viewController,
-+          let parent = tabBarController.parent, controller.parent !== parent else { return }
-+    parent.addChild(controller)
-+    controller.didMove(toParent: parent)
++    guard let controller = accessory?.viewController.viewController, controller.parent !== tabBarController else { return }
++    if controller.parent != nil { controller.removeFromParent() }
++    tabBarController.addChild(controller)
++    controller.didMove(toParent: tabBarController)
 +  }
 +
 +  /// Before iOS 26, the accessory bar takes the tab bar's opaque background when one is set.
@@ -1188,7 +1175,7 @@ index 261bc62209f17ba4ab25d13182aa0fde731b2ac1..ff971a4fd44690e0826b66486d2d374c
      // UIKit's More tab, shown past five tabs, is not one of the screens.
      guard let index = tabBarController.viewControllers?.firstIndex(of: controller) else { return }
      let currentListeners = Array(listeners.values)
-@@ -104,3 +308,14 @@ final class HybridNavigationTabs: HybridNavigationTabsSpec {
+@@ -104,3 +305,14 @@ final class HybridNavigationTabs: HybridNavigationTabsSpec {
      }
    }
  }
