@@ -2,7 +2,7 @@ import { createFileRoute, useRouter } from "nitro-router";
 import { useRouteForm } from "nitro-router/form";
 import { useT } from "nitro-router/i18n";
 import { Button, Section, TextField } from "nitro-router/ui";
-import { Text } from "nitro-ui-renderer";
+import { Text } from "../components/Text";
 import { Page } from "../components/Page";
 import { notify, readPreferences, savePreferences } from "../preferences";
 
