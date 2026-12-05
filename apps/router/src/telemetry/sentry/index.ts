@@ -72,10 +72,11 @@ export function sentry(options: SentryOptions): TelemetryAdapter {
           else native!.addBreadcrumb(JSON.stringify(breadcrumb));
           continue;
         }
-        const payload = sentryEvent(event, options);
+        // The native SDK only parses items whose header gives the payload's length in bytes.
+        const payload = JSON.stringify(sentryEvent(event, options));
         const envelope = createEnvelope<Envelope>({ event_id: event.id, sent_at: new Date().toISOString() }, [
-          [{ type: event.type === "error" ? "event" : "transaction" }, payload],
-        ] as Envelope[1]);
+          [{ type: event.type === "error" ? "event" : "transaction", length: utf8Length(payload) }, payload],
+        ] as unknown as Envelope[1]);
         const body = serializeEnvelope(envelope);
         if (typeof body !== "string") throw new Error("Unexpected binary Sentry envelope.");
         await target.captureEnvelope(body);
@@ -83,6 +84,16 @@ export function sentry(options: SentryOptions): TelemetryAdapter {
     },
   };
 }
+/** The UTF-8 byte length of `text`, without TextEncoder, which Hermes may lack. */
+function utf8Length(text: string): number {
+  let bytes = 0;
+  for (const char of text) {
+    const code = char.codePointAt(0)!;
+    bytes += code < 0x80 ? 1 : code < 0x800 ? 2 : code < 0x10000 ? 3 : 4;
+  }
+  return bytes;
+}
+
 function sentryEvent(event: TelemetryEvent, options: SentryOptions) {
   const spans = event.spans ?? [];
   return {

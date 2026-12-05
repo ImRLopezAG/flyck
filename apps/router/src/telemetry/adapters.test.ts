@@ -124,3 +124,14 @@ it("normalizes installed Hermes paths to the uploaded artifact URL", () => {
   }
   expect(stackFrames("loader@http://localhost:8081/main.js:2:3")[0]?.filename).toBe("http://localhost:8081/main.js");
 });
+
+it("gives each Sentry envelope item the byte length of its payload, which the native SDK needs to parse it", async () => {
+  const bodies: string[] = [];
+  const adapter = sentry({
+    release: "app@1",
+    bridge: { addBreadcrumb: () => {}, captureEnvelope: (body) => void bodies.push(body) },
+  });
+  await adapter.send([{ ...event, properties: { message: "rompió — ü", stack: "Error: x\n    at f (app.js:1:2)" } }]);
+  const [, item, payload] = bodies[0]!.split("\n");
+  expect(JSON.parse(item!).length).toBe(new TextEncoder().encode(payload!).length);
+});

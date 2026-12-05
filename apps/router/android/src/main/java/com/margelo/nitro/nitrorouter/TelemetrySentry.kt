@@ -88,7 +88,8 @@ internal object TelemetrySentry {
     val parsed = Class.forName("io.sentry.ISerializer").getMethod("deserializeEnvelope", java.io.InputStream::class.java)
       .invoke(serializer, ByteArrayInputStream(envelope.toByteArray(Charsets.UTF_8)))
     check(parsed != null) { "Invalid Sentry envelope" }
-    sdk.getMethod("captureEnvelope", Class.forName("io.sentry.SentryEnvelope")).invoke(null, parsed)
+    // The hub captures envelopes; the static Sentry API has no such method.
+    Class.forName("io.sentry.IHub").getMethod("captureEnvelope", Class.forName("io.sentry.SentryEnvelope")).invoke(hub, parsed)
   }
   @Synchronized fun breadcrumb(json: String) {
     if (!consentGranted) return
