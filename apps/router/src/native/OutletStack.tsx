@@ -273,7 +273,8 @@ export function SyncedContainer({
   );
   const probe = useContext(NativeProbeContext);
   const report = (state: NativeState | undefined) => {
-    if (probe !== null) {
+    // The probe is the root container's; a slot's own container would overwrite it.
+    if (probe !== null && slot === undefined) {
       probe.state = state;
       probe.container = ref.current;
     }

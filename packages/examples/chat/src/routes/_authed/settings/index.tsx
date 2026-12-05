@@ -6,6 +6,7 @@ import { ScrollViewContent, Text } from "nitro-ui-renderer";
 import { appLock, auth, setAppLock } from "../../../auth";
 import { AppLockRollbackError } from "../../../appLock";
 import { Screen } from "../../../components";
+import { errorText } from "../../../logic";
 
 /**
  * Schedules a local notification standing in for a push from the server: tapping it opens the
@@ -33,7 +34,7 @@ export const Route = createFileRoute("/_authed/settings/")({
         () => setStatus(label),
         (error: unknown) => {
           onError?.(error);
-          setStatus(error instanceof Error ? error.message : String(error));
+          setStatus(errorText(error, "That did not work."));
         },
       );
     return (

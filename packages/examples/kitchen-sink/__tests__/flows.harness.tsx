@@ -2,14 +2,19 @@ import { QueryClient } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import { describe, expect, it, waitFor } from "nitro-ui-harness";
 import { Platform } from "nitro-ui-core";
-import { renderRouter } from "nitro-router/testing";
+import { isNotFound } from "nitro-router";
+import { appSlots, renderRouter, withTheme } from "nitro-router/testing";
 import { session } from "../src/auth";
 import { routeTree } from "../src/routeTree.gen";
+import theme from "../src/theme";
 
 // The app's key flows, run against its real route tree: after every step the router location,
 // the outlet stacks and the native screens must agree.
 
 const linking = { prefixes: ["kitchensink://"] };
+
+// The app entry registers src/theme.ts; screen options such as the settings tint read it.
+withTheme(theme);
 
 async function launch(initialUrl: string, signedIn = true) {
   session.user = signedIn ? { name: "Ada" } : null;
@@ -19,6 +24,7 @@ async function launch(initialUrl: string, signedIn = true) {
     context: { queryClient: new QueryClient() },
     navigationFixes: true,
     linking,
+    slots: appSlots,
   });
   await app.settle();
   return app;
@@ -29,6 +35,9 @@ const stack = (app: Awaited<ReturnType<typeof launch>>, outlet: string) =>
   app.router.outlets.snapshot().outlets[outlet]?.map((entry) => entry.href) ?? [];
 
 const NOTES = "/_authed/_tabs/notes";
+/** The root stack's outlet, which holds the tabs screen while signed in. */
+const ROOT = "main";
+const pathOf = (href: string) => href.split("?")[0];
 
 describe("kitchen-sink flows", () => {
   it("push with a loader: the note opens over the list, which stays mounted", async () => {
@@ -81,7 +90,11 @@ describe("kitchen-sink flows", () => {
     const app = await launch("/login", false);
     expect(await app.openUrl("kitchensink://notes/42")).toBe(true);
     expect(at(app)).toBe("/login");
-    expect(stack(app, NOTES)).toEqual([]);
+    // Login is the only screen on the root stack: the tabs screen, and with it the notes stack, is
+    // not mounted. A tab's outlet always keeps its root entry, ready for when the tabs come back.
+    const root = app.router.outlets.snapshot().outlets[ROOT]!;
+    expect(root.map((entry) => pathOf(entry.href))).toEqual(["/login"]);
+    expect(root.some((entry) => entry.host === true)).toBe(false);
     app.expectInSync();
 
     session.user = { name: "Ada" };
@@ -90,6 +103,9 @@ describe("kitchen-sink flows", () => {
     app.router.history.replace(from!);
     await app.settle();
     expect(at(app)).toBe("/notes/42");
+    // Signing in replaced login, so only the tabs screen is left on the root stack.
+    const signedIn = app.router.outlets.snapshot().outlets[ROOT]!;
+    expect(signedIn.map((entry) => (entry.host === true ? "tabs" : entry.href))).toEqual(["tabs"]);
     app.expectInSync();
   });
 
@@ -102,7 +118,11 @@ describe("kitchen-sink flows", () => {
     await app.router.invalidate();
     await app.settle();
     expect(at(app)).toBe("/login");
-    await app.nativeBack();
+    // Login is the only screen left, so system back has nothing to pop: no navigator handles it.
+    const before = app.nativeState();
+    app.dispatchNative({ type: "GO_BACK" });
+    await app.settle();
+    expect(app.nativeState()).toBe(before);
     expect(at(app)).toBe("/login");
     app.expectInSync();
   });
@@ -163,8 +183,14 @@ describe("kitchen-sink flows", () => {
     await app.router.navigate({ to: "/ios-only" });
     await app.settle();
     expect(at(app)).toBe("/ios-only");
-    const match = app.router.state.matches.find((candidate) => candidate.routeId === "/ios-only");
-    expect(match?.status).toBe(Platform.OS === "ios" ? "success" : "notFound");
+    const matchOf = (routeId: string) => app.router.state.matches.find((candidate) => candidate.routeId === routeId);
+    if (Platform.OS === "ios") {
+      expect(matchOf("/ios-only")?.status).toBe("success");
+    } else {
+      // The not-found goes to the nearest route with a not-found screen, here __root__, which
+      // carries the error; the routes below it never run, so their matches stay unloaded.
+      expect(isNotFound(matchOf("__root__")?.error)).toBe(true);
+    }
     await waitFor(() => expect(rendered).toContain(Platform.OS === "ios" ? "ios-only screen" : "not found"));
     expect(rendered).not.toContain(Platform.OS === "ios" ? "not found" : "ios-only screen");
     app.expectInSync();

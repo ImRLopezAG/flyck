@@ -6,6 +6,7 @@ import { toast } from "nitro-router/ui";
 import { postMessage, type Message } from "./api";
 import { createAccountOutbox, ownerOf, type Owned } from "./accountOutbox";
 import { auth } from "./auth";
+import { errorText } from "./logic";
 
 /**
  * The outbox: messages sent offline wait in MMKV, survive the app being killed, and go out in
@@ -55,7 +56,7 @@ queryClient.setMutationDefaults(SEND, {
     for (const listener of delivered) listener(message);
   },
   onError: (error) => {
-    toast.error({ title: "Message not sent", description: error instanceof Error ? error.message : String(error) });
+    toast.error({ title: "Message not sent", description: errorText(error, "Try again later.") });
   },
 });
 
