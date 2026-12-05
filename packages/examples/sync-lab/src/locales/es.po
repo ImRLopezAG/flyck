@@ -31,3 +31,13 @@ msgstr "Buscar compras"
 msgctxt "sjSCaP"
 msgid "Inbox tab"
 msgstr "Pestaña de bandeja de entrada"
+
+#: app.json
+msgctxt "DVWd11"
+msgid "Sync Lab unlocks its session with Face ID."
+msgstr "Sync Lab desbloquea su sesión con Face ID."
+
+#: app.json
+msgctxt "wZMmJ-"
+msgid "SyncLab scans codes with the camera."
+msgstr "SyncLab escanea códigos con la cámara."
