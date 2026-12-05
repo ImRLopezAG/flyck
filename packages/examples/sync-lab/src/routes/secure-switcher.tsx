@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { createFileRoute } from "nitro-router";
 import { BottomSheet, Button, VStack } from "nitro-router/ui";
-import { Text } from "nitro-ui-renderer";
+import { Text } from "../components/Text";
 import { Screen } from "../components/Screen";
 
 // Can be captured, but is hidden in the app switcher, including a sheet open over it.

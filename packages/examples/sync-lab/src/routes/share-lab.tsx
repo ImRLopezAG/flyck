@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { createFileRoute } from "nitro-router";
 import { share } from "nitro-router/share";
 import { transfers } from "nitro-router/tasks";
-import { Text } from "nitro-ui-renderer";
+import { Text } from "../components/Text";
 import { Button } from "../components/Button";
 import { Screen } from "../components/Screen";
 

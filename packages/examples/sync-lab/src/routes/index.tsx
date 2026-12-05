@@ -1,6 +1,6 @@
 import { useContext } from "react";
 import { createFileRoute, Link, useNavigate } from "nitro-router";
-import { Text } from "nitro-ui-renderer";
+import { Text } from "../components/Text";
 import { Screen } from "../components/Screen";
 import { Button } from "../components/Button";
 import { LabName } from "./__root";

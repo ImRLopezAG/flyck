@@ -1,6 +1,7 @@
 import { createFileRoute, useTheme, type ColorSchemePreference } from "nitro-router";
 import { Button, HStack, SegmentedControl, VStack } from "nitro-router/ui";
-import { Text, View } from "nitro-ui-renderer";
+import { View } from "nitro-ui-renderer";
+import { Text } from "../components/Text";
 import { Screen } from "../components/Screen";
 
 const CHOICES: ColorSchemePreference[] = ["system", "light", "dark"];

@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { createFileRoute } from "nitro-router";
 import { openAuthSession } from "nitro-router/auth";
-import { Text } from "nitro-ui-renderer";
+import { Text } from "../components/Text";
 import { Button } from "../components/Button";
 import { Screen } from "../components/Screen";
 

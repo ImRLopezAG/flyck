@@ -4,7 +4,7 @@ import { createFileRoute } from "nitro-router";
 import { cancel, getPushToken, requestPermission, schedule, setBadge } from "nitro-router/notifications";
 import { useNetwork } from "nitro-router/state";
 import { finishInBackground, transfers, type TransferResult } from "nitro-router/tasks";
-import { Text } from "nitro-ui-renderer";
+import { Text } from "../components/Text";
 import { Button } from "../components/Button";
 import { Screen } from "../components/Screen";
 

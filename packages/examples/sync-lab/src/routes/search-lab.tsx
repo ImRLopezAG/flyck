@@ -1,5 +1,6 @@
 import { createFileRoute, useRouter } from "nitro-router";
-import { ScrollView, ScrollViewContent, Text, View } from "nitro-ui-renderer";
+import { ScrollView, ScrollViewContent, View } from "nitro-ui-renderer";
+import { Text } from "../components/Text";
 import { Button } from "../components/Button";
 
 const GROCERIES = [

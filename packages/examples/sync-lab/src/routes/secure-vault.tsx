@@ -1,6 +1,6 @@
 import { createFileRoute } from "nitro-router";
 import { VStack } from "nitro-router/ui";
-import { Text } from "nitro-ui-renderer";
+import { Text } from "../components/Text";
 import { Screen } from "../components/Screen";
 
 // Blocks screenshots and recordings, and is hidden in the app switcher.

@@ -1,5 +1,6 @@
 import { createFileRoute } from "nitro-router";
-import { ScrollView, ScrollViewContent, Text, useSafeAreaInsets } from "nitro-ui-renderer";
+import { ScrollView, ScrollViewContent, useSafeAreaInsets } from "nitro-ui-renderer";
+import { Text } from "../components/Text";
 import { Platform } from "nitro-ui-core";
 import {
   ActionSheet,

@@ -1,5 +1,5 @@
 import { createFileRoute } from "nitro-router";
-import { Text } from "nitro-ui-renderer";
+import { Text } from "../../../components/Text";
 import { Screen } from "../../../components/Screen";
 
 // A screen that takes the whole height: the tab bar hides while it shows, and the player above

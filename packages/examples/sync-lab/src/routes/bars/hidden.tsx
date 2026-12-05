@@ -1,5 +1,5 @@
 import { createFileRoute, useScreenOptions } from "nitro-router";
-import { Text } from "nitro-ui-renderer";
+import { Text } from "../../components/Text";
 import { Screen } from "../../components/Screen";
 
 export const Route = createFileRoute("/bars/hidden")({

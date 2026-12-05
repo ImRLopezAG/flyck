@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { createFileRoute } from "nitro-router";
 import { useAppState, useAppStateEffect } from "nitro-router/state";
-import { Text } from "nitro-ui-renderer";
+import { Text } from "../components/Text";
 import { Screen } from "../components/Screen";
 
 /** The window's app state and the transitions seen since launch, for lifecycle checks on device. */

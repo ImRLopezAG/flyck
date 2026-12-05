@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { createFileRoute } from "nitro-router";
 import { createSync, useSyncStatus } from "nitro-router/db";
-import { Text } from "nitro-ui-renderer";
+import { Text } from "../components/Text";
 import { Screen } from "../components/Screen";
 import { Button } from "../components/Button";
 

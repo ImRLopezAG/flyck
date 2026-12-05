@@ -3,7 +3,8 @@ import { purchaseOptions } from "../purchases";
 // purchases — end
 import { createContext } from "react";
 import { createRootRouteWithContext, Outlet } from "nitro-router";
-import { Text, View } from "nitro-ui-renderer";
+import { View } from "nitro-ui-renderer";
+import { Text } from "../components/Text";
 // notifications-routing — begin
 import { MessageToast } from "../components/MessageToast";
 // notifications-routing — end

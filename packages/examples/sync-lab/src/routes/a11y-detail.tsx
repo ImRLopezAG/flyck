@@ -1,5 +1,5 @@
 import { createFileRoute } from "nitro-router";
-import { Text } from "nitro-ui-renderer";
+import { Text } from "../components/Text";
 import { Screen } from "../components/Screen";
 
 // A pushed screen: the screen reader moves to its header and reads "Accessibility detail".

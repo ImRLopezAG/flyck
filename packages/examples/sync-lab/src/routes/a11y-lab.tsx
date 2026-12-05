@@ -1,6 +1,6 @@
 import { createFileRoute, useAccessibility, useScaledFontSize } from "nitro-router";
 import { Button, IconButton, Switch, VStack } from "nitro-router/ui";
-import { Text } from "nitro-ui-renderer";
+import { Text } from "../components/Text";
 import { Screen } from "../components/Screen";
 
 // Each accessibility behaviour on one screen: the live settings, text held to a font scale cap,

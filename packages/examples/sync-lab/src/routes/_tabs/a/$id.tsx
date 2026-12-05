@@ -1,6 +1,7 @@
 import { useMemo, useRef, useState } from "react";
 import { createFileRoute, useNavigate } from "nitro-router";
-import { TapGestureRecognizer, Text, View } from "nitro-ui-renderer";
+import { TapGestureRecognizer, View } from "nitro-ui-renderer";
+import { Text } from "../../../components/Text";
 import { Button } from "../../../components/Button";
 import { Screen } from "../../../components/Screen";
 import { EventLog } from "../../../components/EventLog";

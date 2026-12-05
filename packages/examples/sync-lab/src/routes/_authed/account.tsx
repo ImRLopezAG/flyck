@@ -1,5 +1,5 @@
 import { createFileRoute, useRouter } from "nitro-router";
-import { Text } from "nitro-ui-renderer";
+import { Text } from "../../components/Text";
 import { Button } from "../../components/Button";
 import { Screen } from "../../components/Screen";
 import { session } from "../../auth";

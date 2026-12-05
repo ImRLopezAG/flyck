@@ -1,5 +1,6 @@
 import { createFileRoute } from "nitro-router";
-import { createListDataSource, ScrollView, ScrollViewContent, Text, View, useSafeAreaInsets } from "nitro-ui-renderer";
+import { createListDataSource, ScrollView, ScrollViewContent, View, useSafeAreaInsets } from "nitro-ui-renderer";
+import { Text } from "../components/Text";
 import { Platform } from "nitro-ui-core";
 import {
   Box,

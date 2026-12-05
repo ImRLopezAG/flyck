@@ -1,5 +1,5 @@
 import { createFileRoute } from "nitro-router";
-import { Text } from "nitro-ui-renderer";
+import { Text } from "../../../components/Text";
 import { Screen } from "../../../components/Screen";
 import { slowLoad } from "../../../dataLab";
 

@@ -1,7 +1,8 @@
 import { createFileRoute, useTheme } from "nitro-router";
 import { stylex } from "nitro-router/style";
 import { Button } from "nitro-router/ui";
-import { Text, View } from "nitro-ui-renderer";
+import { View } from "nitro-ui-renderer";
+import { Text } from "../components/Text";
 import { Screen } from "../components/Screen";
 
 // The same card in StyleX, reading the theme's colours as CSS variables.

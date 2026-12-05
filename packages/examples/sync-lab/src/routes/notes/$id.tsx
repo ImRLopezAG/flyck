@@ -9,7 +9,7 @@ import {
   useWindow,
 } from "nitro-router";
 import { useUserActivity } from "nitro-router/activity";
-import { Text } from "nitro-ui-renderer";
+import { Text } from "../../components/Text";
 import { Screen } from "../../components/Screen";
 import { Button } from "../../components/Button";
 import { LabName } from "../__root";
