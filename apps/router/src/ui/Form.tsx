@@ -1,5 +1,5 @@
 import { Platform } from "nitro-ui-core";
-import { TapGestureRecognizer, Text, View, useColorScheme, type ViewProps } from "nitro-ui-renderer";
+import { TapGestureRecognizer, Text, View, useColorScheme, useSafeAreaInsets, type ViewProps } from "nitro-ui-renderer";
 import { Children, Fragment, isValidElement, useMemo, useRef, type ReactNode } from "react";
 import { useOptionalTheme } from "../theme/useTheme";
 import { Divider } from "./Divider";
@@ -32,10 +32,19 @@ export type FormProps = ViewProps;
 /** Grouped settings rows on the platform's grouped background; put {@link Section}s in it. */
 export function Form({ layout, style, ...view }: FormProps): ReactNode {
   const colors = useFormColors();
+  // The side insets keep rows clear of a landscape notch or Dynamic Island, as system lists do.
+  const insets = useSafeAreaInsets();
   return (
     <View
       {...view}
-      layout={{ flexDirection: "column", gap: 24, paddingVertical: 16, paddingHorizontal: 16, ...layout }}
+      layout={{
+        flexDirection: "column",
+        gap: 24,
+        paddingVertical: 16,
+        paddingLeft: 16 + insets.left,
+        paddingRight: 16 + insets.right,
+        ...layout,
+      }}
       style={{ background: colors.background, ...style }}
     />
   );

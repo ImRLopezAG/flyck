@@ -325,7 +325,14 @@ export function screenOptions(
     t,
     // i18n — end
   });
-  return showsSlotDefault(router, outlet, entry) ? { ...options, headerShown: false } : options;
+  if (!router.outlets.slots.includes(outlet)) return options;
+  // A slot sits on a surface of its own, such as the tab bar's accessory, so the theme's
+  // background stays off it; a colour the slot's route sets itself is kept.
+  const record = options as Record<string, unknown>;
+  const background =
+    record.contentBackgroundColor === theme?.colors.background ? "transparent" : record.contentBackgroundColor;
+  const slotOptions = { ...options, contentBackgroundColor: background } as ScreenOptions;
+  return showsSlotDefault(router, outlet, entry) ? { ...slotOptions, headerShown: false } : slotOptions;
 }
 
 /**
