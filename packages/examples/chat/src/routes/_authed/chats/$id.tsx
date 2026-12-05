@@ -3,7 +3,7 @@ import { createFileRoute, useRouter } from "nitro-router";
 import { useRouteForm } from "nitro-router/form";
 import { share } from "nitro-router/share";
 import { Button, HStack, ScrollView, TextField, toast } from "nitro-router/ui";
-import { ScrollViewContent, View } from "nitro-ui-renderer";
+import { ScrollViewContent, useSafeAreaInsets, View } from "nitro-ui-renderer";
 import { Text } from "../../../Text";
 import { fetchMessages } from "../../../api";
 import { ConnectionBanner, Screen } from "../../../components";
@@ -18,7 +18,8 @@ export const Route = createFileRoute("/_authed/chats/$id")({
   linking: { universal: true },
   loader: ({ params }) => fetchMessages(params.id),
   offline: "cache",
-  screen: ({ params }) => ({ title: `Chat ${params.id}` }),
+  // A conversation reads full height, as in messaging apps: the tab bar hides while it shows.
+  screen: ({ params }) => ({ title: `Chat ${params.id}`, tabBarHidden: true }),
   keyboard: { avoid: "inset", dismissOnScroll: "interactive" },
   notification: {
     foreground: ({ notification, params }) => foregroundFor(notification.url, params.id),
@@ -50,6 +51,8 @@ export const Route = createFileRoute("/_authed/chats/$id")({
         formApi.reset();
       },
     });
+    // With the tab bar hidden, the composer clears the home indicator or gesture bar itself.
+    const insets = useSafeAreaInsets();
     return (
       <View layout={{ flex: 1 }}>
         <ScrollView layout={{ flex: 1 }}>
@@ -70,7 +73,7 @@ export const Route = createFileRoute("/_authed/chats/$id")({
             </Screen>
           </ScrollViewContent>
         </ScrollView>
-        <HStack spacing={8} layout={{ padding: 12 }}>
+        <HStack spacing={8} layout={{ padding: 12, paddingBottom: 12 + insets.bottom, alignItems: "center" }}>
           <form.Field name="text">
             {(field) => (
               <TextField

@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { createFileRoute } from "nitro-router";
 import { requestPermission, schedule } from "nitro-router/notifications";
 import { Button, Section, Switch, ListItem, ScrollView } from "nitro-router/ui";
-import { ScrollViewContent } from "nitro-ui-renderer";
+import { ScrollViewContent, View } from "nitro-ui-renderer";
 import { Text } from "../../../Text";
 import { appLock, auth, setAppLock } from "../../../auth";
 import { AppLockRollbackError } from "../../../appLock";
@@ -69,17 +69,20 @@ export const Route = createFileRoute("/_authed/settings/")({
               />
             </Section>
             <Section header="Notifications" footer="A local notification stands in for a push from the server.">
-              <Button title="Allow notifications" onPress={() => run("Permission asked", requestPermission)} />
-              <Button
+              <ListItem title="Allow notifications" onPress={() => run("Permission asked", requestPermission)} />
+              <ListItem
                 title="Message in chat 1 in 5 s"
                 onPress={() => run("Scheduled for chat 1", () => simulateIncoming("1"))}
               />
-              <Button
+              <ListItem
                 title="Message in chat 2 in 5 s"
                 onPress={() => run("Scheduled for chat 2", () => simulateIncoming("2"))}
               />
             </Section>
-            <Button title="Sign out" role="destructive" onPress={() => run("Signed out", () => auth.signOut())} />
+            {/* Sign out is the one action outside the sections, set apart from the list above it. */}
+            <View layout={{ marginTop: 16 }}>
+              <Button title="Sign out" role="destructive" onPress={() => run("Signed out", () => auth.signOut())} />
+            </View>
             {status === undefined ? null : <Text>{status}</Text>}
           </Screen>
         </ScrollViewContent>
