@@ -364,6 +364,49 @@ internal object PrivacyShield {
     }
   }
 
+  /**
+   * The opaque view this shield lays over a screen that hides itself in the app switcher only,
+   * while its activity is not in front. Recents opened from the app shows the live task surface
+   * instead of the snapshot `setRecentsScreenshotEnabled` controls, so the screen is covered as
+   * soon as the activity pauses and uncovered when it resumes. No secure flag: screenshots of
+   * the screen keep working.
+   */
+  private var switcherCover: View? = null
+
+  /** Whether the visible screen wants the cover while it is not in front. */
+  private val coversSwitcher: Boolean
+    get() = screenHidesSwitcher && !screenBlocksCapture && !lockEnabled
+
+  /** The activity left the front (paused, or lost top-resumed in multi-window). Call on the main thread. */
+  fun onBackground(activity: Activity) {
+    if (!coversSwitcher || activity.isFinishing) return
+    val decor = activity.window.decorView as? ViewGroup ?: return
+    if (switcherCover?.parent === decor) return
+    removeSwitcherCover()
+    val night =
+      (activity.resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK) ==
+        android.content.res.Configuration.UI_MODE_NIGHT_YES
+    val cover =
+      View(activity).apply {
+        setBackgroundColor(if (night) Color.BLACK else Color.WHITE)
+        importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+        // Above everything the screen draws, including elevated views.
+        elevation = 10_000f
+        translationZ = 10_000f
+      }
+    decor.addView(cover, ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+    switcherCover = cover
+  }
+
+  /** The activity is in front again. Call on the main thread. */
+  fun onForeground() = removeSwitcherCover()
+
+  private fun removeSwitcherCover() {
+    val cover = switcherCover ?: return
+    (cover.parent as? ViewGroup)?.removeView(cover)
+    switcherCover = null
+  }
+
   fun apply(window: android.view.Window) {
     if (wanted) {
       if ((window.attributes.flags and WindowManager.LayoutParams.FLAG_SECURE) == 0) {
