@@ -295,7 +295,11 @@ internal object PrivacyShield {
   private val dialogWatcher =
     object : androidx.fragment.app.FragmentManager.FragmentLifecycleCallbacks() {
       override fun onFragmentStarted(manager: androidx.fragment.app.FragmentManager, fragment: androidx.fragment.app.Fragment) {
-        if (fragment is androidx.fragment.app.DialogFragment) fragment.dialog?.window?.let(::apply)
+        if (fragment is androidx.fragment.app.DialogFragment) {
+          fragment.dialog?.window?.let(::apply)
+          // A sheet that opens while the app is not in front goes under the switcher cover.
+          mainHandler.post { raiseSwitcherCover() }
+        }
       }
     }
 
@@ -365,13 +369,19 @@ internal object PrivacyShield {
   }
 
   /**
-   * The opaque view this shield lays over a screen that hides itself in the app switcher only,
+   * The opaque window this shield lays over a screen that hides itself in the app switcher only,
    * while its activity is not in front. Recents opened from the app shows the live task surface
    * instead of the snapshot `setRecentsScreenshotEnabled` controls, so the screen is covered as
-   * soon as the activity pauses and uncovered when it resumes. No secure flag: screenshots of
-   * the screen keep working.
+   * soon as the activity pauses and uncovered when it resumes. It is a window of its own, added
+   * after the activity's dialogs (which is how sheets show), because a view inside the activity
+   * cannot draw over another window; a dialog that starts while the activity is not in front
+   * raises it again. No secure flag: screenshots of the screen keep working.
    */
   private var switcherCover: View? = null
+  private var switcherCoverHost: Activity? = null
+
+  /** Whether the activity is out of front with the cover wanted. */
+  private var coveredActivity: Activity? = null
 
   /** Whether the visible screen wants the cover while it is not in front. */
   private val coversSwitcher: Boolean
@@ -380,9 +390,33 @@ internal object PrivacyShield {
   /** The activity left the front (paused, or lost top-resumed in multi-window). Call on the main thread. */
   fun onBackground(activity: Activity) {
     if (!coversSwitcher || activity.isFinishing) return
-    val decor = activity.window.decorView as? ViewGroup ?: return
-    if (switcherCover?.parent === decor) return
+    coveredActivity = activity
+    if (switcherCover?.isAttachedToWindow == true && switcherCoverHost === activity) return
+    addSwitcherCover(activity)
+  }
+
+  /** The activity is in front again. Call on the main thread. */
+  fun onForeground() {
+    coveredActivity = null
     removeSwitcherCover()
+  }
+
+  /** The activity is going away: its cover window goes with it, and a recreated one covers itself. */
+  fun onDestroyed(activity: Activity) {
+    if (coveredActivity === activity) coveredActivity = null
+    if (switcherCoverHost === activity) removeSwitcherCover()
+  }
+
+  /** Puts the switcher cover back on top after a window was added above it. Call on the main thread. */
+  fun raiseSwitcherCover() {
+    val activity = coveredActivity ?: return
+    if (!coversSwitcher || activity.isFinishing) return
+    addSwitcherCover(activity)
+  }
+
+  private fun addSwitcherCover(activity: Activity) {
+    removeSwitcherCover()
+    val token = activity.window.attributes.token ?: return
     val night =
       (activity.resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK) ==
         android.content.res.Configuration.UI_MODE_NIGHT_YES
@@ -390,21 +424,45 @@ internal object PrivacyShield {
       View(activity).apply {
         setBackgroundColor(if (night) Color.BLACK else Color.WHITE)
         importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
-        // Above everything the screen draws, including elevated views.
-        elevation = 10_000f
-        translationZ = 10_000f
       }
-    decor.addView(cover, ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+    val params =
+      WindowManager.LayoutParams(
+        ViewGroup.LayoutParams.MATCH_PARENT,
+        ViewGroup.LayoutParams.MATCH_PARENT,
+        WindowManager.LayoutParams.TYPE_APPLICATION,
+        WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
+          WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE or
+          WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or
+          WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
+        PixelFormat.OPAQUE,
+      ).apply {
+        this.token = token
+        title = "nitro-router switcher cover"
+        // An edge-to-edge screen draws under the system bars and the cutout, so the cover does too.
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.R) fitInsetsTypes = 0
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.P) {
+          layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
+        }
+      }
+    try {
+      activity.windowManager.addView(cover, params)
+    } catch (error: Exception) {
+      // The activity's window is already gone.
+      return
+    }
     switcherCover = cover
+    switcherCoverHost = activity
   }
-
-  /** The activity is in front again. Call on the main thread. */
-  fun onForeground() = removeSwitcherCover()
 
   private fun removeSwitcherCover() {
     val cover = switcherCover ?: return
-    (cover.parent as? ViewGroup)?.removeView(cover)
+    try {
+      if (cover.isAttachedToWindow) switcherCoverHost?.windowManager?.removeViewImmediate(cover)
+    } catch (error: Exception) {
+      // The activity's window is already gone.
+    }
     switcherCover = null
+    switcherCoverHost = null
   }
 
   fun apply(window: android.view.Window) {

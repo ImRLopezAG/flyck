@@ -82,6 +82,7 @@ class HybridToastOverlay : HybridToastOverlaySpec() {
       // biometric — begin
       // A toast added while locked would sit above the lock cover; the cover goes back on top.
       LockCover.raise()
+      PrivacyShield.raiseSwitcherCover()
       // biometric — end
     }
   }

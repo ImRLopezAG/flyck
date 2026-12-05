@@ -72,6 +72,11 @@ open class NitroRouterActivity : NitroActivity() {
     super.onTopResumedActivityChanged(isTopResumedActivity)
     if (isTopResumedActivity) PrivacyShield.onForeground() else PrivacyShield.onBackground(this)
   }
+
+  override fun onDestroy() {
+    PrivacyShield.onDestroyed(this)
+    super.onDestroy()
+  }
   // biometric — end
 
   override fun onNewIntent(intent: Intent) {
