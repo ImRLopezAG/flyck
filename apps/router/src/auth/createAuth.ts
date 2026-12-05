@@ -1,5 +1,6 @@
 import { publishAuth } from "./session";
 // biometric — begin
+import type { AdapterCredentials } from "./vault";
 import { createBiometricLock, type BiometricLock, type BiometricLockOptions, type LockHost } from "./lock/createLock";
 // biometric — end
 
@@ -26,6 +27,14 @@ export interface AuthAdapter<TUser, TSignInOptions = void> {
   getToken(): Promise<string | null>;
   /** Reports sessions that change outside `signIn` and `signOut`, such as a revoked refresh. */
   onChange(listener: (session: AuthSession<TUser> | null) => void): () => void;
+  // biometric — begin
+  /**
+   * Lets the biometric lock store the adapter's tokens behind biometrics. The built-in adapters
+   * provide it through their credential vault. Without it the lock still holds `getToken`
+   * until the unlock, but the tokens are stored as the adapter stores them.
+   */
+  credentials?: AdapterCredentials;
+  // biometric — end
 }
 
 export type AuthState<TUser> =
@@ -120,9 +129,15 @@ export function createAuth<TUser, TSignInOptions = void>(
   };
   let lockHost: LockHost | undefined;
   let held: AuthSession<TUser> | null = null;
+  const credentials = options.biometric !== undefined ? adapter.credentials : undefined;
   if (options.biometric !== undefined) {
-    lockHost = createBiometricLock(options.biometric, {
+    const biometric = options.biometric;
+    credentials?.configure(
+      biometric.enabled() ? { allowDeviceCredential: biometric.allowDeviceCredential === true } : null,
+    );
+    lockHost = createBiometricLock(biometric, {
       now: options.now,
+      credentials,
       onInvalidated: endSession,
       hasSession: () => state.status === "signedIn" || (state.status === "loading" && held !== null),
     });
@@ -142,6 +157,8 @@ export function createAuth<TUser, TSignInOptions = void>(
       held = session;
       if (session !== null && lockHost !== undefined) await lockHost.start();
       held = null;
+      // Signed out: the vault opens empty, so a sign-in can store its tokens.
+      if (session === null && credentials?.locked() === true) await credentials.wipe().catch(() => {});
       // biometric — end
       if (state.status === "loading") set(session);
     },
@@ -154,7 +171,12 @@ export function createAuth<TUser, TSignInOptions = void>(
   const getToken = () => {
     if (refreshing !== undefined) return refreshing;
     const session = state.session;
-    const refresh: Promise<string | null> = adapter.getToken().then(
+    // biometric — begin
+    // No token leaves the adapter, and no refresh runs, while the app is locked.
+    const unlocked = lockHost?.status() === "locked" ? lockHost.whenUnlocked() : undefined;
+    const fetched = unlocked === undefined ? adapter.getToken() : unlocked.then(() => adapter.getToken());
+    // biometric — end
+    const refresh: Promise<string | null> = fetched.then(
       (token) => {
         if (refreshing === refresh) refreshing = undefined;
         // A session whose token cannot be refreshed has ended.

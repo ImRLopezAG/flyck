@@ -2,6 +2,7 @@ import { createAuthClient, type BetterAuthClientPlugin, type ClientStore } from 
 import { parseSetCookieHeader } from "better-auth/cookies/utils";
 import { authFetch, endpoint, sessionAdapter, type StoredSession } from "../adapter-session";
 import { openAuthSession, pkce, secureStore } from "../native";
+import { createCredentialVault } from "../vault";
 
 export interface BetterAuthOptions {
   /** The full Better Auth base URL, normally https://example.com/api/auth. */
@@ -26,13 +27,26 @@ export interface NativeClientPlugin {
   fetchPlugins: NonNullable<BetterAuthClientPlugin["fetchPlugins"]>;
 }
 export function nativeClient(options: BetterAuthOptions): NativeClientPlugin {
+  return createNativeClient(options, secureStore);
+}
+
+const cookieKey = (options: BetterAuthOptions, base: string) =>
+  `${options.storageKey ?? `nitro-router.better-auth:${base}`}:cookies`;
+
+interface CookieStore {
+  get(key: string): Promise<string | undefined>;
+  set(key: string, value: string): Promise<void>;
+  delete(key: string): Promise<void>;
+}
+
+function createNativeClient(options: BetterAuthOptions, jarStore: CookieStore): NativeClientPlugin {
   const base = endpoint(options.baseURL, options.allowInsecureLocalhost).replace(/\/$/, "");
-  const key = `${options.storageKey ?? `nitro-router.better-auth:${base}`}:cookies`;
+  const key = cookieKey(options, base);
   const prefix = options.cookiePrefix ?? "better-auth";
   let writes: Promise<unknown> = Promise.resolve();
   let notify: (() => void) | undefined;
   const read = async (): Promise<Record<string, Cookie>> => {
-    const raw = await secureStore.get(key);
+    const raw = await jarStore.get(key);
     try {
       return raw ? JSON.parse(raw) : {};
     } catch {
@@ -63,7 +77,7 @@ export function nativeClient(options: BetterAuthOptions): NativeClientPlugin {
         if (expires !== undefined && expires <= Date.now()) delete cookies[name];
         else cookies[name] = { value: value.value, expires };
       }
-      await secureStore.set(key, JSON.stringify(cookies));
+      await jarStore.set(key, JSON.stringify(cookies));
       if (previous !== sessionValues()) notify?.();
     });
     writes = next.catch(() => {});
@@ -73,7 +87,7 @@ export function nativeClient(options: BetterAuthOptions): NativeClientPlugin {
     id: "nitro-router-native",
     getActions(_fetch: unknown, store: ClientStore) {
       notify = () => store.notify("$sessionSignal");
-      return { getCookie: cookie, clearNativeSession: () => secureStore.delete(key) };
+      return { getCookie: cookie, clearNativeSession: () => jarStore.delete(key) };
     },
     fetchPlugins: [
       {
@@ -128,7 +142,7 @@ export function nativeClient(options: BetterAuthOptions): NativeClientPlugin {
             if (header) await merge(header);
             const path = new URL(context.request.url, base).pathname;
             if (path.endsWith("/sign-out")) {
-              await secureStore.delete(key);
+              await jarStore.delete(key);
               return;
             }
             if (!path.endsWith("/sign-in/social") || !context.data?.url) return;
@@ -176,7 +190,12 @@ export type BetterAuthSignIn = { provider: string } | { email: string; password:
 
 /** Router adapter paired with the same native plugin apps can install in their own client. */
 export function createBetterAuthAdapter(options: BetterAuthOptions) {
-  const plugin = nativeClient(options);
+  const base = endpoint(options.baseURL, options.allowInsecureLocalhost).replace(/\/$/, "");
+  const storageKey = options.storageKey ?? `nitro-router.better-auth:${options.baseURL.replace(/\/$/, "")}`;
+  // The session cookie is a credential too: it sits in the same vault as the session, so the
+  // biometric lock protects both with one prompt.
+  const vault = createCredentialVault(`${storageKey}.protected`, [storageKey, cookieKey(options, base)]);
+  const plugin = createNativeClient(options, vault);
   const client = createAuthClient({ baseURL: options.baseURL, plugins: [plugin] });
   const session = async (): Promise<StoredSession<BetterAuthUser> | null> => {
     let response;
@@ -200,7 +219,8 @@ export function createBetterAuthAdapter(options: BetterAuthOptions) {
     return { session: { user, expiresAt }, accessToken: current.token };
   };
   return sessionAdapter<BetterAuthUser, BetterAuthSignIn>({
-    storageKey: options.storageKey ?? `nitro-router.better-auth:${options.baseURL.replace(/\/$/, "")}`,
+    storageKey,
+    vault,
     async login(input) {
       try {
         const result =

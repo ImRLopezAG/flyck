@@ -4,6 +4,8 @@ import { generateKeyPairSync, sign } from "node:crypto";
 import { NitroModules } from "nitro-core";
 import { createOidcAdapter } from "./oidc";
 import { pkceChallenge } from "./native";
+import { createAuth } from "./createAuth";
+import { mockBiometrics, type MockBiometrics } from "./mockBiometrics";
 
 const items = new Map<string, string>();
 let browser: (url: string, callback: string) => Promise<string | undefined>;
@@ -386,4 +388,73 @@ it("accepts ES256 providers using a verified P-256 signature", async () => {
   } finally {
     await p.close();
   }
+});
+
+describe("with the biometric lock on", () => {
+  const lockOn = { biometric: { enabled: () => true, prompt: "Unlock" } } as never;
+  const plainValues = (mock: MockBiometrics) => [...mock.secureItems.values()].join(" ");
+  const protectedValues = (mock: MockBiometrics) => [...mock.items.values()].join(" ");
+
+  it("OIDC keeps its tokens only behind biometrics and releases none while locked", async () => {
+    const p = await provider();
+    const mock = mockBiometrics();
+    try {
+      const auth = createAuth(p.adapter, lockOn);
+      await auth.ready;
+      await auth.signIn();
+      expect(await auth.getToken()).toBe("access-1");
+      expect(protectedValues(mock)).toContain("refresh-1");
+      expect(plainValues(mock)).not.toMatch(/refresh-|access-/);
+      auth.lock!.lock();
+      let token: string | null | undefined;
+      void auth.getToken().then((value) => (token = value));
+      await new Promise((resolve) => setTimeout(resolve, 30));
+      expect(token).toBeUndefined();
+      await auth.lock!.unlock();
+      await vi.waitFor(() => expect(token).toMatch(/^access-/));
+      await auth.signOut();
+      expect(protectedValues(mock)).toBe("");
+      expect(plainValues(mock)).toBe("");
+    } finally {
+      mock.restore();
+      await p.close();
+    }
+  });
+
+  it("Better Auth keeps its session cookie behind biometrics too", async () => {
+    const { createBetterAuthAdapter } = await import("./better-auth");
+    vi.spyOn(NitroModules, "getHybridClass").mockReturnValue(Native as never);
+    const mock = mockBiometrics();
+    const server = createServer(async (req, res) => {
+      res.setHeader("content-type", "application/json");
+      if (req.url === "/api/auth/sign-in/email") {
+        res.setHeader("set-cookie", "better-auth.session_token=signed-1; Path=/; HttpOnly; Max-Age=3600");
+        res.end(JSON.stringify({ user: { id: "alice", email: "alice@example.com" }, token: "token-1" }));
+      } else if (req.url?.startsWith("/api/auth/get-session")) {
+        res.end(
+          JSON.stringify({
+            user: { id: "alice", email: "alice@example.com" },
+            session: { id: "session", token: "token-1", expiresAt: new Date(Date.now() + 1000).toISOString() },
+          }),
+        );
+      } else res.end("{}");
+    });
+    await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+    try {
+      const adapter = createBetterAuthAdapter({
+        baseURL: `http://127.0.0.1:${(server.address() as { port: number }).port}/api/auth`,
+        callbackURL: "myapp://auth/callback",
+        allowInsecureLocalhost: true,
+      });
+      const auth = createAuth(adapter, lockOn);
+      await auth.ready;
+      await auth.signIn({ email: "alice@example.com", password: "test" });
+      expect(await auth.getToken()).toBe("token-1");
+      expect(protectedValues(mock)).toContain("signed-1");
+      expect(plainValues(mock)).not.toMatch(/signed-1|token-1/);
+    } finally {
+      mock.restore();
+      await new Promise<void>((resolve) => server.close(() => resolve()));
+    }
+  });
 });
