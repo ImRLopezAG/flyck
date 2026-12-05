@@ -1,4 +1,8 @@
 // nitro-router's Android dependencies, which Nitro UI's runtime project applies.
+
+// The runtime project only adds Kotlin sources, so nitro-router's resources, such as the toast
+// icons, are added here.
+android.sourceSets.main.res.srcDir(new File(buildscript.sourceFile.parentFile, "src/main/res"))
 dependencies {
   // purchases — begin
   implementation "com.android.billingclient:billing-ktx:8.0.0"
