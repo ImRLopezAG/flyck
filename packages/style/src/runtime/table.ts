@@ -1,6 +1,7 @@
 import type { ElementDescriptor } from "../core/compile";
 import { classLayers, dependencies, groupsOf, overridableVars, splitClassNames } from "../core/resolve";
-import type { StyleTable } from "../core/types";
+import type { Layer, StyleTable } from "../core/types";
+import { bumpSourceGeneration } from "./sources";
 
 const table: StyleTable = { classes: {}, root: [], initial: {}, noInherit: [] };
 let overridable = new Set<string>();
@@ -21,6 +22,41 @@ export function registerStyleTable(next: StyleTable) {
 }
 
 export const styleTable = (): StyleTable => table;
+
+/** Custom property values per colour scheme; `all` holds in both. */
+export interface RootVariables {
+  all?: Readonly<Record<string, string>>;
+  light?: Readonly<Record<string, string>>;
+  dark?: Readonly<Record<string, string>>;
+}
+
+// After every build-time layer, so runtime values win over the stylesheet's fallbacks.
+const RUNTIME_ORDER = Number.MAX_SAFE_INTEGER / 2;
+const runtimeLayers = new Map<string, Layer[]>();
+
+/**
+ * Sets `:root` custom properties from JavaScript, under `key`, replacing that key's earlier values, or
+ * clears them with `undefined`. Views whose styles read them re-render, so values resolved at runtime,
+ * such as native system colours, reach classes compiled at build time.
+ */
+export function setRootVariables(key: string, variables: RootVariables | undefined) {
+  const previous = runtimeLayers.get(key);
+  if (previous !== undefined) table.root = table.root.filter((layer) => !previous.includes(layer));
+  runtimeLayers.delete(key);
+  if (variables !== undefined) {
+    const layers: Layer[] = [];
+    const add = (values: Readonly<Record<string, string>> | undefined, when: Layer["when"]) => {
+      if (values === undefined) return;
+      layers.push({ when, decls: Object.entries(values), order: RUNTIME_ORDER + layers.length });
+    };
+    add(variables.all, []);
+    add(variables.light, [{ kind: "scheme", value: "light" }]);
+    add(variables.dark, [{ kind: "scheme", value: "dark" }]);
+    table.root.push(...layers);
+    runtimeLayers.set(key, layers);
+  }
+  bumpSourceGeneration();
+}
 
 /** Looks up a class list built at runtime, such as one from `cn()`. */
 export function describeClassName(className: string): RuntimeDescriptor {

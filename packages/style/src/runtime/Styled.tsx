@@ -28,6 +28,7 @@ import {
 } from "./sources";
 import { GroupContext, useGroups, useGroupStore } from "./groups";
 import { describeClassName, styleTable, type RuntimeDescriptor } from "./table";
+import { currentInspector, newInspectedId } from "./inspect";
 
 const VarsContext = createContext<Readonly<Record<string, string>>>({});
 
@@ -43,6 +44,8 @@ export interface StyledProps {
   __sp?: readonly (StylexProps | false | null | undefined)[];
   /** The component takes Text props. */
   __t?: boolean;
+  /** The class list as written, which development builds pass for inspection. */
+  __l?: string;
   ref?: Ref<unknown>;
   [prop: string]: unknown;
 }
@@ -50,7 +53,11 @@ export interface StyledProps {
 function describe(
   source: StyledProps["__s"],
   spreads: StyledProps["__sp"],
-): { descriptor: RuntimeDescriptor | { native: NativeStyle }; inline: Record<string, string> | undefined } {
+): {
+  descriptor: RuntimeDescriptor | { native: NativeStyle };
+  inline: Record<string, string> | undefined;
+  className: string;
+} {
   let inline: Record<string, string> | undefined;
   let className = typeof source === "string" ? source : "";
   for (const spread of spreads ?? []) {
@@ -61,8 +68,8 @@ function describe(
     }
   }
   if (source && typeof source === "object") {
-    if ("native" in source) return { descriptor: source, inline };
-    if (className === "") return { descriptor: { ...source, groups: groupsOfDescriptor(source) }, inline };
+    if ("native" in source) return { descriptor: source, inline, className };
+    if (className === "") return { descriptor: { ...source, groups: groupsOfDescriptor(source) }, inline, className };
     // A literal descriptor plus StyleX spreads: append the spread's layers after the literal's.
     const extra = describeClassName(className);
     return {
@@ -72,9 +79,10 @@ function describe(
         groups: [...groupsOfDescriptor(source), ...extra.groups],
       },
       inline,
+      className,
     };
   }
-  return { descriptor: describeClassName(className), inline };
+  return { descriptor: describeClassName(className), inline, className };
 }
 
 const groupsOfDescriptor = (descriptor: ElementDescriptor) => descriptor.groups ?? [];
@@ -167,13 +175,14 @@ function mergeRefs<T>(...refs: (Ref<T> | undefined)[]) {
  * the conditions its styles use, and animates `transition` properties with the native view's `animate()`.
  */
 export function Styled(props: StyledProps) {
-  const { __c: Component, __s, __sp, __t, ref, ...rest } = props;
-  const { descriptor, inline } = useMemo(() => describe(__s, __sp), [__s, __sp]);
+  const { __c: Component, __s, __sp, __t, __l, ref, ...rest } = props;
+  const { descriptor, inline, className } = useMemo(() => describe(__s, __sp), [__s, __sp]);
   const deps = "native" in descriptor ? undefined : descriptor.deps;
   const conditions = deps?.conditions ?? [];
   const groups = "native" in descriptor ? [] : descriptor.groups;
 
-  useSourceGeneration(deps !== undefined && deps.conditions.length > 0);
+  // A swapped source or a root variable set at runtime changes what the layers resolve to.
+  const generation = useSourceGeneration(deps !== undefined && deps.conditions.length > 0);
   const scheme = useColorSchemeCondition(uses(conditions, "scheme"));
   const motion = useReducedMotionCondition(uses(conditions, "motion"));
   const size = useWindowSizeCondition(
@@ -230,7 +239,8 @@ export function Styled(props: StyledProps) {
         }
       },
     });
-  }, [descriptor, deps, inline, inherited, insets, scheme, motion, size, pressed, focused, groupState]);
+    // oxlint-disable-next-line react-hooks/exhaustive-deps -- generation stands for the live style table
+  }, [descriptor, deps, inline, inherited, insets, scheme, motion, size, pressed, focused, groupState, generation]);
 
   const native = resolved.native;
   const viewRef = useRef<ViewRef | null>(null);
@@ -297,6 +307,30 @@ export function Styled(props: StyledProps) {
       onBlur?.(...args);
     };
   }
+
+  const inspectedId = useRef<string | undefined>(undefined);
+  const inspector = currentInspector();
+  useLayoutEffect(() => {
+    if (inspector === undefined) return;
+    inspectedId.current ??= newInspectedId();
+    const text = __t === true ? native.text : undefined;
+    inspector.report({
+      id: inspectedId.current,
+      component: Component.displayName ?? Component.name ?? "Component",
+      className: [__l, className].filter(Boolean).join(" ").trim(),
+      native: {
+        ...(element.layout !== undefined && { layout: element.layout as NativeStyle["layout"] }),
+        ...(element.style !== undefined && { style: { ...native.style, ...(rest.style as object | undefined) } }),
+        ...(text !== undefined && { text }),
+      },
+    });
+  });
+  useLayoutEffect(
+    () => () => {
+      if (inspectedId.current !== undefined) currentInspector()?.remove(inspectedId.current);
+    },
+    [],
+  );
 
   let output = <Component {...element} />;
   if (groupStore !== undefined) output = <GroupContext value={groupStore}>{output}</GroupContext>;

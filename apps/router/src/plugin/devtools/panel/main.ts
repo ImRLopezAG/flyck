@@ -311,6 +311,52 @@ function renderAccessibility(el: HTMLElement) {
 }
 // accessibility — end
 
+// styling — begin
+let selectedStyle: string | undefined;
+
+function renderStyles(el: HTMLElement) {
+  const views = [...windows.values()].flatMap((snapshot) =>
+    (snapshot.styles ?? []).map((view) => ({
+      ...view,
+      key: `${snapshot.windowId}/${view.id}`,
+      windowId: snapshot.windowId,
+    })),
+  );
+  if (views.length === 0) {
+    el.replaceChildren(element("div", windows.size === 0 ? "No app connected." : "No styled views mounted."));
+    return;
+  }
+  // The select keeps focus across redraws only if it is the same node.
+  let select = el.querySelector<HTMLSelectElement>("select[data-styles]");
+  if (select === null) {
+    select = element("select", undefined, "width:100%;margin-bottom:8px");
+    select.dataset.styles = "views";
+    select.onchange = () => {
+      selectedStyle = select!.value;
+      render();
+    };
+  }
+  if (!views.some((view) => view.key === selectedStyle)) selectedStyle = views[0]!.key;
+  select.replaceChildren(
+    ...views.map((view) => {
+      const option = element("option", `${view.windowId} · ${view.component} · ${view.className || "(StyleX)"}`);
+      option.value = view.key;
+      option.selected = view.key === selectedStyle;
+      return option;
+    }),
+  );
+  const view = views.find((candidate) => candidate.key === selectedStyle)!;
+  const resolved = element("pre", undefined, "font:12px ui-monospace,monospace;white-space:pre-wrap");
+  resolved.dataset.styles = "resolved";
+  resolved.textContent = JSON.stringify(
+    { layout: view.layout ?? {}, style: view.style ?? {}, ...(view.text && { text: view.text }) },
+    null,
+    2,
+  );
+  el.replaceChildren(select, element("div", `class: ${view.className}`, "opacity:.7;margin-bottom:4px"), resolved);
+}
+// styling — end
+
 function renderActions(el: HTMLElement) {
   if (el.dataset.ready === "true") return;
   el.dataset.ready = "true";
@@ -400,6 +446,9 @@ new TanStackDevtoolsCore({
     // auth — begin
     panel("Session", renderSession),
     // auth — end
+    // styling — begin
+    panel("Styles", renderStyles),
+    // styling — end
     panel("Actions", renderActions),
     panel("Env", renderEnv),
   ],

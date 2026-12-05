@@ -61,6 +61,19 @@ export interface ClassNamePluginOptions {
   textComponents?: string[];
 }
 
+/** Options both front ends take. */
+export interface SharedPluginOptions {
+  /**
+   * CSS added before the app's own, such as `:root` variables a library sets at runtime with
+   * `setRootVariables`. The Tailwind front end compiles it with the app's stylesheet, so it may hold
+   * `@theme` blocks.
+   */
+  preamble?: string;
+}
+
+/** The key the front ends add a preamble under; both share one, so it is added once. */
+export const PREAMBLE_KEY = "preamble";
+
 const SOURCE = /\.[cm]?[jt]sx?$/;
 
 /** Whether a module id is app source the style plugins transform. */
@@ -119,6 +132,7 @@ export function classNamePlugin(context: PluginContext, shared: Shared, options:
         sideEffects: [TABLE],
         stylexSources: STYLEX_SOURCES,
         ...(options.textComponents && { textComponents: options.textComponents }),
+        ...(context.mode === "development" && { inspect: true }),
       });
       const literal = [...literalClassNames(code)].flatMap((name) => shared.sheet.warningsFor(name));
       // The StyleX front end reports its own warnings, naming the StyleX rule rather than a class hash.

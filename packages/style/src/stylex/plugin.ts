@@ -5,14 +5,16 @@ import {
   classNamePlugin,
   createWarner,
   isTransformable,
+  PREAMBLE_KEY,
   sharedStyles,
   STYLEX_SOURCES,
   type PluginContext,
+  type SharedPluginOptions,
 } from "../core/plugin";
 
 export type { PluginContext };
 
-export interface StylexPluginOptions {
+export interface StylexPluginOptions extends SharedPluginOptions {
   /** Extra modules StyleX's `create`, `props` and `defineVars` come from. */
   importSources?: string[];
   /** Components besides names containing "Text" that take Text props such as `color`. */
@@ -35,6 +37,10 @@ export default function stylexPlugin(context: PluginContext, options: StylexPlug
   const babelImportSources = importSources.map((from) => (from === "@stylexjs/stylex" ? from : { from, as: "stylex" }));
   const front: Plugin = {
     name: "nitro-style:stylex",
+    buildStart() {
+      // A negative order keeps the preamble ahead of StyleX's rules, whose orders are their priorities.
+      if (options.preamble !== undefined) shared.sheet.set(PREAMBLE_KEY, options.preamble, { order: -1 });
+    },
     transform: {
       // StyleX compiles first, so the className transform sees its static class names.
       order: "pre",

@@ -35,6 +35,11 @@ export interface ClassNameTransformOptions {
   stylexSources?: string[];
   /** Components that take Text props, besides names containing "Text". */
   textComponents?: string[];
+  /**
+   * Renders every styled element through the runtime, with its class list, so development tools can
+   * inspect constant styles too. For development builds only.
+   */
+  inspect?: boolean;
 }
 
 export interface ClassNameTransformResult {
@@ -147,7 +152,7 @@ export function transformClassNames(
     if (literal !== undefined) {
       const compiled = options.compile(literal);
       warnings.push(...compiled.warnings);
-      if (compiled.kind === "static" && spreads.length === 0 && !hasNativeProps) {
+      if (compiled.kind === "static" && spreads.length === 0 && !hasNativeProps && options.inspect !== true) {
         const { layout, style, text } = compiled.native;
         const props = { ...(layout && { layout }), ...(style && { style }), ...(isText ? text : undefined) };
         if (Object.keys(props).length === 0) s.remove(classAttribute!.start, classAttribute!.end);
@@ -183,7 +188,8 @@ export function transformClassNames(
       for (const spread of spreads.slice(1)) s.remove(spread.start, spread.end);
     }
     const nameNode = opening.name as AstNode;
-    s.overwrite(nameNode.start, nameNode.end, `__NitroStyled __c={${name}}${isText ? " __t" : ""}`);
+    const label = options.inspect === true && literal !== undefined ? ` __l={${JSON.stringify(literal)}}` : "";
+    s.overwrite(nameNode.start, nameNode.end, `__NitroStyled __c={${name}}${isText ? " __t" : ""}${label}`);
     const closing = element.closingElement as AstNode | null;
     if (closing != null) {
       const closingName = closing.name as AstNode;
