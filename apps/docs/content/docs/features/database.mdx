@@ -1,0 +1,112 @@
+---
+title: Database
+description: Turso's embedded SQLite, Drizzle with bundled migrations, and TanStack DB collections backed by Turso or MMKV. Sync policies are planned.
+---
+
+<Status kind="partial" units="U54, U55, U56, U57" />
+
+`nitro-router/db` gives an app a local database that works with no network. Turso, Drizzle, startup migrations and TanStack DB collections are implemented (U54–U56). The `__root` sync policy and the custom-API outbox are planned (U57).
+
+## Install
+
+Add `@nitro-router/turso` directly to the app, next to `nitro-router`, then run `bun install` and `nitro-ui prepare`. Apps without it do not link the native module. The package's postinstall links Turso's pinned C++ host objects and prebuilt libraries into `vendor/`. With install scripts disabled, run:
+
+```bash
+node node_modules/@nitro-router/turso/scripts/prepare-native.mjs
+```
+
+<Callout type="warn" title="arm64 simulators only">
+  Turso ships only an arm64 iOS simulator slice. Apps using `nitro-router/db` must exclude x86_64 for the simulator. For a generic simulator build, use `ARCHS=arm64 ONLY_ACTIVE_ARCH=YES`.
+</Callout>
+
+`nitro-router/db` also installs `crypto.getRandomValues`, backed by a native `SecureRandom` module, because Nitro UI's runtime has none.
+
+## Open the database
+
+```ts
+import { drizzle, turso } from "nitro-router/db";
+
+const database = await turso({ path: "notes.db" });
+const db = drizzle(database);
+```
+
+`turso()` with no arguments opens `{ path: "app.db" }`. Relative paths use Application Support on iOS and the app's files directory on Android. By default the database is local-only and makes no network requests.
+
+### Turso Cloud sync
+
+Passing `url` and `authToken` selects Turso's sync engine and adds `push()` and `pull()`. `authToken` may be a function, called for each sync, so tokens can be per user. No push or pull is scheduled for you. `pull()` returns whether changes were applied.
+
+Sync HTTP goes through Nitro Networking, via a `bun patch` of `@tursodatabase/sync-react-native@0.8.4` that accepts an injected HTTP implementation. The global `fetch` is never replaced.
+
+<Callout type="warn" title="Conflict semantics unknown">
+  Turso resolves conflicts in its prebuilt Rust sync SDK. Which row wins a conflict is not confirmed, so do not rely on last-write-wins or field merging. No live Turso Cloud test has run.
+</Callout>
+
+## Drizzle
+
+Drizzle ORM is pinned to `1.0.0-rc.6` and uses its `tursodatabase` driver. Notes:
+
+- INTEGER values come back as JavaScript numbers. Typed queries reject integers outside the safe range rather than losing precision. Use blob bigint codecs for larger values.
+- Use the Drizzle and persistence wrappers for all work on a shared connection, so their transaction lock can serialize it.
+
+## Startup migrations
+
+Run `drizzle-kit generate` during development, then add the db plugin:
+
+```json title="app.json"
+["nitro-router/plugin/db", { "database": "src/database.ts", "migrations": "drizzle" }]
+```
+
+- `src/database.ts` default-exports a Turso database, a Drizzle database, or a promise for either. It must not import the app router.
+- The plugin bundles Drizzle 1.0's timestamped directories with `migration.sql`. Upgrade legacy journal directories with `drizzle-kit up` first.
+- Set `routerEntry` if the router is not at `src/router.tsx`.
+
+Migrations run at startup while the splash shows. The root's `beforeLoad` waits for them before any loader. A failing migration rolls back, names itself in the error and reaches the root's error component. Applied migrations are recorded by name and SHA-256, so changing applied SQL fails. This journal is separate from Drizzle's CLI migrator, so use the bundled runner for the app database.
+
+`runMigrations` and `registerDatabaseStartup` are also exported.
+
+## TanStack DB collections
+
+### Turso-backed
+
+```ts
+import { createCollection } from "@tanstack/db";
+import { tursoCollectionOptions } from "nitro-router/db";
+
+const notesCollection = createCollection(tursoCollectionOptions({ db, table: notes, getKey: (row) => row.id }));
+```
+
+The Drizzle table must have a primary key. Local collection writes refresh every collection on that connection, and a successful `pull()` refreshes them before returning. Direct SQL or Drizzle writes outside collection handlers need a later `pull()` or collection reload to show up.
+
+### Official persistence
+
+`createTursoPersistence({ database })` provides TanStack DB's official SQLite persistence over Turso, through `TursoSQLiteDriver`. Pass it to the re-exported `persistedCollectionOptions`, then `createCollection`. Local-only schema mismatches fail rather than discard data.
+
+### MMKV-backed
+
+For settings, drafts and other small data:
+
+```ts
+import { createCollection } from "@tanstack/db";
+import { mmkvCollectionOptions } from "nitro-router/db";
+import { z } from "zod";
+
+const settings = createCollection(
+  mmkvCollectionOptions({ id: "settings", schema: z.object({ id: z.string(), theme: z.string() }) }),
+);
+await settings.insert({ id: "theme", theme: "dark" }).when("settled");
+```
+
+The default key is the row's `id`; pass `getKey` to change it. Add `nitro-mmkv` directly to the app so Nitro UI discovers its native module.
+
+## Optional sync
+
+<Callout type="info" title="Planned (alpha)">
+  Sync policies and the outbox are planned (U57). Without them, the database stays fully local.
+</Callout>
+
+- `__root` may set `sync: { db, pull: { onForeground, onReconnect, every }, push: { debounce } }`. A `defineTask` task and a silent push can also call `pull()`.
+- To sync with your own API, send changes from collection `onInsert`, `onUpdate` and `onDelete` handlers. While offline, they queue in an MMKV-backed outbox and replay in order with backoff.
+- `useSyncStatus` will read Turso's push and pull state and the outbox. A failed push can raise `toast.error`, and sync durations become telemetry spans.
+
+As with [offline mutations](/docs/features/offline), a replay can reach your API twice, so de-duplicate on a stable id.

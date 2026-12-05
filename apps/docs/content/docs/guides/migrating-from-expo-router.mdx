@@ -1,0 +1,39 @@
+---
+title: Migrating from Expo Router
+description: What carries over from Expo Router, what changes, and what nitro-router deliberately leaves out.
+---
+
+<Status kind="partial" units="U4, U5, U9, U13, U15, U16, U17" />
+
+nitro-router covers the same ground as Expo Router (file-based routes, native stacks and tabs, deep links) but runs on Nitro UI, not React Native, and is bundled by Rolldown, not Metro. Routing is TanStack Router's router-core. There is no compatibility layer, so a migration means rewriting route files, not swapping an import.
+
+## What carries over
+
+- **File-based routes.** Routes live in `src/routes` by default (`routesDirectory`). Files and folders starting with `-` are ignored.
+- **Screen option names follow React Navigation**, as in Expo Router.
+- **Native navigators.** Stacks and tabs are real native navigators from nitro-ui-navigation, so swipe-back and per-tab stacks behave natively.
+
+## What changes
+
+| Expo Router | nitro-router |
+| --- | --- |
+| Metro and React Native | Nitro UI, bundled by Rolldown. No React Native. |
+| `_layout.tsx` with a navigator component | A layout's `navigator` option, which must be a string literal such as `"tabs"`. |
+| Root `_layout` | `__root`. Its middleware is the app's global middleware. |
+| Route config in Expo config plugins | The `nitro-router/plugin` entry in `app.json` `bundler.plugins`. |
+| `expo prebuild` | `nitro-router setup`, which edits only nitro-router's own native settings. You keep and commit `ios/` and `android/`. |
+| Redirects in layouts | Middleware that compiles to router-core `beforeLoad`. |
+| Typed routes from a generator | TanStack Router typing for paths, params and search, plus loaders with caching. |
+| A shared file must exist next to `.ios` / `.android` variants | A route may exist on one platform only. The other gets a not-found stub by default (`platformRoutes`). |
+| `MainActivity` / `AppDelegate` from Expo | Switch `MainActivity` and `SceneDelegate` to nitro-router's subclasses, one line each. |
+
+## Gated features
+
+Stack-reset redirects, building a stack from a deep link and cancellable removal (`usePreventRemove`) need fixes to nitro-ui-navigation that are not released yet (#932, #933). They sit behind the router's `navigationFixes` opt-in, which defaults off. Without it, a redirect replaces only the current entry, so back may reach the previous screen, and `onBeforeRemove` warns in development and does not block. See [Upstream patches](/docs/upstream-patches).
+
+## Not included
+
+- An Expo Router compatibility layer, and codemods from Expo Router (deferred).
+- An Expo-style native config system for permissions, usage strings, background modes or icons.
+- Expo UI's hosting plumbing (`Host`, `RNHostView` and so on). nitro-router's UI components are Nitro views and need none of it.
+- A Clerk auth adapter, since Clerk's mobile SDK depends on Expo.

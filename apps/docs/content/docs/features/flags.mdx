@@ -1,0 +1,28 @@
+---
+title: Feature flags and experiments
+description: Planned typed feature flags and experiments, cached for cold start.
+---
+
+<Status kind="planned" units="U73" />
+
+The API below comes from the plan and may change.
+
+## Configure
+
+`__root` sets `flags: { adapter, cache: 'mmkv', refresh: 'onForeground' }`. The plan includes a PostHog adapter, a GrowthBook adapter and a `custom({ fetch })` adapter. Flag names are typed from a `flags.ts` declaration, so an unknown flag name fails type-checking.
+
+## Read flags
+
+```ts
+const enabled = useFlag("new-editor");
+const variant = useExperiment("onboarding");
+```
+
+Exposure is sent through telemetry automatically.
+
+## Route options
+
+- `flag: name` makes the route resolve as not found while the flag is off, including through deep links.
+- `variant: { experiment, components }` renders the component for the user's variant and sends one exposure event.
+
+Cached values are read before the first loader on cold start, so the first screen never flashes the wrong variant. For example, with `new-editor` off, `myapp://editor-v2` shows the not-found screen. After the flag turns on and is cached, a cold start opens the new editor directly.

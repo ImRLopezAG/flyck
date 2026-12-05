@@ -1,0 +1,61 @@
+---
+title: CLI
+description: The nitro-router command line, setup, doctor and splash, and the rule that it touches only nitro-router's own native settings.
+---
+
+<Status kind="partial" units="U15, U19, U24, U43, U51, U53, U41, U65" />
+
+The `nitro-router` binary reads the `nitro-router/plugin` entry in `app.json` and writes or checks the native files. Run it from the app root.
+
+```bash
+bunx nitro-router setup
+```
+
+## Scope rule
+
+`setup` edits only nitro-router's own native settings. It never becomes a general native config system for permissions, usage strings, background modes or icons. Anything it can't do for you is printed as a `todo:` line. Commit what it writes.
+
+## Commands
+
+| Command | What it does | Exit code |
+| --- | --- | --- |
+| `setup` | Writes nitro-router's native settings from `app.json`. | 0, or 1 on an error |
+| `doctor` | Reports where the native files differ from the `app.json` options. | 0 when they match, 1 otherwise |
+| `splash` | Writes only the native launch layer from the `splash` option. | 0, or 1 on an error |
+| `--help` or no command | Prints usage. | 0 (an unknown command prints usage and exits 1) |
+
+No command takes flags today.
+
+### `setup`
+
+Runs each part in order, so each part sees what the one before wrote:
+
+1. Linking: URL schemes, associated domains and intent filters from `linking`.
+2. Static shortcuts from `shortcuts`.
+3. Widgets and Live Activities: the App Group from `widgets`, `liveActivities` and `multiWindow`.
+4. Network monitoring.
+5. The splash launch layer, if `splash` is set.
+6. Background tasks.
+7. Notifications from the `nitro-router/plugin/notifications` entry.
+
+It prints `native files are up to date.` when nothing changed, or the list of files written.
+
+It fails if `app.json` has no `nitro-router/plugin` entry in `bundler.plugins`.
+
+### `doctor`
+
+Checks linking and notifications against `app.json` and prints each mismatch with `run nitro-router setup to fix`. Use it in CI.
+
+### `splash`
+
+Writes only the launch layer, without touching other native settings.
+
+## Planned commands
+
+<Callout type="info" title="Planned (alpha)">
+`nitro-router links export` writes the hosting files for universal links and App Links from the route tree, and `nitro-router links test /notes/42` opens a route on the simulator and emulator (U65, `apps/router/src/cli/links.ts`). Not implemented yet.
+</Callout>
+
+<Callout type="info" title="Planned (alpha)">
+The i18n catalog CLI: `i18n extract`, `i18n check` and `i18n translate --provider` (U41, `apps/router/src/cli/i18n.ts`). `check` reports drift without writing, and `extract` adds empty entries for new locales. Not implemented yet.
+</Callout>

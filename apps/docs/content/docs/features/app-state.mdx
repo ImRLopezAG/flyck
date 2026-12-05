@@ -1,0 +1,47 @@
+---
+title: App state
+description: Read each window's app lifecycle state and refetch queries on foreground.
+---
+
+<Status kind="implemented" units="U21" />
+
+`nitro-router/state` reports the app state of the window a component renders in: `'active'`, `'inactive'` or `'background'`. The native base classes forward the iOS scene callbacks and the Android Activity lifecycle to the router per window, so on iPad each window has its own state.
+
+## Hooks
+
+```tsx
+import { useAppState, useAppStateEffect, useScreenActive } from "nitro-router/state";
+
+function Status() {
+  const state = useAppState();
+  useAppStateEffect((state, previous) => {
+    console.log(`app state ${previous} -> ${state}`);
+  });
+  const active = useScreenActive();
+  // ...
+}
+```
+
+- `useAppState()` returns the current state and re-renders on change.
+- `useAppStateEffect(effect)` calls `effect` with the new and previous state on each change.
+- `useScreenActive()` is `true` only when the screen is focused and its window is active, so the user can see and use it.
+
+Backgrounding moves the state from `active` through `inactive` to `background`. Foregrounding reverses it.
+
+## Router event
+
+Outside React, subscribe to the router event. Each transition is delivered once.
+
+```ts
+const unsubscribe = router.subscribe("onAppStateChange", (event) => {
+  console.log(event.state, event.previous);
+});
+```
+
+## TanStack Query
+
+When the router context holds a `queryClient`, nitro-router wires TanStack Query's `focusManager` to app state. Stale queries refetch when the app returns to `active`, with no extra code.
+
+## Testing
+
+The devtools Actions panel can move a window to any app state, as the native callbacks would. See [Devtools](/docs/features/devtools).

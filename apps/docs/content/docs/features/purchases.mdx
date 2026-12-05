@@ -1,0 +1,34 @@
+---
+title: In-app purchases
+description: Planned subscriptions and one-time products with StoreKit 2 and Play Billing, and entitlement-gated routes.
+---
+
+<Status kind="planned" units="U72" />
+
+The API below comes from the plan and may change.
+
+## Declare products
+
+`__root` declares `purchases: { products, entitlements, verify? }`. Products are typed as `subscription`, `nonConsumable` or `consumable`, and `entitlements` maps names to products.
+
+Without `verify`, purchases are verified on device (StoreKit 2 JWS on iOS, Play Billing on Android). With `verify`, the receipt goes to your backend.
+
+## Buy and restore
+
+```ts
+const products = useProducts(ids); // localized store products
+await purchases.buy(id); // 'purchased' | 'pending' | 'cancelled'
+await purchases.restore();
+purchases.manageSubscriptions();
+const entitlements = useEntitlements();
+```
+
+Renewals, refunds and revocations arrive through native transaction listeners while the app runs and on foreground, and update entitlements. Purchases are recorded in telemetry automatically.
+
+## Gate a route
+
+`requireEntitlement(name, { redirectTo, presentation })` is middleware. After a purchase on the paywall, the paywall dismisses and the app continues to the original target.
+
+For example, `/_app/export` requires the `pro` entitlement with a modal paywall. A free user who buys `pro_yearly` lands on `/export`, and `useEntitlements().pro` stays true after a relaunch.
+
+A purchases adapter interface exists in the plan, with no external adapter in the alpha.

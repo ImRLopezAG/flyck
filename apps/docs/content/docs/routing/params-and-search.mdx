@@ -1,0 +1,43 @@
+---
+title: Params and search
+description: Read typed path params and search params.
+---
+
+<Status kind="implemented" units="U4" />
+
+Params and search work as in TanStack Router. Each route's `Route` object has typed hooks, and the package also exports `useParams`, `useSearch`, `useMatch` and `useLoaderDeps`.
+
+```tsx
+export const Route = createFileRoute("/notes/$id")({
+  component: function Note() {
+    const { id } = Route.useParams();
+    return <Text>{`Note ${id}`}</Text>;
+  },
+});
+```
+
+Navigate with typed params and search:
+
+```tsx
+const navigate = useNavigate();
+void navigate({ to: "/notes/$id", params: { id: "43" } });
+void navigate({ to: "/login", search: { from: "/account" } });
+```
+
+Search params are validated with router-core's `validateSearch` route option.
+
+## Navigation state
+
+`useRouterState` reads router state, for example what opened a screen:
+
+```tsx
+const source = useRouterState({
+  select: (state) => (state.location.state as { source?: string }).source,
+});
+```
+
+`useCanGoBack()` says whether back has somewhere to go.
+
+<Callout type="warn">
+  `Route.Link` types targets from `string`, so relative-path typing is lost (plan, part 2 notes).
+</Callout>

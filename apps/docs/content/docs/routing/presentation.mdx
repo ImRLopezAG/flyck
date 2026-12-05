@@ -1,0 +1,53 @@
+---
+title: Modals and sheets
+description: Present a route as a modal or a sheet over the root stack.
+---
+
+<Status kind="partial" units="U7, U13, U75">
+  `presentation` is implemented. Sheet detents (U75) are Planned (alpha).
+</Status>
+
+A route's `presentation` is `"card"` (the default), `"modal"` or `"sheet"`:
+
+```tsx
+// src/routes/_tabs/a/share.tsx
+export const Route = createFileRoute("/_tabs/a/share")({
+  presentation: "sheet",
+  component: () => <Text>Share sheet</Text>,
+});
+```
+
+```tsx
+// src/routes/_tabs/a/compose.tsx
+export const Route = createFileRoute("/_tabs/a/compose")({
+  presentation: "modal",
+});
+```
+
+- Modal and sheet routes go to the nearest root stack, even when opened from inside a tab.
+- A sheet swipe-down is a native pop: the router location moves to the screen beneath, and only the modal entries are removed.
+- Navigating to a tab route while a modal is up removes the modal entries first.
+
+## Redirect into a modal
+
+`redirect` takes `presentation: "modal"` to show the target over the current stack instead of replacing the screen:
+
+```tsx
+import { createFileRoute, redirect } from "nitro-router";
+
+export const Route = createFileRoute("/compose")({
+  beforeLoad: () => {
+    if (session.user === null) throw redirect({ to: "/login", presentation: "modal" });
+  },
+});
+```
+
+## Sheet detents
+
+<Status kind="planned" units="U75" />
+
+The plan (R239, R240) adds a `sheet` route option, `sheet: { detents, initialDetent, grabber, cornerRadius, dismissible, backgroundInteraction }`, with detents `'medium'`, `'large'` or a fraction, and a `useSheet()` hook returning `{ detent, setDetent }`. The detent can be a validated search param, so `myapp://notes/filters?detent=large` opens the sheet at large. A non-dismissible sheet would ignore swipe-down. None of this exists in the code yet; it needs a nitro-ui-navigation patch.
+
+<Callout type="warn">
+  A cold start straight onto a modal route shows it as a plain page (plan, part 2 notes).
+</Callout>

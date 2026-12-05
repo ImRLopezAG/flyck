@@ -1,0 +1,34 @@
+---
+title: Accessibility
+description: Planned accessible navigation defaults, accessibility state and a devtools checker.
+---
+
+<Status kind="planned" units="U80" />
+
+The API below comes from the plan and may change.
+
+## Navigation
+
+On every navigation, VoiceOver and TalkBack focus moves to the new screen and announce its title. A route option customizes it:
+
+```tsx
+export const Route = createFileRoute("/notes/$id")({
+  a11y: { announce, focus: "header", maxFontScale: 1.6 },
+});
+```
+
+- `announce` sets the announcement.
+- `focus` is `'header' | 'firstElement' | 'none'`.
+- `maxFontScale` caps the text size, for example `1.6`.
+
+## Accessibility state
+
+```ts
+const { screenReader, reduceMotion, boldText, fontScale } = useAccessibility();
+```
+
+With reduced motion on, push and sheet animations become fades.
+
+## Devtools panel
+
+A devtools accessibility panel flags missing labels and tap targets under 44 points. See [Devtools](/docs/features/devtools).

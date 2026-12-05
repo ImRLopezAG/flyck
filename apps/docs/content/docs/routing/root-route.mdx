@@ -1,0 +1,49 @@
+---
+title: Root route
+description: src/routes/__root.tsx is the app root, with providers, typed context and global middleware.
+---
+
+<Status kind="implemented" units="U6" />
+
+`src/routes/__root.tsx` is the app's root layout. There is no separate app config file. It holds:
+
+- providers that wrap every navigator, including header components
+- the router context type, through `createRootRouteWithContext`
+- global middleware, in its `middleware` option (runs before every route's own middleware)
+- the app-wide `notFoundComponent`, `errorComponent` and `pendingComponent`
+
+```tsx
+import { createContext } from "react";
+import { createRootRouteWithContext, Outlet } from "nitro-router";
+import { Text, View } from "nitro-ui-renderer";
+
+export const LabName = createContext("missing");
+
+export const Route = createRootRouteWithContext<{ lab: string }>()({
+  component: function Root() {
+    const lab = Route.useRouteContext({ select: (context: { lab: string }) => context.lab }) as string;
+    return (
+      <LabName.Provider value={lab}>
+        <View layout={{ flex: 1 }}>
+          <Outlet />
+        </View>
+      </LabName.Provider>
+    );
+  },
+  notFoundComponent: () => <Text>Lab route not found</Text>,
+});
+```
+
+The context value comes from `createRouter`:
+
+```tsx
+createRouter({ routeTree, context: { lab: "sync" } });
+```
+
+Without a context type, use `createRootRoute({ ... })`.
+
+nitro-router exports `DefaultError`, `DefaultNotFound` and `DefaultPending`, used when a route sets none.
+
+<Callout>
+  Header components see `__root`'s providers and their own route's params, but not providers from pathless layouts rendered inside the screen (plan, R13 note in the part 3 run).
+</Callout>
