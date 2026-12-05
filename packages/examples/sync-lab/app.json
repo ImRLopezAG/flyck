@@ -57,6 +57,13 @@
         }
       ],
       [
+        "nitro-router/plugin/telemetry",
+        {
+          "native": { "sentry": { "dsn": "http://sync-lab@localhost:8899/1", "release": "sync-lab@1" } },
+          "posthog": true
+        }
+      ],
+      [
         "nitro-router/plugin/i18n",
         {
           "locales": ["en", "es"]

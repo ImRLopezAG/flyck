@@ -92,5 +92,14 @@
 		<string>en</string>
 		<string>es</string>
 	</array>
+	<key>NitroRouterSentry</key>
+	<dict>
+		<key>dsn</key>
+		<string>http://sync-lab@localhost:8899/1</string>
+		<key>release</key>
+		<string>sync-lab@1</string>
+		<key>environment</key>
+		<string></string>
+	</dict>
 </dict>
 </plist>

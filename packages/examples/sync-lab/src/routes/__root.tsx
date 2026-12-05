@@ -8,6 +8,14 @@ import { Text, View } from "nitro-ui-renderer";
 // notifications-routing — begin
 import { MessageToast } from "../components/MessageToast";
 // notifications-routing — end
+import { sentry } from "nitro-router/telemetry/sentry";
+import { posthog } from "nitro-router/telemetry/posthog";
+import { env } from "../env";
+import { labFlags } from "../flags";
+import { labAuth } from "../labAuth";
+
+/** Telemetry goes to the mock server in .env; without one only Sentry is configured. */
+const telemetryHost = typeof env.NITRO_PUBLIC_TELEMETRY_HOST === "string" ? env.NITRO_PUBLIC_TELEMETRY_HOST : undefined;
 
 /** The window's app state and the transitions seen since launch, for lifecycle checks on device. */
 function AppStateLog() {
@@ -23,6 +31,18 @@ export const Route = createRootRouteWithContext<{ lab: string }>()({
   // purchases — begin
   purchases: purchaseOptions,
   // purchases — end
+  auth: labAuth,
+  flags: { adapter: labFlags },
+  telemetry: {
+    adapters: [
+      sentry({ release: "sync-lab@1" }),
+      ...(telemetryHost === undefined
+        ? []
+        : [posthog({ apiKey: "sync-lab", host: telemetryHost, distinctId: "sync-lab-install" })]),
+    ],
+    // Nothing is sent until the telemetry lab grants consent.
+    consent: false,
+  },
   component: function Root() {
     return (
       <LabName.Provider value={Route.useRouteContext({ select: (context: { lab: string }) => context.lab }) as string}>

@@ -5,6 +5,9 @@
 	};
 	objectVersion = 110;
 	objects = {
+    A18EF84242E84B5A91800001 /* sentry-cocoa */ = { isa = XCRemoteSwiftPackageReference; repositoryURL = "https://github.com/getsentry/sentry-cocoa.git"; requirement = { kind = exactVersion; version = 8.55.0; }; };
+    A18EF84242E84B5A91800002 /* Sentry */ = { isa = XCSwiftPackageProductDependency; package = A18EF84242E84B5A91800001; productName = "Sentry-Dynamic"; };
+    A18EF84242E84B5A91800003 /* Sentry in Frameworks */ = { isa = PBXBuildFile; productRef = A18EF84242E84B5A91800002; };
 
 /* Begin PBXBuildFile section */
 		4456F421B3ABA3F02F15CEE5 /* Foundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 36BBC846715723FC577FA0A9 /* Foundation.framework */; };
@@ -93,6 +96,7 @@
 		B85AA9E5305B1D50002C8DF6 /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			files = (
+				A18EF84242E84B5A91800003 /* Sentry in Frameworks */,
 				B85AAA02305B23CA002C8DF6 /* NitroUIApp in Frameworks */,
 			);
 		};
@@ -173,6 +177,7 @@
 			);
 			name = NitroUI;
 			packageProductDependencies = (
+				A18EF84242E84B5A91800002 /* Sentry */,
 				B85AAA01305B23CA002C8DF6 /* NitroUIApp */,
 			);
 			productName = NitroUI;
@@ -221,6 +226,7 @@
 			mainGroup = B85AA9DF305B1D50002C8DF6;
 			minimizedProjectReferenceProxies = 1;
 			packageReferences = (
+				A18EF84242E84B5A91800001 /* sentry-cocoa */,
 				B85AAA00305B23CA002C8DF6 /* XCLocalSwiftPackageReference "app" */,
 			);
 			preferredProjectObjectVersion = 77;

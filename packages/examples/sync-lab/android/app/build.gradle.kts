@@ -42,3 +42,8 @@ dependencies {
   val runtime = project(":runtime")
   implementation(runtime)
 }
+
+// telemetry-adapters — begin
+dependencies { implementation("io.sentry:sentry-android:7.22.6") }
+android { buildTypes { getByName("release") { proguardFiles("nitro-router-telemetry.pro") } } }
+// telemetry-adapters — end
