@@ -1,6 +1,6 @@
 import type { AnyRoute } from "@tanstack/router-core";
 import { render, waitFor } from "nitro-ui-harness";
-import { diffOutlets, snapshotOf, type SnapshotDiff } from "../devtools/model";
+import { diffOutlets, shownOutlet, snapshotOf, type SnapshotDiff } from "../devtools/model";
 import { Root } from "../entry/Root";
 import { NativeProbeContext, type NativeProbe } from "../native/OutletStack";
 import type { NativeState } from "../native/reconciler";
@@ -167,7 +167,7 @@ async function launch(
   const expectInSync = () => {
     const result = diff();
     const snapshot = mounted.outlets.snapshot();
-    const outlet = snapshot.outlets[snapshot.focused] ?? [];
+    const outlet = snapshot.outlets[shownOutlet(mounted.nativeLayout, snapshot.outlets, snapshot.focused)] ?? [];
     const top = outlet.at(-1)?.href;
     const location = mounted.state.location.href;
     const hostOnTop = top === undefined || outlet.at(-1)?.host === true;

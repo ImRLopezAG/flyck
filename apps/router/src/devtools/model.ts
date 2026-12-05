@@ -116,3 +116,17 @@ export function snapshotOf(
   }
   return { windowId, layout, focused: snapshot.focused, outlets, expected, actual };
 }
+
+/**
+ * The outlet whose top screen the user sees. The router keeps its last tab focused while a screen
+ * is pushed over the tabs on the root stack, but then the root stack is what shows.
+ */
+export function shownOutlet(
+  layout: NativeLayout,
+  outlets: Readonly<Record<string, readonly { href: string; host?: boolean }[]>>,
+  focused: string,
+): string {
+  if (layout.kind !== "stack" || layout.tabs === undefined) return focused;
+  const top = outlets[layout.outlet]?.at(-1);
+  return top === undefined || top.host === true ? focused : layout.outlet;
+}

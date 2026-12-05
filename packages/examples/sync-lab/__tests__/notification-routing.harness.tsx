@@ -8,9 +8,10 @@ import { renderRouter, simulateNotificationTap } from "nitro-router/testing";
 // openUrl's pipeline with source notification, so tabs, stacks and auth guards apply. Actions
 // and replies pass the same URL policy and guards before onAction runs.
 
-function routeTree(session: { signedIn: boolean }, replies: string[]) {
+function routeTree(session: { signedIn: boolean; sources?: unknown[] }, replies: string[]) {
   const screen = (name: string) => () => <Text>{name}</Text>;
-  const guard = createMiddleware().handler(({ next }) => {
+  const guard = createMiddleware().handler(({ location, next }) => {
+    session.sources?.push((location.state as { source?: unknown }).source);
     if (!session.signedIn) throw redirect({ to: "/login" } as never);
     return next();
   });
@@ -47,12 +48,11 @@ describe("notification routing", () => {
   });
 
   it("a tap that launches the app signed out shows login first", async () => {
-    const app = await simulateNotificationTap(
-      { routeTree: routeTree({ signedIn: false }, []), linking },
-      "myapp://notes/42",
-    );
+    const session = { signedIn: false, sources: [] as unknown[] };
+    const app = await simulateNotificationTap({ routeTree: routeTree(session, []), linking }, "myapp://notes/42");
     expect(app.router.state.location.pathname).toBe("/login");
-    expect(app.router.state.location.state.source).toBe("notification");
+    // The guard saw the tap's source; the redirect to login is a navigation of its own.
+    expect(session.sources).toContain("notification");
     app.expectInSync();
   });
 

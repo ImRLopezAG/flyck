@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
-import { NATIVE_KEY_PARAM, type NativeState } from "../native/reconciler";
-import { diffOutlets, type DevtoolsSnapshot } from "./model";
+import { NATIVE_KEY_PARAM, type NativeLayout, type NativeState } from "../native/reconciler";
+import { diffOutlets, shownOutlet, type DevtoolsSnapshot } from "./model";
 
 const screen = (key: string) => ({ name: "Screen", key: `route-${key}`, params: { [NATIVE_KEY_PARAM]: key } });
 const stack = (...keys: string[]): NativeState => ({
@@ -76,5 +76,25 @@ describe("diffOutlets", () => {
     const diff = diffOutlets(single);
     expect(diff.focus.inSync).toBe(true);
     expect(diff.outlets).toEqual([expect.objectContaining({ id: "a", status: "out-of-sync", native: ["n1", "n9"] })]);
+  });
+});
+
+describe("shownOutlet", () => {
+  const layout: NativeLayout = { kind: "stack", outlet: "main", tabs: ["/_tabs/notes", "/_tabs/settings"] };
+  const tabs = { nativeKey: "n1", href: "/notes", host: true };
+
+  it("is the focused tab while the tabs screen is on top of the root stack", () => {
+    const outlets = { main: [tabs], "/_tabs/notes": [{ nativeKey: "n2", href: "/notes" }] };
+    expect(shownOutlet(layout, outlets, "/_tabs/notes")).toBe("/_tabs/notes");
+  });
+
+  it("is the root stack when a screen is pushed over the tabs, whatever tab the router keeps", () => {
+    const outlets = { main: [tabs, { nativeKey: "n3", href: "/login" }], "/_tabs/notes": [] };
+    expect(shownOutlet(layout, outlets, "/_tabs/notes")).toBe("main");
+  });
+
+  it("is the focused outlet in a tabs-only or single-stack layout", () => {
+    expect(shownOutlet({ kind: "tabs", tabs: ["a", "b"] }, { a: [], b: [] }, "b")).toBe("b");
+    expect(shownOutlet({ kind: "stack", outlet: "main" }, { main: [] }, "main")).toBe("main");
   });
 });
