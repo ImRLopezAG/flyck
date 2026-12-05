@@ -46,7 +46,8 @@ class HybridToastOverlay : HybridToastOverlaySpec() {
       WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL,
       PixelFormat.TRANSLUCENT,
     ).apply {
-      token = activity.window.decorView.windowToken
+      // An application window takes the activity's token; the decor view's token is only for its sub-windows.
+      token = activity.window.attributes.token
       gravity =
         when (position) {
           "bottom" -> Gravity.BOTTOM
