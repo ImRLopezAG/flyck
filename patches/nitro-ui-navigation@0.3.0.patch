@@ -918,10 +918,10 @@ index f2fab0fa433ac06558c9e2175076af0968e84b94..97892686ed3f1f3394421c8cc750500b
 +  }
  }
 diff --git a/Sources/NitroUINavigation/NavigationControllerDelegate.swift b/Sources/NitroUINavigation/NavigationControllerDelegate.swift
-index 82709f769c271c43722ffd8314903b335d21bef2..95ffddb5c98c97daad053648e1350c51cdf26460 100644
+index 82709f769c271c43722ffd8314903b335d21bef2..a54815b9d07f160860c0a7002e387c22df177bbd 100644
 --- a/Sources/NitroUINavigation/NavigationControllerDelegate.swift
 +++ b/Sources/NitroUINavigation/NavigationControllerDelegate.swift
-@@ -44,6 +44,15 @@ final class NavigationControllerDelegate: NSObject, UINavigationControllerDelega
+@@ -44,6 +44,23 @@ final class NavigationControllerDelegate: NSObject, UINavigationControllerDelega
      return controller.viewControllers.count > 1 && controller.transitionCoordinator == nil
    }
  
@@ -931,7 +931,15 @@ index 82709f769c271c43722ffd8314903b335d21bef2..95ffddb5c98c97daad053648e1350c51
 +                            from fromVC: UIViewController,
 +                            to toVC: UIViewController) -> (any UIViewControllerAnimatedTransitioning)? {
 +    guard UIAccessibility.isReduceMotionEnabled, operation != .none else { return nil }
++    // A back swipe follows the finger, which a fade cannot do; UIKit's own interactive pop runs.
++    if operation == .pop && isSwipingBack(navigationController) { return nil }
 +    return FadeTransition(operation: operation)
++  }
++
++  private func isSwipingBack(_ controller: UINavigationController) -> Bool {
++    var recognizers = [controller.interactivePopGestureRecognizer]
++    if #available(iOS 26.0, *) { recognizers.append(controller.interactiveContentPopGestureRecognizer) }
++    return recognizers.contains { $0?.state == .began || $0?.state == .changed }
 +  }
 +
    func navigationController(_ navigationController: UINavigationController,
