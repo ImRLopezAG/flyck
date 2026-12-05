@@ -48,6 +48,7 @@
 #include <NitroRouter/private/NotificationPermission-Swift.hpp>
 #include <NitroRouter/private/PushTokenType-Swift.hpp>
 #include <NitroRouter/private/PushToken-Swift.hpp>
+#include <NitroRouter/private/HybridPurchasesSpecSwift.hpp>
 #include <NitroRouter/private/HybridRouterActivitySpecSwift.hpp>
 #include <NitroRouter/private/HybridRouterTelemetrySpecSwift.hpp>
 #include <NitroRouter/private/HybridRouterThemeSpecSwift.hpp>
@@ -716,6 +717,34 @@ namespace margelo::nitro::nitrorouter::swift_bridge {
       if (__result.hasError()) [[unlikely]] {
         std::rethrow_exception(__result.error());
       }
+    });
+  }
+
+  std__shared_ptr_margelo__nitro__nitrorouter__HybridPurchasesSpec_ create_std__shared_ptr_margelo__nitro__nitrorouter__HybridPurchasesSpec_(void* NON_NULL pointer) {
+    return std::make_shared<margelo::nitro::nitrorouter::HybridPurchasesSpecSwift>(::NitroRouter::HybridPurchasesSpec_cxx::fromUnsafe(pointer));
+  }
+
+  void* NON_NULL get_std__shared_ptr_margelo__nitro__nitrorouter__HybridPurchasesSpec_(const std::shared_ptr<HybridObject>& value) {
+    auto wrapper = std::dynamic_pointer_cast<margelo::nitro::nitrorouter::HybridPurchasesSpecSwift>(value);
+    if (!wrapper) throw std::runtime_error("HybridPurchasesSpec is not implemented in Swift");
+    return wrapper->getSwiftPart().toUnsafe();
+  }
+
+  Promise_swift__String create_Promise_swift__String() { return Promise_swift__String::pending(); }
+
+  void reject_Promise_swift__String(const Promise_swift__String& promise, std::exception_ptr error) { promise.reject(std::move(error)); }
+
+  void listenRejected_Promise_swift__String(const Promise_swift__String& promise, std::function<void(const std::exception_ptr&)> listener) { promise.addOnRejectedListener(std::move(listener)); }
+
+  void resolve_Promise_swift__String(const Promise_swift__String& promise, const void* NON_NULL value) {
+    promise.resolve(NitroModules::copySwiftValue<swift::String>(value));
+  }
+
+  void listen_Promise_swift__String(const Promise_swift__String& promise, std::function<void(const void* NON_NULL)> listener) {
+    promise.addOnResolvedListener([listener = std::move(listener)](const swift::String& value) {
+      NitroModules::withSwiftValue(value, [&](const void* pointer) {
+        listener(pointer);
+      });
     });
   }
 

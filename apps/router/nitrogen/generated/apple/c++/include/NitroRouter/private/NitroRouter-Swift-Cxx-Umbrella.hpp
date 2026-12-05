@@ -102,6 +102,8 @@
 #include <NitroRouter/private/PushTokenSubscription-Swift.hpp>
 #include <NitroRouter/private/NativeNotificationAction-Swift.hpp>
 #include <NitroRouter/private/NativeNotificationRequest-Swift.hpp>
+#include <NitroRouter/private/HybridPurchasesSpec_cxx-Swift.hpp>
+#include <NitroRouter/private/PurchasesSubscription-Swift.hpp>
 #include <NitroRouter/private/HybridRouterActivitySpec_cxx-Swift.hpp>
 #include <NitroRouter/private/AppShortcut-Swift.hpp>
 #include <NitroRouter/private/UserActivityOptions-Swift.hpp>

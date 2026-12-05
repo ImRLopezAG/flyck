@@ -1,3 +1,6 @@
+// purchases — begin
+import { purchaseOptions } from "../purchases";
+// purchases — end
 import { createContext, useState } from "react";
 import { createRootRouteWithContext, Outlet } from "nitro-router";
 import { useAppState, useAppStateEffect } from "nitro-router/state";
@@ -14,6 +17,9 @@ function AppStateLog() {
 export const LabName = createContext("missing");
 
 export const Route = createRootRouteWithContext<{ lab: string }>()({
+  // purchases — begin
+  purchases: purchaseOptions,
+  // purchases — end
   component: function Root() {
     return (
       <LabName.Provider value={Route.useRouteContext({ select: (context: { lab: string }) => context.lab }) as string}>

@@ -1,0 +1,116 @@
+import { afterEach, describe, expect, it, vi } from "vite-plus/test";
+import { createRouter } from "../router/createRouter";
+import { createRootRoute, createRoute } from "../router/route";
+import { reportAppState } from "../state/appState";
+import { purchasesClient } from "./connect";
+import { requireEntitlement } from "./requireEntitlement";
+import { observePurchases } from "./events";
+import type { PurchaseTransaction, PurchasesAdapter } from "./types";
+
+const store = vi.hoisted(() => ({ owned: [] as PurchaseTransaction[], changed: () => {} }));
+vi.mock("./native", () => ({
+  nativePurchases: (): PurchasesAdapter => ({
+    products: async () => [],
+    current: async () => store.owned,
+    restore: async () => store.owned,
+    buy: async (productId) => {
+      store.owned = [{ id: "t", productId, receipt: "signed", verified: true }];
+      return { status: "purchased", transactions: store.owned };
+    },
+    finish: async () => {},
+    manageSubscriptions: async () => {},
+    subscribe: (changed) => {
+      store.changed = changed;
+      return () => {};
+    },
+  }),
+}));
+const settle = () => new Promise<void>((resolve) => setTimeout(resolve, 30));
+const cleanups: (() => void)[] = [];
+afterEach(() => {
+  cleanups.splice(0).forEach((cleanup) => cleanup());
+  store.owned = [];
+});
+function setup() {
+  const root = createRootRoute({
+    purchases: { products: { pro_yearly: "subscription" }, entitlements: { pro: ["pro_yearly"] } },
+  });
+  const home = createRoute({ getParentRoute: () => root, path: "/" } as never);
+  const paywall = createRoute({
+    getParentRoute: () => root,
+    path: "paywall",
+    validateSearch: (search: unknown) => search,
+  } as never);
+  const gated = createRoute({
+    getParentRoute: () => root,
+    id: "_app",
+    middleware: [requireEntitlement("pro", { redirectTo: "/paywall", presentation: "modal" })],
+  } as never);
+  const target = createRoute({ getParentRoute: () => gated, path: "export" } as never);
+  const router = createRouter({
+    routeTree: root.addChildren([home, paywall, gated.addChildren([target])]),
+    navigationFixes: true,
+    initialHref: "/",
+  } as never);
+  cleanups.push(() => router.disconnect());
+  return router;
+}
+describe("entitlement routing", () => {
+  it("AE37: replaces the modal paywall with the original route after purchase, and rehydrates ownership on relaunch", async () => {
+    const router = setup();
+    await settle();
+    await router.navigate({ to: "/export" } as never);
+    await settle();
+    expect(router.state.location.pathname).toBe("/paywall");
+    const events = vi.fn();
+    cleanups.push(observePurchases(events));
+    await purchasesClient().buy("pro_yearly");
+    await settle();
+    expect(router.state.location.pathname).toBe("/export");
+    const entries = Object.values(router.outlets.snapshot().outlets).flat();
+    expect(entries.some((entry) => entry.href.startsWith("/paywall"))).toBe(false);
+    expect(events).toHaveBeenCalledWith("purchase", { productId: "pro_yearly", status: "purchased" });
+    cleanups.shift()!();
+    const relaunched = setup();
+    await purchasesClient().ready;
+    expect(purchasesClient().getSnapshot().pro).toBe(true);
+    await relaunched.navigate({ to: "/export" } as never);
+    await settle();
+    expect(relaunched.state.location.pathname).toBe("/export");
+  });
+  it("allows the original target after initial store lookup failed but a purchase recovered", async () => {
+    const native = await import("./native");
+    const implementation = native.nativePurchases;
+    const spy = vi.spyOn(native, "nativePurchases").mockImplementationOnce((options) => {
+      const adapter = implementation(options);
+      adapter.current = vi
+        .fn()
+        .mockRejectedValueOnce(new Error("Store temporarily unavailable"))
+        .mockImplementation(async () => store.owned);
+      return adapter;
+    });
+    const quiet = vi.spyOn(console, "error").mockImplementation(() => {});
+    const router = setup();
+    await expect(purchasesClient().ready).rejects.toThrow("Store temporarily unavailable");
+    await settle();
+    await purchasesClient().buy("pro_yearly");
+    await router.navigate({ to: "/export" } as never);
+    await settle();
+    expect(router.state.location.pathname).toBe("/export");
+    expect(router.state.matches.every((match) => match.status === "success")).toBe(true);
+    spy.mockRestore();
+    quiet.mockRestore();
+  });
+  it("rechecks on foreground and removes access after a refund", async () => {
+    const router = setup();
+    await settle();
+    await purchasesClient().buy("pro_yearly");
+    await router.navigate({ to: "/export" } as never);
+    store.owned = [];
+    reportAppState(router.windowId, "background");
+    reportAppState(router.windowId, "active");
+    await settle();
+    expect(purchasesClient().getSnapshot().pro).toBe(false);
+    expect(router.state.location.pathname).toBe("/paywall");
+  });
+});

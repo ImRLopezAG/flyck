@@ -50,6 +50,7 @@
 #include <NitroRouter/private/JCallback_void_NetworkInfo.hpp>
 #include <NitroRouter/private/JHybridNotificationsSpec.hpp>
 #include <NitroRouter/private/JCallback_void_PushToken.hpp>
+#include <NitroRouter/private/JHybridPurchasesSpec.hpp>
 #include <NitroRouter/private/JHybridRouterActivitySpec.hpp>
 #include <NitroRouter/private/JHybridRouterTelemetrySpec.hpp>
 #include <NitroRouter/private/JCallback_void_double_double.hpp>
@@ -104,6 +105,7 @@ namespace margelo::nitro::nitrorouter {
     margelo::nitro::nitrorouter::JCallback_void_NetworkInfo::registerNatives();
     margelo::nitro::nitrorouter::JHybridNotificationsSpec::CxxPart::registerNatives();
     margelo::nitro::nitrorouter::JCallback_void_PushToken::registerNatives();
+    margelo::nitro::nitrorouter::JHybridPurchasesSpec::CxxPart::registerNatives();
     margelo::nitro::nitrorouter::JHybridRouterActivitySpec::CxxPart::registerNatives();
     margelo::nitro::nitrorouter::JHybridRouterTelemetrySpec::CxxPart::registerNatives();
     margelo::nitro::nitrorouter::JCallback_void_double_double::registerNatives();
@@ -147,6 +149,7 @@ namespace margelo::nitro::nitrorouter {
     HybridClassRegistry::registerHybridClass("nitrorouter.NavigationState", JHybridNavigationStateSpec::Class::get());
     HybridClassRegistry::registerHybridClass("nitrorouter.NetworkMonitor", JHybridNetworkMonitorSpec::Class::get());
     HybridClassRegistry::registerHybridClass("nitrorouter.Notifications", JHybridNotificationsSpec::Class::get());
+    HybridClassRegistry::registerHybridClass("nitrorouter.Purchases", JHybridPurchasesSpec::Class::get());
     HybridClassRegistry::registerHybridClass("nitrorouter.RouterActivity", JHybridRouterActivitySpec::Class::get());
     HybridClassRegistry::registerHybridClass("nitrorouter.RouterTelemetry", JHybridRouterTelemetrySpec::Class::get());
     HybridClassRegistry::registerHybridClass("nitrorouter.RouterTheme", JHybridRouterThemeSpec::Class::get());

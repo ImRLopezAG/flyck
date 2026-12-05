@@ -1,3 +1,6 @@
+// purchases — begin
+import { connectPurchases } from "../purchases/connect";
+// purchases — end
 import type { RouterHistory } from "@tanstack/history";
 import {
   RouterCore,
@@ -311,7 +314,15 @@ export class Router<
     const rootAuth = (this.routeTree.options as { auth?: AnyAuth }).auth;
     const stopAuth = rootAuth === undefined ? undefined : connectAuth(this as never, rootAuth);
     // auth — end
+    // purchases — begin
+    const purchaseOptions = (this.routeTree.options as { purchases?: import("../purchases/types").PurchasesOptions })
+      .purchases;
+    const stopPurchases = purchaseOptions === undefined ? undefined : connectPurchases(this as never, purchaseOptions);
+    // purchases — end
     this.disconnect = () => {
+      // purchases — begin
+      stopPurchases?.();
+      // purchases — end
       // auth — begin
       stopAuth?.();
       // auth — end

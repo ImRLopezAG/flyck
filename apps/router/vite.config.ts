@@ -6,6 +6,9 @@ export default defineConfig({
     outExtensions: () => ({ js: ".js", dts: ".d.ts" }),
     report: false,
     entry: [
+      // purchases — begin
+      "src/purchases/index.ts",
+      // purchases — end
       // telemetry — begin
       "src/telemetry/index.ts",
       "src/plugin/telemetry.ts",

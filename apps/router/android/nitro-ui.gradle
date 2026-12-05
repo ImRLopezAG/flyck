@@ -1,5 +1,8 @@
 // nitro-router's Android dependencies, which Nitro UI's runtime project applies.
 dependencies {
+  // purchases — begin
+  implementation "com.android.billingclient:billing-ktx:8.0.0"
+  // purchases — end
   // Background tasks, finishing work after backgrounding, and background transfers.
   implementation "androidx.work:work-runtime-ktx:2.10.1"
   // auth — begin

@@ -358,3 +358,11 @@ declare module "@tanstack/router-core" {
   }
 }
 // links — end
+
+// purchases — begin
+declare module "@tanstack/router-core" {
+  export interface RootRouteOptionsExtensions {
+    purchases?: import("../purchases/types").PurchasesOptions;
+  }
+}
+// purchases — end

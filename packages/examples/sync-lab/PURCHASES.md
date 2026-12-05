@@ -1,0 +1,20 @@
+# Purchase checks
+
+The lab declares StoreKit/Play IDs in `src/purchases.ts`, configures them on `__root`, and gates `/export` with `requireEntitlement("pro", { redirectTo: "/paywall", presentation: "modal" })`. Open `myapp://export` to begin AE37. The paywall preserves the original target's query and hash; its validated search must retain `purchaseRedirect` and `purchaseEntitlement`.
+
+`definePurchases` checks entitlement product references. Register `typeof purchaseOptions` as `Register.purchases` for checked product IDs in `buy`/`useProducts` and entitlement names in `useEntitlements`/`requireEntitlement`. Product IDs are store IDs. An entitlement accepts any product in its array. Consumables never grant permanent route access.
+
+Without `verify`, StoreKit 2 validates the transaction JWS; Play validates purchase signatures using the application's licensing public key. On Android put that Base64-encoded RSA public key in the app's `res/values/strings.xml` as `nitro_router_billing_public_key`. This is the public licensing key from Play Console, not a credential. A missing key rejects local verification. Play's signed JSON alone contains no subscription expiry: fresh `queryPurchasesAsync` ownership on foreground is the device's authority. Stronger server-side subscription status checks can be supplied with `verify`.
+
+With `verify`, validate `PurchaseTransaction.receipt` on the app's backend and return a boolean. iOS supplies the JWS; Android supplies JSON `{ data, signature }`, where data is Play's original signed JSON (including purchase token and package name). Validate the intended bundle/package, product, account, signature, expiration and revocation. Verification happens before finish/acknowledge/consume. Consumable fulfilment should be idempotent on the backend inside `verify`, before returning true. Without `verify`, startup/restore leaves consumables unfinished, and a subsequent explicit `buy(id)` resumes their delivery; the app must durably apply that result. Delayed pending consumables remain unfinished until then. Receipts and transaction IDs are excluded from automatic telemetry.
+
+No external purchases service or adapter is installed. `PurchasesAdapter` is the public boundary for future services.
+
+## Device scenarios (not run in wave C)
+
+1. iOS: open the app's Xcode scheme, select `Purchases.storekit` under Run → Options → StoreKit Configuration, then launch. Open `myapp://export`; confirm a modal paywall, buy `pro_yearly`, confirm the modal closes and `/export` says `pro=true`. Relaunch and open `/export` again. The configuration requires Xcode's StoreKit testing launch; a plain CLI launch does not activate it.
+2. Repeat with Ask to Buy/pending and cancellation; access must remain locked. In StoreKit's transaction manager approve the pending transaction; the running listener must grant access.
+3. Renew, refund and revoke the subscription through StoreKit's transaction manager while running. Repeat while backgrounded, then foreground. Check that entitlement removal redirects a protected screen back to the paywall.
+4. Buy `pro_lifetime`, reinstall, launch with the same store account, tap Restore purchases and confirm `/export` opens. Test expired subscription ownership separately from a cancelled auto-renew subscription that remains paid through its expiration date.
+5. Confirm one automatic `purchase` telemetry event with product ID/status and no receipt; restore records `purchase_restore`.
+6. Android: needs signed Play test-track installation, configured products, a license tester and the licensing key or a backend verifier. No Play test track exists, so Android purchase acceptance is not run. Test pending approval, refund/revocation on next foreground and restore after reinstall there. Play's purchase-update callback does not push refund/revocation notifications; native notifications requery ownership every 30 seconds while observed, and foregrounding also queries ownership. Real-time server notifications remain app-backend work through `verify`.

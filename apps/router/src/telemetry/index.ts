@@ -79,3 +79,8 @@ export const telemetry = {
   },
   flush: () => client?.flush() ?? Promise.resolve(),
 };
+
+// purchases — begin
+import { observePurchases } from "../purchases/events";
+observePurchases((name, properties) => telemetry.track(name, properties));
+// purchases — end

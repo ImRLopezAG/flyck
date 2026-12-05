@@ -136,6 +136,10 @@ namespace NitroRouter { class PushTokenSubscription; }
 namespace NitroRouter { class NativeNotificationAction; }
 // Forward declaration of `NativeNotificationRequest` to properly resolve imports.
 namespace NitroRouter { class NativeNotificationRequest; }
+// Forward declaration of `HybridPurchasesSpec_cxx` to properly resolve imports.
+namespace NitroRouter { class HybridPurchasesSpec_cxx; }
+// Forward declaration of `PurchasesSubscription` to properly resolve imports.
+namespace NitroRouter { class PurchasesSubscription; }
 // Forward declaration of `HybridRouterActivitySpec_cxx` to properly resolve imports.
 namespace NitroRouter { class HybridRouterActivitySpec_cxx; }
 // Forward declaration of `AppShortcut` to properly resolve imports.
@@ -226,6 +230,8 @@ namespace margelo::nitro::nitrorouter { class HybridNavigationStateSpecSwift; }
 namespace margelo::nitro::nitrorouter { class HybridNetworkMonitorSpecSwift; }
 // Forward declaration of `HybridNotificationsSpecSwift` to properly resolve imports.
 namespace margelo::nitro::nitrorouter { class HybridNotificationsSpecSwift; }
+// Forward declaration of `HybridPurchasesSpecSwift` to properly resolve imports.
+namespace margelo::nitro::nitrorouter { class HybridPurchasesSpecSwift; }
 // Forward declaration of `HybridRouterActivitySpecSwift` to properly resolve imports.
 namespace margelo::nitro::nitrorouter { class HybridRouterActivitySpecSwift; }
 // Forward declaration of `HybridRouterTelemetrySpecSwift` to properly resolve imports.
@@ -539,6 +545,19 @@ namespace margelo::nitro::nitrorouter::swift_bridge {
   Promise<void> callAsync_Callback_void___NitroRouter__PushToken(const Callback_void___NitroRouter__PushToken& callback, const void* NON_NULL param0);
   void callAndForget_Callback_void___NitroRouter__PushToken(const Callback_void___NitroRouter__PushToken& callback, const void* NON_NULL param0);
   Callback_void___NitroRouter__PushToken create_Callback_void___NitroRouter__PushToken(std::function<Result<void, margelo::nitro::nitrorouter::swift_bridge::ResultTag>(const void* NON_NULL param0)> closure);
+  using std__shared_ptr_margelo__nitro__nitrorouter__HybridPurchasesSpec_ = std::shared_ptr<margelo::nitro::nitrorouter::HybridPurchasesSpecSwift>;
+  using std__weak_ptr_margelo__nitro__nitrorouter__HybridPurchasesSpec_ = std::weak_ptr<margelo::nitro::nitrorouter::HybridPurchasesSpecSwift>;
+  inline std__weak_ptr_margelo__nitro__nitrorouter__HybridPurchasesSpec_ weakify_std__shared_ptr_margelo__nitro__nitrorouter__HybridPurchasesSpec_(const std__shared_ptr_margelo__nitro__nitrorouter__HybridPurchasesSpec_& value) {
+    return value;
+  }
+  std__shared_ptr_margelo__nitro__nitrorouter__HybridPurchasesSpec_ create_std__shared_ptr_margelo__nitro__nitrorouter__HybridPurchasesSpec_(void* NON_NULL pointer);
+  void* NON_NULL get_std__shared_ptr_margelo__nitro__nitrorouter__HybridPurchasesSpec_(const std::shared_ptr<HybridObject>& value);
+  using Promise_swift__String = Promise<swift::String>;
+  Promise_swift__String create_Promise_swift__String();
+  void reject_Promise_swift__String(const Promise_swift__String& promise, std::exception_ptr error);
+  void listenRejected_Promise_swift__String(const Promise_swift__String& promise, std::function<void(const std::exception_ptr&)> listener);
+  void resolve_Promise_swift__String(const Promise_swift__String& promise, const void* NON_NULL value);
+  void listen_Promise_swift__String(const Promise_swift__String& promise, std::function<void(const void* NON_NULL)> listener);
   using std__shared_ptr_margelo__nitro__nitrorouter__HybridRouterActivitySpec_ = std::shared_ptr<margelo::nitro::nitrorouter::HybridRouterActivitySpecSwift>;
   using std__weak_ptr_margelo__nitro__nitrorouter__HybridRouterActivitySpec_ = std::weak_ptr<margelo::nitro::nitrorouter::HybridRouterActivitySpecSwift>;
   inline std__weak_ptr_margelo__nitro__nitrorouter__HybridRouterActivitySpec_ weakify_std__shared_ptr_margelo__nitro__nitrorouter__HybridRouterActivitySpec_(const std__shared_ptr_margelo__nitro__nitrorouter__HybridRouterActivitySpec_& value) {
