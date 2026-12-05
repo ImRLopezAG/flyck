@@ -17,6 +17,17 @@ msgid "Switch to Spanish"
 msgstr "Switch to Spanish"
 
 #: src/routes/_tabs/a/index.tsx
+#: src/routes/_tabs/a/route.tsx
+msgctxt "VCMKbt"
+msgid "Inbox"
+msgstr "Inbox"
+
+#: src/routes/search-lab.tsx
+msgctxt "WdbwRC"
+msgid "Search groceries"
+msgstr "Search groceries"
+
+#: src/routes/_tabs/a/index.tsx
 msgctxt "sjSCaP"
 msgid "Inbox tab"
 msgstr "Inbox tab"

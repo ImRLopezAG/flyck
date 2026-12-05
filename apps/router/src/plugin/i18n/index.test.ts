@@ -149,3 +149,80 @@ test("options are validated", () => {
     include: ["src/**/*.{ts,tsx}"],
   });
 });
+
+test("covers AE12: useT() and the { t } argument of tab, screen and screenOptions functions are extracted and rewritten", async () => {
+  write(
+    "src/route.tsx",
+    [
+      `import { createFileRoute, createRootRoute } from "nitro-router";`,
+      `import { useT } from "nitro-router/i18n";`,
+      `export const root = createRootRoute({ screenOptions: ({ t }) => ({ headerBackTitle: t("Back") }) });`,
+      `export const Route = createFileRoute("/notes")({`,
+      `  tab: ({ t }) => ({ title: t("Notes") }),`,
+      `  screen: (args) => ({ title: args.t("Note {id}", { id: args.params.id }) }),`,
+      `  component: function Notes() {`,
+      `    const t = useT();`,
+      `    return t("No notes yet");`,
+      `  },`,
+      `});`,
+      "",
+    ].join("\n"),
+  );
+  await build("development", "src/route.tsx");
+  const catalog = read("src/locales/en.po");
+  const messages = ["Back", "Notes", "Note {id}", "No notes yet"];
+  for (const message of messages) expect(catalog).toContain(`msgid ${JSON.stringify(message)}`);
+  const code = await build("production", "src/route.tsx");
+  for (const message of messages) {
+    expect(code).toContain(`.id("${messageId({ message })}"`);
+    expect(code).not.toContain(JSON.stringify(message));
+  }
+  expect(code).toContain(`args.t.id("${messageId({ message: "Note {id}" })}", { id: args.params.id })`);
+});
+
+test("a t from an unrelated function, or a screen key outside a route, is not extracted", async () => {
+  write(
+    "src/other.tsx",
+    [
+      `import { createFileRoute } from "nitro-router";`,
+      `function t(message: string) { return message; }`,
+      `const notRoute = (options: object) => options;`,
+      `export const a = t("Plain helper");`,
+      `export const b = notRoute({ screen: ({ t }: { t: (m: string) => string }) => t("Not a route") });`,
+      `export const Route = createFileRoute("/x")({ component: () => null });`,
+      "",
+    ].join("\n"),
+  );
+  await build("development", "src/other.tsx");
+  const catalog = read("src/locales/en.po");
+  expect(catalog).not.toContain("Plain helper");
+  expect(catalog).not.toContain("Not a route");
+});
+
+test("a route file importing only nitro-router still has its { t } messages extracted and rewritten", async () => {
+  write(
+    "src/tab.tsx",
+    `import { createFileRoute } from "nitro-router";\nexport const Route = createFileRoute("/inbox")({ screen: ({ t }) => ({ title: t("Inbox") }) });\n`,
+  );
+  await build("development", "src/tab.tsx");
+  expect(read("src/locales/en.po")).toContain(`msgid "Inbox"`);
+  const code = await build("production", "src/tab.tsx");
+  expect(code).toContain(`t.id("${messageId({ message: "Inbox" })}")`);
+});
+
+test("a header search placeholder function in route options translates with its { t }", async () => {
+  write(
+    "src/search.tsx",
+    [
+      `import { createFileRoute } from "nitro-router";`,
+      `export const Route = createFileRoute("/search")({`,
+      `  screen: { headerSearch: { param: "q", placeholder: ({ t }) => t("Search notes") } },`,
+      `  screenOptions: ({ t }) => ({ title: t("Search"), headerSearch: { param: "q", placeholder: (args) => args.t("Find") } }),`,
+      `});`,
+      "",
+    ].join("\n"),
+  );
+  await build("development", "src/search.tsx");
+  for (const message of ["Search notes", "Search", "Find"])
+    expect(read("src/locales/en.po")).toContain(`msgid "${message}"`);
+});

@@ -3,6 +3,21 @@ import { Visitor, type ESTree, type VisitorObject } from "rolldown/utils";
 /** The runtime entry whose `useT` result is a translator. */
 export const TRANSLATOR_MODULE = "nitro-router/i18n";
 
+/** The entry whose route factories take option functions that receive `{ t }`. */
+export const ROUTER_MODULE = "nitro-router";
+const ROUTE_FACTORIES = new Set([
+  "createFileRoute",
+  "createLazyFileRoute",
+  "createRoute",
+  "createLazyRoute",
+  "createRootRoute",
+  "createRootRouteWithContext",
+]);
+/** Route options whose function form receives `{ t }`. */
+const OPTION_FUNCTIONS: ReadonlySet<string> = new Set(["tab", "screen", "screenOptions"]);
+/** Inside `headerSearch`, the placeholder function receives `{ t }` too. */
+const PLACEHOLDER: ReadonlySet<string> = new Set(["placeholder"]);
+
 type Scope = {
   parent?: Scope;
   functionScope: boolean;
@@ -14,6 +29,10 @@ export interface Binding {
   factory?: "react" | "server" | "email";
   translator?: "react" | "server" | "email";
   invalid?: boolean;
+  /** A nitro-router route factory, such as `createFileRoute`. */
+  routeFactory?: boolean;
+  /** The whole argument of a route option function, whose `t` member is a translator. */
+  optionArgs?: boolean;
 }
 
 export function unwrap(node: ESTree.Expression): ESTree.Expression {
@@ -67,6 +86,7 @@ export function analyzeBindings(program: ESTree.Program) {
     );
 
   const functionBodies = new Set<ESTree.Node>();
+  const functionScopes = new Map<ESTree.Node, Scope>();
   const exported: { node: ESTree.BindingIdentifier; scope: Scope }[] = [];
   const mutations: { node: ESTree.IdentifierReference; scope: Scope }[] = [];
   const issues: { node: ESTree.Node; reason: string }[] = [];
@@ -168,6 +188,7 @@ export function analyzeBindings(program: ESTree.Program) {
     }
 
     enter(true);
+    functionScopes.set(node, scope);
 
     if (node.body?.type === "BlockStatement") functionBodies.add(node.body);
 
@@ -216,6 +237,8 @@ export function analyzeBindings(program: ESTree.Program) {
           const name = s.imported.type === "Identifier" ? s.imported.name : s.imported.value;
 
           if (node.source.value === TRANSLATOR_MODULE && name === "useT") b.factory = "react";
+
+          if (node.source.value === ROUTER_MODULE && ROUTE_FACTORIES.has(name)) b.routeFactory = true;
         }
       }
     },
@@ -461,10 +484,81 @@ export function analyzeBindings(program: ESTree.Program) {
     if (d.node.id.type === "Identifier") resolve(d.node.id.name, d.scope)!.translator = factory.factory;
   }
 
+  // The `{ t }` argument of a route's `tab`, `screen` and `screenOptions` functions, in the options
+  // passed to a nitro-router route factory: `createRoute({...})` or `createFileRoute("/x")({...})`.
+  const isRouteFactory = (callee: ESTree.Expression, from: Scope): boolean => {
+    const target = unwrap(callee);
+
+    if (target.type === "Identifier") return resolve(target.name, from)?.routeFactory === true;
+
+    return target.type === "CallExpression" && isRouteFactory(target.callee as ESTree.Expression, from);
+  };
+
+  // Marks the `t` an option function receives: its destructured `t`, or its whole argument.
+  const markOptionFunction = (fn: ESTree.ArrowFunctionExpression | ESTree.Function) => {
+    const param = fn.params[0];
+    const fnScope = functionScopes.get(fn);
+
+    if (!param || !fnScope) return;
+
+    if (param.type === "Identifier") {
+      const binding = fnScope.bindings.get(param.name);
+
+      if (binding) binding.optionArgs = true;
+
+      return;
+    }
+
+    if (param.type !== "ObjectPattern") return;
+
+    for (const item of param.properties) {
+      if (
+        item.type === "Property" &&
+        !item.computed &&
+        item.key.type === "Identifier" &&
+        item.key.name === "t" &&
+        item.value.type === "Identifier"
+      ) {
+        const binding = fnScope.bindings.get(item.value.name);
+
+        if (binding) binding.translator = "react";
+      }
+    }
+  };
+
+  // Walks route options: the `tab`, `screen` and `screenOptions` functions, and the header search
+  // `placeholder` function inside their objects or their functions' returned objects.
+  const visitOptions = (node: ESTree.Expression, functionKeys: ReadonlySet<string>) => {
+    const options = unwrap(node);
+
+    if (options.type !== "ObjectExpression") return;
+
+    for (const property of options.properties) {
+      if (property.type !== "Property" || property.computed || property.key.type !== "Identifier") continue;
+      const key = property.key.name;
+      const value = unwrap(property.value as ESTree.Expression);
+      const nested = key === "headerSearch" ? PLACEHOLDER : OPTION_FUNCTIONS.has(key) ? OPTION_FUNCTIONS : undefined;
+
+      if ((value.type === "ArrowFunctionExpression" || value.type === "FunctionExpression") && functionKeys.has(key)) {
+        markOptionFunction(value);
+
+        if (value.body !== null && value.body.type !== "BlockStatement") visitOptions(value.body, OPTION_FUNCTIONS);
+      } else if (nested !== undefined) visitOptions(value, nested);
+    }
+  };
+
+  for (const call of calls) {
+    if (!isRouteFactory(call.node.callee as ESTree.Expression, call.scope)) continue;
+
+    for (const argument of call.node.arguments) {
+      if (argument.type !== "SpreadElement") visitOptions(argument, OPTION_FUNCTIONS);
+    }
+  }
+
   for (const ref of mutations) {
     const b = resolve(ref.node.name, ref.scope);
 
-    if (b?.translator) {
+    if (b?.translator || b?.optionArgs) {
       b.invalid = true;
       issues.push({
         node: ref.node,
@@ -505,6 +599,24 @@ export function analyzeBindings(program: ESTree.Program) {
 
   for (const call of calls) {
     const callee = unwrap(call.node.callee);
+
+    // `args.t('…')` in a route option function that keeps its argument whole.
+    if (callee.type === "MemberExpression") {
+      const object = unwrap(callee.object);
+
+      if (
+        !callee.computed &&
+        callee.property.type === "Identifier" &&
+        callee.property.name === "t" &&
+        object.type === "Identifier"
+      ) {
+        const owner = resolve(object.name, call.scope);
+
+        if (owner?.optionArgs && !owner.invalid) translatorCalls.push(call.node);
+      }
+
+      continue;
+    }
 
     if (callee.type !== "Identifier") continue;
     const binding = resolve(callee.name, call.scope);

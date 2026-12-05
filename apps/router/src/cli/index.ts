@@ -10,6 +10,9 @@ import { doctorShare } from "./share";
 import { doctorNotifications } from "./notifications";
 // notifications — end
 import { runSetup } from "./setup";
+// i18n — begin
+import { runI18n } from "./i18n";
+// i18n — end
 import { applySplash, planSplash, readPluginEntry, readSplashOptions } from "./splash";
 
 const usage = `Usage: nitro-router <command>
@@ -22,7 +25,10 @@ Commands:
   doctor   Reports where the native files differ from app.json's nitro-router/plugin options.
   splash   Writes only the native launch layer from app.json's splash option.
   links    export writes the apple-app-site-association and assetlinks.json files from the route
-           tree; test opens a link on the simulator and the emulator.`;
+           tree; test opens a link on the simulator and the emulator.
+  i18n     extract updates the catalogs from the source; check reports drift and ICU argument
+           mismatches without writing; translate --locale <target> --provider <module> fills
+           empty entries through the adapter the module default-exports.`;
 
 function report(command: string, root: string, written: readonly string[]) {
   console.log(
@@ -38,7 +44,7 @@ function pluginOptions(root: string) {
   return parseOptions(entry);
 }
 
-function main(argv: readonly string[]) {
+function main(argv: readonly string[]): number | Promise<number> {
   const [command] = argv;
   const root = process.cwd();
   if (command === "splash") {
@@ -69,12 +75,18 @@ function main(argv: readonly string[]) {
   // links — begin
   if (command === "links") return runLinks(root, argv.slice(1));
   // links — end
+  // i18n — begin
+  if (command === "i18n") return runI18n(root, argv.slice(1));
+  // i18n — end
   console.log(usage);
   return command === undefined || command === "--help" ? 0 : 1;
 }
 
 try {
-  process.exitCode = main(process.argv.slice(2));
+  // i18n — begin
+  // `i18n` runs asynchronously; the other commands return their code at once.
+  process.exitCode = await main(process.argv.slice(2));
+  // i18n — end
 } catch (error) {
   console.error(`nitro-router: ${error instanceof Error ? error.message : String(error)}`);
   process.exitCode = 1;
