@@ -103,6 +103,9 @@ describe("kitchen-sink flows", () => {
     app.router.history.replace(from!);
     await app.settle();
     expect(at(app)).toBe("/notes/42");
+    // Signing in replaced login, so only the tabs screen is left on the root stack.
+    const signedIn = app.router.outlets.snapshot().outlets[ROOT]!;
+    expect(signedIn.map((entry) => (entry.host === true ? "tabs" : entry.href))).toEqual(["tabs"]);
     app.expectInSync();
   });
 
