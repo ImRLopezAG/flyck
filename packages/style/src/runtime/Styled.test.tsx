@@ -93,6 +93,18 @@ describe("Styled", () => {
     expect(cardView.calls.at(-1)).toEqual({ method: "setScale", args: [1, 1, 1], animated: true });
   });
 
+  test("an explicit style prop wins over class colours across a theme switch", () => {
+    act(() => {
+      renderer = create(<Styled __c={View} __s={descriptor(CARD)} style={{ background: 0xff0000ff }} testID="own" />);
+    });
+    expect(last("own").style).toEqual({ cornerRadius: 14, background: 0xff0000ff });
+    const view = viewsById.get("own")!;
+    view.calls = [];
+    act(() => colorScheme.set("dark"));
+    expect(view.calls.filter((call) => call.method === "setBackgroundColor")).toEqual([]);
+    expect(last("own").style).toEqual({ cornerRadius: 14, background: 0xff0000ff });
+  });
+
   test("breakpoint and orientation styles follow the root's size, as in iPad split view", () => {
     act(() => {
       renderer = create(<Styled __c={View} __s={descriptor("p-4 sm:p-8 landscape:flex-row")} testID="box" />);

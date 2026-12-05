@@ -237,7 +237,8 @@ export function Styled(props: StyledProps) {
   // Views with a transition, or colours that follow the colour scheme, change animatable values through
   // the native view after mount, so the props keep their first values and never cut an animation short.
   const animation = useRef<{ frozen: Values; applied: Values; scheme: string } | undefined>(undefined);
-  const target = animatableValues(native.style);
+  // Explicit `style` props win over classes here too, as they do in the props below.
+  const target = animatableValues({ ...native.style, ...(rest.style as object | undefined) });
   const themed = uses(conditions, "scheme");
   if (animation.current === undefined && (native.transition !== undefined || themed)) {
     animation.current = { frozen: target, applied: target, scheme };
