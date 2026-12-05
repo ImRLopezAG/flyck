@@ -19,6 +19,9 @@ import type { HeaderSearchScreenOptions } from "../native/headerSearch";
 import type { SheetOptions } from "../native/sheet";
 // sheet-search — end
 import type { Theme } from "../theme/defineTheme";
+// i18n — begin
+import type { Translator } from "../i18n/runtime/locale";
+// i18n — end
 import type { RouteLink } from "./Link";
 import type { Register } from "./register";
 import type {
@@ -110,6 +113,10 @@ export interface ScreenOptionsArgs<TParams, TLoaderData> extends ThemeOptionsArg
 export interface ThemeOptionsArgs {
   /** The app's `src/theme.ts` theme; undefined when the app defines none. */
   theme: Register extends { theme: unknown } ? Theme : Theme | undefined;
+  // i18n — begin
+  /** Translates English source messages in the locale shown now; the functions re-run when it changes. */
+  t: Translator;
+  // i18n — end
 }
 
 /** A layout's `screenOptions`: an object, or a function of the theme. */

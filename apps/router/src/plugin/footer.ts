@@ -25,6 +25,9 @@ export function routeTreeFooter(
   // flags — begin
   flagsEntry?: string,
   // flags — end
+  // i18n — begin
+  locales?: readonly string[],
+  // i18n — end
 ): string[] {
   const entries = [...navigators].sort(([a], [b]) => a.localeCompare(b));
   const variantLines =
@@ -47,6 +50,9 @@ export function routeTreeFooter(
     // flags — begin
     ...(flagsEntry === undefined ? [] : [`    flags: typeof flags`]),
     // flags — end
+    // i18n — begin
+    ...(locales === undefined ? [] : [`    locales: readonly [${locales.map((locale) => `'${locale}'`).join(", ")}]`]),
+    // i18n — end
     `  }`,
     `  interface RouteNavigators {`,
     ...entries.map(([id, navigator]) => `    '${id}': '${navigator}'`),

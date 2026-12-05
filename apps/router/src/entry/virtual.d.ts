@@ -44,6 +44,12 @@ declare module "virtual:nitro-router/flags" {
   export const flags: import("../flags/types").FlagDeclaration | undefined;
 }
 // flags — end
+// i18n — begin
+declare module "virtual:nitro-router/i18n-entry" {
+  /** The i18n config when app.json lists nitro-router/plugin/i18n, or `undefined`. */
+  export const i18n: import("../i18n/config").I18nRuntimeConfig | undefined;
+}
+// i18n — end
 
 // tasks — begin
 declare module "virtual:nitro-router/tasks" {

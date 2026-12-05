@@ -48,8 +48,11 @@ const EMPTY_REPORT: ReconcileReport = {
   restored: [],
 };
 
-/** Shared with the transform filter. */
-export const TRANSLATOR_IMPORT = /nitro-router\/i18n['"]/;
+/**
+ * Shared with the transform filter: `nitro-router/i18n` for `useT()`, and `nitro-router` for the
+ * `{ t }` argument of route option functions.
+ */
+export const TRANSLATOR_IMPORT = /["']nitro-router(?:\/i18n)?["']/;
 
 const posix = (path: string) => path.split(sep).join("/");
 

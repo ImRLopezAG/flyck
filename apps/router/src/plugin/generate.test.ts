@@ -63,6 +63,17 @@ describe("route tree generation", () => {
     const register = tree().match(/interface Register \{([^}]*)\}/)![1]!;
     expect(register).toContain("flags: typeof flags");
   });
+  // i18n — begin
+  test("the footer registers the locales of app.json's nitro-router/plugin/i18n entry", async () => {
+    writeFileSync(
+      join(root, "app.json"),
+      JSON.stringify({ bundler: { plugins: [["nitro-router/plugin/i18n", { locales: ["en", "es"] }]] } }),
+    );
+    await createRouteGenerator(root, defaultOptions).run();
+    const register = tree().match(/interface Register \{([^}]*)\}/)![1]!;
+    expect(register).toContain("locales: readonly ['en', 'es']");
+  });
+  // i18n — end
 
   test("the footer maps each layout route to its navigator", async () => {
     await createRouteGenerator(root, defaultOptions).run();

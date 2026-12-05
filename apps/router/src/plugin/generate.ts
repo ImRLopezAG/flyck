@@ -9,6 +9,9 @@ import { themeFile } from "./theme";
 // flags — begin
 import { flagsFile } from "./flags";
 // flags — end
+// i18n — begin
+import { readI18nEntry } from "./i18n/entry";
+// i18n — end
 import { generatorFs, importsFromRoutes, quietGenerator, syncMirror } from "./generatorFiles";
 import { posixRelative, withoutExtension } from "./paths";
 import { navigatorMap, type NavigatorMap } from "./navigatorMap";
@@ -151,6 +154,9 @@ export function createRouteGenerator(root: string, options: RouterPluginOptions)
           // flags — begin
           flagsImport(),
           // flags — end
+          // i18n — begin
+          readI18nEntry(root)?.locales,
+          // i18n — end
         ),
     },
     root,

@@ -28,6 +28,11 @@ import { Root } from "./Root";
 import { flags } from "virtual:nitro-router/flags";
 import { registerFlagDeclaration } from "../flags/registry";
 // flags — end
+// i18n — begin
+import { i18n } from "virtual:nitro-router/i18n-entry";
+import { createNativeLocaleHost } from "../i18n/native";
+import { registerI18n } from "../i18n/runtime/locale";
+// i18n — end
 // tasks — begin
 import { tasks } from "virtual:nitro-router/tasks";
 import { registerTasks } from "../tasks/registry";
@@ -51,6 +56,10 @@ createNativeNetwork();
 // offline — end
 // Before the router, so route option functions and the first screens get the stored colour scheme.
 if (theme !== undefined) registerTheme(theme, platform ?? Platform.OS, createNativeThemeHost());
+// i18n — begin
+// Before the router, so the OS per-app language's catalog starts loading; the splash waits for it.
+if (i18n !== undefined) registerI18n(i18n, createNativeLocaleHost());
+// i18n — end
 
 // flags — begin
 // Before the first load, which reads flag values against the declaration's kinds and defaults.

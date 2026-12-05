@@ -49,6 +49,7 @@
 #include <NitroRouter/private/PushTokenType-Swift.hpp>
 #include <NitroRouter/private/PushToken-Swift.hpp>
 #include <NitroRouter/private/HybridRouterActivitySpecSwift.hpp>
+#include <NitroRouter/private/HybridRouterLocaleSpecSwift.hpp>
 #include <NitroRouter/private/HybridRouterTelemetrySpecSwift.hpp>
 #include <NitroRouter/private/HybridRouterThemeSpecSwift.hpp>
 #include <NitroRouter/private/HybridSecureRandomSpecSwift.hpp>
@@ -726,6 +727,16 @@ namespace margelo::nitro::nitrorouter::swift_bridge {
   void* NON_NULL get_std__shared_ptr_margelo__nitro__nitrorouter__HybridRouterActivitySpec_(const std::shared_ptr<HybridObject>& value) {
     auto wrapper = std::dynamic_pointer_cast<margelo::nitro::nitrorouter::HybridRouterActivitySpecSwift>(value);
     if (!wrapper) throw std::runtime_error("HybridRouterActivitySpec is not implemented in Swift");
+    return wrapper->getSwiftPart().toUnsafe();
+  }
+
+  std__shared_ptr_margelo__nitro__nitrorouter__HybridRouterLocaleSpec_ create_std__shared_ptr_margelo__nitro__nitrorouter__HybridRouterLocaleSpec_(void* NON_NULL pointer) {
+    return std::make_shared<margelo::nitro::nitrorouter::HybridRouterLocaleSpecSwift>(::NitroRouter::HybridRouterLocaleSpec_cxx::fromUnsafe(pointer));
+  }
+
+  void* NON_NULL get_std__shared_ptr_margelo__nitro__nitrorouter__HybridRouterLocaleSpec_(const std::shared_ptr<HybridObject>& value) {
+    auto wrapper = std::dynamic_pointer_cast<margelo::nitro::nitrorouter::HybridRouterLocaleSpecSwift>(value);
+    if (!wrapper) throw std::runtime_error("HybridRouterLocaleSpec is not implemented in Swift");
     return wrapper->getSwiftPart().toUnsafe();
   }
 

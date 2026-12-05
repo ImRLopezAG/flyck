@@ -1,0 +1,33 @@
+msgid ""
+msgstr ""
+"Language: es\n"
+"X-Generator: nitro-router\n"
+"X-Message-Key: msgctxt\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+#: src/routes/_tabs/a/index.tsx
+msgctxt "RwRXPy"
+msgid "Switch to English"
+msgstr "Cambiar a inglés"
+
+#: src/routes/_tabs/a/index.tsx
+msgctxt "US0bHp"
+msgid "Switch to Spanish"
+msgstr "Cambiar a español"
+
+#: src/routes/_tabs/a/index.tsx
+#: src/routes/_tabs/a/route.tsx
+msgctxt "VCMKbt"
+msgid "Inbox"
+msgstr "Bandeja de entrada"
+
+#: src/routes/search-lab.tsx
+msgctxt "WdbwRC"
+msgid "Search groceries"
+msgstr "Buscar compras"
+
+#: src/routes/_tabs/a/index.tsx
+msgctxt "sjSCaP"
+msgid "Inbox tab"
+msgstr "Pestaña de bandeja de entrada"

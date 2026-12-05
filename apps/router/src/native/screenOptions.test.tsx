@@ -6,6 +6,11 @@ import { RouterContext } from "../router/context";
 import { createRouter, type AnyNitroRouter } from "../router/createRouter";
 import { createRootRoute, createRoute } from "../router/route";
 import type { OutletEntry } from "../history/outletHistory";
+// i18n — begin
+import { messageId } from "../i18n/core/identity";
+import { resetCatalogs } from "../i18n/runtime/catalog";
+import { i18nReady, registerI18n, setLocale } from "../i18n/runtime/locale";
+// i18n — end
 import { barPressScreens, inMatchScope, mergeScreenOptions, releaseBarPresses, screenOptions } from "./screenOptions";
 
 const settle = () => new Promise<void>((resolve) => setTimeout(resolve, 10));
@@ -46,7 +51,12 @@ describe("screen options", () => {
     const { router, routes, screen } = notesTree();
     await router.navigate({ to: "/notes/$id", params: { id: "42" } } as never);
     const options = mergeScreenOptions(routes, "__root__", router.state.matches);
-    expect(screen).toHaveBeenLastCalledWith({ params: { id: "42" }, loaderData: { title: "Loaded 42" } });
+    expect(screen).toHaveBeenLastCalledWith({
+      params: { id: "42" },
+      loaderData: { title: "Loaded 42" },
+      theme: undefined,
+      t: expect.any(Function),
+    });
     expect(options.title).toBe("Loaded 42");
   });
 
@@ -132,4 +142,51 @@ describe("screen options", () => {
     releaseBarPresses(leaf.id);
     expect(barPressScreens()).not.toContain(leaf.id);
   });
+
+  // i18n — begin
+  it("screen and screenOptions functions translate with { t } and re-run in a new locale without reloading", async () => {
+    const loader = vi.fn(() => ({ count: 2 }));
+    const root = createRootRoute({
+      screenOptions: ({ t }: { t: (m: string) => string }) => ({ title: t("Notes") }),
+    } as never);
+    const list = createRoute({
+      getParentRoute: () => root,
+      path: "/",
+      loader,
+      screen: ({ t, loaderData }: { t: (m: string, v?: object) => string; loaderData?: { count: number } }) => ({
+        headerBackTitle: t("{count} notes", { count: loaderData?.count ?? 0 }),
+      }),
+    } as never);
+    const router = createRouter({ routeTree: root.addChildren([list]), initialHref: "/" });
+    const routes = router.routesById as Record<string, AnyRoute>;
+    registerI18n(
+      {
+        locales: ["en", "es"],
+        sourceLocale: "en",
+        loaders: {
+          en: async () => ({}),
+          es: async () => ({
+            [messageId({ message: "Notes" })]: "Notas",
+            [messageId({ message: "{count} notes" })]: "{count} notas",
+          }),
+        },
+      },
+      { languages: () => ["en"], setLanguage: () => {} },
+    );
+    await i18nReady();
+    await settle();
+    expect(mergeScreenOptions(routes, "__root__", router.state.matches)).toMatchObject({
+      title: "Notes",
+      headerBackTitle: "2 notes",
+    });
+    await setLocale("es" as never);
+    expect(mergeScreenOptions(routes, "__root__", router.state.matches)).toMatchObject({
+      title: "Notas",
+      headerBackTitle: "2 notas",
+    });
+    expect(loader).toHaveBeenCalledTimes(1);
+    registerI18n(undefined, { languages: () => [], setLanguage: () => {} });
+    resetCatalogs();
+  });
+  // i18n — end
 });

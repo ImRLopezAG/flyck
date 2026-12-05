@@ -5,15 +5,15 @@
 /// Copyright © Marc Rousavy @ Margelo
 ///
 
-const { NitroModules } = require("nitro-core");
+const { NitroModules } = require('nitro-core')
 
-let hybridClass;
+let hybridClass
 
 module.exports = {
   get SplashVideo() {
     if (hybridClass === undefined) {
-      hybridClass = NitroModules.getHybridClass("splash.SplashVideo");
+      hybridClass = NitroModules.getHybridClass('splash.SplashVideo')
     }
-    return hybridClass;
+    return hybridClass
   },
-};
+}

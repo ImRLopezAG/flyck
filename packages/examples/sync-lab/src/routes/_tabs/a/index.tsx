@@ -1,4 +1,5 @@
 import { createFileRoute, useNavigate } from "nitro-router";
+import { useLocale, useT } from "nitro-router/i18n";
 import { Text } from "nitro-ui-renderer";
 import { Button } from "../../../components/Button";
 import { Screen } from "../../../components/Screen";
@@ -7,13 +8,19 @@ import { logged } from "../../../eventLog";
 
 export const Route = createFileRoute("/_tabs/a/")({
   ...logged("inbox"),
-  screen: { title: "Inbox" },
+  screen: ({ t }) => ({ title: t("Inbox") }),
   component: function Inbox() {
     const navigate = useNavigate();
+    const t = useT();
+    const { locale, setLocale } = useLocale();
     return (
       <Screen>
         <EventLog />
-        <Text>Inbox tab</Text>
+        <Text>{t("Inbox tab")}</Text>
+        <Button
+          label={locale === "es" ? t("Switch to English") : t("Switch to Spanish")}
+          onPress={() => void setLocale(locale === "es" ? "en" : "es")}
+        />
         <Button label="Open message 1" onPress={() => void navigate({ to: "/a/$id", params: { id: "1" } })} />
         <Button label="Library item 7" onPress={() => void navigate({ to: "/b/$id", params: { id: "7" } })} />
         <Button label="Compose (modal)" onPress={() => void navigate({ to: "/a/compose" })} />
