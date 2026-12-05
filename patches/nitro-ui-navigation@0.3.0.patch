@@ -1374,7 +1374,7 @@ new file mode 100644
 index 0000000000000000000000000000000000000000..2ce0a56d2a958342812da94f40dfa2bfc7449e18
 --- /dev/null
 +++ b/Sources/NitroUINavigation/SystemBars.swift
-@@ -0,0 +1,238 @@
+@@ -0,0 +1,249 @@
 +internal import NitroUIRenderer
 +internal import UIKit
 +
@@ -1480,6 +1480,17 @@ index 0000000000000000000000000000000000000000..2ce0a56d2a958342812da94f40dfa2bf
 +  override func viewDidDisappear(_ animated: Bool) {
 +    super.viewDidDisappear(animated)
 +    accessoryController?.endAppearanceTransition()
++  }
++
++  // The accessory has no parent, so it gets no size or trait callbacks of its own: they are forwarded here.
++  override func viewWillTransition(to size: CGSize, with coordinator: any UIViewControllerTransitionCoordinator) {
++    super.viewWillTransition(to: size, with: coordinator)
++    accessoryController?.viewWillTransition(to: size, with: coordinator)
++  }
++
++  override func traitCollectionDidChange(_ previousTraitCollection: UITraitCollection?) {
++    super.traitCollectionDidChange(previousTraitCollection)
++    accessoryController?.traitCollectionDidChange(previousTraitCollection)
 +  }
 +
 +  /// The accessory's controller. It is not a child of this controller, because on iOS 26 a child counts as a tab

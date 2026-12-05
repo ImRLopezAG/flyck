@@ -237,3 +237,21 @@ describe("router native sources", () => {
     expect(segmented).toContain("currentMaterial(group)");
   });
 });
+
+describe("navigation patch native sources", () => {
+  const patch = read(join(root, "../../patches/nitro-ui-navigation@0.3.0.patch"));
+  it("forward size transitions and trait changes from the tab bar controller to its accessory", () => {
+    const start = patch.indexOf("final class ScreenTabBarController");
+    const controller = patch.slice(start, patch.indexOf("\n+}\n", start));
+    expect(controller).toMatch(
+      /viewWillTransition\(to size: CGSize, with coordinator[^)]*\)[\s\S]*?accessoryController\?\.viewWillTransition\(to: size, with: coordinator\)/,
+    );
+    expect(controller).toMatch(/traitCollectionDidChange[\s\S]*?accessoryController\?\.traitCollectionDidChange/);
+  });
+  it("recompute Android's effective content background on every assignment, so a cleared colour falls back", () => {
+    const start = patch.indexOf("override var contentBackgroundColor: Double? = null");
+    const setter = patch.slice(start, patch.indexOf("internal var contentBackgroundArgb", start));
+    expect(setter).toContain("updateBackgroundColor(AndroidHost.context)");
+    expect(setter).not.toMatch(/contentBackgroundArgb\?\.let/);
+  });
+});

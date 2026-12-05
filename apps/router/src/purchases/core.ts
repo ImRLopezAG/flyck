@@ -10,7 +10,8 @@ export class PurchaseFailure extends Error {
     super(cause instanceof Error ? cause.message : "nitro-router: purchase failed.", { cause });
   }
 }
-const tag = (code: PurchaseErrorCode, error: unknown) => (error instanceof PurchaseFailure ? error : new PurchaseFailure(code, error));
+const tag = (code: PurchaseErrorCode, error: unknown) =>
+  error instanceof PurchaseFailure ? error : new PurchaseFailure(code, error);
 /** Store ownership is the source of truth. Nothing persisted in JS can grant an entitlement. */
 export function createPurchases<T extends PurchasesOptions>(
   options: T,
