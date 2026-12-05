@@ -17,3 +17,66 @@ index d8a4378d9ceb141884e0c1387785c41737faa604..a35802cd957db1ba7a05ff5d0d887bf3
    override func viewDidLayoutSubviews() {
      super.viewDidLayoutSubviews()
      keyboardObserver?.emit()
+diff --git a/Sources/NitroUIRenderer/Gestures/HybridLongPressGestureRecognizer.swift b/Sources/NitroUIRenderer/Gestures/HybridLongPressGestureRecognizer.swift
+index 2634f9848b36ba8b7b245b0439ace1ef1d198a1b..1be6c79e677c5ab0fe421d19c805c9ae3a53e8cc 100644
+--- a/Sources/NitroUIRenderer/Gestures/HybridLongPressGestureRecognizer.swift
++++ b/Sources/NitroUIRenderer/Gestures/HybridLongPressGestureRecognizer.swift
+@@ -59,8 +59,14 @@ final class HybridLongPressGestureRecognizer: HybridLongPressGestureRecognizerSp
+     }
+   }
+ 
+-  @objc private func handleLongPress(_ recognizer: UILongPressGestureRecognizer) throws {
++  // UIKit calls an action with no error out-parameter, so a throwing action would write the
++  // error to a garbage pointer and crash. A JavaScript error is reported instead.
++  @objc private func handleLongPress(_ recognizer: UILongPressGestureRecognizer) {
+     guard let owner else { return }
+-    try onLongPress?.callSync((self, owner))
++    do {
++      try onLongPress?.callSync((self, owner))
++    } catch {
++      UIErrorHandler.report(error)
++    }
+   }
+ }
+diff --git a/Sources/NitroUIRenderer/Gestures/HybridPanGestureRecognizer.swift b/Sources/NitroUIRenderer/Gestures/HybridPanGestureRecognizer.swift
+index 7567282bbf03850211f07537d65cbe02e24c97d8..d09dd1f91426132fa1a13dc74dbbbbdcdf5e2132 100644
+--- a/Sources/NitroUIRenderer/Gestures/HybridPanGestureRecognizer.swift
++++ b/Sources/NitroUIRenderer/Gestures/HybridPanGestureRecognizer.swift
+@@ -58,8 +58,14 @@ final class HybridPanGestureRecognizer : HybridPanGestureRecognizerSpec, HybridG
+     return Point(velocity)
+   }
+   
+-  @objc private func handlePan(_ recognizer: UIPanGestureRecognizer) throws {
++  // UIKit calls an action with no error out-parameter, so a throwing action would write the
++  // error to a garbage pointer and crash. A JavaScript error is reported instead.
++  @objc private func handlePan(_ recognizer: UIPanGestureRecognizer) {
+     guard let owner else { return }
+-    try onPan?.callSync((self, owner))
++    do {
++      try onPan?.callSync((self, owner))
++    } catch {
++      UIErrorHandler.report(error)
++    }
+   }
+ }
+diff --git a/Sources/NitroUIRenderer/Gestures/HybridTapGestureRecognizer.swift b/Sources/NitroUIRenderer/Gestures/HybridTapGestureRecognizer.swift
+index b8590d1a7c63e71cd8325064e1ea82f4ac5ebd68..7f677d749a500688860108362d8e394af4f55bd1 100644
+--- a/Sources/NitroUIRenderer/Gestures/HybridTapGestureRecognizer.swift
++++ b/Sources/NitroUIRenderer/Gestures/HybridTapGestureRecognizer.swift
+@@ -48,8 +48,14 @@ final class HybridTapGestureRecognizer : HybridTapGestureRecognizerSpec, HybridG
+     }
+   }
+   
+-  @objc private func handleTap(_ recognizer: UITapGestureRecognizer) throws {
++  // UIKit calls an action with no error out-parameter, so a throwing action would write the
++  // error to a garbage pointer and crash. A JavaScript error is reported instead.
++  @objc private func handleTap(_ recognizer: UITapGestureRecognizer) {
+     guard let owner else { return }
+-    try onTap?.callSync((self, owner))
++    do {
++      try onTap?.callSync((self, owner))
++    } catch {
++      UIErrorHandler.report(error)
++    }
+   }
+ }
