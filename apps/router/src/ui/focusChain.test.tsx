@@ -57,6 +57,40 @@ describe("focus chain", () => {
     (renderedNativeViews.at(-1)!.props.ref as (value: unknown) => void)(native);
     expect(callbackRef).toHaveBeenCalledWith(native);
   });
+
+  it("TextField runs the cleanup an app's callback ref returns, on unmount and on ref replacement", () => {
+    type Attach = (value: unknown) => (() => void) | void;
+    const native = { focus: () => true };
+    const attached = (ref: unknown) => {
+      renderedNativeViews.length = 0;
+      renderToString(<TextField value="" {...({ ref } as object)} />);
+      return renderedNativeViews.at(-1)!.props.ref as Attach;
+    };
+    // Unmount: React calls the returned cleanup instead of the ref with null.
+    const cleanup = vi.fn();
+    const withCleanup = vi.fn(() => cleanup);
+    const detach = attached(withCleanup)(native);
+    expect(typeof detach).toBe("function");
+    (detach as () => void)();
+    expect(cleanup).toHaveBeenCalledTimes(1);
+    expect(withCleanup).not.toHaveBeenCalledWith(null);
+    // Replacement: the old ref's cleanup runs, then the new ref gets the field.
+    const first = vi.fn();
+    const second = vi.fn();
+    const old = attached(vi.fn(() => first))(native) as () => void;
+    old();
+    attached(second)(native);
+    expect(first).toHaveBeenCalledTimes(1);
+    expect(second).toHaveBeenCalledWith(native);
+    // A callback ref without a cleanup is still detached with null.
+    const plain = vi.fn();
+    (attached(plain)(native) as () => void)();
+    expect(plain).toHaveBeenLastCalledWith(null);
+    // An object ref is cleared.
+    const objectRef = { current: null as unknown };
+    (attached(objectRef)(native) as () => void)();
+    expect(objectRef.current).toBeNull();
+  });
 });
 
 describe("ScrollView", () => {

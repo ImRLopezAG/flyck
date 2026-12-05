@@ -42,8 +42,18 @@ export function TextField(props: TextFieldProps): ReactNode {
   const attach = useCallback(
     (field: ControlTextField | null) => {
       native.current = field;
-      if (typeof appRef === "function") appRef(field);
-      else if (appRef != null) (appRef as { current: ControlTextField | null }).current = field;
+      let cleanup: (() => void) | undefined;
+      if (typeof appRef === "function") {
+        const returned: unknown = appRef(field);
+        if (typeof returned === "function") cleanup = returned as () => void;
+      } else if (appRef != null) (appRef as { current: ControlTextField | null }).current = field;
+      // With a cleanup returned, React calls it instead of the ref with null.
+      return () => {
+        native.current = null;
+        if (cleanup !== undefined) cleanup();
+        else if (typeof appRef === "function") appRef(null);
+        else if (appRef != null) (appRef as { current: ControlTextField | null }).current = null;
+      };
     },
     [appRef],
   );
