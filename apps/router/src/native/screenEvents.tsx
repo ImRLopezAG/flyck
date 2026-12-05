@@ -64,8 +64,10 @@ export function useFocusEffect(effect: EffectCallback): void {
 
 /**
  * While `prevent` is true, the user cannot remove the screen with the back button, a back
- * swipe, Android Back or a sheet swipe, and each attempt calls `onPreventRemove`. It needs the
- * router's `navigationFixes`; without them it warns once in development and does not block.
+ * swipe, Android Back or a sheet swipe, and each attempt calls `onPreventRemove`. A router `back`
+ * or `go` out of the screen is blocked in every app. Native gestures need the nitro-ui-navigation
+ * build that exports `usePreventRemove`; without it a native gesture removes the screen, and the
+ * hook warns once in development.
  * `data.proceed()` approves an attempt later: it removes the screen the attempt was made on,
  * and does nothing once that screen is gone or no longer on top.
  */
@@ -118,6 +120,13 @@ export function dispatchFromRouter(dispatch: () => void) {
 
 let warned = false;
 
+const noNativePrevention: NativePreventRemove = () => {};
+
+/** Resets the one-time warning, for tests. */
+export function resetPreventionWarning() {
+  warned = false;
+}
+
 /** Whether the screen with `nativeKey` is the committed top entry of its outlet. */
 export function isOnTop(snapshot: OutletTreeSnapshot, nativeKey: string) {
   return Object.values(snapshot.outlets).some((entries) => {
@@ -141,15 +150,16 @@ function screensAbove(snapshot: OutletTreeSnapshot, nativeKey: string, href: str
 
 /**
  * A screen's removal prevention: its route's `onBeforeRemove` and its components'
- * `usePreventRemove`. With `navigationFixes`, native removal asks them first; a router `back`
- * out of the screen asks them through a history blocker.
+ * `usePreventRemove`. Native removal asks them first when nitro-ui-navigation exports
+ * `usePreventRemove`; a router `back` out of the screen asks them through a history blocker.
  */
 export function useScreenPrevention(options: {
   router: AnyNitroRouter;
   nativeKey: string;
   leaf: AnyRouteMatch | undefined;
   dispatch: (action: object) => void;
-  nativePreventRemove: NativePreventRemove;
+  /** Undefined when nitro-ui-navigation lacks the native prevention support. */
+  nativePreventRemove: NativePreventRemove | undefined;
 }): Screen {
   const { router, nativeKey, leaf, dispatch, nativePreventRemove } = options;
   const [handlers, setHandlers] = useState<readonly PreventHandler[]>([]);
@@ -164,12 +174,13 @@ export function useScreenPrevention(options: {
       | undefined
   )?.onBeforeRemove;
   const wantsPrevention = onBeforeRemove !== undefined || handlers.some((handler) => handler.prevent);
-  const enabled = router.navigationFixes;
-  if (wantsPrevention && !enabled && !warned && process.env.NODE_ENV !== "production") {
+  const native = nativePreventRemove !== undefined;
+  if (wantsPrevention && !native && !warned && process.env.NODE_ENV !== "production") {
     warned = true;
     console.warn(
-      "nitro-router: onBeforeRemove and usePreventRemove do not block removal without the router's " +
-        "navigationFixes option, which needs the #933 fix in nitro-ui-navigation.",
+      "nitro-router: onBeforeRemove and usePreventRemove block a router back, but not the back button, " +
+        "swipe or Android Back, because nitro-ui-navigation does not export usePreventRemove. Apply the " +
+        "nitro-ui-navigation patch that adds it.",
     );
   }
   /**
@@ -194,7 +205,7 @@ export function useScreenPrevention(options: {
   };
   const latest = useRef(cancelled);
   latest.current = cancelled;
-  nativePreventRemove(enabled && wantsPrevention, ({ data }) => {
+  (nativePreventRemove ?? noNativePrevention)(native && wantsPrevention, ({ data }) => {
     // The router already decided; its pop goes through. A user's attempt asks the handlers.
     // The attempt's action skips this screen's prevention when it is dispatched again.
     const remove = () => dispatch(data.action);
@@ -203,7 +214,7 @@ export function useScreenPrevention(options: {
   const isFocused = () => router.isFocused(nativeKey);
   const focused = useSyncExternalStore(router.outlets.subscribe, isFocused, isFocused);
   useEffect(() => {
-    if (!enabled || !wantsPrevention || !focused) return undefined;
+    if (!wantsPrevention || !focused) return undefined;
     return router.history.block({
       blockerFn: ({ action, nextLocation }) => {
         if (action !== "BACK" && action !== "GO") return false;
@@ -213,6 +224,6 @@ export function useScreenPrevention(options: {
       },
       enableBeforeUnload: false,
     });
-  }, [router, enabled, wantsPrevention, focused]);
+  }, [router, wantsPrevention, focused]);
   return screen;
 }

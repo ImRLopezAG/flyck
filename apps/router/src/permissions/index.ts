@@ -1,3 +1,6 @@
+// Must stay the first import: the plugin loads this module ahead of nitro-router/entry, and its
+// imports reach router-core, whose serializer reads well-known symbols that Hermes lacks.
+import "../polyfills";
 import { PermissionGate } from "./gate";
 import { configurePermissionRuntime } from "./runtime";
 import { requirePermission } from "./require";

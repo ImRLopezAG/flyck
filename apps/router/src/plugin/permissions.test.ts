@@ -1,4 +1,7 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { describe, expect, test } from "vite-plus/test";
+import { telemetryPlugin } from "./telemetry";
 import permissionsPlugin, { parsePermissions } from "./permissions";
 
 describe("nitro-router/plugin/permissions options", () => {
@@ -44,20 +47,45 @@ describe("nitro-router/plugin/permissions options", () => {
     expect(transform("export const x = 1;", id)).toBeNull();
   });
 
-  // The permissions runtime reaches router-core, which reads well-known symbols as it loads, so it
-  // must come after the polyfills that define them on Hermes.
-  test("the permissions runtime is imported after the entry's polyfills", () => {
+  // The runtime module imports the polyfills first itself, so the plugin only prepends it, however
+  // the entry formats or comments its own polyfill import.
+  test("the permissions runtime is a plain prepend whatever the entry's polyfill import looks like", () => {
     const plugin = permissionsPlugin({}, { camera: "Scan" });
     const transform = (plugin.transform as (code: string, id: string) => { code: string } | null).bind({} as never);
-    for (const polyfills of ['import "../polyfills-BsnfYqtm.js";', 'import "../polyfills";']) {
-      const entry = [
-        'import { a as startupMark } from "../instrumentation-Bw07e-N3.js";',
-        polyfills,
-        'import { getRouter } from "virtual:nitro-router/router-entry";',
-        "",
-      ].join("\n");
-      const lines = transform(entry, "/app/node_modules/nitro-router/dist/entry/index.js")!.code.split("\n");
-      expect(lines.indexOf('import "nitro-router/permissions";')).toBe(lines.indexOf(polyfills) + 1);
+    const id = "/app/node_modules/nitro-router/dist/entry/index.js";
+    for (const polyfills of [
+      'import "../polyfills"; // initialization',
+      "import   '../polyfills-BsnfYqtm.js'  ;   /* first */",
+      '\timport "../polyfills"',
+      '/* a */ import "../polyfills";',
+    ]) {
+      const entry = [polyfills, 'import { getRouter } from "virtual:nitro-router/router-entry";', ""].join("\n");
+      expect(transform(entry, id)?.code).toBe(`import "nitro-router/permissions";\n${entry}`);
     }
+  });
+
+  test("with the telemetry and permissions transforms combined, the polyfills load first in each runtime and the entry", () => {
+    const entry =
+      'import "../polyfills"; // initialization\nimport { getRouter } from "virtual:nitro-router/router-entry";\n';
+    const id = "/app/node_modules/nitro-router/dist/entry/index.js";
+    const telemetry = telemetryPlugin("/nonexistent-app-root");
+    (telemetry.buildStart as () => void).call({ addWatchFile() {} } as never);
+    const apply = (plugin: { transform?: unknown }, code: string) =>
+      (plugin.transform as (code: string, id: string) => { code: string } | null).call({} as never, code, id)!.code;
+    const combined = apply(permissionsPlugin({}, { camera: "Scan" }), apply(telemetry, entry));
+    expect(combined.split("\n").slice(0, 3)).toEqual([
+      'import "nitro-router/permissions";',
+      'import "nitro-router/telemetry";',
+      'import "../polyfills"; // initialization',
+    ]);
+    for (const runtime of ["../permissions/index.ts", "../telemetry/index.ts"]) {
+      const source = readFileSync(join(import.meta.dirname, runtime), "utf8");
+      expect(source.match(/^import\s[^;]*;/m)?.[0]).toBe('import "../polyfills";');
+    }
+  });
+
+  test("the permissions runtime imports the polyfills before anything that reaches router-core", () => {
+    const source = readFileSync(join(import.meta.dirname, "../permissions/index.ts"), "utf8");
+    expect(source.match(/^import\s[^;]*;/m)?.[0]).toBe('import "../polyfills";');
   });
 });

@@ -4,6 +4,7 @@ import { requestPermission, schedule } from "nitro-router/notifications";
 import { Button, Section, Switch, ListItem, ScrollView } from "nitro-router/ui";
 import { ScrollViewContent, Text } from "nitro-ui-renderer";
 import { appLock, auth, setAppLock } from "../../../auth";
+import { AppLockRollbackError } from "../../../appLock";
 import { Screen } from "../../../components";
 
 /**
@@ -27,11 +28,11 @@ export const Route = createFileRoute("/_authed/settings/")({
     const [locked, setLocked] = useState(appLock.enabled);
     const [status, setStatus] = useState<string | undefined>();
     useEffect(() => auth.subscribe((state) => setUser(state.user)), []);
-    const run = (label: string, action: () => Promise<unknown>, onError?: () => void) =>
+    const run = (label: string, action: () => Promise<unknown>, onError?: (error: unknown) => void) =>
       void action().then(
         () => setStatus(label),
         (error: unknown) => {
-          onError?.();
+          onError?.(error);
           setStatus(error instanceof Error ? error.message : String(error));
         },
       );
@@ -54,10 +55,11 @@ export const Route = createFileRoute("/_authed/settings/")({
                     onChange={(next: boolean) => {
                       setLocked(next);
                       // A device without an enrolled biometric cannot turn the lock on: show it off again.
+                      // If the rollback did not finish, show the setting the runtime actually has.
                       run(
                         next ? "App lock on" : "App lock off",
                         () => setAppLock(next),
-                        () => setLocked(!next),
+                        (error) => setLocked(error instanceof AppLockRollbackError ? error.enabled : !next),
                       );
                     }}
                   />

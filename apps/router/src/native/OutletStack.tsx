@@ -53,8 +53,7 @@ import {
 } from "./screenOptions";
 
 /** Exported by nitro-ui-navigation only with the #933 patch; without it nothing is prevented natively. */
-const nativePreventRemove: NativePreventRemove =
-  (navigationModule as { usePreventRemove?: NativePreventRemove }).usePreventRemove ?? (() => {});
+const nativePreventRemove = (navigationModule as { usePreventRemove?: NativePreventRemove }).usePreventRemove;
 
 const Stack = createStackNavigator();
 const Split = createSplitNavigator();
