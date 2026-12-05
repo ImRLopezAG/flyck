@@ -1,3 +1,47 @@
+diff --git a/Sources/NitroUINavigation/FadeTransition.swift b/Sources/NitroUINavigation/FadeTransition.swift
+new file mode 100644
+index 0000000000000000000000000000000000000000..7ba219f1d1550279177d07eadb70e62118fbe41e
+--- /dev/null
++++ b/Sources/NitroUINavigation/FadeTransition.swift
+@@ -0,0 +1,38 @@
++internal import UIKit
++
++/// A cross-fade in place of a push or pop's slide, for people who ask for less motion.
++final class FadeTransition: NSObject, UIViewControllerAnimatedTransitioning {
++  private let operation: UINavigationController.Operation
++
++  init(operation: UINavigationController.Operation) {
++    self.operation = operation
++  }
++
++  func transitionDuration(using transitionContext: UIViewControllerContextTransitioning?) -> TimeInterval {
++    0.25
++  }
++
++  func animateTransition(using transitionContext: UIViewControllerContextTransitioning) {
++    guard let from = transitionContext.viewController(forKey: .from),
++          let to = transitionContext.viewController(forKey: .to) else {
++      transitionContext.completeTransition(false)
++      return
++    }
++    let container = transitionContext.containerView
++    to.view.frame = transitionContext.finalFrame(for: to).isEmpty ? container.bounds : transitionContext.finalFrame(for: to)
++    let pushing = operation == .push
++    if pushing {
++      to.view.alpha = 0
++      container.addSubview(to.view)
++    } else {
++      container.insertSubview(to.view, belowSubview: from.view)
++    }
++    UIView.animate(withDuration: transitionDuration(using: transitionContext), delay: 0, options: [.curveEaseInOut]) {
++      if pushing { to.view.alpha = 1 } else { from.view.alpha = 0 }
++    } completion: { _ in
++      from.view.alpha = 1
++      to.view.alpha = 1
++      transitionContext.completeTransition(!transitionContext.transitionWasCancelled)
++    }
++  }
++}
 diff --git a/Sources/NitroUINavigation/HybridNavigationHeaderItem.swift b/Sources/NitroUINavigation/HybridNavigationHeaderItem.swift
 new file mode 100644
 index 0000000000000000000000000000000000000000..27d8e6e5e62859043d2ec135b74f0b32eb53a57d
@@ -565,7 +609,7 @@ index 4f57d30cf4068244b6e737486e198e021a1b5325..51dce6585643c3d9df7d94b18d992bc9
 +  }
 +}
 diff --git a/Sources/NitroUINavigation/HybridNavigationStack.swift b/Sources/NitroUINavigation/HybridNavigationStack.swift
-index 51580e66246f5ea95e3b413670181c6a99f0ae7e..54d8494652fdfdb2b8d7d8dba3932723751d1add 100644
+index 51580e66246f5ea95e3b413670181c6a99f0ae7e..c8f50cbd3dfd5a45698c70d99bccff63b4342529 100644
 --- a/Sources/NitroUINavigation/HybridNavigationStack.swift
 +++ b/Sources/NitroUINavigation/HybridNavigationStack.swift
 @@ -11,27 +11,42 @@ final class HybridNavigationStack: HybridNavigationStackSpec {
@@ -702,17 +746,19 @@ index 51580e66246f5ea95e3b413670181c6a99f0ae7e..54d8494652fdfdb2b8d7d8dba3932723
      updateModals(animated: animated)
    }
  
-@@ -148,7 +198,9 @@ final class HybridNavigationStack: HybridNavigationStackSpec {
+@@ -148,7 +198,11 @@ final class HybridNavigationStack: HybridNavigationStackSpec {
      for screen in added {
        let controller = UINavigationController(rootViewController: screen.viewController.viewController)
        controller.setNavigationBarHidden(!screen.headerShown, animated: false)
 +      controller.setToolbarHidden(!screen.showsToolbar, animated: false)
        controller.presentationController?.delegate = modalDelegate
 +      controller.isModalInPresentation = screen.preventNativeDismiss
++      // With Reduce Motion on, a sheet fades in instead of sliding up.
++      if UIAccessibility.isReduceMotionEnabled { controller.modalTransitionStyle = .crossDissolve }
        let sheet = controller.sheetPresentationController!
        screen.applySheetOptions(to: sheet)
        sheet.selectedDetentIdentifier = screen.initialSheetDetent()
-@@ -169,11 +221,24 @@ final class HybridNavigationStack: HybridNavigationStackSpec {
+@@ -169,11 +223,24 @@ final class HybridNavigationStack: HybridNavigationStackSpec {
    }
  
    private func didShow() {
@@ -833,6 +879,26 @@ index f2fab0fa433ac06558c9e2175076af0968e84b94..97892686ed3f1f3394421c8cc750500b
 +    onDidChangeDetent?(sheet)
 +  }
  }
+diff --git a/Sources/NitroUINavigation/NavigationControllerDelegate.swift b/Sources/NitroUINavigation/NavigationControllerDelegate.swift
+index 82709f769c271c43722ffd8314903b335d21bef2..95ffddb5c98c97daad053648e1350c51cdf26460 100644
+--- a/Sources/NitroUINavigation/NavigationControllerDelegate.swift
++++ b/Sources/NitroUINavigation/NavigationControllerDelegate.swift
+@@ -44,6 +44,15 @@ final class NavigationControllerDelegate: NSObject, UINavigationControllerDelega
+     return controller.viewControllers.count > 1 && controller.transitionCoordinator == nil
+   }
+ 
++  /// With Reduce Motion on, pushes and pops cross-fade instead of sliding.
++  func navigationController(_ navigationController: UINavigationController,
++                            animationControllerFor operation: UINavigationController.Operation,
++                            from fromVC: UIViewController,
++                            to toVC: UIViewController) -> (any UIViewControllerAnimatedTransitioning)? {
++    guard UIAccessibility.isReduceMotionEnabled, operation != .none else { return nil }
++    return FadeTransition(operation: operation)
++  }
++
+   func navigationController(_ navigationController: UINavigationController,
+                             willShow viewController: UIViewController,
+                             animated: Bool) {
 diff --git a/Sources/NitroUINavigation/SystemBars.swift b/Sources/NitroUINavigation/SystemBars.swift
 new file mode 100644
 index 0000000000000000000000000000000000000000..2b0e165f0eebd8fe2cbcaba087e0cf8f75dc5d11
@@ -1428,7 +1494,7 @@ index 800bdfacee8b0420eda6e148b4ebd39a4ac08869..27267ec3698da6ee6155d21959fd20b0
        check(!manager.isStateSaved) { "Detach navigation while the Activity is active." }
        val transaction = manager.beginTransaction()
 diff --git a/android/src/main/java/com/margelo/nitro/navigation/ModalSheet.kt b/android/src/main/java/com/margelo/nitro/navigation/ModalSheet.kt
-index b9f79185701b9cc09c73b2583cc67bf3dceda556..a0b0779f658a2665823a6dcabb0ffac91ba8fdde 100644
+index b9f79185701b9cc09c73b2583cc67bf3dceda556..b77e611e92120d48ab29f73dd899a2cbb3276f3a 100644
 --- a/android/src/main/java/com/margelo/nitro/navigation/ModalSheet.kt
 +++ b/android/src/main/java/com/margelo/nitro/navigation/ModalSheet.kt
 @@ -7,7 +7,9 @@ import android.os.Bundle
@@ -1461,7 +1527,24 @@ index b9f79185701b9cc09c73b2583cc67bf3dceda556..a0b0779f658a2665823a6dcabb0ffac9
    private val back =
      object : OnBackPressedCallback(false) {
        override fun handleOnBackPressed() {
-@@ -105,7 +120,45 @@ class ModalSheet : BottomSheetDialogFragment() {
+@@ -43,7 +58,15 @@ class ModalSheet : BottomSheetDialogFragment() {
+ 
+   override fun onCreateDialog(savedInstanceState: Bundle?): Dialog {
+     val dialog = super.onCreateDialog(savedInstanceState) as BottomSheetDialog
+-    dialog.dismissWithAnimation = true
++    // With animations removed in the system settings, a sheet fades instead of sliding.
++    val reduceMotion =
++      android.provider.Settings.Global.getFloat(
++        requireContext().contentResolver,
++        android.provider.Settings.Global.ANIMATOR_DURATION_SCALE,
++        1f,
++      ) == 0f
++    if (reduceMotion) dialog.window?.setWindowAnimations(android.R.style.Animation_Toast)
++    dialog.dismissWithAnimation = !reduceMotion
+     // Back goes to the sheet's window while it's open, so the screen's own Back handler is listened for here.
+     dialog.onBackPressedDispatcher.addCallback(this, back)
+     return dialog
+@@ -105,7 +128,45 @@ class ModalSheet : BottomSheetDialogFragment() {
        it.elevation = 0f
      }
      updateSheet()
@@ -1508,7 +1591,7 @@ index b9f79185701b9cc09c73b2583cc67bf3dceda556..a0b0779f658a2665823a6dcabb0ffac9
    }
  
    /** Applies the screen's sheet heights, grabber and corners. */
-@@ -140,19 +193,39 @@ class ModalSheet : BottomSheetDialogFragment() {
+@@ -140,19 +201,39 @@ class ModalSheet : BottomSheetDialogFragment() {
      handle.visibility = if (screen.sheetGrabberVisible ?: true) View.VISIBLE else View.GONE
      val sheet = dialog.findViewById<View>(com.google.android.material.R.id.design_bottom_sheet)!!
      sheet.doOnLayout { updateCorners(it.background as MaterialShapeDrawable) }
@@ -1556,7 +1639,7 @@ index b9f79185701b9cc09c73b2583cc67bf3dceda556..a0b0779f658a2665823a6dcabb0ffac9
    private fun updateCorners(background: MaterialShapeDrawable) {
      // Material's own corners are kept, so clearing the option brings them back.
      val default = defaultShape ?: background.shapeAppearanceModel.also { defaultShape = it }
-@@ -178,5 +251,12 @@ class ModalSheet : BottomSheetDialogFragment() {
+@@ -178,5 +259,12 @@ class ModalSheet : BottomSheetDialogFragment() {
      toolbar.title = screen.title ?: ""
      toolbar.visibility = if (screen.headerShown) View.VISIBLE else View.GONE
      back.isEnabled = screen.onAndroidBackPress != null
