@@ -1,3 +1,6 @@
+// telemetry-adapters — begin
+import { observeTelemetry } from "./telemetry";
+// telemetry-adapters — end
 import type { OutletTree } from "../history/outletHistory";
 import type { NativeLayout, NativeState } from "../native/reconciler";
 import type { AnyNitroRouter } from "../router/createRouter";
@@ -109,6 +112,9 @@ export function connectDevtools(options: DevtoolsClientOptions): DevtoolsClient 
 
   connect();
   const stop = tree.subscribe(publish);
+  // telemetry-adapters — begin
+  const stopTelemetry = observeTelemetry((event) => send({ type: "telemetry", windowId, event }));
+  // telemetry-adapters — end
   // auth — begin
   const stopAuth = observeAuth(publish);
   // auth — end
@@ -129,6 +135,9 @@ export function connectDevtools(options: DevtoolsClientOptions): DevtoolsClient 
       disposed = true;
       clearTimeout(retry);
       stop();
+      // telemetry-adapters — begin
+      stopTelemetry();
+      // telemetry-adapters — end
       // auth — begin
       stopAuth();
       // auth — end
