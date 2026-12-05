@@ -93,7 +93,7 @@ index 0000000000000000000000000000000000000000..27d8e6e5e62859043d2ec135b74f0b32
 +  }
 +}
 diff --git a/Sources/NitroUINavigation/HybridNavigationScreen.swift b/Sources/NitroUINavigation/HybridNavigationScreen.swift
-index 4f57d30cf4068244b6e737486e198e021a1b5325..e6b07ca37533ce36d373f0895072c428a9a90e31 100644
+index 4f57d30cf4068244b6e737486e198e021a1b5325..40f7f3b47f1e89ce818b4103bd5c8d5a1298417b 100644
 --- a/Sources/NitroUINavigation/HybridNavigationScreen.swift
 +++ b/Sources/NitroUINavigation/HybridNavigationScreen.swift
 @@ -15,6 +15,32 @@ final class HybridNavigationScreen: HybridNavigationScreenSpec {
@@ -129,7 +129,7 @@ index 4f57d30cf4068244b6e737486e198e021a1b5325..e6b07ca37533ce36d373f0895072c428
    }
  
    var onAndroidBackPress: (any Callback<(), Void>)? {
-@@ -40,6 +66,37 @@ final class HybridNavigationScreen: HybridNavigationScreenSpec {
+@@ -40,15 +66,66 @@ final class HybridNavigationScreen: HybridNavigationScreenSpec {
  
    var presentation: ScreenPresentation = .card
  
@@ -166,8 +166,16 @@ index 4f57d30cf4068244b6e737486e198e021a1b5325..e6b07ca37533ce36d373f0895072c428
 +
    var title: String? {
      get { return viewController.viewController.title }
-     set { viewController.viewController.title = newValue }
-@@ -49,6 +106,21 @@ final class HybridNavigationScreen: HybridNavigationScreenSpec {
+-    set { viewController.viewController.title = newValue }
++    set {
++      viewController.viewController.title = newValue
++      // The tab button keeps the accessibility label it was created with, so VoiceOver would
++      // still read the old title after a change such as a new language.
++      viewController.viewController.tabBarItem.accessibilityLabel = newValue
++    }
+   }
+ 
+   var headerTintColor: Double? {
      didSet { needsHeaderTintUpdate = true }
    }
  
@@ -189,7 +197,7 @@ index 4f57d30cf4068244b6e737486e198e021a1b5325..e6b07ca37533ce36d373f0895072c428
    /// The tint shown while this screen is on top of a stack, or `nil` for the system color.
    private(set) var headerTint: UIColor?
    private var needsHeaderTintUpdate = false
-@@ -76,6 +148,29 @@ final class HybridNavigationScreen: HybridNavigationScreenSpec {
+@@ -76,6 +153,29 @@ final class HybridNavigationScreen: HybridNavigationScreenSpec {
      set { viewController.viewController.tabBarItem.badgeValue = newValue }
    }
  
@@ -219,7 +227,7 @@ index 4f57d30cf4068244b6e737486e198e021a1b5325..e6b07ca37533ce36d373f0895072c428
    var sheetAllowedDetents: [Double]? {
      didSet { needsSheetUpdate = true }
    }
-@@ -92,7 +187,22 @@ final class HybridNavigationScreen: HybridNavigationScreenSpec {
+@@ -92,7 +192,22 @@ final class HybridNavigationScreen: HybridNavigationScreenSpec {
      didSet { needsSheetUpdate = true }
    }
  
@@ -242,7 +250,7 @@ index 4f57d30cf4068244b6e737486e198e021a1b5325..e6b07ca37533ce36d373f0895072c428
  
    func afterUpdate() throws {
      if needsHeaderTintUpdate {
-@@ -111,19 +221,36 @@ final class HybridNavigationScreen: HybridNavigationScreenSpec {
+@@ -111,19 +226,36 @@ final class HybridNavigationScreen: HybridNavigationScreenSpec {
  
    private func updateHeaderTint() throws {
      let controller = viewController.viewController
@@ -290,7 +298,7 @@ index 4f57d30cf4068244b6e737486e198e021a1b5325..e6b07ca37533ce36d373f0895072c428
      }
      // The stack or split that shows the screen tints the back button for it.
      (parentReference as? HybridNavigationStack)?.headerTintChanged(in: controller)
-@@ -147,9 +274,61 @@ final class HybridNavigationScreen: HybridNavigationScreenSpec {
+@@ -147,9 +279,61 @@ final class HybridNavigationScreen: HybridNavigationScreenSpec {
      if let index = sheetInitialDetentIndex, index != -1, detents.indices.contains(Int(index)) == false {
        throw RuntimeError("sheetInitialDetentIndex \(Int(index)) is out of range for \(detents.count) sheet heights.")
      }
@@ -354,7 +362,7 @@ index 4f57d30cf4068244b6e737486e198e021a1b5325..e6b07ca37533ce36d373f0895072c428
    }
  
    /// Sets the sheet's heights, grabber and corners.
-@@ -165,12 +344,17 @@ final class HybridNavigationScreen: HybridNavigationScreenSpec {
+@@ -165,12 +349,17 @@ final class HybridNavigationScreen: HybridNavigationScreenSpec {
      }
      sheet.prefersGrabberVisible = sheetGrabberVisible ?? false
      sheet.preferredCornerRadius = sheetCornerRadius.map { CGFloat($0) }
@@ -374,7 +382,7 @@ index 4f57d30cf4068244b6e737486e198e021a1b5325..e6b07ca37533ce36d373f0895072c428
      return detentIdentifier(index == -1 ? fractions.count - 1 : index)
    }
  
-@@ -241,7 +425,234 @@ final class HybridNavigationScreen: HybridNavigationScreenSpec {
+@@ -241,7 +430,234 @@ final class HybridNavigationScreen: HybridNavigationScreenSpec {
      }
    }
  
