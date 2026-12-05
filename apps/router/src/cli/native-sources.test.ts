@@ -19,11 +19,7 @@ describe("router native sources", () => {
   it("give every Kotlin hybrid with a generated constructor a companion implementing Spec.Companion", () => {
     const kotlin = kotlinFiles(kotlinDir).map(read).join("\n");
     const broken = readdirSync(specDir)
-      .filter(
-        (file) =>
-          /^Hybrid\w+Spec\.kt$/.test(file) &&
-          read(join(specDir, file)).includes("fun constructor()"),
-      )
+      .filter((file) => /^Hybrid\w+Spec\.kt$/.test(file) && read(join(specDir, file)).includes("fun constructor()"))
       .map((file) => file.replace("Spec.kt", ""))
       .filter((name) => !kotlin.includes(`companion object : ${name}Spec.Companion`));
     expect(broken).toEqual([]);
@@ -42,22 +38,15 @@ describe("router native sources", () => {
     expect(source).toContain("manager.activeNetwork");
     // `started` flips only after the callback registered, so a failed start is retried.
     const start = source.slice(source.indexOf("fun start()"), source.indexOf("fun state()"));
-    expect(start.indexOf("started = true")).toBeGreaterThan(
-      start.indexOf("registerDefaultNetworkCallback"),
-    );
+    expect(start.indexOf("started = true")).toBeGreaterThan(start.indexOf("registerDefaultNetworkCallback"));
   });
 
   it("replace an iOS download destination only after a 2xx response, atomically", () => {
     const source = read(join(root, "ios/HybridTransfers.swift"));
-    const finish = source.slice(
-      source.indexOf("didFinishDownloadingTo"),
-      source.indexOf("didCompleteWithError"),
-    );
+    const finish = source.slice(source.indexOf("didFinishDownloadingTo"), source.indexOf("didCompleteWithError"));
     expect(finish).not.toContain("removeItem");
     expect(finish.indexOf("(200..<300).contains(status)")).toBeGreaterThan(-1);
-    expect(finish.indexOf("(200..<300).contains(status)")).toBeLessThan(
-      finish.indexOf("Self.place("),
-    );
+    expect(finish.indexOf("(200..<300).contains(status)")).toBeLessThan(finish.indexOf("Self.place("));
     expect(source).toContain("replaceItemAt(destination, withItemAt: location)");
   });
 
@@ -106,18 +95,13 @@ describe("router native sources", () => {
       source.indexOf("internal object FinishRegistry"),
       source.indexOf("class FinishWorker"),
     );
-    expect(registry.indexOf("NitroRuntimeHost.retain()")).toBeGreaterThan(
-      registry.indexOf("fun begin"),
-    );
+    expect(registry.indexOf("NitroRuntimeHost.retain()")).toBeGreaterThan(registry.indexOf("fun begin"));
     expect(registry.match(/NitroRuntimeHost\.release\(\)/g)).toHaveLength(2);
   });
 
   it("hide the app under the iOS lock cover from VoiceOver, and restore it on hide", () => {
     const source = read(join(root, "ios/Biometrics.swift"));
-    const cover = source.slice(
-      source.indexOf("final class LockCover"),
-      source.indexOf("class LockCoverController"),
-    );
+    const cover = source.slice(source.indexOf("final class LockCover"), source.indexOf("class LockCoverController"));
     const show = cover.slice(cover.indexOf("func show("), cover.indexOf("func hide()"));
     const hide = cover.slice(cover.indexOf("private func hideNow()"));
     expect(show).toContain("window.accessibilityElementsHidden = true");
@@ -128,13 +112,8 @@ describe("router native sources", () => {
     const source = read(join(kotlinDir, "Biometrics.kt"));
     const cover = source.slice(source.indexOf("internal object LockCover"));
     expect(cover).toContain("IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS");
-    const attach = cover.slice(
-      cover.indexOf("private fun attach()"),
-      cover.indexOf("private fun build("),
-    );
-    expect(attach.indexOf("hideFromAccessibility(activity)")).toBeLessThan(
-      attach.indexOf("addView(next"),
-    );
+    const attach = cover.slice(cover.indexOf("private fun attach()"), cover.indexOf("private fun build("));
+    expect(attach.indexOf("hideFromAccessibility(activity)")).toBeLessThan(attach.indexOf("addView(next"));
     const detach = cover.slice(
       cover.indexOf("private fun detach()"),
       cover.indexOf("private fun hideFromAccessibility"),
@@ -169,9 +148,9 @@ describe("router native sources", () => {
     );
     // A screen's request never writes the lock's flag, and the flag is on when either asks.
     expect(shield).toContain("fun setScreen(");
-    expect(
-      shield.slice(shield.indexOf("fun setScreen("), shield.indexOf("private fun refresh")),
-    ).not.toContain("lockEnabled =");
+    expect(shield.slice(shield.indexOf("fun setScreen("), shield.indexOf("private fun refresh"))).not.toContain(
+      "lockEnabled =",
+    );
     expect(shield).toMatch(/lockEnabled \|\|\s+screenBlocksCapture/);
     // The recents snapshot is turned back on only when this shield turned it off, and never under the lock.
     expect(shield).toContain("recentsHidden");
@@ -180,20 +159,12 @@ describe("router native sources", () => {
 
   it("removes only the iOS covers a screen put up when the scene is active again", () => {
     const source = read(join(root, "ios/Biometrics.swift"));
-    const shield = source.slice(
-      source.indexOf("final class PrivacyShield"),
-      source.indexOf("final class LockCover"),
-    );
-    const uncover = shield.slice(
-      shield.indexOf("func uncoverScreen"),
-      shield.indexOf("func release()"),
-    );
+    const shield = source.slice(source.indexOf("final class PrivacyShield"), source.indexOf("final class LockCover"));
+    const uncover = shield.slice(shield.indexOf("func uncoverScreen"), shield.indexOf("func release()"));
     expect(uncover).toContain("!entry.byLock");
     // The lock's cover stays until JavaScript releases it.
     expect(shield.slice(shield.indexOf("func release()"))).toContain("removeLockCovers");
-    expect(read(join(root, "ios/NitroRouterSceneDelegate.swift"))).toContain(
-      "uncoverScreen(scene)",
-    );
+    expect(read(join(root, "ios/NitroRouterSceneDelegate.swift"))).toContain("uncoverScreen(scene)");
   });
 
   it("cover the Android switcher-only screen's sheets with a window of its own, never secure, and only its own", () => {
@@ -211,39 +182,26 @@ describe("router native sources", () => {
     expect(add).not.toContain("decor");
     expect(add).not.toContain("FLAG_SECURE");
     // A sheet that starts while the app is out of front goes under the cover again.
-    const watcher = shield.slice(
-      shield.indexOf("private val dialogWatcher"),
-      shield.indexOf("private fun refresh"),
-    );
+    const watcher = shield.slice(shield.indexOf("private val dialogWatcher"), shield.indexOf("private fun refresh"));
     expect(watcher).toContain("raiseSwitcherCover()");
     // Resume removes the switcher cover only; the lock's window and the secure flag are left alone.
-    const foreground = shield.slice(
-      shield.indexOf("fun onForeground()"),
-      shield.indexOf("fun onDestroyed("),
-    );
+    const foreground = shield.slice(shield.indexOf("fun onForeground()"), shield.indexOf("fun onDestroyed("));
     expect(foreground).not.toContain("LockCover");
     expect(foreground).not.toContain("clearFlags");
     // A recreated activity drops the old activity's cover window.
     const activity = read(join(kotlinDir, "NitroRouterActivity.kt"));
     expect(activity).toContain("PrivacyShield.onDestroyed(this)");
-    expect(read(join(kotlinDir, "HybridToastOverlay.kt"))).toContain(
-      "PrivacyShield.raiseSwitcherCover()",
-    );
+    expect(read(join(kotlinDir, "HybridToastOverlay.kt"))).toContain("PrivacyShield.raiseSwitcherCover()");
   });
 
   it("restyle Android buttons and segmented controls that move into an activity with another colour scheme", () => {
     const source = read(join(kotlinDir, "ui/HybridControls.kt"));
-    const button = source.slice(
-      source.indexOf("class HybridControlButton"),
-      source.indexOf("internal fun themeTint"),
-    );
+    const button = source.slice(source.indexOf("class HybridControlButton"), source.indexOf("internal fun themeTint"));
     const segmented = source.slice(source.indexOf("class HybridControlSegmented"));
     expect(button).toContain("onSchemeChange(button)");
     expect(segmented).toContain("onSchemeChange(group)");
     // Colours come from the scheme the control shows now, not the theme it was built with.
-    expect(source.slice(source.indexOf("private fun applyVariant"))).toContain(
-      "currentMaterial(button).theme",
-    );
+    expect(source.slice(source.indexOf("private fun applyVariant"))).toContain("currentMaterial(button).theme");
     expect(segmented).toContain("currentMaterial(group)");
   });
 });

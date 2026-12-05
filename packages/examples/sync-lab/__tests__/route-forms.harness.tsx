@@ -29,13 +29,7 @@ function Draft({ confirm }: { confirm: Confirm }) {
     <ScrollView>
       <ScrollViewContent>
         <form.Field name="title">
-          {(field) => (
-            <TextField
-              value={field.state.value}
-              onChangeText={field.handleChange}
-              returnKeyType="next"
-            />
-          )}
+          {(field) => <TextField value={field.state.value} onChangeText={field.handleChange} returnKeyType="next" />}
         </form.Field>
         <TextField value="" returnKeyType="done" />
         <Text>draft</Text>
@@ -53,9 +47,7 @@ function routes(confirm: Confirm, presentation?: "sheet") {
     path: "draft",
     component: Component,
     keyboard: { avoid: "inset", dismissOnScroll: "interactive" },
-    ...(presentation === undefined
-      ? {}
-      : { presentation, sheet: { detents: ["medium", "large"] } }),
+    ...(presentation === undefined ? {} : { presentation, sheet: { detents: ["medium", "large"] } }),
   } as never);
   return root.addChildren([list, draft]);
 }
