@@ -1,0 +1,914 @@
+---
+title: Flyck Package Split - Plan
+type: refactor
+date: 2026-12-05
+artifact_contract: ce-unified-plan/v1
+product_contract_source: ce-plan-bootstrap
+execution: code
+---
+
+# Flyck Package Split - Plan
+
+## Goal Capsule
+
+- **Objective:** A Flyck app installs only what it uses. A new app with just `flyck` gets routing, navigators, UI and styling and nothing else: no auth, database, telemetry, i18n or other feature code, types, dependencies or native binaries. Each feature is added with one command (telemetry's native crash reporting also needs one line added by hand, per R15) and behaves exactly as it does in the nitro-router alpha today.
+- **Means:** Rename `nitro-router` to `flyck` (CLI plus core, like `expo`), then move each feature into its own `@flyck/*` package that plugs into the core through public contribution points, the way TanStack Start extends TanStack Router (KTD2, KTD3).
+- **Authority:** User decisions in this plan's Key Decisions > R-IDs > KTDs > unit Approach text. The existing alpha plan (`docs/plans/2026-12-03-2317-feat-nitro-router-plan.md`) stays authoritative for feature behaviour; this plan changes packaging and wiring only.
+- **Execution profile:** Deep. One branch, `refactor/flyck-split`, cut from `feat/nitro-router-alpha` after wave F of the alpha plan merges. It runs in the waves listed under Sequencing, with the full gate green before each next wave. It is local-only until U19, which needs the user's go-ahead.
+- **Stop conditions:**
+  - Stop if wave F hasn't merged. This work must not run alongside feature waves.
+  - Stop and report if a unit can only keep its tests green by changing behaviour an app can observe, other than import paths and package names.
+  - Stop if native subscriber registration (KTD8) can't keep telemetry's native start ahead of bundle load.
+  - U19 never runs without the user's explicit go-ahead in the conversation.
+- **Who finishes:** the alpha plan's executing thread runs U1–U18 with its usual wave, worktree and review discipline. The user approves U19, rewriting commit history and the first push and publish.
+
+---
+
+## Product Contract
+
+### Summary
+
+Split the single `nitro-router` package into `flyck`, the core framework and CLI, which ships with `@flyck/ui` and `@flyck/style`, plus separately installable `@flyck/*` feature packages. The core exposes contribution points for route and `__root` options, middleware gates, router lifecycle hooks, overlays, generated types, native app-lifecycle hooks and CLI steps. Each feature package registers through those points instead of being imported by the core. The plan also renames every `nitro-router` surface to Flyck, narrows the `@flyck/db` API, and prepares lockstep publishing from `ImRLopezAG/flyck`.
+
+### Problem Frame
+
+`nitro-router` is one package with 39 subpath exports. Its `package.json` carries every feature's dependencies: Sentry, Drizzle, TanStack DB, FormatJS, gettext, Oslo crypto, TanStack Form, TanStack Devtools and more. Its one native module ships every feature's Swift and Kotlin code, including billing, AppSearch, biometrics, WorkManager and FCM. An app that only wants routing still installs, type-checks and links all of it.
+
+The coupling runs deeper than the package boundary. Core and features form one runtime import cycle across 26 source directories. `router/createRouter.ts`, `router/route.ts`, `middleware/compose.ts`, `router/augment.ts`, `entry/index.tsx` and `native/OutletStack.tsx` import auth, flags, purchases, notifications, spotlight, permissions, db, i18n and toast directly. The generated route-tree footer, the plugin option parser, the `setup`/`doctor` CLI and the native delegate classes are closed lists of features. Until those become open contribution points, no feature can leave the core. This is the moment to do it: nothing is published yet, the name has to change anyway because `nitro-router` is taken on npm, and the alpha's feature set is about to settle.
+
+### Requirements
+
+**Packaging**
+
+- R1. `flyck` is one npm package that holds the core framework and the `flyck` CLI binary.
+- R2. Features ship as separate packages under `@flyck/`: `ui`, `style`, `i18n`, `notifications`, `activity`, `tasks`, `db`, `auth`, `permissions`, `purchases`, `flags`, `telemetry`, `env`, `forms`, `share`, `spotlight`, `splash` (the optional intro video; the static launch splash stays in `flyck`), `devtools` and `testing`.
+- R3. Installing a published `flyck` also installs `@flyck/ui` and `@flyck/style`, and both work without extra setup.
+- R4. An app that does not install a feature package gets none of that feature's JS, types, npm dependencies or native code.
+- R5. A feature is added with `flyck add <name>`. It installs the package as a direct dependency of the app and adds the package's app.json plugin entry. `@flyck/telemetry` is the exception covered by R15.
+
+**Extension model**
+
+- R6. `flyck` never statically imports an `@flyck/*` feature package. `@flyck/ui` and `@flyck/style` are registered the same way as features.
+- R7. A feature package can add, through public `flyck` contribution points:
+  - route and `__root` options, with types
+  - middleware gates at a declared position
+  - router lifecycle hooks
+  - root overlays
+  - `Register` keys in the generated route tree
+  - generated-tree imports
+  - URL schemes, associated domains and never-route callback URLs for linking
+  - its own app.json options
+  - native app-lifecycle hooks
+  - CLI commands, `setup` steps and `doctor` checks
+- R8. Two installed packages that claim the same route option, `__root` option or `Register` key fail the build, with an error naming both packages and the key.
+- R8a. A route or `__root` that uses an option owned by an installed package whose extension is not registered fails at route construction, naming the option and the `flyck add` command. A protecting option such as `biometric` or `permissions` never loads a screen unprotected.
+- R9. Apps never write `declare module` for Flyck or any `@flyck/*` package. Types for enabled features appear through the generated route tree.
+
+**Behaviour preservation**
+
+- R10. An app that enables the same features behaves exactly as it does on nitro-router today. Every existing unit test, type test and device harness passes after the move, with only import paths and package names changed, plus explicit `@flyck/<name>/register` imports in tests that build routers by hand. The one intended API change is R18.
+- R11. These keep working unchanged:
+  - the order middleware runs in: flags gate, route middleware, biometric gate, permissions, then `beforeLoad`
+  - the order `setup` steps run in: notifications after activity, permissions after notifications, biometrics after locales
+- R12. Configurable paths (`srcDirectory`, `*Entry`, `*Directory`, `routeFileIgnorePattern`) and tsconfig path aliases behave the same in every package that resolves paths.
+
+**Native**
+
+- R13. Apps subclass exactly one app delegate, one scene delegate and one Android activity, all from `flyck`. Feature packages hook app lifecycle events without asking the app to change those classes.
+- R14. Native crash reporting from `@flyck/telemetry` still starts before the JS bundle loads.
+
+**CLI and consent**
+
+- R15. `flyck add telemetry` installs the package but never adds the native crash-reporting app.json entry by itself. It prints the entry for the developer to add, because that entry starts collection before any consent UI can run.
+- R16. `flyck` CLI commands, `setup` steps and `doctor` checks come from the installed `@flyck/*` packages. `flyck doctor` reports any `@flyck/*` package whose version differs from `flyck`, and any duplicate copy of `flyck` in the app.
+
+**Rename**
+
+- R17. No `nitro-router` surface remains: package names, the CLI binary, import specifiers, virtual module ids, cache directories, plugin names, native module, class and resource names, setup markers, docs and examples. Historical plan files (`docs/plans/**`), `docs/solutions/**` and changelogs are exempt.
+
+**Database**
+
+- R18. `@flyck/db` exposes its own small `Database` API: open, query, exec, run, transaction, push, pull and sync status, plus the existing Drizzle and TanStack DB helpers. It no longer exposes the Turso JS client's types.
+
+**Publishing**
+
+- R19. All `flyck` and `@flyck/*` packages release on one shared version number, starting with an `alpha` prerelease tag.
+- R20. The public repository is `ImRLopezAG/flyck`. Before the first push, every commit is authored as `angelg00lopez@gmail.com`.
+
+### Key Decisions
+
+- **Brand Flyck; `flyck` is the core and CLI; features live under `@flyck/*`.** Governs R1, R2, R17. (session-settled: user-directed — chosen over keeping `nitro-router`, which is taken on npm, and over Zefi, Flick and `@flyck/router` as the core package: Flyck reads fast and light, and the bare package mirrors `expo`)
+- **`@flyck/ui` and `@flyck/style` ship with `flyck`.** Governs R3. (session-settled: user-directed — chosen over making them optional: every app needs native UI and styling)
+- **Features extend the core the way TanStack Start extends TanStack Router.** Governs R6–R9. (session-settled: user-directed — chosen over the core knowing every feature: removable packages must not touch the core)
+- **Narrow the `db` API inside the split; the Rust Turso rewrite comes after.** Governs R18. (session-settled: user-directed — chosen over a full rewrite keeping today's API and over keeping the C++: the split gives `@flyck/db` a new public surface anyway)
+- **The repo lives on the ImRLopezAG account, and commits use angelg00lopez@gmail.com.** Governs R20. (session-settled: user-directed — chosen over the ImRLopezAI account and the work email, both present on this machine)
+
+### Scope Boundaries
+
+- No new features, and no behaviour changes beyond names and import paths, except the R18 `@flyck/db` API narrowing (U14). `create-flyck` (U17) is the one new surface, included at the user's confirmation of the scoping call-out.
+- `@flyck/device` is not created. The alpha plan lists device helpers (haptics, clipboard, review, image picker), but no `src/device` code exists yet. The package is created with that feature.
+- The Rust rewrite of the Turso driver is out of scope. The compile spike on `chore/rust-turso-compile-spike` (`b2de8a7`) stays as the reference for it.
+- **Considered and not built:**
+  - **Namespacing every route option per package** (e.g. `auth:biometric`). Option names stay as the alpha shipped them. Collisions are caught at build time by R8 and in CI by U18's cross-package type test. It would be reconsidered if a third-party package ecosystem appears.
+  - **Gating native linking on the app.json entry.** Installed packages are linked, as in Expo and Nitro UI (KTD10). Removing the package removes the code, which satisfies R4. It would be reconsidered if installed-but-disabled native code shows a measurable cost.
+  - **A `nitro-router` compatibility package** that re-exports `@flyck/*`. Nothing was ever published under that name.
+
+#### Deferred to Follow-Up Work
+
+- The Rust Turso driver inside `@flyck/db`, behind the R18 API.
+- `@flyck/device`, once its features exist.
+- Third-party extension authoring docs and a stability promise for the contribution API beyond the alpha.
+- The docs site at flyck.dev, which the user will set up after the first publish.
+
+### Open Questions
+
+- **Blocking U19 only: required Nitro UI patches.** The workspace patches `nitro-ui-navigation`, `-bundler`, `-cli`, `-harness`, `-renderer`, `-runtime`, `-dev` and `nitro-core` at the root (`package.json` `patchedDependencies`). Published packages can't carry root patches. The first publish needs either Nitro UI releases that contain those fixes (#927 has merged upstream), or documented install-time patches for apps. The user decides before U19.
+- **Blocking U19 only: npm trusted publishing.** It is configured per package on npmjs.com, about 20 packages, and only after each name exists (U19 step 5). The user does this by hand.
+- **Deferred to U19: history rewrite.** The rewrite to angelg00lopez@gmail.com runs once all alpha and split work is merged, right before the first push (R20).
+
+---
+
+## Planning Contract
+
+### Key Technical Decisions
+
+- KTD1. **Layout: `packages/flyck` plus one `packages/<name>` per feature.**
+  - `apps/router` moves to `packages/flyck`, `packages/style` stays as `@flyck/style`, `packages/turso` folds into `packages/db`, and `packages/splash` becomes `@flyck/splash`, a feature package the app installs to get the intro video. `flyck` keeps loading it by name and falls back to the static splash when it is absent, as today.
+  - Directory names are unscoped (`packages/auth`).
+  - `apps/docs` and `packages/examples/*` stay where they are.
+  - This keeps one convention for every published package, so turbo filters and changesets globs stay simple.
+- KTD2. **Rename first, split second.** U1 renames everything while the code is still one package, and U1's gate must be fully green before any extraction starts. Doing both at once would mix a 633-site mechanical rename into every extraction diff, making reviews and bisecting much harder.
+- KTD3. **One extension registry in `flyck`, filled by side-effect imports that each feature's bundler plugin injects.**
+  - The pattern already exists in `plugin/db.ts`: the plugin serves a virtual module and prepends `import "virtual:..."` to the app's router entry.
+  - Each package exports its registration as a public `@flyck/<name>/register` entry that calls `defineExtension({ name, ... })`. The injected virtual module imports that entry, and so does the generated route tree's footer (KTD4), so a test that imports the app's route tree registers the same extensions the app does. Tests that build routers by hand import `/register` explicitly.
+  - The core reads ordered contribution lists and never imports the feature.
+  - The build registry (KTD5) records which option keys each installed package owns. When a route uses an owned key whose extension isn't registered, route construction throws (R8a). This generalises today's `permissions` "never imported" error in `middleware/compose.ts`.
+  - Existing registries become contributions instead of being replaced: `permissions/runtime.ts`, `db/startup.ts`, `flags/registry.ts`, `tasks/registry.ts`, `router/instrumentation.ts`, `setToastPresenter`, `registerAuthCallbacks`, `registerI18n` and `registerTheme`.
+  - Duplicate keys throw at registration, which satisfies R8 at runtime. U3 adds the build-time check.
+- KTD4. **Types: each package augments `@tanstack/router-core` in its own `declare module`, and the generated route tree imports the type entry of each enabled package.**
+  - TanStack Start does this for `server` on `FilebaseRouteOptionsInterface` in `start-client-core`.
+  - The 15-parameter generic header of `FilebaseRouteOptionsInterface` has to be repeated exactly in each augmentation, because TypeScript only merges interfaces with identical type parameters. Header drift fails that package's own typecheck and U18's cross-package type test.
+  - The generated tree imports each enabled package's type entry and `/register` entry (KTD3). An uninstalled or disabled feature contributes no types (R4, R9).
+- KTD5. **`Register` keys come from footer contributions.** The footer (`plugin/footer.ts`) stops hard-coding `auth`, `theme`, `flags`, `locales` and `toastRoot`. Each package's bundler plugin contributes its footer lines, `Register` keys, owned option keys and linking contributions to a build-time registry in `flyck/plugin`.
+  - The registry is keyed by the bundler context each plugin factory receives (root, platform, mode). Nitro UI's dev server runs one Rolldown engine per platform in one process and calls every factory again per engine, so the core route-tree plugin reads only its own build's entries.
+  - A repeat contribution from the same package to the same build replaces the earlier one. Only two different packages claiming one key is an R8 collision.
+  - U6 adds a `doctor` check for a duplicated `flyck` copy, which would split the registry module.
+- KTD6. **Middleware gates and overlays declare their position explicitly.** Gate phases are `pre` (flags), `route` (the route's own middleware), `post` (biometric) and `final` (permissions), and run before the route's `beforeLoad`, so `compose.ts`'s fixed order (R11) becomes data. Overlays declare a numeric `layer` (the auth lock above the splash, devtools below it). Order never depends on registration order, because injected imports prepend in reverse app.json plugin order.
+- KTD7. **In source and in the workspace build graph, `@flyck/ui` and `@flyck/style` depend on `flyck`, never the reverse. The primitives the core needs move into `flyck`.**
+  - Moving into `flyck`: `activity/target.ts` (`RouteTarget`, `hrefOf`), `ui/focusChain`, `ui/action`, the keyboard helpers `native/KeyboardScreen` uses, and the toast presenter contract.
+  - `@flyck/ui` keeps the controls, dialogs, the toast UI and overlay, and the `Button` the lock screen uses.
+  - In the workspace, `packages/flyck/package.json` does not list them. Both declare `flyck` as a `workspace:*` devDependency and peer, so turbo's `^build` builds `flyck` first and the graph has no cycle.
+  - U18's packing step adds `@flyck/ui` and `@flyck/style` at the shared version to the published `flyck` tarball's `dependencies`, and a pack test checks they are there. That delivers R3.
+  - `flyck`'s plugin injects their registration by package name, so they need no app.json entry.
+  - The alternatives were a third shared package, or keeping ui inside core. The third package adds a publish unit with no user-facing meaning. Keeping ui inside core contradicts the settled package list.
+- KTD8. **Native: the core owns the delegate chain and exposes subscriber protocols. `flyck setup` generates the subscriber list from installed packages.**
+  - The delegate chain is `FlyckAppDelegate`, `FlyckSceneDelegate` and `FlyckActivity`.
+  - Feature modules implement `FlyckAppDelegateSubscriber`, `FlyckSceneSubscriber` and `FlyckActivityListener`, mirroring Expo's `ExpoAppDelegateSubscriber` and `ApplicationLifecycleListener`. Each declares them in a `flyck-module.json` in its package.
+  - `flyck setup` writes `FlyckSubscribers.swift` and `FlyckSubscribers.kt` into the app, listing the installed ones.
+  - The core calls subscribers in a defined order. On iOS, telemetry subscribes to `didFinishLaunching` at `early` priority, so it still starts before the bundle loads (R14).
+  - On Android, telemetry keeps today's mechanism: the `TelemetryInitProvider` ContentProvider that its setup step writes into the app manifest. It runs before any Activity or headless bundle load, which no activity hook reaches. The core owns no `Application` class.
+  - Helpers several features share move into the core native module as public API: `InstallToken`, `HeadlessJs`, `PermissionRequests`, `PrivacyShield` and `LockCover`, `AppLifecycleStore`, `SecureRandom`, and `DurableStore` (core offline state).
+  - A generated list was chosen over static-initializer self-registration because it is explicit, testable, and survives dead-stripping in release builds.
+- KTD9. **Native module names.**
+  - The core module is `Flyck`: cxx namespace `flyck`, Kotlin package `com.margelo.nitro.flyck`, because nitrogen generates specs under `com.margelo.nitro.<namespace>` and imports implementations from the same package. Feature modules are `Flyck<Feature>` with namespace `flyck_<feature>` and Kotlin package `com.margelo.nitro.flyck_<feature>`. `dev.flyck.*` is used only for intent actions and task identifiers.
+  - Nitro UI rejects names starting with `NitroUI` or `NitroModules`, and every module must pin the same `nitro-core` version. KTD11 makes that automatic.
+  - Generated nitrogen output stays committed, one `nitrogen/generated` per package, as today.
+- KTD10. **Native linking follows installation; the app.json entry gates JS, types and setup.**
+  - Nitro UI's `discoverModules` links only the app's direct `dependencies` and `optionalDependencies`, which is why `flyck add` writes the app's own `package.json` (R5).
+  - `flyck`'s dependencies on `@flyck/ui` and `@flyck/style` are transitive, so `flyck setup` also adds them as direct app dependencies, and `doctor` checks they're there.
+  - Native linking and the generated subscriber list must agree. `flyck add` runs `flyck setup` at the end, and `doctor` fails when the generated subscriber files don't match the installed packages' `flyck-module.json` declarations.
+- KTD11. **Lockstep versions with Changesets, and peers on `flyck`.**
+  - One `fixed` group covers `flyck` and `@flyck/*`, entered into `pre` mode with tag `alpha`.
+  - Feature packages declare `peerDependencies: { "flyck": "<same version>" }`. In the workspace that's `workspace:*`. The published tarballs must carry the concrete version, and U18 verifies that because Bun's rewrite of `workspace:` in peers is unconfirmed.
+  - `flyck doctor` enforces equal versions (R16). This follows Expo's peer-on-`expo` plus doctor model.
+- KTD12. **Publish by packing with Bun and publishing the tarballs with `npm publish --provenance` over npm trusted publishing (OIDC), from GitHub Actions in `ImRLopezAG/flyck`.** `bun publish` doesn't support provenance.
+- KTD13. **Telemetry and devtools stop importing each other.** Both talk through the core instrumentation bus, which grows from `router/instrumentation.ts`. Devtools reads auth and telemetry state through contributions, not imports.
+- KTD14. **Testing helpers live with their package.** Each feature exports its mocks from `@flyck/<name>/testing`, for example `mockBiometrics` from `@flyck/auth/testing`. `@flyck/testing` keeps the generic harness: router rendering, deep-link simulation, state and restore. This removes `testing`'s imports of every feature.
+- KTD15. **Flags and purchases read the auth session through a core contribution, not by importing `@flyck/auth`.**
+  - The core exposes the `context.auth` session that `@flyck/auth` contributes. `flags/connect.ts` and `purchases/connect.ts` read it from there.
+  - Both packages work without auth installed, with no session.
+  - This keeps optional packages from depending on other optional packages.
+- KTD16. **`setup` steps declare `after` dependencies, and shared native-file writers live in `flyck/cli-kit`.**
+  - Each step names the steps it must follow, for example notifications `after: ["activity"]`.
+  - The CLI orders steps with a topological sort and errors on a cycle.
+  - `flyck/cli-kit` holds `plist`, the manifest marker blocks, the usage-string helpers and `iosAppFolder`. Today they're spread across `cli/plist.ts`, `cli/usage-strings.ts` and `cli/splash.ts`.
+- KTD17. **CLI discovery via a `flyck` field in each package's `package.json`.**
+  - The field names its CLI module, which exports `commands`, `setup` steps and `doctor` checks.
+  - `flyck` scans the app's direct dependencies for that field.
+  - Expo has no precedent for package-provided commands, so this contract is new. It is versioned through KTD11's lockstep, so it can change freely during the alpha.
+- KTD19. **Linking is a contribution, with claiming and non-claiming callback checks.** Packages contribute URL schemes, associated domains and never-route callback URLs. Core `planLinking`, `doctorLinking` and the linking plugin merge those contributions, so `@flyck/auth` adds its callback scheme without core knowing it and without `doctor` flagging it. The runtime contribution keeps both of today's variants: a claiming check (`claimAuthCallback`, used by `openUrl` and cold launch) and a non-claiming check (`isAuthCallback`, used by `resolveIncomingUrl` for push taps), so a push URL can never complete a pending sign-in.
+- KTD18. **Root patches stay root-level for development.** `gettext-parser` belongs to `@flyck/i18n` and `@tursodatabase/sync-react-native` to `@flyck/db` as documentation ownership only. Publishing is blocked on the Open Question above.
+
+### High-Level Technical Design
+
+How a feature reaches the running app after the split, using `@flyck/notifications` as the example:
+
+```mermaid
+flowchart TB
+  subgraph App
+    AJ[app.json bundler.plugins] --> NP["@flyck/notifications/plugin"]
+    PJ[package.json direct dep] --> NL[Nitro UI autolinking]
+  end
+  subgraph Build["Bundler process"]
+    NP -->|footer lines, Register keys, types import| BR["flyck/plugin build registry"]
+    NP -->|prepend import virtual:flyck/ext/notifications| RE[router entry]
+    BR --> GT[routeTree.gen.ts]
+  end
+  subgraph Runtime
+    RE --> DE["defineExtension: route option 'notification', root option, lifecycle connect, overlay"]
+    DE --> CR["flyck extension registry"]
+    CR --> RT[createRouter, compose, Root]
+  end
+  subgraph Native
+    NL --> FM[FlyckNotifications module]
+    FS[flyck setup] -->|reads flyck-module.json| SUB[FlyckSubscribers.swift / .kt]
+    SUB --> DLG[FlyckAppDelegate / FlyckActivity]
+    DLG --> FM
+  end
+```
+
+The contribution surface, as directional guidance:
+
+```text
+defineExtension({
+  name: "@flyck/notifications",
+  routeOptions: ["notification"],        // keys this package owns (R8)
+  rootOptions: ["notification"],
+  gates: [{ phase, run }],               // KTD6
+  connect(router) -> disconnect,         // replaces createRouter's static connectors
+  overlays: [Component],                 // Root.tsx render slots, ordered
+  bootstrap(entry) ,                     // replaces entry/index.tsx globals
+  devtools?, instrumentation?            // KTD13
+})
+```
+
+### Sequencing
+
+Waves run in order. Within a wave, units are independent and can run in parallel worktrees. The full gate (Verification Contract) must be green before the next wave starts.
+
+| Wave | Units | Why grouped |
+|---|---|---|
+| 1 | U1 | Rename alone (KTD2) |
+| 2 | U2, U3, U4, U5 | Core contribution points: runtime, build, primitives, native |
+| 3 | U6 | CLI discovery and `flyck add`, needed by every extraction |
+| 4 | U7 | `@flyck/style` and `@flyck/ui`, which every later package imports |
+| 5 | U8, U9, U10, U14 | Leaves, i18n, activity/notifications/permissions, and `db`: all need only U7 |
+| 6 | U11, U17 | Auth (needs U10) and the starter (needs U6, U7) |
+| 7 | U12, U13 | Flags and purchases, and telemetry: both need U11 |
+| 8 | U15 | Devtools and testing, after every feature exists |
+| 9 | U16 | Examples and docs |
+| 10 | U18 | Versioning, packing and the minimal-app check |
+| 11 | U19 | User-gated history rewrite and first publish |
+
+### Assumptions
+
+- Wave F of the alpha plan (U83 configurable paths, U17 docs) merges before U1 starts. U1 renames whatever U83 and U17 produced.
+- The example apps `settings`, `chat` and `kitchen-sink` exist on the alpha branch by then, and each extraction unit updates their imports alongside sync-lab's.
+
+---
+
+## Implementation Units
+
+| U-ID | Title | Key files | Depends on |
+|---|---|---|---|
+| U1 | Rename nitro-router to flyck | `packages/flyck/**`, examples, docs, native names | wave F merged |
+| U2 | Runtime extension registry | `packages/flyck/src/extensions/**`, `router/createRouter.ts`, `router/route.ts`, `middleware/compose.ts`, `entry/**` | U1 |
+| U3 | Build-time contributions and footer | `packages/flyck/src/plugin/{index,footer,generate,options,registry}.ts` | U1 |
+| U4 | Move core primitives out of ui and activity | `packages/flyck/src/{navigation,ui-core}/**` | U1 |
+| U5 | Native subscriber protocols and shared helpers | `packages/flyck/ios/**`, `packages/flyck/android/**`, `flyck-module.json` | U1 |
+| U6 | CLI discovery, cli-kit and `flyck add` | `packages/flyck/src/cli/**`, `packages/flyck/src/cli-kit/**` | U2, U3, U5 |
+| U7 | Extract `@flyck/style` and `@flyck/ui` | `packages/style`, `packages/ui` | U2–U6 |
+| U8 | Extract forms, share, spotlight, env, tasks, splash | `packages/{forms,share,spotlight,env,tasks,splash}` | U7 |
+| U9 | Extract `@flyck/i18n` | `packages/i18n` | U7 |
+| U10 | Extract activity, notifications, permissions | `packages/{activity,notifications,permissions}` | U7 |
+| U11 | Extract `@flyck/auth` | `packages/auth` | U10 |
+| U12 | Extract flags and purchases | `packages/{flags,purchases}` | U11 |
+| U13 | Extract `@flyck/telemetry` | `packages/telemetry` | U11 |
+| U14 | Extract `@flyck/db` with the narrowed API | `packages/db` | U7 |
+| U15 | Extract devtools and testing | `packages/{devtools,testing}` | U8–U14 |
+| U16 | Examples and docs on `@flyck/*` | `packages/examples/**`, `apps/docs/**` | U15 |
+| U17 | `create-flyck` starter | `packages/create-flyck` | U6, U7 |
+| U18 | Lockstep versioning, packing and the minimal-app check | `.changeset/**`, `.github/workflows/**`, root `package.json` | U16, U17 |
+| U19 | History rewrite, remote and first alpha publish | repo history, `ImRLopezAG/flyck` | U18, user go-ahead |
+
+### U1. Rename nitro-router to flyck
+
+**Goal:** Every `nitro-router` surface becomes Flyck while the code is still one package (R17, KTD2).
+
+**Requirements:** R1, R17
+
+**Dependencies:** wave F of the alpha plan merged
+
+**Files:**
+- `apps/router/**` moves to `packages/flyck/**`. Package name `flyck`, bin `flyck`.
+- `packages/style`, `packages/turso` and `packages/splash` take the names `@flyck/style`, `@flyck/turso` (until U14) and `@flyck/splash`.
+- Generator and plugin strings: `packages/flyck/src/plugin/{generate,rewriteImports,platform,slots,virtualEntry,footer}.ts`, `plugin/env/index.ts` (`ENV_MODULE`), `plugin/ui/platformImportGuard.ts`.
+- CLI plugin-entry names: `packages/flyck/src/cli/{splash,notifications,permissions,telemetry}.ts`, `plugin/{notifications,permissions}.ts`.
+- Native: `packages/flyck/nitro.json` (module `Flyck`, namespace `flyck`), `ios/NitroRouter*.swift`, `android/**/NitroRouter*.kt`, resource and theme names, intent actions `dev.flyck.*`, the proguard file, and the manifest and plist marker text.
+- Examples: `packages/examples/*/**` imports, `app.json`, and the native subclasses and manifests.
+- Docs: `apps/docs/**`. Root: `package.json` name and `dev` filter, `turbo.json`.
+- Tests: the existing suites under `packages/flyck/src/**/*.test.ts`, `packages/flyck/test/types/**`, and `packages/examples/sync-lab/__tests__/**`.
+
+**Approach:**
+1. Move the directory, then rename the package and the bin.
+2. Rename virtual ids to `virtual:flyck/*`, plugin names to `flyck:*`, and the cache dir to `node_modules/.cache/flyck`.
+3. Change the generated `declare module` and import rewriting to target `flyck`.
+4. Rename native module, class, resource and marker names per KTD9, including the marker text already written into the example apps' manifests and plists.
+5. Update example and docs imports and app.json entries.
+
+**Execution note:** Mostly mechanical. Prove it with the full gate and the native builds, not new unit tests.
+
+**Patterns to follow:** the `packages/style` extraction for package shape. The `// <tag> — begin/end` markers show feature seams to keep intact.
+
+**Test scenarios:**
+- The existing unit, type and harness suites pass with only renamed specifiers.
+- A route file scaffolded by the generator imports from `flyck`.
+- `routeTree.gen.ts` declares `module 'flyck'` and imports `RootAuth` from `flyck`.
+- `flyck setup` on sync-lab after the rename changes nothing, because the renamed marker blocks are already its own.
+- A grep for `nitro-router`, `NitroRouter` and `nitrorouter` outside the R17 exemptions returns nothing.
+
+**Verification:** the full gate is green; sync-lab builds and runs its iOS harness; the rename grep is clean.
+
+### U2. Runtime extension registry
+
+**Goal:** The core reaches features only through `defineExtension` contributions, and stops importing them at runtime (R6, R7, R8, R8a, R11).
+
+**Requirements:** R6, R7, R8, R8a, R11
+
+**Dependencies:** U1
+
+**Files:**
+- Create: `packages/flyck/src/extensions/{define,registry,gates,overlays,index}.ts`, plus tests `packages/flyck/src/extensions/registry.test.ts`, `gates.test.ts`, `overlays.test.ts`.
+- Modify `packages/flyck/src/router/createRouter.ts`: remove the static connectors at lines 349–425 and the imports at 1–3, 34 and 77–92.
+- Modify `router/route.ts`: replace the flags, db and auth wiring in the constructor at lines 248–286 with contributions.
+- Modify `middleware/compose.ts` (phases, per KTD6), `entry/index.tsx` and `entry/Root.tsx` (overlays and bootstrap), `router/Matches.tsx` and `router/defaults.tsx` (permission component through a contribution), and `native/OutletStack.tsx` (devtools hooks through instrumentation, per KTD13).
+
+**Approach:**
+1. Add the registry and `defineExtension`, which records contribution lists and throws on duplicate option keys.
+2. Convert each existing registry (KTD3) into a contribution type while keeping its call sites.
+3. While features are still in-tree, move each feature's wiring into a per-feature `register.ts` that calls `defineExtension`, imported from a temporary in-tree registration list. It becomes the package's `/register` entry on extraction (KTD3).
+4. Make `createRouter` and `route.ts` iterate contributions.
+5. Make `compose.ts` build its order from gate phases.
+
+At the end, an import-graph check shows no core directory importing a feature directory. Wave 4 onward then moves each `register.ts` into its package unchanged.
+
+**Technical design:** see the contribution surface in High-Level Technical Design.
+
+**Patterns to follow:** `permissions/runtime.ts` (`configurePermissionRuntime`), `db/startup.ts` with `plugin/db.ts`, `router/instrumentation.ts`.
+
+**Test scenarios:**
+- Registering two extensions that both claim route option `notification` throws, naming both extension names and the key.
+- Gates registered as `final`, `pre`, `post` and `route` run in the order pre, route, post, final, then `beforeLoad`.
+- Two `pre` gates run in registration order.
+- A `connect` contribution runs once per router and its disconnect runs on router disposal.
+- Overlay contributions render by their declared `layer`, whatever order they registered in. The auth lock screen stays above the splash and devtools below it.
+- Covers R8a: a route with `biometric: true` or `permissions: ['camera']` throws at construction, naming the option and the `flyck add` command, when the owning package is installed but its extension isn't registered.
+- A router with no extensions navigates, loads and renders without any feature code. This is the core-only smoke test.
+- Integration: the existing middleware, auth, flags, permissions, notifications-routing and toast suites pass unchanged against contribution-based wiring.
+- The import-graph check fails if any file under core directories imports from a feature directory.
+
+**Verification:** the full gate is green, and the import-graph check passes with zero core-to-feature edges.
+
+### U3. Build-time contributions and footer
+
+**Goal:** Bundler plugins from feature packages add footer lines, `Register` keys, type and `/register` imports, injected registration imports, owned option keys, linking contributions and their own options without the core listing them (R7, R8, R8a, R9, R12).
+
+**Requirements:** R7, R8, R8a, R9, R12
+
+**Dependencies:** U1
+
+**Files:**
+- Create: `packages/flyck/src/plugin/registry.ts` (the build registry), with test `registry.test.ts`.
+- Modify: `packages/flyck/src/plugin/footer.ts` (no hard-coded keys), `plugin/generate.ts` (no direct `flagsFile` or `readI18nEntry` imports), `plugin/index.ts` (no static feature plugins), and `plugin/options.ts`. Only core keys remain there; `auth`, `shortcuts`, `widgets` and `liveActivities` move to their packages' own entries.
+- Tests: `packages/flyck/src/plugin/footer.test.ts` and the generator snapshots in `plugin/__snapshots__`.
+
+**Approach:**
+1. Add `contributeFooter`, `contributeLinking` (KTD19), `declareOptionKeys` and `injectRegistration(packageName)` to `flyck/plugin`, all keyed by the factory's bundler context (KTD5).
+2. Generalise `plugin/db.ts`'s virtual-import injection into `injectRegistration`.
+3. Make the footer render core keys, then contributions sorted by package name, so output is stable.
+4. Detect duplicate `Register` and option keys from different packages at generation time, and fail the build naming both packages (R8). A repeat from the same package replaces its earlier contribution.
+5. Merge linking contributions into the linking plugin's schemes, domains and callbacks.
+6. Keep the in-tree feature plugins registering through these calls until their packages are extracted.
+
+Path resolution keeps using the U83 resolver.
+
+**Patterns to follow:** `plugin/db.ts:44-68`.
+
+**Test scenarios:**
+- With no feature plugins, the generated footer has only core `Register` keys (router, theme when present) and imports nothing from `@flyck/*`.
+- With the notifications and auth contributions, the footer imports their type entries and adds their keys, sorted by package name.
+- Two plugins contributing `Register` key `auth` fail generation, naming both packages.
+- Calling every factory for `ios` and then for `android` in one process produces each platform's footer once and raises no R8 error.
+- A linking contribution's callback scheme appears in the merged linking options and never routes.
+- An unknown key in the `flyck/plugin` options still errors, and a feature option placed under `flyck/plugin` errors with a pointer to the feature's own entry.
+- Integration: generated snapshots for the basic, platform and slots fixtures differ only in the expected key ordering.
+
+**Verification:** generator tests and snapshots pass; `routeTree.gen.ts` for sync-lab type-checks.
+
+### U4. Move core primitives out of ui and activity
+
+**Goal:** Everything the core needs from `ui` or `activity` lives in `flyck`, so `@flyck/ui` can depend one way on `flyck` (KTD7).
+
+**Requirements:** R3, R6
+
+**Dependencies:** U1
+
+**Files:**
+- Move `packages/flyck/src/activity/target.ts` to `packages/flyck/src/navigation/target.ts`, and update its importers: ui toast and action, window, notifications, share, spotlight.
+- Move `ui/focusChain`, `ui/action` and the keyboard helpers `native/KeyboardScreen.tsx` uses into `packages/flyck/src/navigation/`.
+- Move the toast presenter contract (types, `setToastPresenter`, the queue resolve logic from `ui/toast/resolve`) into `packages/flyck/src/toast/`. The toast UI and overlay stay in ui.
+- Tests: move each file's existing tests along with it.
+
+**Approach:** Move code without changing behaviour. Remove `internal.ts`'s import of `ui/base/HostingProbe` by registering the probe through a contribution. After this unit, no `flyck` core file imports from `src/ui/**`.
+
+**Patterns to follow:** existing `setToastPresenter`.
+
+**Test scenarios:**
+- Existing toast resolve-precedence tests pass from the new location: built-in defaults, then `__root`, then the nearest route, then the call.
+- `router.navigate({ toast })` still enqueues on transition commit.
+- `hrefOf` tests pass unchanged.
+- The import-graph check shows no core-to-ui edges.
+
+**Verification:** the full gate is green, and the import graph has zero core-to-ui edges.
+
+### U5. Native subscriber protocols and shared helpers
+
+**Goal:** Features hook app lifecycle natively without owning the delegate classes, and shared native helpers become public core API (R13, R14, KTD8).
+
+**Requirements:** R13, R14
+
+**Dependencies:** U1
+
+**Files:**
+- Create: `packages/flyck/ios/Subscribers/{FlyckAppDelegateSubscriber,FlyckSceneSubscriber}.swift`, `packages/flyck/android/src/main/java/com/margelo/nitro/flyck/FlyckActivityListener.kt`, and the schema for `packages/flyck/flyck-module.json`.
+- Modify: `ios/FlyckAppDelegate.swift`, `ios/FlyckSceneDelegate.swift` and `android/**/FlyckActivity.kt`. The direct feature calls become subscriber dispatch. On iOS, telemetry is dispatched first in launch. Android telemetry start stays with `TelemetryInitProvider` (KTD8).
+- Mark as public: `InstallToken`, `HeadlessJs`, `PermissionRequests`, `PrivacyShield`, `LockCover`, `AppLifecycleStore` and `SecureRandom`.
+- Setup: `packages/flyck/src/cli/subscribers.ts` (generates `FlyckSubscribers.swift` and `.kt` into the app).
+- Tests: `packages/flyck/src/cli/subscribers.test.ts`, plus the native consent shells in `packages/flyck/test/native/` adapted to subscriber-driven start.
+
+**Approach:**
+1. Define the protocols with the events the delegates handle today:
+   - launch, with an `early` priority (iOS) for crash reporting
+   - URL open, user activity, shortcut items
+   - APNs token and remote notification, background URL session events
+   - BGTask registration
+   - scene connect and disconnect, foreground, background
+   - Android intents, `onNewIntent`, `onCreate`, `onResume`
+2. Keep every in-tree feature's native code working by registering it as a subscriber, still inside one module for now. Extraction units then move each subscriber into its package's module with its `flyck-module.json` entry.
+
+**Execution note:** Start with the telemetry consent native tests in `test/native/` and keep them green throughout. They are the proof for R14.
+
+**Test scenarios:**
+- Generated `FlyckSubscribers.swift` lists exactly the subscribers declared in the installed packages' `flyck-module.json`, sorted with `early` priority first.
+- An app with no feature packages gets an empty subscriber list and its delegates compile.
+- Integration: the telemetry consent native test shows the native SDK starting before the JS bundle loads.
+- Integration: deep links, shortcut items, notification taps, silent push and background tasks still reach JS on iOS and Android, through sync-lab's existing harnesses (deep-links, shortcuts, notification-routing, silent-push, background).
+
+**Verification:** sync-lab builds on both platforms with generated subscriber files, and the listed harnesses pass on the iOS Simulator and the Android emulator.
+
+### U6. CLI discovery, cli-kit and `flyck add`
+
+**Goal:** The `flyck` CLI gets commands, setup steps and doctor checks from installed packages, and `flyck add` installs features correctly (R5, R11, R15, R16).
+
+**Requirements:** R5, R11, R15, R16
+
+**Dependencies:** U2, U3, U5
+
+**Files:**
+- Create: `packages/flyck/src/cli-kit/{plist,manifest,usageStrings,paths,index}.ts` (moved from `cli/plist.ts`, `cli/usage-strings.ts`, `cli/declared-usage-strings.ts` and `cli/splash.ts` helpers), `packages/flyck/src/cli/{discover,add,order}.ts`.
+- Modify: `packages/flyck/src/cli/index.ts` (no static feature commands) and `cli/setup.ts` (ordered by `after`, per KTD16).
+- Tests: `packages/flyck/src/cli/{discover,add,order}.test.ts`, plus fixtures under `packages/flyck/src/cli/__fixtures__/`.
+
+**Approach:**
+1. Discovery reads the app's direct dependencies for a `flyck` field and imports each CLI module (KTD17).
+2. `setup` orders steps by `after` with a topological sort, and errors on cycles.
+3. `flyck add <name>`:
+   - adds `@flyck/<name>` at `flyck`'s exact version to the app's `dependencies`
+   - adds its app.json entry from the package's declared default
+   - runs the install
+   - runs `flyck setup`, so native subscribers, plists and manifests match (KTD10)
+   - For telemetry, it skips the native entry and prints it (R15).
+4. `doctor` adds the version-equality and duplicate-`flyck` checks (R16), a check that `@flyck/ui` and `@flyck/style` are direct dependencies, and the subscriber-drift check (KTD10).
+5. Core linking setup and `doctor` merge linking contributions from installed packages (KTD19).
+
+While features are still in-tree, their CLI modules register through a temporary in-tree list that each extraction unit removes.
+
+**Patterns to follow:** today's `planX(root, options) => { outputs, notes }` plan/apply model in `cli/setup.ts`.
+
+**Test scenarios:**
+- Setup steps declaring activity, notifications (`after: activity`), permissions (`after: notifications`), locales, and biometrics (`after: locales`) run in an order that satisfies every `after`, whatever order the packages were discovered in.
+- A cycle between two steps errors, naming both.
+- `flyck add notifications` writes `@flyck/notifications` with the same version as `flyck` into the app's dependencies, and adds `@flyck/notifications/plugin` to `bundler.plugins` once, even when run twice.
+- `flyck add notifications` leaves the notifications subscriber in the generated `FlyckSubscribers.swift` and `.kt`.
+- `doctor` flags a subscriber file that names a package that is no longer installed.
+- `flyck add telemetry` adds the dependency, leaves app.json without the native crash entry, and prints the entry.
+- `doctor` accepts a URL scheme contributed by an installed package and still flags an unknown one.
+- `doctor` flags `@flyck/auth` at a different version than `flyck`, and flags two installed copies of `flyck`.
+- A package without a `flyck` field contributes nothing and causes no error.
+- Integration: `flyck setup` on sync-lab produces the same Info.plist and AndroidManifest output as before the change.
+
+**Verification:** CLI tests pass, and the setup output on sync-lab matches the pre-change output byte for byte, apart from markers renamed in U1.
+
+### U7. Extract `@flyck/style` and `@flyck/ui`
+
+**Goal:** UI and styling become their own packages that `flyck` ships with (R2, R3, R6).
+
+**Requirements:** R2, R3, R4, R6
+
+**Dependencies:** U2, U3, U4, U5, U6
+
+**Files:**
+- `packages/style` (rename only). Move the theme preamble shims (`src/style/index.ts`, `plugin/tailwind.ts`, `plugin/stylex.ts`) to `@flyck/style/plugin/{tailwind,stylex}`. `@flyck/style` reads the theme preamble from `flyck`.
+- Create `packages/ui` from `packages/flyck/src/ui/**`, the ui specs (`Controls`, `IosControls`, `AndroidControls`, `ToastOverlay`, `HostingProbe`), `ios/ui/**`, the Android ui sources, and `plugin/ui/**`. Its own `nitro.json` (`FlyckUi`), `nitrogen/generated`, test stubs and `vite.config.ts` copied from `packages/flyck`.
+- `packages/ui/package.json` and `packages/style/package.json` declare `flyck` as a `workspace:*` devDependency and peer. `packages/flyck/package.json` does not list them (KTD7). `flyck/plugin` injects their registration.
+- Tests: move the ui tests into `packages/ui/src/**`, and `test/types/ui.test-d.ts`, `toast.test-d.ts` and `sheet-search.test-d.ts` as owned.
+
+**Approach:** The extraction template every later unit repeats:
+1. Move source, specs, native code, plugin and CLI parts, and tests.
+2. Add `package.json` with exports, peer `flyck`, and a `flyck` field.
+3. Add `nitro.json` and run nitrogen, then `flyck-module.json`.
+4. Move the feature's `register.ts` (U2) into the package as its `/register` export, and its footer, option-key and linking contributions (U3) into its plugin.
+5. Delete the temporary in-tree registrations.
+6. Update example imports from `flyck/ui` to `@flyck/ui`.
+
+**Patterns to follow:** the existing `packages/style` shape. `packages/splash` and `packages/turso` show the separate Nitro module shape.
+
+**Test scenarios:**
+- A new app with only `flyck` renders `@flyck/ui` controls and toast with no extra app.json entry.
+- Toast config in `__root` and on routes still type-checks through `@flyck/ui`'s augmentation (moved toast type test).
+- Platform-only ui imports still fail the other platform's build, naming the file. The import guard now targets `@flyck/ui/ios` and `@flyck/ui/android`.
+- Integration: sync-lab's ui, ui-hosting, shared-controls, styling and theme harnesses pass.
+
+**Verification:** both packages build and type-check, `turbo run build --dry` reports no cycle, `flyck`'s import graph shows no ui imports, and the listed harnesses pass on iOS and Android.
+
+### U8. Extract forms, share, spotlight, env, tasks and splash
+
+**Goal:** Move the packages that already have no inbound core imports, using the U7 template (R2, R4).
+
+**Requirements:** R2, R4, R10
+
+**Dependencies:** U7
+
+**Files:**
+- `packages/forms` from `src/form/**`. Its `form/leave.ts` keeps importing `@flyck/ui` dialogs and reads the locale through the i18n contribution, not by importing i18n.
+- `packages/share` from `src/share/**`, `cli/share.ts`, `cli/links.ts` (share part) and the Share spec.
+- `packages/spotlight` from `src/spotlight/**` and the SearchIndex spec. Its route option `index` contribution comes from `router/augment.ts:441-470`.
+- `packages/env` from `src/env.ts` and `plugin/env/**`. The tsconfig `paths` alias moves to `@flyck/env`.
+- `packages/tasks` from `src/tasks/**`, `plugin/tasks.ts`, `cli/tasks.ts`, the BackgroundTasks and Transfers specs, and the native subscribers for BGTask and background URL sessions.
+- `packages/splash` (already separate) becomes a feature package with a `flyck` field and `/register` entry. `flyck`'s static launch splash and `splash/latch.ts`'s load-by-name fallback stay in core.
+- Tests: each package's moved tests and type tests (`share`, `spotlight`, `env`).
+
+**Approach:** Apply the U7 template to each package. `tasksDirectory` resolution keeps using the U83 resolver.
+
+**Test scenarios:**
+- An app without `@flyck/tasks` has no `virtual:flyck/tasks` import in its entry and no BGTask subscriber in `FlyckSubscribers.swift`.
+- An app without `@flyck/splash` shows the static launch splash and no intro video, with no error. With it installed, the intro video plays as today.
+- Each package's moved suite passes.
+- Integration: the route-forms, search-index and background harnesses pass.
+
+**Verification:** the full gate is green, and the core-only smoke test from U2 still passes.
+
+### U9. Extract `@flyck/i18n`
+
+**Goal:** Translation runtime, build plugin and catalog CLI become one package. The core reads translations only through a contribution (R2, R4).
+
+**Requirements:** R2, R4, R10
+
+**Dependencies:** U7
+
+**Files:**
+- `packages/i18n` from `src/i18n/**`, `plugin/i18n/**`, `cli/i18n.ts`, `cli/locales.ts` and the RouterLocale spec. It owns the formatjs, `use-intl`, `gettext-parser`, `magic-string` and `@noble/hashes` dependencies.
+- Modify `packages/flyck/src/native/{OutletStack,navigators,headerSearch,screenOptions}.tsx` and `splash/firstLoad.ts` to get `t` and the locale through an i18n contribution. The `{ t }` argument of tab, screen and screenOptions functions comes from the contribution. Without i18n it is an identity translator.
+- Tests: the moved i18n tests, `test/types/i18n.test-d.ts`, and the intl polyfill test alias.
+
+**Approach:** Apply the U7 template. The extractor's binding roots (`useT`, the `{ t }` option-function argument) keep working because their import path moves to `@flyck/i18n` and `flyck`'s option-function types read `t`'s type from the i18n `Register` key.
+
+**Test scenarios:**
+- Without `@flyck/i18n`, a tab title function receiving `{ t }` gets a passthrough that returns the literal, and the type of `t` is the passthrough's.
+- With i18n, production builds rewrite `t('…')` to id lookups exactly as before. The existing rewrite snapshot passes.
+- The locale switches in place without a reload. Existing runtime test.
+- Integration: the intl harness passes, and the splash first load still waits for the locale.
+
+**Verification:** the full gate is green, and the `flyck` package has no formatjs or gettext dependency.
+
+### U10. Extract activity, notifications and permissions
+
+**Goal:** Move the three packages that share setup order and native permission plumbing, keeping their setup order and shared native helpers (R2, R11, R13).
+
+**Requirements:** R2, R10, R11, R13
+
+**Dependencies:** U7
+
+**Files:**
+- `packages/activity` from `src/activity/**` (minus `target.ts`, moved in U4), `plugin/activity.ts`, `plugin/shortcuts.ts`, `cli/activity.ts`, `cli/shortcuts.ts` and the RouterActivity spec. Options `shortcuts`, `widgets` and `liveActivities` move to `@flyck/activity/plugin`.
+- `packages/notifications` from `src/notifications/**`, `plugin/notifications.ts`, `cli/notifications.ts`, the Notifications spec, the FCM service, `NitroRouterPush.kt` (renamed in U1) and the notification subscribers.
+- `packages/permissions` from `src/permissions/**`, `plugin/permissions.ts`, `cli/permissions.ts` and the Permissions spec. Its `api.ts` reaches notifications permission through the shared core `PermissionRequests` (KTD8), not by importing notifications.
+- Tests: moved suites and type tests (`activity`, `notifications`, `permissions`).
+
+**Approach:** Apply the U7 template. Setup steps declare `after` (KTD16). The permission gate registers in phase `final` (KTD6), and the permission component through a contribution (U2).
+
+**Test scenarios:**
+- Covers R11: with all three installed, setup writes POST_NOTIFICATIONS once, owned by whichever step writes it first, as today.
+- A route with `permissions: ['camera']` and no `@flyck/permissions` installed fails type-checking on the unknown option.
+- Notification taps on a cold start still wait for the router through the deep-link buffer.
+- Integration: the notifications, notification-routing, silent-push, permissions and shortcuts harnesses pass on both platforms.
+
+**Verification:** the full gate is green, and setup output on sync-lab is unchanged.
+
+### U11. Extract `@flyck/auth`
+
+**Goal:** Auth, adapters, secure storage and biometrics become one package that contributes `context.auth`, the lock gate and the lock overlay (R2, R6).
+
+**Requirements:** R2, R4, R10, R11
+
+**Dependencies:** U10
+
+**Files:**
+- `packages/auth` from `src/auth/**` (including the `workos`, `better-auth` and `oidc` subpaths), `plugin/auth` options, `cli/biometrics.ts`, and the AuthNative spec.
+- It uses the core `SecureRandom` and `PrivacyShield`/`LockCover` helpers (KTD8).
+- It owns the `@oslojs/*` and `@noble/hashes` dependencies, with an optional peer on `better-auth`.
+- Exports `@flyck/auth/testing` (`mockBiometrics`, per KTD14).
+- Modify `packages/flyck/src/router/createRouter.ts`: the `#incomingHref` auth-callback handling becomes a linking contribution with both claiming and non-claiming checks (KTD19). `linkingWithAuth` moves from `cli/setup.ts` and `cli/index.ts` into the package's linking contribution.
+- Tests: moved auth suites and `test/types/auth.test-d.ts`.
+
+**Approach:** Apply the U7 template.
+- The lock overlay registers above the splash, and the biometric gate in phase `post`.
+- `RootAuth` typing comes from the auth `Register` key.
+- The auth session is exposed through the core contribution that flags and purchases read (KTD15).
+- The login callback URL still never routes from the first launch, because the link-claim contribution runs before routing.
+
+**Test scenarios:**
+- `context.auth.user` is typed from the adapter's `User` when auth is installed. Without auth, `context.auth` doesn't exist on the type.
+- The OIDC callback URL is claimed and never routed, including on cold start.
+- `resolveIncomingUrl` for a push tap refuses a callback URL without consuming the pending sign-in.
+- `flyck setup` writes the auth callback scheme through the linking contribution, and `doctor` doesn't flag it.
+- The biometric lock covers the app switcher snapshot and blocks navigation until unlock.
+- Integration: the auth, auth-adapters, auth-native and biometric harnesses pass on both platforms.
+
+**Verification:** the full gate is green; `flyck` has no `@oslojs` or `better-auth` reference.
+
+### U12. Extract flags and purchases
+
+**Goal:** Move the two packages that read auth state, without depending on `@flyck/auth` (KTD15).
+
+**Requirements:** R2, R4, R10
+
+**Dependencies:** U11
+
+**Files:**
+- `packages/flags` from `src/flags/**` and `plugin/flags.ts`. `flagsEntry` keeps using the U83 resolver. Optional peer on `nitro-mmkv`.
+- `packages/purchases` from `src/purchases/**`, the Purchases spec and the billing Gradle dependency.
+- Tests: moved suites and type tests (`flags`, `purchases`).
+
+**Approach:** Apply the U7 template. The flags gate registers in phase `pre`, and variant unwrapping (`ownOptions` in `compose.ts`) becomes part of the flags contribution. Purchases' `requireAuth` usage becomes the core session contribution.
+
+**Test scenarios:**
+- With flags installed and auth not, flags evaluate with no user and the gate still runs before route middleware.
+- A route `variant` keeps resolving options from the active variant.
+- Purchases' entitlement checks work with and without auth installed, using the anonymous app account when auth is absent.
+- Integration: the flags-lab and paywall routes in sync-lab behave as before (existing harness coverage for purchases), and an Android build without `@flyck/purchases` has no billing dependency.
+
+**Verification:** the full gate is green, and an app's Gradle dependencies change only when purchases is installed.
+
+### U13. Extract `@flyck/telemetry`
+
+**Goal:** Telemetry becomes a package whose native crash reporting still starts before the bundle, and which no longer forms a cycle with devtools (R14, R15, KTD13).
+
+**Requirements:** R2, R4, R14, R15
+
+**Dependencies:** U11
+
+**Files:**
+- `packages/telemetry` from `src/telemetry/**` (including `sentry` and `posthog`), `plugin/telemetry.ts`, `cli/telemetry.ts`, `cli/sourcemaps.ts`, the RouterTelemetry spec, `TelemetrySentry`, `TelemetryInitProvider.kt`, the proguard rules, and `test/native/telemetry-*`.
+- It owns `@sentry/core` and `@jridgewell/remapping`.
+- Modify: `packages/flyck/src/router/instrumentation.ts` becomes the shared event bus (KTD13).
+- Tests: moved suites and type tests.
+
+**Approach:** Apply the U7 template.
+- On iOS, the native subscriber registers at `early` launch priority. On Android, `TelemetryInitProvider` moves into the package and its setup step writes it into the manifest (KTD8).
+- Telemetry reads auth, flags and purchases events from the instrumentation bus instead of importing those packages.
+- The sourcemap retention bundler patch stays a root patch (KTD18), and the package's docs name it.
+
+**Execution note:** Keep the native consent tests running from the start. They are R14's proof.
+
+**Test scenarios:**
+- Covers R14: the consent native tests show Sentry started before bundle load in a release build, on iOS through the subscriber and on Android through the provider, including a headless Android launch.
+- With consent off, nothing leaves the device and queued events stay queued (existing behaviour).
+- Covers R15: `flyck add telemetry` leaves the native app.json entry out.
+- Telemetry receives auth sign-in, flag exposure and purchase events through the bus when those packages are installed, and receives none of them otherwise without erroring.
+- Integration: the telemetry harness passes, and a symbolicated release error still resolves to source.
+
+**Verification:** the full gate is green, the native consent tests pass, and `flyck` has no Sentry dependency.
+
+### U14. Extract `@flyck/db` with the narrowed API
+
+**Goal:** Database support becomes one package with Flyck's own small API, absorbing the Turso native module (R18).
+
+**Requirements:** R2, R4, R18
+
+**Dependencies:** U7
+
+**Files:**
+- `packages/db` from `src/db/**`, `plugin/db.ts` and `packages/turso/**` (merged in; the native module is renamed `FlyckDb`). It owns `@tanstack/db`, `@tanstack/db-sqlite-persistence-core`, `drizzle-orm` and `@standard-schema/spec`, with an optional peer on `nitro-mmkv`.
+- Create: `packages/db/src/database.ts`, the R18 `Database` type and its Turso-backed implementation.
+- Modify: `packages/db/src/drizzle.ts`, `collections.ts` and `turso.ts`, so the Drizzle driver and TanStack DB `SQLiteDriver` use the `Database` API. Remove the exports of the Turso client types.
+- Tests: moved db suites, `turso-http.test.ts` moved to the new transport, plus a new `packages/db/src/database.test.ts`.
+- `DurableStore` stays in core `state` (KTD8).
+
+**Approach:**
+1. Define `Database` with the R18 operations and sync status.
+2. Implement it over the current C++ Turso binding.
+3. Rewire Drizzle to `sqlite-proxy` or a minimal driver on top of it, whichever keeps Drizzle 1.0 RC behaviour with less code.
+4. Keep `tursoCollectionOptions` and `mmkvCollectionOptions` signatures stable for apps.
+5. Record in the package README that the Rust driver will replace the binding behind this same API.
+
+**Test scenarios:**
+- `Database.transaction` commits on success and rolls back when the callback throws.
+- `query` returns positional and named rows identical to today's Drizzle results for the existing schema fixtures.
+- With no sync configured, the database makes no network requests.
+- `push` before `pull` ordering and sync status reporting match the existing optional-sync tests.
+- The public type surface of `@flyck/db` contains no `@tursodatabase` types. Checked with a type test.
+- Integration: the database, sync and offline harnesses pass on both platforms.
+
+**Verification:** the full gate is green, the harnesses pass, and the `flyck` package has no database dependencies.
+
+### U15. Extract devtools and testing
+
+**Goal:** Move the two packages that touch everything, after the others exist (KTD13, KTD14).
+
+**Requirements:** R2, R4, R10
+
+**Dependencies:** U8, U9, U10, U11, U12, U13, U14
+
+**Files:**
+- `packages/devtools` from `src/devtools/**`, `plugin/devtools/**` (with its panel tsconfig) and the `devtools-panel` export. It owns `@tanstack/devtools` and reads state through instrumentation and contributions.
+- `packages/testing` from `src/testing/**`. The feature mocks move to each package's `/testing` subpath (KTD14). It keeps the harness core and an optional peer on `nitro-ui-harness`.
+- Modify `packages/flyck/src/native/OutletStack.tsx`: the devtools client and relaunch hooks become contributions.
+- Tests: moved suites, and `test/types/register.test-d.ts` and `route-api.test-d.ts` re-homed to a cross-package type test package (see U18).
+
+**Approach:** Apply the U7 template. Devtools panels for features register through each feature's extension, so an app's panel shows only installed features.
+
+**Test scenarios:**
+- The devtools panel lists only installed features' panels.
+- `simulateDeepLink` from `@flyck/testing` works with no feature packages installed.
+- A test that renders the app's route tree through `@flyck/testing` enforces an installed feature's gate, such as a flags gate, without any extra imports.
+- `mockBiometrics` imported from `@flyck/auth/testing` drives the biometric gate in a unit test.
+- Integration: the testing harness passes.
+
+**Verification:** the full gate is green, and the final import graph of `flyck` has zero edges to any `@flyck/*` package except the declared `@flyck/ui` and `@flyck/style` dependencies.
+
+### U16. Examples and docs on `@flyck/*`
+
+**Goal:** Every example and docs page uses the split packages, and the docs explain adding features (R5, R17).
+
+**Requirements:** R5, R17
+
+**Dependencies:** U15
+
+**Files:**
+- `packages/examples/{sync-lab,settings,chat,kitchen-sink}/**`: dependencies, app.json entries via `flyck add`, imports, and regenerated subscriber files.
+- `apps/docs/**`:
+  - install and getting-started pages for `flyck`
+  - one page per `@flyck/*` package with its `flyck add` command and app.json entry
+  - an "Adding features" guide
+  - the upstream patches page
+
+**Approach:** Run `flyck add` for each feature each example uses, so the examples prove the command. Docs follow the existing Fumadocs structure from the docs branch.
+
+**Test scenarios:**
+- Each example installs, builds and passes its tests using only `flyck add`-written dependencies.
+- Each docs page's install snippet names a package that exists in the workspace (a docs lint check).
+
+**Verification:** all four examples build on iOS and Android, sync-lab's full harness passes, and the docs build passes.
+
+### U17. `create-flyck` starter
+
+**Goal:** `bun create flyck` creates a working app with only `flyck` installed (R1, R3).
+
+**Requirements:** R1, R3, R5
+
+**Dependencies:** U6, U7
+
+**Files:**
+- Create `packages/create-flyck/**`: the template app with a `__root`, one route, `src/router.tsx`, and an app.json with only `flyck/plugin`.
+- The template's tsconfig sets the `@/*` alias and `moduleSuffixes`.
+- Tests: `packages/create-flyck/src/create.test.ts`.
+
+**Approach:** Copy the template, set the app name, and run `flyck setup`. Options for features print the matching `flyck add` command instead of adding packages.
+
+**Test scenarios:**
+- A generated app's `package.json` has `flyck`, `@flyck/ui` and `@flyck/style` as direct dependencies and no other `@flyck/*` package.
+- The generated app type-checks and its route tree generates.
+- Integration: the generated app builds for the iOS Simulator.
+
+**Verification:** a freshly created app builds and opens its first route on the iOS Simulator.
+
+### U18. Lockstep versioning, packing and the minimal-app check
+
+**Goal:** The workspace can produce publishable tarballs for every package on one version number, and CI proves the Objective (R4, R19).
+
+**Requirements:** R4, R8, R19
+
+**Dependencies:** U16, U17
+
+**Files:**
+- Create:
+  - `.changeset/config.json`: one `fixed` group `["flyck", "@flyck/*", "create-flyck"]`, `pre` mode with tag `alpha`
+  - `.github/workflows/{ci,release}.yml`
+  - `scripts/pack-all.ts`: `bun pm pack` per package, then rewrites and verifies `workspace:` ranges in dependencies and peers, and adds `@flyck/ui` and `@flyck/style` at the shared version to the packed `flyck`'s `dependencies` (KTD7)
+  - `packages/type-tests/**`: the cross-package type test covering every package's augmentation together, so R8 collisions and header drift fail CI
+- Modify: each package's `package.json` (`publishConfig`, `files`, `repository` pointing at `ImRLopezAG/flyck`, provenance).
+- Tests: `scripts/pack-all.test.ts` and the minimal-app check in `.github/workflows/ci.yml`.
+
+**Approach:**
+1. CI runs the full gate, the cross-package type test, and the minimal-app check: create an app with `create-flyck`, then assert its install tree has no feature dependencies and its iOS build links no feature Nitro modules.
+2. The release workflow publishes the packed tarballs with `npm publish --provenance --tag alpha` (KTD12). It stays disabled until U19.
+
+**Test scenarios:**
+- Packed tarballs contain no `workspace:` ranges in `dependencies`, `peerDependencies` or `optionalDependencies`, and each `@flyck/*` peer on `flyck` names the shared version.
+- Covers R3: the packed `flyck` lists `@flyck/ui` and `@flyck/style` at the shared version in `dependencies`.
+- Bumping one package through a changeset bumps every package in the fixed group.
+- Covers R4: the minimal app's lockfile contains none of `@sentry/core`, `drizzle-orm`, `@tanstack/db`, `use-intl`, `gettext-parser`, `@oslojs/crypto` or `@tanstack/react-form`.
+- Covers R8: the type-tests package fails when two fixture packages augment the same route option with different types.
+
+**Verification:** `scripts/pack-all.ts` produces one tarball per package with verified ranges, and CI passes locally under `act` or an equivalent dry run.
+
+### U19. History rewrite, remote and first alpha publish
+
+**Goal:** The repository goes public on `ImRLopezAG/flyck` with correct authorship, and the first alpha is published (R19, R20).
+
+**Requirements:** R19, R20
+
+**Dependencies:** U18, the user's explicit go-ahead, and both U19-blocking Open Questions resolved
+
+**Files:** repository history; remote configuration; npm packages.
+
+**Approach:**
+1. Confirm no worktree or thread holds unmerged work.
+2. Rewrite every commit's author and committer to Angel Lopez <angelg00lopez@gmail.com>.
+3. Check `gh` is switched to ImRLopezAG, which the repo's `credential.https://github.com.username` setting already pins.
+4. Create `ImRLopezAG/flyck`, then push.
+5. Bootstrap the package names. npm only lets trusted publishing be configured on a package that already exists, and only `flyck` exists today. From the maintainer's machine, publish a placeholder for each new `@flyck/*` name and `create-flyck`, using a short-lived granular token that is revoked right after.
+6. The user configures trusted publishing for each package, and sets each to disallow token publishing.
+7. Enable the release workflow and publish `alpha` through OIDC. That replaces the placeholders, including `flyck@0.0.1`. No npm token is ever stored in repository secrets.
+
+**Test expectation:** none -- this is a release operation. Verification is by observation.
+
+**Verification:**
+- `git log --all --format='%ae %ce' | sort -u` shows only angelg00lopez@gmail.com.
+- The repository is owned by ImRLopezAG.
+- `npm view flyck dist-tags` shows the alpha.
+- Every `@flyck/*` package exists at the same version.
+
+---
+
+## Verification Contract
+
+| Gate | Command or check | When |
+|---|---|---|
+| Build | `bun run build` (turbo, all packages) | every unit |
+| Typecheck | `bun run typecheck` | every unit |
+| Unit and type tests | `bun run test` (vite-plus `vp test run` per package) | every unit |
+| Lint and format | `vp lint` and `vp fmt --check` at the root | every unit |
+| Import graph | the U2 check: no core directory or `flyck` file imports a feature package | U2 onward |
+| Codegen | `nitrogen` per package with a `nitro.json`; generated output committed | units touching specs |
+| Native builds | sync-lab iOS Simulator and Android emulator builds | every unit from U1 |
+| Device harness | `nitro-ui test --platform ios` in sync-lab (and Android where the harness supports it), covering the harnesses each unit lists | every extraction unit |
+| Setup output | `flyck setup` on sync-lab matches the previous output, apart from intentional renames | U1, U5, U6, U10 |
+| Cross-package types | `packages/type-tests` | U18 onward |
+| Minimal app | the `create-flyck` app installs no feature dependencies and links no feature modules | U17, U18 |
+| Review | code, implementation and security review per wave (the alpha plan's reviewer setup) | every wave |
+
+Device work uses T3's device tools as the alpha plan does.
+
+## Definition of Done
+
+- U1–U18 are merged into `refactor/flyck-split`, with every gate green at each wave boundary.
+- The published `flyck` declares no dependency on any feature package other than `@flyck/ui` and `@flyck/style`, the workspace `flyck` declares none, and its source imports none (R6).
+- Every existing unit, type and device harness test passes, with changes limited to import paths and package names (R10).
+- The minimal-app check passes (R4).
+- No `nitro-router`, `NitroRouter` or `nitrorouter` remains outside the R17 exemptions.
+- Temporary in-tree registration lists, compatibility re-exports and abandoned attempts are removed.
+- U19 happens only after the user's go-ahead, and its verification checks hold.
+
+## Risks & Dependencies
+
+| Risk | Mitigation |
+|---|---|
+| Wave-by-wave extraction leaves temporary in-tree registration lists that outlive their unit | Each extraction unit's Definition of Done deletes its entries. The U2 import-graph check fails while any remain. |
+| Build registry splits when two `flyck` copies load in one bundler process, or double-counts across platform engines (KTD5) | Registry keyed by bundler context, with same-package repeats replacing; `doctor` duplicate check (U6); `flyck` declared once at the app root by `flyck add` and `create-flyck` |
+| Subscriber dispatch reorders native launch work and delays crash reporting | iOS telemetry at `early` priority; Android keeps `TelemetryInitProvider`; the native consent tests run from U5 onward |
+| A protecting route option loads unprotected because its package is installed but not enabled | R8a fail-closed construction error (U2) |
+| `bun install` reformats committed nitrogen output in every new package | Known issue (`docs/solutions/developer-experience/bun-patch-loses-edits-and-reformats-nitrogen-output.md`). Regenerate and commit per package in the same unit. |
+| A running dev server keeps old plugin code across package moves | Known issue (`docs/solutions/developer-experience/` stale dev server note). Restart dev servers at each wave boundary. |
+| Swift `internal` helpers become unreachable across new SwiftPM modules | U5 makes the shared helpers public before any native extraction |
+| Publishing blocked by root-level Nitro UI patches | Open Question, owned by the user before U19 |
+
+## Sources & Research
+
+- Repo map of exports, dependencies, the 26-directory import cycle, core-to-feature wiring points, native base classes and rename sites: the research dossier from this planning run. Key anchors are `router/augment.ts`, `router/createRouter.ts:349-425`, `router/route.ts:248-286`, `middleware/compose.ts:57-125`, `entry/index.tsx:1-88`, `plugin/footer.ts:18-68`, `plugin/db.ts:44-68`, `cli/setup.ts:1-83`, and `ios/NitroRouterAppDelegate.swift`.
+- TanStack Start augments `FilebaseRouteOptionsInterface` from `start-client-core`, repeating core's generic header, and wires runtime separately (TanStack/router main). That's the basis for KTD4.
+- Expo: `peerDependencies: { expo: '*' }` in feature packages plus `expo-doctor` version checks. App-delegate subscribers and lifecycle listeners in `expo-modules-core` are the basis for KTD8 and KTD11. Expo has no package-provided CLI commands, so KTD17 is new design.
+- Nitro UI `discoverModules` links only direct `dependencies` and `optionalDependencies`. Module-name and `nitro-core` version constraints from `nitro-ui-cli` source are the basis for KTD9 and KTD10.
+- Changesets 3.1 `fixed` groups and `pre` mode; `bun publish` lacks provenance; npm trusted publishing is configured per package. These are the basis for KTD11 and KTD12.
+- Learnings: `docs/solutions/telemetry-adapters.md` (native start before bundle load, consent), the developer-experience notes on stale dev servers and bun patch/nitrogen reformatting, and the simulator entitlements note (App Group checks need signed builds).
