@@ -32,38 +32,41 @@ afterEach(() => {
 });
 const database = () => ({ path: "mock.db", push: vi.fn(async () => {}), pull: vi.fn(async () => true) });
 
-it.each([true, false])("recovers a committed write without a pending counter after restart (online: %s)", async (connected) => {
-  vi.useFakeTimers();
-  const data = new Map<string, string>();
-  setMutationStorage({
-    getItem: (key) => data.get(key),
-    setItem: (key, value) => void data.set(key, value),
-    removeItem: (key) => void data.delete(key),
-  });
-  const native = sdkFixture();
-  Object.defineProperty(native, "path", { value: "crash.db" });
-  const sent: unknown[] = [];
-  native.push = async () => {
-    sent.push(...(await native.all("SELECT * FROM notes")));
-  };
-  online(false);
-  const first = createSync({ db: native, push: { debounce: 500 } });
-  await native.exec("BEGIN; INSERT INTO notes VALUES (1, 'survives crash'); COMMIT;");
-  // Stop at the crash boundary: SQL committed, but no change notification was persisted.
-  expect(data.size).toBe(0);
-  first.dispose();
-  online(connected);
-  const restarted = createSync({ db: native, push: { debounce: 500 } });
-  cleanups.push(() => restarted.dispose());
-  expect(status().pending).toBe(0);
-  await vi.advanceTimersByTimeAsync(500);
-  if (!connected) {
-    expect(sent).toEqual([]);
-    online(true);
+it.each([true, false])(
+  "recovers a committed write without a pending counter after restart (online: %s)",
+  async (connected) => {
+    vi.useFakeTimers();
+    const data = new Map<string, string>();
+    setMutationStorage({
+      getItem: (key) => data.get(key),
+      setItem: (key, value) => void data.set(key, value),
+      removeItem: (key) => void data.delete(key),
+    });
+    const native = sdkFixture();
+    Object.defineProperty(native, "path", { value: "crash.db" });
+    const sent: unknown[] = [];
+    native.push = async () => {
+      sent.push(...(await native.all("SELECT * FROM notes")));
+    };
+    online(false);
+    const first = createSync({ db: native, push: { debounce: 500 } });
+    await native.exec("BEGIN; INSERT INTO notes VALUES (1, 'survives crash'); COMMIT;");
+    // Stop at the crash boundary: SQL committed, but no change notification was persisted.
+    expect(data.size).toBe(0);
+    first.dispose();
+    online(connected);
+    const restarted = createSync({ db: native, push: { debounce: 500 } });
+    cleanups.push(() => restarted.dispose());
+    expect(status().pending).toBe(0);
     await vi.advanceTimersByTimeAsync(500);
-  }
-  expect(sent).toEqual([{ id: 1, title: "survives crash" }]);
-});
+    if (!connected) {
+      expect(sent).toEqual([]);
+      online(true);
+      await vi.advanceTimersByTimeAsync(500);
+    }
+    expect(sent).toEqual([{ id: 1, title: "survives crash" }]);
+  },
+);
 
 it("stays local without a policy, then debounces three local edits into one push", async () => {
   vi.useFakeTimers();
@@ -106,6 +109,67 @@ it("pulls on foreground, reconnect and interval; disposal stops scheduling", asy
   sync.dispose();
   await vi.advanceTimersByTimeAsync(1000);
   expect(pull).toHaveBeenCalledTimes(3);
+});
+
+it.each(["reconnect", "foreground", "interval"])(
+  "flushes pending edits before a scheduled %s pull",
+  async (trigger) => {
+    vi.useFakeTimers();
+    online(false);
+    const db = database();
+    const order: string[] = [];
+    db.push.mockImplementation(async () => {
+      order.push("push");
+    });
+    db.pull.mockImplementation(async () => {
+      order.push("pull");
+      return true;
+    });
+    const sync = createSync(
+      {
+        db,
+        push: { debounce: 500 },
+        pull: {
+          onReconnect: trigger === "reconnect",
+          onForeground: trigger === "foreground",
+          every: trigger === "interval" ? 100 : undefined,
+        },
+      },
+      { windowId: "main" },
+    );
+    cleanups.push(() => sync.dispose());
+    databaseChanged(db);
+    online(true);
+    if (trigger === "foreground") {
+      reportAppState("main", "background");
+      reportAppState("main", "active");
+    }
+    await vi.advanceTimersByTimeAsync(trigger === "interval" ? 100 : 0);
+    expect(order).toEqual(["push", "pull"]);
+    expect(status().pending).toBe(0);
+    // The flushed debounce must not send a duplicate push later.
+    if (trigger !== "interval") {
+      await vi.advanceTimersByTimeAsync(500);
+      expect(order).toEqual(["push", "pull"]);
+    }
+  },
+);
+
+it("does not run a scheduled pull after its push fails", async () => {
+  vi.useFakeTimers();
+  online(false);
+  const db = database();
+  const push = db.push;
+  const pull = db.pull;
+  push.mockRejectedValue(new Error("offline conflict"));
+  const sync = createSync({ db, push: { debounce: 500 }, pull: { onReconnect: true } });
+  cleanups.push(() => sync.dispose());
+  databaseChanged(db);
+  online(true);
+  await vi.advanceTimersByTimeAsync(0);
+  expect(push).toHaveBeenCalledOnce();
+  expect(pull).not.toHaveBeenCalled();
+  expect(status()).toMatchObject({ pending: 1, failed: 1 });
 });
 
 it("keeps offline edits durable, then a background call pushes before pulling", async () => {
