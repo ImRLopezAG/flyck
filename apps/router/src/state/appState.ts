@@ -8,6 +8,8 @@ const DEFAULT_STATE: AppState = "active";
 
 const states = new Map<string, AppState>();
 const listeners = new Map<string, Set<AppStateListener>>();
+const activations = new Map<string, number>();
+let activationCount = 0;
 let connecting: string | undefined;
 let primary: string | undefined;
 
@@ -30,6 +32,7 @@ export function reportAppState(windowId: string, state: AppState) {
   const previous = appStateOf(windowId);
   if (previous === state) return;
   states.set(windowId, state);
+  if (state === "active") activations.set(windowId, ++activationCount);
   // A copy, so a listener that unsubscribes does not skip the next one.
   for (const listener of Array.from(listeners.get(windowId) ?? [])) {
     try {
@@ -38,6 +41,27 @@ export function reportAppState(windowId: string, state: AppState) {
       console.error("nitro-router: an app state listener threw.", error);
     }
   }
+}
+
+/**
+ * Of `windowIds`, the one taking input: an active window before an inactive one before one in the
+ * background, and among those the one that became active last. A window that never reported
+ * counts as active but ranks behind every window that became active since, and ties keep the
+ * order given.
+ */
+export function focusedWindowOf(windowIds: readonly string[]): string | undefined {
+  const rank = { active: 2, inactive: 1, background: 0 } as const;
+  let best: string | undefined;
+  for (const windowId of windowIds) {
+    if (best === undefined) {
+      best = windowId;
+      continue;
+    }
+    const byState = rank[appStateOf(windowId)] - rank[appStateOf(best)];
+    const byActivation = (activations.get(windowId) ?? 0) - (activations.get(best) ?? 0);
+    if (byState > 0 || (byState === 0 && byActivation > 0)) best = windowId;
+  }
+  return best;
 }
 
 /** Calls `listener` on each change of a window's app state. Returns a function that stops it. */
@@ -55,6 +79,8 @@ export function subscribeAppState(windowId: string, listener: AppStateListener) 
 export function resetAppStates() {
   primary = undefined;
   states.clear();
+  activations.clear();
+  activationCount = 0;
   listeners.clear();
   connecting = undefined;
 }

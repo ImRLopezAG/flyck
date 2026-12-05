@@ -11,12 +11,14 @@ import {
   type NotificationEvents,
 } from "./routing";
 import { toastQueue } from "../ui/toast/index";
+import { reportAppState, resetAppStates } from "../state/appState";
 
 const settle = (ms = 30) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
 afterEach(() => {
   setIncomingUrlSource(undefined);
   setNotificationEvents(undefined);
+  resetAppStates();
 });
 
 /** A native URL source whose launch URL and later URLs the test controls. */
@@ -37,34 +39,50 @@ function nativeUrls(launch?: IncomingUrl) {
   return { source, send: (incoming: IncomingUrl) => listener?.(incoming) };
 }
 
-/** Native notification events: foreground arrivals and action responses, with the answers JS gives. */
+/**
+ * Native notification events, which reach every subscriber as the native modules broadcast
+ * them, with the answers JS gives.
+ */
 function nativeEvents() {
-  let foreground: ((notification: ForegroundNotification) => void) | undefined;
-  let action: ((event: NotificationActionEvent) => void) | undefined;
+  const foreground = new Set<(notification: ForegroundNotification) => void>();
+  const action = new Set<(event: NotificationActionEvent) => void>();
   const presented: [string, string][] = [];
   const events: NotificationEvents = {
     subscribeForeground: (listener) => {
-      foreground = listener;
-      return () => (foreground = undefined);
+      foreground.add(listener);
+      return () => foreground.delete(listener);
     },
     present: (requestId, presentation) => presented.push([requestId, presentation]),
     subscribeActions: (listener) => {
-      action = listener;
-      return () => (action = undefined);
+      action.add(listener);
+      return () => action.delete(listener);
     },
   };
   return {
     events,
     presented,
-    arrive: (notification: Partial<ForegroundNotification> & { requestId: string }) =>
-      foreground?.({ notificationId: notification.requestId, data: {}, ...notification }),
-    respond: (event: NotificationActionEvent) => action?.(event),
-    listening: () => foreground !== undefined && action !== undefined,
+    arrive: (notification: Partial<ForegroundNotification> & { requestId: string }) => {
+      for (const listener of foreground)
+        listener({ notificationId: notification.requestId, data: {}, ...notification });
+    },
+    respond: (event: NotificationActionEvent) => {
+      for (const listener of action) listener(event);
+    },
+    listening: () => foreground.size > 0 && action.size > 0,
   };
 }
 
 /** `__root` → `_tabs` → Chats (`/chats`, `/chats/$id`) and Notes (`/notes`, `/notes/$id`) tabs, with `/login` and an auth guard on the tabs. */
-function chatApp(options: { rootNotification?: object; chatNotification?: object; signedIn?: boolean } = {}) {
+function chatApp(
+  options: {
+    rootNotification?: object;
+    chatNotification?: object;
+    signedIn?: boolean;
+    chatLinking?: false;
+    filter?: (url: string) => boolean;
+    windowId?: string;
+  } = {},
+) {
   const session = { signedIn: options.signedIn ?? true };
   const seen: unknown[] = [];
   const guard = createMiddleware().handler(({ next, location }) => {
@@ -87,6 +105,7 @@ function chatApp(options: { rootNotification?: object; chatNotification?: object
     getParentRoute: () => chatsTab,
     path: "$id",
     notification: options.chatNotification,
+    ...(options.chatLinking === undefined ? {} : { linking: options.chatLinking }),
   } as never);
   const notesTab = createRoute({ getParentRoute: () => tabs, path: "notes" } as never);
   const notes = createRoute({ getParentRoute: () => notesTab, path: "/" } as never);
@@ -95,7 +114,12 @@ function chatApp(options: { rootNotification?: object; chatNotification?: object
     login,
     tabs.addChildren([chatsTab.addChildren([chats, chat]), notesTab.addChildren([notes, note])]),
   ]);
-  const router = createRouter({ routeTree, initialHref: "/chats", linking: { prefixes: ["myapp://"] } } as never);
+  const router = createRouter({
+    routeTree,
+    initialHref: "/chats",
+    linking: { prefixes: ["myapp://"], ...(options.filter === undefined ? {} : { filter: options.filter }) },
+    ...(options.windowId === undefined ? {} : { windowId: options.windowId }),
+  } as never);
   const hrefs = (outlet: string) => router.outlets.snapshot().outlets[outlet]?.map((entry) => entry.href) ?? [];
   return { router, session, seen, noteLoader, hrefs };
 }
@@ -252,5 +276,126 @@ describe("notification actions", () => {
       ["archive", { id: "3" }],
       ["mute", {}],
     ]);
+  });
+});
+
+describe("notification actions under the URL policy and the target's guards", () => {
+  const reply = (url: string): NotificationActionEvent => ({
+    notificationId: "n",
+    actionId: "reply",
+    text: "hi",
+    url,
+    data: {},
+  });
+
+  it("drops a reply to a protected route while signed out, and runs it once signed in", async () => {
+    const native = nativeEvents();
+    setNotificationEvents(native.events);
+    const onAction = vi.fn();
+    const rootAction = vi.fn();
+    const { router, session } = chatApp({ chatNotification: { onAction }, rootNotification: { onAction: rootAction } });
+    await router.launched;
+    session.signedIn = false;
+    native.respond(reply("myapp://chats/7"));
+    await settle();
+    expect(onAction).not.toHaveBeenCalled();
+    expect(rootAction).not.toHaveBeenCalled();
+    session.signedIn = true;
+    native.respond(reply("myapp://chats/7"));
+    await settle();
+    expect(onAction).toHaveBeenCalledTimes(1);
+  });
+
+  it("drops an action whose URL linking.filter rejects", async () => {
+    const native = nativeEvents();
+    setNotificationEvents(native.events);
+    const onAction = vi.fn();
+    const rootAction = vi.fn();
+    const { router } = chatApp({
+      chatNotification: { onAction },
+      rootNotification: { onAction: rootAction },
+      filter: (url) => !url.includes("chats/7"),
+    });
+    await router.launched;
+    native.respond(reply("myapp://chats/7"));
+    native.respond(reply("myapp://chats/8"));
+    await settle();
+    expect(onAction.mock.calls.map(([event]) => event.params)).toEqual([{ id: "8" }]);
+    expect(rootAction).not.toHaveBeenCalled();
+  });
+
+  it("drops a deep-link action to a route with linking: false, and one outside the prefixes", async () => {
+    const native = nativeEvents();
+    setNotificationEvents(native.events);
+    const onAction = vi.fn();
+    const rootAction = vi.fn();
+    const { router } = chatApp({
+      chatNotification: { onAction },
+      rootNotification: { onAction: rootAction },
+      chatLinking: false,
+    });
+    await router.launched;
+    native.respond(reply("myapp://chats/7"));
+    native.respond(reply("https://evil.example/chats/7"));
+    await settle();
+    expect(onAction).not.toHaveBeenCalled();
+    expect(rootAction).not.toHaveBeenCalled();
+  });
+});
+
+describe("notifications with several windows", () => {
+  it("one action runs once, in the window that was activated last", async () => {
+    const native = nativeEvents();
+    setNotificationEvents(native.events);
+    const onAction = vi.fn();
+    const first = chatApp({ chatNotification: { onAction }, windowId: "first" });
+    const second = chatApp({ chatNotification: { onAction }, windowId: "second" });
+    await Promise.all([first.router.launched, second.router.launched]);
+    reportAppState("first", "inactive");
+    reportAppState("second", "active");
+    native.respond({ notificationId: "n", actionId: "reply", text: "hi", url: "myapp://chats/7", data: {} });
+    await settle();
+    expect(onAction).toHaveBeenCalledTimes(1);
+  });
+
+  it("only the active window's focused route decides a foreground arrival", async () => {
+    const native = nativeEvents();
+    setNotificationEvents(native.events);
+    const chatNotification = {
+      foreground: ({ data, params }: { data: { chatId?: string }; params: { id: string } }) =>
+        data.chatId === params.id ? "none" : "banner",
+    };
+    const first = chatApp({ chatNotification, windowId: "first" });
+    const second = chatApp({ chatNotification, windowId: "second" });
+    await Promise.all([first.router.launched, second.router.launched]);
+    await first.router.navigate({ to: "/chats/7" } as never);
+    await second.router.navigate({ to: "/chats/8" } as never);
+    reportAppState("first", "inactive");
+    reportAppState("second", "active");
+    native.arrive({ requestId: "a", data: { chatId: "7" } });
+    reportAppState("second", "inactive");
+    reportAppState("first", "active");
+    native.arrive({ requestId: "b", data: { chatId: "7" } });
+    expect(native.presented).toEqual([
+      ["a", "banner"],
+      ["b", "none"],
+    ]);
+  });
+
+  it("a closed window hands ownership to the one still open", async () => {
+    const native = nativeEvents();
+    setNotificationEvents(native.events);
+    const onAction = vi.fn();
+    const first = chatApp({ rootNotification: { onAction }, windowId: "first" });
+    const second = chatApp({ rootNotification: { onAction }, windowId: "second" });
+    await Promise.all([first.router.launched, second.router.launched]);
+    reportAppState("second", "active");
+    second.router.disconnect();
+    expect(native.listening()).toBe(true);
+    native.respond({ notificationId: "n", actionId: "mute", data: {} });
+    await settle();
+    expect(onAction).toHaveBeenCalledTimes(1);
+    first.router.disconnect();
+    expect(native.listening()).toBe(false);
   });
 });

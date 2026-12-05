@@ -33,6 +33,12 @@ export function awaitCallback(callback: string, resolve: (url: string) => void):
   };
 }
 
+/** Whether `url` is a login callback, without completing the pending sign-in. */
+export function isAuthCallback(url: string): boolean {
+  for (const callback of known) if (isUnderCallback(url, callback)) return true;
+  return false;
+}
+
 /**
  * Takes an incoming URL that is a login callback: it completes the pending sign-in when there is
  * one. Returns true when the URL is a callback and must not route.

@@ -290,7 +290,9 @@ export interface SimulatedNotificationAction {
  * `router.openUrl` with `source: 'notification'`, so the linking prefixes, rewrites, middleware
  * and stack building apply, and the call waits until router and native agree. With `action`, the
  * user chose an action button or sent a reply instead, which goes to the target route's
- * `notification.onAction`. Resolves to whether the tap opened the URL.
+ * `notification.onAction` only when the URL passes the same linking policy as a tap and the
+ * target's middleware lets the user in; otherwise the action is dropped. Resolves to whether the
+ * tap opened the URL.
  *
  * Given render options instead of a rendered app, the tap launches the app (a cold start): the
  * URL is the native launch URL, the first screen is its target or wherever middleware sends it,

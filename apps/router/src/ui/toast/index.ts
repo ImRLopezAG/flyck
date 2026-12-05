@@ -69,8 +69,12 @@ type VariantArgs<TVariant> = TVariant extends { render: infer TRender }
 
 /** Where toasts go once resolved: the overlay's queue, or Android's Snackbar. */
 export interface ToastPresenter {
-  /** Shows `toast` with Android's Snackbar and returns what dismisses it, or undefined to use the overlay. */
-  snackbar?(toast: ResolvedToast): (() => void) | undefined;
+  /**
+   * Shows `toast` with Android's Snackbar and returns what dismisses it, or undefined to use the
+   * overlay. `onDismissed` must run once the Snackbar is gone, whether it timed out, was swiped
+   * away, replaced, acted on or dismissed.
+   */
+  snackbar?(toast: ResolvedToast, onDismissed: () => void): (() => void) | undefined;
   /** A toast became visible: play its haptic and announce it to VoiceOver and TalkBack. */
   shown?(toast: ResolvedToast): void;
 }
@@ -136,10 +140,15 @@ function enqueue(
     call: { ...call, ...(href === undefined ? {} : { href }), ...(props === undefined ? {} : { props }) },
   });
   if (render !== undefined) resolved.render = render;
-  const dismissSnackbar = presenter.snackbar?.(resolved);
+  const id = `snackbar-${snackbarCounter + 1}`;
+  let gone = false;
+  const dismissSnackbar = presenter.snackbar?.(resolved, () => {
+    gone = true;
+    snackbars.delete(id);
+  });
   if (dismissSnackbar !== undefined) {
-    const id = `snackbar-${++snackbarCounter}`;
-    snackbars.set(id, dismissSnackbar);
+    snackbarCounter++;
+    if (!gone) snackbars.set(id, dismissSnackbar);
     presenter.shown?.(resolved);
     return id;
   }

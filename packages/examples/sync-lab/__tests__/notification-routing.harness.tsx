@@ -5,7 +5,8 @@ import { createMiddleware, createRootRoute, createRoute, redirect } from "nitro-
 import { renderRouter, simulateNotificationTap } from "nitro-router/testing";
 
 // Notification taps through simulateNotificationTap, warm and cold: the tap's URL goes through
-// openUrl's pipeline with source notification, so tabs, stacks and auth guards apply.
+// openUrl's pipeline with source notification, so tabs, stacks and auth guards apply. Actions
+// and replies pass the same URL policy and guards before onAction runs.
 
 function routeTree(session: { signedIn: boolean }, replies: string[]) {
   const screen = (name: string) => () => <Text>{name}</Text>;
@@ -71,6 +72,41 @@ describe("notification routing", () => {
     });
     await simulateNotificationTap(app, "myapp://notes/42", { action: "reply", text: "On my way" });
     expect(replies).toEqual(["On my way"]);
+  });
+
+  it("a reply after sign-out is dropped, and a tap on the same notification shows login", async () => {
+    const session = { signedIn: true };
+    const replies: string[] = [];
+    const app = await renderRouter({ routeTree: routeTree(session, replies), initialUrl: "/settings", linking });
+    session.signedIn = false;
+    await simulateNotificationTap(app, "myapp://notes/42", { action: "reply", text: "Still there?" });
+    expect(replies).toEqual([]);
+    expect(await simulateNotificationTap(app, "myapp://notes/42")).toBe(true);
+    expect(app.router.state.location.pathname).toBe("/login");
+    app.expectInSync();
+  });
+
+  it("a reply whose URL linking.filter rejects is dropped", async () => {
+    const replies: string[] = [];
+    const app = await renderRouter({
+      routeTree: routeTree({ signedIn: true }, replies),
+      initialUrl: "/notes",
+      linking: { ...linking, filter: (url: string) => !url.includes("/notes/42") },
+    });
+    await simulateNotificationTap(app, "myapp://notes/42", { action: "reply", text: "Filtered" });
+    await simulateNotificationTap(app, "myapp://notes/7", { action: "reply", text: "Allowed" });
+    expect(replies).toEqual(["Allowed"]);
+  });
+
+  it("a reply to a URL outside the linking prefixes is dropped", async () => {
+    const replies: string[] = [];
+    const app = await renderRouter({
+      routeTree: routeTree({ signedIn: true }, replies),
+      initialUrl: "/notes",
+      linking,
+    });
+    await simulateNotificationTap(app, "https://evil.example/notes/42", { action: "reply", text: "Nope" });
+    expect(replies).toEqual([]);
   });
 });
 // notifications-routing — end
