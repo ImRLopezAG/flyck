@@ -12,7 +12,8 @@ export interface WithI18nOptions {
 /**
  * Sets the app's i18n up in a test the way the app entry does from app.json's
  * `nitro-router/plugin/i18n` entry, so `useT`, `setLocale` and translated screen options work.
- * Pass the config from `virtual:nitro-router/i18n/config`. The device language stays untouched:
+ * Pass the config from `virtual:nitro-router/i18n/config`, declaring that module's default export
+ * as an `I18nRuntimeConfig` for TypeScript. The device language stays untouched:
  * `setLocale` records the choice in memory only. Returns a function that removes i18n again.
  */
 export function withI18n(config: I18nRuntimeConfig, options: WithI18nOptions = {}): () => void {
