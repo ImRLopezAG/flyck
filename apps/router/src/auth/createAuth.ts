@@ -81,6 +81,8 @@ export function createAuth<TUser, TSignInOptions = void>(
     // `signIn` sets the session the adapter's `onChange` may already have reported.
     if (session !== null && previous.session === session) return;
     state = session === null ? SIGNED_OUT : { status: "signedIn", user: session.user, session };
+    // A refresh started for the previous session must not be shared with, or end, this one.
+    refreshing = undefined;
     publishAuth(
       state.status === "signedIn"
         ? { status: "signedIn", userId: userId(state.user), expiresAt: state.session.expiresAt }
@@ -102,19 +104,22 @@ export function createAuth<TUser, TSignInOptions = void>(
   );
 
   const getToken = () => {
-    refreshing ??= adapter.getToken().then(
+    if (refreshing !== undefined) return refreshing;
+    const session = state.session;
+    const refresh: Promise<string | null> = adapter.getToken().then(
       (token) => {
-        refreshing = undefined;
+        if (refreshing === refresh) refreshing = undefined;
         // A session whose token cannot be refreshed has ended.
-        if (token === null && state.status === "signedIn") set(null);
+        if (token === null && state.status === "signedIn" && state.session === session) set(null);
         return token;
       },
       (error: unknown) => {
-        refreshing = undefined;
+        if (refreshing === refresh) refreshing = undefined;
         throw error;
       },
     );
-    return refreshing;
+    refreshing = refresh;
+    return refresh;
   };
 
   return {

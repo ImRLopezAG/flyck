@@ -167,6 +167,37 @@ describe("requireAuth", () => {
   });
 });
 
+describe("token refresh across sessions", () => {
+  it("a refresh that ends after switching accounts leaves the new session alone", async () => {
+    const pending: ((token: string | null) => void)[] = [];
+    let session: AuthSession<User> | null = { user: { id: "ada", orgId: "org-1" } };
+    const listeners = new Set<(session: AuthSession<User> | null) => void>();
+    const auth = createAuth<User>({
+      getSession: async () => session,
+      signIn: async () => (session = { user: { id: "grace", orgId: "org-2" } }),
+      signOut: async () => {
+        session = null;
+      },
+      getToken: () => new Promise((resolve) => pending.push(resolve)),
+      onChange: (listener) => {
+        listeners.add(listener);
+        return () => listeners.delete(listener);
+      },
+    });
+    await auth.ready;
+    const stale = auth.getToken();
+    await auth.signOut();
+    await auth.signIn();
+    const fresh = auth.getToken();
+    expect(pending).toHaveLength(2);
+    pending[0]!(null);
+    expect(await stale).toBeNull();
+    expect(auth.state()).toMatchObject({ status: "signedIn", user: { id: "grace" } });
+    pending[1]!("token-grace");
+    expect(await fresh).toBe("token-grace");
+  });
+});
+
 describe("safeRedirect", () => {
   it("keeps an in-app path that matches a route, and falls back to home for anything else", async () => {
     const { router } = setup();
