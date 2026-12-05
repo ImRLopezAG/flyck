@@ -1,0 +1,17 @@
+@import "tailwindcss";
+
+@theme {
+  --color-brand: #4f46e5;
+  --radius-card: 14px;
+}
+
+@utility card-pad {
+  padding: 20px;
+}
+
+@utility brand-surface {
+  background-color: var(--color-brand);
+  @variant dark {
+    background-color: #000;
+  }
+}

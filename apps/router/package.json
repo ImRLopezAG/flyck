@@ -113,6 +113,18 @@
     "./plugin/notifications": {
       "types": "./dist/plugin/notifications.d.ts",
       "import": "./dist/plugin/notifications.js"
+    },
+    "./style": {
+      "types": "./dist/style/index.d.ts",
+      "import": "./dist/style/index.js"
+    },
+    "./plugin/tailwind": {
+      "types": "./dist/plugin/tailwind.d.ts",
+      "import": "./dist/plugin/tailwind.js"
+    },
+    "./plugin/stylex": {
+      "types": "./dist/plugin/stylex.d.ts",
+      "import": "./dist/plugin/stylex.js"
     }
   },
   "scripts": {
@@ -123,6 +135,7 @@
   },
   "dependencies": {
     "@formatjs/icu-messageformat-parser": "3.5.21",
+    "@nitro-router/style": "workspace:*",
     "@noble/hashes": "2.4.0",
     "@standard-schema/spec": "1.1.0",
     "@tanstack/db": "1.0.0-rc.1.7",
