@@ -3144,6 +3144,16 @@ The U3 gate must pass before U4 starts. Each unit is tested before the next star
 
 These are review items left for the author. They do not block implementation of the units they do not touch.
 
+### From 2026-12-05 Turso binding decisions
+
+- **Turso moves to a Rust core after the public `db` API is narrowed** — R174, R175, R177 and KTD31 (session-settled: user-directed, 2026-12-05 — chosen over a full Rust rewrite that keeps today's API, and over keeping the C++ binding)
+
+  The narrowed `db` API is designed in the Flyck package split, where `@flyck/db` absorbs `@nitro-router/turso`, and the Rust rewrite runs inside `@flyck/db` after that. Until then the C++ installer for upstream's JSI host objects and today's `nitro-router/db` API stay unchanged. A compile spike (`chore/rust-turso-compile-spike`, `b2de8a7`, kept unmerged as the reference) built Turso's Rust crate at `ef0d49d` with sync and rustls + ring for iOS device and simulator and Android arm64, x86_64 and armv7, with no OpenSSL or aws-lc. Its stripped Android arm64 `.so` is 16.0 MiB, against 14.9 MB for upstream's stripped library in today's release APK.
+
+- **Android Turso binaries need no stripping work** (closed)
+
+  The vendored `.so` files (64–88 MB) are unstripped, but Gradle's release build strips them (arm64-v8a: 14.9 MB in the APK). Debug builds keep the full size. Native-crash symbolication needs the unstripped copies in `node_modules`, and `sourcemaps upload` sends only the paths passed with `--symbols`, so the docs should say so.
+
 ### From 2026-12-05 wave D (U52, U64, U66, U70, U71, U79)
 
 - **Silent pushes have not been delivered on a device** — R136 and U52 (needs signed builds or FCM)
