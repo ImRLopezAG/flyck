@@ -108,6 +108,9 @@
 #include <NitroRouter/private/NativeNotificationRequest-Swift.hpp>
 #include <NitroRouter/private/NativeForegroundNotification-Swift.hpp>
 #include <NitroRouter/private/NativeNotificationResponse-Swift.hpp>
+#include <NitroRouter/private/HybridPermissionsSpec_cxx-Swift.hpp>
+#include <NitroRouter/private/PermissionStatus-Swift.hpp>
+#include <NitroRouter/private/PermissionName-Swift.hpp>
 #include <NitroRouter/private/HybridPurchasesSpec_cxx-Swift.hpp>
 #include <NitroRouter/private/PurchasesSubscription-Swift.hpp>
 #include <NitroRouter/private/HybridRouterAccessibilitySpec_cxx-Swift.hpp>

@@ -36,6 +36,7 @@
 #include <NitroRouter/private/HybridNavigationStateSpecSwift.hpp>
 #include <NitroRouter/private/HybridNetworkMonitorSpecSwift.hpp>
 #include <NitroRouter/private/HybridNotificationsSpecSwift.hpp>
+#include <NitroRouter/private/HybridPermissionsSpecSwift.hpp>
 #include <NitroRouter/private/HybridPurchasesSpecSwift.hpp>
 #include <NitroRouter/private/HybridRouterAccessibilitySpecSwift.hpp>
 #include <NitroRouter/private/HybridRouterActivitySpecSwift.hpp>
@@ -81,6 +82,7 @@ namespace margelo::nitro::nitrorouter {
     HybridClassRegistry::registerHybridClass("nitrorouter.NavigationState", HybridNavigationStateSpecSwift::Class::get());
     HybridClassRegistry::registerHybridClass("nitrorouter.NetworkMonitor", HybridNetworkMonitorSpecSwift::Class::get());
     HybridClassRegistry::registerHybridClass("nitrorouter.Notifications", HybridNotificationsSpecSwift::Class::get());
+    HybridClassRegistry::registerHybridClass("nitrorouter.Permissions", HybridPermissionsSpecSwift::Class::get());
     HybridClassRegistry::registerHybridClass("nitrorouter.Purchases", HybridPurchasesSpecSwift::Class::get());
     HybridClassRegistry::registerHybridClass("nitrorouter.RouterAccessibility", HybridRouterAccessibilitySpecSwift::Class::get());
     HybridClassRegistry::registerHybridClass("nitrorouter.RouterActivity", HybridRouterActivitySpecSwift::Class::get());

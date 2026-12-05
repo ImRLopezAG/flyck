@@ -249,6 +249,20 @@ declare module "@tanstack/router-core" {
     // sheet-search — begin
     // followups: `sheet` moved to FilebaseRouteOptionsInterface, typed by the route's search params.
     // sheet-search — end
+    // permissions — begin
+    /**
+     * Permissions this route needs. They are checked in a middleware step after the route's own
+     * `middleware` and before its `beforeLoad` and loaders; while one is missing, the route shows
+     * its `permissionComponent` instead of its screen.
+     */
+    permissions?: readonly import("../specs/Permissions.nitro").PermissionName[];
+    /**
+     * The screen for a missing permission: explain why it is needed, then call `request()` from a
+     * button, since iOS asks only once. The closest one above wins; the default names the
+     * permission and offers a button. A `blocked` permission offers `openSettings()`.
+     */
+    permissionComponent?: ComponentType<import("../permissions/gate").PermissionComponentProps>;
+    // permissions — end
     // accessibility — begin
     /**
      * What the screen reader does when this route's screen shows, and the largest text scale

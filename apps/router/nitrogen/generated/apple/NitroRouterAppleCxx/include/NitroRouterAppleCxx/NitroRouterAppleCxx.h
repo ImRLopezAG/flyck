@@ -148,6 +148,12 @@ namespace NitroRouter { class NativeNotificationRequest; }
 namespace NitroRouter { class NativeForegroundNotification; }
 // Forward declaration of `NativeNotificationResponse` to properly resolve imports.
 namespace NitroRouter { class NativeNotificationResponse; }
+// Forward declaration of `HybridPermissionsSpec_cxx` to properly resolve imports.
+namespace NitroRouter { class HybridPermissionsSpec_cxx; }
+// Forward declaration of `PermissionStatus` to properly resolve imports.
+namespace NitroRouter { class PermissionStatus; }
+// Forward declaration of `PermissionName` to properly resolve imports.
+namespace NitroRouter { class PermissionName; }
 // Forward declaration of `HybridPurchasesSpec_cxx` to properly resolve imports.
 namespace NitroRouter { class HybridPurchasesSpec_cxx; }
 // Forward declaration of `PurchasesSubscription` to properly resolve imports.
@@ -264,6 +270,8 @@ namespace margelo::nitro::nitrorouter { class HybridNavigationStateSpecSwift; }
 namespace margelo::nitro::nitrorouter { class HybridNetworkMonitorSpecSwift; }
 // Forward declaration of `HybridNotificationsSpecSwift` to properly resolve imports.
 namespace margelo::nitro::nitrorouter { class HybridNotificationsSpecSwift; }
+// Forward declaration of `HybridPermissionsSpecSwift` to properly resolve imports.
+namespace margelo::nitro::nitrorouter { class HybridPermissionsSpecSwift; }
 // Forward declaration of `HybridPurchasesSpecSwift` to properly resolve imports.
 namespace margelo::nitro::nitrorouter { class HybridPurchasesSpecSwift; }
 // Forward declaration of `HybridRouterAccessibilitySpecSwift` to properly resolve imports.
@@ -617,6 +625,19 @@ namespace margelo::nitro::nitrorouter::swift_bridge {
   Promise<void> callAsync_Callback_void___NitroRouter__NativeNotificationResponse(const Callback_void___NitroRouter__NativeNotificationResponse& callback, const void* NON_NULL param0);
   void callAndForget_Callback_void___NitroRouter__NativeNotificationResponse(const Callback_void___NitroRouter__NativeNotificationResponse& callback, const void* NON_NULL param0);
   Callback_void___NitroRouter__NativeNotificationResponse create_Callback_void___NitroRouter__NativeNotificationResponse(std::function<Result<void, margelo::nitro::nitrorouter::swift_bridge::ResultTag>(const void* NON_NULL param0)> closure);
+  using std__shared_ptr_margelo__nitro__nitrorouter__HybridPermissionsSpec_ = std::shared_ptr<margelo::nitro::nitrorouter::HybridPermissionsSpecSwift>;
+  using std__weak_ptr_margelo__nitro__nitrorouter__HybridPermissionsSpec_ = std::weak_ptr<margelo::nitro::nitrorouter::HybridPermissionsSpecSwift>;
+  inline std__weak_ptr_margelo__nitro__nitrorouter__HybridPermissionsSpec_ weakify_std__shared_ptr_margelo__nitro__nitrorouter__HybridPermissionsSpec_(const std__shared_ptr_margelo__nitro__nitrorouter__HybridPermissionsSpec_& value) {
+    return value;
+  }
+  std__shared_ptr_margelo__nitro__nitrorouter__HybridPermissionsSpec_ create_std__shared_ptr_margelo__nitro__nitrorouter__HybridPermissionsSpec_(void* NON_NULL pointer);
+  void* NON_NULL get_std__shared_ptr_margelo__nitro__nitrorouter__HybridPermissionsSpec_(const std::shared_ptr<HybridObject>& value);
+  using Promise___NitroRouter__PermissionStatus = Promise<::NitroRouter::PermissionStatus>;
+  Promise___NitroRouter__PermissionStatus create_Promise___NitroRouter__PermissionStatus();
+  void reject_Promise___NitroRouter__PermissionStatus(const Promise___NitroRouter__PermissionStatus& promise, std::exception_ptr error);
+  void listenRejected_Promise___NitroRouter__PermissionStatus(const Promise___NitroRouter__PermissionStatus& promise, std::function<void(const std::exception_ptr&)> listener);
+  void resolve_Promise___NitroRouter__PermissionStatus(const Promise___NitroRouter__PermissionStatus& promise, const void* NON_NULL value);
+  void listen_Promise___NitroRouter__PermissionStatus(const Promise___NitroRouter__PermissionStatus& promise, std::function<void(const void* NON_NULL)> listener);
   using std__shared_ptr_margelo__nitro__nitrorouter__HybridPurchasesSpec_ = std::shared_ptr<margelo::nitro::nitrorouter::HybridPurchasesSpecSwift>;
   using std__weak_ptr_margelo__nitro__nitrorouter__HybridPurchasesSpec_ = std::weak_ptr<margelo::nitro::nitrorouter::HybridPurchasesSpecSwift>;
   inline std__weak_ptr_margelo__nitro__nitrorouter__HybridPurchasesSpec_ weakify_std__shared_ptr_margelo__nitro__nitrorouter__HybridPurchasesSpec_(const std__shared_ptr_margelo__nitro__nitrorouter__HybridPurchasesSpec_& value) {

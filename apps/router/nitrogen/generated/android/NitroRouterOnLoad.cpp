@@ -52,6 +52,7 @@
 #include <NitroRouter/private/JCallback_void_PushToken.hpp>
 #include <NitroRouter/private/JCallback_void_NativeForegroundNotification.hpp>
 #include <NitroRouter/private/JCallback_void_NativeNotificationResponse.hpp>
+#include <NitroRouter/private/JHybridPermissionsSpec.hpp>
 #include <NitroRouter/private/JHybridPurchasesSpec.hpp>
 #include <NitroRouter/private/JHybridRouterAccessibilitySpec.hpp>
 #include <NitroRouter/private/JCallback_void_AccessibilityState.hpp>
@@ -114,6 +115,7 @@ namespace margelo::nitro::nitrorouter {
     margelo::nitro::nitrorouter::JCallback_void_PushToken::registerNatives();
     margelo::nitro::nitrorouter::JCallback_void_NativeForegroundNotification::registerNatives();
     margelo::nitro::nitrorouter::JCallback_void_NativeNotificationResponse::registerNatives();
+    margelo::nitro::nitrorouter::JHybridPermissionsSpec::CxxPart::registerNatives();
     margelo::nitro::nitrorouter::JHybridPurchasesSpec::CxxPart::registerNatives();
     margelo::nitro::nitrorouter::JHybridRouterAccessibilitySpec::CxxPart::registerNatives();
     margelo::nitro::nitrorouter::JCallback_void_AccessibilityState::registerNatives();
@@ -163,6 +165,7 @@ namespace margelo::nitro::nitrorouter {
     HybridClassRegistry::registerHybridClass("nitrorouter.NavigationState", JHybridNavigationStateSpec::Class::get());
     HybridClassRegistry::registerHybridClass("nitrorouter.NetworkMonitor", JHybridNetworkMonitorSpec::Class::get());
     HybridClassRegistry::registerHybridClass("nitrorouter.Notifications", JHybridNotificationsSpec::Class::get());
+    HybridClassRegistry::registerHybridClass("nitrorouter.Permissions", JHybridPermissionsSpec::Class::get());
     HybridClassRegistry::registerHybridClass("nitrorouter.Purchases", JHybridPurchasesSpec::Class::get());
     HybridClassRegistry::registerHybridClass("nitrorouter.RouterAccessibility", JHybridRouterAccessibilitySpec::Class::get());
     HybridClassRegistry::registerHybridClass("nitrorouter.RouterActivity", JHybridRouterActivitySpec::Class::get());

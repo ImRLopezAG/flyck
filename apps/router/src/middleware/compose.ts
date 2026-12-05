@@ -2,6 +2,10 @@ import { isRedirect } from "@tanstack/router-core";
 // flags — begin
 import { flagGate, ownVariantOptions, withVariant } from "../flags/route";
 // flags — end
+// permissions — begin
+import { permissionRuntime } from "../permissions/runtime";
+import type { PermissionName } from "../specs/Permissions.nitro";
+// permissions — end
 import { runMiddleware, type AnyMiddleware } from "./createMiddleware";
 // biometric — begin
 import { biometricGate } from "../auth/lock/connect";
@@ -58,10 +62,36 @@ export function withMiddleware<T>(options: T): T {
   // biometric — begin
   const askBiometric = biometricGate(options);
   // biometric — end
-  const { middleware, beforeLoad } = (options ?? {}) as {
+  const { beforeLoad, middleware: declared } = (options ?? {}) as {
     middleware?: readonly AnyMiddleware[];
     beforeLoad?: BeforeLoad;
   };
+  let middleware = declared;
+  // permissions — begin
+  // A route's `permissions` become the last middleware step, so a signed-out user is sent to
+  // sign in before being asked for a permission, and both run before `beforeLoad`.
+  const needed = (options as { permissions?: readonly PermissionName[] } | undefined)?.permissions;
+  if (needed !== undefined && needed.length > 0) {
+    const required = needed;
+    const own = middleware ?? [];
+    middleware = [
+      ...own,
+      {
+        "~types": undefined as never,
+        dependencies: [],
+        run: (args) => {
+          const runtime = permissionRuntime();
+          if (runtime === undefined) {
+            throw new Error(
+              "nitro-router: a route sets `permissions` but nitro-router/permissions was never imported.",
+            );
+          }
+          return runtime.middleware(required).run(args);
+        },
+      },
+    ];
+  }
+  // permissions — end
   // flags — begin
   if ((middleware === undefined || middleware.length === 0) && gate === undefined && askBiometric === undefined) {
     return options;

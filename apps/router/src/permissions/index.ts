@@ -1,0 +1,17 @@
+import { PermissionGate } from "./gate";
+import { configurePermissionRuntime } from "./runtime";
+import { requirePermission } from "./require";
+
+export { permissions, isAllowed } from "./api";
+export type { PermissionName, PermissionStatus } from "./api";
+export { usePermission, type UsePermission } from "./usePermission";
+export { requirePermission, PermissionRequiredError, isPermissionRequired } from "./require";
+export type { PermissionComponentProps } from "./gate";
+export type { PermissionsPluginOptions } from "../plugin/permissions";
+
+// Routes with `permissions` find their middleware and screen through this, so a router that
+// never imports this module does not bundle the native permission code.
+configurePermissionRuntime({
+  middleware: requirePermission,
+  gate: PermissionGate as never,
+});

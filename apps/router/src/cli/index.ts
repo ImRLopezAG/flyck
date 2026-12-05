@@ -13,6 +13,9 @@ import { doctorShare } from "./share";
 // notifications — begin
 import { doctorNotifications } from "./notifications";
 // notifications — end
+// permissions — begin
+import { doctorPermissions } from "./permissions";
+// permissions — end
 import { runSetup } from "./setup";
 // i18n — begin
 import { runI18n } from "./i18n";
@@ -72,6 +75,9 @@ function main(argv: readonly string[]): number | Promise<number> {
     // notifications — begin
     problems.push(...doctorNotifications(root));
     // notifications — end
+    // permissions — begin
+    problems.push(...doctorPermissions(root));
+    // permissions — end
     // links — begin
     problems.push(...doctorShare(root));
     // links — end

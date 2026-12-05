@@ -19,6 +19,9 @@ import { planTasks } from "./tasks";
 // notifications — begin
 import { applyNotifications } from "./notifications";
 // notifications — end
+// permissions — begin
+import { planPermissions, readPermissionsEntry } from "./permissions";
+// permissions — end
 // i18n — begin
 import { planLocales } from "./locales";
 // i18n — end
@@ -53,6 +56,10 @@ export function runSetup(root: string, options: RouterPluginOptions) {
   written.push(...notifications.written);
   notes.push(...notifications.notes);
   // notifications — end
+  // permissions — begin
+  // After the notifications part, so POST_NOTIFICATIONS is declared once, by whichever owns it.
+  written.push(...applySplash(planPermissions(root, readPermissionsEntry(root)).outputs));
+  // permissions — end
   // links — begin
   written.push(...applySplash(planShare(root).outputs));
   // links — end

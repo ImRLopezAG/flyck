@@ -101,5 +101,26 @@
 		<key>environment</key>
 		<string></string>
 	</dict>
+	<key>NSCameraUsageDescription</key>
+	<string>SyncLab scans codes with the camera.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>SyncLab records short clips.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>SyncLab reads photos you pick.</string>
+	<key>NSContactsUsageDescription</key>
+	<string>SyncLab finds friends in your contacts.</string>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>SyncLab shows what is near you.</string>
+	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
+	<string>SyncLab alerts you when you are near a saved place.</string>
+	<key>NitroRouterPermissions</key>
+	<array>
+		<string>NSCameraUsageDescription</string>
+		<string>NSMicrophoneUsageDescription</string>
+		<string>NSPhotoLibraryUsageDescription</string>
+		<string>NSContactsUsageDescription</string>
+		<string>NSLocationWhenInUseUsageDescription</string>
+		<string>NSLocationAlwaysAndWhenInUseUsageDescription</string>
+	</array>
 </dict>
 </plist>
