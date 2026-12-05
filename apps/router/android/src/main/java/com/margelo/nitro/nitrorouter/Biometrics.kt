@@ -28,6 +28,7 @@ import androidx.biometric.BiometricManager.Authenticators.BIOMETRIC_STRONG
 import androidx.biometric.BiometricManager.Authenticators.DEVICE_CREDENTIAL
 import androidx.biometric.BiometricPrompt
 import androidx.core.content.ContextCompat
+import androidx.core.view.ViewCompat
 import androidx.fragment.app.FragmentActivity
 import com.margelo.nitro.core.Promise
 import com.margelo.nitro.renderer.AndroidHost
@@ -389,8 +390,8 @@ internal object LockCover {
         setTypeface(typeface, Typeface.BOLD)
         gravity = Gravity.CENTER
         isFocusable = true
-        accessibilityHeading = Build.VERSION.SDK_INT >= Build.VERSION_CODES.P
       }
+    ViewCompat.setAccessibilityHeading(label, true)
     val button =
       MaterialButton(activity).apply {
         text = request.action
