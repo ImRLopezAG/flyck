@@ -56,7 +56,7 @@ export function mountToastOverlay(options: { reduceMotion: () => boolean }): boo
   toastQueue.subscribe(sync);
 
   setToastPresenter({
-    snackbar(toast) {
+    snackbar(toast, onDismissed) {
       if (!usesSnackbar(toast, Platform.OS)) return undefined;
       const handle = native.showSnackbar(
         {
@@ -68,7 +68,7 @@ export function mountToastOverlay(options: { reduceMotion: () => boolean }): boo
           actionColor: color(toast.style.actionColor),
         },
         () => toast.action?.onPress(),
-        () => {},
+        onDismissed,
       );
       return handle === undefined ? undefined : () => handle.dismiss();
     },

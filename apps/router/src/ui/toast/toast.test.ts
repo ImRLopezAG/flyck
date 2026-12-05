@@ -150,4 +150,26 @@ describe("toast with the router", () => {
     expect(visible().map((resolved) => resolved.title)).toEqual(["Top"]);
     expect(shown).toEqual(["Bottom", "Top"]);
   });
+
+  it("forgets a Snackbar once the native side dismisses it, however it went", () => {
+    app();
+    const closers: (() => void)[] = [];
+    const nativeDismiss = vi.fn();
+    setToastPresenter({
+      snackbar: (_resolved, onDismissed) => {
+        closers.push(onDismissed);
+        return nativeDismiss;
+      },
+    });
+    const timedOut = toast({ title: "Saved", position: "bottom" } as never);
+    const open = toast({ title: "Undo", position: "bottom" } as never);
+    closers[0]!();
+    toast.dismiss(timedOut);
+    expect(nativeDismiss).not.toHaveBeenCalled();
+    toast.dismiss(open);
+    expect(nativeDismiss).toHaveBeenCalledTimes(1);
+    closers[1]!();
+    toast.dismiss(open);
+    expect(nativeDismiss).toHaveBeenCalledTimes(1);
+  });
 });
