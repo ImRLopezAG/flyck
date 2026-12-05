@@ -4,6 +4,7 @@ import { Button } from "nitro-router/ui";
 import { Text } from "nitro-ui-renderer";
 import { auth } from "../auth";
 import { Screen } from "../components";
+import { errorText } from "../logic";
 
 // A signed-out deep link lands here with its target in `?redirect=`; after sign-in the router
 // continues there by itself.
@@ -19,7 +20,7 @@ export const Route = createFileRoute("/login")({
       setStatus("Opening the sign-in page…");
       auth.signIn().then(
         (state) => setStatus(state.status === "signedIn" ? undefined : "Sign-in was cancelled."),
-        (error: unknown) => setStatus(error instanceof Error ? error.message : "Sign-in failed."),
+        (error: unknown) => setStatus(errorText(error, "Sign-in failed.")),
       );
     };
     return (

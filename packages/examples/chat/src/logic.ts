@@ -23,3 +23,14 @@ export function foregroundFor(url: string | undefined, openChatId: string | unde
   const chat = chatIdFromUrl(url);
   return chat !== undefined && chat === openChatId ? "none" : "banner";
 }
+
+/**
+ * A short line for a status text or toast. A native error on Android carries the Java exception
+ * and its stack trace in its message, so only the first line shows, without the exception class.
+ */
+export function errorText(error: unknown, fallback: string): string {
+  if (!(error instanceof Error)) return fallback;
+  const firstLine = error.message.split("\n")[0]!.trim();
+  const text = firstLine.replace(/^(?:[a-z_$][\w$]*\.)+[A-Z][\w$]*(?:Exception|Error):\s*/, "");
+  return text === "" ? fallback : text;
+}
