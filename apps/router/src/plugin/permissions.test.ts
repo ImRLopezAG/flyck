@@ -65,7 +65,8 @@ describe("nitro-router/plugin/permissions options", () => {
   });
 
   test("with the telemetry and permissions transforms combined, the polyfills load first in each runtime and the entry", () => {
-    const entry = 'import "../polyfills"; // initialization\nimport { getRouter } from "virtual:nitro-router/router-entry";\n';
+    const entry =
+      'import "../polyfills"; // initialization\nimport { getRouter } from "virtual:nitro-router/router-entry";\n';
     const id = "/app/node_modules/nitro-router/dist/entry/index.js";
     const telemetry = telemetryPlugin("/nonexistent-app-root");
     (telemetry.buildStart as () => void).call({ addWatchFile() {} } as never);

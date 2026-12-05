@@ -1,5 +1,6 @@
 import { createAuth, secureStore } from "nitro-router/auth";
 import { createOidcAdapter } from "nitro-router/auth/oidc";
+import { changeAppLock } from "./appLock";
 import { API_URL, CLIENT_ID } from "./config";
 
 /** Whether the app lock is on: a setting kept in the secure store so a cold start sees it. */
@@ -12,21 +13,16 @@ export const lockSettingRead = secureStore.get(LOCK_KEY).then(
   () => {},
 );
 
-export async function setAppLock(enabled: boolean) {
-  const previous = appLock.enabled;
-  appLock.enabled = enabled;
-  try {
-    await secureStore.set(LOCK_KEY, enabled ? "1" : "0");
-    await auth.lock?.refresh();
-  } catch (error) {
-    // Turning the lock on fails without an enrolled biometric: keep the app as it was, unlocked
-    // and without the privacy shield, instead of half on.
-    appLock.enabled = previous;
-    await secureStore.set(LOCK_KEY, previous ? "1" : "0");
-    await auth.lock?.refresh().catch(() => undefined);
-    throw error;
-  }
-}
+/**
+ * Turns the app lock on or off. A device without an enrolled biometric cannot turn it on, and the
+ * setting then goes back to what it was; if that cannot be completed it throws an `AppLockRollbackError`.
+ */
+export const setAppLock = (enabled: boolean) =>
+  changeAppLock(enabled, {
+    state: appLock,
+    persist: (value) => secureStore.set(LOCK_KEY, value ? "1" : "0"),
+    refresh: async () => void (await auth.lock?.refresh()),
+  });
 
 /**
  * Sign-in through the development OIDC provider in `server/`. A production app points the same
