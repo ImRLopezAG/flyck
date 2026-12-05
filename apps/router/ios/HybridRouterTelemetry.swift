@@ -10,6 +10,8 @@ final class HybridRouterTelemetry: HybridRouterTelemetrySpec {
   private var draw: TelemetryDisplayMark?
   private static var drawn = false
 
+  func setConsent(consent: Bool) throws { try TelemetrySentry.setConsent(consent) }
+
   func captureEnvelope(envelope: String) throws { try TelemetrySentry.capture(envelope) }
   func addBreadcrumb(breadcrumb: String) throws { try TelemetrySentry.breadcrumb(breadcrumb) }
 

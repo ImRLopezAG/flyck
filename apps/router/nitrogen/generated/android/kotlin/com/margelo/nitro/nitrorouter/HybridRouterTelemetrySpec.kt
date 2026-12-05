@@ -33,6 +33,10 @@ abstract class HybridRouterTelemetrySpec: HybridObject() {
   // Methods
   @DoNotStrip
   @Keep
+  abstract fun setConsent(consent: Boolean): Unit
+
+  @DoNotStrip
+  @Keep
   abstract fun firstDraw(callback: Callback<(firstDraw: Double, processStart: Double) -> Unit>): Unit
 
   @DoNotStrip

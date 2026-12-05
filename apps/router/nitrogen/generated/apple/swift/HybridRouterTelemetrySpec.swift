@@ -16,6 +16,7 @@ public protocol HybridRouterTelemetrySpec_protocol: HybridRouterTelemetrySpec_ba
 
 
   // Methods
+  func setConsent(consent: Bool) throws -> Void
   func firstDraw(callback: any Callback<(/* firstDraw */ Double, /* processStart */ Double), Void>) throws -> Void
   func captureEnvelope(envelope: String) throws -> Void
   func addBreadcrumb(breadcrumb: String) throws -> Void

@@ -129,6 +129,15 @@ public final class HybridRouterTelemetrySpec_cxx {
 
   // Methods
 
+  public final func setConsent(consent: Bool) -> bridge.Result_void {
+    do {
+      try __implementation.setConsent(consent: consent)
+      return bridge.Result_void.withValue()
+    } catch {
+      return bridge.Result_void.withError(error.toCpp())
+    }
+  }
+
   public final func firstDraw(callback: UnsafeRawPointer) -> bridge.Result_void {
     do {
       try __implementation.firstDraw(callback: callback.load(as: margelo.nitro.nitrorouter.swift_bridge.Callback_void_double_double.self))

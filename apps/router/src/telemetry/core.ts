@@ -6,9 +6,14 @@ import { randomId } from "./traces";
 export type * from "./events";
 export type { TelemetryStorage } from "./queue";
 
-export function createTelemetry(options: TelemetryOptions, storage: TelemetryStorage) {
+export function createTelemetry(
+  options: TelemetryOptions,
+  storage: TelemetryStorage,
+  nativeConsent?: (value: boolean) => void,
+) {
   const persisted = storage.getString("consent");
   let consent = persisted === undefined ? options.consent === true : persisted === "true";
+  nativeConsent?.(consent);
   let online = true;
   let routeId: string | undefined;
   let traceId: string | undefined;
@@ -24,7 +29,14 @@ export function createTelemetry(options: TelemetryOptions, storage: TelemetrySto
     record,
     flush: () => queue.flush(),
     setConsent(value: boolean) {
-      storage.set("consent", String(value));
+      // A failed persistence/bridge operation must never leave JS delivery enabled on revocation.
+      if (!value) consent = false;
+      try {
+        storage.set("consent", String(value));
+      } finally {
+        if (!value) nativeConsent?.(false);
+      }
+      if (value) nativeConsent?.(true);
       consent = value;
       if (value) void queue.flush();
     },

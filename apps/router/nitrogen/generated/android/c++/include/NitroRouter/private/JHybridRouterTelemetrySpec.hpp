@@ -12,10 +12,10 @@
 #include <fbjni/fbjni.h>
 #include <stdexcept>
 #include <NitroRouter/private/JHybridRouterTelemetrySpecJavaPart.hpp>
-#include <NitroRouter/private/JCallback_void_double_double.hpp>
-#include <NitroModules/JNIConverter+Callback.hpp>
 #include <NitroModules/JNIConverter+Primitives.hpp>
 #include <NitroModules/JSIConverter+JNIPrimitives.hpp>
+#include <NitroRouter/private/JCallback_void_double_double.hpp>
+#include <NitroModules/JNIConverter+Callback.hpp>
 #include <NitroModules/JNIConverter+String.hpp>
 #include <NitroModules/JSIConverter+JString.hpp>
 #include <NitroRouter/private/JCallback_void_bool.hpp>
@@ -73,6 +73,7 @@ namespace margelo::nitro::nitrorouter {
 
   public:
     // Methods
+    void setConsent(jboolean consent);
     void firstDraw(const jni::local_ref<JCallback<margelo::nitro::nitrorouter::JCallback_void_double_double::JavaPart>>& callback);
     void captureEnvelope(const jni::local_ref<jni::JString>& envelope);
     void addBreadcrumb(const jni::local_ref<jni::JString>& breadcrumb);
