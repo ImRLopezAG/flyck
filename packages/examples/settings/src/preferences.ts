@@ -114,10 +114,11 @@ export async function savePreferences(patch: Partial<Omit<Preferences, "id">>) {
       ? preferences.insert(next)
       : preferences.update("preferences", (draft) => void Object.assign(draft, patch));
   await transaction.when("settled");
-  refresh();
-  if (patch.theme !== undefined) setColorScheme(next.theme);
-  if (patch.locale !== undefined) await setLocale(next.locale);
-  return next;
+  // Apply what the collection kept: a value that is no longer valid has fallen back to its default.
+  const saved = readPreferences();
+  if (patch.theme !== undefined) setColorScheme(saved.theme);
+  if (patch.locale !== undefined) await setLocale(saved.locale);
+  return saved;
 }
 
 /** The root's toast config: every toast shows at the saved position. */

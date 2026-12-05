@@ -44,6 +44,7 @@ describe("settings preferences", () => {
   });
 
   it("move every toast to the saved position", async () => {
+    withTheme(theme);
     await loadPreferences();
     expect(toastDefaults().position).toBe("top");
     await savePreferences({ toastPosition: "bottom" });
@@ -54,6 +55,7 @@ describe("settings preferences", () => {
   });
 
   it("fall back to the default for a stored value that is no longer valid", async () => {
+    withTheme(theme);
     await loadPreferences();
     await savePreferences({ theme: "sepia" as never });
     expect(readPreferences().theme).toBe("system");
