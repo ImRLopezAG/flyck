@@ -55,7 +55,10 @@ export interface DevtoolsCatalog {
 
 export type AppMessage =
   | { type: "snapshot"; snapshot: DevtoolsSnapshot }
-  | { type: "event"; windowId: string; event: TimelineEvent };
+  | { type: "event"; windowId: string; event: TimelineEvent }
+  // telemetry-adapters — begin
+  | { type: "telemetry"; windowId: string; event: import("../telemetry/events").TelemetryEvent };
+// telemetry-adapters — end
 
 export type ServerMessage =
   | AppMessage

@@ -58,6 +58,8 @@ namespace margelo::nitro::nitrorouter {
     // Properties
     // Methods
     void firstDraw(const Callback<void(double, double)>& callback);
+    void captureEnvelope(const swift::String& envelope);
+    void addBreadcrumb(const swift::String& breadcrumb);
     void observeConnectivity(const Callback<void(bool)>& callback);
     // Constructor
     static ::NitroRouter::HybridRouterTelemetrySpec_cxx constructor();

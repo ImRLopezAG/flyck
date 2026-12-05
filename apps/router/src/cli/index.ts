@@ -1,4 +1,7 @@
 #!/usr/bin/env node
+// telemetry-adapters — begin
+import { runSourcemaps } from "./sourcemaps";
+// telemetry-adapters — end
 import { relative } from "node:path";
 import { parseOptions } from "../plugin/options";
 import { doctorLinking } from "./linking";
@@ -20,6 +23,8 @@ Commands:
            URL schemes, associated domains and intent filters, static shortcuts, the splash, and
            notifications from the nitro-router/plugin/notifications entry.
            Commit the result.
+  sourcemaps upload --release NAME [--dist BUILD] [--bundle FILE] [--dsym PATH] [--symbols PATH]
+           Uploads composed Hermes maps and native debug symbols with sentry-cli.
   doctor   Reports where the native files differ from app.json's nitro-router/plugin options.
   splash   Writes only the native launch layer from app.json's splash option.
   links    export writes the apple-app-site-association and assetlinks.json files from the route
@@ -42,6 +47,9 @@ function pluginOptions(root: string) {
 function main(argv: readonly string[]) {
   const [command] = argv;
   const root = process.cwd();
+  // telemetry-adapters — begin
+  if (command === "sourcemaps") return runSourcemaps(argv.slice(1));
+  // telemetry-adapters — end
   if (command === "splash") {
     report(command, root, applySplash(planSplash(root, readSplashOptions(root))));
     return 0;

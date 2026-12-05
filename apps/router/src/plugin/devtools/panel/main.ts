@@ -13,6 +13,26 @@ const windows = new Map<string, DevtoolsSnapshot>();
 let catalog: DevtoolsCatalog = {};
 const timeline: (TimelineEvent & { windowId: string })[] = [];
 const MAX_TIMELINE = 200;
+// telemetry-adapters — begin
+const telemetryEvents: (import("../../../telemetry/events").TelemetryEvent & { windowId: string })[] = [];
+function renderTelemetry(el: HTMLElement) {
+  const table = element("table", undefined, "font:12px ui-monospace,monospace;border-collapse:collapse");
+  table.append(rowOf(["Time", "Relay window", "Type", "Name", "Route", "Spans"], true));
+  for (const event of telemetryEvents) {
+    table.append(
+      rowOf([
+        new Date(event.timestamp).toLocaleTimeString(),
+        event.windowId,
+        event.type,
+        event.name,
+        event.routeId ?? "",
+        (event.spans ?? []).map((span) => `${span.name}: ${span.endTime - span.startTime}ms`).join("; "),
+      ]),
+    );
+  }
+  el.replaceChildren(element("div", "Live consented process telemetry (last 200 records)."), table);
+}
+// telemetry-adapters — end
 let status = "Connecting to the bus…";
 let socket: WebSocket | undefined;
 let overlayShown = false;
@@ -264,6 +284,14 @@ function connect() {
     if (message.type === "snapshot") windows.set(message.snapshot.windowId, message.snapshot);
     else if (message.type === "closed") windows.delete(message.windowId);
     else if (message.type === "catalog") catalog = message.catalog;
+    // telemetry-adapters — begin
+    else if (message.type === "telemetry") {
+      // Every window relays the same process stream; retain each event once.
+      if (telemetryEvents.some((event) => event.id === message.event.id)) return;
+      telemetryEvents.push({ ...message.event, windowId: message.windowId });
+      if (telemetryEvents.length > MAX_TIMELINE) telemetryEvents.shift();
+    }
+    // telemetry-adapters — end
     else if (message.type === "event") {
       timeline.push({ ...message.event, windowId: message.windowId });
       if (timeline.length > MAX_TIMELINE) timeline.shift();
@@ -296,6 +324,9 @@ new TanStackDevtoolsCore({
     panel("Routes", renderRoutes),
     panel("Matches", renderMatches),
     panel("Timeline", renderTimeline),
+    // telemetry-adapters — begin
+    panel("Telemetry", renderTelemetry),
+    // telemetry-adapters — end
     panel("Linking", renderLinking),
     // auth — begin
     panel("Session", renderSession),

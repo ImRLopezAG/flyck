@@ -1,0 +1,203 @@
+diff --git a/js/lib/typescript/commonjs/NitroModulesProxy.d.ts b/js/lib/typescript/commonjs/NitroModulesProxy.d.ts
+index 37bc00770421213c856fade99af9b1174cc7826e..a6109857bd938b7c6853db93b5cbf11d19b91a03 100644
+--- a/js/lib/typescript/commonjs/NitroModulesProxy.d.ts
++++ b/js/lib/typescript/commonjs/NitroModulesProxy.d.ts
+@@ -89,6 +89,8 @@ declare class NitroModulesProxy extends HybridObject {
+      * Gets a total number of currently allocated {@linkcode HybridObject}s.
+      * @internal
+      */
++    addGlobalErrorObserver(callback: (source: string, message: string) => void): number;
++    removeGlobalErrorObserver(token: number): void;
+     debug_getTotalAllocatedHybridObjects(): number;
+ }
+ /**
+diff --git a/js/lib/typescript/module/NitroModulesProxy.d.ts b/js/lib/typescript/module/NitroModulesProxy.d.ts
+index 37bc00770421213c856fade99af9b1174cc7826e..a6109857bd938b7c6853db93b5cbf11d19b91a03 100644
+--- a/js/lib/typescript/module/NitroModulesProxy.d.ts
++++ b/js/lib/typescript/module/NitroModulesProxy.d.ts
+@@ -89,6 +89,8 @@ declare class NitroModulesProxy extends HybridObject {
+      * Gets a total number of currently allocated {@linkcode HybridObject}s.
+      * @internal
+      */
++    addGlobalErrorObserver(callback: (source: string, message: string) => void): number;
++    removeGlobalErrorObserver(token: number): void;
+     debug_getTotalAllocatedHybridObjects(): number;
+ }
+ /**
+diff --git a/js/src/NitroModulesProxy.ts b/js/src/NitroModulesProxy.ts
+index d12ac793ed140d6aee7e224c3b71dc40486acbb2..5ba4bfa9dee971363ff1052f223ebd360745f33d 100644
+--- a/js/src/NitroModulesProxy.ts
++++ b/js/src/NitroModulesProxy.ts
+@@ -96,6 +96,9 @@ declare class NitroModulesProxy extends HybridObject {
+    * Gets a total number of currently allocated {@linkcode HybridObject}s.
+    * @internal
+    */
++  addGlobalErrorObserver(callback: (source: string, message: string) => void): number
++  removeGlobalErrorObserver(token: number): void
++
+   debug_getTotalAllocatedHybridObjects(): number
+ }
+ 
+diff --git a/native/cpp/include/NitroModules/GlobalErrorHandler.hpp b/native/cpp/include/NitroModules/GlobalErrorHandler.hpp
+index 4e60ebe90f57ab2a5b59ba7c0d45b2d47b76de87..c0169e3bb401182f74ce0ecb35a053353063b1e6 100644
+--- a/native/cpp/include/NitroModules/GlobalErrorHandler.hpp
++++ b/native/cpp/include/NitroModules/GlobalErrorHandler.hpp
+@@ -9,6 +9,9 @@
+ 
+ #include <NitroModules/NitroDefines.hpp>
+ #include <exception>
++#include <functional>
++#include <string>
++#include <cstdint>
+ 
+ namespace margelo::nitro {
+ 
+@@ -58,6 +61,10 @@ public:
+    *
+    * This never throws, so it is safe to call from `catch` blocks and destructors.
+    */
++  using Observer = std::function<void(ErrorSource, const std::string&)>;
++  /** Observes reports without replacing logging. Remove before the observing runtime is destroyed. */
++  static uint64_t addObserver(Observer observer);
++  static void removeObserver(uint64_t token);
+   static void reportError(ErrorSource source, std::exception_ptr error) noexcept;
+ 
+ private:
+diff --git a/native/cpp/include/NitroModules/detail/HybridNitroModulesProxy.hpp b/native/cpp/include/NitroModules/detail/HybridNitroModulesProxy.hpp
+index 68ade6652ce1e8dec52826a33b2ba25f352532c9..912ada89abafd6db89dfbdc7640f552945a153ec 100644
+--- a/native/cpp/include/NitroModules/detail/HybridNitroModulesProxy.hpp
++++ b/native/cpp/include/NitroModules/detail/HybridNitroModulesProxy.hpp
+@@ -7,10 +7,13 @@
+ 
+ #pragma once
+ 
++#include <vector>
++
+ #include <NitroModules/BoxedHybridObject.hpp>
+ #include <NitroModules/HybridClass.hpp>
+ #include <NitroModules/HybridObject.hpp>
+ #include <memory>
++#include <NitroModules/Callback.hpp>
+ #include <string>
+ 
+ namespace margelo::nitro::detail {
+@@ -26,6 +29,12 @@ namespace margelo::nitro::detail {
+ class HybridNitroModulesProxy final : public HybridObject {
+ public:
+   HybridNitroModulesProxy() = default;
++  ~HybridNitroModulesProxy();
++  double addGlobalErrorObserver(const Callback<void(std::string, std::string)>& callback);
++  void removeGlobalErrorObserver(double token);
++private:
++  std::vector<uint64_t> _errorObservers;
++public:
+ 
+ public:
+   struct Class {
+diff --git a/native/cpp/src/GlobalErrorHandler.cpp b/native/cpp/src/GlobalErrorHandler.cpp
+index f3f4d4da0109e3b1f9a5cfdb39022d0133cfe328..4517c7617a826e583a3f63268d4a6483663668c4 100644
+--- a/native/cpp/src/GlobalErrorHandler.cpp
++++ b/native/cpp/src/GlobalErrorHandler.cpp
+@@ -10,6 +10,9 @@
+ #include <NitroModules/NitroLogger.hpp>
+ #include <NitroModules/NitroTypeInfo.hpp>
+ #include <string>
++#include <mutex>
++#include <unordered_map>
++#include <vector>
+ 
+ namespace margelo::nitro {
+ 
+@@ -32,6 +35,8 @@ static const char* getSourceDescription(ErrorSource source) {
+   return "Unknown source";
+ }
+ 
++#endif
++
+ static std::string getErrorMessage(const std::exception_ptr& error) {
+   if (error == nullptr) [[unlikely]] {
+     return "null exception_ptr";
+@@ -45,9 +50,37 @@ static std::string getErrorMessage(const std::exception_ptr& error) {
+     return "Unknown " + TypeInfo::getCurrentExceptionName() + " error.";
+   }
+ }
+-#endif
++namespace {
++std::mutex observerMutex;
++std::unordered_map<uint64_t, GlobalErrorHandler::Observer> observers;
++uint64_t nextObserver = 0;
++}
++uint64_t GlobalErrorHandler::addObserver(Observer observer) {
++  std::lock_guard lock(observerMutex);
++  const auto token = ++nextObserver;
++  observers.emplace(token, std::move(observer));
++  return token;
++}
++void GlobalErrorHandler::removeObserver(uint64_t token) {
++  std::lock_guard lock(observerMutex);
++  observers.erase(token);
++}
+ 
+ void GlobalErrorHandler::reportError([[maybe_unused]] ErrorSource source, [[maybe_unused]] std::exception_ptr error) noexcept {
++  // Snapshot outside callbacks: observers may remove themselves, and never replace reporting.
++  try {
++    std::vector<Observer> snapshot;
++    {
++      std::lock_guard lock(observerMutex);
++      for (const auto& [token, observer] : observers) snapshot.push_back(observer);
++    }
++    if (!snapshot.empty()) {
++      const auto message = getErrorMessage(error);
++      for (const auto& observer : snapshot) {
++        try { observer(source, message); } catch (...) { /* Reporting must never throw. */ }
++      }
++    }
++  } catch (...) { /* Allocation failure must not prevent existing reporting. */ }
+ #ifdef NITRO_DEBUG
+   try {
+     std::string message = getErrorMessage(error);
+diff --git a/native/cpp/src/HybridNitroModulesProxy.cpp b/native/cpp/src/HybridNitroModulesProxy.cpp
+index 7e88bde1982d9cc4207297a82f463afc96a79e05..f9e0a985fb1e4dfd871152881318b070196072f2 100644
+--- a/native/cpp/src/HybridNitroModulesProxy.cpp
++++ b/native/cpp/src/HybridNitroModulesProxy.cpp
+@@ -6,6 +6,7 @@
+ //
+ 
+ #include <NitroModules/HybridClassRegistry.hpp>
++#include <algorithm>
+ #include <NitroModules/JSIConverter.hpp>
+ #include <NitroModules/NitroDefines.hpp>
+ #include <NitroModules/detail/HybridNitroModulesProxy.hpp>
+@@ -15,6 +16,8 @@ namespace margelo::nitro::detail {
+ const std::shared_ptr<const HybridClass>& HybridNitroModulesProxy::Class::get() {
+   static const auto hybridClass = HybridClass::create<Class>([](HybridClass& clazz) {
+     clazz.registerRawHybridMethod("getHybridClass", 1, &HybridNitroModulesProxy::getHybridClassRaw);
++    clazz.registerHybridMethod("addGlobalErrorObserver", &HybridNitroModulesProxy::addGlobalErrorObserver);
++    clazz.registerHybridMethod("removeGlobalErrorObserver", &HybridNitroModulesProxy::removeGlobalErrorObserver);
+     clazz.registerHybridMethod("hasHybridClass", &HybridNitroModulesProxy::hasHybridClass);
+     clazz.registerRawHybridMethod("isHybridObject", 1, &HybridNitroModulesProxy::isHybridObject);
+     clazz.registerHybridMethod("getAllHybridClassNames", &HybridNitroModulesProxy::getAllHybridClassNames);
+@@ -33,6 +36,23 @@ const std::shared_ptr<const HybridClass>& HybridNitroModulesProxy::Class::get()
+   return hybridClass;
+ }
+ 
++HybridNitroModulesProxy::~HybridNitroModulesProxy() {
++  for (auto token : _errorObservers) GlobalErrorHandler::removeObserver(token);
++}
++double HybridNitroModulesProxy::addGlobalErrorObserver(const Callback<void(std::string, std::string)>& callback) {
++  auto token = GlobalErrorHandler::addObserver([callback](ErrorSource source, const std::string& message) {
++    callback.callAndForget(std::to_string(static_cast<int>(source)), message);
++  });
++  _errorObservers.push_back(token);
++  return static_cast<double>(token);
++}
++void HybridNitroModulesProxy::removeGlobalErrorObserver(double token) {
++  auto it = std::find(_errorObservers.begin(), _errorObservers.end(), static_cast<uint64_t>(token));
++  if (it == _errorObservers.end()) return;
++  GlobalErrorHandler::removeObserver(*it);
++  _errorObservers.erase(it);
++}
++
+ // Hybrid Class Registry
+ jsi::Value HybridNitroModulesProxy::getHybridClassRaw(jsi::Runtime& runtime, const jsi::Value&, const jsi::Value* args, size_t count) {
+   if (count != 1 || !args[0].isString()) {

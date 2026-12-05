@@ -1,6 +1,8 @@
 // Must stay the first import: the plugin loads this module ahead of nitro-router/entry, and its
 // imports reach router-core, whose serializer reads well-known symbols that Hermes lacks.
 import "../polyfills";
+import { NitroModules } from "nitro-core";
+import { observeNativeErrors } from "./nativeErrors";
 import { observeGlobalErrors } from "./global";
 import { MMKV } from "nitro-mmkv";
 import { installInstrumentation, installStartupObserver } from "../router/instrumentation";
@@ -42,6 +44,7 @@ installInstrumentation((router, slot) => {
   if (client === undefined) {
     client = createTelemetry(config, new MMKV({ id: "nitro-router.telemetry" }));
     observeGlobalErrors((error, source) => client?.captureError(error, { source }));
+    observeNativeErrors((error, source) => client?.captureError(error, { source }), NitroModules);
     native = createTelemetryNative((online) => client?.setOnline(online));
     // auth — begin
     if (identity !== undefined) client.identify(identity);

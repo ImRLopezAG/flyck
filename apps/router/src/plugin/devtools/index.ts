@@ -140,7 +140,9 @@ function startServer(bun: BunRuntime, port: number): BusServer {
           return;
         }
         // Timeline events pass through for windows this connection already published.
-        if (parsed.type === "event") {
+        // telemetry-adapters — begin
+        if (parsed.type === "event" || parsed.type === "telemetry") {
+          // telemetry-adapters — end
           if (typeof parsed.windowId === "string" && socket.data.windowIds?.has(parsed.windowId) === true)
             broadcast(message);
           return;

@@ -137,6 +137,14 @@
     "./plugin/stylex": {
       "types": "./dist/plugin/stylex.d.ts",
       "import": "./dist/plugin/stylex.js"
+    },
+    "./telemetry/sentry": {
+      "types": "./dist/telemetry/sentry/index.d.ts",
+      "import": "./dist/telemetry/sentry/index.js"
+    },
+    "./telemetry/posthog": {
+      "types": "./dist/telemetry/posthog/index.d.ts",
+      "import": "./dist/telemetry/posthog/index.js"
     }
   },
   "scripts": {
@@ -147,8 +155,10 @@
   },
   "dependencies": {
     "@formatjs/icu-messageformat-parser": "3.5.21",
+    "@jridgewell/remapping": "2.3.5",
     "@nitro-router/style": "workspace:*",
     "@noble/hashes": "2.4.0",
+    "@sentry/core": "11.23.0",
     "@standard-schema/spec": "1.1.0",
     "@tanstack/db": "1.0.0-rc.1.7",
     "@tanstack/db-sqlite-persistence-core": "1.0.0-rc.1.7",

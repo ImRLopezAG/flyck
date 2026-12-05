@@ -6,5 +6,7 @@ export declare class RouterTelemetry extends HybridObject {
   public constructor();
   /** Unix milliseconds, from the OS process start through the next committed display frame. */
   firstDraw(callback: (firstDraw: number, processStart: number) => void): void;
+  captureEnvelope(envelope: string): void;
+  addBreadcrumb(breadcrumb: string): void;
   observeConnectivity(callback: (online: boolean) => void): void;
 }

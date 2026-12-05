@@ -10,6 +10,9 @@ final class HybridRouterTelemetry: HybridRouterTelemetrySpec {
   private var draw: TelemetryDisplayMark?
   private static var drawn = false
 
+  func captureEnvelope(envelope: String) throws { try TelemetrySentry.capture(envelope) }
+  func addBreadcrumb(breadcrumb: String) throws { try TelemetrySentry.breadcrumb(breadcrumb) }
+
   func firstDraw(callback: any Callback<(Double, Double), Void>) throws {
     guard !Self.drawn else { return }
     Self.drawn = true

@@ -1,3 +1,5 @@
+import { publishTelemetry } from "../devtools/telemetry";
+declare const __DEV__: boolean;
 import type { NavigationBreadcrumb, TelemetryEvent, TelemetryOptions, TelemetryProperties } from "./events";
 import { TelemetryQueue, type TelemetryStorage } from "./queue";
 import { randomId } from "./traces";
@@ -13,8 +15,11 @@ export function createTelemetry(options: TelemetryOptions, storage: TelemetrySto
   let userId: string | undefined;
   const queue = new TelemetryQueue(storage, options.adapters, () => consent && online);
   const breadcrumbs: NavigationBreadcrumb[] = [];
-  const record = (event: Omit<TelemetryEvent, "id" | "timestamp">) =>
-    queue.push({ id: randomId(16), timestamp: Date.now(), userId, ...event, routeId: event.routeId ?? routeId });
+  const record = (event: Omit<TelemetryEvent, "id" | "timestamp">) => {
+    const complete = { id: randomId(16), timestamp: Date.now(), userId, ...event, routeId: event.routeId ?? routeId };
+    queue.push(complete);
+    if (typeof __DEV__ !== "undefined" && __DEV__ && consent) publishTelemetry(complete);
+  };
   return {
     record,
     flush: () => queue.flush(),

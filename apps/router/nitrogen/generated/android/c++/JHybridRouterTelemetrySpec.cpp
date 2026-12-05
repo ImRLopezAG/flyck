@@ -10,6 +10,8 @@
 #include <NitroModules/JNIConverter+Callback.hpp>
 #include <NitroModules/JNIConverter+Primitives.hpp>
 #include <NitroModules/JSIConverter+JNIPrimitives.hpp>
+#include <NitroModules/JNIConverter+String.hpp>
+#include <NitroModules/JSIConverter+JString.hpp>
 #include <NitroRouter/private/JCallback_void_bool.hpp>
 #include <memory>
 #include <NitroModules/JNIConverter+HybridObject.hpp>
@@ -27,6 +29,8 @@ namespace margelo::nitro::nitrorouter {
   const std::shared_ptr<const HybridClass>& JHybridRouterTelemetrySpec::Class::get() {
     static const auto hybridClass = HybridClass::create<Class>([](HybridClass& clazz) {
       clazz.registerHybridMethod("firstDraw", &JHybridRouterTelemetrySpec::firstDraw);
+      clazz.registerHybridMethod("captureEnvelope", &JHybridRouterTelemetrySpec::captureEnvelope);
+      clazz.registerHybridMethod("addBreadcrumb", &JHybridRouterTelemetrySpec::addBreadcrumb);
       clazz.registerHybridMethod("observeConnectivity", &JHybridRouterTelemetrySpec::observeConnectivity);
       clazz.registerHybridConstructor(&JHybridRouterTelemetrySpec::constructor);
     });
@@ -73,6 +77,14 @@ namespace margelo::nitro::nitrorouter {
   void JHybridRouterTelemetrySpec::firstDraw(const jni::local_ref<JCallback<margelo::nitro::nitrorouter::JCallback_void_double_double::JavaPart>>& callback) {
     static const auto __method = CxxPart::getClass()->getNonvirtualMethod<void(jni::alias_ref<JCallback<margelo::nitro::nitrorouter::JCallback_void_double_double::JavaPart>> /* callback */)>("firstDraw");
     __method(_javaPart, CxxPart::getClass(), callback);
+  }
+  void JHybridRouterTelemetrySpec::captureEnvelope(const jni::local_ref<jni::JString>& envelope) {
+    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<void(jni::alias_ref<jni::JString> /* envelope */)>("captureEnvelope");
+    __method(_javaPart, CxxPart::getClass(), envelope);
+  }
+  void JHybridRouterTelemetrySpec::addBreadcrumb(const jni::local_ref<jni::JString>& breadcrumb) {
+    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<void(jni::alias_ref<jni::JString> /* breadcrumb */)>("addBreadcrumb");
+    __method(_javaPart, CxxPart::getClass(), breadcrumb);
   }
   void JHybridRouterTelemetrySpec::observeConnectivity(const jni::local_ref<JCallback<margelo::nitro::nitrorouter::JCallback_void_bool::JavaPart>>& callback) {
     static const auto __method = CxxPart::getClass()->getNonvirtualMethod<void(jni::alias_ref<JCallback<margelo::nitro::nitrorouter::JCallback_void_bool::JavaPart>> /* callback */)>("observeConnectivity");

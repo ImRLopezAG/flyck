@@ -31,6 +31,9 @@ open class NitroRouterActivity : NitroActivity() {
   }
 
   override fun onCreate(savedInstanceState: Bundle?) {
+    // telemetry-adapters — begin
+    TelemetrySentry.start(this)
+    // telemetry-adapters — end
     HeadlessJs.prepare(this)
     // Recorded before the app starts, so the window's router follows this activity's state.
     AppLifecycleStore.connect(windowId)

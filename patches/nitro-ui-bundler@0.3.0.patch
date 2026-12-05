@@ -167,10 +167,10 @@ index 0000000000000000000000000000000000000000..0312d8ae6344d6c1f95bf8d96537d24f
 +  }))
 +}
 diff --git a/src/release.ts b/src/release.ts
-index 84977aa59d785ffe8e078da681419a5e4f279d1a..a0442974a06aef4029bff0ba8ddb15d5c8283e91 100644
+index 84977aa59d785ffe8e078da681419a5e4f279d1a..1c9135f4e371f7a64ede1f1f076384bfbed1b89e 100644
 --- a/src/release.ts
 +++ b/src/release.ts
-@@ -4,19 +4,20 @@ import { basename, dirname, join } from 'node:path'
+@@ -4,24 +4,25 @@ import { basename, dirname, join } from 'node:path'
  import { spawn } from 'bun'
  import { bundle, type BundleOptions } from './bundle'
  import type { BundlePlatform } from './inlinePlatform'
@@ -194,4 +194,30 @@ index 84977aa59d785ffe8e078da681419a5e4f279d1a..a0442974a06aef4029bff0ba8ddb15d5
 +  return buildRelease(entry, file, { ...assets, mode: 'production', platform: platform, reactCompiler: reactCompiler, appPlugins: appPlugins }, frameworkSource)
  }
  
- async function compile(compiler: string, flags: string[], directory: string) {
+-async function compile(compiler: string, flags: string[], directory: string) {
++async function compile(compiler: string, flags: string[], directory: string, sourceMaps = false) {
+   if (!existsSync(compiler)) throw new Error(`${compiler} does not exist. Reinstall nitro-hermes to restore the matching compiler`)
+-  const process = spawn([compiler, ...compilerFlags, ...flags], { cwd: directory, stdout: 'inherit', stderr: 'inherit' })
++  const process = spawn([compiler, ...compilerFlags.filter(flag => !sourceMaps || flag !== '-g0'), ...(sourceMaps ? ['-g', '-output-source-map'] : []), ...flags], { cwd: directory, stdout: 'inherit', stderr: 'inherit' })
+   const status = await process.exited
+   if (status !== 0) {
+     const name = basename(compiler)
+@@ -58,7 +59,17 @@ __attribute__((constructor)) static void registerNitroUIFramework(void) {
+       }
+     }
+ 
+-    await compile(hermescPath, ['-emit-binary', '-out', 'main.hbc', 'main.js'], directory)
++    const sourceMaps = existsSync(source + '.map')
++    await compile(hermescPath, ['-emit-binary', '-out', 'main.hbc', 'main.js'], directory, sourceMaps)
++    if (sourceMaps) {
++      // Keep both mapping stages. The uploader composes bytecode -> bundled JS -> source.
++      await copyFile(bytecode + '.map', file + '.hbc.map')
++      await copyFile(source + '.map', file + '.js.map')
++      await copyFile(source, file + '.js')
++    } else {
++      // A previous opt-in build must not leave maps that describe different bytecode.
++      for (const suffix of ['.hbc.map', '.js.map', '.js']) await rm(file + suffix, { force: true })
++    }
+     if (frameworkSource !== undefined) await publishFrameworkSource(unit, frameworkSource)
+     await rename(bytecode, file)
+   } finally {
