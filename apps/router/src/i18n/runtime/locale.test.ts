@@ -113,8 +113,10 @@ describe("locale", () => {
     expect(t("Discard")).toBe("Descartar");
 
     resetCatalogs();
-    const own = config();
-    own.loaders.es = async () => ({ [messageId({ message: "Discard" })]: "Desechar" });
+    const own: I18nRuntimeConfig = {
+      ...config(),
+      loaders: { ...config().loaders, es: async () => ({ [messageId({ message: "Discard" })]: "Desechar" }) },
+    };
     registerI18n(own, fakeHost(["es"]).host);
     await i18nReady();
     expect(getTranslator()("Discard")).toBe("Desechar");
