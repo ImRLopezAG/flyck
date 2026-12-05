@@ -44,6 +44,49 @@ export function readNavigator(file: string, code = readFileSync(file, "utf8")): 
   return undefined;
 }
 
+/**
+ * Reads a route file's `accessory` option, the slot a tabs layout shows above its tab bar. It
+ * must be a string literal, because generation checks it against the layout's slots.
+ */
+export function readAccessory(file: string, code = readFileSync(file, "utf8")): string | undefined {
+  if (!code.includes("accessory")) return undefined;
+  const program = parseAst(code, { lang: file.endsWith("x") ? "tsx" : "ts" }, file);
+  for (const property of properties(program.body)) {
+    const key = property.key as Node & { name?: string; value?: unknown };
+    if (key.name !== "accessory" && key.value !== "accessory") continue;
+    const value = property.value as Node & { value?: unknown };
+    if (value.type === "Literal" && typeof value.value === "string") return value.value;
+    throw new Error(`${file}: "accessory" must be a string literal naming one of the layout's slots.`);
+  }
+  return undefined;
+}
+
+/**
+ * Fails generation for an `accessory` that is not on a tabs layout, or that names a slot the
+ * layout does not have.
+ */
+export function checkAccessories(
+  routesByFile: Map<string, { routeId: string }>,
+  navigators: NavigatorMap,
+  slots: readonly { layoutId: string; name: string }[],
+) {
+  for (const [file, { routeId }] of routesByFile) {
+    const accessory = readAccessory(file);
+    if (accessory === undefined) continue;
+    if (navigators.get(routeId) !== "tabs") {
+      throw new Error(`${file}: "accessory" needs navigator: "tabs"; only a tab bar has an accessory.`);
+    }
+    const layoutId = routeId === "/__root" ? "__root__" : routeId;
+    const own = slots.filter((slot) => slot.layoutId === layoutId).map((slot) => slot.name);
+    if (!own.includes(accessory)) {
+      const known = own.length === 0 ? "it has no slots" : `its slots are ${own.map((name) => `"${name}"`).join(", ")}`;
+      throw new Error(
+        `${file}: accessory "${accessory}" is not a slot of this layout; ${known}. Add an @${accessory} folder next to the layout file.`,
+      );
+    }
+  }
+}
+
 /** The nearest route id above `routeId` among `ids`. */
 function parentOf(routeId: string, ids: ReadonlySet<string>) {
   let current = routeId;

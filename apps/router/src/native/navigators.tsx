@@ -1,8 +1,8 @@
 import type { AnyRoute, AnyRouteMatch } from "@tanstack/router-core";
 import { createBottomTabNavigator } from "nitro-ui-navigation";
-import { useMemo, useState, type ReactNode } from "react";
+import { useContext, useMemo, useState, type ReactNode } from "react";
 import type { ScreenOptions } from "../router/augment";
-import type { RenderNavigator } from "../router/context";
+import { SlotOutletContext, type RenderNavigator } from "../router/context";
 import type { AnyNitroRouter } from "../router/createRouter";
 import { useRouter } from "../router/hooks";
 import { OutletStack, SyncedContainer, useOutlets } from "./OutletStack";
@@ -25,6 +25,13 @@ function TabsNavigator({ layoutId, tabs, depth }: { layoutId: string; tabs: read
   const [initial] = useState(() => (tabs.includes(snapshot.focused) ? snapshot.focused : tabs[0]));
   const routes = router.routesById as Record<string, AnyRoute>;
   const theme = useOptionalTheme();
+  const renderSlot = useContext(SlotOutletContext);
+  const accessoryName = (routes[layoutId]?.options as { accessory?: string } | undefined)?.accessory;
+  // The accessory slot renders once and stays mounted while the tabs switch.
+  const accessory = useMemo(
+    () => (accessoryName === undefined || renderSlot === null ? undefined : renderSlot(accessoryName)),
+    [accessoryName, renderSlot],
+  );
   // i18n — begin
   // A locale switch re-renders the navigator, so the tab titles re-run in the new locale.
   const t = useT();
@@ -48,7 +55,7 @@ function TabsNavigator({ layoutId, tabs, depth }: { layoutId: string; tabs: read
     [router, tabs, depth],
   );
   return (
-    <Tabs.Navigator initialRouteName={initial} screenOptions={layoutOptions as never}>
+    <Tabs.Navigator initialRouteName={initial} screenOptions={layoutOptions as never} accessory={accessory}>
       {screens.map(({ tab, component }) => (
         <Tabs.Screen key={tab} name={tab} component={component} options={tabOptions(tab) as never} />
       ))}

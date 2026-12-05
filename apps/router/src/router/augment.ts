@@ -170,6 +170,9 @@ type UnionToIntersection<U> = (U extends unknown ? (value: U) => void : never) e
 export type SlotPaths =
   UnionToIntersection<RouteSlots[keyof RouteSlots]> extends infer T ? { [K in keyof T]: T[K] } : never;
 
+/** The names of a layout's own slots. */
+export type LayoutSlotName<TId> = TId extends keyof RouteSlots ? keyof RouteSlots[TId] & string : never;
+
 /** A layout's slots, as `Route.useSlots()` returns them. */
 export type SlotElements<TId> = TId extends keyof RouteSlots ? { [K in keyof RouteSlots[TId]]: ReactNode } : {};
 
@@ -335,6 +338,13 @@ declare module "@tanstack/router-core" {
     // followups — end
     /** Defaults for every child screen of this layout, typed for its own navigator: an object, or a function of the theme. */
     screenOptions?: LayoutScreenOptions<OwnNavigator<TId>>;
+    /**
+     * A tabs layout's slot shown above its tab bar on every tab, such as a mini player:
+     * `UITabBarController.bottomAccessory` on iOS 26 and later, a bar above the tab bar on earlier
+     * iOS, and a bar above the bottom navigation on Android. The slot keeps its own routes and stack,
+     * and hides with the tab bar when a screen sets `tabBarHidden`.
+     */
+    accessory?: OwnNavigator<TId> extends "tabs" ? LayoutSlotName<TId> : never;
   }
 
   export interface RootRouteOptionsExtensions {
