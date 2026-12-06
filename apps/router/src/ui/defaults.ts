@@ -8,7 +8,12 @@ import { TAP_TARGET_MINIMUM } from "../a11y/audit";
 export const UI_DEFAULTS = {
   // The platform's smallest tap target, the size the accessibility audit asks of every control:
   // 44 points on iOS, 48dp on Android, where Material's 40dp button sits inside it.
-  Button: nativeStyleOf({ "min-height": `${TAP_TARGET_MINIMUM}px`, "min-width": `${TAP_TARGET_MINIMUM}px` }),
+  // A button keeps its title's width rather than wrapping it a letter at a time at large text sizes.
+  Button: nativeStyleOf({
+    "min-height": `${TAP_TARGET_MINIMUM}px`,
+    "min-width": `${TAP_TARGET_MINIMUM}px`,
+    "flex-shrink": "0",
+  }),
 } satisfies Record<string, NativeStyle>;
 
 /** A component's `layout` and `style` props with its defaults under them. */

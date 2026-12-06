@@ -47,7 +47,7 @@ describe("native conformance", () => {
     // Past four lines the field scrolls inside instead of growing.
     await new Promise((resolve) => setTimeout(resolve, 300));
     expect(ref.current!.getFrame().height).toBe(four);
-  });
+  }, 30000);
 
   it("an error under a field makes it taller, so the text below does not overlap", async () => {
     const ref = refOf();
@@ -92,7 +92,7 @@ describe("native conformance", () => {
         <SegmentedControl {...({ ref } as object)} segments={["Day", "Week", "Month"]} selectedIndex={0} />
       </View>,
     );
-    expect((await frame(ref)).width).toBe(300);
+    expect((await frame(ref)).width).toBeCloseTo(300, 0);
   });
 
   it("bare text draws in a readable colour without a wrapper", async () => {

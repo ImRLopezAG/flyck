@@ -133,7 +133,7 @@ final class HybridControlDatePicker: HybridControlDatePickerSpec {
 
   let layoutNode = LayoutNode()
   private let hosted: HostedContent
-  private let picker = UIDatePicker()
+  private let picker = CompactDatePicker()
   var view: HostedContainerView { hosted.container }
   var parentReference: (any HybridViewSpec)?
   var gestureRecognizers: [any HybridGestureRecognizerSpec] = []
@@ -178,6 +178,17 @@ final class HybridControlDatePicker: HybridControlDatePickerSpec {
     picker.isEnabled = !disabled
     picker.tintColor = themeTint(tintColor)
     hosted.invalidate()
+  }
+}
+
+/// A UIDatePicker sized to its content: a compact picker otherwise reports the whole width it is
+/// offered, which pushes a row's title out.
+final class CompactDatePicker: UIDatePicker {
+  override func sizeThatFits(_ size: CGSize) -> CGSize {
+    guard preferredDatePickerStyle == .compact else { return super.sizeThatFits(size) }
+    let natural = systemLayoutSizeFitting(UIView.layoutFittingCompressedSize)
+    guard natural.width > 0 else { return super.sizeThatFits(size) }
+    return CGSize(width: min(natural.width, size.width), height: max(natural.height, 34))
   }
 }
 

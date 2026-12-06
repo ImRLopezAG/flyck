@@ -240,7 +240,7 @@ describe("router native sources", () => {
   it("build every Android control from the app's palette, not stock Material 3", () => {
     const theme = read(join(kotlinDir, "ui/ControlTheme.kt"));
     expect(theme).toContain("DynamicColors.wrapContextIfAvailable(material)");
-    expect(theme).toContain("setContentBasedSource(seed)");
+    expect(theme).toContain("SchemeContent(");
     for (const file of [
       "HybridControls.kt",
       "HybridSharedControls.kt",

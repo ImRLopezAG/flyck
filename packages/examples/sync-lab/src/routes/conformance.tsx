@@ -66,26 +66,6 @@ export const Route = createFileRoute("/conformance")({
             <Form
               layout={{ paddingTop: Platform.OS === "ios" ? 16 : insets.top + 16, paddingBottom: insets.bottom + 24 }}
             >
-              <Section header="Buttons" footer="Enabled, disabled, destructive, destructive disabled, loading.">
-                <VStack spacing={12} layout={{ padding: 16 }}>
-                  {variants.map((variant) => (
-                    <ButtonRow key={variant} variant={variant} />
-                  ))}
-                  <Button title="Default button" />
-                  <Button
-                    title="Full-width prominent"
-                    ios={{ variant: "prominent", size: "large" }}
-                    android={{ variant: "filled" }}
-                    layout={{ alignSelf: "stretch" }}
-                  />
-                  <Button
-                    title="Full-width plain"
-                    ios={{ variant: "plain" }}
-                    android={{ variant: "text" }}
-                    layout={{ alignSelf: "stretch" }}
-                  />
-                </VStack>
-              </Section>
               <Section header="Sign in" footer="Autofill offers saved usernames and passwords.">
                 <TextField
                   value={user}
@@ -116,6 +96,26 @@ export const Route = createFileRoute("/conformance")({
                   error={emailError}
                   helper="We send a confirmation here."
                 />
+              </Section>
+              <Section header="Buttons" footer="Enabled, disabled, destructive, destructive disabled, loading.">
+                <VStack spacing={12} layout={{ padding: 16 }}>
+                  {variants.map((variant) => (
+                    <ButtonRow key={variant} variant={variant} />
+                  ))}
+                  <Button title="Default button" />
+                  <Button
+                    title="Full-width prominent"
+                    ios={{ variant: "prominent", size: "large" }}
+                    android={{ variant: "filled" }}
+                    layout={{ alignSelf: "stretch" }}
+                  />
+                  <Button
+                    title="Full-width plain"
+                    ios={{ variant: "plain" }}
+                    android={{ variant: "text" }}
+                    layout={{ alignSelf: "stretch" }}
+                  />
+                </VStack>
               </Section>
               <Section header="Rows">
                 <ListItem

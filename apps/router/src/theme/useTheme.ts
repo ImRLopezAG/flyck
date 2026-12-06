@@ -59,7 +59,10 @@ export function syncControlTheme(): void {
   const theme = getTheme();
   if (theme === undefined || applied?.theme === theme) return;
   const dynamic = current.platform === "android" && current.definition.android?.dynamicColor === true;
-  const roles = current.host.applyControlTheme?.(theme.colors.primary, dynamic, theme.colorScheme === "dark") ?? [];
+  // The light scheme's primary seeds both schemes, as Material's tonal palettes do; a dark primary
+  // as the seed would wash the dark scheme out.
+  const seed = (theme.colorScheme === "dark" ? getTheme("light") : theme)?.colors.primary ?? theme.colors.primary;
+  const roles = current.host.applyControlTheme?.(seed, dynamic, theme.colorScheme === "dark") ?? [];
   applied = { theme, palette: paletteOf(roles) };
 }
 
@@ -130,7 +133,7 @@ function seedAndroidPalette() {
     // Before the first window the scheme is unknown; the first theme read applies the palette.
     return;
   }
-  const primary = platformValue(definition[dark ? "dark" : "light"].primary, platform);
+  const primary = platformValue(definition.light.primary, platform);
   if (typeof primary === "number" || (typeof primary === "string" && host.isCssColor(primary))) {
     host.applyControlTheme?.(primary, false, dark);
   }

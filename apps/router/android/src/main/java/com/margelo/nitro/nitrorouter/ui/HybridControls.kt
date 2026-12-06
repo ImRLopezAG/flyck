@@ -183,7 +183,7 @@ private fun withAlpha(color: Int, alpha: Float): Int = (color and 0x00FFFFFF) or
 private fun applyVariant(button: MaterialButton, variant: String, role: String, tint: Int?) {
   val context = currentMaterial(button)
   fun color(id: Int) = themeColor(context, id)
-  val palette = ControlTheme.seed != null || ControlTheme.dynamic
+  val palette = paletteApplied
   val destructive = role == "destructive"
   val primary = if (palette || tint == null) color(androidx.appcompat.R.attr.colorPrimary) else tint
   val accent = if (destructive) color(androidx.appcompat.R.attr.colorError) else primary

@@ -40,6 +40,8 @@ final class TextFieldView: UIView {
     field.font = .preferredFont(forTextStyle: .body)
     field.adjustsFontForContentSizeCategory = true
     field.borderStyle = .none
+    // Text and placeholder stay at the body size and truncate rather than shrink.
+    field.adjustsFontSizeToFitWidth = false
     textView.font = .preferredFont(forTextStyle: .body)
     textView.adjustsFontForContentSizeCategory = true
     textView.backgroundColor = .clear
@@ -82,8 +84,11 @@ final class TextFieldView: UIView {
     setNeedsLayout()
   }
 
-  private var showsTitle: Bool { borderless && !label.isEmpty }
-  private var showsLabelAbove: Bool { !borderless && !label.isEmpty }
+  /// A row's leading title; at the accessibility text sizes it moves above the field, as in Settings.
+  private var showsTitle: Bool {
+    borderless && !label.isEmpty && !traitCollection.preferredContentSizeCategory.isAccessibilityCategory
+  }
+  private var showsLabelAbove: Bool { !label.isEmpty && !showsTitle }
   private var message: String { error.isEmpty ? helper : error }
 
   private func update() {
@@ -91,13 +96,15 @@ final class TextFieldView: UIView {
     textView.isHidden = !multiline
     background.backgroundColor = borderless ? .clear : .tertiarySystemFill
     field.attributedPlaceholder = placeholder.isEmpty ? nil : NSAttributedString(
-      string: placeholder, attributes: [.foregroundColor: UIColor.placeholderText]
+      string: placeholder,
+      attributes: [.foregroundColor: UIColor.placeholderText, .font: UIFont.preferredFont(forTextStyle: .body)]
     )
     placeholderLabel.text = placeholder
     titleLabel.text = label
     titleLabel.isHidden = label.isEmpty
     titleLabel.font = .preferredFont(forTextStyle: showsTitle ? .body : .subheadline)
-    titleLabel.textColor = showsTitle ? .label : .secondaryLabel
+    titleLabel.numberOfLines = showsTitle ? 1 : 0
+    titleLabel.textColor = showsTitle || borderless ? .label : .secondaryLabel
     messageLabel.text = message
     messageLabel.isHidden = message.isEmpty
     messageLabel.textColor = error.isEmpty ? .secondaryLabel : .systemRed
@@ -127,11 +134,19 @@ final class TextFieldView: UIView {
   }
 
   private func labelHeight(_ width: CGFloat) -> CGFloat {
-    showsLabelAbove ? ceil(titleLabel.sizeThatFits(CGSize(width: width, height: .greatestFiniteMagnitude)).height) + messageGap : 0
+    guard showsLabelAbove else { return 0 }
+    // A stacked label in a row keeps the row's top padding above it.
+    let top: CGFloat = borderless ? 11 : 0
+    return top + ceil(titleLabel.sizeThatFits(CGSize(width: width, height: .greatestFiniteMagnitude)).height) + messageGap
+  }
+
+  override func traitCollectionDidChange(_ previous: UITraitCollection?) {
+    super.traitCollectionDidChange(previous)
+    update()
   }
 
   private func messageHeight(_ width: CGFloat) -> CGFloat {
-    message.isEmpty ? 0 : messageGap + ceil(messageLabel.sizeThatFits(CGSize(width: width - inset * 2, height: .greatestFiniteMagnitude)).height)
+    message.isEmpty ? 0 : messageGap + (borderless ? 11 : 0) + ceil(messageLabel.sizeThatFits(CGSize(width: width - inset * 2, height: .greatestFiniteMagnitude)).height)
   }
 
   override func sizeThatFits(_ size: CGSize) -> CGSize {
@@ -147,9 +162,10 @@ final class TextFieldView: UIView {
     let width = bounds.width
     var y: CGFloat = 0
     if showsLabelAbove {
-      let height = labelHeight(width) - messageGap
-      titleLabel.frame = CGRect(x: 0, y: 0, width: width, height: height)
-      y = height + messageGap
+      let top: CGFloat = borderless ? 11 : 0
+      let height = labelHeight(width) - messageGap - top
+      titleLabel.frame = CGRect(x: 0, y: top, width: width, height: height)
+      y = top + height + messageGap
     }
     let title = titleWidth(width)
     let leading = inset + (title > 0 ? title + titleGap : 0)
@@ -164,7 +180,8 @@ final class TextFieldView: UIView {
     placeholderLabel.frame = CGRect(x: 0, y: 11, width: inputWidth, height: ceil(lineHeight))
     if !message.isEmpty {
       let top = y + height + messageGap
-      messageLabel.frame = CGRect(x: inset, y: top, width: width - inset * 2, height: bounds.height - top)
+      // A row's bottom padding stays under the message.
+      messageLabel.frame = CGRect(x: inset, y: top, width: width - inset * 2, height: bounds.height - top - (borderless ? 11 : 0))
     }
   }
 }

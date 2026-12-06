@@ -31,16 +31,6 @@ class HybridRouterTheme : HybridRouterThemeSpec() {
     // Light bars get dark icons and dark bars light ones, whatever the app's own night theme says.
     runCatching { AndroidHost.activity }.getOrNull()?.let { activity ->
       activity.runOnUiThread {
-        // Dialog fragments, such as Material's date and time pickers, are themed by the Activity.
-        runCatching {
-          val seed = ControlTheme.seed
-          when {
-            dynamic -> DynamicColors.applyToActivityIfAvailable(activity)
-            seed != null -> DynamicColors.applyToActivityIfAvailable(
-              activity, com.google.android.material.color.DynamicColorsOptions.Builder().setContentBasedSource(seed).build(),
-            )
-          }
-        }
         val window = activity.window
         val controller = androidx.core.view.WindowCompat.getInsetsController(window, window.decorView)
         controller.isAppearanceLightStatusBars = !dark

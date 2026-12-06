@@ -452,12 +452,20 @@ private constructor(
     layout.addView(field, android.widget.LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
     field.imeOptions = EditorInfo.IME_ACTION_DONE
     // A multiline field grows a line at a time, so Yoga measures it again when the count changes.
-    field.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ ->
-      if (field.lineCount != lines) {
-        lines = field.lineCount
-        hosted.invalidate()
+    field.addTextChangedListener(object : TextWatcher {
+      override fun beforeTextChanged(text: CharSequence?, start: Int, count: Int, after: Int) = Unit
+      override fun onTextChanged(text: CharSequence?, start: Int, before: Int, count: Int) = Unit
+      override fun afterTextChanged(text: Editable?) {
+        // The text reflows on the next layout, so the line count is read after it.
+        if (multiline) field.post {
+          if (field.lineCount != lines) {
+            lines = field.lineCount
+            hosted.invalidate()
+            field.requestLayout()
+          }
+        }
       }
-    }
+    })
     watch(field, { onChangeText?.callSync(it) }, { onSubmit?.callSync(it) }) { applying }
     onSchemeChange(layout) {
       restyleField(layout, field, com.google.android.material.R.attr.textInputOutlinedStyle)
@@ -528,7 +536,7 @@ private constructor(
     set(next) {
       field = next
       // With the app's palette applied, the field's focused colours already come from it.
-      if (ControlTheme.seed == null && !ControlTheme.dynamic) {
+      if (!paletteApplied) {
         themeTint(next)?.let { layout.boxStrokeColor = it; layout.hintTextColor = ColorStateList.valueOf(it) }
       }
     }
@@ -857,7 +865,7 @@ class HybridControlDialogs : HybridControlDialogsSpec() {
       builder.setOnDismissListener { finish(-1) }
       val dialog = builder.show()
       // With the app's palette applied, the buttons already take its primary.
-      if (ControlTheme.seed == null && !ControlTheme.dynamic) {
+      if (!paletteApplied) {
         themeTint(tintColor)?.let { tint ->
           for (which in intArrayOf(android.content.DialogInterface.BUTTON_POSITIVE, android.content.DialogInterface.BUTTON_NEUTRAL, android.content.DialogInterface.BUTTON_NEGATIVE)) {
             dialog.getButton(which)?.setTextColor(tint)
