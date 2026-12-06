@@ -1,3 +1,4 @@
+import { assertContained } from "./contained";
 import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, extname, join, resolve } from "node:path";
 import { colorNumber, parseSplash, videoResourceName, type SplashOptions } from "../plugin/splash";
@@ -201,8 +202,9 @@ export function planSplash(root: string, options: SplashOptions): Output[] {
 }
 
 /** Writes what changed and returns the paths it wrote; a second run writes nothing. */
-export function applySplash(outputs: readonly Output[]): string[] {
+export function applySplash(root: string, outputs: readonly Output[]): string[] {
   const written: string[] = [];
+  for (const output of outputs) assertContained(root, output.path);
   for (const output of outputs) {
     const next = "text" in output ? Buffer.from(output.text) : readFileSync(output.copy);
     const current = existsSync(output.path) ? readFileSync(output.path) : undefined;

@@ -48,19 +48,19 @@ import { planSubscribers } from "./subscribers";
  */
 export function runSetup(root: string, options: SetupOptions) {
   const linking = planLinking(root, linkingWithAuth(options.linking, options.auth)); // followups
-  const written = applySplash(linking.outputs);
+  const written = applySplash(root, linking.outputs);
   const shortcuts = planShortcuts(root, options.shortcuts ?? []);
-  written.push(...applySplash(shortcuts.outputs));
+  written.push(...applySplash(root, shortcuts.outputs));
   const activity = planActivity(root, options);
-  written.push(...applySplash(activity.outputs));
+  written.push(...applySplash(root, activity.outputs));
   // offline — begin
-  written.push(...applySplash(planNetwork(root).outputs));
+  written.push(...applySplash(root, planNetwork(root).outputs));
   // offline — end
-  if (options.splash !== undefined) written.push(...applySplash(planSplash(root, options.splash)));
+  if (options.splash !== undefined) written.push(...applySplash(root, planSplash(root, options.splash)));
   const notes = [...linking.notes, ...shortcuts.notes, ...activity.notes];
   // tasks — begin
   const tasks = planTasks(root);
-  written.push(...applySplash(tasks.outputs));
+  written.push(...applySplash(root, tasks.outputs));
   notes.push(...tasks.notes);
   // tasks — end
   // notifications — begin
@@ -72,40 +72,40 @@ export function runSetup(root: string, options: SetupOptions) {
   // permissions — begin
   // After the notifications part, so POST_NOTIFICATIONS is declared once, by whichever owns it.
   const permissionSetup = planPermissions(root, readPermissionsEntry(root));
-  written.push(...applySplash(permissionSetup.outputs));
+  written.push(...applySplash(root, permissionSetup.outputs));
   notes.push(...permissionSetup.notes);
   // permissions — end
   // links — begin
-  written.push(...applySplash(planShare(root).outputs));
+  written.push(...applySplash(root, planShare(root).outputs));
   // links — end
   // telemetry-adapters — begin
   const telemetry = planTelemetry(root);
-  written.push(...applySplash(telemetry.outputs));
+  written.push(...applySplash(root, telemetry.outputs));
   notes.push(...telemetry.notes);
   // telemetry-adapters — end
   // i18n — begin
-  written.push(...applySplash(planLocales(root).outputs));
+  written.push(...applySplash(root, planLocales(root).outputs));
   // i18n — end
   // biometric — begin
   // After the locales part, which rewrites Info.plist too.
   const biometricSetup = planBiometrics(root, options.auth);
-  written.push(...applySplash(biometricSetup.outputs));
+  written.push(...applySplash(root, biometricSetup.outputs));
   notes.push(...biometricSetup.notes);
   // biometric — end
   // paths — begin
   const tsconfig = planTsconfig(root, options);
-  if (tsconfig !== undefined) written.push(...applySplash([tsconfig]));
+  if (tsconfig !== undefined) written.push(...applySplash(root, [tsconfig]));
   // paths — end
   // material-colours — begin
   // After the splash part, which names the app theme the splash hands over to.
   const material = planMaterial(root, options);
-  written.push(...applySplash(material.outputs));
+  written.push(...applySplash(root, material.outputs));
   notes.push(...material.notes);
   // material-colours — end
-  written.push(...applySplash(planSimulatorArchs(root).outputs));
+  written.push(...applySplash(root, planSimulatorArchs(root).outputs));
   // subscribers — begin
   // The native lifecycle subscribers the installed packages declare in flyck-module.json.
-  written.push(...applySplash(planSubscribers(root).outputs));
+  written.push(...applySplash(root, planSubscribers(root).outputs));
   // subscribers — end
   // app-icons — begin
   // Last, so it edits the manifest and project after every other part.

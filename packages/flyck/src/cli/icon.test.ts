@@ -1,10 +1,21 @@
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import {
+  cpSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { afterEach, beforeEach, describe, expect, test } from "vite-plus/test";
 import { parseIcon, type IconOptions } from "../plugin/icon";
 import { parseOptions } from "../plugin/options";
 import { parseNotifications } from "../plugin/notifications";
+import { applySplash } from "./splash";
 import { applyIcon, doctorIcon, planIcon, readPng, resolveInsideRoot, withAppIconSetting } from "./icon";
 
 const fixture = join(import.meta.dirname, "__fixtures__/app");
@@ -76,7 +87,8 @@ const full: IconOptions = {
   ios: { dark: "./assets/icon-dark.png", tinted: "./assets/icon-tinted.png" },
   android: { foreground: "./assets/foreground.png", background: "#3a2a6b", monochrome: "./assets/monochrome.png" },
 };
-const run = (icon: IconOptions | undefined, notification?: string) => applyIcon(planIcon(root, icon, notification));
+const run = (icon: IconOptions | undefined, notification?: string) =>
+  applyIcon(root, planIcon(root, icon, notification));
 const appiconset = "ios/App/Assets.xcassets/AppIcon.appiconset";
 const res = "android/app/src/main/res";
 const manifest = "android/app/src/main/AndroidManifest.xml";
@@ -221,6 +233,61 @@ describe("paths stay inside the app folder", () => {
     expect(() => resolveInsideRoot(root, "assets/missing.png", "icon.image")).toThrow(
       /icon\.image "assets\/missing\.png" does not exist/,
     );
+  });
+});
+
+describe("writes and removals stay inside the app folder", () => {
+  let outside: string;
+  beforeEach(() => {
+    outside = mkdtempSync(join(tmpdir(), "flyck-icon-outside-"));
+  });
+  afterEach(() => rmSync(outside, { recursive: true, force: true }));
+  const link = (target: string, path: string) => {
+    rmSync(join(root, path), { recursive: true, force: true });
+    mkdirSync(dirname(join(root, path)), { recursive: true });
+    symlinkSync(target, join(root, path));
+  };
+
+  test("a symlinked output folder is refused before anything is written through it", () => {
+    link(outside, `${res}/mipmap-xxxhdpi`);
+    expect(() => run(full)).toThrow(/mipmap-xxxhdpi.*outside the app folder/);
+    expect(readdirSync(outside)).toEqual([]);
+  });
+
+  test("a symlinked output file is refused, and its target is left as it was", () => {
+    writeFileSync(join(outside, "victim.xml"), "keep");
+    link(join(outside, "victim.xml"), `${res}/values/flyck_icon.xml`);
+    expect(() => run(full)).toThrow(/flyck_icon\.xml.*outside the app folder/);
+    expect(readFileSync(join(outside, "victim.xml"), "utf8")).toBe("keep");
+  });
+
+  test("a stale file reached through a symlinked folder is not deleted", () => {
+    run(full);
+    writeFileSync(join(outside, "flyck_icon_monochrome.png"), "keep");
+    link(outside, `${res}/mipmap-xxxhdpi`);
+    expect(() => run({ ...full, android: { ...full.android, monochrome: undefined } })).toThrow(
+      /outside the app folder/,
+    );
+    expect(readFileSync(join(outside, "flyck_icon_monochrome.png"), "utf8")).toBe("keep");
+  });
+
+  test("a stale file that is a symlink out of the app is not deleted", () => {
+    run(full);
+    writeFileSync(join(outside, "dark.png"), "keep");
+    link(join(outside, "dark.png"), `${appiconset}/AppIcon-dark.png`);
+    expect(() => run({ ...full, ios: { tinted: full.ios!.tinted! } })).toThrow(
+      /AppIcon-dark\.png.*outside the app folder/,
+    );
+    expect(existsSync(join(root, `${appiconset}/AppIcon-dark.png`))).toBe(true);
+    expect(readFileSync(join(outside, "dark.png"), "utf8")).toBe("keep");
+  });
+
+  test("the shared writer used by splash and subscribers refuses a symlinked folder too", () => {
+    link(outside, "ios/App");
+    expect(() => applySplash(root, [{ path: join(root, "ios/App/FlyckSubscribers.swift"), text: "x" }])).toThrow(
+      /outside the app folder/,
+    );
+    expect(readdirSync(outside)).toEqual([]);
   });
 });
 

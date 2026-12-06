@@ -16,7 +16,7 @@ beforeEach(() => {
 });
 afterEach(() => rmSync(root, { recursive: true, force: true }));
 
-const run = () => applySplash(planSplash(root, readSplashOptions(root)));
+const run = () => applySplash(root, planSplash(root, readSplashOptions(root)));
 
 describe("flyck splash", () => {
   test("writes the storyboard, the asset catalog, the Android theme and the assets from app.json", () => {

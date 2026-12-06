@@ -2,6 +2,7 @@ import { existsSync, readdirSync, readFileSync, realpathSync, rmSync, rmdirSync 
 import { dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import type { IconOptions } from "../plugin/icon";
 import { readNotificationsEntry } from "./notifications";
+import { assertContained } from "./contained";
 import { applySplash, iosAppFolder, type Output } from "./splash";
 
 const APPICON = "AppIcon";
@@ -265,7 +266,8 @@ ${GENERATED}
 }
 
 /** Deletes `paths`, then any folder they leave empty (or holding only an asset catalog's Contents.json). */
-function remove(paths: readonly string[]): string[] {
+function remove(root: string, paths: readonly string[]): string[] {
+  for (const path of paths) assertContained(root, path);
   for (const path of paths) rmSync(path, { force: true });
   for (const folder of new Set(paths.map(dirname))) {
     let current = folder;
@@ -282,13 +284,14 @@ function remove(paths: readonly string[]): string[] {
 }
 
 /** Writes what changed and removes what is stale; returns every path it touched. A second run touches nothing. */
-export function applyIcon(plan: IconPlan): string[] {
-  return [...applySplash(plan.outputs), ...remove(plan.removals)];
+export function applyIcon(root: string, plan: IconPlan): string[] {
+  for (const path of plan.removals) assertContained(root, path);
+  return [...applySplash(root, plan.outputs), ...remove(root, plan.removals)];
 }
 
 /** `setup`'s icon part: the core `icon` option plus the notifications entry's `icon`. */
 export function runIcon(root: string, icon: IconOptions | undefined): string[] {
-  return applyIcon(planIcon(root, icon, readNotificationsEntry(root)?.icon));
+  return applyIcon(root, planIcon(root, icon, readNotificationsEntry(root)?.icon));
 }
 
 /** Doctor's icon check: stale or missing generated files, and a warning when no icon is configured. */

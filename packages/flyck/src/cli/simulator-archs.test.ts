@@ -48,7 +48,7 @@ test("leaves the project alone when the app does not use flyck/db", () => {
 
 test("excludes x86_64 from simulator builds in each target configuration when the app uses flyck/db", () => {
   writeFileSync(join(root, "src/lib/db.ts"), 'import { openDatabase } from "flyck/db";\n');
-  applySplash(planSimulatorArchs(root).outputs);
+  applySplash(root, planSimulatorArchs(root).outputs);
   const text = readFileSync(project(), "utf8");
   expect(text.match(/"EXCLUDED_ARCHS\[sdk=iphonesimulator\*\]" = x86_64;/g)).toHaveLength(2);
   expect(text).toContain('\t\t\t\t"EXCLUDED_ARCHS[sdk=iphonesimulator*]" = x86_64;\n\t\t\t\tPRODUCT_NAME');
@@ -57,7 +57,7 @@ test("excludes x86_64 from simulator builds in each target configuration when th
 
 test("writing twice changes nothing the second time", () => {
   writeFileSync(join(root, "src/lib/db.ts"), "export * from 'flyck/db';\n");
-  applySplash(planSimulatorArchs(root).outputs);
+  applySplash(root, planSimulatorArchs(root).outputs);
   const once = readFileSync(project(), "utf8");
   expect(planSimulatorArchs(root).outputs).toEqual([]);
   expect(readFileSync(project(), "utf8")).toBe(once);
@@ -69,6 +69,6 @@ test("keeps the setting a project already has", () => {
     project(),
     pbx.replace(/PRODUCT_NAME/, '"EXCLUDED_ARCHS[sdk=iphonesimulator*]" = x86_64;\n\t\t\t\tPRODUCT_NAME'),
   );
-  applySplash(planSimulatorArchs(root).outputs);
+  applySplash(root, planSimulatorArchs(root).outputs);
   expect(readFileSync(project(), "utf8").match(/EXCLUDED_ARCHS/g)).toHaveLength(2);
 });

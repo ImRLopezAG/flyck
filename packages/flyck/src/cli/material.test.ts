@@ -140,7 +140,7 @@ describe("flyck setup, Material colours", () => {
 
   test("rerunning writes nothing", () => {
     runSetup(root, parseOptions({}));
-    expect(applySplash(planMaterial(root).outputs)).toEqual([]);
+    expect(applySplash(root, planMaterial(root).outputs)).toEqual([]);
     expect(runSetup(root, parseOptions({})).written.filter((path) => path.includes("/res/"))).toEqual([]);
   });
 
@@ -253,7 +253,7 @@ describe("flyck setup, the app theme's parent with the wallpaper palette", () =>
     writeFileSync(join(root, "src/theme.ts"), systemRoles("{ dynamicColor: true }"));
     runSetup(root, parseOptions({}));
     expect(parentOf("values")).toBe("Theme.Material3.DynamicColors.DayNight.NoActionBar");
-    expect(applySplash(planMaterial(root).outputs)).toEqual([]);
+    expect(applySplash(root, planMaterial(root).outputs)).toEqual([]);
   });
 
   test("adding a hex seed later puts the generated Material theme back as the parent", () => {

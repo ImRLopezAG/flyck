@@ -378,7 +378,7 @@ export function planMaterial(root: string, options?: ConventionOptions): { outpu
  * runs; returns the paths written.
  */
 export function generateMaterial(root: string, options?: ConventionOptions): string[] {
-  return applySplash(planMaterial(root, options).outputs);
+  return applySplash(root, planMaterial(root, options).outputs);
 }
 
 /** The generated Material files that differ from what setup would write now. */

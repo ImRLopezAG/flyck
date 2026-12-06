@@ -12,7 +12,7 @@ const fixture = join(import.meta.dirname, "__fixtures__/template");
 let root: string;
 const read = (path: string) => readFileSync(join(root, path), "utf8");
 const linking = () => parseOptions(readPluginEntry(root)).linking ?? {};
-const setup = () => applySplash(planLinking(root, linking()).outputs);
+const setup = () => applySplash(root, planLinking(root, linking()).outputs);
 const ACTIVITY = "android/app/src/main/java/com/example/fixture/MainActivity.kt";
 const MANIFEST = "android/app/src/main/AndroidManifest.xml";
 
