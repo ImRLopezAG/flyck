@@ -3,7 +3,7 @@ title: Installation
 description: Add nitro-router to a Nitro UI app in the workspace and register its bundler plugin.
 ---
 
-<Status kind="implemented" units="U1, U5, U6" />
+<Status kind="implemented" />
 
 nitro-router is not on npm. Add your app to the nitro-router repository's Bun workspace (as `packages/examples/sync-lab` is) and depend on it with `workspace:*`.
 
@@ -52,7 +52,7 @@ Nitro UI's bundler loads plugins from `bundler.plugins`. The minimum is the bare
 }
 ```
 
-Options go in a tuple, as in sync-lab: `["nitro-router/plugin", { "linking": { "schemes": ["myapp"] } }]`. The defaults are `routesDirectory: "src/routes"`, `generatedRouteTree: "src/routeTree.gen.ts"`, `routeFileIgnorePrefix: "-"`, `routerEntry: "./router.tsx"`, `platformRoutes: "notFound"` and `devtools: false` (`apps/router/src/plugin/options.ts`). Unknown keys are an error.
+Options go in a tuple, as in sync-lab: `["nitro-router/plugin", { "linking": { "schemes": ["myapp"] } }]`. The defaults are `srcDirectory: "src"`, `routesDirectory: "routes"`, `generatedRouteTree: "routeTree.gen.ts"`, `routeFileIgnorePrefix: "-"`, `routerEntry: "./router.tsx"` (the last three paths are relative to `srcDirectory`), `platformRoutes: "notFound"` and `devtools: false` (`apps/router/src/plugin/options.ts`). Unknown keys are an error.
 
 </Step>
 <Step>

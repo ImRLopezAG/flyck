@@ -3,7 +3,7 @@ title: Slots
 description: Parallel routes with their own location and stack, rendered next to the main outlet.
 ---
 
-<Status kind="implemented" units="U8" />
+<Status kind="implemented" />
 
 A folder named `@<name>` defines a slot: a second area of the screen with its own routes, location and native stack, such as a mini-player. The main area keeps navigating while the slot keeps its state.
 
@@ -56,5 +56,5 @@ The layout places the slot with `Route.useSlots()`:
 On a slot navigation, global and ancestor-layout middleware run, then the slot's own middleware and loaders. Ancestor layout loaders run again inside each slot router.
 
 <Callout type="warn">
-  Android Back currently closes an open slot stack before popping the main outlet. This is an open decision (plan, part 6 run).
+  Android Back currently closes an open slot stack before popping the main outlet. This is an open decision.
 </Callout>

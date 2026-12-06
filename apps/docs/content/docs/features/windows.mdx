@@ -3,7 +3,7 @@ title: Multi-window
 description: Run one router per window on iPad and Android, and open routes in a new window.
 ---
 
-<Status kind="implemented" units="U26" />
+<Status kind="implemented" />
 
 On iPadOS scenes and Android multi-window, each window runs its own router. The root calls `getRouter()` once per window, so every window has its own history, restoration snapshot and [app state](/docs/features/app-state). Module-scope values, such as a shared `QueryClient`, are shared between windows.
 
@@ -26,7 +26,7 @@ const opened = await openWindow({ to: "/notes/$id", params: { id: "42" } });
 `openWindow` opens a new scene on iPadOS and a new task beside the current one on Android. Where the device or app has a single window, such as an iPhone, it navigates in the current window instead. It resolves to whether a new window opened.
 
 <Callout type="warn">
-On Android phones the app template uses `launchMode="singleTask"`, so the new-document intent lands in the existing task and no second window opens, yet `openWindow` resolves `true`. This is an open question in the plan.
+On Android phones the app template uses `launchMode="singleTask"`, so the new-document intent lands in the existing task and no second window opens, yet `openWindow` resolves `true`. This is still an open question.
 </Callout>
 
 ## Read the current window

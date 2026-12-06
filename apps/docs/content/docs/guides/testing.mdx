@@ -3,7 +3,7 @@ title: Testing
 description: Test routed apps on a device with nitro-router/testing and the nitro-ui-harness runner, as the sync-lab harness tests do.
 ---
 
-<Status kind="implemented" units="U28, U2, U11" />
+<Status kind="implemented" />
 
 nitro-router tests run on a real simulator or emulator through `nitro-ui-harness`, not in a DOM. `nitro-router/testing` mounts an app with a route tree and lets you drive it as a user would: native back, swipe-back, tab taps, deep links, app state, network and process kills. Every driver sends the action the native navigator reports for that gesture, so the router sees it as user-initiated.
 
@@ -125,6 +125,16 @@ app.setNetwork({ isConnected: true });
 | `ui*.harness.tsx`, `bar-items.harness.tsx`, `shared-*.harness.tsx`, `theme.harness.tsx` | Native UI components and theming. |
 | `background.harness.tsx`, `notifications.harness.tsx`, `telemetry.harness.tsx`, `database.harness.tsx`, `sync.harness.tsx` | Tasks, notifications, telemetry and data. |
 
-<Callout type="info" title="Planned (alpha)">
-`simulateDeepLink`, which reaches `openUrl` with `source: 'deepLink'`, is part of U65 and not in `nitro-router/testing` yet.
+## Helpers for the newer features
+
+`nitro-router/testing` also exports:
+
+- `simulateDeepLink(app, url)`: reaches `openUrl` with `source: 'deepLink'` and resolves to whether the app opened it.
+- `simulateNotificationTap(app, url, { action, text })`: taps a notification, or answers an action or reply. Given render options instead of an app, it cold-starts the app from the tap.
+- `mockBiometrics()`: scripted Face ID, Touch ID and BiometricPrompt results, see [Authentication](/docs/features/auth#testing).
+- `mockScreenSecurity()`: records secure-screen requests and drives `useScreenCapture`, see [Secure screens](/docs/features/secure-screens#testing).
+- `withTheme(theme)` and `withI18n(config)`: set the theme or the locale for a test. Each returns a function that restores the previous one.
+
+<Callout type="warn" title="No foreground notification">
+  `nitro-router/testing` cannot simulate a notification arriving while the app is in the foreground. See [Alpha status](/docs/alpha-status).
 </Callout>

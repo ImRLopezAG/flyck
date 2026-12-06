@@ -1,11 +1,11 @@
 ---
 title: Database
-description: Turso's embedded SQLite, Drizzle with bundled migrations, and TanStack DB collections backed by Turso or MMKV. Sync policies are planned.
+description: Turso's embedded SQLite, Drizzle with bundled migrations, and TanStack DB collections backed by Turso or MMKV. Optional sync policies and an offline outbox for your own API.
 ---
 
-<Status kind="partial" units="U54, U55, U56, U57" />
+<Status kind="partial" />
 
-`nitro-router/db` gives an app a local database that works with no network. Turso, Drizzle, startup migrations and TanStack DB collections are implemented (U54–U56). The `__root` sync policy and the custom-API outbox are planned (U57).
+`nitro-router/db` gives an app a local database that works with no network. Turso, Drizzle, startup migrations, TanStack DB collections, the `__root` sync policy and the custom-API outbox are all implemented.
 
 ## Install
 
@@ -59,7 +59,7 @@ Run `drizzle-kit generate` during development, then add the db plugin:
 
 - `src/database.ts` default-exports a Turso database, a Drizzle database, or a promise for either. It must not import the app router.
 - The plugin bundles Drizzle 1.0's timestamped directories with `migration.sql`. Upgrade legacy journal directories with `drizzle-kit up` first.
-- Set `routerEntry` if the router is not at `src/router.tsx`.
+- Set `routerEntry` if the router is not at `src/router.tsx`. It resolves from `srcDirectory`, like the other path options.
 
 Migrations run at startup while the splash shows. The root's `beforeLoad` waits for them before any loader. A failing migration rolls back, names itself in the error and reaches the root's error component. Applied migrations are recorded by name and SHA-256, so changing applied SQL fails. This journal is separate from Drizzle's CLI migrator, so use the bundled runner for the app database.
 
@@ -101,12 +101,58 @@ The default key is the row's `id`; pass `getKey` to change it. Add `nitro-mmkv` 
 
 ## Optional sync
 
-<Callout type="info" title="Planned (alpha)">
-  Sync policies and the outbox are planned (U57). Without them, the database stays fully local.
-</Callout>
+Sync is opt-in. Without a `sync` option the database stays fully local.
 
-- `__root` may set `sync: { db, pull: { onForeground, onReconnect, every }, push: { debounce } }`. A `defineTask` task and a silent push can also call `pull()`.
-- To sync with your own API, send changes from collection `onInsert`, `onUpdate` and `onDelete` handlers. While offline, they queue in an MMKV-backed outbox and replay in order with backoff.
-- `useSyncStatus` will read Turso's push and pull state and the outbox. A failed push can raise `toast.error`, and sync durations become telemetry spans.
+```tsx title="src/routes/__root.tsx"
+import { database } from "../database";
+
+export const Route = createRootRoute({
+  sync: {
+    db: database,
+    pull: { onForeground: true, onReconnect: true, every: 60_000 },
+    push: { debounce: 2000 },
+  },
+});
+```
+
+| Option | What it does |
+| --- | --- |
+| `db` | A `SyncDatabase`: `{ path, push(), pull() }`, which a Turso database with sync configured provides. |
+| `pull` | When to pull: on returning to the foreground, on reconnect, and every N milliseconds. |
+| `push` | `{ debounce }` pushes that many milliseconds after the last change. |
+| `onPushError(error)` | Replaces the default error toast, for example to give localized text. |
+
+Collection handlers report their writes automatically. After direct SQL writes, call `databaseChanged(db)`. `syncDatabase(db, { signal })` runs one sync, and suits a `defineTask` task or a [silent push](/docs/features/notifications#silent-pushes) handler. `createSync(policy)` opts one database into scheduling yourself. Sync durations become telemetry spans.
+
+`useSyncStatus()` reads the push and pull state:
+
+```tsx
+import { useSyncStatus } from "nitro-router/db";
+
+const { pushing, pulling, pending, failed, lastSyncedAt } = useSyncStatus();
+```
+
+### Your own API
+
+To sync with your own API, make the changes in an outbox. Its handlers run in order with backoff, and while the device is offline changes wait in an MMKV-backed queue.
+
+```ts
+import { createOutbox, mmkvMutationStorage } from "nitro-router/db";
+
+const outbox = createOutbox({
+  queryClient,
+  handlers: {
+    createNote: async (note: Note, { meta }) => api.post("/notes", note, { idempotencyKey: String(meta?.offlineMutationId) }),
+  },
+});
+
+await outbox.enqueue("createNote", note);
+```
+
+Register every handler at startup, before the queue restores, and pass `mmkvMutationStorage()` to `setMutationStorage` (from `nitro-router/state`) before constructing the router or an outbox. Values must be JSON data. The outbox uses the router's paused-mutation queue and retry policy, and creates no parallel queue.
+
+<Callout type="info" title="Live Turso Cloud sync">
+  Live Turso Cloud sync has not been checked on a device. See [Alpha status](/docs/alpha-status).
+</Callout>
 
 As with [offline mutations](/docs/features/offline), a replay can reach your API twice, so de-duplicate on a stable id.

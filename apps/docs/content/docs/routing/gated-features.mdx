@@ -3,9 +3,9 @@ title: Gated features
 description: The navigationFixes opt-in for behaviour that needs the patched nitro-ui-navigation.
 ---
 
-<Status kind="implemented" units="U2, U11, U13" />
+<Status kind="implemented" />
 
-Some behaviour depends on fixes to nitro-ui-navigation 0.3.0 that Nitro UI has not released: #932 (iOS reset or quick push-pop-push loses routes) and #933 (native back ignores `usePreventRemove`). nitro-router builds these features behind a router option that defaults to off (plan, KTD10):
+Some behaviour depends on fixes to nitro-ui-navigation 0.3.0 that Nitro UI has not released: #932 (iOS reset or quick push-pop-push loses routes) and #933 (native back ignores `usePreventRemove`). nitro-router builds these features behind a router option that defaults to off:
 
 ```tsx
 export function getRouter() {
@@ -30,8 +30,8 @@ The default flips once a Nitro UI release contains the fixes. See [Upstream patc
 
 ## Without the patch
 
-Even with the option off, apps on stock nitro-ui-navigation 0.3.0 lose rapid router pushes: UIKit reports spurious pops and the stack returns to the list. Router and native agree afterwards, but the navigation is lost (plan, part 1 run). This is a known alpha issue; the patch is the workaround.
+Even with the option off, apps on stock nitro-ui-navigation 0.3.0 lose rapid router pushes: UIKit reports spurious pops and the stack returns to the list. Router and native agree afterwards, but the navigation is lost. This is a known alpha issue; the patch is the workaround.
 
 <Callout type="warn">
-  The plan's KTD10 also lists deep-link stack building (R39) behind the opt-in. In the code, `navigationFixes` covers only redirects and removal blocking; `router.openUrl` builds the full stack either way.
+  `navigationFixes` covers only redirects and removal blocking; `router.openUrl` builds the full stack either way.
 </Callout>

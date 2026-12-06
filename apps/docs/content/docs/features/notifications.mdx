@@ -1,11 +1,9 @@
 ---
 title: Notifications
-description: Push tokens, permission and typed local notifications from nitro-router/notifications; tap routing and silent pushes are planned.
+description: Push tokens, permission and typed local notifications from nitro-router/notifications; tap routing, foreground handling and silent pushes.
 ---
 
-<Status kind="partial" units="U43, U44, U52" />
-
-Permission, push tokens and local notifications are implemented (U43). Tap routing, per-route foreground handling and the testing helper are planned (U44), and silent pushes are planned (U52). Foreground pushes shown as toasts depend on [toasts](/docs/features/toast), which are also planned.
+<Status kind="implemented" />
 
 ## Enable notifications
 
@@ -84,20 +82,46 @@ Local scheduling uses `UNUserNotificationCenter` on iOS and `AlarmManager` with 
 
 ## Tap routing
 
-<Callout type="info" title="Planned (alpha)">
-  Routing taps into the app is planned (U44).
-</Callout>
-
-- Tapping a notification calls `router.openUrl(url, { source: 'notification' })`, so `linking.filter`, rewrites, middleware and stack building apply.
+- Tapping a notification calls `router.openUrl(url, { source: 'notification' })`, so `linking.filter`, rewrites, middleware and stack building apply. A notification action goes through the same URL policy, and the target's `beforeLoad` and middleware run before `onAction`. A refused action is dropped silently.
 - On cold start, the tap becomes the initial URL. Native code buffers it until the router is ready.
-- A route may set `notification: { foreground, onAction }`. `foreground({ data, params })` returns how a foreground notification shows, such as `'none'` or `'banner'`, resolved against the focused match. `__root`'s `notification` is the default. `onAction` receives the chosen action and any text input.
-- `nitro-router/testing` adds `simulateNotificationTap`, including on cold start.
-- The devtools Linking panel can send a test push to the simulator or emulator.
+- One focused window owns each notification event.
+
+A route sets `notification` to decide how notifications meet it:
+
+```tsx
+export const Route = createFileRoute("/chat/$id")({
+  notification: {
+    foreground: ({ data, params }) => (data.chatId === params.id ? "none" : "toast"),
+    onAction: ({ action, text, params }) => {
+      if (action === "reply") void sendReply(params.id, text);
+    },
+  },
+});
+```
+
+| Option | What it does |
+| --- | --- |
+| `foreground({ data, params, notification })` | How a notification that arrives while this route is on screen shows: `'banner'` (the system banner), `'toast'` (an in-app [toast](/docs/features/toast) whose tap opens it like a notification tap) or `'none'`. `params` are the route's. |
+| `onAction({ action, text, data, params, notificationId, url })` | Hears action buttons and replies, including text input, on notifications whose URL opens this route. |
+
+The nearest route that sets one wins, and `__root`'s is the default. Without any, foreground notifications show as banners.
+
+`nitro-router/testing` has `simulateNotificationTap(app, url, { action })`, including on cold start. It cannot simulate a notification arriving in the foreground, see [Alpha status](/docs/alpha-status). The devtools Linking panel can send a test push to the simulator or emulator.
 
 ## Silent pushes
 
-<Callout type="info" title="Planned (alpha)">
-  Silent pushes are planned (U52).
-</Callout>
+```ts
+import { onSilentPush } from "nitro-router/notifications";
 
-Silent and data-only pushes (`content-available` on iOS, data-only FCM on Android) will run a JS handler headlessly, for example to trigger a database `pull()`. They use the same headless runtime as [background tasks](/docs/features/background-tasks).
+onSilentPush(async ({ data, signal }) => {
+  await syncDatabase(db, { signal });
+});
+```
+
+Silent and data-only pushes (`content-available` on iOS, data-only FCM on Android) run a JS handler headlessly, for example to trigger a database pull. `data` is the payload's custom data: for APNs every key except `aps`, for FCM the message's `data`. The app stays awake until the returned promise settles or the OS deadline arrives, about 30 seconds on iOS and 20 on Android, and `signal` aborts at the deadline.
+
+Register handlers while the bundle evaluates, such as in a route file or `src/tasks/`, not inside a component. A push that wakes the app finds a handler only if it was added during startup. A push that arrives in the foreground runs the handler once. `onSilentPush` returns a function that stops the handler. They use the same headless runtime as [background tasks](/docs/features/background-tasks).
+
+<Callout type="info" title="Not yet checked on a device">
+  Silent pushes have not been checked on a device. See [Alpha status](/docs/alpha-status).
+</Callout>

@@ -3,7 +3,7 @@ title: State restoration
 description: Reopen the app where the user left it after the OS closed it.
 ---
 
-<Status kind="implemented" units="U23" />
+<Status kind="implemented" />
 
 With `restoreState`, the app reopens where the user left it when the operating system closed it. Every stack, tab and slot is rebuilt through the normal navigation pipeline, so guards still apply.
 
@@ -30,5 +30,5 @@ export const Route = createFileRoute("/checkout")({
 ```
 
 <Callout>
-  Replay pushes screens with animation, because native has no per-push animation switch; the splash covers it (plan, part 5 notes). The default for `maxAgeMs` is an open decision.
+  Replay pushes screens with animation, because native has no per-push animation switch; the splash covers it. The default for `maxAgeMs` is an open decision.
 </Callout>

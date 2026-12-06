@@ -1,11 +1,11 @@
 ---
 title: Styling
-description: The planned nitro-router/style package, with Tailwind v4 and StyleX front ends compiled to Nitro UI props at build time.
+description: Tailwind v4 and StyleX, compiled to Nitro UI props at build time by nitro-router/style.
 ---
 
-<Status kind="planned" units="U67, U68, U69, U70" />
+<Status kind="implemented" />
 
-No styling package exists in the repo yet. Today you style Nitro UI views with their `layout` and `style` props directly. This page describes the plan.
+Styling ships as the standalone `@nitro-router/style` package in `packages/style`. It works in any Nitro UI app, with or without the router. You can still style views with their `layout` and `style` props directly.
 
 ## The approach
 
@@ -28,7 +28,7 @@ Both front ends support the same variants and conditions:
 - `ios:` and `android:` resolve at build time from the build's platform.
 - Dark mode follows the theme's `colorScheme`.
 - Breakpoints and orientation follow the window size, including iPad split view and multi-window.
-- `active`, `focus` and `disabled` follow press state and `TextInput` focus.
+- `active` and `focus` follow press state and `TextInput` focus.
 - `group-*` reads a parent group context.
 - `motion-reduce` follows the accessibility setting.
 - Safe-area utilities use Nitro UI's safe areas.
@@ -52,12 +52,13 @@ Add `nitro-router/plugin/stylex` to the bundler plugins. It runs StyleX's offici
 
 - `stylex.props()` from `nitro-router/style` returns Nitro UI `layout` and `style` props.
 - `@media (prefers-color-scheme)`, `@media (min-width)`, `:active` and `:focus` map onto the shared conditions.
-- `stylex.defineVars` and `createTheme` map onto `defineTheme` tokens.
+- `stylex.defineVars` tokens become root variables, including per-scheme values, and `stylex.createTheme` overrides them for the themed view's descendants.
 - Features with no native equivalent, such as pseudo-elements and `:hover`, produce build warnings.
+
+## Not supported
+
+Pseudo-elements, hover and other pseudo-classes, `grid`, `float`, `z-index`, `position: fixed` and a few other CSS features have no native equivalent. They produce a build warning that names the file and the declaration or StyleX rule. The package README, `packages/style/README.md`, lists them all.
 
 ## Router integration
 
-- `defineTheme` in `src/theme.ts` is the single source of tokens, exposed as Tailwind `@theme` tokens and as StyleX `defineVars` tokens. Per-platform system colours stay dynamic native colours.
-- `nitro-router/ui` components accept `className` and StyleX props, and ship default styles built on the same core.
-- The devtools show the resolved `layout` and `style` for a selected view.
-- The `settings` example is styled with Tailwind, and one screen also has a StyleX version.
+`defineTheme` in `src/theme.ts` is the source of colour tokens. The `settings` example reads them as `--color-theme-*` variables in both its Tailwind and its StyleX screen, see [Settings example](/docs/examples/settings).

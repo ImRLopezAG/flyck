@@ -3,7 +3,7 @@ title: App state
 description: Read each window's app lifecycle state and refetch queries on foreground.
 ---
 
-<Status kind="implemented" units="U21" />
+<Status kind="implemented" />
 
 `nitro-router/state` reports the app state of the window a component renders in: `'active'`, `'inactive'` or `'background'`. The native base classes forward the iOS scene callbacks and the Android Activity lifecycle to the router per window, so on iPad each window has its own state.
 

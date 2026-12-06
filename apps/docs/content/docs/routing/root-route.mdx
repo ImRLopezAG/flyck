@@ -3,7 +3,7 @@ title: Root route
 description: src/routes/__root.tsx is the app root, with providers, typed context and global middleware.
 ---
 
-<Status kind="implemented" units="U6" />
+<Status kind="implemented" />
 
 `src/routes/__root.tsx` is the app's root layout. There is no separate app config file. It holds:
 
@@ -45,5 +45,5 @@ Without a context type, use `createRootRoute({ ... })`.
 nitro-router exports `DefaultError`, `DefaultNotFound` and `DefaultPending`, used when a route sets none.
 
 <Callout>
-  Header components see `__root`'s providers and their own route's params, but not providers from pathless layouts rendered inside the screen (plan, R13 note in the part 3 run).
+  Header components see `__root`'s providers and their own route's params, but not providers from pathless layouts rendered inside the screen.
 </Callout>

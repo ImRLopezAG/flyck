@@ -1,21 +1,32 @@
 ---
 title: Forms and keyboard
-description: Planned route-bound TanStack Form with unsaved-change protection, and route keyboard options.
+description: Route-bound TanStack Form with unsaved-change protection, and route keyboard options.
 ---
 
-<Status kind="planned" units="U79" />
-
-The API below comes from the plan and may change.
+<Status kind="implemented" />
 
 ## `useRouteForm`
 
 ```tsx
 import { useRouteForm } from "nitro-router/form";
 
-const form = useRouteForm({ defaultValues, validators, onSubmit, preventLeave: true });
+const form = useRouteForm({
+  defaultValues: { title: note.title },
+  validators: { onChange: schema },
+  onSubmit: async ({ value }) => save(value),
+  preventLeave: true,
+});
 ```
 
-`useRouteForm` is TanStack Form bound to the route. With `preventLeave`, unsaved changes ask for confirmation on back swipe, back button and sheet dismissal, through a localized dialog the app can override. Discarding leaves, and keeping editing cancels the gesture. It builds on `usePreventRemove`.
+`useRouteForm` is TanStack Form's `useForm` bound to the route's screen. It takes the same options, such as `defaultValues` (from the route's loader data, say), `validators` and `onSubmit`, plus `preventLeave`, and returns the same form API.
+
+With `preventLeave`, a form with unsaved changes asks before the screen closes: on the back button, a back swipe, Android Back, a sheet swipe-down and a router `back`. Keeping the form cancels the gesture, and discarding leaves.
+
+- `true` shows a localized "Discard changes?" dialog.
+- An object changes its texts (`title`, `message`, `keepEditing`, `discard`) or replaces the dialog with `confirm`, which resolves `true` to discard and leave.
+- A successful submit saves the changes. A router `back` while `onSubmit` runs goes through, but the user's own back button or swipe during a submit still asks.
+
+A router `back` is asked in every app. The native gestures need the nitro-ui-navigation build that exports `usePreventRemove`, see [Upstream patches](/docs/upstream-patches).
 
 ## Keyboard route option
 
@@ -25,12 +36,14 @@ export const Route = createFileRoute("/notes/new")({
 });
 ```
 
-- `dismissOnNavigate` closes the keyboard on navigation.
-- `dismissOnScroll` closes it on scroll, `'interactive'` included.
-- `avoid: 'inset'` adds the keyboard inset to the screen's bottom padding, keeping the focused field visible.
+| Option | Values |
+| --- | --- |
+| `dismissOnNavigate` | Hides the keyboard when the user navigates away from the screen. Defaults to `true`. |
+| `dismissOnScroll` | `true` hides it as soon as the drag starts on a nitro-router `ScrollView`, and `'interactive'` follows the finger. Defaults to `false`. |
+| `avoid` | `'inset'` adds the keyboard's height to the screen's bottom padding, so content stays above the keyboard, in sheets too. Defaults to `'none'`. |
 
-It builds on Nitro UI's `useKeyboardInset()` and `Keyboard.dismiss()`.
+A child route's options win over its parents', and `__root` sets the default for every screen.
 
 ## Focus chaining
 
-`returnKeyType="next"` on a form field moves focus to the next field.
+Text fields on one screen form a focus chain in the order they mounted. `returnKeyType="next"` on a field moves focus to the next field that takes it. `createFocusChain()` and `FocusChainContext` in `nitro-router/ui` let you build a chain of your own.

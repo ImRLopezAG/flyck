@@ -3,7 +3,7 @@ title: Setup CLI
 description: The nitro-router command writes and checks native settings from app.json.
 ---
 
-<Status kind="implemented" units="U15, U19" />
+<Status kind="implemented" />
 
 The package ships a `nitro-router` binary (`bin` in `apps/router/package.json`). Run it from the app folder; it reads `app.json`.
 
@@ -46,5 +46,5 @@ sync-lab's plugin entry, which `setup` turns into native settings:
 ```
 
 <Callout type="warn">
-  The plan's `nitro-router links export` and `nitro-router links test` commands (U65) are not implemented. The CLI accepts only `setup`, `doctor` and `splash`.
+  `setup` writes the native files. The other commands (`doctor`, `splash`, `links`, `i18n` and `sourcemaps`) are in the [CLI guide](/docs/guides/cli).
 </Callout>

@@ -3,7 +3,7 @@ title: Theming
 description: Define one typed theme in src/theme.ts with defineTheme, and read it with useTheme.
 ---
 
-<Status kind="implemented" units="U42" />
+<Status kind="implemented" />
 
 An app defines one theme. Native bars, tabs, `nitro-router/ui` components and the splash all use it, and the light, dark or system choice persists across launches.
 
@@ -71,6 +71,14 @@ export const Route = createFileRoute("/theme")({
 ```
 
 Navigators apply the theme natively: `UINavigationBarAppearance` and `UITabBarAppearance` on iOS, and Material colours on Android. `nitro-router/ui` maps the theme to `MaterialTheme` on Android and to the tint colour on iOS.
+
+## Android Material colours
+
+On Android, native controls (pickers, dialogs, sheets, the tab bar) draw with Material 3 colour roles. The theme's Android `primary` colour is the seed for them.
+
+- **Build-time resources.** `nitro-router setup` reads the first `primary` in `src/theme.ts` as the light seed and a second one as the dark seed, when they are `#RRGGBB` colours. It then writes the Material 3 roles to `nitro_router_material.xml` under `values/` and `values-night/`, and reparents the app theme onto a generated `Theme.NitroRouter.Material`. Pickers, dialogs and sheets then take your colour instead of the baseline purple, and the generated scheme matches what the controls use at runtime. Rerun `setup` after changing the primary: it rewrites the files only when the seed changed, and `nitro-router doctor` reports stale ones. It reads the file's source and does not run it, so write the colours as literals.
+- **Dynamic colour.** `android: { dynamicColor: true }` takes the colours from the system's dynamic palette on Android 12 and later, and sends no seed, so the wallpaper's roles apply to the native controls and the tab bar.
+- **Tab bar.** On Android the tab bar takes its roles from the primary seed, so the selected item sits on a secondary-container pill. A route's own `tabBarActiveTintColor` still wins.
 
 ## Types
 

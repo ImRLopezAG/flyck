@@ -3,9 +3,9 @@ title: Upstream patches
 description: Every bun patch nitro-router's workspace applies, what it changes, the issues it fixes and its upstream status.
 ---
 
-<Status kind="partial" units="U2, U11, U22, U27, U39, U42, U49, U50, U54, U18" />
+<Status kind="partial" />
 
-nitro-router never forks Nitro UI. Local fixes and upstream backports live as `bun patch` files in the root `patches/` folder, listed under `patchedDependencies` in the root `package.json` (KTD11). Only the example apps install nitro-ui-navigation, and nitro-router declares it as a peer, so your app never receives these patches by installing nitro-router. Apply them yourself if you want the gated features.
+nitro-router never forks Nitro UI. Local fixes and upstream backports live as `bun patch` files in the root `patches/` folder, listed under `patchedDependencies` in the root `package.json`. Only the example apps install nitro-ui-navigation, and nitro-router declares it as a peer, so your app never receives these patches by installing nitro-router. Apply them yourself if you want the gated features.
 
 ## Patches
 
@@ -15,30 +15,30 @@ nitro-router never forks Nitro UI. Local fixes and upstream backports live as `b
 | `nitro-ui-bundler@0.3.0` | Backports upstream PR #927: loads the app's own Rolldown plugins from `app.json` `bundler.plugins` and runs them before Nitro UI's, in dev, bundle and release builds. | Published 0.3.0 drops the `bundler` key |
 | `nitro-ui-cli@0.3.0` | Part of the #927 backport: adds `bundler.plugins` to the `app.json` schema (a module name or `[name, options]`) and passes it to `start`, `bundleApp` and `test`. | Same |
 | `nitro-ui-harness@0.3.0` | Part of the #927 backport: the harness host bundles tests with the app's bundler plugins. | Harness tests could not load nitro-router |
-| `nitro-ui-renderer@0.3.0` | iOS `CustomViewController` hands status bar style, status bar hidden and supported orientations to its first child, the app's main navigator. | Per-screen status bar and orientation (U22) |
-| `nitro-ui-runtime@0.3.0` | Android: a process-scoped runtime host (`NitroRuntimeHost`). `NitroActivity` attaches to it, so WorkManager workers and push services can run JavaScript with no Activity, and a finishing Activity leaves a runtime that background work holds running. | Headless JS (U50) |
-| `gettext-parser@10.0.0` | Uses `Object.hasOwn` for the duplicate `msgid` check, and validates obsolete entries too. | `msgid`s matching inherited object keys, such as `constructor`, were taken as duplicates (U39) |
-| `@tursodatabase/sync-react-native@0.8.4` | Adds an HTTP transport option used only by Turso sync IO, defaulting to the runtime `fetch`. | Sync on Nitro UI's runtime (U54) |
+| `nitro-ui-renderer@0.3.0` | iOS `CustomViewController` hands status bar style, status bar hidden and supported orientations to its first child, the app's main navigator. | Per-screen status bar and orientation |
+| `nitro-ui-runtime@0.3.0` | Android: a process-scoped runtime host (`NitroRuntimeHost`). `NitroActivity` attaches to it, so WorkManager workers and push services can run JavaScript with no Activity, and a finishing Activity leaves a runtime that background work holds running. | Headless JS |
+| `gettext-parser@10.0.0` | Uses `Object.hasOwn` for the duplicate `msgid` check, and validates obsolete entries too. | `msgid`s matching inherited object keys, such as `constructor`, were taken as duplicates |
+| `@tursodatabase/sync-react-native@0.8.4` | Adds an HTTP transport option used only by Turso sync IO, defaulting to the runtime `fetch`. | Sync on Nitro UI's runtime |
 
 ### nitro-ui-navigation in detail
 
-- **#932 and #955 (U2).** On iOS, a reset or a quick push-pop-push made UIKit report pops nobody asked for, and JavaScript lost routes. Replacing every screen at once left the old one. The stack now applies every child change of one React commit as a single update, reports a pop only for shown controllers that left without being requested, and re-applies the requested stack when UIKit drops one set mid-transition.
-- **#933 (U11).** Native back ignored `usePreventRemove`. The back button and back swipe now ask JavaScript, an open sheet stays when swiped down, and the screen reports the attempt. Includes the nitrogen-regenerated spec files.
-- **Status bar and orientation (U22)** per screen, applied by the visible screen.
-- **Android predictive back (U27).**
-- **Separate native bar items and a bottom toolbar (U49)**, including one Liquid Glass capsule per header button on iOS 26.
-- **Tab bar theming (U42)** through `UITabBarAppearance`.
+- **#932 and #955.** On iOS, a reset or a quick push-pop-push made UIKit report pops nobody asked for, and JavaScript lost routes. Replacing every screen at once left the old one. The stack now applies every child change of one React commit as a single update, reports a pop only for shown controllers that left without being requested, and re-applies the requested stack when UIKit drops one set mid-transition.
+- **#933.** Native back ignored `usePreventRemove`. The back button and back swipe now ask JavaScript, an open sheet stays when swiped down, and the screen reports the attempt. Includes the nitrogen-regenerated spec files.
+- **Status bar and orientation** per screen, applied by the visible screen.
+- **Android predictive back.**
+- **Separate native bar items and a bottom toolbar**, including one Liquid Glass capsule per header button on iOS 26.
+- **Tab bar theming** through `UITabBarAppearance`.
 
 The harness tests for these are `stack-sync`, `prevent-remove`, `status-orientation`, `predictive-back` and `bar-items` in `packages/examples/sync-lab/__tests__`.
 
 ## Gated features
 
-Because the #932 and #933 fixes are not released, stack-reset redirects, deep-link stack building and cancellable removal sit behind the router's `navigationFixes` opt-in, which defaults off (KTD10). sync-lab turns it on. The default flips once Nitro UI releases the fixes.
+Because the #932 and #933 fixes are not released, stack-reset redirects, deep-link stack building and cancellable removal sit behind the router's `navigationFixes` opt-in, which defaults off. sync-lab turns it on. The default flips once Nitro UI releases the fixes.
 
 ## Upstream status
 
 <Callout type="info" title="Planned (alpha)">
-No upstream PRs are open yet. U18 plans three PRs to margelo/nitro-ui, each with its harness test: #932 first (naming the overlap with open PR #970, which fixes the reset half of #932 and all of #955), then #933, then the status bar and orientation change. Each is opened only after the project owner approves it, since it publishes outside this repo. The #927 backport is removed once the pinned Nitro UI version contains #927.
+No upstream PRs are open yet. Three PRs are planned to margelo/nitro-ui, each with its harness test: #932 first (naming the overlap with open PR #970, which fixes the reset half of #932 and all of #955), then #933, then the status bar and orientation change. Each is opened only after the project owner approves it, since it publishes outside this repo. The #927 backport is removed once the pinned Nitro UI version contains #927.
 </Callout>
 
 ## Working on a patch
