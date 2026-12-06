@@ -205,10 +205,14 @@ describe("nitro-router setup, Material colours", () => {
 describe("nitro-router setup, the app theme's parent with the wallpaper palette", () => {
   const systemRoles = (android: string) =>
     `const c = { primary: { ios: "systemBlue", android: "primary" }, background: "surface" };\ndefineTheme({ light: c, dark: c, android: ${android} })`;
-  const parentOf = (folder: string) => read(`${folder}/styles.xml`).match(/<style name="NitroUITheme" parent="([^"]*)"/)?.[1];
+  const parentOf = (folder: string) =>
+    read(`${folder}/styles.xml`).match(/<style name="NitroUITheme" parent="([^"]*)"/)?.[1];
   const custom = (parent: string) => {
     for (const folder of ["values", "values-night"])
-      writeFileSync(res(`${folder}/styles.xml`), styles(folder === "values").replace("Theme.Material3.DayNight.NoActionBar", parent));
+      writeFileSync(
+        res(`${folder}/styles.xml`),
+        styles(folder === "values").replace("Theme.Material3.DayNight.NoActionBar", parent),
+      );
   };
 
   test("a commented-out dynamicColor: true leaves the theme alone", () => {

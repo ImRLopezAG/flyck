@@ -74,10 +74,7 @@ export const Route = createFileRoute("/android-only")({
                 <Text>Elevated card (app theme)</Text>
               </View>
             </Card>
-            <MaterialTheme
-              colors={THEMED_CARD[colorScheme]}
-              shapes={{ small: 2, medium: 28 }}
-            >
+            <MaterialTheme colors={THEMED_CARD[colorScheme]} shapes={{ small: 2, medium: 28 }}>
               <Card variant="outlined">
                 <View layout={{ padding: 16, gap: 8 }}>
                   <Text>Themed outlined card</Text>
