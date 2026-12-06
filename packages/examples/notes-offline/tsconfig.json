@@ -1,0 +1,9 @@
+{
+  "extends": "nitro-ui-cli/tsconfig.json",
+  "compilerOptions": {
+    // Editors and tsc resolve `.ios` files first, then `.android`, then shared ones; the bundler resolves per platform.
+    "moduleSuffixes": [".ios", ".android", ""],
+    "paths": { "@/*": ["./src/*"] }
+  },
+  "include": ["src", "__tests__", "server", "test"]
+}

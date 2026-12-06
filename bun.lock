@@ -174,6 +174,29 @@
         "typescript": "7.0.2",
       },
     },
+    "packages/examples/notes-offline": {
+      "name": "@nitro-router/example-notes-offline",
+      "dependencies": {
+        "@nitro-router/turso": "workspace:*",
+        "@tanstack/db": "1.0.0-rc.1.7",
+        "@tanstack/router-core": "1.171.39",
+        "drizzle-orm": "1.0.0-rc.6",
+        "nitro-mmkv": "0.3.0",
+        "nitro-networking": "0.3.0",
+        "nitro-router": "workspace:*",
+        "nitro-ui-cli": "0.3.0",
+        "nitro-ui-core": "0.3.0",
+        "nitro-ui-navigation": "0.3.0",
+        "nitro-ui-renderer": "0.3.0",
+        "react": "19.3.0",
+      },
+      "devDependencies": {
+        "@types/bun": "1.4.4",
+        "@types/react": "19.3.0",
+        "nitro-ui-harness": "0.3.0",
+        "typescript": "7.0.2",
+      },
+    },
     "packages/examples/settings": {
       "name": "@nitro-router/settings",
       "dependencies": {
@@ -595,6 +618,8 @@
     "@nitro-router/docs": ["@nitro-router/docs@workspace:apps/docs"],
 
     "@nitro-router/example-chat": ["@nitro-router/example-chat@workspace:packages/examples/chat"],
+
+    "@nitro-router/example-notes-offline": ["@nitro-router/example-notes-offline@workspace:packages/examples/notes-offline"],
 
     "@nitro-router/kitchen-sink": ["@nitro-router/kitchen-sink@workspace:packages/examples/kitchen-sink"],
 
@@ -2357,6 +2382,8 @@
     "@jest/types/chalk": ["chalk@4.1.2", "", { "dependencies": { "ansi-styles": "^4.1.0", "supports-color": "^7.1.0" } }, "sha512-oKnbhFyRIXpUuez8iBMmyEa4nbj4IOQyuhc/wy9kY7/WVPcwIO9VA668Pu8RkO7+0G76SLROeyw9CpQ061i4mA=="],
 
     "@nitro-router/example-chat/react": ["react@19.3.0", "", {}, "sha512-E8LUcbtBWt20bbl2YoHfx4ZDBdxVTfOKtCZn9cDSJ4l6/nuoApcpIBcj47t2wZoVX8g2ZHuMHbiShgCR1T5Sog=="],
+
+    "@nitro-router/example-notes-offline/react": ["react@19.3.0", "", {}, "sha512-E8LUcbtBWt20bbl2YoHfx4ZDBdxVTfOKtCZn9cDSJ4l6/nuoApcpIBcj47t2wZoVX8g2ZHuMHbiShgCR1T5Sog=="],
 
     "@nitro-router/kitchen-sink/react": ["react@19.3.0", "", {}, "sha512-E8LUcbtBWt20bbl2YoHfx4ZDBdxVTfOKtCZn9cDSJ4l6/nuoApcpIBcj47t2wZoVX8g2ZHuMHbiShgCR1T5Sog=="],
 
