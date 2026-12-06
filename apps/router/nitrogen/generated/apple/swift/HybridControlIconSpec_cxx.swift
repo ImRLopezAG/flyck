@@ -161,6 +161,15 @@ public final class HybridControlIconSpec_cxx: HybridViewSpec_cxx {
     __implementation.tintColor = tintColor
   }
 
+  public final func getAccessibilityLabel() -> String {
+    let value = __implementation.accessibilityLabel
+    return value
+  }
+
+  public final func setAccessibilityLabel(accessibilityLabel: String) -> Void {
+    __implementation.accessibilityLabel = accessibilityLabel
+  }
+
   // Methods
 
   // Constructor

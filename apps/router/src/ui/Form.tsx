@@ -1,5 +1,13 @@
 import { Platform } from "nitro-ui-core";
-import { Text, View, useColorScheme, useSafeAreaInsets, type SharedViewProps, type ViewProps } from "nitro-ui-renderer";
+import {
+  Text,
+  View,
+  useColorScheme,
+  useSafeAreaInsets,
+  type ColorValue,
+  type SharedViewProps,
+  type ViewProps,
+} from "nitro-ui-renderer";
 import { Children, Fragment, isValidElement, type ReactNode } from "react";
 import { useScaledFontSize } from "../a11y/fontScale";
 import { useAccessibility } from "../a11y/state";
@@ -188,8 +196,31 @@ export type ListItemProps = Omit<ViewProps, "children"> & {
   title: string;
   /** A second line under the title. */
   subtitle?: string;
+  /** The most lines the title shows before it ends in an ellipsis; unlimited by default. */
+  titleLines?: number;
+  /** The most lines the subtitle shows before it ends in an ellipsis; unlimited by default. */
+  subtitleLines?: number;
+  /** The title's weight: `semibold` is the bold title of a Notes or Mail row. */
+  titleWeight?: "regular" | "medium" | "semibold" | "bold";
+  /** Dims the title, as a completed reminder's is; the icon and trailing view keep their colour. */
+  dimmed?: boolean;
+  /** Strikes the title through, as a completed task's is. */
+  strikethrough?: boolean;
   /** An icon before the title. */
   icon?: string | PlatformIcon;
+  /** The icon's colour; the theme's secondary text colour on Android and the platform's own on iOS by default. */
+  iconColor?: ColorValue;
+  /** A view before the title in place of `icon`, such as an avatar. */
+  leading?: ReactNode;
+  /**
+   * A field in place of the title and subtitle, such as a TextField for a new item, so the row
+   * keeps its insets and height while it is edited.
+   */
+  field?: ReactNode;
+  /** What VoiceOver and TalkBack read for the row; the title and subtitle by default. */
+  accessibilityLabel?: string;
+  /** Announced with the label: a checked task is read as "Checked, Buy milk". */
+  accessibilityState?: "checked" | "unchecked" | "mixed" | "selected";
   /** A view or value after the title, such as a Switch or a detail string. */
   trailing?: ReactNode;
   /** Makes the row pressable: it highlights while held on iOS and ripples on Android. */
@@ -206,7 +237,26 @@ export type ListItemProps = Omit<ViewProps, "children"> & {
  * follows the system text size, and at the largest sizes a trailing value moves under the title.
  */
 export function ListItem(props: ListItemProps): ReactNode {
-  const { title, subtitle, icon, trailing, onPress, disclosure, layout, ...view } = props;
+  const {
+    title,
+    subtitle,
+    titleLines,
+    subtitleLines,
+    titleWeight,
+    dimmed,
+    strikethrough,
+    icon,
+    iconColor,
+    leading,
+    field,
+    accessibilityLabel,
+    accessibilityState,
+    trailing,
+    onPress,
+    disclosure,
+    layout,
+    ...view
+  } = props;
   const colors = useFormColors();
   const scaled = useScaledFontSize();
   const { fontScale } = useAccessibility();
@@ -221,11 +271,43 @@ export function ListItem(props: ListItemProps): ReactNode {
       trailing
     );
   const minHeight = subtitle === undefined && !stacked ? metrics().rowHeight : metrics().twoLineHeight;
+  // A pressable row with nothing to press inside it is one element to VoiceOver and TalkBack.
+  const plainTrailing = trailing === undefined || typeof trailing === "string";
+  const label =
+    accessibilityLabel ??
+    ((onPress !== undefined || accessibilityState !== undefined) && plainTrailing && field === undefined
+      ? [title, subtitle, typeof trailing === "string" ? trailing : undefined].filter(Boolean).join(", ")
+      : "");
+  const titleText = (
+    <Text
+      fontSize={scaled(metrics().title)}
+      fontWeight={titleWeight ?? "regular"}
+      color={dimmed === true ? colors.secondary : colors.text}
+      strikethrough={strikethrough === true}
+      {...(titleLines === undefined ? {} : { numberOfLines: titleLines, ellipsizeMode: "tail" as const })}
+    >
+      {title}
+    </Text>
+  );
+  const leadingNode =
+    leading ??
+    (icon === undefined ? null : (
+      <Icon
+        icon={icon}
+        size={metrics().icon}
+        {...(iconColor !== undefined ? { color: iconColor } : ios ? {} : { color: colors.secondary })}
+      />
+    ));
+  // The height of the title's first line, which the leading view centres on.
+  const firstLine = Math.ceil(scaled(metrics().title) * 1.3);
   return (
     <NativeRow
       {...(view as SharedViewProps)}
       pressable={onPress !== undefined}
       onPress={() => onPress?.()}
+      accessibilityLabel={label}
+      accessibilityState={accessibilityState ?? ""}
+      accessibilityDisabled={false}
       layout={{
         flexDirection: "row",
         alignItems: "center",
@@ -236,20 +318,36 @@ export function ListItem(props: ListItemProps): ReactNode {
         ...layout,
       }}
     >
-      {icon === undefined ? null : (
-        <Icon icon={icon} size={metrics().icon} {...(ios ? {} : { color: colors.secondary })} />
+      {field !== undefined ? leadingNode : null}
+      {field !== undefined ? (
+        <View layout={{ flexDirection: "column", flexGrow: 1, flexShrink: 1 }}>
+          <InRowContext.Provider value="row">{field}</InRowContext.Provider>
+        </View>
+      ) : (
+        <View layout={{ flexDirection: "column", flexGrow: 1, flexShrink: 1, gap: 2 }}>
+          {leadingNode === null ? (
+            titleText
+          ) : (
+            // The leading view sits on the title's first line, as Reminders' circle and Material's
+            // three-line list do, however many lines the title wraps to.
+            <View layout={{ flexDirection: "row", alignItems: "flex-start", gap: 12 }}>
+              <View layout={{ height: firstLine, justifyContent: "center" }}>{leadingNode}</View>
+              <View layout={{ flexShrink: 1, flexGrow: 1 }}>{titleText}</View>
+            </View>
+          )}
+          {subtitle === undefined ? null : (
+            <Text
+              layout={leadingNode === null ? undefined : { marginLeft: metrics().icon + 12 }}
+              fontSize={scaled(metrics().subtitle)}
+              color={colors.secondary}
+              {...(subtitleLines === undefined ? {} : { numberOfLines: subtitleLines, ellipsizeMode: "tail" as const })}
+            >
+              {subtitle}
+            </Text>
+          )}
+          {stacked ? value : null}
+        </View>
       )}
-      <View layout={{ flexDirection: "column", flexGrow: 1, flexShrink: 1, gap: 2 }}>
-        <Text fontSize={scaled(metrics().title)} color={colors.text}>
-          {title}
-        </Text>
-        {subtitle === undefined ? null : (
-          <Text fontSize={scaled(metrics().subtitle)} color={colors.secondary}>
-            {subtitle}
-          </Text>
-        )}
-        {stacked ? value : null}
-      </View>
       <InRowContext.Provider value="row">{stacked ? null : value}</InRowContext.Provider>
       {disclosure === true && ios ? <Icon icon="chevron.right" size={scaled(14)} color={colors.accent} /> : null}
     </NativeRow>

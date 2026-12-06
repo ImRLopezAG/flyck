@@ -1,3 +1,29 @@
+diff --git a/Sources/NitroUIRenderer/Components/HybridLabel.swift b/Sources/NitroUIRenderer/Components/HybridLabel.swift
+index 017556ae92a66ec03a7ccdfa97b0748b9d5c0559..47f63ef8b74263616fce3ce31443b4c20e40f7ca 100644
+--- a/Sources/NitroUIRenderer/Components/HybridLabel.swift
++++ b/Sources/NitroUIRenderer/Components/HybridLabel.swift
+@@ -77,6 +77,7 @@ final class HybridLabel: HybridLabelSpec {
+   }
+   var numberOfLines: Double = 0 { didSet { needsTextUpdate = true } }
+   var ellipsizeMode: EllipsizeMode = .tail { didSet { needsTextUpdate = true } }
++  var strikethrough: Bool? { didSet { needsTextUpdate = true } }
+ 
+   func afterUpdate() throws {
+     guard needsTextUpdate else { return }
+@@ -110,11 +111,12 @@ final class HybridLabel: HybridLabelSpec {
+       paragraph.minimumLineHeight = lineHeight
+       paragraph.maximumLineHeight = lineHeight
+     }
+-    let attributes: [NSAttributedString.Key: Any] = [
++    var attributes: [NSAttributedString.Key: Any] = [
+       .font: resolvedFont,
+       .foregroundColor: textColor,
+       .paragraphStyle: paragraph,
+     ]
++    if strikethrough == true { attributes[.strikethroughStyle] = NSUnderlineStyle.single.rawValue }
+     let content = text ?? ""
+     let attributedText = NSAttributedString(string: content, attributes: attributes)
+     view.font = resolvedFont
 diff --git a/Sources/NitroUIRenderer/Components/HybridScrollView.swift b/Sources/NitroUIRenderer/Components/HybridScrollView.swift
 index 777be01a346faac14995d69044d5e8646b2ed699..152820c26003a082c2204b4c870202a2bd8f965b 100644
 --- a/Sources/NitroUIRenderer/Components/HybridScrollView.swift
@@ -118,6 +144,25 @@ index 8c3d3672a02f8e2b8358146bd9e0ab2b9f5163da..8cf4b763095456736518f3bf3fae2aaf
      val result = Promise<DecodeImage>()
      if (allowCaching) source = result
      input.then { value ->
+diff --git a/android/src/main/java/com/margelo/nitro/renderer/HybridLabel.kt b/android/src/main/java/com/margelo/nitro/renderer/HybridLabel.kt
+index 2181987c7366a0d9e158eaee701b8e7018860920..39e0c83d03be7be358790aab81b083a9bb9bdef2 100644
+--- a/android/src/main/java/com/margelo/nitro/renderer/HybridLabel.kt
++++ b/android/src/main/java/com/margelo/nitro/renderer/HybridLabel.kt
+@@ -85,6 +85,14 @@ private constructor(private val label: ParagraphTextView, override val nativeSta
+       nativeState.layoutNode.markDirty()
+     }
+ 
++  override var strikethrough: Boolean? = null
++    set(value) {
++      field = value
++      label.paintFlags = if (value == true) label.paintFlags or android.graphics.Paint.STRIKE_THRU_TEXT_FLAG
++        else label.paintFlags and android.graphics.Paint.STRIKE_THRU_TEXT_FLAG.inv()
++      label.invalidate()
++    }
++
+   override var ellipsizeMode: EllipsizeMode = EllipsizeMode.TAIL
+     set(value) {
+       field = value
 diff --git a/android/src/main/java/com/margelo/nitro/renderer/HybridScrollView.kt b/android/src/main/java/com/margelo/nitro/renderer/HybridScrollView.kt
 index a96f2c11de0eeb90d8b41a03edc09ebc2e94b705..c7b04ff52c4a0cb0c5aa512a729a255a178d24f6 100644
 --- a/android/src/main/java/com/margelo/nitro/renderer/HybridScrollView.kt
@@ -171,6 +216,34 @@ index c0cd1438449b6c3460ead3a2adf212c3b5d9ed24..62a90cac52da3764043a7c348e54c483
      observeTouch?.invoke(event)
      val handled = super.dispatchTouchEvent(event)
      return handled || observeTouch != null
+diff --git a/nitrogen/generated/android/c++/JHybridLabelSpec.cpp b/nitrogen/generated/android/c++/JHybridLabelSpec.cpp
+index bae29753c7450eb1a08ca56266689254dff7f04c..fc8ff36274fcc666ea10eb3a1aaab460f01e9ff8 100644
+--- a/nitrogen/generated/android/c++/JHybridLabelSpec.cpp
++++ b/nitrogen/generated/android/c++/JHybridLabelSpec.cpp
+@@ -39,6 +39,7 @@ namespace margelo::nitro::renderer {
+       clazz.registerHybridProperty("textAlign", &JHybridLabelSpec::getTextAlign, &JHybridLabelSpec::setTextAlign);
+       clazz.registerHybridProperty("numberOfLines", &JHybridLabelSpec::getNumberOfLines, &JHybridLabelSpec::setNumberOfLines);
+       clazz.registerHybridProperty("ellipsizeMode", &JHybridLabelSpec::getEllipsizeMode, &JHybridLabelSpec::setEllipsizeMode);
++      clazz.registerHybridProperty("strikethrough", &JHybridLabelSpec::getStrikethrough, &JHybridLabelSpec::setStrikethrough);
+       clazz.registerHybridConstructor(&JHybridLabelSpec::constructor);
+     });
+     return hybridClass;
+@@ -159,6 +160,15 @@ namespace margelo::nitro::renderer {
+     static const auto __method = CxxPart::getClass()->getNonvirtualMethod<void(jni::alias_ref<JEllipsizeMode> /* ellipsizeMode */)>("setEllipsizeMode");
+     __method(_javaPart, CxxPart::getClass(), ellipsizeMode);
+   }
++  jni::local_ref<JOptional<jni::JBoolean>> JHybridLabelSpec::getStrikethrough() {
++    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jni::local_ref<JOptional<jni::JBoolean>>()>("getStrikethrough");
++    auto __result = __method(_javaPart, CxxPart::getClass());
++    return __result;
++  }
++  void JHybridLabelSpec::setStrikethrough(const jni::local_ref<JOptional<jni::JBoolean>>& strikethrough) {
++    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<void(jni::alias_ref<JOptional<jni::JBoolean>> /* strikethrough */)>("setStrikethrough");
++    __method(_javaPart, CxxPart::getClass(), strikethrough);
++  }
+ 
+   // Methods
+ 
 diff --git a/nitrogen/generated/android/c++/JHybridScrollViewSpec.cpp b/nitrogen/generated/android/c++/JHybridScrollViewSpec.cpp
 index 7d7ef1cb27e25acdbaa120db2ab59701f2c1f7ca..5c8f8eb10a46643b966828678f17b212db758774 100644
 --- a/nitrogen/generated/android/c++/JHybridScrollViewSpec.cpp
@@ -208,6 +281,19 @@ index 7d7ef1cb27e25acdbaa120db2ab59701f2c1f7ca..5c8f8eb10a46643b966828678f17b212
  
    // Methods
  
+diff --git a/nitrogen/generated/android/c++/include/NitroUIRenderer/private/JHybridLabelSpec.hpp b/nitrogen/generated/android/c++/include/NitroUIRenderer/private/JHybridLabelSpec.hpp
+index ef1abacda168b481788b8c92f7804fe3e54a5ae4..e9634e98a9b488cbde942f037e421af155a36623 100644
+--- a/nitrogen/generated/android/c++/include/NitroUIRenderer/private/JHybridLabelSpec.hpp
++++ b/nitrogen/generated/android/c++/include/NitroUIRenderer/private/JHybridLabelSpec.hpp
+@@ -90,6 +90,8 @@ namespace margelo::nitro::renderer {
+     void setNumberOfLines(jdouble numberOfLines);
+     jni::local_ref<JEllipsizeMode> getEllipsizeMode();
+     void setEllipsizeMode(const jni::local_ref<JEllipsizeMode>& ellipsizeMode);
++    jni::local_ref<JOptional<jni::JBoolean>> getStrikethrough();
++    void setStrikethrough(const jni::local_ref<JOptional<jni::JBoolean>>& strikethrough);
+ 
+   public:
+     // Methods
 diff --git a/nitrogen/generated/android/c++/include/NitroUIRenderer/private/JHybridScrollViewSpec.hpp b/nitrogen/generated/android/c++/include/NitroUIRenderer/private/JHybridScrollViewSpec.hpp
 index 62d59c5bad6bd51f4e03b8945b818b27fa57d95f..8c86ea9ea68527ba6c708908bc98036454927cdc 100644
 --- a/nitrogen/generated/android/c++/include/NitroUIRenderer/private/JHybridScrollViewSpec.hpp
@@ -230,6 +316,23 @@ index 62d59c5bad6bd51f4e03b8945b818b27fa57d95f..8c86ea9ea68527ba6c708908bc980364
  
    public:
      // Methods
+diff --git a/nitrogen/generated/android/kotlin/com/margelo/nitro/renderer/HybridLabelSpec.kt b/nitrogen/generated/android/kotlin/com/margelo/nitro/renderer/HybridLabelSpec.kt
+index d8b97c9e5c2f7a0fc216a161d8635c7b3a715af8..ceca58e5112ad8ac22adf1d876f1ccdaf60db06e 100644
+--- a/nitrogen/generated/android/kotlin/com/margelo/nitro/renderer/HybridLabelSpec.kt
++++ b/nitrogen/generated/android/kotlin/com/margelo/nitro/renderer/HybridLabelSpec.kt
+@@ -81,6 +81,12 @@ abstract class HybridLabelSpec: HybridViewSpec() {
+   @set:Keep
+   abstract var ellipsizeMode: EllipsizeMode
+ 
++  @get:DoNotStrip
++  @get:Keep
++  @set:DoNotStrip
++  @set:Keep
++  abstract var strikethrough: Boolean?
++
+   // Methods
+ 
+ 
 diff --git a/nitrogen/generated/android/kotlin/com/margelo/nitro/renderer/HybridScrollViewSpec.kt b/nitrogen/generated/android/kotlin/com/margelo/nitro/renderer/HybridScrollViewSpec.kt
 index 32ec7315f5562db1a5b50848ac4e6dcdde7b3426..2a51cee567990cacdd553c169c3a48e3734f7401 100644
 --- a/nitrogen/generated/android/kotlin/com/margelo/nitro/renderer/HybridScrollViewSpec.kt
@@ -247,6 +350,33 @@ index 32ec7315f5562db1a5b50848ac4e6dcdde7b3426..2a51cee567990cacdd553c169c3a48e3
    // Methods
  
  
+diff --git a/nitrogen/generated/apple/c++/HybridLabelSpecSwift.cpp b/nitrogen/generated/apple/c++/HybridLabelSpecSwift.cpp
+index 443b78afeefe94a53e91a8078f0032485c9f09a9..c5284976c1837a4d7c786bea63802c63098d5e51 100644
+--- a/nitrogen/generated/apple/c++/HybridLabelSpecSwift.cpp
++++ b/nitrogen/generated/apple/c++/HybridLabelSpecSwift.cpp
+@@ -90,6 +90,14 @@ namespace margelo::nitro::renderer {
+     return _swiftPart.setEllipsizeMode(ellipsizeMode);
+   }
+ 
++  swift::Optional<bool> HybridLabelSpecSwift::getStrikethrough() {
++    return _swiftPart.getStrikethrough();
++  }
++
++  void HybridLabelSpecSwift::setStrikethrough(const swift::Optional<bool>& strikethrough) {
++    return _swiftPart.setStrikethrough(strikethrough);
++  }
++
+   // Methods
+ 
+   // Constructor
+@@ -113,6 +121,7 @@ namespace margelo::nitro::renderer {
+       clazz.registerHybridProperty("textAlign", &HybridLabelSpecSwift::getTextAlign, &HybridLabelSpecSwift::setTextAlign);
+       clazz.registerHybridProperty("numberOfLines", &HybridLabelSpecSwift::getNumberOfLines, &HybridLabelSpecSwift::setNumberOfLines);
+       clazz.registerHybridProperty("ellipsizeMode", &HybridLabelSpecSwift::getEllipsizeMode, &HybridLabelSpecSwift::setEllipsizeMode);
++      clazz.registerHybridProperty("strikethrough", &HybridLabelSpecSwift::getStrikethrough, &HybridLabelSpecSwift::setStrikethrough);
+       clazz.registerHybridConstructor(&HybridLabelSpecSwift::constructor);
+     });
+     return hybridClass;
 diff --git a/nitrogen/generated/apple/c++/HybridScrollViewSpecSwift.cpp b/nitrogen/generated/apple/c++/HybridScrollViewSpecSwift.cpp
 index ced187a8f8326a2eef4ea2c479c16642ca7fce52..84261a1ae5a7a06c87ec7ad0438153307d1acc45 100644
 --- a/nitrogen/generated/apple/c++/HybridScrollViewSpecSwift.cpp
@@ -274,6 +404,19 @@ index ced187a8f8326a2eef4ea2c479c16642ca7fce52..84261a1ae5a7a06c87ec7ad043815330
        clazz.registerHybridConstructor(&HybridScrollViewSpecSwift::constructor);
      });
      return hybridClass;
+diff --git a/nitrogen/generated/apple/c++/include/NitroUIRenderer/private/HybridLabelSpecSwift.hpp b/nitrogen/generated/apple/c++/include/NitroUIRenderer/private/HybridLabelSpecSwift.hpp
+index 4b0f2cc106a86425c50e83594d04838b171a9659..9dddad344527b98b8d7573e88c21fe882c680d55 100644
+--- a/nitrogen/generated/apple/c++/include/NitroUIRenderer/private/HybridLabelSpecSwift.hpp
++++ b/nitrogen/generated/apple/c++/include/NitroUIRenderer/private/HybridLabelSpecSwift.hpp
+@@ -74,6 +74,8 @@ namespace margelo::nitro::renderer {
+     void setNumberOfLines(double numberOfLines);
+     ::NitroUIRenderer::EllipsizeMode getEllipsizeMode();
+     void setEllipsizeMode(::NitroUIRenderer::EllipsizeMode ellipsizeMode);
++    swift::Optional<bool> getStrikethrough();
++    void setStrikethrough(const swift::Optional<bool>& strikethrough);
+     // Methods
+     // Constructor
+     static ::NitroUIRenderer::HybridLabelSpec_cxx constructor();
 diff --git a/nitrogen/generated/apple/c++/include/NitroUIRenderer/private/HybridScrollViewSpecSwift.hpp b/nitrogen/generated/apple/c++/include/NitroUIRenderer/private/HybridScrollViewSpecSwift.hpp
 index cee5fe74dd2e9bcc585d77eb9b84610bee5032a1..8254b71a42cb23229d4dd350ded644e7aae3abf0 100644
 --- a/nitrogen/generated/apple/c++/include/NitroUIRenderer/private/HybridScrollViewSpecSwift.hpp
@@ -287,6 +430,38 @@ index cee5fe74dd2e9bcc585d77eb9b84610bee5032a1..8254b71a42cb23229d4dd350ded644e7
      // Methods
      // Constructor
      static ::NitroUIRenderer::HybridScrollViewSpec_cxx constructor();
+diff --git a/nitrogen/generated/apple/swift/HybridLabelSpec.swift b/nitrogen/generated/apple/swift/HybridLabelSpec.swift
+index 6f8f463cd412eb94ba01569e0224dd51270337f0..9a3fb62838a2129cc2115d405c59e27ace5788ef 100644
+--- a/nitrogen/generated/apple/swift/HybridLabelSpec.swift
++++ b/nitrogen/generated/apple/swift/HybridLabelSpec.swift
+@@ -22,6 +22,7 @@ public protocol HybridLabelSpec_protocol: HybridLabelSpec_base, HybridObject, Hy
+   var textAlign: TextAlignment? { get set }
+   var numberOfLines: Double { get set }
+   var ellipsizeMode: EllipsizeMode { get set }
++  var strikethrough: Bool? { get set }
+ 
+   // Methods
+ 
+diff --git a/nitrogen/generated/apple/swift/HybridLabelSpec_cxx.swift b/nitrogen/generated/apple/swift/HybridLabelSpec_cxx.swift
+index 4e1ad2a5404173faa8963bce897d9a2eef9b3b70..78e46d374b253d0450d0797644eaeec3737cc49c 100644
+--- a/nitrogen/generated/apple/swift/HybridLabelSpec_cxx.swift
++++ b/nitrogen/generated/apple/swift/HybridLabelSpec_cxx.swift
+@@ -214,6 +214,15 @@ public final class HybridLabelSpec_cxx: HybridViewSpec_cxx {
+     __implementation.ellipsizeMode = ellipsizeMode
+   }
+ 
++  public final func getStrikethrough() -> Bool? {
++    let value = __implementation.strikethrough
++    return value
++  }
++
++  public final func setStrikethrough(strikethrough: Bool?) -> Void {
++    __implementation.strikethrough = strikethrough
++  }
++
+   // Methods
+ 
+   // Constructor
 diff --git a/nitrogen/generated/apple/swift/HybridScrollViewSpec.swift b/nitrogen/generated/apple/swift/HybridScrollViewSpec.swift
 index f8646d72dfb15540b7d4022b72309f6d6d92e221..1a09e7657be4b21a8bd0ead70f2b1ce71ce3995f 100644
 --- a/nitrogen/generated/apple/swift/HybridScrollViewSpec.swift
@@ -365,12 +540,15 @@ index 2fbac64f86ce04854dbc1f7203e038baff2c7105..51a3da2be53a2de6719f773fe418a085
  );
  
 diff --git a/src/components/Text.tsx b/src/components/Text.tsx
-index 804ed48e348a8f1a6ecf36c00bce35de7413a949..d7e714398b47a4450362788cc94310dbf69c704e 100644
+index 804ed48e348a8f1a6ecf36c00bce35de7413a949..fb69deae42110715279c2ab183490ada12848c7b 100644
 --- a/src/components/Text.tsx
 +++ b/src/components/Text.tsx
-@@ -11,16 +11,62 @@ export type TextProps = Omit<SharedViewProps, "children"> &
+@@ -9,18 +9,64 @@ import { processColor, type ColorValue } from "../ColorValue";
+ export type TextProps = Omit<SharedViewProps, "children"> &
+   Partial<Pick<Label,
      "text" | "fontSize" | "fontWeight" |
-     "lineHeight" | "textAlign" | "numberOfLines" | "ellipsizeMode"
+-    "lineHeight" | "textAlign" | "numberOfLines" | "ellipsizeMode"
++    "lineHeight" | "textAlign" | "numberOfLines" | "ellipsizeMode" | "strikethrough"
    >> & {
 -    /** Text color. Defaults to opaque black. */
 +    /** Text color. Defaults to the colour set with `setDefaultTextColor`, opaque black until then. */
@@ -433,7 +611,7 @@ index 804ed48e348a8f1a6ecf36c00bce35de7413a949..d7e714398b47a4450362788cc94310db
    {
      ...viewPropsSetters,
      text: (view, newText) => {
-@@ -33,8 +79,24 @@ export const Text = registerView(
+@@ -33,14 +79,31 @@ export const Text = registerView(
        }
        view.text = text;
      },
@@ -460,6 +638,24 @@ index 804ed48e348a8f1a6ecf36c00bce35de7413a949..d7e714398b47a4450362788cc94310db
      fontWeight(view, value) { view.fontWeight = value ?? "regular"; },
      font(view, value) { view.font = value; },
      textAlign(view, value) { view.textAlign = value; },
+     lineHeight(view, value) { view.lineHeight = value; },
+     numberOfLines(view, value) { view.numberOfLines = value ?? 0; },
+     ellipsizeMode(view, value) { view.ellipsizeMode = value ?? "tail"; },
++    strikethrough(view, value) { view.strikethrough = value ?? false; },
+     gestureRecognizers(view, propValue) {
+       const enableInteractions = propValue !== undefined && propValue != null
+       // UILabel has gesture recognizers but its user interaction must be enabled explicitly
+diff --git a/src/specs/Label.nitro.ts b/src/specs/Label.nitro.ts
+index 0160f7c22c82c325e0268d6d06ec58108fc2dd82..b96818806a87e4fcda01ff8cd4c21fae04bd34f8 100644
+--- a/src/specs/Label.nitro.ts
++++ b/src/specs/Label.nitro.ts
+@@ -44,4 +44,6 @@ export declare class Label extends View {
+   numberOfLines: number
+   /** Truncation at the line limit. Defaults to tail. */
+   ellipsizeMode: EllipsizeMode
++  /** Strikes every line of the text through, with the font's own line. Defaults to false. */
++  strikethrough?: boolean
+ }
 diff --git a/src/specs/ScrollView.nitro.ts b/src/specs/ScrollView.nitro.ts
 index 689e8792c0794d0a87060bfeb9c809999b1672de..8b6cc22ddc930f8ce6c52a36a642d37e3f0a9fa9 100644
 --- a/src/specs/ScrollView.nitro.ts

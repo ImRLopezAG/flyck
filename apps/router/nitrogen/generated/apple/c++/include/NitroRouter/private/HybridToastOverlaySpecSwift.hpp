@@ -63,6 +63,7 @@ namespace margelo::nitro::nitrorouter {
     void hide(const swift::String& position);
     swift::Optional<::NitroRouter::SnackbarHandle> showSnackbar(const ::NitroRouter::SnackbarRequest& request, const Callback<void()>& onAction, const Callback<void()>& onDismiss);
     void playHaptic(const swift::String& kind);
+    double bottomObstruction();
     void announce(const swift::String& text);
     // Constructor
     static ::NitroRouter::HybridToastOverlaySpec_cxx constructor();

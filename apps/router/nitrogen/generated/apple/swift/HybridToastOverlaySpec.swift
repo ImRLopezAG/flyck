@@ -22,6 +22,7 @@ public protocol HybridToastOverlaySpec_protocol: HybridToastOverlaySpec_base, Hy
   func hide(position: String) throws -> Void
   func showSnackbar(request: SnackbarRequest, onAction: any Callback<(), Void>, onDismiss: any Callback<(), Void>) throws -> SnackbarHandle?
   func playHaptic(kind: String) throws -> Void
+  func bottomObstruction() throws -> Double
   func announce(text: String) throws -> Void
 
   // Static Properties

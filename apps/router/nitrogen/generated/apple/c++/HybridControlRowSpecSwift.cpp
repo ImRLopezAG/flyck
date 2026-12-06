@@ -34,6 +34,30 @@ namespace margelo::nitro::nitrorouter {
     return _swiftPart.setOnPress(onPress);
   }
 
+  swift::String HybridControlRowSpecSwift::getAccessibilityLabel() {
+    return _swiftPart.getAccessibilityLabel();
+  }
+
+  void HybridControlRowSpecSwift::setAccessibilityLabel(const swift::String& accessibilityLabel) {
+    return _swiftPart.setAccessibilityLabel(accessibilityLabel);
+  }
+
+  swift::String HybridControlRowSpecSwift::getAccessibilityState() {
+    return _swiftPart.getAccessibilityState();
+  }
+
+  void HybridControlRowSpecSwift::setAccessibilityState(const swift::String& accessibilityState) {
+    return _swiftPart.setAccessibilityState(accessibilityState);
+  }
+
+  bool HybridControlRowSpecSwift::getAccessibilityDisabled() {
+    return _swiftPart.getAccessibilityDisabled();
+  }
+
+  void HybridControlRowSpecSwift::setAccessibilityDisabled(bool accessibilityDisabled) {
+    return _swiftPart.setAccessibilityDisabled(accessibilityDisabled);
+  }
+
   // Methods
 
   // Constructor
@@ -50,6 +74,9 @@ namespace margelo::nitro::nitrorouter {
     static const auto hybridClass = HybridClass::create<Class>([](HybridClass& clazz) {
       clazz.registerHybridProperty("pressable", &HybridControlRowSpecSwift::getPressable, &HybridControlRowSpecSwift::setPressable);
       clazz.registerHybridProperty("onPress", &HybridControlRowSpecSwift::getOnPress, &HybridControlRowSpecSwift::setOnPress);
+      clazz.registerHybridProperty("accessibilityLabel", &HybridControlRowSpecSwift::getAccessibilityLabel, &HybridControlRowSpecSwift::setAccessibilityLabel);
+      clazz.registerHybridProperty("accessibilityState", &HybridControlRowSpecSwift::getAccessibilityState, &HybridControlRowSpecSwift::setAccessibilityState);
+      clazz.registerHybridProperty("accessibilityDisabled", &HybridControlRowSpecSwift::getAccessibilityDisabled, &HybridControlRowSpecSwift::setAccessibilityDisabled);
       clazz.registerHybridConstructor(&HybridControlRowSpecSwift::constructor);
     });
     return hybridClass;

@@ -15,6 +15,11 @@ export interface ThemeColors<TValue = ThemeColorValue> {
   text: TValue;
   border: TValue;
   notification: TValue;
+  /**
+   * Text that matters less, such as a row's subtitle or a caption. Defaults to the platform's own:
+   * `secondaryLabel` on iOS and Material's `onSurfaceVariant` on Android.
+   */
+  secondaryText?: TValue;
 }
 
 /** What `defineTheme` takes. */
@@ -55,7 +60,7 @@ export type ResolvedColor = string | number;
 /** The theme as components and route option functions see it. */
 export interface Theme {
   /** The current scheme's colours, resolved for this platform. */
-  colors: ThemeColors<ResolvedColor>;
+  colors: Required<ThemeColors<ResolvedColor>>;
   tokens: ThemeTokens;
   /** The scheme the app shows now. */
   colorScheme: ColorScheme;

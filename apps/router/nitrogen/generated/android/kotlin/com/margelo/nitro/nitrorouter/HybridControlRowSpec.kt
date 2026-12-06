@@ -41,6 +41,24 @@ abstract class HybridControlRowSpec: com.margelo.nitro.renderer.HybridViewSpec()
   @set:Keep
   abstract var onPress: Callback<() -> Unit>?
 
+  @get:DoNotStrip
+  @get:Keep
+  @set:DoNotStrip
+  @set:Keep
+  abstract var accessibilityLabel: String
+
+  @get:DoNotStrip
+  @get:Keep
+  @set:DoNotStrip
+  @set:Keep
+  abstract var accessibilityState: String
+
+  @get:DoNotStrip
+  @get:Keep
+  @set:DoNotStrip
+  @set:Keep
+  abstract var accessibilityDisabled: Boolean
+
   // Methods
 
 

@@ -53,15 +53,7 @@ describe("platform-only imports", () => {
   test("every nitro-router/ui/ios component fails an Android build that uses it outside Platform.OS", async () => {
     const barrel = readFileSync(join(import.meta.dirname, "../../ui/ios/index.ts"), "utf8");
     const components = [...barrel.matchAll(/^\s+([A-Z]\w+),$/gm)].map((match) => match[1]);
-    expect(components).toEqual([
-      "ColorPicker",
-      "ControlGroup",
-      "DisclosureGroup",
-      "Gauge",
-      "Overlay",
-      "Popover",
-      "SwipeActions",
-    ]);
+    expect(components).toEqual(["ColorPicker", "ControlGroup", "DisclosureGroup", "Gauge", "Overlay", "Popover"]);
     const fixture = readFileSync(join(fixtures, "iosSet.tsx"), "utf8");
     for (const name of components) expect(fixture).toContain(name);
     await expect(bundle("iosSetLeaked.tsx", "android")).rejects.toThrow(/iosSetLeaked\.tsx.*nitro-router\/ui\/ios/s);
@@ -70,7 +62,7 @@ describe("platform-only imports", () => {
   test("all of them behind Platform.OS === 'ios' build for Android without the import", async () => {
     const code = await bundle("iosSet.tsx", "android");
     expect(code).not.toContain("nitro-router/ui/ios");
-    expect(code).not.toMatch(/ColorPicker|ControlGroup|DisclosureGroup|Gauge|Overlay|Popover|SwipeActions/);
+    expect(code).not.toMatch(/ColorPicker|ControlGroup|DisclosureGroup|Gauge|Overlay|Popover/);
     expect(await bundle("iosSet.tsx", "ios")).toContain("nitro-router/ui/ios");
   });
   test("every nitro-router/ui/android component fails an iOS build that uses it outside Platform.OS", async () => {

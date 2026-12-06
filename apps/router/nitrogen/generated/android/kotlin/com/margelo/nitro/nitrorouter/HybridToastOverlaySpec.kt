@@ -56,6 +56,10 @@ abstract class HybridToastOverlaySpec: HybridObject() {
 
   @DoNotStrip
   @Keep
+  abstract fun bottomObstruction(): Double
+
+  @DoNotStrip
+  @Keep
   abstract fun announce(text: String): Unit
 
   // Default implementation of `HybridObject.toString()`

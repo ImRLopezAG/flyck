@@ -48,23 +48,19 @@ export const Route = createFileRoute("/_authed/settings/")({
               />
             </Section>
             <Section header="Security" footer="Locks on cold start and after 30 seconds in the background.">
-              <ListItem
+              <Switch
                 title="App lock"
-                trailing={
-                  <Switch
-                    value={locked}
-                    onChange={(next: boolean) => {
-                      setLocked(next);
-                      // A device without an enrolled biometric cannot turn the lock on: show it off again.
-                      // If the rollback did not finish, show the setting the runtime actually has.
-                      run(
-                        next ? "App lock on" : "App lock off",
-                        () => setAppLock(next),
-                        (error) => setLocked(error instanceof AppLockRollbackError ? error.enabled : !next),
-                      );
-                    }}
-                  />
-                }
+                value={locked}
+                onChange={(next: boolean) => {
+                  setLocked(next);
+                  // A device without an enrolled biometric cannot turn the lock on: show it off again.
+                  // If the rollback did not finish, show the setting the runtime actually has.
+                  run(
+                    next ? "App lock on" : "App lock off",
+                    () => setAppLock(next),
+                    (error) => setLocked(error instanceof AppLockRollbackError ? error.enabled : !next),
+                  );
+                }}
               />
             </Section>
             <Section header="Notifications" footer="A local notification stands in for a push from the server.">

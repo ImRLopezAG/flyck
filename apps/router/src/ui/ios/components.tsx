@@ -6,7 +6,6 @@ import {
   NativeDisclosure,
   NativeGauge,
   NativePopover,
-  NativeSwipeActions,
 } from "./native";
 
 /** Props for a {@link ColorPicker}. */
@@ -148,51 +147,6 @@ export function Popover(props: PopoverProps): ReactNode {
         <View layout={{ padding: 16, flexShrink: 0 }}>{content}</View>
       </NativePopover>
     </View>
-  );
-}
-
-/** One button revealed by swiping a row. */
-export interface SwipeAction {
-  title: string;
-  /** An SF Symbol name. */
-  icon?: string;
-  /** Shown in red. */
-  destructive?: boolean;
-  /** The button's background; the theme's primary by default. */
-  color?: string;
-}
-
-/** Props for {@link SwipeActions}. */
-export interface SwipeActionsProps extends SharedViewProps {
-  actions: readonly SwipeAction[];
-  /** Called with the index of the action tapped. */
-  onAction?: (index: number) => void;
-  children?: ReactNode;
-}
-
-/** A row, such as a List cell, whose children slide aside on a swipe to reveal trailing actions. */
-export function SwipeActions(props: SwipeActionsProps): ReactNode {
-  const { actions, onAction, children, ...view } = props;
-  const tintColor = useControlTint();
-  const nativeActions = useMemo(
-    () =>
-      actions.map((action) => ({
-        title: action.title,
-        icon: action.icon,
-        destructive: action.destructive,
-        color: action.color === undefined ? -1 : processColor(action.color),
-      })),
-    [actions],
-  );
-  return (
-    <NativeSwipeActions
-      tintColor={tintColor}
-      {...view}
-      actions={nativeActions}
-      onAction={(index) => onAction?.(index)}
-    >
-      {children}
-    </NativeSwipeActions>
   );
 }
 

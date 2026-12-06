@@ -4,8 +4,6 @@ import type {
   IosDisclosure,
   IosGauge,
   IosPopover,
-  IosSwipeAction,
-  IosSwipeActions,
 } from "../../specs/IosControls.nitro";
 import { create, setters } from "../base/controls";
 
@@ -37,19 +35,12 @@ export interface NativePopoverProps extends SharedViewProps {
   onDismiss: () => void;
 }
 
-export interface NativeSwipeActionsProps extends SharedViewProps {
-  actions: IosSwipeAction[];
-  tintColor: number;
-  onAction: (index: number) => void;
-}
-
 declare module "nitro-ui-renderer" {
   interface ViewDefinitionMap {
     NitroRouterIosColorPicker: { view: IosColorPicker; props: NativeColorPickerProps };
     NitroRouterIosGauge: { view: IosGauge; props: NativeGaugeProps };
     NitroRouterIosDisclosure: { view: IosDisclosure; props: NativeDisclosureProps };
     NitroRouterIosPopover: { view: IosPopover; props: NativePopoverProps };
-    NitroRouterIosSwipeActions: { view: IosSwipeActions; props: NativeSwipeActionsProps };
   }
 }
 
@@ -84,8 +75,3 @@ export const NativePopover = registerView(
   } as never,
 );
 
-export const NativeSwipeActions = registerView(
-  "NitroRouterIosSwipeActions",
-  () => create<IosSwipeActions>("IosSwipeActions"),
-  { ...viewPropsSetters, ...setters<NativeSwipeActionsProps>(["actions", "tintColor", "onAction"]) } as never,
-);

@@ -60,6 +60,12 @@ namespace margelo::nitro::nitrorouter {
     void setPressable(bool pressable);
     swift::Optional<Callback<void()>> getOnPress();
     void setOnPress(const swift::Optional<Callback<void()>>& onPress);
+    swift::String getAccessibilityLabel();
+    void setAccessibilityLabel(const swift::String& accessibilityLabel);
+    swift::String getAccessibilityState();
+    void setAccessibilityState(const swift::String& accessibilityState);
+    bool getAccessibilityDisabled();
+    void setAccessibilityDisabled(bool accessibilityDisabled);
     // Methods
     // Constructor
     static ::NitroRouter::HybridControlRowSpec_cxx constructor();

@@ -62,6 +62,8 @@ namespace margelo::nitro::nitrorouter {
     void setSize(double size);
     double getTintColor();
     void setTintColor(double tintColor);
+    swift::String getAccessibilityLabel();
+    void setAccessibilityLabel(const swift::String& accessibilityLabel);
     // Methods
     // Constructor
     static ::NitroRouter::HybridControlIconSpec_cxx constructor();

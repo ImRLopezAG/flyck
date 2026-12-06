@@ -17,6 +17,9 @@ import type {
   ControlIcon,
   ControlPager,
   ControlRow,
+  ControlSwipeAction,
+  ControlSwipeActions,
+  ControlRefresh,
 } from "../../specs/Controls.nitro";
 
 /** Props of the native button behind `Button`, `IconButton` and `Menu`. */
@@ -118,12 +121,34 @@ export interface NativeTextFieldProps extends SharedViewProps {
   error: string;
   helper: string;
   borderless: boolean;
+  autoFocus: boolean;
+  fontSize: number;
+  fontWeight: string;
 }
 
 /** Props of the native row behind `ListItem`. */
 export interface NativeRowProps extends SharedViewProps {
   pressable: boolean;
   onPress: () => void;
+  accessibilityLabel: string;
+  accessibilityState: string;
+  accessibilityDisabled: boolean;
+}
+
+/** Props of the native view behind pull-to-refresh. */
+export interface NativeRefreshProps extends SharedViewProps {
+  refreshing: boolean;
+  tintColor: number;
+  onRefresh: () => void;
+}
+
+/** Props of the native row behind `SwipeActions`. */
+export interface NativeSwipeActionsProps extends SharedViewProps {
+  leading: ControlSwipeAction[];
+  trailing: ControlSwipeAction[];
+  fullSwipe: boolean;
+  tintColor: number;
+  onAction: (edge: string, index: number) => void;
 }
 
 export interface NativeSearchBarProps extends SharedViewProps {
@@ -145,6 +170,7 @@ export interface NativeIconProps extends SharedViewProps {
   name: string;
   size: number;
   tintColor: number;
+  accessibilityLabel: string;
 }
 
 export interface NativePagerProps extends SharedViewProps {
@@ -168,6 +194,8 @@ declare module "nitro-ui-renderer" {
     NitroRouterIcon: { view: ControlIcon; props: NativeIconProps };
     NitroRouterPager: { view: ControlPager; props: NativePagerProps };
     NitroRouterRow: { view: ControlRow; props: NativeRowProps };
+    NitroRouterSwipeActions: { view: ControlSwipeActions; props: NativeSwipeActionsProps };
+    NitroRouterRefresh: { view: ControlRefresh; props: NativeRefreshProps };
   }
 }
 
@@ -274,6 +302,9 @@ export const NativeTextField = registerView(
   {
     ...viewPropsSetters,
     ...setters<NativeTextFieldProps>([
+      "autoFocus",
+      "fontSize",
+      "fontWeight",
       "value",
       "placeholder",
       "secure",
@@ -314,7 +345,7 @@ export const NativeBottomSheet = registerView(
 
 export const NativeIcon = registerView("NitroRouterIcon", () => create<ControlIcon>("ControlIcon"), {
   ...viewPropsSetters,
-  ...setters<NativeIconProps>(["name", "size", "tintColor"]),
+  ...setters<NativeIconProps>(["name", "size", "tintColor", "accessibilityLabel"]),
 } as never);
 
 export const NativePager = registerView("NitroRouterPager", () => create<ControlPager>("ControlPager"), {
@@ -324,5 +355,25 @@ export const NativePager = registerView("NitroRouterPager", () => create<Control
 
 export const NativeRow = registerView("NitroRouterRow", () => create<ControlRow>("ControlRow"), {
   ...viewPropsSetters,
-  ...setters<NativeRowProps>(["pressable", "onPress"]),
+  ...setters<NativeRowProps>([
+    "pressable",
+    "onPress",
+    "accessibilityLabel",
+    "accessibilityState",
+    "accessibilityDisabled",
+  ]),
+} as never);
+
+export const NativeSwipeActions = registerView(
+  "NitroRouterSwipeActions",
+  () => create<ControlSwipeActions>("ControlSwipeActions"),
+  {
+    ...viewPropsSetters,
+    ...setters<NativeSwipeActionsProps>(["leading", "trailing", "fullSwipe", "tintColor", "onAction"]),
+  } as never,
+);
+
+export const NativeRefresh = registerView("NitroRouterRefresh", () => create<ControlRefresh>("ControlRefresh"), {
+  ...viewPropsSetters,
+  ...setters<NativeRefreshProps>(["refreshing", "tintColor", "onRefresh"]),
 } as never);

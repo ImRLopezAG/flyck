@@ -102,7 +102,11 @@ const DYNAMIC_ROLES: ThemeColors<string> = {
   text: "onSurface",
   border: "outlineVariant",
   notification: "error",
+  secondaryText: "onSurfaceVariant",
 };
+
+/** The system colour each platform's secondary text takes when the theme names none. */
+const SECONDARY_TEXT: Record<Platform, string> = { ios: "secondaryLabel", android: "onSurfaceVariant" };
 
 /** What system colour names resolve to without the native module, in iOS's default palette. */
 const FALLBACK_COLORS = THEME_FALLBACK_COLORS;
@@ -110,6 +114,9 @@ const FALLBACK_COLORS = THEME_FALLBACK_COLORS;
 let warnedMissing = false;
 
 const COLOR_NAMES = Object.keys(DYNAMIC_ROLES) as (keyof ThemeColors)[];
+
+/** What system colour names resolve to without the native module, secondary text included. */
+const FALLBACK_SECONDARY: Record<ColorScheme, string> = { light: "#3c3c4399", dark: "#ebebf599" };
 
 let state:
   | { definition: ThemeDefinition<unknown>; platform: Platform; host: ThemeHost; cache: Map<ColorScheme, Theme> }
@@ -162,12 +169,14 @@ function platformValue(value: ThemeColorValue, platform: Platform) {
   return typeof value === "object" ? value[platform] : value;
 }
 
-function resolveColors(scheme: ColorScheme): ThemeColors<ResolvedColor> {
+function resolveColors(scheme: ColorScheme): Required<ThemeColors<ResolvedColor>> {
   const { definition, platform, host } = state!;
   const dynamic = platform === "android" && definition.android?.dynamicColor === true;
-  const values = COLOR_NAMES.map((name) =>
-    dynamic ? DYNAMIC_ROLES[name] : platformValue(definition[scheme][name], platform),
-  );
+  const values = COLOR_NAMES.map((name) => {
+    if (dynamic) return DYNAMIC_ROLES[name];
+    const value = definition[scheme][name];
+    return value === undefined && name === "secondaryText" ? SECONDARY_TEXT[platform] : platformValue(value!, platform);
+  });
   // Strings that are not CSS colours are system colour names, resolved natively in one call.
   const system = values.filter((value): value is string => typeof value === "string" && !host.isCssColor(value));
   const missing = system.length > 0 && host.systemColorsAvailable?.() === false;
@@ -178,7 +187,7 @@ function resolveColors(scheme: ColorScheme): ThemeColors<ResolvedColor> {
     );
   }
   const native = system.length === 0 || missing ? [] : host.systemColors(system, scheme === "dark", dynamic);
-  const colors = {} as ThemeColors<ResolvedColor>;
+  const colors = {} as Required<ThemeColors<ResolvedColor>>;
   COLOR_NAMES.forEach((name, index) => {
     const value = values[index];
     if (value === undefined) throw new Error(`The theme's ${scheme} ${name} colour has no ${platform} value.`);
@@ -188,10 +197,19 @@ function resolveColors(scheme: ColorScheme): ThemeColors<ResolvedColor> {
       return;
     }
     if (missing) {
-      colors[name] = FALLBACK_COLORS[scheme][name];
+      colors[name] = FALLBACK_COLORS[scheme][name] ?? FALLBACK_SECONDARY[scheme];
       return;
     }
     const rgba = native[systemIndex];
+    // The default secondary text colour falls back quietly on a platform side that lacks it.
+    if (
+      (rgba === undefined || rgba < 0) &&
+      name === "secondaryText" &&
+      definition[scheme].secondaryText === undefined
+    ) {
+      colors[name] = FALLBACK_SECONDARY[scheme];
+      return;
+    }
     if (rgba === undefined || rgba < 0) throw new Error(`"${value}" is not a ${platform} system colour.`);
     colors[name] = rgba;
   });

@@ -4,6 +4,7 @@ import type { RouteTarget } from "../activity/target";
 import { RouterContext } from "../router/context";
 import { preloadLink } from "../router/preload";
 import type { ControlMenuAction } from "../specs/Controls.nitro";
+import { iconName, type PlatformIcon } from "./Icon";
 
 /**
  * What pressing a control does: run `onPress`, then, unless it returned `false`, navigate to
@@ -23,8 +24,8 @@ export type MenuItem<
   TTo extends string | undefined = undefined,
 > = RouteAction<TRouter, TTo> & {
   title: string;
-  /** An SF Symbol name on iOS, a drawable resource name on Android. */
-  icon?: string;
+  /** An SF Symbol name on iOS, a drawable resource name on Android, or one per platform. */
+  icon?: string | PlatformIcon;
   destructive?: boolean;
   disabled?: boolean;
 };
@@ -33,7 +34,7 @@ type LooseAction = { to?: string; disabled?: boolean; onPress?: () => boolean | 
   string,
   unknown
 >;
-type LooseItem = LooseAction & { title: string; icon?: string; destructive?: boolean };
+type LooseItem = LooseAction & { title: string; icon?: string | PlatformIcon; destructive?: boolean };
 
 const TARGET_KEYS = ["to", "from", "params", "search", "hash", "state", "replace", "resetScroll", "mask"] as const;
 // Props a control reads itself; the rest are the native view's own, like `layout` and `style`.
@@ -70,7 +71,7 @@ export const targetOf = (props: Record<string, unknown>) =>
 export const menuOf = (items: readonly LooseItem[]): ControlMenuAction[] =>
   items.map(({ title, icon, destructive, disabled }) => ({
     title,
-    ...(icon === undefined ? {} : { icon }),
+    ...(iconName(icon) === undefined ? {} : { icon: iconName(icon) }),
     ...(destructive === undefined ? {} : { destructive }),
     ...(disabled === undefined ? {} : { disabled }),
   }));

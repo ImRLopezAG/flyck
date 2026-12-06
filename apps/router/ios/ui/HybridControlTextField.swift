@@ -23,6 +23,18 @@ final class TextFieldView: UIView {
   var error = "" { didSet { update() } }
   var helper = "" { didSet { update() } }
   var placeholder = "" { didSet { update() } }
+  /// The text's size in points at the default text size, or 0 for the body style's.
+  var fontSize: CGFloat = 0 { didSet { update() } }
+  var fontWeight: UIFont.Weight? { didSet { update() } }
+
+  /// The input's font: the body style, or the size and weight asked for, scaled with Dynamic Type.
+  var inputFont: UIFont {
+    if fontSize <= 0 && fontWeight == nil { return .preferredFont(forTextStyle: .body) }
+    let base = UIFont.systemFont(
+      ofSize: fontSize > 0 ? fontSize : UIFont.preferredFont(forTextStyle: .body, compatibleWith: .init(preferredContentSizeCategory: .large)).pointSize,
+      weight: fontWeight ?? .regular)
+    return UIFontMetrics(forTextStyle: .body).scaledFont(for: base, compatibleWith: traitCollection)
+  }
 
   /// The horizontal padding inside a filled field.
   private var inset: CGFloat { borderless ? 0 : 12 }
@@ -79,6 +91,14 @@ final class TextFieldView: UIView {
     }
   }
 
+  /// Called once the view is in a window.
+  var onWindow: (() -> Void)?
+
+  override func didMoveToWindow() {
+    super.didMoveToWindow()
+    if window != nil { onWindow?() }
+  }
+
   func textChanged() {
     placeholderLabel.isHidden = !textView.text.isEmpty
     setNeedsLayout()
@@ -92,12 +112,16 @@ final class TextFieldView: UIView {
   private var message: String { error.isEmpty ? helper : error }
 
   private func update() {
+    let font = inputFont
+    if field.font != font { field.font = font }
+    if textView.font != font { textView.font = font }
+    placeholderLabel.font = font
     field.isHidden = multiline
     textView.isHidden = !multiline
     background.backgroundColor = borderless ? .clear : .tertiarySystemFill
     field.attributedPlaceholder = placeholder.isEmpty ? nil : NSAttributedString(
       string: placeholder,
-      attributes: [.foregroundColor: UIColor.placeholderText, .font: UIFont.preferredFont(forTextStyle: .body)]
+      attributes: [.foregroundColor: UIColor.placeholderText, .font: font]
     )
     placeholderLabel.text = placeholder
     titleLabel.text = label
@@ -115,7 +139,7 @@ final class TextFieldView: UIView {
     setNeedsLayout()
   }
 
-  private var lineHeight: CGFloat { (textView.font ?? .preferredFont(forTextStyle: .body)).lineHeight }
+  private var lineHeight: CGFloat { inputFont.lineHeight }
 
   /// A single-line input's height: the body line with the system's 11-point padding, at least 44.
   private var singleLineHeight: CGFloat { max(44, ceil(lineHeight + 22)) }
@@ -199,6 +223,9 @@ final class HybridControlTextField: HybridControlTextFieldSpec {
   private let content = TextFieldView()
   private let delegate = TextFieldDelegate()
   private var measuredInputHeight: CGFloat = 0
+  private var observers: [NSObjectProtocol] = []
+
+  deinit { observers.forEach(NotificationCenter.default.removeObserver) }
   var view: HostedContainerView { hosted.container }
   var parentReference: (any HybridViewSpec)?
   var gestureRecognizers: [any HybridGestureRecognizerSpec] = []
@@ -215,9 +242,15 @@ final class HybridControlTextField: HybridControlTextFieldSpec {
     content.field.delegate = delegate
     content.textView.delegate = delegate
     hosted.host(content)
-    NotificationCenter.default.addObserver(
-      forName: UIContentSizeCategory.didChangeNotification, object: nil, queue: .main
-    ) { [weak self] _ in self?.relayout() }
+    _ = TextFieldKeyboard.shared
+    observers = [
+      NotificationCenter.default.addObserver(
+        forName: UIResponder.keyboardDidShowNotification, object: nil, queue: .main
+      ) { [weak self] _ in self?.revealCaret() },
+      NotificationCenter.default.addObserver(
+        forName: UIContentSizeCategory.didChangeNotification, object: nil, queue: .main
+      ) { [weak self] _ in self?.relayout() },
+    ]
   }
 
   /// Asks Yoga to measure again, as the text size, a message or the number of lines changed.
@@ -238,6 +271,42 @@ final class HybridControlTextField: HybridControlTextFieldSpec {
     // Keeps the caret line in view once the field scrolls.
     if let range = content.textView.selectedTextRange {
       content.textView.scrollRectToVisible(content.textView.caretRect(for: range.end), animated: false)
+    }
+    revealCaret()
+  }
+
+  /// Scrolls the scroll view the field is in so the caret stays a line above the keyboard, as Notes
+  /// does while typing at the end of a long note. It runs after the field grows to its new height.
+  func revealCaret() {
+    DispatchQueue.main.async { [weak self] in
+      guard let self else { return }
+      let input = content.input
+      guard input.isFirstResponder else { return }
+      let caret: CGRect
+      if let textView = input as? UITextView, let range = textView.selectedTextRange {
+        caret = textView.caretRect(for: range.end)
+      } else if let field = input as? UITextField, let range = field.selectedTextRange {
+        caret = field.caretRect(for: range.end)
+      } else { return }
+      guard !caret.isNull, !caret.isInfinite else { return }
+      var ancestor = input.superview
+      while let view = ancestor, !(view is UIScrollView && view !== content.textView) { ancestor = view.superview }
+      guard let scroll = ancestor as? UIScrollView else { return }
+      let line = content.inputFont.lineHeight
+      let rect = input.convert(caret, to: scroll).insetBy(dx: 0, dy: -line)
+      // The keyboard's frame in the scroll view, which may not inset its content for it.
+      var visible = scroll.bounds.inset(by: scroll.adjustedContentInset)
+      if let window = scroll.window, let keyboard = TextFieldKeyboard.shared.frame {
+        let top = scroll.convert(window.convert(keyboard, from: nil), from: window).minY
+        visible.size.height = min(visible.height, top - visible.minY)
+      }
+      var offset = scroll.contentOffset
+      if rect.maxY > visible.maxY { offset.y += rect.maxY - visible.maxY }
+      else if rect.minY < visible.minY { offset.y -= visible.minY - rect.minY }
+      else { return }
+      let maxOffset = max(scroll.contentSize.height + scroll.adjustedContentInset.bottom - scroll.bounds.height, -scroll.adjustedContentInset.top)
+      offset.y = min(max(offset.y, -scroll.adjustedContentInset.top), max(maxOffset, offset.y))
+      scroll.setContentOffset(offset, animated: true)
     }
   }
 
@@ -266,6 +335,36 @@ final class HybridControlTextField: HybridControlTextFieldSpec {
 
   func focus() throws -> Bool {
     content.input.becomeFirstResponder()
+  }
+
+  private var focusedOnce = false
+  var autoFocus = false { didSet { focusWhenShown() } }
+
+  /// Starts editing once, when the field is in a window, so the keyboard rises with a pushed
+  /// screen or a sheet as it opens.
+  private func focusWhenShown() {
+    guard autoFocus, !focusedOnce else { return }
+    if content.window == nil {
+      content.onWindow = { [weak self] in self?.focusWhenShown() }
+      return
+    }
+    focusedOnce = true
+    content.onWindow = nil
+    DispatchQueue.main.async { [weak self] in _ = self?.content.input.becomeFirstResponder() }
+  }
+
+  var fontSize = 0.0 { didSet { content.fontSize = CGFloat(fontSize); relayout() } }
+  var fontWeight = "" {
+    didSet {
+      content.fontWeight = switch fontWeight {
+      case "regular": .regular
+      case "medium": .medium
+      case "semibold": .semibold
+      case "bold": .bold
+      default: nil
+      }
+      relayout()
+    }
   }
 
   var value = "" { didSet { if content.text != value { content.text = value; if multiline { relayout() } } } }
@@ -358,6 +457,21 @@ final class HybridControlTextField: HybridControlTextFieldSpec {
 }
 
 /// The field's delegate; UIKit needs an NSObject, which a hybrid object cannot be.
+/// The keyboard's frame on screen, while it is shown.
+final class TextFieldKeyboard {
+  static let shared = TextFieldKeyboard()
+  private(set) var frame: CGRect?
+
+  private init() {
+    NotificationCenter.default.addObserver(forName: UIResponder.keyboardWillChangeFrameNotification, object: nil, queue: .main) { [weak self] note in
+      self?.frame = note.userInfo?[UIResponder.keyboardFrameEndUserInfoKey] as? CGRect
+    }
+    NotificationCenter.default.addObserver(forName: UIResponder.keyboardWillHideNotification, object: nil, queue: .main) { [weak self] _ in
+      self?.frame = nil
+    }
+  }
+}
+
 private final class TextFieldDelegate: NSObject, UITextFieldDelegate, UITextViewDelegate {
   weak var owner: HybridControlTextField?
 
@@ -368,5 +482,9 @@ private final class TextFieldDelegate: NSObject, UITextFieldDelegate, UITextView
 
   func textViewDidChange(_ textView: UITextView) {
     owner?.textViewChanged()
+  }
+
+  func textViewDidChangeSelection(_ textView: UITextView) {
+    owner?.revealCaret()
   }
 }

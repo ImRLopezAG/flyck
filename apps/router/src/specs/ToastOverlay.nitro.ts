@@ -47,6 +47,12 @@ export declare class ToastOverlay extends HybridObject {
   showSnackbar(request: SnackbarRequest, onAction: () => void, onDismiss: () => void): SnackbarHandle | undefined;
   /** Plays the notification haptic for `success`, `warning` or `error`. */
   playHaptic(kind: string): void;
+  /**
+   * How far from the screen's bottom edge the app's own bars reach on the screen shown now: the
+   * home indicator, a tab bar, a toolbar or iOS 26's bottom search bar. 0 where the platform places
+   * its toasts itself.
+   */
+  bottomObstruction(): number;
   /** Has VoiceOver or TalkBack read `text`. */
   announce(text: string): void;
 }

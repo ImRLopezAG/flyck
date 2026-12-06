@@ -1,5 +1,9 @@
-import type { SharedViewProps } from "nitro-ui-renderer";
-import type { ReactNode } from "react";
+import { Platform } from "nitro-ui-core";
+import { Text, View, type SharedViewProps } from "nitro-ui-renderer";
+import { useContext, type ReactNode } from "react";
+import { useScaledFontSize } from "../a11y/fontScale";
+import { useOptionalTheme } from "../theme/useTheme";
+import { InRowContext } from "./rowContext";
 // accessibility — begin
 import { useAuditedControl } from "../a11y/audit";
 // accessibility — end
@@ -11,7 +15,10 @@ export interface SwitchOptions {
   /** Whether it is on; the switch shows what this says. */
   value: boolean;
   onChange?: (value: boolean) => void;
-  /** Read to accessibility. */
+  /**
+   * Shown at the start of the switch's row, as in Settings: the switch sits at the row's end and
+   * the whole row toggles it on Android. Directly in a `Section` the row takes the card's inset.
+   */
   title?: string;
   disabled?: boolean;
 }
@@ -27,15 +34,52 @@ export function Switch(props: SwitchProps): ReactNode {
   // accessibility — begin
   useAuditedControl("Switch", title, (view as { layout?: object }).layout);
   // accessibility — end
-  return (
+  const inRow = useContext(InRowContext);
+  const control = (
     <NativeSwitch
       tintColor={tintColor}
-      {...view}
+      {...(Platform.OS === "ios" && title !== undefined && inRow !== "row" ? {} : view)}
       value={value}
       title={title ?? ""}
       disabled={disabled === true}
       onChange={(next) => onChange?.(next)}
     />
+  );
+  // iOS draws a UISwitch alone, so a titled one gets its label here, laid out as a Settings row.
+  if (Platform.OS !== "ios" || title === undefined || inRow === "row") return control;
+  return (
+    <TitledRow title={title} inSection={inRow === "section"} view={view}>
+      {control}
+    </TitledRow>
+  );
+}
+
+function TitledRow(props: { title: string; inSection: boolean; view: object; children: ReactNode }): ReactNode {
+  const { title, view, children } = props;
+  const inRow = props.inSection ? "section" : false;
+  const scaled = useScaledFontSize();
+  const text = useOptionalTheme()?.colors.text;
+  return (
+    <View
+      {...view}
+      layout={{
+        flexDirection: "row",
+        alignItems: "center",
+        gap: 12,
+        minHeight: 44,
+        ...(inRow === "section" ? { paddingHorizontal: 16, paddingVertical: 6 } : {}),
+        ...(view as { layout?: object }).layout,
+      }}
+    >
+      <Text
+        layout={{ flexGrow: 1, flexShrink: 1 }}
+        fontSize={scaled(17)}
+        {...(text === undefined ? {} : { color: text })}
+      >
+        {title}
+      </Text>
+      {children}
+    </View>
   );
 }
 

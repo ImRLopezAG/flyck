@@ -5,7 +5,6 @@ export * from "#nitro/IosColorPicker";
 export * from "#nitro/IosGauge";
 export * from "#nitro/IosDisclosure";
 export * from "#nitro/IosPopover";
-export * from "#nitro/IosSwipeActions";
 
 /** A colour picked from the system colour picker: a UIColorWell. */
 @iOS({ language: "swift", implementation: { className: "HybridIosColorPicker" } })
@@ -50,24 +49,4 @@ export declare class IosPopover extends View {
   public constructor();
   open: boolean;
   onDismiss?: () => void;
-}
-
-/** One button revealed by swiping a row. */
-export interface IosSwipeAction {
-  title: string;
-  /** An SF Symbol name. */
-  icon?: string;
-  destructive?: boolean;
-  /** The button's background as 0xRRGGBBAA; -1 for the tint, or red when destructive. */
-  color: number;
-}
-
-/** A row whose children slide aside on a horizontal swipe to reveal its trailing actions. */
-@iOS({ language: "swift", implementation: { className: "HybridIosSwipeActions" } })
-export declare class IosSwipeActions extends View {
-  public constructor();
-  actions: IosSwipeAction[];
-  /** The accent colour as 0xRRGGBBAA, from the app theme's primary; -1 for the platform's own. */
-  tintColor: number;
-  onAction?: (index: number) => void;
 }

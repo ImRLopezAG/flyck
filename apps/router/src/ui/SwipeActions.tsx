@@ -1,0 +1,72 @@
+import { processColor, type SharedViewProps } from "nitro-ui-renderer";
+import { useMemo, useRef, type ReactNode } from "react";
+import { useRowCollapse } from "./rowCollapse";
+import { NativeSwipeActions, useControlTint } from "./base/controls";
+import { iconName, type PlatformIcon } from "./Icon";
+
+/** One action revealed by swiping a row. */
+export interface SwipeAction {
+  title: string;
+  /** An SF Symbol name on iOS and a drawable name on Android, or one per platform. */
+  icon?: string | PlatformIcon;
+  /** Shown in the platform's destructive colour: red on iOS, Material's error container on Android. */
+  destructive?: boolean;
+  /** The action's background; the theme's primary on iOS and Material's secondary container on Android by default. */
+  color?: string;
+  onPress: () => void;
+}
+
+/** Props for {@link SwipeActions}. */
+export interface SwipeActionsProps extends SharedViewProps {
+  /** Revealed by swiping from the trailing edge, as Delete is in Mail and Notes. */
+  trailing?: readonly SwipeAction[];
+  /** Revealed by swiping from the leading edge, as Mark as Read is in Mail. */
+  leading?: readonly SwipeAction[];
+  /** Whether swiping across the row runs its first action; defaults to true. */
+  fullSwipe?: boolean;
+  children?: ReactNode;
+}
+
+const nativeActions = (actions: readonly SwipeAction[] | undefined) =>
+  (actions ?? []).map((action) => ({
+    title: action.title,
+    icon: iconName(action.icon),
+    destructive: action.destructive,
+    color: action.color === undefined ? -1 : processColor(action.color),
+  }));
+
+/**
+ * A row whose children slide aside on a horizontal swipe. On iOS the actions show as buttons
+ * behind the row and a full swipe runs the first; on Android the row follows the finger over the
+ * first action's colour and runs it past half the row, as Gmail does. Every action is also a
+ * VoiceOver and TalkBack action on the row.
+ */
+export function SwipeActions(props: SwipeActionsProps): ReactNode {
+  const { trailing, leading, fullSwipe, children, ...view } = props;
+  const tintColor = useControlTint();
+  const latest = useRef({ trailing, leading });
+  latest.current = { trailing, leading };
+  const shownTrailing = useMemo(() => nativeActions(trailing), [trailing]);
+  const shownLeading = useMemo(() => nativeActions(leading), [leading]);
+  const { row, collapse, layoutOf } = useRowCollapse();
+  const run = (action: SwipeAction | undefined) => {
+    if (action === undefined) return;
+    if (action.destructive === true) collapse(action.onPress);
+    else action.onPress();
+  };
+  const layout = (view as { layout?: object }).layout;
+  return (
+    <NativeSwipeActions
+      tintColor={tintColor}
+      {...view}
+      ref={row as never}
+      {...layoutOf(layout, (view as { style?: object }).style)}
+      trailing={shownTrailing}
+      leading={shownLeading}
+      fullSwipe={fullSwipe !== false}
+      onAction={(edge, index) => run(latest.current[edge === "leading" ? "leading" : "trailing"]?.[index])}
+    >
+      {children}
+    </NativeSwipeActions>
+  );
+}

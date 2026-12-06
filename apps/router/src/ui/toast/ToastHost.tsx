@@ -5,11 +5,16 @@ import {
   TapGestureRecognizer,
   Text,
   View,
+  useColorScheme,
+  useKeyboardInset,
   useSafeAreaInsets,
   type ViewRef,
 } from "nitro-ui-renderer";
 import { useEffect, useMemo, useRef, useSyncExternalStore, type ReactNode } from "react";
+import { Platform } from "nitro-ui-core";
 import { latestRouter } from "../../router/createRouter";
+import { useOptionalTheme } from "../../theme/useTheme";
+import { BUILT_IN_TOAST } from "./resolve";
 import { Icon } from "../Icon";
 import { toastQueue } from "./index";
 import type { QueuedToast } from "./queue";
@@ -37,6 +42,30 @@ export function slideToastIn(view: ViewRef, position: ToastPosition): void {
       view.setTranslation(0, 0, 0);
     })
     .startAnimation();
+}
+
+/**
+ * iOS's own look for a toast that keeps the built-in style: a capsule of the system's material, with
+ * label-coloured text and the action in the app's tint, light or dark as the app shows. Android's
+ * built-in toast is Material's Snackbar, drawn natively.
+ */
+function useNativeLook(style: ResolvedToast["style"]): ResolvedToast["style"] {
+  const scheme = useColorScheme();
+  const primary = useOptionalTheme()?.colors.primary;
+  if (Platform.OS !== "ios") return style;
+  const builtIn = BUILT_IN_TOAST.style as ResolvedToast["style"];
+  const dark = scheme === "dark";
+  const keep = <K extends keyof ResolvedToast["style"]>(key: K, native: ResolvedToast["style"][K]) =>
+    style[key] === builtIn[key] ? native : style[key];
+  return {
+    ...style,
+    backgroundColor: keep("backgroundColor", dark ? "#2C2C2E" : "#FFFFFF"),
+    textColor: keep("textColor", dark ? "#FFFFFF" : "#000000"),
+    actionColor: keep("actionColor", primary ?? (dark ? "#0A84FF" : "#007AFF")),
+    borderRadius: keep("borderRadius", 999),
+    blur: style.blur ?? (style.backgroundColor === builtIn.backgroundColor ? "regular" : undefined),
+    shadow: style.shadow ?? style.backgroundColor === builtIn.backgroundColor,
+  };
 }
 
 function ToastCard({ entry, reduceMotion }: { entry: QueuedToast; reduceMotion: boolean }): ReactNode {
@@ -77,7 +106,7 @@ function ToastCard({ entry, reduceMotion }: { entry: QueuedToast; reduceMotion: 
     slideToastIn(view, toast.position);
   };
 
-  const { style } = toast;
+  const style = useNativeLook(toast.style);
   const width = toast.width === "fill" ? undefined : typeof toast.width === "number" ? toast.width : undefined;
   const card = {
     layout: {
@@ -126,12 +155,22 @@ function ToastCard({ entry, reduceMotion }: { entry: QueuedToast; reduceMotion: 
           </Text>
         )}
       </View>
-      {toast.action === undefined ? null : <ToastActionButton toast={toast} dismiss={dismiss} />}
+      {toast.action === undefined ? null : (
+        <ToastActionButton toast={toast} color={style.actionColor} dismiss={dismiss} />
+      )}
     </View>
   );
 }
 
-function ToastActionButton({ toast, dismiss }: { toast: ResolvedToast; dismiss: () => void }): ReactNode {
+function ToastActionButton({
+  toast,
+  color,
+  dismiss,
+}: {
+  toast: ResolvedToast;
+  color: ResolvedToast["style"]["actionColor"];
+  dismiss: () => void;
+}): ReactNode {
   const latest = useRef(toast.action);
   latest.current = toast.action;
   const gestures = useMemo(() => {
@@ -144,7 +183,7 @@ function ToastActionButton({ toast, dismiss }: { toast: ResolvedToast; dismiss: 
   }, [dismiss]);
   return (
     <View gestureRecognizers={gestures} layout={{ paddingHorizontal: 6, paddingVertical: 4 }}>
-      <Text fontSize={15} fontWeight="semibold" color={toast.style.actionColor}>
+      <Text fontSize={15} fontWeight="semibold" color={color}>
         {toast.action!.label}
       </Text>
     </View>
@@ -152,6 +191,8 @@ function ToastActionButton({ toast, dismiss }: { toast: ResolvedToast; dismiss: 
 }
 
 export interface ToastStackProps {
+  /** How far the app's own bars reach from the bottom edge now, which bottom toasts stay above. */
+  bottomObstruction?: () => number;
   position: ToastPosition;
   /** The overlay fills the screen (iOS), so the stack places itself; otherwise its window is placed natively. */
   fillsScreen: boolean;
@@ -161,10 +202,18 @@ export interface ToastStackProps {
 }
 
 /** The toasts at one position, newest nearest the edge they come from. */
-export function ToastStack({ position, fillsScreen, reduceMotion, onHeight }: ToastStackProps): ReactNode {
+export function ToastStack({
+  position,
+  fillsScreen,
+  reduceMotion,
+  onHeight,
+  bottomObstruction,
+}: ToastStackProps): ReactNode {
   const visible = useSyncExternalStore(toastQueue.subscribe, toastQueue.visible, toastQueue.visible);
   const entries = visible.filter((entry) => entry.toast.position === position);
   const insets = useSafeAreaInsets();
+  // Above the keyboard while it is up.
+  const keyboard = useKeyboardInset();
   const stack = useRef<ViewRef | null>(null);
   const offset = entries[0]?.toast.offset ?? 8;
 
@@ -180,7 +229,7 @@ export function ToastStack({ position, fillsScreen, reduceMotion, onHeight }: To
     : position === "top"
       ? { top: insets.top + offset }
       : position === "bottom"
-        ? { bottom: insets.bottom + offset }
+        ? { bottom: Math.max(insets.bottom, keyboard, bottomObstruction?.() ?? 0) + offset }
         : { top: 0, bottom: 0, justifyContent: "center" as const };
   const ordered = position === "bottom" ? [...entries].reverse() : entries;
   return (

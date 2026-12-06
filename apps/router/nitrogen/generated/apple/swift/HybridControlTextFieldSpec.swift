@@ -33,6 +33,9 @@ public protocol HybridControlTextFieldSpec_protocol: HybridControlTextFieldSpec_
   var error: String { get set }
   var helper: String { get set }
   var borderless: Bool { get set }
+  var autoFocus: Bool { get set }
+  var fontSize: Double { get set }
+  var fontWeight: String { get set }
 
   // Methods
   func focus() throws -> Bool

@@ -11,8 +11,6 @@ import { deleteWithUndo } from "../../undo";
 /** How long typing pauses before the note is written to the local database. */
 const AUTOSAVE_MS = 400;
 
-type FocusableField = { focus(): boolean };
-
 // One note, edited in place. `notes://notes/new` starts a blank one with the keyboard up. Every
 // change is saved to the local database as you type; going back just goes back, and a note left
 // empty is not kept.
@@ -40,8 +38,6 @@ export const Route = createFileRoute("/notes/$id")({
     const latest = useRef({ title, body });
     latest.current = { title, body };
     const leaving = useRef(false);
-    const titleField = useRef<FocusableField | null>(null);
-
     /** Writes what is on screen: the text so far, or, for an emptied note, a delete. */
     const flush = useCallback(async () => {
       if (leaving.current) return;
@@ -62,11 +58,6 @@ export const Route = createFileRoute("/notes/$id")({
     useAppStateEffect((state) => {
       if (state !== "active") void flush();
     });
-    useEffect(() => {
-      if (!isNew) return;
-      const timer = setTimeout(() => titleField.current?.focus(), 350);
-      return () => clearTimeout(timer);
-    }, [isNew]);
 
     const remove = useCallback(() => {
       leaving.current = true;
@@ -96,8 +87,7 @@ export const Route = createFileRoute("/notes/$id")({
                 minHeight: "100%",
                 paddingTop: (ios ? 0 : insets.top) + 12,
                 paddingBottom: insets.bottom + 24,
-                // The Material text field adds its own 16dp inside, so Android needs less here.
-                paddingHorizontal: (ios ? 20 : 4) + insets.left,
+                paddingHorizontal: 20 + insets.left,
                 gap: 2,
               }}
             >
@@ -108,7 +98,9 @@ export const Route = createFileRoute("/notes/$id")({
                 value={title}
                 onChangeText={setTitle}
                 placeholder="Title"
-                {...({ ref: titleField } as object)}
+                autoFocus={isNew}
+                fontSize={22}
+                fontWeight="bold"
                 borderless
                 autoCapitalize="sentences"
                 returnKeyType="next"

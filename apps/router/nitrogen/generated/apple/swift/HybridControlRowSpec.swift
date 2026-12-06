@@ -16,6 +16,9 @@ public protocol HybridControlRowSpec_protocol: HybridControlRowSpec_base, Hybrid
   // Properties
   var pressable: Bool { get set }
   var onPress: (any Callback<(), Void>)? { get set }
+  var accessibilityLabel: String { get set }
+  var accessibilityState: String { get set }
+  var accessibilityDisabled: Bool { get set }
 
   // Methods
 

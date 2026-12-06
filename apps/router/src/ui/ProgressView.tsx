@@ -1,4 +1,4 @@
-import type { SharedViewProps } from "nitro-ui-renderer";
+import { processColor, type ColorValue, type SharedViewProps } from "nitro-ui-renderer";
 import type { ReactNode } from "react";
 import { NativeProgress, useControlTint } from "./base/controls";
 import { platformProps } from "./Button";
@@ -7,6 +7,8 @@ import { platformProps } from "./Button";
 export interface ProgressViewOptions {
   /** From 0 to 1; without it the view spins indeterminately. */
   value?: number;
+  /** The bar's or spinner's colour; the theme's primary by default. */
+  color?: ColorValue;
 }
 
 /** iOS options; they win over the shared props. */
@@ -30,8 +32,9 @@ export type ProgressViewProps = Omit<SharedViewProps, "children"> &
  * UIActivityIndicatorView on iOS; Material's progress indicators or LoadingIndicator on Android.
  */
 export function ProgressView(props: ProgressViewProps): ReactNode {
-  const { value, variant, ...view } = platformProps(props);
-  const tintColor = useControlTint();
+  const { value, variant, color, ...view } = platformProps(props);
+  const theme = useControlTint();
+  const tintColor = color === undefined ? theme : processColor(color);
   return (
     <NativeProgress
       tintColor={tintColor}

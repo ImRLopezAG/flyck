@@ -18,6 +18,8 @@
 #include <NitroModules/JNIConverter+Callback.hpp>
 #include <NitroModules/JNIConverter+Optional.hpp>
 #include <NitroModules/JSIConverter+JOptional.hpp>
+#include <NitroModules/JNIConverter+String.hpp>
+#include <NitroModules/JSIConverter+JString.hpp>
 #include <NitroRouter/private/JHybridControlRowSpec.hpp>
 #include <memory>
 #include <NitroModules/JNIConverter+HybridObject.hpp>
@@ -73,6 +75,12 @@ namespace margelo::nitro::nitrorouter {
     void setPressable(jboolean pressable);
     jni::local_ref<JOptional<JCallback<margelo::nitro::nitrorouter::JCallback_void::JavaPart>>> getOnPress();
     void setOnPress(const jni::local_ref<JOptional<JCallback<margelo::nitro::nitrorouter::JCallback_void::JavaPart>>>& onPress);
+    jni::local_ref<jni::JString> getAccessibilityLabel();
+    void setAccessibilityLabel(const jni::local_ref<jni::JString>& accessibilityLabel);
+    jni::local_ref<jni::JString> getAccessibilityState();
+    void setAccessibilityState(const jni::local_ref<jni::JString>& accessibilityState);
+    jboolean getAccessibilityDisabled();
+    void setAccessibilityDisabled(jboolean accessibilityDisabled);
 
   public:
     // Methods

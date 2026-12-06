@@ -173,13 +173,22 @@ final class HybridControlButton: HybridControlButtonSpec {
 final class HybridControlContextMenu: HybridControlContextMenuSpec {
   typealias AllowedChildrenType = any View
 
-  let view = UIView()
+  let view = AccessibleActionsView()
   let layoutNode = LayoutNode()
   var parentReference: (any HybridViewSpec)?
   var gestureRecognizers: [any HybridGestureRecognizerSpec] = []
   private let delegate = ContextMenuDelegate()
 
-  var menu: [ControlMenuAction] = []
+  var menu: [ControlMenuAction] = [] {
+    didSet {
+      // Each item is also a VoiceOver action on the row, so it works without the long press.
+      view.accessibility.actions = menu.enumerated().compactMap { index, action in
+        action.disabled == true ? nil : (action.title, { [weak self] in
+          report { try self?.onMenuSelect?.callSync(Double(index)) }
+        })
+      }
+    }
+  }
   var onMenuOpen: (any Callback<(), Void>)?
   var onMenuSelect: (any Callback<(Double), Void>)?
 
@@ -309,8 +318,29 @@ final class HybridControlRow: HybridControlRowSpec {
   var pressable = false {
     didSet {
       row.pressable = pressable
-      row.accessibilityTraits = pressable ? .button : []
+      describe()
     }
   }
   var onPress: (any Callback<(), Void>)?
+  var accessibilityLabel = "" { didSet { describe() } }
+  var accessibilityState = "" { didSet { describe() } }
+  var accessibilityDisabled = false { didSet { describe() } }
+
+  /// VoiceOver reads a row as one element: its label, then its state, as a button when it is pressable.
+  private func describe() {
+    let labelled = !accessibilityLabel.isEmpty
+    // Without a label the row's own views stay separate elements, so a switch in it stays reachable.
+    row.isAccessibilityElement = labelled
+    row.accessibilityLabel = labelled ? accessibilityLabel : nil
+    var traits: UIAccessibilityTraits = pressable ? .button : []
+    if accessibilityState == "selected" { traits.insert(.selected) }
+    if accessibilityDisabled { traits.insert(.notEnabled) }
+    row.accessibilityTraits = traits
+    row.accessibilityValue = switch accessibilityState {
+    case "checked": NSLocalizedString("Checked", comment: "A checked row, read by VoiceOver")
+    case "unchecked": NSLocalizedString("Not checked", comment: "An unchecked row, read by VoiceOver")
+    case "mixed": NSLocalizedString("Partially checked", comment: "A partly checked row, read by VoiceOver")
+    default: nil
+    }
+  }
 }

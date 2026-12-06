@@ -126,10 +126,17 @@ class HybridToastOverlay : HybridToastOverlaySpec() {
     onMain {
       val root = AndroidHost.activity.findViewById<View>(android.R.id.content)
       val duration = if (request.durationMs < 0) Snackbar.LENGTH_INDEFINITE else request.durationMs.toInt()
-      val bar = Snackbar.make(root, request.text, duration)
-      request.backgroundColor?.let { bar.setBackgroundTint(rgba(it)) }
-      request.textColor?.let { bar.setTextColor(rgba(it)) }
-      request.actionColor?.let { bar.setActionTextColor(rgba(it)) }
+      // Built from the app's palette, so the bar takes the seeded inverse roles of the scheme shown.
+      val bar = Snackbar.make(controlContext(root), root, request.text, duration)
+      val palette = controlContext(root)
+      bar.setBackgroundTint(request.backgroundColor?.let(::rgba)
+        ?: themeColor(palette, com.google.android.material.R.attr.colorSurfaceInverse))
+      bar.setTextColor(request.textColor?.let(::rgba)
+        ?: themeColor(palette, com.google.android.material.R.attr.colorOnSurfaceInverse))
+      bar.setActionTextColor(request.actionColor?.let(::rgba)
+        ?: themeColor(palette, com.google.android.material.R.attr.colorPrimaryInverse))
+      // Above a floating action button on screen, as Material places snackbars.
+      findFab(root)?.let { bar.anchorView = it }
       request.actionLabel?.let { label -> bar.setAction(label) { onAction.callAndForget() } }
       bar.addCallback(
         object : BaseTransientBottomBar.BaseCallback<Snackbar>() {
@@ -161,11 +168,25 @@ class HybridToastOverlay : HybridToastOverlaySpec() {
     }
   }
 
+  // Android's window is sized to the toasts and placed above the system bars natively.
+  override fun bottomObstruction(): Double = 0.0
+
   override fun announce(text: String) {
     onMain {
       @Suppress("DEPRECATION")
       AndroidHost.activity.window.decorView.announceForAccessibility(text)
     }
+  }
+
+  /** The first visible floating action button in `view`, which a snackbar rises above. */
+  private fun findFab(view: View): View? {
+    if (!view.isShown) return null
+    if (view is com.google.android.material.floatingactionbutton.FloatingActionButton ||
+      view is com.google.android.material.floatingactionbutton.ExtendedFloatingActionButton) return view
+    if (view is android.view.ViewGroup) {
+      for (index in view.childCount - 1 downTo 0) findFab(view.getChildAt(index))?.let { return it }
+    }
+    return null
   }
 
   /** 0xRRGGBBAA, as Nitro passes colours, to Android's 0xAARRGGBB. */
