@@ -117,11 +117,11 @@ class HybridRouterAccessibility : HybridRouterAccessibilitySpec() {
   override fun trackedActionTargets(): Double {
     // Views and their bookkeeping live on the main thread.
     if (android.os.Looper.myLooper() == android.os.Looper.getMainLooper()) {
-      return com.margelo.nitro.nitrorouter.ui.trackedAccessibilityTargets().toDouble()
+      return trackedAccessibilityTargets().toDouble()
     }
     val result = java.util.concurrent.atomic.AtomicInteger(-1)
     val done = java.util.concurrent.CountDownLatch(1)
-    main.post { result.set(com.margelo.nitro.nitrorouter.ui.trackedAccessibilityTargets()); done.countDown() }
+    main.post { result.set(trackedAccessibilityTargets()); done.countDown() }
     done.await(2, java.util.concurrent.TimeUnit.SECONDS)
     return result.get().toDouble()
   }
