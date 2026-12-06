@@ -13,6 +13,6 @@ cat > "$check_root/Consent.app/Contents/Info.plist" <<'PLIST'
 <key>FlyckSentry</key><dict><key>dsn</key><string>https://test@example.com/1</string></dict>
 </dict></plist>
 PLIST
-swiftc "$router_root/ios/TelemetrySentry.swift" "$router_root/test/native/telemetry-consent.swift" -o "$check_root/Consent.app/Contents/MacOS/Consent"
+swiftc "$router_root/ios/TelemetrySentry.swift" "$router_root/ios/Subscribers/FlyckAppDelegateSubscriber.swift" "$router_root/ios/Subscribers/TelemetryAppDelegateSubscriber.swift" "$router_root/test/native/telemetry-consent.swift" -o "$check_root/Consent.app/Contents/MacOS/Consent"
 # Isolate the process's preferences and cache from the developer's real apps.
 CFFIXED_USER_HOME="$check_root" "$check_root/Consent.app/Contents/MacOS/Consent"

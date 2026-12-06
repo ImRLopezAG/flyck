@@ -6,7 +6,7 @@ import com.margelo.nitro.core.callAndForget
 import com.margelo.nitro.renderer.AndroidHost
 
 /** Keeps each window's app state, which `FlyckActivity` forwards per task. */
-internal object AppLifecycleStore {
+object AppLifecycleStore {
   private val states = mutableMapOf<String, WindowState>()
   private val listeners = linkedMapOf<Int, (String, WindowState) -> Unit>()
   private var connecting = "main"

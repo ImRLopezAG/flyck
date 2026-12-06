@@ -38,6 +38,9 @@ import { planSimulatorArchs } from "./simulator-archs";
 // app-icons — begin
 import { runIcon } from "./icon";
 // app-icons — end
+// subscribers — begin
+import { planSubscribers } from "./subscribers";
+// subscribers — end
 
 /**
  * Writes flyck's native settings from the plugin options, one part after another so each
@@ -100,6 +103,10 @@ export function runSetup(root: string, options: SetupOptions) {
   notes.push(...material.notes);
   // material-colours — end
   written.push(...applySplash(planSimulatorArchs(root).outputs));
+  // subscribers — begin
+  // The native lifecycle subscribers the installed packages declare in flyck-module.json.
+  written.push(...applySplash(planSubscribers(root).outputs));
+  // subscribers — end
   // app-icons — begin
   // Last, so it edits the manifest and project after every other part.
   written.push(...runIcon(root, options.icon));

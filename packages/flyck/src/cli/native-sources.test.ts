@@ -151,7 +151,7 @@ describe("router native sources", () => {
 
   it("hide the app under the Android lock cover from TalkBack, and restore it on detach", () => {
     const source = read(join(kotlinDir, "Biometrics.kt"));
-    const cover = source.slice(source.indexOf("internal object LockCover"));
+    const cover = source.slice(source.indexOf("\nobject LockCover"));
     expect(cover).toContain("IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS");
     const attach = cover.slice(cover.indexOf("private fun attach()"), cover.indexOf("private fun build("));
     expect(attach.indexOf("hideFromAccessibility(activity)")).toBeLessThan(attach.indexOf("addView(next"));
@@ -164,10 +164,7 @@ describe("router native sources", () => {
 
   it("clear FLAG_SECURE on Android only from windows the privacy shield marked itself", () => {
     const source = read(join(kotlinDir, "Biometrics.kt"));
-    const shield = source.slice(
-      source.indexOf("internal object PrivacyShield"),
-      source.indexOf("internal object LockCover"),
-    );
+    const shield = source.slice(source.indexOf("\nobject PrivacyShield"), source.indexOf("\nobject LockCover"));
     const apply = shield.slice(shield.indexOf("fun apply(window: android.view.Window)"));
     // Already secure with the shield off: an app's own secure dialog keeps its flag.
     const off = apply.slice(apply.indexOf("} else"));
@@ -183,10 +180,7 @@ describe("router native sources", () => {
 
   it("keeps the lock's and a screen's reasons for the Android shield apart", () => {
     const source = read(join(kotlinDir, "Biometrics.kt"));
-    const shield = source.slice(
-      source.indexOf("internal object PrivacyShield"),
-      source.indexOf("internal object LockCover"),
-    );
+    const shield = source.slice(source.indexOf("\nobject PrivacyShield"), source.indexOf("\nobject LockCover"));
     // A screen's request never writes the lock's flag, and the flag is on when either asks.
     expect(shield).toContain("fun setScreen(");
     expect(shield.slice(shield.indexOf("fun setScreen("), shield.indexOf("private fun refresh"))).not.toContain(
@@ -205,15 +199,12 @@ describe("router native sources", () => {
     expect(uncover).toContain("!entry.byLock");
     // The lock's cover stays until JavaScript releases it.
     expect(shield.slice(shield.indexOf("func release()"))).toContain("removeLockCovers");
-    expect(read(join(root, "ios/FlyckSceneDelegate.swift"))).toContain("uncoverScreen(scene)");
+    expect(read(join(root, "ios/Subscribers/InTreeSceneSubscribers.swift"))).toContain("uncoverScreen(scene)");
   });
 
   it("cover the Android switcher-only screen's sheets with a window of its own, never secure, and only its own", () => {
     const source = read(join(kotlinDir, "Biometrics.kt"));
-    const shield = source.slice(
-      source.indexOf("internal object PrivacyShield"),
-      source.indexOf("internal object LockCover"),
-    );
+    const shield = source.slice(source.indexOf("\nobject PrivacyShield"), source.indexOf("\nobject LockCover"));
     const add = shield.slice(
       shield.indexOf("private fun addSwitcherCover"),
       shield.indexOf("private fun removeSwitcherCover"),
@@ -230,8 +221,8 @@ describe("router native sources", () => {
     expect(foreground).not.toContain("LockCover");
     expect(foreground).not.toContain("clearFlags");
     // A recreated activity drops the old activity's cover window.
-    const activity = read(join(kotlinDir, "FlyckActivity.kt"));
-    expect(activity).toContain("PrivacyShield.onDestroyed(this)");
+    const activity = read(join(kotlinDir, "InTreeActivityListeners.kt"));
+    expect(activity).toContain("PrivacyShield.onDestroyed(activity)");
     expect(read(join(kotlinDir, "HybridToastOverlay.kt"))).toContain("PrivacyShield.raiseSwitcherCover()");
   });
 

@@ -2,7 +2,7 @@ internal import Foundation
 internal import LocalAuthentication
 internal import NitroModules
 internal import Security
-internal import UIKit
+public import UIKit
 
 /// Face ID, Touch ID and Optic ID through LocalAuthentication.
 enum Biometrics {
@@ -143,14 +143,14 @@ enum ProtectedItems {
 /// keeps its cover until JavaScript releases it, once the lock screen shows or the app turned
 /// out not to need locking; a screen that hides itself in the switcher has its cover removed
 /// when the scene is active again.
-final class PrivacyShield {
-  static let shared = PrivacyShield()
+public final class PrivacyShield {
+  public static let shared = PrivacyShield()
   private var lockEnabled = false
   private var screenHidesSwitcher = false
   private var covers: [ObjectIdentifier: (view: UIView, byLock: Bool)] = [:]
 
   /// The biometric lock's reason.
-  func setEnabled(_ on: Bool) {
+  public func setEnabled(_ on: Bool) {
     DispatchQueue.main.async {
       self.lockEnabled = on
       if on {
@@ -163,12 +163,12 @@ final class PrivacyShield {
   }
 
   /// The visible screen's reason; it never changes what the lock asked for.
-  func setScreenHidesSwitcher(_ on: Bool) {
+  public func setScreenHidesSwitcher(_ on: Bool) {
     DispatchQueue.main.async { self.screenHidesSwitcher = on }
   }
 
-  /// Called on the main thread by `FlyckSceneDelegate` when a scene resigns active.
-  func cover(_ scene: UIScene) {
+  /// Called on the main thread when a scene resigns active.
+  public func cover(_ scene: UIScene) {
     guard lockEnabled || screenHidesSwitcher, let scene = scene as? UIWindowScene else { return }
     for window in scene.windows where covers[ObjectIdentifier(window)] == nil {
       let cover = UIView(frame: window.bounds)
@@ -185,14 +185,14 @@ final class PrivacyShield {
   }
 
   /// Called on the main thread when a scene is active again: a screen's cover goes, the lock's stays.
-  func uncoverScreen(_ scene: UIScene) {
+  public func uncoverScreen(_ scene: UIScene) {
     for (key, entry) in covers where !entry.byLock {
       entry.view.removeFromSuperview()
       covers.removeValue(forKey: key)
     }
   }
 
-  func release() {
+  public func release() {
     DispatchQueue.main.async { self.removeLockCovers() }
   }
 
@@ -212,14 +212,14 @@ final class PrivacyShield {
 /// While the app is locked, an opaque window above every window of each scene: above sheets and
 /// modals UIKit presents, alerts and the toast windows. It takes the keyboard from any field
 /// under it and keeps it until the unlock.
-final class LockCover {
-  static let shared = LockCover()
+public final class LockCover {
+  public static let shared = LockCover()
   private var windows: [UIWindow] = []
   private var previousKey: UIWindow?
   /// The app's windows under the cover, with whether VoiceOver could reach them before.
   private var hiddenFromAccessibility: [(window: UIWindow, wasHidden: Bool)] = []
 
-  func show(title: String, action: String, dark: Bool, onUnlock: @escaping () -> Void) {
+  public func show(title: String, action: String, dark: Bool, onUnlock: @escaping () -> Void) {
     DispatchQueue.main.async {
       self.hideNow()
       let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
@@ -245,7 +245,7 @@ final class LockCover {
     }
   }
 
-  func hide() {
+  public func hide() {
     DispatchQueue.main.async { self.hideNow() }
   }
 

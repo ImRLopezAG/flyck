@@ -1,0 +1,61 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "flyck-module.json",
+  "description": "The native lifecycle subscribers a package adds to a flyck app. `flyck setup` lists them in the app's generated FlyckSubscribers files.",
+  "type": "object",
+  "properties": {
+    "$schema": { "type": "string" },
+    "ios": {
+      "type": "object",
+      "required": ["module"],
+      "additionalProperties": false,
+      "properties": {
+        "module": {
+          "type": "string",
+          "description": "The Swift module that holds the subscribers.",
+          "pattern": "^[A-Za-z_][A-Za-z0-9_]*$"
+        },
+        "appDelegateSubscribers": {
+          "type": "array",
+          "items": { "$ref": "#/definitions/swiftSubscriber" },
+          "description": "Classes conforming to FlyckAppDelegateSubscriber, each with an init()."
+        },
+        "sceneSubscribers": {
+          "type": "array",
+          "items": { "$ref": "#/definitions/swiftSubscriber" },
+          "description": "Classes conforming to FlyckSceneSubscriber, each with an init()."
+        }
+      }
+    },
+    "android": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "activityListeners": {
+          "type": "array",
+          "description": "Fully qualified classes implementing FlyckActivityListener, each with a no-argument constructor.",
+          "items": { "type": "string", "pattern": "^[A-Za-z_][A-Za-z0-9_]*(\\.[A-Za-z_][A-Za-z0-9_]*)+$" }
+        }
+      }
+    }
+  },
+  "definitions": {
+    "swiftSubscriber": {
+      "oneOf": [
+        { "type": "string" },
+        {
+          "type": "object",
+          "required": ["class"],
+          "additionalProperties": false,
+          "properties": {
+            "class": { "type": "string" },
+            "priority": {
+              "enum": ["early", "normal"],
+              "description": "early subscribers run first at launch, before the JavaScript bundle loads."
+            }
+          }
+        }
+      ]
+    }
+  }
+}

@@ -8,10 +8,13 @@ import com.margelo.nitroui.runtime.NitroActivity
 
 /**
  * The activity of a flyck app: Nitro UI's, plus the URLs the app is opened with, the
- * app state of its window, one per task, and its navigation state across a system-initiated close. Adopt it by making the app's `MainActivity` extend it.
+ * app state of its window, one per task, and its navigation state across a system-initiated close,
+ * plus the events installed packages subscribe to through `FlyckActivityListener`, listed in the
+ * app's generated `FlyckSubscribers.kt`. Adopt it by making the app's `MainActivity` extend it.
  */
 open class FlyckActivity : NitroActivity() {
-  private val windowId: String
+  /** The window's id, the one the router and `AppLifecycleStore` use: the activity's task id. */
+  val windowId: String
     get() = taskId.toString()
 
   /** Started is visible but not taking input, resumed is active, stopped is in the background. */
@@ -30,10 +33,10 @@ open class FlyckActivity : NitroActivity() {
     if (state != null && !isChangingConfigurations) AppLifecycleStore.report(windowId, state)
   }
 
+  private val listeners: List<FlyckActivityListener>
+    get() = FlyckSubscriberRegistry.activityListeners
+
   override fun onCreate(savedInstanceState: Bundle?) {
-    // telemetry-adapters — begin
-    TelemetrySentry.start(this)
-    // telemetry-adapters — end
     HeadlessJs.prepare(this)
     // Recorded before the app starts, so the window's router follows this activity's state.
     AppLifecycleStore.connect(windowId)
@@ -41,11 +44,7 @@ open class FlyckActivity : NitroActivity() {
     // The system hands back the saved-instance bundle only when it, not the user, closed the task.
     restoreNavigationState(savedInstanceState)
     lifecycle.addObserver(appStateObserver)
-    // biometric — begin
-    // A recreated activity keeps the app switcher blank while a session sits behind the lock.
-    PrivacyShield.apply(this)
-    LockCover.reattach(this)
-    // biometric — end
+    for (listener in listeners) listener.onCreate(this, savedInstanceState)
     // Recorded before the app starts, so the router's first load can start at it. A recreated
     // activity keeps its runtime and its launch intent, which was already handed over.
     if (savedInstanceState == null) {
@@ -55,34 +54,31 @@ open class FlyckActivity : NitroActivity() {
     super.onCreate(savedInstanceState)
   }
 
-  // biometric — begin
-  // Recents opened from the app shows the live window, so a screen hidden in the app switcher is
-  // covered whenever the activity leaves the front.
   override fun onPause() {
-    PrivacyShield.onBackground(this)
+    for (listener in listeners) listener.onPause(this)
     super.onPause()
   }
 
   override fun onResume() {
     super.onResume()
-    PrivacyShield.onForeground()
+    for (listener in listeners) listener.onResume(this)
   }
 
   override fun onTopResumedActivityChanged(isTopResumedActivity: Boolean) {
     super.onTopResumedActivityChanged(isTopResumedActivity)
-    if (isTopResumedActivity) PrivacyShield.onForeground() else PrivacyShield.onBackground(this)
+    for (listener in listeners) listener.onTopResumedActivityChanged(this, isTopResumedActivity)
   }
 
   override fun onDestroy() {
-    PrivacyShield.onDestroyed(this)
+    for (listener in listeners) listener.onDestroy(this)
     super.onDestroy()
   }
-  // biometric — end
 
   override fun onNewIntent(intent: Intent) {
     super.onNewIntent(intent)
     setIntent(intent)
     forward(intent)
+    for (listener in listeners) listener.onNewIntent(this, intent)
   }
 
   override fun onSaveInstanceState(outState: Bundle) {
@@ -98,17 +94,15 @@ open class FlyckActivity : NitroActivity() {
     NavigationStateStore.restore(windowId, SavedNavigationState(snapshot, savedAt))
   }
 
+  /** Hands an intent to the listeners first; one none of them consumes is routed here. */
   private fun forward(intent: Intent?) {
-    when (intent?.action) {
+    if (intent == null || listeners.any { it.onIntent(this, intent) }) return
+    when (intent.action) {
       Intent.ACTION_VIEW -> {
         // A view intent is an outside deep link and carries a full URL. A bare app path would skip
         // the routes' `linking` policy, which only shortcuts and Handoff may do.
         if (intent.data?.scheme.isNullOrEmpty()) return
         val url = intent.dataString ?: return
-        // auth — begin
-        // A sign-in's callback goes to the pending `openAuthSession`, never to routing.
-        if (AuthSessions.complete(url)) return
-        // auth — end
         IncomingUrlStore.receive(windowId, url)
       }
       SHORTCUT_ACTION -> {
@@ -117,60 +111,15 @@ open class FlyckActivity : NitroActivity() {
           IncomingUrlStore.receive(windowId, href, IncomingSource.SHORTCUT)
         }
       }
-      // search-indexing — begin
-      SEARCH_ACTION -> {
-        // Only an intent this app built, carrying the install's secret, opens an indexed page,
-        // and only as an app path, so no other app can route through it.
-        val href = intent.getStringExtra(HREF_EXTRA) ?: return
-        if (fromThisApp(intent) && href.startsWith("/") && !href.startsWith("//") && !href.startsWith("/\\")) {
-          IncomingUrlStore.receive(windowId, href, IncomingSource.SEARCH)
-        }
-      }
-      // search-indexing — end
       WINDOW_ACTION -> if (fromThisApp(intent)) IncomingUrlStore.receive(windowId, intent.getStringExtra(HREF_EXTRA) ?: return)
-      // notifications-routing — begin
-      LocalNotifications.OPEN_ACTION -> if (fromThisApp(intent)) forwardNotification(intent)
-      Intent.ACTION_MAIN -> forwardPushTap(intent)
-      // notifications-routing — end
     }
   }
-
-  // notifications-routing — begin
-  /** A tap on one of this app's notifications opens its URL; an action button or reply goes to `onAction`. */
-  private fun forwardNotification(intent: Intent) {
-    val id = intent.getStringExtra(LocalNotifications.ID_EXTRA) ?: return
-    val url = intent.getStringExtra(LocalNotifications.URL_EXTRA)
-    val actionId = intent.getStringExtra(LocalNotifications.ACTION_EXTRA)
-    if (actionId == null) {
-      if (url != null) IncomingUrlStore.receive(windowId, url, IncomingSource.NOTIFICATION)
-      return
-    }
-    val text =
-      androidx.core.app.RemoteInput.getResultsFromIntent(intent)?.getCharSequence(LocalNotifications.REPLY_KEY)?.toString()
-    // An action leaves its notification up; a reply's would show a spinner until it is replaced.
-    androidx.core.app.NotificationManagerCompat.from(this).cancel(id, 0)
-    val data = intent.getStringExtra(LocalNotifications.DATA_EXTRA) ?: "{}"
-    NotificationResponses.receive(NativeNotificationResponse(id, actionId, text, url, data))
-  }
-
-  /**
-   * A tap on a push the system showed while the app was in the background starts the launcher
-   * activity with the message's data as extras. Any app can start it that way, so only a full URL
-   * opens, which the routes' `linking` policy then checks like any outside deep link.
-   */
-  private fun forwardPushTap(intent: Intent) {
-    if (intent.getStringExtra("google.message_id") == null) return
-    val url = intent.getStringExtra("url") ?: return
-    if (android.net.Uri.parse(url).scheme.isNullOrEmpty()) return
-    IncomingUrlStore.receive(windowId, url, IncomingSource.NOTIFICATION)
-  }
-  // notifications-routing — end
 
   /**
    * The activity is exported, so any app can send it these actions. Intents this app built,
    * dynamic shortcuts and new windows, carry the install's secret.
    */
-  private fun fromThisApp(intent: Intent) = intent.getStringExtra(TOKEN_EXTRA) == InstallToken.value(this)
+  fun fromThisApp(intent: Intent) = intent.getStringExtra(TOKEN_EXTRA) == InstallToken.value(this)
 
   /** The hrefs of the static shortcuts `flyck setup` wrote, which carry no secret. */
   private fun staticShortcutHrefs(): Set<String> {

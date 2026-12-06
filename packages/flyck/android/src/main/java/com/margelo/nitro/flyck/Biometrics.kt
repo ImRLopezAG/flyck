@@ -266,7 +266,7 @@ internal object ProtectedItems {
  * its own that does not take the activity's flag, so each one is marked as it starts.
  * `FlyckActivity` applies it again to a recreated activity.
  */
-internal object PrivacyShield {
+object PrivacyShield {
   /** Whether the biometric lock asks for the shield. */
   @Volatile private var lockEnabled = false
 
@@ -484,7 +484,7 @@ internal object PrivacyShield {
  * is secure, takes focus and the keyboard from any field under it, and comes back on a
  * recreated activity.
  */
-internal object LockCover {
+object LockCover {
   private class Request(val title: String, val action: String, val dark: Boolean, val onUnlock: () -> Unit)
 
   private val main = Handler(Looper.getMainLooper())

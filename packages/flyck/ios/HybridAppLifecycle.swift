@@ -1,24 +1,24 @@
-internal import Foundation
+public import Foundation
 internal import NitroModules
 internal import NitroUIRenderer
 internal import UIKit
 
 /// Keeps each window's app state, which `FlyckSceneDelegate` forwards per scene.
-final class AppLifecycleStore {
-  static let shared = AppLifecycleStore()
+public final class AppLifecycleStore {
+  public static let shared = AppLifecycleStore()
 
   private let lock = NSLock()
   private var states: [String: WindowState] = [:]
   private var connecting = "main"
   private var listeners: [UUID: (String, WindowState) -> Void] = [:]
 
-  func connect(_ windowId: String) {
+  public func connect(_ windowId: String) {
     lock.lock()
     connecting = windowId
     lock.unlock()
   }
 
-  func report(_ windowId: String, _ state: WindowState) {
+  public func report(_ windowId: String, _ state: WindowState) {
     lock.lock()
     let changed = states[windowId] != state
     states[windowId] = state
@@ -28,19 +28,19 @@ final class AppLifecycleStore {
     for listener in current { listener(windowId, state) }
   }
 
-  func connectingWindowId() -> String {
+  public func connectingWindowId() -> String {
     lock.lock()
     defer { lock.unlock() }
     return connecting
   }
 
-  func state(of windowId: String) -> WindowState {
+  public func state(of windowId: String) -> WindowState {
     lock.lock()
     defer { lock.unlock() }
     return states[windowId] ?? .active
   }
 
-  func add(_ listener: @escaping (String, WindowState) -> Void) -> UUID {
+  public func add(_ listener: @escaping (String, WindowState) -> Void) -> UUID {
     let id = UUID()
     lock.lock()
     listeners[id] = listener
@@ -48,7 +48,7 @@ final class AppLifecycleStore {
     return id
   }
 
-  func remove(_ id: UUID) {
+  public func remove(_ id: UUID) {
     lock.lock()
     listeners.removeValue(forKey: id)
     lock.unlock()
