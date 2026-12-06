@@ -5,6 +5,7 @@ import { mmkvMutationStorage } from "nitro-router/db";
 import { setMutationStorage } from "nitro-router/state";
 import { createTodo, fetchTodos, removeTodo, setDone } from "./api";
 import { applyChanges, foldIntoCreate, type Change, type Todo } from "./logic";
+import { changeShown } from "./shown";
 import { createListStore, type ListSnapshot, type ListSource } from "./listStore";
 
 /**
@@ -125,6 +126,6 @@ export const todos: ListSource = {
   noun: { one: "todo", many: "todos" },
   useList: store.use,
   add: (todo) => void collection.insert(todo),
-  toggle: (id, done) => void collection.update(id, (draft) => void (draft.done = done)),
-  remove: (id) => void collection.delete(id),
+  toggle: (id, done) => changeShown(collection, send, { op: "toggle", id, done }),
+  remove: (id) => changeShown(collection, send, { op: "remove", id }),
 };
