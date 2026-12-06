@@ -34,20 +34,24 @@ export const Route = createFileRoute("/_authed/_tabs/settings/")({
               />
             </Section>
             <Section header="Tab bar" footer="Library stays reachable by link while it is hidden.">
-              <Switch
+              <ListItem
                 title="Show the Library tab"
-                value={showLibrary}
-                onChange={(value) => {
-                  tabBar.showLibrary = value;
-                  setShowLibrary(value);
-                  void router.invalidate();
-                }}
+                trailing={
+                  <Switch
+                    value={showLibrary}
+                    onChange={(value) => {
+                      tabBar.showLibrary = value;
+                      setShowLibrary(value);
+                      void router.invalidate();
+                    }}
+                  />
+                }
               />
             </Section>
             {Platform.OS === "android" ? (
               <Section header="Tab labels">
                 <SegmentedControl
-                  segments={["All", "Auto", "Selected", "None"]}
+                  segments={["All", "Auto", "One", "None"]}
                   selectedIndex={LABELS.indexOf(labels)}
                   onChange={(index) => {
                     tabBar.labels = LABELS[index]!;

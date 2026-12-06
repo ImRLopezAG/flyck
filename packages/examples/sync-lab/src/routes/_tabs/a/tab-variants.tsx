@@ -1,5 +1,5 @@
 import { createFileRoute, useRouter } from "nitro-router";
-import { Form, Section, SegmentedControl, Switch } from "nitro-router/ui";
+import { Form, ListItem, Section, SegmentedControl, Switch } from "nitro-router/ui";
 import { Platform } from "nitro-ui-core";
 import { ScrollView, ScrollViewContent } from "nitro-ui-renderer";
 import { useState } from "react";
@@ -28,7 +28,7 @@ export const Route = createFileRoute("/_tabs/a/tab-variants")({
             {Platform.OS === "android" ? (
               <Section header="Labels" footer="Which items show their label.">
                 <SegmentedControl
-                  segments={["All", "Auto", "Selected", "None"]}
+                  segments={["All", "Auto", "One", "None"]}
                   selectedIndex={LABELS.indexOf(tabLab.labels)}
                   onChange={(index) => set({ labels: LABELS[index]! })}
                 />
@@ -50,16 +50,20 @@ export const Route = createFileRoute("/_tabs/a/tab-variants")({
               />
             </Section>
             <Section header="Lab tab" footer="Lab can be the search tab once it shows in the bar.">
-              <Switch
+              <ListItem
                 title="Show the Lab tab"
-                value={tabLab.showLab}
-                onChange={(showLab) => set(showLab ? { showLab } : { showLab, search: false })}
+                trailing={
+                  <Switch
+                    value={tabLab.showLab}
+                    onChange={(showLab) => set(showLab ? { showLab } : { showLab, search: false })}
+                  />
+                }
               />
-              <Switch
+              <ListItem
                 title="Lab is the search tab"
-                value={tabLab.search}
-                disabled={!tabLab.showLab}
-                onChange={(search) => set({ search })}
+                trailing={
+                  <Switch value={tabLab.search} disabled={!tabLab.showLab} onChange={(search) => set({ search })} />
+                }
               />
             </Section>
           </Form>

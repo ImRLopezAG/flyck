@@ -73,6 +73,19 @@ describe("tapping the selected tab", () => {
   });
 });
 
+describe("bar changes from code", () => {
+  it("are not taps: changing a bar option while a screen is pushed keeps the stack", async () => {
+    const app = await launch("/a/1");
+    for (const labels of ["selected", "unlabeled", "labeled"] as const) {
+      await set(app, { labels });
+    }
+    await set(app, { badge: "dot", showLab: true });
+    await app.settle();
+    expect(at(app)).toBe("/a/1");
+    app.expectInSync();
+  });
+});
+
 describe("a hidden tab", () => {
   it("is left out of the bar until shown", async () => {
     const app = await launch("/a");

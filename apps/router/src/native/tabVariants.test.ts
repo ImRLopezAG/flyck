@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
 import type { OutletTreeSnapshot } from "../history/outletHistory";
-import { checkTabCount, tabRootHref } from "./tabVariants";
+import { checkTabCount, tabPopCount } from "./tabVariants";
 
 const entry = (href: string) => ({ nativeKey: href, href, state: {}, status: "committed" }) as never;
 
@@ -10,21 +10,20 @@ const snapshot = (stacks: Record<string, string[]>): OutletTreeSnapshot => ({
 });
 
 describe("tapping the selected tab", () => {
-  it("pops a deeper stack to its root entry", () => {
-    expect(tabRootHref(snapshot({ "/_tabs/a": ["/a", "/a/1", "/a/1/edit"] }), "/_tabs/a")).toBe("/a");
+  it("pops every screen above a deeper stack's root", () => {
+    expect(tabPopCount(snapshot({ "/_tabs/a": ["/a", "/a/1", "/a/1/edit"] }), "/_tabs/a")).toBe(2);
   });
 
   it("leaves a stack at its root to scroll instead", () => {
-    expect(tabRootHref(snapshot({ "/_tabs/a": ["/a"] }), "/_tabs/a")).toBeUndefined();
+    expect(tabPopCount(snapshot({ "/_tabs/a": ["/a"] }), "/_tabs/a")).toBe(0);
   });
 
   it("does nothing for a tab with no stack yet", () => {
-    expect(tabRootHref(snapshot({ "/_tabs/a": ["/a"] }), "/_tabs/b")).toBeUndefined();
+    expect(tabPopCount(snapshot({ "/_tabs/a": ["/a"] }), "/_tabs/b")).toBe(0);
   });
 
-  it("keeps a pending top entry out of the root", () => {
-    const tree = snapshot({ "/_tabs/a": ["/a", "/a/1"] });
-    expect(tabRootHref(tree, "/_tabs/a")).toBe("/a");
+  it("pops one screen from a stack two deep", () => {
+    expect(tabPopCount(snapshot({ "/_tabs/a": ["/a", "/a/1"] }), "/_tabs/a")).toBe(1);
   });
 });
 

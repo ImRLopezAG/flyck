@@ -4,13 +4,13 @@ import type { OutletTreeSnapshot } from "../history/outletHistory";
 const ANDROID_MAX_TABS = 5;
 
 /**
- * Where tapping the selected tab goes: its stack's root entry when the stack is deeper, or
- * `undefined` when it is already at the root, so the tab scrolls to its top instead.
+ * How many screens tapping the selected tab pops to reach its stack's root, through the same
+ * history path as the back button, so the native stack animates one pop. 0 at the root, where the
+ * tab scrolls to its top instead.
  */
-export function tabRootHref(snapshot: OutletTreeSnapshot, tab: string): string | undefined {
+export function tabPopCount(snapshot: OutletTreeSnapshot, tab: string): number {
   const stack = snapshot.outlets[tab];
-  if (stack === undefined || stack.length < 2) return undefined;
-  return stack[0]!.href;
+  return stack === undefined ? 0 : Math.max(0, stack.length - 1);
 }
 
 /**

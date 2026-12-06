@@ -6,7 +6,7 @@ import { tabLab } from "../../../tabLab";
 export const Route = createFileRoute("/_tabs/c")({
   screen: () => ({
     title: "Lab",
-    tabBarIcon: tabLab.search ? undefined : tabIcon("flask", "ic_tab_library"),
+    tabBarIcon: tabLab.search ? undefined : tabIcon("flask", "ic_tab_lab"),
     tabHidden: !tabLab.showLab,
     tabRole: tabLab.search ? "search" : undefined,
   }),

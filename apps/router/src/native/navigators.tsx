@@ -13,7 +13,7 @@ import { useT } from "../i18n/react";
 import { inMatchScope, layoutScreenOptions, routeScreen, themeScreenOptions } from "./screenOptions";
 // tab-variants — begin
 import { Platform } from "nitro-ui-core";
-import { checkTabCount, tabRootHref } from "./tabVariants";
+import { checkTabCount, tabPopCount } from "./tabVariants";
 import { TabAccessoryPlacementContext } from "./tabAccessory";
 
 /** Hands the navigator's accessory placement to the router's own hook. */
@@ -77,9 +77,10 @@ function TabsNavigator({ layoutId, tabs, depth }: { layoutId: string; tabs: read
   );
   // Tapping the selected tab pops its stack to the root; at the root the tab scrolls to its top.
   const onTabReselect = (tab: string) => {
-    const href = tabRootHref(router.outlets.snapshot(), tab);
-    if (href === undefined) return false;
-    void router.navigate({ href } as never);
+    const count = tabPopCount(router.outlets.snapshot(), tab);
+    if (count === 0) return false;
+    // The back button's path, so the native stack animates one pop and the tabs stay mounted.
+    router.history.go(-count);
     return true;
   };
   // tab-variants — end
