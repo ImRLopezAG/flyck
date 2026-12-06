@@ -69,7 +69,7 @@ describe("the build registry", () => {
     const root = `/tmp/flyck-registry-${next++}`;
     for (const platform of ["ios", "android"]) {
       contributeFooter({ root, platform }, "@flyck/auth", () => ({ register: { auth: platform } }));
-      declareOptionKeys({ root, platform }, "@flyck/auth", ["auth"]);
+      declareOptionKeys({ root, platform }, "@flyck/auth", { routeOptions: ["auth"] });
     }
     expect(footerContributions({ root, platform: "ios" }, tree)[0]!.register).toEqual({ auth: "ios" });
     expect(footerContributions({ root, platform: "android" }, tree)[0]!.register).toEqual({ auth: "android" });
@@ -78,8 +78,8 @@ describe("the build registry", () => {
 
   it("fails when two packages own the same route option, naming both", () => {
     const ctx = context();
-    declareOptionKeys(ctx, "@flyck/auth", ["auth", "biometric"]);
-    declareOptionKeys(ctx, "@acme/lock", ["biometric"]);
+    declareOptionKeys(ctx, "@flyck/auth", { routeOptions: ["auth", "biometric"] });
+    declareOptionKeys(ctx, "@acme/lock", { routeOptions: ["biometric"] });
     expect(() => ownedOptionKeys(ctx)).toThrow('Route option "biometric" is owned by both @acme/lock and @flyck/auth.');
   });
 

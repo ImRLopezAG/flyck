@@ -1,16 +1,17 @@
-import { readFileSync } from "node:fs";
+import { readFileSync, rmSync } from "node:fs";
 import { readFile, writeFile } from "node:fs/promises";
 import { dirname, isAbsolute, join, relative, resolve } from "node:path";
 import { getConfig, type GeneratorEvent } from "@tanstack/router-generator";
 import type { CatalogRoute } from "../devtools/protocol";
 import { publishCatalog } from "./devtools/catalog";
 import { importPath, routeTreeFooter, type VariantChecks } from "./footer";
-import { generatorFs, importsFromRoutes, quietGenerator, syncMirror } from "./generatorFiles";
+import { generatorFs, importsFromRoutes, quietGenerator, syncMirror, writeIfChanged } from "./generatorFiles";
 import { posixRelative, withoutExtension } from "./paths";
 import { checkAccessories, navigatorMap, type NavigatorMap } from "./navigatorMap";
 import type { RouterPluginOptions } from "./options";
 import { resolveConventions } from "./conventions";
-import { footerContributions, type BuildContext } from "./registry";
+import { footerContributions, optionDeclarations, type BuildContext } from "./registry";
+import { importPreludeFirst, preludePath, preludeSource } from "./prelude";
 import { checkPlatformRoutes, variantCheckLines } from "./platform";
 import { rewriteImports } from "./rewriteImports";
 import { representative, routeIdOf, scanRoutes, scanSlots, type ScannedSlot } from "./scan";
@@ -136,6 +137,18 @@ export function createRouteGenerator(
     return file === undefined ? undefined : importFromTree(file);
   };
   const tree = { importPath: (file: string) => importPath(importFromTree(file)) };
+  const prelude = preludePath(generatedRouteTree);
+  const preludeImport = importPath(importFromTree(prelude));
+  let hasPrelude = false;
+  /** Writes the options prelude, or removes it when no package declares anything. */
+  const syncPrelude = () => {
+    const source = context === undefined ? undefined : preludeSource(optionDeclarations(context, tree));
+    if (source === undefined) rmSync(prelude, { force: true });
+    else writeIfChanged(prelude, source);
+    const changed = hasPrelude !== (source !== undefined);
+    hasPrelude = source !== undefined;
+    return changed;
+  };
   const config = getConfig(
     {
       routesDirectory: mirror,
@@ -158,7 +171,10 @@ export function createRouteGenerator(
     },
     root,
   );
-  const fs = generatorFs(generatedRouteTree, (code) => pointAtRoutes(rewriteImports(code)));
+  const fs = generatorFs(generatedRouteTree, (code) => {
+    const rewritten = pointAtRoutes(rewriteImports(code));
+    return hasPrelude ? importPreludeFirst(rewritten, preludeImport) : rewritten;
+  });
   const createGenerator = () => quietGenerator(config, root, fs);
   let generator = createGenerator();
 
@@ -186,6 +202,8 @@ export function createRouteGenerator(
       checkSlots(scannedSlots, routesDirectory);
       const nextSlots = slotLines(await generateSlots(root, scannedSlots));
       syncMirror(mirror, routes);
+      const preludeChanged = syncPrelude();
+      if (preludeChanged) generator = createGenerator();
       await generator.run();
       // The generator names routes by the mirror's files; map them back to the route files.
       const byMirrorFile = new Map(routes.map((route) => [join(mirror, `${route.key}${route.extension}`), route]));

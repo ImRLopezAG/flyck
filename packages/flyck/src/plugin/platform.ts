@@ -76,7 +76,8 @@ export function variantCheckLines(routes: readonly ScannedRoute[], treeDirectory
 const VIRTUAL_TREE = "\0flyck:route-tree";
 const MISSING_ROUTE = "\0flyck:missing-route:";
 const HAS_EXTENSION = /\.(tsx|ts|jsx|js|mjs|cjs|json)$/;
-const RELATIVE_IMPORT = /(\bfrom\s*|\bimport\s*\(\s*)(["'])(\.{1,2}\/[^"']+)\2/g;
+// `from` clauses, dynamic imports and side-effect imports such as the options prelude.
+const RELATIVE_IMPORT = /(\bfrom\s*|\bimport\s*\(\s*|^import\s+)(["'])(\.{1,2}\/[^"']+)\2/gm;
 const stripExtension = (path: string) => path.replace(/\.[cm]?[jt]sx?$/, "");
 
 /**
