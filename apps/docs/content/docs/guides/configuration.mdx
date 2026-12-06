@@ -36,12 +36,17 @@ This is the sync-lab example app's `app.json`:
               "until": "ended"
             }
           },
+          "multiWindow": true
+        }
+      ],
+      [
+        "flyck/plugin/activity",
+        {
           "shortcuts": [
             { "id": "note-7", "title": "Note 7", "icon": { "ios": "note.text" }, "to": "/notes/7" }
           ],
           "widgets": { "appGroup": "group.com.example.synclab" },
-          "liveActivities": true,
-          "multiWindow": true
+          "liveActivities": true
         }
       ],
       "flyck/plugin/env",
@@ -53,7 +58,7 @@ This is the sync-lab example app's `app.json`:
 
 ## `flyck/plugin` options
 
-Options are validated when the bundler starts. An unknown key or a wrong type fails the build with the option's name.
+Options are validated when the bundler starts. An unknown key or a wrong type fails the build with the option's name. Feature options live in the feature's own entry: `auth` in `flyck/plugin/auth`, and `shortcuts`, `widgets` and `liveActivities` in `flyck/plugin/activity`. Putting one under `flyck/plugin` fails with the entry to move it to.
 
 ### Paths
 

@@ -25,7 +25,7 @@ bunx flyck splash
 
 ## Example
 
-sync-lab's plugin entry, which `setup` turns into native settings:
+sync-lab's plugin entries, which `setup` turns into native settings:
 
 ```json
 [
@@ -37,10 +37,15 @@ sync-lab's plugin entry, which `setup` turns into native settings:
       "image": "assets/logo.png",
       "dark": { "backgroundColor": "#0b0f1a", "image": "assets/logo-dark.png" }
     },
+    "multiWindow": true
+  }
+],
+[
+  "flyck/plugin/activity",
+  {
     "shortcuts": [
       { "id": "note-7", "title": "Note 7", "icon": { "ios": "note.text" }, "to": "/notes/7" }
-    ],
-    "multiWindow": true
+    ]
   }
 ]
 ```

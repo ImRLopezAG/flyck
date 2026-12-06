@@ -37,7 +37,8 @@ describe("flyck i18n", () => {
       JSON.stringify({
         bundler: {
           plugins: [
-            ["flyck/plugin", { auth: { faceIdUsageDescription: "Unlock with Face ID." } }],
+            "flyck/plugin",
+            ["flyck/plugin/auth", { faceIdUsageDescription: "Unlock with Face ID." }],
             ["flyck/plugin/i18n", { locales: ["en", "es"] }],
           ],
         },
@@ -58,7 +59,8 @@ describe("flyck i18n", () => {
 
   test("extract keeps the translations of the usage strings app.json declares", async () => {
     const plugins = [
-      ["flyck/plugin", { auth: { faceIdUsageDescription: "Unlock with Face ID." } }],
+      "flyck/plugin",
+      ["flyck/plugin/auth", { faceIdUsageDescription: "Unlock with Face ID." }],
       ["flyck/plugin/i18n", { locales: ["en", "es"] }],
       ["flyck/plugin/permissions", { camera: "Scan codes.", location: { whenInUse: "Find places." } }],
     ];

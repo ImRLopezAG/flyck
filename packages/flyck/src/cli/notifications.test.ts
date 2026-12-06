@@ -5,13 +5,14 @@ import { afterEach, beforeEach, describe, expect, test } from "vite-plus/test";
 import { parseOptions } from "../plugin/options";
 import { doctorNotifications } from "./notifications";
 import { parsePlist } from "./plist";
+import { readSetupOptions } from "./entries";
 import { runSetup } from "./setup";
 import { readPluginEntry } from "./splash";
 
 const fixture = join(import.meta.dirname, "__fixtures__/template");
 let root: string;
 const read = (path: string) => readFileSync(join(root, path), "utf8");
-const setup = () => runSetup(root, parseOptions(readPluginEntry(root))).written;
+const setup = () => runSetup(root, readSetupOptions(root, parseOptions(readPluginEntry(root)))).written;
 const plist = () => parsePlist(read("ios/App/Info.plist")) as Record<string, unknown>;
 const entitlements = () => parsePlist(read("ios/App/App.entitlements")) as Record<string, unknown>;
 const manifest = () => read("android/app/src/main/AndroidManifest.xml");
@@ -131,8 +132,8 @@ describe("flyck setup: notifications", () => {
   });
 
   test("does not repeat POST_NOTIFICATIONS that Live Activities already asked for", () => {
-    const app = JSON.parse(read("app.json")) as { bundler: { plugins: [string, Record<string, unknown>][] } };
-    app.bundler.plugins[0]![1].liveActivities = true;
+    const app = JSON.parse(read("app.json")) as { bundler: { plugins: unknown[] } };
+    app.bundler.plugins.push(["flyck/plugin/activity", { liveActivities: true }]);
     writeFileSync(join(root, "app.json"), JSON.stringify(app, null, 2));
     withNotifications({});
     setup();

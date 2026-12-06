@@ -17,6 +17,7 @@ import { doctorNotifications } from "./notifications";
 import { doctorPermissions } from "./permissions";
 // permissions — end
 import { runSetup } from "./setup";
+import { readSetupOptions } from "./entries";
 // paths — begin
 import { applyRoutesDirectory, doctorConventions } from "./conventions";
 // paths — end
@@ -58,7 +59,7 @@ function report(command: string, root: string, written: readonly string[]) {
 function pluginOptions(root: string) {
   const entry = readPluginEntry(root);
   if (entry === undefined) throw new Error(`app.json has no "flyck/plugin" entry in bundler.plugins.`);
-  return parseOptions(entry);
+  return readSetupOptions(root, parseOptions(entry));
 }
 
 function main(argv: readonly string[]): number | Promise<number> {

@@ -114,6 +114,14 @@
       "types": "./dist/db/index.d.ts",
       "import": "./dist/db/index.js"
     },
+    "./plugin/auth": {
+      "types": "./dist/plugin/auth.d.ts",
+      "import": "./dist/plugin/auth.js"
+    },
+    "./plugin/activity": {
+      "types": "./dist/plugin/activity.d.ts",
+      "import": "./dist/plugin/activity.js"
+    },
     "./plugin/db": {
       "types": "./dist/plugin/db.d.ts",
       "import": "./dist/plugin/db.js"

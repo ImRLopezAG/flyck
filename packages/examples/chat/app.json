@@ -6,13 +6,16 @@
       [
         "flyck/plugin",
         {
-          "auth": {
-            "callback": "chat://auth/callback",
-            "faceIdUsageDescription": "Chat unlocks with Face ID when the app lock is on."
-          },
           "linking": {
             "schemes": ["chat"]
           }
+        }
+      ],
+      [
+        "flyck/plugin/auth",
+        {
+          "callback": "chat://auth/callback",
+          "faceIdUsageDescription": "Chat unlocks with Face ID when the app lock is on."
         }
       ],
       [

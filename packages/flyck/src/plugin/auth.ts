@@ -1,6 +1,11 @@
+import type { Plugin } from "rolldown";
 import type { LinkingPluginOptions } from "./linking";
+import { contributeLinking, mergeLinking, type BuildContext } from "./registry";
 
-/** The `auth` plugin option, as written in app.json. */
+/** The app.json entry these options belong to. */
+export const AUTH_ENTRY = "flyck/plugin/auth";
+
+/** The options of the `flyck/plugin/auth` entry in app.json. */
 export interface AuthPluginOptions {
   /**
    * The login redirect URL, such as `myapp://auth/callback`: the `callback` the app passes to
@@ -19,21 +24,25 @@ export interface AuthPluginOptions {
 
 const SCHEME = /^([a-z][a-z0-9+.-]*):\/\//i;
 
-/** Validates the `auth` option: a custom-scheme or `https` URL with no query or fragment. */
+/**
+ * Validates the `flyck/plugin/auth` options: `callback` is a custom-scheme or `https` URL with no
+ * query or fragment. An entry listed with no options sets nothing.
+ */
 export function parseAuth(input: unknown): AuthPluginOptions {
+  if (input === undefined) return {};
   if (typeof input !== "object" || input === null || Array.isArray(input)) {
-    throw new Error(`flyck/plugin option "auth" must be an object.`);
+    throw new Error(`${AUTH_ENTRY} options must be an object.`);
   }
   for (const key of Object.keys(input)) {
     if (key !== "callback" && key !== "faceIdUsageDescription") {
-      throw new Error(`Unknown flyck/plugin option "auth.${key}".`);
+      throw new Error(`Unknown ${AUTH_ENTRY} option "${key}".`);
     }
   }
   const { callback } = input as { callback?: unknown };
   // biometric — begin
   const { faceIdUsageDescription: usage } = input as { faceIdUsageDescription?: unknown };
   if (usage !== undefined && (typeof usage !== "string" || usage.trim() === "")) {
-    throw new Error(`flyck/plugin option "auth.faceIdUsageDescription" must be a non-empty string.`);
+    throw new Error(`${AUTH_ENTRY} option "faceIdUsageDescription" must be a non-empty string.`);
   }
   // An app may use the auth option for biometrics alone.
   if (callback === undefined && usage !== undefined) return { faceIdUsageDescription: usage as string };
@@ -46,7 +55,7 @@ export function parseAuth(input: unknown): AuthPluginOptions {
     (scheme !== "https" || hostOf(callback as string) !== undefined);
   if (!valid) {
     throw new Error(
-      `flyck/plugin option "auth.callback" must be a URL like "myapp://auth/callback" or "https://example.com/auth/callback".`,
+      `${AUTH_ENTRY} option "callback" must be a URL like "myapp://auth/callback" or "https://example.com/auth/callback".`,
     );
   }
   return {
@@ -74,12 +83,21 @@ export function linkingWithAuth(
   linking: LinkingPluginOptions | undefined,
   auth: AuthPluginOptions | undefined,
 ): LinkingPluginOptions {
-  const result: LinkingPluginOptions = { ...linking };
-  if (auth?.callback === undefined) return result;
-  const scheme = SCHEME.exec(auth.callback)![1]!.toLowerCase();
-  const [key, value] =
-    scheme === "https" ? (["domains", hostOf(auth.callback)!] as const) : (["schemes", scheme] as const);
-  const existing = result[key] ?? [];
-  if (!existing.some((entry) => entry.toLowerCase() === value)) result[key] = [...existing, value];
-  return result;
+  return mergeLinking(linking, {
+    schemes: [],
+    domains: [],
+    callbacks: auth?.callback === undefined ? [] : [auth.callback],
+  });
+}
+
+/**
+ * The `flyck/plugin/auth` bundler plugin. It adds the login callback to the app's linking as a
+ * URL that never routes, even on the cold start after the app was killed mid sign-in.
+ */
+export default function flyckAuth(context: BuildContext, input?: unknown): Plugin {
+  const options = parseAuth(input);
+  contributeLinking(context, "@flyck/auth", {
+    callbacks: options.callback === undefined ? [] : [options.callback],
+  });
+  return { name: "flyck:auth" };
 }
