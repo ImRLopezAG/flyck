@@ -3222,7 +3222,7 @@ index 55b13fcb840b4628175df882ef69dc7fa9d548c5..455233935e48c91ba5f9945f990eeeb0
        val content = FragmentContainerView(AndroidHost.context)
        content.id = View.generateViewId()
 diff --git a/android/src/main/java/com/margelo/nitro/navigation/HybridNavigationTabs.kt b/android/src/main/java/com/margelo/nitro/navigation/HybridNavigationTabs.kt
-index 800bdfacee8b0420eda6e148b4ebd39a4ac08869..eb2260ad863b4233f8a0b17505de7d0bd24b94b4 100644
+index 800bdfacee8b0420eda6e148b4ebd39a4ac08869..eecdf09ee397ce898a89170263f2ab512268a196 100644
 --- a/android/src/main/java/com/margelo/nitro/navigation/HybridNavigationTabs.kt
 +++ b/android/src/main/java/com/margelo/nitro/navigation/HybridNavigationTabs.kt
 @@ -19,6 +19,7 @@ class HybridNavigationTabs
@@ -3699,7 +3699,7 @@ index 800bdfacee8b0420eda6e148b4ebd39a4ac08869..eb2260ad863b4233f8a0b17505de7d0b
      }
      for (fragment in expected) {
        if (!fragment.isAdded) transaction.add(content.id, fragment)
-@@ -232,6 +570,133 @@ private constructor(
+@@ -232,6 +570,154 @@ private constructor(
    }
  
    companion object : HybridNavigationTabsSpec.Companion {
@@ -3787,13 +3787,16 @@ index 800bdfacee8b0420eda6e148b4ebd39a4ac08869..eb2260ad863b4233f8a0b17505de7d0b
 +
 +    /** A push or pop in one stack: the screen it brings in and the one it takes out. */
 +    private class Transition(
-+      val stack: Any,
 +      val incoming: HybridNavigationScreen,
 +      val outgoing: HybridNavigationScreen,
 +    )
 +
-+    /** The push or pop that decides the bar until its incoming screen resumes. */
-+    private var transition: Transition? = null
++    /**
++     * Each stack's push or pop that decides the bar until its incoming screen resumes. Stacks in
++     * other tabs, nested stacks and stacks inside modals keep their own, so one never ends or
++     * overrides another's.
++     */
++    private val transitions = java.util.IdentityHashMap<Any, Transition>()
 +
 +    /**
 +     * Starts the bar moving with a push or pop in `stack`. Until the incoming screen resumes, the
@@ -3801,39 +3804,57 @@ index 800bdfacee8b0420eda6e148b4ebd39a4ac08869..eb2260ad863b4233f8a0b17505de7d0b
 +     * their place instead of turning the bar back for a frame.
 +     */
 +    internal fun beginTransition(stack: Any, incoming: HybridNavigationScreen, outgoing: HybridNavigationScreen) {
-+      transition = Transition(stack, incoming, outgoing)
-+      for (tabs in live.keys.toList()) tabs.updateBarVisibility(listOf(incoming))
++      transitions[stack] = Transition(incoming, outgoing)
++      updateBarVisibility(SystemBars.focusedScreens())
 +    }
 +
 +    /**
 +     * Drops a push or pop still waiting for its incoming screen and sets the bar from the screens
 +     * resumed now. With a `stack`, only that stack's own push or pop ends, because its next change
 +     * overtook it; another stack changing, or a nested one mounting, leaves it running. Without
-+     * one, as for a tab switch, any push or pop ends.
++     * one, as for a tab switch, every push or pop ends.
 +     */
 +    internal fun endTransition(stack: Any? = null) {
-+      val moving = transition ?: return
-+      if (stack != null && moving.stack !== stack) return
-+      transition = null
-+      for (tabs in live.keys.toList()) tabs.updateBarVisibility(SystemBars.focusedScreens())
++      if (stack == null) {
++        if (transitions.isEmpty()) return
++        transitions.clear()
++      } else if (transitions.remove(stack) == null) {
++        return
++      }
++      updateBarVisibility(SystemBars.focusedScreens())
 +    }
 +
 +    internal fun updateBarVisibility(focused: List<HybridNavigationScreen>) {
-+      val moving = transition
-+      val effective = when {
-+        moving == null -> focused
-+        // An incoming screen removed before it resumed will never resume.
-+        moving.incoming in focused || moving.incoming.fragment.isRemoving ->
-+          { transition = null; focused }
-+        else -> focused.filter { it !== moving.outgoing } + moving.incoming
++      // An incoming screen that resumed has taken over; one removed before it resumed never will.
++      transitions.values.removeAll { it.incoming in focused || it.incoming.fragment.isRemoving }
++      for (tabs in live.keys.toList()) {
++        // Only a push or pop in this bar's selected tab moves it; one inside a modal never does.
++        val moving = transitions.values.filter { tabs.inSelectedTab(it.outgoing) || tabs.inSelectedTab(it.incoming) }
++        val effective = if (moving.isEmpty()) {
++          focused
++        } else {
++          focused.filter { screen -> moving.none { it.outgoing === screen } } + moving.map { it.incoming }
++        }
++        tabs.updateBarVisibility(effective)
 +      }
-+      for (tabs in live.keys.toList()) tabs.updateBarVisibility(effective)
++    }
++
++    /** Whether `screen` is in this bar's selected tab and not inside a modal presented from it. */
++    private fun HybridNavigationTabs.inSelectedTab(screen: HybridNavigationScreen): Boolean {
++      val root = screens.getOrNull(selected)?.fragment ?: return false
++      var current: androidx.fragment.app.Fragment? = screen.fragment
++      while (current != null) {
++        if (current === root) return true
++        if (current is androidx.fragment.app.DialogFragment) return false
++        current = current.parentFragment
++      }
++      return false
 +    }
 +
      override fun constructor(): HybridNavigationTabs {
        val context = AndroidHost.context
        val root = LinearLayout(context)
-@@ -240,17 +705,32 @@ private constructor(
+@@ -240,17 +726,32 @@ private constructor(
        content.id = View.generateViewId()
        val contentLayout = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f)
        root.addView(content, contentLayout)
