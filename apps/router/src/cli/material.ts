@@ -210,19 +210,69 @@ const REPLACEABLE_PARENTS = new Set([
   "Theme.NitroRouter.Material",
 ]);
 
-/** The parent of `theme` in `styles`, or undefined when it names none. */
-function parentOf(styles: string, theme: string): string | undefined {
-  const escaped = theme.replace(/\./g, "\\.");
-  return styles.match(new RegExp(`<style\\s+name="${escaped}"(?:\\s+parent="([^"]*)")?`))?.[1];
+/** One attribute of an opening tag, with where its value sits in the file. */
+interface Attribute {
+  name: string;
+  value: string;
+  /** Offset of the value's first character, inside its quotes. */
+  valueStart: number;
 }
 
-/** `styles` with `theme`'s parent set to `parent`, the generated Material theme by default. */
+/**
+ * The opening `<style>` tag naming `theme`: its attributes, in either quote style, in any order,
+ * across lines. `"unreadable"` when a `<style` tag that may be it cannot be parsed or names a
+ * parent twice, so setup leaves the file alone instead of guessing.
+ */
+function themeTag(styles: string, theme: string): { end: number; attributes: Attribute[] } | "unreadable" | undefined {
+  for (const open of styles.matchAll(/<style\b/g)) {
+    let at = open.index + open[0].length;
+    const attributes: Attribute[] = [];
+    const attribute = /\s+([\w:.-]+)\s*=\s*(?:"([^"<]*)"|'([^'<]*)')/y;
+    for (;;) {
+      attribute.lastIndex = at;
+      const match = attribute.exec(styles);
+      if (match === null) break;
+      const quoted = match[2] ?? match[3]!;
+      attributes.push({
+        name: match[1]!,
+        value: quoted,
+        valueStart: attribute.lastIndex - 1 - quoted.length,
+      });
+      at = attribute.lastIndex;
+    }
+    const close = /\s*\/?>/y;
+    close.lastIndex = at;
+    const closed = close.test(styles);
+    const name = attributes.find((a) => a.name === "name")?.value;
+    if (!closed) {
+      // The tag runs on past what parses: unreadable if it might be the theme's.
+      const rest = styles.slice(open.index, styles.indexOf(">", at) + 1 || undefined);
+      if (name === theme || (name === undefined && rest.includes(theme))) return "unreadable";
+      continue;
+    }
+    if (name !== theme) continue;
+    if (attributes.filter((a) => a.name === "parent").length > 1) return "unreadable";
+    return { end: at, attributes };
+  }
+  return undefined;
+}
+
+/** The parent of `theme` in `styles`, or undefined when it names none. */
+function parentOf(styles: string, theme: string): string | undefined {
+  const tag = themeTag(styles, theme);
+  return typeof tag === "object" ? tag.attributes.find((a) => a.name === "parent")?.value : undefined;
+}
+
+/**
+ * `styles` with `theme`'s parent set to `parent`, the generated Material theme by default. An
+ * existing parent keeps its quotes and place; a missing one goes after the tag's attributes.
+ */
 function withParent(styles: string, theme: string, parent = MATERIAL_THEME): string {
-  const escaped = theme.replace(/\./g, "\\.");
-  return styles.replace(
-    new RegExp(`<style\\s+name="${escaped}"(\\s+parent="[^"]*")?`),
-    `<style name="${theme}" parent="${parent}"`,
-  );
+  const tag = themeTag(styles, theme);
+  if (typeof tag !== "object") return styles;
+  const current = tag.attributes.find((a) => a.name === "parent");
+  if (current === undefined) return `${styles.slice(0, tag.end)} parent="${parent}"${styles.slice(tag.end)}`;
+  return styles.slice(0, current.valueStart) + parent + styles.slice(current.valueStart + current.value.length);
 }
 
 /**
@@ -250,7 +300,7 @@ function planDynamicParent(root: string, res: string, manifestPath: string): Out
     const path = join(res, folder, "styles.xml");
     if (!existsSync(path)) continue;
     const styles = readFileSync(path, "utf8");
-    if (!new RegExp(`<style\\s+name="${theme.replace(/\./g, "\\.")}"`).test(styles)) continue;
+    if (typeof themeTag(styles, theme) !== "object") continue;
     if (!REPLACEABLE_PARENTS.has(parentOf(styles, theme))) continue;
     outputs.push({ path, text: withParent(styles, theme, DYNAMIC_THEME) });
   }
@@ -273,8 +323,14 @@ export function planMaterial(root: string, options?: ConventionOptions): { outpu
     return { outputs, notes: [] };
   }
   const outputs: Output[] = [
-    { path: join(res, "values", FILE), text: lightXml(materialSchemeSeed(seeds.light, seeds.dark)) },
-    { path: join(res, "values-night", FILE), text: colorsXml(materialSchemeSeed(seeds.light, seeds.dark), true) },
+    {
+      path: join(res, "values", FILE),
+      text: lightXml(materialSchemeSeed(seeds.light, seeds.dark)),
+    },
+    {
+      path: join(res, "values-night", FILE),
+      text: colorsXml(materialSchemeSeed(seeds.light, seeds.dark), true),
+    },
   ];
   const notes: string[] = [];
   const theme = appTheme(readFileSync(manifestPath, "utf8"));
@@ -288,7 +344,14 @@ export function planMaterial(root: string, options?: ConventionOptions): { outpu
     const path = join(res, folder, "styles.xml");
     if (!existsSync(path)) continue;
     const styles = readFileSync(path, "utf8");
-    if (!new RegExp(`<style\\s+name="${theme.replace(/\./g, "\\.")}"`).test(styles)) continue;
+    const tag = themeTag(styles, theme);
+    if (tag === "unreadable") {
+      notes.push(
+        `setup could not read ${theme}'s <style> tag in ${relative(root, path)} and left it alone; give it a single parent of ${MATERIAL_THEME}, or an ancestor of it.`,
+      );
+      continue;
+    }
+    if (tag === undefined) continue;
     const parent = parentOf(styles, theme);
     if (!REPLACEABLE_PARENTS.has(parent)) {
       notes.push(

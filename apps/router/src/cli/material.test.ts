@@ -80,7 +80,11 @@ describe("Material colour resources", () => {
   });
 
   test("read the light and dark Android primaries from the theme source", () => {
-    expect(parseThemeSeeds(theme("#2e7d32"))).toEqual({ light: "#2E7D32", dark: "#2E7D32", dynamicColor: false });
+    expect(parseThemeSeeds(theme("#2e7d32"))).toEqual({
+      light: "#2E7D32",
+      dark: "#2E7D32",
+      dynamicColor: false,
+    });
     expect(
       parseThemeSeeds(
         `defineTheme({ light: { primary: { android: "#5856D6" } }, dark: { primary: '#0B57D0' }, android: { dynamicColor: true } })`,
@@ -292,5 +296,76 @@ describe("the theme plugin, Material colours", () => {
     const plugin = themePlugin(root, "ios", parseOptions({})) as unknown as Hooks;
     plugin.buildStart?.call(context);
     expect(existsSync(res("values/nitro_router_material.xml"))).toBe(false);
+  });
+});
+
+describe("nitro-router setup, the app theme's opening tag", () => {
+  const write = (tag: string) => {
+    for (const folder of ["values", "values-night"])
+      writeFileSync(
+        res(`${folder}/styles.xml`),
+        `<resources>\n  ${tag}\n    <item name="android:windowLightStatusBar">true</item>\n  </style>\n</resources>\n`,
+      );
+  };
+  const parents = (folder: string) => [...read(`${folder}/styles.xml`).matchAll(/\bparent\s*=/g)].length;
+
+  test("a single-quoted parent the app chose is kept, with no second parent", () => {
+    write(`<style name="NitroUITheme" parent='Theme.MyApp.Base'>`);
+    const { notes } = runSetup(root, parseOptions({}));
+    expect(read("values/styles.xml")).toContain(`parent='Theme.MyApp.Base'`);
+    expect(parents("values")).toBe(1);
+    expect(notes).toEqual(expect.arrayContaining([expect.stringContaining("Theme.MyApp.Base")]));
+  });
+
+  test("a single-quoted stock parent is replaced in place", () => {
+    write(`<style name='NitroUITheme' parent='Theme.Material3.DayNight.NoActionBar'>`);
+    runSetup(root, parseOptions({}));
+    expect(read("values/styles.xml")).toContain(`<style name='NitroUITheme' parent='Theme.NitroRouter.Material'>`);
+    expect(parents("values")).toBe(1);
+  });
+
+  test("an attribute between the name and the parent is kept, and the parent read past it", () => {
+    write(`<style name="NitroUITheme" tools:ignore="NewApi" parent="Theme.MyApp.Base">`);
+    runSetup(root, parseOptions({}));
+    expect(read("values/styles.xml")).toContain(
+      `<style name="NitroUITheme" tools:ignore="NewApi" parent="Theme.MyApp.Base">`,
+    );
+    write(`<style tools:ignore="NewApi" name="NitroUITheme" parent="Theme.Material3.DayNight.NoActionBar">`);
+    runSetup(root, parseOptions({}));
+    expect(read("values/styles.xml")).toContain(
+      `<style tools:ignore="NewApi" name="NitroUITheme" parent="Theme.NitroRouter.Material">`,
+    );
+    expect(parents("values")).toBe(1);
+  });
+
+  test("a multi-line tag is read across its lines", () => {
+    write(`<style\n      name="NitroUITheme"\n      parent="Theme.Material3.DayNight.NoActionBar"\n      >`);
+    runSetup(root, parseOptions({}));
+    expect(read("values/styles.xml")).toContain(
+      `<style\n      name="NitroUITheme"\n      parent="Theme.NitroRouter.Material"\n      >`,
+    );
+    expect(parents("values")).toBe(1);
+    expect(doctorMaterial(root)).toEqual([]);
+  });
+
+  test("a tag with no parent gets one after its attributes", () => {
+    write(`<style name="NitroUITheme" tools:ignore="NewApi">`);
+    runSetup(root, parseOptions({}));
+    expect(read("values/styles.xml")).toContain(
+      `<style name="NitroUITheme" tools:ignore="NewApi" parent="Theme.NitroRouter.Material">`,
+    );
+  });
+
+  test("a tag setup cannot parse is left alone, and setup says so", () => {
+    const tag = `<style name="NitroUITheme" parent="Theme.Material3.DayNight.NoActionBar" parent='Theme.MyApp.Base'>`;
+    write(tag);
+    const before = read("values/styles.xml");
+    const { notes } = runSetup(root, parseOptions({}));
+    expect(read("values/styles.xml")).toBe(before);
+    expect(notes).toEqual(expect.arrayContaining([expect.stringContaining("could not read")]));
+    write(`<style name="NitroUITheme" parent="Theme.Material3.DayNight.NoActionBar>`);
+    const broken = read("values/styles.xml");
+    runSetup(root, parseOptions({}));
+    expect(read("values/styles.xml")).toBe(broken);
   });
 });
