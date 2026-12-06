@@ -367,12 +367,13 @@ final class HybridControlTextField: HybridControlTextFieldSpec {
     }
   }
 
-  var value = "" { didSet { if content.text != value { content.text = value; if multiline { relayout() } } } }
+  var value = "" { didSet { if content.text != value { content.text = value; if content.multiline { relayout() } } } }
   var placeholder = "" { didSet { content.placeholder = placeholder } }
   var secure = false {
     didSet {
       content.field.isSecureTextEntry = secure
       applyContentType()
+      applyMultiline()
     }
   }
   var disabled = false {
@@ -426,7 +427,16 @@ final class HybridControlTextField: HybridControlTextFieldSpec {
     }
   }
   var clearButton = false { didSet { content.field.clearButtonMode = clearButton ? .whileEditing : .never } }
-  var multiline = false { didSet { content.multiline = multiline; content.text = value; relayout() } }
+  var multiline = false { didSet { applyMultiline() } }
+
+  /// A secure field is always the masked single-line field: the multiline text view would show the text.
+  private func applyMultiline() {
+    let wraps = multiline && !secure
+    guard content.multiline != wraps else { return }
+    content.multiline = wraps
+    content.text = value
+    relayout()
+  }
   var maxLines = 0.0 { didSet { content.maxLines = Int(maxLines); relayout() } }
   var label = "" { didSet { content.label = label; relayout() } }
   var error = "" { didSet { content.error = error; relayout() } }
