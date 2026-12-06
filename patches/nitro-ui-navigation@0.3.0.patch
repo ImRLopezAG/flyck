@@ -93,7 +93,7 @@ index 0000000000000000000000000000000000000000..27d8e6e5e62859043d2ec135b74f0b32
 +  }
 +}
 diff --git a/Sources/NitroUINavigation/HybridNavigationScreen.swift b/Sources/NitroUINavigation/HybridNavigationScreen.swift
-index 4f57d30cf4068244b6e737486e198e021a1b5325..1418366df80ebe3f91abf970f25bdf69d155c73e 100644
+index 4f57d30cf4068244b6e737486e198e021a1b5325..9c2449819e444eb0252443b2efd51fda1b43ee5b 100644
 --- a/Sources/NitroUINavigation/HybridNavigationScreen.swift
 +++ b/Sources/NitroUINavigation/HybridNavigationScreen.swift
 @@ -15,6 +15,39 @@ final class HybridNavigationScreen: HybridNavigationScreenSpec {
@@ -136,7 +136,7 @@ index 4f57d30cf4068244b6e737486e198e021a1b5325..1418366df80ebe3f91abf970f25bdf69
    }
  
    var onAndroidBackPress: (any Callback<(), Void>)? {
-@@ -40,15 +73,77 @@ final class HybridNavigationScreen: HybridNavigationScreenSpec {
+@@ -40,15 +73,78 @@ final class HybridNavigationScreen: HybridNavigationScreenSpec {
  
    var presentation: ScreenPresentation = .card
  
@@ -161,7 +161,8 @@ index 4f57d30cf4068244b6e737486e198e021a1b5325..1418366df80ebe3f91abf970f25bdf69
 +  private func updateDismissPrevention() {
 +    let controller = viewController.viewController
 +    // The back button asks JavaScript instead of popping.
-+    controller.navigationItem.backAction = preventNativeDismiss
++    // Only a pushed screen has a back button; on a modal's root iOS 26 would draw one for the action.
++    controller.navigationItem.backAction = preventNativeDismiss && presentation == .card
 +      ? UIAction { [weak self] _ in self?.notifyDismissAttempt() }
 +      : nil
 +    // An open sheet stays when swiped down, and its presentation delegate reports the attempt.
@@ -215,7 +216,7 @@ index 4f57d30cf4068244b6e737486e198e021a1b5325..1418366df80ebe3f91abf970f25bdf69
    /// The tint shown while this screen is on top of a stack, or `nil` for the system color.
    private(set) var headerTint: UIColor?
    private var needsHeaderTintUpdate = false
-@@ -76,6 +171,36 @@ final class HybridNavigationScreen: HybridNavigationScreenSpec {
+@@ -76,6 +172,36 @@ final class HybridNavigationScreen: HybridNavigationScreenSpec {
      set { viewController.viewController.tabBarItem.badgeValue = newValue }
    }
  
@@ -252,7 +253,7 @@ index 4f57d30cf4068244b6e737486e198e021a1b5325..1418366df80ebe3f91abf970f25bdf69
    var sheetAllowedDetents: [Double]? {
      didSet { needsSheetUpdate = true }
    }
-@@ -92,7 +217,22 @@ final class HybridNavigationScreen: HybridNavigationScreenSpec {
+@@ -92,7 +218,22 @@ final class HybridNavigationScreen: HybridNavigationScreenSpec {
      didSet { needsSheetUpdate = true }
    }
  
@@ -275,7 +276,7 @@ index 4f57d30cf4068244b6e737486e198e021a1b5325..1418366df80ebe3f91abf970f25bdf69
  
    func afterUpdate() throws {
      if needsHeaderTintUpdate {
-@@ -111,19 +251,56 @@ final class HybridNavigationScreen: HybridNavigationScreenSpec {
+@@ -111,19 +252,56 @@ final class HybridNavigationScreen: HybridNavigationScreenSpec {
  
    private func updateHeaderTint() throws {
      let controller = viewController.viewController
@@ -342,7 +343,7 @@ index 4f57d30cf4068244b6e737486e198e021a1b5325..1418366df80ebe3f91abf970f25bdf69
      }
      // The stack or split that shows the screen tints the back button for it.
      (parentReference as? HybridNavigationStack)?.headerTintChanged(in: controller)
-@@ -147,44 +324,131 @@ final class HybridNavigationScreen: HybridNavigationScreenSpec {
+@@ -147,44 +325,131 @@ final class HybridNavigationScreen: HybridNavigationScreenSpec {
      if let index = sheetInitialDetentIndex, index != -1, detents.indices.contains(Int(index)) == false {
        throw RuntimeError("sheetInitialDetentIndex \(Int(index)) is out of range for \(detents.count) sheet heights.")
      }
@@ -483,7 +484,7 @@ index 4f57d30cf4068244b6e737486e198e021a1b5325..1418366df80ebe3f91abf970f25bdf69
        return
      }
      switch tabBarImage {
-@@ -241,7 +505,323 @@ final class HybridNavigationScreen: HybridNavigationScreenSpec {
+@@ -241,7 +506,323 @@ final class HybridNavigationScreen: HybridNavigationScreenSpec {
      }
    }
  
@@ -3072,10 +3073,10 @@ index b9f79185701b9cc09c73b2583cc67bf3dceda556..06c4858f145beb3d472fd6655b9fd9f1
    }
  }
 diff --git a/android/src/main/java/com/margelo/nitro/navigation/NavigationStackScreenView.kt b/android/src/main/java/com/margelo/nitro/navigation/NavigationStackScreenView.kt
-index effd689d515c635b6acb4899d56199d7b12f768f..f081e44d9c143e18507a5e6750e61e09ebdbf8c4 100644
+index effd689d515c635b6acb4899d56199d7b12f768f..d2d22515f151b22309ad87cad42fed6be716a482 100644
 --- a/android/src/main/java/com/margelo/nitro/navigation/NavigationStackScreenView.kt
 +++ b/android/src/main/java/com/margelo/nitro/navigation/NavigationStackScreenView.kt
-@@ -4,30 +4,91 @@ import android.content.Context
+@@ -4,35 +4,96 @@ import android.content.Context
  import android.text.SpannableString
  import android.text.Spanned
  import android.text.style.ForegroundColorSpan
@@ -3172,6 +3173,12 @@ index effd689d515c635b6acb4899d56199d7b12f768f..f081e44d9c143e18507a5e6750e61e09
      ViewCompat.setOnApplyWindowInsetsListener(this) { _, insets ->
        val types = WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout()
        systemInsets = insets.getInsets(types)
+       updatePadding()
+-      insets
++      contentInsets(insets, types)
+     }
+   }
+ 
 @@ -43,25 +104,417 @@ internal class NavigationStackScreenView(context: Context, val content: View) :
      canGoBack: Boolean,
      onBack: View.OnClickListener?,
@@ -3596,14 +3603,29 @@ index effd689d515c635b6acb4899d56199d7b12f768f..f081e44d9c143e18507a5e6750e61e09
    fun clearBackAction() {
      toolbar.setNavigationOnClickListener(null)
    }
-@@ -74,8 +527,16 @@ internal class NavigationStackScreenView(context: Context, val content: View) :
+@@ -73,9 +526,31 @@ internal class NavigationStackScreenView(context: Context, val content: View) :
+     return styled
    }
  
++  /**
++   * The insets the screen's content sees: the top bar already sits below the status bar and the
++   * bottom bar above the navigation bar, so content under them gets no inset on that edge, as on iOS.
++   */
++  private fun contentInsets(insets: WindowInsetsCompat, types: Int): WindowInsetsCompat {
++    val bars = insets.getInsets(types)
++    val top = if (appBar.visibility == VISIBLE) 0 else bars.top
++    val bottom = if (bottomBar.visibility == VISIBLE) 0 else bars.bottom
++    // The sides are this view's padding already.
++    return WindowInsetsCompat.Builder(insets).setInsets(types, Insets.of(0, top, 0, bottom)).build()
++  }
++
    private fun updatePadding() {
 -    val insets = if (toolbar.visibility == VISIBLE) systemInsets else Insets.NONE
 -    setPadding(insets.left, insets.top, insets.right, 0)
 +    val shown = toolbar.visibility == VISIBLE || searchBar.visibility == VISIBLE
++    val wasShown = appBar.visibility == VISIBLE
 +    appBar.visibility = if (shown) VISIBLE else GONE
++    if (wasShown != shown) post { ViewCompat.requestApplyInsets(this) }
 +    val insets = if (shown) systemInsets else Insets.NONE
 +    // The bar's surface runs up behind the status bar; its contents sit below it.
 +    appBar.setPadding(0, insets.top, 0, 0)
