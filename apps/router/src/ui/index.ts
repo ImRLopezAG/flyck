@@ -32,7 +32,13 @@ export {
   type ProgressViewOptions,
   type ProgressViewProps,
 } from "./ProgressView";
-export { TextField, type TextFieldHandle, type TextFieldOptions, type TextFieldProps } from "./TextField";
+export {
+  TextField,
+  type TextFieldHandle,
+  type TextFieldOptions,
+  type TextFieldProps,
+  type TextFieldSecurity,
+} from "./TextField";
 export { ScrollView, type ScrollViewProps } from "./ScrollView";
 export { FocusChainContext, createFocusChain, type FocusChain, type Focusable } from "./focusChain";
 export {
