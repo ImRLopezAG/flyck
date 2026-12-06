@@ -682,6 +682,8 @@ private constructor(
     nativeState.afterUpdate()
     if (!needsUpdate) return
     needsUpdate = false
+    // A secure field is always one masked line: a multiline field drops the password transformation.
+    val wraps = multiline && !secure
     val variation = when {
       secure || autoComplete == "password" || autoComplete == "newPassword" -> InputType.TYPE_TEXT_VARIATION_PASSWORD
       keyboardType == "email" || autoComplete == "email" -> InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS
@@ -700,7 +702,7 @@ private constructor(
       "off" -> InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
       else -> 0
     }
-    if (multiline) flags = flags or InputType.TYPE_TEXT_FLAG_MULTI_LINE
+    if (wraps) flags = flags or InputType.TYPE_TEXT_FLAG_MULTI_LINE
     field.inputType = when {
       variation == InputType.TYPE_TEXT_VARIATION_PASSWORD -> InputType.TYPE_CLASS_TEXT or variation
       keyboardType == "number" || autoComplete == "oneTimeCode" -> InputType.TYPE_CLASS_NUMBER or
@@ -708,8 +710,8 @@ private constructor(
       keyboardType == "phone" || autoComplete == "tel" -> InputType.TYPE_CLASS_PHONE
       else -> InputType.TYPE_CLASS_TEXT or variation or flags
     }
-    field.isSingleLine = !multiline
-    if (multiline) {
+    field.isSingleLine = !wraps
+    if (wraps) {
       field.minLines = 1
       field.maxLines = if (maxLines > 0) maxLines.toInt() else Int.MAX_VALUE
       field.isVerticalScrollBarEnabled = true

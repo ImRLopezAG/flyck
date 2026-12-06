@@ -39,4 +39,9 @@ export declare class RouterAccessibility extends HybridObject {
    * when focusing the header already reads the title. Does nothing without a screen reader.
    */
   moveFocus(target: string, announcement: string, custom: boolean): void;
+  /**
+   * How many views hold custom accessibility actions of rows (menus and swipe actions) after a
+   * garbage collection, for tests that catch unmounted rows kept alive. Always 0 on iOS.
+   */
+  trackedActionTargets(): number;
 }

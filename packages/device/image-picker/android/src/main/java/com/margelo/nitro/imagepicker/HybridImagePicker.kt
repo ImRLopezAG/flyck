@@ -27,9 +27,13 @@ import kotlinx.coroutines.withContext
  * permission. On devices without it, the contracts fall back to the system document picker.
  */
 class HybridImagePicker : HybridImagePickerSpec() {
+  /** Whether a picker is open now; a second would leave the first one's promise unsettled. */
+  private val picking = java.util.concurrent.atomic.AtomicBoolean(false)
+
   override fun pick(options: NativePickOptions): Promise<Array<PickedMedia>> =
     Promise.async {
-      val uris = launch(options)
+      check(picking.compareAndSet(false, true)) { "The picker is already open." }
+      val uris = try { launch(options) } finally { picking.set(false) }
       withContext(Dispatchers.IO) { uris.map { load(AndroidHost.context, it, options.quality) }.toTypedArray() }
     }
 

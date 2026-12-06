@@ -92,7 +92,7 @@ export function runSetup(root: string, options: RouterPluginOptions) {
   // paths — end
   // material-colours — begin
   // After the splash part, which names the app theme the splash hands over to.
-  const material = planMaterial(root);
+  const material = planMaterial(root, options);
   written.push(...applySplash(material.outputs));
   notes.push(...material.notes);
   // material-colours — end

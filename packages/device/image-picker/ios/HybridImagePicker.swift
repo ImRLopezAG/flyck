@@ -61,6 +61,8 @@ final class HybridImagePicker: HybridImagePickerSpec {
     configuration.preferredAssetRepresentationMode = .current
     // With several items the picker numbers the choices, and the result follows the order tapped.
     if configuration.selectionLimit > 1 { configuration.selection = .ordered }
+    // One picker at a time: a second would replace the open picker's delegate and its promise would never settle.
+    guard delegate == nil else { throw RuntimeError("The picker is already open.") }
     guard let top = Self.topViewController() else { throw RuntimeError("There is no screen to show the picker on.") }
     return await withCheckedContinuation { continuation in
       let delegate = PickerDelegate { [weak self] results in

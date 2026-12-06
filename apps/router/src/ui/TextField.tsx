@@ -7,16 +7,36 @@ import { platformProps } from "./Button";
 import { FocusChainContext, type Focusable } from "./focusChain";
 import { InRowContext } from "./rowContext";
 
+/**
+ * Whether the text is hidden, and whether it wraps. A secure field is always one line: a
+ * multiline input would show the password.
+ */
+export type TextFieldSecurity =
+  | {
+      /** Hides the text as it is typed: a secure text field on iOS, a password field on Android. */
+      secure: true;
+      multiline?: false;
+    }
+  | {
+      secure?: false;
+      /**
+       * Wraps the text and grows a line at a time, then scrolls inside: up to `maxLines` lines, or
+       * without a limit with `true`. The return key adds a line instead of submitting. A `secure`
+       * field cannot be multiline.
+       */
+      multiline?: boolean | { maxLines: number };
+    };
+
 /** Props a text field has on both platforms. */
-export interface TextFieldOptions {
+export type TextFieldOptions = TextFieldSecurity & TextFieldBaseOptions;
+
+interface TextFieldBaseOptions {
   /** The text; the field shows what this says. */
   value: string;
   onChangeText?: (text: string) => void;
   /** Called with the text when the keyboard's return key is pressed. */
   onSubmit?: (text: string) => void;
   placeholder?: string;
-  /** Hides the text as it is typed: SwiftUI's SecureField, a password field on Android. */
-  secure?: boolean;
   disabled?: boolean;
   keyboardType?: "default" | "email" | "number" | "phone" | "url";
   /**
@@ -36,11 +56,6 @@ export interface TextFieldOptions {
   autoCorrect?: boolean;
   /** Shows a button that clears the text while editing; a `secure` field shows its visibility toggle instead on Android. */
   clearButton?: boolean;
-  /**
-   * Wraps the text and grows a line at a time, then scrolls inside: up to `maxLines` lines, or
-   * without a limit with `true`. The return key adds a line instead of submitting.
-   */
-  multiline?: boolean | { maxLines: number };
   /** The field's label: a floating label on Android, and the leading title of a list row on iOS. */
   label?: string;
   /** An error shown under the field in the error colour; it replaces `helper` while set. */
@@ -105,6 +120,12 @@ export function TextField(props: TextFieldProps): ReactNode {
     fontWeight,
     ...rest
   } = platformProps(props);
+  const wraps = multiline !== undefined && multiline !== false;
+  if (secure === true && wraps && process.env.NODE_ENV !== "production") {
+    throw new Error(
+      "nitro-router: a TextField cannot be both secure and multiline, because its multiline input would show the text. Drop multiline from the secure field.",
+    );
+  }
   const inRow = useContext(InRowContext);
   // A field directly in a section is a row of its own, inset as a row's content is. A native
   // control fills its frame, so the inset is a margin.
@@ -158,8 +179,9 @@ export function TextField(props: TextFieldProps): ReactNode {
       autoCapitalize={autoCapitalize ?? ""}
       autoCorrect={autoCorrect === undefined ? "" : autoCorrect ? "on" : "off"}
       clearButton={clearButton === true}
-      multiline={multiline !== undefined && multiline !== false}
-      maxLines={typeof multiline === "object" ? multiline.maxLines : 0}
+      // A secure field stays one masked line, whatever multiline says.
+      multiline={wraps && secure !== true}
+      maxLines={typeof multiline === "object" && secure !== true ? multiline.maxLines : 0}
       label={label ?? ""}
       error={error ?? ""}
       helper={helper ?? ""}

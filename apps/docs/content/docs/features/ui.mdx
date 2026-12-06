@@ -121,7 +121,7 @@ A `UITextField` (a `UITextView` when multiline) on iOS and a Material outlined t
 | `returnKeyType` | `'default'`, `'done'`, `'next'`, `'go'`, `'search'` or `'send'`. `next` moves focus to the next text field on the screen after `onSubmit`. |
 | `autoComplete` | What the field holds, so the platform offers the right autofill: `'username'`, `'email'`, `'password'`, `'newPassword'`, `'oneTimeCode'`, `'name'`, `'tel'` or `'off'`. |
 | `autoCapitalize`, `autoCorrect` | Keyboard capitalization and spelling correction. |
-| `multiline` | `true`, or `{ maxLines }`. The field wraps and grows a line at a time, then scrolls inside, and the return key adds a line instead of submitting. |
+| `multiline` | `true`, or `{ maxLines }`. The field wraps and grows a line at a time, then scrolls inside, and the return key adds a line instead of submitting. A `secure` field cannot be multiline: the types reject it, and development throws. |
 | `borderless` | Drops the field's own background and outline, for a field inside a container that draws its own. |
 
 ### `ListItem`
@@ -143,14 +143,25 @@ A `UIProgressView` or `UIActivityIndicatorView` on iOS, and Material's progress 
 
 ### Swipe actions
 
-On iOS, `SwipeActions` in `nitro-router/ui/ios` wraps a row so that a swipe reveals trailing actions: `actions` is a list of `{ title, icon?, destructive?, color? }`, and `onAction(index)` hears the one tapped. Android rows have no swipe actions yet.
+`SwipeActions` from `nitro-router/ui` wraps a row so that a horizontal swipe reveals its actions. `leading` and `trailing` are lists of `{ title, icon?, destructive?, color?, onPress }`, and each action's `onPress` runs when it is chosen. On iOS the actions show as buttons behind the row, and a full swipe runs the first one unless `fullSwipe` is `false`. On Android the row follows the finger over the first action's colour and runs it past half the row, as Gmail does. Every action is also a VoiceOver and TalkBack action on the row.
+
+```tsx
+import { SwipeActions } from "nitro-router/ui";
+
+<SwipeActions
+  leading={[{ title: "Read", icon: "envelope.open", onPress: markRead }]}
+  trailing={[{ title: "Delete", icon: "trash", destructive: true, onPress: remove }]}
+>
+  <ListItem title={note.title} />
+</SwipeActions>;
+```
 
 <Callout type="info" title="Coming in this alpha">
   These controls are still being extended, and this page describes what is in the code today:
 
   - `ListItem` line limits for the title and the subtitle, a bold title, a leading slot with an icon colour, dimmed and struck-through titles, and hosting a field.
   - `TextField` `autoFocus`, a typed `ref`, and font size and weight.
-  - Swipe actions on Android rows, a full swipe, and the iOS 26 look.
+  - The iOS 26 look for swipe actions.
   - A long press on a pressable `ListItem` inside a `ContextMenu` on Android.
   - A `ProgressView` colour.
   - Toast defaults that match each platform: a banner-style toast on iOS and a Material snackbar on Android.
@@ -175,7 +186,7 @@ const action = await Alert.show({
 
 Import from `nitro-router/ui/ios` in a `.ios.tsx` file or behind `Platform.OS === "ios"`. An Android build that still uses one fails and names the file.
 
-`ColorPicker`, `ControlGroup`, `DisclosureGroup`, `Gauge`, `Overlay`, `Popover`, `SwipeActions`.
+`ColorPicker`, `ControlGroup`, `DisclosureGroup`, `Gauge`, `Overlay`, `Popover`.
 
 ```tsx
 import { ColorPicker, Gauge } from "nitro-router/ui/ios";

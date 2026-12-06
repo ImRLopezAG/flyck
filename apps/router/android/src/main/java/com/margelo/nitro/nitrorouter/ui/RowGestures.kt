@@ -158,8 +158,18 @@ internal fun accessibilityTarget(group: ViewGroup): View {
   return group
 }
 
-/** The action labels each target view has from any owner, so nested menu and swipe actions don't repeat. */
-private val targetLabels = java.util.WeakHashMap<View, MutableMap<String, Any>>()
+/**
+ * The action labels each target view has from any owner, so nested menu and swipe actions don't
+ * repeat. Owners are held weakly: an owner is the target's ancestor, so a strong value would keep
+ * the weak key alive for good.
+ */
+private val targetLabels = java.util.WeakHashMap<View, MutableMap<String, java.lang.ref.WeakReference<AccessibilityActions>>>()
+
+/** How many views hold action labels now, after a collection; tests read it to catch rows kept alive. */
+internal fun trackedAccessibilityTargets(): Int {
+  Runtime.getRuntime().gc()
+  return targetLabels.size
+}
 
 /** Custom accessibility actions on a row's target view, replaced as a whole when they change. */
 internal class AccessibilityActions(private val owner: ViewGroup) {
@@ -169,22 +179,35 @@ internal class AccessibilityActions(private val owner: ViewGroup) {
     set(value) { field = value; apply(force = true) }
 
   fun apply(force: Boolean = false) {
+    if (!owner.isAttachedToWindow) return
     val next = accessibilityTarget(owner)
     if (!force && next === target) return
-    target?.let { old ->
-      ids.forEach { ViewCompat.removeAccessibilityAction(old, it) }
-      targetLabels[old]?.values?.removeAll { it === this }
-    }
-    ids.clear()
+    release()
     target = next
     val labels = targetLabels.getOrPut(next) { mutableMapOf() }
     for ((label, run) in actions) {
       // The innermost owner lays out first and keeps a label; an outer one with the same label skips it.
-      if (labels[label] != null && labels[label] !== this) continue
-      labels[label] = this
+      val holder = labels[label]?.get()
+      if (holder != null && holder !== this) continue
+      labels[label] = java.lang.ref.WeakReference(this)
       ids += ViewCompat.addAccessibilityAction(next, label) { _, _ -> run(); true }
     }
   }
+
+  /** Removes the actions and this owner's labels from the target, dropping a target left with none. */
+  fun release() {
+    val old = target ?: return
+    ids.forEach { ViewCompat.removeAccessibilityAction(old, it) }
+    ids.clear()
+    targetLabels[old]?.let { labels ->
+      labels.values.removeAll { it.get() == null || it.get() === this }
+      if (labels.isEmpty()) targetLabels.remove(old)
+    }
+    target = null
+  }
+
+  /** Call from the owner's attach and detach, so a detached row holds no bookkeeping. */
+  fun attached(attached: Boolean) = if (attached) apply(force = true) else release()
 }
 
 /**
@@ -197,6 +220,16 @@ internal class LongPressGroup(context: Context) : NitroViewGroup(context) {
   var onLongPress: ((x: Float, y: Float) -> Boolean)? = null
   private var consumed = false
   val accessibility = AccessibilityActions(this)
+
+  override fun onAttachedToWindow() {
+    super.onAttachedToWindow()
+    accessibility.attached(true)
+  }
+
+  override fun onDetachedFromWindow() {
+    accessibility.attached(false)
+    super.onDetachedFromWindow()
+  }
 
   private val detector = GestureDetector(context, object : GestureDetector.SimpleOnGestureListener() {
     override fun onDown(event: MotionEvent) = true
@@ -289,6 +322,11 @@ internal class SwipeRowGroup(context: Context) : NitroViewGroup(context) {
   /** Called with `leading` or `trailing` when a swipe commits. */
   var onCommit: ((String) -> Unit)? = null
   val accessibility = AccessibilityActions(this)
+
+  override fun onAttachedToWindow() {
+    super.onAttachedToWindow()
+    accessibility.attached(true)
+  }
 
   private val slop = ViewConfiguration.get(context).scaledTouchSlop
   private val minFling = ViewConfiguration.get(context).scaledMinimumFlingVelocity
@@ -494,6 +532,7 @@ internal class SwipeRowGroup(context: Context) : NitroViewGroup(context) {
   }
 
   override fun onDetachedFromWindow() {
+    accessibility.attached(false)
     super.onDetachedFromWindow()
     animator?.cancel()
     locked = null

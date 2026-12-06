@@ -87,6 +87,9 @@ final class HybridRouterAccessibility: HybridRouterAccessibilitySpec {
     return AccessibilitySubscription(remove: .native { AccessibilityStore.shared.remove(id) })
   }
 
+  /// Row accessibility actions need no bookkeeping on iOS.
+  func trackedActionTargets() throws -> Double { 0 }
+
   func moveFocus(target: String, announcement: String, custom: Bool) throws {
     // The router commits before UIKit finishes showing the screen, so wait for the transition.
     DispatchQueue.main.async {

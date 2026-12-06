@@ -187,6 +187,46 @@ describe("tsconfig paths aliases", () => {
     expect((await bundle("android", {}, app)).code).toContain("shared kit");
   });
 
+  test("an exact alias resolves its target's platform file, then the shared file", async () => {
+    write("tsconfig.json", JSON.stringify({ compilerOptions: { paths: { "@button": ["./src/Button"] } } }));
+    write("src/main.ts", 'export { label } from "@button";\n');
+    write("src/Button.tsx", 'export const label = "shared button";\n');
+    write("src/Button.ios.tsx", 'export const label = "ios button";\n');
+    expect((await bundle("ios")).code).toContain("ios button");
+    expect((await bundle("android")).code).toContain("shared button");
+  });
+
+  test("an alias whose target names an extension resolves the platform file with that extension", async () => {
+    write(
+      "tsconfig.json",
+      JSON.stringify({
+        compilerOptions: { paths: { "@label": ["./src/lib/label.ts"], "#lib/*": ["./src/lib/*.ts"] } },
+      }),
+    );
+    write("src/main.ts", 'export { label } from "@label";\nexport { label as other } from "#lib/label";\n');
+    write("src/lib/label.ts", 'export const label = "shared label";\n');
+    write("src/lib/label.ios.ts", 'export const label = "ios label";\n');
+    const ios = await bundle("ios");
+    expect(ios.code).toContain("ios label");
+    expect(ios.code).not.toContain("shared label");
+    expect((await bundle("android")).code).toContain("shared label");
+  });
+
+  test("an alias with several targets tries each target's platform file, then its shared file, in order", async () => {
+    write(
+      "tsconfig.json",
+      JSON.stringify({ compilerOptions: { paths: { "@/*": ["./src/missing/*", "./src/first/*", "./src/second/*"] } } }),
+    );
+    write("src/main.ts", 'export { label } from "@/label";\n');
+    write("src/first/label.ts", 'export const label = "first shared";\n');
+    write("src/second/label.ios.ts", 'export const label = "second ios";\n');
+    const ios = await bundle("ios");
+    expect(ios.code).toContain("first shared");
+    expect(ios.code).not.toContain("second ios");
+    write("src/first/label.ios.ts", 'export const label = "first ios";\n');
+    expect((await bundle("ios")).code).toContain("first ios");
+  });
+
   test("a bare package import is never retried with a platform suffix", async () => {
     write("tsconfig.json", ALIAS);
     const plugin = platformPlugin(root, parseOptions(undefined), "ios");

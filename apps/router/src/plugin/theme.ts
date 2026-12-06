@@ -1,4 +1,6 @@
 import type { Plugin } from "rolldown";
+import { resolve } from "node:path";
+import { generateMaterial } from "../cli/material";
 import { resolveConventions, type ConventionOptions } from "./conventions";
 
 export const THEME = "virtual:nitro-router/theme";
@@ -15,8 +17,20 @@ export function themeFile(root: string, options?: ConventionOptions): string | u
  * fall back to the platform at runtime.
  */
 export function themePlugin(root: string, platform: string | undefined, options?: ConventionOptions): Plugin {
+  // Android's Material colour resources follow the theme: each Android build regenerates them,
+  // before the native resources compile, and so does every edit of the theme file in watch mode.
+  const android = platform === "android";
   return {
     name: "nitro-router:theme",
+    buildStart() {
+      if (!android) return;
+      generateMaterial(root, options);
+      const file = themeFile(root, options);
+      if (file !== undefined) this.addWatchFile(file);
+    },
+    watchChange(id) {
+      if (android && resolve(id) === themeFile(root, options)) generateMaterial(root, options);
+    },
     resolveId(source) {
       return source === THEME ? RESOLVED : null;
     },

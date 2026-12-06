@@ -140,6 +140,24 @@ describe("shared controls", () => {
     expect(draw(<TextField value="" />).props).toMatchObject({ autoComplete: "", autoCorrect: "", label: "" });
   });
 
+  it("TextField rejects `secure` with `multiline`, whose multiline input would show the text", () => {
+    // @ts-expect-error A secure field cannot be multiline.
+    expect(() => draw(<TextField value="" secure multiline />)).toThrow(/secure.*multiline/);
+    expect(() => draw(<TextField value="" secure android={{ multiline: { maxLines: 3 } }} />)).toThrow(
+      /secure.*multiline/,
+    );
+    // Outside development the field stays masked: it is a single-line secure field.
+    const env = process.env.NODE_ENV;
+    process.env.NODE_ENV = "production";
+    try {
+      // @ts-expect-error A secure field cannot be multiline.
+      expect(draw(<TextField value="" secure multiline />).props).toMatchObject({ secure: true, multiline: false });
+    } finally {
+      process.env.NODE_ENV = env;
+    }
+    expect(draw(<TextField value="" secure={false} multiline />).props).toMatchObject({ multiline: true });
+  });
+
   it("TextField `multiline` grows to its line limit", () => {
     expect(draw(<TextField value="" multiline />).props).toMatchObject({ multiline: true, maxLines: 0 });
     expect(draw(<TextField value="" multiline={{ maxLines: 4 }} />).props).toMatchObject({

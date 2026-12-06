@@ -108,14 +108,18 @@ export function platformPlugin(root: string, options: RouterPluginOptions, platf
       if (!source.startsWith(".") && !isAbsolute(source)) {
         // Only tsconfig `paths` aliases are retried; bare package imports never are.
         const targets = expandAlias(aliases, source);
-        if (targets === undefined || HAS_EXTENSION.test(source)) return null;
-        const variant = await this.resolve(`${source}.${platform}`, from, { skipSelf: true });
-        if (variant !== null) return variant;
-        const route = targets.find(isOtherPlatformRoute);
-        if (route !== undefined) {
-          const shared = await this.resolve(source, from, { skipSelf: true });
-          if (shared === null) return `${MISSING_ROUTE}${posixRelative(routesDirectory, route)}`;
+        if (targets === undefined) return null;
+        // TypeScript tries the targets in order; each target's platform file wins over its shared file.
+        for (const target of targets) {
+          const extension = HAS_EXTENSION.exec(target)?.[0] ?? "";
+          const stem = target.slice(0, target.length - extension.length);
+          const variant = await this.resolve(`${stem}.${platform}${extension}`, from, { skipSelf: true });
+          if (variant !== null) return variant;
+          const shared = await this.resolve(target, from, { skipSelf: true });
+          if (shared !== null) return shared;
         }
+        const route = targets.find((target) => isOtherPlatformRoute(stripExtension(target)));
+        if (route !== undefined) return `${MISSING_ROUTE}${posixRelative(routesDirectory, stripExtension(route))}`;
         return null;
       }
       const target = resolve(dirname(from), source);
