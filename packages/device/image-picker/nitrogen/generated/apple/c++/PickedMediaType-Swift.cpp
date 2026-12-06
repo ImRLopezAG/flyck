@@ -5,8 +5,8 @@
 /// Copyright © Marc Rousavy @ Margelo
 ///
 
-#include <NitroRouterImagePicker/private/PickedMediaType-Swift.hpp>
-#include <NitroRouterImagePicker/private/NitroRouterImagePicker-Swift-Cxx-Umbrella.hpp>
+#include <FlyckImagePicker/private/PickedMediaType-Swift.hpp>
+#include <FlyckImagePicker/private/FlyckImagePicker-Swift-Cxx-Umbrella.hpp>
 #include <NitroModules/NitroDefines.hpp>
 #include <NitroModules/NitroHash.hpp>
 #include <NitroModules/NumberUtils.hpp>
@@ -14,17 +14,17 @@
 
 namespace margelo::nitro {
 
-  ::NitroRouterImagePicker::PickedMediaType JSIConverter<::NitroRouterImagePicker::PickedMediaType>::fromJSI(jsi::Runtime& runtime, const jsi::Value& value) {
+  ::FlyckImagePicker::PickedMediaType JSIConverter<::FlyckImagePicker::PickedMediaType>::fromJSI(jsi::Runtime& runtime, const jsi::Value& value) {
     const auto string = value.asString(runtime).utf8(runtime);
     switch (hashString(string)) {
-      case hashString("image"): return ::NitroRouterImagePicker::PickedMediaType::fromRawValue(0);
-      case hashString("video"): return ::NitroRouterImagePicker::PickedMediaType::fromRawValue(1);
+      case hashString("image"): return ::FlyckImagePicker::PickedMediaType::fromRawValue(0);
+      case hashString("video"): return ::FlyckImagePicker::PickedMediaType::fromRawValue(1);
       default: [[unlikely]]
         throw std::invalid_argument("Cannot convert \"" + string + "\" to enum PickedMediaType - invalid value!");
     }
   }
 
-  jsi::Value JSIConverter<::NitroRouterImagePicker::PickedMediaType>::toJSI(jsi::Runtime& runtime, const ::NitroRouterImagePicker::PickedMediaType& value) {
+  jsi::Value JSIConverter<::FlyckImagePicker::PickedMediaType>::toJSI(jsi::Runtime& runtime, const ::FlyckImagePicker::PickedMediaType& value) {
     switch (value.getRawValue()) {
       case 0: return createJSIString<"image">(runtime);
       case 1: return createJSIString<"video">(runtime);
@@ -33,7 +33,7 @@ namespace margelo::nitro {
     }
   }
 
-  bool JSIConverter<::NitroRouterImagePicker::PickedMediaType>::canConvert(jsi::Runtime& runtime, const jsi::Value& value) {
+  bool JSIConverter<::FlyckImagePicker::PickedMediaType>::canConvert(jsi::Runtime& runtime, const jsi::Value& value) {
     if (!value.isString()) return false;
     const auto string = value.getString(runtime).utf8(runtime);
     switch (hashString(string)) {

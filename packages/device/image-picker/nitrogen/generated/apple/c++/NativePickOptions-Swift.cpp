@@ -5,30 +5,30 @@
 /// Copyright © Marc Rousavy @ Margelo
 ///
 
-#include <NitroRouterImagePicker/private/NativePickOptions-Swift.hpp>
-#include <NitroRouterImagePicker/private/NitroRouterImagePicker-Swift-Cxx-Umbrella.hpp>
+#include <FlyckImagePicker/private/NativePickOptions-Swift.hpp>
+#include <FlyckImagePicker/private/FlyckImagePicker-Swift-Cxx-Umbrella.hpp>
 #include <NitroModules/PropNameIDCache.hpp>
 
 namespace margelo::nitro {
 
-  ::NitroRouterImagePicker::NativePickOptions JSIConverter<::NitroRouterImagePicker::NativePickOptions>::fromJSI(jsi::Runtime& runtime, const jsi::Value& value) {
+  ::FlyckImagePicker::NativePickOptions JSIConverter<::FlyckImagePicker::NativePickOptions>::fromJSI(jsi::Runtime& runtime, const jsi::Value& value) {
     auto object = value.asObject(runtime);
-    return ::NitroRouterImagePicker::NativePickOptions::init_cxx(JSIConverter<::NitroRouterImagePicker::PickerMedia>::fromJSI(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "media"))), JSIConverter<double>::fromJSI(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "limit"))), JSIConverter<double>::fromJSI(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "quality"))));
+    return ::FlyckImagePicker::NativePickOptions::init_cxx(JSIConverter<::FlyckImagePicker::PickerMedia>::fromJSI(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "media"))), JSIConverter<double>::fromJSI(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "limit"))), JSIConverter<double>::fromJSI(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "quality"))));
   }
 
-  jsi::Value JSIConverter<::NitroRouterImagePicker::NativePickOptions>::toJSI(jsi::Runtime& runtime, const ::NitroRouterImagePicker::NativePickOptions& value) {
+  jsi::Value JSIConverter<::FlyckImagePicker::NativePickOptions>::toJSI(jsi::Runtime& runtime, const ::FlyckImagePicker::NativePickOptions& value) {
     jsi::Object object(runtime);
-    object.setProperty(runtime, PropNameIDCache::get(runtime, "media"), JSIConverter<::NitroRouterImagePicker::PickerMedia>::toJSI(runtime, value.getMedia_cxx()));
+    object.setProperty(runtime, PropNameIDCache::get(runtime, "media"), JSIConverter<::FlyckImagePicker::PickerMedia>::toJSI(runtime, value.getMedia_cxx()));
     object.setProperty(runtime, PropNameIDCache::get(runtime, "limit"), JSIConverter<double>::toJSI(runtime, value.getLimit_cxx()));
     object.setProperty(runtime, PropNameIDCache::get(runtime, "quality"), JSIConverter<double>::toJSI(runtime, value.getQuality_cxx()));
     return object;
   }
 
-  bool JSIConverter<::NitroRouterImagePicker::NativePickOptions>::canConvert(jsi::Runtime& runtime, const jsi::Value& value) {
+  bool JSIConverter<::FlyckImagePicker::NativePickOptions>::canConvert(jsi::Runtime& runtime, const jsi::Value& value) {
     if (!value.isObject()) return false;
     auto object = value.getObject(runtime);
     if (!isPlainObject(runtime, object)) return false;
-    return JSIConverter<::NitroRouterImagePicker::PickerMedia>::canConvert(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "media"))) && JSIConverter<double>::canConvert(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "limit"))) && JSIConverter<double>::canConvert(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "quality")));
+    return JSIConverter<::FlyckImagePicker::PickerMedia>::canConvert(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "media"))) && JSIConverter<double>::canConvert(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "limit"))) && JSIConverter<double>::canConvert(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "quality")));
   }
 
 } // namespace margelo::nitro

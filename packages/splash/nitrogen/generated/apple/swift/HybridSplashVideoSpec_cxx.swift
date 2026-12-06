@@ -6,7 +6,7 @@
 ///
 internal import NitroModules
 internal import CxxStdlib
-internal import NitroRouterSplashAppleCxx
+internal import FlyckSplashAppleCxx
 public import NitroUIRenderer
 
 /**
@@ -17,7 +17,7 @@ public import NitroUIRenderer
 public final class HybridSplashVideoSpec_cxx: HybridViewSpec_cxx {
   /**
    * The Swift <> C++ bridge's namespace (`margelo::nitro::splash::swift_bridge`)
-   * from `NitroRouterSplashAppleCxx/NitroRouterSplashAppleCxx.h`.
+   * from `FlyckSplashAppleCxx/FlyckSplashAppleCxx.h`.
    * This contains specialized C++ templates, and C++ helper functions that can be accessed from Swift.
    */
   public typealias bridge = margelo.nitro.splash.swift_bridge

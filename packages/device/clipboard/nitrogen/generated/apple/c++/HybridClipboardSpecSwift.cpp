@@ -5,7 +5,7 @@
 /// Copyright © Marc Rousavy @ Margelo
 ///
 
-#include <NitroRouterClipboard/private/HybridClipboardSpecSwift.hpp>
+#include <FlyckClipboard/private/HybridClipboardSpecSwift.hpp>
 #include <NitroModules/SwiftConverter.hpp>
 #include <NitroModules/SwiftResult.hpp>
 #include <optional>
@@ -55,12 +55,12 @@ namespace margelo::nitro::clipboard {
 
   // Constructor
 
-  ::NitroRouterClipboard::HybridClipboardSpec_cxx HybridClipboardSpecSwift::constructor() {
-    auto __result = ::NitroRouterClipboard::HybridClipboardSpec_cxx::constructor();
+  ::FlyckClipboard::HybridClipboardSpec_cxx HybridClipboardSpecSwift::constructor() {
+    auto __result = ::FlyckClipboard::HybridClipboardSpec_cxx::constructor();
     if (__result.hasError()) [[unlikely]] {
       std::rethrow_exception(__result.error());
     }
-    return ::NitroRouterClipboard::HybridClipboardSpec_cxx::fromUnsafe(__result.value());
+    return ::FlyckClipboard::HybridClipboardSpec_cxx::fromUnsafe(__result.value());
   }
 
   const std::shared_ptr<const HybridClass>& HybridClipboardSpecSwift::Class::get() {

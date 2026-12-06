@@ -7,6 +7,6 @@
 
 // Headers used by Swift belong to the AppleCxx module.
 // This implementation target must not claim them through an umbrella directory.
-module NitroRouterImagePickerSwiftBridge {
+module FlyckImagePickerSwiftBridge {
   requires cplusplus
 }

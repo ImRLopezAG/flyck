@@ -1,7 +1,7 @@
 {
-  "name": "@nitro-router/device-haptics",
+  "name": "@flyck/device-haptics",
   "version": "0.0.0",
-  "description": "Haptics for nitro-router: system impact, notification and selection feedback.",
+  "description": "Haptics for flyck: system impact, notification and selection feedback.",
   "license": "MIT",
   "files": [
     "src",

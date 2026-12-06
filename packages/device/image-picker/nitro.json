@@ -3,11 +3,11 @@
   "environment": "bare",
   "cxxNamespace": ["imagepicker"],
   "apple": {
-    "moduleName": "NitroRouterImagePicker"
+    "moduleName": "FlyckImagePicker"
   },
   "android": {
     "namespace": ["imagepicker"],
-    "cxxLibName": "NitroRouterImagePicker"
+    "cxxLibName": "FlyckImagePicker"
   },
   "ignorePaths": ["**/node_modules", "**/.build", "**/.swiftpm"]
 }

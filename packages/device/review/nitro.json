@@ -3,11 +3,11 @@
   "environment": "bare",
   "cxxNamespace": ["review"],
   "apple": {
-    "moduleName": "NitroRouterReview"
+    "moduleName": "FlyckReview"
   },
   "android": {
     "namespace": ["review"],
-    "cxxLibName": "NitroRouterReview"
+    "cxxLibName": "FlyckReview"
   },
   "ignorePaths": ["**/node_modules", "**/.build", "**/.swiftpm"]
 }

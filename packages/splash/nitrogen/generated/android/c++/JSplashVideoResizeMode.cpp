@@ -5,7 +5,7 @@
 /// Copyright © Marc Rousavy @ Margelo
 ///
 
-#include <NitroRouterSplash/private/JSplashVideoResizeMode.hpp>
+#include <FlyckSplash/private/JSplashVideoResizeMode.hpp>
 #include <NitroModules/NitroHash.hpp>
 #include <NitroModules/NumberUtils.hpp>
 #include <NitroModules/JSIString.hpp>

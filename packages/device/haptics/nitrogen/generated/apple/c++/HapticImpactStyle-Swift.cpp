@@ -5,8 +5,8 @@
 /// Copyright © Marc Rousavy @ Margelo
 ///
 
-#include <NitroRouterHaptics/private/HapticImpactStyle-Swift.hpp>
-#include <NitroRouterHaptics/private/NitroRouterHaptics-Swift-Cxx-Umbrella.hpp>
+#include <FlyckHaptics/private/HapticImpactStyle-Swift.hpp>
+#include <FlyckHaptics/private/FlyckHaptics-Swift-Cxx-Umbrella.hpp>
 #include <NitroModules/NitroDefines.hpp>
 #include <NitroModules/NitroHash.hpp>
 #include <NitroModules/NumberUtils.hpp>
@@ -14,20 +14,20 @@
 
 namespace margelo::nitro {
 
-  ::NitroRouterHaptics::HapticImpactStyle JSIConverter<::NitroRouterHaptics::HapticImpactStyle>::fromJSI(jsi::Runtime& runtime, const jsi::Value& value) {
+  ::FlyckHaptics::HapticImpactStyle JSIConverter<::FlyckHaptics::HapticImpactStyle>::fromJSI(jsi::Runtime& runtime, const jsi::Value& value) {
     const auto string = value.asString(runtime).utf8(runtime);
     switch (hashString(string)) {
-      case hashString("light"): return ::NitroRouterHaptics::HapticImpactStyle::fromRawValue(0);
-      case hashString("medium"): return ::NitroRouterHaptics::HapticImpactStyle::fromRawValue(1);
-      case hashString("heavy"): return ::NitroRouterHaptics::HapticImpactStyle::fromRawValue(2);
-      case hashString("soft"): return ::NitroRouterHaptics::HapticImpactStyle::fromRawValue(3);
-      case hashString("rigid"): return ::NitroRouterHaptics::HapticImpactStyle::fromRawValue(4);
+      case hashString("light"): return ::FlyckHaptics::HapticImpactStyle::fromRawValue(0);
+      case hashString("medium"): return ::FlyckHaptics::HapticImpactStyle::fromRawValue(1);
+      case hashString("heavy"): return ::FlyckHaptics::HapticImpactStyle::fromRawValue(2);
+      case hashString("soft"): return ::FlyckHaptics::HapticImpactStyle::fromRawValue(3);
+      case hashString("rigid"): return ::FlyckHaptics::HapticImpactStyle::fromRawValue(4);
       default: [[unlikely]]
         throw std::invalid_argument("Cannot convert \"" + string + "\" to enum HapticImpactStyle - invalid value!");
     }
   }
 
-  jsi::Value JSIConverter<::NitroRouterHaptics::HapticImpactStyle>::toJSI(jsi::Runtime& runtime, const ::NitroRouterHaptics::HapticImpactStyle& value) {
+  jsi::Value JSIConverter<::FlyckHaptics::HapticImpactStyle>::toJSI(jsi::Runtime& runtime, const ::FlyckHaptics::HapticImpactStyle& value) {
     switch (value.getRawValue()) {
       case 0: return createJSIString<"light">(runtime);
       case 1: return createJSIString<"medium">(runtime);
@@ -39,7 +39,7 @@ namespace margelo::nitro {
     }
   }
 
-  bool JSIConverter<::NitroRouterHaptics::HapticImpactStyle>::canConvert(jsi::Runtime& runtime, const jsi::Value& value) {
+  bool JSIConverter<::FlyckHaptics::HapticImpactStyle>::canConvert(jsi::Runtime& runtime, const jsi::Value& value) {
     if (!value.isString()) return false;
     const auto string = value.getString(runtime).utf8(runtime);
     switch (hashString(string)) {

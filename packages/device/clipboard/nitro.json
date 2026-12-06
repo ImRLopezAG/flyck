@@ -3,11 +3,11 @@
   "environment": "bare",
   "cxxNamespace": ["clipboard"],
   "apple": {
-    "moduleName": "NitroRouterClipboard"
+    "moduleName": "FlyckClipboard"
   },
   "android": {
     "namespace": ["clipboard"],
-    "cxxLibName": "NitroRouterClipboard"
+    "cxxLibName": "FlyckClipboard"
   },
   "ignorePaths": ["**/node_modules", "**/.build", "**/.swiftpm"]
 }

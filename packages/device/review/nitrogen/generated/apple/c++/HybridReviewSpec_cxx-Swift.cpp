@@ -5,23 +5,23 @@
 /// Copyright © Marc Rousavy @ Margelo
 ///
 
-#include <NitroRouterReview/private/HybridReviewSpec_cxx-Swift.hpp>
-#include <NitroRouterReview/private/NitroRouterReview-Swift-Cxx-Umbrella.hpp>
-#include <NitroRouterReview/private/HybridReviewSpecSwift.hpp>
+#include <FlyckReview/private/HybridReviewSpec_cxx-Swift.hpp>
+#include <FlyckReview/private/FlyckReview-Swift-Cxx-Umbrella.hpp>
+#include <FlyckReview/private/HybridReviewSpecSwift.hpp>
 
 namespace margelo::nitro {
 
-  ::NitroRouterReview::HybridReviewSpec_cxx JSIConverter<::NitroRouterReview::HybridReviewSpec_cxx>::fromJSI(jsi::Runtime& runtime, const jsi::Value& value) {
+  ::FlyckReview::HybridReviewSpec_cxx JSIConverter<::FlyckReview::HybridReviewSpec_cxx>::fromJSI(jsi::Runtime& runtime, const jsi::Value& value) {
     auto hybridSpec = JSIConverter<std::shared_ptr<margelo::nitro::review::HybridReviewSpecSwift>>::fromJSI(runtime, value);
-    return ::NitroRouterReview::HybridReviewSpec_cxx::fromUnsafe(margelo::nitro::review::swift_bridge::get_std__shared_ptr_margelo__nitro__review__HybridReviewSpec_(hybridSpec));
+    return ::FlyckReview::HybridReviewSpec_cxx::fromUnsafe(margelo::nitro::review::swift_bridge::get_std__shared_ptr_margelo__nitro__review__HybridReviewSpec_(hybridSpec));
   }
 
-  jsi::Value JSIConverter<::NitroRouterReview::HybridReviewSpec_cxx>::toJSI(jsi::Runtime& runtime, const ::NitroRouterReview::HybridReviewSpec_cxx& value) {
-    auto hybridSpec = ::NitroRouterReview::HybridReviewSpec_cxx::getCxxPart(value);
+  jsi::Value JSIConverter<::FlyckReview::HybridReviewSpec_cxx>::toJSI(jsi::Runtime& runtime, const ::FlyckReview::HybridReviewSpec_cxx& value) {
+    auto hybridSpec = ::FlyckReview::HybridReviewSpec_cxx::getCxxPart(value);
     return JSIConverter<std::shared_ptr<margelo::nitro::review::HybridReviewSpecSwift>>::toJSI(runtime, hybridSpec);
   }
 
-  bool JSIConverter<::NitroRouterReview::HybridReviewSpec_cxx>::canConvert(jsi::Runtime& runtime, const jsi::Value& value) {
+  bool JSIConverter<::FlyckReview::HybridReviewSpec_cxx>::canConvert(jsi::Runtime& runtime, const jsi::Value& value) {
     return JSIConverter<std::shared_ptr<margelo::nitro::review::HybridReviewSpecSwift>>::canConvert(runtime, value);
   }
 

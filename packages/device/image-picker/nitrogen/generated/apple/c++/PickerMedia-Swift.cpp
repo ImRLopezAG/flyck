@@ -5,8 +5,8 @@
 /// Copyright © Marc Rousavy @ Margelo
 ///
 
-#include <NitroRouterImagePicker/private/PickerMedia-Swift.hpp>
-#include <NitroRouterImagePicker/private/NitroRouterImagePicker-Swift-Cxx-Umbrella.hpp>
+#include <FlyckImagePicker/private/PickerMedia-Swift.hpp>
+#include <FlyckImagePicker/private/FlyckImagePicker-Swift-Cxx-Umbrella.hpp>
 #include <NitroModules/NitroDefines.hpp>
 #include <NitroModules/NitroHash.hpp>
 #include <NitroModules/NumberUtils.hpp>
@@ -14,18 +14,18 @@
 
 namespace margelo::nitro {
 
-  ::NitroRouterImagePicker::PickerMedia JSIConverter<::NitroRouterImagePicker::PickerMedia>::fromJSI(jsi::Runtime& runtime, const jsi::Value& value) {
+  ::FlyckImagePicker::PickerMedia JSIConverter<::FlyckImagePicker::PickerMedia>::fromJSI(jsi::Runtime& runtime, const jsi::Value& value) {
     const auto string = value.asString(runtime).utf8(runtime);
     switch (hashString(string)) {
-      case hashString("images"): return ::NitroRouterImagePicker::PickerMedia::fromRawValue(0);
-      case hashString("videos"): return ::NitroRouterImagePicker::PickerMedia::fromRawValue(1);
-      case hashString("all"): return ::NitroRouterImagePicker::PickerMedia::fromRawValue(2);
+      case hashString("images"): return ::FlyckImagePicker::PickerMedia::fromRawValue(0);
+      case hashString("videos"): return ::FlyckImagePicker::PickerMedia::fromRawValue(1);
+      case hashString("all"): return ::FlyckImagePicker::PickerMedia::fromRawValue(2);
       default: [[unlikely]]
         throw std::invalid_argument("Cannot convert \"" + string + "\" to enum PickerMedia - invalid value!");
     }
   }
 
-  jsi::Value JSIConverter<::NitroRouterImagePicker::PickerMedia>::toJSI(jsi::Runtime& runtime, const ::NitroRouterImagePicker::PickerMedia& value) {
+  jsi::Value JSIConverter<::FlyckImagePicker::PickerMedia>::toJSI(jsi::Runtime& runtime, const ::FlyckImagePicker::PickerMedia& value) {
     switch (value.getRawValue()) {
       case 0: return createJSIString<"images">(runtime);
       case 1: return createJSIString<"videos">(runtime);
@@ -35,7 +35,7 @@ namespace margelo::nitro {
     }
   }
 
-  bool JSIConverter<::NitroRouterImagePicker::PickerMedia>::canConvert(jsi::Runtime& runtime, const jsi::Value& value) {
+  bool JSIConverter<::FlyckImagePicker::PickerMedia>::canConvert(jsi::Runtime& runtime, const jsi::Value& value) {
     if (!value.isString()) return false;
     const auto string = value.getString(runtime).utf8(runtime);
     switch (hashString(string)) {

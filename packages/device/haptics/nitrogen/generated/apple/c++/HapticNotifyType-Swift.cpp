@@ -5,8 +5,8 @@
 /// Copyright © Marc Rousavy @ Margelo
 ///
 
-#include <NitroRouterHaptics/private/HapticNotifyType-Swift.hpp>
-#include <NitroRouterHaptics/private/NitroRouterHaptics-Swift-Cxx-Umbrella.hpp>
+#include <FlyckHaptics/private/HapticNotifyType-Swift.hpp>
+#include <FlyckHaptics/private/FlyckHaptics-Swift-Cxx-Umbrella.hpp>
 #include <NitroModules/NitroDefines.hpp>
 #include <NitroModules/NitroHash.hpp>
 #include <NitroModules/NumberUtils.hpp>
@@ -14,18 +14,18 @@
 
 namespace margelo::nitro {
 
-  ::NitroRouterHaptics::HapticNotifyType JSIConverter<::NitroRouterHaptics::HapticNotifyType>::fromJSI(jsi::Runtime& runtime, const jsi::Value& value) {
+  ::FlyckHaptics::HapticNotifyType JSIConverter<::FlyckHaptics::HapticNotifyType>::fromJSI(jsi::Runtime& runtime, const jsi::Value& value) {
     const auto string = value.asString(runtime).utf8(runtime);
     switch (hashString(string)) {
-      case hashString("success"): return ::NitroRouterHaptics::HapticNotifyType::fromRawValue(0);
-      case hashString("warning"): return ::NitroRouterHaptics::HapticNotifyType::fromRawValue(1);
-      case hashString("error"): return ::NitroRouterHaptics::HapticNotifyType::fromRawValue(2);
+      case hashString("success"): return ::FlyckHaptics::HapticNotifyType::fromRawValue(0);
+      case hashString("warning"): return ::FlyckHaptics::HapticNotifyType::fromRawValue(1);
+      case hashString("error"): return ::FlyckHaptics::HapticNotifyType::fromRawValue(2);
       default: [[unlikely]]
         throw std::invalid_argument("Cannot convert \"" + string + "\" to enum HapticNotifyType - invalid value!");
     }
   }
 
-  jsi::Value JSIConverter<::NitroRouterHaptics::HapticNotifyType>::toJSI(jsi::Runtime& runtime, const ::NitroRouterHaptics::HapticNotifyType& value) {
+  jsi::Value JSIConverter<::FlyckHaptics::HapticNotifyType>::toJSI(jsi::Runtime& runtime, const ::FlyckHaptics::HapticNotifyType& value) {
     switch (value.getRawValue()) {
       case 0: return createJSIString<"success">(runtime);
       case 1: return createJSIString<"warning">(runtime);
@@ -35,7 +35,7 @@ namespace margelo::nitro {
     }
   }
 
-  bool JSIConverter<::NitroRouterHaptics::HapticNotifyType>::canConvert(jsi::Runtime& runtime, const jsi::Value& value) {
+  bool JSIConverter<::FlyckHaptics::HapticNotifyType>::canConvert(jsi::Runtime& runtime, const jsi::Value& value) {
     if (!value.isString()) return false;
     const auto string = value.getString(runtime).utf8(runtime);
     switch (hashString(string)) {

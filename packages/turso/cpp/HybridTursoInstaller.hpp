@@ -1,5 +1,5 @@
 #pragma once
-#include <NitroRouterTurso/HybridTursoInstallerSpec.hpp>
+#include <FlyckTurso/HybridTursoInstallerSpec.hpp>
 #include "RuntimeHandle.hpp"
 namespace margelo::nitro::turso {
 std::string databaseDirectory();

@@ -5,7 +5,7 @@
 /// Copyright © Marc Rousavy @ Margelo
 ///
 
-#include <NitroRouterHaptics/private/HybridHapticsSpecSwift.hpp>
+#include <FlyckHaptics/private/HybridHapticsSpecSwift.hpp>
 #include <NitroModules/SwiftConverter.hpp>
 #include <NitroModules/SwiftResult.hpp>
 #include <optional>
@@ -20,14 +20,14 @@ namespace margelo::nitro::haptics {
 
   // Methods
 
-  void HybridHapticsSpecSwift::impact(::NitroRouterHaptics::HapticImpactStyle style) {
+  void HybridHapticsSpecSwift::impact(::FlyckHaptics::HapticImpactStyle style) {
     auto __result = _swiftPart.impact(style);
     if (__result.hasError()) [[unlikely]] {
       std::rethrow_exception(__result.error());
     }
   }
 
-  void HybridHapticsSpecSwift::notify(::NitroRouterHaptics::HapticNotifyType type) {
+  void HybridHapticsSpecSwift::notify(::FlyckHaptics::HapticNotifyType type) {
     auto __result = _swiftPart.notify(type);
     if (__result.hasError()) [[unlikely]] {
       std::rethrow_exception(__result.error());
@@ -43,12 +43,12 @@ namespace margelo::nitro::haptics {
 
   // Constructor
 
-  ::NitroRouterHaptics::HybridHapticsSpec_cxx HybridHapticsSpecSwift::constructor() {
-    auto __result = ::NitroRouterHaptics::HybridHapticsSpec_cxx::constructor();
+  ::FlyckHaptics::HybridHapticsSpec_cxx HybridHapticsSpecSwift::constructor() {
+    auto __result = ::FlyckHaptics::HybridHapticsSpec_cxx::constructor();
     if (__result.hasError()) [[unlikely]] {
       std::rethrow_exception(__result.error());
     }
-    return ::NitroRouterHaptics::HybridHapticsSpec_cxx::fromUnsafe(__result.value());
+    return ::FlyckHaptics::HybridHapticsSpec_cxx::fromUnsafe(__result.value());
   }
 
   const std::shared_ptr<const HybridClass>& HybridHapticsSpecSwift::Class::get() {

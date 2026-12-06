@@ -5,13 +5,13 @@
 /// Copyright © Marc Rousavy @ Margelo
 ///
 
-#include <NitroRouterImagePicker/private/JHybridImagePickerSpec.hpp>
-#include <NitroRouterImagePicker/private/JPickedMedia.hpp>
+#include <FlyckImagePicker/private/JHybridImagePickerSpec.hpp>
+#include <FlyckImagePicker/private/JPickedMedia.hpp>
 #include <NitroModules/JNIConverter+Array.hpp>
 #include <NitroModules/JSIConverter+JArrayClass.hpp>
 #include <NitroModules/JNIConverter+Promise.hpp>
 #include <NitroModules/JSIConverter+JTypedPromise.hpp>
-#include <NitroRouterImagePicker/private/JNativePickOptions.hpp>
+#include <FlyckImagePicker/private/JNativePickOptions.hpp>
 #include <memory>
 #include <NitroModules/JNIConverter+HybridObject.hpp>
 

@@ -1,7 +1,7 @@
 {
-  "name": "@nitro-router/device-review",
+  "name": "@flyck/device-review",
   "version": "0.0.0",
-  "description": "In-app review requests for nitro-router: the App Store and Play review prompts.",
+  "description": "In-app review requests for flyck: the App Store and Play review prompts.",
   "license": "MIT",
   "files": [
     "src",

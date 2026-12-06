@@ -36,7 +36,7 @@ final class HybridImagePicker: HybridImagePickerSpec {
     .async {
       let results = try await self.present(options)
       guard !results.isEmpty else { return [] }
-      let folder = FileManager.default.temporaryDirectory.appendingPathComponent("nitro-router-picker", isDirectory: true)
+      let folder = FileManager.default.temporaryDirectory.appendingPathComponent("flyck-picker", isDirectory: true)
       try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
       var items: [PickedMedia?] = Array(repeating: nil, count: results.count)
       try await withThrowingTaskGroup(of: (Int, PickedMedia?).self) { group in

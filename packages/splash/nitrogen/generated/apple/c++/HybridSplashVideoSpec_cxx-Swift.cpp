@@ -5,23 +5,23 @@
 /// Copyright © Marc Rousavy @ Margelo
 ///
 
-#include <NitroRouterSplash/private/HybridSplashVideoSpec_cxx-Swift.hpp>
-#include <NitroRouterSplash/private/NitroRouterSplash-Swift-Cxx-Umbrella.hpp>
-#include <NitroRouterSplash/private/HybridSplashVideoSpecSwift.hpp>
+#include <FlyckSplash/private/HybridSplashVideoSpec_cxx-Swift.hpp>
+#include <FlyckSplash/private/FlyckSplash-Swift-Cxx-Umbrella.hpp>
+#include <FlyckSplash/private/HybridSplashVideoSpecSwift.hpp>
 
 namespace margelo::nitro {
 
-  ::NitroRouterSplash::HybridSplashVideoSpec_cxx JSIConverter<::NitroRouterSplash::HybridSplashVideoSpec_cxx>::fromJSI(jsi::Runtime& runtime, const jsi::Value& value) {
+  ::FlyckSplash::HybridSplashVideoSpec_cxx JSIConverter<::FlyckSplash::HybridSplashVideoSpec_cxx>::fromJSI(jsi::Runtime& runtime, const jsi::Value& value) {
     auto hybridSpec = JSIConverter<std::shared_ptr<margelo::nitro::splash::HybridSplashVideoSpecSwift>>::fromJSI(runtime, value);
-    return ::NitroRouterSplash::HybridSplashVideoSpec_cxx::fromUnsafe(margelo::nitro::splash::swift_bridge::get_std__shared_ptr_margelo__nitro__splash__HybridSplashVideoSpec_(hybridSpec));
+    return ::FlyckSplash::HybridSplashVideoSpec_cxx::fromUnsafe(margelo::nitro::splash::swift_bridge::get_std__shared_ptr_margelo__nitro__splash__HybridSplashVideoSpec_(hybridSpec));
   }
 
-  jsi::Value JSIConverter<::NitroRouterSplash::HybridSplashVideoSpec_cxx>::toJSI(jsi::Runtime& runtime, const ::NitroRouterSplash::HybridSplashVideoSpec_cxx& value) {
-    auto hybridSpec = ::NitroRouterSplash::HybridSplashVideoSpec_cxx::getCxxPart(value);
+  jsi::Value JSIConverter<::FlyckSplash::HybridSplashVideoSpec_cxx>::toJSI(jsi::Runtime& runtime, const ::FlyckSplash::HybridSplashVideoSpec_cxx& value) {
+    auto hybridSpec = ::FlyckSplash::HybridSplashVideoSpec_cxx::getCxxPart(value);
     return JSIConverter<std::shared_ptr<margelo::nitro::splash::HybridSplashVideoSpecSwift>>::toJSI(runtime, hybridSpec);
   }
 
-  bool JSIConverter<::NitroRouterSplash::HybridSplashVideoSpec_cxx>::canConvert(jsi::Runtime& runtime, const jsi::Value& value) {
+  bool JSIConverter<::FlyckSplash::HybridSplashVideoSpec_cxx>::canConvert(jsi::Runtime& runtime, const jsi::Value& value) {
     return JSIConverter<std::shared_ptr<margelo::nitro::splash::HybridSplashVideoSpecSwift>>::canConvert(runtime, value);
   }
 

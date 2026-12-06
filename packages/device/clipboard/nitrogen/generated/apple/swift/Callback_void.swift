@@ -7,7 +7,7 @@
 
 public import NitroModules
 internal import CxxStdlib
-internal import NitroRouterClipboardAppleCxx
+internal import FlyckClipboardAppleCxx
 
 public typealias Callback_void = margelo.nitro.clipboard.swift_bridge.Callback_void
 

@@ -6,7 +6,7 @@
 ///
 internal import NitroModules
 internal import CxxStdlib
-internal import NitroRouterImagePickerAppleCxx
+internal import FlyckImagePickerAppleCxx
 
 /**
  * A class implementation that bridges HybridImagePickerSpec over to C++.
@@ -16,7 +16,7 @@ internal import NitroRouterImagePickerAppleCxx
 public final class HybridImagePickerSpec_cxx {
   /**
    * The Swift <> C++ bridge's namespace (`margelo::nitro::imagepicker::swift_bridge`)
-   * from `NitroRouterImagePickerAppleCxx/NitroRouterImagePickerAppleCxx.h`.
+   * from `FlyckImagePickerAppleCxx/FlyckImagePickerAppleCxx.h`.
    * This contains specialized C++ templates, and C++ helper functions that can be accessed from Swift.
    */
   public typealias bridge = margelo.nitro.imagepicker.swift_bridge
@@ -132,7 +132,7 @@ public final class HybridImagePickerSpec_cxx {
   public final func pick(options: NativePickOptions, __outResult: UnsafeMutableRawPointer) -> bridge.Result_void {
     do {
       let value = try __implementation.pick(options: options)
-      __outResult.initializeMemory(as: margelo.nitro.imagepicker.swift_bridge.Promise___NitroRouterImagePicker__SwiftContainer_swift__Array___NitroRouterImagePicker__PickedMedia_.self, repeating: value.toCpp(), count: 1)
+      __outResult.initializeMemory(as: margelo.nitro.imagepicker.swift_bridge.Promise___FlyckImagePicker__SwiftContainer_swift__Array___FlyckImagePicker__PickedMedia_.self, repeating: value.toCpp(), count: 1)
       return bridge.Result_void.withValue()
     } catch {
       return bridge.Result_void.withError(error.toCpp())

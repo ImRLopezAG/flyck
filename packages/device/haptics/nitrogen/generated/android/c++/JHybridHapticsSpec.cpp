@@ -5,9 +5,9 @@
 /// Copyright © Marc Rousavy @ Margelo
 ///
 
-#include <NitroRouterHaptics/private/JHybridHapticsSpec.hpp>
-#include <NitroRouterHaptics/private/JHapticImpactStyle.hpp>
-#include <NitroRouterHaptics/private/JHapticNotifyType.hpp>
+#include <FlyckHaptics/private/JHybridHapticsSpec.hpp>
+#include <FlyckHaptics/private/JHapticImpactStyle.hpp>
+#include <FlyckHaptics/private/JHapticNotifyType.hpp>
 #include <memory>
 #include <NitroModules/JNIConverter+HybridObject.hpp>
 

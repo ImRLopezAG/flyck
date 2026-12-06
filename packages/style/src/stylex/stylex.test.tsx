@@ -24,7 +24,7 @@ async function build(platform: "ios" | "android" = "ios") {
   const bundle = await rolldown({
     input: join(root, "src/App.tsx"),
     plugins: stylexPlugin({ root, platform }),
-    external: [/^nitro-ui-renderer/, /^react/, /^nitro-router/, /^@stylexjs/, /packages\/style\/(dist|src)\//],
+    external: [/^nitro-ui-renderer/, /^react/, /^flyck/, /^@stylexjs/, /packages\/style\/(dist|src)\//],
     onLog(level, log) {
       if (level === "warn") warnings.push(log.message);
     },

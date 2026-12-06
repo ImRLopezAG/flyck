@@ -1,5 +1,5 @@
 import { View } from "nitro-ui-renderer";
-import { stylex } from "nitro-router/style";
+import { stylex } from "flyck/style";
 import { colors, red } from "./tokens.stylex";
 
 const s = stylex.create({

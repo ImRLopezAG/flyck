@@ -8,7 +8,7 @@
 public import NitroModules
 internal import CxxStdlib
 public import Dispatch
-internal import NitroRouterClipboardAppleCxx
+internal import FlyckClipboardAppleCxx
 
 public typealias Promise_swift__Optional_swift__String_ = margelo.nitro.clipboard.swift_bridge.Promise_swift__Optional_swift__String_
 

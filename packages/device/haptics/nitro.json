@@ -3,11 +3,11 @@
   "environment": "bare",
   "cxxNamespace": ["haptics"],
   "apple": {
-    "moduleName": "NitroRouterHaptics"
+    "moduleName": "FlyckHaptics"
   },
   "android": {
     "namespace": ["haptics"],
-    "cxxLibName": "NitroRouterHaptics"
+    "cxxLibName": "FlyckHaptics"
   },
   "ignorePaths": ["**/node_modules", "**/.build", "**/.swiftpm"]
 }

@@ -1,0 +1,275 @@
+{
+  "name": "flyck",
+  "version": "0.0.0",
+  "description": "Mobile-only, file-based router for Nitro UI powered by @tanstack/router-core.",
+  "license": "MIT",
+  "bin": {
+    "flyck": "./dist/cli/index.js"
+  },
+  "files": [
+    "dist",
+    "src/plugin/devtools/panel/main.ts",
+    "src/devtools/model.ts",
+    "src/native/reconciler.ts",
+    "README.md",
+    "LICENSE",
+    "src/specs",
+    "Package.swift",
+    "ios",
+    "android",
+    "nitrogen/generated",
+    "nitro.json"
+  ],
+  "type": "module",
+  "imports": {
+    "#nitro/*": "./nitrogen/generated/shared/javascript/*.cjs"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./plugin": {
+      "types": "./dist/plugin/index.d.ts",
+      "import": "./dist/plugin/index.js"
+    },
+    "./plugin/env": {
+      "types": "./dist/plugin/env/index.d.ts",
+      "import": "./dist/plugin/env/index.js"
+    },
+    "./env": {
+      "types": "./dist/env.d.ts",
+      "import": "./dist/env.js"
+    },
+    "./plugin/i18n": {
+      "types": "./dist/plugin/i18n/index.d.ts",
+      "import": "./dist/plugin/i18n/index.js"
+    },
+    "./i18n": {
+      "types": "./dist/i18n/index.d.ts",
+      "import": "./dist/i18n/index.js"
+    },
+    "./entry": {
+      "types": "./dist/entry/index.d.ts",
+      "import": "./dist/entry/index.js"
+    },
+    "./internal": {
+      "types": "./dist/internal.d.ts",
+      "import": "./dist/internal.js"
+    },
+    "./devtools": {
+      "types": "./dist/devtools/index.d.ts",
+      "import": "./dist/devtools/index.js"
+    },
+    "./devtools-panel": "./src/plugin/devtools/panel/main.ts",
+    "./purchases": {
+      "types": "./dist/purchases/index.d.ts",
+      "import": "./dist/purchases/index.js"
+    },
+    "./form": {
+      "types": "./dist/form/index.d.ts",
+      "import": "./dist/form/index.js"
+    },
+    "./auth": {
+      "types": "./dist/auth/index.d.ts",
+      "import": "./dist/auth/index.js"
+    },
+    "./state": {
+      "types": "./dist/state/index.d.ts",
+      "import": "./dist/state/index.js"
+    },
+    "./activity": {
+      "types": "./dist/activity/index.d.ts",
+      "import": "./dist/activity/index.js"
+    },
+    "./ui": {
+      "types": "./dist/ui/index.d.ts",
+      "import": "./dist/ui/index.js"
+    },
+    "./ui/ios": {
+      "types": "./dist/ui/ios/index.d.ts",
+      "import": "./dist/ui/ios/index.js"
+    },
+    "./ui/android": {
+      "types": "./dist/ui/android/index.d.ts",
+      "import": "./dist/ui/android/index.js"
+    },
+    "./tasks": {
+      "types": "./dist/tasks/index.d.ts",
+      "import": "./dist/tasks/index.js"
+    },
+    "./testing": {
+      "types": "./dist/testing/index.d.ts",
+      "import": "./dist/testing/index.js"
+    },
+    "./device": {
+      "types": "./dist/device/index.d.ts",
+      "import": "./dist/device/index.js"
+    },
+    "./share": {
+      "types": "./dist/share/index.d.ts",
+      "import": "./dist/share/index.js"
+    },
+    "./db": {
+      "types": "./dist/db/index.d.ts",
+      "import": "./dist/db/index.js"
+    },
+    "./plugin/db": {
+      "types": "./dist/plugin/db.d.ts",
+      "import": "./dist/plugin/db.js"
+    },
+    "./telemetry": {
+      "types": "./dist/telemetry/index.d.ts",
+      "import": "./dist/telemetry/index.js"
+    },
+    "./plugin/telemetry": {
+      "types": "./dist/plugin/telemetry.d.ts",
+      "import": "./dist/plugin/telemetry.js"
+    },
+    "./notifications": {
+      "types": "./dist/notifications/index.d.ts",
+      "import": "./dist/notifications/index.js"
+    },
+    "./plugin/notifications": {
+      "types": "./dist/plugin/notifications.d.ts",
+      "import": "./dist/plugin/notifications.js"
+    },
+    "./permissions": {
+      "types": "./dist/permissions/index.d.ts",
+      "import": "./dist/permissions/index.js"
+    },
+    "./plugin/permissions": {
+      "types": "./dist/plugin/permissions.d.ts",
+      "import": "./dist/plugin/permissions.js"
+    },
+    "./flags": {
+      "types": "./dist/flags/index.d.ts",
+      "import": "./dist/flags/index.js"
+    },
+    "./spotlight": {
+      "types": "./dist/spotlight/index.d.ts",
+      "import": "./dist/spotlight/index.js"
+    },
+    "./style": {
+      "types": "./dist/style/index.d.ts",
+      "import": "./dist/style/index.js"
+    },
+    "./plugin/tailwind": {
+      "types": "./dist/plugin/tailwind.d.ts",
+      "import": "./dist/plugin/tailwind.js"
+    },
+    "./plugin/stylex": {
+      "types": "./dist/plugin/stylex.d.ts",
+      "import": "./dist/plugin/stylex.js"
+    },
+    "./telemetry/sentry": {
+      "types": "./dist/telemetry/sentry/index.d.ts",
+      "import": "./dist/telemetry/sentry/index.js"
+    },
+    "./telemetry/posthog": {
+      "types": "./dist/telemetry/posthog/index.d.ts",
+      "import": "./dist/telemetry/posthog/index.js"
+    },
+    "./auth/workos": {
+      "types": "./dist/auth/workos/index.d.ts",
+      "import": "./dist/auth/workos/index.js"
+    },
+    "./auth/better-auth": {
+      "types": "./dist/auth/better-auth/index.d.ts",
+      "import": "./dist/auth/better-auth/index.js"
+    },
+    "./auth/oidc": {
+      "types": "./dist/auth/oidc/index.d.ts",
+      "import": "./dist/auth/oidc/index.js"
+    }
+  },
+  "scripts": {
+    "build": "vp pack",
+    "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p src/plugin/devtools/panel/tsconfig.json --noEmit",
+    "test": "vp test run",
+    "codegen": "nitrogen"
+  },
+  "dependencies": {
+    "@flyck/style": "workspace:*",
+    "@formatjs/icu-messageformat-parser": "3.5.21",
+    "@formatjs/intl-getcanonicallocales": "^3.4.2",
+    "@formatjs/intl-locale": "^5.5.2",
+    "@formatjs/intl-pluralrules": "^7.2.1",
+    "@formatjs/intl-relativetimeformat": "^13.0.6",
+    "@jridgewell/remapping": "2.3.5",
+    "@material/material-color-utilities": "0.3.0",
+    "@noble/hashes": "2.4.0",
+    "@oslojs/crypto": "1.0.1",
+    "@oslojs/encoding": "1.1.0",
+    "@sentry/core": "11.23.0",
+    "@standard-schema/spec": "1.1.0",
+    "@tanstack/db": "1.0.0-rc.1.7",
+    "@tanstack/db-sqlite-persistence-core": "1.0.0-rc.1.7",
+    "@tanstack/devtools": "0.17.0",
+    "@tanstack/history": "1.162.5",
+    "@tanstack/react-form": "1.33.5",
+    "@tanstack/router-core": "1.171.39",
+    "@tanstack/router-generator": "1.169.0",
+    "@tanstack/store": "0.11.3",
+    "drizzle-orm": "1.0.0-rc.6",
+    "gettext-parser": "10.0.0",
+    "magic-string": "1.4.5",
+    "rolldown": "1.3.4",
+    "use-intl": "4.14.9"
+  },
+  "devDependencies": {
+    "@flyck/ts-config": "workspace:*",
+    "@flyck/turso": "workspace:*",
+    "@react-navigation/core": "7.24.0",
+    "@react-navigation/routers": "7.6.5",
+    "@tanstack/devtools-event-client": "0.5.1",
+    "@tanstack/query-core": "5.108.4",
+    "@types/gettext-parser": "9.0.0",
+    "@types/node": "24.19.2",
+    "@types/react": "19.3.0",
+    "@types/react-dom": "19.2.3",
+    "@types/react-test-renderer": "19.1.0",
+    "better-auth": "1.7.29",
+    "nitro-core": "1.0.0-alpha.nightly.137.gd4793c40b8b8",
+    "nitro-mmkv": "0.3.0",
+    "nitro-networking": "0.3.0",
+    "nitro-ui-core": "0.3.0",
+    "nitro-ui-harness": "0.3.0",
+    "nitro-ui-navigation": "0.3.0",
+    "nitro-ui-renderer": "0.3.0",
+    "nitrogen": "1.0.0-alpha.nightly.137.gd4793c40b8b8",
+    "react": "19.3.0",
+    "react-dom": "19.3.0",
+    "react-test-renderer": "19.3.0",
+    "typescript": "7.0.2",
+    "vite-plus": "1.7.0",
+    "zod": "4.6.7"
+  },
+  "peerDependencies": {
+    "@flyck/turso": "workspace:*",
+    "@react-navigation/core": "7.24.0",
+    "better-auth": "1.7.29",
+    "nitro-core": "1.0.0-alpha.nightly.137.gd4793c40b8b8",
+    "nitro-mmkv": "0.3.0",
+    "nitro-networking": "0.3.0",
+    "nitro-ui-core": "0.3.0",
+    "nitro-ui-harness": "0.3.0",
+    "nitro-ui-navigation": "0.3.0",
+    "nitro-ui-renderer": "0.3.0",
+    "react": "19.3.0"
+  },
+  "peerDependenciesMeta": {
+    "nitro-ui-harness": {
+      "optional": true
+    },
+    "@flyck/turso": {
+      "optional": true
+    },
+    "nitro-mmkv": {
+      "optional": true
+    },
+    "better-auth": {
+      "optional": true
+    }
+  }
+}

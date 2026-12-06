@@ -5,8 +5,8 @@
 /// Copyright © Marc Rousavy @ Margelo
 ///
 
-#include <NitroRouterSplash/private/SplashVideoResizeMode-Swift.hpp>
-#include <NitroRouterSplash/private/NitroRouterSplash-Swift-Cxx-Umbrella.hpp>
+#include <FlyckSplash/private/SplashVideoResizeMode-Swift.hpp>
+#include <FlyckSplash/private/FlyckSplash-Swift-Cxx-Umbrella.hpp>
 #include <NitroModules/NitroDefines.hpp>
 #include <NitroModules/NitroHash.hpp>
 #include <NitroModules/NumberUtils.hpp>
@@ -14,17 +14,17 @@
 
 namespace margelo::nitro {
 
-  ::NitroRouterSplash::SplashVideoResizeMode JSIConverter<::NitroRouterSplash::SplashVideoResizeMode>::fromJSI(jsi::Runtime& runtime, const jsi::Value& value) {
+  ::FlyckSplash::SplashVideoResizeMode JSIConverter<::FlyckSplash::SplashVideoResizeMode>::fromJSI(jsi::Runtime& runtime, const jsi::Value& value) {
     const auto string = value.asString(runtime).utf8(runtime);
     switch (hashString(string)) {
-      case hashString("contain"): return ::NitroRouterSplash::SplashVideoResizeMode::fromRawValue(0);
-      case hashString("cover"): return ::NitroRouterSplash::SplashVideoResizeMode::fromRawValue(1);
+      case hashString("contain"): return ::FlyckSplash::SplashVideoResizeMode::fromRawValue(0);
+      case hashString("cover"): return ::FlyckSplash::SplashVideoResizeMode::fromRawValue(1);
       default: [[unlikely]]
         throw std::invalid_argument("Cannot convert \"" + string + "\" to enum SplashVideoResizeMode - invalid value!");
     }
   }
 
-  jsi::Value JSIConverter<::NitroRouterSplash::SplashVideoResizeMode>::toJSI(jsi::Runtime& runtime, const ::NitroRouterSplash::SplashVideoResizeMode& value) {
+  jsi::Value JSIConverter<::FlyckSplash::SplashVideoResizeMode>::toJSI(jsi::Runtime& runtime, const ::FlyckSplash::SplashVideoResizeMode& value) {
     switch (value.getRawValue()) {
       case 0: return createJSIString<"contain">(runtime);
       case 1: return createJSIString<"cover">(runtime);
@@ -33,7 +33,7 @@ namespace margelo::nitro {
     }
   }
 
-  bool JSIConverter<::NitroRouterSplash::SplashVideoResizeMode>::canConvert(jsi::Runtime& runtime, const jsi::Value& value) {
+  bool JSIConverter<::FlyckSplash::SplashVideoResizeMode>::canConvert(jsi::Runtime& runtime, const jsi::Value& value) {
     if (!value.isString()) return false;
     const auto string = value.getString(runtime).utf8(runtime);
     switch (hashString(string)) {

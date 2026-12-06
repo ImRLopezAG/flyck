@@ -5,11 +5,11 @@
 /// Copyright © Marc Rousavy @ Margelo
 ///
 
-#include <NitroRouterSplash/private/JHybridSplashVideoSpec.hpp>
+#include <FlyckSplash/private/JHybridSplashVideoSpec.hpp>
 #include <NitroModules/JNIConverter+String.hpp>
 #include <NitroModules/JSIConverter+JString.hpp>
-#include <NitroRouterSplash/private/JSplashVideoResizeMode.hpp>
-#include <NitroRouterSplash/private/JCallback_void.hpp>
+#include <FlyckSplash/private/JSplashVideoResizeMode.hpp>
+#include <FlyckSplash/private/JCallback_void.hpp>
 #include <NitroModules/JNIConverter+Callback.hpp>
 #include <NitroModules/JNIConverter+Optional.hpp>
 #include <NitroModules/JSIConverter+JOptional.hpp>

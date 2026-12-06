@@ -5,7 +5,7 @@
 /// Copyright © Marc Rousavy @ Margelo
 ///
 
-#include <NitroRouterImagePicker/private/HybridImagePickerSpecSwift.hpp>
+#include <FlyckImagePicker/private/HybridImagePickerSpecSwift.hpp>
 #include <NitroModules/SwiftConverter.hpp>
 #include <NitroModules/SwiftResult.hpp>
 #include <optional>
@@ -20,8 +20,8 @@ namespace margelo::nitro::imagepicker {
 
   // Methods
 
-  Promise<::NitroRouterImagePicker::SwiftContainer_swift__Array___NitroRouterImagePicker__PickedMedia_> HybridImagePickerSpecSwift::pick(const ::NitroRouterImagePicker::NativePickOptions& options) {
-    auto __result = withCxxResult<Promise<::NitroRouterImagePicker::SwiftContainer_swift__Array___NitroRouterImagePicker__PickedMedia_>>([&](void* __outResult) {
+  Promise<::FlyckImagePicker::SwiftContainer_swift__Array___FlyckImagePicker__PickedMedia_> HybridImagePickerSpecSwift::pick(const ::FlyckImagePicker::NativePickOptions& options) {
+    auto __result = withCxxResult<Promise<::FlyckImagePicker::SwiftContainer_swift__Array___FlyckImagePicker__PickedMedia_>>([&](void* __outResult) {
       return _swiftPart.pick(options, __outResult);
     });
     if (__result.hasError()) [[unlikely]] {
@@ -32,12 +32,12 @@ namespace margelo::nitro::imagepicker {
 
   // Constructor
 
-  ::NitroRouterImagePicker::HybridImagePickerSpec_cxx HybridImagePickerSpecSwift::constructor() {
-    auto __result = ::NitroRouterImagePicker::HybridImagePickerSpec_cxx::constructor();
+  ::FlyckImagePicker::HybridImagePickerSpec_cxx HybridImagePickerSpecSwift::constructor() {
+    auto __result = ::FlyckImagePicker::HybridImagePickerSpec_cxx::constructor();
     if (__result.hasError()) [[unlikely]] {
       std::rethrow_exception(__result.error());
     }
-    return ::NitroRouterImagePicker::HybridImagePickerSpec_cxx::fromUnsafe(__result.value());
+    return ::FlyckImagePicker::HybridImagePickerSpec_cxx::fromUnsafe(__result.value());
   }
 
   const std::shared_ptr<const HybridClass>& HybridImagePickerSpecSwift::Class::get() {

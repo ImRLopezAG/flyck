@@ -5,23 +5,23 @@
 /// Copyright © Marc Rousavy @ Margelo
 ///
 
-#include <NitroRouterClipboard/private/HybridClipboardSpec_cxx-Swift.hpp>
-#include <NitroRouterClipboard/private/NitroRouterClipboard-Swift-Cxx-Umbrella.hpp>
-#include <NitroRouterClipboard/private/HybridClipboardSpecSwift.hpp>
+#include <FlyckClipboard/private/HybridClipboardSpec_cxx-Swift.hpp>
+#include <FlyckClipboard/private/FlyckClipboard-Swift-Cxx-Umbrella.hpp>
+#include <FlyckClipboard/private/HybridClipboardSpecSwift.hpp>
 
 namespace margelo::nitro {
 
-  ::NitroRouterClipboard::HybridClipboardSpec_cxx JSIConverter<::NitroRouterClipboard::HybridClipboardSpec_cxx>::fromJSI(jsi::Runtime& runtime, const jsi::Value& value) {
+  ::FlyckClipboard::HybridClipboardSpec_cxx JSIConverter<::FlyckClipboard::HybridClipboardSpec_cxx>::fromJSI(jsi::Runtime& runtime, const jsi::Value& value) {
     auto hybridSpec = JSIConverter<std::shared_ptr<margelo::nitro::clipboard::HybridClipboardSpecSwift>>::fromJSI(runtime, value);
-    return ::NitroRouterClipboard::HybridClipboardSpec_cxx::fromUnsafe(margelo::nitro::clipboard::swift_bridge::get_std__shared_ptr_margelo__nitro__clipboard__HybridClipboardSpec_(hybridSpec));
+    return ::FlyckClipboard::HybridClipboardSpec_cxx::fromUnsafe(margelo::nitro::clipboard::swift_bridge::get_std__shared_ptr_margelo__nitro__clipboard__HybridClipboardSpec_(hybridSpec));
   }
 
-  jsi::Value JSIConverter<::NitroRouterClipboard::HybridClipboardSpec_cxx>::toJSI(jsi::Runtime& runtime, const ::NitroRouterClipboard::HybridClipboardSpec_cxx& value) {
-    auto hybridSpec = ::NitroRouterClipboard::HybridClipboardSpec_cxx::getCxxPart(value);
+  jsi::Value JSIConverter<::FlyckClipboard::HybridClipboardSpec_cxx>::toJSI(jsi::Runtime& runtime, const ::FlyckClipboard::HybridClipboardSpec_cxx& value) {
+    auto hybridSpec = ::FlyckClipboard::HybridClipboardSpec_cxx::getCxxPart(value);
     return JSIConverter<std::shared_ptr<margelo::nitro::clipboard::HybridClipboardSpecSwift>>::toJSI(runtime, hybridSpec);
   }
 
-  bool JSIConverter<::NitroRouterClipboard::HybridClipboardSpec_cxx>::canConvert(jsi::Runtime& runtime, const jsi::Value& value) {
+  bool JSIConverter<::FlyckClipboard::HybridClipboardSpec_cxx>::canConvert(jsi::Runtime& runtime, const jsi::Value& value) {
     return JSIConverter<std::shared_ptr<margelo::nitro::clipboard::HybridClipboardSpecSwift>>::canConvert(runtime, value);
   }
 

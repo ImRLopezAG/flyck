@@ -5,23 +5,23 @@
 /// Copyright © Marc Rousavy @ Margelo
 ///
 
-#include <NitroRouterHaptics/private/HybridHapticsSpec_cxx-Swift.hpp>
-#include <NitroRouterHaptics/private/NitroRouterHaptics-Swift-Cxx-Umbrella.hpp>
-#include <NitroRouterHaptics/private/HybridHapticsSpecSwift.hpp>
+#include <FlyckHaptics/private/HybridHapticsSpec_cxx-Swift.hpp>
+#include <FlyckHaptics/private/FlyckHaptics-Swift-Cxx-Umbrella.hpp>
+#include <FlyckHaptics/private/HybridHapticsSpecSwift.hpp>
 
 namespace margelo::nitro {
 
-  ::NitroRouterHaptics::HybridHapticsSpec_cxx JSIConverter<::NitroRouterHaptics::HybridHapticsSpec_cxx>::fromJSI(jsi::Runtime& runtime, const jsi::Value& value) {
+  ::FlyckHaptics::HybridHapticsSpec_cxx JSIConverter<::FlyckHaptics::HybridHapticsSpec_cxx>::fromJSI(jsi::Runtime& runtime, const jsi::Value& value) {
     auto hybridSpec = JSIConverter<std::shared_ptr<margelo::nitro::haptics::HybridHapticsSpecSwift>>::fromJSI(runtime, value);
-    return ::NitroRouterHaptics::HybridHapticsSpec_cxx::fromUnsafe(margelo::nitro::haptics::swift_bridge::get_std__shared_ptr_margelo__nitro__haptics__HybridHapticsSpec_(hybridSpec));
+    return ::FlyckHaptics::HybridHapticsSpec_cxx::fromUnsafe(margelo::nitro::haptics::swift_bridge::get_std__shared_ptr_margelo__nitro__haptics__HybridHapticsSpec_(hybridSpec));
   }
 
-  jsi::Value JSIConverter<::NitroRouterHaptics::HybridHapticsSpec_cxx>::toJSI(jsi::Runtime& runtime, const ::NitroRouterHaptics::HybridHapticsSpec_cxx& value) {
-    auto hybridSpec = ::NitroRouterHaptics::HybridHapticsSpec_cxx::getCxxPart(value);
+  jsi::Value JSIConverter<::FlyckHaptics::HybridHapticsSpec_cxx>::toJSI(jsi::Runtime& runtime, const ::FlyckHaptics::HybridHapticsSpec_cxx& value) {
+    auto hybridSpec = ::FlyckHaptics::HybridHapticsSpec_cxx::getCxxPart(value);
     return JSIConverter<std::shared_ptr<margelo::nitro::haptics::HybridHapticsSpecSwift>>::toJSI(runtime, hybridSpec);
   }
 
-  bool JSIConverter<::NitroRouterHaptics::HybridHapticsSpec_cxx>::canConvert(jsi::Runtime& runtime, const jsi::Value& value) {
+  bool JSIConverter<::FlyckHaptics::HybridHapticsSpec_cxx>::canConvert(jsi::Runtime& runtime, const jsi::Value& value) {
     return JSIConverter<std::shared_ptr<margelo::nitro::haptics::HybridHapticsSpecSwift>>::canConvert(runtime, value);
   }
 

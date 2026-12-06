@@ -1,30 +1,30 @@
-# @nitro-router/style
+# @flyck/style
 
 Tailwind v4 and StyleX for [Nitro UI](https://github.com/margelo/nitro-ui), compiled at build time to
 Nitro UI's `layout`, `style` and `Text` props. Free and open source, and usable with or without
-nitro-router, which re-exports it as `nitro-router/style`, `nitro-router/plugin/tailwind` and
-`nitro-router/plugin/stylex`.
+flyck, which re-exports it as `flyck/style`, `flyck/plugin/tailwind` and
+`flyck/plugin/stylex`.
 
 ## Setup
 
 List a front end in `app.json`'s bundler plugins:
 
 ```json
-["nitro-router/plugin/tailwind", { "css": "src/global.css" }]
+["flyck/plugin/tailwind", { "css": "src/global.css" }]
 ```
 
 ```json
-"nitro-router/plugin/stylex"
+"flyck/plugin/stylex"
 ```
 
-Without nitro-router, use `@nitro-router/style/plugin/tailwind` and `@nitro-router/style/plugin/stylex`.
+Without flyck, use `@flyck/style/plugin/tailwind` and `@flyck/style/plugin/stylex`.
 
-`className` type-checks on every component once the program loads `nitro-router/style` (or
-`@nitro-router/style`). A file that imports from it is enough; a Tailwind-only app adds it to
+`className` type-checks on every component once the program loads `flyck/style` (or
+`@flyck/style`). A file that imports from it is enough; a Tailwind-only app adds it to
 `tsconfig.json`'s `compilerOptions.types`:
 
 ```json
-"types": ["nitro-router/style"]
+"types": ["flyck/style"]
 ```
 
 ## How it works
@@ -62,7 +62,7 @@ inheritance, so text classes on a `View` do nothing.
 ## StyleX
 
 ```tsx
-import { stylex } from "nitro-router/style";
+import { stylex } from "flyck/style";
 
 const s = stylex.create({
   card: {

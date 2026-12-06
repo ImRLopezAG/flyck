@@ -1,5 +1,5 @@
 {
-  "name": "@nitro-router/ts-config",
+  "name": "@flyck/ts-config",
   "version": "0.0.0",
   "private": true,
   "files": [

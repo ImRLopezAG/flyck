@@ -7,7 +7,7 @@
 
 public import NitroModules
 internal import CxxStdlib
-internal import NitroRouterSplashAppleCxx
+internal import FlyckSplashAppleCxx
 
 public typealias Callback_void = margelo.nitro.splash.swift_bridge.Callback_void
 

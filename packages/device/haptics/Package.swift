@@ -3,7 +3,7 @@
 import Foundation
 import PackageDescription
 
-let name = "NitroRouterHaptics"
+let name = "FlyckHaptics"
 let generated = "nitrogen/generated"
 let nitroDependencies: [Target.Dependency] = [
   .product(name: "NitroModules", package: "nitro-core"),

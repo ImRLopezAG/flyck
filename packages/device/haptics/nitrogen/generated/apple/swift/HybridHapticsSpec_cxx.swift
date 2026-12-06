@@ -6,7 +6,7 @@
 ///
 internal import NitroModules
 internal import CxxStdlib
-internal import NitroRouterHapticsAppleCxx
+internal import FlyckHapticsAppleCxx
 
 /**
  * A class implementation that bridges HybridHapticsSpec over to C++.
@@ -16,7 +16,7 @@ internal import NitroRouterHapticsAppleCxx
 public final class HybridHapticsSpec_cxx {
   /**
    * The Swift <> C++ bridge's namespace (`margelo::nitro::haptics::swift_bridge`)
-   * from `NitroRouterHapticsAppleCxx/NitroRouterHapticsAppleCxx.h`.
+   * from `FlyckHapticsAppleCxx/FlyckHapticsAppleCxx.h`.
    * This contains specialized C++ templates, and C++ helper functions that can be accessed from Swift.
    */
   public typealias bridge = margelo.nitro.haptics.swift_bridge

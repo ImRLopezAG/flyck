@@ -3,7 +3,7 @@
 import Foundation
 import PackageDescription
 
-let name = "NitroRouterClipboard"
+let name = "FlyckClipboard"
 let generated = "nitrogen/generated"
 let nitroDependencies: [Target.Dependency] = [
   .product(name: "NitroModules", package: "nitro-core"),

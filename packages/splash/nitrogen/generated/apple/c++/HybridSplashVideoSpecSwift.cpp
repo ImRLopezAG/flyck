@@ -5,7 +5,7 @@
 /// Copyright © Marc Rousavy @ Margelo
 ///
 
-#include <NitroRouterSplash/private/HybridSplashVideoSpecSwift.hpp>
+#include <FlyckSplash/private/HybridSplashVideoSpecSwift.hpp>
 #include <NitroModules/SwiftConverter.hpp>
 #include <NitroModules/SwiftResult.hpp>
 #include <optional>
@@ -26,11 +26,11 @@ namespace margelo::nitro::splash {
     return _swiftPart.setSource(source);
   }
 
-  ::NitroRouterSplash::SplashVideoResizeMode HybridSplashVideoSpecSwift::getResizeMode() {
+  ::FlyckSplash::SplashVideoResizeMode HybridSplashVideoSpecSwift::getResizeMode() {
     return _swiftPart.getResizeMode();
   }
 
-  void HybridSplashVideoSpecSwift::setResizeMode(::NitroRouterSplash::SplashVideoResizeMode resizeMode) {
+  void HybridSplashVideoSpecSwift::setResizeMode(::FlyckSplash::SplashVideoResizeMode resizeMode) {
     return _swiftPart.setResizeMode(resizeMode);
   }
 
@@ -46,12 +46,12 @@ namespace margelo::nitro::splash {
 
   // Constructor
 
-  ::NitroRouterSplash::HybridSplashVideoSpec_cxx HybridSplashVideoSpecSwift::constructor() {
-    auto __result = ::NitroRouterSplash::HybridSplashVideoSpec_cxx::constructor();
+  ::FlyckSplash::HybridSplashVideoSpec_cxx HybridSplashVideoSpecSwift::constructor() {
+    auto __result = ::FlyckSplash::HybridSplashVideoSpec_cxx::constructor();
     if (__result.hasError()) [[unlikely]] {
       std::rethrow_exception(__result.error());
     }
-    return ::NitroRouterSplash::HybridSplashVideoSpec_cxx::fromUnsafe(__result.value());
+    return ::FlyckSplash::HybridSplashVideoSpec_cxx::fromUnsafe(__result.value());
   }
 
   const std::shared_ptr<const HybridClass>& HybridSplashVideoSpecSwift::Class::get() {
