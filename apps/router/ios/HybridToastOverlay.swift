@@ -66,6 +66,45 @@ final class HybridToastOverlay: HybridToastOverlaySpec {
     UINotificationFeedbackGenerator().notificationOccurred(type)
   }
 
+  func bottomObstruction() throws -> Double {
+    var result = 0.0
+    let read = {
+      // The app's own window, not the overlay's: the safe area of the screen on top includes its
+      // tab bar, toolbar and bottom search bar.
+      guard let scene = Self.activeScene(),
+            let window = scene.windows.first(where: { !($0 is ToastPassthroughWindow) && $0.isKeyWindow })
+              ?? scene.windows.first(where: { !($0 is ToastPassthroughWindow) }),
+            var top = window.rootViewController else { return }
+      while let next = top.presentedViewController, !next.isBeingDismissed { top = next }
+      while true {
+        if let navigation = top as? UINavigationController, let visible = navigation.visibleViewController { top = visible }
+        else if let tabs = top as? UITabBarController, let selected = tabs.selectedViewController { top = selected }
+        else { break }
+      }
+      let view = top.view!
+      let bottom = view.convert(view.bounds, to: window).maxY
+      result = Double(window.bounds.height - bottom + view.safeAreaInsets.bottom)
+      // iOS 26 floats its bottom search bar and toolbars over the content, outside the safe area,
+      // so the bars in the lower half of the window are measured too.
+      var queue: [UIView] = [window]
+      while !queue.isEmpty {
+        let next = queue.removeFirst()
+        if next.isHidden || next.alpha < 0.01 { continue }
+        if next is UISearchBar || next is UIToolbar || next is UITabBar || next is UISearchTextField {
+          let frame = next.convert(next.bounds, to: window)
+          if frame.minY > window.bounds.height / 2, frame.height > 0 {
+            // Its glass reaches a little past the bar's frame, so the toast keeps the system's gap above it.
+            result = max(result, Double(window.bounds.height - frame.minY) + 8)
+          }
+          continue
+        }
+        queue.append(contentsOf: next.subviews)
+      }
+    }
+    if Thread.isMainThread { read() } else { DispatchQueue.main.sync(execute: read) }
+    return result
+  }
+
   func announce(text: String) throws {
     UIAccessibility.post(notification: .announcement, argument: text)
   }

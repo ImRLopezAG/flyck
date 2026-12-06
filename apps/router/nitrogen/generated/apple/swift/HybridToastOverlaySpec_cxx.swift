@@ -184,6 +184,15 @@ public final class HybridToastOverlaySpec_cxx {
     }
   }
 
+  public final func bottomObstruction() -> bridge.Result_double {
+    do {
+      let value = try __implementation.bottomObstruction()
+      return bridge.Result_double.withValue(value)
+    } catch {
+      return bridge.Result_double.withError(error.toCpp())
+    }
+  }
+
   public final func announce(text: String) -> bridge.Result_void {
     do {
       try __implementation.announce(text: text)

@@ -1,8 +1,6 @@
 import { processColor, type SharedViewProps } from "nitro-ui-renderer";
-import { useMemo, useRef, useState, type ReactNode } from "react";
-
-/** How long a deleted row takes to close its gap. */
-const COLLAPSE_MS = 220;
+import { useMemo, useRef, type ReactNode } from "react";
+import { useRowCollapse } from "./rowCollapse";
 import { NativeSwipeActions, useControlTint } from "./base/controls";
 import { iconName, type PlatformIcon } from "./Icon";
 
@@ -50,40 +48,11 @@ export function SwipeActions(props: SwipeActionsProps): ReactNode {
   latest.current = { trailing, leading };
   const shownTrailing = useMemo(() => nativeActions(trailing), [trailing]);
   const shownLeading = useMemo(() => nativeActions(leading), [leading]);
-  const row = useRef<{ getFrame(): { height: number } } | null>(null);
-  const [height, setHeight] = useState<number | undefined>(undefined);
-  /**
-   * A destructive action closes the row's gap before it runs, as native lists collapse a deleted
-   * row while the rows below slide up, so the list never jumps in one frame.
-   */
+  const { row, collapse, layoutOf } = useRowCollapse();
   const run = (action: SwipeAction | undefined) => {
     if (action === undefined) return;
-    if (action.destructive !== true) return action.onPress();
-    const from = row.current?.getFrame().height ?? 0;
-    if (from <= 0) return action.onPress();
-    const start = Date.now();
-    const step = () => {
-      const t = Math.min(1, (Date.now() - start) / COLLAPSE_MS);
-      // Ease out, as UIKit's and Material's list removals do.
-      setHeight(from * (1 - (1 - (1 - t) ** 3)));
-      if (t < 1) setTimeout(step, 16);
-      else {
-        action.onPress();
-        // A row the app keeps, because it asked to confirm or the change was refused, opens again.
-        setTimeout(() => {
-          const back = Date.now();
-          const grow = () => {
-            const u = Math.min(1, (Date.now() - back) / COLLAPSE_MS);
-            if (u < 1) {
-              setHeight(from * (1 - (1 - u) ** 3));
-              setTimeout(grow, 16);
-            } else setHeight(undefined);
-          };
-          grow();
-        }, 300);
-      }
-    };
-    step();
+    if (action.destructive === true) collapse(action.onPress);
+    else action.onPress();
   };
   const layout = (view as { layout?: object }).layout;
   return (
@@ -91,7 +60,7 @@ export function SwipeActions(props: SwipeActionsProps): ReactNode {
       tintColor={tintColor}
       {...view}
       ref={row as never}
-      {...(height === undefined ? {} : { layout: { ...layout, height, overflow: "hidden" as const } })}
+      {...layoutOf(layout, (view as { style?: object }).style)}
       trailing={shownTrailing}
       leading={shownLeading}
       fullSwipe={fullSwipe !== false}

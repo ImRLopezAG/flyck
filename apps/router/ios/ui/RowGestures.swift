@@ -165,6 +165,8 @@ final class HybridControlSwipeActions: HybridControlSwipeActionsSpec {
   /// The one row open now, as a table view allows one; another row opening or a scroll closes it.
   private static weak var openRow: HybridControlSwipeActions?
   private var scrollObservation: NSKeyValueObservation?
+  /// Set while the finger drags the row.
+  private var panning = false
   var onAction: (any Callback<(String, Double), Void>)?
 
   var isOpen: Bool { view.offset != 0 }
@@ -222,6 +224,7 @@ final class HybridControlSwipeActions: HybridControlSwipeActionsSpec {
   fileprivate func panned(_ recognizer: UIPanGestureRecognizer) {
     switch recognizer.state {
     case .began:
+      panning = true
       if let other = Self.openRow, other !== self { other.settle(to: 0) }
       start = view.offset
       haptics.prepare()
@@ -248,6 +251,7 @@ final class HybridControlSwipeActions: HybridControlSwipeActionsSpec {
         }
       }
     default:
+      panning = false
       let velocity = recognizer.velocity(in: view).x
       guard let (edge, stack) = side(for: view.offset) else { return settle(to: 0) }
       let actions = edge == "leading" ? leading : trailing
@@ -313,7 +317,8 @@ final class HybridControlSwipeActions: HybridControlSwipeActionsSpec {
     while let next = ancestor, !(next is UIScrollView) { ancestor = next.superview }
     guard let scroll = ancestor as? UIScrollView else { return }
     scrollObservation = scroll.observe(\.contentOffset) { [weak self] scroll, _ in
-      guard scroll.isDragging, let self else { return }
+      // Only a scroll of the list closes the row, not the bounce of the row's own horizontal drag.
+      guard scroll.isDragging, let self, !self.panning else { return }
       DispatchQueue.main.async { if self.isOpen { self.settle(to: 0) } }
     }
   }

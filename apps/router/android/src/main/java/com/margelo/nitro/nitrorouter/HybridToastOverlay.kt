@@ -168,6 +168,9 @@ class HybridToastOverlay : HybridToastOverlaySpec() {
     }
   }
 
+  // Android's window is sized to the toasts and placed above the system bars natively.
+  override fun bottomObstruction(): Double = 0.0
+
   override fun announce(text: String) {
     onMain {
       @Suppress("DEPRECATION")

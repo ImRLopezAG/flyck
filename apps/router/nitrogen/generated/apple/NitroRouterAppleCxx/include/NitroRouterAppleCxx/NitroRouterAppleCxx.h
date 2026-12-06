@@ -786,6 +786,7 @@ namespace margelo::nitro::nitrorouter::swift_bridge {
   }
   std__shared_ptr_margelo__nitro__renderer__HybridViewControllerSpec_ create_std__shared_ptr_margelo__nitro__renderer__HybridViewControllerSpec_(void* NON_NULL pointer);
   void* NON_NULL get_std__shared_ptr_margelo__nitro__renderer__HybridViewControllerSpec_(const std::shared_ptr<HybridObject>& value);
+  using Result_double = Result<double, margelo::nitro::nitrorouter::swift_bridge::ResultTag>;
   using std__shared_ptr_margelo__nitro__nitrorouter__HybridTransfersSpec_ = std::shared_ptr<margelo::nitro::nitrorouter::HybridTransfersSpecSwift>;
   using std__weak_ptr_margelo__nitro__nitrorouter__HybridTransfersSpec_ = std::weak_ptr<margelo::nitro::nitrorouter::HybridTransfersSpecSwift>;
   inline std__weak_ptr_margelo__nitro__nitrorouter__HybridTransfersSpec_ weakify_std__shared_ptr_margelo__nitro__nitrorouter__HybridTransfersSpec_(const std__shared_ptr_margelo__nitro__nitrorouter__HybridTransfersSpec_& value) {

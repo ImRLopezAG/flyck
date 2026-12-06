@@ -40,6 +40,7 @@ export function mountToastOverlay(options: { reduceMotion: () => boolean }): boo
               fillsScreen={native.fillsScreen}
               reduceMotion={options.reduceMotion()}
               onHeight={(height) => native.setContentHeight(position, height)}
+              bottomObstruction={() => native.bottomObstruction()}
             />,
             controller,
           );

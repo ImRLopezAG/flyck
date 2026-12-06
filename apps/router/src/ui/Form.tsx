@@ -289,6 +289,17 @@ export function ListItem(props: ListItemProps): ReactNode {
       {title}
     </Text>
   );
+  const leadingNode =
+    leading ??
+    (icon === undefined ? null : (
+      <Icon
+        icon={icon}
+        size={metrics().icon}
+        {...(iconColor !== undefined ? { color: iconColor } : ios ? {} : { color: colors.secondary })}
+      />
+    ));
+  // The height of the title's first line, which the leading view centres on.
+  const firstLine = Math.ceil(scaled(metrics().title) * 1.3);
   return (
     <NativeRow
       {...(view as SharedViewProps)}
@@ -307,23 +318,26 @@ export function ListItem(props: ListItemProps): ReactNode {
         ...layout,
       }}
     >
-      {leading ??
-        (icon === undefined ? null : (
-          <Icon
-            icon={icon}
-            size={metrics().icon}
-            {...(iconColor !== undefined ? { color: iconColor } : ios ? {} : { color: colors.secondary })}
-          />
-        ))}
+      {field !== undefined ? leadingNode : null}
       {field !== undefined ? (
         <View layout={{ flexDirection: "column", flexGrow: 1, flexShrink: 1 }}>
           <InRowContext.Provider value="row">{field}</InRowContext.Provider>
         </View>
       ) : (
         <View layout={{ flexDirection: "column", flexGrow: 1, flexShrink: 1, gap: 2 }}>
-          {titleText}
+          {leadingNode === null ? (
+            titleText
+          ) : (
+            // The leading view sits on the title's first line, as Reminders' circle and Material's
+            // three-line list do, however many lines the title wraps to.
+            <View layout={{ flexDirection: "row", alignItems: "flex-start", gap: 12 }}>
+              <View layout={{ height: firstLine, justifyContent: "center" }}>{leadingNode}</View>
+              <View layout={{ flexShrink: 1, flexGrow: 1 }}>{titleText}</View>
+            </View>
+          )}
           {subtitle === undefined ? null : (
             <Text
+              layout={leadingNode === null ? undefined : { marginLeft: metrics().icon + 12 }}
               fontSize={scaled(metrics().subtitle)}
               color={colors.secondary}
               {...(subtitleLines === undefined ? {} : { numberOfLines: subtitleLines, ellipsizeMode: "tail" as const })}

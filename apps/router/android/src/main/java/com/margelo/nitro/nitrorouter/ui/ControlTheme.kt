@@ -64,6 +64,8 @@ private fun seededRole(context: Context, attribute: Int): Int? {
     com.google.android.material.R.attr.colorOnSurfaceVariant -> colors.onSurfaceVariant()
     com.google.android.material.R.attr.colorOutline -> colors.outline()
     com.google.android.material.R.attr.colorOutlineVariant -> colors.outlineVariant()
+    com.google.android.material.R.attr.colorPrimaryContainer -> colors.primaryContainer()
+    com.google.android.material.R.attr.colorOnPrimaryContainer -> colors.onPrimaryContainer()
     com.google.android.material.R.attr.colorSurfaceInverse -> colors.inverseSurface()
     com.google.android.material.R.attr.colorOnSurfaceInverse -> colors.inverseOnSurface()
     com.google.android.material.R.attr.colorPrimaryInverse -> colors.inversePrimary()
