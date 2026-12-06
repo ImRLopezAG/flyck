@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, test } from "vite-plus/test";
 import { colorsXml, doctorMaterial, lightXml, materialRoles, parseThemeSeeds, planMaterial } from "./material";
 import { parseOptions } from "../plugin/options";
 import { runSetup } from "./setup";
+import { themePlugin } from "../plugin/theme";
 import { applySplash } from "./splash";
 import deviceRoles from "./__fixtures__/material-roles.device.json";
 
@@ -163,5 +164,38 @@ describe("nitro-router setup, Material colours", () => {
   test("writes nothing for a theme whose Android primary is a system role", () => {
     writeFileSync(join(root, "src/theme.ts"), theme("primary"));
     expect(planMaterial(root).outputs).toEqual([]);
+  });
+});
+
+describe("the theme plugin, Material colours", () => {
+  type Hooks = {
+    buildStart(this: unknown): void;
+    watchChange(this: unknown, id: string, change: { event: string }): void;
+  };
+  const context = { addWatchFile: () => {} };
+
+  test("an Android build regenerates the colours from the theme before resources compile", () => {
+    const plugin = themePlugin(root, "android", parseOptions({})) as unknown as Hooks;
+    plugin.buildStart.call(context);
+    expect(read("values/nitro_router_material.xml")).toContain("<!-- Seed #2E7D32. -->");
+    expect(read("values/styles.xml")).toContain('parent="Theme.NitroRouter.Material"');
+  });
+
+  test("editing the theme regenerates the colours, and a theme that did not change writes nothing", () => {
+    const plugin = themePlugin(root, "android", parseOptions({})) as unknown as Hooks;
+    plugin.buildStart.call(context);
+    const before = read("values-night/nitro_router_material.xml");
+    plugin.watchChange.call(context, join(root, "src/other.ts"), { event: "update" });
+    expect(read("values-night/nitro_router_material.xml")).toBe(before);
+    writeFileSync(join(root, "src/theme.ts"), theme("#E65100"));
+    plugin.watchChange.call(context, join(root, "src/theme.ts"), { event: "update" });
+    expect(read("values/nitro_router_material.xml")).toContain("<!-- Seed #E65100. -->");
+    expect(doctorMaterial(root)).toEqual([]);
+  });
+
+  test("an iOS build leaves the Android resources alone", () => {
+    const plugin = themePlugin(root, "ios", parseOptions({})) as unknown as Hooks;
+    plugin.buildStart?.call(context);
+    expect(existsSync(res("values/nitro_router_material.xml"))).toBe(false);
   });
 });

@@ -1,10 +1,9 @@
 import { existsSync, readFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import { Hct, MaterialDynamicColors, SchemeContent, type DynamicColor } from "@material/material-color-utilities";
-import type { ConventionOptions } from "../plugin/conventions";
-import { themeFile } from "../plugin/theme";
+import { resolveConventions, type ConventionOptions } from "../plugin/conventions";
 import { materialSchemeSeed } from "../theme/seed";
-import type { Output } from "./splash";
+import { applySplash, type Output } from "./splash";
 
 /** The Material 3 theme the app's own theme inherits, carrying the generated colour roles. */
 export const MATERIAL_THEME = "Theme.NitroRouter.Material";
@@ -148,7 +147,7 @@ export function parseThemeSeeds(source: string): ThemeSeeds | undefined {
 
 /** The app's theme seeds, or undefined without a theme file or a hex Android primary. */
 export function readThemeSeeds(root: string, options?: ConventionOptions): ThemeSeeds | undefined {
-  const file = themeFile(root, options);
+  const file = resolveConventions(root, options).themeEntry();
   return file === undefined ? undefined : parseThemeSeeds(readFileSync(file, "utf8"));
 }
 
@@ -204,6 +203,14 @@ export function planMaterial(root: string, options?: ConventionOptions): { outpu
     }
   }
   return { outputs, notes };
+}
+
+/**
+ * Writes the Material files that differ from the theme, the same idempotent generation setup
+ * runs; returns the paths written.
+ */
+export function generateMaterial(root: string, options?: ConventionOptions): string[] {
+  return applySplash(planMaterial(root, options).outputs);
 }
 
 /** The generated Material files that differ from what setup would write now. */
