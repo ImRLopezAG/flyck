@@ -71,7 +71,12 @@ describe("ListItem", () => {
       />,
     );
     const [title, subtitle] = renderedTexts;
-    expect(title).toMatchObject({ numberOfLines: 1, ellipsizeMode: "tail", fontWeight: "semibold" });
+    expect(title).toMatchObject({
+      numberOfLines: 1,
+      ellipsizeMode: "tail",
+      fontWeight: "semibold",
+      strikethrough: true,
+    });
     expect(subtitle).toMatchObject({ numberOfLines: 2 });
   });
 

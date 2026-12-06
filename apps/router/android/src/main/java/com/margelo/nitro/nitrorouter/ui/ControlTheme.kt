@@ -64,6 +64,9 @@ private fun seededRole(context: Context, attribute: Int): Int? {
     com.google.android.material.R.attr.colorOnSurfaceVariant -> colors.onSurfaceVariant()
     com.google.android.material.R.attr.colorOutline -> colors.outline()
     com.google.android.material.R.attr.colorOutlineVariant -> colors.outlineVariant()
+    com.google.android.material.R.attr.colorSurfaceInverse -> colors.inverseSurface()
+    com.google.android.material.R.attr.colorOnSurfaceInverse -> colors.inverseOnSurface()
+    com.google.android.material.R.attr.colorPrimaryInverse -> colors.inversePrimary()
     else -> return null
   }
   val dark = (context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES

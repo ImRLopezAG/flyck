@@ -49,6 +49,7 @@ internal fun showActionMenu(
   x: Float? = null,
   y: Float? = null,
   open: () -> Unit,
+  dismissed: () -> Unit = {},
   select: (Int) -> Unit,
 ) {
   if (actions.isEmpty()) return
@@ -78,12 +79,17 @@ internal fun showActionMenu(
   } else null
   val popup = ListPopupWindow(context)
   popup.anchorView = point ?: anchor
-  popup.setOnDismissListener { point?.let { decor?.removeView(it) } }
+  popup.setOnDismissListener {
+    point?.let { decor?.removeView(it) }
+    dismissed()
+  }
   popup.isModal = true
+  // Material's 8dp above and below the items, inside the 4dp-cornered surface.
   popup.setBackgroundDrawable(
     GradientDrawable().apply {
       setColor(surface)
       cornerRadius = anchor.dp(4f).toFloat()
+      if (Build.VERSION.SDK_INT >= 29) setPadding(0, anchor.dp(8f), 0, anchor.dp(8f))
     },
   )
   popup.width = contentWidth.coerceIn(anchor.dp(112f), anchor.dp(280f))
@@ -131,11 +137,7 @@ internal fun showActionMenu(
   // The point view is laid out on the next pass; the menu opens once it has its place.
   val show = {
     popup.show()
-    popup.listView?.let { list ->
-      list.setPadding(0, anchor.dp(8f), 0, anchor.dp(8f))
-      list.clipToPadding = false
-      list.divider = null
-    }
+    popup.listView?.divider = null
   }
   if (point != null) point.post { show() } else show()
 }
@@ -144,7 +146,7 @@ internal fun showActionMenu(
  * The view TalkBack lands on for a row: the first pressable view under `group`, or `group` itself.
  * Menu and swipe actions are added to it as custom accessibility actions.
  */
-private fun accessibilityTarget(group: ViewGroup): View {
+internal fun accessibilityTarget(group: ViewGroup): View {
   val queue = ArrayDeque<View>()
   for (index in 0 until group.childCount) queue.add(group.getChildAt(index))
   while (queue.isNotEmpty()) {
@@ -250,7 +252,12 @@ private constructor(override val nativeState: ViewState, private val group: Long
     group.onLongPress = { x, y ->
       if (menu.isEmpty()) false
       else {
-        showActionMenu(group, menu, x, y, { onMenuOpen?.callSync() }) { onMenuSelect?.callSync(it.toDouble()) }
+        // The row stays pressed while its menu is open, so it is clear which row the menu is for.
+        val row = accessibilityTarget(group)
+        row.isPressed = true
+        showActionMenu(group, menu, x, y, { onMenuOpen?.callSync() }, { row.isPressed = false }) {
+          onMenuSelect?.callSync(it.toDouble())
+        }
         true
       }
     }
@@ -545,8 +552,9 @@ private constructor(override val nativeState: ViewState, private val group: Swip
     val (background, foreground) = when {
       // Black or white over a custom colour, whichever reads better, so a yellow flag stays legible.
       custom != null -> custom to (if (androidx.core.graphics.ColorUtils.calculateLuminance(custom) > 0.5) android.graphics.Color.BLACK else android.graphics.Color.WHITE)
-      destructive -> color(com.google.android.material.R.attr.colorErrorContainer) to
-        color(com.google.android.material.R.attr.colorOnErrorContainer)
+      // Gmail's delete: the error colour with its on-colour glyph, in both schemes.
+      destructive -> color(androidx.appcompat.R.attr.colorError) to
+        color(com.google.android.material.R.attr.colorOnError)
       else -> color(com.google.android.material.R.attr.colorSecondaryContainer) to
         color(com.google.android.material.R.attr.colorOnSecondaryContainer)
     }
@@ -680,7 +688,8 @@ internal class RefreshGroup(context: Context) : NitroViewGroup(context) {
     spinner.setColorSchemeColors(tint ?: themeColor(context, androidx.appcompat.R.attr.colorPrimary))
     val radius = diameter / 2
     val cx = width / 2f
-    val cy = pull - radius + dp(8f)
+    // Below the scroll view's own top inset, such as the space under a top app bar.
+    val cy = (scrollChild()?.paddingTop ?: 0) + pull - radius + dp(8f)
     canvas.drawCircle(cx, cy, radius, circle)
     val inset = dp(10f)
     spinner.setBounds((cx - radius + inset).toInt(), (cy - radius + inset).toInt(), (cx + radius - inset).toInt(), (cy + radius - inset).toInt())

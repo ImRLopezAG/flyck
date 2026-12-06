@@ -1,9 +1,9 @@
 import { Platform } from "nitro-ui-core";
-import { processColor, renderRoot, ViewController } from "nitro-ui-renderer";
+import { processColor, renderRoot, ViewController, type ColorValue } from "nitro-ui-renderer";
 import { loadHybrid } from "../../native/hybrid";
 import type { ToastOverlay } from "../../specs/ToastOverlay.nitro";
 import { setToastPresenter, toastQueue } from "./index";
-import { usesSnackbar, type ResolvedToast, type ToastPosition } from "./resolve";
+import { BUILT_IN_TOAST, usesSnackbar, type ResolvedToast, type ToastPosition } from "./resolve";
 import { ToastStack } from "./ToastHost";
 
 const POSITIONS: readonly ToastPosition[] = ["top", "center", "bottom"];
@@ -55,6 +55,9 @@ export function mountToastOverlay(options: { reduceMotion: () => boolean }): boo
   };
   toastQueue.subscribe(sync);
 
+  const appColor = (key: "backgroundColor" | "textColor" | "actionColor", value: ColorValue | undefined) =>
+    value === undefined || value === BUILT_IN_TOAST.style[key] ? {} : { [key]: color(value) };
+
   setToastPresenter({
     snackbar(toast, onDismissed) {
       if (!usesSnackbar(toast, Platform.OS)) return undefined;
@@ -63,9 +66,11 @@ export function mountToastOverlay(options: { reduceMotion: () => boolean }): boo
           text: toast.title ?? "",
           ...(toast.action === undefined ? {} : { actionLabel: toast.action.label }),
           durationMs: toast.duration === "infinite" ? -1 : toast.duration,
-          backgroundColor: color(toast.style.backgroundColor),
-          textColor: color(toast.style.textColor),
-          actionColor: color(toast.style.actionColor),
+          // The built-in colours stand for Material's own: the seeded inverse surface, its text and
+          // the inverse primary for the action, which flip in dark. Only an app's colour is sent.
+          ...appColor("backgroundColor", toast.style.backgroundColor),
+          ...appColor("textColor", toast.style.textColor),
+          ...appColor("actionColor", toast.style.actionColor),
         },
         () => toast.action?.onPress(),
         onDismissed,

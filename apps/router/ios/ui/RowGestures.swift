@@ -191,9 +191,13 @@ final class HybridControlSwipeActions: HybridControlSwipeActionsSpec {
       configuration.preferredSymbolConfigurationForImage = UIImage.SymbolConfiguration(textStyle: .body, scale: .large)
       if configuration.image == nil { configuration.title = action.title }
       configuration.cornerStyle = .capsule
-      configuration.baseForegroundColor = .white
-      configuration.baseBackgroundColor = themeTint(action.color)
+      let background = themeTint(action.color)
         ?? (action.destructive == true ? .systemRed : themeTint(tintColor) ?? .systemBlue)
+      configuration.baseBackgroundColor = background
+      // White or black over the action's colour, whichever reads better, so a yellow flag stays legible.
+      var white: CGFloat = 0
+      background.resolvedColor(with: view.traitCollection).getWhite(&white, alpha: nil)
+      configuration.baseForegroundColor = white > 0.7 ? .black : .white
       let button = UIButton(configuration: configuration, primaryAction: UIAction { [weak self] _ in
         self?.run(edge, index)
       })
@@ -236,7 +240,7 @@ final class HybridControlSwipeActions: HybridControlSwipeActionsSpec {
       // The row tracks the finger; only the first button stretching on arming animates.
       view.offset = next > 0 ? shown : -shown
       if arm != view.armed {
-        if arm { haptics.impactOccurred() }
+        haptics.impactOccurred(intensity: arm ? 1 : 0.5)
         UIView.animate(withDuration: 0.2) { [view] in
           view.armed = arm
           view.offset = next > 0 ? shown : -shown
@@ -246,6 +250,13 @@ final class HybridControlSwipeActions: HybridControlSwipeActionsSpec {
     default:
       let velocity = recognizer.velocity(in: view).x
       guard let (edge, stack) = side(for: view.offset) else { return settle(to: 0) }
+      let actions = edge == "leading" ? leading : trailing
+      if view.armed && actions.first?.destructive != true {
+        // An action that keeps the row runs at release and the row springs closed, as Mail's do.
+        commit(edge)
+        settle(to: 0, velocity: velocity)
+        return
+      }
       if view.armed {
         let target = view.offset > 0 ? view.bounds.width : -view.bounds.width
         UIView.animate(withDuration: 0.2, animations: { [view] in view.offset = target }) { [weak self] _ in
@@ -261,12 +272,38 @@ final class HybridControlSwipeActions: HybridControlSwipeActionsSpec {
       let open = abs(velocity) > 300 ? (velocity > 0) == (view.offset > 0) : abs(view.offset) > reveal / 2
       let target = open ? (view.offset > 0 ? reveal : -reveal) : 0
       settle(to: target, velocity: velocity)
-      if open { Self.openRow = self }
+      if open {
+        Self.openRow = self
+        closeOnOutsideTouch()
+      }
     }
   }
 
   private func commit(_ edge: String) {
     report { try onAction?.callSync(edge, 0) }
+  }
+
+  private var outsideTap: UITapGestureRecognizer?
+
+  /// While the row is open, a touch anywhere else in its list closes it and goes no further, as in
+  /// a table view.
+  private func closeOnOutsideTouch() {
+    guard outsideTap == nil else { return }
+    var ancestor = view.superview
+    while let next = ancestor, !(next is UIScrollView) { ancestor = next.superview }
+    guard let scroll = ancestor as? UIScrollView else { return }
+    let tap = UITapGestureRecognizer(target: pan, action: #selector(SwipeGestureDelegate.tappedOutside(_:)))
+    tap.cancelsTouchesInView = true
+    // The other row gets no touch-down, so it does not flash its highlight before the tap closes this one.
+    tap.delaysTouchesBegan = true
+    tap.delegate = pan
+    scroll.addGestureRecognizer(tap)
+    outsideTap = tap
+  }
+
+  fileprivate func removeOutsideTap() {
+    if let tap = outsideTap { tap.view?.removeGestureRecognizer(tap) }
+    outsideTap = nil
   }
 
   /// Closes the row when the list it is in starts scrolling.
@@ -283,7 +320,10 @@ final class HybridControlSwipeActions: HybridControlSwipeActionsSpec {
 
   fileprivate func settle(to target: CGFloat, velocity: CGFloat = 0) {
     view.armed = false
-    if target == 0, Self.openRow === self { Self.openRow = nil }
+    if target == 0 {
+      if Self.openRow === self { Self.openRow = nil }
+      removeOutsideTap()
+    }
     let distance = target - view.offset
     let springVelocity = distance == 0 ? 0 : velocity / distance
     UIView.animate(
@@ -305,6 +345,8 @@ private final class SwipeGestureDelegate: NSObject, UIGestureRecognizerDelegate 
   /// A tap on the slid row closes it instead of reaching the row's content.
   @objc func tapped(_ recognizer: UITapGestureRecognizer) { owner?.settle(to: 0) }
 
+  @objc func tappedOutside(_ recognizer: UITapGestureRecognizer) { owner?.settle(to: 0) }
+
   /// The navigation controller's back gestures win over the row's.
   func gestureRecognizer(
     _ recognizer: UIGestureRecognizer, shouldBeRequiredToFailBy other: UIGestureRecognizer
@@ -313,11 +355,20 @@ private final class SwipeGestureDelegate: NSObject, UIGestureRecognizerDelegate 
   func gestureRecognizer(
     _ recognizer: UIGestureRecognizer, shouldRequireFailureOf other: UIGestureRecognizer
   ) -> Bool {
-    other is UIScreenEdgePanGestureRecognizer
+    if other is UIScreenEdgePanGestureRecognizer { return true }
+    // iOS 26's full-width back swipe goes first only for a drag toward the side with no actions,
+    // which this row's pan never begins for, so it needs no failure requirement.
+    return false
   }
+
 
   func gestureRecognizerShouldBegin(_ recognizer: UIGestureRecognizer) -> Bool {
     guard let owner else { return false }
+    // The list-wide tap only takes touches outside the open row's buttons.
+    if let tap = recognizer as? UITapGestureRecognizer, tap.view !== owner.view {
+      let point = tap.location(in: owner.view)
+      return !(owner.view.bounds.contains(point) && (owner.view.leadingView.frame.contains(point) || owner.view.trailingView.frame.contains(point)))
+    }
     if let pan = recognizer as? UIPanGestureRecognizer {
       // Only horizontal drags; vertical ones keep scrolling the list.
       let velocity = pan.velocity(in: pan.view)

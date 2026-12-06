@@ -283,6 +283,7 @@ export function ListItem(props: ListItemProps): ReactNode {
       fontSize={scaled(metrics().title)}
       fontWeight={titleWeight ?? "regular"}
       color={dimmed === true ? colors.secondary : colors.text}
+      strikethrough={strikethrough === true}
       {...(titleLines === undefined ? {} : { numberOfLines: titleLines, ellipsizeMode: "tail" as const })}
     >
       {title}
@@ -320,18 +321,7 @@ export function ListItem(props: ListItemProps): ReactNode {
         </View>
       ) : (
         <View layout={{ flexDirection: "column", flexGrow: 1, flexShrink: 1, gap: 2 }}>
-          {strikethrough === true ? (
-            // The line spans the title's text, as a struck-through task's does.
-            <View layout={{ alignSelf: "flex-start", maxWidth: "100%" }}>
-              {titleText}
-              <View
-                layout={{ position: "absolute", left: 0, right: 0, top: "50%", height: 1 }}
-                style={{ background: dimmed === true ? colors.secondary : colors.text }}
-              />
-            </View>
-          ) : (
-            titleText
-          )}
+          {titleText}
           {subtitle === undefined ? null : (
             <Text
               fontSize={scaled(metrics().subtitle)}
