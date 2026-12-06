@@ -657,10 +657,10 @@ index 2fbac64f86ce04854dbc1f7203e038baff2c7105..51a3da2be53a2de6719f773fe418a085
  );
  
 diff --git a/src/components/Text.tsx b/src/components/Text.tsx
-index 804ed48e348a8f1a6ecf36c00bce35de7413a949..fb69deae42110715279c2ab183490ada12848c7b 100644
+index 804ed48e348a8f1a6ecf36c00bce35de7413a949..8786f7c31701628fa6105c5b3d8db96c9214e5d4 100644
 --- a/src/components/Text.tsx
 +++ b/src/components/Text.tsx
-@@ -9,18 +9,64 @@ import { processColor, type ColorValue } from "../ColorValue";
+@@ -9,18 +9,71 @@ import { processColor, type ColorValue } from "../ColorValue";
  export type TextProps = Omit<SharedViewProps, "children"> &
    Partial<Pick<Label,
      "text" | "fontSize" | "fontWeight" |
@@ -686,7 +686,11 @@ index 804ed48e348a8f1a6ecf36c00bce35de7413a949..fb69deae42110715279c2ab183490ada
 + */
 +export function setDefaultTextColor(color: ColorValue | undefined): void {
 +  defaultTextColor = color === undefined ? 0x000000ff : processColor(color);
-+  for (const label of defaultColored) label.color = defaultTextColor;
++  // Outside a React commit nothing else applies the change, so each label redraws here.
++  for (const label of defaultColored) {
++    label.color = defaultTextColor;
++    label.afterUpdate();
++  }
 +}
 +
 +/** The font size of a `Text` without its own; 17 until an app scales it with the system text size. */
@@ -701,7 +705,10 @@ index 804ed48e348a8f1a6ecf36c00bce35de7413a949..fb69deae42110715279c2ab183490ada
 + */
 +export function setDefaultFontSize(size: number): void {
 +  defaultFontSize = size;
-+  for (const label of defaultSized) label.fontSize = size;
++  for (const label of defaultSized) {
++    label.fontSize = size;
++    label.afterUpdate();
++  }
 +}
 +
 +/** Forgets a deleted label, so the defaults no longer hold on to it. */
@@ -728,7 +735,7 @@ index 804ed48e348a8f1a6ecf36c00bce35de7413a949..fb69deae42110715279c2ab183490ada
    {
      ...viewPropsSetters,
      text: (view, newText) => {
-@@ -33,14 +79,31 @@ export const Text = registerView(
+@@ -33,14 +86,31 @@ export const Text = registerView(
        }
        view.text = text;
      },
