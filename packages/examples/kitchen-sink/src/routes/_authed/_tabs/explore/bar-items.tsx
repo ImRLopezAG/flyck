@@ -1,7 +1,7 @@
 import { createFileRoute } from "nitro-router";
-import { Text } from "../../../../components/Text";
 import { useState } from "react";
 import { Screen } from "../../../../components/Screen";
+import { Text } from "nitro-ui-renderer";
 
 // Native bar buttons: a plain action, one that navigates, and one that opens a menu.
 export const Route = createFileRoute("/_authed/_tabs/explore/bar-items")({

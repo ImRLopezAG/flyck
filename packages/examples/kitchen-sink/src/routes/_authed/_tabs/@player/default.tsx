@@ -1,7 +1,7 @@
 import { useNavigate } from "nitro-router";
 import { Button } from "nitro-router/ui";
-import { Text } from "../../../../components/Text";
 import { PlayerBar } from "../../../../PlayerBar";
+import { Text } from "nitro-ui-renderer";
 
 // The player slot before anything has played, as on a cold start.
 export default function PlayerIdle() {

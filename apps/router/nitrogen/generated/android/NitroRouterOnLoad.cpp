@@ -36,6 +36,7 @@
 #include <NitroRouter/private/JHybridControlDatePickerSpec.hpp>
 #include <NitroRouter/private/JHybridControlProgressSpec.hpp>
 #include <NitroRouter/private/JHybridControlTextFieldSpec.hpp>
+#include <NitroRouter/private/JHybridControlRowSpec.hpp>
 #include <NitroRouter/private/JHybridControlSearchBarSpec.hpp>
 #include <NitroRouter/private/JHybridControlBottomSheetSpec.hpp>
 #include <NitroRouter/private/JHybridControlDialogsSpec.hpp>
@@ -101,6 +102,7 @@ namespace margelo::nitro::nitrorouter {
     margelo::nitro::nitrorouter::JHybridControlDatePickerSpec::CxxPart::registerNatives();
     margelo::nitro::nitrorouter::JHybridControlProgressSpec::CxxPart::registerNatives();
     margelo::nitro::nitrorouter::JHybridControlTextFieldSpec::CxxPart::registerNatives();
+    margelo::nitro::nitrorouter::JHybridControlRowSpec::CxxPart::registerNatives();
     margelo::nitro::nitrorouter::JHybridControlSearchBarSpec::CxxPart::registerNatives();
     margelo::nitro::nitrorouter::JHybridControlBottomSheetSpec::CxxPart::registerNatives();
     margelo::nitro::nitrorouter::JHybridControlDialogsSpec::CxxPart::registerNatives();
@@ -158,6 +160,7 @@ namespace margelo::nitro::nitrorouter {
     HybridClassRegistry::registerHybridClass("nitrorouter.ControlDatePicker", JHybridControlDatePickerSpec::Class::get());
     HybridClassRegistry::registerHybridClass("nitrorouter.ControlProgress", JHybridControlProgressSpec::Class::get());
     HybridClassRegistry::registerHybridClass("nitrorouter.ControlTextField", JHybridControlTextFieldSpec::Class::get());
+    HybridClassRegistry::registerHybridClass("nitrorouter.ControlRow", JHybridControlRowSpec::Class::get());
     HybridClassRegistry::registerHybridClass("nitrorouter.ControlSearchBar", JHybridControlSearchBarSpec::Class::get());
     HybridClassRegistry::registerHybridClass("nitrorouter.ControlBottomSheet", JHybridControlBottomSheetSpec::Class::get());
     HybridClassRegistry::registerHybridClass("nitrorouter.ControlDialogs", JHybridControlDialogsSpec::Class::get());

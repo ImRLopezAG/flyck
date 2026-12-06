@@ -16,6 +16,7 @@ import type {
   ControlBottomSheet,
   ControlIcon,
   ControlPager,
+  ControlRow,
 } from "../../specs/Controls.nitro";
 
 /** Props of the native button behind `Button`, `IconButton` and `Menu`. */
@@ -107,6 +108,22 @@ export interface NativeTextFieldProps extends SharedViewProps {
   onChangeText: (text: string) => void;
   onSubmit: (text: string) => void;
   returnKeyType: string;
+  autoComplete: string;
+  autoCapitalize: string;
+  autoCorrect: string;
+  clearButton: boolean;
+  multiline: boolean;
+  maxLines: number;
+  label: string;
+  error: string;
+  helper: string;
+  borderless: boolean;
+}
+
+/** Props of the native row behind `ListItem`. */
+export interface NativeRowProps extends SharedViewProps {
+  pressable: boolean;
+  onPress: () => void;
 }
 
 export interface NativeSearchBarProps extends SharedViewProps {
@@ -150,6 +167,7 @@ declare module "nitro-ui-renderer" {
     NitroRouterBottomSheet: { view: ControlBottomSheet; props: NativeBottomSheetProps };
     NitroRouterIcon: { view: ControlIcon; props: NativeIconProps };
     NitroRouterPager: { view: ControlPager; props: NativePagerProps };
+    NitroRouterRow: { view: ControlRow; props: NativeRowProps };
   }
 }
 
@@ -262,6 +280,16 @@ export const NativeTextField = registerView(
       "onChangeText",
       "onSubmit",
       "returnKeyType",
+      "autoComplete",
+      "autoCapitalize",
+      "autoCorrect",
+      "clearButton",
+      "multiline",
+      "maxLines",
+      "label",
+      "error",
+      "helper",
+      "borderless",
     ]),
   } as never,
 );
@@ -289,4 +317,9 @@ export const NativeIcon = registerView("NitroRouterIcon", () => create<ControlIc
 export const NativePager = registerView("NitroRouterPager", () => create<ControlPager>("ControlPager"), {
   ...viewPropsSetters,
   ...setters<NativePagerProps>(["index", "onIndexChange"]),
+} as never);
+
+export const NativeRow = registerView("NitroRouterRow", () => create<ControlRow>("ControlRow"), {
+  ...viewPropsSetters,
+  ...setters<NativeRowProps>(["pressable", "onPress"]),
 } as never);

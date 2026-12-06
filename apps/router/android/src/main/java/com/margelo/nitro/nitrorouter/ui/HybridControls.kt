@@ -22,7 +22,7 @@ import com.margelo.nitro.renderer.ViewOperations
 import com.margelo.nitro.renderer.ViewState
 
 private val material: Context
-  get() = ContextThemeWrapper(AndroidHost.context, com.google.android.material.R.style.Theme_Material3_DayNight)
+  get() = controlContext()
 
 /** The context whose configuration says which colour scheme `view` shows now. */
 private fun schemeContext(view: View): Context = if (view.isAttachedToWindow) view.rootView.context else AndroidHost.context
@@ -35,8 +35,7 @@ private fun nightOf(view: View): Int =
  * Material's theme for the colour scheme `view` shows now. A view's own context keeps the theme it was
  * built with, so after a light/dark switch it would still resolve the old scheme's colours.
  */
-internal fun currentMaterial(view: View): Context =
-  ContextThemeWrapper(schemeContext(view), com.google.android.material.R.style.Theme_Material3_DayNight)
+internal fun currentMaterial(view: View): Context = controlContext(view)
 
 /**
  * Calls `restyle` when `view` attaches to a window with another colour scheme. A light/dark switch
@@ -66,10 +65,13 @@ internal fun drawableId(context: Context, name: String): Int {
 /** Shows a control's entries in a PopupMenu anchored to `anchor`; picking one reports its index. */
 private fun showMenu(anchor: View, actions: Array<ControlMenuAction>, open: () -> Unit, select: (Int) -> Unit) {
   if (actions.isEmpty()) return
-  val popup = PopupMenu(material, anchor)
+  val popup = PopupMenu(currentMaterial(anchor), anchor)
   actions.forEachIndexed { index, action ->
     val title = SpannableString(action.title)
-    if (action.destructive == true) title.setSpan(ForegroundColorSpan(Color.RED), 0, title.length, 0)
+    if (action.destructive == true) {
+      val error = themeColor(currentMaterial(anchor), androidx.appcompat.R.attr.colorError, Color.RED)
+      title.setSpan(ForegroundColorSpan(error), 0, title.length, 0)
+    }
     val item = popup.menu.add(0, index, index, title)
     item.isEnabled = action.disabled != true
     action.icon?.let { name -> drawableId(anchor.context, name).takeIf { it != 0 }?.let(item::setIcon) }
@@ -154,7 +156,9 @@ private constructor(private val hosted: HostedContent, private val button: Mater
       "large" -> 16f
       else -> 14f
     }
-    applyVariant(button, variant, role, themeTint(tintColor))
+    // The default is tonal, matching iOS's tinted default; a cancel button is a text button.
+    val style = variant.ifEmpty { if (role == "cancel") "text" else "tonal" }
+    applyVariant(button, style, role, themeTint(tintColor))
     hosted.invalidate()
   }
 
@@ -168,41 +172,49 @@ private constructor(private val hosted: HostedContent, private val button: Mater
 /** The theme's tint from its 0xRRGGBBAA number as ARGB, or null for Material's own primary. */
 internal fun themeTint(rgba: Double): Int? = if (rgba < 0) null else ViewState.colorToArgb(rgba)
 
-/** Material's look for each variant, set on the one button so its listeners survive the change. */
+/** `color` at `alpha` (0 to 1). */
+private fun withAlpha(color: Int, alpha: Float): Int = (color and 0x00FFFFFF) or ((alpha * 255).toInt() shl 24)
+
+/**
+ * Material 3's colours for each variant, as state lists, so a disabled button shows the 12%
+ * container and 38% label and each style ripples in its own colour. A destructive button takes
+ * the error roles. Set on the one button so its listeners survive the change.
+ */
 private fun applyVariant(button: MaterialButton, variant: String, role: String, tint: Int?) {
-  val typed = android.util.TypedValue()
-  val theme = currentMaterial(button).theme
-  fun color(id: Int) = if (theme.resolveAttribute(id, typed, true)) typed.data else Color.BLACK
-  val primary = tint ?: color(androidx.appcompat.R.attr.colorPrimary)
-  val onPrimary = color(com.google.android.material.R.attr.colorOnPrimary)
-  val accent = if (role == "destructive") color(androidx.appcompat.R.attr.colorError) else primary
-  when (variant) {
-    "text", "bar" -> {
-      button.backgroundTintList = ColorStateList.valueOf(Color.TRANSPARENT)
-      button.setTextColor(accent)
-      button.iconTint = ColorStateList.valueOf(accent)
-      button.strokeWidth = 0
+  val context = currentMaterial(button)
+  fun color(id: Int) = themeColor(context, id)
+  val palette = ControlTheme.seed != null || ControlTheme.dynamic
+  val destructive = role == "destructive"
+  val primary = if (palette || tint == null) color(androidx.appcompat.R.attr.colorPrimary) else tint
+  val accent = if (destructive) color(androidx.appcompat.R.attr.colorError) else primary
+  val onAccent = color(if (destructive) com.google.android.material.R.attr.colorOnError else com.google.android.material.R.attr.colorOnPrimary)
+  val onSurface = color(com.google.android.material.R.attr.colorOnSurface)
+  val disabled = intArrayOf(-android.R.attr.state_enabled)
+  val enabled = intArrayOf()
+  fun states(off: Int, on: Int) = ColorStateList(arrayOf(disabled, enabled), intArrayOf(off, on))
+  val disabledLabel = withAlpha(onSurface, 0.38f)
+  val disabledContainer = withAlpha(onSurface, 0.12f)
+  val (background, label) = when (variant) {
+    "text", "bar", "outlined" -> Color.TRANSPARENT to accent
+    "tonal" -> if (destructive) {
+      color(com.google.android.material.R.attr.colorErrorContainer) to color(com.google.android.material.R.attr.colorOnErrorContainer)
+    } else {
+      color(com.google.android.material.R.attr.colorSecondaryContainer) to color(com.google.android.material.R.attr.colorOnSecondaryContainer)
     }
-    "outlined" -> {
-      button.backgroundTintList = ColorStateList.valueOf(Color.TRANSPARENT)
-      button.setTextColor(accent)
-      button.iconTint = ColorStateList.valueOf(accent)
-      button.strokeWidth = button.resources.displayMetrics.density.toInt()
-      button.strokeColor = ColorStateList.valueOf(color(com.google.android.material.R.attr.colorOutline))
-    }
-    "tonal" -> {
-      button.backgroundTintList = ColorStateList.valueOf(color(com.google.android.material.R.attr.colorSecondaryContainer))
-      button.setTextColor(color(com.google.android.material.R.attr.colorOnSecondaryContainer))
-      button.iconTint = ColorStateList.valueOf(color(com.google.android.material.R.attr.colorOnSecondaryContainer))
-      button.strokeWidth = 0
-    }
-    else -> {
-      button.backgroundTintList = ColorStateList.valueOf(accent)
-      button.setTextColor(onPrimary)
-      button.iconTint = ColorStateList.valueOf(onPrimary)
-      button.strokeWidth = 0
-    }
+    else -> accent to onAccent
   }
+  val transparent = background == Color.TRANSPARENT
+  button.backgroundTintList = states(if (transparent) Color.TRANSPARENT else disabledContainer, background)
+  button.setTextColor(states(disabledLabel, label))
+  button.iconTint = states(disabledLabel, label)
+  button.rippleColor = ColorStateList.valueOf(withAlpha(label, 0.16f))
+  if (variant == "outlined") {
+    button.strokeWidth = button.resources.displayMetrics.density.toInt().coerceAtLeast(1)
+    button.strokeColor = states(disabledContainer, color(com.google.android.material.R.attr.colorOutline))
+  } else {
+    button.strokeWidth = 0
+  }
+  button.elevation = 0f
 }
 
 /** Reports touch-down without consuming it, so the click and any scrolling parent still get the touch. */
@@ -293,27 +305,53 @@ private constructor(private val hosted: HostedContent, private val group: Materi
         // Generated ids: a fixed small id can equal a fragment container's id and capture its screen.
         button.id = View.generateViewId()
         button.text = title
-        group.addView(button)
+        // Equal segments that share the row's width.
+        group.addView(button, android.widget.LinearLayout.LayoutParams(0, android.view.ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
       }
       hosted.invalidate()
     }
     val index = selectedIndex.toInt()
     if (index in segments.indices && index < group.childCount) group.check(group.getChildAt(index).id) else group.clearChecked()
     for (child in 0 until group.childCount) group.getChildAt(child).isEnabled = !disabled
-    themeTint(tintColor)?.let { tint ->
-      // Checked segments fill with the tint; the others keep Material's outlined look.
-      val checked = intArrayOf(android.R.attr.state_checked)
-      for (child in 0 until group.childCount) {
-        val button = group.getChildAt(child) as MaterialButton
-        button.backgroundTintList = ColorStateList(arrayOf(checked, intArrayOf()), intArrayOf(tint, Color.TRANSPARENT))
-        button.setTextColor(ColorStateList(arrayOf(checked, intArrayOf()), intArrayOf(Color.WHITE, tint)))
-      }
-    }
+    // Material's own checked colours, secondaryContainer and its label, come from the palette.
     applying = false
   }
 
   companion object : HybridControlSegmentedSpec.Companion {
     override fun constructor(): HybridControlSegmented =
       HybridControlSegmented(HostedContent(), MaterialButtonToggleGroup(material))
+  }
+}
+
+/** Hosts its children as a list row, with a bounded ripple and a press while pressable. */
+class HybridControlRow
+private constructor(override val nativeState: ViewState) :
+  HybridControlRowSpec(), NativeView, ViewOperations by nativeState {
+  override var onPress: com.margelo.nitro.core.Callback<() -> Unit>? = null
+  override var pressable: Boolean = false
+    set(value) {
+      field = value
+      val view = nativeState.view
+      view.isClickable = value
+      view.isFocusable = value
+      view.foreground = if (value) ripple(view) else null
+    }
+
+  init {
+    nativeState.bind(this)
+    nativeState.view.setOnClickListener { if (pressable) onPress?.callSync() }
+    onSchemeChange(nativeState.view) { pressable = pressable }
+  }
+
+  /** The theme's bounded item ripple, as system list rows use. */
+  private fun ripple(view: View): android.graphics.drawable.Drawable? {
+    val typed = android.util.TypedValue()
+    val context = currentMaterial(view)
+    if (!context.theme.resolveAttribute(android.R.attr.selectableItemBackground, typed, true)) return null
+    return context.getDrawable(typed.resourceId)
+  }
+
+  companion object : HybridControlRowSpec.Companion {
+    override fun constructor(): HybridControlRow = HybridControlRow(ViewState(NitroViewGroup(AndroidHost.context)))
   }
 }

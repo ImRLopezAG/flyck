@@ -15,6 +15,8 @@ export * from "#nitro/ControlBottomSheet";
 export * from "#nitro/ControlDialogs";
 export * from "#nitro/ControlIcon";
 export * from "#nitro/ControlPager";
+export * from "#nitro/ControlRow";
+export * from "#nitro/ControlRow";
 
 /** One entry of a native menu. */
 export interface ControlMenuAction {
@@ -41,7 +43,7 @@ export declare class ControlButton extends View {
   role: string;
   /** `small`, `medium` or `large`. */
   size: string;
-  /** The platform's button style: `plain`, `bordered`, `prominent`, `glass` on iOS; `filled`, `tonal`, `outlined`, `text` on Android. */
+  /** The platform's button style: `plain`, `bordered`, `tinted`, `prominent`, `glass` on iOS; `filled`, `tonal`, `outlined`, `text` on Android. */
   variant: string;
   disabled: boolean;
   loading: boolean;
@@ -178,8 +180,44 @@ export declare class ControlTextField extends View {
    * key keeps the keyboard up, so JavaScript can move focus to the next field.
    */
   returnKeyType: string;
+  /**
+   * What the field holds, for autofill and the keyboard's suggestions: `username`, `email`,
+   * `password`, `newPassword`, `oneTimeCode`, `name`, `tel`, or `off`; empty for none.
+   */
+  autoComplete: string;
+  /** `none`, `sentences`, `words` or `characters`; empty for the platform's default. */
+  autoCapitalize: string;
+  /** `on` or `off`; empty for the platform's default. */
+  autoCorrect: string;
+  /** Shows a button that clears the text while editing. */
+  clearButton: boolean;
+  /** Wraps the text and grows a line at a time, up to `maxLines`, then scrolls. */
+  multiline: boolean;
+  /** The most lines a multiline field grows to; 0 for no limit. */
+  maxLines: number;
+  /** The field's label: Android's floating label, a leading title in a list row on iOS. */
+  label: string;
+  /** An error shown under the field, in the error colour; empty for none. */
+  error: string;
+  /** Supporting text shown under the field when there is no error; empty for none. */
+  helper: string;
+  /** Drops the field's own background, as a field inside a list row does. */
+  borderless: boolean;
   /** Starts editing and shows the keyboard; returns whether the field took focus. */
   focus(): boolean;
+}
+
+/**
+ * A pressable row that hosts its children: highlights while held on iOS, and shows a bounded
+ * ripple on Android, as system list rows do.
+ */
+@iOS({ language: "swift", implementation: { className: "HybridControlRow" } })
+@Android({ language: "kotlin", implementation: { className: "HybridControlRow" } })
+export declare class ControlRow extends View {
+  public constructor();
+  /** Whether the row responds to touch. */
+  pressable: boolean;
+  onPress?: () => void;
 }
 
 /** A search field: a UISearchBar, or a Material search field, full-width or docked. */

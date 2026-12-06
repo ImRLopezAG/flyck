@@ -80,6 +80,8 @@ namespace NitroRouter { class HybridControlDatePickerSpec_cxx; }
 namespace NitroRouter { class HybridControlProgressSpec_cxx; }
 // Forward declaration of `HybridControlTextFieldSpec_cxx` to properly resolve imports.
 namespace NitroRouter { class HybridControlTextFieldSpec_cxx; }
+// Forward declaration of `HybridControlRowSpec_cxx` to properly resolve imports.
+namespace NitroRouter { class HybridControlRowSpec_cxx; }
 // Forward declaration of `HybridControlSearchBarSpec_cxx` to properly resolve imports.
 namespace NitroRouter { class HybridControlSearchBarSpec_cxx; }
 // Forward declaration of `HybridControlBottomSheetSpec_cxx` to properly resolve imports.
@@ -246,6 +248,8 @@ namespace margelo::nitro::nitrorouter { class HybridControlDatePickerSpecSwift; 
 namespace margelo::nitro::nitrorouter { class HybridControlProgressSpecSwift; }
 // Forward declaration of `HybridControlTextFieldSpecSwift` to properly resolve imports.
 namespace margelo::nitro::nitrorouter { class HybridControlTextFieldSpecSwift; }
+// Forward declaration of `HybridControlRowSpecSwift` to properly resolve imports.
+namespace margelo::nitro::nitrorouter { class HybridControlRowSpecSwift; }
 // Forward declaration of `HybridControlSearchBarSpecSwift` to properly resolve imports.
 namespace margelo::nitro::nitrorouter { class HybridControlSearchBarSpecSwift; }
 // Forward declaration of `HybridControlBottomSheetSpecSwift` to properly resolve imports.
@@ -476,6 +480,14 @@ namespace margelo::nitro::nitrorouter::swift_bridge {
   std__shared_ptr_margelo__nitro__nitrorouter__HybridControlTextFieldSpec_ create_std__shared_ptr_margelo__nitro__nitrorouter__HybridControlTextFieldSpec_(void* NON_NULL pointer);
   void* NON_NULL get_std__shared_ptr_margelo__nitro__nitrorouter__HybridControlTextFieldSpec_(const std::shared_ptr<HybridObject>& value);
   std::shared_ptr<margelo::nitro::renderer::HybridViewSpecSwift> upcast_ControlTextField_to_View(const std__shared_ptr_margelo__nitro__nitrorouter__HybridControlTextFieldSpec_& value);
+  using std__shared_ptr_margelo__nitro__nitrorouter__HybridControlRowSpec_ = std::shared_ptr<margelo::nitro::nitrorouter::HybridControlRowSpecSwift>;
+  using std__weak_ptr_margelo__nitro__nitrorouter__HybridControlRowSpec_ = std::weak_ptr<margelo::nitro::nitrorouter::HybridControlRowSpecSwift>;
+  inline std__weak_ptr_margelo__nitro__nitrorouter__HybridControlRowSpec_ weakify_std__shared_ptr_margelo__nitro__nitrorouter__HybridControlRowSpec_(const std__shared_ptr_margelo__nitro__nitrorouter__HybridControlRowSpec_& value) {
+    return value;
+  }
+  std__shared_ptr_margelo__nitro__nitrorouter__HybridControlRowSpec_ create_std__shared_ptr_margelo__nitro__nitrorouter__HybridControlRowSpec_(void* NON_NULL pointer);
+  void* NON_NULL get_std__shared_ptr_margelo__nitro__nitrorouter__HybridControlRowSpec_(const std::shared_ptr<HybridObject>& value);
+  std::shared_ptr<margelo::nitro::renderer::HybridViewSpecSwift> upcast_ControlRow_to_View(const std__shared_ptr_margelo__nitro__nitrorouter__HybridControlRowSpec_& value);
   using std__shared_ptr_margelo__nitro__nitrorouter__HybridControlSearchBarSpec_ = std::shared_ptr<margelo::nitro::nitrorouter::HybridControlSearchBarSpecSwift>;
   using std__weak_ptr_margelo__nitro__nitrorouter__HybridControlSearchBarSpec_ = std::weak_ptr<margelo::nitro::nitrorouter::HybridControlSearchBarSpecSwift>;
   inline std__weak_ptr_margelo__nitro__nitrorouter__HybridControlSearchBarSpec_ weakify_std__shared_ptr_margelo__nitro__nitrorouter__HybridControlSearchBarSpec_(const std__shared_ptr_margelo__nitro__nitrorouter__HybridControlSearchBarSpec_& value) {

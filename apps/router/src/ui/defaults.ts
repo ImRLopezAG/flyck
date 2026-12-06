@@ -1,12 +1,14 @@
 import { nativeStyleOf, type NativeStyle } from "@nitro-router/style";
+import { TAP_TARGET_MINIMUM } from "../a11y/audit";
 
 /**
  * Default styles of nitro-router/ui components, mapped by the same core that compiles `className`.
  * Classes and explicit `layout` and `style` props override them key by key.
  */
 export const UI_DEFAULTS = {
-  // A 44-point tap target, the size the accessibility audit asks of every control.
-  Button: nativeStyleOf({ "min-height": "44px", "min-width": "44px" }),
+  // The platform's smallest tap target, the size the accessibility audit asks of every control:
+  // 44 points on iOS, 48dp on Android, where Material's 40dp button sits inside it.
+  Button: nativeStyleOf({ "min-height": `${TAP_TARGET_MINIMUM}px`, "min-width": `${TAP_TARGET_MINIMUM}px` }),
 } satisfies Record<string, NativeStyle>;
 
 /** A component's `layout` and `style` props with its defaults under them. */

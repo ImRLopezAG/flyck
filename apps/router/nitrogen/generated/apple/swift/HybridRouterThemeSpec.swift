@@ -17,6 +17,7 @@ public protocol HybridRouterThemeSpec_protocol: HybridRouterThemeSpec_base, Hybr
 
   // Methods
   func systemColors(names: [String], dark: Bool, dynamic: Bool) throws -> [Double]
+  func applyControlTheme(primary: Double, dynamic: Bool, dark: Bool) throws -> [Double]
   func storedColorScheme() throws -> String
   func storeColorScheme(scheme: String) throws -> Void
 

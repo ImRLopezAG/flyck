@@ -74,6 +74,7 @@ namespace margelo::nitro::nitrorouter {
   public:
     // Methods
     jni::local_ref<jni::JArrayDouble> systemColors(const jni::local_ref<jni::JArrayClass<jni::JString>>& names, jboolean dark, jboolean dynamic);
+    jni::local_ref<jni::JArrayDouble> applyControlTheme(jdouble primary, jboolean dynamic, jboolean dark);
     jni::local_ref<jni::JString> storedColorScheme();
     void storeColorScheme(const jni::local_ref<jni::JString>& scheme);
 

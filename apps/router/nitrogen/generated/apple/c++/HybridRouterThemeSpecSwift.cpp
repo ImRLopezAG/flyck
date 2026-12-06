@@ -30,6 +30,16 @@ namespace margelo::nitro::nitrorouter {
     return std::move(__result.value());
   }
 
+  swift::Array<double> HybridRouterThemeSpecSwift::applyControlTheme(double primary, bool dynamic, bool dark) {
+    auto __result = receiveSwiftResult<swift::Array<double>>([&](const void* __onResult) {
+      return _swiftPart.applyControlTheme(primary, dynamic, dark, __onResult);
+    });
+    if (__result.hasError()) [[unlikely]] {
+      std::rethrow_exception(__result.error());
+    }
+    return std::move(__result.value());
+  }
+
   swift::String HybridRouterThemeSpecSwift::storedColorScheme() {
     auto __result = receiveSwiftResult<swift::String>([&](const void* __onResult) {
       return _swiftPart.storedColorScheme(__onResult);
@@ -60,6 +70,7 @@ namespace margelo::nitro::nitrorouter {
   const std::shared_ptr<const HybridClass>& HybridRouterThemeSpecSwift::Class::get() {
     static const auto hybridClass = HybridClass::create<Class>([](HybridClass& clazz) {
       clazz.registerHybridMethod("systemColors", &HybridRouterThemeSpecSwift::systemColors);
+      clazz.registerHybridMethod("applyControlTheme", &HybridRouterThemeSpecSwift::applyControlTheme);
       clazz.registerHybridMethod("storedColorScheme", &HybridRouterThemeSpecSwift::storedColorScheme);
       clazz.registerHybridMethod("storeColorScheme", &HybridRouterThemeSpecSwift::storeColorScheme);
       clazz.registerHybridConstructor(&HybridRouterThemeSpecSwift::constructor);

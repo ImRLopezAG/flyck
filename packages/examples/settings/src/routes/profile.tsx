@@ -2,9 +2,9 @@ import { createFileRoute, useRouter } from "nitro-router";
 import { useRouteForm } from "nitro-router/form";
 import { useT } from "nitro-router/i18n";
 import { Button, Section, TextField } from "nitro-router/ui";
-import { Text } from "../components/Text";
 import { Page } from "../components/Page";
 import { notify, readPreferences, savePreferences } from "../preferences";
+import { Text } from "nitro-ui-renderer";
 
 // A form that asks before leaving with unsaved edits and saves into the preferences collection.
 export const Route = createFileRoute("/profile")({
@@ -30,7 +30,9 @@ export const Route = createFileRoute("/profile")({
               <TextField
                 value={field.state.value}
                 onChangeText={field.handleChange}
-                placeholder={t("Name")}
+                label={t("Name")}
+                autoComplete="name"
+                autoCapitalize="words"
                 returnKeyType="next"
               />
             )}
@@ -40,7 +42,11 @@ export const Route = createFileRoute("/profile")({
               <TextField
                 value={field.state.value}
                 onChangeText={field.handleChange}
-                placeholder={t("Email")}
+                label={t("Email")}
+                autoComplete="email"
+                autoCapitalize="none"
+                autoCorrect={false}
+                clearButton
                 keyboardType="email"
                 returnKeyType="done"
                 onSubmit={() => void form.handleSubmit()}
@@ -51,7 +57,12 @@ export const Route = createFileRoute("/profile")({
         <form.Subscribe selector={(state) => state.isDirty}>
           {(dirty) => <Text>{dirty ? t("Unsaved changes") : t("No changes")}</Text>}
         </form.Subscribe>
-        <Button title={t("Save")} onPress={() => void form.handleSubmit()} />
+        <Button
+          title={t("Save")}
+          ios={{ variant: "prominent" }}
+          android={{ variant: "filled" }}
+          onPress={() => void form.handleSubmit()}
+        />
       </Page>
     );
   },

@@ -1,7 +1,6 @@
 import { createFileRoute, useNavigate } from "nitro-router";
 import { ListItem, ScrollView, Section } from "nitro-router/ui";
-import { ScrollViewContent } from "nitro-ui-renderer";
-import { Text } from "../../../Text";
+import { ScrollViewContent, Text } from "nitro-ui-renderer";
 import { fetchChats } from "../../../api";
 import { ConnectionBanner, Screen } from "../../../components";
 

@@ -1,8 +1,8 @@
 import { createFileRoute } from "nitro-router";
 import { Gauge } from "nitro-router/ui/ios";
-import { Text } from "../components/Text";
 import { useEffect, useState } from "react";
 import { Screen } from "../components/Screen";
+import { Text } from "nitro-ui-renderer";
 
 // This route exists only in the iOS bundle. On Android the same URL shows the not-found screen.
 export const Route = createFileRoute("/ios-only")({

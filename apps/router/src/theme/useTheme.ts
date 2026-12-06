@@ -26,6 +26,53 @@ export interface ThemeHost {
   subscribe(onChange: () => void): () => void;
   /** Whether a string is a CSS colour, which is kept as it is. */
   isCssColor(value: string): boolean;
+  /**
+   * Gives native controls the palette of the scheme shown, seeded from the theme's primary or the
+   * wallpaper's with `dynamic`, and returns its roles in {@link CONTROL_ROLES} order, or none.
+   */
+  applyControlTheme?(primary: ResolvedColor, dynamic: boolean, dark: boolean): number[];
+}
+
+/** The colour roles of native controls' palette, in the order the host returns them. */
+export const CONTROL_ROLES = [
+  "surface",
+  "surfaceContainer",
+  "onSurface",
+  "onSurfaceVariant",
+  "primary",
+  "outlineVariant",
+  "surfaceContainerHigh",
+] as const;
+
+/** Native controls' palette, as 0xRRGGBBAA numbers; Android only. */
+export type ControlPalette = Record<(typeof CONTROL_ROLES)[number], number>;
+
+let applied: { theme: Theme; palette: ControlPalette | undefined } | undefined;
+
+/**
+ * Gives native controls the current theme's palette, once per theme object: each scheme and each
+ * dynamic palette read is a new object.
+ */
+export function syncControlTheme(): void {
+  const current = state;
+  if (current === undefined) return;
+  const theme = getTheme();
+  if (theme === undefined || applied?.theme === theme) return;
+  const dynamic = current.platform === "android" && current.definition.android?.dynamicColor === true;
+  const roles = current.host.applyControlTheme?.(theme.colors.primary, dynamic, theme.colorScheme === "dark") ?? [];
+  applied = { theme, palette: paletteOf(roles) };
+}
+
+/** The roles a host returned as a palette, or undefined when it returned none. */
+export function paletteOf(roles: readonly number[] | undefined): ControlPalette | undefined {
+  if (roles?.length !== CONTROL_ROLES.length) return undefined;
+  return Object.fromEntries(CONTROL_ROLES.map((role, index) => [role, roles[index]!])) as ControlPalette;
+}
+
+/** The palette native controls show now, when the platform reports one. */
+export function controlPalette(): ControlPalette | undefined {
+  syncControlTheme();
+  return applied?.palette;
 }
 
 type Platform = "ios" | "android";
@@ -58,12 +105,35 @@ let state:
 export function registerTheme(definition: ThemeDefinition<unknown> | undefined, platform: Platform, host: ThemeHost) {
   if (definition === undefined) {
     state = undefined;
+    applied = undefined;
     return;
   }
   state = { definition, platform, host, cache: new Map() };
+  applied = undefined;
   warnedMissing = false;
+  seedAndroidPalette();
   const stored = host.storedColorScheme();
   if (stored !== "system") host.setAppearance(stored);
+}
+
+/**
+ * On Android, seeds the native palette from a primary written as a colour before any role is
+ * read, so roles such as `surface` come from the same scheme as the controls.
+ */
+function seedAndroidPalette() {
+  const { definition, platform, host } = state!;
+  if (platform !== "android" || definition.android?.dynamicColor === true) return;
+  let dark: boolean;
+  try {
+    dark = host.colorScheme() === "dark";
+  } catch {
+    // Before the first window the scheme is unknown; the first theme read applies the palette.
+    return;
+  }
+  const primary = platformValue(definition[dark ? "dark" : "light"].primary, platform);
+  if (typeof primary === "number" || (typeof primary === "string" && host.isCssColor(primary))) {
+    host.applyControlTheme?.(primary, false, dark);
+  }
 }
 
 /** Whether the app defines a theme; without one, navigators keep the system's own colours. */
@@ -153,7 +223,11 @@ export function subscribeTheme(onChange: () => void): () => void {
 }
 
 /** The theme for the scheme shown now, the same object until the theme changes. */
-const currentTheme = () => (state === undefined ? undefined : getTheme());
+const currentTheme = () => {
+  if (state === undefined) return undefined;
+  syncControlTheme();
+  return getTheme();
+};
 
 const results = new WeakMap<Theme, UseThemeResult>();
 
