@@ -16,6 +16,8 @@ import { Image, ScrollViewContent, Text, View } from "nitro-ui-renderer";
 import { ImageFactory, type Image as NativeImage } from "nitro-ui-renderer/hybrids";
 
 const message = (error: unknown) => (error instanceof Error ? error.message : String(error));
+/** SF Symbols for iOS rows. Android has no bundled symbol set here, so its rows carry no icon. */
+const ios = (symbol: string) => (Platform.OS === "ios" ? { ios: symbol, android: "" } : undefined);
 const IMPACTS: HapticImpactStyle[] = ["light", "medium", "heavy", "soft", "rigid"];
 
 /** One picked photo as a square thumbnail; a video, which has no image to show, as its name. */
@@ -78,23 +80,27 @@ export const Route = createFileRoute("/device-lab")({
                 <ListItem
                   key={style}
                   title={`Impact, ${style}`}
-                  icon={{ ios: "hand.tap", android: "touch_app" }}
+                  icon={ios("hand.tap")}
                   onPress={() => haptics.impact(style)}
                 />
               ))}
-              <ListItem title="Notification, success" onPress={() => haptics.notify("success")} />
-              <ListItem title="Notification, warning" onPress={() => haptics.notify("warning")} />
-              <ListItem title="Notification, error" onPress={() => haptics.notify("error")} />
-              <ListItem title="Selection" onPress={() => haptics.selection()} />
+              <ListItem title="Notification, success" icon={ios("bell")} onPress={() => haptics.notify("success")} />
+              <ListItem title="Notification, warning" icon={ios("bell")} onPress={() => haptics.notify("warning")} />
+              <ListItem title="Notification, error" icon={ios("bell")} onPress={() => haptics.notify("error")} />
+              <ListItem title="Selection" icon={ios("hand.point.up.left")} onPress={() => haptics.selection()} />
             </Section>
             <Section
               header="Clipboard"
-              footer="Reading shows the system paste prompt on iOS when the text came from another app."
+              footer={
+                Platform.OS === "ios"
+                  ? "Reading shows the system paste prompt when the text came from another app."
+                  : "Android 13 and later show a preview when text is copied. Reading works only while the app is focused."
+              }
             >
               <ListItem
                 title="Copy text"
                 subtitle="Copies a link to this screen"
-                icon={{ ios: "doc.on.doc", android: "content_copy" }}
+                icon={ios("doc.on.doc")}
                 onPress={() => {
                   clipboard.set("myapp://device-lab");
                   // Android 13 and later show their own preview, and on 12 and earlier nothing confirms
@@ -104,6 +110,7 @@ export const Route = createFileRoute("/device-lab")({
               />
               <ListItem
                 title="Paste"
+                icon={ios("doc.on.clipboard")}
                 // A native Paste action is unavailable while the clipboard holds no text.
                 style={board.hasText ? undefined : { opacity: 0.4 }}
                 onPress={
@@ -117,7 +124,7 @@ export const Route = createFileRoute("/device-lab")({
                     : undefined
                 }
               />
-              <ListItem title="Last read" trailing={pasted.slice(0, 24)} />
+              <ListItem title="Last read" icon={ios("text.quote")} trailing={pasted.slice(0, 24)} />
             </Section>
             <Section
               header="Review"
@@ -125,7 +132,7 @@ export const Route = createFileRoute("/device-lab")({
             >
               <ListItem
                 title="Request a review"
-                icon={{ ios: "star", android: "star" }}
+                icon={ios("star")}
                 onPress={() =>
                   void run("review", async () => {
                     await review.request();
@@ -135,13 +142,17 @@ export const Route = createFileRoute("/device-lab")({
               />
             </Section>
             <Section header="Photo picker" footer="The system picker needs no permission.">
+              <ListItem title="Pick a photo" icon={ios("photo")} onPress={() => void pick("photo", { limit: 1 })} />
               <ListItem
-                title="Pick a photo"
-                icon={{ ios: "photo", android: "image" }}
-                onPress={() => void pick("photo", { limit: 1 })}
+                title="Pick up to 5 photos"
+                icon={ios("photo.on.rectangle")}
+                onPress={() => void pick("photos", { limit: 5, quality: 0.8 })}
               />
-              <ListItem title="Pick up to 5 photos" onPress={() => void pick("photos", { limit: 5, quality: 0.8 })} />
-              <ListItem title="Pick photos or videos" onPress={() => void pick("media", { media: "all", limit: 3 })} />
+              <ListItem
+                title="Pick photos or videos"
+                icon={ios("photo.on.rectangle")}
+                onPress={() => void pick("media", { media: "all", limit: 3 })}
+              />
               {picked.length === 0 ? null : (
                 <View layout={{ flexDirection: "row", flexWrap: "wrap", gap: 8, padding: 16 }}>
                   {picked.map((item) => (

@@ -23,16 +23,16 @@ describe("clipboard", () => {
   });
 });
 
-describe("review", () => {
-  it("hands the request to the system and resolves", async () => {
-    await expect(review.request()).resolves.toBeUndefined();
-  });
-});
-
 describe("imagePicker", () => {
   it("rejects a limit or quality out of range before opening the picker", async () => {
     await expect(imagePicker.pick({ limit: 0 })).rejects.toThrow();
     await expect(imagePicker.pick({ quality: 2 })).rejects.toThrow();
+  });
+});
+// Last: iOS debug builds show the review sheet, which would cover a later test.
+describe("review", () => {
+  it("hands the request to the system and resolves", async () => {
+    await expect(review.request()).resolves.toBeUndefined();
   });
 });
 // device — end
