@@ -14,7 +14,7 @@ Update the "Last checked" line each time. A row changes its action when the PR m
 
 ## State
 
-- Last checked: 2026-12-06. Nitro UI packages are at 0.4.0 on npm; GitHub's latest release is still 0.3.0. The 27 watched PRs are 25 open, 2 merged and 0 closed. Upstream has 241 open PRs.
+- Last checked: 2026-12-06. Nitro UI packages are at 0.4.0 on npm; GitHub's latest release is still 0.3.0. The 26 watched PRs are 24 open, 2 merged and 0 closed. Upstream has 241 open PRs.
 - Nitro UI 0.4.0 is published on npm. It includes the merged bundler/CLI/harness changes in #927 and cold-start bundle change in #989.
 - Flyck moved to 0.4.0 on 2026-12-06 (U23). The `-cli` and `-harness` patches are deleted, because #927 ships every change they carried. #927 has no Release sourcemap retention, so the `-bundler` patch shrank to that one change; it is a new upstream candidate. The runtime patch now starts the process runtime with #989's `evaluateAsset` and copies nothing. #925 is not in 0.4.0, so the renderer patch keeps its gesture-error part.
 - Nitro V1 merged to `margelo/nitro` main on 2026-12-05. We already run its nightly (alpha.137), so it changes nothing for us.

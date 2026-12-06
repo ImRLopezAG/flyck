@@ -3311,7 +3311,7 @@ Merged into `feat/nitro-router-alpha` at `4cd0697` (three rounds on `fix/android
   - The popped-screen hardware-capture fallback (API 29+) was never triggered on a device; API 26–28 drop the picture when software drawing rejects hardware content. The software capture is full-size per pop. The shared renderer isn't released under foreground memory pressure (`TRIM_MEMORY_RUNNING_CRITICAL`).
   - The draw hold's 500 ms cap is soft and was never provoked.
   - The theme parser doesn't decode entities and accepts a duplicate `name`.
-  - sync-lab's intro video is a colour-bar test pattern, so every demo cold start looks broken (decision for the user).
+  - sync-lab's intro video was a colour-bar test pattern that made every demo cold start look broken. The user decided to turn the intro off (2026-12-06); sync-lab keeps its static splash.
 
 - **API added:** `getColorSchemePreference()` returns the stored choice (System, Light or Dark), as distinct from the effective scheme.
 
@@ -3334,7 +3334,7 @@ Merged into `feat/nitro-router-alpha` at `815f208`. Gate: build, typecheck, 1,13
 
 - **Minor UI follow-ups:** the segmented control's selected label and missing Material check icon; the iOS action sheet floats over the tab bar instead of anchoring to its button; the iOS tab bar shows an empty glass capsule for a frame as it hides; the iOS bottom sheet Close button's margins; the Android tab bar draws through the gesture handle while it slides; the Android post-splash background is darker than the splash; todo-rest shows "No todos" when the load failed; sync-lab's custom theme mixes fixed container colours with scheme-following text; the upward menu flip on the last row is unexercised; a native row-removal animation (the one-frame collapse after delete) is out of the alpha.
 
-- **Decision for the user:** the Android "Primary" button in Settings is tonal, as briefed; the critic wants it filled, matching iOS.
+- **Android "Primary" button in Settings (decided by the user, 2026-12-06):** keep each platform's native style, so it stays tonal on Android and filled on iOS. The critic had asked for a filled button on Android to match iOS.
 
 - **How wave F differs from the plan** (implementation notes)
   - The durable mutation queue is the delivery path online too: a create the server fails while online is queued, retried with backoff and kept across a relaunch. A 4xx refusal other than 408 and 429 fails at once instead of holding up later writes.
