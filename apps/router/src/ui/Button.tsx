@@ -5,7 +5,7 @@ import { useRouteActions, viewPropsOf, type RouteAction } from "./action";
 // accessibility — begin
 import { useAuditedControl } from "../a11y/audit";
 // accessibility — end
-import { NativeButton, useControlTint } from "./base/controls";
+import { NativeButton, useButtonTint } from "./base/controls";
 import { UI_DEFAULTS, withDefaults } from "./defaults";
 
 /** Props a button has on both platforms. */
@@ -72,7 +72,7 @@ export function Button<TRouter extends AnyRouter = RegisteredRouter, const TTo e
   const merged = platformProps(props) as ButtonOptions & Record<string, unknown> & { variant?: string };
   const actions = useRouteActions(merged);
   const { title, icon, iconOnly, role, size, variant, disabled, loading } = merged;
-  const tintColor = useControlTint();
+  const tintColor = useButtonTint();
   const styles = withDefaults(UI_DEFAULTS.Button, merged);
   // accessibility — begin
   useAuditedControl(iconOnly === true ? "IconButton" : "Button", title, styles.layout);

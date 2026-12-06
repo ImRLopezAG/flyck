@@ -208,6 +208,16 @@ export function useControlTint(): number {
   return controlPalette()?.primary ?? processColor(primary);
 }
 
+/**
+ * The tint for buttons and menu buttons. On Android their Material colours come from a context
+ * seeded from the theme's primary, which repaints the moment the scheme changes; a fixed tint would
+ * keep the last scheme's tone until JavaScript renders again, so none is passed there.
+ */
+export function useButtonTint(): number {
+  const tint = useControlTint();
+  return tint !== -1 && controlPalette() !== undefined ? -1 : tint;
+}
+
 // What nitrogen's generated binding does; importing that CommonJS file would bundle it into dist.
 export const create = <T>(name: string) => new (NitroModules.getHybridClass(`nitrorouter.${name}`) as new () => T)();
 
