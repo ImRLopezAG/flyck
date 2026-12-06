@@ -1,18 +1,18 @@
 ---
 title: Feature flags and experiments
-description: Typed feature flags and experiments from nitro-router/flags, cached for cold start.
+description: Typed feature flags and experiments from flyck/flags, cached for cold start.
 ---
 
 <Status kind="implemented" />
 
-`nitro-router/flags` gives routes and components typed feature flags and experiments. Values are cached in MMKV, so the first screen of a cold start already knows each flag.
+`flyck/flags` gives routes and components typed feature flags and experiments. Values are cached in MMKV, so the first screen of a cold start already knows each flag.
 
 ## Declare flags
 
 Declare the app's flags in `src/flags.ts` and export the result as the default export. The plugin detects the file (see the `flagsEntry` option in [Configuration](/docs/guides/configuration)) and registers it on the route tree, so flag names are typed with no `declare module`.
 
 ```ts title="src/flags.ts"
-import { defineFlags } from "nitro-router/flags";
+import { defineFlags } from "flyck/flags";
 
 export default defineFlags({
   "new-editor": false,
@@ -27,7 +27,7 @@ export default defineFlags({
 `__root` sets `flags`:
 
 ```tsx title="src/routes/__root.tsx"
-import { posthog } from "nitro-router/flags";
+import { posthog } from "flyck/flags";
 
 export const Route = createRootRoute({
   flags: { adapter: posthog({ apiKey: "phc_..." }), cache: "mmkv", refresh: "onForeground" },
@@ -53,7 +53,7 @@ Built-in adapters:
 ## Read flags
 
 ```tsx
-import { useExperiment, useFlag } from "nitro-router/flags";
+import { useExperiment, useFlag } from "flyck/flags";
 
 const enabled = useFlag("new-editor"); // boolean
 const variant = useExperiment("checkout-button"); // "control" | "green" | undefined

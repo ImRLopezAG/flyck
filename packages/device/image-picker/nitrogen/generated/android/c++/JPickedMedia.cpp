@@ -5,10 +5,10 @@
 /// Copyright © Marc Rousavy @ Margelo
 ///
 
-#include <NitroRouterImagePicker/private/JPickedMedia.hpp>
+#include <FlyckImagePicker/private/JPickedMedia.hpp>
 #include <NitroModules/JNIConverter+String.hpp>
 #include <NitroModules/JSIConverter+JString.hpp>
-#include <NitroRouterImagePicker/private/JPickedMediaType.hpp>
+#include <FlyckImagePicker/private/JPickedMediaType.hpp>
 #include <NitroModules/JNIConverter+Primitives.hpp>
 #include <NitroModules/JSIConverter+JNIPrimitives.hpp>
 #include <NitroModules/PropNameIDCache.hpp>

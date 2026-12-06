@@ -3,11 +3,11 @@
   "environment": "bare",
   "cxxNamespace": ["splash"],
   "apple": {
-    "moduleName": "NitroRouterSplash"
+    "moduleName": "FlyckSplash"
   },
   "android": {
     "namespace": ["splash"],
-    "cxxLibName": "NitroRouterSplash"
+    "cxxLibName": "FlyckSplash"
   },
   "ignorePaths": ["**/node_modules", "**/.build", "**/.swiftpm"]
 }

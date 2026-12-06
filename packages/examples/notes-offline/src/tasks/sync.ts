@@ -1,4 +1,4 @@
-import { defineTask } from "nitro-router/tasks";
+import { defineTask } from "flyck/tasks";
 import { syncInBackground } from "../sync";
 
 // The background pull: the OS wakes the app now and then, and a sync brings in what other installs

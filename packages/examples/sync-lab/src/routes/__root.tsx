@@ -2,14 +2,14 @@
 import { purchaseOptions } from "../purchases";
 // purchases — end
 import { createContext } from "react";
-import { createRootRouteWithContext, Outlet } from "nitro-router";
+import { createRootRouteWithContext, Outlet } from "flyck";
 import { View } from "nitro-ui-renderer";
 import { Text } from "../components/Text";
 // notifications-routing — begin
 import { MessageToast } from "../components/MessageToast";
 // notifications-routing — end
-import { sentry } from "nitro-router/telemetry/sentry";
-import { posthog } from "nitro-router/telemetry/posthog";
+import { sentry } from "flyck/telemetry/sentry";
+import { posthog } from "flyck/telemetry/posthog";
 import { env } from "../env";
 import { labFlags } from "../flags";
 import { labAuth } from "../labAuth";

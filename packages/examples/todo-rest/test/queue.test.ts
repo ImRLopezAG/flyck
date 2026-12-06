@@ -9,7 +9,7 @@ mock.module("nitro-core", () => ({
     },
   },
 }));
-const { connectOfflineMutations, setMutationStorage } = await import("nitro-router/state");
+const { connectOfflineMutations, setMutationStorage } = await import("flyck/state");
 const { CHANGE, changeQueue, sendChange } = await import("../src/queue");
 import type { Change } from "../src/logic";
 
@@ -100,7 +100,7 @@ it("an edit queued while the create was in flight keeps the create first when a 
   // The create now waits, unsent, with the first edit behind it; this edit must not jump ahead.
   sendChange(client, { op: "toggle", id: "t1", done: false });
   await wait(10);
-  const stored = JSON.parse(disk.get("nitro-router.offline-mutations")!) as { state: { variables: Change } }[];
+  const stored = JSON.parse(disk.get("flyck.offline-mutations")!) as { state: { variables: Change } }[];
   expect(stored.map((entry) => entry.state.variables.op)).toEqual(["create", "toggle", "toggle"]);
   onlineManager.setOnline(true);
   await client.resumePausedMutations();
@@ -153,7 +153,7 @@ it("deleting a todo whose create never reached the server drops its queued edits
   // An app kill after any save restores the create with its edit, or neither: never an orphan edit.
   expect(saves.length).toBeGreaterThan(0);
   for (const save of saves) expect([["create", "toggle"], []]).toContainEqual(save);
-  const stored = JSON.parse(disk.get("nitro-router.offline-mutations") ?? "[]") as unknown[];
+  const stored = JSON.parse(disk.get("flyck.offline-mutations") ?? "[]") as unknown[];
   expect(stored).toEqual([]);
   onlineManager.setOnline(true);
   await client.resumePausedMutations();

@@ -1,12 +1,12 @@
 import { describe, expect, it, waitFor } from "nitro-ui-harness";
 import { Platform } from "nitro-ui-core";
-import { createRootRoute, createRoute } from "nitro-router";
-import { connectThemeStyles, createNativeThemeHost, registerTheme, themeVariables } from "nitro-router/internal";
-import { renderRouter } from "nitro-router/testing";
-import { Button } from "nitro-router/ui";
+import { createRootRoute, createRoute } from "flyck";
+import { connectThemeStyles, createNativeThemeHost, registerTheme, themeVariables } from "flyck/internal";
+import { renderRouter } from "flyck/testing";
+import { Button } from "flyck/ui";
 import theme from "../src/theme";
 
-// Theme colours as style variables against the real platform, and nitro-router/ui defaults under
+// Theme colours as style variables against the real platform, and flyck/ui defaults under
 // className. Colours on screen are checked on the simulator and emulator from the style theme lab.
 
 const platform = Platform.OS as "ios" | "android";

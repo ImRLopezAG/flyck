@@ -1,9 +1,9 @@
 import { describe, expect, it } from "nitro-ui-harness";
 import { Text } from "nitro-ui-renderer";
-import { createRootRoute, createRoute } from "nitro-router";
-import { renderRouter } from "nitro-router/testing";
+import { createRootRoute, createRoute } from "flyck";
+import { renderRouter } from "flyck/testing";
 
-// Navigation state restoration through nitro-router/testing's killAndRestore: the relaunched
+// Navigation state restoration through flyck/testing's killAndRestore: the relaunched
 // router rebuilds the saved stacks and native follows.
 
 function routeTree() {

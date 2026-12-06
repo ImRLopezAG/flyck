@@ -2,7 +2,7 @@
 // time, so JSX accepts it on every component, as Nitro UI's own prop types have no `className`.
 declare module "react" {
   interface Attributes {
-    /** Tailwind or StyleX classes, compiled at build time by nitro-router/plugin/tailwind or stylex. */
+    /** Tailwind or StyleX classes, compiled at build time by flyck/plugin/tailwind or stylex. */
     className?: string;
   }
 }

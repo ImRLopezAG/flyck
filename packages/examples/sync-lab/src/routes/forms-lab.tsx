@@ -1,5 +1,5 @@
-import { createFileRoute } from "nitro-router";
-import { Button } from "nitro-router/ui";
+import { createFileRoute } from "flyck";
+import { Button } from "flyck/ui";
 import { useSafeAreaInsets, View } from "nitro-ui-renderer";
 import { ProfileForm } from "../forms/ProfileForm";
 

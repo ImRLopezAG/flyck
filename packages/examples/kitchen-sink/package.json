@@ -1,5 +1,5 @@
 {
-  "name": "@nitro-router/kitchen-sink",
+  "name": "@flyck/kitchen-sink",
   "private": true,
   "type": "module",
   "scripts": {
@@ -15,7 +15,7 @@
     "@react-navigation/core": "7.24.0",
     "@tanstack/react-query": "5.108.0",
     "@tanstack/router-core": "1.171.39",
-    "nitro-router": "workspace:*",
+    "flyck": "workspace:*",
     "nitro-ui-cli": "0.3.0",
     "nitro-ui-core": "0.3.0",
     "nitro-ui-navigation": "0.3.0",

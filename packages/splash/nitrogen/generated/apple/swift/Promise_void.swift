@@ -8,7 +8,7 @@
 public import NitroModules
 internal import CxxStdlib
 public import Dispatch
-internal import NitroRouterSplashAppleCxx
+internal import FlyckSplashAppleCxx
 
 public typealias Promise_void = margelo.nitro.splash.swift_bridge.Promise_void
 

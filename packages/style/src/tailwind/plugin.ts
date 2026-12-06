@@ -34,7 +34,7 @@ async function resolveTailwind(id: string, base: string): Promise<string | undef
 }
 
 /**
- * `nitro-router/plugin/tailwind` (or `@nitro-router/style/plugin/tailwind`): Tailwind v4 through its own
+ * `flyck/plugin/tailwind` (or `@flyck/style/plugin/tailwind`): Tailwind v4 through its own
  * engine. Oxide scans the app for candidates, `@tailwindcss/node` builds their CSS, and the shared core
  * compiles it to Nitro UI props.
  */

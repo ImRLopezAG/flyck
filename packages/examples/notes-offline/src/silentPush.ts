@@ -1,4 +1,4 @@
-import { onSilentPush } from "nitro-router/notifications";
+import { onSilentPush } from "flyck/notifications";
 import { syncInBackground } from "./sync";
 
 // A silent push with `{ "notes": "sync" }` asks the app to sync, so an edit made on another install

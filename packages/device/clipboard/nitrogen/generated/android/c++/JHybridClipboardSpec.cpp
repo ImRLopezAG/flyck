@@ -5,8 +5,8 @@
 /// Copyright © Marc Rousavy @ Margelo
 ///
 
-#include <NitroRouterClipboard/private/JHybridClipboardSpec.hpp>
-#include <NitroRouterClipboard/private/JCallback_void.hpp>
+#include <FlyckClipboard/private/JHybridClipboardSpec.hpp>
+#include <FlyckClipboard/private/JCallback_void.hpp>
 #include <NitroModules/JNIConverter+Callback.hpp>
 #include <NitroModules/JNIConverter+Optional.hpp>
 #include <NitroModules/JSIConverter+JOptional.hpp>

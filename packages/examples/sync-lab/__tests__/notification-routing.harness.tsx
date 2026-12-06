@@ -1,8 +1,8 @@
 // notifications-routing — begin
 import { describe, expect, it } from "nitro-ui-harness";
 import { Text } from "nitro-ui-renderer";
-import { createMiddleware, createRootRoute, createRoute, redirect } from "nitro-router";
-import { renderRouter, simulateNotificationTap } from "nitro-router/testing";
+import { createMiddleware, createRootRoute, createRoute, redirect } from "flyck";
+import { renderRouter, simulateNotificationTap } from "flyck/testing";
 
 // Notification taps through simulateNotificationTap, warm and cold: the tap's URL goes through
 // openUrl's pipeline with source notification, so tabs, stacks and auth guards apply. Actions

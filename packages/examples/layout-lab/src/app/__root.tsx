@@ -1,4 +1,4 @@
-import { createRootRoute, Link, Outlet } from "nitro-router";
+import { createRootRoute, Link, Outlet } from "flyck";
 import { Text, View } from "nitro-ui-renderer";
 
 export const Route = createRootRoute({

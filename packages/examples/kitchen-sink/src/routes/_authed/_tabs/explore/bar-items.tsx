@@ -1,4 +1,4 @@
-import { createFileRoute } from "nitro-router";
+import { createFileRoute } from "flyck";
 import { useState } from "react";
 import { Screen } from "../../../../components/Screen";
 import { Text } from "nitro-ui-renderer";

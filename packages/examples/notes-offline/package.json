@@ -1,5 +1,5 @@
 {
-  "name": "@nitro-router/example-notes-offline",
+  "name": "@flyck/example-notes-offline",
   "private": true,
   "type": "module",
   "scripts": {
@@ -14,13 +14,13 @@
     "test:android": "nitro-ui test --platform android"
   },
   "dependencies": {
-    "@nitro-router/turso": "workspace:*",
+    "@flyck/turso": "workspace:*",
     "@tanstack/db": "1.0.0-rc.1.7",
     "@tanstack/router-core": "1.171.39",
     "drizzle-orm": "1.0.0-rc.6",
+    "flyck": "workspace:*",
     "nitro-mmkv": "0.3.0",
     "nitro-networking": "0.3.0",
-    "nitro-router": "workspace:*",
     "nitro-ui-cli": "0.3.0",
     "nitro-ui-core": "0.3.0",
     "nitro-ui-navigation": "0.3.0",

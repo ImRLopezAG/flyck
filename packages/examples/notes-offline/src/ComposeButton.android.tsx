@@ -1,4 +1,4 @@
-import { FloatingActionButton } from "nitro-router/ui/android";
+import { FloatingActionButton } from "flyck/ui/android";
 import { useSafeAreaInsets } from "nitro-ui-renderer";
 
 /** The floating action button that starts a note, above the gesture bar at the bottom right. */

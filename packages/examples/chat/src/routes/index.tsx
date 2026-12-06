@@ -1,4 +1,4 @@
-import { createFileRoute, redirect } from "nitro-router";
+import { createFileRoute, redirect } from "flyck";
 
 // The app opens on the chat list; signed out, the list's guard sends it to login first.
 export const Route = createFileRoute("/")({

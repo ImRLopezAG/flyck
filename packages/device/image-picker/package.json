@@ -1,7 +1,7 @@
 {
-  "name": "@nitro-router/device-image-picker",
+  "name": "@flyck/device-image-picker",
   "version": "0.0.0",
-  "description": "System photo picker for nitro-router: PHPicker and the Android Photo Picker, with no permission.",
+  "description": "System photo picker for flyck: PHPicker and the Android Photo Picker, with no permission.",
   "license": "MIT",
   "files": [
     "src",

@@ -1,6 +1,6 @@
 // device — begin
 import { describe, expect, it } from "nitro-ui-harness";
-import { clipboard, haptics, imagePicker, review } from "nitro-router/device";
+import { clipboard, haptics, imagePicker, review } from "flyck/device";
 
 // Each helper's native module is linked and answers. The photo picker's sheet, the review prompt and
 // the paste prompt need a person, so they run on the simulator and emulator with the device tools.

@@ -1,4 +1,4 @@
-import { createFileRoute } from "nitro-router";
+import { createFileRoute } from "flyck";
 import { createListDataSource, ScrollView, ScrollViewContent, View, useSafeAreaInsets } from "nitro-ui-renderer";
 import { Text } from "../components/Text";
 import { Platform } from "nitro-ui-core";
@@ -17,7 +17,7 @@ import {
   Switch,
   VStack,
   ZStack,
-} from "nitro-router/ui";
+} from "flyck/ui";
 import { useMemo, useState } from "react";
 
 const homeIcon = "ic_home";

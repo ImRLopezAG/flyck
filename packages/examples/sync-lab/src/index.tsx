@@ -1,4 +1,4 @@
-import "nitro-router/entry";
+import "flyck/entry";
 // notifications-silent — begin
 import "./silentPush";
 // notifications-silent — end

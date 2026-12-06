@@ -1,9 +1,9 @@
 import { useSyncExternalStore } from "react";
 import { createCollection } from "@tanstack/db";
-import { setColorScheme, type ColorSchemePreference } from "nitro-router";
-import { setLocale, type Locale } from "nitro-router/i18n";
-import { mmkvCollectionOptions } from "nitro-router/db";
-import { toast, type ToastPosition } from "nitro-router/ui";
+import { setColorScheme, type ColorSchemePreference } from "flyck";
+import { setLocale, type Locale } from "flyck/i18n";
+import { mmkvCollectionOptions } from "flyck/db";
+import { toast, type ToastPosition } from "flyck/ui";
 
 export interface Preferences {
   id: "preferences";

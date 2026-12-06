@@ -1,8 +1,8 @@
 import { describe, expect, it, render, waitFor } from "nitro-ui-harness";
 import { Platform } from "nitro-ui-core";
 import { createListDataSource, List, Text, View } from "nitro-ui-renderer";
-import { Button, SwipeActions } from "nitro-router/ui";
-import { ColorPicker, ControlGroup, DisclosureGroup, Gauge, Overlay, Popover } from "nitro-router/ui/ios";
+import { Button, SwipeActions } from "flyck/ui";
+import { ColorPicker, ControlGroup, DisclosureGroup, Gauge, Overlay, Popover } from "flyck/ui/ios";
 
 // The iOS-only components as Nitro views. Everything sits behind `Platform.OS === "ios"`, so the
 // Android bundle drops the imports and still builds. The harness cannot swipe, so the swipe round

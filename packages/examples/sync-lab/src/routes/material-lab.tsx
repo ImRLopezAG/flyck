@@ -1,5 +1,5 @@
-import { createFileRoute, useTheme } from "nitro-router";
-import { Button, VStack } from "nitro-router/ui";
+import { createFileRoute, useTheme } from "flyck";
+import { Button, VStack } from "flyck/ui";
 import { NitroModules } from "nitro-core";
 import { useState } from "react";
 import { Text } from "../components/Text";
@@ -47,7 +47,7 @@ interface ThemeModule {
  * JSON the generated resources' unit test compares against, then restores the app's seed.
  */
 function dumpRoles(primary: number | string, dark: boolean) {
-  const Theme = NitroModules.getHybridClass("nitrorouter.RouterTheme") as new () => ThemeModule;
+  const Theme = NitroModules.getHybridClass("flyck.RouterTheme") as new () => ThemeModule;
   const module = new Theme();
   const table: Record<string, Record<string, Record<string, string>>> = {};
   for (const seed of SEEDS) {

@@ -1,11 +1,11 @@
 ---
 title: Configuration
-description: The nitro-router/plugin entry in app.json, every option it takes including the srcDirectory path options, and the router and entry files.
+description: The flyck/plugin entry in app.json, every option it takes including the srcDirectory path options, and the router and entry files.
 ---
 
 <Status kind="implemented" />
 
-nitro-router has no config file of its own. You list `nitro-router/plugin` in `app.json` under `bundler.plugins`, and Nitro UI's bundler loads it. A plugin entry is either a module name or a `[name, options]` pair. Changing the plugin list needs a dev-server restart.
+flyck has no config file of its own. You list `flyck/plugin` in `app.json` under `bundler.plugins`, and Nitro UI's bundler loads it. A plugin entry is either a module name or a `[name, options]` pair. Changing the plugin list needs a dev-server restart.
 
 <Callout type="warn" title="Needs the bundler patch">
 Published Nitro UI 0.3.0 ignores the `bundler` key. This repo backports upstream PR #927 as patches. See [Upstream patches](/docs/upstream-patches).
@@ -21,7 +21,7 @@ This is the sync-lab example app's `app.json`:
   "bundler": {
     "plugins": [
       [
-        "nitro-router/plugin",
+        "flyck/plugin",
         {
           "devtools": true,
           "linking": { "schemes": ["myapp"] },
@@ -44,14 +44,14 @@ This is the sync-lab example app's `app.json`:
           "multiWindow": true
         }
       ],
-      "nitro-router/plugin/env",
-      ["nitro-router/plugin/notifications", { "android": { "channels": [{ "id": "messages", "name": "Messages", "importance": "high" }] } }]
+      "flyck/plugin/env",
+      ["flyck/plugin/notifications", { "android": { "channels": [{ "id": "messages", "name": "Messages", "importance": "high" }] } }]
     ]
   }
 }
 ```
 
-## `nitro-router/plugin` options
+## `flyck/plugin` options
 
 Options are validated when the bundler starts. An unknown key or a wrong type fails the build with the option's name.
 
@@ -71,7 +71,7 @@ Every convention path is an option, and every one resolves from `srcDirectory`, 
 | `routeFileIgnorePrefix` | string | `"-"` | Files and folders in the routes folder starting with this prefix are not routes. |
 | `routeFileIgnorePattern` | string | none | A regular expression, tested against each path inside the routes folder, that keeps matching files out of the route tree. |
 
-An `*Entry` or `*Directory` option that names a path that does not exist fails the build with the option's name and the resolved path. The env schema (`schema`), Tailwind CSS (`css`) and i18n (`catalogsDir`) options of the other plugins resolve from `srcDirectory` too. A plugin listed separately, such as `nitro-router/plugin/db`, takes the same `srcDirectory` and `routerEntry` when they are not the defaults.
+An `*Entry` or `*Directory` option that names a path that does not exist fails the build with the option's name and the resolved path. The env schema (`schema`), Tailwind CSS (`css`) and i18n (`catalogsDir`) options of the other plugins resolve from `srcDirectory` too. A plugin listed separately, such as `flyck/plugin/db`, takes the same `srcDirectory` and `routerEntry` when they are not the defaults.
 
 <Callout type="warn" title="Breaking change: paths are relative to srcDirectory">
   `routesDirectory` and `generatedRouteTree` are now relative to `srcDirectory`, where they were relative to the app root, so `"src/routes"` is now `"routes"`. `routerEntry` resolves from `srcDirectory` too, where it used to resolve from the generated route tree. The defaults are unchanged, so an app that sets none of them needs no change. An app that set a path must drop the `src/` prefix, or set `srcDirectory` to match.
@@ -85,7 +85,7 @@ The pattern is compiled once and shared by route and slot scanning, the route tr
 { "routeFileIgnorePattern": "(^|/)(modules|__tests__)(/|$)" }
 ```
 
-An invalid expression fails the build and says so. `nitro-router doctor` warns about route files that the pattern hides, and about near-miss names such as `src/route` next to a missing `src/routes`.
+An invalid expression fails the build and says so. `flyck doctor` warns about route files that the pattern hides, and about near-miss names such as `src/route` next to a missing `src/routes`.
 
 ### Other options
 
@@ -94,14 +94,14 @@ An invalid expression fails the build and says so. `nitro-router doctor` warns a
 | `platformRoutes` | `"notFound"` \| `"error"` | `"notFound"` | What the other platform gets for a route that exists on one platform only. |
 | `devtools` | boolean \| `{ port?: number }` | `false` | Serves the devtools panel during development. |
 | `splash` | object | none | The cold-start launch layer and optional intro. See below. |
-| `linking` | `{ schemes?: string[]; domains?: string[] }` | none | URL schemes and associated domains. `nitro-router setup` writes them natively. |
+| `linking` | `{ schemes?: string[]; domains?: string[] }` | none | URL schemes and associated domains. `flyck setup` writes them natively. |
 | `auth` | `{ callback?: string; faceIdUsageDescription?: string }` | none | The login callback URL and the Face ID usage string. See [Authentication](/docs/features/auth). |
 | `shortcuts` | array | none | Static home-screen shortcuts, written by `setup`. |
 | `widgets` | `{ appGroup: string }` | none | iOS App Group shared with widgets, such as `group.com.example.app`. `setup` adds it to the entitlements. |
 | `liveActivities` | boolean | none | Whether the app runs Live Activities (iOS) and Live Updates (Android). |
 | `multiWindow` | boolean | none | Whether the app runs several windows (iPadOS scenes). `setup` turns on multiple scenes. |
 
-Source: `apps/router/src/plugin/options.ts`.
+Source: `packages/flyck/src/plugin/options.ts`.
 
 ### `splash`
 
@@ -110,7 +110,7 @@ Source: `apps/router/src/plugin/options.ts`.
 | `backgroundColor` | string | `#rrggbb`. |
 | `image` | string | Centered image, relative to the app root. |
 | `dark` | `{ backgroundColor?, image? }` | Dark-mode variants. |
-| `intro.video` | string | Muted video played after launch. Needs the `@nitro-router/splash` package. |
+| `intro.video` | string | Muted video played after launch. Needs the `@flyck/splash` package. |
 | `intro.image` | string | Image shown after launch instead of a video. |
 | `intro.resizeMode` | `"contain"` \| `"cover"` | |
 | `intro.until` | `"ended"` | |
@@ -134,13 +134,13 @@ The other bundler plugins (`env`, `i18n`, `db`, `telemetry`, `notifications`) ha
 With no path options, the app keeps its source in `src`, its routes in `src/routes` and its router in `src/router.tsx`. An app can instead keep routes in `src/app` and put feature code next to them in `modules/` folders:
 
 ```json title="app.json"
-["nitro-router/plugin", { "routesDirectory": "app", "routeFileIgnorePattern": "(^|/)(modules|__tests__)(/|$)" }]
+["flyck/plugin", { "routesDirectory": "app", "routeFileIgnorePattern": "(^|/)(modules|__tests__)(/|$)" }]
 ```
 
 See [Project structure](/docs/getting-started/project-structure) for both layouts side by side. To move the whole app out of `src`, set `srcDirectory`, and the other paths follow:
 
 ```json title="app.json"
-["nitro-router/plugin", { "srcDirectory": "source", "routesDirectory": "screens" }]
+["flyck/plugin", { "srcDirectory": "source", "routesDirectory": "screens" }]
 ```
 
 ## `src/router.tsx`
@@ -148,7 +148,7 @@ See [Project structure](/docs/getting-started/project-structure) for both layout
 The `routerEntry` module exports `getRouter`. The plugin resolves it, from `srcDirectory`, into the app entry.
 
 ```tsx title="src/router.tsx"
-import { createRouter } from "nitro-router";
+import { createRouter } from "flyck";
 import { routeTree } from "./routeTree.gen";
 
 export function getRouter() {
@@ -166,10 +166,10 @@ export function getRouter() {
 
 ## Entry file
 
-Nitro UI's `entry` in `app.json` defaults to `src/index.tsx`. With nitro-router it is one import:
+Nitro UI's `entry` in `app.json` defaults to `src/index.tsx`. With flyck it is one import:
 
 ```tsx title="src/index.tsx"
-import "nitro-router/entry";
+import "flyck/entry";
 ```
 
-`nitro-router/entry` loads the Hermes polyfills before router-core, reads your `getRouter` through the plugin, and mounts the app root with the splash, linking, theme and restore hosts.
+`flyck/entry` loads the Hermes polyfills before router-core, reads your `getRouter` through the plugin, and mounts the app root with the splash, linking, theme and restore hosts.

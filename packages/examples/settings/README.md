@@ -8,7 +8,7 @@ From this folder:
 
 ```sh
 bun install                 # at the repo root, once
-bun run build               # at the repo root: native bundles resolve nitro-router from its dist
+bun run build               # at the repo root: native bundles resolve flyck from its dist
 bunx nitro-ui prepare
 bunx nitro-ui ios --device <UDID>
 bunx nitro-ui android --device <adb-serial>
@@ -21,7 +21,7 @@ bunx nitro-ui android --device <adb-serial>
 - **MMKV collection.** `src/preferences.ts` keeps one row in `mmkvCollectionOptions`; `loadPreferences` runs in `__root`'s `beforeLoad`, so saved choices apply before the first screen.
 - **Theme.** `src/theme.ts` uses system colours per platform. The appearance screen switches system, light or dark with `useTheme().setColorScheme`.
 - **Tailwind and StyleX.** `/appearance` styles its card with Tailwind classes and `/appearance-stylex` is the same screen written in StyleX. Both read the theme as `--color-theme-*` variables.
-- **Language.** `nitro-router/i18n` with English and Spanish catalogs in `src/locales`; `/language` switches in place.
+- **Language.** `flyck/i18n` with English and Spanish catalogs in `src/locales`; `/language` switches in place.
 - **Toasts.** `__root`'s `toast` option is a function, so every toast shows at the saved position.
 - **Permissions.** `/notifications` reads `usePermission`; `/reminders` needs notifications and shows an explain-first screen with `permissionComponent`.
 - **Flags.** The "Experimental" section on the home screen follows the `experimental-section` flag.

@@ -1,0 +1,20 @@
+{
+  "extends": "@flyck/ts-config/base.json",
+  "compilerOptions": {
+    "jsx": "react-jsx",
+    "types": ["node"],
+    "lib": ["ES2023"],
+    "exactOptionalPropertyTypes": false,
+    "paths": {
+      "flyck/env": ["./src/env.ts"]
+    }
+  },
+  "include": ["src/**/*.ts", "src/**/*.tsx", "test/**/*.ts", "test/**/*.tsx"],
+  "exclude": [
+    "node_modules",
+    "dist",
+    "src/plugin/devtools/panel/**",
+    "src/plugin/__fixtures__/**",
+    "src/plugin/ui/__fixtures__/**"
+  ]
+}

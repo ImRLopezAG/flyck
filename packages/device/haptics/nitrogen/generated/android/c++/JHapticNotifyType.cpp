@@ -5,7 +5,7 @@
 /// Copyright © Marc Rousavy @ Margelo
 ///
 
-#include <NitroRouterHaptics/private/JHapticNotifyType.hpp>
+#include <FlyckHaptics/private/JHapticNotifyType.hpp>
 #include <NitroModules/NitroHash.hpp>
 #include <NitroModules/NumberUtils.hpp>
 #include <NitroModules/JSIString.hpp>

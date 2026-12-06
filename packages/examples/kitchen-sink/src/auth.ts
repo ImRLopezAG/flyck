@@ -1,4 +1,4 @@
-import { createMiddleware, redirect } from "nitro-router";
+import { createMiddleware, redirect } from "flyck";
 
 /** The signed-in user, kept in memory: a cold start is always signed out. */
 export const session: { user: { name: string } | null } = { user: null };

@@ -1,5 +1,5 @@
 {
-  "name": "@nitro-router/layout-lab",
+  "name": "@flyck/layout-lab",
   "private": true,
   "type": "module",
   "scripts": {
@@ -14,7 +14,7 @@
   "dependencies": {
     "@react-navigation/core": "7.24.0",
     "@tanstack/router-core": "1.171.39",
-    "nitro-router": "workspace:*",
+    "flyck": "workspace:*",
     "nitro-ui-cli": "0.3.0",
     "nitro-ui-core": "0.3.0",
     "nitro-ui-navigation": "0.3.0",

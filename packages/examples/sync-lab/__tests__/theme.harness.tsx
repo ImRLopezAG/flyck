@@ -1,8 +1,8 @@
 import { describe, expect, it, waitFor } from "nitro-ui-harness";
 import { Appearance } from "nitro-ui-renderer";
 import { Platform } from "nitro-ui-core";
-import { setColorScheme } from "nitro-router";
-import { createNativeThemeHost, getTheme, registerTheme } from "nitro-router/internal";
+import { setColorScheme } from "flyck";
+import { createNativeThemeHost, getTheme, registerTheme } from "flyck/internal";
 import theme from "../src/theme";
 
 // The app theme against the real platform: system colour names resolve natively per platform,

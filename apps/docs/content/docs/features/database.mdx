@@ -5,26 +5,26 @@ description: Turso's embedded SQLite, Drizzle with bundled migrations, and TanSt
 
 <Status kind="partial" />
 
-`nitro-router/db` gives an app a local database that works with no network. Turso, Drizzle, startup migrations, TanStack DB collections, the `__root` sync policy and the custom-API outbox are all implemented.
+`flyck/db` gives an app a local database that works with no network. Turso, Drizzle, startup migrations, TanStack DB collections, the `__root` sync policy and the custom-API outbox are all implemented.
 
 ## Install
 
-Add `@nitro-router/turso` directly to the app, next to `nitro-router`, then run `bun install` and `nitro-ui prepare`. Apps without it do not link the native module. The package's postinstall links Turso's pinned C++ host objects and prebuilt libraries into `vendor/`. With install scripts disabled, run:
+Add `@flyck/turso` directly to the app, next to `flyck`, then run `bun install` and `nitro-ui prepare`. Apps without it do not link the native module. The package's postinstall links Turso's pinned C++ host objects and prebuilt libraries into `vendor/`. With install scripts disabled, run:
 
 ```bash
-node node_modules/@nitro-router/turso/scripts/prepare-native.mjs
+node node_modules/@flyck/turso/scripts/prepare-native.mjs
 ```
 
 <Callout type="warn" title="arm64 simulators only">
-  Turso ships only an arm64 iOS simulator slice. Apps using `nitro-router/db` must exclude x86_64 for the simulator. For a generic simulator build, use `ARCHS=arm64 ONLY_ACTIVE_ARCH=YES`.
+  Turso ships only an arm64 iOS simulator slice. Apps using `flyck/db` must exclude x86_64 for the simulator. For a generic simulator build, use `ARCHS=arm64 ONLY_ACTIVE_ARCH=YES`.
 </Callout>
 
-`nitro-router/db` also installs `crypto.getRandomValues`, backed by a native `SecureRandom` module, because Nitro UI's runtime has none.
+`flyck/db` also installs `crypto.getRandomValues`, backed by a native `SecureRandom` module, because Nitro UI's runtime has none.
 
 ## Open the database
 
 ```ts
-import { drizzle, turso } from "nitro-router/db";
+import { drizzle, turso } from "flyck/db";
 
 const database = await turso({ path: "notes.db" });
 const db = drizzle(database);
@@ -54,7 +54,7 @@ Drizzle ORM is pinned to `1.0.0-rc.6` and uses its `tursodatabase` driver. Notes
 Run `drizzle-kit generate` during development, then add the db plugin:
 
 ```json title="app.json"
-["nitro-router/plugin/db", { "database": "src/database.ts", "migrations": "drizzle" }]
+["flyck/plugin/db", { "database": "src/database.ts", "migrations": "drizzle" }]
 ```
 
 - `src/database.ts` default-exports a Turso database, a Drizzle database, or a promise for either. It must not import the app router.
@@ -71,7 +71,7 @@ Migrations run at startup while the splash shows. The root's `beforeLoad` waits 
 
 ```ts
 import { createCollection } from "@tanstack/db";
-import { tursoCollectionOptions } from "nitro-router/db";
+import { tursoCollectionOptions } from "flyck/db";
 
 const notesCollection = createCollection(tursoCollectionOptions({ db, table: notes, getKey: (row) => row.id }));
 ```
@@ -88,7 +88,7 @@ For settings, drafts and other small data:
 
 ```ts
 import { createCollection } from "@tanstack/db";
-import { mmkvCollectionOptions } from "nitro-router/db";
+import { mmkvCollectionOptions } from "flyck/db";
 import { z } from "zod";
 
 const settings = createCollection(
@@ -127,7 +127,7 @@ Collection handlers report their writes automatically. After direct SQL writes, 
 `useSyncStatus()` reads the push and pull state:
 
 ```tsx
-import { useSyncStatus } from "nitro-router/db";
+import { useSyncStatus } from "flyck/db";
 
 const { pushing, pulling, pending, failed, lastSyncedAt } = useSyncStatus();
 ```
@@ -137,7 +137,7 @@ const { pushing, pulling, pending, failed, lastSyncedAt } = useSyncStatus();
 To sync with your own API, make the changes in an outbox. Its handlers run in order with backoff, and while the device is offline changes wait in an MMKV-backed queue.
 
 ```ts
-import { createOutbox, mmkvMutationStorage } from "nitro-router/db";
+import { createOutbox, mmkvMutationStorage } from "flyck/db";
 
 const outbox = createOutbox({
   queryClient,
@@ -149,7 +149,7 @@ const outbox = createOutbox({
 await outbox.enqueue("createNote", note);
 ```
 
-Register every handler at startup, before the queue restores, and pass `mmkvMutationStorage()` to `setMutationStorage` (from `nitro-router/state`) before constructing the router or an outbox. Values must be JSON data. The outbox uses the router's paused-mutation queue and retry policy, and creates no parallel queue.
+Register every handler at startup, before the queue restores, and pass `mmkvMutationStorage()` to `setMutationStorage` (from `flyck/state`) before constructing the router or an outbox. Values must be JSON data. The outbox uses the router's paused-mutation queue and retry policy, and creates no parallel queue.
 
 <Callout type="info" title="Live Turso Cloud sync">
   Live Turso Cloud sync has not been checked on a device. See [Alpha status](/docs/alpha-status).

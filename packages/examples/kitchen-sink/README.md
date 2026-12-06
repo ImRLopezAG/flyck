@@ -1,6 +1,6 @@
 # Kitchen Sink
 
-A small notes app that shows nitro-router's navigation and native UI on iOS and Android.
+A small notes app that shows flyck's navigation and native UI on iOS and Android.
 
 ## Run it
 
@@ -8,7 +8,7 @@ From the repository root:
 
 ```sh
 bun install
-bun run build                 # native bundles read nitro-router from apps/router/dist
+bun run build                 # native bundles read flyck from packages/flyck/dist
 cd packages/examples/kitchen-sink
 bun run ios -- --device <simulator UDID>
 bun run android -- --device <emulator serial>

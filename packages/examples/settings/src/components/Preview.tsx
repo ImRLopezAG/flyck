@@ -1,5 +1,5 @@
-import { stylex } from "nitro-router/style";
-import { Button } from "nitro-router/ui";
+import { stylex } from "flyck/style";
+import { Button } from "flyck/ui";
 import { Text, View } from "nitro-ui-renderer";
 
 // The same preview card twice: with Tailwind classes and with StyleX. Both read the theme's colours

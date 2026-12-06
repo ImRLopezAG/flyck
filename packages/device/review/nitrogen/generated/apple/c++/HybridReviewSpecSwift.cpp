@@ -5,7 +5,7 @@
 /// Copyright © Marc Rousavy @ Margelo
 ///
 
-#include <NitroRouterReview/private/HybridReviewSpecSwift.hpp>
+#include <FlyckReview/private/HybridReviewSpecSwift.hpp>
 #include <NitroModules/SwiftConverter.hpp>
 #include <NitroModules/SwiftResult.hpp>
 #include <optional>
@@ -32,12 +32,12 @@ namespace margelo::nitro::review {
 
   // Constructor
 
-  ::NitroRouterReview::HybridReviewSpec_cxx HybridReviewSpecSwift::constructor() {
-    auto __result = ::NitroRouterReview::HybridReviewSpec_cxx::constructor();
+  ::FlyckReview::HybridReviewSpec_cxx HybridReviewSpecSwift::constructor() {
+    auto __result = ::FlyckReview::HybridReviewSpec_cxx::constructor();
     if (__result.hasError()) [[unlikely]] {
       std::rethrow_exception(__result.error());
     }
-    return ::NitroRouterReview::HybridReviewSpec_cxx::fromUnsafe(__result.value());
+    return ::FlyckReview::HybridReviewSpec_cxx::fromUnsafe(__result.value());
   }
 
   const std::shared_ptr<const HybridClass>& HybridReviewSpecSwift::Class::get() {

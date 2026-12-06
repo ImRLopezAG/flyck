@@ -1,5 +1,5 @@
 import { describe, expect, it, waitFor } from "nitro-ui-harness";
-import { onSilentPush } from "nitro-router/notifications";
+import { onSilentPush } from "flyck/notifications";
 
 // The silent push API on the real native module: registering and removing handlers. A silent push
 // arriving (while the app runs, and one that starts the app with no window) needs APNs or FCM, so

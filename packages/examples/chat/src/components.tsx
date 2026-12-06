@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { useNetwork } from "nitro-router/state";
+import { useNetwork } from "flyck/state";
 import { Text, useSafeAreaInsets, View } from "nitro-ui-renderer";
 import { useOutboxCounts } from "./outbox";
 

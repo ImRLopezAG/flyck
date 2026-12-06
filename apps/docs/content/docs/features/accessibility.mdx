@@ -30,7 +30,7 @@ A child route's options win over its parents', and `__root` sets the default for
 ## Accessibility state
 
 ```tsx
-import { useAccessibility } from "nitro-router";
+import { useAccessibility } from "flyck";
 
 const { screenReader, reduceMotion, boldText, fontScale } = useAccessibility();
 ```
@@ -46,7 +46,7 @@ The values follow the system settings live. With Reduce Motion on, sheets fade i
 Nitro UI's iOS text does not scale with Dynamic Type, so apply the scale yourself:
 
 ```tsx
-import { useScaledFontSize } from "nitro-router";
+import { useScaledFontSize } from "flyck";
 
 const size = useScaledFontSize(17);
 ```

@@ -1,8 +1,8 @@
 import { createContext, useContext } from "react";
 import { describe, expect, it, render, waitFor } from "nitro-ui-harness";
 import { Text } from "nitro-ui-renderer";
-import { createRootRouteWithContext, createRoute, createRouter, notFound, Outlet } from "nitro-router";
-import { Root } from "nitro-router/internal";
+import { createRootRouteWithContext, createRoute, createRouter, notFound, Outlet } from "flyck";
+import { Root } from "flyck/internal";
 
 // The app root: __root wraps the native root stack, and screens render inside its providers.
 

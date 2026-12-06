@@ -1,7 +1,7 @@
 {
-  "name": "@nitro-router/splash",
+  "name": "@flyck/splash",
   "version": "0.0.0",
-  "description": "The optional video intro for nitro-router's splash: a muted native video view.",
+  "description": "The optional video intro for flyck's splash: a muted native video view.",
   "license": "MIT",
   "files": [
     "src",

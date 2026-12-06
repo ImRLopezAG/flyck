@@ -1,4 +1,4 @@
-import { createFileRoute } from "nitro-router";
+import { createFileRoute } from "flyck";
 import { ScrollView, ScrollViewContent, View } from "nitro-ui-renderer";
 import { Text } from "../../components/Text";
 

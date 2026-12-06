@@ -1,8 +1,8 @@
-import { createFileRoute, useRouter } from "nitro-router";
-import { useRouteForm } from "nitro-router/form";
-import { useT } from "nitro-router/i18n";
-import { imagePicker } from "nitro-router/device";
-import { Button, ListItem, Section, TextField } from "nitro-router/ui";
+import { createFileRoute, useRouter } from "flyck";
+import { useRouteForm } from "flyck/form";
+import { useT } from "flyck/i18n";
+import { imagePicker } from "flyck/device";
+import { Button, ListItem, Section, TextField } from "flyck/ui";
 import { Page } from "../components/Page";
 import { notify, readPreferences, savePreferences } from "../preferences";
 import { Text } from "nitro-ui-renderer";
@@ -30,7 +30,7 @@ export const Route = createFileRoute("/profile")({
         // The system photo picker needs no permission; cancelling returns no photos.
         const [photo] = await imagePicker.pick({ limit: 1, quality: 0.8 });
         // The picked file is temporary: the system can clear it, so a real app copies it into its
-        // own storage. nitro-router has no file API for that yet, so the example keeps the path.
+        // own storage. flyck has no file API for that yet, so the example keeps the path.
         if (photo !== undefined) await savePreferences({ avatar: photo.uri });
       } catch (error) {
         notify(error instanceof Error ? error.message : String(error));

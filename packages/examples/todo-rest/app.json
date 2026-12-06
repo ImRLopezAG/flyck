@@ -4,7 +4,7 @@
   "bundler": {
     "plugins": [
       [
-        "nitro-router/plugin",
+        "flyck/plugin",
         {
           "linking": {
             "schemes": ["todos"]

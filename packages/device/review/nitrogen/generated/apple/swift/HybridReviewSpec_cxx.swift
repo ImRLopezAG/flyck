@@ -6,7 +6,7 @@
 ///
 internal import NitroModules
 internal import CxxStdlib
-internal import NitroRouterReviewAppleCxx
+internal import FlyckReviewAppleCxx
 
 /**
  * A class implementation that bridges HybridReviewSpec over to C++.
@@ -16,7 +16,7 @@ internal import NitroRouterReviewAppleCxx
 public final class HybridReviewSpec_cxx {
   /**
    * The Swift <> C++ bridge's namespace (`margelo::nitro::review::swift_bridge`)
-   * from `NitroRouterReviewAppleCxx/NitroRouterReviewAppleCxx.h`.
+   * from `FlyckReviewAppleCxx/FlyckReviewAppleCxx.h`.
    * This contains specialized C++ templates, and C++ helper functions that can be accessed from Swift.
    */
   public typealias bridge = margelo.nitro.review.swift_bridge

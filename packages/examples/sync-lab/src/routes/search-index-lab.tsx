@@ -1,7 +1,7 @@
 // search-indexing — begin
 import { useState } from "react";
-import { createFileRoute } from "nitro-router";
-import { spotlight } from "nitro-router/spotlight";
+import { createFileRoute } from "flyck";
+import { spotlight } from "flyck/spotlight";
 import { Text } from "../components/Text";
 import { Button } from "../components/Button";
 import { Screen } from "../components/Screen";
@@ -10,7 +10,7 @@ const message = (error: unknown) => (error instanceof Error ? error.message : St
 
 // Device checks for system search: visiting this route indexes it as "Search index lab", so
 // searching that title in Spotlight finds it and opens it with source `search`. The buttons add
-// and remove entries by hand and read nitro-router's own index back (the Android way to check).
+// and remove entries by hand and read flyck's own index back (the Android way to check).
 // `myapp://search-index-lab` opens it.
 export const Route = createFileRoute("/search-index-lab")({
   index: () => ({

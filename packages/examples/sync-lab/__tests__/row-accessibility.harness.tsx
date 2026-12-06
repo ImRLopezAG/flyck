@@ -3,14 +3,13 @@ import { NitroModules } from "nitro-core";
 import { Platform } from "nitro-ui-core";
 import { Text, View } from "nitro-ui-renderer";
 import { useState, type ReactNode } from "react";
-import { ContextMenu, SwipeActions } from "nitro-router/ui";
+import { ContextMenu, SwipeActions } from "flyck/ui";
 
 // Rows with swipe actions and menus register custom accessibility actions on Android. Mounting
 // and unmounting them over and over must leave no bookkeeping behind, or every row stays alive.
 
 type Accessibility = { trackedActionTargets(): number };
-const accessibility = () =>
-  new (NitroModules.getHybridClass("nitrorouter.RouterAccessibility") as new () => Accessibility)();
+const accessibility = () => new (NitroModules.getHybridClass("flyck.RouterAccessibility") as new () => Accessibility)();
 
 // The menu items name no route, so typed `to` targets need no registered router here.
 const Menu = ContextMenu as unknown as (props: { items: object[]; children: ReactNode }) => ReactNode;

@@ -1,11 +1,11 @@
 # Notes example
 
-An offline-first notes app built on nitro-router's public exports. Notes live in a local Turso database, read through Drizzle and TanStack DB. The whole app works in airplane mode, and optional sync is a second step you switch on in Settings.
+An offline-first notes app built on flyck's public exports. Notes live in a local Turso database, read through Drizzle and TanStack DB. The whole app works in airplane mode, and optional sync is a second step you switch on in Settings.
 
 ## Run it
 
 ```sh
-# From the repository root: install, and build nitro-router, which native bundles read from apps/router/dist.
+# From the repository root: install, and build flyck, which native bundles read from packages/flyck/dist.
 bun install
 bun run build
 
@@ -22,7 +22,7 @@ The app needs no server for anything except the optional sync step.
 | Feature                                                                                               | Where                                                        |
 | ----------------------------------------------------------------------------------------------------- | ------------------------------------------------------------ |
 | Local-only database: create, edit, delete and search with no network and no `sync` option on `__root` | `src/database.ts`, `src/notes.ts`, `src/routes/`             |
-| Startup migrations bundled from `drizzle/` and applied under the splash                               | `nitro-router/plugin/db` in `app.json`, `drizzle/`           |
+| Startup migrations bundled from `drizzle/` and applied under the splash                               | `flyck/plugin/db` in `app.json`, `drizzle/`                  |
 | A Drizzle table behind a TanStack DB collection, refreshed after local writes and pulls               | `src/schema.ts`, `src/notes.ts`                              |
 | An MMKV collection for the sync switch, server address and pull cursor                                | `src/settings.ts`                                            |
 | Header search bound to `?q=`, large title, compose button, swipe to delete, context menu, Undo toast  | `src/routes/index.tsx`, `src/NoteRow.*.tsx`                  |
@@ -47,7 +47,7 @@ bun run server        # http://localhost:8788, in memory, no authentication
 
 On the Android emulator forward the port first: `adb reverse tcp:8788 tcp:8788`.
 
-Turn on **Sync with Turso** in Settings. The app then replaces the database's `push()` and `pull()` with calls to the mock server (`src/transport.ts`) and schedules them with `createSync` from `nitro-router/db`:
+Turn on **Sync with Turso** in Settings. The app then replaces the database's `push()` and `pull()` with calls to the mock server (`src/transport.ts`) and schedules them with `createSync` from `flyck/db`:
 
 - A local change marks its row `dirty`. A push sends dirty rows and clears the mark for rows unchanged since. A failed push leaves them dirty, and Settings and the line under the list say so in plain words.
 - A pull asks for what changed since the saved cursor. The newer edit wins; a tie keeps the local row. Pulled rows refresh the list.

@@ -1,8 +1,8 @@
 import { sheetState } from "nitro-ui-navigation";
 import { describe, expect, it, waitFor } from "nitro-ui-harness";
 import { Text } from "nitro-ui-renderer";
-import { createRootRoute, createRoute, useSheet } from "nitro-router";
-import { renderRouter } from "nitro-router/testing";
+import { createRootRoute, createRoute, useSheet } from "flyck";
+import { renderRouter } from "flyck/testing";
 
 // Sheet detents read back from the open native sheet. Dragging between detents, swipe-down on a
 // non-dismissible sheet and taps through to the screen below run on the simulator and emulator,

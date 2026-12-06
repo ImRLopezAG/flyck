@@ -1,4 +1,4 @@
-import { defineTheme } from "nitro-router";
+import { defineTheme } from "flyck";
 
 // System colours per platform: UIKit's on iOS, Material roles on Android, so both follow dark mode.
 const colors = {

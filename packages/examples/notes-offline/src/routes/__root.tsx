@@ -1,5 +1,5 @@
-import { createRootRoute, Outlet } from "nitro-router";
-import { useAppStateEffect } from "nitro-router/state";
+import { createRootRoute, Outlet } from "flyck";
+import { useAppStateEffect } from "flyck/state";
 import { loadNotes } from "../notes";
 import { loadSettings } from "../settings";
 import { applySyncSetting, syncNow } from "../sync";

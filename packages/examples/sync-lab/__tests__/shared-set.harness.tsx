@@ -22,7 +22,7 @@ import {
   Spacer,
   VStack,
   ZStack,
-} from "nitro-router/ui";
+} from "flyck/ui";
 import { useState } from "react";
 
 // Divider, Icon, Label, Pager, Form, Section, ListItem and the layout aliases as Nitro views.

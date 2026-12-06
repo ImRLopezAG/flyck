@@ -1,4 +1,4 @@
-import { defineTheme } from "nitro-router";
+import { defineTheme } from "flyck";
 
 // System colours on each platform, so light and dark mode come for free; the accent is the app's own.
 // On Android the accent seeds the Material scheme every control and surface role comes from.

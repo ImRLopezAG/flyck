@@ -1,6 +1,6 @@
 import { describe, expect, it, render, waitFor } from "nitro-ui-harness";
 import { View } from "nitro-ui-renderer";
-import { BottomSheet, Switch } from "nitro-router/ui";
+import { BottomSheet, Switch } from "flyck/ui";
 
 // U82's native residuals. The harness cannot tap a dialog or read what a window shows, so these
 // cover what it can: an open sheet unmounting without a crash and leaving the screen usable. The

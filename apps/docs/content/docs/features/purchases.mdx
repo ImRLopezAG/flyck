@@ -10,7 +10,7 @@ description: Subscriptions and one-time products with StoreKit 2 and Play Billin
 `__root` declares `purchases`. Use `definePurchases` to keep the product and entitlement names literal, so `buy`, `useProducts` and `requireEntitlement` are checked against them:
 
 ```tsx title="src/purchases.ts"
-import { definePurchases } from "nitro-router/purchases";
+import { definePurchases } from "flyck/purchases";
 
 export const purchaseOptions = definePurchases({
   products: { pro_yearly: "subscription", lifetime: "nonConsumable", coins_100: "consumable" },
@@ -38,7 +38,7 @@ A `PurchaseTransaction` is `{ id, productId, receipt, verified, expiresAt?, revo
 ## Buy and restore
 
 ```tsx
-import { purchases, useEntitlements, useProducts } from "nitro-router/purchases";
+import { purchases, useEntitlements, useProducts } from "flyck/purchases";
 
 const { products, loading, error } = useProducts(["pro_yearly"]); // localized store products
 const status = await purchases.buy("pro_yearly"); // 'purchased' | 'pending' | 'cancelled'
@@ -56,7 +56,7 @@ Renewals, refunds and revocations arrive through native transaction listeners wh
 `requireEntitlement(name, { redirectTo, presentation? })` is middleware:
 
 ```tsx title="src/routes/_app/export.tsx"
-import { requireEntitlement } from "nitro-router/purchases";
+import { requireEntitlement } from "flyck/purchases";
 
 export const Route = createFileRoute("/_app/export")({
   middleware: [requireEntitlement("pro", { redirectTo: "/paywall", presentation: "modal" })],

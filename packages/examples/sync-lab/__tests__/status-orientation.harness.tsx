@@ -1,8 +1,8 @@
 import { describe, expect, it, waitFor } from "nitro-ui-harness";
 import { systemBarsState } from "nitro-ui-navigation";
 import { Text } from "nitro-ui-renderer";
-import { createRootRoute, createRoute, useScreenOptions } from "nitro-router";
-import { renderRouter } from "nitro-router/testing";
+import { createRootRoute, createRoute, useScreenOptions } from "flyck";
+import { renderRouter } from "flyck/testing";
 
 // Per-screen status bar and orientation, read back from what the system shows. The visible
 // screen's options apply, and the screen below takes over again once it is popped.

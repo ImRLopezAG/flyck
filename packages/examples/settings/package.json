@@ -1,5 +1,5 @@
 {
-  "name": "@nitro-router/settings",
+  "name": "@flyck/settings",
   "private": true,
   "type": "module",
   "scripts": {
@@ -12,11 +12,11 @@
     "test:android": "nitro-ui test --platform android"
   },
   "dependencies": {
-    "@nitro-router/device-image-picker": "workspace:*",
+    "@flyck/device-image-picker": "workspace:*",
     "@tanstack/db": "1.0.0-rc.1.7",
     "@tanstack/router-core": "1.171.39",
+    "flyck": "workspace:*",
     "nitro-mmkv": "0.3.0",
-    "nitro-router": "workspace:*",
     "nitro-ui-cli": "0.3.0",
     "nitro-ui-core": "0.3.0",
     "nitro-ui-navigation": "0.3.0",

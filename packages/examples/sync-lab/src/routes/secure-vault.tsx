@@ -1,5 +1,5 @@
-import { createFileRoute } from "nitro-router";
-import { VStack } from "nitro-router/ui";
+import { createFileRoute } from "flyck";
+import { VStack } from "flyck/ui";
 import { Text } from "../components/Text";
 import { Screen } from "../components/Screen";
 

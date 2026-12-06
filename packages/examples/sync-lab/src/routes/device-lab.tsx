@@ -1,6 +1,6 @@
 // device — begin
 import { useEffect, useState } from "react";
-import { createFileRoute, useTheme } from "nitro-router";
+import { createFileRoute, useTheme } from "flyck";
 import {
   clipboard,
   haptics,
@@ -9,8 +9,8 @@ import {
   useClipboard,
   type HapticImpactStyle,
   type PickedMedia,
-} from "nitro-router/device";
-import { Form, ListItem, ScrollView, Section } from "nitro-router/ui";
+} from "flyck/device";
+import { Form, ListItem, ScrollView, Section } from "flyck/ui";
 import { Platform } from "nitro-ui-core";
 import { Image, ScrollViewContent, Text, View } from "nitro-ui-renderer";
 import { ImageFactory, type Image as NativeImage } from "nitro-ui-renderer/hybrids";

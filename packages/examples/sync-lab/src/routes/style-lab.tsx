@@ -1,5 +1,5 @@
-import { createFileRoute, useTheme } from "nitro-router";
-import { stylex } from "nitro-router/style";
+import { createFileRoute, useTheme } from "flyck";
+import { stylex } from "flyck/style";
 import { View } from "nitro-ui-renderer";
 import { Text } from "../components/Text";
 import { Screen } from "../components/Screen";

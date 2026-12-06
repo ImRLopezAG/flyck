@@ -5,8 +5,8 @@
 /// Copyright © Marc Rousavy @ Margelo
 ///
 
-#include <NitroRouterImagePicker/private/JNativePickOptions.hpp>
-#include <NitroRouterImagePicker/private/JPickerMedia.hpp>
+#include <FlyckImagePicker/private/JNativePickOptions.hpp>
+#include <FlyckImagePicker/private/JPickerMedia.hpp>
 #include <NitroModules/JNIConverter+Primitives.hpp>
 #include <NitroModules/JSIConverter+JNIPrimitives.hpp>
 #include <NitroModules/PropNameIDCache.hpp>

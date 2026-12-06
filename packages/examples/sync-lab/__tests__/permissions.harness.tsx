@@ -1,14 +1,14 @@
 // permissions — begin
 import { describe, expect, it, waitFor } from "nitro-ui-harness";
 import { Text } from "nitro-ui-renderer";
-import { createRootRoute, createRoute } from "nitro-router";
+import { createRootRoute, createRoute } from "flyck";
 import {
   permissions,
   type PermissionComponentProps,
   type PermissionName,
   type PermissionStatus,
-} from "nitro-router/permissions";
-import { renderRouter } from "nitro-router/testing";
+} from "flyck/permissions";
+import { renderRouter } from "flyck/testing";
 
 // The native module without driving the system prompts: every permission reports a valid status
 // without prompting, and a route with `permissions` shows its permissionComponent while the camera

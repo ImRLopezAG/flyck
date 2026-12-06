@@ -1,8 +1,8 @@
 import { useSyncExternalStore } from "react";
 import { MutationObserver, QueryClient, type Mutation } from "@tanstack/query-core";
 import { MMKV } from "nitro-mmkv";
-import { setMutationStorage } from "nitro-router/state";
-import { toast } from "nitro-router/ui";
+import { setMutationStorage } from "flyck/state";
+import { toast } from "flyck/ui";
 import { postMessage, type Message } from "./api";
 import { createAccountOutbox, ownerOf, type Owned } from "./accountOutbox";
 import { auth } from "./auth";
@@ -10,7 +10,7 @@ import { errorText } from "./logic";
 
 /**
  * The outbox: messages sent offline wait in MMKV, survive the app being killed, and go out in
- * order once the network returns. nitro-router pauses and persists the Query mutations; this
+ * order once the network returns. flyck pauses and persists the Query mutations; this
  * file only says where they are kept and how one is sent.
  */
 export const queryClient = new QueryClient();

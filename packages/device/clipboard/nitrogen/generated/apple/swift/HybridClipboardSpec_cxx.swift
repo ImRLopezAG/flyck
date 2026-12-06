@@ -6,7 +6,7 @@
 ///
 internal import NitroModules
 internal import CxxStdlib
-internal import NitroRouterClipboardAppleCxx
+internal import FlyckClipboardAppleCxx
 
 /**
  * A class implementation that bridges HybridClipboardSpec over to C++.
@@ -16,7 +16,7 @@ internal import NitroRouterClipboardAppleCxx
 public final class HybridClipboardSpec_cxx {
   /**
    * The Swift <> C++ bridge's namespace (`margelo::nitro::clipboard::swift_bridge`)
-   * from `NitroRouterClipboardAppleCxx/NitroRouterClipboardAppleCxx.h`.
+   * from `FlyckClipboardAppleCxx/FlyckClipboardAppleCxx.h`.
    * This contains specialized C++ templates, and C++ helper functions that can be accessed from Swift.
    */
   public typealias bridge = margelo.nitro.clipboard.swift_bridge

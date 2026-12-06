@@ -4,7 +4,7 @@
   "bundler": {
     "plugins": [
       [
-        "nitro-router/plugin",
+        "flyck/plugin",
         {
           "linking": {
             "schemes": ["nrsettings"]
@@ -12,24 +12,24 @@
         }
       ],
       [
-        "nitro-router/plugin/permissions",
+        "flyck/plugin/permissions",
         {
           "notifications": true
         }
       ],
       [
-        "nitro-router/plugin/i18n",
+        "flyck/plugin/i18n",
         {
           "locales": ["en", "es"]
         }
       ],
       [
-        "nitro-router/plugin/tailwind",
+        "flyck/plugin/tailwind",
         {
           "css": "global.css"
         }
       ],
-      "nitro-router/plugin/stylex"
+      "flyck/plugin/stylex"
     ]
   }
 }

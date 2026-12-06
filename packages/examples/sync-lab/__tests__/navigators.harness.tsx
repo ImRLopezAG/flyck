@@ -1,7 +1,7 @@
 import { describe, expect, it, render, waitFor } from "nitro-ui-harness";
 import { Text } from "nitro-ui-renderer";
-import { createRootRoute, createRoute, createRouter } from "nitro-router";
-import { Root } from "nitro-router/internal";
+import { createRootRoute, createRoute, createRouter } from "flyck";
+import { Root } from "flyck/internal";
 
 // The generated navigators: a root stack holding a tabs screen, a stack per tab, and modals
 // presented on the root stack.

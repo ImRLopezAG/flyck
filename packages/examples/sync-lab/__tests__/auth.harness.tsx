@@ -1,8 +1,8 @@
 import { describe, expect, it, waitFor } from "nitro-ui-harness";
 import { Text } from "nitro-ui-renderer";
-import { createRootRoute, createRoute } from "nitro-router";
-import { createAuth, requireAuth, type AuthAdapter, type AuthSession } from "nitro-router/auth";
-import { renderRouter } from "nitro-router/testing";
+import { createRootRoute, createRoute } from "flyck";
+import { createAuth, requireAuth, type AuthAdapter, type AuthSession } from "flyck/auth";
+import { renderRouter } from "flyck/testing";
 
 // createAuth and requireAuth with a test adapter, against the native stacks: return-after-login
 // for a deep link (F10) and stack resets on sign-out (AE26). Telemetry's identify and the

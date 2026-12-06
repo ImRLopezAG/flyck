@@ -1,6 +1,6 @@
 import { useState } from "react";
-import { createFileRoute } from "nitro-router";
-import { createOidcAdapter } from "nitro-router/auth/oidc";
+import { createFileRoute } from "flyck";
+import { createOidcAdapter } from "flyck/auth/oidc";
 import { Text } from "../components/Text";
 import { Button } from "../components/Button";
 import { Screen } from "../components/Screen";

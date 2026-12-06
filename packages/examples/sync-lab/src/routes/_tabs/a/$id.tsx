@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState } from "react";
-import { createFileRoute, useNavigate } from "nitro-router";
+import { createFileRoute, useNavigate } from "flyck";
 import { TapGestureRecognizer, View } from "nitro-ui-renderer";
 import { Text } from "../../../components/Text";
 import { Button } from "../../../components/Button";

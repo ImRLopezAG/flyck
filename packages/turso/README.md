@@ -1,6 +1,6 @@
 # Turso for Nitro UI
 
-Add `@nitro-router/turso` directly to an app that uses `nitro-router/db`, then run `bun install` and `nitro-ui prepare`. Apps without it do not discover or link this native module. The package's postinstall links the pinned upstream C++ host objects and prebuilt libraries into `vendor/`; it does not execute upstream scripts. Run `node node_modules/@nitro-router/turso/scripts/prepare-native.mjs` when installing with scripts disabled.
+Add `@flyck/turso` directly to an app that uses `flyck/db`, then run `bun install` and `nitro-ui prepare`. Apps without it do not discover or link this native module. The package's postinstall links the pinned upstream C++ host objects and prebuilt libraries into `vendor/`; it does not execute upstream scripts. Run `node node_modules/@flyck/turso/scripts/prepare-native.mjs` when installing with scripts disabled.
 
 The port replaces the React Native installer with a generated Nitro C++ class and adapts the logger's CallInvoker to Nitro's runtime dispatcher. Relative database paths use Application Support on iOS and the application files directory on Android. Turso's existing fsReadFile/fsWriteFile implement the filesystem hook, including atomic writes. JavaScript imports the SDK's compiled Database implementation directly, bypassing its React Native entry point.
 

@@ -1,5 +1,5 @@
-import { createFileRoute, useNavigate } from "nitro-router";
-import { Form, ListItem, Section } from "nitro-router/ui";
+import { createFileRoute, useNavigate } from "flyck";
+import { Form, ListItem, Section } from "flyck/ui";
 import { ScrollView, ScrollViewContent } from "nitro-ui-renderer";
 
 const ALBUMS = Array.from({ length: 60 }, (_, index) => `Album ${index + 1}`);

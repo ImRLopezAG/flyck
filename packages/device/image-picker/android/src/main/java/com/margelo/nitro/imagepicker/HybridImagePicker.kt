@@ -52,7 +52,7 @@ class HybridImagePicker : HybridImagePickerSpec() {
   private suspend fun launch(options: NativePickOptions): List<Uri> =
     withContext(Dispatchers.Main) {
       val registry = AndroidHost.activity.activityResultRegistry
-      val key = "nitro-router-image-picker-${UUID.randomUUID()}"
+      val key = "flyck-image-picker-${UUID.randomUUID()}"
       val request = PickVisualMediaRequest(mediaType(options.media))
       val limit = cap(options.limit.toInt().coerceAtLeast(1))
       val launcherRef = AtomicReference<androidx.activity.result.ActivityResultLauncher<PickVisualMediaRequest>>()
@@ -85,7 +85,7 @@ class HybridImagePicker : HybridImagePickerSpec() {
     val resolver = context.contentResolver
     val mime = resolver.getType(uri) ?: "application/octet-stream"
     val isVideo = mime.startsWith("video/")
-    val folder = File(context.cacheDir, "nitro-router-picker").apply { mkdirs() }
+    val folder = File(context.cacheDir, "flyck-picker").apply { mkdirs() }
     val extension = MimeTypeMap.getSingleton().getExtensionFromMimeType(mime) ?: "dat"
     var file = File(folder, "${UUID.randomUUID()}.$extension")
     resolver.openInputStream(uri).use { input ->

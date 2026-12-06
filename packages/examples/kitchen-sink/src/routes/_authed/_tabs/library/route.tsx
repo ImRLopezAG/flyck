@@ -1,4 +1,4 @@
-import { createFileRoute } from "nitro-router";
+import { createFileRoute } from "flyck";
 import { tabIcon } from "../../../../tabIcon";
 import { tabBar } from "../../../../tabBar";
 

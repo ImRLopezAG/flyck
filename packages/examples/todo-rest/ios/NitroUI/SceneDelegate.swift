@@ -1,4 +1,4 @@
 import NitroUIRuntime
-import NitroRouter
+import Flyck
 
-final class SceneDelegate: NitroRouterSceneDelegate {}
+final class SceneDelegate: FlyckSceneDelegate {}

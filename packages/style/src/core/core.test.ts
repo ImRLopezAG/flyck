@@ -172,7 +172,7 @@ describe("declaration mapping", () => {
 describe("className transform", () => {
   const options = (styles: StyleSheet) => ({
     compile: (className: string) => compileClassName(styles, className),
-    runtime: "@nitro-router/style",
+    runtime: "@flyck/style",
   });
 
   test("a static class list becomes a hoisted constant spread onto the element", () => {
@@ -188,7 +188,7 @@ describe("className transform", () => {
   test("a conditional class list renders through Styled with a hoisted descriptor", () => {
     const source = `import { View } from "nitro-ui-renderer";\nexport const A = () => <View className="bg-card dark:bg-zinc-900">x</View>;\n`;
     const result = transformClassNames(source, "/app/src/a.tsx", options(sheet()))!;
-    expect(result.code).toContain(`import { Styled as __NitroStyled } from "@nitro-router/style";`);
+    expect(result.code).toContain(`import { Styled as __NitroStyled } from "@flyck/style";`);
     expect(result.code).toContain("<__NitroStyled __c={View} __s={__nitroStyle0}>x</__NitroStyled>");
     expect(result.code).toMatch(/const __nitroStyle0 = \{"layers":/);
   });

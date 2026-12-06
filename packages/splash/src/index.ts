@@ -13,7 +13,7 @@ declare module "nitro-ui-renderer" {
   }
 }
 
-/** nitro-router's splash video intro: muted, no controls, played once. */
+/** flyck's splash video intro: muted, no controls, played once. */
 export const SplashVideo = registerView("SplashVideo", () => new NativeSplashVideo(), {
   ...viewPropsSetters,
   source: (view, source) => {

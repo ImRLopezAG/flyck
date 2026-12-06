@@ -1,5 +1,5 @@
 {
-  "extends": "@nitro-router/ts-config/base.json",
+  "extends": "@flyck/ts-config/base.json",
   "compilerOptions": {
     "jsx": "react-jsx",
     "types": ["node"],

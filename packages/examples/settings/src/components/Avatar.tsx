@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useTheme } from "nitro-router";
+import { useTheme } from "flyck";
 import { Image, View } from "nitro-ui-renderer";
 import { ImageFactory, type Image as NativeImage } from "nitro-ui-renderer/hybrids";
 

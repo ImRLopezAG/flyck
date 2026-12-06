@@ -1,7 +1,7 @@
 // permissions — begin
-import { createFileRoute } from "nitro-router";
+import { createFileRoute } from "flyck";
 // Loading this module is what lets a route's `permissions` option find its checks.
-import "nitro-router/permissions";
+import "flyck/permissions";
 import { Text } from "../components/Text";
 import { Button } from "../components/Button";
 import { Screen } from "../components/Screen";

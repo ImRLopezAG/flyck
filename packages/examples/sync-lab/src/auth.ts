@@ -1,4 +1,4 @@
-import { createMiddleware, redirect } from "nitro-router";
+import { createMiddleware, redirect } from "flyck";
 
 /** The lab's signed-in user. Logging out clears it and invalidates the router. */
 export const session: { user: { id: string } | null } = { user: null };

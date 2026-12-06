@@ -5,7 +5,7 @@
 /// Copyright © Marc Rousavy @ Margelo
 ///
 
-#include <NitroRouterTurso/HybridTursoInstallerSpec.hpp>
+#include <FlyckTurso/HybridTursoInstallerSpec.hpp>
 
 namespace margelo::nitro::turso {
 

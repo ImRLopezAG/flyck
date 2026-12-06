@@ -38,7 +38,7 @@
 	<array>
 		<dict>
 			<key>CFBundleURLName</key>
-			<string>nitro-router</string>
+			<string>flyck</string>
 			<key>CFBundleURLSchemes</key>
 			<array>
 				<string>chat</string>
@@ -47,14 +47,14 @@
 	</array>
 	<key>NSUserActivityTypes</key>
 	<array>
-		<string>dev.nitro-router.route</string>
-		<string>dev.nitro-router.window</string>
+		<string>dev.flyck.route</string>
+		<string>dev.flyck.window</string>
 	</array>
 	<key>UIBackgroundModes</key>
 	<array>
 		<string>remote-notification</string>
 	</array>
-	<key>NitroRouterNotifications</key>
+	<key>FlyckNotifications</key>
 	<dict>
 		<key>provisional</key>
 		<false/>

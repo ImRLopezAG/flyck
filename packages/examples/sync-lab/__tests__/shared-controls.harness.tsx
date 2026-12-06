@@ -19,7 +19,7 @@ import {
   Switch,
   TextField,
   Toggle,
-} from "nitro-router/ui";
+} from "flyck/ui";
 import { useState, type ComponentType } from "react";
 
 // The shared native controls as Nitro views. The harness cannot touch the screen, so each

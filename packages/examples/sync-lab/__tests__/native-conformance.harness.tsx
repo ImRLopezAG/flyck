@@ -1,10 +1,10 @@
 import { describe, expect, it, render, waitFor } from "nitro-ui-harness";
 import { Platform } from "nitro-ui-core";
 import { Text, View } from "nitro-ui-renderer";
-import { Form, ListItem, Section, SegmentedControl, TextField } from "nitro-router/ui";
+import { Form, ListItem, Section, SegmentedControl, TextField } from "flyck/ui";
 import { useState } from "react";
 
-// Native conformance of nitro-router/ui: text fields that grow and show their messages, rows that
+// Native conformance of flyck/ui: text fields that grow and show their messages, rows that
 // press, segments that fill their row, and bare text in the theme's colour. Real touches, autofill
 // and screenshots run on the simulator and emulator.
 

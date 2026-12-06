@@ -8,7 +8,7 @@ From the repository root:
 
 ```sh
 bun install
-bun run build                 # native bundles read nitro-router from apps/router/dist
+bun run build                 # native bundles read flyck from packages/flyck/dist
 cd packages/examples/layout-lab
 bun run ios -- --device <simulator UDID>
 bun run android -- --device <emulator serial>

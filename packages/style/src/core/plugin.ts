@@ -22,19 +22,19 @@ const PLACEHOLDER = '"__NITRO_STYLE_TABLE__"';
 const PLACEHOLDER_PATTERN = /(["'])__NITRO_STYLE_TABLE__\1/;
 
 /** StyleX import sources whose `props()` calls the className transform resolves. */
-export const STYLEX_SOURCES = ["@stylexjs/stylex", "@nitro-router/style", "nitro-router/style"];
+export const STYLEX_SOURCES = ["@stylexjs/stylex", "@flyck/style", "flyck/style"];
 
 /** The runtime entry: the published package's own, or the TypeScript source when running from source. */
 function runtimePath() {
   try {
-    const path = fileURLToPath(import.meta.resolve("@nitro-router/style"));
+    const path = fileURLToPath(import.meta.resolve("@flyck/style"));
     if (existsSync(path)) return path;
   } catch {
     // Not resolvable by name, as when running from source; fall back to the source entry.
   }
   const source = fileURLToPath(new URL("../index.ts", import.meta.url).href);
   if (existsSync(source)) return source;
-  throw new Error("@nitro-router/style: cannot find the runtime entry");
+  throw new Error("@flyck/style: cannot find the runtime entry");
 }
 
 interface Shared {

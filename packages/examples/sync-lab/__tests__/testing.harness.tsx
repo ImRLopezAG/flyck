@@ -1,9 +1,9 @@
 import { describe, expect, it } from "nitro-ui-harness";
 import { Text } from "nitro-ui-renderer";
-import { createRootRoute, createRoute } from "nitro-router";
-import { renderRouter } from "nitro-router/testing";
+import { createRootRoute, createRoute } from "flyck";
+import { renderRouter } from "flyck/testing";
 
-// nitro-router/testing: mount a routed app on the device and check router and native agree.
+// flyck/testing: mount a routed app on the device and check router and native agree.
 
 function routeTree() {
   const screen = (name: string) => () => <Text>{name}</Text>;

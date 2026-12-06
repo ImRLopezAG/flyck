@@ -1,15 +1,15 @@
 ---
 title: Styling
-description: Tailwind v4 and StyleX, compiled to Nitro UI props at build time by nitro-router/style.
+description: Tailwind v4 and StyleX, compiled to Nitro UI props at build time by flyck/style.
 ---
 
 <Status kind="implemented" />
 
-Styling ships as the standalone `@nitro-router/style` package in `packages/style`. It works in any Nitro UI app, with or without the router. You can still style views with their `layout` and `style` props directly.
+Styling ships as the standalone `@flyck/style` package in `packages/style`. It works in any Nitro UI app, with or without the router. You can still style views with their `layout` and `style` props directly.
 
 ## The approach
 
-A standalone styling package in this monorepo compiles CSS to Nitro UI props at build time. It works in any Nitro UI app, with or without the router. nitro-router re-exports it as `nitro-router/style`, `nitro-router/plugin/tailwind` and `nitro-router/plugin/stylex`. One CSS-to-native core serves both front ends, and both run in Rolldown.
+A standalone styling package in this monorepo compiles CSS to Nitro UI props at build time. It works in any Nitro UI app, with or without the router. flyck re-exports it as `flyck/style`, `flyck/plugin/tailwind` and `flyck/plugin/stylex`. One CSS-to-native core serves both front ends, and both run in Rolldown.
 
 CSS declarations map onto Nitro UI's props:
 
@@ -36,21 +36,21 @@ Both front ends support the same variants and conditions:
 ## Tailwind
 
 ```json title="app.json"
-["nitro-router/plugin/tailwind", { "css": "src/global.css" }]
+["flyck/plugin/tailwind", { "css": "src/global.css" }]
 ```
 
 Tailwind v4 runs through its own engine (`@tailwindcss/node` and the `@tailwindcss/oxide` scanner), so `@theme`, `@utility`, `@variant` and plugins behave as on the web.
 
-- `className` works on every Nitro UI component and on `nitro-router/ui`.
+- `className` works on every Nitro UI component and on `flyck/ui`.
 - Custom variants: `ios:`, `android:` and `landscape:`. `ios:` classes are absent from an Android bundle.
 - Safe-area utilities such as `pt-safe` and `pb-safe-or-4`.
 - `cn()` is exported, and cva and tailwind-variants work.
 
 ## StyleX
 
-Add `nitro-router/plugin/stylex` to the bundler plugins. It runs StyleX's official compiler and feeds its output into the same core.
+Add `flyck/plugin/stylex` to the bundler plugins. It runs StyleX's official compiler and feeds its output into the same core.
 
-- `stylex.props()` from `nitro-router/style` returns Nitro UI `layout` and `style` props.
+- `stylex.props()` from `flyck/style` returns Nitro UI `layout` and `style` props.
 - `@media (prefers-color-scheme)`, `@media (min-width)`, `:active` and `:focus` map onto the shared conditions.
 - `stylex.defineVars` tokens become root variables, including per-scheme values, and `stylex.createTheme` overrides them for the themed view's descendants.
 - Features with no native equivalent, such as pseudo-elements and `:hover`, produce build warnings.

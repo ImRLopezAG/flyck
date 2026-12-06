@@ -4,7 +4,7 @@
   "bundler": {
     "plugins": [
       [
-        "nitro-router/plugin",
+        "flyck/plugin",
         {
           "auth": {
             "callback": "chat://auth/callback",
@@ -16,7 +16,7 @@
         }
       ],
       [
-        "nitro-router/plugin/notifications",
+        "flyck/plugin/notifications",
         {
           "android": {
             "channels": [
@@ -30,7 +30,7 @@
         }
       ],
       [
-        "nitro-router/plugin/permissions",
+        "flyck/plugin/permissions",
         {
           "notifications": true
         }

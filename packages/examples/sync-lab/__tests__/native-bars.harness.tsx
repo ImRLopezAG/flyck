@@ -1,8 +1,8 @@
 import { barItemsState, sheetState } from "nitro-ui-navigation";
 import { describe, expect, it, waitFor } from "nitro-ui-harness";
 import { Text } from "nitro-ui-renderer";
-import { createRootRoute, createRoute, useSheet } from "nitro-router";
-import { renderRouter } from "nitro-router/testing";
+import { createRootRoute, createRoute, useSheet } from "flyck";
+import { renderRouter } from "flyck/testing";
 
 // Native bars inside modals, leading items beside Back, and sheet detents that map to the
 // system's medium and large. Translucency, lift on scroll and transitions are checked in

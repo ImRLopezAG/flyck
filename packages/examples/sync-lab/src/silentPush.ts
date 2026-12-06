@@ -1,9 +1,9 @@
-import { onSilentPush } from "nitro-router/notifications";
+import { onSilentPush } from "flyck/notifications";
 import { logEvent } from "./eventLog";
 
 /** Logged to the console too, so a background run with no screen shows in the device log. */
 const record = (step: string, detail = "") => {
-  console.log(`nitro-router silent push: ${step} ${detail}`.trim());
+  console.log(`flyck silent push: ${step} ${detail}`.trim());
   logEvent(`silent:${step}${detail === "" ? "" : ` ${detail}`}`);
 };
 

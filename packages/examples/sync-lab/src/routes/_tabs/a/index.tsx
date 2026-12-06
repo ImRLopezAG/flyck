@@ -1,5 +1,5 @@
-import { createFileRoute, useNavigate } from "nitro-router";
-import { useLocale, useT } from "nitro-router/i18n";
+import { createFileRoute, useNavigate } from "flyck";
+import { useLocale, useT } from "flyck/i18n";
 import { Text } from "../../../components/Text";
 import { Button } from "../../../components/Button";
 import { Screen } from "../../../components/Screen";

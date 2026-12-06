@@ -2,7 +2,7 @@
   "title": "API reference",
   "pages": [
     "index",
-    "nitro-router",
+    "flyck",
     "plugin",
     "plugin-env",
     "env",

@@ -1,8 +1,8 @@
 import { describe, expect, it, waitFor } from "nitro-ui-harness";
 import { Text } from "nitro-ui-renderer";
-import { createRootRoute, createRoute } from "nitro-router";
-import { renderRouter } from "nitro-router/testing";
-import { Button, Menu } from "nitro-router/ui";
+import { createRootRoute, createRoute } from "flyck";
+import { renderRouter } from "flyck/testing";
+import { Button, Menu } from "flyck/ui";
 
 // The routes below are not registered, so typed `to`/`params` cannot check against them here.
 type LooseProps = Record<string, unknown>;

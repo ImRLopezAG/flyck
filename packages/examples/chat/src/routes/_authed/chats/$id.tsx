@@ -1,10 +1,10 @@
 import { useEffect } from "react";
 import { Platform } from "nitro-ui-core";
-import { createFileRoute, useRouter, useTheme } from "nitro-router";
+import { createFileRoute, useRouter, useTheme } from "flyck";
 import { auth } from "../../../auth";
-import { useRouteForm } from "nitro-router/form";
-import { share } from "nitro-router/share";
-import { HStack, IconButton, ScrollView, TextField, toast } from "nitro-router/ui";
+import { useRouteForm } from "flyck/form";
+import { share } from "flyck/share";
+import { HStack, IconButton, ScrollView, TextField, toast } from "flyck/ui";
 import { ScrollViewContent, Text, useSafeAreaInsets, View } from "nitro-ui-renderer";
 import { fetchMessages } from "../../../api";
 import { ConnectionBanner, Screen } from "../../../components";
@@ -120,7 +120,7 @@ export const Route = createFileRoute("/_authed/chats/$id")({
                   icon="arrow.up"
                   layout={{ width: 36, height: 36, minWidth: 36, minHeight: 36 }}
                   ios={{ variant: "prominent", size: "small" }}
-                  android={{ icon: "ic_nitro_router_send", variant: "filled" }}
+                  android={{ icon: "ic_flyck_send", variant: "filled" }}
                   onPress={() => void form.handleSubmit()}
                 />
               )

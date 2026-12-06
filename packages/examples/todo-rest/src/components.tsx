@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { Platform } from "nitro-ui-core";
-import { useScaledFontSize, useTheme } from "nitro-router";
-import { Button, Form, Icon, ProgressView, ScrollView } from "nitro-router/ui";
+import { useScaledFontSize, useTheme } from "flyck";
+import { Button, Form, Icon, ProgressView, ScrollView } from "flyck/ui";
 import { ScrollViewContent, Text, useSafeAreaInsets, View } from "nitro-ui-renderer";
 import type { SyncLine } from "./logic";
 

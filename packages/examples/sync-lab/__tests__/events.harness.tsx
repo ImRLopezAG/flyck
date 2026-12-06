@@ -1,8 +1,8 @@
 import type { ReactNode } from "react";
 import { describe, expect, fn, it, spyOn, waitFor } from "nitro-ui-harness";
 import { Text } from "nitro-ui-renderer";
-import { createRootRoute, createRoute, useBlocker, usePreventRemove } from "nitro-router";
-import { renderRouter } from "nitro-router/testing";
+import { createRootRoute, createRoute, useBlocker, usePreventRemove } from "flyck";
+import { renderRouter } from "flyck/testing";
 
 // onBeforeRemove against native removal. The harness cannot swipe, so a removal attempt is
 // the GO_BACK the native back button and swipe send; the gestures run on the simulator.

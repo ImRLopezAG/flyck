@@ -1,4 +1,4 @@
-import { createFileRoute, useNavigate } from "nitro-router";
+import { createFileRoute, useNavigate } from "flyck";
 import { View } from "nitro-ui-renderer";
 import { Text } from "../../components/Text";
 import { Button } from "../../components/Button";

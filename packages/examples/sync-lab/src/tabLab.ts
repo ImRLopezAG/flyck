@@ -1,4 +1,4 @@
-import type { TabBarLabelVisibility, TabBarMinimizeBehavior } from "nitro-router";
+import type { TabBarLabelVisibility, TabBarMinimizeBehavior } from "flyck";
 
 /**
  * The tab bar variants the tab lab switches. The tab routes read them when the tabs render, and

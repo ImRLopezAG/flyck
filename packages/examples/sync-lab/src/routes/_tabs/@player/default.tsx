@@ -1,4 +1,4 @@
-import { useNavigate } from "nitro-router";
+import { useNavigate } from "flyck";
 import { PlayerBar } from "../../../components/PlayerBar";
 
 // The player slot when its location matches none of its routes, as on a cold start.

@@ -1,5 +1,5 @@
 import { Platform } from "nitro-ui-core";
-import { createFileRoute, useTheme } from "nitro-router";
+import { createFileRoute, useTheme } from "flyck";
 import {
   ActionSheet,
   Alert,
@@ -16,7 +16,7 @@ import {
   Switch,
   TextField,
   VStack,
-} from "nitro-router/ui";
+} from "flyck/ui";
 import { ScrollViewContent, Text, useSafeAreaInsets, View } from "nitro-ui-renderer";
 import { useState } from "react";
 
@@ -204,7 +204,7 @@ export const Route = createFileRoute("/conformance")({
               title="Send"
               icon="arrow.up"
               ios={{ variant: "prominent", size: "small" }}
-              android={{ icon: "ic_nitro_router_send", variant: "filled" }}
+              android={{ icon: "ic_flyck_send", variant: "filled" }}
               layout={{ width: 36, height: 36, minWidth: 36, minHeight: 36 }}
               onPress={() => setMessage("")}
             />

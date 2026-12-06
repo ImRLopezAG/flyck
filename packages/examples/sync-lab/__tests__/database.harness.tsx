@@ -1,5 +1,5 @@
 import { describe, expect, it } from "nitro-ui-harness";
-import { turso } from "nitro-router/db";
+import { turso } from "flyck/db";
 
 describe("offline database", () => {
   it("creates, writes, queries and reopens a local database without fetch", async () => {
@@ -29,7 +29,7 @@ describe("offline database", () => {
 
 describe("Drizzle and bundled migrations", () => {
   it("migrates a local database and runs a Drizzle insert and select", async () => {
-    const { drizzle, runMigrations } = await import("nitro-router/db");
+    const { drizzle, runMigrations } = await import("flyck/db");
     const { sqliteTable, integer, text } = await import("drizzle-orm/sqlite-core");
     const db = await turso({ path: `migrations-${Date.now()}.db` });
     try {
@@ -54,7 +54,7 @@ describe("Drizzle and bundled migrations", () => {
 describe("TanStack database collections", () => {
   it("persists an official SQLite collection across a database reopen", async () => {
     const { createCollection } = await import("@tanstack/db");
-    const { createTursoPersistence, persistedCollectionOptions } = await import("nitro-router/db");
+    const { createTursoPersistence, persistedCollectionOptions } = await import("flyck/db");
     const path = `persisted-${Date.now()}.db`;
     const open = async () => {
       const database = await turso({ path });
@@ -79,7 +79,7 @@ describe("TanStack database collections", () => {
   });
   it("refreshes a Drizzle collection and live query after a local mutation", async () => {
     const { createCollection, createLiveQueryCollection } = await import("@tanstack/db");
-    const { drizzle, tursoCollectionOptions } = await import("nitro-router/db");
+    const { drizzle, tursoCollectionOptions } = await import("flyck/db");
     const { sqliteTable, integer, text } = await import("drizzle-orm/sqlite-core");
     const database = await turso({ path: `collection-${Date.now()}.db` });
     await database.exec("CREATE TABLE notes (id INTEGER PRIMARY KEY, title TEXT NOT NULL)");
@@ -102,7 +102,7 @@ describe("TanStack database collections", () => {
 describe("MMKV collections", () => {
   it("recreates a settings collection from native storage", async () => {
     const { createCollection } = await import("@tanstack/db");
-    const { mmkvCollectionOptions } = await import("nitro-router/db");
+    const { mmkvCollectionOptions } = await import("flyck/db");
     const options = {
       id: `settings-${Date.now()}`,
       schema: {

@@ -3,7 +3,7 @@ import { describe, expect, it } from "bun:test";
 import { MutationObserver, onlineManager, QueryClient } from "@tanstack/query-core";
 import { ACCOUNT_KEY, createAccountOutbox, ownerOf, type StringStore } from "../src/accountOutbox";
 
-const KEY = "nitro-router.offline-mutations";
+const KEY = "flyck.offline-mutations";
 
 function memoryStore(initial: Record<string, string> = {}): StringStore & { data: Map<string, string> } {
   const data = new Map(Object.entries(initial));
@@ -17,12 +17,12 @@ function memoryStore(initial: Record<string, string> = {}): StringStore & { data
 
 const saved = (owner: string, text: string, id: string, submittedAt = 1) => ({
   mutationKey: ["send-message"],
-  scope: { id: "nitro-router/offline" },
+  scope: { id: "flyck/offline" },
   meta: { offlineMutationId: id },
   state: { status: "pending", variables: { owner, text }, submittedAt },
 });
 
-// Writes the queue the way nitro-router's offline connector does: everything it holds at once,
+// Writes the queue the way flyck's offline connector does: everything it holds at once,
 // keeping a message until it succeeds, even after it leaves Query's cache.
 function persistLikeTheRouter(client: QueryClient, write: (value: string) => void) {
   const outstanding = new Map<unknown, unknown>();

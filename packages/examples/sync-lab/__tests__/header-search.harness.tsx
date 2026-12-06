@@ -1,8 +1,8 @@
 import { headerSearchState } from "nitro-ui-navigation";
 import { describe, expect, it, waitFor } from "nitro-ui-harness";
 import { Text } from "nitro-ui-renderer";
-import { createRootRoute, createRoute } from "nitro-router";
-import { renderRouter } from "nitro-router/testing";
+import { createRootRoute, createRoute } from "flyck";
+import { renderRouter } from "flyck/testing";
 
 // The native header search bar, read back from UISearchController and the Material search field.
 // Typing, the debounce and hideWhenScrolling run on the simulator and emulator, since the harness

@@ -1,10 +1,10 @@
 import { describe, expect, it, waitFor } from "nitro-ui-harness";
 import { Text } from "nitro-ui-renderer";
-import { createRootRoute, createRoute } from "nitro-router";
-import { useNetwork, useSyncStatus } from "nitro-router/state";
-import { renderRouter } from "nitro-router/testing";
+import { createRootRoute, createRoute } from "flyck";
+import { useNetwork, useSyncStatus } from "flyck/state";
+import { renderRouter } from "flyck/testing";
 
-// Offline behaviour through nitro-router/testing's setNetwork: hooks and routes follow the
+// Offline behaviour through flyck/testing's setNetwork: hooks and routes follow the
 // reported network. The device scenarios (real airplane mode, a kill with queued mutations) are
 // verified by hand on iOS and Android; see the plan's U53.
 

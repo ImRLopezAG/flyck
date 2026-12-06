@@ -25,7 +25,7 @@ export interface StylexPluginOptions extends SharedPluginOptions {
 type StylexRule = [hash: string, css: { ltr: string; rtl: string | null }, priority: number];
 
 /**
- * `nitro-router/plugin/stylex` (or `@nitro-router/style/plugin/stylex`): StyleX through its official
+ * `flyck/plugin/stylex` (or `@flyck/style/plugin/stylex`): StyleX through its official
  * Babel compiler. The compiler's `metadata.stylex` rules, one CSS rule per atomic class with its
  * priority, feed the shared core directly; no CSS file is written. Static `stylex.props()` calls compile
  * to class names the core turns into constants, and the rest resolve through the class table at runtime.

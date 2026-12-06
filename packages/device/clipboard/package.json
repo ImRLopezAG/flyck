@@ -1,7 +1,7 @@
 {
-  "name": "@nitro-router/device-clipboard",
+  "name": "@flyck/device-clipboard",
   "version": "0.0.0",
-  "description": "Clipboard for nitro-router: read and write text.",
+  "description": "Clipboard for flyck: read and write text.",
   "license": "MIT",
   "files": [
     "src",

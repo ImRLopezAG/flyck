@@ -1,11 +1,11 @@
 ---
 title: Installation
-description: Add nitro-router to a Nitro UI app in the workspace and register its bundler plugin.
+description: Add flyck to a Nitro UI app in the workspace and register its bundler plugin.
 ---
 
 <Status kind="implemented" />
 
-nitro-router is not on npm. Add your app to the nitro-router repository's Bun workspace (as `packages/examples/sync-lab` is) and depend on it with `workspace:*`.
+flyck is not on npm. Add your app to the flyck repository's Bun workspace (as `packages/examples/sync-lab` is) and depend on it with `workspace:*`.
 
 <Steps>
 <Step>
@@ -17,7 +17,7 @@ Pin the Nitro UI 0.3.0 packages the workspace patches, plus TanStack's router co
 ```json
 {
   "dependencies": {
-    "nitro-router": "workspace:*",
+    "flyck": "workspace:*",
     "@tanstack/router-core": "1.171.39",
     "nitro-ui-cli": "0.3.0",
     "nitro-ui-core": "0.3.0",
@@ -47,23 +47,23 @@ Nitro UI's bundler loads plugins from `bundler.plugins`. The minimum is the bare
 {
   "name": "MyApp",
   "bundler": {
-    "plugins": ["nitro-router/plugin"]
+    "plugins": ["flyck/plugin"]
   }
 }
 ```
 
-Options go in a tuple, as in sync-lab: `["nitro-router/plugin", { "linking": { "schemes": ["myapp"] } }]`. The defaults are `srcDirectory: "src"`, `routesDirectory: "routes"`, `generatedRouteTree: "routeTree.gen.ts"`, `routeFileIgnorePrefix: "-"`, `routerEntry: "./router.tsx"` (the last three paths are relative to `srcDirectory`), `platformRoutes: "notFound"` and `devtools: false` (`apps/router/src/plugin/options.ts`). Unknown keys are an error.
+Options go in a tuple, as in sync-lab: `["flyck/plugin", { "linking": { "schemes": ["myapp"] } }]`. The defaults are `srcDirectory: "src"`, `routesDirectory: "routes"`, `generatedRouteTree: "routeTree.gen.ts"`, `routeFileIgnorePrefix: "-"`, `routerEntry: "./router.tsx"` (the last three paths are relative to `srcDirectory`), `platformRoutes: "notFound"` and `devtools: false` (`packages/flyck/src/plugin/options.ts`). Unknown keys are an error.
 
 </Step>
 <Step>
 
-### Point the app entry at nitro-router
+### Point the app entry at flyck
 
-The app's entry file imports `nitro-router/entry`, which mounts the router:
+The app's entry file imports `flyck/entry`, which mounts the router:
 
 ```tsx
 // src/index.tsx
-import "nitro-router/entry";
+import "flyck/entry";
 ```
 
 </Step>
@@ -88,7 +88,7 @@ So editors and `tsc` resolve `.ios` and `.android` files, set `moduleSuffixes`:
 
 ### Write native settings
 
-Run `nitro-router setup` from the app folder. See [Setup CLI](/docs/getting-started/setup-cli).
+Run `flyck setup` from the app folder. See [Setup CLI](/docs/getting-started/setup-cli).
 
 </Step>
 </Steps>

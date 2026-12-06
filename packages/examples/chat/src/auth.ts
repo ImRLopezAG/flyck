@@ -1,5 +1,5 @@
-import { createAuth, secureStore } from "nitro-router/auth";
-import { createOidcAdapter } from "nitro-router/auth/oidc";
+import { createAuth, secureStore } from "flyck/auth";
+import { createOidcAdapter } from "flyck/auth/oidc";
 import { changeAppLock } from "./appLock";
 import { API_URL, CLIENT_ID } from "./config";
 
@@ -26,7 +26,7 @@ export const setAppLock = (enabled: boolean) =>
 
 /**
  * Sign-in through the development OIDC provider in `server/`. A production app points the same
- * adapter at its identity provider, or swaps in `nitro-router/auth/workos`.
+ * adapter at its identity provider, or swaps in `flyck/auth/workos`.
  */
 const adapter = createOidcAdapter({
   issuer: API_URL,

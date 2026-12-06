@@ -1,4 +1,4 @@
-import { createFileRoute } from "nitro-router";
+import { createFileRoute } from "flyck";
 import { Text } from "../../components/Text";
 import { Screen } from "../../components/Screen";
 import { slowLoad } from "../../dataLab";

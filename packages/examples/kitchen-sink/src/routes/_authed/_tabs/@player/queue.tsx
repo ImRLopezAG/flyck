@@ -1,6 +1,6 @@
 import { useSuspenseQuery } from "@tanstack/react-query";
-import { createFileRoute, useRouter, useTabAccessoryPlacement, useTheme } from "nitro-router";
-import { Button } from "nitro-router/ui";
+import { createFileRoute, useRouter, useTabAccessoryPlacement, useTheme } from "flyck";
+import { Button } from "flyck/ui";
 import { PlayerBar } from "../../../../PlayerBar";
 import { queueQuery } from "../../../../queryClient";
 import { Text } from "nitro-ui-renderer";

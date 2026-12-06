@@ -1,1 +1,1 @@
-import "nitro-router/entry";
+import "flyck/entry";

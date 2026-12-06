@@ -1,7 +1,7 @@
 import { Platform } from "nitro-ui-core";
-import { createFileRoute, useTheme, type ColorSchemePreference } from "nitro-router";
-import { useT } from "nitro-router/i18n";
-import { ListItem, SegmentedControl, Section } from "nitro-router/ui";
+import { createFileRoute, useTheme, type ColorSchemePreference } from "flyck";
+import { useT } from "flyck/i18n";
+import { ListItem, SegmentedControl, Section } from "flyck/ui";
 import { Page } from "../components/Page";
 import { useValueLabels } from "../labels";
 import { TailwindPreview } from "../components/Preview";

@@ -1,31 +1,31 @@
 ---
 title: Device helpers
-description: Haptics, clipboard, review requests and the system photo picker from nitro-router/device.
+description: Haptics, clipboard, review requests and the system photo picker from flyck/device.
 ---
 
 Four small helpers for things most apps do: play a haptic, copy text, ask for a review and pick photos. Each helper is its own Nitro module, so an app links only the ones it installs.
 
 | Helper | Package | Native |
 | --- | --- | --- |
-| `haptics` | `@nitro-router/device-haptics` | UIKit feedback generators, `View.performHapticFeedback` |
-| `clipboard` | `@nitro-router/device-clipboard` | `UIPasteboard`, `ClipboardManager` |
-| `review` | `@nitro-router/device-review` | `AppStore.requestReview(in:)`, Play In-App Review |
-| `imagePicker` | `@nitro-router/device-image-picker` | `PHPickerViewController`, the Android Photo Picker |
+| `haptics` | `@flyck/device-haptics` | UIKit feedback generators, `View.performHapticFeedback` |
+| `clipboard` | `@flyck/device-clipboard` | `UIPasteboard`, `ClipboardManager` |
+| `review` | `@flyck/device-review` | `AppStore.requestReview(in:)`, Play In-App Review |
+| `imagePicker` | `@flyck/device-image-picker` | `PHPickerViewController`, the Android Photo Picker |
 
 ```ts
-import { clipboard, haptics, imagePicker, review, useClipboard } from "nitro-router/device";
+import { clipboard, haptics, imagePicker, review, useClipboard } from "flyck/device";
 ```
 
 ## Install only what you use
 
-Add the packages for the helpers you call to the app's own dependencies, then run `nitro-ui prepare`. nitro-ui links a native module for each dependency it finds, so an app that installs only `@nitro-router/device-haptics` builds with no clipboard, review or picker code, and none of Play's review library.
+Add the packages for the helpers you call to the app's own dependencies, then run `nitro-ui prepare`. nitro-ui links a native module for each dependency it finds, so an app that installs only `@flyck/device-haptics` builds with no clipboard, review or picker code, and none of Play's review library.
 
 ```sh
-bun add @nitro-router/device-haptics
+bun add @flyck/device-haptics
 bunx nitro-ui prepare
 ```
 
-`nitro-router/device` itself is plain JavaScript, so importing it adds no native code. Calling a helper whose package is not installed throws an error that names the package.
+`flyck/device` itself is plain JavaScript, so importing it adds no native code. Calling a helper whose package is not installed throws an error that names the package.
 
 ## Haptics
 
@@ -42,7 +42,7 @@ haptics.selection();
 
 iOS uses `UIImpactFeedbackGenerator`, `UINotificationFeedbackGenerator` and `UISelectionFeedbackGenerator`. Android uses `View.performHapticFeedback`, so the user's touch feedback setting is honoured, and the app needs no `VIBRATE` permission. Android has no warning pattern, so `warning` plays a short tick there, and on Android 8.1 to 13 a `light` impact and `selection` feel the same.
 
-The toast haptics are part of nitro-router itself and need none of these packages.
+The toast haptics are part of flyck itself and need none of these packages.
 
 ## Clipboard
 

@@ -1,5 +1,5 @@
 {
-  "name": "@nitro-router/example-chat",
+  "name": "@flyck/example-chat",
   "private": true,
   "type": "module",
   "scripts": {
@@ -15,9 +15,9 @@
   "dependencies": {
     "@tanstack/query-core": "5.108.4",
     "@tanstack/router-core": "1.171.39",
+    "flyck": "workspace:*",
     "nitro-mmkv": "0.3.0",
     "nitro-networking": "0.3.0",
-    "nitro-router": "workspace:*",
     "nitro-ui-cli": "0.3.0",
     "nitro-ui-core": "0.3.0",
     "nitro-ui-navigation": "0.3.0",

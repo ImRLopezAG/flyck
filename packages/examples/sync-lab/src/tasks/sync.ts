@@ -1,9 +1,9 @@
-import { defineTask } from "nitro-router/tasks";
+import { defineTask } from "flyck/tasks";
 import { logEvent } from "../eventLog";
 
 /** Logged to the console too, so a headless run with no screen shows in the device log. */
 const record = (step: string) => {
-  console.log(`nitro-router task sync: ${step}`);
+  console.log(`flyck task sync: ${step}`);
   logEvent(`task:sync:${step}`);
 };
 

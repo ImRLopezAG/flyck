@@ -1,4 +1,4 @@
-import { createFileRoute } from "nitro-router";
+import { createFileRoute } from "flyck";
 import { tabLab } from "../tabLab";
 
 // Two tabs, each with its own stack: Inbox is a stack, Library a split view. A third, Lab, stays
