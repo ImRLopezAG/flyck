@@ -14,11 +14,10 @@ export const Route = createFileRoute("/_authed/_tabs/notes/$id")({
     return { title: note.title };
   },
   pendingMs: 300,
-  // The list already holds the note's title, so the screen shows it while the rest loads.
+  // The list already holds the note's title, so the bar shows it while the rest loads below.
   pendingComponent: function NotePending() {
     const { id } = Route.useParams();
-    const title = knownNote(id)?.title;
-    if (title === undefined) {
+    if (knownNote(id) === undefined) {
       return (
         <View layout={{ flex: 1, alignItems: "center", justifyContent: "center" }}>
           <LoadingIndicator />
@@ -27,7 +26,6 @@ export const Route = createFileRoute("/_authed/_tabs/notes/$id")({
     }
     return (
       <Screen>
-        <Text fontSize={22}>{title}</Text>
         <LoadingIndicator />
       </Screen>
     );
@@ -38,7 +36,7 @@ export const Route = createFileRoute("/_authed/_tabs/notes/$id")({
       <Text>It may have been deleted.</Text>
     </Screen>
   ),
-  // The header title comes from the loader's data, or from the list before the loader is done.
+  // The header title is the note's title: from the loader's data, or from the list before then.
   // A note reads full height: the tab bar and the player above it hide while it shows.
   screen: ({ loaderData, params }) => ({
     title: loaderData?.title ?? knownNote(params.id)?.title ?? "Note",
@@ -51,7 +49,6 @@ export const Route = createFileRoute("/_authed/_tabs/notes/$id")({
     return (
       <Screen>
         <VStack spacing={12}>
-          <Text fontSize={22}>{note?.title ?? ""}</Text>
           <Text>{note?.body ?? ""}</Text>
           <Button title="Play something" onPress={() => void navigate({ to: "/queue", slot: "player" })} />
           <Button title="Open note 42" to="/notes/$id" params={{ id: "42" }} />
