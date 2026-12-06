@@ -29,6 +29,13 @@ export interface ThemeDefinition<TTokens = {}> {
   android?: {
     /** Takes the colours from the system's dynamic palette on Android 12 and later. */
     dynamicColor?: boolean;
+    // framework-bars — begin
+    /**
+     * With `dynamicColor`, the Material seed used where the system has no dynamic palette, before
+     * Android 12, so the app still shows its own tonal palette there instead of Material's baseline.
+     */
+    fallbackSeed?: ThemeColorValue;
+    // framework-bars — end
   };
   /** App values typed through the theme, such as spacing and radii. */
   tokens?: TTokens;

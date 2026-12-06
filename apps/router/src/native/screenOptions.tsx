@@ -6,7 +6,7 @@ import type { OutletEntry } from "../history/outletHistory";
 import { isNotFound, MatchContext, RouterContext, type MatchScope } from "../router/context";
 import type { AnyNitroRouter } from "../router/createRouter";
 import { menuOf, runRouteAction, type MenuItem } from "../ui/action";
-import { getTheme, materialSeed } from "../theme/useTheme";
+import { controlPalette, getTheme, materialSeed } from "../theme/useTheme";
 import type { Theme } from "../theme/defineTheme";
 // sheet-search — begin
 import { withHeaderSearch } from "./headerSearch";
@@ -202,7 +202,10 @@ export function themeScreenOptions(theme: Theme | undefined = getTheme()): Scree
   if (theme === undefined) return {};
   const { primary, background } = theme.colors;
   return {
-    headerTintColor: primary,
+    // framework-bars — begin
+    // Android's back arrow and bar actions take the seeded scheme's primary, the green the controls show.
+    headerTintColor: Platform.OS === "android" ? (controlPalette()?.primary ?? primary) : primary,
+    // framework-bars — end
     contentBackgroundColor: background,
     // tab-variants — begin
     // Android's bottom navigation takes Material 3's roles seeded from the primary: the selected

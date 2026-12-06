@@ -14,6 +14,7 @@ export default defineTheme({
   light: colors,
   dark: colors,
   // Android takes every colour from the wallpaper's palette, as the system Settings app does.
-  android: { dynamicColor: true },
+  // Before Android 12 there is no wallpaper palette; this seed gives the app its own tonal palette instead.
+  android: { dynamicColor: true, fallbackSeed: "#4f6f8f" },
   tokens: { spacing: { sm: 8, md: 12, lg: 20 }, radius: { card: 12 } },
 });

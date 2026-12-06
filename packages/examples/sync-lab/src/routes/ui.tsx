@@ -23,7 +23,7 @@ export const Route = createFileRoute("/ui")({
         menu: [
           { title: "Fast data", to: "/data/fast" },
           { title: "Note 42", to: "/notes/$id", params: { id: "42" } },
-          { title: "Delete", destructive: true },
+          { title: "Delete", icon: { ios: "trash", android: "ic_menu_delete" }, destructive: true },
         ],
       },
     ],

@@ -6,7 +6,7 @@ import { tabBar } from "../../../../tabBar";
 export const Route = createFileRoute("/_authed/_tabs/library")({
   screen: () => ({
     title: "Library",
-    tabBarIcon: tabIcon("books.vertical", "ic_tab_explore"),
+    tabBarIcon: tabIcon("books.vertical", "ic_tab_library"),
     tabHidden: !tabBar.showLibrary,
   }),
 });

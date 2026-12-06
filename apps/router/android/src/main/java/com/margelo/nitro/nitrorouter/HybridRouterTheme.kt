@@ -27,7 +27,12 @@ class HybridRouterTheme : HybridRouterThemeSpec() {
 
   override fun applyControlTheme(primary: Double, dynamic: Boolean, dark: Boolean): DoubleArray {
     ControlTheme.seed = if (primary < 0) null else com.margelo.nitro.renderer.ViewState.colorToArgb(primary)
-    ControlTheme.dynamic = dynamic
+    // framework-bars — begin
+    // Without a dynamic palette (before Android 12) the theme's fallback seed, sent as `primary`, applies.
+    ControlTheme.dynamic = dynamic && DynamicColors.isDynamicColorAvailable()
+    // The navigation bars read the same seed, so the top bar, the tab bar and the controls show one palette.
+    com.margelo.nitro.renderer.MaterialSeed.set(if (ControlTheme.dynamic) null else ControlTheme.seed)
+    // framework-bars — end
     // Light bars get dark icons and dark bars light ones, whatever the app's own night theme says.
     runCatching { AndroidHost.activity }.getOrNull()?.let { activity ->
       activity.runOnUiThread {
@@ -62,7 +67,7 @@ class HybridRouterTheme : HybridRouterThemeSpec() {
     val scheme = schemeOverride(base, dark)
     val seed = ControlTheme.seed
     return when {
-      dynamic -> DynamicColors.wrapContextIfAvailable(scheme)
+      dynamic && DynamicColors.isDynamicColorAvailable() -> DynamicColors.wrapContextIfAvailable(scheme)
       seed != null -> DynamicColors.wrapContextIfAvailable(
         scheme, com.google.android.material.color.DynamicColorsOptions.Builder().setContentBasedSource(seed).build(),
       )
