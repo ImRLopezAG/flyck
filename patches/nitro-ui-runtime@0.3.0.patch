@@ -14,10 +14,10 @@ index 076b0a4412f9eb8220cd201e48ad6e52593ac52e..9c24724efc8203af2b998831cf99a23c
    fun evaluateFile(path: String, sourceURL: String = path): String {
      checkMainThread()
 diff --git a/android/src/main/java/com/margelo/nitroui/runtime/NitroActivity.kt b/android/src/main/java/com/margelo/nitroui/runtime/NitroActivity.kt
-index 33461cb97e2c1076bf875c0edaf46cd4c0bd42f5..61c24a84a5e1ad06eb9442e90d275b3fc6bf54a2 100644
+index 33461cb97e2c1076bf875c0edaf46cd4c0bd42f5..eee9b0a87d04b63d05cb5032181fafa55ff3b3cc 100644
 --- a/android/src/main/java/com/margelo/nitroui/runtime/NitroActivity.kt
 +++ b/android/src/main/java/com/margelo/nitroui/runtime/NitroActivity.kt
-@@ -33,9 +33,14 @@ open class NitroActivity : AppCompatActivity() {
+@@ -33,9 +33,18 @@ open class NitroActivity : AppCompatActivity() {
      RuntimeLibrary.preload()
      session = ViewModelProvider(this)[NitroSession::class.java]
      // With no bundle on the way, a Debug build shows the dev launcher or an error, and the splash screen would cover it.
@@ -27,12 +27,17 @@ index 33461cb97e2c1076bf875c0edaf46cd4c0bd42f5..61c24a84a5e1ad06eb9442e90d275b3f
 +    val recreated = session.window != null
      splashScreen.setKeepOnScreenCondition {
        val window = session.window
-       if (window == null) BuildConfig.DEBUG == false || DevServerStart.isLoading
+-      if (window == null) BuildConfig.DEBUG == false || DevServerStart.isLoading
++      // The hold is a pre-draw listener on this Activity's views. An Activity recreated before its
++      // first frame, as when the app forces the other colour scheme at launch, never releases it,
++      // and it moves with the views into the new window, where it would cancel every frame.
++      if (isDestroyed || isFinishing || isChangingConfigurations) false
++      else if (window == null) BuildConfig.DEBUG == false || DevServerStart.isLoading
 +      else if (recreated) false
        else window.shouldKeepSplashScreen()
      }
      val container = FragmentContainerView(this)
-@@ -44,7 +49,7 @@ open class NitroActivity : AppCompatActivity() {
+@@ -44,7 +53,7 @@ open class NitroActivity : AppCompatActivity() {
      container.doOnLayout {
        AndroidHost.attach(this, ::reload)
        val window = session.window
@@ -41,7 +46,7 @@ index 33461cb97e2c1076bf875c0edaf46cd4c0bd42f5..61c24a84a5e1ad06eb9442e90d275b3f
        else {
          window.makeKeyAndVisible()
          session.runtime?.setActive(true)
-@@ -52,19 +57,19 @@ open class NitroActivity : AppCompatActivity() {
+@@ -52,19 +61,19 @@ open class NitroActivity : AppCompatActivity() {
      }
    }
  
@@ -71,7 +76,7 @@ index 33461cb97e2c1076bf875c0edaf46cd4c0bd42f5..61c24a84a5e1ad06eb9442e90d275b3f
      val window = HybridApplication.createWindow()
      session.window = window
      window.makeKeyAndVisible()
-@@ -88,7 +93,8 @@ open class NitroActivity : AppCompatActivity() {
+@@ -88,7 +97,8 @@ open class NitroActivity : AppCompatActivity() {
    }
  
    override fun onDestroy() {
