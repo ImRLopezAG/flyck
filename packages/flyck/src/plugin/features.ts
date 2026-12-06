@@ -27,7 +27,7 @@ const builtInFeatures: readonly BuiltInFeature[] = [
         imports: [`import type { RootAuth } from 'flyck'`],
         register: { auth: "RootAuth<typeof rootRouteImport>" },
       }));
-      declareOptionKeys(context, "@flyck/auth", ["auth", "biometric"]);
+      declareOptionKeys(context, "@flyck/auth", { routeOptions: ["biometric"], rootOptions: ["auth", "biometric"] });
       return [];
     },
   },
@@ -39,7 +39,10 @@ const builtInFeatures: readonly BuiltInFeature[] = [
         if (file === undefined) return undefined;
         return { imports: [`import type flags from '${tree.importPath(file)}'`], register: { flags: "typeof flags" } };
       });
-      declareOptionKeys(context, "@flyck/flags", ["flags", "flag"]);
+      declareOptionKeys(context, "@flyck/flags", {
+        routeOptions: ["flag", "variant"],
+        rootOptions: ["flags", "flag", "variant"],
+      });
       return [flagsPlugin(context.root, options)];
     },
   },
@@ -63,7 +66,7 @@ const builtInFeatures: readonly BuiltInFeature[] = [
   {
     packageName: "@flyck/telemetry",
     register(context, options) {
-      declareOptionKeys(context, "@flyck/telemetry", ["telemetry"]);
+      // No runtime extension claims `telemetry` yet, so declaring it here would reject the option.
       return [telemetryPlugin(context.root, resolveConventions(context.root, options).routesDirectory)];
     },
   },
@@ -72,7 +75,7 @@ const builtInFeatures: readonly BuiltInFeature[] = [
     register(context) {
       // `toast.variant` reads its names and props from `__root`'s `toast` config.
       contributeFooter(context, "@flyck/ui", () => ({ register: { toastRoot: "typeof rootRouteImport" } }));
-      declareOptionKeys(context, "@flyck/ui", ["toast"]);
+      declareOptionKeys(context, "@flyck/ui", { routeOptions: ["toast"], rootOptions: ["toast"] });
       return [];
     },
   },

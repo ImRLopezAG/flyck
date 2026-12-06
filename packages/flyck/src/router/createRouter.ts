@@ -72,7 +72,7 @@ import { connectKeyboard } from "../native/keyboard";
 // keyboard — end
 // accessibility — end
 import { extensionRegistry } from "../extensions";
-import type { ToastOptions } from "../ui/toast/index";
+import type { ToastOptions } from "../toast/options";
 import type { AnyRouter, NavigateFn, NavigateOptions, RegisteredRouter } from "@tanstack/router-core";
 const APP_ORIGIN = "nitro://app";
 

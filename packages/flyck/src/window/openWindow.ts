@@ -1,5 +1,5 @@
 import type { AnyRouter, RegisteredRouter } from "@tanstack/router-core";
-import { hrefOf, type RouteTarget } from "../activity/target";
+import { hrefOf, type RouteTarget } from "../navigation/target";
 import { latestRouter, type AnyFlyck } from "../router/createRouter";
 import { primaryWindow } from "../state/appState";
 

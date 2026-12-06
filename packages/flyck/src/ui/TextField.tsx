@@ -4,7 +4,7 @@ import { useCallback, useContext, useLayoutEffect, useRef, type ReactNode, type 
 import type { ControlTextField } from "../specs/Controls.nitro";
 import { NativeTextField, useControlTint } from "./base/controls";
 import { platformProps } from "./Button";
-import { FocusChainContext, type Focusable } from "./focusChain";
+import { FocusChainContext, type Focusable } from "../navigation/focusChain";
 import { InRowContext } from "./rowContext";
 
 /**

@@ -12,3 +12,4 @@ coverage
 .DS_Store
 *.tsbuildinfo
 routeTree.gen.ts
+routeTree.prelude.gen.ts

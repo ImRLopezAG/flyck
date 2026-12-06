@@ -1,7 +1,7 @@
 import type { AnyRouter, RegisteredRouter } from "@tanstack/router-core";
 import type { SharedViewProps } from "nitro-ui-renderer";
 import { useMemo, type ReactNode } from "react";
-import { menuOf, useRouteActions, viewPropsOf, type MenuItem } from "./action";
+import { menuOf, useRouteActions, viewPropsOf, type MenuItem } from "../navigation/action";
 import { NativeButton, useButtonTint } from "./base/controls";
 import { platformProps, type AndroidButtonOptions, type ButtonOptions, type IosButtonOptions } from "./Button";
 

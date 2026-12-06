@@ -6,7 +6,7 @@ import { renderedTaps } from "../../../test/stubs/nitro-ui-renderer";
 import { createRouter } from "../../router/createRouter";
 import { createRootRoute, createRoute } from "../../router/route";
 import { toastQueue } from "./index";
-import { resolveToast } from "./resolve";
+import { resolveToast } from "../../toast/resolve";
 import { slideToastIn, ToastStack } from "./ToastHost";
 
 function clear() {

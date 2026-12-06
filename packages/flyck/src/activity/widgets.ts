@@ -2,7 +2,7 @@ import type { AnyRouter, RegisteredRouter } from "@tanstack/router-core";
 import { latestRouter, type AnyFlyck } from "../router/createRouter";
 import { SOURCE_PARAM, sourceMarker } from "../linking/linking";
 import { nativeActivity } from "./native";
-import { hrefOf, type RouteTarget } from "./target";
+import { hrefOf, type RouteTarget } from "../navigation/target";
 
 /**
  * Writes `data` as JSON under `key` in the storage the app shares with its widgets: the App

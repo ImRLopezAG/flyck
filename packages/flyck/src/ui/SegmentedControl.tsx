@@ -1,6 +1,6 @@
 import type { SharedViewProps } from "nitro-ui-renderer";
 import type { ReactNode } from "react";
-import { viewPropsOf } from "./action";
+import { viewPropsOf } from "../navigation/action";
 import { NativeSegmented, useControlTint } from "./base/controls";
 
 /** Props for a {@link SegmentedControl}. */

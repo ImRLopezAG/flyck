@@ -9,7 +9,7 @@ export { createReconciler, NATIVE_KEY_PARAM, nativeKeyOf, SCREEN_ROUTE, visibleN
 export type { NativeAction, NativeLayout, NativeState, Reconciler } from "./native/reconciler";
 export { linkSlotRouter, missingRuntimeGlobals } from "./router/runtime";
 export { Root } from "./entry/Root";
-export { HostingProbe, type HostingProbeProps } from "./ui/base/HostingProbe";
+export { HostingProbe, type HostingProbeProps } from "./extensions/hostingProbe";
 export type { HostingTimings } from "./specs/HostingProbe.nitro";
 export { registerTheme, getTheme } from "./extensions/presentation";
 export { createNativeThemeHost } from "./extensions/presentation";

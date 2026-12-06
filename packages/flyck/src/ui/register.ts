@@ -1,4 +1,5 @@
 import { defineExtension } from "../extensions";
+import { HostingProbe } from "./base/HostingProbe";
 import { toast } from "./toast";
 import { mountToastOverlay } from "./toast/overlay";
 
@@ -21,5 +22,5 @@ defineExtension({
     };
   },
   bootstrap: ({ reduceMotion }) => mountToastOverlay({ reduceMotion }),
-  services: { toastError: toast.error },
+  services: { toastError: toast.error, hostingProbe: HostingProbe },
 });

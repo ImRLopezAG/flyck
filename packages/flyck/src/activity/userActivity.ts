@@ -4,7 +4,7 @@ import type { AnyFlyck } from "../router/createRouter";
 import { useRouter } from "../router/hooks";
 import { useIsFocused } from "../native/screenEvents";
 import { nativeActivity } from "./native";
-import { hrefOf, type RouteTarget } from "./target";
+import { hrefOf, type RouteTarget } from "../navigation/target";
 
 export type UserActivityOptions<
   TRouter extends AnyRouter = RegisteredRouter,

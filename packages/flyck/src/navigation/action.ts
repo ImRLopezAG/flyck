@@ -1,10 +1,10 @@
 import type { AnyRouter, RegisteredRouter } from "@tanstack/router-core";
 import { useContext, useMemo, useRef } from "react";
-import type { RouteTarget } from "../activity/target";
+import type { RouteTarget } from "./target";
 import { RouterContext } from "../router/context";
 import { preloadLink } from "../router/preload";
 import type { ControlMenuAction } from "../specs/Controls.nitro";
-import { iconName, type PlatformIcon } from "./Icon";
+import { iconName, type PlatformIcon } from "./icon";
 
 /**
  * What pressing a control does: run `onPress`, then, unless it returned `false`, navigate to

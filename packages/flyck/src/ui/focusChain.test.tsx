@@ -2,7 +2,7 @@ import "../../test/register";
 import { renderToString } from "react-dom/server";
 import { describe, expect, it, vi } from "vite-plus/test";
 import { renderedNativeViews } from "../../test/stubs/nitro-ui-renderer";
-import { createFocusChain } from "./focusChain";
+import { createFocusChain } from "../navigation/focusChain";
 import { ScrollView, TextField } from "./index";
 
 const field = (focusable = true) => ({ focus: vi.fn(() => focusable) });

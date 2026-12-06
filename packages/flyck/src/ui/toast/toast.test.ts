@@ -5,7 +5,7 @@ import { createRootRoute, createRoute } from "../../router/route";
 import { defineTheme, type ColorScheme } from "../../theme/defineTheme";
 import { registerTheme, type ThemeHost } from "../../theme/useTheme";
 import { setToastPresenter, toast, toastQueue } from "./index";
-import type { ResolvedToast, ToastRootOption } from "./resolve";
+import type { ResolvedToast, ToastRootOption } from "../../toast/resolve";
 
 const visible = () => toastQueue.visible().map((entry) => entry.toast);
 const MessageToast = (_props: { from: string; dismiss: () => void }) => null;

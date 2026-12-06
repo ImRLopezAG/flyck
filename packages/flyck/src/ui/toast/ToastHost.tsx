@@ -14,11 +14,11 @@ import { useEffect, useMemo, useRef, useSyncExternalStore, type ReactNode } from
 import { Platform } from "nitro-ui-core";
 import { latestRouter } from "../../router/createRouter";
 import { useOptionalTheme } from "../../theme/useTheme";
-import { BUILT_IN_TOAST } from "./resolve";
+import { BUILT_IN_TOAST } from "../../toast/resolve";
 import { Icon } from "../Icon";
 import { toastQueue } from "./index";
-import type { QueuedToast } from "./queue";
-import type { ResolvedToast, ToastPosition } from "./resolve";
+import type { QueuedToast } from "../../toast/queue";
+import type { ResolvedToast, ToastPosition } from "../../toast/resolve";
 
 /** How far a swipe moves a toast before letting go dismisses it, in points. */
 const SWIPE_DISTANCE = 40;

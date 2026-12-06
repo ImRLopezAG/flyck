@@ -62,7 +62,21 @@ const CORE_REGISTER_KEYS = ["router", "theme"] as const;
 interface Entries {
   footer: Map<string, FooterContribution>;
   linking: Map<string, LinkingContribution>;
-  optionKeys: Map<string, readonly string[]>;
+  optionKeys: Map<string, OptionKeys>;
+}
+
+/** The options a package owns: on any route, and on `__root` only. */
+export interface OptionKeys {
+  routeOptions?: readonly string[];
+  rootOptions?: readonly string[];
+}
+
+/** One package's option ownership, as the generated prelude declares it to the runtime. */
+export interface OptionDeclaration {
+  name: string;
+  routeOptions: string[];
+  rootOptions: string[];
+  registerKeys: string[];
 }
 
 /**
@@ -95,8 +109,11 @@ export function contributeLinking(context: BuildContext, packageName: string, co
 }
 
 /** Records the route and `__root` options a package owns. */
-export function declareOptionKeys(context: BuildContext, packageName: string, keys: readonly string[]): void {
-  entries(context).optionKeys.set(packageName, [...keys]);
+export function declareOptionKeys(context: BuildContext, packageName: string, keys: OptionKeys): void {
+  entries(context).optionKeys.set(packageName, {
+    routeOptions: [...(keys.routeOptions ?? [])],
+    rootOptions: [...(keys.rootOptions ?? [])],
+  });
 }
 
 /**
@@ -121,19 +138,47 @@ export function footerContributions(context: BuildContext, tree: FooterTree): Re
   return resolved;
 }
 
-/** Which package owns each route option. Two packages owning one option fail the build, naming both. */
-export function ownedOptionKeys(context: BuildContext): Map<string, string> {
+/**
+ * Which package owns each route option, or each `__root` option. Two packages owning one option
+ * fail the build, naming both.
+ */
+export function ownedOptionKeys(context: BuildContext, kind: "route" | "root" = "route"): Map<string, string> {
   const owners = new Map<string, string>();
   for (const [packageName, keys] of byName(entries(context).optionKeys)) {
-    for (const key of keys) {
+    for (const key of (kind === "route" ? keys.routeOptions : keys.rootOptions) ?? []) {
       const owner = owners.get(key);
       if (owner !== undefined && owner !== packageName) {
-        throw new Error(`Route option "${key}" is owned by both ${owner} and ${packageName}.`);
+        const label = kind === "route" ? "Route option" : "Root option";
+        throw new Error(`${label} "${key}" is owned by both ${owner} and ${packageName}.`);
       }
       owners.set(key, packageName);
     }
   }
   return owners;
+}
+
+/**
+ * Each package's options and `Register` keys for this generation, sorted by package name: what
+ * the generated prelude declares before any route module runs, so a route using an option whose
+ * package is installed but not registered fails at construction.
+ */
+export function optionDeclarations(context: BuildContext, tree: FooterTree): OptionDeclaration[] {
+  const route = ownedOptionKeys(context, "route");
+  const root = ownedOptionKeys(context, "root");
+  const declarations = new Map<string, OptionDeclaration>();
+  const of = (name: string) => {
+    let found = declarations.get(name);
+    if (found === undefined) {
+      found = { name, routeOptions: [], rootOptions: [], registerKeys: [] };
+      declarations.set(name, found);
+    }
+    return found;
+  };
+  for (const [key, owner] of route) of(owner).routeOptions.push(key);
+  for (const [key, owner] of root) of(owner).rootOptions.push(key);
+  for (const footer of footerContributions(context, tree))
+    of(footer.packageName).registerKeys.push(...Object.keys(footer.register));
+  return byName(declarations).map(([, declaration]) => declaration);
 }
 
 /** Every package's linking contribution, merged, without repeats. */

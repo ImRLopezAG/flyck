@@ -1,6 +1,6 @@
 // links — begin
 import type { AnyRouter, RegisteredRouter } from "@tanstack/router-core";
-import { hrefOf, type RouteTarget } from "../activity/target";
+import { hrefOf, type RouteTarget } from "../navigation/target";
 import { linkPolicy } from "../linking/routeLinking";
 import { latestRouter, type AnyFlyck } from "../router/createRouter";
 import type { NativeShareRequest, NativeShareResult } from "../specs/Share.nitro";

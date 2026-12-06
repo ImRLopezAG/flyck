@@ -3,7 +3,7 @@ import { processColor, renderRoot, ViewController, type ColorValue } from "nitro
 import { loadHybrid } from "../../native/hybrid";
 import type { ToastOverlay } from "../../specs/ToastOverlay.nitro";
 import { setToastPresenter, toastQueue } from "./index";
-import { BUILT_IN_TOAST, usesSnackbar, type ResolvedToast, type ToastPosition } from "./resolve";
+import { BUILT_IN_TOAST, usesSnackbar, type ResolvedToast, type ToastPosition } from "../../toast/resolve";
 import { ToastStack } from "./ToastHost";
 
 const POSITIONS: readonly ToastPosition[] = ["top", "center", "bottom"];

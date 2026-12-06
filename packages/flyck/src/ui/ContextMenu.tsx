@@ -2,7 +2,7 @@ import { Platform } from "nitro-ui-core";
 import type { AnyRouter, RegisteredRouter } from "@tanstack/router-core";
 import type { SharedViewProps } from "nitro-ui-renderer";
 import { useMemo, type ReactNode } from "react";
-import { menuOf, useRouteActions, viewPropsOf } from "./action";
+import { menuOf, useRouteActions, viewPropsOf } from "../navigation/action";
 import { NativeContextMenu } from "./base/controls";
 import type { MenuItems } from "./Menu";
 import { useRowCollapse } from "./rowCollapse";

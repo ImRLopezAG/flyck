@@ -1,6 +1,6 @@
 // Native UI components shared by iOS and Android. Each is a Nitro view in the app's Yoga tree.
 export * from "./layout";
-export type { MenuItem, RouteAction } from "./action";
+export type { MenuItem, RouteAction } from "../navigation/action";
 export {
   Button,
   IconButton,
@@ -40,7 +40,7 @@ export {
   type TextFieldSecurity,
 } from "./TextField";
 export { ScrollView, type ScrollViewProps } from "./ScrollView";
-export { FocusChainContext, createFocusChain, type FocusChain, type Focusable } from "./focusChain";
+export { FocusChainContext, createFocusChain, type FocusChain, type Focusable } from "../navigation/focusChain";
 export {
   DockedSearchBar,
   SearchBar,
