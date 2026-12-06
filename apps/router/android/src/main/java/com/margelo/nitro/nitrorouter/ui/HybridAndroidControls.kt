@@ -179,6 +179,16 @@ private class YogaCardView(context: Context) : MaterialCardView(context) {
   }
 }
 
+/** The Material shape drawable a card draws its container with, inside any wrapping drawables. */
+private fun elevationDrawable(drawable: android.graphics.drawable.Drawable?): com.google.android.material.shape.MaterialShapeDrawable? =
+  when (drawable) {
+    is com.google.android.material.shape.MaterialShapeDrawable -> drawable
+    is android.graphics.drawable.InsetDrawable -> elevationDrawable(drawable.drawable)
+    is android.graphics.drawable.RippleDrawable -> elevationDrawable(drawable.getDrawable(0))
+    is android.graphics.drawable.LayerDrawable -> (0 until drawable.numberOfLayers).firstNotNullOfOrNull { elevationDrawable(drawable.getDrawable(it)) }
+    else -> null
+  }
+
 private data class CardLook(val role: Int, val radius: Double, val elevation: Double, val stroke: Double)
 
 /** Card and Surface: a MaterialCardView in one of Material 3's card looks, with Yoga children. */
@@ -235,6 +245,9 @@ private constructor(override val nativeState: ViewState, private val card: YogaC
       else -> CardLook(M.attr.colorSurfaceContainerLow, 12.0, 1.0, 0.0)
     }
     val material = m3
+    // Material tints an elevated surface from the theme the card was built in; after a light/dark
+    // switch that is the old scheme, whose surface no longer matches, so the container lost its tint.
+    elevationDrawable(card.background)?.initializeElevationOverlay(currentMaterial(card))
     card.setCardBackgroundColor(themeTint(requestedContainer) ?: themeColor(m3, look.role))
     card.radius = context.px(if (requestedRadius >= 0) requestedRadius else look.radius)
     card.cardElevation = context.px(if (shadowElevation >= 0) shadowElevation else look.elevation)
