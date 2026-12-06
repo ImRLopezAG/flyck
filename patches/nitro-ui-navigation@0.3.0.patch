@@ -2916,7 +2916,7 @@ index 2a0023b4dd77ffa14bec59ab2cd2d76bc5f9a027..edd25558939092e0e61e9325a256f08e
    }
  }
 diff --git a/android/src/main/java/com/margelo/nitro/navigation/HybridNavigationStack.kt b/android/src/main/java/com/margelo/nitro/navigation/HybridNavigationStack.kt
-index 55b13fcb840b4628175df882ef69dc7fa9d548c5..455233935e48c91ba5f9945f990eeeb09be5ad9a 100644
+index 55b13fcb840b4628175df882ef69dc7fa9d548c5..94830662685fc691abb7be2d02e4a67f592df28b 100644
 --- a/android/src/main/java/com/margelo/nitro/navigation/HybridNavigationStack.kt
 +++ b/android/src/main/java/com/margelo/nitro/navigation/HybridNavigationStack.kt
 @@ -15,6 +15,8 @@ import androidx.transition.ChangeBounds
@@ -3046,7 +3046,7 @@ index 55b13fcb840b4628175df882ef69dc7fa9d548c5..455233935e48c91ba5f9945f990eeeb0
        (cards.size > minimumScreens || screen?.onAndroidBackPress != null)
      if (gesture?.phase == BackGesturePhase.TRACKING && screen?.onAndroidBackPress != null) {
        gesture.preview?.restore()
-@@ -445,6 +494,18 @@ private constructor(
+@@ -445,6 +494,20 @@ private constructor(
      val active = next?.fragment
      val activeState = if (isCovered) Lifecycle.State.STARTED else Lifecycle.State.RESUMED
      val previous = displayedScreen
@@ -3062,10 +3062,12 @@ index 55b13fcb840b4628175df882ef69dc7fa9d548c5..455233935e48c91ba5f9945f990eeeb0
 +    lastCommitted = committed
 +    // This stack's own push still on its way, which this change overtakes, no longer decides the tab bar.
 +    HybridNavigationTabs.endTransition(this)
++    // Nor does it keep the outgoing picture up waiting for its incoming screen.
++    heldExit?.run()
      val transaction = manager.beginTransaction()
      transaction.setReorderingAllowed(true)
      val sharedTransition =
-@@ -453,8 +514,29 @@ private constructor(
+@@ -453,8 +516,30 @@ private constructor(
        } else {
          null
        }
@@ -3088,16 +3090,17 @@ index 55b13fcb840b4628175df882ef69dc7fa9d548c5..455233935e48c91ba5f9945f990eeeb0
 +        previous.fragment.exitTransition = MaterialFadeThrough()
 +      } else {
 +        // Material's 300ms emphasized timing, set here so a theme without motion attributes keeps it.
-+        next.fragment.enterTransition = sharedAxis(forward)
++        val enter = sharedAxis(forward)
++        next.fragment.enterTransition = enter
 +        // FragmentManager captures no view for the outgoing screen (a hidden one is gone at once), so
 +        // the outgoing half of the shared axis runs on a picture of it, for push and back alike.
-+        exitOnOverlay(previous, forward)
++        exitOnOverlay(previous, forward, enter)
 +      }
 +    }
      for (fragment in manager.fragments) {
        if (fragment.id == content.id && fragment !in expected) transaction.remove(fragment)
      }
-@@ -483,30 +565,105 @@ private constructor(
+@@ -483,30 +568,146 @@ private constructor(
      updateModals(manager, animated)
    }
  
@@ -3105,10 +3108,15 @@ index 55b13fcb840b4628175df882ef69dc7fa9d548c5..455233935e48c91ba5f9945f990eeeb0
 +   * Material's outgoing shared axis X: forward it slides 30dp towards the start, back towards the end,
 +   * and fades out over the first 35% of the 300ms, drawn on the container's overlay above nothing.
 +   */
-+  private fun exitOnOverlay(screen: HybridNavigationScreen, forward: Boolean) {
++  /** Starts the fade of an outgoing picture still held for its incoming screen. */
++  private var heldExit: Runnable? = null
++
++  private fun exitOnOverlay(screen: HybridNavigationScreen, forward: Boolean, enter: androidx.transition.Transition) {
 +    val view = screen.fragment.view ?: return
 +    if (!view.isLaidOut || view.width == 0 || view.height == 0) return
-+    val ghost = outgoingPicture(view) ?: return
++    // A popped screen's views are detached once the transaction removes it, which frees the display
++    // lists a recorded render node points to; its picture is drawn into a bitmap instead.
++    val ghost = outgoingPicture(view, removed = !forward) ?: return
 +    ghost.layout(view.left, view.top, view.right, view.bottom)
 +    content.overlay.add(ghost)
 +    val distance = 30 * view.resources.displayMetrics.density
@@ -3130,7 +3138,43 @@ index 55b13fcb840b4628175df882ef69dc7fa9d548c5..455233935e48c91ba5f9945f990eeeb0
 +        content.overlay.remove(ghost)
 +      }
 +    })
-+    animator.start()
++    // The incoming half starts once the new screen's view is laid out, which can be frames after this
++    // commit; fading the picture out before then leaves the stack empty in between. The picture holds
++    // until the incoming half starts, or for one transition's length if it never does.
++    var started = false
++    var detach: View.OnAttachStateChangeListener? = null
++    lateinit var start: Runnable
++    start = Runnable {
++      if (started) return@Runnable
++      started = true
++      if (heldExit === start) heldExit = null
++      content.removeCallbacks(start)
++      detach?.let(content::removeOnAttachStateChangeListener)
++      animator.start()
++    }
++    heldExit?.run()
++    heldExit = start
++    // A stack taken off screen while its picture waits, as a tab switch does, drops the picture there:
++    // a delayed start would not run until it is back, and would then fade a stale screen over it.
++    detach = object : View.OnAttachStateChangeListener {
++      override fun onViewAttachedToWindow(attached: View) = Unit
++      override fun onViewDetachedFromWindow(detached: View) {
++        content.removeOnAttachStateChangeListener(this)
++        if (started) return
++        started = true
++        if (heldExit === start) heldExit = null
++        content.removeCallbacks(start)
++        content.overlay.remove(ghost)
++      }
++    }
++    content.addOnAttachStateChangeListener(detach)
++    enter.addListener(object : androidx.transition.TransitionListenerAdapter() {
++      override fun onTransitionStart(transition: androidx.transition.Transition) {
++        transition.removeListener(this)
++        start.run()
++      }
++    })
++    content.postDelayed(start, SHARED_AXIS_MS)
 +  }
 +
 +  /**
@@ -3138,8 +3182,8 @@ index 55b13fcb840b4628175df882ef69dc7fa9d548c5..455233935e48c91ba5f9945f990eeeb0
 +   * render node, which keeps hardware-only drawing such as elevation shadows; a software bitmap
 +   * rejects those, and the outgoing half of the transition was lost on screens with shadows.
 +   */
-+  private fun outgoingPicture(view: View): View? {
-+    if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q) {
++  private fun outgoingPicture(view: View, removed: Boolean): View? {
++    if (!removed && android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q) {
 +      val node = android.graphics.RenderNode("outgoing-screen")
 +      node.setPosition(0, 0, view.width, view.height)
 +      val recorded = runCatching {
@@ -3213,7 +3257,7 @@ index 55b13fcb840b4628175df882ef69dc7fa9d548c5..455233935e48c91ba5f9945f990eeeb0
      val index = presentedModals.indexOf(sheet)
      val position = screens.indexOf(sheet.screen)
      while (presentedModals.size > index) presentedModals.removeAt(presentedModals.lastIndex)
-@@ -559,6 +716,7 @@ private constructor(
+@@ -559,6 +760,7 @@ private constructor(
    }
  
    companion object : HybridNavigationStackSpec.Companion {
@@ -4861,10 +4905,10 @@ index effd689d515c635b6acb4899d56199d7b12f768f..bbfe38f4ae9992f62186ceef8dfa8076
    override fun dispatchTouchEvent(event: MotionEvent): Boolean {
 diff --git a/android/src/main/java/com/margelo/nitro/navigation/SystemBars.kt b/android/src/main/java/com/margelo/nitro/navigation/SystemBars.kt
 new file mode 100644
-index 0000000000000000000000000000000000000000..cba69731170ead066f1f2c810d96e2ac1fc79c79
+index 0000000000000000000000000000000000000000..1bb1ab9b968da8efb19c6834e099ca1a20925cc5
 --- /dev/null
 +++ b/android/src/main/java/com/margelo/nitro/navigation/SystemBars.kt
-@@ -0,0 +1,121 @@
+@@ -0,0 +1,123 @@
 +package com.margelo.nitro.navigation
 +
 +import android.content.pm.ActivityInfo
@@ -4950,7 +4994,9 @@ index 0000000000000000000000000000000000000000..cba69731170ead066f1f2c810d96e2ac
 +        ?.let(com.margelo.nitro.renderer.ViewState::colorToArgb)
 +        ?.takeIf { android.graphics.Color.alpha(it) > 0x7F }
 +        ?.let { androidx.core.graphics.ColorUtils.calculateLuminance(it) >= 0.4 }
-+        ?: original.lightStatusBars
++        // Otherwise the bar follows the scheme shown now; the appearance the window had when the
++        // Activity attached is from the scheme of that moment, which an in-app switch leaves behind.
++        ?: !night
 +    }
 +    if (focused.firstNotNullOfOrNull { it.statusBarHidden } == true) {
 +      controller.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
