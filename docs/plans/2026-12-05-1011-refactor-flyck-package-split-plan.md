@@ -19,8 +19,10 @@ execution: code
   - Stop if wave F hasn't merged. This work must not run alongside feature waves.
   - Stop and report if a unit can only keep its tests green by changing behaviour an app can observe, other than import paths and package names.
   - Stop if native subscriber registration (KTD8) can't keep telemetry's native start ahead of bundle load.
+  - Stop if a unit can only work by forking a Nitro UI package, or by applying a patch to a user's app through the CLI (R21).
   - U19 never runs without the user's explicit go-ahead in the conversation.
-- **Who finishes:** the alpha plan's executing thread runs U1–U18 with its usual wave, worktree and review discipline. The user approves U19, rewriting commit history and the first push and publish.
+  - U21 never opens a PR on a `margelo` repository without the user's explicit go-ahead in the conversation.
+- **Who finishes:** the alpha plan's executing thread runs U1–U18 with its usual wave, worktree and review discipline. The user approves U19, rewriting commit history and the first push and publish, and each U21 upstream PR.
 
 ---
 
@@ -30,11 +32,13 @@ execution: code
 
 Split the single `nitro-router` package into `flyck`, the core framework and CLI, which ships with `@flyck/ui` and `@flyck/style`, plus separately installable `@flyck/*` feature packages. The core exposes contribution points for route and `__root` options, middleware gates, router lifecycle hooks, overlays, generated types, native app-lifecycle hooks and CLI steps. Each feature package registers through those points instead of being imported by the core. The plan also renames every `nitro-router` surface to Flyck, narrows the `@flyck/db` API, and prepares lockstep publishing from `ImRLopezAG/flyck`.
 
+Flyck is a wrapper over stock Nitro UI (KTD20). Flyck owns routing and the route tree, typed options, build plugins, the CLI, feature packages and docs. Nitro UI owns everything native: views, navigators, runtime and bundler. Published packages work on stock Nitro UI from npm. Where Nitro UI lacks something we need, we send it upstream and gate the Flyck feature until it ships (U20, U21).
+
 ### Problem Frame
 
 `nitro-router` is one package with 39 subpath exports. Its `package.json` carries every feature's dependencies: Sentry, Drizzle, TanStack DB, FormatJS, gettext, Oslo crypto, TanStack Form, TanStack Devtools and more. Its one native module ships every feature's Swift and Kotlin code, including billing, AppSearch, biometrics, WorkManager and FCM. An app that only wants routing still installs, type-checks and links all of it.
 
-The coupling runs deeper than the package boundary. Core and features form one runtime import cycle across 26 source directories. `router/createRouter.ts`, `router/route.ts`, `middleware/compose.ts`, `router/augment.ts`, `entry/index.tsx` and `native/OutletStack.tsx` import auth, flags, purchases, notifications, spotlight, permissions, db, i18n and toast directly. The generated route-tree footer, the plugin option parser, the `setup`/`doctor` CLI and the native delegate classes are closed lists of features. Until those become open contribution points, no feature can leave the core. This is the moment to do it: nothing is published yet, the name has to change anyway because `nitro-router` is taken on npm, and the alpha's feature set is about to settle.
+The coupling runs deeper than the package boundary. Core and features form one runtime import cycle across 26 source directories. `router/createRouter.ts`, `router/route.ts`, `middleware/compose.ts`, `router/augment.ts`, `entry/index.tsx` and `native/OutletStack.tsx` import auth, flags, purchases, notifications, spotlight, permissions, db, i18n and toast directly. The generated route-tree footer, the plugin option parser, the `setup`/`doctor` CLI and the native delegate classes are closed lists of features. Until those become open contribution points, no feature can leave the core. Nitro UI is still 0.3.0 with no new release, and its main branch has 70 unreleased commits and 223 open PRs, many overlapping our work. Nitro V1 merged to `margelo/nitro` main on 2026-12-05, but we already run its nightly (alpha.137), so it changes nothing for us. This is the moment to do it: nothing is published yet, the name has to change anyway because `nitro-router` is taken on npm, and the alpha's feature set is about to settle.
 
 ### Requirements
 
@@ -90,6 +94,12 @@ The coupling runs deeper than the package boundary. Core and features form one r
 
 - R18. `@flyck/db` exposes its own small `Database` API: open, query, exec, run, transaction, push, pull and sync status, plus the existing Drizzle and TanStack DB helpers. It no longer exposes the Turso JS client's types.
 
+**Upstream**
+
+- R21. Flyck is a wrapper over stock Nitro UI. Published `flyck` and `@flyck/*` packages work on stock Nitro UI from npm. There is no fork of any nitro-ui package, no patch applied to a user's app through the CLI, and no published package depends on `patches/`.
+- R22. A Flyck feature that needs Nitro UI support the installed version lacks is capability-gated. At startup Flyck detects the support. If it is missing, Flyck logs a dev warning naming the needed Nitro UI version and the upstream PR, and does nothing. The API stays the same.
+- R23. `docs/upstream-watch.md` maps open nitro-ui PRs to Flyck units. It is rechecked at each wave start and on every Nitro UI release, and overlapping work is gated on it.
+
 **Publishing**
 
 - R19. All `flyck` and `@flyck/*` packages release on one shared version number, starting with an `alpha` prerelease tag.
@@ -101,6 +111,10 @@ The coupling runs deeper than the package boundary. Core and features form one r
 - **`@flyck/ui` and `@flyck/style` ship with `flyck`.** Governs R3. (session-settled: user-directed — chosen over making them optional: every app needs native UI and styling)
 - **Features extend the core the way TanStack Start extends TanStack Router.** Governs R6–R9. (session-settled: user-directed — chosen over the core knowing every feature: removable packages must not touch the core)
 - **Narrow the `db` API inside the split; the Rust Turso rewrite comes after.** Governs R18. (session-settled: user-directed — chosen over a full rewrite keeping today's API and over keeping the C++: the split gives `@flyck/db` a new public surface anyway)
+- **Flyck is a wrapper over stock Nitro UI.** Governs R21, KTD20. (session-settled: user-directed 2026-12-06 — chosen over forking any nitro-ui package and over applying patches through the CLI in user apps, which is a fork by another name. `patches/` stays only for the demo app and for testing upstream PRs)
+- **Nitro UI patches go upstream, and gaps are capability-gated, never shipped.** Governs R22, KTD21, KTD22. (session-settled: user-directed 2026-12-06 — chosen over carrying patches in published packages)
+- **Upstream PRs are drafted for the user's review and opened only on their go-ahead, from the ImRLopezAG account.** Governs KTD23. (session-settled: user-directed 2026-12-06)
+- **The Android layer is Views plus Material Components.** Governs KTD24. (session-settled: user-directed 2026-12-06 — Nitro UI depends on `com.google.android.material:material:1.14.0` and has no Compose today. A separate Compose exploration may follow; this plan doesn't plan it)
 - **The repo lives on the ImRLopezAG account, and commits use angelg00lopez@gmail.com.** Governs R20. (session-settled: user-directed — chosen over the ImRLopezAI account and the work email, both present on this machine)
 
 ### Scope Boundaries
@@ -116,13 +130,14 @@ The coupling runs deeper than the package boundary. Core and features form one r
 #### Deferred to Follow-Up Work
 
 - The Rust Turso driver inside `@flyck/db`, behind the R18 API.
+- A Compose exploration of the Android layer. The decision for this plan is Views plus Material Components (KTD24).
 - `@flyck/device`, once its features exist.
 - Third-party extension authoring docs and a stability promise for the contribution API beyond the alpha.
 - The docs site at flyck.dev, which the user will set up after the first publish.
 
 ### Open Questions
 
-- **Blocking U19 only: required Nitro UI patches.** The workspace patches `nitro-ui-navigation`, `-bundler`, `-cli`, `-harness`, `-renderer`, `-runtime`, `-dev` and `nitro-core` at the root (`package.json` `patchedDependencies`). Published packages can't carry root patches. The first publish needs either Nitro UI releases that contain those fixes (#927 has merged upstream), or documented install-time patches for apps. The user decides before U19.
+- **Resolved (2026-12-06, user-directed): Nitro UI patches for published packages.** The workspace patches `nitro-ui-navigation`, `-bundler`, `-cli`, `-harness`, `-renderer`, `-runtime`, `-dev` and `nitro-core` at the root (`package.json` `patchedDependencies`). Published packages can't carry root patches. The answer is to upstream each patch area or capability-gate the feature, never to fork or ship patches (R21, R22, KTD21). Per-area fate is in the patch disposition table. U19 no longer waits on this.
 - **Blocking U19 only: npm trusted publishing.** It is configured per package on npmjs.com, about 20 packages, and only after each name exists (U19 step 5). The user does this by hand.
 - **Deferred to U19: history rewrite.** The rewrite to angelg00lopez@gmail.com runs once all alpha and split work is merged, right before the first push (R20).
 
@@ -197,7 +212,32 @@ The coupling runs deeper than the package boundary. Core and features form one r
   - `flyck` scans the app's direct dependencies for that field.
   - Expo has no precedent for package-provided commands, so this contract is new. It is versioned through KTD11's lockstep, so it can change freely during the alpha.
 - KTD19. **Linking is a contribution, with claiming and non-claiming callback checks.** Packages contribute URL schemes, associated domains and never-route callback URLs. Core `planLinking`, `doctorLinking` and the linking plugin merge those contributions, so `@flyck/auth` adds its callback scheme without core knowing it and without `doctor` flagging it. The runtime contribution keeps both of today's variants: a claiming check (`claimAuthCallback`, used by `openUrl` and cold launch) and a non-claiming check (`isAuthCallback`, used by `resolveIncomingUrl` for push taps), so a push URL can never complete a pending sign-in.
-- KTD18. **Root patches stay root-level for development.** `gettext-parser` belongs to `@flyck/i18n` and `@tursodatabase/sync-react-native` to `@flyck/db` as documentation ownership only. Publishing is blocked on the Open Question above.
+- KTD18. **Root patches stay root-level for development and demo use only.** `gettext-parser` belongs to `@flyck/i18n` and `@tursodatabase/sync-react-native` to `@flyck/db` as documentation ownership only. They are the demo app's patches (KTD20), so no published package depends on them.
+
+- KTD20. **Flyck is a wrapper over stock Nitro UI.**
+  - Flyck owns routing and the route tree, typed options, build plugins, the CLI, feature packages and docs.
+  - Nitro UI owns everything native: views, navigators, runtime and bundler.
+  - No nitro-ui package is forked. The CLI never applies patches to a user's app.
+  - `patches/` stays only for the demo app and for testing upstream PRs. No published package depends on it.
+  - A feature that needs more than stock Nitro UI offers goes upstream (KTD23) and is gated until then (KTD22).
+- KTD21. **Every patch area has one fate: already upstream, upstream PR, or adopt upstream's version.** The table below is the record. No fate is "ship the patch". A patch is deleted from `patches/` once a Nitro UI release that contains its replacement ships.
+- KTD22. **Capability gating.** Flyck keeps its API (`headerSearch`, `statusBar`, `usePreventRemove` and so on). At startup it detects whether the installed Nitro UI supports each feature, first by probing for the native module or spec, then by the installed version range. An unsupported feature logs one dev warning ("needs nitro-ui >= x.y", with a link to the upstream PR) and does nothing. This fits the fail-closed registration design (KTD3). It applies only to presentation and native-behaviour features. Protecting options such as `biometric` and `permissions` never depend on Nitro UI patches, and R8a still applies to them. U20 builds it.
+- KTD23. **Upstream contributions are drafts until the user says go.** One PR per patch area, prepared as a draft for the user's review (U21). Nothing is opened on a `margelo` repository without the user's explicit go-ahead in conversation. PRs go from the ImRLopezAG account (`gh auth switch -u ImRLopezAG` first).
+- KTD24. **Android is Views plus Material Components.** Nitro UI depends on `com.google.android.material:material:1.14.0` and has no Compose today. Flyck's Android look uses what Nitro UI already links.
+- KTD25. **The upstream watch list gates overlapping work.** `docs/upstream-watch.md` (U22) is checked at each wave start and on every Nitro UI release. Before building linking, platform resolution, keyboard or sheets work, check its rows.
+
+### Nitro UI Patch Disposition
+
+| Patch area | What it carries | Fate | Until then |
+|---|---|---|---|
+| `nitro-ui-bundler`, `nitro-ui-cli`, `nitro-ui-harness` | Our backport of the bundler, CLI and harness changes | **Already upstream:** margelo/nitro-ui#927, same API as our backport. Delete these patches once a Nitro UI release containing #927 ships. | Demo app keeps the patch. |
+| `nitro-ui-navigation`, bug fixes | Spurious iOS pops; closing sheets when a stack is removed; the Android tab-pop crash; predictive back; the tab accessibility label | **Upstream PRs**, one per fix | Stock behaviour. Documented on the compatibility page (U16). |
+| `nitro-ui-navigation`, features upstream is already building | Sheet detents and options (#976, #977, #978, #979); transitions (#1012, #875); full-screen back swipe (#1065) | **Adopt theirs.** Map Flyck's typed options onto their API when they land. | Gated (KTD22). |
+| `nitro-ui-navigation`, features with nothing upstream | Header search bar; bar items and toolbar; per-screen status bar and orientation; `usePreventRemove` native blocking; the Reduce Motion fade; the Android Material look (`MaterialToolbar`, `MaterialSharedAxis`/`MaterialFadeThrough`, M3 tab roles, the sheet drag handle, `TextInputLayout` search) | **Upstream PRs**, capability-gated until merged | Gated (KTD22). |
+| `nitro-ui-renderer` | The gesture-error part; `keyboardDismissMode`; Material dynamic colour; safe-area changes | Gesture-error part is covered by #925 (**adopt**). The rest goes to **upstream PRs**. | Gated where a feature depends on it. |
+| `nitro-ui-runtime` | Android headless JS | **Upstream PR.** It conflicts with upstream #989 (no bundle copy at cold start), so rebase onto their loading. | Background JS on Android is gated. |
+| `nitro-ui-dev` | Saved-bundle fsync and empty-bundle rejection | **Upstream PR** | Stock behaviour. |
+| `nitro-core` | Global error observer | **PR to margelo/nitro.** Optional, not required. | Telemetry skips native-dispatched errors. |
 
 ### High-Level Technical Design
 
@@ -244,13 +284,13 @@ defineExtension({
 
 ### Sequencing
 
-Waves run in order. Within a wave, units are independent and can run in parallel worktrees. The full gate (Verification Contract) must be green before the next wave starts.
+Run the U22 recheck at the start of every wave. Waves run in order. Within a wave, units are independent and can run in parallel worktrees. The full gate (Verification Contract) must be green before the next wave starts.
 
 | Wave | Units | Why grouped |
 |---|---|---|
-| 1 | U1 | Rename alone (KTD2) |
+| 1 | U1, U22 | Rename alone (KTD2), plus the upstream watch list, a doc with no code |
 | 2 | U2, U3, U4, U5 | Core contribution points: runtime, build, primitives, native |
-| 3 | U6 | CLI discovery and `flyck add`, needed by every extraction |
+| 3 | U6, U20 | CLI discovery and `flyck add`, needed by every extraction. Capability gating, placed before every unit that would otherwise depend on a Nitro UI patch (U7 onward) |
 | 4 | U7 | `@flyck/style` and `@flyck/ui`, which every later package imports |
 | 5 | U8, U9, U10, U14 | Leaves, i18n, activity/notifications/permissions, and `db`: all need only U7 |
 | 6 | U11, U17 | Auth (needs U10) and the starter (needs U6, U7) |
@@ -259,10 +299,12 @@ Waves run in order. Within a wave, units are independent and can run in parallel
 | 9 | U16 | Examples and docs |
 | 10 | U18 | Versioning, packing and the minimal-app check |
 | 11 | U19 | User-gated history rewrite and first publish |
+| Any, from wave 3 | U21 | Upstream PR drafts. Not a blocker for any wave, because gating (U20) covers unmerged work. User-gated before anything is opened |
 
 ### Assumptions
 
 - Wave F of the alpha plan (U83 configurable paths, U17 docs) merges before U1 starts. U1 renames whatever U83 and U17 produced.
+- Nitro UI has no release newer than 0.3.0 when this work starts. Features that need unreleased upstream work stay gated (KTD22).
 - The example apps `settings`, `chat` and `kitchen-sink` exist on the alpha branch by then, and each extraction unit updates their imports alongside sync-lab's.
 
 ---
@@ -277,7 +319,7 @@ Waves run in order. Within a wave, units are independent and can run in parallel
 | U4 | Move core primitives out of ui and activity | `packages/flyck/src/{navigation,ui-core}/**` | U1 |
 | U5 | Native subscriber protocols and shared helpers | `packages/flyck/ios/**`, `packages/flyck/android/**`, `flyck-module.json` | U1 |
 | U6 | CLI discovery, cli-kit and `flyck add` | `packages/flyck/src/cli/**`, `packages/flyck/src/cli-kit/**` | U2, U3, U5 |
-| U7 | Extract `@flyck/style` and `@flyck/ui` | `packages/style`, `packages/ui` | U2–U6 |
+| U7 | Extract `@flyck/style` and `@flyck/ui` | `packages/style`, `packages/ui` | U2–U6, U20 |
 | U8 | Extract forms, share, spotlight, env, tasks, splash | `packages/{forms,share,spotlight,env,tasks,splash}` | U7 |
 | U9 | Extract `@flyck/i18n` | `packages/i18n` | U7 |
 | U10 | Extract activity, notifications, permissions | `packages/{activity,notifications,permissions}` | U7 |
@@ -289,7 +331,10 @@ Waves run in order. Within a wave, units are independent and can run in parallel
 | U16 | Examples and docs on `@flyck/*` | `packages/examples/**`, `apps/docs/**` | U15 |
 | U17 | `create-flyck` starter | `packages/create-flyck` | U6, U7 |
 | U18 | Lockstep versioning, packing and the minimal-app check | `.changeset/**`, `.github/workflows/**`, root `package.json` | U16, U17 |
-| U19 | History rewrite, remote and first alpha publish | repo history, `ImRLopezAG/flyck` | U18, user go-ahead |
+| U19 | History rewrite, remote and first alpha publish | repo history, `ImRLopezAG/flyck` | U18, U20, user go-ahead |
+| U20 | Capability gating for Nitro UI features | `packages/flyck/src/capabilities/**` | U2, U3 |
+| U21 | Upstream contributions, one PR per patch area | `docs/upstream-prs/**`, drafts only | U20, user go-ahead per PR |
+| U22 | Upstream watch list | `docs/upstream-watch.md` | none |
 
 ### U1. Rename nitro-router to flyck
 
@@ -515,7 +560,7 @@ While features are still in-tree, their CLI modules register through a temporary
 
 **Requirements:** R2, R3, R4, R6
 
-**Dependencies:** U2, U3, U4, U5, U6
+**Dependencies:** U2, U3, U4, U5, U6, U20
 
 **Files:**
 - `packages/style` (rename only). Move the theme preamble shims (`src/style/index.ts`, `plugin/tailwind.ts`, `plugin/stylex.ts`) to `@flyck/style/plugin/{tailwind,stylex}`. `@flyck/style` reads the theme preamble from `flyck`.
@@ -530,6 +575,7 @@ While features are still in-tree, their CLI modules register through a temporary
 4. Move the feature's `register.ts` (U2) into the package as its `/register` export, and its footer, option-key and linking contributions (U3) into its plugin.
 5. Delete the temporary in-tree registrations.
 6. Update example imports from `flyck/ui` to `@flyck/ui`.
+7. Nitro UI features the ui package uses, such as the Android Material look, go through U20's capability checks. They are never assumed.
 
 **Patterns to follow:** the existing `packages/style` shape. `packages/splash` and `packages/turso` show the separate Nitro module shape.
 
@@ -687,7 +733,8 @@ While features are still in-tree, their CLI modules register through a temporary
 **Approach:** Apply the U7 template.
 - On iOS, the native subscriber registers at `early` launch priority. On Android, `TelemetryInitProvider` moves into the package and its setup step writes it into the manifest (KTD8).
 - Telemetry reads auth, flags and purchases events from the instrumentation bus instead of importing those packages.
-- The sourcemap retention bundler patch stays a root patch (KTD18), and the package's docs name it.
+- Sourcemap retention comes from the `nitro-ui-bundler` patch, which #927 covers (KTD21). The package's docs name the minimum Nitro UI version.
+- Native-dispatched errors need the `nitro-core` global error observer. Until that lands upstream, telemetry skips them (U20).
 
 **Execution note:** Keep the native consent tests running from the start. They are R14's proof.
 
@@ -771,7 +818,7 @@ While features are still in-tree, their CLI modules register through a temporary
   - install and getting-started pages for `flyck`
   - one page per `@flyck/*` package with its `flyck add` command and app.json entry
   - an "Adding features" guide
-  - the upstream patches page
+  - a Nitro UI compatibility page: the capability table (KTD22), the minimum Nitro UI version per feature, and links to the upstream PRs
 
 **Approach:** Run `flyck add` for each feature each example uses, so the examples prove the command. Docs follow the existing Fumadocs structure from the docs branch.
 
@@ -830,6 +877,7 @@ While features are still in-tree, their CLI modules register through a temporary
 - Bumping one package through a changeset bumps every package in the fixed group.
 - Covers R4: the minimal app's lockfile contains none of `@sentry/core`, `drizzle-orm`, `@tanstack/db`, `use-intl`, `gettext-parser`, `@oslojs/crypto` or `@tanstack/react-form`.
 - Covers R8: the type-tests package fails when two fixture packages augment the same route option with different types.
+- Covers R21: no packed tarball lists a `patches/` path, a `patchedDependencies` entry or a forked nitro-ui package, and the minimal app builds on a clean stock Nitro UI install without `patches/`.
 
 **Verification:** `scripts/pack-all.ts` produces one tarball per package with verified ranges, and CI passes locally under `act` or an equivalent dry run.
 
@@ -839,7 +887,7 @@ While features are still in-tree, their CLI modules register through a temporary
 
 **Requirements:** R19, R20
 
-**Dependencies:** U18, the user's explicit go-ahead, and both U19-blocking Open Questions resolved
+**Dependencies:** U18, U20, the user's explicit go-ahead, and the npm trusted-publishing Open Question resolved
 
 **Files:** repository history; remote configuration; npm packages.
 
@@ -859,6 +907,98 @@ While features are still in-tree, their CLI modules register through a temporary
 - The repository is owned by ImRLopezAG.
 - `npm view flyck dist-tags` shows the alpha.
 - Every `@flyck/*` package exists at the same version.
+- A fresh app on stock Nitro UI from npm installs the alpha and runs. Gated features warn and do nothing (R21, R22).
+
+### U20. Capability gating for Nitro UI features
+
+**Goal:** Flyck keeps its full API and works on stock Nitro UI. A feature the installed Nitro UI can't support warns in dev and does nothing (R21, R22, KTD22).
+
+**Requirements:** R21, R22
+
+**Dependencies:** U2, U3
+
+**Files:**
+- Create: `packages/flyck/src/capabilities/{define,detect,warn,index}.ts`, with tests `detect.test.ts` and `warn.test.ts`.
+- Modify the call sites of each gated feature: `native/{headerSearch,screenOptions,OutletStack,navigators}.tsx`, the `statusBar` and orientation options, `usePreventRemove`, the Reduce Motion fade, and the Android Material look hooks.
+- Create the capability table data in one file (`capabilities/table.ts`): feature, probe, minimum Nitro UI version, upstream PR link.
+
+**Approach:**
+1. `defineCapability({ id, probe, minVersion, pr })` registers a requirement. Detection tries the probe first (native module or spec present), then the installed `nitro-ui-*` version range.
+2. Each gated Flyck feature asks the registry before using Nitro UI support. When unsupported it skips the native call and logs once per feature, in dev only: "`headerSearch` needs nitro-ui >= x.y (<PR link>)".
+3. Gated features, from the patch disposition table: header search bar, bar items and toolbar, per-screen status bar and orientation, `usePreventRemove` native blocking, the Reduce Motion fade, the Android Material look, Android background JS, native-dispatched error capture (optional), and typed sheet, transition and back-swipe options until upstream's versions land.
+4. Gating registers through the extension registry (U2), so it stays fail-closed. Protecting options (`biometric`, `permissions`) are not gated, and R8a is unchanged.
+5. The table feeds the compatibility docs page (U16) and `flyck doctor` (U6) reports unsupported features for the installed Nitro UI.
+
+**Patterns to follow:** the R8a construction error in `middleware/compose.ts`, and the `defineExtension` registration in U2.
+
+**Test scenarios:**
+- With a Nitro UI that lacks the probe, `headerSearch` logs one dev warning naming the version and the PR link, and renders the screen without a search bar. It doesn't throw.
+- With a Nitro UI that has the probe, the same call reaches the native API and logs nothing.
+- The warning logs once per feature, not once per render, and never in a production build.
+- An unsupported `usePreventRemove` native block doesn't break navigation. The route still pops.
+- A route using `biometric: true` still fails closed under R8a when its extension isn't registered, whatever the Nitro UI version.
+- `flyck doctor` lists each unsupported feature with its minimum version.
+- Integration: sync-lab on stock Nitro UI 0.3.0 without `patches/` boots and navigates, with gated features warning.
+
+**Verification:** the full gate is green, sync-lab boots on a stock Nitro UI install on iOS and Android, and the capability table covers every row of the patch disposition table that is gated.
+
+### U21. Upstream contributions, one PR per patch area
+
+**Goal:** Each patch area that needs upstreaming has a draft PR ready for the user's review (R21, KTD23).
+
+**Requirements:** R21
+
+**Dependencies:** U20, and the user's explicit go-ahead before any PR is opened
+
+**Files:** `docs/upstream-prs/<area>.md` (title, body, diff summary, test evidence and the branch name for each draft). The code lives on branches in a clone of the upstream repository, not in this repo.
+
+**Approach:**
+1. Cover these areas from the patch disposition table, one PR each:
+   - `nitro-ui-navigation` bug fixes (one PR per fix: spurious iOS pops, closing sheets when a stack is removed, the Android tab-pop crash, predictive back, the tab accessibility label)
+   - header search bar
+   - bar items and toolbar
+   - per-screen status bar and orientation
+   - `usePreventRemove` native blocking
+   - the Reduce Motion fade
+   - the Android Material look
+   - `nitro-ui-renderer`: `keyboardDismissMode`, Material dynamic colour, safe-area changes
+   - `nitro-ui-runtime`: Android headless JS, rebased onto upstream's loading (#989)
+   - `nitro-ui-dev`: saved-bundle fsync and empty-bundle rejection
+   - `nitro-core` global error observer, to `margelo/nitro` (optional)
+2. Before each draft, check `docs/upstream-watch.md` for overlapping PRs. Rebase onto or adopt them instead of duplicating.
+3. Prepare each as a draft for the user's review. Don't open anything.
+4. When the user gives the go-ahead for a PR, run `gh auth switch -u ImRLopezAG` first, open it as a draft, then add its row to the watch list.
+5. When a PR merges and ships, flip the matching capability's minimum version (U20) and delete the matching patch (KTD21).
+
+**Execution note:** Like U19, this is gated on the user. A recipe in a delegated task isn't a go-ahead.
+
+**Test expectation:** none for the plan repo. Each draft carries its own test evidence from the upstream repo's suite and a device run.
+
+**Verification:** every row of the patch disposition table marked "Upstream PR" has a draft in `docs/upstream-prs/`, or an entry saying why it was dropped. No PR exists on a `margelo` repository without a recorded go-ahead.
+
+### U22. Upstream watch list
+
+**Goal:** One maintained table maps open nitro-ui PRs to Flyck units, and overlapping work is gated on it (R23, KTD25).
+
+**Requirements:** R23
+
+**Dependencies:** none
+
+**Files:** `docs/upstream-watch.md` (created with this plan's update with its initial table).
+
+**Approach:**
+1. Recheck the table at the start of every wave and on every Nitro UI release. Confirm each row's detail on the first recheck.
+2. Before building linking, platform resolution, keyboard or sheets work, check these rows:
+   - #1188 (Linking; it touches the same iOS app and scene delegates as our delegate chain, U5)
+   - #1154 (platform files via `resolve.extensions`, which also covers tsconfig aliases; U3 and R12)
+   - #1184, #1118, #1183 and #1181 (keyboard; U4)
+   - #976–#979 (sheets)
+3. Also watch #1018 (share sheet), #1030 (`ErrorUtils`), #1101 (OTA) and #1199/#1169 (env).
+4. Each row has an action: adopt, rebase onto, gate on, or watch. A "gate on" row blocks the overlapping Flyck work until the PR merges or closes, or the user decides otherwise.
+
+**Test expectation:** none -- this is a maintained doc.
+
+**Verification:** `docs/upstream-watch.md` exists with PR, what it does, overlapping unit or area, and action for each PR above, and each wave's start records a recheck date.
 
 ---
 
@@ -877,18 +1017,24 @@ While features are still in-tree, their CLI modules register through a temporary
 | Setup output | `flyck setup` on sync-lab matches the previous output, apart from intentional renames | U1, U5, U6, U10 |
 | Cross-package types | `packages/type-tests` | U18 onward |
 | Minimal app | the `create-flyck` app installs no feature dependencies and links no feature modules | U17, U18 |
+| Upstream watch | recheck `docs/upstream-watch.md` and record the date | every wave start, every Nitro UI release |
+| Stock Nitro UI | sync-lab and the minimal app build and boot on stock Nitro UI without `patches/`, gated features warn | U20, U18 |
 | Review | code, implementation and security review per wave (the alpha plan's reviewer setup) | every wave |
 
 Device work uses T3's device tools as the alpha plan does.
 
 ## Definition of Done
 
-- U1–U18 are merged into `refactor/flyck-split`, with every gate green at each wave boundary.
+- U1–U18, U20 and U22 are merged into `refactor/flyck-split`, with every gate green at each wave boundary.
 - The published `flyck` declares no dependency on any feature package other than `@flyck/ui` and `@flyck/style`, the workspace `flyck` declares none, and its source imports none (R6).
 - Every existing unit, type and device harness test passes, with changes limited to import paths and package names (R10).
 - The minimal-app check passes (R4).
+- Published packages work on stock Nitro UI. There is no nitro-ui fork, no CLI-applied patch, and no published dependency on `patches/` (R21). Gated features warn and do nothing (R22).
+- `docs/upstream-watch.md` is current as of the last wave start (R23).
+- Every patch area has a recorded fate and, where it is an upstream PR, a draft (U21).
 - No `nitro-router`, `NitroRouter` or `nitrorouter` remains outside the R17 exemptions.
 - Temporary in-tree registration lists, compatibility re-exports and abandoned attempts are removed.
+- U20 and U22 are done. U21 drafts are ready, and none is opened without the user's go-ahead.
 - U19 happens only after the user's go-ahead, and its verification checks hold.
 
 ## Risks & Dependencies
@@ -902,7 +1048,10 @@ Device work uses T3's device tools as the alpha plan does.
 | `bun install` reformats committed nitrogen output in every new package | Known issue (`docs/solutions/developer-experience/bun-patch-loses-edits-and-reformats-nitrogen-output.md`). Regenerate and commit per package in the same unit. |
 | A running dev server keeps old plugin code across package moves | Known issue (`docs/solutions/developer-experience/` stale dev server note). Restart dev servers at each wave boundary. |
 | Swift `internal` helpers become unreachable across new SwiftPM modules | U5 makes the shared helpers public before any native extraction |
-| Publishing blocked by root-level Nitro UI patches | Open Question, owned by the user before U19 |
+| Nitro UI patches can't ship with published packages | No fork, no shipped patch (R21). Each patch area is upstreamed (U21) or capability-gated (U20), per the patch disposition table. |
+| Upstream PRs never merge or ship, so gated features stay off | Gating keeps apps working on stock Nitro UI. The compatibility docs page names each missing feature. The user decides per area whether to keep waiting. |
+| Upstream work overlaps ours and changes shape under us (linking, platform files, keyboard, sheets) | `docs/upstream-watch.md` rechecked at each wave start (U22). "Gate on" rows block the overlapping work. |
+| The patched demo app hides a gap that stock Nitro UI shows | U20 and the stock Nitro UI gate run sync-lab without `patches/`. |
 
 ## Sources & Research
 
@@ -911,4 +1060,5 @@ Device work uses T3's device tools as the alpha plan does.
 - Expo: `peerDependencies: { expo: '*' }` in feature packages plus `expo-doctor` version checks. App-delegate subscribers and lifecycle listeners in `expo-modules-core` are the basis for KTD8 and KTD11. Expo has no package-provided CLI commands, so KTD17 is new design.
 - Nitro UI `discoverModules` links only direct `dependencies` and `optionalDependencies`. Module-name and `nitro-core` version constraints from `nitro-ui-cli` source are the basis for KTD9 and KTD10.
 - Changesets 3.1 `fixed` groups and `pre` mode; `bun publish` lacks provenance; npm trusted publishing is configured per package. These are the basis for KTD11 and KTD12.
+- Upstream state on 2026-12-06: Nitro UI 0.3.0 with no new release, 70 unreleased commits and 223 open PRs on main, and the PRs in `docs/upstream-watch.md`. Nitro V1 merged to `margelo/nitro` main on 2026-12-05. We already run its nightly (alpha.137). Nitro UI depends on `com.google.android.material:material:1.14.0`. These are the basis for KTD20–KTD25.
 - Learnings: `docs/solutions/telemetry-adapters.md` (native start before bundle load, consent), the developer-experience notes on stale dev servers and bun patch/nitrogen reformatting, and the simulator entitlements note (App Group checks need signed builds).
