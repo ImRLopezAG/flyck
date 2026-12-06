@@ -11,7 +11,7 @@ import theme from "../src/theme";
 const platform = Platform.OS as "ios" | "android";
 
 describe("theme", () => {
-  it("a per-platform primary resolves to systemBlue on iOS and the Material primary on Android", () => {
+  it("a per-platform primary resolves to systemBlue on iOS and the app's green seed on Android", () => {
     registerTheme(theme, platform, createNativeThemeHost());
     const light = getTheme("light")!.colors;
     const dark = getTheme("dark")!.colors;
@@ -20,9 +20,9 @@ describe("theme", () => {
       expect(light.primary).toBe(0x0088ffff);
       expect(dark.primary).toBe(0x0091ffff);
     } else {
-      // Material 3's baseline primary.
-      expect(light.primary).toBe(0x6750a4ff);
-      expect(dark.primary).toBe(0xd0bcffff);
+      // The lab's Android primary is a literal colour, the same in both schemes.
+      expect(light.primary).toBe("#2E7D32");
+      expect(dark.primary).toBe("#2E7D32");
     }
     expect(light.background).not.toBe(dark.background);
   });

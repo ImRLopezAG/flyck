@@ -1,7 +1,12 @@
 import { createFileRoute, useRouter, useTheme, type ColorSchemePreference } from "nitro-router";
-import { Button, Form, ListItem, Section, SegmentedControl } from "nitro-router/ui";
+import { Button, Form, ListItem, Section, SegmentedControl, Switch } from "nitro-router/ui";
+import { Platform } from "nitro-ui-core";
+import { useState } from "react";
 import { ScrollView, ScrollViewContent } from "nitro-ui-renderer";
 import { session } from "../../../../auth";
+import { tabBar } from "../../../../tabBar";
+
+const LABELS = ["labeled", "auto", "selected", "unlabeled"] as const;
 
 const SCHEMES: ColorSchemePreference[] = ["system", "light", "dark"];
 
@@ -12,6 +17,8 @@ export const Route = createFileRoute("/_authed/_tabs/settings/")({
     const name = session.user?.name ?? "";
     const router = useRouter();
     const { colorScheme, setColorScheme } = useTheme();
+    const [labels, setLabels] = useState(tabBar.labels);
+    const [showLibrary, setShowLibrary] = useState(tabBar.showLibrary);
     return (
       <ScrollView>
         <ScrollViewContent>
@@ -26,6 +33,34 @@ export const Route = createFileRoute("/_authed/_tabs/settings/")({
                 onChange={(index) => setColorScheme(SCHEMES[index]!)}
               />
             </Section>
+            <Section header="Tab bar" footer="Library stays reachable by link while it is hidden.">
+              <ListItem
+                title="Show the Library tab"
+                trailing={
+                  <Switch
+                    value={showLibrary}
+                    onChange={(value) => {
+                      tabBar.showLibrary = value;
+                      setShowLibrary(value);
+                      void router.invalidate();
+                    }}
+                  />
+                }
+              />
+            </Section>
+            {Platform.OS === "android" ? (
+              <Section header="Tab labels">
+                <SegmentedControl
+                  segments={["All", "Auto", "One", "None"]}
+                  selectedIndex={LABELS.indexOf(labels)}
+                  onChange={(index) => {
+                    tabBar.labels = LABELS[index]!;
+                    setLabels(LABELS[index]!);
+                    void router.invalidate();
+                  }}
+                />
+              </Section>
+            ) : null}
             <Button
               title="Sign out"
               role="destructive"

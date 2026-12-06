@@ -45,6 +45,12 @@ abstract class HybridAndroidFabSpec: com.margelo.nitro.renderer.HybridViewSpec()
   @get:Keep
   @set:DoNotStrip
   @set:Keep
+  abstract var label: String
+
+  @get:DoNotStrip
+  @get:Keep
+  @set:DoNotStrip
+  @set:Keep
   abstract var size: String
 
   @get:DoNotStrip

@@ -1,0 +1,39 @@
+---
+title: Header search bar
+description: A native search bar bound to a typed search param.
+---
+
+<Status kind="implemented" />
+
+A stack screen's `headerSearch` option shows a native search bar in its header:
+
+```tsx
+export const Route = createFileRoute("/notes")({
+  validateSearch: (search) => ({ q: search.q as string | undefined, scope: search.scope as string | undefined }),
+  screen: ({ t }) => ({
+    title: t("Notes"),
+    headerSearch: {
+      param: "q",
+      placeholder: ({ t }) => t("Search notes"),
+      scopes: { param: "scope", items: [{ value: "all", title: "All" }, { value: "starred", title: "Starred" }] },
+      hideWhenScrolling: false,
+      autoFocus: false,
+    },
+  }),
+});
+```
+
+| Option | Notes |
+| --- | --- |
+| `param` | The search param that holds the text. It is typed against the route's validated search params. |
+| `placeholder` | Shown in the empty field: a string, or a function of `{ t }` for a translated one. |
+| `scopes` | `{ param, items }`: the search param that holds the picked scope's `value`, and the scopes as `{ value, title }`. The first is picked when the param is empty. |
+| `hideWhenScrolling` | iOS: whether the bar slides away as the content scrolls up. Defaults to `true`. |
+| `autoFocus` | Whether the field takes focus when the screen first shows. Defaults to `false`. |
+| `debounceMs` | How long typing pauses before the text is written to the URL. Defaults to 300. |
+
+- iOS: `UISearchController` with a scope bar.
+- Android: a Material 3 search field with filter chips for the scopes.
+- The text is bound both ways to the search param, so `myapp://notes?q=milk` opens with "milk" in the bar. Typing writes the param after a pause and a scope pick writes at once, each replacing the history entry, and a scope pick right after typing keeps the typed text. A screen that goes away drops text it has not written yet.
+
+It needs the nitro-ui-navigation patch, see [Upstream patches](/docs/upstream-patches).

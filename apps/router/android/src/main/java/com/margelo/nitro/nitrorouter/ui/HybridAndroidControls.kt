@@ -54,10 +54,10 @@ import kotlin.math.roundToInt
 import com.google.android.material.R as M
 
 private val m3: Context
-  get() = ContextThemeWrapper(AndroidHost.context, M.style.Theme_Material3_DayNight)
+  get() = controlContext()
 
 private val m3Activity: Context
-  get() = ContextThemeWrapper(AndroidHost.activity, M.style.Theme_Material3_DayNight)
+  get() = dialogContext()
 
 private fun Context.px(dp: Double) = (dp * resources.displayMetrics.density).toFloat()
 
@@ -382,11 +382,17 @@ class HybridAndroidFab private constructor(private val hosted: HostedContent) :
 
   init {
     nativeState.bind(this)
+    onSchemeChange(hosted.container) {
+      needsUpdate = true
+      afterUpdate()
+    }
   }
 
   override var icon: String = ""
     set(next) { field = next; needsUpdate = true }
   override var text: String = ""
+    set(next) { field = next; needsUpdate = true }
+  override var label: String = ""
     set(next) { field = next; needsUpdate = true }
   override var size: String = "normal"
     set(next) { field = next; needsUpdate = true }
@@ -402,14 +408,17 @@ class HybridAndroidFab private constructor(private val hosted: HostedContent) :
     needsUpdate = false
     val context = m3
     val drawable = drawableNamed(context, icon)
-    val container = themeTint(containerColor)?.let(ColorStateList::valueOf)
-    val content = themeTint(contentColor)?.let(ColorStateList::valueOf)
+    // Material's primary container and its content colour from the app's seeded palette, set
+    // explicitly so a FAB looks the same whichever screen or context built it.
+    val container = ColorStateList.valueOf(themeTint(containerColor) ?: themeColor(context, M.attr.colorPrimaryContainer))
+    val content = ColorStateList.valueOf(themeTint(contentColor) ?: themeColor(context, M.attr.colorOnPrimaryContainer))
     val next: View = if (text.isNotEmpty()) {
       val extended = button as? ExtendedFloatingActionButton ?: ExtendedFloatingActionButton(context)
       extended.text = text
       extended.icon = drawable
-      container?.let { extended.backgroundTintList = it }
-      content?.let { extended.setTextColor(it); extended.iconTint = it }
+      extended.backgroundTintList = container
+      extended.setTextColor(content)
+      extended.iconTint = content
       extended
     } else {
       val fab = button as? FloatingActionButton ?: FloatingActionButton(context)
@@ -419,11 +428,12 @@ class HybridAndroidFab private constructor(private val hosted: HostedContent) :
         "large" -> { fab.customSize = context.px(96.0).roundToInt(); fab.setMaxImageSize(context.px(36.0).roundToInt()) }
         else -> { fab.customSize = FloatingActionButton.NO_CUSTOM_SIZE; fab.size = FloatingActionButton.SIZE_NORMAL }
       }
-      container?.let { fab.backgroundTintList = it }
-      content?.let { fab.imageTintList = it }
+      fab.backgroundTintList = container
+      fab.imageTintList = content
       fab
     }
-    next.contentDescription = text.ifEmpty { icon }
+    // The icon is a resource name, never something to read out.
+    next.contentDescription = label.ifEmpty { text }.ifEmpty { null }
     if (next !== button) {
       next.setOnClickListener { onPress?.callSync() }
       button = next

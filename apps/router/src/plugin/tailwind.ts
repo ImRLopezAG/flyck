@@ -2,6 +2,8 @@
 // as `theme-*` classes such as `bg-theme-primary`.
 import tailwindPlugin, { type TailwindPluginOptions } from "@nitro-router/style/plugin/tailwind";
 import { themePreamble } from "../theme/preamble";
+import { resolve } from "node:path";
+import { readSrcDirectory } from "./conventions";
 
 export type { TailwindPluginOptions };
 
@@ -9,5 +11,7 @@ export default function nitroRouterTailwind(
   context: Parameters<typeof tailwindPlugin>[0],
   options: TailwindPluginOptions = {},
 ): ReturnType<typeof tailwindPlugin> {
-  return tailwindPlugin(context, { ...options, preamble: themePreamble("tailwind") + (options.preamble ?? "") });
+  // `css` resolves from nitro-router/plugin's srcDirectory.
+  const css = resolve(readSrcDirectory(context.root), options.css ?? "global.css");
+  return tailwindPlugin(context, { ...options, css, preamble: themePreamble("tailwind") + (options.preamble ?? "") });
 }

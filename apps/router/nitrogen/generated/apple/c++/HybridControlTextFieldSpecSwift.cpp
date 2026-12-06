@@ -90,6 +90,110 @@ namespace margelo::nitro::nitrorouter {
     return _swiftPart.setReturnKeyType(returnKeyType);
   }
 
+  swift::String HybridControlTextFieldSpecSwift::getAutoComplete() {
+    return _swiftPart.getAutoComplete();
+  }
+
+  void HybridControlTextFieldSpecSwift::setAutoComplete(const swift::String& autoComplete) {
+    return _swiftPart.setAutoComplete(autoComplete);
+  }
+
+  swift::String HybridControlTextFieldSpecSwift::getAutoCapitalize() {
+    return _swiftPart.getAutoCapitalize();
+  }
+
+  void HybridControlTextFieldSpecSwift::setAutoCapitalize(const swift::String& autoCapitalize) {
+    return _swiftPart.setAutoCapitalize(autoCapitalize);
+  }
+
+  swift::String HybridControlTextFieldSpecSwift::getAutoCorrect() {
+    return _swiftPart.getAutoCorrect();
+  }
+
+  void HybridControlTextFieldSpecSwift::setAutoCorrect(const swift::String& autoCorrect) {
+    return _swiftPart.setAutoCorrect(autoCorrect);
+  }
+
+  bool HybridControlTextFieldSpecSwift::getClearButton() {
+    return _swiftPart.getClearButton();
+  }
+
+  void HybridControlTextFieldSpecSwift::setClearButton(bool clearButton) {
+    return _swiftPart.setClearButton(clearButton);
+  }
+
+  bool HybridControlTextFieldSpecSwift::getMultiline() {
+    return _swiftPart.getMultiline();
+  }
+
+  void HybridControlTextFieldSpecSwift::setMultiline(bool multiline) {
+    return _swiftPart.setMultiline(multiline);
+  }
+
+  double HybridControlTextFieldSpecSwift::getMaxLines() {
+    return _swiftPart.getMaxLines();
+  }
+
+  void HybridControlTextFieldSpecSwift::setMaxLines(double maxLines) {
+    return _swiftPart.setMaxLines(maxLines);
+  }
+
+  swift::String HybridControlTextFieldSpecSwift::getLabel() {
+    return _swiftPart.getLabel();
+  }
+
+  void HybridControlTextFieldSpecSwift::setLabel(const swift::String& label) {
+    return _swiftPart.setLabel(label);
+  }
+
+  swift::String HybridControlTextFieldSpecSwift::getError() {
+    return _swiftPart.getError();
+  }
+
+  void HybridControlTextFieldSpecSwift::setError(const swift::String& error) {
+    return _swiftPart.setError(error);
+  }
+
+  swift::String HybridControlTextFieldSpecSwift::getHelper() {
+    return _swiftPart.getHelper();
+  }
+
+  void HybridControlTextFieldSpecSwift::setHelper(const swift::String& helper) {
+    return _swiftPart.setHelper(helper);
+  }
+
+  bool HybridControlTextFieldSpecSwift::getBorderless() {
+    return _swiftPart.getBorderless();
+  }
+
+  void HybridControlTextFieldSpecSwift::setBorderless(bool borderless) {
+    return _swiftPart.setBorderless(borderless);
+  }
+
+  bool HybridControlTextFieldSpecSwift::getAutoFocus() {
+    return _swiftPart.getAutoFocus();
+  }
+
+  void HybridControlTextFieldSpecSwift::setAutoFocus(bool autoFocus) {
+    return _swiftPart.setAutoFocus(autoFocus);
+  }
+
+  double HybridControlTextFieldSpecSwift::getFontSize() {
+    return _swiftPart.getFontSize();
+  }
+
+  void HybridControlTextFieldSpecSwift::setFontSize(double fontSize) {
+    return _swiftPart.setFontSize(fontSize);
+  }
+
+  swift::String HybridControlTextFieldSpecSwift::getFontWeight() {
+    return _swiftPart.getFontWeight();
+  }
+
+  void HybridControlTextFieldSpecSwift::setFontWeight(const swift::String& fontWeight) {
+    return _swiftPart.setFontWeight(fontWeight);
+  }
+
   // Methods
 
   bool HybridControlTextFieldSpecSwift::focus() {
@@ -121,6 +225,19 @@ namespace margelo::nitro::nitrorouter {
       clazz.registerHybridProperty("onChangeText", &HybridControlTextFieldSpecSwift::getOnChangeText, &HybridControlTextFieldSpecSwift::setOnChangeText);
       clazz.registerHybridProperty("onSubmit", &HybridControlTextFieldSpecSwift::getOnSubmit, &HybridControlTextFieldSpecSwift::setOnSubmit);
       clazz.registerHybridProperty("returnKeyType", &HybridControlTextFieldSpecSwift::getReturnKeyType, &HybridControlTextFieldSpecSwift::setReturnKeyType);
+      clazz.registerHybridProperty("autoComplete", &HybridControlTextFieldSpecSwift::getAutoComplete, &HybridControlTextFieldSpecSwift::setAutoComplete);
+      clazz.registerHybridProperty("autoCapitalize", &HybridControlTextFieldSpecSwift::getAutoCapitalize, &HybridControlTextFieldSpecSwift::setAutoCapitalize);
+      clazz.registerHybridProperty("autoCorrect", &HybridControlTextFieldSpecSwift::getAutoCorrect, &HybridControlTextFieldSpecSwift::setAutoCorrect);
+      clazz.registerHybridProperty("clearButton", &HybridControlTextFieldSpecSwift::getClearButton, &HybridControlTextFieldSpecSwift::setClearButton);
+      clazz.registerHybridProperty("multiline", &HybridControlTextFieldSpecSwift::getMultiline, &HybridControlTextFieldSpecSwift::setMultiline);
+      clazz.registerHybridProperty("maxLines", &HybridControlTextFieldSpecSwift::getMaxLines, &HybridControlTextFieldSpecSwift::setMaxLines);
+      clazz.registerHybridProperty("label", &HybridControlTextFieldSpecSwift::getLabel, &HybridControlTextFieldSpecSwift::setLabel);
+      clazz.registerHybridProperty("error", &HybridControlTextFieldSpecSwift::getError, &HybridControlTextFieldSpecSwift::setError);
+      clazz.registerHybridProperty("helper", &HybridControlTextFieldSpecSwift::getHelper, &HybridControlTextFieldSpecSwift::setHelper);
+      clazz.registerHybridProperty("borderless", &HybridControlTextFieldSpecSwift::getBorderless, &HybridControlTextFieldSpecSwift::setBorderless);
+      clazz.registerHybridProperty("autoFocus", &HybridControlTextFieldSpecSwift::getAutoFocus, &HybridControlTextFieldSpecSwift::setAutoFocus);
+      clazz.registerHybridProperty("fontSize", &HybridControlTextFieldSpecSwift::getFontSize, &HybridControlTextFieldSpecSwift::setFontSize);
+      clazz.registerHybridProperty("fontWeight", &HybridControlTextFieldSpecSwift::getFontWeight, &HybridControlTextFieldSpecSwift::setFontWeight);
       clazz.registerHybridMethod("focus", &HybridControlTextFieldSpecSwift::focus);
       clazz.registerHybridConstructor(&HybridControlTextFieldSpecSwift::constructor);
     });

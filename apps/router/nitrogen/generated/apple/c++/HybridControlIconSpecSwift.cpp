@@ -42,6 +42,14 @@ namespace margelo::nitro::nitrorouter {
     return _swiftPart.setTintColor(tintColor);
   }
 
+  swift::String HybridControlIconSpecSwift::getAccessibilityLabel() {
+    return _swiftPart.getAccessibilityLabel();
+  }
+
+  void HybridControlIconSpecSwift::setAccessibilityLabel(const swift::String& accessibilityLabel) {
+    return _swiftPart.setAccessibilityLabel(accessibilityLabel);
+  }
+
   // Methods
 
   // Constructor
@@ -59,6 +67,7 @@ namespace margelo::nitro::nitrorouter {
       clazz.registerHybridProperty("name", &HybridControlIconSpecSwift::getName, &HybridControlIconSpecSwift::setName);
       clazz.registerHybridProperty("size", &HybridControlIconSpecSwift::getSize, &HybridControlIconSpecSwift::setSize);
       clazz.registerHybridProperty("tintColor", &HybridControlIconSpecSwift::getTintColor, &HybridControlIconSpecSwift::setTintColor);
+      clazz.registerHybridProperty("accessibilityLabel", &HybridControlIconSpecSwift::getAccessibilityLabel, &HybridControlIconSpecSwift::setAccessibilityLabel);
       clazz.registerHybridConstructor(&HybridControlIconSpecSwift::constructor);
     });
     return hybridClass;

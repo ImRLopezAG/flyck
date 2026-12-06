@@ -3,6 +3,7 @@ import type { ReactElement } from "react";
 import { renderToString } from "react-dom/server";
 import { describe, expect, it, vi } from "vite-plus/test";
 import { renderedNativeViews } from "../../test/stubs/nitro-ui-renderer";
+import { configureAccessibility } from "../a11y/state";
 import {
   ActionSheet,
   Alert,
@@ -33,6 +34,12 @@ function draw(element: ReactElement) {
 }
 
 type Change<T> = { onChange(value: T): void };
+
+// A titled iOS switch lays out its title at the system text size.
+configureAccessibility({
+  getState: () => ({ screenReader: false, reduceMotion: false, boldText: false, fontScale: 1 }),
+  addListener: () => ({ remove() {} }),
+} as never);
 
 describe("shared controls", () => {
   it("platform names are the same components", () => {
@@ -103,6 +110,60 @@ describe("shared controls", () => {
     expect(view.props).toMatchObject({ secure: true, placeholder: "Password", keyboardType: "default" });
     (view.props.onChangeText as (text: string) => void)("hunter2");
     expect(onChangeText).toHaveBeenCalledWith("hunter2");
+  });
+
+  it("TextField passes autofill, keyboard traits, a label, an error and helper text to the native field", () => {
+    const view = draw(
+      <TextField
+        value=""
+        label="Email"
+        autoComplete="email"
+        autoCapitalize="none"
+        autoCorrect={false}
+        clearButton
+        error="Enter a valid email"
+        helper="We never share it"
+      />,
+    );
+    expect(view.props).toMatchObject({
+      label: "Email",
+      autoComplete: "email",
+      autoCapitalize: "none",
+      autoCorrect: "off",
+      clearButton: true,
+      error: "Enter a valid email",
+      helper: "We never share it",
+      multiline: false,
+      maxLines: 0,
+      borderless: false,
+    });
+    expect(draw(<TextField value="" />).props).toMatchObject({ autoComplete: "", autoCorrect: "", label: "" });
+  });
+
+  it("TextField rejects `secure` with `multiline`, whose multiline input would show the text", () => {
+    // @ts-expect-error A secure field cannot be multiline.
+    expect(() => draw(<TextField value="" secure multiline />)).toThrow(/secure.*multiline/);
+    expect(() => draw(<TextField value="" secure android={{ multiline: { maxLines: 3 } }} />)).toThrow(
+      /secure.*multiline/,
+    );
+    // Outside development the field stays masked: it is a single-line secure field.
+    const env = process.env.NODE_ENV;
+    process.env.NODE_ENV = "production";
+    try {
+      // @ts-expect-error A secure field cannot be multiline.
+      expect(draw(<TextField value="" secure multiline />).props).toMatchObject({ secure: true, multiline: false });
+    } finally {
+      process.env.NODE_ENV = env;
+    }
+    expect(draw(<TextField value="" secure={false} multiline />).props).toMatchObject({ multiline: true });
+  });
+
+  it("TextField `multiline` grows to its line limit", () => {
+    expect(draw(<TextField value="" multiline />).props).toMatchObject({ multiline: true, maxLines: 0 });
+    expect(draw(<TextField value="" multiline={{ maxLines: 4 }} />).props).toMatchObject({
+      multiline: true,
+      maxLines: 4,
+    });
   });
 
   it("SearchBar `docked` asks for the docked variant", () => {

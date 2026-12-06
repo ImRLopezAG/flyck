@@ -1,0 +1,76 @@
+---
+title: Permissions
+description: Permission declarations, checks and explain-first route gating from nitro-router/permissions.
+---
+
+<Status kind="implemented" />
+
+## Declare
+
+List `nitro-router/plugin/permissions` in `app.json` with a usage string for each permission the app uses:
+
+```json title="app.json"
+["nitro-router/plugin/permissions", { "camera": "Scan receipts.", "photos": "Attach photos.", "location": { "whenInUse": "Find stores near you.", "always": "Notify you when you arrive." } }]
+```
+
+| Option | What it declares |
+| --- | --- |
+| `camera`, `microphone`, `photos`, `contacts` | A usage string. It must be non-empty. |
+| `location` | `{ whenInUse, always? }`. `always` also declares background location. |
+| `notifications` | `true` when the app asks for notification permission. The notifications plugin declares it when both are used. |
+
+An unknown option fails the build with its name. `nitro-router setup` writes the usage strings to Info.plist and the Android manifest.
+
+## Check and request
+
+```ts
+import { permissions, usePermission } from "nitro-router/permissions";
+
+await permissions.check("camera"); // never prompts
+await permissions.request("camera");
+await permissions.openSettings();
+
+const { status, request } = usePermission("camera");
+```
+
+Names: `camera`, `microphone`, `photos`, `contacts`, `location`, `locationAlways` and `notifications`.
+
+A status is one of:
+
+| Status | Meaning |
+| --- | --- |
+| `granted` | Allowed. |
+| `limited` | Partial access: selected photos or contacts, or approximate location. |
+| `undetermined` | Never asked. |
+| `denied` | Refused, and it can be asked for again (Android after one refusal). |
+| `blocked` | Only Settings can change it: iOS after one answer, Android after two refusals, or a restriction. |
+
+`request` shows the system prompt only for `undetermined` or `denied`. A `blocked` or `granted` permission resolves at once, and iOS asks only once, so explain why before calling it and send a blocked permission to `openSettings()`. `isAllowed(status)` is true for `granted` and `limited`. Notifications ask through [`nitro-router/notifications`](/docs/features/notifications), which also registers for push.
+
+`usePermission(name)` checks on mount and again each time the app returns to the foreground, since the user may have changed it in Settings.
+
+## Gate a route
+
+A route with `permissions: [...]` checks them in a middleware step after the route's own `middleware` and before its `beforeLoad` and loaders. While one is missing, the route shows its `permissionComponent` in place of its screen:
+
+```tsx title="src/routes/notes/scan.tsx"
+import type { PermissionComponentProps } from "nitro-router/permissions";
+
+export const Route = createFileRoute("/notes/scan")({
+  permissions: ["camera"],
+  permissionComponent: ScanPermission,
+  component: Scanner,
+});
+
+function ScanPermission({ status, request, openSettings }: PermissionComponentProps) {
+  return status === "blocked" ? (
+    <Button title="Open Settings" onPress={() => void openSettings()} />
+  ) : (
+    <Button title="Allow camera" onPress={() => void request()} />
+  );
+}
+```
+
+`permissionComponent` receives `{ permission, status, request, openSettings }`. The closest one above the route wins, and the default names the permission and offers a button. When the answer grants it, only this route's match reloads, so its `beforeLoad` and loaders run and other screens keep their data. The status stays fresh while the screen shows, including after a trip to Settings.
+
+`requirePermission(names)` is the same check as middleware you can add yourself. It throws `PermissionRequiredError` for the first missing permission.

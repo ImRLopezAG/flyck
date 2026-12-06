@@ -1,0 +1,42 @@
+---
+title: Devtools
+description: A browser devtools panel for navigators, routes, matches and timing, and an on-device URL overlay.
+---
+
+<Status kind="implemented" />
+
+In development, nitro-router serves a devtools panel in your browser, connected to the running app over a WebSocket bus. Release builds contain no devtools client code.
+
+## Turn it on
+
+```json title="app.json"
+["nitro-router/plugin", { "devtools": true }]
+```
+
+`devtools` also takes `{ "port": number }`. The default port is `8790`. With the dev server running, open `http://localhost:8790/__nitro-router`.
+
+## Panels
+
+| Panel | What it shows |
+| --- | --- |
+| Navigators | Each window's live navigator tree, with outlets whose router and native entries disagree flagged as out of sync. |
+| Routes | The plugin's route scan, including platform variants, slots and navigators. |
+| Matches | Current matches with pathname, status, params and loader data. |
+| Timeline | Router events with timings, `source` and middleware. |
+| Linking | Sends a URL to `router.openUrl` with a chosen `source`, as an incoming link would. |
+| Actions | Runs `router.invalidate()`, relaunches as a cold start (optionally restoring saved state), moves the window to an app state, and toggles the overlay. |
+| Env | The public values from the [env plugin](/docs/features/env) and their source files. |
+
+## On-device overlay
+
+The overlay shows the router's current URL and the route breadcrumb at the bottom of the screen, above every navigator. Toggle it from the Actions panel.
+
+## Connecting by hand
+
+The router's native outlet connects for you in development. The client is also exported for tooling:
+
+```ts
+import { connectDevtools, DEFAULT_DEVTOOLS_PORT } from "nitro-router/devtools";
+```
+
+`diffOutlets` and the snapshot types (`DevtoolsSnapshot`, `OutletDiff`, `OutletSyncStatus`) are exported from the same module for tooling.

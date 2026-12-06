@@ -112,7 +112,7 @@ export function deriveOutletLayout(routeTree: AnyRoute, initialHref: string): Ou
 
   const isModal = (route: RouteLike | undefined) => {
     const presentation = route?.options.presentation;
-    return presentation === "modal" || presentation === "sheet";
+    return presentation === "modal" || presentation === "sheet" || presentation === "fullScreen";
   };
 
   /** The outlet a screen route goes to, ignoring presentation. */

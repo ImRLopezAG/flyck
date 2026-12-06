@@ -1,5 +1,4 @@
 import type { ReactNode } from "react";
-import { Platform } from "nitro-ui-core";
 import { useNetwork } from "nitro-router/state";
 import { Text, useSafeAreaInsets, View } from "nitro-ui-renderer";
 import { useOutboxCounts } from "./outbox";
@@ -11,8 +10,8 @@ import { useOutboxCounts } from "./outbox";
  */
 export function Screen({ children, scrolls = false }: { children: ReactNode; scrolls?: boolean }) {
   const insets = useSafeAreaInsets();
-  // Inside a scroll view, UIKit already insets the content below the iOS navigation bar.
-  const top = scrolls && Platform.OS === "ios" ? 0 : insets.top;
+  // Inside a scroll view the navigation bar insets the content itself, on both platforms.
+  const top = scrolls ? 0 : insets.top;
   return <View layout={{ flexGrow: 1, paddingTop: top + 8, paddingHorizontal: 16, gap: 8 }}>{children}</View>;
 }
 

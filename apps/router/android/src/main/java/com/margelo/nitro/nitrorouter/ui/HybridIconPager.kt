@@ -6,6 +6,7 @@ import android.graphics.Canvas
 import android.view.MotionEvent
 import android.view.VelocityTracker
 import android.view.ViewConfiguration
+import android.view.View
 import android.widget.ImageView
 import android.widget.OverScroller
 import com.google.android.material.color.MaterialColors
@@ -37,6 +38,8 @@ private constructor(private val hosted: HostedContent, private val image: ImageV
   override var size: Double = 24.0
   override var tintColor: Double = -1.0
     set(next) { field = next; needsUpdate = true }
+  override var accessibilityLabel: String = ""
+    set(next) { field = next; needsUpdate = true }
 
   override fun afterUpdate() {
     nativeState.afterUpdate()
@@ -44,13 +47,14 @@ private constructor(private val hosted: HostedContent, private val image: ImageV
     needsUpdate = false
     val id = if (name.isEmpty()) 0 else drawableId(image.context, name)
     if (id == 0) image.setImageDrawable(null) else image.setImageResource(id)
-    val material = android.view.ContextThemeWrapper(
-      AndroidHost.context, com.google.android.material.R.style.Theme_Material3_DayNight,
-    )
+    val material = controlContext(image)
     val tint = themeTint(tintColor)
       ?: MaterialColors.getColor(material, com.google.android.material.R.attr.colorOnSurface, 0)
     image.imageTintList = ColorStateList.valueOf(tint)
-    image.contentDescription = name
+    // A glyph without a label is decoration, as the text beside it says what it means.
+    image.contentDescription = accessibilityLabel.ifEmpty { null }
+    image.importantForAccessibility =
+      if (accessibilityLabel.isEmpty()) View.IMPORTANT_FOR_ACCESSIBILITY_NO else View.IMPORTANT_FOR_ACCESSIBILITY_YES
     hosted.invalidate()
   }
 

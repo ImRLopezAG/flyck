@@ -66,6 +66,14 @@ namespace margelo::nitro::nitrorouter {
     }
   }
 
+  double HybridToastOverlaySpecSwift::bottomObstruction() {
+    auto __result = _swiftPart.bottomObstruction();
+    if (__result.hasError()) [[unlikely]] {
+      std::rethrow_exception(__result.error());
+    }
+    return std::move(__result.value());
+  }
+
   void HybridToastOverlaySpecSwift::announce(const swift::String& text) {
     auto __result = _swiftPart.announce(text);
     if (__result.hasError()) [[unlikely]] {
@@ -91,6 +99,7 @@ namespace margelo::nitro::nitrorouter {
       clazz.registerHybridMethod("hide", &HybridToastOverlaySpecSwift::hide);
       clazz.registerHybridMethod("showSnackbar", &HybridToastOverlaySpecSwift::showSnackbar);
       clazz.registerHybridMethod("playHaptic", &HybridToastOverlaySpecSwift::playHaptic);
+      clazz.registerHybridMethod("bottomObstruction", &HybridToastOverlaySpecSwift::bottomObstruction);
       clazz.registerHybridMethod("announce", &HybridToastOverlaySpecSwift::announce);
       clazz.registerHybridConstructor(&HybridToastOverlaySpecSwift::constructor);
     });

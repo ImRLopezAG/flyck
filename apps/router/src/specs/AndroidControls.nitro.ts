@@ -95,6 +95,8 @@ export declare class AndroidFab extends View {
   /** A drawable resource name. */
   icon: string;
   text: string;
+  /** What TalkBack reads; the text when empty. */
+  label: string;
   size: string;
   containerColor: number;
   contentColor: number;

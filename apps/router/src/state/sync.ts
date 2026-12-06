@@ -93,11 +93,52 @@ export interface MutationStorage {
 }
 
 const STORAGE_KEY = "nitro-router.offline-mutations";
-/** Mutations made offline share this scope, so Query replays them one at a time, in the order made. */
+/**
+ * Mutations made offline share this scope, so Query replays them one at a time, in the order made.
+ * Give it as a mutation's `scope` (for example in `setMutationDefaults`) to queue that mutation
+ * even while online: a failed send is retried with backoff and kept across an app kill.
+ */
 export const OFFLINE_SCOPE = "nitro-router/offline";
 /** How many times a replayed mutation retries before it counts as failed. */
 const RETRIES = 5;
 const retryDelay = (attempt: number) => Math.min(1000 * 2 ** attempt, 30_000);
+/**
+ * An error carrying a 4xx `status` (or `response.status`), other than 408 and 429, is a refusal that
+ * retrying cannot change, so the write fails at once and the next one in the queue goes ahead.
+ */
+function isPermanent(error: unknown): boolean {
+  const value = error as { status?: unknown; response?: { status?: unknown } } | null | undefined;
+  const status = typeof value?.status === "number" ? value.status : value?.response?.status;
+  return typeof status === "number" && status >= 400 && status < 500 && status !== 408 && status !== 429;
+}
+/** Thrown instead of starting an attempt of a write the app cancelled; it is never retried. */
+class CancelledWriteError extends Error {
+  constructor() {
+    super("nitro-router: the queued write was cancelled.");
+    this.name = "CancelledWriteError";
+  }
+}
+const retry = (failures: number, error: unknown) =>
+  failures < RETRIES && !isPermanent(error) && !(error instanceof CancelledWriteError);
+
+// Writes the app cancelled. The replay checks this before every attempt, since Query's retryer
+// keeps running after its mutation leaves the cache.
+const cancelled = new WeakSet<object>();
+
+type MutationFn = (variables: unknown, context: unknown) => Promise<unknown>;
+// Each guarded function, mapped to the app's own.
+const fenced = new WeakMap<MutationFn, MutationFn>();
+function fence(mutation: object, fn: MutationFn | undefined): MutationFn | undefined {
+  if (fn === undefined || fenced.has(fn)) return fn;
+  const guarded: MutationFn = (variables, context) =>
+    cancelled.has(mutation) ? Promise.reject(new CancelledWriteError()) : fn(variables, context);
+  fenced.set(guarded, fn);
+  return guarded;
+}
+const unfenced = (fn: MutationFn | undefined) => (fn === undefined ? fn : (fenced.get(fn) ?? fn));
+
+const newOfflineMutationId = () =>
+  `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}-${Math.random().toString(36).slice(2)}`;
 
 let storage: MutationStorage | undefined;
 
@@ -139,9 +180,15 @@ interface MutationState {
 }
 
 interface MutationLike {
-  options: { mutationKey?: readonly unknown[]; scope?: { id: string }; meta?: Record<string, unknown> };
+  options: {
+    mutationKey?: readonly unknown[];
+    scope?: { id: string };
+    meta?: Record<string, unknown>;
+    mutationFn?: MutationFn;
+  };
   state: MutationState;
   setOptions: (options: MutationLike["options"] & Record<string, unknown>) => void;
+  execute?: (variables: unknown) => Promise<unknown>;
 }
 
 interface MutationCacheLike {
@@ -169,7 +216,7 @@ const isOfflineMutation = (mutation: MutationLike) => mutation.options.scope?.id
 function connect(client: OfflineQueryClient, store: MutationStorage): () => void {
   const cache = client.getMutationCache();
   const source = syncStatusSource();
-  const replayOptions = { retry: RETRIES, retryDelay };
+  const replayOptions = { retry, retryDelay };
 
   // Intercept construction before Query registers a mutation in its scope queue. Existing
   // observers already hold defaulted options, so changing client defaults cannot do this.
@@ -184,6 +231,7 @@ function connect(client: OfflineQueryClient, store: MutationStorage): () => void
       state,
     );
     if (isOfflineMutation(mutation)) {
+      mutation.options.mutationFn = fence(mutation, mutation.options.mutationFn);
       const setOptions = mutation.setOptions.bind(mutation);
       // Observers refresh options on render. Keep this mutation in the queue it was registered
       // in, with the same identity, even if the observer's next options were defaulted online.
@@ -193,6 +241,7 @@ function connect(client: OfflineQueryClient, store: MutationStorage): () => void
           scope: { id: OFFLINE_SCOPE },
           ...replayOptions,
           meta: { ...next.meta, offlineMutationId: mutation.options.meta?.offlineMutationId },
+          mutationFn: fence(mutation, next.mutationFn as MutationFn | undefined),
         });
     }
     return mutation;
@@ -208,9 +257,19 @@ function connect(client: OfflineQueryClient, store: MutationStorage): () => void
         .filter((mutation) => isOfflineMutation(mutation) && mutation.options.mutationKey === undefined)
         .map((mutation) => mutation.state),
     ];
+    // A keyed change sent while online that the server refused never entered the offline queue,
+    // but it is still a change that did not sync.
+    const refused = cache
+      .getAll()
+      .filter(
+        (mutation) =>
+          !isOfflineMutation(mutation) &&
+          mutation.options.mutationKey !== undefined &&
+          mutation.state.status === "error",
+      ).length;
     source.update({
       pending: states.filter((state) => state.status === "pending").length,
-      failed: states.filter((state) => state.status === "error").length,
+      failed: states.filter((state) => state.status === "error").length + refused,
     });
   };
 
@@ -222,7 +281,7 @@ function connect(client: OfflineQueryClient, store: MutationStorage): () => void
       if (!isOfflineMutation(mutation) || mutation.options.mutationKey === undefined) continue;
       let id = mutation.options.meta?.offlineMutationId;
       if (typeof id !== "string") {
-        id = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}-${Math.random().toString(36).slice(2)}`;
+        id = newOfflineMutationId();
         mutation.options.meta = { ...mutation.options.meta, offlineMutationId: id };
       }
       if (mutation.state.status === "success") {
@@ -280,12 +339,64 @@ function connect(client: OfflineQueryClient, store: MutationStorage): () => void
   };
 
   const stopCache = cache.subscribe((event) => {
+    // A stored write is forgotten only once delivered or cancelled. Leaving the cache, by
+    // `remove`, `clear` or garbage collection, does not count: it is sent after a relaunch.
+    const id = event.mutation?.options.meta?.offlineMutationId;
+    if (event.type === "removed" && typeof id === "string" && cancelled.has(event.mutation!)) {
+      outstanding.delete(id);
+    }
     if (event.type === "updated" && event.action?.type === "success" && event.mutation !== undefined) {
+      if (typeof id === "string") outstanding.delete(id);
       if (isOfflineMutation(event.mutation)) source.update({ lastSyncedAt: Date.now() });
     }
+    if (holding) return;
     persist();
     refresh();
   });
+
+  // While a replacement swaps the old write for the new one, events do not save a half-done queue.
+  let holding = false;
+  const replace = (old: MutationLike, variables: unknown): MutationLike | undefined => {
+    // Query runs a scope's writes in the order they joined it and cannot move one. A replacement
+    // joins the back, so only the last unfinished write can be replaced without overtaking.
+    const all = cache.getAll();
+    const scope = old.options.scope?.id;
+    const later = all.slice(all.indexOf(old) + 1);
+    if (later.some((mutation) => mutation.options.scope?.id === scope && mutation.state.status === "pending")) {
+      return undefined;
+    }
+    let next: MutationLike;
+    let sent: Promise<unknown> | undefined;
+    holding = true;
+    try {
+      cancelled.add(old);
+      (cache as MutationCacheLike & { remove(mutation: unknown): void }).remove(old);
+      const { offlineMutationId: _, ...meta } = old.options.meta ?? {};
+      const id = newOfflineMutationId();
+      next = cache.build(client, {
+        ...old.options,
+        scope: { id: OFFLINE_SCOPE },
+        meta: { ...meta, offlineMutationId: id },
+        mutationFn: unfenced(old.options.mutationFn),
+      });
+      if (old.options.mutationKey !== undefined) {
+        outstanding.set(id, {
+          mutationKey: old.options.mutationKey,
+          scope: { id: OFFLINE_SCOPE },
+          meta: next.options.meta,
+          state: { ...next.state, status: "pending", isPaused: true, variables, submittedAt: Date.now() },
+        });
+      }
+      sent = next.execute?.(variables);
+    } finally {
+      holding = false;
+    }
+    // One write holds the new entry and not the old, so a crash keeps exactly one of them.
+    persist();
+    refresh();
+    sent?.catch(() => {});
+    return next;
+  };
 
   const replay = () => void client.resumePausedMutations().catch(() => {});
   restore();
@@ -296,12 +407,93 @@ function connect(client: OfflineQueryClient, store: MutationStorage): () => void
     if (state.isConnected) replay();
   });
 
+  // Cancels a group of writes with one save, so a crash keeps all of them or none.
+  const cancelAll = (mutations: readonly object[]) => {
+    holding = true;
+    try {
+      for (const mutation of mutations) {
+        cancelled.add(mutation);
+        (cache as MutationCacheLike & { remove(mutation: unknown): void }).remove(mutation);
+      }
+    } finally {
+      holding = false;
+    }
+    persist();
+    refresh();
+  };
+
+  replacements.set(client, replace);
+  cancellations.set(client, cancelAll);
   return () => {
+    replacements.delete(client);
+    cancellations.delete(client);
     stopCache();
     stopNetwork();
     source.dispose();
     if (cache.build === build) cache.build = originalBuild;
   };
+}
+
+/**
+ * Takes a queued write out of the offline queue for good, also from storage, whether it is waiting,
+ * backing off between retries, or has failed: no attempt of it starts after this returns, now or
+ * after a restart. An attempt already sent cannot be recalled, so the server may still receive
+ * that one; send `offlineMutationId` as an idempotency key if that matters. Only this and
+ * delivery forget a stored write: removing a mutation from the cache, or clearing the cache,
+ * leaves it stored and it is sent after a relaunch. To replace a waiting write, use
+ * `replaceOfflineMutation`.
+ *
+ * Pass an array to cancel writes that belong together, such as a create and the edits queued
+ * behind it: storage is saved once, so an app kill midway keeps all of them or none.
+ */
+export function cancelOfflineMutation(client: unknown, mutation: unknown): void {
+  warnUnconnected(client);
+  const target = client as Partial<OfflineQueryClient> | undefined;
+  if (typeof target?.getMutationCache !== "function") return;
+  const mutations = (Array.isArray(mutation) ? mutation : [mutation]) as object[];
+  const cancelAll = cancellations.get(target);
+  if (cancelAll !== undefined) return cancelAll(mutations);
+  const cache = target.getMutationCache() as MutationCacheLike & { remove(mutation: unknown): void };
+  for (const each of mutations) {
+    cancelled.add(each);
+    cache.remove(each);
+  }
+}
+
+const replacements = new WeakMap<object, (old: MutationLike, variables: unknown) => MutationLike | undefined>();
+const cancellations = new WeakMap<object, (mutations: readonly object[]) => void>();
+
+const warned = new WeakSet<object>();
+function warnUnconnected(client: unknown) {
+  if (process.env.NODE_ENV === "production" || typeof client !== "object" || client === null) return;
+  if (replacements.has(client) || warned.has(client)) return;
+  warned.add(client);
+  console.warn(
+    "nitro-router: the offline queue was changed on a client that connectOfflineMutations has not connected; " +
+      "storage is not updated for it.",
+  );
+}
+
+/**
+ * Swaps a queued write that has not reached the server, waiting or failed, for the same write with
+ * new `variables`, and returns the new mutation. Storage holds the old entry or the new one at
+ * every moment, never neither, so an app kill midway loses nothing; no attempt of the old write
+ * starts afterwards, as with `cancelOfflineMutation`. The new write gets a new `offlineMutationId`
+ * and joins the back of the queue. Use it to fold an edit into a create the server never stored.
+ *
+ * Only the last unfinished write of its queue is replaced. When another write waits or runs after
+ * it, nothing changes and this returns undefined: send the edit as an ordinary write instead, which
+ * the queue delivers after the one it edits. Also does nothing and returns undefined on a client
+ * that `connectOfflineMutations` has not connected.
+ */
+export function replaceOfflineMutation<TMutation>(
+  client: unknown,
+  mutation: TMutation,
+  variables: unknown,
+): TMutation | undefined {
+  warnUnconnected(client);
+  const replace = replacements.get(client as object);
+  return replace === undefined ? undefined : (replace(mutation as MutationLike, variables) as TMutation);
 }
 
 const connected = new WeakMap<object, { count: number; stop: () => void }>();
@@ -313,7 +505,8 @@ const connected = new WeakMap<object, { count: number; stop: () => void }>();
  * function cannot be stored. The mutation function receives `context.meta.offlineMutationId`,
  * stable across retries and restarts; send it as an idempotency key to a server that deduplicates
  * writes. Delivery can repeat if the app dies after the server commits but before acknowledgment.
- * Terminal failures stay stored and are not automatically retried after restart. Does nothing
+ * Terminal failures stay stored and are not automatically retried after restart; a 4xx refusal
+ * fails without retries. `cancelOfflineMutation` takes a write out of the queue and storage. Does nothing
  * for a client that is not TanStack Query's. Returns a function that stops it.
  */
 export function connectOfflineMutations(client: unknown): () => void {
@@ -327,7 +520,10 @@ export function connectOfflineMutations(client: unknown): () => void {
   }
   let entry = connected.get(target);
   if (entry === undefined) {
-    entry = { count: 0, stop: connect(target as OfflineQueryClient, (storage ??= defaultStorage())) };
+    entry = {
+      count: 0,
+      stop: connect(target as OfflineQueryClient, (storage ??= defaultStorage())),
+    };
     connected.set(target, entry);
   }
   entry.count++;

@@ -12,10 +12,10 @@ export interface DatabasePluginOptions {
   database: string;
   /** drizzle-kit generate output directory. */
   migrations?: string;
-  /** Must match nitro-router/plugin's routerEntry: relative to the generated route tree. */
+  /** Must match nitro-router/plugin's routerEntry: relative to `srcDirectory`. */
   routerEntry?: string;
-  /** Must match nitro-router/plugin's generatedRouteTree when that is not the default. */
-  generatedRouteTree?: string;
+  /** Must match nitro-router/plugin's srcDirectory when that is not the default. */
+  srcDirectory?: string;
 }
 
 /** Reads Drizzle 1.0's timestamped migration folders; never executes drizzle-kit at runtime. */

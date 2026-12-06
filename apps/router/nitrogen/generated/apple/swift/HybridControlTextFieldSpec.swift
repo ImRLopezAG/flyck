@@ -23,6 +23,19 @@ public protocol HybridControlTextFieldSpec_protocol: HybridControlTextFieldSpec_
   var onChangeText: (any Callback<(/* text */ String), Void>)? { get set }
   var onSubmit: (any Callback<(/* text */ String), Void>)? { get set }
   var returnKeyType: String { get set }
+  var autoComplete: String { get set }
+  var autoCapitalize: String { get set }
+  var autoCorrect: String { get set }
+  var clearButton: Bool { get set }
+  var multiline: Bool { get set }
+  var maxLines: Double { get set }
+  var label: String { get set }
+  var error: String { get set }
+  var helper: String { get set }
+  var borderless: Bool { get set }
+  var autoFocus: Bool { get set }
+  var fontSize: Double { get set }
+  var fontWeight: String { get set }
 
   // Methods
   func focus() throws -> Bool

@@ -4,6 +4,7 @@ import { ScrollViewContent, Text } from "nitro-ui-renderer";
 import { createRootRoute, createRoute, useRouter } from "nitro-router";
 import { useRouteForm } from "nitro-router/form";
 import { ScrollView, TextField } from "nitro-router/ui";
+import { tapTab } from "nitro-ui-navigation";
 import { renderRouter } from "nitro-router/testing";
 
 // A form with preventLeave asks before its screen closes with unsaved changes. The harness
@@ -158,5 +159,46 @@ describe("route forms without navigationFixes", () => {
     await pause(500);
     expect(confirm).toHaveBeenCalledTimes(1);
     expect(app.router.state.location.pathname).toBe("/draft");
+  });
+});
+
+/** `_tabs` → Lists (`/lists`, `/lists/draft`) and Other (`/other`), opened on the draft. */
+async function openInTab(confirm: Confirm) {
+  const root = createRootRoute();
+  const tabs = createRoute({ getParentRoute: () => root, id: "_tabs", navigator: "tabs" } as never);
+  const lists = createRoute({ getParentRoute: () => tabs, path: "lists" } as never);
+  const list = createRoute({ getParentRoute: () => lists, path: "/" } as never);
+  const Component = (): ReactNode => <Draft confirm={confirm} />;
+  const draft = createRoute({ getParentRoute: () => lists, path: "draft", component: Component } as never);
+  const other = createRoute({ getParentRoute: () => tabs, path: "other" } as never);
+  const routeTree = root.addChildren([tabs.addChildren([lists.addChildren([list, draft]), other])]);
+  const app = await renderRouter({ routeTree, initialUrl: "/lists/draft" });
+  await app.settle();
+  return app;
+}
+
+/** Taps the first tab once the bar shows; it can still be coming in after the first render. */
+const tapFirstTab = () => waitFor(() => tapTab(0), { timeout: 5000 });
+
+describe("route forms inside a tab", () => {
+  it("tapping the selected tab with unsaved changes asks, and keeping editing keeps the screen", async () => {
+    const confirm = fn(() => false);
+    const app = await openInTab(confirm);
+    await edit(app);
+    await tapFirstTab();
+    await pause(1200);
+    expect(confirm).toHaveBeenCalledTimes(1);
+    expect(app.router.state.location.pathname).toBe("/lists/draft");
+    app.expectInSync();
+  });
+
+  it("tapping the selected tab without changes pops to the tab's root", async () => {
+    const confirm = fn(() => false);
+    const app = await openInTab(confirm);
+    // A tap before the native stack has pushed the launch screen finds nothing to pop.
+    await waitFor(() => app.expectInSync(), { timeout: 5000 });
+    await tapFirstTab();
+    await waitFor(() => expect(app.router.state.location.pathname).toBe("/lists"), { timeout: 5000 });
+    expect(confirm).not.toHaveBeenCalled();
   });
 });

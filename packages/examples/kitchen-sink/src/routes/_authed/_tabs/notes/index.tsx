@@ -26,6 +26,8 @@ export const Route = createFileRoute("/_authed/_tabs/notes/")({
                   key={note.id}
                   title={note.title}
                   subtitle={note.body}
+                  // A preview line, as Notes and Keep show it; the note itself has the rest.
+                  subtitleLines={1}
                   onPress={() => void navigate({ to: "/notes/$id", params: { id: note.id } })}
                 />
               ))}

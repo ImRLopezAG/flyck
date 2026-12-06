@@ -74,6 +74,32 @@ namespace margelo::nitro::nitrorouter {
     void setOnSubmit(const swift::Optional<Callback<void(const swift::String&)>>& onSubmit);
     swift::String getReturnKeyType();
     void setReturnKeyType(const swift::String& returnKeyType);
+    swift::String getAutoComplete();
+    void setAutoComplete(const swift::String& autoComplete);
+    swift::String getAutoCapitalize();
+    void setAutoCapitalize(const swift::String& autoCapitalize);
+    swift::String getAutoCorrect();
+    void setAutoCorrect(const swift::String& autoCorrect);
+    bool getClearButton();
+    void setClearButton(bool clearButton);
+    bool getMultiline();
+    void setMultiline(bool multiline);
+    double getMaxLines();
+    void setMaxLines(double maxLines);
+    swift::String getLabel();
+    void setLabel(const swift::String& label);
+    swift::String getError();
+    void setError(const swift::String& error);
+    swift::String getHelper();
+    void setHelper(const swift::String& helper);
+    bool getBorderless();
+    void setBorderless(bool borderless);
+    bool getAutoFocus();
+    void setAutoFocus(bool autoFocus);
+    double getFontSize();
+    void setFontSize(double fontSize);
+    swift::String getFontWeight();
+    void setFontWeight(const swift::String& fontWeight);
     // Methods
     bool focus();
     // Constructor

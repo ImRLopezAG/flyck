@@ -20,11 +20,14 @@
 #include <NitroRouter/private/HybridControlDatePickerSpecSwift.hpp>
 #include <NitroRouter/private/HybridControlProgressSpecSwift.hpp>
 #include <NitroRouter/private/HybridControlTextFieldSpecSwift.hpp>
+#include <NitroRouter/private/HybridControlRowSpecSwift.hpp>
+#include <NitroRouter/private/HybridControlSwipeActionsSpecSwift.hpp>
 #include <NitroRouter/private/HybridControlSearchBarSpecSwift.hpp>
 #include <NitroRouter/private/HybridControlBottomSheetSpecSwift.hpp>
 #include <NitroRouter/private/HybridControlDialogsSpecSwift.hpp>
 #include <NitroRouter/private/HybridControlIconSpecSwift.hpp>
 #include <NitroRouter/private/HybridControlPagerSpecSwift.hpp>
+#include <NitroRouter/private/HybridControlRefreshSpecSwift.hpp>
 #include <NitroRouter/private/HybridDurableStoreSpecSwift.hpp>
 #include <NitroRouter/private/HybridHostingProbeSpecSwift.hpp>
 #include <NitroRouter/private/HybridIncomingUrlsSpecSwift.hpp>
@@ -32,7 +35,6 @@
 #include <NitroRouter/private/HybridIosGaugeSpecSwift.hpp>
 #include <NitroRouter/private/HybridIosDisclosureSpecSwift.hpp>
 #include <NitroRouter/private/HybridIosPopoverSpecSwift.hpp>
-#include <NitroRouter/private/HybridIosSwipeActionsSpecSwift.hpp>
 #include <NitroRouter/private/HybridNavigationStateSpecSwift.hpp>
 #include <NitroRouter/private/HybridNetworkMonitorSpecSwift.hpp>
 #include <NitroRouter/private/HybridNotificationsSpecSwift.hpp>
@@ -67,11 +69,14 @@ namespace margelo::nitro::nitrorouter {
     HybridClassRegistry::registerHybridClass("nitrorouter.ControlDatePicker", HybridControlDatePickerSpecSwift::Class::get());
     HybridClassRegistry::registerHybridClass("nitrorouter.ControlProgress", HybridControlProgressSpecSwift::Class::get());
     HybridClassRegistry::registerHybridClass("nitrorouter.ControlTextField", HybridControlTextFieldSpecSwift::Class::get());
+    HybridClassRegistry::registerHybridClass("nitrorouter.ControlRow", HybridControlRowSpecSwift::Class::get());
+    HybridClassRegistry::registerHybridClass("nitrorouter.ControlSwipeActions", HybridControlSwipeActionsSpecSwift::Class::get());
     HybridClassRegistry::registerHybridClass("nitrorouter.ControlSearchBar", HybridControlSearchBarSpecSwift::Class::get());
     HybridClassRegistry::registerHybridClass("nitrorouter.ControlBottomSheet", HybridControlBottomSheetSpecSwift::Class::get());
     HybridClassRegistry::registerHybridClass("nitrorouter.ControlDialogs", HybridControlDialogsSpecSwift::Class::get());
     HybridClassRegistry::registerHybridClass("nitrorouter.ControlIcon", HybridControlIconSpecSwift::Class::get());
     HybridClassRegistry::registerHybridClass("nitrorouter.ControlPager", HybridControlPagerSpecSwift::Class::get());
+    HybridClassRegistry::registerHybridClass("nitrorouter.ControlRefresh", HybridControlRefreshSpecSwift::Class::get());
     HybridClassRegistry::registerHybridClass("nitrorouter.DurableStore", HybridDurableStoreSpecSwift::Class::get());
     HybridClassRegistry::registerHybridClass("nitrorouter.HostingProbe", HybridHostingProbeSpecSwift::Class::get());
     HybridClassRegistry::registerHybridClass("nitrorouter.IncomingUrls", HybridIncomingUrlsSpecSwift::Class::get());
@@ -79,7 +84,6 @@ namespace margelo::nitro::nitrorouter {
     HybridClassRegistry::registerHybridClass("nitrorouter.IosGauge", HybridIosGaugeSpecSwift::Class::get());
     HybridClassRegistry::registerHybridClass("nitrorouter.IosDisclosure", HybridIosDisclosureSpecSwift::Class::get());
     HybridClassRegistry::registerHybridClass("nitrorouter.IosPopover", HybridIosPopoverSpecSwift::Class::get());
-    HybridClassRegistry::registerHybridClass("nitrorouter.IosSwipeActions", HybridIosSwipeActionsSpecSwift::Class::get());
     HybridClassRegistry::registerHybridClass("nitrorouter.NavigationState", HybridNavigationStateSpecSwift::Class::get());
     HybridClassRegistry::registerHybridClass("nitrorouter.NetworkMonitor", HybridNetworkMonitorSpecSwift::Class::get());
     HybridClassRegistry::registerHybridClass("nitrorouter.Notifications", HybridNotificationsSpecSwift::Class::get());

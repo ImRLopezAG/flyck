@@ -3,8 +3,8 @@ import { useT } from "nitro-router/i18n";
 // Loading this module is what lets a route's `permissions` option find its checks.
 import "nitro-router/permissions";
 import { Button, Section } from "nitro-router/ui";
-import { Text } from "../components/Text";
 import { Page } from "../components/Page";
+import { Text } from "nitro-ui-renderer";
 
 // Needs notification permission: until it is granted the route shows an explanation first, and the
 // system prompt appears only from its button.

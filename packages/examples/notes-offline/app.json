@@ -1,0 +1,43 @@
+{
+  "name": "Notes",
+  "modules": ["Modules/*"],
+  "bundler": {
+    "plugins": [
+      [
+        "nitro-router/plugin",
+        {
+          "linking": {
+            "schemes": ["notes"]
+          }
+        }
+      ],
+      [
+        "nitro-router/plugin/db",
+        {
+          "database": "src/database.ts",
+          "migrations": "drizzle"
+        }
+      ],
+      [
+        "nitro-router/plugin/notifications",
+        {
+          "android": {
+            "channels": [
+              {
+                "id": "sync",
+                "name": "Sync",
+                "importance": "low"
+              }
+            ]
+          }
+        }
+      ],
+      [
+        "nitro-router/plugin/permissions",
+        {
+          "notifications": true
+        }
+      ]
+    ]
+  }
+}

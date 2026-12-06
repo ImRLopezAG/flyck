@@ -296,6 +296,8 @@ export interface FloatingActionButtonProps extends Omit<SharedViewProps, "childr
   icon: string;
   /** Makes it an extended FAB with this label. */
   text?: string;
+  /** What TalkBack reads, such as "New todo". Needed for an icon-only FAB; defaults to `text`. */
+  accessibilityLabel?: string;
   /** Defaults to `normal`. */
   size?: "small" | "normal" | "large";
   containerColor?: string;
@@ -305,12 +307,13 @@ export interface FloatingActionButtonProps extends Omit<SharedViewProps, "childr
 
 /** A Material FloatingActionButton, or an ExtendedFloatingActionButton with `text`. */
 export function FloatingActionButton(props: FloatingActionButtonProps): ReactNode {
-  const { icon, text, size, containerColor, contentColor, onPress, ...view } = props;
+  const { icon, text, accessibilityLabel, size, containerColor, contentColor, onPress, ...view } = props;
   return (
     <NativeFab
       {...view}
       icon={icon}
       text={text ?? ""}
+      label={accessibilityLabel ?? ""}
       size={size ?? "normal"}
       containerColor={rgba(containerColor)}
       contentColor={rgba(contentColor)}

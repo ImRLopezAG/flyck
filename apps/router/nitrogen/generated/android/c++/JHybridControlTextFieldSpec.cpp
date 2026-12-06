@@ -38,6 +38,19 @@ namespace margelo::nitro::nitrorouter {
       clazz.registerHybridProperty("onChangeText", &JHybridControlTextFieldSpec::getOnChangeText, &JHybridControlTextFieldSpec::setOnChangeText);
       clazz.registerHybridProperty("onSubmit", &JHybridControlTextFieldSpec::getOnSubmit, &JHybridControlTextFieldSpec::setOnSubmit);
       clazz.registerHybridProperty("returnKeyType", &JHybridControlTextFieldSpec::getReturnKeyType, &JHybridControlTextFieldSpec::setReturnKeyType);
+      clazz.registerHybridProperty("autoComplete", &JHybridControlTextFieldSpec::getAutoComplete, &JHybridControlTextFieldSpec::setAutoComplete);
+      clazz.registerHybridProperty("autoCapitalize", &JHybridControlTextFieldSpec::getAutoCapitalize, &JHybridControlTextFieldSpec::setAutoCapitalize);
+      clazz.registerHybridProperty("autoCorrect", &JHybridControlTextFieldSpec::getAutoCorrect, &JHybridControlTextFieldSpec::setAutoCorrect);
+      clazz.registerHybridProperty("clearButton", &JHybridControlTextFieldSpec::getClearButton, &JHybridControlTextFieldSpec::setClearButton);
+      clazz.registerHybridProperty("multiline", &JHybridControlTextFieldSpec::getMultiline, &JHybridControlTextFieldSpec::setMultiline);
+      clazz.registerHybridProperty("maxLines", &JHybridControlTextFieldSpec::getMaxLines, &JHybridControlTextFieldSpec::setMaxLines);
+      clazz.registerHybridProperty("label", &JHybridControlTextFieldSpec::getLabel, &JHybridControlTextFieldSpec::setLabel);
+      clazz.registerHybridProperty("error", &JHybridControlTextFieldSpec::getError, &JHybridControlTextFieldSpec::setError);
+      clazz.registerHybridProperty("helper", &JHybridControlTextFieldSpec::getHelper, &JHybridControlTextFieldSpec::setHelper);
+      clazz.registerHybridProperty("borderless", &JHybridControlTextFieldSpec::getBorderless, &JHybridControlTextFieldSpec::setBorderless);
+      clazz.registerHybridProperty("autoFocus", &JHybridControlTextFieldSpec::getAutoFocus, &JHybridControlTextFieldSpec::setAutoFocus);
+      clazz.registerHybridProperty("fontSize", &JHybridControlTextFieldSpec::getFontSize, &JHybridControlTextFieldSpec::setFontSize);
+      clazz.registerHybridProperty("fontWeight", &JHybridControlTextFieldSpec::getFontWeight, &JHybridControlTextFieldSpec::setFontWeight);
       clazz.registerHybridMethod("focus", &JHybridControlTextFieldSpec::focus);
       clazz.registerHybridConstructor(&JHybridControlTextFieldSpec::constructor);
     });
@@ -158,6 +171,123 @@ namespace margelo::nitro::nitrorouter {
   void JHybridControlTextFieldSpec::setReturnKeyType(const jni::local_ref<jni::JString>& returnKeyType) {
     static const auto __method = CxxPart::getClass()->getNonvirtualMethod<void(jni::alias_ref<jni::JString> /* returnKeyType */)>("setReturnKeyType");
     __method(_javaPart, CxxPart::getClass(), returnKeyType);
+  }
+  jni::local_ref<jni::JString> JHybridControlTextFieldSpec::getAutoComplete() {
+    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jni::local_ref<jni::JString>()>("getAutoComplete");
+    auto __result = __method(_javaPart, CxxPart::getClass());
+    return __result;
+  }
+  void JHybridControlTextFieldSpec::setAutoComplete(const jni::local_ref<jni::JString>& autoComplete) {
+    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<void(jni::alias_ref<jni::JString> /* autoComplete */)>("setAutoComplete");
+    __method(_javaPart, CxxPart::getClass(), autoComplete);
+  }
+  jni::local_ref<jni::JString> JHybridControlTextFieldSpec::getAutoCapitalize() {
+    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jni::local_ref<jni::JString>()>("getAutoCapitalize");
+    auto __result = __method(_javaPart, CxxPart::getClass());
+    return __result;
+  }
+  void JHybridControlTextFieldSpec::setAutoCapitalize(const jni::local_ref<jni::JString>& autoCapitalize) {
+    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<void(jni::alias_ref<jni::JString> /* autoCapitalize */)>("setAutoCapitalize");
+    __method(_javaPart, CxxPart::getClass(), autoCapitalize);
+  }
+  jni::local_ref<jni::JString> JHybridControlTextFieldSpec::getAutoCorrect() {
+    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jni::local_ref<jni::JString>()>("getAutoCorrect");
+    auto __result = __method(_javaPart, CxxPart::getClass());
+    return __result;
+  }
+  void JHybridControlTextFieldSpec::setAutoCorrect(const jni::local_ref<jni::JString>& autoCorrect) {
+    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<void(jni::alias_ref<jni::JString> /* autoCorrect */)>("setAutoCorrect");
+    __method(_javaPart, CxxPart::getClass(), autoCorrect);
+  }
+  jboolean JHybridControlTextFieldSpec::getClearButton() {
+    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jboolean()>("getClearButton");
+    auto __result = __method(_javaPart, CxxPart::getClass());
+    return __result;
+  }
+  void JHybridControlTextFieldSpec::setClearButton(jboolean clearButton) {
+    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<void(jboolean /* clearButton */)>("setClearButton");
+    __method(_javaPart, CxxPart::getClass(), clearButton);
+  }
+  jboolean JHybridControlTextFieldSpec::getMultiline() {
+    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jboolean()>("getMultiline");
+    auto __result = __method(_javaPart, CxxPart::getClass());
+    return __result;
+  }
+  void JHybridControlTextFieldSpec::setMultiline(jboolean multiline) {
+    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<void(jboolean /* multiline */)>("setMultiline");
+    __method(_javaPart, CxxPart::getClass(), multiline);
+  }
+  jdouble JHybridControlTextFieldSpec::getMaxLines() {
+    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jdouble()>("getMaxLines");
+    auto __result = __method(_javaPart, CxxPart::getClass());
+    return __result;
+  }
+  void JHybridControlTextFieldSpec::setMaxLines(jdouble maxLines) {
+    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<void(jdouble /* maxLines */)>("setMaxLines");
+    __method(_javaPart, CxxPart::getClass(), maxLines);
+  }
+  jni::local_ref<jni::JString> JHybridControlTextFieldSpec::getLabel() {
+    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jni::local_ref<jni::JString>()>("getLabel");
+    auto __result = __method(_javaPart, CxxPart::getClass());
+    return __result;
+  }
+  void JHybridControlTextFieldSpec::setLabel(const jni::local_ref<jni::JString>& label) {
+    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<void(jni::alias_ref<jni::JString> /* label */)>("setLabel");
+    __method(_javaPart, CxxPart::getClass(), label);
+  }
+  jni::local_ref<jni::JString> JHybridControlTextFieldSpec::getError() {
+    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jni::local_ref<jni::JString>()>("getError");
+    auto __result = __method(_javaPart, CxxPart::getClass());
+    return __result;
+  }
+  void JHybridControlTextFieldSpec::setError(const jni::local_ref<jni::JString>& error) {
+    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<void(jni::alias_ref<jni::JString> /* error */)>("setError");
+    __method(_javaPart, CxxPart::getClass(), error);
+  }
+  jni::local_ref<jni::JString> JHybridControlTextFieldSpec::getHelper() {
+    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jni::local_ref<jni::JString>()>("getHelper");
+    auto __result = __method(_javaPart, CxxPart::getClass());
+    return __result;
+  }
+  void JHybridControlTextFieldSpec::setHelper(const jni::local_ref<jni::JString>& helper) {
+    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<void(jni::alias_ref<jni::JString> /* helper */)>("setHelper");
+    __method(_javaPart, CxxPart::getClass(), helper);
+  }
+  jboolean JHybridControlTextFieldSpec::getBorderless() {
+    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jboolean()>("getBorderless");
+    auto __result = __method(_javaPart, CxxPart::getClass());
+    return __result;
+  }
+  void JHybridControlTextFieldSpec::setBorderless(jboolean borderless) {
+    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<void(jboolean /* borderless */)>("setBorderless");
+    __method(_javaPart, CxxPart::getClass(), borderless);
+  }
+  jboolean JHybridControlTextFieldSpec::getAutoFocus() {
+    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jboolean()>("getAutoFocus");
+    auto __result = __method(_javaPart, CxxPart::getClass());
+    return __result;
+  }
+  void JHybridControlTextFieldSpec::setAutoFocus(jboolean autoFocus) {
+    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<void(jboolean /* autoFocus */)>("setAutoFocus");
+    __method(_javaPart, CxxPart::getClass(), autoFocus);
+  }
+  jdouble JHybridControlTextFieldSpec::getFontSize() {
+    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jdouble()>("getFontSize");
+    auto __result = __method(_javaPart, CxxPart::getClass());
+    return __result;
+  }
+  void JHybridControlTextFieldSpec::setFontSize(jdouble fontSize) {
+    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<void(jdouble /* fontSize */)>("setFontSize");
+    __method(_javaPart, CxxPart::getClass(), fontSize);
+  }
+  jni::local_ref<jni::JString> JHybridControlTextFieldSpec::getFontWeight() {
+    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jni::local_ref<jni::JString>()>("getFontWeight");
+    auto __result = __method(_javaPart, CxxPart::getClass());
+    return __result;
+  }
+  void JHybridControlTextFieldSpec::setFontWeight(const jni::local_ref<jni::JString>& fontWeight) {
+    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<void(jni::alias_ref<jni::JString> /* fontWeight */)>("setFontWeight");
+    __method(_javaPart, CxxPart::getClass(), fontWeight);
   }
 
   // Methods

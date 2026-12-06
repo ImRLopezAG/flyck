@@ -1,0 +1,16 @@
+{
+  "name": "Todos",
+  "modules": ["Modules/*"],
+  "bundler": {
+    "plugins": [
+      [
+        "nitro-router/plugin",
+        {
+          "linking": {
+            "schemes": ["todos"]
+          }
+        }
+      ]
+    ]
+  }
+}

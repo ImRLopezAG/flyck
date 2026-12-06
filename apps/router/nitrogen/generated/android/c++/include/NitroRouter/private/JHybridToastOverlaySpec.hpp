@@ -83,6 +83,7 @@ namespace margelo::nitro::nitrorouter {
     void hide(const jni::local_ref<jni::JString>& position);
     jni::local_ref<JOptional<JSnackbarHandle>> showSnackbar(const jni::local_ref<JSnackbarRequest>& request, const jni::local_ref<JCallback<margelo::nitro::nitrorouter::JCallback_void::JavaPart>>& onAction, const jni::local_ref<JCallback<margelo::nitro::nitrorouter::JCallback_void::JavaPart>>& onDismiss);
     void playHaptic(const jni::local_ref<jni::JString>& kind);
+    jdouble bottomObstruction();
     void announce(const jni::local_ref<jni::JString>& text);
 
   public:

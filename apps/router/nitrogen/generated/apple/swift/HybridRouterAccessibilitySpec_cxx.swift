@@ -163,6 +163,15 @@ public final class HybridRouterAccessibilitySpec_cxx {
     }
   }
 
+  public final func trackedActionTargets() -> bridge.Result_double {
+    do {
+      let value = try __implementation.trackedActionTargets()
+      return bridge.Result_double.withValue(value)
+    } catch {
+      return bridge.Result_double.withError(error.toCpp())
+    }
+  }
+
   // Constructor
 
   public class func constructor() -> bridge.Result_void_ {

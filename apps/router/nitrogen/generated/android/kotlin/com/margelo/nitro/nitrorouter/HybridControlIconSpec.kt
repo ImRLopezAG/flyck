@@ -46,6 +46,12 @@ abstract class HybridControlIconSpec: com.margelo.nitro.renderer.HybridViewSpec(
   @set:Keep
   abstract var tintColor: Double
 
+  @get:DoNotStrip
+  @get:Keep
+  @set:DoNotStrip
+  @set:Keep
+  abstract var accessibilityLabel: String
+
   // Methods
 
 

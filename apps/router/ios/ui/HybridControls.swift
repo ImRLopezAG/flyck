@@ -78,19 +78,52 @@ final class HybridControlButton: HybridControlButtonSpec {
   func afterUpdate() throws {
     guard needsUpdate else { return }
     needsUpdate = false
-    var configuration = Self.configuration(variant, role: role)
+    let style = Self.style(variant, role: role)
+    let destructive = role == "destructive"
+    let tint = themeTint(tintColor)
+    var configuration = Self.configuration(style)
     configuration.title = iconOnly ? nil : title
     configuration.image = icon.flatMap { UIImage(systemName: $0) }
     configuration.imagePadding = 6
+    configuration.titleAlignment = .center
+    // An icon-only button is a circle, as Messages' send button is.
+    if iconOnly { configuration.cornerStyle = .capsule }
     configuration.showsActivityIndicator = loading
     configuration.buttonSize = switch size {
     case "small": .small
     case "large": .large
     default: .medium
     }
-    if role == "destructive" { configuration.baseForegroundColor = .systemRed }
+    if destructive {
+      switch style {
+      // A destructive prominent button is a red fill with a white title, as in system sheets.
+      case "prominent":
+        configuration.baseBackgroundColor = .systemRed
+        configuration.baseForegroundColor = .white
+      // Tinted takes its pale fill from the base colour, so the fill goes pale red too.
+      case "tinted":
+        configuration.baseBackgroundColor = .systemRed
+        configuration.baseForegroundColor = .systemRed
+      default:
+        configuration.baseForegroundColor = .systemRed
+      }
+    } else if style == "prominent", let tint {
+      // A light tint, such as yellow, needs a dark title to stay readable.
+      configuration.baseForegroundColor = Self.contrasting(tint)
+    }
     button.configuration = configuration
-    button.tintColor = themeTint(tintColor)
+    // Disabled buttons go gray whatever their role, as UIKit's own do.
+    button.configurationUpdateHandler = { button in
+      guard var updated = button.configuration else { return }
+      if !button.isEnabled {
+        updated.baseForegroundColor = .tertiaryLabel
+        if style == "prominent" || style == "tinted" { updated.baseBackgroundColor = .tertiarySystemFill }
+      }
+      button.configuration = updated
+    }
+    if #available(iOS 15.0, *) { button.role = destructive ? .destructive : (role == "cancel" ? .cancel : .normal) }
+    button.contentHorizontalAlignment = .center
+    button.tintColor = tint
     button.isEnabled = !disabled && !loading
     button.accessibilityLabel = title
     button.menu = menu.isEmpty ? nil : controlMenu(menu) { [weak self] index in
@@ -100,15 +133,38 @@ final class HybridControlButton: HybridControlButtonSpec {
     hosted.invalidate()
   }
 
-  private static func configuration(_ variant: String, role: String) -> UIButton.Configuration {
+  /// White or black, whichever reads better on `color`.
+  private static func contrasting(_ color: UIColor) -> UIColor {
+    var red: CGFloat = 0, green: CGFloat = 0, blue: CGFloat = 0, alpha: CGFloat = 0
+    color.resolvedColor(with: .current).getRed(&red, green: &green, blue: &blue, alpha: &alpha)
+    func linear(_ channel: CGFloat) -> CGFloat {
+      channel <= 0.03928 ? channel / 12.92 : pow((channel + 0.055) / 1.055, 2.4)
+    }
+    let luminance = 0.2126 * linear(red) + 0.7152 * linear(green) + 0.0722 * linear(blue)
+    // System buttons keep a white title on mid tones such as systemBlue; only light fills such as
+    // yellow take a black one.
+    return luminance > 0.5 ? .black : .white
+  }
+
+  /// The style a variant names; the default is tinted, matching Android's tonal default, and a
+  /// cancel button is plain.
+  private static func style(_ variant: String, role: String) -> String {
     switch variant {
-    case "plain", "bar": return .plain()
+    case "plain", "bar": return "plain"
+    case "prominent", "tinted", "bordered", "glass": return variant
+    default: return role == "cancel" ? "plain" : "tinted"
+    }
+  }
+
+  private static func configuration(_ style: String) -> UIButton.Configuration {
+    switch style {
+    case "plain": return .plain()
     case "prominent": return .borderedProminent()
+    case "tinted": return .tinted()
     case "glass":
       if #available(iOS 26.0, *) { return .glass() }
       return .bordered()
-    case "bordered": return .bordered()
-    default: return role == "cancel" ? .plain() : .bordered()
+    default: return .bordered()
     }
   }
 }
@@ -117,13 +173,22 @@ final class HybridControlButton: HybridControlButtonSpec {
 final class HybridControlContextMenu: HybridControlContextMenuSpec {
   typealias AllowedChildrenType = any View
 
-  let view = UIView()
+  let view = AccessibleActionsView()
   let layoutNode = LayoutNode()
   var parentReference: (any HybridViewSpec)?
   var gestureRecognizers: [any HybridGestureRecognizerSpec] = []
   private let delegate = ContextMenuDelegate()
 
-  var menu: [ControlMenuAction] = []
+  var menu: [ControlMenuAction] = [] {
+    didSet {
+      // Each item is also a VoiceOver action on the row, so it works without the long press.
+      view.accessibility.actions = menu.enumerated().compactMap { index, action in
+        action.disabled == true ? nil : (action.title, { [weak self] in
+          report { try self?.onMenuSelect?.callSync(Double(index)) }
+        })
+      }
+    }
+  }
   var onMenuOpen: (any Callback<(), Void>)?
   var onMenuSelect: (any Callback<(Double), Void>)?
 
@@ -196,9 +261,86 @@ final class HybridControlSegmented: HybridControlSegmentedSpec {
       hosted.invalidate()
     }
     control.selectedSegmentIndex = segments.indices.contains(Int(selectedIndex)) ? Int(selectedIndex) : UISegmentedControl.noSegment
+    // iOS segments stay the system's gray and white whatever the app's tint.
     control.isEnabled = !disabled
-    control.selectedSegmentTintColor = themeTint(tintColor)
-    let selectedText: [NSAttributedString.Key: Any]? = control.selectedSegmentTintColor == nil ? nil : [.foregroundColor: UIColor.white]
-    control.setTitleTextAttributes(selectedText, for: .selected)
+  }
+}
+
+/// A view that hosts its children as a list row: it highlights while held and reports a press.
+final class RowView: UIView {
+  var pressable = false
+  var onPress: (() -> Void)?
+  private var highlighted = false {
+    didSet { backgroundColor = highlighted ? .systemGray4 : nil }
+  }
+
+  override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent?) {
+    super.touchesBegan(touches, with: event)
+    if pressable { highlighted = true }
+  }
+
+  override func touchesMoved(_ touches: Set<UITouch>, with event: UIEvent?) {
+    super.touchesMoved(touches, with: event)
+    guard pressable, let touch = touches.first else { return }
+    highlighted = bounds.insetBy(dx: -20, dy: -20).contains(touch.location(in: self))
+  }
+
+  override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent?) {
+    super.touchesEnded(touches, with: event)
+    guard pressable else { return }
+    let inside = highlighted
+    // The highlight fades out as a table row's does.
+    UIView.animate(withDuration: 0.25) { self.highlighted = false }
+    if inside { onPress?() }
+  }
+
+  override func touchesCancelled(_ touches: Set<UITouch>, with event: UIEvent?) {
+    super.touchesCancelled(touches, with: event)
+    highlighted = false
+  }
+}
+
+/// Hosts its children in a ``RowView``.
+final class HybridControlRow: HybridControlRowSpec {
+  typealias AllowedChildrenType = any View
+
+  private let row = RowView()
+  var view: UIView { row }
+  let layoutNode = LayoutNode()
+  var parentReference: (any HybridViewSpec)?
+  var gestureRecognizers: [any HybridGestureRecognizerSpec] = []
+
+  override init() throws {
+    try super.init()
+    row.onPress = { [weak self] in report { try self?.onPress?.callSync(()) } }
+  }
+
+  var pressable = false {
+    didSet {
+      row.pressable = pressable
+      describe()
+    }
+  }
+  var onPress: (any Callback<(), Void>)?
+  var accessibilityLabel = "" { didSet { describe() } }
+  var accessibilityState = "" { didSet { describe() } }
+  var accessibilityDisabled = false { didSet { describe() } }
+
+  /// VoiceOver reads a row as one element: its label, then its state, as a button when it is pressable.
+  private func describe() {
+    let labelled = !accessibilityLabel.isEmpty
+    // Without a label the row's own views stay separate elements, so a switch in it stays reachable.
+    row.isAccessibilityElement = labelled
+    row.accessibilityLabel = labelled ? accessibilityLabel : nil
+    var traits: UIAccessibilityTraits = pressable ? .button : []
+    if accessibilityState == "selected" { traits.insert(.selected) }
+    if accessibilityDisabled { traits.insert(.notEnabled) }
+    row.accessibilityTraits = traits
+    row.accessibilityValue = switch accessibilityState {
+    case "checked": NSLocalizedString("Checked", comment: "A checked row, read by VoiceOver")
+    case "unchecked": NSLocalizedString("Not checked", comment: "An unchecked row, read by VoiceOver")
+    case "mixed": NSLocalizedString("Partially checked", comment: "A partly checked row, read by VoiceOver")
+    default: nil
+    }
   }
 }

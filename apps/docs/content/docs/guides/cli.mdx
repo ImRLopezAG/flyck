@@ -1,0 +1,81 @@
+---
+title: CLI
+description: "The nitro-router command line (setup, doctor, splash, links, i18n and sourcemaps) and the rule that it touches only nitro-router's own native settings."
+---
+
+<Status kind="implemented" />
+
+The `nitro-router` binary reads the `nitro-router/plugin` entry in `app.json` and writes or checks the native files. Run it from the app root.
+
+```bash
+bunx nitro-router setup
+```
+
+## Scope rule
+
+`setup` edits only nitro-router's own native settings. It never becomes a general native config system for permissions, usage strings, background modes or icons. Anything it can't do for you is printed as a `todo:` line. Commit what it writes.
+
+## Commands
+
+| Command | What it does | Exit code |
+| --- | --- | --- |
+| `setup` | Writes nitro-router's native settings from `app.json`. | 0, or 1 on an error |
+| `doctor` | Reports where the native files differ from the `app.json` options. | 0 when they match, 1 otherwise |
+| `splash` | Writes only the native launch layer from the `splash` option. | 0, or 1 on an error |
+| `links`, `i18n`, `sourcemaps` | See below. | 0, or 1 on an error |
+| `--help` or no command | Prints usage. | 0 (an unknown command prints usage and exits 1) |
+
+`setup` takes `--routes <dir>`, which sets `routesDirectory` in `app.json` and creates the folder.
+
+### `setup`
+
+Runs each part in order, so each part sees what the one before wrote:
+
+1. Linking: URL schemes, associated domains and intent filters from `linking`.
+2. Static shortcuts from `shortcuts`.
+3. Widgets and Live Activities: the App Group from `widgets`, `liveActivities` and `multiWindow`.
+4. Network monitoring.
+5. The splash launch layer, if `splash` is set.
+6. Background tasks.
+7. Notifications from the `nitro-router/plugin/notifications` entry.
+
+It prints `native files are up to date.` when nothing changed, or the list of files written.
+
+It fails if `app.json` has no `nitro-router/plugin` entry in `bundler.plugins`.
+
+### `doctor`
+
+Checks linking and notifications against `app.json` and prints each mismatch with `run nitro-router setup to fix`. Use it in CI.
+
+### `splash`
+
+Writes only the launch layer, without touching other native settings.
+
+## More commands
+
+### `links`
+
+```bash
+bunx nitro-router links export [--out <dir>] [--team-id <id>] [--bundle-id <id>] [--package <name>] [--sha256 <fingerprint>]
+bunx nitro-router links test /notes/42 [--web] [--platform ios|android [--device <udid|serial>]]
+```
+
+`export` writes `apple-app-site-association` and `assetlinks.json` from the route tree. Only routes that opt in with `linking: { universal: true }` are included, and a route with `linking: false` is left out. Pass `--team-id`, `--bundle-id`, `--package` and `--sha256` (repeatable, or comma-separated) to fill in what the files need, and the command notes each one it had to leave as a placeholder. `test` opens the path as a link on the booted simulator and emulator. `--web` opens the https form of the link. See [Deep links](/docs/routing/deep-links).
+
+### `i18n`
+
+```bash
+bunx nitro-router i18n extract
+bunx nitro-router i18n check
+bunx nitro-router i18n translate --locale es --provider ./adapter.ts
+```
+
+`extract` updates the catalogs from the source and adds empty entries for new locales. `check` reports drift and ICU argument mismatches without writing. `translate` fills empty entries through the adapter the module default-exports. See [Internationalization](/docs/features/i18n).
+
+### `sourcemaps`
+
+```bash
+bunx nitro-router sourcemaps upload --release 1.4.0 --dist ios-42
+```
+
+Uploads composed Hermes source maps and native debug symbols with `sentry-cli`. Options: `--release NAME`, `--dist BUILD`, `--bundle FILE`, `--dsym PATH` and `--symbols PATH`. See [Telemetry](/docs/features/telemetry).

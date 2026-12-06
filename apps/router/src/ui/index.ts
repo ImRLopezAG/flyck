@@ -10,6 +10,7 @@ export {
   type IosButtonOptions,
 } from "./Button";
 export { ContextMenu, type ContextMenuProps } from "./ContextMenu";
+export { SwipeActions, type SwipeAction, type SwipeActionsProps } from "./SwipeActions";
 export { DropdownMenu, Menu, type MenuItems, type MenuProps } from "./Menu";
 export { SegmentedButton, SegmentedControl, type SegmentedControlProps } from "./SegmentedControl";
 export { Switch, Toggle, type SwitchOptions, type SwitchProps } from "./Switch";
@@ -31,8 +32,14 @@ export {
   type ProgressViewOptions,
   type ProgressViewProps,
 } from "./ProgressView";
-export { TextField, type TextFieldOptions, type TextFieldProps } from "./TextField";
-export { ScrollView } from "./ScrollView";
+export {
+  TextField,
+  type TextFieldHandle,
+  type TextFieldOptions,
+  type TextFieldProps,
+  type TextFieldSecurity,
+} from "./TextField";
+export { ScrollView, type ScrollViewProps } from "./ScrollView";
 export { FocusChainContext, createFocusChain, type FocusChain, type Focusable } from "./focusChain";
 export {
   DockedSearchBar,

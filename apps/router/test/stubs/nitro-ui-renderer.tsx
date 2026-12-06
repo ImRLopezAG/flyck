@@ -27,6 +27,7 @@ export function View({
   children?: ReactNode;
   gestureRecognizers?: Recognizer[];
 }) {
+  renderedViews.push(props as Record<string, unknown>);
   for (const recognizer of gestureRecognizers ?? []) {
     const list: Recognizer[] = recognizer instanceof TapGestureRecognizer ? renderedTaps : renderedPresses;
     if (!list.includes(recognizer)) list.push(recognizer);
@@ -34,7 +35,12 @@ export function View({
   return createElement("view", props as object, children);
 }
 
-export function Text({ children }: { children?: ReactNode }) {
+/** Every View and Text rendered since a test last emptied the lists. */
+export const renderedViews: Record<string, unknown>[] = [];
+export const renderedTexts: Record<string, unknown>[] = [];
+
+export function Text({ children, ...props }: { children?: ReactNode }) {
+  renderedTexts.push(props as Record<string, unknown>);
   return createElement("text", null, children);
 }
 
@@ -109,3 +115,17 @@ export function ScrollView({ children, ...props }: { children?: ReactNode }) {
   return createElement("scroll", props as object, children);
 }
 // keyboard — end
+
+/** The colours given to `setDefaultTextColor`, newest last. */
+export const defaultTextColors: unknown[] = [];
+
+export function setDefaultTextColor(color: unknown) {
+  defaultTextColors.push(color);
+}
+
+/** The sizes given to `setDefaultFontSize`, newest last. */
+export const defaultFontSizes: number[] = [];
+
+export function setDefaultFontSize(size: number) {
+  defaultFontSizes.push(size);
+}

@@ -51,6 +51,10 @@ export function createNativeThemeHost(): ThemeHost {
         foreground();
       };
     },
+    applyControlTheme: (primary, dynamic, dark) =>
+      typeof module?.applyControlTheme === "function"
+        ? module.applyControlTheme(processColor(primary), dynamic, dark)
+        : [],
     isCssColor(value) {
       try {
         processColor(value);
@@ -60,4 +64,42 @@ export function createNativeThemeHost(): ThemeHost {
       }
     },
   };
+}
+
+let systemModule: RouterTheme | null | undefined;
+const systemCache = new Map<string, number[] | undefined>();
+
+function nativeTheme(): RouterTheme | undefined {
+  if (systemModule === undefined) systemModule = loadHybrid<RouterTheme>("RouterTheme") ?? null;
+  return systemModule ?? undefined;
+}
+
+/**
+ * System colours by name in a scheme, read once per scheme from nitro-router's native module:
+ * `UIColor` names on iOS. Undefined without the native module or for a name it does not know.
+ */
+export function nativeSystemColors(names: readonly string[], dark: boolean): number[] | undefined {
+  const key = `${dark ? "dark" : "light"}:${names.join(",")}`;
+  if (!systemCache.has(key)) {
+    const module = nativeTheme();
+    const colors =
+      typeof module?.systemColors === "function" ? module.systemColors([...names], dark, false) : undefined;
+    systemCache.set(key, colors === undefined || colors.some((color) => color < 0) ? undefined : colors);
+  }
+  return systemCache.get(key);
+}
+
+/**
+ * Android's control palette for an app without a theme, the Activity's own Material scheme, in
+ * `CONTROL_ROLES` order. Undefined without the native module.
+ */
+export function nativeControlPalette(dark: boolean): number[] | undefined {
+  const key = `palette:${dark ? "dark" : "light"}`;
+  if (!systemCache.has(key)) {
+    const module = nativeTheme();
+    const roles =
+      typeof module?.applyControlTheme === "function" ? module.applyControlTheme(-1, false, dark) : undefined;
+    systemCache.set(key, roles !== undefined && roles.length > 0 ? roles : undefined);
+  }
+  return systemCache.get(key);
 }

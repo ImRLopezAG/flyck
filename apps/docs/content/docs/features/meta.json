@@ -1,0 +1,32 @@
+{
+  "title": "Features",
+  "pages": [
+    "i18n",
+    "theme",
+    "styling",
+    "ui",
+    "toast",
+    "notifications",
+    "telemetry",
+    "background-tasks",
+    "offline",
+    "database",
+    "auth",
+    "deep-links",
+    "permissions",
+    "purchases",
+    "flags",
+    "secure-screens",
+    "search-indexing",
+    "share",
+    "forms",
+    "accessibility",
+    "device",
+    "splash",
+    "activity",
+    "windows",
+    "app-state",
+    "env",
+    "devtools"
+  ]
+}

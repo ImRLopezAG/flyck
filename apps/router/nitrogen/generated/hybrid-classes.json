@@ -257,6 +257,34 @@
         "language": "swift"
       }
     },
+    "ControlRefresh": {
+      "android": {
+        "implementation": {
+          "className": "HybridControlRefresh"
+        },
+        "language": "kotlin"
+      },
+      "apple": {
+        "implementation": {
+          "className": "HybridControlRefresh"
+        },
+        "language": "swift"
+      }
+    },
+    "ControlRow": {
+      "android": {
+        "implementation": {
+          "className": "HybridControlRow"
+        },
+        "language": "kotlin"
+      },
+      "apple": {
+        "implementation": {
+          "className": "HybridControlRow"
+        },
+        "language": "swift"
+      }
+    },
     "ControlSearchBar": {
       "android": {
         "implementation": {
@@ -295,6 +323,20 @@
       "apple": {
         "implementation": {
           "className": "HybridControlSlider"
+        },
+        "language": "swift"
+      }
+    },
+    "ControlSwipeActions": {
+      "android": {
+        "implementation": {
+          "className": "HybridControlSwipeActions"
+        },
+        "language": "kotlin"
+      },
+      "apple": {
+        "implementation": {
+          "className": "HybridControlSwipeActions"
         },
         "language": "swift"
       }
@@ -397,14 +439,6 @@
       "apple": {
         "implementation": {
           "className": "HybridIosPopover"
-        },
-        "language": "swift"
-      }
-    },
-    "IosSwipeActions": {
-      "apple": {
-        "implementation": {
-          "className": "HybridIosSwipeActions"
         },
         "language": "swift"
       }

@@ -2,7 +2,7 @@ import type { ReactElement } from "react";
 import { renderToString } from "react-dom/server";
 import { describe, expect, it, vi } from "vite-plus/test";
 import { renderedNativeViews } from "../../../test/stubs/nitro-ui-renderer";
-import { ColorPicker, DisclosureGroup, Gauge, Popover, SwipeActions } from "./index";
+import { ColorPicker, DisclosureGroup, Gauge, Popover } from "./index";
 
 function draw(element: ReactElement) {
   renderedNativeViews.length = 0;
@@ -55,27 +55,5 @@ describe("iOS-only components", () => {
     );
     expect(html).toContain("anchor");
     expect(view("NitroRouterIosPopover").props).toMatchObject({ open: true });
-  });
-
-  it("SwipeActions sends its actions with colours and reports the chosen index", () => {
-    const onAction = vi.fn();
-    draw(
-      <SwipeActions
-        actions={[
-          { title: "Flag", color: "#FF9500" },
-          { title: "Delete", icon: "trash", destructive: true },
-        ]}
-        onAction={onAction}
-      >
-        row
-      </SwipeActions>,
-    );
-    const row = view("NitroRouterIosSwipeActions");
-    expect(row.props.actions).toMatchObject([
-      { title: "Flag", destructive: undefined },
-      { title: "Delete", icon: "trash", destructive: true, color: -1 },
-    ]);
-    (row.props.onAction as (index: number) => void)(1);
-    expect(onAction).toHaveBeenCalledWith(1);
   });
 });

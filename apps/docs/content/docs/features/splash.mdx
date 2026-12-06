@@ -1,0 +1,89 @@
+---
+title: Splash screen
+description: A generated static launch layer, an optional image or video intro, and a fade into the first screen.
+---
+
+<Status kind="implemented" />
+
+A cold start shows three layers in order:
+
+1. A static launch layer the OS shows before JavaScript runs.
+2. An optional image or video intro, rendered by nitro-router above every navigator.
+3. A fade into the first screen once the first navigation has settled and the intro is done.
+
+The splash never shows again in the same process. `router.invalidate()`, signing out or a redirect do not replay it.
+
+## Configure
+
+```json title="app.json"
+[
+  "nitro-router/plugin",
+  {
+    "splash": {
+      "backgroundColor": "#1d3557",
+      "image": "assets/logo.png",
+      "dark": { "backgroundColor": "#0b0f1a", "image": "assets/logo-dark.png" },
+      "intro": {
+        "video": "assets/intro.mp4",
+        "until": "ended",
+        "maxDurationMs": 5000,
+        "respectReduceMotion": true
+      }
+    }
+  }
+]
+```
+
+| Key | Meaning |
+| --- | --- |
+| `backgroundColor` | The launch layer color, `#rrggbb`. |
+| `image` | The launch layer's centered image, relative to the app root. |
+| `dark` | `backgroundColor` and `image` for dark mode. |
+| `intro.video` | A muted video played after launch. Needs `@nitro-router/splash`. |
+| `intro.image` | An image shown after launch instead of a video. |
+| `intro.resizeMode` | `"contain"` or `"cover"`. |
+| `intro.until` | `"ended"`: wait for the video to finish. |
+| `intro.minDurationMs` | The shortest time the intro shows. |
+| `intro.maxDurationMs` | Required. The overlay fades by then even if a loader is still pending. |
+| `intro.respectReduceMotion` | Skip the intro when reduced motion is on. |
+
+An intro needs either `video` or `image`.
+
+## Generate the static layer
+
+<Steps>
+<Step>
+Run the splash command from the app root:
+
+```bash
+bunx nitro-router splash
+```
+
+It writes `launch_screen.storyboard`, the Android `Theme.SplashScreen` style, and the light and dark assets. It also writes `UILaunchStoryboardName` and the activity theme when they are missing.
+</Step>
+<Step>
+Commit the output. The command is idempotent, so a second run changes nothing.
+</Step>
+</Steps>
+
+`nitro-router/entry` shows the launch layer before rendering and hands over to the overlay once the overlay's first frame has committed, so there is no flash between layers.
+
+## Video intros
+
+The video player is a separate Nitro module, so apps without a video intro do not ship it.
+
+```bash
+bun add @nitro-router/splash
+```
+
+nitro-router loads it only when `splash.intro.video` is set. Without the package, the build fails with a message that names it. The video plays muted with no controls, using `AVPlayerLayer` on iOS and Media3 on Android.
+
+## When the overlay fades
+
+- It waits for both the first router load and the intro, in either order.
+- `maxDurationMs` caps the wait. If a loader is still pending, the first route's pending screen shows after the fade.
+- A first navigation that redirects, for example to login, fades straight into the redirect target.
+
+<Callout type="warn">
+On Android there is a gap of about 1.5 seconds with no logo between the system splash and the overlay while the overlay image decodes.
+</Callout>

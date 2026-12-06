@@ -1,0 +1,32 @@
+{
+  "name": "@nitro-router/device-review",
+  "version": "0.0.0",
+  "description": "In-app review requests for nitro-router: the App Store and Play review prompts.",
+  "license": "MIT",
+  "files": [
+    "src",
+    "Package.swift",
+    "ios",
+    "android",
+    "nitrogen/generated",
+    "nitro.json"
+  ],
+  "type": "module",
+  "imports": {
+    "#nitro/*": "./nitrogen/generated/shared/javascript/*.cjs"
+  },
+  "exports": {
+    ".": "./src/index.ts",
+    "./package.json": "./package.json"
+  },
+  "scripts": {
+    "codegen": "nitrogen"
+  },
+  "devDependencies": {
+    "nitro-core": "1.0.0-alpha.nightly.137.gd4793c40b8b8",
+    "nitrogen": "1.0.0-alpha.nightly.137.gd4793c40b8b8"
+  },
+  "peerDependencies": {
+    "nitro-core": "1.0.0-alpha.nightly.137.gd4793c40b8b8"
+  }
+}

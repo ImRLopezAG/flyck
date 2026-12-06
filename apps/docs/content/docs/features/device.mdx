@@ -1,0 +1,106 @@
+---
+title: Device helpers
+description: Haptics, clipboard, review requests and the system photo picker from nitro-router/device.
+---
+
+Four small helpers for things most apps do: play a haptic, copy text, ask for a review and pick photos. Each helper is its own Nitro module, so an app links only the ones it installs.
+
+| Helper | Package | Native |
+| --- | --- | --- |
+| `haptics` | `@nitro-router/device-haptics` | UIKit feedback generators, `View.performHapticFeedback` |
+| `clipboard` | `@nitro-router/device-clipboard` | `UIPasteboard`, `ClipboardManager` |
+| `review` | `@nitro-router/device-review` | `AppStore.requestReview(in:)`, Play In-App Review |
+| `imagePicker` | `@nitro-router/device-image-picker` | `PHPickerViewController`, the Android Photo Picker |
+
+```ts
+import { clipboard, haptics, imagePicker, review, useClipboard } from "nitro-router/device";
+```
+
+## Install only what you use
+
+Add the packages for the helpers you call to the app's own dependencies, then run `nitro-ui prepare`. nitro-ui links a native module for each dependency it finds, so an app that installs only `@nitro-router/device-haptics` builds with no clipboard, review or picker code, and none of Play's review library.
+
+```sh
+bun add @nitro-router/device-haptics
+bunx nitro-ui prepare
+```
+
+`nitro-router/device` itself is plain JavaScript, so importing it adds no native code. Calling a helper whose package is not installed throws an error that names the package.
+
+## Haptics
+
+```ts
+haptics.impact(); // "medium"
+haptics.impact("heavy"); // "light" | "medium" | "heavy" | "soft" | "rigid"
+haptics.notify("success"); // "success" | "warning" | "error"
+haptics.selection();
+```
+
+- `impact` is a tap for a button press or a collision.
+- `notify` signals the result of an action.
+- `selection` is a light tick for a picker or a segmented control changing.
+
+iOS uses `UIImpactFeedbackGenerator`, `UINotificationFeedbackGenerator` and `UISelectionFeedbackGenerator`. Android uses `View.performHapticFeedback`, so the user's touch feedback setting is honoured, and the app needs no `VIBRATE` permission. Android has no warning pattern, so `warning` plays a short tick there, and on Android 8.1 to 13 a `light` impact and `selection` feel the same.
+
+The toast haptics are part of nitro-router itself and need none of these packages.
+
+## Clipboard
+
+```ts
+clipboard.set("https://example.com/notes/42");
+const text = await clipboard.get(); // string | undefined
+clipboard.hasText(); // boolean, never reads the text
+```
+
+`useClipboard()` tracks the clipboard in a component:
+
+```tsx
+function PasteButton() {
+  const { hasText, copy, paste } = useClipboard();
+  return <Button title="Paste" disabled={!hasText} onPress={async () => setText(await paste())} />;
+}
+```
+
+- `hasText` updates when the clipboard changes, including after the app comes back to the foreground, but it never reads the text. Rendering a component that uses `useClipboard()` cannot show iOS's paste prompt.
+- `paste()` and `clipboard.get()` read the text. On iOS the system asks the user to allow pasting when the text came from another app.
+- On Android the system lets only the focused app read the clipboard, so `get()` resolves `undefined` from the background rather than throwing.
+- Android 13 and later show their own preview after `set`. Skip a "Copied" toast there. Android 12 and earlier show nothing, so a toast is fine.
+
+## Review requests
+
+```ts
+await review.request();
+```
+
+Uses `AppStore.requestReview(in:)` on iOS (`SKStoreReviewController` before iOS 18) and Play In-App Review on Android.
+
+The call resolves when the request is handed to the system. Neither system says whether a prompt appeared, and both limit how often one can. A debug build on iOS always shows it. An Android build that was not installed from Play usually shows nothing, and the call still resolves.
+
+## Photo picker
+
+```ts
+const photos = await imagePicker.pick({ media: "images", limit: 5, quality: 0.8 });
+```
+
+| Option | Default | |
+| --- | --- | --- |
+| `media` | `"images"` | `"images"`, `"videos"` or `"all"`. |
+| `limit` | `1` | The most items to pick. The system picker can cap it lower. |
+| `quality` | `1` | JPEG quality from 0 to 1 for images. `1` keeps the original file. |
+
+It resolves to the items in the order the user chose them, or to an empty list when the user cancels. Each item is copied into the app's cache, so it has a path your code can read:
+
+```ts
+interface PickedMedia {
+  uri: string; // file:// URL
+  type: "image" | "video";
+  width: number; // pixels, 0 when unknown
+  height: number;
+  mimeType: string;
+  fileName: string;
+}
+```
+
+The picker is `PHPickerViewController` on iOS and the Android Photo Picker, which run outside the app. They need no photo library permission, no `NSPhotoLibraryUsageDescription` and no `READ_MEDIA_*` entries in the manifest.
+
+Cached items stay until the system clears the cache. Move a photo you want to keep, such as a profile picture, to the app's files folder.

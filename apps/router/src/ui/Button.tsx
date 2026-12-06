@@ -5,7 +5,7 @@ import { useRouteActions, viewPropsOf, type RouteAction } from "./action";
 // accessibility — begin
 import { useAuditedControl } from "../a11y/audit";
 // accessibility — end
-import { NativeButton, useControlTint } from "./base/controls";
+import { NativeButton, useButtonTint } from "./base/controls";
 import { UI_DEFAULTS, withDefaults } from "./defaults";
 
 /** Props a button has on both platforms. */
@@ -28,13 +28,17 @@ export interface ButtonOptions {
 
 /** iOS options; they win over the shared props. */
 export interface IosButtonOptions extends ButtonOptions {
-  /** The UIButton.Configuration style; `glass` is iOS 26's Liquid Glass and falls back to `bordered`. */
-  variant?: "plain" | "bordered" | "prominent" | "glass";
+  /**
+   * The UIButton.Configuration style. The default is `tinted`, a pale fill of the tint with a
+   * tinted title, matching Android's tonal default; a `cancel` button is `plain`. `glass` is
+   * iOS 26's Liquid Glass and falls back to `bordered`.
+   */
+  variant?: "plain" | "bordered" | "tinted" | "prominent" | "glass";
 }
 
 /** Android options; they win over the shared props. */
 export interface AndroidButtonOptions extends ButtonOptions {
-  /** The Material 3 button style. */
+  /** The Material 3 button style. The default is `tonal`, matching iOS's tinted default; a `cancel` button is `text`. */
   variant?: "filled" | "tonal" | "outlined" | "text";
 }
 
@@ -68,7 +72,7 @@ export function Button<TRouter extends AnyRouter = RegisteredRouter, const TTo e
   const merged = platformProps(props) as ButtonOptions & Record<string, unknown> & { variant?: string };
   const actions = useRouteActions(merged);
   const { title, icon, iconOnly, role, size, variant, disabled, loading } = merged;
-  const tintColor = useControlTint();
+  const tintColor = useButtonTint();
   const styles = withDefaults(UI_DEFAULTS.Button, merged);
   // accessibility — begin
   useAuditedControl(iconOnly === true ? "IconButton" : "Button", title, styles.layout);

@@ -28,6 +28,7 @@ namespace margelo::nitro::nitrorouter {
       clazz.registerHybridProperty("name", &JHybridControlIconSpec::getName, &JHybridControlIconSpec::setName);
       clazz.registerHybridProperty("size", &JHybridControlIconSpec::getSize, &JHybridControlIconSpec::setSize);
       clazz.registerHybridProperty("tintColor", &JHybridControlIconSpec::getTintColor, &JHybridControlIconSpec::setTintColor);
+      clazz.registerHybridProperty("accessibilityLabel", &JHybridControlIconSpec::getAccessibilityLabel, &JHybridControlIconSpec::setAccessibilityLabel);
       clazz.registerHybridConstructor(&JHybridControlIconSpec::constructor);
     });
     return hybridClass;
@@ -93,6 +94,15 @@ namespace margelo::nitro::nitrorouter {
   void JHybridControlIconSpec::setTintColor(jdouble tintColor) {
     static const auto __method = CxxPart::getClass()->getNonvirtualMethod<void(jdouble /* tintColor */)>("setTintColor");
     __method(_javaPart, CxxPart::getClass(), tintColor);
+  }
+  jni::local_ref<jni::JString> JHybridControlIconSpec::getAccessibilityLabel() {
+    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jni::local_ref<jni::JString>()>("getAccessibilityLabel");
+    auto __result = __method(_javaPart, CxxPart::getClass());
+    return __result;
+  }
+  void JHybridControlIconSpec::setAccessibilityLabel(const jni::local_ref<jni::JString>& accessibilityLabel) {
+    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<void(jni::alias_ref<jni::JString> /* accessibilityLabel */)>("setAccessibilityLabel");
+    __method(_javaPart, CxxPart::getClass(), accessibilityLabel);
   }
 
   // Methods

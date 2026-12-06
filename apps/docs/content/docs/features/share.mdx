@@ -1,0 +1,39 @@
+---
+title: Sharing
+description: The system share sheet for route links, URLs and files, from nitro-router/share.
+---
+
+<Status kind="implemented" />
+
+```ts
+import { share } from "nitro-router/share";
+
+// Shares the route's universal link
+await share({ to: "/notes/$id", params: { id: "42" }, title: "A note", message: "Look at this" });
+
+// Shares a URL and files
+const { completed, activity } = await share({
+  url: "https://example.com",
+  files: ["/path/to/photo.jpg"],
+  excludedActivities: ["print"],
+});
+```
+
+Both forms resolve to `{ completed, activity }`. `completed` is whether the user picked a target, and `activity` names it. Android cannot report whether the target then finished, so `completed` there means a target was picked. iOS uses `UIActivityViewController` and Android the share intent.
+
+| Option | Notes |
+| --- | --- |
+| `to`, `params`, `search` | A route target, typed like a `Link`'s. Shares the route's universal link. Not combinable with `url` or `files`. |
+| `url`, `files` | A URL, files, or both. `files` are absolute paths or `file://` URLs, and a relative path throws. |
+| `title` | The sheet's title on Android and the subject of mail-like targets. |
+| `message` | Text to share. |
+| `excludedActivities` | iOS activities to hide, such as `print` or `airDrop`, or another app's raw identifier. Android ignores it. |
+
+Sharing nothing, such as no route, URL, message or files, throws.
+
+## Sharing a route
+
+The link is the first `https` prefix the router answers plus the route's href. It needs two things:
+
+- The route opts in with `linking: { universal: true }`. Without it, a web link would not open the app, so `share` throws and names the route.
+- The app has an `https` domain in the plugin's `linking.domains`. See [Universal links and App Links](/docs/features/deep-links).

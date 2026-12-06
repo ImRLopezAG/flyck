@@ -15,6 +15,11 @@ export interface ThemeColors<TValue = ThemeColorValue> {
   text: TValue;
   border: TValue;
   notification: TValue;
+  /**
+   * Text that matters less, such as a row's subtitle or a caption. Defaults to the platform's own:
+   * `secondaryLabel` on iOS and Material's `onSurfaceVariant` on Android.
+   */
+  secondaryText?: TValue;
 }
 
 /** What `defineTheme` takes. */
@@ -24,6 +29,13 @@ export interface ThemeDefinition<TTokens = {}> {
   android?: {
     /** Takes the colours from the system's dynamic palette on Android 12 and later. */
     dynamicColor?: boolean;
+    // framework-bars — begin
+    /**
+     * With `dynamicColor`, the Material seed used where the system has no dynamic palette, before
+     * Android 12, so the app still shows its own tonal palette there instead of Material's baseline.
+     */
+    fallbackSeed?: ThemeColorValue;
+    // framework-bars — end
   };
   /** App values typed through the theme, such as spacing and radii. */
   tokens?: TTokens;
@@ -55,7 +67,7 @@ export type ResolvedColor = string | number;
 /** The theme as components and route option functions see it. */
 export interface Theme {
   /** The current scheme's colours, resolved for this platform. */
-  colors: ThemeColors<ResolvedColor>;
+  colors: Required<ThemeColors<ResolvedColor>>;
   tokens: ThemeTokens;
   /** The scheme the app shows now. */
   colorScheme: ColorScheme;

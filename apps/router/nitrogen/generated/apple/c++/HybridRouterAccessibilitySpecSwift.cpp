@@ -49,6 +49,14 @@ namespace margelo::nitro::nitrorouter {
     }
   }
 
+  double HybridRouterAccessibilitySpecSwift::trackedActionTargets() {
+    auto __result = _swiftPart.trackedActionTargets();
+    if (__result.hasError()) [[unlikely]] {
+      std::rethrow_exception(__result.error());
+    }
+    return std::move(__result.value());
+  }
+
   // Constructor
 
   ::NitroRouter::HybridRouterAccessibilitySpec_cxx HybridRouterAccessibilitySpecSwift::constructor() {
@@ -64,6 +72,7 @@ namespace margelo::nitro::nitrorouter {
       clazz.registerHybridMethod("getState", &HybridRouterAccessibilitySpecSwift::getState);
       clazz.registerHybridMethod("addListener", &HybridRouterAccessibilitySpecSwift::addListener);
       clazz.registerHybridMethod("moveFocus", &HybridRouterAccessibilitySpecSwift::moveFocus);
+      clazz.registerHybridMethod("trackedActionTargets", &HybridRouterAccessibilitySpecSwift::trackedActionTargets);
       clazz.registerHybridConstructor(&HybridRouterAccessibilitySpecSwift::constructor);
     });
     return hybridClass;

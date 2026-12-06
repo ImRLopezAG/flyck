@@ -1,6 +1,6 @@
 import { NitroModules } from "nitro-core";
 import { processColor, registerView, viewPropsSetters, type SharedViewProps } from "nitro-ui-renderer";
-import { useOptionalTheme } from "../../theme/useTheme";
+import { controlPalette, useOptionalTheme } from "../../theme/useTheme";
 import type {
   ControlButton,
   ControlContextMenu,
@@ -16,6 +16,10 @@ import type {
   ControlBottomSheet,
   ControlIcon,
   ControlPager,
+  ControlRow,
+  ControlSwipeAction,
+  ControlSwipeActions,
+  ControlRefresh,
 } from "../../specs/Controls.nitro";
 
 /** Props of the native button behind `Button`, `IconButton` and `Menu`. */
@@ -107,6 +111,44 @@ export interface NativeTextFieldProps extends SharedViewProps {
   onChangeText: (text: string) => void;
   onSubmit: (text: string) => void;
   returnKeyType: string;
+  autoComplete: string;
+  autoCapitalize: string;
+  autoCorrect: string;
+  clearButton: boolean;
+  multiline: boolean;
+  maxLines: number;
+  label: string;
+  error: string;
+  helper: string;
+  borderless: boolean;
+  autoFocus: boolean;
+  fontSize: number;
+  fontWeight: string;
+}
+
+/** Props of the native row behind `ListItem`. */
+export interface NativeRowProps extends SharedViewProps {
+  pressable: boolean;
+  onPress: () => void;
+  accessibilityLabel: string;
+  accessibilityState: string;
+  accessibilityDisabled: boolean;
+}
+
+/** Props of the native view behind pull-to-refresh. */
+export interface NativeRefreshProps extends SharedViewProps {
+  refreshing: boolean;
+  tintColor: number;
+  onRefresh: () => void;
+}
+
+/** Props of the native row behind `SwipeActions`. */
+export interface NativeSwipeActionsProps extends SharedViewProps {
+  leading: ControlSwipeAction[];
+  trailing: ControlSwipeAction[];
+  fullSwipe: boolean;
+  tintColor: number;
+  onAction: (edge: string, index: number) => void;
 }
 
 export interface NativeSearchBarProps extends SharedViewProps {
@@ -128,6 +170,7 @@ export interface NativeIconProps extends SharedViewProps {
   name: string;
   size: number;
   tintColor: number;
+  accessibilityLabel: string;
 }
 
 export interface NativePagerProps extends SharedViewProps {
@@ -150,13 +193,29 @@ declare module "nitro-ui-renderer" {
     NitroRouterBottomSheet: { view: ControlBottomSheet; props: NativeBottomSheetProps };
     NitroRouterIcon: { view: ControlIcon; props: NativeIconProps };
     NitroRouterPager: { view: ControlPager; props: NativePagerProps };
+    NitroRouterRow: { view: ControlRow; props: NativeRowProps };
+    NitroRouterSwipeActions: { view: ControlSwipeActions; props: NativeSwipeActionsProps };
+    NitroRouterRefresh: { view: ControlRefresh; props: NativeRefreshProps };
   }
 }
 
 /** The theme's primary colour as the controls' tint, or -1 for the platform's own accent. */
 export function useControlTint(): number {
   const primary = useOptionalTheme()?.colors.primary;
-  return primary === undefined ? -1 : processColor(primary);
+  if (primary === undefined) return -1;
+  // On Android the scheme seeded from the theme's primary gives the primary for the scheme shown,
+  // a lighter tone in dark, as Material's own controls take it.
+  return controlPalette()?.primary ?? processColor(primary);
+}
+
+/**
+ * The tint for buttons and menu buttons. On Android their Material colours come from a context
+ * seeded from the theme's primary, which repaints the moment the scheme changes; a fixed tint would
+ * keep the last scheme's tone until JavaScript renders again, so none is passed there.
+ */
+export function useButtonTint(): number {
+  const tint = useControlTint();
+  return tint !== -1 && controlPalette() !== undefined ? -1 : tint;
 }
 
 // What nitrogen's generated binding does; importing that CommonJS file would bundle it into dist.
@@ -253,6 +312,9 @@ export const NativeTextField = registerView(
   {
     ...viewPropsSetters,
     ...setters<NativeTextFieldProps>([
+      "autoFocus",
+      "fontSize",
+      "fontWeight",
       "value",
       "placeholder",
       "secure",
@@ -262,6 +324,16 @@ export const NativeTextField = registerView(
       "onChangeText",
       "onSubmit",
       "returnKeyType",
+      "autoComplete",
+      "autoCapitalize",
+      "autoCorrect",
+      "clearButton",
+      "multiline",
+      "maxLines",
+      "label",
+      "error",
+      "helper",
+      "borderless",
     ]),
   } as never,
 );
@@ -283,10 +355,35 @@ export const NativeBottomSheet = registerView(
 
 export const NativeIcon = registerView("NitroRouterIcon", () => create<ControlIcon>("ControlIcon"), {
   ...viewPropsSetters,
-  ...setters<NativeIconProps>(["name", "size", "tintColor"]),
+  ...setters<NativeIconProps>(["name", "size", "tintColor", "accessibilityLabel"]),
 } as never);
 
 export const NativePager = registerView("NitroRouterPager", () => create<ControlPager>("ControlPager"), {
   ...viewPropsSetters,
   ...setters<NativePagerProps>(["index", "onIndexChange"]),
+} as never);
+
+export const NativeRow = registerView("NitroRouterRow", () => create<ControlRow>("ControlRow"), {
+  ...viewPropsSetters,
+  ...setters<NativeRowProps>([
+    "pressable",
+    "onPress",
+    "accessibilityLabel",
+    "accessibilityState",
+    "accessibilityDisabled",
+  ]),
+} as never);
+
+export const NativeSwipeActions = registerView(
+  "NitroRouterSwipeActions",
+  () => create<ControlSwipeActions>("ControlSwipeActions"),
+  {
+    ...viewPropsSetters,
+    ...setters<NativeSwipeActionsProps>(["leading", "trailing", "fullSwipe", "tintColor", "onAction"]),
+  } as never,
+);
+
+export const NativeRefresh = registerView("NitroRouterRefresh", () => create<ControlRefresh>("ControlRefresh"), {
+  ...viewPropsSetters,
+  ...setters<NativeRefreshProps>(["refreshing", "tintColor", "onRefresh"]),
 } as never);

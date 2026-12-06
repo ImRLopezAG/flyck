@@ -28,6 +28,13 @@ import { planLocales } from "./locales";
 // biometric — begin
 import { planBiometrics } from "./biometrics";
 // biometric — end
+// paths — begin
+import { planTsconfig } from "./conventions";
+// paths — end
+// material-colours — begin
+import { planMaterial } from "./material";
+// material-colours — end
+import { planSimulatorArchs } from "./simulator-archs";
 
 /**
  * Writes nitro-router's native settings from the plugin options, one part after another so each
@@ -79,5 +86,16 @@ export function runSetup(root: string, options: RouterPluginOptions) {
   written.push(...applySplash(biometricSetup.outputs));
   notes.push(...biometricSetup.notes);
   // biometric — end
+  // paths — begin
+  const tsconfig = planTsconfig(root, options);
+  if (tsconfig !== undefined) written.push(...applySplash([tsconfig]));
+  // paths — end
+  // material-colours — begin
+  // After the splash part, which names the app theme the splash hands over to.
+  const material = planMaterial(root, options);
+  written.push(...applySplash(material.outputs));
+  notes.push(...material.notes);
+  // material-colours — end
+  written.push(...applySplash(planSimulatorArchs(root).outputs));
   return { written: [...new Set(written)], notes };
 }

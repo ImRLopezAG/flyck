@@ -1,3 +1,5 @@
+import { resolveConventions } from "../plugin/conventions";
+import { posixRelative } from "../plugin/paths";
 // links — begin
 import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -145,7 +147,7 @@ export function webPaths(routes: readonly TreeRoute[], linkingOf: (id: string) =
 
 /** The route tree's web paths, read from the generated tree and route files; undefined without a generated tree. */
 export function readWebPaths(root: string, options: RouterPluginOptions): WebPaths | undefined {
-  const tree = resolve(root, options.generatedRouteTree);
+  const tree = resolveConventions(root, options).generatedRouteTree;
   if (!existsSync(tree)) return undefined;
   const { routes, rootModule } = parseRouteTree(readFileSync(tree, "utf8"));
   const linking = new Map<string, RouteLinking | undefined>();
@@ -273,7 +275,8 @@ export function exportLinks(root: string, flags: ExportFlags): { written: string
   if (domains.length === 0) throw new Error(`app.json's nitro-router/plugin "linking" option has no "domains".`);
   const paths = readWebPaths(root, options);
   if (paths === undefined) {
-    throw new Error(`No generated route tree at ${options.generatedRouteTree}; start the app or build once first.`);
+    const tree = posixRelative(root, resolveConventions(root, options).generatedRouteTree);
+    throw new Error(`No generated route tree at ${tree}; start the app or build once first.`);
   }
   const ios = iosIdentity(root);
   const bundleId = flags.bundleId ?? ios.bundleId;

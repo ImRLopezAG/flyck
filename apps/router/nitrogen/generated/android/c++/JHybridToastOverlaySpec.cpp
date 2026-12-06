@@ -39,6 +39,7 @@ namespace margelo::nitro::nitrorouter {
       clazz.registerHybridMethod("hide", &JHybridToastOverlaySpec::hide);
       clazz.registerHybridMethod("showSnackbar", &JHybridToastOverlaySpec::showSnackbar);
       clazz.registerHybridMethod("playHaptic", &JHybridToastOverlaySpec::playHaptic);
+      clazz.registerHybridMethod("bottomObstruction", &JHybridToastOverlaySpec::bottomObstruction);
       clazz.registerHybridMethod("announce", &JHybridToastOverlaySpec::announce);
       clazz.registerHybridConstructor(&JHybridToastOverlaySpec::constructor);
     });
@@ -106,6 +107,11 @@ namespace margelo::nitro::nitrorouter {
   void JHybridToastOverlaySpec::playHaptic(const jni::local_ref<jni::JString>& kind) {
     static const auto __method = CxxPart::getClass()->getNonvirtualMethod<void(jni::alias_ref<jni::JString> /* kind */)>("playHaptic");
     __method(_javaPart, CxxPart::getClass(), kind);
+  }
+  jdouble JHybridToastOverlaySpec::bottomObstruction() {
+    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jdouble()>("bottomObstruction");
+    auto __result = __method(_javaPart, CxxPart::getClass());
+    return __result;
   }
   void JHybridToastOverlaySpec::announce(const jni::local_ref<jni::JString>& text) {
     static const auto __method = CxxPart::getClass()->getNonvirtualMethod<void(jni::alias_ref<jni::JString> /* text */)>("announce");

@@ -17,6 +17,7 @@ public protocol HybridControlIconSpec_protocol: HybridControlIconSpec_base, Hybr
   var name: String { get set }
   var size: Double { get set }
   var tintColor: Double { get set }
+  var accessibilityLabel: String { get set }
 
   // Methods
 

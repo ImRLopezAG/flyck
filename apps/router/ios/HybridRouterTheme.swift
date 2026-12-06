@@ -24,6 +24,11 @@ final class HybridRouterTheme: HybridRouterThemeSpec {
     }
   }
 
+  /// iOS controls follow the system's own dynamic colours, so there is nothing to apply.
+  func applyControlTheme(primary: Double, dynamic: Bool, dark: Bool) throws -> [Double] {
+    []
+  }
+
   func storedColorScheme() throws -> String {
     UserDefaults.standard.string(forKey: Self.schemeKey) ?? "system"
   }

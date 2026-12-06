@@ -30,11 +30,25 @@ class HostedContent {
     val fill = FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
     container.addView(view, fill)
     state.layoutNode.markDirty()
+    // A control that grows after Yoga sized it, as an outlined field does at a large font scale once
+    // its label and text are laid out, is measured again instead of being clipped.
+    view.addOnLayoutChangeListener { laid, _, _, _, _, _, _, _, _ ->
+      val width = laid.width
+      if (width <= 0) return@addOnLayoutChangeListener
+      laid.measure(
+        View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY),
+        View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED),
+      )
+      if (laid.measuredHeight > laid.height + 1) laid.post { invalidate() }
+    }
   }
 
   /** Asks Yoga to measure the content again, after a change to what it shows. */
   fun invalidate() {
     state.layoutNode.markDirty()
+    // A change made outside a render, such as a field's lines after its text is set, still needs
+    // a layout pass to apply the new size.
+    container.requestLayout()
   }
 
   private fun measure(width: Float, widthMode: Int, height: Float, heightMode: Int): Long {

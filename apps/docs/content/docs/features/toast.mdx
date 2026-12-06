@@ -1,0 +1,66 @@
+---
+title: Toasts
+description: The toast API in nitro-router/ui, with defaults set once in __root.
+---
+
+<Status kind="implemented" />
+
+## Show a toast
+
+`toast` comes from `nitro-router/ui`:
+
+```tsx
+import { toast } from "nitro-router/ui";
+
+const id = toast({ title: "Saved", description: "Your note is saved.", position: "bottom", haptic: "success" });
+toast.success("Synced");
+toast.error({ title: "Could not sync" });
+toast.dismiss(id);
+```
+
+Options:
+
+| Option | Values |
+| --- | --- |
+| `title`, `description` | Text. |
+| `icon` | SF Symbols and Material icons, as for tab icons. |
+| `position` | `'top' \| 'bottom' \| 'center'` |
+| `offset`, `width`, `maxWidth` | `width` is `'fill' \| 'fit'` or a number. |
+| `style` | `backgroundColor`, `textColor`, `actionColor`, `borderRadius`, `borderColor`, `shadow`, `blur` (`'regular' \| 'prominent'`). |
+| `duration` | Milliseconds or `'infinite'`. |
+| `haptic` | `'success' \| 'warning' \| 'error'` |
+| `swipeToDismiss`, `action` | Dismiss gesture and an action button, `{ label, onPress }`. |
+| `to`, `params`, `search` | A typed route target. Tapping the toast navigates. |
+| `onPress` | Runs when the toast is tapped, instead of navigating. |
+
+`toast`, and each shortcut, return the toast's id, which `toast.dismiss(id)` takes. `toast.success`, `toast.error` and `toast.warning` are built-in variants that take a title string or options, each with an icon and a haptic, and `error` stays 6 seconds. `toast.custom` renders any Nitro UI tree:
+
+```tsx
+toast.custom(({ dismiss }) => <View>…</View>, { position: "top", duration: 4000 });
+```
+
+A toast can also follow a navigation: `router.navigate({ to, toast })` shows it after the transition lands. It is typed on `router.navigate` only, not on `useNavigate()`.
+
+## Defaults in `__root`
+
+`__root` sets app-wide defaults with a `toast` option: an object, or a function of `{ theme }` that runs again for each toast, so light and dark both fit:
+
+```tsx
+toast: ({ theme }) => ({ position: "top", maxVisible: 3, variants: { /* … */ } }),
+```
+
+`maxVisible` defaults to 3. A variant sets an icon, haptic, duration or style, or a custom `render` component used through `toast.variant(name, props)`. Variant names and props are inferred from `__root` and registered through the generated route tree, so `toast.variant` is type-checked with no `declare module`.
+
+Any route may also set `toast`. Precedence, lowest to highest: built-in defaults, `__root`'s `toast`, the nearest matched route's `toast`, then the call's options. A variant merges over the base style before the call's options apply.
+
+## Rendering
+
+- Toasts render above every navigator and survive navigation. At most `maxVisible` show at once, and others wait.
+- The overlay is one React root per position in a native window above every navigator, modal and sheet. It is created when a toast first shows there. Without nitro-router's native module toasts are off, and a warning says to run `nitro-ui prepare`.
+- On Android, the native Snackbar is used only when the resolved config is `position: 'bottom'` with nothing beyond colour changes. Everything else uses the overlay.
+- VoiceOver and TalkBack announce toasts, every shown toast plays its haptic, and reduced motion removes the slide animation.
+- A foreground push can render as a toast, and tapping it routes like a notification tap. See [Notifications](/docs/features/notifications#tap-routing).
+
+<Callout type="info" title="Defaults are still changing">
+  The toast defaults (position, look and variants) are coming in this alpha in a new form. The options on this page work today.
+</Callout>

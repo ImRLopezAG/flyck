@@ -21,6 +21,8 @@ export type IconProps = Omit<SharedViewProps, "children"> & {
   size?: number;
   /** Defaults to the theme's primary colour, or the platform's label colour without a theme. */
   color?: ColorValue;
+  /** What VoiceOver and TalkBack read; without it the icon is decoration they skip. */
+  accessibilityLabel?: string;
 };
 
 /** The platform's name for an icon, or undefined when it has none. */
@@ -31,7 +33,7 @@ export function iconName(icon: string | PlatformIcon | undefined): string | unde
 
 /** A symbol image: an SF Symbol in a UIImageView on iOS, a drawable in an ImageView on Android. */
 export function Icon(props: IconProps): ReactNode {
-  const { icon, size, color, layout, ...view } = props;
+  const { icon, size, color, layout, accessibilityLabel, ...view } = props;
   const theme = useControlTint();
   const side = size ?? 24;
   return (
@@ -41,6 +43,7 @@ export function Icon(props: IconProps): ReactNode {
       name={iconName(icon) ?? ""}
       size={side}
       tintColor={color === undefined ? theme : processColor(color)}
+      accessibilityLabel={accessibilityLabel ?? ""}
     />
   );
 }

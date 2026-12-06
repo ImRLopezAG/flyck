@@ -1,0 +1,20 @@
+{
+  "title": "nitro-router",
+  "pages": [
+    "index",
+    "alpha-status",
+    "---Getting started---",
+    "...getting-started",
+    "---Routing---",
+    "...routing",
+    "---Features---",
+    "...features",
+    "---Examples---",
+    "...examples",
+    "---Configure and ship---",
+    "...guides",
+    "---Reference---",
+    "...reference",
+    "upstream-patches"
+  ]
+}

@@ -1,7 +1,7 @@
 import { createFileRoute, useRouter, useSheet } from "nitro-router";
 import { Button, HStack, VStack } from "nitro-router/ui";
-import { Text } from "../../../../components/Text";
 import { Screen } from "../../../../components/Screen";
+import { Text } from "nitro-ui-renderer";
 
 // A route presented as a sheet. Its detent can be read and set from inside.
 export const Route = createFileRoute("/_authed/_tabs/explore/sheet")({
