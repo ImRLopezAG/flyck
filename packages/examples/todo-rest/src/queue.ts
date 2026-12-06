@@ -24,14 +24,14 @@ export function sendChange(client: QueryClient, change: Change) {
     const folded = foldIntoCreate(unsent?.todo, change);
     if (unsent !== undefined && folded !== undefined) {
       // The folded create takes the unsent one's place in one storage write. A delete drops it,
-      // and every edit queued behind it, which would otherwise reach the server for a todo it never had.
+      // and every edit queued behind it, which would otherwise reach the server for a todo it never
+      // had, in one save.
       if (folded.todo === null) {
-        cancelOfflineMutation(client, unsent.mutation);
         const editOf = (mutation: AnyMutation) => {
           const queued = isChange(mutation) ? (mutation.state.variables as Change | undefined) : undefined;
           return queued !== undefined && queued.op !== "create" && queued.id === change.id;
         };
-        for (const mutation of waitingEdits(client, editOf)) cancelOfflineMutation(client, mutation);
+        cancelOfflineMutation(client, [unsent.mutation, ...waitingEdits(client, editOf)]);
         return;
       }
       const create: Change = { op: "create", todo: folded.todo };
@@ -70,4 +70,7 @@ export function waitingEdits(client: QueryClient, isEdit: (mutation: AnyMutation
     .filter((mutation) => (mutation.state.isPaused || mutation.state.status === "error") && isEdit(mutation));
 }
 
-export const isChange = (mutation: AnyMutation) => mutation.options.mutationKey?.[0] === CHANGE[0];
+export const isChange = (mutation: AnyMutation) => {
+  const key = mutation.options.mutationKey;
+  return key?.length === CHANGE.length && CHANGE.every((part, i) => key[i] === part);
+};

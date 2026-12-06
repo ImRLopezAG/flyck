@@ -45,14 +45,13 @@ async function enqueue(change: Change) {
     // the edits queued behind it. A create with other changes queued behind it is not replaced:
     // this change queues after them.
     if (folded.todo === null) {
-      cancelOfflineMutation(queryClient, unsent.mutation);
       const edits = waitingEdits(queryClient, (mutation) => {
         const [scope, id, name] = (mutation.options.mutationKey ?? []) as unknown[];
         const value = mutation.state.variables as { id?: unknown } | undefined;
         return scope === "nitro-router.outbox" && id === OUTBOX_ID && name !== "create" && value?.id === change.id;
       });
-      for (const mutation of edits) cancelOfflineMutation(queryClient, mutation);
-      return;
+      // One save, so an app kill keeps the create and its edits together or drops them together.
+      return cancelOfflineMutation(queryClient, [unsent.mutation, ...edits]);
     }
     if (replaceOfflineMutation(queryClient, unsent.mutation, folded.todo) !== undefined) return;
   }

@@ -111,10 +111,18 @@ it("an edit queued while the create was in flight keeps the create first when a 
 
 it("deleting a todo whose create never reached the server drops its queued edits too", async () => {
   const disk = new Map<string, string>();
+  let saves: string[][] | undefined;
   setMutationStorage({
     getItem: (k) => disk.get(k),
-    setItem: (k, v) => void disk.set(k, v),
-    removeItem: (k) => void disk.delete(k),
+    setItem: (k, v) => {
+      disk.set(k, v);
+      const entries = JSON.parse(v) as { state: { variables: Change } }[];
+      saves?.push(entries.map((entry) => entry.state.variables.op));
+    },
+    removeItem: (k) => {
+      disk.delete(k);
+      saves?.push([]);
+    },
   });
   const sent: Change[] = [];
   let dropCreate!: () => void;
@@ -138,9 +146,13 @@ it("deleting a todo whose create never reached the server drops its queued edits
   onlineManager.setOnline(false);
   dropCreate();
   await wait(2200);
-  // The create waits unsent with an edit behind it; deleting the todo drops both.
+  // The create waits unsent with an edit behind it; deleting the todo drops both, in one save.
+  saves = [];
   sendChange(client, { op: "remove", id: "t1" });
   await wait(10);
+  // An app kill after any save restores the create with its edit, or neither: never an orphan edit.
+  expect(saves.length).toBeGreaterThan(0);
+  for (const save of saves) expect([["create", "toggle"], []]).toContainEqual(save);
   const stored = JSON.parse(disk.get("nitro-router.offline-mutations") ?? "[]") as unknown[];
   expect(stored).toEqual([]);
   onlineManager.setOnline(true);
