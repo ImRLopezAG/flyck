@@ -1,0 +1,19 @@
+{
+  "version": 2,
+  "classes": {
+    "Clipboard": {
+      "android": {
+        "implementation": {
+          "className": "HybridClipboard"
+        },
+        "language": "kotlin"
+      },
+      "apple": {
+        "implementation": {
+          "className": "HybridClipboard"
+        },
+        "language": "swift"
+      }
+    }
+  }
+}

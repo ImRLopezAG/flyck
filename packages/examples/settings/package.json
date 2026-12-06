@@ -12,6 +12,7 @@
     "test:android": "nitro-ui test --platform android"
   },
   "dependencies": {
+    "@nitro-router/device-image-picker": "workspace:*",
     "@tanstack/db": "1.0.0-rc.1.7",
     "@tanstack/router-core": "1.171.39",
     "nitro-mmkv": "0.3.0",

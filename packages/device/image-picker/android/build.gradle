@@ -1,0 +1,7 @@
+// The runtime project applies this file, so its dependencies reach the module's Kotlin sources.
+dependencies {
+  // The photo picker's result contracts.
+  implementation "androidx.activity:activity-ktx:1.9.3"
+  // Reads the orientation a camera photo carries.
+  implementation "androidx.exifinterface:exifinterface:1.3.7"
+}

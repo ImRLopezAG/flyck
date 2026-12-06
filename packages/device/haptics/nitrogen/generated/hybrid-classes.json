@@ -1,0 +1,19 @@
+{
+  "version": 2,
+  "classes": {
+    "Haptics": {
+      "android": {
+        "implementation": {
+          "className": "HybridHaptics"
+        },
+        "language": "kotlin"
+      },
+      "apple": {
+        "implementation": {
+          "className": "HybridHaptics"
+        },
+        "language": "swift"
+      }
+    }
+  }
+}

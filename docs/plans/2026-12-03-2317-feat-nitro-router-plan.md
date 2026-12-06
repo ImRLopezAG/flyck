@@ -1143,6 +1143,8 @@ patches/                     nitro-ui-navigation patches
 | U85 | Native UI conformance: bars, navigation and modals | `patches/nitro-ui-navigation@0.3.0.patch`, `apps/router/src/native/screenOptions.tsx`, examples | U7, U10, U49, U84 |
 | U86 | Native UI conformance: controls, forms and theming | `apps/router/ios/ui/`, `apps/router/android/.../ui/`, `apps/router/src/ui/`, examples | U33, U42, U49, U70 |
 | U87 | Native tab variants | `patches/nitro-ui-navigation@0.3.0.patch`, tabs options in `augment.ts`, examples | U7, U84 |
+| U88 | Android build-time Material colour resources | `apps/router/src/cli/` (setup), `apps/router/src/plugin/theme.ts`, Android theme XML, examples | U86 |
+| U89 | Framework UI follow-ups from the example critics | `apps/router/ios/ui/`, `apps/router/android/.../ui/`, `apps/router/src/ui/`, `patches/nitro-ui-navigation@0.3.0.patch` (bar items, after U87) | U85, U86, U87, U88 |
 | U82 | Part-6 review residuals | `apps/router/src/ui/dialogs.ts`, `apps/router/ios/ui/HybridSharedControls.swift`, `apps/router/src/theme/`, Android BottomSheet, bar-item registry | U33, U42, U49 |
 | U16 | Example app: kitchen-sink | `packages/examples/kitchen-sink/` | U8–U15, U19, U21–U27, U30, U32–U34 |
 | U17 | Update the existing docs site | `apps/docs/` (existing, from `feat/build-router-docs`) | U16, U59, U60, U83 |
@@ -3079,6 +3081,61 @@ patches/                     nitro-ui-navigation patches
 **Test scenarios:** minimise on scroll; the search tab; a hidden tab; each label mode; a dot badge; tap-to-root and scroll-to-top on both platforms; the accessory in both placements.
 
 **Verification:** Unit and harness tests, and screenshots and recordings on both platforms, reviewed by a paired UI critic.
+
+### U88. Android build-time Material colour resources
+
+**Goal:** Every Material widget on Android, including date and time pickers and dialogs themed only by the Activity's XML theme, uses the app's colour, not stock purple.
+
+**Requirements:** R127–R131 (session-settled: user-directed, 2026-12-05 — chosen over shipping purple pickers in seeded-colour apps)
+
+**Dependencies:** U86
+
+**Approach:**
+1. At build time, generate Material 3 colour resources (`values/` and `values-night/`) from the theme's primary, with the same Material colour utilities U86 uses at runtime, so build-time and runtime colours match.
+2. `setup` points the app's Activity theme at a Material 3 theme that uses those resources, idempotently, and leaves dynamic colour on top when `android.dynamicColor` is set.
+3. Regenerate when `src/theme.ts` (or `themeEntry`) changes; `doctor` reports stale resources.
+
+**Test scenarios:** a green-seeded app shows green date and time pickers, alert dialogs and the bottom sheet in light and dark; dynamic colour still wins when enabled; rerunning setup writes nothing; changing the primary regenerates the resources.
+
+**Verification:** Unit tests for generation and setup idempotency, and light and dark screenshots on the Android emulator, reviewed by a paired UI critic.
+
+### U89. Framework UI follow-ups from the example critics
+
+**Goal:** The controls and bars the example apps needed workarounds for behave natively, so examples and apps don't work around the framework.
+
+**Requirements:** R100–R110, R127–R131 (session-settled: orchestrator default, user offered deferral on 2026-12-06 and did not object)
+
+**Dependencies:** U85, U86, U87, U88
+
+**Scope, from the U58, U61 and U87 critics and the wave E/F device passes:**
+- **Controls (`nitro-router/ui`):**
+  - Android `ContextMenu` around a pressable `ListItem` opens on long-press. Android rows get swipe actions, so delete works from a list on Android.
+  - `ListItem`: line limits, a bold title, a leading slot with icon colour, dimmed and struck-through titles, and hosting a field.
+  - `TextField`:
+    - `autoFocus`, a typed `ref`, and font size and weight;
+    - the caret stays above the keyboard in a scroll view;
+    - the borderless Android field drops its 56 dp height and padding;
+    - outlined fields don't clip at large font.
+  - `SwipeActions`: full swipe and the iOS 26 look.
+  - The toast default matches each platform: an iOS banner-style toast, and a Material snackbar with good dark contrast.
+  - `ProgressView` gets a colour prop.
+  - The theme gets a secondary-text role.
+  - Pull-to-refresh.
+  - Views take an accessibility label and state.
+  - The shared Android `Switch` shows its title and respects the card inset.
+- **Bars (after U87 merges):**
+  - the Android bar tint uses the seeded primary;
+  - the Android title and search icon follow font scale;
+  - the overflow popup is anchored and on-scheme, with destructive icons;
+  - the iOS `headerRightItems` glyphs take the tint;
+  - the toast clears the iOS 26 bottom search bar by itself;
+  - the full-screen route's status bar style follows its background.
+- **Data:** `useSyncStatus` counts mutations the server refuses while online.
+- **Examples:** remove the workarounds the examples added for these, such as the hard-coded toast offset, the manual previews and the titled switch rows.
+
+**Test scenarios:** each item on both platforms in light and dark, through the examples that hit it (notes-offline, todo-rest, chat, kitchen-sink), plus unit and harness tests where the behaviour is observable.
+
+**Verification:** Unit and harness tests, and light and dark screenshots on the iOS simulator and the Android emulator, reviewed by a paired UI critic.
 
 ### U82. Part-6 review residuals
 

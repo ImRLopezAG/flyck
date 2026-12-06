@@ -1,0 +1,19 @@
+{
+  "version": 2,
+  "classes": {
+    "Review": {
+      "android": {
+        "implementation": {
+          "className": "HybridReview"
+        },
+        "language": "kotlin"
+      },
+      "apple": {
+        "implementation": {
+          "className": "HybridReview"
+        },
+        "language": "swift"
+      }
+    }
+  }
+}

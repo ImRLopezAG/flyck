@@ -1,0 +1,13 @@
+{
+  "$schema": "https://nitro.margelo.com/nitro.schema.json",
+  "environment": "bare",
+  "cxxNamespace": ["imagepicker"],
+  "apple": {
+    "moduleName": "NitroRouterImagePicker"
+  },
+  "android": {
+    "namespace": ["imagepicker"],
+    "cxxLibName": "NitroRouterImagePicker"
+  },
+  "ignorePaths": ["**/node_modules", "**/.build", "**/.swiftpm"]
+}

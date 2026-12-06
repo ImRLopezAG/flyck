@@ -1,0 +1,13 @@
+{
+  "$schema": "https://nitro.margelo.com/nitro.schema.json",
+  "environment": "bare",
+  "cxxNamespace": ["review"],
+  "apple": {
+    "moduleName": "NitroRouterReview"
+  },
+  "android": {
+    "namespace": ["review"],
+    "cxxLibName": "NitroRouterReview"
+  },
+  "ignorePaths": ["**/node_modules", "**/.build", "**/.swiftpm"]
+}
