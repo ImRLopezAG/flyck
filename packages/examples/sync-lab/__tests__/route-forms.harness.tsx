@@ -177,12 +177,15 @@ async function openInTab(confirm: Confirm) {
   return app;
 }
 
+/** Taps the first tab once the bar shows; it can still be coming in after the first render. */
+const tapFirstTab = () => waitFor(() => tapTab(0), { timeout: 5000 });
+
 describe("route forms inside a tab", () => {
   it("tapping the selected tab with unsaved changes asks, and keeping editing keeps the screen", async () => {
     const confirm = fn(() => false);
     const app = await openInTab(confirm);
     await edit(app);
-    tapTab(0);
+    await tapFirstTab();
     await pause(1200);
     expect(confirm).toHaveBeenCalledTimes(1);
     expect(app.router.state.location.pathname).toBe("/lists/draft");
@@ -192,7 +195,7 @@ describe("route forms inside a tab", () => {
   it("tapping the selected tab without changes pops to the tab's root", async () => {
     const confirm = fn(() => false);
     const app = await openInTab(confirm);
-    tapTab(0);
+    await tapFirstTab();
     await waitFor(() => expect(app.router.state.location.pathname).toBe("/lists"), { timeout: 5000 });
     expect(confirm).not.toHaveBeenCalled();
   });

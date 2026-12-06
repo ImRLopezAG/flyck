@@ -35,7 +35,8 @@ describe("tapping the selected tab", () => {
   it("pops its stack to the root, keeping the other tabs", async () => {
     const app = await launch("/a/1");
     expect(at(app)).toBe("/a/1");
-    tapTab(0);
+    // The bar can still be coming in after the first render.
+    await waitFor(() => tapTab(0), { timeout: 5000 });
     await waitFor(() => expect(at(app)).toBe("/a"), { timeout: 5000 });
     await app.settle();
     app.expectInSync();

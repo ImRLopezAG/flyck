@@ -21,9 +21,6 @@ import com.margelo.nitro.renderer.ViewState
 private val material: Context
   get() = controlContext()
 
-/** The context whose configuration says which colour scheme `view` shows now. */
-private fun schemeContext(view: View): Context = if (view.isAttachedToWindow) view.rootView.context else AndroidHost.context
-
 /** Whether `view` shows the dark scheme now. */
 private fun nightOf(view: View): Int =
   schemeContext(view).resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK
@@ -40,6 +37,9 @@ internal fun currentMaterial(view: View): Context = controlContext(view)
  * resolved again.
  */
 internal fun onSchemeChange(view: View, restyle: () -> Unit) {
+  // The theme reports each scheme change too: an app that forces light or dark switches without
+  // every control being moved into a new window.
+  ControlTheme.onScheme(view, restyle)
   var night = nightOf(view)
   view.addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
     override fun onViewAttachedToWindow(attached: View) {

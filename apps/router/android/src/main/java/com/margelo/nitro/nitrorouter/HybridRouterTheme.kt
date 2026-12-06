@@ -25,6 +25,8 @@ class HybridRouterTheme : HybridRouterThemeSpec() {
     }
   }
 
+  private var appliedDark: Boolean? = null
+
   override fun applyControlTheme(primary: Double, dynamic: Boolean, dark: Boolean): DoubleArray {
     ControlTheme.seed = if (primary < 0) null else com.margelo.nitro.renderer.ViewState.colorToArgb(primary)
     // framework-bars — begin
@@ -43,6 +45,9 @@ class HybridRouterTheme : HybridRouterThemeSpec() {
         controller.isAppearanceLightNavigationBars = !dark
       }
     }
+    ControlTheme.dark = dark
+    if (appliedDark != null && appliedDark != dark) ControlTheme.schemeChanged()
+    appliedDark = dark
     val context = withControlPalette(schemeOverride(AndroidHost.context, dark))
     val roles = intArrayOf(
       com.google.android.material.R.attr.colorSurface,

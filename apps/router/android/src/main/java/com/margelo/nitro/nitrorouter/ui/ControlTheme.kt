@@ -15,6 +15,21 @@ import com.margelo.nitro.renderer.AndroidHost
 internal object ControlTheme {
   @Volatile var seed: Int? = null
   @Volatile var dynamic: Boolean = false
+
+  /** The scheme the theme shows, once it has applied one; it wins over a window's configuration. */
+  @Volatile var dark: Boolean? = null
+
+  /** Live controls' restyles, run when the theme applies a scheme; weak, so a gone control drops out. */
+  private val restyles = java.util.WeakHashMap<View, () -> Unit>()
+
+  fun onScheme(view: View, restyle: () -> Unit) { restyles[view] = restyle }
+
+  /** Restyles every live control, on the main thread, after the theme changed scheme or palette. */
+  fun schemeChanged() {
+    android.os.Handler(android.os.Looper.getMainLooper()).post {
+      for ((_, restyle) in restyles.entries.toList()) restyle()
+    }
+  }
 }
 
 /**
@@ -99,9 +114,11 @@ internal fun withControlPalette(base: Context): Context {
 }
 
 /** The context whose configuration says which colour scheme `view` shows now. */
-private fun schemeContext(view: View?): Context = when {
+internal fun schemeContext(view: View?): Context = when {
   view != null && view.isAttachedToWindow -> view.rootView.context
-  else -> AndroidHost.context
+  // The Activity follows the app's chosen scheme; the Application keeps the system's, so a control
+  // built before it attaches would take the wrong palette when the app forces light or dark.
+  else -> runCatching { AndroidHost.activity }.getOrNull() ?: AndroidHost.context
 }
 
 /**
@@ -110,7 +127,19 @@ private fun schemeContext(view: View?): Context = when {
  * the theme it was built with, so restyles after a light/dark switch pass the view to resolve the
  * scheme it shows now.
  */
-internal fun controlContext(view: View? = null): Context = withControlPalette(schemeContext(view))
+internal fun controlContext(view: View? = null): Context = withControlPalette(shownScheme(schemeContext(view)))
+
+private val schemeContexts = java.util.WeakHashMap<Context, Pair<Boolean, Context>>()
+
+/**
+ * `base` in the scheme the theme shows. An app that forces light or dark can leave a window's
+ * configuration, and the wallpaper palette read from it, on the system's scheme.
+ */
+private fun shownScheme(base: Context): Context {
+  val dark = ControlTheme.dark ?: return base
+  schemeContexts[base]?.let { (cachedDark, context) -> if (cachedDark == dark) return context }
+  return schemeOverride(base, dark).also { schemeContexts[base] = dark to it }
+}
 
 /** The Activity with the app's palette, for dialogs, sheets and pickers. */
 internal fun dialogContext(): Context = withControlPalette(AndroidHost.activity)
