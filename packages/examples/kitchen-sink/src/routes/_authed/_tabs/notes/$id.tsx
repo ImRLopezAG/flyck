@@ -3,7 +3,7 @@ import { createFileRoute, notFound, useNavigate } from "nitro-router";
 import { Button, LoadingIndicator, VStack } from "nitro-router/ui";
 import { Text, View } from "nitro-ui-renderer";
 import { Screen } from "../../../../components/Screen";
-import { noteQuery } from "../../../../queryClient";
+import { knownNote, noteQuery } from "../../../../queryClient";
 
 // A loader-backed detail screen. Press-in on a link preloads it; a slow load pushes the screen
 // with its pending component, then swaps in the data.
@@ -14,20 +14,36 @@ export const Route = createFileRoute("/_authed/_tabs/notes/$id")({
     return { title: note.title };
   },
   pendingMs: 300,
-  pendingComponent: () => (
-    <View layout={{ flex: 1, alignItems: "center", justifyContent: "center" }}>
-      <LoadingIndicator />
-    </View>
-  ),
+  // The list already holds the note's title, so the screen shows it while the rest loads.
+  pendingComponent: function NotePending() {
+    const { id } = Route.useParams();
+    const title = knownNote(id)?.title;
+    if (title === undefined) {
+      return (
+        <View layout={{ flex: 1, alignItems: "center", justifyContent: "center" }}>
+          <LoadingIndicator />
+        </View>
+      );
+    }
+    return (
+      <Screen>
+        <Text fontSize={22}>{title}</Text>
+        <LoadingIndicator />
+      </Screen>
+    );
+  },
   notFoundComponent: () => (
     <Screen>
       <Text fontSize={20}>Note not found</Text>
       <Text>It may have been deleted.</Text>
     </Screen>
   ),
-  // The header title comes from the loader's data.
+  // The header title comes from the loader's data, or from the list before the loader is done.
   // A note reads full height: the tab bar and the player above it hide while it shows.
-  screen: ({ loaderData }) => ({ title: loaderData?.title ?? "Note", tabBarHidden: true }),
+  screen: ({ loaderData, params }) => ({
+    title: loaderData?.title ?? knownNote(params.id)?.title ?? "Note",
+    tabBarHidden: true,
+  }),
   component: function NoteDetail() {
     const { id } = Route.useParams();
     const { data: note } = useSuspenseQuery(noteQuery(id));
