@@ -1,6 +1,20 @@
 import type { AnyFlyck } from "../router/createRouter";
 import type { OptionDeclaration, RuntimeExtension } from "./define";
 
+/**
+ * Options that keep a screen from loading unprotected. The core owns this list itself, so a
+ * missing prelude, stale build metadata or an entry that skips registration can never let one
+ * through unchecked: using one before its owner registers always fails.
+ */
+const protectingOptions: Readonly<Record<string, string>> = {
+  biometric: "@flyck/auth",
+  permissions: "@flyck/permissions",
+};
+
+function missingOwner(key: string, owner: string) {
+  return new Error(`flyck: option ${key} needs ${owner}. Run flyck add ${owner.replace(/^@flyck\//, "")}.`);
+}
+
 export function createExtensionRegistry() {
   const registered = new Map<string, RuntimeExtension>();
   const owners = {
@@ -18,6 +32,10 @@ export function createExtensionRegistry() {
   function declare(declaration: OptionDeclaration) {
     for (const [map, keys] of claims(declaration)) {
       for (const key of keys) {
+        const reserved = protectingOptions[key];
+        if (map !== owners.register && reserved !== undefined && reserved !== declaration.name) {
+          throw new Error(`flyck: option ${key} is claimed by both ${reserved} and ${declaration.name}.`);
+        }
         const previous = map.get(key);
         if (previous !== undefined && previous !== declaration.name) {
           throw new Error(`flyck: option ${key} is claimed by both ${previous} and ${declaration.name}.`);
@@ -39,10 +57,12 @@ export function createExtensionRegistry() {
     extensions: () => [...registered.values()],
     assertOptions(options: unknown, kind: "route" | "root") {
       if (options === undefined || options === null) return;
+      const values = options as Record<string, unknown>;
+      for (const [key, owner] of Object.entries(protectingOptions)) {
+        if (values[key] !== undefined && !registered.has(owner)) throw missingOwner(key, owner);
+      }
       for (const [key, owner] of owners[kind]) {
-        if ((options as Record<string, unknown>)[key] !== undefined && !registered.has(owner)) {
-          throw new Error(`flyck: option ${key} needs ${owner}. Run flyck add ${owner.replace(/^@flyck\//, "")}.`);
-        }
+        if (values[key] !== undefined && !registered.has(owner)) throw missingOwner(key, owner);
       }
     },
     connect(router: AnyFlyck, context: { slot?: string; main?: boolean }) {

@@ -35,6 +35,9 @@ test("the generated tree imports the options prelude before any route", async ()
   expect(source).toContain(
     'name: "@flyck/ui",\n  routeOptions: ["toast"],\n  rootOptions: ["toast"],\n  registerKeys: ["toastRoot"],',
   );
+  expect(source).toContain(
+    'name: "@flyck/permissions",\n  routeOptions: ["permissions", "permissionComponent"],\n  rootOptions: ["permissions", "permissionComponent"],',
+  );
 });
 
 test("with no feature package there is no prelude, and the tree is unchanged", async () => {

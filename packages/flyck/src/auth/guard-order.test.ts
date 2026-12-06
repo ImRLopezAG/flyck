@@ -1,4 +1,5 @@
 import "../../test/register";
+import "../permissions/register";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
 const native = vi.hoisted(() => ({
