@@ -18,7 +18,12 @@ type FocusableField = { focus(): boolean };
 // empty is not kept.
 export const Route = createFileRoute("/notes/$id")({
   // The editor reads on the plain background, as in Notes; the list sits on the grouped grey instead.
-  screen: ({ theme }) => ({ title: "", contentBackgroundColor: theme?.colors.background }),
+  screen: ({ theme }) => ({
+    title: "",
+    contentBackgroundColor: theme?.colors.background,
+    // iOS: a clear bar, so the note scrolls under the back and menu buttons as in Notes. Android: the page surface.
+    headerBackgroundColor: Platform.OS === "ios" ? "transparent" : theme?.colors.background,
+  }),
   keyboard: { avoid: "inset", dismissOnScroll: "interactive" },
   component: function Editor() {
     const { id: param } = Route.useParams();
@@ -91,7 +96,8 @@ export const Route = createFileRoute("/notes/$id")({
                 minHeight: "100%",
                 paddingTop: (ios ? 0 : insets.top) + 12,
                 paddingBottom: insets.bottom + 24,
-                paddingHorizontal: 20 + insets.left,
+                // The Material text field adds its own 16dp inside, so Android needs less here.
+                paddingHorizontal: (ios ? 20 : 4) + insets.left,
                 gap: 2,
               }}
             >

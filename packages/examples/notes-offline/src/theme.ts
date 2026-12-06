@@ -12,8 +12,11 @@ const colors = {
   notification: { ios: "systemRed", android: "error" },
 };
 
+// systemYellow reads well on dark but is too pale as text on white, so light mode takes a darker gold.
+const light = { ...colors, primary: { ios: "#B38600", android: "primary" } };
+
 export default defineTheme({
-  light: colors,
+  light,
   dark: colors,
   android: { dynamicColor: true },
   tokens: { spacing: { sm: 8, md: 12, lg: 20 }, radius: { card: 12 } },

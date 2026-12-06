@@ -13,7 +13,12 @@ const startOfDay = (time: number) => {
  * Formats with the device's locale, so a 24-hour or day-first reader sees their own convention.
  * `locale` is for tests; the app passes none. A runtime without Intl falls back to the US style.
  */
-function format(time: number, locale: string | undefined, options: Intl.DateTimeFormatOptions, fallback: string): string {
+function format(
+  time: number,
+  locale: string | undefined,
+  options: Intl.DateTimeFormatOptions,
+  fallback: string,
+): string {
   try {
     const text = new Date(time).toLocaleString(locale, options);
     // ICU puts a narrow no-break space before AM/PM; a plain space reads the same and compares simply.
@@ -28,7 +33,12 @@ export function clock(time: number, locale?: string): string {
   const date = new Date(time);
   const hours = date.getHours();
   const minutes = String(date.getMinutes()).padStart(2, "0");
-  return format(time, locale, { hour: "numeric", minute: "2-digit" }, `${hours % 12 === 0 ? 12 : hours % 12}:${minutes} ${hours < 12 ? "AM" : "PM"}`);
+  return format(
+    time,
+    locale,
+    { hour: "numeric", minute: "2-digit" },
+    `${hours % 12 === 0 ? 12 : hours % 12}:${minutes} ${hours < 12 ? "AM" : "PM"}`,
+  );
 }
 
 /** The date in a note's row, as Notes shows it: the time today, then "Yesterday", a weekday, a short date. */
@@ -38,14 +48,37 @@ export function rowDate(time: number, now: number = Date.now(), locale?: string)
   if (days === 1) return "Yesterday";
   const date = new Date(time);
   if (days < 7)
-    return format(time, locale, { weekday: "long" }, ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"][date.getDay()]!);
-  return format(time, locale, { dateStyle: "short" }, `${date.getMonth() + 1}/${date.getDate()}/${String(date.getFullYear()).slice(-2)}`);
+    return format(
+      time,
+      locale,
+      { weekday: "long" },
+      ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"][date.getDay()]!,
+    );
+  return format(
+    time,
+    locale,
+    { dateStyle: "short" },
+    `${date.getMonth() + 1}/${date.getDate()}/${String(date.getFullYear()).slice(-2)}`,
+  );
 }
 
 /** "December 6, 2026 at 9:41 AM" */
 export function longDate(time: number, locale?: string): string {
   const date = new Date(time);
-  const months = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+  const months = [
+    "January",
+    "February",
+    "March",
+    "April",
+    "May",
+    "June",
+    "July",
+    "August",
+    "September",
+    "October",
+    "November",
+    "December",
+  ];
   return format(
     time,
     locale,
@@ -72,7 +105,11 @@ export const noteTitle = (note: Pick<Note, "title" | "body">): string => {
   return first === "" ? "New Note" : first;
 };
 
-const firstLine = (text: string) => text.split("\n").find((line) => line.trim() !== "")?.trim() ?? "";
+const firstLine = (text: string) =>
+  text
+    .split("\n")
+    .find((line) => line.trim() !== "")
+    ?.trim() ?? "";
 
 /** The first line of the body that is not the title, collapsed to one line. */
 export function preview(note: Pick<Note, "title" | "body">): string {
@@ -102,7 +139,10 @@ export const isBlank = (note: Pick<Note, "title" | "body">) => note.title.trim()
 
 /** A random id that is unique across installs. */
 export function newId(): string {
-  const random = () => Math.floor(Math.random() * 0x100000000).toString(16).padStart(8, "0");
+  const random = () =>
+    Math.floor(Math.random() * 0x100000000)
+      .toString(16)
+      .padStart(8, "0");
   return `${Date.now().toString(36)}-${random()}${random()}`;
 }
 
@@ -142,13 +182,16 @@ export function syncLine(input: SyncSummaryInput): SyncLine {
   if (input.failed > 0 && !input.pushing && !input.pulling)
     return {
       kind: "failed",
-      text: input.pending > 0 ? `Couldn't sync ${changes(input.pending)}. Tap to retry.` : "Couldn't sync. Tap to retry.",
+      text:
+        input.pending > 0 ? `Couldn't sync ${changes(input.pending)}. Tap to retry.` : "Couldn't sync. Tap to retry.",
     };
   if (input.pushing || input.pulling) return { kind: "syncing", text: "Syncing…" };
   if (input.pending > 0)
     return {
       kind: "waiting",
-      text: input.online ? `${changes(input.pending)} waiting to sync` : `${changes(input.pending)} waiting for a connection`,
+      text: input.online
+        ? `${changes(input.pending)} waiting to sync`
+        : `${changes(input.pending)} waiting for a connection`,
     };
   return { kind: "hidden" };
 }

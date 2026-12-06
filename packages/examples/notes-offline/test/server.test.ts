@@ -19,7 +19,8 @@ const note = (id: string, updatedAt: number, title = id): WireNote => ({
 });
 const push = (notes: unknown[]) =>
   fetch(`${server.url}/sync/push`, { method: "POST", body: JSON.stringify({ notes }) });
-const pull = async (since = 0) => (await (await fetch(`${server.url}/sync/pull?since=${since}`)).json()) as PullResponse;
+const pull = async (since = 0) =>
+  (await (await fetch(`${server.url}/sync/pull?since=${since}`)).json()) as PullResponse;
 
 describe("mock sync server", () => {
   it("serves a pushed note to a later pull, and only what changed since the cursor", async () => {

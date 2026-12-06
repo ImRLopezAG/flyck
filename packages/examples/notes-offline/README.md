@@ -19,21 +19,23 @@ The app needs no server for anything except the optional sync step.
 
 ## What it shows
 
-| Feature                                                                                              | Where                                                        |
-| ---------------------------------------------------------------------------------------------------- | ------------------------------------------------------------ |
+| Feature                                                                                               | Where                                                        |
+| ----------------------------------------------------------------------------------------------------- | ------------------------------------------------------------ |
 | Local-only database: create, edit, delete and search with no network and no `sync` option on `__root` | `src/database.ts`, `src/notes.ts`, `src/routes/`             |
-| Startup migrations bundled from `drizzle/` and applied under the splash                              | `nitro-router/plugin/db` in `app.json`, `drizzle/`           |
-| A Drizzle table behind a TanStack DB collection, refreshed after local writes and pulls              | `src/schema.ts`, `src/notes.ts`                              |
-| An MMKV collection for the sync switch, server address and pull cursor                               | `src/settings.ts`                                            |
-| Header search bound to `?q=`, large title, compose button, swipe to delete, context menu, Undo toast | `src/routes/index.tsx`, `src/NoteRow.*.tsx`                  |
-| Android floating action button                                                                       | `src/ComposeButton.android.tsx`                              |
-| An autosaving editor with the keyboard up on a new note                                              | `src/routes/notes/$id.tsx`                                   |
-| Optional sync: debounced push, pull on reconnect, on foreground and every minute, `useSyncStatus`    | `src/sync.ts`, `src/transport.ts`, `src/routes/settings.tsx` |
-| Background pull: a `defineTask` and a silent push handler that call `syncDatabase`                   | `src/tasks/sync.ts`, `src/silentPush.ts`                     |
+| Startup migrations bundled from `drizzle/` and applied under the splash                               | `nitro-router/plugin/db` in `app.json`, `drizzle/`           |
+| A Drizzle table behind a TanStack DB collection, refreshed after local writes and pulls               | `src/schema.ts`, `src/notes.ts`                              |
+| An MMKV collection for the sync switch, server address and pull cursor                                | `src/settings.ts`                                            |
+| Header search bound to `?q=`, large title, compose button, swipe to delete, context menu, Undo toast  | `src/routes/index.tsx`, `src/NoteRow.*.tsx`                  |
+| Android floating action button                                                                        | `src/ComposeButton.android.tsx`                              |
+| An autosaving editor with the keyboard up on a new note                                               | `src/routes/notes/$id.tsx`                                   |
+| Optional sync: debounced push, pull on reconnect, on foreground and every minute, `useSyncStatus`     | `src/sync.ts`, `src/transport.ts`, `src/routes/settings.tsx` |
+| Background pull: a `defineTask` and a silent push handler that call `syncDatabase`                    | `src/tasks/sync.ts`, `src/silentPush.ts`                     |
 
 ## Local-first
 
 With sync off, nothing in the app calls the network: no sync controller exists, and `push()` and `pull()` are never scheduled. Deleting a note marks it deleted (so Undo and sync can use the row) and the list hides it. A new note exists only once it has text, and a note emptied again is deleted.
+
+On iOS, swipe a row or press and hold for Delete. On Android the row menu does not open from a long press yet (a framework gap), so Delete is in the editor's ⋮ menu. Both show an Undo toast. Row previews wrap to several lines until `ListItem` gets line limits.
 
 ## Optional sync, against a mock server
 

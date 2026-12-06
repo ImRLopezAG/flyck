@@ -19,13 +19,14 @@ function removeWithUndo(id: string) {
 // The notes list. `notes://?q=milk` opens with the search filled in. The header search filters
 // title and body as you type. Everything here reads the local database, so it works offline.
 export const Route = createFileRoute("/")({
-  validateSearch: (search: Record<string, unknown>) => ({
-    q: typeof search.q === "string" && search.q !== "" ? search.q : undefined,
-  }),
+  validateSearch: (search: Record<string, unknown>): { q?: string } =>
+    typeof search.q === "string" && search.q !== "" ? { q: search.q } : {},
   screen: ({ theme }) => ({
     title: "Notes",
-    // The grouped grey fills the whole screen, under and past the list.
-    contentBackgroundColor: theme?.colors.card,
+    // The grouped grey fills the whole screen on iOS. Android's Form paints `surface`, which is `background` there.
+    contentBackgroundColor: Platform.OS === "ios" ? theme?.colors.card : theme?.colors.background,
+    // Material 3: the bar at rest is the same surface as the page.
+    ...(Platform.OS === "ios" ? {} : { headerBackgroundColor: theme?.colors.background }),
     headerLargeTitle: true,
     headerSearch: { param: "q", placeholder: "Search", hideWhenScrolling: false },
     headerRightItems: [
@@ -50,7 +51,11 @@ export const Route = createFileRoute("/")({
             text="Notes you write stay on this device."
           />
         ) : shown.length === 0 ? (
-          <EmptyState icon={{ ios: "magnifyingglass", android: "ic_search" }} title="No Results" text={`for "${q ?? ""}"`} />
+          <EmptyState
+            icon={{ ios: "magnifyingglass", android: "ic_search" }}
+            title="No Results"
+            text={`for "${q ?? ""}"`}
+          />
         ) : (
           <Page>
             <Section>

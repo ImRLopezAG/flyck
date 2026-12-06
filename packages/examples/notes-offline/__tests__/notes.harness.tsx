@@ -19,8 +19,12 @@ const stamp = Date.now();
 let counter = 0;
 const nextPath = (label: string) => `harness-notes-${label}-${stamp}-${counter++}.db`;
 
-async function open(path: string) {
+async function open(path: string, transport: TransportConfig = config()) {
   const client = await turso({ path });
+  // The app does the same at startup: push() and pull() talk to the mock server. This happens before
+  // the collection exists, so a pull() refreshes it as it does in the app.
+  client.push = () => pushChanges(client, transport);
+  client.pull = () => pullChanges(client, transport);
   await runMigrations(client, [{ name: "notes", hash: "notes", sql: MIGRATION }]);
   const db = drizzle(client);
   const collection = createCollection(tursoCollectionOptions({ db, table: notes, getKey: (note: Note) => note.id }));
@@ -82,20 +86,19 @@ describe("notes with the optional mock sync", () => {
     const one = await open(nextPath("one"));
     const two = await open(nextPath("two"));
     try {
-      await one.collection.insert(row(`offline-${stamp}`, { title: "Written offline", updatedAt: Date.now() })).when("settled");
+      await one.collection
+        .insert(row(`offline-${stamp}`, { title: "Written offline", updatedAt: Date.now() }))
+        .when("settled");
       // No server at this address: the push fails and the note stays marked as a local change.
       await expect(pushChanges(one.client, config("http://localhost:1"))).rejects.toThrow();
       expect((await one.db.select().from(notes).where(eq(notes.dirty, 1))).length).toBe(1);
 
       // The network returns.
-      await pushChanges(one.client, config());
+      await one.client.push();
       expect((await one.db.select().from(notes).where(eq(notes.dirty, 1))).length).toBe(0);
 
-      const pullTwo = config();
-      expect(await pullChanges(two.client, pullTwo)).toBe(true);
-      await waitFor(() => expect(two.collection.toArray.some((note) => note.title === "Written offline")).toBe(true), {
-        timeout: 5000,
-      });
+      expect(await two.client.pull()).toBe(true);
+      expect(two.collection.toArray.some((note) => note.title === "Written offline")).toBe(true);
     } finally {
       one.client.close();
       two.client.close();
@@ -105,17 +108,16 @@ describe("notes with the optional mock sync", () => {
   it("brings in an edit made on another install, and the newer edit wins", async () => {
     const id = `shared-${stamp}`;
     const one = await open(nextPath("win-one"));
-    const settings = config();
     try {
       await one.collection.insert(row(id, { title: "Mine", updatedAt: Date.now() })).when("settled");
-      await pushChanges(one.client, settings);
-      await pullChanges(one.client, settings);
+      await one.client.push();
+      await one.client.pull();
       const edited = await fetch(`${SERVER}/dev/edit`, {
         method: "POST",
         body: JSON.stringify({ id, title: "Edited elsewhere" }),
       });
       expect(edited.status).toBe(200);
-      expect(await pullChanges(one.client, settings)).toBe(true);
+      expect(await one.client.pull()).toBe(true);
       expect(one.collection.toArray.find((note) => note.id === id)?.title).toBe("Edited elsewhere");
     } finally {
       one.client.close();

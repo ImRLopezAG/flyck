@@ -20,12 +20,29 @@ export function Page({ children }: { children: ReactNode }) {
 }
 
 /** A centred message, not scrolling, for a list with nothing to show: a symbol, a title and one quiet line. */
-export function EmptyState({ icon, title, text }: { icon: { ios: string; android: string }; title: string; text: string }) {
+export function EmptyState({
+  icon,
+  title,
+  text,
+}: {
+  icon: { ios: string; android: string };
+  title: string;
+  text: string;
+}) {
   const scaled = useScaledFontSize();
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
   return (
-    <View layout={{ flex: 1, alignItems: "center", justifyContent: "center", gap: 8, paddingHorizontal: 32, paddingBottom: insets.bottom + 80 }}>
+    <View
+      layout={{
+        flex: 1,
+        alignItems: "center",
+        justifyContent: "center",
+        gap: 8,
+        paddingHorizontal: 32,
+        paddingBottom: insets.bottom + 80,
+      }}
+    >
       <Icon icon={icon} size={56} color={colors.text} style={{ opacity: 0.35 }} />
       <Text fontSize={scaled(22)} fontWeight="bold" textAlign="center">
         {title}
@@ -49,8 +66,13 @@ export function SyncFooter({ line, onRetry }: { line: SyncLine; onRetry: () => v
   if (line.kind === "hidden") return <View layout={inset} />;
   if (line.kind === "failed")
     return (
-      <View layout={inset}>
-        <Icon icon={{ ios: "exclamationmark.triangle", android: "ic_cloud_off" }} size={16} color={colors.notification} />
+      // The text button brings its own inset on Android, so the glyph needs no gap there.
+      <View layout={{ ...inset, gap: Platform.OS === "ios" ? 8 : 0 }}>
+        <Icon
+          icon={{ ios: "exclamationmark.triangle", android: "ic_cloud_off" }}
+          size={16}
+          color={colors.notification}
+        />
         <Button
           title={line.text}
           role="destructive"

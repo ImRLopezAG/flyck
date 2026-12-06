@@ -9,7 +9,7 @@ const REQUEST_TIMEOUT_MS = 15_000;
 export interface TransportConfig {
   serverUrl(): Promise<string> | string;
   cursor(): Promise<number> | number;
-  saveCursor(cursor: number): Promise<unknown> | unknown;
+  saveCursor(cursor: number): unknown;
 }
 
 export const settingsConfig: TransportConfig = {
@@ -50,7 +50,8 @@ export async function pushChanges(client: TursoDatabase, config: TransportConfig
   const body: PushRequest = { notes: dirty };
   await request(config, "/sync/push", { method: "POST", body: JSON.stringify(body) });
   // A note edited while the push was in flight has a newer `updated_at` and stays dirty.
-  for (const note of dirty) await client.run("UPDATE notes SET dirty = 0 WHERE id = ? AND updated_at = ?", note.id, note.updatedAt);
+  for (const note of dirty)
+    await client.run("UPDATE notes SET dirty = 0 WHERE id = ? AND updated_at = ?", note.id, note.updatedAt);
 }
 
 /** Applies what changed on the server since the last pull. Returns whether any local note changed. */

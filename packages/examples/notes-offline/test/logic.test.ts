@@ -59,8 +59,12 @@ describe("rows", () => {
     expect(preview(note({ title: "T", body: "\nfirst   line\nsecond" }))).toBe("first line");
     expect(preview(note({ body: "Milk\neggs" }))).toBe("eggs");
     expect(preview(note({ title: "T" }))).toBe("");
-    expect(rowSubtitle(note({ title: "T", body: "hello", updatedAt: at(2026, 12, 6) }), NOW, "en-US")).toBe("9:41 AM  hello");
-    expect(rowSubtitle(note({ title: "T", updatedAt: at(2026, 12, 6) }), NOW, "en-US")).toBe("9:41 AM  No additional text");
+    expect(rowSubtitle(note({ title: "T", body: "hello", updatedAt: at(2026, 12, 6) }), NOW, "en-US")).toBe(
+      "9:41 AM  hello",
+    );
+    expect(rowSubtitle(note({ title: "T", updatedAt: at(2026, 12, 6) }), NOW, "en-US")).toBe(
+      "9:41 AM  No additional text",
+    );
   });
   it("hides deleted notes, filters by title and body, and sorts newest edit first", () => {
     const all = [
