@@ -289,6 +289,7 @@ Run the U22 recheck at the start of every wave. Waves run in order. Within a wav
 | Wave | Units | Why grouped |
 |---|---|---|
 | 1 | U1, U22 | Rename alone (KTD2), plus the upstream watch list, a doc with no code |
+| 1b | U23 | Move to Nitro UI 0.4.0 before the contribution points are built, so every later wave targets the version Flyck ships on (user-directed, 2026-12-06) |
 | 2 | U2, U3, U4, U5 | Core contribution points: runtime, build, primitives, native |
 | 3 | U6, U20 | CLI discovery and `flyck add`, needed by every extraction. Capability gating, placed before every unit that would otherwise depend on a Nitro UI patch (U7 onward) |
 | 4 | U7 | `@flyck/style` and `@flyck/ui`, which every later package imports |
@@ -304,7 +305,7 @@ Run the U22 recheck at the start of every wave. Waves run in order. Within a wav
 ### Assumptions
 
 - Wave F of the alpha plan (U83 configurable paths, U17 docs) merges before U1 starts. U1 renames whatever U83 and U17 produced.
-- Nitro UI has no release newer than 0.3.0 when this work starts. Features that need unreleased upstream work stay gated (KTD22).
+- Nitro UI has no release newer than 0.3.0 when this work starts. Features that need unreleased upstream work stay gated (KTD22). (Superseded 2026-12-06: Nitro UI 0.4.0 is on npm, with #927 and #989 merged. U23 moves to it right after U1, by the user's decision.)
 - The example apps `settings`, `chat` and `kitchen-sink` exist on the alpha branch by then, and each extraction unit updates their imports alongside sync-lab's.
 
 ---
@@ -335,6 +336,7 @@ Run the U22 recheck at the start of every wave. Waves run in order. Within a wav
 | U20 | Capability gating for Nitro UI features | `packages/flyck/src/capabilities/**` | U2, U3 |
 | U21 | Upstream contributions, one PR per patch area | `docs/upstream-prs/**`, drafts only | U20, user go-ahead per PR |
 | U22 | Upstream watch list | `docs/upstream-watch.md` | none |
+| U23 | Move to Nitro UI 0.4.0 | root and example `package.json`, `bun.lock`, `patches/**`, native projects | U1 |
 
 ### U1. Rename nitro-router to flyck
 
@@ -1001,6 +1003,27 @@ While features are still in-tree, their CLI modules register through a temporary
 **Verification:** `docs/upstream-watch.md` exists with PR, what it does, overlapping unit or area, and action for each PR above, and each wave's start records a recheck date.
 
 ---
+
+### U23. Move to Nitro UI 0.4.0
+
+**Goal:** Flyck builds and runs on stock Nitro UI 0.4.0 from npm before the contribution points are built, so every later wave targets the version Flyck ships on (R21–R23, KTD20–KTD22). User-directed, 2026-12-06, after the U22 recheck found 0.4.0 on npm.
+
+**Dependencies:** U1
+
+**Files:** every `nitro-ui-*` dependency in the root and example `package.json` files, `bun.lock`, `patches/**`, the examples' native projects where 0.4.0 changes the template, `docs/upstream-watch.md`.
+
+**Approach:**
+1. Bump every Nitro UI package to 0.4.0 in one step, and read its changelog and the diff from v0.3.0 for breaking changes.
+2. Delete the `nitro-ui-bundler`, `-cli` and `-harness` patches that #927 replaces, after checking 0.4.0 covers each change they carry. Anything not covered becomes a smaller patch and a U21 candidate.
+3. Rebase the `nitro-ui-runtime` patch onto #989's loading change, and re-create every other patch (navigation, renderer, dev, nitro-core) against 0.4.0 through `bun patch`, never by hand. Drop any hunk 0.4.0 already contains.
+4. Update the Patch Disposition table and the watch list with what was deleted, shrunk or kept.
+
+**Test scenarios:**
+- The full gate is green.
+- sync-lab builds and runs its harness on iOS and Android with counts at least matching the 0.3.0 base. Kitchen-sink's push, back, tabs and dark-mode cold start behave as before on Android.
+- `flyck setup` and the bundler plugins load from `app.json` the 0.4.0 way.
+
+**Verification:** the full gate; native builds and harness runs on both platforms; every patch either deleted with the upstream change named, or re-created against 0.4.0.
 
 ## Verification Contract
 
