@@ -2916,7 +2916,7 @@ index 2a0023b4dd77ffa14bec59ab2cd2d76bc5f9a027..edd25558939092e0e61e9325a256f08e
    }
  }
 diff --git a/android/src/main/java/com/margelo/nitro/navigation/HybridNavigationStack.kt b/android/src/main/java/com/margelo/nitro/navigation/HybridNavigationStack.kt
-index 55b13fcb840b4628175df882ef69dc7fa9d548c5..a3ae5449c2e28bd38ea3e748cc85b5cbb98625f1 100644
+index 55b13fcb840b4628175df882ef69dc7fa9d548c5..90a933dcb00f9eb434e0dc56babcc8a492d3bf86 100644
 --- a/android/src/main/java/com/margelo/nitro/navigation/HybridNavigationStack.kt
 +++ b/android/src/main/java/com/margelo/nitro/navigation/HybridNavigationStack.kt
 @@ -15,6 +15,8 @@ import androidx.transition.ChangeBounds
@@ -3100,7 +3100,7 @@ index 55b13fcb840b4628175df882ef69dc7fa9d548c5..a3ae5449c2e28bd38ea3e748cc85b5cb
      for (fragment in manager.fragments) {
        if (fragment.id == content.id && fragment !in expected) transaction.remove(fragment)
      }
-@@ -483,30 +568,222 @@ private constructor(
+@@ -483,30 +568,239 @@ private constructor(
      updateModals(manager, animated)
    }
  
@@ -3236,12 +3236,16 @@ index 55b13fcb840b4628175df882ef69dc7fa9d548c5..a3ae5449c2e28bd38ea3e748cc85b5cb
 +    val scale = minOf(1f, kotlin.math.sqrt(PICTURE_MAX_PIXELS.toFloat() / (view.width.toLong() * view.height)))
 +    val width = maxOf(1, (view.width * scale).toInt())
 +    val height = maxOf(1, (view.height * scale).toInt())
-+    val reader = android.media.ImageReader.newInstance(
-+      width, height, android.graphics.PixelFormat.RGBA_8888, 1,
-+      android.hardware.HardwareBuffer.USAGE_GPU_SAMPLED_IMAGE or android.hardware.HardwareBuffer.USAGE_GPU_COLOR_OUTPUT,
-+    )
-+    val renderer = pictureRenderer()
++    // Everything that can throw sits in the guarded block, so a device that cannot draw this way
++    // costs the pop its picture, never the navigation itself.
++    var reader: android.media.ImageReader? = null
++    var renderer: android.graphics.HardwareRenderer? = null
 +    return try {
++      val opened = android.media.ImageReader.newInstance(
++        width, height, android.graphics.PixelFormat.RGBA_8888, 1,
++        android.hardware.HardwareBuffer.USAGE_GPU_SAMPLED_IMAGE or android.hardware.HardwareBuffer.USAGE_GPU_COLOR_OUTPUT,
++      ).also { reader = it }
++      val drawing = pictureRenderer(view.context).also { renderer = it }
 +      val node = android.graphics.RenderNode("popped-screen")
 +      node.setPosition(0, 0, width, height)
 +      val canvas = node.beginRecording(width, height)
@@ -3251,19 +3255,25 @@ index 55b13fcb840b4628175df882ef69dc7fa9d548c5..a3ae5449c2e28bd38ea3e748cc85b5cb
 +      } finally {
 +        node.endRecording()
 +      }
-+      renderer.setSurface(reader.surface)
-+      renderer.setContentRoot(node)
-+      renderer.createRenderRequest().setWaitForPresent(true).syncAndDraw()
-+      reader.acquireNextImage()?.use { image ->
++      drawing.setSurface(opened.surface)
++      drawing.setContentRoot(node)
++      drawing.createRenderRequest().setWaitForPresent(true).syncAndDraw()
++      opened.acquireNextImage()?.use { image ->
 +        image.hardwareBuffer?.use { buffer ->
 +          android.graphics.Bitmap.wrapHardwareBuffer(buffer, android.graphics.ColorSpace.get(android.graphics.ColorSpace.Named.SRGB))
 +        }
 +      }
 +    } catch (error: Throwable) {
++      android.util.Log.w("NitroNavigation", "popped-screen picture: hardware capture failed", error)
 +      null
 +    } finally {
-+      renderer.setSurface(null)
-+      reader.close()
++      // The renderer is kept for the next pop, but not the screen it drew: its content root would
++      // hold the popped screen's display list, and with it the screen's bitmaps, until then.
++      runCatching {
++        renderer?.setContentRoot(null)
++        renderer?.setSurface(null)
++      }
++      reader?.close()
 +    }
 +  }
 +
@@ -3274,9 +3284,16 @@ index 55b13fcb840b4628175df882ef69dc7fa9d548c5..a3ae5449c2e28bd38ea3e748cc85b5cb
 +   * background of its own.
 +   */
 +  @androidx.annotation.RequiresApi(android.os.Build.VERSION_CODES.Q)
-+  private fun pictureRenderer(): android.graphics.HardwareRenderer =
-+    (sharedPictureRenderer as? android.graphics.HardwareRenderer)
-+      ?: android.graphics.HardwareRenderer().apply { isOpaque = false }.also { sharedPictureRenderer = it }
++  private fun pictureRenderer(context: android.content.Context): android.graphics.HardwareRenderer {
++    (sharedPictureRenderer as? android.graphics.HardwareRenderer)?.let { return it }
++    val renderer = android.graphics.HardwareRenderer().apply { isOpaque = false }
++    sharedPictureRenderer = renderer
++    if (!releasesPictureRenderer) {
++      releasesPictureRenderer = true
++      context.applicationContext.registerComponentCallbacks(PictureRendererRelease)
++    }
++    return renderer
++  }
 +
 +  /** Lets go of a finished outgoing picture's bitmap now instead of when the view is collected. */
 +  private fun releasePicture(ghost: View) {
@@ -3333,7 +3350,7 @@ index 55b13fcb840b4628175df882ef69dc7fa9d548c5..a3ae5449c2e28bd38ea3e748cc85b5cb
      val index = presentedModals.indexOf(sheet)
      val position = screens.indexOf(sheet.screen)
      while (presentedModals.size > index) presentedModals.removeAt(presentedModals.lastIndex)
-@@ -559,6 +836,13 @@ private constructor(
+@@ -559,6 +853,32 @@ private constructor(
    }
  
    companion object : HybridNavigationStackSpec.Companion {
@@ -3344,6 +3361,25 @@ index 55b13fcb840b4628175df882ef69dc7fa9d548c5..a3ae5449c2e28bd38ea3e748cc85b5cb
 +
 +    /** The HardwareRenderer outgoing pictures share, typed loosely for Android before 10. */
 +    private var sharedPictureRenderer: Any? = null
++    private var releasesPictureRenderer = false
++
++    /**
++     * Destroys the shared renderer, and the GPU memory behind it, when the system asks the app to
++     * trim memory, including when its UI goes to the background; the next pop makes a new one.
++     */
++    private object PictureRendererRelease : android.content.ComponentCallbacks2 {
++      override fun onTrimMemory(level: Int) {
++        if (level < android.content.ComponentCallbacks2.TRIM_MEMORY_UI_HIDDEN) return
++        if (android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.Q) return
++        val renderer = sharedPictureRenderer as? android.graphics.HardwareRenderer ?: return
++        sharedPictureRenderer = null
++        renderer.destroy()
++        android.util.Log.d("NitroNavigation", "popped-screen picture: renderer released on trim level $level")
++      }
++      override fun onConfigurationChanged(config: android.content.res.Configuration) {}
++      @Deprecated("Covered by onTrimMemory")
++      override fun onLowMemory() = onTrimMemory(android.content.ComponentCallbacks2.TRIM_MEMORY_COMPLETE)
++    }
      override fun constructor(): HybridNavigationStack {
        val content = FragmentContainerView(AndroidHost.context)
        content.id = View.generateViewId()
