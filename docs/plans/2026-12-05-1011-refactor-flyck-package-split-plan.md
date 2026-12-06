@@ -22,7 +22,7 @@ execution: code
   - Stop if a unit can only work by forking a Nitro UI package, or by applying a patch to a user's app through the CLI (R21).
   - U19 never runs without the user's explicit go-ahead in the conversation.
   - U21 never opens a PR on a `margelo` repository without the user's explicit go-ahead in the conversation.
-- **Who finishes:** the alpha plan's executing thread runs U1–U18 with its usual wave, worktree and review discipline. The user approves U19, rewriting commit history and the first push and publish, and each U21 upstream PR.
+- **Who finishes:** the alpha plan's executing thread runs U1–U18, U20 and U22 with its usual wave, worktree and review discipline. The user approves U19, rewriting commit history and the first push and publish, and each U21 upstream PR.
 
 ---
 
