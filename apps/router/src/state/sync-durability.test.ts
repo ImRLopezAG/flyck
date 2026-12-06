@@ -6,6 +6,7 @@ import { reportNetwork, resetNetwork } from "./network";
 import {
   cancelOfflineMutation,
   connectOfflineMutations,
+  replaceOfflineMutation,
   resetSyncStatus,
   setMutationStorage,
   useSyncStatus,
@@ -204,6 +205,74 @@ it("starts no attempt after a cancel made during retry backoff", async () => {
   expect(sends).toBe(1);
   expect(settled).toBeInstanceOf(Error);
   expect(data.has(key)).toBe(false);
+  stop();
+});
+
+it("keeps only the replacement when a queued write is replaced before delivery", async () => {
+  const data = memoryStorage();
+  const sent: unknown[] = [];
+  const { client, stop, b } = await blockedQueue(sent);
+  replaceOfflineMutation(client, b, "B2");
+  await tick();
+  const saved = JSON.parse(data.get(key)!) as { state: { variables: unknown } }[];
+  expect(saved.map((entry) => entry.state.variables)).toEqual(["A", "B2"]);
+  stop();
+  client.clear();
+  await relaunch(sent);
+  expect(sent).toEqual(["A", "B2"]);
+});
+
+it("stores the old or the new write at every step of a replacement, never neither", async () => {
+  const data = new Map<string, string>();
+  const snapshots: string[] = [];
+  setMutationStorage({
+    getItem: (k) => data.get(k),
+    setItem: (k, v) => {
+      snapshots.push(v);
+      data.set(k, v);
+    },
+    removeItem: (k) => {
+      snapshots.push("[]");
+      data.delete(k);
+    },
+  });
+  const sent: unknown[] = [];
+  const { client, stop, b } = await blockedQueue(sent);
+  snapshots.length = 0;
+  // Every write the replacement makes is a moment the process could die at.
+  replaceOfflineMutation(client, b, "B2");
+  await tick();
+  expect(snapshots.length).toBeGreaterThan(0);
+  for (const text of snapshots) {
+    const values = (JSON.parse(text) as { state: { variables: unknown } }[]).map((entry) => entry.state.variables);
+    expect(values.filter((value) => value === "B" || value === "B2")).toHaveLength(1);
+  }
+  // A crash after the first write: relaunching from it sends exactly one of the two.
+  data.set(key, snapshots[0]!);
+  stop();
+  client.clear();
+  await relaunch(sent);
+  expect(sent.filter((value) => value === "B" || value === "B2")).toHaveLength(1);
+});
+
+it("sends a replacement through the write's own function when the key has no defaults", async () => {
+  memoryStorage();
+  network(false);
+  const client = new QueryClient();
+  const sent: unknown[] = [];
+  const stop = connectOfflineMutations(client);
+  const old = client.getMutationCache().build(client, {
+    mutationKey: ["outbox", "create"],
+    scope: { id: "nitro-router/offline" },
+    mutationFn: async (value: unknown) => void sent.push(value),
+  });
+  void old.execute("B").catch(() => {});
+  await tick();
+  replaceOfflineMutation(client, old, "B2");
+  network(true);
+  await tick();
+  await tick();
+  expect(sent).toEqual(["B2"]);
   stop();
 });
 

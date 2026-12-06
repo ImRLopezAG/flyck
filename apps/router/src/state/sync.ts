@@ -126,14 +126,19 @@ const retry = (failures: number, error: unknown) =>
 const cancelled = new WeakSet<object>();
 
 type MutationFn = (variables: unknown, context: unknown) => Promise<unknown>;
-const fenced = new WeakSet<MutationFn>();
+// Each guarded function, mapped to the app's own.
+const fenced = new WeakMap<MutationFn, MutationFn>();
 function fence(mutation: object, fn: MutationFn | undefined): MutationFn | undefined {
   if (fn === undefined || fenced.has(fn)) return fn;
   const guarded: MutationFn = (variables, context) =>
     cancelled.has(mutation) ? Promise.reject(new CancelledWriteError()) : fn(variables, context);
-  fenced.add(guarded);
+  fenced.set(guarded, fn);
   return guarded;
 }
+const unfenced = (fn: MutationFn | undefined) => (fn === undefined ? fn : (fenced.get(fn) ?? fn));
+
+const newOfflineMutationId = () =>
+  `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}-${Math.random().toString(36).slice(2)}`;
 
 let storage: MutationStorage | undefined;
 
@@ -276,7 +281,7 @@ function connect(client: OfflineQueryClient, store: MutationStorage): () => void
       if (!isOfflineMutation(mutation) || mutation.options.mutationKey === undefined) continue;
       let id = mutation.options.meta?.offlineMutationId;
       if (typeof id !== "string") {
-        id = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}-${Math.random().toString(36).slice(2)}`;
+        id = newOfflineMutationId();
         mutation.options.meta = { ...mutation.options.meta, offlineMutationId: id };
       }
       if (mutation.state.status === "success") {
@@ -344,9 +349,46 @@ function connect(client: OfflineQueryClient, store: MutationStorage): () => void
       if (typeof id === "string") outstanding.delete(id);
       if (isOfflineMutation(event.mutation)) source.update({ lastSyncedAt: Date.now() });
     }
+    if (holding) return;
     persist();
     refresh();
   });
+
+  // While a replacement swaps the old write for the new one, events do not save a half-done queue.
+  let holding = false;
+  const replace = (old: MutationLike, variables: unknown): MutationLike => {
+    let next: MutationLike;
+    let sent: Promise<unknown> | undefined;
+    holding = true;
+    try {
+      cancelled.add(old);
+      (cache as MutationCacheLike & { remove(mutation: unknown): void }).remove(old);
+      const { offlineMutationId: _, ...meta } = old.options.meta ?? {};
+      const id = newOfflineMutationId();
+      next = cache.build(client, {
+        ...old.options,
+        scope: { id: OFFLINE_SCOPE },
+        meta: { ...meta, offlineMutationId: id },
+        mutationFn: unfenced(old.options.mutationFn),
+      });
+      if (old.options.mutationKey !== undefined) {
+        outstanding.set(id, {
+          mutationKey: old.options.mutationKey,
+          scope: { id: OFFLINE_SCOPE },
+          meta: next.options.meta,
+          state: { ...next.state, status: "pending", isPaused: true, variables, submittedAt: Date.now() },
+        });
+      }
+      sent = next.execute?.(variables);
+    } finally {
+      holding = false;
+    }
+    // One write holds the new entry and not the old, so a crash keeps exactly one of them.
+    persist();
+    refresh();
+    sent?.catch(() => {});
+    return next;
+  };
 
   const replay = () => void client.resumePausedMutations().catch(() => {});
   restore();
@@ -357,7 +399,9 @@ function connect(client: OfflineQueryClient, store: MutationStorage): () => void
     if (state.isConnected) replay();
   });
 
+  replacements.set(client, replace);
   return () => {
+    replacements.delete(client);
     stopCache();
     stopNetwork();
     source.dispose();
@@ -379,6 +423,25 @@ export function cancelOfflineMutation(client: unknown, mutation: unknown): void 
   if (typeof target?.getMutationCache !== "function") return;
   cancelled.add(mutation as object);
   (target.getMutationCache() as MutationCacheLike & { remove(mutation: unknown): void }).remove(mutation);
+}
+
+const replacements = new WeakMap<object, (old: MutationLike, variables: unknown) => MutationLike>();
+
+/**
+ * Swaps a queued write that has not reached the server, waiting or failed, for the same write with
+ * new `variables`, and returns the new mutation. Storage holds the old entry or the new one at
+ * every moment, never neither, so an app kill midway loses nothing; no attempt of the old write
+ * starts afterwards, as with `cancelOfflineMutation`. The new write gets a new `offlineMutationId`
+ * and joins the back of the queue. Use it to fold an edit into a create the server never stored.
+ * Needs `connectOfflineMutations` on the client; does nothing and returns undefined otherwise.
+ */
+export function replaceOfflineMutation<TMutation>(
+  client: unknown,
+  mutation: TMutation,
+  variables: unknown,
+): TMutation | undefined {
+  const replace = replacements.get(client as object);
+  return replace === undefined ? undefined : (replace(mutation as MutationLike, variables) as TMutation);
 }
 
 const connected = new WeakMap<object, { count: number; stop: () => void }>();

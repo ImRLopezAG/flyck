@@ -15,6 +15,7 @@ export {
   cancelOfflineMutation,
   connectOfflineMutations,
   OFFLINE_SCOPE,
+  replaceOfflineMutation,
   setMutationStorage,
   useSyncStatus,
 } from "./sync";

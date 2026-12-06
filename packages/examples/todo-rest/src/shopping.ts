@@ -1,7 +1,7 @@
 import { createCollection, localStorageCollectionOptions } from "@tanstack/db";
 import { MMKV } from "nitro-mmkv";
 import { createOutbox } from "nitro-router/db";
-import { cancelOfflineMutation } from "nitro-router/state";
+import { cancelOfflineMutation, replaceOfflineMutation } from "nitro-router/state";
 import { createTodo, removeTodo, setDone } from "./api";
 import { createListStore, type ListSnapshot, type ListSource } from "./listStore";
 import { foldIntoCreate, type Change, type Todo } from "./logic";
@@ -40,8 +40,9 @@ async function enqueue(change: Change) {
   });
   const folded = foldIntoCreate(unsent?.todo, change);
   if (unsent !== undefined && folded !== undefined) {
-    cancelOfflineMutation(queryClient, unsent.mutation);
-    if (folded.todo !== null) await outbox.enqueue("create", folded.todo);
+    // The folded create takes the unsent one's place in one storage write; a delete drops it.
+    if (folded.todo === null) cancelOfflineMutation(queryClient, unsent.mutation);
+    else replaceOfflineMutation(queryClient, unsent.mutation, folded.todo);
     return;
   }
   if (change.op === "toggle") await outbox.enqueue("toggle", { id: change.id, done: change.done });
