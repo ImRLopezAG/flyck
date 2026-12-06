@@ -250,6 +250,7 @@ private constructor(private val hosted: HostedContent, private val group: Materi
     group.isSingleSelection = true
     group.isSelectionRequired = true
     group.addOnButtonCheckedListener { _, id, checked ->
+      weighSegments()
       if (checked && !applying) onChange?.callSync(group.indexOfChild(group.findViewById(id)).toDouble())
     }
     hosted.host(group)
@@ -262,6 +263,14 @@ private constructor(private val hosted: HostedContent, private val group: Materi
   }
 
   private var rebuild = false
+
+  /** The checked label is medium and the others regular, so the choice reads strongest. */
+  private fun weighSegments() {
+    for (child in 0 until group.childCount) {
+      val segment = group.getChildAt(child) as MaterialButton
+      segment.typeface = android.graphics.Typeface.create(if (segment.isChecked) "sans-serif-medium" else "sans-serif", android.graphics.Typeface.NORMAL)
+    }
+  }
 
   private var needsUpdate = true
   override var segments: Array<String> = emptyArray()
@@ -312,6 +321,7 @@ private constructor(private val hosted: HostedContent, private val group: Materi
       segment.backgroundTintList = ColorStateList(arrayOf(checked, intArrayOf()), intArrayOf(container, Color.TRANSPARENT))
       segment.setTextColor(ColorStateList(arrayOf(checked, intArrayOf()), intArrayOf(onContainer, onSurface)))
     }
+    weighSegments()
     applying = false
   }
 

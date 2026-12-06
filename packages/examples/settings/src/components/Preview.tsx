@@ -23,7 +23,7 @@ export function TailwindPreview({ title, accent }: { title: string; accent: stri
     <View className="p-4 rounded-xl bg-theme-card border border-theme-border">
       <Text className="text-lg font-semibold text-theme-text">{title}</Text>
       <Text className="text-theme-primary">{accent}</Text>
-      <Button title={accent} ios={{ variant: "prominent" }} className="mt-2 rounded-xl bg-theme-primary" />
+      <Button title={accent} ios={{ variant: "prominent" }} className="mt-2" />
     </View>
   );
 }
@@ -34,7 +34,7 @@ export function StyleXPreview({ title, accent }: { title: string; accent: string
     <View {...stylex.props(s.card)}>
       <Text {...stylex.props(s.title)}>{title}</Text>
       <Text {...stylex.props(s.accent)}>{accent}</Text>
-      <Button title={accent} ios={{ variant: "prominent" }} className="mt-2 rounded-xl bg-theme-primary" />
+      <Button title={accent} ios={{ variant: "prominent" }} className="mt-2" />
     </View>
   );
 }
