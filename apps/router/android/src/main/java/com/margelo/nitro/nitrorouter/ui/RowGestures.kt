@@ -39,7 +39,7 @@ import kotlin.math.roundToInt
 private fun View.dp(value: Float) = (value * resources.displayMetrics.density).roundToInt()
 
 /**
- * Shows a control's entries in a Material 3 menu: the palette's surfaceContainer with 4dp corners,
+ * Shows a control's entries in a Material 3 menu: the palette's surfaceContainerHigh with 4dp corners,
  * 48dp items, and destructive items whose title and icon take the error colour. With `x` and `y`
  * the menu opens at that point in `anchor`, as a long press does; otherwise below `anchor`.
  */
@@ -54,7 +54,8 @@ internal fun showActionMenu(
 ) {
   if (actions.isEmpty()) return
   val context = currentMaterial(anchor)
-  val surface = themeColor(context, com.google.android.material.R.attr.colorSurfaceContainer)
+  // One step above the surfaceContainer that list cards use, so the menu reads as lifted over them.
+  val surface = themeColor(context, com.google.android.material.R.attr.colorSurfaceContainerHigh)
   val onSurface = themeColor(context, com.google.android.material.R.attr.colorOnSurface)
   val onSurfaceVariant = themeColor(context, com.google.android.material.R.attr.colorOnSurfaceVariant)
   val error = themeColor(context, androidx.appcompat.R.attr.colorError)
