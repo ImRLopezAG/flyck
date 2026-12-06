@@ -162,21 +162,39 @@ export const Route = createFileRoute("/conformance")({
           </ScrollViewContent>
         </ScrollView>
         {/* Docked under the list, so the keyboard inset lifts it above the keyboard. */}
-        <HStack spacing={8} layout={{ padding: 8, paddingBottom: 8 + insets.bottom, alignItems: "flex-end" }}>
+        <HStack
+          spacing={8}
+          layout={{ paddingHorizontal: 16, paddingTop: 8, paddingBottom: 8 + insets.bottom, alignItems: "flex-end" }}
+          style={{ background: colors.background, borderColor: colors.border }}
+        >
           <View
-            layout={{ flex: 1, paddingHorizontal: 12, minHeight: 40, justifyContent: "center" }}
-            style={{ cornerRadius: 20 }}
+            layout={{
+              flex: 1,
+              paddingHorizontal: Platform.OS === "ios" ? 12 : 16,
+              minHeight: 36,
+              justifyContent: "center",
+            }}
+            style={{ background: colors.card, cornerRadius: Platform.OS === "ios" ? 18 : 24 }}
           >
-            <TextField value={message} onChangeText={setMessage} placeholder="Message" multiline={{ maxLines: 4 }} />
+            <TextField
+              value={message}
+              onChangeText={setMessage}
+              placeholder="Message"
+              multiline={{ maxLines: 4 }}
+              borderless
+            />
           </View>
-          <IconButton
-            title="Send"
-            icon="arrow.up"
-            disabled={message.trim() === ""}
-            ios={{ variant: "prominent", size: "small" }}
-            android={{ icon: "ic_menu_send", variant: "filled" }}
-            onPress={() => setMessage("")}
-          />
+          {/* The send button shows once there is something to send, as in Messages. */}
+          {message.trim() === "" ? null : (
+            <IconButton
+              title="Send"
+              icon="arrow.up"
+              ios={{ variant: "prominent", size: "small" }}
+              android={{ icon: "ic_nitro_router_send", variant: "filled" }}
+              layout={{ width: 36, height: 36, minWidth: 36, minHeight: 36 }}
+              onPress={() => setMessage("")}
+            />
+          )}
         </HStack>
       </View>
     );

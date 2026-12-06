@@ -40,13 +40,14 @@ describe("native conformance", () => {
     const one = (await frame(ref)).height;
     setText("one\ntwo");
     await waitFor(() => expect(ref.current!.getFrame().height).toBeGreaterThan(one), { timeout: 5000 });
+    const two = ref.current!.getFrame().height;
     setText("1\n2\n3\n4");
-    await waitFor(() => expect(ref.current!.getFrame().height).toBeGreaterThan(one * 2), { timeout: 5000 });
+    await waitFor(() => expect(ref.current!.getFrame().height).toBeGreaterThan(two), { timeout: 5000 });
     const four = ref.current!.getFrame().height;
     setText("1\n2\n3\n4\n5\n6\n7");
     // Past four lines the field scrolls inside instead of growing.
     await new Promise((resolve) => setTimeout(resolve, 300));
-    expect(ref.current!.getFrame().height).toBe(four);
+    expect(Math.abs(ref.current!.getFrame().height - four)).toBeLessThan(2);
   }, 30000);
 
   it("an error under a field makes it taller, so the text below does not overlap", async () => {

@@ -25,13 +25,6 @@ private fun withMaterial3(base: Context): Context =
   ContextThemeWrapper(base, com.google.android.material.R.style.Theme_Material3_DayNight)
 
 /**
- * Whether the controls show the app's palette: a seed is computed on every Android version, and
- * the wallpaper's palette needs Android 12 or later.
- */
-internal val paletteApplied: Boolean
-  get() = ControlTheme.seed != null || (ControlTheme.dynamic && DynamicColors.isDynamicColorAvailable())
-
-/**
  * A colour role of the Material scheme seeded from the theme's primary, in the scheme `context`
  * shows, or null without a seed or for a role it does not compute. Material's own seeded context
  * replaces the app's resources and breaks inflating its text fields, so the roles the controls
@@ -52,6 +45,7 @@ private fun seededRole(context: Context, attribute: Int): Int? {
     com.google.android.material.R.attr.colorOnErrorContainer -> colors.onErrorContainer()
     com.google.android.material.R.attr.colorSurface -> colors.surface()
     com.google.android.material.R.attr.colorSurfaceContainer -> colors.surfaceContainer()
+    com.google.android.material.R.attr.colorSurfaceContainerLow -> colors.surfaceContainerLow()
     com.google.android.material.R.attr.colorSurfaceContainerHigh -> colors.surfaceContainerHigh()
     com.google.android.material.R.attr.colorOnSurface -> colors.onSurface()
     com.google.android.material.R.attr.colorOnSurfaceVariant -> colors.onSurfaceVariant()
@@ -66,10 +60,20 @@ private fun seededRole(context: Context, attribute: Int): Int? {
   return role.getArgb(scheme)
 }
 
-/** `base` with the app's palette: the dynamic one, one seeded from the theme's primary, or as it is. */
+/**
+ * A seeded role, or null when Material's colour utilities fail. They are a restricted API of the
+ * Material version this was built against (1.14.0), so a change in a later release falls back to
+ * the theme's own colour instead of crashing.
+ */
+private fun seededRoleOrNull(context: Context, attribute: Int): Int? =
+  runCatching { seededRole(context, attribute) }.getOrNull()
+
+/**
+ * `base` under Material 3, with the wallpaper's palette when the theme asks for dynamic colour. A
+ * palette seeded from the theme's primary is applied role by role through `themeColor`.
+ */
 internal fun withControlPalette(base: Context): Context {
   val material = withMaterial3(base)
-  val seed = ControlTheme.seed
   return when {
     ControlTheme.dynamic -> DynamicColors.wrapContextIfAvailable(material)
     else -> material
@@ -95,7 +99,7 @@ internal fun dialogContext(): Context = withControlPalette(AndroidHost.activity)
 
 /** A colour role of `context`'s theme, such as `colorPrimary`, or `fallback` when it has none. */
 internal fun themeColor(context: Context, attribute: Int, fallback: Int = android.graphics.Color.BLACK): Int {
-  seededRole(context, attribute)?.let { return it }
+  seededRoleOrNull(context, attribute)?.let { return it }
   val typed = TypedValue()
   if (!context.theme.resolveAttribute(attribute, typed, true)) return fallback
   return if (typed.resourceId != 0) context.getColor(typed.resourceId) else typed.data
@@ -107,4 +111,11 @@ internal fun schemeOverride(base: Context, dark: Boolean): Context {
   configuration.uiMode = (configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK.inv()) or
     (if (dark) Configuration.UI_MODE_NIGHT_YES else Configuration.UI_MODE_NIGHT_NO)
   return ContextThemeWrapper(base.createConfigurationContext(configuration), com.google.android.material.R.style.Theme_Material3_DayNight_NoActionBar)
+}
+
+/** Gives a bottom sheet dialog's surface the palette's sheet colour, once it is showing. */
+internal fun tintSheet(sheet: com.google.android.material.bottomsheet.BottomSheetDialog) {
+  val surface = themeColor(sheet.context, com.google.android.material.R.attr.colorSurfaceContainerLow)
+  sheet.findViewById<View>(com.google.android.material.R.id.design_bottom_sheet)?.backgroundTintList =
+    android.content.res.ColorStateList.valueOf(surface)
 }

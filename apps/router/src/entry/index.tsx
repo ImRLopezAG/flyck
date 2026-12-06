@@ -26,7 +26,7 @@ import { registerTheme } from "../theme/useTheme";
 import { connectThemeStyles } from "../theme/styles";
 // styling — end
 // native-ui — begin
-import { connectDefaultTextColor } from "../theme/textColor";
+import { connectDefaultFontSize, connectDefaultTextColor } from "../theme/textColor";
 // native-ui — end
 import { setWindowOpener } from "../window/openWindow";
 import { Root } from "./Root";
@@ -80,6 +80,7 @@ if (theme !== undefined) connectThemeStyles();
 // native-ui — begin
 // Before the first screen, so a bare Text starts in the theme's text colour, or the platform's.
 connectDefaultTextColor();
+connectDefaultFontSize();
 // native-ui — end
 // i18n — begin
 // Before the router, so the OS per-app language's catalog starts loading; the splash waits for it.

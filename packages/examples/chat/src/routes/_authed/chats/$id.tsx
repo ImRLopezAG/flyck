@@ -108,16 +108,19 @@ export const Route = createFileRoute("/_authed/chats/$id")({
             </form.Field>
           </View>
           <form.Subscribe selector={(state) => state.values.text.trim() !== ""}>
-            {(canSend) => (
-              <IconButton
-                title="Send"
-                icon="arrow.up"
-                disabled={!canSend}
-                ios={{ variant: "prominent", size: "small" }}
-                android={{ icon: "ic_menu_send", variant: "filled" }}
-                onPress={() => void form.handleSubmit()}
-              />
-            )}
+            {(canSend) =>
+              // The send button shows once there is something to send, as in Messages.
+              !canSend ? null : (
+                <IconButton
+                  title="Send"
+                  icon="arrow.up"
+                  layout={{ width: 36, height: 36, minWidth: 36, minHeight: 36 }}
+                  ios={{ variant: "prominent", size: "small" }}
+                  android={{ icon: "ic_nitro_router_send", variant: "filled" }}
+                  onPress={() => void form.handleSubmit()}
+                />
+              )
+            }
           </form.Subscribe>
         </HStack>
       </View>

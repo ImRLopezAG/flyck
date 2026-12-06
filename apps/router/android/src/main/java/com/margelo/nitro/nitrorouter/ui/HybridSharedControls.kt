@@ -109,6 +109,9 @@ private constructor(private val hosted: HostedContent, private val control: Mate
       themeTint(next)?.let { tint ->
         val checked = intArrayOf(android.R.attr.state_checked)
         control.trackTintList = ColorStateList(arrayOf(checked, intArrayOf()), intArrayOf(tint, control.trackTintList?.defaultColor ?: 0))
+        // The checked thumb is the palette's on-primary, as Material's own switch draws it.
+        val onPrimary = themeColor(currentMaterial(control), com.google.android.material.R.attr.colorOnPrimary)
+        control.thumbTintList = ColorStateList(arrayOf(checked, intArrayOf()), intArrayOf(onPrimary, control.thumbTintList?.defaultColor ?: 0))
       }
     }
   override var onChange: Callback<(value: Boolean) -> Unit>? = null
@@ -296,6 +299,10 @@ private constructor(private val hosted: HostedContent, private val button: Mater
   /** Material's date picker, then its time picker for `datetime`; the clock follows the 24-hour setting. */
   private fun pick() {
     val activity = AndroidHost.activity
+    // The pickers are dialog fragments themed by the Activity, so the wallpaper's palette goes on
+    // the Activity's theme. A palette seeded from the app's primary would need Material's seeded
+    // context, which breaks its text fields, so seeded pickers keep the Activity's own colours.
+    if (ControlTheme.dynamic) runCatching { com.google.android.material.color.DynamicColors.applyToActivityIfAvailable(activity) }
     val manager = activity.supportFragmentManager
     if (manager.isStateSaved) return
     val calendar = Calendar.getInstance().apply { timeInMillis = value.toLong() }
@@ -456,14 +463,9 @@ private constructor(
       override fun beforeTextChanged(text: CharSequence?, start: Int, count: Int, after: Int) = Unit
       override fun onTextChanged(text: CharSequence?, start: Int, before: Int, count: Int) = Unit
       override fun afterTextChanged(text: Editable?) {
-        // The text reflows on the next layout, so the line count is read after it.
-        if (multiline) field.post {
-          if (field.lineCount != lines) {
-            lines = field.lineCount
-            hosted.invalidate()
-            field.requestLayout()
-          }
-        }
+        // Measuring wraps the new text, so a multiline field is measured again on every change,
+        // whether it was typed or set from JavaScript.
+        if (multiline) hosted.invalidate()
       }
     })
     watch(field, { onChangeText?.callSync(it) }, { onSubmit?.callSync(it) }) { applying }
@@ -523,7 +525,6 @@ private constructor(
       field = next
       if (this.field.text?.toString() != next) { applying = true; this.field.setText(next); this.field.setSelection(next.length); applying = false }
     }
-  private var lines = 1
   override var placeholder: String = ""
     set(next) { field = next; needsUpdate = true }
   override var secure: Boolean = false
@@ -535,10 +536,7 @@ private constructor(
   override var tintColor: Double = -1.0
     set(next) {
       field = next
-      // With the app's palette applied, the field's focused colours already come from it.
-      if (!paletteApplied) {
-        themeTint(next)?.let { layout.boxStrokeColor = it; layout.hintTextColor = ColorStateList.valueOf(it) }
-      }
+      themeTint(next)?.let { layout.boxStrokeColor = it; layout.hintTextColor = ColorStateList.valueOf(it) }
     }
   override var autoComplete: String = ""
     set(next) { field = next; needsUpdate = true }
@@ -622,8 +620,16 @@ private constructor(
       clearButton -> TextInputLayout.END_ICON_CLEAR_TEXT
       else -> TextInputLayout.END_ICON_NONE
     }
-    // The label floats above the text; without one the placeholder takes the label's place.
-    if (label.isNotEmpty()) {
+    // A borderless field has no box, so no outline and no floating label: the placeholder is a
+    // plain hint, as in a chat composer.
+    layout.boxStrokeWidth = if (borderless) 0 else (layout.resources.displayMetrics.density).toInt().coerceAtLeast(1)
+    layout.boxStrokeWidthFocused = if (borderless) 0 else (2 * layout.resources.displayMetrics.density).toInt()
+    layout.isHintEnabled = !borderless
+    if (borderless) {
+      layout.hint = null
+      field.hint = placeholder.ifEmpty { null }
+      field.background = null
+    } else if (label.isNotEmpty()) {
       layout.hint = label
       layout.placeholderText = placeholder.ifEmpty { null }
     } else {
@@ -789,13 +795,18 @@ private constructor(override val nativeState: ViewState) :
     frame.addView(view)
     // Material's drag handle above the content, as the iOS sheet shows its grabber.
     val column = android.widget.LinearLayout(sheet.context).apply { orientation = android.widget.LinearLayout.VERTICAL }
-    column.addView(com.google.android.material.bottomsheet.BottomSheetDragHandleView(sheet.context))
+    // The handle keeps its touch target but no more height than that above the content.
+    column.addView(
+      com.google.android.material.bottomsheet.BottomSheetDragHandleView(sheet.context).apply { minimumHeight = sheet.context.dp(32f) },
+      android.widget.LinearLayout.LayoutParams(android.view.ViewGroup.LayoutParams.MATCH_PARENT, sheet.context.dp(32f)),
+    )
     column.addView(frame)
     sheet.setContentView(column)
     sheet.behavior.skipCollapsed = detents.isNotEmpty() && detents.all { it == "large" }
     sheet.setOnDismissListener { if (dialog === sheet) close(sheet, reporting = true) }
     dialog = sheet
     sheet.show()
+    tintSheet(sheet)
   }
 
   /** Puts the view back where the renderer placed it, and reports a dismissal the user made. */
@@ -864,8 +875,7 @@ class HybridControlDialogs : HybridControlDialogsSpec() {
       if (cancel >= 0) builder.setNegativeButton(all[cancel].title) { _, _ -> finish(cancel) }
       builder.setOnDismissListener { finish(-1) }
       val dialog = builder.show()
-      // With the app's palette applied, the buttons already take its primary.
-      if (!paletteApplied) {
+      run {
         themeTint(tintColor)?.let { tint ->
           for (which in intArrayOf(android.content.DialogInterface.BUTTON_POSITIVE, android.content.DialogInterface.BUTTON_NEUTRAL, android.content.DialogInterface.BUTTON_NEGATIVE)) {
             dialog.getButton(which)?.setTextColor(tint)
@@ -930,6 +940,7 @@ class HybridControlDialogs : HybridControlDialogsSpec() {
     // Dismissing runs the cancel action, as tapping outside an iOS action sheet does.
     sheet.setOnDismissListener { if (!picked) finish(all.indexOfFirst { it.role == "cancel" }) }
     sheet.show()
+    tintSheet(sheet)
   }
 
   companion object : HybridControlDialogsSpec.Companion {

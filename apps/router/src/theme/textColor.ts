@@ -1,5 +1,6 @@
 import { Platform } from "nitro-ui-core";
-import { Appearance, setDefaultTextColor } from "nitro-ui-renderer";
+import { Appearance, setDefaultFontSize, setDefaultTextColor } from "nitro-ui-renderer";
+import { getAccessibility, subscribeAccessibility } from "../a11y/state";
 import { nativeControlPalette, nativeSystemColors } from "./native";
 import { getTheme, hasTheme, subscribeTheme } from "./useTheme";
 
@@ -36,4 +37,18 @@ export function connectDefaultTextColor(): () => void {
     clearTimeout(retry);
     stop();
   };
+}
+
+/** Body text's size at the default text size, in points. */
+const BODY_SIZE = 17;
+
+/**
+ * Gives every `Text` without a font size of its own body text's size at the system text size, so
+ * default text follows Dynamic Type as body text does natively. Android scales text itself.
+ */
+export function connectDefaultFontSize(): () => void {
+  if (Platform.OS !== "ios") return () => {};
+  const apply = () => setDefaultFontSize(BODY_SIZE * getAccessibility().fontScale);
+  apply();
+  return subscribeAccessibility(apply);
 }

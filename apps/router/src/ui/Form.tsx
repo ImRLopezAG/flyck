@@ -70,6 +70,7 @@ function useFormColors(): FormColors {
       card: roles.surfaceContainer,
       text: roles.onSurface,
       secondary: roles.onSurfaceVariant,
+      // Headers take the palette's primary for the scheme shown, as the controls do.
       accent: roles.primary,
     };
   }

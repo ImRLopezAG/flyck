@@ -1,6 +1,6 @@
 import { NitroModules } from "nitro-core";
 import { processColor, registerView, viewPropsSetters, type SharedViewProps } from "nitro-ui-renderer";
-import { useOptionalTheme } from "../../theme/useTheme";
+import { controlPalette, useOptionalTheme } from "../../theme/useTheme";
 import type {
   ControlButton,
   ControlContextMenu,
@@ -174,7 +174,10 @@ declare module "nitro-ui-renderer" {
 /** The theme's primary colour as the controls' tint, or -1 for the platform's own accent. */
 export function useControlTint(): number {
   const primary = useOptionalTheme()?.colors.primary;
-  return primary === undefined ? -1 : processColor(primary);
+  if (primary === undefined) return -1;
+  // On Android the scheme seeded from the theme's primary gives the primary for the scheme shown,
+  // a lighter tone in dark, as Material's own controls take it.
+  return controlPalette()?.primary ?? processColor(primary);
 }
 
 // What nitrogen's generated binding does; importing that CommonJS file would bundle it into dist.

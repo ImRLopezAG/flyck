@@ -130,7 +130,11 @@ final class TextFieldView: UIView {
   /// The width the leading title takes in a row: its text, at most 40% of the row.
   private func titleWidth(_ width: CGFloat) -> CGFloat {
     guard showsTitle else { return 0 }
-    return min(ceil(titleLabel.sizeThatFits(CGSize(width: width, height: 44)).width), width * 0.4)
+    // A shared column, about six and a half body widths, so the values of a section's fields
+    // line up as in Settings; a longer label widens its own row up to 40%.
+    let column = ceil(UIFont.preferredFont(forTextStyle: .body).pointSize * 6.5)
+    let natural = ceil(titleLabel.sizeThatFits(CGSize(width: width, height: 44)).width)
+    return min(max(natural, column), width * 0.4)
   }
 
   private func labelHeight(_ width: CGFloat) -> CGFloat {

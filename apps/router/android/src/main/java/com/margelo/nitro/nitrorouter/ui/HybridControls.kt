@@ -146,11 +146,27 @@ private constructor(private val hosted: HostedContent, private val button: Mater
     button.icon = when {
       loading -> IndeterminateDrawable.createCircularDrawable(
         button.context,
-        CircularProgressIndicatorSpec(button.context, null).apply { indicatorSize = (18 * density).toInt() },
+        CircularProgressIndicatorSpec(button.context, null).apply {
+          indicatorSize = (18 * density).toInt()
+          // A loading button is disabled, so its spinner takes the disabled label's colour.
+          indicatorColors = intArrayOf(
+            withAlpha(themeColor(currentMaterial(button), com.google.android.material.R.attr.colorOnSurface), 0.38f),
+          )
+        },
       )
       else -> icon?.let { drawableId(button.context, it) }?.takeIf { it != 0 }?.let { button.context.getDrawable(it) }
     }
     button.iconPadding = if (iconOnly) 0 else (8 * density).toInt()
+    if (iconOnly) {
+      // An icon button is a circle around its centred icon, as Material's filled icon button is.
+      button.iconGravity = MaterialButton.ICON_GRAVITY_TEXT_START
+      button.setPadding(0, 0, 0, 0)
+      button.insetTop = 0
+      button.insetBottom = 0
+      button.minWidth = 0
+      button.minimumWidth = 0
+      button.cornerRadius = (100 * density).toInt()
+    }
     button.textSize = when (size) {
       "small" -> 12f
       "large" -> 16f
@@ -183,9 +199,9 @@ private fun withAlpha(color: Int, alpha: Float): Int = (color and 0x00FFFFFF) or
 private fun applyVariant(button: MaterialButton, variant: String, role: String, tint: Int?) {
   val context = currentMaterial(button)
   fun color(id: Int) = themeColor(context, id)
-  val palette = paletteApplied
   val destructive = role == "destructive"
-  val primary = if (palette || tint == null) color(androidx.appcompat.R.attr.colorPrimary) else tint
+  // The theme's own primary, as every other control takes it; the seeded scheme gives the rest.
+  val primary = tint ?: color(androidx.appcompat.R.attr.colorPrimary)
   val accent = if (destructive) color(androidx.appcompat.R.attr.colorError) else primary
   val onAccent = color(if (destructive) com.google.android.material.R.attr.colorOnError else com.google.android.material.R.attr.colorOnPrimary)
   val onSurface = color(com.google.android.material.R.attr.colorOnSurface)
@@ -313,7 +329,17 @@ private constructor(private val hosted: HostedContent, private val group: Materi
     val index = selectedIndex.toInt()
     if (index in segments.indices && index < group.childCount) group.check(group.getChildAt(index).id) else group.clearChecked()
     for (child in 0 until group.childCount) group.getChildAt(child).isEnabled = !disabled
-    // Material's own checked colours, secondaryContainer and its label, come from the palette.
+    // Checked segments take the palette's secondaryContainer and its label, as Material's do.
+    val context = currentMaterial(group)
+    val container = themeColor(context, com.google.android.material.R.attr.colorSecondaryContainer)
+    val onContainer = themeColor(context, com.google.android.material.R.attr.colorOnSecondaryContainer)
+    val onSurface = themeColor(context, com.google.android.material.R.attr.colorOnSurface)
+    val checked = intArrayOf(android.R.attr.state_checked)
+    for (child in 0 until group.childCount) {
+      val segment = group.getChildAt(child) as MaterialButton
+      segment.backgroundTintList = ColorStateList(arrayOf(checked, intArrayOf()), intArrayOf(container, Color.TRANSPARENT))
+      segment.setTextColor(ColorStateList(arrayOf(checked, intArrayOf()), intArrayOf(onContainer, onSurface)))
+    }
     applying = false
   }
 
