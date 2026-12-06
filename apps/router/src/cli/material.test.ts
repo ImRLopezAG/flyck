@@ -87,6 +87,14 @@ describe("Material colour resources", () => {
     ).toEqual({ light: "#5856D6", dark: "#0B57D0", dynamicColor: true });
     expect(parseThemeSeeds(`const c = { primary: { ios: "systemBlue", android: "primary" } }`)).toBeUndefined();
   });
+
+  test("seed both schemes from the fallback seed when the Android primary is a system role", () => {
+    expect(
+      parseThemeSeeds(
+        `const c = { primary: { ios: "systemBlue", android: "primary" } };\ndefineTheme({ light: c, dark: c, android: { dynamicColor: true, fallbackSeed: "#4f6f8f" } })`,
+      ),
+    ).toEqual({ light: "#4F6F8F", dark: "#4F6F8F", dynamicColor: true });
+  });
 });
 
 describe("nitro-router setup, Material colours", () => {
@@ -132,5 +140,17 @@ describe("nitro-router setup, Material colours", () => {
   test("writes nothing for a theme whose Android primary is a system role", () => {
     writeFileSync(join(root, "src/theme.ts"), theme("primary"));
     expect(planMaterial(root).outputs).toEqual([]);
+  });
+
+  test("writes the fallback seed's schemes for a system-role primary, so Android before 12 gets the app's palette", () => {
+    writeFileSync(
+      join(root, "src/theme.ts"),
+      theme("primary").replace(
+        "dark: colors });",
+        'dark: colors, android: { dynamicColor: true, fallbackSeed: "#4f6f8f" } });',
+      ),
+    );
+    const paths = planMaterial(root).outputs.map((output) => output.path);
+    expect(paths).toContain(res("values-night/nitro_router_material.xml"));
   });
 });

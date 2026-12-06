@@ -139,9 +139,16 @@ export function parseThemeSeeds(source: string): ThemeSeeds | undefined {
   const primaries = [...source.matchAll(/\bprimary\s*:\s*(\{[^}]*\}|(["'`]).*?\2)/g)].map((match) =>
     androidHex(match[1]!),
   );
+  const dynamicColor = /\bdynamicColor\s*:\s*true\b/.test(source);
   const light = primaries[0];
-  if (light === undefined) return undefined;
-  return { light, dark: primaries[1] ?? light, dynamicColor: /\bdynamicColor\s*:\s*true\b/.test(source) };
+  if (light === undefined) {
+    // A system-role primary has no hex to seed from; the fallback seed gives Android before 12,
+    // which has no wallpaper palette, the app's own scheme instead of stock Material colours.
+    const fallback = source.match(/\bfallbackSeed\s*:\s*(\{[^}]*\}|(["'`]).*?\2)/)?.[1];
+    const seed = fallback === undefined ? undefined : androidHex(fallback);
+    return seed === undefined ? undefined : { light: seed, dark: seed, dynamicColor };
+  }
+  return { light, dark: primaries[1] ?? light, dynamicColor };
 }
 
 /** The app's theme seeds, or undefined without a theme file or a hex Android primary. */
