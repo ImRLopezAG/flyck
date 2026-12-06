@@ -242,6 +242,29 @@
         "typescript": "7.0.2",
       },
     },
+    "packages/examples/todo-rest": {
+      "name": "@nitro-router/example-todo-rest",
+      "dependencies": {
+        "@tanstack/db": "1.0.0-rc.1.7",
+        "@tanstack/query-core": "5.108.4",
+        "@tanstack/query-db-collection": "1.5.4",
+        "@tanstack/router-core": "1.171.39",
+        "nitro-mmkv": "0.3.0",
+        "nitro-networking": "0.3.0",
+        "nitro-router": "workspace:*",
+        "nitro-ui-cli": "0.3.0",
+        "nitro-ui-core": "0.3.0",
+        "nitro-ui-navigation": "0.3.0",
+        "nitro-ui-renderer": "0.3.0",
+        "react": "19.3.0",
+      },
+      "devDependencies": {
+        "@types/bun": "1.4.4",
+        "@types/react": "19.3.0",
+        "nitro-ui-harness": "0.3.0",
+        "typescript": "7.0.2",
+      },
+    },
     "packages/splash": {
       "name": "@nitro-router/splash",
       "version": "0.0.0",
@@ -621,6 +644,8 @@
 
     "@nitro-router/example-notes-offline": ["@nitro-router/example-notes-offline@workspace:packages/examples/notes-offline"],
 
+    "@nitro-router/example-todo-rest": ["@nitro-router/example-todo-rest@workspace:packages/examples/todo-rest"],
+
     "@nitro-router/kitchen-sink": ["@nitro-router/kitchen-sink@workspace:packages/examples/kitchen-sink"],
 
     "@nitro-router/layout-lab": ["@nitro-router/layout-lab@workspace:packages/examples/layout-lab"],
@@ -994,6 +1019,8 @@
     "@tanstack/pacer-lite": ["@tanstack/pacer-lite@0.3.0", "", {}, "sha512-+YeHKWX5Zd1Irga2smwAolGtzOcf8VVYhM2QI5XEA5TN58iKKufTjhvrbTCEgLLglR1ynHMGVT/l4m5PkwOdaw=="],
 
     "@tanstack/query-core": ["@tanstack/query-core@5.108.4", "", {}, "sha512-2Ks5dlLWz4eXJrthOyG0qW3SLt3xx0RrQmAmN0rnmogiaaOYuWiAe6HAm9KE2b2v8nig+vraNz8fsfZ6fF6zFg=="],
+
+    "@tanstack/query-db-collection": ["@tanstack/query-db-collection@1.5.4", "", { "dependencies": { "@standard-schema/spec": "^1.1.0" }, "peerDependencies": { "@tanstack/db": "^1.0.0-rc.0", "@tanstack/query-core": "^5.90.15", "typescript": ">=4.7" }, "optionalPeers": ["typescript"] }, "sha512-QUfePtXhaNmSZ/6lodj5L70IbE9OZJezh8IprqD1UTszR9RcnSAK0ddiYCo0pZumkHl/mNF/dBbTZUGfq2GPjg=="],
 
     "@tanstack/react-form": ["@tanstack/react-form@1.33.5", "", { "dependencies": { "@tanstack/form-core": "1.33.5", "@tanstack/react-store": "^0.11.0" }, "peerDependencies": { "@tanstack/react-start": "*", "react": "^17.0.0 || ^18.0.0 || ^19.0.0" }, "optionalPeers": ["@tanstack/react-start"] }, "sha512-LlRB28qJwO/QCGaHvWnbdh4haBgTFiZVmzA2uzxSBS3YA7/IqrQ6HOBK70CkFQ+DbflZ7NawsmSln13h5iIdTA=="],
 
@@ -2384,6 +2411,8 @@
     "@nitro-router/example-chat/react": ["react@19.3.0", "", {}, "sha512-E8LUcbtBWt20bbl2YoHfx4ZDBdxVTfOKtCZn9cDSJ4l6/nuoApcpIBcj47t2wZoVX8g2ZHuMHbiShgCR1T5Sog=="],
 
     "@nitro-router/example-notes-offline/react": ["react@19.3.0", "", {}, "sha512-E8LUcbtBWt20bbl2YoHfx4ZDBdxVTfOKtCZn9cDSJ4l6/nuoApcpIBcj47t2wZoVX8g2ZHuMHbiShgCR1T5Sog=="],
+
+    "@nitro-router/example-todo-rest/react": ["react@19.3.0", "", {}, "sha512-E8LUcbtBWt20bbl2YoHfx4ZDBdxVTfOKtCZn9cDSJ4l6/nuoApcpIBcj47t2wZoVX8g2ZHuMHbiShgCR1T5Sog=="],
 
     "@nitro-router/kitchen-sink/react": ["react@19.3.0", "", {}, "sha512-E8LUcbtBWt20bbl2YoHfx4ZDBdxVTfOKtCZn9cDSJ4l6/nuoApcpIBcj47t2wZoVX8g2ZHuMHbiShgCR1T5Sog=="],
 
