@@ -376,6 +376,12 @@ Run the U22 recheck at the start of every wave. Waves run in order. Within a wav
 
 **Verification:** the full gate is green; sync-lab builds and runs its iOS harness; the rename grep is clean.
 
+**Result (2026-12-06):** merged into `refactor/flyck-split` at `ab785c4d`. The rename is a clean break with no migration: nitro-router was never published, so the only installs are development builds. The wave 1 review listed what an in-place upgrade of such an install would lose, and none of it is migrated:
+- stored data under the old names (the durable store and offline queue, MMKV ids, secure-store services and keystore aliases, auth adapter storage keys, telemetry consent, theme, locale, push tokens, notification and background-work ids, transfers, search indexes, widget preferences);
+- setup's old `nitro-router` marker blocks in manifests and plists, which `flyck setup` does not recognise.
+
+Development apps reinstall and rerun `flyck setup` on a fresh native project. Once Flyck is published, any rename of a stored key or marker needs a migration.
+
 ### U2. Runtime extension registry
 
 **Goal:** The core reaches features only through `defineExtension` contributions, and stops importing them at runtime (R6, R7, R8, R8a, R11).

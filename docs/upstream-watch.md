@@ -14,7 +14,7 @@ Update the "Last checked" line each time. A row changes its action when the PR m
 
 ## State
 
-- Last checked: 2026-12-06. Nitro UI packages are at 0.4.0 on npm; GitHub's latest release is still 0.3.0. The 27 watched PRs are 25 open, 2 merged and 0 closed. Upstream has 241 open PRs.
+- Last checked: 2026-12-06. Nitro UI packages are at 0.4.0 on npm; GitHub's latest release is still 0.3.0. The 26 watched PRs are 24 open, 2 merged and 0 closed. Upstream has 241 open PRs.
 - Nitro UI 0.4.0 is published on npm. It includes the merged bundler/CLI/harness changes in #927 and cold-start bundle change in #989.
 - Nitro V1 merged to `margelo/nitro` main on 2026-12-05. We already run its nightly (alpha.137), so it changes nothing for us.
 - `nitro-ui` main is 74 commits ahead of v0.3.0 and has 241 open PRs, many overlapping our work.

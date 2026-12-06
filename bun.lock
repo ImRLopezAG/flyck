@@ -3,7 +3,7 @@
   "configVersion": 1,
   "workspaces": {
     "": {
-      "name": "nitro-router-workspace",
+      "name": "flyck-workspace",
       "devDependencies": {
         "turbo": "2.11.10",
         "typescript": "7.0.2",
