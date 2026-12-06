@@ -2916,7 +2916,7 @@ index 2a0023b4dd77ffa14bec59ab2cd2d76bc5f9a027..edd25558939092e0e61e9325a256f08e
    }
  }
 diff --git a/android/src/main/java/com/margelo/nitro/navigation/HybridNavigationStack.kt b/android/src/main/java/com/margelo/nitro/navigation/HybridNavigationStack.kt
-index 55b13fcb840b4628175df882ef69dc7fa9d548c5..94830662685fc691abb7be2d02e4a67f592df28b 100644
+index 55b13fcb840b4628175df882ef69dc7fa9d548c5..4c6152a959a3cc5133867ce02fc9762d6f253001 100644
 --- a/android/src/main/java/com/margelo/nitro/navigation/HybridNavigationStack.kt
 +++ b/android/src/main/java/com/margelo/nitro/navigation/HybridNavigationStack.kt
 @@ -15,6 +15,8 @@ import androidx.transition.ChangeBounds
@@ -3100,7 +3100,7 @@ index 55b13fcb840b4628175df882ef69dc7fa9d548c5..94830662685fc691abb7be2d02e4a67f
      for (fragment in manager.fragments) {
        if (fragment.id == content.id && fragment !in expected) transaction.remove(fragment)
      }
-@@ -483,30 +568,146 @@ private constructor(
+@@ -483,30 +568,147 @@ private constructor(
      updateModals(manager, animated)
    }
  
@@ -3128,8 +3128,9 @@ index 55b13fcb840b4628175df882ef69dc7fa9d548c5..94830662685fc691abb7be2d02e4a67f
 +    animator.addUpdateListener {
 +      val fraction = it.animatedFraction
 +      ghost.translationX = (if (rtl) distance else -distance) * slide.getInterpolation(fraction)
-+      // The fade-through's outgoing half: gone by 35% of the duration, accelerating.
-+      val fade = (fraction / 0.35f).coerceAtMost(1f)
++      // The incoming half reads its progress through the same emphasized curve, and appears from 35%
++      // of that progress; the picture fades over the same span of it, so the two never overprint.
++      val fade = (slide.getInterpolation(fraction) / 0.35f).coerceAtMost(1f)
 +      ghost.alpha = 1f - fade * fade
 +      content.invalidate()
 +    }
@@ -3257,7 +3258,7 @@ index 55b13fcb840b4628175df882ef69dc7fa9d548c5..94830662685fc691abb7be2d02e4a67f
      val index = presentedModals.indexOf(sheet)
      val position = screens.indexOf(sheet.screen)
      while (presentedModals.size > index) presentedModals.removeAt(presentedModals.lastIndex)
-@@ -559,6 +760,7 @@ private constructor(
+@@ -559,6 +761,7 @@ private constructor(
    }
  
    companion object : HybridNavigationStackSpec.Companion {
