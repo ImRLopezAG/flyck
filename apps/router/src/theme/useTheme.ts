@@ -62,7 +62,11 @@ export function syncControlTheme(): void {
   // The light scheme's primary seeds both schemes, as Material's tonal palettes do; a dark primary
   // as the seed would wash the dark scheme out.
   const seed = (theme.colorScheme === "dark" ? getTheme("light") : theme)?.colors.primary ?? theme.colors.primary;
-  const roles = current.host.applyControlTheme?.(seed, dynamic, theme.colorScheme === "dark") ?? [];
+  // framework-bars — begin
+  // With dynamic colour the seed is the fallback for systems without a dynamic palette.
+  const fallback = dynamic ? fallbackSeed() : undefined;
+  const roles = current.host.applyControlTheme?.(fallback ?? seed, dynamic, theme.colorScheme === "dark") ?? [];
+  // framework-bars — end
   applied = { theme, palette: paletteOf(roles) };
 }
 
@@ -146,7 +150,10 @@ export function registerTheme(definition: ThemeDefinition<unknown> | undefined, 
  */
 function seedAndroidPalette() {
   const { definition, platform, host } = state!;
-  if (platform !== "android" || definition.android?.dynamicColor === true) return;
+  // framework-bars — begin
+  const dynamic = definition.android?.dynamicColor === true;
+  if (platform !== "android" || (dynamic && fallbackSeed() === undefined)) return;
+  // framework-bars — end
   let dark: boolean;
   try {
     dark = host.colorScheme() === "dark";
@@ -154,11 +161,22 @@ function seedAndroidPalette() {
     // Before the first window the scheme is unknown; the first theme read applies the palette.
     return;
   }
-  const primary = platformValue(definition.light.primary, platform);
+  const primary = dynamic ? fallbackSeed()! : platformValue(definition.light.primary, platform);
   if (typeof primary === "number" || (typeof primary === "string" && host.isCssColor(primary))) {
-    host.applyControlTheme?.(primary, false, dark);
+    host.applyControlTheme?.(primary, dynamic, dark);
   }
 }
+
+// framework-bars — begin
+/** The theme's fallback seed for dynamic colour, as a colour the host can seed from. */
+function fallbackSeed(): ResolvedColor | undefined {
+  const { definition, platform, host } = state!;
+  const value = definition.android?.fallbackSeed;
+  if (value === undefined) return undefined;
+  const seed = platformValue(value, platform);
+  return typeof seed === "number" || (typeof seed === "string" && host.isCssColor(seed)) ? seed : undefined;
+}
+// framework-bars — end
 
 /** Whether the app defines a theme; without one, navigators keep the system's own colours. */
 export function hasTheme(): boolean {

@@ -164,6 +164,32 @@ describe("theme in screen options", async () => {
     }
   });
 
+  test("Android's back arrow and bar actions take the seeded primary the controls show", async () => {
+    const { Platform } = await import("nitro-ui-core");
+    const { host } = fakeHost();
+    registerTheme(theme, "android", { ...host, applyControlTheme: () => [1, 2, 3, 4, 0x386a20ff, 6, 7] });
+    Platform.OS = "android";
+    try {
+      expect(themeScreenOptions().headerTintColor).toBe(0x386a20ff);
+    } finally {
+      Platform.OS = "ios";
+    }
+  });
+
+  test("dynamic colour hands native the fallback seed for systems without a wallpaper palette", () => {
+    const { host } = fakeHost();
+    const applied: [unknown, boolean][] = [];
+    registerTheme({ ...theme, android: { dynamicColor: true, fallbackSeed: "#4f6f8f" } }, "android", {
+      ...host,
+      applyControlTheme(primary, dynamic) {
+        applied.push([primary, dynamic]);
+        return [];
+      },
+    });
+    getTheme();
+    expect(applied.at(-1)).toEqual(["#4f6f8f", true]);
+  });
+
   test("the dark scheme's bar is seeded from the light primary, as the controls are", async () => {
     const { Platform } = await import("nitro-ui-core");
     registerTheme(theme, "android", fakeHost().host);

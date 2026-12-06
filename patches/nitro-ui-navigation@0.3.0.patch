@@ -93,7 +93,7 @@ index 0000000000000000000000000000000000000000..27d8e6e5e62859043d2ec135b74f0b32
 +  }
 +}
 diff --git a/Sources/NitroUINavigation/HybridNavigationScreen.swift b/Sources/NitroUINavigation/HybridNavigationScreen.swift
-index 4f57d30cf4068244b6e737486e198e021a1b5325..44336d6d98db0f0a30cc60f4a86adbea8df94536 100644
+index 4f57d30cf4068244b6e737486e198e021a1b5325..acbc9656ce53b637a2f55ca7b11d797130acca27 100644
 --- a/Sources/NitroUINavigation/HybridNavigationScreen.swift
 +++ b/Sources/NitroUINavigation/HybridNavigationScreen.swift
 @@ -15,6 +15,47 @@ final class HybridNavigationScreen: HybridNavigationScreenSpec {
@@ -294,7 +294,7 @@ index 4f57d30cf4068244b6e737486e198e021a1b5325..44336d6d98db0f0a30cc60f4a86adbea
  
    func afterUpdate() throws {
      if needsHeaderTintUpdate {
-@@ -111,19 +268,56 @@ final class HybridNavigationScreen: HybridNavigationScreenSpec {
+@@ -111,19 +268,61 @@ final class HybridNavigationScreen: HybridNavigationScreenSpec {
  
    private func updateHeaderTint() throws {
      let controller = viewController.viewController
@@ -313,6 +313,11 @@ index 4f57d30cf4068244b6e737486e198e021a1b5325..44336d6d98db0f0a30cc60f4a86adbea
 +    let titleColor = try color(headerTitleColor)
 +    let background = try color(headerBackgroundColor)
 +    headerTint = tint
++    let navigationItem = controller.navigationItem
++    for button in (navigationItem.rightBarButtonItems ?? []) + (navigationItem.leftBarButtonItems ?? []) + (controller.toolbarItems ?? [])
++    where button.customView == nil {
++      button.tintColor = tint
++    }
 +    if #available(iOS 26, *), background == nil, let titleColor {
 +      // Any background object replaces the Liquid Glass bar, so only the title colour is set.
        let appearance = UINavigationBarAppearance()
@@ -361,7 +366,7 @@ index 4f57d30cf4068244b6e737486e198e021a1b5325..44336d6d98db0f0a30cc60f4a86adbea
      }
      // The stack or split that shows the screen tints the back button for it.
      (parentReference as? HybridNavigationStack)?.headerTintChanged(in: controller)
-@@ -147,44 +341,142 @@ final class HybridNavigationScreen: HybridNavigationScreenSpec {
+@@ -147,44 +346,142 @@ final class HybridNavigationScreen: HybridNavigationScreenSpec {
      if let index = sheetInitialDetentIndex, index != -1, detents.indices.contains(Int(index)) == false {
        throw RuntimeError("sheetInitialDetentIndex \(Int(index)) is out of range for \(detents.count) sheet heights.")
      }
@@ -513,7 +518,7 @@ index 4f57d30cf4068244b6e737486e198e021a1b5325..44336d6d98db0f0a30cc60f4a86adbea
        return
      }
      switch tabBarImage {
-@@ -195,6 +487,7 @@ final class HybridNavigationScreen: HybridNavigationScreenSpec {
+@@ -195,6 +492,7 @@ final class HybridNavigationScreen: HybridNavigationScreenSpec {
      case nil:
        item.image = nil
      }
@@ -521,7 +526,7 @@ index 4f57d30cf4068244b6e737486e198e021a1b5325..44336d6d98db0f0a30cc60f4a86adbea
    }
  
    private func loadTabBarIcon(from loader: any HybridImageLoaderSpec, into item: UITabBarItem) throws {
-@@ -204,6 +497,7 @@ final class HybridNavigationScreen: HybridNavigationScreenSpec {
+@@ -204,6 +502,7 @@ final class HybridNavigationScreen: HybridNavigationScreenSpec {
          let image = try await promise.await()
          guard let self, self.isTabBarIcon(loader) else { return }
          item.image = image.uiImage
@@ -529,7 +534,7 @@ index 4f57d30cf4068244b6e737486e198e021a1b5325..44336d6d98db0f0a30cc60f4a86adbea
        } catch {
          UIErrorHandler.report(error)
        }
-@@ -241,7 +535,323 @@ final class HybridNavigationScreen: HybridNavigationScreenSpec {
+@@ -241,7 +540,325 @@ final class HybridNavigationScreen: HybridNavigationScreenSpec {
      }
    }
  
@@ -731,6 +736,8 @@ index 4f57d30cf4068244b6e737486e198e021a1b5325..44336d6d98db0f0a30cc60f4a86adbea
 +    button.accessibilityLabel = item.title
 +    button.isEnabled = item.disabled != true
 +    applyStyle(of: item, to: button)
++    // From iOS 26 bar buttons ignore the bar's tint, so each takes the screen's own.
++    if headerTint != nil { button.tintColor = headerTint }
 +    return button
 +  }
 +
@@ -2053,10 +2060,10 @@ index 0000000000000000000000000000000000000000..dd6c76c0f13fb29289cac22717e6c7c5
 +}
 diff --git a/Sources/NitroUINavigation/SystemBars.swift b/Sources/NitroUINavigation/SystemBars.swift
 new file mode 100644
-index 0000000000000000000000000000000000000000..307106d851144c7b78bb45104116cb1fc21647ce
+index 0000000000000000000000000000000000000000..651c97b4856e7a3fc4b23b12c95ea895419a9d00
 --- /dev/null
 +++ b/Sources/NitroUINavigation/SystemBars.swift
-@@ -0,0 +1,256 @@
+@@ -0,0 +1,270 @@
 +internal import NitroUIRenderer
 +internal import UIKit
 +
@@ -2228,8 +2235,22 @@ index 0000000000000000000000000000000000000000..307106d851144c7b78bb45104116cb1f
 +    case .light: return .lightContent
 +    case .dark: return .darkContent
 +    case .inverted: return dark ? .darkContent : .lightContent
-+    case .auto, nil: return .default
++    case .auto: return .default
++    case nil:
++      // A screen without a header draws to the top itself, so the status bar follows its background.
++      guard let screen = visibleScreens(from: container).last, !screen.headerShown,
++            let value = screen.contentBackgroundColor, let rgba = UInt32(exactly: value), rgba & 0xFF > 0x7F else { return .default }
++      return isDark(rgba) ? .lightContent : .darkContent
 +    }
++  }
++
++  /// Whether an 0xRRGGBBAA colour is dark enough for light status bar content (relative luminance under 0.4).
++  static func isDark(_ rgba: UInt32) -> Bool {
++    func channel(_ shift: UInt32) -> Double {
++      let value = Double((rgba >> shift) & 0xFF) / 255
++      return value <= 0.03928 ? value / 12.92 : pow((value + 0.055) / 1.055, 2.4)
++    }
++    return 0.2126 * channel(24) + 0.7152 * channel(16) + 0.0722 * channel(8) < 0.4
 +  }
 +
 +  static func statusBarHidden(from container: ScreenContainerController) -> Bool {
@@ -2382,6 +2403,119 @@ index bc8b6f811cceb764676bd31739b760c078e569a8..42a616f98d5191299b444049958d211c
      back.tintColor = tint
      item.backBarButtonItem = back
    }
+diff --git a/android/src/main/java/com/margelo/nitro/navigation/BarMenu.kt b/android/src/main/java/com/margelo/nitro/navigation/BarMenu.kt
+new file mode 100644
+index 0000000000000000000000000000000000000000..787dabd70d76d12c0628dda91a0ec9b218233c15
+--- /dev/null
++++ b/android/src/main/java/com/margelo/nitro/navigation/BarMenu.kt
+@@ -0,0 +1,107 @@
++package com.margelo.nitro.navigation
++
++import android.graphics.drawable.GradientDrawable
++import android.os.Build
++import android.text.TextUtils
++import android.view.Gravity
++import android.view.View
++import android.view.ViewGroup
++import android.widget.BaseAdapter
++import android.widget.ImageView
++import android.widget.LinearLayout
++import android.widget.TextView
++import androidx.appcompat.widget.ListPopupWindow
++import com.margelo.nitro.renderer.MaterialSeed
++import kotlin.math.roundToInt
++
++/** One row of a bar menu. */
++internal class BarMenuRow(
++  val title: String,
++  val icon: String?,
++  val destructive: Boolean,
++  val disabled: Boolean,
++)
++
++private fun View.dp(value: Float) = (value * resources.displayMetrics.density).roundToInt()
++
++/**
++ * A Material 3 menu anchored to a bar button: it overlaps the button, aligned to its end, on the
++ * seeded surfaceContainer with 4dp corners and 48dp rows; destructive rows take the error colour
++ * on their icon and title, as the controls' menus do.
++ */
++internal fun showBarMenu(anchor: View, rows: List<BarMenuRow>, select: (Int) -> Unit) {
++  if (rows.isEmpty()) return
++  val context = anchor.context
++  val surface = MaterialSeed.role(context, com.google.android.material.R.attr.colorSurfaceContainer)
++  val onSurface = MaterialSeed.role(context, com.google.android.material.R.attr.colorOnSurface)
++  val onSurfaceVariant = MaterialSeed.role(context, com.google.android.material.R.attr.colorOnSurfaceVariant)
++  val error = MaterialSeed.role(context, androidx.appcompat.R.attr.colorError, android.graphics.Color.RED)
++  val iconFor = { name: String? ->
++    name?.let {
++      val own = context.resources.getIdentifier(it, "drawable", context.packageName)
++      if (own != 0) own else context.resources.getIdentifier(it, "drawable", "android")
++    } ?: 0
++  }
++  val hasIcons = rows.any { iconFor(it.icon) != 0 }
++  val padding = anchor.dp(12f)
++  val iconSize = anchor.dp(24f)
++  val measure = TextView(context).apply { textSize = 14f }
++  val widest = rows.maxOf { measure.paint.measureText(it.title) }
++  val width = (widest.roundToInt() + padding * 2 + (if (hasIcons) iconSize + padding else 0))
++    .coerceIn(anchor.dp(112f), anchor.dp(280f))
++  val popup = ListPopupWindow(context)
++  popup.anchorView = anchor
++  popup.isModal = true
++  popup.width = width
++  // Aligned to the button's end and overlapping it, as Material's menus open from the top bar.
++  popup.setDropDownGravity(Gravity.END)
++  popup.verticalOffset = -anchor.height
++  popup.setBackgroundDrawable(
++    GradientDrawable().apply {
++      setColor(surface)
++      cornerRadius = anchor.dp(4f).toFloat()
++      if (Build.VERSION.SDK_INT >= 29) setPadding(0, anchor.dp(8f), 0, anchor.dp(8f))
++    },
++  )
++  popup.setAdapter(object : BaseAdapter() {
++    override fun getCount() = rows.size
++    override fun getItem(position: Int) = rows[position]
++    override fun getItemId(position: Int) = position.toLong()
++    override fun isEnabled(position: Int) = !rows[position].disabled
++    override fun areAllItemsEnabled() = rows.none { it.disabled }
++    override fun getView(position: Int, convertView: View?, parent: ViewGroup): View {
++      val row = rows[position]
++      val line = LinearLayout(context).apply {
++        orientation = LinearLayout.HORIZONTAL
++        gravity = Gravity.CENTER_VERTICAL
++        minimumHeight = anchor.dp(48f)
++        setPadding(padding, 0, padding, 0)
++        alpha = if (row.disabled) 0.38f else 1f
++      }
++      if (hasIcons) {
++        val icon = ImageView(context)
++        iconFor(row.icon).takeIf { it != 0 }?.let { icon.setImageDrawable(context.getDrawable(it)) }
++        icon.setColorFilter(if (row.destructive) error else onSurfaceVariant)
++        line.addView(icon, LinearLayout.LayoutParams(iconSize, iconSize).apply { marginEnd = padding })
++      }
++      line.addView(
++        TextView(context).apply {
++          text = row.title
++          textSize = 14f
++          typeface = android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL)
++          setTextColor(if (row.destructive) error else onSurface)
++          maxLines = 1
++          ellipsize = TextUtils.TruncateAt.END
++        },
++        LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f),
++      )
++      return line
++    }
++  })
++  popup.setOnItemClickListener { _, _, position, _ ->
++    popup.dismiss()
++    select(position)
++  }
++  popup.show()
++  popup.listView?.divider = null
++}
 diff --git a/android/src/main/java/com/margelo/nitro/navigation/FragmentLeaving.kt b/android/src/main/java/com/margelo/nitro/navigation/FragmentLeaving.kt
 new file mode 100644
 index 0000000000000000000000000000000000000000..818b285a6aa5960580210e81ee89df46cd1030e9
@@ -2775,7 +2909,7 @@ index 2a0023b4dd77ffa14bec59ab2cd2d76bc5f9a027..edd25558939092e0e61e9325a256f08e
    }
  }
 diff --git a/android/src/main/java/com/margelo/nitro/navigation/HybridNavigationStack.kt b/android/src/main/java/com/margelo/nitro/navigation/HybridNavigationStack.kt
-index 55b13fcb840b4628175df882ef69dc7fa9d548c5..62100f57a4ba21718faf58279add6ce9b7a36a66 100644
+index 55b13fcb840b4628175df882ef69dc7fa9d548c5..c1a1ba43433bbb29a0b9e061fd0cf0e2a60e9fe1 100644
 --- a/android/src/main/java/com/margelo/nitro/navigation/HybridNavigationStack.kt
 +++ b/android/src/main/java/com/margelo/nitro/navigation/HybridNavigationStack.kt
 @@ -15,6 +15,8 @@ import androidx.transition.ChangeBounds
@@ -2904,7 +3038,7 @@ index 55b13fcb840b4628175df882ef69dc7fa9d548c5..62100f57a4ba21718faf58279add6ce9
        (cards.size > minimumScreens || screen?.onAndroidBackPress != null)
      if (gesture?.phase == BackGesturePhase.TRACKING && screen?.onAndroidBackPress != null) {
        gesture.preview?.restore()
-@@ -453,8 +501,23 @@ private constructor(
+@@ -453,8 +501,27 @@ private constructor(
        } else {
          null
        }
@@ -2919,20 +3053,30 @@ index 55b13fcb840b4628175df882ef69dc7fa9d548c5..62100f57a4ba21718faf58279add6ce9
 +    if (animated && content.isAttachedToWindow && previous != null && next != null && previous !== next) {
 +      // React owns the back stack, so FragmentManager sees both directions as forward transactions.
 +      val forward = previous in screens
++      // The tab bar starts to hide or show on the push's first frame, not once the new screen resumes
++      // after the transition; the resume then finds it already moving the right way.
++      if (next.presentation == ScreenPresentation.CARD) HybridNavigationTabs.updateBarVisibility(listOf(next))
 +      if (sharedTransition != null) {
 +        next.fragment.enterTransition = MaterialFadeThrough()
 +        previous.fragment.exitTransition = MaterialFadeThrough()
 +      } else {
-+        next.fragment.enterTransition = MaterialSharedAxis(MaterialSharedAxis.X, forward)
-+        previous.fragment.exitTransition = MaterialSharedAxis(MaterialSharedAxis.X, forward)
++        // Material's 300ms emphasized timing, set here so a theme without motion attributes keeps it.
++        next.fragment.enterTransition = sharedAxis(forward)
++        previous.fragment.exitTransition = sharedAxis(forward)
 +      }
 +    }
      for (fragment in manager.fragments) {
        if (fragment.id == content.id && fragment !in expected) transaction.remove(fragment)
      }
-@@ -484,29 +547,34 @@ private constructor(
+@@ -483,30 +550,40 @@ private constructor(
+     updateModals(manager, animated)
    }
  
++  private fun sharedAxis(forward: Boolean) = MaterialSharedAxis(MaterialSharedAxis.X, forward).apply {
++    duration = SHARED_AXIS_MS
++    interpolator = androidx.core.view.animation.PathInterpolatorCompat.create(0.2f, 0f, 0f, 1f)
++  }
++
    private fun updateModals(manager: FragmentManager, animated: Boolean) {
 -    val modals = screens.filter { it !== screens.first() && it.presentation == ScreenPresentation.MODAL }
 +    val modals = screens.filter { it !== screens.first() && it.presentation != ScreenPresentation.CARD }
@@ -2975,8 +3119,16 @@ index 55b13fcb840b4628175df882ef69dc7fa9d548c5..62100f57a4ba21718faf58279add6ce9
      val index = presentedModals.indexOf(sheet)
      val position = screens.indexOf(sheet.screen)
      while (presentedModals.size > index) presentedModals.removeAt(presentedModals.lastIndex)
+@@ -559,6 +636,7 @@ private constructor(
+   }
+ 
+   companion object : HybridNavigationStackSpec.Companion {
++    private const val SHARED_AXIS_MS = 300L
+     override fun constructor(): HybridNavigationStack {
+       val content = FragmentContainerView(AndroidHost.context)
+       content.id = View.generateViewId()
 diff --git a/android/src/main/java/com/margelo/nitro/navigation/HybridNavigationTabs.kt b/android/src/main/java/com/margelo/nitro/navigation/HybridNavigationTabs.kt
-index 800bdfacee8b0420eda6e148b4ebd39a4ac08869..9fb4bfd48d85bc95a1b048d657b4ec1224a54e67 100644
+index 800bdfacee8b0420eda6e148b4ebd39a4ac08869..64230206fb78da8855ff201a36aee6cd220a2f3b 100644
 --- a/android/src/main/java/com/margelo/nitro/navigation/HybridNavigationTabs.kt
 +++ b/android/src/main/java/com/margelo/nitro/navigation/HybridNavigationTabs.kt
 @@ -19,6 +19,7 @@ class HybridNavigationTabs
@@ -2999,7 +3151,7 @@ index 800bdfacee8b0420eda6e148b4ebd39a4ac08869..9fb4bfd48d85bc95a1b048d657b4ec12
    private var selected = 0
    // Selecting a menu item from code calls the bar's listener like a tap does.
    private var selectingFromCode = false
-@@ -40,15 +45,127 @@ private constructor(
+@@ -40,15 +45,130 @@ private constructor(
      set(value) {
        val index = value.toInt()
        if (index == selected) return
@@ -3066,6 +3218,8 @@ index 800bdfacee8b0420eda6e148b4ebd39a4ac08869..9fb4bfd48d85bc95a1b048d657b4ec12
 +  /** A Material 3 colour role of the bar: seeded from [seedColor], else the bar theme's own. */
 +  private fun role(attribute: Int): Int =
 +    seedColor?.let(ViewState::colorToArgb)?.let { seed -> runCatching { seededRole(seed, attribute) }.getOrNull() }
++      // Without its own seed the bar takes the app's shared one, as the top bar and the controls do.
++      ?: com.margelo.nitro.renderer.MaterialSeed.seed?.let { com.margelo.nitro.renderer.MaterialSeed.role(bar.context, attribute) }
 +      ?: com.google.android.material.color.MaterialColors.getColor(bar, attribute, android.graphics.Color.TRANSPARENT)
 +
 +  private fun seededRole(seed: Int, attribute: Int): Int? {
@@ -3116,7 +3270,8 @@ index 800bdfacee8b0420eda6e148b4ebd39a4ac08869..9fb4bfd48d85bc95a1b048d657b4ec12
 +    // screen fading in or the frame before the content follows the bar shows the theme.
 +    val behind = role(com.google.android.material.R.attr.colorSurface)
 +    content.setBackgroundColor(behind)
-+    container.setBackgroundColor(surface)
++    // The page's surface is behind the bar too, so the bar sliding away uncovers the page, never a strip.
++    container.setBackgroundColor(behind)
 +  }
 +
    init {
@@ -3128,7 +3283,7 @@ index 800bdfacee8b0420eda6e148b4ebd39a4ac08869..9fb4bfd48d85bc95a1b048d657b4ec12
      // A split moves a screen to another of its stacks by removing its fragment and adding it again. Tabs inside that screen then start over with it.
      container.addOnAttachStateChangeListener(
        object : View.OnAttachStateChangeListener {
-@@ -63,6 +180,13 @@ private constructor(
+@@ -63,6 +183,13 @@ private constructor(
    }
  
    private fun listenToBar() {
@@ -3142,7 +3297,7 @@ index 800bdfacee8b0420eda6e148b4ebd39a4ac08869..9fb4bfd48d85bc95a1b048d657b4ec12
      bar.setOnItemSelectedListener { item ->
        if (!selectingFromCode) {
          selected = item.itemId
-@@ -95,11 +219,17 @@ private constructor(
+@@ -95,11 +222,17 @@ private constructor(
  
    // Switching dark mode recreates the Activity but keeps these tabs, so the bar is built again from the new theme.
    override fun onActivityAttached(activity: FragmentActivity) {
@@ -3160,7 +3315,7 @@ index 800bdfacee8b0420eda6e148b4ebd39a4ac08869..9fb4bfd48d85bc95a1b048d657b4ec12
      updateMenu()
      bindFragment()
    }
-@@ -112,11 +242,12 @@ private constructor(
+@@ -112,11 +245,12 @@ private constructor(
  
    override fun removeFromParent() {
      val parent = parentController ?: return
@@ -3175,7 +3330,7 @@ index 800bdfacee8b0420eda6e148b4ebd39a4ac08869..9fb4bfd48d85bc95a1b048d657b4ec12
          val fragment = screen.fragment
          if (fragment.isAdded) transaction.remove(fragment)
        }
-@@ -131,6 +262,7 @@ private constructor(
+@@ -131,6 +265,7 @@ private constructor(
      require(child is HybridNavigationScreen) {
        "NavigationTabs only accepts NavigationScreen children."
      }
@@ -3183,7 +3338,7 @@ index 800bdfacee8b0420eda6e148b4ebd39a4ac08869..9fb4bfd48d85bc95a1b048d657b4ec12
      screens.remove(child)
      screens.add(child)
      child.nativeState.parentReference = this
-@@ -145,6 +277,9 @@ private constructor(
+@@ -145,6 +280,9 @@ private constructor(
      require(child is HybridNavigationScreen) {
        "NavigationTabs only accepts NavigationScreen children."
      }
@@ -3193,7 +3348,7 @@ index 800bdfacee8b0420eda6e148b4ebd39a4ac08869..9fb4bfd48d85bc95a1b048d657b4ec12
      require(beforeChild in screens) { "beforeChild does not belong to these tabs." }
      screens.remove(child)
      val index = screens.indexOf(beforeChild)
-@@ -160,6 +295,13 @@ private constructor(
+@@ -160,6 +298,13 @@ private constructor(
      require(child is HybridNavigationScreen) {
        "NavigationTabs only accepts NavigationScreen children."
      }
@@ -3207,7 +3362,7 @@ index 800bdfacee8b0420eda6e148b4ebd39a4ac08869..9fb4bfd48d85bc95a1b048d657b4ec12
      screens.remove(child)
      child.nativeState.parentReference = null
      child.onOptionsChanged = null
-@@ -178,27 +320,214 @@ private constructor(
+@@ -178,27 +323,212 @@ private constructor(
      return ListenerSubscription(remove)
    }
  
@@ -3274,27 +3429,23 @@ index 800bdfacee8b0420eda6e148b4ebd39a4ac08869..9fb4bfd48d85bc95a1b048d657b4ec12
 +  private fun updateAccessoryVisibility() {
 +    accessoryContainer.visibility = if (accessory != null && !barHidden) View.VISIBLE else View.GONE
 +    bar.visibility = if (barHidden) View.GONE else View.VISIBLE
-+    setBarOffset(0)
++    setBarTranslation(0f)
 +  }
 +
 +  private var barAnimator: android.animation.ValueAnimator? = null
 +
-+  /**
-+   * Moves the bottom navigation, and the accessory above it, down by `offset` pixels. A negative
-+   * bottom margin on the bar lets the content above take the space in the same layout pass, so the
-+   * content grows as the bar leaves and never shows an empty strip.
-+   */
-+  private fun setBarOffset(offset: Int) {
-+    val params = bar.layoutParams as? LinearLayout.LayoutParams ?: return
-+    if (params.bottomMargin == -offset) return
-+    params.bottomMargin = -offset
-+    bar.layoutParams = params
++  /** Draws the bar and the accessory `y` pixels from where they are laid out, as one surface. */
++  private fun setBarTranslation(y: Float) {
++    bar.translationY = y
++    accessoryContainer.translationY = y
 +  }
 +
 +  /**
-+   * Hides the bottom navigation, with the accessory, while a focused screen asks for it. Both slide
-+   * down together over Material's standard duration as the content grows under them, and slide back
-+   * up the same way. With animations off they change at once.
++   * Hides the bottom navigation, with the accessory, while a focused screen asks for it. The two
++   * are one surface that slides on one animator, over Material's emphasized curves. The content
++   * changes size once, out of sight under the bar: it takes the full height as the bar starts to
++   * leave, and gives the room back once the bar is in place again. With animations off they change
++   * at once.
 +   */
 +  private fun updateBarVisibility(focused: List<HybridNavigationScreen>) {
 +    val hidden = focused.any { it.tabBarHidden == true }
@@ -3306,10 +3457,10 @@ index 800bdfacee8b0420eda6e148b4ebd39a4ac08869..9fb4bfd48d85bc95a1b048d657b4ec12
 +      android.animation.ValueAnimator.areAnimatorsEnabled()
 +    if (!animate) return updateAccessoryVisibility()
 +    val showsAccessory = accessory != null
-+    if (!hidden) {
-+      // Back in place before measuring, so the travel is the full height of both.
-+      bar.visibility = View.VISIBLE
-+      if (showsAccessory) accessoryContainer.visibility = View.VISIBLE
++    val wasShown = bar.visibility == View.VISIBLE
++    bar.visibility = View.VISIBLE
++    if (showsAccessory) accessoryContainer.visibility = View.VISIBLE
++    if (bar.height == 0) {
 +      bar.measure(
 +        View.MeasureSpec.makeMeasureSpec(container.width, View.MeasureSpec.EXACTLY),
 +        View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED),
@@ -3317,17 +3468,19 @@ index 800bdfacee8b0420eda6e148b4ebd39a4ac08869..9fb4bfd48d85bc95a1b048d657b4ec12
 +    }
 +    val accessoryHeight = if (showsAccessory) (ACCESSORY_HEIGHT_DP * container.resources.displayMetrics.density).toInt() else 0
 +    val travel = (if (bar.height > 0) bar.height else bar.measuredHeight) + accessoryHeight
-+    val from = if (hidden) 0 else travel
-+    val to = if (hidden) travel else 0
-+    setBarOffset(from)
-+    val animator = android.animation.ValueAnimator.ofInt(from, to)
++    // The bar and the accessory slide as one surface on the compositor. The content resizes once:
++    // at the end of a hide, behind nothing, and at the start of a show, where the bar's own colour
++    // fills the slot it slides into.
++    val current = if (wasShown) bar.translationY else travel.toFloat()
++    setBarTranslation(current)
++    val animator = android.animation.ValueAnimator.ofFloat(current, if (hidden) travel.toFloat() else 0f)
 +    animator.duration = if (hidden) BAR_HIDE_MS else BAR_SHOW_MS
 +    animator.interpolator = if (hidden) {
 +      android.view.animation.PathInterpolator(0.3f, 0f, 0.8f, 0.15f)
 +    } else {
 +      android.view.animation.PathInterpolator(0.05f, 0.7f, 0.1f, 1f)
 +    }
-+    animator.addUpdateListener { setBarOffset(it.animatedValue as Int) }
++    animator.addUpdateListener { setBarTranslation(it.animatedValue as Float) }
 +    animator.addListener(object : android.animation.AnimatorListenerAdapter() {
 +      private var cancelled = false
 +      override fun onAnimationCancel(animation: android.animation.Animator) { cancelled = true }
@@ -3429,7 +3582,7 @@ index 800bdfacee8b0420eda6e148b4ebd39a4ac08869..9fb4bfd48d85bc95a1b048d657b4ec12
      selectingFromCode = true
      bar.selectedItemId = selected
      selectingFromCode = false
-@@ -210,12 +539,18 @@ private constructor(
+@@ -210,12 +540,18 @@ private constructor(
      val manager = parent.fragment.childFragmentManager
      if (manager.isStateSaved) return
      val expected = screens.map { it.fragment }
@@ -3448,15 +3601,15 @@ index 800bdfacee8b0420eda6e148b4ebd39a4ac08869..9fb4bfd48d85bc95a1b048d657b4ec12
      }
      for (fragment in expected) {
        if (!fragment.isAdded) transaction.add(content.id, fragment)
-@@ -232,6 +567,92 @@ private constructor(
+@@ -232,6 +568,92 @@ private constructor(
    }
  
    companion object : HybridNavigationTabsSpec.Companion {
 +    private const val ACCESSORY_HEIGHT_DP = 64f
 +    private const val MAX_TABS = 5
 +    // Material 3's emphasized accelerate and decelerate durations for leaving and entering.
-+    private const val BAR_HIDE_MS = 200L
-+    private const val BAR_SHOW_MS = 400L
++    private const val BAR_HIDE_MS = 300L
++    private const val BAR_SHOW_MS = 300L
 +    private const val SEARCH_ORDER = 1000
 +    private const val DOT_DESCRIPTION = "New activity"
 +    private val live = java.util.WeakHashMap<HybridNavigationTabs, Unit>()
@@ -3541,7 +3694,7 @@ index 800bdfacee8b0420eda6e148b4ebd39a4ac08869..9fb4bfd48d85bc95a1b048d657b4ec12
      override fun constructor(): HybridNavigationTabs {
        val context = AndroidHost.context
        val root = LinearLayout(context)
-@@ -240,17 +661,32 @@ private constructor(
+@@ -240,17 +662,32 @@ private constructor(
        content.id = View.generateViewId()
        val contentLayout = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f)
        root.addView(content, contentLayout)
@@ -3938,10 +4091,10 @@ index b9f79185701b9cc09c73b2583cc67bf3dceda556..06c4858f145beb3d472fd6655b9fd9f1
    }
  }
 diff --git a/android/src/main/java/com/margelo/nitro/navigation/NavigationStackScreenView.kt b/android/src/main/java/com/margelo/nitro/navigation/NavigationStackScreenView.kt
-index effd689d515c635b6acb4899d56199d7b12f768f..d2d22515f151b22309ad87cad42fed6be716a482 100644
+index effd689d515c635b6acb4899d56199d7b12f768f..1f488184daa77e8d187d85a66f7638be7629c122 100644
 --- a/android/src/main/java/com/margelo/nitro/navigation/NavigationStackScreenView.kt
 +++ b/android/src/main/java/com/margelo/nitro/navigation/NavigationStackScreenView.kt
-@@ -4,35 +4,96 @@ import android.content.Context
+@@ -4,35 +4,94 @@ import android.content.Context
  import android.text.SpannableString
  import android.text.Spanned
  import android.text.style.ForegroundColorSpan
@@ -3979,19 +4132,23 @@ index effd689d515c635b6acb4899d56199d7b12f768f..d2d22515f151b22309ad87cad42fed6b
  // Keep the fragment transition on its own view so app updates can still style the content.
  internal class NavigationStackScreenView(context: Context, val content: View) : LinearLayout(context) {
 -  private val toolbar = Toolbar(context)
+-  private val headerBackground =
+-    MaterialColors.getColor(context, android.R.attr.colorBackground, "NavigationStackScreen")
 +  // A Material 3 small top app bar: 64dp, a 22sp regular start-aligned title, lifted while the content scrolls under it.
 +  private val toolbar = MaterialToolbar(context)
 +  // The top bar and the search field, painted as one surface that runs up behind the status bar.
 +  private val appBar = LinearLayout(context)
 +  private val bottomBar = LinearLayout(context)
-+  private val iconTint =
-+    MaterialColors.getColor(context, com.google.android.material.R.attr.colorOnSurfaceVariant, Color.GRAY)
-+  private val errorColor =
-+    MaterialColors.getColor(context, android.R.attr.colorError, Color.RED)
-   private val headerBackground =
-     MaterialColors.getColor(context, android.R.attr.colorBackground, "NavigationStackScreen")
-+  private val liftedBackground =
-+    MaterialColors.getColor(context, com.google.android.material.R.attr.colorSurfaceContainer, headerBackground)
++  // The bar's roles come from the app's Material seed, shared with the tab bar and the controls,
++  // and are read again when the seed or the light or dark scheme changes.
++  private var iconTint = Color.GRAY
++  private var onSurfaceColor = Color.BLACK
++  private var errorColor = Color.RED
++  private var headerBackground = Color.WHITE
++  private var liftedBackground = Color.WHITE
++  private var primaryColor = Color.BLUE
++  private var searchBackground = Color.WHITE
++  private val seedListener: () -> Unit = { applyColors() }
 +  private var lifted = false
 +  private var liftAnimator: ValueAnimator? = null
 +  private val scrollListener = ViewTreeObserver.OnScrollChangedListener { updateLift() }
@@ -4015,15 +4172,14 @@ index effd689d515c635b6acb4899d56199d7b12f768f..d2d22515f151b22309ad87cad42fed6b
 -    addView(toolbar, LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, toolbarHeight))
 -    addView(content, LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
 +    val density = resources.displayMetrics.density
-+    val toolbarHeight = (64 * density).toInt()
 +    toolbar.setTitleTextAppearance(context, com.google.android.material.R.style.TextAppearance_Material3_TitleLarge)
-+    toolbar.setTitleTextColor(MaterialColors.getColor(context, com.google.android.material.R.attr.colorOnSurface, Color.BLACK))
++    // 64dp at the default font size; a larger font scale grows the bar with the title instead of clipping it.
++    toolbar.minimumHeight = (64 * density).toInt()
 +    toolbar.setContentInsetsRelative((16 * density).toInt(), (16 * density).toInt())
 +    // Material 3: the title starts right after the 48dp navigation button.
 +    toolbar.contentInsetStartWithNavigation = 0
-+    toolbar.overflowIcon?.mutate()?.setTint(iconTint)
 +    appBar.orientation = VERTICAL
-+    appBar.addView(toolbar, LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, toolbarHeight))
++    appBar.addView(toolbar, LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
 +    buildSearchBar()
 +    appBar.addView(searchBar, LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
 +    addView(appBar, LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
@@ -4031,9 +4187,6 @@ index effd689d515c635b6acb4899d56199d7b12f768f..d2d22515f151b22309ad87cad42fed6b
 +    bottomBar.visibility = GONE
 +    bottomBar.orientation = HORIZONTAL
 +    bottomBar.gravity = Gravity.CENTER_VERTICAL
-+    bottomBar.setBackgroundColor(
-+      MaterialColors.getColor(context, com.google.android.material.R.attr.colorSurfaceContainer, headerBackground),
-+    )
 +    addView(bottomBar, LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
      ViewCompat.setOnApplyWindowInsetsListener(this) { _, insets ->
        val types = WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout()
@@ -4044,7 +4197,7 @@ index effd689d515c635b6acb4899d56199d7b12f768f..d2d22515f151b22309ad87cad42fed6b
      }
    }
  
-@@ -43,25 +104,417 @@ internal class NavigationStackScreenView(context: Context, val content: View) :
+@@ -43,25 +102,455 @@ internal class NavigationStackScreenView(context: Context, val content: View) :
      canGoBack: Boolean,
      onBack: View.OnClickListener?,
    ): Boolean {
@@ -4090,9 +4243,43 @@ index effd689d515c635b6acb4899d56199d7b12f768f..d2d22515f151b22309ad87cad42fed6b
 +  override fun onAttachedToWindow() {
 +    super.onAttachedToWindow()
 +    viewTreeObserver.addOnScrollChangedListener(scrollListener)
++    com.margelo.nitro.renderer.MaterialSeed.addListener(seedListener)
++    applyColors()
++  }
++
++  override fun onConfigurationChanged(newConfig: android.content.res.Configuration?) {
++    super.onConfigurationChanged(newConfig)
++    applyColors()
++  }
++
++  /**
++   * Material 3's top app bar roles: surface at rest and surfaceContainer when content scrolls
++   * under it, an onSurface title, onSurfaceVariant icons, and the primary for prominent actions.
++   */
++  private fun applyColors() {
++    iconTint = com.margelo.nitro.renderer.MaterialSeed.role(context, com.google.android.material.R.attr.colorOnSurfaceVariant, Color.GRAY)
++    onSurfaceColor = com.margelo.nitro.renderer.MaterialSeed.role(context, com.google.android.material.R.attr.colorOnSurface, Color.BLACK)
++    errorColor = com.margelo.nitro.renderer.MaterialSeed.role(context, androidx.appcompat.R.attr.colorError, Color.RED)
++    headerBackground = com.margelo.nitro.renderer.MaterialSeed.role(context, com.google.android.material.R.attr.colorSurface, Color.WHITE)
++    liftedBackground = com.margelo.nitro.renderer.MaterialSeed.role(context, com.google.android.material.R.attr.colorSurfaceContainer, headerBackground)
++    primaryColor = com.margelo.nitro.renderer.MaterialSeed.role(context, androidx.appcompat.R.attr.colorPrimary, Color.BLUE)
++    searchBackground = com.margelo.nitro.renderer.MaterialSeed.role(context, com.google.android.material.R.attr.colorSurfaceContainerHigh, headerBackground)
++    toolbar.setTitleTextColor(onSurfaceColor)
++    if (navigationIconTint == null) toolbar.navigationIcon?.mutate()?.setTint(iconTint)
++    overflowButton?.icon?.mutate()?.setTint(iconTint)
++    searchLayout.boxBackgroundColor = searchBackground
++    searchLayout.setStartIconTintList(ColorStateList.valueOf(iconTint))
++    searchLayout.setEndIconTintList(ColorStateList.valueOf(iconTint))
++    searchField.setHintTextColor(iconTint)
++    searchField.setTextColor(onSurfaceColor)
++    bottomBar.setBackgroundColor(barBackground ?: liftedBackground)
++    updateAppBarBackground(animate = false)
++    // Icons and text actions pick the new roles up when the items are shown again.
++    shownBarItems?.let { items -> shownBarItems = null; lastOnPress?.let { setBarItems(items.first.toTypedArray(), items.second.toTypedArray(), it, items.third.toTypedArray()) } }
 +  }
 +
 +  override fun onDetachedFromWindow() {
++    com.margelo.nitro.renderer.MaterialSeed.removeListener(seedListener)
 +    viewTreeObserver.removeOnScrollChangedListener(scrollListener)
 +    super.onDetachedFromWindow()
 +  }
@@ -4141,7 +4328,8 @@ index effd689d515c635b6acb4899d56199d7b12f768f..d2d22515f151b22309ad87cad42fed6b
 +      val gravity = when (item.placement) {
 +        HeaderItemPlacement.LEFT -> Gravity.START
 +        HeaderItemPlacement.RIGHT -> Gravity.END
-+        HeaderItemPlacement.TITLE -> Gravity.CENTER_HORIZONTAL
++        // Material 3's small top app bar starts its title after the navigation icon, a custom one too.
++        HeaderItemPlacement.TITLE -> Gravity.START
 +      }
 +      val size = view.layoutParams
 +      val params = Toolbar.LayoutParams(
@@ -4175,6 +4363,9 @@ index effd689d515c635b6acb4899d56199d7b12f768f..d2d22515f151b22309ad87cad42fed6b
 +    val next = Triple(header?.toList() ?: emptyList(), bottom?.toList() ?: emptyList(), leading?.toList() ?: emptyList())
 +    if (next == shownBarItems) return
 +    shownBarItems = next
++    lastOnPress = onPress
++    overflowButton = null
++    overflowRows.clear()
 +    // Android has no leading action slot: leading items open the end-aligned actions, before the trailing ones.
 +    leadingCount = next.third.size
 +    val menu = toolbar.menu
@@ -4185,21 +4376,25 @@ index effd689d515c635b6acb4899d56199d7b12f768f..d2d22515f151b22309ad87cad42fed6b
 +      next.first.mapIndexed { index, item -> Triple(item, BarItemPlacement.HEADER, index) }
 +    actions.forEachIndexed { order, (item, placement, index) ->
 +      val entries = item.menu
-+      val action = if (entries == null) {
-+        menu.add(Menu.NONE, Menu.NONE, order, item.title).apply {
-+          setOnMenuItemClickListener { onPress(placement, index, -1); true }
-+        }
-+      } else {
-+        val sub = menu.addSubMenu(Menu.NONE, Menu.NONE, order, item.title)
-+        entries.forEachIndexed { menuIndex, entry ->
-+          sub.add(Menu.NONE, Menu.NONE, menuIndex, entryTitle(entry)).apply {
-+            isEnabled = entry.disabled != true
-+            setOnMenuItemClickListener { onPress(placement, index, menuIndex); true }
-+          }
-+        }
-+        sub.item
-+      }
 +      val prominent = item.style == BarItemStyle.PROMINENT
++      val fitsBar = prominent || shownActions < 3
++      if (!fitsBar) {
++        // Past three actions the rest go into one overflow menu, shown as Material's own menu.
++        overflowRows += Triple(BarMenuRow(item.title, item.icon, false, item.disabled == true), placement, index)
++        return@forEachIndexed
++      }
++      val id = View.generateViewId()
++      val action = menu.add(Menu.NONE, id, order, item.title).apply {
++        setOnMenuItemClickListener {
++          if (entries == null) onPress(placement, index, -1)
++          else toolbar.findViewById<View>(id)?.let { anchor ->
++            showBarMenu(anchor, entries.map { BarMenuRow(it.title, it.icon, it.destructive == true, it.disabled == true) }) {
++              onPress(placement, index, it)
++            }
++          }
++          true
++        }
++      }
 +      val icon = if (prominent) null else item.icon?.let(::drawable)
 +      action.icon = icon
 +      // Material 3 text actions are sentence-case LabelLarge text buttons; a prominent one is in the primary colour.
@@ -4208,7 +4403,7 @@ index effd689d515c635b6acb4899d56199d7b12f768f..d2d22515f151b22309ad87cad42fed6b
 +        button.text = item.title
 +        button.isAllCaps = false
 +        button.setTextAppearance(com.google.android.material.R.style.TextAppearance_Material3_LabelLarge)
-+        val onSurface = MaterialColors.getColor(context, com.google.android.material.R.attr.colorOnSurface, Color.BLACK)
++        val onSurface = onSurfaceColor
 +        val enabled = if (prominent) primaryColor else onSurface
 +        button.setTextColor(ColorStateList(
 +          arrayOf(intArrayOf(-android.R.attr.state_enabled), intArrayOf()),
@@ -4222,16 +4417,22 @@ index effd689d515c635b6acb4899d56199d7b12f768f..d2d22515f151b22309ad87cad42fed6b
 +      action.isEnabled = item.disabled != true
 +      action.contentDescription = item.title
 +      androidx.core.view.MenuItemCompat.setTooltipText(action, item.title)
-+      val fits = prominent || shownActions < 3
-+      if (fits) shownActions += 1
-+      // The confirming action always shows; the others take the room left, then overflow.
-+      action.setShowAsAction(
-+        when {
-+          prominent -> MenuItem.SHOW_AS_ACTION_ALWAYS
-+          fits -> MenuItem.SHOW_AS_ACTION_IF_ROOM
-+          else -> MenuItem.SHOW_AS_ACTION_NEVER
-+        },
-+      )
++      shownActions += 1
++      action.setShowAsAction(MenuItem.SHOW_AS_ACTION_ALWAYS)
++    }
++    if (overflowRows.isNotEmpty()) {
++      val rows = overflowRows.toList()
++      val id = View.generateViewId()
++      val more = menu.add(Menu.NONE, id, actions.size, context.getString(androidx.appcompat.R.string.abc_action_menu_overflow_description))
++      more.icon = context.getDrawable(androidx.appcompat.R.drawable.abc_ic_menu_overflow_material)?.mutate()?.apply { setTint(iconTint) }
++      more.setShowAsAction(MenuItem.SHOW_AS_ACTION_ALWAYS)
++      more.setOnMenuItemClickListener {
++        toolbar.findViewById<View>(id)?.let { anchor ->
++          showBarMenu(anchor, rows.map { it.first }) { picked -> rows[picked].let { (_, placement, index) -> onPress(placement, index, -1) } }
++        }
++        true
++      }
++      overflowButton = more
 +    }
 +    bottomBar.removeAllViews()
 +    next.second.forEachIndexed { index, item -> bottomBar.addView(bottomButton(item, index, onPress), barButtonParams()) }
@@ -4239,19 +4440,16 @@ index effd689d515c635b6acb4899d56199d7b12f768f..d2d22515f151b22309ad87cad42fed6b
 +    updatePadding()
 +  }
 +
-+  private val primaryColor =
-+    MaterialColors.getColor(context, android.R.attr.colorPrimary, Color.BLUE)
++  private var lastOnPress: ((BarItemPlacement, Int, Int) -> Unit)? = null
++  private var overflowButton: MenuItem? = null
++  private val overflowRows = mutableListOf<Triple<BarMenuRow, BarItemPlacement, Int>>()
 +
 +  /** What the toolbar and the bottom bar show now. */
 +  fun barItemsState(): BarItemsState {
-+    val menu = toolbar.menu
-+    val titles = (0 until menu.size()).map { menu.getItem(it).contentDescription?.toString() ?: menu.getItem(it).title.toString() }
++    val items = shownBarItems
++    val titles = if (items == null) emptyList() else (items.third + items.first).map { it.title }
 +    val leading = titles.take(leadingCount)
-+    val actions = (0 until toolbar.childCount).map { toolbar.getChildAt(it) }
-+      .filterIsInstance<ActionMenuView>().firstOrNull()
-+    val shown = actions?.let { view ->
-+      (0 until view.childCount).count { view.getChildAt(it).javaClass.simpleName == "ActionMenuItemView" }
-+    } ?: 0
++    val shown = titles.size - overflowRows.size
 +    val buttons = (0 until bottomBar.childCount).map { bottomBar.getChildAt(it).contentDescription.toString() }
 +    return BarItemsState(
 +      leading.toTypedArray(),
@@ -4283,12 +4481,9 @@ index effd689d515c635b6acb4899d56199d7b12f768f..d2d22515f151b22309ad87cad42fed6b
 +        onPress(BarItemPlacement.TOOLBAR, index, -1)
 +        return@setOnClickListener
 +      }
-+      val popup = PopupMenu(context, button)
-+      entries.forEachIndexed { menuIndex, entry ->
-+        popup.menu.add(Menu.NONE, menuIndex, menuIndex, entryTitle(entry)).isEnabled = entry.disabled != true
++      showBarMenu(button, entries.map { BarMenuRow(it.title, it.icon, it.destructive == true, it.disabled == true) }) {
++        onPress(BarItemPlacement.TOOLBAR, index, it)
 +      }
-+      popup.setOnMenuItemClickListener { onPress(BarItemPlacement.TOOLBAR, index, it.itemId); true }
-+      popup.show()
 +    }
 +    return button
 +  }
@@ -4326,8 +4521,6 @@ index effd689d515c635b6acb4899d56199d7b12f768f..d2d22515f151b22309ad87cad42fed6b
 +    searchLayout.setBoxCornerRadii(radius, radius, radius, radius)
 +    searchLayout.boxStrokeWidth = 0
 +    searchLayout.boxStrokeWidthFocused = 0
-+    searchLayout.boxBackgroundColor =
-+      MaterialColors.getColor(context, com.google.android.material.R.attr.colorSurfaceContainerHigh, headerBackground)
 +    searchLayout.isHintEnabled = false
 +    searchLayout.setStartIconDrawable(com.google.android.material.R.drawable.ic_search_black_24)
 +    searchLayout.setStartIconTintList(ColorStateList.valueOf(iconTint))
@@ -4455,9 +4648,7 @@ index effd689d515c635b6acb4899d56199d7b12f768f..d2d22515f151b22309ad87cad42fed6b
 +    barBackground = background
 +    titleColor = title
 +    updateAppBarBackground(animate = false)
-+    bottomBar.setBackgroundColor(
-+      background ?: MaterialColors.getColor(context, com.google.android.material.R.attr.colorSurfaceContainer, headerBackground),
-+    )
++    bottomBar.setBackgroundColor(background ?: liftedBackground)
 +    toolbar.title = headerTitle(text, title)
 +    if (content != null) {
 +      this.content.setBackgroundColor(content)
@@ -4468,7 +4659,7 @@ index effd689d515c635b6acb4899d56199d7b12f768f..d2d22515f151b22309ad87cad42fed6b
    fun clearBackAction() {
      toolbar.setNavigationOnClickListener(null)
    }
-@@ -73,9 +526,31 @@ internal class NavigationStackScreenView(context: Context, val content: View) :
+@@ -73,9 +562,31 @@ internal class NavigationStackScreenView(context: Context, val content: View) :
      return styled
    }
  
@@ -4504,10 +4695,10 @@ index effd689d515c635b6acb4899d56199d7b12f768f..d2d22515f151b22309ad87cad42fed6b
    override fun dispatchTouchEvent(event: MotionEvent): Boolean {
 diff --git a/android/src/main/java/com/margelo/nitro/navigation/SystemBars.kt b/android/src/main/java/com/margelo/nitro/navigation/SystemBars.kt
 new file mode 100644
-index 0000000000000000000000000000000000000000..1242f430d7c216dbd8419e4ef5bfc2f133af261a
+index 0000000000000000000000000000000000000000..cba69731170ead066f1f2c810d96e2ac1fc79c79
 --- /dev/null
 +++ b/android/src/main/java/com/margelo/nitro/navigation/SystemBars.kt
-@@ -0,0 +1,116 @@
+@@ -0,0 +1,121 @@
 +package com.margelo.nitro.navigation
 +
 +import android.content.pm.ActivityInfo
@@ -4588,7 +4779,12 @@ index 0000000000000000000000000000000000000000..1242f430d7c216dbd8419e4ef5bfc2f1
 +      StatusBarStyle.LIGHT -> false
 +      StatusBarStyle.AUTO -> !night
 +      StatusBarStyle.INVERTED -> night
-+      null -> original.lightStatusBars
++      // A screen without a header draws to the top itself, so the status bar follows its background.
++      null -> focused.firstOrNull()?.takeIf { !it.headerShown }?.contentBackgroundColor
++        ?.let(com.margelo.nitro.renderer.ViewState::colorToArgb)
++        ?.takeIf { android.graphics.Color.alpha(it) > 0x7F }
++        ?.let { androidx.core.graphics.ColorUtils.calculateLuminance(it) >= 0.4 }
++        ?: original.lightStatusBars
 +    }
 +    if (focused.firstNotNullOfOrNull { it.statusBarHidden } == true) {
 +      controller.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE

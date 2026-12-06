@@ -180,6 +180,82 @@ index a96f2c11de0eeb90d8b41a03edc09ebc2e94b705..c7b04ff52c4a0cb0c5aa512a729a255a
    override fun appendChild(child: HybridViewSpec) {
      require(child is HybridScrollViewContent) { "ScrollView only accepts ScrollViewContent." }
      nativeState.appendChild(child)
+diff --git a/android/src/main/java/com/margelo/nitro/renderer/MaterialSeed.kt b/android/src/main/java/com/margelo/nitro/renderer/MaterialSeed.kt
+new file mode 100644
+index 0000000000000000000000000000000000000000..9420df2f6355230cf0382823c7fb170c4bd82482
+--- /dev/null
++++ b/android/src/main/java/com/margelo/nitro/renderer/MaterialSeed.kt
+@@ -0,0 +1,70 @@
++package com.margelo.nitro.renderer
++
++import android.content.Context
++import android.content.res.Configuration
++import android.os.Handler
++import android.os.Looper
++import android.view.ContextThemeWrapper
++import com.google.android.material.color.MaterialColors
++import com.google.android.material.color.utilities.DynamicColor
++import com.google.android.material.color.utilities.Hct
++import com.google.android.material.color.utilities.MaterialDynamicColors
++import com.google.android.material.color.utilities.SchemeContent
++
++/**
++ * The app's Material 3 seed, shared by every native package so the bars and the controls show
++ * one palette. Roles come from the content scheme seeded here on every Android version; without
++ * a seed they come from the context's Material 3 theme (the wallpaper's with dynamic colour).
++ */
++object MaterialSeed {
++  @Volatile var seed: Int? = null
++    private set
++
++  private val listeners = LinkedHashSet<() -> Unit>()
++  private val main = Handler(Looper.getMainLooper())
++
++  /** Sets the seed and tells listeners on the main thread when it changed. */
++  fun set(seed: Int?) {
++    if (this.seed == seed) return
++    this.seed = seed
++    main.post { for (listener in listeners.toList()) listener() }
++  }
++
++  fun addListener(listener: () -> Unit) { listeners.add(listener) }
++  fun removeListener(listener: () -> Unit) { listeners.remove(listener) }
++
++  private val colors = MaterialDynamicColors()
++
++  private fun dynamicColor(attribute: Int): DynamicColor? = when (attribute) {
++    com.google.android.material.R.attr.colorSurface, android.R.attr.colorBackground -> colors.surface()
++    com.google.android.material.R.attr.colorSurfaceContainerLow -> colors.surfaceContainerLow()
++    com.google.android.material.R.attr.colorSurfaceContainer -> colors.surfaceContainer()
++    com.google.android.material.R.attr.colorSurfaceContainerHigh -> colors.surfaceContainerHigh()
++    com.google.android.material.R.attr.colorOnSurface -> colors.onSurface()
++    com.google.android.material.R.attr.colorOnSurfaceVariant -> colors.onSurfaceVariant()
++    androidx.appcompat.R.attr.colorPrimary -> colors.primary()
++    com.google.android.material.R.attr.colorOnPrimary -> colors.onPrimary()
++    com.google.android.material.R.attr.colorSecondaryContainer -> colors.secondaryContainer()
++    com.google.android.material.R.attr.colorOnSecondaryContainer -> colors.onSecondaryContainer()
++    com.google.android.material.R.attr.colorOutlineVariant -> colors.outlineVariant()
++    androidx.appcompat.R.attr.colorError, android.R.attr.colorError -> colors.error()
++    else -> null
++  }
++
++  fun isNight(context: Context): Boolean =
++    context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
++
++  /** A colour role for `context`'s light or dark scheme. */
++  fun role(context: Context, attribute: Int, fallback: Int = android.graphics.Color.TRANSPARENT): Int {
++    val seed = seed
++    val role = dynamicColor(attribute)
++    if (seed != null && role != null) {
++      runCatching { return role.getArgb(SchemeContent(Hct.fromInt(seed), isNight(context), 0.0)) }
++    }
++    val themed = if (MaterialColors.getColorOrNull(context, com.google.android.material.R.attr.colorSurfaceContainer) != null) context
++      else com.google.android.material.color.DynamicColors.wrapContextIfAvailable(
++        ContextThemeWrapper(context, com.google.android.material.R.style.Theme_Material3_DayNight),
++      )
++    return MaterialColors.getColorOrNull(themed, attribute) ?: fallback
++  }
++}
 diff --git a/android/src/main/java/com/margelo/nitro/renderer/NitroScrollView.kt b/android/src/main/java/com/margelo/nitro/renderer/NitroScrollView.kt
 index c0cd1438449b6c3460ead3a2adf212c3b5d9ed24..62a90cac52da3764043a7c348e54c4837be54ae6 100644
 --- a/android/src/main/java/com/margelo/nitro/renderer/NitroScrollView.kt
