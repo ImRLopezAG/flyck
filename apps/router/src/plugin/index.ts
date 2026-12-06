@@ -9,6 +9,7 @@ import type { Plugin } from "rolldown";
 import { devtoolsPlugin, type DevtoolsPluginContext } from "./devtools";
 import { createRouteGenerator } from "./generate";
 import { parseOptions } from "./options";
+import { resolveConventions } from "./conventions";
 import { platformPlugin } from "./platform";
 import type { Platform } from "./scan";
 import { linkingPlugin } from "./linking";
@@ -66,20 +67,20 @@ export default function nitroRouter(context: DevtoolsPluginContext, input?: unkn
   const options = parseOptions(input);
   const plugins = [
     // telemetry — begin
-    telemetryPlugin(context.root, options.routesDirectory),
+    telemetryPlugin(context.root, resolveConventions(context.root, options).routesDirectory),
     // telemetry — end
     clientModePlugin(),
     routerEntryPlugin(context.root, options),
     routeTreePlugin(context.root, options),
     splashPlugin(context.root, options.splash),
-    themePlugin(context.root, context.platform),
+    themePlugin(context.root, context.platform, options),
     linkingPlugin(options.linking, options.auth),
     queryPlugin(context.root),
     // tasks — begin
-    tasksPlugin(context.root),
+    tasksPlugin(context.root, options),
     // tasks — end
     // flags — begin
-    flagsPlugin(context.root),
+    flagsPlugin(context.root, options),
     // flags — end
     // i18n — begin
     i18nEntryPlugin(context.root),

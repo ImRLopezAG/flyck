@@ -89,7 +89,7 @@
       [
         "nitro-router/plugin/tailwind",
         {
-          "css": "src/global.css"
+          "css": "global.css"
         }
       ],
       "nitro-router/plugin/stylex"

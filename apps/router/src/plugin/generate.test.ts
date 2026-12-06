@@ -153,8 +153,10 @@ test("a new route file's id follows TanStack's file naming", () => {
 describe("plugin options", () => {
   test("defaults match TanStack's file routing", () => {
     expect(parseOptions(undefined)).toMatchObject({
-      routesDirectory: "src/routes",
-      generatedRouteTree: "src/routeTree.gen.ts",
+      srcDirectory: "src",
+      routesDirectory: "routes",
+      generatedRouteTree: "routeTree.gen.ts",
+      routerEntry: "./router.tsx",
       routeFileIgnorePrefix: "-",
       platformRoutes: "notFound",
     });

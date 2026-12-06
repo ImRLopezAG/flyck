@@ -7,7 +7,7 @@ import { messageId } from "../../i18n/core/identity";
 import { createSourceTranslator } from "../../i18n/runtime/translator";
 import i18nPlugin, { readOptions } from "./index";
 
-const OPTIONS = { sourceLocale: "en", locales: ["en", "es"], catalogsDir: "./src/locales", include: ["src/**/*.tsx"] };
+const OPTIONS = { sourceLocale: "en", locales: ["en", "es"], catalogsDir: "./locales", include: ["src/**/*.tsx"] };
 const HELLO = "Hello {name}";
 let root: string;
 
