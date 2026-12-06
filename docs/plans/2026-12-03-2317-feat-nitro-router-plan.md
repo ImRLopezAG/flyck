@@ -3292,6 +3292,33 @@ The U3 gate must pass before U4 starts. Each unit is tested before the next star
 
 These are review items left for the author. They do not block implementation of the units they do not touch.
 
+### From 2026-12-06 wave F (U58, U61, U83, U85–U89, U17, plus U81's late device helpers)
+
+Merged into `feat/nitro-router-alpha` at `815f208`. Gate: build, typecheck, 1,131 router tests, style 43, todo-rest 26, chat 24, notes-offline 15, lint and format. The UI critic (Fable 5.2) passed it on UI grounds with the Android majors below unfixed; three review rounds (gpt-6-astra) closed every queue and transition finding.
+
+- **Fix before the alpha is released (Android, dark mode)**
+  - A release build of notes-offline shows a light grey sheet for about four frames between the splash and the first screen. Kitchen-sink, which has a splash theme, does not. Ruled out: the app theme (DayNight, no `windowBackground` override), the startup scheme call, the search bar and the JS splash overlay. Not yet checked: the core-splashscreen exit path without a splash theme, and the Nitro UI host's first frame.
+  - A normal push sometimes shows about four frames of an empty content area before the screen draws.
+  - After a live scheme switch, chip, checkbox and radio labels and the status bar icons in sync-lab's Android-only controls keep the old colours. The example screens repaint. Probably the Android side of the iOS default-text fix below.
+
+- **Device results still open**
+  - sync-lab harness: Android 183/187 (auth servers, and the `status-bar` next-frame test that also failed in waves D and E); iOS 183/190 (auth servers, Keychain `-34018`, notification permission). The iOS route-forms pop-to-root test fails because `history.go(-1)` on a tab reselect doesn't complete while a form guard is mounted. The iOS swipe-actions test regressed in wave F, though a swipe works by hand.
+  - Not shot: the Android pull indicator in dark, dynamic colour under two wallpapers, the iOS chat composer (Keychain), iOS at the largest Dynamic Type, and the error screens in dark.
+  - Sentry's transport crashed sync-lab once on iOS while sending cached envelopes on an invalidated session.
+  - The Android tab bar transition fix was checked on a device for a normal push, push then back and push then switching tab. A push inside a modal, nested tabs and a stack unmounted mid-push are covered only by reading the code; the transition map has no explicit cleanup on stack detach, and a nested tab switch ends every transition.
+
+- **Minor UI follow-ups:** the segmented control's selected label and missing Material check icon; the iOS action sheet floats over the tab bar instead of anchoring to its button; the iOS tab bar shows an empty glass capsule for a frame as it hides; the iOS bottom sheet Close button's margins; the Android tab bar draws through the gesture handle while it slides; the Android post-splash background is darker than the splash; todo-rest shows "No todos" when the load failed; sync-lab's custom theme mixes fixed container colours with scheme-following text; the upward menu flip on the last row is unexercised; a native row-removal animation (the one-frame collapse after delete) is out of the alpha.
+
+- **Decision for the user:** the Android "Primary" button in Settings is tonal, as briefed; the critic wants it filled, matching iOS.
+
+- **How wave F differs from the plan** (implementation notes)
+  - The durable mutation queue is the delivery path online too: a create the server fails while online is queued, retried with backoff and kept across a relaunch. A 4xx refusal other than 408 and 429 fails at once instead of holding up later writes.
+  - `nitro-router/state` exports the queue scope, `connectOfflineMutations`, `cancelOfflineMutation` and `replaceOfflineMutation`. Only a cancel or delivery forgets a stored write: `remove`, `clear()` and garbage collection keep it. A cancel fences the write so no attempt starts after it returns; an attempt already sent can't be recalled. Cancelling an array saves once. A replacement swaps old for new in one save, and only replaces the last unfinished write in its scope, so it never overtakes a later write; otherwise it returns undefined and the app queues an ordinary write. Both warn once in development on a client that isn't connected.
+  - todo-rest folds an edit into a create the server never stored, and a delete of such a todo cancels the create with the edits queued behind it.
+  - The navigation patch ties the Android tab bar's push transition to the stack that started it; a tab switch, that stack's next commit or its incoming screen's removal ends it.
+  - The renderer patch redraws mounted default-coloured `Text` when the default colour or size changes outside a React commit, which fixed iOS text keeping the old scheme's colour after a live switch.
+  - Both patch changes are upstream candidates under the wrapper rule and are listed in `docs/upstream-watch.md`.
+
 ### From 2026-12-05 wave E (U57, U74, U59, U60, U16, U84)
 
 - **iOS chat beyond login is unverified** — needs signed simulator builds (decision for the user)

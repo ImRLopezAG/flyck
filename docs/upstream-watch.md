@@ -28,30 +28,35 @@ Update the "Last checked" line each time. A row changes its action when the PR m
 
 ## Table
 
-| PR | What it does | Overlapping Flyck unit or area | Action |
-|---|---|---|---|
-| #927 | Bundler, CLI and harness changes. Same API as our backport. | `nitro-ui-bundler`, `-cli` and `-harness` patches (KTD21), U19 | adopt. Delete those patches once a Nitro UI release containing it ships. |
-| #925 | Covers the gesture-error part of our renderer patch. | `nitro-ui-renderer` patch (KTD21) | adopt |
-| #989 | No bundle copy at cold start. | Android headless JS, `nitro-ui-runtime` patch (KTD21, U21) | rebase onto |
-| #1188 | Linking. Touches the same iOS app and scene delegates as our delegate chain. | U5 delegate chain, U3 and KTD19 linking contributions | gate on |
-| #1154 | Platform files through `resolve.extensions`, which also covers tsconfig aliases. | U3 platform resolution, R12 path resolver | gate on |
-| #1184 | Keyboard. | U4 keyboard helpers, `native/KeyboardScreen` | gate on |
-| #1118 | Keyboard. | U4 keyboard helpers, renderer `keyboardDismissMode` (U21) | gate on |
-| #1183 | Keyboard. | U4 keyboard helpers | gate on |
-| #1181 | Keyboard. | U4 keyboard helpers | gate on |
-| #976 | Sheets: detents and options. | Sheet options in `@flyck/ui` and core navigators (U7) | adopt |
-| #977 | Sheets: detents and options. | Same | adopt |
-| #978 | Sheets: detents and options. | Same | adopt |
-| #979 | Sheets: detents and options. | Same | adopt |
-| #1012 | Transitions. | Typed transition options (U20) | adopt |
-| #875 | Transitions. | Typed transition options (U20) | adopt |
-| #1065 | Full-screen back swipe. | Typed back-swipe option (U20) | adopt |
-| #1018 | Share sheet. | `@flyck/share` (U8) | watch |
-| #1030 | `ErrorUtils`. | `@flyck/telemetry` error capture (U13) | watch |
-| #1101 | OTA updates. | None yet | watch |
-| #1199 | Environment variables. | `@flyck/env` (U8) | watch |
-| #1169 | Environment variables. | `@flyck/env` (U8) | watch |
+| PR    | What it does                                                                     | Overlapping Flyck unit or area                                 | Action                                                                   |
+| ----- | -------------------------------------------------------------------------------- | -------------------------------------------------------------- | ------------------------------------------------------------------------ |
+| #927  | Bundler, CLI and harness changes. Same API as our backport.                      | `nitro-ui-bundler`, `-cli` and `-harness` patches (KTD21), U19 | adopt. Delete those patches once a Nitro UI release containing it ships. |
+| #925  | Covers the gesture-error part of our renderer patch.                             | `nitro-ui-renderer` patch (KTD21)                              | adopt                                                                    |
+| #989  | No bundle copy at cold start.                                                    | Android headless JS, `nitro-ui-runtime` patch (KTD21, U21)     | rebase onto                                                              |
+| #1188 | Linking. Touches the same iOS app and scene delegates as our delegate chain.     | U5 delegate chain, U3 and KTD19 linking contributions          | gate on                                                                  |
+| #1154 | Platform files through `resolve.extensions`, which also covers tsconfig aliases. | U3 platform resolution, R12 path resolver                      | gate on                                                                  |
+| #1184 | Keyboard.                                                                        | U4 keyboard helpers, `native/KeyboardScreen`                   | gate on                                                                  |
+| #1118 | Keyboard.                                                                        | U4 keyboard helpers, renderer `keyboardDismissMode` (U21)      | gate on                                                                  |
+| #1183 | Keyboard.                                                                        | U4 keyboard helpers                                            | gate on                                                                  |
+| #1181 | Keyboard.                                                                        | U4 keyboard helpers                                            | gate on                                                                  |
+| #976  | Sheets: detents and options.                                                     | Sheet options in `@flyck/ui` and core navigators (U7)          | adopt                                                                    |
+| #977  | Sheets: detents and options.                                                     | Same                                                           | adopt                                                                    |
+| #978  | Sheets: detents and options.                                                     | Same                                                           | adopt                                                                    |
+| #979  | Sheets: detents and options.                                                     | Same                                                           | adopt                                                                    |
+| #1012 | Transitions.                                                                     | Typed transition options (U20)                                 | adopt                                                                    |
+| #875  | Transitions.                                                                     | Typed transition options (U20)                                 | adopt                                                                    |
+| #1065 | Full-screen back swipe.                                                          | Typed back-swipe option (U20)                                  | adopt                                                                    |
+| #1018 | Share sheet.                                                                     | `@flyck/share` (U8)                                            | watch                                                                    |
+| #1030 | `ErrorUtils`.                                                                    | `@flyck/telemetry` error capture (U13)                         | watch                                                                    |
+| #1101 | OTA updates.                                                                     | None yet                                                       | watch                                                                    |
+| #1199 | Environment variables.                                                           | `@flyck/env` (U8)                                              | watch                                                                    |
+| #1169 | Environment variables.                                                           | `@flyck/env` (U8)                                              | watch                                                                    |
 
 ## Our own upstream PRs
 
 Tracked in U21 of the plan, one draft per patch area. None is opened without the user's go-ahead. When one is opened, add its row here with the action "ours".
+
+Candidates not yet drafted, from the alpha's wave F (2026-12-06):
+
+- **`nitro-ui-navigation`, Android tab bar during a push:** the tab bar hides together with a push, and each stack keeps its own pending transition, so a tab switch, another stack's commit or a removed incoming screen can't leave the bar hidden or show it early.
+- **`nitro-ui-renderer`, default text after a scheme switch:** mounted `Text` redraws when the default colour or size changes outside a React commit. Without it, iOS text already on screen keeps the old scheme's colour. Check whether Android needs the same.
