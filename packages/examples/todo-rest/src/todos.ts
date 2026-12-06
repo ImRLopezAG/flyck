@@ -126,7 +126,9 @@ export const todos: ListSource = {
   title: "Todos",
   noun: { one: "todo", many: "todos" },
   useList: store.use,
-  add: (todo) => void collection.insert(todo),
+  // A first load that failed leaves the collection refusing writes until it loads; the queue
+  // still takes the new todo, and the list shows it from there.
+  add: (todo) => (collection.status === "error" ? send({ op: "create", todo }) : void collection.insert(todo)),
   toggle: (id, done) => changeShown(collection, send, { op: "toggle", id, done }),
   remove: (id) => changeShown(collection, send, { op: "remove", id }),
 };
