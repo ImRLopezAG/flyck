@@ -116,6 +116,11 @@ msgctxt "QPmWTa"
 msgid "Center"
 msgstr "Center"
 
+#: src/routes/profile.tsx
+msgctxt "S74M0P"
+msgid "Choose photo"
+msgstr "Choose photo"
+
 #: src/routes/index.tsx
 msgctxt "TwyMau"
 msgid "Account"
@@ -140,6 +145,11 @@ msgstr "Reminders are on."
 msgctxt "_8Kk-C"
 msgid "The app changes language at once, without a restart."
 msgstr "The app changes language at once, without a restart."
+
+#: src/routes/profile.tsx
+msgctxt "_b3UL8"
+msgid "Photo"
+msgstr "Photo"
 
 #: src/routes/notifications.tsx
 #: src/routes/reminders.tsx
