@@ -17,6 +17,25 @@ export default defineConfig({
       // telemetry-adapters — end
       "src/plugin/telemetry.ts",
       // telemetry — end
+      // extensions — begin
+      "src/extensions/index.ts",
+      "src/extensions/in-tree.ts",
+      ...[
+        "auth",
+        "flags",
+        "db",
+        "purchases",
+        "spotlight",
+        "notifications",
+        "ui",
+        "tasks",
+        "theme",
+        "i18n",
+        "devtools",
+        "splash",
+        "permissions",
+      ].map((name) => `src/${name}/register.ts`),
+      // extensions — end
       "src/polyfills.ts",
       "src/index.ts",
       "src/internal.ts",

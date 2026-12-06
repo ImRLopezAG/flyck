@@ -1,3 +1,4 @@
+import "../../test/register";
 import { expect, it, vi } from "vite-plus/test";
 import { NitroModules } from "nitro-core";
 import { createTelemetry } from "./core";

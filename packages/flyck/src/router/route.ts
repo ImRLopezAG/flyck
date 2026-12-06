@@ -34,19 +34,16 @@ import { useSlots } from "../slots/useSlots";
 import type { NavigatorAboveId, NavigatorScreenOptions, SlotElements } from "./augment";
 import { withMiddleware } from "../middleware/compose";
 import "./augment";
-// flags — begin
-import { installFlags } from "../flags/registry";
-import type { FlagsOptions } from "../flags/types";
-// flags — end
-// db — begin
-import { databaseStartup } from "../db/startup";
-// auth — begin
+import { extensionRegistry } from "../extensions";
 import type { AnyAuth } from "../auth/createAuth";
-// auth — end
-// biometric — begin
-import { lockGate } from "../auth/lock/connect";
-// biometric — end
-// db — end
+
+function prepareOptions(options: any, root: boolean) {
+  extensionRegistry.assertOptions(options, root ? "root" : "route");
+  return extensionRegistry
+    .extensions()
+    .sort((left, right) => (left.prepareOrder ?? 0) - (right.prepareOrder ?? 0))
+    .reduce((current, extension) => extension.prepareRoute?.(current, root) ?? current, options);
+}
 
 /** Hooks and `Link` bound to one route, shared by `Route` and `RootRoute`. */
 function bindRouteApi(route: { id: string; fullPath: string }) {
@@ -135,7 +132,7 @@ export class Route<
       THandlers
     >,
   ) {
-    super(withMiddleware(options));
+    super(withMiddleware(prepareOptions(options, false)));
     Object.assign(this, bindRouteApi(this as never));
   }
 }
@@ -248,42 +245,7 @@ export class RootRoute<
       THandlers
     >,
   ) {
-    // flags — begin
-    // Reads the cached flag values now, before any router exists, so the first load already sees them.
-    const flags = (options as { flags?: FlagsOptions } | undefined)?.flags;
-    if (flags !== undefined) installFlags(flags);
-    // flags — end
-    // db — begin
-    const beforeLoad = options?.beforeLoad;
-    super(
-      withMiddleware({
-        ...options,
-        beforeLoad: (context: never) => {
-          const startup = databaseStartup();
-          // auth — begin
-          // `auth` reaches every route as `context.auth`, once the stored session was read.
-          const auth = (options as { auth?: AnyAuth } | undefined)?.auth;
-          if (auth !== undefined) {
-            const own = beforeLoad as ((context: never) => unknown) | undefined;
-            const withAuth = async () => {
-              await auth.ready;
-              // biometric — begin
-              await lockGate(auth, (context as unknown as { location: never }).location);
-              // biometric — end
-              const added = { auth: auth.context() };
-              const args = context as unknown as { context: object };
-              const result = await own?.({ ...args, context: { ...args.context, ...added } } as never);
-              return { ...added, ...(result as object | undefined) };
-            };
-            return startup ? startup.then(withAuth) : withAuth();
-          }
-          // auth — end
-          const load = () => (beforeLoad as ((context: never) => unknown) | undefined)?.(context);
-          return startup ? startup.then(load) : load();
-        },
-      }) as never,
-    );
-    // db — end
+    super(withMiddleware(prepareOptions(options, true)) as never);
     Object.assign(this, bindRouteApi(this as never));
   }
 }

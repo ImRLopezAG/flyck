@@ -1,3 +1,4 @@
+import "../../test/register";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { createMiddleware } from "../middleware/createMiddleware";
 import { redirect } from "../middleware/redirect";

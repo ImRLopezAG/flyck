@@ -1,3 +1,4 @@
+import "../../test/register";
 import type { AnyRouter } from "@tanstack/router-core";
 import { createElement } from "react";
 import { renderToString } from "react-dom/server";

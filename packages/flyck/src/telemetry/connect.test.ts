@@ -1,3 +1,4 @@
+import "../../test/register";
 import { afterEach, describe, expect, it } from "vite-plus/test";
 import { redirect } from "@tanstack/router-core";
 import { createMiddleware } from "../middleware/createMiddleware";

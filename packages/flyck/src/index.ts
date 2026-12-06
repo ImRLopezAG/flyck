@@ -75,5 +75,22 @@ export { createMiddleware } from "./middleware/createMiddleware";
 export type { AnyMiddleware, Middleware, MiddlewareContext, MiddlewareOptions } from "./middleware/createMiddleware";
 export { openWindow, type WindowInfo } from "./window/openWindow";
 export { useWindow } from "./window/useWindow";
-export * from "./theme/index";
+export { defineTheme, getColorSchemePreference, setColorScheme, useTheme } from "./extensions/presentation";
+export type {
+  ColorScheme,
+  ColorSchemePreference,
+  RegisteredTheme,
+  ResolvedColor,
+  Theme,
+  ThemeColors,
+  ThemeColorValue,
+  ThemeDefinition,
+  ThemeTokens,
+  UseThemeResult,
+} from "./extensions/presentation";
 export type { LayoutScreenOptions, ThemeOptionsArgs } from "./router/augment";
+
+// extensions — begin
+export { defineExtension, declareExtensionOptions } from "./extensions";
+export type { RuntimeExtension, ExtensionGate, ExtensionOverlay, OverlayProps, OptionDeclaration } from "./extensions";
+// extensions — end

@@ -1,3 +1,4 @@
+import "../../test/register";
 import { NitroModules } from "nitro-core";
 import type { ReactElement } from "react";
 import { renderToString } from "react-dom/server";

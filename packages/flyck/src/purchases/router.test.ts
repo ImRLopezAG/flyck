@@ -1,3 +1,4 @@
+import "../../test/register";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { createRouter } from "../router/createRouter";
 import { createRootRoute, createRoute } from "../router/route";

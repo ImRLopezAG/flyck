@@ -3,7 +3,7 @@ import { Image, useColorScheme, View } from "nitro-ui-renderer";
 import { useEffect, useLayoutEffect, useRef, useState, type ComponentType } from "react";
 import type { AnyFlyck } from "../router/createRouter";
 import type { SplashConfig, SplashVideoProps } from "./config";
-import { firstLoadSettled } from "./firstLoad";
+import { firstLoadSettled } from "../entry/firstLoad";
 import { createSplashLatch, loadIntroVideo } from "./latch";
 
 export type { SplashConfig, SplashVideoProps } from "./config";

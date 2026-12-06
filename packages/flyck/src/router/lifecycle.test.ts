@@ -1,3 +1,4 @@
+import "../../test/register";
 import { describe, expect, it } from "vite-plus/test";
 import { createRouter } from "./createRouter";
 import { createRootRoute, createRoute } from "./route";

@@ -1,3 +1,4 @@
+import "../../test/register";
 import { notFound } from "@tanstack/router-core";
 import { describe, expect, it, vi } from "vite-plus/test";
 import { visibleNativeKeys } from "../native/reconciler";

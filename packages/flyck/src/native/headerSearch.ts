@@ -1,7 +1,7 @@
 import type { AnyRouteMatch, AnyRouter } from "@tanstack/router-core";
 import type { ScreenOptions } from "../router/augment";
 // i18n — begin
-import { getTranslator } from "../i18n/runtime/locale";
+import { getTranslator } from "../extensions/presentation";
 // i18n — end
 
 /** Translates a source-language message. */

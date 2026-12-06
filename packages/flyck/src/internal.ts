@@ -11,10 +11,10 @@ export { linkSlotRouter, missingRuntimeGlobals } from "./router/runtime";
 export { Root } from "./entry/Root";
 export { HostingProbe, type HostingProbeProps } from "./ui/base/HostingProbe";
 export type { HostingTimings } from "./specs/HostingProbe.nitro";
-export { registerTheme, getTheme } from "./theme/useTheme";
-export { createNativeThemeHost } from "./theme/native";
+export { registerTheme, getTheme } from "./extensions/presentation";
+export { createNativeThemeHost } from "./extensions/presentation";
 // styling — begin
-export { connectThemeStyles, themeVariables } from "./theme/styles";
+export { connectThemeStyles, themeVariables } from "./extensions/presentation";
 // styling — end
 // screen-security — begin
 export { screenSecurityHost } from "./screen/state";

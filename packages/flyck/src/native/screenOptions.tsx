@@ -6,14 +6,15 @@ import type { OutletEntry } from "../history/outletHistory";
 import { isNotFound, MatchContext, RouterContext, type MatchScope } from "../router/context";
 import type { AnyFlyck } from "../router/createRouter";
 import { menuOf, runRouteAction, type MenuItem } from "../ui/action";
-import { controlPalette, getTheme, materialSeed } from "../theme/useTheme";
+import { controlPalette, getTheme, materialSeed } from "../extensions/presentation";
 import type { Theme } from "../theme/defineTheme";
 // sheet-search — begin
 import { withHeaderSearch } from "./headerSearch";
 import { sheetScreenOptions } from "./sheet";
 // sheet-search — end
 // i18n — begin
-import { getTranslator, type Translator } from "../i18n/runtime/locale";
+import { getTranslator } from "../extensions/presentation";
+import type { Translator } from "../i18n/runtime/locale";
 // i18n — end
 
 /**

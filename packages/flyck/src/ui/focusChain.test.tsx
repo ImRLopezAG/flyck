@@ -1,3 +1,4 @@
+import "../../test/register";
 import { renderToString } from "react-dom/server";
 import { describe, expect, it, vi } from "vite-plus/test";
 import { renderedNativeViews } from "../../test/stubs/nitro-ui-renderer";

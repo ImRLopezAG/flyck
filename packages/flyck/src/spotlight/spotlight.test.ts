@@ -1,3 +1,4 @@
+import "../../test/register";
 // search-indexing — begin
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import type { SearchEntry } from "../specs/SearchIndex.nitro";

@@ -1,3 +1,4 @@
+import "../../test/register";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import type { NativeNotificationRequest, PushToken } from "../specs/Notifications.nitro";
 

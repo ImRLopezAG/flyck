@@ -1,3 +1,4 @@
+import "../../test/register";
 import { QueryClient } from "@tanstack/query-core";
 import { createElement } from "react";
 import { renderToString } from "react-dom/server";

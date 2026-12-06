@@ -181,12 +181,68 @@
     "./auth/oidc": {
       "types": "./dist/auth/oidc/index.d.ts",
       "import": "./dist/auth/oidc/index.js"
+    },
+    "./extensions": {
+      "types": "./dist/extensions/index.d.ts",
+      "import": "./dist/extensions/index.js"
+    },
+    "./auth/register": {
+      "types": "./dist/auth/register.d.ts",
+      "import": "./dist/auth/register.js"
+    },
+    "./flags/register": {
+      "types": "./dist/flags/register.d.ts",
+      "import": "./dist/flags/register.js"
+    },
+    "./db/register": {
+      "types": "./dist/db/register.d.ts",
+      "import": "./dist/db/register.js"
+    },
+    "./purchases/register": {
+      "types": "./dist/purchases/register.d.ts",
+      "import": "./dist/purchases/register.js"
+    },
+    "./spotlight/register": {
+      "types": "./dist/spotlight/register.d.ts",
+      "import": "./dist/spotlight/register.js"
+    },
+    "./notifications/register": {
+      "types": "./dist/notifications/register.d.ts",
+      "import": "./dist/notifications/register.js"
+    },
+    "./ui/register": {
+      "types": "./dist/ui/register.d.ts",
+      "import": "./dist/ui/register.js"
+    },
+    "./tasks/register": {
+      "types": "./dist/tasks/register.d.ts",
+      "import": "./dist/tasks/register.js"
+    },
+    "./theme/register": {
+      "types": "./dist/theme/register.d.ts",
+      "import": "./dist/theme/register.js"
+    },
+    "./i18n/register": {
+      "types": "./dist/i18n/register.d.ts",
+      "import": "./dist/i18n/register.js"
+    },
+    "./devtools/register": {
+      "types": "./dist/devtools/register.d.ts",
+      "import": "./dist/devtools/register.js"
+    },
+    "./splash/register": {
+      "types": "./dist/splash/register.d.ts",
+      "import": "./dist/splash/register.js"
+    },
+    "./permissions/register": {
+      "types": "./dist/permissions/register.d.ts",
+      "import": "./dist/permissions/register.js"
     }
   },
   "scripts": {
     "build": "vp pack",
     "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p src/plugin/devtools/panel/tsconfig.json --noEmit",
-    "test": "vp test run",
+    "test": "bun scripts/check-import-graph.mjs && vp test run",
     "codegen": "nitrogen"
   },
   "dependencies": {

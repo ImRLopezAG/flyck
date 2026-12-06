@@ -1,3 +1,4 @@
+import "../../test/register";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { setIncomingUrlSource } from "../linking/linking";
 import { createMiddleware } from "../middleware/createMiddleware";

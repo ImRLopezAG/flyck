@@ -1,3 +1,4 @@
+import "../../test/register";
 import { afterEach, describe, expect, test, vi } from "vite-plus/test";
 import { defineTheme, type ColorScheme, type ColorSchemePreference } from "./defineTheme";
 import {

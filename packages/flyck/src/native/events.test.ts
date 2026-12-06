@@ -1,3 +1,4 @@
+import "../../test/register";
 import { describe, expect, it, vi } from "vite-plus/test";
 import { createRouter } from "../router/createRouter";
 import { connectFocus } from "./events";
