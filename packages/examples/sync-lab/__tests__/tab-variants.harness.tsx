@@ -47,8 +47,14 @@ describe("tapping the selected tab", () => {
     await app.router.navigate({ to: "/c" } as never);
     await app.settle();
     await waitFor(() => expect(bar().selectedTitle).toBe("Lab"), { timeout: 5000 });
-    scrollSelectedTab(600);
-    await waitFor(() => expect(bar().scrollOffset).toBeGreaterThan(300), { timeout: 5000 });
+    // The list mounts after the tab first shows, so the scroll repeats until it has content.
+    await waitFor(
+      () => {
+        scrollSelectedTab(600);
+        expect(bar().scrollOffset).toBeGreaterThan(300);
+      },
+      { timeout: 5000 },
+    );
     tapTab(2);
     await waitFor(() => expect(bar().scrollOffset).toBeLessThan(2), { timeout: 5000 });
     expect(at(app)).toBe("/c");
@@ -60,7 +66,13 @@ describe("tapping the selected tab", () => {
     await set(app, { showLab: true });
     await app.router.navigate({ to: "/c" } as never);
     await app.settle();
-    scrollSelectedTab(600);
+    await waitFor(
+      () => {
+        scrollSelectedTab(600);
+        expect(bar().scrollOffset).toBeGreaterThan(300);
+      },
+      { timeout: 5000 },
+    );
     await app.router.navigate({ to: "/c/$row", params: { row: "4" } } as never);
     await app.settle();
     tapTab(2);
@@ -133,7 +145,10 @@ describe("badges", () => {
     const app = await launch("/a");
     await waitFor(() => expect(bar().badges[0]).toBe("3"), { timeout: 5000 });
     await set(app, { badge: "dot" });
-    await waitFor(() => expect(bar().badges[0]).toBe("dot"), { timeout: 5000 });
+    // Android draws Material's dot; iOS has no dot badge and shows none.
+    const { Platform } = await import("nitro-ui-core");
+    const dot = Platform.OS === "android" ? "dot" : "";
+    await waitFor(() => expect(bar().badges[0]).toBe(dot), { timeout: 5000 });
     await set(app, { badge: "none" });
     await waitFor(() => expect(bar().badges[0]).toBe(""), { timeout: 5000 });
   });

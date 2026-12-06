@@ -93,7 +93,7 @@ index 0000000000000000000000000000000000000000..27d8e6e5e62859043d2ec135b74f0b32
 +  }
 +}
 diff --git a/Sources/NitroUINavigation/HybridNavigationScreen.swift b/Sources/NitroUINavigation/HybridNavigationScreen.swift
-index 4f57d30cf4068244b6e737486e198e021a1b5325..7e22f8dc2c0048b3038ee9eaa2c8ec96c9b86be7 100644
+index 4f57d30cf4068244b6e737486e198e021a1b5325..44336d6d98db0f0a30cc60f4a86adbea8df94536 100644
 --- a/Sources/NitroUINavigation/HybridNavigationScreen.swift
 +++ b/Sources/NitroUINavigation/HybridNavigationScreen.swift
 @@ -15,6 +15,47 @@ final class HybridNavigationScreen: HybridNavigationScreenSpec {
@@ -228,13 +228,14 @@ index 4f57d30cf4068244b6e737486e198e021a1b5325..7e22f8dc2c0048b3038ee9eaa2c8ec96
    /// The tint shown while this screen is on top of a stack, or `nil` for the system color.
    private(set) var headerTint: UIColor?
    private var needsHeaderTintUpdate = false
-@@ -73,7 +181,40 @@ final class HybridNavigationScreen: HybridNavigationScreenSpec {
+@@ -73,7 +181,41 @@ final class HybridNavigationScreen: HybridNavigationScreenSpec {
  
    var tabBarBadge: String? {
      get { return viewController.viewController.tabBarItem.badgeValue }
 -    set { viewController.viewController.tabBarItem.badgeValue = newValue }
 +    set {
-+      viewController.viewController.tabBarItem.badgeValue = newValue
++      // An empty badge is Android's dot; iOS has no small dot badge, so it shows none.
++      viewController.viewController.tabBarItem.badgeValue = newValue?.isEmpty == true ? nil : newValue
 +      onTabItemChanged?()
 +    }
 +  }
@@ -270,7 +271,7 @@ index 4f57d30cf4068244b6e737486e198e021a1b5325..7e22f8dc2c0048b3038ee9eaa2c8ec96
    }
  
    var sheetAllowedDetents: [Double]? {
-@@ -92,7 +233,22 @@ final class HybridNavigationScreen: HybridNavigationScreenSpec {
+@@ -92,7 +234,22 @@ final class HybridNavigationScreen: HybridNavigationScreenSpec {
      didSet { needsSheetUpdate = true }
    }
  
@@ -293,7 +294,7 @@ index 4f57d30cf4068244b6e737486e198e021a1b5325..7e22f8dc2c0048b3038ee9eaa2c8ec96
  
    func afterUpdate() throws {
      if needsHeaderTintUpdate {
-@@ -111,19 +267,56 @@ final class HybridNavigationScreen: HybridNavigationScreenSpec {
+@@ -111,19 +268,56 @@ final class HybridNavigationScreen: HybridNavigationScreenSpec {
  
    private func updateHeaderTint() throws {
      let controller = viewController.viewController
@@ -360,7 +361,7 @@ index 4f57d30cf4068244b6e737486e198e021a1b5325..7e22f8dc2c0048b3038ee9eaa2c8ec96
      }
      // The stack or split that shows the screen tints the back button for it.
      (parentReference as? HybridNavigationStack)?.headerTintChanged(in: controller)
-@@ -147,44 +340,142 @@ final class HybridNavigationScreen: HybridNavigationScreenSpec {
+@@ -147,44 +341,142 @@ final class HybridNavigationScreen: HybridNavigationScreenSpec {
      if let index = sheetInitialDetentIndex, index != -1, detents.indices.contains(Int(index)) == false {
        throw RuntimeError("sheetInitialDetentIndex \(Int(index)) is out of range for \(detents.count) sheet heights.")
      }
@@ -512,7 +513,7 @@ index 4f57d30cf4068244b6e737486e198e021a1b5325..7e22f8dc2c0048b3038ee9eaa2c8ec96
        return
      }
      switch tabBarImage {
-@@ -195,6 +486,7 @@ final class HybridNavigationScreen: HybridNavigationScreenSpec {
+@@ -195,6 +487,7 @@ final class HybridNavigationScreen: HybridNavigationScreenSpec {
      case nil:
        item.image = nil
      }
@@ -520,7 +521,7 @@ index 4f57d30cf4068244b6e737486e198e021a1b5325..7e22f8dc2c0048b3038ee9eaa2c8ec96
    }
  
    private func loadTabBarIcon(from loader: any HybridImageLoaderSpec, into item: UITabBarItem) throws {
-@@ -204,6 +496,7 @@ final class HybridNavigationScreen: HybridNavigationScreenSpec {
+@@ -204,6 +497,7 @@ final class HybridNavigationScreen: HybridNavigationScreenSpec {
          let image = try await promise.await()
          guard let self, self.isTabBarIcon(loader) else { return }
          item.image = image.uiImage
@@ -528,7 +529,7 @@ index 4f57d30cf4068244b6e737486e198e021a1b5325..7e22f8dc2c0048b3038ee9eaa2c8ec96
        } catch {
          UIErrorHandler.report(error)
        }
-@@ -241,7 +534,323 @@ final class HybridNavigationScreen: HybridNavigationScreenSpec {
+@@ -241,7 +535,323 @@ final class HybridNavigationScreen: HybridNavigationScreenSpec {
      }
    }
  
@@ -1180,10 +1181,10 @@ index 51580e66246f5ea95e3b413670181c6a99f0ae7e..31190f38b847ad357933df781123837d
  
    private func notifyPop(_ removedCount: Int) {
 diff --git a/Sources/NitroUINavigation/HybridNavigationTabs.swift b/Sources/NitroUINavigation/HybridNavigationTabs.swift
-index 261bc62209f17ba4ab25d13182aa0fde731b2ac1..70d43fec724ce2f9ab7819bf344160ce0b59fd7e 100644
+index 261bc62209f17ba4ab25d13182aa0fde731b2ac1..853a97a5933b7112a2818d839e477be4304a7041 100644
 --- a/Sources/NitroUINavigation/HybridNavigationTabs.swift
 +++ b/Sources/NitroUINavigation/HybridNavigationTabs.swift
-@@ -11,19 +11,119 @@ final class HybridNavigationTabs: HybridNavigationTabsSpec {
+@@ -11,19 +11,122 @@ final class HybridNavigationTabs: HybridNavigationTabsSpec {
    var parentReference: (any HybridViewSpec)?
    var gestureRecognizers: [any HybridGestureRecognizerSpec] = []
  
@@ -1216,6 +1217,8 @@ index 261bc62209f17ba4ab25d13182aa0fde731b2ac1..70d43fec724ce2f9ab7819bf344160ce
 +  private var uiTabs: [ObjectIdentifier: AnyObject] = [:]
 +  /// Whether each screen's `UITab` was made as the search tab.
 +  private var searchTabs: Set<ObjectIdentifier> = []
++  /// The screens that a tab has provided before.
++  private var tabbedScreens: Set<ObjectIdentifier> = []
 +
 +  var minimizeBehavior: TabBarMinimizeBehavior = .automatic {
 +    didSet { updateMinimizeBehavior() }
@@ -1286,7 +1289,8 @@ index 261bc62209f17ba4ab25d13182aa0fde731b2ac1..70d43fec724ce2f9ab7819bf344160ce
 +    // Content that mounts after its tab shows, such as a lazy tab or a loader's list, lays the tab out again.
 +    tabBarController.onLayout = { [weak self] in self?.updateContentScrollView() }
 +    tabBarController.screenForController = { [weak self] controller in
-+      self?.screens.first { $0.viewController.viewController === controller }
++      let content = (controller as? TabHostController)?.content ?? controller
++      return self?.screens.first { $0.viewController.viewController === content }
 +    }
      delegate.onDidSelect = { [weak self] controller in self?.didSelect(controller) }
 +    delegate.onReselect = { [weak self] controller in
@@ -1304,7 +1308,7 @@ index 261bc62209f17ba4ab25d13182aa0fde731b2ac1..70d43fec724ce2f9ab7819bf344160ce
    }
  
    func attachTo(parent: any HybridViewControllerSpec) throws {
-@@ -45,6 +145,7 @@ final class HybridNavigationTabs: HybridNavigationTabsSpec {
+@@ -45,6 +148,7 @@ final class HybridNavigationTabs: HybridNavigationTabsSpec {
      guard let screen = child as? HybridNavigationScreen else {
        throw RuntimeError("A tab navigator only accepts navigation screens.")
      }
@@ -1312,7 +1316,7 @@ index 261bc62209f17ba4ab25d13182aa0fde731b2ac1..70d43fec724ce2f9ab7819bf344160ce
      screens.removeAll { $0 === screen }
      screens.append(screen)
      screen.parentReference = self
-@@ -56,6 +157,9 @@ final class HybridNavigationTabs: HybridNavigationTabsSpec {
+@@ -56,6 +160,9 @@ final class HybridNavigationTabs: HybridNavigationTabsSpec {
      guard let screen = child as? HybridNavigationScreen else {
        throw RuntimeError("A tab navigator only accepts navigation screens.")
      }
@@ -1322,7 +1326,7 @@ index 261bc62209f17ba4ab25d13182aa0fde731b2ac1..70d43fec724ce2f9ab7819bf344160ce
      screens.removeAll { $0 === screen }
      guard let index = screens.firstIndex(where: { $0 === beforeChild }) else {
        throw RuntimeError("The screen to insert before is not in these tabs.")
-@@ -66,6 +170,11 @@ final class HybridNavigationTabs: HybridNavigationTabsSpec {
+@@ -66,6 +173,11 @@ final class HybridNavigationTabs: HybridNavigationTabsSpec {
    }
  
    func removeChild(child: any HybridViewSpec) throws {
@@ -1334,7 +1338,7 @@ index 261bc62209f17ba4ab25d13182aa0fde731b2ac1..70d43fec724ce2f9ab7819bf344160ce
      screens.removeAll { $0 === child }
      child.parentReference = nil
      updateControllers()
-@@ -80,19 +189,462 @@ final class HybridNavigationTabs: HybridNavigationTabsSpec {
+@@ -80,19 +192,476 @@ final class HybridNavigationTabs: HybridNavigationTabsSpec {
      return ListenerSubscription(remove: remove)
    }
  
@@ -1373,6 +1377,17 @@ index 261bc62209f17ba4ab25d13182aa0fde731b2ac1..70d43fec724ce2f9ab7819bf344160ce
 +  }
 +
 +  private func emitReselect(_ index: Int) {
++    // A deeper stack pops to its root natively, as the back button does, so it slides and the router
++    // follows from the stack's own pop report. Only a tap at the root reaches JS, to scroll to the top.
++    if index == Int(selectedIndex), let stack = selectedLeafController()?.navigationController,
++       stack.viewControllers.count > 1 {
++      stack.popToRootViewController(animated: true)
++      return
++    }
++    notifyReselect(index)
++  }
++
++  private func notifyReselect(_ index: Int) {
 +    let value = Double(index)
 +    for listener in Array(reselectListeners.values) {
 +      do { try listener.callSync(value) } catch { UIErrorHandler.report(error) }
@@ -1533,7 +1548,7 @@ index 261bc62209f17ba4ab25d13182aa0fde731b2ac1..70d43fec724ce2f9ab7819bf344160ce
 +  /// The tabs the bar shows, in order, with their title, badge and whether one is the search tab.
 +  private func shownItems() -> [(title: String, badge: String?, search: Bool)] {
 +    if #available(iOS 18.0, *), !tabBarController.tabs.isEmpty {
-+      return tabBarController.tabs.filter { !$0.isHidden }.map { ($0.title, $0.badgeValue, $0 is UISearchTab) }
++      return tabBarController.tabs.map { ($0.title, $0.badgeValue, $0 is UISearchTab) }
 +    }
 +    return (tabBarController.viewControllers ?? []).map {
 +      ($0.tabBarItem.title ?? $0.title ?? "", $0.tabBarItem.badgeValue, $0.tabBarItem.tag == Self.searchTag)
@@ -1720,18 +1735,24 @@ index 261bc62209f17ba4ab25d13182aa0fde731b2ac1..70d43fec724ce2f9ab7819bf344160ce
 +      var tab = uiTabs[key] as? UITab
 +      if tab == nil || searchTabs.contains(key) != search {
 +        let controller = screen.viewController.viewController
-+        let provider: (UITab) -> UIViewController = { _ in controller }
++        // A controller keeps the first tab that provided it, and UIKit asserts when another tab provides it
++        // later, so a tab made again for the same screen provides a new host around it.
++        let fresh = tabbedScreens.contains(key)
++        tabbedScreens.insert(key)
++        let provider: (UITab) -> UIViewController = { _ in fresh ? TabHostController(content: controller) : controller }
 +        tab = search
 +          ? UISearchTab(viewControllerProvider: provider)
 +          : UITab(title: screen.title ?? "", image: nil, identifier: "tab-\(UUID().uuidString)", viewControllerProvider: provider)
-+        // `isHidden` takes effect only on a tab that allows hiding.
-+        tab?.allowsHiding = true
++        // The search tab is pinned, which iOS 26 draws as its own glass circle at the trailing end.
++        if search { tab?.preferredPlacement = .pinned }
 +        uiTabs[key] = tab
 +        if search { searchTabs.insert(key) } else { searchTabs.remove(key) }
 +      }
 +      guard let tab else { continue }
-+      tabs.append(tab)
 +      updateTabItem(for: screen)
++      // `UITab.isHidden` hides a tab only in the customizable sidebar, so a hidden tab stays out of the bar.
++      if isHidden(index) { continue }
++      tabs.append(tab)
 +    }
 +    // The search tab sits at the trailing end of the bar, as in Apple's apps.
 +    if let search = tabs.firstIndex(where: { $0 is UISearchTab }) { tabs.append(tabs.remove(at: search)) }
@@ -1741,10 +1762,7 @@ index 261bc62209f17ba4ab25d13182aa0fde731b2ac1..70d43fec724ce2f9ab7819bf344160ce
 +    if tabBarController.tabs.count != tabs.count || zip(tabBarController.tabs, tabs).contains(where: { $0 !== $1 }) {
 +      tabBarController.setTabs(tabs, animated: false)
 +    }
-+    for (index, screen) in screens.enumerated() {
-+      guard let tab = uiTabs[ObjectIdentifier(screen)] as? UITab, tab.isHidden != isHidden(index) else { continue }
-+      tab.isHidden = isHidden(index)
-+    }
++
 +  }
 +
 +  /// Copies a screen's title, icon and badge onto its tab. The search tab keeps the system's unless the screen sets an icon.
@@ -1756,7 +1774,8 @@ index 261bc62209f17ba4ab25d13182aa0fde731b2ac1..70d43fec724ce2f9ab7819bf344160ce
 +      tab.title = screen.title ?? ""
 +      tab.image = item?.image
 +    }
-+    tab.badgeValue = item?.badgeValue
++    // An empty badge is Android's dot. iOS has no small dot badge, so it shows none.
++    tab.badgeValue = item?.badgeValue.flatMap { $0.isEmpty ? nil : $0 }
 +  }
 +
 +  @available(iOS 18.0, *)
@@ -1768,10 +1787,9 @@ index 261bc62209f17ba4ab25d13182aa0fde731b2ac1..70d43fec724ce2f9ab7819bf344160ce
 -    tabBarController.selectedIndex = Int(selectedIndex)
 +    let index = Int(selectedIndex)
 +    if #available(iOS 18.0, *), let screen = screens[safe: index], let tab = uiTabs[ObjectIdentifier(screen)] as? UITab {
-+      // A hidden tab that becomes selected shows until another tab is selected.
-+      if tab.isHidden { tab.isHidden = false }
-+      if tabBarController.selectedTab !== tab { tabBarController.selectedTab = tab }
++      // A hidden tab that becomes selected joins the bar until another tab is selected.
 +      updateTabs()
++      if tabBarController.selectedTab !== tab { tabBarController.selectedTab = tab }
 +    } else if let controller = screens[safe: index]?.viewController.viewController,
 +              let shown = tabBarController.viewControllers?.firstIndex(of: controller) {
 +      tabBarController.selectedIndex = shown
@@ -1801,7 +1819,7 @@ index 261bc62209f17ba4ab25d13182aa0fde731b2ac1..70d43fec724ce2f9ab7819bf344160ce
      let currentListeners = Array(listeners.values)
      let indexValue = Double(index)
      for listener in currentListeners {
-@@ -104,3 +656,18 @@ final class HybridNavigationTabs: HybridNavigationTabsSpec {
+@@ -104,3 +673,48 @@ final class HybridNavigationTabs: HybridNavigationTabsSpec {
      }
    }
  }
@@ -1819,6 +1837,36 @@ index 261bc62209f17ba4ab25d13182aa0fde731b2ac1..70d43fec724ce2f9ab7819bf344160ce
 +    }
 +    return false
 +  }
++}
++
++/// Hosts a tab's screen when the tab is made again for it, filling the tab with the screen.
++final class TabHostController: UIViewController {
++  let content: UIViewController
++
++  init(content: UIViewController) {
++    self.content = content
++    super.init(nibName: nil, bundle: nil)
++  }
++
++  @available(*, unavailable)
++  required init?(coder: NSCoder) { fatalError("init(coder:) is not supported") }
++
++  override func viewDidLoad() {
++    super.viewDidLoad()
++    if content.parent != nil {
++      content.willMove(toParent: nil)
++      content.view.removeFromSuperview()
++      content.removeFromParent()
++    }
++    addChild(content)
++    content.view.frame = view.bounds
++    content.view.autoresizingMask = [.flexibleWidth, .flexibleHeight]
++    view.addSubview(content.view)
++    content.didMove(toParent: self)
++  }
++
++  override var childForStatusBarStyle: UIViewController? { content }
++  override var childForStatusBarHidden: UIViewController? { content }
 +}
 diff --git a/Sources/NitroUINavigation/ModalPresentationDelegate.swift b/Sources/NitroUINavigation/ModalPresentationDelegate.swift
 index f2fab0fa433ac06558c9e2175076af0968e84b94..97892686ed3f1f3394421c8cc750500bc868e00b 100644
@@ -2928,7 +2976,7 @@ index 55b13fcb840b4628175df882ef69dc7fa9d548c5..62100f57a4ba21718faf58279add6ce9
      val position = screens.indexOf(sheet.screen)
      while (presentedModals.size > index) presentedModals.removeAt(presentedModals.lastIndex)
 diff --git a/android/src/main/java/com/margelo/nitro/navigation/HybridNavigationTabs.kt b/android/src/main/java/com/margelo/nitro/navigation/HybridNavigationTabs.kt
-index 800bdfacee8b0420eda6e148b4ebd39a4ac08869..7e973d304599dc6ecc0566cacef7710371d0647f 100644
+index 800bdfacee8b0420eda6e148b4ebd39a4ac08869..9fb4bfd48d85bc95a1b048d657b4ec1224a54e67 100644
 --- a/android/src/main/java/com/margelo/nitro/navigation/HybridNavigationTabs.kt
 +++ b/android/src/main/java/com/margelo/nitro/navigation/HybridNavigationTabs.kt
 @@ -19,6 +19,7 @@ class HybridNavigationTabs
@@ -2951,7 +2999,7 @@ index 800bdfacee8b0420eda6e148b4ebd39a4ac08869..7e973d304599dc6ecc0566cacef77103
    private var selected = 0
    // Selecting a menu item from code calls the bar's listener like a tap does.
    private var selectingFromCode = false
-@@ -40,15 +45,121 @@ private constructor(
+@@ -40,15 +45,127 @@ private constructor(
      set(value) {
        val index = value.toInt()
        if (index == selected) return
@@ -3026,6 +3074,7 @@ index 800bdfacee8b0420eda6e148b4ebd39a4ac08869..7e973d304599dc6ecc0566cacef77103
 +      com.google.android.material.R.attr.colorSecondaryContainer -> colors.secondaryContainer()
 +      com.google.android.material.R.attr.colorOnSecondaryContainer -> colors.onSecondaryContainer()
 +      com.google.android.material.R.attr.colorSurfaceContainer -> colors.surfaceContainer()
++      com.google.android.material.R.attr.colorSurface -> colors.surface()
 +      com.google.android.material.R.attr.colorOnSurface -> colors.onSurface()
 +      com.google.android.material.R.attr.colorOnSurfaceVariant -> colors.onSurfaceVariant()
 +      else -> return null
@@ -3063,6 +3112,11 @@ index 800bdfacee8b0420eda6e148b4ebd39a4ac08869..7e973d304599dc6ecc0566cacef77103
 +    bar.setBackgroundColor(surface)
 +    bar.elevation = 0f
 +    accessoryContainer.setBackgroundColor(surface)
++    // Behind the stack and the bar slot is the theme's surface, never the window's own colour, so a
++    // screen fading in or the frame before the content follows the bar shows the theme.
++    val behind = role(com.google.android.material.R.attr.colorSurface)
++    content.setBackgroundColor(behind)
++    container.setBackgroundColor(surface)
 +  }
 +
    init {
@@ -3074,7 +3128,7 @@ index 800bdfacee8b0420eda6e148b4ebd39a4ac08869..7e973d304599dc6ecc0566cacef77103
      // A split moves a screen to another of its stacks by removing its fragment and adding it again. Tabs inside that screen then start over with it.
      container.addOnAttachStateChangeListener(
        object : View.OnAttachStateChangeListener {
-@@ -63,6 +174,13 @@ private constructor(
+@@ -63,6 +180,13 @@ private constructor(
    }
  
    private fun listenToBar() {
@@ -3088,7 +3142,14 @@ index 800bdfacee8b0420eda6e148b4ebd39a4ac08869..7e973d304599dc6ecc0566cacef77103
      bar.setOnItemSelectedListener { item ->
        if (!selectingFromCode) {
          selected = item.itemId
-@@ -100,6 +218,10 @@ private constructor(
+@@ -95,11 +219,17 @@ private constructor(
+ 
+   // Switching dark mode recreates the Activity but keeps these tabs, so the bar is built again from the new theme.
+   override fun onActivityAttached(activity: FragmentActivity) {
++    barAnimator?.cancel()
++    barAnimator = null
+     val replacement = makeBar(AndroidHost.context)
+     container.removeView(bar)
      container.addView(replacement, bar.layoutParams)
      bar = replacement
      listenToBar()
@@ -3099,7 +3160,7 @@ index 800bdfacee8b0420eda6e148b4ebd39a4ac08869..7e973d304599dc6ecc0566cacef77103
      updateMenu()
      bindFragment()
    }
-@@ -112,11 +234,12 @@ private constructor(
+@@ -112,11 +242,12 @@ private constructor(
  
    override fun removeFromParent() {
      val parent = parentController ?: return
@@ -3114,7 +3175,7 @@ index 800bdfacee8b0420eda6e148b4ebd39a4ac08869..7e973d304599dc6ecc0566cacef77103
          val fragment = screen.fragment
          if (fragment.isAdded) transaction.remove(fragment)
        }
-@@ -131,6 +254,7 @@ private constructor(
+@@ -131,6 +262,7 @@ private constructor(
      require(child is HybridNavigationScreen) {
        "NavigationTabs only accepts NavigationScreen children."
      }
@@ -3122,7 +3183,7 @@ index 800bdfacee8b0420eda6e148b4ebd39a4ac08869..7e973d304599dc6ecc0566cacef77103
      screens.remove(child)
      screens.add(child)
      child.nativeState.parentReference = this
-@@ -145,6 +269,9 @@ private constructor(
+@@ -145,6 +277,9 @@ private constructor(
      require(child is HybridNavigationScreen) {
        "NavigationTabs only accepts NavigationScreen children."
      }
@@ -3132,7 +3193,7 @@ index 800bdfacee8b0420eda6e148b4ebd39a4ac08869..7e973d304599dc6ecc0566cacef77103
      require(beforeChild in screens) { "beforeChild does not belong to these tabs." }
      screens.remove(child)
      val index = screens.indexOf(beforeChild)
-@@ -160,6 +287,13 @@ private constructor(
+@@ -160,6 +295,13 @@ private constructor(
      require(child is HybridNavigationScreen) {
        "NavigationTabs only accepts NavigationScreen children."
      }
@@ -3146,7 +3207,7 @@ index 800bdfacee8b0420eda6e148b4ebd39a4ac08869..7e973d304599dc6ecc0566cacef77103
      screens.remove(child)
      child.nativeState.parentReference = null
      child.onOptionsChanged = null
-@@ -178,27 +312,175 @@ private constructor(
+@@ -178,27 +320,214 @@ private constructor(
      return ListenerSubscription(remove)
    }
  
@@ -3213,31 +3274,70 @@ index 800bdfacee8b0420eda6e148b4ebd39a4ac08869..7e973d304599dc6ecc0566cacef77103
 +  private fun updateAccessoryVisibility() {
 +    accessoryContainer.visibility = if (accessory != null && !barHidden) View.VISIBLE else View.GONE
 +    bar.visibility = if (barHidden) View.GONE else View.VISIBLE
++    setBarOffset(0)
++  }
++
++  private var barAnimator: android.animation.ValueAnimator? = null
++
++  /**
++   * Moves the bottom navigation, and the accessory above it, down by `offset` pixels. A negative
++   * bottom margin on the bar lets the content above take the space in the same layout pass, so the
++   * content grows as the bar leaves and never shows an empty strip.
++   */
++  private fun setBarOffset(offset: Int) {
++    val params = bar.layoutParams as? LinearLayout.LayoutParams ?: return
++    if (params.bottomMargin == -offset) return
++    params.bottomMargin = -offset
++    bar.layoutParams = params
 +  }
 +
 +  /**
-+   * Hides the bottom navigation, with the accessory, while a focused screen asks for it. They slide
-+   * down and fade as the content grows under them, and come back the same way; with the animator
-+   * duration scale at 0 they change at once.
++   * Hides the bottom navigation, with the accessory, while a focused screen asks for it. Both slide
++   * down together over Material's standard duration as the content grows under them, and slide back
++   * up the same way. With animations off they change at once.
 +   */
 +  private fun updateBarVisibility(focused: List<HybridNavigationScreen>) {
 +    val hidden = focused.any { it.tabBarHidden == true }
 +    if (hidden == barHidden) return
 +    barHidden = hidden
-+    if (!container.isLaidOut || !container.isAttachedToWindow) return updateAccessoryVisibility()
-+    val emphasized = android.view.animation.PathInterpolator(0.2f, 0f, 0f, 1f)
-+    val slide = androidx.transition.Slide(android.view.Gravity.BOTTOM).addTarget(bar).addTarget(accessoryContainer)
-+    val fade = androidx.transition.Fade().addTarget(bar).addTarget(accessoryContainer)
-+    val bounds = androidx.transition.ChangeBounds().addTarget(content)
-+    val transition = androidx.transition.TransitionSet()
-+      .addTransition(slide)
-+      .addTransition(fade)
-+      .addTransition(bounds)
-+      .setOrdering(androidx.transition.TransitionSet.ORDERING_TOGETHER)
-+      .setDuration(if (hidden) 200L else 250L)
-+      .setInterpolator(emphasized)
-+    androidx.transition.TransitionManager.beginDelayedTransition(container, transition)
-+    updateAccessoryVisibility()
++    barAnimator?.cancel()
++    barAnimator = null
++    val animate = container.isLaidOut && container.isAttachedToWindow &&
++      android.animation.ValueAnimator.areAnimatorsEnabled()
++    if (!animate) return updateAccessoryVisibility()
++    val showsAccessory = accessory != null
++    if (!hidden) {
++      // Back in place before measuring, so the travel is the full height of both.
++      bar.visibility = View.VISIBLE
++      if (showsAccessory) accessoryContainer.visibility = View.VISIBLE
++      bar.measure(
++        View.MeasureSpec.makeMeasureSpec(container.width, View.MeasureSpec.EXACTLY),
++        View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED),
++      )
++    }
++    val accessoryHeight = if (showsAccessory) (ACCESSORY_HEIGHT_DP * container.resources.displayMetrics.density).toInt() else 0
++    val travel = (if (bar.height > 0) bar.height else bar.measuredHeight) + accessoryHeight
++    val from = if (hidden) 0 else travel
++    val to = if (hidden) travel else 0
++    setBarOffset(from)
++    val animator = android.animation.ValueAnimator.ofInt(from, to)
++    animator.duration = if (hidden) BAR_HIDE_MS else BAR_SHOW_MS
++    animator.interpolator = if (hidden) {
++      android.view.animation.PathInterpolator(0.3f, 0f, 0.8f, 0.15f)
++    } else {
++      android.view.animation.PathInterpolator(0.05f, 0.7f, 0.1f, 1f)
++    }
++    animator.addUpdateListener { setBarOffset(it.animatedValue as Int) }
++    animator.addListener(object : android.animation.AnimatorListenerAdapter() {
++      private var cancelled = false
++      override fun onAnimationCancel(animation: android.animation.Animator) { cancelled = true }
++      override fun onAnimationEnd(animation: android.animation.Animator) {
++        if (barAnimator === animator) barAnimator = null
++        if (!cancelled) updateAccessoryVisibility()
++      }
++    })
++    barAnimator = animator
++    animator.start()
 +  }
 +
 +  private fun isHidden(index: Int) = index != selected && hiddenTabs.any { it.toInt() == index }
@@ -3329,7 +3429,7 @@ index 800bdfacee8b0420eda6e148b4ebd39a4ac08869..7e973d304599dc6ecc0566cacef77103
      selectingFromCode = true
      bar.selectedItemId = selected
      selectingFromCode = false
-@@ -210,12 +492,18 @@ private constructor(
+@@ -210,12 +539,18 @@ private constructor(
      val manager = parent.fragment.childFragmentManager
      if (manager.isStateSaved) return
      val expected = screens.map { it.fragment }
@@ -3348,12 +3448,15 @@ index 800bdfacee8b0420eda6e148b4ebd39a4ac08869..7e973d304599dc6ecc0566cacef77103
      }
      for (fragment in expected) {
        if (!fragment.isAdded) transaction.add(content.id, fragment)
-@@ -232,6 +520,89 @@ private constructor(
+@@ -232,6 +567,92 @@ private constructor(
    }
  
    companion object : HybridNavigationTabsSpec.Companion {
 +    private const val ACCESSORY_HEIGHT_DP = 64f
 +    private const val MAX_TABS = 5
++    // Material 3's emphasized accelerate and decelerate durations for leaving and entering.
++    private const val BAR_HIDE_MS = 200L
++    private const val BAR_SHOW_MS = 400L
 +    private const val SEARCH_ORDER = 1000
 +    private const val DOT_DESCRIPTION = "New activity"
 +    private val live = java.util.WeakHashMap<HybridNavigationTabs, Unit>()
@@ -3438,7 +3541,7 @@ index 800bdfacee8b0420eda6e148b4ebd39a4ac08869..7e973d304599dc6ecc0566cacef77103
      override fun constructor(): HybridNavigationTabs {
        val context = AndroidHost.context
        val root = LinearLayout(context)
-@@ -240,17 +611,32 @@ private constructor(
+@@ -240,17 +661,32 @@ private constructor(
        content.id = View.generateViewId()
        val contentLayout = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f)
        root.addView(content, contentLayout)
@@ -15966,7 +16069,7 @@ index b645789f3f12e4e4c5ec070b6e9013dc6f855643..c49376cc730e6b25ac9fcb58d3a3c2b9
        </NativeScreenHost>
      </ViewControllerContext.Provider>
 diff --git a/src/TabNavigationOptions.ts b/src/TabNavigationOptions.ts
-index 7c7203e9ae22fbbaaddebea7a838c5ac0c4e82c9..172d41fed312c7c4b0fa46a4650132e7465e9a6a 100644
+index 7c7203e9ae22fbbaaddebea7a838c5ac0c4e82c9..d5f069b90e24d7de29f6be3ae1a528c142ac4b18 100644
 --- a/src/TabNavigationOptions.ts
 +++ b/src/TabNavigationOptions.ts
 @@ -1,6 +1,8 @@
@@ -15984,7 +16087,7 @@ index 7c7203e9ae22fbbaaddebea7a838c5ac0c4e82c9..172d41fed312c7c4b0fa46a4650132e7
    tabBarIcon?: TabBarIcon
 -  /** Text shown in a badge on the native tab bar icon. */
 -  tabBarBadge?: number | string
-+  /** A badge on the native tab bar icon: a count, text, or `true` for a dot (Material's dot on Android, a small empty badge on iOS). */
++  /** A badge on the native tab bar icon: a count, text, or `true` for Material's dot on Android. iOS has no dot badge, so `true` shows none there. */
 +  tabBarBadge?: number | string | true
 +  /** The selected tab's icon and title color, read from the focused tab. Defaults to the system's. */
 +  tabBarActiveTintColor?: ColorValue

@@ -46,7 +46,9 @@ describe("tab count", () => {
   });
 
   it("fails five shown tabs plus a hidden one, which makes six when it is selected", () => {
-    expect(() => checkTabCount("/_tabs", tabs(6, [5]), "android")).toThrow(/selected hidden tab/);
+    expect(() => checkTabCount("/_tabs", tabs(6, [5]), "android")).toThrow(
+      /selected hidden tab.*\/_tabs\/t4, \/_tabs\/t5 \(hidden, shows while selected\)/s,
+    );
   });
 
   it("leaves iOS to its More tab", () => {

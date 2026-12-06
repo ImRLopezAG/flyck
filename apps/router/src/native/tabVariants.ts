@@ -27,7 +27,7 @@ export function checkTabCount(
   // A hidden tab shows while it is selected, so one of them can join the shown tabs.
   const worst = shown.length + (shown.length < tabs.length ? 1 : 0);
   if (worst <= ANDROID_MAX_TABS) return;
-  const names = shown.map((tab) => tab.id).join(", ");
+  const names = tabs.map((tab) => (tab.hidden ? `${tab.id} (hidden, shows while selected)` : tab.id)).join(", ");
   const selectedHidden = worst > shown.length ? ", counting a selected hidden tab," : "";
   throw new Error(
     `${layoutId} shows ${worst} tabs${selectedHidden} and Android's bottom navigation holds at most ${ANDROID_MAX_TABS}: ${names}. ` +
