@@ -76,7 +76,7 @@ describe("router native sources", () => {
   });
 
   it("let a finishing Activity release only its window, never the process runtime", () => {
-    const patch = read(join(root, "../../patches/nitro-ui-runtime@0.3.0.patch"));
+    const patch = read(join(root, "../../patches/nitro-ui-runtime@0.4.0.patch"));
     const session = patch.slice(patch.indexOf("runtime/NitroSession.kt"));
     expect(session).toContain("+  override fun onCleared() = detach()");
     const detach = session.slice(session.indexOf("+  fun detach()"), session.indexOf("onCleared"));
@@ -84,7 +84,7 @@ describe("router native sources", () => {
   });
 
   it("keep UIKit's back swipe when a stack's delegate can fade its transitions", () => {
-    const patch = read(join(root, "../../patches/nitro-ui-navigation@0.3.0.patch"));
+    const patch = read(join(root, "../../patches/nitro-ui-navigation@0.4.0.patch"));
     const delegate = patch.slice(patch.indexOf("NitroUINavigation/NavigationControllerDelegate.swift"));
     // A navigation delegate that has the animator method turns off the back swipe, even when it returns nil.
     expect(delegate).toContain("animationControllerFor operation:");
@@ -101,7 +101,7 @@ describe("router native sources", () => {
   });
 
   it("ask a screen that prevents removal on an iOS back swipe instead of turning the swipe off", () => {
-    const patch = read(join(root, "../../patches/nitro-ui-navigation@0.3.0.patch"));
+    const patch = read(join(root, "../../patches/nitro-ui-navigation@0.4.0.patch"));
     const delegate = patch.slice(patch.indexOf("NitroUINavigation/NavigationControllerDelegate.swift"));
     // The stack's own delegate takes the swipe while the top screen prevents removal, and reports it.
     expect(delegate).toContain(
@@ -117,8 +117,15 @@ describe("router native sources", () => {
     expect(popGestures).not.toContain("+    let enabled = !innerClaims && !prevented");
   });
 
+  it("start the process runtime from the APK asset without copying the bundle", () => {
+    const patch = read(join(root, "../../patches/nitro-ui-runtime@0.4.0.patch"));
+    const host = patch.slice(patch.indexOf("runtime/NitroRuntimeHost.kt"));
+    expect(host).toContain("runtime.evaluateAsset(context.applicationContext.assets, bundleAsset)");
+    expect(host).not.toContain("copyTo(");
+  });
+
   it("keep the runtime running after the Activity finishes while finishInBackground work holds it", () => {
-    const patch = read(join(root, "../../patches/nitro-ui-runtime@0.3.0.patch"));
+    const patch = read(join(root, "../../patches/nitro-ui-runtime@0.4.0.patch"));
     // A paused runtime queues timers and callbacks, so the work never ended and its job was lost.
     expect(patch).toContain("+    if (!NitroRuntimeHost.isRetained) runtime?.setActive(false)");
     expect(patch).toContain(
@@ -276,7 +283,7 @@ describe("router native sources", () => {
 });
 
 describe("navigation patch native sources", () => {
-  const patch = read(join(root, "../../patches/nitro-ui-navigation@0.3.0.patch"));
+  const patch = read(join(root, "../../patches/nitro-ui-navigation@0.4.0.patch"));
   it("forward size transitions and trait changes from the tab bar controller to its accessory", () => {
     const start = patch.indexOf("final class ScreenTabBarController");
     const controller = patch.slice(start, patch.indexOf("\n+}\n", start));

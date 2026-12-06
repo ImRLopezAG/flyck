@@ -41,6 +41,6 @@
   },
   "peerDependencies": {
     "nitro-core": "1.0.0-alpha.nightly.137.gd4793c40b8b8",
-    "nitro-networking": "0.3.0"
+    "nitro-networking": "0.4.0"
   }
 }

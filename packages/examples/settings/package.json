@@ -16,16 +16,16 @@
     "@tanstack/db": "1.0.0-rc.1.7",
     "@tanstack/router-core": "1.171.39",
     "flyck": "workspace:*",
-    "nitro-mmkv": "0.3.0",
-    "nitro-ui-cli": "0.3.0",
-    "nitro-ui-core": "0.3.0",
-    "nitro-ui-navigation": "0.3.0",
-    "nitro-ui-renderer": "0.3.0",
+    "nitro-mmkv": "0.4.0",
+    "nitro-ui-cli": "0.4.0",
+    "nitro-ui-core": "0.4.0",
+    "nitro-ui-navigation": "0.4.0",
+    "nitro-ui-renderer": "0.4.0",
     "react": "19.3.0"
   },
   "devDependencies": {
     "@types/react": "19.3.0",
-    "nitro-ui-harness": "0.3.0",
+    "nitro-ui-harness": "0.4.0",
     "typescript": "7.0.2"
   }
 }
