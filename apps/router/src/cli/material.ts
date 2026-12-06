@@ -163,13 +163,44 @@ function appTheme(manifest: string): string | undefined {
   return manifest.match(/<application\b[^>]*android:theme="@style\/([^"]+)"/)?.[1];
 }
 
-/** `styles` with `theme`'s parent set to the generated Material theme. */
-function withParent(styles: string, theme: string): string {
+/** `styles` with `theme`'s parent set to `parent`, the generated Material theme by default. */
+function withParent(styles: string, theme: string, parent = MATERIAL_THEME): string {
   const escaped = theme.replace(/\./g, "\\.");
   return styles.replace(
     new RegExp(`<style\\s+name="${escaped}"(\\s+parent="[^"]*")?`),
-    `<style name="${theme}" parent="${MATERIAL_THEME}"`,
+    `<style name="${theme}" parent="${parent}"`,
   );
+}
+
+/**
+ * Material 3's theme on the wallpaper's palette. Its colours are system resources, which the system
+ * also reads for the launch splash, so the splash, the window and the screens show one surface.
+ */
+const DYNAMIC_THEME = "Theme.Material3.DynamicColors.DayNight.NoActionBar";
+
+/** Whether the theme file asks for the wallpaper's palette on Android. */
+function readsDynamicColor(root: string, options?: ConventionOptions): boolean {
+  const file = resolveConventions(root, options).themeEntry();
+  return file !== undefined && /\bdynamicColor\s*:\s*true\b/.test(readFileSync(file, "utf8"));
+}
+
+/**
+ * A theme on the wallpaper's palette with no hex colour to seed from: the app theme is reparented
+ * onto Material's dynamic theme instead of the stock one, whose baseline colours the splash and the
+ * window would otherwise show around screens drawn in the wallpaper's.
+ */
+function planDynamicParent(root: string, res: string, manifestPath: string): Output[] {
+  const theme = appTheme(readFileSync(manifestPath, "utf8"));
+  if (theme === undefined) return [];
+  const outputs: Output[] = [];
+  for (const folder of ["values", "values-night"]) {
+    const path = join(res, folder, "styles.xml");
+    if (!existsSync(path)) continue;
+    const styles = readFileSync(path, "utf8");
+    if (!new RegExp(`<style\\s+name="${theme.replace(/\./g, "\\.")}"`).test(styles)) continue;
+    outputs.push({ path, text: withParent(styles, theme, DYNAMIC_THEME) });
+  }
+  return outputs;
 }
 
 /**
@@ -182,7 +213,11 @@ export function planMaterial(root: string, options?: ConventionOptions): { outpu
   const seeds = readThemeSeeds(root, options);
   const res = join(root, "android/app/src/main/res");
   const manifestPath = join(root, "android/app/src/main/AndroidManifest.xml");
-  if (seeds === undefined || !existsSync(manifestPath)) return { outputs: [], notes: [] };
+  if (!existsSync(manifestPath)) return { outputs: [], notes: [] };
+  if (seeds === undefined) {
+    const outputs = readsDynamicColor(root, options) ? planDynamicParent(root, res, manifestPath) : [];
+    return { outputs, notes: [] };
+  }
   const outputs: Output[] = [
     { path: join(res, "values", FILE), text: lightXml(materialSchemeSeed(seeds.light, seeds.dark)) },
     { path: join(res, "values-night", FILE), text: colorsXml(materialSchemeSeed(seeds.light, seeds.dark), true) },

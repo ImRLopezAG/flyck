@@ -100,11 +100,17 @@ registerTasks(tasks);
 Application.registerRoot((scene) => {
   nativeAppState?.connectWindow();
   const controller = new ViewController();
-  controller.view.setBackgroundColor(0xffffffff);
+  // Android leaves the root clear, so the window's theme background, which follows the colour
+  // scheme and is the system splash's colour, shows behind the screens instead of white.
+  if (Platform.OS !== "android") controller.view.setBackgroundColor(0xffffffff);
   const window = new Window(scene, controller);
   // The launch layer stays until the splash overlay, which starts on a matching frame, commits.
   if (splash !== undefined) {
     startupMark("splash");
+    window.showSplashScreen("launch_screen");
+  } else if (Platform.OS === "android") {
+    // Without a splash, Android's launch layer would end on the first layout of an empty root; it
+    // stays until the first screen has loaded instead.
     window.showSplashScreen("launch_screen");
   }
   renderRoot(
@@ -113,6 +119,7 @@ Application.registerRoot((scene) => {
       slots={slots}
       splash={splash}
       onSplashReady={() => window.hideSplashScreen()}
+      onFirstLoad={splash === undefined && Platform.OS === "android" ? () => window.hideSplashScreen() : undefined}
       reduceMotion={nativeLinking?.isReduceMotionEnabled() ?? false}
     />,
     controller,

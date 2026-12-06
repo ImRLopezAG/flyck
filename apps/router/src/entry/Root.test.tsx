@@ -151,3 +151,24 @@ it("notifies onHidden once after the overlay has finished fading", async () => {
   await advance(5000);
   expect(hidden).toHaveBeenCalledOnce();
 });
+
+it("reports the first load without a splash once, so the launch layer can stay until then", async () => {
+  const firstLoad = vi.fn();
+  await mount(createElement(Root, { getRouter: () => router, onFirstLoad: firstLoad }));
+  expect(firstLoad).not.toHaveBeenCalled();
+  await act(async () => resolveLoad());
+  expect(firstLoad).toHaveBeenCalledOnce();
+  await advance(5000);
+  expect(firstLoad).toHaveBeenCalledOnce();
+});
+
+it("lets the launch layer go after the static splash cap when the first load hangs", async () => {
+  const firstLoad = vi.fn();
+  await mount(createElement(Root, { getRouter: () => router, onFirstLoad: firstLoad }));
+  await advance(2999);
+  expect(firstLoad).not.toHaveBeenCalled();
+  await advance(1);
+  expect(firstLoad).toHaveBeenCalledOnce();
+  await act(async () => resolveLoad());
+  expect(firstLoad).toHaveBeenCalledOnce();
+});

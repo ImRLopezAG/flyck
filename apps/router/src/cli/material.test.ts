@@ -99,6 +99,21 @@ describe("Material colour resources", () => {
 });
 
 describe("nitro-router setup, Material colours", () => {
+  test("a wallpaper-palette theme with no hex seed takes Material's dynamic theme, so the system splash and window share the screens' surface", () => {
+    writeFileSync(
+      join(root, "src/theme.ts"),
+      `const c = { primary: { ios: "systemBlue", android: "primary" }, background: "surface" };\ndefineTheme({ light: c, dark: c, android: { dynamicColor: true } })`,
+    );
+    runSetup(root, parseOptions({}));
+    expect(existsSync(res("values/nitro_router_material.xml"))).toBe(false);
+    for (const folder of ["values", "values-night"]) {
+      expect(read(`${folder}/styles.xml`)).toContain(
+        '<style name="NitroUITheme" parent="Theme.Material3.DynamicColors.DayNight.NoActionBar">',
+      );
+    }
+    expect(doctorMaterial(root)).toEqual([]);
+  });
+
   test("writes both schemes and reparents the app theme, keeping its own items", () => {
     runSetup(root, parseOptions({}));
     expect(read("values/nitro_router_material.xml")).toContain("<!-- Seed #2E7D32. -->");
