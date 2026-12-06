@@ -20,6 +20,9 @@ import { runSetup } from "./setup";
 // paths — begin
 import { applyRoutesDirectory, doctorConventions } from "./conventions";
 // paths — end
+// material-colours — begin
+import { doctorMaterial } from "./material";
+// material-colours — end
 // i18n — begin
 import { runI18n } from "./i18n";
 // i18n — end
@@ -99,6 +102,9 @@ function main(argv: readonly string[]): number | Promise<number> {
     // paths — begin
     for (const warning of doctorConventions(root, options)) console.log(`nitro-router doctor: warning: ${warning}`);
     // paths — end
+    // material-colours — begin
+    problems.push(...doctorMaterial(root));
+    // material-colours — end
     console.log(
       problems.length === 0
         ? "nitro-router doctor: the native files match app.json."

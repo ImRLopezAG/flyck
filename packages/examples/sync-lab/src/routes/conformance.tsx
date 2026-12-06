@@ -2,6 +2,7 @@ import { Platform } from "nitro-ui-core";
 import { createFileRoute, useTheme } from "nitro-router";
 import {
   ActionSheet,
+  Alert,
   BottomSheet,
   Button,
   DatePicker,
@@ -143,6 +144,19 @@ export const Route = createFileRoute("/conformance")({
                           { title: "Delete", role: "destructive" },
                           { title: "Archive" },
                           { title: "Cancel", role: "cancel" },
+                        ],
+                      }).then((action) => setResult(action?.title ?? "dismissed"))
+                    }
+                  />
+                  <Button
+                    title="Alert"
+                    onPress={() =>
+                      void Alert.show({
+                        title: "Discard draft?",
+                        message: "Your changes are not saved.",
+                        actions: [
+                          { title: "Keep editing", role: "cancel" },
+                          { title: "Discard", role: "destructive" },
                         ],
                       }).then((action) => setResult(action?.title ?? "dismissed"))
                     }

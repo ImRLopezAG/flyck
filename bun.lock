@@ -47,6 +47,7 @@
         "@formatjs/intl-pluralrules": "^7.2.1",
         "@formatjs/intl-relativetimeformat": "^13.0.6",
         "@jridgewell/remapping": "2.3.5",
+        "@material/material-color-utilities": "0.3.0",
         "@nitro-router/style": "workspace:*",
         "@noble/hashes": "2.4.0",
         "@oslojs/crypto": "1.0.1",
@@ -201,6 +202,7 @@
         "@tanstack/db": "1.0.0-rc.1.7",
         "@tanstack/router-core": "1.171.39",
         "drizzle-orm": "1.0.0-rc.6",
+        "nitro-core": "1.0.0-alpha.nightly.137.gd4793c40b8b8",
         "nitro-mmkv": "0.3.0",
         "nitro-networking": "0.3.0",
         "nitro-router": "workspace:*",
@@ -579,6 +581,8 @@
     "@jridgewell/sourcemap-codec": ["@jridgewell/sourcemap-codec@1.6.0", "", {}, "sha512-T7jf+5zgsZHwNJ4lvQ7/aezbyk0nNX+zJVWpmHA7VYsEx7a7qr5Rg5IbtJFqkgze5Y2sruq1RUY8Q837Od7iFw=="],
 
     "@jridgewell/trace-mapping": ["@jridgewell/trace-mapping@0.3.31", "", { "dependencies": { "@jridgewell/resolve-uri": "^3.1.0", "@jridgewell/sourcemap-codec": "^1.4.14" } }, "sha512-zzNR+SdQSDJzc8joaeP8QQoCQr8NuYx2dIIytl1QeBEZHJ9uW6hebsrYgbz8hJwUQao3TWCMtmfV8Nu1twOLAw=="],
+
+    "@material/material-color-utilities": ["@material/material-color-utilities@0.3.0", "", {}, "sha512-ztmtTd6xwnuh2/xu+Vb01btgV8SQWYCaK56CkRK8gEkWe5TuDyBcYJ0wgkMRn+2VcE9KUmhvkz+N9GHrqw/C0g=="],
 
     "@modelcontextprotocol/core": ["@modelcontextprotocol/core@2.4.0", "", { "dependencies": { "zod": "^4.2.0" } }, "sha512-z8QBKqdfXLPzkLQuG4xp8hrVEMm1PZ1IgxMN2sMbJiFiAKOWXnAzogXn2W4aqIBlP1ea6U5yiqVquvUNM1Cj6Q=="],
 

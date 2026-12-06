@@ -22,7 +22,20 @@ internal object ControlTheme {
  * being a Material theme, so the components' own attributes always come from Material 3.
  */
 private fun withMaterial3(base: Context): Context =
-  ContextThemeWrapper(base, com.google.android.material.R.style.Theme_Material3_DayNight)
+  if (hasGeneratedPalette(base)) base
+  else ContextThemeWrapper(base, com.google.android.material.R.style.Theme_Material3_DayNight)
+
+/**
+ * Whether `context`'s theme is already the Material 3 theme `nitro-router setup` generates from the
+ * theme's primary: its `colorPrimary` is the generated colour resource. Laying stock Material 3 over
+ * it would turn the pickers and dialogs that read the theme back to the baseline palette.
+ */
+private fun hasGeneratedPalette(context: Context): Boolean {
+  val generated = context.resources.getIdentifier("nitro_router_md_primary", "color", context.packageName)
+  if (generated == 0) return false
+  val typed = TypedValue()
+  return context.theme.resolveAttribute(androidx.appcompat.R.attr.colorPrimary, typed, true) && typed.resourceId == generated
+}
 
 /**
  * A colour role of the Material scheme seeded from the theme's primary, in the scheme `context`
@@ -110,7 +123,10 @@ internal fun schemeOverride(base: Context, dark: Boolean): Context {
   val configuration = Configuration(base.resources.configuration)
   configuration.uiMode = (configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK.inv()) or
     (if (dark) Configuration.UI_MODE_NIGHT_YES else Configuration.UI_MODE_NIGHT_NO)
-  return ContextThemeWrapper(base.createConfigurationContext(configuration), com.google.android.material.R.style.Theme_Material3_DayNight_NoActionBar)
+  val scheme = base.createConfigurationContext(configuration)
+  // A configuration context has no theme of its own, so the generated palette comes from the app theme.
+  if (hasGeneratedPalette(base)) return ContextThemeWrapper(scheme, base.applicationInfo.theme)
+  return ContextThemeWrapper(scheme, com.google.android.material.R.style.Theme_Material3_DayNight_NoActionBar)
 }
 
 /** Gives a bottom sheet dialog's surface the palette's sheet colour, once it is showing. */
