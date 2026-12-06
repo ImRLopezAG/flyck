@@ -1,4 +1,4 @@
-internal import Foundation
+public import Foundation
 internal import NitroModules
 internal import NitroUIRenderer
 internal import UIKit
@@ -106,10 +106,10 @@ final class IncomingUrlStore {
 }
 
 /// The install's random secret, created on first use and kept in the app's own defaults.
-enum InstallToken {
+public enum InstallToken {
   private static let key = "dev.flyck.install-token"
 
-  static var value: String {
+  public static var value: String {
     if let token = UserDefaults.standard.string(forKey: key) { return token }
     let token = UUID().uuidString.replacingOccurrences(of: "-", with: "").lowercased()
     UserDefaults.standard.set(token, forKey: key)

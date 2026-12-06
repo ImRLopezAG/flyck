@@ -74,7 +74,7 @@ internal class WindowUrlStore {
 }
 
 /** The install's random secret, created on first use and kept in the app's own preferences. */
-internal object InstallToken {
+object InstallToken {
   private const val PREFERENCES = "flyck"
   private const val KEY = "install-token"
 
