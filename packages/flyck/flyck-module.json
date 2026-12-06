@@ -1,0 +1,22 @@
+{
+  "$schema": "./flyck-module.schema.json",
+  "ios": {
+    "module": "Flyck",
+    "appDelegateSubscribers": [
+      { "class": "TelemetryAppDelegateSubscriber", "priority": "early" },
+      "NotificationsAppDelegateSubscriber",
+      "BackgroundTasksAppDelegateSubscriber",
+      "TransfersAppDelegateSubscriber"
+    ],
+    "sceneSubscribers": ["ScreenSecuritySceneSubscriber", "BiometricSceneSubscriber", "SearchIndexSceneSubscriber"]
+  },
+  "android": {
+    "activityListeners": [
+      "com.margelo.nitro.flyck.TelemetryActivityListener",
+      "com.margelo.nitro.flyck.BiometricActivityListener",
+      "com.margelo.nitro.flyck.AuthActivityListener",
+      "com.margelo.nitro.flyck.SearchIndexActivityListener",
+      "com.margelo.nitro.flyck.NotificationsActivityListener"
+    ]
+  }
+}

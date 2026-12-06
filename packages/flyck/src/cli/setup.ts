@@ -35,6 +35,9 @@ import { planTsconfig } from "./conventions";
 import { planMaterial } from "./material";
 // material-colours — end
 import { planSimulatorArchs } from "./simulator-archs";
+// subscribers — begin
+import { planSubscribers } from "./subscribers";
+// subscribers — end
 
 /**
  * Writes flyck's native settings from the plugin options, one part after another so each
@@ -97,5 +100,9 @@ export function runSetup(root: string, options: RouterPluginOptions) {
   notes.push(...material.notes);
   // material-colours — end
   written.push(...applySplash(planSimulatorArchs(root).outputs));
+  // subscribers — begin
+  // The native lifecycle subscribers the installed packages declare in flyck-module.json.
+  written.push(...applySplash(planSubscribers(root).outputs));
+  // subscribers — end
   return { written: [...new Set(written)], notes };
 }
