@@ -14,10 +14,10 @@ Update the "Last checked" line each time. A row changes its action when the PR m
 
 ## State
 
-- Last checked: 2026-12-06. The list was seeded from the user's survey of the upstream repository. Each row's detail is confirmed at the first recheck in U22.
-- Nitro UI is still 0.3.0, with no new release.
+- Last checked: 2026-12-06. Nitro UI packages are at 0.4.0 on npm; GitHub's latest release is still 0.3.0. The 27 watched PRs are 25 open, 2 merged and 0 closed. Upstream has 241 open PRs.
+- Nitro UI 0.4.0 is published on npm. It includes the merged bundler/CLI/harness changes in #927 and cold-start bundle change in #989.
 - Nitro V1 merged to `margelo/nitro` main on 2026-12-05. We already run its nightly (alpha.137), so it changes nothing for us.
-- `nitro-ui` main has 70 unreleased commits and 223 open PRs, many overlapping our work.
+- `nitro-ui` main is 74 commits ahead of v0.3.0 and has 241 open PRs, many overlapping our work.
 
 ## Actions
 
@@ -30,9 +30,9 @@ Update the "Last checked" line each time. A row changes its action when the PR m
 
 | PR    | What it does                                                                     | Overlapping Flyck unit or area                                 | Action                                                                   |
 | ----- | -------------------------------------------------------------------------------- | -------------------------------------------------------------- | ------------------------------------------------------------------------ |
-| #927  | Bundler, CLI and harness changes. Same API as our backport.                      | `nitro-ui-bundler`, `-cli` and `-harness` patches (KTD21), U19 | adopt. Delete those patches once a Nitro UI release containing it ships. |
+| #927  | Bundler plugins from app.json, plus CLI and harness integration. Same API as our backport. | `nitro-ui-bundler`, `-cli` and `-harness` patches (KTD21), U19 | adopt. Delete those patches; replacement shipped in 0.4.0. |
 | #925  | Covers the gesture-error part of our renderer patch.                             | `nitro-ui-renderer` patch (KTD21)                              | adopt                                                                    |
-| #989  | No bundle copy at cold start.                                                    | Android headless JS, `nitro-ui-runtime` patch (KTD21, U21)     | rebase onto                                                              |
+| #989  | No bundle copy at cold start.                                                    | Android headless JS, `nitro-ui-runtime` patch (KTD21, U21)     | adopt. Rebase the runtime patch onto the merged upstream loading change. |
 | #1188 | Linking. Touches the same iOS app and scene delegates as our delegate chain.     | U5 delegate chain, U3 and KTD19 linking contributions          | gate on                                                                  |
 | #1154 | Platform files through `resolve.extensions`, which also covers tsconfig aliases. | U3 platform resolution, R12 path resolver                      | gate on                                                                  |
 | #1184 | Keyboard.                                                                        | U4 keyboard helpers, `native/KeyboardScreen`                   | gate on                                                                  |
@@ -49,8 +49,13 @@ Update the "Last checked" line each time. A row changes its action when the PR m
 | #1018 | Share sheet.                                                                     | `@flyck/share` (U8)                                            | watch                                                                    |
 | #1030 | `ErrorUtils`.                                                                    | `@flyck/telemetry` error capture (U13)                         | watch                                                                    |
 | #1101 | OTA updates.                                                                     | None yet                                                       | watch                                                                    |
-| #1199 | Environment variables.                                                           | `@flyck/env` (U8)                                              | watch                                                                    |
+| #1199 | Repro: debug bundle fails in Hermes on `import.meta.env`.                        | `@flyck/env` (U8), bundler compatibility                       | watch                                                                    |
 | #1169 | Environment variables.                                                           | `@flyck/env` (U8)                                              | watch                                                                    |
+| #1254 | Header buttons, menus, search and large titles for stack screens.                 | `nitro-ui-navigation` header search and bar items (KTD21)      | adopt                                                                    |
+| #1238 | Configure native tab bar colors.                                                 | Android Material tab bar look (KTD21)                          | adopt                                                                    |
+| #1244 | Build `NITRO_PUBLIC_` variables from `.env` files into bundles.                   | `@flyck/env` (U8)                                              | adopt                                                                    |
+| #1245 | Stop the dev server when `nitro-ui start` is terminated.                         | Nitro UI CLI integration (KTD21)                               | adopt                                                                    |
+| #1227 | Emit source maps for release bytecode.                                            | Nitro UI bundler integration (KTD21, U19)                      | adopt                                                                    |
 
 ## Our own upstream PRs
 
