@@ -392,6 +392,8 @@ class HybridAndroidFab private constructor(private val hosted: HostedContent) :
     set(next) { field = next; needsUpdate = true }
   override var text: String = ""
     set(next) { field = next; needsUpdate = true }
+  override var label: String = ""
+    set(next) { field = next; needsUpdate = true }
   override var size: String = "normal"
     set(next) { field = next; needsUpdate = true }
   override var containerColor: Double = -1.0
@@ -430,7 +432,8 @@ class HybridAndroidFab private constructor(private val hosted: HostedContent) :
       fab.imageTintList = content
       fab
     }
-    next.contentDescription = text.ifEmpty { icon }
+    // The icon is a resource name, never something to read out.
+    next.contentDescription = label.ifEmpty { text }.ifEmpty { null }
     if (next !== button) {
       next.setOnClickListener { onPress?.callSync() }
       button = next

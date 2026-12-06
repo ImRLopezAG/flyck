@@ -63,6 +63,7 @@ export interface NativeRadioButtonProps extends SharedViewProps {
 export interface NativeFabProps extends SharedViewProps {
   icon: string;
   text: string;
+  label: string;
   size: string;
   containerColor: number;
   contentColor: number;
@@ -167,6 +168,7 @@ export const NativeRadioButton = register("AndroidRadioButton", [
 export const NativeFab = register("AndroidFab", [
   "icon",
   "text",
+  "label",
   "size",
   "containerColor",
   "contentColor",

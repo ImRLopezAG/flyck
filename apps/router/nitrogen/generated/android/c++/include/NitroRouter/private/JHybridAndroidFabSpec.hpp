@@ -75,6 +75,8 @@ namespace margelo::nitro::nitrorouter {
     void setIcon(const jni::local_ref<jni::JString>& icon);
     jni::local_ref<jni::JString> getText();
     void setText(const jni::local_ref<jni::JString>& text);
+    jni::local_ref<jni::JString> getLabel();
+    void setLabel(const jni::local_ref<jni::JString>& label);
     jni::local_ref<jni::JString> getSize();
     void setSize(const jni::local_ref<jni::JString>& size);
     jdouble getContainerColor();

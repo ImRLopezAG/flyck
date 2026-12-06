@@ -33,6 +33,7 @@ export function AddButton({ onAdd, noun }: { onAdd: (title: string) => void; nou
     <>
       <FloatingActionButton
         icon="ic_add"
+        accessibilityLabel={`New ${noun}`}
         onPress={() => setOpen(true)}
         layout={{ position: "absolute", right: 16 + insets.right, bottom: 16 + insets.bottom }}
       />

@@ -31,6 +31,7 @@ namespace margelo::nitro::nitrorouter {
     static const auto hybridClass = HybridClass::create<Class>([](HybridClass& clazz) {
       clazz.registerHybridProperty("icon", &JHybridAndroidFabSpec::getIcon, &JHybridAndroidFabSpec::setIcon);
       clazz.registerHybridProperty("text", &JHybridAndroidFabSpec::getText, &JHybridAndroidFabSpec::setText);
+      clazz.registerHybridProperty("label", &JHybridAndroidFabSpec::getLabel, &JHybridAndroidFabSpec::setLabel);
       clazz.registerHybridProperty("size", &JHybridAndroidFabSpec::getSize, &JHybridAndroidFabSpec::setSize);
       clazz.registerHybridProperty("containerColor", &JHybridAndroidFabSpec::getContainerColor, &JHybridAndroidFabSpec::setContainerColor);
       clazz.registerHybridProperty("contentColor", &JHybridAndroidFabSpec::getContentColor, &JHybridAndroidFabSpec::setContentColor);
@@ -91,6 +92,15 @@ namespace margelo::nitro::nitrorouter {
   void JHybridAndroidFabSpec::setText(const jni::local_ref<jni::JString>& text) {
     static const auto __method = CxxPart::getClass()->getNonvirtualMethod<void(jni::alias_ref<jni::JString> /* text */)>("setText");
     __method(_javaPart, CxxPart::getClass(), text);
+  }
+  jni::local_ref<jni::JString> JHybridAndroidFabSpec::getLabel() {
+    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jni::local_ref<jni::JString>()>("getLabel");
+    auto __result = __method(_javaPart, CxxPart::getClass());
+    return __result;
+  }
+  void JHybridAndroidFabSpec::setLabel(const jni::local_ref<jni::JString>& label) {
+    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<void(jni::alias_ref<jni::JString> /* label */)>("setLabel");
+    __method(_javaPart, CxxPart::getClass(), label);
   }
   jni::local_ref<jni::JString> JHybridAndroidFabSpec::getSize() {
     static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jni::local_ref<jni::JString>()>("getSize");
