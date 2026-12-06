@@ -3235,6 +3235,28 @@ The U3 gate must pass before U4 starts. Each unit is tested before the next star
 
 These are review items left for the author. They do not block implementation of the units they do not touch.
 
+### From 2026-12-05 wave E (U57, U74, U59, U60, U16, U84)
+
+- **iOS chat beyond login is unverified** — needs signed simulator builds (decision for the user)
+
+  Sign-in in the chat example needs the Keychain, which fails on unsigned simulators (`-34018`). The chat list, a conversation and Settings were checked on Android only. The "1 Warning" Debug pill on iOS chat login reports that same Keychain failure and is left visible on purpose.
+
+- **Device results still open**
+  - The full sync-lab harness: iOS 153/159 and Android 152/156. The remaining failures are environmental (auth-adapter servers not running, Keychain and notification permission on the simulator, a background download needing `example.com`) or the order-dependent Android `status-orientation` test.
+  - The iOS accessory's "Up next" loses the app tint in dark mode (moved to U87).
+  - Silent pushes and live Turso Cloud remain undelivered on a device.
+
+- **How wave E differs from the plan** (implementation notes)
+  - The iOS back swipe had been off in every app since the Reduce Motion fade gave the navigation delegate an animator method. Wave E sets the animator only while Reduce Motion is on, and a swipe on a screen that prevents leaving now asks first, as AE40 specifies. Earlier device passes had counted a harness back action as a swipe.
+  - Leave prevention (`usePreventRemove`, `onBeforeRemove`, `preventLeave`) works without `navigationFixes`, which now covers only the stack-reset fix.
+  - `history.replace` into another outlet removes the replaced screen, so login no longer stays under the signed-in tabs. Only the innermost back-capable stack takes the back swipe.
+  - Secure screens fail closed. iOS verifies its screenshot-blanking layer and covers the window when it can't. Requests combine per router, slots included. On Android a switcher-only screen gets an opaque cover window over its dialogs on pause.
+  - Optional sync pushes before every scheduled pull and attempts a push at startup and reconnect regardless of the pending counter.
+  - Purchase logging writes a fixed message and an error class (`store-unavailable`, `verification`, `delivery`), never the rejection; `purchases.lastError()` exposes the last refresh error code.
+  - `nitro-router/testing` gains `withI18n`, `appSlots` and `renderRouter({ slots })`. The router ships a built-in catalog (Spanish leave dialog) under the app's.
+  - The kitchen-sink, settings and chat examples copy their native projects from sync-lab's original template, because `nitro-ui` has no project scaffold. Each example's route tree is gitignored until the first bundle or native build.
+  - Recorded gaps: `nitro-router/testing` can't simulate a foreground notification; the current locale can't be read outside React; setup writes the screen-capture permissions unconditionally (a `screenCapture` option, defaulting from source detection, is proposed for the Flyck split).
+
 ### From 2026-12-05 Turso binding decisions
 
 - **Turso moves to a Rust core after the public `db` API is narrowed** — R174, R175, R177 and KTD31 (session-settled: user-directed, 2026-12-05 — chosen over a full Rust rewrite that keeps today's API, and over keeping the C++ binding)
