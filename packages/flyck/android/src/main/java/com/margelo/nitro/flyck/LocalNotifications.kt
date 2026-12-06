@@ -140,8 +140,7 @@ internal object LocalNotifications {
     val url = request.optString("url").ifEmpty { null }
     val builder =
       NotificationCompat.Builder(context, channel)
-        // An app without android:icon reports 0, which the system rejects, so fall back to a system icon.
-        .setSmallIcon(context.applicationInfo.icon.takeIf { it != 0 } ?: android.R.drawable.ic_dialog_info)
+        .setSmallIcon(notificationSmallIcon(context, android.R.drawable.ic_dialog_info))
         .setContentTitle(request.getString("title"))
         .setAutoCancel(true)
         .setContentIntent(openIntent(context, id, url, null, mutable = false, data = request.optString("data")))

@@ -282,7 +282,7 @@ internal fun backgroundForegroundInfo(context: Context, id: Int): ForegroundInfo
   if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && manager.getNotificationChannel(CHANNEL) == null) {
     manager.createNotificationChannel(NotificationChannel(CHANNEL, "Background work", NotificationManager.IMPORTANCE_MIN))
   }
-  val icon = context.applicationInfo.icon.takeIf { it != 0 } ?: android.R.drawable.stat_notify_sync
+  val icon = notificationSmallIcon(context, android.R.drawable.stat_notify_sync)
   val builder =
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) Notification.Builder(context, CHANNEL)
     else @Suppress("DEPRECATION") Notification.Builder(context)

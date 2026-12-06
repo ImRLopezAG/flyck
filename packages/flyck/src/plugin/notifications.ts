@@ -1,4 +1,7 @@
 import type { Plugin } from "rolldown";
+// app-icons — begin
+import { pngPath } from "./icon";
+// app-icons — end
 
 /** How a channel's notifications interrupt: `high` shows a heads-up banner, `min` stays silent. */
 export type ChannelImportance = "min" | "low" | "default" | "high";
@@ -13,6 +16,10 @@ export interface NotificationChannel {
 
 /** The options of the `flyck/plugin/notifications` entry in app.json. */
 export interface NotificationsPluginOptions {
+  // app-icons — begin
+  /** Android's notification and Live Updates small icon: a white, alpha-only square PNG. */
+  icon?: string;
+  // app-icons — end
   ios?: {
     /** The APNs environment of the `aps-environment` entitlement. Defaults to `development`. */
     mode?: "development" | "production";
@@ -71,8 +78,11 @@ function parseChannel(input: unknown, index: number, seen: Set<string>): Notific
 export function parseNotifications(input: unknown): NotificationsPluginOptions {
   if (input === undefined || input === null) return {};
   const value = record(input, "options");
-  only(value, ["ios", "android"], "");
+  only(value, ["ios", "android", "icon"], "");
   const options: NotificationsPluginOptions = {};
+  // app-icons — begin
+  if (value.icon !== undefined) options.icon = pngPath(value.icon, `${NAME} option icon`);
+  // app-icons — end
   if (value.ios !== undefined) {
     const ios = record(value.ios, "ios");
     only(ios, ["mode", "provisional"], "ios.");

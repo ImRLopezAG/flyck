@@ -24,6 +24,9 @@ import { applyRoutesDirectory, doctorConventions } from "./conventions";
 // material-colours — begin
 import { doctorMaterial } from "./material";
 // material-colours — end
+// app-icons — begin
+import { doctorIcon } from "./icon";
+// app-icons — end
 // i18n — begin
 import { runI18n } from "./i18n";
 // i18n — end
@@ -34,7 +37,8 @@ const usage = `Usage: flyck <command>
 Commands:
   setup [--routes <dir>]
            Writes flyck's native settings from app.json: the base classes, the linking
-           URL schemes, associated domains and intent filters, static shortcuts, the splash, and
+           URL schemes, associated domains and intent filters, static shortcuts, the splash, the app
+           icon, and
            notifications from the flyck/plugin/notifications entry, and tsconfig's
            moduleSuffixes and "@/*" alias. --routes sets routesDirectory and creates the folder.
            Commit the result.
@@ -106,6 +110,11 @@ function main(argv: readonly string[]): number | Promise<number> {
     // material-colours — begin
     problems.push(...doctorMaterial(root, options));
     // material-colours — end
+    // app-icons — begin
+    const icon = doctorIcon(root, options.icon);
+    problems.push(...icon.problems);
+    for (const warning of icon.warnings) console.log(`flyck doctor: warning: ${warning}`);
+    // app-icons — end
     console.log(
       problems.length === 0
         ? "flyck doctor: the native files match app.json."
