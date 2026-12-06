@@ -6,12 +6,12 @@ import { ScrollViewContent, Text, useSafeAreaInsets, View } from "nitro-ui-rende
 import type { SyncLine } from "./logic";
 
 /** A scrolling grouped page that starts below the native bar. Its sections sit on the system grouped background. */
-export function Page({ children }: { children: ReactNode }) {
+export function Page({ children, onRefresh }: { children: ReactNode; onRefresh?: () => Promise<unknown> }) {
   const insets = useSafeAreaInsets();
   // UIKit already insets an iOS scroll view below the navigation bar; Android does not.
   const top = Platform.OS === "ios" ? 0 : insets.top;
   return (
-    <ScrollView layout={{ flex: 1 }}>
+    <ScrollView layout={{ flex: 1 }} {...(onRefresh === undefined ? {} : { onRefresh })}>
       <ScrollViewContent>
         <Form layout={{ paddingTop: top + 16, paddingBottom: insets.bottom + 96, minHeight: "100%" }}>{children}</Form>
       </ScrollViewContent>
@@ -95,7 +95,7 @@ export function SyncFooter({ line, onRetry }: { line: SyncLine; onRetry: () => v
   return (
     <View layout={inset}>
       {line.kind === "syncing" ? (
-        <ProgressView ios={{ variant: "circular" }} layout={{ width: 16, height: 16 }} />
+        <ProgressView ios={{ variant: "circular" }} color={colors.secondaryText} layout={{ width: 16, height: 16 }} />
       ) : (
         <Icon icon={{ ios: "icloud.slash", android: "ic_cloud_off" }} size={16} style={{ opacity: 0.6 }} />
       )}

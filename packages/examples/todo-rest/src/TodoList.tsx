@@ -6,6 +6,7 @@ import { EmptyState, Page, SyncFooter } from "./components";
 import type { ListSource } from "./listStore";
 import { newId, splitTodos, titleCase } from "./logic";
 import { retryFailed, useSyncLine } from "./sync";
+import { queryClient } from "./todos";
 import { TodoRow } from "./TodoRow";
 import { removeWithUndo } from "./undo";
 
@@ -49,7 +50,7 @@ export function TodoList({ source, footer }: { source: ListSource; footer?: stri
           </View>
         </>
       ) : (
-        <Page>
+        <Page onRefresh={() => queryClient.invalidateQueries()}>
           <Section footer={hasCompleted ? undefined : footer}>
             {open.map(row)}
             <AddRow onAdd={add} noun={source.noun.one} />
