@@ -5,7 +5,7 @@ import { cancelOfflineMutation, replaceOfflineMutation } from "nitro-router/stat
 import { createTodo, removeTodo, setDone } from "./api";
 import { createListStore, type ListSnapshot, type ListSource } from "./listStore";
 import { foldIntoCreate, type Change, type Todo } from "./logic";
-import { unsentCreate } from "./queue";
+import { unsentCreate, waitingEdits } from "./queue";
 import { queryClient } from "./todos";
 
 /**
@@ -41,9 +41,19 @@ async function enqueue(change: Change) {
   });
   const folded = foldIntoCreate(unsent?.todo, change);
   if (unsent !== undefined && folded !== undefined) {
-    // The folded create takes the unsent one's place in one storage write; a delete drops it.
-    // A create with other changes queued behind it is not replaced: this change queues after them.
-    if (folded.todo === null) return cancelOfflineMutation(queryClient, unsent.mutation);
+    // The folded create takes the unsent one's place in one storage write; a delete drops it and
+    // the edits queued behind it. A create with other changes queued behind it is not replaced:
+    // this change queues after them.
+    if (folded.todo === null) {
+      cancelOfflineMutation(queryClient, unsent.mutation);
+      const edits = waitingEdits(queryClient, (mutation) => {
+        const [scope, id, name] = (mutation.options.mutationKey ?? []) as unknown[];
+        const value = mutation.state.variables as { id?: unknown } | undefined;
+        return scope === "nitro-router.outbox" && id === OUTBOX_ID && name !== "create" && value?.id === change.id;
+      });
+      for (const mutation of edits) cancelOfflineMutation(queryClient, mutation);
+      return;
+    }
     if (replaceOfflineMutation(queryClient, unsent.mutation, folded.todo) !== undefined) return;
   }
   if (change.op === "toggle") await outbox.enqueue("toggle", { id: change.id, done: change.done });

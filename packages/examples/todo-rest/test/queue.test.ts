@@ -108,3 +108,44 @@ it("an edit queued while the create was in flight keeps the create first when a 
   expect(sent).toEqual([create, { op: "toggle", id: "t1", done: true }, { op: "toggle", id: "t1", done: false }]);
   stop();
 }, 10_000);
+
+it("deleting a todo whose create never reached the server drops its queued edits too", async () => {
+  const disk = new Map<string, string>();
+  setMutationStorage({
+    getItem: (k) => disk.get(k),
+    setItem: (k, v) => void disk.set(k, v),
+    removeItem: (k) => void disk.delete(k),
+  });
+  const sent: Change[] = [];
+  let dropCreate!: () => void;
+  const client = new QueryClient();
+  client.setMutationDefaults(CHANGE, {
+    ...changeQueue,
+    mutationFn: async (change: Change) => {
+      if (change.op === "create" && dropCreate === undefined) {
+        await new Promise<void>((_, reject) => {
+          dropCreate = () => reject(new Error("connection lost"));
+        });
+      }
+      sent.push(change);
+    },
+  });
+  const stop = connectOfflineMutations(client);
+  sendChange(client, create);
+  await wait(10);
+  sendChange(client, { op: "toggle", id: "t1", done: true });
+  await wait(10);
+  onlineManager.setOnline(false);
+  dropCreate();
+  await wait(2200);
+  // The create waits unsent with an edit behind it; deleting the todo drops both.
+  sendChange(client, { op: "remove", id: "t1" });
+  await wait(10);
+  const stored = JSON.parse(disk.get("nitro-router.offline-mutations") ?? "[]") as unknown[];
+  expect(stored).toEqual([]);
+  onlineManager.setOnline(true);
+  await client.resumePausedMutations();
+  await wait(50);
+  expect(sent).toEqual([]);
+  stop();
+}, 10_000);
