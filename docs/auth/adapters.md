@@ -1,14 +1,14 @@
 # Native auth adapters
 
-Import `createOidcAdapter` from `nitro-router/auth/oidc`, `createWorkosAdapter` from `nitro-router/auth/workos`, or `createBetterAuthAdapter` / `nativeClient` from `nitro-router/auth/better-auth`. Pass an adapter to `createAuth` from `nitro-router/auth`, then pass that auth object to the root route. Each provider has its own export; the router core imports none of them.
+Import `createOidcAdapter` from `flyck/auth/oidc`, `createWorkosAdapter` from `flyck/auth/workos`, or `createBetterAuthAdapter` / `nativeClient` from `flyck/auth/better-auth`. Pass an adapter to `createAuth` from `flyck/auth`, then pass that auth object to the root route. Each provider has its own export; the router core imports none of them.
 
 Adapters persist credentials exclusively through `secureStore`. Sessions exposed to the router contain the user and expiry, never credentials. Concurrent refresh calls share a request; session mutations run in order so logout clears any completed refresh. A transient network error preserves credentials for retry. A revoked refresh clears the session. HTTP uses isolated native clients, with cookies, caching and redirects disabled. Provider error bodies and transport errors never reach logs through adapter errors.
 
 ## OIDC
 
 ```ts
-import { createAuth } from "nitro-router/auth";
-import { createOidcAdapter } from "nitro-router/auth/oidc";
+import { createAuth } from "flyck/auth";
+import { createOidcAdapter } from "flyck/auth/oidc";
 
 const auth = createAuth(
   createOidcAdapter({
