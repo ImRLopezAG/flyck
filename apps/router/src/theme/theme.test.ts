@@ -2,6 +2,7 @@ import { afterEach, describe, expect, test, vi } from "vite-plus/test";
 import { defineTheme, type ColorScheme, type ColorSchemePreference } from "./defineTheme";
 import {
   controlPalette,
+  getColorSchemePreference,
   getTheme,
   registerTheme,
   setColorScheme,
@@ -26,7 +27,10 @@ function fakeHost(stored: ColorSchemePreference = "system") {
       return names.map((name) => SYSTEM[name]?.[dark ? 1 : 0] ?? (dynamic ? 0x123456ff : -1));
     },
     storedColorScheme: () => stored,
-    storeColorScheme: (value) => void calls.stored.push(value),
+    storeColorScheme: (value) => {
+      stored = value;
+      calls.stored.push(value);
+    },
     setAppearance(value) {
       calls.appearance.push(value);
       scheme = value === "auto" ? "light" : value;
@@ -113,6 +117,14 @@ describe("theme", () => {
     setColorScheme("system");
     expect(calls.stored).toEqual(["dark", "system"]);
     expect(calls.appearance).toEqual(["dark", "auto"]);
+  });
+
+  test("getColorSchemePreference reads the stored choice, after a relaunch and after a switch", () => {
+    const { host } = fakeHost("dark");
+    registerTheme(theme, "ios", host);
+    expect(getColorSchemePreference()).toBe("dark");
+    setColorScheme("system");
+    expect(getColorSchemePreference()).toBe("system");
   });
 
   test("a stored choice applies when the theme registers, as on a relaunch", () => {
