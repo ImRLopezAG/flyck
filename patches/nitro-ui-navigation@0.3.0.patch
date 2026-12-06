@@ -2916,7 +2916,7 @@ index 2a0023b4dd77ffa14bec59ab2cd2d76bc5f9a027..edd25558939092e0e61e9325a256f08e
    }
  }
 diff --git a/android/src/main/java/com/margelo/nitro/navigation/HybridNavigationStack.kt b/android/src/main/java/com/margelo/nitro/navigation/HybridNavigationStack.kt
-index 55b13fcb840b4628175df882ef69dc7fa9d548c5..6a026188eabed4e4d82c00ffbc010ccd39083a11 100644
+index 55b13fcb840b4628175df882ef69dc7fa9d548c5..455233935e48c91ba5f9945f990eeeb09be5ad9a 100644
 --- a/android/src/main/java/com/margelo/nitro/navigation/HybridNavigationStack.kt
 +++ b/android/src/main/java/com/margelo/nitro/navigation/HybridNavigationStack.kt
 @@ -15,6 +15,8 @@ import androidx.transition.ChangeBounds
@@ -3060,8 +3060,8 @@ index 55b13fcb840b4628175df882ef69dc7fa9d548c5..6a026188eabed4e4d82c00ffbc010ccd
 +      return
 +    }
 +    lastCommitted = committed
-+    // A push still on its way that this change overtakes no longer decides the tab bar.
-+    HybridNavigationTabs.endTransition()
++    // This stack's own push still on its way, which this change overtakes, no longer decides the tab bar.
++    HybridNavigationTabs.endTransition(this)
      val transaction = manager.beginTransaction()
      transaction.setReorderingAllowed(true)
      val sharedTransition =
@@ -3082,7 +3082,7 @@ index 55b13fcb840b4628175df882ef69dc7fa9d548c5..6a026188eabed4e4d82c00ffbc010ccd
 +      val forward = previous in screens
 +      // The tab bar starts to hide or show on the push's first frame, not once the new screen resumes
 +      // after the transition; the resume then finds it already moving the right way.
-+      if (next.presentation == ScreenPresentation.CARD) HybridNavigationTabs.beginTransition(next, previous)
++      if (next.presentation == ScreenPresentation.CARD) HybridNavigationTabs.beginTransition(this, next, previous)
 +      if (sharedTransition != null) {
 +        next.fragment.enterTransition = MaterialFadeThrough()
 +        previous.fragment.exitTransition = MaterialFadeThrough()
@@ -3222,7 +3222,7 @@ index 55b13fcb840b4628175df882ef69dc7fa9d548c5..6a026188eabed4e4d82c00ffbc010ccd
        val content = FragmentContainerView(AndroidHost.context)
        content.id = View.generateViewId()
 diff --git a/android/src/main/java/com/margelo/nitro/navigation/HybridNavigationTabs.kt b/android/src/main/java/com/margelo/nitro/navigation/HybridNavigationTabs.kt
-index 800bdfacee8b0420eda6e148b4ebd39a4ac08869..a4d31dece6acb5045eedcdcae3c04cd78f9f2586 100644
+index 800bdfacee8b0420eda6e148b4ebd39a4ac08869..eb2260ad863b4233f8a0b17505de7d0bd24b94b4 100644
 --- a/android/src/main/java/com/margelo/nitro/navigation/HybridNavigationTabs.kt
 +++ b/android/src/main/java/com/margelo/nitro/navigation/HybridNavigationTabs.kt
 @@ -19,6 +19,7 @@ class HybridNavigationTabs
@@ -3699,7 +3699,7 @@ index 800bdfacee8b0420eda6e148b4ebd39a4ac08869..a4d31dece6acb5045eedcdcae3c04cd7
      }
      for (fragment in expected) {
        if (!fragment.isAdded) transaction.add(content.id, fragment)
-@@ -232,6 +570,123 @@ private constructor(
+@@ -232,6 +570,133 @@ private constructor(
    }
  
    companion object : HybridNavigationTabsSpec.Companion {
@@ -3785,25 +3785,35 @@ index 800bdfacee8b0420eda6e148b4ebd39a4ac08869..a4d31dece6acb5045eedcdcae3c04cd7
 +    internal fun isAccessoryFragment(fragment: androidx.fragment.app.Fragment?): Boolean =
 +      fragment != null && live.keys.any { it.accessory?.fragment === fragment }
 +
-+    /** The screen a push or pop is bringing in, and the one it takes out, until the new one resumes. */
-+    private var transition: Pair<HybridNavigationScreen, HybridNavigationScreen>? = null
++    /** A push or pop in one stack: the screen it brings in and the one it takes out. */
++    private class Transition(
++      val stack: Any,
++      val incoming: HybridNavigationScreen,
++      val outgoing: HybridNavigationScreen,
++    )
++
++    /** The push or pop that decides the bar until its incoming screen resumes. */
++    private var transition: Transition? = null
 +
 +    /**
-+     * Starts the bar moving with a push or pop. Until the incoming screen resumes, the screens
-+     * still resumed are the outgoing ones, so later passes count the incoming screen in their place
-+     * instead of turning the bar back for a frame.
++     * Starts the bar moving with a push or pop in `stack`. Until the incoming screen resumes, the
++     * screens still resumed are the outgoing ones, so later passes count the incoming screen in
++     * their place instead of turning the bar back for a frame.
 +     */
-+    internal fun beginTransition(incoming: HybridNavigationScreen, outgoing: HybridNavigationScreen) {
-+      transition = incoming to outgoing
++    internal fun beginTransition(stack: Any, incoming: HybridNavigationScreen, outgoing: HybridNavigationScreen) {
++      transition = Transition(stack, incoming, outgoing)
 +      for (tabs in live.keys.toList()) tabs.updateBarVisibility(listOf(incoming))
 +    }
 +
 +    /**
-+     * Drops a push or pop still waiting for its incoming screen, because a tab switch or another
-+     * navigation overtook it, and sets the bar from the screens resumed now.
++     * Drops a push or pop still waiting for its incoming screen and sets the bar from the screens
++     * resumed now. With a `stack`, only that stack's own push or pop ends, because its next change
++     * overtook it; another stack changing, or a nested one mounting, leaves it running. Without
++     * one, as for a tab switch, any push or pop ends.
 +     */
-+    internal fun endTransition() {
-+      if (transition == null) return
++    internal fun endTransition(stack: Any? = null) {
++      val moving = transition ?: return
++      if (stack != null && moving.stack !== stack) return
 +      transition = null
 +      for (tabs in live.keys.toList()) tabs.updateBarVisibility(SystemBars.focusedScreens())
 +    }
@@ -3813,9 +3823,9 @@ index 800bdfacee8b0420eda6e148b4ebd39a4ac08869..a4d31dece6acb5045eedcdcae3c04cd7
 +      val effective = when {
 +        moving == null -> focused
 +        // An incoming screen removed before it resumed will never resume.
-+        moving.first in focused || moving.first.fragment.isRemoving ->
++        moving.incoming in focused || moving.incoming.fragment.isRemoving ->
 +          { transition = null; focused }
-+        else -> focused.filter { it !== moving.second } + moving.first
++        else -> focused.filter { it !== moving.outgoing } + moving.incoming
 +      }
 +      for (tabs in live.keys.toList()) tabs.updateBarVisibility(effective)
 +    }
@@ -3823,7 +3833,7 @@ index 800bdfacee8b0420eda6e148b4ebd39a4ac08869..a4d31dece6acb5045eedcdcae3c04cd7
      override fun constructor(): HybridNavigationTabs {
        val context = AndroidHost.context
        val root = LinearLayout(context)
-@@ -240,17 +695,32 @@ private constructor(
+@@ -240,17 +705,32 @@ private constructor(
        content.id = View.generateViewId()
        val contentLayout = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f)
        root.addView(content, contentLayout)
