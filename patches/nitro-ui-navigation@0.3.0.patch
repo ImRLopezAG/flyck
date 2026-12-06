@@ -93,7 +93,7 @@ index 0000000000000000000000000000000000000000..27d8e6e5e62859043d2ec135b74f0b32
 +  }
 +}
 diff --git a/Sources/NitroUINavigation/HybridNavigationScreen.swift b/Sources/NitroUINavigation/HybridNavigationScreen.swift
-index 4f57d30cf4068244b6e737486e198e021a1b5325..c9cf2766cfeba70598bcff102ab9114542404d23 100644
+index 4f57d30cf4068244b6e737486e198e021a1b5325..1418366df80ebe3f91abf970f25bdf69d155c73e 100644
 --- a/Sources/NitroUINavigation/HybridNavigationScreen.swift
 +++ b/Sources/NitroUINavigation/HybridNavigationScreen.swift
 @@ -15,6 +15,39 @@ final class HybridNavigationScreen: HybridNavigationScreenSpec {
@@ -483,7 +483,7 @@ index 4f57d30cf4068244b6e737486e198e021a1b5325..c9cf2766cfeba70598bcff102ab91145
        return
      }
      switch tabBarImage {
-@@ -241,7 +505,318 @@ final class HybridNavigationScreen: HybridNavigationScreenSpec {
+@@ -241,7 +505,323 @@ final class HybridNavigationScreen: HybridNavigationScreenSpec {
      }
    }
  
@@ -613,7 +613,12 @@ index 4f57d30cf4068244b6e737486e198e021a1b5325..c9cf2766cfeba70598bcff102ab91145
 +  var headerBackVisible: Bool? {
 +    didSet {
 +      // The edge swipe still goes back, as in Apple's apps that hide the button.
-+      viewController.viewController.navigationItem.hidesBackButton = headerBackVisible == false
++      let controller = viewController.viewController
++      controller.navigationItem.hidesBackButton = headerBackVisible == false
++      if let stack = controller.navigationController, stack.transitionCoordinator == nil,
++         let delegate = stack.delegate as? NavigationControllerDelegate {
++        delegate.updatePopGestures(in: stack)
++      }
 +    }
 +  }
 +
@@ -816,10 +821,10 @@ index c226d16550bdb66acfe23c318cd2719a58445beb..2b04abca6fc5b9fbf1e45616b2a80c59
          guard let self, let column else { return }
          guard let screen = screens.first(where: { $0.viewController.viewController === controller }) else { return }
 diff --git a/Sources/NitroUINavigation/HybridNavigationStack.swift b/Sources/NitroUINavigation/HybridNavigationStack.swift
-index 51580e66246f5ea95e3b413670181c6a99f0ae7e..b5c02e697afcfc015e68233df481184a1cf79466 100644
+index 51580e66246f5ea95e3b413670181c6a99f0ae7e..31190f38b847ad357933df781123837d288565ab 100644
 --- a/Sources/NitroUINavigation/HybridNavigationStack.swift
 +++ b/Sources/NitroUINavigation/HybridNavigationStack.swift
-@@ -11,27 +11,55 @@ final class HybridNavigationStack: HybridNavigationStackSpec {
+@@ -11,27 +11,56 @@ final class HybridNavigationStack: HybridNavigationStackSpec {
    var parentReference: (any HybridViewSpec)?
    var gestureRecognizers: [any HybridGestureRecognizerSpec] = []
  
@@ -866,6 +871,7 @@ index 51580e66246f5ea95e3b413670181c6a99f0ae7e..b5c02e697afcfc015e68233df481184a
        navigationController.setNavigationBarHidden(!screen.headerShown, animated: animated)
 +      navigationController.setToolbarHidden(!screen.showsToolbar, animated: animated)
        updateBarTint(for: controller)
++      Self.trackContentScrollView(of: controller)
 +      SystemBars.update(from: navigationController)
      }
      delegate.onDidShow = { [weak self] in self?.didShow() }
@@ -879,7 +885,7 @@ index 51580e66246f5ea95e3b413670181c6a99f0ae7e..b5c02e697afcfc015e68233df481184a
    }
  
    func attachTo(parent: any HybridViewControllerSpec) throws {
-@@ -42,13 +70,24 @@ final class HybridNavigationStack: HybridNavigationStackSpec {
+@@ -42,13 +71,24 @@ final class HybridNavigationStack: HybridNavigationStackSpec {
      view.addSubview(navigationController.view)
      navigationController.didMove(toParent: parentController)
      delegate.updatePopGestures(in: navigationController)
@@ -904,7 +910,7 @@ index 51580e66246f5ea95e3b413670181c6a99f0ae7e..b5c02e697afcfc015e68233df481184a
    }
  
    func appendChild(child: any HybridViewSpec) throws {
-@@ -58,7 +97,7 @@ final class HybridNavigationStack: HybridNavigationStackSpec {
+@@ -58,7 +98,7 @@ final class HybridNavigationStack: HybridNavigationStackSpec {
      screens.removeAll { $0 === screen }
      screens.append(screen)
      screen.parentReference = self
@@ -913,7 +919,7 @@ index 51580e66246f5ea95e3b413670181c6a99f0ae7e..b5c02e697afcfc015e68233df481184a
    }
  
    func insertBefore(child: any HybridViewSpec, beforeChild: any HybridViewSpec) throws {
-@@ -72,13 +111,13 @@ final class HybridNavigationStack: HybridNavigationStackSpec {
+@@ -72,13 +112,13 @@ final class HybridNavigationStack: HybridNavigationStackSpec {
      }
      screens.insert(screen, at: index)
      screen.parentReference = self
@@ -929,7 +935,7 @@ index 51580e66246f5ea95e3b413670181c6a99f0ae7e..b5c02e697afcfc015e68233df481184a
    }
  
    func addOnPopListener(listener: any Callback<Double, Void>) throws -> ListenerSubscription {
-@@ -99,31 +138,107 @@ final class HybridNavigationStack: HybridNavigationStackSpec {
+@@ -99,31 +139,125 @@ final class HybridNavigationStack: HybridNavigationStackSpec {
      }
    }
  
@@ -967,6 +973,24 @@ index 51580e66246f5ea95e3b413670181c6a99f0ae7e..b5c02e697afcfc015e68233df481184a
 +    controller.navigationBar.prefersLargeTitles = large
 +    screen.viewController.viewController.navigationItem.largeTitleDisplayMode = large ? .always : .never
 +    controller.sizeForLargeTitles()
++  }
++
++  /// Tells UIKit which scroll view sits under the bar, so iOS 26 draws its soft scroll edge effect
++  /// instead of a hard edge with a hairline when it can't find one.
++  static func trackContentScrollView(of controller: UIViewController) {
++    guard let scrollView = firstScrollView(in: controller.view) else { return }
++    controller.setContentScrollView(scrollView, for: .top)
++    if #available(iOS 26, *) { scrollView.topEdgeEffect.style = .soft }
++  }
++
++  private static func firstScrollView(in view: UIView) -> UIScrollView? {
++    var queue: [UIView] = [view]
++    while !queue.isEmpty {
++      let next = queue.removeFirst()
++      if let scrollView = next as? UIScrollView, !(next is UITextView) { return scrollView }
++      queue.append(contentsOf: next.subviews)
++    }
++    return nil
 +  }
 +
 +  /// A screen's `headerBackTitle` changed: its back button shows it, so the screen below carries it.
@@ -1040,7 +1064,7 @@ index 51580e66246f5ea95e3b413670181c6a99f0ae7e..b5c02e697afcfc015e68233df481184a
      // Sheets stack, so only the open ones that match from the bottom can stay.
      var kept = 0
      for modal in presentedModals {
-@@ -146,12 +261,34 @@ final class HybridNavigationStack: HybridNavigationStackSpec {
+@@ -146,12 +280,34 @@ final class HybridNavigationStack: HybridNavigationStackSpec {
  
    private func present(_ added: [HybridNavigationScreen], animated: Bool) {
      for screen in added {
@@ -1079,7 +1103,7 @@ index 51580e66246f5ea95e3b413670181c6a99f0ae7e..b5c02e697afcfc015e68233df481184a
        let presenter = presentedModals.last?.controller ?? navigationController
        presenter.present(controller, animated: animated && screen === added.last)
        presentedModals.append((screen, controller))
-@@ -169,11 +306,24 @@ final class HybridNavigationStack: HybridNavigationStackSpec {
+@@ -169,11 +325,25 @@ final class HybridNavigationStack: HybridNavigationStackSpec {
    }
  
    private func didShow() {
@@ -1089,6 +1113,7 @@ index 51580e66246f5ea95e3b413670181c6a99f0ae7e..b5c02e697afcfc015e68233df481184a
 -    guard removedCount > 0 else { return }
 -    notifyPop(removedCount)
 +    updateInteractivePop()
++    if let top = navigationController.topViewController { Self.trackContentScrollView(of: top) }
 +    // A cancelled back swipe leaves the previous screen on top.
 +    SystemBars.update(from: navigationController)
 +    let current = navigationController.viewControllers
@@ -1427,10 +1452,10 @@ index f2fab0fa433ac06558c9e2175076af0968e84b94..97892686ed3f1f3394421c8cc750500b
 +  }
  }
 diff --git a/Sources/NitroUINavigation/NavigationControllerDelegate.swift b/Sources/NitroUINavigation/NavigationControllerDelegate.swift
-index 82709f769c271c43722ffd8314903b335d21bef2..bee594a436470743a85f0d5987473b6ca62e17b6 100644
+index 82709f769c271c43722ffd8314903b335d21bef2..e24d0bd48b9ec6935401273321f8df895f073ab9 100644
 --- a/Sources/NitroUINavigation/NavigationControllerDelegate.swift
 +++ b/Sources/NitroUINavigation/NavigationControllerDelegate.swift
-@@ -7,9 +7,49 @@ final class NavigationControllerDelegate: NSObject, UINavigationControllerDelega
+@@ -7,9 +7,50 @@ final class NavigationControllerDelegate: NSObject, UINavigationControllerDelega
    private weak var navigationController: UINavigationController?
    private weak var systemEdgeDelegate: (any UIGestureRecognizerDelegate)?
    private weak var systemContentDelegate: (any UIGestureRecognizerDelegate)?
@@ -1476,12 +1501,13 @@ index 82709f769c271c43722ffd8314903b335d21bef2..bee594a436470743a85f0d5987473b6c
  
    func updatePopGestures(in controller: UINavigationController) {
 -    guard controller.isNavigationBarHidden else {
-+    // UIKit's own delegate starts the swipe only while the bar shows, and never asks before it pops.
-+    guard controller.isNavigationBarHidden || Self.visibleScreenPrevents(controller) else {
++    // UIKit's own delegate starts the swipe only while the bar shows a back button, and never asks before it pops.
++    let hidesBack = controller.topViewController?.navigationItem.hidesBackButton == true
++    guard controller.isNavigationBarHidden || hidesBack || Self.visibleScreenPrevents(controller) else {
        restorePopGestures()
        return
      }
-@@ -40,8 +80,37 @@ final class NavigationControllerDelegate: NSObject, UINavigationControllerDelega
+@@ -40,8 +81,37 @@ final class NavigationControllerDelegate: NSObject, UINavigationControllerDelega
    }
  
    func gestureRecognizerShouldBegin(_ gestureRecognizer: UIGestureRecognizer) -> Bool {
@@ -1521,7 +1547,7 @@ index 82709f769c271c43722ffd8314903b335d21bef2..bee594a436470743a85f0d5987473b6c
    }
  
    func navigationController(_ navigationController: UINavigationController,
-@@ -54,6 +123,8 @@ final class NavigationControllerDelegate: NSObject, UINavigationControllerDelega
+@@ -54,6 +124,8 @@ final class NavigationControllerDelegate: NSObject, UINavigationControllerDelega
                              didShow viewController: UIViewController,
                              animated: Bool) {
      updatePopGestures(in: navigationController)

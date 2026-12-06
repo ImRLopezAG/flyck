@@ -2,9 +2,14 @@ import { createFileRoute } from "nitro-router";
 import { ScrollView, ScrollViewContent, View } from "nitro-ui-renderer";
 import { Text } from "../../components/Text";
 
-// A pushed screen whose back button reads "Lab", set by the screen above with headerBackTitle.
+// A pushed screen whose back button reads "Bars" (headerBackTitle), with a leading Filter item beside it.
 export const Route = createFileRoute("/native-bars/detail")({
-  screen: { title: "Detail", headerLargeTitle: true },
+  screen: {
+    title: "Detail",
+    headerLargeTitle: true,
+    headerBackTitle: "Bars",
+    headerLeftItems: [{ title: "Filter", icon: "line.3.horizontal.decrease", android: { icon: "ic_filter_list" } }],
+  },
   component: () => (
     <ScrollView>
       <ScrollViewContent>

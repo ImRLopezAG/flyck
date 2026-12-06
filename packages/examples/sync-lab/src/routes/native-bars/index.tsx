@@ -8,14 +8,6 @@ import { Button } from "../../components/Button";
 export const Route = createFileRoute("/native-bars/")({
   screen: {
     title: "Native bars",
-    headerBackTitle: "Lab",
-    headerLeftItems: [
-      {
-        title: "Filter",
-        icon: "line.3.horizontal.decrease",
-        android: { icon: "ic_filter_list" },
-      },
-    ],
     headerRightItems: [
       { title: "Bold", icon: "bold", android: { icon: "ic_format_bold" }, group: "format" },
       { title: "Italic", icon: "italic", android: { icon: "ic_format_italic" }, group: "format" },
@@ -29,6 +21,7 @@ export const Route = createFileRoute("/native-bars/")({
         <ScrollViewContent>
           <View layout={{ padding: 16, gap: 12 }}>
             <Button label="Push a screen" onPress={() => void navigate({ to: "/native-bars/detail" })} />
+            <Button label="Hidden back button" onPress={() => void navigate({ to: "/native-bars/no-back" })} />
             <Button label="Full-screen form" onPress={() => void navigate({ to: "/native-bars/full" })} />
             <Button label="Modal" onPress={() => void navigate({ to: "/native-bars/modal" })} />
             <Button label="Medium and large sheet" onPress={() => void navigate({ to: "/native-bars/sheet" })} />

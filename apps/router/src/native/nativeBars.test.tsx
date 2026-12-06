@@ -83,6 +83,14 @@ describe("native bars", () => {
     expect(options.contentBackgroundColor).toBeUndefined();
   });
 
+  it("an iOS modal drops the theme's background, so its page sheet is the elevated surface", async () => {
+    Platform.OS = "ios";
+    const { router, routes } = tree("modal");
+    await settle();
+    const options = mergeScreenOptions(routes, "__root__", router.state.matches, { theme });
+    expect(options.contentBackgroundColor).toBeUndefined();
+  });
+
   it("an iOS sheet keeps a background its route sets", async () => {
     Platform.OS = "ios";
     const { router, routes } = tree("sheet", { contentBackgroundColor: "#123456" });

@@ -309,6 +309,8 @@ export function mergeScreenOptions(
   // A sheet keeps its own surface: Liquid Glass on iOS below full height, surfaceContainerLow on Android.
   // On Android the sheet's surfaceContainerLow shows instead, matching its handle area.
   if (presentation === "sheet") delete themed.contentBackgroundColor;
+  // An iOS page sheet resolves systemBackground at the elevated level, so in dark mode it stands out from the screen behind.
+  if (presentation === "modal" && Platform.OS === "ios") delete themed.contentBackgroundColor;
   if (process.env.NODE_ENV !== "production" && presentation === "fullScreen" && Platform.OS === "ios") {
     warnWithoutWayOut(leaf?.routeId, explicit);
   }
