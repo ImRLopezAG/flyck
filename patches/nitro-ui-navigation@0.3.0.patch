@@ -2909,7 +2909,7 @@ index 2a0023b4dd77ffa14bec59ab2cd2d76bc5f9a027..edd25558939092e0e61e9325a256f08e
    }
  }
 diff --git a/android/src/main/java/com/margelo/nitro/navigation/HybridNavigationStack.kt b/android/src/main/java/com/margelo/nitro/navigation/HybridNavigationStack.kt
-index 55b13fcb840b4628175df882ef69dc7fa9d548c5..f37a077045a56268a6543c92d6fba0e805bd4302 100644
+index 55b13fcb840b4628175df882ef69dc7fa9d548c5..fbf28758d4a28dd1f2018d0856d148c600739f66 100644
 --- a/android/src/main/java/com/margelo/nitro/navigation/HybridNavigationStack.kt
 +++ b/android/src/main/java/com/margelo/nitro/navigation/HybridNavigationStack.kt
 @@ -15,6 +15,8 @@ import androidx.transition.ChangeBounds
@@ -3056,7 +3056,7 @@ index 55b13fcb840b4628175df882ef69dc7fa9d548c5..f37a077045a56268a6543c92d6fba0e8
      val transaction = manager.beginTransaction()
      transaction.setReorderingAllowed(true)
      val sharedTransition =
-@@ -453,8 +512,27 @@ private constructor(
+@@ -453,8 +512,29 @@ private constructor(
        } else {
          null
        }
@@ -3080,16 +3080,51 @@ index 55b13fcb840b4628175df882ef69dc7fa9d548c5..f37a077045a56268a6543c92d6fba0e8
 +      } else {
 +        // Material's 300ms emphasized timing, set here so a theme without motion attributes keeps it.
 +        next.fragment.enterTransition = sharedAxis(forward)
-+        previous.fragment.exitTransition = sharedAxis(forward)
++        // A screen that is hidden, not removed, is gone before FragmentManager captures it, so a
++        // push runs the outgoing half of the shared axis on a picture of it instead.
++        if (forward) exitOnOverlay(previous) else previous.fragment.exitTransition = sharedAxis(forward)
 +      }
 +    }
      for (fragment in manager.fragments) {
        if (fragment.id == content.id && fragment !in expected) transaction.remove(fragment)
      }
-@@ -483,30 +561,40 @@ private constructor(
+@@ -483,30 +563,73 @@ private constructor(
      updateModals(manager, animated)
    }
  
++  /**
++   * Material's outgoing shared axis X for a pushed-over screen: it slides 30dp towards the start
++   * and fades out over the first 35% of the 300ms, drawn on the container's overlay above nothing.
++   */
++  private fun exitOnOverlay(screen: HybridNavigationScreen) {
++    val view = screen.fragment.view ?: return
++    if (!view.isLaidOut || view.width == 0 || view.height == 0) return
++    val picture = runCatching {
++      android.graphics.Bitmap.createBitmap(view.width, view.height, android.graphics.Bitmap.Config.ARGB_8888)
++        .also { view.draw(android.graphics.Canvas(it)) }
++    }.getOrNull() ?: return
++    val ghost = android.widget.ImageView(view.context)
++    ghost.setImageBitmap(picture)
++    ghost.layout(view.left, view.top, view.right, view.bottom)
++    content.overlay.add(ghost)
++    val distance = 30 * view.resources.displayMetrics.density
++    val rtl = view.layoutDirection == View.LAYOUT_DIRECTION_RTL
++    ghost.animate()
++      .translationX(if (rtl) distance else -distance)
++      .setDuration(SHARED_AXIS_MS)
++      .setInterpolator(androidx.core.view.animation.PathInterpolatorCompat.create(0.2f, 0f, 0f, 1f))
++      .setUpdateListener { animator ->
++        // The fade-through's outgoing half: gone by 35% of the duration, accelerating.
++        val fade = (animator.animatedFraction / 0.35f).coerceAtMost(1f)
++        ghost.alpha = 1f - fade * fade
++      }
++      .withEndAction {
++        content.overlay.remove(ghost)
++        picture.recycle()
++      }
++      .start()
++  }
++
 +  private fun sharedAxis(forward: Boolean) = MaterialSharedAxis(MaterialSharedAxis.X, forward).apply {
 +    duration = SHARED_AXIS_MS
 +    interpolator = androidx.core.view.animation.PathInterpolatorCompat.create(0.2f, 0f, 0f, 1f)
@@ -3137,7 +3172,7 @@ index 55b13fcb840b4628175df882ef69dc7fa9d548c5..f37a077045a56268a6543c92d6fba0e8
      val index = presentedModals.indexOf(sheet)
      val position = screens.indexOf(sheet.screen)
      while (presentedModals.size > index) presentedModals.removeAt(presentedModals.lastIndex)
-@@ -559,6 +647,7 @@ private constructor(
+@@ -559,6 +682,7 @@ private constructor(
    }
  
    companion object : HybridNavigationStackSpec.Companion {
