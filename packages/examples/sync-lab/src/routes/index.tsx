@@ -1,4 +1,5 @@
 import { useContext } from "react";
+import { Platform } from "nitro-ui-core";
 import { createFileRoute, Link, useNavigate } from "nitro-router";
 import { Text } from "../components/Text";
 import { Screen } from "../components/Screen";
@@ -26,6 +27,9 @@ export const Route = createFileRoute("/")({
         <Button label="Prevent-remove lab" onPress={() => void navigate({ to: "/prevent" })} />
         <Button label="Status bar and orientation" onPress={() => void navigate({ to: "/bars" })} />
         <Button label="Native UI" onPress={() => void navigate({ to: "/ui" })} />
+        {Platform.OS === "android" ? (
+          <Button label="Android only" onPress={() => void navigate({ to: "/android-only" })} />
+        ) : null}
         <Button label="Native bars and modals" onPress={() => void navigate({ to: "/native-bars" })} />
         <Button label="Shared controls" onPress={() => void navigate({ to: "/controls" })} />
         <Button label="Native conformance" onPress={() => void navigate({ to: "/conformance" })} />
