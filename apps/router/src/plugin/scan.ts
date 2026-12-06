@@ -34,15 +34,20 @@ export const missingPlatforms = (route: ScannedRoute) =>
 
 /**
  * Lists the route files under the routes folder, pairing `.ios` and `.android` variants with
- * their shared file. Dot-files and names starting with `ignorePrefix` are skipped, as the
- * generator skips them.
+ * their shared file. Dot-files, names starting with `ignorePrefix` and paths `isIgnored` matches
+ * (`routeFileIgnorePattern`) are skipped, as the generator skips them.
  */
-export function scanRoutes(routesDirectory: string, ignorePrefix: string): ScannedRoute[] {
+export function scanRoutes(
+  routesDirectory: string,
+  ignorePrefix: string,
+  isIgnored: (path: string) => boolean = () => false,
+): ScannedRoute[] {
   const routes = new Map<string, ScannedRoute>();
   const visit = (directory: string) => {
     for (const entry of readdirSync(directory, { withFileTypes: true })) {
       if (entry.name.startsWith(".") || (ignorePrefix !== "" && entry.name.startsWith(ignorePrefix))) continue;
       const path = join(directory, entry.name);
+      if (isIgnored(path)) continue;
       if (entry.isDirectory()) {
         // A `@name` folder is a slot with its own route tree, not part of this one.
         if (!entry.name.startsWith("@")) visit(path);
@@ -78,19 +83,24 @@ export interface ScannedSlot {
 }
 
 /** Finds every `@name` slot folder under the routes folder. */
-export function scanSlots(routesDirectory: string, ignorePrefix: string): ScannedSlot[] {
+export function scanSlots(
+  routesDirectory: string,
+  ignorePrefix: string,
+  isIgnored: (path: string) => boolean = () => false,
+): ScannedSlot[] {
   const slots: ScannedSlot[] = [];
   const visit = (directory: string) => {
     for (const entry of readdirSync(directory, { withFileTypes: true })) {
       if (!entry.isDirectory() || entry.name.startsWith(".")) continue;
       if (ignorePrefix !== "" && entry.name.startsWith(ignorePrefix)) continue;
       const path = join(directory, entry.name);
+      if (isIgnored(path)) continue;
       if (!entry.name.startsWith("@")) {
         visit(path);
         continue;
       }
       const layoutKey = posixRelative(routesDirectory, directory);
-      const all = scanRoutes(path, ignorePrefix);
+      const all = scanRoutes(path, ignorePrefix, isIgnored);
       const fallback = all.find((route) => route.key === "default");
       slots.push({
         name: entry.name.slice(1),

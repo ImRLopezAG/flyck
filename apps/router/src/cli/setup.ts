@@ -28,6 +28,9 @@ import { planLocales } from "./locales";
 // biometric — begin
 import { planBiometrics } from "./biometrics";
 // biometric — end
+// paths — begin
+import { planTsconfig } from "./conventions";
+// paths — end
 
 /**
  * Writes nitro-router's native settings from the plugin options, one part after another so each
@@ -79,5 +82,9 @@ export function runSetup(root: string, options: RouterPluginOptions) {
   written.push(...applySplash(biometricSetup.outputs));
   notes.push(...biometricSetup.notes);
   // biometric — end
+  // paths — begin
+  const tsconfig = planTsconfig(root, options);
+  if (tsconfig !== undefined) written.push(...applySplash([tsconfig]));
+  // paths — end
   return { written: [...new Set(written)], notes };
 }

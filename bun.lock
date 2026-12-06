@@ -155,6 +155,24 @@
         "typescript": "7.0.2",
       },
     },
+    "packages/examples/layout-lab": {
+      "name": "@nitro-router/layout-lab",
+      "dependencies": {
+        "@react-navigation/core": "7.24.0",
+        "@tanstack/router-core": "1.171.39",
+        "nitro-router": "workspace:*",
+        "nitro-ui-cli": "0.3.0",
+        "nitro-ui-core": "0.3.0",
+        "nitro-ui-navigation": "0.3.0",
+        "nitro-ui-renderer": "0.3.0",
+        "react": "19.3.0",
+      },
+      "devDependencies": {
+        "@types/react": "19.3.0",
+        "nitro-ui-harness": "0.3.0",
+        "typescript": "7.0.2",
+      },
+    },
     "packages/examples/settings": {
       "name": "@nitro-router/settings",
       "dependencies": {
@@ -575,6 +593,8 @@
     "@nitro-router/example-chat": ["@nitro-router/example-chat@workspace:packages/examples/chat"],
 
     "@nitro-router/kitchen-sink": ["@nitro-router/kitchen-sink@workspace:packages/examples/kitchen-sink"],
+
+    "@nitro-router/layout-lab": ["@nitro-router/layout-lab@workspace:packages/examples/layout-lab"],
 
     "@nitro-router/settings": ["@nitro-router/settings@workspace:packages/examples/settings"],
 
@@ -2335,6 +2355,8 @@
     "@nitro-router/example-chat/react": ["react@19.3.0", "", {}, "sha512-E8LUcbtBWt20bbl2YoHfx4ZDBdxVTfOKtCZn9cDSJ4l6/nuoApcpIBcj47t2wZoVX8g2ZHuMHbiShgCR1T5Sog=="],
 
     "@nitro-router/kitchen-sink/react": ["react@19.3.0", "", {}, "sha512-E8LUcbtBWt20bbl2YoHfx4ZDBdxVTfOKtCZn9cDSJ4l6/nuoApcpIBcj47t2wZoVX8g2ZHuMHbiShgCR1T5Sog=="],
+
+    "@nitro-router/layout-lab/react": ["react@19.3.0", "", {}, "sha512-E8LUcbtBWt20bbl2YoHfx4ZDBdxVTfOKtCZn9cDSJ4l6/nuoApcpIBcj47t2wZoVX8g2ZHuMHbiShgCR1T5Sog=="],
 
     "@nitro-router/settings/react": ["react@19.3.0", "", {}, "sha512-E8LUcbtBWt20bbl2YoHfx4ZDBdxVTfOKtCZn9cDSJ4l6/nuoApcpIBcj47t2wZoVX8g2ZHuMHbiShgCR1T5Sog=="],
 

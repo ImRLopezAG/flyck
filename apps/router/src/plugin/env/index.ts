@@ -1,3 +1,4 @@
+import { readSrcDirectory } from "../conventions";
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
@@ -17,7 +18,7 @@ export interface EnvPluginContext {
 export interface EnvPluginOptions {
   /** Only variables whose names start with this reach the bundle. Defaults to `NITRO_PUBLIC_`. */
   prefix?: string;
-  /** The module that calls `defineEnv`, relative to the app root. Defaults to `./src/env.ts`. */
+  /** The module that calls `defineEnv`, relative to `srcDirectory`. Defaults to `env.ts`. */
   schema?: string;
 }
 
@@ -43,7 +44,7 @@ function readOptions(options: unknown): Required<EnvPluginOptions> {
   }
   const prefix = (value.prefix as string | undefined) ?? "NITRO_PUBLIC_";
   if (prefix === "") throw new Error("nitro-router/plugin/env option prefix must not be empty.");
-  return { prefix, schema: (value.schema as string | undefined) ?? "./src/env.ts" };
+  return { prefix, schema: (value.schema as string | undefined) ?? "env.ts" };
 }
 
 /** Bundles and runs the schema module with a `defineEnv` that records each declaration. */
@@ -135,7 +136,8 @@ function languageOf(id: string): "js" | "jsx" | "ts" | "tsx" {
 /** Loads, validates and inlines the app's public env variables. */
 export default function envPlugin(context: EnvPluginContext, options: unknown): Plugin {
   const { prefix, schema } = readOptions(options);
-  const schemaPath = resolve(context.root, schema);
+  // The schema resolves from srcDirectory; `.env*` files stay at the app root.
+  const schemaPath = resolve(readSrcDirectory(context.root), schema);
   let modules = new Map<string, string>();
   let values: Record<string, unknown> = {};
   let exportValues = new Map<string, Record<string, unknown>>();
