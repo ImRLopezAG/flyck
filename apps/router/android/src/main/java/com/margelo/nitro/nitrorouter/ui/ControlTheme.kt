@@ -136,9 +136,19 @@ private val schemeContexts = java.util.WeakHashMap<Context, Pair<Boolean, Contex
  * configuration, and the wallpaper palette read from it, on the system's scheme.
  */
 private fun shownScheme(base: Context): Context {
+  // Following the system, the window's own configuration is the scheme shown, and it is already
+  // the new one when a light/dark switch moves the controls into the recreated Activity, before the
+  // theme has reported it.
+  if (!appForcesScheme()) return base
   val dark = ControlTheme.dark ?: return base
   schemeContexts[base]?.let { (cachedDark, context) -> if (cachedDark == dark) return context }
   return schemeOverride(base, dark).also { schemeContexts[base] = dark to it }
+}
+
+/** Whether the app shows light or dark whatever the system's scheme. */
+private fun appForcesScheme(): Boolean = when (androidx.appcompat.app.AppCompatDelegate.getDefaultNightMode()) {
+  androidx.appcompat.app.AppCompatDelegate.MODE_NIGHT_YES, androidx.appcompat.app.AppCompatDelegate.MODE_NIGHT_NO -> true
+  else -> false
 }
 
 /** The Activity with the app's palette, for dialogs, sheets and pickers. */
