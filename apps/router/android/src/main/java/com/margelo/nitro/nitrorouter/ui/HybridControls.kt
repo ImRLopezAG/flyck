@@ -22,8 +22,12 @@ private val material: Context
   get() = controlContext()
 
 /** Whether `view` shows the dark scheme now. */
-private fun nightOf(view: View): Int =
-  schemeContext(view).resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK
+private fun nightOf(view: View): Int = when (ControlTheme.dark) {
+  // A scheme the app forces wins, so a control that was off screen during the switch still sees it.
+  true -> android.content.res.Configuration.UI_MODE_NIGHT_YES
+  false -> android.content.res.Configuration.UI_MODE_NIGHT_NO
+  null -> schemeContext(view).resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK
+}
 
 /**
  * Material's theme for the colour scheme `view` shows now. A view's own context keeps the theme it was
@@ -37,20 +41,23 @@ internal fun currentMaterial(view: View): Context = controlContext(view)
  * resolved again.
  */
 internal fun onSchemeChange(view: View, restyle: () -> Unit) {
-  // The theme reports each scheme change too: an app that forces light or dark switches without
-  // every control being moved into a new window.
-  ControlTheme.onScheme(view, restyle)
+  // The theme reports each scheme change too, to the controls in a window: an app that forces light
+  // or dark switches without every control being moved into a new window. The listener, which the
+  // view owns, is the only strong holder of `restyle`.
   var night = nightOf(view)
-  view.addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
+  val listener = object : View.OnAttachStateChangeListener {
     override fun onViewAttachedToWindow(attached: View) {
+      ControlTheme.attached(attached, restyle)
       val now = nightOf(attached)
       if (now == night) return
       night = now
       restyle()
     }
 
-    override fun onViewDetachedFromWindow(detached: View) = Unit
-  })
+    override fun onViewDetachedFromWindow(detached: View) = ControlTheme.detached(detached)
+  }
+  view.addOnAttachStateChangeListener(listener)
+  if (view.isAttachedToWindow) ControlTheme.attached(view, restyle)
 }
 
 /** A drawable resource by name: the app's own, then a bundled Material symbol, then Android's. */
