@@ -5,15 +5,15 @@ description: A browser devtools panel for navigators, routes, matches and timing
 
 <Status kind="implemented" />
 
-In development, nitro-router serves a devtools panel in your browser, connected to the running app over a WebSocket bus. Release builds contain no devtools client code.
+In development, flyck serves a devtools panel in your browser, connected to the running app over a WebSocket bus. Release builds contain no devtools client code.
 
 ## Turn it on
 
 ```json title="app.json"
-["nitro-router/plugin", { "devtools": true }]
+["flyck/plugin", { "devtools": true }]
 ```
 
-`devtools` also takes `{ "port": number }`. The default port is `8790`. With the dev server running, open `http://localhost:8790/__nitro-router`.
+`devtools` also takes `{ "port": number }`. The default port is `8790`. With the dev server running, open `http://localhost:8790/__flyck`.
 
 ## Panels
 
@@ -36,7 +36,7 @@ The overlay shows the router's current URL and the route breadcrumb at the botto
 The router's native outlet connects for you in development. The client is also exported for tooling:
 
 ```ts
-import { connectDevtools, DEFAULT_DEVTOOLS_PORT } from "nitro-router/devtools";
+import { connectDevtools, DEFAULT_DEVTOOLS_PORT } from "flyck/devtools";
 ```
 
 `diffOutlets` and the snapshot types (`DevtoolsSnapshot`, `OutletDiff`, `OutletSyncStatus`) are exported from the same module for tooling.

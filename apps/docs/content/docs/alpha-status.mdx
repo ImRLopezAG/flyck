@@ -13,12 +13,12 @@ description: What the alpha release covers, how to install it and the known issu
 
 ## Not on npm
 
-`nitro-router` is not published. Its `package.json` version is `0.0.0`. Apps depend on it from the repository workspace:
+`flyck` is not published. Its `package.json` version is `0.0.0`. Apps depend on it from the repository workspace:
 
 ```json
 {
   "dependencies": {
-    "nitro-router": "workspace:*"
+    "flyck": "workspace:*"
   }
 }
 ```
@@ -34,11 +34,11 @@ The workspace pins Nitro UI 0.3.0 and fixes it with `bun patch` files under `pat
 - `nitro-ui-renderer@0.3.0`, `nitro-ui-runtime@0.3.0`
 - `gettext-parser@10.0.0` and `@tursodatabase/sync-react-native@0.8.4`
 
-A patch reaches only the app that applies it. nitro-router declares nitro-ui-navigation as a peer, so your app must apply the same patch to get the fixes. See [Upstream patches](/docs/upstream-patches).
+A patch reaches only the app that applies it. flyck declares nitro-ui-navigation as a peer, so your app must apply the same patch to get the fixes. See [Upstream patches](/docs/upstream-patches).
 
 ## Recorded gaps
 
-- **`nitro-router/testing` cannot simulate a foreground notification.** `simulateNotificationTap` covers taps, actions and cold starts, but nothing can deliver a notification that arrives while the app is open. A route's `notification.foreground` is checked on a device instead.
+- **`flyck/testing` cannot simulate a foreground notification.** `simulateNotificationTap` covers taps, actions and cold starts, but nothing can deliver a notification that arrives while the app is open. A route's `notification.foreground` is checked on a device instead.
 - **The locale cannot be read outside React.** `useLocale()` gives the current locale inside components, and `setLocale` changes it, but there is no function that reads it in a loader, a task or other plain code.
 - **iOS Keychain flows need signed simulator builds.** CLI simulator builds run unsigned, so `secureStore` fails with `-34018` and sign-in cannot complete. The chat example's list, a conversation and Settings were checked on Android only, and its login screen shows a "1 Warning" Debug pill on iOS for that reason. The push token is unavailable on the iOS simulator for the same reason.
 - **Silent pushes and live Turso Cloud sync have not been checked on a device.** Both run in tests, and the notes example syncs against a mock server instead of Turso Cloud.
@@ -50,8 +50,8 @@ A patch reaches only the app that applies it. nitro-router declares nitro-ui-nav
 - **Rapid pushes on stock nitro-ui-navigation 0.3.0.** Without the #932 patch, UIKit reports spurious pops and rapid router pushes are lost. Push-pop-push loses the navigation, and replacing a stack's only screen keeps showing the old one (#955). Router and native agree afterwards, but the user's navigation is lost. Workaround: apply the patch.
 - **Gated features are off by default.** Redirects that reset stacks, deep-link stack building and cancellable removal need the `navigationFixes` router option, which needs the patch. See [Gated features](/docs/routing/gated-features).
 - **No push token on the iOS simulator.** CLI simulator builds run with `CODE_SIGNING_ALLOWED=NO`, so `aps-environment` is not embedded and `getPushToken()` fails.
-- **Turso ships only an arm64 iOS simulator slice.** Apps that use `nitro-router/db` must exclude x86_64 for the simulator.
-- **Debug bundles and seroval on Hermes.** seroval, pulled in by router-core, reads `.description` from a well-known `Symbol` that Hermes lacks, which crashed the Debug dev bundle on start. Release builds tree-shake it away. The entry now loads polyfills first (`apps/router/src/index.ts` imports `./polyfills` before anything else).
+- **Turso ships only an arm64 iOS simulator slice.** Apps that use `flyck/db` must exclude x86_64 for the simulator.
+- **Debug bundles and seroval on Hermes.** seroval, pulled in by router-core, reads `.description` from a well-known `Symbol` that Hermes lacks, which crashed the Debug dev bundle on start. Release builds tree-shake it away. The entry now loads polyfills first (`packages/flyck/src/index.ts` imports `./polyfills` before anything else).
 - **Android `finishInBackground`.** Finishing the Activity during a `finishInBackground` job still loses the job.
 - **`useCanGoBack()` after a cold deep link** returns `false` at `/notes/42`, although back goes to the screen beneath.
 - **Android back with a slot open** closes the slot stack (for example the player) before popping the main outlet.

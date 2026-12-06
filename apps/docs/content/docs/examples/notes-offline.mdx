@@ -24,7 +24,7 @@ The app needs no server for anything except the optional sync step. A fresh chec
 | Feature | Where |
 | --- | --- |
 | A local-only database: create, edit, delete and search with no network and no `sync` option on `__root` | `src/database.ts`, `src/notes.ts` |
-| Startup migrations bundled from `drizzle/` and applied under the splash | `nitro-router/plugin/db` in `app.json` |
+| Startup migrations bundled from `drizzle/` and applied under the splash | `flyck/plugin/db` in `app.json` |
 | A Drizzle table behind a TanStack DB collection | `src/schema.ts`, `src/notes.ts` |
 | An MMKV collection for the sync switch, server address and pull cursor | `src/settings.ts` |
 | Header search bound to `?q=`, large title, swipe to delete, context menu and an Undo toast | `src/routes/index.tsx` |

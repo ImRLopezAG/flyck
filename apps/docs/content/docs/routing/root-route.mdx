@@ -14,7 +14,7 @@ description: src/routes/__root.tsx is the app root, with providers, typed contex
 
 ```tsx
 import { createContext } from "react";
-import { createRootRouteWithContext, Outlet } from "nitro-router";
+import { createRootRouteWithContext, Outlet } from "flyck";
 import { Text, View } from "nitro-ui-renderer";
 
 export const LabName = createContext("missing");
@@ -42,7 +42,7 @@ createRouter({ routeTree, context: { lab: "sync" } });
 
 Without a context type, use `createRootRoute({ ... })`.
 
-nitro-router exports `DefaultError`, `DefaultNotFound` and `DefaultPending`, used when a route sets none.
+flyck exports `DefaultError`, `DefaultNotFound` and `DefaultPending`, used when a route sets none.
 
 <Callout>
   Header components see `__root`'s providers and their own route's params, but not providers from pathless layouts rendered inside the screen.

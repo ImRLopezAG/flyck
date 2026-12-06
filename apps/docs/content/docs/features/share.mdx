@@ -1,12 +1,12 @@
 ---
 title: Sharing
-description: The system share sheet for route links, URLs and files, from nitro-router/share.
+description: The system share sheet for route links, URLs and files, from flyck/share.
 ---
 
 <Status kind="implemented" />
 
 ```ts
-import { share } from "nitro-router/share";
+import { share } from "flyck/share";
 
 // Shares the route's universal link
 await share({ to: "/notes/$id", params: { id: "42" }, title: "A note", message: "Look at this" });

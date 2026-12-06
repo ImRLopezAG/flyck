@@ -5,14 +5,14 @@ description: File-based background tasks with defineTask, finishInBackground, an
 
 <Status kind="implemented" />
 
-nitro-router runs JS for background work with no visible screen. On iOS, background launches run the bundle before any scene connects, and navigators mount only when a scene connects. On Android, a process-scoped runtime host owned by the `Application` runs JS with no activity, and `NitroActivity` attaches to it when the app opens.
+flyck runs JS for background work with no visible screen. On iOS, background launches run the bundle before any scene connects, and navigators mount only when a scene connects. On Android, a process-scoped runtime host owned by the `Application` runs JS with no activity, and `NitroActivity` attaches to it when the app opens.
 
 ## Declare a task
 
 Each file directly in `src/tasks/` that exports `Task = defineTask(...)` is a task. Its id is the file name without the extension, and may hold only letters, digits, `_` and `-`.
 
 ```ts title="src/tasks/sync.ts"
-import { defineTask } from "nitro-router/tasks";
+import { defineTask } from "flyck/tasks";
 
 export const Task = defineTask({
   schedule: { every: "15m", network: "any" },
@@ -35,7 +35,7 @@ export const Task = defineTask({
 
 A task maps to `BGAppRefreshTask` or `BGProcessingTask` on iOS and to a periodic WorkManager job on Android. The OS decides when it actually runs.
 
-Run `nitro-router setup` after adding a task. It writes `BGTaskSchedulerPermittedIdentifiers` and the background modes on iOS, switches `AppDelegate` to `NitroRouterAppDelegate`, and adds the WorkManager wiring on Android.
+Run `flyck setup` after adding a task. It writes `BGTaskSchedulerPermittedIdentifiers` and the background modes on iOS, switches `AppDelegate` to `FlyckAppDelegate`, and adds the WorkManager wiring on Android.
 
 <Callout type="info" title="Debug builds">
   In Debug, JS comes from the dev server. A headless wake-up runs its task only when a dev runtime is alive, and otherwise skips it and logs why. Release builds always run it.
@@ -46,7 +46,7 @@ Run `nitro-router setup` after adding a task. It writes `BGTaskSchedulerPermitte
 `finishInBackground(work)` keeps work running after the user leaves the app. It uses `beginBackgroundTask` on iOS (about 30 seconds) and expedited WorkManager on Android. The signal aborts when the time runs out.
 
 ```ts
-import { finishInBackground } from "nitro-router/tasks";
+import { finishInBackground } from "flyck/tasks";
 
 await finishInBackground(async (signal) => {
   await upload(draft, { signal });
@@ -62,7 +62,7 @@ await finishInBackground(async (signal) => {
 `transfers` runs uploads and downloads fully natively, through a background `URLSession` on iOS and WorkManager on Android. They continue while the app is killed.
 
 ```ts
-import { transfers } from "nitro-router/tasks";
+import { transfers } from "flyck/tasks";
 
 transfers.download({ id: "report", url: "https://example.com/report.pdf", file: "report.pdf" });
 transfers.upload({ id: "photo", url: "https://example.com/upload", file: "photo.jpg", method: "PUT", headers: { Authorization: token } });

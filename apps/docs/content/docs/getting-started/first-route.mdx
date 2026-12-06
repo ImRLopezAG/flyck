@@ -12,7 +12,7 @@ description: Write a root layout and two screens, and navigate between them.
 
 ```tsx
 // src/routes/__root.tsx
-import { createRootRoute, Outlet } from "nitro-router";
+import { createRootRoute, Outlet } from "flyck";
 import { View } from "nitro-ui-renderer";
 
 export const Route = createRootRoute({
@@ -33,7 +33,7 @@ export const Route = createRootRoute({
 
 ```tsx
 // src/routes/index.tsx
-import { createFileRoute, Link } from "nitro-router";
+import { createFileRoute, Link } from "flyck";
 import { Text, View } from "nitro-ui-renderer";
 
 export const Route = createFileRoute("/")({
@@ -56,7 +56,7 @@ export const Route = createFileRoute("/")({
 
 ```tsx
 // src/routes/notes/$id.tsx
-import { createFileRoute, notFound } from "nitro-router";
+import { createFileRoute, notFound } from "flyck";
 import { Text } from "nitro-ui-renderer";
 
 export const Route = createFileRoute("/notes/$id")({

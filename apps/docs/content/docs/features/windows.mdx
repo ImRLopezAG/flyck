@@ -10,15 +10,15 @@ On iPadOS scenes and Android multi-window, each window runs its own router. The 
 ## Turn it on
 
 ```json title="app.json"
-["nitro-router/plugin", { "multiWindow": true }]
+["flyck/plugin", { "multiWindow": true }]
 ```
 
-`nitro-router setup` then writes `UIApplicationSupportsMultipleScenes` to Info.plist.
+`flyck setup` then writes `UIApplicationSupportsMultipleScenes` to Info.plist.
 
 ## Open a route in a new window
 
 ```ts
-import { openWindow } from "nitro-router";
+import { openWindow } from "flyck";
 
 const opened = await openWindow({ to: "/notes/$id", params: { id: "42" } });
 ```
@@ -32,7 +32,7 @@ On Android phones the app template uses `launchMode="singleTask"`, so the new-do
 ## Read the current window
 
 ```tsx
-import { useWindow } from "nitro-router";
+import { useWindow } from "flyck";
 
 function Toolbar() {
   const { id, isPrimary } = useWindow();

@@ -9,7 +9,7 @@ description: Route middleware with TanStack Start's builder shape, and redirects
 
 ```ts
 // src/auth.ts
-import { createMiddleware, redirect } from "nitro-router";
+import { createMiddleware, redirect } from "flyck";
 
 export const authMiddleware = createMiddleware().handler(({ next, location }) => {
   if (session.user === null) throw redirect({ to: "/login", search: { from: location.pathname } } as never);

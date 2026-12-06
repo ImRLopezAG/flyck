@@ -4,7 +4,7 @@ import tailwindcss from "@tailwindcss/vite";
 import fumadocs from "@fumadocs/astro";
 
 export default defineConfig({
-  site: process.env.NITRO_ROUTER_DOCS_SITE_URL,
+  site: process.env.FLYCK_DOCS_SITE_URL,
   integrations: [react(), fumadocs({ components: "./src/components/mdx.tsx" })],
   vite: { plugins: [tailwindcss()] },
 });

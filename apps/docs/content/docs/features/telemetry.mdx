@@ -7,11 +7,11 @@ description: Screen views, navigation traces, cold start and errors through adap
 
 ## Turn it on
 
-Set `telemetry` on `__root`. Without it, nothing is tracked, and the build plugin replaces `nitro-router/telemetry` with a no-op, so no telemetry code is in the bundle.
+Set `telemetry` on `__root`. Without it, nothing is tracked, and the build plugin replaces `flyck/telemetry` with a no-op, so no telemetry code is in the bundle.
 
 ```tsx title="src/routes/__root.tsx"
-import { createRootRoute } from "nitro-router";
-import type { TelemetryAdapter } from "nitro-router/telemetry";
+import { createRootRoute } from "flyck";
+import type { TelemetryAdapter } from "flyck/telemetry";
 
 const logAdapter: TelemetryAdapter = {
   name: "console",
@@ -32,7 +32,7 @@ export const Route = createRootRoute({
 ## The API
 
 ```ts
-import { telemetry } from "nitro-router/telemetry";
+import { telemetry } from "flyck/telemetry";
 
 telemetry.setConsent(true); // persisted in nitro-mmkv
 telemetry.track("note_created", { words: 120 });
@@ -71,7 +71,7 @@ export const Route = createFileRoute("/notes/$id")({
 ## Sentry, PostHog and native crashes
 
 ```json title="app.json"
-["nitro-router/plugin/telemetry", { "native": { "sentry": { "dsn": { "env": "SENTRY_DSN" } } }, "posthog": true, "sourceMaps": true }]
+["flyck/plugin/telemetry", { "native": { "sentry": { "dsn": { "env": "SENTRY_DSN" } } }, "posthog": true, "sourceMaps": true }]
 ```
 
 | Option | What it does |
@@ -80,11 +80,11 @@ export const Route = createFileRoute("/notes/$id")({
 | `posthog` | `true` when the app sends app interactions to PostHog, so the privacy manifest declares them. |
 | `sourceMaps` | Whether source maps are produced for upload. |
 
-`nitro-router setup` adds sentry-cocoa and sentry-android and starts them at launch, before the bundle loads. Then add the adapters in `__root`:
+`flyck setup` adds sentry-cocoa and sentry-android and starts them at launch, before the bundle loads. Then add the adapters in `__root`:
 
 ```tsx
-import { posthog } from "nitro-router/telemetry/posthog";
-import { sentry } from "nitro-router/telemetry/sentry";
+import { posthog } from "flyck/telemetry/posthog";
+import { sentry } from "flyck/telemetry/sentry";
 
 export const Route = createRootRoute({
   telemetry: {
@@ -97,8 +97,8 @@ export const Route = createRootRoute({
 - `sentry({ release, environment?, dist? })` builds Sentry envelopes with `@sentry/core` and hands them to the native SDK's durable transport, so JS and native events share sessions and breadcrumbs. `dist` must match the `--dist` of `sourcemaps upload`.
 - `posthog({ apiKey, distinctId, host? })` sends screen views, `track` events and identify calls through PostHog's batch API. `distinctId` is a stable installation id your app generates and persists, and `identify()` overrides it per event. `host` defaults to PostHog Cloud (US).
 - JS errors that Nitro dispatches from native threads are observed too, and reach the adapters as `error` events.
-- `nitro-router sourcemaps upload --release NAME [--dist BUILD] [--bundle FILE] [--dsym PATH] [--symbols PATH]` uploads composed Hermes source maps with the dSYMs and Android native symbols, through `sentry-cli`.
+- `flyck sourcemaps upload --release NAME [--dist BUILD] [--bundle FILE] [--dsym PATH] [--symbols PATH]` uploads composed Hermes source maps with the dSYMs and Android native symbols, through `sentry-cli`.
 
 ## Privacy manifest and devtools
 
-`nitro-router setup` adds the collected data types to `PrivacyInfo.xcprivacy`: crash, performance and other diagnostic data, and user ids when the app identifies users. It also prints an Android Data safety checklist for the data you declare in Play Console. The devtools show a live stream of telemetry events, see [Devtools](/docs/features/devtools).
+`flyck setup` adds the collected data types to `PrivacyInfo.xcprivacy`: crash, performance and other diagnostic data, and user ids when the app identifies users. It also prints an Android Data safety checklist for the data you declare in Play Console. The devtools show a live stream of telemetry events, see [Devtools](/docs/features/devtools).

@@ -1,6 +1,6 @@
 ---
 title: Offline
-description: Network state from nitro-router/state, per-route offline behaviour, and TanStack Query mutations that survive being offline.
+description: Network state from flyck/state, per-route offline behaviour, and TanStack Query mutations that survive being offline.
 ---
 
 <Status kind="implemented" />
@@ -8,7 +8,7 @@ description: Network state from nitro-router/state, per-route offline behaviour,
 ## Network state
 
 ```tsx
-import { useNetwork } from "nitro-router/state";
+import { useNetwork } from "flyck/state";
 
 function Banner() {
   const { isConnected, type, isExpensive } = useNetwork();
@@ -57,12 +57,12 @@ queryClient.setMutationDefaults(["addNote"], {
 
 - A replayed mutation retries 5 times, with a delay doubling from 1 second up to 30 seconds, before it counts as failed.
 - Failed mutations stay stored and are not retried automatically after a restart.
-- Paused mutations are stored in nitro-router's native store by default. Call `setMutationStorage({ getItem, setItem, removeItem })` before the router is created to use another store, such as nitro-mmkv.
+- Paused mutations are stored in flyck's native store by default. Call `setMutationStorage({ getItem, setItem, removeItem })` before the router is created to use another store, such as nitro-mmkv.
 
 ### Sync status
 
 ```tsx
-import { useSyncStatus } from "nitro-router/state";
+import { useSyncStatus } from "flyck/state";
 
 const { pending, failed, lastSyncedAt } = useSyncStatus();
 ```

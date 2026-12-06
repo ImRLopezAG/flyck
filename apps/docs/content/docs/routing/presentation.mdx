@@ -32,7 +32,7 @@ export const Route = createFileRoute("/_tabs/a/compose")({
 `redirect` takes `presentation: "modal"` to show the target over the current stack instead of replacing the screen:
 
 ```tsx
-import { createFileRoute, redirect } from "nitro-router";
+import { createFileRoute, redirect } from "flyck";
 
 export const Route = createFileRoute("/compose")({
   beforeLoad: () => {

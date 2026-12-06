@@ -5,7 +5,7 @@ description: How files under src/routes become routes, including platform varian
 
 <Status kind="implemented" />
 
-nitro-router uses TanStack Router's file routing. The plugin scans `routesDirectory` (default `routes`, so `src/routes`) and writes `generatedRouteTree` (default `routeTree.gen.ts`, so `src/routeTree.gen.ts`). Both are relative to `srcDirectory`. See [Configuration](/docs/guides/configuration).
+flyck uses TanStack Router's file routing. The plugin scans `routesDirectory` (default `routes`, so `src/routes`) and writes `generatedRouteTree` (default `routeTree.gen.ts`, so `src/routeTree.gen.ts`). Both are relative to `srcDirectory`. See [Configuration](/docs/guides/configuration).
 
 | File | Route |
 | --- | --- |
@@ -22,7 +22,7 @@ nitro-router uses TanStack Router's file routing. The plugin scans `routesDirect
 Every route file exports `Route`, made with `createFileRoute` and the route's id:
 
 ```tsx
-import { createFileRoute } from "nitro-router";
+import { createFileRoute } from "flyck";
 
 export const Route = createFileRoute("/_tabs/b/$id")({
   screen: { title: "Item" },
@@ -64,7 +64,7 @@ For editors and `tsc`, set `moduleSuffixes` in `tsconfig.json`. Then a route wit
 }
 ```
 
-Bun warns that it does not support `moduleSuffixes` yet. The bundler resolves per platform on its own. `nitro-router setup` adds `moduleSuffixes` to `tsconfig.json` when it has none.
+Bun warns that it does not support `moduleSuffixes` yet. The bundler resolves per platform on its own. `flyck setup` adds `moduleSuffixes` to `tsconfig.json` when it has none.
 
 ## Path aliases
 
@@ -85,4 +85,4 @@ import { greeting } from "@/app/modules/greeting";
 
 The bundler retries an import that matches an alias with the build's platform suffix, so an iOS build gets `greeting.ios.ts` and an Android build gets `greeting.ts`. Aliased imports of a route file that exists on the other platform only get the not-found stub, like relative imports. Only `paths` aliases are retried: bare package imports never are, and an import that already has a file extension is left alone.
 
-`nitro-router setup` adds the `@/*` alias, pointing at `srcDirectory`, when `tsconfig.json` has no `paths`, and `nitro-router setup --routes <dir>` sets `routesDirectory` and creates the folder.
+`flyck setup` adds the `@/*` alias, pointing at `srcDirectory`, when `tsconfig.json` has no `paths`, and `flyck setup --routes <dir>` sets `routesDirectory` and creates the folder.

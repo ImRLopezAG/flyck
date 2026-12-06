@@ -1,21 +1,21 @@
 ---
 title: Project structure
-description: The files a nitro-router app has, what generates which, and how to lay them out with srcDirectory.
+description: The files a flyck app has, what generates which, and how to lay them out with srcDirectory.
 ---
 
 <Status kind="implemented" />
 
 ## The default layout
 
-With no path options, a nitro-router app looks like this:
+With no path options, a flyck app looks like this:
 
 ```bash
 my-app/
-├── app.json                # Nitro UI config; registers nitro-router/plugin
+├── app.json                # Nitro UI config; registers flyck/plugin
 ├── tsconfig.json           # moduleSuffixes for .ios / .android files, and the @/* alias
 ├── package.json
 └── src/
-    ├── index.tsx           # import "nitro-router/entry"
+    ├── index.tsx           # import "flyck/entry"
     ├── router.tsx          # exports getRouter()
     ├── routeTree.gen.ts    # generated; do not edit
     ├── theme.ts            # optional, detected: defineTheme
@@ -37,7 +37,7 @@ my-app/
 The same app can keep its routes in `src/app` and colocate feature code with the routes that use it. Set `routesDirectory` and tell the plugin which folders are not routes:
 
 ```json title="app.json"
-["nitro-router/plugin", { "routesDirectory": "app", "routeFileIgnorePattern": "(^|/)(modules|__tests__)(/|$)" }]
+["flyck/plugin", { "routesDirectory": "app", "routeFileIgnorePattern": "(^|/)(modules|__tests__)(/|$)" }]
 ```
 
 ```bash
@@ -73,7 +73,7 @@ Every path is an option, and all of them resolve from `srcDirectory`: `routesDir
 The plugin's `routerEntry` option (default `./router.tsx`, relative to `srcDirectory`) names the module that exports `getRouter`:
 
 ```tsx
-import { createRouter } from "nitro-router";
+import { createRouter } from "flyck";
 import { routeTree } from "./routeTree.gen";
 
 export function getRouter() {

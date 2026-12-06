@@ -1,25 +1,25 @@
 ---
 title: Setup CLI
-description: The nitro-router command writes and checks native settings from app.json.
+description: The flyck command writes and checks native settings from app.json.
 ---
 
 <Status kind="implemented" />
 
-The package ships a `nitro-router` binary (`bin` in `apps/router/package.json`). Run it from the app folder; it reads `app.json`.
+The package ships a `flyck` binary (`bin` in `packages/flyck/package.json`). Run it from the app folder; it reads `app.json`.
 
 ```bash
-bunx nitro-router setup
-bunx nitro-router doctor
-bunx nitro-router splash
+bunx flyck setup
+bunx flyck doctor
+bunx flyck splash
 ```
 
 | Command | What it does |
 | --- | --- |
-| `setup` | Writes nitro-router's native settings from `app.json`: the base classes, linking URL schemes, associated domains and intent filters, static shortcuts, the splash, and notifications from the `nitro-router/plugin/notifications` entry. Commit the result. |
-| `doctor` | Reports where the native files differ from the `nitro-router/plugin` options. Exits with 1 when they differ. |
+| `setup` | Writes flyck's native settings from `app.json`: the base classes, linking URL schemes, associated domains and intent filters, static shortcuts, the splash, and notifications from the `flyck/plugin/notifications` entry. Commit the result. |
+| `doctor` | Reports where the native files differ from the `flyck/plugin` options. Exits with 1 when they differ. |
 | `splash` | Writes only the native launch layer from the `splash` option. |
 
-`setup` and `doctor` fail if `app.json` has no `"nitro-router/plugin"` entry in `bundler.plugins`.
+`setup` and `doctor` fail if `app.json` has no `"flyck/plugin"` entry in `bundler.plugins`.
 
 `setup` is idempotent. When it prints `todo:` lines, those are steps it cannot do for you.
 
@@ -29,7 +29,7 @@ sync-lab's plugin entry, which `setup` turns into native settings:
 
 ```json
 [
-  "nitro-router/plugin",
+  "flyck/plugin",
   {
     "linking": { "schemes": ["myapp"] },
     "splash": {

@@ -8,7 +8,7 @@ description: A generated static launch layer, an optional image or video intro, 
 A cold start shows three layers in order:
 
 1. A static launch layer the OS shows before JavaScript runs.
-2. An optional image or video intro, rendered by nitro-router above every navigator.
+2. An optional image or video intro, rendered by flyck above every navigator.
 3. A fade into the first screen once the first navigation has settled and the intro is done.
 
 The splash never shows again in the same process. `router.invalidate()`, signing out or a redirect do not replay it.
@@ -17,7 +17,7 @@ The splash never shows again in the same process. `router.invalidate()`, signing
 
 ```json title="app.json"
 [
-  "nitro-router/plugin",
+  "flyck/plugin",
   {
     "splash": {
       "backgroundColor": "#1d3557",
@@ -39,7 +39,7 @@ The splash never shows again in the same process. `router.invalidate()`, signing
 | `backgroundColor` | The launch layer color, `#rrggbb`. |
 | `image` | The launch layer's centered image, relative to the app root. |
 | `dark` | `backgroundColor` and `image` for dark mode. |
-| `intro.video` | A muted video played after launch. Needs `@nitro-router/splash`. |
+| `intro.video` | A muted video played after launch. Needs `@flyck/splash`. |
 | `intro.image` | An image shown after launch instead of a video. |
 | `intro.resizeMode` | `"contain"` or `"cover"`. |
 | `intro.until` | `"ended"`: wait for the video to finish. |
@@ -56,7 +56,7 @@ An intro needs either `video` or `image`.
 Run the splash command from the app root:
 
 ```bash
-bunx nitro-router splash
+bunx flyck splash
 ```
 
 It writes `launch_screen.storyboard`, the Android `Theme.SplashScreen` style, and the light and dark assets. It also writes `UILaunchStoryboardName` and the activity theme when they are missing.
@@ -66,17 +66,17 @@ Commit the output. The command is idempotent, so a second run changes nothing.
 </Step>
 </Steps>
 
-`nitro-router/entry` shows the launch layer before rendering and hands over to the overlay once the overlay's first frame has committed, so there is no flash between layers.
+`flyck/entry` shows the launch layer before rendering and hands over to the overlay once the overlay's first frame has committed, so there is no flash between layers.
 
 ## Video intros
 
 The video player is a separate Nitro module, so apps without a video intro do not ship it.
 
 ```bash
-bun add @nitro-router/splash
+bun add @flyck/splash
 ```
 
-nitro-router loads it only when `splash.intro.video` is set. Without the package, the build fails with a message that names it. The video plays muted with no controls, using `AVPlayerLayer` on iOS and Media3 on Android.
+flyck loads it only when `splash.intro.video` is set. Without the package, the build fails with a message that names it. The video plays muted with no controls, using `AVPlayerLayer` on iOS and Media3 on Android.
 
 ## When the overlay fades
 

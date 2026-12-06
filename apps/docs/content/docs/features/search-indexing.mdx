@@ -1,6 +1,6 @@
 ---
 title: Search indexing
-description: System search indexing with CoreSpotlight and AppSearch, through the route index option and nitro-router/spotlight.
+description: System search indexing with CoreSpotlight and AppSearch, through the route index option and flyck/spotlight.
 ---
 
 <Status kind="implemented" />
@@ -35,12 +35,12 @@ export const Route = createFileRoute("/notes/$id")({
 ## Manage entries directly
 
 ```ts
-import { spotlight } from "nitro-router/spotlight";
+import { spotlight } from "flyck/spotlight";
 
 await spotlight.index({ to: "/notes/$id", params: { id: "42" }, title: "Groceries" });
 await spotlight.remove({ to: "/notes/$id", params: { id: "42" } });
 await spotlight.removeAll(); // for example when the user signs out
-const results = await spotlight.query("milk"); // nitro-router's own index, for tests
+const results = await spotlight.query("milk"); // flyck's own index, for tests
 spotlight.openResult("/notes/42"); // Android only
 ```
 
