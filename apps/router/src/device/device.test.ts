@@ -133,6 +133,20 @@ describe("imagePicker", () => {
     expect(await imagePicker.pick({ limit: 5 })).toEqual([]);
   });
 
+  it("rejects a pick while another is open, and allows one once it settles", async () => {
+    let settle: (items: never[]) => void = () => {};
+    const pick = vi.fn(() => new Promise<never[]>((resolve) => (settle = resolve)));
+    native("imagepicker.ImagePicker", { pick });
+    const first = imagePicker.pick();
+    await expect(imagePicker.pick()).rejects.toThrow(/already open/);
+    settle([]);
+    expect(await first).toEqual([]);
+    const second = imagePicker.pick();
+    settle([]);
+    expect(await second).toEqual([]);
+    expect(pick).toHaveBeenCalledTimes(2);
+  });
+
   it("rejects a limit or quality out of range before opening the picker", async () => {
     const pick = vi.fn(async () => []);
     native("imagepicker.ImagePicker", { pick });

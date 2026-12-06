@@ -30,9 +30,15 @@ interface NativeImagePicker {
 
 const module: DeviceModule = { pkg: "@nitro-router/device-image-picker", name: "imagepicker.ImagePicker" };
 
+/** Whether a picker is open now; the system shows one at a time. */
+let picking = false;
+
 /** The system photo picker: PHPicker on iOS and the Photo Picker on Android. It needs no permission. */
 export const imagePicker = {
-  /** Resolves to the picked items in order, or to an empty list when the user cancels. */
+  /**
+   * Resolves to the picked items in order, or to an empty list when the user cancels. Rejects
+   * while another pick is still open.
+   */
   async pick(options: PickOptions = {}): Promise<PickedMedia[]> {
     const { media = "images", limit = 1, quality = 1 } = options;
     if (!Number.isInteger(limit) || limit < 1) {
@@ -41,6 +47,13 @@ export const imagePicker = {
     if (!(quality >= 0 && quality <= 1)) {
       throw new RangeError(`nitro-router: imagePicker.pick needs a \`quality\` from 0 to 1, not ${quality}.`);
     }
-    return await loadDevice<NativeImagePicker>(module).pick({ media, limit, quality });
+    if (picking) throw new Error("nitro-router: imagePicker.pick was called while the picker is already open.");
+    const native = loadDevice<NativeImagePicker>(module);
+    picking = true;
+    try {
+      return await native.pick({ media, limit, quality });
+    } finally {
+      picking = false;
+    }
   },
 };
