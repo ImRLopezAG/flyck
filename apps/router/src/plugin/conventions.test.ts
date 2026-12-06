@@ -199,7 +199,9 @@ describe("tsconfig paths aliases", () => {
   test("an alias whose target names an extension resolves the platform file with that extension", async () => {
     write(
       "tsconfig.json",
-      JSON.stringify({ compilerOptions: { paths: { "@label": ["./src/lib/label.ts"], "#lib/*": ["./src/lib/*.ts"] } } }),
+      JSON.stringify({
+        compilerOptions: { paths: { "@label": ["./src/lib/label.ts"], "#lib/*": ["./src/lib/*.ts"] } },
+      }),
     );
     write("src/main.ts", 'export { label } from "@label";\nexport { label as other } from "#lib/label";\n');
     write("src/lib/label.ts", 'export const label = "shared label";\n');

@@ -114,6 +114,18 @@ class HybridRouterAccessibility : HybridRouterAccessibilitySpec() {
     return AccessibilitySubscription(remove)
   }
 
+  override fun trackedActionTargets(): Double {
+    // Views and their bookkeeping live on the main thread.
+    if (android.os.Looper.myLooper() == android.os.Looper.getMainLooper()) {
+      return com.margelo.nitro.nitrorouter.ui.trackedAccessibilityTargets().toDouble()
+    }
+    val result = java.util.concurrent.atomic.AtomicInteger(-1)
+    val done = java.util.concurrent.CountDownLatch(1)
+    main.post { result.set(com.margelo.nitro.nitrorouter.ui.trackedAccessibilityTargets()); done.countDown() }
+    done.await(2, java.util.concurrent.TimeUnit.SECONDS)
+    return result.get().toDouble()
+  }
+
   override fun moveFocus(target: String, announcement: String, custom: Boolean) {
     // The router commits before the fragment transition finishes, so give it time to show.
     main.postDelayed({ focus(target, announcement, custom) }, SCREEN_SETTLE_MS)

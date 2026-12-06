@@ -19,6 +19,7 @@ public protocol HybridRouterAccessibilitySpec_protocol: HybridRouterAccessibilit
   func getState() throws -> AccessibilityState
   func addListener(listener: any Callback<(/* state */ AccessibilityState), Void>) throws -> AccessibilitySubscription
   func moveFocus(target: String, announcement: String, custom: Bool) throws -> Void
+  func trackedActionTargets() throws -> Double
 
   // Static Properties
 

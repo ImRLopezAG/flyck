@@ -60,6 +60,7 @@ namespace margelo::nitro::nitrorouter {
     ::NitroRouter::AccessibilityState getState();
     ::NitroRouter::AccessibilitySubscription addListener(const Callback<void(const ::NitroRouter::AccessibilityState&)>& listener);
     void moveFocus(const swift::String& target, const swift::String& announcement, bool custom);
+    double trackedActionTargets();
     // Constructor
     static ::NitroRouter::HybridRouterAccessibilitySpec_cxx constructor();
 

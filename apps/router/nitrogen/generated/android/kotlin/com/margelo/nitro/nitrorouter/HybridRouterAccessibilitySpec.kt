@@ -43,6 +43,10 @@ abstract class HybridRouterAccessibilitySpec: HybridObject() {
   @Keep
   abstract fun moveFocus(target: String, announcement: String, custom: Boolean): Unit
 
+  @DoNotStrip
+  @Keep
+  abstract fun trackedActionTargets(): Double
+
   // Default implementation of `HybridObject.toString()`
   override fun toString(): String {
     return "[HybridObject RouterAccessibility]"

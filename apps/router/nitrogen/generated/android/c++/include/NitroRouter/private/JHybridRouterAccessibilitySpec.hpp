@@ -14,12 +14,12 @@
 #include <NitroRouter/private/JHybridRouterAccessibilitySpecJavaPart.hpp>
 #include <NitroRouter/private/JAccessibilityState.hpp>
 #include <NitroRouter/private/JAccessibilitySubscription.hpp>
+#include <NitroModules/JNIConverter+Primitives.hpp>
+#include <NitroModules/JSIConverter+JNIPrimitives.hpp>
 #include <NitroRouter/private/JCallback_void_AccessibilityState.hpp>
 #include <NitroModules/JNIConverter+Callback.hpp>
 #include <NitroModules/JNIConverter+String.hpp>
 #include <NitroModules/JSIConverter+JString.hpp>
-#include <NitroModules/JNIConverter+Primitives.hpp>
-#include <NitroModules/JSIConverter+JNIPrimitives.hpp>
 #include <NitroRouter/private/JHybridRouterAccessibilitySpec.hpp>
 #include <memory>
 #include <NitroModules/JNIConverter+HybridObject.hpp>
@@ -77,6 +77,7 @@ namespace margelo::nitro::nitrorouter {
     jni::local_ref<JAccessibilityState> getState();
     jni::local_ref<JAccessibilitySubscription> addListener(const jni::local_ref<JCallback<margelo::nitro::nitrorouter::JCallback_void_AccessibilityState::JavaPart>>& listener);
     void moveFocus(const jni::local_ref<jni::JString>& target, const jni::local_ref<jni::JString>& announcement, jboolean custom);
+    jdouble trackedActionTargets();
 
   public:
     // Constructor and static members
