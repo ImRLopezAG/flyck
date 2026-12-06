@@ -15,6 +15,18 @@
             "dark": {
               "backgroundColor": "#120d24"
             }
+          },
+          "icon": {
+            "image": "./assets/icon/icon.png",
+            "ios": {
+              "dark": "./assets/icon/icon-dark.png",
+              "tinted": "./assets/icon/icon-tinted.png"
+            },
+            "android": {
+              "foreground": "./assets/icon/android-foreground.png",
+              "background": "#3a2a6b",
+              "monochrome": "./assets/icon/android-monochrome.png"
+            }
           }
         }
       ]

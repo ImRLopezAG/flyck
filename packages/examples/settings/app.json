@@ -8,6 +8,18 @@
         {
           "linking": {
             "schemes": ["nrsettings"]
+          },
+          "icon": {
+            "image": "./assets/icon/icon.png",
+            "ios": {
+              "dark": "./assets/icon/icon-dark.png",
+              "tinted": "./assets/icon/icon-tinted.png"
+            },
+            "android": {
+              "foreground": "./assets/icon/android-foreground.png",
+              "background": "#be185d",
+              "monochrome": "./assets/icon/android-monochrome.png"
+            }
           }
         }
       ],

@@ -8,6 +8,18 @@
         {
           "linking": {
             "schemes": ["todos"]
+          },
+          "icon": {
+            "image": "./assets/icon/icon.png",
+            "ios": {
+              "dark": "./assets/icon/icon-dark.png",
+              "tinted": "./assets/icon/icon-tinted.png"
+            },
+            "android": {
+              "foreground": "./assets/icon/android-foreground.png",
+              "background": "#e5484d",
+              "monochrome": "./assets/icon/android-monochrome.png"
+            }
           }
         }
       ]

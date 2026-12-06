@@ -1,6 +1,9 @@
 import { compileIgnorePattern, resolveConventions } from "./conventions";
 import { parseLinking, type LinkingPluginOptions } from "./linking";
 import { parseSplash, type SplashOptions } from "./splash";
+// app-icons — begin
+import { parseIcon, type IconOptions } from "./icon";
+// app-icons — end
 
 /** The `flyck/plugin` options from app.json, with TanStack's file-routing defaults. */
 export interface RouterPluginOptions {
@@ -32,6 +35,10 @@ export interface RouterPluginOptions {
   linking?: LinkingPluginOptions | undefined;
   /** Whether the app runs several windows (iPadOS scenes); `setup` turns on multiple scenes. */
   multiWindow?: boolean | undefined;
+  // app-icons — begin
+  /** The app icon; `flyck setup` writes the iOS AppIcon set and the Android adaptive icon from it. */
+  icon?: IconOptions | undefined;
+  // app-icons — end
 }
 
 export const defaultOptions: RouterPluginOptions = {
@@ -107,6 +114,9 @@ const coreOptions: { [K in keyof RouterPluginOptions]-?: Parser } = {
     if (typeof value !== "boolean") throw new Error(`flyck/plugin option "multiWindow" must be true or false.`);
     return value;
   },
+  // app-icons — begin
+  icon: (value) => parseIcon(value),
+  // app-icons — end
 };
 
 /** Options that moved to a feature's own app.json entry, and the entry that now takes them. */

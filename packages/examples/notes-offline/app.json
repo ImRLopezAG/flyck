@@ -8,6 +8,18 @@
         {
           "linking": {
             "schemes": ["notes"]
+          },
+          "icon": {
+            "image": "./assets/icon/icon.png",
+            "ios": {
+              "dark": "./assets/icon/icon-dark.png",
+              "tinted": "./assets/icon/icon-tinted.png"
+            },
+            "android": {
+              "foreground": "./assets/icon/android-foreground.png",
+              "background": "#b45309",
+              "monochrome": "./assets/icon/android-monochrome.png"
+            }
           }
         }
       ],
@@ -29,7 +41,8 @@
                 "importance": "low"
               }
             ]
-          }
+          },
+          "icon": "./assets/icon/notification.png"
         }
       ],
       [

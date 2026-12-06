@@ -177,6 +177,7 @@
 			isa = XCBuildConfiguration;
 			baseConfigurationReference = AABBCCDD0000000000000001;
 			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_STYLE = Automatic;
 				CODE_SIGN_ENTITLEMENTS = NitroUI/NitroUI.entitlements;
 				PRODUCT_BUNDLE_IDENTIFIER = com.example.chat;
@@ -208,6 +209,7 @@
 			isa = XCBuildConfiguration;
 			baseConfigurationReference = AABBCCDD0000000000000001;
 			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_STYLE = Automatic;
 				CODE_SIGN_ENTITLEMENTS = NitroUI/NitroUI.entitlements;
 				PRODUCT_BUNDLE_IDENTIFIER = com.example.chat;

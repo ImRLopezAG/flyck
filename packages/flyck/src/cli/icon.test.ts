@@ -1,0 +1,280 @@
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { afterEach, beforeEach, describe, expect, test } from "vite-plus/test";
+import { parseIcon, type IconOptions } from "../plugin/icon";
+import { parseOptions } from "../plugin/options";
+import { parseNotifications } from "../plugin/notifications";
+import { applyIcon, doctorIcon, planIcon, readPng, resolveInsideRoot, withAppIconSetting } from "./icon";
+
+const fixture = join(import.meta.dirname, "__fixtures__/app");
+let root: string;
+const read = (path: string) => readFileSync(join(root, path), "utf8");
+const has = (path: string) => existsSync(join(root, path));
+
+/** A PNG with only its signature, IHDR and IEND chunks: enough for the header reader. */
+function png(width: number, height: number, colorType = 2, extra: string[] = []) {
+  const chunk = (type: string, data: Buffer) => {
+    const length = Buffer.alloc(4);
+    length.writeUInt32BE(data.length);
+    return Buffer.concat([length, Buffer.from(type, "latin1"), data, Buffer.alloc(4)]);
+  };
+  const ihdr = Buffer.alloc(13);
+  ihdr.writeUInt32BE(width, 0);
+  ihdr.writeUInt32BE(height, 4);
+  ihdr[8] = 8;
+  ihdr[9] = colorType;
+  return Buffer.concat([
+    Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]),
+    chunk("IHDR", ihdr),
+    ...extra.map((type) => chunk(type, Buffer.alloc(1))),
+    chunk("IDAT", Buffer.alloc(2)),
+    chunk("IEND", Buffer.alloc(0)),
+  ]);
+}
+
+const PBXPROJ = `// !$*UTF8*$!
+{
+\tobjects = {
+\t\tAAAA /* Debug */ = {
+\t\t\tisa = XCBuildConfiguration;
+\t\t\tbuildSettings = {
+\t\t\t\tCODE_SIGN_STYLE = Automatic;
+\t\t\t\tPRODUCT_NAME = "$(TARGET_NAME)";
+\t\t\t};
+\t\t\tname = Debug;
+\t\t};
+\t\tBBBB /* Project Debug */ = {
+\t\t\tisa = XCBuildConfiguration;
+\t\t\tbuildSettings = {
+\t\t\t\tSDKROOT = iphoneos;
+\t\t\t};
+\t\t\tname = Debug;
+\t\t};
+\t};
+}
+`;
+
+beforeEach(() => {
+  root = mkdtempSync(join(tmpdir(), "flyck-icon-"));
+  cpSync(fixture, root, { recursive: true });
+  mkdirSync(join(root, "ios/App.xcodeproj"), { recursive: true });
+  writeFileSync(join(root, "ios/App.xcodeproj/project.pbxproj"), PBXPROJ);
+  const assets = join(root, "assets");
+  writeFileSync(join(assets, "icon.png"), png(1024, 1024));
+  writeFileSync(join(assets, "icon-dark.png"), png(1024, 1024, 6));
+  writeFileSync(join(assets, "icon-tinted.png"), png(1024, 1024, 4));
+  writeFileSync(join(assets, "foreground.png"), png(432, 432, 6));
+  writeFileSync(join(assets, "monochrome.png"), png(432, 432, 6));
+  writeFileSync(join(assets, "background.png"), png(432, 432));
+  writeFileSync(join(assets, "notification.png"), png(96, 96, 6));
+});
+afterEach(() => rmSync(root, { recursive: true, force: true }));
+
+const full: IconOptions = {
+  image: "./assets/icon.png",
+  ios: { dark: "./assets/icon-dark.png", tinted: "./assets/icon-tinted.png" },
+  android: { foreground: "./assets/foreground.png", background: "#3a2a6b", monochrome: "./assets/monochrome.png" },
+};
+const run = (icon: IconOptions | undefined, notification?: string) => applyIcon(planIcon(root, icon, notification));
+const appiconset = "ios/App/Assets.xcassets/AppIcon.appiconset";
+const res = "android/app/src/main/res";
+const manifest = "android/app/src/main/AndroidManifest.xml";
+
+describe("options", () => {
+  test("the core plugin and the notifications entry accept their icon keys", () => {
+    expect(parseOptions({ icon: { image: "./assets/icon.png" } }).icon).toEqual({ image: "./assets/icon.png" });
+    expect(parseNotifications({ icon: "./assets/bell.png" }).icon).toBe("./assets/bell.png");
+  });
+
+  test("a missing image, a non-PNG path, a bad background and an unknown key fail", () => {
+    expect(() => parseIcon({})).toThrow(/icon"\.image must be a path to a \.png file/);
+    expect(() => parseIcon({ image: "icon.svg" })).toThrow(/\.png/);
+    expect(() => parseIcon({ image: "a.png", android: { background: "red" } })).toThrow(/#rrggbb/);
+    expect(() => parseIcon({ image: "a.png", ios: { light: "a.png" } })).toThrow(/Unknown .*"ios\.light"/);
+    expect(() => parseNotifications({ icon: 3 })).toThrow(/icon must be a path to a \.png/);
+  });
+});
+
+describe("generation", () => {
+  test("image alone fills the iOS icon and the Android foreground, on a white background", () => {
+    run({ image: "./assets/icon.png" });
+    const contents = JSON.parse(read(`${appiconset}/Contents.json`));
+    expect(contents.images).toEqual([
+      { filename: "AppIcon.png", idiom: "universal", platform: "ios", size: "1024x1024" },
+    ]);
+    expect(readFileSync(join(root, `${appiconset}/AppIcon.png`))).toEqual(readFileSync(join(root, "assets/icon.png")));
+    expect(readFileSync(join(root, `${res}/mipmap-xxxhdpi/flyck_icon_foreground.png`))).toEqual(
+      readFileSync(join(root, "assets/icon.png")),
+    );
+    expect(read(`${res}/values/flyck_icon.xml`)).toContain('<color name="flyck_icon_background">#ffffff</color>');
+    expect(read(`${res}/mipmap-anydpi-v26/flyck_icon.xml`)).not.toContain("<monochrome");
+    expect(read("ios/App.xcodeproj/project.pbxproj")).toContain("ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;");
+    expect(read(manifest)).toMatch(
+      /<application android:icon="@mipmap\/flyck_icon" android:roundIcon="@mipmap\/flyck_icon_round"/,
+    );
+  });
+
+  test("per-platform overrides win: dark and tinted appearances, foreground, colour and monochrome", () => {
+    run(full);
+    const contents = JSON.parse(read(`${appiconset}/Contents.json`));
+    expect(contents.images.map((image: { appearances?: unknown }) => image.appearances)).toEqual([
+      undefined,
+      [{ appearance: "luminosity", value: "dark" }],
+      [{ appearance: "luminosity", value: "tinted" }],
+    ]);
+    expect(has(`${appiconset}/AppIcon-dark.png`) && has(`${appiconset}/AppIcon-tinted.png`)).toBe(true);
+    expect(readFileSync(join(root, `${res}/mipmap-xxxhdpi/flyck_icon_foreground.png`))).toEqual(
+      readFileSync(join(root, "assets/foreground.png")),
+    );
+    for (const name of ["flyck_icon.xml", "flyck_icon_round.xml"]) {
+      const xml = read(`${res}/mipmap-anydpi-v26/${name}`);
+      expect(xml).toContain('<background android:drawable="@color/flyck_icon_background" />');
+      expect(xml).toContain('<foreground android:drawable="@mipmap/flyck_icon_foreground" />');
+      expect(xml).toContain('<monochrome android:drawable="@mipmap/flyck_icon_monochrome" />');
+    }
+    expect(read(`${res}/values/flyck_icon.xml`)).toContain(">#3a2a6b<");
+  });
+
+  test("an image background replaces the colour resource", () => {
+    run({ ...full, android: { ...full.android, background: "./assets/background.png" } });
+    expect(read(`${res}/mipmap-anydpi-v26/flyck_icon.xml`)).toContain(
+      'android:drawable="@mipmap/flyck_icon_background"',
+    );
+    expect(has(`${res}/mipmap-xxxhdpi/flyck_icon_background.png`)).toBe(true);
+    expect(has(`${res}/values/flyck_icon.xml`)).toBe(false);
+  });
+
+  test("the notification icon becomes the flyck_notification_icon drawable", () => {
+    run(undefined, "./assets/notification.png");
+    expect(has(`${res}/drawable-xxxhdpi/flyck_notification_icon.png`)).toBe(true);
+    run(undefined);
+    expect(has(`${res}/drawable-xxxhdpi/flyck_notification_icon.png`)).toBe(false);
+  });
+
+  test("an existing android:icon is replaced, and the project setting is added once per target", () => {
+    writeFileSync(
+      join(root, manifest),
+      read(manifest).replace("<application", '<application android:icon="@drawable/old"'),
+    );
+    run(full);
+    expect(read(manifest)).not.toContain("@drawable/old");
+    const pbx = read("ios/App.xcodeproj/project.pbxproj");
+    expect(pbx.match(/ASSETCATALOG_COMPILER_APPICON_NAME/g)).toHaveLength(1);
+  });
+});
+
+describe("validation", () => {
+  test("a wrong-size iOS icon fails naming the file and the size", () => {
+    writeFileSync(join(root, "assets/icon.png"), png(512, 512));
+    expect(() => planIcon(root, full)).toThrow(
+      /icon\.image "\.\/assets\/icon\.png" is 512×512; the iOS icon must be 1024×1024/,
+    );
+  });
+
+  test("alpha in the iOS icon fails, as an alpha channel or a transparency chunk; dark and tinted may have it", () => {
+    writeFileSync(join(root, "assets/icon.png"), png(1024, 1024, 6));
+    expect(() => planIcon(root, full)).toThrow(/has an alpha channel; the iOS icon must be opaque/);
+    writeFileSync(join(root, "assets/icon.png"), png(1024, 1024, 2, ["tRNS"]));
+    expect(() => planIcon(root, full)).toThrow(/alpha channel/);
+  });
+
+  test("a non-square or too-small Android foreground fails", () => {
+    writeFileSync(join(root, "assets/foreground.png"), png(432, 400, 6));
+    expect(() => planIcon(root, full)).toThrow(/android\.foreground .* is 432×400; .*square and at least 432×432/);
+    writeFileSync(join(root, "assets/foreground.png"), png(300, 300, 6));
+    expect(() => planIcon(root, full)).toThrow(/300×300/);
+  });
+
+  test("a notification icon without alpha fails, and a file that is not a PNG fails", () => {
+    writeFileSync(join(root, "assets/notification.png"), png(96, 96));
+    expect(() => planIcon(root, undefined, "./assets/notification.png")).toThrow(/white on a transparent background/);
+    writeFileSync(join(root, "assets/icon.png"), "not a png");
+    expect(() => planIcon(root, full)).toThrow(/is not a PNG file/);
+  });
+
+  test("the header reader reports size and alpha", () => {
+    expect(readPng(png(10, 20, 6))).toEqual({ width: 10, height: 20, alpha: true });
+    expect(readPng(png(10, 20, 2))).toEqual({ width: 10, height: 20, alpha: false });
+    expect(readPng(Buffer.from("GIF89a"))).toBeUndefined();
+  });
+});
+
+describe("paths stay inside the app folder", () => {
+  test("parent segments, absolute paths elsewhere and symlinks out are rejected", () => {
+    const outside = mkdtempSync(join(tmpdir(), "flyck-icon-outside-"));
+    try {
+      writeFileSync(join(outside, "icon.png"), png(1024, 1024));
+      expect(() => planIcon(root, { image: "../icon.png" })).toThrow(/is outside the app folder/);
+      expect(() => planIcon(root, { image: join(outside, "icon.png") })).toThrow(/is outside the app folder/);
+      expect(() => planIcon(root, { image: "assets/../../icon.png" })).toThrow(/is outside the app folder/);
+      symlinkSync(join(outside, "icon.png"), join(root, "assets/linked.png"));
+      expect(() => planIcon(root, { image: "assets/linked.png" })).toThrow(/links outside the app folder/);
+      expect(() => planIcon(root, undefined, "../bell.png")).toThrow(/notifications icon "\.\.\/bell\.png" is outside/);
+    } finally {
+      rmSync(outside, { recursive: true, force: true });
+    }
+  });
+
+  test("an absolute path inside the root is fine, and a missing file is named", () => {
+    expect(resolveInsideRoot(root, join(root, "assets/icon.png"), "x")).toBe(join(root, "assets/icon.png"));
+    expect(() => resolveInsideRoot(root, "assets/missing.png", "icon.image")).toThrow(
+      /icon\.image "assets\/missing\.png" does not exist/,
+    );
+  });
+});
+
+describe("lifecycle", () => {
+  test("a second run writes nothing", () => {
+    expect(run(full, "./assets/notification.png").length).toBeGreaterThan(0);
+    expect(run(full, "./assets/notification.png")).toEqual([]);
+  });
+
+  test("removing ios.dark or android.monochrome removes their generated files", () => {
+    run(full);
+    run({ ...full, ios: { tinted: full.ios!.tinted! }, android: { ...full.android, monochrome: undefined } });
+    expect(has(`${appiconset}/AppIcon-dark.png`)).toBe(false);
+    expect(has(`${appiconset}/AppIcon-tinted.png`)).toBe(true);
+    expect(read(`${appiconset}/Contents.json`)).not.toContain('"dark"');
+    expect(has(`${res}/mipmap-xxxhdpi/flyck_icon_monochrome.png`)).toBe(false);
+    expect(read(`${res}/mipmap-anydpi-v26/flyck_icon.xml`)).not.toContain("<monochrome");
+  });
+
+  test("removing icon removes the whole set, the project setting and the manifest attributes", () => {
+    run(full);
+    const removed = run(undefined);
+    expect(removed.length).toBeGreaterThan(0);
+    expect(has("ios/App/Assets.xcassets")).toBe(false);
+    expect(has(`${res}/mipmap-anydpi-v26`)).toBe(false);
+    expect(has(`${res}/mipmap-xxxhdpi`)).toBe(false);
+    expect(has(`${res}/values/flyck_icon.xml`)).toBe(false);
+    expect(read("ios/App.xcodeproj/project.pbxproj")).toBe(PBXPROJ);
+    expect(read(manifest)).not.toMatch(/android:(icon|roundIcon)=/);
+    expect(run(undefined)).toEqual([]);
+  });
+
+  test("an icon set or launcher icon the app made by hand is left alone without the option", () => {
+    mkdirSync(join(root, appiconset), { recursive: true });
+    writeFileSync(join(root, `${appiconset}/Contents.json`), '{"images":[],"info":{"author":"xcode"}}');
+    writeFileSync(
+      join(root, manifest),
+      read(manifest).replace("<application", '<application android:icon="@mipmap/mine"'),
+    );
+    const pbx = withAppIconSetting(PBXPROJ, true);
+    writeFileSync(join(root, "ios/App.xcodeproj/project.pbxproj"), pbx);
+    expect(run(undefined)).toEqual([]);
+    expect(read(manifest)).toContain("@mipmap/mine");
+    expect(read("ios/App.xcodeproj/project.pbxproj")).toBe(pbx);
+  });
+});
+
+describe("doctor", () => {
+  test("warns with no icon, and reports stale files until setup runs", () => {
+    expect(doctorIcon(root, undefined).warnings[0]).toMatch(/the app has no icon/);
+    expect(doctorIcon(root, full).warnings).toEqual([]);
+    expect(doctorIcon(root, full).problems.length).toBeGreaterThan(0);
+    run(full);
+    expect(doctorIcon(root, full).problems).toEqual([]);
+    expect(doctorIcon(root, undefined).problems.some((line) => line.includes("no longer configured"))).toBe(true);
+  });
+});
