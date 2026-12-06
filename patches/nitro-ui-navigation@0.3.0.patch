@@ -2916,7 +2916,7 @@ index 2a0023b4dd77ffa14bec59ab2cd2d76bc5f9a027..edd25558939092e0e61e9325a256f08e
    }
  }
 diff --git a/android/src/main/java/com/margelo/nitro/navigation/HybridNavigationStack.kt b/android/src/main/java/com/margelo/nitro/navigation/HybridNavigationStack.kt
-index 55b13fcb840b4628175df882ef69dc7fa9d548c5..3d44f31274ee48a336258f3b545e171333388806 100644
+index 55b13fcb840b4628175df882ef69dc7fa9d548c5..ccdad082ea38a887647e1366e7e6c04365c85e80 100644
 --- a/android/src/main/java/com/margelo/nitro/navigation/HybridNavigationStack.kt
 +++ b/android/src/main/java/com/margelo/nitro/navigation/HybridNavigationStack.kt
 @@ -15,6 +15,8 @@ import androidx.transition.ChangeBounds
@@ -3080,7 +3080,7 @@ index 55b13fcb840b4628175df882ef69dc7fa9d548c5..3d44f31274ee48a336258f3b545e1713
 +      val forward = previous in screens
 +      // The tab bar starts to hide or show on the push's first frame, not once the new screen resumes
 +      // after the transition; the resume then finds it already moving the right way.
-+      if (next.presentation == ScreenPresentation.CARD) HybridNavigationTabs.updateBarVisibility(listOf(next))
++      if (next.presentation == ScreenPresentation.CARD) HybridNavigationTabs.beginTransition(next, previous)
 +      if (sharedTransition != null) {
 +        next.fragment.enterTransition = MaterialFadeThrough()
 +        previous.fragment.exitTransition = MaterialFadeThrough()
@@ -3220,7 +3220,7 @@ index 55b13fcb840b4628175df882ef69dc7fa9d548c5..3d44f31274ee48a336258f3b545e1713
        val content = FragmentContainerView(AndroidHost.context)
        content.id = View.generateViewId()
 diff --git a/android/src/main/java/com/margelo/nitro/navigation/HybridNavigationTabs.kt b/android/src/main/java/com/margelo/nitro/navigation/HybridNavigationTabs.kt
-index 800bdfacee8b0420eda6e148b4ebd39a4ac08869..64230206fb78da8855ff201a36aee6cd220a2f3b 100644
+index 800bdfacee8b0420eda6e148b4ebd39a4ac08869..aaeec0f9f23ab055f3f2b5e379ab9bbf1def2c53 100644
 --- a/android/src/main/java/com/margelo/nitro/navigation/HybridNavigationTabs.kt
 +++ b/android/src/main/java/com/margelo/nitro/navigation/HybridNavigationTabs.kt
 @@ -19,6 +19,7 @@ class HybridNavigationTabs
@@ -3693,7 +3693,7 @@ index 800bdfacee8b0420eda6e148b4ebd39a4ac08869..64230206fb78da8855ff201a36aee6cd
      }
      for (fragment in expected) {
        if (!fragment.isAdded) transaction.add(content.id, fragment)
-@@ -232,6 +568,92 @@ private constructor(
+@@ -232,6 +568,111 @@ private constructor(
    }
  
    companion object : HybridNavigationTabsSpec.Companion {
@@ -3779,14 +3779,33 @@ index 800bdfacee8b0420eda6e148b4ebd39a4ac08869..64230206fb78da8855ff201a36aee6cd
 +    internal fun isAccessoryFragment(fragment: androidx.fragment.app.Fragment?): Boolean =
 +      fragment != null && live.keys.any { it.accessory?.fragment === fragment }
 +
++    /** The screen a push or pop is bringing in, and the one it takes out, until the new one resumes. */
++    private var transition: Pair<HybridNavigationScreen, HybridNavigationScreen>? = null
++
++    /**
++     * Starts the bar moving with a push or pop. Until the incoming screen resumes, the screens
++     * still resumed are the outgoing ones, so later passes count the incoming screen in their place
++     * instead of turning the bar back for a frame.
++     */
++    internal fun beginTransition(incoming: HybridNavigationScreen, outgoing: HybridNavigationScreen) {
++      transition = incoming to outgoing
++      for (tabs in live.keys.toList()) tabs.updateBarVisibility(listOf(incoming))
++    }
++
 +    internal fun updateBarVisibility(focused: List<HybridNavigationScreen>) {
-+      for (tabs in live.keys.toList()) tabs.updateBarVisibility(focused)
++      val moving = transition
++      val effective = when {
++        moving == null -> focused
++        moving.first in focused -> { transition = null; focused }
++        else -> focused.filter { it !== moving.second } + moving.first
++      }
++      for (tabs in live.keys.toList()) tabs.updateBarVisibility(effective)
 +    }
 +
      override fun constructor(): HybridNavigationTabs {
        val context = AndroidHost.context
        val root = LinearLayout(context)
-@@ -240,17 +662,32 @@ private constructor(
+@@ -240,17 +681,32 @@ private constructor(
        content.id = View.generateViewId()
        val contentLayout = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f)
        root.addView(content, contentLayout)
