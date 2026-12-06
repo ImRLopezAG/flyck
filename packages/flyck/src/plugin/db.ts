@@ -3,7 +3,7 @@ import { readdir, readFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import type { Plugin } from "rolldown";
 import type { BundledMigration } from "../db/migrations";
-import { resolveRouterEntry } from "./options";
+import { injectRegistration } from "./registry";
 
 const VIRTUAL = "virtual:flyck/db";
 const RESOLVED = "\0flyck:db";
@@ -40,17 +40,18 @@ export async function bundleMigrations(directory: string): Promise<BundledMigrat
 export default function databasePlugin(context: { root: string }, options: DatabasePluginOptions): Plugin {
   if (!options || typeof options.database !== "string") throw new Error("flyck/plugin/db requires a database module");
   const directory = resolve(context.root, options.migrations ?? "drizzle");
-  const routerEntry = resolveRouterEntry(context.root, options);
+  const register = injectRegistration(context, "flyck/db", {
+    module: VIRTUAL,
+    srcDirectory: options.srcDirectory,
+    routerEntry: options.routerEntry,
+  });
   const database = resolve(context.root, options.database);
   return {
     name: "flyck:db",
     resolveId(source) {
       return source === VIRTUAL ? RESOLVED : null;
     },
-    transform(source, id) {
-      if (id.split("?")[0] !== routerEntry) return null;
-      return { code: `import ${JSON.stringify(VIRTUAL)};\n${source}`, map: null };
-    },
+    transform: register.transform,
     async load(id) {
       if (id !== RESOLVED) return null;
       const migrations = await bundleMigrations(directory);
