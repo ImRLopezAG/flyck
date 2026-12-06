@@ -419,7 +419,19 @@ private constructor(private val hosted: HostedContent) :
         when (kind) {
           "loading" -> LoadingIndicator(context)
           "linear" -> LinearProgressIndicator(context)
-          else -> CircularProgressIndicator(context)
+          else -> CircularProgressIndicator(context).also { circle ->
+            // Material draws the circle at its default size whatever box it is given, so a small
+            // spinner next to a label spilled over it. Fit the circle to the box instead.
+            hosted.container.addOnLayoutChangeListener { view, left, top, right, bottom, _, _, _, _ ->
+              val side = minOf(right - left, bottom - top)
+              if (side <= 0 || side == circle.indicatorSize || circle.parent == null) return@addOnLayoutChangeListener
+              view.post {
+                circle.trackThickness = maxOf((side / 10f).roundToInt(), (2 * view.resources.displayMetrics.density).roundToInt())
+                circle.indicatorInset = 0
+                circle.indicatorSize = side
+              }
+            }
+          }
         },
       )
     }
