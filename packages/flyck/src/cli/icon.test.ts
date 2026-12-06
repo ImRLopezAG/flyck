@@ -177,6 +177,26 @@ describe("generation", () => {
 });
 
 describe("validation", () => {
+  test("malformed PNGs are rejected: a bogus IHDR length, a truncated file and a missing IEND", () => {
+    const bogus = Buffer.alloc(33);
+    Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]).copy(bogus, 0);
+    bogus.writeUInt32BE(0xffffffff, 8);
+    bogus.write("IHDR", 12, "latin1");
+    bogus.writeUInt32BE(1024, 16);
+    bogus.writeUInt32BE(1024, 20);
+    bogus[24] = 8;
+    bogus[25] = 2;
+    expect(readPng(bogus)).toBeUndefined();
+    const whole = png(1024, 1024);
+    expect(readPng(whole)).toEqual({ width: 1024, height: 1024, alpha: false });
+    expect(readPng(whole.subarray(0, whole.length - 10))).toBeUndefined();
+    expect(readPng(whole.subarray(0, whole.length - 12))).toBeUndefined();
+    const noData = Buffer.concat([whole.subarray(0, 33), whole.subarray(whole.length - 12)]);
+    expect(readPng(noData)).toBeUndefined();
+    writeFileSync(join(root, "assets/icon.png"), bogus);
+    expect(() => planIcon(root, { image: "./assets/icon.png" })).toThrow(/is not a PNG file/);
+  });
+
   test("a wrong-size iOS icon fails naming the file and the size", () => {
     writeFileSync(join(root, "assets/icon.png"), png(512, 512));
     expect(() => planIcon(root, full)).toThrow(

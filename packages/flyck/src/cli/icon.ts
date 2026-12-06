@@ -22,22 +22,39 @@ export interface PngInfo {
 
 const SIGNATURE = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]);
 
-/** Reads a PNG's size and alpha from its chunks, without decoding pixels. */
+/**
+ * Reads a PNG's size and alpha from its chunks, without decoding pixels. Undefined unless the file
+ * has the signature, a 13-byte IHDR first, every chunk within the file, IDAT data and a final IEND.
+ */
 export function readPng(bytes: Buffer): PngInfo | undefined {
-  if (bytes.length < 33 || !bytes.subarray(0, 8).equals(SIGNATURE) || bytes.toString("latin1", 12, 16) !== "IHDR") {
-    return undefined;
-  }
-  const width = bytes.readUInt32BE(16);
-  const height = bytes.readUInt32BE(20);
-  const colorType = bytes[25]!;
-  let alpha = colorType === 4 || colorType === 6;
-  for (let at = 8; !alpha && at + 8 <= bytes.length;) {
+  if (bytes.length < 8 || !bytes.subarray(0, 8).equals(SIGNATURE)) return undefined;
+  let alpha = false;
+  let ihdr: Buffer | undefined;
+  let data = false;
+  for (let at = 8; at < bytes.length;) {
+    if (at + 12 > bytes.length) return undefined;
+    const length = bytes.readUInt32BE(at);
     const type = bytes.toString("latin1", at + 4, at + 8);
+    const end = at + 12 + length;
+    if (end > bytes.length) return undefined;
+    if (ihdr === undefined) {
+      if (type !== "IHDR" || length !== 13) return undefined;
+      ihdr = bytes.subarray(at + 8, at + 8 + length);
+    } else if (type === "IHDR") return undefined;
     if (type === "tRNS") alpha = true;
-    if (type === "IDAT" || type === "IEND") break;
-    at += 12 + bytes.readUInt32BE(at);
+    if (type === "IDAT") data = true;
+    if (type === "IEND") {
+      if (!data) return undefined;
+      const colorType = ihdr[9]!;
+      return {
+        width: ihdr.readUInt32BE(0),
+        height: ihdr.readUInt32BE(4),
+        alpha: alpha || colorType === 4 || colorType === 6,
+      };
+    }
+    at = end;
   }
-  return { width, height, alpha };
+  return undefined;
 }
 
 const inside = (root: string, path: string) => {
