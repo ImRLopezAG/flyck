@@ -644,6 +644,8 @@ private constructor(
     }
   override var placeholder: String = ""
     set(next) { field = next; needsUpdate = true }
+  private var appliedWraps: Boolean? = null
+  private var appliedSecure = false
   override var secure: Boolean = false
     set(next) { field = next; needsUpdate = true }
   override var disabled: Boolean = false
@@ -710,7 +712,14 @@ private constructor(
       keyboardType == "phone" || autoComplete == "tel" -> InputType.TYPE_CLASS_PHONE
       else -> InputType.TYPE_CLASS_TEXT or variation or flags
     }
-    field.isSingleLine = !wraps
+    // setSingleLine replaces the transformation method, which would drop a password mask, so it
+    // runs only when the line mode changes; a field that becomes secure is masked afterwards.
+    if (appliedWraps != wraps) {
+      field.isSingleLine = !wraps
+      appliedWraps = wraps
+    }
+    if (secure && !appliedSecure) field.transformationMethod = android.text.method.PasswordTransformationMethod.getInstance()
+    appliedSecure = secure
     if (wraps) {
       field.minLines = 1
       field.maxLines = if (maxLines > 0) maxLines.toInt() else Int.MAX_VALUE
