@@ -1,0 +1,25 @@
+---
+title: Header search bar
+description: A native search bar bound to a typed search param.
+---
+
+<Status kind="planned" units="U77">
+  Not in the code. This page describes the plan's API.
+</Status>
+
+The plan (R244, R245, AE39) adds a `headerSearch` screen option:
+
+```tsx
+// Planned API, not implemented
+export const Route = createFileRoute("/notes")({
+  screen: { headerSearch: { placeholder: "Search notes", param: "q" } },
+});
+```
+
+Planned fields: `placeholder`, `param`, `hideWhenScrolling`, `scopes` and `autoFocus`. `placeholder` may be a function of `{ t }`.
+
+- iOS: `UISearchController` with a scope bar.
+- Android: a Material 3 search bar with filter chips.
+- The text is bound both ways, debounced, to the search param named by `param`, so `myapp://notes?q=milk` opens with "milk" in the bar.
+
+It needs additions to the nitro-ui-navigation patch, which would join the upstream PRs (plan, U77).

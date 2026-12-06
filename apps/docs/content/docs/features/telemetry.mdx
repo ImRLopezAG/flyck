@@ -1,0 +1,95 @@
+---
+title: Telemetry
+description: Screen views, navigation traces, cold start and errors through adapters, held until consent. Sentry, PostHog and native crash reporting are planned.
+---
+
+<Status kind="partial" units="U46, U47, U48" />
+
+The telemetry core is implemented (U46). The built-in Sentry and PostHog adapters, native crash reporting and symbol upload are planned (U47). The privacy manifest and the devtools stream are planned (U48).
+
+## Turn it on
+
+Set `telemetry` on `__root`. Without it, nothing is tracked, and the build plugin replaces `nitro-router/telemetry` with a no-op, so no telemetry code is in the bundle.
+
+```tsx title="src/routes/__root.tsx"
+import { createRootRoute } from "nitro-router";
+import type { TelemetryAdapter } from "nitro-router/telemetry";
+
+const logAdapter: TelemetryAdapter = {
+  name: "console",
+  send(events) {
+    for (const event of events) console.log(event.type, event.name);
+  },
+};
+
+export const Route = createRootRoute({
+  telemetry: { adapters: [logAdapter], consent: false, sampleRate: { performance: 0.2 } },
+});
+```
+
+- `adapters`: each has a `name` and `send(events)`. `send` may return a promise.
+- `consent`: the initial consent. Nothing leaves the device until consent is true.
+- `sampleRate.performance`: the share of navigation traces kept.
+
+## The API
+
+```ts
+import { telemetry } from "nitro-router/telemetry";
+
+telemetry.setConsent(true); // persisted in nitro-mmkv
+telemetry.track("note_created", { words: 120 });
+telemetry.identify(userId);
+await telemetry.flush();
+```
+
+`telemetry.setOnline(value)` also accepts connectivity from an app's own network monitor.
+
+## What is recorded
+
+Each event has a `type`: `event`, `identify`, `screen_view`, `trace`, `error` or `cold_start`.
+
+- **Screen views.** Each leaf screen emits a view keyed by route id, such as `/notes/$id`, never the real path. It carries its navigator, tab, slot and time on screen. Layout routes emit no views.
+- **Traces.** Each navigation is a trace in an OpenTelemetry-compatible shape, with spans for each phase.
+- **Cold start.** From native process start to first draw, with splash and bundle-load marks.
+- **Errors.** `errorComponent` catches, loader and `beforeLoad` failures, redirect loops, global JS errors and unhandled rejections, each with the route and the last 20 navigations as breadcrumbs.
+
+Events are queued in nitro-mmkv and sent in batches when the app goes to the background or the network returns.
+
+### Per route
+
+```tsx
+export const Route = createFileRoute("/notes/$id")({
+  telemetry: { name: "note", properties: ({ params }) => ({ id: params.id }), track: true },
+});
+```
+
+`name` replaces the route id. `properties({ params, loaderData })` is the only way params are sent. `track: false` opts the route out.
+
+### Current limits
+
+- Spans end on native state acknowledgement rather than at the end of the transition.
+- Cold start uses process start and display ticks.
+- JS errors dispatched from native are not yet observed. That observer moves to U47.
+
+## Sentry, PostHog and native crashes
+
+<Callout type="info" title="Planned (alpha)">
+  The built-in adapters and native crash reporting are planned (U47).
+</Callout>
+
+```json title="app.json"
+["nitro-router/plugin/telemetry", { "native": { "sentry": { "dsn": { "env": "SENTRY_DSN" } } } }]
+```
+
+- `nitro-router setup` adds sentry-cocoa and sentry-android and starts them at launch, before the bundle loads. The build fails clearly when the DSN env variable is missing.
+- The Sentry adapter uses `@sentry/core` with a transport bridged to the native SDK, so JS and native events share sessions and breadcrumbs.
+- The PostHog adapter receives screen views and `track` events.
+- `nitro-router sourcemaps upload` uploads Hermes bytecode source maps with the dSYMs and Android native symbols for each release.
+
+## Privacy manifest and devtools
+
+<Callout type="info" title="Planned (alpha)">
+  Planned (U48).
+</Callout>
+
+`nitro-router setup` will add the collected data types to `PrivacyInfo.xcprivacy` and print an Android Data safety checklist. The devtools will show a live stream of telemetry events.

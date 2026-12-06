@@ -1,0 +1,63 @@
+---
+title: Styling
+description: The planned nitro-router/style package, with Tailwind v4 and StyleX front ends compiled to Nitro UI props at build time.
+---
+
+<Status kind="planned" units="U67, U68, U69, U70" />
+
+No styling package exists in the repo yet. Today you style Nitro UI views with their `layout` and `style` props directly. This page describes the plan.
+
+## The approach
+
+A standalone styling package in this monorepo compiles CSS to Nitro UI props at build time. It works in any Nitro UI app, with or without the router. nitro-router re-exports it as `nitro-router/style`, `nitro-router/plugin/tailwind` and `nitro-router/plugin/stylex`. One CSS-to-native core serves both front ends, and both run in Rolldown.
+
+CSS declarations map onto Nitro UI's props:
+
+- `layout`: `padding`, `margin`, `gap`, `flex`, `width`, `height` and `position`.
+- `style`: `background-color` (as `0xRRGGBBAA`), `linear-gradient` (as the native gradient), `border-radius` (as `cornerRadius`), `border-color`, `box-shadow` (as `boxShadow`), `opacity` and `transform`.
+- `Text` props: text properties.
+
+CSS that Nitro UI cannot render, such as `grid` or `float`, produces a build warning that names the file and the declaration.
+
+Static styles compile to hoisted constant `layout` and `style` objects with no runtime cost. Dynamic styles use a build-generated atomic lookup table and a small merger. Only components that use dynamic conditions subscribe to them, so static-only components never re-render for styling. CSS transitions run as native `view.animate()` animations.
+
+## Conditions
+
+Both front ends support the same variants and conditions:
+
+- `ios:` and `android:` resolve at build time from the build's platform.
+- Dark mode follows the theme's `colorScheme`.
+- Breakpoints and orientation follow the window size, including iPad split view and multi-window.
+- `active`, `focus` and `disabled` follow press state and `TextInput` focus.
+- `group-*` reads a parent group context.
+- `motion-reduce` follows the accessibility setting.
+- Safe-area utilities use Nitro UI's safe areas.
+
+## Tailwind
+
+```json title="app.json"
+["nitro-router/plugin/tailwind", { "css": "src/global.css" }]
+```
+
+Tailwind v4 runs through its own engine (`@tailwindcss/node` and the `@tailwindcss/oxide` scanner), so `@theme`, `@utility`, `@variant` and plugins behave as on the web.
+
+- `className` works on every Nitro UI component and on `nitro-router/ui`.
+- Custom variants: `ios:`, `android:` and `landscape:`. `ios:` classes are absent from an Android bundle.
+- Safe-area utilities such as `pt-safe` and `pb-safe-or-4`.
+- `cn()` is exported, and cva and tailwind-variants work.
+
+## StyleX
+
+Add `nitro-router/plugin/stylex` to the bundler plugins. It runs StyleX's official compiler and feeds its output into the same core.
+
+- `stylex.props()` from `nitro-router/style` returns Nitro UI `layout` and `style` props.
+- `@media (prefers-color-scheme)`, `@media (min-width)`, `:active` and `:focus` map onto the shared conditions.
+- `stylex.defineVars` and `createTheme` map onto `defineTheme` tokens.
+- Features with no native equivalent, such as pseudo-elements and `:hover`, produce build warnings.
+
+## Router integration
+
+- `defineTheme` in `src/theme.ts` is the single source of tokens, exposed as Tailwind `@theme` tokens and as StyleX `defineVars` tokens. Per-platform system colours stay dynamic native colours.
+- `nitro-router/ui` components accept `className` and StyleX props, and ship default styles built on the same core.
+- The devtools show the resolved `layout` and `style` for a selected view.
+- The `settings` example is styled with Tailwind, and one screen also has a StyleX version.

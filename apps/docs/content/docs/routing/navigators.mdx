@@ -1,0 +1,57 @@
+---
+title: Navigators
+description: Layout routes that render native stacks, tab bars and split views.
+---
+
+<Status kind="implemented" units="U7" />
+
+A layout route sets `navigator` to render its children in a native container from nitro-ui-navigation:
+
+| `navigator` | Native container |
+| --- | --- |
+| `"stack"` | A navigation stack (the default for screens) |
+| `"tabs"` | A tab bar; each tab is its own stack |
+| `"split"` | A split view: sidebar and detail, detail stacked over it at compact width |
+
+```tsx
+// src/routes/_tabs.tsx
+import { createFileRoute } from "nitro-router";
+
+export const Route = createFileRoute("/_tabs")({
+  navigator: "tabs",
+});
+```
+
+Each tab is a folder with a layout route. The tab's `screen` options are tab bar options:
+
+```tsx
+// src/routes/_tabs/a/route.tsx
+export const Route = createFileRoute("/_tabs/a")({
+  screen: { title: "Inbox", tabBarBadge: 3 },
+  // Defaults for every screen in the Inbox stack.
+  screenOptions: { headerTintColor: 0xff8c00ff },
+});
+```
+
+```tsx
+// src/routes/_tabs/b/route.tsx
+export const Route = createFileRoute("/_tabs/b")({
+  navigator: "split",
+  screen: { title: "Library" },
+});
+```
+
+## How sync works
+
+The router keeps a tree of outlets, one per stack, tab and slot. Router navigations update native containers, and native changes (a back swipe, the back button, Android Back, a tab tap, a sheet swipe-down) are written back to the router. Native wins: a change the router did not dispatch counts as user-initiated and cancels any pending router navigation in that outlet (plan, KTD3).
+
+A stack navigator's stack starts with its layout's index route, so a deep-linked detail has its list beneath it.
+
+## Known limits
+
+From the plan's part 2 notes:
+
+- Each tab needs its own layout route (`_tabs/a/route.tsx`), and only one tabs layout per app is supported.
+- A tabs screen can briefly show another tab's content while a load is pending.
+- Optional `{-$param}` segments resolve to the wrong outlet.
+- Transition and tab-press events do not fire. See [Screen options and events](/docs/routing/screen-options-and-events).

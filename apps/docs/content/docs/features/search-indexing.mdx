@@ -1,0 +1,37 @@
+---
+title: Search indexing
+description: Planned system search indexing with CoreSpotlight and AppSearch, through the route index option.
+---
+
+<Status kind="planned" units="U76" />
+
+The API below comes from the plan and may change. Today, [`useUserActivity`](/docs/features/activity#handoff-and-spotlight) with `spotlight: true` already indexes the focused screen on iOS.
+
+## Route `index` option
+
+Visited pages are added to the system search index by default: CoreSpotlight on iOS and AppSearch on Android. A route describes its entry from its loader data:
+
+```tsx
+export const Route = createFileRoute("/notes/$id")({
+  index: ({ loaderData }) => ({
+    title: loaderData.title,
+    description: loaderData.preview,
+    keywords: loaderData.tags,
+    thumbnail: loaderData.image,
+    expires: loaderData.expiresAt,
+  }),
+});
+```
+
+`index: false` keeps a route out. An entry past `expires` is removed.
+
+## Manage entries directly
+
+```ts
+spotlight.index({ to: "/notes/$id", params: { id: "42" }, title: "Groceries" });
+spotlight.remove({ to: "/notes/$id", params: { id: "42" } });
+```
+
+`to` and `params` are typed against the route tree.
+
+Opening a search result goes through `router.openUrl`, so auth, biometrics and middleware apply.

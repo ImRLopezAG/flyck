@@ -1,0 +1,52 @@
+---
+title: Deep links
+description: URL schemes, universal links and App Links, and the router's openUrl.
+---
+
+<Status kind="partial" units="U15, U65">
+  Schemes, domains, `openUrl` and `linking` router options are implemented. The U65 additions are Planned (alpha).
+</Status>
+
+## Native side: plugin options
+
+The plugin's `linking` option lists the schemes and domains that open the app. `nitro-router setup` writes them into Info.plist, the entitlements (`com.apple.developer.associated-domains`) and AndroidManifest.xml, including `autoVerify` intent filters for domains:
+
+```json
+["nitro-router/plugin", { "linking": { "schemes": ["myapp"], "domains": ["example.com"] } }]
+```
+
+Only plain names are accepted. Reserved schemes such as `http`, `https`, `file` and `intent` are rejected. `nitro-router doctor` reports drift.
+
+## Runtime side: router options
+
+`createRouter`'s `linking` takes:
+
+| Option | Purpose |
+| --- | --- |
+| `prefixes` | Extra URL prefixes, added to the plugin's schemes and domains |
+| `getInitialUrl` | A launch URL the operating system does not supply |
+| `filter` | Returns `false` for URLs that must not route |
+
+## `router.openUrl`
+
+Every incoming URL (deep links, notification taps, shortcuts, widgets, Live Activities, Handoff) goes through `router.openUrl(url, { source })`. A URL outside the prefixes, or one `filter` rejects, resolves to `false`. Bare app paths such as `/notes/42` are accepted. `source` (`"link"`, `"notification"`, `"shortcut"`, `"widget"`, `"liveActivity"`, `"handoff"` or a custom string) reaches middleware and `onEnter` as `location.state.source`.
+
+A deep link builds the target's stack: a stack starts with its layout's index route, so back from `/notes/42` goes to the list.
+
+## Testing
+
+`nitro-router/testing` has `openUrl(url, options)`, which hands a URL to `router.openUrl` and waits until router and native agree.
+
+## Planned
+
+<Status kind="planned" units="U65" />
+
+From the plan (R198–R200, AE27), not in the code:
+
+- A route `linking` option: `linking: false` excludes the route from deep links, `linking: { universal: true }` accepts web links.
+- `nitro-router links export`, generating `apple-app-site-association` and `assetlinks.json` from the route tree.
+- `nitro-router links test <path>` and `simulateDeepLink` in `nitro-router/testing`.
+
+<Callout type="warn">
+  Universal links and App Links have not been checked on a device. After a cold deep link, `useCanGoBack()` returns `false` although back works (plan, part 4 and part 6 notes).
+</Callout>

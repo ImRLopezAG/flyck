@@ -1,0 +1,60 @@
+---
+title: Authentication
+description: Planned auth for nitro-router, with WorkOS, Better Auth and OIDC adapters, secure storage and biometric unlock.
+---
+
+<Status kind="planned" units="U62, U63, U64, U66" />
+
+There is no `nitro-router/auth` in the code yet. Everything below comes from the plan and may change.
+
+## Native pieces
+
+`nitro-router/auth` will provide three pieces Nitro UI lacks:
+
+- `secureStore.get`, `set` and `delete`, backed by the iOS Keychain and the Android Keystore.
+- `openAuthSession(url, { callback })`, which opens `ASWebAuthenticationSession` on iOS or Custom Tabs on Android and resolves to the callback URL or `'cancel'`.
+- `pkce()`, which returns `{ verifier, challenge }`.
+
+Session tokens are stored only in `secureStore`. The login callback URL, such as `myapp://auth/callback`, is consumed by `openAuthSession` and never becomes a screen.
+
+## Adapters and `createAuth`
+
+An `AuthAdapter<User>` implements `getSession()`, `signIn(opts?)`, `signOut()`, `getToken()` and `onChange(cb)`. `createAuth(adapter)` wraps it for the router, and `__root` exposes it, so `context.auth.user` is typed from the adapter's `User`.
+
+Built-in adapters:
+
+| Import | Provider |
+| --- | --- |
+| `nitro-router/auth/workos` | WorkOS AuthKit with PKCE, as a public client with no secret in the app. |
+| `nitro-router/auth/better-auth` | A `better-auth/client` plugin modelled on `@better-auth/expo`. |
+| `nitro-router/auth/oidc` | Any OIDC provider with PKCE: Auth0, Cognito, Keycloak, Zitadel, Supabase OAuth, and Auth.js acting as an OIDC provider. |
+
+## Protecting routes
+
+`requireAuth({ redirectTo })` is middleware for layouts. A signed-out navigation into a protected subtree, including a deep link or notification tap, goes to `redirectTo` with the target in `?redirect=…`, and continues there after sign-in. A `redirect` pointing at an unknown path or another app falls back to the home route.
+
+Sign-in, sign-out and token expiry call `router.invalidate()`. After sign-out the redirect resets every stack, so back from login reaches no protected screen.
+
+`auth.getToken()` refreshes an expired token once for concurrent callers. Loaders, database sync handlers and background tasks use it. Telemetry calls `identify()` on sign-in and resets on sign-out, and the devtools get a session panel.
+
+## Biometrics
+
+```ts
+secureStore.set(key, value, { requireBiometric: true });
+secureStore.get(key, { prompt });
+
+biometrics.status(); // { available, enrolled, type }
+biometrics.authenticate({ prompt, allowDeviceCredential });
+// 'success' | 'cancel' | 'lockout' | 'unavailable'
+```
+
+`type` is `'faceId' | 'touchId' | 'fingerprint' | 'face' | 'iris' | 'none'`.
+
+`createAuth(adapter, { biometric: { enabled, lockAfter, allowDeviceCredential, lockRoute } })` keeps the session token behind biometrics:
+
+- On cold start the splash stays up until unlock succeeds. A cancel shows `lockRoute` (a built-in lock screen by default) with a retry action.
+- After `lockAfter` in the background, the lock screen shows on return, and the app-switcher snapshot is obscured.
+- When biometric enrollment changes, the key is invalidated and the user signs in again.
+- A route with `biometric: true` asks on every entry, including through deep links.
+
+`nitro-router setup` will write `NSFaceIDUsageDescription`, and `nitro-router/testing` will mock `biometrics.authenticate` results.

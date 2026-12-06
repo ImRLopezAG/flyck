@@ -1,0 +1,94 @@
+---
+title: Installation
+description: Add nitro-router to a Nitro UI app in the workspace and register its bundler plugin.
+---
+
+<Status kind="implemented" units="U1, U5, U6" />
+
+nitro-router is not on npm. Add your app to the nitro-router repository's Bun workspace (as `packages/examples/sync-lab` is) and depend on it with `workspace:*`.
+
+<Steps>
+<Step>
+
+### Add the dependencies
+
+Pin the Nitro UI 0.3.0 packages the workspace patches, plus TanStack's router core:
+
+```json
+{
+  "dependencies": {
+    "nitro-router": "workspace:*",
+    "@tanstack/router-core": "1.171.39",
+    "nitro-ui-cli": "0.3.0",
+    "nitro-ui-core": "0.3.0",
+    "nitro-ui-navigation": "0.3.0",
+    "nitro-ui-renderer": "0.3.0",
+    "react": "19.3.0"
+  },
+  "scripts": {
+    "postinstall": "nitro-ui prepare",
+    "start": "nitro-ui start",
+    "ios": "nitro-ui ios",
+    "android": "nitro-ui android"
+  }
+}
+```
+
+Then run `bun install` at the repository root. The root `patchedDependencies` apply the Nitro UI patches. See [Alpha status](/docs/alpha-status).
+
+</Step>
+<Step>
+
+### Register the plugin in app.json
+
+Nitro UI's bundler loads plugins from `bundler.plugins`. The minimum is the bare entry:
+
+```json
+{
+  "name": "MyApp",
+  "bundler": {
+    "plugins": ["nitro-router/plugin"]
+  }
+}
+```
+
+Options go in a tuple, as in sync-lab: `["nitro-router/plugin", { "linking": { "schemes": ["myapp"] } }]`. The defaults are `routesDirectory: "src/routes"`, `generatedRouteTree: "src/routeTree.gen.ts"`, `routeFileIgnorePrefix: "-"`, `routerEntry: "./router.tsx"`, `platformRoutes: "notFound"` and `devtools: false` (`apps/router/src/plugin/options.ts`). Unknown keys are an error.
+
+</Step>
+<Step>
+
+### Point the app entry at nitro-router
+
+The app's entry file imports `nitro-router/entry`, which mounts the router:
+
+```tsx
+// src/index.tsx
+import "nitro-router/entry";
+```
+
+</Step>
+<Step>
+
+### Resolve platform files in TypeScript
+
+So editors and `tsc` resolve `.ios` and `.android` files, set `moduleSuffixes`:
+
+```json
+{
+  "extends": "nitro-ui-cli/tsconfig.json",
+  "compilerOptions": {
+    "moduleSuffixes": [".ios", ".android", ""]
+  },
+  "include": ["src"]
+}
+```
+
+</Step>
+<Step>
+
+### Write native settings
+
+Run `nitro-router setup` from the app folder. See [Setup CLI](/docs/getting-started/setup-cli).
+
+</Step>
+</Steps>

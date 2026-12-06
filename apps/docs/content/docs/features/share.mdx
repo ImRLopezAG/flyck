@@ -1,0 +1,20 @@
+---
+title: Sharing
+description: Planned system share sheet for route links, URLs and files.
+---
+
+<Status kind="planned" units="U78" />
+
+The API below comes from the plan and may change.
+
+```ts
+// Shares the route's universal link
+await share({ to: "/notes/$id", params: { id: "42" }, title, message });
+
+// Shares URLs and files
+const { completed, activity } = await share({ url, files, excludedActivities });
+```
+
+Both forms resolve to `{ completed, activity }`. iOS uses `UIActivityViewController` and Android the share intent. `excludedActivities` hides entries such as Print on iOS.
+
+Sharing a route needs a web domain, see [Universal links and App Links](/docs/features/deep-links).

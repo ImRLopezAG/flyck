@@ -1,0 +1,36 @@
+---
+title: Forms and keyboard
+description: Planned route-bound TanStack Form with unsaved-change protection, and route keyboard options.
+---
+
+<Status kind="planned" units="U79" />
+
+The API below comes from the plan and may change.
+
+## `useRouteForm`
+
+```tsx
+import { useRouteForm } from "nitro-router/form";
+
+const form = useRouteForm({ defaultValues, validators, onSubmit, preventLeave: true });
+```
+
+`useRouteForm` is TanStack Form bound to the route. With `preventLeave`, unsaved changes ask for confirmation on back swipe, back button and sheet dismissal, through a localized dialog the app can override. Discarding leaves, and keeping editing cancels the gesture. It builds on `usePreventRemove`.
+
+## Keyboard route option
+
+```tsx
+export const Route = createFileRoute("/notes/new")({
+  keyboard: { dismissOnNavigate: true, dismissOnScroll: "interactive", avoid: "inset" },
+});
+```
+
+- `dismissOnNavigate` closes the keyboard on navigation.
+- `dismissOnScroll` closes it on scroll, `'interactive'` included.
+- `avoid: 'inset'` adds the keyboard inset to the screen's bottom padding, keeping the focused field visible.
+
+It builds on Nitro UI's `useKeyboardInset()` and `Keyboard.dismiss()`.
+
+## Focus chaining
+
+`returnKeyType="next"` on a form field moves focus to the next field.

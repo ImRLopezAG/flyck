@@ -1,0 +1,77 @@
+---
+title: Theming
+description: Define one typed theme in src/theme.ts with defineTheme, and read it with useTheme.
+---
+
+<Status kind="implemented" units="U42" />
+
+An app defines one theme. Native bars, tabs, `nitro-router/ui` components and the splash all use it, and the light, dark or system choice persists across launches.
+
+## Define the theme
+
+Export `defineTheme(...)` as the default export of `src/theme.ts`:
+
+```ts title="src/theme.ts"
+import { defineTheme } from "nitro-router";
+
+// System colours per platform: UIKit's on iOS, Material roles on Android, so both follow dark mode.
+const colors = {
+  primary: { ios: "systemBlue", android: "primary" },
+  background: { ios: "systemBackground", android: "surface" },
+  card: { ios: "secondarySystemBackground", android: "surfaceContainer" },
+  text: { ios: "label", android: "onSurface" },
+  border: { ios: "separator", android: "outlineVariant" },
+  notification: { ios: "systemRed", android: "error" },
+};
+
+export default defineTheme({
+  light: colors,
+  dark: colors,
+  android: { dynamicColor: false },
+  tokens: { spacing: { sm: 8, md: 12, lg: 20 }, radius: { card: 12 } },
+});
+```
+
+- `light` and `dark` each set the six React Navigation colours: `primary`, `background`, `card`, `text`, `border` and `notification`.
+- A colour is a CSS colour, a `0xRRGGBBAA` number, a system colour name, or `{ ios, android }`. A system colour is a `UIColor` name on iOS, such as `systemBlue`, and a Material colour role on Android, such as `primary` or `surface`.
+- `android.dynamicColor: true` takes the colours from the system's dynamic palette on Android 12 and later.
+- `tokens` holds typed app values, such as spacing and radii.
+
+The generated route tree imports `src/theme.ts` and registers it, so tokens are typed with no `declare module`. Colours resolve per platform at build time.
+
+## Read the theme
+
+```tsx
+import { useTheme } from "nitro-router";
+import { Button } from "nitro-router/ui";
+import { View } from "nitro-ui-renderer";
+
+function Card() {
+  const { colors, tokens, colorScheme, setColorScheme } = useTheme();
+  return (
+    <View layout={{ padding: tokens.spacing.md }} style={{ backgroundColor: colors.card }}>
+      <Button title="Dark" onPress={() => setColorScheme("dark")} />
+    </View>
+  );
+}
+```
+
+`useTheme()` returns `{ colors, tokens, colorScheme, setColorScheme }` and re-renders when the scheme changes. It throws when the app has no `src/theme.ts`.
+
+`setColorScheme` takes `"system"`, `"light"` or `"dark"`. It is built on Nitro UI's Appearance override, switches bars, tabs and screens at once, and persists the choice. `"system"` follows the OS again. It is also exported on its own as `setColorScheme`.
+
+## In route options
+
+Route option functions such as `screen` and `screenOptions` receive `{ theme }`. It is `undefined` when the app has no theme. The theme is not in router context.
+
+```tsx
+export const Route = createFileRoute("/theme")({
+  screen: ({ theme }) => ({ title: theme === undefined ? "Theme" : `Theme (${theme.colorScheme})` }),
+});
+```
+
+Navigators apply the theme natively: `UINavigationBarAppearance` and `UITabBarAppearance` on iOS, and Material colours on Android. `nitro-router/ui` maps the theme to `MaterialTheme` on Android and to the tint colour on iOS.
+
+## Types
+
+`nitro-router` exports `Theme`, `ThemeDefinition`, `ThemeColors`, `ThemeColorValue`, `ThemeTokens`, `ColorScheme`, `ColorSchemePreference`, `ResolvedColor`, `RegisteredTheme` and `UseThemeResult`.

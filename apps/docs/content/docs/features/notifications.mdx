@@ -1,0 +1,103 @@
+---
+title: Notifications
+description: Push tokens, permission and typed local notifications from nitro-router/notifications; tap routing and silent pushes are planned.
+---
+
+<Status kind="partial" units="U43, U44, U52" />
+
+Permission, push tokens and local notifications are implemented (U43). Tap routing, per-route foreground handling and the testing helper are planned (U44), and silent pushes are planned (U52). Foreground pushes shown as toasts depend on [toasts](/docs/features/toast), which are also planned.
+
+## Enable notifications
+
+```json title="app.json"
+[
+  "nitro-router/plugin/notifications",
+  {
+    "ios": { "mode": "production", "provisional": false },
+    "android": {
+      "provider": "fcm",
+      "channels": [{ "id": "messages", "name": "Messages", "importance": "high" }]
+    }
+  }
+]
+```
+
+- `ios.mode`: `"development"` or `"production"`, the APNs environment.
+- `ios.provisional`: ask for provisional (quiet) authorization.
+- `android.provider: "fcm"` turns on FCM push. Local notifications work without it.
+- `android.channels`: each has an `id` (letters, digits, `.`, `_` or `-`), a `name`, an optional `importance` (`min`, `low`, `default`, `high`) and an optional `description`. `high` shows a heads-up banner.
+
+Then run `nitro-router setup`. It writes, idempotently:
+
+- iOS: the `aps-environment` entitlement, the `remote-notification` background mode, and switches `AppDelegate` to subclass `NitroRouterAppDelegate`.
+- Android: the `POST_NOTIFICATIONS` permission, the alarm receiver, the channels, and with FCM the google-services Gradle plugin, `firebase-messaging` and the messaging service.
+
+`nitro-router doctor` reports problems such as a missing `android/app/google-services.json` with FCM on, or an `AppDelegate` that does not subclass `NitroRouterAppDelegate`.
+
+<Callout type="warn" title="FCM is not yet proven">
+  `setup` copies the FCM messaging service into the app, because Nitro UI's runtime project has no Firebase dependency. It hands messages to JS through `NitroRouterPush`. This path has not been compiled against a real Firebase project.
+</Callout>
+
+## Permission and push tokens
+
+```ts
+import { getPushToken, onTokenChange, requestPermission } from "nitro-router/notifications";
+
+const permission = await requestPermission(); // "granted" | "denied" | "provisional"
+const { type, token } = await getPushToken(); // type is "apns" or "fcm"
+const stop = onTokenChange((next) => sendToServer(next));
+```
+
+<Callout type="warn" title="iOS simulator">
+  CLI simulator builds run with `CODE_SIGNING_ALLOWED=NO`, so `aps-environment` is not embedded and `getPushToken()` fails on the iOS simulator. Whether to sign simulator builds ad hoc is an open question.
+</Callout>
+
+These functions throw when nitro-router's native module is missing.
+
+## Local notifications
+
+```ts
+import { cancel, schedule, setBadge } from "nitro-router/notifications";
+
+const id = await schedule({
+  title: "Reminder",
+  body: "Check your note",
+  to: "/notes/$id",
+  params: { id: "42" },
+  trigger: { seconds: 5 },
+  channel: "messages",
+  actions: [{ id: "reply", title: "Reply", textInput: { placeholder: "Message" } }],
+});
+
+cancel(id);
+await setBadge(0);
+```
+
+- `to` and `params` are typed against the route tree like `Link`. The href they build is stored in the notification as its `url`.
+- `trigger` is `{ at: Date | number }`, `{ seconds }` (above 0) or `{ repeat: "daily", hour, minute? }`. Leave it out to show the notification now.
+- `id` replaces a pending notification with the same id. It is generated when left out, and `schedule` resolves to it.
+- `channel` defaults to the first channel in the plugin options.
+- `badge` is the app icon's count on iOS and the notification's count on Android.
+- Actions can take text input with `textInput: true` or `{ placeholder, buttonTitle }`.
+
+Local scheduling uses `UNUserNotificationCenter` on iOS and `AlarmManager` with channels on Android.
+
+## Tap routing
+
+<Callout type="info" title="Planned (alpha)">
+  Routing taps into the app is planned (U44).
+</Callout>
+
+- Tapping a notification calls `router.openUrl(url, { source: 'notification' })`, so `linking.filter`, rewrites, middleware and stack building apply.
+- On cold start, the tap becomes the initial URL. Native code buffers it until the router is ready.
+- A route may set `notification: { foreground, onAction }`. `foreground({ data, params })` returns how a foreground notification shows, such as `'none'` or `'banner'`, resolved against the focused match. `__root`'s `notification` is the default. `onAction` receives the chosen action and any text input.
+- `nitro-router/testing` adds `simulateNotificationTap`, including on cold start.
+- The devtools Linking panel can send a test push to the simulator or emulator.
+
+## Silent pushes
+
+<Callout type="info" title="Planned (alpha)">
+  Silent pushes are planned (U52).
+</Callout>
+
+Silent and data-only pushes (`content-available` on iOS, data-only FCM on Android) will run a JS handler headlessly, for example to trigger a database `pull()`. They use the same headless runtime as [background tasks](/docs/features/background-tasks).

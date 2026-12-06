@@ -1,0 +1,52 @@
+---
+title: Project structure
+description: The files a nitro-router app has and what generates which.
+---
+
+<Status kind="implemented" units="U5, U6" />
+
+A nitro-router app, following sync-lab:
+
+```bash
+my-app/
+├── app.json                # Nitro UI config; registers nitro-router/plugin
+├── tsconfig.json           # moduleSuffixes for .ios / .android files
+├── package.json
+└── src/
+    ├── index.tsx           # import "nitro-router/entry"
+    ├── router.tsx          # exports getRouter()
+    ├── routeTree.gen.ts    # generated; do not edit
+    └── routes/
+        ├── __root.tsx      # the app root layout
+        ├── index.tsx       # "/"
+        ├── _tabs.tsx       # pathless tabs layout
+        ├── _tabs/a/route.tsx
+        ├── notes/$id.tsx   # "/notes/$id"
+        └── @player/        # a slot
+            ├── default.tsx
+            └── queue.tsx
+```
+
+## `src/router.tsx`
+
+The plugin's `routerEntry` option (default `./router.tsx`, relative to the generated tree) names the module that exports `getRouter`:
+
+```tsx
+import { createRouter } from "nitro-router";
+import { routeTree } from "./routeTree.gen";
+
+export function getRouter() {
+  return createRouter({
+    routeTree,
+    context: { lab: "sync" },
+  });
+}
+```
+
+## `src/routeTree.gen.ts`
+
+The plugin writes it from `src/routes`. The on-disk file holds both platform variants for type checking. In a build, imports of it resolve to a per-platform virtual tree, so an Android bundle contains no `.ios` route files.
+
+## There is no `app.ts`
+
+App-wide providers, typed context and global middleware live in `src/routes/__root.tsx` (plan, Key Decisions). See [Root route](/docs/routing/root-route).

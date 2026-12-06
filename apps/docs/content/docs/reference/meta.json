@@ -1,0 +1,29 @@
+{
+  "title": "API reference",
+  "pages": [
+    "index",
+    "nitro-router",
+    "plugin",
+    "plugin-env",
+    "env",
+    "plugin-i18n",
+    "i18n",
+    "entry",
+    "internal",
+    "devtools",
+    "devtools-panel",
+    "state",
+    "activity",
+    "ui",
+    "ui-ios",
+    "ui-android",
+    "tasks",
+    "testing",
+    "db",
+    "plugin-db",
+    "telemetry",
+    "plugin-telemetry",
+    "notifications",
+    "plugin-notifications"
+  ]
+}

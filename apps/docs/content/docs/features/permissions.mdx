@@ -1,0 +1,36 @@
+---
+title: Permissions
+description: Planned permission declarations, checks and explain-first route gating.
+---
+
+<Status kind="planned" units="U71" />
+
+The API below comes from the plan and may change.
+
+## Declare
+
+```json title="app.json"
+["nitro-router/plugin/permissions", { "camera": "...", "photos": "...", "location": { "whenInUse": "...", "always": "..." } }]
+```
+
+`nitro-router setup` writes the usage strings to Info.plist and the Android manifest, localized through the i18n plugin when it is configured.
+
+## Check and request
+
+```ts
+permissions.check("camera");
+permissions.request("camera");
+// 'granted' | 'denied' | 'blocked' | 'limited' | 'undetermined'
+
+const { status, request } = usePermission("camera");
+```
+
+Limited photo access reports `'limited'` on iOS.
+
+## Gate a route
+
+A route with `permissions: [...]` checks them in a middleware step before its loaders. When one is missing, the route's `permissionComponent({ permission, status, request, openSettings })` renders. It should explain first and then call `request`, because iOS shows the system prompt only once.
+
+For example, `/notes/scan` declares `permissions: ['camera']`. With camera access undetermined, its `permissionComponent` explains, `request` shows the system prompt, and granting continues to the scanner without reloading other screens.
+
+A permission blocked at the OS level offers `openSettings()` instead of a prompt.
