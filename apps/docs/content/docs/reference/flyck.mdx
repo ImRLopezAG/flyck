@@ -26,6 +26,7 @@ import { /* ... */ } from "flyck";
 | `DefaultPending` | function | Shown while a screen's route data loads, unless the route or router sets its own. | `packages/flyck/src/router/defaults.tsx` |
 | `defer` | re-export | Re-exported from `@tanstack/router-core`. | `@tanstack/router-core` |
 | `defineTheme` | function | Defines the app's theme in `src/theme.ts`, as its default export. | `packages/flyck/src/theme/defineTheme.ts` |
+| `getColorSchemePreference` | function | The app's colour scheme setting, `system` unless &#123;@link setColorScheme&#125; chose light or dark; it is kept across launches. | `packages/flyck/src/theme/useTheme.ts` |
 | `isNotFound` | re-export | Re-exported from `@tanstack/router-core`. | `@tanstack/router-core` |
 | `isRedirect` | re-export | Re-exported from `@tanstack/router-core`. | `@tanstack/router-core` |
 | `Link` | function | A pressable view that navigates on tap. | `packages/flyck/src/router/Link.tsx` |
@@ -68,14 +69,15 @@ import { /* ... */ } from "flyck";
 | --- | --- | --- | --- |
 | `A11yOptions` | interface | What a route's `a11y` option sets for its screen, and for the screens of its children. | `packages/flyck/src/a11y/options.ts` |
 | `AccessibilityState` | interface | What the system's accessibility settings are now. | `packages/flyck/src/specs/RouterAccessibility.nitro.ts` |
-| `AnyMiddleware` | type |  | `packages/flyck/src/middleware/createMiddleware.ts` |
 | `AnyFlyck` | type |  | `packages/flyck/src/router/createRouter.ts` |
+| `AnyMiddleware` | type |  | `packages/flyck/src/middleware/createMiddleware.ts` |
 | `BarItemScreenOptions` | interface | Stack screen options that render native bar buttons. | `packages/flyck/src/native/screenOptions.tsx` |
 | `BlockerArgs` | interface |  | `packages/flyck/src/native/screenEvents.tsx` |
 | `ColorScheme` | type | The colour scheme the app shows. | `packages/flyck/src/theme/defineTheme.ts` |
 | `ColorSchemePreference` | type | The colour scheme choice: one of the schemes, or `system` to follow the device. | `packages/flyck/src/theme/defineTheme.ts` |
 | `ErrorRouteComponent` | type |  | `packages/flyck/src/router/augment.ts` |
 | `FileRoutesByPath` | re-export | Re-exported from `@tanstack/router-core`. | `@tanstack/router-core` |
+| `FlyckOptions` | type |  | `packages/flyck/src/router/createRouter.ts` |
 | `HeaderBarItem` | interface | A native bar button: an icon or title that runs `onPress` or navigates, or opens `menu`. | `packages/flyck/src/native/screenOptions.tsx` |
 | `HeaderSearchOptions` | interface |  | `packages/flyck/src/native/headerSearch.ts` |
 | `HeaderSearchScope` | interface | One scope of a header search bar: a segment of the iOS scope bar, a filter chip on Android. | `packages/flyck/src/native/headerSearch.ts` |
@@ -90,7 +92,6 @@ import { /* ... */ } from "flyck";
 | `NavigatorKind` | type | The native container a layout route renders its children in. | `packages/flyck/src/router/augment.ts` |
 | `NavigatorScreenOptions` | interface | The screen options each navigator accepts for its screens. | `packages/flyck/src/router/augment.ts` |
 | `NitroRedirectOptions` | type |  | `packages/flyck/src/middleware/redirect.ts` |
-| `FlyckOptions` | type |  | `packages/flyck/src/router/createRouter.ts` |
 | `NotFoundRouteComponent` | type |  | `packages/flyck/src/router/augment.ts` |
 | `OpenUrlOptions` | interface |  | `packages/flyck/src/linking/linking.ts` |
 | `PlatformVariants` | interface | Every route with both platform files; the generated tree fills it in. | `packages/flyck/src/router/platform.ts` |
