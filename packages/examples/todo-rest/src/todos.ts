@@ -7,17 +7,17 @@ import { createTodo, fetchTodos, removeTodo, setDone } from "./api";
 import { applyChanges, foldIntoCreate, type Change, type Todo } from "./logic";
 import { changeShown } from "./shown";
 import { createListStore, type ListSnapshot, type ListSource } from "./listStore";
+import { CHANGE, changeQueue } from "./queue";
 
 /**
  * Todos from a plain REST server, for an app with no local database. Query owns the fetching; a
  * TanStack DB collection holds the rows. A change made while offline is a Query mutation:
  * nitro-router pauses it, keeps it in MMKV across an app kill, and sends it in order once the
- * network is back. This file only says where the queue is stored and how one change is sent.
+ * network is back. A change the server fails while online waits in the same queue and is retried.
+ * This file only says where the queue is stored and how one change is sent.
  */
 export const queryClient = new QueryClient();
 setMutationStorage(mmkvMutationStorage("todo-rest.offline"));
-
-const CHANGE = ["todos", "change"] as const;
 
 const collection = createCollection(
   queryCollectionOptions({
@@ -46,6 +46,7 @@ const collection = createCollection(
 );
 
 queryClient.setMutationDefaults(CHANGE, {
+  ...changeQueue,
   // The offline mutation id is stable across retries and restarts; the server treats it as the
   // key of a change it may already have stored.
   mutationFn: async (change: Change, context) => {

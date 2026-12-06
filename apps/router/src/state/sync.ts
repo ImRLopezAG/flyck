@@ -93,7 +93,11 @@ export interface MutationStorage {
 }
 
 const STORAGE_KEY = "nitro-router.offline-mutations";
-/** Mutations made offline share this scope, so Query replays them one at a time, in the order made. */
+/**
+ * Mutations made offline share this scope, so Query replays them one at a time, in the order made.
+ * Give it as a mutation's `scope` (for example in `setMutationDefaults`) to queue that mutation
+ * even while online: a failed send is retried with backoff and kept across an app kill.
+ */
 export const OFFLINE_SCOPE = "nitro-router/offline";
 /** How many times a replayed mutation retries before it counts as failed. */
 const RETRIES = 5;

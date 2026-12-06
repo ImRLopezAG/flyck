@@ -11,7 +11,7 @@ export { useNetwork } from "./network";
 export type { NetworkState } from "./network";
 export { isOfflineError, OfflineError } from "./offline";
 export type { OfflineMode } from "./offline";
-export { setMutationStorage, useSyncStatus } from "./sync";
+export { connectOfflineMutations, OFFLINE_SCOPE, setMutationStorage, useSyncStatus } from "./sync";
 export type { MutationStorage, SyncStatus } from "./sync";
 // offline — end
 
