@@ -1,5 +1,5 @@
 diff --git a/Sources/NitroUIDev/ErrorNotification.swift b/Sources/NitroUIDev/ErrorNotification.swift
-index cc4a767486f3a109a09c86172410f9f6df9f9244..0ec74fc1c7e9da367c4c977af1760c8fe3f0c165 100644
+index cc4a767486f3a109a09c86172410f9f6df9f9244..8497c7fa5b4bc49caa3fb136c81c5e3e7f19c778 100644
 --- a/Sources/NitroUIDev/ErrorNotification.swift
 +++ b/Sources/NitroUIDev/ErrorNotification.swift
 @@ -9,6 +9,8 @@ final class ErrorNotification: NSObject {
@@ -29,7 +29,7 @@ index cc4a767486f3a109a09c86172410f9f6df9f9244..0ec74fc1c7e9da367c4c977af1760c8f
      window?.isHidden = true
      window = nil
      button = nil
-@@ -93,16 +99,48 @@ final class ErrorNotification: NSObject {
+@@ -93,16 +99,66 @@ final class ErrorNotification: NSObject {
      button.addSubview(content)
      NSLayoutConstraint.activate([
        button.centerXAnchor.constraint(equalTo: controller.view.centerXAnchor),
@@ -57,13 +57,31 @@ index cc4a767486f3a109a09c86172410f9f6df9f9244..0ec74fc1c7e9da367c4c977af1760c8f
 +    guard let window, let view = window.rootViewController?.view, let bottomConstraint else { return }
 +    let height = view.bounds.height
 +    var top = height - view.safeAreaInsets.bottom
++    var topBars: CGFloat = 0
 +    for other in window.windowScene?.windows ?? [] where other !== window && !other.isHidden {
 +      top = min(top, Self.topOfBottomBars(in: other, window: other, height: height))
++      topBars = max(topBars, Self.bottomOfTopBars(in: other, window: other, height: height))
 +    }
++    // Never over a navigation bar's title: a bar found too high falls back to the safe area.
++    if top - Self.pillHeight - 12 < topBars { top = height - view.safeAreaInsets.bottom }
 +    let constant = -(height - top + 12)
 +    guard bottomConstraint.constant != constant else { return }
 +    bottomConstraint.constant = constant
 +    UIView.animate(withDuration: 0.25, delay: 0, options: [.curveEaseInOut, .beginFromCurrentState]) { window.layoutIfNeeded() }
++  }
++
++  private static let pillHeight: CGFloat = 36
++
++  /// The lowest bottom edge of a shown navigation bar in the upper half of the window.
++  private static func bottomOfTopBars(in view: UIView, window: UIWindow, height: CGFloat) -> CGFloat {
++    if view.isHidden || view.alpha < 0.01 { return 0 }
++    if view is UINavigationBar {
++      let frame = view.convert(view.bounds, to: window)
++      return frame.minY < height / 2 ? frame.maxY : 0
++    }
++    var bottom: CGFloat = 0
++    for subview in view.subviews { bottom = max(bottom, bottomOfTopBars(in: subview, window: window, height: height)) }
++    return bottom
 +  }
 +
 +  /// The highest top edge of a shown tab bar or toolbar in the lower half of the window.
