@@ -2916,7 +2916,7 @@ index 2a0023b4dd77ffa14bec59ab2cd2d76bc5f9a027..edd25558939092e0e61e9325a256f08e
    }
  }
 diff --git a/android/src/main/java/com/margelo/nitro/navigation/HybridNavigationStack.kt b/android/src/main/java/com/margelo/nitro/navigation/HybridNavigationStack.kt
-index 55b13fcb840b4628175df882ef69dc7fa9d548c5..4c6152a959a3cc5133867ce02fc9762d6f253001 100644
+index 55b13fcb840b4628175df882ef69dc7fa9d548c5..185c95fd5e643d250e1126e317f3a14c958febc5 100644
 --- a/android/src/main/java/com/margelo/nitro/navigation/HybridNavigationStack.kt
 +++ b/android/src/main/java/com/margelo/nitro/navigation/HybridNavigationStack.kt
 @@ -15,6 +15,8 @@ import androidx.transition.ChangeBounds
@@ -3100,7 +3100,7 @@ index 55b13fcb840b4628175df882ef69dc7fa9d548c5..4c6152a959a3cc5133867ce02fc9762d
      for (fragment in manager.fragments) {
        if (fragment.id == content.id && fragment !in expected) transaction.remove(fragment)
      }
-@@ -483,30 +568,147 @@ private constructor(
+@@ -483,30 +568,212 @@ private constructor(
      updateModals(manager, animated)
    }
  
@@ -3137,6 +3137,7 @@ index 55b13fcb840b4628175df882ef69dc7fa9d548c5..4c6152a959a3cc5133867ce02fc9762d
 +    animator.addListener(object : android.animation.AnimatorListenerAdapter() {
 +      override fun onAnimationEnd(animation: android.animation.Animator) {
 +        content.overlay.remove(ghost)
++        releasePicture(ghost)
 +      }
 +    })
 +    // The incoming half starts once the new screen's view is laid out, which can be frames after this
@@ -3166,6 +3167,7 @@ index 55b13fcb840b4628175df882ef69dc7fa9d548c5..4c6152a959a3cc5133867ce02fc9762d
 +        if (heldExit === start) heldExit = null
 +        content.removeCallbacks(start)
 +        content.overlay.remove(ghost)
++        releasePicture(ghost)
 +      }
 +    }
 +    content.addOnAttachStateChangeListener(detach)
@@ -3204,11 +3206,74 @@ index 55b13fcb840b4628175df882ef69dc7fa9d548c5..4c6152a959a3cc5133867ce02fc9762d
 +        }
 +      }
 +    }
-+    val picture = runCatching {
-+      android.graphics.Bitmap.createBitmap(view.width, view.height, android.graphics.Bitmap.Config.ARGB_8888)
-+        .also { view.draw(android.graphics.Canvas(it)) }
-+    }.getOrNull() ?: return null
-+    return android.widget.ImageView(view.context).apply { setImageBitmap(picture) }
++    // A popped screen's views go away with its fragment, and a render node replays them, so it is
++    // drawn once into a hardware bitmap now. A software canvas throws on hardware bitmaps, such as
++    // decoded images, and the outgoing half of the transition was lost on those screens.
++    val started = android.os.SystemClock.uptimeMillis()
++    var path = "hardware"
++    val picture = (if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q) hardwarePicture(view) else null)
++      ?: runCatching {
++        path = "software"
++        android.graphics.Bitmap.createBitmap(view.width, view.height, android.graphics.Bitmap.Config.ARGB_8888)
++          .also { view.draw(android.graphics.Canvas(it)) }
++      }.getOrNull()
++    android.util.Log.d("NitroNavigation", "popped-screen picture: ${if (picture == null) "none" else path} in ${android.os.SystemClock.uptimeMillis() - started} ms")
++    if (picture == null) return null
++    return android.widget.ImageView(view.context).apply {
++      scaleType = android.widget.ImageView.ScaleType.FIT_XY
++      setImageBitmap(picture)
++    }
++  }
++
++  /**
++   * `view` drawn by the GPU into a hardware bitmap, at most [PICTURE_MAX_PIXELS] in size, or null
++   * when the device cannot. Hardware drawing such as shadows and hardware bitmaps comes through.
++   */
++  @androidx.annotation.RequiresApi(android.os.Build.VERSION_CODES.Q)
++  private fun hardwarePicture(view: View): android.graphics.Bitmap? {
++    if (view.width <= 0 || view.height <= 0) return null
++    val scale = minOf(1f, kotlin.math.sqrt(PICTURE_MAX_PIXELS.toFloat() / (view.width.toLong() * view.height)))
++    val width = maxOf(1, (view.width * scale).toInt())
++    val height = maxOf(1, (view.height * scale).toInt())
++    val reader = android.media.ImageReader.newInstance(
++      width, height, android.graphics.PixelFormat.RGBA_8888, 1,
++      android.hardware.HardwareBuffer.USAGE_GPU_SAMPLED_IMAGE or android.hardware.HardwareBuffer.USAGE_GPU_COLOR_OUTPUT,
++    )
++    // Transparent where the screen paints nothing, as the software bitmap was; an opaque renderer
++    // would show black behind a screen without a background of its own.
++    val renderer = android.graphics.HardwareRenderer().apply { isOpaque = false }
++    return try {
++      val node = android.graphics.RenderNode("popped-screen")
++      node.setPosition(0, 0, width, height)
++      val canvas = node.beginRecording(width, height)
++      try {
++        canvas.scale(scale, scale)
++        view.draw(canvas)
++      } finally {
++        node.endRecording()
++      }
++      renderer.setSurface(reader.surface)
++      renderer.setContentRoot(node)
++      renderer.createRenderRequest().setWaitForPresent(true).syncAndDraw()
++      reader.acquireNextImage()?.use { image ->
++        image.hardwareBuffer?.use { buffer ->
++          android.graphics.Bitmap.wrapHardwareBuffer(buffer, android.graphics.ColorSpace.get(android.graphics.ColorSpace.Named.SRGB))
++        }
++      }
++    } catch (error: Throwable) {
++      null
++    } finally {
++      renderer.destroy()
++      reader.close()
++    }
++  }
++
++  /** Lets go of a finished outgoing picture's bitmap now instead of when the view is collected. */
++  private fun releasePicture(ghost: View) {
++    val image = ghost as? android.widget.ImageView ?: return
++    val bitmap = (image.drawable as? android.graphics.drawable.BitmapDrawable)?.bitmap
++    image.setImageDrawable(null)
++    bitmap?.recycle()
 +  }
 +
 +  private fun sharedAxis(forward: Boolean) = MaterialSharedAxis(MaterialSharedAxis.X, forward).apply {
@@ -3258,11 +3323,14 @@ index 55b13fcb840b4628175df882ef69dc7fa9d548c5..4c6152a959a3cc5133867ce02fc9762d
      val index = presentedModals.indexOf(sheet)
      val position = screens.indexOf(sheet.screen)
      while (presentedModals.size > index) presentedModals.removeAt(presentedModals.lastIndex)
-@@ -559,6 +761,7 @@ private constructor(
+@@ -559,6 +826,10 @@ private constructor(
    }
  
    companion object : HybridNavigationStackSpec.Companion {
 +    private const val SHARED_AXIS_MS = 300L
++
++    /** The largest outgoing picture kept for a pop, about a 1440p screen in pixels. */
++    private const val PICTURE_MAX_PIXELS = 1440 * 3200
      override fun constructor(): HybridNavigationStack {
        val content = FragmentContainerView(AndroidHost.context)
        content.id = View.generateViewId()
