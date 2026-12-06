@@ -19,12 +19,6 @@
             "dark": {
               "backgroundColor": "#0b0f1a",
               "image": "assets/logo-dark.png"
-            },
-            "intro": {
-              "maxDurationMs": 5000,
-              "respectReduceMotion": true,
-              "video": "assets/intro.mp4",
-              "until": "ended"
             }
           },
           "shortcuts": [
