@@ -1188,7 +1188,7 @@ index 51580e66246f5ea95e3b413670181c6a99f0ae7e..31190f38b847ad357933df781123837d
  
    private func notifyPop(_ removedCount: Int) {
 diff --git a/Sources/NitroUINavigation/HybridNavigationTabs.swift b/Sources/NitroUINavigation/HybridNavigationTabs.swift
-index 261bc62209f17ba4ab25d13182aa0fde731b2ac1..853a97a5933b7112a2818d839e477be4304a7041 100644
+index 261bc62209f17ba4ab25d13182aa0fde731b2ac1..3892d60c4e8a5a91460692a7b24acb84e4c70aaa 100644
 --- a/Sources/NitroUINavigation/HybridNavigationTabs.swift
 +++ b/Sources/NitroUINavigation/HybridNavigationTabs.swift
 @@ -11,19 +11,122 @@ final class HybridNavigationTabs: HybridNavigationTabsSpec {
@@ -1345,7 +1345,7 @@ index 261bc62209f17ba4ab25d13182aa0fde731b2ac1..853a97a5933b7112a2818d839e477be4
      screens.removeAll { $0 === child }
      child.parentReference = nil
      updateControllers()
-@@ -80,19 +192,476 @@ final class HybridNavigationTabs: HybridNavigationTabsSpec {
+@@ -80,19 +192,481 @@ final class HybridNavigationTabs: HybridNavigationTabsSpec {
      return ListenerSubscription(remove: remove)
    }
  
@@ -1388,6 +1388,11 @@ index 261bc62209f17ba4ab25d13182aa0fde731b2ac1..853a97a5933b7112a2818d839e477be4
 +    // follows from the stack's own pop report. Only a tap at the root reaches JS, to scroll to the top.
 +    if index == Int(selectedIndex), let stack = selectedLeafController()?.navigationController,
 +       stack.viewControllers.count > 1 {
++      // A screen that prevents removal is asked first, as with its back button, and nothing pops.
++      if let screen = (stack as? ScreenNavigationController)?.visibleScreen, screen.preventNativeDismiss {
++        screen.notifyDismissAttempt()
++        return
++      }
 +      stack.popToRootViewController(animated: true)
 +      return
 +    }
@@ -1826,7 +1831,7 @@ index 261bc62209f17ba4ab25d13182aa0fde731b2ac1..853a97a5933b7112a2818d839e477be4
      let currentListeners = Array(listeners.values)
      let indexValue = Double(index)
      for listener in currentListeners {
-@@ -104,3 +673,48 @@ final class HybridNavigationTabs: HybridNavigationTabsSpec {
+@@ -104,3 +678,48 @@ final class HybridNavigationTabs: HybridNavigationTabsSpec {
      }
    }
  }
@@ -2911,7 +2916,7 @@ index 2a0023b4dd77ffa14bec59ab2cd2d76bc5f9a027..edd25558939092e0e61e9325a256f08e
    }
  }
 diff --git a/android/src/main/java/com/margelo/nitro/navigation/HybridNavigationStack.kt b/android/src/main/java/com/margelo/nitro/navigation/HybridNavigationStack.kt
-index 55b13fcb840b4628175df882ef69dc7fa9d548c5..269727ec9cff7b4b4ee4ff7df862e6fe64f0a937 100644
+index 55b13fcb840b4628175df882ef69dc7fa9d548c5..3d44f31274ee48a336258f3b545e171333388806 100644
 --- a/android/src/main/java/com/margelo/nitro/navigation/HybridNavigationStack.kt
 +++ b/android/src/main/java/com/margelo/nitro/navigation/HybridNavigationStack.kt
 @@ -15,6 +15,8 @@ import androidx.transition.ChangeBounds
@@ -3090,7 +3095,7 @@ index 55b13fcb840b4628175df882ef69dc7fa9d548c5..269727ec9cff7b4b4ee4ff7df862e6fe
      for (fragment in manager.fragments) {
        if (fragment.id == content.id && fragment !in expected) transaction.remove(fragment)
      }
-@@ -483,30 +563,78 @@ private constructor(
+@@ -483,30 +563,105 @@ private constructor(
      updateModals(manager, animated)
    }
  
@@ -3101,12 +3106,7 @@ index 55b13fcb840b4628175df882ef69dc7fa9d548c5..269727ec9cff7b4b4ee4ff7df862e6fe
 +  private fun exitOnOverlay(screen: HybridNavigationScreen, forward: Boolean) {
 +    val view = screen.fragment.view ?: return
 +    if (!view.isLaidOut || view.width == 0 || view.height == 0) return
-+    val picture = runCatching {
-+      android.graphics.Bitmap.createBitmap(view.width, view.height, android.graphics.Bitmap.Config.ARGB_8888)
-+        .also { view.draw(android.graphics.Canvas(it)) }
-+    }.getOrNull() ?: return
-+    val ghost = android.widget.ImageView(view.context)
-+    ghost.setImageBitmap(picture)
++    val ghost = outgoingPicture(view) ?: return
 +    ghost.layout(view.left, view.top, view.right, view.bottom)
 +    content.overlay.add(ghost)
 +    val distance = 30 * view.resources.displayMetrics.density
@@ -3126,10 +3126,42 @@ index 55b13fcb840b4628175df882ef69dc7fa9d548c5..269727ec9cff7b4b4ee4ff7df862e6fe
 +    animator.addListener(object : android.animation.AnimatorListenerAdapter() {
 +      override fun onAnimationEnd(animation: android.animation.Animator) {
 +        content.overlay.remove(ghost)
-+        picture.recycle()
 +      }
 +    })
 +    animator.start()
++  }
++
++  /**
++   * A view that draws the outgoing screen as it is now. From Android 10 the screen is recorded into a
++   * render node, which keeps hardware-only drawing such as elevation shadows; a software bitmap
++   * rejects those, and the outgoing half of the transition was lost on screens with shadows.
++   */
++  private fun outgoingPicture(view: View): View? {
++    if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q) {
++      val node = android.graphics.RenderNode("outgoing-screen")
++      node.setPosition(0, 0, view.width, view.height)
++      val recorded = runCatching {
++        val canvas = node.beginRecording(view.width, view.height)
++        try { view.draw(canvas) } finally { node.endRecording() }
++      }.isSuccess
++      if (!recorded) return null
++      return View(view.context).apply {
++        background = object : android.graphics.drawable.Drawable() {
++          override fun draw(canvas: android.graphics.Canvas) {
++            if (canvas.isHardwareAccelerated) canvas.drawRenderNode(node)
++          }
++          override fun setAlpha(alpha: Int) {}
++          override fun setColorFilter(filter: android.graphics.ColorFilter?) {}
++          @Deprecated("Unused by the overlay")
++          override fun getOpacity() = android.graphics.PixelFormat.TRANSLUCENT
++        }
++      }
++    }
++    val picture = runCatching {
++      android.graphics.Bitmap.createBitmap(view.width, view.height, android.graphics.Bitmap.Config.ARGB_8888)
++        .also { view.draw(android.graphics.Canvas(it)) }
++    }.getOrNull() ?: return null
++    return android.widget.ImageView(view.context).apply { setImageBitmap(picture) }
 +  }
 +
 +  private fun sharedAxis(forward: Boolean) = MaterialSharedAxis(MaterialSharedAxis.X, forward).apply {
@@ -3179,7 +3211,7 @@ index 55b13fcb840b4628175df882ef69dc7fa9d548c5..269727ec9cff7b4b4ee4ff7df862e6fe
      val index = presentedModals.indexOf(sheet)
      val position = screens.indexOf(sheet.screen)
      while (presentedModals.size > index) presentedModals.removeAt(presentedModals.lastIndex)
-@@ -559,6 +687,7 @@ private constructor(
+@@ -559,6 +714,7 @@ private constructor(
    }
  
    companion object : HybridNavigationStackSpec.Companion {
