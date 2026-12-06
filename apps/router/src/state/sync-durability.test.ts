@@ -212,7 +212,8 @@ it("keeps only the replacement when a queued write is replaced before delivery",
   const data = memoryStorage();
   const sent: unknown[] = [];
   const { client, stop, b } = await blockedQueue(sent);
-  replaceOfflineMutation(client, b, "B2");
+  // The write is the last unfinished one in its queue, so it is replaced.
+  expect(replaceOfflineMutation(client, b, "B2")).toBeDefined();
   await tick();
   const saved = JSON.parse(data.get(key)!) as { state: { variables: unknown } }[];
   expect(saved.map((entry) => entry.state.variables)).toEqual(["A", "B2"]);
@@ -324,4 +325,52 @@ it("fails a write the server refuses for good at once, so later writes are not h
   await vi.advanceTimersByTimeAsync(50);
   expect(calls).toEqual(["bad", "next"]);
   stop();
+});
+
+it("does not replace a write with a later write queued behind it, so order and delivery stay intact", async () => {
+  const data = memoryStorage();
+  network(false);
+  const client = new QueryClient();
+  const sent: unknown[] = [];
+  client.setMutationDefaults(["write"], {
+    scope: { id: "nitro-router/offline" },
+    mutationFn: async (value: string) => void sent.push(value),
+  });
+  const stop = connectOfflineMutations(client);
+  const write = (value: string) =>
+    void new MutationObserver<void, Error, string>(client, { mutationKey: ["write"] }).mutate(value).catch(() => {});
+  write("create");
+  await tick();
+  write("update");
+  await tick();
+  const create = client
+    .getMutationCache()
+    .getAll()
+    .find((mutation) => mutation.state.variables === "create")!;
+  expect(replaceOfflineMutation(client, create, "create2")).toBeUndefined();
+  await tick();
+  const saved = JSON.parse(data.get(key)!) as { state: { variables: unknown } }[];
+  expect(saved.map((entry) => entry.state.variables)).toEqual(["create", "update"]);
+  network(true);
+  await tick();
+  await tick();
+  await tick();
+  expect(sent).toEqual(["create", "update"]);
+  expect(data.has(key)).toBe(false);
+  stop();
+});
+
+it("warns once in development when the queue is changed on a client that was never connected", () => {
+  const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+  try {
+    const client = new QueryClient();
+    const mutation = client.getMutationCache().build(client, { mutationKey: ["write"] });
+    expect(replaceOfflineMutation(client, mutation, "x")).toBeUndefined();
+    cancelOfflineMutation(client, mutation);
+    replaceOfflineMutation(client, mutation, "y");
+    expect(warn).toHaveBeenCalledTimes(1);
+    expect(String(warn.mock.calls[0]![0])).toContain("connectOfflineMutations");
+  } finally {
+    warn.mockRestore();
+  }
 });

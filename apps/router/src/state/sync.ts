@@ -356,7 +356,15 @@ function connect(client: OfflineQueryClient, store: MutationStorage): () => void
 
   // While a replacement swaps the old write for the new one, events do not save a half-done queue.
   let holding = false;
-  const replace = (old: MutationLike, variables: unknown): MutationLike => {
+  const replace = (old: MutationLike, variables: unknown): MutationLike | undefined => {
+    // Query runs a scope's writes in the order they joined it and cannot move one. A replacement
+    // joins the back, so only the last unfinished write can be replaced without overtaking.
+    const all = cache.getAll();
+    const scope = old.options.scope?.id;
+    const later = all.slice(all.indexOf(old) + 1);
+    if (later.some((mutation) => mutation.options.scope?.id === scope && mutation.state.status === "pending")) {
+      return undefined;
+    }
     let next: MutationLike;
     let sent: Promise<unknown> | undefined;
     holding = true;
@@ -419,13 +427,25 @@ function connect(client: OfflineQueryClient, store: MutationStorage): () => void
  * `replaceOfflineMutation`.
  */
 export function cancelOfflineMutation(client: unknown, mutation: unknown): void {
+  warnUnconnected(client);
   const target = client as Partial<OfflineQueryClient> | undefined;
   if (typeof target?.getMutationCache !== "function") return;
   cancelled.add(mutation as object);
   (target.getMutationCache() as MutationCacheLike & { remove(mutation: unknown): void }).remove(mutation);
 }
 
-const replacements = new WeakMap<object, (old: MutationLike, variables: unknown) => MutationLike>();
+const replacements = new WeakMap<object, (old: MutationLike, variables: unknown) => MutationLike | undefined>();
+
+const warned = new WeakSet<object>();
+function warnUnconnected(client: unknown) {
+  if (process.env.NODE_ENV === "production" || typeof client !== "object" || client === null) return;
+  if (replacements.has(client) || warned.has(client)) return;
+  warned.add(client);
+  console.warn(
+    "nitro-router: the offline queue was changed on a client that connectOfflineMutations has not connected; " +
+      "storage is not updated for it.",
+  );
+}
 
 /**
  * Swaps a queued write that has not reached the server, waiting or failed, for the same write with
@@ -433,13 +453,18 @@ const replacements = new WeakMap<object, (old: MutationLike, variables: unknown)
  * every moment, never neither, so an app kill midway loses nothing; no attempt of the old write
  * starts afterwards, as with `cancelOfflineMutation`. The new write gets a new `offlineMutationId`
  * and joins the back of the queue. Use it to fold an edit into a create the server never stored.
- * Needs `connectOfflineMutations` on the client; does nothing and returns undefined otherwise.
+ *
+ * Only the last unfinished write of its queue is replaced. When another write waits or runs after
+ * it, nothing changes and this returns undefined: send the edit as an ordinary write instead, which
+ * the queue delivers after the one it edits. Also does nothing and returns undefined on a client
+ * that `connectOfflineMutations` has not connected.
  */
 export function replaceOfflineMutation<TMutation>(
   client: unknown,
   mutation: TMutation,
   variables: unknown,
 ): TMutation | undefined {
+  warnUnconnected(client);
   const replace = replacements.get(client as object);
   return replace === undefined ? undefined : (replace(mutation as MutationLike, variables) as TMutation);
 }

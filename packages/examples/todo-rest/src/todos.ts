@@ -1,13 +1,13 @@
 import { createCollection } from "@tanstack/db";
-import { MutationObserver, QueryClient, type Mutation } from "@tanstack/query-core";
+import { QueryClient } from "@tanstack/query-core";
 import { queryCollectionOptions } from "@tanstack/query-db-collection";
 import { mmkvMutationStorage } from "nitro-router/db";
-import { cancelOfflineMutation, replaceOfflineMutation, setMutationStorage } from "nitro-router/state";
+import { setMutationStorage } from "nitro-router/state";
 import { createTodo, fetchTodos, removeTodo, setDone } from "./api";
-import { applyChanges, foldIntoCreate, type Change, type Todo } from "./logic";
+import { applyChanges, type Change, type Todo } from "./logic";
 import { changeShown } from "./shown";
 import { createListStore, type ListSnapshot, type ListSource } from "./listStore";
-import { CHANGE, changeQueue } from "./queue";
+import { CHANGE, changeQueue, isChange, sendChange } from "./queue";
 
 /**
  * Todos from a plain REST server, for an app with no local database. Query owns the fetching; a
@@ -60,41 +60,8 @@ queryClient.setMutationDefaults(CHANGE, {
 });
 
 function send(change: Change) {
-  if (change.op !== "create") {
-    const unsent = unsentCreate(queryClient, (mutation) => {
-      const queued = isChange(mutation) ? (mutation.state.variables as Change | undefined) : undefined;
-      return queued?.op === "create" && queued.todo.id === change.id ? queued.todo : undefined;
-    });
-    const folded = foldIntoCreate(unsent?.todo, change);
-    if (unsent !== undefined && folded !== undefined) {
-      // The folded create takes the unsent one's place in one storage write; a delete drops it.
-      if (folded.todo === null) cancelOfflineMutation(queryClient, unsent.mutation);
-      else replaceOfflineMutation(queryClient, unsent.mutation, { op: "create", todo: folded.todo } satisfies Change);
-      return;
-    }
-  }
-  const observer = new MutationObserver<void, Error, Change>(queryClient, { mutationKey: CHANGE });
-  // A paused (offline) change settles much later; a failure stays in the queue and is reported there.
-  observer.mutate(change).catch(() => {});
+  sendChange(queryClient, change);
 }
-
-// oxlint-disable-next-line no-explicit-any -- every mutation in the cache, whatever its types
-type AnyMutation = Mutation<any, any, any, any>;
-
-/**
- * The queued create of a todo that the server has not stored: waiting offline, or given up on.
- * A create on its way right now is left alone; the queue sends the next change after it.
- */
-export function unsentCreate(client: QueryClient, createOf: (mutation: AnyMutation) => Todo | undefined) {
-  for (const mutation of client.getMutationCache().getAll()) {
-    if (!mutation.state.isPaused && mutation.state.status !== "error") continue;
-    const todo = createOf(mutation);
-    if (todo !== undefined) return { mutation, todo };
-  }
-  return undefined;
-}
-
-const isChange = (mutation: AnyMutation) => mutation.options.mutationKey?.[0] === CHANGE[0];
 
 /** The changes still queued, oldest first: sent, waiting, or failed, but not yet confirmed. */
 function queued(): Change[] {

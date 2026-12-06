@@ -1,5 +1,5 @@
 import { afterEach, expect, it, mock } from "bun:test";
-import { MutationObserver, QueryClient } from "@tanstack/query-core";
+import { MutationObserver, onlineManager, QueryClient } from "@tanstack/query-core";
 
 // There is no native runtime under Bun; the queue keeps its state in the storage given below.
 mock.module("nitro-core", () => ({
@@ -10,7 +10,7 @@ mock.module("nitro-core", () => ({
   },
 }));
 const { connectOfflineMutations, setMutationStorage } = await import("nitro-router/state");
-const { CHANGE, changeQueue } = await import("../src/queue");
+const { CHANGE, changeQueue, sendChange } = await import("../src/queue");
 import type { Change } from "../src/logic";
 
 const create: Change = {
@@ -19,7 +19,10 @@ const create: Change = {
 };
 const wait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
-afterEach(() => setMutationStorage(undefined));
+afterEach(() => {
+  setMutationStorage(undefined);
+  onlineManager.setOnline(true);
+});
 
 it("a create that fails while online stays queued, is retried, and is still there after a relaunch", async () => {
   const disk = new Map<string, string>();
@@ -60,4 +63,48 @@ it("a create that fails while online stays queued, is retried, and is still ther
   expect(sent).toEqual([create]);
   expect(disk.size).toBe(0);
   stopSecond();
+}, 10_000);
+
+it("an edit queued while the create was in flight keeps the create first when a later edit arrives", async () => {
+  const disk = new Map<string, string>();
+  setMutationStorage({
+    getItem: (k) => disk.get(k),
+    setItem: (k, v) => void disk.set(k, v),
+    removeItem: (k) => void disk.delete(k),
+  });
+  const sent: Change[] = [];
+  let dropCreate!: () => void;
+  const client = new QueryClient();
+  client.setMutationDefaults(CHANGE, {
+    ...changeQueue,
+    mutationFn: async (change: Change) => {
+      if (change.op === "create" && dropCreate === undefined) {
+        // The first attempt is cut off before the server stores the todo.
+        await new Promise<void>((_, reject) => {
+          dropCreate = () => reject(new Error("connection lost"));
+        });
+      }
+      sent.push(change);
+    },
+  });
+  const stop = connectOfflineMutations(client);
+  sendChange(client, create);
+  await wait(10);
+  // The create is on its way, so this edit queues behind it instead of folding in.
+  sendChange(client, { op: "toggle", id: "t1", done: true });
+  await wait(10);
+  onlineManager.setOnline(false);
+  dropCreate();
+  // After its retry delay the create finds no network and pauses.
+  await wait(2200);
+  // The create now waits, unsent, with the first edit behind it; this edit must not jump ahead.
+  sendChange(client, { op: "toggle", id: "t1", done: false });
+  await wait(10);
+  const stored = JSON.parse(disk.get("nitro-router.offline-mutations")!) as { state: { variables: Change } }[];
+  expect(stored.map((entry) => entry.state.variables.op)).toEqual(["create", "toggle", "toggle"]);
+  onlineManager.setOnline(true);
+  await client.resumePausedMutations();
+  await wait(50);
+  expect(sent).toEqual([create, { op: "toggle", id: "t1", done: true }, { op: "toggle", id: "t1", done: false }]);
+  stop();
 }, 10_000);
