@@ -2,7 +2,6 @@ package com.margelo.nitro.flyck
 
 import android.content.Intent
 import android.os.Bundle
-import android.util.Log
 
 /**
  * Hooks a package into `FlyckActivity`'s events without the app changing it. A package declares
@@ -40,7 +39,9 @@ interface FlyckSubscriberList {
 
 /**
  * Finds the app's generated subscriber list by name, so the core needs no reference to the app
- * module. An app that has not run `flyck setup` has no listeners.
+ * module. `flyck setup` always writes the object, even with no listeners, so a missing one means
+ * setup never ran: start-up fails in every build type rather than run without the installed
+ * packages' hooks, such as the biometric cover over recent-apps snapshots.
  */
 object FlyckSubscriberRegistry {
   /** The class `flyck setup` generates; consumer-rules.pro keeps it in release builds. */
@@ -51,8 +52,7 @@ object FlyckSubscriberRegistry {
       val list = Class.forName(GENERATED_CLASS).getField("INSTANCE").get(null) as FlyckSubscriberList
       list.activityListeners
     } catch (error: ReflectiveOperationException) {
-      Log.w("flyck", "No $GENERATED_CLASS in the app; run `flyck setup`.")
-      emptyList()
+      throw IllegalStateException("No $GENERATED_CLASS in the app; run `flyck setup`.", error)
     }
   }
 }
