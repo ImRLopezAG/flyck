@@ -1,5 +1,5 @@
 import type { AnyRoute, AnyRouteMatch } from "@tanstack/router-core";
-import { createBottomTabNavigator } from "nitro-ui-navigation";
+import { createBottomTabNavigator, useTabAccessoryPlacement } from "nitro-ui-navigation";
 import { useContext, useMemo, useState, type ReactNode } from "react";
 import type { ScreenOptions } from "../router/augment";
 import { SlotOutletContext, type RenderNavigator } from "../router/context";
@@ -11,6 +11,17 @@ import { useOptionalTheme } from "../theme/useTheme";
 import { useT } from "../i18n/react";
 // i18n — end
 import { inMatchScope, layoutScreenOptions, routeScreen, themeScreenOptions } from "./screenOptions";
+// tab-variants — begin
+import { Platform } from "nitro-ui-core";
+import { checkTabCount, tabRootHref } from "./tabVariants";
+import { TabAccessoryPlacementContext } from "./tabAccessory";
+
+/** Hands the navigator's accessory placement to the router's own hook. */
+function AccessoryPlacement({ children }: { children: ReactNode }) {
+  const placement = useTabAccessoryPlacement();
+  return <TabAccessoryPlacementContext.Provider value={placement}>{children}</TabAccessoryPlacementContext.Provider>;
+}
+// tab-variants — end
 
 const Tabs = createBottomTabNavigator();
 
@@ -29,7 +40,10 @@ function TabsNavigator({ layoutId, tabs, depth }: { layoutId: string; tabs: read
   const accessoryName = (routes[layoutId]?.options as { accessory?: string } | undefined)?.accessory;
   // The accessory slot renders once and stays mounted while the tabs switch.
   const accessory = useMemo(
-    () => (accessoryName === undefined || renderSlot === null ? undefined : renderSlot(accessoryName)),
+    () =>
+      accessoryName === undefined || renderSlot === null ? undefined : (
+        <AccessoryPlacement>{renderSlot(accessoryName)}</AccessoryPlacement>
+      ),
     [accessoryName, renderSlot],
   );
   // i18n — begin
@@ -54,10 +68,30 @@ function TabsNavigator({ layoutId, tabs, depth }: { layoutId: string; tabs: read
       }),
     [router, tabs, depth],
   );
+  // tab-variants — begin
+  const options = Object.fromEntries(tabs.map((tab) => [tab, tabOptions(tab)]));
+  checkTabCount(
+    layoutId,
+    tabs.map((tab) => ({ id: tab, hidden: (options[tab] as { tabHidden?: boolean }).tabHidden === true })),
+    Platform.OS,
+  );
+  // Tapping the selected tab pops its stack to the root; at the root the tab scrolls to its top.
+  const onTabReselect = (tab: string) => {
+    const href = tabRootHref(router.outlets.snapshot(), tab);
+    if (href === undefined) return false;
+    void router.navigate({ href } as never);
+    return true;
+  };
+  // tab-variants — end
   return (
-    <Tabs.Navigator initialRouteName={initial} screenOptions={layoutOptions as never} accessory={accessory}>
+    <Tabs.Navigator
+      initialRouteName={initial}
+      screenOptions={layoutOptions as never}
+      accessory={accessory}
+      onTabReselect={onTabReselect}
+    >
       {screens.map(({ tab, component }) => (
-        <Tabs.Screen key={tab} name={tab} component={component} options={tabOptions(tab) as never} />
+        <Tabs.Screen key={tab} name={tab} component={component} options={options[tab] as never} />
       ))}
     </Tabs.Navigator>
   );
