@@ -1,31 +1,32 @@
-// telemetry — begin
-import { telemetryPlugin } from "./telemetry";
-// telemetry — end
-// flags — begin
-import { flagsPlugin } from "./flags";
-// flags — end
 import { dirname, join } from "node:path";
 import type { Plugin } from "rolldown";
 import { devtoolsPlugin, type DevtoolsPluginContext } from "./devtools";
+import { builtInFeaturePlugins } from "./features";
 import { createRouteGenerator } from "./generate";
 import { parseOptions } from "./options";
-import { resolveConventions } from "./conventions";
 import { platformPlugin } from "./platform";
 import type { Platform } from "./scan";
 import { linkingPlugin } from "./linking";
 import { splashPlugin } from "./splash";
-// tasks — begin
-import { tasksPlugin } from "./tasks";
-// tasks — end
 import { themePlugin } from "./theme";
-// i18n — begin
-import { i18nEntryPlugin } from "./i18n/entry";
-// i18n — end
 import { platformImportGuard } from "./ui/platformImportGuard";
 import { stripPlatformProps } from "./ui/stripPlatformProps";
 import { queryPlugin, routerEntryPlugin } from "./virtualEntry";
+import type { BuildContext } from "./registry";
 
 export type { RouterPluginOptions } from "./options";
+export {
+  contributeFooter,
+  contributeLinking,
+  declareOptionKeys,
+  injectRegistration,
+  type BuildContext,
+  type FooterContribution,
+  type FooterLines,
+  type FooterTree,
+  type InjectRegistrationOptions,
+  type LinkingContribution,
+} from "./registry";
 
 const IS_SERVER = "@tanstack/router-core/isServer";
 
@@ -47,8 +48,8 @@ function clientModePlugin(): Plugin {
 }
 
 /** Generates the route tree on build start and again whenever a route file changes. */
-function routeTreePlugin(root: string, options: ReturnType<typeof parseOptions>): Plugin {
-  const generator = createRouteGenerator(root, options);
+function routeTreePlugin(context: BuildContext, options: ReturnType<typeof parseOptions>): Plugin {
+  const generator = createRouteGenerator(context.root, options, context);
   return {
     name: "flyck:route-tree",
     async buildStart() {
@@ -66,25 +67,15 @@ function routeTreePlugin(root: string, options: ReturnType<typeof parseOptions>)
 export default function flyck(context: DevtoolsPluginContext, input?: unknown): Plugin[] {
   const options = parseOptions(input);
   const plugins = [
-    // telemetry — begin
-    telemetryPlugin(context.root, resolveConventions(context.root, options).routesDirectory),
-    // telemetry — end
     clientModePlugin(),
     routerEntryPlugin(context.root, options),
-    routeTreePlugin(context.root, options),
+    routeTreePlugin(context, options),
     splashPlugin(context.root, options.splash),
     themePlugin(context.root, context.platform, options),
-    linkingPlugin(options.linking, options.auth),
+    linkingPlugin(context, options.linking),
     queryPlugin(context.root),
-    // tasks — begin
-    tasksPlugin(context.root, options),
-    // tasks — end
-    // flags — begin
-    flagsPlugin(context.root, options),
-    // flags — end
-    // i18n — begin
-    i18nEntryPlugin(context.root),
-    // i18n — end
+    // Features not yet in their own packages, registered the way a package's plugin registers.
+    ...builtInFeaturePlugins(context, options),
   ];
   // Tooling runs without a platform; it reads the on-disk tree, typed from the shared or iOS files.
   if (context.platform === "ios" || context.platform === "android") {

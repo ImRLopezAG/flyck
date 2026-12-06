@@ -7,9 +7,6 @@
         "flyck/plugin",
         {
           "devtools": true,
-          "auth": {
-            "faceIdUsageDescription": "Sync Lab unlocks its session with Face ID."
-          },
           "linking": {
             "schemes": ["myapp"]
           },
@@ -21,6 +18,18 @@
               "image": "assets/logo-dark.png"
             }
           },
+          "multiWindow": true
+        }
+      ],
+      [
+        "flyck/plugin/auth",
+        {
+          "faceIdUsageDescription": "Sync Lab unlocks its session with Face ID."
+        }
+      ],
+      [
+        "flyck/plugin/activity",
+        {
           "shortcuts": [
             {
               "id": "note-7",
@@ -34,8 +43,7 @@
           "widgets": {
             "appGroup": "group.com.example.synclab"
           },
-          "liveActivities": true,
-          "multiWindow": true
+          "liveActivities": true
         }
       ],
       "flyck/plugin/env",
@@ -70,7 +78,12 @@
       [
         "flyck/plugin/telemetry",
         {
-          "native": { "sentry": { "dsn": "http://sync-lab@localhost:8899/1", "release": "sync-lab@1" } },
+          "native": {
+            "sentry": {
+              "dsn": "http://sync-lab@localhost:8899/1",
+              "release": "sync-lab@1"
+            }
+          },
           "posthog": true
         }
       ],

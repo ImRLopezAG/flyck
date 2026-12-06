@@ -6,6 +6,7 @@ import { messageId } from "../i18n/core/identity";
 import { encodeCatalog } from "../i18n/core/storage";
 import { parseAuth } from "../plugin/auth";
 import { parseOptions } from "../plugin/options";
+import { readSetupOptions } from "./entries";
 import { runSetup } from "./setup";
 import { readPluginEntry } from "./splash";
 
@@ -14,12 +15,11 @@ const PLIST = "ios/App/Info.plist";
 const USAGE = "Unlock your notes with Face ID.";
 let root: string;
 const read = (path: string) => readFileSync(join(root, path), "utf8");
-const setup = () => runSetup(root, parseOptions(readPluginEntry(root)));
+const setup = () => runSetup(root, readSetupOptions(root, parseOptions(readPluginEntry(root))));
 
 function configure(options: { i18n?: string[] } = {}) {
   const app = JSON.parse(read("app.json"));
-  const entry = app.bundler.plugins.find((plugin: unknown) => Array.isArray(plugin) && plugin[0] === "flyck/plugin");
-  entry[1] = { ...entry[1], auth: { faceIdUsageDescription: USAGE } };
+  app.bundler.plugins.push(["flyck/plugin/auth", { faceIdUsageDescription: USAGE }]);
   if (options.i18n !== undefined) app.bundler.plugins.push(["flyck/plugin/i18n", { locales: options.i18n }]);
   writeFileSync(join(root, "app.json"), JSON.stringify(app));
 }

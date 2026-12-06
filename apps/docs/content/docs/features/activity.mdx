@@ -9,13 +9,12 @@ Everything on this page comes from `flyck/activity`. Each entry point ends in `r
 
 ## Static shortcuts
 
-Declare static home-screen shortcuts in the plugin options. `flyck setup` writes them to Info.plist (`UIApplicationShortcutItems`) and to Android `shortcuts.xml`. Running it again changes nothing.
+Declare static home-screen shortcuts in the `flyck/plugin/activity` entry, listed after `flyck/plugin`. `flyck setup` writes them to Info.plist (`UIApplicationShortcutItems`) and to Android `shortcuts.xml`. Running it again changes nothing.
 
 ```json title="app.json"
 [
-  "flyck/plugin",
+  "flyck/plugin/activity",
   {
-    "linking": { "schemes": ["myapp"] },
     "shortcuts": [
       { "id": "note-7", "title": "Note 7", "icon": { "ios": "note.text" }, "to": "/notes/7" }
     ]
@@ -55,7 +54,7 @@ function NoteScreen({ id, title }: { id: string; title: string }) {
 
 ## Widgets
 
-Set the App Group in the plugin options. `setup` writes the entitlement.
+Set the App Group in the `flyck/plugin/activity` entry. `setup` writes the entitlement.
 
 ```json title="app.json"
 { "widgets": { "appGroup": "group.com.example.synclab" } }
@@ -74,7 +73,7 @@ const url = widgetUrl({ to: "/notes/$id", params: { id: "42" } });
 
 ## Live Activities
 
-Turn them on with `"liveActivities": true`. `setup` writes `NSSupportsLiveActivities`.
+Turn them on with `"liveActivities": true` in the `flyck/plugin/activity` entry. `setup` writes `NSSupportsLiveActivities`.
 
 ```ts
 import { LiveActivity } from "flyck/activity";

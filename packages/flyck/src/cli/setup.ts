@@ -1,7 +1,7 @@
 // telemetry-adapters — begin
 import { planTelemetry } from "./telemetry";
 // telemetry-adapters — end
-import type { RouterPluginOptions } from "../plugin/options";
+import type { SetupOptions } from "./entries";
 import { planActivity } from "./activity";
 import { planLinking } from "./linking";
 import { linkingWithAuth } from "../plugin/auth"; // followups
@@ -40,7 +40,7 @@ import { planSimulatorArchs } from "./simulator-archs";
  * Writes flyck's native settings from the plugin options, one part after another so each
  * part reads what the one before wrote. Returns the files written and what is left to do by hand.
  */
-export function runSetup(root: string, options: RouterPluginOptions) {
+export function runSetup(root: string, options: SetupOptions) {
   const linking = planLinking(root, linkingWithAuth(options.linking, options.auth)); // followups
   const written = applySplash(linking.outputs);
   const shortcuts = planShortcuts(root, options.shortcuts ?? []);

@@ -9,10 +9,10 @@ description: Auth for flyck with WorkOS, Better Auth and OIDC adapters, secure s
 
 ## Enable it
 
-List the callback URL the provider returns to in the plugin's `auth` option:
+List the callback URL the provider returns to in the `flyck/plugin/auth` entry, after `flyck/plugin`:
 
 ```json title="app.json"
-["flyck/plugin", { "auth": { "callback": "myapp://auth/callback", "faceIdUsageDescription": "Unlock your account." } }]
+["flyck/plugin/auth", { "callback": "myapp://auth/callback", "faceIdUsageDescription": "Unlock your account." }]
 ```
 
 `callback` is a custom-scheme or `https` URL with no query or fragment. `faceIdUsageDescription` is the iOS `NSFaceIDUsageDescription` string, written by `flyck setup`, and an app may set it with no `callback` for biometrics alone. The callback URL is consumed by `openAuthSession` and never becomes a screen.

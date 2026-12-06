@@ -5,9 +5,11 @@ import { Generator, getConfig } from "@tanstack/router-generator";
 import { rolldown } from "rolldown";
 import { afterEach, beforeEach, describe, expect, test } from "vite-plus/test";
 import { currentCatalog } from "./devtools/catalog";
+import { builtInFeaturePlugins } from "./features";
 import { createRouteGenerator, fileRouteId } from "./generate";
 import flyck from "./index";
-import { defaultOptions, parseOptions } from "./options";
+import { contributeFooter } from "./registry";
+import { defaultOptions, parseOptions, type RouterPluginOptions } from "./options";
 
 const fixture = join(import.meta.dirname, "__fixtures__/basic");
 let root: string;
@@ -20,6 +22,13 @@ beforeEach(() => {
 });
 afterEach(() => rmSync(root, { recursive: true, force: true }));
 
+/** A generator for a build in which flyck's built-in features registered, as `flyck/plugin` does. */
+function withFeatures(options: RouterPluginOptions) {
+  const context = { root, platform: "ios" };
+  builtInFeaturePlugins(context, options);
+  return createRouteGenerator(root, options, context);
+}
+
 test("the pinned generator's own output stays as recorded", async () => {
   const config = getConfig({ routesDirectory: "src/routes", generatedRouteTree: "src/routeTree.gen.ts" }, root);
   await new Generator({ config, root, writeRouteFiles: false }).run();
@@ -27,15 +36,45 @@ test("the pinned generator's own output stays as recorded", async () => {
 });
 
 describe("route tree generation", () => {
-  test("generates a tree with no @tanstack/react-router import anywhere", async () => {
+  test("with no feature registered, the footer has only the core Register keys and no feature import", async () => {
     await createRouteGenerator(root, defaultOptions).run();
+    const footer = tree().slice(tree().indexOf("declare module 'flyck'"));
+    expect(footer).toContain("router: Awaited<ReturnType<typeof getRouter>>");
+    for (const key of ["auth:", "flags:", "locales:", "toastRoot:"]) expect(footer).not.toContain(key);
+    expect(tree()).not.toContain("RootAuth");
+    expect(tree()).not.toMatch(/from '@flyck\//);
+  });
+
+  test("two packages contributing the same Register key fail generation, naming both", async () => {
+    const context = { root, platform: "ios" };
+    builtInFeaturePlugins(context, defaultOptions);
+    contributeFooter(context, "@acme/auth", () => ({ register: { auth: "unknown" } }));
+    await expect(createRouteGenerator(root, defaultOptions, context).run()).rejects.toThrow(
+      'Register key "auth" is contributed by both @acme/auth and @flyck/auth.',
+    );
+  });
+
+  test("building iOS and then Android in one process writes the same footer and raises no duplicate", async () => {
+    const footers: string[] = [];
+    for (const platform of ["ios", "android"]) {
+      const context = { root, platform };
+      flyck({ ...context, mode: "development" }, {});
+      await createRouteGenerator(root, defaultOptions, context).run();
+      footers.push(tree().slice(tree().indexOf("declare module 'flyck'")));
+    }
+    expect(footers[1]).toBe(footers[0]);
+    expect(footers[0]).toContain("toastRoot: typeof rootRouteImport");
+  });
+
+  test("generates a tree with no @tanstack/react-router import anywhere", async () => {
+    await withFeatures(defaultOptions).run();
     expect(tree()).not.toContain("@tanstack/react-router");
     expect(tree()).toContain("declare module 'flyck'");
     await expect(tree()).toMatchFileSnapshot("__snapshots__/route-tree.ts.snap");
   });
 
   test("the footer registers the router, typed from the configured routerEntry, __root's auth, and __root for toasts", async () => {
-    await createRouteGenerator(root, { ...defaultOptions, routerEntry: "./app/router.tsx" }).run();
+    await withFeatures({ ...defaultOptions, routerEntry: "./app/router.tsx" }).run();
     expect(tree()).toContain("import type { getRouter } from './app/router'");
     expect(tree()).toContain("import type { RootAuth } from 'flyck'");
     const register = tree().match(/interface Register \{([^}]*)\}/)![1]!;
@@ -54,17 +93,17 @@ describe("route tree generation", () => {
 
   test("the footer registers src/theme.ts when the app has one", async () => {
     writeFileSync(join(root, "src/theme.ts"), "export default {};\n");
-    await createRouteGenerator(root, defaultOptions).run();
+    await withFeatures(defaultOptions).run();
     expect(tree()).toContain("import type theme from './theme'");
     const register = tree().match(/interface Register \{([^}]*)\}/)![1]!;
     expect(register).toContain("theme: typeof theme");
   });
 
   test("the footer registers src/flags.ts when the app has one, and not otherwise", async () => {
-    await createRouteGenerator(root, defaultOptions).run();
+    await withFeatures(defaultOptions).run();
     expect(tree()).not.toContain("flags");
     writeFileSync(join(root, "src/flags.ts"), "export default {};\n");
-    await createRouteGenerator(root, defaultOptions).run();
+    await withFeatures(defaultOptions).run();
     expect(tree()).toContain("import type flags from './flags'");
     const register = tree().match(/interface Register \{([^}]*)\}/)![1]!;
     expect(register).toContain("flags: typeof flags");
@@ -75,14 +114,14 @@ describe("route tree generation", () => {
       join(root, "app.json"),
       JSON.stringify({ bundler: { plugins: [["flyck/plugin/i18n", { locales: ["en", "es"] }]] } }),
     );
-    await createRouteGenerator(root, defaultOptions).run();
+    await withFeatures(defaultOptions).run();
     const register = tree().match(/interface Register \{([^}]*)\}/)![1]!;
     expect(register).toContain("locales: readonly ['en', 'es']");
   });
   // i18n — end
 
   test("the footer maps each layout route to its navigator", async () => {
-    await createRouteGenerator(root, defaultOptions).run();
+    await withFeatures(defaultOptions).run();
     expect(tree()).toMatch(/interface RouteNavigators \{\s*'\/_tabs': 'tabs'\s*'\/_tabs\/': 'stack'\s*\}/);
   });
 
@@ -92,12 +131,12 @@ describe("route tree generation", () => {
       routes("_tabs/inbox/route.tsx"),
       'import { createFileRoute } from "flyck";\nexport const Route = createFileRoute("/_tabs/inbox")({});\n',
     );
-    await createRouteGenerator(root, defaultOptions).run();
+    await withFeatures(defaultOptions).run();
     expect(tree()).toContain("'/_tabs/inbox': 'stack'");
   });
 
   test("adding and deleting route files regenerates the tree", async () => {
-    const generator = createRouteGenerator(root, defaultOptions);
+    const generator = withFeatures(defaultOptions);
     await generator.run();
     writeFileSync(
       routes("about.tsx"),
@@ -111,7 +150,7 @@ describe("route tree generation", () => {
   });
 
   test("route files stay byte-identical and the tree is not rewritten on a second run", async () => {
-    const generator = createRouteGenerator(root, defaultOptions);
+    const generator = withFeatures(defaultOptions);
     const before = readFileSync(routes("notes/$id.tsx"), "utf8");
     await generator.run();
     const written = statSync(join(root, "src/routeTree.gen.ts")).mtimeMs;
@@ -121,7 +160,7 @@ describe("route tree generation", () => {
   });
 
   test("a new empty route file is scaffolded importing from flyck", async () => {
-    const generator = createRouteGenerator(root, defaultOptions);
+    const generator = withFeatures(defaultOptions);
     await generator.run();
     mkdirSync(routes("settings"));
     writeFileSync(routes("settings/index.tsx"), "");
@@ -137,7 +176,7 @@ describe("route tree generation", () => {
       routes("_tabs.tsx"),
       'import { createFileRoute } from "flyck";\nconst kind = "tabs";\nexport const Route = createFileRoute("/_tabs")({ navigator: kind });\n',
     );
-    await expect(createRouteGenerator(root, defaultOptions).run()).rejects.toThrow(
+    await expect(withFeatures(defaultOptions).run()).rejects.toThrow(
       /_tabs\.tsx: "navigator" must be the string literal/,
     );
   });
@@ -165,6 +204,15 @@ describe("plugin options", () => {
   test("an unknown option key fails naming the key", () => {
     expect(() => parseOptions({ routeDir: "x" })).toThrow('Unknown flyck/plugin option "routeDir"');
   });
+
+  test("a feature option under flyck/plugin fails, pointing at the feature's own entry", () => {
+    expect(() => parseOptions({ shortcuts: [] })).toThrow(
+      'flyck/plugin option "shortcuts" belongs to the flyck/plugin/activity entry',
+    );
+    expect(() => parseOptions({ liveActivities: true })).toThrow("flyck/plugin/activity entry");
+    expect(() => parseOptions({ widgets: {} })).toThrow("flyck/plugin/activity entry");
+    expect(() => parseOptions({ auth: {} })).toThrow("flyck/plugin/auth entry");
+  });
 });
 
 test("router-core's isServer resolves to the client module, even under node conditions", async () => {
@@ -187,7 +235,7 @@ describe("devtools catalog", () => {
   const catalog = () => currentCatalog().routes ?? [];
 
   test("lists each route with its navigator", async () => {
-    await createRouteGenerator(root, defaultOptions).run();
+    await withFeatures(defaultOptions).run();
     expect(catalog().find((route) => route.id === "/_tabs")).toEqual({
       id: "/_tabs",
       files: { shared: "src/routes/_tabs.tsx" },
@@ -198,7 +246,7 @@ describe("devtools catalog", () => {
   const runFixture = async (name: string) => {
     rmSync(root, { recursive: true, force: true });
     cpSync(join(import.meta.dirname, "__fixtures__", name), root, { recursive: true });
-    await createRouteGenerator(root, defaultOptions).run();
+    await withFeatures(defaultOptions).run();
   };
 
   test("lists a route's platform variants", async () => {

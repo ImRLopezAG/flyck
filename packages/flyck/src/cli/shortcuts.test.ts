@@ -2,22 +2,33 @@ import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:f
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, test } from "vite-plus/test";
+import { parseActivity } from "../plugin/activity";
 import { parseOptions } from "../plugin/options";
 import { parsePlist } from "./plist";
+import { readSetupOptions } from "./entries";
 import { runSetup } from "./setup";
 import { readPluginEntry } from "./splash";
 
 const fixture = join(import.meta.dirname, "__fixtures__/template");
 let root: string;
 const read = (path: string) => readFileSync(join(root, path), "utf8");
-const setup = () => runSetup(root, parseOptions(readPluginEntry(root))).written;
+const setup = () => runSetup(root, readSetupOptions(root, parseOptions(readPluginEntry(root)))).written;
 const MANIFEST = "android/app/src/main/AndroidManifest.xml";
 const SHORTCUTS = "android/app/src/main/res/xml/flyck_shortcuts.xml";
 
-function withShortcuts(shortcuts: unknown[]) {
-  const app = JSON.parse(read("app.json")) as { bundler: { plugins: [string, Record<string, unknown>][] } };
-  app.bundler.plugins[0]![1].shortcuts = shortcuts;
+function withActivity(options: Record<string, unknown>) {
+  const app = JSON.parse(read("app.json")) as { bundler: { plugins: unknown[] } };
+  const entry = app.bundler.plugins.find(
+    (plugin): plugin is [string, Record<string, unknown>] =>
+      Array.isArray(plugin) && plugin[0] === "flyck/plugin/activity",
+  );
+  if (entry === undefined) app.bundler.plugins.push(["flyck/plugin/activity", options]);
+  else Object.assign(entry[1], options);
   writeFileSync(join(root, "app.json"), JSON.stringify(app, null, 2));
+}
+
+function withShortcuts(shortcuts: unknown[]) {
+  withActivity({ shortcuts });
 }
 
 beforeEach(() => {
@@ -120,7 +131,7 @@ describe("flyck setup: shortcuts", () => {
 
   test("rejects ids that would name the same Android resource", () => {
     expect(() =>
-      parseOptions({
+      parseActivity({
         shortcuts: [
           { id: "new-note", title: "A", to: "/a" },
           { id: "new_note", title: "B", to: "/b" },
@@ -130,9 +141,9 @@ describe("flyck setup: shortcuts", () => {
   });
 
   test("rejects a shortcut whose target is not an app path", () => {
-    expect(() => parseOptions({ shortcuts: [{ id: "x", title: "X", to: "https://evil.com" }] })).toThrow(
+    expect(() => parseActivity({ shortcuts: [{ id: "x", title: "X", to: "https://evil.com" }] })).toThrow(
       'shortcuts[0].to must be an app path such as "/notes/new".',
     );
-    expect(() => parseOptions({ shortcuts: [{ id: "x", title: "X", to: "//evil.com" }] })).toThrow();
+    expect(() => parseActivity({ shortcuts: [{ id: "x", title: "X", to: "//evil.com" }] })).toThrow();
   });
 });

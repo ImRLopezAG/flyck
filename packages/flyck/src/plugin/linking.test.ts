@@ -21,7 +21,7 @@ describe("parseLinking", () => {
 
 describe("linkingPlugin", () => {
   it("serves the prefixes of the schemes and domains", async () => {
-    const plugin = linkingPlugin({ schemes: ["myapp"], domains: ["example.com"] });
+    const plugin = linkingPlugin({ root: "/tmp/flyck-linking-test" }, { schemes: ["myapp"], domains: ["example.com"] });
     const resolved = (plugin.resolveId as (source: string) => string | null)(LINKING)!;
     expect((plugin.load as (id: string) => string)(resolved)).toBe(
       'export const prefixes = ["myapp://","https://example.com"];\nexport const authCallbacks = [];',

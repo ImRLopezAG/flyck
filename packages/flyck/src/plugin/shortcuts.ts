@@ -19,7 +19,7 @@ const APP_PATH = /^\/(?![/\\])[^\s<>"]*$/;
  * Info.plist and an Android resource file, so only plain values are accepted.
  */
 export function parseShortcuts(input: unknown): StaticShortcut[] {
-  if (!Array.isArray(input)) throw new Error(`flyck/plugin option "shortcuts" must be an array.`);
+  if (!Array.isArray(input)) throw new Error(`flyck/plugin/activity option "shortcuts" must be an array.`);
   const ids = new Set<string>();
   return input.map((entry: unknown, index) => {
     const at = `shortcuts[${index}]`;
@@ -27,7 +27,7 @@ export function parseShortcuts(input: unknown): StaticShortcut[] {
       throw new Error(`${at} must be an object.`);
     const { id, title, icon, to, ...rest } = entry as Record<string, unknown>;
     const unknown = Object.keys(rest)[0];
-    if (unknown !== undefined) throw new Error(`Unknown flyck/plugin option "${at}.${unknown}".`);
+    if (unknown !== undefined) throw new Error(`Unknown flyck/plugin/activity option "${at}.${unknown}".`);
     if (typeof id !== "string" || !ID.test(id)) throw new Error(`${at}.id must be letters, digits, ".", "_" or "-".`);
     if (ids.has(id)) throw new Error(`${at}.id "${id}" is used twice.`);
     const resource = id.replace(/[^A-Za-z0-9_]/g, "_");

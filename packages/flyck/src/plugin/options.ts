@@ -1,9 +1,6 @@
 import { compileIgnorePattern, resolveConventions } from "./conventions";
 import { parseLinking, type LinkingPluginOptions } from "./linking";
-import { parseLiveActivities, parseWidgets, type WidgetsOptions } from "./activity";
-import { parseShortcuts, type StaticShortcut } from "./shortcuts";
 import { parseSplash, type SplashOptions } from "./splash";
-import { parseAuth, type AuthPluginOptions } from "./auth"; // followups
 
 /** The `flyck/plugin` options from app.json, with TanStack's file-routing defaults. */
 export interface RouterPluginOptions {
@@ -33,18 +30,8 @@ export interface RouterPluginOptions {
   splash?: SplashOptions | undefined;
   /** URL schemes and associated domains that open the app; `flyck setup` writes them natively. */
   linking?: LinkingPluginOptions | undefined;
-  /** Static home-screen shortcuts; `flyck setup` writes them natively. */
-  shortcuts?: StaticShortcut[] | undefined;
-  /** The App Group the app shares with its widgets; `flyck setup` writes it natively. */
-  widgets?: WidgetsOptions | undefined;
-  /** Whether the app runs Live Activities (iOS) and Live Updates (Android). */
-  liveActivities?: boolean | undefined;
   /** Whether the app runs several windows (iPadOS scenes); `setup` turns on multiple scenes. */
   multiWindow?: boolean | undefined;
-  // followups — begin
-  /** The login callback URL: it never routes, from the very first launch (R195). */
-  auth?: AuthPluginOptions | undefined;
-  // followups — end
 }
 
 export const defaultOptions: RouterPluginOptions = {
@@ -68,14 +55,67 @@ export function resolveRouterEntry(
   return resolveConventions(root, options).routerEntry;
 }
 
-const stringKeys = [
-  "srcDirectory",
-  "routesDirectory",
-  "generatedRouteTree",
-  "routeFileIgnorePrefix",
-  "routerEntry",
-] as const;
-const optionalPathKeys = ["themeEntry", "flagsEntry", "tasksDirectory"] as const;
+type Parser = (value: unknown, key: string) => unknown;
+
+const nonEmptyString: Parser = (value, key) => {
+  if (typeof value !== "string" || value === "") {
+    throw new Error(`flyck/plugin option "${key}" must be a non-empty string.`);
+  }
+  return value;
+};
+const pathOrFalse: Parser = (value, key) => {
+  if (value !== false && (typeof value !== "string" || value === "")) {
+    throw new Error(`flyck/plugin option "${key}" must be a non-empty string or false.`);
+  }
+  return value;
+};
+
+/**
+ * The core option keys and how each is checked. A key not listed here is an error, so a new core
+ * option is one parser here plus its field on `RouterPluginOptions`.
+ */
+const coreOptions: { [K in keyof RouterPluginOptions]-?: Parser } = {
+  srcDirectory: nonEmptyString,
+  routesDirectory: nonEmptyString,
+  generatedRouteTree: nonEmptyString,
+  routeFileIgnorePrefix: nonEmptyString,
+  routerEntry: nonEmptyString,
+  themeEntry: pathOrFalse,
+  flagsEntry: pathOrFalse,
+  tasksDirectory: pathOrFalse,
+  routeFileIgnorePattern(value) {
+    if (typeof value !== "string" || value === "") {
+      throw new Error(`flyck/plugin option "routeFileIgnorePattern" must be a non-empty string.`);
+    }
+    compileIgnorePattern(value);
+    return value;
+  },
+  platformRoutes(value) {
+    if (value !== "notFound" && value !== "error") {
+      throw new Error(`flyck/plugin option "platformRoutes" must be "notFound" or "error".`);
+    }
+    return value;
+  },
+  devtools(value) {
+    const valid = typeof value === "boolean" || (typeof value === "object" && value !== null && !Array.isArray(value));
+    if (!valid) throw new Error(`flyck/plugin option "devtools" must be true, false or { port }.`);
+    return value;
+  },
+  splash: (value) => parseSplash(value),
+  linking: (value) => parseLinking(value),
+  multiWindow(value) {
+    if (typeof value !== "boolean") throw new Error(`flyck/plugin option "multiWindow" must be true or false.`);
+    return value;
+  },
+};
+
+/** Options that moved to a feature's own app.json entry, and the entry that now takes them. */
+const featureOptions: Readonly<Record<string, string>> = {
+  auth: "flyck/plugin/auth",
+  shortcuts: "flyck/plugin/activity",
+  widgets: "flyck/plugin/activity",
+  liveActivities: "flyck/plugin/activity",
+};
 
 /** Validates the JSON options listed with the plugin in app.json and fills in defaults. */
 export function parseOptions(input: unknown): RouterPluginOptions {
@@ -83,54 +123,20 @@ export function parseOptions(input: unknown): RouterPluginOptions {
   if (typeof input !== "object" || Array.isArray(input)) {
     throw new Error("flyck/plugin options must be an object.");
   }
-  const options = { ...defaultOptions };
+  const options: Record<string, unknown> = { ...defaultOptions };
   for (const [key, value] of Object.entries(input)) {
-    if ((stringKeys as readonly string[]).includes(key)) {
-      if (typeof value !== "string" || value === "") {
-        throw new Error(`flyck/plugin option "${key}" must be a non-empty string.`);
-      }
-      options[key as (typeof stringKeys)[number]] = value;
-    } else if ((optionalPathKeys as readonly string[]).includes(key)) {
-      if (value !== false && (typeof value !== "string" || value === "")) {
-        throw new Error(`flyck/plugin option "${key}" must be a non-empty string or false.`);
-      }
-      options[key as (typeof optionalPathKeys)[number]] = value as string | false;
-    } else if (key === "routeFileIgnorePattern") {
-      if (typeof value !== "string" || value === "") {
-        throw new Error(`flyck/plugin option "routeFileIgnorePattern" must be a non-empty string.`);
-      }
-      compileIgnorePattern(value);
-      options.routeFileIgnorePattern = value;
-    } else if (key === "platformRoutes") {
-      if (value !== "notFound" && value !== "error") {
-        throw new Error(`flyck/plugin option "platformRoutes" must be "notFound" or "error".`);
-      }
-      options.platformRoutes = value;
-    } else if (key === "devtools") {
-      const valid =
-        typeof value === "boolean" || (typeof value === "object" && value !== null && !Array.isArray(value));
-      if (!valid) throw new Error(`flyck/plugin option "devtools" must be true, false or { port }.`);
-      options.devtools = value as RouterPluginOptions["devtools"];
-    } else if (key === "splash") {
-      options.splash = parseSplash(value);
-    } else if (key === "linking") {
-      options.linking = parseLinking(value);
-    } else if (key === "shortcuts") {
-      options.shortcuts = parseShortcuts(value);
-    } else if (key === "widgets") {
-      options.widgets = parseWidgets(value);
-    } else if (key === "liveActivities") {
-      options.liveActivities = parseLiveActivities(value);
-    } else if (key === "multiWindow") {
-      if (typeof value !== "boolean") throw new Error(`flyck/plugin option "multiWindow" must be true or false.`);
-      options.multiWindow = value;
-      // followups — begin
-    } else if (key === "auth") {
-      options.auth = parseAuth(value);
-      // followups — end
-    } else {
-      throw new Error(`Unknown flyck/plugin option "${key}".`);
+    const parse = Object.hasOwn(coreOptions, key) ? coreOptions[key as keyof RouterPluginOptions] : undefined;
+    if (parse !== undefined) {
+      options[key] = parse(value, key);
+      continue;
     }
+    const entry = Object.hasOwn(featureOptions, key) ? featureOptions[key] : undefined;
+    if (entry !== undefined) {
+      throw new Error(
+        `flyck/plugin option "${key}" belongs to the ${entry} entry: list ["${entry}", { "${key}": ... }] in app.json's bundler.plugins.`,
+      );
+    }
+    throw new Error(`Unknown flyck/plugin option "${key}".`);
   }
-  return options;
+  return options as unknown as RouterPluginOptions;
 }

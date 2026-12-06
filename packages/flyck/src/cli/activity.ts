@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { basename, join } from "node:path";
-import type { RouterPluginOptions } from "../plugin/options";
+import type { SetupOptions } from "./entries";
 import { findEntitlements } from "./linking";
 import { parsePlist, writePlist, type PlistValue } from "./plist";
 import { iosAppFolder, type Output } from "./splash";
@@ -20,7 +20,7 @@ const isDict = (value: PlistValue | undefined): value is Dict =>
 /** Info.plist naming `appGroup` for the native module, and asking for Live Activities when on. */
 export function withActivityKeys(
   plist: Dict,
-  options: Pick<RouterPluginOptions, "widgets" | "liveActivities" | "multiWindow">,
+  options: Pick<SetupOptions, "widgets" | "liveActivities" | "multiWindow">,
 ): Dict {
   const { [APP_GROUP_KEY]: _previous, ...rest } = plist;
   const next: Dict = options.widgets === undefined ? rest : { ...plist, [APP_GROUP_KEY]: options.widgets.appGroup };
@@ -65,7 +65,7 @@ export function withLiveUpdatePermissions(manifest: string, on: boolean): string
 }
 
 /** Every native edit for the `widgets` and `liveActivities` options. */
-export function planActivity(root: string, options: RouterPluginOptions): { outputs: Output[]; notes: string[] } {
+export function planActivity(root: string, options: SetupOptions): { outputs: Output[]; notes: string[] } {
   const outputs: Output[] = [];
   const notes: string[] = [];
   const ios = iosAppFolder(root);

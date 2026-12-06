@@ -4,15 +4,13 @@ import { dirname, isAbsolute, join, relative, resolve } from "node:path";
 import { getConfig, type GeneratorEvent } from "@tanstack/router-generator";
 import type { CatalogRoute } from "../devtools/protocol";
 import { publishCatalog } from "./devtools/catalog";
-import { routeTreeFooter, type VariantChecks } from "./footer";
-// i18n — begin
-import { readI18nEntry } from "./i18n/entry";
-// i18n — end
+import { importPath, routeTreeFooter, type VariantChecks } from "./footer";
 import { generatorFs, importsFromRoutes, quietGenerator, syncMirror } from "./generatorFiles";
 import { posixRelative, withoutExtension } from "./paths";
 import { checkAccessories, navigatorMap, type NavigatorMap } from "./navigatorMap";
 import type { RouterPluginOptions } from "./options";
 import { resolveConventions } from "./conventions";
+import { footerContributions, type BuildContext } from "./registry";
 import { checkPlatformRoutes, variantCheckLines } from "./platform";
 import { rewriteImports } from "./rewriteImports";
 import { representative, routeIdOf, scanRoutes, scanSlots, type ScannedSlot } from "./scan";
@@ -111,7 +109,15 @@ function catalogRoutes(
   return [...byId.values()].sort((a, b) => (a.slot ?? "").localeCompare(b.slot ?? "") || a.id.localeCompare(b.id));
 }
 
-export function createRouteGenerator(root: string, options: RouterPluginOptions): RouteGenerator {
+/**
+ * `context` picks the build whose registered packages add footer lines; without one, as tooling
+ * runs it, the footer has the core lines only.
+ */
+export function createRouteGenerator(
+  root: string,
+  options: RouterPluginOptions,
+  context?: BuildContext,
+): RouteGenerator {
   const paths = resolveConventions(root, options);
   const { routesDirectory, generatedRouteTree } = paths;
   const treeDirectory = dirname(generatedRouteTree);
@@ -129,12 +135,7 @@ export function createRouteGenerator(root: string, options: RouterPluginOptions)
     const file = paths.themeEntry();
     return file === undefined ? undefined : importFromTree(file);
   };
-  // flags — begin
-  const flagsImport = () => {
-    const file = paths.flagsEntry();
-    return file === undefined ? undefined : importFromTree(file);
-  };
-  // flags — end
+  const tree = { importPath: (file: string) => importPath(importFromTree(file)) };
   const config = getConfig(
     {
       routesDirectory: mirror,
@@ -152,12 +153,7 @@ export function createRouteGenerator(root: string, options: RouterPluginOptions)
           variants,
           slots,
           themeImport(),
-          // flags — begin
-          flagsImport(),
-          // flags — end
-          // i18n — begin
-          readI18nEntry(root)?.locales,
-          // i18n — end
+          context === undefined ? [] : footerContributions(context, tree),
         ),
     },
     root,

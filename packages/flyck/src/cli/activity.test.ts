@@ -4,20 +4,36 @@ import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, test } from "vite-plus/test";
 import { parseOptions } from "../plugin/options";
 import { parsePlist } from "./plist";
+import { readSetupOptions } from "./entries";
 import { runSetup } from "./setup";
 import { readPluginEntry } from "./splash";
 
 const fixture = join(import.meta.dirname, "__fixtures__/template");
 let root: string;
 const read = (path: string) => readFileSync(join(root, path), "utf8");
-const setup = () => runSetup(root, parseOptions(readPluginEntry(root))).written;
+const setup = () => runSetup(root, readSetupOptions(root, parseOptions(readPluginEntry(root)))).written;
 const plist = () => parsePlist(read("ios/App/Info.plist")) as Record<string, unknown>;
 const entitlements = () => parsePlist(read("ios/App/App.entitlements")) as Record<string, unknown>;
 
-function withOptions(options: Record<string, unknown>) {
-  const app = JSON.parse(read("app.json")) as { bundler: { plugins: [string, Record<string, unknown>][] } };
-  Object.assign(app.bundler.plugins[0]![1], options);
+function withActivity(options: Record<string, unknown>) {
+  const app = JSON.parse(read("app.json")) as { bundler: { plugins: unknown[] } };
+  const entry = app.bundler.plugins.find(
+    (plugin): plugin is [string, Record<string, unknown>] =>
+      Array.isArray(plugin) && plugin[0] === "flyck/plugin/activity",
+  );
+  if (entry === undefined) app.bundler.plugins.push(["flyck/plugin/activity", options]);
+  else Object.assign(entry[1], options);
   writeFileSync(join(root, "app.json"), JSON.stringify(app, null, 2));
+}
+
+/** `multiWindow` is a core option; the rest belong to the activity entry. */
+function withOptions({ multiWindow, ...activity }: Record<string, unknown>) {
+  if (multiWindow !== undefined) {
+    const app = JSON.parse(read("app.json")) as { bundler: { plugins: [string, Record<string, unknown>][] } };
+    app.bundler.plugins[0]![1].multiWindow = multiWindow;
+    writeFileSync(join(root, "app.json"), JSON.stringify(app, null, 2));
+  }
+  if (Object.keys(activity).length > 0) withActivity(activity);
 }
 
 beforeEach(() => {
