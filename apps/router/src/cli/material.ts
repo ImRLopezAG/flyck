@@ -3,6 +3,7 @@ import { join, relative } from "node:path";
 import { Hct, MaterialDynamicColors, SchemeContent, type DynamicColor } from "@material/material-color-utilities";
 import type { ConventionOptions } from "../plugin/conventions";
 import { themeFile } from "../plugin/theme";
+import { materialSchemeSeed } from "../theme/seed";
 import type { Output } from "./splash";
 
 /** The Material 3 theme the app's own theme inherits, carrying the generated colour roles. */
@@ -177,8 +178,8 @@ export function planMaterial(root: string, options?: ConventionOptions): { outpu
   const manifestPath = join(root, "android/app/src/main/AndroidManifest.xml");
   if (seeds === undefined || !existsSync(manifestPath)) return { outputs: [], notes: [] };
   const outputs: Output[] = [
-    { path: join(res, "values", FILE), text: lightXml(seeds.light) },
-    { path: join(res, "values-night", FILE), text: colorsXml(seeds.dark, true) },
+    { path: join(res, "values", FILE), text: lightXml(materialSchemeSeed(seeds.light, seeds.dark)) },
+    { path: join(res, "values-night", FILE), text: colorsXml(materialSchemeSeed(seeds.light, seeds.dark), true) },
   ];
   const notes: string[] = [];
   const theme = appTheme(readFileSync(manifestPath, "utf8"));

@@ -10,6 +10,7 @@ import type {
   ThemeTokens,
 } from "./defineTheme";
 import { THEME_FALLBACK_COLORS } from "./preamble";
+import { materialSchemeSeed } from "./seed";
 
 /** What the theme needs from the platform; nitro-router's native module and Nitro UI's Appearance in apps. */
 export interface ThemeHost {
@@ -59,9 +60,7 @@ export function syncControlTheme(): void {
   const theme = getTheme();
   if (theme === undefined || applied?.theme === theme) return;
   const dynamic = current.platform === "android" && current.definition.android?.dynamicColor === true;
-  // The light scheme's primary seeds both schemes, as Material's tonal palettes do; a dark primary
-  // as the seed would wash the dark scheme out.
-  const seed = (theme.colorScheme === "dark" ? getTheme("light") : theme)?.colors.primary ?? theme.colors.primary;
+  const seed = materialSchemeSeed(getTheme("light")?.colors.primary, theme.colors.primary);
   // framework-bars — begin
   // With dynamic colour the seed is the fallback for systems without a dynamic palette.
   const fallback = dynamic ? fallbackSeed() : undefined;
@@ -79,7 +78,8 @@ export function materialSeed(): ResolvedColorOf | undefined {
   const current = state;
   if (current === undefined || current.platform !== "android") return undefined;
   if (current.definition.android?.dynamicColor === true) return undefined;
-  return (getTheme("light") ?? getTheme())?.colors.primary;
+  const theme = getTheme();
+  return theme && materialSchemeSeed(getTheme("light")?.colors.primary, theme.colors.primary);
 }
 type ResolvedColorOf = NonNullable<ReturnType<typeof getTheme>>["colors"]["primary"];
 // tab-variants — end

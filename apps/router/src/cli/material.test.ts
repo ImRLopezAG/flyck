@@ -99,6 +99,17 @@ describe("nitro-router setup, Material colours", () => {
     expect(doctorMaterial(root)).toEqual([]);
   });
 
+  test("both schemes take the light primary as their seed, as native controls do at runtime", () => {
+    writeFileSync(
+      join(root, "src/theme.ts"),
+      `defineTheme({ light: { primary: { android: "#2E7D32" } }, dark: { primary: { android: "#E65100" } } })`,
+    );
+    runSetup(root, parseOptions({}));
+    expect(read("values/nitro_router_material.xml")).toContain("<!-- Seed #2E7D32. -->");
+    expect(read("values-night/nitro_router_material.xml")).toContain("<!-- Seed #2E7D32. -->");
+    expect(read("values-night/nitro_router_material.xml")).toBe(colorsXml("#2E7D32", true));
+  });
+
   test("rerunning writes nothing", () => {
     runSetup(root, parseOptions({}));
     expect(applySplash(planMaterial(root).outputs)).toEqual([]);
