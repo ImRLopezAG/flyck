@@ -12,6 +12,8 @@ export interface Preferences {
   toastPosition: ToastPosition;
   name: string;
   email: string;
+  /** A `file://` URL of the chosen profile photo, or an empty string for none. */
+  avatar: string;
 }
 
 export const DEFAULT_PREFERENCES: Preferences = {
@@ -21,6 +23,7 @@ export const DEFAULT_PREFERENCES: Preferences = {
   toastPosition: "top",
   name: "Ada Lovelace",
   email: "ada@example.com",
+  avatar: "",
 };
 
 const THEMES = ["system", "light", "dark"];
@@ -40,6 +43,7 @@ function parse(input: unknown): Preferences {
     toastPosition: pick(row.toastPosition, POSITIONS, DEFAULT_PREFERENCES.toastPosition),
     name: text(row.name, DEFAULT_PREFERENCES.name),
     email: text(row.email, DEFAULT_PREFERENCES.email),
+    avatar: text(row.avatar, DEFAULT_PREFERENCES.avatar),
   };
 }
 

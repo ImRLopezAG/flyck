@@ -102,6 +102,10 @@
       "types": "./dist/testing/index.d.ts",
       "import": "./dist/testing/index.js"
     },
+    "./device": {
+      "types": "./dist/device/index.d.ts",
+      "import": "./dist/device/index.js"
+    },
     "./share": {
       "types": "./dist/share/index.d.ts",
       "import": "./dist/share/index.js"

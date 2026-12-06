@@ -36,6 +36,9 @@ export default defineConfig({
       "src/ui/ios/index.ts",
       "src/ui/android/index.ts",
       "src/cli/index.ts",
+      // device — begin
+      "src/device/index.ts",
+      // device — end
       // links — begin
       "src/share/index.ts",
       // links — end
