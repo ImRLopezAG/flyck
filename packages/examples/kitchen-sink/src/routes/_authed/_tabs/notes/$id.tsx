@@ -1,8 +1,7 @@
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute, notFound, useNavigate } from "nitro-router";
 import { Button, LoadingIndicator, VStack } from "nitro-router/ui";
-import { View } from "nitro-ui-renderer";
-import { Text } from "../../../../components/Text";
+import { Text, View } from "nitro-ui-renderer";
 import { Screen } from "../../../../components/Screen";
 import { noteQuery } from "../../../../queryClient";
 

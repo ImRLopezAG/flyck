@@ -109,3 +109,17 @@ export function ScrollView({ children, ...props }: { children?: ReactNode }) {
   return createElement("scroll", props as object, children);
 }
 // keyboard — end
+
+/** The colours given to `setDefaultTextColor`, newest last. */
+export const defaultTextColors: unknown[] = [];
+
+export function setDefaultTextColor(color: unknown) {
+  defaultTextColors.push(color);
+}
+
+/** The sizes given to `setDefaultFontSize`, newest last. */
+export const defaultFontSizes: number[] = [];
+
+export function setDefaultFontSize(size: number) {
+  defaultFontSizes.push(size);
+}

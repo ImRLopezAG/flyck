@@ -44,9 +44,7 @@ private constructor(private val hosted: HostedContent, private val image: ImageV
     needsUpdate = false
     val id = if (name.isEmpty()) 0 else drawableId(image.context, name)
     if (id == 0) image.setImageDrawable(null) else image.setImageResource(id)
-    val material = android.view.ContextThemeWrapper(
-      AndroidHost.context, com.google.android.material.R.style.Theme_Material3_DayNight,
-    )
+    val material = controlContext(image)
     val tint = themeTint(tintColor)
       ?: MaterialColors.getColor(material, com.google.android.material.R.attr.colorOnSurface, 0)
     image.imageTintList = ColorStateList.valueOf(tint)

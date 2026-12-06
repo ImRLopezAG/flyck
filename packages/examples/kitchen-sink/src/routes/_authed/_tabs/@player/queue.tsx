@@ -1,9 +1,9 @@
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute, useRouter } from "nitro-router";
 import { Button } from "nitro-router/ui";
-import { Text } from "../../../../components/Text";
 import { PlayerBar } from "../../../../PlayerBar";
 import { queueQuery } from "../../../../queryClient";
+import { Text } from "nitro-ui-renderer";
 
 // Navigating here with `slot: "player"` runs only this slot's loader; the main screen stays put.
 export const Route = createFileRoute("/_authed/_tabs/@player/queue")({

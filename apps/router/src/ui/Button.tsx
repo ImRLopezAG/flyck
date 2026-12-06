@@ -28,13 +28,17 @@ export interface ButtonOptions {
 
 /** iOS options; they win over the shared props. */
 export interface IosButtonOptions extends ButtonOptions {
-  /** The UIButton.Configuration style; `glass` is iOS 26's Liquid Glass and falls back to `bordered`. */
-  variant?: "plain" | "bordered" | "prominent" | "glass";
+  /**
+   * The UIButton.Configuration style. The default is `tinted`, a pale fill of the tint with a
+   * tinted title, matching Android's tonal default; a `cancel` button is `plain`. `glass` is
+   * iOS 26's Liquid Glass and falls back to `bordered`.
+   */
+  variant?: "plain" | "bordered" | "tinted" | "prominent" | "glass";
 }
 
 /** Android options; they win over the shared props. */
 export interface AndroidButtonOptions extends ButtonOptions {
-  /** The Material 3 button style. */
+  /** The Material 3 button style. The default is `tonal`, matching iOS's tinted default; a `cancel` button is `text`. */
   variant?: "filled" | "tonal" | "outlined" | "text";
 }
 

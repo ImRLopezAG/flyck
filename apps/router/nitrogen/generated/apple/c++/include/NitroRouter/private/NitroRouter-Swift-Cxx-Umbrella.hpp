@@ -74,6 +74,7 @@
 #include <NitroRouter/private/HybridControlDatePickerSpec_cxx-Swift.hpp>
 #include <NitroRouter/private/HybridControlProgressSpec_cxx-Swift.hpp>
 #include <NitroRouter/private/HybridControlTextFieldSpec_cxx-Swift.hpp>
+#include <NitroRouter/private/HybridControlRowSpec_cxx-Swift.hpp>
 #include <NitroRouter/private/HybridControlSearchBarSpec_cxx-Swift.hpp>
 #include <NitroRouter/private/HybridControlBottomSheetSpec_cxx-Swift.hpp>
 #include <NitroRouter/private/HybridControlDialogsSpec_cxx-Swift.hpp>

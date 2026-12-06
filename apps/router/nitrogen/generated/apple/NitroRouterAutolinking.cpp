@@ -20,6 +20,7 @@
 #include <NitroRouter/private/HybridControlDatePickerSpecSwift.hpp>
 #include <NitroRouter/private/HybridControlProgressSpecSwift.hpp>
 #include <NitroRouter/private/HybridControlTextFieldSpecSwift.hpp>
+#include <NitroRouter/private/HybridControlRowSpecSwift.hpp>
 #include <NitroRouter/private/HybridControlSearchBarSpecSwift.hpp>
 #include <NitroRouter/private/HybridControlBottomSheetSpecSwift.hpp>
 #include <NitroRouter/private/HybridControlDialogsSpecSwift.hpp>
@@ -67,6 +68,7 @@ namespace margelo::nitro::nitrorouter {
     HybridClassRegistry::registerHybridClass("nitrorouter.ControlDatePicker", HybridControlDatePickerSpecSwift::Class::get());
     HybridClassRegistry::registerHybridClass("nitrorouter.ControlProgress", HybridControlProgressSpecSwift::Class::get());
     HybridClassRegistry::registerHybridClass("nitrorouter.ControlTextField", HybridControlTextFieldSpecSwift::Class::get());
+    HybridClassRegistry::registerHybridClass("nitrorouter.ControlRow", HybridControlRowSpecSwift::Class::get());
     HybridClassRegistry::registerHybridClass("nitrorouter.ControlSearchBar", HybridControlSearchBarSpecSwift::Class::get());
     HybridClassRegistry::registerHybridClass("nitrorouter.ControlBottomSheet", HybridControlBottomSheetSpecSwift::Class::get());
     HybridClassRegistry::registerHybridClass("nitrorouter.ControlDialogs", HybridControlDialogsSpecSwift::Class::get());

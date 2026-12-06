@@ -1,9 +1,11 @@
+import { Platform } from "nitro-ui-core";
 import type { SharedViewProps } from "nitro-ui-renderer";
 import { useCallback, useContext, useLayoutEffect, useRef, type ReactNode, type Ref } from "react";
 import type { ControlTextField } from "../specs/Controls.nitro";
 import { NativeTextField, useControlTint } from "./base/controls";
 import { platformProps } from "./Button";
 import { FocusChainContext, type Focusable } from "./focusChain";
+import { InRowContext } from "./rowContext";
 
 /** Props a text field has on both platforms. */
 export interface TextFieldOptions {
@@ -22,16 +24,74 @@ export interface TextFieldOptions {
    * field on the screen, in the order the fields appear, after calling `onSubmit`.
    */
   returnKeyType?: "default" | "done" | "next" | "go" | "search" | "send";
+  /**
+   * What the field holds, so the platform offers the right autofill: saved usernames and
+   * passwords, a new strong password, a one-time code from Messages or SMS, a name or a phone
+   * number. `off` turns autofill off for the field.
+   */
+  autoComplete?: "username" | "email" | "password" | "newPassword" | "oneTimeCode" | "name" | "tel" | "off";
+  /** Which letters the keyboard capitalizes as you type. */
+  autoCapitalize?: "none" | "sentences" | "words" | "characters";
+  /** Whether the keyboard corrects spelling; the platform decides when unset. */
+  autoCorrect?: boolean;
+  /** Shows a button that clears the text while editing; a `secure` field shows its visibility toggle instead on Android. */
+  clearButton?: boolean;
+  /**
+   * Wraps the text and grows a line at a time, then scrolls inside: up to `maxLines` lines, or
+   * without a limit with `true`. The return key adds a line instead of submitting.
+   */
+  multiline?: boolean | { maxLines: number };
+  /** The field's label: a floating label on Android, and the leading title of a list row on iOS. */
+  label?: string;
+  /** An error shown under the field in the error colour; it replaces `helper` while set. */
+  error?: string;
+  /** Supporting text shown under the field. */
+  helper?: string;
+  /**
+   * Drops the field's own background and outline, for a field inside a container that draws its
+   * own, such as a chat composer's capsule. A field in a list row on iOS is borderless already.
+   */
+  borderless?: boolean;
 }
 
 /** Props for a {@link TextField}; `ios` and `android` win over the shared props. */
 export type TextFieldProps = Omit<SharedViewProps, "children"> &
   TextFieldOptions & { ios?: Partial<TextFieldOptions>; android?: Partial<TextFieldOptions> };
 
-/** Text input: a UITextField on iOS and a Material outlined text field on Android. */
+/**
+ * Text input: a UITextField, or a UITextView when multiline, on iOS, and a Material outlined
+ * text field on Android. Inside a `ListItem` it is borderless on iOS, as fields in Settings are.
+ */
 export function TextField(props: TextFieldProps): ReactNode {
-  const { value, onChangeText, onSubmit, placeholder, secure, disabled, keyboardType, returnKeyType, ...rest } =
-    platformProps(props);
+  const {
+    value,
+    onChangeText,
+    onSubmit,
+    placeholder,
+    secure,
+    disabled,
+    keyboardType,
+    returnKeyType,
+    autoComplete,
+    autoCapitalize,
+    autoCorrect,
+    clearButton,
+    multiline,
+    label,
+    error,
+    helper,
+    borderless,
+    ...rest
+  } = platformProps(props);
+  const inRow = useContext(InRowContext);
+  // A field directly in a section is a row of its own, inset as a row's content is. A native
+  // control fills its frame, so the inset is a margin.
+  const sectionLayout =
+    inRow === "section"
+      ? Platform.OS === "ios"
+        ? { marginHorizontal: 16 }
+        : { marginHorizontal: 16, marginVertical: 8 }
+      : undefined;
   // The app's own ref still gets the native field; the focus chain keeps a ref of its own.
   const { ref: appRef, ...view } = rest as typeof rest & { ref?: Ref<ControlTextField> };
   const tintColor = useControlTint();
@@ -61,6 +121,9 @@ export function TextField(props: TextFieldProps): ReactNode {
     <NativeTextField
       tintColor={tintColor}
       {...view}
+      {...(sectionLayout === undefined
+        ? {}
+        : { layout: { ...sectionLayout, ...(view as { layout?: object }).layout } })}
       ref={attach as never}
       value={value}
       placeholder={placeholder ?? ""}
@@ -69,6 +132,16 @@ export function TextField(props: TextFieldProps): ReactNode {
       keyboardType={keyboardType ?? "default"}
       onChangeText={(text) => onChangeText?.(text)}
       returnKeyType={returnKeyType ?? "default"}
+      autoComplete={autoComplete ?? ""}
+      autoCapitalize={autoCapitalize ?? ""}
+      autoCorrect={autoCorrect === undefined ? "" : autoCorrect ? "on" : "off"}
+      clearButton={clearButton === true}
+      multiline={multiline !== undefined && multiline !== false}
+      maxLines={typeof multiline === "object" ? multiline.maxLines : 0}
+      label={label ?? ""}
+      error={error ?? ""}
+      helper={helper ?? ""}
+      borderless={borderless ?? (inRow !== false && Platform.OS === "ios")}
       onSubmit={(text) => {
         onSubmit?.(text);
         if (returnKeyType === "next") chain.next(self.current);

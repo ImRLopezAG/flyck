@@ -24,6 +24,7 @@ final class HostedContent {
   private var sizeThatFits: ((CGSize) -> CGSize)?
   // Keeps the hosting controller alive; its view is what the container shows.
   private var controller: UIViewController?
+  private var sizeObserver: (any NSObjectProtocol)?
   /// Called with the seconds each Yoga measurement of the content took.
   var onMeasure: ((CFTimeInterval) -> Void)?
 
@@ -37,6 +38,17 @@ final class HostedContent {
       let content = Unmanaged<HostedContent>.fromOpaque(pointer).takeUnretainedValue()
       return content.measure(width, widthMode, height, heightMode)
     }
+    // Controls follow Dynamic Type, so every hosted control is measured again when it changes.
+    sizeObserver = NotificationCenter.default.addObserver(
+      forName: UIContentSizeCategory.didChangeNotification, object: nil, queue: .main
+    ) { [weak self] _ in
+      self?.container.content?.invalidateIntrinsicContentSize()
+      self?.invalidate()
+    }
+  }
+
+  deinit {
+    if let sizeObserver { NotificationCenter.default.removeObserver(sizeObserver) }
   }
 
   /// Hosts a SwiftUI view.

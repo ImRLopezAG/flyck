@@ -257,6 +257,20 @@
         "language": "swift"
       }
     },
+    "ControlRow": {
+      "android": {
+        "implementation": {
+          "className": "HybridControlRow"
+        },
+        "language": "kotlin"
+      },
+      "apple": {
+        "implementation": {
+          "className": "HybridControlRow"
+        },
+        "language": "swift"
+      }
+    },
     "ControlSearchBar": {
       "android": {
         "implementation": {

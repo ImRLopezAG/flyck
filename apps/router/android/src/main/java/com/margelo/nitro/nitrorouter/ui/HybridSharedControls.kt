@@ -1,7 +1,5 @@
 package com.margelo.nitro.nitrorouter
 
-import android.app.DatePickerDialog
-import android.app.TimePickerDialog
 import android.content.Context
 import android.content.res.ColorStateList
 import android.text.Editable
@@ -40,11 +38,11 @@ import kotlin.math.roundToInt
 private const val DOCKED_SEARCH_MAX_WIDTH_DP = 360f
 
 private val materialContext: Context
-  get() = ContextThemeWrapper(AndroidHost.context, com.google.android.material.R.style.Theme_Material3_DayNight)
+  get() = controlContext()
 
 /** The Activity under Material 3, for dialogs and sheets. */
 private val materialActivity: Context
-  get() = ContextThemeWrapper(AndroidHost.activity, com.google.android.material.R.style.Theme_Material3_DayNight)
+  get() = dialogContext()
 
 /**
  * Gives a field the colours Material picks for the scheme it shows now, taken from a field built
@@ -111,6 +109,9 @@ private constructor(private val hosted: HostedContent, private val control: Mate
       themeTint(next)?.let { tint ->
         val checked = intArrayOf(android.R.attr.state_checked)
         control.trackTintList = ColorStateList(arrayOf(checked, intArrayOf()), intArrayOf(tint, control.trackTintList?.defaultColor ?: 0))
+        // The checked thumb is the palette's on-primary, as Material's own switch draws it.
+        val onPrimary = themeColor(currentMaterial(control), com.google.android.material.R.attr.colorOnPrimary)
+        control.thumbTintList = ColorStateList(arrayOf(checked, intArrayOf()), intArrayOf(onPrimary, control.thumbTintList?.defaultColor ?: 0))
       }
     }
   override var onChange: Callback<(value: Boolean) -> Unit>? = null
@@ -295,24 +296,66 @@ private constructor(private val hosted: HostedContent, private val button: Mater
     hosted.invalidate()
   }
 
+  /** Material's date picker, then its time picker for `datetime`; the clock follows the 24-hour setting. */
   private fun pick() {
+    val activity = AndroidHost.activity
+    // The pickers are dialog fragments themed by the Activity, so the wallpaper's palette goes on
+    // the Activity's theme. A palette seeded from the app's primary would need Material's seeded
+    // context, which breaks its text fields, so seeded pickers keep the Activity's own colours.
+    if (ControlTheme.dynamic) runCatching { com.google.android.material.color.DynamicColors.applyToActivityIfAvailable(activity) }
+    val manager = activity.supportFragmentManager
+    if (manager.isStateSaved) return
     val calendar = Calendar.getInstance().apply { timeInMillis = value.toLong() }
-    val context = materialActivity
     fun pickTime() {
-      TimePickerDialog(context, { _, hour, minute ->
-        calendar.set(Calendar.HOUR_OF_DAY, hour)
-        calendar.set(Calendar.MINUTE, minute)
+      val picker = com.google.android.material.timepicker.MaterialTimePicker.Builder()
+        .setTimeFormat(
+          if (DateFormat.is24HourFormat(activity)) com.google.android.material.timepicker.TimeFormat.CLOCK_24H
+          else com.google.android.material.timepicker.TimeFormat.CLOCK_12H,
+        )
+        .setHour(calendar.get(Calendar.HOUR_OF_DAY))
+        .setMinute(calendar.get(Calendar.MINUTE))
+        .build()
+      picker.addOnPositiveButtonClickListener {
+        calendar.set(Calendar.HOUR_OF_DAY, picker.hour)
+        calendar.set(Calendar.MINUTE, picker.minute)
         onChange?.callSync(calendar.timeInMillis.toDouble())
-      }, calendar.get(Calendar.HOUR_OF_DAY), calendar.get(Calendar.MINUTE), DateFormat.is24HourFormat(context)).show()
+      }
+      picker.show(manager, "nitro-router-time")
     }
     if (mode == "time") return pickTime()
-    val dialog = DatePickerDialog(context, { _, year, month, dayOfMonth ->
-      calendar.set(year, month, dayOfMonth)
+    // The date picker works in UTC midnights; the local calendar day maps to and from it.
+    val utc = Calendar.getInstance(java.util.TimeZone.getTimeZone("UTC")).apply {
+      clear()
+      set(calendar.get(Calendar.YEAR), calendar.get(Calendar.MONTH), calendar.get(Calendar.DAY_OF_MONTH))
+    }
+    val constraints = com.google.android.material.datepicker.CalendarConstraints.Builder()
+    val validators = mutableListOf<com.google.android.material.datepicker.CalendarConstraints.DateValidator>()
+    fun utcDay(millis: Double): Long {
+      val local = Calendar.getInstance().apply { timeInMillis = millis.toLong() }
+      return Calendar.getInstance(java.util.TimeZone.getTimeZone("UTC")).apply {
+        clear()
+        set(local.get(Calendar.YEAR), local.get(Calendar.MONTH), local.get(Calendar.DAY_OF_MONTH))
+      }.timeInMillis
+    }
+    if (!minimum.isNaN()) {
+      constraints.setStart(utcDay(minimum))
+      validators += com.google.android.material.datepicker.DateValidatorPointForward.from(utcDay(minimum))
+    }
+    if (!maximum.isNaN()) {
+      constraints.setEnd(utcDay(maximum))
+      validators += com.google.android.material.datepicker.DateValidatorPointBackward.before(utcDay(maximum) + 1)
+    }
+    if (validators.isNotEmpty()) constraints.setValidator(com.google.android.material.datepicker.CompositeDateValidator.allOf(validators))
+    val picker = com.google.android.material.datepicker.MaterialDatePicker.Builder.datePicker()
+      .setSelection(utc.timeInMillis)
+      .setCalendarConstraints(constraints.build())
+      .build()
+    picker.addOnPositiveButtonClickListener { selection ->
+      val picked = Calendar.getInstance(java.util.TimeZone.getTimeZone("UTC")).apply { timeInMillis = selection }
+      calendar.set(picked.get(Calendar.YEAR), picked.get(Calendar.MONTH), picked.get(Calendar.DAY_OF_MONTH))
       if (mode == "datetime") pickTime() else onChange?.callSync(calendar.timeInMillis.toDouble())
-    }, calendar.get(Calendar.YEAR), calendar.get(Calendar.MONTH), calendar.get(Calendar.DAY_OF_MONTH))
-    if (!minimum.isNaN()) dialog.datePicker.minDate = minimum.toLong()
-    if (!maximum.isNaN()) dialog.datePicker.maxDate = maximum.toLong()
-    dialog.show()
+    }
+    picker.show(manager, "nitro-router-date")
   }
 
   companion object : HybridControlDatePickerSpec.Companion {
@@ -415,7 +458,16 @@ private constructor(
     nativeState.bind(this)
     layout.addView(field, android.widget.LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
     field.imeOptions = EditorInfo.IME_ACTION_DONE
-    field.isSingleLine = true
+    // A multiline field grows a line at a time, so Yoga measures it again when the count changes.
+    field.addTextChangedListener(object : TextWatcher {
+      override fun beforeTextChanged(text: CharSequence?, start: Int, count: Int, after: Int) = Unit
+      override fun onTextChanged(text: CharSequence?, start: Int, before: Int, count: Int) = Unit
+      override fun afterTextChanged(text: Editable?) {
+        // Measuring wraps the new text, so a multiline field is measured again on every change,
+        // whether it was typed or set from JavaScript.
+        if (multiline) hosted.invalidate()
+      }
+    })
     watch(field, { onChangeText?.callSync(it) }, { onSubmit?.callSync(it) }) { applying }
     onSchemeChange(layout) {
       restyleField(layout, field, com.google.android.material.R.attr.textInputOutlinedStyle)
@@ -474,7 +526,7 @@ private constructor(
       if (this.field.text?.toString() != next) { applying = true; this.field.setText(next); this.field.setSelection(next.length); applying = false }
     }
   override var placeholder: String = ""
-    set(next) { field = next; layout.hint = next.ifEmpty { null } }
+    set(next) { field = next; needsUpdate = true }
   override var secure: Boolean = false
     set(next) { field = next; needsUpdate = true }
   override var disabled: Boolean = false
@@ -482,7 +534,30 @@ private constructor(
   override var keyboardType: String = "default"
     set(next) { field = next; needsUpdate = true }
   override var tintColor: Double = -1.0
-    set(next) { field = next; themeTint(next)?.let { layout.boxStrokeColor = it; layout.hintTextColor = ColorStateList.valueOf(it) } }
+    set(next) {
+      field = next
+      themeTint(next)?.let { layout.boxStrokeColor = it; layout.hintTextColor = ColorStateList.valueOf(it) }
+    }
+  override var autoComplete: String = ""
+    set(next) { field = next; needsUpdate = true }
+  override var autoCapitalize: String = ""
+    set(next) { field = next; needsUpdate = true }
+  override var autoCorrect: String = ""
+    set(next) { field = next; needsUpdate = true }
+  override var clearButton: Boolean = false
+    set(next) { field = next; needsUpdate = true }
+  override var multiline: Boolean = false
+    set(next) { field = next; needsUpdate = true }
+  override var maxLines: Double = 0.0
+    set(next) { field = next; needsUpdate = true }
+  override var label: String = ""
+    set(next) { field = next; needsUpdate = true }
+  override var error: String = ""
+    set(next) { field = next; needsUpdate = true }
+  override var helper: String = ""
+    set(next) { field = next; needsUpdate = true }
+  override var borderless: Boolean = false
+    set(next) { field = next; needsUpdate = true }
   override var onChangeText: Callback<(text: String) -> Unit>? = null
   override var onSubmit: Callback<(text: String) -> Unit>? = null
 
@@ -490,15 +565,83 @@ private constructor(
     nativeState.afterUpdate()
     if (!needsUpdate) return
     needsUpdate = false
-    val type = when (keyboardType) {
-      "email" -> InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS
-      "number" -> InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL
-      "phone" -> InputType.TYPE_CLASS_PHONE
-      "url" -> InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_URI
-      else -> InputType.TYPE_CLASS_TEXT
+    val variation = when {
+      secure || autoComplete == "password" || autoComplete == "newPassword" -> InputType.TYPE_TEXT_VARIATION_PASSWORD
+      keyboardType == "email" || autoComplete == "email" -> InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS
+      keyboardType == "url" -> InputType.TYPE_TEXT_VARIATION_URI
+      autoComplete == "name" -> InputType.TYPE_TEXT_VARIATION_PERSON_NAME
+      else -> 0
     }
-    field.inputType = if (secure) InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD else type
-    layout.endIconMode = if (secure) TextInputLayout.END_ICON_PASSWORD_TOGGLE else TextInputLayout.END_ICON_NONE
+    var flags = when (autoCapitalize) {
+      "sentences" -> InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
+      "words" -> InputType.TYPE_TEXT_FLAG_CAP_WORDS
+      "characters" -> InputType.TYPE_TEXT_FLAG_CAP_CHARACTERS
+      else -> 0
+    }
+    flags = flags or when (autoCorrect) {
+      "on" -> InputType.TYPE_TEXT_FLAG_AUTO_CORRECT
+      "off" -> InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
+      else -> 0
+    }
+    if (multiline) flags = flags or InputType.TYPE_TEXT_FLAG_MULTI_LINE
+    field.inputType = when {
+      variation == InputType.TYPE_TEXT_VARIATION_PASSWORD -> InputType.TYPE_CLASS_TEXT or variation
+      keyboardType == "number" || autoComplete == "oneTimeCode" -> InputType.TYPE_CLASS_NUMBER or
+        (if (keyboardType == "number") InputType.TYPE_NUMBER_FLAG_DECIMAL else 0)
+      keyboardType == "phone" || autoComplete == "tel" -> InputType.TYPE_CLASS_PHONE
+      else -> InputType.TYPE_CLASS_TEXT or variation or flags
+    }
+    field.isSingleLine = !multiline
+    if (multiline) {
+      field.minLines = 1
+      field.maxLines = if (maxLines > 0) maxLines.toInt() else Int.MAX_VALUE
+      field.isVerticalScrollBarEnabled = true
+    }
+    if (android.os.Build.VERSION.SDK_INT >= 26) {
+      val hint = when (autoComplete) {
+        "username" -> View.AUTOFILL_HINT_USERNAME
+        "email" -> View.AUTOFILL_HINT_EMAIL_ADDRESS
+        "password" -> View.AUTOFILL_HINT_PASSWORD
+        "newPassword" -> "newPassword"
+        "oneTimeCode" -> "smsOTPCode"
+        "name" -> View.AUTOFILL_HINT_NAME
+        "tel" -> View.AUTOFILL_HINT_PHONE
+        else -> null
+      }
+      if (hint != null) field.setAutofillHints(hint)
+      field.importantForAutofill = when {
+        autoComplete == "off" -> View.IMPORTANT_FOR_AUTOFILL_NO
+        hint != null -> View.IMPORTANT_FOR_AUTOFILL_YES
+        else -> View.IMPORTANT_FOR_AUTOFILL_AUTO
+      }
+    }
+    layout.endIconMode = when {
+      secure -> TextInputLayout.END_ICON_PASSWORD_TOGGLE
+      clearButton -> TextInputLayout.END_ICON_CLEAR_TEXT
+      else -> TextInputLayout.END_ICON_NONE
+    }
+    // A borderless field has no box, so no outline and no floating label: the placeholder is a
+    // plain hint, as in a chat composer.
+    layout.boxStrokeWidth = if (borderless) 0 else (layout.resources.displayMetrics.density).toInt().coerceAtLeast(1)
+    layout.boxStrokeWidthFocused = if (borderless) 0 else (2 * layout.resources.displayMetrics.density).toInt()
+    layout.isHintEnabled = !borderless
+    if (borderless) {
+      layout.hint = null
+      field.hint = placeholder.ifEmpty { null }
+      field.background = null
+    } else if (label.isNotEmpty()) {
+      layout.hint = label
+      layout.placeholderText = placeholder.ifEmpty { null }
+    } else {
+      layout.hint = placeholder.ifEmpty { null }
+      layout.placeholderText = null
+    }
+    // A borderless field sits in a container that draws its own background, such as a composer.
+    layout.boxBackgroundMode = if (borderless) TextInputLayout.BOX_BACKGROUND_NONE else TextInputLayout.BOX_BACKGROUND_OUTLINE
+    layout.isErrorEnabled = error.isNotEmpty()
+    layout.error = error.ifEmpty { null }
+    layout.isHelperTextEnabled = helper.isNotEmpty() && error.isEmpty()
+    layout.helperText = if (error.isEmpty()) helper.ifEmpty { null } else null
     hosted.invalidate()
   }
 
@@ -650,11 +793,20 @@ private constructor(override val nativeState: ViewState) :
       }
     }
     frame.addView(view)
-    sheet.setContentView(frame)
+    // Material's drag handle above the content, as the iOS sheet shows its grabber.
+    val column = android.widget.LinearLayout(sheet.context).apply { orientation = android.widget.LinearLayout.VERTICAL }
+    // The handle keeps its touch target but no more height than that above the content.
+    column.addView(
+      com.google.android.material.bottomsheet.BottomSheetDragHandleView(sheet.context).apply { minimumHeight = sheet.context.dp(32f) },
+      android.widget.LinearLayout.LayoutParams(android.view.ViewGroup.LayoutParams.MATCH_PARENT, sheet.context.dp(32f)),
+    )
+    column.addView(frame)
+    sheet.setContentView(column)
     sheet.behavior.skipCollapsed = detents.isNotEmpty() && detents.all { it == "large" }
     sheet.setOnDismissListener { if (dialog === sheet) close(sheet, reporting = true) }
     dialog = sheet
     sheet.show()
+    tintSheet(sheet)
   }
 
   /** Puts the view back where the renderer placed it, and reports a dismissal the user made. */
@@ -696,22 +848,22 @@ class HybridControlDialogs : HybridControlDialogsSpec() {
           android.util.Log.e("nitro-router", "A dialog action's onPress threw.", error)
         }
       }
-      val builder = MaterialAlertDialogBuilder(materialActivity)
-      if (title.isNotEmpty()) builder.setTitle(title)
       val all = if (actions.isEmpty()) arrayOf(ControlDialogAction("OK", "normal")) else actions
       val cancel = all.indexOfFirst { it.role == "cancel" }
       val listed = all.indices.filter { it != cancel }
-      if (style == "actionSheet" || listed.size > 2) {
-        // A dialog with actions: the actions as a list, a cancel action as the dialog's button.
-        // A message would replace the list, so it joins the title.
+      if (style == "actionSheet") {
+        showActionSheet(title, message, all, listed, ::finish)
+        return@runOnUiThread
+      }
+      val builder = MaterialAlertDialogBuilder(materialActivity)
+      if (title.isNotEmpty()) builder.setTitle(title)
+      if (listed.size > 2) {
+        // An alert with more actions than buttons lists them; a message would replace the list.
         if (message.isNotEmpty()) builder.setTitle(listOf(title, message).filter { it.isNotEmpty() }.joinToString("\n"))
+        val error = themeColor(materialActivity, androidx.appcompat.R.attr.colorError, android.graphics.Color.RED)
         val labels = listed.map { index ->
           val label = android.text.SpannableString(all[index].title)
-          if (all[index].role == "destructive") {
-            val typed = android.util.TypedValue()
-            val error = if (materialActivity.theme.resolveAttribute(androidx.appcompat.R.attr.colorError, typed, true)) typed.data else android.graphics.Color.RED
-            label.setSpan(android.text.style.ForegroundColorSpan(error), 0, label.length, 0)
-          }
+          if (all[index].role == "destructive") label.setSpan(android.text.style.ForegroundColorSpan(error), 0, label.length, 0)
           label as CharSequence
         }.toTypedArray()
         builder.setItems(labels) { _, which -> finish(listed[which]) }
@@ -723,12 +875,72 @@ class HybridControlDialogs : HybridControlDialogsSpec() {
       if (cancel >= 0) builder.setNegativeButton(all[cancel].title) { _, _ -> finish(cancel) }
       builder.setOnDismissListener { finish(-1) }
       val dialog = builder.show()
-      themeTint(tintColor)?.let { tint ->
-        for (which in intArrayOf(android.content.DialogInterface.BUTTON_POSITIVE, android.content.DialogInterface.BUTTON_NEUTRAL, android.content.DialogInterface.BUTTON_NEGATIVE)) {
-          dialog.getButton(which)?.setTextColor(tint)
+      run {
+        themeTint(tintColor)?.let { tint ->
+          for (which in intArrayOf(android.content.DialogInterface.BUTTON_POSITIVE, android.content.DialogInterface.BUTTON_NEUTRAL, android.content.DialogInterface.BUTTON_NEGATIVE)) {
+            dialog.getButton(which)?.setTextColor(tint)
+          }
         }
       }
     }
+  }
+
+  /**
+   * A modal bottom sheet listing the actions, as Material action sheets are: a drag handle, the
+   * title and message as their own lines, 56dp rows with a ripple, destructive rows in the error
+   * colour. There is no cancel row; the scrim, a swipe down and back dismiss it, reporting the
+ * cancel action when there is one.
+   */
+  private fun showActionSheet(
+    title: String,
+    message: String,
+    all: Array<ControlDialogAction>,
+    listed: List<Int>,
+    finish: (Int) -> Unit,
+  ) {
+    val context = materialActivity
+    val sheet = BottomSheetDialog(context)
+    val density = context.resources.displayMetrics.density
+    fun dp(value: Int) = (value * density).toInt()
+    val column = android.widget.LinearLayout(context).apply {
+      orientation = android.widget.LinearLayout.VERTICAL
+      setPadding(0, 0, 0, dp(16))
+    }
+    column.addView(com.google.android.material.bottomsheet.BottomSheetDragHandleView(context))
+    fun text(value: String, appearance: Int, color: Int, bottom: Int) = android.widget.TextView(context).apply {
+      text = value
+      setTextAppearance(appearance)
+      setTextColor(color)
+      setPadding(dp(24), 0, dp(24), dp(bottom))
+    }
+    val onSurface = themeColor(context, com.google.android.material.R.attr.colorOnSurface)
+    val onSurfaceVariant = themeColor(context, com.google.android.material.R.attr.colorOnSurfaceVariant)
+    val error = themeColor(context, androidx.appcompat.R.attr.colorError, android.graphics.Color.RED)
+    if (title.isNotEmpty()) column.addView(text(title, com.google.android.material.R.style.TextAppearance_Material3_TitleMedium, onSurface, if (message.isEmpty()) 8 else 4))
+    if (message.isNotEmpty()) column.addView(text(message, com.google.android.material.R.style.TextAppearance_Material3_BodyMedium, onSurfaceVariant, 8))
+    val ripple = android.util.TypedValue().let { typed ->
+      if (context.theme.resolveAttribute(android.R.attr.selectableItemBackground, typed, true)) typed.resourceId else 0
+    }
+    var picked = false
+    for (index in listed) {
+      val action = all[index]
+      val row = text(action.title, com.google.android.material.R.style.TextAppearance_Material3_BodyLarge, if (action.role == "destructive") error else onSurface, 0)
+      row.minHeight = dp(56)
+      row.gravity = android.view.Gravity.CENTER_VERTICAL
+      if (ripple != 0) row.setBackgroundResource(ripple)
+      row.isClickable = true
+      row.setOnClickListener {
+        picked = true
+        sheet.dismiss()
+        finish(index)
+      }
+      column.addView(row)
+    }
+    sheet.setContentView(column)
+    // Dismissing runs the cancel action, as tapping outside an iOS action sheet does.
+    sheet.setOnDismissListener { if (!picked) finish(all.indexOfFirst { it.role == "cancel" }) }
+    sheet.show()
+    tintSheet(sheet)
   }
 
   companion object : HybridControlDialogsSpec.Companion {

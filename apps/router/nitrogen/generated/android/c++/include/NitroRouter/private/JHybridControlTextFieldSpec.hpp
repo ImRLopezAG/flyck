@@ -89,6 +89,26 @@ namespace margelo::nitro::nitrorouter {
     void setOnSubmit(const jni::local_ref<JOptional<JCallback<margelo::nitro::nitrorouter::JCallback_void_std__string::JavaPart>>>& onSubmit);
     jni::local_ref<jni::JString> getReturnKeyType();
     void setReturnKeyType(const jni::local_ref<jni::JString>& returnKeyType);
+    jni::local_ref<jni::JString> getAutoComplete();
+    void setAutoComplete(const jni::local_ref<jni::JString>& autoComplete);
+    jni::local_ref<jni::JString> getAutoCapitalize();
+    void setAutoCapitalize(const jni::local_ref<jni::JString>& autoCapitalize);
+    jni::local_ref<jni::JString> getAutoCorrect();
+    void setAutoCorrect(const jni::local_ref<jni::JString>& autoCorrect);
+    jboolean getClearButton();
+    void setClearButton(jboolean clearButton);
+    jboolean getMultiline();
+    void setMultiline(jboolean multiline);
+    jdouble getMaxLines();
+    void setMaxLines(jdouble maxLines);
+    jni::local_ref<jni::JString> getLabel();
+    void setLabel(const jni::local_ref<jni::JString>& label);
+    jni::local_ref<jni::JString> getError();
+    void setError(const jni::local_ref<jni::JString>& error);
+    jni::local_ref<jni::JString> getHelper();
+    void setHelper(const jni::local_ref<jni::JString>& helper);
+    jboolean getBorderless();
+    void setBorderless(jboolean borderless);
 
   public:
     // Methods

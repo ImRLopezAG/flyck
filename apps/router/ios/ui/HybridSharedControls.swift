@@ -29,7 +29,8 @@ final class HybridControlSwitch: HybridControlSwitchSpec {
   var value = false { didSet { control.setOn(value, animated: true) } }
   var title = "" { didSet { control.accessibilityLabel = title } }
   var disabled = false { didSet { control.isEnabled = !disabled } }
-  var tintColor = -1.0 { didSet { control.onTintColor = themeTint(tintColor) } }
+  // iOS switches stay the system green whatever the app's accent, as Settings' do.
+  var tintColor = -1.0
   var onChange: (any Callback<(Bool), Void>)?
 }
 
@@ -132,7 +133,7 @@ final class HybridControlDatePicker: HybridControlDatePickerSpec {
 
   let layoutNode = LayoutNode()
   private let hosted: HostedContent
-  private let picker = UIDatePicker()
+  private let picker = CompactDatePicker()
   var view: HostedContainerView { hosted.container }
   var parentReference: (any HybridViewSpec)?
   var gestureRecognizers: [any HybridGestureRecognizerSpec] = []
@@ -180,6 +181,17 @@ final class HybridControlDatePicker: HybridControlDatePickerSpec {
   }
 }
 
+/// A UIDatePicker sized to its content: a compact picker otherwise reports the whole width it is
+/// offered, which pushes a row's title out.
+final class CompactDatePicker: UIDatePicker {
+  override func sizeThatFits(_ size: CGSize) -> CGSize {
+    guard preferredDatePickerStyle == .compact else { return super.sizeThatFits(size) }
+    let natural = systemLayoutSizeFitting(UIView.layoutFittingCompressedSize)
+    guard natural.width > 0 else { return super.sizeThatFits(size) }
+    return CGSize(width: min(natural.width, size.width), height: max(natural.height, 34))
+  }
+}
+
 /// A UIProgressView for known progress, a UIActivityIndicatorView otherwise.
 final class HybridControlProgress: HybridControlProgressSpec {
   typealias AllowedChildrenType = Never
@@ -217,82 +229,6 @@ final class HybridControlProgress: HybridControlProgressSpec {
   }
 }
 
-/// A UITextField; `secure` hides what is typed.
-final class HybridControlTextField: HybridControlTextFieldSpec {
-  typealias AllowedChildrenType = Never
-
-  let layoutNode = LayoutNode()
-  private let hosted: HostedContent
-  private let field = UITextField()
-  private let delegate = TextFieldDelegate()
-  var view: HostedContainerView { hosted.container }
-  var parentReference: (any HybridViewSpec)?
-  var gestureRecognizers: [any HybridGestureRecognizerSpec] = []
-
-  override init() throws {
-    hosted = HostedContent(layoutNode: layoutNode)
-    try super.init()
-    field.borderStyle = .roundedRect
-    field.addAction(UIAction { [weak self] _ in
-      guard let self else { return }
-      let text = field.text ?? ""
-      report { try self.onChangeText?.callSync(text) }
-    }, for: .editingChanged)
-    delegate.owner = self
-    field.delegate = delegate
-    hosted.host(field)
-  }
-
-  /// The return key: submits, and hides the keyboard unless focus moves on to the next field.
-  fileprivate func returnPressed() {
-    let text = field.text ?? ""
-    report { try onSubmit?.callSync(text) }
-    if returnKeyType != "next" { field.resignFirstResponder() }
-  }
-
-  var returnKeyType = "default" {
-    didSet {
-      field.returnKeyType = switch returnKeyType {
-      case "done": .done
-      case "next": .next
-      case "go": .go
-      case "search": .search
-      case "send": .send
-      default: .default
-      }
-      field.reloadInputViews()
-    }
-  }
-
-  func focus() throws -> Bool {
-    field.becomeFirstResponder()
-  }
-
-  var value = "" { didSet { if field.text != value { field.text = value } } }
-  var placeholder = "" { didSet { field.placeholder = placeholder } }
-  var secure = false {
-    didSet {
-      field.isSecureTextEntry = secure
-      field.textContentType = secure ? .password : nil
-    }
-  }
-  var disabled = false { didSet { field.isEnabled = !disabled } }
-  var keyboardType = "default" {
-    didSet {
-      field.keyboardType = switch keyboardType {
-      case "email": .emailAddress
-      case "number": .decimalPad
-      case "phone": .phonePad
-      case "url": .URL
-      default: .default
-      }
-    }
-  }
-  var tintColor = -1.0 { didSet { field.tintColor = themeTint(tintColor) } }
-  var onChangeText: (any Callback<(String), Void>)?
-  var onSubmit: (any Callback<(String), Void>)?
-}
-
 /// A minimal UISearchBar.
 final class HybridControlSearchBar: HybridControlSearchBarSpec {
   typealias AllowedChildrenType = Never
@@ -323,15 +259,6 @@ final class HybridControlSearchBar: HybridControlSearchBarSpec {
 }
 
 /// The search bar's delegate; UIKit needs an NSObject, which a hybrid object cannot be.
-private final class TextFieldDelegate: NSObject, UITextFieldDelegate {
-  weak var owner: HybridControlTextField?
-
-  func textFieldShouldReturn(_ textField: UITextField) -> Bool {
-    owner?.returnPressed()
-    return false
-  }
-}
-
 private final class SearchBarDelegate: NSObject, UISearchBarDelegate {
   weak var owner: HybridControlSearchBar?
 
@@ -386,14 +313,29 @@ final class HybridControlBottomSheet: HybridControlBottomSheetSpec {
   func afterUpdate() throws {
     if open, sheet == nil { present() }
     if !open, let sheet { close(sheet, reporting: false) }
+    // A re-render lays the content out again where it sat in the page.
+    if open { DispatchQueue.main.async { [weak self] in self?.view.superview?.setNeedsLayout() } }
   }
 
   private func present() {
     guard let presenter = topViewController() else { return }
     let controller = UIViewController()
-    controller.view.backgroundColor = .systemBackground
+    // iOS 26 sheets show their own material; earlier ones need an opaque background.
+    if #unavailable(iOS 26.0) { controller.view.backgroundColor = .systemBackground }
     home = view.superview
-    controller.view.addSubview(view)
+    // Yoga places the content where it sat in the page, so a holder pinned to the safe area puts
+    // it back at its top leading corner on every layout pass.
+    let holder = SheetContentHolder()
+    holder.translatesAutoresizingMaskIntoConstraints = false
+    controller.view.addSubview(holder)
+    let guide = controller.view.safeAreaLayoutGuide
+    NSLayoutConstraint.activate([
+      holder.topAnchor.constraint(equalTo: guide.topAnchor, constant: 8),
+      holder.leadingAnchor.constraint(equalTo: guide.leadingAnchor),
+      holder.trailingAnchor.constraint(equalTo: guide.trailingAnchor),
+      holder.bottomAnchor.constraint(equalTo: guide.bottomAnchor),
+    ])
+    holder.addSubview(view)
     view.isHidden = false
     if let presentation = controller.sheetPresentationController {
       let wanted = detents.isEmpty ? ["medium", "large"] : detents
@@ -412,6 +354,14 @@ final class HybridControlBottomSheet: HybridControlBottomSheetSpec {
     view.isHidden = true
     if let home { home.addSubview(view) } else { view.removeFromSuperview() }
     if reporting { report { try onDismiss?.callSync(()) } }
+  }
+}
+
+/// Holds a sheet's content at its top leading corner, whatever frame Yoga gave it in the page.
+private final class SheetContentHolder: UIView {
+  override func layoutSubviews() {
+    super.layoutSubviews()
+    for child in subviews where child.frame.origin != .zero { child.frame.origin = .zero }
   }
 }
 

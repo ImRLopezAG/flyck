@@ -29,6 +29,7 @@ namespace margelo::nitro::nitrorouter {
   const std::shared_ptr<const HybridClass>& JHybridRouterThemeSpec::Class::get() {
     static const auto hybridClass = HybridClass::create<Class>([](HybridClass& clazz) {
       clazz.registerHybridMethod("systemColors", &JHybridRouterThemeSpec::systemColors);
+      clazz.registerHybridMethod("applyControlTheme", &JHybridRouterThemeSpec::applyControlTheme);
       clazz.registerHybridMethod("storedColorScheme", &JHybridRouterThemeSpec::storedColorScheme);
       clazz.registerHybridMethod("storeColorScheme", &JHybridRouterThemeSpec::storeColorScheme);
       clazz.registerHybridConstructor(&JHybridRouterThemeSpec::constructor);
@@ -76,6 +77,11 @@ namespace margelo::nitro::nitrorouter {
   jni::local_ref<jni::JArrayDouble> JHybridRouterThemeSpec::systemColors(const jni::local_ref<jni::JArrayClass<jni::JString>>& names, jboolean dark, jboolean dynamic) {
     static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jni::local_ref<jni::JArrayDouble>(jni::alias_ref<jni::JArrayClass<jni::JString>> /* names */, jboolean /* dark */, jboolean /* dynamic */)>("systemColors");
     auto __result = __method(_javaPart, CxxPart::getClass(), names, dark, dynamic);
+    return __result;
+  }
+  jni::local_ref<jni::JArrayDouble> JHybridRouterThemeSpec::applyControlTheme(jdouble primary, jboolean dynamic, jboolean dark) {
+    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jni::local_ref<jni::JArrayDouble>(jdouble /* primary */, jboolean /* dynamic */, jboolean /* dark */)>("applyControlTheme");
+    auto __result = __method(_javaPart, CxxPart::getClass(), primary, dynamic, dark);
     return __result;
   }
   jni::local_ref<jni::JString> JHybridRouterThemeSpec::storedColorScheme() {

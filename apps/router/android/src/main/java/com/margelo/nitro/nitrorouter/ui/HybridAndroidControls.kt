@@ -54,10 +54,10 @@ import kotlin.math.roundToInt
 import com.google.android.material.R as M
 
 private val m3: Context
-  get() = ContextThemeWrapper(AndroidHost.context, M.style.Theme_Material3_DayNight)
+  get() = controlContext()
 
 private val m3Activity: Context
-  get() = ContextThemeWrapper(AndroidHost.activity, M.style.Theme_Material3_DayNight)
+  get() = dialogContext()
 
 private fun Context.px(dp: Double) = (dp * resources.displayMetrics.density).toFloat()
 

@@ -1,6 +1,6 @@
 import { NitroModules } from "nitro-core";
 import { processColor, registerView, viewPropsSetters, type SharedViewProps } from "nitro-ui-renderer";
-import { useOptionalTheme } from "../../theme/useTheme";
+import { controlPalette, useOptionalTheme } from "../../theme/useTheme";
 import type {
   ControlButton,
   ControlContextMenu,
@@ -16,6 +16,7 @@ import type {
   ControlBottomSheet,
   ControlIcon,
   ControlPager,
+  ControlRow,
 } from "../../specs/Controls.nitro";
 
 /** Props of the native button behind `Button`, `IconButton` and `Menu`. */
@@ -107,6 +108,22 @@ export interface NativeTextFieldProps extends SharedViewProps {
   onChangeText: (text: string) => void;
   onSubmit: (text: string) => void;
   returnKeyType: string;
+  autoComplete: string;
+  autoCapitalize: string;
+  autoCorrect: string;
+  clearButton: boolean;
+  multiline: boolean;
+  maxLines: number;
+  label: string;
+  error: string;
+  helper: string;
+  borderless: boolean;
+}
+
+/** Props of the native row behind `ListItem`. */
+export interface NativeRowProps extends SharedViewProps {
+  pressable: boolean;
+  onPress: () => void;
 }
 
 export interface NativeSearchBarProps extends SharedViewProps {
@@ -150,13 +167,17 @@ declare module "nitro-ui-renderer" {
     NitroRouterBottomSheet: { view: ControlBottomSheet; props: NativeBottomSheetProps };
     NitroRouterIcon: { view: ControlIcon; props: NativeIconProps };
     NitroRouterPager: { view: ControlPager; props: NativePagerProps };
+    NitroRouterRow: { view: ControlRow; props: NativeRowProps };
   }
 }
 
 /** The theme's primary colour as the controls' tint, or -1 for the platform's own accent. */
 export function useControlTint(): number {
   const primary = useOptionalTheme()?.colors.primary;
-  return primary === undefined ? -1 : processColor(primary);
+  if (primary === undefined) return -1;
+  // On Android the scheme seeded from the theme's primary gives the primary for the scheme shown,
+  // a lighter tone in dark, as Material's own controls take it.
+  return controlPalette()?.primary ?? processColor(primary);
 }
 
 // What nitrogen's generated binding does; importing that CommonJS file would bundle it into dist.
@@ -262,6 +283,16 @@ export const NativeTextField = registerView(
       "onChangeText",
       "onSubmit",
       "returnKeyType",
+      "autoComplete",
+      "autoCapitalize",
+      "autoCorrect",
+      "clearButton",
+      "multiline",
+      "maxLines",
+      "label",
+      "error",
+      "helper",
+      "borderless",
     ]),
   } as never,
 );
@@ -289,4 +320,9 @@ export const NativeIcon = registerView("NitroRouterIcon", () => create<ControlIc
 export const NativePager = registerView("NitroRouterPager", () => create<ControlPager>("ControlPager"), {
   ...viewPropsSetters,
   ...setters<NativePagerProps>(["index", "onIndexChange"]),
+} as never);
+
+export const NativeRow = registerView("NitroRouterRow", () => create<ControlRow>("ControlRow"), {
+  ...viewPropsSetters,
+  ...setters<NativeRowProps>(["pressable", "onPress"]),
 } as never);

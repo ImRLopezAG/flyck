@@ -233,8 +233,43 @@ describe("router native sources", () => {
     expect(button).toContain("onSchemeChange(button)");
     expect(segmented).toContain("onSchemeChange(group)");
     // Colours come from the scheme the control shows now, not the theme it was built with.
-    expect(source.slice(source.indexOf("private fun applyVariant"))).toContain("currentMaterial(button).theme");
+    expect(source.slice(source.indexOf("private fun applyVariant"))).toContain("currentMaterial(button)");
     expect(segmented).toContain("currentMaterial(group)");
+  });
+
+  it("build every Android control from the app's palette, not stock Material 3", () => {
+    const theme = read(join(kotlinDir, "ui/ControlTheme.kt"));
+    expect(theme).toContain("DynamicColors.wrapContextIfAvailable(material)");
+    expect(theme).toContain("SchemeContent(");
+    for (const file of [
+      "HybridControls.kt",
+      "HybridSharedControls.kt",
+      "HybridAndroidControls.kt",
+      "HybridIconPager.kt",
+    ]) {
+      expect(read(join(kotlinDir, "ui", file))).not.toContain("Theme_Material3_DayNight");
+    }
+  });
+
+  it("give Android buttons Material's disabled colours and a ripple per style, and destructive ones the error roles", () => {
+    const source = read(join(kotlinDir, "ui/HybridControls.kt"));
+    const variant = source.slice(source.indexOf("private fun applyVariant"));
+    expect(variant).toContain("-android.R.attr.state_enabled");
+    expect(variant).toContain("withAlpha(onSurface, 0.12f)");
+    expect(variant).toContain("withAlpha(onSurface, 0.38f)");
+    expect(variant).toContain("button.rippleColor");
+    expect(variant).toContain("colorOnError");
+    expect(variant).not.toContain("ColorStateList.valueOf(accent)");
+  });
+
+  it("use Material's date and time pickers and show an action sheet as a bottom sheet", () => {
+    const source = read(join(kotlinDir, "ui/HybridSharedControls.kt"));
+    expect(source).toContain("MaterialDatePicker.Builder.datePicker()");
+    expect(source).toContain("MaterialTimePicker.Builder()");
+    expect(source).not.toContain("DatePickerDialog(");
+    const dialogs = source.slice(source.indexOf("class HybridControlDialogs"));
+    expect(dialogs).toContain("showActionSheet(");
+    expect(dialogs).toContain("BottomSheetDragHandleView");
   });
 });
 

@@ -1,5 +1,6 @@
 import { Children, isValidElement } from "react";
 import { List, View, type LayoutLength, type ListProps, type ViewProps } from "nitro-ui-renderer";
+import { InRowContext } from "./rowContext";
 
 /** Props for a stack: a View whose children sit `spacing` points apart. */
 export interface StackProps extends ViewProps {
@@ -7,10 +8,15 @@ export interface StackProps extends ViewProps {
 }
 
 function stack(flexDirection: "row" | "column", wrap?: "wrap") {
-  return function Stack({ spacing, layout, ...props }: StackProps) {
+  return function Stack({ spacing, layout, children, ...props }: StackProps) {
     const gap = spacing === undefined ? {} : { gap: spacing };
     const flexWrap = wrap === undefined ? {} : { flexWrap: wrap };
-    return <View {...props} layout={{ flexDirection, ...flexWrap, ...gap, ...layout }} />;
+    // A stack lays out its own children, so a field in it is not a list row of its own.
+    return (
+      <View {...props} layout={{ flexDirection, ...flexWrap, ...gap, ...layout }}>
+        <InRowContext.Provider value={false}>{children}</InRowContext.Provider>
+      </View>
+    );
   };
 }
 
