@@ -1,6 +1,7 @@
 import { createCollection, localStorageCollectionOptions } from "@tanstack/db";
 import { MMKV } from "nitro-mmkv";
 import { createOutbox } from "nitro-router/db";
+import { cancelOfflineMutation } from "nitro-router/state";
 import { createTodo, removeTodo, setDone } from "./api";
 import { createListStore, type ListSnapshot, type ListSource } from "./listStore";
 import { foldIntoCreate, type Change, type Todo } from "./logic";
@@ -39,7 +40,7 @@ async function enqueue(change: Change) {
   });
   const folded = foldIntoCreate(unsent?.todo, change);
   if (unsent !== undefined && folded !== undefined) {
-    queryClient.getMutationCache().remove(unsent.mutation);
+    cancelOfflineMutation(queryClient, unsent.mutation);
     if (folded.todo !== null) await outbox.enqueue("create", folded.todo);
     return;
   }
@@ -94,7 +95,10 @@ function waitingIds(): Set<string> {
 const store = createListStore<ListSnapshot>({
   read: () => {
     const waiting = waitingIds();
-    return { items: collection.toArray.map((todo) => ({ ...todo, waiting: waiting.has(todo.id) })), ready: true };
+    return {
+      items: collection.toArray.map((todo) => ({ ...todo, waiting: waiting.has(todo.id) })),
+      ready: true,
+    };
   },
   watch: (notify) => {
     const rows = collection.subscribeChanges(notify);

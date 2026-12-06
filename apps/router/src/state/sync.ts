@@ -102,6 +102,16 @@ export const OFFLINE_SCOPE = "nitro-router/offline";
 /** How many times a replayed mutation retries before it counts as failed. */
 const RETRIES = 5;
 const retryDelay = (attempt: number) => Math.min(1000 * 2 ** attempt, 30_000);
+/**
+ * An error carrying a 4xx `status` (or `response.status`), other than 408 and 429, is a refusal that
+ * retrying cannot change, so the write fails at once and the next one in the queue goes ahead.
+ */
+function isPermanent(error: unknown): boolean {
+  const value = error as { status?: unknown; response?: { status?: unknown } } | null | undefined;
+  const status = typeof value?.status === "number" ? value.status : value?.response?.status;
+  return typeof status === "number" && status >= 400 && status < 500 && status !== 408 && status !== 429;
+}
+const retry = (failures: number, error: unknown) => failures < RETRIES && !isPermanent(error);
 
 let storage: MutationStorage | undefined;
 
@@ -143,7 +153,11 @@ interface MutationState {
 }
 
 interface MutationLike {
-  options: { mutationKey?: readonly unknown[]; scope?: { id: string }; meta?: Record<string, unknown> };
+  options: {
+    mutationKey?: readonly unknown[];
+    scope?: { id: string };
+    meta?: Record<string, unknown>;
+  };
   state: MutationState;
   setOptions: (options: MutationLike["options"] & Record<string, unknown>) => void;
 }
@@ -173,7 +187,7 @@ const isOfflineMutation = (mutation: MutationLike) => mutation.options.scope?.id
 function connect(client: OfflineQueryClient, store: MutationStorage): () => void {
   const cache = client.getMutationCache();
   const source = syncStatusSource();
-  const replayOptions = { retry: RETRIES, retryDelay };
+  const replayOptions = { retry, retryDelay };
 
   // Intercept construction before Query registers a mutation in its scope queue. Existing
   // observers already hold defaulted options, so changing client defaults cannot do this.
@@ -294,6 +308,14 @@ function connect(client: OfflineQueryClient, store: MutationStorage): () => void
   };
 
   const stopCache = cache.subscribe((event) => {
+    // A write leaves the queue unsent only when the app takes it out: Query never drops a pending
+    // mutation by itself. A failed one it may garbage-collect, so that is kept unless cancelled.
+    if (event.type === "removed" && event.mutation !== undefined) {
+      const id = event.mutation.options.meta?.offlineMutationId;
+      if (typeof id === "string" && (event.mutation.state.status === "pending" || cancelled.has(event.mutation))) {
+        outstanding.delete(id);
+      }
+    }
     if (event.type === "updated" && event.action?.type === "success" && event.mutation !== undefined) {
       if (isOfflineMutation(event.mutation)) source.update({ lastSyncedAt: Date.now() });
     }
@@ -318,6 +340,20 @@ function connect(client: OfflineQueryClient, store: MutationStorage): () => void
   };
 }
 
+const cancelled = new WeakSet<object>();
+
+/**
+ * Takes a queued write out of the offline queue for good, also from storage, whether it is waiting
+ * or has failed: it is not sent, now or after a restart. To replace a waiting write, cancel it and
+ * queue the new one. Removing a waiting mutation from the cache cancels it too.
+ */
+export function cancelOfflineMutation(client: unknown, mutation: unknown): void {
+  const target = client as Partial<OfflineQueryClient> | undefined;
+  if (typeof target?.getMutationCache !== "function") return;
+  cancelled.add(mutation as object);
+  (target.getMutationCache() as MutationCacheLike & { remove(mutation: unknown): void }).remove(mutation);
+}
+
 const connected = new WeakMap<object, { count: number; stop: () => void }>();
 
 /**
@@ -327,7 +363,8 @@ const connected = new WeakMap<object, { count: number; stop: () => void }>();
  * function cannot be stored. The mutation function receives `context.meta.offlineMutationId`,
  * stable across retries and restarts; send it as an idempotency key to a server that deduplicates
  * writes. Delivery can repeat if the app dies after the server commits but before acknowledgment.
- * Terminal failures stay stored and are not automatically retried after restart. Does nothing
+ * Terminal failures stay stored and are not automatically retried after restart; a 4xx refusal
+ * fails without retries. `cancelOfflineMutation` takes a write out of the queue and storage. Does nothing
  * for a client that is not TanStack Query's. Returns a function that stops it.
  */
 export function connectOfflineMutations(client: unknown): () => void {
@@ -341,7 +378,10 @@ export function connectOfflineMutations(client: unknown): () => void {
   }
   let entry = connected.get(target);
   if (entry === undefined) {
-    entry = { count: 0, stop: connect(target as OfflineQueryClient, (storage ??= defaultStorage())) };
+    entry = {
+      count: 0,
+      stop: connect(target as OfflineQueryClient, (storage ??= defaultStorage())),
+    };
     connected.set(target, entry);
   }
   entry.count++;

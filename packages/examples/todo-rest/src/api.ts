@@ -14,7 +14,11 @@ async function request(path: string, init: { method?: string; body?: unknown; ke
     },
     body: init.body === undefined ? undefined : JSON.stringify(init.body),
   });
-  if (!response.ok) throw new Error(`The server answered ${response.status}.`);
+  // The status tells the queue whether retrying can help: a 4xx refusal fails at once.
+  if (!response.ok)
+    throw Object.assign(new Error(`The server answered ${response.status}.`), {
+      status: response.status,
+    });
   return response;
 }
 

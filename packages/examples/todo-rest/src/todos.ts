@@ -2,7 +2,7 @@ import { createCollection } from "@tanstack/db";
 import { MutationObserver, QueryClient, type Mutation } from "@tanstack/query-core";
 import { queryCollectionOptions } from "@tanstack/query-db-collection";
 import { mmkvMutationStorage } from "nitro-router/db";
-import { setMutationStorage } from "nitro-router/state";
+import { cancelOfflineMutation, setMutationStorage } from "nitro-router/state";
 import { createTodo, fetchTodos, removeTodo, setDone } from "./api";
 import { applyChanges, foldIntoCreate, type Change, type Todo } from "./logic";
 import { changeShown } from "./shown";
@@ -67,7 +67,8 @@ function send(change: Change) {
     });
     const folded = foldIntoCreate(unsent?.todo, change);
     if (unsent !== undefined && folded !== undefined) {
-      queryClient.getMutationCache().remove(unsent.mutation);
+      // The unsent create leaves the queue and its storage; the folded one, if any, takes its place.
+      cancelOfflineMutation(queryClient, unsent.mutation);
       if (folded.todo !== null) send({ op: "create", todo: folded.todo });
       return;
     }

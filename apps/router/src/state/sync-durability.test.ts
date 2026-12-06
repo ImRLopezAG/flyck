@@ -3,7 +3,13 @@ import { renderToString } from "react-dom/server";
 import { MutationObserver, onlineManager, QueryClient } from "@tanstack/query-core";
 import { afterEach, expect, it, vi } from "vite-plus/test";
 import { reportNetwork, resetNetwork } from "./network";
-import { connectOfflineMutations, resetSyncStatus, setMutationStorage, useSyncStatus } from "./sync";
+import {
+  cancelOfflineMutation,
+  connectOfflineMutations,
+  resetSyncStatus,
+  setMutationStorage,
+  useSyncStatus,
+} from "./sync";
 
 const key = "nitro-router.offline-mutations";
 const tick = () => new Promise<void>((resolve) => setTimeout(resolve, 0));
@@ -96,4 +102,131 @@ it("keeps terminal failures durable and does not silently retry them on restart"
   expect(fn).toHaveBeenCalledTimes(6);
   expect(second.getMutationCache().getAll()[0]!.state.status).toBe("error");
   stopSecond();
+});
+
+const memoryStorage = () => {
+  const data = new Map<string, string>();
+  setMutationStorage({
+    getItem: (k) => data.get(k),
+    setItem: (k, v) => void data.set(k, v),
+    removeItem: (k) => void data.delete(k),
+  });
+  return data;
+};
+
+// A first write that keeps failing holds the next write in the queue, paused behind it.
+async function blockedQueue(sent: unknown[]) {
+  const client = new QueryClient();
+  client.setMutationDefaults(["write"], {
+    scope: { id: "nitro-router/offline" },
+    mutationFn: async (value: string) => {
+      if (value === "A") throw new Error("unavailable");
+      sent.push(value);
+    },
+  });
+  const stop = connectOfflineMutations(client);
+  const write = (value: string) =>
+    void new MutationObserver<void, Error, string>(client, { mutationKey: ["write"] }).mutate(value).catch(() => {});
+  write("A");
+  await tick();
+  write("B");
+  await tick();
+  const b = client
+    .getMutationCache()
+    .getAll()
+    .find((mutation) => mutation.state.variables === "B")!;
+  return { client, stop, write, b };
+}
+
+async function relaunch(sent: unknown[]) {
+  const client = new QueryClient();
+  client.setMutationDefaults(["write"], {
+    mutationFn: async (value: string) => {
+      sent.push(value);
+    },
+  });
+  const stop = connectOfflineMutations(client);
+  await tick();
+  await tick();
+  stop();
+}
+
+it("does not send a queued write that was removed before delivery, also after a relaunch", async () => {
+  const data = memoryStorage();
+  const sent: unknown[] = [];
+  const { client, stop, b } = await blockedQueue(sent);
+  expect(b.state.isPaused).toBe(true);
+  client.getMutationCache().remove(b);
+  await tick();
+  const saved = JSON.parse(data.get(key)!) as { state: { variables: unknown } }[];
+  expect(saved.map((entry) => entry.state.variables)).toEqual(["A"]);
+  stop();
+  client.clear();
+  await relaunch(sent);
+  expect(sent).toEqual(["A"]);
+});
+
+it("keeps only the replacement when a queued write is replaced before delivery", async () => {
+  const data = memoryStorage();
+  const sent: unknown[] = [];
+  const { client, stop, write, b } = await blockedQueue(sent);
+  client.getMutationCache().remove(b);
+  write("B2");
+  await tick();
+  const saved = JSON.parse(data.get(key)!) as { state: { variables: unknown } }[];
+  expect(saved.map((entry) => entry.state.variables)).toEqual(["A", "B2"]);
+  stop();
+  client.clear();
+  await relaunch(sent);
+  expect(sent).toEqual(["A", "B2"]);
+});
+
+it("forgets a failed write the app cancels, but keeps one Query drops by itself", async () => {
+  vi.useFakeTimers();
+  const data = memoryStorage();
+  const client = new QueryClient();
+  client.setMutationDefaults(["write"], {
+    scope: { id: "nitro-router/offline" },
+    mutationFn: async () => {
+      throw Object.assign(new Error("gone"), { status: 410 });
+    },
+  });
+  const stop = connectOfflineMutations(client);
+  const write = () => void new MutationObserver(client, { mutationKey: ["write"] }).mutate().catch(() => {});
+  write();
+  await vi.runAllTimersAsync();
+  const [first] = client.getMutationCache().getAll();
+  expect(first!.state.status).toBe("error");
+  // Query garbage-collecting a failure is not a cancel: it stays saved.
+  client.getMutationCache().remove(first!);
+  expect(JSON.parse(data.get(key)!)).toHaveLength(1);
+  write();
+  await vi.runAllTimersAsync();
+  const [second] = client.getMutationCache().getAll();
+  cancelOfflineMutation(client, second!);
+  expect(client.getMutationCache().getAll()).toHaveLength(0);
+  expect(JSON.parse(data.get(key)!)).toHaveLength(1);
+  stop();
+});
+
+it("fails a write the server refuses for good at once, so later writes are not held up", async () => {
+  vi.useFakeTimers();
+  memoryStorage();
+  const client = new QueryClient();
+  const calls: string[] = [];
+  client.setMutationDefaults(["write"], {
+    scope: { id: "nitro-router/offline" },
+    mutationFn: async (value: string) => {
+      calls.push(value);
+      if (value === "bad") throw Object.assign(new Error("bad request"), { status: 400 });
+    },
+  });
+  const stop = connectOfflineMutations(client);
+  const write = (value: string) =>
+    void new MutationObserver<void, Error, string>(client, { mutationKey: ["write"] }).mutate(value).catch(() => {});
+  write("bad");
+  write("next");
+  await vi.advanceTimersByTimeAsync(50);
+  expect(calls).toEqual(["bad", "next"]);
+  stop();
 });
