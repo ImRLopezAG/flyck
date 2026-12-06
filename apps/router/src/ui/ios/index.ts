@@ -7,7 +7,6 @@ export {
   Gauge,
   Overlay,
   Popover,
-  SwipeActions,
   type ColorPickerProps,
   type ControlGroupProps,
   type DisclosureGroupProps,
@@ -15,6 +14,4 @@ export {
   type OverlayAlignment,
   type OverlayProps,
   type PopoverProps,
-  type SwipeAction,
-  type SwipeActionsProps,
 } from "./components";

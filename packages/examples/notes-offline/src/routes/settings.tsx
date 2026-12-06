@@ -42,7 +42,7 @@ export const Route = createFileRoute("/settings")({
           header="Sync"
           footer="Notes always live on this device. Turn sync on to keep a copy on the server below, and to receive edits made on another install."
         >
-          <ListItem title="Sync with Turso" trailing={<Switch value={settings.syncEnabled} onChange={setEnabled} />} />
+          <Switch title="Sync with Turso" value={settings.syncEnabled} onChange={setEnabled} />
           <TextField
             label="Server"
             value={settings.serverUrl}

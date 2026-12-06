@@ -1,8 +1,8 @@
 import { createFileRoute } from "nitro-router";
 import { createListDataSource, List, ScrollView, ScrollViewContent, View } from "nitro-ui-renderer";
 import { Text } from "../components/Text";
-import { Button, VStack } from "nitro-router/ui";
-import { ColorPicker, ControlGroup, DisclosureGroup, Gauge, Overlay, Popover, SwipeActions } from "nitro-router/ui/ios";
+import { Button, SwipeActions, VStack } from "nitro-router/ui";
+import { ColorPicker, ControlGroup, DisclosureGroup, Gauge, Overlay, Popover } from "nitro-router/ui/ios";
 import { useMemo, useState } from "react";
 
 type Rows = { row: string };
@@ -57,8 +57,10 @@ export const Route = createFileRoute("/ios-only")({
                 renderers={{
                   row: ({ item }) => (
                     <SwipeActions
-                      actions={SWIPE_ACTIONS}
-                      onAction={(index) => setSwiped(`${item.data}:${SWIPE_ACTIONS[index]!.title}`)}
+                      trailing={SWIPE_ACTIONS.map((action) => ({
+                        ...action,
+                        onPress: () => setSwiped(`${item.data}:${action.title}`),
+                      }))}
                     >
                       <View
                         layout={{ height: 56, paddingHorizontal: 16, justifyContent: "center" }}

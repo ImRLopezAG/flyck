@@ -109,6 +109,12 @@ namespace margelo::nitro::nitrorouter {
     void setHelper(const jni::local_ref<jni::JString>& helper);
     jboolean getBorderless();
     void setBorderless(jboolean borderless);
+    jboolean getAutoFocus();
+    void setAutoFocus(jboolean autoFocus);
+    jdouble getFontSize();
+    void setFontSize(jdouble fontSize);
+    jni::local_ref<jni::JString> getFontWeight();
+    void setFontWeight(const jni::local_ref<jni::JString>& fontWeight);
 
   public:
     // Methods

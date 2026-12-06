@@ -4,12 +4,9 @@ import android.annotation.SuppressLint
 import android.content.Context
 import android.content.res.ColorStateList
 import android.graphics.Color
-import android.text.SpannableString
-import android.text.style.ForegroundColorSpan
 import android.view.ContextThemeWrapper
 import android.view.MotionEvent
 import android.view.View
-import android.widget.PopupMenu
 import com.margelo.nitro.core.callSync
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.button.MaterialButtonToggleGroup
@@ -62,30 +59,7 @@ internal fun drawableId(context: Context, name: String): Int {
   return if (own != 0) own else context.resources.getIdentifier(name, "drawable", "android")
 }
 
-/** Shows a control's entries in a PopupMenu anchored to `anchor`; picking one reports its index. */
-private fun showMenu(anchor: View, actions: Array<ControlMenuAction>, open: () -> Unit, select: (Int) -> Unit) {
-  if (actions.isEmpty()) return
-  val popup = PopupMenu(currentMaterial(anchor), anchor)
-  actions.forEachIndexed { index, action ->
-    val title = SpannableString(action.title)
-    if (action.destructive == true) {
-      val error = themeColor(currentMaterial(anchor), androidx.appcompat.R.attr.colorError, Color.RED)
-      title.setSpan(ForegroundColorSpan(error), 0, title.length, 0)
-    }
-    val item = popup.menu.add(0, index, index, title)
-    item.isEnabled = action.disabled != true
-    action.icon?.let { name -> drawableId(anchor.context, name).takeIf { it != 0 }?.let(item::setIcon) }
-  }
-  if (android.os.Build.VERSION.SDK_INT >= 29) popup.setForceShowIcon(true)
-  popup.setOnMenuItemClickListener { item ->
-    select(item.itemId)
-    true
-  }
-  open()
-  popup.show()
-}
-
-/** A MaterialButton; with menu entries it opens them in a PopupMenu instead of calling `onPress`. */
+/** A MaterialButton; with menu entries it opens them in a Material menu instead of calling `onPress`. */
 class HybridControlButton
 private constructor(private val hosted: HostedContent, private val button: MaterialButton) :
   HybridControlButtonSpec(), NativeView, ViewOperations by hosted.state {
@@ -96,7 +70,7 @@ private constructor(private val hosted: HostedContent, private val button: Mater
     hosted.host(button)
     button.setOnClickListener {
       if (menu.isEmpty()) onPress?.callSync()
-      else showMenu(button, menu, { onMenuOpen?.callSync() }) { onMenuSelect?.callSync(it.toDouble()) }
+      else showActionMenu(button, menu, open = { onMenuOpen?.callSync() }) { onMenuSelect?.callSync(it.toDouble()) }
     }
     pressIn(button) { onPressIn?.callSync() }
     onSchemeChange(button) {
@@ -242,29 +216,6 @@ private fun pressIn(view: View, onDown: () -> Unit) {
   }
 }
 
-/** Hosts its children and opens a PopupMenu on long press over them. */
-class HybridControlContextMenu
-private constructor(override val nativeState: ViewState) :
-  HybridControlContextMenuSpec(), NativeView, ViewOperations by nativeState {
-  override var menu: Array<ControlMenuAction> = emptyArray()
-  override var onMenuOpen: com.margelo.nitro.core.Callback<() -> Unit>? = null
-  override var onMenuSelect: com.margelo.nitro.core.Callback<(index: Double) -> Unit>? = null
-
-  init {
-    nativeState.bind(this)
-    nativeState.view.setOnLongClickListener { view ->
-      if (menu.isEmpty()) return@setOnLongClickListener false
-      showMenu(view, menu, { onMenuOpen?.callSync() }) { onMenuSelect?.callSync(it.toDouble()) }
-      true
-    }
-  }
-
-  companion object : HybridControlContextMenuSpec.Companion {
-    override fun constructor(): HybridControlContextMenu =
-      HybridControlContextMenu(ViewState(NitroViewGroup(AndroidHost.context)))
-  }
-}
-
 /** A MaterialButtonToggleGroup with one outlined button per segment, sized by Yoga. */
 class HybridControlSegmented
 private constructor(private val hosted: HostedContent, private val group: MaterialButtonToggleGroup) :
@@ -359,14 +310,49 @@ private constructor(override val nativeState: ViewState) :
       field = value
       val view = nativeState.view
       view.isClickable = value
-      view.isFocusable = value
       view.foreground = if (value) ripple(view) else null
+      describe()
     }
+
+  override var accessibilityLabel: String = ""
+    set(value) { field = value; describe() }
+  override var accessibilityState: String = ""
+    set(value) { field = value; describe() }
+  override var accessibilityDisabled: Boolean = false
+    set(value) { field = value; describe() }
 
   init {
     nativeState.bind(this)
     nativeState.view.setOnClickListener { if (pressable) onPress?.callSync() }
     onSchemeChange(nativeState.view) { pressable = pressable }
+    // TalkBack reads a row as one item: its label, then whether it is checked, selected or disabled.
+    androidx.core.view.ViewCompat.setAccessibilityDelegate(
+      nativeState.view,
+      object : androidx.core.view.AccessibilityDelegateCompat() {
+        override fun onInitializeAccessibilityNodeInfo(host: View, info: androidx.core.view.accessibility.AccessibilityNodeInfoCompat) {
+          super.onInitializeAccessibilityNodeInfo(host, info)
+          when (accessibilityState) {
+            "checked", "unchecked", "mixed" -> {
+              // Read as a checkbox: "Buy milk, checkbox, checked".
+              info.className = "android.widget.CheckBox"
+              info.isCheckable = true
+              info.isChecked = accessibilityState == "checked"
+              if (accessibilityState == "mixed") info.stateDescription = "partially checked"
+            }
+            "selected" -> info.isSelected = true
+          }
+          if (accessibilityDisabled) info.isEnabled = false
+        }
+      },
+    )
+  }
+
+  private fun describe() {
+    val view = nativeState.view
+    view.contentDescription = accessibilityLabel.ifEmpty { null }
+    view.isFocusable = pressable || accessibilityLabel.isNotEmpty() || accessibilityState.isNotEmpty()
+    view.importantForAccessibility =
+      if (view.isFocusable) View.IMPORTANT_FOR_ACCESSIBILITY_YES else View.IMPORTANT_FOR_ACCESSIBILITY_AUTO
   }
 
   /** The theme's bounded item ripple, as system list rows use. */

@@ -52,11 +52,30 @@ export interface TextFieldOptions {
    * own, such as a chat composer's capsule. A field in a list row on iOS is borderless already.
    */
   borderless?: boolean;
+  /**
+   * Starts editing when the field first appears, raising the keyboard, as a new note's title does.
+   * It works in a pushed screen and in a sheet, once it has opened.
+   */
+  autoFocus?: boolean;
+  /** The text's size in points at the default text size; it still follows the system text size. */
+  fontSize?: number;
+  /** The text's weight. */
+  fontWeight?: "regular" | "medium" | "semibold" | "bold";
+}
+
+/** What a {@link TextField}'s `ref` gets. */
+export interface TextFieldHandle {
+  /** Starts editing and shows the keyboard; returns whether the field took focus. */
+  focus(): boolean;
 }
 
 /** Props for a {@link TextField}; `ios` and `android` win over the shared props. */
 export type TextFieldProps = Omit<SharedViewProps, "children"> &
-  TextFieldOptions & { ios?: Partial<TextFieldOptions>; android?: Partial<TextFieldOptions> };
+  TextFieldOptions & {
+    ios?: Partial<TextFieldOptions>;
+    android?: Partial<TextFieldOptions>;
+    ref?: Ref<TextFieldHandle | null>;
+  };
 
 /**
  * Text input: a UITextField, or a UITextView when multiline, on iOS, and a Material outlined
@@ -81,6 +100,9 @@ export function TextField(props: TextFieldProps): ReactNode {
     error,
     helper,
     borderless,
+    autoFocus,
+    fontSize,
+    fontWeight,
     ...rest
   } = platformProps(props);
   const inRow = useContext(InRowContext);
@@ -93,7 +115,7 @@ export function TextField(props: TextFieldProps): ReactNode {
         : { marginHorizontal: 16, marginVertical: 8 }
       : undefined;
   // The app's own ref still gets the native field; the focus chain keeps a ref of its own.
-  const { ref: appRef, ...view } = rest as typeof rest & { ref?: Ref<ControlTextField> };
+  const { ref: appRef, ...view } = rest as Omit<typeof rest, "ref"> & { ref?: Ref<ControlTextField | null> };
   const tintColor = useControlTint();
   const chain = useContext(FocusChainContext);
   const native = useRef<ControlTextField | null>(null);
@@ -142,6 +164,9 @@ export function TextField(props: TextFieldProps): ReactNode {
       error={error ?? ""}
       helper={helper ?? ""}
       borderless={borderless ?? (inRow !== false && Platform.OS === "ios")}
+      autoFocus={autoFocus === true}
+      fontSize={fontSize ?? 0}
+      fontWeight={fontWeight ?? ""}
       onSubmit={(text) => {
         onSubmit?.(text);
         if (returnKeyType === "next") chain.next(self.current);

@@ -7,8 +7,6 @@ export function deleteWithUndo(id: string): Promise<void> {
     toast({
       title: "Note deleted",
       position: "bottom",
-      // Clears the list's bottom search bar on iOS and the floating action button on Android.
-      offset: 88,
       action: { label: "Undo", onPress: () => void restoreNote(id) },
     });
   });

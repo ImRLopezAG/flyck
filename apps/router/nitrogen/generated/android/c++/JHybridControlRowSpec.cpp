@@ -12,6 +12,8 @@
 #include <NitroModules/JNIConverter+Callback.hpp>
 #include <NitroModules/JNIConverter+Optional.hpp>
 #include <NitroModules/JSIConverter+JOptional.hpp>
+#include <NitroModules/JNIConverter+String.hpp>
+#include <NitroModules/JSIConverter+JString.hpp>
 #include <memory>
 #include <NitroModules/JNIConverter+HybridObject.hpp>
 
@@ -29,6 +31,9 @@ namespace margelo::nitro::nitrorouter {
     static const auto hybridClass = HybridClass::create<Class>([](HybridClass& clazz) {
       clazz.registerHybridProperty("pressable", &JHybridControlRowSpec::getPressable, &JHybridControlRowSpec::setPressable);
       clazz.registerHybridProperty("onPress", &JHybridControlRowSpec::getOnPress, &JHybridControlRowSpec::setOnPress);
+      clazz.registerHybridProperty("accessibilityLabel", &JHybridControlRowSpec::getAccessibilityLabel, &JHybridControlRowSpec::setAccessibilityLabel);
+      clazz.registerHybridProperty("accessibilityState", &JHybridControlRowSpec::getAccessibilityState, &JHybridControlRowSpec::setAccessibilityState);
+      clazz.registerHybridProperty("accessibilityDisabled", &JHybridControlRowSpec::getAccessibilityDisabled, &JHybridControlRowSpec::setAccessibilityDisabled);
       clazz.registerHybridConstructor(&JHybridControlRowSpec::constructor);
     });
     return hybridClass;
@@ -85,6 +90,33 @@ namespace margelo::nitro::nitrorouter {
   void JHybridControlRowSpec::setOnPress(const jni::local_ref<JOptional<JCallback<margelo::nitro::nitrorouter::JCallback_void::JavaPart>>>& onPress) {
     static const auto __method = CxxPart::getClass()->getNonvirtualMethod<void(jni::alias_ref<JOptional<JCallback<margelo::nitro::nitrorouter::JCallback_void::JavaPart>>> /* onPress */)>("setOnPress");
     __method(_javaPart, CxxPart::getClass(), onPress);
+  }
+  jni::local_ref<jni::JString> JHybridControlRowSpec::getAccessibilityLabel() {
+    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jni::local_ref<jni::JString>()>("getAccessibilityLabel");
+    auto __result = __method(_javaPart, CxxPart::getClass());
+    return __result;
+  }
+  void JHybridControlRowSpec::setAccessibilityLabel(const jni::local_ref<jni::JString>& accessibilityLabel) {
+    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<void(jni::alias_ref<jni::JString> /* accessibilityLabel */)>("setAccessibilityLabel");
+    __method(_javaPart, CxxPart::getClass(), accessibilityLabel);
+  }
+  jni::local_ref<jni::JString> JHybridControlRowSpec::getAccessibilityState() {
+    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jni::local_ref<jni::JString>()>("getAccessibilityState");
+    auto __result = __method(_javaPart, CxxPart::getClass());
+    return __result;
+  }
+  void JHybridControlRowSpec::setAccessibilityState(const jni::local_ref<jni::JString>& accessibilityState) {
+    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<void(jni::alias_ref<jni::JString> /* accessibilityState */)>("setAccessibilityState");
+    __method(_javaPart, CxxPart::getClass(), accessibilityState);
+  }
+  jboolean JHybridControlRowSpec::getAccessibilityDisabled() {
+    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jboolean()>("getAccessibilityDisabled");
+    auto __result = __method(_javaPart, CxxPart::getClass());
+    return __result;
+  }
+  void JHybridControlRowSpec::setAccessibilityDisabled(jboolean accessibilityDisabled) {
+    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<void(jboolean /* accessibilityDisabled */)>("setAccessibilityDisabled");
+    __method(_javaPart, CxxPart::getClass(), accessibilityDisabled);
   }
 
   // Methods

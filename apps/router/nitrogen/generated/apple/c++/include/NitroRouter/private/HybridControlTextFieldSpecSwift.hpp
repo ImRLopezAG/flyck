@@ -94,6 +94,12 @@ namespace margelo::nitro::nitrorouter {
     void setHelper(const swift::String& helper);
     bool getBorderless();
     void setBorderless(bool borderless);
+    bool getAutoFocus();
+    void setAutoFocus(bool autoFocus);
+    double getFontSize();
+    void setFontSize(double fontSize);
+    swift::String getFontWeight();
+    void setFontWeight(const swift::String& fontWeight);
     // Methods
     bool focus();
     // Constructor

@@ -1,8 +1,8 @@
 import { describe, expect, it, render, waitFor } from "nitro-ui-harness";
 import { Platform } from "nitro-ui-core";
 import { createListDataSource, List, Text, View } from "nitro-ui-renderer";
-import { Button } from "nitro-router/ui";
-import { ColorPicker, ControlGroup, DisclosureGroup, Gauge, Overlay, Popover, SwipeActions } from "nitro-router/ui/ios";
+import { Button, SwipeActions } from "nitro-router/ui";
+import { ColorPicker, ControlGroup, DisclosureGroup, Gauge, Overlay, Popover } from "nitro-router/ui/ios";
 
 // The iOS-only components as Nitro views. Everything sits behind `Platform.OS === "ios"`, so the
 // Android bundle drops the imports and still builds. The harness cannot swipe, so the swipe round
@@ -112,8 +112,10 @@ describe("iOS-only components", () => {
         renderers={{
           row: ({ item }) => (
             <SwipeActions
-              actions={[{ title: "Flag" }, { title: "Delete", destructive: true }]}
-              onAction={(index) => chosen.push(`${item.data}:${index}`)}
+              trailing={[
+                { title: "Flag", onPress: () => chosen.push(`${item.data}:0`) },
+                { title: "Delete", destructive: true, onPress: () => chosen.push(`${item.data}:1`) },
+              ]}
               {...withRef(row)}
             >
               <View layout={{ height: 50 }} />
@@ -123,9 +125,9 @@ describe("iOS-only components", () => {
       />,
     );
     await framed(row);
-    const actions = row.current!.actions as { title: string; destructive?: boolean }[];
+    const actions = row.current!.trailing as { title: string; destructive?: boolean }[];
     expect(actions.map((action) => action.title)).toEqual(["Flag", "Delete"]);
-    (row.current!.onAction as (index: number) => void)(1);
+    (row.current!.onAction as (edge: string, index: number) => void)("trailing", 1);
     expect(chosen).toEqual(["Inbox:1"]);
   });
 });

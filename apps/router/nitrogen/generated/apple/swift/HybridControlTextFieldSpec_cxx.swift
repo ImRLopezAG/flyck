@@ -305,6 +305,33 @@ public final class HybridControlTextFieldSpec_cxx: HybridViewSpec_cxx {
     __implementation.borderless = borderless
   }
 
+  public final func getAutoFocus() -> Bool {
+    let value = __implementation.autoFocus
+    return value
+  }
+
+  public final func setAutoFocus(autoFocus: Bool) -> Void {
+    __implementation.autoFocus = autoFocus
+  }
+
+  public final func getFontSize() -> Double {
+    let value = __implementation.fontSize
+    return value
+  }
+
+  public final func setFontSize(fontSize: Double) -> Void {
+    __implementation.fontSize = fontSize
+  }
+
+  public final func getFontWeight() -> String {
+    let value = __implementation.fontWeight
+    return value
+  }
+
+  public final func setFontWeight(fontWeight: String) -> Void {
+    __implementation.fontWeight = fontWeight
+  }
+
   // Methods
 
   public final func focus() -> bridge.Result_bool {

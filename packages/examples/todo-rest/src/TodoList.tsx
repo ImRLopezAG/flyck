@@ -30,7 +30,7 @@ export function TodoList({ source, footer }: { source: ListSource; footer?: stri
       // The cloud glyph says a change is held back; it stays off while the queue is being sent.
       todo={{ ...todo, waiting: todo.waiting && line.kind !== "syncing" }}
       onToggle={() => source.toggle(todo.id, !todo.done)}
-      onDelete={() => removeWithUndo(source, todo, insets.bottom)}
+      onDelete={() => removeWithUndo(source, todo)}
     />
   );
   const hasCompleted = completed.length > 0;

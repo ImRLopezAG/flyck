@@ -48,6 +48,9 @@ namespace margelo::nitro::nitrorouter {
       clazz.registerHybridProperty("error", &JHybridControlTextFieldSpec::getError, &JHybridControlTextFieldSpec::setError);
       clazz.registerHybridProperty("helper", &JHybridControlTextFieldSpec::getHelper, &JHybridControlTextFieldSpec::setHelper);
       clazz.registerHybridProperty("borderless", &JHybridControlTextFieldSpec::getBorderless, &JHybridControlTextFieldSpec::setBorderless);
+      clazz.registerHybridProperty("autoFocus", &JHybridControlTextFieldSpec::getAutoFocus, &JHybridControlTextFieldSpec::setAutoFocus);
+      clazz.registerHybridProperty("fontSize", &JHybridControlTextFieldSpec::getFontSize, &JHybridControlTextFieldSpec::setFontSize);
+      clazz.registerHybridProperty("fontWeight", &JHybridControlTextFieldSpec::getFontWeight, &JHybridControlTextFieldSpec::setFontWeight);
       clazz.registerHybridMethod("focus", &JHybridControlTextFieldSpec::focus);
       clazz.registerHybridConstructor(&JHybridControlTextFieldSpec::constructor);
     });
@@ -258,6 +261,33 @@ namespace margelo::nitro::nitrorouter {
   void JHybridControlTextFieldSpec::setBorderless(jboolean borderless) {
     static const auto __method = CxxPart::getClass()->getNonvirtualMethod<void(jboolean /* borderless */)>("setBorderless");
     __method(_javaPart, CxxPart::getClass(), borderless);
+  }
+  jboolean JHybridControlTextFieldSpec::getAutoFocus() {
+    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jboolean()>("getAutoFocus");
+    auto __result = __method(_javaPart, CxxPart::getClass());
+    return __result;
+  }
+  void JHybridControlTextFieldSpec::setAutoFocus(jboolean autoFocus) {
+    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<void(jboolean /* autoFocus */)>("setAutoFocus");
+    __method(_javaPart, CxxPart::getClass(), autoFocus);
+  }
+  jdouble JHybridControlTextFieldSpec::getFontSize() {
+    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jdouble()>("getFontSize");
+    auto __result = __method(_javaPart, CxxPart::getClass());
+    return __result;
+  }
+  void JHybridControlTextFieldSpec::setFontSize(jdouble fontSize) {
+    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<void(jdouble /* fontSize */)>("setFontSize");
+    __method(_javaPart, CxxPart::getClass(), fontSize);
+  }
+  jni::local_ref<jni::JString> JHybridControlTextFieldSpec::getFontWeight() {
+    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jni::local_ref<jni::JString>()>("getFontWeight");
+    auto __result = __method(_javaPart, CxxPart::getClass());
+    return __result;
+  }
+  void JHybridControlTextFieldSpec::setFontWeight(const jni::local_ref<jni::JString>& fontWeight) {
+    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<void(jni::alias_ref<jni::JString> /* fontWeight */)>("setFontWeight");
+    __method(_javaPart, CxxPart::getClass(), fontWeight);
   }
 
   // Methods

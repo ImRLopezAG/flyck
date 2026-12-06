@@ -275,6 +275,33 @@ describe("offline mutations", () => {
     client.unmount();
   });
 
+  it("useSyncStatus counts a change the server refuses while online as failed", async () => {
+    setMutationStorage(memoryStorage());
+    setQueryOnlineManager(onlineManager);
+    resetSyncStatus();
+    const client = new QueryClient();
+    client.setMutationDefaults(["addNote"], {
+      mutationFn: async () => {
+        throw new Error("422 Unprocessable Entity");
+      },
+      retry: false,
+    });
+    client.mount();
+    const stop = connectOfflineMutations(client);
+    reportNetwork(ONLINE);
+    onlineManager.setOnline(true);
+    const Show = () => {
+      const { pending, failed } = useSyncStatus();
+      return `${pending} ${failed}`;
+    };
+    const router = createRouter({ routeTree: createRootRoute(), initialHref: "/" } as never) as AnyNitroRouter;
+    void add(client, "refused");
+    await settle(50);
+    expect(render(router, createElement(Show))).toBe("0 1");
+    stop();
+    client.unmount();
+  });
+
   it("retries a failing replay with backoff and reports it failed once it gives up", async () => {
     vi.useFakeTimers();
     try {

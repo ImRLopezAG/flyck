@@ -82,6 +82,10 @@ namespace NitroRouter { class HybridControlProgressSpec_cxx; }
 namespace NitroRouter { class HybridControlTextFieldSpec_cxx; }
 // Forward declaration of `HybridControlRowSpec_cxx` to properly resolve imports.
 namespace NitroRouter { class HybridControlRowSpec_cxx; }
+// Forward declaration of `HybridControlSwipeActionsSpec_cxx` to properly resolve imports.
+namespace NitroRouter { class HybridControlSwipeActionsSpec_cxx; }
+// Forward declaration of `ControlSwipeAction` to properly resolve imports.
+namespace NitroRouter { class ControlSwipeAction; }
 // Forward declaration of `HybridControlSearchBarSpec_cxx` to properly resolve imports.
 namespace NitroRouter { class HybridControlSearchBarSpec_cxx; }
 // Forward declaration of `HybridControlBottomSheetSpec_cxx` to properly resolve imports.
@@ -94,6 +98,8 @@ namespace NitroRouter { class ControlDialogAction; }
 namespace NitroRouter { class HybridControlIconSpec_cxx; }
 // Forward declaration of `HybridControlPagerSpec_cxx` to properly resolve imports.
 namespace NitroRouter { class HybridControlPagerSpec_cxx; }
+// Forward declaration of `HybridControlRefreshSpec_cxx` to properly resolve imports.
+namespace NitroRouter { class HybridControlRefreshSpec_cxx; }
 // Forward declaration of `HybridDurableStoreSpec_cxx` to properly resolve imports.
 namespace NitroRouter { class HybridDurableStoreSpec_cxx; }
 // Forward declaration of `HybridHostingProbeSpec_cxx` to properly resolve imports.
@@ -116,10 +122,6 @@ namespace NitroRouter { class HybridIosGaugeSpec_cxx; }
 namespace NitroRouter { class HybridIosDisclosureSpec_cxx; }
 // Forward declaration of `HybridIosPopoverSpec_cxx` to properly resolve imports.
 namespace NitroRouter { class HybridIosPopoverSpec_cxx; }
-// Forward declaration of `HybridIosSwipeActionsSpec_cxx` to properly resolve imports.
-namespace NitroRouter { class HybridIosSwipeActionsSpec_cxx; }
-// Forward declaration of `IosSwipeAction` to properly resolve imports.
-namespace NitroRouter { class IosSwipeAction; }
 // Forward declaration of `HybridNavigationStateSpec_cxx` to properly resolve imports.
 namespace NitroRouter { class HybridNavigationStateSpec_cxx; }
 // Forward declaration of `SavedNavigationState` to properly resolve imports.
@@ -250,6 +252,8 @@ namespace margelo::nitro::nitrorouter { class HybridControlProgressSpecSwift; }
 namespace margelo::nitro::nitrorouter { class HybridControlTextFieldSpecSwift; }
 // Forward declaration of `HybridControlRowSpecSwift` to properly resolve imports.
 namespace margelo::nitro::nitrorouter { class HybridControlRowSpecSwift; }
+// Forward declaration of `HybridControlSwipeActionsSpecSwift` to properly resolve imports.
+namespace margelo::nitro::nitrorouter { class HybridControlSwipeActionsSpecSwift; }
 // Forward declaration of `HybridControlSearchBarSpecSwift` to properly resolve imports.
 namespace margelo::nitro::nitrorouter { class HybridControlSearchBarSpecSwift; }
 // Forward declaration of `HybridControlBottomSheetSpecSwift` to properly resolve imports.
@@ -260,6 +264,8 @@ namespace margelo::nitro::nitrorouter { class HybridControlDialogsSpecSwift; }
 namespace margelo::nitro::nitrorouter { class HybridControlIconSpecSwift; }
 // Forward declaration of `HybridControlPagerSpecSwift` to properly resolve imports.
 namespace margelo::nitro::nitrorouter { class HybridControlPagerSpecSwift; }
+// Forward declaration of `HybridControlRefreshSpecSwift` to properly resolve imports.
+namespace margelo::nitro::nitrorouter { class HybridControlRefreshSpecSwift; }
 // Forward declaration of `HybridDurableStoreSpecSwift` to properly resolve imports.
 namespace margelo::nitro::nitrorouter { class HybridDurableStoreSpecSwift; }
 // Forward declaration of `HybridHostingProbeSpecSwift` to properly resolve imports.
@@ -274,8 +280,6 @@ namespace margelo::nitro::nitrorouter { class HybridIosGaugeSpecSwift; }
 namespace margelo::nitro::nitrorouter { class HybridIosDisclosureSpecSwift; }
 // Forward declaration of `HybridIosPopoverSpecSwift` to properly resolve imports.
 namespace margelo::nitro::nitrorouter { class HybridIosPopoverSpecSwift; }
-// Forward declaration of `HybridIosSwipeActionsSpecSwift` to properly resolve imports.
-namespace margelo::nitro::nitrorouter { class HybridIosSwipeActionsSpecSwift; }
 // Forward declaration of `HybridNavigationStateSpecSwift` to properly resolve imports.
 namespace margelo::nitro::nitrorouter { class HybridNavigationStateSpecSwift; }
 // Forward declaration of `HybridNetworkMonitorSpecSwift` to properly resolve imports.
@@ -488,6 +492,19 @@ namespace margelo::nitro::nitrorouter::swift_bridge {
   std__shared_ptr_margelo__nitro__nitrorouter__HybridControlRowSpec_ create_std__shared_ptr_margelo__nitro__nitrorouter__HybridControlRowSpec_(void* NON_NULL pointer);
   void* NON_NULL get_std__shared_ptr_margelo__nitro__nitrorouter__HybridControlRowSpec_(const std::shared_ptr<HybridObject>& value);
   std::shared_ptr<margelo::nitro::renderer::HybridViewSpecSwift> upcast_ControlRow_to_View(const std__shared_ptr_margelo__nitro__nitrorouter__HybridControlRowSpec_& value);
+  using std__shared_ptr_margelo__nitro__nitrorouter__HybridControlSwipeActionsSpec_ = std::shared_ptr<margelo::nitro::nitrorouter::HybridControlSwipeActionsSpecSwift>;
+  using std__weak_ptr_margelo__nitro__nitrorouter__HybridControlSwipeActionsSpec_ = std::weak_ptr<margelo::nitro::nitrorouter::HybridControlSwipeActionsSpecSwift>;
+  inline std__weak_ptr_margelo__nitro__nitrorouter__HybridControlSwipeActionsSpec_ weakify_std__shared_ptr_margelo__nitro__nitrorouter__HybridControlSwipeActionsSpec_(const std__shared_ptr_margelo__nitro__nitrorouter__HybridControlSwipeActionsSpec_& value) {
+    return value;
+  }
+  std__shared_ptr_margelo__nitro__nitrorouter__HybridControlSwipeActionsSpec_ create_std__shared_ptr_margelo__nitro__nitrorouter__HybridControlSwipeActionsSpec_(void* NON_NULL pointer);
+  void* NON_NULL get_std__shared_ptr_margelo__nitro__nitrorouter__HybridControlSwipeActionsSpec_(const std::shared_ptr<HybridObject>& value);
+  std::shared_ptr<margelo::nitro::renderer::HybridViewSpecSwift> upcast_ControlSwipeActions_to_View(const std__shared_ptr_margelo__nitro__nitrorouter__HybridControlSwipeActionsSpec_& value);
+  using Callback_void_swift__String_double = Callback<void(const swift::String&, double)>;
+  Result<void, margelo::nitro::nitrorouter::swift_bridge::ResultTag> callSync_Callback_void_swift__String_double(const Callback_void_swift__String_double& callback, const void* NON_NULL param0, double param1) noexcept;
+  Promise<void> callAsync_Callback_void_swift__String_double(const Callback_void_swift__String_double& callback, const void* NON_NULL param0, double param1);
+  void callAndForget_Callback_void_swift__String_double(const Callback_void_swift__String_double& callback, const void* NON_NULL param0, double param1);
+  Callback_void_swift__String_double create_Callback_void_swift__String_double(std::function<Result<void, margelo::nitro::nitrorouter::swift_bridge::ResultTag>(const void* NON_NULL param0, double param1)> closure);
   using std__shared_ptr_margelo__nitro__nitrorouter__HybridControlSearchBarSpec_ = std::shared_ptr<margelo::nitro::nitrorouter::HybridControlSearchBarSpecSwift>;
   using std__weak_ptr_margelo__nitro__nitrorouter__HybridControlSearchBarSpec_ = std::weak_ptr<margelo::nitro::nitrorouter::HybridControlSearchBarSpecSwift>;
   inline std__weak_ptr_margelo__nitro__nitrorouter__HybridControlSearchBarSpec_ weakify_std__shared_ptr_margelo__nitro__nitrorouter__HybridControlSearchBarSpec_(const std__shared_ptr_margelo__nitro__nitrorouter__HybridControlSearchBarSpec_& value) {
@@ -527,6 +544,14 @@ namespace margelo::nitro::nitrorouter::swift_bridge {
   std__shared_ptr_margelo__nitro__nitrorouter__HybridControlPagerSpec_ create_std__shared_ptr_margelo__nitro__nitrorouter__HybridControlPagerSpec_(void* NON_NULL pointer);
   void* NON_NULL get_std__shared_ptr_margelo__nitro__nitrorouter__HybridControlPagerSpec_(const std::shared_ptr<HybridObject>& value);
   std::shared_ptr<margelo::nitro::renderer::HybridViewSpecSwift> upcast_ControlPager_to_View(const std__shared_ptr_margelo__nitro__nitrorouter__HybridControlPagerSpec_& value);
+  using std__shared_ptr_margelo__nitro__nitrorouter__HybridControlRefreshSpec_ = std::shared_ptr<margelo::nitro::nitrorouter::HybridControlRefreshSpecSwift>;
+  using std__weak_ptr_margelo__nitro__nitrorouter__HybridControlRefreshSpec_ = std::weak_ptr<margelo::nitro::nitrorouter::HybridControlRefreshSpecSwift>;
+  inline std__weak_ptr_margelo__nitro__nitrorouter__HybridControlRefreshSpec_ weakify_std__shared_ptr_margelo__nitro__nitrorouter__HybridControlRefreshSpec_(const std__shared_ptr_margelo__nitro__nitrorouter__HybridControlRefreshSpec_& value) {
+    return value;
+  }
+  std__shared_ptr_margelo__nitro__nitrorouter__HybridControlRefreshSpec_ create_std__shared_ptr_margelo__nitro__nitrorouter__HybridControlRefreshSpec_(void* NON_NULL pointer);
+  void* NON_NULL get_std__shared_ptr_margelo__nitro__nitrorouter__HybridControlRefreshSpec_(const std::shared_ptr<HybridObject>& value);
+  std::shared_ptr<margelo::nitro::renderer::HybridViewSpecSwift> upcast_ControlRefresh_to_View(const std__shared_ptr_margelo__nitro__nitrorouter__HybridControlRefreshSpec_& value);
   using std__shared_ptr_margelo__nitro__nitrorouter__HybridDurableStoreSpec_ = std::shared_ptr<margelo::nitro::nitrorouter::HybridDurableStoreSpecSwift>;
   using std__weak_ptr_margelo__nitro__nitrorouter__HybridDurableStoreSpec_ = std::weak_ptr<margelo::nitro::nitrorouter::HybridDurableStoreSpecSwift>;
   inline std__weak_ptr_margelo__nitro__nitrorouter__HybridDurableStoreSpec_ weakify_std__shared_ptr_margelo__nitro__nitrorouter__HybridDurableStoreSpec_(const std__shared_ptr_margelo__nitro__nitrorouter__HybridDurableStoreSpec_& value) {
@@ -586,14 +611,6 @@ namespace margelo::nitro::nitrorouter::swift_bridge {
   std__shared_ptr_margelo__nitro__nitrorouter__HybridIosPopoverSpec_ create_std__shared_ptr_margelo__nitro__nitrorouter__HybridIosPopoverSpec_(void* NON_NULL pointer);
   void* NON_NULL get_std__shared_ptr_margelo__nitro__nitrorouter__HybridIosPopoverSpec_(const std::shared_ptr<HybridObject>& value);
   std::shared_ptr<margelo::nitro::renderer::HybridViewSpecSwift> upcast_IosPopover_to_View(const std__shared_ptr_margelo__nitro__nitrorouter__HybridIosPopoverSpec_& value);
-  using std__shared_ptr_margelo__nitro__nitrorouter__HybridIosSwipeActionsSpec_ = std::shared_ptr<margelo::nitro::nitrorouter::HybridIosSwipeActionsSpecSwift>;
-  using std__weak_ptr_margelo__nitro__nitrorouter__HybridIosSwipeActionsSpec_ = std::weak_ptr<margelo::nitro::nitrorouter::HybridIosSwipeActionsSpecSwift>;
-  inline std__weak_ptr_margelo__nitro__nitrorouter__HybridIosSwipeActionsSpec_ weakify_std__shared_ptr_margelo__nitro__nitrorouter__HybridIosSwipeActionsSpec_(const std__shared_ptr_margelo__nitro__nitrorouter__HybridIosSwipeActionsSpec_& value) {
-    return value;
-  }
-  std__shared_ptr_margelo__nitro__nitrorouter__HybridIosSwipeActionsSpec_ create_std__shared_ptr_margelo__nitro__nitrorouter__HybridIosSwipeActionsSpec_(void* NON_NULL pointer);
-  void* NON_NULL get_std__shared_ptr_margelo__nitro__nitrorouter__HybridIosSwipeActionsSpec_(const std::shared_ptr<HybridObject>& value);
-  std::shared_ptr<margelo::nitro::renderer::HybridViewSpecSwift> upcast_IosSwipeActions_to_View(const std__shared_ptr_margelo__nitro__nitrorouter__HybridIosSwipeActionsSpec_& value);
   using std__shared_ptr_margelo__nitro__nitrorouter__HybridNavigationStateSpec_ = std::shared_ptr<margelo::nitro::nitrorouter::HybridNavigationStateSpecSwift>;
   using std__weak_ptr_margelo__nitro__nitrorouter__HybridNavigationStateSpec_ = std::weak_ptr<margelo::nitro::nitrorouter::HybridNavigationStateSpecSwift>;
   inline std__weak_ptr_margelo__nitro__nitrorouter__HybridNavigationStateSpec_ weakify_std__shared_ptr_margelo__nitro__nitrorouter__HybridNavigationStateSpec_(const std__shared_ptr_margelo__nitro__nitrorouter__HybridNavigationStateSpec_& value) {

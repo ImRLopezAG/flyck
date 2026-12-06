@@ -39,3 +39,10 @@ public func __nitro_NitroRouter_metadata_Callback_void_swift__String(_ request: 
   // Imported C++ records' metadata is always complete (MetadataState::Complete).
   return (unsafeBitCast(margelo.nitro.nitrorouter.swift_bridge.Callback_void_swift__String.self as Any.Type, to: UnsafeRawPointer.self), 0)
 }
+
+/// Exported copy of `$sSo7margeloO5nitroO0082Callback__cxxLRef__cxxConstswiftStringCDoubleVoid_idHGthaaIJaaHggJmucybHJdlakClamgVMa`, the type metadata accessor of `margelo.nitro.Callback<((__cxxLRef<__cxxConst<swift.String>>, CDouble) -> Void)>`.
+@_silgen_name("nitro_NitroRouter_metadata_Callback_void_swift__String_double")
+public func __nitro_NitroRouter_metadata_Callback_void_swift__String_double(_ request: UInt) -> (UnsafeRawPointer, UInt) {
+  // Imported C++ records' metadata is always complete (MetadataState::Complete).
+  return (unsafeBitCast(margelo.nitro.nitrorouter.swift_bridge.Callback_void_swift__String_double.self as Any.Type, to: UnsafeRawPointer.self), 0)
+}

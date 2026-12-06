@@ -29,11 +29,13 @@
 #include <NitroRouter/private/HybridControlProgressSpecSwift.hpp>
 #include <NitroRouter/private/HybridControlTextFieldSpecSwift.hpp>
 #include <NitroRouter/private/HybridControlRowSpecSwift.hpp>
+#include <NitroRouter/private/HybridControlSwipeActionsSpecSwift.hpp>
 #include <NitroRouter/private/HybridControlSearchBarSpecSwift.hpp>
 #include <NitroRouter/private/HybridControlBottomSheetSpecSwift.hpp>
 #include <NitroRouter/private/HybridControlDialogsSpecSwift.hpp>
 #include <NitroRouter/private/HybridControlIconSpecSwift.hpp>
 #include <NitroRouter/private/HybridControlPagerSpecSwift.hpp>
+#include <NitroRouter/private/HybridControlRefreshSpecSwift.hpp>
 #include <NitroRouter/private/HybridDurableStoreSpecSwift.hpp>
 #include <NitroRouter/private/HybridHostingProbeSpecSwift.hpp>
 #include <NitroRouter/private/HybridIncomingUrlsSpecSwift.hpp>
@@ -42,7 +44,6 @@
 #include <NitroRouter/private/HybridIosGaugeSpecSwift.hpp>
 #include <NitroRouter/private/HybridIosDisclosureSpecSwift.hpp>
 #include <NitroRouter/private/HybridIosPopoverSpecSwift.hpp>
-#include <NitroRouter/private/HybridIosSwipeActionsSpecSwift.hpp>
 #include <NitroRouter/private/HybridNavigationStateSpecSwift.hpp>
 #include <NitroRouter/private/HybridNetworkMonitorSpecSwift.hpp>
 #include <NitroRouter/private/NetworkType-Swift.hpp>
@@ -486,6 +487,48 @@ namespace margelo::nitro::nitrorouter::swift_bridge {
     return value;
   }
 
+  std__shared_ptr_margelo__nitro__nitrorouter__HybridControlSwipeActionsSpec_ create_std__shared_ptr_margelo__nitro__nitrorouter__HybridControlSwipeActionsSpec_(void* NON_NULL pointer) {
+    return std::make_shared<margelo::nitro::nitrorouter::HybridControlSwipeActionsSpecSwift>(::NitroRouter::HybridControlSwipeActionsSpec_cxx::fromUnsafe(pointer));
+  }
+
+  void* NON_NULL get_std__shared_ptr_margelo__nitro__nitrorouter__HybridControlSwipeActionsSpec_(const std::shared_ptr<HybridObject>& value) {
+    auto wrapper = std::dynamic_pointer_cast<margelo::nitro::nitrorouter::HybridControlSwipeActionsSpecSwift>(value);
+    if (!wrapper) throw std::runtime_error("HybridControlSwipeActionsSpec is not implemented in Swift");
+    return wrapper->getSwiftPart().toUnsafe();
+  }
+
+  std::shared_ptr<margelo::nitro::renderer::HybridViewSpecSwift> upcast_ControlSwipeActions_to_View(const std__shared_ptr_margelo__nitro__nitrorouter__HybridControlSwipeActionsSpec_& value) {
+    return value;
+  }
+
+  Result<void, margelo::nitro::nitrorouter::swift_bridge::ResultTag> callSync_Callback_void_swift__String_double(const Callback_void_swift__String_double& callback, const void* NON_NULL param0, double param1) noexcept {
+    try {
+      callback.callSync(NitroModules::copySwiftValue<swift::String>(param0), param1);
+      return Result<void, margelo::nitro::nitrorouter::swift_bridge::ResultTag>::withValue();
+    } catch (...) {
+      return Result<void, margelo::nitro::nitrorouter::swift_bridge::ResultTag>::withError(std::current_exception());
+    }
+  }
+
+  Promise<void> callAsync_Callback_void_swift__String_double(const Callback_void_swift__String_double& callback, const void* NON_NULL param0, double param1) {
+    return callback.callAsync(NitroModules::copySwiftValue<swift::String>(param0), param1);
+  }
+
+  void callAndForget_Callback_void_swift__String_double(const Callback_void_swift__String_double& callback, const void* NON_NULL param0, double param1) {
+    callback.callAndForget(NitroModules::copySwiftValue<swift::String>(param0), param1);
+  }
+
+  Callback_void_swift__String_double create_Callback_void_swift__String_double(std::function<Result<void, margelo::nitro::nitrorouter::swift_bridge::ResultTag>(const void* NON_NULL param0, double param1)> closure) {
+    return Callback_void_swift__String_double::make([closure = std::move(closure)](const swift::String& param0, double param1) -> void {
+      auto __result = borrowSwiftValue(param0, [&](const void* param0) {
+        return closure(param0, param1);
+      });
+      if (__result.hasError()) [[unlikely]] {
+        std::rethrow_exception(__result.error());
+      }
+    });
+  }
+
   std__shared_ptr_margelo__nitro__nitrorouter__HybridControlSearchBarSpec_ create_std__shared_ptr_margelo__nitro__nitrorouter__HybridControlSearchBarSpec_(void* NON_NULL pointer) {
     return std::make_shared<margelo::nitro::nitrorouter::HybridControlSearchBarSpecSwift>(::NitroRouter::HybridControlSearchBarSpec_cxx::fromUnsafe(pointer));
   }
@@ -549,6 +592,20 @@ namespace margelo::nitro::nitrorouter::swift_bridge {
   }
 
   std::shared_ptr<margelo::nitro::renderer::HybridViewSpecSwift> upcast_ControlPager_to_View(const std__shared_ptr_margelo__nitro__nitrorouter__HybridControlPagerSpec_& value) {
+    return value;
+  }
+
+  std__shared_ptr_margelo__nitro__nitrorouter__HybridControlRefreshSpec_ create_std__shared_ptr_margelo__nitro__nitrorouter__HybridControlRefreshSpec_(void* NON_NULL pointer) {
+    return std::make_shared<margelo::nitro::nitrorouter::HybridControlRefreshSpecSwift>(::NitroRouter::HybridControlRefreshSpec_cxx::fromUnsafe(pointer));
+  }
+
+  void* NON_NULL get_std__shared_ptr_margelo__nitro__nitrorouter__HybridControlRefreshSpec_(const std::shared_ptr<HybridObject>& value) {
+    auto wrapper = std::dynamic_pointer_cast<margelo::nitro::nitrorouter::HybridControlRefreshSpecSwift>(value);
+    if (!wrapper) throw std::runtime_error("HybridControlRefreshSpec is not implemented in Swift");
+    return wrapper->getSwiftPart().toUnsafe();
+  }
+
+  std::shared_ptr<margelo::nitro::renderer::HybridViewSpecSwift> upcast_ControlRefresh_to_View(const std__shared_ptr_margelo__nitro__nitrorouter__HybridControlRefreshSpec_& value) {
     return value;
   }
 
@@ -667,20 +724,6 @@ namespace margelo::nitro::nitrorouter::swift_bridge {
   }
 
   std::shared_ptr<margelo::nitro::renderer::HybridViewSpecSwift> upcast_IosPopover_to_View(const std__shared_ptr_margelo__nitro__nitrorouter__HybridIosPopoverSpec_& value) {
-    return value;
-  }
-
-  std__shared_ptr_margelo__nitro__nitrorouter__HybridIosSwipeActionsSpec_ create_std__shared_ptr_margelo__nitro__nitrorouter__HybridIosSwipeActionsSpec_(void* NON_NULL pointer) {
-    return std::make_shared<margelo::nitro::nitrorouter::HybridIosSwipeActionsSpecSwift>(::NitroRouter::HybridIosSwipeActionsSpec_cxx::fromUnsafe(pointer));
-  }
-
-  void* NON_NULL get_std__shared_ptr_margelo__nitro__nitrorouter__HybridIosSwipeActionsSpec_(const std::shared_ptr<HybridObject>& value) {
-    auto wrapper = std::dynamic_pointer_cast<margelo::nitro::nitrorouter::HybridIosSwipeActionsSpecSwift>(value);
-    if (!wrapper) throw std::runtime_error("HybridIosSwipeActionsSpec is not implemented in Swift");
-    return wrapper->getSwiftPart().toUnsafe();
-  }
-
-  std::shared_ptr<margelo::nitro::renderer::HybridViewSpecSwift> upcast_IosSwipeActions_to_View(const std__shared_ptr_margelo__nitro__nitrorouter__HybridIosSwipeActionsSpec_& value) {
     return value;
   }
 

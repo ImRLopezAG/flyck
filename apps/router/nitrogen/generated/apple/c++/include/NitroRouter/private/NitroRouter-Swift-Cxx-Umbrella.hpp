@@ -16,6 +16,7 @@
 #pragma redefine_extname $sSo7margeloO5nitroO0037CallbackCBoolVoid_HdFCfaHmaBagEgxsHbgVMa _nitro_NitroRouter_metadata_Callback_void_bool
 #pragma redefine_extname $sSo7margeloO5nitroO0039CallbackCDoubleVoid_kiFBgaBoaFagChHsicgVMa _nitro_NitroRouter_metadata_Callback_void_double
 #pragma redefine_extname $sSo7margeloO5nitroO0071Callback__cxxLRef__cxxConstswiftStringVoid_ixBFqaCEaaBfgEqqbBJclakEjadgVMa _nitro_NitroRouter_metadata_Callback_void_swift__String
+#pragma redefine_extname $sSo7margeloO5nitroO0082Callback__cxxLRef__cxxConstswiftStringCDoubleVoid_idHGthaaIJaaHggJmucybHJdlakClamgVMa _nitro_NitroRouter_metadata_Callback_void_swift__String_double
 #pragma clang diagnostic pop
 // Private C++ implementation includes. Never import this umbrella from Swift.
 // Include Swift defined types. They define swift::Optional and swift::Array,
@@ -75,12 +76,15 @@
 #include <NitroRouter/private/HybridControlProgressSpec_cxx-Swift.hpp>
 #include <NitroRouter/private/HybridControlTextFieldSpec_cxx-Swift.hpp>
 #include <NitroRouter/private/HybridControlRowSpec_cxx-Swift.hpp>
+#include <NitroRouter/private/HybridControlSwipeActionsSpec_cxx-Swift.hpp>
+#include <NitroRouter/private/ControlSwipeAction-Swift.hpp>
 #include <NitroRouter/private/HybridControlSearchBarSpec_cxx-Swift.hpp>
 #include <NitroRouter/private/HybridControlBottomSheetSpec_cxx-Swift.hpp>
 #include <NitroRouter/private/HybridControlDialogsSpec_cxx-Swift.hpp>
 #include <NitroRouter/private/ControlDialogAction-Swift.hpp>
 #include <NitroRouter/private/HybridControlIconSpec_cxx-Swift.hpp>
 #include <NitroRouter/private/HybridControlPagerSpec_cxx-Swift.hpp>
+#include <NitroRouter/private/HybridControlRefreshSpec_cxx-Swift.hpp>
 #include <NitroRouter/private/HybridDurableStoreSpec_cxx-Swift.hpp>
 #include <NitroRouter/private/HybridHostingProbeSpec_cxx-Swift.hpp>
 #include <NitroRouter/private/HostingToolkit-Swift.hpp>
@@ -92,8 +96,6 @@
 #include <NitroRouter/private/HybridIosGaugeSpec_cxx-Swift.hpp>
 #include <NitroRouter/private/HybridIosDisclosureSpec_cxx-Swift.hpp>
 #include <NitroRouter/private/HybridIosPopoverSpec_cxx-Swift.hpp>
-#include <NitroRouter/private/HybridIosSwipeActionsSpec_cxx-Swift.hpp>
-#include <NitroRouter/private/IosSwipeAction-Swift.hpp>
 #include <NitroRouter/private/HybridNavigationStateSpec_cxx-Swift.hpp>
 #include <NitroRouter/private/SavedNavigationState-Swift.hpp>
 #include <NitroRouter/private/HybridNetworkMonitorSpec_cxx-Swift.hpp>

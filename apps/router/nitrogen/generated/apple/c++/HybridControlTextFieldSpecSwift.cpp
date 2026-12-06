@@ -170,6 +170,30 @@ namespace margelo::nitro::nitrorouter {
     return _swiftPart.setBorderless(borderless);
   }
 
+  bool HybridControlTextFieldSpecSwift::getAutoFocus() {
+    return _swiftPart.getAutoFocus();
+  }
+
+  void HybridControlTextFieldSpecSwift::setAutoFocus(bool autoFocus) {
+    return _swiftPart.setAutoFocus(autoFocus);
+  }
+
+  double HybridControlTextFieldSpecSwift::getFontSize() {
+    return _swiftPart.getFontSize();
+  }
+
+  void HybridControlTextFieldSpecSwift::setFontSize(double fontSize) {
+    return _swiftPart.setFontSize(fontSize);
+  }
+
+  swift::String HybridControlTextFieldSpecSwift::getFontWeight() {
+    return _swiftPart.getFontWeight();
+  }
+
+  void HybridControlTextFieldSpecSwift::setFontWeight(const swift::String& fontWeight) {
+    return _swiftPart.setFontWeight(fontWeight);
+  }
+
   // Methods
 
   bool HybridControlTextFieldSpecSwift::focus() {
@@ -211,6 +235,9 @@ namespace margelo::nitro::nitrorouter {
       clazz.registerHybridProperty("error", &HybridControlTextFieldSpecSwift::getError, &HybridControlTextFieldSpecSwift::setError);
       clazz.registerHybridProperty("helper", &HybridControlTextFieldSpecSwift::getHelper, &HybridControlTextFieldSpecSwift::setHelper);
       clazz.registerHybridProperty("borderless", &HybridControlTextFieldSpecSwift::getBorderless, &HybridControlTextFieldSpecSwift::setBorderless);
+      clazz.registerHybridProperty("autoFocus", &HybridControlTextFieldSpecSwift::getAutoFocus, &HybridControlTextFieldSpecSwift::setAutoFocus);
+      clazz.registerHybridProperty("fontSize", &HybridControlTextFieldSpecSwift::getFontSize, &HybridControlTextFieldSpecSwift::setFontSize);
+      clazz.registerHybridProperty("fontWeight", &HybridControlTextFieldSpecSwift::getFontWeight, &HybridControlTextFieldSpecSwift::setFontWeight);
       clazz.registerHybridMethod("focus", &HybridControlTextFieldSpecSwift::focus);
       clazz.registerHybridConstructor(&HybridControlTextFieldSpecSwift::constructor);
     });

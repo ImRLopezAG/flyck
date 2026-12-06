@@ -93,6 +93,7 @@ private constructor(private val hosted: HostedContent, private val control: Mate
       control.thumbIconTintList = template.thumbIconTintList
       control.trackDecorationTintList = template.trackDecorationTintList
       control.setTextColor(template.textColors)
+      title = title
       tintColor = tintColor
     }
   }
@@ -100,7 +101,29 @@ private constructor(private val hosted: HostedContent, private val control: Mate
   override var value: Boolean = false
     set(next) { field = next; applying = true; control.isChecked = next; applying = false }
   override var title: String = ""
-    set(next) { field = next; control.contentDescription = next }
+    set(next) {
+      field = next
+      // A titled switch is a list row: the title in bodyLarge at the start, the switch at the end,
+      // and the whole row toggles with one ripple, as in Android's Settings.
+      control.text = next
+      control.contentDescription = null
+      if (next.isEmpty()) {
+        control.background = null
+        control.setPaddingRelative(0, 0, 0, 0)
+      } else {
+        // The card's 16dp inset on both sides, as a ListItem's content has.
+        control.setPaddingRelative(control.context.dp(16f), control.context.dp(8f), control.context.dp(16f), control.context.dp(8f))
+        androidx.core.widget.TextViewCompat.setTextAppearance(control, com.google.android.material.R.style.TextAppearance_Material3_BodyLarge)
+        control.setTextColor(themeColor(currentMaterial(control), com.google.android.material.R.attr.colorOnSurface))
+        control.minHeight = control.context.dp(56f)
+        val typed = android.util.TypedValue()
+        if (currentMaterial(control).theme.resolveAttribute(android.R.attr.selectableItemBackground, typed, true)) {
+          control.background = currentMaterial(control).getDrawable(typed.resourceId)
+        }
+      }
+      control.switchPadding = control.context.dp(16f)
+      hosted.invalidate()
+    }
   override var disabled: Boolean = false
     set(next) { field = next; control.isEnabled = !next }
   override var tintColor: Double = -1.0
@@ -444,6 +467,16 @@ private fun watch(field: android.widget.EditText, changed: (String) -> Unit, sub
   }
 }
 
+/**
+ * Raises the keyboard for `field`, in whatever window it is shown, a bottom sheet's included. The
+ * window's insets controller asks the window the field is in; the input method manager alone
+ * targets the Activity's window and leaves a sheet's field without a keyboard.
+ */
+internal fun showKeyboard(field: View) {
+  androidx.core.view.ViewCompat.getWindowInsetsController(field)?.show(androidx.core.view.WindowInsetsCompat.Type.ime())
+  field.context.getSystemService(InputMethodManager::class.java)?.showSoftInput(field, InputMethodManager.SHOW_IMPLICIT)
+}
+
 /** A Material outlined TextInputLayout; `secure` hides the text and adds the show-password toggle. */
 class HybridControlTextField
 private constructor(
@@ -466,9 +499,31 @@ private constructor(
         // Measuring wraps the new text, so a multiline field is measured again on every change,
         // whether it was typed or set from JavaScript.
         if (multiline) hosted.invalidate()
+        revealCaret()
       }
     })
+    // A global listener, so the listener TextInputLayout's end icons put on the field stays.
+    field.viewTreeObserver.addOnGlobalFocusChangeListener { _, now -> if (now === field) revealCaret() }
+    // Again once the keyboard has finished opening, when the visible area is final. Scrolling to
+    // the caret only moves when it is hidden, so a second call does nothing.
+    androidx.core.view.ViewCompat.setWindowInsetsAnimationCallback(
+      layout,
+      object : androidx.core.view.WindowInsetsAnimationCompat.Callback(DISPATCH_MODE_CONTINUE_ON_SUBTREE) {
+        override fun onProgress(
+          insets: androidx.core.view.WindowInsetsCompat,
+          running: MutableList<androidx.core.view.WindowInsetsAnimationCompat>,
+        ) = insets
+
+        override fun onEnd(animation: androidx.core.view.WindowInsetsAnimationCompat) {
+          if (animation.typeMask and androidx.core.view.WindowInsetsCompat.Type.ime() != 0) scrollToCaret()
+        }
+      },
+    )
     watch(field, { onChangeText?.callSync(it) }, { onSubmit?.callSync(it) }) { applying }
+    layout.addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
+      override fun onViewAttachedToWindow(view: View) { if (autoFocus && !focusedOnce) { focusedOnce = true; focusWhenShown() } }
+      override fun onViewDetachedFromWindow(view: View) = Unit
+    })
     onSchemeChange(layout) {
       restyleField(layout, field, com.google.android.material.R.attr.textInputOutlinedStyle)
       tintColor = tintColor
@@ -513,11 +568,73 @@ private constructor(
 
   override fun focus(): Boolean {
     val focused = field.requestFocus()
-    if (focused) {
-      field.context.getSystemService(InputMethodManager::class.java)?.showSoftInput(field, InputMethodManager.SHOW_IMPLICIT)
-    }
+    if (focused) showKeyboard(field)
     return focused
   }
+
+  /**
+   * Scrolls the scroll view the field is in so the caret stays a line above the keyboard, as Keep
+   * does while typing at the end of a long note. It runs after the field grows to its new height,
+   * and again once the keyboard has finished opening.
+   */
+  private fun revealCaret() {
+    if (!field.hasFocus()) return
+    field.postDelayed({ scrollToCaret() }, 16)
+  }
+
+  private fun scrollToCaret() {
+    if (!field.hasFocus() || !field.isAttachedToWindow) return
+    val text = field.layout ?: return
+    var ancestor = field.parent
+    while (ancestor != null && ancestor !is android.widget.ScrollView) ancestor = ancestor.parent
+    val scroll = ancestor as? android.widget.ScrollView ?: return
+    val line = text.getLineForOffset(field.selectionEnd.coerceAtLeast(0))
+    val fieldAt = IntArray(2).also(field::getLocationInWindow)
+    val caretBottom = fieldAt[1] + field.totalPaddingTop - field.scrollY + text.getLineBottom(line) + field.lineHeight
+    val scrollAt = IntArray(2).also(scroll::getLocationInWindow)
+    val insets = androidx.core.view.ViewCompat.getRootWindowInsets(scroll)
+    val ime = insets?.getInsets(androidx.core.view.WindowInsetsCompat.Type.ime())?.bottom ?: 0
+    val windowHeight = scroll.rootView.height
+    val visibleBottom = minOf(scrollAt[1] + scroll.height - scroll.paddingBottom, windowHeight - ime)
+    if (caretBottom > visibleBottom) scroll.smoothScrollBy(0, caretBottom - visibleBottom)
+  }
+
+  override var autoFocus: Boolean = false
+    set(next) {
+      val was = field
+      field = next
+      if (next && !was && !focusedOnce && layout.isAttachedToWindow) { focusedOnce = true; focusWhenShown() }
+    }
+
+  /**
+   * Focuses the field once its window has focus. A field in a bottom sheet is shown in the sheet's
+   * own window, which only takes focus after the sheet opens; asking for the keyboard before that
+   * does nothing.
+   */
+  private fun focusWhenShown() {
+    if (layout.hasWindowFocus()) {
+      layout.post { focus() }
+      return
+    }
+    val observer = layout.viewTreeObserver
+    observer.addOnWindowFocusChangeListener(object : android.view.ViewTreeObserver.OnWindowFocusChangeListener {
+      override fun onWindowFocusChanged(hasFocus: Boolean) {
+        if (!hasFocus) return
+        if (layout.viewTreeObserver.isAlive) layout.viewTreeObserver.removeOnWindowFocusChangeListener(this)
+        layout.post { focus() }
+      }
+    })
+  }
+
+  override var fontSize: Double = 0.0
+    set(next) { field = next; needsUpdate = true }
+  override var fontWeight: String = ""
+    set(next) { field = next; needsUpdate = true }
+
+  private var focusedOnce = false
+  private val defaultPadding = intArrayOf(field.paddingLeft, field.paddingTop, field.paddingRight, field.paddingBottom)
+  private val defaultMinHeight = field.minimumHeight
+  private val defaultTextSize = field.textSize
 
   private var needsUpdate = true
   override var value: String = ""
@@ -629,6 +746,11 @@ private constructor(
       layout.hint = null
       field.hint = placeholder.ifEmpty { null }
       field.background = null
+      // No box, so none of the box's 56dp height or 16dp padding: the field is as tall as its text
+      // and lines up with the text around it.
+      field.minHeight = 0
+      field.minimumHeight = 0
+      field.setPadding(0, 0, 0, 0)
     } else if (label.isNotEmpty()) {
       layout.hint = label
       layout.placeholderText = placeholder.ifEmpty { null }
@@ -637,6 +759,27 @@ private constructor(
       layout.placeholderText = null
     }
     // A borderless field sits in a container that draws its own background, such as a composer.
+    if (!borderless) {
+      field.minimumHeight = defaultMinHeight
+      field.minHeight = defaultMinHeight
+      field.setPadding(defaultPadding[0], defaultPadding[1], defaultPadding[2], defaultPadding[3])
+    }
+    // Sizes are in sp, so the text follows the system font size.
+    if (fontSize > 0) field.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, fontSize.toFloat())
+    else field.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, defaultTextSize)
+    val weight = when (fontWeight) {
+      "medium" -> 500
+      "semibold" -> 600
+      "bold" -> 700
+      "regular" -> 400
+      else -> 0
+    }
+    field.typeface = when {
+      weight == 0 -> android.graphics.Typeface.DEFAULT
+      android.os.Build.VERSION.SDK_INT >= 28 -> android.graphics.Typeface.create(android.graphics.Typeface.DEFAULT, weight, false)
+      weight >= 600 -> android.graphics.Typeface.DEFAULT_BOLD
+      else -> android.graphics.Typeface.DEFAULT
+    }
     layout.boxBackgroundMode = if (borderless) TextInputLayout.BOX_BACKGROUND_NONE else TextInputLayout.BOX_BACKGROUND_OUTLINE
     layout.isErrorEnabled = error.isNotEmpty()
     layout.error = error.ifEmpty { null }
@@ -683,6 +826,11 @@ private constructor(
     }
     hosted.host(layout)
   }
+
+  private var focusedOnce = false
+  private val defaultPadding = intArrayOf(field.paddingLeft, field.paddingTop, field.paddingRight, field.paddingBottom)
+  private val defaultMinHeight = field.minimumHeight
+  private val defaultTextSize = field.textSize
 
   private var needsUpdate = true
   override var value: String = ""
@@ -805,6 +953,11 @@ private constructor(override val nativeState: ViewState) :
     sheet.behavior.skipCollapsed = detents.isNotEmpty() && detents.all { it == "large" }
     sheet.setOnDismissListener { if (dialog === sheet) close(sheet, reporting = true) }
     dialog = sheet
+    // A field in the sheet raises the keyboard in the sheet's window, and the sheet rises above it.
+    sheet.window?.setSoftInputMode(
+      android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE or
+        android.view.WindowManager.LayoutParams.SOFT_INPUT_STATE_UNSPECIFIED,
+    )
     sheet.show()
     tintSheet(sheet)
   }

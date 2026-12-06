@@ -3,6 +3,7 @@ import type { ReactElement } from "react";
 import { renderToString } from "react-dom/server";
 import { describe, expect, it, vi } from "vite-plus/test";
 import { renderedNativeViews } from "../../test/stubs/nitro-ui-renderer";
+import { configureAccessibility } from "../a11y/state";
 import {
   ActionSheet,
   Alert,
@@ -33,6 +34,12 @@ function draw(element: ReactElement) {
 }
 
 type Change<T> = { onChange(value: T): void };
+
+// A titled iOS switch lays out its title at the system text size.
+configureAccessibility({
+  getState: () => ({ screenReader: false, reduceMotion: false, boldText: false, fontScale: 1 }),
+  addListener: () => ({ remove() {} }),
+} as never);
 
 describe("shared controls", () => {
   it("platform names are the same components", () => {

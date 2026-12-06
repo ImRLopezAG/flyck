@@ -143,6 +143,24 @@ abstract class HybridControlTextFieldSpec: com.margelo.nitro.renderer.HybridView
   @set:Keep
   abstract var borderless: Boolean
 
+  @get:DoNotStrip
+  @get:Keep
+  @set:DoNotStrip
+  @set:Keep
+  abstract var autoFocus: Boolean
+
+  @get:DoNotStrip
+  @get:Keep
+  @set:DoNotStrip
+  @set:Keep
+  abstract var fontSize: Double
+
+  @get:DoNotStrip
+  @get:Keep
+  @set:DoNotStrip
+  @set:Keep
+  abstract var fontWeight: String
+
   // Methods
   @DoNotStrip
   @Keep

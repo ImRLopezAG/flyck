@@ -208,9 +208,19 @@ function connect(client: OfflineQueryClient, store: MutationStorage): () => void
         .filter((mutation) => isOfflineMutation(mutation) && mutation.options.mutationKey === undefined)
         .map((mutation) => mutation.state),
     ];
+    // A keyed change sent while online that the server refused never entered the offline queue,
+    // but it is still a change that did not sync.
+    const refused = cache
+      .getAll()
+      .filter(
+        (mutation) =>
+          !isOfflineMutation(mutation) &&
+          mutation.options.mutationKey !== undefined &&
+          mutation.state.status === "error",
+      ).length;
     source.update({
       pending: states.filter((state) => state.status === "pending").length,
-      failed: states.filter((state) => state.status === "error").length,
+      failed: states.filter((state) => state.status === "error").length + refused,
     });
   };
 

@@ -25,13 +25,16 @@ final class HybridControlIcon: HybridControlIconSpec {
   var name = "" { didSet { needsUpdate = true } }
   var size = 24.0 { didSet { needsUpdate = true } }
   var tintColor = -1.0 { didSet { needsUpdate = true } }
+  var accessibilityLabel = "" { didSet { needsUpdate = true } }
 
   func afterUpdate() throws {
     guard needsUpdate else { return }
     needsUpdate = false
     image.image = UIImage(systemName: name, withConfiguration: UIImage.SymbolConfiguration(pointSize: size))
     image.tintColor = themeTint(tintColor) ?? .label
-    image.accessibilityLabel = name
+    // A glyph without a label is decoration; the text beside it says what it means.
+    image.isAccessibilityElement = !accessibilityLabel.isEmpty
+    image.accessibilityLabel = accessibilityLabel.isEmpty ? nil : accessibilityLabel
     hosted.invalidate()
   }
 }

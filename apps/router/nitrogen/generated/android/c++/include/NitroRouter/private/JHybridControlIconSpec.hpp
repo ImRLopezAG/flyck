@@ -73,6 +73,8 @@ namespace margelo::nitro::nitrorouter {
     void setSize(jdouble size);
     jdouble getTintColor();
     void setTintColor(jdouble tintColor);
+    jni::local_ref<jni::JString> getAccessibilityLabel();
+    void setAccessibilityLabel(const jni::local_ref<jni::JString>& accessibilityLabel);
 
   public:
     // Methods

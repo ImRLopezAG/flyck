@@ -16,7 +16,8 @@ export * from "#nitro/ControlDialogs";
 export * from "#nitro/ControlIcon";
 export * from "#nitro/ControlPager";
 export * from "#nitro/ControlRow";
-export * from "#nitro/ControlRow";
+export * from "#nitro/ControlSwipeActions";
+export * from "#nitro/ControlRefresh";
 
 /** One entry of a native menu. */
 export interface ControlMenuAction {
@@ -203,6 +204,12 @@ export declare class ControlTextField extends View {
   helper: string;
   /** Drops the field's own background, as a field inside a list row does. */
   borderless: boolean;
+  /** Starts editing once the field is on screen, raising the keyboard, also inside a sheet. */
+  autoFocus: boolean;
+  /** The text's size in points; 0 for the platform's own. It follows the system text size. */
+  fontSize: number;
+  /** `regular`, `medium`, `semibold` or `bold`; empty for the platform's own. */
+  fontWeight: string;
   /** Starts editing and shows the keyboard; returns whether the field took focus. */
   focus(): boolean;
 }
@@ -218,6 +225,42 @@ export declare class ControlRow extends View {
   /** Whether the row responds to touch. */
   pressable: boolean;
   onPress?: () => void;
+  /** What VoiceOver and TalkBack read for the row; empty to read its text. */
+  accessibilityLabel: string;
+  /** `checked`, `unchecked`, `mixed`, `selected` or empty, announced with the label. */
+  accessibilityState: string;
+  /** Whether the row is announced as disabled. */
+  accessibilityDisabled: boolean;
+}
+
+/** One action revealed by swiping a row. */
+export interface ControlSwipeAction {
+  title: string;
+  /** An SF Symbol name on iOS, a drawable resource name on Android. */
+  icon?: string;
+  destructive?: boolean;
+  /** The action's background as 0xRRGGBBAA; -1 for the platform's own. */
+  color: number;
+}
+
+/**
+ * A row whose children slide aside on a horizontal swipe: iOS reveals the actions as buttons and a
+ * full swipe runs the first, and Android runs the first action of the side swiped, as Gmail does.
+ */
+@iOS({ language: "swift", implementation: { className: "HybridControlSwipeActions" } })
+@Android({ language: "kotlin", implementation: { className: "HybridControlSwipeActions" } })
+export declare class ControlSwipeActions extends View {
+  public constructor();
+  /** Revealed by swiping toward the trailing edge, from the leading edge. */
+  leading: ControlSwipeAction[];
+  /** Revealed by swiping toward the leading edge, from the trailing edge. */
+  trailing: ControlSwipeAction[];
+  /** Whether swiping across the row runs the side's first action. */
+  fullSwipe: boolean;
+  /** The accent colour as 0xRRGGBBAA, from the app theme's primary; -1 for the platform's own. */
+  tintColor: number;
+  /** Called with `leading` or `trailing` and the index of the action run. */
+  onAction?: (edge: string, index: number) => void;
 }
 
 /** A search field: a UISearchBar, or a Material search field, full-width or docked. */
@@ -284,6 +327,8 @@ export declare class ControlIcon extends View {
   size: number;
   /** The colour as 0xRRGGBBAA; -1 for the platform's own. */
   tintColor: number;
+  /** What VoiceOver and TalkBack read for the icon; empty hides a decorative icon from them. */
+  accessibilityLabel: string;
 }
 
 /**
@@ -298,4 +343,19 @@ export declare class ControlPager extends View {
   index: number;
   /** Called when a swipe settles on another page. */
   onIndexChange?: (index: number) => void;
+}
+
+/**
+ * Pull-to-refresh for the scroll view inside it: a UIRefreshControl on iOS, and Material's pull
+ * indicator on Android, a circle in surfaceContainerHigh with a primary arc.
+ */
+@iOS({ language: "swift", implementation: { className: "HybridControlRefresh" } })
+@Android({ language: "kotlin", implementation: { className: "HybridControlRefresh" } })
+export declare class ControlRefresh extends View {
+  public constructor();
+  /** Shows the indicator while true; set it false when the refresh finishes. */
+  refreshing: boolean;
+  /** The indicator's colour as 0xRRGGBBAA; -1 for the platform's own. */
+  tintColor: number;
+  onRefresh?: () => void;
 }

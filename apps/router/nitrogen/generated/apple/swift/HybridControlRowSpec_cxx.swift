@@ -152,6 +152,33 @@ public final class HybridControlRowSpec_cxx: HybridViewSpec_cxx {
     __implementation.onPress = onPress.map { $0 }
   }
 
+  public final func getAccessibilityLabel() -> String {
+    let value = __implementation.accessibilityLabel
+    return value
+  }
+
+  public final func setAccessibilityLabel(accessibilityLabel: String) -> Void {
+    __implementation.accessibilityLabel = accessibilityLabel
+  }
+
+  public final func getAccessibilityState() -> String {
+    let value = __implementation.accessibilityState
+    return value
+  }
+
+  public final func setAccessibilityState(accessibilityState: String) -> Void {
+    __implementation.accessibilityState = accessibilityState
+  }
+
+  public final func getAccessibilityDisabled() -> Bool {
+    let value = __implementation.accessibilityDisabled
+    return value
+  }
+
+  public final func setAccessibilityDisabled(accessibilityDisabled: Bool) -> Void {
+    __implementation.accessibilityDisabled = accessibilityDisabled
+  }
+
   // Methods
 
   // Constructor
