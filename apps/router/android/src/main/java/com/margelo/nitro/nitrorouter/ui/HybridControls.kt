@@ -45,19 +45,27 @@ internal fun onSchemeChange(view: View, restyle: () -> Unit) {
   // or dark switches without every control being moved into a new window. The listener, which the
   // view owns, is the only strong holder of `restyle`.
   var night = nightOf(view)
+  // The theme calls this wrapper, not `restyle`, so a control restyled while attached records the
+  // scheme it now shows; otherwise one detached after a switch and reattached after switching back
+  // would compare against the scheme it was built with and keep the stale colours.
+  val tracked: () -> Unit = {
+    night = nightOf(view)
+    restyle()
+  }
   val listener = object : View.OnAttachStateChangeListener {
+    // The listener holds the wrapper strongly; the theme's registry only holds it weakly.
+    val restyleNow = tracked
+
     override fun onViewAttachedToWindow(attached: View) {
-      ControlTheme.attached(attached, restyle)
-      val now = nightOf(attached)
-      if (now == night) return
-      night = now
-      restyle()
+      ControlTheme.attached(attached, restyleNow)
+      if (nightOf(attached) == night) return
+      restyleNow()
     }
 
     override fun onViewDetachedFromWindow(detached: View) = ControlTheme.detached(detached)
   }
   view.addOnAttachStateChangeListener(listener)
-  if (view.isAttachedToWindow) ControlTheme.attached(view, restyle)
+  if (view.isAttachedToWindow) ControlTheme.attached(view, tracked)
 }
 
 /** A drawable resource by name: the app's own, then a bundled Material symbol, then Android's. */
