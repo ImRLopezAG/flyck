@@ -53,17 +53,38 @@ export interface HeaderBarItem {
   onPress?: () => boolean | void;
   /** Opens these entries as a native menu instead of pressing. */
   menu?: readonly MenuItem<AnyRouter, string | undefined>[];
+  /**
+   * `prominent` marks the confirming action, such as Save or Done: tinted Liquid Glass on iOS 26
+   * and a text action in the primary colour on Android. Defaults to `plain`.
+   */
+  style?: "plain" | "prominent";
+  /** On iOS 26 neighbouring items share one Liquid Glass capsule until their `group` changes. */
+  group?: string;
   to?: string;
   params?: unknown;
   search?: unknown;
   /** iOS options; they win over the shared ones. */
-  ios?: { icon?: string };
+  ios?: {
+    icon?: string;
+    style?: "plain" | "prominent";
+    /** Draws the system item, such as the Close glyph; `title` stays its accessibility label. */
+    systemItem?: "close" | "done" | "cancel" | "save" | "add" | "edit";
+  };
   /** Android options; they win over the shared ones. */
-  android?: { icon?: string };
+  android?: { icon?: string; style?: "plain" | "prominent" };
 }
 
 /** Stack screen options that render native bar buttons. */
 export interface BarItemScreenOptions {
+  /**
+   * Buttons at the leading edge of the navigation bar, after the back button, in order, before
+   * `headerLeft`. A `fullScreen` screen can't be swiped away on iOS, so it needs one, such as Close.
+   */
+  headerLeftItems?: readonly HeaderBarItem[];
+  /** The title of this screen's back button on iOS, in place of the previous screen's title. */
+  headerBackTitle?: string;
+  /** Whether the navigation bar shows a back button. The iOS edge swipe still goes back. Defaults to true. */
+  headerBackVisible?: boolean;
   /**
    * Buttons at the trailing edge of the navigation bar, in order, before `headerRight`: each its
    * own `UIBarButtonItem` (its own Liquid Glass capsule on iOS 26), and Material top-bar actions on
@@ -78,16 +99,22 @@ export interface BarItemScreenOptions {
 function nativeBarItem(item: HeaderBarItem) {
   // Screen options are plain objects, so the build keeps both platforms' objects here.
   const { ios, android, ...shared } = item;
-  const { title, icon, disabled, menu } = { ...shared, ...(Platform.OS === "ios" ? ios : android) };
+  const { title, icon, disabled, menu, style, group, systemItem } = {
+    ...shared,
+    ...(Platform.OS === "ios" ? ios : android),
+  } as HeaderBarItem & { systemItem?: string };
   return {
     title,
     ...(icon === undefined ? {} : { icon }),
     ...(disabled === undefined ? {} : { disabled }),
+    ...(style === undefined ? {} : { style }),
+    ...(group === undefined ? {} : { group }),
+    ...(systemItem === undefined ? {} : { systemItem }),
     ...(menu === undefined ? {} : { menu: menuOf(menu as never) }),
   };
 }
 
-type BarPlacement = "header" | "toolbar";
+type BarPlacement = "header" | "toolbar" | "headerLeft";
 type BarPress = (index: number, menuIndex: number) => void;
 
 /**
@@ -106,14 +133,16 @@ export function releaseBarPresses(screenKey: string | undefined): void {
 export const barPressScreens = (): string[] => Array.from(barPresses.keys());
 
 /**
- * `headerRightItems` and `toolbarItems` as the navigator's native bar buttons. A press comes
- * back with the bar, the item and the menu entry, and runs that entry's `onPress` or navigation.
+ * `headerRightItems`, `headerLeftItems` and `toolbarItems` as the navigator's native bar buttons.
+ * A press comes back with the bar, the item and the menu entry, and runs that entry's `onPress`
+ * or navigation.
  */
 function withBarItems(options: ScreenOptions, router: AnyRouter | null, screenKey: string | undefined): ScreenOptions {
   const header = options.headerRightItems as readonly HeaderBarItem[] | undefined;
   const toolbar = options.toolbarItems as readonly HeaderBarItem[] | undefined;
-  if (header === undefined && toolbar === undefined) return options;
-  const { headerRightItems: _header, toolbarItems: _toolbar, ...rest } = options;
+  const leading = options.headerLeftItems as readonly HeaderBarItem[] | undefined;
+  if (header === undefined && toolbar === undefined && leading === undefined) return options;
+  const { headerRightItems: _header, toolbarItems: _toolbar, headerLeftItems: _leading, ...rest } = options;
   const pressOn =
     (items: readonly HeaderBarItem[]): BarPress =>
     (index, menuIndex) => {
@@ -124,6 +153,7 @@ function withBarItems(options: ScreenOptions, router: AnyRouter | null, screenKe
   const own: Partial<Record<BarPlacement, BarPress>> = {
     ...(header === undefined ? {} : { header: pressOn(header) }),
     ...(toolbar === undefined ? {} : { toolbar: pressOn(toolbar) }),
+    ...(leading === undefined ? {} : { headerLeft: pressOn(leading) }),
   };
   const presses = screenKey === undefined ? own : { ...barPresses.get(screenKey), ...own };
   if (screenKey !== undefined) barPresses.set(screenKey, presses);
@@ -131,6 +161,7 @@ function withBarItems(options: ScreenOptions, router: AnyRouter | null, screenKe
     ...rest,
     ...(header === undefined ? {} : { headerRightBarItems: header.map(nativeBarItem) }),
     ...(toolbar === undefined ? {} : { toolbarItems: toolbar.map(nativeBarItem) }),
+    ...(leading === undefined ? {} : { headerLeftBarItems: leading.map(nativeBarItem) }),
     onBarItemPress: (placement: BarPlacement, index: number, menuIndex: number) => {
       const current = screenKey === undefined ? presses : barPresses.get(screenKey);
       current?.[placement]?.(index, menuIndex);
@@ -138,11 +169,15 @@ function withBarItems(options: ScreenOptions, router: AnyRouter | null, screenKe
   };
 }
 
-/** How a modal or sheet route is presented: a full page sheet, or a sheet resting at half height. */
+/**
+ * How a modal or sheet route is presented: a page sheet on iOS and a full-screen dialog on
+ * Android, a sheet resting at half height, or a screen covering the whole display.
+ */
 const presentations: Record<Presentation, ScreenOptions> = {
   card: {},
   modal: { presentation: "modal" },
   sheet: { presentation: "modal", sheetAllowedDetents: [0.5, 1], sheetGrabberVisible: true },
+  fullScreen: { presentation: "fullScreen" },
 };
 
 /** Options whose values render views; they render inside the route's match context. */
@@ -158,19 +193,19 @@ type RouteScreenOptions = {
 
 /**
  * The theme's colours as native bar options, under every other option: the primary colour
- * tints the bars, the card colour fills them, the text colour draws the title, and the
- * background colour fills the screen. Without a theme the system's own colours stay.
+ * tints the bar buttons and tabs, and the background colour fills the screen. The bars keep the
+ * system's own surface and title colour, so iOS shows translucent Liquid Glass bars and Android
+ * Material's top bar that lifts on scroll; set `headerBackgroundColor` or `headerTitleColor` to
+ * brand them. Android's tab bar takes the card colour. Without a theme the system's own colours stay.
  */
 export function themeScreenOptions(theme: Theme | undefined = getTheme()): ScreenOptions {
   if (theme === undefined) return {};
-  const { primary, card, text, background } = theme.colors;
+  const { primary, card, background } = theme.colors;
   return {
     headerTintColor: primary,
-    headerBackgroundColor: card,
-    headerTitleColor: text,
     contentBackgroundColor: background,
     tabBarActiveTintColor: primary,
-    tabBarBackgroundColor: card,
+    ...(Platform.OS === "ios" ? {} : { tabBarBackgroundColor: card }),
   };
 }
 
@@ -264,20 +299,45 @@ export function mergeScreenOptions(
   // i18n — begin
   const t = options.t ?? getTranslator();
   // i18n — end
-  const merged = {
-    ...themeScreenOptions(theme),
-    // Only the theme's own background is replaced: a colour set explicitly below is kept, even when it equals the theme's.
-    ...(options.slot === true ? { contentBackgroundColor: "transparent" } : {}),
+  const explicit: ScreenOptions = {
     ...options.defaults,
     ...presentations[presentation],
     ...layoutScreenOptions(routes, layoutId, theme, t),
     ...routeScreen(routes, leaf?.routeId, leaf, theme, t),
+  };
+  const themed = themeScreenOptions(theme);
+  // A sheet keeps its own surface: Liquid Glass on iOS below full height, surfaceContainerLow on Android.
+  // On Android the sheet's surfaceContainerLow shows instead, matching its handle area.
+  if (presentation === "sheet") delete themed.contentBackgroundColor;
+  // An iOS page sheet resolves systemBackground at the elevated level, so in dark mode it stands out from the screen behind.
+  if (presentation === "modal" && Platform.OS === "ios") delete themed.contentBackgroundColor;
+  if (process.env.NODE_ENV !== "production" && presentation === "fullScreen" && Platform.OS === "ios") {
+    warnWithoutWayOut(leaf?.routeId, explicit);
+  }
+  const merged = {
+    ...themed,
+    // Only the theme's own background is replaced: a colour set explicitly below is kept, even when it equals the theme's.
+    ...(options.slot === true ? { contentBackgroundColor: "transparent" } : {}),
+    ...explicit,
   };
   // sheet-search — begin
   // A sheet route's `sheet` option sets its native sheet, over the default half-then-full sheet.
   if (presentation === "sheet") Object.assign(merged, sheetScreenOptions(routes, leaf, options.router ?? null));
   // sheet-search — end
   return inMatchScope(merged, { matches, routeId: leaf?.routeId }, options.router ?? null);
+}
+
+const warnedFullScreen = new Set<string>();
+
+/** A `fullScreen` iOS screen has no swipe to close it, so it warns once when its route sets no leading item. */
+function warnWithoutWayOut(routeId: string | undefined, options: ScreenOptions) {
+  if (routeId === undefined || warnedFullScreen.has(routeId)) return;
+  if (options.headerLeftItems !== undefined || options.headerLeft !== undefined || options.headerShown === false)
+    return;
+  warnedFullScreen.add(routeId);
+  console.info(
+    `nitro-router: the fullScreen route ${routeId} sets no headerLeftItems; give it a Close item unless the screen sets one itself.`,
+  );
 }
 
 /** Sets the options of the native screen rendering the current component. */

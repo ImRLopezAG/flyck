@@ -163,7 +163,13 @@ export function createAuth<TUser, TSignInOptions = void>(
       if (state.status === "loading") set(session);
     },
     (error: unknown) => {
-      if (process.env.NODE_ENV !== "production") console.warn("nitro-router: reading the session failed.", error);
+      // native-ui — begin
+      // An unreadable session at launch is a signed-out start, as after a fresh install or on an
+      // unsigned simulator without a Keychain, so it logs quietly instead of raising a warning
+      // before the user has done anything.
+      if (process.env.NODE_ENV !== "production")
+        console.info("nitro-router: no session could be read; starting signed out.", error);
+      // native-ui — end
       if (state.status === "loading") set(null);
     },
   );

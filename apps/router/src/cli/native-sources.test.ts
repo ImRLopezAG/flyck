@@ -104,7 +104,7 @@ describe("router native sources", () => {
     const patch = read(join(root, "../../patches/nitro-ui-navigation@0.3.0.patch"));
     const delegate = patch.slice(patch.indexOf("NitroUINavigation/NavigationControllerDelegate.swift"));
     // The stack's own delegate takes the swipe while the top screen prevents removal, and reports it.
-    expect(delegate).toContain("controller.isNavigationBarHidden || Self.visibleScreenPrevents(controller)");
+    expect(delegate).toContain("controller.isNavigationBarHidden || hidesBack || Self.visibleScreenPrevents(controller)");
     expect(delegate).toMatch(
       /screen\.preventNativeDismiss \{\n\+\s+reportSwipeAttempt\(on: screen\)\n\+\s+return false/,
     );

@@ -27,9 +27,13 @@ export const Route = createFileRoute("/_authed/chats/$id")({
       {
         title: "Share",
         icon: "square.and.arrow.up",
-        android: { icon: "ic_menu_share" },
+        android: { icon: "ic_share" },
         onPress: () =>
-          void share({ to: "/chats/$id", params: { id: params.id }, title: `Chat ${params.id}` }).catch(() => {}),
+          void share({
+            to: "/chats/$id",
+            params: { id: params.id },
+            title: `Chat ${params.id}`,
+          }).catch(() => {}),
       },
     ],
   }),

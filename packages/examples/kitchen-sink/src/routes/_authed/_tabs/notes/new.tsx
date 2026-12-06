@@ -1,4 +1,5 @@
 import { useQueryClient } from "@tanstack/react-query";
+import { Platform } from "nitro-ui-core";
 import { createFileRoute, useRouter } from "nitro-router";
 import { Button, TextField, toast, VStack } from "nitro-router/ui";
 import { useState } from "react";
@@ -6,7 +7,8 @@ import { Screen } from "../../../../components/Screen";
 import { addNote } from "../../../../api";
 import { notesQuery } from "../../../../queryClient";
 
-// A modal with header buttons, which asks before throwing away a draft.
+// A modal with Close and Done in its bar, which asks before throwing away a draft. Android's
+// full-screen dialog leads with its own X, so Close shows on iOS only.
 let hasDraft = false;
 
 export const Route = createFileRoute("/_authed/_tabs/notes/new")({
@@ -34,7 +36,26 @@ export const Route = createFileRoute("/_authed/_tabs/notes/new")({
       });
     };
     Route.useScreenOptions({
-      headerRightItems: [{ title: "Save", disabled: !hasDraft, onPress: save }],
+      ...(Platform.OS === "ios"
+        ? {
+            headerLeftItems: [
+              {
+                title: "Close",
+                ios: { systemItem: "close" },
+                onPress: () => router.history.back(),
+              },
+            ],
+          }
+        : {}),
+      headerRightItems: [
+        {
+          title: "Done",
+          style: "prominent",
+          ios: { systemItem: "done" },
+          disabled: !hasDraft,
+          onPress: save,
+        },
+      ],
     });
     return (
       <Screen>

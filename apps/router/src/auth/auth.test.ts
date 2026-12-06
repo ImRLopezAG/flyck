@@ -94,6 +94,21 @@ describe("createAuth", () => {
     expect(auth.state()).toMatchObject({ status: "signedIn", user: { id: "ada" } });
   });
 
+  // native-ui — begin
+  it("a session that can't be read at launch starts signed out without a warning", async () => {
+    const { adapter } = testAdapter();
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const info = vi.spyOn(console, "info").mockImplementation(() => {});
+    const auth = createAuth({ ...adapter, getSession: () => Promise.reject(new Error("keychain -34018")) });
+    await settle();
+    expect(auth.state().status).toBe("signedOut");
+    expect(warn).not.toHaveBeenCalled();
+    expect(info).toHaveBeenCalledTimes(1);
+    warn.mockRestore();
+    info.mockRestore();
+  });
+  // native-ui — end
+
   it("refreshes an expired token once for concurrent callers", async () => {
     const { adapter, state } = testAdapter({ user: { id: "ada", orgId: "org-1" } });
     const auth = createAuth(adapter);
