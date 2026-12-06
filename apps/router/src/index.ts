@@ -40,6 +40,10 @@ export { useScreenCapture, type ScreenCaptureEvent, type ScreenRecordingState } 
 export type { SecureOption } from "./screen/options";
 // screen-security — end
 export { useBlocker, useFocusEffect, useIsFocused, usePreventRemove } from "./native/screenEvents";
+// tab-variants — begin
+export { useTabAccessoryPlacement, type TabAccessoryPlacement } from "./native/tabAccessory";
+export type { TabBarLabelVisibility, TabBarMinimizeBehavior } from "nitro-ui-navigation";
+// tab-variants — end
 export type { BlockerArgs } from "./native/screenEvents";
 export { Link } from "./router/Link";
 export type { LinkProps } from "./router/Link";
