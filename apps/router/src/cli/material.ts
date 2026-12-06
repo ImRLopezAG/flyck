@@ -1,6 +1,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import { Hct, MaterialDynamicColors, SchemeContent, type DynamicColor } from "@material/material-color-utilities";
+import type { ConventionOptions } from "../plugin/conventions";
 import { themeFile } from "../plugin/theme";
 import type { Output } from "./splash";
 
@@ -145,8 +146,8 @@ export function parseThemeSeeds(source: string): ThemeSeeds | undefined {
 }
 
 /** The app's theme seeds, or undefined without a theme file or a hex Android primary. */
-export function readThemeSeeds(root: string): ThemeSeeds | undefined {
-  const file = themeFile(root);
+export function readThemeSeeds(root: string, options?: ConventionOptions): ThemeSeeds | undefined {
+  const file = themeFile(root, options);
   return file === undefined ? undefined : parseThemeSeeds(readFileSync(file, "utf8"));
 }
 
@@ -170,8 +171,8 @@ function withParent(styles: string, theme: string): string {
  * theme. Notes name colour roles the app's own theme sets by hand, which override the generated
  * ones.
  */
-export function planMaterial(root: string): { outputs: Output[]; notes: string[] } {
-  const seeds = readThemeSeeds(root);
+export function planMaterial(root: string, options?: ConventionOptions): { outputs: Output[]; notes: string[] } {
+  const seeds = readThemeSeeds(root, options);
   const res = join(root, "android/app/src/main/res");
   const manifestPath = join(root, "android/app/src/main/AndroidManifest.xml");
   if (seeds === undefined || !existsSync(manifestPath)) return { outputs: [], notes: [] };
@@ -205,8 +206,8 @@ export function planMaterial(root: string): { outputs: Output[]; notes: string[]
 }
 
 /** The generated Material files that differ from what setup would write now. */
-export function doctorMaterial(root: string): string[] {
-  return planMaterial(root)
+export function doctorMaterial(root: string, options?: ConventionOptions): string[] {
+  return planMaterial(root, options)
     .outputs.filter(
       (output) => "text" in output && (!existsSync(output.path) || readFileSync(output.path, "utf8") !== output.text),
     )

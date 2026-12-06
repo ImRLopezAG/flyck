@@ -1,4 +1,4 @@
-import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, test } from "vite-plus/test";
@@ -127,6 +127,26 @@ describe("nitro-router setup, Material colours", () => {
     const { notes } = runSetup(root, parseOptions({}));
     expect(read("values/styles.xml")).toContain('<item name="colorPrimary">#FF0000</item>');
     expect(notes).toEqual(expect.arrayContaining([expect.stringContaining("sets colorPrimary by hand")]));
+  });
+
+  test("reads the theme from a custom srcDirectory and themeEntry, through setup and doctor", () => {
+    rmSync(join(root, "src/theme.ts"));
+    mkdirSync(join(root, "app/styles"), { recursive: true });
+    writeFileSync(join(root, "app/styles/colors.ts"), theme("#E65100"));
+    const options = parseOptions({ srcDirectory: "app", themeEntry: "styles/colors.ts" });
+    expect(doctorMaterial(root, options)).toEqual(
+      expect.arrayContaining([expect.stringContaining("values/nitro_router_material.xml is stale")]),
+    );
+    runSetup(root, options);
+    expect(read("values/nitro_router_material.xml")).toContain("<!-- Seed #E65100. -->");
+    expect(doctorMaterial(root, options)).toEqual([]);
+  });
+
+  test("themeEntry false generates nothing", () => {
+    const options = parseOptions({ themeEntry: false });
+    expect(planMaterial(root, options).outputs).toEqual([]);
+    runSetup(root, options);
+    expect(existsSync(res("values/nitro_router_material.xml"))).toBe(false);
   });
 
   test("writes nothing for a theme whose Android primary is a system role", () => {

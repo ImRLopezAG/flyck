@@ -103,7 +103,7 @@ function main(argv: readonly string[]): number | Promise<number> {
     for (const warning of doctorConventions(root, options)) console.log(`nitro-router doctor: warning: ${warning}`);
     // paths — end
     // material-colours — begin
-    problems.push(...doctorMaterial(root));
+    problems.push(...doctorMaterial(root, options));
     // material-colours — end
     console.log(
       problems.length === 0
