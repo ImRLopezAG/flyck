@@ -19,7 +19,23 @@ export const Route = createFileRoute("/_authed/chats/$id")({
   loader: ({ params }) => fetchMessages(params.id),
   offline: "cache",
   // A conversation reads full height, as in messaging apps: the tab bar hides while it shows.
-  screen: ({ params }) => ({ title: `Chat ${params.id}`, tabBarHidden: true }),
+  screen: ({ params }) => ({
+    title: `Chat ${params.id}`,
+    tabBarHidden: true,
+    headerRightItems: [
+      {
+        title: "Share",
+        icon: "square.and.arrow.up",
+        android: { icon: "ic_share" },
+        onPress: () =>
+          void share({
+            to: "/chats/$id",
+            params: { id: params.id },
+            title: `Chat ${params.id}`,
+          }).catch(() => {}),
+      },
+    ],
+  }),
   keyboard: { avoid: "inset", dismissOnScroll: "interactive" },
   notification: {
     foreground: ({ notification, params }) => foregroundFor(notification.url, params.id),
@@ -65,11 +81,6 @@ export const Route = createFileRoute("/_authed/chats/$id")({
               {waiting.map((text, index) => (
                 <Text key={`outbox-${index}`} color="#8e8e93">{`you (waiting): ${text}`}</Text>
               ))}
-              <Button
-                title="Share this chat"
-                ios={{ variant: "plain" }}
-                onPress={() => void share({ to: "/chats/$id", params: { id }, title: `Chat ${id}` }).catch(() => {})}
-              />
             </Screen>
           </ScrollViewContent>
         </ScrollView>
