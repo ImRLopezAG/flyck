@@ -1,60 +1,133 @@
 ---
 title: Authentication
-description: Planned auth for nitro-router, with WorkOS, Better Auth and OIDC adapters, secure storage and biometric unlock.
+description: Auth for nitro-router with WorkOS, Better Auth and OIDC adapters, secure storage and biometric unlock.
 ---
 
-<Status kind="planned" units="U62, U63, U64, U66" />
+<Status kind="implemented" />
 
-There is no `nitro-router/auth` in the code yet. Everything below comes from the plan and may change.
+`nitro-router/auth` provides the native pieces Nitro UI lacks, an adapter model, route protection and a biometric lock. The chat example uses it end to end, see [Chat example](/docs/examples/chat).
+
+## Enable it
+
+List the callback URL the provider returns to in the plugin's `auth` option:
+
+```json title="app.json"
+["nitro-router/plugin", { "auth": { "callback": "myapp://auth/callback", "faceIdUsageDescription": "Unlock your account." } }]
+```
+
+`callback` is a custom-scheme or `https` URL with no query or fragment. `faceIdUsageDescription` is the iOS `NSFaceIDUsageDescription` string, written by `nitro-router setup`, and an app may set it with no `callback` for biometrics alone. The callback URL is consumed by `openAuthSession` and never becomes a screen.
 
 ## Native pieces
 
-`nitro-router/auth` will provide three pieces Nitro UI lacks:
+```ts
+import { openAuthSession, pkce, secureStore } from "nitro-router/auth";
 
-- `secureStore.get`, `set` and `delete`, backed by the iOS Keychain and the Android Keystore.
-- `openAuthSession(url, { callback })`, which opens `ASWebAuthenticationSession` on iOS or Custom Tabs on Android and resolves to the callback URL or `'cancel'`.
-- `pkce()`, which returns `{ verifier, challenge }`.
+await secureStore.set("token", value);
+const stored = await secureStore.get("token"); // string | undefined
+await secureStore.delete("token");
 
-Session tokens are stored only in `secureStore`. The login callback URL, such as `myapp://auth/callback`, is consumed by `openAuthSession` and never becomes a screen.
+const { verifier, challenge } = pkce();
+const result = await openAuthSession(url, { callback: "myapp://auth/callback", ephemeral: false });
+// the callback URL, or 'cancel'
+```
+
+- `secureStore` keeps small secrets in the iOS Keychain (readable after the first unlock, never synced or backed up to another device) and, on Android, in values encrypted with a Keystore key. Session tokens belong here, never in plain app storage.
+- `openAuthSession` opens `ASWebAuthenticationSession` on iOS or Custom Tabs on Android. `ephemeral` skips the Safari cookies on iOS.
+- `pkce()` returns a 43-character verifier from 32 secure random bytes and its S256 challenge. `pkceChallenge(verifier)` computes the challenge of a verifier you already have.
 
 ## Adapters and `createAuth`
 
-An `AuthAdapter<User>` implements `getSession()`, `signIn(opts?)`, `signOut()`, `getToken()` and `onChange(cb)`. `createAuth(adapter)` wraps it for the router, and `__root` exposes it, so `context.auth.user` is typed from the adapter's `User`.
+An `AuthAdapter<User, SignInOptions>` implements `getSession()`, `signIn(options)`, `signOut()`, `getToken()` and `onChange(listener)`. `createAuth(adapter, options?)` wraps it for the router, and `__root` exposes it as `auth`:
 
-Built-in adapters:
+```tsx title="src/auth.ts"
+import { createAuth } from "nitro-router/auth";
+import { createWorkosAdapter } from "nitro-router/auth/workos";
+
+export const auth = createAuth(
+  createWorkosAdapter({ clientId: "client_...", redirectUri: "myapp://auth/callback" }),
+);
+```
+
+```tsx title="src/routes/__root.tsx"
+import { auth } from "../auth";
+
+export const Route = createRootRoute({ auth });
+```
+
+`context.auth` is typed from the adapter's user, and has `status` (`'loading'`, `'signedOut'` or `'signedIn'`), `user`, `session` and `getToken()`. The first load waits for the stored session, which is read inside the splash. The auth object also has `signIn(options)`, `signOut()`, `getToken()`, `subscribe(listener)` and `state()`. `createAuth` takes `userId(user)`, the id telemetry identifies the user by, which defaults to the user's string `id`.
 
 | Import | Provider |
 | --- | --- |
-| `nitro-router/auth/workos` | WorkOS AuthKit with PKCE, as a public client with no secret in the app. |
-| `nitro-router/auth/better-auth` | A `better-auth/client` plugin modelled on `@better-auth/expo`. |
-| `nitro-router/auth/oidc` | Any OIDC provider with PKCE: Auth0, Cognito, Keycloak, Zitadel, Supabase OAuth, and Auth.js acting as an OIDC provider. |
+| `nitro-router/auth/workos` | `createWorkosAdapter({ clientId, redirectUri, storageKey?, apiUrl? })`: WorkOS AuthKit with PKCE, as a public client with no secret in the app. |
+| `nitro-router/auth/better-auth` | `createBetterAuthAdapter({ baseURL, callbackURL, storageKey?, cookiePrefix? })` and a `nativeClient` plugin for `better-auth/client`. The server needs `@better-auth/expo`'s authorization proxy. |
+| `nitro-router/auth/oidc` | `createOidcAdapter({ issuer, clientId, redirectUri, postLogoutRedirectUri?, scopes?, storageKey? })`: any OIDC provider with PKCE, such as Auth0, Cognito, Keycloak, Zitadel or Supabase OAuth. It checks the discovery document and the ID token. |
+
+Each adapter accepts `allowInsecureLocalhost` for local test servers only. Never enable it in production. Any other provider can implement `AuthAdapter` itself.
 
 ## Protecting routes
 
-`requireAuth({ redirectTo })` is middleware for layouts. A signed-out navigation into a protected subtree, including a deep link or notification tap, goes to `redirectTo` with the target in `?redirect=…`, and continues there after sign-in. A `redirect` pointing at an unknown path or another app falls back to the home route.
+```tsx title="src/routes/_app.tsx"
+import { requireAuth } from "nitro-router/auth";
 
-Sign-in, sign-out and token expiry call `router.invalidate()`. After sign-out the redirect resets every stack, so back from login reaches no protected screen.
+export const Route = createFileRoute("/_app")({
+  middleware: [requireAuth({ redirectTo: "/login" })],
+});
+```
 
-`auth.getToken()` refreshes an expired token once for concurrent callers. Loaders, database sync handlers and background tasks use it. Telemetry calls `identify()` on sign-in and resets on sign-out, and the devtools get a session panel.
+A signed-out navigation into the protected subtree, including a deep link or a notification tap, goes to `redirectTo` with the target in `?redirect=…`, and continues there after sign-in. `safeRedirect(router, value)` is the check behind it: a `redirect` that is not a path matching a route in the app falls back to `/`.
+
+Sign-in, sign-out and token expiry invalidate the router. After sign-out the redirect resets every stack, so back from login reaches no protected screen. Resetting stacks needs the `navigationFixes` option, see [Gated features](/docs/routing/gated-features).
+
+`auth.getToken()` refreshes an expired token once for concurrent callers, and a token that can no longer be refreshed signs the app out. Loaders, database sync handlers and background tasks use it. Telemetry identifies the user on sign-in and resets on sign-out, and the devtools get a session panel that never shows tokens.
 
 ## Biometrics
 
 ```ts
-secureStore.set(key, value, { requireBiometric: true });
-secureStore.get(key, { prompt });
+import { biometrics, secureStore } from "nitro-router/auth";
+
+await secureStore.set(key, value, { requireBiometric: true, allowDeviceCredential: false });
+await secureStore.get(key, { prompt: "Unlock your note" });
 
 biometrics.status(); // { available, enrolled, type }
-biometrics.authenticate({ prompt, allowDeviceCredential });
+await biometrics.authenticate({ prompt: "Confirm", allowDeviceCredential: true });
 // 'success' | 'cancel' | 'lockout' | 'unavailable'
 ```
 
-`type` is `'faceId' | 'touchId' | 'fingerprint' | 'face' | 'iris' | 'none'`.
+`type` is `'faceId' | 'touchId' | 'fingerprint' | 'face' | 'iris' | 'none'`. Reading a protected item whose prompt fails throws `BiometricError`, and an item whose key was invalidated reads as `undefined`.
 
-`createAuth(adapter, { biometric: { enabled, lockAfter, allowDeviceCredential, lockRoute } })` keeps the session token behind biometrics:
+`createAuth(adapter, { biometric })` keeps the session behind biometrics:
 
-- On cold start the splash stays up until unlock succeeds. A cancel shows `lockRoute` (a built-in lock screen by default) with a retry action.
-- After `lockAfter` in the background, the lock screen shows on return, and the app-switcher snapshot is obscured.
+```tsx
+createAuth(adapter, {
+  biometric: {
+    enabled: () => settings.lock,
+    lockAfter: "30s",
+    allowDeviceCredential: false,
+    lockRoute: "/locked",
+    prompt: "Unlock",
+  },
+});
+```
+
+| Option | Notes |
+| --- | --- |
+| `enabled()` | Whether the lock is on, such as a user setting. Read on start, sign-in and each return from the background. |
+| `lockAfter` | How long the app may stay in the background before it locks: milliseconds or a string such as `'30s'`, `'5m'` or `'1h'`. Defaults to 0, so every return locks. |
+| `allowDeviceCredential` | Accepts the device passcode, PIN or pattern too. A new enrollment then keeps the session. |
+| `lockRoute` | A route that shows the lock screen. Locked navigations redirect to it with the target in `?redirect=`. Without it a built-in `LockScreen` covers the app. |
+| `prompt` | The prompt's text. Defaults to "Unlock". |
+
+- On cold start the splash stays up until unlock succeeds, and a cancel shows the lock screen with a retry action.
+- After `lockAfter` in the background, the lock screen shows on return, and the app-switcher snapshot is obscured. The built-in lock screen also shows above every sheet, modal and toast.
+- While locked, no token leaves the adapter and no refresh runs.
 - When biometric enrollment changes, the key is invalidated and the user signs in again.
-- A route with `biometric: true` asks on every entry, including through deep links.
+- A route with `biometric: true` asks on every entry, including through deep links and notification taps. A cancel stays on the screen that was showing, or goes home for a deep link.
+- `auth.lock` exposes `status()`, `unlock()`, `lock()` and `subscribe()`, and `useLockState()` re-renders on each change. A custom `lockRoute` calls `unlock()`.
 
-`nitro-router setup` will write `NSFaceIDUsageDescription`, and `nitro-router/testing` will mock `biometrics.authenticate` results.
+## Testing
+
+`nitro-router/testing` has `mockBiometrics()`, which scripts the prompt results and replaces the native module. `next(...results)` queues results, `respond(result)` sets the default, and `changeEnrollment()` invalidates protected items. `prompts`, `shield`, `cover` and `items` report what the app did, and `restore()` brings back the native module. On a device, drive the real prompts from the iOS Simulator's Features › Face ID menu, or the Android emulator's Extended Controls › Fingerprint.
+
+<Callout type="warn" title="iOS Keychain on unsigned simulator builds">
+  Keychain flows need a signed simulator build. On an unsigned build `secureStore` fails with `-34018`, and the app starts signed out. See [Alpha status](/docs/alpha-status).
+</Callout>

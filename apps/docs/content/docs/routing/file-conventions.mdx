@@ -3,9 +3,9 @@ title: File conventions
 description: How files under src/routes become routes, including platform variants.
 ---
 
-<Status kind="implemented" units="U5, U9" />
+<Status kind="implemented" />
 
-nitro-router uses TanStack Router's file routing. The plugin scans `routesDirectory` (default `src/routes`) and writes `generatedRouteTree` (default `src/routeTree.gen.ts`).
+nitro-router uses TanStack Router's file routing. The plugin scans `routesDirectory` (default `routes`, so `src/routes`) and writes `generatedRouteTree` (default `routeTree.gen.ts`, so `src/routeTree.gen.ts`). Both are relative to `srcDirectory`. See [Configuration](/docs/guides/configuration).
 
 | File | Route |
 | --- | --- |
@@ -17,6 +17,7 @@ nitro-router uses TanStack Router's file routing. The plugin scans `routesDirect
 | `_tabs/a/route.tsx` | The layout route of the `_tabs/a` folder |
 | `@player/queue.tsx` | A route in the `player` slot. See [Slots](/docs/routing/slots). |
 | `-helpers.tsx` | Ignored: starts with `routeFileIgnorePrefix` (default `-`) |
+| `modules/greeting.ts` | Ignored when it matches `routeFileIgnorePattern` |
 
 Every route file exports `Route`, made with `createFileRoute` and the route's id:
 
@@ -63,4 +64,25 @@ For editors and `tsc`, set `moduleSuffixes` in `tsconfig.json`. Then a route wit
 }
 ```
 
-Bun warns that it does not support `moduleSuffixes` yet (plan, part 3 notes). The bundler resolves per platform on its own.
+Bun warns that it does not support `moduleSuffixes` yet. The bundler resolves per platform on its own. `nitro-router setup` adds `moduleSuffixes` to `tsconfig.json` when it has none.
+
+## Path aliases
+
+Imports through a `paths` alias in `tsconfig.json` get platform variants too:
+
+```json title="tsconfig.json"
+{
+  "compilerOptions": {
+    "moduleSuffixes": [".ios", ".android", ""],
+    "paths": { "@/*": ["./src/*"] }
+  }
+}
+```
+
+```tsx
+import { greeting } from "@/app/modules/greeting";
+```
+
+The bundler retries an import that matches an alias with the build's platform suffix, so an iOS build gets `greeting.ios.ts` and an Android build gets `greeting.ts`. Aliased imports of a route file that exists on the other platform only get the not-found stub, like relative imports. Only `paths` aliases are retried: bare package imports never are, and an import that already has a file extension is left alone.
+
+`nitro-router setup` adds the `@/*` alias, pointing at `srcDirectory`, when `tsconfig.json` has no `paths`, and `nitro-router setup --routes <dir>` sets `routesDirectory` and creates the folder.

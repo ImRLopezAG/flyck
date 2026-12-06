@@ -15,15 +15,21 @@ import { /* ... */ } from "nitro-router/db";
 
 | Name | Kind | Summary | Source |
 | --- | --- | --- | --- |
+| `createOutbox` | function | Collection handlers enqueue JSON data and return after cache submission, without waiting for connectivity. | `apps/router/src/db/outbox.ts` |
+| `createSync` | function | Opts one database into scheduling. | `apps/router/src/db/sync.ts` |
 | `createTursoPersistence` | function | Mirrors the official mobile adapter's per-mode, per-schema adapter cache. | `apps/router/src/db/persistence.ts` |
+| `databaseChanged` | function |  | `apps/router/src/db/syncEvents.ts` |
 | `drizzle` | function | Drizzle's Turso session, without importing its Node database constructor. | `apps/router/src/db/drizzle.ts` |
 | `mmkvCollectionOptions` | function | Uses TanStack's supported StorageApi; one wrapper per ID preserves same-process notifications. | `apps/router/src/db/collections.ts` |
+| `mmkvMutationStorage` | function | Pass to setMutationStorage before constructing the router or an outbox. | `apps/router/src/db/outbox.ts` |
 | `persistedCollectionOptions` | re-export | Re-exported from `@tanstack/db-sqlite-persistence-core`. | `@tanstack/db-sqlite-persistence-core` |
 | `registerDatabaseStartup` | function | Called by the database plugin before the app creates its root route. | `apps/router/src/db/startup.ts` |
 | `runMigrations` | function | Runs each generated migration atomically. | `apps/router/src/db/migrations.ts` |
+| `syncDatabase` | function | Suitable for defineTask and silent push handlers. | `apps/router/src/db/sync.ts` |
 | `turso` | function | Opens an offline local database. | `apps/router/src/db/turso.ts` |
 | `tursoCollectionOptions` | function |  | `apps/router/src/db/collections.ts` |
 | `TursoSQLiteDriver` | class | Transaction callbacks must use their supplied driver, including for nested transactions. | `apps/router/src/db/persistence.ts` |
+| `useSyncStatus` | function | The state of changes waiting to sync: `pending` mutations made offline and not sent yet, `failed` ones that gave up after their retries, and `lastSyncedAt` of the latest one that reached the server. | `apps/router/src/state/sync.ts` |
 
 ## Types
 
@@ -31,6 +37,9 @@ import { /* ... */ } from "nitro-router/db";
 | --- | --- | --- | --- |
 | `BundledMigration` | interface |  | `apps/router/src/db/migrations.ts` |
 | `MigrationDatabase` | interface |  | `apps/router/src/db/migrations.ts` |
+| `OutboxContext` | interface |  | `apps/router/src/db/outbox.ts` |
+| `SyncDatabase` | interface |  | `apps/router/src/db/sync.ts` |
+| `SyncPolicy` | interface |  | `apps/router/src/db/sync.ts` |
 | `TursoDatabase` | type |  | `apps/router/src/db/turso.ts` |
 | `TursoOptions` | type |  | `apps/router/src/db/turso.ts` |
 | `TursoPersistenceOptions` | type |  | `apps/router/src/db/persistence.ts` |

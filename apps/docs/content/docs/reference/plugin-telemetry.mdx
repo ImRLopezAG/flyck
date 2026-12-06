@@ -16,8 +16,13 @@ import { /* ... */ } from "nitro-router/plugin/telemetry";
 | Name | Kind | Summary | Source |
 | --- | --- | --- | --- |
 | `declaresTelemetry` | function | Conservatively keeps telemetry for computed/spread root options; only proven absence removes it. | `apps/router/src/plugin/telemetry.ts` |
+| `default (telemetryAdapterPlugin)` | default function | The standalone app.json factory, distinct from the router's internal tree-shaking plugin. | `apps/router/src/plugin/telemetry.ts` |
+| `parseTelemetryOptions` | function |  | `apps/router/src/plugin/telemetry.ts` |
+| `resolveSentryDsn` | function |  | `apps/router/src/plugin/telemetry.ts` |
 | `telemetryPlugin` | function | Installs telemetry before router construction, or replaces public calls with no-ops. | `apps/router/src/plugin/telemetry.ts` |
 
 ## Types
 
-None.
+| Name | Kind | Summary | Source |
+| --- | --- | --- | --- |
+| `TelemetryPluginOptions` | interface |  | `apps/router/src/plugin/telemetry.ts` |

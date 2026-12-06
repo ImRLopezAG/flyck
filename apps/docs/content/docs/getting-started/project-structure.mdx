@@ -1,21 +1,26 @@
 ---
 title: Project structure
-description: The files a nitro-router app has and what generates which.
+description: The files a nitro-router app has, what generates which, and how to lay them out with srcDirectory.
 ---
 
-<Status kind="implemented" units="U5, U6" />
+<Status kind="implemented" />
 
-A nitro-router app, following sync-lab:
+## The default layout
+
+With no path options, a nitro-router app looks like this:
 
 ```bash
 my-app/
 ├── app.json                # Nitro UI config; registers nitro-router/plugin
-├── tsconfig.json           # moduleSuffixes for .ios / .android files
+├── tsconfig.json           # moduleSuffixes for .ios / .android files, and the @/* alias
 ├── package.json
 └── src/
     ├── index.tsx           # import "nitro-router/entry"
     ├── router.tsx          # exports getRouter()
     ├── routeTree.gen.ts    # generated; do not edit
+    ├── theme.ts            # optional, detected: defineTheme
+    ├── flags.ts            # optional, detected: defineFlags
+    ├── tasks/              # optional, detected: background task files
     └── routes/
         ├── __root.tsx      # the app root layout
         ├── index.tsx       # "/"
@@ -27,9 +32,45 @@ my-app/
             └── queue.tsx
 ```
 
+## A `src/app` and `modules/` layout
+
+The same app can keep its routes in `src/app` and colocate feature code with the routes that use it. Set `routesDirectory` and tell the plugin which folders are not routes:
+
+```json title="app.json"
+["nitro-router/plugin", { "routesDirectory": "app", "routeFileIgnorePattern": "(^|/)(modules|__tests__)(/|$)" }]
+```
+
+```bash
+my-app/
+├── app.json
+├── tsconfig.json           # "paths": { "@/*": ["./src/*"] }
+└── src/
+    ├── index.tsx
+    ├── router.tsx
+    ├── routeTree.gen.ts    # generated
+    └── app/                # routesDirectory
+        ├── __root.tsx
+        ├── index.tsx
+        ├── about.ios.tsx   # an iOS-only route
+        ├── modules/        # ignored: ordinary modules, never routes
+        │   ├── greeting.ts
+        │   ├── greeting.ios.ts
+        │   ├── PlatformBadge.ios.tsx
+        │   └── PlatformBadge.android.tsx
+        └── __tests__/      # ignored
+```
+
+Files in `modules/` and `__tests__/` are ordinary modules. They never become routes or not-found screens, and their `.ios` and `.android` variants still resolve, including through the `@/*` alias. See [Path aliases](/docs/routing/file-conventions#path-aliases). The `layout-lab` example in `packages/examples/layout-lab` is this layout.
+
+Every path is an option, and all of them resolve from `srcDirectory`: `routesDirectory`, `generatedRouteTree`, `routerEntry`, `themeEntry`, `flagsEntry` and `tasksDirectory`. See [Configuration](/docs/guides/configuration).
+
+<Callout type="warn" title="Breaking change">
+  `routesDirectory` and `generatedRouteTree` are relative to `srcDirectory`. A path that used to read `"src/routes"` is now `"routes"`. The defaults are unchanged.
+</Callout>
+
 ## `src/router.tsx`
 
-The plugin's `routerEntry` option (default `./router.tsx`, relative to the generated tree) names the module that exports `getRouter`:
+The plugin's `routerEntry` option (default `./router.tsx`, relative to `srcDirectory`) names the module that exports `getRouter`:
 
 ```tsx
 import { createRouter } from "nitro-router";
@@ -45,8 +86,10 @@ export function getRouter() {
 
 ## `src/routeTree.gen.ts`
 
-The plugin writes it from `src/routes`. The on-disk file holds both platform variants for type checking. In a build, imports of it resolve to a per-platform virtual tree, so an Android bundle contains no `.ios` route files.
+The plugin writes it from the routes folder. The on-disk file holds both platform variants for type checking. In a build, imports of it resolve to a per-platform virtual tree, so an Android bundle contains no `.ios` route files.
+
+A fresh checkout does not have this file, because it is gitignored. It appears after the first bundle or native build, so editor errors about a missing `routeTree.gen` before then are expected.
 
 ## There is no `app.ts`
 
-App-wide providers, typed context and global middleware live in `src/routes/__root.tsx` (plan, Key Decisions). See [Root route](/docs/routing/root-route).
+App-wide providers, typed context and global middleware live in `__root.tsx` in the routes folder. See [Root route](/docs/routing/root-route).

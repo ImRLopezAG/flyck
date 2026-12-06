@@ -10,8 +10,8 @@ const TITLES: Record<Kind, string> = {
 };
 const TYPES = { implemented: "success", partial: "warning", planned: "info" } as const;
 
-/** Status callout shown at the top of every feature page. `units` names the plan units (U-IDs). */
-export function Status({ kind, units, children }: { kind: Kind; units?: string; children?: ReactNode }) {
+/** Status callout shown at the top of every feature page. */
+export function Status({ kind, children }: { kind: Kind; children?: ReactNode }) {
   return (
     <Callout type={TYPES[kind]} title={TITLES[kind]}>
       {children ??
@@ -20,7 +20,6 @@ export function Status({ kind, units, children }: { kind: Kind; units?: string; 
           : kind === "partial"
             ? "Part of this feature is in the code. Sections marked planned come from the plan."
             : "This feature is in the code and covered by tests.")}
-      {units ? <span className="block mt-1 text-xs opacity-80">Plan units: {units}</span> : null}
     </Callout>
   );
 }

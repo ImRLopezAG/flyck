@@ -3,7 +3,7 @@ title: Splash screen
 description: A generated static launch layer, an optional image or video intro, and a fade into the first screen.
 ---
 
-<Status kind="implemented" units="U19" />
+<Status kind="implemented" />
 
 A cold start shows three layers in order:
 
@@ -85,5 +85,5 @@ nitro-router loads it only when `splash.intro.video` is set. Without the package
 - A first navigation that redirects, for example to login, fades straight into the redirect target.
 
 <Callout type="warn">
-On Android there is a gap of about 1.5 seconds with no logo between the system splash and the overlay while the overlay image decodes. It is tracked in the plan.
+On Android there is a gap of about 1.5 seconds with no logo between the system splash and the overlay while the overlay image decodes.
 </Callout>

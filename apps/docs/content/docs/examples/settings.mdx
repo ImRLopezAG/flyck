@@ -1,0 +1,38 @@
+---
+title: Settings example
+description: Preferences that outlive a launch, with MMKV, theme, language, toasts, permissions, flags and forms.
+---
+
+<Status kind="implemented" />
+
+`packages/examples/settings` keeps its preferences in an MMKV collection. The theme, the language and the toast position each apply as soon as they change, and survive a relaunch. It needs no server.
+
+## Run it
+
+From the repository root run `bun install` and `bun run build`, then from the example's folder:
+
+```bash
+bunx nitro-ui prepare
+bunx nitro-ui ios --device <UDID>
+bunx nitro-ui android --device <adb-serial>
+```
+
+`bunx nitro-ui start` runs the dev server. The app answers to `nrsettings://`, for example `nrsettings://appearance`. A fresh checkout has no `src/routeTree.gen.ts` until the first bundle or native build.
+
+## What it shows
+
+- **An MMKV collection.** `src/preferences.ts` keeps one row in `mmkvCollectionOptions`, and `loadPreferences` runs in `__root`'s `beforeLoad`, so saved choices apply before the first screen. See [Database](/docs/features/database).
+- **Theme.** `src/theme.ts` uses system colours per platform. The appearance screen switches system, light or dark with `useTheme().setColorScheme`. See [Theme](/docs/features/theme).
+- **Tailwind and StyleX.** `/appearance` styles its card with Tailwind classes, and `/appearance-stylex` is the same screen in StyleX. Both read the theme as `--color-theme-*` variables. See [Styling](/docs/features/styling).
+- **Language.** English and Spanish catalogs in `src/locales`, and `/language` switches in place. See [Internationalization](/docs/features/i18n).
+- **Toasts.** `__root`'s `toast` option is a function, so every toast shows at the saved position. See [Toasts](/docs/features/toast).
+- **Permissions.** `/notifications` reads `usePermission`, and `/reminders` needs notifications and shows an explain-first screen with `permissionComponent`. See [Permissions](/docs/features/permissions).
+- **Flags.** The "Experimental" section on the home screen follows the `experimental-section` flag. See [Feature flags](/docs/features/flags).
+- **Forms.** `/profile` uses `useRouteForm` with `preventLeave`, saves into the collection and shows a toast. See [Forms and keyboard](/docs/features/forms).
+
+## Try it
+
+1. Set Dark in Appearance. The whole app changes at once. Force-quit and relaunch, and it is still dark.
+2. Pick Español in Language. Titles and rows change at once, and survive a relaunch.
+3. Pick Bottom in Notifications and tap "Show a toast". It appears at the bottom, and so does the toast from saving the profile.
+4. Compare `/appearance` with `/appearance-stylex`. The cards look the same in light and dark.

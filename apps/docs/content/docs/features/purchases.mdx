@@ -1,34 +1,68 @@
 ---
 title: In-app purchases
-description: Planned subscriptions and one-time products with StoreKit 2 and Play Billing, and entitlement-gated routes.
+description: Subscriptions and one-time products with StoreKit 2 and Play Billing, and entitlement-gated routes.
 ---
 
-<Status kind="planned" units="U72" />
-
-The API below comes from the plan and may change.
+<Status kind="implemented" />
 
 ## Declare products
 
-`__root` declares `purchases: { products, entitlements, verify? }`. Products are typed as `subscription`, `nonConsumable` or `consumable`, and `entitlements` maps names to products.
+`__root` declares `purchases`. Use `definePurchases` to keep the product and entitlement names literal, so `buy`, `useProducts` and `requireEntitlement` are checked against them:
 
-Without `verify`, purchases are verified on device (StoreKit 2 JWS on iOS, Play Billing on Android). With `verify`, the receipt goes to your backend.
+```tsx title="src/purchases.ts"
+import { definePurchases } from "nitro-router/purchases";
+
+export const purchaseOptions = definePurchases({
+  products: { pro_yearly: "subscription", lifetime: "nonConsumable", coins_100: "consumable" },
+  entitlements: { pro: ["pro_yearly", "lifetime"] },
+  verify: async (transaction) => (await api.verify(transaction.receipt)).ok,
+  deliver: async (transaction) => api.credit(transaction.id, "coins_100"),
+});
+```
+
+```tsx title="src/routes/__root.tsx"
+import { purchaseOptions } from "../purchases";
+
+export const Route = createRootRoute({ purchases: purchaseOptions });
+```
+
+| Option | What it does |
+| --- | --- |
+| `products` | Product id to `'subscription'`, `'nonConsumable'` or `'consumable'`. |
+| `entitlements` | Entitlement name to the product ids that grant it. |
+| `verify(transaction)` | Optional. Without it, purchases are verified on device (StoreKit 2 JWS on iOS, Play Billing on Android). With it, the receipt goes to your backend, which must check the signature, app identity, ownership, expiry and revocation. |
+| `deliver(transaction)` | Required to buy consumables. It runs before the purchase is finished, and may run again after a crash, so credit and de-duplicate by `transaction.id` atomically. Reject on failure and the store offers the transaction again. `buy` of a consumable without `deliver` rejects. |
+
+A `PurchaseTransaction` is `{ id, productId, receipt, verified, expiresAt?, revoked? }`. The receipt is store-signed. Never send it to telemetry or logs.
 
 ## Buy and restore
 
-```ts
-const products = useProducts(ids); // localized store products
-await purchases.buy(id); // 'purchased' | 'pending' | 'cancelled'
+```tsx
+import { purchases, useEntitlements, useProducts } from "nitro-router/purchases";
+
+const { products, loading, error } = useProducts(["pro_yearly"]); // localized store products
+const status = await purchases.buy("pro_yearly"); // 'purchased' | 'pending' | 'cancelled'
 await purchases.restore();
-purchases.manageSubscriptions();
-const entitlements = useEntitlements();
+await purchases.manageSubscriptions();
+const entitlements = useEntitlements(); // { pro: boolean }
 ```
 
-Renewals, refunds and revocations arrive through native transaction listeners while the app runs and on foreground, and update entitlements. Purchases are recorded in telemetry automatically.
+`useProducts` keeps a failed store request (`error`) distinct from an empty list. A `StoreProduct` is `{ id, title, description, price, currency }`. `purchases.lastError()` reports where the latest ownership refresh failed.
+
+Renewals, refunds and revocations arrive through native transaction listeners while the app runs and on foreground, and update the entitlements. Play has no running-app refund callback, so on Android ownership also refreshes every 30 seconds while it is observed. Locally known expired grants are dropped at their deadline.
 
 ## Gate a route
 
-`requireEntitlement(name, { redirectTo, presentation })` is middleware. After a purchase on the paywall, the paywall dismisses and the app continues to the original target.
+`requireEntitlement(name, { redirectTo, presentation? })` is middleware:
 
-For example, `/_app/export` requires the `pro` entitlement with a modal paywall. A free user who buys `pro_yearly` lands on `/export`, and `useEntitlements().pro` stays true after a relaunch.
+```tsx title="src/routes/_app/export.tsx"
+import { requireEntitlement } from "nitro-router/purchases";
 
-A purchases adapter interface exists in the plan, with no external adapter in the alpha.
+export const Route = createFileRoute("/_app/export")({
+  middleware: [requireEntitlement("pro", { redirectTo: "/paywall", presentation: "modal" })],
+});
+```
+
+A user without the entitlement is redirected to `redirectTo` with `purchaseRedirect` and `purchaseEntitlement` in the search params. After a purchase on the paywall, verified ownership dismisses it and the app continues to the original target. The paywall opens whenever the store gives no fresh answer, even for a user who was granted the entitlement earlier, because the grant may since have been revoked.
+
+Purchases are recorded in telemetry automatically. The package defines a `PurchasesAdapter` interface for a later purchases service, and the alpha ships only the native adapter.

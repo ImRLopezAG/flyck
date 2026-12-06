@@ -3,7 +3,7 @@ title: Params and search
 description: Read typed path params and search params.
 ---
 
-<Status kind="implemented" units="U4" />
+<Status kind="implemented" />
 
 Params and search work as in TanStack Router. Each route's `Route` object has typed hooks, and the package also exports `useParams`, `useSearch`, `useMatch` and `useLoaderDeps`.
 
@@ -39,5 +39,5 @@ const source = useRouterState({
 `useCanGoBack()` says whether back has somewhere to go.
 
 <Callout type="warn">
-  `Route.Link` types targets from `string`, so relative-path typing is lost (plan, part 2 notes).
+  `Route.Link` types targets from `string`, so relative-path typing is lost.
 </Callout>

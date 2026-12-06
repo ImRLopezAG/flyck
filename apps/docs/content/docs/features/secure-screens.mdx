@@ -1,27 +1,51 @@
 ---
 title: Secure screens
-description: Planned screenshot blocking, app-switcher blur and capture detection per route.
+description: Screenshot blocking, app-switcher blur and capture detection per route.
 ---
 
-<Status kind="planned" units="U74" />
-
-The API below comes from the plan and may change.
+<Status kind="implemented" />
 
 ## Secure a route
 
-A route with `secure: true`, or `secure: { screenshots: false, switcher: 'blur' }`, blocks screenshots and screen recording of that screen and hides it in the app switcher.
+```tsx
+export const Route = createFileRoute("/_app/card")({
+  secure: true,
+});
+
+export const Route = createFileRoute("/_app/balance")({
+  secure: { screenshots: false, switcher: "blur" },
+});
+```
+
+`secure: true` blocks screenshots and screen recordings of the screen and hides it in the app switcher. The object form picks each one:
+
+| Key | Values |
+| --- | --- |
+| `screenshots` | `false` blocks capture. |
+| `switcher` | `'blur'` hides the screen in the app switcher. `'none'` leaves it. |
+
+A child route's `secure` replaces its parent's, and `__root` sets the default for every screen. Leaving the secure screen restores normal capture.
 
 - Android uses `FLAG_SECURE` on the focused screen.
 - iOS uses the secure text-layer technique, and blurs the switcher snapshot with the same overlay as the [biometric lock](/docs/features/auth#biometrics).
 
-Leaving the secure screen restores normal capture.
-
 ## Detect captures
 
-```ts
-useScreenCapture(() => {
-  // a screenshot or recording of a non-secure screen happened
+```tsx
+import { useScreenCapture } from "nitro-router";
+
+const { recording, available } = useScreenCapture((event) => {
+  // a screenshot or recording started or ended
 });
 ```
 
-`useScreenCapture(cb)` reports screenshots and recordings of non-secure screens on iOS.
+`useScreenCapture(callback?)` reports captures while the component is mounted, and returns whether the screen is being recorded now. `available: false` means that cannot be known on this device. A capture of a screen whose capture the native module confirmed blocked is not reported, because it came out blank.
+
+| Platform | Reports |
+| --- | --- |
+| iOS | Screenshots and recordings. |
+| Android | Screenshots on Android 14 and later, and recordings on Android 15 and later. |
+
+## Testing
+
+`nitro-router/testing` has `mockScreenSecurity()`, which replaces the native module. It reports what the visible screen asks for (`secure`) and every request in order (`requests`), and `screenshot()` and `record(active)` drive `useScreenCapture`. Call `restore()` to bring back the native module.

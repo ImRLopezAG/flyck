@@ -3,7 +3,7 @@ title: Data loading
 description: Loaders, pending screens, errors and preloading.
 ---
 
-<Status kind="implemented" units="U14" />
+<Status kind="implemented" />
 
 Routes load data with router-core's `loader`, `beforeLoad`, `staleTime` and `pendingMs`, and render `pendingComponent` and `errorComponent`:
 
@@ -25,7 +25,7 @@ Throw `notFound()` from a loader to show the closest `notFoundComponent`.
 
 ## When the screen is pushed
 
-`pendingMs` decides when the native screen appears. `pendingMs: 0` pushes first and shows `pendingComponent` while loading. `pendingMs: Infinity` always waits for the loader (plan, part 4 notes: these are values of `pendingMs`, not a separate option).
+`pendingMs` decides when the native screen appears. `pendingMs: 0` pushes first and shows `pendingComponent` while loading. `pendingMs: Infinity` always waits for the loader.
 
 ## Preload
 

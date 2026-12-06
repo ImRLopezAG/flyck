@@ -1,11 +1,9 @@
 ---
 title: Telemetry
-description: Screen views, navigation traces, cold start and errors through adapters, held until consent. Sentry, PostHog and native crash reporting are planned.
+description: Screen views, navigation traces, cold start and errors through adapters, held until consent, with Sentry, PostHog and native crash reporting.
 ---
 
-<Status kind="partial" units="U46, U47, U48" />
-
-The telemetry core is implemented (U46). The built-in Sentry and PostHog adapters, native crash reporting and symbol upload are planned (U47). The privacy manifest and the devtools stream are planned (U48).
+<Status kind="implemented" />
 
 ## Turn it on
 
@@ -69,27 +67,38 @@ export const Route = createFileRoute("/notes/$id")({
 
 - Spans end on native state acknowledgement rather than at the end of the transition.
 - Cold start uses process start and display ticks.
-- JS errors dispatched from native are not yet observed. That observer moves to U47.
 
 ## Sentry, PostHog and native crashes
 
-<Callout type="info" title="Planned (alpha)">
-  The built-in adapters and native crash reporting are planned (U47).
-</Callout>
-
 ```json title="app.json"
-["nitro-router/plugin/telemetry", { "native": { "sentry": { "dsn": { "env": "SENTRY_DSN" } } } }]
+["nitro-router/plugin/telemetry", { "native": { "sentry": { "dsn": { "env": "SENTRY_DSN" } } }, "posthog": true, "sourceMaps": true }]
 ```
 
-- `nitro-router setup` adds sentry-cocoa and sentry-android and starts them at launch, before the bundle loads. The build fails clearly when the DSN env variable is missing.
-- The Sentry adapter uses `@sentry/core` with a transport bridged to the native SDK, so JS and native events share sessions and breadcrumbs.
-- The PostHog adapter receives screen views and `track` events.
-- `nitro-router sourcemaps upload` uploads Hermes bytecode source maps with the dSYMs and Android native symbols for each release.
+| Option | What it does |
+| --- | --- |
+| `native.sentry.dsn` | A DSN, or `{ env: NAME }` to read it from an environment variable. The build fails clearly when the variable is missing. `release` and `environment` are optional strings. |
+| `posthog` | `true` when the app sends app interactions to PostHog, so the privacy manifest declares them. |
+| `sourceMaps` | Whether source maps are produced for upload. |
+
+`nitro-router setup` adds sentry-cocoa and sentry-android and starts them at launch, before the bundle loads. Then add the adapters in `__root`:
+
+```tsx
+import { posthog } from "nitro-router/telemetry/posthog";
+import { sentry } from "nitro-router/telemetry/sentry";
+
+export const Route = createRootRoute({
+  telemetry: {
+    adapters: [sentry({ release: "1.4.0", dist: "ios-42" }), posthog({ apiKey: "phc_...", distinctId })],
+    consent: false,
+  },
+});
+```
+
+- `sentry({ release, environment?, dist? })` builds Sentry envelopes with `@sentry/core` and hands them to the native SDK's durable transport, so JS and native events share sessions and breadcrumbs. `dist` must match the `--dist` of `sourcemaps upload`.
+- `posthog({ apiKey, distinctId, host? })` sends screen views, `track` events and identify calls through PostHog's batch API. `distinctId` is a stable installation id your app generates and persists, and `identify()` overrides it per event. `host` defaults to PostHog Cloud (US).
+- JS errors that Nitro dispatches from native threads are observed too, and reach the adapters as `error` events.
+- `nitro-router sourcemaps upload --release NAME [--dist BUILD] [--bundle FILE] [--dsym PATH] [--symbols PATH]` uploads composed Hermes source maps with the dSYMs and Android native symbols, through `sentry-cli`.
 
 ## Privacy manifest and devtools
 
-<Callout type="info" title="Planned (alpha)">
-  Planned (U48).
-</Callout>
-
-`nitro-router setup` will add the collected data types to `PrivacyInfo.xcprivacy` and print an Android Data safety checklist. The devtools will show a live stream of telemetry events.
+`nitro-router setup` adds the collected data types to `PrivacyInfo.xcprivacy`: crash, performance and other diagnostic data, and user ids when the app identifies users. It also prints an Android Data safety checklist for the data you declare in Play Console. The devtools show a live stream of telemetry events, see [Devtools](/docs/features/devtools).

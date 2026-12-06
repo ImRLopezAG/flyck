@@ -24,6 +24,7 @@ import { /* ... */ } from "nitro-router/ui";
 | `Column` | const | &#123;@link VStack&#125; under its Compose name. | `apps/router/src/ui/layout.tsx` |
 | `ConfirmationDialog` | const | &#123;@link ActionSheet&#125; under SwiftUI's name. | `apps/router/src/ui/dialogs.ts` |
 | `ContextMenu` | function | Its children, opening a native menu on long press: a UIContextMenuInteraction on iOS and a PopupMenu on Android. | `apps/router/src/ui/ContextMenu.tsx` |
+| `createFocusChain` | function |  | `apps/router/src/ui/focusChain.ts` |
 | `DatePicker` | function | A date or time: a UIDatePicker on iOS, and on Android a field that opens the platform's date and time dialogs. | `apps/router/src/ui/DatePicker.tsx` |
 | `DateTimePicker` | const | &#123;@link DatePicker&#125; under its Compose name. | `apps/router/src/ui/DatePicker.tsx` |
 | `Divider` | function | A thin line between content, like SwiftUI's Divider and Material's HorizontalDivider. | `apps/router/src/ui/Divider.tsx` |
@@ -31,6 +32,7 @@ import { /* ... */ } from "nitro-router/ui";
 | `DropdownMenu` | const | &#123;@link Menu&#125; under its Compose name. | `apps/router/src/ui/Menu.tsx` |
 | `ExposedDropdownMenuBox` | const | &#123;@link Picker&#125; under its Compose name. | `apps/router/src/ui/Picker.tsx` |
 | `FlowRow` | const | Children side by side, wrapping onto new lines when a line is full. | `apps/router/src/ui/layout.tsx` |
+| `FocusChainContext` | const | The focus chain of the screen a field renders in. | `apps/router/src/ui/focusChain.ts` |
 | `Form` | function | Grouped settings rows on the platform's grouped background; put &#123;@link Section&#125;s in it. | `apps/router/src/ui/Form.tsx` |
 | `HorizontalPager` | const | &#123;@link Pager&#125; under its Compose name. | `apps/router/src/ui/Pager.tsx` |
 | `HStack` | const | Children side by side, leading to trailing. | `apps/router/src/ui/layout.tsx` |
@@ -50,14 +52,16 @@ import { /* ... */ } from "nitro-router/ui";
 | `ProgressIndicator` | const | &#123;@link ProgressView&#125; under Material's name for its progress indicators. | `apps/router/src/ui/ProgressView.tsx` |
 | `ProgressView` | function | Progress: a bar for a known value and a spinner otherwise. | `apps/router/src/ui/ProgressView.tsx` |
 | `Row` | const | &#123;@link HStack&#125; under its Compose name. | `apps/router/src/ui/layout.tsx` |
+| `ScrollView` | function | Nitro UI's ScrollView, hiding the keyboard on drag as the screen's route `keyboard.dismissOnScroll` asks. | `apps/router/src/ui/ScrollView.tsx` |
 | `SearchBar` | function | A search field: a UISearchBar on iOS, Material's search bar or with `docked` its docked search bar on Android. | `apps/router/src/ui/SearchBar.tsx` |
-| `Section` | function | Rows grouped in a rounded card with a line between them, like an inset-grouped section on iOS and a list in a Material card on Android. | `apps/router/src/ui/Form.tsx` |
+| `Section` | function | Rows grouped in a rounded card, like an inset-grouped section on iOS, with a line between rows, and a list in a Material card on Android, under a header in the primary colour. | `apps/router/src/ui/Form.tsx` |
 | `SegmentedButton` | const | &#123;@link SegmentedControl&#125; under its Compose name. | `apps/router/src/ui/SegmentedControl.tsx` |
 | `SegmentedControl` | function | Mutually exclusive segments: a UISegmentedControl on iOS (SwiftUI's segmented Picker) and a Material segmented button row on Android. | `apps/router/src/ui/SegmentedControl.tsx` |
 | `Slider` | function | A value picked along a track: a UISlider on iOS and a Material Slider on Android. | `apps/router/src/ui/Slider.tsx` |
 | `Spacer` | function | Takes the free space along its stack's axis. | `apps/router/src/ui/layout.tsx` |
 | `Switch` | function | An on/off switch: a UISwitch on iOS and a MaterialSwitch on Android. | `apps/router/src/ui/Switch.tsx` |
-| `TextField` | function | Text input: a UITextField on iOS and a Material outlined text field on Android. | `apps/router/src/ui/TextField.tsx` |
+| `TextField` | function | Text input: a UITextField, or a UITextView when multiline, on iOS, and a Material outlined text field on Android. | `apps/router/src/ui/TextField.tsx` |
+| `toast` | const | Shows a toast above every navigator and modal, styled by `__root`'s `toast` config and the route on screen. | `apps/router/src/ui/toast/index.ts` |
 | `Toggle` | const | &#123;@link Switch&#125; under SwiftUI's name. | `apps/router/src/ui/Switch.tsx` |
 | `VStack` | const | Children top to bottom. | `apps/router/src/ui/layout.tsx` |
 | `ZStack` | function | Children on top of one another. | `apps/router/src/ui/layout.tsx` |
@@ -73,11 +77,14 @@ import { /* ... */ } from "nitro-router/ui";
 | `ButtonOptions` | interface | Props a button has on both platforms. | `apps/router/src/ui/Button.tsx` |
 | `ButtonProps` | type | Props for a &#123;@link Button&#125;: shared options, a typed target, and per-platform options. | `apps/router/src/ui/Button.tsx` |
 | `ContextMenuProps` | type | Props for a &#123;@link ContextMenu&#125;: the views it wraps and the items a long press opens. | `apps/router/src/ui/ContextMenu.tsx` |
+| `CustomToastOptions` | type | `toast.custom`'s options: where and how long, and where a tap goes. | `apps/router/src/ui/toast/index.ts` |
 | `DatePickerOptions` | interface | Props a date picker has on both platforms. | `apps/router/src/ui/DatePicker.tsx` |
 | `DatePickerProps` | type | Props for a &#123;@link DatePicker&#125;. | `apps/router/src/ui/DatePicker.tsx` |
 | `DialogAction` | interface | One button of an &#123;@link Alert&#125; or &#123;@link ActionSheet&#125;. | `apps/router/src/ui/dialogs.ts` |
 | `DialogOptions` | interface | What an &#123;@link Alert&#125; or &#123;@link ActionSheet&#125; shows. | `apps/router/src/ui/dialogs.ts` |
 | `DividerProps` | type | Props for a &#123;@link Divider&#125;. | `apps/router/src/ui/Divider.tsx` |
+| `Focusable` | interface | A field the chain can move focus to. | `apps/router/src/ui/focusChain.ts` |
+| `FocusChain` | interface | The text fields of one screen, in the order they mounted. | `apps/router/src/ui/focusChain.ts` |
 | `FormProps` | type | Props for a &#123;@link Form&#125;. | `apps/router/src/ui/Form.tsx` |
 | `IconProps` | type | Props for an &#123;@link Icon&#125;. | `apps/router/src/ui/Icon.tsx` |
 | `IosButtonOptions` | interface | iOS options; they win over the shared props. | `apps/router/src/ui/Button.tsx` |
@@ -106,3 +113,14 @@ import { /* ... */ } from "nitro-router/ui";
 | `SwitchProps` | type | Props for a &#123;@link Switch&#125;; `ios` and `android` win over the shared props. | `apps/router/src/ui/Switch.tsx` |
 | `TextFieldOptions` | interface | Props a text field has on both platforms. | `apps/router/src/ui/TextField.tsx` |
 | `TextFieldProps` | type | Props for a &#123;@link TextField&#125;; `ios` and `android` win over the shared props. | `apps/router/src/ui/TextField.tsx` |
+| `ToastAction` | interface | A button on a toast. | `apps/router/src/ui/toast/resolve.ts` |
+| `ToastAppearance` | interface | How a toast looks and behaves; every level of configuration sets some of it. | `apps/router/src/ui/toast/resolve.ts` |
+| `ToastHaptic` | type |  | `apps/router/src/ui/toast/resolve.ts` |
+| `ToastOptions` | type | A toast's text, action and look; `to` and `params` are typed like a `Link`, and a tap navigates there. | `apps/router/src/ui/toast/index.ts` |
+| `ToastPosition` | type |  | `apps/router/src/ui/toast/resolve.ts` |
+| `ToastRenderProps` | interface | What a custom toast's component receives besides its own props. | `apps/router/src/ui/toast/resolve.ts` |
+| `ToastRootConfig` | interface | `__root`'s toast defaults. | `apps/router/src/ui/toast/resolve.ts` |
+| `ToastRootOption` | type | `__root`'s `toast` option: the defaults, or a function of the theme re-evaluated for each toast. | `apps/router/src/ui/toast/resolve.ts` |
+| `ToastRouteOption` | type | A route's `toast` option, which overrides `__root`'s defaults while the route is on screen. | `apps/router/src/ui/toast/resolve.ts` |
+| `ToastStyle` | interface | A toast's colours and shape. | `apps/router/src/ui/toast/resolve.ts` |
+| `ToastVariant` | interface | A named toast style in `__root`'s config; with `render`, `toast.variant` renders that component. | `apps/router/src/ui/toast/resolve.ts` |
