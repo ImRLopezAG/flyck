@@ -17,6 +17,7 @@
     "@tanstack/db": "1.0.0-rc.1.7",
     "@tanstack/router-core": "1.171.39",
     "drizzle-orm": "1.0.0-rc.6",
+    "nitro-core": "1.0.0-alpha.nightly.137.gd4793c40b8b8",
     "nitro-mmkv": "0.3.0",
     "nitro-networking": "0.3.0",
     "nitro-router": "workspace:*",

@@ -17,6 +17,9 @@ import { doctorNotifications } from "./notifications";
 import { doctorPermissions } from "./permissions";
 // permissions — end
 import { runSetup } from "./setup";
+// material-colours — begin
+import { doctorMaterial } from "./material";
+// material-colours — end
 // i18n — begin
 import { runI18n } from "./i18n";
 // i18n — end
@@ -81,6 +84,9 @@ function main(argv: readonly string[]): number | Promise<number> {
     // links — begin
     problems.push(...doctorShare(root));
     // links — end
+    // material-colours — begin
+    problems.push(...doctorMaterial(root));
+    // material-colours — end
     console.log(
       problems.length === 0
         ? "nitro-router doctor: the native files match app.json."
