@@ -11,12 +11,10 @@ flyck never forks Nitro UI. Local fixes and upstream backports live as `bun patc
 
 | Patch | What it changes | Fixes |
 | --- | --- | --- |
-| `nitro-ui-navigation@0.3.0` | iOS and Android stacks, screens, tabs, header items and system bars. See below. | #932, #955, #933, plus status bar, orientation, predictive back, bar items and tab theming |
-| `nitro-ui-bundler@0.3.0` | Backports upstream PR #927: loads the app's own Rolldown plugins from `app.json` `bundler.plugins` and runs them before Nitro UI's, in dev, bundle and release builds. | Published 0.3.0 drops the `bundler` key |
-| `nitro-ui-cli@0.3.0` | Part of the #927 backport: adds `bundler.plugins` to the `app.json` schema (a module name or `[name, options]`) and passes it to `start`, `bundleApp` and `test`. | Same |
-| `nitro-ui-harness@0.3.0` | Part of the #927 backport: the harness host bundles tests with the app's bundler plugins. | Harness tests could not load flyck |
-| `nitro-ui-renderer@0.3.0` | iOS `CustomViewController` hands status bar style, status bar hidden and supported orientations to its first child, the app's main navigator. | Per-screen status bar and orientation |
-| `nitro-ui-runtime@0.3.0` | Android: a process-scoped runtime host (`NitroRuntimeHost`). `NitroActivity` attaches to it, so WorkManager workers and push services can run JavaScript with no Activity, and a finishing Activity leaves a runtime that background work holds running. | Headless JS |
+| `nitro-ui-navigation@0.4.0` | iOS and Android stacks, screens, tabs, header items and system bars. See below. | #932, #955, #933, plus status bar, orientation, predictive back, bar items and tab theming |
+| `nitro-ui-bundler@0.4.0` | Keeps Release sourcemaps: Hermes compiles with `-g` and `-output-source-map`, and the bundle's `.hbc.map`, `.js.map` and `.js` are kept for crash symbolication. | 0.4.0 strips debug info from Release builds |
+| `nitro-ui-renderer@0.4.0` | iOS `CustomViewController` hands status bar style, status bar hidden and supported orientations to its first child, the app's main navigator. | Per-screen status bar and orientation |
+| `nitro-ui-runtime@0.4.0` | Android: a process-scoped runtime host (`NitroRuntimeHost`). `NitroActivity` attaches to it, the bundle runs straight from the APK asset, so WorkManager workers and push services can run JavaScript with no Activity, and a finishing Activity leaves a runtime that background work holds running. | Headless JS |
 | `gettext-parser@10.0.0` | Uses `Object.hasOwn` for the duplicate `msgid` check, and validates obsolete entries too. | `msgid`s matching inherited object keys, such as `constructor`, were taken as duplicates |
 | `@tursodatabase/sync-react-native@0.8.4` | Adds an HTTP transport option used only by Turso sync IO, defaulting to the runtime `fetch`. | Sync on Nitro UI's runtime |
 
@@ -50,7 +48,7 @@ Read `docs/solutions/developer-experience/bun-patch-loses-edits-and-reformats-ni
 - Check that a fresh `bun install` applies every patch cleanly.
 
 ```bash
-bun patch nitro-ui-navigation@0.3.0
+bun patch nitro-ui-navigation@0.4.0
 # edit node_modules/nitro-ui-navigation
 bun patch --commit node_modules/nitro-ui-navigation
 ```

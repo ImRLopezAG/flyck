@@ -25,13 +25,14 @@ description: What the alpha release covers, how to install it and the known issu
 
 See [Installation](/docs/getting-started/installation).
 
-## Pinned Nitro UI 0.3.0 and bun patches
+## Pinned Nitro UI 0.4.0 and bun patches
 
-The workspace pins Nitro UI 0.3.0 and fixes it with `bun patch` files under `patches/`, listed in the root `package.json` `patchedDependencies`:
+The workspace pins Nitro UI 0.4.0 and fixes it with `bun patch` files under `patches/`, listed in the root `package.json` `patchedDependencies`:
 
-- `nitro-ui-navigation@0.3.0` (the #932 and #933 fixes, separate bar items, status bar and orientation)
-- `nitro-ui-bundler@0.3.0`, `nitro-ui-cli@0.3.0`, `nitro-ui-harness@0.3.0` (the upstream PR #927 backport)
-- `nitro-ui-renderer@0.3.0`, `nitro-ui-runtime@0.3.0`
+- `nitro-ui-navigation@0.4.0` (the #932 and #933 fixes, separate bar items, status bar and orientation)
+- `nitro-ui-bundler@0.4.0` (Release sourcemaps; app.json bundler plugins ship in 0.4.0 itself)
+- `nitro-ui-dev@0.4.0`
+- `nitro-ui-renderer@0.4.0`, `nitro-ui-runtime@0.4.0`
 - `gettext-parser@10.0.0` and `@tursodatabase/sync-react-native@0.8.4`
 
 A patch reaches only the app that applies it. flyck declares nitro-ui-navigation as a peer, so your app must apply the same patch to get the fixes. See [Upstream patches](/docs/upstream-patches).
@@ -47,7 +48,7 @@ A patch reaches only the app that applies it. flyck declares nitro-ui-navigation
 
 ## Known alpha issues
 
-- **Rapid pushes on stock nitro-ui-navigation 0.3.0.** Without the #932 patch, UIKit reports spurious pops and rapid router pushes are lost. Push-pop-push loses the navigation, and replacing a stack's only screen keeps showing the old one (#955). Router and native agree afterwards, but the user's navigation is lost. Workaround: apply the patch.
+- **Rapid pushes on stock nitro-ui-navigation 0.4.0.** Without the #932 patch, UIKit reports spurious pops and rapid router pushes are lost. Push-pop-push loses the navigation, and replacing a stack's only screen keeps showing the old one (#955). Router and native agree afterwards, but the user's navigation is lost. Workaround: apply the patch.
 - **Gated features are off by default.** Redirects that reset stacks, deep-link stack building and cancellable removal need the `navigationFixes` router option, which needs the patch. See [Gated features](/docs/routing/gated-features).
 - **No push token on the iOS simulator.** CLI simulator builds run with `CODE_SIGNING_ALLOWED=NO`, so `aps-environment` is not embedded and `getPushToken()` fails.
 - **Turso ships only an arm64 iOS simulator slice.** Apps that use `flyck/db` must exclude x86_64 for the simulator.
@@ -56,8 +57,8 @@ A patch reaches only the app that applies it. flyck declares nitro-ui-navigation
 - **`useCanGoBack()` after a cold deep link** returns `false` at `/notes/42`, although back goes to the screen beneath.
 - **Android back with a slot open** closes the slot stack (for example the player) before popping the main outlet.
 - **`openWindow` on Android phones** resolves `true` while the new document stays in the same window, because of the template's `launchMode="singleTask"`.
-- **Transition and tab-press events do not fire.** `onTransitionStart`, `onTransitionEnd`, `onTabPress` and `onTabLongPress` are typed, but nitro-ui-navigation 0.3.0 reports no such events.
-- **`respectReduceMotion` on the splash does nothing**, because Nitro UI 0.3.0 has no reduce-motion API.
+- **Transition and tab-press events do not fire.** `onTransitionStart`, `onTransitionEnd`, `onTabPress` and `onTabLongPress` are typed, but nitro-ui-navigation 0.4.0 reports no such events.
+- **`respectReduceMotion` on the splash does nothing**, because Nitro UI 0.4.0 has no reduce-motion API.
 - **`restoreState.maxAgeMs` has no default**, so restored state never expires unless you set it.
 - **Navigator limits.** Each tab needs its own layout route, only one tabs layout per app is supported, and optional `{-$param}` segments resolve to the wrong outlet.
 - **Offline replays can arrive twice.** Backends must de-duplicate on `context.meta.offlineMutationId`.

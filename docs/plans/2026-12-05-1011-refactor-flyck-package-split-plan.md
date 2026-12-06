@@ -230,13 +230,14 @@ The coupling runs deeper than the package boundary. Core and features form one r
 
 | Patch area | What it carries | Fate | Until then |
 |---|---|---|---|
-| `nitro-ui-bundler`, `nitro-ui-cli`, `nitro-ui-harness` | Our backport of the bundler, CLI and harness changes | **Already upstream:** margelo/nitro-ui#927, same API as our backport. Delete these patches once a Nitro UI release containing #927 ships. | Demo app keeps the patch. |
-| `nitro-ui-navigation`, bug fixes | Spurious iOS pops; closing sheets when a stack is removed; the Android tab-pop crash; predictive back; the tab accessibility label | **Upstream PRs**, one per fix | Stock behaviour. Documented on the compatibility page (U16). |
+| `nitro-ui-cli`, `nitro-ui-harness` | Our backport of the #927 CLI and harness changes | **Deleted in U23.** 0.4.0 ships #927, and every hunk is in it (the patch reverse-applies to stock 0.4.0). | Nothing to carry. |
+| `nitro-ui-bundler` | Was the #927 backport plus Release sourcemap retention | **Shrunk in U23** (12.2 KB to 2.2 KB). #927 covers everything except Release sourcemap retention: `-g` with `-output-source-map`, and keeping `.hbc.map`, `.js.map` and `.js` next to the bundle. That part becomes an **upstream PR** (new U21 candidate). | Sourcemaps for crash reporting need the patch. |
+| `nitro-ui-navigation`, bug fixes | Spurious iOS pops; closing sheets when a stack is removed; the Android tab-pop crash; predictive back; the tab accessibility label | **Upstream PRs**, one per fix. The whole navigation patch (835 KB, with the feature rows below) was re-created unchanged on 0.4.0 in U23: it applies cleanly, and no hunk was already upstream. | Stock behaviour. Documented on the compatibility page (U16). |
 | `nitro-ui-navigation`, features upstream is already building | Sheet detents and options (#976, #977, #978, #979); transitions (#1012, #875); full-screen back swipe (#1065) | **Adopt theirs.** Map Flyck's typed options onto their API when they land. | Gated (KTD22). |
 | `nitro-ui-navigation`, features with nothing upstream | Header search bar; bar items and toolbar; per-screen status bar and orientation; `usePreventRemove` native blocking; the Reduce Motion fade; the Android Material look (`MaterialToolbar`, `MaterialSharedAxis`/`MaterialFadeThrough`, M3 tab roles, the sheet drag handle, `TextInputLayout` search) | **Upstream PRs**, capability-gated until merged | Gated (KTD22). |
-| `nitro-ui-renderer` | The gesture-error part; `keyboardDismissMode`; Material dynamic colour; safe-area changes | Gesture-error part is covered by #925 (**adopt**). The rest goes to **upstream PRs**. | Gated where a feature depends on it. |
-| `nitro-ui-runtime` | Android headless JS | **Upstream PR.** It conflicts with upstream #989 (no bundle copy at cold start), so rebase onto their loading. | Background JS on Android is gated. |
-| `nitro-ui-dev` | Saved-bundle fsync and empty-bundle rejection | **Upstream PR** | Stock behaviour. |
+| `nitro-ui-renderer` | The gesture-error part; `keyboardDismissMode`; Material dynamic colour; safe-area changes; strikethrough; default text colour and size redraw | Gesture-error part is covered by #925 (**adopt**), which is not in 0.4.0. The rest goes to **upstream PRs**. Re-created in U23 (41.2 KB to 42.4 KB): merged next to 0.4.0's `Label.lineCount`, `iosRenderer` and ScrollView `onScroll`, with nitrogen output regenerated. No hunk was already in 0.4.0. | Gated where a feature depends on it. |
+| `nitro-ui-runtime` | Android headless JS; the splash hold release on Activity recreate | **Upstream PR.** Rebased onto #989 in U23 (9.5 KB to 9.3 KB): `NitroRuntimeHost.startBundled` runs `evaluateAsset` on the APK asset and copies nothing, and 0.4.0's no-fade splash exit (#1024) stays. | Background JS on Android is gated. |
+| `nitro-ui-dev` | Saved-bundle fsync and empty-bundle rejection | **Upstream PR.** Re-created unchanged in U23 (9.6 KB); it applies cleanly to 0.4.0. | Stock behaviour. |
 | `nitro-core` | Global error observer | **PR to margelo/nitro.** Optional, not required. | Telemetry skips native-dispatched errors. |
 
 ### High-Level Technical Design
@@ -735,7 +736,7 @@ While features are still in-tree, their CLI modules register through a temporary
 **Approach:** Apply the U7 template.
 - On iOS, the native subscriber registers at `early` launch priority. On Android, `TelemetryInitProvider` moves into the package and its setup step writes it into the manifest (KTD8).
 - Telemetry reads auth, flags and purchases events from the instrumentation bus instead of importing those packages.
-- Sourcemap retention comes from the `nitro-ui-bundler` patch, which #927 covers (KTD21). The package's docs name the minimum Nitro UI version.
+- Sourcemap retention comes from the `nitro-ui-bundler` patch. #927 does not cover it, so it stays a small patch and an upstream candidate (KTD21, U23). The package's docs name the minimum Nitro UI version.
 - Native-dispatched errors need the `nitro-core` global error observer. Until that lands upstream, telemetry skips them (U20).
 
 **Execution note:** Keep the native consent tests running from the start. They are R14's proof.
