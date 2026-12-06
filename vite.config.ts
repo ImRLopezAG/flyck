@@ -16,5 +16,6 @@ export default defineConfig({
     ignorePatterns: [...ignored, "**/__fixtures__/*/src/**"],
     options: { typeAware: true, typeCheck: true },
   },
-  fmt: { ignorePatterns: [...ignored, "bun.lock"], printWidth: 120 },
+  // The formatter rewrites MDX into markup Astro rejects, so docs content keeps its authored layout.
+  fmt: { ignorePatterns: [...ignored, "bun.lock", "apps/docs/content/**/*.mdx"], printWidth: 120 },
 });

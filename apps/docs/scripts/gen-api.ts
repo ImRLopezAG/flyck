@@ -61,7 +61,11 @@ function describe(file: string, name: string): { kind: string; summary: string }
 }
 
 /** Finds where `name` is declared, following re-exports inside the router package. */
-function locate(file: string, name: string, seen = new Set<string>()): { file: string; kind: string; summary: string } | undefined {
+function locate(
+  file: string,
+  name: string,
+  seen = new Set<string>(),
+): { file: string; kind: string; summary: string } | undefined {
   if (seen.has(file)) return undefined;
   seen.add(file);
   const found = describe(file, name);
@@ -69,7 +73,10 @@ function locate(file: string, name: string, seen = new Set<string>()): { file: s
   const code = stripComments(readFileSync(file, "utf8"));
   for (const m of code.matchAll(/export\s+(?:type\s+)?\{([^}]*)\}\s*from\s*["']([^"']+)["']/g)) {
     for (const part of m[1]!.split(",")) {
-      const [orig, alias] = part.replace(/^\s*type\s+/, "").trim().split(/\s+as\s+/);
+      const [orig, alias] = part
+        .replace(/^\s*type\s+/, "")
+        .trim()
+        .split(/\s+as\s+/);
       if ((alias ?? orig) === name && orig) {
         const target = resolveModule(file, m[2]!);
         if (target) return locate(target, orig, seen);
@@ -78,7 +85,10 @@ function locate(file: string, name: string, seen = new Set<string>()): { file: s
   }
   for (const m of code.matchAll(/import\s+(?:type\s+)?\{([^}]*)\}\s*from\s*["']([^"']+)["']/g)) {
     for (const part of m[1]!.split(",")) {
-      const [orig, alias] = part.replace(/^\s*type\s+/, "").trim().split(/\s+as\s+/);
+      const [orig, alias] = part
+        .replace(/^\s*type\s+/, "")
+        .trim()
+        .split(/\s+as\s+/);
       if ((alias ?? orig) === name && orig) {
         const target = resolveModule(file, m[2]!);
         if (target) return locate(target, orig, seen);
@@ -132,12 +142,20 @@ function collect(file: string, seen = new Set<string>()): ExportEntry[] {
     const nested = collect(target, seen);
     entries.push(...(m[1] ? nested.map((item) => ({ ...item, isType: true })) : nested));
   }
-  for (const m of code.matchAll(/^export\s+(?:declare\s+)?(?:async\s+)?(function\*?|const|let|class|interface|type|enum|abstract\s+class)\s+([A-Za-z_$][\w$]*)/gm)) {
+  for (const m of code.matchAll(
+    /^export\s+(?:declare\s+)?(?:async\s+)?(function\*?|const|let|class|interface|type|enum|abstract\s+class)\s+([A-Za-z_$][\w$]*)/gm,
+  )) {
     add(m[2]!, false, undefined);
   }
   for (const m of code.matchAll(/^export\s+default\s+(?:async\s+)?function\s+([A-Za-z_$][\w$]*)/gm)) {
     const hit = describe(file, m[1]!);
-    entries.push({ name: `default (${m[1]})`, isType: false, kind: "default function", summary: hit?.summary ?? "", file: relative(routerRoot, file) });
+    entries.push({
+      name: `default (${m[1]})`,
+      isType: false,
+      kind: "default function",
+      summary: hit?.summary ?? "",
+      file: relative(routerRoot, file),
+    });
   }
   return entries;
 }
@@ -226,5 +244,8 @@ This reference is generated from the \`exports\` map in \`apps/router/package.js
 ${indexRows.join("\n")}
 `,
 );
-writeFileSync(join(outDir, "meta.json"), `${JSON.stringify({ title: "API reference", pages: ["index", ...pages] }, null, 2)}\n`);
+writeFileSync(
+  join(outDir, "meta.json"),
+  `${JSON.stringify({ title: "API reference", pages: ["index", ...pages] }, null, 2)}\n`,
+);
 console.log(`Wrote ${pages.length} reference pages to ${relative(process.cwd(), outDir)}`);

@@ -27,7 +27,7 @@ body {
 
 :root {
   color-scheme: light;
-  
+
   --background: var(--color-fd-background);
   --foreground: var(--color-fd-foreground);
   --card: oklch(1 0 0);
