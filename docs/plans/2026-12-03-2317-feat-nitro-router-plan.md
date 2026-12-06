@@ -3292,6 +3292,31 @@ The U3 gate must pass before U4 starts. Each unit is tested before the next star
 
 These are review items left for the author. They do not block implementation of the units they do not touch.
 
+### From 2026-12-06 Android dark-mode rounds (after wave F)
+
+Merged into `feat/nitro-router-alpha` at `4cd0697` (three rounds on `fix/android-dark`, `-2` and `-3`, plus `33a0857`). Gate green. Three gpt-6-astra reviews; the last found no blocker or major. The Fable 5.2 critic passed it on UI grounds. Evidence is in `/tmp/nr-evidence/android-dark{,-2,-3}/`, from a sync-lab release build.
+
+- **Closed:** the cold-start flash in dark (the router painted the root white; Android's root is now clear and the launch layer is held until the first load settles), empty frames on push and back, a push freeze when the app forces the opposite scheme (round 1's splash hold surviving an Activity recreate), stale control colours after a live switch, a leak of every control through the scheme callbacks, setup rewriting a custom theme parent, the in-app scheme switch repainting in two steps (the recreated window now waits for JavaScript, with a soft 500 ms cap), and sync-lab's release build failing in R8 (a consumer `-dontwarn` for one Play Services class).
+
+- **Fix before the alpha is released**
+  - The splash icon blinks off for 150–550 ms during launch when the app's scheme matches the system's. Not compared with the alpha before these rounds.
+  - Predictive back doesn't visibly track the finger under injected input, and a cancel is unverified. Needs a hand test.
+  - The delay from tapping the in-app scheme switch to the new frame is unmeasured; recordings show 0.6–1 s but inflate it.
+
+- **Minor follow-ups**
+  - On a forced-opposite launch the splash switches palette for about 100–130 ms; Android 13+ per-app night mode could fix it. That launch also holds the window 58–294 ms, with no before-numbers.
+  - The status bar icons lag a scheme change: about 375 ms to light, 270–330 ms to dark.
+  - A scrollbar thumb flashes after a recreate; labels fade to grey for about 70 ms during a system toggle to light; the back arrow lingers about 100 ms after a committed back.
+  - The selected segmented-control label is dim in dark; carousel titles run under their icons.
+  - The popped-screen hardware-capture fallback (API 29+) was never triggered on a device; API 26–28 drop the picture when software drawing rejects hardware content. The software capture is full-size per pop. The shared renderer isn't released under foreground memory pressure (`TRIM_MEMORY_RUNNING_CRITICAL`).
+  - The draw hold's 500 ms cap is soft and was never provoked.
+  - The theme parser doesn't decode entities and accepts a duplicate `name`.
+  - sync-lab's intro video is a colour-bar test pattern, so every demo cold start looks broken (decision for the user).
+
+- **API added:** `getColorSchemePreference()` returns the stored choice (System, Light or Dark), as distinct from the effective scheme.
+
+- **Upstream candidates** (listed in `docs/upstream-watch.md`): the `nitro-ui-runtime` splash hold releasing itself on a destroyed or reconfiguring Activity; the `nitro-ui-navigation` outgoing-picture hold, popped-screen capture, shared fade curve and scheme-following status bar fallback.
+
 ### From 2026-12-06 wave F (U58, U61, U83, U85–U89, U17, plus U81's late device helpers)
 
 Merged into `feat/nitro-router-alpha` at `815f208`. Gate: build, typecheck, 1,131 router tests, style 43, todo-rest 26, chat 24, notes-offline 15, lint and format. The UI critic (Fable 5.2) passed it on UI grounds with the Android majors below unfixed; three review rounds (gpt-6-astra) closed every queue and transition finding.

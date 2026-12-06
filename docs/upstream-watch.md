@@ -60,3 +60,5 @@ Candidates not yet drafted, from the alpha's wave F (2026-12-06):
 
 - **`nitro-ui-navigation`, Android tab bar during a push:** the tab bar hides together with a push, and each stack keeps its own pending transition, so a tab switch, another stack's commit or a removed incoming screen can't leave the bar hidden or show it early.
 - **`nitro-ui-renderer`, default text after a scheme switch:** mounted `Text` redraws when the default colour or size changes outside a React commit. Without it, iOS text already on screen keeps the old scheme's colour. Check whether Android needs the same.
+- **`nitro-ui-runtime`, splash hold on Activity recreate:** the core-splashscreen readiness hold releases itself when its Activity is destroyed, finishing or reconfiguring, so a forced-scheme recreate can't freeze every frame.
+- **`nitro-ui-navigation`, push and back pictures:** the outgoing picture holds until the incoming transition starts and fades on the same curve; a popped screen is captured (software first, a capped and released `HardwareRenderer` on API 29+ as fallback); the status bar fallback follows the current scheme.
