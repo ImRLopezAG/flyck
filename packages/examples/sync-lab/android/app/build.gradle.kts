@@ -45,5 +45,5 @@ dependencies {
 
 // telemetry-adapters — begin
 dependencies { implementation("io.sentry:sentry-android:7.22.6") }
-android { buildTypes { getByName("release") { proguardFiles("nitro-router-telemetry.pro") } } }
+android { buildTypes { getByName("release") { proguardFiles("flyck-telemetry.pro") } } }
 // telemetry-adapters — end

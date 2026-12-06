@@ -1,10 +1,10 @@
 import { describe, expect, it, waitFor } from "nitro-ui-harness";
 import { Text } from "nitro-ui-renderer";
-import { createRootRoute, createRoute } from "nitro-router";
-import { useAppState, useScreenActive } from "nitro-router/state";
-import { renderRouter } from "nitro-router/testing";
+import { createRootRoute, createRoute } from "flyck";
+import { useAppState, useScreenActive } from "flyck/state";
+import { renderRouter } from "flyck/testing";
 
-// App state through nitro-router/testing's setAppState: hooks and router events follow the window.
+// App state through flyck/testing's setAppState: hooks and router events follow the window.
 
 const seen: Record<string, { appState: string; active: boolean }> = {};
 

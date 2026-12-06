@@ -1,4 +1,4 @@
-import { custom, defineFlags, type FlagSnapshot } from "nitro-router/flags";
+import { custom, defineFlags, type FlagSnapshot } from "flyck/flags";
 
 // The lab's flags. `myapp://flags-lab` shows them.
 export default defineFlags({

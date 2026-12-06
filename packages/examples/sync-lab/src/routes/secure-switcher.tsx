@@ -1,6 +1,6 @@
 import { useState } from "react";
-import { createFileRoute } from "nitro-router";
-import { BottomSheet, Button, VStack } from "nitro-router/ui";
+import { createFileRoute } from "flyck";
+import { BottomSheet, Button, VStack } from "flyck/ui";
 import { Text } from "../components/Text";
 import { Screen } from "../components/Screen";
 

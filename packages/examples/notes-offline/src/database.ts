@@ -1,7 +1,7 @@
-import { drizzle, turso } from "nitro-router/db";
+import { drizzle, turso } from "flyck/db";
 import { installMockTransport } from "./transport";
 
-// The database module `nitro-router/plugin/db` migrates before the first screen: it must not import
+// The database module `flyck/plugin/db` migrates before the first screen: it must not import
 // the router. Opening it needs no network and no account.
 async function open() {
   const client = await turso({ path: "notes.db" });

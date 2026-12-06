@@ -1,6 +1,6 @@
 import { describe, expect, it } from "nitro-ui-harness";
-import { createSync, mmkvMutationStorage, syncDatabase } from "nitro-router/db";
-import { setMutationStorage } from "nitro-router/state";
+import { createSync, mmkvMutationStorage, syncDatabase } from "flyck/db";
+import { setMutationStorage } from "flyck/state";
 
 describe("optional sync against a local mock", () => {
   it("persists an offline edit marker and pushes before pulling without a cloud", async () => {

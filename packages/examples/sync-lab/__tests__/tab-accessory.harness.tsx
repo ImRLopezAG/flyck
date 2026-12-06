@@ -1,6 +1,6 @@
 import { describe, expect, it, waitFor } from "nitro-ui-harness";
 import { tabBarsState } from "nitro-ui-navigation";
-import { appSlots, renderRouter, withTheme } from "nitro-router/testing";
+import { appSlots, renderRouter, withTheme } from "flyck/testing";
 import { routeTree } from "../src/routeTree.gen";
 import theme from "../src/theme";
 

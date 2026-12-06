@@ -1,4 +1,4 @@
-import type { TabBarLabelVisibility } from "nitro-router";
+import type { TabBarLabelVisibility } from "flyck";
 
 /**
  * The tab bar settings the Settings tab changes. The tabs layout reads them when it renders, and

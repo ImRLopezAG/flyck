@@ -1,4 +1,4 @@
-import { createFileRoute, redirect } from "nitro-router";
+import { createFileRoute, redirect } from "flyck";
 
 // The app opens on the notes tab.
 export const Route = createFileRoute("/")({

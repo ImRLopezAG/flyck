@@ -1,9 +1,9 @@
 // search-indexing — begin
 import { describe, expect, it, waitFor } from "nitro-ui-harness";
 import { Text } from "nitro-ui-renderer";
-import { createRootRoute, createRoute } from "nitro-router";
-import { spotlight } from "nitro-router/spotlight";
-import { renderRouter, simulateDeepLink } from "nitro-router/testing";
+import { createRootRoute, createRoute } from "flyck";
+import { spotlight } from "flyck/spotlight";
+import { renderRouter, simulateDeepLink } from "flyck/testing";
 
 // The real system index (CoreSpotlight on iOS, an AppSearch corpus on Android) through the router:
 // a visited page is searchable, `index: false` and `spotlight.remove` take pages out, an

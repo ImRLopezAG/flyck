@@ -11,7 +11,7 @@ interface ThemeModule {
 }
 
 const GREEN = 0x2e7d32ff;
-const theme = () => new (NitroModules.getHybridClass("nitrorouter.RouterTheme") as new () => ThemeModule)();
+const theme = () => new (NitroModules.getHybridClass("flyck.RouterTheme") as new () => ThemeModule)();
 
 describe("material colours", () => {
   it("the app theme's roles are the scheme seeded from the green primary, not Material's baseline", () => {

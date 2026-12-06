@@ -1,7 +1,7 @@
 import { Platform } from "nitro-ui-core";
-import { createFileRoute } from "nitro-router";
-import { useSyncStatus } from "nitro-router/db";
-import { Button, ListItem, Section, Switch, TextField } from "nitro-router/ui";
+import { createFileRoute } from "flyck";
+import { useSyncStatus } from "flyck/db";
+import { Button, ListItem, Section, Switch, TextField } from "flyck/ui";
 import { Page } from "../components";
 import { lastSynced } from "../logic";
 import { saveSettings, useSettings } from "../settings";

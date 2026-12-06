@@ -1,5 +1,5 @@
 import { describe, expect, it } from "nitro-ui-harness";
-import { screenSecurityHost } from "nitro-router/internal";
+import { screenSecurityHost } from "flyck/internal";
 
 // The screen security module against the real platform. Screenshots and recordings of a secure
 // screen are checked by hand on device (see the secure-lab route): the harness cannot take one.

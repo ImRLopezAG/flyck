@@ -1,8 +1,8 @@
-import { createFileRoute } from "nitro-router";
+import { createFileRoute } from "flyck";
 import { createListDataSource, List, ScrollView, ScrollViewContent, View } from "nitro-ui-renderer";
 import { Text } from "../components/Text";
-import { Button, SwipeActions, VStack } from "nitro-router/ui";
-import { ColorPicker, ControlGroup, DisclosureGroup, Gauge, Overlay, Popover } from "nitro-router/ui/ios";
+import { Button, SwipeActions, VStack } from "flyck/ui";
+import { ColorPicker, ControlGroup, DisclosureGroup, Gauge, Overlay, Popover } from "flyck/ui/ios";
 import { useMemo, useState } from "react";
 
 type Rows = { row: string };

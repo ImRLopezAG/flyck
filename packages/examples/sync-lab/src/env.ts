@@ -1,4 +1,4 @@
-import { defineEnv } from "nitro-router/env";
+import { defineEnv } from "flyck/env";
 
 // A minimal Standard Schema validator, so the lab needs no validation library.
 const text = {

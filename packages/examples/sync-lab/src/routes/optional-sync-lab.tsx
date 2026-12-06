@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
-import { createFileRoute } from "nitro-router";
-import { createSync, useSyncStatus } from "nitro-router/db";
+import { createFileRoute } from "flyck";
+import { createSync, useSyncStatus } from "flyck/db";
 import { Text } from "../components/Text";
 import { Screen } from "../components/Screen";
 import { Button } from "../components/Button";

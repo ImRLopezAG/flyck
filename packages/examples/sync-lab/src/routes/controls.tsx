@@ -1,4 +1,4 @@
-import { createFileRoute } from "nitro-router";
+import { createFileRoute } from "flyck";
 import { ScrollView, ScrollViewContent, useSafeAreaInsets } from "nitro-ui-renderer";
 import { Text } from "../components/Text";
 import { Platform } from "nitro-ui-core";
@@ -19,7 +19,7 @@ import {
   TextField,
   Toggle,
   VStack,
-} from "nitro-router/ui";
+} from "flyck/ui";
 import { useState } from "react";
 
 const SIZES = ["Small", "Medium", "Large"];

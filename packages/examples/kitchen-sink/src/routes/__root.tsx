@@ -1,5 +1,5 @@
 import { QueryClientProvider, type QueryClient } from "@tanstack/react-query";
-import { createRootRouteWithContext, Link, Outlet } from "nitro-router";
+import { createRootRouteWithContext, Link, Outlet } from "flyck";
 import { Text, View } from "nitro-ui-renderer";
 
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({

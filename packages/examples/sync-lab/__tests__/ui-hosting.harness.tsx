@@ -1,6 +1,6 @@
 import { describe, expect, it, render, waitFor } from "nitro-ui-harness";
 import { createListDataSource, List, View } from "nitro-ui-renderer";
-import { HostingProbe, type HostingTimings } from "nitro-router/internal";
+import { HostingProbe, type HostingTimings } from "flyck/internal";
 import { Platform } from "nitro-ui-core";
 
 // Hosting cost spike for native UI components: a SwiftUI (iOS) or Compose (Android) button

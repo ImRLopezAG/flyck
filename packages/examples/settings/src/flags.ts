@@ -1,4 +1,4 @@
-import { custom, defineFlags, type FlagSnapshot } from "nitro-router/flags";
+import { custom, defineFlags, type FlagSnapshot } from "flyck/flags";
 
 // The app's flags: the experimental section stays hidden until a provider turns it on.
 export default defineFlags({

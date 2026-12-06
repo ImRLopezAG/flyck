@@ -1,8 +1,8 @@
 // notifications-routing — begin
 import { useState } from "react";
-import { createFileRoute, useRouter } from "nitro-router";
-import { schedule } from "nitro-router/notifications";
-import { toast } from "nitro-router/ui";
+import { createFileRoute, useRouter } from "flyck";
+import { schedule } from "flyck/notifications";
+import { toast } from "flyck/ui";
 import { Text } from "../components/Text";
 import { Button } from "../components/Button";
 import { Screen } from "../components/Screen";

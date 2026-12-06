@@ -1,5 +1,5 @@
-import { createRootRoute, createRoute, createRouter, redirect } from "nitro-router";
-import { createOutletTree, linkSlotRouter, missingRuntimeGlobals, type OutletEntry } from "nitro-router/internal";
+import { createRootRoute, createRoute, createRouter, redirect } from "flyck";
+import { createOutletTree, linkSlotRouter, missingRuntimeGlobals, type OutletEntry } from "flyck/internal";
 
 // A hand-written route tree: a `$space` layout whose middleware puts the space in the
 // context, two tabs that are each a list and a detail, and a `player` slot under the same layout.

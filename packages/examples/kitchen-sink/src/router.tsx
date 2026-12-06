@@ -1,4 +1,4 @@
-import { createRouter } from "nitro-router";
+import { createRouter } from "flyck";
 import { queryClient } from "./queryClient";
 import { routeTree } from "./routeTree.gen";
 

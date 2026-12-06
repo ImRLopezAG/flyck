@@ -1,4 +1,4 @@
-import { ContextMenu, ListItem, SwipeActions, type PlatformIcon } from "nitro-router/ui";
+import { ContextMenu, ListItem, SwipeActions, type PlatformIcon } from "flyck/ui";
 import { noteTitle, rowSubtitle } from "./logic";
 import type { Note } from "./schema";
 

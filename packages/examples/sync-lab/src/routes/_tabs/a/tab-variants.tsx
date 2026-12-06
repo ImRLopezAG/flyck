@@ -1,5 +1,5 @@
-import { createFileRoute, useRouter } from "nitro-router";
-import { Form, ListItem, Section, SegmentedControl, Switch } from "nitro-router/ui";
+import { createFileRoute, useRouter } from "flyck";
+import { Form, ListItem, Section, SegmentedControl, Switch } from "flyck/ui";
 import { Platform } from "nitro-ui-core";
 import { ScrollView, ScrollViewContent } from "nitro-ui-renderer";
 import { useState } from "react";

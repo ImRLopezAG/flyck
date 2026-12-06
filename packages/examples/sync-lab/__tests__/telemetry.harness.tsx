@@ -1,17 +1,17 @@
 import { describe, expect, it } from "nitro-ui-harness";
 import { Text } from "nitro-ui-renderer";
-import { createRootRoute, createRoute } from "nitro-router";
-import { createTelemetry, type TelemetryEvent } from "../../../../apps/router/dist/telemetry/index.js";
-import { renderRouter } from "nitro-router/testing";
+import { createRootRoute, createRoute } from "flyck";
+import { createTelemetry, type TelemetryEvent } from "../../../../packages/flyck/dist/telemetry/index.js";
+import { renderRouter } from "flyck/testing";
 import { MMKV } from "nitro-mmkv";
 
 // Import the built entry directly: the lab root declares no telemetry, so the bundler plugin turns
-// `nitro-router/telemetry` into a no-op, and the source entry would register its instrumentation
-// in a separate copy of the router modules that `renderRouter` (built `nitro-router`) never sees.
+// `flyck/telemetry` into a no-op, and the source entry would register its instrumentation
+// in a separate copy of the router modules that `renderRouter` (built `flyck`) never sees.
 // This explicitly verifies native persistence, consent and route identity without a vendor SDK.
 describe("telemetry native queue", () => {
   it("holds an offline queue across a client restart and sends after consent and reconnect", async () => {
-    const store = new MMKV({ id: "nitro-router.telemetry.harness" });
+    const store = new MMKV({ id: "flyck.telemetry.harness" });
     store.clearAll();
     const events: TelemetryEvent[] = [];
     const options = {
@@ -41,7 +41,7 @@ describe("telemetry native queue", () => {
   });
 
   it("emits a leaf view on blur using the pattern rather than the actual note id", async () => {
-    new MMKV({ id: "nitro-router.telemetry" }).clearAll();
+    new MMKV({ id: "flyck.telemetry" }).clearAll();
     const events: TelemetryEvent[] = [];
     const root = createRootRoute({
       telemetry: {

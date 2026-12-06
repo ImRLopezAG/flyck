@@ -1,5 +1,5 @@
 import { describe, expect, it, waitFor } from "nitro-ui-harness";
-import { finishInBackground, transfers, type TransferResult } from "nitro-router/tasks";
+import { finishInBackground, transfers, type TransferResult } from "flyck/tasks";
 
 // Background work on the real native modules. The OS-driven cases (a headless launch with no
 // scene or activity, a forced task run, a deadline, a transfer finishing while the app is

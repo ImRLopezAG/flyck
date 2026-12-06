@@ -38,7 +38,7 @@
 	<array>
 		<dict>
 			<key>CFBundleURLName</key>
-			<string>nitro-router</string>
+			<string>flyck</string>
 			<key>CFBundleURLSchemes</key>
 			<array>
 				<string>todos</string>
@@ -47,8 +47,8 @@
 	</array>
 	<key>NSUserActivityTypes</key>
 	<array>
-		<string>dev.nitro-router.route</string>
-		<string>dev.nitro-router.window</string>
+		<string>dev.flyck.route</string>
+		<string>dev.flyck.window</string>
 	</array>
 </dict>
 </plist>

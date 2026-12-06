@@ -1,5 +1,5 @@
 import { Platform } from "nitro-ui-core";
-import { Section } from "nitro-router/ui";
+import { Section } from "flyck/ui";
 import { useSafeAreaInsets, View } from "nitro-ui-renderer";
 import { AddButton, AddRow } from "./AddTodo";
 import { EmptyState, Page, SyncFooter } from "./components";

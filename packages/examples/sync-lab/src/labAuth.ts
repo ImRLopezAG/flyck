@@ -1,4 +1,4 @@
-import { createAuth, secureStore, type AuthSession } from "nitro-router/auth";
+import { createAuth, secureStore, type AuthSession } from "flyck/auth";
 
 type LabUser = { id: string };
 

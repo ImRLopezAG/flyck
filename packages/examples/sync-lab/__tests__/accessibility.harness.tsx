@@ -1,6 +1,6 @@
 import { describe, expect, it } from "nitro-ui-harness";
 import { Platform } from "nitro-ui-core";
-import { accessibilityHost, getAccessibility, renderedFontSize } from "nitro-router/internal";
+import { accessibilityHost, getAccessibility, renderedFontSize } from "flyck/internal";
 
 // The accessibility module against the real platform: the settings read live from the native
 // module, and the font scale cap applies to the scale the system reports.

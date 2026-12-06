@@ -1,8 +1,8 @@
-import { useNetwork, useSyncStatus } from "nitro-router/state";
+import { useNetwork, useSyncStatus } from "flyck/state";
 import { queryClient } from "./todos";
 import { syncLine, type SyncLine } from "./logic";
 
-/** The line under a list, from the network state and the queued-change counts nitro-router keeps. */
+/** The line under a list, from the network state and the queued-change counts flyck keeps. */
 export function useSyncLine(): SyncLine {
   const network = useNetwork();
   const { pending, failed } = useSyncStatus();

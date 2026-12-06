@@ -1,4 +1,4 @@
-import { createFileRoute } from "nitro-router";
+import { createFileRoute } from "flyck";
 import {
   DatePicker,
   HStack,
@@ -10,7 +10,7 @@ import {
   Switch,
   TextField,
   VStack,
-} from "nitro-router/ui";
+} from "flyck/ui";
 import { useState } from "react";
 import { Screen } from "../../../../components/Screen";
 import { Text } from "nitro-ui-renderer";

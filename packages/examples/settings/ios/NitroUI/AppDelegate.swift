@@ -1,12 +1,12 @@
 import NitroUIApp
-import NitroRouter
+import Flyck
 import NitroUIDev
 import NitroUIRuntime
 import UIKit
-import NitroRouter
+import Flyck
 
 @main
-final class AppDelegate: NitroRouterAppDelegate {
+final class AppDelegate: FlyckAppDelegate {
   override func application(
     _ application: UIApplication,
     didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?

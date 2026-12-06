@@ -1,6 +1,6 @@
 import { useState } from "react";
-import { createFileRoute } from "nitro-router";
-import { useAppState, useAppStateEffect } from "nitro-router/state";
+import { createFileRoute } from "flyck";
+import { useAppState, useAppStateEffect } from "flyck/state";
 import { Text } from "../components/Text";
 import { Screen } from "../components/Screen";
 

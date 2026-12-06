@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
-import { createFileRoute } from "nitro-router";
-import { drizzle, runMigrations, turso } from "nitro-router/db";
+import { createFileRoute } from "flyck";
+import { drizzle, runMigrations, turso } from "flyck/db";
 import { sqliteTable, integer, text } from "drizzle-orm/sqlite-core";
 import { Text } from "../components/Text";
 import { Button } from "../components/Button";

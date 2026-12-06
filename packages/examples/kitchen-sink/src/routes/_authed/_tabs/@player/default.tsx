@@ -1,5 +1,5 @@
-import { useNavigate, useTabAccessoryPlacement, useTheme } from "nitro-router";
-import { Button } from "nitro-router/ui";
+import { useNavigate, useTabAccessoryPlacement, useTheme } from "flyck";
+import { Button } from "flyck/ui";
 import { PlayerBar } from "../../../../PlayerBar";
 import { Text } from "nitro-ui-renderer";
 

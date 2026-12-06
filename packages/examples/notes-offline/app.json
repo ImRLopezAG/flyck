@@ -4,7 +4,7 @@
   "bundler": {
     "plugins": [
       [
-        "nitro-router/plugin",
+        "flyck/plugin",
         {
           "linking": {
             "schemes": ["notes"]
@@ -12,14 +12,14 @@
         }
       ],
       [
-        "nitro-router/plugin/db",
+        "flyck/plugin/db",
         {
           "database": "src/database.ts",
           "migrations": "drizzle"
         }
       ],
       [
-        "nitro-router/plugin/notifications",
+        "flyck/plugin/notifications",
         {
           "android": {
             "channels": [
@@ -33,7 +33,7 @@
         }
       ],
       [
-        "nitro-router/plugin/permissions",
+        "flyck/plugin/permissions",
         {
           "notifications": true
         }

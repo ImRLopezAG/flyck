@@ -1,6 +1,6 @@
 import { useRef, useState } from "react";
-import { createFileRoute } from "nitro-router";
-import { LiveActivity, reloadWidgets, setWidgetData, widgetUrl, type LiveActivityHandle } from "nitro-router/activity";
+import { createFileRoute } from "flyck";
+import { LiveActivity, reloadWidgets, setWidgetData, widgetUrl, type LiveActivityHandle } from "flyck/activity";
 import { Text } from "../components/Text";
 import { Button } from "../components/Button";
 import { Screen } from "../components/Screen";

@@ -9,7 +9,7 @@ import {
   visibleNativeKeys,
   type NativeLayout,
   type NativeState,
-} from "nitro-router/internal";
+} from "flyck/internal";
 import { createBottomTabNavigator, createStackNavigator, NavigationContainer } from "nitro-ui-navigation";
 import { TapGestureRecognizer, Text, useColorScheme, View } from "nitro-ui-renderer";
 import { findEntry, missingGlobals, navigate, playerRouter, router, tabs, tree } from "./lab";

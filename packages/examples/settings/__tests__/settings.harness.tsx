@@ -1,7 +1,7 @@
 import { describe, expect, it, waitFor } from "nitro-ui-harness";
 import { Appearance } from "nitro-ui-renderer";
-import { renderRouter, withI18n, withTheme } from "nitro-router/testing";
-import i18n from "virtual:nitro-router/i18n/config";
+import { renderRouter, withI18n, withTheme } from "flyck/testing";
+import i18n from "virtual:flyck/i18n/config";
 import { routeTree } from "../src/routeTree.gen";
 import theme from "../src/theme";
 import {

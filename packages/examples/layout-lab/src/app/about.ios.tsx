@@ -1,4 +1,4 @@
-import { createFileRoute } from "nitro-router";
+import { createFileRoute } from "flyck";
 import { Text, View } from "nitro-ui-renderer";
 
 // An iOS-only route: on Android the same URL shows the not-found screen.

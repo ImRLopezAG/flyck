@@ -1,6 +1,6 @@
-import { createFileRoute, useTheme } from "nitro-router";
-import { useT } from "nitro-router/i18n";
-import { Section } from "nitro-router/ui";
+import { createFileRoute, useTheme } from "flyck";
+import { useT } from "flyck/i18n";
+import { Section } from "flyck/ui";
 import { Page } from "../components/Page";
 import { useValueLabels } from "../labels";
 import { StyleXPreview } from "../components/Preview";

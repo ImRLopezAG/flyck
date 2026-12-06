@@ -1,4 +1,4 @@
-import { createFileRoute, Link } from "nitro-router";
+import { createFileRoute, Link } from "flyck";
 import { Text, View } from "nitro-ui-renderer";
 // An aliased import of a colocated module: each platform resolves its own file.
 import { greeting } from "@/app/modules/greeting";

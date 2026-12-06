@@ -1,6 +1,6 @@
 import { useContext } from "react";
 import { Platform } from "nitro-ui-core";
-import { createFileRoute, Link, useNavigate } from "nitro-router";
+import { createFileRoute, Link, useNavigate } from "flyck";
 import { Text } from "../components/Text";
 import { Screen } from "../components/Screen";
 import { Button } from "../components/Button";

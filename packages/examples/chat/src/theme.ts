@@ -1,4 +1,4 @@
-import { defineTheme } from "nitro-router";
+import { defineTheme } from "flyck";
 
 // System colours on each platform, so light and dark mode come for free.
 const colors = {

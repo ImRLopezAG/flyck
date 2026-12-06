@@ -38,7 +38,7 @@
 	<array>
 		<dict>
 			<key>CFBundleURLName</key>
-			<string>nitro-router</string>
+			<string>flyck</string>
 			<key>CFBundleURLSchemes</key>
 			<array>
 				<string>myapp</string>
@@ -59,22 +59,22 @@
 				<key>href</key>
 				<string>/notes/7</string>
 				<key>owner</key>
-				<string>nitro-router</string>
+				<string>flyck</string>
 			</dict>
 		</dict>
 	</array>
 	<key>NSUserActivityTypes</key>
 	<array>
-		<string>dev.nitro-router.route</string>
-		<string>dev.nitro-router.window</string>
+		<string>dev.flyck.route</string>
+		<string>dev.flyck.window</string>
 	</array>
-	<key>NitroRouterAppGroup</key>
+	<key>FlyckAppGroup</key>
 	<string>group.com.example.synclab</string>
 	<key>NSSupportsLiveActivities</key>
 	<true/>
 	<key>BGTaskSchedulerPermittedIdentifiers</key>
 	<array>
-		<string>dev.nitrorouter.task.sync</string>
+		<string>dev.flyck.task.sync</string>
 	</array>
 	<key>UIBackgroundModes</key>
 	<array>
@@ -82,7 +82,7 @@
 		<string>processing</string>
 		<string>remote-notification</string>
 	</array>
-	<key>NitroRouterNotifications</key>
+	<key>FlyckNotifications</key>
 	<dict>
 		<key>provisional</key>
 		<false/>
@@ -92,7 +92,7 @@
 		<string>en</string>
 		<string>es</string>
 	</array>
-	<key>NitroRouterSentry</key>
+	<key>FlyckSentry</key>
 	<dict>
 		<key>dsn</key>
 		<string>http://sync-lab@localhost:8899/1</string>
@@ -113,7 +113,7 @@
 	<string>SyncLab shows what is near you.</string>
 	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
 	<string>SyncLab alerts you when you are near a saved place.</string>
-	<key>NitroRouterPermissions</key>
+	<key>FlyckPermissions</key>
 	<array>
 		<string>NSCameraUsageDescription</string>
 		<string>NSMicrophoneUsageDescription</string>

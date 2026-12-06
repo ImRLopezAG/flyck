@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import { createFileRoute, Link } from "nitro-router";
+import { createFileRoute, Link } from "flyck";
 import { createListDataSource, List, View, useSafeAreaInsets } from "nitro-ui-renderer";
 import { Text } from "../../components/Text";
 import { loads } from "../../dataLab";

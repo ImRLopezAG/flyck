@@ -1,5 +1,5 @@
 import { NavigationIndependentTree } from "@react-navigation/core";
-import { createFileRoute } from "nitro-router";
+import { createFileRoute } from "flyck";
 import { Lab } from "../LabApp";
 
 export const Route = createFileRoute("/lab")({

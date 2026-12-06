@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from "react";
-import { createFileRoute, useNavigate } from "nitro-router";
+import { createFileRoute, useNavigate } from "flyck";
 import { Text } from "../../../components/Text";
 import { Button } from "../../../components/Button";
 import { Screen } from "../../../components/Screen";

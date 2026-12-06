@@ -1,5 +1,5 @@
 import type { ComponentProps } from "react";
-import { useTheme } from "nitro-router";
+import { useTheme } from "flyck";
 import { Text as NativeText } from "nitro-ui-renderer";
 
 /** Text in the theme's text colour, so it reads in light and dark, unless it sets its own colour. */

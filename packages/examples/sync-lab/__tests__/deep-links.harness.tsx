@@ -1,9 +1,9 @@
 import { describe, expect, it } from "nitro-ui-harness";
 import { Text } from "nitro-ui-renderer";
-import { createRootRoute, createRoute } from "nitro-router";
-import { renderRouter } from "nitro-router/testing";
+import { createRootRoute, createRoute } from "flyck";
+import { renderRouter } from "flyck/testing";
 
-// Deep links through nitro-router/testing's openUrl: the router builds the stack and native follows.
+// Deep links through flyck/testing's openUrl: the router builds the stack and native follows.
 
 function routeTree() {
   const screen = (name: string) => () => <Text>{name}</Text>;

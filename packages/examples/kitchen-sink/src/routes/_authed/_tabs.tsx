@@ -1,4 +1,4 @@
-import { createFileRoute } from "nitro-router";
+import { createFileRoute } from "flyck";
 import { tabBar } from "../../tabBar";
 
 // Three tabs, each with its own stack, a search tab, a Library tab hidden until Settings shows it,

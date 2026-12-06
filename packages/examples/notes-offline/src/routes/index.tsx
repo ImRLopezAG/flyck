@@ -1,6 +1,6 @@
 import { Platform } from "nitro-ui-core";
-import { createFileRoute, useNavigate } from "nitro-router";
-import { Section } from "nitro-router/ui";
+import { createFileRoute, useNavigate } from "flyck";
+import { Section } from "flyck/ui";
 import { View } from "nitro-ui-renderer";
 import { ComposeButton } from "../ComposeButton";
 import { EmptyState, Page, SyncFooter } from "../components";

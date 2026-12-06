@@ -1,6 +1,6 @@
-import { useRouter } from "nitro-router";
-import { useRouteForm } from "nitro-router/form";
-import { Button, ScrollView, TextField, VStack } from "nitro-router/ui";
+import { useRouter } from "flyck";
+import { useRouteForm } from "flyck/form";
+import { Button, ScrollView, TextField, VStack } from "flyck/ui";
 import { ScrollViewContent, Text } from "nitro-ui-renderer";
 
 /** Saved profile values, kept across screens so the lab shows what a submit wrote. */

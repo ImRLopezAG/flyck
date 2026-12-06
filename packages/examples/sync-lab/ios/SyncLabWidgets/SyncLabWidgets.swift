@@ -2,13 +2,13 @@ import ActivityKit
 import SwiftUI
 import WidgetKit
 
-// The sample widget and Live Activity for nitro-router's activity APIs. App-owned example code:
+// The sample widget and Live Activity for flyck's activity APIs. App-owned example code:
 // the app writes JSON with setWidgetData and starts activities with LiveActivity.start.
 
 private let appGroup = "group.com.example.synclab"
 
-/// The same type as nitro-router's, field for field, so ActivityKit matches the two.
-struct NitroRouterActivityAttributes: ActivityAttributes {
+/// The same type as flyck's, field for field, so ActivityKit matches the two.
+struct FlyckActivityAttributes: ActivityAttributes {
   struct ContentState: Codable, Hashable {
     var json: String
     var url: String?
@@ -71,7 +71,7 @@ struct Delivery: Decodable {
 
 struct DeliveryActivity: Widget {
   var body: some WidgetConfiguration {
-    ActivityConfiguration(for: NitroRouterActivityAttributes.self) { context in
+    ActivityConfiguration(for: FlyckActivityAttributes.self) { context in
       let delivery = try? JSONDecoder().decode(Delivery.self, from: Data(context.state.json.utf8))
       VStack(alignment: .leading, spacing: 6) {
         Text(delivery?.title ?? context.attributes.name).font(.headline)

@@ -4,7 +4,7 @@
   "bundler": {
     "plugins": [
       [
-        "nitro-router/plugin",
+        "flyck/plugin",
         {
           "devtools": true,
           "auth": {
@@ -44,9 +44,9 @@
           "multiWindow": true
         }
       ],
-      "nitro-router/plugin/env",
+      "flyck/plugin/env",
       [
-        "nitro-router/plugin/notifications",
+        "flyck/plugin/notifications",
         {
           "android": {
             "channels": [
@@ -60,7 +60,7 @@
         }
       ],
       [
-        "nitro-router/plugin/permissions",
+        "flyck/plugin/permissions",
         {
           "camera": "SyncLab scans codes with the camera.",
           "microphone": "SyncLab records short clips.",
@@ -74,25 +74,25 @@
         }
       ],
       [
-        "nitro-router/plugin/telemetry",
+        "flyck/plugin/telemetry",
         {
           "native": { "sentry": { "dsn": "http://sync-lab@localhost:8899/1", "release": "sync-lab@1" } },
           "posthog": true
         }
       ],
       [
-        "nitro-router/plugin/i18n",
+        "flyck/plugin/i18n",
         {
           "locales": ["en", "es"]
         }
       ],
       [
-        "nitro-router/plugin/tailwind",
+        "flyck/plugin/tailwind",
         {
           "css": "global.css"
         }
       ],
-      "nitro-router/plugin/stylex"
+      "flyck/plugin/stylex"
     ]
   }
 }

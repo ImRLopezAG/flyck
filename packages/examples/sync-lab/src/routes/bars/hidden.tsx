@@ -1,4 +1,4 @@
-import { createFileRoute, useScreenOptions } from "nitro-router";
+import { createFileRoute, useScreenOptions } from "flyck";
 import { Text } from "../../components/Text";
 import { Screen } from "../../components/Screen";
 

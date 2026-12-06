@@ -1,4 +1,4 @@
-import { createFileRoute, redirect } from "nitro-router";
+import { createFileRoute, redirect } from "flyck";
 import { Text } from "../components/Text";
 import { Screen } from "../components/Screen";
 import { session } from "../auth";

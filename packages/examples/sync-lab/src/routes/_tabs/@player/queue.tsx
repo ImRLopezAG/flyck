@@ -1,4 +1,4 @@
-import { createFileRoute, useRouter } from "nitro-router";
+import { createFileRoute, useRouter } from "flyck";
 import { PlayerBar } from "../../../components/PlayerBar";
 
 export const Route = createFileRoute("/_tabs/@player/queue")({

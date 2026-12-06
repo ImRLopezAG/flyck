@@ -2,8 +2,8 @@ import { barItemsState } from "nitro-ui-navigation";
 import { describe, expect, it, waitFor } from "nitro-ui-harness";
 import { Platform } from "nitro-ui-core";
 import { Text } from "nitro-ui-renderer";
-import { createRootRoute, createRoute } from "nitro-router";
-import { renderRouter } from "nitro-router/testing";
+import { createRootRoute, createRoute } from "flyck";
+import { renderRouter } from "flyck/testing";
 
 // Header bar buttons and the bottom toolbar, read back from the native bars. Taps on the items
 // run on the simulator and emulator, since the harness cannot touch the screen.

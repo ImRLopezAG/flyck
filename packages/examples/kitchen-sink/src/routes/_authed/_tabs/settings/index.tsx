@@ -1,5 +1,5 @@
-import { createFileRoute, useRouter, useTheme, type ColorSchemePreference } from "nitro-router";
-import { Button, Form, ListItem, Section, SegmentedControl, Switch } from "nitro-router/ui";
+import { createFileRoute, useRouter, useTheme, type ColorSchemePreference } from "flyck";
+import { Button, Form, ListItem, Section, SegmentedControl, Switch } from "flyck/ui";
 import { Platform } from "nitro-ui-core";
 import { useState } from "react";
 import { ScrollView, ScrollViewContent } from "nitro-ui-renderer";

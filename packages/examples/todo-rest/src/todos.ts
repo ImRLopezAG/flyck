@@ -1,8 +1,8 @@
 import { createCollection } from "@tanstack/db";
 import { QueryClient } from "@tanstack/query-core";
 import { queryCollectionOptions } from "@tanstack/query-db-collection";
-import { mmkvMutationStorage } from "nitro-router/db";
-import { setMutationStorage } from "nitro-router/state";
+import { mmkvMutationStorage } from "flyck/db";
+import { setMutationStorage } from "flyck/state";
 import { createTodo, fetchTodos, removeTodo, setDone } from "./api";
 import { applyChanges, type Change, type Todo } from "./logic";
 import { changeShown } from "./shown";
@@ -12,7 +12,7 @@ import { CHANGE, changeQueue, isChange, sendChange } from "./queue";
 /**
  * Todos from a plain REST server, for an app with no local database. Query owns the fetching; a
  * TanStack DB collection holds the rows. A change made while offline is a Query mutation:
- * nitro-router pauses it, keeps it in MMKV across an app kill, and sends it in order once the
+ * flyck pauses it, keeps it in MMKV across an app kill, and sends it in order once the
  * network is back. A change the server fails while online waits in the same queue and is retried.
  * This file only says where the queue is stored and how one change is sent.
  */

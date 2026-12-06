@@ -1,4 +1,4 @@
-import { definePurchases } from "nitro-router/purchases";
+import { definePurchases } from "flyck/purchases";
 import { MMKV } from "nitro-mmkv";
 import { useSyncExternalStore } from "react";
 
@@ -32,7 +32,7 @@ export const purchaseOptions = definePurchases({
   },
 });
 
-declare module "nitro-router" {
+declare module "flyck" {
   interface Register {
     purchases: typeof purchaseOptions;
   }

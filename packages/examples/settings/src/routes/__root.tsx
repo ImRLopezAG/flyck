@@ -1,4 +1,4 @@
-import { createRootRoute, Outlet } from "nitro-router";
+import { createRootRoute, Outlet } from "flyck";
 import { localFlags } from "../flags";
 import { loadPreferences, toastDefaults } from "../preferences";
 

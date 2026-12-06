@@ -1,5 +1,5 @@
 import type { Mutation, QueryClient } from "@tanstack/query-core";
-import type { MutationStorage } from "nitro-router/state";
+import type { MutationStorage } from "flyck/state";
 
 /**
  * Keeps each account's outbox apart. Every queued message carries the account that wrote it, the
@@ -22,7 +22,7 @@ export interface Owned {
   owner: string;
 }
 
-// The stored form nitro-router writes for each paused mutation.
+// The stored form flyck writes for each paused mutation.
 interface Saved {
   mutationKey: readonly unknown[];
   scope?: { id: string };
@@ -54,7 +54,7 @@ export interface AccountOutbox {
 
 export function createAccountOutbox(store: StringStore, queryClient: QueryClient): AccountOutbox {
   let current: string | null = store.getString(ACCOUNT_KEY) ?? null;
-  // nitro-router writes the whole queue it holds at once, which covers every account whose
+  // flyck writes the whole queue it holds at once, which covers every account whose
   // stored queue it read or that queued a message this run. Only those partitions are rewritten;
   // the others stay as stored.
   const loaded = new Set<string>();
@@ -111,7 +111,7 @@ export function createAccountOutbox(store: StringStore, queryClient: QueryClient
       const saved = read(key, owner).sort((a, b) => a.state.submittedAt - b.state.submittedAt);
       for (const entry of saved) {
         if (present.has(entry.meta?.offlineMutationId)) continue;
-        // nitro-router's cache hook files these into its offline queue and stores them again.
+        // flyck's cache hook files these into its offline queue and stores them again.
         cache().build(queryClient, { mutationKey: entry.mutationKey, scope: entry.scope, meta: entry.meta }, {
           ...entry.state,
           isPaused: entry.state.status !== "error",

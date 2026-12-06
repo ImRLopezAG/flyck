@@ -1,8 +1,8 @@
 // links — begin
 import { describe, expect, it } from "nitro-ui-harness";
 import { Text } from "nitro-ui-renderer";
-import { createRootRoute, createRoute } from "nitro-router";
-import { renderRouter, simulateDeepLink } from "nitro-router/testing";
+import { createRootRoute, createRoute } from "flyck";
+import { renderRouter, simulateDeepLink } from "flyck/testing";
 
 // Route `linking` through simulateDeepLink: web links reach only opted-in routes, and
 // `linking: false` refuses every deep link.

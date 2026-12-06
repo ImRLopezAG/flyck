@@ -15,7 +15,7 @@ import {
   Surface,
   ToggleButton,
   Tooltip,
-} from "nitro-router/ui/android";
+} from "flyck/ui/android";
 
 // The Android-only components as Nitro views. Everything sits behind `Platform.OS === "android"`,
 // so the iOS bundle drops the imports and still builds. Card and Chip report the colour and corner

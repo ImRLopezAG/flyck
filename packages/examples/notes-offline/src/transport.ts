@@ -1,4 +1,4 @@
-import type { TursoDatabase } from "nitro-router/db";
+import type { TursoDatabase } from "flyck/db";
 import type { PullResponse, PushRequest, WireNote } from "./protocol";
 import { remoteWins } from "./logic";
 import { loadSettings, saveSettings } from "./settings";

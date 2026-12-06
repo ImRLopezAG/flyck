@@ -1,7 +1,7 @@
 import { createCollection, localStorageCollectionOptions } from "@tanstack/db";
 import { MMKV } from "nitro-mmkv";
-import { createOutbox } from "nitro-router/db";
-import { cancelOfflineMutation, replaceOfflineMutation } from "nitro-router/state";
+import { createOutbox } from "flyck/db";
+import { cancelOfflineMutation, replaceOfflineMutation } from "flyck/state";
 import { createTodo, removeTodo, setDone } from "./api";
 import { createListStore, type ListSnapshot, type ListSource } from "./listStore";
 import { foldIntoCreate, type Change, type Todo } from "./logic";
@@ -10,7 +10,7 @@ import { queryClient } from "./todos";
 
 /**
  * Shopping lives on the device first: a local collection in MMKV, so the list is always there and
- * every edit shows at once. Its collection handlers also hand each change to nitro-router's
+ * every edit shows at once. Its collection handlers also hand each change to flyck's
  * outbox, which keeps it across an app kill and sends it to the same REST server, in order, once
  * the network is back. Nothing here reads from the server.
  */
@@ -35,7 +35,7 @@ async function enqueue(change: Change) {
   const unsent = unsentCreate(queryClient, (mutation) => {
     const [scope, id, name] = (mutation.options.mutationKey ?? []) as unknown[];
     const todo = mutation.state.variables as Todo | undefined;
-    return scope === "nitro-router.outbox" && id === OUTBOX_ID && name === "create" && todo?.id === change.id
+    return scope === "flyck.outbox" && id === OUTBOX_ID && name === "create" && todo?.id === change.id
       ? todo
       : undefined;
   });
@@ -48,7 +48,7 @@ async function enqueue(change: Change) {
       const edits = waitingEdits(queryClient, (mutation) => {
         const [scope, id, name] = (mutation.options.mutationKey ?? []) as unknown[];
         const value = mutation.state.variables as { id?: unknown } | undefined;
-        return scope === "nitro-router.outbox" && id === OUTBOX_ID && name !== "create" && value?.id === change.id;
+        return scope === "flyck.outbox" && id === OUTBOX_ID && name !== "create" && value?.id === change.id;
       });
       // One save, so an app kill keeps the create and its edits together or drops them together.
       return cancelOfflineMutation(queryClient, [unsent.mutation, ...edits]);
@@ -95,7 +95,7 @@ function waitingIds(): Set<string> {
   const ids = new Set<string>();
   for (const mutation of queryClient.getMutationCache().getAll()) {
     const key = mutation.options.mutationKey;
-    if (key?.[0] !== "nitro-router.outbox" || key[1] !== OUTBOX_ID) continue;
+    if (key?.[0] !== "flyck.outbox" || key[1] !== OUTBOX_ID) continue;
     if (mutation.state.status === "success" || mutation.state.status === "idle") continue;
     const id = (mutation.state.variables as { id?: unknown } | undefined)?.id;
     if (typeof id === "string") ids.add(id);

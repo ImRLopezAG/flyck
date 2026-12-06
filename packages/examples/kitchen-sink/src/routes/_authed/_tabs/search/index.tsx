@@ -1,5 +1,5 @@
-import { createFileRoute } from "nitro-router";
-import { Form, ListItem, Section } from "nitro-router/ui";
+import { createFileRoute } from "flyck";
+import { Form, ListItem, Section } from "flyck/ui";
 import { ScrollView, ScrollViewContent } from "nitro-ui-renderer";
 
 const PLACES = ["Amsterdam", "Berlin", "Copenhagen", "Dublin", "Edinburgh", "Florence", "Geneva", "Helsinki", "Lisbon"];

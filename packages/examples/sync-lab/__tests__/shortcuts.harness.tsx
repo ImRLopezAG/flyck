@@ -1,8 +1,8 @@
 import { describe, expect, it } from "nitro-ui-harness";
 import { Text } from "nitro-ui-renderer";
-import { createMiddleware, createRootRoute, createRoute } from "nitro-router";
-import { clearShortcuts, setShortcuts, useUserActivity } from "nitro-router/activity";
-import { renderRouter } from "nitro-router/testing";
+import { createMiddleware, createRootRoute, createRoute } from "flyck";
+import { clearShortcuts, setShortcuts, useUserActivity } from "flyck/activity";
+import { renderRouter } from "flyck/testing";
 
 // Shortcut taps and Handoff continuations reach the router as app hrefs with their source; the
 // native taps themselves run on the simulator and emulator.

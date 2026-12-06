@@ -1,5 +1,5 @@
 package com.example.settings
 
-import com.margelo.nitro.nitrorouter.NitroRouterActivity
+import com.margelo.nitro.flyck.FlyckActivity
 
-class MainActivity : NitroRouterActivity()
+class MainActivity : FlyckActivity()

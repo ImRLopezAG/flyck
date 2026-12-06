@@ -4,7 +4,7 @@
   "bundler": {
     "plugins": [
       [
-        "nitro-router/plugin",
+        "flyck/plugin",
         {
           "routesDirectory": "app",
           "routeFileIgnorePattern": "(^|/)(modules|__tests__)(/|$)",

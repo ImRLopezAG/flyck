@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from "react";
-import { createSync, syncDatabase, useSyncStatus } from "nitro-router/db";
-import { useNetwork } from "nitro-router/state";
+import { createSync, syncDatabase, useSyncStatus } from "flyck/db";
+import { useNetwork } from "flyck/state";
 import database from "./database";
 import { syncLine, type SyncLine } from "./logic";
 import { loadSettings, readSettings, useSettings } from "./settings";

@@ -1,7 +1,7 @@
 import { describe, expect, fn, it } from "nitro-ui-harness";
 import { Text } from "nitro-ui-renderer";
-import { createRootRoute, createRoute } from "nitro-router";
-import { renderRouter } from "nitro-router/testing";
+import { createRootRoute, createRoute } from "flyck";
+import { renderRouter } from "flyck/testing";
 
 // Android predictive back: every back gesture shows the peek of the screen below unless the top
 // screen prevents removal. A cancelled gesture is handled natively and never reaches JavaScript;
