@@ -151,12 +151,12 @@ async function relaunch(sent: unknown[]) {
   stop();
 }
 
-it("does not send a queued write that was removed before delivery, also after a relaunch", async () => {
+it("does not send a queued write that was cancelled before delivery, also after a relaunch", async () => {
   const data = memoryStorage();
   const sent: unknown[] = [];
   const { client, stop, b } = await blockedQueue(sent);
   expect(b.state.isPaused).toBe(true);
-  client.getMutationCache().remove(b);
+  cancelOfflineMutation(client, b);
   await tick();
   const saved = JSON.parse(data.get(key)!) as { state: { variables: unknown } }[];
   expect(saved.map((entry) => entry.state.variables)).toEqual(["A"]);
@@ -166,19 +166,45 @@ it("does not send a queued write that was removed before delivery, also after a 
   expect(sent).toEqual(["A"]);
 });
 
-it("keeps only the replacement when a queued write is replaced before delivery", async () => {
+it("keeps a write the app only removes from the cache, and delivers it after a relaunch", async () => {
   const data = memoryStorage();
   const sent: unknown[] = [];
-  const { client, stop, write, b } = await blockedQueue(sent);
-  client.getMutationCache().remove(b);
-  write("B2");
+  const { client, stop } = await blockedQueue(sent);
+  client.getMutationCache().clear();
   await tick();
   const saved = JSON.parse(data.get(key)!) as { state: { variables: unknown } }[];
-  expect(saved.map((entry) => entry.state.variables)).toEqual(["A", "B2"]);
+  expect(saved.map((entry) => entry.state.variables)).toEqual(["A", "B"]);
   stop();
-  client.clear();
   await relaunch(sent);
-  expect(sent).toEqual(["A", "B2"]);
+  expect(sent).toEqual(["A", "B"]);
+});
+
+it("starts no attempt after a cancel made during retry backoff", async () => {
+  vi.useFakeTimers();
+  const data = memoryStorage();
+  const client = new QueryClient();
+  let sends = 0;
+  client.setMutationDefaults(["write"], {
+    scope: { id: "nitro-router/offline" },
+    mutationFn: async () => {
+      sends++;
+      throw new Error("unavailable");
+    },
+  });
+  const stop = connectOfflineMutations(client);
+  let settled: unknown;
+  new MutationObserver(client, { mutationKey: ["write"] }).mutate().catch((error: unknown) => {
+    settled = error;
+  });
+  await vi.advanceTimersByTimeAsync(10);
+  expect(sends).toBe(1);
+  const [mutation] = client.getMutationCache().getAll();
+  cancelOfflineMutation(client, mutation!);
+  await vi.advanceTimersByTimeAsync(120_000);
+  expect(sends).toBe(1);
+  expect(settled).toBeInstanceOf(Error);
+  expect(data.has(key)).toBe(false);
+  stop();
 });
 
 it("forgets a failed write the app cancels, but keeps one Query drops by itself", async () => {

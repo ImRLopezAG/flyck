@@ -111,7 +111,29 @@ function isPermanent(error: unknown): boolean {
   const status = typeof value?.status === "number" ? value.status : value?.response?.status;
   return typeof status === "number" && status >= 400 && status < 500 && status !== 408 && status !== 429;
 }
-const retry = (failures: number, error: unknown) => failures < RETRIES && !isPermanent(error);
+/** Thrown instead of starting an attempt of a write the app cancelled; it is never retried. */
+class CancelledWriteError extends Error {
+  constructor() {
+    super("nitro-router: the queued write was cancelled.");
+    this.name = "CancelledWriteError";
+  }
+}
+const retry = (failures: number, error: unknown) =>
+  failures < RETRIES && !isPermanent(error) && !(error instanceof CancelledWriteError);
+
+// Writes the app cancelled. The replay checks this before every attempt, since Query's retryer
+// keeps running after its mutation leaves the cache.
+const cancelled = new WeakSet<object>();
+
+type MutationFn = (variables: unknown, context: unknown) => Promise<unknown>;
+const fenced = new WeakSet<MutationFn>();
+function fence(mutation: object, fn: MutationFn | undefined): MutationFn | undefined {
+  if (fn === undefined || fenced.has(fn)) return fn;
+  const guarded: MutationFn = (variables, context) =>
+    cancelled.has(mutation) ? Promise.reject(new CancelledWriteError()) : fn(variables, context);
+  fenced.add(guarded);
+  return guarded;
+}
 
 let storage: MutationStorage | undefined;
 
@@ -157,9 +179,11 @@ interface MutationLike {
     mutationKey?: readonly unknown[];
     scope?: { id: string };
     meta?: Record<string, unknown>;
+    mutationFn?: MutationFn;
   };
   state: MutationState;
   setOptions: (options: MutationLike["options"] & Record<string, unknown>) => void;
+  execute?: (variables: unknown) => Promise<unknown>;
 }
 
 interface MutationCacheLike {
@@ -202,6 +226,7 @@ function connect(client: OfflineQueryClient, store: MutationStorage): () => void
       state,
     );
     if (isOfflineMutation(mutation)) {
+      mutation.options.mutationFn = fence(mutation, mutation.options.mutationFn);
       const setOptions = mutation.setOptions.bind(mutation);
       // Observers refresh options on render. Keep this mutation in the queue it was registered
       // in, with the same identity, even if the observer's next options were defaulted online.
@@ -211,6 +236,7 @@ function connect(client: OfflineQueryClient, store: MutationStorage): () => void
           scope: { id: OFFLINE_SCOPE },
           ...replayOptions,
           meta: { ...next.meta, offlineMutationId: mutation.options.meta?.offlineMutationId },
+          mutationFn: fence(mutation, next.mutationFn as MutationFn | undefined),
         });
     }
     return mutation;
@@ -308,15 +334,14 @@ function connect(client: OfflineQueryClient, store: MutationStorage): () => void
   };
 
   const stopCache = cache.subscribe((event) => {
-    // A write leaves the queue unsent only when the app takes it out: Query never drops a pending
-    // mutation by itself. A failed one it may garbage-collect, so that is kept unless cancelled.
-    if (event.type === "removed" && event.mutation !== undefined) {
-      const id = event.mutation.options.meta?.offlineMutationId;
-      if (typeof id === "string" && (event.mutation.state.status === "pending" || cancelled.has(event.mutation))) {
-        outstanding.delete(id);
-      }
+    // A stored write is forgotten only once delivered or cancelled. Leaving the cache, by
+    // `remove`, `clear` or garbage collection, does not count: it is sent after a relaunch.
+    const id = event.mutation?.options.meta?.offlineMutationId;
+    if (event.type === "removed" && typeof id === "string" && cancelled.has(event.mutation!)) {
+      outstanding.delete(id);
     }
     if (event.type === "updated" && event.action?.type === "success" && event.mutation !== undefined) {
+      if (typeof id === "string") outstanding.delete(id);
       if (isOfflineMutation(event.mutation)) source.update({ lastSyncedAt: Date.now() });
     }
     persist();
@@ -340,12 +365,14 @@ function connect(client: OfflineQueryClient, store: MutationStorage): () => void
   };
 }
 
-const cancelled = new WeakSet<object>();
-
 /**
- * Takes a queued write out of the offline queue for good, also from storage, whether it is waiting
- * or has failed: it is not sent, now or after a restart. To replace a waiting write, cancel it and
- * queue the new one. Removing a waiting mutation from the cache cancels it too.
+ * Takes a queued write out of the offline queue for good, also from storage, whether it is waiting,
+ * backing off between retries, or has failed: no attempt of it starts after this returns, now or
+ * after a restart. An attempt already sent cannot be recalled, so the server may still receive
+ * that one; send `offlineMutationId` as an idempotency key if that matters. Only this and
+ * delivery forget a stored write: removing a mutation from the cache, or clearing the cache,
+ * leaves it stored and it is sent after a relaunch. To replace a waiting write, use
+ * `replaceOfflineMutation`.
  */
 export function cancelOfflineMutation(client: unknown, mutation: unknown): void {
   const target = client as Partial<OfflineQueryClient> | undefined;
