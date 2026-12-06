@@ -26,6 +26,7 @@ export const Route = createFileRoute("/_tabs/a/")({
         <Button label="Compose (modal)" onPress={() => void navigate({ to: "/a/compose" })} />
         <Button label="Share (sheet)" onPress={() => void navigate({ to: "/a/share" })} />
         <Button label="Draft (asks before leaving)" onPress={() => void navigate({ to: "/a/draft" })} />
+        <Button label="Tab variants" onPress={() => void navigate({ to: "/a/tab-variants" })} />
         <Button label="Home" onPress={() => void navigate({ to: "/" })} />
       </Screen>
     );

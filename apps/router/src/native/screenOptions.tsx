@@ -6,7 +6,7 @@ import type { OutletEntry } from "../history/outletHistory";
 import { isNotFound, MatchContext, RouterContext, type MatchScope } from "../router/context";
 import type { AnyNitroRouter } from "../router/createRouter";
 import { menuOf, runRouteAction, type MenuItem } from "../ui/action";
-import { getTheme } from "../theme/useTheme";
+import { getTheme, materialSeed } from "../theme/useTheme";
 import type { Theme } from "../theme/defineTheme";
 // sheet-search — begin
 import { withHeaderSearch } from "./headerSearch";
@@ -196,18 +196,29 @@ type RouteScreenOptions = {
  * tints the bar buttons and tabs, and the background colour fills the screen. The bars keep the
  * system's own surface and title colour, so iOS shows translucent Liquid Glass bars and Android
  * Material's top bar that lifts on scroll; set `headerBackgroundColor` or `headerTitleColor` to
- * brand them. Android's tab bar takes the card colour. Without a theme the system's own colours stay.
+ * brand them. Android's tab bar seeds its Material 3 roles from the primary. Without a theme the system's own colours stay.
  */
 export function themeScreenOptions(theme: Theme | undefined = getTheme()): ScreenOptions {
   if (theme === undefined) return {};
-  const { primary, card, background } = theme.colors;
+  const { primary, background } = theme.colors;
   return {
     headerTintColor: primary,
     contentBackgroundColor: background,
-    tabBarActiveTintColor: primary,
-    ...(Platform.OS === "ios" ? {} : { tabBarBackgroundColor: card }),
+    // tab-variants — begin
+    // Android's bottom navigation takes Material 3's roles seeded from the primary: the selected
+    // item on a secondaryContainer pill, not primary. A route's own tint still wins.
+    // The seed is the one the controls use; dynamic colour sends none, so the wallpaper's roles apply.
+    ...(Platform.OS === "android" ? androidTabBarColors() : { tabBarActiveTintColor: primary }),
+    // tab-variants — end
   };
 }
+
+// tab-variants — begin
+function androidTabBarColors(): ScreenOptions {
+  const seed = materialSeed();
+  return seed === undefined ? {} : { tabBarSeedColor: seed };
+}
+// tab-variants — end
 
 /** A layout's `screenOptions`: its object, or what its function returns for the current theme and locale. */
 export function layoutScreenOptions(

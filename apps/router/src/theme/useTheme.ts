@@ -66,6 +66,20 @@ export function syncControlTheme(): void {
   applied = { theme, palette: paletteOf(roles) };
 }
 
+// tab-variants — begin
+/**
+ * The Material 3 seed Android's native controls and tab bar share: the light scheme's primary, or
+ * `undefined` without a theme or with dynamic colour, where the wallpaper's roles apply instead.
+ */
+export function materialSeed(): ResolvedColorOf | undefined {
+  const current = state;
+  if (current === undefined || current.platform !== "android") return undefined;
+  if (current.definition.android?.dynamicColor === true) return undefined;
+  return (getTheme("light") ?? getTheme())?.colors.primary;
+}
+type ResolvedColorOf = NonNullable<ReturnType<typeof getTheme>>["colors"]["primary"];
+// tab-variants — end
+
 /** The roles a host returned as a palette, or undefined when it returned none. */
 export function paletteOf(roles: readonly number[] | undefined): ControlPalette | undefined {
   if (roles?.length !== CONTROL_ROLES.length) return undefined;
