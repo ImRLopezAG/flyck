@@ -19,15 +19,30 @@ internal object ControlTheme {
   /** The scheme the theme shows, once it has applied one; it wins over a window's configuration. */
   @Volatile var dark: Boolean? = null
 
-  /** Live controls' restyles, run when the theme applies a scheme; weak, so a gone control drops out. */
-  private val restyles = java.util.WeakHashMap<View, () -> Unit>()
+  /** The scheme JavaScript last applied, across theme objects; null until it applies one. */
+  @Volatile var applied: Boolean? = null
 
-  fun onScheme(view: View, restyle: () -> Unit) { restyles[view] = restyle }
+  /**
+   * Restyles of the controls in a window now. The view itself holds its restyle (through its
+   * attach listener), and this map holds both weakly: a restyle captures its control, which holds
+   * the view, so a strong value would keep every control that ever showed alive. A control joins
+   * when it attaches and leaves when it detaches; one that comes back in another scheme restyles
+   * on attach.
+   */
+  private val restyles = java.util.WeakHashMap<View, java.lang.ref.WeakReference<() -> Unit>>()
+
+  fun attached(view: View, restyle: () -> Unit) { restyles[view] = java.lang.ref.WeakReference(restyle) }
+  fun detached(view: View) { restyles.remove(view) }
+
+  /** How many controls a scheme change restyles now; stays at what is on screen. */
+  val registered: Int get() = restyles.size
 
   /** Restyles every live control, on the main thread, after the theme changed scheme or palette. */
   fun schemeChanged() {
     android.os.Handler(android.os.Looper.getMainLooper()).post {
-      for ((_, restyle) in restyles.entries.toList()) restyle()
+      val live = restyles.values.mapNotNull { it.get() }
+      android.util.Log.d("NitroRouter", "scheme changed: restyling ${live.size} controls")
+      for (restyle in live) restyle()
     }
   }
 }
@@ -136,9 +151,19 @@ private val schemeContexts = java.util.WeakHashMap<Context, Pair<Boolean, Contex
  * configuration, and the wallpaper palette read from it, on the system's scheme.
  */
 private fun shownScheme(base: Context): Context {
+  // Following the system, the window's own configuration is the scheme shown, and it is already
+  // the new one when a light/dark switch moves the controls into the recreated Activity, before the
+  // theme has reported it.
+  if (!appForcesScheme()) return base
   val dark = ControlTheme.dark ?: return base
   schemeContexts[base]?.let { (cachedDark, context) -> if (cachedDark == dark) return context }
   return schemeOverride(base, dark).also { schemeContexts[base] = dark to it }
+}
+
+/** Whether the app shows light or dark whatever the system's scheme. */
+private fun appForcesScheme(): Boolean = when (androidx.appcompat.app.AppCompatDelegate.getDefaultNightMode()) {
+  androidx.appcompat.app.AppCompatDelegate.MODE_NIGHT_YES, androidx.appcompat.app.AppCompatDelegate.MODE_NIGHT_NO -> true
+  else -> false
 }
 
 /** The Activity with the app's palette, for dialogs, sheets and pickers. */

@@ -1,7 +1,7 @@
-import { createFileRoute } from "nitro-router";
+import { createFileRoute, getColorSchemePreference, useTheme } from "nitro-router";
 import { ScrollView, ScrollViewContent, View } from "nitro-ui-renderer";
 import { Text } from "../components/Text";
-import { Button, VStack } from "nitro-router/ui";
+import { Button, SegmentedControl, VStack } from "nitro-router/ui";
 import {
   Badge,
   BadgedBox,
@@ -20,6 +20,16 @@ import {
 } from "nitro-router/ui/android";
 import { useState } from "react";
 
+// The themed card's own roles per scheme: its text and chip labels keep the app's on-surface
+// colour, so a light fill in dark mode would leave them light on light.
+const THEMED_CARD = {
+  light: { surface: "#FFE0B2", surfaceContainer: "#C8E6C9", secondaryContainer: "#FFCC80" },
+  dark: { surface: "#4E342E", surfaceContainer: "#1B5E20", secondaryContainer: "#6D4C41" },
+};
+
+// The app's own scheme setting, so a forced switch can be watched on these controls.
+const SCHEMES = ["system", "light", "dark"] as const;
+
 const CAROUSEL = [
   { title: "Mountains", color: "#5B8DEF", icon: "ic_menu_camera" },
   { title: "Lakes", color: "#34A853", icon: "ic_menu_gallery" },
@@ -36,10 +46,20 @@ export const Route = createFileRoute("/android-only")({
     const [bold, setBold] = useState(false);
     const [filter, setFilter] = useState(true);
     const [last, setLast] = useState("none");
+    const { colorScheme, setColorScheme } = useTheme();
+    const [scheme, setScheme] = useState<(typeof SCHEMES)[number]>(getColorSchemePreference);
     return (
       <ScrollView>
         <ScrollViewContent>
           <VStack spacing={12} layout={{ padding: 16 }}>
+            <SegmentedControl
+              segments={[...SCHEMES]}
+              selectedIndex={SCHEMES.indexOf(scheme)}
+              onChange={(index) => {
+                setScheme(SCHEMES[index]!);
+                setColorScheme(SCHEMES[index]!);
+              }}
+            />
             <View layout={{ flexDirection: "row", alignItems: "center", gap: 24 }}>
               <BadgedBox badge={<Badge text={3} />}>
                 <View layout={{ width: 32, height: 32 }} style={{ background: "#9E9E9E", cornerRadius: 6 }} />
@@ -54,10 +74,7 @@ export const Route = createFileRoute("/android-only")({
                 <Text>Elevated card (app theme)</Text>
               </View>
             </Card>
-            <MaterialTheme
-              colors={{ surface: "#FFE0B2", surfaceContainer: "#C8E6C9", secondaryContainer: "#FFCC80" }}
-              shapes={{ small: 2, medium: 28 }}
-            >
+            <MaterialTheme colors={THEMED_CARD[colorScheme]} shapes={{ small: 2, medium: 28 }}>
               <Card variant="outlined">
                 <View layout={{ padding: 16, gap: 8 }}>
                   <Text>Themed outlined card</Text>

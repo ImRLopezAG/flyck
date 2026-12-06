@@ -10,4 +10,4 @@ export type {
   ThemeDefinition,
   ThemeTokens,
 } from "./defineTheme";
-export { setColorScheme, useTheme, type UseThemeResult } from "./useTheme";
+export { getColorSchemePreference, setColorScheme, useTheme, type UseThemeResult } from "./useTheme";

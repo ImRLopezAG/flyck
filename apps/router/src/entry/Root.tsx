@@ -9,6 +9,7 @@ import { SplashOverlay, type SplashConfig } from "../splash/SplashOverlay";
 import { View } from "nitro-ui-renderer";
 import { Matches } from "../router/Matches";
 import { firstLoadSettled } from "../splash/firstLoad";
+import { DEFAULT_STATIC_MAX_MS } from "../splash/latch";
 import { DevtoolsOverlay } from "../devtools/overlay";
 // biometric — begin
 import type { AnyAuth } from "../auth/createAuth";
@@ -29,6 +30,7 @@ export function Root({
   slots = [],
   splash,
   onSplashReady = noop,
+  onFirstLoad = noop,
   reduceMotion,
 }: {
   getRouter: () => AnyNitroRouter;
@@ -38,6 +40,11 @@ export function Root({
   splash?: SplashConfig | undefined;
   /** Hides the native launch layer once the splash overlay's first frame has committed. */
   onSplashReady?: () => void;
+  /**
+   * Called once the first load settles, or after the static splash cap when it hangs, so a window
+   * can keep its launch layer up until the first screen has something to show.
+   */
+  onFirstLoad?: () => void;
   /** Whether the system's reduce-motion setting is on, for the splash intro. */
   reduceMotion?: boolean;
 }) {
@@ -58,6 +65,22 @@ export function Root({
       active = false;
     };
   }, [router]);
+  const firstLoadReported = useRef(false);
+  const reportFirstLoad = useRef(onFirstLoad);
+  reportFirstLoad.current = onFirstLoad;
+  useEffect(() => {
+    const report = () => {
+      if (firstLoadReported.current) return;
+      firstLoadReported.current = true;
+      reportFirstLoad.current();
+    };
+    if (loaded) {
+      report();
+      return;
+    }
+    const cap = setTimeout(report, DEFAULT_STATIC_MAX_MS);
+    return () => clearTimeout(cap);
+  }, [loaded]);
   useEffect(() => {
     if (!loaded || !splashHidden || marked.current) return;
     marked.current = true;

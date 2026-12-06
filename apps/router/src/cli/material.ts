@@ -133,14 +133,50 @@ function androidHex(expression: string): string | undefined {
 }
 
 /**
+ * `source` with its comments blanked out, string and template literals kept: a commented-out
+ * setting must not count as set.
+ */
+export function withoutComments(source: string): string {
+  let out = "";
+  let i = 0;
+  while (i < source.length) {
+    const char = source[i]!;
+    const next = source[i + 1];
+    if (char === "/" && next === "/") {
+      while (i < source.length && source[i] !== "\n") i++;
+    } else if (char === "/" && next === "*") {
+      const end = source.indexOf("*/", i + 2);
+      const stop = end === -1 ? source.length : end + 2;
+      out += source.slice(i, stop).replace(/[^\n]/g, " ");
+      i = stop;
+    } else if (char === '"' || char === "'" || char === "`") {
+      let j = i + 1;
+      while (j < source.length && source[j] !== char) j += source[j] === "\\" ? 2 : 1;
+      out += source.slice(i, j + 1);
+      i = j + 1;
+    } else {
+      out += char;
+      i++;
+    }
+  }
+  return out;
+}
+
+/** Whether comment-free theme source sets `dynamicColor` to the literal `true`. */
+function asksDynamicColor(source: string): boolean {
+  return /(?:^|[{,\s])["']?dynamicColor["']?\s*:\s*true\b/.test(source);
+}
+
+/**
  * Reads the seeds from the theme file's source. The file is not run: the first `primary:` is the
  * light scheme's and a second one the dark scheme's, as `defineTheme({ light, dark })` lists them.
  */
-export function parseThemeSeeds(source: string): ThemeSeeds | undefined {
+export function parseThemeSeeds(file: string): ThemeSeeds | undefined {
+  const source = withoutComments(file);
   const primaries = [...source.matchAll(/\bprimary\s*:\s*(\{[^}]*\}|(["'`]).*?\2)/g)].map((match) =>
     androidHex(match[1]!),
   );
-  const dynamicColor = /\bdynamicColor\s*:\s*true\b/.test(source);
+  const dynamicColor = asksDynamicColor(source);
   const light = primaries[0];
   if (light === undefined) {
     // A system-role primary has no hex to seed from; the fallback seed gives Android before 12,
@@ -163,13 +199,115 @@ function appTheme(manifest: string): string | undefined {
   return manifest.match(/<application\b[^>]*android:theme="@style\/([^"]+)"/)?.[1];
 }
 
-/** `styles` with `theme`'s parent set to the generated Material theme. */
-function withParent(styles: string, theme: string): string {
-  const escaped = theme.replace(/\./g, "\\.");
-  return styles.replace(
-    new RegExp(`<style\\s+name="${escaped}"(\\s+parent="[^"]*")?`),
-    `<style name="${theme}" parent="${MATERIAL_THEME}"`,
-  );
+/**
+ * Parents setup may replace: none, the app template's stock Material 3 theme, and the two setup
+ * writes itself. Any other parent is the app's own choice and stays.
+ */
+const REPLACEABLE_PARENTS = new Set([
+  undefined,
+  "Theme.Material3.DayNight.NoActionBar",
+  "Theme.Material3.DynamicColors.DayNight.NoActionBar",
+  "Theme.NitroRouter.Material",
+]);
+
+/** One attribute of an opening tag, with where its value sits in the file. */
+interface Attribute {
+  name: string;
+  value: string;
+  /** Offset of the value's first character, inside its quotes. */
+  valueStart: number;
+}
+
+/**
+ * The opening `<style>` tag naming `theme`: its attributes, in either quote style, in any order,
+ * across lines. `"unreadable"` when a `<style` tag that may be it cannot be parsed or names a
+ * parent twice, so setup leaves the file alone instead of guessing.
+ */
+function themeTag(source: string, theme: string): { end: number; attributes: Attribute[] } | "unreadable" | undefined {
+  // Comments are blanked out, length kept, so a commented-out example is never taken for the theme
+  // and every offset still points into the file as written.
+  const styles = source.replace(/<!--[\s\S]*?(?:-->|$)/g, (comment) => " ".repeat(comment.length));
+  for (const open of styles.matchAll(/<style\b/g)) {
+    let at = open.index + open[0].length;
+    const attributes: Attribute[] = [];
+    const attribute = /\s+([\w:.-]+)\s*=\s*(?:"([^"<]*)"|'([^'<]*)')/y;
+    for (;;) {
+      attribute.lastIndex = at;
+      const match = attribute.exec(styles);
+      if (match === null) break;
+      const quoted = match[2] ?? match[3]!;
+      attributes.push({
+        name: match[1]!,
+        value: quoted,
+        valueStart: attribute.lastIndex - 1 - quoted.length,
+      });
+      at = attribute.lastIndex;
+    }
+    const close = /\s*\/?>/y;
+    close.lastIndex = at;
+    const closed = close.test(styles);
+    const name = attributes.find((a) => a.name === "name")?.value;
+    if (!closed) {
+      // The tag runs on past what parses: unreadable if it might be the theme's.
+      const rest = styles.slice(open.index, styles.indexOf(">", at) + 1 || undefined);
+      if (name === theme || (name === undefined && rest.includes(theme))) return "unreadable";
+      continue;
+    }
+    if (name !== theme) continue;
+    if (attributes.filter((a) => a.name === "parent").length > 1) return "unreadable";
+    return { end: at, attributes };
+  }
+  return undefined;
+}
+
+/** The parent of `theme` in `styles`, or undefined when it names none. */
+function parentOf(styles: string, theme: string): string | undefined {
+  const tag = themeTag(styles, theme);
+  return typeof tag === "object" ? tag.attributes.find((a) => a.name === "parent")?.value : undefined;
+}
+
+/**
+ * `styles` with `theme`'s parent set to `parent`, the generated Material theme by default. An
+ * existing parent keeps its quotes and place; a missing one goes after the tag's attributes.
+ */
+function withParent(styles: string, theme: string, parent = MATERIAL_THEME): string {
+  const tag = themeTag(styles, theme);
+  if (typeof tag !== "object") return styles;
+  const current = tag.attributes.find((a) => a.name === "parent");
+  if (current === undefined) return `${styles.slice(0, tag.end)} parent="${parent}"${styles.slice(tag.end)}`;
+  return styles.slice(0, current.valueStart) + parent + styles.slice(current.valueStart + current.value.length);
+}
+
+/**
+ * Material 3's theme on the wallpaper's palette. Its colours are system resources, which the system
+ * also reads for the launch splash, so the splash, the window and the screens show one surface.
+ */
+const DYNAMIC_THEME = "Theme.Material3.DynamicColors.DayNight.NoActionBar";
+
+/** Whether the theme file asks for the wallpaper's palette on Android. */
+function readsDynamicColor(root: string, options?: ConventionOptions): boolean {
+  const file = resolveConventions(root, options).themeEntry();
+  return file !== undefined && asksDynamicColor(withoutComments(readFileSync(file, "utf8")));
+}
+
+/**
+ * A theme on the wallpaper's palette with no hex colour to seed from: the app theme is reparented
+ * onto Material's dynamic theme instead of the stock one, whose baseline colours the splash and the
+ * window would otherwise show around screens drawn in the wallpaper's.
+ */
+function planDynamicParent(root: string, res: string, manifestPath: string): Output[] {
+  const theme = appTheme(readFileSync(manifestPath, "utf8"));
+  if (theme === undefined) return [];
+  const outputs: Output[] = [];
+  for (const folder of ["values", "values-night"]) {
+    const path = join(res, folder, "styles.xml");
+    if (!existsSync(path)) continue;
+    const styles = readFileSync(path, "utf8");
+    if (typeof themeTag(styles, theme) !== "object") continue;
+    if (!REPLACEABLE_PARENTS.has(parentOf(styles, theme))) continue;
+    outputs.push({ path, text: withParent(styles, theme, DYNAMIC_THEME) });
+  }
+  return outputs;
 }
 
 /**
@@ -182,10 +320,20 @@ export function planMaterial(root: string, options?: ConventionOptions): { outpu
   const seeds = readThemeSeeds(root, options);
   const res = join(root, "android/app/src/main/res");
   const manifestPath = join(root, "android/app/src/main/AndroidManifest.xml");
-  if (seeds === undefined || !existsSync(manifestPath)) return { outputs: [], notes: [] };
+  if (!existsSync(manifestPath)) return { outputs: [], notes: [] };
+  if (seeds === undefined) {
+    const outputs = readsDynamicColor(root, options) ? planDynamicParent(root, res, manifestPath) : [];
+    return { outputs, notes: [] };
+  }
   const outputs: Output[] = [
-    { path: join(res, "values", FILE), text: lightXml(materialSchemeSeed(seeds.light, seeds.dark)) },
-    { path: join(res, "values-night", FILE), text: colorsXml(materialSchemeSeed(seeds.light, seeds.dark), true) },
+    {
+      path: join(res, "values", FILE),
+      text: lightXml(materialSchemeSeed(seeds.light, seeds.dark)),
+    },
+    {
+      path: join(res, "values-night", FILE),
+      text: colorsXml(materialSchemeSeed(seeds.light, seeds.dark), true),
+    },
   ];
   const notes: string[] = [];
   const theme = appTheme(readFileSync(manifestPath, "utf8"));
@@ -199,7 +347,21 @@ export function planMaterial(root: string, options?: ConventionOptions): { outpu
     const path = join(res, folder, "styles.xml");
     if (!existsSync(path)) continue;
     const styles = readFileSync(path, "utf8");
-    if (!new RegExp(`<style\\s+name="${theme.replace(/\./g, "\\.")}"`).test(styles)) continue;
+    const tag = themeTag(styles, theme);
+    if (tag === "unreadable") {
+      notes.push(
+        `setup could not read ${theme}'s <style> tag in ${relative(root, path)} and left it alone; give it a single parent of ${MATERIAL_THEME}, or an ancestor of it.`,
+      );
+      continue;
+    }
+    if (tag === undefined) continue;
+    const parent = parentOf(styles, theme);
+    if (!REPLACEABLE_PARENTS.has(parent)) {
+      notes.push(
+        `${relative(root, path)} gives ${theme} its own parent ${parent}; make ${MATERIAL_THEME} its parent, or an ancestor of it, for Material widgets to take the theme's colours.`,
+      );
+      continue;
+    }
     outputs.push({ path, text: withParent(styles, theme) });
     for (const [attribute] of ROLES) {
       if (new RegExp(`<item\\s+name="${attribute}"`).test(styles)) {

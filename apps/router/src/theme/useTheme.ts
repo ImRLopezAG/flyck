@@ -261,6 +261,15 @@ export function setColorScheme(scheme: ColorSchemePreference): void {
 }
 
 /**
+ * The app's colour scheme setting, `system` unless {@link setColorScheme} chose light or dark; it is
+ * kept across launches. `useTheme().colorScheme` is the scheme shown, which `system` follows.
+ */
+export function getColorSchemePreference(): ColorSchemePreference {
+  if (state === undefined) return "system";
+  return state.host.storedColorScheme();
+}
+
+/**
  * Calls `onChange` when the theme may have changed. An Android dynamic palette follows the
  * wallpaper and configuration, so the host's report also drops the palette read before.
  */

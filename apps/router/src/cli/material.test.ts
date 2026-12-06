@@ -80,7 +80,11 @@ describe("Material colour resources", () => {
   });
 
   test("read the light and dark Android primaries from the theme source", () => {
-    expect(parseThemeSeeds(theme("#2e7d32"))).toEqual({ light: "#2E7D32", dark: "#2E7D32", dynamicColor: false });
+    expect(parseThemeSeeds(theme("#2e7d32"))).toEqual({
+      light: "#2E7D32",
+      dark: "#2E7D32",
+      dynamicColor: false,
+    });
     expect(
       parseThemeSeeds(
         `defineTheme({ light: { primary: { android: "#5856D6" } }, dark: { primary: '#0B57D0' }, android: { dynamicColor: true } })`,
@@ -99,6 +103,21 @@ describe("Material colour resources", () => {
 });
 
 describe("nitro-router setup, Material colours", () => {
+  test("a wallpaper-palette theme with no hex seed takes Material's dynamic theme, so the system splash and window share the screens' surface", () => {
+    writeFileSync(
+      join(root, "src/theme.ts"),
+      `const c = { primary: { ios: "systemBlue", android: "primary" }, background: "surface" };\ndefineTheme({ light: c, dark: c, android: { dynamicColor: true } })`,
+    );
+    runSetup(root, parseOptions({}));
+    expect(existsSync(res("values/nitro_router_material.xml"))).toBe(false);
+    for (const folder of ["values", "values-night"]) {
+      expect(read(`${folder}/styles.xml`)).toContain(
+        '<style name="NitroUITheme" parent="Theme.Material3.DynamicColors.DayNight.NoActionBar">',
+      );
+    }
+    expect(doctorMaterial(root)).toEqual([]);
+  });
+
   test("writes both schemes and reparents the app theme, keeping its own items", () => {
     runSetup(root, parseOptions({}));
     expect(read("values/nitro_router_material.xml")).toContain("<!-- Seed #2E7D32. -->");
@@ -187,6 +206,66 @@ describe("nitro-router setup, Material colours", () => {
   });
 });
 
+describe("nitro-router setup, the app theme's parent with the wallpaper palette", () => {
+  const systemRoles = (android: string) =>
+    `const c = { primary: { ios: "systemBlue", android: "primary" }, background: "surface" };\ndefineTheme({ light: c, dark: c, android: ${android} })`;
+  const parentOf = (folder: string) =>
+    read(`${folder}/styles.xml`).match(/<style name="NitroUITheme" parent="([^"]*)"/)?.[1];
+  const custom = (parent: string) => {
+    for (const folder of ["values", "values-night"])
+      writeFileSync(
+        res(`${folder}/styles.xml`),
+        styles(folder === "values").replace("Theme.Material3.DayNight.NoActionBar", parent),
+      );
+  };
+
+  test("a commented-out dynamicColor: true leaves the theme alone", () => {
+    writeFileSync(join(root, "src/theme.ts"), systemRoles("{ // dynamicColor: true\n }"));
+    expect(planMaterial(root).outputs).toEqual([]);
+  });
+
+  test("a block comment naming dynamicColor: true leaves the theme alone", () => {
+    writeFileSync(join(root, "src/theme.ts"), systemRoles("{ /* dynamicColor: true */ dynamicColor: false }"));
+    expect(planMaterial(root).outputs).toEqual([]);
+  });
+
+  test("dynamicColor: false leaves the theme alone", () => {
+    writeFileSync(join(root, "src/theme.ts"), systemRoles("{ dynamicColor: false }"));
+    expect(planMaterial(root).outputs).toEqual([]);
+  });
+
+  test("a parent the app chose itself is kept with dynamicColor: true", () => {
+    custom("Theme.MyApp.Base");
+    writeFileSync(join(root, "src/theme.ts"), systemRoles("{ dynamicColor: true }"));
+    runSetup(root, parseOptions({}));
+    expect(parentOf("values")).toBe("Theme.MyApp.Base");
+    expect(parentOf("values-night")).toBe("Theme.MyApp.Base");
+  });
+
+  test("a parent the app chose itself is kept with a hex seed, and setup says so", () => {
+    custom("Theme.MyApp.Base");
+    const { notes } = runSetup(root, parseOptions({}));
+    expect(parentOf("values")).toBe("Theme.MyApp.Base");
+    expect(notes).toEqual(expect.arrayContaining([expect.stringContaining("Theme.MyApp.Base")]));
+  });
+
+  test("rerunning with dynamicColor: true writes nothing", () => {
+    writeFileSync(join(root, "src/theme.ts"), systemRoles("{ dynamicColor: true }"));
+    runSetup(root, parseOptions({}));
+    expect(parentOf("values")).toBe("Theme.Material3.DynamicColors.DayNight.NoActionBar");
+    expect(applySplash(planMaterial(root).outputs)).toEqual([]);
+  });
+
+  test("adding a hex seed later puts the generated Material theme back as the parent", () => {
+    writeFileSync(join(root, "src/theme.ts"), systemRoles("{ dynamicColor: true }"));
+    runSetup(root, parseOptions({}));
+    writeFileSync(join(root, "src/theme.ts"), theme("#2E7D32"));
+    runSetup(root, parseOptions({}));
+    expect(parentOf("values")).toBe("Theme.NitroRouter.Material");
+    expect(parentOf("values-night")).toBe("Theme.NitroRouter.Material");
+  });
+});
+
 describe("the theme plugin, Material colours", () => {
   type Hooks = {
     buildStart(this: unknown): void;
@@ -217,5 +296,85 @@ describe("the theme plugin, Material colours", () => {
     const plugin = themePlugin(root, "ios", parseOptions({})) as unknown as Hooks;
     plugin.buildStart?.call(context);
     expect(existsSync(res("values/nitro_router_material.xml"))).toBe(false);
+  });
+});
+
+describe("nitro-router setup, the app theme's opening tag", () => {
+  const write = (tag: string) => {
+    for (const folder of ["values", "values-night"])
+      writeFileSync(
+        res(`${folder}/styles.xml`),
+        `<resources>\n  ${tag}\n    <item name="android:windowLightStatusBar">true</item>\n  </style>\n</resources>\n`,
+      );
+  };
+  const parents = (folder: string) => [...read(`${folder}/styles.xml`).matchAll(/\bparent\s*=/g)].length;
+
+  test("a single-quoted parent the app chose is kept, with no second parent", () => {
+    write(`<style name="NitroUITheme" parent='Theme.MyApp.Base'>`);
+    const { notes } = runSetup(root, parseOptions({}));
+    expect(read("values/styles.xml")).toContain(`parent='Theme.MyApp.Base'`);
+    expect(parents("values")).toBe(1);
+    expect(notes).toEqual(expect.arrayContaining([expect.stringContaining("Theme.MyApp.Base")]));
+  });
+
+  test("a single-quoted stock parent is replaced in place", () => {
+    write(`<style name='NitroUITheme' parent='Theme.Material3.DayNight.NoActionBar'>`);
+    runSetup(root, parseOptions({}));
+    expect(read("values/styles.xml")).toContain(`<style name='NitroUITheme' parent='Theme.NitroRouter.Material'>`);
+    expect(parents("values")).toBe(1);
+  });
+
+  test("an attribute between the name and the parent is kept, and the parent read past it", () => {
+    write(`<style name="NitroUITheme" tools:ignore="NewApi" parent="Theme.MyApp.Base">`);
+    runSetup(root, parseOptions({}));
+    expect(read("values/styles.xml")).toContain(
+      `<style name="NitroUITheme" tools:ignore="NewApi" parent="Theme.MyApp.Base">`,
+    );
+    write(`<style tools:ignore="NewApi" name="NitroUITheme" parent="Theme.Material3.DayNight.NoActionBar">`);
+    runSetup(root, parseOptions({}));
+    expect(read("values/styles.xml")).toContain(
+      `<style tools:ignore="NewApi" name="NitroUITheme" parent="Theme.NitroRouter.Material">`,
+    );
+    expect(parents("values")).toBe(1);
+  });
+
+  test("a multi-line tag is read across its lines", () => {
+    write(`<style\n      name="NitroUITheme"\n      parent="Theme.Material3.DayNight.NoActionBar"\n      >`);
+    runSetup(root, parseOptions({}));
+    expect(read("values/styles.xml")).toContain(
+      `<style\n      name="NitroUITheme"\n      parent="Theme.NitroRouter.Material"\n      >`,
+    );
+    expect(parents("values")).toBe(1);
+    expect(doctorMaterial(root)).toEqual([]);
+  });
+
+  test("a commented-out example of the theme is ignored, and the real tag gets the parent", () => {
+    const example = `<!-- <style name="NitroUITheme" parent="Theme.Material3.DayNight.NoActionBar"> -->`;
+    write(`${example}\n  <style name="NitroUITheme" parent="Theme.Material3.DayNight.NoActionBar">`);
+    runSetup(root, parseOptions({}));
+    const styles = read("values/styles.xml");
+    expect(styles).toContain(example);
+    expect(styles).toContain(`\n  <style name="NitroUITheme" parent="Theme.NitroRouter.Material">`);
+  });
+
+  test("a tag with no parent gets one after its attributes", () => {
+    write(`<style name="NitroUITheme" tools:ignore="NewApi">`);
+    runSetup(root, parseOptions({}));
+    expect(read("values/styles.xml")).toContain(
+      `<style name="NitroUITheme" tools:ignore="NewApi" parent="Theme.NitroRouter.Material">`,
+    );
+  });
+
+  test("a tag setup cannot parse is left alone, and setup says so", () => {
+    const tag = `<style name="NitroUITheme" parent="Theme.Material3.DayNight.NoActionBar" parent='Theme.MyApp.Base'>`;
+    write(tag);
+    const before = read("values/styles.xml");
+    const { notes } = runSetup(root, parseOptions({}));
+    expect(read("values/styles.xml")).toBe(before);
+    expect(notes).toEqual(expect.arrayContaining([expect.stringContaining("could not read")]));
+    write(`<style name="NitroUITheme" parent="Theme.Material3.DayNight.NoActionBar>`);
+    const broken = read("values/styles.xml");
+    runSetup(root, parseOptions({}));
+    expect(read("values/styles.xml")).toBe(broken);
   });
 });

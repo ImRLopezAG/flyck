@@ -72,6 +72,27 @@ private fun drawableNamed(context: Context, name: String) =
 private fun checkedList(checked: Int, other: Int) =
   ColorStateList(arrayOf(intArrayOf(android.R.attr.state_checked), intArrayOf()), intArrayOf(checked, other))
 
+/**
+ * A check control's glyph colours in the scheme `context` shows: `checked` (the primary by default)
+ * when checked, the on-surface-variant role otherwise, and Material's 38% on-surface when disabled.
+ */
+private fun glyphList(context: Context, checked: Int?): ColorStateList {
+  val disabled = (themeColor(context, M.attr.colorOnSurface) and 0x00FFFFFF) or (0x61 shl 24)
+  return ColorStateList(
+    arrayOf(intArrayOf(-android.R.attr.state_enabled), intArrayOf(android.R.attr.state_checked), intArrayOf()),
+    intArrayOf(disabled, checked ?: themeColor(context, androidx.appcompat.R.attr.colorPrimary), themeColor(context, M.attr.colorOnSurfaceVariant)),
+  )
+}
+
+/** A check control's label colour in the scheme `context` shows, faded when disabled. */
+private fun labelList(context: Context): ColorStateList {
+  val onSurface = themeColor(context, M.attr.colorOnSurface)
+  return ColorStateList(
+    arrayOf(intArrayOf(-android.R.attr.state_enabled), intArrayOf()),
+    intArrayOf((onSurface and 0x00FFFFFF) or (0x61 shl 24), onSurface),
+  )
+}
+
 /** A Material 3 badge: an error-coloured dot, or a pill around short text. */
 class HybridAndroidBadge
 private constructor(private val hosted: HostedContent, private val label: TextView) :
@@ -86,6 +107,8 @@ private constructor(private val hosted: HostedContent, private val label: TextVi
     label.typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
     label.includeFontPadding = false
     hosted.host(label)
+    // Its roles are resolved when it updates, so a light/dark switch updates it again.
+    onSchemeChange(label) { needsUpdate = true; restyle() }
   }
 
   override var text: String = ""
@@ -97,13 +120,18 @@ private constructor(private val hosted: HostedContent, private val label: TextVi
 
   override fun afterUpdate() {
     nativeState.afterUpdate()
+    restyle()
+  }
+
+  private fun restyle() {
     if (!needsUpdate) return
     needsUpdate = false
     val context = label.context
+    val material = m3
     val pill = MaterialShapeDrawable(ShapeAppearanceModel.builder().setAllCornerSizes(RelativeCornerSize(0.5f)).build())
-    pill.fillColor = ColorStateList.valueOf(themeTint(containerColor) ?: m3.role(androidx.appcompat.R.attr.colorError))
+    pill.fillColor = ColorStateList.valueOf(themeTint(containerColor) ?: themeColor(m3, androidx.appcompat.R.attr.colorError))
     label.background = pill
-    label.setTextColor(themeTint(contentColor) ?: m3.role(M.attr.colorOnError))
+    label.setTextColor(themeTint(contentColor) ?: themeColor(m3, M.attr.colorOnError))
     label.text = text
     val small = context.px(if (text.isEmpty()) 6.0 else 16.0).roundToInt()
     label.minWidth = small
@@ -151,6 +179,16 @@ private class YogaCardView(context: Context) : MaterialCardView(context) {
   }
 }
 
+/** The Material shape drawable a card draws its container with, inside any wrapping drawables. */
+private fun elevationDrawable(drawable: android.graphics.drawable.Drawable?): com.google.android.material.shape.MaterialShapeDrawable? =
+  when (drawable) {
+    is com.google.android.material.shape.MaterialShapeDrawable -> drawable
+    is android.graphics.drawable.InsetDrawable -> elevationDrawable(drawable.drawable)
+    is android.graphics.drawable.RippleDrawable -> elevationDrawable(drawable.getDrawable(0))
+    is android.graphics.drawable.LayerDrawable -> (0 until drawable.numberOfLayers).firstNotNullOfOrNull { elevationDrawable(drawable.getDrawable(it)) }
+    else -> null
+  }
+
 private data class CardLook(val role: Int, val radius: Double, val elevation: Double, val stroke: Double)
 
 /** Card and Surface: a MaterialCardView in one of Material 3's card looks, with Yoga children. */
@@ -167,6 +205,7 @@ private constructor(override val nativeState: ViewState, private val card: YogaC
     card.background = material
     card.setOnClickListener { onPress?.callSync() }
     card.isClickable = false
+    onSchemeChange(card) { needsUpdate = true; restyle() }
   }
 
   override var variant: String = "elevated"
@@ -191,6 +230,10 @@ private constructor(override val nativeState: ViewState, private val card: YogaC
 
   override fun afterUpdate() {
     nativeState.afterUpdate()
+    restyle()
+  }
+
+  private fun restyle() {
     if (!needsUpdate) return
     needsUpdate = false
     val context = card.context
@@ -201,13 +244,17 @@ private constructor(override val nativeState: ViewState, private val card: YogaC
       "surface" -> CardLook(M.attr.colorSurface, 0.0, 0.0, 0.0)
       else -> CardLook(M.attr.colorSurfaceContainerLow, 12.0, 1.0, 0.0)
     }
-    card.setCardBackgroundColor(themeTint(requestedContainer) ?: m3.role(look.role))
+    val material = m3
+    // Material tints an elevated surface from the theme the card was built in; after a light/dark
+    // switch that is the old scheme, whose surface no longer matches, so the container lost its tint.
+    elevationDrawable(card.background)?.initializeElevationOverlay(currentMaterial(card))
+    card.setCardBackgroundColor(themeTint(requestedContainer) ?: themeColor(m3, look.role))
     card.radius = context.px(if (requestedRadius >= 0) requestedRadius else look.radius)
     card.cardElevation = context.px(if (shadowElevation >= 0) shadowElevation else look.elevation)
     val strokeTint = themeTint(strokeColor)
     // A stroke colour on a card without one gives it Material's 1dp outline.
     card.strokeWidth = context.px(if (strokeTint != null && look.stroke == 0.0) 1.0 else look.stroke).roundToInt()
-    card.strokeColor = strokeTint ?: m3.role(M.attr.colorOutlineVariant)
+    card.strokeColor = strokeTint ?: themeColor(m3, M.attr.colorOutlineVariant)
   }
 
   companion object : HybridAndroidCardSpec.Companion {
@@ -232,6 +279,9 @@ private constructor(private val hosted: HostedContent, private val chip: Chip) :
     }
     chip.setOnCloseIconClickListener { onClose?.callSync() }
     hosted.host(chip)
+    // The chip's drawable keeps the label and icon colours of the scheme it was built in, so a
+    // light/dark switch builds it again from the scheme shown now.
+    onSchemeChange(chip) { appliedStyle = ""; needsUpdate = true; restyle() }
   }
 
   override var text: String = ""
@@ -266,9 +316,13 @@ private constructor(private val hosted: HostedContent, private val chip: Chip) :
 
   override fun afterUpdate() {
     nativeState.afterUpdate()
+    restyle()
+  }
+
+  private fun restyle() {
     if (!needsUpdate) return
     needsUpdate = false
-    val context = chip.context
+    val context = m3
     if (chipStyle != appliedStyle) {
       appliedStyle = chipStyle
       val style = when (chipStyle) {
@@ -278,6 +332,10 @@ private constructor(private val hosted: HostedContent, private val chip: Chip) :
         else -> M.style.Widget_Material3_Chip_Assist
       }
       chip.setChipDrawable(ChipDrawable.createFromAttributes(context, null, 0, style))
+      // The label is the chip's own text, which keeps the colour it had unless set again from the style.
+      val styled = context.obtainStyledAttributes(null, intArrayOf(android.R.attr.textColor), 0, style)
+      styled.getColorStateList(0)?.let(chip::setTextColor)
+      styled.recycle()
     }
     chip.text = text
     val drawable = drawableNamed(context, icon)
@@ -288,7 +346,7 @@ private constructor(private val hosted: HostedContent, private val chip: Chip) :
     chip.isCloseIconVisible = closable || chipStyle == "input"
     val base = chip.chipBackgroundColor?.defaultColor ?: Color.TRANSPARENT
     val container = themeTint(requestedContainer) ?: base
-    val selectedColor = themeTint(tintColor) ?: m3.role(M.attr.colorSecondaryContainer)
+    val selectedColor = themeTint(tintColor) ?: themeColor(m3, M.attr.colorSecondaryContainer)
     chip.chipBackgroundColor = checkedList(selectedColor, container)
     if (requestedRadius >= 0) chip.shapeAppearanceModel = chip.shapeAppearanceModel.withCornerSize(context.px(requestedRadius))
     hosted.invalidate()
@@ -316,6 +374,14 @@ private constructor(private val hosted: HostedContent, private val box: Material
       onChange?.callSync(next)
     }
     hosted.host(box)
+    // The label and glyph keep the colours of the scheme the box was built in.
+    onSchemeChange(box) { restyle() }
+  }
+
+  private fun restyle() {
+    val context = m3
+    box.setTextColor(labelList(context))
+    box.buttonTintList = glyphList(context, themeTint(tintColor))
   }
 
   override var checked: Boolean = false
@@ -327,11 +393,16 @@ private constructor(private val hosted: HostedContent, private val box: Material
   override var tintColor: Double = -1.0
     set(next) {
       field = next
-      themeTint(next)?.let { box.buttonTintList = checkedList(it, m3.role(M.attr.colorOnSurfaceVariant)) }
+      restyle()
     }
   override var onChange: Callback<(checked: Boolean) -> Unit>? = null
+  private var styled = false
 
-  override fun afterUpdate() { nativeState.afterUpdate() }
+  override fun afterUpdate() {
+    nativeState.afterUpdate()
+    // One look from the first commit, so a box built in a scheme matches one switched into it.
+    if (!styled) { styled = true; restyle() }
+  }
 
   companion object : HybridAndroidCheckboxSpec.Companion {
     override fun constructor(): HybridAndroidCheckbox = HybridAndroidCheckbox(HostedContent(), MaterialCheckBox(m3))
@@ -351,6 +422,14 @@ private constructor(private val hosted: HostedContent, private val radio: Materi
       onPress?.callSync()
     }
     hosted.host(radio)
+    // The label and glyph keep the colours of the scheme the button was built in.
+    onSchemeChange(radio) { restyle() }
+  }
+
+  private fun restyle() {
+    val context = m3
+    radio.setTextColor(labelList(context))
+    radio.buttonTintList = glyphList(context, themeTint(tintColor))
   }
 
   override var selected: Boolean = false
@@ -362,11 +441,16 @@ private constructor(private val hosted: HostedContent, private val radio: Materi
   override var tintColor: Double = -1.0
     set(next) {
       field = next
-      themeTint(next)?.let { radio.buttonTintList = checkedList(it, m3.role(M.attr.colorOnSurfaceVariant)) }
+      restyle()
     }
   override var onPress: Callback<() -> Unit>? = null
+  private var styled = false
 
-  override fun afterUpdate() { nativeState.afterUpdate() }
+  override fun afterUpdate() {
+    nativeState.afterUpdate()
+    // One look from the first commit, so a button built in a scheme matches one switched into it.
+    if (!styled) { styled = true; restyle() }
+  }
 
   companion object : HybridAndroidRadioButtonSpec.Companion {
     override fun constructor(): HybridAndroidRadioButton = HybridAndroidRadioButton(HostedContent(), MaterialRadioButton(m3))
@@ -511,6 +595,7 @@ private constructor(private val hosted: HostedContent, private val button: Mater
       onChange?.callSync(next)
     }
     hosted.host(button)
+    onSchemeChange(button) { needsUpdate = true; restyle() }
   }
 
   override var title: String = ""
@@ -527,14 +612,19 @@ private constructor(private val hosted: HostedContent, private val button: Mater
 
   override fun afterUpdate() {
     nativeState.afterUpdate()
+    restyle()
+  }
+
+  private fun restyle() {
     if (!needsUpdate) return
     needsUpdate = false
     val context = button.context
     button.text = title
     button.icon = drawableNamed(context, icon)
-    val primary = themeTint(tintColor) ?: m3.role(androidx.appcompat.R.attr.colorPrimary)
-    button.backgroundTintList = checkedList(primary, m3.role(M.attr.colorSurfaceContainer))
-    val content = checkedList(m3.role(M.attr.colorOnPrimary), m3.role(M.attr.colorOnSurfaceVariant))
+    val material = m3
+    val primary = themeTint(tintColor) ?: themeColor(m3, androidx.appcompat.R.attr.colorPrimary)
+    button.backgroundTintList = checkedList(primary, themeColor(m3, M.attr.colorSurfaceContainer))
+    val content = checkedList(themeColor(m3, M.attr.colorOnPrimary), themeColor(m3, M.attr.colorOnSurfaceVariant))
     button.setTextColor(content)
     button.iconTint = content
     hosted.invalidate()
@@ -567,6 +657,7 @@ class HybridAndroidSplitButton private constructor(private val hosted: HostedCon
     // Measured unconstrained, the group gives the chevron button no width of its own.
     split.addView(trailing, ViewGroup.LayoutParams(m3.px(48.0).roundToInt(), ViewGroup.LayoutParams.WRAP_CONTENT))
     hosted.host(split)
+    onSchemeChange(split) { needsUpdate = true; restyle() }
   }
 
   private fun openMenu() {
@@ -598,13 +689,32 @@ class HybridAndroidSplitButton private constructor(private val hosted: HostedCon
 
   override fun afterUpdate() {
     nativeState.afterUpdate()
+    restyle()
+  }
+
+  private fun restyle() {
     if (!needsUpdate) return
     needsUpdate = false
     leading.text = title
     leading.icon = drawableNamed(leading.context, icon)
-    themeTint(tintColor)?.let { tint ->
-      leading.backgroundTintList = ColorStateList.valueOf(tint)
-      trailing.backgroundTintList = ColorStateList.valueOf(tint)
+    // Filled split buttons: the primary container with on-primary content, resolved in the scheme
+    // shown now, since the buttons keep the colours of the scheme they were built in.
+    val primary = themeColor(m3, androidx.appcompat.R.attr.colorPrimary)
+    val fill = themeTint(tintColor) ?: primary
+    val container = ColorStateList.valueOf(fill)
+    // On-primary over the scheme's primary; over any other fill, such as a theme primary that is one
+    // colour in both schemes, the dark scheme's on-primary would be dark on a mid-tone fill, so the
+    // label takes white or black by the fill's lightness.
+    val onFill = when {
+      fill == primary -> themeColor(m3, M.attr.colorOnPrimary)
+      com.google.android.material.color.MaterialColors.isColorLight(fill) -> android.graphics.Color.BLACK
+      else -> android.graphics.Color.WHITE
+    }
+    val content = ColorStateList.valueOf(onFill)
+    for (button in listOf(leading, trailing)) {
+      button.backgroundTintList = container
+      button.setTextColor(content)
+      button.iconTint = content
     }
     hosted.invalidate()
   }

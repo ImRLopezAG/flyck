@@ -48,6 +48,8 @@ class HybridRouterTheme : HybridRouterThemeSpec() {
     ControlTheme.dark = dark
     if (appliedDark != null && appliedDark != dark) ControlTheme.schemeChanged()
     appliedDark = dark
+    ControlTheme.applied = dark
+    SchemeSwitchHold.schemeApplied(dark)
     val context = withControlPalette(schemeOverride(AndroidHost.context, dark))
     val roles = intArrayOf(
       com.google.android.material.R.attr.colorSurface,
@@ -91,6 +93,9 @@ class HybridRouterTheme : HybridRouterThemeSpec() {
 
   companion object : HybridRouterThemeSpec.Companion {
     private const val SCHEME_KEY = "colorScheme"
-    override fun constructor() = HybridRouterTheme()
+    override fun constructor(): HybridRouterTheme {
+      SchemeSwitchHold.install()
+      return HybridRouterTheme()
+    }
   }
 }
