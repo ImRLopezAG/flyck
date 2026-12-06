@@ -121,6 +121,8 @@ describe("a hidden tab", () => {
   it("keeps tab indices with a tab before it hidden: tapping a later tab lands on its route", async () => {
     const app = await launch("/a");
     await set(app, { showLab: true });
+    // The native bar takes the shown tab after React settles; tap once it has three.
+    await waitFor(() => expect(bar().tabTitles).toEqual(["Inbox", "Library", "Lab"]), { timeout: 5000 });
     tapTab(2);
     await waitFor(() => expect(at(app)).toBe("/c"), { timeout: 5000 });
     tapTab(1);

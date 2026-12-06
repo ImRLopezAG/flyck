@@ -22,8 +22,9 @@ describe("styling", () => {
       expect(variables.light["--color-theme-primary"]).toBe("#0088ffff");
       expect(variables.dark["--color-theme-primary"]).toBe("#0091ffff");
     } else {
-      expect(variables.light["--color-theme-primary"]).toBe("#6750a4ff");
-      expect(variables.dark["--color-theme-primary"]).toBe("#d0bcffff");
+      // The lab's Android primary is a literal colour, the same in both schemes.
+      expect(variables.light["--color-theme-primary"]).toBe("#2E7D32");
+      expect(variables.dark["--color-theme-primary"]).toBe("#2E7D32");
     }
     expect(variables.light["--color-theme-background"]).not.toBe(variables.dark["--color-theme-background"]);
     stop();
