@@ -2909,7 +2909,7 @@ index 2a0023b4dd77ffa14bec59ab2cd2d76bc5f9a027..edd25558939092e0e61e9325a256f08e
    }
  }
 diff --git a/android/src/main/java/com/margelo/nitro/navigation/HybridNavigationStack.kt b/android/src/main/java/com/margelo/nitro/navigation/HybridNavigationStack.kt
-index 55b13fcb840b4628175df882ef69dc7fa9d548c5..c1a1ba43433bbb29a0b9e061fd0cf0e2a60e9fe1 100644
+index 55b13fcb840b4628175df882ef69dc7fa9d548c5..f37a077045a56268a6543c92d6fba0e805bd4302 100644
 --- a/android/src/main/java/com/margelo/nitro/navigation/HybridNavigationStack.kt
 +++ b/android/src/main/java/com/margelo/nitro/navigation/HybridNavigationStack.kt
 @@ -15,6 +15,8 @@ import androidx.transition.ChangeBounds
@@ -2921,7 +2921,7 @@ index 55b13fcb840b4628175df882ef69dc7fa9d548c5..c1a1ba43433bbb29a0b9e061fd0cf0e2
  import com.margelo.nitro.core.Callback
  import com.margelo.nitro.core.callOnUI
  import com.margelo.nitro.renderer.*
-@@ -29,13 +31,18 @@ private constructor(
+@@ -29,13 +31,19 @@ private constructor(
    private var boundLifecycle: Lifecycle? = null
    private var parentController: HybridViewController? = null
    private val screens = mutableListOf<HybridNavigationScreen>()
@@ -2931,6 +2931,7 @@ index 55b13fcb840b4628175df882ef69dc7fa9d548c5..c1a1ba43433bbb29a0b9e061fd0cf0e2
 -  private val closingModals = mutableListOf<ModalSheet>()
 +  private val closingModals = mutableListOf<PresentedModal>()
    private var displayedScreen: HybridNavigationScreen? = null
++  private var lastCommitted: Triple<List<Int>, Int?, Lifecycle.State>? = null
    private val listeners = mutableSetOf<Callback<(Double) -> Unit>>()
    private var backGesture: BackGesture? = null
 -  private val onToolbarBack = View.OnClickListener { popTopScreen() }
@@ -2943,7 +2944,7 @@ index 55b13fcb840b4628175df882ef69dc7fa9d548c5..c1a1ba43433bbb29a0b9e061fd0cf0e2
  
    // Back pops down to this many screens. A split in one column has its sidebar under this stack, so there Back pops them all.
    internal var minimumScreens = 1
-@@ -282,12 +289,13 @@ private constructor(
+@@ -282,12 +290,13 @@ private constructor(
    override fun removeFromParent() {
      val parent = parentController ?: return
      clearBackGesture()
@@ -2959,7 +2960,7 @@ index 55b13fcb840b4628175df882ef69dc7fa9d548c5..c1a1ba43433bbb29a0b9e061fd0cf0e2
        presentedModals.clear()
        val transaction = manager.beginTransaction()
        for (screen in screens) {
-@@ -350,9 +358,10 @@ private constructor(
+@@ -350,9 +359,10 @@ private constructor(
          updateScreenHeader(index, screen, active)
          updateBackEnabled(cards)
        }
@@ -2973,7 +2974,7 @@ index 55b13fcb840b4628175df882ef69dc7fa9d548c5..c1a1ba43433bbb29a0b9e061fd0cf0e2
        }
      }
    }
-@@ -396,9 +405,11 @@ private constructor(
+@@ -396,9 +406,11 @@ private constructor(
      val surface = screen.fragment.view as? NavigationStackScreenView ?: return
      val canGoBack = index >= minimumScreens
      val action = if (canGoBack && active) onToolbarBack else null
@@ -2985,7 +2986,7 @@ index 55b13fcb840b4628175df882ef69dc7fa9d548c5..c1a1ba43433bbb29a0b9e061fd0cf0e2
      val gesture = backGesture
      if (visibilityChanged && gesture?.phase == BackGesturePhase.TRACKING &&
        (gesture.outgoing === screen || gesture.incoming === screen)) {
-@@ -407,6 +418,41 @@ private constructor(
+@@ -407,6 +419,41 @@ private constructor(
      }
    }
  
@@ -3027,7 +3028,7 @@ index 55b13fcb840b4628175df882ef69dc7fa9d548c5..c1a1ba43433bbb29a0b9e061fd0cf0e2
    private fun updateBackEnabled(cards: List<HybridNavigationScreen>) {
      val screen = cards.lastOrNull()
      val resumed = boundFragment?.lifecycle?.currentState == Lifecycle.State.RESUMED
-@@ -415,7 +461,9 @@ private constructor(
+@@ -415,7 +462,9 @@ private constructor(
        gesture?.phase == BackGesturePhase.COMMITTING &&
          cards.size == 2 && gesture.incoming === cards.first() && cards.first().onAndroidBackPress == null
      // Let the next gesture start with another handler or Android itself while the confirmed pop finishes.
@@ -3038,7 +3039,24 @@ index 55b13fcb840b4628175df882ef69dc7fa9d548c5..c1a1ba43433bbb29a0b9e061fd0cf0e2
        (cards.size > minimumScreens || screen?.onAndroidBackPress != null)
      if (gesture?.phase == BackGesturePhase.TRACKING && screen?.onAndroidBackPress != null) {
        gesture.preview?.restore()
-@@ -453,8 +501,27 @@ private constructor(
+@@ -445,6 +494,16 @@ private constructor(
+     val active = next?.fragment
+     val activeState = if (isCovered) Lifecycle.State.STARTED else Lifecycle.State.RESUMED
+     val previous = displayedScreen
++    // A transaction that changes nothing would end a push or pop transition still running, which
++    // cuts the outgoing screen away mid-animation; the stack is already in this state.
++    val committed = Triple(expected.map { System.identityHashCode(it) }, active?.let(System::identityHashCode), activeState)
++    if (committed == lastCommitted && next === previous && expected.all { it.isAdded } &&
++      manager.fragments.count { it.id == content.id } == expected.size) {
++      updateScreenHeaders(cards)
++      updateModals(manager, animated)
++      return
++    }
++    lastCommitted = committed
+     val transaction = manager.beginTransaction()
+     transaction.setReorderingAllowed(true)
+     val sharedTransition =
+@@ -453,8 +512,27 @@ private constructor(
        } else {
          null
        }
@@ -3068,7 +3086,7 @@ index 55b13fcb840b4628175df882ef69dc7fa9d548c5..c1a1ba43433bbb29a0b9e061fd0cf0e2
      for (fragment in manager.fragments) {
        if (fragment.id == content.id && fragment !in expected) transaction.remove(fragment)
      }
-@@ -483,30 +550,40 @@ private constructor(
+@@ -483,30 +561,40 @@ private constructor(
      updateModals(manager, animated)
    }
  
@@ -3119,7 +3137,7 @@ index 55b13fcb840b4628175df882ef69dc7fa9d548c5..c1a1ba43433bbb29a0b9e061fd0cf0e2
      val index = presentedModals.indexOf(sheet)
      val position = screens.indexOf(sheet.screen)
      while (presentedModals.size > index) presentedModals.removeAt(presentedModals.lastIndex)
-@@ -559,6 +636,7 @@ private constructor(
+@@ -559,6 +647,7 @@ private constructor(
    }
  
    companion object : HybridNavigationStackSpec.Companion {
@@ -4091,7 +4109,7 @@ index b9f79185701b9cc09c73b2583cc67bf3dceda556..06c4858f145beb3d472fd6655b9fd9f1
    }
  }
 diff --git a/android/src/main/java/com/margelo/nitro/navigation/NavigationStackScreenView.kt b/android/src/main/java/com/margelo/nitro/navigation/NavigationStackScreenView.kt
-index effd689d515c635b6acb4899d56199d7b12f768f..1f488184daa77e8d187d85a66f7638be7629c122 100644
+index effd689d515c635b6acb4899d56199d7b12f768f..bbfe38f4ae9992f62186ceef8dfa80767ba2dbe4 100644
 --- a/android/src/main/java/com/margelo/nitro/navigation/NavigationStackScreenView.kt
 +++ b/android/src/main/java/com/margelo/nitro/navigation/NavigationStackScreenView.kt
 @@ -4,35 +4,94 @@ import android.content.Context
@@ -4197,7 +4215,7 @@ index effd689d515c635b6acb4899d56199d7b12f768f..1f488184daa77e8d187d85a66f7638be
      }
    }
  
-@@ -43,25 +102,455 @@ internal class NavigationStackScreenView(context: Context, val content: View) :
+@@ -43,25 +102,461 @@ internal class NavigationStackScreenView(context: Context, val content: View) :
      canGoBack: Boolean,
      onBack: View.OnClickListener?,
    ): Boolean {
@@ -4207,6 +4225,11 @@ index effd689d515c635b6acb4899d56199d7b12f768f..1f488184daa77e8d187d85a66f7638be
 -        toolbar.setNavigationIcon(com.margelo.nitroui.runtime.R.drawable.nitro_arrow_back)
 -        if (tint != null) toolbar.navigationIcon?.mutate()?.setTint(tint)
 +    toolbar.title = headerTitle(title.orEmpty(), titleColor)
++    if (tint != actionTint) {
++      // The screen's tint colours the action icons as it does the navigation icon.
++      actionTint = tint
++      shownBarItems?.let { items -> shownBarItems = null; lastOnPress?.let { setBarItems(items.first.toTypedArray(), items.second.toTypedArray(), it, items.third.toTypedArray()) } }
++    }
 +    val wantsIcon = canGoBack && backVisible
 +    if (wantsIcon != (toolbar.navigationIcon != null) || (wantsIcon && tint != navigationIconTint) || shownCloseIcon != closesWithX) {
 +      if (wantsIcon) {
@@ -4424,7 +4447,7 @@ index effd689d515c635b6acb4899d56199d7b12f768f..1f488184daa77e8d187d85a66f7638be
 +      val rows = overflowRows.toList()
 +      val id = View.generateViewId()
 +      val more = menu.add(Menu.NONE, id, actions.size, context.getString(androidx.appcompat.R.string.abc_action_menu_overflow_description))
-+      more.icon = context.getDrawable(androidx.appcompat.R.drawable.abc_ic_menu_overflow_material)?.mutate()?.apply { setTint(iconTint) }
++      more.icon = context.getDrawable(androidx.appcompat.R.drawable.abc_ic_menu_overflow_material)?.mutate()?.apply { setTint(actionTint ?: iconTint) }
 +      more.setShowAsAction(MenuItem.SHOW_AS_ACTION_ALWAYS)
 +      more.setOnMenuItemClickListener {
 +        toolbar.findViewById<View>(id)?.let { anchor ->
@@ -4440,6 +4463,7 @@ index effd689d515c635b6acb4899d56199d7b12f768f..1f488184daa77e8d187d85a66f7638be
 +    updatePadding()
 +  }
 +
++  private var actionTint: Int? = null
 +  private var lastOnPress: ((BarItemPlacement, Int, Int) -> Unit)? = null
 +  private var overflowButton: MenuItem? = null
 +  private val overflowRows = mutableListOf<Triple<BarMenuRow, BarItemPlacement, Int>>()
@@ -4500,7 +4524,7 @@ index effd689d515c635b6acb4899d56199d7b12f768f..1f488184daa77e8d187d85a66f7638be
 +    val own = resources.getIdentifier(name, "drawable", context.packageName)
 +    val id = if (own != 0) own else resources.getIdentifier(name, "drawable", "android")
 +    if (id == 0) return null
-+    return context.getDrawable(id)?.mutate()?.apply { setTint(iconTint) }
++    return context.getDrawable(id)?.mutate()?.apply { setTint(actionTint ?: iconTint) }
 +  }
 +
 +  private var shownSearch: HeaderSearch? = null
@@ -4659,7 +4683,7 @@ index effd689d515c635b6acb4899d56199d7b12f768f..1f488184daa77e8d187d85a66f7638be
    fun clearBackAction() {
      toolbar.setNavigationOnClickListener(null)
    }
-@@ -73,9 +562,31 @@ internal class NavigationStackScreenView(context: Context, val content: View) :
+@@ -73,9 +568,31 @@ internal class NavigationStackScreenView(context: Context, val content: View) :
      return styled
    }
  
