@@ -31,6 +31,8 @@ description: One app.json option generates the iOS AppIcon set, the Android adap
 
 Only `image` is required. It is the iOS icon, and the Android foreground when `android.foreground` is not set. Every path is relative to the app root and must stay inside it.
 
+With `image` alone, Android uses the full-bleed 1024 px icon as the foreground. The launcher crops it to its centre two thirds, so the glyph looks zoomed in and the white default background never shows. Set `android.foreground` for a proper adaptive icon.
+
 | Key | What it must be |
 | --- | --- |
 | `image` | A **1024×1024 opaque PNG**: no alpha channel, background edge to edge, no rounded corners or shadow. The system applies the mask. |
