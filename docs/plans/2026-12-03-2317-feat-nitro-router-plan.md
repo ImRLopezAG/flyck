@@ -3032,6 +3032,8 @@ patches/                     nitro-ui-navigation patches
 
 **Added from the wave E device pass (2026-12-05):** the router owns the iOS top inset, because three of four examples doubled it; a `tabBarHidden` screen gets the system bar inset at the bottom; the Debug error indicator must not cover the tab bar or bottom controls.
 
+**Also (second critic, 2026-12-05):** decide whether a failed keychain session read at launch is a warning or a silent signed-out state; today it raises the Debug pill before the user does anything.
+
 **Test scenarios:** bars at the top and mid-scroll in light and dark; a recording of push, pop and predictive back; a `fullScreen` form with Close and Save; a themed `modal`; medium and large sheets; header search with scopes; harness checks for bar items inside an Android modal and sheet detent indices.
 
 **Verification:** Unit and harness tests, and light and dark screenshots of each scenario on the iOS simulator and the Android emulator, reviewed by a paired UI critic.
@@ -3051,6 +3053,8 @@ patches/                     nitro-ui-navigation patches
 - The examples use system grouped backgrounds and theme roles instead of hard-coded colours.
 
 **Added from the wave E device pass (2026-12-05):** bare `Text` defaults to the theme's text colour, because every example needed a themed wrapper for dark mode; Android status and navigation bar icon styles follow the resolved scheme without an app-level night theme; iOS `ListItem` navigation rows show a disclosure chevron; `Form` puts a gap between a section footer and the next header on Android.
+
+**Also (second critic, 2026-12-05):** a `Button` on a tinted background picks a contrasting title colour on iOS; the Android segmented control fills its row; iOS light grouped lists use white cards on the grouped background; full-width filled buttons centre their title on iOS; the chat conversation gets message styling and moves Share to the top bar; the Android dark destructive button (salmon fill with indigo text) is fixed with M4.
 
 **Test scenarios:** every button variant enabled, pressed, disabled and destructive; controls and the tab bar with dynamic colour under two wallpapers; a sign-in form at default and largest text size, with autofill and an error; the chat composer growing to four lines; date, time, action sheet and segmented control.
 
