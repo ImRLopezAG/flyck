@@ -126,22 +126,24 @@ export function withIconAttributes(manifest: string, on: boolean): string {
 }
 
 /** Every file `setup` may have written for the icon, so it can remove the ones an option no longer asks for. */
-function ownedFiles(root: string, appiconset: string | undefined) {
-  const res = join(root, "android/app/src/main/res");
-  return [
-    ...(appiconset === undefined
-      ? []
-      : ["Contents.json", `${APPICON}.png`, `${APPICON}-dark.png`, `${APPICON}-tinted.png`].map((name) =>
-          join(appiconset, name),
-        )),
-    join(res, `mipmap-anydpi-v26/${ANDROID}.xml`),
-    join(res, `mipmap-anydpi-v26/${ANDROID}_round.xml`),
-    join(res, `mipmap-xxxhdpi/${ANDROID}_foreground.png`),
-    join(res, `mipmap-xxxhdpi/${ANDROID}_background.png`),
-    join(res, `mipmap-xxxhdpi/${ANDROID}_monochrome.png`),
-    join(res, `values/${ANDROID}.xml`),
-    join(res, `drawable-xxxhdpi/${NOTIFICATION_ICON}.png`),
-  ];
+/** Where setup records the icon files it wrote, relative to the app root. Commit it with them. */
+export const ICON_MANIFEST = ".flyck/generated-icons.json";
+
+/** The files an earlier run wrote; only these are ever removed. */
+function generatedFiles(root: string, appiconset: string | undefined, ownedSet: boolean): string[] {
+  const path = join(root, ICON_MANIFEST);
+  if (existsSync(path)) {
+    const files = (JSON.parse(readFileSync(path, "utf8")) as { files?: unknown }).files;
+    if (!Array.isArray(files) || !files.every((file) => typeof file === "string")) {
+      throw new Error(`${ICON_MANIFEST} is malformed; delete it and run flyck setup again.`);
+    }
+    return files.map((file) => resolve(root, file));
+  }
+  // Before the manifest, an icon set whose Contents.json names flyck as author was setup's own.
+  if (appiconset === undefined || !ownedSet) return [];
+  return ["Contents.json", `${APPICON}.png`, `${APPICON}-dark.png`, `${APPICON}-tinted.png`].map((name) =>
+    join(appiconset, name),
+  );
 }
 
 /** True when the app's AppIcon set was written by `setup`, which marks its Contents.json. */
@@ -258,24 +260,31 @@ ${GENERATED}
     outputs.push({ path: join(res, `drawable-xxxhdpi/${NOTIFICATION_ICON}.png`), copy: source });
   }
 
-  const kept = new Set(outputs.map((output) => output.path));
-  const removals = ownedFiles(root, owned ? appiconset : undefined).filter(
-    (path) => !kept.has(path) && existsSync(path),
-  );
+  const previous = generatedFiles(root, appiconset, owned);
+  // Edits to the app's own files are not generated files.
+  const edited = new Set([pbxproj, join(main, "AndroidManifest.xml")]);
+  const generated = new Set(outputs.map((output) => output.path).filter((path) => !edited.has(path)));
+  // The catalog's Contents.json is written only when missing; it stays setup's while the icon does.
+  const catalogContents = catalog === undefined ? undefined : join(catalog, "Contents.json");
+  if (icon !== undefined && catalogContents !== undefined && previous.includes(catalogContents)) {
+    generated.add(catalogContents);
+  }
+  const removals = previous.filter((path) => !generated.has(path) && existsSync(path));
+  const manifest = join(root, ICON_MANIFEST);
+  const files = [...generated].map((path) => relative(root, path).split(sep).join("/")).sort();
+  if (files.length > 0) outputs.push({ path: manifest, text: `${JSON.stringify({ files }, null, 2)}\n` });
+  else if (existsSync(manifest)) removals.push(manifest);
   return { outputs, removals };
 }
 
-/** Deletes `paths`, then any folder they leave empty (or holding only an asset catalog's Contents.json). */
+/** Deletes `paths`, then any folder they leave empty. */
 function remove(root: string, paths: readonly string[]): string[] {
   for (const path of paths) assertContained(root, path);
   for (const path of paths) rmSync(path, { force: true });
   for (const folder of new Set(paths.map(dirname))) {
     let current = folder;
     for (let depth = 0; depth < 2 && existsSync(current); depth++) {
-      const left = readdirSync(current);
-      if (left.length === 1 && left[0] === "Contents.json" && current.endsWith(".xcassets")) {
-        rmSync(join(current, "Contents.json"));
-      } else if (left.length > 0) break;
+      if (readdirSync(current).length > 0) break;
       rmdirSync(current);
       current = dirname(current);
     }

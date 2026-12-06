@@ -71,7 +71,7 @@ Setup reads each PNG's header with no image library and never resizes anything. 
 - an Android layer isn't square, or is smaller than 432 px;
 - the notification icon has no alpha channel.
 
-A second run writes nothing. Removing a key removes the files it generated, and removing `icon` removes the whole set, the build setting and the manifest attributes. An icon set or launcher icon you made by hand is left alone.
+A second run writes nothing. Removing a key removes the files it generated, and removing `icon` removes the whole set, the build setting and the manifest attributes. Setup records the files it wrote in `.flyck/generated-icons.json`; commit it with them. Only those files are ever removed, so an icon set, launcher icon or asset catalog metadata you made by hand is left alone.
 
 `flyck doctor` warns when an app has no icon, and reports generated files that no longer match app.json.
 

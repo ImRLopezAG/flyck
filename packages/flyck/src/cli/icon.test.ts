@@ -320,6 +320,27 @@ describe("lifecycle", () => {
     expect(run(undefined)).toEqual([]);
   });
 
+  test("an asset catalog's own Contents.json is kept when the icon set goes", () => {
+    const catalog = "ios/App/Assets.xcassets/Contents.json";
+    mkdirSync(join(root, "ios/App/Assets.xcassets"), { recursive: true });
+    const metadata = '{"info":{"author":"xcode","version":1},"properties":{"provides-namespace":true}}';
+    writeFileSync(join(root, catalog), metadata);
+    run(full);
+    run(undefined);
+    expect(has(appiconset)).toBe(false);
+    expect(read(catalog)).toBe(metadata);
+  });
+
+  test("files with the reserved names that setup did not write are never deleted", () => {
+    mkdirSync(join(root, `${res}/values`), { recursive: true });
+    mkdirSync(join(root, `${res}/mipmap-xxxhdpi`), { recursive: true });
+    writeFileSync(join(root, `${res}/values/flyck_icon.xml`), "<resources/>");
+    writeFileSync(join(root, `${res}/mipmap-xxxhdpi/flyck_icon_foreground.png`), "mine");
+    expect(run(undefined)).toEqual([]);
+    expect(read(`${res}/values/flyck_icon.xml`)).toBe("<resources/>");
+    expect(read(`${res}/mipmap-xxxhdpi/flyck_icon_foreground.png`)).toBe("mine");
+  });
+
   test("an icon set or launcher icon the app made by hand is left alone without the option", () => {
     mkdirSync(join(root, appiconset), { recursive: true });
     writeFileSync(join(root, `${appiconset}/Contents.json`), '{"images":[],"info":{"author":"xcode"}}');
