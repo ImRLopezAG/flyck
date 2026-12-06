@@ -1,21 +1,16 @@
 import { startupMark } from "../router/instrumentation";
-import { useEffect, useRef, useState } from "react";
+import { createElement, useEffect, useRef, useState } from "react";
+import { extensionRegistry, orderedOverlays } from "../extensions";
 import { createRenderNavigator } from "../native/navigators";
 import type { AnyFlyck } from "../router/createRouter";
 import { NavigatorContext, RouterContext, SlotOutletContext } from "../router/context";
 import { SlotOutlet } from "../native/SlotOutlet";
 import { attachSlots, type SlotDefinition } from "../slots/slotRouter";
-import { SplashOverlay, type SplashConfig } from "../splash/SplashOverlay";
+import type { SplashConfig } from "../splash/SplashOverlay";
 import { View } from "nitro-ui-renderer";
 import { Matches } from "../router/Matches";
-import { firstLoadSettled } from "../splash/firstLoad";
-import { DEFAULT_STATIC_MAX_MS } from "../splash/latch";
-import { DevtoolsOverlay } from "../devtools/overlay";
-// biometric — begin
-import type { AnyAuth } from "../auth/createAuth";
-import { LockScreen } from "../auth/lock/LockScreen";
-// biometric — end
-
+import { firstLoadSettled } from "./firstLoad";
+import { DEFAULT_STATIC_MAX_MS } from "./staticSplash";
 const renderSlot = (name: string) => <SlotOutlet name={name} />;
 const noop = () => {};
 
@@ -87,33 +82,20 @@ export function Root({
     startupMark("firstDraw");
   }, [loaded, splashHidden]);
   const [renderNavigator] = useState(() => createRenderNavigator(router));
-  // biometric — begin
-  // The built-in lock screen, unless the app routes to its own `lockRoute`.
-  const lock = (router.routeTree?.options as { auth?: AnyAuth } | undefined)?.auth?.lock;
-  const lockScreen = lock !== undefined && lock.options.lockRoute === undefined ? lock : undefined;
-  // biometric — end
+  const overlayProps = { router, splash, onSplashReady, onSplashHidden: () => setSplashHidden(true), reduceMotion };
+  const overlays = orderedOverlays(
+    extensionRegistry.extensions().flatMap((extension) => extension.overlays ?? []),
+  ).filter((overlay) => overlay.enabled?.(overlayProps) ?? true);
   return (
     <RouterContext.Provider value={router}>
       <NavigatorContext.Provider value={renderNavigator}>
         <SlotOutletContext.Provider value={renderSlot}>
-          {splash === undefined && lockScreen === undefined && process.env.NODE_ENV === "production" ? (
+          {overlays.length === 0 ? (
             <Matches />
           ) : (
             <View layout={{ flex: 1 }}>
               <Matches />
-              {process.env.NODE_ENV !== "production" && <DevtoolsOverlay router={router} />}
-              {splash !== undefined && (
-                <SplashOverlay
-                  splash={splash}
-                  router={router}
-                  onFirstFrame={onSplashReady}
-                  onHidden={() => setSplashHidden(true)}
-                  reduceMotion={reduceMotion}
-                />
-              )}
-              {/* biometric — begin: above the splash, so a cancelled cold-start prompt shows it at once. */}
-              {lockScreen !== undefined && <LockScreen lock={lockScreen} />}
-              {/* biometric — end */}
+              {overlays.map((overlay, index) => createElement(overlay.component, { ...overlayProps, key: index }))}
             </View>
           )}
         </SlotOutletContext.Provider>

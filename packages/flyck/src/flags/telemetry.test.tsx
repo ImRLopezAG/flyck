@@ -1,3 +1,4 @@
+import "../../test/register";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import type { TelemetryEvent } from "../telemetry/events";
 import type { FlagSnapshot } from "./types";
@@ -21,7 +22,10 @@ vi.mock("../telemetry/native", () => ({ createTelemetryNative: () => undefined }
 const settle = (ms = 15) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
 describe("exposure through telemetry", () => {
-  beforeEach(() => vi.resetModules());
+  beforeEach(async () => {
+    vi.resetModules();
+    await import("../../test/register");
+  });
   afterEach(() => vi.resetModules());
 
   it("an experiment's exposure reaches the telemetry adapters as one experiment_exposure event, with no call from the app", async () => {

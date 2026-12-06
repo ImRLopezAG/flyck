@@ -1,3 +1,4 @@
+import "../../test/register";
 import { MutationObserver, onlineManager, QueryClient, QueryObserver } from "@tanstack/query-core";
 import { createElement, type ReactNode } from "react";
 import { renderToString } from "react-dom/server";

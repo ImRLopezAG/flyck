@@ -6,8 +6,7 @@ import { OfflineError, offlineModeAt } from "../state/offline";
 import { isNotFound, MatchContext, NavigatorContext } from "./context";
 import { DefaultOffline } from "./defaults";
 // permissions — begin
-import { DefaultPermission } from "./defaults";
-import { isMissingPermission, permissionRuntime } from "../permissions/runtime";
+import { extensionRegistry } from "../extensions";
 // permissions — end
 import { useRouter, useRouterState } from "./hooks";
 
@@ -71,15 +70,13 @@ function renderMatch(router: AnyRouter, matches: readonly AnyRouteMatch[], index
   }
   // permissions — begin
   // A route missing a permission shows its `permissionComponent` instead of the error screen.
-  const gate = permissionRuntime()?.gate;
-  if (match.status === "error" && gate !== undefined && isMissingPermission(match.error)) {
-    return createElement(gate, {
-      key: match.error.permission,
-      router,
-      routeId: match.routeId,
-      error: match.error,
-      component: (closest(router, matches, index, "permissionComponent") ?? DefaultPermission) as never,
-    });
+  if (match.status === "error") {
+    const render =
+      extensionRegistry.service<
+        (args: { router: AnyRouter; match: AnyRouteMatch; component?: ComponentType }) => ReactNode
+      >("permissionError");
+    const rendered = render?.({ router, match, component: closest(router, matches, index, "permissionComponent") });
+    if (rendered !== undefined) return rendered;
   }
   // permissions — end
   if (match.status === "error") {

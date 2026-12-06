@@ -1,3 +1,4 @@
+import "../../test/register";
 import { QueryClient } from "@tanstack/query-core";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { setIncomingUrlSource, type IncomingUrl } from "../linking/linking";

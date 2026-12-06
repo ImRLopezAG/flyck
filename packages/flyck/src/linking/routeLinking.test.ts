@@ -1,3 +1,4 @@
+import "../../test/register";
 // links — begin
 import { describe, expect, it } from "vite-plus/test";
 import { createRouter } from "../router/createRouter";

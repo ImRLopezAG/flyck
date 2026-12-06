@@ -1,3 +1,4 @@
+import "../../test/register";
 import { beforeEach, describe, expect, it } from "vite-plus/test";
 import { createOutletTree, type OutletTree } from "../history/outletHistory";
 import { deriveOutletLayout } from "../history/outletLayout";

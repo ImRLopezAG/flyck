@@ -31,3 +31,28 @@ export function installStartupObserver(observer: typeof startupObserver) {
 export function startupMark(mark: "bundleLoad" | "splash" | "firstDraw") {
   startupObserver?.(mark);
 }
+
+// extensions — begin
+import { extensionRegistry } from "../extensions/registry";
+import type { OutletTree } from "../history/outletHistory";
+import type { NativeLayout, NativeState } from "../native/reconciler";
+
+export interface NativeInspectorOptions {
+  windowId: string;
+  tree: OutletTree;
+  layout: NativeLayout;
+  router?: AnyFlyck;
+}
+export interface NativeInspector {
+  reportNative(state: NativeState | undefined): void;
+  dispose(): void;
+}
+const inactiveInspector: NativeInspector = { reportNative() {}, dispose() {} };
+export function connectNativeInspector(options: NativeInspectorOptions): NativeInspector {
+  return (
+    extensionRegistry.service<(options: NativeInspectorOptions) => NativeInspector>("connectNativeInspector")?.(
+      options,
+    ) ?? inactiveInspector
+  );
+}
+// extensions — end

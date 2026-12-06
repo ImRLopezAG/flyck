@@ -1,9 +1,3 @@
-// optional-sync — begin
-import { createSync } from "../db/sync";
-// optional-sync — end
-// purchases — begin
-import { connectPurchases } from "../purchases/connect";
-// purchases — end
 import type { RouterHistory } from "@tanstack/history";
 import {
   RouterCore,
@@ -33,9 +27,6 @@ import {
 // links — begin
 import { acceptsLink, linkPolicy } from "../linking/routeLinking";
 // links — end
-// search-indexing — begin
-import { connectSearchIndexing } from "../spotlight/connect";
-// search-indexing — end
 import { replaySnapshot } from "../restore/replay";
 import {
   navigationStateStore,
@@ -80,22 +71,10 @@ import { connectSecureScreens } from "../screen/connect";
 import { connectKeyboard } from "../native/keyboard";
 // keyboard — end
 // accessibility — end
-// auth — begin
-import { claimAuthCallback, isAuthCallback } from "../auth/callbacks";
-import type { AnyAuth } from "../auth/createAuth";
-import { APP_ORIGIN, connectAuth } from "../auth/requireAuth";
-// auth — end
-// biometric — begin
-import { connectBiometricLock, trackResolvedLocation } from "../auth/lock/connect";
-// biometric — end
-// flags — begin
-import { connectFlags } from "../flags/connect";
-// flags — end
-// notifications-routing — begin
-import { connectNotificationRouting } from "../notifications/routing";
+import { extensionRegistry } from "../extensions";
+import type { ToastOptions } from "../ui/toast/index";
 import type { AnyRouter, NavigateFn, NavigateOptions, RegisteredRouter } from "@tanstack/router-core";
-import { toast as showToast, type ToastOptions } from "../ui/toast/index";
-// notifications-routing — end
+const APP_ORIGIN = "nitro://app";
 
 /** Nitro UI apps have no web origin; router-core still needs one to resolve hrefs. */
 
@@ -297,18 +276,6 @@ export class Router<
       );
     }
     // offline — end
-    // optional-sync — begin
-    const syncPolicy = this.routeTree.options.sync;
-    const syncConnection =
-      slot === undefined && syncPolicy
-        ? createSync(syncPolicy, {
-            windowId: this.windowId,
-            onPushError: () => {
-              showToast.error({ title: "Could not sync changes" });
-            },
-          })
-        : undefined;
-    // optional-sync — end
     this.nativeLayout = resolved.layout ?? singleStack;
     this.navigators = resolved.navigators ?? {};
     const layout = this.nativeLayout;
@@ -372,57 +339,9 @@ export class Router<
       // A plain link's source stays open, so a widget or Live Activity marker can name it.
       void this.launched.then(() => this.openUrl(url, source === undefined || source === "link" ? {} : { source }));
     });
-    // search-indexing — begin
-    const stopSearchIndexing = isMainRouter ? connectSearchIndexing(this as never) : undefined;
-    // search-indexing — end
-    // auth — begin
-    const rootAuth = (this.routeTree.options as { auth?: AnyAuth }).auth;
-    const stopAuth = rootAuth === undefined ? undefined : connectAuth(this as never, rootAuth);
-    // auth — end
-    // biometric — begin
-    const stopLock =
-      rootAuth === undefined || slot !== undefined ? undefined : connectBiometricLock(this as never, rootAuth);
-    const stopResolved = slot === undefined ? trackResolvedLocation(this as never) : undefined;
-    // biometric — end
-    // flags — begin
-    const stopFlags = slot === undefined ? connectFlags(this as never) : undefined;
-    // flags — end
-    // notifications-routing — begin
-    // `navigate({ toast })` shows the toast once the navigation lands.
-    const navigate = this.navigate;
-    this.navigate = (async (navigateOptions: { toast?: ToastOptions<AnyRouter, string | undefined> }) => {
-      const { toast: landed, ...rest } = navigateOptions;
-      const result = await navigate(rest as never);
-      if (landed !== undefined) showToast(landed as never);
-      return result;
-    }) as typeof navigate;
-    const stopNotifications = slot === undefined ? connectNotificationRouting(this as never) : undefined;
-    // notifications-routing — end
-    // purchases — begin
-    const purchaseOptions = (this.routeTree.options as { purchases?: import("../purchases/types").PurchasesOptions })
-      .purchases;
-    const stopPurchases = purchaseOptions === undefined ? undefined : connectPurchases(this as never, purchaseOptions);
-    // purchases — end
+    const stopExtensions = extensionRegistry.connect(this as unknown as AnyFlyck, { slot, main: isMainRouter });
     this.disconnect = () => {
-      // flags — begin
-      stopFlags?.();
-      // flags — end
-      // notifications-routing — begin
-      stopNotifications?.();
-      // notifications-routing — end
-      // purchases — begin
-      stopPurchases?.();
-      // purchases — end
-      // search-indexing — begin
-      stopSearchIndexing?.();
-      // search-indexing — end
-      // auth — begin
-      stopAuth?.();
-      // auth — end
-      // biometric — begin
-      stopLock?.();
-      stopResolved?.();
-      // biometric — end
+      stopExtensions();
       instrumentation?.dispose();
       stopIncoming?.();
       stopSnapshots?.();
@@ -439,9 +358,6 @@ export class Router<
       // keyboard — end
       // accessibility — end
       stopLifecycle();
-      // optional-sync — begin
-      syncConnection?.dispose();
-      // optional-sync — end
       // offline — begin
       for (const stop of stopOffline) stop();
       // offline — end
@@ -482,10 +398,7 @@ export class Router<
    * such as `/notes/42`, which shortcuts and Handoff hand over, routes as it is.
    */
   #incomingHref(url: string, claim = true): string | undefined {
-    // auth — begin
-    // A login callback goes to the pending `openAuthSession` and never routes as a screen.
-    if (claim ? claimAuthCallback(url) : isAuthCallback(url)) return undefined;
-    // auth — end
+    if (extensionRegistry.extensions().some((extension) => extension.acceptsCallback?.(url, claim))) return undefined;
     const isAppPath = /^\/(?![/\\])/.test(url);
     const path = isAppPath ? url : stripPrefix(url, this.linkingPrefixes);
     if (path === undefined) return undefined;

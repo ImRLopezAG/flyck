@@ -6,9 +6,9 @@ import { SlotOutletContext, type RenderNavigator } from "../router/context";
 import type { AnyFlyck } from "../router/createRouter";
 import { useRouter } from "../router/hooks";
 import { OutletStack, SyncedContainer, useOutlets } from "./OutletStack";
-import { useOptionalTheme } from "../theme/useTheme";
+import { useOptionalTheme } from "../extensions/presentation";
 // i18n — begin
-import { useT } from "../i18n/react";
+import { useT } from "../extensions/presentation";
 // i18n — end
 import { inMatchScope, layoutScreenOptions, routeScreen, themeScreenOptions } from "./screenOptions";
 // tab-variants — begin

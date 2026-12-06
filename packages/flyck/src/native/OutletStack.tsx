@@ -26,8 +26,7 @@ import { useRouter } from "../router/hooks";
 import { Matches } from "../router/Matches";
 import type { AnyFlyck } from "../router/createRouter";
 import type { ScreenOptions } from "../router/augment";
-import { connectDevtools } from "../devtools/client";
-import { nativeRelaunch } from "../devtools/relaunch";
+import { connectNativeInspector } from "../router/instrumentation";
 import {
   createReconciler,
   NATIVE_KEY_PARAM,
@@ -37,9 +36,9 @@ import {
   type NativeState,
 } from "./reconciler";
 import { dispatchFromRouter, ScreenContext, useScreenPrevention, type NativePreventRemove } from "./screenEvents";
-import { useOptionalTheme } from "../theme/useTheme";
+import { useOptionalTheme } from "../extensions/presentation";
 // i18n — begin
-import { useT } from "../i18n/react";
+import { useT } from "../extensions/presentation";
 // i18n — end
 // keyboard — begin
 import { KeyboardScreen } from "./KeyboardScreen";
@@ -248,18 +247,13 @@ export function SyncedContainer({
   // Streams this container's sync state to the devtools panel in development.
   const devtools = useMemo(
     () =>
-      connectDevtools({
+      connectNativeInspector({
         // Each slot's container shows on its own in the panel; commands and the Timeline go to
         // the app's router, through the root container.
         windowId: slot === undefined ? "main" : `main @${slot}`,
         tree: router.outlets,
         layout,
         ...(slot === undefined ? { router } : {}),
-        relaunch: (options) => {
-          const relaunch = nativeRelaunch();
-          if (relaunch === undefined) console.warn("flyck devtools: relaunching needs flyck's native module.");
-          else relaunch(options);
-        },
       }),
     [router, layout, slot],
   );

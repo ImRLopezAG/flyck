@@ -1,5 +1,6 @@
 /** How long the static launch layer stays, at most, when there is no intro. */
-export const DEFAULT_STATIC_MAX_MS = 3000;
+import { DEFAULT_STATIC_MAX_MS } from "../entry/staticSplash";
+export { DEFAULT_STATIC_MAX_MS } from "../entry/staticSplash";
 
 export interface IntroTiming {
   /** `'ended'` waits for a video intro's end. */

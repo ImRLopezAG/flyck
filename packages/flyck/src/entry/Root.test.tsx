@@ -1,3 +1,4 @@
+import "../../test/register";
 import { createRequire } from "node:module";
 import { act, createElement } from "react";
 import { afterEach, beforeEach, expect, it, vi } from "vite-plus/test";
@@ -5,7 +6,7 @@ import type { AnyFlyck } from "../router/createRouter";
 import { installStartupObserver } from "../router/instrumentation";
 
 const load = vi.hoisted(() => ({ settled: Promise.resolve() }));
-vi.mock("../splash/firstLoad", () => ({ firstLoadSettled: () => load.settled }));
+vi.mock("./firstLoad", () => ({ firstLoadSettled: () => load.settled }));
 vi.mock("../native/SlotOutlet", () => ({ SlotOutlet: () => null }));
 vi.mock("../native/navigators", () => ({ createRenderNavigator: () => ({}) }));
 vi.mock("../slots/slotRouter", () => ({ attachSlots: () => {} }));

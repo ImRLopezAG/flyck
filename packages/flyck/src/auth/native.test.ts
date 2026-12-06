@@ -1,3 +1,4 @@
+import "../../test/register";
 import { NitroModules } from "nitro-core";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { createRootRoute, createRoute } from "../router/route";

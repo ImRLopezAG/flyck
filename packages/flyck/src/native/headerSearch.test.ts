@@ -1,3 +1,4 @@
+import "../../test/register";
 import type { AnyRoute } from "@tanstack/router-core";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { createRouter } from "../router/createRouter";
