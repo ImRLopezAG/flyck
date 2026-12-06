@@ -44,6 +44,16 @@ export function applyChanges(rows: readonly Todo[], changes: readonly Change[]):
   return [...shown.values()];
 }
 
+/**
+ * A change to a todo whose create the server never stored (still queued offline, or failed) can't
+ * be sent on its own: the server would answer 404 for good. Instead, the create goes out carrying
+ * the change, or, for a remove, neither is sent. Returns undefined when there is no such create.
+ */
+export function foldIntoCreate(unsent: Todo | undefined, change: Change): { todo: Todo | null } | undefined {
+  if (unsent === undefined || change.op === "create") return undefined;
+  return { todo: change.op === "remove" ? null : { ...unsent, done: change.done } };
+}
+
 /** Open todos in the order they were added, then the completed ones, newest first. */
 export function splitTodos<T extends Todo>(rows: readonly T[]): { open: T[]; completed: T[] } {
   return {

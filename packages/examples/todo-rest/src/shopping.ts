@@ -3,8 +3,8 @@ import { MMKV } from "nitro-mmkv";
 import { createOutbox } from "nitro-router/db";
 import { createTodo, removeTodo, setDone } from "./api";
 import { createListStore, type ListSnapshot, type ListSource } from "./listStore";
-import type { Todo } from "./logic";
-import { queryClient } from "./todos";
+import { foldIntoCreate, type Change, type Todo } from "./logic";
+import { queryClient, unsentCreate } from "./todos";
 
 /**
  * Shopping lives on the device first: a local collection in MMKV, so the list is always there and
@@ -27,6 +27,26 @@ const outbox = createOutbox({
   },
 });
 
+/** Queues a change, folding it into the todo's create when the server never stored that create. */
+async function enqueue(change: Change) {
+  if (change.op === "create") return outbox.enqueue("create", change.todo);
+  const unsent = unsentCreate(queryClient, (mutation) => {
+    const [scope, id, name] = (mutation.options.mutationKey ?? []) as unknown[];
+    const todo = mutation.state.variables as Todo | undefined;
+    return scope === "nitro-router.outbox" && id === OUTBOX_ID && name === "create" && todo?.id === change.id
+      ? todo
+      : undefined;
+  });
+  const folded = foldIntoCreate(unsent?.todo, change);
+  if (unsent !== undefined && folded !== undefined) {
+    queryClient.getMutationCache().remove(unsent.mutation);
+    if (folded.todo !== null) await outbox.enqueue("create", folded.todo);
+    return;
+  }
+  if (change.op === "toggle") await outbox.enqueue("toggle", { id: change.id, done: change.done });
+  else await outbox.enqueue("remove", { id: change.id });
+}
+
 function keyOf(meta: Record<string, unknown> | undefined) {
   return typeof meta?.offlineMutationId === "string" ? meta.offlineMutationId : undefined;
 }
@@ -46,14 +66,14 @@ const collection = createCollection(
     // Hermes has no window to announce storage changes between tabs.
     storageEventApi: { addEventListener: () => {}, removeEventListener: () => {} },
     onInsert: async ({ transaction }) => {
-      for (const { modified } of transaction.mutations) await outbox.enqueue("create", modified);
+      for (const { modified } of transaction.mutations) await enqueue({ op: "create", todo: modified });
     },
     onUpdate: async ({ transaction }) => {
       for (const { modified } of transaction.mutations)
-        await outbox.enqueue("toggle", { id: modified.id, done: modified.done });
+        await enqueue({ op: "toggle", id: modified.id, done: modified.done });
     },
     onDelete: async ({ transaction }) => {
-      for (const { original } of transaction.mutations) await outbox.enqueue("remove", { id: original.id });
+      for (const { original } of transaction.mutations) await enqueue({ op: "remove", id: original.id });
     },
   }),
 );

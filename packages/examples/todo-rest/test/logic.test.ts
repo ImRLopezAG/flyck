@@ -1,5 +1,5 @@
 import { describe, expect, it } from "bun:test";
-import { applyChanges, isBlank, splitTodos, syncLine, type Todo } from "../src/logic";
+import { applyChanges, foldIntoCreate, isBlank, splitTodos, syncLine, type Todo } from "../src/logic";
 
 const todo = (id: string, createdAt: number, done = false): Todo => ({ id, title: id, done, createdAt });
 
@@ -80,5 +80,21 @@ describe("isBlank", () => {
     expect(isBlank("")).toBe(true);
     expect(isBlank("  \n")).toBe(true);
     expect(isBlank(" milk ")).toBe(false);
+  });
+});
+
+describe("foldIntoCreate", () => {
+  const create = todo("c", 3);
+
+  it("sends a toggle of an unsent todo as its create, already toggled", () => {
+    expect(foldIntoCreate(create, { op: "toggle", id: "c", done: true })).toEqual({ todo: { ...create, done: true } });
+  });
+
+  it("drops both the create and the remove of an unsent todo", () => {
+    expect(foldIntoCreate(create, { op: "remove", id: "c" })).toEqual({ todo: null });
+  });
+
+  it("leaves a change alone when its todo has no unsent create", () => {
+    expect(foldIntoCreate(undefined, { op: "toggle", id: "c", done: true })).toBeUndefined();
   });
 });
