@@ -11,7 +11,18 @@ export const Route = createFileRoute("/native-bars/modal")({
       title: "Modal",
       headerLargeTitle: true,
       headerRightItems: [{ title: "Done", style: "prominent", onPress: () => router.history.back() }],
-      headerSearch: { placeholder: "Search", param: "q" },
+      headerSearch: {
+        placeholder: "Search",
+        param: "q",
+        scopes: {
+          param: "scope",
+          items: [
+            { value: "all", title: "All" },
+            { value: "recent", title: "Recent" },
+            { value: "shared", title: "Shared" },
+          ],
+        },
+      },
     });
     return (
       <Screen>

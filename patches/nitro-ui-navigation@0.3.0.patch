@@ -3046,10 +3046,10 @@ index b9f79185701b9cc09c73b2583cc67bf3dceda556..06c4858f145beb3d472fd6655b9fd9f1
    }
  }
 diff --git a/android/src/main/java/com/margelo/nitro/navigation/NavigationStackScreenView.kt b/android/src/main/java/com/margelo/nitro/navigation/NavigationStackScreenView.kt
-index effd689d515c635b6acb4899d56199d7b12f768f..3701906a27694526e3077ff714833c544eb05400 100644
+index effd689d515c635b6acb4899d56199d7b12f768f..f081e44d9c143e18507a5e6750e61e09ebdbf8c4 100644
 --- a/android/src/main/java/com/margelo/nitro/navigation/NavigationStackScreenView.kt
 +++ b/android/src/main/java/com/margelo/nitro/navigation/NavigationStackScreenView.kt
-@@ -4,30 +4,89 @@ import android.content.Context
+@@ -4,30 +4,91 @@ import android.content.Context
  import android.text.SpannableString
  import android.text.Spanned
  import android.text.style.ForegroundColorSpan
@@ -3115,6 +3115,8 @@ index effd689d515c635b6acb4899d56199d7b12f768f..3701906a27694526e3077ff714833c54
 +  private val scopeGroup = ChipGroup(context)
  
    init {
++    // The whole screen, top bar included, moves as one in push and pop transitions.
++    isTransitionGroup = true
      orientation = VERTICAL
      toolbar.visibility = GONE
 -    val toolbarHeight = (56 * resources.displayMetrics.density).toInt()
@@ -3144,7 +3146,7 @@ index effd689d515c635b6acb4899d56199d7b12f768f..3701906a27694526e3077ff714833c54
      ViewCompat.setOnApplyWindowInsetsListener(this) { _, insets ->
        val types = WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout()
        systemInsets = insets.getInsets(types)
-@@ -43,25 +102,411 @@ internal class NavigationStackScreenView(context: Context, val content: View) :
+@@ -43,25 +104,417 @@ internal class NavigationStackScreenView(context: Context, val content: View) :
      canGoBack: Boolean,
      onBack: View.OnClickListener?,
    ): Boolean {
@@ -3443,13 +3445,19 @@ index effd689d515c635b6acb4899d56199d7b12f768f..3701906a27694526e3077ff714833c54
 +    searchField.setPadding((8 * density).toInt(), 0, (8 * density).toInt(), 0)
 +    searchField.textSize = 16f
 +    searchField.setHintTextColor(iconTint)
-+    searchLayout.endIconMode = TextInputLayout.END_ICON_CLEAR_TEXT
++    // Material 3 search clears with a plain close glyph, shown only while there is text.
++    searchLayout.endIconMode = TextInputLayout.END_ICON_CUSTOM
++    searchLayout.setEndIconDrawable(com.google.android.material.R.drawable.mtrl_close_24px)
++    searchLayout.endIconContentDescription = context.getString(com.google.android.material.R.string.clear_text_end_icon_content_description)
++    searchLayout.setEndIconOnClickListener { searchField.text?.clear() }
++    searchLayout.isEndIconVisible = false
 +    searchField.setSingleLine(true)
 +    searchField.imeOptions = android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH
 +    searchField.addTextChangedListener(object : TextWatcher {
 +      override fun beforeTextChanged(text: CharSequence?, start: Int, count: Int, after: Int) = Unit
 +      override fun onTextChanged(text: CharSequence?, start: Int, before: Int, count: Int) = Unit
 +      override fun afterTextChanged(text: Editable?) {
++        searchLayout.isEndIconVisible = !text.isNullOrEmpty()
 +        if (!settingSearch) onSearchText?.invoke(text?.toString().orEmpty())
 +      }
 +    })
@@ -3562,7 +3570,7 @@ index effd689d515c635b6acb4899d56199d7b12f768f..3701906a27694526e3077ff714833c54
    fun clearBackAction() {
      toolbar.setNavigationOnClickListener(null)
    }
-@@ -74,8 +519,16 @@ internal class NavigationStackScreenView(context: Context, val content: View) :
+@@ -74,8 +527,16 @@ internal class NavigationStackScreenView(context: Context, val content: View) :
    }
  
    private fun updatePadding() {
