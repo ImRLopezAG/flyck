@@ -3,6 +3,8 @@
 // The runtime project only adds Kotlin sources, so nitro-router's resources, such as the toast
 // icons, are added here.
 android.sourceSets.main.res.srcDir(new File(buildscript.sourceFile.parentFile, "src/main/res"))
+// Release-build rules nitro-router's own dependencies need, applied to the app that bundles it.
+android.defaultConfig.consumerProguardFiles(new File(buildscript.sourceFile.parentFile, "consumer-rules.pro"))
 dependencies {
   // purchases — begin
   implementation "com.android.billingclient:billing-ktx:8.0.0"
