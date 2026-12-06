@@ -2,7 +2,7 @@ import { useTheme } from "nitro-router";
 import { ContextMenu, Icon, ListItem, SwipeActions, type PlatformIcon } from "nitro-router/ui";
 import type { ShownTodo } from "./logic";
 
-const TRASH: PlatformIcon = { ios: "trash", android: "ic_delete" };
+const TRASH: PlatformIcon = { ios: "trash", android: "delete" };
 
 /**
  * A todo's row: a circle that fills when done, tapped to complete it, as in Reminders and Tasks. A

@@ -2,7 +2,7 @@ import { ContextMenu, ListItem, SwipeActions, type PlatformIcon } from "nitro-ro
 import { noteTitle, rowSubtitle } from "./logic";
 import type { Note } from "./schema";
 
-const TRASH: PlatformIcon = { ios: "trash", android: "ic_delete" };
+const TRASH: PlatformIcon = { ios: "trash", android: "delete" };
 
 /**
  * A note's row: swipe it for Delete, as in Notes and Keep, or press and hold for the menu. The

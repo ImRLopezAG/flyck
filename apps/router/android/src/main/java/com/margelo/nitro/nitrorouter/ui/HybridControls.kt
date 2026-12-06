@@ -53,11 +53,32 @@ internal fun onSchemeChange(view: View, restyle: () -> Unit) {
   })
 }
 
-/** A drawable resource by name: the app's own first, then Android's. */
+/** A drawable resource by name: the app's own, then a bundled Material symbol, then Android's. */
 internal fun drawableId(context: Context, name: String): Int {
   val own = context.resources.getIdentifier(name, "drawable", context.packageName)
-  return if (own != 0) own else context.resources.getIdentifier(name, "drawable", "android")
+  if (own != 0) return own
+  // Material symbol names, with or without the old `ic_` prefix, and the SF Symbol names apps share
+  // with iOS, resolve to the bundled Material Symbols outlines before Android's own faded bitmaps.
+  val symbol = name.removePrefix("ic_").let { SYMBOL_ALIASES[it] ?: it }
+  val bundled = context.resources.getIdentifier("nitro_router_symbol_$symbol", "drawable", context.packageName)
+  return if (bundled != 0) bundled else context.resources.getIdentifier(name, "drawable", "android")
 }
+
+/** SF Symbol and old Android names that share a bundled Material symbol. */
+private val SYMBOL_ALIASES = mapOf(
+  "trash" to "delete", "menu_delete" to "delete", "gearshape" to "settings", "plus" to "add",
+  "input_add" to "add", "xmark" to "close", "cart" to "shopping_cart", "menu_share" to "share",
+  "square.and.arrow.up" to "share", "pencil" to "edit", "menu_edit" to "edit", "magnifyingglass" to "search",
+  "menu_search" to "search", "ellipsis" to "more_vert", "menu_more" to "more_vert", "checkmark" to "check",
+  "bell" to "notifications", "envelope" to "mail", "phone" to "call", "menu_call" to "call",
+  "camera" to "photo_camera", "menu_camera" to "photo_camera", "photo" to "image", "menu_gallery" to "image",
+  "heart" to "favorite", "house" to "home", "lock.fill" to "lock", "eye" to "visibility",
+  "eye.slash" to "visibility_off", "bold" to "format_bold", "italic" to "format_italic",
+  "arrow.clockwise" to "refresh", "clock" to "schedule", "paperplane" to "send", "doc.on.doc" to "content_copy",
+  "play.fill" to "play_arrow", "pause.fill" to "pause", "forward.fill" to "skip_next", "backward.fill" to "skip_previous",
+  "star.fill" to "star", "btn_star" to "star", "archivebox" to "archive", "menu_mapmode" to "map",
+  "safari" to "explore", "menu_compass" to "explore",
+)
 
 /** A MaterialButton; with menu entries it opens them in a Material menu instead of calling `onPress`. */
 class HybridControlButton

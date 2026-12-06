@@ -73,7 +73,7 @@ export const Route = createFileRoute("/notes/$id")({
           title: "More",
           icon: "ellipsis.circle",
           android: { icon: "ic_more_vert" },
-          menu: [{ title: "Delete", icon: ios ? "trash" : "ic_delete", destructive: true, onPress: remove }],
+          menu: [{ title: "Delete", icon: ios ? "trash" : "delete", destructive: true, onPress: remove }],
         },
       ],
     });
