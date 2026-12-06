@@ -1,0 +1,88 @@
+---
+title: App icons
+description: One app.json option generates the iOS AppIcon set, the Android adaptive icon and the notification small icon.
+---
+
+<Status kind="implemented" />
+
+`flyck setup` writes the app icon from the `icon` option of the `flyck/plugin` entry, the same way it writes the splash. It writes only into the app's own `ios/` and `android/` folders. Commit what it writes.
+
+## Configure
+
+```json title="app.json"
+[
+  "flyck/plugin",
+  {
+    "icon": {
+      "image": "./assets/icon/icon.png",
+      "ios": {
+        "dark": "./assets/icon/icon-dark.png",
+        "tinted": "./assets/icon/icon-tinted.png"
+      },
+      "android": {
+        "foreground": "./assets/icon/android-foreground.png",
+        "background": "#3a2a6b",
+        "monochrome": "./assets/icon/android-monochrome.png"
+      }
+    }
+  }
+]
+```
+
+Only `image` is required. It is the iOS icon, and the Android foreground when `android.foreground` is not set. Every path is relative to the app root and must stay inside it.
+
+| Key | What it must be |
+| --- | --- |
+| `image` | A **1024×1024 opaque PNG**: no alpha channel, background edge to edge, no rounded corners or shadow. The system applies the mask. |
+| `ios.dark` | iOS 18 dark appearance. A 1024×1024 PNG with a **transparent background**: the system draws the dark backdrop. Keep the glyph in colour, a little brighter. |
+| `ios.tinted` | iOS 18 tinted appearance. A 1024×1024 **grayscale** PNG on transparency: white for the main shape, mid-greys for the secondary ones. The system multiplies the tint over its luminance. |
+| `android.foreground` | A square PNG of **at least 432 px**: the 108 dp canvas at xxxhdpi. Transparent around the glyph, and all artwork inside the centred **66 dp safe zone** (264 px of 432). Launchers crop the rest. |
+| `android.background` | A `#rrggbb` colour or a square PNG of at least 432 px, full bleed. Defaults to white. |
+| `android.monochrome` | Android 13 themed icons. One flat colour on alpha, same canvas and safe zone; the system recolours it. Without it, themed icons fall back to the normal icon. |
+
+Leaving out `ios.dark` or `ios.tinted` lets iOS derive that appearance from `image`.
+
+## Notification small icon
+
+Android draws a notification's status-bar icon from its alpha channel alone, so a colour icon shows as a white square. Set a separate icon on the notifications entry:
+
+```json title="app.json"
+["flyck/plugin/notifications", { "icon": "./assets/icon/notification.png" }]
+```
+
+It must be **white on a transparent background**, square and at least 96 px (24 dp at xxxhdpi). Keep about 2 dp of padding and a simple shape. Local notifications, push notifications, Live Updates and background-task progress all use it. Without it they use a system glyph, never the launcher icon.
+
+iOS always uses the app icon for notifications.
+
+## What setup writes
+
+- **iOS:** `ios/<App>/Assets.xcassets/AppIcon.appiconset` holds one 1024 px universal image, plus the dark and tinted ones when configured, and `ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon` goes in the target's build settings.
+- **Android:**
+  - `mipmap-anydpi-v26/flyck_icon.xml` and `flyck_icon_round.xml`, each with a background, a foreground and a monochrome layer;
+  - the layers in `mipmap-xxxhdpi`, which the system scales down for every other density (`minSdk` is 26, so no legacy PNGs are needed);
+  - `android:icon` and `android:roundIcon` on `<application>`.
+- **Notifications:** `drawable-xxxhdpi/flyck_notification_icon.png`.
+
+Setup reads each PNG's header with no image library and never resizes anything. It stops with the file name and the problem when:
+
+- the iOS icon isn't 1024×1024, or has an alpha channel;
+- an Android layer isn't square, or is smaller than 432 px;
+- the notification icon has no alpha channel.
+
+A second run writes nothing. Removing a key removes the files it generated, and removing `icon` removes the whole set, the build setting and the manifest attributes. An icon set or launcher icon you made by hand is left alone.
+
+`flyck doctor` warns when an app has no icon, and reports generated files that no longer match app.json.
+
+## The example icons
+
+Each example app ships its own icon under `assets/icon/`. `packages/examples/scripts/render-icons.mjs` is the source: one list of shapes per app, which it renders to every SVG and PNG with only `node:zlib`. The SVGs are exports of the same polygons, so they match the PNGs. To change an icon, edit its shapes and run:
+
+```sh
+node packages/examples/scripts/render-icons.mjs packages/examples
+```
+
+Then run `flyck setup` in the app.
+
+## Later
+
+The iOS 26 Icon Composer `.icon` bundle, with Liquid Glass layers, isn't generated yet. iOS 26 still shows the AppIcon set.
