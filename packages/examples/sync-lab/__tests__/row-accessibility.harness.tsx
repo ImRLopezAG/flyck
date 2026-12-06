@@ -2,7 +2,7 @@ import { describe, expect, it, render, waitFor } from "nitro-ui-harness";
 import { NitroModules } from "nitro-core";
 import { Platform } from "nitro-ui-core";
 import { Text, View } from "nitro-ui-renderer";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { ContextMenu, SwipeActions } from "nitro-router/ui";
 
 // Rows with swipe actions and menus register custom accessibility actions on Android. Mounting
@@ -11,6 +11,9 @@ import { ContextMenu, SwipeActions } from "nitro-router/ui";
 type Accessibility = { trackedActionTargets(): number };
 const accessibility = () =>
   new (NitroModules.getHybridClass("nitrorouter.RouterAccessibility") as new () => Accessibility)();
+
+// The menu items name no route, so typed `to` targets need no registered router here.
+const Menu = ContextMenu as unknown as (props: { items: object[]; children: ReactNode }) => ReactNode;
 
 const control = { show: (_shown: boolean) => {} };
 
@@ -21,13 +24,13 @@ function Rows() {
   return (
     <View>
       {Array.from({ length: 8 }, (_, index) => (
-        <ContextMenu key={index} items={[{ title: "Archive", onPress: () => {} }]}>
+        <Menu key={index} items={[{ title: "Archive", onPress: () => {} }]}>
           <SwipeActions trailing={[{ title: "Delete", destructive: true, onPress: () => {} }]}>
             <View layout={{ height: 44 }}>
-              <Text>Row {index}</Text>
+              <Text>{`Row ${index}`}</Text>
             </View>
           </SwipeActions>
-        </ContextMenu>
+        </Menu>
       ))}
     </View>
   );
