@@ -319,6 +319,24 @@ index 79a736650170d2069ea775ea8640b084e6888955..3b598e1773ca5a4243e2dc4432baa6f4
    // Methods
  
    // Constructor
+diff --git a/src/NitroRendererHostConfig.ts b/src/NitroRendererHostConfig.ts
+index 3fa6ee82d9054463cb03980cc7e74a47b6dfcc37..328ec8037c1e2812af2ee4984e42b5c59db4c6b2 100644
+--- a/src/NitroRendererHostConfig.ts
++++ b/src/NitroRendererHostConfig.ts
+@@ -1,4 +1,5 @@
+ import createReconciler from "react-reconciler";
++import { forgetDefaultColoredText } from "./components/Text";
+ import type {
+   NLNodeRef,
+ } from "nitro-ui-layout";
+@@ -133,6 +134,7 @@ export function createNitroRenderer(rootView: View) {
+     detachDeletedInstance(instance) {
+       // Break native gesture callback cycles, including callbacks that capture this view.
+       instance.setGestureRecognizers(undefined);
++      forgetDefaultColoredText(instance);
+       const layoutNode = getViewLayoutNode(instance);
+       mountedViews.delete(layoutNode);
+       // TODO: eagerly "gc", figure out if this is a good idea performance wise
 diff --git a/src/components/ScrollView.tsx b/src/components/ScrollView.tsx
 index 2fbac64f86ce04854dbc1f7203e038baff2c7105..51a3da2be53a2de6719f773fe418a085092c101d 100644
 --- a/src/components/ScrollView.tsx
@@ -346,6 +364,102 @@ index 2fbac64f86ce04854dbc1f7203e038baff2c7105..51a3da2be53a2de6719f773fe418a085
    },
  );
  
+diff --git a/src/components/Text.tsx b/src/components/Text.tsx
+index 804ed48e348a8f1a6ecf36c00bce35de7413a949..d7e714398b47a4450362788cc94310dbf69c704e 100644
+--- a/src/components/Text.tsx
++++ b/src/components/Text.tsx
+@@ -11,16 +11,62 @@ export type TextProps = Omit<SharedViewProps, "children"> &
+     "text" | "fontSize" | "fontWeight" |
+     "lineHeight" | "textAlign" | "numberOfLines" | "ellipsizeMode"
+   >> & {
+-    /** Text color. Defaults to opaque black. */
++    /** Text color. Defaults to the colour set with `setDefaultTextColor`, opaque black until then. */
+     color?: ColorValue;
+     children?: string | string[];
+     /** Font face imported from a .ttf or .otf file. Omit to use the system font. */
+     font?: FontAsset;
+   };
+ 
++/** The colour of a `Text` without its own, as 0xRRGGBBAA; opaque black until an app sets one. */
++let defaultTextColor = 0x000000ff;
++/** Mounted labels that show the default colour, so a new default reaches them. */
++const defaultColored = new Set<Label>();
++
++/**
++ * Sets the colour of every `Text` that has no `color` of its own, including those on screen now,
++ * so a theme's text colour follows a light/dark switch without a wrapper component.
++ */
++export function setDefaultTextColor(color: ColorValue | undefined): void {
++  defaultTextColor = color === undefined ? 0x000000ff : processColor(color);
++  for (const label of defaultColored) label.color = defaultTextColor;
++}
++
++/** The font size of a `Text` without its own; 17 until an app scales it with the system text size. */
++let defaultFontSize = 17;
++/** Mounted labels that show the default size. */
++const defaultSized = new Set<Label>();
++
++/**
++ * Sets the font size of every `Text` that has no `fontSize` of its own, including those on screen
++ * now, so default text follows the system text size as body text does natively. A `Text` with its
++ * own size keeps it, as a fixed point size does in UIKit and SwiftUI.
++ */
++export function setDefaultFontSize(size: number): void {
++  defaultFontSize = size;
++  for (const label of defaultSized) label.fontSize = size;
++}
++
++/** Forgets a deleted label, so the defaults no longer hold on to it. */
++export function forgetDefaultColoredText(view: unknown): void {
++  defaultColored.delete(view as Label);
++  defaultSized.delete(view as Label);
++}
++
+ export const Text = registerView(
+   "Text",
+-  () => new Label(),
++  (props) => {
++    const label = new Label();
++    if (props.color === undefined) {
++      label.color = defaultTextColor;
++      defaultColored.add(label);
++    }
++    if (props.fontSize === undefined) {
++      label.fontSize = defaultFontSize;
++      defaultSized.add(label);
++    }
++    return label;
++  },
+   {
+     ...viewPropsSetters,
+     text: (view, newText) => {
+@@ -33,8 +79,24 @@ export const Text = registerView(
+       }
+       view.text = text;
+     },
+-    color(view, value) { view.color = value === undefined ? 0x000000ff : processColor(value); },
+-    fontSize(view, value) { view.fontSize = value ?? 17; },
++    color(view, value) {
++      if (value === undefined) {
++        defaultColored.add(view);
++        view.color = defaultTextColor;
++      } else {
++        defaultColored.delete(view);
++        view.color = processColor(value);
++      }
++    },
++    fontSize(view, value) {
++      if (value === undefined) {
++        defaultSized.add(view);
++        view.fontSize = defaultFontSize;
++      } else {
++        defaultSized.delete(view);
++        view.fontSize = value;
++      }
++    },
+     fontWeight(view, value) { view.fontWeight = value ?? "regular"; },
+     font(view, value) { view.font = value; },
+     textAlign(view, value) { view.textAlign = value; },
 diff --git a/src/specs/ScrollView.nitro.ts b/src/specs/ScrollView.nitro.ts
 index 689e8792c0794d0a87060bfeb9c809999b1672de..8b6cc22ddc930f8ce6c52a36a642d37e3f0a9fa9 100644
 --- a/src/specs/ScrollView.nitro.ts

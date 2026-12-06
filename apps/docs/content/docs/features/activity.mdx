@@ -1,0 +1,90 @@
+---
+title: Shortcuts, Handoff, widgets and Live Activities
+description: Home-screen shortcuts, Handoff, widget data and Live Activities that open typed routes.
+---
+
+<Status kind="implemented" />
+
+Everything on this page comes from `nitro-router/activity`. Each entry point ends in `router.openUrl`, with a `source` your middleware can read: `'shortcut'`, `'handoff'`, `'widget'` or `'liveActivity'`.
+
+## Static shortcuts
+
+Declare static home-screen shortcuts in the plugin options. `nitro-router setup` writes them to Info.plist (`UIApplicationShortcutItems`) and to Android `shortcuts.xml`. Running it again changes nothing.
+
+```json title="app.json"
+[
+  "nitro-router/plugin",
+  {
+    "linking": { "schemes": ["myapp"] },
+    "shortcuts": [
+      { "id": "note-7", "title": "Note 7", "icon": { "ios": "note.text" }, "to": "/notes/7" }
+    ]
+  }
+]
+```
+
+`icon` is an SF Symbol name on iOS and a drawable resource name on Android. `to` must be an app path.
+
+## Dynamic shortcuts
+
+```tsx
+import { clearShortcuts, setShortcuts } from "nitro-router/activity";
+
+setShortcuts([{ id: "note-42", title: "Groceries", to: "/notes/$id", params: { id: "42" } }]);
+
+// Removes the dynamic shortcuts. Static ones from app.json stay.
+clearShortcuts();
+```
+
+`to` and `params` are type-checked against your route tree, so a missing `params` fails type-checking.
+
+## Handoff and Spotlight
+
+`useUserActivity` publishes the focused screen as an `NSUserActivity` on iOS and clears it when the screen blurs. Continuing it on another device opens the target with `source: 'handoff'`.
+
+```tsx
+import { useUserActivity } from "nitro-router/activity";
+
+function NoteScreen({ id, title }: { id: string; title: string }) {
+  useUserActivity({ to: "/notes/$id", params: { id }, title, spotlight: true });
+  // ...
+}
+```
+
+`handoff` defaults to `true` and `spotlight` to `false`. Android has no equivalent, so nothing is published there.
+
+## Widgets
+
+Set the App Group in the plugin options. `setup` writes the entitlement.
+
+```json title="app.json"
+{ "widgets": { "appGroup": "group.com.example.synclab" } }
+```
+
+```ts
+import { reloadWidgets, setWidgetData, widgetUrl } from "nitro-router/activity";
+
+setWidgetData("today", { count: 3 });
+reloadWidgets(); // or reloadWidgets("today") for one kind
+
+const url = widgetUrl({ to: "/notes/$id", params: { id: "42" } });
+```
+
+`setWidgetData` writes JSON to the App Group's `UserDefaults` on iOS and to the `nitro-router.widgets` shared preferences on Android. `widgetUrl` builds the URL for a widget's `widgetURL` or `Link` from the app's first linking prefix, so the app needs a scheme or domain. The widget extension itself is app-owned code; sync-lab has a sample.
+
+## Live Activities
+
+Turn them on with `"liveActivities": true`. `setup` writes `NSSupportsLiveActivities`.
+
+```ts
+import { LiveActivity } from "nitro-router/activity";
+
+const delivery = LiveActivity.start("delivery", {
+  state: { title: "On its way", text: "Arrives at 12:40", progress: 40 },
+  url: { to: "/orders/$id", params: { id: "9" } },
+});
+delivery.update({ title: "Nearby", text: "2 minutes away", progress: 90 });
+delivery.end();
+```
+
+On iOS your widget extension draws the JSON `state` with ActivityKit. On Android it becomes a Live Update, an ongoing notification showing the state's `title`, `text` and `progress` (0 to 100). `start` throws when the system refuses, for example when the user turned Live Activities off.

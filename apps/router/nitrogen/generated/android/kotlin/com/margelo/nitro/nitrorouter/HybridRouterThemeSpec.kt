@@ -36,6 +36,10 @@ abstract class HybridRouterThemeSpec: HybridObject() {
 
   @DoNotStrip
   @Keep
+  abstract fun applyControlTheme(primary: Double, dynamic: Boolean, dark: Boolean): DoubleArray
+
+  @DoNotStrip
+  @Keep
   abstract fun storedColorScheme(): String
 
   @DoNotStrip

@@ -215,6 +215,96 @@ public final class HybridControlTextFieldSpec_cxx: HybridViewSpec_cxx {
     __implementation.returnKeyType = returnKeyType
   }
 
+  public final func getAutoComplete() -> String {
+    let value = __implementation.autoComplete
+    return value
+  }
+
+  public final func setAutoComplete(autoComplete: String) -> Void {
+    __implementation.autoComplete = autoComplete
+  }
+
+  public final func getAutoCapitalize() -> String {
+    let value = __implementation.autoCapitalize
+    return value
+  }
+
+  public final func setAutoCapitalize(autoCapitalize: String) -> Void {
+    __implementation.autoCapitalize = autoCapitalize
+  }
+
+  public final func getAutoCorrect() -> String {
+    let value = __implementation.autoCorrect
+    return value
+  }
+
+  public final func setAutoCorrect(autoCorrect: String) -> Void {
+    __implementation.autoCorrect = autoCorrect
+  }
+
+  public final func getClearButton() -> Bool {
+    let value = __implementation.clearButton
+    return value
+  }
+
+  public final func setClearButton(clearButton: Bool) -> Void {
+    __implementation.clearButton = clearButton
+  }
+
+  public final func getMultiline() -> Bool {
+    let value = __implementation.multiline
+    return value
+  }
+
+  public final func setMultiline(multiline: Bool) -> Void {
+    __implementation.multiline = multiline
+  }
+
+  public final func getMaxLines() -> Double {
+    let value = __implementation.maxLines
+    return value
+  }
+
+  public final func setMaxLines(maxLines: Double) -> Void {
+    __implementation.maxLines = maxLines
+  }
+
+  public final func getLabel() -> String {
+    let value = __implementation.label
+    return value
+  }
+
+  public final func setLabel(label: String) -> Void {
+    __implementation.label = label
+  }
+
+  public final func getError() -> String {
+    let value = __implementation.error
+    return value
+  }
+
+  public final func setError(error: String) -> Void {
+    __implementation.error = error
+  }
+
+  public final func getHelper() -> String {
+    let value = __implementation.helper
+    return value
+  }
+
+  public final func setHelper(helper: String) -> Void {
+    __implementation.helper = helper
+  }
+
+  public final func getBorderless() -> Bool {
+    let value = __implementation.borderless
+    return value
+  }
+
+  public final func setBorderless(borderless: Bool) -> Void {
+    __implementation.borderless = borderless
+  }
+
   // Methods
 
   public final func focus() -> bridge.Result_bool {

@@ -1,0 +1,140 @@
+---
+title: Testing
+description: Test routed apps on a device with nitro-router/testing and the nitro-ui-harness runner, as the sync-lab harness tests do.
+---
+
+<Status kind="implemented" />
+
+nitro-router tests run on a real simulator or emulator through `nitro-ui-harness`, not in a DOM. `nitro-router/testing` mounts an app with a route tree and lets you drive it as a user would: native back, swipe-back, tab taps, deep links, app state, network and process kills. Every driver sends the action the native navigator reports for that gesture, so the router sees it as user-initiated.
+
+## Run the tests
+
+Harness tests live in an app's `__tests__/*.harness.tsx`. In sync-lab:
+
+```bash
+cd packages/examples/sync-lab
+bun run test:ios        # nitro-ui test --platform ios
+```
+
+Library unit tests in `apps/router` run under Vitest with `bun run test`.
+
+## `renderRouter`
+
+```tsx title="__tests__/testing.harness.tsx"
+import { describe, expect, it } from "nitro-ui-harness";
+import { Text } from "nitro-ui-renderer";
+import { createRootRoute, createRoute } from "nitro-router";
+import { renderRouter } from "nitro-router/testing";
+
+function routeTree() {
+  const screen = (name: string) => () => <Text>{name}</Text>;
+  const root = createRootRoute();
+  const home = createRoute({ getParentRoute: () => root, path: "/", component: screen("home") });
+  const tabs = createRoute({ getParentRoute: () => root, id: "_tabs", navigator: "tabs" });
+  const inbox = createRoute({ getParentRoute: () => tabs, path: "inbox" });
+  const inboxIndex = createRoute({ getParentRoute: () => inbox, path: "/", component: screen("inbox") });
+  const message = createRoute({ getParentRoute: () => inbox, path: "$id", component: screen("message") });
+  const library = createRoute({ getParentRoute: () => tabs, path: "library" });
+  const libraryIndex = createRoute({ getParentRoute: () => library, path: "/", component: screen("library") });
+  return root.addChildren([
+    home,
+    tabs.addChildren([inbox.addChildren([inboxIndex, message]), library.addChildren([libraryIndex])]),
+  ]);
+}
+
+describe("testing", () => {
+  it("native back and tab switches are written back to the router", async () => {
+    const app = await renderRouter({ routeTree: routeTree(), initialUrl: "/inbox/42" });
+    await app.nativeBack();
+    expect(app.router.state.location.pathname).toBe("/inbox");
+    await app.switchTab("/_tabs/library");
+    expect(app.router.state.location.pathname).toBe("/library");
+    app.expectInSync();
+  });
+});
+```
+
+### Options
+
+| Option | Type | What it does |
+| --- | --- | --- |
+| `routeTree` | `AnyRoute` | Required. The route tree to mount. |
+| `initialUrl` | string | Where the app starts. The target's outlet gets its root entry beneath it. |
+| `context` | object | Router context. |
+| `navigationFixes` | boolean | The router opt-in for apps that apply the nitro-ui-navigation patch. |
+| `linking` | `RouterLinkingOptions` | Such as the `prefixes` `openUrl` accepts. |
+| `restoreState` | `RestoreStateOptions` | Lets `killAndRestore` hand saved state to the relaunched app. |
+
+### The returned app
+
+| Member | What it does |
+| --- | --- |
+| `router` | The live router. |
+| `expectInSync()` | Throws a readable diff unless the router location, outlet stacks and native stacks agree. |
+| `settle({ timeout? })` | Waits until router and native agree. |
+| `nativeState()` | The navigation container's native state, as last reported. |
+| `dispatchNative(action)` | Sends an action to the navigation container, as a native gesture would. |
+| `nativeBack()` | System back: pops the focused stack, or dismisses a sheet or modal. |
+| `swipeBack({ cancel? })` | A swipe-back. A cancelled swipe never reaches JavaScript, so nothing changes. |
+| `dismissSheet()` | Swipes the top sheet or modal down. |
+| `switchTab(tab)` | Taps a tab. `tab` is the tab route's id, such as `/_tabs/library`. |
+| `openUrl(url, options?)` | Hands a URL to `router.openUrl`, as a deep link would, and waits for sync. |
+| `setAppState(state)` | Moves the window to `active`, `inactive` or `background`, passing through `inactive`. |
+| `setNetwork(state)` | Reports the network, as the native monitor would. |
+| `killAndRestore({ by? })` | Closes and relaunches the app. `by: "os"` (default) restores saved state; `by: "user"` starts fresh. |
+
+A failing `expectInSync()` message looks like `Router and native disagree` followed by one line per outlet, such as `/_tabs/inbox out-of-sync: router [...] native [...]`.
+
+### Restore after a kill
+
+```tsx title="__tests__/restore.harness.tsx"
+const app = await renderRouter({ routeTree: routeTree(), initialUrl: "/notes", restoreState: { enabled: true } });
+await app.router.navigate({ to: "/notes/1" } as never);
+await app.settle();
+
+const restored = await app.killAndRestore();
+await restored.settle({ timeout: 8000 });
+restored.expectInSync();
+
+const fresh = await restored.killAndRestore({ by: "user" });
+expect(fresh.router.state.location.pathname).toBe("/notes");
+```
+
+### Offline
+
+```tsx
+app.setNetwork({ isConnected: false });
+// useNetwork, TanStack Query's online state and offline routes follow.
+app.setNetwork({ isConnected: true });
+```
+
+## The sync-lab harness suite
+
+`packages/examples/sync-lab/__tests__` is the reference suite. sync-lab applies the patches in `patches/` and sets `navigationFixes: true`.
+
+| File | Covers |
+| --- | --- |
+| `stack-sync.harness.tsx` | Regression cases for nitro-ui #932 and #955 on raw nitro-ui-navigation. |
+| `prevent-remove.harness.tsx` | #933: native back honours prevent-remove. |
+| `navigators.harness.tsx`, `events.harness.tsx` | Stacks, tabs and navigation events. |
+| `deep-links.harness.tsx`, `shortcuts.harness.tsx` | `openUrl` and home-screen shortcuts. |
+| `restore.harness.tsx`, `app-state.harness.tsx`, `offline.harness.tsx` | Kill and restore, app state, network. |
+| `status-orientation.harness.tsx`, `predictive-back.harness.tsx` | Patched screen controllers. |
+| `android-only.harness.tsx`, `ios-only.harness.tsx` | Platform route variants. |
+| `entry.harness.tsx`, `testing.harness.tsx` | The entry and `nitro-router/testing` itself. |
+| `ui*.harness.tsx`, `bar-items.harness.tsx`, `shared-*.harness.tsx`, `theme.harness.tsx` | Native UI components and theming. |
+| `background.harness.tsx`, `notifications.harness.tsx`, `telemetry.harness.tsx`, `database.harness.tsx`, `sync.harness.tsx` | Tasks, notifications, telemetry and data. |
+
+## Helpers for the newer features
+
+`nitro-router/testing` also exports:
+
+- `simulateDeepLink(app, url)`: reaches `openUrl` with `source: 'deepLink'` and resolves to whether the app opened it.
+- `simulateNotificationTap(app, url, { action, text })`: taps a notification, or answers an action or reply. Given render options instead of an app, it cold-starts the app from the tap.
+- `mockBiometrics()`: scripted Face ID, Touch ID and BiometricPrompt results, see [Authentication](/docs/features/auth#testing).
+- `mockScreenSecurity()`: records secure-screen requests and drives `useScreenCapture`, see [Secure screens](/docs/features/secure-screens#testing).
+- `withTheme(theme)` and `withI18n(config)`: set the theme or the locale for a test. Each returns a function that restores the previous one.
+
+<Callout type="warn" title="No foreground notification">
+  `nitro-router/testing` cannot simulate a notification arriving while the app is in the foreground. See [Alpha status](/docs/alpha-status).
+</Callout>

@@ -142,6 +142,18 @@ public final class HybridRouterThemeSpec_cxx {
     }
   }
 
+  public final func applyControlTheme(primary: Double, dynamic: Bool, dark: Bool, __onResult: UnsafeRawPointer) -> bridge.Result_void {
+    do {
+      let value = try __implementation.applyControlTheme(primary: primary, dynamic: dynamic, dark: dark)
+      withUnsafePointer(to: value) { pointer in
+        margelo.nitro.SwiftResultConsumer.consume(__onResult, UnsafeRawPointer(pointer))
+      }
+      return bridge.Result_void.withValue()
+    } catch {
+      return bridge.Result_void.withError(error.toCpp())
+    }
+  }
+
   public final func storedColorScheme(__onResult: UnsafeRawPointer) -> bridge.Result_void {
     do {
       let value = try __implementation.storedColorScheme()

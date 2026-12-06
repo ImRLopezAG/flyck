@@ -1,7 +1,9 @@
 import { existsSync, readFileSync, realpathSync } from "node:fs";
 import { dirname, isAbsolute, relative, resolve } from "node:path";
 import type { Plugin } from "rolldown";
+import { resolveConventions } from "./conventions";
 import { posixRelative } from "./paths";
+import { expandAlias, readTsconfigPaths } from "./tsconfigPaths";
 import { readNavigator } from "./navigatorMap";
 import type { RouterPluginOptions } from "./options";
 import { missingPlatforms, PLATFORMS, routeIdOf, type Platform, type ScannedRoute } from "./scan";
@@ -85,27 +87,43 @@ const stripExtension = (path: string) => path.replace(/\.[cm]?[jt]sx?$/, "");
 export function platformPlugin(root: string, options: RouterPluginOptions, platform: Platform): Plugin {
   // The bundler reports real paths, so compare against the app root's real path.
   const appRoot = realpathSync(root);
-  const routesDirectory = resolve(appRoot, options.routesDirectory);
-  const treePath = resolve(appRoot, options.generatedRouteTree);
+  const paths = resolveConventions(appRoot, options);
+  const { routesDirectory } = paths;
+  const treePath = paths.generatedRouteTree;
+  const aliases = readTsconfigPaths(appRoot);
   const other = PLATFORMS.find((candidate) => candidate !== platform)!;
   const onOtherPlatformOnly = (stem: string) =>
     [".tsx", ".ts", ".jsx", ".js"].some((extension) => existsSync(`${stem}.${other}${extension}`));
+  /** A route file that exists on the other platform only; ignored files are ordinary modules. */
+  const isOtherPlatformRoute = (target: string) =>
+    !relative(routesDirectory, target).startsWith("..") && !paths.isIgnored(target) && onOtherPlatformOnly(target);
   return {
     name: "nitro-router:platform",
     async resolveId(source, importer) {
       if (importer === undefined || source.startsWith("\0")) return null;
-      if (!source.startsWith(".") && !isAbsolute(source)) return null;
       const from = importer === VIRTUAL_TREE ? treePath : importer;
       // App files, and the slot trees generated into the cache, resolve platform suffixes.
       const generated = from.includes("/node_modules/.cache/nitro-router/");
       if (from.startsWith("\0") || (from.includes("/node_modules/") && !generated)) return null;
+      if (!source.startsWith(".") && !isAbsolute(source)) {
+        // Only tsconfig `paths` aliases are retried; bare package imports never are.
+        const targets = expandAlias(aliases, source);
+        if (targets === undefined || HAS_EXTENSION.test(source)) return null;
+        const variant = await this.resolve(`${source}.${platform}`, from, { skipSelf: true });
+        if (variant !== null) return variant;
+        const route = targets.find(isOtherPlatformRoute);
+        if (route !== undefined) {
+          const shared = await this.resolve(source, from, { skipSelf: true });
+          if (shared === null) return `${MISSING_ROUTE}${posixRelative(routesDirectory, route)}`;
+        }
+        return null;
+      }
       const target = resolve(dirname(from), source);
       if (stripExtension(target) === stripExtension(treePath)) return VIRTUAL_TREE;
       if (HAS_EXTENSION.test(source)) return null;
       const variant = await this.resolve(`${target}.${platform}`, from, { skipSelf: true });
       if (variant !== null) return variant;
-      const inRoutes = !relative(routesDirectory, target).startsWith("..");
-      if (inRoutes && onOtherPlatformOnly(target)) {
+      if (isOtherPlatformRoute(target)) {
         const shared = await this.resolve(target, from, { skipSelf: true });
         if (shared === null) return `${MISSING_ROUTE}${posixRelative(routesDirectory, target)}`;
       }

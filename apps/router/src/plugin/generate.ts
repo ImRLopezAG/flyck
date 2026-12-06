@@ -5,10 +5,6 @@ import { getConfig, type GeneratorEvent } from "@tanstack/router-generator";
 import type { CatalogRoute } from "../devtools/protocol";
 import { publishCatalog } from "./devtools/catalog";
 import { routeTreeFooter, type VariantChecks } from "./footer";
-import { themeFile } from "./theme";
-// flags — begin
-import { flagsFile } from "./flags";
-// flags — end
 // i18n — begin
 import { readI18nEntry } from "./i18n/entry";
 // i18n — end
@@ -16,6 +12,7 @@ import { generatorFs, importsFromRoutes, quietGenerator, syncMirror } from "./ge
 import { posixRelative, withoutExtension } from "./paths";
 import { checkAccessories, navigatorMap, type NavigatorMap } from "./navigatorMap";
 import type { RouterPluginOptions } from "./options";
+import { resolveConventions } from "./conventions";
 import { checkPlatformRoutes, variantCheckLines } from "./platform";
 import { rewriteImports } from "./rewriteImports";
 import { representative, routeIdOf, scanRoutes, scanSlots, type ScannedSlot } from "./scan";
@@ -115,26 +112,27 @@ function catalogRoutes(
 }
 
 export function createRouteGenerator(root: string, options: RouterPluginOptions): RouteGenerator {
-  const routesDirectory = resolve(root, options.routesDirectory);
-  const generatedRouteTree = resolve(root, options.generatedRouteTree);
+  const paths = resolveConventions(root, options);
+  const { routesDirectory, generatedRouteTree } = paths;
   const treeDirectory = dirname(generatedRouteTree);
   const mirror = resolve(root, "node_modules/.cache/nitro-router/routes");
   const pointAtRoutes = importsFromRoutes(treeDirectory, mirror, routesDirectory);
   let navigators: NavigatorMap = new Map();
   let variants: VariantChecks = { imports: [], members: [] };
   let slots: string[] = [];
-  const themeImport = () => {
-    const file = themeFile(root);
-    if (file === undefined) return undefined;
-    const path = relative(treeDirectory, file);
+  /** A file's import path from the generated tree. */
+  const importFromTree = (file: string) => {
+    const path = posixRelative(treeDirectory, file);
     return path.startsWith(".") ? path : `./${path}`;
+  };
+  const themeImport = () => {
+    const file = paths.themeEntry();
+    return file === undefined ? undefined : importFromTree(file);
   };
   // flags — begin
   const flagsImport = () => {
-    const file = flagsFile(root);
-    if (file === undefined) return undefined;
-    const path = relative(treeDirectory, file);
-    return path.startsWith(".") ? path : `./${path}`;
+    const file = paths.flagsEntry();
+    return file === undefined ? undefined : importFromTree(file);
   };
   // flags — end
   const config = getConfig(
@@ -142,11 +140,14 @@ export function createRouteGenerator(root: string, options: RouterPluginOptions)
       routesDirectory: mirror,
       generatedRouteTree,
       routeFileIgnorePrefix: options.routeFileIgnorePrefix,
+      ...(options.routeFileIgnorePattern === undefined
+        ? {}
+        : { routeFileIgnorePattern: options.routeFileIgnorePattern }),
       // Without TanStack's `@ts-nocheck`, a disagreement between platform variants is a type error.
       routeTreeFileHeader: ["/* eslint-disable */", "// noinspection JSUnusedGlobalSymbols"],
       routeTreeFileFooter: () =>
         routeTreeFooter(
-          options.routerEntry,
+          importFromTree(paths.routerEntry),
           navigators,
           variants,
           slots,
@@ -179,13 +180,13 @@ export function createRouteGenerator(root: string, options: RouterPluginOptions)
     generatedRouteTree,
     isRouteFile(path) {
       const inside = relative(routesDirectory, resolve(path));
-      return inside !== "" && !inside.startsWith("..") && !isAbsolute(inside);
+      return inside !== "" && !inside.startsWith("..") && !isAbsolute(inside) && !paths.isIgnored(path);
     },
     async run(event) {
       if (event?.type === "create") await scaffold(event.path);
-      const routes = scanRoutes(routesDirectory, options.routeFileIgnorePrefix);
+      const routes = scanRoutes(routesDirectory, options.routeFileIgnorePrefix, paths.isIgnored);
       checkPlatformRoutes(routes, routesDirectory, options.platformRoutes);
-      const scannedSlots = scanSlots(routesDirectory, options.routeFileIgnorePrefix);
+      const scannedSlots = scanSlots(routesDirectory, options.routeFileIgnorePrefix, paths.isIgnored);
       checkSlots(scannedSlots, routesDirectory);
       const nextSlots = slotLines(await generateSlots(root, scannedSlots));
       syncMirror(mirror, routes);

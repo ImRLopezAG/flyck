@@ -1,0 +1,83 @@
+---
+title: Bundler plugins
+description: The Rolldown plugins nitro-router exports under nitro-router/plugin and how to list them in app.json.
+---
+
+<Status kind="implemented" />
+
+Nitro UI bundles apps with Rolldown. Every module listed in `app.json` `bundler.plugins` default-exports `(ctx: { root, platform, mode }, options) => RolldownPlugin`, and `options` is the JSON value listed beside it. nitro-router ships one main plugin and several feature plugins. Each is a separate entry, so you only pay for what you list.
+
+| Entry in `bundler.plugins` | Source | Options |
+| --- | --- | --- |
+| `nitro-router/plugin` | `src/plugin/index.ts` | See [Configuration](/docs/guides/configuration). |
+| `nitro-router/plugin/env` | `src/plugin/env/index.ts` | `prefix`, `schema` |
+| `nitro-router/plugin/i18n` | `src/plugin/i18n/index.ts` | `sourceLocale`, `locales`, `catalogsDir`, `include` |
+| `nitro-router/plugin/db` | `src/plugin/db.ts` | `database`, `migrations`, `routerEntry`, `srcDirectory` |
+| `nitro-router/plugin/notifications` | `src/plugin/notifications.ts` | `ios`, `android` |
+| `nitro-router/plugin/telemetry` | `src/plugin/telemetry.ts` | `native`, `posthog`, `sourceMaps` |
+
+## `nitro-router/plugin`
+
+The main plugin returns a list of plugins: route tree generation and watching, the router entry, the splash, theme, linking prefixes, TanStack Query wiring, background tasks and telemetry. With a platform set, it also resolves `.ios` / `.android` files, strips the other platform's props and guards platform-only UI imports. With `devtools` on, it serves the devtools panel.
+
+It also forces router-core's client build of `isServer`. Router-core would otherwise pick its server build under `node` or `bun` resolve conditions, and navigation would do nothing.
+
+## `nitro-router/plugin/env`
+
+Typed, build-time environment variables. You declare them with `defineEnv` from `nitro-router/env` in a schema module.
+
+| Option | Default | What it does |
+| --- | --- | --- |
+| `prefix` | `"NITRO_PUBLIC_"` | Only variables whose names start with this reach the bundle. |
+| `schema` | `"env.ts"` | The module that calls `defineEnv`, relative to `srcDirectory`. |
+
+The schema module may export only `defineEnv` results, and each export name must be a plain identifier. Values are inlined as frozen objects.
+
+```json title="app.json"
+{ "bundler": { "plugins": ["nitro-router/plugin", "nitro-router/plugin/env"] } }
+```
+
+## `nitro-router/plugin/i18n`
+
+Extracts source-first messages, checks and rewrites them, and serves lazy per-locale catalogs. The runtime lives in `nitro-router/i18n`.
+
+| Option | Default | What it does |
+| --- | --- | --- |
+| `locales` | required | Every locale the app ships, including `sourceLocale`. Non-empty. |
+| `sourceLocale` | `"en"` | The locale messages are written in. Must be one of `locales`. |
+| `catalogsDir` | `"./src/locales"` | Where `<locale>.po` catalogs live. |
+| `include` | `["src/**/*.{ts,tsx}"]` | Globs of source files to extract. |
+
+```json title="app.json"
+["nitro-router/plugin/i18n", { "locales": ["en", "es"] }]
+```
+
+## `nitro-router/plugin/db`
+
+Wires a Turso or Drizzle database into the router entry and bundles Drizzle migrations. The runtime lives in `nitro-router/db`.
+
+| Option | Default | What it does |
+| --- | --- | --- |
+| `database` | required | App module default-exporting a Turso database, a Drizzle database, or a promise for either. |
+| `migrations` | `"drizzle"` | `drizzle-kit generate` output directory. Migrations are read at build time; drizzle-kit never runs on device. |
+| `routerEntry` | `"./router.tsx"` | Relative to `srcDirectory`. Must match `nitro-router/plugin`'s `routerEntry`. |
+| `srcDirectory` | `"src"` | Must match `nitro-router/plugin`'s `srcDirectory` when that is not the default. |
+
+## `nitro-router/plugin/notifications`
+
+Validates notification settings that `nitro-router setup` writes natively.
+
+| Option | Type | What it does |
+| --- | --- | --- |
+| `ios.mode` | `"development"` \| `"production"` | APNs environment of the `aps-environment` entitlement. Defaults to `development`. |
+| `ios.provisional` | boolean | Ask for provisional authorization: notifications arrive quietly, without a prompt. |
+| `android.provider` | `"fcm"` | Turns on Firebase Cloud Messaging push. Local notifications work without it. |
+| `android.channels` | array of `{ id, name, importance?, description? }` | Android channels. `importance` is `min`, `low`, `default` or `high`. |
+
+## `nitro-router/plugin/telemetry`
+
+`nitro-router/plugin` already includes this. It reads `__root` and keeps `nitro-router/telemetry` only when the root route declares `telemetry`. Otherwise every public telemetry call becomes a no-op.
+
+<Callout type="warn" title="Use it through nitro-router/plugin">
+The default export takes `(root, routesDirectory)`, not the `(ctx, options)` shape `bundler.plugins` passes. Don't list it in `app.json` on its own.
+</Callout>

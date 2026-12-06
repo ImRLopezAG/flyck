@@ -1,0 +1,76 @@
+---
+title: Screen options and events
+description: Per-route native screen options, layout defaults, and focus and removal events.
+---
+
+<Status kind="implemented" />
+
+## Screen options
+
+A route's `screen` sets its own screen's options in the parent navigator, typed for that navigator (stack, tabs or split). It can be an object or a function of the route's params and loader data:
+
+```tsx
+export const Route = createFileRoute("/_tabs/a/$id")({
+  screen: ({ params }) => ({ title: `Message ${params.id}`, headerTitle: () => <MessageTitle /> }),
+});
+```
+
+A layout's `screenOptions` are defaults for every child screen, typed for the layout's own navigator. It can be a function of the theme.
+
+The router option `defaultScreenOptions` sets stack options every screen starts from, beneath the layout's `screenOptions` and the route's `screen`:
+
+```tsx
+createRouter({ routeTree, defaultScreenOptions: { orientation: "portrait" } });
+```
+
+`orientation` is a request, not a lock: Android 16 ignores it on screens 600dp or wider for apps targeting SDK 36, and iPad multitasking windows do not lock.
+
+### From a component
+
+`useScreenOptions` (or `Route.useScreenOptions`) sets options from inside the screen, for values that depend on component state:
+
+```tsx
+const [count, setCount] = useState(0);
+Route.useScreenOptions({
+  headerRight: () => <BarButton label={`Count ${count}`} onPress={() => setCount((value) => value + 1)} />,
+});
+```
+
+```tsx
+useScreenOptions({ statusBarHidden: true });
+```
+
+Bar items and a bottom toolbar use `toolbarItems` and header bar items (`HeaderBarItem`); an item can navigate with `to` or open a `menu`. These need the patched nitro-ui-navigation.
+
+## Events
+
+Routes take TanStack's `onEnter`, `onStay` and `onLeave` per history entry, plus native events:
+
+| Option | Fires |
+| --- | --- |
+| `onFocus` | The screen became a visible top screen, including on a tab switch |
+| `onBlur` | The screen stopped being a visible top screen |
+| `onBeforeRemove` | Before removal by back, swipe, Android Back, sheet swipe or router `back`. Needs `navigationFixes`. |
+| `onTransitionStart`, `onTransitionEnd` | Not fired yet |
+| `onTabPress`, `onTabLongPress` | Not fired yet |
+
+Pushing `/notes/42` blurs `/notes` without `onLeave`. Popping fires `onLeave` for `/notes/42` only.
+
+### Hooks
+
+- `useIsFocused()`: whether this screen is a visible top screen.
+- `useFocusEffect(effect)`: runs `effect` on focus and its cleanup on blur or unmount. Keep `effect` stable with `useCallback`.
+- `usePreventRemove(prevent, onPreventRemove)`: while `prevent` is true, user removal is blocked and each attempt calls `onPreventRemove`. `data.proceed()` approves it later. Needs `navigationFixes`; without them it warns once in development and does not block.
+- `useBlocker({ shouldBlockFn })`: blocks router navigations.
+
+```tsx
+export const Route = createFileRoute("/draft")({
+  onBeforeRemove: (event) => {
+    if (hasUnsavedChanges()) event.preventDefault();
+  },
+});
+```
+
+<Callout type="warn">
+  nitro-ui-navigation 0.3.0 reports no transition or tab press events, so those options are typed but silent. Split layouts and sheets do not apply status bar and orientation options.
+</Callout>

@@ -1,0 +1,98 @@
+---
+title: Navigators
+description: Layout routes that render native stacks, tab bars and split views.
+---
+
+<Status kind="implemented" />
+
+A layout route sets `navigator` to render its children in a native container from nitro-ui-navigation:
+
+| `navigator` | Native container |
+| --- | --- |
+| `"stack"` | A navigation stack (the default for screens) |
+| `"tabs"` | A tab bar; each tab is its own stack |
+| `"split"` | A split view: sidebar and detail, detail stacked over it at compact width |
+
+```tsx
+// src/routes/_tabs.tsx
+import { createFileRoute } from "nitro-router";
+
+export const Route = createFileRoute("/_tabs")({
+  navigator: "tabs",
+});
+```
+
+Each tab is a folder with a layout route. The tab's `screen` options are tab bar options:
+
+```tsx
+// src/routes/_tabs/a/route.tsx
+export const Route = createFileRoute("/_tabs/a")({
+  screen: { title: "Inbox", tabBarBadge: 3 },
+  // Defaults for every screen in the Inbox stack.
+  screenOptions: { headerTintColor: 0xff8c00ff },
+});
+```
+
+```tsx
+// src/routes/_tabs/b/route.tsx
+export const Route = createFileRoute("/_tabs/b")({
+  navigator: "split",
+  screen: { title: "Library" },
+});
+```
+
+## Tab options
+
+A tab's `screen` options and its layout's `screenOptions` take these tab bar options:
+
+| Option | Notes |
+| --- | --- |
+| `title`, `tabBarIcon` | The label and the icon. Use `Platform.select` for a different icon on each platform. |
+| `tabBarBadge` | A count, text, or `true` for Material's dot badge on Android. iOS has no dot badge, so `true` shows none there. |
+| `tabBarActiveTintColor`, `tabBarBackgroundColor` | The selected tab's colour and the bar's background. |
+| `tabBarMinimizeBehavior` | iOS 26 and later: when the bar shrinks as content scrolls, `'automatic'` (the default), `'never'`, `'onScrollDown'` or `'onScrollUp'`. Read from the focused tab. |
+| `tabBarLabelVisibility` | Android only: `'labeled'` (the default, every label), `'auto'` (Material's own, which drops unselected labels from four tabs), `'selected'` or `'unlabeled'`. |
+| `tabBarSeedColor` | Android only: the Material 3 colour the bar's roles are seeded from. The router seeds it from the theme's primary colour. |
+| `tabRole: 'search'` | Makes the tab the search tab: `UISearchTab`, the round search button at the trailing end of the bar, on iOS 18 and later, and a tab with the search icon on Android. |
+| `tabHidden` | Leaves the tab out of the tab bar. It still shows while it is selected, as when the router navigates to it. |
+| `tabBarHidden` | Set by a screen to hide the whole tab bar while it shows. |
+
+```tsx
+export const Route = createFileRoute("/_tabs/search")({
+  screen: { title: "Search", tabRole: "search" },
+});
+```
+
+- **Tap to go to the root.** Tapping the selected tab pops its stack to the root, animated as one pop. At the root the tab scrolls to its top instead.
+- **Android holds at most five tabs.** A tabs layout that shows more fails with an error that names its tabs, instead of crashing on the UI thread. A hidden tab counts while it is selected. Set `tabHidden` on tabs to leave out, or move them into a screen of their own. iOS gathers extra tabs in its More tab.
+
+## Tab bar accessory
+
+A tabs layout's `accessory` names one of its [slots](/docs/routing/slots) and shows it above the tab bar on every tab, such as a mini player:
+
+```tsx
+// src/routes/_tabs.tsx
+export const Route = createFileRoute("/_tabs")({
+  navigator: "tabs",
+  accessory: "player",
+});
+```
+
+The option is type-checked against the layout's own slots. On iOS 26 and later the slot renders into `UITabBarController.bottomAccessory`. On earlier iOS it is a bar above the tab bar, and on Android a bar above the bottom navigation. The slot keeps its own routes and stack, and hides with the tab bar when a screen sets `tabBarHidden`.
+
+Inside the accessory, `useTabAccessoryPlacement()` returns `'inline'` (beside the minimized iOS 26 tab bar, with room for one line) or `'expanded'` (above it). It is always `'expanded'` before iOS 26, on Android and outside an accessory.
+
+## How sync works
+
+The router keeps a tree of outlets, one per stack, tab and slot. Router navigations update native containers, and native changes (a back swipe, the back button, Android Back, a tab tap, a sheet swipe-down) are written back to the router. Native wins: a change the router did not dispatch counts as user-initiated and cancels any pending router navigation in that outlet.
+
+A stack navigator's stack starts with its layout's index route, so a deep-linked detail has its list beneath it.
+
+## Known limits
+
+Known limits:
+
+- Each tab needs its own layout route (`_tabs/a/route.tsx`), and only one tabs layout per app is supported.
+- A tabs screen can briefly show another tab's content while a load is pending.
+- Optional `{-$param}` segments resolve to the wrong outlet.
+- Transition and tab-press events do not fire. See [Screen options and events](/docs/routing/screen-options-and-events).

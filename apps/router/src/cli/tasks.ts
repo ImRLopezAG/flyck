@@ -1,5 +1,6 @@
 import { existsSync, readFileSync } from "node:fs";
 import { basename, join } from "node:path";
+import { readRouterPluginEntry, type ConventionOptions } from "../plugin/conventions";
 import { scanTasks } from "../plugin/tasks";
 import { parsePlist, writePlist, type PlistValue } from "./plist";
 import { iosAppFolder, type Output } from "./splash";
@@ -105,7 +106,7 @@ export function planTasks(root: string): { outputs: Output[]; notes: string[] } 
   const plistPath = join(ios, "Info.plist");
   const plist = parsePlist(readFileSync(plistPath, "utf8"));
   if (!isDict(plist)) throw new Error("Info.plist is not a dictionary.");
-  const taskIds = scanTasks(root).map((task) => task.id);
+  const taskIds = scanTasks(root, readRouterPluginEntry(root) as ConventionOptions | undefined).map((task) => task.id);
   outputs.push({ path: plistPath, text: writePlist(withTaskIdentifiers(plist, taskIds)) });
 
   const manifestPath = join(root, "android/app/src/main/AndroidManifest.xml");

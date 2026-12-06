@@ -1,7 +1,6 @@
 import type { QueryClient } from "@tanstack/query-core";
 import { createRootRouteWithContext } from "nitro-router";
-import { View } from "nitro-ui-renderer";
-import { Text } from "../Text";
+import { Text, View } from "nitro-ui-renderer";
 import { auth } from "../auth";
 
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
@@ -9,10 +8,8 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
   auth,
   // Outside a chat, every notification that arrives in the foreground shows a banner.
   notification: { foreground: () => "banner" },
-  toast: ({ theme }) => ({
-    maxVisible: 2,
-    style: { backgroundColor: theme?.colorScheme === "dark" ? "#2c2c2e" : "#323232" },
-  }),
+  // Toasts keep the platform look: the system material on iOS, an inverse surface on Android.
+  toast: { maxVisible: 2 },
   notFoundComponent: () => (
     <View layout={{ flex: 1, alignItems: "center", justifyContent: "center" }}>
       <Text>Nothing here</Text>

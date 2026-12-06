@@ -42,8 +42,17 @@ import type {
 /** The native container a layout route renders its children in. */
 export type NavigatorKind = "stack" | "tabs" | "split";
 
-/** How a leaf route's screen is shown. `modal` and `sheet` present over the nearest root stack. */
-export type Presentation = "card" | "modal" | "sheet";
+/**
+ * How a leaf route's screen is shown. `modal`, `sheet` and `fullScreen` present over the nearest
+ * root stack. `fullScreen` covers the whole screen and can't be swiped away, so give it a Close item.
+ */
+export type Presentation =
+  | "card"
+  | "modal"
+  | "sheet"
+  // native-ui — begin
+  | "fullScreen";
+// native-ui — end
 
 /** Screen option values, named as in React Navigation. Typed per navigator by the generated route map. */
 export type ScreenOptions = Record<string, unknown>;
@@ -54,6 +63,10 @@ export interface NavigatorScreenOptions {
   stack: Omit<
     StackNavigationOptions,
     | "headerRightBarItems"
+    // native-ui — begin
+    // The router fills the leading bar buttons from `headerLeftItems`.
+    | "headerLeftBarItems"
+    // native-ui — end
     | "toolbarItems"
     | "onBarItemPress"
     // sheet-search — begin

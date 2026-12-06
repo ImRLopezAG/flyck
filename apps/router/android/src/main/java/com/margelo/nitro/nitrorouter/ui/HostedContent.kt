@@ -35,6 +35,9 @@ class HostedContent {
   /** Asks Yoga to measure the content again, after a change to what it shows. */
   fun invalidate() {
     state.layoutNode.markDirty()
+    // A change made outside a render, such as a field's lines after its text is set, still needs
+    // a layout pass to apply the new size.
+    container.requestLayout()
   }
 
   private fun measure(width: Float, widthMode: Int, height: Float, heightMode: Int): Long {

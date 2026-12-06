@@ -1,0 +1,88 @@
+---
+title: File conventions
+description: How files under src/routes become routes, including platform variants.
+---
+
+<Status kind="implemented" />
+
+nitro-router uses TanStack Router's file routing. The plugin scans `routesDirectory` (default `routes`, so `src/routes`) and writes `generatedRouteTree` (default `routeTree.gen.ts`, so `src/routeTree.gen.ts`). Both are relative to `srcDirectory`. See [Configuration](/docs/guides/configuration).
+
+| File | Route |
+| --- | --- |
+| `__root.tsx` | The root layout. See [Root route](/docs/routing/root-route). |
+| `index.tsx` | `/` |
+| `login.tsx` | `/login` |
+| `notes/$id.tsx` | `/notes/$id`, a dynamic segment |
+| `_tabs.tsx` | A pathless layout: adds no URL segment |
+| `_tabs/a/route.tsx` | The layout route of the `_tabs/a` folder |
+| `@player/queue.tsx` | A route in the `player` slot. See [Slots](/docs/routing/slots). |
+| `-helpers.tsx` | Ignored: starts with `routeFileIgnorePrefix` (default `-`) |
+| `modules/greeting.ts` | Ignored when it matches `routeFileIgnorePattern` |
+
+Every route file exports `Route`, made with `createFileRoute` and the route's id:
+
+```tsx
+import { createFileRoute } from "nitro-router";
+
+export const Route = createFileRoute("/_tabs/b/$id")({
+  screen: { title: "Item" },
+  component: function Item() {
+    const { id } = Route.useParams();
+    return <Text>{`Item ${id}`}</Text>;
+  },
+});
+```
+
+## Platform variants
+
+A route or component file can have `.ios` and `.android` variants. Each platform's build uses its own file, then the shared file:
+
+```bash
+src/routes/
+├── notes/$id.ios.tsx       # iOS only
+├── notes/$id.android.tsx   # Android only
+└── settings/haptics.ios.tsx
+src/components/
+├── Button.tsx
+└── Button.android.tsx
+```
+
+- `import Button from "./Button"` resolves `Button.android.tsx` in an Android build and `Button.tsx` on iOS.
+- A route that exists on one platform only gets, on the other, a stub that throws `notFound()`. Set the plugin option `platformRoutes: "error"` to fail generation instead.
+- The generated tree on disk includes both variants and checks that they agree, so variants with mismatched param types fail type checking.
+- An Android bundle contains no `.ios` route files.
+
+### `moduleSuffixes`
+
+For editors and `tsc`, set `moduleSuffixes` in `tsconfig.json`. Then a route with only an `.android` file still type-checks:
+
+```json
+{
+  "compilerOptions": {
+    "moduleSuffixes": [".ios", ".android", ""]
+  }
+}
+```
+
+Bun warns that it does not support `moduleSuffixes` yet. The bundler resolves per platform on its own. `nitro-router setup` adds `moduleSuffixes` to `tsconfig.json` when it has none.
+
+## Path aliases
+
+Imports through a `paths` alias in `tsconfig.json` get platform variants too:
+
+```json title="tsconfig.json"
+{
+  "compilerOptions": {
+    "moduleSuffixes": [".ios", ".android", ""],
+    "paths": { "@/*": ["./src/*"] }
+  }
+}
+```
+
+```tsx
+import { greeting } from "@/app/modules/greeting";
+```
+
+The bundler retries an import that matches an alias with the build's platform suffix, so an iOS build gets `greeting.ios.ts` and an Android build gets `greeting.ts`. Aliased imports of a route file that exists on the other platform only get the not-found stub, like relative imports. Only `paths` aliases are retried: bare package imports never are, and an import that already has a file extension is left alone.
+
+`nitro-router setup` adds the `@/*` alias, pointing at `srcDirectory`, when `tsconfig.json` has no `paths`, and `nitro-router setup --routes <dir>` sets `routesDirectory` and creates the folder.

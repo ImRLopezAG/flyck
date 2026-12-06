@@ -1,0 +1,34 @@
+---
+title: State restoration
+description: Reopen the app where the user left it after the OS closed it.
+---
+
+<Status kind="implemented" />
+
+With `restoreState`, the app reopens where the user left it when the operating system closed it. Every stack, tab and slot is rebuilt through the normal navigation pipeline, so guards still apply.
+
+```tsx
+createRouter({
+  routeTree,
+  restoreState: { enabled: true, maxAgeMs: 24 * 60 * 60 * 1000 },
+});
+```
+
+| Option | Meaning |
+| --- | --- |
+| `enabled` | Turns restoration on |
+| `maxAgeMs` | Saved state older than this is ignored. No default: without it, state never expires. |
+
+- A user who closes the app starts fresh.
+- A launch URL wins over saved state.
+- A route with `restore: false` is left out, together with the screens above it; its stack restores up to the screen beneath.
+
+```tsx
+export const Route = createFileRoute("/checkout")({
+  restore: false,
+});
+```
+
+<Callout>
+  Replay pushes screens with animation, because native has no per-push animation switch; the splash covers it. The default for `maxAgeMs` is an open decision.
+</Callout>

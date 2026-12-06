@@ -28,6 +28,7 @@
 #include <NitroRouter/private/HybridControlDatePickerSpecSwift.hpp>
 #include <NitroRouter/private/HybridControlProgressSpecSwift.hpp>
 #include <NitroRouter/private/HybridControlTextFieldSpecSwift.hpp>
+#include <NitroRouter/private/HybridControlRowSpecSwift.hpp>
 #include <NitroRouter/private/HybridControlSearchBarSpecSwift.hpp>
 #include <NitroRouter/private/HybridControlBottomSheetSpecSwift.hpp>
 #include <NitroRouter/private/HybridControlDialogsSpecSwift.hpp>
@@ -468,6 +469,20 @@ namespace margelo::nitro::nitrorouter::swift_bridge {
   }
 
   std::shared_ptr<margelo::nitro::renderer::HybridViewSpecSwift> upcast_ControlTextField_to_View(const std__shared_ptr_margelo__nitro__nitrorouter__HybridControlTextFieldSpec_& value) {
+    return value;
+  }
+
+  std__shared_ptr_margelo__nitro__nitrorouter__HybridControlRowSpec_ create_std__shared_ptr_margelo__nitro__nitrorouter__HybridControlRowSpec_(void* NON_NULL pointer) {
+    return std::make_shared<margelo::nitro::nitrorouter::HybridControlRowSpecSwift>(::NitroRouter::HybridControlRowSpec_cxx::fromUnsafe(pointer));
+  }
+
+  void* NON_NULL get_std__shared_ptr_margelo__nitro__nitrorouter__HybridControlRowSpec_(const std::shared_ptr<HybridObject>& value) {
+    auto wrapper = std::dynamic_pointer_cast<margelo::nitro::nitrorouter::HybridControlRowSpecSwift>(value);
+    if (!wrapper) throw std::runtime_error("HybridControlRowSpec is not implemented in Swift");
+    return wrapper->getSwiftPart().toUnsafe();
+  }
+
+  std::shared_ptr<margelo::nitro::renderer::HybridViewSpecSwift> upcast_ControlRow_to_View(const std__shared_ptr_margelo__nitro__nitrorouter__HybridControlRowSpec_& value) {
     return value;
   }
 

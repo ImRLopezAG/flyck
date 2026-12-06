@@ -2,7 +2,7 @@ import type { ReactElement } from "react";
 import { renderToString } from "react-dom/server";
 import { describe, expect, it, vi } from "vite-plus/test";
 import { Platform } from "nitro-ui-core";
-import { renderedNativeViews, renderedTaps } from "../../test/stubs/nitro-ui-renderer";
+import { renderedNativeViews } from "../../test/stubs/nitro-ui-renderer";
 import { Form, Icon, Label, ListItem, Pager, Section } from "./index";
 
 /** Every stub View's props, so tests can find views by their layout. */
@@ -69,25 +69,56 @@ describe("remaining shared components", () => {
     }
   });
 
-  it("Section puts a divider between its rows, and a pressable ListItem has a tap", () => {
+  it("Section puts a line between its rows on iOS, and a pressable ListItem is a native pressable row", () => {
     const onPress = vi.fn();
-    renderedTaps.length = 0;
     const html = draw(
       <Form>
         <Section header="General" footer="Footer">
-          <ListItem title="Wi-Fi" icon={{ ios: "wifi", android: "ic_wifi" }} trailing="On" onPress={onPress} />
+          <ListItem
+            title="Wi-Fi"
+            icon={{ ios: "wifi", android: "ic_wifi" }}
+            trailing="On"
+            onPress={onPress}
+            disclosure
+          />
           <ListItem title="Bluetooth" subtitle="Off" />
           <ListItem title="About" />
         </Section>
       </Form>,
     );
-    expect(html).toContain("GENERAL");
+    expect(html).toContain("General");
     expect(html).toContain("Footer");
     expect(html).toContain("Bluetooth");
     expect(drawnViews.filter((view) => view.layout?.height === 1)).toHaveLength(2);
-    expect(renderedNativeViews.filter((view) => view.name === "NitroRouterIcon")).toHaveLength(1);
-    expect(renderedTaps).toHaveLength(1);
-    renderedTaps[0]!.onTap?.();
+    const rows = renderedNativeViews.filter((view) => view.name === "NitroRouterRow");
+    expect(rows.map((row) => row.props.pressable)).toEqual([true, false, false]);
+    (rows[0]!.props.onPress as () => void)();
     expect(onPress).toHaveBeenCalledOnce();
+    // The row icon and the disclosure chevron.
+    const icons = renderedNativeViews.filter((view) => view.name === "NitroRouterIcon");
+    expect(icons.map((icon) => icon.props.name)).toEqual(["wifi", "chevron.right"]);
+  });
+
+  it("Material lists have no lines between rows and no disclosure chevron", () => {
+    Platform.OS = "android";
+    try {
+      draw(
+        <Form>
+          <Section header="General">
+            <ListItem title="Wi-Fi" icon={{ ios: "wifi", android: "ic_wifi" }} onPress={() => {}} disclosure />
+            <ListItem title="Bluetooth" subtitle="Off" />
+          </Section>
+        </Form>,
+      );
+      expect(drawnViews.filter((view) => view.layout?.height === 1)).toHaveLength(0);
+      expect(
+        renderedNativeViews.filter((view) => view.name === "NitroRouterIcon").map((icon) => icon.props.name),
+      ).toEqual(["ic_wifi"]);
+      // A two-line Material row is 72dp tall.
+      const rows = renderedNativeViews.filter((view) => view.name === "NitroRouterRow");
+      expect((rows[1]!.props.layout as { minHeight: number }).minHeight).toBe(72);
+    } finally {
+      Platform.OS = "ios";
+    }
   });
 });

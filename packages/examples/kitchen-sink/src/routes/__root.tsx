@@ -1,7 +1,6 @@
 import { QueryClientProvider, type QueryClient } from "@tanstack/react-query";
 import { createRootRouteWithContext, Link, Outlet } from "nitro-router";
-import { View } from "nitro-ui-renderer";
-import { Text } from "../components/Text";
+import { Text, View } from "nitro-ui-renderer";
 
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
   component: function Root() {
@@ -13,10 +12,8 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       </QueryClientProvider>
     );
   },
-  toast: ({ theme }) => ({
-    maxVisible: 3,
-    style: { backgroundColor: theme?.colorScheme === "dark" ? "#2c2c2e" : "#323232" },
-  }),
+  // Toasts keep the platform look: the system material on iOS, an inverse surface on Android.
+  toast: { maxVisible: 3 },
   notFoundComponent: () => (
     <View layout={{ flex: 1, alignItems: "center", justifyContent: "center", gap: 12 }}>
       <Text fontSize={20}>Nothing here</Text>

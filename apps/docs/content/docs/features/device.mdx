@@ -1,0 +1,42 @@
+---
+title: Device helpers
+description: Planned haptics, clipboard, review requests and photo picker from nitro-router/device.
+---
+
+<Status kind="planned">
+  Not in the code yet. There is no `nitro-router/device` entry point, and the repository has no device package. The API below is the design and may change.
+</Status>
+
+Each helper is its own small Nitro module in `packages/device`, re-exported from `nitro-router/device`. Only the helpers you import are bundled and linked.
+
+## Haptics
+
+```ts
+haptics.impact();
+haptics.notify();
+haptics.selection();
+```
+
+## Clipboard
+
+```ts
+clipboard.set(text);
+const value = await clipboard.get();
+const current = useClipboard();
+```
+
+## Review requests
+
+```ts
+review.request();
+```
+
+Uses `SKStoreReviewController` on iOS and Play In-App Review on Android.
+
+## Photo picker
+
+```ts
+const images = await imagePicker.pick({ media, limit: 5, quality });
+```
+
+Uses PHPicker on iOS and the Android Photo Picker, which need no permission.

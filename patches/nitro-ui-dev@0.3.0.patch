@@ -1,3 +1,138 @@
+diff --git a/Sources/NitroUIDev/ErrorNotification.swift b/Sources/NitroUIDev/ErrorNotification.swift
+index cc4a767486f3a109a09c86172410f9f6df9f9244..0ec74fc1c7e9da367c4c977af1760c8fe3f0c165 100644
+--- a/Sources/NitroUIDev/ErrorNotification.swift
++++ b/Sources/NitroUIDev/ErrorNotification.swift
+@@ -9,6 +9,8 @@ final class ErrorNotification: NSObject {
+   private var button: UIButton?
+   private var content: UIStackView?
+   private var onPress: (() -> Void)?
++  private var bottomConstraint: NSLayoutConstraint?
++  private var positionTimer: Timer?
+ 
+   func show(errors: Int, warnings: Int, onPress: @escaping () -> Void) {
+     guard let scene = DevTools.scene, scene.activationState == .foregroundActive else { return }
+@@ -27,6 +29,7 @@ final class ErrorNotification: NSObject {
+     button?.accessibilityLabel = "\(errors) \(errors == 1 ? "error" : "errors"), \(warnings) \(warnings == 1 ? "warning" : "warnings")"
+ 
+     guard let button, let content, let window else { return }
++    updatePosition()
+     window.layoutIfNeeded()
+     button.configuration = style
+     content.arrangedSubviews.forEach { $0.removeFromSuperview() }
+@@ -49,6 +52,9 @@ final class ErrorNotification: NSObject {
+   }
+ 
+   func hide() {
++    positionTimer?.invalidate()
++    positionTimer = nil
++    bottomConstraint = nil
+     window?.isHidden = true
+     window = nil
+     button = nil
+@@ -93,16 +99,48 @@ final class ErrorNotification: NSObject {
+     button.addSubview(content)
+     NSLayoutConstraint.activate([
+       button.centerXAnchor.constraint(equalTo: controller.view.centerXAnchor),
+-      button.bottomAnchor.constraint(equalTo: controller.view.safeAreaLayoutGuide.bottomAnchor, constant: -12),
+       button.widthAnchor.constraint(lessThanOrEqualTo: controller.view.widthAnchor, constant: -32),
+       button.heightAnchor.constraint(equalToConstant: 36),
+       content.centerYAnchor.constraint(equalTo: button.centerYAnchor),
+       content.leadingAnchor.constraint(equalTo: button.leadingAnchor, constant: 12),
+       content.trailingAnchor.constraint(equalTo: button.trailingAnchor, constant: -12),
+     ])
++    let bottom = button.bottomAnchor.constraint(equalTo: controller.view.bottomAnchor, constant: -12)
++    bottom.isActive = true
++    bottomConstraint = bottom
+     self.window = window
+     self.button = button
+     self.content = content
++    // The app's bars come and go, as when a screen hides its tab bar, so the pill follows them.
++    positionTimer = Timer.scheduledTimer(withTimeInterval: 0.5, repeats: true) { _ in
++      MainActor.assumeIsolated { ErrorNotification.shared.updatePosition() }
++    }
++  }
++
++  /// Keeps the pill above the app's tab bar and bottom toolbar, so it never covers them.
++  private func updatePosition() {
++    guard let window, let view = window.rootViewController?.view, let bottomConstraint else { return }
++    let height = view.bounds.height
++    var top = height - view.safeAreaInsets.bottom
++    for other in window.windowScene?.windows ?? [] where other !== window && !other.isHidden {
++      top = min(top, Self.topOfBottomBars(in: other, window: other, height: height))
++    }
++    let constant = -(height - top + 12)
++    guard bottomConstraint.constant != constant else { return }
++    bottomConstraint.constant = constant
++    UIView.animate(withDuration: 0.25, delay: 0, options: [.curveEaseInOut, .beginFromCurrentState]) { window.layoutIfNeeded() }
++  }
++
++  /// The highest top edge of a shown tab bar or toolbar in the lower half of the window.
++  private static func topOfBottomBars(in view: UIView, window: UIWindow, height: CGFloat) -> CGFloat {
++    if view.isHidden || view.alpha < 0.01 { return height }
++    if view is UITabBar || view is UIToolbar {
++      let frame = view.convert(view.bounds, to: window)
++      return frame.minY > height / 2 ? frame.minY : height
++    }
++    var top = height
++    for subview in view.subviews { top = min(top, topOfBottomBars(in: subview, window: window, height: height)) }
++    return top
+   }
+ 
+   @objc private func open() {
+diff --git a/android/src/main/java/com/margelo/nitro/dev/ErrorNotification.kt b/android/src/main/java/com/margelo/nitro/dev/ErrorNotification.kt
+index 5bec47a7b23e85bba5c10251c457c86e05140d82..30556aa6a0eb2aa29af26de40322d6c6c69976d4 100644
+--- a/android/src/main/java/com/margelo/nitro/dev/ErrorNotification.kt
++++ b/android/src/main/java/com/margelo/nitro/dev/ErrorNotification.kt
+@@ -40,7 +40,8 @@ internal object ErrorNotification {
+     content.measure(View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED), View.MeasureSpec.makeMeasureSpec(height, View.MeasureSpec.EXACTLY))
+     val decor = activity.window.decorView
+     val insets = ViewCompat.getRootWindowInsets(decor)?.getInsets(WindowInsetsCompat.Type.systemBars())
+-    val offset = (insets?.bottom ?: 0) + style.px(12f)
++    // The pill sits above the app's bottom navigation and bottom bars, so it never covers them.
++    val offset = maxOf(insets?.bottom ?: 0, bottomBarsHeight(decor)) + style.px(12f)
+     if (isNew) {
+       val popup = PopupWindow(content, content.measuredWidth, height)
+       // The popup draws its shadow from its own background.
+@@ -52,6 +53,39 @@ internal object ErrorNotification {
+     } else {
+       popup?.update(0, offset, content.measuredWidth, height)
+     }
++    // The app's bars come and go, as when a screen hides its tab bar, so the pill follows them.
++    decor.removeCallbacks(reposition)
++    reposition = object : Runnable {
++      override fun run() {
++        val shown = popup ?: return
++        val bars = ViewCompat.getRootWindowInsets(decor)?.getInsets(WindowInsetsCompat.Type.systemBars())
++        val next = maxOf(bars?.bottom ?: 0, bottomBarsHeight(decor)) + style.px(12f)
++        shown.update(0, next, -1, -1)
++        decor.postDelayed(this, 500)
++      }
++    }
++    decor.postDelayed(reposition, 500)
++  }
++
++  private var reposition: Runnable = Runnable {}
++
++  /** How far the shown bottom navigation bars reach up from the bottom of the window. */
++  private fun bottomBarsHeight(root: View): Int {
++    val height = root.height
++    var top = height
++    fun visit(view: View) {
++      if (view.visibility != View.VISIBLE || view.alpha < 0.01f) return
++      val name = view.javaClass.name
++      if (name.endsWith("BottomNavigationView") || name.endsWith("NavigationBarView")) {
++        val location = IntArray(2)
++        view.getLocationInWindow(location)
++        if (location[1] > height / 2) top = minOf(top, location[1])
++        return
++      }
++      if (view is android.view.ViewGroup) for (index in 0 until view.childCount) visit(view.getChildAt(index))
++    }
++    visit(root)
++    return height - top
+   }
+ 
+   fun hide() {
 diff --git a/android/src/main/java/com/margelo/nitro/dev/SavedBundles.kt b/android/src/main/java/com/margelo/nitro/dev/SavedBundles.kt
 index b22e12a64dcec27787754ec1fe6af2ed7137dcbc..1d442a8ada010a506a0715b9de6ad980042d83b7 100644
 --- a/android/src/main/java/com/margelo/nitro/dev/SavedBundles.kt

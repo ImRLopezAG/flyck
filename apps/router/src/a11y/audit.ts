@@ -1,10 +1,16 @@
+import { Platform } from "nitro-ui-core";
 import { useEffect, useId } from "react";
 
 /** Defined by the bundler: true in development, false in release builds. */
 declare const __DEV__: boolean;
 
-/** The smallest touch target the platform guidelines allow, in points. */
-export const TAP_TARGET_MINIMUM = 44;
+/** The smallest touch target a platform's guidelines allow: 44 points on iOS, 48dp on Android. */
+export function tapTargetMinimum(os: string): number {
+  return os === "android" ? 48 : 44;
+}
+
+/** The smallest touch target this platform's guidelines allow. */
+export const TAP_TARGET_MINIMUM = tapTargetMinimum(Platform.OS);
 
 /** What the audit keeps of a control. */
 export interface AuditedControl {

@@ -105,6 +105,42 @@ describe("shared controls", () => {
     expect(onChangeText).toHaveBeenCalledWith("hunter2");
   });
 
+  it("TextField passes autofill, keyboard traits, a label, an error and helper text to the native field", () => {
+    const view = draw(
+      <TextField
+        value=""
+        label="Email"
+        autoComplete="email"
+        autoCapitalize="none"
+        autoCorrect={false}
+        clearButton
+        error="Enter a valid email"
+        helper="We never share it"
+      />,
+    );
+    expect(view.props).toMatchObject({
+      label: "Email",
+      autoComplete: "email",
+      autoCapitalize: "none",
+      autoCorrect: "off",
+      clearButton: true,
+      error: "Enter a valid email",
+      helper: "We never share it",
+      multiline: false,
+      maxLines: 0,
+      borderless: false,
+    });
+    expect(draw(<TextField value="" />).props).toMatchObject({ autoComplete: "", autoCorrect: "", label: "" });
+  });
+
+  it("TextField `multiline` grows to its line limit", () => {
+    expect(draw(<TextField value="" multiline />).props).toMatchObject({ multiline: true, maxLines: 0 });
+    expect(draw(<TextField value="" multiline={{ maxLines: 4 }} />).props).toMatchObject({
+      multiline: true,
+      maxLines: 4,
+    });
+  });
+
   it("SearchBar `docked` asks for the docked variant", () => {
     expect(draw(<SearchBar value="" />).props).toMatchObject({ docked: false });
     expect(draw(<DockedSearchBar value="" docked />).props).toMatchObject({ docked: true });

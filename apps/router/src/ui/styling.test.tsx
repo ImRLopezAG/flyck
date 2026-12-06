@@ -27,7 +27,7 @@ describe("Button default styles", () => {
 
   it("className styles override the defaults key by key and add to them", () => {
     const view = draw(styledButton({ layout: { minHeight: 56, marginTop: 8 }, style: { cornerRadius: 12 } }));
-    expect(view.layout).toEqual({ minHeight: 56, minWidth: 44, marginTop: 8 });
+    expect(view.layout).toEqual({ minHeight: 56, minWidth: 44, flexShrink: 0, marginTop: 8 });
     expect(view.style).toEqual({ cornerRadius: 12 });
   });
 

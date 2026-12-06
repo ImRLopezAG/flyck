@@ -58,6 +58,7 @@ namespace margelo::nitro::nitrorouter {
     // Properties
     // Methods
     swift::Array<double> systemColors(const swift::Array<swift::String>& names, bool dark, bool dynamic);
+    swift::Array<double> applyControlTheme(double primary, bool dynamic, bool dark);
     swift::String storedColorScheme();
     void storeColorScheme(const swift::String& scheme);
     // Constructor

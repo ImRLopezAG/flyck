@@ -11,9 +11,9 @@ import {
   TextField,
   VStack,
 } from "nitro-router/ui";
-import { Text } from "../../../../components/Text";
 import { useState } from "react";
 import { Screen } from "../../../../components/Screen";
+import { Text } from "nitro-ui-renderer";
 
 const SIZES = ["Small", "Medium", "Large"];
 

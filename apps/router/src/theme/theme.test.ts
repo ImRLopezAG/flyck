@@ -1,6 +1,14 @@
 import { afterEach, describe, expect, test, vi } from "vite-plus/test";
 import { defineTheme, type ColorScheme, type ColorSchemePreference } from "./defineTheme";
-import { getTheme, registerTheme, setColorScheme, subscribeTheme, type ThemeHost } from "./useTheme";
+import {
+  controlPalette,
+  getTheme,
+  registerTheme,
+  setColorScheme,
+  subscribeTheme,
+  syncControlTheme,
+  type ThemeHost,
+} from "./useTheme";
 
 const SYSTEM: Record<string, [number, number]> = {
   systemBlue: [0x007affff, 0x0a84ffff],
@@ -131,6 +139,44 @@ describe("theme in screen options", async () => {
     expect(themeScreenOptions()).toEqual({});
   });
 
+  test("Android's tab bar seeds Material 3 roles from the primary instead of tinting with it", async () => {
+    const { Platform } = await import("nitro-ui-core");
+    registerTheme(theme, "android", fakeHost().host);
+    Platform.OS = "android";
+    try {
+      const options = themeScreenOptions();
+      expect(options.tabBarSeedColor).toBe(getTheme("light")!.colors.primary);
+      expect(options).not.toHaveProperty("tabBarActiveTintColor");
+      expect(options).not.toHaveProperty("tabBarBackgroundColor");
+    } finally {
+      Platform.OS = "ios";
+    }
+  });
+
+  test("Android dynamic colour sends no seed, so the bar takes the wallpaper's roles", async () => {
+    const { Platform } = await import("nitro-ui-core");
+    registerTheme({ ...theme, android: { dynamicColor: true } }, "android", fakeHost().host);
+    Platform.OS = "android";
+    try {
+      expect(themeScreenOptions()).not.toHaveProperty("tabBarSeedColor");
+    } finally {
+      Platform.OS = "ios";
+    }
+  });
+
+  test("the dark scheme's bar is seeded from the light primary, as the controls are", async () => {
+    const { Platform } = await import("nitro-ui-core");
+    registerTheme(theme, "android", fakeHost().host);
+    Platform.OS = "android";
+    try {
+      expect(themeScreenOptions(getTheme("dark"))).toMatchObject({
+        tabBarSeedColor: getTheme("light")!.colors.primary,
+      });
+    } finally {
+      Platform.OS = "ios";
+    }
+  });
+
   test("bars take the scheme's colours, and option functions receive the theme", () => {
     registerTheme(theme, "ios", fakeHost().host);
     expect(themeScreenOptions()).toMatchObject({ headerTintColor: 0x007affff, tabBarActiveTintColor: 0x007affff });
@@ -142,5 +188,41 @@ describe("theme in screen options", async () => {
     } as never;
     expect(layoutScreenOptions(routes, "layout")).toEqual({ x: "#f2f2f7" });
     expect(routeScreen(routes, "leaf")).toEqual({ title: "light" });
+  });
+
+  test("the scheme shown gives native controls the theme's primary and returns their palette", () => {
+    const { host } = fakeHost();
+    const applied: [number, boolean, boolean][] = [];
+    registerTheme(
+      defineTheme({ light: { ...colors, primary: "#3366ff" }, dark: colors, android: { dynamicColor: false } }),
+      "android",
+      {
+        ...host,
+        applyControlTheme(primary, dynamic, dark) {
+          applied.push([typeof primary === "number" ? primary : 0x3366ffff, dynamic, dark]);
+          return [1, 2, 3, 4, 5, 6, 7];
+        },
+      },
+    );
+    // Registering seeds the palette before any role is read; the first sync applies it once more.
+    expect(applied).toEqual([[0x3366ffff, false, false]]);
+    syncControlTheme();
+    syncControlTheme();
+    expect(applied).toEqual([
+      [0x3366ffff, false, false],
+      [0x3366ffff, false, false],
+    ]);
+    expect(controlPalette()).toEqual({
+      surface: 1,
+      surfaceContainer: 2,
+      onSurface: 3,
+      onSurfaceVariant: 4,
+      primary: 5,
+      outlineVariant: 6,
+      surfaceContainerHigh: 7,
+    });
+    setColorScheme("dark");
+    syncControlTheme();
+    expect(applied.at(-1)?.[2]).toBe(true);
   });
 });

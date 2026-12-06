@@ -1,9 +1,7 @@
 package com.margelo.nitro.nitrorouter
 
 import android.content.Context
-import android.content.res.Configuration
 import android.util.TypedValue
-import android.view.ContextThemeWrapper
 import com.google.android.material.color.DynamicColors
 import com.margelo.nitro.renderer.AndroidHost
 
@@ -27,15 +25,49 @@ class HybridRouterTheme : HybridRouterThemeSpec() {
     }
   }
 
-  private fun themedContext(base: Context, dark: Boolean, dynamic: Boolean): Context {
-    val configuration = Configuration(base.resources.configuration)
-    configuration.uiMode = (configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK.inv()) or
-      (if (dark) Configuration.UI_MODE_NIGHT_YES else Configuration.UI_MODE_NIGHT_NO)
-    val scheme = ContextThemeWrapper(
-      base.createConfigurationContext(configuration),
-      com.google.android.material.R.style.Theme_Material3_DayNight_NoActionBar,
+  override fun applyControlTheme(primary: Double, dynamic: Boolean, dark: Boolean): DoubleArray {
+    ControlTheme.seed = if (primary < 0) null else com.margelo.nitro.renderer.ViewState.colorToArgb(primary)
+    ControlTheme.dynamic = dynamic
+    // Light bars get dark icons and dark bars light ones, whatever the app's own night theme says.
+    runCatching { AndroidHost.activity }.getOrNull()?.let { activity ->
+      activity.runOnUiThread {
+        val window = activity.window
+        val controller = androidx.core.view.WindowCompat.getInsetsController(window, window.decorView)
+        controller.isAppearanceLightStatusBars = !dark
+        controller.isAppearanceLightNavigationBars = !dark
+      }
+    }
+    val context = withControlPalette(schemeOverride(AndroidHost.context, dark))
+    val roles = intArrayOf(
+      com.google.android.material.R.attr.colorSurface,
+      com.google.android.material.R.attr.colorSurfaceContainer,
+      com.google.android.material.R.attr.colorOnSurface,
+      com.google.android.material.R.attr.colorOnSurfaceVariant,
+      androidx.appcompat.R.attr.colorPrimary,
+      com.google.android.material.R.attr.colorOutlineVariant,
+      com.google.android.material.R.attr.colorSurfaceContainerHigh,
     )
-    return if (dynamic) DynamicColors.wrapContextIfAvailable(scheme) else scheme
+    return DoubleArray(roles.size) { index ->
+      val argb = themeColor(context, roles[index])
+      ((argb.toLong() shl 8 and 0xFFFFFF00L) or (argb.toLong() ushr 24 and 0xFFL)).toDouble()
+    }
+  }
+
+  /**
+   * Material's theme in the light or dark scheme: the wallpaper's palette with `dynamic`, else the
+   * palette seeded from the app theme's primary once JavaScript has set it, so theme roles such as
+   * `surface` match the controls.
+   */
+  private fun themedContext(base: Context, dark: Boolean, dynamic: Boolean): Context {
+    val scheme = schemeOverride(base, dark)
+    val seed = ControlTheme.seed
+    return when {
+      dynamic -> DynamicColors.wrapContextIfAvailable(scheme)
+      seed != null -> DynamicColors.wrapContextIfAvailable(
+        scheme, com.google.android.material.color.DynamicColorsOptions.Builder().setContentBasedSource(seed).build(),
+      )
+      else -> scheme
+    }
   }
 
   private fun preferences() = AndroidHost.context.getSharedPreferences("nitro-router", Context.MODE_PRIVATE)

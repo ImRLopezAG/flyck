@@ -1,0 +1,24 @@
+{
+  "name": "LayoutLab",
+  "modules": ["Modules/*"],
+  "bundler": {
+    "plugins": [
+      [
+        "nitro-router/plugin",
+        {
+          "routesDirectory": "app",
+          "routeFileIgnorePattern": "(^|/)(modules|__tests__)(/|$)",
+          "linking": {
+            "schemes": ["layoutlab"]
+          },
+          "splash": {
+            "backgroundColor": "#3a2a6b",
+            "dark": {
+              "backgroundColor": "#120d24"
+            }
+          }
+        }
+      ]
+    ]
+  }
+}

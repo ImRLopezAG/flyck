@@ -17,6 +17,12 @@ import { doctorNotifications } from "./notifications";
 import { doctorPermissions } from "./permissions";
 // permissions — end
 import { runSetup } from "./setup";
+// paths — begin
+import { applyRoutesDirectory, doctorConventions } from "./conventions";
+// paths — end
+// material-colours — begin
+import { doctorMaterial } from "./material";
+// material-colours — end
 // i18n — begin
 import { runI18n } from "./i18n";
 // i18n — end
@@ -25,9 +31,11 @@ import { applySplash, planSplash, readPluginEntry, readSplashOptions } from "./s
 const usage = `Usage: nitro-router <command>
 
 Commands:
-  setup    Writes nitro-router's native settings from app.json: the base classes, the linking
+  setup [--routes <dir>]
+           Writes nitro-router's native settings from app.json: the base classes, the linking
            URL schemes, associated domains and intent filters, static shortcuts, the splash, and
-           notifications from the nitro-router/plugin/notifications entry.
+           notifications from the nitro-router/plugin/notifications entry, and tsconfig's
+           moduleSuffixes and "@/*" alias. --routes sets routesDirectory and creates the folder.
            Commit the result.
   sourcemaps upload --release NAME [--dist BUILD] [--bundle FILE] [--dsym PATH] [--symbols PATH]
            Uploads composed Hermes maps and native debug symbols with sentry-cli.
@@ -64,7 +72,17 @@ function main(argv: readonly string[]): number | Promise<number> {
     return 0;
   }
   if (command === "setup") {
+    // paths — begin
+    const routesFlag = argv.indexOf("--routes");
+    const routes = routesFlag === -1 ? undefined : argv[routesFlag + 1];
+    if (routesFlag !== -1 && (routes === undefined || routes.startsWith("-"))) {
+      console.error("nitro-router setup: --routes needs a folder, such as --routes app.");
+      return 1;
+    }
+    const routesWritten = routes === undefined ? [] : applyRoutesDirectory(root, routes);
+    // paths — end
     const { written, notes } = runSetup(root, pluginOptions(root));
+    written.unshift(...routesWritten); // paths
     report(command, root, written);
     for (const note of notes) console.log(`  todo: ${note}`);
     return 0;
@@ -81,6 +99,12 @@ function main(argv: readonly string[]): number | Promise<number> {
     // links — begin
     problems.push(...doctorShare(root));
     // links — end
+    // paths — begin
+    for (const warning of doctorConventions(root, options)) console.log(`nitro-router doctor: warning: ${warning}`);
+    // paths — end
+    // material-colours — begin
+    problems.push(...doctorMaterial(root));
+    // material-colours — end
     console.log(
       problems.length === 0
         ? "nitro-router doctor: the native files match app.json."

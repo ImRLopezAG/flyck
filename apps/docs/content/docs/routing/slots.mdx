@@ -1,0 +1,60 @@
+---
+title: Slots
+description: Parallel routes with their own location and stack, rendered next to the main outlet.
+---
+
+<Status kind="implemented" />
+
+A folder named `@<name>` defines a slot: a second area of the screen with its own routes, location and native stack, such as a mini-player. The main area keeps navigating while the slot keeps its state.
+
+```bash
+src/routes/
+├── __root.tsx
+└── @player/
+    ├── default.tsx   # when no slot route matches, as on a cold start
+    └── queue.tsx     # /queue in the player slot
+```
+
+A slot needs `default.tsx` unless a top-level `$` route catches every location; generation fails otherwise.
+
+Slot routes call `createFileRoute` with the slot in the path:
+
+```tsx
+// src/routes/@player/queue.tsx
+export const Route = createFileRoute("/@player/queue")({
+  screen: { headerShown: false },
+  component: () => <Text>Player: queue</Text>,
+});
+```
+
+`default.tsx` default-exports a component:
+
+```tsx
+// src/routes/@player/default.tsx
+import { useNavigate } from "nitro-router";
+
+export default function PlayerDefault() {
+  const navigate = useNavigate();
+  return <Button label="Open queue" onPress={() => void navigate({ to: "/queue", slot: "player" })} />;
+}
+```
+
+The layout places the slot with `Route.useSlots()`:
+
+```tsx
+// src/routes/__root.tsx
+<View layout={{ flex: 1 }}>
+  <View layout={{ flex: 1 }}>
+    <Outlet />
+  </View>
+  <View layout={{ height: 150 }}>{Route.useSlots().player}</View>
+</View>
+```
+
+`navigate({ to, slot })` navigates inside a slot. Its options (`SlotNavigateOptions`) are `slot`, `to`, `params`, `search` and `replace`, and `to` is typed by the slot's paths (`SlotPaths`).
+
+On a slot navigation, global and ancestor-layout middleware run, then the slot's own middleware and loaders. Ancestor layout loaders run again inside each slot router.
+
+<Callout type="warn">
+  Android Back currently closes an open slot stack before popping the main outlet. This is an open decision.
+</Callout>

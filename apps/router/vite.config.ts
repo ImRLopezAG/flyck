@@ -86,6 +86,10 @@ export default defineConfig({
     sourcemap: false,
     deps: { neverBundle: true },
   },
+  // paths — begin
+  // Tests resolve tsconfig `paths` aliases as app bundles do.
+  resolve: { tsconfigPaths: true },
+  // paths — end
   test: {
     // Tests run under Node's export conditions, which select router-core's server build.
     alias: {

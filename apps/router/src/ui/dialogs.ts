@@ -1,7 +1,7 @@
 import { processColor } from "nitro-ui-renderer";
 import type { ControlDialogs } from "../specs/Controls.nitro";
 import { loadHybrid } from "../native/hybrid";
-import { getTheme } from "../theme/useTheme";
+import { controlPalette, getTheme } from "../theme/useTheme";
 
 /** One button of an {@link Alert} or {@link ActionSheet}. */
 export interface DialogAction {
@@ -34,7 +34,8 @@ function show<Action extends DialogAction>(style: string, options: DialogOptions
       options.title ?? "",
       options.message ?? "",
       actions.map(({ title, role }) => ({ title, role: role ?? "normal" })),
-      primary === undefined ? -1 : processColor(primary),
+      // The controls' tint: on Android, the seeded scheme's primary for the scheme shown.
+      primary === undefined ? -1 : (controlPalette()?.primary ?? processColor(primary)),
       (index) => {
         const action = actions[index] ?? null;
         // A throwing `onPress` still settles the promise; the throw goes on to the native caller.

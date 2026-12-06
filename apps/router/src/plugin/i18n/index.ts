@@ -1,7 +1,8 @@
 import { realpathSync } from "node:fs";
-import { relative, resolve } from "node:path";
+import { posix, relative, resolve } from "node:path";
 import type { Plugin, PluginContext } from "rolldown";
 import type { I18nConfig } from "../../i18n/config";
+import { readSrcDirectory } from "../conventions";
 import { extract } from "../../i18n/extract/extract";
 import { createCoordinator, included, TRANSLATOR_IMPORT, type CoordinatorResult } from "./coordinator";
 import { catalogId, CONFIG_ID, renderCatalog, renderConfig, resolvedId } from "./virtualConfig";
@@ -17,9 +18,9 @@ export interface I18nPluginOptions {
   sourceLocale?: string;
   /** Every locale the app ships, including `sourceLocale`. */
   locales: readonly string[];
-  /** Where `<locale>.po` catalogs live, relative to the app root. Defaults to `./src/locales`. */
+  /** Where `<locale>.po` catalogs live, relative to `srcDirectory`. Defaults to `locales`. */
   catalogsDir?: string;
-  /** Globs of source files to extract, relative to the app root. Defaults to `src/**\/*.{ts,tsx}`. */
+  /** Globs of source files to extract, relative to the app root. Defaults to every TS file under `srcDirectory`. */
   include?: readonly string[];
 }
 
@@ -38,8 +39,11 @@ function stringList(value: unknown, name: string): string[] {
   return [...new Set(value as string[])];
 }
 
-/** Accepts only the known serializable fields and returns a frozen copy. */
-export function readOptions(options: unknown): I18nConfig {
+/**
+ * Accepts only the known serializable fields and returns a frozen copy. `srcDirectory` is
+ * nitro-router/plugin's, relative to the app root; `catalogsDir` resolves from it.
+ */
+export function readOptions(options: unknown, srcDirectory = "src"): I18nConfig {
   if (typeof options !== "object" || options === null || Array.isArray(options)) fail("options must be an object.");
   const value = options as Record<string, unknown>;
   for (const key of Object.keys(value)) {
@@ -51,9 +55,16 @@ export function readOptions(options: unknown): I18nConfig {
   if (typeof sourceLocale !== "string" || !locales.includes(sourceLocale)) {
     fail("option sourceLocale must be one of locales.");
   }
-  const catalogsDir = value.catalogsDir ?? "./src/locales";
-  if (typeof catalogsDir !== "string" || catalogsDir === "") fail("option catalogsDir must be a non-empty string.");
-  const include = value.include === undefined ? ["src/**/*.{ts,tsx}"] : stringList(value.include, "include");
+  const catalogsOption = value.catalogsDir ?? "locales";
+  if (typeof catalogsOption !== "string" || catalogsOption === "") {
+    fail("option catalogsDir must be a non-empty string.");
+  }
+  const source = posix.normalize(srcDirectory.split("\\").join("/")).replace(/\/$/, "");
+  const catalogsDir = `./${posix.join(source, catalogsOption)}`;
+  const include =
+    value.include === undefined
+      ? [`${source === "." ? "" : `${source}/`}**/*.{ts,tsx}`]
+      : stringList(value.include, "include");
   return Object.freeze({
     sourceLocale,
     locales: Object.freeze(locales),
@@ -66,10 +77,10 @@ const SOURCE_FILE = /\.[cm]?[jt]sx?(?:\?.*)?$/;
 
 /** Extracts, checks and rewrites source-first messages, and serves lazy per-locale catalogs. */
 export default function i18nPlugin(context: I18nPluginContext, options: unknown): Plugin {
-  const config = readOptions(options);
-  const isBuild = context.mode === "production";
   // Module ids are real paths, so a symlinked root (such as macOS /var) must be resolved too.
   const root = realpathSync(resolve(context.root));
+  const config = readOptions(options, relative(root, readSrcDirectory(root)) || ".");
+  const isBuild = context.mode === "production";
   const coordinator = createCoordinator({ root, options: config });
   const { files } = coordinator;
   const catalogs = [files.source, ...files.targets];
