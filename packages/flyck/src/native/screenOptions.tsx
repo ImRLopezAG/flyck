@@ -5,7 +5,7 @@ import type { Presentation, ScreenOptions } from "../router/augment";
 import type { OutletEntry } from "../history/outletHistory";
 import { isNotFound, MatchContext, RouterContext, type MatchScope } from "../router/context";
 import type { AnyFlyck } from "../router/createRouter";
-import { menuOf, runRouteAction, type MenuItem } from "../ui/action";
+import { menuOf, runRouteAction, type MenuItem } from "../navigation/action";
 import { controlPalette, getTheme, materialSeed } from "../extensions/presentation";
 import type { Theme } from "../theme/defineTheme";
 // sheet-search — begin

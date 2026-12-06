@@ -2,7 +2,7 @@ import type { AnyRoute, AnyRouteMatch } from "@tanstack/router-core";
 import { useKeyboardInset, View } from "nitro-ui-renderer";
 import { createContext, useContext, useMemo, useState, type ReactNode } from "react";
 import type { AnyFlyck } from "../router/createRouter";
-import { createFocusChain, FocusChainContext } from "../ui/focusChain";
+import { createFocusChain, FocusChainContext } from "../navigation/focusChain";
 import { keyboardPadding, screenKeyboard, type ScreenKeyboard } from "./keyboard";
 
 const ScreenKeyboardContext = createContext<ScreenKeyboard>({ dismissOnNavigate: true });

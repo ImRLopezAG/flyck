@@ -1,7 +1,7 @@
 import type { AnyRouter, RegisteredRouter } from "@tanstack/router-core";
 import type { SharedViewProps } from "nitro-ui-renderer";
 import type { ReactNode } from "react";
-import { useRouteActions, viewPropsOf, type RouteAction } from "./action";
+import { useRouteActions, viewPropsOf, type RouteAction } from "../navigation/action";
 // accessibility — begin
 import { useAuditedControl } from "../a11y/audit";
 // accessibility — end

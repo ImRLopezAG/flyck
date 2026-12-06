@@ -27,3 +27,7 @@ it("rejects static, dynamic and re-export feature edges and allows erased type i
     rmSync(root, { recursive: true });
   }
 });
+
+it("finds no core file importing ui, activity or another feature in the source tree", () => {
+  expect(execFileSync("bun", [check], { encoding: "utf8" })).toContain("no unapproved");
+});

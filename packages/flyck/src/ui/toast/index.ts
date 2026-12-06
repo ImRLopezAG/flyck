@@ -1,9 +1,10 @@
 import type { AnyRouter, Register, RegisteredRouter } from "@tanstack/router-core";
 import type { ComponentProps, ReactNode } from "react";
-import { hrefOf, type RouteTarget } from "../../activity/target";
+import { hrefOf, type RouteTarget } from "../../navigation/target";
 import { latestRouter } from "../../router/createRouter";
 import { getTheme } from "../../theme/useTheme";
-import { createToastQueue, type QueuedToast } from "./queue";
+import type { ToastOptions } from "../../toast/options";
+import { dismissToast, presentToast } from "../../toast/presenter";
 import {
   resolveToast,
   rootToastConfig,
@@ -15,7 +16,7 @@ import {
   type ToastRootConfig,
   type ToastRootOption,
   type ToastRouteOption,
-} from "./resolve";
+} from "../../toast/resolve";
 
 export type {
   ToastAction,
@@ -28,19 +29,7 @@ export type {
   ToastRouteOption,
   ToastStyle,
   ToastVariant,
-} from "./resolve";
-
-/** A toast's text, action and look; `to` and `params` are typed like a `Link`, and a tap navigates there. */
-export type ToastOptions<
-  TRouter extends AnyRouter = RegisteredRouter,
-  TTo extends string | undefined = string,
-> = ToastAppearance & {
-  title: string;
-  description?: string;
-  action?: ToastAction;
-  /** Runs when the toast is tapped, instead of navigating to `to`. */
-  onPress?: () => void;
-} & RouteTarget<TRouter, TTo>;
+} from "../../toast/resolve";
 
 /** `toast.custom`'s options: where and how long, and where a tap goes. */
 export type CustomToastOptions<
@@ -67,28 +56,8 @@ type VariantArgs<TVariant> = TVariant extends { render: infer TRender }
     : [props?: Record<string, unknown>]
   : [options?: Partial<ToastOptions<AnyRouter, string | undefined>>];
 
-/** Where toasts go once resolved: the overlay's queue, or Android's Snackbar. */
-export interface ToastPresenter {
-  /**
-   * Shows `toast` with Android's Snackbar and returns what dismisses it, or undefined to use the
-   * overlay. `onDismissed` must run once the Snackbar is gone, whether it timed out, was swiped
-   * away, replaced, acted on or dismissed.
-   */
-  snackbar?(toast: ResolvedToast, onDismissed: () => void): (() => void) | undefined;
-  /** A toast became visible: play its haptic and announce it to VoiceOver and TalkBack. */
-  shown?(toast: ResolvedToast): void;
-}
-
-let presenter: ToastPresenter = {};
-const announced = (entry: QueuedToast) => presenter.shown?.(entry.toast);
-
-/** The toasts the overlay shows. */
-export const toastQueue = createToastQueue({ onShow: announced });
-
-/** Installs where toasts render beyond the overlay's queue; flyck/entry does this. */
-export function setToastPresenter(next: ToastPresenter) {
-  presenter = next;
-}
+export type { ToastOptions } from "../../toast/options";
+export { setToastPresenter, toastQueue, type ToastPresenter } from "../../toast/presenter";
 
 const DEFAULT_MAX_VISIBLE = 3;
 
@@ -111,9 +80,6 @@ function configs(): { root: ToastRootConfig; route: ToastAppearance } {
   }
   return { root, route: {} };
 }
-
-let snackbarCounter = 0;
-const snackbars = new Map<string, () => void>();
 
 function enqueue(
   options: ToastAppearance & {
@@ -140,19 +106,7 @@ function enqueue(
     call: { ...call, ...(href === undefined ? {} : { href }), ...(props === undefined ? {} : { props }) },
   });
   if (render !== undefined) resolved.render = render;
-  const id = `snackbar-${snackbarCounter + 1}`;
-  let gone = false;
-  const dismissSnackbar = presenter.snackbar?.(resolved, () => {
-    gone = true;
-    snackbars.delete(id);
-  });
-  if (dismissSnackbar !== undefined) {
-    snackbarCounter++;
-    if (!gone) snackbars.set(id, dismissSnackbar);
-    presenter.shown?.(resolved);
-    return id;
-  }
-  return toastQueue.show(resolved, root.maxVisible ?? DEFAULT_MAX_VISIBLE);
+  return presentToast(resolved, root.maxVisible ?? DEFAULT_MAX_VISIBLE);
 }
 
 type Shortcut = <TRouter extends AnyRouter = RegisteredRouter, const TTo extends string | undefined = undefined>(
@@ -194,10 +148,7 @@ export const toast = Object.assign(
     },
     /** Removes a toast, on screen or waiting. */
     dismiss(id: string): void {
-      const dismissSnackbar = snackbars.get(id);
-      snackbars.delete(id);
-      dismissSnackbar?.();
-      toastQueue.dismiss(id);
+      dismissToast(id);
     },
   },
 );

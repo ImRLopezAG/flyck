@@ -1,6 +1,6 @@
 import type { AnyRouter, RegisteredRouter } from "@tanstack/router-core";
 import { nativeActivity } from "./native";
-import { hrefOf, type RouteTarget } from "./target";
+import { hrefOf, type RouteTarget } from "../navigation/target";
 
 /** A dynamic home-screen shortcut: its tap opens the target with `source: 'shortcut'`. */
 export type Shortcut<

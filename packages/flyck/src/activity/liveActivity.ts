@@ -1,6 +1,6 @@
 import type { AnyRouter, RegisteredRouter } from "@tanstack/router-core";
 import { nativeActivity } from "./native";
-import { hrefOf, type RouteTarget } from "./target";
+import { hrefOf, type RouteTarget } from "../navigation/target";
 import { markedUrl } from "./widgets";
 
 /** A running Live Activity, or Live Update notification on Android. */

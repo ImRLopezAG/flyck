@@ -1,7 +1,7 @@
 import type { ColorValue } from "nitro-ui-renderer";
 import type { ComponentType } from "react";
-import type { Theme } from "../../theme/defineTheme";
-import type { PlatformIcon } from "../Icon";
+import type { Theme } from "../theme/defineTheme";
+import type { PlatformIcon } from "../navigation/icon";
 
 export type ToastPosition = "top" | "bottom" | "center";
 export type ToastHaptic = "success" | "warning" | "error";

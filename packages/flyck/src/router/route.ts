@@ -283,7 +283,7 @@ export function createRootRoute<
   THandlers = undefined,
   const TAuth extends AnyAuth | undefined = undefined, // followups
   // notifications-routing — begin
-  TToast extends import("../ui/toast/resolve").ToastRootOption = import("../ui/toast/resolve").ToastRootOption,
+  TToast extends import("../toast/resolve").ToastRootOption = import("../toast/resolve").ToastRootOption,
   // notifications-routing — end
 >(
   options?: RootRouteOptions<
@@ -349,7 +349,7 @@ export function createRootRouteWithContext<TRouterContext extends {}>() {
     TServerMiddlewares = unknown,
     const TAuth extends AnyAuth | undefined = undefined, // followups
     // notifications-routing — begin
-    TToast extends import("../ui/toast/resolve").ToastRootOption = import("../ui/toast/resolve").ToastRootOption,
+    TToast extends import("../toast/resolve").ToastRootOption = import("../toast/resolve").ToastRootOption,
     // notifications-routing — end
   >(
     options?: RootRouteOptions<

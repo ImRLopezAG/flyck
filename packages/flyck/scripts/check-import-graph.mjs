@@ -11,11 +11,13 @@ const core = new Set([
   "linking",
   "middleware",
   "native",
+  "navigation",
   "restore",
   "router",
   "screen",
   "slots",
   "state",
+  "toast",
   "window",
 ]);
 const features = new Set([
@@ -39,13 +41,6 @@ const features = new Set([
   "telemetry",
   "theme",
   "ui",
-]);
-// These primitive moves belong to the next extraction. Each exemption names one exact edge.
-const primitiveMoves = new Set([
-  "window/openWindow.ts -> activity/target",
-  "native/screenOptions.tsx -> ui/action",
-  "native/KeyboardScreen.tsx -> ui/focusChain",
-  "internal.ts -> ui/base/HostingProbe",
 ]);
 const transpilers = { ts: new Bun.Transpiler({ loader: "ts" }), tsx: new Bun.Transpiler({ loader: "tsx" }) };
 async function* files(directory) {
@@ -74,7 +69,7 @@ for await (const file of files(root)) {
     )
       continue;
     const edge = `${name} -> ${target}`;
-    if (!primitiveMoves.has(edge)) violations.push(edge);
+    violations.push(edge);
   }
 }
 if (violations.length > 0) {

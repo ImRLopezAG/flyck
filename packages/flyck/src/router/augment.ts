@@ -557,7 +557,7 @@ declare module "@tanstack/router-core" {
      * The app's toast defaults: position, look, duration, `maxVisible` and named `variants`, or a
      * function of `{ theme }` that runs again for each toast, so light and dark both fit.
      */
-    toast?: import("../ui/toast/resolve").ToastRootOption;
+    toast?: import("../toast/resolve").ToastRootOption;
   }
   export interface FilebaseRouteOptionsInterface<
     TRegister,
@@ -581,8 +581,8 @@ declare module "@tanstack/router-core" {
      * child, is on screen; the nearest route's override wins.
      */
     toast?: TId extends "__root__"
-      ? import("../ui/toast/resolve").ToastRootOption
-      : import("../ui/toast/resolve").ToastRouteOption;
+      ? import("../toast/resolve").ToastRootOption
+      : import("../toast/resolve").ToastRouteOption;
   }
 }
 // notifications-routing — end
