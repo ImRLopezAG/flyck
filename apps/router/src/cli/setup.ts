@@ -34,6 +34,7 @@ import { planTsconfig } from "./conventions";
 // material-colours — begin
 import { planMaterial } from "./material";
 // material-colours — end
+import { planSimulatorArchs } from "./simulator-archs";
 
 /**
  * Writes nitro-router's native settings from the plugin options, one part after another so each
@@ -95,5 +96,6 @@ export function runSetup(root: string, options: RouterPluginOptions) {
   written.push(...applySplash(material.outputs));
   notes.push(...material.notes);
   // material-colours — end
+  written.push(...applySplash(planSimulatorArchs(root).outputs));
   return { written: [...new Set(written)], notes };
 }
