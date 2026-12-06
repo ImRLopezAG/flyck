@@ -19,6 +19,9 @@ internal object ControlTheme {
   /** The scheme the theme shows, once it has applied one; it wins over a window's configuration. */
   @Volatile var dark: Boolean? = null
 
+  /** The scheme JavaScript last applied, across theme objects; null until it applies one. */
+  @Volatile var applied: Boolean? = null
+
   /**
    * Restyles of the controls in a window now. The view itself holds its restyle (through its
    * attach listener), and this map holds both weakly: a restyle captures its control, which holds
