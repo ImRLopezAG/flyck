@@ -182,10 +182,10 @@ index a96f2c11de0eeb90d8b41a03edc09ebc2e94b705..c7b04ff52c4a0cb0c5aa512a729a255a
      nativeState.appendChild(child)
 diff --git a/android/src/main/java/com/margelo/nitro/renderer/MaterialSeed.kt b/android/src/main/java/com/margelo/nitro/renderer/MaterialSeed.kt
 new file mode 100644
-index 0000000000000000000000000000000000000000..9420df2f6355230cf0382823c7fb170c4bd82482
+index 0000000000000000000000000000000000000000..a1d7f057dd6ad983db401c36ddde53a0340522d7
 --- /dev/null
 +++ b/android/src/main/java/com/margelo/nitro/renderer/MaterialSeed.kt
-@@ -0,0 +1,70 @@
+@@ -0,0 +1,81 @@
 +package com.margelo.nitro.renderer
 +
 +import android.content.Context
@@ -211,10 +211,15 @@ index 0000000000000000000000000000000000000000..9420df2f6355230cf0382823c7fb170c
 +  private val listeners = LinkedHashSet<() -> Unit>()
 +  private val main = Handler(Looper.getMainLooper())
 +
++  /** Whether roles come from the wallpaper's dynamic palette when there is no seed. */
++  @Volatile var dynamic: Boolean = false
++    private set
++
 +  /** Sets the seed and tells listeners on the main thread when it changed. */
-+  fun set(seed: Int?) {
-+    if (this.seed == seed) return
++  fun set(seed: Int?, dynamic: Boolean = this.dynamic) {
++    if (this.seed == seed && this.dynamic == dynamic) return
 +    this.seed = seed
++    this.dynamic = dynamic
 +    main.post { for (listener in listeners.toList()) listener() }
 +  }
 +
@@ -248,6 +253,12 @@ index 0000000000000000000000000000000000000000..9420df2f6355230cf0382823c7fb170c
 +    val role = dynamicColor(attribute)
 +    if (seed != null && role != null) {
 +      runCatching { return role.getArgb(SchemeContent(Hct.fromInt(seed), isNight(context), 0.0)) }
++    }
++    // With dynamic colour the wallpaper's palette applies, as it does to the screen's own colours,
++    // so a bar at rest is the same surface as the page under it.
++    if (dynamic) {
++      MaterialColors.getColorOrNull(com.google.android.material.color.DynamicColors.wrapContextIfAvailable(context), attribute)
++        ?.let { return it }
 +    }
 +    val themed = if (MaterialColors.getColorOrNull(context, com.google.android.material.R.attr.colorSurfaceContainer) != null) context
 +      else com.google.android.material.color.DynamicColors.wrapContextIfAvailable(
