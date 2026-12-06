@@ -7,6 +7,7 @@ export function ComposeButton({ onPress }: { onPress: () => void }) {
   return (
     <FloatingActionButton
       icon="ic_add"
+      accessibilityLabel="New note"
       onPress={onPress}
       layout={{ position: "absolute", right: 16 + insets.right, bottom: 16 + insets.bottom }}
     />

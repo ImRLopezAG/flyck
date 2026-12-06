@@ -96,11 +96,11 @@ export const Route = createFileRoute("/android-only")({
             </Surface>
             <Carousel items={CAROUSEL} itemWidth={180} onItemPress={(index) => setLast(`carousel ${index}`)} />
             <View layout={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
-              <FloatingActionButton icon="ic_input_add" onPress={() => setLast("fab")} />
-              <FloatingActionButton icon="ic_input_add" size="small" />
+              <FloatingActionButton icon="ic_input_add" accessibilityLabel="Add" onPress={() => setLast("fab")} />
+              <FloatingActionButton icon="ic_input_add" accessibilityLabel="Add" size="small" />
               <FloatingActionButton icon="ic_menu_edit" text="Compose" />
             </View>
-            <FloatingActionButton icon="ic_input_add" size="large" />
+            <FloatingActionButton icon="ic_input_add" accessibilityLabel="Add" size="large" />
             <Button
               title="Show snackbar"
               onPress={() =>
