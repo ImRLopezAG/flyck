@@ -35,6 +35,8 @@ describe("tapping the selected tab", () => {
   it("pops its stack to the root, keeping the other tabs", async () => {
     const app = await launch("/a/1");
     expect(at(app)).toBe("/a/1");
+    // A tap before the native stack has pushed the launch screen finds nothing to pop.
+    await waitFor(() => app.expectInSync(), { timeout: 5000 });
     // The bar can still be coming in after the first render.
     await waitFor(() => tapTab(0), { timeout: 5000 });
     await waitFor(() => expect(at(app)).toBe("/a"), { timeout: 5000 });

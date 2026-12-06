@@ -195,6 +195,8 @@ describe("route forms inside a tab", () => {
   it("tapping the selected tab without changes pops to the tab's root", async () => {
     const confirm = fn(() => false);
     const app = await openInTab(confirm);
+    // A tap before the native stack has pushed the launch screen finds nothing to pop.
+    await waitFor(() => app.expectInSync(), { timeout: 5000 });
     await tapFirstTab();
     await waitFor(() => expect(app.router.state.location.pathname).toBe("/lists"), { timeout: 5000 });
     expect(confirm).not.toHaveBeenCalled();
