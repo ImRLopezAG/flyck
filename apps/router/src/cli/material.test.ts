@@ -348,6 +348,15 @@ describe("nitro-router setup, the app theme's opening tag", () => {
     expect(doctorMaterial(root)).toEqual([]);
   });
 
+  test("a commented-out example of the theme is ignored, and the real tag gets the parent", () => {
+    const example = `<!-- <style name="NitroUITheme" parent="Theme.Material3.DayNight.NoActionBar"> -->`;
+    write(`${example}\n  <style name="NitroUITheme" parent="Theme.Material3.DayNight.NoActionBar">`);
+    runSetup(root, parseOptions({}));
+    const styles = read("values/styles.xml");
+    expect(styles).toContain(example);
+    expect(styles).toContain(`\n  <style name="NitroUITheme" parent="Theme.NitroRouter.Material">`);
+  });
+
   test("a tag with no parent gets one after its attributes", () => {
     write(`<style name="NitroUITheme" tools:ignore="NewApi">`);
     runSetup(root, parseOptions({}));

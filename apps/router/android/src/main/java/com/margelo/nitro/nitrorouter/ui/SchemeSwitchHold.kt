@@ -25,7 +25,9 @@ internal object SchemeSwitchHold : ActivityAttachment {
   fun install() = AndroidHost.register(this)
 
   override fun onActivityAttached(activity: FragmentActivity) {
-    // Only a switch while the app runs: on a cold start JavaScript has applied no scheme yet.
+    // A switch while the app runs. A cold start holds only when the app forces the opposite of the
+    // system's scheme: seeding the palette sets an applied scheme before Android recreates the
+    // Activity for it, so that first window waits, briefly and under the same cap, for JavaScript.
     val applied = ControlTheme.applied ?: return
     val night = activity.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK
     val dark = night == Configuration.UI_MODE_NIGHT_YES

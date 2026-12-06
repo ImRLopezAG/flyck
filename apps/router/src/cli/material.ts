@@ -223,7 +223,10 @@ interface Attribute {
  * across lines. `"unreadable"` when a `<style` tag that may be it cannot be parsed or names a
  * parent twice, so setup leaves the file alone instead of guessing.
  */
-function themeTag(styles: string, theme: string): { end: number; attributes: Attribute[] } | "unreadable" | undefined {
+function themeTag(source: string, theme: string): { end: number; attributes: Attribute[] } | "unreadable" | undefined {
+  // Comments are blanked out, length kept, so a commented-out example is never taken for the theme
+  // and every offset still points into the file as written.
+  const styles = source.replace(/<!--[\s\S]*?(?:-->|$)/g, (comment) => " ".repeat(comment.length));
   for (const open of styles.matchAll(/<style\b/g)) {
     let at = open.index + open[0].length;
     const attributes: Attribute[] = [];
