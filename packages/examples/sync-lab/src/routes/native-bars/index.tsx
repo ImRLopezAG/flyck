@@ -13,12 +13,12 @@ export const Route = createFileRoute("/native-bars/")({
       {
         title: "Filter",
         icon: "line.3.horizontal.decrease",
-        android: { icon: "ic_menu_sort_by_size" },
+        android: { icon: "ic_filter_list" },
       },
     ],
     headerRightItems: [
-      { title: "Bold", icon: "bold", group: "format" },
-      { title: "Italic", icon: "italic", group: "format" },
+      { title: "Bold", icon: "bold", android: { icon: "ic_format_bold" }, group: "format" },
+      { title: "Italic", icon: "italic", android: { icon: "ic_format_italic" }, group: "format" },
       { title: "Done", style: "prominent" },
     ],
   },

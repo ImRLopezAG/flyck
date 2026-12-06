@@ -91,12 +91,12 @@ describe("native bars", () => {
     expect(options.contentBackgroundColor).toBe("#123456");
   });
 
-  it("an Android sheet keeps the theme's background", async () => {
+  it("an Android sheet drops the theme's background, so its own surface shows", async () => {
     Platform.OS = "android";
     const { router, routes } = tree("sheet");
     await settle();
     const options = mergeScreenOptions(routes, "__root__", router.state.matches, { theme });
-    expect(options.contentBackgroundColor).toBe("#f2f2f7");
+    expect(options.contentBackgroundColor).toBeUndefined();
   });
 
   it("headerLeftItems become leading native buttons with style and group, and their presses run", async () => {

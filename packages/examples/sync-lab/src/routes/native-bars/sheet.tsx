@@ -1,4 +1,4 @@
-import { createFileRoute } from "nitro-router";
+import { createFileRoute, useRouter } from "nitro-router";
 import { Text } from "../../components/Text";
 import { Screen } from "../../components/Screen";
 
@@ -6,10 +6,16 @@ import { Screen } from "../../components/Screen";
 export const Route = createFileRoute("/native-bars/sheet")({
   presentation: "sheet",
   sheet: { detents: ["medium", "large"] },
-  screen: { title: "Sheet" },
-  component: () => (
-    <Screen>
-      <Text>Drag up to the large detent.</Text>
-    </Screen>
-  ),
+  component: function Sheet() {
+    const router = useRouter();
+    Route.useScreenOptions({
+      title: "Sheet",
+      headerRightItems: [{ title: "Done", style: "prominent", onPress: () => router.history.back() }],
+    });
+    return (
+      <Screen>
+        <Text>Drag up to the large detent.</Text>
+      </Screen>
+    );
+  },
 });

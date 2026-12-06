@@ -306,8 +306,9 @@ export function mergeScreenOptions(
     ...routeScreen(routes, leaf?.routeId, leaf, theme, t),
   };
   const themed = themeScreenOptions(theme);
-  // An iOS sheet is Liquid Glass below full height, so the theme's opaque background stays off it.
-  if (presentation === "sheet" && Platform.OS === "ios") delete themed.contentBackgroundColor;
+  // A sheet keeps its own surface: Liquid Glass on iOS below full height, surfaceContainerLow on Android.
+  // On Android the sheet's surfaceContainerLow shows instead, matching its handle area.
+  if (presentation === "sheet") delete themed.contentBackgroundColor;
   if (process.env.NODE_ENV !== "production" && presentation === "fullScreen" && Platform.OS === "ios") {
     warnWithoutWayOut(leaf?.routeId, explicit);
   }
