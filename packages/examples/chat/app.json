@@ -8,6 +8,18 @@
         {
           "linking": {
             "schemes": ["chat"]
+          },
+          "icon": {
+            "image": "./assets/icon/icon.png",
+            "ios": {
+              "dark": "./assets/icon/icon-dark.png",
+              "tinted": "./assets/icon/icon-tinted.png"
+            },
+            "android": {
+              "foreground": "./assets/icon/android-foreground.png",
+              "background": "#2563eb",
+              "monochrome": "./assets/icon/android-monochrome.png"
+            }
           }
         }
       ],
@@ -29,7 +41,8 @@
                 "importance": "high"
               }
             ]
-          }
+          },
+          "icon": "./assets/icon/notification.png"
         }
       ],
       [

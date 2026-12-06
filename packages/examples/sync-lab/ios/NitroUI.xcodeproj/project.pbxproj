@@ -311,6 +311,7 @@
 		32561EE18D7D805C66990647 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CLANG_ENABLE_OBJC_WEAK = NO;
 				CODE_SIGN_ENTITLEMENTS = SyncLabWidgets/SyncLabWidgets.entitlements;
 				CODE_SIGN_STYLE = Automatic;
@@ -337,6 +338,7 @@
 		6246A1E9334FAC69803743F2 /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CLANG_ENABLE_OBJC_WEAK = NO;
 				CODE_SIGN_ENTITLEMENTS = SyncLabWidgets/SyncLabWidgets.entitlements;
 				CODE_SIGN_STYLE = Automatic;
@@ -365,6 +367,7 @@
 			isa = XCBuildConfiguration;
 			baseConfigurationReference = AABBCCDD0000000000000001 /* NitroUI.xcconfig */;
 			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_ENTITLEMENTS = NitroUI/NitroUI.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
@@ -397,6 +400,7 @@
 			isa = XCBuildConfiguration;
 			baseConfigurationReference = AABBCCDD0000000000000001 /* NitroUI.xcconfig */;
 			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_ENTITLEMENTS = NitroUI/NitroUI.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
