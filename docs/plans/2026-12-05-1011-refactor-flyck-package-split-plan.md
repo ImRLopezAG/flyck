@@ -903,18 +903,27 @@ While features are still in-tree, their CLI modules register through a temporary
 **Files:** repository history; remote configuration; npm packages.
 
 **Approach:**
+Every step stays gated on the user's go-ahead in conversation.
+
 1. Confirm no worktree or thread holds unmerged work.
-2. Rewrite every commit's author and committer to Angel Lopez <angelg00lopez@gmail.com>.
-3. Check `gh` is switched to ImRLopezAG, which the repo's `credential.https://github.com.username` setting already pins.
-4. Create `ImRLopezAG/flyck`, then push.
-5. Bootstrap the package names. npm only lets trusted publishing be configured on a package that already exists, and only `flyck` exists today. From the maintainer's machine, publish a placeholder for each new `@flyck/*` name and `create-flyck`, using a short-lived granular token that is revoked right after.
-6. The user configures trusted publishing for each package, and sets each to disallow token publishing.
-7. Enable the release workflow and publish `alpha` through OIDC. That replaces the placeholders, including `flyck@0.0.1`. No npm token is ever stored in repository secrets.
+2. **Rewrite history.** Rewrite the branches and tags that will be pushed so that `the previous work address`, as author and as committer, becomes `Angel Lopez <angelg00lopez@gmail.com>`. On 2026-12-06 that address authored 294 commits from before the repo-local email was set on 2026-12-05. Leave `refs/t3/*` alone: T3's checkpoint commits (author `t3code@users.noreply.github.com`) live only there and are never pushed.
+3. **Verify before any push.** `git log --branches --tags --format='%ae%n%ce' | sort -u` must print only `angelg00lopez@gmail.com`. If it prints anything else, stop.
+4. **Switch the `gh` account.** Run `gh auth switch -u ImRLopezAG` first, because ImRLopezAI is the active account on this machine. Confirm with `gh auth status`. The repo's `credential.https://github.com.username` setting also pins ImRLopezAG for git over HTTPS.
+5. **Create `ImRLopezAG/flyck`, then push only named refs:** the explicit branches and tags, for example `git push origin refactor/flyck-split:main` and `git push origin <tag>…`. Never push `--mirror`, `--all` or `--tags` in a way that could include `refs/t3/*`.
+
+**Identity guard, already in place:**
+- The Flyck identity is set only in the repo-local config, `~/dev/nitro-router/.git/config`, which the linked worktrees share. The global `~/.gitconfig` keeps the work email for other repos and is never changed.
+- Hooks installed by `scripts/install-git-hooks.sh` (`pre-commit` and `pre-merge-commit`, from `scripts/git-hooks/check-identity`) reject any commit or merge whose author or committer isn't `angelg00lopez@gmail.com`. T3 checkpoints are made with `git commit-tree`, which runs no hooks, so they're unaffected.
+- A separate clone runs `git config --local user.name "Angel Lopez"`, then `git config --local user.email angelg00lopez@gmail.com`, then the install script.
+6. Bootstrap the package names. npm only lets trusted publishing be configured on a package that already exists, and only `flyck` exists today. From the maintainer's machine, publish a placeholder for each new `@flyck/*` name and `create-flyck`, using a short-lived granular token that is revoked right after.
+7. The user configures trusted publishing for each package, and sets each to disallow token publishing.
+8. Enable the release workflow and publish `alpha` through OIDC. That replaces the placeholders, including `flyck@0.0.1`. No npm token is ever stored in repository secrets.
 
 **Test expectation:** none -- this is a release operation. Verification is by observation.
 
 **Verification:**
-- `git log --all --format='%ae %ce' | sort -u` shows only angelg00lopez@gmail.com.
+- `git log --branches --tags --format='%ae%n%ce' | sort -u` shows only angelg00lopez@gmail.com. `--all` would include T3's `refs/t3/*` checkpoints, which are never pushed.
+- The remote holds only the branches and tags pushed by name, with no `refs/t3/*`.
 - The repository is owned by ImRLopezAG.
 - `npm view flyck dist-tags` shows the alpha.
 - Every `@flyck/*` package exists at the same version.

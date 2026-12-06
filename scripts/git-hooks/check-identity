@@ -1,0 +1,24 @@
+#!/bin/sh
+# Rejects a commit or merge whose author or committer email isn't the project identity.
+# Installed as pre-commit and pre-merge-commit by scripts/install-git-hooks.sh.
+# `git var` resolves the identity the commit will actually use: environment overrides first, then
+# config. T3's checkpoint commits are made with `git commit-tree`, which runs no hooks, so they're
+# unaffected.
+expected="angelg00lopez@gmail.com"
+
+email_of() {
+  git var "$1" 2>/dev/null | sed -n 's/.*<\(.*\)>.*/\1/p'
+}
+
+author=$(email_of GIT_AUTHOR_IDENT)
+committer=$(email_of GIT_COMMITTER_IDENT)
+
+if [ "$author" != "$expected" ] || [ "$committer" != "$expected" ]; then
+  echo "commit rejected: this repository commits as $expected" >&2
+  echo "  author:    ${author:-unset}" >&2
+  echo "  committer: ${committer:-unset}" >&2
+  echo "fix it for this repository only (never --global):" >&2
+  echo "  git config --local user.name \"Angel Lopez\"" >&2
+  echo "  git config --local user.email $expected" >&2
+  exit 1
+fi
