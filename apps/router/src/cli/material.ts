@@ -133,14 +133,50 @@ function androidHex(expression: string): string | undefined {
 }
 
 /**
+ * `source` with its comments blanked out, string and template literals kept: a commented-out
+ * setting must not count as set.
+ */
+export function withoutComments(source: string): string {
+  let out = "";
+  let i = 0;
+  while (i < source.length) {
+    const char = source[i]!;
+    const next = source[i + 1];
+    if (char === "/" && next === "/") {
+      while (i < source.length && source[i] !== "\n") i++;
+    } else if (char === "/" && next === "*") {
+      const end = source.indexOf("*/", i + 2);
+      const stop = end === -1 ? source.length : end + 2;
+      out += source.slice(i, stop).replace(/[^\n]/g, " ");
+      i = stop;
+    } else if (char === '"' || char === "'" || char === "`") {
+      let j = i + 1;
+      while (j < source.length && source[j] !== char) j += source[j] === "\\" ? 2 : 1;
+      out += source.slice(i, j + 1);
+      i = j + 1;
+    } else {
+      out += char;
+      i++;
+    }
+  }
+  return out;
+}
+
+/** Whether comment-free theme source sets `dynamicColor` to the literal `true`. */
+function asksDynamicColor(source: string): boolean {
+  return /(?:^|[{,\s])["']?dynamicColor["']?\s*:\s*true\b/.test(source);
+}
+
+/**
  * Reads the seeds from the theme file's source. The file is not run: the first `primary:` is the
  * light scheme's and a second one the dark scheme's, as `defineTheme({ light, dark })` lists them.
  */
-export function parseThemeSeeds(source: string): ThemeSeeds | undefined {
+export function parseThemeSeeds(file: string): ThemeSeeds | undefined {
+  const source = withoutComments(file);
   const primaries = [...source.matchAll(/\bprimary\s*:\s*(\{[^}]*\}|(["'`]).*?\2)/g)].map((match) =>
     androidHex(match[1]!),
   );
-  const dynamicColor = /\bdynamicColor\s*:\s*true\b/.test(source);
+  const dynamicColor = asksDynamicColor(source);
   const light = primaries[0];
   if (light === undefined) {
     // A system-role primary has no hex to seed from; the fallback seed gives Android before 12,
@@ -163,6 +199,23 @@ function appTheme(manifest: string): string | undefined {
   return manifest.match(/<application\b[^>]*android:theme="@style\/([^"]+)"/)?.[1];
 }
 
+/**
+ * Parents setup may replace: none, the app template's stock Material 3 theme, and the two setup
+ * writes itself. Any other parent is the app's own choice and stays.
+ */
+const REPLACEABLE_PARENTS = new Set([
+  undefined,
+  "Theme.Material3.DayNight.NoActionBar",
+  "Theme.Material3.DynamicColors.DayNight.NoActionBar",
+  "Theme.NitroRouter.Material",
+]);
+
+/** The parent of `theme` in `styles`, or undefined when it names none. */
+function parentOf(styles: string, theme: string): string | undefined {
+  const escaped = theme.replace(/\./g, "\\.");
+  return styles.match(new RegExp(`<style\\s+name="${escaped}"(?:\\s+parent="([^"]*)")?`))?.[1];
+}
+
 /** `styles` with `theme`'s parent set to `parent`, the generated Material theme by default. */
 function withParent(styles: string, theme: string, parent = MATERIAL_THEME): string {
   const escaped = theme.replace(/\./g, "\\.");
@@ -181,7 +234,7 @@ const DYNAMIC_THEME = "Theme.Material3.DynamicColors.DayNight.NoActionBar";
 /** Whether the theme file asks for the wallpaper's palette on Android. */
 function readsDynamicColor(root: string, options?: ConventionOptions): boolean {
   const file = resolveConventions(root, options).themeEntry();
-  return file !== undefined && /\bdynamicColor\s*:\s*true\b/.test(readFileSync(file, "utf8"));
+  return file !== undefined && asksDynamicColor(withoutComments(readFileSync(file, "utf8")));
 }
 
 /**
@@ -198,6 +251,7 @@ function planDynamicParent(root: string, res: string, manifestPath: string): Out
     if (!existsSync(path)) continue;
     const styles = readFileSync(path, "utf8");
     if (!new RegExp(`<style\\s+name="${theme.replace(/\./g, "\\.")}"`).test(styles)) continue;
+    if (!REPLACEABLE_PARENTS.has(parentOf(styles, theme))) continue;
     outputs.push({ path, text: withParent(styles, theme, DYNAMIC_THEME) });
   }
   return outputs;
@@ -235,6 +289,13 @@ export function planMaterial(root: string, options?: ConventionOptions): { outpu
     if (!existsSync(path)) continue;
     const styles = readFileSync(path, "utf8");
     if (!new RegExp(`<style\\s+name="${theme.replace(/\./g, "\\.")}"`).test(styles)) continue;
+    const parent = parentOf(styles, theme);
+    if (!REPLACEABLE_PARENTS.has(parent)) {
+      notes.push(
+        `${relative(root, path)} gives ${theme} its own parent ${parent}; make ${MATERIAL_THEME} its parent, or an ancestor of it, for Material widgets to take the theme's colours.`,
+      );
+      continue;
+    }
     outputs.push({ path, text: withParent(styles, theme) });
     for (const [attribute] of ROLES) {
       if (new RegExp(`<item\\s+name="${attribute}"`).test(styles)) {

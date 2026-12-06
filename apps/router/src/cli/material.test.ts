@@ -202,6 +202,62 @@ describe("nitro-router setup, Material colours", () => {
   });
 });
 
+describe("nitro-router setup, the app theme's parent with the wallpaper palette", () => {
+  const systemRoles = (android: string) =>
+    `const c = { primary: { ios: "systemBlue", android: "primary" }, background: "surface" };\ndefineTheme({ light: c, dark: c, android: ${android} })`;
+  const parentOf = (folder: string) => read(`${folder}/styles.xml`).match(/<style name="NitroUITheme" parent="([^"]*)"/)?.[1];
+  const custom = (parent: string) => {
+    for (const folder of ["values", "values-night"])
+      writeFileSync(res(`${folder}/styles.xml`), styles(folder === "values").replace("Theme.Material3.DayNight.NoActionBar", parent));
+  };
+
+  test("a commented-out dynamicColor: true leaves the theme alone", () => {
+    writeFileSync(join(root, "src/theme.ts"), systemRoles("{ // dynamicColor: true\n }"));
+    expect(planMaterial(root).outputs).toEqual([]);
+  });
+
+  test("a block comment naming dynamicColor: true leaves the theme alone", () => {
+    writeFileSync(join(root, "src/theme.ts"), systemRoles("{ /* dynamicColor: true */ dynamicColor: false }"));
+    expect(planMaterial(root).outputs).toEqual([]);
+  });
+
+  test("dynamicColor: false leaves the theme alone", () => {
+    writeFileSync(join(root, "src/theme.ts"), systemRoles("{ dynamicColor: false }"));
+    expect(planMaterial(root).outputs).toEqual([]);
+  });
+
+  test("a parent the app chose itself is kept with dynamicColor: true", () => {
+    custom("Theme.MyApp.Base");
+    writeFileSync(join(root, "src/theme.ts"), systemRoles("{ dynamicColor: true }"));
+    runSetup(root, parseOptions({}));
+    expect(parentOf("values")).toBe("Theme.MyApp.Base");
+    expect(parentOf("values-night")).toBe("Theme.MyApp.Base");
+  });
+
+  test("a parent the app chose itself is kept with a hex seed, and setup says so", () => {
+    custom("Theme.MyApp.Base");
+    const { notes } = runSetup(root, parseOptions({}));
+    expect(parentOf("values")).toBe("Theme.MyApp.Base");
+    expect(notes).toEqual(expect.arrayContaining([expect.stringContaining("Theme.MyApp.Base")]));
+  });
+
+  test("rerunning with dynamicColor: true writes nothing", () => {
+    writeFileSync(join(root, "src/theme.ts"), systemRoles("{ dynamicColor: true }"));
+    runSetup(root, parseOptions({}));
+    expect(parentOf("values")).toBe("Theme.Material3.DynamicColors.DayNight.NoActionBar");
+    expect(applySplash(planMaterial(root).outputs)).toEqual([]);
+  });
+
+  test("adding a hex seed later puts the generated Material theme back as the parent", () => {
+    writeFileSync(join(root, "src/theme.ts"), systemRoles("{ dynamicColor: true }"));
+    runSetup(root, parseOptions({}));
+    writeFileSync(join(root, "src/theme.ts"), theme("#2E7D32"));
+    runSetup(root, parseOptions({}));
+    expect(parentOf("values")).toBe("Theme.NitroRouter.Material");
+    expect(parentOf("values-night")).toBe("Theme.NitroRouter.Material");
+  });
+});
+
 describe("the theme plugin, Material colours", () => {
   type Hooks = {
     buildStart(this: unknown): void;
