@@ -1,6 +1,6 @@
 import { useContext } from "react";
 import { createFileRoute, Link, useNavigate } from "nitro-router";
-import { Text } from "nitro-ui-renderer";
+import { Text } from "../components/Text";
 import { Screen } from "../components/Screen";
 import { Button } from "../components/Button";
 import { LabName } from "./__root";
@@ -27,6 +27,7 @@ export const Route = createFileRoute("/")({
         <Button label="Status bar and orientation" onPress={() => void navigate({ to: "/bars" })} />
         <Button label="Native UI" onPress={() => void navigate({ to: "/ui" })} />
         <Button label="Shared controls" onPress={() => void navigate({ to: "/controls" })} />
+        <Button label="App state log" onPress={() => void navigate({ to: "/app-state" })} />
         <Button label="Shared set" onPress={() => void navigate({ to: "/shared-set" })} />
         <Button label="Theme" onPress={() => void navigate({ to: "/theme" })} />
         <Button label="Style theme lab" onPress={() => void navigate({ to: "/style-theme-lab" })} />

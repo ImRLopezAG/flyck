@@ -6,11 +6,15 @@ import { renderedNativeViews, renderedTaps } from "../../test/stubs/nitro-ui-ren
 import { Form, Icon, Label, ListItem, Pager, Section } from "./index";
 
 /** Every stub View's props, so tests can find views by their layout. */
-const drawnViews = vi.hoisted(() => [] as { layout?: { height?: number } }[]);
+const drawnViews = vi.hoisted(
+  () => [] as { layout?: { height?: number; paddingLeft?: number; paddingRight?: number } }[],
+);
+const insets = vi.hoisted(() => ({ top: 0, right: 0, bottom: 0, left: 0 }));
 vi.mock("nitro-ui-renderer", async (importOriginal) => {
   const original = await importOriginal<typeof import("../../test/stubs/nitro-ui-renderer")>();
   return {
     ...original,
+    useSafeAreaInsets: () => insets,
     View: (props: Parameters<typeof original.View>[0] & { layout?: { height?: number } }) => {
       drawnViews.push(props);
       return original.View(props);
@@ -53,6 +57,16 @@ describe("remaining shared components", () => {
     expect(html.match(/<view/g)?.length).toBeGreaterThanOrEqual(2);
     (pager.props.onIndexChange as (index: number) => void)(0);
     expect(onIndexChange).toHaveBeenCalledWith(0);
+  });
+
+  it("Form keeps its rows inside the side safe area, as in landscape past the Dynamic Island", () => {
+    Object.assign(insets, { left: 59, right: 47 });
+    try {
+      draw(<Form />);
+      expect(drawnViews[0]!.layout).toMatchObject({ paddingLeft: 16 + 59, paddingRight: 16 + 47 });
+    } finally {
+      Object.assign(insets, { left: 0, right: 0 });
+    }
   });
 
   it("Section puts a divider between its rows, and a pressable ListItem has a tap", () => {

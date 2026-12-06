@@ -170,6 +170,9 @@ type UnionToIntersection<U> = (U extends unknown ? (value: U) => void : never) e
 export type SlotPaths =
   UnionToIntersection<RouteSlots[keyof RouteSlots]> extends infer T ? { [K in keyof T]: T[K] } : never;
 
+/** The names of a layout's own slots. */
+export type LayoutSlotName<TId> = TId extends keyof RouteSlots ? keyof RouteSlots[TId] & string : never;
+
 /** A layout's slots, as `Route.useSlots()` returns them. */
 export type SlotElements<TId> = TId extends keyof RouteSlots ? { [K in keyof RouteSlots[TId]]: ReactNode } : {};
 
@@ -198,8 +201,8 @@ export interface NativeRouteEvents {
   /**
    * Asked before the screen is removed by the back button, a back swipe, Android Back, a sheet
    * swipe or a router `back`; `preventDefault()` keeps it, and a later `proceed()` removes it
-   * after all, unless it is gone or no longer on top. Needs the router's `navigationFixes`;
-   * without them it warns once in development and the removal goes ahead.
+   * after all, unless it is gone or no longer on top. A router `back` is asked in every app; the
+   * native gestures need the nitro-ui-navigation build that exports `usePreventRemove`.
    */
   onBeforeRemove?: (event: { preventDefault: () => void; proceed: () => void }) => void;
   /** Not fired yet: nitro-ui-navigation 0.3.0 reports no tab press events. */
@@ -271,6 +274,15 @@ declare module "@tanstack/router-core" {
      */
     a11y?: A11yOptions;
     // accessibility — end
+    // screen-security — begin
+    /**
+     * Keeps this route's screen out of screenshots, screen recordings and the app switcher:
+     * `true` does all three. `{ screenshots: false, switcher: 'blur' }` picks them one by one,
+     * where `screenshots: false` blocks capture. A child's option replaces its parent's, and
+     * `__root` sets the default for every screen.
+     */
+    secure?: import("../screen/options").SecureOption;
+    // screen-security — end
     // keyboard — begin
     /**
      * How the keyboard behaves on this route's screen: hidden on navigation (the default) and on
@@ -326,6 +338,13 @@ declare module "@tanstack/router-core" {
     // followups — end
     /** Defaults for every child screen of this layout, typed for its own navigator: an object, or a function of the theme. */
     screenOptions?: LayoutScreenOptions<OwnNavigator<TId>>;
+    /**
+     * A tabs layout's slot shown above its tab bar on every tab, such as a mini player:
+     * `UITabBarController.bottomAccessory` on iOS 26 and later, a bar above the tab bar on earlier
+     * iOS, and a bar above the bottom navigation on Android. The slot keeps its own routes and stack,
+     * and hides with the tab bar when a screen sets `tabBarHidden`.
+     */
+    accessory?: OwnNavigator<TId> extends "tabs" ? LayoutSlotName<TId> : never;
   }
 
   export interface RootRouteOptionsExtensions {
@@ -562,3 +581,30 @@ declare module "@tanstack/router-core" {
   }
 }
 // purchases — end
+
+// optional-sync — begin
+declare module "@tanstack/router-core" {
+  export interface RootRouteOptionsExtensions {
+    sync?: import("../db/sync").SyncPolicy;
+  }
+  export interface FilebaseRouteOptionsInterface<
+    TRegister,
+    TParentRoute extends AnyRoute = AnyRoute,
+    TId extends string = string,
+    TPath extends string = string,
+    TSearchValidator = undefined,
+    TParams = {},
+    TLoaderDeps extends Record<string, any> = {},
+    TLoaderFn = undefined,
+    TRouterContext = {},
+    TRouteContextFn = AnyContext,
+    TBeforeLoadFn = AnyContext,
+    TRemountDepsFn = AnyContext,
+    TSSR = unknown,
+    TServerMiddlewares = unknown,
+    THandlers = undefined,
+  > {
+    sync?: TId extends "__root__" ? import("../db/sync").SyncPolicy : never;
+  }
+}
+// optional-sync — end

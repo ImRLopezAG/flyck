@@ -1,6 +1,7 @@
 import { createFileRoute, useTheme } from "nitro-router";
 import { stylex } from "nitro-router/style";
-import { Text, View } from "nitro-ui-renderer";
+import { View } from "nitro-ui-renderer";
+import { Text } from "../components/Text";
 import { Screen } from "../components/Screen";
 
 const s = stylex.create({

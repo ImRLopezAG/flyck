@@ -1,5 +1,5 @@
 import { createFileRoute } from "nitro-router";
-import { Text } from "nitro-ui-renderer";
+import { Text } from "../components/Text";
 import { Screen } from "../components/Screen";
 
 // A sheet with its own announcement and focus on its first element; with reduced motion it fades in.

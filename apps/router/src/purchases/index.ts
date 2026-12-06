@@ -8,6 +8,8 @@ export const purchases = {
   buy: (id: ProductId) => purchasesClient().buy(id),
   restore: () => purchasesClient().restore(),
   manageSubscriptions: () => purchasesClient().manageSubscriptions(),
+  /** Where the latest ownership refresh failed, or `undefined` when it succeeded. */
+  lastError: () => purchasesClient().lastError(),
 };
 export function useEntitlements(): Readonly<Record<EntitlementName, boolean>> {
   const client = purchasesClient();

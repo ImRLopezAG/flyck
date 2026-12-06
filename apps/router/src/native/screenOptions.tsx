@@ -246,6 +246,8 @@ export function mergeScreenOptions(
   matches: readonly AnyRouteMatch[],
   options: {
     modal?: boolean | undefined;
+    /** A slot sits on a surface of its own, so the theme's background stays off its screens. */
+    slot?: boolean | undefined;
     defaults?: ScreenOptions | undefined;
     router?: AnyRouter;
     theme?: Theme | undefined;
@@ -264,6 +266,8 @@ export function mergeScreenOptions(
   // i18n — end
   const merged = {
     ...themeScreenOptions(theme),
+    // Only the theme's own background is replaced: a colour set explicitly below is kept, even when it equals the theme's.
+    ...(options.slot === true ? { contentBackgroundColor: "transparent" } : {}),
     ...options.defaults,
     ...presentations[presentation],
     ...layoutScreenOptions(routes, layoutId, theme, t),
@@ -316,8 +320,10 @@ export function screenOptions(
   if (entry?.host === true) return { headerShown: false };
   const matches = entry?.matches as readonly AnyRouteMatch[] | undefined;
   if (matches === undefined) return {};
+  const slot = router.outlets.slots.includes(outlet);
   const options = mergeScreenOptions(router.routesById as Record<string, AnyRoute>, layoutId, matches, {
     modal: entry?.modal,
+    slot,
     defaults: router.defaultScreenOptions as ScreenOptions,
     router: router as unknown as AnyRouter,
     theme,
@@ -325,6 +331,7 @@ export function screenOptions(
     t,
     // i18n — end
   });
+  if (!slot) return options;
   return showsSlotDefault(router, outlet, entry) ? { ...options, headerShown: false } : options;
 }
 

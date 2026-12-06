@@ -1,5 +1,6 @@
 import { createFileRoute } from "nitro-router";
-import { ScrollView, ScrollViewContent, Text, View } from "nitro-ui-renderer";
+import { ScrollView, ScrollViewContent, View } from "nitro-ui-renderer";
+import { Text } from "../components/Text";
 import { Button, VStack } from "nitro-router/ui";
 import {
   Badge,

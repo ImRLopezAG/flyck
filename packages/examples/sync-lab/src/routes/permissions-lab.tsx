@@ -1,7 +1,7 @@
 // permissions — begin
 import { createFileRoute } from "nitro-router";
 import { permissions, usePermission, type PermissionName } from "nitro-router/permissions";
-import { Text } from "nitro-ui-renderer";
+import { Text } from "../components/Text";
 import { Button } from "../components/Button";
 import { Screen } from "../components/Screen";
 

@@ -102,4 +102,24 @@ describe("locale", () => {
     expect(matchLocale(["es-419"], ["en", "es"])).toBe("es");
     expect(matchLocale(["de"], ["en", "es"])).toBeUndefined();
   });
+
+  test("the router's own dialog texts are translated, and the app's catalog wins over them", async () => {
+    registerI18n(config(), fakeHost(["es-MX"]).host);
+    await i18nReady();
+    const t = getTranslator();
+    expect(t("Discard changes?")).toBe("¿Descartar los cambios?");
+    expect(t("Your changes will be lost.")).toBe("Se perderán los cambios.");
+    expect(t("Keep editing")).toBe("Seguir editando");
+    expect(t("Discard")).toBe("Descartar");
+
+    resetCatalogs();
+    const own: I18nRuntimeConfig = {
+      ...config(),
+      loaders: { ...config().loaders, es: async () => ({ [messageId({ message: "Discard" })]: "Desechar" }) },
+    };
+    registerI18n(own, fakeHost(["es"]).host);
+    await i18nReady();
+    expect(getTranslator()("Discard")).toBe("Desechar");
+    expect(getTranslator()("Keep editing")).toBe("Seguir editando");
+  });
 });

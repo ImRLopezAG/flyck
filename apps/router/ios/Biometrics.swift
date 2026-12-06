@@ -138,24 +138,38 @@ enum ProtectedItems {
   }
 }
 
-/// While on, covers each window as its scene leaves the foreground, before the system takes
-/// the app switcher snapshot. The cover stays until JavaScript releases it, once the lock
-/// screen shows or the app turned out not to need locking.
+/// Covers each window as its scene leaves the foreground, before the system takes the app
+/// switcher snapshot. Two reasons ask for it, and each owns what it put up: the biometric lock
+/// keeps its cover until JavaScript releases it, once the lock screen shows or the app turned
+/// out not to need locking; a screen that hides itself in the switcher has its cover removed
+/// when the scene is active again.
 final class PrivacyShield {
   static let shared = PrivacyShield()
-  private var enabled = false
-  private var covers: [ObjectIdentifier: UIView] = [:]
+  private var lockEnabled = false
+  private var screenHidesSwitcher = false
+  private var covers: [ObjectIdentifier: (view: UIView, byLock: Bool)] = [:]
 
+  /// The biometric lock's reason.
   func setEnabled(_ on: Bool) {
     DispatchQueue.main.async {
-      self.enabled = on
-      if !on { self.removeAll() }
+      self.lockEnabled = on
+      if on {
+        // A cover already up for a screen now also guards the lock.
+        for key in self.covers.keys { self.covers[key]?.byLock = true }
+      } else {
+        self.removeLockCovers()
+      }
     }
+  }
+
+  /// The visible screen's reason; it never changes what the lock asked for.
+  func setScreenHidesSwitcher(_ on: Bool) {
+    DispatchQueue.main.async { self.screenHidesSwitcher = on }
   }
 
   /// Called on the main thread by `NitroRouterSceneDelegate` when a scene resigns active.
   func cover(_ scene: UIScene) {
-    guard enabled, let scene = scene as? UIWindowScene else { return }
+    guard lockEnabled || screenHidesSwitcher, let scene = scene as? UIWindowScene else { return }
     for window in scene.windows where covers[ObjectIdentifier(window)] == nil {
       let cover = UIView(frame: window.bounds)
       cover.autoresizingMask = [.flexibleWidth, .flexibleHeight]
@@ -166,17 +180,32 @@ final class PrivacyShield {
       cover.addSubview(blur)
       cover.accessibilityElementsHidden = true
       window.addSubview(cover)
-      covers[ObjectIdentifier(window)] = cover
+      covers[ObjectIdentifier(window)] = (cover, lockEnabled)
+    }
+  }
+
+  /// Called on the main thread when a scene is active again: a screen's cover goes, the lock's stays.
+  func uncoverScreen(_ scene: UIScene) {
+    for (key, entry) in covers where !entry.byLock {
+      entry.view.removeFromSuperview()
+      covers.removeValue(forKey: key)
     }
   }
 
   func release() {
-    DispatchQueue.main.async { self.removeAll() }
+    DispatchQueue.main.async { self.removeLockCovers() }
   }
 
-  private func removeAll() {
-    for cover in covers.values { cover.removeFromSuperview() }
-    covers.removeAll()
+  /// Removes the lock's covers. While the app is not active a screen that hides itself keeps one.
+  private func removeLockCovers() {
+    for (key, entry) in covers where entry.byLock {
+      if screenHidesSwitcher && UIApplication.shared.applicationState != .active {
+        covers[key]?.byLock = false
+      } else {
+        entry.view.removeFromSuperview()
+        covers.removeValue(forKey: key)
+      }
+    }
   }
 }
 

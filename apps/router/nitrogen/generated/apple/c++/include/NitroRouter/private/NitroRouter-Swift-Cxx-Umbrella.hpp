@@ -122,6 +122,10 @@
 #include <NitroRouter/private/HybridRouterLocaleSpec_cxx-Swift.hpp>
 #include <NitroRouter/private/HybridRouterTelemetrySpec_cxx-Swift.hpp>
 #include <NitroRouter/private/HybridRouterThemeSpec_cxx-Swift.hpp>
+#include <NitroRouter/private/HybridScreenSecuritySpec_cxx-Swift.hpp>
+#include <NitroRouter/private/CaptureSubscription-Swift.hpp>
+#include <NitroRouter/private/CaptureKind-Swift.hpp>
+#include <NitroRouter/private/CaptureEvent-Swift.hpp>
 #include <NitroRouter/private/HybridSearchIndexSpec_cxx-Swift.hpp>
 #include <NitroRouter/private/SearchEntry-Swift.hpp>
 #include <NitroRouter/private/SwiftContainer_swift__Array___NitroRouter__SearchEntry_-Swift.hpp>

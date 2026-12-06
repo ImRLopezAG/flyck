@@ -5,6 +5,7 @@ import { expect, it, vi } from "vite-plus/test";
 import { sdkFixture } from "../../test/fixtures/turso";
 import { drizzle } from "./drizzle";
 import { tursoCollectionOptions, mmkvCollectionOptions } from "./collections";
+import { createSync } from "./sync";
 vi.mock("nitro-core", () => {
   const stores = new Map<string, Map<string, string>>();
   return {
@@ -30,6 +31,29 @@ vi.mock("nitro-core", () => {
   };
 });
 const notes = sqliteTable("notes", { id: integer().primaryKey(), title: text().notNull() });
+it.each([true, false])(
+  "refreshes policy pulls regardless of collection initialization order (%s)",
+  async (policyFirst) => {
+    const native = sdkFixture();
+    Object.defineProperty(native, "path", { value: `order-${policyFirst}` });
+    native.push = async () => {};
+    const orm = drizzle(native);
+    let sync: ReturnType<typeof createSync> | undefined;
+    if (policyFirst) sync = createSync({ db: native });
+    const collection = createCollection(tursoCollectionOptions({ db: orm, table: notes, getKey: (row) => row.id }));
+    await collection.preload();
+    sync ??= createSync({ db: native });
+    await collection.insert({ id: 1, title: "local" }).when("settled");
+    await native.run("UPDATE notes SET title = 'remote' WHERE id = 1");
+    await sync.sync();
+    expect(collection.get(1)?.title).toBe("remote");
+    sync.dispose();
+    await native.run("UPDATE notes SET title = 'after' WHERE id = 1");
+    await native.pull();
+    expect(collection.get(1)?.title).toBe("after");
+    await collection.cleanup();
+  },
+);
 it("publishes local mutations and refreshes after a successful pull", async () => {
   const native = sdkFixture();
   const db = drizzle(native);

@@ -1,5 +1,5 @@
 import { createFileRoute } from "nitro-router";
-import { Text } from "nitro-ui-renderer";
+import { Text } from "../components/Text";
 import { Button, ContextMenu, HStack, IconButton, Menu, SegmentedControl, VStack } from "nitro-router/ui";
 import { useState } from "react";
 import { Screen } from "../components/Screen";

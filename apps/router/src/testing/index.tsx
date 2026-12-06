@@ -2,6 +2,8 @@ import type { AnyRoute } from "@tanstack/router-core";
 import { render, waitFor } from "nitro-ui-harness";
 import { diffOutlets, shownOutlet, snapshotOf, type SnapshotDiff } from "../devtools/model";
 import { Root } from "../entry/Root";
+import type { SlotDefinition } from "../slots/slotRouter";
+import { slots as generatedSlots } from "virtual:nitro-router/slots";
 import { NativeProbeContext, type NativeProbe } from "../native/OutletStack";
 import type { NativeState } from "../native/reconciler";
 import { createRouter, type AnyNitroRouter } from "../router/createRouter";
@@ -35,6 +37,11 @@ export interface RenderRouterOptions {
   linking?: RouterLinkingOptions;
   /** The router's `restoreState`; `killAndRestore` hands its saved state to the relaunched app. */
   restoreState?: RestoreStateOptions;
+  /**
+   * The slots whose routers the app root attaches, as `appSlots` gives them for the app's route
+   * tree. Without it, `router.slots` stays empty.
+   */
+  slots?: readonly SlotDefinition[];
 }
 
 export interface RenderedRouter {
@@ -158,7 +165,7 @@ async function launch(
     );
   await render(
     <NativeProbeContext.Provider value={probe}>
-      <Root getRouter={getRouter} />
+      <Root getRouter={getRouter} slots={options.slots} />
     </NativeProbeContext.Provider>,
   );
   await waitFor(() => {
@@ -333,3 +340,16 @@ export async function simulateNotificationTap(
 export { mockBiometrics } from "../auth/mockBiometrics";
 export type { MockBiometrics, MockBiometricsOptions } from "../auth/mockBiometrics";
 // biometric — end
+// screen-security — begin
+export { mockScreenSecurity } from "../screen/mockScreenSecurity";
+export type { MockScreenSecurity } from "../screen/mockScreenSecurity";
+// screen-security — end
+
+/** The app's generated slots, for `renderRouter({ routeTree, slots: appSlots })` with the app's own route tree. */
+export const appSlots: readonly SlotDefinition[] = generatedSlots;
+export type { SlotDefinition };
+
+export { withTheme } from "./theme";
+export type { WithThemeOptions } from "./theme";
+export { withI18n } from "./i18n";
+export type { WithI18nOptions } from "./i18n";

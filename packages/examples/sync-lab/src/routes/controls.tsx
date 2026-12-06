@@ -1,5 +1,7 @@
 import { createFileRoute } from "nitro-router";
-import { ScrollView, ScrollViewContent, Text } from "nitro-ui-renderer";
+import { ScrollView, ScrollViewContent, useSafeAreaInsets } from "nitro-ui-renderer";
+import { Text } from "../components/Text";
+import { Platform } from "nitro-ui-core";
 import {
   ActionSheet,
   Alert,
@@ -7,7 +9,6 @@ import {
   Button,
   DatePicker,
   DockedSearchBar,
-  ExposedDropdownMenuBox,
   HStack,
   LoadingIndicator,
   Picker,
@@ -36,10 +37,13 @@ export const Route = createFileRoute("/controls")({
     const [query, setQuery] = useState("");
     const [sheet, setSheet] = useState(false);
     const [result, setResult] = useState("none");
+    // The last row clears Android's gesture bar; UIKit insets the iOS scroll view for the home indicator itself.
+    const insets = useSafeAreaInsets();
+    const bottom = Platform.OS === "ios" ? 0 : insets.bottom;
     return (
       <ScrollView>
         <ScrollViewContent>
-          <VStack spacing={10} layout={{ padding: 16 }}>
+          <VStack spacing={10} layout={{ padding: 16, paddingBottom: bottom + 16 }}>
             <HStack spacing={8} layout={{ alignItems: "center" }}>
               <Switch value={on} title="Switch" onChange={setOn} />
               <Toggle value={!on} title="Toggle" onChange={(next) => setOn(!next)} />
@@ -47,8 +51,8 @@ export const Route = createFileRoute("/controls")({
             </HStack>
             <Slider value={level} min={0} max={10} step={1} onChange={setLevel} />
             <Text>{`slider: ${level}`}</Text>
+            {/* One menu picker and one segmented control; on Android the menu picker is already Material's exposed dropdown. */}
             <Picker title="Size" options={SIZES} selectedIndex={size} onChange={setSize} />
-            <ExposedDropdownMenuBox title="Size" options={SIZES} selectedIndex={size} onChange={setSize} />
             <Picker variant="segmented" options={SIZES} selectedIndex={size} onChange={setSize} />
             <Text>{`picker: ${SIZES[size]}`}</Text>
             <DatePicker value={when} mode="datetime" onChange={setWhen} />

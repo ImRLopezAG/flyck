@@ -1,5 +1,6 @@
 import { createFileRoute } from "nitro-router";
-import { createListDataSource, List, ScrollView, ScrollViewContent, Text, View } from "nitro-ui-renderer";
+import { createListDataSource, List, ScrollView, ScrollViewContent, View } from "nitro-ui-renderer";
+import { Text } from "../components/Text";
 import { Button, VStack } from "nitro-router/ui";
 import { ColorPicker, ControlGroup, DisclosureGroup, Gauge, Overlay, Popover, SwipeActions } from "nitro-router/ui/ios";
 import { useMemo, useState } from "react";

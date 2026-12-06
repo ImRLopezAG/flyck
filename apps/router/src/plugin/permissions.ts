@@ -69,7 +69,8 @@ export default function permissionsPlugin(_context: unknown, options: unknown): 
   return {
     name: "nitro-router:permissions",
     // The router's entry imports the runtime, so routes with `permissions` work without the app
-    // importing `nitro-router/permissions` itself.
+    // importing `nitro-router/permissions` itself. The runtime imports the polyfills first itself,
+    // so it can go ahead of everything in the entry.
     transform(code, id) {
       if (!/[/\\]entry[/\\]index\.(?:[cm]?js|tsx?)$/.test(id) || !code.includes("virtual:nitro-router/router-entry"))
         return null;

@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { createFileRoute, useNavigate } from "nitro-router";
 import { biometrics, secureStore, useLockState, type BiometricStatus } from "nitro-router/auth";
-import { Text } from "nitro-ui-renderer";
+import { Text } from "../components/Text";
 import { Button } from "../components/Button";
 import { Screen } from "../components/Screen";
 import { BIOMETRIC_ENABLED, BIOMETRIC_USER, biometricLab, labAuth } from "../labAuth";

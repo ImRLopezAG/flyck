@@ -145,4 +145,41 @@ describe("outlet layout from the route tree", () => {
     expect(hrefs(tree, "main")).toEqual(["/"]);
     expect(history.location.href).toBe("/");
   });
+
+  it("a replace from a root stack screen into a tab takes that screen off the root stack", () => {
+    const tree = createOutletTree(deriveOutletLayout(appTree(), "/settings").options);
+    const history = tree.history();
+    expect(hrefs(tree, "main")).toEqual(["/settings"]);
+    history.replace("/notes/7");
+    expect(hrefs(tree, "main")).toEqual(["<tabs>"]);
+    expect(hrefs(tree, "/_tabs/notes")).toEqual(["/notes", "/notes/7"]);
+    commitTop(tree);
+    expect(history.location.href).toBe("/notes/7");
+    // Back pops the note, and at the tab root there is nothing beneath the tabs to go back to.
+    history.back();
+    expect(history.location.href).toBe("/notes");
+    expect(history.canGoBack()).toBe(false);
+  });
+
+  it("a replace from inside a tab to a root stack screen takes the tabs screen off", () => {
+    const tree = createOutletTree(deriveOutletLayout(appTree(), "/").options);
+    const history = tree.history();
+    history.push("/notes/7");
+    commitTop(tree);
+    expect(hrefs(tree, "main")).toEqual(["/", "<tabs>"]);
+    history.replace("/settings");
+    expect(hrefs(tree, "main")).toEqual(["/", "/settings"]);
+    expect(hrefs(tree, "/_tabs/notes")).toEqual(["/notes"]);
+  });
+
+  it("a replace from one tab into another takes the replaced screen off its tab", () => {
+    const tree = createOutletTree(deriveOutletLayout(appTree(), "/").options);
+    const history = tree.history();
+    history.push("/notes/7");
+    commitTop(tree);
+    history.replace("/feed");
+    expect(hrefs(tree, "main")).toEqual(["/", "<tabs>"]);
+    expect(hrefs(tree, "/_tabs/notes")).toEqual(["/notes"]);
+    expect(tree.snapshot().focused).toBe("/_tabs/feed");
+  });
 });

@@ -52,11 +52,11 @@ function routes(confirm: Confirm, presentation?: "sheet") {
   return root.addChildren([list, draft]);
 }
 
-async function open(confirm: Confirm, presentation?: "sheet") {
+async function open(confirm: Confirm, presentation?: "sheet", navigationFixes = true) {
   const app = await renderRouter({
     routeTree: routes(confirm, presentation),
     initialUrl: "/draft",
-    navigationFixes: true,
+    navigationFixes,
   });
   await app.settle();
   return app;
@@ -119,6 +119,40 @@ describe("route forms", () => {
   it("a router back with unsaved changes asks too", async () => {
     const confirm = fn(() => false);
     const app = await open(confirm);
+    await edit(app);
+    app.router.history.back();
+    await pause(500);
+    expect(confirm).toHaveBeenCalledTimes(1);
+    expect(app.router.state.location.pathname).toBe("/draft");
+  });
+});
+
+// The default configuration leaves navigationFixes off; leave confirmation must not depend on it.
+describe("route forms without navigationFixes", () => {
+  it("a back attempt with unsaved changes asks, and keeping editing keeps the screen", async () => {
+    const confirm = fn(() => false);
+    const app = await open(confirm, undefined, false);
+    await edit(app);
+    app.dispatchNative({ type: "GO_BACK" });
+    await pause(800);
+    expect(confirm).toHaveBeenCalledTimes(1);
+    expect(app.router.state.location.pathname).toBe("/draft");
+    app.expectInSync();
+  });
+
+  it("discarding leaves the screen", async () => {
+    const confirm = fn(() => true);
+    const app = await open(confirm, undefined, false);
+    await edit(app);
+    app.dispatchNative({ type: "GO_BACK" });
+    await waitFor(() => expect(app.router.state.location.pathname).toBe("/"), { timeout: 3000 });
+    await app.settle();
+    expect(confirm).toHaveBeenCalledTimes(1);
+  });
+
+  it("a router back with unsaved changes asks too", async () => {
+    const confirm = fn(() => false);
+    const app = await open(confirm, undefined, false);
     await edit(app);
     app.router.history.back();
     await pause(500);

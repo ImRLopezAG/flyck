@@ -46,6 +46,28 @@ private val materialContext: Context
 private val materialActivity: Context
   get() = ContextThemeWrapper(AndroidHost.activity, com.google.android.material.R.style.Theme_Material3_DayNight)
 
+/**
+ * Gives a field the colours Material picks for the scheme it shows now, taken from a field built
+ * for that scheme. Material resolves them when a field is built, so they go stale after a
+ * light/dark switch moves the field into the recreated Activity.
+ */
+private fun restyleField(layout: TextInputLayout, field: android.widget.EditText, style: Int) {
+  val context = currentMaterial(layout)
+  val template = TextInputLayout(context, null, style)
+  val templateField = TextInputEditText(template.context)
+  val filled = style == com.google.android.material.R.attr.textInputFilledStyle
+  val stroke =
+    if (filled) com.google.android.material.R.color.mtrl_filled_stroke_color
+    else com.google.android.material.R.color.mtrl_outlined_stroke_color
+  layout.setBoxStrokeColorStateList(context.getColorStateList(stroke))
+  template.defaultHintTextColor?.let(layout::setDefaultHintTextColor)
+  template.hintTextColor?.let(layout::setHintTextColor)
+  layout.boxBackgroundColor = template.boxBackgroundColor
+  template.endIconDrawable?.let { layout.setEndIconTintList(templateField.textColors) }
+  field.setTextColor(templateField.textColors)
+  field.setHintTextColor(templateField.hintTextColors)
+}
+
 private fun Context.dp(value: Float) = (value * resources.displayMetrics.density).roundToInt()
 
 /** A MaterialSwitch sized by Yoga. */
@@ -66,6 +88,15 @@ private constructor(private val hosted: HostedContent, private val control: Mate
       onChange?.callSync(checked)
     }
     hosted.host(control)
+    onSchemeChange(control) {
+      val template = MaterialSwitch(currentMaterial(control))
+      control.thumbTintList = template.thumbTintList
+      control.trackTintList = template.trackTintList
+      control.thumbIconTintList = template.thumbIconTintList
+      control.trackDecorationTintList = template.trackDecorationTintList
+      control.setTextColor(template.textColors)
+      tintColor = tintColor
+    }
   }
 
   override var value: Boolean = false
@@ -104,6 +135,16 @@ private constructor(private val hosted: HostedContent, private val control: Slid
       if (fromUser && !applying) onChange?.callSync(next.toDouble())
     }
     hosted.host(control)
+    onSchemeChange(control) {
+      val template = Slider(currentMaterial(control))
+      control.trackActiveTintList = template.trackActiveTintList
+      control.trackInactiveTintList = template.trackInactiveTintList
+      control.thumbTintList = template.thumbTintList
+      control.haloTintList = template.haloTintList
+      control.tickActiveTintList = template.tickActiveTintList
+      control.tickInactiveTintList = template.tickInactiveTintList
+      tintColor = tintColor
+    }
   }
 
   private var needsUpdate = true
@@ -170,6 +211,11 @@ private constructor(
     layout.addView(field, android.widget.LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
     layout.endIconMode = TextInputLayout.END_ICON_DROPDOWN_MENU
     hosted.host(layout)
+    onSchemeChange(layout) {
+      restyleField(layout, field, com.google.android.material.R.attr.textInputOutlinedExposedDropdownMenuStyle)
+      needsUpdate = true
+      afterUpdate()
+    }
   }
 
   private var needsUpdate = true
@@ -371,6 +417,10 @@ private constructor(
     field.imeOptions = EditorInfo.IME_ACTION_DONE
     field.isSingleLine = true
     watch(field, { onChangeText?.callSync(it) }, { onSubmit?.callSync(it) }) { applying }
+    onSchemeChange(layout) {
+      restyleField(layout, field, com.google.android.material.R.attr.textInputOutlinedStyle)
+      tintColor = tintColor
+    }
     // A return key other than done submits too; `next` leaves moving focus to JavaScript.
     field.setOnEditorActionListener { view, action, event ->
       when (action) {
@@ -483,6 +533,11 @@ private constructor(
     layout.endIconMode = TextInputLayout.END_ICON_CLEAR_TEXT
     layout.isHintEnabled = false
     watch(field, { onChangeText?.callSync(it) }, { onSubmit?.callSync(it) }) { applying }
+    onSchemeChange(layout) {
+      restyleField(layout, field, com.google.android.material.R.attr.textInputFilledStyle)
+      needsUpdate = true
+      afterUpdate()
+    }
     hosted.host(layout)
   }
 
@@ -505,7 +560,7 @@ private constructor(
     nativeState.afterUpdate()
     if (!needsUpdate) return
     needsUpdate = false
-    val context = layout.context
+    val context = currentMaterial(layout)
     val radius = context.dp(28f).toFloat()
     layout.setBoxCornerRadii(radius, radius, radius, radius)
     val typed = android.util.TypedValue()

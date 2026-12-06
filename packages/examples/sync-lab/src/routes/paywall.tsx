@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { createFileRoute } from "nitro-router";
 import { purchases, useProducts } from "nitro-router/purchases";
-import { Text, View } from "nitro-ui-renderer";
+import { View } from "nitro-ui-renderer";
+import { Text } from "../components/Text";
 import { Button } from "../components/Button";
 import { useCoinBalance } from "../purchases";
 export const Route = createFileRoute("/paywall")({

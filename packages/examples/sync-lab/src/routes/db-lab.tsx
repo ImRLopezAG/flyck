@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { createFileRoute } from "nitro-router";
 import { drizzle, runMigrations, turso } from "nitro-router/db";
 import { sqliteTable, integer, text } from "drizzle-orm/sqlite-core";
-import { Text } from "nitro-ui-renderer";
+import { Text } from "../components/Text";
 import { Button } from "../components/Button";
 import { Screen } from "../components/Screen";
 

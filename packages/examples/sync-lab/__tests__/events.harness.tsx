@@ -59,15 +59,18 @@ describe("events", () => {
     expect(onBeforeRemove).toHaveBeenCalledTimes(1);
   });
 
-  it("without navigationFixes, onBeforeRemove warns once in development and the pop proceeds", async () => {
+  it("without navigationFixes, onBeforeRemove that cancels still keeps the screen, with no warning", async () => {
     const warn = spyOn(console, "warn");
     const onBeforeRemove = fn((event: { preventDefault: () => void }) => event.preventDefault());
     const app = await renderRouter({ routeTree: routes(onBeforeRemove), initialUrl: "/draft" });
     await app.settle();
-    await app.nativeBack();
-    expect(app.router.state.location.pathname).toBe("/");
-    const warnings = warn.mock.calls.filter((call) => String(call[0]).includes("navigationFixes"));
-    expect(warnings.length).toBe(1);
+    app.dispatchNative({ type: "GO_BACK" });
+    await pause(800);
+    expect(app.router.state.location.pathname).toBe("/draft");
+    expect(onBeforeRemove).toHaveBeenCalledTimes(1);
+    // This build's navigation exports native prevention, so nothing warns that gestures go through.
+    const warnings = warn.mock.calls.filter((call) => String(call[0]).includes("usePreventRemove"));
+    expect(warnings.length).toBe(0);
     warn.mockRestore();
   });
 

@@ -53,8 +53,7 @@ import {
 } from "./screenOptions";
 
 /** Exported by nitro-ui-navigation only with the #933 patch; without it nothing is prevented natively. */
-const nativePreventRemove: NativePreventRemove =
-  (navigationModule as { usePreventRemove?: NativePreventRemove }).usePreventRemove ?? (() => {});
+const nativePreventRemove = (navigationModule as { usePreventRemove?: NativePreventRemove }).usePreventRemove;
 
 const Stack = createStackNavigator();
 const Split = createSplitNavigator();
@@ -274,7 +273,8 @@ export function SyncedContainer({
   );
   const probe = useContext(NativeProbeContext);
   const report = (state: NativeState | undefined) => {
-    if (probe !== null) {
+    // The probe is the root container's; a slot's own container would overwrite it.
+    if (probe !== null && slot === undefined) {
       probe.state = state;
       probe.container = ref.current;
     }

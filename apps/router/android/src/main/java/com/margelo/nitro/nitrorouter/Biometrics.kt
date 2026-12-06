@@ -267,20 +267,56 @@ internal object ProtectedItems {
  * `NitroRouterActivity` applies it again to a recreated activity.
  */
 internal object PrivacyShield {
-  @Volatile var enabled = false
-    private set
+  /** Whether the biometric lock asks for the shield. */
+  @Volatile private var lockEnabled = false
+
+  /** Whether the visible screen blocks screenshots (a route's `secure` option). */
+  @Volatile private var screenBlocksCapture = false
+
+  /** Whether the visible screen asks to be hidden in the app switcher only. */
+  @Volatile private var screenHidesSwitcher = false
+
+  /** Whether windows are marked secure now, for either reason. */
+  val enabled: Boolean
+    get() = wanted
+
+  private val wanted: Boolean
+    // Below Android 13 only the secure flag blanks the app switcher.
+    get() =
+      lockEnabled ||
+        screenBlocksCapture ||
+        (screenHidesSwitcher && android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.TIRAMISU)
+
+  /** Whether this shield turned the app switcher snapshot off, so it turns it back on. */
+  private var recentsHidden = false
 
   private val mainHandler = Handler(Looper.getMainLooper())
 
   private val dialogWatcher =
     object : androidx.fragment.app.FragmentManager.FragmentLifecycleCallbacks() {
       override fun onFragmentStarted(manager: androidx.fragment.app.FragmentManager, fragment: androidx.fragment.app.Fragment) {
-        if (fragment is androidx.fragment.app.DialogFragment) fragment.dialog?.window?.let(::apply)
+        if (fragment is androidx.fragment.app.DialogFragment) {
+          fragment.dialog?.window?.let(::apply)
+          // A sheet that opens while the app is not in front goes under the switcher cover.
+          mainHandler.post { raiseSwitcherCover() }
+        }
       }
     }
 
+  /** The biometric lock's reason. */
   fun setEnabled(on: Boolean) {
-    enabled = on
+    lockEnabled = on
+    refresh()
+  }
+
+  /** The visible screen's reason; it never changes what the lock asked for. */
+  fun setScreen(blockCapture: Boolean, hideSwitcher: Boolean) {
+    screenBlocksCapture = blockCapture
+    screenHidesSwitcher = hideSwitcher
+    refresh()
+  }
+
+  private fun refresh() {
     mainHandler.post {
       val activity =
         try {
@@ -294,6 +330,7 @@ internal object PrivacyShield {
 
   /** Marks the activity's window and every dialog it shows now or later. */
   fun apply(activity: Activity) {
+    applyRecents(activity)
     apply(activity.window)
     val manager = (activity as? androidx.fragment.app.FragmentActivity)?.supportFragmentManager ?: return
     manager.unregisterFragmentLifecycleCallbacks(dialogWatcher)
@@ -314,8 +351,122 @@ internal object PrivacyShield {
    */
   private val owned = java.util.Collections.newSetFromMap(java.util.WeakHashMap<android.view.Window, Boolean>())
 
+  /**
+   * Android 13 and later can blank the app switcher snapshot without blocking screenshots. The
+   * lock and a screen that blocks capture use the secure flag, which blanks it already.
+   */
+  private fun applyRecents(activity: Activity) {
+    if (android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.TIRAMISU) return
+    val hide = screenHidesSwitcher && !screenBlocksCapture && !lockEnabled
+    if (hide) {
+      activity.setRecentsScreenshotEnabled(false)
+      recentsHidden = true
+    } else if (recentsHidden) {
+      // Only what this shield turned off: a recreated activity starts enabled again.
+      activity.setRecentsScreenshotEnabled(true)
+      recentsHidden = false
+    }
+  }
+
+  /**
+   * The opaque window this shield lays over a screen that hides itself in the app switcher only,
+   * while its activity is not in front. Recents opened from the app shows the live task surface
+   * instead of the snapshot `setRecentsScreenshotEnabled` controls, so the screen is covered as
+   * soon as the activity pauses and uncovered when it resumes. It is a window of its own, added
+   * after the activity's dialogs (which is how sheets show), because a view inside the activity
+   * cannot draw over another window; a dialog that starts while the activity is not in front
+   * raises it again. No secure flag: screenshots of the screen keep working.
+   */
+  private var switcherCover: View? = null
+  private var switcherCoverHost: Activity? = null
+
+  /** Whether the activity is out of front with the cover wanted. */
+  private var coveredActivity: Activity? = null
+
+  /** Whether the visible screen wants the cover while it is not in front. */
+  private val coversSwitcher: Boolean
+    get() = screenHidesSwitcher && !screenBlocksCapture && !lockEnabled
+
+  /** The activity left the front (paused, or lost top-resumed in multi-window). Call on the main thread. */
+  fun onBackground(activity: Activity) {
+    if (!coversSwitcher || activity.isFinishing) return
+    coveredActivity = activity
+    if (switcherCover?.isAttachedToWindow == true && switcherCoverHost === activity) return
+    addSwitcherCover(activity)
+  }
+
+  /** The activity is in front again. Call on the main thread. */
+  fun onForeground() {
+    coveredActivity = null
+    removeSwitcherCover()
+  }
+
+  /** The activity is going away: its cover window goes with it, and a recreated one covers itself. */
+  fun onDestroyed(activity: Activity) {
+    if (coveredActivity === activity) coveredActivity = null
+    if (switcherCoverHost === activity) removeSwitcherCover()
+  }
+
+  /** Puts the switcher cover back on top after a window was added above it. Call on the main thread. */
+  fun raiseSwitcherCover() {
+    val activity = coveredActivity ?: return
+    if (!coversSwitcher || activity.isFinishing) return
+    addSwitcherCover(activity)
+  }
+
+  private fun addSwitcherCover(activity: Activity) {
+    removeSwitcherCover()
+    val token = activity.window.attributes.token ?: return
+    val night =
+      (activity.resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK) ==
+        android.content.res.Configuration.UI_MODE_NIGHT_YES
+    val cover =
+      View(activity).apply {
+        setBackgroundColor(if (night) Color.BLACK else Color.WHITE)
+        importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+      }
+    val params =
+      WindowManager.LayoutParams(
+        ViewGroup.LayoutParams.MATCH_PARENT,
+        ViewGroup.LayoutParams.MATCH_PARENT,
+        WindowManager.LayoutParams.TYPE_APPLICATION,
+        WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
+          WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE or
+          WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or
+          WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
+        PixelFormat.OPAQUE,
+      ).apply {
+        this.token = token
+        title = "nitro-router switcher cover"
+        // An edge-to-edge screen draws under the system bars and the cutout, so the cover does too.
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.R) fitInsetsTypes = 0
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.P) {
+          layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
+        }
+      }
+    try {
+      activity.windowManager.addView(cover, params)
+    } catch (error: Exception) {
+      // The activity's window is already gone.
+      return
+    }
+    switcherCover = cover
+    switcherCoverHost = activity
+  }
+
+  private fun removeSwitcherCover() {
+    val cover = switcherCover ?: return
+    try {
+      if (cover.isAttachedToWindow) switcherCoverHost?.windowManager?.removeViewImmediate(cover)
+    } catch (error: Exception) {
+      // The activity's window is already gone.
+    }
+    switcherCover = null
+    switcherCoverHost = null
+  }
+
   fun apply(window: android.view.Window) {
-    if (enabled) {
+    if (wanted) {
       if ((window.attributes.flags and WindowManager.LayoutParams.FLAG_SECURE) == 0) {
         window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
         owned.add(window)

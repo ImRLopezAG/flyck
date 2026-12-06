@@ -55,6 +55,30 @@ open class NitroRouterActivity : NitroActivity() {
     super.onCreate(savedInstanceState)
   }
 
+  // biometric — begin
+  // Recents opened from the app shows the live window, so a screen hidden in the app switcher is
+  // covered whenever the activity leaves the front.
+  override fun onPause() {
+    PrivacyShield.onBackground(this)
+    super.onPause()
+  }
+
+  override fun onResume() {
+    super.onResume()
+    PrivacyShield.onForeground()
+  }
+
+  override fun onTopResumedActivityChanged(isTopResumedActivity: Boolean) {
+    super.onTopResumedActivityChanged(isTopResumedActivity)
+    if (isTopResumedActivity) PrivacyShield.onForeground() else PrivacyShield.onBackground(this)
+  }
+
+  override fun onDestroy() {
+    PrivacyShield.onDestroyed(this)
+    super.onDestroy()
+  }
+  // biometric — end
+
   override fun onNewIntent(intent: Intent) {
     super.onNewIntent(intent)
     setIntent(intent)

@@ -1,5 +1,17 @@
 import type { PurchasesAdapter, PurchasesOptions, PurchaseTransaction } from "./types";
 
+export type PurchaseErrorCode = "store-unavailable" | "verification" | "delivery";
+/** Tags a failure with where it happened so logs can say so without printing the rejection itself. */
+export class PurchaseFailure extends Error {
+  constructor(
+    readonly code: PurchaseErrorCode,
+    cause: unknown,
+  ) {
+    super(cause instanceof Error ? cause.message : "nitro-router: purchase failed.", { cause });
+  }
+}
+const tag = (code: PurchaseErrorCode, error: unknown) =>
+  error instanceof PurchaseFailure ? error : new PurchaseFailure(code, error);
 /** Store ownership is the source of truth. Nothing persisted in JS can grant an entitlement. */
 export function createPurchases<T extends PurchasesOptions>(
   options: T,
@@ -42,16 +54,25 @@ export function createPurchases<T extends PurchasesOptions>(
     const verifiedGrants: PurchaseTransaction[] = [];
     for (const transaction of transactions) {
       if (!Object.hasOwn(options.products, transaction.productId)) continue;
-      const verified = options.verify === undefined ? transaction.verified : await options.verify(transaction);
+      let verified: boolean;
+      try {
+        verified = options.verify === undefined ? transaction.verified : await options.verify(transaction);
+      } catch (error) {
+        throw tag("verification", error);
+      }
       if (!verified) {
-        if (buying) throw new Error("nitro-router: purchase verification failed.");
+        if (buying) throw new PurchaseFailure("verification", new Error("nitro-router: purchase verification failed."));
         continue;
       }
       if (transaction.revoked || (transaction.expiresAt !== undefined && transaction.expiresAt <= Date.now())) continue;
       if (options.products[transaction.productId] !== "consumable") verifiedGrants.push(transaction);
       if (options.products[transaction.productId] === "consumable") {
         if (options.deliver === undefined) continue;
-        await options.deliver(transaction);
+        try {
+          await options.deliver(transaction);
+        } catch (error) {
+          throw tag("delivery", error);
+        }
       }
       await adapter.finish(transaction.id);
     }
@@ -68,7 +89,17 @@ export function createPurchases<T extends PurchasesOptions>(
     );
     return result;
   }
-  const refresh = () => serial(async () => apply(await adapter.current()));
+  let lastError: PurchaseErrorCode | undefined;
+  const refresh = () =>
+    serial(async () => {
+      try {
+        await apply(await adapter.current());
+        lastError = undefined;
+      } catch (error) {
+        lastError = tag("store-unavailable", error).code;
+        throw tag("store-unavailable", error);
+      }
+    });
   const stop = adapter.subscribe(() => {
     void refresh().catch(() => {});
   });
@@ -76,6 +107,8 @@ export function createPurchases<T extends PurchasesOptions>(
   return {
     ready,
     refresh,
+    /** The failure class of the latest refresh, or `undefined` once one succeeds. */
+    lastError: () => lastError,
     getSnapshot: () => snapshot,
     subscribe: (listener: () => void) => {
       listeners.add(listener);

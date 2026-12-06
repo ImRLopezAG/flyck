@@ -1,3 +1,6 @@
+// optional-sync — begin
+import { createSync } from "../db/sync";
+// optional-sync — end
 // purchases — begin
 import { connectPurchases } from "../purchases/connect";
 // purchases — end
@@ -70,6 +73,9 @@ import "./augment";
 import { connectInstrumentation } from "./instrumentation";
 // accessibility — begin
 import { connectAccessibility } from "../a11y/connect";
+// screen-security — begin
+import { connectSecureScreens } from "../screen/connect";
+// screen-security — end
 // keyboard — begin
 import { connectKeyboard } from "../native/keyboard";
 // keyboard — end
@@ -121,10 +127,10 @@ export type NitroRouterOptions<
   /** Where a default single-stack history starts. */
   initialHref?: string;
   /**
-   * Turns on what needs the #932 and #933 fixes in nitro-ui-navigation: redirects that reset
-   * stacks and tabs, and `onBeforeRemove` and `usePreventRemove` blocking native removal. Off by
-   * default until a Nitro UI release contains them; apps that apply the nitro-ui-navigation patch
-   * can turn it on. With it off, a redirect replaces only the current screen.
+   * Turns on what needs the #932 fix in nitro-ui-navigation: redirects that reset
+   * stacks and tabs. Off by default until a Nitro UI release contains them; apps that apply the
+   * nitro-ui-navigation patch can turn it on. With it off, a redirect replaces only the current
+   * screen. `onBeforeRemove` and `usePreventRemove` do not depend on it.
    */
   navigationFixes?: boolean;
   /**
@@ -293,6 +299,18 @@ export class Router<
       );
     }
     // offline — end
+    // optional-sync — begin
+    const syncPolicy = this.routeTree.options.sync;
+    const syncConnection =
+      slot === undefined && syncPolicy
+        ? createSync(syncPolicy, {
+            windowId: this.windowId,
+            onPushError: () => {
+              showToast.error({ title: "Could not sync changes" });
+            },
+          })
+        : undefined;
+    // optional-sync — end
     this.nativeLayout = resolved.layout ?? singleStack;
     this.navigators = resolved.navigators ?? {};
     const layout = this.nativeLayout;
@@ -325,6 +343,10 @@ export class Router<
     // accessibility — begin
     const stopAccessibility = slot === undefined ? connectAccessibility(this as never, outlets, visible) : undefined;
     // accessibility — end
+    // screen-security — begin
+    const stopSecureScreens =
+      slot === undefined ? connectSecureScreens(this as never, outlets, visible, () => this.slots) : undefined;
+    // screen-security — end
     // keyboard — begin
     const stopKeyboard = connectKeyboard(this as never, outlets, visible);
     // keyboard — end
@@ -409,6 +431,9 @@ export class Router<
       stopAppState();
       stopPending();
       stopFocus();
+      // screen-security — begin
+      stopSecureScreens?.();
+      // screen-security — end
       // accessibility — begin
       stopAccessibility?.();
       // keyboard — begin
@@ -416,6 +441,9 @@ export class Router<
       // keyboard — end
       // accessibility — end
       stopLifecycle();
+      // optional-sync — begin
+      syncConnection?.dispose();
+      // optional-sync — end
       // offline — begin
       for (const stop of stopOffline) stop();
       // offline — end

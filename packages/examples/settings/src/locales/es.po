@@ -1,0 +1,226 @@
+msgid ""
+msgstr ""
+"Language: es\n"
+"X-Generator: nitro-router\n"
+"X-Message-Key: msgctxt\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+#: src/labels.ts
+msgctxt "-CwN9C"
+msgid "System"
+msgstr "Sistema"
+
+#: src/routes/index.tsx
+#: src/routes/reminders.tsx
+msgctxt "-vBFap"
+msgid "Reminders"
+msgstr "Recordatorios"
+
+#: src/routes/reminders.tsx
+msgctxt "1VHUwh"
+msgid "Notifications are off in system settings."
+msgstr "Las notificaciones están desactivadas en los ajustes del sistema."
+
+#: src/routes/appearance-stylex.tsx
+#: src/routes/appearance.tsx
+msgctxt "1aIjbn"
+msgid "Colour scheme"
+msgstr "Esquema de color"
+
+#: src/routes/notifications.tsx
+msgctxt "1tz_y3"
+msgid "Toasts show here, in every screen."
+msgstr "Los avisos aparecen aquí, en todas las pantallas."
+
+#: src/routes/appearance.tsx
+#: src/routes/index.tsx
+msgctxt "2GURQY"
+msgid "Appearance"
+msgstr "Apariencia"
+
+#: src/routes/reminders.tsx
+msgctxt "2U-Yen"
+msgid "Reminders need notifications."
+msgstr "Los recordatorios necesitan notificaciones."
+
+#: src/labels.ts
+msgctxt "3cc4Ct"
+msgid "Light"
+msgstr "Claro"
+
+#: src/routes/notifications.tsx
+msgctxt "5MzWot"
+msgid "System notifications"
+msgstr "Notificaciones del sistema"
+
+#: src/routes/appearance-stylex.tsx
+msgctxt "7r5Ra6"
+msgid "StyleX card"
+msgstr "Tarjeta StyleX"
+
+#: src/routes/notifications.tsx
+msgctxt "AWrYe0"
+msgid "Shown where you chose."
+msgstr "Se muestra donde elegiste."
+
+#: src/routes/profile.tsx
+msgctxt "CKdAvh"
+msgid "Profile saved"
+msgstr "Perfil guardado"
+
+#: src/routes/index.tsx
+msgctxt "D3idYv"
+msgid "Settings"
+msgstr "Ajustes"
+
+#: src/routes/appearance-stylex.tsx
+#: src/routes/appearance.tsx
+msgctxt "DegD68"
+msgid "Showing"
+msgstr "Mostrando"
+
+#: src/routes/profile.tsx
+msgctxt "GK_ypt"
+msgid "No changes"
+msgstr "Sin cambios"
+
+#: src/routes/index.tsx
+msgctxt "GOx7x4"
+msgid "Experimental"
+msgstr "Experimental"
+
+#: src/routes/profile.tsx
+msgctxt "HAlOn1"
+msgid "Name"
+msgstr "Nombre"
+
+#: src/routes/index.tsx
+#: src/routes/notifications.tsx
+msgctxt "NAidKb"
+msgid "Notifications"
+msgstr "Notificaciones"
+
+#: src/routes/notifications.tsx
+msgctxt "Oz5LRn"
+msgid "Permission"
+msgstr "Permiso"
+
+#: src/routes/index.tsx
+msgctxt "PCSt5T"
+msgid "Preferences"
+msgstr "Preferencias"
+
+#: src/labels.ts
+msgctxt "QPmWTa"
+msgid "Center"
+msgstr "Centro"
+
+#: src/routes/index.tsx
+msgctxt "TwyMau"
+msgid "Account"
+msgstr "Cuenta"
+
+#: src/routes/appearance-stylex.tsx
+msgctxt "XBXdZ_"
+msgid "Appearance (StyleX)"
+msgstr "Apariencia (StyleX)"
+
+#: src/labels.ts
+msgctxt "X_9XdX"
+msgid "Top"
+msgstr "Arriba"
+
+#: src/routes/reminders.tsx
+msgctxt "ZafqLi"
+msgid "Reminders are on."
+msgstr "Los recordatorios están activados."
+
+#: src/routes/language.tsx
+msgctxt "_8Kk-C"
+msgid "The app changes language at once, without a restart."
+msgstr "La app cambia de idioma al instante, sin reiniciar."
+
+#: src/routes/notifications.tsx
+#: src/routes/reminders.tsx
+msgctxt "_kV2G2"
+msgid "Allow notifications"
+msgstr "Permitir notificaciones"
+
+#: src/routes/notifications.tsx
+#: src/routes/reminders.tsx
+msgctxt "bhqxQQ"
+msgid "Open system settings"
+msgstr "Abrir los ajustes del sistema"
+
+#: src/routes/notifications.tsx
+msgctxt "eHG6SI"
+msgid "Toast position"
+msgstr "Posición de los avisos"
+
+#: src/routes/notifications.tsx
+msgctxt "fsB_4p"
+msgid "Saved"
+msgstr "Guardado"
+
+#: src/labels.ts
+msgctxt "hFAjsX"
+msgid "Bottom"
+msgstr "Abajo"
+
+#: src/routes/profile.tsx
+msgctxt "itPgxd"
+msgid "Profile"
+msgstr "Perfil"
+
+#: src/routes/profile.tsx
+msgctxt "j7WSfa"
+msgid "Unsaved changes"
+msgstr "Cambios sin guardar"
+
+#: src/routes/profile.tsx
+msgctxt "jvo0vs"
+msgid "Save"
+msgstr "Guardar"
+
+#: src/routes/appearance.tsx
+msgctxt "nZtpC4"
+msgid "See the StyleX version"
+msgstr "Ver la versión con StyleX"
+
+#: src/routes/notifications.tsx
+msgctxt "od--Ts"
+msgid "Show a toast"
+msgstr "Mostrar un aviso"
+
+#: src/routes/appearance.tsx
+msgctxt "qe5FIg"
+msgid "Tailwind card"
+msgstr "Tarjeta Tailwind"
+
+#: src/routes/index.tsx
+msgctxt "saWKuc"
+msgid "Shown while the experimental flag is on."
+msgstr "Se muestra mientras la marca experimental está activa."
+
+#: src/routes/profile.tsx
+msgctxt "sy-pv5"
+msgid "Email"
+msgstr "Correo electrónico"
+
+#: src/routes/appearance-stylex.tsx
+#: src/routes/appearance.tsx
+msgctxt "t2Wr8I"
+msgid "Primary"
+msgstr "Principal"
+
+#: src/labels.ts
+msgctxt "tOdNiY"
+msgid "Dark"
+msgstr "Oscuro"
+
+#: src/routes/index.tsx
+#: src/routes/language.tsx
+msgctxt "y1Z3or"
+msgid "Language"
+msgstr "Idioma"

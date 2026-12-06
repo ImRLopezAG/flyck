@@ -83,6 +83,38 @@ describe("router native sources", () => {
     expect(detach).not.toContain("NitroRuntimeHost.close()");
   });
 
+  it("keep UIKit's back swipe when a stack's delegate can fade its transitions", () => {
+    const patch = read(join(root, "../../patches/nitro-ui-navigation@0.3.0.patch"));
+    const delegate = patch.slice(patch.indexOf("NitroUINavigation/NavigationControllerDelegate.swift"));
+    // A navigation delegate that has the animator method turns off the back swipe, even when it returns nil.
+    expect(delegate).toContain("animationControllerFor operation:");
+    expect(delegate).toContain("override func responds(to aSelector: Selector!) -> Bool");
+    expect(delegate).toContain(
+      "if aSelector == Self.animatorSelector { return UIAccessibility.isReduceMotionEnabled }",
+    );
+    // UIKit reads the delegate's methods when it is set, so it is set again when Reduce Motion changes.
+    expect(delegate).toContain("UIAccessibility.reduceMotionStatusDidChangeNotification");
+    // Every navigation controller gets the delegate through attach, which keeps it up to date.
+    expect(patch).toContain("+    delegate.attach(to: navigationController)");
+    expect(patch).toContain("+      column.delegate.attach(to: column.navigation)");
+    expect(patch).not.toMatch(/^\+.*\.delegate = (column\.)?delegate$/m);
+  });
+
+  it("ask a screen that prevents removal on an iOS back swipe instead of turning the swipe off", () => {
+    const patch = read(join(root, "../../patches/nitro-ui-navigation@0.3.0.patch"));
+    const delegate = patch.slice(patch.indexOf("NitroUINavigation/NavigationControllerDelegate.swift"));
+    // The stack's own delegate takes the swipe while the top screen prevents removal, and reports it.
+    expect(delegate).toContain("controller.isNavigationBarHidden || Self.visibleScreenPrevents(controller)");
+    expect(delegate).toMatch(
+      /screen\.preventNativeDismiss \{\n\+\s+reportSwipeAttempt\(on: screen\)\n\+\s+return false/,
+    );
+    expect(delegate).toContain("screen.notifyDismissAttempt()");
+    // A prevented stack keeps its pop gestures; only the stacks around it lose theirs.
+    const popGestures = patch.slice(patch.indexOf("NitroUINavigation/PopGestures.swift"));
+    expect(popGestures).toContain("+    let enabled = !innerClaims\n");
+    expect(popGestures).not.toContain("+    let enabled = !innerClaims && !prevented");
+  });
+
   it("keep the runtime running after the Activity finishes while finishInBackground work holds it", () => {
     const patch = read(join(root, "../../patches/nitro-ui-runtime@0.3.0.patch"));
     // A paused runtime queues timers and callbacks, so the work never ended and its job was lost.
@@ -138,5 +170,88 @@ describe("router native sources", () => {
     const on = apply.slice(0, apply.indexOf("} else"));
     expect(on).toContain("FLAG_SECURE) == 0");
     expect(on.indexOf("FLAG_SECURE) == 0")).toBeLessThan(on.indexOf("owned.add(window)"));
+  });
+
+  it("keeps the lock's and a screen's reasons for the Android shield apart", () => {
+    const source = read(join(kotlinDir, "Biometrics.kt"));
+    const shield = source.slice(
+      source.indexOf("internal object PrivacyShield"),
+      source.indexOf("internal object LockCover"),
+    );
+    // A screen's request never writes the lock's flag, and the flag is on when either asks.
+    expect(shield).toContain("fun setScreen(");
+    expect(shield.slice(shield.indexOf("fun setScreen("), shield.indexOf("private fun refresh"))).not.toContain(
+      "lockEnabled =",
+    );
+    expect(shield).toMatch(/lockEnabled \|\|\s+screenBlocksCapture/);
+    // The recents snapshot is turned back on only when this shield turned it off, and never under the lock.
+    expect(shield).toContain("recentsHidden");
+    expect(shield).toContain("!lockEnabled");
+  });
+
+  it("removes only the iOS covers a screen put up when the scene is active again", () => {
+    const source = read(join(root, "ios/Biometrics.swift"));
+    const shield = source.slice(source.indexOf("final class PrivacyShield"), source.indexOf("final class LockCover"));
+    const uncover = shield.slice(shield.indexOf("func uncoverScreen"), shield.indexOf("func release()"));
+    expect(uncover).toContain("!entry.byLock");
+    // The lock's cover stays until JavaScript releases it.
+    expect(shield.slice(shield.indexOf("func release()"))).toContain("removeLockCovers");
+    expect(read(join(root, "ios/NitroRouterSceneDelegate.swift"))).toContain("uncoverScreen(scene)");
+  });
+
+  it("cover the Android switcher-only screen's sheets with a window of its own, never secure, and only its own", () => {
+    const source = read(join(kotlinDir, "Biometrics.kt"));
+    const shield = source.slice(
+      source.indexOf("internal object PrivacyShield"),
+      source.indexOf("internal object LockCover"),
+    );
+    const add = shield.slice(
+      shield.indexOf("private fun addSwitcherCover"),
+      shield.indexOf("private fun removeSwitcherCover"),
+    );
+    // A view inside the activity's decor cannot draw over a sheet's dialog window.
+    expect(add).toContain("windowManager.addView(cover, params)");
+    expect(add).not.toContain("decor");
+    expect(add).not.toContain("FLAG_SECURE");
+    // A sheet that starts while the app is out of front goes under the cover again.
+    const watcher = shield.slice(shield.indexOf("private val dialogWatcher"), shield.indexOf("private fun refresh"));
+    expect(watcher).toContain("raiseSwitcherCover()");
+    // Resume removes the switcher cover only; the lock's window and the secure flag are left alone.
+    const foreground = shield.slice(shield.indexOf("fun onForeground()"), shield.indexOf("fun onDestroyed("));
+    expect(foreground).not.toContain("LockCover");
+    expect(foreground).not.toContain("clearFlags");
+    // A recreated activity drops the old activity's cover window.
+    const activity = read(join(kotlinDir, "NitroRouterActivity.kt"));
+    expect(activity).toContain("PrivacyShield.onDestroyed(this)");
+    expect(read(join(kotlinDir, "HybridToastOverlay.kt"))).toContain("PrivacyShield.raiseSwitcherCover()");
+  });
+
+  it("restyle Android buttons and segmented controls that move into an activity with another colour scheme", () => {
+    const source = read(join(kotlinDir, "ui/HybridControls.kt"));
+    const button = source.slice(source.indexOf("class HybridControlButton"), source.indexOf("internal fun themeTint"));
+    const segmented = source.slice(source.indexOf("class HybridControlSegmented"));
+    expect(button).toContain("onSchemeChange(button)");
+    expect(segmented).toContain("onSchemeChange(group)");
+    // Colours come from the scheme the control shows now, not the theme it was built with.
+    expect(source.slice(source.indexOf("private fun applyVariant"))).toContain("currentMaterial(button).theme");
+    expect(segmented).toContain("currentMaterial(group)");
+  });
+});
+
+describe("navigation patch native sources", () => {
+  const patch = read(join(root, "../../patches/nitro-ui-navigation@0.3.0.patch"));
+  it("forward size transitions and trait changes from the tab bar controller to its accessory", () => {
+    const start = patch.indexOf("final class ScreenTabBarController");
+    const controller = patch.slice(start, patch.indexOf("\n+}\n", start));
+    expect(controller).toMatch(
+      /viewWillTransition\(to size: CGSize, with coordinator[^)]*\)[\s\S]*?accessoryController\?\.viewWillTransition\(to: size, with: coordinator\)/,
+    );
+    expect(controller).toMatch(/traitCollectionDidChange[\s\S]*?accessoryController\?\.traitCollectionDidChange/);
+  });
+  it("recompute Android's effective content background on every assignment, so a cleared colour falls back", () => {
+    const start = patch.indexOf("override var contentBackgroundColor: Double? = null");
+    const setter = patch.slice(start, patch.indexOf("internal var contentBackgroundArgb", start));
+    expect(setter).toContain("updateBackgroundColor(AndroidHost.context)");
+    expect(setter).not.toMatch(/contentBackgroundArgb\?\.let/);
   });
 });

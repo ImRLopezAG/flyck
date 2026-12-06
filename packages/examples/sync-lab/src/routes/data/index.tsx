@@ -1,6 +1,7 @@
 import { useMemo } from "react";
 import { createFileRoute, Link } from "nitro-router";
-import { createListDataSource, List, Text, View, useSafeAreaInsets } from "nitro-ui-renderer";
+import { createListDataSource, List, View, useSafeAreaInsets } from "nitro-ui-renderer";
+import { Text } from "../../components/Text";
 import { loads } from "../../dataLab";
 
 const ROW = { marginTop: 8, paddingVertical: 10, paddingHorizontal: 14 } as const;

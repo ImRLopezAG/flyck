@@ -2,7 +2,7 @@
 import { useState } from "react";
 import { createFileRoute } from "nitro-router";
 import { spotlight } from "nitro-router/spotlight";
-import { Text } from "nitro-ui-renderer";
+import { Text } from "../components/Text";
 import { Button } from "../components/Button";
 import { Screen } from "../components/Screen";
 
