@@ -1,6 +1,6 @@
 import type { Plugin } from "rolldown";
 import { linkingPrefixes } from "../linking/linking";
-import type { AuthPluginOptions } from "./auth"; // followups
+import { linkingContributions, mergeLinking, type BuildContext } from "./registry";
 
 /** The `linking` plugin option, as written in app.json. */
 export interface LinkingPluginOptions {
@@ -48,10 +48,11 @@ export const LINKING = "virtual:flyck/linking";
 const RESOLVED = "\0flyck:linking";
 
 /**
- * Serves the URL prefixes the plugin's `linking` option answers to flyck/entry, and the
- * `auth` callback, which must never route.
+ * Serves flyck/entry the URL prefixes the app answers: the plugin's `linking` option plus the
+ * schemes and domains installed packages contribute. Contributed callbacks, such as a sign-in
+ * redirect, are served apart, because they must never route.
  */
-export function linkingPlugin(linking: LinkingPluginOptions | undefined, auth?: AuthPluginOptions): Plugin {
+export function linkingPlugin(context: BuildContext, linking: LinkingPluginOptions | undefined): Plugin {
   return {
     name: "flyck:linking",
     resolveId(source) {
@@ -59,10 +60,12 @@ export function linkingPlugin(linking: LinkingPluginOptions | undefined, auth?: 
     },
     load(id) {
       if (id !== RESOLVED) return null;
-      const prefixes = `export const prefixes = ${JSON.stringify(linking === undefined ? [] : linkingPrefixes(linking))};`;
-      // followups — begin
-      return `${prefixes}\nexport const authCallbacks = ${JSON.stringify(auth?.callback === undefined ? [] : [auth.callback])};`;
-      // followups — end
+      const { schemes, domains, callbacks } = linkingContributions(context);
+      const routing =
+        linking === undefined && schemes.length === 0 && domains.length === 0
+          ? []
+          : linkingPrefixes(mergeLinking(linking, { schemes, domains, callbacks: [] }));
+      return `export const prefixes = ${JSON.stringify(routing)};\nexport const authCallbacks = ${JSON.stringify(callbacks)};`;
     },
   };
 }
