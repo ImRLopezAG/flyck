@@ -699,9 +699,18 @@ class HybridAndroidSplitButton private constructor(private val hosted: HostedCon
     leading.icon = drawableNamed(leading.context, icon)
     // Filled split buttons: the primary container with on-primary content, resolved in the scheme
     // shown now, since the buttons keep the colours of the scheme they were built in.
-    val container = ColorStateList.valueOf(themeTint(tintColor) ?: themeColor(m3, androidx.appcompat.R.attr.colorPrimary))
-    // The content is the style's on-primary, over a custom container too, as a newly built button shows.
-    val content = ColorStateList.valueOf(themeColor(m3, M.attr.colorOnPrimary))
+    val primary = themeColor(m3, androidx.appcompat.R.attr.colorPrimary)
+    val fill = themeTint(tintColor) ?: primary
+    val container = ColorStateList.valueOf(fill)
+    // On-primary over the scheme's primary; over any other fill, such as a theme primary that is one
+    // colour in both schemes, the dark scheme's on-primary would be dark on a mid-tone fill, so the
+    // label takes white or black by the fill's lightness.
+    val onFill = when {
+      fill == primary -> themeColor(m3, M.attr.colorOnPrimary)
+      com.google.android.material.color.MaterialColors.isColorLight(fill) -> android.graphics.Color.BLACK
+      else -> android.graphics.Color.WHITE
+    }
+    val content = ColorStateList.valueOf(onFill)
     for (button in listOf(leading, trailing)) {
       button.backgroundTintList = container
       button.setTextColor(content)
