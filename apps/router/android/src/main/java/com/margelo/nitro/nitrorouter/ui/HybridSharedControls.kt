@@ -466,10 +466,17 @@ private var swallowEnterUp = false
 
 /** Reports text edits and the keyboard's action key. */
 private fun watch(field: android.widget.EditText, changed: (String) -> Unit, submit: (String) -> Unit, applying: () -> Boolean) {
+  // Changing the line mode or the password mask sets the same text again; only a real change is reported.
+  var last = field.text?.toString() ?: ""
   field.addTextChangedListener(object : TextWatcher {
     override fun beforeTextChanged(text: CharSequence?, start: Int, count: Int, after: Int) = Unit
     override fun onTextChanged(text: CharSequence?, start: Int, before: Int, count: Int) = Unit
-    override fun afterTextChanged(text: Editable?) { if (!applying()) changed(text?.toString() ?: "") }
+    override fun afterTextChanged(text: Editable?) {
+      val now = text?.toString() ?: ""
+      if (now == last) return
+      last = now
+      if (!applying()) changed(now)
+    }
   })
   field.setOnEditorActionListener { view, action, _ ->
     if (action == EditorInfo.IME_ACTION_DONE || action == EditorInfo.IME_ACTION_SEARCH) {
