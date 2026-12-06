@@ -286,10 +286,16 @@ private constructor(override val nativeState: ViewState, private val group: Long
     group.onLongPress = { x, y ->
       if (menu.isEmpty()) false
       else {
-        // The row stays pressed while its menu is open, so it is clear which row the menu is for.
+        // The row keeps Material's pressed state layer while its menu is open, so it is clear
+        // which row the menu is for. The pressed state itself ends when the finger lifts, so the
+        // layer is a foreground held until the menu closes.
         val row = accessibilityTarget(group)
-        row.isPressed = true
-        showActionMenu(group, menu, x, y, { onMenuOpen?.callSync() }, { row.isPressed = false }) {
+        val previous = row.foreground
+        val layer = themeColor(currentMaterial(group), com.google.android.material.R.attr.colorOnSurface)
+        row.foreground = android.graphics.drawable.ColorDrawable(
+          android.graphics.Color.argb(26, android.graphics.Color.red(layer), android.graphics.Color.green(layer), android.graphics.Color.blue(layer)),
+        )
+        showActionMenu(group, menu, x, y, { onMenuOpen?.callSync() }, { row.foreground = previous }) {
           onMenuSelect?.callSync(it.toDouble())
         }
         true
