@@ -57,6 +57,10 @@ On stock Nitro UI 0.4.0 a fresh \`create-flyck\` app builds and runs on iOS and 
 - **Text.** Text without its own colour or size doesn't follow the theme, the colour scheme or the system text size, and \`strikethrough\` and \`keyboardDismissMode\` have no effect.
 - **Crash reporting.** \`@flyck/telemetry\` doesn't capture errors thrown in natively dispatched JavaScript, and release builds don't keep bytecode sourcemaps, so symbolicating crash reports needs the sourcemap support.
 
+## Beyond Nitro UI: Turso sync
+
+\`@flyck/db\` works with stock \`@tursodatabase/sync-react-native\` 0.8.4 for local databases. Sync sends its HTTP through Nitro Networking, which needs a \`setHttpImpl\` hook that stock 0.8.4 doesn't export; the demo apps add it with a workspace patch, and upstream support is pending. Flyck reads the hook only if the installed SDK has it. Without it, a database opened with a \`url\` opens local-only, and a development build warns once. Stock Turso would otherwise call the global \`fetch\`, which Nitro UI's Hermes runtime doesn't define.
+
 Options that protect a route, \`biometric\`, \`permissions\` and \`flag\`, are never gated by Nitro UI support. They fail closed whatever Nitro UI is installed. See [Adding features](/docs/guides/adding-features#protecting-options-fail-closed).
 `;
 }
