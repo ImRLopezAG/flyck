@@ -42,7 +42,7 @@ export type { SecureOption } from "./screen/options";
 export { useBlocker, useFocusEffect, useIsFocused, usePreventRemove } from "./native/screenEvents";
 // tab-variants — begin
 export { useTabAccessoryPlacement, type TabAccessoryPlacement } from "./native/tabAccessory";
-export type { TabBarLabelVisibility, TabBarMinimizeBehavior } from "nitro-ui-navigation";
+export type { TabBarLabelVisibility, TabBarMinimizeBehavior } from "./native/tabBarTypes";
 // tab-variants — end
 export type { BlockerArgs } from "./native/screenEvents";
 export { Link } from "./router/Link";
