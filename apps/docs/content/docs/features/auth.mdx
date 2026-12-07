@@ -13,7 +13,7 @@ description: Auth for flyck with WorkOS, Better Auth and OIDC adapters, secure s
 bunx flyck add auth
 ```
 
-This installs the package and adds `"@flyck/auth/plugin"` to `bundler.plugins` in `app.json`, then runs setup.
+This adds the dependency, appends a bare `"@flyck/auth/plugin"` entry to `bundler.plugins` in `app.json`, and runs setup. The bare entry has no `callback`, and setup doesn't pass until you add one (see below).
 
 ```json title="app.json"
 "@flyck/auth/plugin"

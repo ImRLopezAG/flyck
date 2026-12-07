@@ -12,10 +12,10 @@ Android components use Material Views, not Compose. Compose could not be measure
 ## Install
 
 ```bash
-bun add @flyck/ui
+bunx flyck add ui
 ```
 
-`flyck add` doesn't handle this package, because it has no CLI parts. Install it with your package manager.
+The package has no CLI parts, so `flyck add` only writes the dependency and installs it, with no `app.json` entry.
 
 Nothing goes in `app.json`: `flyck/plugin` loads the package's plugin. The starter from `bun create flyck` already lists it.
 

@@ -10,12 +10,10 @@ Styling ships as the standalone `@flyck/style` package in `packages/style`. It w
 ## Install
 
 ```bash
-bun add @flyck/style
+bunx flyck add style
 ```
 
-`flyck add` doesn't handle this package, because it has no CLI parts. Install it with your package manager.
-
-Nothing goes in `app.json` for the core: `flyck/plugin` loads it. To compile Tailwind CSS or StyleX, add `"@flyck/style/plugin/tailwind"` or `"@flyck/style/plugin/stylex"` to `bundler.plugins`.
+The package has no CLI parts, so `flyck add` only writes the dependency and installs it, with no `app.json` entry. Nothing goes in `app.json` for the core: `flyck/plugin` loads it. `flyck add` never writes the Tailwind or StyleX plugins. To compile Tailwind CSS or StyleX, add `"@flyck/style/plugin/tailwind"` or `"@flyck/style/plugin/stylex"` to `bundler.plugins` yourself.
 
 ## The approach
 
