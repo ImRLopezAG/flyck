@@ -90,13 +90,19 @@ export function createPurchases<T extends PurchasesOptions>(
     return result;
   }
   let lastError: PurchaseErrorCode | undefined;
+  /** Whether ownership is known changes what a guard may trust, so listeners hear it like a grant change. */
+  function setLastError(next: PurchaseErrorCode | undefined) {
+    const changed = (lastError === undefined) !== (next === undefined);
+    lastError = next;
+    if (changed && !disposed) for (const listener of listeners) listener();
+  }
   const refresh = () =>
     serial(async () => {
       try {
         await apply(await adapter.current());
-        lastError = undefined;
+        setLastError(undefined);
       } catch (error) {
-        lastError = tag("store-unavailable", error).code;
+        setLastError(tag("store-unavailable", error).code);
         throw tag("store-unavailable", error);
       }
     });
@@ -107,7 +113,7 @@ export function createPurchases<T extends PurchasesOptions>(
   return {
     ready,
     refresh,
-    /** The failure class of the latest refresh, or `undefined` once one succeeds. */
+    /** The failure class of the latest refresh, or `undefined` once one succeeds. Subscribers hear when it starts or stops failing. */
     lastError: () => lastError,
     getSnapshot: () => snapshot,
     subscribe: (listener: () => void) => {

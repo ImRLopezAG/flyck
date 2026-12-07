@@ -27,6 +27,9 @@ it("rejects protecting options through the testing entry when their owner isn't 
   expect(() => createRoute({ getParentRoute: () => root, path: "/camera", permissions: ["camera"] } as never)).toThrow(
     /permissions.*flyck add permissions/,
   );
+  expect(() => createRoute({ getParentRoute: () => root, path: "/premium", flag: "premium" } as never)).toThrow(
+    /flag.*flyck add flags/,
+  );
 });
 
 it("sends simulated notification actions to the installed package service", async () => {

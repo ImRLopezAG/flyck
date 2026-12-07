@@ -1,7 +1,6 @@
 import { dirname, join } from "node:path";
 import type { Plugin } from "rolldown";
 import { devtoolsPlugin, type DevtoolsPluginContext } from "./devtools";
-import { builtInFeaturePlugins } from "./features";
 import { createRouteGenerator } from "./generate";
 import { parseOptions } from "./options";
 import { platformPlugin } from "./platform";
@@ -19,6 +18,8 @@ export {
   contributeLinking,
   declareOptionKeys,
   injectRegistration,
+  // What each package declared for this build, so a package can test its own declaration.
+  optionDeclarations,
   type BuildContext,
   type FooterContribution,
   type FooterLines,
@@ -83,8 +84,6 @@ export default function flyck(context: DevtoolsPluginContext, input?: unknown): 
     themePlugin(context.root, context.platform, options),
     linkingPlugin(context, options.linking),
     queryPlugin(context.root),
-    // Features not yet in their own packages, registered the way a package's plugin registers.
-    ...builtInFeaturePlugins(context, options),
     // The packages flyck ships with, which need no app.json entry.
     ...shippedPackagePlugins(context, { srcDirectory: options.srcDirectory, routerEntry: options.routerEntry }),
   ];

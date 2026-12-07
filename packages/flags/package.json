@@ -59,5 +59,6 @@
     "nitro-mmkv": {
       "optional": true
     }
-  }
+  },
+  "flyck": "./dist/cli/index.js"
 }

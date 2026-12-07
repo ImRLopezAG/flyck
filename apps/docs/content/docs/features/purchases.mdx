@@ -63,6 +63,6 @@ export const Route = createFileRoute("/_app/export")({
 });
 ```
 
-A user without the entitlement is redirected to `redirectTo` with `purchaseRedirect` and `purchaseEntitlement` in the search params. After a purchase on the paywall, verified ownership dismisses it and the app continues to the original target. The paywall opens whenever the store gives no fresh answer, even for a user who was granted the entitlement earlier, because the grant may since have been revoked.
+A user without the entitlement is redirected to `redirectTo` with `purchaseRedirect` and `purchaseEntitlement` in the search params. After a purchase on the paywall, verified ownership dismisses it and the app continues to the original target. The paywall opens whenever the store gives no fresh answer, even for a user who was granted the entitlement earlier, because the grant may since have been revoked. This includes a refresh that fails after a successful start-up, such as on returning to the app offline: a cached grant is not kept, and a protected screen that is open is checked again and moves to the paywall. Once the store answers again, the grant opens the route.
 
 Purchases are recorded in telemetry automatically. The package defines a `PurchasesAdapter` interface for a later purchases service, and the alpha ships only the native adapter.

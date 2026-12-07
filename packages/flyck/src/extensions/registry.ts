@@ -9,6 +9,8 @@ import type { OptionDeclaration, RuntimeExtension } from "./define";
 const protectingOptions: Readonly<Record<string, string>> = {
   biometric: "@flyck/auth",
   permissions: "@flyck/permissions",
+  // A flag closes a screen until it is on. `variant` only picks which screen renders, so it isn't here.
+  flag: "@flyck/flags",
 };
 
 function missingOwner(key: string, owner: string) {

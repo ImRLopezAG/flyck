@@ -17,3 +17,6 @@ export { provideDeclaredUsageStrings } from "./declaredUsageStrings";
 export { runSetup } from "../cli/setup";
 export { parseOptions } from "../plugin/options";
 export { readPluginEntry } from "../cli/splash";
+/** `flyck add` and module discovery, so a feature package can test that it installs and registers. */
+export { addFeature } from "../cli/add";
+export { discoverModules } from "../cli/discover";

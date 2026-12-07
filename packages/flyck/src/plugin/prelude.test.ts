@@ -6,7 +6,6 @@ import { pathToFileURL } from "node:url";
 import { afterEach, beforeEach, expect, test } from "vite-plus/test";
 import { createRootRoute, createRoute } from "../router/route";
 import { defineExtension } from "../extensions";
-import { builtInFeaturePlugins } from "./features";
 import { createRouteGenerator } from "./generate";
 import { defaultOptions } from "./options";
 import { declareOptionKeys } from "./registry";
@@ -28,7 +27,6 @@ afterEach(() => rmSync(root, { recursive: true, force: true }));
 
 test("the generated tree imports the options prelude before any route", async () => {
   const context = { root, platform: "ios" };
-  builtInFeaturePlugins(context, defaultOptions);
   authMetadata(context);
   await createRouteGenerator(root, defaultOptions, context).run();
   expect(firstImport()).toBe("import './routeTree.prelude.gen'");

@@ -52,3 +52,25 @@ it("keeps undeclared non-protecting options unchecked", () => {
   expect(() => createRoute({ getParentRoute: () => root, path: "/x", notification: "a" } as never)).not.toThrow();
   expect(() => createRoute({ getParentRoute: () => root, path: "/y", toast: {} } as never)).not.toThrow();
 });
+
+it("rejects a flag-gated route until @flyck/flags registers, and leaves variant unreserved", () => {
+  const root = createRootRoute();
+  expect(() => createRoute({ getParentRoute: () => root, path: "/premium", flag: "premium" } as never)).toThrow(
+    /flag.*flyck add flags/,
+  );
+  expect(() => createRootRoute({ flag: "premium" } as never)).toThrow(/flag.*flyck add flags/);
+  // A variant only picks which screen renders; it never opens one, so it stays unreserved.
+  expect(() => createRoute({ getParentRoute: () => root, path: "/v", variant: {} } as never)).not.toThrow();
+  const registry = createExtensionRegistry();
+  expect(() => registry.declare({ name: "@flyck/other", routeOptions: ["flag"] })).toThrow(
+    /flag.*@flyck\/flags.*@flyck\/other/,
+  );
+  expect(() => registry.assertOptions({ flag: "premium" }, "route")).toThrow(/flyck add flags/);
+  registry.define({
+    name: "@flyck/flags",
+    routeOptions: ["flag", "variant"],
+    rootOptions: ["flags", "flag", "variant"],
+  });
+  expect(() => registry.assertOptions({ flag: "premium" }, "route")).not.toThrow();
+  expect(() => registry.assertOptions({ flag: "premium" }, "root")).not.toThrow();
+});
