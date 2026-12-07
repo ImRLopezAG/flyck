@@ -21,6 +21,15 @@ export default defineConfig({
     dts: true,
     sourcemap: false,
     deps: { neverBundle: true },
+    // The entry declarations import the bundler's Intl virtual module; ship its ambient declaration.
+    copy: [{ from: "types/virtual-intl.d.ts", to: "dist" }],
+    outputOptions: {
+      banner: (chunk) => {
+        if (!chunk.fileName.endsWith(".d.ts")) return "";
+        const up = "../".repeat(chunk.fileName.split("/").length - 1) || "./";
+        return `/// <reference path="${up}virtual-intl.d.ts" />`;
+      },
+    },
   },
   test: {
     // Tests run under Node's export conditions, which select router-core's server build.
