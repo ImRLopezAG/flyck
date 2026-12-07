@@ -1,4 +1,10 @@
-# Flyck
+<h1 align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/brand/logo-dark.svg" />
+    <source media="(prefers-color-scheme: light)" srcset="assets/brand/logo.svg" />
+    <img src="assets/brand/logo.svg" alt="Flyck" height="64" />
+  </picture>
+</h1>
 
 A mobile-only, file-based router for [Nitro UI](https://nitro-ui.com), built on `@tanstack/router-core`. Routes come from files, screens are native iOS and Android navigation, and features ship as separate `@flyck/*` packages you add when an app needs them.
 
