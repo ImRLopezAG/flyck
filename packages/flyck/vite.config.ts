@@ -20,7 +20,7 @@ export default defineConfig({
       // extensions — begin
       "src/extensions/index.ts",
       "src/extensions/in-tree.ts",
-      ...["auth", "flags", "purchases", "notifications", "tasks", "theme", "devtools", "splash", "permissions"].map(
+      ...["auth", "flags", "purchases", "notifications", "theme", "devtools", "splash", "permissions"].map(
         (name) => `src/${name}/register.ts`,
       ),
       // extensions — end
@@ -45,9 +45,6 @@ export default defineConfig({
       // device — begin
       "src/device/index.ts",
       // device — end
-      // tasks — begin
-      "src/tasks/index.ts",
-      // tasks — end
       // db — begin
       // db — end
       // notifications — begin

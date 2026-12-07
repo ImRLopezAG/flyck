@@ -11,9 +11,6 @@
 #include <Flyck/private/JCallback_void.hpp>
 #include <Flyck/private/JCallback_void_std__string_WindowState.hpp>
 #include <Flyck/private/JHybridAuthNativeSpec.hpp>
-#include <Flyck/private/JHybridBackgroundTasksSpec.hpp>
-#include <Flyck/private/JCallback_void_std__string_std__string.hpp>
-#include <Flyck/private/JCallback_void_std__string.hpp>
 #include <Flyck/private/JHybridDurableStoreSpec.hpp>
 #include <Flyck/private/JHybridIncomingUrlsSpec.hpp>
 #include <Flyck/private/JCallback_void_IncomingUrl.hpp>
@@ -24,6 +21,8 @@
 #include <Flyck/private/JCallback_void_PushToken.hpp>
 #include <Flyck/private/JCallback_void_NativeForegroundNotification.hpp>
 #include <Flyck/private/JCallback_void_NativeNotificationResponse.hpp>
+#include <Flyck/private/JCallback_void_std__string_std__string.hpp>
+#include <Flyck/private/JCallback_void_std__string.hpp>
 #include <Flyck/private/JHybridPermissionsSpec.hpp>
 #include <Flyck/private/JHybridPurchasesSpec.hpp>
 #include <Flyck/private/JHybridRouterAccessibilitySpec.hpp>
@@ -36,8 +35,6 @@
 #include <Flyck/private/JHybridScreenSecuritySpec.hpp>
 #include <Flyck/private/JCallback_void_CaptureEvent.hpp>
 #include <Flyck/private/JHybridSecureRandomSpec.hpp>
-#include <Flyck/private/JHybridTransfersSpec.hpp>
-#include <Flyck/private/JCallback_void_TransferResult.hpp>
 
 namespace margelo::nitro::flyck {
   void registerAllNatives() {
@@ -45,9 +42,6 @@ namespace margelo::nitro::flyck {
     margelo::nitro::flyck::JCallback_void::registerNatives();
     margelo::nitro::flyck::JCallback_void_std__string_WindowState::registerNatives();
     margelo::nitro::flyck::JHybridAuthNativeSpec::CxxPart::registerNatives();
-    margelo::nitro::flyck::JHybridBackgroundTasksSpec::CxxPart::registerNatives();
-    margelo::nitro::flyck::JCallback_void_std__string_std__string::registerNatives();
-    margelo::nitro::flyck::JCallback_void_std__string::registerNatives();
     margelo::nitro::flyck::JHybridDurableStoreSpec::CxxPart::registerNatives();
     margelo::nitro::flyck::JHybridIncomingUrlsSpec::CxxPart::registerNatives();
     margelo::nitro::flyck::JCallback_void_IncomingUrl::registerNatives();
@@ -58,6 +52,8 @@ namespace margelo::nitro::flyck {
     margelo::nitro::flyck::JCallback_void_PushToken::registerNatives();
     margelo::nitro::flyck::JCallback_void_NativeForegroundNotification::registerNatives();
     margelo::nitro::flyck::JCallback_void_NativeNotificationResponse::registerNatives();
+    margelo::nitro::flyck::JCallback_void_std__string_std__string::registerNatives();
+    margelo::nitro::flyck::JCallback_void_std__string::registerNatives();
     margelo::nitro::flyck::JHybridPermissionsSpec::CxxPart::registerNatives();
     margelo::nitro::flyck::JHybridPurchasesSpec::CxxPart::registerNatives();
     margelo::nitro::flyck::JHybridRouterAccessibilitySpec::CxxPart::registerNatives();
@@ -70,12 +66,9 @@ namespace margelo::nitro::flyck {
     margelo::nitro::flyck::JHybridScreenSecuritySpec::CxxPart::registerNatives();
     margelo::nitro::flyck::JCallback_void_CaptureEvent::registerNatives();
     margelo::nitro::flyck::JHybridSecureRandomSpec::CxxPart::registerNatives();
-    margelo::nitro::flyck::JHybridTransfersSpec::CxxPart::registerNatives();
-    margelo::nitro::flyck::JCallback_void_TransferResult::registerNatives();
 
     HybridClassRegistry::registerHybridClass("flyck.AppLifecycle", JHybridAppLifecycleSpec::Class::get());
     HybridClassRegistry::registerHybridClass("flyck.AuthNative", JHybridAuthNativeSpec::Class::get());
-    HybridClassRegistry::registerHybridClass("flyck.BackgroundTasks", JHybridBackgroundTasksSpec::Class::get());
     HybridClassRegistry::registerHybridClass("flyck.DurableStore", JHybridDurableStoreSpec::Class::get());
     HybridClassRegistry::registerHybridClass("flyck.IncomingUrls", JHybridIncomingUrlsSpec::Class::get());
     HybridClassRegistry::registerHybridClass("flyck.NavigationState", JHybridNavigationStateSpec::Class::get());
@@ -89,6 +82,5 @@ namespace margelo::nitro::flyck {
     HybridClassRegistry::registerHybridClass("flyck.RouterTheme", JHybridRouterThemeSpec::Class::get());
     HybridClassRegistry::registerHybridClass("flyck.ScreenSecurity", JHybridScreenSecuritySpec::Class::get());
     HybridClassRegistry::registerHybridClass("flyck.SecureRandom", JHybridSecureRandomSpec::Class::get());
-    HybridClassRegistry::registerHybridClass("flyck.Transfers", JHybridTransfersSpec::Class::get());
   }
 }

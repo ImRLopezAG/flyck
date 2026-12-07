@@ -41,15 +41,6 @@ describe("router native sources", () => {
     expect(start.indexOf("started = true")).toBeGreaterThan(start.indexOf("registerDefaultNetworkCallback"));
   });
 
-  it("replace an iOS download destination only after a 2xx response, atomically", () => {
-    const source = read(join(root, "ios/HybridTransfers.swift"));
-    const finish = source.slice(source.indexOf("didFinishDownloadingTo"), source.indexOf("didCompleteWithError"));
-    expect(finish).not.toContain("removeItem");
-    expect(finish.indexOf("(200..<300).contains(status)")).toBeGreaterThan(-1);
-    expect(finish.indexOf("(200..<300).contains(status)")).toBeLessThan(finish.indexOf("Self.place("));
-    expect(source).toContain("replaceItemAt(destination, withItemAt: location)");
-  });
-
   it("hold and reactivate the process runtime for each Android silent push, releasing it when the push ends", () => {
     const source = read(join(kotlinDir, "SilentPushes.kt"));
     const receive = source.slice(source.indexOf("fun receive("));
@@ -122,22 +113,6 @@ describe("router native sources", () => {
     const host = patch.slice(patch.indexOf("runtime/NitroRuntimeHost.kt"));
     expect(host).toContain("runtime.evaluateAsset(context.applicationContext.assets, bundleAsset)");
     expect(host).not.toContain("copyTo(");
-  });
-
-  it("keep the runtime running after the Activity finishes while finishInBackground work holds it", () => {
-    const patch = read(join(root, "../../patches/nitro-ui-runtime@0.4.0.patch"));
-    // A paused runtime queues timers and callbacks, so the work never ended and its job was lost.
-    expect(patch).toContain("+    if (!NitroRuntimeHost.isRetained) runtime?.setActive(false)");
-    expect(patch).toContain(
-      "+    if (isChangingConfigurations || !NitroRuntimeHost.isRetained) session.runtime?.setActive(false)",
-    );
-    const source = read(join(kotlinDir, "HybridBackgroundTasks.kt"));
-    const registry = source.slice(
-      source.indexOf("internal object FinishRegistry"),
-      source.indexOf("class FinishWorker"),
-    );
-    expect(registry.indexOf("NitroRuntimeHost.retain()")).toBeGreaterThan(registry.indexOf("fun begin"));
-    expect(registry.match(/NitroRuntimeHost\.release\(\)/g)).toHaveLength(2);
   });
 
   it("hide the app under the iOS lock cover from VoiceOver, and restore it on hide", () => {

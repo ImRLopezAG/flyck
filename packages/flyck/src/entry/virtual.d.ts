@@ -44,10 +44,3 @@ declare module "virtual:flyck/flags" {
   export const flags: import("../flags/types").FlagDeclaration | undefined;
 }
 // flags — end
-
-// tasks — begin
-declare module "virtual:flyck/tasks" {
-  /** Each file in `src/tasks/`, by task id: the file's exports. */
-  export const tasks: Readonly<Record<string, { Task?: unknown }>>;
-}
-// tasks — end

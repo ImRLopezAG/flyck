@@ -114,7 +114,8 @@
         }
       ],
       "@flyck/style/plugin/stylex",
-      "@flyck/db/plugin"
+      "@flyck/db/plugin",
+      "@flyck/tasks/plugin"
     ]
   }
 }

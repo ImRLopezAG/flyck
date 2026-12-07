@@ -1,0 +1,33 @@
+{
+  "version": 2,
+  "classes": {
+    "BackgroundTasks": {
+      "android": {
+        "implementation": {
+          "className": "HybridBackgroundTasks"
+        },
+        "language": "kotlin"
+      },
+      "apple": {
+        "implementation": {
+          "className": "HybridBackgroundTasks"
+        },
+        "language": "swift"
+      }
+    },
+    "Transfers": {
+      "android": {
+        "implementation": {
+          "className": "HybridTransfers"
+        },
+        "language": "kotlin"
+      },
+      "apple": {
+        "implementation": {
+          "className": "HybridTransfers"
+        },
+        "language": "swift"
+      }
+    }
+  }
+}

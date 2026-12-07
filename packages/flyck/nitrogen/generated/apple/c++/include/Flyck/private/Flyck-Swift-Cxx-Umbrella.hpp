@@ -41,9 +41,6 @@
 #include <Flyck/private/BiometricStatusInfo-Swift.hpp>
 #include <Flyck/private/BiometricOutcome-Swift.hpp>
 #include <Flyck/private/ProtectedRead-Swift.hpp>
-#include <Flyck/private/HybridBackgroundTasksSpec_cxx-Swift.hpp>
-#include <Flyck/private/TaskNetwork-Swift.hpp>
-#include <Flyck/private/NativeTaskSchedule-Swift.hpp>
 #include <Flyck/private/HybridDurableStoreSpec_cxx-Swift.hpp>
 #include <Flyck/private/HybridIncomingUrlsSpec_cxx-Swift.hpp>
 #include <Flyck/private/IncomingUrl-Swift.hpp>
@@ -82,7 +79,3 @@
 #include <Flyck/private/CaptureKind-Swift.hpp>
 #include <Flyck/private/CaptureEvent-Swift.hpp>
 #include <Flyck/private/HybridSecureRandomSpec_cxx-Swift.hpp>
-#include <Flyck/private/HybridTransfersSpec_cxx-Swift.hpp>
-#include <Flyck/private/TransferKind-Swift.hpp>
-#include <Flyck/private/TransferRequest-Swift.hpp>
-#include <Flyck/private/TransferResult-Swift.hpp>

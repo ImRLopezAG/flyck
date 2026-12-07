@@ -28,6 +28,10 @@ export {
 } from "./registry";
 // Build-time helpers the shipped packages' plugins read, such as `@flyck/style`'s theme colours.
 export { readSrcDirectory } from "./conventions";
+// tasks — begin
+export { readRouterPluginEntry, resolveConventions, type ConventionOptions } from "./conventions";
+export { posixRelative } from "./paths";
+// tasks — end
 // env — begin
 export { publishCatalog } from "./devtools/catalog";
 // env — end

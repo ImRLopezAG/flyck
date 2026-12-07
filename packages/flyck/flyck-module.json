@@ -3,10 +3,11 @@
   "ios": {
     "module": "Flyck",
     "appDelegateSubscribers": [
-      { "class": "TelemetryAppDelegateSubscriber", "priority": "early" },
-      "NotificationsAppDelegateSubscriber",
-      "BackgroundTasksAppDelegateSubscriber",
-      "TransfersAppDelegateSubscriber"
+      {
+        "class": "TelemetryAppDelegateSubscriber",
+        "priority": "early"
+      },
+      "NotificationsAppDelegateSubscriber"
     ],
     "sceneSubscribers": ["ScreenSecuritySceneSubscriber", "BiometricSceneSubscriber", "SearchIndexSceneSubscriber"]
   },

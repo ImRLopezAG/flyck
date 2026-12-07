@@ -25,9 +25,6 @@ import { Root } from "./Root";
 // flags — begin
 import { flags } from "virtual:flyck/flags";
 // flags — end
-// tasks — begin
-import { tasks } from "virtual:flyck/tasks";
-// tasks — end
 
 startupMark("bundleLoad");
 // followups: before the launch URL is read, so a callback from a killed sign-in never routes.
@@ -51,7 +48,6 @@ for (const extension of extensionRegistry.extensions()) {
     theme,
     platform: platform ?? Platform.OS,
     flags,
-    tasks,
     reduceMotion: () => nativeLinking?.isReduceMotionEnabled() ?? false,
   });
 }

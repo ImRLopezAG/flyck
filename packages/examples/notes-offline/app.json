@@ -50,7 +50,8 @@
         {
           "notifications": true
         }
-      ]
+      ],
+      "@flyck/tasks/plugin"
     ]
   }
 }

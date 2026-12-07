@@ -8,7 +8,6 @@ import { flagsFile } from "./flags";
 import { createRouteGenerator } from "./generate";
 import { defaultOptions, parseOptions, resolveRouterEntry } from "./options";
 import { platformPlugin } from "./platform";
-import { scanTasks } from "./tasks";
 import { themeFile } from "./theme";
 
 const fixture = join(import.meta.dirname, "__fixtures__/basic");
@@ -86,13 +85,13 @@ describe("convention paths", () => {
     const options = { themeEntry: "look/colors.tsx", flagsEntry: "config/features.ts", tasksDirectory: "jobs" };
     expect(themeFile(root, options)).toBe(join(root, "src/look/colors.tsx"));
     expect(flagsFile(root, options)).toBe(join(root, "src/config/features.ts"));
-    expect(scanTasks(root, options).map((task) => task.id)).toEqual(["sync"]);
+    expect(resolveConventions(root, options).tasksDirectory).toBe(join(root, "src/jobs"));
   });
 
   test("a configured entry that is missing fails naming its path", () => {
     expect(() => themeFile(root, { themeEntry: "look/colors.ts" })).toThrow(/themeEntry.*look\/colors\.ts/);
     expect(() => flagsFile(root, { flagsEntry: "nope.ts" })).toThrow(/flagsEntry.*nope\.ts/);
-    expect(() => scanTasks(root, { tasksDirectory: "jobs" })).toThrow(/tasksDirectory.*jobs/);
+    expect(() => resolveConventions(root, { tasksDirectory: "jobs" })).toThrow(/tasksDirectory.*jobs/);
   });
 
   test("false turns detection off even when the default file exists", () => {
@@ -102,7 +101,7 @@ describe("convention paths", () => {
     expect(themeFile(root)).toBe(join(root, "src/theme.ts"));
     expect(themeFile(root, { themeEntry: false })).toBeUndefined();
     expect(flagsFile(root, { flagsEntry: false })).toBeUndefined();
-    expect(scanTasks(root, { tasksDirectory: false })).toEqual([]);
+    expect(resolveConventions(root, { tasksDirectory: false }).tasksDirectory).toBeUndefined();
   });
 
   test("defaults resolve to the src layout", () => {

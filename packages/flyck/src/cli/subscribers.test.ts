@@ -98,3 +98,16 @@ it("matches the declaration the core package ships", () => {
   expect(parsed.ios?.module).toBe("Flyck");
   expect(parsed.ios?.appDelegateSubscribers[0]).toEqual({ className: "TelemetryAppDelegateSubscriber", early: true });
 });
+
+it("lists no background task subscribers, and the entry reads no task files, for an app without @flyck/tasks", () => {
+  const core = parseModuleDeclaration(
+    JSON.parse(readFileSync(join(import.meta.dirname, "../../flyck-module.json"), "utf8")),
+    "flyck",
+  );
+  const swift = swiftSubscribers([{ packageName: "flyck", declaration: core }]);
+  expect(swift).not.toContain("BackgroundTasksAppDelegateSubscriber");
+  expect(swift).not.toContain("TransfersAppDelegateSubscriber");
+  expect(swift).not.toContain("import FlyckTasks");
+  const entry = readFileSync(join(import.meta.dirname, "../entry/index.tsx"), "utf8");
+  expect(entry).not.toContain("virtual:flyck/tasks");
+});

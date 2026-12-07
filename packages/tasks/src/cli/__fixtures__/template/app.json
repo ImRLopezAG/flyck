@@ -1,0 +1,6 @@
+{
+  "name": "Template",
+  "bundler": {
+    "plugins": [["flyck/plugin", { "linking": { "schemes": ["myapp"], "domains": ["example.com"] } }]]
+  }
+}

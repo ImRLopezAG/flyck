@@ -29,20 +29,6 @@
         "language": "swift"
       }
     },
-    "BackgroundTasks": {
-      "android": {
-        "implementation": {
-          "className": "HybridBackgroundTasks"
-        },
-        "language": "kotlin"
-      },
-      "apple": {
-        "implementation": {
-          "className": "HybridBackgroundTasks"
-        },
-        "language": "swift"
-      }
-    },
     "DurableStore": {
       "android": {
         "implementation": {
@@ -221,20 +207,6 @@
       "apple": {
         "implementation": {
           "className": "HybridSecureRandom"
-        },
-        "language": "swift"
-      }
-    },
-    "Transfers": {
-      "android": {
-        "implementation": {
-          "className": "HybridTransfers"
-        },
-        "language": "kotlin"
-      },
-      "apple": {
-        "implementation": {
-          "className": "HybridTransfers"
         },
         "language": "swift"
       }

@@ -3,7 +3,6 @@ import { planTelemetry } from "./telemetry";
 import { planActivity } from "./activity";
 import { planNetwork } from "./network";
 import { planShortcuts } from "./shortcuts";
-import { planTasks } from "./tasks";
 import { applyNotifications, doctorNotifications } from "./notifications";
 import { planPermissions, readPermissionsEntry, doctorPermissions } from "./permissions";
 import { planBiometrics } from "./biometrics";
@@ -30,7 +29,6 @@ const setup: SetupStep[] = [
     run: (root, options) =>
       apply(root, { outputs: options.splash === undefined ? [] : planSplash(root, options.splash) }),
   },
-  { name: "tasks", run: (root) => apply(root, planTasks(root)) },
   { name: "notifications", after: ["activity"], run: applyNotifications },
   {
     name: "permissions",
