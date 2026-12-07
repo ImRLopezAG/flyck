@@ -32,14 +32,26 @@
           }
         }
       ],
-      "@flyck/flags/plugin",
-      "@flyck/purchases/plugin",
       [
-        "@flyck/auth/plugin",
+        "@flyck/telemetry/plugin",
         {
-          "faceIdUsageDescription": "Sync Lab unlocks its session with Face ID."
+          "native": {
+            "sentry": {
+              "dsn": "http://sync-lab@localhost:8899/1",
+              "release": "sync-lab@1"
+            }
+          },
+          "posthog": true
         }
       ],
+      [
+        "@flyck/style/plugin/tailwind",
+        {
+          "css": "global.css"
+        }
+      ],
+      "@flyck/style/plugin/stylex",
+      ["@flyck/devtools/plugin", {}],
       [
         "@flyck/activity/plugin",
         {
@@ -59,8 +71,21 @@
           "liveActivities": true
         }
       ],
+      [
+        "@flyck/auth/plugin",
+        {
+          "faceIdUsageDescription": "Sync Lab unlocks its session with Face ID."
+        }
+      ],
+      "@flyck/db/plugin",
       "@flyck/env/plugin",
-      "@flyck/spotlight/plugin",
+      "@flyck/flags/plugin",
+      [
+        "@flyck/i18n/plugin",
+        {
+          "locales": ["en", "es"]
+        }
+      ],
       [
         "@flyck/notifications/plugin",
         {
@@ -90,35 +115,10 @@
           "notifications": true
         }
       ],
-      [
-        "@flyck/telemetry/plugin",
-        {
-          "native": {
-            "sentry": {
-              "dsn": "http://sync-lab@localhost:8899/1",
-              "release": "sync-lab@1"
-            }
-          },
-          "posthog": true
-        }
-      ],
-      [
-        "@flyck/i18n/plugin",
-        {
-          "locales": ["en", "es"]
-        }
-      ],
-      [
-        "@flyck/style/plugin/tailwind",
-        {
-          "css": "global.css"
-        }
-      ],
-      "@flyck/style/plugin/stylex",
-      "@flyck/db/plugin",
-      "@flyck/tasks/plugin",
+      "@flyck/purchases/plugin",
       "@flyck/splash/plugin",
-      ["@flyck/devtools/plugin", {}]
+      "@flyck/spotlight/plugin",
+      "@flyck/tasks/plugin"
     ]
   }
 }

@@ -14,13 +14,12 @@
     "test:android": "nitro-ui test --platform android"
   },
   "dependencies": {
-    "@flyck/activity": "workspace:*",
     "@flyck/db": "workspace:*",
     "@flyck/notifications": "workspace:*",
     "@flyck/permissions": "workspace:*",
-    "@flyck/style": "0.0.0",
+    "@flyck/style": "workspace:*",
     "@flyck/tasks": "workspace:*",
-    "@flyck/ui": "0.0.0",
+    "@flyck/ui": "workspace:*",
     "@tanstack/db": "1.0.0-rc.1.7",
     "@tanstack/router-core": "1.171.39",
     "drizzle-orm": "1.0.0-rc.6",

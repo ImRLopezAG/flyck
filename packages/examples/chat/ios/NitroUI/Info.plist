@@ -56,12 +56,12 @@
 	<array>
 		<string>remote-notification</string>
 	</array>
+	<key>NSFaceIDUsageDescription</key>
+	<string>Chat unlocks with Face ID when the app lock is on.</string>
 	<key>FlyckNotifications</key>
 	<dict>
 		<key>provisional</key>
 		<false/>
 	</dict>
-	<key>NSFaceIDUsageDescription</key>
-	<string>Chat unlocks with Face ID when the app lock is on.</string>
 </dict>
 </plist>

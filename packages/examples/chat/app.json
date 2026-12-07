@@ -44,12 +44,6 @@
           },
           "icon": "./assets/icon/notification.png"
         }
-      ],
-      [
-        "@flyck/permissions/plugin",
-        {
-          "notifications": true
-        }
       ]
     ]
   }

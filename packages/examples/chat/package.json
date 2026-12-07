@@ -13,14 +13,12 @@
     "test:ios": "nitro-ui test --platform ios"
   },
   "dependencies": {
-    "@flyck/activity": "workspace:*",
     "@flyck/auth": "workspace:*",
     "@flyck/forms": "workspace:*",
     "@flyck/notifications": "workspace:*",
-    "@flyck/permissions": "workspace:*",
     "@flyck/share": "workspace:*",
-    "@flyck/style": "0.0.0",
-    "@flyck/ui": "0.0.0",
+    "@flyck/style": "workspace:*",
+    "@flyck/ui": "workspace:*",
     "@tanstack/query-core": "5.108.4",
     "@tanstack/router-core": "1.171.39",
     "flyck": "workspace:*",

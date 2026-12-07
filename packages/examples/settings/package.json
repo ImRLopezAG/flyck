@@ -12,16 +12,14 @@
     "test:android": "nitro-ui test --platform android"
   },
   "dependencies": {
-    "@flyck/activity": "workspace:*",
     "@flyck/db": "workspace:*",
     "@flyck/device-image-picker": "workspace:*",
     "@flyck/flags": "workspace:*",
     "@flyck/forms": "workspace:*",
     "@flyck/i18n": "workspace:*",
-    "@flyck/notifications": "workspace:*",
     "@flyck/permissions": "workspace:*",
-    "@flyck/style": "0.0.0",
-    "@flyck/ui": "0.0.0",
+    "@flyck/style": "workspace:*",
+    "@flyck/ui": "workspace:*",
     "@tanstack/db": "1.0.0-rc.1.7",
     "@tanstack/router-core": "1.171.39",
     "flyck": "workspace:*",
