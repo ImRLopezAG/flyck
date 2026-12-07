@@ -297,8 +297,8 @@ function withLaunchTap<T>(incoming: { url: string; source: string } | undefined,
 // biometric — begin
 // biometric — end
 // screen-security — begin
-export { mockScreenSecurity } from "flyck/kit";
-export type { MockScreenSecurity } from "flyck/kit";
+export { mockScreenSecurity } from "flyck/kit/testing";
+export type { MockScreenSecurity } from "flyck/kit/testing";
 // screen-security — end
 
 /** The app's generated slots, for `renderRouter({ routeTree, slots: appSlots })` with the app's own route tree. */
