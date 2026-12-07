@@ -542,6 +542,31 @@ Device checks then found two `WindowLeaked` errors when Android recreates the Ac
 - **Devtools panel with both platforms:** iOS and Android both name their window `main`, so with both connected the panel shows only the first.
 - **Header-search typing on iOS:** still can't be automated with agent-device.
 
+**Wave 9 (U16), closed 2026-12-07 at `374dc84b`.**
+- **Examples:** every example now gets its features from `flyck add`, and the entries each one didn't use were removed. All seven examples build on iOS and Android and reach their first screen with no errors.
+- **Docs:**
+  - `bun create flyck` install;
+  - a page per package;
+  - an "Adding features" guide;
+  - a Nitro UI compatibility page generated from `capabilityTable`;
+  - an API reference for every package. `flyck/internal` is left out, and test-only entries sit under "Testing utilities".
+  - A docs lint runs inside `bun run test`.
+- **`flyck add` changes:**
+  - **Workspace protocol, decided per package:** a package gets `workspace:*` only when the workspace contains it at the core's version. If it isn't in the workspace, the exact version is written. If the workspace has it at a different version, `flyck add` refuses.
+  - **Version check:** the installed version is read from the app's `node_modules` before `flyck add` reports success.
+  - **More packages:** packages with no CLI (ui, style, forms, `device-*`) are added as a plain dependency. env and spotlight declare their default plugins, and `flyck add tasks` registers its plugin.
+  - **Still manual:** the telemetry entry (printed, by design), the devtools and testing devDependencies, style's tailwind and stylex plugins, and auth's `callback`.
+- **The review** found that `flyck add` decided `workspace:*` from the core alone. It is now decided per package as above. The API reference listed internals and mocks, and the devtools docs overstated the token's local-process protection. All three are fixed.
+- **Devices:**
+  - **Harness:** sync-lab on iOS 182/190 and Android 182/187, with only known failures. The plugin order that `flyck add` writes doesn't matter.
+  - **chat:** removing `@flyck/permissions` was correct. On Android, chat still asks for notification permission and shows a foreground notification. On iOS this is checked in code only, because sign-in stops at keychain -34018.
+  - **todo-rest:** with its REST server running, the error badge is gone and the list loads.
+- **Follow-ups:**
+  - `routing/gated-features` still describes Nitro UI 0.3.0.
+  - The `@flyck/device-*` packages haven't been checked against the split.
+  - Every row of the compatibility page reads "No release yet" until upstream ships.
+  - The emulator's clock drifts about 66 s behind the host, which breaks OIDC token checks. The device-gotchas memory records the workaround.
+
 ### Assumptions
 
 - Wave F of the alpha plan (U83 configurable paths, U17 docs) merges before U1 starts. U1 renames whatever U83 and U17 produced.
