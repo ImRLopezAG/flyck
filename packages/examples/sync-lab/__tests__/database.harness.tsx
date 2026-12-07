@@ -1,5 +1,6 @@
+import "@flyck/db/register";
 import { describe, expect, it } from "nitro-ui-harness";
-import { turso } from "flyck/db";
+import { turso } from "@flyck/db";
 
 describe("offline database", () => {
   it("creates, writes, queries and reopens a local database without fetch", async () => {
@@ -15,10 +16,12 @@ describe("offline database", () => {
       const db = await turso({ path });
       await db.exec("CREATE TABLE notes (id INTEGER PRIMARY KEY, title TEXT)");
       await db.run("INSERT INTO notes VALUES (?, ?)", 1, "offline");
-      expect(await db.get("SELECT title FROM notes WHERE id = ?", 1)).toEqual({ title: "offline" });
+      expect(await db.query("SELECT title FROM notes WHERE id = ?", [1]).then((rows) => rows[0])).toEqual({
+        title: "offline",
+      });
       db.close();
       const reopened = await turso({ path });
-      expect(await reopened.get("SELECT title FROM notes")).toEqual({ title: "offline" });
+      expect(await reopened.query("SELECT title FROM notes").then((rows) => rows[0])).toEqual({ title: "offline" });
       reopened.close();
       expect(requests).toBe(0);
     } finally {
@@ -29,7 +32,7 @@ describe("offline database", () => {
 
 describe("Drizzle and bundled migrations", () => {
   it("migrates a local database and runs a Drizzle insert and select", async () => {
-    const { drizzle, runMigrations } = await import("flyck/db");
+    const { drizzle, runMigrations } = await import("@flyck/db");
     const { sqliteTable, integer, text } = await import("drizzle-orm/sqlite-core");
     const db = await turso({ path: `migrations-${Date.now()}.db` });
     try {
@@ -54,7 +57,7 @@ describe("Drizzle and bundled migrations", () => {
 describe("TanStack database collections", () => {
   it("persists an official SQLite collection across a database reopen", async () => {
     const { createCollection } = await import("@tanstack/db");
-    const { createTursoPersistence, persistedCollectionOptions } = await import("flyck/db");
+    const { createTursoPersistence, persistedCollectionOptions } = await import("@flyck/db");
     const path = `persisted-${Date.now()}.db`;
     const open = async () => {
       const database = await turso({ path });
@@ -79,7 +82,7 @@ describe("TanStack database collections", () => {
   });
   it("refreshes a Drizzle collection and live query after a local mutation", async () => {
     const { createCollection, createLiveQueryCollection } = await import("@tanstack/db");
-    const { drizzle, tursoCollectionOptions } = await import("flyck/db");
+    const { drizzle, tursoCollectionOptions } = await import("@flyck/db");
     const { sqliteTable, integer, text } = await import("drizzle-orm/sqlite-core");
     const database = await turso({ path: `collection-${Date.now()}.db` });
     await database.exec("CREATE TABLE notes (id INTEGER PRIMARY KEY, title TEXT NOT NULL)");
@@ -102,7 +105,7 @@ describe("TanStack database collections", () => {
 describe("MMKV collections", () => {
   it("recreates a settings collection from native storage", async () => {
     const { createCollection } = await import("@tanstack/db");
-    const { mmkvCollectionOptions } = await import("flyck/db");
+    const { mmkvCollectionOptions } = await import("@flyck/db");
     const options = {
       id: `settings-${Date.now()}`,
       schema: {

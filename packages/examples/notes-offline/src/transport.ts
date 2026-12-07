@@ -1,4 +1,4 @@
-import type { TursoDatabase } from "flyck/db";
+import type { Database } from "@flyck/db";
 import type { PullResponse, PushRequest, WireNote } from "./protocol";
 import { remoteWins } from "./logic";
 import { loadSettings, saveSettings } from "./settings";
@@ -42,10 +42,10 @@ const COLUMNS = "id, title, body, created_at AS createdAt, updated_at AS updated
  * Sends every note with a local change, then marks the ones the server took as clean.
  *
  * `push()` and `pull()` run inside the database's own lock, which is not reentrant, so these use the
- * raw client: a Drizzle query here would wait for the lock its caller holds and never finish.
+ * Database API; its transaction callback provides the scoped connection for atomic writes.
  */
-export async function pushChanges(client: TursoDatabase, config: TransportConfig = settingsConfig): Promise<void> {
-  const dirty = (await client.all(`SELECT ${COLUMNS} FROM notes WHERE dirty = 1`)) as unknown as WireNote[];
+export async function pushChanges(client: Database, config: TransportConfig = settingsConfig): Promise<void> {
+  const dirty = (await client.query(`SELECT ${COLUMNS} FROM notes WHERE dirty = 1`)) as unknown as WireNote[];
   if (dirty.length === 0) return;
   const body: PushRequest = { notes: dirty };
   await request(config, "/sync/push", { method: "POST", body: JSON.stringify(body) });
@@ -55,18 +55,17 @@ export async function pushChanges(client: TursoDatabase, config: TransportConfig
 }
 
 /** Applies what changed on the server since the last pull. Returns whether any local note changed. */
-export async function pullChanges(client: TursoDatabase, config: TransportConfig = settingsConfig): Promise<boolean> {
+export async function pullChanges(client: Database, config: TransportConfig = settingsConfig): Promise<boolean> {
   const cursor = await config.cursor();
   const response = await request<PullResponse>(config, `/sync/pull?since=${cursor}`);
   let applied = 0;
-  await client.exec("BEGIN");
-  try {
+  await client.transaction(async (tx) => {
     for (const remote of response.notes) {
-      const local = (await client.get("SELECT updated_at AS updatedAt FROM notes WHERE id = ?", remote.id)) as
-        | { updatedAt: number }
-        | undefined;
+      const local = (await tx
+        .query("SELECT updated_at AS updatedAt FROM notes WHERE id = ?", [remote.id])
+        .then((rows) => rows[0])) as { updatedAt: number } | undefined;
       if (!remoteWins(local, remote)) continue;
-      await client.run(
+      await tx.run(
         `INSERT INTO notes (id, title, body, created_at, updated_at, deleted_at, dirty) VALUES (?, ?, ?, ?, ?, ?, 0)
          ON CONFLICT(id) DO UPDATE SET title = excluded.title, body = excluded.body, created_at = excluded.created_at,
            updated_at = excluded.updated_at, deleted_at = excluded.deleted_at, dirty = 0`,
@@ -79,11 +78,7 @@ export async function pullChanges(client: TursoDatabase, config: TransportConfig
       );
       applied++;
     }
-    await client.exec("COMMIT");
-  } catch (error) {
-    await client.exec("ROLLBACK");
-    throw error;
-  }
+  });
   await config.saveCursor(response.cursor);
   return applied > 0;
 }
@@ -93,7 +88,7 @@ export async function pullChanges(client: TursoDatabase, config: TransportConfig
  * would sync through its own engine, opened with `turso({ path, url, authToken })`; the mock speaks
  * plain JSON instead, so the example runs with no account. Nothing calls these until sync is on.
  */
-export function installMockTransport(client: TursoDatabase): void {
+export function installMockTransport(client: Database): void {
   client.push = () => pushChanges(client);
   client.pull = () => pullChanges(client);
 }

@@ -2,7 +2,7 @@ import { useSyncExternalStore } from "react";
 import { createCollection } from "@tanstack/db";
 import { setColorScheme, type ColorSchemePreference } from "flyck";
 import { setLocale, type Locale } from "flyck/i18n";
-import { mmkvCollectionOptions } from "flyck/db";
+import { mmkvCollectionOptions } from "@flyck/db";
 import { toast, type ToastPosition } from "@flyck/ui";
 
 export interface Preferences {

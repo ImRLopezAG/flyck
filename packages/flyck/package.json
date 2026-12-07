@@ -104,10 +104,6 @@
       "types": "./dist/share/index.d.ts",
       "import": "./dist/share/index.js"
     },
-    "./db": {
-      "types": "./dist/db/index.d.ts",
-      "import": "./dist/db/index.js"
-    },
     "./plugin/auth": {
       "types": "./dist/plugin/auth.d.ts",
       "import": "./dist/plugin/auth.js"
@@ -115,10 +111,6 @@
     "./plugin/activity": {
       "types": "./dist/plugin/activity.d.ts",
       "import": "./dist/plugin/activity.js"
-    },
-    "./plugin/db": {
-      "types": "./dist/plugin/db.d.ts",
-      "import": "./dist/plugin/db.js"
     },
     "./telemetry": {
       "types": "./dist/telemetry/index.d.ts",
@@ -188,10 +180,6 @@
       "types": "./dist/flags/register.d.ts",
       "import": "./dist/flags/register.js"
     },
-    "./db/register": {
-      "types": "./dist/db/register.d.ts",
-      "import": "./dist/db/register.js"
-    },
     "./purchases/register": {
       "types": "./dist/purchases/register.d.ts",
       "import": "./dist/purchases/register.js"
@@ -248,15 +236,12 @@
     "@oslojs/encoding": "1.1.0",
     "@sentry/core": "11.23.0",
     "@standard-schema/spec": "1.1.0",
-    "@tanstack/db": "1.0.0-rc.1.7",
-    "@tanstack/db-sqlite-persistence-core": "1.0.0-rc.1.7",
     "@tanstack/devtools": "0.17.0",
     "@tanstack/history": "1.162.5",
     "@tanstack/react-form": "1.33.5",
     "@tanstack/router-core": "1.171.39",
     "@tanstack/router-generator": "1.169.0",
     "@tanstack/store": "0.11.3",
-    "drizzle-orm": "1.0.0-rc.6",
     "gettext-parser": "10.0.0",
     "magic-string": "1.4.5",
     "rolldown": "1.3.4",
@@ -264,7 +249,6 @@
   },
   "devDependencies": {
     "@flyck/ts-config": "workspace:*",
-    "@flyck/turso": "workspace:*",
     "@react-navigation/core": "7.24.0",
     "@react-navigation/routers": "7.6.5",
     "@tanstack/devtools-event-client": "0.5.1",
@@ -291,7 +275,6 @@
     "zod": "4.6.7"
   },
   "peerDependencies": {
-    "@flyck/turso": "workspace:*",
     "@react-navigation/core": "7.24.0",
     "better-auth": "1.7.29",
     "nitro-core": "1.0.0-alpha.nightly.137.gd4793c40b8b8",
@@ -305,9 +288,6 @@
   },
   "peerDependenciesMeta": {
     "nitro-ui-harness": {
-      "optional": true
-    },
-    "@flyck/turso": {
       "optional": true
     },
     "nitro-mmkv": {

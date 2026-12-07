@@ -1,7 +1,6 @@
 // Temporary until each feature's plugin injects its public registration entry.
 import "../auth/register";
 import "../flags/register";
-import "../db/register";
 import "../purchases/register";
 import "../spotlight/register";
 import "../notifications/register";

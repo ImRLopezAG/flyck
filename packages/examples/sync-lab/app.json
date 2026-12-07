@@ -112,7 +112,8 @@
           "css": "global.css"
         }
       ],
-      "@flyck/style/plugin/stylex"
+      "@flyck/style/plugin/stylex",
+      "@flyck/db/plugin"
     ]
   }
 }

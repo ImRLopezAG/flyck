@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from "react";
 import { createCollection } from "@tanstack/db";
-import { tursoCollectionOptions } from "flyck/db";
+import { tursoCollectionOptions } from "@flyck/db";
 import database from "./database";
 import { isBlank, newId } from "./logic";
 import { notes, type Note } from "./schema";

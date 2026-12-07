@@ -1,7 +1,7 @@
 import { createCollection } from "@tanstack/db";
 import { QueryClient } from "@tanstack/query-core";
 import { queryCollectionOptions } from "@tanstack/query-db-collection";
-import { mmkvMutationStorage } from "flyck/db";
+import { mmkvMutationStorage } from "@flyck/db";
 import { setMutationStorage } from "flyck/state";
 import { createTodo, fetchTodos, removeTodo, setDone } from "./api";
 import { applyChanges, type Change, type Todo } from "./logic";

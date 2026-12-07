@@ -2,7 +2,6 @@ import type { SetupOptions } from "./entries";
 import { planLinking } from "./linking";
 import { applySplash } from "../cli-kit/apply";
 import { planTsconfig } from "./conventions";
-import { planSimulatorArchs } from "./simulator-archs";
 import { planSubscribers } from "./subscribers";
 import { contributedLinking, type DiscoveredModule, type SetupStep } from "./discover";
 import { inTreeModules } from "./in-tree";
@@ -25,10 +24,6 @@ export function runSetup(root: string, options: SetupOptions, modules: readonly 
         const output = planTsconfig(root, options);
         return { written: output === undefined ? [] : applySplash(root, [output]), notes: [] };
       },
-    },
-    {
-      name: "simulator-archs",
-      run: () => ({ written: applySplash(root, planSimulatorArchs(root).outputs), notes: [] }),
     },
     { name: "subscribers", run: () => ({ written: applySplash(root, planSubscribers(root).outputs), notes: [] }) },
   ];

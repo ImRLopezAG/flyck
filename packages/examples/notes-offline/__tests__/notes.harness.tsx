@@ -1,6 +1,7 @@
+import "@flyck/db/register";
 import { describe, expect, it, waitFor } from "nitro-ui-harness";
 import { createCollection } from "@tanstack/db";
-import { createSync, drizzle, runMigrations, syncDatabase, turso, tursoCollectionOptions } from "flyck/db";
+import { createSync, drizzle, runMigrations, syncDatabase, turso, tursoCollectionOptions } from "@flyck/db";
 import { eq } from "drizzle-orm";
 import { visibleNotes } from "../src/logic";
 import { notes, type Note } from "../src/schema";

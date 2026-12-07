@@ -1,6 +1,6 @@
 import { createCollection, localStorageCollectionOptions } from "@tanstack/db";
 import { MMKV } from "nitro-mmkv";
-import { createOutbox } from "flyck/db";
+import { createOutbox } from "@flyck/db";
 import { cancelOfflineMutation, replaceOfflineMutation } from "flyck/state";
 import { createTodo, removeTodo, setDone } from "./api";
 import { createListStore, type ListSnapshot, type ListSource } from "./listStore";

@@ -1,0 +1,139 @@
+import { withDatabaseLock } from "./connection";
+
+export type SQLValue = null | string | number | bigint | ArrayBuffer | Uint8Array;
+export type Row = Record<string, SQLValue>;
+export interface DatabaseOptions {
+  path: string;
+  url?: string | (() => string | null);
+  authToken?: string | (() => Promise<string>);
+}
+export interface RunResult {
+  changes: number;
+  lastInsertRowid: number | bigint;
+}
+export interface DatabaseSyncStatus {
+  pushing: boolean;
+  pulling: boolean;
+  lastSyncedAt?: number;
+  error?: unknown;
+}
+/** Use the callback's database for every operation inside a transaction. */
+export interface Database {
+  readonly path: string;
+  readonly syncStatus: Readonly<DatabaseSyncStatus>;
+  query<T = Row>(sql: string, params?: readonly SQLValue[], mode?: "object" | "array"): Promise<T[]>;
+  exec(sql: string): Promise<void>;
+  run(sql: string, ...params: SQLValue[]): Promise<RunResult>;
+  transaction<T>(fn: (database: Database) => Promise<T>, behavior?: "deferred" | "immediate" | "exclusive"): Promise<T>;
+  push(): Promise<void>;
+  pull(): Promise<boolean>;
+  close(): void;
+}
+
+/** Private adapter boundary. No SDK types escape the package entries. */
+export interface DatabaseClient {
+  readonly path?: string;
+  exec(sql: string): Promise<unknown>;
+  all(sql: string, ...params: any[]): Promise<any[]>;
+  run(sql: string, ...params: any[]): Promise<RunResult>;
+  prepare(sql: string): unknown;
+  push(): Promise<void>;
+  pull(): Promise<boolean>;
+  close(): void;
+}
+interface StatementBridge {
+  bind(...params: any[]): unknown;
+  stepWithIo(): Promise<number>;
+  readColumnValue(index: number): unknown;
+  finalize(): Promise<unknown>;
+  _statement: { reset(): void; columnCount(): number };
+  _execLock: { acquire(): Promise<void>; release(): void } | null;
+}
+let nextSavepoint = 0;
+export function databaseFromClient(client: DatabaseClient, path = client.path ?? "app.db"): Database {
+  const status: DatabaseSyncStatus = { pushing: false, pulling: false };
+  const measure = async <T>(kind: "pushing" | "pulling", operation: () => Promise<T>) => {
+    status[kind] = true;
+    try {
+      const result = await operation();
+      status.lastSyncedAt = Date.now();
+      delete status.error;
+      return result;
+    } catch (error) {
+      status.error = error;
+      throw error;
+    } finally {
+      status[kind] = false;
+    }
+  };
+  const scope = (scoped: boolean): Database => {
+    const execute = <T>(fn: () => Promise<T>) => (scoped ? fn() : withDatabaseLock(client, fn));
+    return {
+      path,
+      get syncStatus() {
+        return { ...status };
+      },
+      query<T = Row>(sql: string, params: readonly SQLValue[] = [], mode: "object" | "array" = "object"): Promise<T[]> {
+        return execute(async () => {
+          if (mode === "object") return (await client.all(sql, ...params)) as T[];
+          const statement = client.prepare(sql) as StatementBridge;
+          await statement._execLock?.acquire();
+          try {
+            statement.bind(...params);
+            const rows: unknown[][] = [];
+            for (;;) {
+              const result = await statement.stepWithIo();
+              if (result === 1) break;
+              if (result !== 2) throw new Error(`Turso statement failed with status ${result}`);
+              const row = Array.from({ length: statement._statement.columnCount() }, (_, index) => {
+                const value = statement.readColumnValue(index);
+                if (typeof value === "number" && Number.isInteger(value) && !Number.isSafeInteger(value))
+                  throw new RangeError("Turso 0.8.4 cannot return this integer without precision loss");
+                return value;
+              });
+              rows.push(row);
+            }
+            return rows as T[];
+          } finally {
+            statement._statement.reset();
+            statement._execLock?.release();
+            await statement.finalize();
+          }
+        });
+      },
+      exec: (sql) =>
+        execute(async () => {
+          await client.exec(sql);
+        }),
+      run: (sql, ...params) => execute(() => client.run(sql, ...params)),
+      transaction: (fn, behavior = "immediate") =>
+        execute(async () => {
+          const name = `flyck_db_${++nextSavepoint}`;
+          await client.exec(scoped ? `SAVEPOINT ${name}` : `BEGIN ${behavior}`);
+          try {
+            const value = await fn(scope(true));
+            await client.exec(scoped ? `RELEASE SAVEPOINT ${name}` : "COMMIT");
+            return value;
+          } catch (error) {
+            try {
+              await client.exec(scoped ? `ROLLBACK TO SAVEPOINT ${name}` : "ROLLBACK");
+              if (scoped) await client.exec(`RELEASE SAVEPOINT ${name}`);
+            } catch {
+              /* Preserve the callback's failure. */
+            }
+            throw error;
+          }
+        }),
+      push: () => execute(() => measure("pushing", () => client.push())),
+      pull: () => execute(() => measure("pulling", () => client.pull())),
+      close: () => client.close(),
+    };
+  };
+  return scope(false);
+}
+
+/** Opens local storage; specifying a URL explicitly opts into Turso sync. */
+export async function open(options: DatabaseOptions = { path: "app.db" }): Promise<Database> {
+  const { openTurso } = await import("./turso");
+  return openTurso(options);
+}

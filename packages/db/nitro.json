@@ -1,0 +1,8 @@
+{
+  "$schema": "https://nitro.margelo.com/nitro.schema.json",
+  "environment": "bare",
+  "cxxNamespace": ["flyck_db"],
+  "apple": { "moduleName": "FlyckDb" },
+  "android": { "namespace": ["flyck_db"], "cxxLibName": "FlyckDb" },
+  "ignorePaths": ["**/node_modules", "**/.build"]
+}

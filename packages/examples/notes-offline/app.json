@@ -24,7 +24,7 @@
         }
       ],
       [
-        "flyck/plugin/db",
+        "@flyck/db/plugin",
         {
           "database": "src/database.ts",
           "migrations": "drizzle"
