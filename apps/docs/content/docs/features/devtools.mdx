@@ -15,7 +15,7 @@ Devtools is development-only and needs a session token: the panel and the app bo
 bun add -d @flyck/devtools
 ```
 
-`flyck add` doesn't handle this package, because it has no CLI parts. Add its plugin to `app.json` yourself:
+Install it as a devDependency. `flyck add devtools` would write it to `dependencies`, which puts a development tool in your release dependencies, so use your package manager. The package has no CLI parts, so nothing writes the plugin entry either. Add it to `app.json` yourself:
 
 ```json title="app.json"
 "@flyck/devtools/plugin"

@@ -21,9 +21,11 @@ import { clipboard, haptics, imagePicker, review, useClipboard } from "flyck/dev
 Add the packages for the helpers you call to the app's own dependencies, then run `nitro-ui prepare`. nitro-ui links a native module for each dependency it finds, so an app that installs only `@flyck/device-haptics` builds with no clipboard, review or picker code, and none of Play's review library.
 
 ```sh
-bun add @flyck/device-haptics
+bunx flyck add device-haptics
 bunx nitro-ui prepare
 ```
+
+The device packages have no CLI parts, so `flyck add` only writes the dependency and installs it, with no `app.json` entry.
 
 `flyck/device` itself is plain JavaScript, so importing it adds no native code. Calling a helper whose package is not installed throws an error that names the package.
 

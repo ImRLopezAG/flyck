@@ -6,9 +6,10 @@ interface WorkspacePackage {
   name: string;
   /** The subpaths of its `exports` map, such as `.` and `./plugin`. */
   subpaths: Set<string>;
-  /** Whether it declares CLI parts, which `flyck add` needs. */
-  hasCli: boolean;
 }
+
+/** Packages `flyck add` can't take: it writes only `dependencies`, and these belong in `devDependencies`. */
+const DEV_ONLY = new Set(["@flyck/devtools", "@flyck/testing"]);
 
 export interface DocsProblem {
   file: string;
@@ -25,13 +26,11 @@ export function readWorkspacePackages(packagesRoot: string): Map<string, Workspa
       const json = JSON.parse(readFileSync(manifest, "utf8")) as {
         name?: string;
         exports?: Record<string, unknown>;
-        flyck?: unknown;
       };
       if (json.name !== undefined) {
         packages.set(json.name, {
           name: json.name,
           subpaths: new Set(Object.keys(json.exports ?? {})),
-          hasCli: json.flyck !== undefined,
         });
       }
       return;
@@ -61,7 +60,7 @@ const DEPENDENCY_LINE = /^\s*"(@flyck\/[a-z0-9-]+|flyck|create-flyck)"\s*:/;
 
 /**
  * Checks the code in the docs against the workspace:
- * - every package an install snippet names exists, and `flyck add` is only used for packages that declare CLI parts;
+ * - every package an install snippet names exists, and `flyck add` names a workspace package that isn't a devDependency-only tool;
  * - no import or plugin specifier names a package or subpath the workspace doesn't export, which includes the
  *   `flyck/<feature>` subpaths that moved into `@flyck/*`.
  */
@@ -87,8 +86,10 @@ export function lintDocs(contentRoot: string, packages: Map<string, WorkspacePac
               const target = word.startsWith("@flyck/") ? word : `@flyck/${word}`;
               const found = packages.get(target);
               if (found === undefined) report(`\`flyck add ${word}\` names ${target}, which is not in the workspace.`);
-              else if (!found.hasCli)
-                report(`\`flyck add ${word}\`: ${target} has no CLI declaration, so \`flyck add\` rejects it.`);
+              else if (DEV_ONLY.has(target))
+                report(
+                  `\`flyck add ${word}\`: ${target} is a devDependency and \`flyck add\` writes only dependencies, so add it with \`bun add -d ${target}\`.`,
+                );
             }
           }
           const install = INSTALL_LINE.exec(text);

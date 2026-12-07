@@ -24,10 +24,11 @@ describe("docs lint", () => {
     );
     expect(messages).toEqual([
       "7: install snippet names @flyck/nonexistent, which is not in the workspace.",
-      "8: `flyck add spotlight`: @flyck/spotlight has no CLI declaration, so `flyck add` rejects it.",
-      "9: `flyck add telepathy` names @flyck/telepathy, which is not in the workspace.",
-      '13: "flyck/purchases" is not an export of flyck. Features moved to their @flyck/* package.',
-      '14: "@flyck/ui/nowhere" is not an export of @flyck/ui.',
+      "8: `flyck add devtools`: @flyck/devtools is a devDependency and `flyck add` writes only dependencies, so add it with `bun add -d @flyck/devtools`.",
+      "9: `flyck add testing`: @flyck/testing is a devDependency and `flyck add` writes only dependencies, so add it with `bun add -d @flyck/testing`.",
+      "11: `flyck add telepathy` names @flyck/telepathy, which is not in the workspace.",
+      '15: "flyck/purchases" is not an export of flyck. Features moved to their @flyck/* package.',
+      '16: "@flyck/ui/nowhere" is not an export of @flyck/ui.',
     ]);
   });
 

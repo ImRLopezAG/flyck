@@ -19,9 +19,9 @@ bunx flyck add notifications
 
 It does four things, in order:
 
-1. **Writes the dependency.** It adds `@flyck/<name>` to the app's own `package.json` `dependencies`, pinned to the exact version of the installed `flyck`. The app needs the direct dependency because Nitro UI links native modules only from the app's own dependencies.
+1. **Writes the dependency.** It adds `@flyck/<name>` to the app's own `package.json` `dependencies`. Inside a workspace, where the app takes `flyck` as `workspace:*`, it writes `workspace:*`. Anywhere else it pins the exact version of the installed `flyck`. The app needs the direct dependency because Nitro UI links native modules only from the app's own dependencies.
 2. **Installs.** It runs the app's package manager (`bun`, `npm`, `pnpm` or `yarn`, taken from `packageManager` or the lockfile) with no shell. It skips this when the right version is already installed.
-3. **Adds the `app.json` plugin entry.** If the package declares a default plugin, `flyck add` appends it to `bundler.plugins`, once. Running the command again changes nothing.
+3. **Adds the `app.json` plugin entry.** If the package declares a default plugin, `flyck add` appends it to `bundler.plugins`, once. Running the command again changes nothing. Packages with no default plugin get no entry.
 4. **Runs setup.** The package's own setup steps write the native settings and generated files it needs, then the usual `flyck setup` output follows: the generated native subscriber list, manifest and `Info.plist` blocks. Commit what it writes.
 
 ```json title="app.json (after flyck add notifications)"
@@ -34,18 +34,18 @@ It does four things, in order:
 
 ### Which packages `flyck add` handles
 
-`flyck add` works for packages that ship CLI parts, the ones that declare a `flyck` module in their `package.json`. For the rest it stops with "has no flyck CLI declaration". Install those with your package manager, then add the plugin entry yourself if the package has one, then run `bunx flyck setup`:
+`flyck add` accepts every `@flyck/*` package. A package with no CLI declaration (`ui`, `style`, `forms` and the `device-*` helpers) is added as a dependency only: it is installed and setup runs, but there is no `app.json` entry to write.
 
 ```bash
-bun add @flyck/spotlight
+bunx flyck add forms
 ```
 
-The [Packages](/docs/features/packages) table lists the command and the `app.json` entry for each package.
+The [Packages](/docs/features/packages) table lists the `app.json` entry for each package. Some things stay manual:
 
-Two packages differ from the rule:
-
-- **`@flyck/telemetry`** doesn't get its plugin entry automatically. Native crash reporting starts before your consent screen, so adding the plugin is a decision. `flyck add telemetry` installs the package and prints the entry to add yourself.
-- **`@flyck/tasks`** needs `"@flyck/tasks/plugin"` in `app.json` to find your task files. `flyck add tasks` installs and sets up native settings but doesn't add that entry, so add it by hand.
+- **`@flyck/telemetry`** doesn't get its plugin entry. Native crash reporting starts before your consent screen, so adding the plugin is a decision. `flyck add telemetry` installs the package and prints the entry to add yourself.
+- **`@flyck/devtools`** and **`@flyck/testing`** are devDependencies, and `flyck add` writes only `dependencies`. Install them with `bun add -d` (or your package manager's equivalent), and add the devtools plugin entry yourself.
+- **`@flyck/style`'s plugins.** `flyck add style` adds the dependency only. List `@flyck/style/plugin/tailwind` or `@flyck/style/plugin/stylex` in `bundler.plugins` yourself.
+- **`@flyck/auth`** gets a bare `"@flyck/auth/plugin"` entry, which needs its `callback` option before `flyck setup` passes. Add it to the entry yourself.
 
 ## What setup writes
 

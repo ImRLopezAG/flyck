@@ -13,13 +13,11 @@ flyck runs JS for background work with no visible screen. On iOS, background lau
 bunx flyck add tasks
 ```
 
-This installs the package and runs setup. Add the plugin entry to `bundler.plugins` in `app.json` yourself:
+This adds the dependency, writes the native settings, and appends `@flyck/tasks/plugin` to `bundler.plugins` in `app.json` once. The plugin is what finds your task files.
 
 ```json title="app.json"
 "@flyck/tasks/plugin"
 ```
-
-`flyck add tasks` installs the package and writes the native settings, but doesn't add the `app.json` entry. Add `@flyck/tasks/plugin` yourself: it is what finds your task files.
 
 ## Declare a task
 

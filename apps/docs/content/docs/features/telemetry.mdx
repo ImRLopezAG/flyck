@@ -11,13 +11,13 @@ description: Screen views, navigation traces, cold start and errors through adap
 bunx flyck add telemetry
 ```
 
-This installs the package and runs setup. Add the plugin entry to `bundler.plugins` in `app.json` yourself:
+This adds the dependency and runs setup, then prints the plugin entry instead of writing it. Add the entry to `bundler.plugins` in `app.json` yourself:
 
 ```json title="app.json"
 "@flyck/telemetry/plugin"
 ```
 
-`flyck add telemetry` installs the package but doesn't write the entry. Native crash reporting starts before your consent screen, so add `@flyck/telemetry/plugin` yourself, with its options (see [Bundler plugins](/docs/guides/plugins#flycktelemetryplugin)). Without the entry the package isn't registered, so nothing is tracked.
+`flyck add telemetry` never writes this entry, by design. Native crash reporting starts before your consent screen, so add `@flyck/telemetry/plugin` yourself, with its options (see [Bundler plugins](/docs/guides/plugins#flycktelemetryplugin)). Without the entry the package isn't registered, so nothing is tracked.
 
 ## Turn it on
 
