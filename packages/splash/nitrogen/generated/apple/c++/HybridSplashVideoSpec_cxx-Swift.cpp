@@ -12,17 +12,17 @@
 namespace margelo::nitro {
 
   ::FlyckSplash::HybridSplashVideoSpec_cxx JSIConverter<::FlyckSplash::HybridSplashVideoSpec_cxx>::fromJSI(jsi::Runtime& runtime, const jsi::Value& value) {
-    auto hybridSpec = JSIConverter<std::shared_ptr<margelo::nitro::splash::HybridSplashVideoSpecSwift>>::fromJSI(runtime, value);
-    return ::FlyckSplash::HybridSplashVideoSpec_cxx::fromUnsafe(margelo::nitro::splash::swift_bridge::get_std__shared_ptr_margelo__nitro__splash__HybridSplashVideoSpec_(hybridSpec));
+    auto hybridSpec = JSIConverter<std::shared_ptr<margelo::nitro::flyck_splash::HybridSplashVideoSpecSwift>>::fromJSI(runtime, value);
+    return ::FlyckSplash::HybridSplashVideoSpec_cxx::fromUnsafe(margelo::nitro::flyck_splash::swift_bridge::get_std__shared_ptr_margelo__nitro__flyck_splash__HybridSplashVideoSpec_(hybridSpec));
   }
 
   jsi::Value JSIConverter<::FlyckSplash::HybridSplashVideoSpec_cxx>::toJSI(jsi::Runtime& runtime, const ::FlyckSplash::HybridSplashVideoSpec_cxx& value) {
     auto hybridSpec = ::FlyckSplash::HybridSplashVideoSpec_cxx::getCxxPart(value);
-    return JSIConverter<std::shared_ptr<margelo::nitro::splash::HybridSplashVideoSpecSwift>>::toJSI(runtime, hybridSpec);
+    return JSIConverter<std::shared_ptr<margelo::nitro::flyck_splash::HybridSplashVideoSpecSwift>>::toJSI(runtime, hybridSpec);
   }
 
   bool JSIConverter<::FlyckSplash::HybridSplashVideoSpec_cxx>::canConvert(jsi::Runtime& runtime, const jsi::Value& value) {
-    return JSIConverter<std::shared_ptr<margelo::nitro::splash::HybridSplashVideoSpecSwift>>::canConvert(runtime, value);
+    return JSIConverter<std::shared_ptr<margelo::nitro::flyck_splash::HybridSplashVideoSpecSwift>>::canConvert(runtime, value);
   }
 
 } // namespace margelo::nitro

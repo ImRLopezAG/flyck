@@ -14,7 +14,7 @@
 #include <NitroModules/JNIConverter+Promise.hpp>
 #include <NitroModules/JSIConverter+JTypedPromise.hpp>
 
-namespace margelo::nitro::splash {
+namespace margelo::nitro::flyck_splash {
 
   namespace jni = facebook::jni;
 
@@ -23,13 +23,13 @@ namespace margelo::nitro::splash {
    */
   class JCallback_void final : public jni::HybridClass<JCallback_void, JNICallback<void()>> {
   public:
-    static constexpr auto kJavaDescriptor = "Lcom/margelo/nitro/splash/Callback_void;";
+    static constexpr auto kJavaDescriptor = "Lcom/margelo/nitro/flyck_splash/Callback_void;";
 
     /**
      * The Kotlin `Callback_void.Function_cxx`, which calls a Kotlin callback.
      */
     struct JFunction_cxx : jni::JavaClass<JFunction_cxx> {
-      static constexpr auto kJavaDescriptor = "Lcom/margelo/nitro/splash/Callback_void$Function_cxx;";
+      static constexpr auto kJavaDescriptor = "Lcom/margelo/nitro/flyck_splash/Callback_void$Function_cxx;";
       static jni::local_ref<JFunction_cxx> create(jni::alias_ref<JCallback<JavaPart>> callback);
       JNIRetainedValue<void>::Type invoke() const;
     };
@@ -50,4 +50,4 @@ namespace margelo::nitro::splash {
     explicit JCallback_void(CallbackType callback);
   };
 
-} // namespace margelo::nitro::splash
+} // namespace margelo::nitro::flyck_splash

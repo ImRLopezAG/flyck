@@ -18,7 +18,7 @@
 @implementation FlyckSplashAutolinking
 
 + (void)load {
-  margelo::nitro::splash::registerHybridClasses();
+  margelo::nitro::flyck_splash::registerHybridClasses();
 }
 
 @end

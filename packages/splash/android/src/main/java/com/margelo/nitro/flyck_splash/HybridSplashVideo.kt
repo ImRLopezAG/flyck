@@ -1,4 +1,4 @@
-package com.margelo.nitro.splash
+package com.margelo.nitro.flyck_splash
 
 import android.graphics.Matrix
 import android.graphics.SurfaceTexture

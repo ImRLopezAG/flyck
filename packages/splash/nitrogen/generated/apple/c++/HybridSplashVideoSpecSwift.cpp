@@ -10,7 +10,7 @@
 #include <NitroModules/SwiftResult.hpp>
 #include <optional>
 
-namespace margelo::nitro::splash {
+namespace margelo::nitro::flyck_splash {
 
   std::string HybridSplashVideoSpecSwift::toString() {
     return SwiftConverter<std::string, swift::String>::fromSwift(_swiftPart.toString());
@@ -64,4 +64,4 @@ namespace margelo::nitro::splash {
     return hybridClass;
   }
 
-} // namespace margelo::nitro::splash
+} // namespace margelo::nitro::flyck_splash

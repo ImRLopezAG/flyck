@@ -215,6 +215,7 @@
       "dependencies": {
         "@flyck/db": "workspace:*",
         "@flyck/style": "0.0.0",
+        "@flyck/tasks": "workspace:*",
         "@flyck/ui": "0.0.0",
         "@tanstack/db": "1.0.0-rc.1.7",
         "@tanstack/router-core": "1.171.39",
@@ -275,6 +276,7 @@
         "@flyck/splash": "workspace:*",
         "@flyck/spotlight": "workspace:*",
         "@flyck/style": "0.0.0",
+        "@flyck/tasks": "workspace:*",
         "@flyck/ui": "0.0.0",
         "@react-navigation/core": "7.24.0",
         "@tanstack/db": "1.0.0-rc.1.7",
@@ -479,13 +481,24 @@
     "packages/splash": {
       "name": "@flyck/splash",
       "version": "0.0.0",
+      "dependencies": {
+        "rolldown": "1.3.4",
+      },
       "devDependencies": {
+        "@flyck/ts-config": "workspace:*",
+        "@types/node": "24.19.2",
+        "@types/react": "19.3.0",
+        "flyck": "workspace:*",
         "nitro-core": "1.0.0-alpha.nightly.137.gd4793c40b8b8",
+        "nitro-ui-core": "0.4.0",
         "nitro-ui-renderer": "0.4.0",
         "nitrogen": "1.0.0-alpha.nightly.137.gd4793c40b8b8",
         "react": "19.3.0",
+        "typescript": "7.0.2",
+        "vite-plus": "1.7.0",
       },
       "peerDependencies": {
+        "flyck": "workspace:*",
         "nitro-core": "1.0.0-alpha.nightly.137.gd4793c40b8b8",
         "nitro-ui-renderer": "0.4.0",
         "react": "19.3.0",
@@ -552,6 +565,30 @@
         "flyck": "workspace:*",
         "nitro-ui-renderer": "0.4.0",
         "react": "19.3.0",
+      },
+    },
+    "packages/tasks": {
+      "name": "@flyck/tasks",
+      "version": "0.0.0",
+      "dependencies": {
+        "rolldown": "1.3.4",
+      },
+      "devDependencies": {
+        "@flyck/ts-config": "workspace:*",
+        "@types/node": "24.19.2",
+        "@types/react": "19.3.0",
+        "flyck": "workspace:*",
+        "nitro-core": "1.0.0-alpha.nightly.137.gd4793c40b8b8",
+        "nitro-ui-core": "0.4.0",
+        "nitro-ui-renderer": "0.4.0",
+        "nitrogen": "1.0.0-alpha.nightly.137.gd4793c40b8b8",
+        "react": "19.3.0",
+        "typescript": "7.0.2",
+        "vite-plus": "1.7.0",
+      },
+      "peerDependencies": {
+        "flyck": "workspace:*",
+        "nitro-core": "1.0.0-alpha.nightly.137.gd4793c40b8b8",
       },
     },
     "packages/ts-config": {
@@ -812,6 +849,8 @@
     "@flyck/style": ["@flyck/style@workspace:packages/style"],
 
     "@flyck/sync-lab": ["@flyck/sync-lab@workspace:packages/examples/sync-lab"],
+
+    "@flyck/tasks": ["@flyck/tasks@workspace:packages/tasks"],
 
     "@flyck/ts-config": ["@flyck/ts-config@workspace:packages/ts-config"],
 

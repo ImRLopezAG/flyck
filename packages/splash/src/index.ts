@@ -1,5 +1,6 @@
 import { registerView, viewPropsSetters, type SharedViewProps } from "nitro-ui-renderer";
-import { SplashVideo as NativeSplashVideo, type SplashVideoResizeMode } from "./specs/SplashVideo.nitro";
+import { create } from "./hybrid";
+import type { SplashVideo as NativeSplashVideo, SplashVideoResizeMode } from "./specs/SplashVideo.nitro";
 
 export interface SplashVideoProps extends Omit<SharedViewProps, "children"> {
   source: string;
@@ -14,7 +15,7 @@ declare module "nitro-ui-renderer" {
 }
 
 /** flyck's splash video intro: muted, no controls, played once. */
-export const SplashVideo = registerView("SplashVideo", () => new NativeSplashVideo(), {
+export const SplashVideo = registerView("SplashVideo", () => create<NativeSplashVideo>("SplashVideo"), {
   ...viewPropsSetters,
   source: (view, source) => {
     view.source = source;

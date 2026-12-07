@@ -9,13 +9,13 @@ public import NitroModules
 internal import CxxStdlib
 internal import FlyckSplashAppleCxx
 
-public typealias Callback_void = margelo.nitro.splash.swift_bridge.Callback_void
+public typealias Callback_void = margelo.nitro.flyck_splash.swift_bridge.Callback_void
 
 extension Callback_void {
   public typealias Arguments = ()
   public typealias Return = Void
-  public typealias AsyncResult = margelo.nitro.splash.swift_bridge.Promise_void
-  private typealias bridge = margelo.nitro.splash.swift_bridge
+  public typealias AsyncResult = margelo.nitro.flyck_splash.swift_bridge.Promise_void
+  private typealias bridge = margelo.nitro.flyck_splash.swift_bridge
 
   public borrowing func __nitroCallSync(_ arguments: Arguments) throws -> Return {
     let __result = bridge.callSync_Callback_void(self)

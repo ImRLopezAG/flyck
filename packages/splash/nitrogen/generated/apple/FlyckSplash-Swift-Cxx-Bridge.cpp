@@ -9,7 +9,7 @@
 #include <FlyckSplash/private/HybridSplashVideoSpecSwift.hpp>
 #include <NitroModules/Callback.hpp>
 
-namespace margelo::nitro::splash::swift_bridge {
+namespace margelo::nitro::flyck_splash::swift_bridge {
   std__shared_ptr_margelo__nitro__renderer__HybridViewSpec_ create_std__shared_ptr_margelo__nitro__renderer__HybridViewSpec_(void* NON_NULL pointer) {
     return margelo::nitro::renderer::swift_bridge::create_std__shared_ptr_margelo__nitro__renderer__HybridViewSpec_(pointer);
   }
@@ -34,30 +34,30 @@ namespace margelo::nitro::splash::swift_bridge {
     return margelo::nitro::renderer::swift_bridge::get_std__shared_ptr_margelo__nitro__renderer__HybridGestureRecognizerSpec_(value);
   }
 
-  std__shared_ptr_margelo__nitro__splash__HybridSplashVideoSpec_ create_std__shared_ptr_margelo__nitro__splash__HybridSplashVideoSpec_(void* NON_NULL pointer) {
-    return std::make_shared<margelo::nitro::splash::HybridSplashVideoSpecSwift>(::FlyckSplash::HybridSplashVideoSpec_cxx::fromUnsafe(pointer));
+  std__shared_ptr_margelo__nitro__flyck_splash__HybridSplashVideoSpec_ create_std__shared_ptr_margelo__nitro__flyck_splash__HybridSplashVideoSpec_(void* NON_NULL pointer) {
+    return std::make_shared<margelo::nitro::flyck_splash::HybridSplashVideoSpecSwift>(::FlyckSplash::HybridSplashVideoSpec_cxx::fromUnsafe(pointer));
   }
 
-  void* NON_NULL get_std__shared_ptr_margelo__nitro__splash__HybridSplashVideoSpec_(const std::shared_ptr<HybridObject>& value) {
-    auto wrapper = std::dynamic_pointer_cast<margelo::nitro::splash::HybridSplashVideoSpecSwift>(value);
+  void* NON_NULL get_std__shared_ptr_margelo__nitro__flyck_splash__HybridSplashVideoSpec_(const std::shared_ptr<HybridObject>& value) {
+    auto wrapper = std::dynamic_pointer_cast<margelo::nitro::flyck_splash::HybridSplashVideoSpecSwift>(value);
     if (!wrapper) throw std::runtime_error("HybridSplashVideoSpec is not implemented in Swift");
     return wrapper->getSwiftPart().toUnsafe();
   }
 
-  std::shared_ptr<margelo::nitro::renderer::HybridViewSpecSwift> upcast_SplashVideo_to_View(const std__shared_ptr_margelo__nitro__splash__HybridSplashVideoSpec_& value) {
+  std::shared_ptr<margelo::nitro::renderer::HybridViewSpecSwift> upcast_SplashVideo_to_View(const std__shared_ptr_margelo__nitro__flyck_splash__HybridSplashVideoSpec_& value) {
     return value;
   }
 
-  Result<void, margelo::nitro::splash::swift_bridge::ResultTag> callSync_Callback_void(const Callback_void& callback) noexcept {
+  Result<void, margelo::nitro::flyck_splash::swift_bridge::ResultTag> callSync_Callback_void(const Callback_void& callback) noexcept {
     try {
       callback.callSync();
-      return Result<void, margelo::nitro::splash::swift_bridge::ResultTag>::withValue();
+      return Result<void, margelo::nitro::flyck_splash::swift_bridge::ResultTag>::withValue();
     } catch (...) {
-      return Result<void, margelo::nitro::splash::swift_bridge::ResultTag>::withError(std::current_exception());
+      return Result<void, margelo::nitro::flyck_splash::swift_bridge::ResultTag>::withError(std::current_exception());
     }
   }
 
-  Callback_void create_Callback_void(std::function<Result<void, margelo::nitro::splash::swift_bridge::ResultTag>()> closure) {
+  Callback_void create_Callback_void(std::function<Result<void, margelo::nitro::flyck_splash::swift_bridge::ResultTag>()> closure) {
     return Callback_void::make([closure = std::move(closure)]() -> void {
       auto __result = closure();
       if (__result.hasError()) [[unlikely]] {
@@ -65,4 +65,4 @@ namespace margelo::nitro::splash::swift_bridge {
       }
     });
   }
-} // namespace margelo::nitro::splash::swift_bridge
+} // namespace margelo::nitro::flyck_splash::swift_bridge

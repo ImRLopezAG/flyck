@@ -35,7 +35,7 @@ const features = new Set([
   "permissions",
   "purchases",
   "share",
-  "splash",
+  // splash/ is flyck's static splash; the @flyck/splash package adds only the intro video.
   "spotlight",
   "tasks",
   "telemetry",

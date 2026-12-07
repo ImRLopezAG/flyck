@@ -50,10 +50,10 @@ namespace margelo::nitro::renderer { class HybridAnimatorSpecSwift; }
 // Forward declaration of `HybridGestureRecognizerSpecSwift` to properly resolve imports.
 namespace margelo::nitro::renderer { class HybridGestureRecognizerSpecSwift; }
 // Forward declaration of `HybridSplashVideoSpecSwift` to properly resolve imports.
-namespace margelo::nitro::splash { class HybridSplashVideoSpecSwift; }
+namespace margelo::nitro::flyck_splash { class HybridSplashVideoSpecSwift; }
 #include <NitroModules/Promise.hpp>
 
-namespace margelo::nitro::splash::swift_bridge {
+namespace margelo::nitro::flyck_splash::swift_bridge {
   using std__shared_ptr_margelo__nitro__renderer__HybridViewSpec_ = std::shared_ptr<margelo::nitro::renderer::HybridViewSpecSwift>;
   using std__weak_ptr_margelo__nitro__renderer__HybridViewSpec_ = std::weak_ptr<margelo::nitro::renderer::HybridViewSpecSwift>;
   inline std__weak_ptr_margelo__nitro__renderer__HybridViewSpec_ weakify_std__shared_ptr_margelo__nitro__renderer__HybridViewSpec_(const std__shared_ptr_margelo__nitro__renderer__HybridViewSpec_& value) {
@@ -75,20 +75,20 @@ namespace margelo::nitro::splash::swift_bridge {
   }
   std__shared_ptr_margelo__nitro__renderer__HybridGestureRecognizerSpec_ create_std__shared_ptr_margelo__nitro__renderer__HybridGestureRecognizerSpec_(void* NON_NULL pointer);
   void* NON_NULL get_std__shared_ptr_margelo__nitro__renderer__HybridGestureRecognizerSpec_(const std::shared_ptr<HybridObject>& value);
-  using std__shared_ptr_margelo__nitro__splash__HybridSplashVideoSpec_ = std::shared_ptr<margelo::nitro::splash::HybridSplashVideoSpecSwift>;
-  using std__weak_ptr_margelo__nitro__splash__HybridSplashVideoSpec_ = std::weak_ptr<margelo::nitro::splash::HybridSplashVideoSpecSwift>;
-  inline std__weak_ptr_margelo__nitro__splash__HybridSplashVideoSpec_ weakify_std__shared_ptr_margelo__nitro__splash__HybridSplashVideoSpec_(const std__shared_ptr_margelo__nitro__splash__HybridSplashVideoSpec_& value) {
+  using std__shared_ptr_margelo__nitro__flyck_splash__HybridSplashVideoSpec_ = std::shared_ptr<margelo::nitro::flyck_splash::HybridSplashVideoSpecSwift>;
+  using std__weak_ptr_margelo__nitro__flyck_splash__HybridSplashVideoSpec_ = std::weak_ptr<margelo::nitro::flyck_splash::HybridSplashVideoSpecSwift>;
+  inline std__weak_ptr_margelo__nitro__flyck_splash__HybridSplashVideoSpec_ weakify_std__shared_ptr_margelo__nitro__flyck_splash__HybridSplashVideoSpec_(const std__shared_ptr_margelo__nitro__flyck_splash__HybridSplashVideoSpec_& value) {
     return value;
   }
-  std__shared_ptr_margelo__nitro__splash__HybridSplashVideoSpec_ create_std__shared_ptr_margelo__nitro__splash__HybridSplashVideoSpec_(void* NON_NULL pointer);
-  void* NON_NULL get_std__shared_ptr_margelo__nitro__splash__HybridSplashVideoSpec_(const std::shared_ptr<HybridObject>& value);
-  std::shared_ptr<margelo::nitro::renderer::HybridViewSpecSwift> upcast_SplashVideo_to_View(const std__shared_ptr_margelo__nitro__splash__HybridSplashVideoSpec_& value);
+  std__shared_ptr_margelo__nitro__flyck_splash__HybridSplashVideoSpec_ create_std__shared_ptr_margelo__nitro__flyck_splash__HybridSplashVideoSpec_(void* NON_NULL pointer);
+  void* NON_NULL get_std__shared_ptr_margelo__nitro__flyck_splash__HybridSplashVideoSpec_(const std::shared_ptr<HybridObject>& value);
+  std::shared_ptr<margelo::nitro::renderer::HybridViewSpecSwift> upcast_SplashVideo_to_View(const std__shared_ptr_margelo__nitro__flyck_splash__HybridSplashVideoSpec_& value);
   using Promise_void = Promise<void>;
   // Distinct specializations prevent duplicate Swift metadata across module headers.
   struct ResultTag {};
-  using Result_void = Result<void, margelo::nitro::splash::swift_bridge::ResultTag>;
+  using Result_void = Result<void, margelo::nitro::flyck_splash::swift_bridge::ResultTag>;
   using Callback_void = Callback<void()>;
-  Result<void, margelo::nitro::splash::swift_bridge::ResultTag> callSync_Callback_void(const Callback_void& callback) noexcept;
-  Callback_void create_Callback_void(std::function<Result<void, margelo::nitro::splash::swift_bridge::ResultTag>()> closure);
-  using Result_void_ = Result<void*, margelo::nitro::splash::swift_bridge::ResultTag>;
-} // namespace margelo::nitro::splash::swift_bridge
+  Result<void, margelo::nitro::flyck_splash::swift_bridge::ResultTag> callSync_Callback_void(const Callback_void& callback) noexcept;
+  Callback_void create_Callback_void(std::function<Result<void, margelo::nitro::flyck_splash::swift_bridge::ResultTag>()> closure);
+  using Result_void_ = Result<void*, margelo::nitro::flyck_splash::swift_bridge::ResultTag>;
+} // namespace margelo::nitro::flyck_splash::swift_bridge

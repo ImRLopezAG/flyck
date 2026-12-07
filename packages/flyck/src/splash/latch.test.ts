@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vite-plus/test";
-import { createSplashLatch, DEFAULT_STATIC_MAX_MS, loadIntroVideo } from "./latch";
+import { createSplashLatch, DEFAULT_STATIC_MAX_MS, loadIntroVideo, loadSplashVideo } from "./latch";
 
 describe("splash latch", () => {
   it("fades only once the first load settled and the intro ended, in either order", () => {
@@ -100,6 +100,10 @@ describe("splash latch", () => {
     latch.loadSettled();
     expect(fade).toHaveBeenCalledTimes(1);
     vi.useRealTimers();
+  });
+
+  it("without @flyck/splash registered, the video player fails to load naming the package", async () => {
+    await expect(loadSplashVideo()).rejects.toThrow(/@flyck\/splash/);
   });
 
   it("a failed @flyck/splash load warns in development and falls back to the static layer", async () => {

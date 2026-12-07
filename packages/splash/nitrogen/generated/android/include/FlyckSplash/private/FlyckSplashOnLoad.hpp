@@ -7,7 +7,7 @@
 
 #pragma once
 
-namespace margelo::nitro::splash {
+namespace margelo::nitro::flyck_splash {
   // Call inside facebook::jni::initialize() from JNI_OnLoad.
   void registerAllNatives();
 }

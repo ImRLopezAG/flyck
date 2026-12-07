@@ -16,5 +16,5 @@ internal import FlyckSplashAppleCxx
 @_silgen_name("nitro_FlyckSplash_metadata_Callback_void")
 public func __nitro_FlyckSplash_metadata_Callback_void(_ request: UInt) -> (UnsafeRawPointer, UInt) {
   // Imported C++ records' metadata is always complete (MetadataState::Complete).
-  return (unsafeBitCast(margelo.nitro.splash.swift_bridge.Callback_void.self as Any.Type, to: UnsafeRawPointer.self), 0)
+  return (unsafeBitCast(margelo.nitro.flyck_splash.swift_bridge.Callback_void.self as Any.Type, to: UnsafeRawPointer.self), 0)
 }

@@ -7,7 +7,7 @@
 
 #pragma once
 
-namespace margelo::nitro::splash {
+namespace margelo::nitro::flyck_splash {
   // Register all generated HybridObject classes
   void registerHybridClasses();
-} // namespace margelo::nitro::splash
+} // namespace margelo::nitro::flyck_splash

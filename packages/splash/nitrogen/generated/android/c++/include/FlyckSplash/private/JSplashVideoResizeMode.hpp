@@ -11,13 +11,13 @@
 #include <NitroModules/JSIConverter.hpp>
 #include <stdexcept>
 
-namespace margelo::nitro::splash {
+namespace margelo::nitro::flyck_splash {
 
   namespace jni = facebook::jni;
 
   /** JNI access to the Kotlin enum SplashVideoResizeMode. */
   struct JSplashVideoResizeMode final : public jni::JavaClass<JSplashVideoResizeMode> {
-    static constexpr auto kJavaDescriptor = "Lcom/margelo/nitro/splash/SplashVideoResizeMode;";
+    static constexpr auto kJavaDescriptor = "Lcom/margelo/nitro/flyck_splash/SplashVideoResizeMode;";
 
     int32_t value() const {
       static const auto field = javaClassStatic()->getField<jint>("value");
@@ -47,7 +47,7 @@ namespace margelo::nitro::splash {
     }
   };
 
-} // namespace margelo::nitro::splash
+} // namespace margelo::nitro::flyck_splash
 
 namespace margelo::nitro {
 
@@ -55,9 +55,9 @@ namespace margelo::nitro {
   namespace jsi = facebook::jsi;
 
   template <>
-  struct JSIConverter<jni::local_ref<margelo::nitro::splash::JSplashVideoResizeMode>> {
-    static jni::local_ref<margelo::nitro::splash::JSplashVideoResizeMode> fromJSI(jsi::Runtime& runtime, const jsi::Value& value);
-    static jsi::Value toJSI(jsi::Runtime& runtime, jni::alias_ref<margelo::nitro::splash::JSplashVideoResizeMode> value);
+  struct JSIConverter<jni::local_ref<margelo::nitro::flyck_splash::JSplashVideoResizeMode>> {
+    static jni::local_ref<margelo::nitro::flyck_splash::JSplashVideoResizeMode> fromJSI(jsi::Runtime& runtime, const jsi::Value& value);
+    static jsi::Value toJSI(jsi::Runtime& runtime, jni::alias_ref<margelo::nitro::flyck_splash::JSplashVideoResizeMode> value);
     static bool canConvert(jsi::Runtime& runtime, const jsi::Value& value);
   protected:
     static int32_t valueFromJSI(jsi::Runtime& runtime, const jsi::Value& value);
@@ -65,8 +65,8 @@ namespace margelo::nitro {
 
   // These aliases borrow the immutable singleton owners in borrowedFromValue().
   template <>
-  struct JSIConverter<jni::alias_ref<margelo::nitro::splash::JSplashVideoResizeMode>> : JSIConverter<jni::local_ref<margelo::nitro::splash::JSplashVideoResizeMode>> {
-    static jni::alias_ref<margelo::nitro::splash::JSplashVideoResizeMode> fromJSI(jsi::Runtime& runtime, const jsi::Value& value);
+  struct JSIConverter<jni::alias_ref<margelo::nitro::flyck_splash::JSplashVideoResizeMode>> : JSIConverter<jni::local_ref<margelo::nitro::flyck_splash::JSplashVideoResizeMode>> {
+    static jni::alias_ref<margelo::nitro::flyck_splash::JSplashVideoResizeMode> fromJSI(jsi::Runtime& runtime, const jsi::Value& value);
   };
 
 } // namespace margelo::nitro

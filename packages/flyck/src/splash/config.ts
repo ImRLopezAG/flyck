@@ -1,5 +1,5 @@
 import type { Image } from "nitro-ui-renderer";
-import type { ComponentProps, ComponentType } from "react";
+import type { ComponentProps } from "react";
 import type { IntroTiming } from "./latch";
 
 type ImageSource = ComponentProps<typeof Image>["image"];
@@ -16,7 +16,6 @@ export interface SplashConfig {
         /** The video's resource name, copied into the native projects by `flyck splash`. */
         video?: string | undefined;
         resizeMode?: "contain" | "cover";
-        loadVideo?: (() => Promise<{ SplashVideo: ComponentType<SplashVideoProps> }>) | undefined;
       })
     | undefined;
 }

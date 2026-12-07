@@ -5,4 +5,3 @@ import "../purchases/register";
 import "../notifications/register";
 import "../theme/register";
 import "../devtools/register";
-import "../splash/register";

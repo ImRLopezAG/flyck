@@ -5,7 +5,7 @@
 /// Copyright © Marc Rousavy @ Margelo
 ///
 
-package com.margelo.nitro.splash
+package com.margelo.nitro.flyck_splash
 
 import androidx.annotation.Keep
 import com.facebook.jni.HybridData

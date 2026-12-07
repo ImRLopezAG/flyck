@@ -9,7 +9,7 @@
 #include <NitroModules/JNIConverter+Promise.hpp>
 #include <NitroModules/JSIConverter+JTypedPromise.hpp>
 
-namespace margelo::nitro::splash {
+namespace margelo::nitro::flyck_splash {
 
   jni::local_ref<JCallback_void::JFunction_cxx> JCallback_void::JFunction_cxx::create(jni::alias_ref<JCallback<JavaPart>> callback) {
     return newInstance(callback);
@@ -51,4 +51,4 @@ namespace margelo::nitro::splash {
 
   JCallback_void::JCallback_void(CallbackType callback) : HybridBase(std::move(callback)) {}
 
-} // namespace margelo::nitro::splash
+} // namespace margelo::nitro::flyck_splash

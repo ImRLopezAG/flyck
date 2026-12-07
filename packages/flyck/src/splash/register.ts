@@ -3,7 +3,8 @@ import { defineExtension } from "../extensions";
 import { SplashOverlay } from "./SplashOverlay";
 
 defineExtension({
-  name: "@flyck/splash",
+  // The static splash is flyck's own; `@flyck/splash` adds only the intro's video player.
+  name: "flyck:splash",
   overlays: [
     {
       layer: 20,

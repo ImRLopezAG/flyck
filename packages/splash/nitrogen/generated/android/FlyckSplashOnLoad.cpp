@@ -10,11 +10,11 @@
 #include <FlyckSplash/private/JHybridSplashVideoSpec.hpp>
 #include <FlyckSplash/private/JCallback_void.hpp>
 
-namespace margelo::nitro::splash {
+namespace margelo::nitro::flyck_splash {
   void registerAllNatives() {
-    margelo::nitro::splash::JHybridSplashVideoSpec::CxxPart::registerNatives();
-    margelo::nitro::splash::JCallback_void::registerNatives();
+    margelo::nitro::flyck_splash::JHybridSplashVideoSpec::CxxPart::registerNatives();
+    margelo::nitro::flyck_splash::JCallback_void::registerNatives();
 
-    HybridClassRegistry::registerHybridClass("splash.SplashVideo", JHybridSplashVideoSpec::Class::get());
+    HybridClassRegistry::registerHybridClass("flyck_splash.SplashVideo", JHybridSplashVideoSpec::Class::get());
   }
 }

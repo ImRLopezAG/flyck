@@ -16,7 +16,7 @@
 #include <memory>
 #include <NitroModules/JNIConverter+HybridObject.hpp>
 
-namespace margelo::nitro::splash {
+namespace margelo::nitro::flyck_splash {
 
   JHybridSplashVideoSpec::~JHybridSplashVideoSpec() = default;
 
@@ -88,17 +88,17 @@ namespace margelo::nitro::splash {
     static const auto __method = CxxPart::getClass()->getNonvirtualMethod<void(jni::alias_ref<JSplashVideoResizeMode> /* resizeMode */)>("setResizeMode");
     __method(_javaPart, CxxPart::getClass(), resizeMode);
   }
-  jni::local_ref<JOptional<JCallback<margelo::nitro::splash::JCallback_void::JavaPart>>> JHybridSplashVideoSpec::getOnEnd() {
-    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jni::local_ref<JOptional<JCallback<margelo::nitro::splash::JCallback_void::JavaPart>>>()>("getOnEnd");
+  jni::local_ref<JOptional<JCallback<margelo::nitro::flyck_splash::JCallback_void::JavaPart>>> JHybridSplashVideoSpec::getOnEnd() {
+    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jni::local_ref<JOptional<JCallback<margelo::nitro::flyck_splash::JCallback_void::JavaPart>>>()>("getOnEnd");
     auto __result = __method(_javaPart, CxxPart::getClass());
     return __result;
   }
-  void JHybridSplashVideoSpec::setOnEnd(const jni::local_ref<JOptional<JCallback<margelo::nitro::splash::JCallback_void::JavaPart>>>& onEnd) {
-    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<void(jni::alias_ref<JOptional<JCallback<margelo::nitro::splash::JCallback_void::JavaPart>>> /* onEnd */)>("setOnEnd");
+  void JHybridSplashVideoSpec::setOnEnd(const jni::local_ref<JOptional<JCallback<margelo::nitro::flyck_splash::JCallback_void::JavaPart>>>& onEnd) {
+    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<void(jni::alias_ref<JOptional<JCallback<margelo::nitro::flyck_splash::JCallback_void::JavaPart>>> /* onEnd */)>("setOnEnd");
     __method(_javaPart, CxxPart::getClass(), onEnd);
   }
 
   // Methods
 
 
-} // namespace margelo::nitro::splash
+} // namespace margelo::nitro::flyck_splash

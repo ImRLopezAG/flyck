@@ -1,5 +1,7 @@
 import "../polyfills";
 import "../extensions/in-tree";
+// The static splash overlay, which flyck keeps; `@flyck/splash` adds the intro video to it.
+import "../splash/register";
 import { extensionRegistry } from "../extensions";
 import { startupMark } from "../router/instrumentation";
 import { Application, renderRoot, ViewController, Window } from "nitro-ui-renderer";
