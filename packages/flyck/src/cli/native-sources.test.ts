@@ -182,7 +182,10 @@ describe("router native sources", () => {
     const guard = shield.slice(shield.indexOf("private fun canCover"), shield.indexOf("fun onBackground("));
     for (const state of ["isFinishing", "isChangingConfigurations", "isDestroyed"]) expect(guard).toContain(state);
     const background = shield.slice(shield.indexOf("fun onBackground("), shield.indexOf("fun onForeground()"));
-    const raise = shield.slice(shield.indexOf("fun raiseSwitcherCover()"), shield.indexOf("private fun addSwitcherCover"));
+    const raise = shield.slice(
+      shield.indexOf("fun raiseSwitcherCover()"),
+      shield.indexOf("private fun addSwitcherCover"),
+    );
     expect(background).toContain("canCover(activity)");
     expect(raise).toContain("canCover(activity)");
     // A window added this frame is not attached yet; removal must not wait for that.
