@@ -123,7 +123,6 @@ export type { OpenUrlOptions, RouterLinkingOptions } from "../linking/linking";
 export { reportNetwork, type NetworkState } from "../state/network";
 export { setNavigationStateStore } from "../restore/snapshot";
 export type { NavigationStateStore, RestoreStateOptions, SavedNavigationState } from "../restore/snapshot";
-export { mockScreenSecurity, type MockScreenSecurity } from "../screen/mockScreenSecurity";
 export { createNativeThemeHost } from "../theme/native";
 export type { ThemeDefinition } from "../theme/defineTheme";
 export { hasTheme } from "../theme/useTheme";

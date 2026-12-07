@@ -13,7 +13,22 @@ In development, flyck serves a devtools panel in your browser, connected to the 
 ["flyck/plugin", { "devtools": true }]
 ```
 
-`devtools` also takes `{ "port": number }`. The default port is `8790`. With the dev server running, open `http://localhost:8790/__flyck`.
+`devtools` also takes `{ "port": number }`. The default port is `8790`.
+
+## Open the panel
+
+With the dev server running, open the link it writes to `.flyck/devtools-url` in your project. It looks like `http://localhost:8790/__flyck?token=…`. The dev server logs where the file is, never the link itself.
+
+## Security
+
+Devtools runs only in development. Release builds get a plugin that does nothing and contain no client code.
+
+- The server listens on `127.0.0.1` only, and refuses browser pages from other origins.
+- Each dev-server run makes a new random session token. The app receives it in its development bundle; the panel receives it in its link. The server refuses any connection without it before sending anything, so another local process can't read your app's state or send it commands.
+- `.flyck/devtools-url` is readable only by your user, and `.flyck/` ignores itself in git. Don't share the link: it works until the dev server stops.
+- A window belongs to the first app connection that reports it, until that connection closes. Another connection can't take it over.
+
+If a second build starts while another dev server already holds the port, the second one doesn't start a server, and an app bundled by it carries a token the running server doesn't accept. Stop the other dev server first.
 
 ## Panels
 

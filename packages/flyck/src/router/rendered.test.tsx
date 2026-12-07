@@ -72,6 +72,46 @@ describe("rendered commits", () => {
     expect(errors).not.toHaveBeenCalled();
   });
 
+  it("an update reinstalls nothing: a later onRendered still never reaches scrollTo", async () => {
+    const { router, rendered } = setup(() => {});
+    await vi.advanceTimersByTimeAsync(10);
+    const location = router.state.location;
+    router.emit({ type: "onRendered", fromLocation: location, toLocation: location } as never);
+    router.update({ ...router.options, defaultPendingMs: 150 } as never);
+    router.emit({ type: "onRendered", fromLocation: location, toLocation: location } as never);
+    await vi.advanceTimersByTimeAsync(10);
+    expect(rendered).toHaveBeenCalledTimes(2);
+    expect(scrollTo).not.toHaveBeenCalled();
+    expect(errors).not.toHaveBeenCalled();
+  });
+
+  it("keeps a shown pending fallback for at least pendingMinMs", async () => {
+    // Held 150 ms then loaded in 50 ms: the fallback shows at pendingMs (100) and the data is
+    // ready at 200, but the fallback must stay until 100 + pendingMinMs (200) = 300.
+    const { router } = setup(() => delay(150));
+    await vi.advanceTimersByTimeAsync(10);
+    const transition = router.startTransition;
+    let shownAt: number | undefined;
+    router.startTransition = async (update, matches) => {
+      const shown = await transition(update, matches);
+      if (shown) shownAt ??= Date.now();
+      return shown;
+    };
+    let doneAt: number | undefined;
+    router.subscribe("onResolved", () => {
+      if (router.state.location.pathname === "/gated") doneAt ??= Date.now();
+    });
+    const start = Date.now();
+    void router.navigate({ to: "/gated" } as never);
+    await vi.advanceTimersByTimeAsync(250);
+    expect(shownAt).toBeDefined();
+    expect(router.state.matches.at(-1)?.status).toBe("pending");
+    await vi.advanceTimersByTimeAsync(500);
+    expect(router.state.matches.at(-1)?.status).toBe("success");
+    expect(shownAt! - start).toBeGreaterThanOrEqual(100);
+    expect(doneAt! - shownAt!).toBeGreaterThanOrEqual(200);
+  });
+
   it("a gate that holds a deep link past pendingMs, then rejects it, never restores scroll", async () => {
     const { rendered } = setup(async () => {
       await delay(500);

@@ -258,7 +258,7 @@ function testPushControls(url: () => string): Node[] {
     try {
       const response = await fetch("/__flyck/push", {
         method: "POST",
-        headers: { "content-type": "application/json" },
+        headers: { "content-type": "application/json", "x-flyck-devtools-token": sessionToken },
         body: JSON.stringify({ platform: platform.value, title: title.value, url: url() || undefined }),
       });
       result.textContent = response.ok
@@ -400,8 +400,11 @@ function render() {
   for (const { el, draw } of panels.values()) draw(el);
 }
 
+// The dev server writes the panel link with this run's session token; the bus refuses connections without it.
+const sessionToken = new URLSearchParams(location.search).get("token") ?? "";
+
 function connect() {
-  const next = new WebSocket(`ws://${location.host}/__flyck/bus?role=panel`);
+  const next = new WebSocket(`ws://${location.host}/__flyck/bus?role=panel&token=${encodeURIComponent(sessionToken)}`);
   socket = next;
   next.onopen = () => {
     status = "Connected to the bus.";
@@ -430,7 +433,10 @@ function connect() {
     render();
   };
   next.onclose = () => {
-    status = "Disconnected from the bus, retrying…";
+    status =
+      sessionToken === ""
+        ? "This page has no session token. Open the link the dev server wrote to .flyck/devtools-url."
+        : "Disconnected from the bus, retrying…";
     render();
     setTimeout(connect, 1000);
   };

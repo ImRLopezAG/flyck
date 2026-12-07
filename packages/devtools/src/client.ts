@@ -30,6 +30,9 @@ declare const __DEV__: boolean;
  */
 declare const __FLYCK_DEVTOOLS_PORT__: number | undefined;
 
+/** Defined by @flyck/devtools/plugin as this dev-server run's session token. */
+declare const __FLYCK_DEVTOOLS_TOKEN__: string | undefined;
+
 export { DEFAULT_DEVTOOLS_PORT } from "./port";
 
 export interface DevtoolsClientOptions {
@@ -62,7 +65,8 @@ export function connectDevtools(options: DevtoolsClientOptions): DevtoolsClient 
   const port = typeof __FLYCK_DEVTOOLS_PORT__ === "number" ? __FLYCK_DEVTOOLS_PORT__ : undefined;
   if (options.url === undefined && port === undefined) return inactive;
   const { windowId, tree, layout } = options;
-  const url = options.url ?? `ws://127.0.0.1:${port}/__flyck/bus?role=app`;
+  const token = typeof __FLYCK_DEVTOOLS_TOKEN__ === "string" ? __FLYCK_DEVTOOLS_TOKEN__ : "";
+  const url = options.url ?? `ws://127.0.0.1:${port}/__flyck/bus?role=app&token=${encodeURIComponent(token)}`;
   let actual: NativeState | undefined;
   let socket: BusSocket | undefined;
   let disposed = false;

@@ -1,3 +1,5 @@
+import { mkdtempSync, readFileSync, rmSync, statSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { spawn, type ChildProcessWithoutNullStreams } from "node:child_process";
 import { once } from "node:events";
@@ -9,6 +11,9 @@ const port = 18790 + Math.floor(Math.random() * 1000);
 const base = `http://127.0.0.1:${port}/__flyck`;
 let server: ChildProcessWithoutNullStreams;
 let output = "";
+// The fixture runs in its own folder, where the plugin writes the session's panel link.
+const root = mkdtempSync(join(tmpdir(), "flyck-devtools-"));
+let token = "";
 
 function waitFor(text: string) {
   return new Promise<void>((resolve) => {
@@ -22,8 +27,9 @@ function waitFor(text: string) {
   });
 }
 
-function connect(role: string, headers?: Record<string, string>) {
-  const socket = new WebSocket(`ws://127.0.0.1:${port}/__flyck/bus?role=${role}`, { headers } as never);
+function connect(role: string, headers?: Record<string, string>, session: string | null = token) {
+  const query = session === null ? "" : `&token=${encodeURIComponent(session)}`;
+  const socket = new WebSocket(`ws://127.0.0.1:${port}/__flyck/bus?role=${role}${query}`, { headers } as never);
   const messages: { type?: string }[] = [];
   const catalogs: unknown[] = [];
   socket.addEventListener("message", (event) => {
@@ -54,27 +60,126 @@ const snapshot = (windowId: string) => ({
 
 describe("devtools server", () => {
   beforeAll(async () => {
-    server = spawn("bun", [fixture, String(port)]);
+    server = spawn("bun", [fixture, String(port)], { cwd: root });
     server.stdout.on("data", (chunk) => (output += chunk));
     server.stderr.on("data", (chunk) => (output += chunk));
     await waitFor("ready");
+    const link = new URL(readFileSync(join(root, ".flyck/devtools-url"), "utf8").trim());
+    token = link.searchParams.get("token") ?? "";
   });
   afterAll(() => {
     server.kill();
+    rmSync(root, { recursive: true, force: true });
+  });
+
+  async function refused(socket: WebSocket) {
+    const [result] = await Promise.race([
+      once(socket as never, "open").then(() => ["open"]),
+      once(socket as never, "error").then(() => ["error"]),
+      once(socket as never, "close").then(() => ["close"]),
+    ]);
+    return result !== "open";
+  }
+
+  it("writes a private panel link with a fresh session token, and logs no token", () => {
+    expect(token).toMatch(/^[A-Za-z0-9_-]{22,}$/);
+    expect(statSync(join(root, ".flyck/devtools-url")).mode & 0o077).toBe(0);
+    expect(output).not.toContain(token);
+  });
+
+  it("refuses a bus connection without the token", async () => {
+    expect(await refused(connect("app", undefined, null).socket)).toBe(true);
+    expect(await refused(connect("panel", undefined, null).socket)).toBe(true);
+  });
+
+  it("refuses a bus connection with the wrong token", async () => {
+    expect(await refused(connect("app", undefined, "wrong").socket)).toBe(true);
+    expect(await refused(connect("panel", undefined, `${token.slice(0, -1)}x`).socket)).toBe(true);
+  });
+
+  it("a panel without the token gets no snapshot", async () => {
+    const app = connect("app");
+    await app.opened;
+    app.socket.send(JSON.stringify(snapshot("guarded")));
+    const panel = connect("panel");
+    await panel.opened;
+    await until(() => panel.messages.length === 1);
+    const intruder = connect("panel", undefined, null);
+    const received: unknown[] = [];
+    intruder.socket.addEventListener("message", (event) => received.push(event.data));
+    expect(await refused(intruder.socket)).toBe(true);
+    expect(received).toEqual([]);
+    app.socket.close();
+    panel.socket.close();
+  });
+
+  it("accepts the right token", async () => {
+    const app = connect("app");
+    await app.opened;
+    expect(app.socket.readyState).toBe(WebSocket.OPEN);
+    app.socket.close();
+  });
+
+  it("keeps a window with the app that registered it until that app disconnects", async () => {
+    const panel = connect("panel");
+    await panel.opened;
+    const owner = connect("app");
+    await owner.opened;
+    owner.socket.send(JSON.stringify(snapshot("owned")));
+    await until(() => panel.messages.length === 1);
+
+    const thief = connect("app");
+    await thief.opened;
+    const forged = { ...snapshot("owned"), snapshot: { ...snapshot("owned").snapshot, focused: "forged" } };
+    thief.socket.send(JSON.stringify(forged));
+    thief.socket.send(JSON.stringify({ type: "event", windowId: "owned", event: { at: 1, kind: "push" } }));
+    // A command for the window still reaches only its owner.
+    const command = {
+      type: "command",
+      windowId: "owned",
+      command: { type: "openUrl", url: "myapp://x", source: "notification" },
+    };
+    panel.socket.send(JSON.stringify(command));
+    await until(() => owner.messages.length === 1);
+    expect(thief.messages).toEqual([]);
+    expect(panel.messages).toEqual([snapshot("owned")]);
+    const late = connect("panel");
+    await late.opened;
+    await until(() => late.messages.length === 1);
+    expect(late.messages[0]).toEqual(snapshot("owned"));
+
+    // Once the owner leaves, a reconnecting app registers the window again.
+    owner.socket.close();
+    await until(() => panel.messages.length === 2);
+    thief.socket.close();
+    const again = connect("app");
+    await again.opened;
+    again.socket.send(JSON.stringify(snapshot("owned")));
+    await until(() => panel.messages.length === 3);
+    expect(panel.messages[2]).toEqual(snapshot("owned"));
+    again.socket.close();
+    panel.socket.close();
+    late.socket.close();
   });
 
   // notifications-routing — begin
   it("sends a test push only for a well-formed request from the panel's own origin", async () => {
-    const post = (body: string, origin?: string) =>
+    const post = (body: string, origin?: string, session: string | null = token) =>
       fetch(`${base}/push`, {
         method: "POST",
-        headers: { "content-type": "application/json", ...(origin === undefined ? {} : { origin }) },
+        headers: {
+          "content-type": "application/json",
+          ...(origin === undefined ? {} : { origin }),
+          ...(session === null ? {} : { "x-flyck-devtools-token": session }),
+        },
         body,
       });
     const push = JSON.stringify({ platform: "ios", title: "Hi", url: "myapp://notes/42" });
     expect((await post(push)).status).toBe(403);
     expect((await post(push, "https://evil.example")).status).toBe(403);
     const origin = `http://127.0.0.1:${port}`;
+    expect((await post(push, origin, null)).status).toBe(403);
+    expect((await post(push, origin, "wrong")).status).toBe(403);
     expect((await post("not json", origin)).status).toBe(400);
     expect((await post(JSON.stringify({ platform: "web", title: "Hi" }), origin)).status).toBe(400);
     // The fixture runs in a folder without an Xcode project, so nothing is sent.
@@ -197,7 +302,7 @@ describe("devtools server", () => {
   });
 
   it("a second build on the same port warns and keeps building", async () => {
-    const second = spawn("bun", [fixture, String(port)]);
+    const second = spawn("bun", [fixture, String(port)], { cwd: root });
     let text = "";
     second.stdout.on("data", (chunk) => (text += chunk));
     second.stderr.on("data", (chunk) => (text += chunk));
@@ -217,5 +322,19 @@ describe("devtools plugin", () => {
   it("starts nothing in production", () => {
     const plugin = devtoolsPlugin({ root: "/", platform: "ios", mode: "production" }, {});
     expect(plugin.buildStart).toBeUndefined();
+    expect(plugin.options).toBeUndefined();
+  });
+
+  it("hands the development bundle a fresh session token next to the port", () => {
+    const defines = () => {
+      const plugin = devtoolsPlugin({ root: "/", platform: "ios", mode: "development" }, { port: 9000 });
+      const input: { transform?: { define?: Record<string, string> } } = {};
+      (plugin.options as (input: unknown) => void)(input);
+      return input.transform!.define!;
+    };
+    const first = defines();
+    expect(first.__FLYCK_DEVTOOLS_PORT__).toBe("9000");
+    expect(JSON.parse(first.__FLYCK_DEVTOOLS_TOKEN__!)).toMatch(/^[A-Za-z0-9_-]{43}$/);
+    expect(defines().__FLYCK_DEVTOOLS_TOKEN__).not.toBe(first.__FLYCK_DEVTOOLS_TOKEN__);
   });
 });
