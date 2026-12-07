@@ -1,6 +1,6 @@
 {
   "name": "@flyck/env",
-  "version": "0.0.0",
+  "version": "0.0.1-alpha.0",
   "description": "Validated public env variables, inlined into Flyck app bundles at build time.",
   "license": "MIT",
   "repository": {

@@ -1,6 +1,6 @@
 {
   "name": "@flyck/device-image-picker",
-  "version": "0.0.0",
+  "version": "0.0.1-alpha.0",
   "description": "System photo picker for flyck: PHPicker and the Android Photo Picker, with no permission.",
   "license": "MIT",
   "repository": {

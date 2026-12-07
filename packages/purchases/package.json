@@ -1,6 +1,6 @@
 {
   "name": "@flyck/purchases",
-  "version": "0.0.0",
+  "version": "0.0.1-alpha.0",
   "description": "In-app purchases and entitlement routing for Flyck apps, on StoreKit 2 and Google Play Billing.",
   "license": "MIT",
   "repository": {

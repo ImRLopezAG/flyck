@@ -1,22 +1,33 @@
-name: Release alpha (disabled)
+name: Release
+
+# npm trusted publishing (OIDC): no npm token anywhere. On npmjs.com, each package
+# (flyck, every @flyck/* package and create-flyck) trusts this repository, this
+# workflow file (release.yml) and the "npm" environment. npm adds provenance itself.
+#
+# To release: `bun changeset version` on main, commit, wait for CI to pass on that
+# commit, then push the tag `v<version>` (for example v0.0.1-alpha.0).
+
 on:
+  push:
+    tags:
+      - "v*"
   workflow_dispatch:
+
 permissions:
   contents: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
 jobs:
-  approval-required:
-    runs-on: ubuntu-latest
-    steps:
-      - name: Release is disabled until publication is authorized
-        run: |
-          echo 'Publishing is disabled. Trusted publishing and the first alpha require explicit authorization.'
-          exit 1
   publish:
-    needs: approval-required
-    runs-on: ubuntu-latest
+    runs-on: macos-15
+    environment: npm
     permissions:
-      contents: read
-      id-token: write
+      contents: write # gh release create only
+      id-token: write # OIDC trusted publishing
+      actions: read # check CI passed on the release commit
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
@@ -26,15 +37,58 @@ jobs:
         with:
           node-version: "24"
           registry-url: https://registry.npmjs.org
+
+      # Trusted publishing needs npm 11.5.1 or newer.
+      - name: Update npm
+        run: npm install -g npm@11.6.2
+
+      # A dispatch must select a tag too; a branch can never publish.
+      - name: Require a release tag
+        run: |
+          if [ "$GITHUB_REF_TYPE" != "tag" ]; then
+            echo "Release runs only from a v<version> tag."
+            exit 1
+          fi
+
+      - name: Require successful CI for the release commit on main
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git fetch --no-tags --depth=1 origin main
+          if ! git merge-base --is-ancestor "$GITHUB_SHA" FETCH_HEAD; then
+            echo "The tagged commit $GITHUB_SHA is not on main."
+            exit 1
+          fi
+          CI_PASSED="$(gh run list --repo "$GITHUB_REPOSITORY" --workflow ci.yml --commit "$GITHUB_SHA" --branch main --event push --limit 1 --json status,conclusion --jq '.[0] | .status == "completed" and .conclusion == "success"')"
+          if [ "$CI_PASSED" != "true" ]; then
+            echo "Release requires successful main-branch CI for $GITHUB_SHA."
+            exit 1
+          fi
+
       - run: bun install --frozen-lockfile
       - run: bun run build
       - run: bun run pack:all
-      - name: Publish tarballs with provenance through trusted publishing
+
+      # Checks the tag equals the shared version, then publishes every tarball under
+      # the prerelease id (alpha) or latest. Packages already on npm are skipped.
+      - name: Publish to npm
+        run: bun scripts/publish-packs.ts
+
+      - name: Create the GitHub release from the changelog
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          node --input-type=module <<'PUBLISH'
-          import { readFileSync } from 'node:fs';
-          import { execFileSync } from 'node:child_process';
-          for (const { tarball } of JSON.parse(readFileSync('dist/packs/manifest.json', 'utf8'))) {
-            execFileSync('npm', ['publish', tarball, '--access', 'public', '--provenance', '--tag', 'alpha'], { stdio: 'inherit' });
-          }
-          PUBLISH
+          VERSION="${GITHUB_REF_NAME#v}"
+          node --input-type=module - "$VERSION" "$RUNNER_TEMP/notes.md" <<'NOTES'
+          import { readFileSync, writeFileSync } from "node:fs";
+          const [version, out] = process.argv.slice(2);
+          const log = readFileSync("packages/flyck/CHANGELOG.md", "utf8");
+          const start = log.indexOf(`\n## ${version}\n`);
+          if (start < 0) throw new Error(`packages/flyck/CHANGELOG.md has no section for ${version}.`);
+          const rest = log.slice(start + 1);
+          const end = rest.indexOf("\n## ", 1);
+          writeFileSync(out, (end < 0 ? rest : rest.slice(0, end)).replace(/^## .*\n/, "").trim() + "\n");
+          NOTES
+          PRERELEASE=""
+          case "$VERSION" in *-*) PRERELEASE="--prerelease" ;; esac
+          gh release create "$GITHUB_REF_NAME" --title "$GITHUB_REF_NAME" --notes-file "$RUNNER_TEMP/notes.md" $PRERELEASE

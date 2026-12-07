@@ -38,5 +38,5 @@
     "@flyck/type-tests": "0.0.0",
     "@flyck/ui": "0.0.0"
   },
-  "changesets": []
+  "changesets": ["first-alpha"]
 }

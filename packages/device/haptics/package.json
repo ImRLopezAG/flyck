@@ -1,6 +1,6 @@
 {
   "name": "@flyck/device-haptics",
-  "version": "0.0.0",
+  "version": "0.0.1-alpha.0",
   "description": "Haptics for flyck: system impact, notification and selection feedback.",
   "license": "MIT",
   "repository": {
