@@ -85,9 +85,6 @@
 #include <Flyck/private/SearchEntry-Swift.hpp>
 #include <Flyck/private/SwiftContainer_swift__Array___Flyck__SearchEntry_-Swift.hpp>
 #include <Flyck/private/HybridSecureRandomSpec_cxx-Swift.hpp>
-#include <Flyck/private/HybridShareSpec_cxx-Swift.hpp>
-#include <Flyck/private/NativeShareResult-Swift.hpp>
-#include <Flyck/private/NativeShareRequest-Swift.hpp>
 #include <Flyck/private/HybridTransfersSpec_cxx-Swift.hpp>
 #include <Flyck/private/TransferKind-Swift.hpp>
 #include <Flyck/private/TransferRequest-Swift.hpp>

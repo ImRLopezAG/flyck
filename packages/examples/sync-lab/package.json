@@ -19,6 +19,7 @@
     "@flyck/env": "workspace:*",
     "@flyck/forms": "workspace:*",
     "@flyck/i18n": "workspace:*",
+    "@flyck/share": "workspace:*",
     "@flyck/splash": "workspace:*",
     "@flyck/style": "0.0.0",
     "@flyck/ui": "0.0.0",

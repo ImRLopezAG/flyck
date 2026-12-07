@@ -3,7 +3,7 @@ import { Platform } from "nitro-ui-core";
 import { createFileRoute, useRouter, useTheme } from "flyck";
 import { auth } from "../../../auth";
 import { useRouteForm } from "@flyck/forms";
-import { share } from "flyck/share";
+import { share } from "@flyck/share";
 import { HStack, IconButton, ScrollView, TextField, toast } from "@flyck/ui";
 import { ScrollViewContent, Text, useSafeAreaInsets, View } from "nitro-ui-renderer";
 import { fetchMessages } from "../../../api";

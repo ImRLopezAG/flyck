@@ -54,9 +54,6 @@ export default defineConfig({
       // device — begin
       "src/device/index.ts",
       // device — end
-      // links — begin
-      "src/share/index.ts",
-      // links — end
       // tasks — begin
       "src/tasks/index.ts",
       // tasks — end

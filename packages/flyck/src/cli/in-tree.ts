@@ -8,7 +8,6 @@ import { applyNotifications, doctorNotifications } from "./notifications";
 import { planPermissions, readPermissionsEntry, doctorPermissions } from "./permissions";
 import { planBiometrics } from "./biometrics";
 import { planMaterial, doctorMaterial } from "./material";
-import { planShare, doctorShare } from "./share";
 import { planSplash, readSplashOptions } from "./splash";
 import { runIcon, doctorIcon } from "./icon";
 import { applySplash, type Output } from "../cli-kit/apply";
@@ -38,7 +37,6 @@ const setup: SetupStep[] = [
     after: ["notifications"],
     run: (root) => apply(root, planPermissions(root, readPermissionsEntry(root))),
   },
-  { name: "share", run: (root) => apply(root, planShare(root)) },
   { name: "telemetry", run: (root) => apply(root, planTelemetry(root)) },
   { name: "biometrics", after: ["locales"], run: (root, options) => apply(root, planBiometrics(root, options.auth)) },
   { name: "material", after: ["splash"], run: (root, options) => apply(root, planMaterial(root, options)) },
@@ -70,7 +68,6 @@ export const inTreeModules: readonly DiscoveredModule[] = [
       doctor: [
         doctorNotifications,
         doctorPermissions,
-        doctorShare,
         doctorMaterial,
         (root, options) => {
           const { problems, warnings } = doctorIcon(root, options.icon);

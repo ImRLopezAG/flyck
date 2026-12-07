@@ -1,7 +1,7 @@
 // links — begin
 import { useEffect, useState } from "react";
 import { createFileRoute } from "flyck";
-import { share } from "flyck/share";
+import { share } from "@flyck/share";
 import { transfers } from "flyck/tasks";
 import { Text } from "../components/Text";
 import { Button } from "../components/Button";

@@ -62,3 +62,7 @@ export { emitSyncSpan, observeSyncSpans } from "../state/syncEvents";
 export { getTranslator } from "../extensions/presentation";
 export { ScreenContext } from "../native/screenEvents";
 // forms — end
+
+// share — begin
+export { linkPolicy } from "../linking/routeLinking";
+// share — end

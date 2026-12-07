@@ -25,7 +25,6 @@
 #include <Flyck/private/HybridScreenSecuritySpecSwift.hpp>
 #include <Flyck/private/HybridSearchIndexSpecSwift.hpp>
 #include <Flyck/private/HybridSecureRandomSpecSwift.hpp>
-#include <Flyck/private/HybridShareSpecSwift.hpp>
 #include <Flyck/private/HybridTransfersSpecSwift.hpp>
 
 namespace margelo::nitro::flyck {
@@ -50,7 +49,6 @@ namespace margelo::nitro::flyck {
     HybridClassRegistry::registerHybridClass("flyck.ScreenSecurity", HybridScreenSecuritySpecSwift::Class::get());
     HybridClassRegistry::registerHybridClass("flyck.SearchIndex", HybridSearchIndexSpecSwift::Class::get());
     HybridClassRegistry::registerHybridClass("flyck.SecureRandom", HybridSecureRandomSpecSwift::Class::get());
-    HybridClassRegistry::registerHybridClass("flyck.Share", HybridShareSpecSwift::Class::get());
     HybridClassRegistry::registerHybridClass("flyck.Transfers", HybridTransfersSpecSwift::Class::get());
   }
 } // namespace margelo::nitro::flyck

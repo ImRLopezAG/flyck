@@ -119,12 +119,6 @@ namespace Flyck { class SwiftContainer_swift__Array___Flyck__SearchEntry_; }
 namespace Flyck { class SearchEntry; }
 // Forward declaration of `HybridSecureRandomSpec_cxx` to properly resolve imports.
 namespace Flyck { class HybridSecureRandomSpec_cxx; }
-// Forward declaration of `HybridShareSpec_cxx` to properly resolve imports.
-namespace Flyck { class HybridShareSpec_cxx; }
-// Forward declaration of `NativeShareResult` to properly resolve imports.
-namespace Flyck { class NativeShareResult; }
-// Forward declaration of `NativeShareRequest` to properly resolve imports.
-namespace Flyck { class NativeShareRequest; }
 // Forward declaration of `HybridTransfersSpec_cxx` to properly resolve imports.
 namespace Flyck { class HybridTransfersSpec_cxx; }
 // Forward declaration of `TransferKind` to properly resolve imports.
@@ -169,8 +163,6 @@ namespace margelo::nitro::flyck { class HybridScreenSecuritySpecSwift; }
 namespace margelo::nitro::flyck { class HybridSearchIndexSpecSwift; }
 // Forward declaration of `HybridSecureRandomSpecSwift` to properly resolve imports.
 namespace margelo::nitro::flyck { class HybridSecureRandomSpecSwift; }
-// Forward declaration of `HybridShareSpecSwift` to properly resolve imports.
-namespace margelo::nitro::flyck { class HybridShareSpecSwift; }
 // Forward declaration of `HybridTransfersSpecSwift` to properly resolve imports.
 namespace margelo::nitro::flyck { class HybridTransfersSpecSwift; }
 
@@ -408,19 +400,6 @@ namespace margelo::nitro::flyck::swift_bridge {
   }
   std__shared_ptr_margelo__nitro__flyck__HybridSecureRandomSpec_ create_std__shared_ptr_margelo__nitro__flyck__HybridSecureRandomSpec_(void* NON_NULL pointer);
   void* NON_NULL get_std__shared_ptr_margelo__nitro__flyck__HybridSecureRandomSpec_(const std::shared_ptr<HybridObject>& value);
-  using std__shared_ptr_margelo__nitro__flyck__HybridShareSpec_ = std::shared_ptr<margelo::nitro::flyck::HybridShareSpecSwift>;
-  using std__weak_ptr_margelo__nitro__flyck__HybridShareSpec_ = std::weak_ptr<margelo::nitro::flyck::HybridShareSpecSwift>;
-  inline std__weak_ptr_margelo__nitro__flyck__HybridShareSpec_ weakify_std__shared_ptr_margelo__nitro__flyck__HybridShareSpec_(const std__shared_ptr_margelo__nitro__flyck__HybridShareSpec_& value) {
-    return value;
-  }
-  std__shared_ptr_margelo__nitro__flyck__HybridShareSpec_ create_std__shared_ptr_margelo__nitro__flyck__HybridShareSpec_(void* NON_NULL pointer);
-  void* NON_NULL get_std__shared_ptr_margelo__nitro__flyck__HybridShareSpec_(const std::shared_ptr<HybridObject>& value);
-  using Promise___Flyck__NativeShareResult = Promise<::Flyck::NativeShareResult>;
-  Promise___Flyck__NativeShareResult create_Promise___Flyck__NativeShareResult();
-  void reject_Promise___Flyck__NativeShareResult(const Promise___Flyck__NativeShareResult& promise, std::exception_ptr error);
-  void listenRejected_Promise___Flyck__NativeShareResult(const Promise___Flyck__NativeShareResult& promise, std::function<void(const std::exception_ptr&)> listener);
-  void resolve_Promise___Flyck__NativeShareResult(const Promise___Flyck__NativeShareResult& promise, const void* NON_NULL value);
-  void listen_Promise___Flyck__NativeShareResult(const Promise___Flyck__NativeShareResult& promise, std::function<void(const void* NON_NULL)> listener);
   using std__shared_ptr_margelo__nitro__flyck__HybridTransfersSpec_ = std::shared_ptr<margelo::nitro::flyck::HybridTransfersSpecSwift>;
   using std__weak_ptr_margelo__nitro__flyck__HybridTransfersSpec_ = std::weak_ptr<margelo::nitro::flyck::HybridTransfersSpecSwift>;
   inline std__weak_ptr_margelo__nitro__flyck__HybridTransfersSpec_ weakify_std__shared_ptr_margelo__nitro__flyck__HybridTransfersSpec_(const std__shared_ptr_margelo__nitro__flyck__HybridTransfersSpec_& value) {

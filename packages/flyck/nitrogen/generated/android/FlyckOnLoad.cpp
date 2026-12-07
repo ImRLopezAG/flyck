@@ -37,7 +37,6 @@
 #include <Flyck/private/JCallback_void_CaptureEvent.hpp>
 #include <Flyck/private/JHybridSearchIndexSpec.hpp>
 #include <Flyck/private/JHybridSecureRandomSpec.hpp>
-#include <Flyck/private/JHybridShareSpec.hpp>
 #include <Flyck/private/JHybridTransfersSpec.hpp>
 #include <Flyck/private/JCallback_void_TransferResult.hpp>
 
@@ -73,7 +72,6 @@ namespace margelo::nitro::flyck {
     margelo::nitro::flyck::JCallback_void_CaptureEvent::registerNatives();
     margelo::nitro::flyck::JHybridSearchIndexSpec::CxxPart::registerNatives();
     margelo::nitro::flyck::JHybridSecureRandomSpec::CxxPart::registerNatives();
-    margelo::nitro::flyck::JHybridShareSpec::CxxPart::registerNatives();
     margelo::nitro::flyck::JHybridTransfersSpec::CxxPart::registerNatives();
     margelo::nitro::flyck::JCallback_void_TransferResult::registerNatives();
 
@@ -94,7 +92,6 @@ namespace margelo::nitro::flyck {
     HybridClassRegistry::registerHybridClass("flyck.ScreenSecurity", JHybridScreenSecuritySpec::Class::get());
     HybridClassRegistry::registerHybridClass("flyck.SearchIndex", JHybridSearchIndexSpec::Class::get());
     HybridClassRegistry::registerHybridClass("flyck.SecureRandom", JHybridSecureRandomSpec::Class::get());
-    HybridClassRegistry::registerHybridClass("flyck.Share", JHybridShareSpec::Class::get());
     HybridClassRegistry::registerHybridClass("flyck.Transfers", JHybridTransfersSpec::Class::get());
   }
 }

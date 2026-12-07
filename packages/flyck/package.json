@@ -80,10 +80,6 @@
       "types": "./dist/device/index.d.ts",
       "import": "./dist/device/index.js"
     },
-    "./share": {
-      "types": "./dist/share/index.d.ts",
-      "import": "./dist/share/index.js"
-    },
     "./plugin/auth": {
       "types": "./dist/plugin/auth.d.ts",
       "import": "./dist/plugin/auth.js"

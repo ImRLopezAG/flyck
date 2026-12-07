@@ -47,8 +47,6 @@
 #include <Flyck/private/SearchEntry-Swift.hpp>
 #include <Flyck/private/SwiftContainer_swift__Array___Flyck__SearchEntry_-Swift.hpp>
 #include <Flyck/private/HybridSecureRandomSpecSwift.hpp>
-#include <Flyck/private/HybridShareSpecSwift.hpp>
-#include <Flyck/private/NativeShareResult-Swift.hpp>
 #include <Flyck/private/HybridTransfersSpecSwift.hpp>
 #include <Flyck/private/TransferKind-Swift.hpp>
 #include <Flyck/private/TransferResult-Swift.hpp>
@@ -704,34 +702,6 @@ namespace margelo::nitro::flyck::swift_bridge {
     auto wrapper = std::dynamic_pointer_cast<margelo::nitro::flyck::HybridSecureRandomSpecSwift>(value);
     if (!wrapper) throw std::runtime_error("HybridSecureRandomSpec is not implemented in Swift");
     return wrapper->getSwiftPart().toUnsafe();
-  }
-
-  std__shared_ptr_margelo__nitro__flyck__HybridShareSpec_ create_std__shared_ptr_margelo__nitro__flyck__HybridShareSpec_(void* NON_NULL pointer) {
-    return std::make_shared<margelo::nitro::flyck::HybridShareSpecSwift>(::Flyck::HybridShareSpec_cxx::fromUnsafe(pointer));
-  }
-
-  void* NON_NULL get_std__shared_ptr_margelo__nitro__flyck__HybridShareSpec_(const std::shared_ptr<HybridObject>& value) {
-    auto wrapper = std::dynamic_pointer_cast<margelo::nitro::flyck::HybridShareSpecSwift>(value);
-    if (!wrapper) throw std::runtime_error("HybridShareSpec is not implemented in Swift");
-    return wrapper->getSwiftPart().toUnsafe();
-  }
-
-  Promise___Flyck__NativeShareResult create_Promise___Flyck__NativeShareResult() { return Promise___Flyck__NativeShareResult::pending(); }
-
-  void reject_Promise___Flyck__NativeShareResult(const Promise___Flyck__NativeShareResult& promise, std::exception_ptr error) { promise.reject(std::move(error)); }
-
-  void listenRejected_Promise___Flyck__NativeShareResult(const Promise___Flyck__NativeShareResult& promise, std::function<void(const std::exception_ptr&)> listener) { promise.addOnRejectedListener(std::move(listener)); }
-
-  void resolve_Promise___Flyck__NativeShareResult(const Promise___Flyck__NativeShareResult& promise, const void* NON_NULL value) {
-    promise.resolve(NitroModules::copySwiftValue<::Flyck::NativeShareResult>(value));
-  }
-
-  void listen_Promise___Flyck__NativeShareResult(const Promise___Flyck__NativeShareResult& promise, std::function<void(const void* NON_NULL)> listener) {
-    promise.addOnResolvedListener([listener = std::move(listener)](const ::Flyck::NativeShareResult& value) {
-      NitroModules::withSwiftValue(value, [&](const void* pointer) {
-        listener(pointer);
-      });
-    });
   }
 
   std__shared_ptr_margelo__nitro__flyck__HybridTransfersSpec_ create_std__shared_ptr_margelo__nitro__flyck__HybridTransfersSpec_(void* NON_NULL pointer) {
