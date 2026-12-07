@@ -1,4 +1,5 @@
 // Harnesses render without the app entry, so they register the shipped packages themselves.
+import "@flyck/telemetry/register";
 import "@flyck/style/register";
 import "@flyck/auth/register";
 import "@flyck/flags/register";
