@@ -3,6 +3,11 @@
   "version": "0.0.0",
   "description": "Consent-controlled telemetry, crash reporting and analytics for Flyck.",
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ImRLopezAG/flyck.git",
+    "directory": "packages/telemetry"
+  },
   "files": [
     "dist",
     "README.md",
@@ -44,6 +49,10 @@
       "types": "./dist/posthog/index.d.ts",
       "import": "./dist/posthog/index.js"
     }
+  },
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
   },
   "scripts": {
     "build": "vp pack",

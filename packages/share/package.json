@@ -3,6 +3,11 @@
   "version": "0.0.0",
   "description": "The system share sheet for Flyck apps: route links, URLs and files.",
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ImRLopezAG/flyck.git",
+    "directory": "packages/share"
+  },
   "files": [
     "dist",
     "README.md",
@@ -27,6 +32,10 @@
       "import": "./dist/cli/index.js"
     },
     "./package.json": "./package.json"
+  },
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
   },
   "scripts": {
     "build": "vp pack",

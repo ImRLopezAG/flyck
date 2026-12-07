@@ -2,6 +2,7 @@
   "extends": "@flyck/ts-config/base.json",
   "include": ["test/**/*.ts"],
   "compilerOptions": {
+    "types": ["node"],
     "jsx": "react-jsx",
     "exactOptionalPropertyTypes": false
   }

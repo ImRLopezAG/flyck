@@ -13,7 +13,14 @@
   "scripts": {
     "build": "turbo run build",
     "typecheck": "turbo run typecheck",
-    "test": "turbo run test",
+    "test": "bun run test:scripts && turbo run test",
+    "test:scripts": "vp test run",
+    "pack:all": "bun scripts/pack-all.ts",
+    "check:consumer": "bun scripts/isolated-consumer-check.ts",
+    "check:minimal": "bun scripts/minimal-app-check.ts",
+    "changeset": "changeset",
+    "check:versions": "bun scripts/check-lockstep.ts",
+    "generate:examples": "bun scripts/generate-example-trees.ts",
     "dev": "turbo run dev --filter=@flyck/docs",
     "lint": "vp lint .",
     "lint:fix": "vp lint --fix .",
@@ -22,6 +29,9 @@
     "check": "turbo run build typecheck test"
   },
   "devDependencies": {
+    "@changesets/cli": "2.29.7",
+    "@types/node": "24.19.2",
+    "rolldown": "1.3.4",
     "turbo": "2.11.10",
     "typescript": "7.0.2",
     "vite-plus": "1.7.0"

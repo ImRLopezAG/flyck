@@ -2,7 +2,16 @@
   "name": "@flyck/ts-config",
   "version": "0.0.0",
   "private": true,
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ImRLopezAG/flyck.git",
+    "directory": "packages/ts-config"
+  },
   "files": [
     "*.json"
-  ]
+  ],
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  }
 }

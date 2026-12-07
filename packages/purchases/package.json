@@ -3,6 +3,11 @@
   "version": "0.0.0",
   "description": "In-app purchases and entitlement routing for Flyck apps, on StoreKit 2 and Google Play Billing.",
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ImRLopezAG/flyck.git",
+    "directory": "packages/purchases"
+  },
   "files": [
     "dist",
     "README.md",
@@ -32,6 +37,10 @@
       "import": "./dist/plugin/index.js"
     },
     "./package.json": "./package.json"
+  },
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
   },
   "scripts": {
     "build": "vp pack",

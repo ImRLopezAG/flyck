@@ -3,6 +3,11 @@
   "version": "0.0.0",
   "description": "TanStack Form bound to a Flyck route's screen, with a native discard-changes prompt.",
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ImRLopezAG/flyck.git",
+    "directory": "packages/forms"
+  },
   "files": [
     "dist",
     "README.md"
@@ -14,6 +19,10 @@
       "import": "./dist/index.js"
     },
     "./package.json": "./package.json"
+  },
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
   },
   "scripts": {
     "build": "vp pack",

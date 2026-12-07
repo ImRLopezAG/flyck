@@ -1,0 +1,67 @@
+name: CI
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  gate:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 12.26.0
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - name: Install Kotlin for native consent checks
+        run: brew install kotlin
+      - run: bun install --frozen-lockfile
+      - run: bun run build
+      - run: bun run generate:examples
+      - run: bun run typecheck
+      - run: bun run test --concurrency=4
+      - run: bun run lint
+      - run: bun run format:check
+      - name: Cross-package augmentation checks
+        run: bun run --cwd packages/type-tests test
+      - name: Native consent shells
+        run: bun run --cwd packages/telemetry test:native
+      - name: Documentation build
+        run: bun run --cwd apps/docs build
+      - run: bun run pack:all
+      - run: bun run check:consumer
+      - run: bun run check:versions
+  minimal-app:
+    runs-on: macos-15
+    strategy:
+      fail-fast: false
+      matrix:
+        platform: [ios, android]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: android-actions/setup-android@v3
+        if: matrix.platform == 'android'
+      - name: Install Android native toolchain
+        if: matrix.platform == 'android'
+        run: sdkmanager 'platforms;android-36' 'build-tools;36.0.0' 'ndk;29.0.14206865' 'cmake;3.22.1'
+      - run: bun install --frozen-lockfile
+      - run: bun run build
+      - run: bun run pack:all
+      - name: Create, inspect and build the packed starter on stock Nitro UI
+        run: bun run check:minimal --platform ${{ matrix.platform }}

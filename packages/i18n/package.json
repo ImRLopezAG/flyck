@@ -3,6 +3,11 @@
   "version": "0.0.0",
   "description": "Source-first translations, locale switching and catalog tooling for Flyck apps.",
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ImRLopezAG/flyck.git",
+    "directory": "packages/i18n"
+  },
   "files": [
     "dist",
     "README.md",
@@ -43,6 +48,10 @@
       "import": "./dist/testing.js"
     },
     "./package.json": "./package.json"
+  },
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
   },
   "scripts": {
     "build": "vp pack",
