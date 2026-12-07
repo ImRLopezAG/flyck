@@ -6,17 +6,12 @@ import type { EntitlementName } from "./types";
 export function requireEntitlement(name: EntitlementName, options: { redirectTo: string; presentation?: "modal" }) {
   return createMiddleware().handler(async ({ location, next }) => {
     const client = purchasesClient();
-    // Without a fresh answer from the store, the user is treated as not entitled and the paywall
-    // opens: an earlier grant is not trusted once the store stops answering, since it may be revoked.
-    // Start-up succeeding says nothing about later refreshes, so a failed latest refresh is retried.
-    const retry = () =>
-      client.refresh().then(
-        () => true,
-        () => false,
-      );
-    const answered = await client.ready.then(() => (client.lastError() === undefined ? true : retry()), retry);
-    const snapshot = client.getSnapshot();
-    if (!answered || !Object.hasOwn(snapshot, name) || !snapshot[name]) {
+    // The guard trusts the last definite store answer until its grant expires. A store that cannot be
+    // reached keeps that grant; an answer that ownership ended removes it. With no answer since launch,
+    // the cached grants are empty and the paywall opens. Start-up or a failed latest refresh is retried first.
+    const retry = () => client.refresh().catch(() => {});
+    await client.ready.then(() => (client.lastError() === undefined ? undefined : retry()), retry);
+    if (!client.entitled(name)) {
       throw redirect({
         to: options.redirectTo,
         presentation: options.presentation,

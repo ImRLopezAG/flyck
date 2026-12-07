@@ -37,7 +37,10 @@ afterEach(() => {
 });
 function setup() {
   const root = createRootRoute({
-    purchases: { products: { pro_yearly: "subscription" }, entitlements: { pro: ["pro_yearly"] } },
+    purchases: {
+      products: { pro_yearly: "subscription", lifetime: "nonConsumable" },
+      entitlements: { pro: ["pro_yearly", "lifetime"] },
+    },
   });
   const home = createRoute({ getParentRoute: () => root, path: "/" } as never);
   const paywall = createRoute({
@@ -69,7 +72,7 @@ describe("entitlement routing", () => {
     expect(router.state.location.pathname).toBe("/paywall");
   });
 
-  it("keeps a protected route closed when a later ownership refresh fails, even after an earlier grant", async () => {
+  it("keeps an unexpired grant from the last store answer while the store is unreachable", async () => {
     store.unavailable = true;
     const router = setup();
     await settle();
@@ -81,40 +84,85 @@ describe("entitlement routing", () => {
     expect(router.state.location.pathname).toBe("/export");
     await router.navigate({ to: "/" } as never);
     await settle();
-    // Ownership is revoked while the store is unreachable: the earlier grant must not admit the user.
+    // The store stops answering: with no definite answer that ownership ended, the grant still opens the route.
     store.owned = [];
     store.unavailable = true;
     await router.navigate({ to: "/export" } as never);
     await settle();
-    expect(router.state.location.pathname).toBe("/paywall");
+    expect(router.state.location.pathname).toBe("/export");
   });
 
-  it("closes a protected route when a refresh fails after a successful start-up, and re-checks the open one", async () => {
+  it("keeps an open protected screen when a refresh fails after a successful start-up", async () => {
     store.owned = [{ id: "t", productId: "pro_yearly", receipt: "signed", verified: true }];
     const router = setup();
     await purchasesClient().ready;
     await router.navigate({ to: "/export" } as never);
     await settle();
     expect(router.state.location.pathname).toBe("/export");
-    // The store stops answering after start-up; the cached grant is still in the snapshot.
     store.unavailable = true;
     await purchasesClient()
       .refresh()
       .catch(() => {});
     await settle();
     expect(purchasesClient().lastError()).toBe("store-unavailable");
-    expect(purchasesClient().getSnapshot().pro).toBe(true);
-    // The open protected screen is re-checked, and a new navigation to it is refused.
-    expect(router.state.location.pathname).toBe("/paywall");
+    // The open protected screen stays, and a new navigation to it is allowed.
+    expect(router.state.location.pathname).toBe("/export");
     await router.navigate({ to: "/" } as never);
     await settle();
     await router.navigate({ to: "/export" } as never);
     await settle();
-    expect(router.state.location.pathname).toBe("/paywall");
-    // Once the store answers again, the grant opens the route.
-    store.unavailable = false;
-    await router.navigate({ to: "/" } as never);
+    expect(router.state.location.pathname).toBe("/export");
+  });
+
+  it("moves an open protected screen to the paywall as soon as the store answers that ownership ended", async () => {
+    store.owned = [{ id: "t", productId: "pro_yearly", receipt: "signed", verified: true }];
+    const router = setup();
+    await purchasesClient().ready;
+    await router.navigate({ to: "/export" } as never);
     await settle();
+    store.owned = [{ id: "t", productId: "pro_yearly", receipt: "signed", verified: true, revoked: true }];
+    await purchasesClient().refresh();
+    await settle();
+    expect(router.state.location.pathname).toBe("/paywall");
+  });
+
+  it("treats a cached grant past its expiry as not owned while the store is unreachable", async () => {
+    store.owned = [
+      { id: "t", productId: "pro_yearly", receipt: "signed", verified: true, expiresAt: Date.now() + 150 },
+    ];
+    const router = setup();
+    await purchasesClient().ready;
+    await router.navigate({ to: "/export" } as never);
+    await settle();
+    expect(router.state.location.pathname).toBe("/export");
+    store.unavailable = true;
+    await new Promise<void>((resolve) => setTimeout(resolve, 250));
+    await settle();
+    expect(router.state.location.pathname).toBe("/paywall");
+  });
+
+  it("checks expiry when the guard runs, not only when the expiry timer fires", async () => {
+    const now = Date.now();
+    store.owned = [{ id: "t", productId: "pro_yearly", receipt: "signed", verified: true, expiresAt: now + 60_000 }];
+    const router = setup();
+    await purchasesClient().ready;
+    store.unavailable = true;
+    // The device slept past expiry; the timer has not fired yet.
+    const clock = vi.spyOn(Date, "now").mockReturnValue(now + 120_000);
+    await router.navigate({ to: "/export" } as never);
+    await settle();
+    clock.mockRestore();
+    expect(router.state.location.pathname).toBe("/paywall");
+  });
+
+  it("keeps a lifetime purchase while the store is unreachable", async () => {
+    store.owned = [{ id: "l", productId: "lifetime", receipt: "signed", verified: true }];
+    const router = setup();
+    await purchasesClient().ready;
+    store.unavailable = true;
+    await purchasesClient()
+      .refresh()
+      .catch(() => {});
     await router.navigate({ to: "/export" } as never);
     await settle();
     expect(router.state.location.pathname).toBe("/export");
