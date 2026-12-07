@@ -1,4 +1,5 @@
 internal import BackgroundTasks
+internal import Flyck
 internal import Foundation
 internal import NitroModules
 internal import NitroUIRenderer
@@ -41,7 +42,7 @@ final class TaskDispatcher {
     onMain {
       if self.onRun != nil {
         self.start(run)
-      } else if Self.isDebugWithoutRuntime {
+      } else if FlyckAppDelegate.isDebugWithoutRuntime {
         Self.log.info(
           "Skipped background task \(run.taskId, privacy: .public): no dev runtime is running. Open the app connected to the dev server to run it in Debug."
         )
@@ -73,16 +74,6 @@ final class TaskDispatcher {
   private func start(_ run: TaskRun) {
     running[run.id] = run
     onRun?(run.taskId, run.id)
-  }
-
-  /// Debug JavaScript comes from the dev server, and a background launch has no launcher to
-  /// connect to it, so only a runtime the developer started runs tasks.
-  static var isDebugWithoutRuntime: Bool {
-    #if DEBUG
-    return NitroUIAppDelegate.devLoader != nil
-    #else
-    return false
-    #endif
   }
 
   private func onMain(_ work: @escaping () -> Void) {

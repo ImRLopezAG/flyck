@@ -111,3 +111,26 @@ it("lists no background task subscribers, and the entry reads no task files, for
   const entry = readFileSync(join(import.meta.dirname, "../entry/index.tsx"), "utf8");
   expect(entry).not.toContain("virtual:flyck/tasks");
 });
+
+it("lists no Spotlight result subscribers for an app without @flyck/spotlight", () => {
+  const core = parseModuleDeclaration(
+    JSON.parse(readFileSync(join(import.meta.dirname, "../../flyck-module.json"), "utf8")),
+    "flyck",
+  );
+  const declarations = [{ packageName: "flyck", declaration: core }];
+  expect(swiftSubscribers(declarations)).not.toContain("SearchIndex");
+  expect(kotlinSubscribers(declarations)).not.toContain("SearchIndex");
+  const swift = readFileSync(join(import.meta.dirname, "../../ios/Subscribers/InTreeSceneSubscribers.swift"), "utf8");
+  expect(swift).not.toContain("CoreSpotlight");
+});
+
+it("lists the Spotlight result subscribers @flyck/spotlight declares", () => {
+  const spotlight = parseModuleDeclaration(
+    JSON.parse(readFileSync(join(import.meta.dirname, "../../../spotlight/flyck-module.json"), "utf8")),
+    "@flyck/spotlight",
+  );
+  const declarations = [{ packageName: "@flyck/spotlight", declaration: spotlight }];
+  expect(swiftSubscribers(declarations)).toContain("SearchIndexSceneSubscriber()");
+  expect(swiftSubscribers(declarations)).toContain("import FlyckSpotlight");
+  expect(kotlinSubscribers(declarations)).toContain("com.margelo.nitro.flyck_spotlight.SearchIndexActivityListener");
+});

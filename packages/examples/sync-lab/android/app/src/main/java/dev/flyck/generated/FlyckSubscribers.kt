@@ -9,7 +9,7 @@ object FlyckSubscribers : FlyckSubscriberList {
     com.margelo.nitro.flyck.TelemetryActivityListener(),
     com.margelo.nitro.flyck.BiometricActivityListener(),
     com.margelo.nitro.flyck.AuthActivityListener(),
-    com.margelo.nitro.flyck.SearchIndexActivityListener(),
     com.margelo.nitro.flyck_notifications.NotificationsActivityListener(),
+    com.margelo.nitro.flyck_spotlight.SearchIndexActivityListener(),
   )
 }

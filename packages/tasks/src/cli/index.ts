@@ -1,4 +1,5 @@
 import { applySplash, type SetupStep } from "flyck/cli-kit";
+import { knownOwnedBlocks, type CliModule } from "flyck/cli-kit";
 import { planTasks } from "./tasks";
 
 // `@flyck/tasks`'s CLI contributions, which flyck finds through this package's `flyck` field.
@@ -13,3 +14,6 @@ export const setup: readonly SetupStep[] = [
     },
   },
 ];
+
+/** The manifest blocks and Info.plist entries setup writes for this package. */
+export const generated: CliModule["generated"] = (root) => knownOwnedBlocks(root)["@flyck/tasks"] ?? [];

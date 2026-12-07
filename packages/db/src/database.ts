@@ -67,7 +67,10 @@ export function databaseFromClient(client: DatabaseClient, path = client.path ??
     }
   };
   const scope = (scoped: boolean): Database => {
-    const execute = <T>(fn: () => Promise<T>) => (scoped ? fn() : withDatabaseLock(client, fn));
+    // Each scope serializes its own work, so sibling savepoints never interleave;
+    // a child scope gets a fresh queue, which keeps real nesting possible.
+    const queue = scoped ? {} : client;
+    const execute = <T>(fn: () => Promise<T>) => withDatabaseLock(queue, fn);
     return {
       path,
       get syncStatus() {

@@ -11,7 +11,8 @@
     "ios",
     "android",
     "nitrogen/generated",
-    "nitro.json"
+    "nitro.json",
+    "flyck-module.json"
   ],
   "type": "module",
   "imports": {

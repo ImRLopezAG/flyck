@@ -1,21 +1,15 @@
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, test } from "vite-plus/test";
 
 const read = (path: string) => readFileSync(join(import.meta.dirname, path), "utf8");
 
-/** The body of `static var isDebugWithoutRuntime`, from its signature to its closing brace. */
-function debugCheck(source: string): string {
-  const body = source.match(/^ {2}static var isDebugWithoutRuntime: Bool \{\n[\s\S]*?^ {2}\}$/m);
-  if (body === null) throw new Error("no static var isDebugWithoutRuntime found");
-  return body[0];
-}
-
-// flyck's silent pushes and these background tasks each ask it; neither Swift module reaches the other's.
-test("the tasks' Debug runtime check stays the same as flyck's", () => {
-  const tasks = debugCheck(read("../ios/HybridBackgroundTasks.swift"));
-  const flyck = debugCheck(read("../../flyck/ios/BackgroundRuntime.swift"));
-  expect(tasks).toBe(flyck);
+// One Debug runtime check, flyck's, serves both silent pushes and these background tasks.
+test("asks flyck's Debug runtime check instead of keeping a copy", () => {
+  const tasks = read("../ios/HybridBackgroundTasks.swift");
+  expect(tasks).not.toMatch(/static var isDebugWithoutRuntime/);
+  expect(tasks).toContain("FlyckAppDelegate.isDebugWithoutRuntime");
+  expect(existsSync(join(import.meta.dirname, "../../flyck/ios/BackgroundRuntime.swift"))).toBe(false);
 });
 
 test("lists its app delegate subscribers in its own module", () => {
