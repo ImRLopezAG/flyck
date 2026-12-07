@@ -1,6 +1,6 @@
 import { processColor } from "nitro-ui-renderer";
 import type { ControlDialogs } from "./specs/Controls.nitro";
-import { loadHybrid } from "flyck/kit";
+import { loadHybrid } from "./base/hybrid";
 import { controlPalette, getTheme } from "flyck/kit";
 
 /** One button of an {@link Alert} or {@link ActionSheet}. */

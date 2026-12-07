@@ -1,7 +1,7 @@
 import { processColor, View, type SharedViewProps, type ViewProps } from "nitro-ui-renderer";
 import { createContext, useContext, useMemo, type ReactNode } from "react";
 import type { AndroidSnackbar } from "../specs/AndroidControls.nitro";
-import { loadHybrid } from "flyck/kit";
+import { loadHybrid } from "../base/hybrid";
 import { getTheme, useOptionalTheme } from "flyck/kit";
 import {
   NativeBadge,

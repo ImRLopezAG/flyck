@@ -1,6 +1,6 @@
 import { Platform } from "nitro-ui-core";
 import { processColor, renderRoot, ViewController, type ColorValue } from "nitro-ui-renderer";
-import { loadHybrid } from "flyck/kit";
+import { loadHybrid } from "../base/hybrid";
 import type { ToastOverlay } from "../specs/ToastOverlay.nitro";
 import { setToastPresenter, toastQueue } from "./index";
 import { BUILT_IN_TOAST, usesSnackbar, type ResolvedToast, type ToastPosition } from "flyck/kit";

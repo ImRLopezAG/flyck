@@ -1,4 +1,3 @@
-import { NitroModules } from "nitro-core";
 import { processColor, registerView, viewPropsSetters, type SharedViewProps } from "nitro-ui-renderer";
 import { controlPalette, useOptionalTheme } from "flyck/kit";
 import type {
@@ -219,7 +218,9 @@ export function useButtonTint(): number {
 }
 
 // What nitrogen's generated binding does; importing that CommonJS file would bundle it into dist.
-export const create = <T>(name: string) => new (NitroModules.getHybridClass(`flyck.${name}`) as new () => T)();
+import { create } from "./hybrid";
+
+export { create };
 
 /** Every prop is a plain native property of the same name. */
 export function setters<Props extends object>(keys: readonly (keyof Props & string)[]) {

@@ -22,7 +22,7 @@ export const HostingProbe = registerView(
   "FlyckHostingProbe",
   () => {
     // What nitrogen's generated binding does; importing that CommonJS file would bundle it into dist.
-    const Probe = NitroModules.getHybridClass("flyck.HostingProbe") as new () => NativeHostingProbe;
+    const Probe = NitroModules.getHybridClass("flyck_ui.HostingProbe") as new () => NativeHostingProbe;
     return new Probe();
   },
   {
