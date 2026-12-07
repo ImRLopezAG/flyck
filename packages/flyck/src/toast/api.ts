@@ -119,10 +119,35 @@ const shortcut =
     enqueue(typeof titleOrOptions === "string" ? { title: titleOrOptions } : (titleOrOptions as never), variant);
 
 /**
+ * `toast`'s type, written out so published declarations keep the registered router and `__root`'s
+ * variants. An inferred type is resolved when the package is built, before any app registers them.
+ */
+export interface ToastApi {
+  <TRouter extends AnyRouter = RegisteredRouter, const TTo extends string | undefined = undefined>(
+    options: ToastOptions<TRouter, TTo>,
+  ): string;
+  success: Shortcut;
+  error: Shortcut;
+  warning: Shortcut;
+  /** Renders any Nitro UI tree as a toast; its `dismiss` closes it. */
+  custom<TRouter extends AnyRouter = RegisteredRouter, const TTo extends string | undefined = undefined>(
+    render: (props: ToastRenderProps) => ReactNode,
+    options?: CustomToastOptions<TRouter, TTo>,
+  ): string;
+  /** Shows one of `__root`'s named variants: a `render` variant with its component's props, else with toast options. */
+  variant<TName extends keyof RegisteredVariants & string>(
+    name: TName,
+    ...args: VariantArgs<RegisteredVariants[TName]>
+  ): string;
+  /** Removes a toast, on screen or waiting. */
+  dismiss(id: string): void;
+}
+
+/**
  * Shows a toast above every navigator and modal, styled by `__root`'s `toast` config and the
  * route on screen. Returns its id, which `toast.dismiss` takes.
  */
-export const toast = Object.assign(
+export const toast: ToastApi = Object.assign(
   <TRouter extends AnyRouter = RegisteredRouter, const TTo extends string | undefined = undefined>(
     options: ToastOptions<TRouter, TTo>,
   ): string => enqueue(options as never),
@@ -138,10 +163,7 @@ export const toast = Object.assign(
       return enqueue({ ...(options as object) }, undefined, ({ dismiss }: ToastRenderProps) => render({ dismiss }));
     },
     /** Shows one of `__root`'s named variants: a `render` variant with its component's props, else with toast options. */
-    variant<TName extends keyof RegisteredVariants & string>(
-      name: TName,
-      ...args: VariantArgs<RegisteredVariants[TName]>
-    ): string {
+    variant(name: string, ...args: unknown[]): string {
       const [input] = args as [Record<string, unknown> | undefined];
       const variant = configs().root.variants?.[name];
       return variant?.render === undefined ? enqueue({ ...input }, name) : enqueue({ props: input ?? {} }, name);

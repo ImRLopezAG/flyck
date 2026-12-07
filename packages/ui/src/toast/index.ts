@@ -9,6 +9,7 @@ export {
   type ToastHaptic,
   type ToastOptions,
   type ToastPosition,
+  type ToastApi,
   type ToastPresenter,
   type ToastRenderProps,
   type ToastRootConfig,
