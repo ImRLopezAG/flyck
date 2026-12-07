@@ -2,7 +2,7 @@ import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } f
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, expect, it } from "vite-plus/test";
-import { addFeature } from "./add";
+import { addFeature, ensureNativeDependencies } from "./add";
 import { doctorSubscribers } from "./subscribers";
 import { discoverModules } from "./discover";
 import { runSetup } from "./setup";
@@ -155,4 +155,20 @@ it("doctor accepts a contributed callback scheme while reporting an unknown sche
     readFileSync(plist, "utf8").replace("<string>maps-callback</string>", "<string>unknown</string>"),
   );
   expect(doctorLinking(root, linking).join("\n")).toContain("unknown");
+});
+
+it("promotes native dependencies installed transitively in an isolated package layout", () => {
+  const root = fixture();
+  for (const name of ["ui", "style"]) {
+    const folder = join(root, "node_modules/flyck/node_modules/@flyck", name);
+    mkdirSync(folder, { recursive: true });
+    writeFileSync(join(folder, "package.json"), JSON.stringify({ name: `@flyck/${name}`, version: "1.2.3" }));
+  }
+  expect(ensureNativeDependencies(root)).toEqual([join(root, "package.json")]);
+  expect(JSON.parse(readFileSync(join(root, "package.json"), "utf8")).dependencies).toEqual({
+    flyck: "1.2.3",
+    "@flyck/ui": "1.2.3",
+    "@flyck/style": "1.2.3",
+  });
+  expect(ensureNativeDependencies(root)).toEqual([]);
 });

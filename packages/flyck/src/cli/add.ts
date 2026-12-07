@@ -1,4 +1,4 @@
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync, realpathSync } from "node:fs";
 import { join } from "node:path";
 import { spawnSync } from "node:child_process";
 import { applySplash } from "../cli-kit/apply";
@@ -24,11 +24,13 @@ export function installDependencies(root: string): void {
 /** Promote the native UI/style packages to direct dependencies, as Nitro UI linking requires. */
 export function ensureNativeDependencies(root: string): string[] {
   const manifest = readManifest(root);
+  const core = packageFolder(root, "flyck");
   const dependencies = { ...manifest.dependencies };
   let changed = false;
   for (const name of ["@flyck/ui", "@flyck/style"]) {
     if (dependencies[name] !== undefined) continue;
-    const folder = packageFolder(root, name);
+    const folder =
+      packageFolder(root, name) ?? (core === undefined ? undefined : packageFolder(realpathSync(core), name));
     // During extraction UI may not exist yet. Once installed transitively, promote it.
     if (folder === undefined) continue;
     const version = readManifest(folder).version;

@@ -10,7 +10,7 @@ import { contributedLinking, discoverModules, type DiscoveredModule } from "./di
 import { inTreeModules } from "./in-tree";
 import { doctorPackages } from "./doctor";
 import { doctorSubscribers } from "./subscribers";
-import { addFeature, ensureNativeDependencies } from "./add";
+import { addFeature, ensureNativeDependencies, installDependencies } from "./add";
 
 function report(command: string, root: string, written: readonly string[]) {
   console.log(
@@ -29,6 +29,7 @@ async function modulesFor(root: string): Promise<DiscoveredModule[]> {
 }
 async function setup(root: string) {
   const promoted = ensureNativeDependencies(root);
+  if (promoted.length > 0) installDependencies(root);
   const result = runSetup(root, pluginOptions(root), await modulesFor(root));
   result.written.unshift(...promoted);
   return result;
