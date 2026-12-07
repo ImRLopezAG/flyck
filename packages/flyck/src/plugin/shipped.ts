@@ -1,4 +1,4 @@
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync, realpathSync } from "node:fs";
 import { createRequire } from "node:module";
 import { dirname, join } from "node:path";
 import type { Plugin } from "rolldown";
@@ -13,10 +13,6 @@ export const SHIPPED_PACKAGES = ["@flyck/style", "@flyck/ui"] as const;
 
 type PackagePlugin = (context: BuildContext, options?: InjectRegistrationOptions) => Plugin[];
 
-/**
- * Loads each shipped package's `/plugin` from the app, by name, so flyck never imports them. A
- * package the app lacks adds nothing here; `flyck doctor` reports it.
- */
 /** The installed package's folder, found the way Node finds `node_modules` packages, or undefined. */
 function packageFolder(root: string, name: string): string | undefined {
   for (let folder = root; ; folder = dirname(folder)) {
@@ -24,6 +20,18 @@ function packageFolder(root: string, name: string): string | undefined {
     if (existsSync(join(candidate, "package.json"))) return candidate;
     if (dirname(folder) === folder) return undefined;
   }
+}
+
+/**
+ * Where a shipped package can be installed: above the app, as a hoisted install puts it, or above
+ * the app's flyck's real folder, where a nested install (`flyck/node_modules`) or an isolated one
+ * (pnpm's `.pnpm`, bun's `.bun` store, with flyck's dependencies beside it) puts it.
+ */
+function shippedPackageFolder(root: string, name: string): string | undefined {
+  const hoisted = packageFolder(root, name);
+  if (hoisted !== undefined) return hoisted;
+  const flyck = packageFolder(root, "flyck");
+  return flyck === undefined ? undefined : packageFolder(realpathSync(flyck), name);
 }
 
 type ExportTarget = string | { import?: ExportTarget; default?: ExportTarget; [condition: string]: unknown };
@@ -46,7 +54,7 @@ function pluginEntry(folder: string): string | undefined {
 export function shippedPackagePlugins(context: BuildContext, options: InjectRegistrationOptions): Plugin[] {
   const require = createRequire(join(context.root, "package.json"));
   return SHIPPED_PACKAGES.flatMap((name) => {
-    const folder = packageFolder(context.root, name);
+    const folder = shippedPackageFolder(context.root, name);
     if (folder === undefined) return [];
     const path = pluginEntry(folder);
     if (path === undefined) throw new Error(`flyck: ${name} is installed but exports no ./plugin.`);

@@ -1,4 +1,4 @@
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, expect, test } from "vite-plus/test";
@@ -12,8 +12,8 @@ beforeEach(() => {
 afterEach(() => rmSync(root, { recursive: true, force: true }));
 
 /** A stand-in for a shipped package whose plugin names itself and echoes the options it got. */
-function fakePackage(name: string) {
-  const folder = join(root, "node_modules", name);
+function fakePackage(name: string, modules = join(root, "node_modules")) {
+  const folder = join(modules, name);
   mkdirSync(folder, { recursive: true });
   writeFileSync(
     join(folder, "package.json"),
@@ -44,3 +44,32 @@ test("an app without a shipped package builds and adds nothing for it", () => {
     "@flyck/ui:android:undefined",
   ]);
 });
+
+/** Writes the app's installed flyck at `folder`, with nothing in it but its manifest. */
+function flyckAt(folder: string) {
+  mkdirSync(folder, { recursive: true });
+  writeFileSync(join(folder, "package.json"), JSON.stringify({ name: "flyck", type: "module" }));
+}
+
+test("a nested install, with the shipped packages under flyck's own node_modules, still loads them", () => {
+  const flyck = join(root, "node_modules", "flyck");
+  flyckAt(flyck);
+  fakePackage("@flyck/ui", join(flyck, "node_modules"));
+  expect(shippedPackagePlugins({ root, platform: "ios" }, {}).map((plugin) => plugin.name)).toEqual([
+    "@flyck/ui:ios:undefined",
+  ]);
+});
+
+for (const store of [".pnpm/flyck@1.0.0", ".bun/flyck@1.0.0"]) {
+  test(`an isolated install (${store.split("/")[0]}) loads the shipped packages beside flyck's real folder`, () => {
+    const storeModules = join(root, "node_modules", store, "node_modules");
+    flyckAt(join(storeModules, "flyck"));
+    fakePackage("@flyck/style", storeModules);
+    fakePackage("@flyck/ui", storeModules);
+    symlinkSync(join(storeModules, "flyck"), join(root, "node_modules", "flyck"), "dir");
+    expect(shippedPackagePlugins({ root, platform: "android" }, {}).map((plugin) => plugin.name)).toEqual([
+      "@flyck/style:android:undefined",
+      "@flyck/ui:android:undefined",
+    ]);
+  });
+}
