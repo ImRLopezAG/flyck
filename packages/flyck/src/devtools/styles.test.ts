@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
-import { provideThemeStyles, type StyledViewInspector as StyleInspector } from "../theme/styles";
+import { provideThemeStyles, type StyledViewInspector as StyleInspector } from "../theme/styleHooks";
 
 const targets: StyleInspector[] = [];
 provideThemeStyles({

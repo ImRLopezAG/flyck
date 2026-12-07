@@ -1,4 +1,4 @@
-import { themeStyles, type InspectedStyledView as InspectedView, type StyledViewInspector } from "../theme/styles";
+import { themeStyles, type InspectedStyledView as InspectedView, type StyledViewInspector } from "../theme/styleHooks";
 
 /** `@flyck/style`'s inspector; without it no view is listed. */
 const inspectStyledViews = (inspector: StyledViewInspector): (() => void) =>
