@@ -1,3 +1,10 @@
+import { provideDeclaredUsageStrings, readAppEntry } from "flyck/cli-kit";
+provideDeclaredUsageStrings((root) => {
+  const value = readAppEntry(root, "@flyck/permissions/plugin") as
+    | { camera?: string; location?: { whenInUse?: string } }
+    | undefined;
+  return [value?.camera, value?.location?.whenInUse].filter((text): text is string => text !== undefined);
+});
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -62,7 +69,7 @@ describe("flyck i18n", () => {
       "flyck/plugin",
       ["flyck/plugin/auth", { faceIdUsageDescription: "Unlock with Face ID." }],
       ["@flyck/i18n/plugin", { locales: ["en", "es"] }],
-      ["flyck/plugin/permissions", { camera: "Scan codes.", location: { whenInUse: "Find places." } }],
+      ["@flyck/permissions/plugin", { camera: "Scan codes.", location: { whenInUse: "Find places." } }],
     ];
     write("app.json", JSON.stringify({ bundler: { plugins } }));
     expect(await runI18n(root, ["extract"])).toBe(0);

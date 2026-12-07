@@ -1,0 +1,19 @@
+{
+  "version": 2,
+  "classes": {
+    "RouterActivity": {
+      "android": {
+        "implementation": {
+          "className": "HybridRouterActivity"
+        },
+        "language": "kotlin"
+      },
+      "apple": {
+        "implementation": {
+          "className": "HybridRouterActivity"
+        },
+        "language": "swift"
+      }
+    }
+  }
+}

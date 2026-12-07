@@ -12,7 +12,7 @@ import { createRouter, type AnyFlyck } from "../router/createRouter";
 import type { OpenUrlOptions, RouterLinkingOptions } from "../linking/linking";
 // notifications-routing — begin
 import { incomingUrlSource, pluginPrefixes, setIncomingUrlSource } from "../linking/linking";
-import { handleNotificationAction } from "../notifications/routing";
+import { extensionRegistry } from "../extensions/registry";
 // notifications-routing — end
 import { reportAppState, type AppState } from "../state/appState";
 // offline — begin
@@ -328,13 +328,16 @@ export async function simulateNotificationTap(
 ): Promise<boolean | RenderedRouter> {
   if (!("router" in target)) return launch(target, systemStore(), true, url);
   if (action === undefined) return target.openUrl(url, { source: "notification" });
-  await handleNotificationAction(target.router as never, {
-    notificationId: action.notificationId ?? "simulated",
-    actionId: action.action,
-    ...(action.text === undefined ? {} : { text: action.text }),
-    url,
-    data: action.data ?? {},
-  });
+  await extensionRegistry.service<(router: unknown, event: unknown) => Promise<void>>("notificationAction")?.(
+    target.router,
+    {
+      notificationId: action.notificationId ?? "simulated",
+      actionId: action.action,
+      ...(action.text === undefined ? {} : { text: action.text }),
+      url,
+      data: action.data ?? {},
+    },
+  );
   return false;
 }
 // notifications-routing — end

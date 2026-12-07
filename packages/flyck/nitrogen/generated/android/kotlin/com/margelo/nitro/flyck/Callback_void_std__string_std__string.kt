@@ -16,9 +16,9 @@ import com.margelo.nitro.core.CxxCallback
 import com.margelo.nitro.core.callSync
 
 /**
- * The JNI representation of `Callback<(pushId: String, data: String) -> Unit>`, for the JavaScript callback `(pushId: string, data: string) => void`.
+ * The JNI representation of `Callback<(taskId: String, runId: String) -> Unit>`, for the JavaScript callback `(taskId: string, runId: string) => void`.
  * It holds a C++ `Callback<...>`, which calls either a JS function or a native function.
- * Use `Callback<(pushId: String, data: String) -> Unit>` instead of this class in your code.
+ * Use `Callback<(taskId: String, runId: String) -> Unit>` instead of this class in your code.
  */
 @DoNotStrip
 @Keep
@@ -29,16 +29,16 @@ import com.margelo.nitro.core.callSync
   "PARAMETER_NAME_CHANGED_ON_OVERRIDE",
 )
 class Callback_void_std__string_std__string @DoNotStrip @Keep private constructor(hybridData: HybridData): CxxCallback(hybridData), Callback.Arity2<String, String, Unit> {
-  override fun callSync(pushId: String, data: String): Unit {
-    callSync_cxx(pushId, data)
+  override fun callSync(taskId: String, runId: String): Unit {
+    callSync_cxx(taskId, runId)
   }
 
-  override fun callAsync(pushId: String, data: String): Promise<Unit> {
-    return callAsync_cxx(pushId, data)
+  override fun callAsync(taskId: String, runId: String): Promise<Unit> {
+    return callAsync_cxx(taskId, runId)
   }
 
-  override fun callAndForget(pushId: String, data: String): Unit {
-    callAndForget_cxx(pushId, data)
+  override fun callAndForget(taskId: String, runId: String): Unit {
+    callAndForget_cxx(taskId, runId)
   }
 
   /**
@@ -47,23 +47,23 @@ class Callback_void_std__string_std__string @DoNotStrip @Keep private constructo
    */
   @DoNotStrip
   @Keep
-  private class Function_cxx(private val callback: Callback<(pushId: String, data: String) -> Unit>) {
+  private class Function_cxx(private val callback: Callback<(taskId: String, runId: String) -> Unit>) {
     @DoNotStrip
     @Keep
-    fun call(pushId: String, data: String): Unit {
-      this.callback.callSync(pushId, data)
+    fun call(taskId: String, runId: String): Unit {
+      this.callback.callSync(taskId, runId)
     }
   }
 
   @DoNotStrip
   @Keep
-  private external fun callSync_cxx(pushId: String, data: String): Unit
+  private external fun callSync_cxx(taskId: String, runId: String): Unit
 
   @DoNotStrip
   @Keep
-  private external fun callAsync_cxx(pushId: String, data: String): Promise<Unit>
+  private external fun callAsync_cxx(taskId: String, runId: String): Promise<Unit>
 
   @DoNotStrip
   @Keep
-  private external fun callAndForget_cxx(pushId: String, data: String): Unit
+  private external fun callAndForget_cxx(taskId: String, runId: String): Unit
 }

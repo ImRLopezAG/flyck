@@ -5,15 +5,15 @@ description: Home-screen shortcuts, Handoff, widget data and Live Activities tha
 
 <Status kind="implemented" />
 
-Everything on this page comes from `flyck/activity`. Each entry point ends in `router.openUrl`, with a `source` your middleware can read: `'shortcut'`, `'handoff'`, `'widget'` or `'liveActivity'`.
+Everything on this page comes from `@flyck/activity`. Each entry point ends in `router.openUrl`, with a `source` your middleware can read: `'shortcut'`, `'handoff'`, `'widget'` or `'liveActivity'`.
 
 ## Static shortcuts
 
-Declare static home-screen shortcuts in the `flyck/plugin/activity` entry, listed after `flyck/plugin`. `flyck setup` writes them to Info.plist (`UIApplicationShortcutItems`) and to Android `shortcuts.xml`. Running it again changes nothing.
+Declare static home-screen shortcuts in the `@flyck/activity/plugin` entry, listed after `flyck/plugin`. `flyck setup` writes them to Info.plist (`UIApplicationShortcutItems`) and to Android `shortcuts.xml`. Running it again changes nothing.
 
 ```json title="app.json"
 [
-  "flyck/plugin/activity",
+  "@flyck/activity/plugin",
   {
     "shortcuts": [
       { "id": "note-7", "title": "Note 7", "icon": { "ios": "note.text" }, "to": "/notes/7" }
@@ -27,7 +27,7 @@ Declare static home-screen shortcuts in the `flyck/plugin/activity` entry, liste
 ## Dynamic shortcuts
 
 ```tsx
-import { clearShortcuts, setShortcuts } from "flyck/activity";
+import { clearShortcuts, setShortcuts } from "@flyck/activity";
 
 setShortcuts([{ id: "note-42", title: "Groceries", to: "/notes/$id", params: { id: "42" } }]);
 
@@ -42,7 +42,7 @@ clearShortcuts();
 `useUserActivity` publishes the focused screen as an `NSUserActivity` on iOS and clears it when the screen blurs. Continuing it on another device opens the target with `source: 'handoff'`.
 
 ```tsx
-import { useUserActivity } from "flyck/activity";
+import { useUserActivity } from "@flyck/activity";
 
 function NoteScreen({ id, title }: { id: string; title: string }) {
   useUserActivity({ to: "/notes/$id", params: { id }, title, spotlight: true });
@@ -54,14 +54,14 @@ function NoteScreen({ id, title }: { id: string; title: string }) {
 
 ## Widgets
 
-Set the App Group in the `flyck/plugin/activity` entry. `setup` writes the entitlement.
+Set the App Group in the `@flyck/activity/plugin` entry. `setup` writes the entitlement.
 
 ```json title="app.json"
 { "widgets": { "appGroup": "group.com.example.synclab" } }
 ```
 
 ```ts
-import { reloadWidgets, setWidgetData, widgetUrl } from "flyck/activity";
+import { reloadWidgets, setWidgetData, widgetUrl } from "@flyck/activity";
 
 setWidgetData("today", { count: 3 });
 reloadWidgets(); // or reloadWidgets("today") for one kind
@@ -73,10 +73,10 @@ const url = widgetUrl({ to: "/notes/$id", params: { id: "42" } });
 
 ## Live Activities
 
-Turn them on with `"liveActivities": true` in the `flyck/plugin/activity` entry. `setup` writes `NSSupportsLiveActivities`.
+Turn them on with `"liveActivities": true` in the `@flyck/activity/plugin` entry. `setup` writes `NSSupportsLiveActivities`.
 
 ```ts
-import { LiveActivity } from "flyck/activity";
+import { LiveActivity } from "@flyck/activity";
 
 const delivery = LiveActivity.start("delivery", {
   state: { title: "On its way", text: "Arrives at 12:40", progress: 40 },

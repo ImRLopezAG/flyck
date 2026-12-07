@@ -57,3 +57,18 @@ export { randomId } from "../state/randomId";
 export type { NavigationSpan } from "../telemetry/events";
 export { emitSyncSpan, observeSyncSpans } from "../state/syncEvents";
 // database — end
+
+// activity and notifications — begin
+export { primaryWindow, focusedWindowOf, reportAppState, resetAppStates } from "../state/appState";
+export {
+  SOURCE_PARAM,
+  sourceMarker,
+  setSourceToken,
+  setIncomingUrlSource,
+  type IncomingUrl,
+  type IncomingUrlSource,
+} from "../linking/linking";
+export { toastQueue } from "../toast/api";
+export { attachSlots } from "../slots/slotRouter";
+export { firstLoadSettled } from "../splash/firstLoad";
+// activity and notifications — end

@@ -1,0 +1,13 @@
+{
+  "$schema": "https://nitro.margelo.com/nitro.schema.json",
+  "environment": "bare",
+  "cxxNamespace": ["flyck_activity"],
+  "apple": {
+    "moduleName": "FlyckActivity"
+  },
+  "android": {
+    "namespace": ["flyck_activity"],
+    "cxxLibName": "FlyckActivity"
+  },
+  "ignorePaths": ["**/node_modules", "**/dist", "**/.build", "**/.swiftpm", "**/__fixtures__"]
+}

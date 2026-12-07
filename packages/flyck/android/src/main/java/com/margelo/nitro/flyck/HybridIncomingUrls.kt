@@ -8,7 +8,7 @@ import com.margelo.nitro.core.callAndForget
 import com.margelo.nitro.renderer.AndroidHost
 
 /** Where an incoming URL came from, as `router.openUrl`'s `source`. */
-internal enum class IncomingSource(val value: String) {
+enum class IncomingSource(val value: String) {
   LINK("link"),
   SHORTCUT("shortcut"),
   // notifications-routing — begin
@@ -89,10 +89,10 @@ object InstallToken {
 }
 
 /** Each window's URL store, by window id (the activity's task id). */
-internal object IncomingUrlStore {
+object IncomingUrlStore {
   private val windows = mutableMapOf<String, WindowUrlStore>()
 
-  @Synchronized fun of(windowId: String): WindowUrlStore = windows.getOrPut(windowId) { WindowUrlStore() }
+  @Synchronized internal fun of(windowId: String): WindowUrlStore = windows.getOrPut(windowId) { WindowUrlStore() }
 
   /**
    * A new activity is starting a new JavaScript runtime for the window: the URL it was opened

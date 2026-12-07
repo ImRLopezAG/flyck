@@ -99,34 +99,6 @@
         "language": "swift"
       }
     },
-    "Notifications": {
-      "android": {
-        "implementation": {
-          "className": "HybridNotifications"
-        },
-        "language": "kotlin"
-      },
-      "apple": {
-        "implementation": {
-          "className": "HybridNotifications"
-        },
-        "language": "swift"
-      }
-    },
-    "Permissions": {
-      "android": {
-        "implementation": {
-          "className": "HybridPermissions"
-        },
-        "language": "kotlin"
-      },
-      "apple": {
-        "implementation": {
-          "className": "HybridPermissions"
-        },
-        "language": "swift"
-      }
-    },
     "Purchases": {
       "android": {
         "implementation": {
@@ -151,20 +123,6 @@
       "apple": {
         "implementation": {
           "className": "HybridRouterAccessibility"
-        },
-        "language": "swift"
-      }
-    },
-    "RouterActivity": {
-      "android": {
-        "implementation": {
-          "className": "HybridRouterActivity"
-        },
-        "language": "kotlin"
-      },
-      "apple": {
-        "implementation": {
-          "className": "HybridRouterActivity"
         },
         "language": "swift"
       }

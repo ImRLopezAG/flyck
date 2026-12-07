@@ -1,7 +1,7 @@
 import { existsSync, readdirSync, readFileSync, realpathSync, rmSync, rmdirSync } from "node:fs";
 import { dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import type { IconOptions } from "../plugin/icon";
-import { readNotificationsEntry } from "./notifications";
+import { notificationIcon } from "../cli-kit/notificationIcon";
 import { assertContained } from "../cli-kit/contained";
 import { applySplash, type Output } from "../cli-kit/apply";
 import { iosAppFolder } from "../cli-kit/paths";
@@ -270,7 +270,7 @@ ${GENERATED}
     if (next !== manifest) outputs.push({ path: manifestPath, text: next });
   }
   if (notificationIcon !== undefined && hasAndroid) {
-    const source = checkedImage(root, notificationIcon, "flyck/plugin/notifications icon", {
+    const source = checkedImage(root, notificationIcon, "notifications icon", {
       size: 96,
       alpha: "alpha",
       why: "the notification icon",
@@ -318,7 +318,7 @@ export function applyIcon(root: string, plan: IconPlan): string[] {
 
 /** `setup`'s icon part: the core `icon` option plus the notifications entry's `icon`. */
 export function runIcon(root: string, icon: IconOptions | undefined): string[] {
-  return applyIcon(root, planIcon(root, icon, readNotificationsEntry(root)?.icon));
+  return applyIcon(root, planIcon(root, icon, notificationIcon(root)));
 }
 
 /** Doctor's icon check: stale or missing generated files, and a warning when no icon is configured. */
@@ -329,7 +329,7 @@ export function doctorIcon(root: string, icon: IconOptions | undefined) {
           'the app has no icon: add "icon": { "image": "./assets/icon.png" } to the flyck/plugin entry, or the store and launcher show a placeholder',
         ]
       : [];
-  const plan = planIcon(root, icon, readNotificationsEntry(root)?.icon);
+  const plan = planIcon(root, icon, notificationIcon(root));
   const stale = (output: Output) => {
     if (!existsSync(output.path)) return true;
     const next = "text" in output ? Buffer.from(output.text) : readFileSync(output.copy);

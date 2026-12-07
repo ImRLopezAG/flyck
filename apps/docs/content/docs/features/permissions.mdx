@@ -1,16 +1,16 @@
 ---
 title: Permissions
-description: Permission declarations, checks and explain-first route gating from flyck/permissions.
+description: Permission declarations, checks and explain-first route gating from @flyck/permissions.
 ---
 
 <Status kind="implemented" />
 
 ## Declare
 
-List `flyck/plugin/permissions` in `app.json` with a usage string for each permission the app uses:
+List `@flyck/permissions/plugin` in `app.json` with a usage string for each permission the app uses:
 
 ```json title="app.json"
-["flyck/plugin/permissions", { "camera": "Scan receipts.", "photos": "Attach photos.", "location": { "whenInUse": "Find stores near you.", "always": "Notify you when you arrive." } }]
+["@flyck/permissions/plugin", { "camera": "Scan receipts.", "photos": "Attach photos.", "location": { "whenInUse": "Find stores near you.", "always": "Notify you when you arrive." } }]
 ```
 
 | Option | What it declares |
@@ -24,7 +24,7 @@ An unknown option fails the build with its name. `flyck setup` writes the usage 
 ## Check and request
 
 ```ts
-import { permissions, usePermission } from "flyck/permissions";
+import { permissions, usePermission } from "@flyck/permissions";
 
 await permissions.check("camera"); // never prompts
 await permissions.request("camera");
@@ -45,7 +45,7 @@ A status is one of:
 | `denied` | Refused, and it can be asked for again (Android after one refusal). |
 | `blocked` | Only Settings can change it: iOS after one answer, Android after two refusals, or a restriction. |
 
-`request` shows the system prompt only for `undetermined` or `denied`. A `blocked` or `granted` permission resolves at once, and iOS asks only once, so explain why before calling it and send a blocked permission to `openSettings()`. `isAllowed(status)` is true for `granted` and `limited`. Notifications ask through [`flyck/notifications`](/docs/features/notifications), which also registers for push.
+`request` shows the system prompt only for `undetermined` or `denied`. A `blocked` or `granted` permission resolves at once, and iOS asks only once, so explain why before calling it and send a blocked permission to `openSettings()`. `isAllowed(status)` is true for `granted` and `limited`. Notifications ask through [`@flyck/notifications`](/docs/features/notifications), which also registers for push.
 
 `usePermission(name)` checks on mount and again each time the app returns to the foreground, since the user may have changed it in Settings.
 
@@ -54,7 +54,7 @@ A status is one of:
 A route with `permissions: [...]` checks them in a middleware step after the route's own `middleware` and before its `beforeLoad` and loaders. While one is missing, the route shows its `permissionComponent` in place of its screen:
 
 ```tsx title="src/routes/notes/scan.tsx"
-import type { PermissionComponentProps } from "flyck/permissions";
+import type { PermissionComponentProps } from "@flyck/permissions";
 
 export const Route = createFileRoute("/notes/scan")({
   permissions: ["camera"],

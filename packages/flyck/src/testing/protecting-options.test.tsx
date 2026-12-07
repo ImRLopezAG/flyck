@@ -15,7 +15,8 @@ vi.mock(
 );
 
 import { createRootRoute, createRoute } from "../router/route";
-import { renderRouter } from "./index";
+import { renderRouter, simulateNotificationTap, type RenderedRouter } from "./index";
+import { defineExtension } from "../extensions";
 
 it("rejects protecting options through the testing entry when their owner isn't registered", () => {
   expect(typeof renderRouter).toBe("function");
@@ -26,4 +27,21 @@ it("rejects protecting options through the testing entry when their owner isn't 
   expect(() => createRoute({ getParentRoute: () => root, path: "/camera", permissions: ["camera"] } as never)).toThrow(
     /permissions.*flyck add permissions/,
   );
+});
+
+it("sends simulated notification actions to the installed package service", async () => {
+  const handle = vi.fn(async () => {});
+  defineExtension({ name: "@flyck/notifications", services: { notificationAction: handle } });
+  const router = {};
+  await simulateNotificationTap({ router } as unknown as RenderedRouter, "/messages/7", {
+    action: "reply",
+    text: "hello",
+  });
+  expect(handle).toHaveBeenCalledExactlyOnceWith(router, {
+    notificationId: "simulated",
+    actionId: "reply",
+    text: "hello",
+    url: "/messages/7",
+    data: {},
+  });
 });

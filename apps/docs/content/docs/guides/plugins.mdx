@@ -13,7 +13,7 @@ Nitro UI bundles apps with Rolldown. Every module listed in `app.json` `bundler.
 | `flyck/plugin/env` | `src/plugin/env/index.ts` | `prefix`, `schema` |
 | `@flyck/i18n/plugin` | `packages/i18n/src/plugin/index.ts` | `sourceLocale`, `locales`, `catalogsDir`, `include` |
 | `flyck/plugin/db` | `src/plugin/db.ts` | `database`, `migrations`, `routerEntry`, `srcDirectory` |
-| `flyck/plugin/notifications` | `src/plugin/notifications.ts` | `ios`, `android` |
+| `@flyck/notifications/plugin` | `src/plugin/notifications.ts` | `ios`, `android` |
 | `flyck/plugin/telemetry` | `src/plugin/telemetry.ts` | `native`, `posthog`, `sourceMaps` |
 
 ## `flyck/plugin`
@@ -63,7 +63,7 @@ Wires a Turso or Drizzle database into the router entry and bundles Drizzle migr
 | `routerEntry` | `"./router.tsx"` | Relative to `srcDirectory`. Must match `flyck/plugin`'s `routerEntry`. |
 | `srcDirectory` | `"src"` | Must match `flyck/plugin`'s `srcDirectory` when that is not the default. |
 
-## `flyck/plugin/notifications`
+## `@flyck/notifications/plugin`
 
 Validates notification settings that `flyck setup` writes natively.
 

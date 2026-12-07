@@ -40,7 +40,7 @@ This is the sync-lab example app's `app.json`:
         }
       ],
       [
-        "flyck/plugin/activity",
+        "@flyck/activity/plugin",
         {
           "shortcuts": [
             { "id": "note-7", "title": "Note 7", "icon": { "ios": "note.text" }, "to": "/notes/7" }
@@ -50,7 +50,7 @@ This is the sync-lab example app's `app.json`:
         }
       ],
       "flyck/plugin/env",
-      ["flyck/plugin/notifications", { "android": { "channels": [{ "id": "messages", "name": "Messages", "importance": "high" }] } }]
+      ["@flyck/notifications/plugin", { "android": { "channels": [{ "id": "messages", "name": "Messages", "importance": "high" }] } }]
     ]
   }
 }
@@ -58,7 +58,7 @@ This is the sync-lab example app's `app.json`:
 
 ## `flyck/plugin` options
 
-Options are validated when the bundler starts. An unknown key or a wrong type fails the build with the option's name. Feature options live in the feature's own entry: `auth` in `flyck/plugin/auth`, and `shortcuts`, `widgets` and `liveActivities` in `flyck/plugin/activity`. Putting one under `flyck/plugin` fails with the entry to move it to.
+Options are validated when the bundler starts. An unknown key or a wrong type fails the build with the option's name. Feature options live in the feature's own entry: `auth` in `flyck/plugin/auth`, and `shortcuts`, `widgets` and `liveActivities` in `@flyck/activity/plugin`. Putting one under `flyck/plugin` fails with the entry to move it to.
 
 ### Paths
 

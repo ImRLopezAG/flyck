@@ -17,25 +17,25 @@ namespace margelo::nitro::flyck {
     return newInstance(callback);
   }
 
-  JNIRetainedValue<void>::Type JCallback_void_std__string_std__string::JFunction_cxx::invoke(JNIRetainedValue<jni::local_ref<jni::JString>>::Type pushId, JNIRetainedValue<jni::local_ref<jni::JString>>::Type data) const {
+  JNIRetainedValue<void>::Type JCallback_void_std__string_std__string::JFunction_cxx::invoke(JNIRetainedValue<jni::local_ref<jni::JString>>::Type taskId, JNIRetainedValue<jni::local_ref<jni::JString>>::Type runId) const {
     static const auto __method = javaClassStatic()->getMethod<void(jni::alias_ref<jni::JString>, jni::alias_ref<jni::JString>)>("call");
-    __method(self(), JNIRetainedValue<jni::local_ref<jni::JString>>::borrow(pushId), JNIRetainedValue<jni::local_ref<jni::JString>>::borrow(data));
+    __method(self(), JNIRetainedValue<jni::local_ref<jni::JString>>::borrow(taskId), JNIRetainedValue<jni::local_ref<jni::JString>>::borrow(runId));
   }
 
   jni::local_ref<JCallback_void_std__string_std__string::JavaPart> JCallback_void_std__string_std__string::create(CallbackType callback) {
     return newObjectCxxArgs(std::move(callback));
   }
 
-  void JCallback_void_std__string_std__string::callSync_cxx(jni::alias_ref<jni::JString> pushId, jni::alias_ref<jni::JString> data) {
-    return callSync(pushId, data);
+  void JCallback_void_std__string_std__string::callSync_cxx(jni::alias_ref<jni::JString> taskId, jni::alias_ref<jni::JString> runId) {
+    return callSync(taskId, runId);
   }
 
-  jni::local_ref<JTypedPromise<void>> JCallback_void_std__string_std__string::callAsync_cxx(jni::alias_ref<jni::JString> pushId, jni::alias_ref<jni::JString> data) {
-    return callAsync<JTypedPromise<void>>(pushId, data);
+  jni::local_ref<JTypedPromise<void>> JCallback_void_std__string_std__string::callAsync_cxx(jni::alias_ref<jni::JString> taskId, jni::alias_ref<jni::JString> runId) {
+    return callAsync<JTypedPromise<void>>(taskId, runId);
   }
 
-  void JCallback_void_std__string_std__string::callAndForget_cxx(jni::alias_ref<jni::JString> pushId, jni::alias_ref<jni::JString> data) {
-    callAndForget(pushId, data);
+  void JCallback_void_std__string_std__string::callAndForget_cxx(jni::alias_ref<jni::JString> taskId, jni::alias_ref<jni::JString> runId) {
+    callAndForget(taskId, runId);
   }
 
   JCallback_void_std__string_std__string::CallbackType JCallback_void_std__string_std__string::fromKotlin(jni::alias_ref<JCallback<JavaPart>> callback) {

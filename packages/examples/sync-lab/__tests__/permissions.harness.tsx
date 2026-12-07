@@ -11,7 +11,7 @@ import {
   type PermissionComponentProps,
   type PermissionName,
   type PermissionStatus,
-} from "flyck/permissions";
+} from "@flyck/permissions";
 import { renderRouter } from "flyck/testing";
 
 // The native module without driving the system prompts: every permission reports a valid status

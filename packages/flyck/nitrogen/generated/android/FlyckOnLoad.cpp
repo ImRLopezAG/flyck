@@ -20,15 +20,9 @@
 #include <Flyck/private/JHybridNavigationStateSpec.hpp>
 #include <Flyck/private/JHybridNetworkMonitorSpec.hpp>
 #include <Flyck/private/JCallback_void_NetworkInfo.hpp>
-#include <Flyck/private/JHybridNotificationsSpec.hpp>
-#include <Flyck/private/JCallback_void_PushToken.hpp>
-#include <Flyck/private/JCallback_void_NativeForegroundNotification.hpp>
-#include <Flyck/private/JCallback_void_NativeNotificationResponse.hpp>
-#include <Flyck/private/JHybridPermissionsSpec.hpp>
 #include <Flyck/private/JHybridPurchasesSpec.hpp>
 #include <Flyck/private/JHybridRouterAccessibilitySpec.hpp>
 #include <Flyck/private/JCallback_void_AccessibilityState.hpp>
-#include <Flyck/private/JHybridRouterActivitySpec.hpp>
 #include <Flyck/private/JHybridRouterTelemetrySpec.hpp>
 #include <Flyck/private/JCallback_void_double_double.hpp>
 #include <Flyck/private/JCallback_void_bool.hpp>
@@ -56,15 +50,9 @@ namespace margelo::nitro::flyck {
     margelo::nitro::flyck::JHybridNavigationStateSpec::CxxPart::registerNatives();
     margelo::nitro::flyck::JHybridNetworkMonitorSpec::CxxPart::registerNatives();
     margelo::nitro::flyck::JCallback_void_NetworkInfo::registerNatives();
-    margelo::nitro::flyck::JHybridNotificationsSpec::CxxPart::registerNatives();
-    margelo::nitro::flyck::JCallback_void_PushToken::registerNatives();
-    margelo::nitro::flyck::JCallback_void_NativeForegroundNotification::registerNatives();
-    margelo::nitro::flyck::JCallback_void_NativeNotificationResponse::registerNatives();
-    margelo::nitro::flyck::JHybridPermissionsSpec::CxxPart::registerNatives();
     margelo::nitro::flyck::JHybridPurchasesSpec::CxxPart::registerNatives();
     margelo::nitro::flyck::JHybridRouterAccessibilitySpec::CxxPart::registerNatives();
     margelo::nitro::flyck::JCallback_void_AccessibilityState::registerNatives();
-    margelo::nitro::flyck::JHybridRouterActivitySpec::CxxPart::registerNatives();
     margelo::nitro::flyck::JHybridRouterTelemetrySpec::CxxPart::registerNatives();
     margelo::nitro::flyck::JCallback_void_double_double::registerNatives();
     margelo::nitro::flyck::JCallback_void_bool::registerNatives();
@@ -84,11 +72,8 @@ namespace margelo::nitro::flyck {
     HybridClassRegistry::registerHybridClass("flyck.IncomingUrls", JHybridIncomingUrlsSpec::Class::get());
     HybridClassRegistry::registerHybridClass("flyck.NavigationState", JHybridNavigationStateSpec::Class::get());
     HybridClassRegistry::registerHybridClass("flyck.NetworkMonitor", JHybridNetworkMonitorSpec::Class::get());
-    HybridClassRegistry::registerHybridClass("flyck.Notifications", JHybridNotificationsSpec::Class::get());
-    HybridClassRegistry::registerHybridClass("flyck.Permissions", JHybridPermissionsSpec::Class::get());
     HybridClassRegistry::registerHybridClass("flyck.Purchases", JHybridPurchasesSpec::Class::get());
     HybridClassRegistry::registerHybridClass("flyck.RouterAccessibility", JHybridRouterAccessibilitySpec::Class::get());
-    HybridClassRegistry::registerHybridClass("flyck.RouterActivity", JHybridRouterActivitySpec::Class::get());
     HybridClassRegistry::registerHybridClass("flyck.RouterTelemetry", JHybridRouterTelemetrySpec::Class::get());
     HybridClassRegistry::registerHybridClass("flyck.RouterTheme", JHybridRouterThemeSpec::Class::get());
     HybridClassRegistry::registerHybridClass("flyck.ScreenSecurity", JHybridScreenSecuritySpec::Class::get());

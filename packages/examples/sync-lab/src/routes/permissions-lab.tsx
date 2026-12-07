@@ -1,6 +1,6 @@
 // permissions — begin
 import { createFileRoute } from "flyck";
-import { permissions, usePermission, type PermissionName } from "flyck/permissions";
+import { permissions, usePermission, type PermissionName } from "@flyck/permissions";
 import { Text } from "../components/Text";
 import { Button } from "../components/Button";
 import { Screen } from "../components/Screen";

@@ -2,7 +2,10 @@ import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { readAuthEntry } from "../cli/entries";
 // permissions — begin
-import { readPermissionsEntry, usageStrings } from "../cli/permissions";
+const providers = new Set<(root: string) => string[]>();
+export const provideDeclaredUsageStrings = (provider: (root: string) => string[]) => {
+  providers.add(provider);
+};
 // permissions — end
 
 /**
@@ -18,8 +21,7 @@ export function declaredUsageStrings(root: string): string[] {
   if (faceId !== undefined) strings.push(faceId);
   // biometric — end
   // permissions — begin
-  const permissions = readPermissionsEntry(root);
-  if (permissions !== undefined) strings.push(...Object.values(usageStrings(permissions)));
+  for (const provider of providers) strings.push(...provider(root));
   // permissions — end
   return strings;
 }

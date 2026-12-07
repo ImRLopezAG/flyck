@@ -1,11 +1,7 @@
 // Temporary registrations: each feature extraction moves its contributions into that package.
 import { planTelemetry } from "./telemetry";
-import { planActivity } from "./activity";
 import { planNetwork } from "./network";
-import { planShortcuts } from "./shortcuts";
 import { planTasks } from "./tasks";
-import { applyNotifications, doctorNotifications } from "./notifications";
-import { planPermissions, readPermissionsEntry, doctorPermissions } from "./permissions";
 import { planBiometrics } from "./biometrics";
 import { planMaterial, doctorMaterial } from "./material";
 import { planShare, doctorShare } from "./share";
@@ -23,8 +19,6 @@ const apply = (root: string, plan: { outputs: Output[]; notes?: string[] }) => (
   notes: plan.notes ?? [],
 });
 const setup: SetupStep[] = [
-  { name: "shortcuts", run: (root, options) => apply(root, planShortcuts(root, options.shortcuts ?? [])) },
-  { name: "activity", run: (root, options) => apply(root, planActivity(root, options)) },
   { name: "network", run: (root) => apply(root, planNetwork(root)) },
   {
     name: "splash",
@@ -32,12 +26,6 @@ const setup: SetupStep[] = [
       apply(root, { outputs: options.splash === undefined ? [] : planSplash(root, options.splash) }),
   },
   { name: "tasks", run: (root) => apply(root, planTasks(root)) },
-  { name: "notifications", after: ["activity"], run: applyNotifications },
-  {
-    name: "permissions",
-    after: ["notifications"],
-    run: (root) => apply(root, planPermissions(root, readPermissionsEntry(root))),
-  },
   { name: "share", run: (root) => apply(root, planShare(root)) },
   { name: "telemetry", run: (root) => apply(root, planTelemetry(root)) },
   { name: "biometrics", after: ["locales"], run: (root, options) => apply(root, planBiometrics(root, options.auth)) },
@@ -68,8 +56,6 @@ export const inTreeModules: readonly DiscoveredModule[] = [
         },
       ],
       doctor: [
-        doctorNotifications,
-        doctorPermissions,
         doctorShare,
         doctorMaterial,
         (root, options) => {

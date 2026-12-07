@@ -76,10 +76,6 @@
       "types": "./dist/state/index.d.ts",
       "import": "./dist/state/index.js"
     },
-    "./activity": {
-      "types": "./dist/activity/index.d.ts",
-      "import": "./dist/activity/index.js"
-    },
     "./tasks": {
       "types": "./dist/tasks/index.d.ts",
       "import": "./dist/tasks/index.js"
@@ -100,10 +96,6 @@
       "types": "./dist/plugin/auth.d.ts",
       "import": "./dist/plugin/auth.js"
     },
-    "./plugin/activity": {
-      "types": "./dist/plugin/activity.d.ts",
-      "import": "./dist/plugin/activity.js"
-    },
     "./telemetry": {
       "types": "./dist/telemetry/index.d.ts",
       "import": "./dist/telemetry/index.js"
@@ -111,22 +103,6 @@
     "./plugin/telemetry": {
       "types": "./dist/plugin/telemetry.d.ts",
       "import": "./dist/plugin/telemetry.js"
-    },
-    "./notifications": {
-      "types": "./dist/notifications/index.d.ts",
-      "import": "./dist/notifications/index.js"
-    },
-    "./plugin/notifications": {
-      "types": "./dist/plugin/notifications.d.ts",
-      "import": "./dist/plugin/notifications.js"
-    },
-    "./permissions": {
-      "types": "./dist/permissions/index.d.ts",
-      "import": "./dist/permissions/index.js"
-    },
-    "./plugin/permissions": {
-      "types": "./dist/plugin/permissions.d.ts",
-      "import": "./dist/plugin/permissions.js"
     },
     "./flags": {
       "types": "./dist/flags/index.d.ts",
@@ -180,10 +156,6 @@
       "types": "./dist/spotlight/register.d.ts",
       "import": "./dist/spotlight/register.js"
     },
-    "./notifications/register": {
-      "types": "./dist/notifications/register.d.ts",
-      "import": "./dist/notifications/register.js"
-    },
     "./tasks/register": {
       "types": "./dist/tasks/register.d.ts",
       "import": "./dist/tasks/register.js"
@@ -195,10 +167,6 @@
     "./splash/register": {
       "types": "./dist/splash/register.d.ts",
       "import": "./dist/splash/register.js"
-    },
-    "./permissions/register": {
-      "types": "./dist/permissions/register.d.ts",
-      "import": "./dist/permissions/register.js"
     },
     "./theme/register": {
       "types": "./dist/theme/register.d.ts",

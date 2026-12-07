@@ -265,20 +265,7 @@ declare module "@tanstack/router-core" {
     // sheet-search — begin
     // followups: `sheet` moved to FilebaseRouteOptionsInterface, typed by the route's search params.
     // sheet-search — end
-    // permissions — begin
-    /**
-     * Permissions this route needs. They are checked in a middleware step after the route's own
-     * `middleware` and before its `beforeLoad` and loaders; while one is missing, the route shows
-     * its `permissionComponent` instead of its screen.
-     */
-    permissions?: readonly import("../specs/Permissions.nitro").PermissionName[];
-    /**
-     * The screen for a missing permission: explain why it is needed, then call `request()` from a
-     * button, since iOS asks only once. The closest one above wins; the default names the
-     * permission and offers a button. A `blocked` permission offers `openSettings()`.
-     */
-    permissionComponent?: ComponentType<import("../permissions/gate").PermissionComponentProps>;
-    // permissions — end
+
     // accessibility — begin
     /**
      * What the screen reader does when this route's screen shows, and the largest text scale
@@ -516,39 +503,6 @@ declare module "@tanstack/router-core" {
   }
 }
 // links — end
-
-// notifications-routing — begin
-declare module "@tanstack/router-core" {
-  export interface FilebaseRouteOptionsInterface<
-    TRegister,
-    TParentRoute extends AnyRoute = AnyRoute,
-    TId extends string = string,
-    TPath extends string = string,
-    TSearchValidator = undefined,
-    TParams = {},
-    TLoaderDeps extends Record<string, any> = {},
-    TLoaderFn = undefined,
-    TRouterContext = {},
-    TRouteContextFn = AnyContext,
-    TBeforeLoadFn = AnyContext,
-    TRemountDepsFn = AnyContext,
-    TSSR = unknown,
-    TServerMiddlewares = unknown,
-    THandlers = undefined,
-  > {
-    /**
-     * How notifications meet this route. `foreground({ data, params })` decides how a notification
-     * arriving while this route is on screen shows: `'banner'`, `'toast'` or `'none'`. `onAction` hears
-     * action buttons and replies on notifications whose URL opens this route. The nearest route
-     * that sets one wins, and `__root`'s is the default; without any, foreground notifications
-     * show as banners.
-     */
-    notification?: import("../notifications/routing").NotificationRouteOptions<
-      ResolveAllParamsFromParent<TParentRoute, TParams>
-    >;
-  }
-}
-// notifications-routing — end
 
 // notifications-routing — begin
 declare module "@tanstack/router-core" {

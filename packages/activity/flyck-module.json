@@ -1,0 +1,6 @@
+{
+  "ios": {
+    "module": "FlyckActivity",
+    "sceneSubscribers": ["ActivitySceneSubscriber"]
+  }
+}

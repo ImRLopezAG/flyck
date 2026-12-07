@@ -6,7 +6,7 @@ import { describe, expect, it } from "nitro-ui-harness";
 import { Platform } from "nitro-ui-core";
 import { Text } from "nitro-ui-renderer";
 import { createRootRoute, createRoute } from "flyck";
-import { cancel, getPushToken, onTokenChange, schedule } from "flyck/notifications";
+import { cancel, getPushToken, onTokenChange, schedule } from "@flyck/notifications";
 import { renderRouter } from "flyck/testing";
 
 // The native module without the system prompts: scheduling and cancelling a pending local

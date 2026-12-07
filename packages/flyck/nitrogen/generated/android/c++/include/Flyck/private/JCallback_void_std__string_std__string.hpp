@@ -33,7 +33,7 @@ namespace margelo::nitro::flyck {
     struct JFunction_cxx : jni::JavaClass<JFunction_cxx> {
       static constexpr auto kJavaDescriptor = "Lcom/margelo/nitro/flyck/Callback_void_std__string_std__string$Function_cxx;";
       static jni::local_ref<JFunction_cxx> create(jni::alias_ref<JCallback<JavaPart>> callback);
-      JNIRetainedValue<void>::Type invoke(JNIRetainedValue<jni::local_ref<jni::JString>>::Type pushId, JNIRetainedValue<jni::local_ref<jni::JString>>::Type data) const;
+      JNIRetainedValue<void>::Type invoke(JNIRetainedValue<jni::local_ref<jni::JString>>::Type taskId, JNIRetainedValue<jni::local_ref<jni::JString>>::Type runId) const;
     };
 
   public:
@@ -43,9 +43,9 @@ namespace margelo::nitro::flyck {
     static void registerNatives();
 
   private:
-    void callSync_cxx(jni::alias_ref<jni::JString> pushId, jni::alias_ref<jni::JString> data);
-    jni::local_ref<JTypedPromise<void>> callAsync_cxx(jni::alias_ref<jni::JString> pushId, jni::alias_ref<jni::JString> data);
-    void callAndForget_cxx(jni::alias_ref<jni::JString> pushId, jni::alias_ref<jni::JString> data);
+    void callSync_cxx(jni::alias_ref<jni::JString> taskId, jni::alias_ref<jni::JString> runId);
+    jni::local_ref<JTypedPromise<void>> callAsync_cxx(jni::alias_ref<jni::JString> taskId, jni::alias_ref<jni::JString> runId);
+    void callAndForget_cxx(jni::alias_ref<jni::JString> taskId, jni::alias_ref<jni::JString> runId);
 
   private:
     friend HybridBase;

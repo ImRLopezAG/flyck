@@ -1,0 +1,13 @@
+{
+  "$schema": "https://nitro.margelo.com/nitro.schema.json",
+  "environment": "bare",
+  "cxxNamespace": ["flyck_notifications"],
+  "apple": {
+    "moduleName": "FlyckNotifications"
+  },
+  "android": {
+    "namespace": ["flyck_notifications"],
+    "cxxLibName": "FlyckNotifications"
+  },
+  "ignorePaths": ["**/node_modules", "**/dist", "**/.build", "**/.swiftpm", "**/__fixtures__"]
+}

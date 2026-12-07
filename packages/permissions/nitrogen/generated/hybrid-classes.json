@@ -1,0 +1,19 @@
+{
+  "version": 2,
+  "classes": {
+    "Permissions": {
+      "android": {
+        "implementation": {
+          "className": "HybridPermissions"
+        },
+        "language": "kotlin"
+      },
+      "apple": {
+        "implementation": {
+          "className": "HybridPermissions"
+        },
+        "language": "swift"
+      }
+    }
+  }
+}

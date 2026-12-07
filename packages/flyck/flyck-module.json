@@ -3,8 +3,10 @@
   "ios": {
     "module": "Flyck",
     "appDelegateSubscribers": [
-      { "class": "TelemetryAppDelegateSubscriber", "priority": "early" },
-      "NotificationsAppDelegateSubscriber",
+      {
+        "class": "TelemetryAppDelegateSubscriber",
+        "priority": "early"
+      },
       "BackgroundTasksAppDelegateSubscriber",
       "TransfersAppDelegateSubscriber"
     ],
@@ -15,8 +17,7 @@
       "com.margelo.nitro.flyck.TelemetryActivityListener",
       "com.margelo.nitro.flyck.BiometricActivityListener",
       "com.margelo.nitro.flyck.AuthActivityListener",
-      "com.margelo.nitro.flyck.SearchIndexActivityListener",
-      "com.margelo.nitro.flyck.NotificationsActivityListener"
+      "com.margelo.nitro.flyck.SearchIndexActivityListener"
     ]
   }
 }

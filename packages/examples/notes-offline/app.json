@@ -31,7 +31,7 @@
         }
       ],
       [
-        "flyck/plugin/notifications",
+        "@flyck/notifications/plugin",
         {
           "android": {
             "channels": [
@@ -46,7 +46,7 @@
         }
       ],
       [
-        "flyck/plugin/permissions",
+        "@flyck/permissions/plugin",
         {
           "notifications": true
         }
