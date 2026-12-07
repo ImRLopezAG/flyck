@@ -1,3 +1,5 @@
+// Device tests render without the app entry, so they register the built-in features themselves.
+import "../extensions/in-tree";
 import type { AnyRoute } from "@tanstack/router-core";
 import { render, waitFor } from "nitro-ui-harness";
 import { diffOutlets, shownOutlet, snapshotOf, type SnapshotDiff } from "../devtools/model";
