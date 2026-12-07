@@ -12,11 +12,8 @@
     "test:android": "nitro-ui test --platform android"
   },
   "dependencies": {
-    "@flyck/activity": "workspace:*",
-    "@flyck/notifications": "workspace:*",
-    "@flyck/permissions": "workspace:*",
-    "@flyck/style": "0.0.0",
-    "@flyck/ui": "0.0.0",
+    "@flyck/style": "workspace:*",
+    "@flyck/ui": "workspace:*",
     "@react-navigation/core": "7.24.0",
     "@tanstack/react-query": "5.108.0",
     "@tanstack/router-core": "1.171.39",
