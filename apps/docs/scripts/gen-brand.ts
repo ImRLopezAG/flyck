@@ -20,6 +20,10 @@ copyFileSync(join(brand, "mark.svg"), join(pub, "favicon.svg"));
 writeFileSync(join(pub, "apple-touch-icon.png"), png(square, 180));
 writeFileSync(join(pub, "icon-192.png"), png(mark, 192));
 writeFileSync(join(pub, "icon-512.png"), png(mark, 512));
+// Maskable: full-bleed tile, glyph shrunk into the 80% safe zone.
+const glyph = mark.replace(/<svg[^>]*>|<\/svg>|<rect[^>]*\/>/g, "");
+const maskable = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" fill="#ea580c"/><g transform="translate(3.2 3.2) scale(.8)">${glyph}</g></svg>`;
+writeFileSync(join(pub, "icon-maskable-512.png"), png(maskable, 512));
 const og = png(readFileSync(join(brand, "og.svg"), "utf8"), 1200);
 writeFileSync(join(brand, "og.png"), og);
 writeFileSync(join(pub, "og.png"), og);
