@@ -1,0 +1,19 @@
+{
+  "version": 2,
+  "classes": {
+    "SearchIndex": {
+      "android": {
+        "implementation": {
+          "className": "HybridSearchIndex"
+        },
+        "language": "kotlin"
+      },
+      "apple": {
+        "implementation": {
+          "className": "HybridSearchIndex"
+        },
+        "language": "swift"
+      }
+    }
+  }
+}

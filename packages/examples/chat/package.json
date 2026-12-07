@@ -13,6 +13,8 @@
     "test:ios": "nitro-ui test --platform ios"
   },
   "dependencies": {
+    "@flyck/forms": "workspace:*",
+    "@flyck/share": "workspace:*",
     "@flyck/style": "0.0.0",
     "@flyck/ui": "0.0.0",
     "@tanstack/query-core": "5.108.4",

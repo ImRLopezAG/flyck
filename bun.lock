@@ -125,9 +125,30 @@
         "nitro-core": "1.0.0-alpha.nightly.137.gd4793c40b8b8",
       },
     },
+    "packages/env": {
+      "name": "@flyck/env",
+      "version": "0.0.0",
+      "dependencies": {
+        "@standard-schema/spec": "1.1.0",
+        "rolldown": "1.3.4",
+      },
+      "devDependencies": {
+        "@flyck/ts-config": "workspace:*",
+        "@types/node": "24.19.2",
+        "flyck": "workspace:*",
+        "typescript": "7.0.2",
+        "vite-plus": "1.7.0",
+        "zod": "4.6.7",
+      },
+      "peerDependencies": {
+        "flyck": "workspace:*",
+      },
+    },
     "packages/examples/chat": {
       "name": "@flyck/example-chat",
       "dependencies": {
+        "@flyck/forms": "workspace:*",
+        "@flyck/share": "workspace:*",
         "@flyck/style": "0.0.0",
         "@flyck/ui": "0.0.0",
         "@tanstack/query-core": "5.108.4",
@@ -194,6 +215,7 @@
       "dependencies": {
         "@flyck/db": "workspace:*",
         "@flyck/style": "0.0.0",
+        "@flyck/tasks": "workspace:*",
         "@flyck/ui": "0.0.0",
         "@tanstack/db": "1.0.0-rc.1.7",
         "@tanstack/router-core": "1.171.39",
@@ -219,6 +241,7 @@
       "dependencies": {
         "@flyck/db": "workspace:*",
         "@flyck/device-image-picker": "workspace:*",
+        "@flyck/forms": "workspace:*",
         "@flyck/i18n": "workspace:*",
         "@flyck/style": "0.0.0",
         "@flyck/ui": "0.0.0",
@@ -246,9 +269,14 @@
         "@flyck/device-haptics": "workspace:*",
         "@flyck/device-image-picker": "workspace:*",
         "@flyck/device-review": "workspace:*",
+        "@flyck/env": "workspace:*",
+        "@flyck/forms": "workspace:*",
         "@flyck/i18n": "workspace:*",
+        "@flyck/share": "workspace:*",
         "@flyck/splash": "workspace:*",
+        "@flyck/spotlight": "workspace:*",
         "@flyck/style": "0.0.0",
+        "@flyck/tasks": "workspace:*",
         "@flyck/ui": "0.0.0",
         "@react-navigation/core": "7.24.0",
         "@tanstack/db": "1.0.0-rc.1.7",
@@ -313,7 +341,6 @@
         "@standard-schema/spec": "1.1.0",
         "@tanstack/devtools": "0.17.0",
         "@tanstack/history": "1.162.5",
-        "@tanstack/react-form": "1.33.5",
         "@tanstack/router-core": "1.171.39",
         "@tanstack/router-generator": "1.169.0",
         "@tanstack/store": "0.11.3",
@@ -363,6 +390,30 @@
         "nitro-ui-harness",
       ],
     },
+    "packages/forms": {
+      "name": "@flyck/forms",
+      "version": "0.0.0",
+      "dependencies": {
+        "@tanstack/react-form": "1.33.5",
+      },
+      "devDependencies": {
+        "@flyck/ts-config": "workspace:*",
+        "@tanstack/router-core": "1.171.39",
+        "@types/node": "24.19.2",
+        "@types/react": "19.3.0",
+        "flyck": "workspace:*",
+        "nitro-core": "1.0.0-alpha.nightly.137.gd4793c40b8b8",
+        "nitro-ui-core": "0.4.0",
+        "nitro-ui-renderer": "0.4.0",
+        "react": "19.3.0",
+        "typescript": "7.0.2",
+        "vite-plus": "1.7.0",
+      },
+      "peerDependencies": {
+        "flyck": "workspace:*",
+        "react": "19.3.0",
+      },
+    },
     "packages/i18n": {
       "name": "@flyck/i18n",
       "version": "0.0.0",
@@ -403,19 +454,79 @@
         "react": "19.3.0",
       },
     },
-    "packages/splash": {
-      "name": "@flyck/splash",
+    "packages/share": {
+      "name": "@flyck/share",
       "version": "0.0.0",
+      "dependencies": {
+        "@tanstack/router-core": "1.171.39",
+      },
       "devDependencies": {
+        "@flyck/ts-config": "workspace:*",
+        "@types/node": "24.19.2",
+        "@types/react": "19.3.0",
+        "flyck": "workspace:*",
         "nitro-core": "1.0.0-alpha.nightly.137.gd4793c40b8b8",
+        "nitro-ui-core": "0.4.0",
         "nitro-ui-renderer": "0.4.0",
         "nitrogen": "1.0.0-alpha.nightly.137.gd4793c40b8b8",
         "react": "19.3.0",
+        "typescript": "7.0.2",
+        "vite-plus": "1.7.0",
       },
       "peerDependencies": {
+        "flyck": "workspace:*",
+        "nitro-core": "1.0.0-alpha.nightly.137.gd4793c40b8b8",
+      },
+    },
+    "packages/splash": {
+      "name": "@flyck/splash",
+      "version": "0.0.0",
+      "dependencies": {
+        "rolldown": "1.3.4",
+      },
+      "devDependencies": {
+        "@flyck/ts-config": "workspace:*",
+        "@types/node": "24.19.2",
+        "@types/react": "19.3.0",
+        "flyck": "workspace:*",
+        "nitro-core": "1.0.0-alpha.nightly.137.gd4793c40b8b8",
+        "nitro-ui-core": "0.4.0",
+        "nitro-ui-renderer": "0.4.0",
+        "nitrogen": "1.0.0-alpha.nightly.137.gd4793c40b8b8",
+        "react": "19.3.0",
+        "typescript": "7.0.2",
+        "vite-plus": "1.7.0",
+      },
+      "peerDependencies": {
+        "flyck": "workspace:*",
         "nitro-core": "1.0.0-alpha.nightly.137.gd4793c40b8b8",
         "nitro-ui-renderer": "0.4.0",
         "react": "19.3.0",
+      },
+    },
+    "packages/spotlight": {
+      "name": "@flyck/spotlight",
+      "version": "0.0.0",
+      "dependencies": {
+        "@tanstack/router-core": "1.171.39",
+        "rolldown": "1.3.4",
+      },
+      "devDependencies": {
+        "@flyck/ts-config": "workspace:*",
+        "@types/node": "24.19.2",
+        "@types/react": "19.3.0",
+        "flyck": "workspace:*",
+        "nitro-core": "1.0.0-alpha.nightly.137.gd4793c40b8b8",
+        "nitro-ui-core": "0.4.0",
+        "nitro-ui-renderer": "0.4.0",
+        "nitrogen": "1.0.0-alpha.nightly.137.gd4793c40b8b8",
+        "react": "19.3.0",
+        "typescript": "7.0.2",
+        "vite-plus": "1.7.0",
+      },
+      "peerDependencies": {
+        "flyck": "workspace:*",
+        "nitro-core": "1.0.0-alpha.nightly.137.gd4793c40b8b8",
       },
     },
     "packages/style": {
@@ -454,6 +565,30 @@
         "flyck": "workspace:*",
         "nitro-ui-renderer": "0.4.0",
         "react": "19.3.0",
+      },
+    },
+    "packages/tasks": {
+      "name": "@flyck/tasks",
+      "version": "0.0.0",
+      "dependencies": {
+        "rolldown": "1.3.4",
+      },
+      "devDependencies": {
+        "@flyck/ts-config": "workspace:*",
+        "@types/node": "24.19.2",
+        "@types/react": "19.3.0",
+        "flyck": "workspace:*",
+        "nitro-core": "1.0.0-alpha.nightly.137.gd4793c40b8b8",
+        "nitro-ui-core": "0.4.0",
+        "nitro-ui-renderer": "0.4.0",
+        "nitrogen": "1.0.0-alpha.nightly.137.gd4793c40b8b8",
+        "react": "19.3.0",
+        "typescript": "7.0.2",
+        "vite-plus": "1.7.0",
+      },
+      "peerDependencies": {
+        "flyck": "workspace:*",
+        "nitro-core": "1.0.0-alpha.nightly.137.gd4793c40b8b8",
       },
     },
     "packages/ts-config": {
@@ -687,11 +822,15 @@
 
     "@flyck/docs": ["@flyck/docs@workspace:apps/docs"],
 
+    "@flyck/env": ["@flyck/env@workspace:packages/env"],
+
     "@flyck/example-chat": ["@flyck/example-chat@workspace:packages/examples/chat"],
 
     "@flyck/example-notes-offline": ["@flyck/example-notes-offline@workspace:packages/examples/notes-offline"],
 
     "@flyck/example-todo-rest": ["@flyck/example-todo-rest@workspace:packages/examples/todo-rest"],
+
+    "@flyck/forms": ["@flyck/forms@workspace:packages/forms"],
 
     "@flyck/i18n": ["@flyck/i18n@workspace:packages/i18n"],
 
@@ -701,11 +840,17 @@
 
     "@flyck/settings": ["@flyck/settings@workspace:packages/examples/settings"],
 
+    "@flyck/share": ["@flyck/share@workspace:packages/share"],
+
     "@flyck/splash": ["@flyck/splash@workspace:packages/splash"],
+
+    "@flyck/spotlight": ["@flyck/spotlight@workspace:packages/spotlight"],
 
     "@flyck/style": ["@flyck/style@workspace:packages/style"],
 
     "@flyck/sync-lab": ["@flyck/sync-lab@workspace:packages/examples/sync-lab"],
+
+    "@flyck/tasks": ["@flyck/tasks@workspace:packages/tasks"],
 
     "@flyck/ts-config": ["@flyck/ts-config@workspace:packages/ts-config"],
 

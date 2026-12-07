@@ -49,7 +49,7 @@ describe("flyck splash", () => {
   });
 });
 
-test("a video intro without @flyck/splash installed fails naming the package", async () => {
+test("a video intro without @flyck/splash builds the static splash, importing no video package", async () => {
   const options = JSON.parse(readFileSync(join(fixture, "app.json"), "utf8")).bundler.plugins[0][1];
   const plugins = flyck({ root, platform: "ios", mode: "production" }, options).filter(
     (plugin) => plugin.name === "flyck:splash",
@@ -60,5 +60,7 @@ test("a video intro without @flyck/splash installed fails naming the package", a
     plugins,
     external: [/\.png$/],
   });
-  await expect(build.then((bundle) => bundle.generate({ format: "esm" }))).rejects.toThrow(/@flyck\/splash/);
+  const { output } = await build.then((bundle) => bundle.generate({ format: "esm" }));
+  expect(output[0].code).not.toContain("@flyck/splash");
+  expect(output[0].code).toContain("intro.mp4");
 });

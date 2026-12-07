@@ -1,4 +1,4 @@
-import { defineTask } from "flyck/tasks";
+import { defineTask } from "@flyck/tasks";
 import { logEvent } from "../eventLog";
 
 /** Logged to the console too, so a headless run with no screen shows in the device log. */

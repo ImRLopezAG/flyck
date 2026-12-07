@@ -3,7 +3,7 @@ import { Platform } from "nitro-ui-core";
 import { createFileRoute } from "flyck";
 import { cancel, getPushToken, requestPermission, schedule, setBadge } from "flyck/notifications";
 import { useNetwork } from "flyck/state";
-import { finishInBackground, transfers, type TransferResult } from "flyck/tasks";
+import { finishInBackground, transfers, type TransferResult } from "@flyck/tasks";
 import { Text } from "../components/Text";
 import { Button } from "../components/Button";
 import { Screen } from "../components/Screen";

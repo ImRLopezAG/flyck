@@ -4,10 +4,7 @@
     "jsx": "react-jsx",
     "types": ["node"],
     "lib": ["ES2023"],
-    "exactOptionalPropertyTypes": false,
-    "paths": {
-      "flyck/env": ["./src/env.ts"]
-    }
+    "exactOptionalPropertyTypes": false
   },
   "include": ["src/**/*.ts", "src/**/*.tsx", "test/**/*.ts", "test/**/*.tsx"],
   "exclude": [

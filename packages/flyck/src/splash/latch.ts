@@ -1,6 +1,9 @@
 /** How long the static launch layer stays, at most, when there is no intro. */
 import { DEFAULT_STATIC_MAX_MS } from "../entry/staticSplash";
 export { DEFAULT_STATIC_MAX_MS } from "../entry/staticSplash";
+import type { ComponentType } from "react";
+import { extensionRegistry } from "../extensions/registry";
+import type { SplashVideoProps } from "./config";
 
 export interface IntroTiming {
   /** `'ended'` waits for a video intro's end. */
@@ -88,6 +91,18 @@ export function createSplashLatch(options: SplashLatchOptions): SplashLatch {
       for (const timer of timers) clearTimeout(timer);
     },
   };
+}
+
+/**
+ * The video player `@flyck/splash/register` provides, read by name so flyck never imports the
+ * package. Rejects when the app does not list `@flyck/splash/plugin`.
+ */
+export async function loadSplashVideo(): Promise<{ SplashVideo: ComponentType<SplashVideoProps> }> {
+  const SplashVideo = extensionRegistry.service<ComponentType<SplashVideoProps>>("splashVideo");
+  if (SplashVideo === undefined) {
+    throw new Error("the video intro needs @flyck/splash; install it and list @flyck/splash/plugin in app.json.");
+  }
+  return { SplashVideo };
 }
 
 /**

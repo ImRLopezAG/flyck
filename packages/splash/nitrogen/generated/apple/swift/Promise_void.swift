@@ -10,11 +10,11 @@ internal import CxxStdlib
 public import Dispatch
 internal import FlyckSplashAppleCxx
 
-public typealias Promise_void = margelo.nitro.splash.swift_bridge.Promise_void
+public typealias Promise_void = margelo.nitro.flyck_splash.swift_bridge.Promise_void
 
 extension Promise_void {
   public typealias T = Void
-  private typealias bridge = margelo.nitro.splash.swift_bridge
+  private typealias bridge = margelo.nitro.flyck_splash.swift_bridge
 
   public func __nitroResolve(result: ()) {
     resolve()

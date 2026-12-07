@@ -14,7 +14,7 @@
 // This implementation header is consumed only by C++ translation units.
 #include <FlyckSplash/private/FlyckSplash-Swift-Cxx-Umbrella.hpp>
 
-namespace margelo::nitro::splash {
+namespace margelo::nitro::flyck_splash {
 
   /**
    * The C++ part of HybridSplashVideoSpec_cxx.swift.
@@ -75,4 +75,4 @@ namespace margelo::nitro::splash {
     ::FlyckSplash::HybridSplashVideoSpec_cxx _swiftPart;
   };
 
-} // namespace margelo::nitro::splash
+} // namespace margelo::nitro::flyck_splash

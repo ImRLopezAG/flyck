@@ -1,0 +1,43 @@
+{
+  "name": "@flyck/forms",
+  "version": "0.0.0",
+  "description": "TanStack Form bound to a Flyck route's screen, with a native discard-changes prompt.",
+  "license": "MIT",
+  "files": [
+    "dist",
+    "README.md"
+  ],
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "scripts": {
+    "build": "vp pack",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vp test run"
+  },
+  "dependencies": {
+    "@tanstack/react-form": "1.33.5"
+  },
+  "devDependencies": {
+    "@flyck/ts-config": "workspace:*",
+    "@tanstack/router-core": "1.171.39",
+    "@types/node": "24.19.2",
+    "@types/react": "19.3.0",
+    "flyck": "workspace:*",
+    "nitro-core": "1.0.0-alpha.nightly.137.gd4793c40b8b8",
+    "nitro-ui-core": "0.4.0",
+    "nitro-ui-renderer": "0.4.0",
+    "react": "19.3.0",
+    "typescript": "7.0.2",
+    "vite-plus": "1.7.0"
+  },
+  "peerDependencies": {
+    "flyck": "workspace:*",
+    "react": "19.3.0"
+  }
+}

@@ -12,7 +12,7 @@ let hybridClass
 module.exports = {
   get SplashVideo() {
     if (hybridClass === undefined) {
-      hybridClass = NitroModules.getHybridClass('splash.SplashVideo')
+      hybridClass = NitroModules.getHybridClass('flyck_splash.SplashVideo')
     }
     return hybridClass
   },

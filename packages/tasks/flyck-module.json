@@ -1,0 +1,6 @@
+{
+  "ios": {
+    "module": "FlyckTasks",
+    "appDelegateSubscribers": ["BackgroundTasksAppDelegateSubscriber", "TransfersAppDelegateSubscriber"]
+  }
+}

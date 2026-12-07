@@ -1,5 +1,5 @@
 import { useRouter } from "flyck";
-import { useRouteForm } from "flyck/form";
+import { useRouteForm } from "@flyck/forms";
 import { Button, ScrollView, TextField, VStack } from "@flyck/ui";
 import { ScrollViewContent, Text } from "nitro-ui-renderer";
 

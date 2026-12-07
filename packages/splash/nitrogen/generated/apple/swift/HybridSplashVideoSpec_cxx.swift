@@ -16,11 +16,11 @@ public import NitroUIRenderer
 @_expose(Cxx)
 public final class HybridSplashVideoSpec_cxx: HybridViewSpec_cxx {
   /**
-   * The Swift <> C++ bridge's namespace (`margelo::nitro::splash::swift_bridge`)
+   * The Swift <> C++ bridge's namespace (`margelo::nitro::flyck_splash::swift_bridge`)
    * from `FlyckSplashAppleCxx/FlyckSplashAppleCxx.h`.
    * This contains specialized C++ templates, and C++ helper functions that can be accessed from Swift.
    */
-  public typealias bridge = margelo.nitro.splash.swift_bridge
+  public typealias bridge = margelo.nitro.flyck_splash.swift_bridge
 
   /**
    * Holds the Swift implementation of `HybridSplashVideoSpec`.
@@ -30,7 +30,7 @@ public final class HybridSplashVideoSpec_cxx: HybridViewSpec_cxx {
   /**
    * Holds a weak pointer to the C++ class that wraps the Swift class.
    */
-  private var __cxxPart: bridge.std__weak_ptr_margelo__nitro__splash__HybridSplashVideoSpec_ = .init()
+  private var __cxxPart: bridge.std__weak_ptr_margelo__nitro__flyck_splash__HybridSplashVideoSpec_ = .init()
 
   /**
    * Create a new `HybridSplashVideoSpec_cxx` that wraps the given `HybridSplashVideoSpec`.
@@ -72,13 +72,13 @@ public final class HybridSplashVideoSpec_cxx: HybridViewSpec_cxx {
    * Gets (or creates) the C++ part of this Hybrid Object.
    * This handle keeps the original native object alive.
    */
-  public func getCxxPart() -> bridge.std__shared_ptr_margelo__nitro__splash__HybridSplashVideoSpec_ {
+  public func getCxxPart() -> bridge.std__shared_ptr_margelo__nitro__flyck_splash__HybridSplashVideoSpec_ {
     let cached = __cxxPart.lock()
     if cached.use_count() > 0 {
       return cached
     }
-    let value = bridge.create_std__shared_ptr_margelo__nitro__splash__HybridSplashVideoSpec_(self.toUnsafe())
-    __cxxPart = bridge.weakify_std__shared_ptr_margelo__nitro__splash__HybridSplashVideoSpec_(value)
+    let value = bridge.create_std__shared_ptr_margelo__nitro__flyck_splash__HybridSplashVideoSpec_(self.toUnsafe())
+    __cxxPart = bridge.weakify_std__shared_ptr_margelo__nitro__flyck_splash__HybridSplashVideoSpec_(value)
     return value
   }
 
@@ -86,7 +86,7 @@ public final class HybridSplashVideoSpec_cxx: HybridViewSpec_cxx {
   // metadata from two modules when the base belongs to an external module.
   @_expose(!Cxx)
   public override func getCxxPart() -> bridge.std__shared_ptr_margelo__nitro__renderer__HybridViewSpec_ {
-    let own: bridge.std__shared_ptr_margelo__nitro__splash__HybridSplashVideoSpec_ = getCxxPart()
+    let own: bridge.std__shared_ptr_margelo__nitro__flyck_splash__HybridSplashVideoSpec_ = getCxxPart()
     return bridge.upcast_SplashVideo_to_View(own)
   }
 
@@ -94,7 +94,7 @@ public final class HybridSplashVideoSpec_cxx: HybridViewSpec_cxx {
   // TODO: Remove this adapter and call the instance method directly once
   // https://github.com/swiftlang/swift/pull/92862 is merged and supported by our Swift toolchain.
   @_spi(NitroCxx)
-  public static func getCxxPart(_ value: borrowing HybridSplashVideoSpec_cxx) -> bridge.std__shared_ptr_margelo__nitro__splash__HybridSplashVideoSpec_ {
+  public static func getCxxPart(_ value: borrowing HybridSplashVideoSpec_cxx) -> bridge.std__shared_ptr_margelo__nitro__flyck_splash__HybridSplashVideoSpec_ {
     return value.getCxxPart()
   }
 
@@ -152,12 +152,12 @@ public final class HybridSplashVideoSpec_cxx: HybridViewSpec_cxx {
     __implementation.resizeMode = resizeMode
   }
 
-  public final func getOnEnd() -> (margelo.nitro.splash.swift_bridge.Callback_void)? {
+  public final func getOnEnd() -> (margelo.nitro.flyck_splash.swift_bridge.Callback_void)? {
     let value = __implementation.onEnd
     return value.map { $0.toCpp() }
   }
 
-  public final func setOnEnd(onEnd: (margelo.nitro.splash.swift_bridge.Callback_void)?) -> Void {
+  public final func setOnEnd(onEnd: (margelo.nitro.flyck_splash.swift_bridge.Callback_void)?) -> Void {
     __implementation.onEnd = onEnd.map { $0 }
   }
 

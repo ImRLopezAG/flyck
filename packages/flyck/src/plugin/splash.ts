@@ -1,5 +1,4 @@
 import { existsSync } from "node:fs";
-import { createRequire } from "node:module";
 import { basename, extname, resolve } from "node:path";
 import type { Plugin } from "rolldown";
 
@@ -11,7 +10,7 @@ export interface SplashOptions {
   image?: string;
   dark?: { backgroundColor?: string; image?: string };
   intro?: {
-    /** A video played after launch, muted; needs the `@flyck/splash` package. */
+    /** A video played after launch, muted. It plays when the app lists `@flyck/splash/plugin`; without it the static splash shows. */
     video?: string;
     /** An image shown after launch instead of a video. */
     image?: string;
@@ -23,7 +22,6 @@ export interface SplashOptions {
   };
 }
 
-export const VIDEO_PACKAGE = "@flyck/splash";
 const HEX = /^#[0-9a-fA-F]{6}$/;
 
 /** Validates the `splash` option, naming the first key that is wrong. */
@@ -79,14 +77,6 @@ export function splashPlugin(root: string, splash: SplashOptions | undefined): P
       if (splash === undefined) return "export const splash = undefined;";
       const intro = splash.intro;
       if (intro?.video !== undefined) {
-        const require = createRequire(resolve(root, "package.json"));
-        try {
-          require.resolve(`${VIDEO_PACKAGE}/package.json`);
-        } catch {
-          throw new Error(
-            `splash.intro.video needs the ${VIDEO_PACKAGE} package. Install it in the app, or use splash.intro.image.`,
-          );
-        }
         if (!existsSync(resolve(root, intro.video)))
           throw new Error(`splash.intro.video ${intro.video} does not exist.`);
       }
@@ -94,9 +84,6 @@ export function splashPlugin(root: string, splash: SplashOptions | undefined): P
         image(splash.image, "image"),
         image(splash.dark?.image, "darkImage"),
         image(intro?.image, "introImage"),
-        intro?.video === undefined
-          ? "const loadVideo = undefined;"
-          : `const loadVideo = () => import(${JSON.stringify(VIDEO_PACKAGE)});`,
         `export const splash = {`,
         `  backgroundColor: ${JSON.stringify(colorNumber(splash.backgroundColor))},`,
         `  darkBackgroundColor: ${JSON.stringify(colorNumber(splash.dark?.backgroundColor ?? splash.backgroundColor))},`,
@@ -104,7 +91,7 @@ export function splashPlugin(root: string, splash: SplashOptions | undefined): P
         `  intro: ${
           intro === undefined
             ? "undefined"
-            : `{ ...${JSON.stringify({ ...intro, video: intro.video === undefined ? undefined : videoResourceName(intro.video) })}, image: introImage, loadVideo }`
+            : `{ ...${JSON.stringify({ ...intro, video: intro.video === undefined ? undefined : videoResourceName(intro.video) })}, image: introImage }`
         },`,
         `};`,
       ].join("\n");

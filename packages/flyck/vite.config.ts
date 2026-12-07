@@ -20,18 +20,9 @@ export default defineConfig({
       // extensions — begin
       "src/extensions/index.ts",
       "src/extensions/in-tree.ts",
-      ...[
-        "auth",
-        "flags",
-        "purchases",
-        "spotlight",
-        "notifications",
-        "tasks",
-        "theme",
-        "devtools",
-        "splash",
-        "permissions",
-      ].map((name) => `src/${name}/register.ts`),
+      ...["auth", "flags", "purchases", "notifications", "theme", "devtools", "splash", "permissions"].map(
+        (name) => `src/${name}/register.ts`,
+      ),
       // extensions — end
       "src/polyfills.ts",
       "src/index.ts",
@@ -40,8 +31,6 @@ export default defineConfig({
       "src/plugin/auth.ts",
       "src/plugin/activity.ts",
       "src/entry/index.tsx",
-      "src/plugin/env/index.ts",
-      "src/env.ts",
       "src/devtools/index.ts",
       "src/testing/index.tsx",
       "src/state/index.ts",
@@ -56,12 +45,6 @@ export default defineConfig({
       // device — begin
       "src/device/index.ts",
       // device — end
-      // links — begin
-      "src/share/index.ts",
-      // links — end
-      // tasks — begin
-      "src/tasks/index.ts",
-      // tasks — end
       // db — begin
       // db — end
       // notifications — begin
@@ -80,15 +63,9 @@ export default defineConfig({
       "src/auth/oidc/index.ts",
       // auth-adapters — end
       // auth — end
-      // forms — begin
-      "src/form/index.ts",
-      // forms — end
       // flags — begin
       "src/flags/index.ts",
       // flags — end
-      // search-indexing — begin
-      "src/spotlight/index.ts",
-      // search-indexing — end
     ],
     root: "src",
     unbundle: false,

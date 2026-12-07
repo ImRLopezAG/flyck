@@ -1,0 +1,13 @@
+{
+  "$schema": "https://nitro.margelo.com/nitro.schema.json",
+  "environment": "bare",
+  "cxxNamespace": ["flyck_spotlight"],
+  "apple": {
+    "moduleName": "FlyckSpotlight"
+  },
+  "android": {
+    "namespace": ["flyck_spotlight"],
+    "cxxLibName": "FlyckSpotlight"
+  },
+  "ignorePaths": ["**/node_modules", "**/dist", "**/.build", "**/.swiftpm", "**/__fixtures__"]
+}

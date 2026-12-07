@@ -1,0 +1,19 @@
+{
+  "version": 2,
+  "classes": {
+    "Share": {
+      "android": {
+        "implementation": {
+          "className": "HybridShare"
+        },
+        "language": "kotlin"
+      },
+      "apple": {
+        "implementation": {
+          "className": "HybridShare"
+        },
+        "language": "swift"
+      }
+    }
+  }
+}

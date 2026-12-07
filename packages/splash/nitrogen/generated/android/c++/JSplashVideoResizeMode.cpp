@@ -12,15 +12,15 @@
 
 namespace margelo::nitro {
 
-  jni::local_ref<margelo::nitro::splash::JSplashVideoResizeMode> JSIConverter<jni::local_ref<margelo::nitro::splash::JSplashVideoResizeMode>>::fromJSI(jsi::Runtime& runtime, const jsi::Value& value) {
-    return margelo::nitro::splash::JSplashVideoResizeMode::fromValue(valueFromJSI(runtime, value));
+  jni::local_ref<margelo::nitro::flyck_splash::JSplashVideoResizeMode> JSIConverter<jni::local_ref<margelo::nitro::flyck_splash::JSplashVideoResizeMode>>::fromJSI(jsi::Runtime& runtime, const jsi::Value& value) {
+    return margelo::nitro::flyck_splash::JSplashVideoResizeMode::fromValue(valueFromJSI(runtime, value));
   }
 
-  jni::alias_ref<margelo::nitro::splash::JSplashVideoResizeMode> JSIConverter<jni::alias_ref<margelo::nitro::splash::JSplashVideoResizeMode>>::fromJSI(jsi::Runtime& runtime, const jsi::Value& value) {
-    return margelo::nitro::splash::JSplashVideoResizeMode::borrowedFromValue(valueFromJSI(runtime, value));
+  jni::alias_ref<margelo::nitro::flyck_splash::JSplashVideoResizeMode> JSIConverter<jni::alias_ref<margelo::nitro::flyck_splash::JSplashVideoResizeMode>>::fromJSI(jsi::Runtime& runtime, const jsi::Value& value) {
+    return margelo::nitro::flyck_splash::JSplashVideoResizeMode::borrowedFromValue(valueFromJSI(runtime, value));
   }
 
-  int32_t JSIConverter<jni::local_ref<margelo::nitro::splash::JSplashVideoResizeMode>>::valueFromJSI(jsi::Runtime& runtime, const jsi::Value& value) {
+  int32_t JSIConverter<jni::local_ref<margelo::nitro::flyck_splash::JSplashVideoResizeMode>>::valueFromJSI(jsi::Runtime& runtime, const jsi::Value& value) {
     const auto string = value.asString(runtime).utf8(runtime);
     switch (hashString(string)) {
       case hashString("contain"): return 0;
@@ -30,7 +30,7 @@ namespace margelo::nitro {
     }
   }
 
-  jsi::Value JSIConverter<jni::local_ref<margelo::nitro::splash::JSplashVideoResizeMode>>::toJSI(jsi::Runtime& runtime, jni::alias_ref<margelo::nitro::splash::JSplashVideoResizeMode> value) {
+  jsi::Value JSIConverter<jni::local_ref<margelo::nitro::flyck_splash::JSplashVideoResizeMode>>::toJSI(jsi::Runtime& runtime, jni::alias_ref<margelo::nitro::flyck_splash::JSplashVideoResizeMode> value) {
     switch (value->value()) {
       case 0: return createJSIString<"contain">(runtime);
       case 1: return createJSIString<"cover">(runtime);
@@ -39,7 +39,7 @@ namespace margelo::nitro {
     }
   }
 
-  bool JSIConverter<jni::local_ref<margelo::nitro::splash::JSplashVideoResizeMode>>::canConvert(jsi::Runtime& runtime, const jsi::Value& value) {
+  bool JSIConverter<jni::local_ref<margelo::nitro::flyck_splash::JSplashVideoResizeMode>>::canConvert(jsi::Runtime& runtime, const jsi::Value& value) {
     if (!value.isString()) return false;
     const auto string = value.getString(runtime).utf8(runtime);
     switch (hashString(string)) {

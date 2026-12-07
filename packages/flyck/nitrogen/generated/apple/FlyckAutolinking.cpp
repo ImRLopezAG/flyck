@@ -10,7 +10,6 @@
 
 #include <Flyck/private/HybridAppLifecycleSpecSwift.hpp>
 #include <Flyck/private/HybridAuthNativeSpecSwift.hpp>
-#include <Flyck/private/HybridBackgroundTasksSpecSwift.hpp>
 #include <Flyck/private/HybridDurableStoreSpecSwift.hpp>
 #include <Flyck/private/HybridIncomingUrlsSpecSwift.hpp>
 #include <Flyck/private/HybridNavigationStateSpecSwift.hpp>
@@ -23,10 +22,7 @@
 #include <Flyck/private/HybridRouterTelemetrySpecSwift.hpp>
 #include <Flyck/private/HybridRouterThemeSpecSwift.hpp>
 #include <Flyck/private/HybridScreenSecuritySpecSwift.hpp>
-#include <Flyck/private/HybridSearchIndexSpecSwift.hpp>
 #include <Flyck/private/HybridSecureRandomSpecSwift.hpp>
-#include <Flyck/private/HybridShareSpecSwift.hpp>
-#include <Flyck/private/HybridTransfersSpecSwift.hpp>
 
 namespace margelo::nitro::flyck {
   void registerHybridClasses() {
@@ -35,7 +31,6 @@ namespace margelo::nitro::flyck {
 
     HybridClassRegistry::registerHybridClass("flyck.AppLifecycle", HybridAppLifecycleSpecSwift::Class::get());
     HybridClassRegistry::registerHybridClass("flyck.AuthNative", HybridAuthNativeSpecSwift::Class::get());
-    HybridClassRegistry::registerHybridClass("flyck.BackgroundTasks", HybridBackgroundTasksSpecSwift::Class::get());
     HybridClassRegistry::registerHybridClass("flyck.DurableStore", HybridDurableStoreSpecSwift::Class::get());
     HybridClassRegistry::registerHybridClass("flyck.IncomingUrls", HybridIncomingUrlsSpecSwift::Class::get());
     HybridClassRegistry::registerHybridClass("flyck.NavigationState", HybridNavigationStateSpecSwift::Class::get());
@@ -48,9 +43,6 @@ namespace margelo::nitro::flyck {
     HybridClassRegistry::registerHybridClass("flyck.RouterTelemetry", HybridRouterTelemetrySpecSwift::Class::get());
     HybridClassRegistry::registerHybridClass("flyck.RouterTheme", HybridRouterThemeSpecSwift::Class::get());
     HybridClassRegistry::registerHybridClass("flyck.ScreenSecurity", HybridScreenSecuritySpecSwift::Class::get());
-    HybridClassRegistry::registerHybridClass("flyck.SearchIndex", HybridSearchIndexSpecSwift::Class::get());
     HybridClassRegistry::registerHybridClass("flyck.SecureRandom", HybridSecureRandomSpecSwift::Class::get());
-    HybridClassRegistry::registerHybridClass("flyck.Share", HybridShareSpecSwift::Class::get());
-    HybridClassRegistry::registerHybridClass("flyck.Transfers", HybridTransfersSpecSwift::Class::get());
   }
 } // namespace margelo::nitro::flyck

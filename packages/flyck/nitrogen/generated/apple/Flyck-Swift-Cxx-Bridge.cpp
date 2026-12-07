@@ -17,7 +17,6 @@
 #include <NitroModules/JSIConverter+SwiftOptional.hpp>
 #include <Flyck/private/BiometricOutcome-Swift.hpp>
 #include <Flyck/private/ProtectedRead-Swift.hpp>
-#include <Flyck/private/HybridBackgroundTasksSpecSwift.hpp>
 #include <Flyck/private/HybridDurableStoreSpecSwift.hpp>
 #include <Flyck/private/HybridIncomingUrlsSpecSwift.hpp>
 #include <Flyck/private/IncomingUrl-Swift.hpp>
@@ -42,16 +41,7 @@
 #include <Flyck/private/HybridScreenSecuritySpecSwift.hpp>
 #include <Flyck/private/CaptureKind-Swift.hpp>
 #include <Flyck/private/CaptureEvent-Swift.hpp>
-#include <Flyck/private/HybridSearchIndexSpecSwift.hpp>
-#include <NitroModules/JSIConverter+SwiftArray.hpp>
-#include <Flyck/private/SearchEntry-Swift.hpp>
-#include <Flyck/private/SwiftContainer_swift__Array___Flyck__SearchEntry_-Swift.hpp>
 #include <Flyck/private/HybridSecureRandomSpecSwift.hpp>
-#include <Flyck/private/HybridShareSpecSwift.hpp>
-#include <Flyck/private/NativeShareResult-Swift.hpp>
-#include <Flyck/private/HybridTransfersSpecSwift.hpp>
-#include <Flyck/private/TransferKind-Swift.hpp>
-#include <Flyck/private/TransferResult-Swift.hpp>
 
 namespace margelo::nitro::flyck::swift_bridge {
   std__shared_ptr_margelo__nitro__flyck__HybridAppLifecycleSpec_ create_std__shared_ptr_margelo__nitro__flyck__HybridAppLifecycleSpec_(void* NON_NULL pointer) {
@@ -191,74 +181,6 @@ namespace margelo::nitro::flyck::swift_bridge {
       NitroModules::withSwiftValue(value, [&](const void* pointer) {
         listener(pointer);
       });
-    });
-  }
-
-  std__shared_ptr_margelo__nitro__flyck__HybridBackgroundTasksSpec_ create_std__shared_ptr_margelo__nitro__flyck__HybridBackgroundTasksSpec_(void* NON_NULL pointer) {
-    return std::make_shared<margelo::nitro::flyck::HybridBackgroundTasksSpecSwift>(::Flyck::HybridBackgroundTasksSpec_cxx::fromUnsafe(pointer));
-  }
-
-  void* NON_NULL get_std__shared_ptr_margelo__nitro__flyck__HybridBackgroundTasksSpec_(const std::shared_ptr<HybridObject>& value) {
-    auto wrapper = std::dynamic_pointer_cast<margelo::nitro::flyck::HybridBackgroundTasksSpecSwift>(value);
-    if (!wrapper) throw std::runtime_error("HybridBackgroundTasksSpec is not implemented in Swift");
-    return wrapper->getSwiftPart().toUnsafe();
-  }
-
-  Result<void, margelo::nitro::flyck::swift_bridge::ResultTag> callSync_Callback_void_swift__String_swift__String(const Callback_void_swift__String_swift__String& callback, const void* NON_NULL param0, const void* NON_NULL param1) noexcept {
-    try {
-      callback.callSync(NitroModules::copySwiftValue<swift::String>(param0), NitroModules::copySwiftValue<swift::String>(param1));
-      return Result<void, margelo::nitro::flyck::swift_bridge::ResultTag>::withValue();
-    } catch (...) {
-      return Result<void, margelo::nitro::flyck::swift_bridge::ResultTag>::withError(std::current_exception());
-    }
-  }
-
-  Promise<void> callAsync_Callback_void_swift__String_swift__String(const Callback_void_swift__String_swift__String& callback, const void* NON_NULL param0, const void* NON_NULL param1) {
-    return callback.callAsync(NitroModules::copySwiftValue<swift::String>(param0), NitroModules::copySwiftValue<swift::String>(param1));
-  }
-
-  void callAndForget_Callback_void_swift__String_swift__String(const Callback_void_swift__String_swift__String& callback, const void* NON_NULL param0, const void* NON_NULL param1) {
-    callback.callAndForget(NitroModules::copySwiftValue<swift::String>(param0), NitroModules::copySwiftValue<swift::String>(param1));
-  }
-
-  Callback_void_swift__String_swift__String create_Callback_void_swift__String_swift__String(std::function<Result<void, margelo::nitro::flyck::swift_bridge::ResultTag>(const void* NON_NULL param0, const void* NON_NULL param1)> closure) {
-    return Callback_void_swift__String_swift__String::make([closure = std::move(closure)](const swift::String& param0, const swift::String& param1) -> void {
-      auto __result = borrowSwiftValue(param0, [&](const void* param0) {
-        return borrowSwiftValue(param1, [&](const void* param1) {
-          return closure(param0, param1);
-        });
-      });
-      if (__result.hasError()) [[unlikely]] {
-        std::rethrow_exception(__result.error());
-      }
-    });
-  }
-
-  Result<void, margelo::nitro::flyck::swift_bridge::ResultTag> callSync_Callback_void_swift__String(const Callback_void_swift__String& callback, const void* NON_NULL param0) noexcept {
-    try {
-      callback.callSync(NitroModules::copySwiftValue<swift::String>(param0));
-      return Result<void, margelo::nitro::flyck::swift_bridge::ResultTag>::withValue();
-    } catch (...) {
-      return Result<void, margelo::nitro::flyck::swift_bridge::ResultTag>::withError(std::current_exception());
-    }
-  }
-
-  Promise<void> callAsync_Callback_void_swift__String(const Callback_void_swift__String& callback, const void* NON_NULL param0) {
-    return callback.callAsync(NitroModules::copySwiftValue<swift::String>(param0));
-  }
-
-  void callAndForget_Callback_void_swift__String(const Callback_void_swift__String& callback, const void* NON_NULL param0) {
-    callback.callAndForget(NitroModules::copySwiftValue<swift::String>(param0));
-  }
-
-  Callback_void_swift__String create_Callback_void_swift__String(std::function<Result<void, margelo::nitro::flyck::swift_bridge::ResultTag>(const void* NON_NULL param0)> closure) {
-    return Callback_void_swift__String::make([closure = std::move(closure)](const swift::String& param0) -> void {
-      auto __result = borrowSwiftValue(param0, [&](const void* param0) {
-        return closure(param0);
-      });
-      if (__result.hasError()) [[unlikely]] {
-        std::rethrow_exception(__result.error());
-      }
     });
   }
 
@@ -488,6 +410,64 @@ namespace margelo::nitro::flyck::swift_bridge {
     });
   }
 
+  Result<void, margelo::nitro::flyck::swift_bridge::ResultTag> callSync_Callback_void_swift__String_swift__String(const Callback_void_swift__String_swift__String& callback, const void* NON_NULL param0, const void* NON_NULL param1) noexcept {
+    try {
+      callback.callSync(NitroModules::copySwiftValue<swift::String>(param0), NitroModules::copySwiftValue<swift::String>(param1));
+      return Result<void, margelo::nitro::flyck::swift_bridge::ResultTag>::withValue();
+    } catch (...) {
+      return Result<void, margelo::nitro::flyck::swift_bridge::ResultTag>::withError(std::current_exception());
+    }
+  }
+
+  Promise<void> callAsync_Callback_void_swift__String_swift__String(const Callback_void_swift__String_swift__String& callback, const void* NON_NULL param0, const void* NON_NULL param1) {
+    return callback.callAsync(NitroModules::copySwiftValue<swift::String>(param0), NitroModules::copySwiftValue<swift::String>(param1));
+  }
+
+  void callAndForget_Callback_void_swift__String_swift__String(const Callback_void_swift__String_swift__String& callback, const void* NON_NULL param0, const void* NON_NULL param1) {
+    callback.callAndForget(NitroModules::copySwiftValue<swift::String>(param0), NitroModules::copySwiftValue<swift::String>(param1));
+  }
+
+  Callback_void_swift__String_swift__String create_Callback_void_swift__String_swift__String(std::function<Result<void, margelo::nitro::flyck::swift_bridge::ResultTag>(const void* NON_NULL param0, const void* NON_NULL param1)> closure) {
+    return Callback_void_swift__String_swift__String::make([closure = std::move(closure)](const swift::String& param0, const swift::String& param1) -> void {
+      auto __result = borrowSwiftValue(param0, [&](const void* param0) {
+        return borrowSwiftValue(param1, [&](const void* param1) {
+          return closure(param0, param1);
+        });
+      });
+      if (__result.hasError()) [[unlikely]] {
+        std::rethrow_exception(__result.error());
+      }
+    });
+  }
+
+  Result<void, margelo::nitro::flyck::swift_bridge::ResultTag> callSync_Callback_void_swift__String(const Callback_void_swift__String& callback, const void* NON_NULL param0) noexcept {
+    try {
+      callback.callSync(NitroModules::copySwiftValue<swift::String>(param0));
+      return Result<void, margelo::nitro::flyck::swift_bridge::ResultTag>::withValue();
+    } catch (...) {
+      return Result<void, margelo::nitro::flyck::swift_bridge::ResultTag>::withError(std::current_exception());
+    }
+  }
+
+  Promise<void> callAsync_Callback_void_swift__String(const Callback_void_swift__String& callback, const void* NON_NULL param0) {
+    return callback.callAsync(NitroModules::copySwiftValue<swift::String>(param0));
+  }
+
+  void callAndForget_Callback_void_swift__String(const Callback_void_swift__String& callback, const void* NON_NULL param0) {
+    callback.callAndForget(NitroModules::copySwiftValue<swift::String>(param0));
+  }
+
+  Callback_void_swift__String create_Callback_void_swift__String(std::function<Result<void, margelo::nitro::flyck::swift_bridge::ResultTag>(const void* NON_NULL param0)> closure) {
+    return Callback_void_swift__String::make([closure = std::move(closure)](const swift::String& param0) -> void {
+      auto __result = borrowSwiftValue(param0, [&](const void* param0) {
+        return closure(param0);
+      });
+      if (__result.hasError()) [[unlikely]] {
+        std::rethrow_exception(__result.error());
+      }
+    });
+  }
+
   std__shared_ptr_margelo__nitro__flyck__HybridPermissionsSpec_ create_std__shared_ptr_margelo__nitro__flyck__HybridPermissionsSpec_(void* NON_NULL pointer) {
     return std::make_shared<margelo::nitro::flyck::HybridPermissionsSpecSwift>(::Flyck::HybridPermissionsSpec_cxx::fromUnsafe(pointer));
   }
@@ -668,34 +648,6 @@ namespace margelo::nitro::flyck::swift_bridge {
     });
   }
 
-  std__shared_ptr_margelo__nitro__flyck__HybridSearchIndexSpec_ create_std__shared_ptr_margelo__nitro__flyck__HybridSearchIndexSpec_(void* NON_NULL pointer) {
-    return std::make_shared<margelo::nitro::flyck::HybridSearchIndexSpecSwift>(::Flyck::HybridSearchIndexSpec_cxx::fromUnsafe(pointer));
-  }
-
-  void* NON_NULL get_std__shared_ptr_margelo__nitro__flyck__HybridSearchIndexSpec_(const std::shared_ptr<HybridObject>& value) {
-    auto wrapper = std::dynamic_pointer_cast<margelo::nitro::flyck::HybridSearchIndexSpecSwift>(value);
-    if (!wrapper) throw std::runtime_error("HybridSearchIndexSpec is not implemented in Swift");
-    return wrapper->getSwiftPart().toUnsafe();
-  }
-
-  Promise___Flyck__SwiftContainer_swift__Array___Flyck__SearchEntry_ create_Promise___Flyck__SwiftContainer_swift__Array___Flyck__SearchEntry_() { return Promise___Flyck__SwiftContainer_swift__Array___Flyck__SearchEntry_::pending(); }
-
-  void reject_Promise___Flyck__SwiftContainer_swift__Array___Flyck__SearchEntry_(const Promise___Flyck__SwiftContainer_swift__Array___Flyck__SearchEntry_& promise, std::exception_ptr error) { promise.reject(std::move(error)); }
-
-  void listenRejected_Promise___Flyck__SwiftContainer_swift__Array___Flyck__SearchEntry_(const Promise___Flyck__SwiftContainer_swift__Array___Flyck__SearchEntry_& promise, std::function<void(const std::exception_ptr&)> listener) { promise.addOnRejectedListener(std::move(listener)); }
-
-  void resolve_Promise___Flyck__SwiftContainer_swift__Array___Flyck__SearchEntry_(const Promise___Flyck__SwiftContainer_swift__Array___Flyck__SearchEntry_& promise, const void* NON_NULL value) {
-    promise.resolve(NitroModules::copySwiftValue<::Flyck::SwiftContainer_swift__Array___Flyck__SearchEntry_>(value));
-  }
-
-  void listen_Promise___Flyck__SwiftContainer_swift__Array___Flyck__SearchEntry_(const Promise___Flyck__SwiftContainer_swift__Array___Flyck__SearchEntry_& promise, std::function<void(const void* NON_NULL)> listener) {
-    promise.addOnResolvedListener([listener = std::move(listener)](const ::Flyck::SwiftContainer_swift__Array___Flyck__SearchEntry_& value) {
-      NitroModules::withSwiftValue(value, [&](const void* pointer) {
-        listener(pointer);
-      });
-    });
-  }
-
   std__shared_ptr_margelo__nitro__flyck__HybridSecureRandomSpec_ create_std__shared_ptr_margelo__nitro__flyck__HybridSecureRandomSpec_(void* NON_NULL pointer) {
     return std::make_shared<margelo::nitro::flyck::HybridSecureRandomSpecSwift>(::Flyck::HybridSecureRandomSpec_cxx::fromUnsafe(pointer));
   }
@@ -704,71 +656,5 @@ namespace margelo::nitro::flyck::swift_bridge {
     auto wrapper = std::dynamic_pointer_cast<margelo::nitro::flyck::HybridSecureRandomSpecSwift>(value);
     if (!wrapper) throw std::runtime_error("HybridSecureRandomSpec is not implemented in Swift");
     return wrapper->getSwiftPart().toUnsafe();
-  }
-
-  std__shared_ptr_margelo__nitro__flyck__HybridShareSpec_ create_std__shared_ptr_margelo__nitro__flyck__HybridShareSpec_(void* NON_NULL pointer) {
-    return std::make_shared<margelo::nitro::flyck::HybridShareSpecSwift>(::Flyck::HybridShareSpec_cxx::fromUnsafe(pointer));
-  }
-
-  void* NON_NULL get_std__shared_ptr_margelo__nitro__flyck__HybridShareSpec_(const std::shared_ptr<HybridObject>& value) {
-    auto wrapper = std::dynamic_pointer_cast<margelo::nitro::flyck::HybridShareSpecSwift>(value);
-    if (!wrapper) throw std::runtime_error("HybridShareSpec is not implemented in Swift");
-    return wrapper->getSwiftPart().toUnsafe();
-  }
-
-  Promise___Flyck__NativeShareResult create_Promise___Flyck__NativeShareResult() { return Promise___Flyck__NativeShareResult::pending(); }
-
-  void reject_Promise___Flyck__NativeShareResult(const Promise___Flyck__NativeShareResult& promise, std::exception_ptr error) { promise.reject(std::move(error)); }
-
-  void listenRejected_Promise___Flyck__NativeShareResult(const Promise___Flyck__NativeShareResult& promise, std::function<void(const std::exception_ptr&)> listener) { promise.addOnRejectedListener(std::move(listener)); }
-
-  void resolve_Promise___Flyck__NativeShareResult(const Promise___Flyck__NativeShareResult& promise, const void* NON_NULL value) {
-    promise.resolve(NitroModules::copySwiftValue<::Flyck::NativeShareResult>(value));
-  }
-
-  void listen_Promise___Flyck__NativeShareResult(const Promise___Flyck__NativeShareResult& promise, std::function<void(const void* NON_NULL)> listener) {
-    promise.addOnResolvedListener([listener = std::move(listener)](const ::Flyck::NativeShareResult& value) {
-      NitroModules::withSwiftValue(value, [&](const void* pointer) {
-        listener(pointer);
-      });
-    });
-  }
-
-  std__shared_ptr_margelo__nitro__flyck__HybridTransfersSpec_ create_std__shared_ptr_margelo__nitro__flyck__HybridTransfersSpec_(void* NON_NULL pointer) {
-    return std::make_shared<margelo::nitro::flyck::HybridTransfersSpecSwift>(::Flyck::HybridTransfersSpec_cxx::fromUnsafe(pointer));
-  }
-
-  void* NON_NULL get_std__shared_ptr_margelo__nitro__flyck__HybridTransfersSpec_(const std::shared_ptr<HybridObject>& value) {
-    auto wrapper = std::dynamic_pointer_cast<margelo::nitro::flyck::HybridTransfersSpecSwift>(value);
-    if (!wrapper) throw std::runtime_error("HybridTransfersSpec is not implemented in Swift");
-    return wrapper->getSwiftPart().toUnsafe();
-  }
-
-  Result<void, margelo::nitro::flyck::swift_bridge::ResultTag> callSync_Callback_void___Flyck__TransferResult(const Callback_void___Flyck__TransferResult& callback, const void* NON_NULL param0) noexcept {
-    try {
-      callback.callSync(NitroModules::copySwiftValue<::Flyck::TransferResult>(param0));
-      return Result<void, margelo::nitro::flyck::swift_bridge::ResultTag>::withValue();
-    } catch (...) {
-      return Result<void, margelo::nitro::flyck::swift_bridge::ResultTag>::withError(std::current_exception());
-    }
-  }
-
-  Promise<void> callAsync_Callback_void___Flyck__TransferResult(const Callback_void___Flyck__TransferResult& callback, const void* NON_NULL param0) {
-    return callback.callAsync(NitroModules::copySwiftValue<::Flyck::TransferResult>(param0));
-  }
-
-  void callAndForget_Callback_void___Flyck__TransferResult(const Callback_void___Flyck__TransferResult& callback, const void* NON_NULL param0) {
-    callback.callAndForget(NitroModules::copySwiftValue<::Flyck::TransferResult>(param0));
-  }
-
-  Callback_void___Flyck__TransferResult create_Callback_void___Flyck__TransferResult(std::function<Result<void, margelo::nitro::flyck::swift_bridge::ResultTag>(const void* NON_NULL param0)> closure) {
-    return Callback_void___Flyck__TransferResult::make([closure = std::move(closure)](const ::Flyck::TransferResult& param0) -> void {
-      auto __result = borrowSwiftValue(param0, [&](const void* param0) {
-        return closure(param0);
-      });
-      if (__result.hasError()) [[unlikely]] {
-        std::rethrow_exception(__result.error());
-      }
-    });
   }
 } // namespace margelo::nitro::flyck::swift_bridge

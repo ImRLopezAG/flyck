@@ -3,7 +3,6 @@ import { resolveConventions } from "./conventions";
 import { flagsPlugin } from "./flags";
 import type { RouterPluginOptions } from "./options";
 import { contributeFooter, declareOptionKeys, type BuildContext } from "./registry";
-import { tasksPlugin } from "./tasks";
 import { telemetryPlugin } from "./telemetry";
 
 /**
@@ -53,12 +52,6 @@ const builtInFeatures: readonly BuiltInFeature[] = [
         rootOptions: ["permissions", "permissionComponent"],
       });
       return [];
-    },
-  },
-  {
-    packageName: "@flyck/tasks",
-    register(context, options) {
-      return [tasksPlugin(context.root, options)];
     },
   },
   {

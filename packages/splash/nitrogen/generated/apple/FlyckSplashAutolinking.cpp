@@ -10,11 +10,11 @@
 
 #include <FlyckSplash/private/HybridSplashVideoSpecSwift.hpp>
 
-namespace margelo::nitro::splash {
+namespace margelo::nitro::flyck_splash {
   void registerHybridClasses() {
     using namespace margelo::nitro;
-    using namespace margelo::nitro::splash;
+    using namespace margelo::nitro::flyck_splash;
 
-    HybridClassRegistry::registerHybridClass("splash.SplashVideo", HybridSplashVideoSpecSwift::Class::get());
+    HybridClassRegistry::registerHybridClass("flyck_splash.SplashVideo", HybridSplashVideoSpecSwift::Class::get());
   }
-} // namespace margelo::nitro::splash
+} // namespace margelo::nitro::flyck_splash

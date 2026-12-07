@@ -4,7 +4,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type ComponentType } from
 import type { AnyFlyck } from "../router/createRouter";
 import type { SplashConfig, SplashVideoProps } from "./config";
 import { firstLoadSettled } from "../entry/firstLoad";
-import { createSplashLatch, loadIntroVideo } from "./latch";
+import { createSplashLatch, loadIntroVideo, loadSplashVideo } from "./latch";
 
 export type { SplashConfig, SplashVideoProps } from "./config";
 
@@ -73,9 +73,8 @@ export function SplashOverlay({
     [latch],
   );
   useEffect(() => {
-    const load = splash.intro?.loadVideo;
-    if (!latch.playsIntro || load === undefined) return;
-    void loadIntroVideo(load, latch).then((module) => {
+    if (!latch.playsIntro || splash.intro?.video === undefined) return;
+    void loadIntroVideo(loadSplashVideo, latch).then((module) => {
       if (module !== undefined) setVideo(() => module.SplashVideo);
     });
   }, [splash, latch]);

@@ -2,9 +2,6 @@
 import "../auth/register";
 import "../flags/register";
 import "../purchases/register";
-import "../spotlight/register";
 import "../notifications/register";
-import "../tasks/register";
 import "../theme/register";
 import "../devtools/register";
-import "../splash/register";

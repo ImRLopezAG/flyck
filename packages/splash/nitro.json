@@ -1,13 +1,13 @@
 {
   "$schema": "https://nitro.margelo.com/nitro.schema.json",
   "environment": "bare",
-  "cxxNamespace": ["splash"],
+  "cxxNamespace": ["flyck_splash"],
   "apple": {
     "moduleName": "FlyckSplash"
   },
   "android": {
-    "namespace": ["splash"],
+    "namespace": ["flyck_splash"],
     "cxxLibName": "FlyckSplash"
   },
-  "ignorePaths": ["**/node_modules", "**/.build", "**/.swiftpm"]
+  "ignorePaths": ["**/node_modules", "**/.build", "**/.swiftpm", "**/dist", "**/__fixtures__"]
 }

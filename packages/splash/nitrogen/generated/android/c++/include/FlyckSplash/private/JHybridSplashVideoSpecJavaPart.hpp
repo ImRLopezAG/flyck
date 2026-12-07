@@ -12,7 +12,7 @@
 #include <memory>
 #include <NitroUIRenderer/private/JHybridViewSpecJavaPart.hpp>
 
-namespace margelo::nitro::splash {
+namespace margelo::nitro::flyck_splash {
 
   namespace jni = facebook::jni;
 
@@ -20,8 +20,8 @@ namespace margelo::nitro::splash {
 
   struct JHybridSplashVideoSpecJavaPart : public jni::JavaClass<JHybridSplashVideoSpecJavaPart, margelo::nitro::renderer::JHybridViewSpecJavaPart> {
     using HybridType = JHybridSplashVideoSpec;
-    static constexpr auto kJavaDescriptor = "Lcom/margelo/nitro/splash/HybridSplashVideoSpec;";
+    static constexpr auto kJavaDescriptor = "Lcom/margelo/nitro/flyck_splash/HybridSplashVideoSpec;";
     std::shared_ptr<JHybridSplashVideoSpec> getJHybridSplashVideoSpec();
   };
 
-} // namespace margelo::nitro::splash
+} // namespace margelo::nitro::flyck_splash

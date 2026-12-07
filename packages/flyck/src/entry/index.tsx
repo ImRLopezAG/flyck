@@ -1,5 +1,7 @@
 import "../polyfills";
 import "../extensions/in-tree";
+// The static splash overlay, which flyck keeps; `@flyck/splash` adds the intro video to it.
+import "../splash/register";
 import { extensionRegistry } from "../extensions";
 import { startupMark } from "../router/instrumentation";
 import { Application, renderRoot, ViewController, Window } from "nitro-ui-renderer";
@@ -25,9 +27,6 @@ import { Root } from "./Root";
 // flags — begin
 import { flags } from "virtual:flyck/flags";
 // flags — end
-// tasks — begin
-import { tasks } from "virtual:flyck/tasks";
-// tasks — end
 
 startupMark("bundleLoad");
 // followups: before the launch URL is read, so a callback from a killed sign-in never routes.
@@ -51,7 +50,6 @@ for (const extension of extensionRegistry.extensions()) {
     theme,
     platform: platform ?? Platform.OS,
     flags,
-    tasks,
     reduceMotion: () => nativeLinking?.isReduceMotionEnabled() ?? false,
   });
 }

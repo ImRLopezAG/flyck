@@ -1,0 +1,6 @@
+// @flyck/spotlight's Android dependencies, which Nitro UI's runtime project applies.
+dependencies {
+  // AppSearch's local storage for the search index.
+  implementation "androidx.appsearch:appsearch:1.1.0"
+  implementation "androidx.appsearch:appsearch-local-storage:1.1.0"
+}
