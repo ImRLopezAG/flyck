@@ -439,6 +439,54 @@ The gate passes across 14 packages, with 872 core tests.
 - **CI:** the native consent shell (`test/native/telemetry-consent.swift`) isn't run by `bun run test`, and should join CI in U18.
 - **Upstream candidate:** `shouldKeepSplashScreen` holding on a stranded layout request in stock `nitro-ui-renderer`.
 
+**Wave 6 (U11, U17), closed 2026-12-07 at `5857623c`.**
+- **U11:** extracted `@flyck/auth`, including the workos, better-auth and oidc subpaths, the AuthNative spec, biometrics and `@flyck/auth/testing`.
+- **U17:** added the `create-flyck` starter, which uses stock Nitro UI 0.4.0, no patches, an `@/*` alias, a default icon, ProMotion and a `.gitignore` covering the prelude and `.env*`.
+- **Gate:** flyck 802, auth 84, create-flyck 38.
+
+**Stock Nitro UI compatibility (native).** A fresh `create-flyck` app built on iOS but failed on Android. Our published Kotlin imported names that exist only in our patches: `NitroRuntimeHost` (in the core, tasks and notifications) and `MaterialSeed` (in the core).
+- `PatchedNitroUi.kt` now reaches them by reflection. When they are missing it logs one warning and does nothing.
+- R8 keep rules preserve the reflected names, checked with `dexdump` on a minified release.
+- `nativeStockImports.test.ts` guards Kotlin and Swift against patch-only names.
+- On stock Nitro UI, Android degrades as follows:
+  - background workers skip with a warning;
+  - `finishInBackground` pauses with the Activity;
+  - silent-push handlers are skipped;
+  - the navigation bars keep stock colours.
+- A fresh stock app now builds and runs on both platforms.
+
+**The review** found three issues, all fixed:
+- **Screen privacy depended on auth.** The core now owns the app-switcher cover: `ScreenSecuritySceneSubscriber` covers on resign-active on iOS, and a core `PrivacyActivityListener` handles Android. `@flyck/auth` keeps only `LockCoverActivityListener`.
+- **R8 keep rules** were missing for the reflected names. They are now added.
+- **`create-flyck` accepted bundle ids that iOS rejects.** Underscores are now refused, and hyphens map to underscores for the Android package name.
+
+Device checks then found two `WindowLeaked` errors when Android recreates the Activity, one from the switcher cover and one from the lock cover. Both are fixed: neither covers an Activity being torn down, and both drop their window on destroy.
+
+**Devices**
+- **Harness:** Android 184/187, iOS 182/190, both with only known failures.
+- **Auth on Android, all passing:**
+  - the redirect to login;
+  - sign-in, including chat's OIDC flow;
+  - `biometric` failing closed when nothing is enrolled, then prompting and unlocking once enrolled;
+  - the app lock;
+  - a blank Recents card;
+  - sign-out landing on login.
+- **Auth on iOS:** the redirect, sign-in and biometric prompt pass. The lock, switcher cover and sign-out persistence are blocked by keychain -34018 on unsigned simulators.
+- **Privacy:**
+  - **Without auth** (a temporary secure route in notes-offline, since removed): Recents is blank, including after a recreation, with no leak.
+  - **With the app lock** in sync-lab: one lock window sits above the app, it comes back after a recreation, and unlocking removes it.
+  - **iOS:** agent-device can't capture the app switcher, so iOS relies on the `secure-screens` harness and the core-subscriber test.
+
+**Follow-ups**
+- **Starter template:**
+  - its `Text` raises 3 `iosRenderer` dev hints;
+  - it lists `@flyck/ui` and `@flyck/style` directly and pins `@flyck/*` at 0.0.0, which U18 resolves;
+  - release builds sign with the debug keystore, documented as development only.
+- **`bun create flyck`** is untested until the packages are published.
+- **The reflective `JSRuntime.setActive`** reaches an internal Nitro UI API, which is a compatibility risk.
+- **The native guard** is a regex heuristic, not proof by compilation. A real stock build belongs in U18's CI.
+- **Device tooling:** agent-device has no rotate or fingerprint command, so those steps used `adb`.
+
 ### Assumptions
 
 - Wave F of the alpha plan (U83 configurable paths, U17 docs) merges before U1 starts. U1 renames whatever U83 and U17 produced.
