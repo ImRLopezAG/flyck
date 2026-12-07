@@ -521,6 +521,27 @@ Device checks then found two `WindowLeaked` errors when Android recreates the Ac
   - `flyck add` writes the bare version `0.0.0`, which is for U18 to fix;
   - a running dev server rewrites `routeTree.gen.ts` from the `app.json` it read at startup.
 
+**Wave 8 (U15), closed 2026-12-07 at `6e2aef30`.** `@flyck/devtools` and `@flyck/testing` were extracted, and the feature mocks moved to each package's `/testing` subpath. Only theme is still registered in the core.
+- **Router fix:** with a gate holding a pending match, `startTransition` reported a still-pending commit as rendered. Router-core's scroll restoration then called the browser-only `scrollTo`, which logged the "1 Error" badge on both platforms. Now only a pending fallback that is actually shown counts as rendered, and router-core's scroll restoration is off on native. That relies on the private `_scroll.r` flag, and `rendered.test.tsx` guards against a router-core upgrade reinstalling it, including through `router.update()`. Confirmed on devices: across three cold runs per platform, there was no badge.
+- **Review fixes:**
+  - `mockScreenSecurity` moved to `flyck/kit/testing`, and `productionEntries.test.ts` blocks `mock*` exports from production entries.
+  - **Devtools (user decision):** it gets a 256-bit session token per dev-server run.
+    - The bus checks it in constant time before the WebSocket upgrade. `/__flyck/push` needs it too.
+    - Window ownership is exclusive, and the panel link is written to `.flyck/devtools-url` (mode 0600).
+    - Every build in one dev-server process shares the token, so iOS and Android connect together.
+    - **Known limit:** the token ships in the development bundle, so a local process that fetches the bundle can read it.
+- **Devtools relaunch** used to open Nitro UI's "Dev Servers" picker, which predates the split. It now calls the dev client's `DevBundles.openAfterRestart` before `reloadRuntime()`.
+- **Devices:**
+  - **Harness:** iOS 182/190 and Android 182/187, with known failures only.
+  - **Devtools panel:** it connects through the token link on both platforms, Linking reaches both apps, and a missing or wrong token is refused while the app stays connected.
+  - **Overlay order:** devtools sits below the lock on Android. On iOS the lock is blocked by keychain -34018.
+  - **Kitchen-sink:** push, back, tabs and search work.
+
+**Follow-ups**
+- **Android list scroll on back (upstream candidate):** a hidden screen gets one layout pass at full window height without its bars. The stock `ScrollView` then clamps its offset, which cuts the scroll position back by the top bar and tab bar heights (442 px). It predates the split and belongs to Nitro UI's Android navigation.
+- **Devtools panel with both platforms:** iOS and Android both name their window `main`, so with both connected the panel shows only the first.
+- **Header-search typing on iOS:** still can't be automated with agent-device.
+
 ### Assumptions
 
 - Wave F of the alpha plan (U83 configurable paths, U17 docs) merges before U1 starts. U1 renames whatever U83 and U17 produced.
