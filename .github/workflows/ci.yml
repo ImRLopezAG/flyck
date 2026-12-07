@@ -49,8 +49,9 @@ jobs:
       - run: bun run check:stock-turso
       - run: bun run check:versions
   minimal-app:
-    # Nitro UI generates Xcode 26 projects (format 110); macos-15 ships Xcode 16.
-    runs-on: macos-26
+    # Nitro UI's iOS template is an Xcode 27 project (objectVersion 110), which only the
+    # xcode-27 image can open; Android keeps the general macOS image.
+    runs-on: ${{ matrix.platform == 'ios' && 'xcode-27' || 'macos-26' }}
     strategy:
       fail-fast: false
       matrix:
