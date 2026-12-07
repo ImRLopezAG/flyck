@@ -97,7 +97,9 @@ describe("createApp", () => {
         .filter((name) => name === "flyck" || name.startsWith("@flyck/"))
         .sort(),
     ).toEqual(["@flyck/style", "@flyck/ui", "flyck"]);
-    expect(manifest.dependencies.flyck).toBe("0.0.0");
+    // The starter pins the release it ships with: create-flyck and flyck share one version.
+    const own = JSON.parse(readFileSync(join(import.meta.dirname, "../package.json"), "utf8")) as { version: string };
+    expect(manifest.dependencies.flyck).toBe(own.version);
     for (const name of ["nitro-ui-cli", "nitro-ui-core", "nitro-ui-navigation", "nitro-ui-renderer"]) {
       expect(manifest.dependencies[name], name).toBe("0.4.0");
     }
