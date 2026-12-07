@@ -79,7 +79,7 @@ describe("Turso imports", () => {
   it("never imports a patch-only Turso export by name", async () => {
     const { readFileSync } = await import("node:fs");
     for (const file of ["./native.ts", "./turso.ts"]) {
-      const source = readFileSync(new URL(file, import.meta.url), "utf8");
+      const source = readFileSync(new URL(file, import.meta.url).pathname, "utf8");
       expect(source).not.toMatch(/import\s*\{[^}]*setHttpImpl[^}]*\}\s*from\s*"#turso/);
       expect(source).not.toMatch(/export\s*\{[^}]*setHttpImpl[^}]*\}\s*from/);
     }
