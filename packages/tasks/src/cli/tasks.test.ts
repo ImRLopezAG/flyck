@@ -2,7 +2,7 @@ import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } f
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, test } from "vite-plus/test";
-import { applySplash, parsePlist } from "flyck/cli-kit";
+import { parsePlist } from "flyck/cli-kit";
 import { setup as steps } from "./index";
 
 const fixture = join(import.meta.dirname, "__fixtures__/template");
