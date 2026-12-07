@@ -4,25 +4,11 @@ import android.os.Bundle
 import com.margelo.nitro.flyck.*
 // biometric — begin
 /**
- * Keeps the app switcher blank while a session sits behind the lock. Recents opened from the app
- * shows the live window, so a screen hidden in the app switcher is covered whenever the activity
- * leaves the front.
+ * Shows the lock cover again on a recreated activity. The core's `PrivacyActivityListener` covers
+ * the app switcher; the lock only adds its reason to the core's `PrivacyShield`.
  */
-class BiometricActivityListener : FlyckActivityListener {
-  override fun onCreate(activity: FlyckActivity, savedInstanceState: Bundle?) {
-    PrivacyShield.apply(activity)
-    LockCover.reattach(activity)
-  }
-
-  override fun onPause(activity: FlyckActivity) = PrivacyShield.onBackground(activity)
-
-  override fun onResume(activity: FlyckActivity) = PrivacyShield.onForeground()
-
-  override fun onTopResumedActivityChanged(activity: FlyckActivity, isTopResumedActivity: Boolean) {
-    if (isTopResumedActivity) PrivacyShield.onForeground() else PrivacyShield.onBackground(activity)
-  }
-
-  override fun onDestroy(activity: FlyckActivity) = PrivacyShield.onDestroyed(activity)
+class LockCoverActivityListener : FlyckActivityListener {
+  override fun onCreate(activity: FlyckActivity, savedInstanceState: Bundle?) = LockCover.reattach(activity)
 }
 // biometric — end
 

@@ -8,7 +8,7 @@ import { createApp } from "./create";
 const USAGE = `Usage: create-flyck <directory> [options]
 
   --name <name>            App name (default: the folder's name)
-  --bundle-id <id>         iOS bundle id and Android application id (default: com.example.<name>)
+  --bundle-id <id>         iOS bundle id; the Android id swaps "-" for "_" (default: com.example.<name>)
   --no-install             Don't install dependencies or run \`flyck setup\`
   --spec <pkg>=<range>     Use another range for a dependency, e.g. flyck=file:../flyck.tgz (repeatable)
   -h, --help               Show this help

@@ -34,11 +34,18 @@ function installed(root: string, name: string, declaration?: unknown) {
 it("lists exactly the declared subscribers, early ones first", () => {
   const root = app({ flyck: "*", "@flyck/maps": "*", "@flyck/telemetry": "*", lodash: "*" });
   installed(root, "flyck", {
-    ios: { module: "Flyck", appDelegateSubscribers: ["CoreSubscriber"], sceneSubscribers: ["CoreScene"] },
+    ios: {
+      module: "Flyck",
+      appDelegateSubscribers: ["CoreSubscriber"],
+      sceneSubscribers: ["CoreScene"],
+    },
     android: { activityListeners: ["com.margelo.nitro.flyck.CoreListener"] },
   });
   installed(root, "@flyck/telemetry", {
-    ios: { module: "FlyckTelemetry", appDelegateSubscribers: [{ class: "CrashSubscriber", priority: "early" }] },
+    ios: {
+      module: "FlyckTelemetry",
+      appDelegateSubscribers: [{ class: "CrashSubscriber", priority: "early" }],
+    },
     android: { activityListeners: ["dev.flyck.telemetry.CrashListener"] },
   });
   installed(root, "@flyck/maps", { ios: { module: "FlyckMaps", sceneSubscribers: ["MapsScene"] } });
@@ -96,7 +103,10 @@ it("matches the declaration the core package ships", () => {
   const core = JSON.parse(readFileSync(join(import.meta.dirname, "../../flyck-module.json"), "utf8"));
   const parsed = parseModuleDeclaration(core, "flyck");
   expect(parsed.ios?.module).toBe("Flyck");
-  expect(parsed.ios?.appDelegateSubscribers[0]).toEqual({ className: "TelemetryAppDelegateSubscriber", early: true });
+  expect(parsed.ios?.appDelegateSubscribers[0]).toEqual({
+    className: "TelemetryAppDelegateSubscriber",
+    early: true,
+  });
 });
 
 it("lists no background task subscribers, and the entry reads no task files, for an app without @flyck/tasks", () => {
@@ -133,4 +143,49 @@ it("lists the Spotlight result subscribers @flyck/spotlight declares", () => {
   expect(swiftSubscribers(declarations)).toContain("SearchIndexSceneSubscriber()");
   expect(swiftSubscribers(declarations)).toContain("import FlyckSpotlight");
   expect(kotlinSubscribers(declarations)).toContain("com.margelo.nitro.flyck_spotlight.SearchIndexActivityListener");
+});
+
+it("covers screens hidden in the app switcher on both platforms for an app without @flyck/auth", () => {
+  const core = parseModuleDeclaration(
+    JSON.parse(readFileSync(join(import.meta.dirname, "../../flyck-module.json"), "utf8")),
+    "flyck",
+  );
+  const declarations = [{ packageName: "flyck", declaration: core }];
+  expect(swiftSubscribers(declarations)).toContain("ScreenSecuritySceneSubscriber()");
+  expect(swiftSubscribers(declarations)).not.toContain("FlyckAuth");
+  expect(kotlinSubscribers(declarations)).toContain("com.margelo.nitro.flyck.PrivacyActivityListener()");
+  // The core subscribers cover and uncover; nothing from auth takes part.
+  const swift = readFileSync(join(import.meta.dirname, "../../ios/Subscribers/InTreeSceneSubscribers.swift"), "utf8");
+  const scene = swift.slice(swift.indexOf("class ScreenSecuritySceneSubscriber"));
+  expect(scene).toContain("PrivacyShield.shared.cover(scene)");
+  expect(scene).toContain("PrivacyShield.shared.uncoverScreen(scene)");
+  const kotlin = readFileSync(
+    join(import.meta.dirname, "../../android/src/main/java/com/margelo/nitro/flyck/InTreeActivityListeners.kt"),
+    "utf8",
+  );
+  const listener = kotlin.slice(kotlin.indexOf("class PrivacyActivityListener"));
+  for (const call of [
+    "PrivacyShield.apply(activity)",
+    "PrivacyShield.onBackground(activity)",
+    "PrivacyShield.onForeground()",
+    "PrivacyShield.onDestroyed(activity)",
+  ]) {
+    expect(listener).toContain(call);
+  }
+});
+
+it("leaves the switcher cover to the core: @flyck/auth adds only its lock", () => {
+  const auth = readFileSync(join(import.meta.dirname, "../../../auth/flyck-module.json"), "utf8");
+  expect(auth).not.toContain("BiometricSceneSubscriber");
+  expect(auth).not.toContain("BiometricActivityListener");
+  const listeners = readFileSync(
+    join(
+      import.meta.dirname,
+      "../../../auth/android/src/main/java/com/margelo/nitro/flyck_auth/AuthActivityListeners.kt",
+    ),
+    "utf8",
+  );
+  // No double cover: only the core's listener drives the switcher cover.
+  expect(listeners).not.toMatch(/PrivacyShield\.(apply|onBackground|onForeground|onDestroyed)/);
+  expect(listeners).toContain("LockCover.reattach(activity)");
 });

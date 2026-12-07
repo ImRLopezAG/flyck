@@ -78,7 +78,11 @@ describe("createApp", () => {
   });
 
   test("takes an explicit name and bundle id", () => {
-    const app = createApp({ directory: join(sandbox, "x"), name: "Orbit", bundleId: "dev.acme.orbit" });
+    const app = createApp({
+      directory: join(sandbox, "x"),
+      name: "Orbit",
+      bundleId: "dev.acme.orbit",
+    });
     expect(app.bundleId).toBe("dev.acme.orbit");
     expect(existsSync(join(app.root, "android/app/src/main/java/dev/acme/orbit/MainActivity.kt"))).toBe(true);
     expect(read(app.root, "ios/NitroUI.xcodeproj/project.pbxproj")).toContain("dev.acme.orbit");
@@ -124,6 +128,25 @@ describe("createApp", () => {
     const png = readFileSync(join(app.root, "assets/icon/icon.png"));
     expect(png.readUInt32BE(16)).toBe(1024);
     expect(png.readUInt32BE(20)).toBe(1024);
+  });
+
+  test("keeps env files out of git, except the example", () => {
+    const lines = read(createApp({ directory: join(sandbox, "env") }).root, ".gitignore").split("\n");
+    expect(lines).toContain(".env*");
+    expect(lines).toContain("!.env.example");
+    expect(lines.indexOf(".env*")).toBeLessThan(lines.indexOf("!.env.example"));
+  });
+
+  test("says a release build needs its own signing config, not the debug keystore", () => {
+    const app = createApp({ directory: join(sandbox, "signing") });
+    const gradle = read(app.root, "android/app/build.gradle.kts");
+    const release = gradle.slice(gradle.indexOf('getByName("release")'));
+    expect(release).toMatch(/debug keystore.*development only/i);
+    expect(read(app.root, "README.md")).toMatch(/release build.*own signing config/i);
+  });
+
+  test("puts the app's name in the README", () => {
+    expect(read(createApp({ directory: join(sandbox, "Readme") }).root, "README.md")).toMatch(/^# Readme\n/);
   });
 
   test("sets the tsconfig alias and platform suffixes", () => {
@@ -206,12 +229,27 @@ describe("createApp", () => {
     "com.example.1app",
     "com.example.class",
     "com..app",
-    "com.example.my-app",
+    "com.example.my_app",
+    "com.example.-app",
     "com.example.",
   ])("rejects the invalid bundle id %j", (bundleId) => {
     expect(() => validateBundleId(bundleId)).toThrow(/bundle id/);
     expect(() => createApp({ directory: join(sandbox, "b"), bundleId })).toThrow(/bundle id/);
     expect(existsSync(join(sandbox, "b"))).toBe(false);
+  });
+
+  test("a hyphenated bundle id keeps its hyphen on iOS and becomes an underscore in the Android package", () => {
+    const app = createApp({ directory: join(sandbox, "hyphen"), bundleId: "com.acme-labs.my-app" });
+    expect(app.bundleId).toBe("com.acme-labs.my-app");
+    expect(read(app.root, "ios/NitroUI.xcodeproj/project.pbxproj")).toContain(
+      "PRODUCT_BUNDLE_IDENTIFIER = com.acme-labs.my-app;",
+    );
+    const gradle = read(app.root, "android/app/build.gradle.kts");
+    expect(gradle).toContain('namespace = "com.acme_labs.my_app"');
+    expect(gradle).toContain('applicationId = "com.acme_labs.my_app"');
+    expect(read(app.root, "android/app/src/main/java/com/acme_labs/my_app/MainActivity.kt")).toContain(
+      "package com.acme_labs.my_app",
+    );
   });
 
   test("an app named after a reserved word gets a clear error instead of a broken Kotlin package", () => {

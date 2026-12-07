@@ -1,4 +1,4 @@
-package __BUNDLE_ID__
+package __ANDROID_PACKAGE__
 
 import com.margelo.nitro.flyck.FlyckActivity
 

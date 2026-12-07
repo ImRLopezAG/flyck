@@ -5,11 +5,11 @@ plugins {
 }
 
 android {
-  namespace = "__BUNDLE_ID__"
+  namespace = "__ANDROID_PACKAGE__"
   compileSdk = 36
   ndkVersion = "29.0.14206865"
   defaultConfig {
-    applicationId = "__BUNDLE_ID__"
+    applicationId = "__ANDROID_PACKAGE__"
     minSdk = 26
     targetSdk = 36
     versionCode = 1
@@ -31,8 +31,9 @@ android {
       isMinifyEnabled = true
       isShrinkResources = true
       proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
-      // Caution! In production, you need to generate your own keystore file.
-      // See https://developer.android.com/studio/publish/app-signing.
+      // The debug keystore signs release builds for development only, so `assembleRelease` runs
+      // out of the box. A build you ship needs its own signing config with your upload key:
+      // https://developer.android.com/studio/publish/app-signing
       signingConfig = signingConfigs.getByName("debug")
     }
   }

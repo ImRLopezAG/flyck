@@ -58,16 +58,25 @@ export function validateName(name: string): string {
   return name;
 }
 
+/**
+ * Accepts what both platforms allow: Apple bundle ids take letters, digits, hyphens and dots but
+ * no underscores, and the Android package, derived by `androidPackageOf`, takes no hyphens.
+ */
 export function validateBundleId(bundleId: string): string {
   const segments = bundleId.split(".");
   const ok =
-    segments.length >= 2 && segments.every((segment) => /^[a-z][a-z0-9_]*$/.test(segment) && !RESERVED.has(segment));
+    segments.length >= 2 && segments.every((segment) => /^[a-z][a-z0-9-]*$/.test(segment) && !RESERVED.has(segment));
   if (!ok) {
     throw new Error(
-      `"${bundleId}" isn't a usable bundle id: use lowercase dotted segments such as com.example.myapp, each starting with a letter and not a Kotlin or Java keyword.`,
+      `"${bundleId}" isn't a usable bundle id: use lowercase dotted segments such as com.example.my-app, each starting with a letter, with letters, digits and hyphens only (iOS rejects underscores), and not a Kotlin or Java keyword.`,
     );
   }
   return bundleId;
+}
+
+/** The Android application id and Kotlin package for a bundle id: Kotlin names take no hyphens. */
+export function androidPackageOf(bundleId: string): string {
+  return bundleId.replaceAll("-", "_");
 }
 
 function slugOf(name: string): string {
@@ -105,7 +114,8 @@ export function createApp(options: CreateOptions): CreatedApp {
     __APP_SLUG__: slug,
     __PACKAGE_NAME__: name.toLowerCase().replace(/_/g, "-"),
     __BUNDLE_ID__: bundleId,
-    __BUNDLE_PATH__: bundleId.replaceAll(".", "/"),
+    __ANDROID_PACKAGE__: androidPackageOf(bundleId),
+    __BUNDLE_PATH__: androidPackageOf(bundleId).replaceAll(".", "/"),
     __FLYCK_VERSION__: version,
   };
   const substitute = (text: string) => text.replace(/__[A-Z_]+__/g, (token) => tokens[token] ?? token);

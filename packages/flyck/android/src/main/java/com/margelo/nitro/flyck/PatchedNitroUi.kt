@@ -26,6 +26,19 @@ object PatchedNitroUi {
     Log.w(TAG, "flyck: $id needs $needs. It does nothing on the installed Nitro UI.")
   }
 
+  /**
+   * Runs one reflective call. A member that throws (or a stripped one) logs the one warning and
+   * gives null, so a call never throws into the caller.
+   */
+  private inline fun <T> reflect(id: String, call: () -> T): T? =
+    try {
+      call()
+    } catch (error: Throwable) {
+      synchronized(warned) { if (!warned.add("$id-call")) return null }
+      Log.w(TAG, "flyck: $id failed on the installed Nitro UI and does nothing: $error")
+      null
+    }
+
   private fun probe(className: String): Probe? =
     runCatching {
       val type = Class.forName(className)
@@ -59,16 +72,17 @@ object PatchedNitroUi {
       backgroundJsMissing()
       return null
     }
-    return obtain.invoke(host!!.instance, context, "main.js") as JSRuntime?
+    return reflect("androidBackgroundJs") { obtain.invoke(host!!.instance, context, "main.js") as JSRuntime? }
   }
 
   /** The process's running runtime, or null when none runs or stock Nitro UI can't say. */
-  fun runningRuntime(): JSRuntime? = hostRuntime?.let { it.invoke(host!!.instance) as JSRuntime? }
+  fun runningRuntime(): JSRuntime? = hostRuntime?.let { reflect("androidBackgroundJs") { it.invoke(host!!.instance) as JSRuntime? } }
 
   /**
    * Resumes the process's runtime, which its finished Activity paused, so held work runs its
-   * timers and callbacks. `JSRuntime.setActive` is internal to Nitro UI, so its compiled name is
-   * looked up. Main Looper only.
+   * timers and callbacks. `JSRuntime.setActive` is internal to Nitro UI, so Kotlin compiles it as
+   * `setActive$<module>`, a suffix that depends on how the app's build names Nitro UI's module;
+   * it is found by that prefix, and the consumer rules keep `setActive*`. Main Looper only.
    */
   fun activateRuntime() {
     val runtime = runningRuntime() ?: return
@@ -81,20 +95,22 @@ object PatchedNitroUi {
       Log.w(TAG, "flyck: the installed Nitro UI's JSRuntime has no setActive; held work may wait.")
       return
     }
-    setActive.isAccessible = true
-    setActive.invoke(runtime, true)
+    reflect("androidBackgroundJs") {
+      setActive.isAccessible = true
+      setActive.invoke(runtime, true)
+    }
   }
 
   /** Keeps the runtime running after its Activity finishes, until [releaseRuntime]. Main Looper only. */
   fun retainRuntime() {
     val retain = hostRetain ?: return backgroundJsMissing()
-    retain.invoke(host!!.instance)
+    reflect("androidBackgroundJs") { retain.invoke(host!!.instance) }
   }
 
   /** Ends one [retainRuntime]. Main Looper only. */
   fun releaseRuntime() {
     val release = hostRelease ?: return
-    release.invoke(host!!.instance)
+    reflect("androidBackgroundJs") { release.invoke(host!!.instance) }
   }
 
   // materialLook — the seed Nitro UI's navigation bars colour themselves from.
@@ -113,6 +129,6 @@ object PatchedNitroUi {
       warnOnce("materialLook", "a nitro-ui-navigation release with the Material look (${PR}1238)")
       return
     }
-    set.invoke(seed!!.instance, seedColor, dynamic)
+    reflect("materialLook") { set.invoke(seed!!.instance, seedColor, dynamic) }
   }
 }
