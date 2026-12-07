@@ -11,13 +11,13 @@
     "test:ios": "nitro-ui test --platform ios"
   },
   "dependencies": {
+    "@flyck/db": "workspace:*",
     "@flyck/device-clipboard": "workspace:*",
     "@flyck/device-haptics": "workspace:*",
     "@flyck/device-image-picker": "workspace:*",
     "@flyck/device-review": "workspace:*",
     "@flyck/splash": "workspace:*",
     "@flyck/style": "0.0.0",
-    "@flyck/turso": "workspace:*",
     "@flyck/ui": "0.0.0",
     "@react-navigation/core": "7.24.0",
     "@tanstack/db": "1.0.0-rc.1.7",

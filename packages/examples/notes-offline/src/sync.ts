@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from "react";
-import { createSync, syncDatabase, useSyncStatus } from "flyck/db";
+import { createSync, syncDatabase, useSyncStatus } from "@flyck/db";
 import { useNetwork } from "flyck/state";
 import database from "./database";
 import { syncLine, type SyncLine } from "./logic";

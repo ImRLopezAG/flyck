@@ -14,6 +14,7 @@
     "test:android": "nitro-ui test --platform android"
   },
   "dependencies": {
+    "@flyck/db": "workspace:*",
     "@flyck/style": "0.0.0",
     "@flyck/ui": "0.0.0",
     "@tanstack/db": "1.0.0-rc.1.7",

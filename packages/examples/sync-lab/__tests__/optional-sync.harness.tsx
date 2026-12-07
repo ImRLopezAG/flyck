@@ -1,5 +1,6 @@
+import "@flyck/db/register";
 import { describe, expect, it } from "nitro-ui-harness";
-import { createSync, mmkvMutationStorage, syncDatabase } from "flyck/db";
+import { createSync, mmkvMutationStorage, syncDatabase } from "@flyck/db";
 import { setMutationStorage } from "flyck/state";
 
 describe("optional sync against a local mock", () => {

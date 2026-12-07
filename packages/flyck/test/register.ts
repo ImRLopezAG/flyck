@@ -1,6 +1,5 @@
 import "../src/auth/register";
 import "../src/flags/register";
-import "../src/db/register";
 import "../src/purchases/register";
 import "../src/spotlight/register";
 import "../src/notifications/register";

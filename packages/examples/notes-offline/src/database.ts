@@ -1,4 +1,4 @@
-import { drizzle, turso } from "flyck/db";
+import { drizzle, turso } from "@flyck/db";
 import { installMockTransport } from "./transport";
 
 // The database module `flyck/plugin/db` migrates before the first screen: it must not import

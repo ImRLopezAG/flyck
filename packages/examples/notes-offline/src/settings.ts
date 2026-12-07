@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from "react";
 import { createCollection } from "@tanstack/db";
-import { mmkvCollectionOptions } from "flyck/db";
+import { mmkvCollectionOptions } from "@flyck/db";
 import { DEFAULT_SERVER_URL } from "./protocol";
 
 export interface Settings {

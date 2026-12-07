@@ -47,3 +47,13 @@ export {
   type ToastRootOption,
 } from "../toast/resolve";
 export * from "../toast/api";
+
+// database — begin
+export { ensureCrypto } from "../native/crypto";
+export { networkState, subscribeNetwork } from "../state/network";
+export { subscribeAppState } from "../state/appState";
+export { mutationStorage, syncStatusSource, connectOfflineMutations, OFFLINE_SCOPE } from "../state/sync";
+export { randomId } from "../state/randomId";
+export type { NavigationSpan } from "../telemetry/events";
+export { emitSyncSpan, observeSyncSpans } from "../state/syncEvents";
+// database — end

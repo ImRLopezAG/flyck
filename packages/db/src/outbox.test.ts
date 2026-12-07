@@ -1,0 +1,111 @@
+import { QueryClient, onlineManager } from "@tanstack/query-core";
+import { createCollection, localOnlyCollectionOptions } from "@tanstack/db";
+import { createElement } from "react";
+import { renderToString } from "react-dom/server";
+import { afterEach, expect, it, vi } from "vite-plus/test";
+import { createOutbox } from "./outbox";
+import { reportNetwork, resetNetwork } from "../../flyck/src/state/network";
+import { resetSyncStatus } from "../../flyck/src/state/sync";
+import { setMutationStorage, useSyncStatus } from "flyck/state";
+import { createSync } from "./sync";
+import { observeSyncSpans } from "./syncEvents";
+
+const tick = () => new Promise<void>((resolve) => setTimeout(resolve, 0));
+const network = (isConnected: boolean) => {
+  onlineManager.setOnline(isConnected);
+  reportNetwork({ isConnected, type: "wifi", isExpensive: false });
+};
+afterEach(() => {
+  resetNetwork();
+  resetSyncStatus();
+  setMutationStorage(undefined);
+  onlineManager.setOnline(true);
+  vi.useRealTimers();
+});
+
+it("persists collection handler enqueues in the existing queue and restores in order with stable IDs", async () => {
+  const data = new Map<string, string>();
+  setMutationStorage({
+    getItem: (key) => data.get(key),
+    setItem: (key, value) => void data.set(key, value),
+    removeItem: (key) => void data.delete(key),
+  });
+  network(false);
+  const handler = vi.fn(async (_value: { title: string }, _context: { meta?: Record<string, unknown> }) => {});
+  const first = createOutbox({ queryClient: new QueryClient(), handlers: { insert: handler } });
+  await first.enqueue("insert", { title: "one" });
+  await first.enqueue("insert", { title: "two" });
+  expect(handler).not.toHaveBeenCalled();
+  expect(data.size).toBe(1);
+  const saved = JSON.parse([...data.values()][0]!);
+  expect(saved).toHaveLength(2);
+  first.dispose();
+  const second = createOutbox({ queryClient: new QueryClient(), handlers: { insert: handler } });
+  network(true);
+  await tick();
+  await tick();
+  expect(handler.mock.calls.map(([value]) => value.title)).toEqual(["one", "two"]);
+  expect(handler.mock.calls.map(([, context]) => context.meta?.offlineMutationId)).toEqual(
+    saved.map((entry: any) => entry.meta.offlineMutationId),
+  );
+  expect(data.size).toBe(0);
+  second.dispose();
+});
+
+it("backs off a failed replay through the existing retry policy", async () => {
+  vi.useFakeTimers();
+  network(false);
+  const spans: unknown[] = [];
+  const stopSpans = observeSyncSpans((span) => spans.push(span));
+  const handler = vi.fn(async (_value: { id: number }) => {
+    throw new Error("unavailable");
+  });
+  const outbox = createOutbox({ queryClient: new QueryClient(), handlers: { insert: handler } });
+  await outbox.enqueue("insert", { id: 1 });
+  network(true);
+  await vi.advanceTimersByTimeAsync(0);
+  expect(handler).toHaveBeenCalledTimes(1);
+  await vi.advanceTimersByTimeAsync(999);
+  expect(handler).toHaveBeenCalledTimes(1);
+  await vi.advanceTimersByTimeAsync(120_000);
+  expect(handler).toHaveBeenCalledTimes(6);
+  const Read = () => String(useSyncStatus().failed);
+  expect(renderToString(createElement(Read))).toBe("1");
+  expect(spans).toHaveLength(6);
+  expect(spans[0]).toMatchObject({ name: "sync.outbox", attributes: {}, status: { code: "ERROR" } });
+  stopSpans();
+  outbox.dispose();
+});
+
+it("settles a collection insert offline and combines cloud and API status without overwriting", async () => {
+  network(false);
+  const handler = vi.fn(async (_value: { id: number; title: string }) => {});
+  const outbox = createOutbox({ queryClient: new QueryClient(), handlers: { insert: handler } });
+  const sync = createSync({ db: { path: "combined", push: async () => {}, pull: async () => false } });
+  const collection = createCollection(
+    localOnlyCollectionOptions({
+      getKey: (row: { id: number; title: string }) => row.id,
+      onInsert: async ({ transaction }) => {
+        for (const mutation of transaction.mutations) await outbox.enqueue("insert", mutation.modified);
+      },
+    }),
+  );
+  try {
+    await collection.preload();
+    await collection.insert({ id: 1, title: "offline" }).when("settled");
+    expect(collection.get(1)?.title).toBe("offline");
+    expect(handler).not.toHaveBeenCalled();
+    sync.changed();
+    const Read = () => String(useSyncStatus().pending);
+    expect(renderToString(createElement(Read))).toBe("2");
+    network(true);
+    await tick();
+    await sync.sync();
+    expect(renderToString(createElement(Read))).toBe("0");
+    expect(handler).toHaveBeenCalledOnce();
+  } finally {
+    outbox.dispose();
+    sync.dispose();
+    await collection.cleanup();
+  }
+});
