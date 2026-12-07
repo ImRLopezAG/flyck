@@ -32,11 +32,13 @@ With the dev server running, open the link it writes to `.flyck/devtools-url` in
 Devtools runs only in development. Release builds get a plugin that does nothing and contain no client code.
 
 - The server listens on `127.0.0.1` only, and refuses browser pages from other origins.
-- Each dev-server run makes a new random session token. The app receives it in its development bundle; the panel receives it in its link. The server refuses any connection without it before sending anything, so another local process can't read your app's state or send it commands.
+- Each dev-server run makes a new random session token. The app receives it in its development bundle; the panel receives it in its link. The server refuses any connection without it before sending anything, so a caller that doesn't have the token can't read your app's state or send it commands.
 - `.flyck/devtools-url` is readable only by your user, and `.flyck/` ignores itself in git. Don't share the link: it works until the dev server stops.
+
+The token protects your app from other users on the machine and from other machines. It doesn't protect it from software running as you: any process under your user account can read `.flyck/devtools-url` or fetch the development bundle, and so get the token. Only run devtools on a machine where you trust what runs under your account.
 - A window belongs to the first app connection that reports it, until that connection closes. Another connection can't take it over.
 
-If a second build starts while another dev server already holds the port, the second one doesn't start a server, and an app bundled by it carries a token the running server doesn't accept. Stop the other dev server first.
+Builds in the same dev-server process share one token for each port, so the iOS and Android builds of one dev server both connect. If a separate dev server already holds the port, this one doesn't start a server, and an app it bundles carries a token the running server doesn't accept. Stop the other dev server first.
 
 ## Panels
 
