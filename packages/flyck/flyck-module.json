@@ -11,6 +11,9 @@
     "sceneSubscribers": ["ScreenSecuritySceneSubscriber"]
   },
   "android": {
-    "activityListeners": ["com.margelo.nitro.flyck.TelemetryActivityListener"]
+    "activityListeners": [
+      "com.margelo.nitro.flyck.TelemetryActivityListener",
+      "com.margelo.nitro.flyck.PrivacyActivityListener"
+    ]
   }
 }

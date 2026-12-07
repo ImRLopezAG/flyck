@@ -171,9 +171,7 @@ describe("router native sources", () => {
     expect(foreground).not.toContain("LockCover");
     expect(foreground).not.toContain("clearFlags");
     // A recreated activity drops the old activity's cover window.
-    const activity = read(
-      join(root, "../auth/android/src/main/java/com/margelo/nitro/flyck_auth/AuthActivityListeners.kt"),
-    );
+    const activity = read(join(kotlinDir, "InTreeActivityListeners.kt"));
     expect(activity).toContain("PrivacyShield.onDestroyed(activity)");
   });
 
