@@ -384,6 +384,7 @@
         "@flyck/spotlight": "workspace:*",
         "@flyck/style": "0.0.0",
         "@flyck/tasks": "workspace:*",
+        "@flyck/telemetry": "workspace:*",
         "@flyck/ui": "0.0.0",
         "@react-navigation/core": "7.24.0",
         "@tanstack/db": "1.0.0-rc.1.7",
@@ -442,9 +443,7 @@
         "flyck": "./dist/cli/index.js",
       },
       "dependencies": {
-        "@jridgewell/remapping": "2.3.5",
         "@material/material-color-utilities": "0.3.0",
-        "@sentry/core": "11.23.0",
         "@standard-schema/spec": "1.1.0",
         "@tanstack/devtools": "0.17.0",
         "@tanstack/history": "1.162.5",
@@ -763,6 +762,45 @@
         "nitro-core": "1.0.0-alpha.nightly.137.gd4793c40b8b8",
       },
     },
+    "packages/telemetry": {
+      "name": "@flyck/telemetry",
+      "version": "0.0.0",
+      "dependencies": {
+        "@jridgewell/remapping": "2.3.5",
+        "@sentry/core": "11.23.0",
+        "@tanstack/router-core": "1.171.39",
+        "rolldown": "1.3.4",
+      },
+      "devDependencies": {
+        "@flyck/ts-config": "workspace:*",
+        "@types/node": "24.19.2",
+        "@types/react": "19.3.0",
+        "@types/react-dom": "19.2.3",
+        "@types/react-test-renderer": "19.1.0",
+        "flyck": "workspace:*",
+        "nitro-core": "1.0.0-alpha.nightly.137.gd4793c40b8b8",
+        "nitro-mmkv": "0.4.0",
+        "nitro-networking": "0.4.0",
+        "nitro-ui-core": "0.4.0",
+        "nitro-ui-harness": "0.4.0",
+        "nitro-ui-renderer": "0.4.0",
+        "nitrogen": "1.0.0-alpha.nightly.137.gd4793c40b8b8",
+        "react": "19.3.0",
+        "react-dom": "19.3.0",
+        "react-test-renderer": "19.3.0",
+        "typescript": "7.0.2",
+        "vite-plus": "1.7.0",
+      },
+      "peerDependencies": {
+        "flyck": "workspace:*",
+        "nitro-core": "1.0.0-alpha.nightly.137.gd4793c40b8b8",
+        "nitro-mmkv": "0.4.0",
+        "nitro-networking": "0.4.0",
+        "nitro-ui-core": "0.4.0",
+        "nitro-ui-renderer": "0.4.0",
+        "react": "19.3.0",
+      },
+    },
     "packages/ts-config": {
       "name": "@flyck/ts-config",
       "version": "0.0.0",
@@ -1031,6 +1069,8 @@
     "@flyck/sync-lab": ["@flyck/sync-lab@workspace:packages/examples/sync-lab"],
 
     "@flyck/tasks": ["@flyck/tasks@workspace:packages/tasks"],
+
+    "@flyck/telemetry": ["@flyck/telemetry@workspace:packages/telemetry"],
 
     "@flyck/ts-config": ["@flyck/ts-config@workspace:packages/ts-config"],
 

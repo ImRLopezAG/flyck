@@ -3,7 +3,6 @@ import { resolveConventions } from "./conventions";
 import { flagsPlugin } from "./flags";
 import type { RouterPluginOptions } from "./options";
 import { contributeFooter, declareOptionKeys, type BuildContext } from "./registry";
-import { telemetryPlugin } from "./telemetry";
 
 /**
  * A feature still built into flyck. It registers with the build registry exactly as its own
@@ -30,13 +29,6 @@ const builtInFeatures: readonly BuiltInFeature[] = [
         rootOptions: ["flags", "flag", "variant"],
       });
       return [flagsPlugin(context.root, options)];
-    },
-  },
-  {
-    packageName: "@flyck/telemetry",
-    register(context, options) {
-      // No runtime extension claims `telemetry` yet, so declaring it here would reject the option.
-      return [telemetryPlugin(context.root, resolveConventions(context.root, options).routesDirectory)];
     },
   },
 ];

@@ -9,7 +9,6 @@ import Foundation
 @objc(FlyckSubscribers)
 final class FlyckSubscribers: NSObject, FlyckSubscriberList {
   static let appDelegateSubscribers: [any FlyckAppDelegateSubscriber] = [
-    TelemetryAppDelegateSubscriber(),
     NotificationsAppDelegateSubscriber(),
   ]
   static let sceneSubscribers: [any FlyckSceneSubscriber] = [

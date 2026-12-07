@@ -6,6 +6,7 @@ import FlyckNotifications
 import FlyckPermissions
 import FlyckSpotlight
 import FlyckTasks
+import FlyckTelemetry
 import Foundation
 
 @objc(FlyckSubscribers)

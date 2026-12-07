@@ -60,7 +60,6 @@
     <service android:name="androidx.work.impl.foreground.SystemForegroundService" android:foregroundServiceType="dataSync" tools:node="merge" />
     <!-- flyck background: end -->
     <meta-data android:name="io.sentry.auto-init" android:value="false" />
-    <provider android:name="com.margelo.nitro.flyck.TelemetryInitProvider" android:authorities="${applicationId}.flyck.telemetry" android:exported="false" android:initOrder="100" />
     <!-- flyck notification components: generated from app.json by `flyck setup`. -->
     <receiver android:name="com.margelo.nitro.flyck_notifications.NotificationAlarmReceiver" android:exported="false" />
     <receiver android:name="com.margelo.nitro.flyck_notifications.NotificationBootReceiver" android:exported="true">
@@ -71,5 +70,8 @@
     </receiver>
     <receiver android:name="com.margelo.nitro.flyck_notifications.NotificationTestPushReceiver" android:exported="true" android:permission="android.permission.DUMP" />
     <!-- flyck notification components: end -->
+    <!-- flyck telemetry: begin -->
+  <provider android:name="com.margelo.nitro.flyck_telemetry.TelemetryInitProvider" android:authorities="${applicationId}.flyck.telemetry" android:exported="false" android:initOrder="100" />
+  <!-- flyck telemetry: end -->
   </application>
 </manifest>

@@ -1,0 +1,14 @@
+{
+  "ios": {
+    "module": "FlyckTelemetry",
+    "appDelegateSubscribers": [
+      {
+        "class": "TelemetryAppDelegateSubscriber",
+        "priority": "early"
+      }
+    ]
+  },
+  "android": {
+    "activityListeners": ["com.margelo.nitro.flyck_telemetry.TelemetryActivityListener"]
+  }
+}

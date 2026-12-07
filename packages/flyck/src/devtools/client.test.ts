@@ -63,6 +63,7 @@ import { overlayVisible, setOverlayVisible } from "./overlayState";
 import type { DevtoolsSnapshot } from "./model";
 // auth — begin
 import { publishAuth } from "../extensions/session";
+import { publishInstrumentation } from "../router/featureEvents";
 // auth — end
 
 function createTree() {
@@ -81,6 +82,27 @@ describe("connectDevtools", () => {
   afterEach(() => {
     vi.unstubAllGlobals();
     FakeSocket.last = undefined;
+  });
+
+  it("relays feature bus events and stops observing on dispose", () => {
+    const devtools = connectDevtools({ windowId: "main", tree: createTree(), layout: { kind: "stack", outlet: "a" } });
+    const socket = FakeSocket.last!;
+    socket.open();
+    const events = [
+      { type: "exposure", experiment: "checkout", variant: "green", adapter: "custom" },
+      { type: "purchase", name: "purchase", properties: { product: "premium" } },
+    ] as const;
+    for (const event of events) publishInstrumentation(event);
+    expect(
+      socket.sent
+        .map((value) => JSON.parse(value))
+        .filter((message) => message.type === "instrumentation")
+        .map((message) => message.event),
+    ).toEqual(events);
+    devtools.dispose();
+    const count = socket.sent.length;
+    publishInstrumentation(events[0]);
+    expect(socket.sent).toHaveLength(count);
   });
 
   it("stays off when the plugin did not turn devtools on", () => {

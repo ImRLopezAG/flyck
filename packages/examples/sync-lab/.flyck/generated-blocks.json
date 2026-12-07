@@ -62,6 +62,20 @@
         "key": "BGTaskSchedulerPermittedIdentifiers",
         "prefix": "dev.flyck.task."
       }
+    ],
+    "@flyck/telemetry": [
+      {
+        "kind": "block",
+        "file": "android/app/src/main/AndroidManifest.xml",
+        "start": "<!-- flyck telemetry: begin -->",
+        "end": "<!-- flyck telemetry: end -->"
+      },
+      {
+        "kind": "block",
+        "file": "android/app/build.gradle.kts",
+        "start": "// telemetry-adapters — begin",
+        "end": "// telemetry-adapters — end"
+      }
     ]
   }
 }

@@ -90,7 +90,7 @@
         }
       ],
       [
-        "flyck/plugin/telemetry",
+        "@flyck/telemetry/plugin",
         {
           "native": {
             "sentry": {

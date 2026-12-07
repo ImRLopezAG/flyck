@@ -9,14 +9,6 @@ export default defineConfig({
       // purchases — begin
       "src/purchases/index.ts",
       // purchases — end
-      // telemetry — begin
-      "src/telemetry/index.ts",
-      // telemetry-adapters — begin
-      "src/telemetry/sentry/index.ts",
-      "src/telemetry/posthog/index.ts",
-      // telemetry-adapters — end
-      "src/plugin/telemetry.ts",
-      // telemetry — end
       // extensions — begin
       "src/extensions/index.ts",
       "src/extensions/in-tree.ts",

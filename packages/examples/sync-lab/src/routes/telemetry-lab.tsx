@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { createFileRoute } from "flyck";
-import { telemetry } from "flyck/telemetry";
+import { telemetry } from "@flyck/telemetry";
 import { Text } from "../components/Text";
 import { Button } from "../components/Button";
 import { Screen } from "../components/Screen";

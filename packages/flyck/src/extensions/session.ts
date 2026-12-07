@@ -1,3 +1,4 @@
+import { publishInstrumentation } from "../router/featureEvents";
 /**
  * The app's current session as telemetry and the devtools see it: a status and a user id, never
  * a token. `createAuth` publishes it; telemetry identifies the user and the devtools show it.
@@ -27,5 +28,6 @@ export function publishAuth(summary: AuthSummary) {
   const changed = current?.status !== summary.status || current.userId !== summary.userId;
   current = summary;
   if (!changed || summary.status === "loading") return;
+  publishInstrumentation({ type: "auth", ...summary });
   for (const observer of observers) observer(summary);
 }

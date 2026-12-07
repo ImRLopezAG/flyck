@@ -1,5 +1,6 @@
 // telemetry-adapters — begin
 import { observeTelemetry } from "./telemetry";
+import { observeInstrumentation } from "../router/featureEvents";
 // telemetry-adapters — end
 import type { OutletTree } from "../history/outletHistory";
 import type { NativeLayout, NativeState } from "../native/reconciler";
@@ -126,6 +127,10 @@ export function connectDevtools(options: DevtoolsClientOptions): DevtoolsClient 
   const stop = tree.subscribe(publish);
   // telemetry-adapters — begin
   const stopTelemetry = observeTelemetry((event) => send({ type: "telemetry", windowId, event }));
+  const stopInstrumentation = observeInstrumentation((event) => {
+    if (event.type === "exposure" || event.type === "purchase")
+      send({ type: "instrumentation", windowId, event, at: Date.now() });
+  });
   // telemetry-adapters — end
   // accessibility — begin
   const stopAudit = subscribeAudit(publish);
@@ -162,6 +167,7 @@ export function connectDevtools(options: DevtoolsClientOptions): DevtoolsClient 
       stop();
       // telemetry-adapters — begin
       stopTelemetry();
+      stopInstrumentation();
       // telemetry-adapters — end
       // accessibility — begin
       stopAudit();

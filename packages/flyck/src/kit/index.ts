@@ -54,7 +54,7 @@ export { networkState, subscribeNetwork } from "../state/network";
 export { subscribeAppState } from "../state/appState";
 export { mutationStorage, syncStatusSource, connectOfflineMutations, OFFLINE_SCOPE } from "../state/sync";
 export { randomId } from "../state/randomId";
-export type { NavigationSpan } from "../telemetry/events";
+export type { NavigationSpan } from "../router/instrumentation";
 export { emitSyncSpan, observeSyncSpans } from "../state/syncEvents";
 // database — end
 
@@ -88,3 +88,22 @@ export { safeRedirect } from "../linking/safeRedirect";
 export { DEEP_LINK_STATE } from "../history/outletHistory";
 export type { AppState } from "../state/appState";
 // auth — end
+
+// telemetry — begin
+export {
+  installInstrumentation,
+  instrumentationOf,
+  installStartupObserver,
+  observeInstrumentation,
+  publishInstrumentation,
+  observeTelemetry,
+  publishTelemetry,
+  type InstrumentationEvent,
+  type RouterInstrumentation,
+  type TelemetryEvent,
+  type NavigationBreadcrumb,
+} from "../router/instrumentation";
+export { observeMiddleware } from "../middleware/compose";
+export type { OutletEntry } from "../history/outletHistory";
+export type { SubscribableStore } from "../router/useSelector";
+// telemetry — end
