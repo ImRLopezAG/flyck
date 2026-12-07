@@ -173,33 +173,96 @@ it("promotes native dependencies installed transitively in an isolated package l
   expect(ensureNativeDependencies(root)).toEqual([]);
 });
 
-it("writes the workspace protocol when the app takes flyck from the workspace", async () => {
-  const root = fixture();
-  writeFileSync(join(root, "package.json"), JSON.stringify({ dependencies: { flyck: "workspace:*" } }));
-  for (const name of ["ui", "style"]) {
-    const folder = join(root, "node_modules/@flyck", name);
+/** A workspace whose app takes flyck as `workspace:*`; `members` are extra local packages and their versions. */
+function workspace(members: Record<string, string>) {
+  const top = mkdtempSync(join(tmpdir(), "flyck-add-ws-"));
+  roots.push(top);
+  writeFileSync(join(top, "package.json"), JSON.stringify({ private: true, workspaces: ["apps/*", "packages/*"] }));
+  const root = join(top, "apps/app");
+  mkdirSync(root, { recursive: true });
+  cpSync(join(import.meta.dirname, "__fixtures__/template"), root, { recursive: true });
+  writeFileSync(join(root, "package.json"), JSON.stringify({ name: "app", dependencies: { flyck: "workspace:*" } }));
+  writeFileSync(join(root, "app.json"), JSON.stringify({ bundler: { plugins: ["flyck/plugin"] } }));
+  for (const [name, version] of Object.entries({ flyck: "1.2.3", ...members })) {
+    const folder = join(top, "packages", name.replace("@flyck/", ""));
     mkdirSync(folder, { recursive: true });
-    writeFileSync(join(folder, "package.json"), JSON.stringify({ name: `@flyck/${name}`, version: "1.2.3" }));
+    writeFileSync(join(folder, "package.json"), JSON.stringify({ name, version }));
   }
-  let installs = 0;
+  // The package manager links the core into the workspace root.
+  mkdirSync(join(top, "node_modules"), { recursive: true });
+  cpSync(join(top, "packages/flyck"), join(top, "node_modules/flyck"), { recursive: true });
+  return root;
+}
+function workspaceHooks(root: string, version = "1.2.3") {
   const hooks = {
+    installs: 0,
     install: () => {
-      installs++;
+      hooks.installs++;
       install(root, "notifications");
+      const manifest = join(root, "node_modules/@flyck/notifications/package.json");
+      writeFileSync(manifest, JSON.stringify({ ...JSON.parse(readFileSync(manifest, "utf8")), version }));
     },
     setup: async () => ({ written: [], notes: [] }),
     log: () => {},
   };
+  return hooks;
+}
+const dependencies = (root: string) => JSON.parse(readFileSync(join(root, "package.json"), "utf8")).dependencies;
+
+it("writes the workspace protocol only for a feature the workspace contains at the core version", async () => {
+  const root = workspace({ "@flyck/notifications": "1.2.3", "@flyck/ui": "1.2.3" });
+  mkdirSync(join(root, "node_modules/@flyck/ui"), { recursive: true });
+  writeFileSync(
+    join(root, "node_modules/@flyck/ui/package.json"),
+    JSON.stringify({ name: "@flyck/ui", version: "1.2.3" }),
+  );
+  const hooks = workspaceHooks(root);
   await addFeature(root, "notifications", hooks);
   await addFeature(root, "notifications", hooks);
+  expect(hooks.installs).toBe(1);
+  expect(dependencies(root)).toEqual({ flyck: "workspace:*", "@flyck/notifications": "workspace:*" });
   ensureNativeDependencies(root);
-  expect(JSON.parse(readFileSync(join(root, "package.json"), "utf8")).dependencies).toEqual({
-    flyck: "workspace:*",
-    "@flyck/notifications": "workspace:*",
-    "@flyck/ui": "workspace:*",
-    "@flyck/style": "workspace:*",
-  });
-  expect(installs).toBe(1);
+  expect(dependencies(root)["@flyck/ui"]).toBe("workspace:*");
+});
+
+it("takes a feature the workspace lacks from the registry at the exact core version", async () => {
+  const root = workspace({});
+  mkdirSync(join(root, "node_modules/@flyck/style"), { recursive: true });
+  writeFileSync(
+    join(root, "node_modules/@flyck/style/package.json"),
+    JSON.stringify({ name: "@flyck/style", version: "1.2.3" }),
+  );
+  const hooks = workspaceHooks(root);
+  await addFeature(root, "notifications", hooks);
+  await addFeature(root, "notifications", hooks);
+  expect(hooks.installs).toBe(1);
+  expect(dependencies(root)["@flyck/notifications"]).toBe("1.2.3");
+  ensureNativeDependencies(root);
+  expect(dependencies(root)["@flyck/style"]).toBe("1.2.3");
+});
+
+it("refuses a local feature whose version differs from the core, before installing", async () => {
+  const root = workspace({ "@flyck/notifications": "9.0.0" });
+  const hooks = workspaceHooks(root, "9.0.0");
+  await expect(addFeature(root, "notifications", hooks)).rejects.toThrow(/9\.0\.0.*1\.2\.3|1\.2\.3.*9\.0\.0/);
+  expect(hooks.installs).toBe(0);
+  expect(dependencies(root)["@flyck/notifications"]).toBeUndefined();
+});
+
+it("refuses a local ui package whose version differs from the core", () => {
+  const root = workspace({ "@flyck/ui": "9.0.0" });
+  mkdirSync(join(root, "node_modules/@flyck/ui"), { recursive: true });
+  writeFileSync(
+    join(root, "node_modules/@flyck/ui/package.json"),
+    JSON.stringify({ name: "@flyck/ui", version: "9.0.0" }),
+  );
+  expect(() => ensureNativeDependencies(root)).toThrow(/9\.0\.0/);
+});
+
+it("does not report success when the installed version differs from the requested one", async () => {
+  const root = fixture();
+  const hooks = workspaceHooks(root, "9.0.0");
+  await expect(addFeature(root, "notifications", hooks)).rejects.toThrow(/9\.0\.0/);
 });
 
 it("adds a feature without a CLI declaration as a dependency only", async () => {
