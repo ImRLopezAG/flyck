@@ -106,6 +106,33 @@ describe("header search", () => {
     expect(tree.router.state.location.pathname).toBe("/");
   });
 
+  it("typing on an index route writes the param, and a stale index screen still doesn't", async () => {
+    const root = createRootRoute();
+    const search = createRoute({ getParentRoute: () => root, path: "/search" } as never);
+    const index = createRoute({
+      getParentRoute: () => search,
+      path: "/",
+      validateSearch: (params: Record<string, unknown>) => ({ q: params.q as string | undefined }),
+      screen: { title: "Search", headerSearch: { param: "q", debounceMs: 0 } },
+    } as never);
+    const other = createRoute({ getParentRoute: () => root, path: "/other" } as never);
+    const router = createRouter({
+      routeTree: root.addChildren([(search as never as AnyRoute).addChildren([index]), other]),
+      initialHref: "/search",
+    });
+    const tree = { router, routes: router.routesById } as never as ReturnType<typeof notesTree>;
+    const options = await optionsAt(tree, "/search");
+    (options.onHeaderSearchTextChange as (text: string) => void)("egg");
+    await settle();
+    expect(router.state.location.search).toEqual({ q: "egg" });
+    const stale = await optionsAt(tree, "/search");
+    await router.navigate({ href: "/other" } as never);
+    await settle();
+    (stale.onHeaderSearchTextChange as (text: string) => void)("milk");
+    await settle();
+    expect(router.state.location.pathname).toBe("/other");
+  });
+
   it("clearing the field drops the param", async () => {
     const tree = notesTree({ param: "q", debounceMs: 0 });
     const options = await optionsAt(tree, "/notes?q=milk");

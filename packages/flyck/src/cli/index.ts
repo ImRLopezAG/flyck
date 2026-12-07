@@ -9,6 +9,7 @@ import { readPluginEntry } from "./splash";
 import { contributedLinking, discoverModules, type DiscoveredModule } from "./discover";
 import { inTreeModules } from "./in-tree";
 import { doctorPackages } from "./doctor";
+import { doctorCapabilities } from "./capabilities";
 import { doctorSubscribers } from "./subscribers";
 import { addFeature, ensureNativeDependencies, installDependencies } from "./add";
 
@@ -65,6 +66,12 @@ async function main(argv: readonly string[]): Promise<number> {
       ...modules.flatMap(({ module }) => (module.doctor ?? []).flatMap((check) => check(root, options))),
     ];
     for (const warning of doctorConventions(root, options)) console.log(`flyck doctor: warning: ${warning}`);
+    // Missing Nitro UI support degrades a feature; it isn't drift, so it never fails doctor.
+    const unsupported = doctorCapabilities(root);
+    if (unsupported.length > 0)
+      console.log(
+        `flyck doctor: warning: the installed Nitro UI lacks these features:\n${unsupported.map((line) => `  ${line}`).join("\n")}`,
+      );
     console.log(
       problems.length === 0
         ? "flyck doctor: the native files match app.json."

@@ -28,19 +28,21 @@ export function doctorPackages(root: string): string[] {
     const real = realpathSync(folder);
     if (visited.has(real)) return;
     visited.add(real);
-    const manifest = readManifest(folder);
+    const manifest = readManifest(real);
     if (manifest.name === "flyck") copies.add(real);
     if (manifest.name?.startsWith("@flyck/") && manifest.version !== version) {
       problems.push(
         `${manifest.name} has version ${manifest.version}; flyck has version ${version}. Install matching versions.`,
       );
     }
+    // Isolated layouts (pnpm, bun) link each package to a store entry whose dependencies sit
+    // beside it, so resolve from the real folder, as Node does at runtime.
     for (const name of Object.keys(directDependencies(manifest))) {
-      const dependency = packageFolder(folder, name);
+      const dependency = packageFolder(real, name);
       if (dependency !== undefined) visit(dependency);
     }
     // An extraneous nested copy can still be resolved by a package at runtime.
-    for (const installed of installedIn(join(folder, "node_modules"))) visit(installed);
+    for (const installed of installedIn(join(real, "node_modules"))) visit(installed);
   };
   visit(core);
   for (const name of Object.keys(directDependencies(app))) {

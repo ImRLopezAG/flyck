@@ -53,6 +53,15 @@ const DEFAULT_DEBOUNCE_MS = 300;
 const pendingWrites = new Map<string, { timer: ReturnType<typeof setTimeout>; text: string }>();
 
 /** Drops a screen's unwritten search text, so a screen that goes away does not navigate back to itself. */
+/** Trailing slashes differ between an index route's match (`/search/`) and the location (`/search`). */
+const trimSlash = (pathname: string) => (pathname.length > 1 ? pathname.replace(/\/+$/, "") : pathname);
+
+/** Whether `leaf` is still the screen the router shows: the same route at the same path. */
+function isCurrentScreen(router: AnyRouter, leaf: AnyRouteMatch): boolean {
+  const current = router.state.matches.at(-1);
+  return current?.routeId === leaf.routeId && trimSlash(router.state.location.pathname) === trimSlash(leaf.pathname);
+}
+
 export function cancelHeaderSearchWrite(screenKey: string | undefined): void {
   if (screenKey === undefined) return;
   clearTimeout(pendingWrites.get(screenKey)?.timer);
@@ -112,7 +121,7 @@ export function withHeaderSearch(
       const write = () => {
         pendingWrites.delete(key);
         // Typing on a screen that is no longer current must not bring it back.
-        if (router.state.location.pathname !== leaf.pathname) return;
+        if (!isCurrentScreen(router, leaf)) return;
         writeSearch(router, leaf, { [search.param]: next });
       };
       const delay = search.debounceMs ?? DEFAULT_DEBOUNCE_MS;
