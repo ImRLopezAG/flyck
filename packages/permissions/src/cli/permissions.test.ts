@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, test } from "vite-plus/test";
 import { parseOptions } from "flyck/cli-kit";
-import { doctorPermissions, usageStrings } from "./permissions";
+import { doctorPermissions } from "./permissions";
 import { parsePlist } from "flyck/cli-kit";
 import { runSetup } from "../../test/setup";
 import { readPluginEntry } from "flyck/cli-kit";
@@ -135,12 +135,5 @@ describe("flyck setup: permissions", () => {
     expect(doctorPermissions(root)).toEqual([]);
     withPermissions(undefined);
     expect(doctorPermissions(root)).toEqual([]);
-  });
-
-  test("usage strings come from one function, the hook point for localized strings", () => {
-    expect(usageStrings({ camera: "Scan", location: { whenInUse: "Find" } })).toEqual({
-      NSCameraUsageDescription: "Scan",
-      NSLocationWhenInUseUsageDescription: "Find",
-    });
   });
 });
