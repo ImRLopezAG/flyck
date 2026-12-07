@@ -119,7 +119,7 @@ msgstr "Centro"
 #: src/routes/profile.tsx
 msgctxt "S74M0P"
 msgid "Choose photo"
-msgstr ""
+msgstr "Elegir foto"
 
 #: src/routes/index.tsx
 msgctxt "TwyMau"
@@ -149,7 +149,7 @@ msgstr "La app cambia de idioma al instante, sin reiniciar."
 #: src/routes/profile.tsx
 msgctxt "_b3UL8"
 msgid "Photo"
-msgstr ""
+msgstr "Foto"
 
 #: src/routes/notifications.tsx
 #: src/routes/reminders.tsx

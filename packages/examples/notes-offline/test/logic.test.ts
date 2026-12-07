@@ -1,5 +1,6 @@
 import { describe, expect, it } from "bun:test";
 import {
+  changeCount,
   isBlank,
   lastSynced,
   longDate,
@@ -107,4 +108,9 @@ describe("sync", () => {
       text: "Couldn't sync 1 change. Tap to retry.",
     });
   });
+});
+
+it("counts changes in the singular and the plural", () => {
+  expect(changeCount(1)).toBe("1 change");
+  expect(changeCount(2)).toBe("2 changes");
 });
