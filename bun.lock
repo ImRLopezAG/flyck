@@ -241,6 +241,7 @@
       },
       "peerDependencies": {
         "flyck": "workspace:*",
+        "nitro-core": "1.0.0-alpha.nightly.137.gd4793c40b8b8",
         "nitro-networking": "0.4.0",
         "nitro-ui-core": "0.4.0",
         "nitro-ui-renderer": "0.4.0",
