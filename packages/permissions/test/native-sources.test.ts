@@ -15,7 +15,9 @@ it("report iOS limited Contacts access as limited through the availability-guard
 
 it("notification permission requests use shared native plumbing without importing notifications", () => {
   expect(read(join(root, "src/api.ts"))).not.toMatch(/from ["'][^"']*notifications/);
-  expect(read(join(root, "ios/HybridPermissions.swift"))).toContain("PermissionRequests.notifications(");
+  const ios = read(join(root, "ios/HybridPermissions.swift"));
+  expect(ios).toContain("try await PermissionRequests.notifications(");
+  expect(ios).not.toContain("try? await PermissionRequests.notifications(");
   const android = read(join(root, "android/src/main/java/com/margelo/nitro/flyck_permissions/HybridPermissions.kt"));
   expect(android).toMatch(
     /PermissionName.NOTIFICATIONS[\s\S]*PermissionRequests.ask\(arrayOf\(Manifest.permission.POST_NOTIFICATIONS\)\)/,

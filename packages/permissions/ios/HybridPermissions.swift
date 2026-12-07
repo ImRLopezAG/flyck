@@ -85,7 +85,7 @@ final class HybridPermissions: HybridPermissionsSpec {
       case .locationalways: await LocationAuthorizer.shared.request(always: true)
       case .notifications:
         let options = Bundle.main.object(forInfoDictionaryKey: "FlyckNotifications") as? [String: Any]
-        _ = try? await PermissionRequests.notifications(provisional: options?["provisional"] as? Bool ?? false)
+        _ = try await PermissionRequests.notifications(provisional: options?["provisional"] as? Bool ?? false)
       }
       return await Self.status(of: name)
     }
