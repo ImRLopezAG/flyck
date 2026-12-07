@@ -105,8 +105,15 @@ describe("share a URL and files", () => {
     expect(result).toEqual({ completed: false });
   });
 
-  it("refuses a relative file path and an empty share", async () => {
-    await expect(share({ files: ["report.pdf"] })).rejects.toThrow("absolute");
+  it("passes a path inside the app's folder to the native side, which resolves it like transfers do", async () => {
+    await share({ files: ["lab/share.html", "./reports/../report.pdf"] });
+    expect(native.requests[0]?.files).toEqual(["lab/share.html", "report.pdf"]);
+  });
+
+  it("refuses a relative path that leaves the app's folder, and an empty share", async () => {
+    for (const file of ["../secrets.db", "../../lab/x.txt", "lab/../../outside.txt", "..", "", "."]) {
+      await expect(share({ files: [file] })).rejects.toThrow("inside the app's folder");
+    }
     await expect(share({})).rejects.toThrow("Nothing to share");
     expect(native.requests).toEqual([]);
   });

@@ -217,6 +217,15 @@ internal class AccessibilityActions(private val owner: ViewGroup) {
  * and its ripple clears, as a long press on a list row does in Android's own apps.
  */
 internal class LongPressGroup(context: Context) : NitroViewGroup(context) {
+  private val strandedLayout = StrandedLayout(this)
+
+  override fun requestLayout() {
+    super.requestLayout()
+    // The constructor runs before this property is set.
+    @Suppress("SENSELESS_COMPARISON")
+    if (strandedLayout != null) strandedLayout.requested()
+  }
+
   /** Called with the touch point; returns whether a menu opened. */
   var onLongPress: ((x: Float, y: Float) -> Boolean)? = null
   private var consumed = false
@@ -319,6 +328,15 @@ private constructor(override val nativeState: ViewState, private val group: Long
  * short of that it springs back.
  */
 internal class SwipeRowGroup(context: Context) : NitroViewGroup(context) {
+  private val strandedLayout = StrandedLayout(this)
+
+  override fun requestLayout() {
+    super.requestLayout()
+    // The constructor runs before this property is set.
+    @Suppress("SENSELESS_COMPARISON")
+    if (strandedLayout != null) strandedLayout.requested()
+  }
+
   class Side(val color: Int, val onColor: Int, val icon: Drawable?, val title: String, val destructive: Boolean)
 
   var leading: Side? = null
@@ -623,6 +641,15 @@ private constructor(override val nativeState: ViewState, private val group: Swip
  * releasing past the threshold refreshes and keeps it spinning until `refreshing` turns false.
  */
 internal class RefreshGroup(context: Context) : NitroViewGroup(context) {
+  private val strandedLayout = StrandedLayout(this)
+
+  override fun requestLayout() {
+    super.requestLayout()
+    // The constructor runs before this property is set.
+    @Suppress("SENSELESS_COMPARISON")
+    if (strandedLayout != null) strandedLayout.requested()
+  }
+
   var onRefresh: (() -> Unit)? = null
   private val slop = ViewConfiguration.get(context).scaledTouchSlop
   private val spinner = androidx.swiperefreshlayout.widget.CircularProgressDrawable(context).apply {

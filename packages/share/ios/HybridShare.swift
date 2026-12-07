@@ -59,7 +59,7 @@ final class HybridShare: HybridShareSpec {
       items.append(parsed)
     }
     for file in request.files {
-      let url = file.hasPrefix("file://") ? URL(string: file) : URL(fileURLWithPath: file)
+      let url = try Self.sharedFileURL(file)
       guard let url, url.isFileURL, FileManager.default.fileExists(atPath: url.path) else {
         throw RuntimeError("The file \(file) does not exist.")
       }
@@ -93,5 +93,20 @@ final class HybridShare: HybridShareSpec {
         }
       }
     }
+  }
+
+  /// An absolute path or `file://` URL as given. A relative path is inside the app's Documents
+  /// folder, as for transfers, and is refused when it resolves outside it, including through a
+  /// symbolic link.
+  static func sharedFileURL(_ file: String) throws -> URL? {
+    if file.hasPrefix("file://") { return URL(string: file) }
+    if file.hasPrefix("/") { return URL(fileURLWithPath: file) }
+    let documents = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
+      .standardizedFileURL.resolvingSymlinksInPath()
+    let target = documents.appendingPathComponent(file).standardizedFileURL.resolvingSymlinksInPath()
+    guard target.path.hasPrefix(documents.path + "/") else {
+      throw RuntimeError("The file \(file) is outside the app's Documents folder.")
+    }
+    return target
   }
 }

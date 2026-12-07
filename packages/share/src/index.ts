@@ -41,11 +41,34 @@ export type ShareRouteOptions<
   TTo extends string | undefined = string,
 > = RouteTarget<TRouter, TTo> & ShareSheet & { to: string; url?: never; files?: never };
 
-/** Shares a URL, files, or both. `files` are absolute paths or `file://` URLs. */
+/**
+ * Shares a URL, files, or both. `files` are absolute paths, `file://` URLs, or paths relative to
+ * the folder transfers use: the app's documents (iOS) or files (Android) folder. A relative path
+ * may not leave that folder, through `..` or a symbolic link.
+ */
 export interface ShareUrlOptions extends ShareSheet {
   url?: string;
   files?: string[];
   to?: never;
+}
+
+/**
+ * An absolute path or `file://` URL as given; a relative one normalized, and refused when it leaves
+ * the app's folder. The native side resolves it and refuses a symbolic link that leads outside.
+ */
+function sharedFilePath(file: string): string {
+  if (/^(\/|file:\/\/\/)/.test(file)) return file;
+  const segments: string[] = [];
+  let escapes = false;
+  for (const segment of file.split("/")) {
+    if (segment === "" || segment === ".") continue;
+    if (segment !== "..") segments.push(segment);
+    else if (segments.pop() === undefined) escapes = true;
+  }
+  if (escapes || segments.length === 0) {
+    throw new Error(`flyck: share takes files inside the app's folder or absolute paths, not ${JSON.stringify(file)}.`);
+  }
+  return segments.join("/");
 }
 
 function required() {
@@ -96,18 +119,16 @@ export async function share(options: ShareRouteOptions<AnyRouter, string | undef
     ...target
   } = options as ShareUrlOptions & RouteTarget<AnyRouter, string | undefined>;
   if (target.to !== undefined && url !== undefined) throw new Error("flyck: share takes a route or a url, not both.");
-  for (const file of files) {
-    if (!/^(\/|file:\/\/\/)/.test(file)) throw new Error(`flyck: share needs absolute file paths, not ${file}.`);
-  }
+  const paths = files.map(sharedFilePath);
   const link = target.to === undefined ? url : universalLink(target);
-  if (link === undefined && message === undefined && files.length === 0) {
+  if (link === undefined && message === undefined && paths.length === 0) {
     throw new Error("flyck: Nothing to share; pass a route, a url, a message or files.");
   }
   const request: NativeShareRequest = {
     ...(title === undefined ? {} : { title }),
     ...(message === undefined ? {} : { message }),
     ...(link === undefined ? {} : { url: link }),
-    files,
+    files: paths,
     excludedActivities,
   };
   return required().share(request);

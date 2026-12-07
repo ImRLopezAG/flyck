@@ -3,7 +3,7 @@ import { createFileRoute } from "flyck";
 import { useSyncStatus } from "@flyck/db";
 import { Button, ListItem, Section, Switch, TextField } from "@flyck/ui";
 import { Page } from "../components";
-import { lastSynced } from "../logic";
+import { changeCount, lastSynced } from "../logic";
 import { saveSettings, useSettings } from "../settings";
 import { applySyncSetting, syncNow, useSyncBusy } from "../sync";
 
@@ -61,10 +61,7 @@ export const Route = createFileRoute("/settings")({
             <Section header="Status">
               <ListItem title="Last synced" trailing={lastSynced(status.lastSyncedAt)} />
               {status.failed > 0 ? (
-                <ListItem
-                  title="Not synced"
-                  trailing={`${Math.max(status.pending, 1)} ${status.pending === 1 ? "change" : "changes"}`}
-                />
+                <ListItem title="Not synced" trailing={changeCount(Math.max(status.pending, 1))} />
               ) : (
                 <ListItem title="Waiting to sync" trailing={String(status.pending)} />
               )}

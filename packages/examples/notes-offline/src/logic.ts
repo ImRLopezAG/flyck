@@ -174,7 +174,8 @@ export type SyncLine =
   | { kind: "waiting"; text: string }
   | { kind: "failed"; text: string };
 
-const changes = (count: number) => `${count} ${count === 1 ? "change" : "changes"}`;
+/** "1 change", "2 changes". */
+export const changeCount = (count: number) => `${count} ${count === 1 ? "change" : "changes"}`;
 
 /** The one quiet line under the list. Nothing at all while sync is off or everything is synced. */
 export function syncLine(input: SyncSummaryInput): SyncLine {
@@ -183,15 +184,17 @@ export function syncLine(input: SyncSummaryInput): SyncLine {
     return {
       kind: "failed",
       text:
-        input.pending > 0 ? `Couldn't sync ${changes(input.pending)}. Tap to retry.` : "Couldn't sync. Tap to retry.",
+        input.pending > 0
+          ? `Couldn't sync ${changeCount(input.pending)}. Tap to retry.`
+          : "Couldn't sync. Tap to retry.",
     };
   if (input.pushing || input.pulling) return { kind: "syncing", text: "Syncing…" };
   if (input.pending > 0)
     return {
       kind: "waiting",
       text: input.online
-        ? `${changes(input.pending)} waiting to sync`
-        : `${changes(input.pending)} waiting for a connection`,
+        ? `${changeCount(input.pending)} waiting to sync`
+        : `${changeCount(input.pending)} waiting for a connection`,
     };
   return { kind: "hidden" };
 }

@@ -71,6 +71,15 @@ private constructor(private val hosted: HostedContent, private val image: ImageV
  * with a horizontal drag and settles on one page, like Material's HorizontalPager.
  */
 private class PagerViewGroup(context: Context) : NitroViewGroup(context) {
+  private val strandedLayout = StrandedLayout(this)
+
+  override fun requestLayout() {
+    super.requestLayout()
+    // The constructor runs before this property is set.
+    @Suppress("SENSELESS_COMPARISON")
+    if (strandedLayout != null) strandedLayout.requested()
+  }
+
   var page = 0
   var onSettle: ((Int) -> Unit)? = null
   private val scroller = OverScroller(context)
