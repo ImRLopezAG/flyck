@@ -3,10 +3,11 @@
 import "@flyck/style/register";
 import "@flyck/ui/register";
 import "@flyck/i18n/register";
+import "@flyck/spotlight/register";
 import { describe, expect, it, waitFor } from "nitro-ui-harness";
 import { Text } from "nitro-ui-renderer";
 import { createRootRoute, createRoute } from "flyck";
-import { spotlight } from "flyck/spotlight";
+import { spotlight } from "@flyck/spotlight";
 import { renderRouter, simulateDeepLink } from "flyck/testing";
 
 // The real system index (CoreSpotlight on iOS, an AppSearch corpus on Android) through the router:

@@ -21,6 +21,7 @@
     "@flyck/i18n": "workspace:*",
     "@flyck/share": "workspace:*",
     "@flyck/splash": "workspace:*",
+    "@flyck/spotlight": "workspace:*",
     "@flyck/style": "0.0.0",
     "@flyck/ui": "0.0.0",
     "@react-navigation/core": "7.24.0",

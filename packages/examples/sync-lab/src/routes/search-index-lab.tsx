@@ -1,7 +1,7 @@
 // search-indexing — begin
 import { useState } from "react";
 import { createFileRoute } from "flyck";
-import { spotlight } from "flyck/spotlight";
+import { spotlight } from "@flyck/spotlight";
 import { Text } from "../components/Text";
 import { Button } from "../components/Button";
 import { Screen } from "../components/Screen";

@@ -116,10 +116,6 @@
       "types": "./dist/flags/index.d.ts",
       "import": "./dist/flags/index.js"
     },
-    "./spotlight": {
-      "types": "./dist/spotlight/index.d.ts",
-      "import": "./dist/spotlight/index.js"
-    },
     "./telemetry/sentry": {
       "types": "./dist/telemetry/sentry/index.d.ts",
       "import": "./dist/telemetry/sentry/index.js"
@@ -159,10 +155,6 @@
     "./purchases/register": {
       "types": "./dist/purchases/register.d.ts",
       "import": "./dist/purchases/register.js"
-    },
-    "./spotlight/register": {
-      "types": "./dist/spotlight/register.d.ts",
-      "import": "./dist/spotlight/register.js"
     },
     "./notifications/register": {
       "types": "./dist/notifications/register.d.ts",

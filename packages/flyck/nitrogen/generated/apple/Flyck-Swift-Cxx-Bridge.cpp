@@ -42,10 +42,6 @@
 #include <Flyck/private/HybridScreenSecuritySpecSwift.hpp>
 #include <Flyck/private/CaptureKind-Swift.hpp>
 #include <Flyck/private/CaptureEvent-Swift.hpp>
-#include <Flyck/private/HybridSearchIndexSpecSwift.hpp>
-#include <NitroModules/JSIConverter+SwiftArray.hpp>
-#include <Flyck/private/SearchEntry-Swift.hpp>
-#include <Flyck/private/SwiftContainer_swift__Array___Flyck__SearchEntry_-Swift.hpp>
 #include <Flyck/private/HybridSecureRandomSpecSwift.hpp>
 #include <Flyck/private/HybridTransfersSpecSwift.hpp>
 #include <Flyck/private/TransferKind-Swift.hpp>
@@ -663,34 +659,6 @@ namespace margelo::nitro::flyck::swift_bridge {
       if (__result.hasError()) [[unlikely]] {
         std::rethrow_exception(__result.error());
       }
-    });
-  }
-
-  std__shared_ptr_margelo__nitro__flyck__HybridSearchIndexSpec_ create_std__shared_ptr_margelo__nitro__flyck__HybridSearchIndexSpec_(void* NON_NULL pointer) {
-    return std::make_shared<margelo::nitro::flyck::HybridSearchIndexSpecSwift>(::Flyck::HybridSearchIndexSpec_cxx::fromUnsafe(pointer));
-  }
-
-  void* NON_NULL get_std__shared_ptr_margelo__nitro__flyck__HybridSearchIndexSpec_(const std::shared_ptr<HybridObject>& value) {
-    auto wrapper = std::dynamic_pointer_cast<margelo::nitro::flyck::HybridSearchIndexSpecSwift>(value);
-    if (!wrapper) throw std::runtime_error("HybridSearchIndexSpec is not implemented in Swift");
-    return wrapper->getSwiftPart().toUnsafe();
-  }
-
-  Promise___Flyck__SwiftContainer_swift__Array___Flyck__SearchEntry_ create_Promise___Flyck__SwiftContainer_swift__Array___Flyck__SearchEntry_() { return Promise___Flyck__SwiftContainer_swift__Array___Flyck__SearchEntry_::pending(); }
-
-  void reject_Promise___Flyck__SwiftContainer_swift__Array___Flyck__SearchEntry_(const Promise___Flyck__SwiftContainer_swift__Array___Flyck__SearchEntry_& promise, std::exception_ptr error) { promise.reject(std::move(error)); }
-
-  void listenRejected_Promise___Flyck__SwiftContainer_swift__Array___Flyck__SearchEntry_(const Promise___Flyck__SwiftContainer_swift__Array___Flyck__SearchEntry_& promise, std::function<void(const std::exception_ptr&)> listener) { promise.addOnRejectedListener(std::move(listener)); }
-
-  void resolve_Promise___Flyck__SwiftContainer_swift__Array___Flyck__SearchEntry_(const Promise___Flyck__SwiftContainer_swift__Array___Flyck__SearchEntry_& promise, const void* NON_NULL value) {
-    promise.resolve(NitroModules::copySwiftValue<::Flyck::SwiftContainer_swift__Array___Flyck__SearchEntry_>(value));
-  }
-
-  void listen_Promise___Flyck__SwiftContainer_swift__Array___Flyck__SearchEntry_(const Promise___Flyck__SwiftContainer_swift__Array___Flyck__SearchEntry_& promise, std::function<void(const void* NON_NULL)> listener) {
-    promise.addOnResolvedListener([listener = std::move(listener)](const ::Flyck::SwiftContainer_swift__Array___Flyck__SearchEntry_& value) {
-      NitroModules::withSwiftValue(value, [&](const void* pointer) {
-        listener(pointer);
-      });
     });
   }
 

@@ -81,9 +81,6 @@
 #include <Flyck/private/CaptureSubscription-Swift.hpp>
 #include <Flyck/private/CaptureKind-Swift.hpp>
 #include <Flyck/private/CaptureEvent-Swift.hpp>
-#include <Flyck/private/HybridSearchIndexSpec_cxx-Swift.hpp>
-#include <Flyck/private/SearchEntry-Swift.hpp>
-#include <Flyck/private/SwiftContainer_swift__Array___Flyck__SearchEntry_-Swift.hpp>
 #include <Flyck/private/HybridSecureRandomSpec_cxx-Swift.hpp>
 #include <Flyck/private/HybridTransfersSpec_cxx-Swift.hpp>
 #include <Flyck/private/TransferKind-Swift.hpp>

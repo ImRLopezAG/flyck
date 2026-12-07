@@ -59,6 +59,7 @@
         }
       ],
       "@flyck/env/plugin",
+      "@flyck/spotlight/plugin",
       [
         "flyck/plugin/notifications",
         {

@@ -111,12 +111,6 @@ namespace Flyck { class CaptureSubscription; }
 namespace Flyck { class CaptureKind; }
 // Forward declaration of `CaptureEvent` to properly resolve imports.
 namespace Flyck { class CaptureEvent; }
-// Forward declaration of `HybridSearchIndexSpec_cxx` to properly resolve imports.
-namespace Flyck { class HybridSearchIndexSpec_cxx; }
-// Forward declaration of `SwiftContainer_swift__Array___Flyck__SearchEntry_` to properly resolve imports.
-namespace Flyck { class SwiftContainer_swift__Array___Flyck__SearchEntry_; }
-// Forward declaration of `SearchEntry` to properly resolve imports.
-namespace Flyck { class SearchEntry; }
 // Forward declaration of `HybridSecureRandomSpec_cxx` to properly resolve imports.
 namespace Flyck { class HybridSecureRandomSpec_cxx; }
 // Forward declaration of `HybridTransfersSpec_cxx` to properly resolve imports.
@@ -159,8 +153,6 @@ namespace margelo::nitro::flyck { class HybridRouterTelemetrySpecSwift; }
 namespace margelo::nitro::flyck { class HybridRouterThemeSpecSwift; }
 // Forward declaration of `HybridScreenSecuritySpecSwift` to properly resolve imports.
 namespace margelo::nitro::flyck { class HybridScreenSecuritySpecSwift; }
-// Forward declaration of `HybridSearchIndexSpecSwift` to properly resolve imports.
-namespace margelo::nitro::flyck { class HybridSearchIndexSpecSwift; }
 // Forward declaration of `HybridSecureRandomSpecSwift` to properly resolve imports.
 namespace margelo::nitro::flyck { class HybridSecureRandomSpecSwift; }
 // Forward declaration of `HybridTransfersSpecSwift` to properly resolve imports.
@@ -380,19 +372,6 @@ namespace margelo::nitro::flyck::swift_bridge {
   Promise<void> callAsync_Callback_void___Flyck__CaptureEvent(const Callback_void___Flyck__CaptureEvent& callback, const void* NON_NULL param0);
   void callAndForget_Callback_void___Flyck__CaptureEvent(const Callback_void___Flyck__CaptureEvent& callback, const void* NON_NULL param0);
   Callback_void___Flyck__CaptureEvent create_Callback_void___Flyck__CaptureEvent(std::function<Result<void, margelo::nitro::flyck::swift_bridge::ResultTag>(const void* NON_NULL param0)> closure);
-  using std__shared_ptr_margelo__nitro__flyck__HybridSearchIndexSpec_ = std::shared_ptr<margelo::nitro::flyck::HybridSearchIndexSpecSwift>;
-  using std__weak_ptr_margelo__nitro__flyck__HybridSearchIndexSpec_ = std::weak_ptr<margelo::nitro::flyck::HybridSearchIndexSpecSwift>;
-  inline std__weak_ptr_margelo__nitro__flyck__HybridSearchIndexSpec_ weakify_std__shared_ptr_margelo__nitro__flyck__HybridSearchIndexSpec_(const std__shared_ptr_margelo__nitro__flyck__HybridSearchIndexSpec_& value) {
-    return value;
-  }
-  std__shared_ptr_margelo__nitro__flyck__HybridSearchIndexSpec_ create_std__shared_ptr_margelo__nitro__flyck__HybridSearchIndexSpec_(void* NON_NULL pointer);
-  void* NON_NULL get_std__shared_ptr_margelo__nitro__flyck__HybridSearchIndexSpec_(const std::shared_ptr<HybridObject>& value);
-  using Promise___Flyck__SwiftContainer_swift__Array___Flyck__SearchEntry_ = Promise<::Flyck::SwiftContainer_swift__Array___Flyck__SearchEntry_>;
-  Promise___Flyck__SwiftContainer_swift__Array___Flyck__SearchEntry_ create_Promise___Flyck__SwiftContainer_swift__Array___Flyck__SearchEntry_();
-  void reject_Promise___Flyck__SwiftContainer_swift__Array___Flyck__SearchEntry_(const Promise___Flyck__SwiftContainer_swift__Array___Flyck__SearchEntry_& promise, std::exception_ptr error);
-  void listenRejected_Promise___Flyck__SwiftContainer_swift__Array___Flyck__SearchEntry_(const Promise___Flyck__SwiftContainer_swift__Array___Flyck__SearchEntry_& promise, std::function<void(const std::exception_ptr&)> listener);
-  void resolve_Promise___Flyck__SwiftContainer_swift__Array___Flyck__SearchEntry_(const Promise___Flyck__SwiftContainer_swift__Array___Flyck__SearchEntry_& promise, const void* NON_NULL value);
-  void listen_Promise___Flyck__SwiftContainer_swift__Array___Flyck__SearchEntry_(const Promise___Flyck__SwiftContainer_swift__Array___Flyck__SearchEntry_& promise, std::function<void(const void* NON_NULL)> listener);
   using std__shared_ptr_margelo__nitro__flyck__HybridSecureRandomSpec_ = std::shared_ptr<margelo::nitro::flyck::HybridSecureRandomSpecSwift>;
   using std__weak_ptr_margelo__nitro__flyck__HybridSecureRandomSpec_ = std::weak_ptr<margelo::nitro::flyck::HybridSecureRandomSpecSwift>;
   inline std__weak_ptr_margelo__nitro__flyck__HybridSecureRandomSpec_ weakify_std__shared_ptr_margelo__nitro__flyck__HybridSecureRandomSpec_(const std__shared_ptr_margelo__nitro__flyck__HybridSecureRandomSpec_& value) {
