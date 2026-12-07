@@ -89,6 +89,37 @@ describe("entitlement routing", () => {
     expect(router.state.location.pathname).toBe("/paywall");
   });
 
+  it("closes a protected route when a refresh fails after a successful start-up, and re-checks the open one", async () => {
+    store.owned = [{ id: "t", productId: "pro_yearly", receipt: "signed", verified: true }];
+    const router = setup();
+    await purchasesClient().ready;
+    await router.navigate({ to: "/export" } as never);
+    await settle();
+    expect(router.state.location.pathname).toBe("/export");
+    // The store stops answering after start-up; the cached grant is still in the snapshot.
+    store.unavailable = true;
+    await purchasesClient()
+      .refresh()
+      .catch(() => {});
+    await settle();
+    expect(purchasesClient().lastError()).toBe("store-unavailable");
+    expect(purchasesClient().getSnapshot().pro).toBe(true);
+    // The open protected screen is re-checked, and a new navigation to it is refused.
+    expect(router.state.location.pathname).toBe("/paywall");
+    await router.navigate({ to: "/" } as never);
+    await settle();
+    await router.navigate({ to: "/export" } as never);
+    await settle();
+    expect(router.state.location.pathname).toBe("/paywall");
+    // Once the store answers again, the grant opens the route.
+    store.unavailable = false;
+    await router.navigate({ to: "/" } as never);
+    await settle();
+    await router.navigate({ to: "/export" } as never);
+    await settle();
+    expect(router.state.location.pathname).toBe("/export");
+  });
+
   it("AE37: replaces the modal paywall with the original route after purchase, and rehydrates ownership on relaunch", async () => {
     const router = setup();
     await settle();
