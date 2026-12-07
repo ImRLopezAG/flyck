@@ -1,3 +1,6 @@
+import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
+import { chmodSync, mkdirSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
 import { injectRegistration } from "flyck/plugin";
 import type { Plugin } from "rolldown";
 import { DEFAULT_DEVTOOLS_PORT } from "../port";
@@ -22,6 +25,30 @@ const BASE = "/__flyck";
 const MAX_WINDOWS = 64;
 const MAX_MESSAGE_BYTES = 1024 * 1024;
 const HOST = "127.0.0.1";
+/** Where the plugin writes the session's panel link, readable only by the current user. */
+export const PANEL_LINK_FILE = ".flyck/devtools-url";
+const TOKEN_HEADER = "x-flyck-devtools-token";
+
+/** A fresh secret for one dev-server run: 256 random bits. */
+export function createSessionToken(): string {
+  return randomBytes(32).toString("base64url");
+}
+
+/** Compares in constant time; hashing first keeps the length of the secret out of the timing too. */
+function tokenMatches(expected: string, given: string | null): boolean {
+  if (given === null) return false;
+  const digest = (value: string) => createHash("sha256").update(value).digest();
+  return timingSafeEqual(digest(expected), digest(given));
+}
+
+function writePanelLink(root: string, url: string) {
+  const directory = join(root, ".flyck");
+  mkdirSync(directory, { recursive: true, mode: 0o700 });
+  writeFileSync(join(directory, ".gitignore"), "*\n");
+  const file = join(root, PANEL_LINK_FILE);
+  writeFileSync(file, `${url}\n`, { mode: 0o600 });
+  chmodSync(file, 0o600);
+}
 
 // The bundler runs under Bun; these are the parts of its API the server uses.
 interface BusSocket {
@@ -65,10 +92,12 @@ const page = `<!doctype html>
   </body>
 </html>`;
 
-function startServer(bun: BunRuntime, port: number, root: string): BusServer {
+function startServer(bun: BunRuntime, port: number, root: string, token: string): BusServer {
   const panels = new Set<BusSocket>();
   const apps = new Set<BusSocket>();
   const latest = new Map<string, string>();
+  // The first app connection that registers a window owns it until it disconnects.
+  const owners = new Map<string, BusSocket>();
   const allowedOrigins = new Set([`http://${HOST}:${port}`, `http://localhost:${port}`]);
   let panelScript: Promise<string> | undefined;
 
@@ -119,6 +148,7 @@ function startServer(bun: BunRuntime, port: number, root: string): BusServer {
         // Runs simctl or adb, so only the panel page, on this server's origin, may ask.
         const origin = request.headers.get("origin");
         if (origin === null || !allowedOrigins.has(origin)) return new Response("Forbidden", { status: 403 });
+        if (!tokenMatches(token, request.headers.get(TOKEN_HEADER))) return new Response("Forbidden", { status: 403 });
         const raw = await request.text();
         if (raw.length > MAX_MESSAGE_BYTES) return new Response("Too large", { status: 413 });
         let push;
@@ -134,6 +164,8 @@ function startServer(bun: BunRuntime, port: number, root: string): BusServer {
       if (pathname === `${BASE}/bus`) {
         const origin = request.headers.get("origin");
         if (origin !== null && !allowedOrigins.has(origin)) return new Response("Forbidden", { status: 403 });
+        // Refused before the upgrade, so a caller without this run's token never sees a message.
+        if (!tokenMatches(token, searchParams.get("token"))) return new Response("Forbidden", { status: 403 });
         const role = searchParams.get("role") === "app" ? "app" : "panel";
         if (server.upgrade(request, { data: { role } })) return undefined;
         return new Response("Expected a WebSocket", { status: 400 });
@@ -171,9 +203,12 @@ function startServer(bun: BunRuntime, port: number, root: string): BusServer {
         const windowId = parsed.snapshot?.windowId;
         if (parsed.type !== "snapshot" || typeof windowId !== "string") return;
         // An app has a few windows; cap what one connection can make the server keep.
+        const owner = owners.get(windowId);
+        if (owner !== undefined && owner !== socket) return;
         const windows = (socket.data.windowIds ??= new Set());
         if (!windows.has(windowId) && (windows.size >= MAX_WINDOWS || latest.size >= MAX_WINDOWS)) return;
         windows.add(windowId);
+        owners.set(windowId, socket);
         latest.set(windowId, message);
         broadcast(message);
       },
@@ -182,6 +217,8 @@ function startServer(bun: BunRuntime, port: number, root: string): BusServer {
         apps.delete(socket);
         if (socket.data.role !== "app") return;
         for (const windowId of socket.data.windowIds ?? []) {
+          if (owners.get(windowId) !== socket) continue;
+          owners.delete(windowId);
           latest.delete(windowId);
           broadcast(JSON.stringify({ type: "closed", windowId }));
         }
@@ -194,11 +231,16 @@ function startServer(bun: BunRuntime, port: number, root: string): BusServer {
 /**
  * In development, serves the devtools bus and panel at `http://localhost:<port>/__flyck`
  * for as long as the dev server runs. Release builds get a plugin that does nothing.
+ *
+ * Each run makes a new session token. The app receives it in its development bundle, next to
+ * the port; the panel receives it in the link written to `.flyck/devtools-url`. The server
+ * refuses any bus connection or test push without it.
  */
 export function devtoolsPlugin(context: DevtoolsPluginContext, options: DevtoolsPluginOptions): Plugin {
   const name = "flyck:devtools";
   if (context.mode !== "development") return { name };
   const port = options.port ?? DEFAULT_DEVTOOLS_PORT;
+  const token = createSessionToken();
   let server: BusServer | undefined;
   const stopOnExit = () => void server?.stop(true);
 
@@ -215,20 +257,27 @@ export function devtoolsPlugin(context: DevtoolsPluginContext, options: Devtools
     // Tells the app-side client where the bus is; without it the client stays off.
     options(input) {
       const transform = (input.transform ??= {});
-      transform.define = { ...transform.define, __FLYCK_DEVTOOLS_PORT__: String(port) };
+      transform.define = {
+        ...transform.define,
+        __FLYCK_DEVTOOLS_PORT__: String(port),
+        __FLYCK_DEVTOOLS_TOKEN__: JSON.stringify(token),
+      };
     },
     async buildStart() {
       if (server !== undefined) return;
       const bun = (globalThis as { Bun?: BunRuntime }).Bun;
       if (bun === undefined) throw new Error("The flyck devtools server needs the Bun runtime.");
       try {
-        server = startServer(bun, port, context.root);
+        server = startServer(bun, port, context.root, token);
       } catch (error) {
         // Another build, such as the running dev server, already hosts the panel on this port.
         this.warn(`flyck devtools not started on port ${port}: ${(error as Error).message}`);
         return;
       }
       process.on("exit", stopOnExit);
+      writePanelLink(context.root, `http://localhost:${port}/__flyck?token=${token}`);
+      // The link carries the secret, so the log names only the file.
+      console.log(`flyck devtools: open the link in ${PANEL_LINK_FILE}`);
     },
     async closeBundle() {
       if (!this.meta.watchMode) await stop();

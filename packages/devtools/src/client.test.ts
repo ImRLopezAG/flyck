@@ -78,6 +78,7 @@ describe("connectDevtools", () => {
     vi.stubGlobal("__DEV__", true);
     // What flyck/plugin defines when `devtools` is on.
     vi.stubGlobal("__FLYCK_DEVTOOLS_PORT__", DEFAULT_DEVTOOLS_PORT);
+    vi.stubGlobal("__FLYCK_DEVTOOLS_TOKEN__", "session/token+1");
   });
   afterEach(() => {
     vi.unstubAllGlobals();
@@ -112,9 +113,11 @@ describe("connectDevtools", () => {
     devtools.dispose();
   });
 
-  it("connects to the bus on the plugin's port", () => {
+  it("connects to the bus on the plugin's port with the session token", () => {
     const devtools = connectDevtools({ windowId: "main", tree: createTree(), layout: { kind: "stack", outlet: "a" } });
-    expect(FakeSocket.last?.url).toBe(`ws://127.0.0.1:${DEFAULT_DEVTOOLS_PORT}/__flyck/bus?role=app`);
+    expect(FakeSocket.last?.url).toBe(
+      `ws://127.0.0.1:${DEFAULT_DEVTOOLS_PORT}/__flyck/bus?role=app&token=session%2Ftoken%2B1`,
+    );
     devtools.dispose();
   });
 
