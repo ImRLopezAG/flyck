@@ -47,6 +47,14 @@ It fails if `app.json` has no `flyck/plugin` entry in `bundler.plugins`.
 
 Checks linking and notifications against `app.json` and prints each mismatch with `run flyck setup to fix`. Use it in CI.
 
+It also checks that only one copy of `flyck` is installed, including in pnpm and bun isolated layouts, and that every `@flyck/*` package matches its version.
+
+It then lists each Flyck feature the installed Nitro UI lacks, with the release it needs and its upstream pull request. Doctor can't load native code, so it decides by the installed version. On stock Nitro UI 0.4.0 every gated feature is listed. These lines are warnings: they don't change the exit code.
+
+### Trust
+
+Discovery imports every direct dependency that declares a `flyck` module, for every command, including `--help` and `doctor`. Installed Flyck plugins are trusted code: they run JavaScript at build and setup time and can declare native subscribers. Path containment guards against mistakes, not against a hostile plugin. Only install plugins you trust.
+
 ### `splash`
 
 Writes only the launch layer, without touching other native settings.

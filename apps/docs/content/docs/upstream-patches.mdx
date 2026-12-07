@@ -33,6 +33,10 @@ The harness tests for these are `stack-sync`, `prevent-remove`, `status-orientat
 
 Because the #932 and #933 fixes are not released, stack-reset redirects, deep-link stack building and cancellable removal sit behind the router's `navigationFixes` opt-in, which defaults off. sync-lab turns it on. The default flips once Nitro UI releases the fixes.
 
+### `presentation: "fullScreen"` on stock Nitro UI
+
+Stock Nitro UI has no full-screen presentation, so a `fullScreen` screen falls back to a modal. It looks like a modal, a card over the screen below on iOS rather than a cover, and it may dismiss like one, with a swipe down.
+
 ## Upstream status
 
 <Callout type="info" title="Planned (alpha)">
