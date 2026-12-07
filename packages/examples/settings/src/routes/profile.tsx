@@ -1,5 +1,5 @@
 import { createFileRoute, useRouter } from "flyck";
-import { useRouteForm } from "flyck/form";
+import { useRouteForm } from "@flyck/forms";
 import { useT } from "@flyck/i18n";
 import { imagePicker } from "flyck/device";
 import { Button, ListItem, Section, TextField } from "@flyck/ui";

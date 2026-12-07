@@ -56,10 +56,6 @@
       "types": "./dist/purchases/index.d.ts",
       "import": "./dist/purchases/index.js"
     },
-    "./form": {
-      "types": "./dist/form/index.d.ts",
-      "import": "./dist/form/index.js"
-    },
     "./auth": {
       "types": "./dist/auth/index.d.ts",
       "import": "./dist/auth/index.js"
@@ -213,7 +209,6 @@
     "@standard-schema/spec": "1.1.0",
     "@tanstack/devtools": "0.17.0",
     "@tanstack/history": "1.162.5",
-    "@tanstack/react-form": "1.33.5",
     "@tanstack/router-core": "1.171.39",
     "@tanstack/router-generator": "1.169.0",
     "@tanstack/store": "0.11.3",

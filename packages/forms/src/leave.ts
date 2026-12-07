@@ -1,5 +1,4 @@
-import { getTranslator } from "../extensions/presentation";
-import { extensionRegistry } from "../extensions/registry";
+import { extensionRegistry, getTranslator } from "flyck/kit";
 
 /** One button of the native alert `@flyck/ui` shows. */
 interface DialogAction {
