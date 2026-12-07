@@ -164,6 +164,21 @@ describe("devtools server", () => {
     panel.socket.close();
   });
 
+  it("passes feature instrumentation to panels only for the windows the app published", async () => {
+    const panel = connect("panel");
+    await panel.opened;
+    const app = connect("app");
+    await app.opened;
+    app.socket.send(JSON.stringify(snapshot("main")));
+    const record = { type: "instrumentation", at: 1, event: { type: "flag", flag: "premium", value: true } };
+    app.socket.send(JSON.stringify({ ...record, windowId: "other" }));
+    app.socket.send(JSON.stringify({ ...record, windowId: "main" }));
+    await until(() => panel.messages.length === 2);
+    expect(panel.messages[1]).toEqual({ ...record, windowId: "main" });
+    app.socket.close();
+    panel.socket.close();
+  });
+
   it("sends each panel the catalog the plugins published", async () => {
     const panel = connect("panel");
     await panel.opened;
