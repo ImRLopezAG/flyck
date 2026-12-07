@@ -24,9 +24,6 @@ import { createNativeNavigationState } from "../restore/native";
 import { setNavigationStateStore } from "../restore/snapshot";
 import { setWindowOpener } from "../window/openWindow";
 import { Root } from "./Root";
-// flags — begin
-import { flags } from "virtual:flyck/flags";
-// flags — end
 
 startupMark("bundleLoad");
 // followups: before the launch URL is read, so a callback from a killed sign-in never routes.
@@ -49,7 +46,6 @@ for (const extension of extensionRegistry.extensions()) {
     authCallbacks,
     theme,
     platform: platform ?? Platform.OS,
-    flags,
     reduceMotion: () => nativeLinking?.isReduceMotionEnabled() ?? false,
   });
 }

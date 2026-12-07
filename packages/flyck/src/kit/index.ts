@@ -88,3 +88,14 @@ export { safeRedirect } from "../linking/safeRedirect";
 export { DEEP_LINK_STATE } from "../history/outletHistory";
 export type { AppState } from "../state/appState";
 // auth — end
+
+// flags and purchases — begin
+export {
+  observeExposure,
+  observePurchases,
+  publishExposure,
+  publishPurchase,
+  type ExposureEvent,
+} from "../extensions/featureEvents";
+export { ownOptions, withMiddleware } from "../middleware/compose";
+// flags and purchases — end

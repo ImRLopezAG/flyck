@@ -39,14 +39,6 @@ namespace Flyck { class NetworkType; }
 namespace Flyck { class NetworkInfo; }
 // Forward declaration of `NetworkSubscription` to properly resolve imports.
 namespace Flyck { class NetworkSubscription; }
-// Forward declaration of `HybridPurchasesSpec_cxx` to properly resolve imports.
-namespace Flyck { class HybridPurchasesSpec_cxx; }
-#include <NitroModules/Promise.hpp>
-// Forward declaration of `PurchasesSubscription` to properly resolve imports.
-namespace Flyck { class PurchasesSubscription; }
-#ifndef SWIFT_SWIFT_H
-namespace swift { template <class T> class Array; }
-#endif
 // Forward declaration of `HybridRouterAccessibilitySpec_cxx` to properly resolve imports.
 namespace Flyck { class HybridRouterAccessibilitySpec_cxx; }
 // Forward declaration of `AccessibilityState` to properly resolve imports.
@@ -57,6 +49,9 @@ namespace Flyck { class AccessibilitySubscription; }
 namespace Flyck { class HybridRouterTelemetrySpec_cxx; }
 // Forward declaration of `HybridRouterThemeSpec_cxx` to properly resolve imports.
 namespace Flyck { class HybridRouterThemeSpec_cxx; }
+#ifndef SWIFT_SWIFT_H
+namespace swift { template <class T> class Array; }
+#endif
 // Forward declaration of `HybridScreenSecuritySpec_cxx` to properly resolve imports.
 namespace Flyck { class HybridScreenSecuritySpec_cxx; }
 // Forward declaration of `CaptureSubscription` to properly resolve imports.
@@ -71,6 +66,7 @@ namespace Flyck { class HybridSecureRandomSpec_cxx; }
 // Forward declaration of `HybridAppLifecycleSpecSwift` to properly resolve imports.
 namespace margelo::nitro::flyck { class HybridAppLifecycleSpecSwift; }
 #include <NitroModules/NitroDefines.hpp>
+#include <NitroModules/Promise.hpp>
 // Forward declaration of `HybridDurableStoreSpecSwift` to properly resolve imports.
 namespace margelo::nitro::flyck { class HybridDurableStoreSpecSwift; }
 // Forward declaration of `HybridIncomingUrlsSpecSwift` to properly resolve imports.
@@ -79,8 +75,6 @@ namespace margelo::nitro::flyck { class HybridIncomingUrlsSpecSwift; }
 namespace margelo::nitro::flyck { class HybridNavigationStateSpecSwift; }
 // Forward declaration of `HybridNetworkMonitorSpecSwift` to properly resolve imports.
 namespace margelo::nitro::flyck { class HybridNetworkMonitorSpecSwift; }
-// Forward declaration of `HybridPurchasesSpecSwift` to properly resolve imports.
-namespace margelo::nitro::flyck { class HybridPurchasesSpecSwift; }
 // Forward declaration of `HybridRouterAccessibilitySpecSwift` to properly resolve imports.
 namespace margelo::nitro::flyck { class HybridRouterAccessibilitySpecSwift; }
 // Forward declaration of `HybridRouterTelemetrySpecSwift` to properly resolve imports.
@@ -152,19 +146,6 @@ namespace margelo::nitro::flyck::swift_bridge {
   Promise<void> callAsync_Callback_void___Flyck__NetworkInfo(const Callback_void___Flyck__NetworkInfo& callback, const void* NON_NULL param0);
   void callAndForget_Callback_void___Flyck__NetworkInfo(const Callback_void___Flyck__NetworkInfo& callback, const void* NON_NULL param0);
   Callback_void___Flyck__NetworkInfo create_Callback_void___Flyck__NetworkInfo(std::function<Result<void, margelo::nitro::flyck::swift_bridge::ResultTag>(const void* NON_NULL param0)> closure);
-  using std__shared_ptr_margelo__nitro__flyck__HybridPurchasesSpec_ = std::shared_ptr<margelo::nitro::flyck::HybridPurchasesSpecSwift>;
-  using std__weak_ptr_margelo__nitro__flyck__HybridPurchasesSpec_ = std::weak_ptr<margelo::nitro::flyck::HybridPurchasesSpecSwift>;
-  inline std__weak_ptr_margelo__nitro__flyck__HybridPurchasesSpec_ weakify_std__shared_ptr_margelo__nitro__flyck__HybridPurchasesSpec_(const std__shared_ptr_margelo__nitro__flyck__HybridPurchasesSpec_& value) {
-    return value;
-  }
-  std__shared_ptr_margelo__nitro__flyck__HybridPurchasesSpec_ create_std__shared_ptr_margelo__nitro__flyck__HybridPurchasesSpec_(void* NON_NULL pointer);
-  void* NON_NULL get_std__shared_ptr_margelo__nitro__flyck__HybridPurchasesSpec_(const std::shared_ptr<HybridObject>& value);
-  using Promise_swift__String = Promise<swift::String>;
-  Promise_swift__String create_Promise_swift__String();
-  void reject_Promise_swift__String(const Promise_swift__String& promise, std::exception_ptr error);
-  void listenRejected_Promise_swift__String(const Promise_swift__String& promise, std::function<void(const std::exception_ptr&)> listener);
-  void resolve_Promise_swift__String(const Promise_swift__String& promise, const void* NON_NULL value);
-  void listen_Promise_swift__String(const Promise_swift__String& promise, std::function<void(const void* NON_NULL)> listener);
   using std__shared_ptr_margelo__nitro__flyck__HybridRouterAccessibilitySpec_ = std::shared_ptr<margelo::nitro::flyck::HybridRouterAccessibilitySpecSwift>;
   using std__weak_ptr_margelo__nitro__flyck__HybridRouterAccessibilitySpec_ = std::weak_ptr<margelo::nitro::flyck::HybridRouterAccessibilitySpecSwift>;
   inline std__weak_ptr_margelo__nitro__flyck__HybridRouterAccessibilitySpec_ weakify_std__shared_ptr_margelo__nitro__flyck__HybridRouterAccessibilitySpec_(const std__shared_ptr_margelo__nitro__flyck__HybridRouterAccessibilitySpec_& value) {

@@ -14,7 +14,7 @@ import { createTelemetryNative } from "./native";
 import { observeAuth } from "../extensions/session";
 // auth — end
 // flags — begin
-import { observeExposure } from "../flags/exposure";
+import { observeExposure } from "../extensions/featureEvents";
 // flags — end
 export type * from "./events";
 export { createTelemetry } from "./core";
@@ -92,7 +92,7 @@ export const telemetry = {
 };
 
 // purchases — begin
-import { observePurchases } from "../purchases/events";
+import { observePurchases } from "../extensions/featureEvents";
 observePurchases((name, properties) => telemetry.track(name, properties));
 // purchases — end
 
