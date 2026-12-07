@@ -4,7 +4,7 @@ import { join, relative } from "node:path";
 import { afterEach, beforeEach, describe, expect, test } from "vite-plus/test";
 import { flagsFile, flagsPlugin, FLAGS, FLAGS_REGISTER } from "./flags";
 import flyckFlags from "./index";
-import { optionDeclarations } from "../../../flyck/src/plugin/registry";
+import { optionDeclarations } from "flyck/plugin";
 
 let root: string;
 beforeEach(() => {

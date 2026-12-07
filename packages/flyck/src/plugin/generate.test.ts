@@ -6,7 +6,6 @@ import { Generator, getConfig } from "@tanstack/router-generator";
 import { rolldown } from "rolldown";
 import { afterEach, beforeEach, describe, expect, test } from "vite-plus/test";
 import { currentCatalog } from "./devtools/catalog";
-import { builtInFeaturePlugins } from "./features";
 import { createRouteGenerator, fileRouteId } from "./generate";
 import flyck from "./index";
 import { contributeFooter } from "./registry";
@@ -26,7 +25,6 @@ afterEach(() => rmSync(root, { recursive: true, force: true }));
 /** A generator for a build in which flyck's built-in features registered, as `flyck/plugin` does. */
 function withFeatures(options: RouterPluginOptions) {
   const context = { root, platform: "ios" };
-  builtInFeaturePlugins(context, options);
   authMetadata(context);
   return createRouteGenerator(root, options, context);
 }
@@ -49,7 +47,6 @@ describe("route tree generation", () => {
 
   test("two packages contributing the same Register key fail generation, naming both", async () => {
     const context = { root, platform: "ios" };
-    builtInFeaturePlugins(context, defaultOptions);
     authMetadata(context);
     contributeFooter(context, "@acme/auth", () => ({ register: { auth: "unknown" } }));
     await expect(createRouteGenerator(root, defaultOptions, context).run()).rejects.toThrow(
