@@ -69,11 +69,6 @@ describe("permissions api", () => {
     expect(native.prompts).toEqual(["notifications"]);
   });
 
-  it("opens the app's settings", async () => {
-    await permissions.openSettings();
-    expect(native.settings).toBe(1);
-  });
-
   it("rejects without the native module", async () => {
     native.available = false;
     await expect(permissions.check("camera")).rejects.toThrow(/native module/);

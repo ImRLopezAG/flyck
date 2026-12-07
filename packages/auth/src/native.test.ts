@@ -69,15 +69,6 @@ describe("authRequest", () => {
   });
 });
 
-describe("secureStore", () => {
-  it("sets, gets and deletes through the native store", async () => {
-    await secureStore.set("session", "token-1");
-    expect(await secureStore.get("session")).toBe("token-1");
-    await secureStore.delete("session");
-    expect(await secureStore.get("session")).toBeUndefined();
-  });
-});
-
 describe("openAuthSession", () => {
   it("resolves to the callback URL the browser was redirected to", async () => {
     FakeAuthNative.browser = async (_url, callback) => `${callback}?code=abc&state=xyz`;

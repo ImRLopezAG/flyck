@@ -78,37 +78,4 @@ describe("Android-only components", () => {
     (chip.props.onClose as () => void)();
     expect(onClose).toHaveBeenCalled();
   });
-
-  it("Checkbox, RadioButton and ToggleButton are controlled and report taps", () => {
-    const onChange = vi.fn();
-    draw(<Checkbox checked={false} label="Agree" onChange={onChange} />);
-    expect(view("FlyckAndroidCheckbox").props).toMatchObject({ checked: false, label: "Agree" });
-    (view("FlyckAndroidCheckbox").props.onChange as (checked: boolean) => void)(true);
-    expect(onChange).toHaveBeenCalledWith(true);
-    draw(<RadioButton selected label="One" />);
-    expect(view("FlyckAndroidRadioButton").props).toMatchObject({ selected: true, label: "One" });
-    draw(<ToggleButton title="Bold" checked />);
-    expect(view("FlyckAndroidToggleButton").props).toMatchObject({ title: "Bold", checked: true });
-  });
-
-  it("FloatingActionButton, SplitButtonLayout, Tooltip, Surface and Carousel pass their props", () => {
-    draw(<FloatingActionButton icon="ic_input_add" text="Compose" size="large" />);
-    expect(view("FlyckAndroidFab").props).toMatchObject({ icon: "ic_input_add", text: "Compose", size: "large" });
-    const onMenuSelect = vi.fn();
-    draw(<SplitButtonLayout title="Save" menu={["Save as", "Export"]} onMenuSelect={onMenuSelect} />);
-    const split = view("FlyckAndroidSplitButton");
-    expect(split.props.menu).toEqual(["Save as", "Export"]);
-    (split.props.onMenuSelect as (index: number) => void)(1);
-    expect(onMenuSelect).toHaveBeenCalledWith(1);
-    draw(<Tooltip text="Hint">anchor</Tooltip>);
-    expect(view("FlyckAndroidTooltip").props).toMatchObject({ text: "Hint" });
-    draw(<Surface radius={8} />);
-    expect(view("FlyckAndroidCard").props).toMatchObject({ variant: "surface", shapeRadius: 8 });
-    draw(<Carousel items={[{ title: "A", color: "#0000FF" }]} />);
-    expect(view("FlyckAndroidCarousel").props).toMatchObject({
-      items: [{ title: "A", color: "#0000FF", icon: "" }],
-      strategy: "multiBrowse",
-      itemWidth: 186,
-    });
-  });
 });

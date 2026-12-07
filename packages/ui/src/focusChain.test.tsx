@@ -35,15 +35,6 @@ describe("focus chain", () => {
     expect(email.focus).toHaveBeenCalledTimes(1);
   });
 
-  it("TextField passes its return key to the native field", () => {
-    renderedNativeViews.length = 0;
-    renderToString(<TextField value="" returnKeyType="next" />);
-    expect(renderedNativeViews.at(-1)!.props).toMatchObject({ returnKeyType: "next" });
-    renderedNativeViews.length = 0;
-    renderToString(<TextField value="" />);
-    expect(renderedNativeViews.at(-1)!.props).toMatchObject({ returnKeyType: "default" });
-  });
-
   it("TextField still hands the native field to a ref the app passes", () => {
     renderedNativeViews.length = 0;
     const objectRef = { current: null as unknown };

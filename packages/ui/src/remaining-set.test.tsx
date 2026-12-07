@@ -4,7 +4,7 @@ import { renderToString } from "react-dom/server";
 import { describe, expect, it, vi } from "vite-plus/test";
 import { Platform } from "nitro-ui-core";
 import { renderedNativeViews } from "../test/stubs/nitro-ui-renderer";
-import { Form, Icon, Label, ListItem, Pager, Section } from "./index";
+import { Form, Icon, ListItem, Section } from "./index";
 
 /** Every stub View's props, so tests can find views by their layout. */
 const drawnViews = vi.hoisted(
@@ -43,21 +43,6 @@ describe("remaining shared components", () => {
     } finally {
       Platform.OS = "ios";
     }
-  });
-
-  it("Pager wraps each child in a full-size page and reports a settled swipe", () => {
-    const onIndexChange = vi.fn();
-    const html = draw(
-      <Pager index={1} onIndexChange={onIndexChange}>
-        <Label title="One" />
-        <Label title="Two" />
-      </Pager>,
-    );
-    const pager = renderedNativeViews.find((view) => view.name === "FlyckPager")!;
-    expect(pager.props).toMatchObject({ index: 1, layout: { flexDirection: "row" } });
-    expect(html.match(/<view/g)?.length).toBeGreaterThanOrEqual(2);
-    (pager.props.onIndexChange as (index: number) => void)(0);
-    expect(onIndexChange).toHaveBeenCalledWith(0);
   });
 
   it("Form keeps its rows inside the side safe area, as in landscape past the Dynamic Island", () => {

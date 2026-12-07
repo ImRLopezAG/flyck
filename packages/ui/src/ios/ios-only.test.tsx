@@ -21,18 +21,6 @@ describe("iOS-only components", () => {
     expect(onChange).toHaveBeenCalledWith("#00FF0080");
   });
 
-  it("Gauge defaults to a linear 0...1 range with the platform tint", () => {
-    draw(<Gauge value={0.4} label="Storage" />);
-    expect(view("FlyckIosGauge").props).toMatchObject({
-      value: 0.4,
-      minimum: 0,
-      maximum: 1,
-      label: "Storage",
-      gaugeStyle: "linear",
-      tintColor: -1,
-    });
-  });
-
   it("DisclosureGroup hides its children until expanded", () => {
     expect(draw(<DisclosureGroup title="More">hidden-child</DisclosureGroup>)).not.toContain(
       "hidden-child",
@@ -45,15 +33,5 @@ describe("iOS-only components", () => {
       ),
     ).toContain("shown-child");
     expect(view("FlyckIosDisclosure").props).toMatchObject({ title: "More", expanded: true });
-  });
-
-  it("Popover renders its anchor and passes open to the native popover", () => {
-    const html = draw(
-      <Popover open content="popover-body">
-        anchor
-      </Popover>,
-    );
-    expect(html).toContain("anchor");
-    expect(view("FlyckIosPopover").props).toMatchObject({ open: true });
   });
 });

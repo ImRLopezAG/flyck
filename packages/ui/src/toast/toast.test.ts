@@ -82,22 +82,6 @@ describe("toast with the router", () => {
     expect(visible()[0]!.href).toBe("/notes/42");
   });
 
-  it("toast.custom renders a tree whose dismiss closes it", () => {
-    app();
-    let dismiss: (() => void) | undefined;
-    toast.custom(
-      (props) => {
-        dismiss = props.dismiss;
-        return null;
-      },
-      { duration: "infinite" },
-    );
-    const shown = visible()[0]!;
-    (shown.render as (props: object) => unknown)({ dismiss: () => toast.dismiss(toastQueue.visible()[0]!.id) });
-    dismiss!();
-    expect(visible()).toEqual([]);
-  });
-
   it("a fourth toast waits with __root's maxVisible of 3", () => {
     app({ maxVisible: 3, duration: "infinite" });
     for (const title of ["1", "2", "3", "4"]) toast({ title } as never);

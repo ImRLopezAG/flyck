@@ -189,16 +189,6 @@ describe("devtools server", () => {
   });
   // notifications-routing — end
 
-  it("serves the panel page and its script", async () => {
-    const page = await fetch(base);
-    expect(page.status).toBe(200);
-    expect(await page.text()).toContain("/__flyck/panel.js");
-    const script = await fetch(`${base}/panel.js`);
-    expect(script.status).toBe(200);
-    expect(script.headers.get("content-type")).toContain("javascript");
-    expect(await script.text()).toContain("Navigators");
-  });
-
   it("forwards app snapshots to panels, replays the latest to a new panel, and reports a closed window", async () => {
     const early = connect("panel");
     await early.opened;

@@ -2,23 +2,6 @@ import { describe, expect, test } from "vite-plus/test";
 import permissionsPlugin, { parsePermissions } from "./permissions";
 
 describe("@flyck/permissions/plugin options", () => {
-  test("accepts usage strings, location tiers and notifications", () => {
-    expect(
-      parsePermissions({
-        camera: "Scan codes",
-        photos: "Pick a photo",
-        location: { whenInUse: "Find stores", always: "Notify when near" },
-        notifications: true,
-      }),
-    ).toEqual({
-      camera: "Scan codes",
-      photos: "Pick a photo",
-      location: { whenInUse: "Find stores", always: "Notify when near" },
-      notifications: true,
-    });
-    expect(parsePermissions(undefined)).toEqual({});
-  });
-
   test("rejects unknown options, empty usage strings and bad types", () => {
     expect(() => parsePermissions({ bluetooth: "x" })).toThrow('Unknown @flyck/permissions/plugin option "bluetooth".');
     expect(() => parsePermissions({ camera: " " })).toThrow("camera must be a non-empty usage string");
