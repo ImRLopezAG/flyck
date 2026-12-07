@@ -2,6 +2,7 @@
 import "@flyck/style/register";
 import "@flyck/ui/register";
 import "@flyck/i18n/register";
+import "@flyck/spotlight/register";
 import { afterEach, describe, expect, it, waitFor } from "nitro-ui-harness";
 import { scrollSelectedTab, tabBarsState, tapTab } from "nitro-ui-navigation";
 import { appSlots, renderRouter, withTheme } from "flyck/testing";

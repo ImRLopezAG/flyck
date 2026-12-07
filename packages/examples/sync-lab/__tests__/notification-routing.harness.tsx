@@ -3,6 +3,7 @@
 import "@flyck/style/register";
 import "@flyck/ui/register";
 import "@flyck/i18n/register";
+import "@flyck/notifications/register";
 import { describe, expect, it } from "nitro-ui-harness";
 import { Text } from "nitro-ui-renderer";
 import { createMiddleware, createRootRoute, createRoute, redirect } from "flyck";
