@@ -1,33 +1,3 @@
 {
-  "packages": {
-    "@flyck/notifications": [
-      {
-        "kind": "block",
-        "file": "android/app/src/main/AndroidManifest.xml",
-        "start": "<!-- flyck notifications: generated from app.json by `flyck setup`. -->",
-        "end": "<!-- flyck notifications: end -->"
-      },
-      {
-        "kind": "block",
-        "file": "android/app/src/main/AndroidManifest.xml",
-        "start": "<!-- flyck notification components: generated from app.json by `flyck setup`. -->",
-        "end": "<!-- flyck notification components: end -->"
-      },
-      {
-        "kind": "plist-key",
-        "file": "ios/NitroUI/Info.plist",
-        "key": "FlyckNotifications"
-      },
-      {
-        "kind": "marked-lines",
-        "file": "android/app/build.gradle.kts",
-        "mark": "// flyck notifications"
-      },
-      {
-        "kind": "marked-lines",
-        "file": "android/build.gradle.kts",
-        "mark": "// flyck notifications"
-      }
-    ]
-  }
+  "packages": {}
 }
