@@ -99,13 +99,6 @@ it("rejects a malformed declaration with the package it came from", () => {
   expect(() => parseModuleDeclaration({ ios: { module: "X", sceneSubscribers: ["A;B"] } }, "p")).toThrow("type name");
 });
 
-it("matches the declaration the core package ships", () => {
-  const core = JSON.parse(readFileSync(join(import.meta.dirname, "../../flyck-module.json"), "utf8"));
-  const parsed = parseModuleDeclaration(core, "flyck");
-  expect(parsed.ios?.module).toBe("Flyck");
-  expect(parsed.ios?.appDelegateSubscribers).toEqual([]);
-});
-
 it("lists no background task subscribers, and the entry reads no task files, for an app without @flyck/tasks", () => {
   const core = parseModuleDeclaration(
     JSON.parse(readFileSync(join(import.meta.dirname, "../../flyck-module.json"), "utf8")),

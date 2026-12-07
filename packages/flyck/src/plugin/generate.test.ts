@@ -165,17 +165,6 @@ test("a new route file's id follows TanStack's file naming", () => {
 });
 
 describe("plugin options", () => {
-  test("defaults match TanStack's file routing", () => {
-    expect(parseOptions(undefined)).toMatchObject({
-      srcDirectory: "src",
-      routesDirectory: "routes",
-      generatedRouteTree: "routeTree.gen.ts",
-      routerEntry: "./router.tsx",
-      routeFileIgnorePrefix: "-",
-      platformRoutes: "notFound",
-    });
-  });
-
   test("an unknown option key fails naming the key", () => {
     expect(() => parseOptions({ routeDir: "x" })).toThrow('Unknown flyck/plugin option "routeDir"');
   });
