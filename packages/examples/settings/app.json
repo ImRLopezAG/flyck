@@ -23,19 +23,6 @@
           }
         }
       ],
-      "@flyck/flags/plugin",
-      [
-        "@flyck/permissions/plugin",
-        {
-          "notifications": true
-        }
-      ],
-      [
-        "@flyck/i18n/plugin",
-        {
-          "locales": ["en", "es"]
-        }
-      ],
       [
         "@flyck/style/plugin/tailwind",
         {
@@ -43,7 +30,20 @@
         }
       ],
       "@flyck/style/plugin/stylex",
-      "@flyck/db/plugin"
+      "@flyck/db/plugin",
+      "@flyck/flags/plugin",
+      [
+        "@flyck/i18n/plugin",
+        {
+          "locales": ["en", "es"]
+        }
+      ],
+      [
+        "@flyck/permissions/plugin",
+        {
+          "notifications": true
+        }
+      ]
     ]
   }
 }
