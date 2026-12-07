@@ -63,3 +63,61 @@ it("reports sync progress, failures and recovery", async () => {
   expect(await db.pull()).toBe(true);
   expect(db.syncStatus.error).toBeUndefined();
 });
+
+const ids = async (db: ReturnType<typeof databaseFromClient>) =>
+  (await db.query<{ id: number }>("SELECT id FROM notes ORDER BY id")).map((row) => row.id);
+
+it("keeps a concurrent sibling's rollback when the other sibling commits first", async () => {
+  const db = databaseFromClient(rawFixture());
+  await db.transaction(async (parent) => {
+    let release!: () => void;
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const first = parent.transaction(async (child) => {
+      await child.run("INSERT INTO notes VALUES (1, 'child 1')");
+      await gate;
+    });
+    const second = parent.transaction(async (child) => {
+      await child.run("INSERT INTO notes VALUES (2, 'child 2')");
+      await gate;
+      throw new Error("rollback child");
+    });
+    release();
+    await first;
+    await expect(second).rejects.toThrow("rollback child");
+  });
+  expect(await ids(db)).toEqual([1]);
+});
+
+it("rolls back each nesting level on its own and keeps the levels above", async () => {
+  for (const failing of [1, 2, 3]) {
+    const db = databaseFromClient(rawFixture());
+    const level = async (tx: ReturnType<typeof databaseFromClient>, depth: number): Promise<void> => {
+      await tx.run("INSERT INTO notes VALUES (?, ?)", depth, `level ${depth}`);
+      if (depth < 3) {
+        const nested = tx.transaction((inner) => level(inner, depth + 1));
+        if (depth + 1 === failing) await expect(nested).rejects.toThrow(`fail ${failing}`);
+        else await nested;
+      }
+      if (depth === failing) throw new Error(`fail ${failing}`);
+    };
+    const outer = db.transaction((tx) => level(tx, 0));
+    await outer;
+    expect(await ids(db)).toEqual([0, 1, 2, 3].filter((id) => id < failing));
+  }
+});
+
+it("discards committed children when the parent rolls back", async () => {
+  const db = databaseFromClient(rawFixture());
+  await expect(
+    db.transaction(async (parent) => {
+      await parent.transaction(async (child) => {
+        await child.run("INSERT INTO notes VALUES (1, 'child')");
+        await child.transaction((grandchild) => grandchild.run("INSERT INTO notes VALUES (2, 'grandchild')"));
+      });
+      throw new Error("parent");
+    }),
+  ).rejects.toThrow("parent");
+  expect(await ids(db)).toEqual([]);
+});
