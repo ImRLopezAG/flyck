@@ -1,3 +1,4 @@
+import type { OwnedEntry } from "./owned";
 import { existsSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { createRequire } from "node:module";
@@ -26,6 +27,8 @@ export interface CliModule {
   doctor?: readonly ((root: string, options: SetupOptions) => readonly string[])[];
   linking?: (root: string) => LinkingPluginOptions | undefined;
   defaultPlugin?: string | readonly [string, Record<string, unknown>];
+  /** The generated blocks this package's setup writes, so setup can remove them once it is uninstalled. */
+  generated?: (root: string) => readonly OwnedEntry[];
 }
 export interface DiscoveredModule {
   name: string;

@@ -7,6 +7,7 @@ import { planSubscribers } from "./subscribers";
 import { contributedLinking, type DiscoveredModule, type SetupStep } from "./discover";
 import { inTreeModules } from "./in-tree";
 import { orderSteps } from "./order";
+import { recordOwnedBlocks, removeUninstalledBlocks } from "./owned";
 
 /** Each writer reads the files the preceding writer applied. Icons always run last. */
 export function runSetup(root: string, options: SetupOptions, modules: readonly DiscoveredModule[] = inTreeModules) {
@@ -37,12 +38,14 @@ export function runSetup(root: string, options: SetupOptions, modules: readonly 
         : step,
     ),
   );
-  const written: string[] = [];
+  // Uninstalled packages' blocks go first, so later writers read the cleaned files.
+  const written: string[] = removeUninstalledBlocks(root, modules);
   const notes: string[] = [];
   for (const step of ordered) {
     const result = step.run(root, options);
     written.push(...result.written);
     notes.push(...result.notes);
   }
+  written.push(...recordOwnedBlocks(root, modules));
   return { written: [...new Set(written)], notes };
 }
