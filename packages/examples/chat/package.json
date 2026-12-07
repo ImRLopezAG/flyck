@@ -13,14 +13,6 @@
     "test:ios": "nitro-ui test --platform ios"
   },
   "dependencies": {
-    "@flyck/activity": "workspace:*",
-    "@flyck/auth": "workspace:*",
-    "@flyck/forms": "workspace:*",
-    "@flyck/notifications": "workspace:*",
-    "@flyck/permissions": "workspace:*",
-    "@flyck/share": "workspace:*",
-    "@flyck/style": "0.0.0",
-    "@flyck/ui": "0.0.0",
     "@tanstack/query-core": "5.108.4",
     "@tanstack/router-core": "1.171.39",
     "flyck": "workspace:*",
@@ -30,7 +22,13 @@
     "nitro-ui-core": "0.4.0",
     "nitro-ui-navigation": "0.4.0",
     "nitro-ui-renderer": "0.4.0",
-    "react": "19.3.0"
+    "react": "19.3.0",
+    "@flyck/ui": "workspace:*",
+    "@flyck/style": "workspace:*",
+    "@flyck/auth": "workspace:*",
+    "@flyck/forms": "workspace:*",
+    "@flyck/notifications": "workspace:*",
+    "@flyck/share": "workspace:*"
   },
   "devDependencies": {
     "@flyck/testing": "workspace:*",

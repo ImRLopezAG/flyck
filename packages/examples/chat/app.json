@@ -1,13 +1,17 @@
 {
   "name": "Chat",
-  "modules": ["Modules/*"],
+  "modules": [
+    "Modules/*"
+  ],
   "bundler": {
     "plugins": [
       [
         "flyck/plugin",
         {
           "linking": {
-            "schemes": ["chat"]
+            "schemes": [
+              "chat"
+            ]
           },
           "icon": {
             "image": "./assets/icon/icon.png",
@@ -43,12 +47,6 @@
             ]
           },
           "icon": "./assets/icon/notification.png"
-        }
-      ],
-      [
-        "@flyck/permissions/plugin",
-        {
-          "notifications": true
         }
       ]
     ]
