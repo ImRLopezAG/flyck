@@ -5,11 +5,11 @@ plugins {
 }
 
 android {
-  namespace = "__BUNDLE_ID__"
+  namespace = "__ANDROID_PACKAGE__"
   compileSdk = 36
   ndkVersion = "29.0.14206865"
   defaultConfig {
-    applicationId = "__BUNDLE_ID__"
+    applicationId = "__ANDROID_PACKAGE__"
     minSdk = 26
     targetSdk = 36
     versionCode = 1

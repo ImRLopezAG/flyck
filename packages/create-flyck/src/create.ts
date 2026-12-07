@@ -1,9 +1,19 @@
-import { chmodSync, cpSync, existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import {
+  chmodSync,
+  cpSync,
+  existsSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  statSync,
+  writeFileSync,
+} from "node:fs";
 import { basename, dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 /** Files whose contents get the app's names substituted in; everything else is copied as is. */
-const TEXT_FILE = /\.(json|tsx?|md|kts|kt|xml|plist|pbxproj|xcscheme|swift|storyboard|properties|gradle)$|^_gitignore$/;
+const TEXT_FILE =
+  /\.(json|tsx?|md|kts|kt|xml|plist|pbxproj|xcscheme|swift|storyboard|properties|gradle)$|^_gitignore$/;
 /** Names npm and git leave out of a published folder, stored under another name and restored on copy. */
 const RENAMED = new Map([["_gitignore", ".gitignore"]]);
 /** Entries that don't make a folder "non-empty": a fresh `git init` or a Finder file. */
@@ -45,7 +55,9 @@ export function templateDirectory(): string {
 }
 
 export function starterVersion(): string {
-  const manifest = JSON.parse(readFileSync(join(templateDirectory(), "..", "package.json"), "utf8")) as {
+  const manifest = JSON.parse(
+    readFileSync(join(templateDirectory(), "..", "package.json"), "utf8"),
+  ) as {
     version: string;
   };
   return manifest.version;
@@ -53,21 +65,33 @@ export function starterVersion(): string {
 
 export function validateName(name: string): string {
   if (!/^[A-Za-z][A-Za-z0-9_-]*$/.test(name) || name.length > 40) {
-    throw new Error(`"${name}" can't name an app: use up to 40 letters, digits, "-" or "_", starting with a letter.`);
+    throw new Error(
+      `"${name}" can't name an app: use up to 40 letters, digits, "-" or "_", starting with a letter.`,
+    );
   }
   return name;
 }
 
+/**
+ * Accepts what both platforms allow: Apple bundle ids take letters, digits, hyphens and dots but
+ * no underscores, and the Android package, derived by `androidPackageOf`, takes no hyphens.
+ */
 export function validateBundleId(bundleId: string): string {
   const segments = bundleId.split(".");
   const ok =
-    segments.length >= 2 && segments.every((segment) => /^[a-z][a-z0-9_]*$/.test(segment) && !RESERVED.has(segment));
+    segments.length >= 2 &&
+    segments.every((segment) => /^[a-z][a-z0-9-]*$/.test(segment) && !RESERVED.has(segment));
   if (!ok) {
     throw new Error(
-      `"${bundleId}" isn't a usable bundle id: use lowercase dotted segments such as com.example.myapp, each starting with a letter and not a Kotlin or Java keyword.`,
+      `"${bundleId}" isn't a usable bundle id: use lowercase dotted segments such as com.example.my-app, each starting with a letter, with letters, digits and hyphens only (iOS rejects underscores), and not a Kotlin or Java keyword.`,
     );
   }
   return bundleId;
+}
+
+/** The Android application id and Kotlin package for a bundle id: Kotlin names take no hyphens. */
+export function androidPackageOf(bundleId: string): string {
+  return bundleId.replaceAll("-", "_");
 }
 
 function slugOf(name: string): string {
@@ -105,16 +129,20 @@ export function createApp(options: CreateOptions): CreatedApp {
     __APP_SLUG__: slug,
     __PACKAGE_NAME__: name.toLowerCase().replace(/_/g, "-"),
     __BUNDLE_ID__: bundleId,
-    __BUNDLE_PATH__: bundleId.replaceAll(".", "/"),
+    __ANDROID_PACKAGE__: androidPackageOf(bundleId),
+    __BUNDLE_PATH__: androidPackageOf(bundleId).replaceAll(".", "/"),
     __FLYCK_VERSION__: version,
   };
-  const substitute = (text: string) => text.replace(/__[A-Z_]+__/g, (token) => tokens[token] ?? token);
+  const substitute = (text: string) =>
+    text.replace(/__[A-Z_]+__/g, (token) => tokens[token] ?? token);
 
   const template = templateDirectory();
   const files: string[] = [];
   mkdirSync(root, { recursive: true });
   for (const source of walk(template)) {
-    const segments = source.split("/").map((segment) => substitute(RENAMED.get(segment) ?? segment));
+    const segments = source
+      .split("/")
+      .map((segment) => substitute(RENAMED.get(segment) ?? segment));
     const target = segments.join("/");
     const destination = join(root, target);
     mkdirSync(dirname(destination), { recursive: true });
@@ -127,13 +155,17 @@ export function createApp(options: CreateOptions): CreatedApp {
     chmodSync(destination, statSync(join(template, source)).mode & 0o777);
     files.push(target);
   }
-  for (const [dependency, spec] of Object.entries(options.specs ?? {})) pinDependency(root, dependency, spec);
+  for (const [dependency, spec] of Object.entries(options.specs ?? {}))
+    pinDependency(root, dependency, spec);
   return { root, name, bundleId, files: files.sort() };
 }
 
 function pinDependency(root: string, dependency: string, spec: string) {
   const path = join(root, "package.json");
-  const manifest = JSON.parse(readFileSync(path, "utf8")) as Record<string, Record<string, string> | undefined>;
+  const manifest = JSON.parse(readFileSync(path, "utf8")) as Record<
+    string,
+    Record<string, string> | undefined
+  >;
   let found = false;
   for (const field of ["dependencies", "devDependencies"]) {
     const table = manifest[field];

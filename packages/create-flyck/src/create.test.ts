@@ -62,13 +62,19 @@ describe("createApp", () => {
       "PRODUCT_BUNDLE_IDENTIFIER = com.example.traillog;",
     );
     expect(read(app.root, "ios/NitroUI/Info.plist")).toContain("<string>Trail_Log</string>");
-    expect(read(app.root, "android/app/build.gradle.kts")).toContain('applicationId = "com.example.traillog"');
-    expect(read(app.root, "android/app/build.gradle.kts")).toContain('namespace = "com.example.traillog"');
-    expect(read(app.root, "android/app/src/main/res/values/strings.xml")).toContain("Trail_Log");
-    expect(read(app.root, "android/settings.gradle.kts")).toContain('rootProject.name = "Trail_Log"');
-    expect(read(app.root, "android/app/src/main/java/com/example/traillog/MainActivity.kt")).toContain(
-      "package com.example.traillog",
+    expect(read(app.root, "android/app/build.gradle.kts")).toContain(
+      'applicationId = "com.example.traillog"',
     );
+    expect(read(app.root, "android/app/build.gradle.kts")).toContain(
+      'namespace = "com.example.traillog"',
+    );
+    expect(read(app.root, "android/app/src/main/res/values/strings.xml")).toContain("Trail_Log");
+    expect(read(app.root, "android/settings.gradle.kts")).toContain(
+      'rootProject.name = "Trail_Log"',
+    );
+    expect(
+      read(app.root, "android/app/src/main/java/com/example/traillog/MainActivity.kt"),
+    ).toContain("package com.example.traillog");
     expect(read(app.root, "src/routes/index.tsx")).toContain("Trail_Log");
     for (const file of app.files) {
       if (/\.(png|jar|keystore)$/.test(file)) continue;
@@ -78,9 +84,15 @@ describe("createApp", () => {
   });
 
   test("takes an explicit name and bundle id", () => {
-    const app = createApp({ directory: join(sandbox, "x"), name: "Orbit", bundleId: "dev.acme.orbit" });
+    const app = createApp({
+      directory: join(sandbox, "x"),
+      name: "Orbit",
+      bundleId: "dev.acme.orbit",
+    });
     expect(app.bundleId).toBe("dev.acme.orbit");
-    expect(existsSync(join(app.root, "android/app/src/main/java/dev/acme/orbit/MainActivity.kt"))).toBe(true);
+    expect(
+      existsSync(join(app.root, "android/app/src/main/java/dev/acme/orbit/MainActivity.kt")),
+    ).toBe(true);
     expect(read(app.root, "ios/NitroUI.xcodeproj/project.pbxproj")).toContain("dev.acme.orbit");
     expect(json(app.root, "package.json").name).toBe("orbit");
   });
@@ -94,7 +106,12 @@ describe("createApp", () => {
         .sort(),
     ).toEqual(["@flyck/style", "@flyck/ui", "flyck"]);
     expect(manifest.dependencies.flyck).toBe("0.0.0");
-    for (const name of ["nitro-ui-cli", "nitro-ui-core", "nitro-ui-navigation", "nitro-ui-renderer"]) {
+    for (const name of [
+      "nitro-ui-cli",
+      "nitro-ui-core",
+      "nitro-ui-navigation",
+      "nitro-ui-renderer",
+    ]) {
       expect(manifest.dependencies[name], name).toBe("0.4.0");
     }
     expect(manifest.scripts.postinstall).toBe("nitro-ui prepare");
@@ -135,7 +152,9 @@ describe("createApp", () => {
   });
 
   test("ignores generated route trees and bundler output but keeps the generated records", () => {
-    const lines = read(createApp({ directory: join(sandbox, "ignore") }).root, ".gitignore").split("\n");
+    const lines = read(createApp({ directory: join(sandbox, "ignore") }).root, ".gitignore").split(
+      "\n",
+    );
     for (const line of [
       "routeTree.gen.ts",
       "routeTree.prelude.gen.ts",
@@ -149,7 +168,10 @@ describe("createApp", () => {
   });
 
   test("turns on ProMotion in the iOS Info.plist", () => {
-    const plist = read(createApp({ directory: join(sandbox, "promotion") }).root, "ios/NitroUI/Info.plist");
+    const plist = read(
+      createApp({ directory: join(sandbox, "promotion") }).root,
+      "ios/NitroUI/Info.plist",
+    );
     expect(plist).toMatch(/<key>CADisableMinimumFrameDurationOnPhone<\/key>\s*<true\/>/);
   });
 
@@ -187,14 +209,21 @@ describe("createApp", () => {
     expect(() => createApp({ directory: file })).toThrow(/not a folder/);
   });
 
-  test.each(["", "1app", "my app", "my.app", "-app", "app/../x", "a".repeat(41), "naïve", "app;rm"])(
-    "rejects the invalid name %j and creates nothing",
-    (name) => {
-      const target = join(sandbox, "named");
-      expect(() => createApp({ directory: target, name })).toThrow(/can't name an app/);
-      expect(existsSync(target)).toBe(false);
-    },
-  );
+  test.each([
+    "",
+    "1app",
+    "my app",
+    "my.app",
+    "-app",
+    "app/../x",
+    "a".repeat(41),
+    "naïve",
+    "app;rm",
+  ])("rejects the invalid name %j and creates nothing", (name) => {
+    const target = join(sandbox, "named");
+    expect(() => createApp({ directory: target, name })).toThrow(/can't name an app/);
+    expect(existsSync(target)).toBe(false);
+  });
 
   test("rejects an invalid folder-derived name", () => {
     expect(() => createApp({ directory: join(sandbox, "9lives") })).toThrow(/can't name an app/);
@@ -206,7 +235,8 @@ describe("createApp", () => {
     "com.example.1app",
     "com.example.class",
     "com..app",
-    "com.example.my-app",
+    "com.example.my_app",
+    "com.example.-app",
     "com.example.",
   ])("rejects the invalid bundle id %j", (bundleId) => {
     expect(() => validateBundleId(bundleId)).toThrow(/bundle id/);
@@ -214,11 +244,25 @@ describe("createApp", () => {
     expect(existsSync(join(sandbox, "b"))).toBe(false);
   });
 
+  test("a hyphenated bundle id keeps its hyphen on iOS and becomes an underscore in the Android package", () => {
+    const app = createApp({ directory: join(sandbox, "hyphen"), bundleId: "com.acme-labs.my-app" });
+    expect(app.bundleId).toBe("com.acme-labs.my-app");
+    expect(read(app.root, "ios/NitroUI.xcodeproj/project.pbxproj")).toContain(
+      "PRODUCT_BUNDLE_IDENTIFIER = com.acme-labs.my-app;",
+    );
+    const gradle = read(app.root, "android/app/build.gradle.kts");
+    expect(gradle).toContain('namespace = "com.acme_labs.my_app"');
+    expect(gradle).toContain('applicationId = "com.acme_labs.my_app"');
+    expect(
+      read(app.root, "android/app/src/main/java/com/acme_labs/my_app/MainActivity.kt"),
+    ).toContain("package com.acme_labs.my_app");
+  });
+
   test("an app named after a reserved word gets a clear error instead of a broken Kotlin package", () => {
     expect(() => createApp({ directory: join(sandbox, "class") })).toThrow(/bundle id/);
-    expect(createApp({ directory: join(sandbox, "class2"), bundleId: "com.example.classy" }).bundleId).toBe(
-      "com.example.classy",
-    );
+    expect(
+      createApp({ directory: join(sandbox, "class2"), bundleId: "com.example.classy" }).bundleId,
+    ).toBe("com.example.classy");
   });
 
   test("never writes into the template", () => {
