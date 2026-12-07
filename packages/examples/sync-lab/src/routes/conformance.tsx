@@ -16,7 +16,7 @@ import {
   Switch,
   TextField,
   VStack,
-} from "flyck/ui";
+} from "@flyck/ui";
 import { ScrollViewContent, Text, useSafeAreaInsets, View } from "nitro-ui-renderer";
 import { useState } from "react";
 

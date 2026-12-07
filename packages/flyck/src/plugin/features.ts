@@ -80,15 +80,6 @@ const builtInFeatures: readonly BuiltInFeature[] = [
       return [telemetryPlugin(context.root, resolveConventions(context.root, options).routesDirectory)];
     },
   },
-  {
-    packageName: "@flyck/ui",
-    register(context) {
-      // `toast.variant` reads its names and props from `__root`'s `toast` config.
-      contributeFooter(context, "@flyck/ui", () => ({ register: { toastRoot: "typeof rootRouteImport" } }));
-      declareOptionKeys(context, "@flyck/ui", { routeOptions: ["toast"], rootOptions: ["toast"] });
-      return [];
-    },
-  },
 ];
 
 /** Registers every built-in feature for this build and returns their bundler plugins. */

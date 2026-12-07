@@ -1,5 +1,5 @@
 import { createFileRoute, useNavigate } from "flyck";
-import { Form, ListItem, Section } from "flyck/ui";
+import { Form, ListItem, Section } from "@flyck/ui";
 import { ScrollView, ScrollViewContent } from "nitro-ui-renderer";
 
 const ROWS = Array.from({ length: 50 }, (_, index) => index + 1);

@@ -10,7 +10,7 @@ import {
   type HapticImpactStyle,
   type PickedMedia,
 } from "flyck/device";
-import { Form, ListItem, ScrollView, Section } from "flyck/ui";
+import { Form, ListItem, ScrollView, Section } from "@flyck/ui";
 import { Platform } from "nitro-ui-core";
 import { Image, ScrollViewContent, Text, View } from "nitro-ui-renderer";
 import { ImageFactory, type Image as NativeImage } from "nitro-ui-renderer/hybrids";

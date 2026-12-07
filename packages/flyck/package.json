@@ -88,18 +88,6 @@
       "types": "./dist/activity/index.d.ts",
       "import": "./dist/activity/index.js"
     },
-    "./ui": {
-      "types": "./dist/ui/index.d.ts",
-      "import": "./dist/ui/index.js"
-    },
-    "./ui/ios": {
-      "types": "./dist/ui/ios/index.d.ts",
-      "import": "./dist/ui/ios/index.js"
-    },
-    "./ui/android": {
-      "types": "./dist/ui/android/index.d.ts",
-      "import": "./dist/ui/android/index.js"
-    },
     "./tasks": {
       "types": "./dist/tasks/index.d.ts",
       "import": "./dist/tasks/index.js"
@@ -164,18 +152,6 @@
       "types": "./dist/spotlight/index.d.ts",
       "import": "./dist/spotlight/index.js"
     },
-    "./style": {
-      "types": "./dist/style/index.d.ts",
-      "import": "./dist/style/index.js"
-    },
-    "./plugin/tailwind": {
-      "types": "./dist/plugin/tailwind.d.ts",
-      "import": "./dist/plugin/tailwind.js"
-    },
-    "./plugin/stylex": {
-      "types": "./dist/plugin/stylex.d.ts",
-      "import": "./dist/plugin/stylex.js"
-    },
     "./telemetry/sentry": {
       "types": "./dist/telemetry/sentry/index.d.ts",
       "import": "./dist/telemetry/sentry/index.js"
@@ -199,6 +175,10 @@
     "./extensions": {
       "types": "./dist/extensions/index.d.ts",
       "import": "./dist/extensions/index.js"
+    },
+    "./kit": {
+      "types": "./dist/kit/index.d.ts",
+      "import": "./dist/kit/index.js"
     },
     "./auth/register": {
       "types": "./dist/auth/register.d.ts",
@@ -224,17 +204,9 @@
       "types": "./dist/notifications/register.d.ts",
       "import": "./dist/notifications/register.js"
     },
-    "./ui/register": {
-      "types": "./dist/ui/register.d.ts",
-      "import": "./dist/ui/register.js"
-    },
     "./tasks/register": {
       "types": "./dist/tasks/register.d.ts",
       "import": "./dist/tasks/register.js"
-    },
-    "./theme/register": {
-      "types": "./dist/theme/register.d.ts",
-      "import": "./dist/theme/register.js"
     },
     "./i18n/register": {
       "types": "./dist/i18n/register.d.ts",
@@ -251,6 +223,10 @@
     "./permissions/register": {
       "types": "./dist/permissions/register.d.ts",
       "import": "./dist/permissions/register.js"
+    },
+    "./theme/register": {
+      "types": "./dist/theme/register.d.ts",
+      "import": "./dist/theme/register.js"
     }
   },
   "scripts": {
@@ -260,7 +236,6 @@
     "codegen": "nitrogen"
   },
   "dependencies": {
-    "@flyck/style": "workspace:*",
     "@formatjs/icu-messageformat-parser": "3.5.21",
     "@formatjs/intl-getcanonicallocales": "^3.4.2",
     "@formatjs/intl-locale": "^5.5.2",

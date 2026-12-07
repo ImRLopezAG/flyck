@@ -1,5 +1,18 @@
 import { getTranslator } from "../i18n/runtime/locale";
-import { Alert, type DialogAction, type DialogOptions } from "../ui/dialogs";
+import { extensionRegistry } from "../extensions/registry";
+
+/** One button of the native alert `@flyck/ui` shows. */
+interface DialogAction {
+  title: string;
+  role?: "normal" | "destructive" | "cancel";
+}
+
+/** What the native alert shows. */
+interface DialogOptions {
+  title?: string;
+  message?: string;
+  actions?: readonly DialogAction[];
+}
 
 /**
  * What `preventLeave` asks before a form with unsaved changes closes. The texts default to
@@ -18,8 +31,16 @@ export interface LeaveConfirmation {
 
 type ShowAlert = (options: DialogOptions) => Promise<DialogAction | null>;
 
+/** `@flyck/ui`'s native alert, which its registration provides. */
+const showAlert: ShowAlert = (options) => {
+  const alert = extensionRegistry.service<ShowAlert>("alert");
+  if (alert === undefined)
+    return Promise.reject(new Error("flyck: the leave dialog needs @flyck/ui. Run flyck add ui."));
+  return alert(options);
+};
+
 /** Asks the user whether to discard the form's changes; resolves `true` to leave. */
-export function leaveDialog(options: LeaveConfirmation, show: ShowAlert = Alert.show): () => Promise<boolean> {
+export function leaveDialog(options: LeaveConfirmation, show: ShowAlert = showAlert): () => Promise<boolean> {
   return async () => {
     if (options.confirm !== undefined) return options.confirm();
     const t = getTranslator();

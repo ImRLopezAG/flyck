@@ -1,7 +1,10 @@
 import { Text, useColorScheme, View } from "nitro-ui-renderer";
-import { useEffect, useState, useSyncExternalStore } from "react";
-import { Button } from "../../ui/Button";
+import { createElement, useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
+import { extensionRegistry } from "../../extensions/registry";
 import type { BiometricLock } from "./createLock";
+
+/** The retry button: `@flyck/ui`'s native `Button`, which its registration provides. */
+type RetryButton = (props: { title: string; disabled?: boolean; onPress: () => void }) => ReactNode;
 
 const FILL = { position: "absolute", top: 0, left: 0, right: 0, bottom: 0 } as const;
 
@@ -43,7 +46,14 @@ export function LockScreen({
         {title}
       </Text>
       <View layout={{ height: 24 }} />
-      <Button title={retry} disabled={unlocking} onPress={() => void lock.unlock()} />
+      {button(retry, unlocking, () => void lock.unlock())}
     </View>
   );
+}
+
+function button(title: string, disabled: boolean, onPress: () => void): ReactNode {
+  const Button = extensionRegistry.service<RetryButton>("button");
+  // flyck ships with @flyck/ui; without it only the native lock cover's own action can retry.
+  if (Button === undefined) return null;
+  return createElement(Button, { title, disabled, onPress });
 }

@@ -18,6 +18,7 @@
     "@flyck/splash": "workspace:*",
     "@flyck/style": "0.0.0",
     "@flyck/turso": "workspace:*",
+    "@flyck/ui": "0.0.0",
     "@react-navigation/core": "7.24.0",
     "@tanstack/db": "1.0.0-rc.1.7",
     "@tanstack/router-core": "1.171.39",

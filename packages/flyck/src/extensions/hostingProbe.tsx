@@ -1,11 +1,11 @@
 import { createElement, type ReactNode, type Ref } from "react";
 import type { SharedViewProps } from "nitro-ui-renderer";
-import type { HostingToolkit } from "../specs/HostingProbe.nitro";
 import { extensionRegistry } from "./registry";
 
 /** Props for a {@link HostingProbe}. */
 export interface HostingProbeProps extends SharedViewProps {
-  toolkit: HostingToolkit;
+  /** `hosted` measures through the hosted-content path, `classic` through a plain native view. */
+  toolkit: "hosted" | "classic";
   title: string;
   ref?: Ref<unknown>;
 }

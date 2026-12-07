@@ -12,7 +12,13 @@ export type { NativeAction, NativeLayout, NativeState, Reconciler } from "./nati
 export { linkSlotRouter, missingRuntimeGlobals } from "./router/runtime";
 export { Root } from "./entry/Root";
 export { HostingProbe, type HostingProbeProps } from "./extensions/hostingProbe";
-export type { HostingTimings } from "./specs/HostingProbe.nitro";
+/** Time spent by every hosting probe since the last reset, in milliseconds. */
+export interface HostingTimings {
+  created: number;
+  creationMs: number;
+  measured: number;
+  measureMs: number;
+}
 export { registerTheme, getTheme } from "./extensions/presentation";
 export { createNativeThemeHost } from "./extensions/presentation";
 // styling — begin

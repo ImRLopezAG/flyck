@@ -1,7 +1,7 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { Platform } from "nitro-ui-core";
 import { createFileRoute, useRouter } from "flyck";
-import { Button, TextField, toast, VStack } from "flyck/ui";
+import { Button, TextField, toast, VStack } from "@flyck/ui";
 import { useState } from "react";
 import { Screen } from "../../../../components/Screen";
 import { addNote } from "../../../../api";

@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { Form, ScrollView } from "flyck/ui";
+import { Form, ScrollView } from "@flyck/ui";
 import { ScrollViewContent } from "nitro-ui-renderer";
 
 /** A scrolling settings page that starts below the native navigation bar. */

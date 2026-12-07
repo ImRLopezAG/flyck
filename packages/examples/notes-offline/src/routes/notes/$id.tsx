@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Platform } from "nitro-ui-core";
 import { createFileRoute, useRouter, useScaledFontSize, useTheme } from "flyck";
 import { useAppStateEffect } from "flyck/state";
-import { ScrollView, TextField } from "flyck/ui";
+import { ScrollView, TextField } from "@flyck/ui";
 import { ScrollViewContent, Text, useSafeAreaInsets, View } from "nitro-ui-renderer";
 import { isBlank, longDate, newId } from "../../logic";
 import { deleteNote, getNote, saveNote, useNote } from "../../notes";

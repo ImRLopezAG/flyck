@@ -5,7 +5,6 @@ import "../db/register";
 import "../purchases/register";
 import "../spotlight/register";
 import "../notifications/register";
-import "../ui/register";
 import "../tasks/register";
 import "../theme/register";
 import "../i18n/register";

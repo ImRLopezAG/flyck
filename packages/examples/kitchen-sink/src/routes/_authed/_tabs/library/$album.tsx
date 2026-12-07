@@ -1,5 +1,5 @@
 import { createFileRoute } from "flyck";
-import { Form, ListItem, Section } from "flyck/ui";
+import { Form, ListItem, Section } from "@flyck/ui";
 import { ScrollView, ScrollViewContent } from "nitro-ui-renderer";
 
 // One level into Library's stack: tapping the Library tab again pops back to the list.

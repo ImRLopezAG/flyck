@@ -9,7 +9,7 @@ import { reportAppState, resetAppStates } from "../state/appState";
 import { resetSyncStatus, setMutationStorage, useSyncStatus } from "../state/sync";
 import { createRouter } from "../router/createRouter";
 import { createRootRoute, createRoute } from "../router/route";
-import { setToastPresenter, toastQueue } from "../ui/toast/index";
+import { setToastPresenter, toastQueue } from "../toast/api";
 import { sdkFixture } from "../../test/fixtures/turso";
 
 const cleanups: (() => void)[] = [];

@@ -107,8 +107,6 @@ declare module 'flyck' {
     router: Awaited<ReturnType<typeof getRouter>>
 
     auth: RootAuth<typeof rootRouteImport>
-
-    toastRoot: typeof rootRouteImport
   }
 
   interface RouteNavigators {

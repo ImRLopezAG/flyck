@@ -11,7 +11,7 @@ import {
   type NotificationActionEvent,
   type NotificationEvents,
 } from "./routing";
-import { toastQueue } from "../ui/toast/index";
+import { toastQueue } from "../toast/api";
 import { reportAppState, resetAppStates } from "../state/appState";
 
 const settle = (ms = 30) => new Promise<void>((resolve) => setTimeout(resolve, ms));

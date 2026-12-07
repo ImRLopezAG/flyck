@@ -10,7 +10,7 @@ import {
   Switch,
   TextField,
   VStack,
-} from "flyck/ui";
+} from "@flyck/ui";
 import { useState } from "react";
 import { Screen } from "../../../../components/Screen";
 import { Text } from "nitro-ui-renderer";

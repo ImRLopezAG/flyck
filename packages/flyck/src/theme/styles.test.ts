@@ -1,7 +1,6 @@
 import { afterEach, describe, expect, test } from "vite-plus/test";
-import type { RootVariables } from "@flyck/style";
 import { defineTheme, type ColorScheme } from "./defineTheme";
-import { connectThemeStyles, themePreamble, themeVariables } from "./styles";
+import { connectThemeStyles, themePreamble, themeVariables, type ThemeRootVariables as RootVariables } from "./styles";
 import { registerTheme, type ThemeHost } from "./useTheme";
 
 const SYSTEM: Record<string, [number, number]> = {

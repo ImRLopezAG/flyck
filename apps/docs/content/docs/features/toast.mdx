@@ -1,16 +1,16 @@
 ---
 title: Toasts
-description: The toast API in flyck/ui, with defaults set once in __root.
+description: The toast API in @flyck/ui, with defaults set once in __root.
 ---
 
 <Status kind="implemented" />
 
 ## Show a toast
 
-`toast` comes from `flyck/ui`:
+`toast` comes from `@flyck/ui`:
 
 ```tsx
-import { toast } from "flyck/ui";
+import { toast } from "@flyck/ui";
 
 const id = toast({ title: "Saved", description: "Your note is saved.", position: "bottom", haptic: "success" });
 toast.success("Synced");

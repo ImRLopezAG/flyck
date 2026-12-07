@@ -1,5 +1,5 @@
 import { createFileRoute } from "flyck";
-import { Gauge } from "flyck/ui/ios";
+import { Gauge } from "@flyck/ui/ios";
 import { useEffect, useState } from "react";
 import { Screen } from "../components/Screen";
 import { Text } from "nitro-ui-renderer";

@@ -1,6 +1,6 @@
 import { createFileRoute, useTheme } from "flyck";
-import { stylex } from "flyck/style";
-import { Button } from "flyck/ui";
+import { stylex } from "@flyck/style";
+import { Button } from "@flyck/ui";
 import { View } from "nitro-ui-renderer";
 import { Text } from "../components/Text";
 import { Screen } from "../components/Screen";

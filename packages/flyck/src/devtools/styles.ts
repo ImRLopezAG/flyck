@@ -1,4 +1,8 @@
-import { inspectStyledViews, type InspectedView } from "@flyck/style";
+import { themeStyles, type InspectedStyledView as InspectedView, type StyledViewInspector } from "../theme/styleHooks";
+
+/** `@flyck/style`'s inspector; without it no view is listed. */
+const inspectStyledViews = (inspector: StyledViewInspector): (() => void) =>
+  themeStyles()?.inspectStyledViews?.(inspector) ?? (() => {});
 
 /** A styled view as the Styles panel shows it, colours written as `#rrggbbaa`. */
 export interface StyledViewSnapshot {

@@ -1,7 +1,7 @@
 import { createFileRoute, getColorSchemePreference, useTheme } from "flyck";
 import { ScrollView, ScrollViewContent, View } from "nitro-ui-renderer";
 import { Text } from "../components/Text";
-import { Button, SegmentedControl, VStack } from "flyck/ui";
+import { Button, SegmentedControl, VStack } from "@flyck/ui";
 import {
   Badge,
   BadgedBox,
@@ -17,7 +17,7 @@ import {
   Surface,
   ToggleButton,
   Tooltip,
-} from "flyck/ui/android";
+} from "@flyck/ui/android";
 import { useState } from "react";
 
 // The themed card's own roles per scheme: its text and chip labels keep the app's on-surface

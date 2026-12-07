@@ -2,7 +2,7 @@ import { createFileRoute } from "flyck";
 import { useT } from "flyck/i18n";
 // Loading this module is what lets a route's `permissions` option find its checks.
 import "flyck/permissions";
-import { Button, Section } from "flyck/ui";
+import { Button, Section } from "@flyck/ui";
 import { Page } from "../components/Page";
 import { Text } from "nitro-ui-renderer";
 

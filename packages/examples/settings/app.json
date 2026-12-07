@@ -36,12 +36,12 @@
         }
       ],
       [
-        "flyck/plugin/tailwind",
+        "@flyck/style/plugin/tailwind",
         {
           "css": "global.css"
         }
       ],
-      "flyck/plugin/stylex"
+      "@flyck/style/plugin/stylex"
     ]
   }
 }

@@ -27,7 +27,6 @@ export default defineConfig({
         "purchases",
         "spotlight",
         "notifications",
-        "ui",
         "tasks",
         "theme",
         "i18n",
@@ -53,9 +52,9 @@ export default defineConfig({
       "src/testing/index.tsx",
       "src/state/index.ts",
       "src/activity/index.ts",
-      "src/ui/index.ts",
-      "src/ui/ios/index.ts",
-      "src/ui/android/index.ts",
+      // kit — begin
+      "src/kit/index.ts",
+      // kit — end
       "src/cli/index.ts",
       // cli-discovery — begin
       "src/cli-kit/index.ts",
@@ -81,11 +80,6 @@ export default defineConfig({
       "src/permissions/index.ts",
       "src/plugin/permissions.ts",
       // permissions — end
-      // style — begin
-      "src/style/index.ts",
-      "src/plugin/tailwind.ts",
-      "src/plugin/stylex.ts",
-      // style — end
       // auth — begin
       "src/auth/index.ts",
       // auth-adapters — begin

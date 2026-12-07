@@ -1,3 +1,6 @@
+// Harnesses render without the app entry, so they register the shipped packages themselves.
+import "@flyck/style/register";
+import "@flyck/ui/register";
 import { describe, expect, it, render, waitFor } from "nitro-ui-harness";
 import { Platform } from "nitro-ui-core";
 import { Text, View } from "nitro-ui-renderer";
@@ -15,7 +18,7 @@ import {
   Surface,
   ToggleButton,
   Tooltip,
-} from "flyck/ui/android";
+} from "@flyck/ui/android";
 
 // The Android-only components as Nitro views. Everything sits behind `Platform.OS === "android"`,
 // so the iOS bundle drops the imports and still builds. Card and Chip report the colour and corner

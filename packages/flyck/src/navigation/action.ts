@@ -3,7 +3,15 @@ import { useContext, useMemo, useRef } from "react";
 import type { RouteTarget } from "./target";
 import { RouterContext } from "../router/context";
 import { preloadLink } from "../router/preload";
-import type { ControlMenuAction } from "../specs/Controls.nitro";
+
+/** One entry of a native menu, as `@flyck/ui`'s menu controls take it. */
+export interface ControlMenuAction {
+  title: string;
+  /** An SF Symbol name on iOS, a drawable resource name on Android. */
+  icon?: string;
+  destructive?: boolean;
+  disabled?: boolean;
+}
 import { iconName, type PlatformIcon } from "./icon";
 
 /**

@@ -1,6 +1,6 @@
 import { Platform } from "nitro-ui-core";
 import { createFileRoute, useRouter } from "flyck";
-import { TextField, toast } from "flyck/ui";
+import { TextField, toast } from "@flyck/ui";
 import { useState } from "react";
 import { Screen } from "../../components/Screen";
 

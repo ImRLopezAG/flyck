@@ -63,7 +63,7 @@ describe("route tree generation", () => {
       footers.push(tree().slice(tree().indexOf("declare module 'flyck'")));
     }
     expect(footers[1]).toBe(footers[0]);
-    expect(footers[0]).toContain("toastRoot: typeof rootRouteImport");
+    expect(footers[0]).toContain("auth: RootAuth<typeof rootRouteImport>");
   });
 
   test("generates a tree with no @tanstack/react-router import anywhere", async () => {
@@ -73,7 +73,7 @@ describe("route tree generation", () => {
     await expect(tree()).toMatchFileSnapshot("__snapshots__/route-tree.ts.snap");
   });
 
-  test("the footer registers the router, typed from the configured routerEntry, __root's auth, and __root for toasts", async () => {
+  test("the footer registers the router, typed from the configured routerEntry, and __root's auth", async () => {
     await withFeatures({ ...defaultOptions, routerEntry: "./app/router.tsx" }).run();
     expect(tree()).toContain("import type { getRouter } from './app/router'");
     expect(tree()).toContain("import type { RootAuth } from 'flyck'");
@@ -82,13 +82,8 @@ describe("route tree generation", () => {
       "router: Awaited<ReturnType<typeof getRouter>>",
       // followups: developers never write `declare module` (R50).
       "auth: RootAuth<typeof rootRouteImport>",
-      // notifications-routing — begin
-      "toastRoot: typeof rootRouteImport",
-      // notifications-routing — end
     ]);
-    // notifications-routing — begin
     expect(tree()).toContain("import { Route as rootRouteImport } from './routes/__root'");
-    // notifications-routing — end
   });
 
   test("the footer registers src/theme.ts when the app has one", async () => {

@@ -1,3 +1,6 @@
+// Harnesses render without the app entry, so they register the shipped packages themselves.
+import "@flyck/style/register";
+import "@flyck/ui/register";
 import { afterEach, describe, expect, it, waitFor } from "nitro-ui-harness";
 import { scrollSelectedTab, tabBarsState, tapTab } from "nitro-ui-navigation";
 import { appSlots, renderRouter, withTheme } from "flyck/testing";

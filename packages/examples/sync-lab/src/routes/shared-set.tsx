@@ -17,7 +17,7 @@ import {
   Switch,
   VStack,
   ZStack,
-} from "flyck/ui";
+} from "@flyck/ui";
 import { useMemo, useState } from "react";
 
 const homeIcon = "ic_home";

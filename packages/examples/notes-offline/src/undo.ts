@@ -1,4 +1,4 @@
-import { toast } from "flyck/ui";
+import { toast } from "@flyck/ui";
 import { deleteNote, restoreNote } from "./notes";
 
 /** Deletes a note at once and offers Undo, as Keep does; there is no confirmation to dismiss first. */

@@ -2,7 +2,7 @@ import { createFileRoute, useRouter } from "flyck";
 import { useRouteForm } from "flyck/form";
 import { useT } from "flyck/i18n";
 import { imagePicker } from "flyck/device";
-import { Button, ListItem, Section, TextField } from "flyck/ui";
+import { Button, ListItem, Section, TextField } from "@flyck/ui";
 import { Page } from "../components/Page";
 import { notify, readPreferences, savePreferences } from "../preferences";
 import { Text } from "nitro-ui-renderer";

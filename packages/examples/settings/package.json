@@ -14,6 +14,7 @@
   "dependencies": {
     "@flyck/device-image-picker": "workspace:*",
     "@flyck/style": "0.0.0",
+    "@flyck/ui": "0.0.0",
     "@tanstack/db": "1.0.0-rc.1.7",
     "@tanstack/router-core": "1.171.39",
     "flyck": "workspace:*",
