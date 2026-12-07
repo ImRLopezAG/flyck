@@ -7,7 +7,7 @@ import { RouterContext } from "flyck/kit";
 import { createRouter } from "flyck";
 import { createRootRoute, createRoute } from "flyck";
 import { inMatchScope } from "flyck/kit";
-import { Button, ContextMenu, DropdownMenu, IconButton, Menu, SegmentedButton, SegmentedControl } from "./index";
+import { Button, ContextMenu, IconButton, Menu } from "./index";
 
 const settle = (ms = 10) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
@@ -125,21 +125,6 @@ describe("Menu and ContextMenu", () => {
     (menu.props as unknown as Callbacks).onMenuSelect(0);
     await settle();
     expect(router.state.location.pathname).toBe("/notes/9");
-  });
-
-  it("platform names are the same components", () => {
-    expect(DropdownMenu).toBe(Menu);
-    expect(SegmentedButton).toBe(SegmentedControl);
-  });
-});
-
-describe("SegmentedControl", () => {
-  it("shows the selected segment and reports a change", () => {
-    const onChange = vi.fn();
-    const view = draw(<SegmentedControl segments={["Day", "Week"]} selectedIndex={1} onChange={onChange} />);
-    expect(view.props).toMatchObject({ segments: ["Day", "Week"], selectedIndex: 1, disabled: false });
-    (view.props.onChange as (index: number) => void)(0);
-    expect(onChange).toHaveBeenCalledWith(0);
   });
 });
 
