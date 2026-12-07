@@ -17,3 +17,6 @@ export const setup: readonly SetupStep[] = [
 
 /** The manifest blocks and Info.plist entries setup writes for this package. */
 export const generated: CliModule["generated"] = (root) => knownOwnedBlocks(root)["@flyck/tasks"] ?? [];
+
+/** The `flyck add tasks` declaration: registers the bundler plugin in app.json. */
+export const defaultPlugin: CliModule["defaultPlugin"] = "@flyck/tasks/plugin";
