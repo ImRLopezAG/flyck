@@ -30,6 +30,8 @@ jobs:
       actions: read # check CI passed on the release commit
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0 # the main-ancestry check below needs the full history
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
         with:
           bun-version: 1.4.4
@@ -54,7 +56,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          git fetch --no-tags --depth=1 origin main
+          git fetch --no-tags origin main
           if ! git merge-base --is-ancestor "$GITHUB_SHA" FETCH_HEAD; then
             echo "The tagged commit $GITHUB_SHA is not on main."
             exit 1
@@ -65,6 +67,22 @@ jobs:
             exit 1
           fi
 
+      # Fails before anything is published if the changelog has no section for this version.
+      - name: Extract the release notes
+        run: |
+          node --input-type=module - "${GITHUB_REF_NAME#v}" "$RUNNER_TEMP/notes.md" <<'NOTES'
+          import { readFileSync, writeFileSync } from "node:fs";
+          const [version, out] = process.argv.slice(2);
+          const log = readFileSync("packages/flyck/CHANGELOG.md", "utf8");
+          const start = log.indexOf(`\n## ${version}\n`);
+          if (start < 0) throw new Error(`packages/flyck/CHANGELOG.md has no section for ${version}.`);
+          const rest = log.slice(start + 1);
+          const end = rest.indexOf("\n## ", 1);
+          const notes = (end < 0 ? rest : rest.slice(0, end)).replace(/^## .*\n/, "").trim();
+          if (!notes) throw new Error(`The ${version} changelog section is empty.`);
+          writeFileSync(out, notes + "\n");
+          NOTES
+
       - run: bun install --frozen-lockfile
       - run: bun run build
       - run: bun run pack:all
@@ -74,21 +92,15 @@ jobs:
       - name: Publish to npm
         run: bun scripts/publish-packs.ts
 
-      - name: Create the GitHub release from the changelog
+      # A re-run after a partial failure keeps the release that already exists.
+      - name: Create the GitHub release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          VERSION="${GITHUB_REF_NAME#v}"
-          node --input-type=module - "$VERSION" "$RUNNER_TEMP/notes.md" <<'NOTES'
-          import { readFileSync, writeFileSync } from "node:fs";
-          const [version, out] = process.argv.slice(2);
-          const log = readFileSync("packages/flyck/CHANGELOG.md", "utf8");
-          const start = log.indexOf(`\n## ${version}\n`);
-          if (start < 0) throw new Error(`packages/flyck/CHANGELOG.md has no section for ${version}.`);
-          const rest = log.slice(start + 1);
-          const end = rest.indexOf("\n## ", 1);
-          writeFileSync(out, (end < 0 ? rest : rest.slice(0, end)).replace(/^## .*\n/, "").trim() + "\n");
-          NOTES
+          if gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "Release $GITHUB_REF_NAME already exists."
+            exit 0
+          fi
           PRERELEASE=""
-          case "$VERSION" in *-*) PRERELEASE="--prerelease" ;; esac
-          gh release create "$GITHUB_REF_NAME" --title "$GITHUB_REF_NAME" --notes-file "$RUNNER_TEMP/notes.md" $PRERELEASE
+          case "$GITHUB_REF_NAME" in *-*) PRERELEASE="--prerelease" ;; esac
+          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag --title "$GITHUB_REF_NAME" --notes-file "$RUNNER_TEMP/notes.md" $PRERELEASE

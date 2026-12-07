@@ -21,6 +21,8 @@ export function distTag(version: string): string {
   const id = match[1];
   if (id === undefined) return "latest";
   if (!/^[A-Za-z][A-Za-z-]*$/.test(id)) throw new Error(`Prerelease ${version} needs a named id such as alpha.`);
+  // A prerelease must never become what `npm install <name>` resolves to.
+  if (id === "latest") throw new Error(`Prerelease ${version} can't use the reserved id "latest".`);
   return id;
 }
 

@@ -11,6 +11,7 @@ test("a prerelease publishes under its id, never latest", () => {
   expect(distTag("1.2.0-beta.3")).toBe("beta");
   expect(distTag("1.0.0")).toBe("latest");
   expect(() => distTag("1.0.0-0")).toThrow(/named id/);
+  expect(() => distTag("1.0.0-latest.0")).toThrow(/reserved/);
   expect(() => distTag("next")).toThrow(/Not a release version/);
 });
 
