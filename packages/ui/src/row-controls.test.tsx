@@ -46,6 +46,12 @@ describe("SwipeActions", () => {
     expect(flag).toHaveBeenCalledOnce();
     expect(read).toHaveBeenCalledOnce();
   });
+
+  // A full swipe runs the first action without a tap; a destructive row must be able to opt out.
+  it("turns full swipe off when asked", () => {
+    draw(<SwipeActions trailing={[]} fullSwipe={false} />);
+    expect(view("FlyckSwipeActions").props.fullSwipe).toBe(false);
+  });
 });
 
 describe("ListItem", () => {
