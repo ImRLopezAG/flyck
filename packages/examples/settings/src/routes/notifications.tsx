@@ -1,5 +1,5 @@
 import { createFileRoute } from "flyck";
-import { useT } from "flyck/i18n";
+import { useT } from "@flyck/i18n";
 import { permissions, usePermission } from "flyck/permissions";
 import { Button, ListItem, SegmentedControl, Section, type ToastPosition } from "@flyck/ui";
 import { Page } from "../components/Page";

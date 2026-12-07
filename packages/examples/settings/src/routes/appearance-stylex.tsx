@@ -1,5 +1,5 @@
 import { createFileRoute, useTheme } from "flyck";
-import { useT } from "flyck/i18n";
+import { useT } from "@flyck/i18n";
 import { Section } from "@flyck/ui";
 import { Page } from "../components/Page";
 import { useValueLabels } from "../labels";

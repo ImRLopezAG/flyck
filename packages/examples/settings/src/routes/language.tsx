@@ -1,5 +1,5 @@
 import { createFileRoute } from "flyck";
-import { useLocale, useT } from "flyck/i18n";
+import { useLocale, useT } from "@flyck/i18n";
 import { ListItem, Section } from "@flyck/ui";
 import { Page } from "../components/Page";
 import { savePreferences } from "../preferences";

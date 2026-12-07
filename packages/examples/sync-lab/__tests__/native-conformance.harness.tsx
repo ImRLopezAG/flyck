@@ -1,6 +1,7 @@
 // Harnesses render without the app entry, so they register the shipped packages themselves.
 import "@flyck/style/register";
 import "@flyck/ui/register";
+import "@flyck/i18n/register";
 import { describe, expect, it, render, waitFor } from "nitro-ui-harness";
 import { Platform } from "nitro-ui-core";
 import { Text, View } from "nitro-ui-renderer";

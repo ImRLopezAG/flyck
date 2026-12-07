@@ -1,6 +1,7 @@
 // Harnesses render without the app entry, so they register the shipped packages themselves.
 import "@flyck/style/register";
 import "@flyck/ui/register";
+import "@flyck/i18n/register";
 import type { ReactNode } from "react";
 import { describe, expect, fn, it, waitFor } from "nitro-ui-harness";
 import { ScrollViewContent, Text } from "nitro-ui-renderer";

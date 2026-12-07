@@ -1,4 +1,4 @@
-import { useT } from "flyck/i18n";
+import { useT } from "@flyck/i18n";
 
 /** Display labels for stored preference values, which stay lowercase ids. */
 export function useValueLabels(): Record<string, string> {
