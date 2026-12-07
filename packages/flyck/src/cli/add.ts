@@ -2,7 +2,7 @@ import { existsSync, readFileSync, realpathSync } from "node:fs";
 import { join } from "node:path";
 import { spawnSync } from "node:child_process";
 import { applySplash } from "../cli-kit/apply";
-import { discoverModules, packageFolder, readManifest, type SetupResult } from "./discover";
+import { discoverModules, packageFolder, readManifest, type PackageManifest, type SetupResult } from "./discover";
 
 export function installDependencies(root: string): void {
   const declared = readManifest(root).packageManager?.split("@")[0];
@@ -21,6 +21,11 @@ export function installDependencies(root: string): void {
   if (result.status !== 0) throw new Error(`${manager} install failed (${result.status ?? result.signal}).`);
 }
 
+/** Inside a workspace the app takes flyck as `workspace:*`; features follow the same protocol. */
+function featureRange(manifest: PackageManifest, version: string): string {
+  return manifest.dependencies?.flyck?.startsWith("workspace:") === true ? "workspace:*" : version;
+}
+
 /** Promote the native UI/style packages to direct dependencies, as Nitro UI linking requires. */
 export function ensureNativeDependencies(root: string): string[] {
   const manifest = readManifest(root);
@@ -35,7 +40,7 @@ export function ensureNativeDependencies(root: string): string[] {
     if (folder === undefined) continue;
     const version = readManifest(folder).version;
     if (version === undefined) throw new Error(`${name} has no package version.`);
-    dependencies[name] = version;
+    dependencies[name] = featureRange(manifest, version);
     changed = true;
   }
   return changed
@@ -59,19 +64,22 @@ export async function addFeature(root: string, feature: string, hooks: AddHooks)
   const version = core === undefined ? undefined : readManifest(core).version;
   if (version === undefined) throw new Error("Install flyck before adding features.");
   const manifest = readManifest(root);
+  const range = featureRange(manifest, version);
   const installed = packageFolder(root, name);
   const needsInstall =
-    installed === undefined || readManifest(installed).version !== version || manifest.dependencies?.[name] !== version;
+    installed === undefined || readManifest(installed).version !== version || manifest.dependencies?.[name] !== range;
   const written = applySplash(root, [
     {
       path: join(root, "package.json"),
-      text: `${JSON.stringify({ ...manifest, dependencies: { ...manifest.dependencies, [name]: version } }, null, 2)}\n`,
+      text: `${JSON.stringify({ ...manifest, dependencies: { ...manifest.dependencies, [name]: range } }, null, 2)}\n`,
     },
   ]);
   if (needsInstall) await Promise.resolve((hooks.install ?? installDependencies)(root));
+  const folder = packageFolder(root, name);
+  if (folder === undefined) throw new Error(`${name} is not installed after installation.`);
+  // A package without a CLI declaration (forms, devtools) needs only its dependency.
   const discovered = (await discoverModules(root)).find((entry) => entry.name === name);
-  if (discovered === undefined) throw new Error(`${name} has no flyck CLI declaration after installation.`);
-  const plugin = discovered.module.defaultPlugin;
+  const plugin = discovered?.module.defaultPlugin;
   const log = hooks.log ?? console.log;
   if (plugin !== undefined) {
     if (name === "@flyck/telemetry") {

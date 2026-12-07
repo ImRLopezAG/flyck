@@ -38,5 +38,6 @@
   },
   "peerDependencies": {
     "flyck": "workspace:*"
-  }
+  },
+  "flyck": "./dist/cli/index.js"
 }

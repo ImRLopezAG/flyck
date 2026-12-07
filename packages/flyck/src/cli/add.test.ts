@@ -172,3 +172,49 @@ it("promotes native dependencies installed transitively in an isolated package l
   });
   expect(ensureNativeDependencies(root)).toEqual([]);
 });
+
+it("writes the workspace protocol when the app takes flyck from the workspace", async () => {
+  const root = fixture();
+  writeFileSync(join(root, "package.json"), JSON.stringify({ dependencies: { flyck: "workspace:*" } }));
+  for (const name of ["ui", "style"]) {
+    const folder = join(root, "node_modules/@flyck", name);
+    mkdirSync(folder, { recursive: true });
+    writeFileSync(join(folder, "package.json"), JSON.stringify({ name: `@flyck/${name}`, version: "1.2.3" }));
+  }
+  let installs = 0;
+  const hooks = {
+    install: () => {
+      installs++;
+      install(root, "notifications");
+    },
+    setup: async () => ({ written: [], notes: [] }),
+    log: () => {},
+  };
+  await addFeature(root, "notifications", hooks);
+  await addFeature(root, "notifications", hooks);
+  ensureNativeDependencies(root);
+  expect(JSON.parse(readFileSync(join(root, "package.json"), "utf8")).dependencies).toEqual({
+    flyck: "workspace:*",
+    "@flyck/notifications": "workspace:*",
+    "@flyck/ui": "workspace:*",
+    "@flyck/style": "workspace:*",
+  });
+  expect(installs).toBe(1);
+});
+
+it("adds a feature without a CLI declaration as a dependency only", async () => {
+  const root = fixture();
+  const messages: string[] = [];
+  await addFeature(root, "forms", {
+    install: () => {
+      const folder = join(root, "node_modules/@flyck/forms");
+      mkdirSync(folder, { recursive: true });
+      writeFileSync(join(folder, "package.json"), JSON.stringify({ name: "@flyck/forms", version: "1.2.3" }));
+    },
+    setup: async () => ({ written: [], notes: [] }),
+    log: (message) => messages.push(message),
+  });
+  expect(JSON.parse(readFileSync(join(root, "package.json"), "utf8")).dependencies["@flyck/forms"]).toBe("1.2.3");
+  expect(JSON.parse(readFileSync(join(root, "app.json"), "utf8")).bundler.plugins).toEqual(["flyck/plugin"]);
+  expect(messages.join("\n")).toContain("@flyck/forms@1.2.3 is installed");
+});
