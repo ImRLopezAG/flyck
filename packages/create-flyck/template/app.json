@@ -1,0 +1,22 @@
+{
+  "name": "__APP_NAME__",
+  "bundler": {
+    "plugins": [
+      [
+        "flyck/plugin",
+        {
+          "linking": {
+            "schemes": ["__APP_SLUG__"]
+          },
+          "icon": {
+            "image": "./assets/icon/icon.png",
+            "android": {
+              "foreground": "./assets/icon/android-foreground.png",
+              "background": "#4f46e5"
+            }
+          }
+        }
+      ]
+    ]
+  }
+}

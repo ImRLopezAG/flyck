@@ -13,7 +13,10 @@ const ignored = [
 export default defineConfig({
   // Route fixtures import the published package name, which only resolves inside a generated app.
   lint: {
-    ignorePatterns: [...ignored, "**/__fixtures__/*/src/**"],
+    // create-flyck — begin
+    // The starter's template imports packages that only resolve inside a generated app.
+    ignorePatterns: [...ignored, "**/__fixtures__/*/src/**", "packages/create-flyck/template/**"],
+    // create-flyck — end
     options: { typeAware: true, typeCheck: true },
   },
   // The formatter rewrites MDX into markup Astro rejects, so docs content keeps its authored layout.
