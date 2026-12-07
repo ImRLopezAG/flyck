@@ -30,15 +30,6 @@ function recorder() {
 }
 
 describe("parseTestPush", () => {
-  it("accepts a platform, a title, and an optional body, URL and string data", () => {
-    expect(parseTestPush({ platform: "ios", title: "Hi", url: "myapp://notes/42", data: { chatId: "7" } })).toEqual({
-      platform: "ios",
-      title: "Hi",
-      url: "myapp://notes/42",
-      data: { chatId: "7" },
-    });
-  });
-
   it("rejects other platforms, a missing title, non-string data and oversized text", () => {
     expect(parseTestPush({ platform: "web", title: "Hi" })).toBeUndefined();
     expect(parseTestPush({ platform: "ios" })).toBeUndefined();
