@@ -394,6 +394,51 @@ Run the U22 recheck at the start of every wave. Waves run in order. Within a wav
   - "1 results".
 - **For U18:** make the packed isolated-consumer `tsc` check a standing step. Consumers need `moduleResolution: bundler`. With `skipLibCheck` off, third-party type noise remains.
 
+**Wave 5 (U8, U9, U10, U14), closed 2026-12-07 at `049919e8`.** Ten packages were extracted:
+- `@flyck/i18n`;
+- `@flyck/db`, with the narrowed `Database` API and the C++ Turso binding kept as `FlyckDb`;
+- `@flyck/forms`, `share`, `spotlight`, `env`, `tasks` and `splash`;
+- `@flyck/activity`, `notifications` and `permissions`.
+
+The gate passes across 14 packages, with 872 core tests.
+
+**Merging and review**
+- The U10 merge had 19 conflicts with U8. Lists and exports took both removals; dependencies and kit exports took both additions; generated files were regenerated rather than merged.
+- The review found three majors, all fixed:
+  - **db:** overlapping sibling savepoints let rolled-back writes commit. Sibling transactions are now serialized per scope.
+  - **setup:** uninstalling a package left its generated blocks behind. Android's leftover share provider crashed the app at launch. Setup now records which blocks each package owns in `.flyck/generated-blocks.json` and removes them, and older marker blocks are recognised too.
+  - **spotlight:** the result subscribers had stayed in the core. They now live in `@flyck/spotlight`.
+- The obsolete iOS `TaskDispatcher` is gone.
+
+**Devices**
+- **Fixed on the way:**
+  - The harnesses now register the split-out packages.
+  - **Android splash hang:** notes-offline hung on the splash after a note was written. Cause: a custom `NitroViewGroup` row left with a stranded layout request, while stock `nitro-ui-renderer` 0.4.0 keeps the launch screen up while any layout is pending. It predates U14 and is fixed in `@flyck/ui` (`StrandedLayout`). Any new custom `NitroViewGroup` must call it from `requestLayout()`.
+  - **Sharing files:** `share` now resolves app-relative paths against the transfers base folder and rejects paths that escape it.
+- **Passed on both platforms:**
+  - in-place language switching, which survives a relaunch, plus the Spanish leave dialog;
+  - offline writes surviving a relaunch, with the outbox syncing;
+  - Spotlight result routing (on Android);
+  - background jobs and transfers;
+  - permission prompts and fail-closed;
+  - notification taps from a killed app, the Android white small icon, Live Updates and shortcuts.
+- **Package removal:** removing `@flyck/share` or `@flyck/tasks` and re-running setup leaves no stale blocks, and Android cold-starts with no crash.
+- **The iOS Sentry crash** (consent off while saved reports upload) was fixed in `7200adbd`: Sentry's session is gated rather than invalidated, and the tab-accessory test passed 6 times in a row with saved reports present.
+
+**Publication blocker:** `@flyck/db` sync depends on our Turso 0.8.4 patch (`setHttpImpl`). It must be upstreamed or replaced before U19; any upstream PR needs the user's go-ahead.
+
+**Follow-ups**
+- **Not verified:**
+  - tapping a real Spotlight result on iOS, which the device tool can't type into;
+  - an iOS file share;
+  - iOS foreground notifications on a fresh simulator.
+- **Setup:** it never removes `UIBackgroundModes` a package added.
+- **Known setup limits:**
+  - importing `@flyck/i18n` without its plugin leaves `virtual:flyck/i18n/intl` unresolved;
+  - a db child transaction that uses the parent's database object waits forever (use the callback's).
+- **CI:** the native consent shell (`test/native/telemetry-consent.swift`) isn't run by `bun run test`, and should join CI in U18.
+- **Upstream candidate:** `shouldKeepSplashScreen` holding on a stranded layout request in stock `nitro-ui-renderer`.
+
 ### Assumptions
 
 - Wave F of the alpha plan (U83 configurable paths, U17 docs) merges before U1 starts. U1 renames whatever U83 and U17 produced.
