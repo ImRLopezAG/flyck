@@ -35,12 +35,24 @@ class FlyckShareProvider : FileProvider()
 /** How long after the host activity resumes a pick can still arrive before the sheet counts as dismissed. */
 private const val DISMISS_DELAY_MS = 600L
 
+/**
+ * An absolute path or `file://` URL as given. A relative path is inside the app's files folder, as
+ * for transfers, and is refused when it resolves outside it, including through a symbolic link.
+ */
+internal fun sharedFile(context: Context, file: String): File {
+  if (file.startsWith("file://")) return File(Uri.parse(file).path.orEmpty())
+  if (file.startsWith("/")) return File(file)
+  val base = context.filesDir.canonicalFile
+  val target = File(base, file).canonicalFile
+  require(target.path.startsWith(base.path + File.separator)) { "The file $file is outside the app's files folder." }
+  return target
+}
+
 class HybridShare : HybridShareSpec() {
   override fun share(request: NativeShareRequest): Promise<NativeShareResult> = Promise.async { present(request) }
 
   private fun contentUri(context: Context, file: String): Uri {
-    val path = if (file.startsWith("file://")) Uri.parse(file).path.orEmpty() else file
-    val target = File(path)
+    val target = sharedFile(context, file)
     require(target.isFile) { "The file $file does not exist." }
     return FileProvider.getUriForFile(context, "${context.packageName}.flyck.share", target)
   }
