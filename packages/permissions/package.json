@@ -3,6 +3,11 @@
   "version": "0.0.0",
   "description": "Permissions for Flyck apps.",
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ImRLopezAG/flyck.git",
+    "directory": "packages/permissions"
+  },
   "files": [
     "dist",
     "README.md",
@@ -36,6 +41,10 @@
       "types": "./dist/cli/index.d.ts",
       "import": "./dist/cli/index.js"
     }
+  },
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
   },
   "scripts": {
     "build": "vp pack",

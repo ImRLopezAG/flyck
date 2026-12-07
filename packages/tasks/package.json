@@ -3,6 +3,11 @@
   "version": "0.0.0",
   "description": "Background tasks, finishing work after backgrounding, and background transfers for Flyck apps.",
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ImRLopezAG/flyck.git",
+    "directory": "packages/tasks"
+  },
   "files": [
     "dist",
     "README.md",
@@ -40,6 +45,10 @@
       "import": "./dist/cli/index.js"
     },
     "./package.json": "./package.json"
+  },
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
   },
   "scripts": {
     "build": "vp pack",

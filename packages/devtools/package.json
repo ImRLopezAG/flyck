@@ -3,6 +3,11 @@
   "version": "0.0.0",
   "description": "Devtools for Flyck apps.",
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ImRLopezAG/flyck.git",
+    "directory": "packages/devtools"
+  },
   "files": [
     "dist",
     "README.md",
@@ -26,6 +31,10 @@
       "import": "./dist/plugin/index.js"
     },
     "./devtools-panel": "./src/plugin/panel/main.ts"
+  },
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
   },
   "scripts": {
     "build": "vp pack",

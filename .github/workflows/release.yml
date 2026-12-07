@@ -1,0 +1,40 @@
+name: Release alpha (disabled)
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  approval-required:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Release is disabled until publication is authorized
+        run: |
+          echo 'Publishing is disabled. Trusted publishing and the first alpha require explicit authorization.'
+          exit 1
+  publish:
+    needs: approval-required
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          registry-url: https://registry.npmjs.org
+      - run: bun install --frozen-lockfile
+      - run: bun run build
+      - run: bun run pack:all
+      - name: Publish tarballs with provenance through trusted publishing
+        run: |
+          node --input-type=module <<'PUBLISH'
+          import { readFileSync } from 'node:fs';
+          import { execFileSync } from 'node:child_process';
+          for (const { tarball } of JSON.parse(readFileSync('dist/packs/manifest.json', 'utf8'))) {
+            execFileSync('npm', ['publish', tarball, '--access', 'public', '--provenance', '--tag', 'alpha'], { stdio: 'inherit' });
+          }
+          PUBLISH

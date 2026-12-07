@@ -11,11 +11,19 @@ const ignored = [
 ];
 
 export default defineConfig({
+  // release-checks — begin
+  test: { include: ["scripts/**/*.test.ts"] },
+  // release-checks — end
   // Route fixtures import the published package name, which only resolves inside a generated app.
   lint: {
     // create-flyck — begin
     // The starter's template imports packages that only resolve inside a generated app.
-    ignorePatterns: [...ignored, "**/__fixtures__/*/src/**", "packages/create-flyck/template/**"],
+    ignorePatterns: [
+      ...ignored,
+      "**/__fixtures__/*/src/**",
+      "packages/create-flyck/template/**",
+      "packages/type-tests/fixtures/**",
+    ],
     // create-flyck — end
     options: { typeAware: true, typeCheck: true },
   },

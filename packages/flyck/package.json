@@ -3,6 +3,11 @@
   "version": "0.0.0",
   "description": "Mobile-only, file-based router for Nitro UI powered by @tanstack/router-core.",
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ImRLopezAG/flyck.git",
+    "directory": "packages/flyck"
+  },
   "bin": {
     "flyck": "./dist/cli/index.js"
   },
@@ -80,6 +85,10 @@
       "types": "./dist/kit/inspection.d.ts",
       "import": "./dist/kit/inspection.js"
     }
+  },
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
   },
   "scripts": {
     "build": "vp pack",

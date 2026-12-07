@@ -1,13 +1,52 @@
 {
   "name": "@flyck/type-tests",
+  "version": "0.0.0",
   "private": true,
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ImRLopezAG/flyck.git",
+    "directory": "packages/type-tests"
+  },
+  "files": [
+    "dist",
+    "README.md"
+  ],
   "type": "module",
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  },
   "scripts": {
     "typecheck": "tsc --noEmit",
-    "test": "vp test run --passWithNoTests"
+    "test": "vp test run"
   },
   "devDependencies": {
+    "@flyck/activity": "workspace:*",
+    "@flyck/auth": "workspace:*",
+    "@flyck/db": "workspace:*",
+    "@flyck/device-clipboard": "workspace:*",
+    "@flyck/device-haptics": "workspace:*",
+    "@flyck/device-image-picker": "workspace:*",
+    "@flyck/device-review": "workspace:*",
+    "@flyck/devtools": "workspace:*",
+    "@flyck/env": "workspace:*",
+    "@flyck/flags": "workspace:*",
+    "@flyck/forms": "workspace:*",
+    "@flyck/i18n": "workspace:*",
+    "@flyck/notifications": "workspace:*",
+    "@flyck/permissions": "workspace:*",
+    "@flyck/purchases": "workspace:*",
+    "@flyck/share": "workspace:*",
+    "@flyck/splash": "workspace:*",
+    "@flyck/spotlight": "workspace:*",
+    "@flyck/style": "workspace:*",
+    "@flyck/tasks": "workspace:*",
+    "@flyck/telemetry": "workspace:*",
+    "@flyck/testing": "workspace:*",
     "@flyck/ts-config": "workspace:*",
+    "@flyck/ui": "workspace:*",
+    "@tanstack/router-core": "1.171.39",
+    "@types/node": "24.19.2",
     "@types/react": "19.3.0",
     "flyck": "workspace:*",
     "typescript": "7.0.2",

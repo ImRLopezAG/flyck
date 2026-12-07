@@ -3,6 +3,11 @@
   "version": "0.0.0",
   "description": "Local SQLite, Drizzle, collections and optional sync for Flyck.",
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ImRLopezAG/flyck.git",
+    "directory": "packages/db"
+  },
   "files": [
     "cpp",
     "ios",
@@ -46,6 +51,10 @@
       "import": "./dist/cli/index.js"
     },
     "./package.json": "./package.json"
+  },
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
   },
   "scripts": {
     "codegen": "nitrogen",

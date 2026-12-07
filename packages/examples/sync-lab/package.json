@@ -1,7 +1,21 @@
 {
   "name": "@flyck/sync-lab",
+  "version": "0.0.0",
   "private": true,
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ImRLopezAG/flyck.git",
+    "directory": "packages/examples/sync-lab"
+  },
+  "files": [
+    "dist",
+    "README.md"
+  ],
   "type": "module",
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  },
   "scripts": {
     "postinstall": "nitro-ui prepare",
     "start": "nitro-ui start",

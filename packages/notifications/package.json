@@ -3,6 +3,11 @@
   "version": "0.0.0",
   "description": "Notifications for Flyck apps.",
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ImRLopezAG/flyck.git",
+    "directory": "packages/notifications"
+  },
   "files": [
     "dist",
     "README.md",
@@ -40,6 +45,10 @@
       "types": "./dist/testing.d.ts",
       "import": "./dist/testing.js"
     }
+  },
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
   },
   "scripts": {
     "build": "vp pack",

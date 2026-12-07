@@ -3,6 +3,11 @@
   "version": "0.0.0",
   "description": "Native iOS and Android controls, dialogs and toasts for Flyck apps.",
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ImRLopezAG/flyck.git",
+    "directory": "packages/ui"
+  },
   "files": [
     "dist",
     "README.md",
@@ -39,6 +44,10 @@
       "import": "./dist/plugin/index.js"
     },
     "./package.json": "./package.json"
+  },
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
   },
   "scripts": {
     "build": "vp pack",

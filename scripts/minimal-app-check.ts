@@ -1,0 +1,112 @@
+import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+import { readTarball, repoRoot, run, verifyManifest, type PackedPackage } from "./pack-all";
+
+const banned = [
+  "@sentry/core",
+  "drizzle-orm",
+  "@tanstack/db",
+  "use-intl",
+  "gettext-parser",
+  "@oslojs/crypto",
+  "@tanstack/react-form",
+];
+const basePackages = new Set(["flyck", "@flyck/ui", "@flyck/style"]);
+
+export function assertMinimalLockfile(lock: string) {
+  for (const name of banned) {
+    if (lock.includes(name)) throw new Error(`Minimal app installed feature dependency ${name}.`);
+  }
+  if (/patches\/|patchedDependencies/.test(lock)) throw new Error("Minimal app installed a patch.");
+}
+
+function checkNativeModules(app: string) {
+  const modules: string[] = [];
+  const visit = (directory: string) => {
+    for (const entry of readdirSync(directory, { withFileTypes: true })) {
+      if (!entry.isDirectory()) continue;
+      const path = join(directory, entry.name);
+      if (entry.name.startsWith("@")) visit(path);
+      else if (existsSync(join(path, "nitro.json"))) {
+        const manifest = JSON.parse(readFileSync(join(path, "package.json"), "utf8")) as { name: string };
+        modules.push(manifest.name);
+        if (manifest.name.startsWith("@flyck/") && !basePackages.has(manifest.name)) {
+          throw new Error(`Minimal app links feature native module ${manifest.name}.`);
+        }
+      }
+    }
+  };
+  visit(join(app, "node_modules"));
+  console.log(`Minimal app native modules: ${modules.sort().join(", ")}`);
+}
+
+/** Runs outside the workspace, so neither hoisting nor the demo's patches can mask a missing dependency. */
+export function minimalAppCheck(
+  options: { packs?: string; platforms?: string[]; device?: string; lock?: string } = {},
+) {
+  const packs = options.packs ?? join(repoRoot, "dist/packs");
+  const packages = JSON.parse(readFileSync(join(packs, "manifest.json"), "utf8")) as PackedPackage[];
+  const versions = new Map(packages.map(({ name, version }) => [name, version]));
+  for (const { tarball } of packages) verifyManifest(readTarball(tarball).manifest, versions);
+  const root = mkdtempSync(join(tmpdir(), "flyck-minimal-"));
+  const app = join(root, "MinimalApp");
+  try {
+    const starter = packages.find(({ name }) => name === "create-flyck");
+    if (!starter) throw new Error("Pack create-flyck before running the minimal-app check.");
+    run("tar", ["-xzf", starter.tarball, "-C", root], root);
+    const overrides = Object.fromEntries(
+      packages.filter(({ name }) => basePackages.has(name)).map(({ name, tarball }) => [name, `file:${tarball}`]),
+    );
+    run(
+      "node",
+      [
+        join(root, "package/dist/cli.js"),
+        app,
+        "--no-install",
+        ...Object.entries(overrides).flatMap(([name, spec]) => ["--spec", `${name}=${spec}`]),
+      ],
+      root,
+    );
+    const manifestPath = join(app, "package.json");
+    const manifest = JSON.parse(readFileSync(manifestPath, "utf8"));
+    manifest.overrides = overrides;
+    writeFileSync(manifestPath, JSON.stringify(manifest, null, 2) + "\n");
+    run("bun", ["install"], app);
+    assertMinimalLockfile(readFileSync(join(app, "bun.lock"), "utf8"));
+    if (existsSync(join(app, "patches"))) throw new Error("Minimal app must have no patches directory.");
+    checkNativeModules(app);
+    run("bunx", ["flyck", "setup"], app);
+    run("bunx", ["nitro-ui", "prepare"], app);
+    assertMinimalLockfile(readFileSync(join(app, "bun.lock"), "utf8"));
+    for (const platform of options.platforms ?? ["ios", "android"]) {
+      if (platform !== "ios" && platform !== "android") throw new Error(`Unknown platform ${platform}.`);
+      const args = ["nitro-ui", platform, "--build-only"];
+      if (platform === "ios" && options.device) args.push("--device", options.device);
+      if (options.lock) run(options.lock, ["bunx", ...args], app);
+      else run("bunx", args, app);
+      console.log(`Minimal app ${platform}: build-only passed on stock Nitro UI.`);
+    }
+    console.log("Minimal app: no feature dependencies, patches or feature native modules.");
+  } finally {
+    // Includes .nitro, Xcode derived data and Gradle output, even when a build fails.
+    rmSync(root, { recursive: true, force: true });
+  }
+}
+
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  const value = (name: string) => {
+    const index = process.argv.indexOf(name);
+    if (index === -1) return undefined;
+    const result = process.argv[index + 1];
+    if (!result || result.startsWith("--")) throw new Error(`${name} needs a value.`);
+    return result;
+  };
+  minimalAppCheck({
+    packs: value("--packs") ?? join(repoRoot, "dist/packs"),
+    platforms: (value("--platform") ?? "ios,android").split(","),
+    ...(value("--device") ? { device: value("--device")! } : {}),
+    ...(value("--lock") ? { lock: value("--lock")! } : {}),
+  });
+}
