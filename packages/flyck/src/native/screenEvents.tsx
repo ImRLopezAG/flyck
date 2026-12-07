@@ -12,6 +12,10 @@ import {
 import type { OutletTreeSnapshot } from "../history/outletHistory";
 import type { AnyFlyck } from "../router/createRouter";
 import { useRouter } from "../router/hooks";
+// capabilities — begin
+import { warnUnsupportedCapability } from "../capabilities/gate";
+import { resetCapabilityWarnings } from "../capabilities/warn";
+// capabilities — end
 
 /** The native screen a component renders in. */
 interface Screen {
@@ -118,13 +122,11 @@ export function dispatchFromRouter(dispatch: () => void) {
   }
 }
 
-let warned = false;
-
 const noNativePrevention: NativePreventRemove = () => {};
 
 /** Resets the one-time warning, for tests. */
 export function resetPreventionWarning() {
-  warned = false;
+  resetCapabilityWarnings();
 }
 
 /** Whether the screen with `nativeKey` is the committed top entry of its outlet. */
@@ -175,14 +177,10 @@ export function useScreenPrevention(options: {
   )?.onBeforeRemove;
   const wantsPrevention = onBeforeRemove !== undefined || handlers.some((handler) => handler.prevent);
   const native = nativePreventRemove !== undefined;
-  if (wantsPrevention && !native && !warned && process.env.NODE_ENV !== "production") {
-    warned = true;
-    console.warn(
-      "flyck: onBeforeRemove and usePreventRemove block a router back, but not the back button, " +
-        "swipe or Android Back, because nitro-ui-navigation does not export usePreventRemove. Apply the " +
-        "nitro-ui-navigation patch that adds it.",
-    );
-  }
+  // capabilities — begin
+  // Without native support a router back is still blocked; the back button, swipe and Android Back pop.
+  if (wantsPrevention && !native) warnUnsupportedCapability("usePreventRemove");
+  // capabilities — end
   /**
    * Asks the screen's handlers; returns whether one of them cancelled the removal. `remove`
    * carries out the removal if a handler approves it later while the screen is still on top.

@@ -6,6 +6,13 @@ import { ScrollView as RendererScrollView, type ScrollViewProps as RendererScrol
 import { useState, type ReactNode } from "react";
 import { scrollDismissMode } from "../native/keyboard";
 import { useScreenKeyboard } from "../native/KeyboardScreen";
+// capabilities — begin
+import { gateCapability } from "../capabilities/gate";
+import { provideNitroModule } from "../capabilities/define";
+import * as renderer from "nitro-ui-renderer";
+
+provideNitroModule("nitro-ui-renderer", renderer);
+// capabilities — end
 
 /** Props for a {@link ScrollView}. */
 export type ScrollViewProps = RendererScrollViewProps & {
@@ -25,7 +32,11 @@ export type ScrollViewProps = RendererScrollViewProps & {
 export function ScrollView(props: ScrollViewProps): ReactNode {
   const { onRefresh, refreshing, ...scroll } = props;
   const keyboard = useScreenKeyboard();
-  const content = <RendererScrollView keyboardDismissMode={scrollDismissMode(keyboard)} {...scroll} />;
+  // capabilities — begin
+  const dismissMode = scroll.keyboardDismissMode ?? scrollDismissMode(keyboard);
+  if (dismissMode !== undefined && dismissMode !== "none") gateCapability("keyboardDismissMode");
+  // capabilities — end
+  const content = <RendererScrollView keyboardDismissMode={dismissMode} {...scroll} />;
   if (onRefresh === undefined) return content;
   return (
     <Refreshable onRefresh={onRefresh} refreshing={refreshing} layout={scroll.layout}>

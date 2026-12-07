@@ -1,5 +1,9 @@
 import type { AnyRoute, AnyRouteMatch } from "@tanstack/router-core";
-import { createBottomTabNavigator, useTabAccessoryPlacement } from "nitro-ui-navigation";
+import * as navigationModule from "nitro-ui-navigation";
+import { createBottomTabNavigator } from "nitro-ui-navigation";
+// capabilities — begin
+import { gateCapability, gateScreenOptions } from "../capabilities";
+// capabilities — end
 import { useContext, useMemo, useState, type ReactNode } from "react";
 import type { ScreenOptions } from "../router/augment";
 import { SlotOutletContext, type RenderNavigator } from "../router/context";
@@ -18,7 +22,10 @@ import { TabAccessoryPlacementContext } from "./tabAccessory";
 
 /** Hands the navigator's accessory placement to the router's own hook. */
 function AccessoryPlacement({ children }: { children: ReactNode }) {
-  const placement = useTabAccessoryPlacement();
+  // Only rendered when the capability is supported, so the hook exists.
+  const placement = (
+    navigationModule as { useTabAccessoryPlacement: () => "inline" | "expanded" }
+  ).useTabAccessoryPlacement();
   return <TabAccessoryPlacementContext.Provider value={placement}>{children}</TabAccessoryPlacementContext.Provider>;
 }
 // tab-variants — end
@@ -41,7 +48,9 @@ function TabsNavigator({ layoutId, tabs, depth }: { layoutId: string; tabs: read
   // The accessory slot renders once and stays mounted while the tabs switch.
   const accessory = useMemo(
     () =>
-      accessoryName === undefined || renderSlot === null ? undefined : (
+      // capabilities — begin
+      accessoryName === undefined || renderSlot === null || !gateCapability("tabAccessory") ? undefined : (
+        // capabilities — end
         <AccessoryPlacement>{renderSlot(accessoryName)}</AccessoryPlacement>
       ),
     [accessoryName, renderSlot],
@@ -50,10 +59,12 @@ function TabsNavigator({ layoutId, tabs, depth }: { layoutId: string; tabs: read
   // A locale switch re-renders the navigator, so the tab titles re-run in the new locale.
   const t = useT();
   // i18n — end
-  const layoutOptions: ScreenOptions = {
+  // capabilities — begin
+  const layoutOptions: ScreenOptions = gateScreenOptions({
     ...themeScreenOptions(theme),
     ...layoutScreenOptions(routes, layoutId, theme, t),
-  };
+  });
+  // capabilities — end
   const tabOptions = (tab: string) => {
     const matches = snapshot.outlets[tab]?.at(-1)?.matches as readonly AnyRouteMatch[] | undefined;
     const match = matches?.find((candidate) => candidate.routeId === tab);
@@ -89,7 +100,9 @@ function TabsNavigator({ layoutId, tabs, depth }: { layoutId: string; tabs: read
       initialRouteName={initial}
       screenOptions={layoutOptions as never}
       accessory={accessory}
-      onTabReselect={onTabReselect}
+      // capabilities — begin
+      {...(gateCapability("tabReselect") ? { onTabReselect } : {})}
+      // capabilities — end
     >
       {screens.map(({ tab, component }) => (
         <Tabs.Screen key={tab} name={tab} component={component} options={options[tab] as never} />
