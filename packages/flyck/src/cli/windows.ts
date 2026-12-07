@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { iosAppFolder, parsePlist, writePlist, type PlistValue } from "../cli-kit";
+import { iosAppFolder } from "../cli-kit/paths";
+import { parsePlist, writePlist, type PlistValue } from "../cli-kit/plist";
 export function planWindows(root: string, multiWindow: boolean | undefined) {
   if (multiWindow !== true) return [];
   const path = join(iosAppFolder(root), "Info.plist");
