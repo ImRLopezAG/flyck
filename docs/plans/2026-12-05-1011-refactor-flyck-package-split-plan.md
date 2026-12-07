@@ -487,6 +487,40 @@ Device checks then found two `WindowLeaked` errors when Android recreates the Ac
 - **The native guard** is a regex heuristic, not proof by compilation. A real stock build belongs in U18's CI.
 - **Device tooling:** agent-device has no rotate or fingerprint command, so those steps used `adb`.
 
+**Wave 7 (U12, U13), closed 2026-12-07 at `ea38c469`.** It extracted `@flyck/flags` and `@flyck/purchases` (neither depends on auth) and `@flyck/telemetry`.
+- **Telemetry:** crash reporting starts before JS. The iOS early subscriber and Android's `TelemetryInitProvider` are both declared through the `generated` hook, so uninstalling the package removes the provider. The Sentry consent gate moved intact. The native consent shells run through `test:native`.
+- **One shared bus:** `publishInstrumentation` and `observeInstrumentation` in `router/featureEvents.ts`, exported from `flyck/kit`, carry `auth`, `exposure` and `purchase` events. Flags and purchases publish through `reportExposure` and `reportPurchase`. Devtools has its own development stream, separate from the consented telemetry stream.
+- **Merge:** the orchestrator resolved the U13 merge and deleted U12's separate bus and U13's temporary bridge. `plugin/features.ts` was removed, because no built-in feature remains.
+- **Review fixes:**
+  - `flyck add flags` and `flyck add purchases` failed for lack of a CLI declaration; both packages now have one;
+  - the devtools server forwards `instrumentation` messages;
+  - `flag` is a reserved protecting option owned by `@flyck/flags` (`variant` is not reserved, since it only picks a screen);
+  - the entitlement guard checks refresh health;
+  - `optionDeclarations` is exported from `flyck/plugin`.
+- **Purchases offline (user decision, 2026-12-07):**
+  - **Unreachable store:** a store that can't be reached keeps an unexpired cached grant.
+  - **Definite answer:** a definite store answer (refund, revocation, expiry, or not owned) removes access at once.
+  - **Expired or never verified:** an expired cache counts as not owned, and an app the store has never verified stays closed.
+  - **Where grants live:** in memory only, from the last successful answer, so editing app storage can't extend one.
+  - **Expiry source:** iOS reads StoreKit's `expirationDate`. Android has no expiry, so a grant lasts until the store's next answer or an app restart.
+- **Devices:** harness iOS 182/190 and Android 182/187, all known or environment failures.
+  - **Flags:** routes behind a flag respect it through deep links; variants and exposures reach PostHog and devtools.
+  - **Purchases:** the paywall opens as a modal from a deep link, and an unavailable store fails gracefully.
+  - **Telemetry:** with consent off, nothing uploads; once granted, the queue sends as one batch. Privacy blur keeps real ids out.
+  - **Removing `@flyck/telemetry`:** it removes the provider, and the app still cold-starts.
+  - **Review fixes on device:** a fresh-app `flyck add` works, `flag` fails closed without the package, and exposures appear in the devtools panel.
+
+**Follow-ups**
+- **Core bug:** when a flag gate holds a pending match, `startTransition` (`router/createRouter.ts:255`) reports it as rendered. Router-core's scroll restoration then calls the browser-only `scrollTo` and logs a console error ("1 Error"). It needs a small fix with a test.
+- **Not verified:** purchase and restore against a real store, which needs a StoreKit config launched from Xcode or a Play test track. Purchase events in devtools. A native crash before JS. Android telemetry uploads, because the emulator has no DNS.
+- **Smaller issues:**
+  - the exposure event reports `route: "__root__"`;
+  - the iOS paywall product line is blank without a StoreKit config, and its content draws under the header;
+  - a blocked flag gate shows not-found rather than redirecting;
+  - the devtools panel doesn't replay exposures that came before it opened;
+  - `flyck add` writes the bare version `0.0.0`, which is for U18 to fix;
+  - a running dev server rewrites `routeTree.gen.ts` from the `app.json` it read at startup.
+
 ### Assumptions
 
 - Wave F of the alpha plan (U83 configurable paths, U17 docs) merges before U1 starts. U1 renames whatever U83 and U17 produced.
