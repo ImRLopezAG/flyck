@@ -73,21 +73,24 @@ public protocol FlyckSubscriberList: AnyObject {
 }
 
 /// Finds the app's generated subscriber list by its Objective-C name, so the core delegates need
-/// no reference to the app target. An app that has not run `flyck setup` has no subscribers.
+/// no reference to the app target. `flyck setup` always writes the class, even with empty lists, so
+/// a missing class means setup never ran: start-up stops in every build rather than run without
+/// the installed packages' hooks, such as the biometric cover over app-switcher snapshots.
 public enum FlyckSubscriberRegistry {
   /// The Objective-C name `flyck setup` gives the generated class.
   public static let generatedClassName = "FlyckSubscribers"
 
-  static let list: (any FlyckSubscriberList.Type)? = {
-    let list = NSClassFromString(generatedClassName) as? any FlyckSubscriberList.Type
-    if list == nil { NSLog("[flyck] No FlyckSubscribers class in the app; run `flyck setup`.") }
+  static let list: any FlyckSubscriberList.Type = {
+    guard let list = NSClassFromString(generatedClassName) as? any FlyckSubscriberList.Type else {
+      fatalError("[flyck] No \(generatedClassName) class in the app; run `flyck setup`.")
+    }
     return list
   }()
 
-  public static let appDelegateSubscribers: [any FlyckAppDelegateSubscriber] = list?.appDelegateSubscribers ?? []
+  public static let appDelegateSubscribers: [any FlyckAppDelegateSubscriber] = list.appDelegateSubscribers
 
   #if canImport(UIKit)
-  public static let sceneSubscribers: [any FlyckSceneSubscriber] = list?.sceneSubscribers ?? []
+  public static let sceneSubscribers: [any FlyckSceneSubscriber] = list.sceneSubscribers
   #endif
 
   /// Runs each app delegate subscriber's launch hook in list order.

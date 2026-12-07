@@ -1,3 +1,4 @@
+import { assertContained } from "./contained";
 import { existsSync, readFileSync, rmSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -291,7 +292,8 @@ export function planNotifications(root: string, options: NotificationsPluginOpti
 /** Writes the notifications plan and removes the files it no longer wants. */
 export function applyNotifications(root: string): { written: string[]; notes: string[] } {
   const plan = planNotifications(root, readNotificationsEntry(root));
-  const written = applySplash(plan.outputs);
+  for (const path of plan.removals) assertContained(root, path);
+  const written = applySplash(root, plan.outputs);
   for (const path of plan.removals) {
     rmSync(path);
     written.push(path);

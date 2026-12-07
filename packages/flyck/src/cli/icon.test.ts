@@ -1,10 +1,21 @@
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import {
+  cpSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { afterEach, beforeEach, describe, expect, test } from "vite-plus/test";
 import { parseIcon, type IconOptions } from "../plugin/icon";
 import { parseOptions } from "../plugin/options";
 import { parseNotifications } from "../plugin/notifications";
+import { applySplash } from "./splash";
 import { applyIcon, doctorIcon, planIcon, readPng, resolveInsideRoot, withAppIconSetting } from "./icon";
 
 const fixture = join(import.meta.dirname, "__fixtures__/app");
@@ -76,7 +87,8 @@ const full: IconOptions = {
   ios: { dark: "./assets/icon-dark.png", tinted: "./assets/icon-tinted.png" },
   android: { foreground: "./assets/foreground.png", background: "#3a2a6b", monochrome: "./assets/monochrome.png" },
 };
-const run = (icon: IconOptions | undefined, notification?: string) => applyIcon(planIcon(root, icon, notification));
+const run = (icon: IconOptions | undefined, notification?: string) =>
+  applyIcon(root, planIcon(root, icon, notification));
 const appiconset = "ios/App/Assets.xcassets/AppIcon.appiconset";
 const res = "android/app/src/main/res";
 const manifest = "android/app/src/main/AndroidManifest.xml";
@@ -165,6 +177,26 @@ describe("generation", () => {
 });
 
 describe("validation", () => {
+  test("malformed PNGs are rejected: a bogus IHDR length, a truncated file and a missing IEND", () => {
+    const bogus = Buffer.alloc(33);
+    Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]).copy(bogus, 0);
+    bogus.writeUInt32BE(0xffffffff, 8);
+    bogus.write("IHDR", 12, "latin1");
+    bogus.writeUInt32BE(1024, 16);
+    bogus.writeUInt32BE(1024, 20);
+    bogus[24] = 8;
+    bogus[25] = 2;
+    expect(readPng(bogus)).toBeUndefined();
+    const whole = png(1024, 1024);
+    expect(readPng(whole)).toEqual({ width: 1024, height: 1024, alpha: false });
+    expect(readPng(whole.subarray(0, whole.length - 10))).toBeUndefined();
+    expect(readPng(whole.subarray(0, whole.length - 12))).toBeUndefined();
+    const noData = Buffer.concat([whole.subarray(0, 33), whole.subarray(whole.length - 12)]);
+    expect(readPng(noData)).toBeUndefined();
+    writeFileSync(join(root, "assets/icon.png"), bogus);
+    expect(() => planIcon(root, { image: "./assets/icon.png" })).toThrow(/is not a PNG file/);
+  });
+
   test("a wrong-size iOS icon fails naming the file and the size", () => {
     writeFileSync(join(root, "assets/icon.png"), png(512, 512));
     expect(() => planIcon(root, full)).toThrow(
@@ -224,6 +256,61 @@ describe("paths stay inside the app folder", () => {
   });
 });
 
+describe("writes and removals stay inside the app folder", () => {
+  let outside: string;
+  beforeEach(() => {
+    outside = mkdtempSync(join(tmpdir(), "flyck-icon-outside-"));
+  });
+  afterEach(() => rmSync(outside, { recursive: true, force: true }));
+  const link = (target: string, path: string) => {
+    rmSync(join(root, path), { recursive: true, force: true });
+    mkdirSync(dirname(join(root, path)), { recursive: true });
+    symlinkSync(target, join(root, path));
+  };
+
+  test("a symlinked output folder is refused before anything is written through it", () => {
+    link(outside, `${res}/mipmap-xxxhdpi`);
+    expect(() => run(full)).toThrow(/mipmap-xxxhdpi.*outside the app folder/);
+    expect(readdirSync(outside)).toEqual([]);
+  });
+
+  test("a symlinked output file is refused, and its target is left as it was", () => {
+    writeFileSync(join(outside, "victim.xml"), "keep");
+    link(join(outside, "victim.xml"), `${res}/values/flyck_icon.xml`);
+    expect(() => run(full)).toThrow(/flyck_icon\.xml.*outside the app folder/);
+    expect(readFileSync(join(outside, "victim.xml"), "utf8")).toBe("keep");
+  });
+
+  test("a stale file reached through a symlinked folder is not deleted", () => {
+    run(full);
+    writeFileSync(join(outside, "flyck_icon_monochrome.png"), "keep");
+    link(outside, `${res}/mipmap-xxxhdpi`);
+    expect(() => run({ ...full, android: { ...full.android, monochrome: undefined } })).toThrow(
+      /outside the app folder/,
+    );
+    expect(readFileSync(join(outside, "flyck_icon_monochrome.png"), "utf8")).toBe("keep");
+  });
+
+  test("a stale file that is a symlink out of the app is not deleted", () => {
+    run(full);
+    writeFileSync(join(outside, "dark.png"), "keep");
+    link(join(outside, "dark.png"), `${appiconset}/AppIcon-dark.png`);
+    expect(() => run({ ...full, ios: { tinted: full.ios!.tinted! } })).toThrow(
+      /AppIcon-dark\.png.*outside the app folder/,
+    );
+    expect(existsSync(join(root, `${appiconset}/AppIcon-dark.png`))).toBe(true);
+    expect(readFileSync(join(outside, "dark.png"), "utf8")).toBe("keep");
+  });
+
+  test("the shared writer used by splash and subscribers refuses a symlinked folder too", () => {
+    link(outside, "ios/App");
+    expect(() => applySplash(root, [{ path: join(root, "ios/App/FlyckSubscribers.swift"), text: "x" }])).toThrow(
+      /outside the app folder/,
+    );
+    expect(readdirSync(outside)).toEqual([]);
+  });
+});
+
 describe("lifecycle", () => {
   test("a second run writes nothing", () => {
     expect(run(full, "./assets/notification.png").length).toBeGreaterThan(0);
@@ -251,6 +338,27 @@ describe("lifecycle", () => {
     expect(read("ios/App.xcodeproj/project.pbxproj")).toBe(PBXPROJ);
     expect(read(manifest)).not.toMatch(/android:(icon|roundIcon)=/);
     expect(run(undefined)).toEqual([]);
+  });
+
+  test("an asset catalog's own Contents.json is kept when the icon set goes", () => {
+    const catalog = "ios/App/Assets.xcassets/Contents.json";
+    mkdirSync(join(root, "ios/App/Assets.xcassets"), { recursive: true });
+    const metadata = '{"info":{"author":"xcode","version":1},"properties":{"provides-namespace":true}}';
+    writeFileSync(join(root, catalog), metadata);
+    run(full);
+    run(undefined);
+    expect(has(appiconset)).toBe(false);
+    expect(read(catalog)).toBe(metadata);
+  });
+
+  test("files with the reserved names that setup did not write are never deleted", () => {
+    mkdirSync(join(root, `${res}/values`), { recursive: true });
+    mkdirSync(join(root, `${res}/mipmap-xxxhdpi`), { recursive: true });
+    writeFileSync(join(root, `${res}/values/flyck_icon.xml`), "<resources/>");
+    writeFileSync(join(root, `${res}/mipmap-xxxhdpi/flyck_icon_foreground.png`), "mine");
+    expect(run(undefined)).toEqual([]);
+    expect(read(`${res}/values/flyck_icon.xml`)).toBe("<resources/>");
+    expect(read(`${res}/mipmap-xxxhdpi/flyck_icon_foreground.png`)).toBe("mine");
   });
 
   test("an icon set or launcher icon the app made by hand is left alone without the option", () => {

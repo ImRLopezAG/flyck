@@ -72,13 +72,13 @@ it("gives an app with no feature packages empty lists that still compile", () =>
 it("writes both files into the app and changes nothing on a second run", () => {
   const root = app({ flyck: "*" });
   installed(root, "flyck", { ios: { module: "Flyck", appDelegateSubscribers: ["A"] } });
-  const first = applySplash(planSubscribers(root).outputs);
+  const first = applySplash(root, planSubscribers(root).outputs);
   expect(first.map((path) => path.slice(root.length))).toEqual([
     "/ios/App/FlyckSubscribers.swift",
     "/android/app/src/main/java/dev/flyck/generated/FlyckSubscribers.kt",
   ]);
   expect(readFileSync(first[0]!, "utf8")).toContain("@objc(FlyckSubscribers)");
-  expect(applySplash(planSubscribers(root).outputs)).toEqual([]);
+  expect(applySplash(root, planSubscribers(root).outputs)).toEqual([]);
 });
 
 it("rejects a malformed declaration with the package it came from", () => {

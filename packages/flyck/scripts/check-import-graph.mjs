@@ -50,12 +50,17 @@ async function* files(directory) {
     else if (/\.tsx?$/.test(path) && !/\.(?:test|d)\.tsx?$/.test(path)) yield path;
   }
 }
+/**
+ * The one file allowed to import features: the temporary in-tree registration list. Each feature's
+ * extraction into its own package removes its line there, and the last one removes the file and
+ * this exemption.
+ */
+const temporaryInTreeRegistrations = "extensions/in-tree.ts";
 const violations = [];
 for await (const file of files(root)) {
   const name = relative(root, file);
   if (!(core.has(name.split("/")[0]) || (!name.includes("/") && name !== "env.ts"))) continue;
-  // The only temporary feature import list. Plugins replace it as features leave the tree.
-  if (name === "extensions/in-tree.ts") continue;
+  if (name === temporaryInTreeRegistrations) continue;
   const source = await readFile(file, "utf8");
   const imports = transpilers[file.endsWith(".tsx") ? "tsx" : "ts"].scanImports(source);
   for (const imported of imports) {

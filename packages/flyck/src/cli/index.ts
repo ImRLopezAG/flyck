@@ -73,7 +73,7 @@ function main(argv: readonly string[]): number | Promise<number> {
   if (command === "sourcemaps") return runSourcemaps(argv.slice(1));
   // telemetry-adapters — end
   if (command === "splash") {
-    report(command, root, applySplash(planSplash(root, readSplashOptions(root))));
+    report(command, root, applySplash(root, planSplash(root, readSplashOptions(root))));
     return 0;
   }
   if (command === "setup") {

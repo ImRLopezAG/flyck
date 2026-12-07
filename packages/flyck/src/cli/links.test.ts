@@ -191,7 +191,7 @@ describe("route files and paths", () => {
 
 describe("flyck setup: App Link paths", () => {
   const linking = () => parseOptions(readPluginEntry(root)).linking ?? {};
-  const setup = () => applySplash(planLinking(root, linking()).outputs);
+  const setup = () => applySplash(root, planLinking(root, linking()).outputs);
 
   test("restricts the autoVerify filter to the opted-in routes, idempotently", () => {
     routeTree(ROUTES);

@@ -58,6 +58,16 @@ const builtInFeatures: readonly BuiltInFeature[] = [
     },
   },
   {
+    packageName: "@flyck/permissions",
+    register(context) {
+      declareOptionKeys(context, "@flyck/permissions", {
+        routeOptions: ["permissions", "permissionComponent"],
+        rootOptions: ["permissions", "permissionComponent"],
+      });
+      return [];
+    },
+  },
+  {
     packageName: "@flyck/tasks",
     register(context, options) {
       return [tasksPlugin(context.root, options)];

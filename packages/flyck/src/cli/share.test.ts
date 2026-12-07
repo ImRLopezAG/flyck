@@ -22,7 +22,7 @@ afterEach(() => rmSync(root, { recursive: true, force: true }));
 
 describe("flyck setup: sharing files", () => {
   test("declares a private provider limited to the app's own folders, idempotently", () => {
-    applySplash(planShare(root).outputs);
+    applySplash(root, planShare(root).outputs);
     const first = read(MANIFEST);
     expect(first).toContain('android:name="com.margelo.nitro.flyck.FlyckShareProvider"');
     expect(first).toContain('android:authorities="${applicationId}.flyck.share"');
@@ -32,7 +32,7 @@ describe("flyck setup: sharing files", () => {
     expect(read(PATHS)).toBe(SHARE_PATHS);
     // No `root-path`, which would let any file on the device be shared.
     expect(read(PATHS)).not.toContain("root-path");
-    expect(applySplash(planShare(root).outputs)).toEqual([]);
+    expect(applySplash(root, planShare(root).outputs)).toEqual([]);
     expect(read(MANIFEST)).toBe(first);
   });
 
