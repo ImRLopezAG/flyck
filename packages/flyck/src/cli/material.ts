@@ -3,7 +3,7 @@ import { join, relative } from "node:path";
 import { Hct, MaterialDynamicColors, SchemeContent, type DynamicColor } from "@material/material-color-utilities";
 import { resolveConventions, type ConventionOptions } from "../plugin/conventions";
 import { materialSchemeSeed } from "../theme/seed";
-import { applySplash, type Output } from "./splash";
+import { applySplash, type Output } from "../cli-kit/apply";
 
 /** The Material 3 theme the app's own theme inherits, carrying the generated colour roles. */
 export const MATERIAL_THEME = "Theme.Flyck.Material";

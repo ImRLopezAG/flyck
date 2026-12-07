@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import type { Output } from "./splash";
+import type { Output } from "../cli-kit/apply";
 
 /**
  * AndroidManifest.xml with `permissions` between markers named after `block`, right under

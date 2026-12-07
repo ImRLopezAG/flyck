@@ -1,8 +1,9 @@
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { parseTelemetryOptions, resolveSentryDsn, type TelemetryPluginOptions } from "../plugin/telemetry";
-import { parsePlist, writePlist, type PlistValue } from "./plist";
-import { iosAppFolder, type Output } from "./splash";
+import { parsePlist, writePlist, type PlistValue } from "../cli-kit/plist";
+import { iosAppFolder } from "../cli-kit/paths";
+import { type Output } from "../cli-kit/apply";
 import { withAppDelegateBase } from "./notifications";
 
 export function readTelemetryEntry(root: string): TelemetryPluginOptions | undefined {

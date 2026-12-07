@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, test } from "vite-plus/test";
 import { parseOptions } from "../plugin/options";
 import { doctorNotifications } from "./notifications";
-import { parsePlist } from "./plist";
+import { parsePlist } from "../cli-kit/plist";
 import { readSetupOptions } from "./entries";
 import { runSetup } from "./setup";
 import { readPluginEntry } from "./splash";

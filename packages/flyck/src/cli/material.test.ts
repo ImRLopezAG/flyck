@@ -6,7 +6,7 @@ import { colorsXml, doctorMaterial, lightXml, materialRoles, parseThemeSeeds, pl
 import { parseOptions } from "../plugin/options";
 import { runSetup } from "./setup";
 import { themePlugin } from "../plugin/theme";
-import { applySplash } from "./splash";
+import { applySplash } from "../cli-kit/apply";
 import deviceRoles from "./__fixtures__/material-roles.device.json";
 
 const fixture = join(import.meta.dirname, "__fixtures__/app");

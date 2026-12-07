@@ -27,6 +27,10 @@
     "#nitro/*": "./nitrogen/generated/shared/javascript/*.cjs"
   },
   "exports": {
+    "./cli-kit": {
+      "types": "./dist/cli-kit/index.d.ts",
+      "import": "./dist/cli-kit/index.js"
+    },
     ".": {
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"

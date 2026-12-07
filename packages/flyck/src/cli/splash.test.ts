@@ -4,7 +4,8 @@ import { join } from "node:path";
 import { rolldown } from "rolldown";
 import { afterEach, beforeEach, describe, expect, test } from "vite-plus/test";
 import flyck from "../plugin/index";
-import { applySplash, planSplash, readSplashOptions } from "./splash";
+import { applySplash } from "../cli-kit/apply";
+import { planSplash, readSplashOptions } from "./splash";
 
 const fixture = join(import.meta.dirname, "__fixtures__/app");
 let root: string;

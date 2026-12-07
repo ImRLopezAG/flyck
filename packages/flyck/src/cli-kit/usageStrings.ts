@@ -4,7 +4,8 @@ import { readCatalog } from "../i18n/core/catalog-io";
 import { messageId } from "../i18n/core/identity";
 import { readI18nEntry } from "../plugin/i18n/entry";
 import { parsePlist, writePlist, type PlistValue } from "./plist";
-import { iosAppFolder, type Output } from "./splash";
+import { iosAppFolder } from "./paths";
+import type { Output } from "./apply";
 
 type Dict = Record<string, PlistValue>;
 

@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, test } from "vite-plus/test";
-import { mergeStringsFile, withKnownRegions } from "./usage-strings";
+import { mergeStringsFile, withKnownRegions } from "../cli-kit/usageStrings";
 
 const project = readFileSync(
   join(import.meta.dirname, "../../../../packages/examples/sync-lab/ios/NitroUI.xcodeproj/project.pbxproj"),

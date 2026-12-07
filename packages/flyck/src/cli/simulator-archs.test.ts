@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, expect, test } from "vite-plus/test";
 import { planSimulatorArchs } from "./simulator-archs";
-import { applySplash } from "./splash";
+import { applySplash } from "../cli-kit/apply";
 
 const pbx = `/* Begin XCBuildConfiguration section */
 		A1 /* Debug */ = {

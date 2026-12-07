@@ -1,6 +1,6 @@
 import type { AuthPluginOptions } from "../plugin/auth";
-import type { Output } from "./splash";
-import { planUsageStrings } from "./usage-strings";
+import type { Output } from "../cli-kit/apply";
+import { planUsageStrings } from "../cli-kit/usageStrings";
 
 /**
  * Face ID's usage string: `NSFaceIDUsageDescription` in Info.plist, and with i18n configured in

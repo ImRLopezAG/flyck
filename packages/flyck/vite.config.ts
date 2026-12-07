@@ -57,6 +57,9 @@ export default defineConfig({
       "src/ui/ios/index.ts",
       "src/ui/android/index.ts",
       "src/cli/index.ts",
+      // cli-discovery — begin
+      "src/cli-kit/index.ts",
+      // cli-discovery — end
       // device — begin
       "src/device/index.ts",
       // device — end

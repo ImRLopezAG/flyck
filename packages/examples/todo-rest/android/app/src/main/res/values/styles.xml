@@ -1,5 +1,5 @@
 <resources>
-  <style name="NitroUITheme" parent="Theme.Flyck.Material">
+  <style name="NitroUITheme" parent="Theme.Material3.DynamicColors.DayNight.NoActionBar">
     <item name="android:windowLightStatusBar">true</item>
     <item name="android:windowLightNavigationBar">true</item>
   </style>
