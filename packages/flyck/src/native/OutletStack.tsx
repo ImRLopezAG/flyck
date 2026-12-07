@@ -2,6 +2,9 @@ import { instrumentationOf } from "../router/instrumentation";
 import { cancelHeaderSearchWrite } from "./headerSearch";
 import type { AnyRouteMatch } from "@tanstack/router-core";
 import * as navigationModule from "nitro-ui-navigation";
+// capabilities — begin
+import { isCapabilitySupported, provideNitroModule } from "../capabilities";
+// capabilities — end
 import {
   createSplitNavigator,
   createStackNavigator,
@@ -51,8 +54,13 @@ import {
   slotDefaultOptions,
 } from "./screenOptions";
 
-/** Exported by nitro-ui-navigation only with the #933 patch; without it nothing is prevented natively. */
-const nativePreventRemove = (navigationModule as { usePreventRemove?: NativePreventRemove }).usePreventRemove;
+// capabilities — begin
+provideNitroModule("nitro-ui-navigation", navigationModule);
+/** Undefined when the installed nitro-ui-navigation can't block a removal natively. */
+const nativePreventRemove = isCapabilitySupported("usePreventRemove")
+  ? (navigationModule as { usePreventRemove?: NativePreventRemove }).usePreventRemove
+  : undefined;
+// capabilities — end
 
 const Stack = createStackNavigator();
 const Split = createSplitNavigator();

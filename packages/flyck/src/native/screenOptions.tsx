@@ -8,6 +8,9 @@ import type { AnyFlyck } from "../router/createRouter";
 import { menuOf, runRouteAction, type MenuItem } from "../navigation/action";
 import { controlPalette, getTheme, materialSeed } from "../extensions/presentation";
 import type { Theme } from "../theme/defineTheme";
+// capabilities — begin
+import { gateScreenOptions } from "../capabilities/gate";
+// capabilities — end
 // sheet-search — begin
 import { withHeaderSearch } from "./headerSearch";
 import { sheetScreenOptions } from "./sheet";
@@ -250,12 +253,15 @@ export function inMatchScope(
   router: AnyRouter | null = null,
 ): ScreenOptions {
   // sheet-search — begin
-  const options = withHeaderSearch(
+  const searched = withHeaderSearch(
     withBarItems(screenOptions, router, scope.matches?.at(-1)?.id),
     router,
     scope.matches,
   );
   // sheet-search — end
+  // capabilities — begin
+  const options = gateScreenOptions(searched);
+  // capabilities — end
   const wrapped = { ...options };
   for (const key of RENDERED_OPTIONS) {
     const render = options[key];

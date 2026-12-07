@@ -15,6 +15,13 @@ import { nativeControlPalette, nativeSystemColors } from "../theme/native";
 import { controlPalette, paletteOf, useOptionalTheme } from "../theme/useTheme";
 import { NativeRow } from "./base/controls";
 import { Divider } from "./Divider";
+// capabilities — begin
+import { gateCapability } from "../capabilities/gate";
+import { provideNitroModule } from "../capabilities/define";
+import * as renderer from "nitro-ui-renderer";
+
+provideNitroModule("nitro-ui-renderer", renderer);
+// capabilities — end
 import { Icon, type PlatformIcon } from "./Icon";
 import { InRowContext } from "./rowContext";
 
@@ -283,7 +290,9 @@ export function ListItem(props: ListItemProps): ReactNode {
       fontSize={scaled(metrics().title)}
       fontWeight={titleWeight ?? "regular"}
       color={dimmed === true ? colors.secondary : colors.text}
-      strikethrough={strikethrough === true}
+      // capabilities — begin
+      strikethrough={strikethrough === true && gateCapability("strikethrough")}
+      // capabilities — end
       {...(titleLines === undefined ? {} : { numberOfLines: titleLines, ellipsizeMode: "tail" as const })}
     >
       {title}

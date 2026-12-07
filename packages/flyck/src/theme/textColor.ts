@@ -1,5 +1,20 @@
 import { Platform } from "nitro-ui-core";
-import { Appearance, setDefaultFontSize, setDefaultTextColor } from "nitro-ui-renderer";
+import * as renderer from "nitro-ui-renderer";
+import { Appearance } from "nitro-ui-renderer";
+// capabilities — begin
+import { gateCapability } from "../capabilities/gate";
+import { provideNitroModule } from "../capabilities/define";
+
+provideNitroModule("nitro-ui-renderer", renderer);
+
+type DefaultText = {
+  setDefaultTextColor(color: string | number | undefined): void;
+  setDefaultFontSize(size: number): void;
+};
+/** The renderer's default text setters, or undefined when the installed renderer lacks them. */
+const defaultText = (): DefaultText | undefined =>
+  gateCapability("defaultTextStyle") ? (renderer as unknown as DefaultText) : undefined;
+// capabilities — end
 import { getAccessibility, subscribeAccessibility } from "../a11y/state";
 import { nativeControlPalette, nativeSystemColors } from "./native";
 import { getTheme, hasTheme, subscribeTheme } from "./useTheme";
@@ -16,6 +31,9 @@ function platformTextColor(dark: boolean): string | number {
  * wrapper for dark mode.
  */
 export function connectDefaultTextColor(): () => void {
+  const text = defaultText();
+  if (text === undefined) return () => {};
+  const { setDefaultTextColor } = text;
   let retry: ReturnType<typeof setTimeout> | undefined;
   const apply = () => {
     try {
@@ -48,6 +66,9 @@ const BODY_SIZE = 17;
  */
 export function connectDefaultFontSize(): () => void {
   if (Platform.OS !== "ios") return () => {};
+  const text = defaultText();
+  if (text === undefined) return () => {};
+  const { setDefaultFontSize } = text;
   const apply = () => setDefaultFontSize(BODY_SIZE * getAccessibility().fontScale);
   apply();
   return subscribeAccessibility(apply);
