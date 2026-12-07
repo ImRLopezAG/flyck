@@ -1,3 +1,4 @@
+import "@flyck/devtools/register";
 // Harnesses render without the app entry, so they register the shipped packages themselves.
 import "@flyck/style/register";
 import "@flyck/auth/register";
@@ -8,7 +9,7 @@ import "@flyck/i18n/register";
 import { describe, expect, it, waitFor } from "nitro-ui-harness";
 import { Text } from "nitro-ui-renderer";
 import { createRootRoute, createRoute } from "flyck";
-import { renderRouter } from "flyck/testing";
+import { renderRouter } from "@flyck/testing";
 import { Button, Menu } from "@flyck/ui";
 
 // The routes below are not registered, so typed `to`/`params` cannot check against them here.

@@ -5,7 +5,7 @@ export default defineConfig({
     tsconfig: "tsconfig.build.json",
     outExtensions: () => ({ js: ".js", dts: ".d.ts" }),
     report: false,
-    entry: ["src/index.ts", "src/register.ts", "src/plugin/index.ts", "src/cli/index.ts"],
+    entry: ["src/testing.ts", "src/index.ts", "src/register.ts", "src/plugin/index.ts", "src/cli/index.ts"],
     root: "src",
     unbundle: false,
     format: "esm",

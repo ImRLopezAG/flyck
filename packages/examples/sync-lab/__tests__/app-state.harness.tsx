@@ -1,3 +1,4 @@
+import "@flyck/devtools/register";
 // Harnesses render without the app entry, so they register the shipped packages themselves.
 import "@flyck/style/register";
 import "@flyck/auth/register";
@@ -9,9 +10,9 @@ import { describe, expect, it, waitFor } from "nitro-ui-harness";
 import { Text } from "nitro-ui-renderer";
 import { createRootRoute, createRoute } from "flyck";
 import { useAppState, useScreenActive } from "flyck/state";
-import { renderRouter } from "flyck/testing";
+import { renderRouter } from "@flyck/testing";
 
-// App state through flyck/testing's setAppState: hooks and router events follow the window.
+// App state through @flyck/testing's setAppState: hooks and router events follow the window.
 
 const seen: Record<string, { appState: string; active: boolean }> = {};
 

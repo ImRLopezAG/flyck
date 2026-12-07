@@ -1,3 +1,4 @@
+import "@flyck/devtools/register";
 // Harnesses render without the app entry, so they register the shipped packages themselves.
 import "@flyck/telemetry/register";
 import "@flyck/style/register";
@@ -9,7 +10,7 @@ import "@flyck/i18n/register";
 import "@flyck/spotlight/register";
 import { afterEach, describe, expect, it, waitFor } from "nitro-ui-harness";
 import { scrollSelectedTab, tabBarsState, tapTab } from "nitro-ui-navigation";
-import { appSlots, renderRouter, withTheme } from "flyck/testing";
+import { appSlots, renderRouter, withTheme } from "@flyck/testing";
 import { routeTree } from "../src/routeTree.gen";
 import { resetTabLab, tabLab } from "../src/tabLab";
 import theme from "../src/theme";

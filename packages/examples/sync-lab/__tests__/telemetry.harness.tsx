@@ -1,3 +1,4 @@
+import "@flyck/devtools/register";
 import "@flyck/telemetry/register";
 // Harnesses render without the app entry, so they register the shipped packages themselves.
 import "@flyck/style/register";
@@ -10,7 +11,7 @@ import { describe, expect, it } from "nitro-ui-harness";
 import { Text } from "nitro-ui-renderer";
 import { createRootRoute, createRoute } from "flyck";
 import { createTelemetry, type TelemetryEvent } from "@flyck/telemetry";
-import { renderRouter } from "flyck/testing";
+import { renderRouter } from "@flyck/testing";
 import { MMKV } from "nitro-mmkv";
 
 // This explicitly verifies native persistence, consent and route identity without a vendor SDK.

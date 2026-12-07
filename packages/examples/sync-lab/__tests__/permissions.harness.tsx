@@ -1,3 +1,4 @@
+import "@flyck/devtools/register";
 // permissions — begin
 // Harnesses render without the app entry, so they register the shipped packages themselves.
 import "@flyck/style/register";
@@ -15,7 +16,7 @@ import {
   type PermissionName,
   type PermissionStatus,
 } from "@flyck/permissions";
-import { renderRouter } from "flyck/testing";
+import { renderRouter } from "@flyck/testing";
 
 // The native module without driving the system prompts: every permission reports a valid status
 // without prompting, and a route with `permissions` shows its permissionComponent while the camera

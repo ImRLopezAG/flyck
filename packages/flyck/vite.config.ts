@@ -9,7 +9,7 @@ export default defineConfig({
       // extensions — begin
       "src/extensions/index.ts",
       "src/extensions/in-tree.ts",
-      ...["theme", "devtools", "splash"].map((name) => `src/${name}/register.ts`),
+      ...["theme", "splash"].map((name) => `src/${name}/register.ts`),
       // extensions — end
       "src/polyfills.ts",
       "src/index.ts",
@@ -17,12 +17,12 @@ export default defineConfig({
       "src/plugin/index.ts",
 
       "src/entry/index.tsx",
-      "src/devtools/index.ts",
-      "src/testing/index.tsx",
       "src/state/index.ts",
 
       // kit — begin
       "src/kit/index.ts",
+      "src/kit/testing.ts",
+      "src/kit/inspection.ts",
       // kit — end
       "src/cli/index.ts",
       // cli-discovery — begin

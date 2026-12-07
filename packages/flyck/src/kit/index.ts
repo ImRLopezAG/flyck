@@ -110,3 +110,27 @@ export { observeMiddleware } from "../middleware/compose";
 export type { OutletEntry } from "../history/outletHistory";
 export type { SubscribableStore } from "../router/useSelector";
 // telemetry — end
+
+// inspector and harness — begin
+export * from "../native/inspection";
+export { createOutletTree, isRedirectState } from "../history/outletHistory";
+export type { OutletTree } from "../history/outletHistory";
+export { nativeKeyOf, visibleNativeKeys, NATIVE_KEY_PARAM } from "../native/reconciler";
+export type { NativeLayout, NativeState } from "../native/reconciler";
+export type { SlotDefinition } from "../slots/slotRouter";
+export { incomingUrlSource, pluginPrefixes } from "../linking/linking";
+export type { OpenUrlOptions, RouterLinkingOptions } from "../linking/linking";
+export { reportNetwork, type NetworkState } from "../state/network";
+export { setNavigationStateStore } from "../restore/snapshot";
+export type { NavigationStateStore, RestoreStateOptions, SavedNavigationState } from "../restore/snapshot";
+export { mockScreenSecurity, type MockScreenSecurity } from "../screen/mockScreenSecurity";
+export { createNativeThemeHost } from "../theme/native";
+export type { ThemeDefinition } from "../theme/defineTheme";
+export { hasTheme } from "../theme/useTheme";
+export { auditIssues, subscribeAudit, type AccessibilityIssue } from "../a11y/audit";
+export { themeStyles } from "../theme/styleHooks";
+export { isNotFound } from "../router/context";
+export type { MiddlewareTiming } from "../middleware/compose";
+export type { IncomingUrls } from "../specs/IncomingUrls.nitro";
+export type { NavigationState } from "../specs/NavigationState.nitro";
+// inspector and harness — end

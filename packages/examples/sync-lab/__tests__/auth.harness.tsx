@@ -1,3 +1,4 @@
+import "@flyck/devtools/register";
 // Harnesses render without the app entry, so they register the shipped packages themselves.
 import "@flyck/style/register";
 import "@flyck/auth/register";
@@ -9,7 +10,7 @@ import { describe, expect, it, waitFor } from "nitro-ui-harness";
 import { Text } from "nitro-ui-renderer";
 import { createRootRoute, createRoute } from "flyck";
 import { createAuth, requireAuth, type AuthAdapter, type AuthSession } from "@flyck/auth";
-import { renderRouter } from "flyck/testing";
+import { renderRouter } from "@flyck/testing";
 
 // createAuth and requireAuth with a test adapter, against the native stacks: return-after-login
 // for a deep link (F10) and stack resets on sign-out (AE26). Telemetry's identify and the

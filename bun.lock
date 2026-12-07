@@ -212,6 +212,41 @@
         "nitro-core": "1.0.0-alpha.nightly.137.gd4793c40b8b8",
       },
     },
+    "packages/devtools": {
+      "name": "@flyck/devtools",
+      "version": "0.0.0",
+      "dependencies": {
+        "@tanstack/devtools": "0.17.0",
+        "@tanstack/router-core": "1.171.39",
+        "rolldown": "1.3.4",
+      },
+      "devDependencies": {
+        "@flyck/ts-config": "workspace:*",
+        "@types/node": "24.19.2",
+        "@types/react": "19.3.0",
+        "@types/react-dom": "19.2.3",
+        "@types/react-test-renderer": "19.1.0",
+        "flyck": "workspace:*",
+        "nitro-core": "1.0.0-alpha.nightly.137.gd4793c40b8b8",
+        "nitro-mmkv": "0.4.0",
+        "nitro-networking": "0.4.0",
+        "nitro-ui-core": "0.4.0",
+        "nitro-ui-harness": "0.4.0",
+        "nitro-ui-renderer": "0.4.0",
+        "react": "19.3.0",
+        "react-dom": "19.3.0",
+        "react-test-renderer": "19.3.0",
+        "typescript": "7.0.2",
+        "vite-plus": "1.7.0",
+      },
+      "peerDependencies": {
+        "flyck": "workspace:*",
+        "nitro-networking": "0.4.0",
+        "nitro-ui-core": "0.4.0",
+        "nitro-ui-renderer": "0.4.0",
+        "react": "19.3.0",
+      },
+    },
     "packages/env": {
       "name": "@flyck/env",
       "version": "0.0.0",
@@ -254,6 +289,7 @@
         "react": "19.3.0",
       },
       "devDependencies": {
+        "@flyck/testing": "workspace:*",
         "@types/bun": "1.4.4",
         "@types/react": "19.3.0",
         "nitro-ui-harness": "0.4.0",
@@ -279,6 +315,8 @@
         "react": "19.3.0",
       },
       "devDependencies": {
+        "@flyck/devtools": "workspace:*",
+        "@flyck/testing": "workspace:*",
         "@types/react": "19.3.0",
         "nitro-ui-harness": "0.4.0",
         "typescript": "7.0.2",
@@ -302,6 +340,7 @@
         "react": "19.3.0",
       },
       "devDependencies": {
+        "@flyck/testing": "workspace:*",
         "@types/react": "19.3.0",
         "nitro-ui-harness": "0.4.0",
         "typescript": "7.0.2",
@@ -330,6 +369,7 @@
         "react": "19.3.0",
       },
       "devDependencies": {
+        "@flyck/testing": "workspace:*",
         "@types/bun": "1.4.4",
         "@types/react": "19.3.0",
         "nitro-ui-harness": "0.4.0",
@@ -360,6 +400,7 @@
         "react": "19.3.0",
       },
       "devDependencies": {
+        "@flyck/testing": "workspace:*",
         "@types/react": "19.3.0",
         "nitro-ui-harness": "0.4.0",
         "typescript": "7.0.2",
@@ -405,6 +446,8 @@
         "react": "19.3.0",
       },
       "devDependencies": {
+        "@flyck/devtools": "workspace:*",
+        "@flyck/testing": "workspace:*",
         "@types/react": "19.3.0",
         "nitro-ui-harness": "0.4.0",
         "typescript": "7.0.2",
@@ -433,6 +476,7 @@
         "react": "19.3.0",
       },
       "devDependencies": {
+        "@flyck/testing": "workspace:*",
         "@types/bun": "1.4.4",
         "@types/react": "19.3.0",
         "nitro-ui-harness": "0.4.0",
@@ -482,7 +526,6 @@
       "dependencies": {
         "@material/material-color-utilities": "0.3.0",
         "@standard-schema/spec": "1.1.0",
-        "@tanstack/devtools": "0.17.0",
         "@tanstack/history": "1.162.5",
         "@tanstack/router-core": "1.171.39",
         "@tanstack/router-generator": "1.169.0",
@@ -493,7 +536,6 @@
         "@flyck/ts-config": "workspace:*",
         "@react-navigation/core": "7.24.0",
         "@react-navigation/routers": "7.6.5",
-        "@tanstack/devtools-event-client": "0.5.1",
         "@tanstack/query-core": "5.108.4",
         "@types/node": "24.19.2",
         "@types/react": "19.3.0",
@@ -503,7 +545,6 @@
         "nitro-mmkv": "0.4.0",
         "nitro-networking": "0.4.0",
         "nitro-ui-core": "0.4.0",
-        "nitro-ui-harness": "0.4.0",
         "nitro-ui-navigation": "0.4.0",
         "nitro-ui-renderer": "0.4.0",
         "nitrogen": "1.0.0-alpha.nightly.137.gd4793c40b8b8",
@@ -520,14 +561,12 @@
         "nitro-mmkv": "0.4.0",
         "nitro-networking": "0.4.0",
         "nitro-ui-core": "0.4.0",
-        "nitro-ui-harness": "0.4.0",
         "nitro-ui-navigation": "0.4.0",
         "nitro-ui-renderer": "0.4.0",
         "react": "19.3.0",
       },
       "optionalPeers": [
         "nitro-mmkv",
-        "nitro-ui-harness",
       ],
     },
     "packages/forms": {
@@ -602,6 +641,7 @@
         "rolldown": "1.3.4",
       },
       "devDependencies": {
+        "@flyck/testing": "workspace:*",
         "@flyck/ts-config": "workspace:*",
         "@types/node": "24.19.2",
         "@types/react": "19.3.0",
@@ -620,12 +660,16 @@
         "vite-plus": "1.7.0",
       },
       "peerDependencies": {
+        "@flyck/testing": "workspace:*",
         "flyck": "workspace:*",
         "nitro-core": "1.0.0-alpha.nightly.137.gd4793c40b8b8",
         "nitro-ui-core": "0.4.0",
         "nitro-ui-renderer": "0.4.0",
         "react": "19.3.0",
       },
+      "optionalPeers": [
+        "@flyck/testing",
+      ],
     },
     "packages/permissions": {
       "name": "@flyck/permissions",
@@ -864,9 +908,55 @@
         "react": "19.3.0",
       },
     },
+    "packages/testing": {
+      "name": "@flyck/testing",
+      "version": "0.0.0",
+      "dependencies": {
+        "@tanstack/router-core": "1.171.39",
+      },
+      "devDependencies": {
+        "@flyck/flags": "workspace:*",
+        "@flyck/ts-config": "workspace:*",
+        "@types/node": "24.19.2",
+        "@types/react": "19.3.0",
+        "@types/react-dom": "19.2.3",
+        "@types/react-test-renderer": "19.1.0",
+        "flyck": "workspace:*",
+        "nitro-core": "1.0.0-alpha.nightly.137.gd4793c40b8b8",
+        "nitro-mmkv": "0.4.0",
+        "nitro-ui-core": "0.4.0",
+        "nitro-ui-harness": "0.4.0",
+        "nitro-ui-renderer": "0.4.0",
+        "react": "19.3.0",
+        "react-dom": "19.3.0",
+        "react-test-renderer": "19.3.0",
+        "typescript": "7.0.2",
+        "vite-plus": "1.7.0",
+      },
+      "peerDependencies": {
+        "flyck": "workspace:*",
+        "nitro-ui-core": "0.4.0",
+        "nitro-ui-harness": "0.4.0",
+        "nitro-ui-renderer": "0.4.0",
+        "react": "19.3.0",
+      },
+      "optionalPeers": [
+        "nitro-ui-harness",
+      ],
+    },
     "packages/ts-config": {
       "name": "@flyck/ts-config",
       "version": "0.0.0",
+    },
+    "packages/type-tests": {
+      "name": "@flyck/type-tests",
+      "devDependencies": {
+        "@flyck/ts-config": "workspace:*",
+        "@types/react": "19.3.0",
+        "flyck": "workspace:*",
+        "typescript": "7.0.2",
+        "vite-plus": "1.7.0",
+      },
     },
     "packages/ui": {
       "name": "@flyck/ui",
@@ -1097,6 +1187,8 @@
 
     "@flyck/device-review": ["@flyck/device-review@workspace:packages/device/review"],
 
+    "@flyck/devtools": ["@flyck/devtools@workspace:packages/devtools"],
+
     "@flyck/docs": ["@flyck/docs@workspace:apps/docs"],
 
     "@flyck/env": ["@flyck/env@workspace:packages/env"],
@@ -1139,7 +1231,11 @@
 
     "@flyck/telemetry": ["@flyck/telemetry@workspace:packages/telemetry"],
 
+    "@flyck/testing": ["@flyck/testing@workspace:packages/testing"],
+
     "@flyck/ts-config": ["@flyck/ts-config@workspace:packages/ts-config"],
+
+    "@flyck/type-tests": ["@flyck/type-tests@workspace:packages/type-tests"],
 
     "@flyck/ui": ["@flyck/ui@workspace:packages/ui"],
 

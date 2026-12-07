@@ -7,6 +7,7 @@ export { registerFlagDeclaration } from "./registry";
 
 defineExtension({
   name: "@flyck/flags",
+  devtools: { panels: ["Telemetry"] },
   routeOptions: ["flag", "variant"],
   rootOptions: ["flags", "flag", "variant"],
   registerKeys: ["flags"],

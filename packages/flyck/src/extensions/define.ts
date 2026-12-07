@@ -42,6 +42,8 @@ export interface RuntimeExtension extends OptionDeclaration {
   overlays?: readonly ExtensionOverlay[];
   acceptsCallback?: (url: string, claim: boolean) => boolean;
   services?: Record<string, unknown>;
+  /** Inspector panels and JSON-safe state supplied by an installed feature. */
+  devtools?: { panels?: readonly string[]; snapshot?: () => Record<string, unknown> };
 }
 
 /** Register before constructing routes. The returned function removes this registration. */

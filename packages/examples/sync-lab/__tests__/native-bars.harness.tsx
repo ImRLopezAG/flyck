@@ -1,3 +1,4 @@
+import "@flyck/devtools/register";
 // Harnesses render without the app entry, so they register the shipped packages themselves.
 import "@flyck/style/register";
 import "@flyck/auth/register";
@@ -9,7 +10,7 @@ import { barItemsState, sheetState } from "nitro-ui-navigation";
 import { describe, expect, it, waitFor } from "nitro-ui-harness";
 import { Text } from "nitro-ui-renderer";
 import { createRootRoute, createRoute, useSheet } from "flyck";
-import { renderRouter } from "flyck/testing";
+import { renderRouter } from "@flyck/testing";
 
 // Native bars inside modals, leading items beside Back, and sheet detents that map to the
 // system's medium and large. Translucency, lift on scroll and transitions are checked in

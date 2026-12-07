@@ -3,7 +3,7 @@ import { Text } from "nitro-ui-renderer";
 import { onlineManager } from "@tanstack/query-core";
 import { createRootRoute, createRoute } from "flyck";
 import { useSyncStatus } from "flyck/state";
-import { renderRouter } from "flyck/testing";
+import { renderRouter } from "@flyck/testing";
 import { API_URL } from "../src/config";
 import { shopping } from "../src/shopping";
 import { todos, queryClient } from "../src/todos";

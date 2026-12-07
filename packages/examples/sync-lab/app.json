@@ -6,7 +6,6 @@
       [
         "flyck/plugin",
         {
-          "devtools": true,
           "linking": {
             "schemes": ["myapp"]
           },
@@ -118,7 +117,8 @@
       "@flyck/style/plugin/stylex",
       "@flyck/db/plugin",
       "@flyck/tasks/plugin",
-      "@flyck/splash/plugin"
+      "@flyck/splash/plugin",
+      ["@flyck/devtools/plugin", {}]
     ]
   }
 }

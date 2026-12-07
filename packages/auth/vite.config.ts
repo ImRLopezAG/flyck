@@ -27,6 +27,8 @@ export default defineConfig({
   test: {
     // Tests run under Node's export conditions, which select router-core's server build.
     alias: {
+      // The public testing entry shares the source backend with this package's unit tests.
+      "@flyck/auth/testing": new URL("src/testing.ts", import.meta.url).pathname,
       "@tanstack/router-core/isServer": "@tanstack/router-core/dist/esm/isServer/client.js",
       // Nitro UI's renderer needs the native runtime; unit tests render through a plain stand-in.
       "nitro-ui-renderer": new URL("test/stubs/nitro-ui-renderer.tsx", import.meta.url).pathname,

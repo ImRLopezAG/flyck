@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { Generator, getConfig } from "@tanstack/router-generator";
 import { rolldown } from "rolldown";
 import { afterEach, beforeEach, describe, expect, test } from "vite-plus/test";
-import { currentCatalog } from "./devtools/catalog";
+import { currentCatalog } from "./catalog";
 import { createRouteGenerator, fileRouteId } from "./generate";
 import flyck from "./index";
 import { contributeFooter } from "./registry";

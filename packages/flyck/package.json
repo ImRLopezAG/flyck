@@ -8,9 +8,6 @@
   },
   "files": [
     "dist",
-    "src/plugin/devtools/panel/main.ts",
-    "src/devtools/model.ts",
-    "src/native/reconciler.ts",
     "README.md",
     "LICENSE",
     "src/specs",
@@ -47,18 +44,9 @@
       "types": "./dist/internal.d.ts",
       "import": "./dist/internal.js"
     },
-    "./devtools": {
-      "types": "./dist/devtools/index.d.ts",
-      "import": "./dist/devtools/index.js"
-    },
-    "./devtools-panel": "./src/plugin/devtools/panel/main.ts",
     "./state": {
       "types": "./dist/state/index.d.ts",
       "import": "./dist/state/index.js"
-    },
-    "./testing": {
-      "types": "./dist/testing/index.d.ts",
-      "import": "./dist/testing/index.js"
     },
     "./device": {
       "types": "./dist/device/index.d.ts",
@@ -72,10 +60,6 @@
       "types": "./dist/kit/index.d.ts",
       "import": "./dist/kit/index.js"
     },
-    "./devtools/register": {
-      "types": "./dist/devtools/register.d.ts",
-      "import": "./dist/devtools/register.js"
-    },
     "./splash/register": {
       "types": "./dist/splash/register.d.ts",
       "import": "./dist/splash/register.js"
@@ -87,18 +71,25 @@
     "./polyfills": {
       "types": "./dist/polyfills.d.ts",
       "import": "./dist/polyfills.js"
+    },
+    "./kit/testing": {
+      "types": "./dist/kit/testing.d.ts",
+      "import": "./dist/kit/testing.js"
+    },
+    "./kit/inspection": {
+      "types": "./dist/kit/inspection.d.ts",
+      "import": "./dist/kit/inspection.js"
     }
   },
   "scripts": {
     "build": "vp pack",
-    "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p src/plugin/devtools/panel/tsconfig.json --noEmit",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "bun scripts/check-import-graph.mjs && vp test run",
     "codegen": "nitrogen"
   },
   "dependencies": {
     "@material/material-color-utilities": "0.3.0",
     "@standard-schema/spec": "1.1.0",
-    "@tanstack/devtools": "0.17.0",
     "@tanstack/history": "1.162.5",
     "@tanstack/router-core": "1.171.39",
     "@tanstack/router-generator": "1.169.0",
@@ -109,7 +100,6 @@
     "@flyck/ts-config": "workspace:*",
     "@react-navigation/core": "7.24.0",
     "@react-navigation/routers": "7.6.5",
-    "@tanstack/devtools-event-client": "0.5.1",
     "@tanstack/query-core": "5.108.4",
     "@types/node": "24.19.2",
     "@types/react": "19.3.0",
@@ -119,7 +109,6 @@
     "nitro-mmkv": "0.4.0",
     "nitro-networking": "0.4.0",
     "nitro-ui-core": "0.4.0",
-    "nitro-ui-harness": "0.4.0",
     "nitro-ui-navigation": "0.4.0",
     "nitro-ui-renderer": "0.4.0",
     "nitrogen": "1.0.0-alpha.nightly.137.gd4793c40b8b8",
@@ -136,15 +125,11 @@
     "nitro-mmkv": "0.4.0",
     "nitro-networking": "0.4.0",
     "nitro-ui-core": "0.4.0",
-    "nitro-ui-harness": "0.4.0",
     "nitro-ui-navigation": "0.4.0",
     "nitro-ui-renderer": "0.4.0",
     "react": "19.3.0"
   },
   "peerDependenciesMeta": {
-    "nitro-ui-harness": {
-      "optional": true
-    },
     "nitro-mmkv": {
       "optional": true
     }

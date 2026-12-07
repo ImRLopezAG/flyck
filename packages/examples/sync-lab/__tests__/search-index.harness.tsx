@@ -1,3 +1,4 @@
+import "@flyck/devtools/register";
 // search-indexing — begin
 // Harnesses render without the app entry, so they register the shipped packages themselves.
 import "@flyck/style/register";
@@ -11,7 +12,7 @@ import { describe, expect, it, waitFor } from "nitro-ui-harness";
 import { Text } from "nitro-ui-renderer";
 import { createRootRoute, createRoute } from "flyck";
 import { spotlight } from "@flyck/spotlight";
-import { renderRouter, simulateDeepLink } from "flyck/testing";
+import { renderRouter, simulateDeepLink } from "@flyck/testing";
 
 // The real system index (CoreSpotlight on iOS, an AppSearch corpus on Android) through the router:
 // a visited page is searchable, `index: false` and `spotlight.remove` take pages out, an

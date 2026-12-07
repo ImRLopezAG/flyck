@@ -1,5 +1,5 @@
 import { createElement } from "react";
-import { defineExtension } from "flyck/kit";
+import { defineExtension, currentAuth } from "flyck/kit";
 import { claimAuthCallback, isAuthCallback, registerAuthCallbacks } from "./callbacks";
 import { connectAuth } from "./requireAuth";
 import { biometricGate, connectBiometricLock, lockGate, trackResolvedLocation } from "./lock/connect";
@@ -8,6 +8,7 @@ import type { AnyAuth } from "./createAuth";
 
 defineExtension({
   name: "@flyck/auth",
+  devtools: { panels: ["Session"], snapshot: () => ({ auth: currentAuth() }) },
   routeOptions: ["biometric"],
   rootOptions: ["auth", "biometric"],
   registerKeys: ["auth"],

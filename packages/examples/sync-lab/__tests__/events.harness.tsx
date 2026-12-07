@@ -1,3 +1,4 @@
+import "@flyck/devtools/register";
 // Harnesses render without the app entry, so they register the shipped packages themselves.
 import "@flyck/style/register";
 import "@flyck/auth/register";
@@ -9,7 +10,7 @@ import type { ReactNode } from "react";
 import { describe, expect, fn, it, spyOn, waitFor } from "nitro-ui-harness";
 import { Text } from "nitro-ui-renderer";
 import { createRootRoute, createRoute, useBlocker, usePreventRemove } from "flyck";
-import { renderRouter } from "flyck/testing";
+import { renderRouter } from "@flyck/testing";
 
 // onBeforeRemove against native removal. The harness cannot swipe, so a removal attempt is
 // the GO_BACK the native back button and swipe send; the gestures run on the simulator.

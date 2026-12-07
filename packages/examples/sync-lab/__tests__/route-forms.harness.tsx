@@ -1,3 +1,4 @@
+import "@flyck/devtools/register";
 // Harnesses render without the app entry, so they register the shipped packages themselves.
 import "@flyck/style/register";
 import "@flyck/auth/register";
@@ -12,7 +13,7 @@ import { createRootRoute, createRoute, useRouter } from "flyck";
 import { useRouteForm } from "@flyck/forms";
 import { ScrollView, TextField } from "@flyck/ui";
 import { tapTab } from "nitro-ui-navigation";
-import { renderRouter } from "flyck/testing";
+import { renderRouter } from "@flyck/testing";
 
 // A form with preventLeave asks before its screen closes with unsaved changes. The harness
 // cannot swipe or press keys, so a removal attempt is the GO_BACK the back button, a back swipe,
