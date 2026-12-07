@@ -1,6 +1,6 @@
 import { resolve } from "node:path";
 import type { Plugin } from "rolldown";
-import { resolveConventions } from "./conventions";
+import { readRouterPluginEntry, resolveConventions } from "./conventions";
 import type { LinkingPluginOptions } from "./linking";
 
 /**
@@ -239,7 +239,13 @@ export function injectRegistration(
   options: InjectRegistrationOptions = {},
 ): Plugin {
   const module = options.module ?? `${packageName}/register`;
-  const routerEntry = resolveConventions(context.root, options).routerEntry;
+  // A package listed in app.json gets no flyck/plugin options; it reads them from app.json.
+  const app = readRouterPluginEntry(context.root) ?? {};
+  const named = (value: unknown) => (typeof value === "string" && value !== "" ? value : undefined);
+  const routerEntry = resolveConventions(context.root, {
+    srcDirectory: options.srcDirectory ?? named(app.srcDirectory),
+    routerEntry: options.routerEntry ?? named(app.routerEntry),
+  }).routerEntry;
   return {
     name: `flyck:register:${packageName}`,
     transform(source, id) {

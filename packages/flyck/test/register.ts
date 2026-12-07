@@ -6,5 +6,4 @@ import "../src/spotlight/register";
 import "../src/notifications/register";
 import "../src/tasks/register";
 import "../src/theme/register";
-import "../src/i18n/register";
 import "../src/splash/register";

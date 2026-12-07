@@ -25,9 +25,6 @@ import { Root } from "./Root";
 // flags — begin
 import { flags } from "virtual:flyck/flags";
 // flags — end
-// i18n — begin
-import { i18n } from "virtual:flyck/i18n-entry";
-// i18n — end
 // tasks — begin
 import { tasks } from "virtual:flyck/tasks";
 // tasks — end
@@ -54,7 +51,6 @@ for (const extension of extensionRegistry.extensions()) {
     theme,
     platform: platform ?? Platform.OS,
     flags,
-    i18n,
     tasks,
     reduceMotion: () => nativeLinking?.isReduceMotionEnabled() ?? false,
   });

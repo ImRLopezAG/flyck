@@ -44,12 +44,6 @@ declare module "virtual:flyck/flags" {
   export const flags: import("../flags/types").FlagDeclaration | undefined;
 }
 // flags — end
-// i18n — begin
-declare module "virtual:flyck/i18n-entry" {
-  /** The i18n config when app.json lists flyck/plugin/i18n, or `undefined`. */
-  export const i18n: import("../i18n/config").I18nRuntimeConfig | undefined;
-}
-// i18n — end
 
 // tasks — begin
 declare module "virtual:flyck/tasks" {

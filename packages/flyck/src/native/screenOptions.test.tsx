@@ -8,9 +8,7 @@ import { createRouter, type AnyFlyck } from "../router/createRouter";
 import { createRootRoute, createRoute } from "../router/route";
 import type { OutletEntry } from "../history/outletHistory";
 // i18n — begin
-import { messageId } from "../i18n/core/identity";
-import { resetCatalogs } from "../i18n/runtime/catalog";
-import { i18nReady, registerI18n, setLocale } from "../i18n/runtime/locale";
+import { provideTestTranslator } from "../../test/translator";
 // i18n — end
 import { barPressScreens, inMatchScope, mergeScreenOptions, releaseBarPresses, screenOptions } from "./screenOptions";
 
@@ -183,34 +181,20 @@ describe("screen options", () => {
     } as never);
     const router = createRouter({ routeTree: root.addChildren([list]), initialHref: "/" });
     const routes = router.routesById as Record<string, AnyRoute>;
-    registerI18n(
-      {
-        locales: ["en", "es"],
-        sourceLocale: "en",
-        loaders: {
-          en: async () => ({}),
-          es: async () => ({
-            [messageId({ message: "Notes" })]: "Notas",
-            [messageId({ message: "{count} notes" })]: "{count} notas",
-          }),
-        },
-      },
-      { languages: () => ["en"], setLanguage: () => {} },
-    );
-    await i18nReady();
+    // What the i18n package contributes; without it the functions get the passthrough.
+    const i18n = provideTestTranslator({ es: { Notes: "Notas", "{count} notes": "{count} notas" } }, "en");
     await settle();
     expect(mergeScreenOptions(routes, "__root__", router.state.matches)).toMatchObject({
       title: "Notes",
       headerBackTitle: "2 notes",
     });
-    await setLocale("es" as never);
+    i18n.setLocale("es");
     expect(mergeScreenOptions(routes, "__root__", router.state.matches)).toMatchObject({
       title: "Notas",
       headerBackTitle: "2 notas",
     });
     expect(loader).toHaveBeenCalledTimes(1);
-    registerI18n(undefined, { languages: () => [], setLanguage: () => {} });
-    resetCatalogs();
+    i18n.remove();
   });
   // i18n — end
 });

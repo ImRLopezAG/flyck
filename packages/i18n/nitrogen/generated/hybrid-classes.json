@@ -1,0 +1,19 @@
+{
+  "version": 2,
+  "classes": {
+    "RouterLocale": {
+      "android": {
+        "implementation": {
+          "className": "HybridRouterLocale"
+        },
+        "language": "kotlin"
+      },
+      "apple": {
+        "implementation": {
+          "className": "HybridRouterLocale"
+        },
+        "language": "swift"
+      }
+    }
+  }
+}

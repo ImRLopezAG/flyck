@@ -24,7 +24,6 @@ export default defineConfig({
       // The components import nitro-core, which needs the native runtime too.
       "nitro-core": new URL("test/stubs/nitro-core.ts", import.meta.url).pathname,
       "nitro-ui-core": new URL("test/stubs/nitro-ui-core.ts", import.meta.url).pathname,
-      "virtual:flyck/i18n/intl": new URL("test/stubs/empty.ts", import.meta.url).pathname,
     },
     // flyck and @flyck/style are built output that imports the renderer too; inline them so the stand-ins apply.
     server: {

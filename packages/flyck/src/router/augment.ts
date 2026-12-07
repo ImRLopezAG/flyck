@@ -26,7 +26,7 @@ import type { A11yOptions } from "../a11y/options";
 // accessibility — end
 import type { Theme } from "../theme/defineTheme";
 // i18n — begin
-import type { Translator } from "../i18n/runtime/locale";
+import type { Translator } from "./translator";
 // i18n — end
 import type { RouteLink } from "./Link";
 import type { Register } from "./register";

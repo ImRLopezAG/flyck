@@ -1,7 +1,6 @@
 import type { Plugin } from "rolldown";
 import { resolveConventions } from "./conventions";
 import { flagsPlugin } from "./flags";
-import { i18nEntryPlugin, readI18nEntry } from "./i18n/entry";
 import type { RouterPluginOptions } from "./options";
 import { contributeFooter, declareOptionKeys, type BuildContext } from "./registry";
 import { tasksPlugin } from "./tasks";
@@ -44,17 +43,6 @@ const builtInFeatures: readonly BuiltInFeature[] = [
         rootOptions: ["flags", "flag", "variant"],
       });
       return [flagsPlugin(context.root, options)];
-    },
-  },
-  {
-    packageName: "@flyck/i18n",
-    register(context) {
-      contributeFooter(context, "@flyck/i18n", () => {
-        const locales = readI18nEntry(context.root)?.locales;
-        if (locales === undefined) return undefined;
-        return { register: { locales: `readonly [${locales.map((locale) => `'${locale}'`).join(", ")}]` } };
-      });
-      return [i18nEntryPlugin(context.root)];
     },
   },
   {

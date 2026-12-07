@@ -1,8 +1,5 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
-import { basename, dirname, join, resolve } from "node:path";
-import { readCatalog } from "../i18n/core/catalog-io";
-import { messageId } from "../i18n/core/identity";
-import { readI18nEntry } from "../plugin/i18n/entry";
+import { basename, dirname, join } from "node:path";
 import { parsePlist, writePlist, type PlistValue } from "./plist";
 import { iosAppFolder } from "./paths";
 import type { Output } from "./apply";
@@ -52,14 +49,27 @@ export function mergeStringsFile(
   return current === undefined ? `${HEADER}${text}\n` : `${text}\n`;
 }
 
-/** The locale's finished translation of `source` from its catalog, or undefined. */
-function translation(root: string, catalogsDir: string, locale: string, source: string): string | undefined {
-  const catalogPath = resolve(root, catalogsDir, `${locale}.po`);
-  if (!existsSync(catalogPath)) return undefined;
-  const record = readCatalog(catalogPath, false)?.messages[messageId({ message: source })];
-  return record !== undefined && !record.fuzzy && !record.obsolete && record.message !== ""
-    ? record.message
-    : undefined;
+/** The app's translated locales and their finished usage-string translations. */
+export interface UsageStringTranslations {
+  /** Every locale the app ships besides its source language. */
+  locales: readonly string[];
+  /** The locale's finished translation of `source`, or undefined. */
+  translate(locale: string, source: string): string | undefined;
+}
+
+/** Reads an app's translations, or returns undefined when the app has none configured. */
+export type UsageStringTranslationsProvider = (root: string) => UsageStringTranslations | undefined;
+
+/** One provider per process, shared by every copy of flyck, as the build registry is. */
+const PROVIDER = Symbol.for("flyck.usageStringTranslations");
+const slot = globalThis as { [PROVIDER]?: UsageStringTranslationsProvider };
+
+/**
+ * Lets the i18n package translate the usage strings `flyck setup` writes. Its CLI module calls
+ * this when it loads; `undefined` removes the provider.
+ */
+export function provideUsageStringTranslations(provider: UsageStringTranslationsProvider | undefined): void {
+  slot[PROVIDER] = provider;
 }
 
 /** The Xcode project next to the app folder, when there is one. */
@@ -93,7 +103,7 @@ export function withKnownRegions(pbxproj: string, locales: readonly string[], ap
 
 /**
  * Writes usage strings for Face ID and permissions. They go into Info.plist in the source
- * language, and with i18n configured into each other locale's `InfoPlist.strings`, translated
+ * language, and with translations provided into each other locale's `InfoPlist.strings`, translated
  * from the catalog entry whose message is the string, or in the source text until a finished
  * translation exists. Only the given keys change; every other key stays. The locales are added to
  * the Xcode project's regions. Android declares permissions without usage strings, so nothing is
@@ -110,9 +120,9 @@ export function planUsageStrings(root: string, plan: UsageStringsPlan): { output
   const base = plan.plist ?? ((value: Dict) => value);
   const outputs: Output[] = [{ path: plistPath, text: writePlist(base({ ...kept, ...plan.strings })) }];
   const notes: string[] = [];
-  const i18n = readI18nEntry(root);
-  if (i18n === undefined) return { outputs, notes };
-  const locales = i18n.locales.filter((locale) => locale !== i18n.sourceLocale);
+  const translations = slot[PROVIDER]?.(root);
+  if (translations === undefined) return { outputs, notes };
+  const { locales } = translations;
   for (const locale of locales) {
     const path = join(app, `${locale}.lproj`, "InfoPlist.strings");
     const current = existsSync(path) ? readFileSync(path, "utf8") : undefined;
@@ -120,7 +130,7 @@ export function planUsageStrings(root: string, plan: UsageStringsPlan): { output
     const untranslated: string[] = [];
     const strings = Object.fromEntries(
       Object.entries(plan.strings).map(([key, source]) => {
-        const text = translation(root, i18n.catalogsDir, locale, source);
+        const text = translations.translate(locale, source);
         if (text === undefined) untranslated.push(key);
         return [key, text ?? source];
       }),

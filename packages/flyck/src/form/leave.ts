@@ -1,4 +1,4 @@
-import { getTranslator } from "../i18n/runtime/locale";
+import { getTranslator } from "../extensions/presentation";
 import { extensionRegistry } from "../extensions/registry";
 
 /** One button of the native alert `@flyck/ui` shows. */

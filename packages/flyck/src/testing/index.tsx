@@ -353,5 +353,3 @@ export type { SlotDefinition };
 
 export { withTheme } from "./theme";
 export type { WithThemeOptions } from "./theme";
-export { withI18n } from "./i18n";
-export type { WithI18nOptions } from "./i18n";
