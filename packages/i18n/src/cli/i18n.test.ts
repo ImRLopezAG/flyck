@@ -3,7 +3,10 @@ provideDeclaredUsageStrings((root) => {
   const value = readAppEntry(root, "@flyck/permissions/plugin") as
     | { camera?: string; location?: { whenInUse?: string } }
     | undefined;
-  return [value?.camera, value?.location?.whenInUse].filter((text): text is string => text !== undefined);
+  const auth = readAppEntry(root, "@flyck/auth/plugin") as { faceIdUsageDescription?: string } | undefined;
+  return [auth?.faceIdUsageDescription, value?.camera, value?.location?.whenInUse].filter(
+    (text): text is string => text !== undefined,
+  );
 });
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -45,7 +48,7 @@ describe("flyck i18n", () => {
         bundler: {
           plugins: [
             "flyck/plugin",
-            ["flyck/plugin/auth", { faceIdUsageDescription: "Unlock with Face ID." }],
+            ["@flyck/auth/plugin", { faceIdUsageDescription: "Unlock with Face ID." }],
             ["@flyck/i18n/plugin", { locales: ["en", "es"] }],
           ],
         },
@@ -67,7 +70,7 @@ describe("flyck i18n", () => {
   test("extract keeps the translations of the usage strings app.json declares", async () => {
     const plugins = [
       "flyck/plugin",
-      ["flyck/plugin/auth", { faceIdUsageDescription: "Unlock with Face ID." }],
+      ["@flyck/auth/plugin", { faceIdUsageDescription: "Unlock with Face ID." }],
       ["@flyck/i18n/plugin", { locales: ["en", "es"] }],
       ["@flyck/permissions/plugin", { camera: "Scan codes.", location: { whenInUse: "Find places." } }],
     ];

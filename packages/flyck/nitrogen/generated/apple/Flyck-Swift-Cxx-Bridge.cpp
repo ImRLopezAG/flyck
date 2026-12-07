@@ -12,19 +12,16 @@
 
 #include <Flyck/private/WindowState-Swift.hpp>
 #include <NitroModules/SwiftResult.hpp>
-#include <Flyck/private/HybridAuthNativeSpecSwift.hpp>
-#include <NitroModules/Promise.hpp>
-#include <NitroModules/JSIConverter+SwiftOptional.hpp>
-#include <Flyck/private/BiometricOutcome-Swift.hpp>
-#include <Flyck/private/ProtectedRead-Swift.hpp>
 #include <Flyck/private/HybridDurableStoreSpecSwift.hpp>
 #include <Flyck/private/HybridIncomingUrlsSpecSwift.hpp>
+#include <NitroModules/JSIConverter+SwiftOptional.hpp>
 #include <Flyck/private/IncomingUrl-Swift.hpp>
 #include <Flyck/private/HybridNavigationStateSpecSwift.hpp>
 #include <Flyck/private/HybridNetworkMonitorSpecSwift.hpp>
 #include <Flyck/private/NetworkType-Swift.hpp>
 #include <Flyck/private/NetworkInfo-Swift.hpp>
 #include <Flyck/private/HybridPurchasesSpecSwift.hpp>
+#include <NitroModules/Promise.hpp>
 #include <Flyck/private/HybridRouterAccessibilitySpecSwift.hpp>
 #include <Flyck/private/AccessibilityState-Swift.hpp>
 #include <Flyck/private/HybridRouterTelemetrySpecSwift.hpp>
@@ -90,88 +87,6 @@ namespace margelo::nitro::flyck::swift_bridge {
       if (__result.hasError()) [[unlikely]] {
         std::rethrow_exception(__result.error());
       }
-    });
-  }
-
-  std__shared_ptr_margelo__nitro__flyck__HybridAuthNativeSpec_ create_std__shared_ptr_margelo__nitro__flyck__HybridAuthNativeSpec_(void* NON_NULL pointer) {
-    return std::make_shared<margelo::nitro::flyck::HybridAuthNativeSpecSwift>(::Flyck::HybridAuthNativeSpec_cxx::fromUnsafe(pointer));
-  }
-
-  void* NON_NULL get_std__shared_ptr_margelo__nitro__flyck__HybridAuthNativeSpec_(const std::shared_ptr<HybridObject>& value) {
-    auto wrapper = std::dynamic_pointer_cast<margelo::nitro::flyck::HybridAuthNativeSpecSwift>(value);
-    if (!wrapper) throw std::runtime_error("HybridAuthNativeSpec is not implemented in Swift");
-    return wrapper->getSwiftPart().toUnsafe();
-  }
-
-  Promise_swift__String create_Promise_swift__String() { return Promise_swift__String::pending(); }
-
-  void reject_Promise_swift__String(const Promise_swift__String& promise, std::exception_ptr error) { promise.reject(std::move(error)); }
-
-  void listenRejected_Promise_swift__String(const Promise_swift__String& promise, std::function<void(const std::exception_ptr&)> listener) { promise.addOnRejectedListener(std::move(listener)); }
-
-  void resolve_Promise_swift__String(const Promise_swift__String& promise, const void* NON_NULL value) {
-    promise.resolve(NitroModules::copySwiftValue<swift::String>(value));
-  }
-
-  void listen_Promise_swift__String(const Promise_swift__String& promise, std::function<void(const void* NON_NULL)> listener) {
-    promise.addOnResolvedListener([listener = std::move(listener)](const swift::String& value) {
-      NitroModules::withSwiftValue(value, [&](const void* pointer) {
-        listener(pointer);
-      });
-    });
-  }
-
-  Promise_swift__Optional_swift__String_ create_Promise_swift__Optional_swift__String_() { return Promise_swift__Optional_swift__String_::pending(); }
-
-  void reject_Promise_swift__Optional_swift__String_(const Promise_swift__Optional_swift__String_& promise, std::exception_ptr error) { promise.reject(std::move(error)); }
-
-  void listenRejected_Promise_swift__Optional_swift__String_(const Promise_swift__Optional_swift__String_& promise, std::function<void(const std::exception_ptr&)> listener) { promise.addOnRejectedListener(std::move(listener)); }
-
-  void resolve_Promise_swift__Optional_swift__String_(const Promise_swift__Optional_swift__String_& promise, const void* NON_NULL value) {
-    promise.resolve(NitroModules::copySwiftValue<swift::Optional<swift::String>>(value));
-  }
-
-  void listen_Promise_swift__Optional_swift__String_(const Promise_swift__Optional_swift__String_& promise, std::function<void(const void* NON_NULL)> listener) {
-    promise.addOnResolvedListener([listener = std::move(listener)](const swift::Optional<swift::String>& value) {
-      NitroModules::withSwiftValue(value, [&](const void* pointer) {
-        listener(pointer);
-      });
-    });
-  }
-
-  Promise___Flyck__BiometricOutcome create_Promise___Flyck__BiometricOutcome() { return Promise___Flyck__BiometricOutcome::pending(); }
-
-  void reject_Promise___Flyck__BiometricOutcome(const Promise___Flyck__BiometricOutcome& promise, std::exception_ptr error) { promise.reject(std::move(error)); }
-
-  void listenRejected_Promise___Flyck__BiometricOutcome(const Promise___Flyck__BiometricOutcome& promise, std::function<void(const std::exception_ptr&)> listener) { promise.addOnRejectedListener(std::move(listener)); }
-
-  void resolve_Promise___Flyck__BiometricOutcome(const Promise___Flyck__BiometricOutcome& promise, const void* NON_NULL value) {
-    promise.resolve(NitroModules::copySwiftValue<::Flyck::BiometricOutcome>(value));
-  }
-
-  void listen_Promise___Flyck__BiometricOutcome(const Promise___Flyck__BiometricOutcome& promise, std::function<void(const void* NON_NULL)> listener) {
-    promise.addOnResolvedListener([listener = std::move(listener)](const ::Flyck::BiometricOutcome& value) {
-      NitroModules::withSwiftValue(value, [&](const void* pointer) {
-        listener(pointer);
-      });
-    });
-  }
-
-  Promise___Flyck__ProtectedRead create_Promise___Flyck__ProtectedRead() { return Promise___Flyck__ProtectedRead::pending(); }
-
-  void reject_Promise___Flyck__ProtectedRead(const Promise___Flyck__ProtectedRead& promise, std::exception_ptr error) { promise.reject(std::move(error)); }
-
-  void listenRejected_Promise___Flyck__ProtectedRead(const Promise___Flyck__ProtectedRead& promise, std::function<void(const std::exception_ptr&)> listener) { promise.addOnRejectedListener(std::move(listener)); }
-
-  void resolve_Promise___Flyck__ProtectedRead(const Promise___Flyck__ProtectedRead& promise, const void* NON_NULL value) {
-    promise.resolve(NitroModules::copySwiftValue<::Flyck::ProtectedRead>(value));
-  }
-
-  void listen_Promise___Flyck__ProtectedRead(const Promise___Flyck__ProtectedRead& promise, std::function<void(const void* NON_NULL)> listener) {
-    promise.addOnResolvedListener([listener = std::move(listener)](const ::Flyck::ProtectedRead& value) {
-      NitroModules::withSwiftValue(value, [&](const void* pointer) {
-        listener(pointer);
-      });
     });
   }
 
@@ -279,6 +194,24 @@ namespace margelo::nitro::flyck::swift_bridge {
     auto wrapper = std::dynamic_pointer_cast<margelo::nitro::flyck::HybridPurchasesSpecSwift>(value);
     if (!wrapper) throw std::runtime_error("HybridPurchasesSpec is not implemented in Swift");
     return wrapper->getSwiftPart().toUnsafe();
+  }
+
+  Promise_swift__String create_Promise_swift__String() { return Promise_swift__String::pending(); }
+
+  void reject_Promise_swift__String(const Promise_swift__String& promise, std::exception_ptr error) { promise.reject(std::move(error)); }
+
+  void listenRejected_Promise_swift__String(const Promise_swift__String& promise, std::function<void(const std::exception_ptr&)> listener) { promise.addOnRejectedListener(std::move(listener)); }
+
+  void resolve_Promise_swift__String(const Promise_swift__String& promise, const void* NON_NULL value) {
+    promise.resolve(NitroModules::copySwiftValue<swift::String>(value));
+  }
+
+  void listen_Promise_swift__String(const Promise_swift__String& promise, std::function<void(const void* NON_NULL)> listener) {
+    promise.addOnResolvedListener([listener = std::move(listener)](const swift::String& value) {
+      NitroModules::withSwiftValue(value, [&](const void* pointer) {
+        listener(pointer);
+      });
+    });
   }
 
   std__shared_ptr_margelo__nitro__flyck__HybridRouterAccessibilitySpec_ create_std__shared_ptr_margelo__nitro__flyck__HybridRouterAccessibilitySpec_(void* NON_NULL pointer) {

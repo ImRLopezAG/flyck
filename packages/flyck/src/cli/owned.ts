@@ -2,6 +2,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { join, relative, sep } from "node:path";
 import { applySplash, type Output } from "../cli-kit/apply";
 import { assertContained } from "../cli-kit/contained";
+import { mergeStringsFile } from "../cli-kit/usageStrings";
 import { iosAppFolder } from "../cli-kit/paths";
 import { parsePlist, writePlist, type PlistValue } from "../cli-kit/plist";
 import { directDependencies, readManifest, type DiscoveredModule } from "./discover";
@@ -12,6 +13,7 @@ import { directDependencies, readManifest, type DiscoveredModule } from "./disco
  */
 export type OwnedEntry =
   | { kind: "block"; file: string; start: string; end: string }
+  | { kind: "strings-key"; file: string; key: string }
   | { kind: "plist-key"; file: string; key: string }
   | { kind: "plist-prefix"; file: string; key: string; prefix: string }
   | { kind: "marked-lines"; file: string; mark: string };
@@ -91,6 +93,8 @@ const isDict = (value: PlistValue | undefined): value is Dict =>
 
 function removeEntry(text: string, entry: OwnedEntry): string {
   switch (entry.kind) {
+    case "strings-key":
+      return mergeStringsFile(text, {}, [entry.key]);
     case "block":
       return withoutBlocks(text, entry.start, entry.end);
     case "marked-lines":

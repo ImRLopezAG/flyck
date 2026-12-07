@@ -121,7 +121,7 @@ const coreOptions: { [K in keyof RouterPluginOptions]-?: Parser } = {
 
 /** Options that moved to a feature's own app.json entry, and the entry that now takes them. */
 const featureOptions: Readonly<Record<string, string>> = {
-  auth: "flyck/plugin/auth",
+  auth: "@flyck/auth/plugin",
   shortcuts: "@flyck/activity/plugin",
   widgets: "@flyck/activity/plugin",
   liveActivities: "@flyck/activity/plugin",

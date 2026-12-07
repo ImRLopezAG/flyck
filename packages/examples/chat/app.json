@@ -24,7 +24,7 @@
         }
       ],
       [
-        "flyck/plugin/auth",
+        "@flyck/auth/plugin",
         {
           "callback": "chat://auth/callback",
           "faceIdUsageDescription": "Chat unlocks with Face ID when the app lock is on."

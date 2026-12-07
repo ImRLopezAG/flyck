@@ -1,6 +1,5 @@
 import { existsSync } from "node:fs";
 import { join } from "node:path";
-import { readAuthEntry } from "../cli/entries";
 // permissions — begin
 const providers = new Set<(root: string) => string[]>();
 export const provideDeclaredUsageStrings = (provider: (root: string) => string[]) => {
@@ -16,10 +15,6 @@ export const provideDeclaredUsageStrings = (provider: (root: string) => string[]
 export function declaredUsageStrings(root: string): string[] {
   if (!existsSync(join(root, "app.json"))) return [];
   const strings: string[] = [];
-  // biometric — begin
-  const faceId = readAuthEntry(root)?.faceIdUsageDescription;
-  if (faceId !== undefined) strings.push(faceId);
-  // biometric — end
   // permissions — begin
   for (const provider of providers) strings.push(...provider(root));
   // permissions — end

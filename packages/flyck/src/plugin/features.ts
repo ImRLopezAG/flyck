@@ -18,18 +18,6 @@ interface BuiltInFeature {
 
 const builtInFeatures: readonly BuiltInFeature[] = [
   {
-    packageName: "@flyck/auth",
-    register(context) {
-      // `__root`'s `auth` option types `context.auth` with no app `declare module`.
-      contributeFooter(context, "@flyck/auth", () => ({
-        imports: [`import type { RootAuth } from 'flyck'`],
-        register: { auth: "RootAuth<typeof rootRouteImport>" },
-      }));
-      declareOptionKeys(context, "@flyck/auth", { routeOptions: ["biometric"], rootOptions: ["auth", "biometric"] });
-      return [];
-    },
-  },
-  {
     packageName: "@flyck/flags",
     register(context, options) {
       contributeFooter(context, "@flyck/flags", (tree) => {

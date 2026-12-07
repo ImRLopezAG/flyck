@@ -32,29 +32,29 @@ namespace margelo::nitro::flyck {
       static const auto clazz = javaClassStatic();
       switch (value) {
         case 0: {
-          static const auto field_NONE = clazz->getStaticField<JNetworkType>("NONE");
-          static const auto instance_NONE = jni::make_global(clazz->getStaticFieldValue(field_NONE));
-          return instance_NONE;
-        }
-        case 1: {
           static const auto field_WIFI = clazz->getStaticField<JNetworkType>("WIFI");
           static const auto instance_WIFI = jni::make_global(clazz->getStaticFieldValue(field_WIFI));
           return instance_WIFI;
         }
-        case 2: {
+        case 1: {
           static const auto field_CELLULAR = clazz->getStaticField<JNetworkType>("CELLULAR");
           static const auto instance_CELLULAR = jni::make_global(clazz->getStaticFieldValue(field_CELLULAR));
           return instance_CELLULAR;
         }
-        case 3: {
+        case 2: {
           static const auto field_ETHERNET = clazz->getStaticField<JNetworkType>("ETHERNET");
           static const auto instance_ETHERNET = jni::make_global(clazz->getStaticFieldValue(field_ETHERNET));
           return instance_ETHERNET;
         }
-        case 4: {
+        case 3: {
           static const auto field_OTHER = clazz->getStaticField<JNetworkType>("OTHER");
           static const auto instance_OTHER = jni::make_global(clazz->getStaticFieldValue(field_OTHER));
           return instance_OTHER;
+        }
+        case 4: {
+          static const auto field_NONE = clazz->getStaticField<JNetworkType>("NONE");
+          static const auto instance_NONE = jni::make_global(clazz->getStaticFieldValue(field_NONE));
+          return instance_NONE;
         }
         default: [[unlikely]]
           throw std::invalid_argument("Invalid NetworkType value: " + std::to_string(value));

@@ -1,4 +1,4 @@
-import { observeAuth } from "../auth/session";
+import { observeAuth } from "../extensions/session";
 import { currentFlags, currentFlagsOptions, isGatedFlag } from "./registry";
 
 interface FlagsRouter {

@@ -1,5 +1,5 @@
 import { MMKV } from "nitro-mmkv";
-import { currentAuth } from "../auth/session";
+import { currentAuth } from "../extensions/session";
 import { configureFlagRuntime } from "./registry";
 import type { FlagDeclaration } from "./types";
 

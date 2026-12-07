@@ -20,13 +20,12 @@ export default defineConfig({
       // extensions — begin
       "src/extensions/index.ts",
       "src/extensions/in-tree.ts",
-      ...["auth", "flags", "purchases", "theme", "devtools", "splash"].map((name) => `src/${name}/register.ts`),
+      ...["flags", "purchases", "theme", "devtools", "splash"].map((name) => `src/${name}/register.ts`),
       // extensions — end
       "src/polyfills.ts",
       "src/index.ts",
       "src/internal.ts",
       "src/plugin/index.ts",
-      "src/plugin/auth.ts",
 
       "src/entry/index.tsx",
       "src/devtools/index.ts",
@@ -51,14 +50,6 @@ export default defineConfig({
       // permissions — begin
 
       // permissions — end
-      // auth — begin
-      "src/auth/index.ts",
-      // auth-adapters — begin
-      "src/auth/workos/index.ts",
-      "src/auth/better-auth/index.ts",
-      "src/auth/oidc/index.ts",
-      // auth-adapters — end
-      // auth — end
       // flags — begin
       "src/flags/index.ts",
       // flags — end

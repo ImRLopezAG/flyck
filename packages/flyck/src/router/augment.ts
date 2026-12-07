@@ -291,14 +291,6 @@ declare module "@tanstack/router-core" {
      */
     keyboard?: KeyboardOptions;
     // keyboard — end
-    // biometric — begin
-    /**
-     * Asks for Face ID, Touch ID or BiometricPrompt on every entry into this route, even while
-     * the app is unlocked, deep links and notification taps included. A cancel stays on the
-     * screen that was showing, or goes home for a deep link.
-     */
-    biometric?: import("../auth/lock/connect").BiometricRouteOption;
-    // biometric — end
   }
 
   export interface FilebaseRouteOptionsInterface<
@@ -419,18 +411,6 @@ declare module "@tanstack/router-core" {
   }
 }
 // telemetry — end
-
-// auth — begin
-declare module "@tanstack/router-core" {
-  export interface RootRouteOptionsExtensions {
-    /**
-     * The app's `createAuth(adapter)`. Its state reaches every route as `context.auth`, the first
-     * load waits for the stored session, and sign-in, sign-out and token expiry invalidate the router.
-     */
-    auth?: import("../auth/createAuth").AnyAuth;
-  }
-}
-// auth — end
 
 // flags — begin
 declare module "@tanstack/router-core" {

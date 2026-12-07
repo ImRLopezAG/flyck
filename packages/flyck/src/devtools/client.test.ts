@@ -62,7 +62,7 @@ import { connectDevtools, DEFAULT_DEVTOOLS_PORT } from "./client";
 import { overlayVisible, setOverlayVisible } from "./overlayState";
 import type { DevtoolsSnapshot } from "./model";
 // auth — begin
-import { createAuth } from "../auth/createAuth";
+import { publishAuth } from "../extensions/session";
 // auth — end
 
 function createTree() {
@@ -128,22 +128,12 @@ describe("connectDevtools", () => {
 
   // auth — begin
   it("publishes the session for the Session panel, without tokens, and again when it changes", async () => {
-    let session: { user: { id: string } } | null = { user: { id: "ada" } };
-    const auth = createAuth({
-      getSession: async () => session,
-      signIn: async () => session,
-      signOut: async () => {
-        session = null;
-      },
-      getToken: async () => "secret-token",
-      onChange: () => () => {},
-    });
-    await auth.ready;
+    publishAuth({ status: "signedIn", userId: "ada" });
     const devtools = connectDevtools({ windowId: "main", tree: createTree(), layout: { kind: "stack", outlet: "a" } });
     const socket = FakeSocket.last!;
     socket.open();
     expect(socket.snapshots().at(-1)!.auth).toEqual({ status: "signedIn", userId: "ada" });
-    await auth.signOut();
+    publishAuth({ status: "signedOut" });
     expect(socket.snapshots().at(-1)!.auth).toEqual({ status: "signedOut" });
     expect(socket.sent.join("")).not.toContain("secret-token");
     devtools.dispose();

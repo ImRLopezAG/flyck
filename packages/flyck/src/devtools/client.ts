@@ -7,7 +7,7 @@ import type { AnyFlyck } from "../router/createRouter";
 import { runCommand, type Relaunch } from "./commands";
 import { snapshotOf } from "./model";
 // auth — begin
-import { currentAuth, observeAuth } from "../auth/session";
+import { currentAuth, observeAuth } from "../extensions/session";
 // auth — end
 // accessibility — begin
 import { auditIssues, subscribeAudit } from "../a11y/audit";

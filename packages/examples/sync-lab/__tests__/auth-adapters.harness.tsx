@@ -1,6 +1,6 @@
 import { describe, expect, it } from "nitro-ui-harness";
-import { createOidcAdapter } from "flyck/auth/oidc";
-import { createBetterAuthAdapter } from "flyck/auth/better-auth";
+import { createOidcAdapter } from "@flyck/auth/oidc";
+import { createBetterAuthAdapter } from "@flyck/auth/better-auth";
 
 // Run later on signed iOS and Android with the local providers described in docs/auth/adapters.md.
 // Complete the native sign-in sheet when each harness scenario opens it.

@@ -5,8 +5,9 @@ import "@flyck/i18n/register";
 import { describe, expect, it, waitFor } from "nitro-ui-harness";
 import { Text } from "nitro-ui-renderer";
 import { createRootRoute, createRoute } from "flyck";
-import { createAuth, requireAuth, type AuthAdapter, type AuthSession } from "flyck/auth";
-import { mockBiometrics, renderRouter } from "flyck/testing";
+import { createAuth, requireAuth, type AuthAdapter, type AuthSession } from "@flyck/auth";
+import { mockBiometrics } from "@flyck/auth/testing";
+import { renderRouter } from "flyck/testing";
 
 // Biometric unlock against the native stacks, with scripted prompt results: the cold-start lock
 // screen and its retry (the built-in screen covers the navigators and nothing protected loads

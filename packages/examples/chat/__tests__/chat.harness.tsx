@@ -3,9 +3,10 @@ import { Text } from "nitro-ui-renderer";
 import { MutationObserver, onlineManager, QueryClient } from "@tanstack/query-core";
 import { MMKV } from "nitro-mmkv";
 import { createRootRoute, createRoute } from "flyck";
-import { createAuth, requireAuth, type AuthAdapter, type AuthSession } from "flyck/auth";
+import { createAuth, requireAuth, type AuthAdapter, type AuthSession } from "@flyck/auth";
 import { setMutationStorage, useSyncStatus } from "flyck/state";
-import { mockBiometrics, renderRouter, simulateNotificationTap } from "flyck/testing";
+import { mockBiometrics } from "@flyck/auth/testing";
+import { renderRouter, simulateNotificationTap } from "flyck/testing";
 import { createAccountOutbox } from "../src/accountOutbox";
 import { chatIdFromUrl, foregroundFor } from "../src/logic";
 

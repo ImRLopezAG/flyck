@@ -34,7 +34,7 @@
         }
       ],
       [
-        "flyck/plugin/auth",
+        "@flyck/auth/plugin",
         {
           "faceIdUsageDescription": "Sync Lab unlocks its session with Face ID."
         }

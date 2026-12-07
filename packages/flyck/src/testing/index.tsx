@@ -342,8 +342,6 @@ export async function simulateNotificationTap(
 }
 // notifications-routing — end
 // biometric — begin
-export { mockBiometrics } from "../auth/mockBiometrics";
-export type { MockBiometrics, MockBiometricsOptions } from "../auth/mockBiometrics";
 // biometric — end
 // screen-security — begin
 export { mockScreenSecurity } from "../screen/mockScreenSecurity";

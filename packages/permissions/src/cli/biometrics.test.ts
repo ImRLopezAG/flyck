@@ -18,7 +18,7 @@ const setup = () => runSetup(root, readSetupOptions(root, parseOptions(readPlugi
 let catalogs: Record<string, Record<string, string>> = {};
 function configure(options: { i18n?: string[] } = {}) {
   const app = JSON.parse(read("app.json"));
-  app.bundler.plugins.push(["flyck/plugin/auth", { faceIdUsageDescription: USAGE }]);
+  app.bundler.plugins.push(["@flyck/auth/plugin", { faceIdUsageDescription: USAGE }]);
   writeFileSync(join(root, "app.json"), JSON.stringify(app));
   const locales = options.i18n?.slice(1);
   if (locales !== undefined) {

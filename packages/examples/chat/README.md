@@ -26,7 +26,7 @@ Sign in with **Sign in** and pick a user on the dev page. Run the harness tests 
 - **An OpenID Connect provider** with discovery, an authorization page, a PKCE-checked token endpoint, refresh tokens, ES256 ID tokens, JWKS and logout. Its page offers Ada and Grace with no password, so it is for local development only.
 - **The chat API** behind a bearer token: `GET /api/chats`, `GET /api/chats/:id/messages`, and `POST /api/chats/:id/messages`. The POST takes an `Idempotency-Key` header, so a message the outbox sends again is stored only once.
 
-The app reaches it at `http://localhost:8787` with `allowInsecureLocalhost`. A real app points `createOidcAdapter` at its identity provider over HTTPS, or uses `flyck/auth/workos`.
+The app reaches it at `http://localhost:8787` with `allowInsecureLocalhost`. A real app points `createOidcAdapter` at its identity provider over HTTPS, or uses `@flyck/auth/workos`.
 
 ## What it shows
 

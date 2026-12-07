@@ -2,7 +2,7 @@ import { createPurchases, PurchaseFailure, type PurchaseErrorCode, type Purchase
 import { nativePurchases } from "./native";
 import { purchaseEvent } from "./events";
 import type { PurchasesOptions } from "./types";
-import { safeRedirect } from "../auth/requireAuth";
+import { safeRedirect } from "../linking/safeRedirect";
 
 let active: PurchasesClient | undefined;
 let configuration: PurchasesOptions | undefined;

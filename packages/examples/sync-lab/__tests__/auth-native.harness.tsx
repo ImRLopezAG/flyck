@@ -1,5 +1,5 @@
 import { describe, expect, it } from "nitro-ui-harness";
-import { pkce, pkceChallenge, secureStore } from "flyck/auth";
+import { pkce, pkceChallenge, secureStore } from "@flyck/auth";
 
 // The native auth pieces against the real Keychain and Android Keystore. Scenarios that need a
 // person or a relaunch are run by hand on iOS and Android; see the plan's U62:

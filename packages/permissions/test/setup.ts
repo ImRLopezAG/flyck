@@ -1,6 +1,6 @@
 import * as notifications from "@flyck/notifications/cli";
 import * as activity from "@flyck/activity/cli";
-import { runSetup as coreSetup, applySplash, planUsageStrings } from "flyck/cli-kit";
+import { runSetup as coreSetup, applySplash, planUsageStrings, readAppEntry } from "flyck/cli-kit";
 import * as module from "../src/cli";
 export const runSetup: typeof coreSetup = (root, options) =>
   coreSetup(root, options, [
@@ -10,8 +10,10 @@ export const runSetup: typeof coreSetup = (root, options) =>
         setup: [
           {
             name: "biometrics",
-            run: (root, options) => {
-              const description = options.auth?.faceIdUsageDescription;
+            run: (root) => {
+              const description = (
+                readAppEntry(root, "@flyck/auth/plugin") as { faceIdUsageDescription?: string } | undefined
+              )?.faceIdUsageDescription;
               if (description === undefined) return { written: [], notes: [] };
               const plan = planUsageStrings(root, {
                 strings: { NSFaceIDUsageDescription: description },

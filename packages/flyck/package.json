@@ -56,10 +56,6 @@
       "types": "./dist/purchases/index.d.ts",
       "import": "./dist/purchases/index.js"
     },
-    "./auth": {
-      "types": "./dist/auth/index.d.ts",
-      "import": "./dist/auth/index.js"
-    },
     "./state": {
       "types": "./dist/state/index.d.ts",
       "import": "./dist/state/index.js"
@@ -71,10 +67,6 @@
     "./device": {
       "types": "./dist/device/index.d.ts",
       "import": "./dist/device/index.js"
-    },
-    "./plugin/auth": {
-      "types": "./dist/plugin/auth.d.ts",
-      "import": "./dist/plugin/auth.js"
     },
     "./telemetry": {
       "types": "./dist/telemetry/index.d.ts",
@@ -96,18 +88,6 @@
       "types": "./dist/telemetry/posthog/index.d.ts",
       "import": "./dist/telemetry/posthog/index.js"
     },
-    "./auth/workos": {
-      "types": "./dist/auth/workos/index.d.ts",
-      "import": "./dist/auth/workos/index.js"
-    },
-    "./auth/better-auth": {
-      "types": "./dist/auth/better-auth/index.d.ts",
-      "import": "./dist/auth/better-auth/index.js"
-    },
-    "./auth/oidc": {
-      "types": "./dist/auth/oidc/index.d.ts",
-      "import": "./dist/auth/oidc/index.js"
-    },
     "./extensions": {
       "types": "./dist/extensions/index.d.ts",
       "import": "./dist/extensions/index.js"
@@ -115,10 +95,6 @@
     "./kit": {
       "types": "./dist/kit/index.d.ts",
       "import": "./dist/kit/index.js"
-    },
-    "./auth/register": {
-      "types": "./dist/auth/register.d.ts",
-      "import": "./dist/auth/register.js"
     },
     "./flags/register": {
       "types": "./dist/flags/register.d.ts",
@@ -150,9 +126,6 @@
   "dependencies": {
     "@jridgewell/remapping": "2.3.5",
     "@material/material-color-utilities": "0.3.0",
-    "@noble/hashes": "2.4.0",
-    "@oslojs/crypto": "1.0.1",
-    "@oslojs/encoding": "1.1.0",
     "@sentry/core": "11.23.0",
     "@standard-schema/spec": "1.1.0",
     "@tanstack/devtools": "0.17.0",
@@ -172,7 +145,6 @@
     "@types/react": "19.3.0",
     "@types/react-dom": "19.2.3",
     "@types/react-test-renderer": "19.1.0",
-    "better-auth": "1.7.29",
     "nitro-core": "1.0.0-alpha.nightly.137.gd4793c40b8b8",
     "nitro-mmkv": "0.4.0",
     "nitro-networking": "0.4.0",
@@ -190,7 +162,6 @@
   },
   "peerDependencies": {
     "@react-navigation/core": "7.24.0",
-    "better-auth": "1.7.29",
     "nitro-core": "1.0.0-alpha.nightly.137.gd4793c40b8b8",
     "nitro-mmkv": "0.4.0",
     "nitro-networking": "0.4.0",
@@ -205,9 +176,6 @@
       "optional": true
     },
     "nitro-mmkv": {
-      "optional": true
-    },
-    "better-auth": {
       "optional": true
     }
   }

@@ -81,3 +81,10 @@ export { toastQueue } from "../toast/api";
 export { attachSlots } from "../slots/slotRouter";
 export { firstLoadSettled } from "../splash/firstLoad";
 // activity and notifications — end
+
+// auth — begin
+export { currentAuth, observeAuth, publishAuth, type AuthSummary } from "../extensions/session";
+export { safeRedirect } from "../linking/safeRedirect";
+export { DEEP_LINK_STATE } from "../history/outletHistory";
+export type { AppState } from "../state/appState";
+// auth — end
