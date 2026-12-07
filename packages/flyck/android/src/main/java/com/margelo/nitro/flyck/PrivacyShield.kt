@@ -151,11 +151,20 @@ object PrivacyShield {
   private val coversSwitcher: Boolean
     get() = screenHidesSwitcher && !screenBlocksCapture && !lockEnabled
 
+  /**
+   * Whether the activity stays to be seen. A relaunch (a rotation, say) pauses the old activity
+   * before destroying it; a cover added then is never shown and its window outlives the activity.
+   * The recreated activity covers itself when it leaves the front.
+   */
+  private fun canCover(activity: Activity) =
+    coversSwitcher && !activity.isFinishing && !activity.isChangingConfigurations && !activity.isDestroyed
+
   /** The activity left the front (paused, or lost top-resumed in multi-window). Call on the main thread. */
   fun onBackground(activity: Activity) {
-    if (!coversSwitcher || activity.isFinishing) return
+    if (!canCover(activity)) return
     coveredActivity = activity
-    if (switcherCover?.isAttachedToWindow == true && switcherCoverHost === activity) return
+    // Pause and loss of top-resumed both arrive; the second keeps the cover already added.
+    if (switcherCover != null && switcherCoverHost === activity) return
     addSwitcherCover(activity)
   }
 
@@ -169,12 +178,13 @@ object PrivacyShield {
   fun onDestroyed(activity: Activity) {
     if (coveredActivity === activity) coveredActivity = null
     if (switcherCoverHost === activity) removeSwitcherCover()
+    LockCover.onDestroyed(activity)
   }
 
   /** Puts the switcher cover back on top after a window was added above it. Call on the main thread. */
   fun raiseSwitcherCover() {
     val activity = coveredActivity ?: return
-    if (!coversSwitcher || activity.isFinishing) return
+    if (!canCover(activity)) return
     addSwitcherCover(activity)
   }
 
@@ -220,8 +230,10 @@ object PrivacyShield {
 
   private fun removeSwitcherCover() {
     val cover = switcherCover ?: return
+    // Even when not attached yet: a window added this frame attaches on its first
+    // traversal, and skipping it then leaks it.
     try {
-      if (cover.isAttachedToWindow) switcherCoverHost?.windowManager?.removeViewImmediate(cover)
+      switcherCoverHost?.windowManager?.removeViewImmediate(cover)
     } catch (error: Exception) {
       // The activity's window is already gone.
     }
@@ -286,10 +298,16 @@ object LockCover {
     activity.window.decorView.post { attach() }
   }
 
+  /** The activity is going away: its cover window goes with it; a recreated one shows it again. */
+  fun onDestroyed(activity: Activity) {
+    if (host === activity) detach()
+  }
+
   private fun detach() {
     val current = view ?: return
+    // Even when not attached yet: a window added this frame attaches on its first traversal.
     try {
-      if (current.isAttachedToWindow) host?.windowManager?.removeViewImmediate(current)
+      host?.windowManager?.removeViewImmediate(current)
     } catch (error: Exception) {
       // The activity's window is already gone.
     }
@@ -328,7 +346,8 @@ object LockCover {
       } catch (error: Exception) {
         return
       }
-    if (activity.isFinishing) return
+    // An activity being torn down never shows it; the recreated one does, through `reattach`.
+    if (activity.isFinishing || activity.isChangingConfigurations || activity.isDestroyed) return
     val token = activity.window.attributes.token
     if (token == null) {
       activity.window.decorView.post { attach() }

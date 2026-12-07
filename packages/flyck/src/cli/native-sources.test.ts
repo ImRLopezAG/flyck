@@ -175,6 +175,41 @@ describe("router native sources", () => {
     expect(activity).toContain("PrivacyShield.onDestroyed(activity)");
   });
 
+  it("never cover an Android activity being torn down, and always drop its cover window on destroy", () => {
+    const source = read(join(kotlinDir, "PrivacyShield.kt"));
+    const shield = source.slice(source.indexOf("\nobject PrivacyShield"), source.indexOf("\nobject LockCover"));
+    // A relaunch pauses the old activity: a cover added then is never seen and leaks its window.
+    const guard = shield.slice(shield.indexOf("private fun canCover"), shield.indexOf("fun onBackground("));
+    for (const state of ["isFinishing", "isChangingConfigurations", "isDestroyed"]) expect(guard).toContain(state);
+    const background = shield.slice(shield.indexOf("fun onBackground("), shield.indexOf("fun onForeground()"));
+    const raise = shield.slice(
+      shield.indexOf("fun raiseSwitcherCover()"),
+      shield.indexOf("private fun addSwitcherCover"),
+    );
+    expect(background).toContain("canCover(activity)");
+    expect(raise).toContain("canCover(activity)");
+    // A window added this frame is not attached yet; removal must not wait for that.
+    const remove = shield.slice(shield.indexOf("private fun removeSwitcherCover"), shield.indexOf("fun apply(window"));
+    expect(remove).toContain("removeViewImmediate(cover)");
+    expect(remove).not.toContain("isAttachedToWindow");
+    const covered = shield.slice(shield.indexOf("fun onBackground("), shield.indexOf("fun onForeground()"));
+    expect(covered).not.toContain("isAttachedToWindow");
+    const destroyed = shield.slice(shield.indexOf("fun onDestroyed("), shield.indexOf("fun raiseSwitcherCover()"));
+    expect(destroyed).toContain("removeSwitcherCover()");
+    expect(read(join(kotlinDir, "InTreeActivityListeners.kt"))).toContain(
+      "override fun onDestroy(activity: FlyckActivity) = PrivacyShield.onDestroyed(activity)",
+    );
+    // The lock's cover too: the recreated activity shows it again, the old one never keeps it.
+    expect(destroyed).toContain("LockCover.onDestroyed(activity)");
+    const lock = source.slice(source.indexOf("\nobject LockCover"));
+    const attach = lock.slice(lock.indexOf("private fun attach()"), lock.indexOf("private fun build("));
+    for (const state of ["isFinishing", "isChangingConfigurations", "isDestroyed"]) expect(attach).toContain(state);
+    const lockDestroyed = lock.slice(lock.indexOf("fun onDestroyed("), lock.indexOf("private fun detach()"));
+    expect(lockDestroyed).toContain("detach()");
+    const detach = lock.slice(lock.indexOf("private fun detach()"), lock.indexOf("private fun hideFromAccessibility"));
+    expect(detach).not.toContain("isAttachedToWindow");
+  });
+
   it("build every Android control from the app's palette, not stock Material 3", () => {
     const theme = read(join(kotlinDir, "ControlTheme.kt"));
     expect(theme).toContain("DynamicColors.wrapContextIfAvailable(material)");
