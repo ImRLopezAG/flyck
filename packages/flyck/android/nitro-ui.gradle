@@ -5,8 +5,3 @@
 android.sourceSets.main.res.srcDir(new File(buildscript.sourceFile.parentFile, "src/main/res"))
 // Release-build rules flyck's own dependencies need, applied to the app that bundles it.
 android.defaultConfig.consumerProguardFiles(new File(buildscript.sourceFile.parentFile, "consumer-rules.pro"))
-dependencies {
-  // purchases — begin
-  implementation "com.android.billingclient:billing-ktx:8.0.0"
-  // purchases — end
-}

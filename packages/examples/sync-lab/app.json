@@ -33,6 +33,8 @@
           }
         }
       ],
+      "@flyck/flags/plugin",
+      "@flyck/purchases/plugin",
       [
         "@flyck/auth/plugin",
         {

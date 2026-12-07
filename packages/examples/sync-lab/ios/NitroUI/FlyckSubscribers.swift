@@ -4,6 +4,7 @@ import FlyckActivity
 import FlyckAuth
 import FlyckNotifications
 import FlyckPermissions
+import FlyckPurchases
 import FlyckSpotlight
 import FlyckTasks
 import Foundation

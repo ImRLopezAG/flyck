@@ -98,15 +98,6 @@ describe("route tree generation", () => {
     expect(register).toContain("theme: typeof theme");
   });
 
-  test("the footer registers src/flags.ts when the app has one, and not otherwise", async () => {
-    await withFeatures(defaultOptions).run();
-    expect(tree()).not.toContain("flags");
-    writeFileSync(join(root, "src/flags.ts"), "export default {};\n");
-    await withFeatures(defaultOptions).run();
-    expect(tree()).toContain("import type flags from './flags'");
-    const register = tree().match(/interface Register \{([^}]*)\}/)![1]!;
-    expect(register).toContain("flags: typeof flags");
-  });
   test("the footer maps each layout route to its navigator", async () => {
     await withFeatures(defaultOptions).run();
     expect(tree()).toMatch(/interface RouteNavigators \{\s*'\/_tabs': 'tabs'\s*'\/_tabs\/': 'stack'\s*\}/);

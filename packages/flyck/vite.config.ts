@@ -6,9 +6,6 @@ export default defineConfig({
     outExtensions: () => ({ js: ".js", dts: ".d.ts" }),
     report: false,
     entry: [
-      // purchases — begin
-      "src/purchases/index.ts",
-      // purchases — end
       // telemetry — begin
       "src/telemetry/index.ts",
       // telemetry-adapters — begin
@@ -20,7 +17,7 @@ export default defineConfig({
       // extensions — begin
       "src/extensions/index.ts",
       "src/extensions/in-tree.ts",
-      ...["flags", "purchases", "theme", "devtools", "splash"].map((name) => `src/${name}/register.ts`),
+      ...["theme", "devtools", "splash"].map((name) => `src/${name}/register.ts`),
       // extensions — end
       "src/polyfills.ts",
       "src/index.ts",
@@ -50,9 +47,6 @@ export default defineConfig({
       // permissions — begin
 
       // permissions — end
-      // flags — begin
-      "src/flags/index.ts",
-      // flags — end
     ],
     root: "src",
     unbundle: false,

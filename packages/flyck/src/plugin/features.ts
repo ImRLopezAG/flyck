@@ -1,8 +1,7 @@
 import type { Plugin } from "rolldown";
 import { resolveConventions } from "./conventions";
-import { flagsPlugin } from "./flags";
 import type { RouterPluginOptions } from "./options";
-import { contributeFooter, declareOptionKeys, type BuildContext } from "./registry";
+import type { BuildContext } from "./registry";
 import { telemetryPlugin } from "./telemetry";
 
 /**
@@ -17,21 +16,6 @@ interface BuiltInFeature {
 }
 
 const builtInFeatures: readonly BuiltInFeature[] = [
-  {
-    packageName: "@flyck/flags",
-    register(context, options) {
-      contributeFooter(context, "@flyck/flags", (tree) => {
-        const file = resolveConventions(context.root, options).flagsEntry();
-        if (file === undefined) return undefined;
-        return { imports: [`import type flags from '${tree.importPath(file)}'`], register: { flags: "typeof flags" } };
-      });
-      declareOptionKeys(context, "@flyck/flags", {
-        routeOptions: ["flag", "variant"],
-        rootOptions: ["flags", "flag", "variant"],
-      });
-      return [flagsPlugin(context.root, options)];
-    },
-  },
   {
     packageName: "@flyck/telemetry",
     register(context, options) {

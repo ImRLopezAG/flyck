@@ -15,6 +15,7 @@
     "@flyck/activity": "workspace:*",
     "@flyck/db": "workspace:*",
     "@flyck/device-image-picker": "workspace:*",
+    "@flyck/flags": "workspace:*",
     "@flyck/forms": "workspace:*",
     "@flyck/i18n": "workspace:*",
     "@flyck/notifications": "workspace:*",

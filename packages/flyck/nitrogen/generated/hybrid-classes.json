@@ -71,20 +71,6 @@
         "language": "swift"
       }
     },
-    "Purchases": {
-      "android": {
-        "implementation": {
-          "className": "HybridPurchases"
-        },
-        "language": "kotlin"
-      },
-      "apple": {
-        "implementation": {
-          "className": "HybridPurchases"
-        },
-        "language": "swift"
-      }
-    },
     "RouterAccessibility": {
       "android": {
         "implementation": {

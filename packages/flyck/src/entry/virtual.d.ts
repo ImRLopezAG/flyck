@@ -37,10 +37,3 @@ declare module "virtual:flyck/theme" {
   /** The platform the build is for; undefined in tooling builds. */
   export const platform: "ios" | "android" | undefined;
 }
-
-// flags — begin
-declare module "virtual:flyck/flags" {
-  /** The default export of the app's `src/flags.ts`, or `undefined` when it has none. */
-  export const flags: import("../flags/types").FlagDeclaration | undefined;
-}
-// flags — end

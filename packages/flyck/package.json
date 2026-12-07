@@ -52,10 +52,6 @@
       "import": "./dist/devtools/index.js"
     },
     "./devtools-panel": "./src/plugin/devtools/panel/main.ts",
-    "./purchases": {
-      "types": "./dist/purchases/index.d.ts",
-      "import": "./dist/purchases/index.js"
-    },
     "./state": {
       "types": "./dist/state/index.d.ts",
       "import": "./dist/state/index.js"
@@ -76,10 +72,6 @@
       "types": "./dist/plugin/telemetry.d.ts",
       "import": "./dist/plugin/telemetry.js"
     },
-    "./flags": {
-      "types": "./dist/flags/index.d.ts",
-      "import": "./dist/flags/index.js"
-    },
     "./telemetry/sentry": {
       "types": "./dist/telemetry/sentry/index.d.ts",
       "import": "./dist/telemetry/sentry/index.js"
@@ -95,14 +87,6 @@
     "./kit": {
       "types": "./dist/kit/index.d.ts",
       "import": "./dist/kit/index.js"
-    },
-    "./flags/register": {
-      "types": "./dist/flags/register.d.ts",
-      "import": "./dist/flags/register.js"
-    },
-    "./purchases/register": {
-      "types": "./dist/purchases/register.d.ts",
-      "import": "./dist/purchases/register.js"
     },
     "./devtools/register": {
       "types": "./dist/devtools/register.d.ts",

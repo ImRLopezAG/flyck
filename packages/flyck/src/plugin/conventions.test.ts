@@ -4,7 +4,6 @@ import { dirname, join } from "node:path";
 import { rolldown } from "rolldown";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vite-plus/test";
 import { resolveConventions } from "./conventions";
-import { flagsFile } from "./flags";
 import { createRouteGenerator } from "./generate";
 import { defaultOptions, parseOptions, resolveRouterEntry } from "./options";
 import { platformPlugin } from "./platform";
@@ -84,13 +83,13 @@ describe("convention paths", () => {
     write("src/tasks/ignored.ts", "export const Task = {};\n");
     const options = { themeEntry: "look/colors.tsx", flagsEntry: "config/features.ts", tasksDirectory: "jobs" };
     expect(themeFile(root, options)).toBe(join(root, "src/look/colors.tsx"));
-    expect(flagsFile(root, options)).toBe(join(root, "src/config/features.ts"));
+    expect(resolveConventions(root, options).flagsEntry()).toBe(join(root, "src/config/features.ts"));
     expect(resolveConventions(root, options).tasksDirectory).toBe(join(root, "src/jobs"));
   });
 
   test("a configured entry that is missing fails naming its path", () => {
     expect(() => themeFile(root, { themeEntry: "look/colors.ts" })).toThrow(/themeEntry.*look\/colors\.ts/);
-    expect(() => flagsFile(root, { flagsEntry: "nope.ts" })).toThrow(/flagsEntry.*nope\.ts/);
+    expect(() => resolveConventions(root, { flagsEntry: "nope.ts" }).flagsEntry()).toThrow(/flagsEntry.*nope\.ts/);
     expect(() => resolveConventions(root, { tasksDirectory: "jobs" })).toThrow(/tasksDirectory.*jobs/);
   });
 
@@ -100,7 +99,7 @@ describe("convention paths", () => {
     write("src/tasks/sync.ts", "export const Task = {};\n");
     expect(themeFile(root)).toBe(join(root, "src/theme.ts"));
     expect(themeFile(root, { themeEntry: false })).toBeUndefined();
-    expect(flagsFile(root, { flagsEntry: false })).toBeUndefined();
+    expect(resolveConventions(root, { flagsEntry: false }).flagsEntry()).toBeUndefined();
     expect(resolveConventions(root, { tasksDirectory: false }).tasksDirectory).toBeUndefined();
   });
 
