@@ -1,17 +1,13 @@
 {
   "name": "Chat",
-  "modules": [
-    "Modules/*"
-  ],
+  "modules": ["Modules/*"],
   "bundler": {
     "plugins": [
       [
         "flyck/plugin",
         {
           "linking": {
-            "schemes": [
-              "chat"
-            ]
+            "schemes": ["chat"]
           },
           "icon": {
             "image": "./assets/icon/icon.png",
