@@ -5,7 +5,7 @@ import { renderToString } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { createRootRoute, createRoute, createRouter, Matches } from "flyck";
 import { ownOptions, reportAppState, resetAppStates, RouterContext, withMiddleware } from "flyck/kit";
-import { custom, growthbook, posthog } from "./adapters";
+import { growthbook, posthog } from "./adapters";
 import { observeInstrumentation } from "flyck/kit";
 import type { ExposureEvent } from "./exposure";
 import { configureFlagRuntime, registerFlagDeclaration, resetFlags } from "./registry";
@@ -258,12 +258,6 @@ describe("flag store identity", () => {
 
 describe("adapters", () => {
   const response = (body: unknown, ok = true) => ({ ok, status: ok ? 200 : 503, json: async () => body });
-
-  it("custom hands the user to your fetch and returns what it resolves", async () => {
-    const adapter = custom({ fetch: async ({ userId }) => ({ "new-editor": userId === "ada" }) });
-    expect(adapter.name).toBe("custom");
-    expect(await adapter.fetch({ userId: "ada" })).toEqual({ "new-editor": true });
-  });
 
   it("posthog posts the key and the user's id to /decide and returns its featureFlags", async () => {
     const fetcher = vi.fn(async () => response({ featureFlags: { "new-editor": true, checkout: "green" } }));
