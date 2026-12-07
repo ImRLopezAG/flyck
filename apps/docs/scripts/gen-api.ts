@@ -1,18 +1,20 @@
 /**
- * Generates content/docs/reference/*.mdx from flyck's public entry points.
+ * Generates content/docs/reference/*.mdx from the public entry points of `flyck` and every
+ * `@flyck/*` package in the workspace.
  *
- * Reads packages/flyck/package.json `exports` and follows each subpath's source entry
+ * Reads each packages/<name>/package.json `exports` and follows each subpath's source entry
  * (read-only). For every exported name it records whether it is a type or a value,
  * its declaration kind, and the first sentence of its JSDoc comment. The output is
  * committed so the docs build does not depend on this script.
  *
  * Run with: bun run gen:api (from apps/docs)
  */
-import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 
 const docsRoot = resolve(import.meta.dirname, "..");
-const routerRoot = resolve(docsRoot, "../../packages/flyck");
+const packagesRoot = resolve(docsRoot, "../../packages");
+let routerRoot = resolve(packagesRoot, "flyck");
 const outDir = join(docsRoot, "content/docs/reference");
 
 interface ExportEntry {
@@ -160,60 +162,81 @@ function collect(file: string, seen = new Set<string>()): ExportEntry[] {
   return entries;
 }
 
-function slugFor(subpath: string): string {
-  return subpath === "." ? "flyck" : subpath.slice(2).replace(/\//g, "-");
+/** The reference page of one entry point: the core keeps its short slugs, a package's are prefixed. */
+function slugFor(packageName: string, subpath: string): string {
+  const rest = subpath === "." ? "" : subpath.slice(2).replace(/\//g, "-");
+  if (packageName === "flyck") return rest === "" ? "flyck" : rest;
+  const short = packageName.replace("@flyck/", "");
+  return rest === "" ? short : `${short}-${rest}`;
 }
+
+/** Entry points that are plumbing for the build, not API a user imports. */
+const SKIPPED_SUBPATHS = new Set(["./package.json", "./register", "./cli", "./entry"]);
 
 function escapeCell(text: string): string {
   return text.replace(/\|/g, "\\|").replace(/[{}<>]/g, (c) => `&#${c.charCodeAt(0)};`);
 }
 
-const pkg = JSON.parse(readFileSync(join(routerRoot, "package.json"), "utf8")) as {
+interface PackageJson {
+  name: string;
   exports: Record<string, string | { types?: string; import?: string }>;
-};
+}
 
 rmSync(outDir, { recursive: true, force: true });
 mkdirSync(outDir, { recursive: true });
 
+const workspacePackages = readdirSync(packagesRoot)
+  .map((folder) => join(packagesRoot, folder, "package.json"))
+  .filter((file) => existsSync(file))
+  .map((file) => ({ folder: dirname(file), json: JSON.parse(readFileSync(file, "utf8")) as PackageJson }))
+  .filter(({ json }) => json.name === "flyck" || json.name.startsWith("@flyck/"))
+  .sort((a, b) =>
+    a.json.name === "flyck" ? -1 : b.json.name === "flyck" ? 1 : a.json.name.localeCompare(b.json.name),
+  );
+
 const pages: string[] = [];
 const indexRows: string[] = [];
-for (const [subpath, target] of Object.entries(pkg.exports)) {
-  const types = typeof target === "string" ? target : (target.types ?? target.import);
-  if (!types) continue;
-  const entry = sourceFor(types);
-  if (!entry) continue;
-  const importPath = subpath === "." ? "flyck" : `flyck/${subpath.slice(2)}`;
-  const unique = new Map<string, ExportEntry>();
-  for (const item of collect(entry)) if (!unique.has(item.name)) unique.set(item.name, item);
-  const items = [...unique.values()].sort((a, b) => a.name.localeCompare(b.name));
-  const values = items.filter((item) => !item.isType);
-  const typeItems = items.filter((item) => item.isType);
-  const slug = slugFor(subpath);
-  pages.push(slug);
-  indexRows.push(`| [\`${importPath}\`](/docs/reference/${slug}) | ${values.length} | ${typeItems.length} |`);
+for (const { folder, json: pkg } of workspacePackages) {
+  routerRoot = folder;
+  const folderName = relative(packagesRoot, folder);
+  for (const [subpath, target] of Object.entries(pkg.exports ?? {})) {
+    if (pkg.name !== "flyck" ? SKIPPED_SUBPATHS.has(subpath) : subpath === "./package.json") continue;
+    const types = typeof target === "string" ? target : (target.types ?? target.import);
+    if (!types) continue;
+    const entry = sourceFor(types) ?? sourceFor(types.replace(/^\.\/dist\/flyck\//, "./dist/"));
+    if (!entry) continue;
+    const importPath = subpath === "." ? pkg.name : `${pkg.name}/${subpath.slice(2)}`;
+    const unique = new Map<string, ExportEntry>();
+    for (const item of collect(entry)) if (!unique.has(item.name)) unique.set(item.name, item);
+    const items = [...unique.values()].sort((a, b) => a.name.localeCompare(b.name));
+    const values = items.filter((item) => !item.isType);
+    const typeItems = items.filter((item) => item.isType);
+    const slug = slugFor(pkg.name, subpath);
+    pages.push(slug);
+    indexRows.push(`| [\`${importPath}\`](/docs/reference/${slug}) | ${values.length} | ${typeItems.length} |`);
 
-  const table = (list: ExportEntry[]) =>
-    list.length === 0
-      ? "None.\n"
-      : [
-          "| Name | Kind | Summary | Source |",
-          "| --- | --- | --- | --- |",
-          ...list.map(
-            (item) =>
-              `| \`${item.name}\` | ${item.kind} | ${escapeCell(item.summary)} | \`${item.file.startsWith("src") ? `packages/flyck/${item.file}` : item.file}\` |`,
-          ),
-        ].join("\n") + "\n";
+    const table = (list: ExportEntry[]) =>
+      list.length === 0
+        ? "None.\n"
+        : [
+            "| Name | Kind | Summary | Source |",
+            "| --- | --- | --- | --- |",
+            ...list.map(
+              (item) =>
+                `| \`${item.name}\` | ${item.kind} | ${escapeCell(item.summary)} | \`${item.file.startsWith("src") ? `packages/${folderName}/${item.file}` : item.file}\` |`,
+            ),
+          ].join("\n") + "\n";
 
-  writeFileSync(
-    join(outDir, `${slug}.mdx`),
-    `---
-title: ${importPath}
-description: Exports of the ${importPath} entry point, generated from the router source.
+    writeFileSync(
+      join(outDir, `${slug}.mdx`),
+      `---
+title: "${importPath}"
+description: Exports of the ${importPath} entry point, generated from its source.
 ---
 
 {/* Generated by apps/docs/scripts/gen-api.ts. Do not edit by hand. */}
 
-Generated from \`packages/flyck/${relative(routerRoot, entry)}\`. Summaries are the first sentence of each export's doc comment.
+Generated from \`packages/${folderName}/${relative(folder, entry)}\`. Summaries are the first sentence of each export's doc comment.
 ${items.length === 0 ? "\nThis entry point has no named exports. Importing it runs its module for its side effects (the app entry, or the devtools browser page).\n" : ""}
 \`\`\`ts
 import { /* ... */ } from "${importPath}";
@@ -225,19 +248,20 @@ ${table(values)}
 ## Types
 
 ${table(typeItems)}`,
-  );
+    );
+  }
 }
 
 writeFileSync(
   join(outDir, "index.mdx"),
   `---
 title: API reference
-description: Every public entry point of the flyck package and what it exports.
+description: Every public entry point of flyck and the @flyck packages, and what each exports.
 ---
 
 {/* Generated by apps/docs/scripts/gen-api.ts. Do not edit by hand. */}
 
-This reference is generated from the \`exports\` map in \`packages/flyck/package.json\` and the source each entry point re-exports. It lists names, kinds and doc-comment summaries. For usage, follow the guide pages. Entry points for planned features (auth, toast, style and others) appear here once they land in the code.
+This reference is generated from the \`exports\` map of \`flyck\` and of each \`@flyck/*\` package, and the source each entry point re-exports. It lists names, kinds and doc-comment summaries. The build-only \`register\`, \`cli\` and \`entry\` subpaths of the packages are left out. For usage, follow the guide pages.
 
 | Entry point | Values | Types |
 | --- | --- | --- |
