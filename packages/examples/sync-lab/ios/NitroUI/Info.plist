@@ -54,10 +54,6 @@
 	</array>
 	<key>NSSupportsLiveActivities</key>
 	<true/>
-	<key>BGTaskSchedulerPermittedIdentifiers</key>
-	<array>
-		<string>dev.flyck.task.sync</string>
-	</array>
 	<key>CFBundleLocalizations</key>
 	<array>
 		<string>en</string>
@@ -72,8 +68,6 @@
 		<key>environment</key>
 		<string></string>
 	</dict>
-	<key>NSFaceIDUsageDescription</key>
-	<string>Sync Lab unlocks its session with Face ID.</string>
 	<key>UIBackgroundModes</key>
 	<array>
 		<string>fetch</string>
@@ -100,6 +94,8 @@
 	</array>
 	<key>FlyckAppGroup</key>
 	<string>group.com.example.synclab</string>
+	<key>NSFaceIDUsageDescription</key>
+	<string>Sync Lab unlocks its session with Face ID.</string>
 	<key>FlyckNotifications</key>
 	<dict>
 		<key>provisional</key>
@@ -125,6 +121,10 @@
 		<string>NSContactsUsageDescription</string>
 		<string>NSLocationWhenInUseUsageDescription</string>
 		<string>NSLocationAlwaysAndWhenInUseUsageDescription</string>
+	</array>
+	<key>BGTaskSchedulerPermittedIdentifiers</key>
+	<array>
+		<string>dev.flyck.task.sync</string>
 	</array>
 </dict>
 </plist>
