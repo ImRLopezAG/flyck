@@ -116,6 +116,14 @@ export function createPurchases<T extends PurchasesOptions>(
     /** The failure class of the latest refresh, or `undefined` once one succeeds. Subscribers hear when it starts or stops failing. */
     lastError: () => lastError,
     getSnapshot: () => snapshot,
+    /**
+     * Whether the last definite store answer granted `name` and that grant has not expired by now.
+     * A failed refresh leaves the cached grants in place; a definite answer replaces them.
+     */
+    entitled(name: string) {
+      publishGrants();
+      return Object.hasOwn(snapshot, name) && snapshot[name as keyof State];
+    },
     subscribe: (listener: () => void) => {
       listeners.add(listener);
       return () => {
