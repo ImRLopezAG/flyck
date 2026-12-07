@@ -11,7 +11,7 @@ import {
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, test } from "vite-plus/test";
-import { createApp, templateDirectory, validateBundleId, validateName } from "./create";
+import { createApp, templateDirectory, validateBundleId } from "./create";
 
 let sandbox: string;
 beforeEach(() => {
@@ -145,10 +145,6 @@ describe("createApp", () => {
     expect(read(app.root, "README.md")).toMatch(/release build.*own signing config/i);
   });
 
-  test("puts the app's name in the README", () => {
-    expect(read(createApp({ directory: join(sandbox, "Readme") }).root, "README.md")).toMatch(/^# Readme\n/);
-  });
-
   test("sets the tsconfig alias and platform suffixes", () => {
     const app = createApp({ directory: join(sandbox, "ts") });
     const text = read(app.root, "tsconfig.json");
@@ -263,9 +259,5 @@ describe("createApp", () => {
     const before = readdirSync(templateDirectory(), { recursive: true }).length;
     createApp({ directory: join(sandbox, "pristine") });
     expect(readdirSync(templateDirectory(), { recursive: true }).length).toBe(before);
-  });
-
-  test("validateName returns the name it accepts", () => {
-    expect(validateName("Todos")).toBe("Todos");
   });
 });

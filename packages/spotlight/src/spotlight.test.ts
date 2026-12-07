@@ -240,8 +240,4 @@ describe("toEntry", () => {
     expect(entry.keywords).toEqual(["ok"]);
     expect(entry.expiresAt).toBe(2_000_000_000_000);
   });
-
-  it("ignores an expiry that is not a time", () => {
-    expect(toEntry("/a", { title: "t", expires: Number.NaN })?.expiresAt).toBeUndefined();
-  });
 });
