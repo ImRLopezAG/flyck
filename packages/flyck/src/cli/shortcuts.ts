@@ -2,8 +2,9 @@ import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { iconFor, type StaticShortcut } from "../plugin/shortcuts";
 import { findMainActivity, withMainActivityBlock } from "./linking";
-import { parsePlist, writePlist, type PlistValue } from "./plist";
-import { iosAppFolder, type Output } from "./splash";
+import { parsePlist, writePlist, type PlistValue } from "../cli-kit/plist";
+import { iosAppFolder } from "../cli-kit/paths";
+import { type Output } from "../cli-kit/apply";
 
 type Dict = Record<string, PlistValue>;
 

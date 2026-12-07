@@ -18,7 +18,8 @@ import {
   type CommandResult,
   type RunCommand,
 } from "./links";
-import { applySplash, readPluginEntry } from "./splash";
+import { applySplash } from "../cli-kit/apply";
+import { readPluginEntry } from "./splash";
 
 const fixture = join(import.meta.dirname, "__fixtures__/template");
 let root: string;

@@ -33,7 +33,7 @@ it("rejects a missing native DSN without disclosing other environment values", (
 
 it("writes native SDK configuration and privacy files idempotently from app.json", async () => {
   const { planTelemetry } = await import("./telemetry");
-  const { applySplash } = await import("./splash");
+  const { applySplash } = await import("../cli-kit/apply");
   const root = mkdtempSync(join(tmpdir(), "telemetry-setup-"));
   try {
     cpSync(join(import.meta.dirname, "__fixtures__/template"), root, { recursive: true });

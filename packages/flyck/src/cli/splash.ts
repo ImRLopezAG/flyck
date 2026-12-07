@@ -1,10 +1,8 @@
-import { assertContained } from "./contained";
-import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
-import { dirname, extname, join, resolve } from "node:path";
+import { iosAppFolder } from "../cli-kit/paths";
+import type { Output } from "../cli-kit/apply";
+import { readFileSync } from "node:fs";
+import { extname, join, resolve } from "node:path";
 import { colorNumber, parseSplash, videoResourceName, type SplashOptions } from "../plugin/splash";
-
-/** One native file `splash` writes: its text, or the source of a copied asset. */
-export type Output = { path: string; text: string } | { path: string; copy: string };
 
 const IMAGE = "LaunchScreenImage";
 const BACKGROUND = "LaunchScreenBackground";
@@ -38,15 +36,6 @@ const colorComponents = (hex: string) => {
   const [red, green, blue] = rgb(hex).map((channel) => channel.toFixed(3));
   return { "color-space": "srgb", components: { red, green, blue, alpha: "1.000" } };
 };
-
-/** The folder holding the iOS app's Info.plist. */
-export function iosAppFolder(root: string) {
-  const ios = join(root, "ios");
-  for (const entry of existsSync(ios) ? readdirSync(ios, { withFileTypes: true }) : []) {
-    if (entry.isDirectory() && existsSync(join(ios, entry.name, "Info.plist"))) return join(ios, entry.name);
-  }
-  throw new Error("No iOS app folder with an Info.plist under ios/.");
-}
 
 function storyboard(withImage: boolean) {
   const image = withImage
@@ -199,20 +188,4 @@ export function planSplash(root: string, options: SplashOptions): Output[] {
     outputs.push({ path: join(main, "res/raw", name), copy: resolve(root, video) });
   }
   return outputs;
-}
-
-/** Writes what changed and returns the paths it wrote; a second run writes nothing. */
-export function applySplash(root: string, outputs: readonly Output[]): string[] {
-  const written: string[] = [];
-  for (const output of outputs) assertContained(root, output.path);
-  for (const output of outputs) {
-    const next = "text" in output ? Buffer.from(output.text) : readFileSync(output.copy);
-    const current = existsSync(output.path) ? readFileSync(output.path) : undefined;
-    if (current !== undefined && current.equals(next)) continue;
-    mkdirSync(dirname(output.path), { recursive: true });
-    if ("text" in output) writeFileSync(output.path, output.text);
-    else copyFileSync(output.copy, output.path);
-    written.push(output.path);
-  }
-  return written;
 }

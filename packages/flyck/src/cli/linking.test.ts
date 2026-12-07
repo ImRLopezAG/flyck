@@ -4,8 +4,9 @@ import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, test } from "vite-plus/test";
 import { parseOptions } from "../plugin/options";
 import { doctorLinking, planLinking } from "./linking";
-import { parsePlist } from "./plist";
-import { applySplash, readPluginEntry } from "./splash";
+import { parsePlist } from "../cli-kit/plist";
+import { applySplash } from "../cli-kit/apply";
+import { readPluginEntry } from "./splash";
 
 // The template app's native files, as `nitro-ui init` writes them.
 const fixture = join(import.meta.dirname, "__fixtures__/template");

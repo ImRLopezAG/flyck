@@ -1,6 +1,8 @@
 import { existsSync, readFileSync } from "node:fs";
-import { dirname, join } from "node:path";
-import { iosAppFolder, type Output } from "./splash";
+import { join, relative } from "node:path";
+import { directDependencies, packageFolder } from "./discover";
+import { iosAppFolder } from "../cli-kit/paths";
+import { type Output } from "../cli-kit/apply";
 
 /**
  * Native lifecycle subscribers: each installed package that hooks app start-up, URLs, push or
@@ -80,23 +82,15 @@ export function parseModuleDeclaration(value: unknown, packageName: string): Mod
   return result;
 }
 
-/** The folder a package resolves to from `root`, the way Node looks through `node_modules`. */
-function packageFolder(root: string, name: string): string | undefined {
-  for (let folder = root; ; folder = dirname(folder)) {
-    const candidate = join(folder, "node_modules", name);
-    if (existsSync(join(candidate, "package.json"))) return candidate;
-    if (dirname(folder) === folder) return undefined;
-  }
-}
-
 /** The declarations of the app's dependencies that ship a `flyck-module.json`: the core first, then by name. */
 export function readModuleDeclarations(root: string): InstalledDeclaration[] {
   const path = join(root, "package.json");
   // An app without a package.json has no installed packages to declare subscribers.
   const manifest = (existsSync(path) ? JSON.parse(readFileSync(path, "utf8")) : {}) as {
     dependencies?: Record<string, string>;
+    optionalDependencies?: Record<string, string>;
   };
-  const names = Object.keys(manifest.dependencies ?? {}).sort((a, b) =>
+  const names = Object.keys(directDependencies(manifest)).sort((a, b) =>
     a === CORE ? -1 : b === CORE ? 1 : a < b ? -1 : a > b ? 1 : 0,
   );
   const found: InstalledDeclaration[] = [];
@@ -169,4 +163,16 @@ export function planSubscribers(root: string): { outputs: Output[] } {
     });
   }
   return { outputs };
+}
+
+/** Compare the exact generated lists, including subscribers removed by an uninstall. */
+export function doctorSubscribers(root: string): string[] {
+  return planSubscribers(root)
+    .outputs.filter(
+      (output) => "text" in output && (!existsSync(output.path) || readFileSync(output.path, "utf8") !== output.text),
+    )
+    .map(
+      (output) =>
+        `${relative(root, output.path)} differs from installed flyck-module.json declarations; run flyck setup.`,
+    );
 }

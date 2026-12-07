@@ -1,11 +1,13 @@
 // permissions — begin
 import { existsSync, readFileSync } from "node:fs";
+import { withoutManifestBlock } from "../cli-kit/manifest";
 import { join } from "node:path";
 import { parsePermissions, type PermissionsPluginOptions } from "../plugin/permissions";
 import { readNotificationsEntry } from "./notifications";
-import { parsePlist, type PlistValue } from "./plist";
-import { iosAppFolder, type Output } from "./splash";
-import { planUsageStrings } from "./usage-strings";
+import { parsePlist, type PlistValue } from "../cli-kit/plist";
+import { iosAppFolder } from "../cli-kit/paths";
+import { type Output } from "../cli-kit/apply";
+import { planUsageStrings } from "../cli-kit/usageStrings";
 
 type Dict = Record<string, PlistValue>;
 
@@ -98,11 +100,7 @@ export function androidPermissionNames(
 
 /** `source` without the lines between the markers, and where they were (or -1). */
 function withoutBlock(source: string): [string, number] {
-  const start = source.indexOf(MARKERS.start);
-  const end = source.indexOf(MARKERS.end);
-  if (start === -1 || end === -1) return [source, -1];
-  const at = source.lastIndexOf("\n", start) + 1;
-  return [source.slice(0, at) + source.slice(source.indexOf("\n", end) + 1), at];
+  return withoutManifestBlock(source, MARKERS);
 }
 
 /**

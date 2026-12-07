@@ -2,8 +2,9 @@ import { readFileSync } from "node:fs";
 import { basename, join } from "node:path";
 import type { SetupOptions } from "./entries";
 import { findEntitlements } from "./linking";
-import { parsePlist, writePlist, type PlistValue } from "./plist";
-import { iosAppFolder, type Output } from "./splash";
+import { parsePlist, writePlist, type PlistValue } from "../cli-kit/plist";
+import { iosAppFolder } from "../cli-kit/paths";
+import { type Output } from "../cli-kit/apply";
 
 type Dict = Record<string, PlistValue>;
 

@@ -6,7 +6,8 @@ import { afterEach, beforeEach, describe, expect, test } from "vite-plus/test";
 import { runSetup } from "./setup";
 import { parseOptions } from "../plugin/options";
 import { doctorShare, planShare, SHARE_PATHS, withShareProvider } from "./share";
-import { applySplash, readPluginEntry } from "./splash";
+import { applySplash } from "../cli-kit/apply";
+import { readPluginEntry } from "./splash";
 
 const fixture = join(import.meta.dirname, "__fixtures__/template");
 const MANIFEST = "android/app/src/main/AndroidManifest.xml";

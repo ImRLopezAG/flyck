@@ -1,11 +1,12 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { basename, join } from "node:path";
 import type { LinkingPluginOptions } from "../plugin/linking";
-import { parsePlist, writePlist, type PlistValue } from "./plist";
+import { parsePlist, writePlist, type PlistValue } from "../cli-kit/plist";
 // links — begin
 import { webPathsOf, type WebPaths } from "./links";
 // links — end
-import { iosAppFolder, type Output } from "./splash";
+import { iosAppFolder } from "../cli-kit/paths";
+import { type Output } from "../cli-kit/apply";
 
 type Dict = Record<string, PlistValue>;
 

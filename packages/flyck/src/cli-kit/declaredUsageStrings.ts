@@ -1,8 +1,8 @@
 import { existsSync } from "node:fs";
 import { join } from "node:path";
-import { readAuthEntry } from "./entries";
+import { readAuthEntry } from "../cli/entries";
 // permissions — begin
-import { readPermissionsEntry, usageStrings } from "./permissions";
+import { readPermissionsEntry, usageStrings } from "../cli/permissions";
 // permissions — end
 
 /**

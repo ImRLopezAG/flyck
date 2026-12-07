@@ -2,7 +2,7 @@ import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } f
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, expect, it } from "vite-plus/test";
-import { applySplash } from "./splash";
+import { applySplash } from "../cli-kit/apply";
 import {
   kotlinSubscribers,
   parseModuleDeclaration,

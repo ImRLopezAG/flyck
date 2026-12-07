@@ -2,8 +2,9 @@ import { existsSync, readdirSync, readFileSync, realpathSync, rmSync, rmdirSync 
 import { dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import type { IconOptions } from "../plugin/icon";
 import { readNotificationsEntry } from "./notifications";
-import { assertContained } from "./contained";
-import { applySplash, iosAppFolder, type Output } from "./splash";
+import { assertContained } from "../cli-kit/contained";
+import { applySplash, type Output } from "../cli-kit/apply";
+import { iosAppFolder } from "../cli-kit/paths";
 
 const APPICON = "AppIcon";
 const ANDROID = "flyck_icon";

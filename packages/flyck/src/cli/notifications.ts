@@ -1,11 +1,13 @@
-import { assertContained } from "./contained";
+import { assertContained } from "../cli-kit/contained";
+import { withoutManifestBlock as withoutBlock } from "../cli-kit/manifest";
 import { existsSync, readFileSync, rmSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseNotifications, type NotificationsPluginOptions } from "../plugin/notifications";
 import { findEntitlements } from "./linking";
-import { parsePlist, writePlist, type PlistValue } from "./plist";
-import { applySplash, iosAppFolder, type Output } from "./splash";
+import { parsePlist, writePlist, type PlistValue } from "../cli-kit/plist";
+import { applySplash, type Output } from "../cli-kit/apply";
+import { iosAppFolder } from "../cli-kit/paths";
 
 type Dict = Record<string, PlistValue>;
 
@@ -98,13 +100,6 @@ export function withPushEntitlement(entitlements: Dict, options: NotificationsPl
 }
 
 /** `source` without the lines between `markers`, and where they were (or -1). */
-function withoutBlock(source: string, markers: { start: string; end: string }): [string, number] {
-  const start = source.indexOf(markers.start);
-  const end = source.indexOf(markers.end);
-  if (start === -1 || end === -1) return [source, -1];
-  const at = source.lastIndexOf("\n", start) + 1;
-  return [source.slice(0, at) + source.slice(source.indexOf("\n", end) + 1), at];
-}
 
 function block(lines: readonly string[], markers: { start: string; end: string }, indent: string) {
   if (lines.length === 0) return "";

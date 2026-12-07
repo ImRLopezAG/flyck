@@ -1,8 +1,9 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { readI18nEntry } from "../plugin/i18n/entry";
-import { parsePlist, writePlist, type PlistValue } from "./plist";
-import { iosAppFolder, type Output } from "./splash";
+import { parsePlist, writePlist, type PlistValue } from "../cli-kit/plist";
+import { iosAppFolder } from "../cli-kit/paths";
+import { type Output } from "../cli-kit/apply";
 
 const MANIFEST = "android/app/src/main/AndroidManifest.xml";
 const LOCALES_FILE = "android/app/src/main/res/xml/locales_config.xml";
