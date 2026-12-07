@@ -1,4 +1,5 @@
-import { defineExtension, extensionRegistry } from "../extensions";
+import { defineExtension } from "../extensions";
+import { toast } from "../toast/api";
 import { databaseStartup } from "./startup";
 import { createSync } from "./sync";
 
@@ -24,9 +25,7 @@ defineExtension({
     const connection = createSync(policy, {
       windowId: router.windowId,
       onPushError: () => {
-        extensionRegistry.service<(options: { title: string }) => void>("toastError")?.({
-          title: "Could not sync changes",
-        });
+        toast.error({ title: "Could not sync changes" });
       },
     });
     return () => connection.dispose();

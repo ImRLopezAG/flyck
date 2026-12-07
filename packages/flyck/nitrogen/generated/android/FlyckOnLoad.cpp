@@ -7,46 +7,14 @@
 
 #include <Flyck/private/FlyckOnLoad.hpp>
 #include <NitroModules/HybridClassRegistry.hpp>
-#include <Flyck/private/JHybridAndroidBadgeSpec.hpp>
-#include <Flyck/private/JHybridAndroidCardSpec.hpp>
-#include <Flyck/private/JCallback_void.hpp>
-#include <Flyck/private/JHybridAndroidChipSpec.hpp>
-#include <Flyck/private/JHybridAndroidCheckboxSpec.hpp>
-#include <Flyck/private/JCallback_void_bool.hpp>
-#include <Flyck/private/JHybridAndroidRadioButtonSpec.hpp>
-#include <Flyck/private/JHybridAndroidFabSpec.hpp>
-#include <Flyck/private/JHybridAndroidTooltipSpec.hpp>
-#include <Flyck/private/JHybridAndroidToggleButtonSpec.hpp>
-#include <Flyck/private/JHybridAndroidSplitButtonSpec.hpp>
-#include <Flyck/private/JCallback_void_double.hpp>
-#include <Flyck/private/JHybridAndroidCarouselSpec.hpp>
-#include <Flyck/private/JHybridAndroidSnackbarSpec.hpp>
 #include <Flyck/private/JHybridAppLifecycleSpec.hpp>
+#include <Flyck/private/JCallback_void.hpp>
 #include <Flyck/private/JCallback_void_std__string_WindowState.hpp>
 #include <Flyck/private/JHybridAuthNativeSpec.hpp>
 #include <Flyck/private/JHybridBackgroundTasksSpec.hpp>
 #include <Flyck/private/JCallback_void_std__string_std__string.hpp>
 #include <Flyck/private/JCallback_void_std__string.hpp>
-#include <Flyck/private/JHybridControlButtonSpec.hpp>
-#include <Flyck/private/JHybridControlContextMenuSpec.hpp>
-#include <Flyck/private/JHybridControlSegmentedSpec.hpp>
-#include <Flyck/private/JHybridControlSwitchSpec.hpp>
-#include <Flyck/private/JHybridControlSliderSpec.hpp>
-#include <Flyck/private/JHybridControlPickerSpec.hpp>
-#include <Flyck/private/JHybridControlDatePickerSpec.hpp>
-#include <Flyck/private/JHybridControlProgressSpec.hpp>
-#include <Flyck/private/JHybridControlTextFieldSpec.hpp>
-#include <Flyck/private/JHybridControlRowSpec.hpp>
-#include <Flyck/private/JHybridControlSwipeActionsSpec.hpp>
-#include <Flyck/private/JCallback_void_std__string_double.hpp>
-#include <Flyck/private/JHybridControlSearchBarSpec.hpp>
-#include <Flyck/private/JHybridControlBottomSheetSpec.hpp>
-#include <Flyck/private/JHybridControlDialogsSpec.hpp>
-#include <Flyck/private/JHybridControlIconSpec.hpp>
-#include <Flyck/private/JHybridControlPagerSpec.hpp>
-#include <Flyck/private/JHybridControlRefreshSpec.hpp>
 #include <Flyck/private/JHybridDurableStoreSpec.hpp>
-#include <Flyck/private/JHybridHostingProbeSpec.hpp>
 #include <Flyck/private/JHybridIncomingUrlsSpec.hpp>
 #include <Flyck/private/JCallback_void_IncomingUrl.hpp>
 #include <Flyck/private/JHybridNavigationStateSpec.hpp>
@@ -64,58 +32,26 @@
 #include <Flyck/private/JHybridRouterLocaleSpec.hpp>
 #include <Flyck/private/JHybridRouterTelemetrySpec.hpp>
 #include <Flyck/private/JCallback_void_double_double.hpp>
+#include <Flyck/private/JCallback_void_bool.hpp>
 #include <Flyck/private/JHybridRouterThemeSpec.hpp>
 #include <Flyck/private/JHybridScreenSecuritySpec.hpp>
 #include <Flyck/private/JCallback_void_CaptureEvent.hpp>
 #include <Flyck/private/JHybridSearchIndexSpec.hpp>
 #include <Flyck/private/JHybridSecureRandomSpec.hpp>
 #include <Flyck/private/JHybridShareSpec.hpp>
-#include <Flyck/private/JHybridToastOverlaySpec.hpp>
 #include <Flyck/private/JHybridTransfersSpec.hpp>
 #include <Flyck/private/JCallback_void_TransferResult.hpp>
 
 namespace margelo::nitro::flyck {
   void registerAllNatives() {
-    margelo::nitro::flyck::JHybridAndroidBadgeSpec::CxxPart::registerNatives();
-    margelo::nitro::flyck::JHybridAndroidCardSpec::CxxPart::registerNatives();
-    margelo::nitro::flyck::JCallback_void::registerNatives();
-    margelo::nitro::flyck::JHybridAndroidChipSpec::CxxPart::registerNatives();
-    margelo::nitro::flyck::JHybridAndroidCheckboxSpec::CxxPart::registerNatives();
-    margelo::nitro::flyck::JCallback_void_bool::registerNatives();
-    margelo::nitro::flyck::JHybridAndroidRadioButtonSpec::CxxPart::registerNatives();
-    margelo::nitro::flyck::JHybridAndroidFabSpec::CxxPart::registerNatives();
-    margelo::nitro::flyck::JHybridAndroidTooltipSpec::CxxPart::registerNatives();
-    margelo::nitro::flyck::JHybridAndroidToggleButtonSpec::CxxPart::registerNatives();
-    margelo::nitro::flyck::JHybridAndroidSplitButtonSpec::CxxPart::registerNatives();
-    margelo::nitro::flyck::JCallback_void_double::registerNatives();
-    margelo::nitro::flyck::JHybridAndroidCarouselSpec::CxxPart::registerNatives();
-    margelo::nitro::flyck::JHybridAndroidSnackbarSpec::CxxPart::registerNatives();
     margelo::nitro::flyck::JHybridAppLifecycleSpec::CxxPart::registerNatives();
+    margelo::nitro::flyck::JCallback_void::registerNatives();
     margelo::nitro::flyck::JCallback_void_std__string_WindowState::registerNatives();
     margelo::nitro::flyck::JHybridAuthNativeSpec::CxxPart::registerNatives();
     margelo::nitro::flyck::JHybridBackgroundTasksSpec::CxxPart::registerNatives();
     margelo::nitro::flyck::JCallback_void_std__string_std__string::registerNatives();
     margelo::nitro::flyck::JCallback_void_std__string::registerNatives();
-    margelo::nitro::flyck::JHybridControlButtonSpec::CxxPart::registerNatives();
-    margelo::nitro::flyck::JHybridControlContextMenuSpec::CxxPart::registerNatives();
-    margelo::nitro::flyck::JHybridControlSegmentedSpec::CxxPart::registerNatives();
-    margelo::nitro::flyck::JHybridControlSwitchSpec::CxxPart::registerNatives();
-    margelo::nitro::flyck::JHybridControlSliderSpec::CxxPart::registerNatives();
-    margelo::nitro::flyck::JHybridControlPickerSpec::CxxPart::registerNatives();
-    margelo::nitro::flyck::JHybridControlDatePickerSpec::CxxPart::registerNatives();
-    margelo::nitro::flyck::JHybridControlProgressSpec::CxxPart::registerNatives();
-    margelo::nitro::flyck::JHybridControlTextFieldSpec::CxxPart::registerNatives();
-    margelo::nitro::flyck::JHybridControlRowSpec::CxxPart::registerNatives();
-    margelo::nitro::flyck::JHybridControlSwipeActionsSpec::CxxPart::registerNatives();
-    margelo::nitro::flyck::JCallback_void_std__string_double::registerNatives();
-    margelo::nitro::flyck::JHybridControlSearchBarSpec::CxxPart::registerNatives();
-    margelo::nitro::flyck::JHybridControlBottomSheetSpec::CxxPart::registerNatives();
-    margelo::nitro::flyck::JHybridControlDialogsSpec::CxxPart::registerNatives();
-    margelo::nitro::flyck::JHybridControlIconSpec::CxxPart::registerNatives();
-    margelo::nitro::flyck::JHybridControlPagerSpec::CxxPart::registerNatives();
-    margelo::nitro::flyck::JHybridControlRefreshSpec::CxxPart::registerNatives();
     margelo::nitro::flyck::JHybridDurableStoreSpec::CxxPart::registerNatives();
-    margelo::nitro::flyck::JHybridHostingProbeSpec::CxxPart::registerNatives();
     margelo::nitro::flyck::JHybridIncomingUrlsSpec::CxxPart::registerNatives();
     margelo::nitro::flyck::JCallback_void_IncomingUrl::registerNatives();
     margelo::nitro::flyck::JHybridNavigationStateSpec::CxxPart::registerNatives();
@@ -133,49 +69,20 @@ namespace margelo::nitro::flyck {
     margelo::nitro::flyck::JHybridRouterLocaleSpec::CxxPart::registerNatives();
     margelo::nitro::flyck::JHybridRouterTelemetrySpec::CxxPart::registerNatives();
     margelo::nitro::flyck::JCallback_void_double_double::registerNatives();
+    margelo::nitro::flyck::JCallback_void_bool::registerNatives();
     margelo::nitro::flyck::JHybridRouterThemeSpec::CxxPart::registerNatives();
     margelo::nitro::flyck::JHybridScreenSecuritySpec::CxxPart::registerNatives();
     margelo::nitro::flyck::JCallback_void_CaptureEvent::registerNatives();
     margelo::nitro::flyck::JHybridSearchIndexSpec::CxxPart::registerNatives();
     margelo::nitro::flyck::JHybridSecureRandomSpec::CxxPart::registerNatives();
     margelo::nitro::flyck::JHybridShareSpec::CxxPart::registerNatives();
-    margelo::nitro::flyck::JHybridToastOverlaySpec::CxxPart::registerNatives();
     margelo::nitro::flyck::JHybridTransfersSpec::CxxPart::registerNatives();
     margelo::nitro::flyck::JCallback_void_TransferResult::registerNatives();
 
-    HybridClassRegistry::registerHybridClass("flyck.AndroidBadge", JHybridAndroidBadgeSpec::Class::get());
-    HybridClassRegistry::registerHybridClass("flyck.AndroidCard", JHybridAndroidCardSpec::Class::get());
-    HybridClassRegistry::registerHybridClass("flyck.AndroidChip", JHybridAndroidChipSpec::Class::get());
-    HybridClassRegistry::registerHybridClass("flyck.AndroidCheckbox", JHybridAndroidCheckboxSpec::Class::get());
-    HybridClassRegistry::registerHybridClass("flyck.AndroidRadioButton", JHybridAndroidRadioButtonSpec::Class::get());
-    HybridClassRegistry::registerHybridClass("flyck.AndroidFab", JHybridAndroidFabSpec::Class::get());
-    HybridClassRegistry::registerHybridClass("flyck.AndroidTooltip", JHybridAndroidTooltipSpec::Class::get());
-    HybridClassRegistry::registerHybridClass("flyck.AndroidToggleButton", JHybridAndroidToggleButtonSpec::Class::get());
-    HybridClassRegistry::registerHybridClass("flyck.AndroidSplitButton", JHybridAndroidSplitButtonSpec::Class::get());
-    HybridClassRegistry::registerHybridClass("flyck.AndroidCarousel", JHybridAndroidCarouselSpec::Class::get());
-    HybridClassRegistry::registerHybridClass("flyck.AndroidSnackbar", JHybridAndroidSnackbarSpec::Class::get());
     HybridClassRegistry::registerHybridClass("flyck.AppLifecycle", JHybridAppLifecycleSpec::Class::get());
     HybridClassRegistry::registerHybridClass("flyck.AuthNative", JHybridAuthNativeSpec::Class::get());
     HybridClassRegistry::registerHybridClass("flyck.BackgroundTasks", JHybridBackgroundTasksSpec::Class::get());
-    HybridClassRegistry::registerHybridClass("flyck.ControlButton", JHybridControlButtonSpec::Class::get());
-    HybridClassRegistry::registerHybridClass("flyck.ControlContextMenu", JHybridControlContextMenuSpec::Class::get());
-    HybridClassRegistry::registerHybridClass("flyck.ControlSegmented", JHybridControlSegmentedSpec::Class::get());
-    HybridClassRegistry::registerHybridClass("flyck.ControlSwitch", JHybridControlSwitchSpec::Class::get());
-    HybridClassRegistry::registerHybridClass("flyck.ControlSlider", JHybridControlSliderSpec::Class::get());
-    HybridClassRegistry::registerHybridClass("flyck.ControlPicker", JHybridControlPickerSpec::Class::get());
-    HybridClassRegistry::registerHybridClass("flyck.ControlDatePicker", JHybridControlDatePickerSpec::Class::get());
-    HybridClassRegistry::registerHybridClass("flyck.ControlProgress", JHybridControlProgressSpec::Class::get());
-    HybridClassRegistry::registerHybridClass("flyck.ControlTextField", JHybridControlTextFieldSpec::Class::get());
-    HybridClassRegistry::registerHybridClass("flyck.ControlRow", JHybridControlRowSpec::Class::get());
-    HybridClassRegistry::registerHybridClass("flyck.ControlSwipeActions", JHybridControlSwipeActionsSpec::Class::get());
-    HybridClassRegistry::registerHybridClass("flyck.ControlSearchBar", JHybridControlSearchBarSpec::Class::get());
-    HybridClassRegistry::registerHybridClass("flyck.ControlBottomSheet", JHybridControlBottomSheetSpec::Class::get());
-    HybridClassRegistry::registerHybridClass("flyck.ControlDialogs", JHybridControlDialogsSpec::Class::get());
-    HybridClassRegistry::registerHybridClass("flyck.ControlIcon", JHybridControlIconSpec::Class::get());
-    HybridClassRegistry::registerHybridClass("flyck.ControlPager", JHybridControlPagerSpec::Class::get());
-    HybridClassRegistry::registerHybridClass("flyck.ControlRefresh", JHybridControlRefreshSpec::Class::get());
     HybridClassRegistry::registerHybridClass("flyck.DurableStore", JHybridDurableStoreSpec::Class::get());
-    HybridClassRegistry::registerHybridClass("flyck.HostingProbe", JHybridHostingProbeSpec::Class::get());
     HybridClassRegistry::registerHybridClass("flyck.IncomingUrls", JHybridIncomingUrlsSpec::Class::get());
     HybridClassRegistry::registerHybridClass("flyck.NavigationState", JHybridNavigationStateSpec::Class::get());
     HybridClassRegistry::registerHybridClass("flyck.NetworkMonitor", JHybridNetworkMonitorSpec::Class::get());
@@ -191,7 +98,6 @@ namespace margelo::nitro::flyck {
     HybridClassRegistry::registerHybridClass("flyck.SearchIndex", JHybridSearchIndexSpec::Class::get());
     HybridClassRegistry::registerHybridClass("flyck.SecureRandom", JHybridSecureRandomSpec::Class::get());
     HybridClassRegistry::registerHybridClass("flyck.Share", JHybridShareSpec::Class::get());
-    HybridClassRegistry::registerHybridClass("flyck.ToastOverlay", JHybridToastOverlaySpec::Class::get());
     HybridClassRegistry::registerHybridClass("flyck.Transfers", JHybridTransfersSpec::Class::get());
   }
 }

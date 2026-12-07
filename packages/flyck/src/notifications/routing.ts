@@ -1,6 +1,6 @@
 import { rootRouteId as ROOT_ROUTE_ID, type AnyRoute } from "@tanstack/router-core";
 import { focusedWindowOf } from "../state/appState";
-import { toast } from "../ui/toast/index";
+import { toast } from "../toast/api";
 
 /**
  * How a notification that arrives while the app is in the foreground is shown: not at all, as the

@@ -18,32 +18,9 @@
 #include <Flyck/private/BiometricOutcome-Swift.hpp>
 #include <Flyck/private/ProtectedRead-Swift.hpp>
 #include <Flyck/private/HybridBackgroundTasksSpecSwift.hpp>
-#include <NitroUIRendererAppleCxx/NitroUIRendererAppleCxx.h>
-#include <Flyck/private/HybridControlButtonSpecSwift.hpp>
-#include <Flyck/private/HybridControlContextMenuSpecSwift.hpp>
-#include <Flyck/private/HybridControlSegmentedSpecSwift.hpp>
-#include <Flyck/private/HybridControlSwitchSpecSwift.hpp>
-#include <Flyck/private/HybridControlSliderSpecSwift.hpp>
-#include <Flyck/private/HybridControlPickerSpecSwift.hpp>
-#include <Flyck/private/HybridControlDatePickerSpecSwift.hpp>
-#include <Flyck/private/HybridControlProgressSpecSwift.hpp>
-#include <Flyck/private/HybridControlTextFieldSpecSwift.hpp>
-#include <Flyck/private/HybridControlRowSpecSwift.hpp>
-#include <Flyck/private/HybridControlSwipeActionsSpecSwift.hpp>
-#include <Flyck/private/HybridControlSearchBarSpecSwift.hpp>
-#include <Flyck/private/HybridControlBottomSheetSpecSwift.hpp>
-#include <Flyck/private/HybridControlDialogsSpecSwift.hpp>
-#include <Flyck/private/HybridControlIconSpecSwift.hpp>
-#include <Flyck/private/HybridControlPagerSpecSwift.hpp>
-#include <Flyck/private/HybridControlRefreshSpecSwift.hpp>
 #include <Flyck/private/HybridDurableStoreSpecSwift.hpp>
-#include <Flyck/private/HybridHostingProbeSpecSwift.hpp>
 #include <Flyck/private/HybridIncomingUrlsSpecSwift.hpp>
 #include <Flyck/private/IncomingUrl-Swift.hpp>
-#include <Flyck/private/HybridIosColorPickerSpecSwift.hpp>
-#include <Flyck/private/HybridIosGaugeSpecSwift.hpp>
-#include <Flyck/private/HybridIosDisclosureSpecSwift.hpp>
-#include <Flyck/private/HybridIosPopoverSpecSwift.hpp>
 #include <Flyck/private/HybridNavigationStateSpecSwift.hpp>
 #include <Flyck/private/HybridNetworkMonitorSpecSwift.hpp>
 #include <Flyck/private/NetworkType-Swift.hpp>
@@ -73,7 +50,6 @@
 #include <Flyck/private/HybridSecureRandomSpecSwift.hpp>
 #include <Flyck/private/HybridShareSpecSwift.hpp>
 #include <Flyck/private/NativeShareResult-Swift.hpp>
-#include <Flyck/private/HybridToastOverlaySpecSwift.hpp>
 #include <Flyck/private/HybridTransfersSpecSwift.hpp>
 #include <Flyck/private/TransferKind-Swift.hpp>
 #include <Flyck/private/TransferResult-Swift.hpp>
@@ -287,328 +263,6 @@ namespace margelo::nitro::flyck::swift_bridge {
     });
   }
 
-  std__shared_ptr_margelo__nitro__renderer__HybridViewSpec_ create_std__shared_ptr_margelo__nitro__renderer__HybridViewSpec_(void* NON_NULL pointer) {
-    return margelo::nitro::renderer::swift_bridge::create_std__shared_ptr_margelo__nitro__renderer__HybridViewSpec_(pointer);
-  }
-
-  void* NON_NULL get_std__shared_ptr_margelo__nitro__renderer__HybridViewSpec_(const std::shared_ptr<HybridObject>& value) {
-    return margelo::nitro::renderer::swift_bridge::get_std__shared_ptr_margelo__nitro__renderer__HybridViewSpec_(value);
-  }
-
-  std__shared_ptr_margelo__nitro__renderer__HybridAnimatorSpec_ create_std__shared_ptr_margelo__nitro__renderer__HybridAnimatorSpec_(void* NON_NULL pointer) {
-    return margelo::nitro::renderer::swift_bridge::create_std__shared_ptr_margelo__nitro__renderer__HybridAnimatorSpec_(pointer);
-  }
-
-  void* NON_NULL get_std__shared_ptr_margelo__nitro__renderer__HybridAnimatorSpec_(const std::shared_ptr<HybridObject>& value) {
-    return margelo::nitro::renderer::swift_bridge::get_std__shared_ptr_margelo__nitro__renderer__HybridAnimatorSpec_(value);
-  }
-
-  std__shared_ptr_margelo__nitro__renderer__HybridGestureRecognizerSpec_ create_std__shared_ptr_margelo__nitro__renderer__HybridGestureRecognizerSpec_(void* NON_NULL pointer) {
-    return margelo::nitro::renderer::swift_bridge::create_std__shared_ptr_margelo__nitro__renderer__HybridGestureRecognizerSpec_(pointer);
-  }
-
-  void* NON_NULL get_std__shared_ptr_margelo__nitro__renderer__HybridGestureRecognizerSpec_(const std::shared_ptr<HybridObject>& value) {
-    return margelo::nitro::renderer::swift_bridge::get_std__shared_ptr_margelo__nitro__renderer__HybridGestureRecognizerSpec_(value);
-  }
-
-  std__shared_ptr_margelo__nitro__flyck__HybridControlButtonSpec_ create_std__shared_ptr_margelo__nitro__flyck__HybridControlButtonSpec_(void* NON_NULL pointer) {
-    return std::make_shared<margelo::nitro::flyck::HybridControlButtonSpecSwift>(::Flyck::HybridControlButtonSpec_cxx::fromUnsafe(pointer));
-  }
-
-  void* NON_NULL get_std__shared_ptr_margelo__nitro__flyck__HybridControlButtonSpec_(const std::shared_ptr<HybridObject>& value) {
-    auto wrapper = std::dynamic_pointer_cast<margelo::nitro::flyck::HybridControlButtonSpecSwift>(value);
-    if (!wrapper) throw std::runtime_error("HybridControlButtonSpec is not implemented in Swift");
-    return wrapper->getSwiftPart().toUnsafe();
-  }
-
-  std::shared_ptr<margelo::nitro::renderer::HybridViewSpecSwift> upcast_ControlButton_to_View(const std__shared_ptr_margelo__nitro__flyck__HybridControlButtonSpec_& value) {
-    return value;
-  }
-
-  Result<void, margelo::nitro::flyck::swift_bridge::ResultTag> callSync_Callback_void_double(const Callback_void_double& callback, double param0) noexcept {
-    try {
-      callback.callSync(param0);
-      return Result<void, margelo::nitro::flyck::swift_bridge::ResultTag>::withValue();
-    } catch (...) {
-      return Result<void, margelo::nitro::flyck::swift_bridge::ResultTag>::withError(std::current_exception());
-    }
-  }
-
-  Callback_void_double create_Callback_void_double(std::function<Result<void, margelo::nitro::flyck::swift_bridge::ResultTag>(double param0)> closure) {
-    return Callback_void_double::make([closure = std::move(closure)](double param0) -> void {
-      auto __result = closure(param0);
-      if (__result.hasError()) [[unlikely]] {
-        std::rethrow_exception(__result.error());
-      }
-    });
-  }
-
-  std__shared_ptr_margelo__nitro__flyck__HybridControlContextMenuSpec_ create_std__shared_ptr_margelo__nitro__flyck__HybridControlContextMenuSpec_(void* NON_NULL pointer) {
-    return std::make_shared<margelo::nitro::flyck::HybridControlContextMenuSpecSwift>(::Flyck::HybridControlContextMenuSpec_cxx::fromUnsafe(pointer));
-  }
-
-  void* NON_NULL get_std__shared_ptr_margelo__nitro__flyck__HybridControlContextMenuSpec_(const std::shared_ptr<HybridObject>& value) {
-    auto wrapper = std::dynamic_pointer_cast<margelo::nitro::flyck::HybridControlContextMenuSpecSwift>(value);
-    if (!wrapper) throw std::runtime_error("HybridControlContextMenuSpec is not implemented in Swift");
-    return wrapper->getSwiftPart().toUnsafe();
-  }
-
-  std::shared_ptr<margelo::nitro::renderer::HybridViewSpecSwift> upcast_ControlContextMenu_to_View(const std__shared_ptr_margelo__nitro__flyck__HybridControlContextMenuSpec_& value) {
-    return value;
-  }
-
-  std__shared_ptr_margelo__nitro__flyck__HybridControlSegmentedSpec_ create_std__shared_ptr_margelo__nitro__flyck__HybridControlSegmentedSpec_(void* NON_NULL pointer) {
-    return std::make_shared<margelo::nitro::flyck::HybridControlSegmentedSpecSwift>(::Flyck::HybridControlSegmentedSpec_cxx::fromUnsafe(pointer));
-  }
-
-  void* NON_NULL get_std__shared_ptr_margelo__nitro__flyck__HybridControlSegmentedSpec_(const std::shared_ptr<HybridObject>& value) {
-    auto wrapper = std::dynamic_pointer_cast<margelo::nitro::flyck::HybridControlSegmentedSpecSwift>(value);
-    if (!wrapper) throw std::runtime_error("HybridControlSegmentedSpec is not implemented in Swift");
-    return wrapper->getSwiftPart().toUnsafe();
-  }
-
-  std::shared_ptr<margelo::nitro::renderer::HybridViewSpecSwift> upcast_ControlSegmented_to_View(const std__shared_ptr_margelo__nitro__flyck__HybridControlSegmentedSpec_& value) {
-    return value;
-  }
-
-  std__shared_ptr_margelo__nitro__flyck__HybridControlSwitchSpec_ create_std__shared_ptr_margelo__nitro__flyck__HybridControlSwitchSpec_(void* NON_NULL pointer) {
-    return std::make_shared<margelo::nitro::flyck::HybridControlSwitchSpecSwift>(::Flyck::HybridControlSwitchSpec_cxx::fromUnsafe(pointer));
-  }
-
-  void* NON_NULL get_std__shared_ptr_margelo__nitro__flyck__HybridControlSwitchSpec_(const std::shared_ptr<HybridObject>& value) {
-    auto wrapper = std::dynamic_pointer_cast<margelo::nitro::flyck::HybridControlSwitchSpecSwift>(value);
-    if (!wrapper) throw std::runtime_error("HybridControlSwitchSpec is not implemented in Swift");
-    return wrapper->getSwiftPart().toUnsafe();
-  }
-
-  std::shared_ptr<margelo::nitro::renderer::HybridViewSpecSwift> upcast_ControlSwitch_to_View(const std__shared_ptr_margelo__nitro__flyck__HybridControlSwitchSpec_& value) {
-    return value;
-  }
-
-  Result<void, margelo::nitro::flyck::swift_bridge::ResultTag> callSync_Callback_void_bool(const Callback_void_bool& callback, bool param0) noexcept {
-    try {
-      callback.callSync(param0);
-      return Result<void, margelo::nitro::flyck::swift_bridge::ResultTag>::withValue();
-    } catch (...) {
-      return Result<void, margelo::nitro::flyck::swift_bridge::ResultTag>::withError(std::current_exception());
-    }
-  }
-
-  Callback_void_bool create_Callback_void_bool(std::function<Result<void, margelo::nitro::flyck::swift_bridge::ResultTag>(bool param0)> closure) {
-    return Callback_void_bool::make([closure = std::move(closure)](bool param0) -> void {
-      auto __result = closure(param0);
-      if (__result.hasError()) [[unlikely]] {
-        std::rethrow_exception(__result.error());
-      }
-    });
-  }
-
-  std__shared_ptr_margelo__nitro__flyck__HybridControlSliderSpec_ create_std__shared_ptr_margelo__nitro__flyck__HybridControlSliderSpec_(void* NON_NULL pointer) {
-    return std::make_shared<margelo::nitro::flyck::HybridControlSliderSpecSwift>(::Flyck::HybridControlSliderSpec_cxx::fromUnsafe(pointer));
-  }
-
-  void* NON_NULL get_std__shared_ptr_margelo__nitro__flyck__HybridControlSliderSpec_(const std::shared_ptr<HybridObject>& value) {
-    auto wrapper = std::dynamic_pointer_cast<margelo::nitro::flyck::HybridControlSliderSpecSwift>(value);
-    if (!wrapper) throw std::runtime_error("HybridControlSliderSpec is not implemented in Swift");
-    return wrapper->getSwiftPart().toUnsafe();
-  }
-
-  std::shared_ptr<margelo::nitro::renderer::HybridViewSpecSwift> upcast_ControlSlider_to_View(const std__shared_ptr_margelo__nitro__flyck__HybridControlSliderSpec_& value) {
-    return value;
-  }
-
-  std__shared_ptr_margelo__nitro__flyck__HybridControlPickerSpec_ create_std__shared_ptr_margelo__nitro__flyck__HybridControlPickerSpec_(void* NON_NULL pointer) {
-    return std::make_shared<margelo::nitro::flyck::HybridControlPickerSpecSwift>(::Flyck::HybridControlPickerSpec_cxx::fromUnsafe(pointer));
-  }
-
-  void* NON_NULL get_std__shared_ptr_margelo__nitro__flyck__HybridControlPickerSpec_(const std::shared_ptr<HybridObject>& value) {
-    auto wrapper = std::dynamic_pointer_cast<margelo::nitro::flyck::HybridControlPickerSpecSwift>(value);
-    if (!wrapper) throw std::runtime_error("HybridControlPickerSpec is not implemented in Swift");
-    return wrapper->getSwiftPart().toUnsafe();
-  }
-
-  std::shared_ptr<margelo::nitro::renderer::HybridViewSpecSwift> upcast_ControlPicker_to_View(const std__shared_ptr_margelo__nitro__flyck__HybridControlPickerSpec_& value) {
-    return value;
-  }
-
-  std__shared_ptr_margelo__nitro__flyck__HybridControlDatePickerSpec_ create_std__shared_ptr_margelo__nitro__flyck__HybridControlDatePickerSpec_(void* NON_NULL pointer) {
-    return std::make_shared<margelo::nitro::flyck::HybridControlDatePickerSpecSwift>(::Flyck::HybridControlDatePickerSpec_cxx::fromUnsafe(pointer));
-  }
-
-  void* NON_NULL get_std__shared_ptr_margelo__nitro__flyck__HybridControlDatePickerSpec_(const std::shared_ptr<HybridObject>& value) {
-    auto wrapper = std::dynamic_pointer_cast<margelo::nitro::flyck::HybridControlDatePickerSpecSwift>(value);
-    if (!wrapper) throw std::runtime_error("HybridControlDatePickerSpec is not implemented in Swift");
-    return wrapper->getSwiftPart().toUnsafe();
-  }
-
-  std::shared_ptr<margelo::nitro::renderer::HybridViewSpecSwift> upcast_ControlDatePicker_to_View(const std__shared_ptr_margelo__nitro__flyck__HybridControlDatePickerSpec_& value) {
-    return value;
-  }
-
-  std__shared_ptr_margelo__nitro__flyck__HybridControlProgressSpec_ create_std__shared_ptr_margelo__nitro__flyck__HybridControlProgressSpec_(void* NON_NULL pointer) {
-    return std::make_shared<margelo::nitro::flyck::HybridControlProgressSpecSwift>(::Flyck::HybridControlProgressSpec_cxx::fromUnsafe(pointer));
-  }
-
-  void* NON_NULL get_std__shared_ptr_margelo__nitro__flyck__HybridControlProgressSpec_(const std::shared_ptr<HybridObject>& value) {
-    auto wrapper = std::dynamic_pointer_cast<margelo::nitro::flyck::HybridControlProgressSpecSwift>(value);
-    if (!wrapper) throw std::runtime_error("HybridControlProgressSpec is not implemented in Swift");
-    return wrapper->getSwiftPart().toUnsafe();
-  }
-
-  std::shared_ptr<margelo::nitro::renderer::HybridViewSpecSwift> upcast_ControlProgress_to_View(const std__shared_ptr_margelo__nitro__flyck__HybridControlProgressSpec_& value) {
-    return value;
-  }
-
-  std__shared_ptr_margelo__nitro__flyck__HybridControlTextFieldSpec_ create_std__shared_ptr_margelo__nitro__flyck__HybridControlTextFieldSpec_(void* NON_NULL pointer) {
-    return std::make_shared<margelo::nitro::flyck::HybridControlTextFieldSpecSwift>(::Flyck::HybridControlTextFieldSpec_cxx::fromUnsafe(pointer));
-  }
-
-  void* NON_NULL get_std__shared_ptr_margelo__nitro__flyck__HybridControlTextFieldSpec_(const std::shared_ptr<HybridObject>& value) {
-    auto wrapper = std::dynamic_pointer_cast<margelo::nitro::flyck::HybridControlTextFieldSpecSwift>(value);
-    if (!wrapper) throw std::runtime_error("HybridControlTextFieldSpec is not implemented in Swift");
-    return wrapper->getSwiftPart().toUnsafe();
-  }
-
-  std::shared_ptr<margelo::nitro::renderer::HybridViewSpecSwift> upcast_ControlTextField_to_View(const std__shared_ptr_margelo__nitro__flyck__HybridControlTextFieldSpec_& value) {
-    return value;
-  }
-
-  std__shared_ptr_margelo__nitro__flyck__HybridControlRowSpec_ create_std__shared_ptr_margelo__nitro__flyck__HybridControlRowSpec_(void* NON_NULL pointer) {
-    return std::make_shared<margelo::nitro::flyck::HybridControlRowSpecSwift>(::Flyck::HybridControlRowSpec_cxx::fromUnsafe(pointer));
-  }
-
-  void* NON_NULL get_std__shared_ptr_margelo__nitro__flyck__HybridControlRowSpec_(const std::shared_ptr<HybridObject>& value) {
-    auto wrapper = std::dynamic_pointer_cast<margelo::nitro::flyck::HybridControlRowSpecSwift>(value);
-    if (!wrapper) throw std::runtime_error("HybridControlRowSpec is not implemented in Swift");
-    return wrapper->getSwiftPart().toUnsafe();
-  }
-
-  std::shared_ptr<margelo::nitro::renderer::HybridViewSpecSwift> upcast_ControlRow_to_View(const std__shared_ptr_margelo__nitro__flyck__HybridControlRowSpec_& value) {
-    return value;
-  }
-
-  std__shared_ptr_margelo__nitro__flyck__HybridControlSwipeActionsSpec_ create_std__shared_ptr_margelo__nitro__flyck__HybridControlSwipeActionsSpec_(void* NON_NULL pointer) {
-    return std::make_shared<margelo::nitro::flyck::HybridControlSwipeActionsSpecSwift>(::Flyck::HybridControlSwipeActionsSpec_cxx::fromUnsafe(pointer));
-  }
-
-  void* NON_NULL get_std__shared_ptr_margelo__nitro__flyck__HybridControlSwipeActionsSpec_(const std::shared_ptr<HybridObject>& value) {
-    auto wrapper = std::dynamic_pointer_cast<margelo::nitro::flyck::HybridControlSwipeActionsSpecSwift>(value);
-    if (!wrapper) throw std::runtime_error("HybridControlSwipeActionsSpec is not implemented in Swift");
-    return wrapper->getSwiftPart().toUnsafe();
-  }
-
-  std::shared_ptr<margelo::nitro::renderer::HybridViewSpecSwift> upcast_ControlSwipeActions_to_View(const std__shared_ptr_margelo__nitro__flyck__HybridControlSwipeActionsSpec_& value) {
-    return value;
-  }
-
-  Result<void, margelo::nitro::flyck::swift_bridge::ResultTag> callSync_Callback_void_swift__String_double(const Callback_void_swift__String_double& callback, const void* NON_NULL param0, double param1) noexcept {
-    try {
-      callback.callSync(NitroModules::copySwiftValue<swift::String>(param0), param1);
-      return Result<void, margelo::nitro::flyck::swift_bridge::ResultTag>::withValue();
-    } catch (...) {
-      return Result<void, margelo::nitro::flyck::swift_bridge::ResultTag>::withError(std::current_exception());
-    }
-  }
-
-  Promise<void> callAsync_Callback_void_swift__String_double(const Callback_void_swift__String_double& callback, const void* NON_NULL param0, double param1) {
-    return callback.callAsync(NitroModules::copySwiftValue<swift::String>(param0), param1);
-  }
-
-  void callAndForget_Callback_void_swift__String_double(const Callback_void_swift__String_double& callback, const void* NON_NULL param0, double param1) {
-    callback.callAndForget(NitroModules::copySwiftValue<swift::String>(param0), param1);
-  }
-
-  Callback_void_swift__String_double create_Callback_void_swift__String_double(std::function<Result<void, margelo::nitro::flyck::swift_bridge::ResultTag>(const void* NON_NULL param0, double param1)> closure) {
-    return Callback_void_swift__String_double::make([closure = std::move(closure)](const swift::String& param0, double param1) -> void {
-      auto __result = borrowSwiftValue(param0, [&](const void* param0) {
-        return closure(param0, param1);
-      });
-      if (__result.hasError()) [[unlikely]] {
-        std::rethrow_exception(__result.error());
-      }
-    });
-  }
-
-  std__shared_ptr_margelo__nitro__flyck__HybridControlSearchBarSpec_ create_std__shared_ptr_margelo__nitro__flyck__HybridControlSearchBarSpec_(void* NON_NULL pointer) {
-    return std::make_shared<margelo::nitro::flyck::HybridControlSearchBarSpecSwift>(::Flyck::HybridControlSearchBarSpec_cxx::fromUnsafe(pointer));
-  }
-
-  void* NON_NULL get_std__shared_ptr_margelo__nitro__flyck__HybridControlSearchBarSpec_(const std::shared_ptr<HybridObject>& value) {
-    auto wrapper = std::dynamic_pointer_cast<margelo::nitro::flyck::HybridControlSearchBarSpecSwift>(value);
-    if (!wrapper) throw std::runtime_error("HybridControlSearchBarSpec is not implemented in Swift");
-    return wrapper->getSwiftPart().toUnsafe();
-  }
-
-  std::shared_ptr<margelo::nitro::renderer::HybridViewSpecSwift> upcast_ControlSearchBar_to_View(const std__shared_ptr_margelo__nitro__flyck__HybridControlSearchBarSpec_& value) {
-    return value;
-  }
-
-  std__shared_ptr_margelo__nitro__flyck__HybridControlBottomSheetSpec_ create_std__shared_ptr_margelo__nitro__flyck__HybridControlBottomSheetSpec_(void* NON_NULL pointer) {
-    return std::make_shared<margelo::nitro::flyck::HybridControlBottomSheetSpecSwift>(::Flyck::HybridControlBottomSheetSpec_cxx::fromUnsafe(pointer));
-  }
-
-  void* NON_NULL get_std__shared_ptr_margelo__nitro__flyck__HybridControlBottomSheetSpec_(const std::shared_ptr<HybridObject>& value) {
-    auto wrapper = std::dynamic_pointer_cast<margelo::nitro::flyck::HybridControlBottomSheetSpecSwift>(value);
-    if (!wrapper) throw std::runtime_error("HybridControlBottomSheetSpec is not implemented in Swift");
-    return wrapper->getSwiftPart().toUnsafe();
-  }
-
-  std::shared_ptr<margelo::nitro::renderer::HybridViewSpecSwift> upcast_ControlBottomSheet_to_View(const std__shared_ptr_margelo__nitro__flyck__HybridControlBottomSheetSpec_& value) {
-    return value;
-  }
-
-  std__shared_ptr_margelo__nitro__flyck__HybridControlDialogsSpec_ create_std__shared_ptr_margelo__nitro__flyck__HybridControlDialogsSpec_(void* NON_NULL pointer) {
-    return std::make_shared<margelo::nitro::flyck::HybridControlDialogsSpecSwift>(::Flyck::HybridControlDialogsSpec_cxx::fromUnsafe(pointer));
-  }
-
-  void* NON_NULL get_std__shared_ptr_margelo__nitro__flyck__HybridControlDialogsSpec_(const std::shared_ptr<HybridObject>& value) {
-    auto wrapper = std::dynamic_pointer_cast<margelo::nitro::flyck::HybridControlDialogsSpecSwift>(value);
-    if (!wrapper) throw std::runtime_error("HybridControlDialogsSpec is not implemented in Swift");
-    return wrapper->getSwiftPart().toUnsafe();
-  }
-
-  std__shared_ptr_margelo__nitro__flyck__HybridControlIconSpec_ create_std__shared_ptr_margelo__nitro__flyck__HybridControlIconSpec_(void* NON_NULL pointer) {
-    return std::make_shared<margelo::nitro::flyck::HybridControlIconSpecSwift>(::Flyck::HybridControlIconSpec_cxx::fromUnsafe(pointer));
-  }
-
-  void* NON_NULL get_std__shared_ptr_margelo__nitro__flyck__HybridControlIconSpec_(const std::shared_ptr<HybridObject>& value) {
-    auto wrapper = std::dynamic_pointer_cast<margelo::nitro::flyck::HybridControlIconSpecSwift>(value);
-    if (!wrapper) throw std::runtime_error("HybridControlIconSpec is not implemented in Swift");
-    return wrapper->getSwiftPart().toUnsafe();
-  }
-
-  std::shared_ptr<margelo::nitro::renderer::HybridViewSpecSwift> upcast_ControlIcon_to_View(const std__shared_ptr_margelo__nitro__flyck__HybridControlIconSpec_& value) {
-    return value;
-  }
-
-  std__shared_ptr_margelo__nitro__flyck__HybridControlPagerSpec_ create_std__shared_ptr_margelo__nitro__flyck__HybridControlPagerSpec_(void* NON_NULL pointer) {
-    return std::make_shared<margelo::nitro::flyck::HybridControlPagerSpecSwift>(::Flyck::HybridControlPagerSpec_cxx::fromUnsafe(pointer));
-  }
-
-  void* NON_NULL get_std__shared_ptr_margelo__nitro__flyck__HybridControlPagerSpec_(const std::shared_ptr<HybridObject>& value) {
-    auto wrapper = std::dynamic_pointer_cast<margelo::nitro::flyck::HybridControlPagerSpecSwift>(value);
-    if (!wrapper) throw std::runtime_error("HybridControlPagerSpec is not implemented in Swift");
-    return wrapper->getSwiftPart().toUnsafe();
-  }
-
-  std::shared_ptr<margelo::nitro::renderer::HybridViewSpecSwift> upcast_ControlPager_to_View(const std__shared_ptr_margelo__nitro__flyck__HybridControlPagerSpec_& value) {
-    return value;
-  }
-
-  std__shared_ptr_margelo__nitro__flyck__HybridControlRefreshSpec_ create_std__shared_ptr_margelo__nitro__flyck__HybridControlRefreshSpec_(void* NON_NULL pointer) {
-    return std::make_shared<margelo::nitro::flyck::HybridControlRefreshSpecSwift>(::Flyck::HybridControlRefreshSpec_cxx::fromUnsafe(pointer));
-  }
-
-  void* NON_NULL get_std__shared_ptr_margelo__nitro__flyck__HybridControlRefreshSpec_(const std::shared_ptr<HybridObject>& value) {
-    auto wrapper = std::dynamic_pointer_cast<margelo::nitro::flyck::HybridControlRefreshSpecSwift>(value);
-    if (!wrapper) throw std::runtime_error("HybridControlRefreshSpec is not implemented in Swift");
-    return wrapper->getSwiftPart().toUnsafe();
-  }
-
-  std::shared_ptr<margelo::nitro::renderer::HybridViewSpecSwift> upcast_ControlRefresh_to_View(const std__shared_ptr_margelo__nitro__flyck__HybridControlRefreshSpec_& value) {
-    return value;
-  }
-
   std__shared_ptr_margelo__nitro__flyck__HybridDurableStoreSpec_ create_std__shared_ptr_margelo__nitro__flyck__HybridDurableStoreSpec_(void* NON_NULL pointer) {
     return std::make_shared<margelo::nitro::flyck::HybridDurableStoreSpecSwift>(::Flyck::HybridDurableStoreSpec_cxx::fromUnsafe(pointer));
   }
@@ -617,20 +271,6 @@ namespace margelo::nitro::flyck::swift_bridge {
     auto wrapper = std::dynamic_pointer_cast<margelo::nitro::flyck::HybridDurableStoreSpecSwift>(value);
     if (!wrapper) throw std::runtime_error("HybridDurableStoreSpec is not implemented in Swift");
     return wrapper->getSwiftPart().toUnsafe();
-  }
-
-  std__shared_ptr_margelo__nitro__flyck__HybridHostingProbeSpec_ create_std__shared_ptr_margelo__nitro__flyck__HybridHostingProbeSpec_(void* NON_NULL pointer) {
-    return std::make_shared<margelo::nitro::flyck::HybridHostingProbeSpecSwift>(::Flyck::HybridHostingProbeSpec_cxx::fromUnsafe(pointer));
-  }
-
-  void* NON_NULL get_std__shared_ptr_margelo__nitro__flyck__HybridHostingProbeSpec_(const std::shared_ptr<HybridObject>& value) {
-    auto wrapper = std::dynamic_pointer_cast<margelo::nitro::flyck::HybridHostingProbeSpecSwift>(value);
-    if (!wrapper) throw std::runtime_error("HybridHostingProbeSpec is not implemented in Swift");
-    return wrapper->getSwiftPart().toUnsafe();
-  }
-
-  std::shared_ptr<margelo::nitro::renderer::HybridViewSpecSwift> upcast_HostingProbe_to_View(const std__shared_ptr_margelo__nitro__flyck__HybridHostingProbeSpec_& value) {
-    return value;
   }
 
   std__shared_ptr_margelo__nitro__flyck__HybridIncomingUrlsSpec_ create_std__shared_ptr_margelo__nitro__flyck__HybridIncomingUrlsSpec_(void* NON_NULL pointer) {
@@ -669,62 +309,6 @@ namespace margelo::nitro::flyck::swift_bridge {
         std::rethrow_exception(__result.error());
       }
     });
-  }
-
-  std__shared_ptr_margelo__nitro__flyck__HybridIosColorPickerSpec_ create_std__shared_ptr_margelo__nitro__flyck__HybridIosColorPickerSpec_(void* NON_NULL pointer) {
-    return std::make_shared<margelo::nitro::flyck::HybridIosColorPickerSpecSwift>(::Flyck::HybridIosColorPickerSpec_cxx::fromUnsafe(pointer));
-  }
-
-  void* NON_NULL get_std__shared_ptr_margelo__nitro__flyck__HybridIosColorPickerSpec_(const std::shared_ptr<HybridObject>& value) {
-    auto wrapper = std::dynamic_pointer_cast<margelo::nitro::flyck::HybridIosColorPickerSpecSwift>(value);
-    if (!wrapper) throw std::runtime_error("HybridIosColorPickerSpec is not implemented in Swift");
-    return wrapper->getSwiftPart().toUnsafe();
-  }
-
-  std::shared_ptr<margelo::nitro::renderer::HybridViewSpecSwift> upcast_IosColorPicker_to_View(const std__shared_ptr_margelo__nitro__flyck__HybridIosColorPickerSpec_& value) {
-    return value;
-  }
-
-  std__shared_ptr_margelo__nitro__flyck__HybridIosGaugeSpec_ create_std__shared_ptr_margelo__nitro__flyck__HybridIosGaugeSpec_(void* NON_NULL pointer) {
-    return std::make_shared<margelo::nitro::flyck::HybridIosGaugeSpecSwift>(::Flyck::HybridIosGaugeSpec_cxx::fromUnsafe(pointer));
-  }
-
-  void* NON_NULL get_std__shared_ptr_margelo__nitro__flyck__HybridIosGaugeSpec_(const std::shared_ptr<HybridObject>& value) {
-    auto wrapper = std::dynamic_pointer_cast<margelo::nitro::flyck::HybridIosGaugeSpecSwift>(value);
-    if (!wrapper) throw std::runtime_error("HybridIosGaugeSpec is not implemented in Swift");
-    return wrapper->getSwiftPart().toUnsafe();
-  }
-
-  std::shared_ptr<margelo::nitro::renderer::HybridViewSpecSwift> upcast_IosGauge_to_View(const std__shared_ptr_margelo__nitro__flyck__HybridIosGaugeSpec_& value) {
-    return value;
-  }
-
-  std__shared_ptr_margelo__nitro__flyck__HybridIosDisclosureSpec_ create_std__shared_ptr_margelo__nitro__flyck__HybridIosDisclosureSpec_(void* NON_NULL pointer) {
-    return std::make_shared<margelo::nitro::flyck::HybridIosDisclosureSpecSwift>(::Flyck::HybridIosDisclosureSpec_cxx::fromUnsafe(pointer));
-  }
-
-  void* NON_NULL get_std__shared_ptr_margelo__nitro__flyck__HybridIosDisclosureSpec_(const std::shared_ptr<HybridObject>& value) {
-    auto wrapper = std::dynamic_pointer_cast<margelo::nitro::flyck::HybridIosDisclosureSpecSwift>(value);
-    if (!wrapper) throw std::runtime_error("HybridIosDisclosureSpec is not implemented in Swift");
-    return wrapper->getSwiftPart().toUnsafe();
-  }
-
-  std::shared_ptr<margelo::nitro::renderer::HybridViewSpecSwift> upcast_IosDisclosure_to_View(const std__shared_ptr_margelo__nitro__flyck__HybridIosDisclosureSpec_& value) {
-    return value;
-  }
-
-  std__shared_ptr_margelo__nitro__flyck__HybridIosPopoverSpec_ create_std__shared_ptr_margelo__nitro__flyck__HybridIosPopoverSpec_(void* NON_NULL pointer) {
-    return std::make_shared<margelo::nitro::flyck::HybridIosPopoverSpecSwift>(::Flyck::HybridIosPopoverSpec_cxx::fromUnsafe(pointer));
-  }
-
-  void* NON_NULL get_std__shared_ptr_margelo__nitro__flyck__HybridIosPopoverSpec_(const std::shared_ptr<HybridObject>& value) {
-    auto wrapper = std::dynamic_pointer_cast<margelo::nitro::flyck::HybridIosPopoverSpecSwift>(value);
-    if (!wrapper) throw std::runtime_error("HybridIosPopoverSpec is not implemented in Swift");
-    return wrapper->getSwiftPart().toUnsafe();
-  }
-
-  std::shared_ptr<margelo::nitro::renderer::HybridViewSpecSwift> upcast_IosPopover_to_View(const std__shared_ptr_margelo__nitro__flyck__HybridIosPopoverSpec_& value) {
-    return value;
   }
 
   std__shared_ptr_margelo__nitro__flyck__HybridNavigationStateSpec_ create_std__shared_ptr_margelo__nitro__flyck__HybridNavigationStateSpec_(void* NON_NULL pointer) {
@@ -1029,6 +613,24 @@ namespace margelo::nitro::flyck::swift_bridge {
     });
   }
 
+  Result<void, margelo::nitro::flyck::swift_bridge::ResultTag> callSync_Callback_void_bool(const Callback_void_bool& callback, bool param0) noexcept {
+    try {
+      callback.callSync(param0);
+      return Result<void, margelo::nitro::flyck::swift_bridge::ResultTag>::withValue();
+    } catch (...) {
+      return Result<void, margelo::nitro::flyck::swift_bridge::ResultTag>::withError(std::current_exception());
+    }
+  }
+
+  Callback_void_bool create_Callback_void_bool(std::function<Result<void, margelo::nitro::flyck::swift_bridge::ResultTag>(bool param0)> closure) {
+    return Callback_void_bool::make([closure = std::move(closure)](bool param0) -> void {
+      auto __result = closure(param0);
+      if (__result.hasError()) [[unlikely]] {
+        std::rethrow_exception(__result.error());
+      }
+    });
+  }
+
   std__shared_ptr_margelo__nitro__flyck__HybridRouterThemeSpec_ create_std__shared_ptr_margelo__nitro__flyck__HybridRouterThemeSpec_(void* NON_NULL pointer) {
     return std::make_shared<margelo::nitro::flyck::HybridRouterThemeSpecSwift>(::Flyck::HybridRouterThemeSpec_cxx::fromUnsafe(pointer));
   }
@@ -1141,24 +743,6 @@ namespace margelo::nitro::flyck::swift_bridge {
         listener(pointer);
       });
     });
-  }
-
-  std__shared_ptr_margelo__nitro__flyck__HybridToastOverlaySpec_ create_std__shared_ptr_margelo__nitro__flyck__HybridToastOverlaySpec_(void* NON_NULL pointer) {
-    return std::make_shared<margelo::nitro::flyck::HybridToastOverlaySpecSwift>(::Flyck::HybridToastOverlaySpec_cxx::fromUnsafe(pointer));
-  }
-
-  void* NON_NULL get_std__shared_ptr_margelo__nitro__flyck__HybridToastOverlaySpec_(const std::shared_ptr<HybridObject>& value) {
-    auto wrapper = std::dynamic_pointer_cast<margelo::nitro::flyck::HybridToastOverlaySpecSwift>(value);
-    if (!wrapper) throw std::runtime_error("HybridToastOverlaySpec is not implemented in Swift");
-    return wrapper->getSwiftPart().toUnsafe();
-  }
-
-  std__shared_ptr_margelo__nitro__renderer__HybridViewControllerSpec_ create_std__shared_ptr_margelo__nitro__renderer__HybridViewControllerSpec_(void* NON_NULL pointer) {
-    return margelo::nitro::renderer::swift_bridge::create_std__shared_ptr_margelo__nitro__renderer__HybridViewControllerSpec_(pointer);
-  }
-
-  void* NON_NULL get_std__shared_ptr_margelo__nitro__renderer__HybridViewControllerSpec_(const std::shared_ptr<HybridObject>& value) {
-    return margelo::nitro::renderer::swift_bridge::get_std__shared_ptr_margelo__nitro__renderer__HybridViewControllerSpec_(value);
   }
 
   std__shared_ptr_margelo__nitro__flyck__HybridTransfersSpec_ create_std__shared_ptr_margelo__nitro__flyck__HybridTransfersSpec_(void* NON_NULL pointer) {

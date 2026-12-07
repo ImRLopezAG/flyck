@@ -9,8 +9,7 @@ import type { Platform } from "./scan";
 import { linkingPlugin } from "./linking";
 import { splashPlugin } from "./splash";
 import { themePlugin } from "./theme";
-import { platformImportGuard } from "./ui/platformImportGuard";
-import { stripPlatformProps } from "./ui/stripPlatformProps";
+import { shippedPackagePlugins } from "./shipped";
 import { queryPlugin, routerEntryPlugin } from "./virtualEntry";
 import type { BuildContext } from "./registry";
 
@@ -27,6 +26,9 @@ export {
   type InjectRegistrationOptions,
   type LinkingContribution,
 } from "./registry";
+// Build-time helpers the shipped packages' plugins read, such as `@flyck/style`'s theme colours.
+export { readSrcDirectory } from "./conventions";
+export { THEME_COLOR_NAMES, themeColorVariable, themePreamble } from "../theme/preamble";
 
 const IS_SERVER = "@tanstack/router-core/isServer";
 
@@ -76,14 +78,12 @@ export default function flyck(context: DevtoolsPluginContext, input?: unknown): 
     queryPlugin(context.root),
     // Features not yet in their own packages, registered the way a package's plugin registers.
     ...builtInFeaturePlugins(context, options),
+    // The packages flyck ships with, which need no app.json entry.
+    ...shippedPackagePlugins(context, { srcDirectory: options.srcDirectory, routerEntry: options.routerEntry }),
   ];
   // Tooling runs without a platform; it reads the on-disk tree, typed from the shared or iOS files.
   if (context.platform === "ios" || context.platform === "android") {
-    plugins.push(
-      platformPlugin(context.root, options, context.platform as Platform),
-      stripPlatformProps(context.platform),
-      platformImportGuard(context.root, context.platform),
-    );
+    plugins.push(platformPlugin(context.root, options, context.platform as Platform));
   }
   if (options.devtools) plugins.push(devtoolsPlugin(context, options.devtools === true ? {} : options.devtools));
   return plugins;

@@ -33,7 +33,7 @@ test("the generated tree imports the options prelude before any route", async ()
   const source = readFileSync(prelude(), "utf8");
   expect(source).toContain(`import { declareExtensionOptions } from "flyck/extensions";`);
   expect(source).toContain(
-    'name: "@flyck/ui",\n  routeOptions: ["toast"],\n  rootOptions: ["toast"],\n  registerKeys: ["toastRoot"],',
+    'name: "@flyck/auth",\n  routeOptions: ["biometric"],\n  rootOptions: ["auth", "biometric"],\n  registerKeys: ["auth"],',
   );
   expect(source).toContain(
     'name: "@flyck/permissions",\n  routeOptions: ["permissions", "permissionComponent"],\n  rootOptions: ["permissions", "permissionComponent"],',

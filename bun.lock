@@ -82,6 +82,7 @@
       "name": "@flyck/example-chat",
       "dependencies": {
         "@flyck/style": "0.0.0",
+        "@flyck/ui": "0.0.0",
         "@tanstack/query-core": "5.108.4",
         "@tanstack/router-core": "1.171.39",
         "flyck": "workspace:*",
@@ -104,6 +105,7 @@
       "name": "@flyck/kitchen-sink",
       "dependencies": {
         "@flyck/style": "0.0.0",
+        "@flyck/ui": "0.0.0",
         "@react-navigation/core": "7.24.0",
         "@tanstack/react-query": "5.108.0",
         "@tanstack/router-core": "1.171.39",
@@ -124,6 +126,7 @@
       "name": "@flyck/layout-lab",
       "dependencies": {
         "@flyck/style": "0.0.0",
+        "@flyck/ui": "0.0.0",
         "@react-navigation/core": "7.24.0",
         "@tanstack/router-core": "1.171.39",
         "flyck": "workspace:*",
@@ -144,6 +147,7 @@
       "dependencies": {
         "@flyck/style": "0.0.0",
         "@flyck/turso": "workspace:*",
+        "@flyck/ui": "0.0.0",
         "@tanstack/db": "1.0.0-rc.1.7",
         "@tanstack/router-core": "1.171.39",
         "drizzle-orm": "1.0.0-rc.6",
@@ -168,6 +172,7 @@
       "dependencies": {
         "@flyck/device-image-picker": "workspace:*",
         "@flyck/style": "0.0.0",
+        "@flyck/ui": "0.0.0",
         "@tanstack/db": "1.0.0-rc.1.7",
         "@tanstack/router-core": "1.171.39",
         "flyck": "workspace:*",
@@ -194,6 +199,7 @@
         "@flyck/splash": "workspace:*",
         "@flyck/style": "0.0.0",
         "@flyck/turso": "workspace:*",
+        "@flyck/ui": "0.0.0",
         "@react-navigation/core": "7.24.0",
         "@tanstack/db": "1.0.0-rc.1.7",
         "@tanstack/router-core": "1.171.39",
@@ -219,6 +225,7 @@
       "name": "@flyck/example-todo-rest",
       "dependencies": {
         "@flyck/style": "0.0.0",
+        "@flyck/ui": "0.0.0",
         "@tanstack/db": "1.0.0-rc.1.7",
         "@tanstack/query-core": "5.108.4",
         "@tanstack/query-db-collection": "1.5.4",
@@ -246,7 +253,6 @@
         "flyck": "./dist/cli/index.js",
       },
       "dependencies": {
-        "@flyck/style": "workspace:*",
         "@formatjs/icu-messageformat-parser": "3.5.21",
         "@formatjs/intl-getcanonicallocales": "^3.4.2",
         "@formatjs/intl-locale": "^5.5.2",
@@ -359,6 +365,7 @@
         "@types/react": "19.3.0",
         "@types/react-test-renderer": "19.1.0",
         "class-variance-authority": "0.7.1",
+        "flyck": "workspace:*",
         "nitro-ui-renderer": "0.4.0",
         "react": "19.3.0",
         "react-test-renderer": "19.3.0",
@@ -368,6 +375,7 @@
         "vite-plus": "1.7.0",
       },
       "peerDependencies": {
+        "flyck": "workspace:*",
         "nitro-ui-renderer": "0.4.0",
         "react": "19.3.0",
         "rolldown": "1.3.4",
@@ -392,6 +400,39 @@
       "peerDependencies": {
         "nitro-core": "1.0.0-alpha.nightly.137.gd4793c40b8b8",
         "nitro-networking": "0.4.0",
+      },
+    },
+    "packages/ui": {
+      "name": "@flyck/ui",
+      "version": "0.0.0",
+      "devDependencies": {
+        "@flyck/style": "workspace:*",
+        "@flyck/ts-config": "workspace:*",
+        "@tanstack/router-core": "1.171.39",
+        "@types/node": "24.19.2",
+        "@types/react": "19.3.0",
+        "@types/react-dom": "19.2.3",
+        "@types/react-test-renderer": "19.1.0",
+        "flyck": "workspace:*",
+        "nitro-core": "1.0.0-alpha.nightly.137.gd4793c40b8b8",
+        "nitro-ui-core": "0.4.0",
+        "nitro-ui-harness": "0.4.0",
+        "nitro-ui-renderer": "0.4.0",
+        "nitrogen": "1.0.0-alpha.nightly.137.gd4793c40b8b8",
+        "react": "19.3.0",
+        "react-dom": "19.3.0",
+        "react-test-renderer": "19.3.0",
+        "rolldown": "1.3.4",
+        "typescript": "7.0.2",
+        "vite-plus": "1.7.0",
+      },
+      "peerDependencies": {
+        "@flyck/style": "workspace:*",
+        "flyck": "workspace:*",
+        "nitro-core": "1.0.0-alpha.nightly.137.gd4793c40b8b8",
+        "nitro-ui-core": "0.4.0",
+        "nitro-ui-renderer": "0.4.0",
+        "react": "19.3.0",
       },
     },
   },
@@ -605,6 +646,8 @@
     "@flyck/ts-config": ["@flyck/ts-config@workspace:packages/ts-config"],
 
     "@flyck/turso": ["@flyck/turso@workspace:packages/turso"],
+
+    "@flyck/ui": ["@flyck/ui@workspace:packages/ui"],
 
     "@formatjs/bigdecimal": ["@formatjs/bigdecimal@0.2.12", "", {}, "sha512-KSFLj/KBZfanDW3BpMytGLrZFB8gGvxbtJkB2NBkw3SW0nR8Yno2Ea2s62vCFaJ4GHfGMWDoXfBxzpfKwOfgAg=="],
 
@@ -2477,6 +2520,10 @@
     "@flyck/style/react": ["react@19.3.0", "", {}, "sha512-E8LUcbtBWt20bbl2YoHfx4ZDBdxVTfOKtCZn9cDSJ4l6/nuoApcpIBcj47t2wZoVX8g2ZHuMHbiShgCR1T5Sog=="],
 
     "@flyck/sync-lab/react": ["react@19.3.0", "", {}, "sha512-E8LUcbtBWt20bbl2YoHfx4ZDBdxVTfOKtCZn9cDSJ4l6/nuoApcpIBcj47t2wZoVX8g2ZHuMHbiShgCR1T5Sog=="],
+
+    "@flyck/ui/react": ["react@19.3.0", "", {}, "sha512-E8LUcbtBWt20bbl2YoHfx4ZDBdxVTfOKtCZn9cDSJ4l6/nuoApcpIBcj47t2wZoVX8g2ZHuMHbiShgCR1T5Sog=="],
+
+    "@flyck/ui/react-dom": ["react-dom@19.3.0", "", { "dependencies": { "scheduler": "^0.28.0" }, "peerDependencies": { "react": "^19.3.0" } }, "sha512-JDk8dgif51OjFoDE70+OT9ICyYr+69HlmihNwp1+Nsfbna3t5sIiCa9ZJktDmQ4/1b/rn26hIAR2uYXDMr5r0Q=="],
 
     "@formatjs/intl-localematcher/@formatjs/fast-memoize": ["@formatjs/fast-memoize@3.1.8", "", {}, "sha512-Y9YFFfeBDkAWmLWD3LVNHbHlyELsP2lYRNoY6+QhtPh1/ujCiX5QYBzAqe0cWdkCxKVezHLt0qjWz1veEUV7UA=="],
 

@@ -11,30 +11,8 @@
 #include <Flyck/private/HybridAppLifecycleSpecSwift.hpp>
 #include <Flyck/private/HybridAuthNativeSpecSwift.hpp>
 #include <Flyck/private/HybridBackgroundTasksSpecSwift.hpp>
-#include <Flyck/private/HybridControlButtonSpecSwift.hpp>
-#include <Flyck/private/HybridControlContextMenuSpecSwift.hpp>
-#include <Flyck/private/HybridControlSegmentedSpecSwift.hpp>
-#include <Flyck/private/HybridControlSwitchSpecSwift.hpp>
-#include <Flyck/private/HybridControlSliderSpecSwift.hpp>
-#include <Flyck/private/HybridControlPickerSpecSwift.hpp>
-#include <Flyck/private/HybridControlDatePickerSpecSwift.hpp>
-#include <Flyck/private/HybridControlProgressSpecSwift.hpp>
-#include <Flyck/private/HybridControlTextFieldSpecSwift.hpp>
-#include <Flyck/private/HybridControlRowSpecSwift.hpp>
-#include <Flyck/private/HybridControlSwipeActionsSpecSwift.hpp>
-#include <Flyck/private/HybridControlSearchBarSpecSwift.hpp>
-#include <Flyck/private/HybridControlBottomSheetSpecSwift.hpp>
-#include <Flyck/private/HybridControlDialogsSpecSwift.hpp>
-#include <Flyck/private/HybridControlIconSpecSwift.hpp>
-#include <Flyck/private/HybridControlPagerSpecSwift.hpp>
-#include <Flyck/private/HybridControlRefreshSpecSwift.hpp>
 #include <Flyck/private/HybridDurableStoreSpecSwift.hpp>
-#include <Flyck/private/HybridHostingProbeSpecSwift.hpp>
 #include <Flyck/private/HybridIncomingUrlsSpecSwift.hpp>
-#include <Flyck/private/HybridIosColorPickerSpecSwift.hpp>
-#include <Flyck/private/HybridIosGaugeSpecSwift.hpp>
-#include <Flyck/private/HybridIosDisclosureSpecSwift.hpp>
-#include <Flyck/private/HybridIosPopoverSpecSwift.hpp>
 #include <Flyck/private/HybridNavigationStateSpecSwift.hpp>
 #include <Flyck/private/HybridNetworkMonitorSpecSwift.hpp>
 #include <Flyck/private/HybridNotificationsSpecSwift.hpp>
@@ -49,7 +27,6 @@
 #include <Flyck/private/HybridSearchIndexSpecSwift.hpp>
 #include <Flyck/private/HybridSecureRandomSpecSwift.hpp>
 #include <Flyck/private/HybridShareSpecSwift.hpp>
-#include <Flyck/private/HybridToastOverlaySpecSwift.hpp>
 #include <Flyck/private/HybridTransfersSpecSwift.hpp>
 
 namespace margelo::nitro::flyck {
@@ -60,30 +37,8 @@ namespace margelo::nitro::flyck {
     HybridClassRegistry::registerHybridClass("flyck.AppLifecycle", HybridAppLifecycleSpecSwift::Class::get());
     HybridClassRegistry::registerHybridClass("flyck.AuthNative", HybridAuthNativeSpecSwift::Class::get());
     HybridClassRegistry::registerHybridClass("flyck.BackgroundTasks", HybridBackgroundTasksSpecSwift::Class::get());
-    HybridClassRegistry::registerHybridClass("flyck.ControlButton", HybridControlButtonSpecSwift::Class::get());
-    HybridClassRegistry::registerHybridClass("flyck.ControlContextMenu", HybridControlContextMenuSpecSwift::Class::get());
-    HybridClassRegistry::registerHybridClass("flyck.ControlSegmented", HybridControlSegmentedSpecSwift::Class::get());
-    HybridClassRegistry::registerHybridClass("flyck.ControlSwitch", HybridControlSwitchSpecSwift::Class::get());
-    HybridClassRegistry::registerHybridClass("flyck.ControlSlider", HybridControlSliderSpecSwift::Class::get());
-    HybridClassRegistry::registerHybridClass("flyck.ControlPicker", HybridControlPickerSpecSwift::Class::get());
-    HybridClassRegistry::registerHybridClass("flyck.ControlDatePicker", HybridControlDatePickerSpecSwift::Class::get());
-    HybridClassRegistry::registerHybridClass("flyck.ControlProgress", HybridControlProgressSpecSwift::Class::get());
-    HybridClassRegistry::registerHybridClass("flyck.ControlTextField", HybridControlTextFieldSpecSwift::Class::get());
-    HybridClassRegistry::registerHybridClass("flyck.ControlRow", HybridControlRowSpecSwift::Class::get());
-    HybridClassRegistry::registerHybridClass("flyck.ControlSwipeActions", HybridControlSwipeActionsSpecSwift::Class::get());
-    HybridClassRegistry::registerHybridClass("flyck.ControlSearchBar", HybridControlSearchBarSpecSwift::Class::get());
-    HybridClassRegistry::registerHybridClass("flyck.ControlBottomSheet", HybridControlBottomSheetSpecSwift::Class::get());
-    HybridClassRegistry::registerHybridClass("flyck.ControlDialogs", HybridControlDialogsSpecSwift::Class::get());
-    HybridClassRegistry::registerHybridClass("flyck.ControlIcon", HybridControlIconSpecSwift::Class::get());
-    HybridClassRegistry::registerHybridClass("flyck.ControlPager", HybridControlPagerSpecSwift::Class::get());
-    HybridClassRegistry::registerHybridClass("flyck.ControlRefresh", HybridControlRefreshSpecSwift::Class::get());
     HybridClassRegistry::registerHybridClass("flyck.DurableStore", HybridDurableStoreSpecSwift::Class::get());
-    HybridClassRegistry::registerHybridClass("flyck.HostingProbe", HybridHostingProbeSpecSwift::Class::get());
     HybridClassRegistry::registerHybridClass("flyck.IncomingUrls", HybridIncomingUrlsSpecSwift::Class::get());
-    HybridClassRegistry::registerHybridClass("flyck.IosColorPicker", HybridIosColorPickerSpecSwift::Class::get());
-    HybridClassRegistry::registerHybridClass("flyck.IosGauge", HybridIosGaugeSpecSwift::Class::get());
-    HybridClassRegistry::registerHybridClass("flyck.IosDisclosure", HybridIosDisclosureSpecSwift::Class::get());
-    HybridClassRegistry::registerHybridClass("flyck.IosPopover", HybridIosPopoverSpecSwift::Class::get());
     HybridClassRegistry::registerHybridClass("flyck.NavigationState", HybridNavigationStateSpecSwift::Class::get());
     HybridClassRegistry::registerHybridClass("flyck.NetworkMonitor", HybridNetworkMonitorSpecSwift::Class::get());
     HybridClassRegistry::registerHybridClass("flyck.Notifications", HybridNotificationsSpecSwift::Class::get());
@@ -98,7 +53,6 @@ namespace margelo::nitro::flyck {
     HybridClassRegistry::registerHybridClass("flyck.SearchIndex", HybridSearchIndexSpecSwift::Class::get());
     HybridClassRegistry::registerHybridClass("flyck.SecureRandom", HybridSecureRandomSpecSwift::Class::get());
     HybridClassRegistry::registerHybridClass("flyck.Share", HybridShareSpecSwift::Class::get());
-    HybridClassRegistry::registerHybridClass("flyck.ToastOverlay", HybridToastOverlaySpecSwift::Class::get());
     HybridClassRegistry::registerHybridClass("flyck.Transfers", HybridTransfersSpecSwift::Class::get());
   }
 } // namespace margelo::nitro::flyck

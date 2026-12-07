@@ -18,12 +18,20 @@
       "import": "./dist/core/index.js"
     },
     "./plugin/tailwind": {
-      "types": "./dist/tailwind/plugin.d.ts",
-      "import": "./dist/tailwind/plugin.js"
+      "types": "./dist/flyck/tailwind.d.ts",
+      "import": "./dist/flyck/tailwind.js"
     },
     "./plugin/stylex": {
-      "types": "./dist/stylex/plugin.d.ts",
-      "import": "./dist/stylex/plugin.js"
+      "types": "./dist/flyck/stylex.d.ts",
+      "import": "./dist/flyck/stylex.js"
+    },
+    "./register": {
+      "types": "./dist/flyck/register.d.ts",
+      "import": "./dist/flyck/register.js"
+    },
+    "./plugin": {
+      "types": "./dist/flyck/plugin.d.ts",
+      "import": "./dist/flyck/plugin.js"
     },
     "./package.json": "./package.json"
   },
@@ -52,6 +60,7 @@
     "@types/react": "19.3.0",
     "@types/react-test-renderer": "19.1.0",
     "class-variance-authority": "0.7.1",
+    "flyck": "workspace:*",
     "nitro-ui-renderer": "0.4.0",
     "react": "19.3.0",
     "react-test-renderer": "19.3.0",
@@ -61,6 +70,7 @@
     "vite-plus": "1.7.0"
   },
   "peerDependencies": {
+    "flyck": "workspace:*",
     "nitro-ui-renderer": "0.4.0",
     "react": "19.3.0",
     "rolldown": "1.3.4"

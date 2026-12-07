@@ -1,13 +1,14 @@
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
-import type { StyleInspector } from "@flyck/style";
+import { provideThemeStyles, type StyledViewInspector as StyleInspector } from "../theme/styles";
 
-const { targets } = vi.hoisted(() => ({ targets: [] as StyleInspector[] }));
-vi.mock("@flyck/style", () => ({
+const targets: StyleInspector[] = [];
+provideThemeStyles({
+  setRootVariables: () => {},
   inspectStyledViews(target: StyleInspector) {
     targets.push(target);
     return () => targets.splice(targets.indexOf(target), 1);
   },
-}));
+});
 
 import { styledViews, watchStyles } from "./styles";
 
