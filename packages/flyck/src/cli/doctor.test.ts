@@ -9,12 +9,7 @@ afterEach(() => {
   for (const root of roots.splice(0)) rmSync(root, { recursive: true, force: true });
 });
 const json = (path: string, value: unknown) => writeFileSync(path, JSON.stringify(value));
-function pkg(
-  folder: string,
-  name: string,
-  version: string,
-  dependencies: Record<string, string> = {},
-) {
+function pkg(folder: string, name: string, version: string, dependencies: Record<string, string> = {}) {
   mkdirSync(folder, { recursive: true });
   json(join(folder, "package.json"), { name, version, dependencies });
 }
@@ -62,9 +57,7 @@ function isolated(store: ".pnpm" | ".bun", featureCore: "same" | "other") {
 describe("doctorPackages in isolated layouts", () => {
   for (const store of [".pnpm", ".bun"] as const) {
     it(`finds a second flyck that a ${store} dependency resolves beside itself`, () => {
-      expect(doctorPackages(isolated(store, "other")).join("\n")).toContain(
-        "Multiple copies of flyck",
-      );
+      expect(doctorPackages(isolated(store, "other")).join("\n")).toContain("Multiple copies of flyck");
     });
     it(`accepts a single flyck shared through ${store}`, () => {
       expect(doctorPackages(isolated(store, "same"))).toEqual([]);

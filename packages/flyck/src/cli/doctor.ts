@@ -10,8 +10,7 @@ export function doctorPackages(root: string): string[] {
   if (core === undefined) return ["flyck is not installed."];
   const version = readManifest(core).version;
   for (const name of ["@flyck/ui", "@flyck/style"]) {
-    if (app.dependencies?.[name] === undefined)
-      problems.push(`${name} must be a direct dependency; run flyck setup.`);
+    if (app.dependencies?.[name] === undefined) problems.push(`${name} must be a direct dependency; run flyck setup.`);
   }
   const visited = new Set<string>();
   const copies = new Set<string>();
@@ -50,9 +49,7 @@ export function doctorPackages(root: string): string[] {
     const folder = packageFolder(root, name);
     if (folder !== undefined) visit(folder);
     else if (name.startsWith("@flyck/"))
-      problems.push(
-        `${name} is declared but not installed; run your package manager's install command.`,
-      );
+      problems.push(`${name} is declared but not installed; run your package manager's install command.`);
   }
   for (const installed of installedIn(join(root, "node_modules"))) visit(installed);
   if (copies.size > 1)
