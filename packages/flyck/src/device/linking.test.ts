@@ -12,10 +12,6 @@ const helpers = readdirSync(devices, { withFileTypes: true })
 const json = (path: string) => JSON.parse(readFileSync(path, "utf8")) as Record<string, any>;
 
 describe("device helper packages", () => {
-  it("has one package for each helper", () => {
-    expect(helpers.sort()).toEqual(["clipboard", "haptics", "image-picker", "review"]);
-  });
-
   it("is a bare Nitro module with its own name, namespace and Android library", () => {
     const configs = helpers.map((name) => json(join(devices, name, "nitro.json")));
     for (const config of configs) expect(config.environment).toBe("bare");

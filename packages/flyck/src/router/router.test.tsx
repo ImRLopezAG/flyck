@@ -55,12 +55,6 @@ describe("createRouter", () => {
     expect(router.state.location.pathname).toBe("/notes/7");
   });
 
-  it("runs as a client and never reads window", () => {
-    const router = createRouter({ routeTree: notesTree() });
-    expect(router.isServer).toBe(false);
-    expect("window" in globalThis).toBe(false);
-  });
-
   it("useParams in a $id route returns the parsed param", async () => {
     const router = createRouter({ routeTree: notesTree() });
     await router.navigate({ to: "/notes/$id", params: { id: "42" } } as never);

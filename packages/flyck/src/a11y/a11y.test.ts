@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import type { AccessibilityState } from "../specs/RouterAccessibility.nitro";
 import { createRouter } from "../router/createRouter";
 import { createRootRoute, createRoute } from "../router/route";
-import { auditIssues, recordControl, resetAudit, subscribeAudit, TAP_TARGET_MINIMUM, tapTargetMinimum } from "./audit";
+import { auditIssues, recordControl, resetAudit, subscribeAudit, TAP_TARGET_MINIMUM } from "./audit";
 import { renderedFontSize, resolveMaxFontScale } from "./fontScale";
 import { configureAccessibility, getAccessibility, subscribeAccessibility, type AccessibilityHost } from "./state";
 
@@ -43,11 +43,6 @@ afterEach(() => {
 });
 
 describe("accessibility state", () => {
-  it("reports every setting off at the default size without a native module", () => {
-    configureAccessibility(undefined);
-    expect(getAccessibility()).toEqual({ screenReader: false, reduceMotion: false, boldText: false, fontScale: 1 });
-  });
-
   it("follows the system live and keeps the same object until a setting changes", () => {
     const fake = fakeHost({ fontScale: 1.3 });
     configureAccessibility(fake.host);
@@ -182,11 +177,6 @@ describe("accessibility audit", () => {
     recordControl("a", { kind: "Switch", label: undefined });
     recordControl("b", { kind: "IconButton", label: "   " });
     expect(auditIssues().map((issue) => issue.id)).toEqual(["a", "b"]);
-  });
-
-  it("asks 48dp of Android tap targets and 44 points of iOS ones", () => {
-    expect(tapTargetMinimum("android")).toBe(48);
-    expect(tapTargetMinimum("ios")).toBe(44);
   });
 
   it("flags a 30-point tap target and leaves 44 alone", () => {

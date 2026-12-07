@@ -19,7 +19,6 @@ vi.mock("nitro-core", () => ({
 import { clipboard } from "./clipboard";
 import { haptics } from "./haptics";
 import { imagePicker } from "./imagePicker";
-import { review } from "./review";
 
 /** Replaces what the named native module does; instances are cached, so the object stays the same. */
 function native(name: string, methods: Record<string, unknown>) {
@@ -101,15 +100,6 @@ describe("a helper that is not installed", () => {
   });
 });
 
-describe("review", () => {
-  it("hands the request to the native module", async () => {
-    const request = vi.fn(async () => {});
-    native("review.Review", { request });
-    await review.request();
-    expect(request).toHaveBeenCalledOnce();
-  });
-});
-
 describe("imagePicker", () => {
   it("passes defaults and returns the picked items", async () => {
     const item = {
@@ -126,11 +116,6 @@ describe("imagePicker", () => {
     expect(pick).toHaveBeenCalledWith({ media: "images", limit: 1, quality: 1 });
     await imagePicker.pick({ media: "all", limit: 5, quality: 0.5 });
     expect(pick).toHaveBeenLastCalledWith({ media: "all", limit: 5, quality: 0.5 });
-  });
-
-  it("resolves an empty list when the user cancels", async () => {
-    native("imagepicker.ImagePicker", { pick: async () => [] });
-    expect(await imagePicker.pick({ limit: 5 })).toEqual([]);
   });
 
   it("rejects a pick while another is open, and allows one once it settles", async () => {

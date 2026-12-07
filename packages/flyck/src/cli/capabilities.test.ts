@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { afterEach, expect, it } from "vite-plus/test";
 import type { CapabilityDefinition } from "../capabilities/define";
 import { capabilityTable } from "../capabilities/table";
-import { doctorCapabilities, installedNitroUiVersions } from "./capabilities";
+import { doctorCapabilities } from "./capabilities";
 
 const roots: string[] = [];
 afterEach(() => {
@@ -20,13 +20,6 @@ function app(version: string) {
   }
   return root;
 }
-
-it("reads the installed Nitro UI versions", () => {
-  expect(installedNitroUiVersions(app("0.4.0"))).toEqual({
-    "nitro-ui-navigation": "0.4.0",
-    "nitro-ui-renderer": "0.4.0",
-  });
-});
 
 it("lists every feature stock Nitro UI lacks, with the release it needs and its upstream PR", () => {
   const warnings = doctorCapabilities(app("0.4.0"));

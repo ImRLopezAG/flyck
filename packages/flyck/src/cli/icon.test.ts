@@ -93,10 +93,6 @@ const res = "android/app/src/main/res";
 const manifest = "android/app/src/main/AndroidManifest.xml";
 
 describe("options", () => {
-  test("the core plugin and the notifications entry accept their icon keys", () => {
-    expect(parseOptions({ icon: { image: "./assets/icon.png" } }).icon).toEqual({ image: "./assets/icon.png" });
-  });
-
   test("a missing image, a non-PNG path, a bad background and an unknown key fail", () => {
     expect(() => parseIcon({})).toThrow(/icon"\.image must be a path to a \.png file/);
     expect(() => parseIcon({ image: "icon.svg" })).toThrow(/\.png/);

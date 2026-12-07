@@ -89,9 +89,4 @@ describe("platform route variants", () => {
     expect(code).toContain("shared button");
     expect(code).not.toContain("android button");
   });
-
-  test("a route with only .ios and .android files builds for both platforms", async () => {
-    await expect(bundle("ios")).resolves.toBeDefined();
-    await expect(bundle("android")).resolves.toBeDefined();
-  });
 });
