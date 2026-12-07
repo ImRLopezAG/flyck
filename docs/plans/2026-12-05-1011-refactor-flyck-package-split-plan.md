@@ -305,6 +305,46 @@ Run the U22 recheck at the start of every wave. Waves run in order. Within a wav
 | Any, from wave 2 | U24 | App icons. Not a blocker for any wave. It runs in a free builder slot from wave 2. It touches only a new `cli/icon.ts`, an additive `icon` key in the plugin options, the notification small-icon wiring, the examples' native folders and a docs page |
 | Any, from wave 3 | U21 | Upstream PR drafts. Not a blocker for any wave, because gating (U20) covers unmerged work. User-gated before anything is opened |
 
+### Wave results
+
+**Wave 2 (U2, U3, U4, U5, plus U24), closed 2026-12-06 at `e23ef5a0`.** Gate: 1,221 router tests, 43 style tests and 65 example tests.
+- **Device checks:**
+  - harness on iOS 180–184/190 and Android 183–185/187, against bases of 183/190 and 183/187;
+  - setup is idempotent on sync-lab and kitchen-sink;
+  - the prelude is the first import;
+  - biometric and camera routes ask and fail closed when nothing is enrolled;
+  - start-up with the generated subscriber list is clean;
+  - toast and notification-tap routing work on both platforms;
+  - app icons show on the iOS home screen in light and dark, and on Android in the drawer and as a themed icon. Notification and Live Update small icons show.
+- **The review** (gpt-6-astra) found one blocker, two majors and two minors, all fixed in `fix/flyck-wave-2-review`:
+  - **The blocker:** protecting options silently did nothing without registration. The core now reserves `biometric` and `permissions`, and using either without its owner throws.
+  - **A missing `FlyckSubscribers`** now stops start-up.
+  - **Setup checks containment** on every write and deletion.
+  - **Icon ownership** is recorded in `.flyck/generated-icons.json`.
+  - **PNG structure** is validated.
+- **Device verification** added `flyck/testing` and `flyck/internal` registering the built-in features, because device tests render without the app entry.
+- **Notes for later units:**
+  - **U6:** add a `doctor` check for stale generated subscriber files. Settle the setup drift on the examples, which keeps being reverted: chat's `tsconfig.json` `moduleSuffixes` and todo-rest's `styles.xml`.
+  - **U8:** extract the splash implementation and registration. Keep `entry/firstLoad.ts` and `entry/staticSplash.ts` in the core.
+  - **Extraction units:**
+    - move each feature's `register.ts`, subscriber classes and `flyck-module.json` entries into its package;
+    - remove that feature's line from `extensions/in-tree.ts`, which is the import check's one exemption;
+    - make `IncomingUrlStore` public.
+  - **U13:** declare the `telemetry` option and register its runtime extension together.
+  - **U17:** create-flyck's `.gitignore` needs `routeTree.prelude.gen.ts`.
+  - **Any package** that calls `declareOptionKeys` needs a matching runtime `defineExtension`.
+  - `permissionComponent` and the root `auth` option are checked only through the prelude metadata.
+- **Follow-ups:**
+  - **Release-blocking: the iOS Sentry crash.** It's an intermittent SIGABRT in Sentry's HTTP transport, creating an `NSURLSession` task on an invalidated session after consent turns off while saved reports are uploading. It's seen since 2026-12-05, before the split. The fix is in the consent-off path of `TelemetrySentry.swift`.
+  - **iOS keeps JS callbacks after a runtime reload:** `HybridIncomingUrls` and `HybridNotifications` keep JS callbacks across a reload. This predates the split.
+  - **Known iOS timeouts:** SwipeActions, the route-forms pop-to-root, and the occasional selected-tab pop.
+  - **Flaky on Android:** row-accessibility and the status-orientation next-frame test.
+  - **Unverified:**
+    - devtools sitting below the lock screen, which needs an enrolled fingerprint or a working keychain;
+    - the iOS dark and tinted icon appearances, since the Home Screen Customize menu can't be reached with the device tool;
+    - the placeholder icons in the iOS notification banner and the Android shade, which are probably a system icon cache;
+    - the Android headless task's JS body, because WorkManager's 15-minute period can't be shortened on the emulator.
+
 ### Assumptions
 
 - Wave F of the alpha plan (U83 configurable paths, U17 docs) merges before U1 starts. U1 renames whatever U83 and U17 produced.
