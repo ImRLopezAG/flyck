@@ -120,7 +120,7 @@ describe("header search", () => {
       routeTree: root.addChildren([(search as never as AnyRoute).addChildren([index]), other]),
       initialHref: "/search",
     });
-    const tree = { router, routes: router.routesById as Record<string, AnyRoute> };
+    const tree = { router, routes: router.routesById } as never as ReturnType<typeof notesTree>;
     const options = await optionsAt(tree, "/search");
     (options.onHeaderSearchTextChange as (text: string) => void)("egg");
     await settle();
