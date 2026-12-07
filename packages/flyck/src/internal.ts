@@ -1,5 +1,7 @@
 // Unstable internals for the sync regression lab; not part of the public API.
 import "./polyfills";
+// The lab's device tests render without the app entry, so they need the built-in features registered.
+import "./extensions/in-tree";
 
 export { polyfilled } from "./polyfills";
 export { RouterContext, MatchContext } from "./router/context";
