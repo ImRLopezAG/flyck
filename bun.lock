@@ -273,6 +273,7 @@
     },
     "packages/examples/chat": {
       "name": "@flyck/example-chat",
+      "version": "0.0.0",
       "dependencies": {
         "@flyck/auth": "workspace:*",
         "@flyck/forms": "workspace:*",
@@ -301,6 +302,7 @@
     },
     "packages/examples/kitchen-sink": {
       "name": "@flyck/kitchen-sink",
+      "version": "0.0.0",
       "dependencies": {
         "@flyck/style": "workspace:*",
         "@flyck/ui": "workspace:*",
@@ -324,6 +326,7 @@
     },
     "packages/examples/layout-lab": {
       "name": "@flyck/layout-lab",
+      "version": "0.0.0",
       "dependencies": {
         "@flyck/style": "workspace:*",
         "@flyck/ui": "workspace:*",
@@ -345,6 +348,7 @@
     },
     "packages/examples/notes-offline": {
       "name": "@flyck/example-notes-offline",
+      "version": "0.0.0",
       "dependencies": {
         "@flyck/db": "workspace:*",
         "@flyck/notifications": "workspace:*",
@@ -374,6 +378,7 @@
     },
     "packages/examples/settings": {
       "name": "@flyck/settings",
+      "version": "0.0.0",
       "dependencies": {
         "@flyck/db": "workspace:*",
         "@flyck/device-image-picker": "workspace:*",
@@ -402,6 +407,7 @@
     },
     "packages/examples/sync-lab": {
       "name": "@flyck/sync-lab",
+      "version": "0.0.0",
       "dependencies": {
         "@flyck/activity": "workspace:*",
         "@flyck/auth": "workspace:*",
@@ -449,6 +455,7 @@
     },
     "packages/examples/todo-rest": {
       "name": "@flyck/example-todo-rest",
+      "version": "0.0.0",
       "dependencies": {
         "@flyck/db": "workspace:*",
         "@flyck/style": "workspace:*",
@@ -941,6 +948,7 @@
     },
     "packages/type-tests": {
       "name": "@flyck/type-tests",
+      "version": "0.0.0",
       "devDependencies": {
         "@flyck/activity": "workspace:*",
         "@flyck/auth": "workspace:*",
