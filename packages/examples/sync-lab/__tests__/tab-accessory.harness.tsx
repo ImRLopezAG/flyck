@@ -1,5 +1,6 @@
 // Harnesses render without the app entry, so they register the shipped packages themselves.
 import "@flyck/style/register";
+import "@flyck/auth/register";
 import "@flyck/ui/register";
 import "@flyck/i18n/register";
 import "@flyck/spotlight/register";
