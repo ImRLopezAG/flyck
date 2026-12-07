@@ -6,7 +6,6 @@ import android.content.Context
 import android.os.Handler
 import android.os.Looper
 import android.util.Log
-import com.margelo.nitroui.runtime.NitroRuntimeHost
 import java.util.UUID
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
@@ -80,7 +79,7 @@ internal object SilentPushes {
     val release = {
       if (held) {
         held = false
-        NitroRuntimeHost.release()
+        PatchedNitroUi.releaseRuntime()
       }
       finished.countDown()
     }
@@ -89,9 +88,9 @@ internal object SilentPushes {
       context,
       "silent push",
       {
-        NitroRuntimeHost.retain()
+        PatchedNitroUi.retainRuntime()
         held = true
-        NitroRuntimeHost.runtime?.setActive(true)
+        PatchedNitroUi.activateRuntime()
         SilentPushDispatcher.dispatch(push)
       },
     ) { release() }

@@ -28,7 +28,7 @@ import com.margelo.nitro.flyck.AppContext
 import com.margelo.nitro.flyck.BACKGROUND_TAG
 import com.margelo.nitro.flyck.HeadlessJs
 import com.margelo.nitro.flyck.notificationSmallIcon
-import com.margelo.nitroui.runtime.NitroRuntimeHost
+import com.margelo.nitro.flyck.PatchedNitroUi
 import java.util.UUID
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
@@ -180,7 +180,7 @@ internal object FinishRegistry {
   fun begin(onExpire: () -> Unit): String {
     val token = UUID.randomUUID().toString()
     synchronized(this) { entries[token] = Entry(CompletableDeferred(), onExpire) }
-    onMain { NitroRuntimeHost.retain() }
+    onMain { PatchedNitroUi.retainRuntime() }
     return token
   }
 
@@ -192,7 +192,7 @@ internal object FinishRegistry {
 
   fun end(token: String) {
     val entry = synchronized(this) { entries.remove(token) } ?: return
-    onMain { NitroRuntimeHost.release() }
+    onMain { PatchedNitroUi.releaseRuntime() }
     entry.done.complete(Unit)
   }
 
@@ -201,7 +201,7 @@ internal object FinishRegistry {
     // The runtime runs the expiry callback, then may pause with the Activity gone.
     onMain {
       entry.onExpire()
-      NitroRuntimeHost.release()
+      PatchedNitroUi.releaseRuntime()
     }
   }
 }

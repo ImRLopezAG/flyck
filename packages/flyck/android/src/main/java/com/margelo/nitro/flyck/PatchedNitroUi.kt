@@ -1,0 +1,114 @@
+package com.margelo.nitro.flyck
+
+import android.content.Context
+import android.util.Log
+import com.margelo.nitroui.runtime.JSRuntime
+import java.lang.reflect.Method
+
+/**
+ * Nitro UI behaviour that stock 0.4.0 lacks, reached by reflection so Flyck compiles and runs on
+ * stock Nitro UI. Each feature probes once; when it is missing, it logs one warning naming what it
+ * needs and does nothing. The only place Flyck names these classes; a test keeps it that way.
+ */
+object PatchedNitroUi {
+  private const val TAG = "flyck"
+  private const val PR = "https://github.com/margelo/nitro-ui/pull/"
+
+  private class Probe(val instance: Any, val type: Class<*>) {
+    fun method(name: String, vararg parameters: Class<*>): Method? =
+      runCatching { type.getMethod(name, *parameters) }.getOrNull()
+  }
+
+  private val warned = HashSet<String>()
+
+  private fun warnOnce(id: String, needs: String) {
+    synchronized(warned) { if (!warned.add(id)) return }
+    Log.w(TAG, "flyck: $id needs $needs. It does nothing on the installed Nitro UI.")
+  }
+
+  private fun probe(className: String): Probe? =
+    runCatching {
+      val type = Class.forName(className)
+      Probe(type.getField("INSTANCE").get(null)!!, type)
+    }.getOrNull()
+
+  // androidBackgroundJs — the process-owned runtime that runs JavaScript with no Activity.
+  private val host by lazy { probe("com.margelo.nitroui.runtime.NitroRuntimeHost") }
+  private val hostObtain by lazy { host?.method("obtain", Context::class.java, String::class.java) }
+  private val hostRuntime by lazy { host?.method("getRuntime") }
+  private val hostRetain by lazy { host?.method("retain") }
+  private val hostRelease by lazy { host?.method("release") }
+
+  private fun backgroundJsMissing() =
+    warnOnce(
+      "androidBackgroundJs",
+      "a nitro-ui-runtime release with the process-owned runtime (none yet, 0.4.0 lacks it; no upstream PR yet)",
+    )
+
+  /** Whether JavaScript can run with no Activity. */
+  val hasBackgroundJs: Boolean
+    get() = hostObtain != null && hostRetain != null && hostRelease != null && hostRuntime != null
+
+  /**
+   * The process's running runtime, started headless when none runs. Null when none can run,
+   * including on stock Nitro UI, which runs JavaScript only inside its Activity. Main Looper only.
+   */
+  fun obtainRuntime(context: Context): JSRuntime? {
+    val obtain = hostObtain
+    if (obtain == null || !hasBackgroundJs) {
+      backgroundJsMissing()
+      return null
+    }
+    return obtain.invoke(host!!.instance, context, "main.js") as JSRuntime?
+  }
+
+  /** The process's running runtime, or null when none runs or stock Nitro UI can't say. */
+  fun runningRuntime(): JSRuntime? = hostRuntime?.let { it.invoke(host!!.instance) as JSRuntime? }
+
+  /**
+   * Resumes the process's runtime, which its finished Activity paused, so held work runs its
+   * timers and callbacks. `JSRuntime.setActive` is internal to Nitro UI, so its compiled name is
+   * looked up. Main Looper only.
+   */
+  fun activateRuntime() {
+    val runtime = runningRuntime() ?: return
+    val setActive =
+      JSRuntime::class.java.declaredMethods.firstOrNull {
+        it.name.startsWith("setActive") && !it.name.contains("Native") &&
+          it.parameterTypes.contentEquals(arrayOf(Boolean::class.javaPrimitiveType))
+      } ?: return Log.w(TAG, "flyck: the installed Nitro UI's JSRuntime has no setActive; held work may wait.")
+    setActive.isAccessible = true
+    setActive.invoke(runtime, true)
+  }
+
+  /** Keeps the runtime running after its Activity finishes, until [releaseRuntime]. Main Looper only. */
+  fun retainRuntime() {
+    val retain = hostRetain ?: return backgroundJsMissing()
+    retain.invoke(host!!.instance)
+  }
+
+  /** Ends one [retainRuntime]. Main Looper only. */
+  fun releaseRuntime() {
+    val release = hostRelease ?: return
+    release.invoke(host!!.instance)
+  }
+
+  // materialLook — the seed Nitro UI's navigation bars colour themselves from.
+  private val seed by lazy { probe("com.margelo.nitro.renderer.MaterialSeed") }
+  private val seedSet by lazy {
+    seed?.method("set", Integer::class.java, Boolean::class.javaPrimitiveType!!)
+  }
+
+  /**
+   * Hands the theme's seed to Nitro UI's navigation bars. Stock bars keep their own colours; the
+   * controls Flyck draws follow the seed either way.
+   */
+  fun setBarSeed(seedColor: Int?, dynamic: Boolean) {
+    val set = seedSet
+    if (set == null) {
+      warnOnce("materialLook", "a nitro-ui-navigation release with the Material look (${PR}1238)")
+      return
+    }
+    set.invoke(seed!!.instance, seedColor, dynamic)
+  }
+}
