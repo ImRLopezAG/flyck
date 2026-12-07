@@ -2,7 +2,7 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync, mkdirSync } from "nod
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, expect, test } from "vite-plus/test";
-import { packAll, readTarball, rewriteManifest, verifyManifest, verifyPaths } from "./pack-all";
+import { absolutePathIn, packAll, run, readTarball, rewriteManifest, verifyManifest, verifyPaths } from "./pack-all";
 
 const roots: string[] = [];
 const versions = new Map([
@@ -85,3 +85,78 @@ test("packs real tarballs, verifies their final manifests, and leaves workspace 
   });
   expect(() => packAll(root, join(root, "missing-build"))).toThrow(/build/i);
 }, 30000);
+
+test("rejects stray files in a tarball: env files, local state, tests, maps, git and node_modules", () => {
+  const rejected = [
+    "package/.env",
+    "package/.env.local",
+    "package/.env.production",
+    "package/dist/.env.staging",
+    "package/.flyck/devtools-token",
+    "package/.flyck/devtools-url",
+    "package/dist/foo.test.js",
+    "package/dist/foo.test.d.ts",
+    "package/src/__tests__/foo.js",
+    "package/__fixtures__/data.json",
+    "package/test/helper.js",
+    "package/tests/helper.js",
+    "package/dist/index.js.map",
+    "package/dist/index.d.ts.map",
+    "package/.git/config",
+    "package/node_modules/x/index.js",
+  ];
+  for (const path of rejected) expect(() => verifyPaths([path]), path).toThrow(/Packed/);
+  for (const path of ["package/.env.example", "package/dist/index.js", "package/src/contest.ts", "package/latest/a.js"])
+    expect(() => verifyPaths([path]), path).not.toThrow();
+});
+
+test("rejects non-registry dependency protocols in every installable field", () => {
+  const ranges = [
+    "file:../x",
+    "link:../x",
+    "portal:../x",
+    "workspace:*",
+    "git+https://example.com/x.git",
+    "git://example.com/x.git",
+    "git+ssh://git@example.com/x.git",
+    "github:someone/x",
+    "someone/x",
+    "http://example.com/x.tgz",
+    "https://example.com/x.tgz",
+  ];
+  for (const field of ["dependencies", "peerDependencies", "optionalDependencies"] as const)
+    for (const range of ranges)
+      expect(
+        () => verifyManifest({ name: "x", version: "1", [field]: { dep: range } }, versions),
+        `${field} ${range}`,
+      ).toThrow(/forbidden range/);
+  expect(() =>
+    verifyManifest({ name: "x", version: "1", dependencies: { a: "^1.2.3", b: "npm:a@1.0.0", c: "*" } }, versions),
+  ).not.toThrow();
+});
+
+test("detects local absolute paths in text content", () => {
+  for (const text of ["/Users/someone/dev/x", "at /home/runner/work/x", "C:\\Users\\someone\\x"])
+    expect(absolutePathIn(text), text).toBeDefined();
+  expect(absolutePathIn("see /usr/lib and ./Users/readme")).toBeUndefined();
+});
+
+test("refuses to pack a tarball carrying stray files or a local absolute path", () => {
+  const root = mkdtempSync(join(tmpdir(), "flyck-pack-stray-"));
+  roots.push(root);
+  const build = (files: Record<string, string>) => {
+    const stage = join(root, `s${Math.random()}`);
+    mkdirSync(join(stage, "package"), { recursive: true });
+    writeFileSync(join(stage, "package/package.json"), JSON.stringify({ name: "x", version: "1" }));
+    for (const [path, body] of Object.entries(files)) {
+      mkdirSync(join(stage, "package", path, ".."), { recursive: true });
+      writeFileSync(join(stage, "package", path), body);
+    }
+    const tarball = `${stage}.tgz`;
+    run("tar", ["-czf", tarball, "-C", stage, "package"], root, true);
+    return tarball;
+  };
+  expect(() => readTarball(build({ "index.js": "export {};\n" }))).not.toThrow();
+  expect(() => readTarball(build({ ".env": "SECRET=1\n" }))).toThrow(/environment file/);
+  expect(() => readTarball(build({ "index.js": "const p = '/Users/someone/dev';\n" }))).toThrow(/absolute path/);
+});

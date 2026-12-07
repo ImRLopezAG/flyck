@@ -70,6 +70,18 @@ export function rewriteManifest(source: Manifest, versions: ReadonlyMap<string, 
   return manifest;
 }
 
+// Dependency specifiers that resolve outside the registry, or that only mean something inside this repo.
+const forbiddenProtocols =
+  /^(?:file:|link:|portal:|workspace:|git(?:\+[a-z]+)?:|github:|gitlab:|bitbucket:|gist:|https?:)/i;
+const gitHostShorthand = /^[\w.-]+\/[\w.-]+(?:#.*)?$/;
+
+export function forbiddenRangeReason(range: string): string | undefined {
+  const trimmed = range.trim();
+  if (trimmed.startsWith("npm:")) return undefined;
+  if (forbiddenProtocols.test(trimmed) || gitHostShorthand.test(trimmed)) return `non-registry specifier ${range}`;
+  return undefined;
+}
+
 export function verifyManifest(manifest: Manifest, versions: ReadonlyMap<string, string>) {
   if (
     "patchedDependencies" in manifest ||
@@ -88,6 +100,8 @@ export function verifyManifest(manifest: Manifest, versions: ReadonlyMap<string,
       if ((name === "nitro-ui" || name.startsWith("nitro-ui-")) && !/^\d+\.\d+\.\d+(?:-[\w.-]+)?$/.test(range)) {
         throw new Error(`${manifest.name}: ${name} must use stock Nitro UI from npm, got ${range}.`);
       }
+      const reason = forbiddenRangeReason(range);
+      if (reason) throw new Error(`${manifest.name}: ${field}.${name} has forbidden range (${reason}).`);
     }
   }
   if (manifest.name === "flyck") {
@@ -102,12 +116,54 @@ export function verifyPaths(paths: readonly string[]) {
   for (const path of paths) {
     if (/(^|\/)patches(\/|$)/.test(path)) throw new Error(`Packed patch path: ${path}`);
     if (path.startsWith("/") || path.split("/").includes("..")) throw new Error(`Unsafe packed path: ${path}`);
+    const reason = excludedPathReason(path);
+    if (reason) throw new Error(`Packed ${reason}: ${path}`);
+  }
+}
+
+// No package deliberately ships source maps: the build emits none, so any map in a tarball is stray output.
+export function excludedPathReason(path: string): string | undefined {
+  const parts = path.replace(/^package\//, "").split("/");
+  const name = parts[parts.length - 1] ?? "";
+  if (parts.includes(".git")) return "git metadata";
+  if (parts.includes("node_modules")) return "node_modules";
+  if (parts.includes(".flyck")) return "local .flyck state";
+  if (/^\.env(?:\..+)?$/.test(name) && name !== ".env.example") return "environment file";
+  if (
+    parts.some((part) => ["__tests__", "__fixtures__", "test", "tests"].includes(part)) ||
+    /\.test\.[^/]+$/.test(name)
+  )
+    return "test file";
+  if (name.endsWith(".map")) return "source map";
+  return undefined;
+}
+
+const absolutePathPattern = /(?<![\w.])(?:\/Users\/|\/home\/[a-z_][\w.-]*\/|[A-Za-z]:\\Users\\)/;
+
+export function absolutePathIn(text: string): string | undefined {
+  return absolutePathPattern.exec(text)?.[0];
+}
+
+function verifyTextContents(tarball: string, paths: readonly string[]) {
+  const dir = mkdtempSync(join(tmpdir(), "flyck-pack-scan-"));
+  try {
+    run("tar", ["-xzf", tarball, "-C", dir], dirname(tarball), true);
+    for (const path of paths) {
+      if (path.endsWith("/")) continue;
+      const bytes = readFileSync(join(dir, path));
+      if (bytes.includes(0)) continue;
+      const hit = absolutePathIn(bytes.toString("utf8"));
+      if (hit) throw new Error(`Packed local absolute path ${hit} in ${path}`);
+    }
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
   }
 }
 
 export function readTarball(tarball: string): { manifest: Manifest; paths: string[] } {
   const paths = run("tar", ["-tzf", tarball], dirname(tarball), true).trim().split("\n");
   verifyPaths(paths);
+  verifyTextContents(tarball, paths);
   const manifest = JSON.parse(
     run("tar", ["-xOf", tarball, "package/package.json"], dirname(tarball), true),
   ) as Manifest;
