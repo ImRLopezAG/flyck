@@ -34,6 +34,21 @@ export function createSessionToken(): string {
   return randomBytes(32).toString("base64url");
 }
 
+const sessionTokens = new Map<number, string>();
+
+/**
+ * One token per port for this process. The dev server builds each platform separately and only
+ * the first build hosts the bus, so every build on that port must hand its app the same token.
+ */
+function sessionTokenFor(port: number): string {
+  let token = sessionTokens.get(port);
+  if (token === undefined) {
+    token = createSessionToken();
+    sessionTokens.set(port, token);
+  }
+  return token;
+}
+
 /** Compares in constant time; hashing first keeps the length of the secret out of the timing too. */
 function tokenMatches(expected: string, given: string | null): boolean {
   if (given === null) return false;
@@ -240,7 +255,7 @@ export function devtoolsPlugin(context: DevtoolsPluginContext, options: Devtools
   const name = "flyck:devtools";
   if (context.mode !== "development") return { name };
   const port = options.port ?? DEFAULT_DEVTOOLS_PORT;
-  const token = createSessionToken();
+  const token = sessionTokenFor(port);
   let server: BusServer | undefined;
   const stopOnExit = () => void server?.stop(true);
 

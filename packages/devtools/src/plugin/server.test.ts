@@ -325,16 +325,25 @@ describe("devtools plugin", () => {
     expect(plugin.options).toBeUndefined();
   });
 
-  it("hands the development bundle a fresh session token next to the port", () => {
-    const defines = () => {
-      const plugin = devtoolsPlugin({ root: "/", platform: "ios", mode: "development" }, { port: 9000 });
-      const input: { transform?: { define?: Record<string, string> } } = {};
-      (plugin.options as (input: unknown) => void)(input);
-      return input.transform!.define!;
-    };
-    const first = defines();
+  const defines = (platform: "ios" | "android", port: number) => {
+    const plugin = devtoolsPlugin({ root: "/", platform, mode: "development" }, { port });
+    const input: { transform?: { define?: Record<string, string> } } = {};
+    (plugin.options as (input: unknown) => void)(input);
+    return input.transform!.define!;
+  };
+
+  it("hands the development bundle a session token next to the port", () => {
+    const first = defines("ios", 9000);
     expect(first.__FLYCK_DEVTOOLS_PORT__).toBe("9000");
     expect(JSON.parse(first.__FLYCK_DEVTOOLS_TOKEN__!)).toMatch(/^[A-Za-z0-9_-]{43}$/);
-    expect(defines().__FLYCK_DEVTOOLS_TOKEN__).not.toBe(first.__FLYCK_DEVTOOLS_TOKEN__);
+  });
+
+  // The dev server builds each platform separately, and only the first build hosts the bus;
+  // a second platform's bundle with its own token would be refused by that bus.
+  it("gives every platform's build on one port the same token, so each app reaches the one bus", () => {
+    const ios = defines("ios", 9001);
+    const android = defines("android", 9001);
+    expect(android.__FLYCK_DEVTOOLS_TOKEN__).toBe(ios.__FLYCK_DEVTOOLS_TOKEN__);
+    expect(defines("ios", 9002).__FLYCK_DEVTOOLS_TOKEN__).not.toBe(ios.__FLYCK_DEVTOOLS_TOKEN__);
   });
 });
