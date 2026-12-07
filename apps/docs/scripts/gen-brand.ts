@@ -2,17 +2,16 @@
 // Run: bun apps/docs/scripts/gen-brand.ts
 import { Resvg } from "@resvg/resvg-js";
 import { copyFileSync, readFileSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 
-const root = join(import.meta.dir, "../../..");
+const root = join(dirname(fileURLToPath(import.meta.url)), "../../..");
 const brand = join(root, "assets/brand");
 const pub = join(root, "apps/docs/public");
 const mark = readFileSync(join(brand, "mark.svg"), "utf8");
 
 const png = (svg: string, width: number) =>
-  new Resvg(svg, { fitTo: { mode: "width", value: width }, font: { loadSystemFonts: true } })
-    .render()
-    .asPng();
+  new Resvg(svg, { fitTo: { mode: "width", value: width }, font: { loadSystemFonts: true } }).render().asPng();
 
 // Apple touch icons get no transparency: drop the rounded corners, iOS masks its own.
 const square = mark.replace('rx="8"', 'rx="0"');

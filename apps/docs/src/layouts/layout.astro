@@ -8,7 +8,8 @@ interface Props {
 }
 const { title, description } = Astro.props;
 const fullTitle = `${title} | Flyck`;
-const ogImage = new URL("/og.png", Astro.site ?? Astro.url).href;
+// Social cards need an absolute URL, which only a configured site gives us.
+const ogImage = Astro.site ? new URL("/og.png", Astro.site).href : "/og.png";
 ---
 <!doctype html>
 <html lang="en" transition:animate="none">
