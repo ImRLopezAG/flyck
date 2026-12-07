@@ -30,6 +30,7 @@
     "@flyck/spotlight": "workspace:*",
     "@flyck/style": "0.0.0",
     "@flyck/tasks": "workspace:*",
+    "@flyck/telemetry": "workspace:*",
     "@flyck/ui": "0.0.0",
     "@react-navigation/core": "7.24.0",
     "@tanstack/db": "1.0.0-rc.1.7",

@@ -22,7 +22,6 @@
 #include <Flyck/private/NetworkInfo-Swift.hpp>
 #include <Flyck/private/HybridRouterAccessibilitySpecSwift.hpp>
 #include <Flyck/private/AccessibilityState-Swift.hpp>
-#include <Flyck/private/HybridRouterTelemetrySpecSwift.hpp>
 #include <Flyck/private/HybridRouterThemeSpecSwift.hpp>
 #include <Flyck/private/HybridScreenSecuritySpecSwift.hpp>
 #include <Flyck/private/CaptureKind-Swift.hpp>
@@ -216,52 +215,6 @@ namespace margelo::nitro::flyck::swift_bridge {
       auto __result = borrowSwiftValue(param0, [&](const void* param0) {
         return closure(param0);
       });
-      if (__result.hasError()) [[unlikely]] {
-        std::rethrow_exception(__result.error());
-      }
-    });
-  }
-
-  std__shared_ptr_margelo__nitro__flyck__HybridRouterTelemetrySpec_ create_std__shared_ptr_margelo__nitro__flyck__HybridRouterTelemetrySpec_(void* NON_NULL pointer) {
-    return std::make_shared<margelo::nitro::flyck::HybridRouterTelemetrySpecSwift>(::Flyck::HybridRouterTelemetrySpec_cxx::fromUnsafe(pointer));
-  }
-
-  void* NON_NULL get_std__shared_ptr_margelo__nitro__flyck__HybridRouterTelemetrySpec_(const std::shared_ptr<HybridObject>& value) {
-    auto wrapper = std::dynamic_pointer_cast<margelo::nitro::flyck::HybridRouterTelemetrySpecSwift>(value);
-    if (!wrapper) throw std::runtime_error("HybridRouterTelemetrySpec is not implemented in Swift");
-    return wrapper->getSwiftPart().toUnsafe();
-  }
-
-  Result<void, margelo::nitro::flyck::swift_bridge::ResultTag> callSync_Callback_void_double_double(const Callback_void_double_double& callback, double param0, double param1) noexcept {
-    try {
-      callback.callSync(param0, param1);
-      return Result<void, margelo::nitro::flyck::swift_bridge::ResultTag>::withValue();
-    } catch (...) {
-      return Result<void, margelo::nitro::flyck::swift_bridge::ResultTag>::withError(std::current_exception());
-    }
-  }
-
-  Callback_void_double_double create_Callback_void_double_double(std::function<Result<void, margelo::nitro::flyck::swift_bridge::ResultTag>(double param0, double param1)> closure) {
-    return Callback_void_double_double::make([closure = std::move(closure)](double param0, double param1) -> void {
-      auto __result = closure(param0, param1);
-      if (__result.hasError()) [[unlikely]] {
-        std::rethrow_exception(__result.error());
-      }
-    });
-  }
-
-  Result<void, margelo::nitro::flyck::swift_bridge::ResultTag> callSync_Callback_void_bool(const Callback_void_bool& callback, bool param0) noexcept {
-    try {
-      callback.callSync(param0);
-      return Result<void, margelo::nitro::flyck::swift_bridge::ResultTag>::withValue();
-    } catch (...) {
-      return Result<void, margelo::nitro::flyck::swift_bridge::ResultTag>::withError(std::current_exception());
-    }
-  }
-
-  Callback_void_bool create_Callback_void_bool(std::function<Result<void, margelo::nitro::flyck::swift_bridge::ResultTag>(bool param0)> closure) {
-    return Callback_void_bool::make([closure = std::move(closure)](bool param0) -> void {
-      auto __result = closure(param0);
       if (__result.hasError()) [[unlikely]] {
         std::rethrow_exception(__result.error());
       }

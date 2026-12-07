@@ -1,0 +1,19 @@
+{
+  "version": 2,
+  "classes": {
+    "RouterTelemetry": {
+      "android": {
+        "implementation": {
+          "className": "HybridRouterTelemetry"
+        },
+        "language": "kotlin"
+      },
+      "apple": {
+        "implementation": {
+          "className": "HybridRouterTelemetry"
+        },
+        "language": "swift"
+      }
+    }
+  }
+}

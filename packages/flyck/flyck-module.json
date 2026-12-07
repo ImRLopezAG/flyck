@@ -2,18 +2,9 @@
   "$schema": "./flyck-module.schema.json",
   "ios": {
     "module": "Flyck",
-    "appDelegateSubscribers": [
-      {
-        "class": "TelemetryAppDelegateSubscriber",
-        "priority": "early"
-      }
-    ],
     "sceneSubscribers": ["ScreenSecuritySceneSubscriber"]
   },
   "android": {
-    "activityListeners": [
-      "com.margelo.nitro.flyck.TelemetryActivityListener",
-      "com.margelo.nitro.flyck.PrivacyActivityListener"
-    ]
+    "activityListeners": ["com.margelo.nitro.flyck.PrivacyActivityListener"]
   }
 }

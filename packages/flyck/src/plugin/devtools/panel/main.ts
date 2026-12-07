@@ -14,7 +14,8 @@ let catalog: DevtoolsCatalog = {};
 const timeline: (TimelineEvent & { windowId: string })[] = [];
 const MAX_TIMELINE = 200;
 // telemetry-adapters — begin
-const telemetryEvents: (import("../../../telemetry/events").TelemetryEvent & { windowId: string })[] = [];
+const telemetryEvents: (import("../../../router/instrumentationEvents").TelemetryEvent & { windowId: string })[] = [];
+const featureEvents: Extract<ServerMessage, { type: "instrumentation" }>[] = [];
 function renderTelemetry(el: HTMLElement) {
   const table = element("table", undefined, "font:12px ui-monospace,monospace;border-collapse:collapse");
   table.append(rowOf(["Time", "Relay window", "Type", "Name", "Route", "Spans"], true));
@@ -31,6 +32,18 @@ function renderTelemetry(el: HTMLElement) {
     );
   }
   el.replaceChildren(element("div", "Live consented process telemetry (last 200 records)."), table);
+  const features = element("table", undefined, "font:12px ui-monospace,monospace;border-collapse:collapse");
+  features.append(rowOf(["Time", "Window", "Feature", "Details"], true));
+  for (const message of featureEvents)
+    features.append(
+      rowOf([
+        new Date(message.at).toLocaleTimeString(),
+        message.windowId,
+        message.event.type,
+        JSON.stringify(message.event),
+      ]),
+    );
+  el.append(element("div", "Development feature instrumentation (last 200 records)."), features);
 }
 // telemetry-adapters — end
 let status = "Connecting to the bus…";
@@ -397,7 +410,10 @@ function connect() {
     else if (message.type === "closed") windows.delete(message.windowId);
     else if (message.type === "catalog") catalog = message.catalog;
     // telemetry-adapters — begin
-    else if (message.type === "telemetry") {
+    else if (message.type === "instrumentation") {
+      featureEvents.push(message);
+      if (featureEvents.length > MAX_TIMELINE) featureEvents.shift();
+    } else if (message.type === "telemetry") {
       // Every window relays the same process stream; retain each event once.
       if (telemetryEvents.some((event) => event.id === message.event.id)) return;
       telemetryEvents.push({ ...message.event, windowId: message.windowId });

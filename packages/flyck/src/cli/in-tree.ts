@@ -1,11 +1,9 @@
 // Temporary registrations: each feature extraction moves its contributions into that package.
-import { planTelemetry } from "./telemetry";
 import { planNetwork } from "./network";
 import { planMaterial, doctorMaterial } from "./material";
 import { planSplash, readSplashOptions } from "./splash";
 import { runIcon, doctorIcon } from "./icon";
 import { applySplash, type Output } from "../cli-kit/apply";
-import { runSourcemaps } from "./sourcemaps";
 import { runLinks } from "./links";
 import type { DiscoveredModule, SetupStep } from "./discover";
 
@@ -20,7 +18,6 @@ const setup: SetupStep[] = [
     run: (root, options) =>
       apply(root, { outputs: options.splash === undefined ? [] : planSplash(root, options.splash) }),
   },
-  { name: "telemetry", run: (root) => apply(root, planTelemetry(root)) },
   { name: "material", after: ["splash"], run: (root, options) => apply(root, planMaterial(root, options)) },
   { name: "icons", run: (root, options) => ({ written: runIcon(root, options.icon), notes: [] }) },
 ];
@@ -31,11 +28,6 @@ export const inTreeModules: readonly DiscoveredModule[] = [
     module: {
       setup,
       commands: [
-        {
-          name: "sourcemaps",
-          description: "Upload composed Hermes maps and native debug symbols.",
-          run: (_root, argv) => runSourcemaps(argv),
-        },
         { name: "links", description: "Export association files or test links on native platforms.", run: runLinks },
         {
           name: "splash",

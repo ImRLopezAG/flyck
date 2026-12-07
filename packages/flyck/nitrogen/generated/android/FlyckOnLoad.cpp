@@ -18,9 +18,6 @@
 #include <Flyck/private/JCallback_void_NetworkInfo.hpp>
 #include <Flyck/private/JHybridRouterAccessibilitySpec.hpp>
 #include <Flyck/private/JCallback_void_AccessibilityState.hpp>
-#include <Flyck/private/JHybridRouterTelemetrySpec.hpp>
-#include <Flyck/private/JCallback_void_double_double.hpp>
-#include <Flyck/private/JCallback_void_bool.hpp>
 #include <Flyck/private/JHybridRouterThemeSpec.hpp>
 #include <Flyck/private/JHybridScreenSecuritySpec.hpp>
 #include <Flyck/private/JCallback_void_CaptureEvent.hpp>
@@ -39,9 +36,6 @@ namespace margelo::nitro::flyck {
     margelo::nitro::flyck::JCallback_void_NetworkInfo::registerNatives();
     margelo::nitro::flyck::JHybridRouterAccessibilitySpec::CxxPart::registerNatives();
     margelo::nitro::flyck::JCallback_void_AccessibilityState::registerNatives();
-    margelo::nitro::flyck::JHybridRouterTelemetrySpec::CxxPart::registerNatives();
-    margelo::nitro::flyck::JCallback_void_double_double::registerNatives();
-    margelo::nitro::flyck::JCallback_void_bool::registerNatives();
     margelo::nitro::flyck::JHybridRouterThemeSpec::CxxPart::registerNatives();
     margelo::nitro::flyck::JHybridScreenSecuritySpec::CxxPart::registerNatives();
     margelo::nitro::flyck::JCallback_void_CaptureEvent::registerNatives();
@@ -53,7 +47,6 @@ namespace margelo::nitro::flyck {
     HybridClassRegistry::registerHybridClass("flyck.NavigationState", JHybridNavigationStateSpec::Class::get());
     HybridClassRegistry::registerHybridClass("flyck.NetworkMonitor", JHybridNetworkMonitorSpec::Class::get());
     HybridClassRegistry::registerHybridClass("flyck.RouterAccessibility", JHybridRouterAccessibilitySpec::Class::get());
-    HybridClassRegistry::registerHybridClass("flyck.RouterTelemetry", JHybridRouterTelemetrySpec::Class::get());
     HybridClassRegistry::registerHybridClass("flyck.RouterTheme", JHybridRouterThemeSpec::Class::get());
     HybridClassRegistry::registerHybridClass("flyck.ScreenSecurity", JHybridScreenSecuritySpec::Class::get());
     HybridClassRegistry::registerHybridClass("flyck.SecureRandom", JHybridSecureRandomSpec::Class::get());

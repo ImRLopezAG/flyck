@@ -45,8 +45,6 @@ namespace Flyck { class HybridRouterAccessibilitySpec_cxx; }
 namespace Flyck { class AccessibilityState; }
 // Forward declaration of `AccessibilitySubscription` to properly resolve imports.
 namespace Flyck { class AccessibilitySubscription; }
-// Forward declaration of `HybridRouterTelemetrySpec_cxx` to properly resolve imports.
-namespace Flyck { class HybridRouterTelemetrySpec_cxx; }
 // Forward declaration of `HybridRouterThemeSpec_cxx` to properly resolve imports.
 namespace Flyck { class HybridRouterThemeSpec_cxx; }
 #ifndef SWIFT_SWIFT_H
@@ -77,8 +75,6 @@ namespace margelo::nitro::flyck { class HybridNavigationStateSpecSwift; }
 namespace margelo::nitro::flyck { class HybridNetworkMonitorSpecSwift; }
 // Forward declaration of `HybridRouterAccessibilitySpecSwift` to properly resolve imports.
 namespace margelo::nitro::flyck { class HybridRouterAccessibilitySpecSwift; }
-// Forward declaration of `HybridRouterTelemetrySpecSwift` to properly resolve imports.
-namespace margelo::nitro::flyck { class HybridRouterTelemetrySpecSwift; }
 // Forward declaration of `HybridRouterThemeSpecSwift` to properly resolve imports.
 namespace margelo::nitro::flyck { class HybridRouterThemeSpecSwift; }
 // Forward declaration of `HybridScreenSecuritySpecSwift` to properly resolve imports.
@@ -159,19 +155,6 @@ namespace margelo::nitro::flyck::swift_bridge {
   void callAndForget_Callback_void___Flyck__AccessibilityState(const Callback_void___Flyck__AccessibilityState& callback, const void* NON_NULL param0);
   Callback_void___Flyck__AccessibilityState create_Callback_void___Flyck__AccessibilityState(std::function<Result<void, margelo::nitro::flyck::swift_bridge::ResultTag>(const void* NON_NULL param0)> closure);
   using Result_double = Result<double, margelo::nitro::flyck::swift_bridge::ResultTag>;
-  using std__shared_ptr_margelo__nitro__flyck__HybridRouterTelemetrySpec_ = std::shared_ptr<margelo::nitro::flyck::HybridRouterTelemetrySpecSwift>;
-  using std__weak_ptr_margelo__nitro__flyck__HybridRouterTelemetrySpec_ = std::weak_ptr<margelo::nitro::flyck::HybridRouterTelemetrySpecSwift>;
-  inline std__weak_ptr_margelo__nitro__flyck__HybridRouterTelemetrySpec_ weakify_std__shared_ptr_margelo__nitro__flyck__HybridRouterTelemetrySpec_(const std__shared_ptr_margelo__nitro__flyck__HybridRouterTelemetrySpec_& value) {
-    return value;
-  }
-  std__shared_ptr_margelo__nitro__flyck__HybridRouterTelemetrySpec_ create_std__shared_ptr_margelo__nitro__flyck__HybridRouterTelemetrySpec_(void* NON_NULL pointer);
-  void* NON_NULL get_std__shared_ptr_margelo__nitro__flyck__HybridRouterTelemetrySpec_(const std::shared_ptr<HybridObject>& value);
-  using Callback_void_double_double = Callback<void(double, double)>;
-  Result<void, margelo::nitro::flyck::swift_bridge::ResultTag> callSync_Callback_void_double_double(const Callback_void_double_double& callback, double param0, double param1) noexcept;
-  Callback_void_double_double create_Callback_void_double_double(std::function<Result<void, margelo::nitro::flyck::swift_bridge::ResultTag>(double param0, double param1)> closure);
-  using Callback_void_bool = Callback<void(bool)>;
-  Result<void, margelo::nitro::flyck::swift_bridge::ResultTag> callSync_Callback_void_bool(const Callback_void_bool& callback, bool param0) noexcept;
-  Callback_void_bool create_Callback_void_bool(std::function<Result<void, margelo::nitro::flyck::swift_bridge::ResultTag>(bool param0)> closure);
   using std__shared_ptr_margelo__nitro__flyck__HybridRouterThemeSpec_ = std::shared_ptr<margelo::nitro::flyck::HybridRouterThemeSpecSwift>;
   using std__weak_ptr_margelo__nitro__flyck__HybridRouterThemeSpec_ = std::weak_ptr<margelo::nitro::flyck::HybridRouterThemeSpecSwift>;
   inline std__weak_ptr_margelo__nitro__flyck__HybridRouterThemeSpec_ weakify_std__shared_ptr_margelo__nitro__flyck__HybridRouterThemeSpec_(const std__shared_ptr_margelo__nitro__flyck__HybridRouterThemeSpec_& value) {

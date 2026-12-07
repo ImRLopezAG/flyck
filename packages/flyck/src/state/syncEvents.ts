@@ -1,4 +1,4 @@
-import type { NavigationSpan } from "../telemetry/events";
+import type { NavigationSpan } from "../router/instrumentation";
 
 const spans = new Set<(span: NavigationSpan) => void>();
 export function observeSyncSpans(listener: (span: NavigationSpan) => void) {

@@ -6,7 +6,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test"
 import { createRootRoute, createRoute, createRouter, Matches } from "flyck";
 import { ownOptions, reportAppState, resetAppStates, RouterContext, withMiddleware } from "flyck/kit";
 import { custom, growthbook, posthog } from "./adapters";
-import { observeExposure, type ExposureEvent } from "flyck/kit";
+import { observeInstrumentation } from "flyck/kit";
+import type { ExposureEvent } from "./exposure";
 import { configureFlagRuntime, registerFlagDeclaration, resetFlags } from "./registry";
 import { createFlagStore, type FlagStorage } from "./store";
 import type { FlagDeclaration, FlagFetchContext, FlagSnapshot, FlagsAdapter } from "./types";
@@ -138,7 +139,10 @@ describe("flag store", () => {
   it("reports an experiment's exposure once per session, naming the adapter", () => {
     const { store } = storeOf({ cached: { checkout: "green" } });
     const seen: ExposureEvent[] = [];
-    const stop = observeExposure((event) => seen.push(event));
+    const stop = observeInstrumentation((event) => {
+      if (event.type === "exposure")
+        seen.push({ experiment: event.experiment, variant: event.variant, adapter: event.adapter });
+    });
     store.expose("checkout", "green");
     store.expose("checkout", "green");
     stop();

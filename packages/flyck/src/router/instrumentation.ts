@@ -56,3 +56,26 @@ export function connectNativeInspector(options: NativeInspectorOptions): NativeI
   );
 }
 // extensions — end
+
+// telemetry — begin
+export type {
+  TelemetryProperties,
+  NavigationBreadcrumb,
+  TelemetryEvent,
+  NavigationSpan,
+} from "./instrumentationEvents";
+import type { TelemetryEvent } from "./instrumentationEvents";
+const listeners = new Set<(event: TelemetryEvent) => void>();
+/** A bounded, live-only development stream; it never persists records or sends to a vendor. */
+export function observeTelemetry(listener: (event: TelemetryEvent) => void) {
+  listeners.add(listener);
+  return () => {
+    listeners.delete(listener);
+  };
+}
+export function publishTelemetry(event: TelemetryEvent) {
+  for (const listener of listeners) listener(event);
+}
+// telemetry — end
+
+export { observeInstrumentation, publishInstrumentation, type InstrumentationEvent } from "./featureEvents";

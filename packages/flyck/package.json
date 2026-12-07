@@ -64,22 +64,6 @@
       "types": "./dist/device/index.d.ts",
       "import": "./dist/device/index.js"
     },
-    "./telemetry": {
-      "types": "./dist/telemetry/index.d.ts",
-      "import": "./dist/telemetry/index.js"
-    },
-    "./plugin/telemetry": {
-      "types": "./dist/plugin/telemetry.d.ts",
-      "import": "./dist/plugin/telemetry.js"
-    },
-    "./telemetry/sentry": {
-      "types": "./dist/telemetry/sentry/index.d.ts",
-      "import": "./dist/telemetry/sentry/index.js"
-    },
-    "./telemetry/posthog": {
-      "types": "./dist/telemetry/posthog/index.d.ts",
-      "import": "./dist/telemetry/posthog/index.js"
-    },
     "./extensions": {
       "types": "./dist/extensions/index.d.ts",
       "import": "./dist/extensions/index.js"
@@ -99,6 +83,10 @@
     "./theme/register": {
       "types": "./dist/theme/register.d.ts",
       "import": "./dist/theme/register.js"
+    },
+    "./polyfills": {
+      "types": "./dist/polyfills.d.ts",
+      "import": "./dist/polyfills.js"
     }
   },
   "scripts": {
@@ -108,9 +96,7 @@
     "codegen": "nitrogen"
   },
   "dependencies": {
-    "@jridgewell/remapping": "2.3.5",
     "@material/material-color-utilities": "0.3.0",
-    "@sentry/core": "11.23.0",
     "@standard-schema/spec": "1.1.0",
     "@tanstack/devtools": "0.17.0",
     "@tanstack/history": "1.162.5",

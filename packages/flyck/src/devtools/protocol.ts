@@ -57,7 +57,13 @@ export type AppMessage =
   | { type: "snapshot"; snapshot: DevtoolsSnapshot }
   | { type: "event"; windowId: string; event: TimelineEvent }
   // telemetry-adapters — begin
-  | { type: "telemetry"; windowId: string; event: import("../telemetry/events").TelemetryEvent };
+  | { type: "telemetry"; windowId: string; event: import("../router/instrumentationEvents").TelemetryEvent }
+  | {
+      type: "instrumentation";
+      windowId: string;
+      at: number;
+      event: Exclude<import("../router/featureEvents").InstrumentationEvent, { type: "auth" }>;
+    };
 // telemetry-adapters — end
 
 export type ServerMessage =

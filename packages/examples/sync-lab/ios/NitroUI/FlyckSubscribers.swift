@@ -7,6 +7,7 @@ import FlyckPermissions
 import FlyckPurchases
 import FlyckSpotlight
 import FlyckTasks
+import FlyckTelemetry
 import Foundation
 
 @objc(FlyckSubscribers)

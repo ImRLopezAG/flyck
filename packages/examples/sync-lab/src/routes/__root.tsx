@@ -8,8 +8,8 @@ import { Text } from "../components/Text";
 // notifications-routing — begin
 import { MessageToast } from "../components/MessageToast";
 // notifications-routing — end
-import { sentry } from "flyck/telemetry/sentry";
-import { posthog } from "flyck/telemetry/posthog";
+import { sentry } from "@flyck/telemetry/sentry";
+import { posthog } from "@flyck/telemetry/posthog";
 import { env } from "../env";
 import { labFlags } from "../flags";
 import { labAuth } from "../labAuth";

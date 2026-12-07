@@ -85,20 +85,6 @@
         "language": "swift"
       }
     },
-    "RouterTelemetry": {
-      "android": {
-        "implementation": {
-          "className": "HybridRouterTelemetry"
-        },
-        "language": "kotlin"
-      },
-      "apple": {
-        "implementation": {
-          "className": "HybridRouterTelemetry"
-        },
-        "language": "swift"
-      }
-    },
     "RouterTheme": {
       "android": {
         "implementation": {

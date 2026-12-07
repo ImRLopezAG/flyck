@@ -4,7 +4,7 @@ import { createRootRoute, createRoute, createRouter } from "flyck";
 import { reportAppState } from "flyck/kit";
 import { purchasesClient } from "./connect";
 import { requireEntitlement } from "./requireEntitlement";
-import { observePurchases } from "flyck/kit";
+import { observeInstrumentation } from "flyck/kit";
 import type { PurchaseTransaction, PurchasesAdapter } from "./types";
 
 const store = vi.hoisted(() => ({ owned: [] as PurchaseTransaction[], changed: () => {}, unavailable: false }));
@@ -96,7 +96,11 @@ describe("entitlement routing", () => {
     await settle();
     expect(router.state.location.pathname).toBe("/paywall");
     const events = vi.fn();
-    cleanups.push(observePurchases(events));
+    cleanups.push(
+      observeInstrumentation((event) => {
+        if (event.type === "purchase") events(event.name, event.properties);
+      }),
+    );
     await purchasesClient().buy("pro_yearly");
     await settle();
     expect(router.state.location.pathname).toBe("/export");

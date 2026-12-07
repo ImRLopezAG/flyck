@@ -376,42 +376,6 @@ declare module "@tanstack/history" {
   }
 }
 
-// telemetry — begin
-declare module "@tanstack/router-core" {
-  export interface RootRouteOptionsExtensions {
-    telemetry?: import("../telemetry/events").TelemetryOptions;
-  }
-  export interface FilebaseRouteOptionsInterface<
-    TRegister,
-    TParentRoute extends AnyRoute = AnyRoute,
-    TId extends string = string,
-    TPath extends string = string,
-    TSearchValidator = undefined,
-    TParams = {},
-    TLoaderDeps extends Record<string, any> = {},
-    TLoaderFn = undefined,
-    TRouterContext = {},
-    TRouteContextFn = AnyContext,
-    TBeforeLoadFn = AnyContext,
-    TRemountDepsFn = AnyContext,
-    TSSR = unknown,
-    TServerMiddlewares = unknown,
-    THandlers = undefined,
-  > {
-    telemetry?: TId extends "__root__"
-      ? import("../telemetry/events").TelemetryOptions
-      : {
-          name?: string;
-          track?: boolean;
-          properties?: (args: {
-            params: ResolveAllParamsFromParent<TParentRoute, TParams>;
-            loaderData: ResolveLoaderData<TLoaderFn> | undefined;
-          }) => import("../telemetry/events").TelemetryProperties;
-        };
-  }
-}
-// telemetry — end
-
 // links — begin
 declare module "@tanstack/router-core" {
   export interface UpdatableRouteOptionsExtensions {
