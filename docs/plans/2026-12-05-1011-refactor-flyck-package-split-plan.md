@@ -367,6 +367,33 @@ Run the U22 recheck at the start of every wave. Waves run in order. Within a wav
   - **Until U7, `doctor` reports `@flyck/ui` missing** on sync-lab.
   - **U16's compatibility page and U21** read `capabilityTable`; U21 sets each row's `minVersion` when its upstream PR ships.
 
+**Wave 4 (U7), closed 2026-12-07.** `@flyck/ui` and `@flyck/style` were extracted, merged at `9d6e812c`. Review fixes followed at `ccee091c`, and a stock-types fix at `db74a1d3`.
+- **What U7 changed:**
+  - `@flyck/ui` has its own native module (`flyck_ui`), and `flyck` imports no UI code.
+  - The theme stays in the core, and `@flyck/style` only provides `provideThemeStyles`.
+  - Device checks found three faults, all fixed: the native namespace loader, a duplicated iOS `topViewController`, and plugin loading through ESM exports.
+- **The review (gpt-6-astra)** led to these fixes:
+  - built-in plugins also resolve from the installed `flyck` in nested and isolated installs;
+  - ui and style declare every dependency their published types import;
+  - the toast route-tree test runs against the real ui plugin;
+  - a parity test guards the duplicated iOS presenter lookup.
+- **The packed isolated-consumer check** found `flyck` re-exporting the patch-only `TabBarLabelVisibility` and `TabBarMinimizeBehavior`. They are now `flyck`'s own types, and `capabilities/stockImports.test.ts` fails if any published source imports or re-exports a name only our patches add.
+- **Devices:**
+  - **Android:** the Fable critic checked it at `9d6e812c`, and the build commit was recorded. Controls, restyle after a live switch, snackbar above the tab bar, sheets, tab icons, the Material look and search filtering all hold.
+  - **iOS:** checked at `db74a1d3` on a dedicated simulator created for this work (`C63C6AE2`), because other sessions held the shared iPhones. Harness 183/190, all known or environment failures. Typing in a real header search field filters, which closes wave 3's check for screens that aren't index routes.
+  - **A reported Android stale-colour bug** did not reproduce on the base or the head, with pixels checked. It was probably a JS bundle from another worker's dev server. Workers now run their own dev server and record the bundle commit.
+- **Follow-ups**, all existing before this wave:
+  - the Android carousel layout;
+  - the iOS action sheet anchors to the screen bottom;
+  - bottom-sheet content is off-centre;
+  - the iOS toast overlaps the tab accessory (`HybridToastOverlay.swift` doesn't measure it);
+  - kitchen-sink's iOS Search tab has no typeable field, and its deep link opens a second Search screen, so typing on an index route stays verified only by a unit test;
+  - search-lab's scope bar disappears after a cancel;
+  - sync-lab's iOS swipe list stays white in dark;
+  - the Appearance control highlights Light or Dark when System is chosen;
+  - "1 results".
+- **For U18:** make the packed isolated-consumer `tsc` check a standing step. Consumers need `moduleResolution: bundler`. With `skipLibCheck` off, third-party type noise remains.
+
 ### Assumptions
 
 - Wave F of the alpha plan (U83 configurable paths, U17 docs) merges before U1 starts. U1 renames whatever U83 and U17 produced.
