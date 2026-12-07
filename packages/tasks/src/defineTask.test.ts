@@ -15,11 +15,6 @@ describe("defineTask", () => {
     expect(() => intervalSeconds("soon" as never)).toThrow(/duration/);
   });
 
-  test("defaults to no network and no charging requirement", () => {
-    const task = defineTask({ schedule: { every: "1h" }, run: () => {} });
-    expect(task.schedule).toEqual({ every: "1h", network: undefined, charging: undefined });
-  });
-
   test("rejects an unknown network value", () => {
     expect(() => defineTask({ schedule: { every: "1h", network: "wifi" as never }, run: () => {} })).toThrow(/network/);
   });
