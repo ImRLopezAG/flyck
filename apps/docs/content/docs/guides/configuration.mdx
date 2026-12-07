@@ -23,7 +23,6 @@ This is the sync-lab example app's `app.json`:
       [
         "flyck/plugin",
         {
-          "devtools": true,
           "linking": { "schemes": ["myapp"] },
           "splash": {
             "backgroundColor": "#1d3557",
@@ -49,7 +48,8 @@ This is the sync-lab example app's `app.json`:
           "liveActivities": true
         }
       ],
-      "flyck/plugin/env",
+      "@flyck/env/plugin",
+      "@flyck/devtools/plugin",
       ["@flyck/notifications/plugin", { "android": { "channels": [{ "id": "messages", "name": "Messages", "importance": "high" }] } }]
     ]
   }
@@ -58,7 +58,7 @@ This is the sync-lab example app's `app.json`:
 
 ## `flyck/plugin` options
 
-Options are validated when the bundler starts. An unknown key or a wrong type fails the build with the option's name. Feature options live in the feature's own entry: `auth` in `flyck/plugin/auth`, and `shortcuts`, `widgets` and `liveActivities` in `@flyck/activity/plugin`. Putting one under `flyck/plugin` fails with the entry to move it to.
+Options are validated when the bundler starts. An unknown key or a wrong type fails the build with the option's name. Feature options live in the feature's own entry: `auth` in `@flyck/auth/plugin`, and `shortcuts`, `widgets` and `liveActivities` in `@flyck/activity/plugin`. Devtools is the `@flyck/devtools/plugin` entry. Putting `auth`, `shortcuts`, `widgets` or `liveActivities` under `flyck/plugin` fails with the entry to move it to.
 
 ### Paths
 
@@ -76,7 +76,7 @@ Every convention path is an option, and every one resolves from `srcDirectory`, 
 | `routeFileIgnorePrefix` | string | `"-"` | Files and folders in the routes folder starting with this prefix are not routes. |
 | `routeFileIgnorePattern` | string | none | A regular expression, tested against each path inside the routes folder, that keeps matching files out of the route tree. |
 
-An `*Entry` or `*Directory` option that names a path that does not exist fails the build with the option's name and the resolved path. The env schema (`schema`), Tailwind CSS (`css`) and i18n (`catalogsDir`) options of the other plugins resolve from `srcDirectory` too. A plugin listed separately, such as `flyck/plugin/db`, takes the same `srcDirectory` and `routerEntry` when they are not the defaults.
+An `*Entry` or `*Directory` option that names a path that does not exist fails the build with the option's name and the resolved path. The env schema (`schema`), Tailwind CSS (`css`) and i18n (`catalogsDir`) options of the other plugins resolve from `srcDirectory` too. A plugin listed separately, such as `@flyck/db/plugin`, takes the same `srcDirectory` and `routerEntry` when they are not the defaults.
 
 <Callout type="warn" title="Breaking change: paths are relative to srcDirectory">
   `routesDirectory` and `generatedRouteTree` are now relative to `srcDirectory`, where they were relative to the app root, so `"src/routes"` is now `"routes"`. `routerEntry` resolves from `srcDirectory` too, where it used to resolve from the generated route tree. The defaults are unchanged, so an app that sets none of them needs no change. An app that set a path must drop the `src/` prefix, or set `srcDirectory` to match.
@@ -97,14 +97,11 @@ An invalid expression fails the build and says so. `flyck doctor` warns about ro
 | Option | Type | Default | What it does |
 | --- | --- | --- | --- |
 | `platformRoutes` | `"notFound"` \| `"error"` | `"notFound"` | What the other platform gets for a route that exists on one platform only. |
-| `devtools` | boolean \| `{ port?: number }` | `false` | Serves the devtools panel during development. |
 | `splash` | object | none | The cold-start launch layer and optional intro. See below. |
 | `linking` | `{ schemes?: string[]; domains?: string[] }` | none | URL schemes and associated domains. `flyck setup` writes them natively. |
-| `auth` | `{ callback?: string; faceIdUsageDescription?: string }` | none | The login callback URL and the Face ID usage string. See [Authentication](/docs/features/auth). |
-| `shortcuts` | array | none | Static home-screen shortcuts, written by `setup`. |
-| `widgets` | `{ appGroup: string }` | none | iOS App Group shared with widgets, such as `group.com.example.app`. `setup` adds it to the entitlements. |
-| `liveActivities` | boolean | none | Whether the app runs Live Activities (iOS) and Live Updates (Android). |
 | `multiWindow` | boolean | none | Whether the app runs several windows (iPadOS scenes). `setup` turns on multiple scenes. |
+
+Options for features live in their package's entry: `auth` and the Face ID usage string in `@flyck/auth/plugin` ([Authentication](/docs/features/auth)), and `shortcuts`, `widgets` and `liveActivities` in `@flyck/activity/plugin` ([Activity](/docs/features/activity)).
 
 Source: `packages/flyck/src/plugin/options.ts`.
 
@@ -125,6 +122,8 @@ Source: `packages/flyck/src/plugin/options.ts`.
 
 ### `shortcuts` entries
 
+These go in the `@flyck/activity/plugin` entry.
+
 | Key | Type | Notes |
 | --- | --- | --- |
 | `id` | string | Stable id such as `new-note`. |
@@ -132,7 +131,7 @@ Source: `packages/flyck/src/plugin/options.ts`.
 | `icon` | string \| `{ ios?, android? }` | SF Symbol name on iOS, drawable resource name on Android. |
 | `to` | string | App path the shortcut opens, such as `/notes/new`. |
 
-The other bundler plugins (`env`, `i18n`, `db`, `telemetry`, `notifications`) have their own entries. See [Plugins](/docs/guides/plugins).
+The other bundler plugins (one per `@flyck/*` package that has one) have their own entries. See [Plugins](/docs/guides/plugins).
 
 ## Layouts: the default and `src/app`
 

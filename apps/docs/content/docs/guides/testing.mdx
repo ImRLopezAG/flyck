@@ -1,11 +1,11 @@
 ---
 title: Testing
-description: Test routed apps on a device with flyck/testing and the nitro-ui-harness runner, as the sync-lab harness tests do.
+description: Test routed apps on a device with @flyck/testing and the nitro-ui-harness runner, as the sync-lab harness tests do.
 ---
 
 <Status kind="implemented" />
 
-flyck tests run on a real simulator or emulator through `nitro-ui-harness`, not in a DOM. `flyck/testing` mounts an app with a route tree and lets you drive it as a user would: native back, swipe-back, tab taps, deep links, app state, network and process kills. Every driver sends the action the native navigator reports for that gesture, so the router sees it as user-initiated.
+flyck tests run on a real simulator or emulator through `nitro-ui-harness`, not in a DOM. `@flyck/testing` mounts an app with a route tree and lets you drive it as a user would: native back, swipe-back, tab taps, deep links, app state, network and process kills. Every driver sends the action the native navigator reports for that gesture, so the router sees it as user-initiated.
 
 ## Run the tests
 
@@ -24,7 +24,7 @@ Library unit tests in `packages/flyck` run under Vitest with `bun run test`.
 import { describe, expect, it } from "nitro-ui-harness";
 import { Text } from "nitro-ui-renderer";
 import { createRootRoute, createRoute } from "flyck";
-import { renderRouter } from "flyck/testing";
+import { renderRouter } from "@flyck/testing";
 
 function routeTree() {
   const screen = (name: string) => () => <Text>{name}</Text>;
@@ -121,13 +121,13 @@ app.setNetwork({ isConnected: true });
 | `restore.harness.tsx`, `app-state.harness.tsx`, `offline.harness.tsx` | Kill and restore, app state, network. |
 | `status-orientation.harness.tsx`, `predictive-back.harness.tsx` | Patched screen controllers. |
 | `android-only.harness.tsx`, `ios-only.harness.tsx` | Platform route variants. |
-| `entry.harness.tsx`, `testing.harness.tsx` | The entry and `flyck/testing` itself. |
+| `entry.harness.tsx`, `testing.harness.tsx` | The entry and `@flyck/testing` itself. |
 | `ui*.harness.tsx`, `bar-items.harness.tsx`, `shared-*.harness.tsx`, `theme.harness.tsx` | Native UI components and theming. |
 | `background.harness.tsx`, `notifications.harness.tsx`, `telemetry.harness.tsx`, `database.harness.tsx`, `sync.harness.tsx` | Tasks, notifications, telemetry and data. |
 
 ## Helpers for the newer features
 
-`flyck/testing` also exports:
+`@flyck/testing` also exports:
 
 - `simulateDeepLink(app, url)`: reaches `openUrl` with `source: 'deepLink'` and resolves to whether the app opened it.
 - `simulateNotificationTap(app, url, { action, text })`: taps a notification, or answers an action or reply. Given render options instead of an app, it cold-starts the app from the tap.
@@ -136,5 +136,5 @@ app.setNetwork({ isConnected: true });
 - `withTheme(theme)`, and `withI18n(config)` from `@flyck/i18n/testing`: set the theme or the locale for a test. Each returns a function that restores the previous one.
 
 <Callout type="warn" title="No foreground notification">
-  `flyck/testing` cannot simulate a notification arriving while the app is in the foreground. See [Alpha status](/docs/alpha-status).
+  `@flyck/testing` cannot simulate a notification arriving while the app is in the foreground. See [Alpha status](/docs/alpha-status).
 </Callout>

@@ -48,4 +48,4 @@ const { recording, available } = useScreenCapture((event) => {
 
 ## Testing
 
-`flyck/testing` has `mockScreenSecurity()`, which replaces the native module. It reports what the visible screen asks for (`secure`) and every request in order (`requests`), and `screenshot()` and `record(active)` drive `useScreenCapture`. Call `restore()` to bring back the native module.
+`@flyck/testing` has `mockScreenSecurity()`, which replaces the native module. It reports what the visible screen asks for (`secure`) and every request in order (`requests`), and `screenshot()` and `record(active)` drive `useScreenCapture`. Call `restore()` to bring back the native module.

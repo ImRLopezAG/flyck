@@ -7,6 +7,20 @@ description: Home-screen shortcuts, Handoff, widget data and Live Activities tha
 
 Everything on this page comes from `@flyck/activity`. Each entry point ends in `router.openUrl`, with a `source` your middleware can read: `'shortcut'`, `'handoff'`, `'widget'` or `'liveActivity'`.
 
+## Install
+
+```bash
+bunx flyck add activity
+```
+
+This installs the package and adds `"@flyck/activity/plugin"` to `bundler.plugins` in `app.json`, then runs setup.
+
+```json title="app.json"
+"@flyck/activity/plugin"
+```
+
+The shortcuts, widgets and Live Activities options go in this entry.
+
 ## Static shortcuts
 
 Declare static home-screen shortcuts in the `@flyck/activity/plugin` entry, listed after `flyck/plugin`. `flyck setup` writes them to Info.plist (`UIApplicationShortcutItems`) and to Android `shortcuts.xml`. Running it again changes nothing.

@@ -5,13 +5,27 @@ description: Screen views, navigation traces, cold start and errors through adap
 
 <Status kind="implemented" />
 
+## Install
+
+```bash
+bunx flyck add telemetry
+```
+
+This installs the package and runs setup. Add the plugin entry to `bundler.plugins` in `app.json` yourself:
+
+```json title="app.json"
+"@flyck/telemetry/plugin"
+```
+
+`flyck add telemetry` installs the package but doesn't write the entry. Native crash reporting starts before your consent screen, so add `@flyck/telemetry/plugin` yourself, with its options (see [Bundler plugins](/docs/guides/plugins#flycktelemetryplugin)). Without the entry the package isn't registered, so nothing is tracked.
+
 ## Turn it on
 
-Set `telemetry` on `__root`. Without it, nothing is tracked, and the build plugin replaces `flyck/telemetry` with a no-op, so no telemetry code is in the bundle.
+Set `telemetry` on `__root`. Without it, nothing is tracked, and the build plugin replaces `@flyck/telemetry` with a no-op, so no telemetry code is in the bundle.
 
 ```tsx title="src/routes/__root.tsx"
 import { createRootRoute } from "flyck";
-import type { TelemetryAdapter } from "flyck/telemetry";
+import type { TelemetryAdapter } from "@flyck/telemetry";
 
 const logAdapter: TelemetryAdapter = {
   name: "console",
@@ -32,7 +46,7 @@ export const Route = createRootRoute({
 ## The API
 
 ```ts
-import { telemetry } from "flyck/telemetry";
+import { telemetry } from "@flyck/telemetry";
 
 telemetry.setConsent(true); // persisted in nitro-mmkv
 telemetry.track("note_created", { words: 120 });
@@ -71,7 +85,7 @@ export const Route = createFileRoute("/notes/$id")({
 ## Sentry, PostHog and native crashes
 
 ```json title="app.json"
-["flyck/plugin/telemetry", { "native": { "sentry": { "dsn": { "env": "SENTRY_DSN" } } }, "posthog": true, "sourceMaps": true }]
+["@flyck/telemetry/plugin", { "native": { "sentry": { "dsn": { "env": "SENTRY_DSN" } } }, "posthog": true, "sourceMaps": true }]
 ```
 
 | Option | What it does |
@@ -83,8 +97,8 @@ export const Route = createFileRoute("/notes/$id")({
 `flyck setup` adds sentry-cocoa and sentry-android and starts them at launch, before the bundle loads. Then add the adapters in `__root`:
 
 ```tsx
-import { posthog } from "flyck/telemetry/posthog";
-import { sentry } from "flyck/telemetry/sentry";
+import { posthog } from "@flyck/telemetry/posthog";
+import { sentry } from "@flyck/telemetry/sentry";
 
 export const Route = createRootRoute({
   telemetry: {

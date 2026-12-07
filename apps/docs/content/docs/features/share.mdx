@@ -1,12 +1,12 @@
 ---
 title: Sharing
-description: The system share sheet for route links, URLs and files, from flyck/share.
+description: The system share sheet for route links, URLs and files, from @flyck/share.
 ---
 
 <Status kind="implemented" />
 
 ```ts
-import { share } from "flyck/share";
+import { share } from "@flyck/share";
 
 // Shares the route's universal link
 await share({ to: "/notes/$id", params: { id: "42" }, title: "A note", message: "Look at this" });
@@ -30,6 +30,16 @@ Both forms resolve to `{ completed, activity }`. `completed` is whether the user
 | `excludedActivities` | iOS activities to hide, such as `print` or `airDrop`, or another app's raw identifier. Android ignores it. |
 
 Sharing nothing, such as no route, URL, message or files, throws.
+
+## Install
+
+```bash
+bunx flyck add share
+```
+
+This installs the package, then runs setup.
+
+It has no `app.json` entry. Setup writes the Android file provider that file sharing needs.
 
 ## Sharing a route
 

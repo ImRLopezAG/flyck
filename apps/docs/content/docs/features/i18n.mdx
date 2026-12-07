@@ -7,6 +7,20 @@ description: Source-first messages, PO catalogs and lazy per-locale loading thro
 
 You write English messages in code with ICU syntax. The build extracts them into one PO catalog per locale, and production builds replace each message with a short id.
 
+## Install
+
+```bash
+bunx flyck add i18n
+```
+
+This installs the package and adds `["@flyck/i18n/plugin", { "locales": ["en"] }]` to `bundler.plugins` in `app.json`, then runs setup.
+
+```json title="app.json"
+["@flyck/i18n/plugin", { "locales": ["en"] }]
+```
+
+Add the other locales to `locales`. [Enable the plugin](#enable-the-plugin) shows every option.
+
 ## Enable the plugin
 
 Install the package with `flyck add @flyck/i18n`, or add it yourself and list `@flyck/i18n/plugin` in the bundler plugins in `app.json`:

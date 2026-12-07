@@ -1,23 +1,60 @@
 ---
 title: Installation
-description: Add flyck to a Nitro UI app in the workspace and register its bundler plugin.
+description: Create a Flyck app with bun create flyck, or add flyck to an existing Nitro UI app, then add features with flyck add.
 ---
 
-<Status kind="implemented" />
+<Status kind="partial">
+  The alpha packages aren't published to npm yet. `bun create flyck` and the `bun add` commands below work once they are. Until then, use the workspace route in [Add flyck to an existing app](#add-flyck-to-an-existing-app).
+</Status>
 
-flyck is not on npm. Add your app to the flyck repository's Bun workspace (as `packages/examples/sync-lab` is) and depend on it with `workspace:*`.
+## Create an app
+
+```bash
+bun create flyck my-app
+```
+
+`bun create flyck` runs the `create-flyck` package. It copies a starter, installs the dependencies, runs `flyck setup`, and generates the route tree, so the editor and `tsc` see it. `npm create flyck`, `pnpm create flyck` and `yarn create flyck` work the same way, and the starter installs with the manager that launched it.
+
+| Option | What it does |
+| --- | --- |
+| `--name <name>` | The app name. Defaults to the folder's name. |
+| `--bundle-id <id>` | The iOS bundle id. The Android id swaps `-` for `_`. Defaults to `com.example.<name>`. Underscores are refused, since iOS rejects them. |
+| `--no-install` | Skip the install and `flyck setup`. |
+
+The starter runs on stock Nitro UI 0.4.0 with no patches. It lists `flyck`, `@flyck/ui` and `@flyck/style`, because Nitro UI links native modules only from an app's own dependencies. Its `app.json` has one plugin entry, `flyck/plugin`, and `@/*` maps to `src/*`. Release builds sign with the debug keystore, which is for development only.
+
+```bash
+cd my-app
+bun run ios      # or: bun run android
+```
+
+## Add features
+
+Every other feature is a separate package. Add what the app needs:
+
+```bash
+bunx flyck add notifications
+bunx flyck add db
+```
+
+`flyck add` writes the dependency and the `app.json` entry and runs setup. [Adding features](/docs/guides/adding-features) explains each step, and [Packages](/docs/features/packages) lists every package with its command and entry.
+
+## Add flyck to an existing app
 
 <Steps>
 <Step>
 
 ### Add the dependencies
 
-Pin the Nitro UI 0.4.0 packages the workspace patches, plus TanStack's router core:
+flyck is not on npm yet. Add your app to the flyck repository's Bun workspace (as `packages/examples/sync-lab` is) and depend on the packages with `workspace:*`. The starter's dependencies are the template:
 
 ```json
 {
   "dependencies": {
     "flyck": "workspace:*",
+    "@flyck/ui": "workspace:*",
+    "@flyck/style": "workspace:*",
+    "@react-navigation/core": "7.24.0",
     "@tanstack/router-core": "1.171.39",
     "nitro-ui-cli": "0.4.0",
     "nitro-ui-core": "0.4.0",
@@ -29,12 +66,14 @@ Pin the Nitro UI 0.4.0 packages the workspace patches, plus TanStack's router co
     "postinstall": "nitro-ui prepare",
     "start": "nitro-ui start",
     "ios": "nitro-ui ios",
-    "android": "nitro-ui android"
+    "android": "nitro-ui android",
+    "setup": "flyck setup",
+    "doctor": "flyck doctor"
   }
 }
 ```
 
-Then run `bun install` at the repository root. The root `patchedDependencies` apply the Nitro UI patches. See [Alpha status](/docs/alpha-status).
+Once published, replace `workspace:*` with the release version and install with `bun add flyck @flyck/ui @flyck/style`. Then run `bun install` at the repository root.
 
 </Step>
 <Step>
@@ -52,7 +91,9 @@ Nitro UI's bundler loads plugins from `bundler.plugins`. The minimum is the bare
 }
 ```
 
-Options go in a tuple, as in sync-lab: `["flyck/plugin", { "linking": { "schemes": ["myapp"] } }]`. The defaults are `srcDirectory: "src"`, `routesDirectory: "routes"`, `generatedRouteTree: "routeTree.gen.ts"`, `routeFileIgnorePrefix: "-"`, `routerEntry: "./router.tsx"` (the last three paths are relative to `srcDirectory`), `platformRoutes: "notFound"` and `devtools: false` (`packages/flyck/src/plugin/options.ts`). Unknown keys are an error.
+Options go in a tuple, as in sync-lab: `["flyck/plugin", { "linking": { "schemes": ["myapp"] } }]`. The defaults are `srcDirectory: "src"`, `routesDirectory: "routes"`, `generatedRouteTree: "routeTree.gen.ts"`, `routeFileIgnorePrefix: "-"`, `routerEntry: "./router.tsx"` (the last three paths are relative to `srcDirectory`) and `platformRoutes: "notFound"` (`packages/flyck/src/plugin/options.ts`). Unknown keys are an error. See [Configuration](/docs/guides/configuration).
+
+`flyck/plugin` loads `@flyck/ui` and `@flyck/style` itself, so they need no entry. Feature packages each add their own entry, which `flyck add` writes.
 
 </Step>
 <Step>
@@ -92,3 +133,7 @@ Run `flyck setup` from the app folder. See [Setup CLI](/docs/getting-started/set
 
 </Step>
 </Steps>
+
+## Nitro UI versions
+
+Flyck works on stock Nitro UI 0.4.0. A few features need support that isn't in a release yet, and degrade without it: see [Nitro UI compatibility](/docs/guides/nitro-ui-compatibility). The workspace's demo apps carry patches for them; an app you create doesn't, and shouldn't.

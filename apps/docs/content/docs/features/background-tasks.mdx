@@ -7,12 +7,26 @@ description: File-based background tasks with defineTask, finishInBackground, an
 
 flyck runs JS for background work with no visible screen. On iOS, background launches run the bundle before any scene connects, and navigators mount only when a scene connects. On Android, a process-scoped runtime host owned by the `Application` runs JS with no activity, and `NitroActivity` attaches to it when the app opens.
 
+## Install
+
+```bash
+bunx flyck add tasks
+```
+
+This installs the package and runs setup. Add the plugin entry to `bundler.plugins` in `app.json` yourself:
+
+```json title="app.json"
+"@flyck/tasks/plugin"
+```
+
+`flyck add tasks` installs the package and writes the native settings, but doesn't add the `app.json` entry. Add `@flyck/tasks/plugin` yourself: it is what finds your task files.
+
 ## Declare a task
 
 Each file directly in `src/tasks/` that exports `Task = defineTask(...)` is a task. Its id is the file name without the extension, and may hold only letters, digits, `_` and `-`.
 
 ```ts title="src/tasks/sync.ts"
-import { defineTask } from "flyck/tasks";
+import { defineTask } from "@flyck/tasks";
 
 export const Task = defineTask({
   schedule: { every: "15m", network: "any" },
@@ -46,7 +60,7 @@ Run `flyck setup` after adding a task. It writes `BGTaskSchedulerPermittedIdenti
 `finishInBackground(work)` keeps work running after the user leaves the app. It uses `beginBackgroundTask` on iOS (about 30 seconds) and expedited WorkManager on Android. The signal aborts when the time runs out.
 
 ```ts
-import { finishInBackground } from "flyck/tasks";
+import { finishInBackground } from "@flyck/tasks";
 
 await finishInBackground(async (signal) => {
   await upload(draft, { signal });
@@ -62,7 +76,7 @@ await finishInBackground(async (signal) => {
 `transfers` runs uploads and downloads fully natively, through a background `URLSession` on iOS and WorkManager on Android. They continue while the app is killed.
 
 ```ts
-import { transfers } from "flyck/tasks";
+import { transfers } from "@flyck/tasks";
 
 transfers.download({ id: "report", url: "https://example.com/report.pdf", file: "report.pdf" });
 transfers.upload({ id: "photo", url: "https://example.com/upload", file: "photo.jpg", method: "PUT", headers: { Authorization: token } });

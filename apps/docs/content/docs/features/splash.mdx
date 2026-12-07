@@ -13,6 +13,20 @@ A cold start shows three layers in order:
 
 The splash never shows again in the same process. `router.invalidate()`, signing out or a redirect do not replay it.
 
+## Install
+
+```bash
+bunx flyck add splash
+```
+
+This installs the package and adds `"@flyck/splash/plugin"` to `bundler.plugins` in `app.json`, then runs setup.
+
+```json title="app.json"
+"@flyck/splash/plugin"
+```
+
+The static launch layer is part of `flyck` itself and needs no package. `@flyck/splash` adds the video or image intro.
+
 ## Configure
 
 ```json title="app.json"

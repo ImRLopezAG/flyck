@@ -1,30 +1,35 @@
 ---
 title: Bundler plugins
-description: The Rolldown plugins flyck exports under flyck/plugin and how to list them in app.json.
+description: The Rolldown plugins flyck and the @flyck packages export, and how to list them in app.json.
 ---
 
 <Status kind="implemented" />
 
-Nitro UI bundles apps with Rolldown. Every module listed in `app.json` `bundler.plugins` default-exports `(ctx: { root, platform, mode }, options) => RolldownPlugin`, and `options` is the JSON value listed beside it. flyck ships one main plugin and several feature plugins. Each is a separate entry, so you only pay for what you list.
+Nitro UI bundles apps with Rolldown. Every module listed in `app.json` `bundler.plugins` default-exports `(ctx: { root, platform, mode }, options) => RolldownPlugin`, and `options` is the JSON value listed beside it. `flyck` ships the main plugin. Each `@flyck/*` package that needs the bundler ships its own, as a separate entry, so you only pay for what you list. `flyck add` writes the entry for the packages that declare one. See [Adding features](/docs/guides/adding-features).
 
 | Entry in `bundler.plugins` | Source | Options |
 | --- | --- | --- |
 | `flyck/plugin` | `src/plugin/index.ts` | See [Configuration](/docs/guides/configuration). |
-| `flyck/plugin/env` | `src/plugin/env/index.ts` | `prefix`, `schema` |
+| `@flyck/env/plugin` | `packages/env/src/plugin/index.ts` | `prefix`, `schema` |
 | `@flyck/i18n/plugin` | `packages/i18n/src/plugin/index.ts` | `sourceLocale`, `locales`, `catalogsDir`, `include` |
-| `flyck/plugin/db` | `src/plugin/db.ts` | `database`, `migrations`, `routerEntry`, `srcDirectory` |
-| `@flyck/notifications/plugin` | `src/plugin/notifications.ts` | `ios`, `android` |
-| `flyck/plugin/telemetry` | `src/plugin/telemetry.ts` | `native`, `posthog`, `sourceMaps` |
+| `@flyck/db/plugin` | `packages/db/src/plugin/index.ts` | `database`, `migrations`, `routerEntry`, `srcDirectory` |
+| `@flyck/notifications/plugin` | `packages/notifications/src/plugin/index.ts` | `ios`, `android` |
+| `@flyck/telemetry/plugin` | `packages/telemetry/src/plugin/telemetry.ts` | `native`, `posthog`, `sourceMaps` |
+| `@flyck/devtools/plugin` | `packages/devtools/src/plugin/index.ts` | `port` |
+| `@flyck/auth/plugin` | `packages/auth/src/plugin/auth.ts` | `callback`, `faceIdUsageDescription` |
+| `@flyck/activity/plugin` | `packages/activity/src/plugin/index.ts` | `shortcuts`, `widgets`, `liveActivities` |
+| `@flyck/spotlight/plugin`, `@flyck/tasks/plugin`, `@flyck/splash/plugin`, `@flyck/flags/plugin`, `@flyck/purchases/plugin`, `@flyck/permissions/plugin` | each package's `src/plugin` | See the package's guide. |
+| `@flyck/style/plugin/tailwind`, `@flyck/style/plugin/stylex` | `packages/style/src/flyck` | See [Styling](/docs/features/styling). |
 
 ## `flyck/plugin`
 
-The main plugin returns a list of plugins: route tree generation and watching, the router entry, the splash, theme, linking prefixes, TanStack Query wiring, background tasks and telemetry. With a platform set, it also resolves `.ios` / `.android` files, strips the other platform's props and guards platform-only UI imports. With `devtools` on, it serves the devtools panel.
+The main plugin returns a list of plugins: route tree generation and watching, the router entry, the splash launch layer, theme and linking prefixes. With a platform set, it also resolves `.ios` / `.android` files, strips the other platform's props and guards platform-only UI imports. It loads the `@flyck/ui` and `@flyck/style` plugins too, when those packages are installed, so they need no entry of their own. Every other feature's plugin is a separate entry.
 
 It also forces router-core's client build of `isServer`. Router-core would otherwise pick its server build under `node` or `bun` resolve conditions, and navigation would do nothing.
 
-## `flyck/plugin/env`
+## `@flyck/env/plugin`
 
-Typed, build-time environment variables. You declare them with `defineEnv` from `flyck/env` in a schema module.
+Typed, build-time environment variables. You declare them with `defineEnv` from `@flyck/env` in a schema module.
 
 | Option | Default | What it does |
 | --- | --- | --- |
@@ -34,7 +39,7 @@ Typed, build-time environment variables. You declare them with `defineEnv` from 
 The schema module may export only `defineEnv` results, and each export name must be a plain identifier. Values are inlined as frozen objects.
 
 ```json title="app.json"
-{ "bundler": { "plugins": ["flyck/plugin", "flyck/plugin/env"] } }
+{ "bundler": { "plugins": ["flyck/plugin", "@flyck/env/plugin"] } }
 ```
 
 ## `@flyck/i18n/plugin`
@@ -52,9 +57,9 @@ Extracts source-first messages, checks and rewrites them, and serves lazy per-lo
 ["@flyck/i18n/plugin", { "locales": ["en", "es"] }]
 ```
 
-## `flyck/plugin/db`
+## `@flyck/db/plugin`
 
-Wires a Turso or Drizzle database into the router entry and bundles Drizzle migrations. The runtime lives in `flyck/db`.
+Wires a Turso or Drizzle database into the router entry and bundles Drizzle migrations. The runtime lives in `@flyck/db`.
 
 | Option | Default | What it does |
 | --- | --- | --- |
@@ -74,10 +79,18 @@ Validates notification settings that `flyck setup` writes natively.
 | `android.provider` | `"fcm"` | Turns on Firebase Cloud Messaging push. Local notifications work without it. |
 | `android.channels` | array of `{ id, name, importance?, description? }` | Android channels. `importance` is `min`, `low`, `default` or `high`. |
 
-## `flyck/plugin/telemetry`
+## `@flyck/telemetry/plugin`
 
-`flyck/plugin` already includes this. It reads `__root` and keeps `flyck/telemetry` only when the root route declares `telemetry`. Otherwise every public telemetry call becomes a no-op.
+Declares the native crash reporter and keeps telemetry in the bundle. List it yourself: `flyck add telemetry` installs the package but doesn't write the entry, because native crash reporting starts before your consent screen.
 
-<Callout type="warn" title="Use it through flyck/plugin">
-The default export takes `(root, routesDirectory)`, not the `(ctx, options)` shape `bundler.plugins` passes. Don't list it in `app.json` on its own.
-</Callout>
+| Option | Type | What it does |
+| --- | --- | --- |
+| `native.sentry` | `{ dsn, release?, environment? }` | Starts Sentry natively before JavaScript. `dsn` is a DSN or `{ "env": "NAME" }`. |
+| `posthog` | boolean | Keeps the PostHog adapter in the bundle. |
+| `sourceMaps` | boolean | Emits source maps for crash reports. |
+
+```json title="app.json"
+["@flyck/telemetry/plugin", { "native": { "sentry": { "dsn": { "env": "SENTRY_DSN" } } } }]
+```
+
+See [Telemetry](/docs/features/telemetry).

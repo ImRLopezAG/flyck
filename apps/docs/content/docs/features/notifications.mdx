@@ -5,6 +5,20 @@ description: Push tokens, permission and typed local notifications from @flyck/n
 
 <Status kind="implemented" />
 
+## Install
+
+```bash
+bunx flyck add notifications
+```
+
+This installs the package and adds `"@flyck/notifications/plugin"` to `bundler.plugins` in `app.json`, then runs setup.
+
+```json title="app.json"
+"@flyck/notifications/plugin"
+```
+
+The plugin's options are below.
+
 ## Enable notifications
 
 ```json title="app.json"
@@ -106,7 +120,7 @@ export const Route = createFileRoute("/chat/$id")({
 
 The nearest route that sets one wins, and `__root`'s is the default. Without any, foreground notifications show as banners.
 
-`flyck/testing` has `simulateNotificationTap(app, url, { action })`, including on cold start. It cannot simulate a notification arriving in the foreground, see [Alpha status](/docs/alpha-status). The devtools Linking panel can send a test push to the simulator or emulator.
+`@flyck/testing` has `simulateNotificationTap(app, url, { action })`, including on cold start. It cannot simulate a notification arriving in the foreground, see [Alpha status](/docs/alpha-status). The devtools Linking panel can send a test push to the simulator or emulator.
 
 ## Silent pushes
 

@@ -5,6 +5,20 @@ description: Permission declarations, checks and explain-first route gating from
 
 <Status kind="implemented" />
 
+## Install
+
+```bash
+bunx flyck add permissions
+```
+
+This installs the package and adds `"@flyck/permissions/plugin"` to `bundler.plugins` in `app.json`, then runs setup.
+
+```json title="app.json"
+"@flyck/permissions/plugin"
+```
+
+Add the usage strings as shown below. Without this package, a route's `permissions` option throws: it never opens the screen unchecked.
+
 ## Declare
 
 List `@flyck/permissions/plugin` in `app.json` with a usage string for each permission the app uses:

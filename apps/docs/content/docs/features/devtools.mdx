@@ -5,15 +5,23 @@ description: A browser devtools panel for navigators, routes, matches and timing
 
 <Status kind="implemented" />
 
-In development, flyck serves a devtools panel in your browser, connected to the running app over a WebSocket bus. Release builds contain no devtools client code.
+In development, `@flyck/devtools` serves a devtools panel in your browser, connected to the running app over a WebSocket bus. Release builds contain no devtools client code.
 
-## Turn it on
+Devtools is development-only and needs a session token: the panel and the app both present it, and the server refuses a connection without it. The link that carries the token is written to `.flyck/devtools-url`.
 
-```json title="app.json"
-["flyck/plugin", { "devtools": true }]
+## Install
+
+```bash
+bun add -d @flyck/devtools
 ```
 
-`devtools` also takes `{ "port": number }`. The default port is `8790`.
+`flyck add` doesn't handle this package, because it has no CLI parts. Add its plugin to `app.json` yourself:
+
+```json title="app.json"
+"@flyck/devtools/plugin"
+```
+
+The plugin also takes a port, as `["@flyck/devtools/plugin", { "port": 8790 }]`. The default port is `8790`.
 
 ## Open the panel
 
@@ -51,7 +59,7 @@ The overlay shows the router's current URL and the route breadcrumb at the botto
 The router's native outlet connects for you in development. The client is also exported for tooling:
 
 ```ts
-import { connectDevtools, DEFAULT_DEVTOOLS_PORT } from "flyck/devtools";
+import { connectDevtools, DEFAULT_DEVTOOLS_PORT } from "@flyck/devtools";
 ```
 
 `diffOutlets` and the snapshot types (`DevtoolsSnapshot`, `OutletDiff`, `OutletSyncStatus`) are exported from the same module for tooling.
