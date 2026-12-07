@@ -4,7 +4,6 @@ import android.content.Context
 import android.os.Handler
 import android.os.Looper
 import android.util.Log
-import com.margelo.nitroui.runtime.NitroRuntimeHost
 
 // Running JavaScript with no Activity, which silent pushes and `@flyck/tasks`'s background work
 // share; the network monitor reads the application context it records.
@@ -14,7 +13,8 @@ internal const val BACKGROUND_TAG = "FlyckBackground"
 /**
  * Runs background work on the process's JavaScript runtime, from any thread: it posts to the
  * main Looper, starts the bundled JavaScript in Release when no Activity has, and in Debug runs
- * only when a dev runtime is alive, logging why it skipped otherwise.
+ * only when a dev runtime is alive, logging why it skipped otherwise. On stock Nitro UI, which
+ * runs JavaScript only inside its Activity, it always skips.
  */
 object HeadlessJs {
   private val main = Handler(Looper.getMainLooper())
@@ -31,7 +31,7 @@ object HeadlessJs {
     main.post {
       val runtime =
         try {
-          NitroRuntimeHost.obtain(app)
+          PatchedNitroUi.obtainRuntime(app)
         } catch (error: Exception) {
           Log.e(BACKGROUND_TAG, "Could not start JavaScript for $label.", error)
           null
