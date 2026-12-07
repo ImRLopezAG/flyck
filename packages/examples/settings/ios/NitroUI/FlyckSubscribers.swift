@@ -7,8 +7,6 @@ final class FlyckSubscribers: NSObject, FlyckSubscriberList {
   static let appDelegateSubscribers: [any FlyckAppDelegateSubscriber] = [
     TelemetryAppDelegateSubscriber(),
     NotificationsAppDelegateSubscriber(),
-    BackgroundTasksAppDelegateSubscriber(),
-    TransfersAppDelegateSubscriber(),
   ]
   static let sceneSubscribers: [any FlyckSceneSubscriber] = [
     ScreenSecuritySceneSubscriber(),
