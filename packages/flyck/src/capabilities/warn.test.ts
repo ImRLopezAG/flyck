@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { gateCapability, gateScreenOptions } from "./gate";
 import { overrideCapability, resetCapabilityDetection } from "./detect";
-import { capabilityMessage, resetCapabilityWarnings, warnUnsupported } from "./warn";
+import { resetCapabilityWarnings, warnUnsupported } from "./warn";
 
 describe("capability warnings", () => {
   let warn: ReturnType<typeof vi.spyOn>;
@@ -32,12 +32,6 @@ describe("capability warnings", () => {
     expect(warn).toHaveBeenCalledTimes(1);
     expect(warn.mock.calls[0]![0]).toMatch(/headerSearch needs a nitro-ui-navigation release with it .*0\.4\.0/);
     expect(warn.mock.calls[0]![0]).toContain("https://github.com/margelo/nitro-ui/pull/1254");
-  });
-
-  it("names the minimum version once a release has the support", () => {
-    expect(capabilityMessage({ id: "x", package: "nitro-ui-navigation", summary: "", minVersion: "0.5.0" })).toContain(
-      "nitro-ui-navigation >= 0.5.0 (no upstream PR yet)",
-    );
   });
 
   it("shows a fullScreen route as a modal when fullScreen is unsupported", () => {

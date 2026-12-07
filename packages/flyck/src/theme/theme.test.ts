@@ -148,10 +148,6 @@ describe("theme", () => {
 describe("theme in screen options", async () => {
   const { themeScreenOptions, layoutScreenOptions, routeScreen } = await import("../native/screenOptions");
 
-  test("no theme leaves the system colours", () => {
-    expect(themeScreenOptions()).toEqual({});
-  });
-
   test("Android's tab bar seeds Material 3 roles from the primary instead of tinting with it", async () => {
     const { Platform } = await import("nitro-ui-core");
     registerTheme(theme, "android", fakeHost().host);

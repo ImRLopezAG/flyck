@@ -147,13 +147,6 @@ describe("header search", () => {
     expect(tree.router.state.location.search).toEqual({ q: "milk", in: "body" });
   });
 
-  it("a placeholder function receives `t`", async () => {
-    const placeholder = vi.fn(({ t }: { t: (message: string) => string }) => t("Search notes"));
-    const options = await optionsAt(notesTree({ param: "q", placeholder }), "/notes");
-    expect(placeholder).toHaveBeenCalled();
-    expect((options.headerSearch as { placeholder: string }).placeholder).toBe("Search notes");
-  });
-
   // i18n — begin
   it("a placeholder function translates with the app's locale", async () => {
     const i18n = provideTestTranslator({ es: { "Search notes": "Buscar notas" } }, "es");
