@@ -1,9 +1,15 @@
 name: CI
 on:
   push:
+    branches: [main]
   pull_request:
 permissions:
   contents: read
+# A newer push to the same pull request supersedes its running checks. Pushes to main
+# are never cancelled: release.yml requires CI success on the exact release commit.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 jobs:
   gate:
     runs-on: macos-15
