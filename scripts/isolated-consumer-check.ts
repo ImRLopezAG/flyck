@@ -1,8 +1,22 @@
+import { spawnSync } from "node:child_process";
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { readTarball, repoRoot, run, verifyManifest, type PackedPackage } from "./pack-all";
+
+/**
+ * The diagnostics of a `skipLibCheck: false` run that belong to Flyck: errors in a published
+ * `flyck` or `@flyck/*` declaration, or in the consumer's own file. Third-party declarations
+ * (React Native types, use-intl, drizzle and others) are out of Flyck's control, so they stay
+ * outside the strict check.
+ */
+export function flyckDiagnostics(output: string): string[] {
+  return output
+    .split("\n")
+    .filter((line) => / error TS\d+:/.test(line))
+    .filter((line) => !line.startsWith("node_modules/") || /node_modules\/(@flyck\/[^/]+|flyck)\/dist\//.test(line));
+}
 
 export function isolatedConsumerCheck(packs = join(repoRoot, "dist/packs")) {
   const packages = JSON.parse(readFileSync(join(packs, "manifest.json"), "utf8")) as PackedPackage[];
@@ -10,9 +24,17 @@ export function isolatedConsumerCheck(packs = join(repoRoot, "dist/packs")) {
   const root = mkdtempSync(join(tmpdir(), "flyck-isolated-"));
   try {
     const dependencies = Object.fromEntries(packages.map(({ name, tarball }) => [name, `file:${tarball}`]));
+    // Optional peers, such as better-auth for @flyck/auth/better-auth, are what an app using
+    // those entries installs; the strict pass needs them to resolve the entries' declarations.
+    const optionalPeers: Record<string, string> = {};
     const imports = packages.flatMap(({ name, tarball }) => {
       const { manifest } = readTarball(tarball);
       verifyManifest(manifest, versions);
+      const peers = (manifest.peerDependencies ?? {}) as Record<string, string>;
+      const meta = (manifest.peerDependenciesMeta ?? {}) as Record<string, { optional?: boolean }>;
+      for (const [peer, range] of Object.entries(peers)) {
+        if (meta[peer]?.optional && !versions.has(peer)) optionalPeers[peer] = range;
+      }
       return Object.keys((manifest.exports ?? {}) as object)
         .filter((entry) => entry !== "./package.json" && !entry.includes("*"))
         .map((entry) => `import type {} from ${JSON.stringify(entry === "." ? name : name + entry.slice(1))};`);
@@ -24,7 +46,12 @@ export function isolatedConsumerCheck(packs = join(repoRoot, "dist/packs")) {
           private: true,
           type: "module",
           dependencies,
-          devDependencies: { typescript: "7.0.2", "@types/react": "19.3.0", "@types/node": "24.19.2" },
+          devDependencies: {
+            ...optionalPeers,
+            typescript: "7.0.2",
+            "@types/react": "19.3.0",
+            "@types/node": "24.19.2",
+          },
         },
         null,
         2,
@@ -61,8 +88,15 @@ export function isolatedConsumerCheck(packs = join(repoRoot, "dist/packs")) {
     writeFileSync(join(root, "index.ts"), imports.join("\n") + "\n");
     run("pnpm", ["install", "--ignore-scripts"], root);
     run("pnpm", ["exec", "tsc", "--noEmit"], root);
+    // Flyck's own declarations must also pass a full library check.
+    const strict = spawnSync("pnpm", ["exec", "tsc", "--noEmit", "--skipLibCheck", "false"], {
+      cwd: root,
+      encoding: "utf8",
+    });
+    const errors = flyckDiagnostics(`${strict.stdout}${strict.stderr}`);
+    if (errors.length > 0) throw new Error(`Flyck declarations fail skipLibCheck: false:\n${errors.join("\n")}`);
     console.log(
-      `Isolated consumer: ${packages.length} tarballs, ${imports.length} public entries passed bundler-resolution tsc.`,
+      `Isolated consumer: ${packages.length} tarballs, ${imports.length} public entries passed bundler-resolution tsc, and Flyck's declarations pass skipLibCheck: false.`,
     );
   } finally {
     rmSync(root, { recursive: true, force: true });
