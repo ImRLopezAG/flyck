@@ -8,9 +8,9 @@ it("hold and reactivate the process runtime for each Android silent push, releas
   const source = read(join(kotlinDir, "SilentPushes.kt"));
   const receive = source.slice(source.indexOf("fun receive("));
   // A runtime paused by a finished Activity queues callbacks, so the push needs it active.
-  expect(receive).toContain("NitroRuntimeHost.retain()");
-  expect(receive).toContain("setActive(true)");
-  expect(receive).toContain("NitroRuntimeHost.release()");
+  expect(receive).toContain("PatchedNitroUi.retainRuntime()");
+  expect(receive).toContain("PatchedNitroUi.activateRuntime()");
+  expect(receive).toContain("PatchedNitroUi.releaseRuntime()");
 });
 it("run Android silent pushes only for data-only messages", () => {
   const source = read(join(kotlinDir, "FlyckPush.kt"));

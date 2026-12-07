@@ -76,7 +76,11 @@ object PatchedNitroUi {
       JSRuntime::class.java.declaredMethods.firstOrNull {
         it.name.startsWith("setActive") && !it.name.contains("Native") &&
           it.parameterTypes.contentEquals(arrayOf(Boolean::class.javaPrimitiveType))
-      } ?: return Log.w(TAG, "flyck: the installed Nitro UI's JSRuntime has no setActive; held work may wait.")
+      }
+    if (setActive == null) {
+      Log.w(TAG, "flyck: the installed Nitro UI's JSRuntime has no setActive; held work may wait.")
+      return
+    }
     setActive.isAccessible = true
     setActive.invoke(runtime, true)
   }

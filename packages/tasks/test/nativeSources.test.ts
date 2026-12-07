@@ -28,7 +28,7 @@ describe("background tasks' native sources", () => {
       source.indexOf("internal object FinishRegistry"),
       source.indexOf("class FinishWorker"),
     );
-    expect(registry.indexOf("NitroRuntimeHost.retain()")).toBeGreaterThan(registry.indexOf("fun begin"));
-    expect(registry.match(/NitroRuntimeHost\.release\(\)/g)).toHaveLength(2);
+    expect(registry.indexOf("PatchedNitroUi.retainRuntime()")).toBeGreaterThan(registry.indexOf("fun begin"));
+    expect(registry.match(/PatchedNitroUi\.releaseRuntime\(\)/g)).toHaveLength(2);
   });
 });
