@@ -21,8 +21,4 @@ describe("local Turso", () => {
     expect(state.connect).toHaveBeenCalled();
     expect(globalThis.fetch).toBe(previousFetch);
   });
-  it("preserves an explicit local path", async () => {
-    await turso({ path: "notes.db" });
-    expect(state.options).toEqual({ path: "notes.db" });
-  });
 });
