@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
+  <rect width="1200" height="630" fill="#111111"/>
+  <g transform="translate(96 120) scale(4)"><rect width="32" height="32" rx="8" fill="#ea580c"/><path d="M5.6 10.2h6.8l-.6 3.1H5z" fill="#fff" fill-opacity=".72"/><path d="M8.1 16.8h3.4l-.6 3.1H7.5z" fill="#fff" fill-opacity=".72"/><path d="M16.4 6.5h9.1a1.2 1.2 0 0 1 1.2 1.4l-3.2 16.2a1.6 1.6 0 0 1-1.6 1.4h-9.1a1.2 1.2 0 0 1-1.2-1.4l3.2-16.2a1.6 1.6 0 0 1 1.6-1.4z" fill="#fff"/></g>
+  <text x="96" y="370" font-family="Avenir Next, Inter, Segoe UI, Helvetica Neue, Arial, sans-serif" font-weight="600" font-size="112" letter-spacing="-3" fill="#ededed">Flyck</text>
+  <text x="96" y="440" font-family="Avenir Next, Inter, Segoe UI, Helvetica Neue, Arial, sans-serif" font-weight="500" font-size="40" fill="#b0b0b0">File-based routing for native Nitro UI apps.</text>
+  <text x="96" y="520" font-family="Avenir Next, Inter, Segoe UI, Helvetica Neue, Arial, sans-serif" font-weight="500" font-size="28" fill="#fb923c">iOS · Android · TypeScript · TanStack Router</text>
+</svg>
