@@ -1,3 +1,4 @@
+import "../cli/usageStrings";
 import { contributeFooter, declareOptionKeys, injectRegistration, type BuildContext } from "flyck/plugin";
 import { parsePermissions } from "./permissions";
 export * from "./permissions";
