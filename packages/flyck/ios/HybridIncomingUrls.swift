@@ -4,7 +4,7 @@ internal import NitroUIRenderer
 internal import UIKit
 
 /// Where an incoming URL came from, as `router.openUrl`'s `source`.
-enum IncomingSource: String {
+public enum IncomingSource: String {
   case link
   case shortcut
   case handoff
@@ -19,8 +19,8 @@ enum IncomingSource: String {
 /// Keeps the URLs `FlyckSceneDelegate` forwards, with their sources: each window's launch
 /// URL until its router asks for it, and later URLs until a listener receives them. Every scene
 /// shares one JavaScript runtime, so routers pick their own window's URLs by window id.
-final class IncomingUrlStore {
-  static let shared = IncomingUrlStore()
+public final class IncomingUrlStore {
+  public static let shared = IncomingUrlStore()
 
   /// The launch URL a relaunch from development tooling hands to whichever window asks first.
   private static let anyWindow = ""
@@ -40,13 +40,13 @@ final class IncomingUrlStore {
     lock.unlock()
   }
 
-  func receive(_ url: URL, source: IncomingSource = .link, windowId: String? = nil) {
+  public func receive(_ url: URL, source: IncomingSource = .link, windowId: String? = nil) {
     receive(url.absoluteString, source: source, windowId: windowId)
   }
 
   /// `url` is a URL, or an app href for shortcuts and Handoff. With a `windowId`, only that
   /// window's router opens it; until that router asks, it is the window's launch URL.
-  func receive(_ url: String, source: IncomingSource, windowId: String? = nil) {
+  public func receive(_ url: String, source: IncomingSource, windowId: String? = nil) {
     let incoming = IncomingUrl(url: url, source: source.rawValue, windowId: windowId)
     let window = windowId ?? Self.anyWindow
     lock.lock()

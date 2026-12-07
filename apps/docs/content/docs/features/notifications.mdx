@@ -1,6 +1,6 @@
 ---
 title: Notifications
-description: Push tokens, permission and typed local notifications from flyck/notifications; tap routing, foreground handling and silent pushes.
+description: Push tokens, permission and typed local notifications from @flyck/notifications; tap routing, foreground handling and silent pushes.
 ---
 
 <Status kind="implemented" />
@@ -9,7 +9,7 @@ description: Push tokens, permission and typed local notifications from flyck/no
 
 ```json title="app.json"
 [
-  "flyck/plugin/notifications",
+  "@flyck/notifications/plugin",
   {
     "ios": { "mode": "production", "provisional": false },
     "android": {
@@ -39,7 +39,7 @@ Then run `flyck setup`. It writes, idempotently:
 ## Permission and push tokens
 
 ```ts
-import { getPushToken, onTokenChange, requestPermission } from "flyck/notifications";
+import { getPushToken, onTokenChange, requestPermission } from "@flyck/notifications";
 
 const permission = await requestPermission(); // "granted" | "denied" | "provisional"
 const { type, token } = await getPushToken(); // type is "apns" or "fcm"
@@ -55,7 +55,7 @@ These functions throw when flyck's native module is missing.
 ## Local notifications
 
 ```ts
-import { cancel, schedule, setBadge } from "flyck/notifications";
+import { cancel, schedule, setBadge } from "@flyck/notifications";
 
 const id = await schedule({
   title: "Reminder",
@@ -111,7 +111,7 @@ The nearest route that sets one wins, and `__root`'s is the default. Without any
 ## Silent pushes
 
 ```ts
-import { onSilentPush } from "flyck/notifications";
+import { onSilentPush } from "@flyck/notifications";
 
 onSilentPush(async ({ data, signal }) => {
   await syncDatabase(db, { signal });

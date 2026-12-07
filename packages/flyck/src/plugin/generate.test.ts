@@ -190,10 +190,10 @@ describe("plugin options", () => {
 
   test("a feature option under flyck/plugin fails, pointing at the feature's own entry", () => {
     expect(() => parseOptions({ shortcuts: [] })).toThrow(
-      'flyck/plugin option "shortcuts" belongs to the flyck/plugin/activity entry',
+      'flyck/plugin option "shortcuts" belongs to the @flyck/activity/plugin entry',
     );
-    expect(() => parseOptions({ liveActivities: true })).toThrow("flyck/plugin/activity entry");
-    expect(() => parseOptions({ widgets: {} })).toThrow("flyck/plugin/activity entry");
+    expect(() => parseOptions({ liveActivities: true })).toThrow("@flyck/activity/plugin entry");
+    expect(() => parseOptions({ widgets: {} })).toThrow("@flyck/activity/plugin entry");
     expect(() => parseOptions({ auth: {} })).toThrow("flyck/plugin/auth entry");
   });
 });

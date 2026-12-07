@@ -1,7 +1,7 @@
 // notifications-routing — begin
 import { useState } from "react";
 import { createFileRoute, useRouter } from "flyck";
-import { schedule } from "flyck/notifications";
+import { schedule } from "@flyck/notifications";
 import { toast } from "@flyck/ui";
 import { Text } from "../components/Text";
 import { Button } from "../components/Button";

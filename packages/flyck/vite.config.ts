@@ -20,21 +20,19 @@ export default defineConfig({
       // extensions — begin
       "src/extensions/index.ts",
       "src/extensions/in-tree.ts",
-      ...["auth", "flags", "purchases", "notifications", "theme", "devtools", "splash", "permissions"].map(
-        (name) => `src/${name}/register.ts`,
-      ),
+      ...["auth", "flags", "purchases", "theme", "devtools", "splash"].map((name) => `src/${name}/register.ts`),
       // extensions — end
       "src/polyfills.ts",
       "src/index.ts",
       "src/internal.ts",
       "src/plugin/index.ts",
       "src/plugin/auth.ts",
-      "src/plugin/activity.ts",
+
       "src/entry/index.tsx",
       "src/devtools/index.ts",
       "src/testing/index.tsx",
       "src/state/index.ts",
-      "src/activity/index.ts",
+
       // kit — begin
       "src/kit/index.ts",
       // kit — end
@@ -48,12 +46,10 @@ export default defineConfig({
       // db — begin
       // db — end
       // notifications — begin
-      "src/notifications/index.ts",
-      "src/plugin/notifications.ts",
+
       // notifications — end
       // permissions — begin
-      "src/permissions/index.ts",
-      "src/plugin/permissions.ts",
+
       // permissions — end
       // auth — begin
       "src/auth/index.ts",

@@ -1,10 +1,6 @@
 // Temporary registrations: each feature extraction moves its contributions into that package.
 import { planTelemetry } from "./telemetry";
-import { planActivity } from "./activity";
 import { planNetwork } from "./network";
-import { planShortcuts } from "./shortcuts";
-import { applyNotifications, doctorNotifications } from "./notifications";
-import { planPermissions, readPermissionsEntry, doctorPermissions } from "./permissions";
 import { planBiometrics } from "./biometrics";
 import { planMaterial, doctorMaterial } from "./material";
 import { planSplash, readSplashOptions } from "./splash";
@@ -21,19 +17,11 @@ const apply = (root: string, plan: { outputs: Output[]; notes?: string[] }) => (
   notes: plan.notes ?? [],
 });
 const setup: SetupStep[] = [
-  { name: "shortcuts", run: (root, options) => apply(root, planShortcuts(root, options.shortcuts ?? [])) },
-  { name: "activity", run: (root, options) => apply(root, planActivity(root, options)) },
   { name: "network", run: (root) => apply(root, planNetwork(root)) },
   {
     name: "splash",
     run: (root, options) =>
       apply(root, { outputs: options.splash === undefined ? [] : planSplash(root, options.splash) }),
-  },
-  { name: "notifications", after: ["activity"], run: applyNotifications },
-  {
-    name: "permissions",
-    after: ["notifications"],
-    run: (root) => apply(root, planPermissions(root, readPermissionsEntry(root))),
   },
   { name: "telemetry", run: (root) => apply(root, planTelemetry(root)) },
   { name: "biometrics", after: ["locales"], run: (root, options) => apply(root, planBiometrics(root, options.auth)) },
@@ -64,8 +52,6 @@ export const inTreeModules: readonly DiscoveredModule[] = [
         },
       ],
       doctor: [
-        doctorNotifications,
-        doctorPermissions,
         doctorMaterial,
         (root, options) => {
           const { problems, warnings } = doctorIcon(root, options.icon);

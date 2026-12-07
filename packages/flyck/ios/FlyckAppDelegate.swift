@@ -9,6 +9,15 @@ public import UIKit
 /// background launch has no window; the router mounts its navigators only when a scene connects.
 /// Adopt it by making the app's `AppDelegate` subclass it.
 open class FlyckAppDelegate: NitroUIAppDelegate {
+  /// Background work in Debug uses only a runtime the developer has started.
+  public static var isDebugWithoutRuntime: Bool {
+    #if DEBUG
+    return NitroUIAppDelegate.devLoader != nil
+    #else
+    return false
+    #endif
+  }
+
   open override func application(
     _ application: UIApplication,
     didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?

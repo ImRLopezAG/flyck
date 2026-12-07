@@ -66,3 +66,18 @@ export { ScreenContext } from "../native/screenEvents";
 // share — begin
 export { linkPolicy } from "../linking/routeLinking";
 // share — end
+
+// activity and notifications — begin
+export { primaryWindow, focusedWindowOf, reportAppState, resetAppStates } from "../state/appState";
+export {
+  SOURCE_PARAM,
+  sourceMarker,
+  setSourceToken,
+  setIncomingUrlSource,
+  type IncomingUrl,
+  type IncomingUrlSource,
+} from "../linking/linking";
+export { toastQueue } from "../toast/api";
+export { attachSlots } from "../slots/slotRouter";
+export { firstLoadSettled } from "../splash/firstLoad";
+// activity and notifications — end

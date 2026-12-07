@@ -1,4 +1,4 @@
-import { onSilentPush } from "flyck/notifications";
+import { onSilentPush } from "@flyck/notifications";
 import { logEvent } from "./eventLog";
 
 /** Logged to the console too, so a background run with no screen shows in the device log. */

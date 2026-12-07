@@ -4,7 +4,7 @@ import { parseTelemetryOptions, resolveSentryDsn, type TelemetryPluginOptions } 
 import { parsePlist, writePlist, type PlistValue } from "../cli-kit/plist";
 import { iosAppFolder } from "../cli-kit/paths";
 import { type Output } from "../cli-kit/apply";
-import { withAppDelegateBase } from "./notifications";
+import { withAppDelegateBase } from "../cli-kit/appDelegate";
 
 export function readTelemetryEntry(root: string): TelemetryPluginOptions | undefined {
   const app = JSON.parse(readFileSync(join(root, "app.json"), "utf8")) as { bundler?: { plugins?: unknown[] } };

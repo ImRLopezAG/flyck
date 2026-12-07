@@ -14,7 +14,6 @@ import { dirname, join } from "node:path";
 import { afterEach, beforeEach, describe, expect, test } from "vite-plus/test";
 import { parseIcon, type IconOptions } from "../plugin/icon";
 import { parseOptions } from "../plugin/options";
-import { parseNotifications } from "../plugin/notifications";
 import { applySplash } from "../cli-kit/apply";
 import { applyIcon, doctorIcon, planIcon, readPng, resolveInsideRoot, withAppIconSetting } from "./icon";
 
@@ -96,7 +95,6 @@ const manifest = "android/app/src/main/AndroidManifest.xml";
 describe("options", () => {
   test("the core plugin and the notifications entry accept their icon keys", () => {
     expect(parseOptions({ icon: { image: "./assets/icon.png" } }).icon).toEqual({ image: "./assets/icon.png" });
-    expect(parseNotifications({ icon: "./assets/bell.png" }).icon).toBe("./assets/bell.png");
   });
 
   test("a missing image, a non-PNG path, a bad background and an unknown key fail", () => {
@@ -104,7 +102,6 @@ describe("options", () => {
     expect(() => parseIcon({ image: "icon.svg" })).toThrow(/\.png/);
     expect(() => parseIcon({ image: "a.png", android: { background: "red" } })).toThrow(/#rrggbb/);
     expect(() => parseIcon({ image: "a.png", ios: { light: "a.png" } })).toThrow(/Unknown .*"ios\.light"/);
-    expect(() => parseNotifications({ icon: 3 })).toThrow(/icon must be a path to a \.png/);
   });
 });
 

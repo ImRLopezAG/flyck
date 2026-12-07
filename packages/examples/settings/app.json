@@ -24,7 +24,7 @@
         }
       ],
       [
-        "flyck/plugin/permissions",
+        "@flyck/permissions/plugin",
         {
           "notifications": true
         }

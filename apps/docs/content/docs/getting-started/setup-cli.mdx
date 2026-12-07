@@ -15,7 +15,7 @@ bunx flyck splash
 
 | Command | What it does |
 | --- | --- |
-| `setup` | Writes flyck's native settings from `app.json`: the base classes, linking URL schemes, associated domains and intent filters, static shortcuts, the splash, and notifications from the `flyck/plugin/notifications` entry. Commit the result. |
+| `setup` | Writes flyck's native settings from `app.json`: the base classes, linking URL schemes, associated domains and intent filters, static shortcuts, the splash, and notifications from the `@flyck/notifications/plugin` entry. Commit the result. |
 | `doctor` | Reports where the native files differ from the `flyck/plugin` options. Exits with 1 when they differ. |
 | `splash` | Writes only the native launch layer from the `splash` option. |
 
@@ -41,7 +41,7 @@ sync-lab's plugin entries, which `setup` turns into native settings:
   }
 ],
 [
-  "flyck/plugin/activity",
+  "@flyck/activity/plugin",
   {
     "shortcuts": [
       { "id": "note-7", "title": "Note 7", "icon": { "ios": "note.text" }, "to": "/notes/7" }

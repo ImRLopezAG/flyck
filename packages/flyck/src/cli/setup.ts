@@ -1,3 +1,4 @@
+import { planWindows } from "./windows";
 import type { SetupOptions } from "./entries";
 import { planLinking } from "./linking";
 import { applySplash } from "../cli-kit/apply";
@@ -17,6 +18,7 @@ export function runSetup(root: string, options: SetupOptions, modules: readonly 
         return { written: applySplash(root, plan.outputs), notes: plan.notes };
       },
     },
+    { name: "windows", run: () => ({ written: applySplash(root, planWindows(root, options.multiWindow)), notes: [] }) },
     ...modules.flatMap(({ module }) => module.setup ?? []),
     {
       name: "tsconfig",

@@ -71,10 +71,6 @@ open class FlyckSceneDelegate: NitroUISceneDelegate {
     windowScene: UIWindowScene,
     windowId: String
   ) -> Bool {
-    if let href = RouterActivityKeys.href(of: shortcutItem) {
-      IncomingUrlStore.shared.receive(href, source: .shortcut, windowId: windowId)
-      return true
-    }
     return FlyckSubscriberRegistry.sceneSubscribers.contains {
       $0.windowScene(windowScene, performActionFor: shortcutItem, windowId: windowId)
     }
@@ -83,9 +79,6 @@ open class FlyckSceneDelegate: NitroUISceneDelegate {
   private static func continueActivity(_ activity: NSUserActivity, scene: UIScene, windowId: String) {
     if let url = webpageURL(activity) {
       open(url, scene: scene, windowId: windowId)
-    } else if let href = RouterActivityKeys.href(of: activity) {
-      // A Spotlight result opens the indexed activity through the same continuation.
-      IncomingUrlStore.shared.receive(href, source: .handoff, windowId: windowId)
     } else if FlyckSubscriberRegistry.sceneSubscribers.contains(where: {
       $0.scene(scene, continue: activity, windowId: windowId)
     }) {

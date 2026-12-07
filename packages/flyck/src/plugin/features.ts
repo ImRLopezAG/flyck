@@ -45,16 +45,6 @@ const builtInFeatures: readonly BuiltInFeature[] = [
     },
   },
   {
-    packageName: "@flyck/permissions",
-    register(context) {
-      declareOptionKeys(context, "@flyck/permissions", {
-        routeOptions: ["permissions", "permissionComponent"],
-        rootOptions: ["permissions", "permissionComponent"],
-      });
-      return [];
-    },
-  },
-  {
     packageName: "@flyck/telemetry",
     register(context, options) {
       // No runtime extension claims `telemetry` yet, so declaring it here would reject the option.

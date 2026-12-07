@@ -1,6 +1,5 @@
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { ACTIVITY_ENTRY, parseActivity, type ActivityPluginOptions } from "../plugin/activity";
 import { AUTH_ENTRY, parseAuth, type AuthPluginOptions } from "../plugin/auth";
 import type { RouterPluginOptions } from "../plugin/options";
 
@@ -25,15 +24,10 @@ export function readAuthEntry(root: string): AuthPluginOptions | undefined {
   return entry === undefined ? undefined : parseAuth(entry);
 }
 
-/** The `flyck/plugin/activity` options; empty when app.json does not list the entry. */
-export function readActivityEntry(root: string): ActivityPluginOptions {
-  return parseActivity(readAppEntry(root, ACTIVITY_ENTRY));
-}
-
 /** What `setup` writes from: the core options plus the feature entries it still writes for. */
-export type SetupOptions = RouterPluginOptions & ActivityPluginOptions & { auth?: AuthPluginOptions | undefined };
+export type SetupOptions = RouterPluginOptions & { auth?: AuthPluginOptions | undefined };
 
 export function readSetupOptions(root: string, core: RouterPluginOptions): SetupOptions {
   const auth = readAuthEntry(root);
-  return { ...core, ...readActivityEntry(root), ...(auth === undefined ? {} : { auth }) };
+  return { ...core, ...(auth === undefined ? {} : { auth }) };
 }

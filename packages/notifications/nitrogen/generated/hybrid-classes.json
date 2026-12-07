@@ -1,0 +1,19 @@
+{
+  "version": 2,
+  "classes": {
+    "Notifications": {
+      "android": {
+        "implementation": {
+          "className": "HybridNotifications"
+        },
+        "language": "kotlin"
+      },
+      "apple": {
+        "implementation": {
+          "className": "HybridNotifications"
+        },
+        "language": "swift"
+      }
+    }
+  }
+}

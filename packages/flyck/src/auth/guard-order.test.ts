@@ -1,5 +1,6 @@
 import "../../test/register";
-import "../permissions/register";
+import { defineExtension } from "../extensions";
+import { createMiddleware } from "../middleware/createMiddleware";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
 const native = vi.hoisted(() => ({
@@ -12,7 +13,24 @@ const native = vi.hoisted(() => ({
   openSettings: async () => {},
 }));
 // Unit tests run without Nitro's native runtime.
-vi.mock("../permissions/native", () => ({ nativePermissions: () => native }));
+defineExtension({
+  name: "@flyck/permissions",
+  routeOptions: ["permissions"],
+  gates: [
+    {
+      phase: "final",
+      middleware: (options) =>
+        options.permissions
+          ? [
+              createMiddleware().handler(async ({ next }) => {
+                await native.request("camera");
+                return next();
+              }),
+            ]
+          : [],
+    },
+  ],
+});
 
 import { createRouter } from "../router/createRouter";
 import { createRootRoute, createRoute } from "../router/route";

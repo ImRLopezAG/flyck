@@ -11,6 +11,7 @@
     "test:ios": "nitro-ui test --platform ios"
   },
   "dependencies": {
+    "@flyck/activity": "workspace:*",
     "@flyck/db": "workspace:*",
     "@flyck/device-clipboard": "workspace:*",
     "@flyck/device-haptics": "workspace:*",
@@ -19,6 +20,8 @@
     "@flyck/env": "workspace:*",
     "@flyck/forms": "workspace:*",
     "@flyck/i18n": "workspace:*",
+    "@flyck/notifications": "workspace:*",
+    "@flyck/permissions": "workspace:*",
     "@flyck/share": "workspace:*",
     "@flyck/splash": "workspace:*",
     "@flyck/spotlight": "workspace:*",

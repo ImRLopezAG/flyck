@@ -47,6 +47,39 @@
 			</array>
 		</dict>
 	</array>
+	<key>NSUserActivityTypes</key>
+	<array>
+		<string>dev.flyck.route</string>
+		<string>dev.flyck.window</string>
+	</array>
+	<key>NSSupportsLiveActivities</key>
+	<true/>
+	<key>BGTaskSchedulerPermittedIdentifiers</key>
+	<array>
+		<string>dev.flyck.task.sync</string>
+	</array>
+	<key>CFBundleLocalizations</key>
+	<array>
+		<string>en</string>
+		<string>es</string>
+	</array>
+	<key>FlyckSentry</key>
+	<dict>
+		<key>dsn</key>
+		<string>http://sync-lab@localhost:8899/1</string>
+		<key>release</key>
+		<string>sync-lab@1</string>
+		<key>environment</key>
+		<string></string>
+	</dict>
+	<key>NSFaceIDUsageDescription</key>
+	<string>Sync Lab unlocks its session with Face ID.</string>
+	<key>UIBackgroundModes</key>
+	<array>
+		<string>fetch</string>
+		<string>processing</string>
+		<string>remote-notification</string>
+	</array>
 	<key>UIApplicationShortcutItems</key>
 	<array>
 		<dict>
@@ -65,43 +98,12 @@
 			</dict>
 		</dict>
 	</array>
-	<key>NSUserActivityTypes</key>
-	<array>
-		<string>dev.flyck.route</string>
-		<string>dev.flyck.window</string>
-	</array>
 	<key>FlyckAppGroup</key>
 	<string>group.com.example.synclab</string>
-	<key>NSSupportsLiveActivities</key>
-	<true/>
-	<key>BGTaskSchedulerPermittedIdentifiers</key>
-	<array>
-		<string>dev.flyck.task.sync</string>
-	</array>
-	<key>UIBackgroundModes</key>
-	<array>
-		<string>fetch</string>
-		<string>processing</string>
-		<string>remote-notification</string>
-	</array>
 	<key>FlyckNotifications</key>
 	<dict>
 		<key>provisional</key>
 		<false/>
-	</dict>
-	<key>CFBundleLocalizations</key>
-	<array>
-		<string>en</string>
-		<string>es</string>
-	</array>
-	<key>FlyckSentry</key>
-	<dict>
-		<key>dsn</key>
-		<string>http://sync-lab@localhost:8899/1</string>
-		<key>release</key>
-		<string>sync-lab@1</string>
-		<key>environment</key>
-		<string></string>
 	</dict>
 	<key>NSCameraUsageDescription</key>
 	<string>SyncLab scans codes with the camera.</string>
@@ -124,7 +126,5 @@
 		<string>NSLocationWhenInUseUsageDescription</string>
 		<string>NSLocationAlwaysAndWhenInUseUsageDescription</string>
 	</array>
-	<key>NSFaceIDUsageDescription</key>
-	<string>Sync Lab unlocks its session with Face ID.</string>
 </dict>
 </plist>

@@ -40,7 +40,7 @@
         }
       ],
       [
-        "flyck/plugin/activity",
+        "@flyck/activity/plugin",
         {
           "shortcuts": [
             {
@@ -61,7 +61,7 @@
       "@flyck/env/plugin",
       "@flyck/spotlight/plugin",
       [
-        "flyck/plugin/notifications",
+        "@flyck/notifications/plugin",
         {
           "android": {
             "channels": [
@@ -76,7 +76,7 @@
         }
       ],
       [
-        "flyck/plugin/permissions",
+        "@flyck/permissions/plugin",
         {
           "camera": "SyncLab scans codes with the camera.",
           "microphone": "SyncLab records short clips.",

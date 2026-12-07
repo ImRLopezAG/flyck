@@ -41,31 +41,6 @@ describe("router native sources", () => {
     expect(start.indexOf("started = true")).toBeGreaterThan(start.indexOf("registerDefaultNetworkCallback"));
   });
 
-  it("hold and reactivate the process runtime for each Android silent push, releasing it when the push ends", () => {
-    const source = read(join(kotlinDir, "SilentPushes.kt"));
-    const receive = source.slice(source.indexOf("fun receive("));
-    // A runtime paused by a finished Activity queues callbacks, so the push needs it active.
-    expect(receive).toContain("NitroRuntimeHost.retain()");
-    expect(receive).toContain("setActive(true)");
-    expect(receive).toContain("NitroRuntimeHost.release()");
-  });
-
-  it("run Android silent pushes only for data-only messages", () => {
-    const source = read(join(kotlinDir, "FlyckPush.kt"));
-    const silent = source.slice(source.indexOf("notifications-silent — begin"));
-    expect(silent).toMatch(/if \(title == null && body == null\)\s+SilentPushes\.receive/);
-  });
-
-  it("report iOS limited Contacts access as limited through the availability-guarded status", () => {
-    const source = read(join(root, "ios/HybridPermissions.swift"));
-    const contacts = source.slice(
-      source.indexOf("CNContactStore.authorizationStatus"),
-      source.indexOf("case .location:", source.indexOf("CNContactStore.authorizationStatus")),
-    );
-    expect(contacts).not.toContain("rawValue == 3");
-    expect(contacts).toMatch(/#available\(iOS 18\.0, \*\)[\s\S]*== \.limited/);
-  });
-
   it("let a finishing Activity release only its window, never the process runtime", () => {
     const patch = read(join(root, "../../patches/nitro-ui-runtime@0.4.0.patch"));
     const session = patch.slice(patch.indexOf("runtime/NitroSession.kt"));

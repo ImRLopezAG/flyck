@@ -14,11 +14,8 @@
 #include <Flyck/private/HybridIncomingUrlsSpecSwift.hpp>
 #include <Flyck/private/HybridNavigationStateSpecSwift.hpp>
 #include <Flyck/private/HybridNetworkMonitorSpecSwift.hpp>
-#include <Flyck/private/HybridNotificationsSpecSwift.hpp>
-#include <Flyck/private/HybridPermissionsSpecSwift.hpp>
 #include <Flyck/private/HybridPurchasesSpecSwift.hpp>
 #include <Flyck/private/HybridRouterAccessibilitySpecSwift.hpp>
-#include <Flyck/private/HybridRouterActivitySpecSwift.hpp>
 #include <Flyck/private/HybridRouterTelemetrySpecSwift.hpp>
 #include <Flyck/private/HybridRouterThemeSpecSwift.hpp>
 #include <Flyck/private/HybridScreenSecuritySpecSwift.hpp>
@@ -35,11 +32,8 @@ namespace margelo::nitro::flyck {
     HybridClassRegistry::registerHybridClass("flyck.IncomingUrls", HybridIncomingUrlsSpecSwift::Class::get());
     HybridClassRegistry::registerHybridClass("flyck.NavigationState", HybridNavigationStateSpecSwift::Class::get());
     HybridClassRegistry::registerHybridClass("flyck.NetworkMonitor", HybridNetworkMonitorSpecSwift::Class::get());
-    HybridClassRegistry::registerHybridClass("flyck.Notifications", HybridNotificationsSpecSwift::Class::get());
-    HybridClassRegistry::registerHybridClass("flyck.Permissions", HybridPermissionsSpecSwift::Class::get());
     HybridClassRegistry::registerHybridClass("flyck.Purchases", HybridPurchasesSpecSwift::Class::get());
     HybridClassRegistry::registerHybridClass("flyck.RouterAccessibility", HybridRouterAccessibilitySpecSwift::Class::get());
-    HybridClassRegistry::registerHybridClass("flyck.RouterActivity", HybridRouterActivitySpecSwift::Class::get());
     HybridClassRegistry::registerHybridClass("flyck.RouterTelemetry", HybridRouterTelemetrySpecSwift::Class::get());
     HybridClassRegistry::registerHybridClass("flyck.RouterTheme", HybridRouterThemeSpecSwift::Class::get());
     HybridClassRegistry::registerHybridClass("flyck.ScreenSecurity", HybridScreenSecuritySpecSwift::Class::get());
