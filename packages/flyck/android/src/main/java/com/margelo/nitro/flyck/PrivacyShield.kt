@@ -151,11 +151,20 @@ object PrivacyShield {
   private val coversSwitcher: Boolean
     get() = screenHidesSwitcher && !screenBlocksCapture && !lockEnabled
 
+  /**
+   * Whether the activity stays to be seen. A relaunch (a rotation, say) pauses the old activity
+   * before destroying it; a cover added then is never shown and its window outlives the activity.
+   * The recreated activity covers itself when it leaves the front.
+   */
+  private fun canCover(activity: Activity) =
+    coversSwitcher && !activity.isFinishing && !activity.isChangingConfigurations && !activity.isDestroyed
+
   /** The activity left the front (paused, or lost top-resumed in multi-window). Call on the main thread. */
   fun onBackground(activity: Activity) {
-    if (!coversSwitcher || activity.isFinishing) return
+    if (!canCover(activity)) return
     coveredActivity = activity
-    if (switcherCover?.isAttachedToWindow == true && switcherCoverHost === activity) return
+    // Pause and loss of top-resumed both arrive; the second keeps the cover already added.
+    if (switcherCover != null && switcherCoverHost === activity) return
     addSwitcherCover(activity)
   }
 
@@ -174,7 +183,7 @@ object PrivacyShield {
   /** Puts the switcher cover back on top after a window was added above it. Call on the main thread. */
   fun raiseSwitcherCover() {
     val activity = coveredActivity ?: return
-    if (!coversSwitcher || activity.isFinishing) return
+    if (!canCover(activity)) return
     addSwitcherCover(activity)
   }
 
@@ -220,8 +229,10 @@ object PrivacyShield {
 
   private fun removeSwitcherCover() {
     val cover = switcherCover ?: return
+    // Even when not attached yet: a window added this frame attaches on its first
+    // traversal, and skipping it then leaks it.
     try {
-      if (cover.isAttachedToWindow) switcherCoverHost?.windowManager?.removeViewImmediate(cover)
+      switcherCoverHost?.windowManager?.removeViewImmediate(cover)
     } catch (error: Exception) {
       // The activity's window is already gone.
     }
