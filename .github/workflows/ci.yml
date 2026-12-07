@@ -39,6 +39,7 @@ jobs:
         run: bun run --cwd apps/docs build
       - run: bun run pack:all
       - run: bun run check:consumer
+      - run: bun run check:stock-turso
       - run: bun run check:versions
   minimal-app:
     runs-on: macos-15

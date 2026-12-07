@@ -18,6 +18,7 @@
     "pack:all": "bun scripts/pack-all.ts",
     "check:consumer": "bun scripts/isolated-consumer-check.ts",
     "check:minimal": "bun scripts/minimal-app-check.ts",
+    "check:stock-turso": "bun scripts/stock-turso-check.ts",
     "changeset": "changeset",
     "check:versions": "bun scripts/check-lockstep.ts",
     "generate:examples": "bun scripts/generate-example-trees.ts",

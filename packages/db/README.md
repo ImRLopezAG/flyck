@@ -33,20 +33,20 @@ are private. The postinstall script links the upstream C++ sources and binaries 
 The native module is `FlyckDb`, in the `flyck_db` namespace. Its iOS SDK has only an
 arm64 simulator slice; this package's setup step excludes x86_64 simulator builds.
 
-## Publication limitation
+## Stock Turso and sync
 
-The current sync transport **depends on the workspace's third-party patch**
-`patches/@tursodatabase%2Fsync-react-native@0.8.4.patch`. It adds `setHttpImpl` to
-Turso's IO processor (TypeScript, ESM, CommonJS and declarations) and dispatches
-HTTP through that injected function, falling back to runtime `fetch`. Flyck uses
-it to bridge sync requests to Nitro Networking while preserving headers, request
-bytes and fresh auth tokens, without changing global `fetch`.
+Local databases work with stock `@tursodatabase/sync-react-native` 0.8.4. Sync sends its
+HTTP through Nitro Networking, via a `setHttpImpl` hook in Turso's IO processor that keeps
+headers, request bytes and fresh auth tokens without changing global `fetch`. Stock 0.8.4
+doesn't export that hook; the workspace's demo apps add it with
+`patches/@tursodatabase%2Fsync-react-native@0.8.4.patch`, which this package never applies to
+consumer apps.
 
-That hook is absent from the stock 0.8.4 SDK. The patch is retained for workspace
-examples; neither this package nor its CLI applies it to consumer apps. The packed
-type check does not prove runtime compatibility with the unpatched SDK. Publishing
-this implementation requires upstreaming or otherwise replacing that hook first,
-because published Flyck packages must not rely on workspace patches.
+Flyck reads the hook from the SDK's module namespace and uses it only when it is a function.
+Without it, a database opened with a `url` opens local-only and a development build warns
+once. Flyck doesn't fall back to Turso's built-in transport, because that calls the global
+`fetch`, which Nitro UI's Hermes runtime doesn't define. Sync on stock Turso needs the hook
+upstream.
 
 The optional `nitro-mmkv` peer supplies MMKV collection and mutation storage;
 `@tanstack/query-core` supplies the outbox's shared mutation queue. Import
