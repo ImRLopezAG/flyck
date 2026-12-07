@@ -250,12 +250,28 @@ export class Router<
     const launching =
       native !== undefined || stateStore !== undefined || (slot === undefined && linking?.getInitialUrl !== undefined);
     // Nitro UI renders synchronously, so a store update is on screen once it returns. Reporting
-    // a shown pending state starts `pendingMinMs`. A commit is not reported, since that makes
-    // router-core restore scroll through `window.scrollTo`, which Nitro UI does not have.
+    // a shown pending fallback starts `pendingMinMs`. A commit is never reported, even one that
+    // still holds a pending match: router-core would emit `onRendered` for it. A commit's update
+    // emits `onLoad` while it is current, which tells it apart from a pending fallback.
+    let committing = false;
+    this.subscribe("onLoad", () => {
+      committing = true;
+    });
     this.startTransition = async (update, matches) => {
+      committing = false;
       update();
-      return matches?.some((match) => match.status === "pending") === true;
+      const commit = committing;
+      committing = false;
+      return !commit && matches?.some((match) => match.status === "pending") === true;
     };
+    // Native screens keep their own scroll position, and router-core's scroll restoration only
+    // knows the browser's `scrollTo` and `document`, which Nitro UI does not have. Drop the
+    // `onRendered` listener it installed while the router was built, and mark it installed so
+    // it is never added again.
+    (this as unknown as { _scroll: { r?: boolean } })._scroll.r = true;
+    for (const listener of [...this.subscribers]) {
+      if (listener.eventType === "onRendered") this.subscribers.delete(listener);
+    }
     this.navigationFixes = navigationFixes === true;
     this.defaultScreenOptions = defaultScreenOptions ?? {};
     this.windowId = windowId ?? connectingWindow() ?? MAIN_WINDOW;
