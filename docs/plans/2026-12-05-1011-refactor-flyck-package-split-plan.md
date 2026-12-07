@@ -345,6 +345,28 @@ Run the U22 recheck at the start of every wave. Waves run in order. Within a wav
     - the placeholder icons in the iOS notification banner and the Android shade, which are probably a system icon cache;
     - the Android headless task's JS body, because WorkManager's 15-minute period can't be shortened on the emulator.
 
+**Wave 3 (U6, U20), closed 2026-12-06 at `c7f82d53`.** The gate passes: 1,257 router tests and 43 style tests.
+- **U6:**
+  - **Discovery:** the CLI discovers commands, setup steps and doctor checks from installed packages. Setup steps are ordered by `after`, a cycle fails before any step runs, and icons run last.
+  - **`flyck add`:** validates the name, rejecting URL, git and file specifiers. It installs with no shell, pins the exact core version, registers the plugin once and runs setup.
+  - **Setup on the examples:** setup's output on them was correct and is now committed. All 7 run setup twice with no diff.
+- **U20:** the capability table, with probe-first detection and one dev warning per unsupported feature.
+  - **Stock 0.4.0 proof:** with no Nitro UI patches, the settings example rendered, navigated and logged 4 warnings on iOS: `defaultTextStyle`, `headerAppearance`, `reduceMotionFade`, and `tabBarOptions` (#1238). It no longer crashes on `useTabAccessoryPlacement` or `fullScreen`, and the 16 ms text-colour retry loop is gone. Not run on Android.
+  - **With the patches on:** iOS 184/190 and Android 184/187, all known failures.
+- **The review (gpt-6-astra)** found two `doctor` gaps, both fixed:
+  - isolated pnpm and bun layouts are now resolved from real paths, so duplicate Flyck copies are reported;
+  - `doctor` now lists unsupported Nitro UI features as warnings.
+- **An existing bug, fixed:** typing in the header search on an index route never filtered, because `/search/` didn't match `/search`. Verified on Android.
+- **Docs:**
+  - installed Flyck plugins are trusted code, and path containment protects against mistakes, not hostile plugins;
+  - on stock Nitro UI, `fullScreen` falls back to a modal.
+- **Follow-ups:**
+  - **The search fix on iOS:** check it on a device.
+  - **`doctor`'s capability report is version-only:** Node can't load the native probes, so a patched demo app such as kitchen-sink lists every feature as missing.
+  - **A failed install can leave `package.json` ahead of the lockfile** after the promotion step.
+  - **Until U7, `doctor` reports `@flyck/ui` missing** on sync-lab.
+  - **U16's compatibility page and U21** read `capabilityTable`; U21 sets each row's `minVersion` when its upstream PR ships.
+
 ### Assumptions
 
 - Wave F of the alpha plan (U83 configurable paths, U17 docs) merges before U1 starts. U1 renames whatever U83 and U17 produced.
