@@ -567,6 +567,26 @@ Device checks then found two `WindowLeaked` errors when Android recreates the Ac
   - Every row of the compatibility page reads "No release yet" until upstream ships.
   - The emulator's clock drifts about 66 s behind the host, which breaks OIDC token checks. The device-gotchas memory records the workaround.
 
+**Wave 10 (U18), closed 2026-12-07 at `aeceb971`.**
+- **Release prep:**
+  - **Versioning:** a changesets fixed group in alpha pre mode. A dry run moves every package together to `0.0.1-alpha.0`.
+  - **Packing:** `scripts/pack-all.ts` packs and checks 25 tarballs. The packed isolated consumer type-checks 95 entries, now with `skipLibCheck: false` too.
+  - **CI:** `ci.yml` runs the gate, type tests, the native shell tests, the docs, the packed consumer, a minimal-app build on stock Nitro UI, and `check:stock-turso`.
+  - **Publishing stays off:** `release.yml` runs only by hand and fails a guard until publishing is enabled. Nothing was pushed or published.
+- **`@flyck/db` on stock Turso 0.8.4:** it reads `setHttpImpl` only when the SDK has it. Without it, sync stays off with one dev warning. The published devtools, style and i18n declarations now type-check without `skipLibCheck`.
+- **The review** confirmed the release workflow is safely off and the 25 tarballs are clean. It found two problems, both fixed:
+  - **Unpinned actions:** GitHub Actions weren't pinned to commit SHAs. They are now, with a guard test.
+  - **Unchecked tarballs:** pack-all didn't reject `.env` files, `.flyck`, tests, source maps or `file:`/local dependencies. It now does.
+- **Devices, on the Mac Studio (iOS 27.2, Android 17):**
+  - **Harness:** sync-lab passes 183/190 on iOS and 184/187 on Android, with only known failures (OIDC and Better Auth without local servers, and the status-bar hiding assertion).
+  - **Minimal stock app:** reaches its first route on both platforms.
+  - **kitchen-sink:** push, back, tabs and header search work.
+  - **notes-offline sync:** works on both platforms. An offline note survives a relaunch and reaches the server once it's back. On iOS that took a tap on retry. The "setHttpImpl is missing" warning never appeared.
+- **Follow-ups:**
+  - CI hasn't run on GitHub yet, because `act` and Docker weren't available.
+  - The tarballs are still at `0.0.0`. The real prerelease version bump happens in U19.
+  - Sync on stock Turso needs the `setHttpImpl` change upstream.
+
 ### Assumptions
 
 - Wave F of the alpha plan (U83 configurable paths, U17 docs) merges before U1 starts. U1 renames whatever U83 and U17 produced.
