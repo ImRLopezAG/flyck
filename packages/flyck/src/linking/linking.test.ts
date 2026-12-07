@@ -9,6 +9,7 @@ import { redirect } from "../middleware/redirect";
 import { createRouter } from "../router/createRouter";
 import { createRootRoute, createRoute } from "../router/route";
 import {
+  INITIAL_URL_TIMEOUT_MS,
   setIncomingUrlSource,
   setSourceToken,
   stripPrefix,
@@ -328,13 +329,20 @@ describe("cold start", () => {
   });
 
   it("falls back to the initial route when getInitialUrl never resolves, after the timeout", async () => {
-    const { router } = stackApp({ linking: { getInitialUrl: () => new Promise<string>(() => {}) } });
-    const started = Date.now();
-    await router.launched;
-    expect(Date.now() - started).toBeGreaterThanOrEqual(1900);
-    await settle();
-    expect(router.state.location.pathname).toBe("/");
-  }, 5000);
+    vi.useFakeTimers();
+    try {
+      const { router } = stackApp({ linking: { getInitialUrl: () => new Promise<string>(() => {}) } });
+      let launched = false;
+      void router.launched.then(() => (launched = true));
+      await vi.advanceTimersByTimeAsync(INITIAL_URL_TIMEOUT_MS - 1);
+      expect(launched).toBe(false);
+      await vi.advanceTimersByTimeAsync(100);
+      expect(launched).toBe(true);
+      expect(router.state.location.pathname).toBe("/");
+    } finally {
+      vi.useRealTimers();
+    }
+  });
 
   it("the native launch URL wins over getInitialUrl", async () => {
     setIncomingUrlSource(nativeSource("myapp://settings").source);
