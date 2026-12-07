@@ -1,6 +1,6 @@
 {
   "name": "@flyck/style",
-  "version": "0.0.0",
+  "version": "0.0.1-alpha.0",
   "description": "Tailwind v4 and StyleX for Nitro UI: CSS compiled to native layout and style props at build time.",
   "license": "MIT",
   "repository": {

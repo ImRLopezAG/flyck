@@ -1,6 +1,6 @@
 {
   "name": "@flyck/db",
-  "version": "0.0.0",
+  "version": "0.0.1-alpha.0",
   "description": "Local SQLite, Drizzle, collections and optional sync for Flyck.",
   "license": "MIT",
   "repository": {

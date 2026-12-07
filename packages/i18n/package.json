@@ -1,6 +1,6 @@
 {
   "name": "@flyck/i18n",
-  "version": "0.0.0",
+  "version": "0.0.1-alpha.0",
   "description": "Source-first translations, locale switching and catalog tooling for Flyck apps.",
   "license": "MIT",
   "repository": {

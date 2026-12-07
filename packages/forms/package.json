@@ -1,6 +1,6 @@
 {
   "name": "@flyck/forms",
-  "version": "0.0.0",
+  "version": "0.0.1-alpha.0",
   "description": "TanStack Form bound to a Flyck route's screen, with a native discard-changes prompt.",
   "license": "MIT",
   "repository": {

@@ -1,6 +1,6 @@
 {
   "name": "@flyck/spotlight",
-  "version": "0.0.0",
+  "version": "0.0.1-alpha.0",
   "description": "Spotlight on iOS and AppSearch on Android: visited pages and chosen entries in system search.",
   "license": "MIT",
   "repository": {

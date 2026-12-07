@@ -5,7 +5,7 @@
   "fixed": [["flyck", "@flyck/*", "create-flyck"]],
   "linked": [],
   "access": "public",
-  "baseBranch": "refactor/flyck-split",
+  "baseBranch": "main",
   "updateInternalDependencies": "patch",
   "ignore": [],
   "privatePackages": { "version": false, "tag": false }
