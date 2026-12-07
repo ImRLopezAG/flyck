@@ -1,4 +1,4 @@
-import { defineEnv } from "flyck/env";
+import { defineEnv } from "@flyck/env";
 import { z } from "zod";
 
 export const env = defineEnv({

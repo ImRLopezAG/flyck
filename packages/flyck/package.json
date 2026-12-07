@@ -39,14 +39,6 @@
       "types": "./dist/plugin/index.d.ts",
       "import": "./dist/plugin/index.js"
     },
-    "./plugin/env": {
-      "types": "./dist/plugin/env/index.d.ts",
-      "import": "./dist/plugin/env/index.js"
-    },
-    "./env": {
-      "types": "./dist/env.d.ts",
-      "import": "./dist/env.js"
-    },
     "./entry": {
       "types": "./dist/entry/index.d.ts",
       "import": "./dist/entry/index.js"

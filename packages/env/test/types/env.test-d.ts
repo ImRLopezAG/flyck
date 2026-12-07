@@ -1,6 +1,6 @@
 import { expectTypeOf, test } from "vite-plus/test";
 import { z } from "zod";
-import { defineEnv } from "../../src/env";
+import { defineEnv } from "../../src/index";
 
 test("values have the validators' output types", () => {
   const env = defineEnv({

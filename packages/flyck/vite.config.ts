@@ -40,8 +40,6 @@ export default defineConfig({
       "src/plugin/auth.ts",
       "src/plugin/activity.ts",
       "src/entry/index.tsx",
-      "src/plugin/env/index.ts",
-      "src/env.ts",
       "src/devtools/index.ts",
       "src/testing/index.tsx",
       "src/state/index.ts",

@@ -28,6 +28,9 @@ export {
 } from "./registry";
 // Build-time helpers the shipped packages' plugins read, such as `@flyck/style`'s theme colours.
 export { readSrcDirectory } from "./conventions";
+// env — begin
+export { publishCatalog } from "./devtools/catalog";
+// env — end
 export { THEME_COLOR_NAMES, themeColorVariable, themePreamble } from "../theme/preamble";
 
 const IS_SERVER = "@tanstack/router-core/isServer";

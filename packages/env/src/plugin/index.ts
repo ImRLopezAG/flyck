@@ -1,11 +1,10 @@
-import { readSrcDirectory } from "../conventions";
+import { publishCatalog, readSrcDirectory } from "flyck/plugin";
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import type { StandardSchemaV1 } from "@standard-schema/spec";
 import { rolldown, type Plugin } from "rolldown";
-import { publishCatalog } from "../devtools/catalog";
 import { envFileNames, loadEnv } from "./loadEnvFiles";
 import { validateEnv } from "./validate";
 
@@ -22,7 +21,7 @@ export interface EnvPluginOptions {
   schema?: string;
 }
 
-const ENV_MODULE = "flyck/env";
+const ENV_MODULE = "@flyck/env";
 const CAPTURE_MODULE = "\0flyck-env-capture";
 /** Each schema load records into its own key, so builds for both platforms can load at once. */
 let captureCount = 0;
@@ -35,15 +34,15 @@ interface Declaration {
 function readOptions(options: unknown): Required<EnvPluginOptions> {
   const value = (options ?? {}) as Record<string, unknown>;
   if (typeof value !== "object" || Array.isArray(value)) {
-    throw new Error("flyck/plugin/env options must be an object.");
+    throw new Error("@flyck/env/plugin options must be an object.");
   }
   for (const key of ["prefix", "schema"] as const) {
     if (value[key] !== undefined && typeof value[key] !== "string") {
-      throw new Error(`flyck/plugin/env option ${key} must be a string.`);
+      throw new Error(`@flyck/env/plugin option ${key} must be a string.`);
     }
   }
   const prefix = (value.prefix as string | undefined) ?? "NITRO_PUBLIC_";
-  if (prefix === "") throw new Error("flyck/plugin/env option prefix must not be empty.");
+  if (prefix === "") throw new Error("@flyck/env/plugin option prefix must not be empty.");
   return { prefix, schema: (value.schema as string | undefined) ?? "env.ts" };
 }
 

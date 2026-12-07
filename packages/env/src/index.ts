@@ -10,9 +10,9 @@ export type Env<Public extends Record<string, StandardSchemaV1>> = {
 
 /**
  * Declares the app's public env variables with Standard Schema validators.
- * The `flyck/plugin/env` bundler plugin replaces this call with the validated values at build time.
+ * The `@flyck/env/plugin` bundler plugin replaces this call with the validated values at build time.
  */
 export function defineEnv<Public extends Record<string, StandardSchemaV1>>(spec: EnvSpec<Public>): Env<Public> {
   void spec;
-  throw new Error('defineEnv needs the "flyck/plugin/env" entry in app.json bundler.plugins.');
+  throw new Error('defineEnv needs the "@flyck/env/plugin" entry in app.json bundler.plugins.');
 }

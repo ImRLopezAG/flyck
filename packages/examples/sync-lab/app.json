@@ -58,7 +58,7 @@
           "liveActivities": true
         }
       ],
-      "flyck/plugin/env",
+      "@flyck/env/plugin",
       [
         "flyck/plugin/notifications",
         {
