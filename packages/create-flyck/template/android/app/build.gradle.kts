@@ -31,8 +31,9 @@ android {
       isMinifyEnabled = true
       isShrinkResources = true
       proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
-      // Caution! In production, you need to generate your own keystore file.
-      // See https://developer.android.com/studio/publish/app-signing.
+      // The debug keystore signs release builds for development only, so `assembleRelease` runs
+      // out of the box. A build you ship needs its own signing config with your upload key:
+      // https://developer.android.com/studio/publish/app-signing
       signingConfig = signingConfigs.getByName("debug")
     }
   }

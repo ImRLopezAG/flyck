@@ -20,5 +20,9 @@ export default defineConfig({
     options: { typeAware: true, typeCheck: true },
   },
   // The formatter rewrites MDX into markup Astro rejects, so docs content keeps its authored layout.
-  fmt: { ignorePatterns: [...ignored, "bun.lock", "apps/docs/content/**/*.mdx"], printWidth: 120 },
+  // The starter's README holds `__APP_NAME__`, which the formatter would turn into bold text.
+  fmt: {
+    ignorePatterns: [...ignored, "bun.lock", "apps/docs/content/**/*.mdx", "packages/create-flyck/template/README.md"],
+    printWidth: 120,
+  },
 });

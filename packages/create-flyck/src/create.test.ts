@@ -62,19 +62,13 @@ describe("createApp", () => {
       "PRODUCT_BUNDLE_IDENTIFIER = com.example.traillog;",
     );
     expect(read(app.root, "ios/NitroUI/Info.plist")).toContain("<string>Trail_Log</string>");
-    expect(read(app.root, "android/app/build.gradle.kts")).toContain(
-      'applicationId = "com.example.traillog"',
-    );
-    expect(read(app.root, "android/app/build.gradle.kts")).toContain(
-      'namespace = "com.example.traillog"',
-    );
+    expect(read(app.root, "android/app/build.gradle.kts")).toContain('applicationId = "com.example.traillog"');
+    expect(read(app.root, "android/app/build.gradle.kts")).toContain('namespace = "com.example.traillog"');
     expect(read(app.root, "android/app/src/main/res/values/strings.xml")).toContain("Trail_Log");
-    expect(read(app.root, "android/settings.gradle.kts")).toContain(
-      'rootProject.name = "Trail_Log"',
+    expect(read(app.root, "android/settings.gradle.kts")).toContain('rootProject.name = "Trail_Log"');
+    expect(read(app.root, "android/app/src/main/java/com/example/traillog/MainActivity.kt")).toContain(
+      "package com.example.traillog",
     );
-    expect(
-      read(app.root, "android/app/src/main/java/com/example/traillog/MainActivity.kt"),
-    ).toContain("package com.example.traillog");
     expect(read(app.root, "src/routes/index.tsx")).toContain("Trail_Log");
     for (const file of app.files) {
       if (/\.(png|jar|keystore)$/.test(file)) continue;
@@ -90,9 +84,7 @@ describe("createApp", () => {
       bundleId: "dev.acme.orbit",
     });
     expect(app.bundleId).toBe("dev.acme.orbit");
-    expect(
-      existsSync(join(app.root, "android/app/src/main/java/dev/acme/orbit/MainActivity.kt")),
-    ).toBe(true);
+    expect(existsSync(join(app.root, "android/app/src/main/java/dev/acme/orbit/MainActivity.kt"))).toBe(true);
     expect(read(app.root, "ios/NitroUI.xcodeproj/project.pbxproj")).toContain("dev.acme.orbit");
     expect(json(app.root, "package.json").name).toBe("orbit");
   });
@@ -106,12 +98,7 @@ describe("createApp", () => {
         .sort(),
     ).toEqual(["@flyck/style", "@flyck/ui", "flyck"]);
     expect(manifest.dependencies.flyck).toBe("0.0.0");
-    for (const name of [
-      "nitro-ui-cli",
-      "nitro-ui-core",
-      "nitro-ui-navigation",
-      "nitro-ui-renderer",
-    ]) {
+    for (const name of ["nitro-ui-cli", "nitro-ui-core", "nitro-ui-navigation", "nitro-ui-renderer"]) {
       expect(manifest.dependencies[name], name).toBe("0.4.0");
     }
     expect(manifest.scripts.postinstall).toBe("nitro-ui prepare");
@@ -143,6 +130,25 @@ describe("createApp", () => {
     expect(png.readUInt32BE(20)).toBe(1024);
   });
 
+  test("keeps env files out of git, except the example", () => {
+    const lines = read(createApp({ directory: join(sandbox, "env") }).root, ".gitignore").split("\n");
+    expect(lines).toContain(".env*");
+    expect(lines).toContain("!.env.example");
+    expect(lines.indexOf(".env*")).toBeLessThan(lines.indexOf("!.env.example"));
+  });
+
+  test("says a release build needs its own signing config, not the debug keystore", () => {
+    const app = createApp({ directory: join(sandbox, "signing") });
+    const gradle = read(app.root, "android/app/build.gradle.kts");
+    const release = gradle.slice(gradle.indexOf('getByName("release")'));
+    expect(release).toMatch(/debug keystore.*development only/i);
+    expect(read(app.root, "README.md")).toMatch(/release build.*own signing config/i);
+  });
+
+  test("puts the app's name in the README", () => {
+    expect(read(createApp({ directory: join(sandbox, "Readme") }).root, "README.md")).toMatch(/^# Readme\n/);
+  });
+
   test("sets the tsconfig alias and platform suffixes", () => {
     const app = createApp({ directory: join(sandbox, "ts") });
     const text = read(app.root, "tsconfig.json");
@@ -152,9 +158,7 @@ describe("createApp", () => {
   });
 
   test("ignores generated route trees and bundler output but keeps the generated records", () => {
-    const lines = read(createApp({ directory: join(sandbox, "ignore") }).root, ".gitignore").split(
-      "\n",
-    );
+    const lines = read(createApp({ directory: join(sandbox, "ignore") }).root, ".gitignore").split("\n");
     for (const line of [
       "routeTree.gen.ts",
       "routeTree.prelude.gen.ts",
@@ -168,10 +172,7 @@ describe("createApp", () => {
   });
 
   test("turns on ProMotion in the iOS Info.plist", () => {
-    const plist = read(
-      createApp({ directory: join(sandbox, "promotion") }).root,
-      "ios/NitroUI/Info.plist",
-    );
+    const plist = read(createApp({ directory: join(sandbox, "promotion") }).root, "ios/NitroUI/Info.plist");
     expect(plist).toMatch(/<key>CADisableMinimumFrameDurationOnPhone<\/key>\s*<true\/>/);
   });
 
@@ -209,21 +210,14 @@ describe("createApp", () => {
     expect(() => createApp({ directory: file })).toThrow(/not a folder/);
   });
 
-  test.each([
-    "",
-    "1app",
-    "my app",
-    "my.app",
-    "-app",
-    "app/../x",
-    "a".repeat(41),
-    "naïve",
-    "app;rm",
-  ])("rejects the invalid name %j and creates nothing", (name) => {
-    const target = join(sandbox, "named");
-    expect(() => createApp({ directory: target, name })).toThrow(/can't name an app/);
-    expect(existsSync(target)).toBe(false);
-  });
+  test.each(["", "1app", "my app", "my.app", "-app", "app/../x", "a".repeat(41), "naïve", "app;rm"])(
+    "rejects the invalid name %j and creates nothing",
+    (name) => {
+      const target = join(sandbox, "named");
+      expect(() => createApp({ directory: target, name })).toThrow(/can't name an app/);
+      expect(existsSync(target)).toBe(false);
+    },
+  );
 
   test("rejects an invalid folder-derived name", () => {
     expect(() => createApp({ directory: join(sandbox, "9lives") })).toThrow(/can't name an app/);
@@ -253,16 +247,16 @@ describe("createApp", () => {
     const gradle = read(app.root, "android/app/build.gradle.kts");
     expect(gradle).toContain('namespace = "com.acme_labs.my_app"');
     expect(gradle).toContain('applicationId = "com.acme_labs.my_app"');
-    expect(
-      read(app.root, "android/app/src/main/java/com/acme_labs/my_app/MainActivity.kt"),
-    ).toContain("package com.acme_labs.my_app");
+    expect(read(app.root, "android/app/src/main/java/com/acme_labs/my_app/MainActivity.kt")).toContain(
+      "package com.acme_labs.my_app",
+    );
   });
 
   test("an app named after a reserved word gets a clear error instead of a broken Kotlin package", () => {
     expect(() => createApp({ directory: join(sandbox, "class") })).toThrow(/bundle id/);
-    expect(
-      createApp({ directory: join(sandbox, "class2"), bundleId: "com.example.classy" }).bundleId,
-    ).toBe("com.example.classy");
+    expect(createApp({ directory: join(sandbox, "class2"), bundleId: "com.example.classy" }).bundleId).toBe(
+      "com.example.classy",
+    );
   });
 
   test("never writes into the template", () => {

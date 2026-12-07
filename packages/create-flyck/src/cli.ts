@@ -30,8 +30,7 @@ function parse(argv: readonly string[]) {
     const arg = argv[i]!;
     const value = () => {
       const next = argv[++i];
-      if (next === undefined || next.startsWith("-"))
-        throw new Error(`${arg} needs a value.\n\n${USAGE}`);
+      if (next === undefined || next.startsWith("-")) throw new Error(`${arg} needs a value.\n\n${USAGE}`);
       return next;
     };
     if (arg === "--name") options.name = value();
@@ -39,8 +38,7 @@ function parse(argv: readonly string[]) {
     else if (arg === "--no-install") options.install = false;
     else if (arg === "--spec") {
       const [pkg, ...range] = value().split("=");
-      if (pkg === undefined || pkg === "" || range.length === 0)
-        throw new Error(`--spec needs <package>=<range>.`);
+      if (pkg === undefined || pkg === "" || range.length === 0) throw new Error(`--spec needs <package>=<range>.`);
       options.specs[pkg] = range.join("=");
     } else if (arg.startsWith("-")) throw new Error(`Unknown option ${arg}.\n\n${USAGE}`);
     else if (options.directory === undefined) options.directory = arg;
@@ -68,24 +66,14 @@ function generateRouteTree(root: string, exec: readonly string[]) {
     const [command, ...prefix] = exec;
     const result = spawnSync(
       command!,
-      [
-        ...prefix,
-        "nitro-ui",
-        "bundle",
-        "--platform",
-        "ios",
-        "--output",
-        join(scratch, "bundle.js"),
-      ],
+      [...prefix, "nitro-ui", "bundle", "--platform", "ios", "--output", join(scratch, "bundle.js")],
       {
         cwd: root,
         stdio: "ignore",
       },
     );
     if (result.status !== 0)
-      console.warn(
-        "Couldn't generate src/routeTree.gen.ts; it is written the first time the app bundles.",
-      );
+      console.warn("Couldn't generate src/routeTree.gen.ts; it is written the first time the app bundles.");
   } finally {
     rmSync(scratch, { recursive: true, force: true });
   }
@@ -103,20 +91,12 @@ function main(argv: readonly string[]): number {
   console.log(`Created ${app.name} (${app.bundleId}) in ${where}.`);
   const manager = packageManager();
   const exec =
-    manager === "bun"
-      ? ["bunx"]
-      : manager === "pnpm"
-        ? ["pnpm", "exec"]
-        : manager === "yarn"
-          ? ["yarn"]
-          : ["npx"];
+    manager === "bun" ? ["bunx"] : manager === "pnpm" ? ["pnpm", "exec"] : manager === "yarn" ? ["yarn"] : ["npx"];
   if (options.install) {
     run(app.root, manager, ["install"]);
     run(app.root, exec[0]!, [...exec.slice(1), "flyck", "setup"]);
     generateRouteTree(app.root, exec);
-    console.log(
-      `\nDone. Next:\n  cd ${where}\n  ${manager} run ios      # or: ${manager} run android`,
-    );
+    console.log(`\nDone. Next:\n  cd ${where}\n  ${manager} run ios      # or: ${manager} run android`);
   } else {
     console.log(
       `\nNext:\n  cd ${where}\n  ${manager} install\n  ${exec.join(" ")} flyck setup\n  ${manager} run ios      # or: ${manager} run android`,
