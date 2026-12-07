@@ -5,10 +5,20 @@ description: Route-bound TanStack Form with unsaved-change protection, and route
 
 <Status kind="implemented" />
 
+## Install
+
+```bash
+bun add @flyck/forms
+```
+
+`flyck add` doesn't handle this package, because it has no CLI parts. Install it with your package manager.
+
+It has no `app.json` entry.
+
 ## `useRouteForm`
 
 ```tsx
-import { useRouteForm } from "flyck/form";
+import { useRouteForm } from "@flyck/forms";
 
 const form = useRouteForm({
   defaultValues: { title: note.title },

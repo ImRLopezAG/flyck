@@ -1,6 +1,7 @@
 {
   "title": "Features",
   "pages": [
+    "packages",
     "i18n",
     "theme",
     "styling",

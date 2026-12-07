@@ -1,0 +1,15 @@
+---
+title: Wrong snippets
+description: Fixture the docs lint must reject.
+---
+
+```sh
+bun add @flyck/nonexistent
+flyck add spotlight
+flyck add telepathy
+```
+
+```tsx
+import { definePurchases } from "flyck/purchases";
+import { toast } from "@flyck/ui/nowhere";
+```

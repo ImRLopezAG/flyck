@@ -1,11 +1,25 @@
 ---
 title: Search indexing
-description: System search indexing with CoreSpotlight and AppSearch, through the route index option and flyck/spotlight.
+description: System search indexing with CoreSpotlight and AppSearch, through the route index option and @flyck/spotlight.
 ---
 
 <Status kind="implemented" />
 
 Pages are added to the system search index: CoreSpotlight on iOS and an AppSearch corpus on Android. [`useUserActivity`](/docs/features/activity#handoff-and-spotlight) with `spotlight: true` also indexes the focused screen on iOS.
+
+## Install
+
+```bash
+bun add @flyck/spotlight
+```
+
+`flyck add` doesn't handle this package, because it has no CLI parts. Install it with your package manager, then add its plugin to `bundler.plugins` in `app.json` yourself.
+
+```json title="app.json"
+"@flyck/spotlight/plugin"
+```
+
+Then run `bunx flyck setup` to regenerate the native subscriber list.
 
 ## Route `index` option
 
@@ -35,7 +49,7 @@ export const Route = createFileRoute("/notes/$id")({
 ## Manage entries directly
 
 ```ts
-import { spotlight } from "flyck/spotlight";
+import { spotlight } from "@flyck/spotlight";
 
 await spotlight.index({ to: "/notes/$id", params: { id: "42" }, title: "Groceries" });
 await spotlight.remove({ to: "/notes/$id", params: { id: "42" } });

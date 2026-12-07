@@ -47,7 +47,7 @@ export const Route = createFileRoute("/notes/$id")({
 
 ## Testing
 
-`flyck/testing` has `simulateDeepLink(app, url)`, which reaches `router.openUrl` with the source `deepLink`, goes through the linking prefixes and each route's `linking`, and waits until router and native agree. It resolves to whether the app opened the URL. `app.openUrl(url, options)` hands a URL to `router.openUrl` directly.
+`@flyck/testing` has `simulateDeepLink(app, url)`, which reaches `router.openUrl` with the source `deepLink`, goes through the linking prefixes and each route's `linking`, and waits until router and native agree. It resolves to whether the app opened the URL. `app.openUrl(url, options)` hands a URL to `router.openUrl` directly.
 
 <Callout type="warn">
   Universal links and App Links have not been checked against a hosted domain on a device. After a cold deep link, `useCanGoBack()` returns `false` although back works.

@@ -19,6 +19,7 @@ bunx flyck setup
 
 | Command | What it does | Exit code |
 | --- | --- | --- |
+| `add <name>` | Installs a feature package, adds its `app.json` entry and runs setup. See [Adding features](/docs/guides/adding-features). | 0, or 1 on an error |
 | `setup` | Writes flyck's native settings from `app.json`. | 0, or 1 on an error |
 | `doctor` | Reports where the native files differ from the `app.json` options. | 0 when they match, 1 otherwise |
 | `splash` | Writes only the native launch layer from the `splash` option. | 0, or 1 on an error |

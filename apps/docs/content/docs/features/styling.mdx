@@ -7,6 +7,16 @@ description: Tailwind v4 and StyleX, compiled to Nitro UI props at build time by
 
 Styling ships as the standalone `@flyck/style` package in `packages/style`. It works in any Nitro UI app, with or without the router. You can still style views with their `layout` and `style` props directly.
 
+## Install
+
+```bash
+bun add @flyck/style
+```
+
+`flyck add` doesn't handle this package, because it has no CLI parts. Install it with your package manager.
+
+Nothing goes in `app.json` for the core: `flyck/plugin` loads it. To compile Tailwind CSS or StyleX, add `"@flyck/style/plugin/tailwind"` or `"@flyck/style/plugin/stylex"` to `bundler.plugins`.
+
 ## The approach
 
 A standalone styling package in this monorepo compiles CSS to Nitro UI props at build time. It works in any Nitro UI app, with or without the router. flyck re-exports it as `@flyck/style`, `@flyck/style/plugin/tailwind` and `@flyck/style/plugin/stylex`. One CSS-to-native core serves both front ends, and both run in Rolldown.

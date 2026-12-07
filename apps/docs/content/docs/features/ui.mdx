@@ -9,6 +9,16 @@ description: Native controls, menus, dialogs and layout helpers from @flyck/ui, 
 
 Android components use Material Views, not Compose. Compose could not be measured because Nitro UI's Gradle project lacks the Compose compiler plugin, and on iOS SwiftUI hosting was about 15 times slower to lay out than UIKit.
 
+## Install
+
+```bash
+bun add @flyck/ui
+```
+
+`flyck add` doesn't handle this package, because it has no CLI parts. Install it with your package manager.
+
+Nothing goes in `app.json`: `flyck/plugin` loads the package's plugin. The starter from `bun create flyck` already lists it.
+
 ## Button
 
 A `UIButton` on iOS and a `MaterialButton` on Android. With `to`, pressing it navigates, and press-in starts the target's loaders.

@@ -1,4 +1,12 @@
 {
   "title": "Configure and ship",
-  "pages": ["configuration", "plugins", "cli", "testing", "migrating-from-expo-router"]
+  "pages": [
+    "configuration",
+    "adding-features",
+    "plugins",
+    "cli",
+    "nitro-ui-compatibility",
+    "testing",
+    "migrating-from-expo-router"
+  ]
 }
