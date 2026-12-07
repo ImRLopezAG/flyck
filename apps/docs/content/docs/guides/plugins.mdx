@@ -11,7 +11,7 @@ Nitro UI bundles apps with Rolldown. Every module listed in `app.json` `bundler.
 | --- | --- | --- |
 | `flyck/plugin` | `src/plugin/index.ts` | See [Configuration](/docs/guides/configuration). |
 | `flyck/plugin/env` | `src/plugin/env/index.ts` | `prefix`, `schema` |
-| `flyck/plugin/i18n` | `src/plugin/i18n/index.ts` | `sourceLocale`, `locales`, `catalogsDir`, `include` |
+| `@flyck/i18n/plugin` | `packages/i18n/src/plugin/index.ts` | `sourceLocale`, `locales`, `catalogsDir`, `include` |
 | `flyck/plugin/db` | `src/plugin/db.ts` | `database`, `migrations`, `routerEntry`, `srcDirectory` |
 | `flyck/plugin/notifications` | `src/plugin/notifications.ts` | `ios`, `android` |
 | `flyck/plugin/telemetry` | `src/plugin/telemetry.ts` | `native`, `posthog`, `sourceMaps` |
@@ -37,9 +37,9 @@ The schema module may export only `defineEnv` results, and each export name must
 { "bundler": { "plugins": ["flyck/plugin", "flyck/plugin/env"] } }
 ```
 
-## `flyck/plugin/i18n`
+## `@flyck/i18n/plugin`
 
-Extracts source-first messages, checks and rewrites them, and serves lazy per-locale catalogs. The runtime lives in `flyck/i18n`.
+Extracts source-first messages, checks and rewrites them, and serves lazy per-locale catalogs. The runtime lives in `@flyck/i18n`.
 
 | Option | Default | What it does |
 | --- | --- | --- |
@@ -49,7 +49,7 @@ Extracts source-first messages, checks and rewrites them, and serves lazy per-lo
 | `include` | `["src/**/*.{ts,tsx}"]` | Globs of source files to extract. |
 
 ```json title="app.json"
-["flyck/plugin/i18n", { "locales": ["en", "es"] }]
+["@flyck/i18n/plugin", { "locales": ["en", "es"] }]
 ```
 
 ## `flyck/plugin/db`

@@ -9,7 +9,7 @@ You write English messages in code with ICU syntax. The build extracts them into
 
 ## Enable the plugin
 
-Add `flyck/plugin/i18n` to the bundler plugins in `app.json`:
+Install the package with `flyck add @flyck/i18n`, or add it yourself and list `@flyck/i18n/plugin` in the bundler plugins in `app.json`:
 
 ```json title="app.json"
 {
@@ -17,7 +17,7 @@ Add `flyck/plugin/i18n` to the bundler plugins in `app.json`:
     "plugins": [
       "flyck/plugin",
       [
-        "flyck/plugin/i18n",
+        "@flyck/i18n/plugin",
         {
           "sourceLocale": "en",
           "locales": ["en", "es"],
@@ -52,7 +52,7 @@ The plugin serves a virtual config module with one lazy `import()` loader per lo
 
 ## Runtime exports (implemented)
 
-`flyck/i18n` exports the lower-level pieces today:
+`@flyck/i18n` exports the lower-level pieces today:
 
 - `defineI18nConfig({ locales, sourceLocale, catalogsDir, include })` types a config with locales as literals.
 - `loadCatalog(config, locale)` loads one locale's messages through the config's loaders.
@@ -62,7 +62,7 @@ The plugin serves a virtual config module with one lazy `import()` loader per lo
 ## Hooks: `useT` and `useLocale`
 
 ```tsx
-import { useLocale, useT } from "flyck/i18n";
+import { useLocale, useT } from "@flyck/i18n";
 
 export function Screen({ name }: { name: string }) {
   const t = useT();
@@ -83,7 +83,7 @@ export function Screen({ name }: { name: string }) {
 
 ## Extraction CLI
 
-Options come from the `flyck/plugin/i18n` entry in `app.json`.
+Options come from the `@flyck/i18n/plugin` entry in `app.json`.
 
 - `flyck i18n extract` updates the catalogs from the source and adds new messages, including empty entries for new locales. Extraction also covers the `{ t }` argument of the `tab`, `screen` and `screenOptions` functions.
 - `flyck i18n check` reports drift and ICU argument mismatches without writing.

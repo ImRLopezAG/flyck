@@ -21,7 +21,7 @@ import { /* ... */ } from "flyck/testing";
 | `renderRouter` | function | Mounts flyck's app root with a route tree on the device and waits until the native navigators show it. | `packages/flyck/src/testing/index.tsx` |
 | `simulateDeepLink` | function | Opens `url` as an incoming deep link would: it reaches `router.openUrl` with `source: 'deepLink'`, goes through the linking prefixes and each route's `linking`, and the call waits until router and native agree. | `packages/flyck/src/testing/index.tsx` |
 | `simulateNotificationTap` | function | Taps a notification whose payload `url` is `url`, as the native side delivers it: it reaches `router.openUrl` with `source: 'notification'`, so the linking prefixes, rewrites, middleware and stack building apply, and the call waits until router and native agree. | `packages/flyck/src/testing/index.tsx` |
-| `withI18n` | function | Sets the app's i18n up in a test the way the app entry does from app.json's `flyck/plugin/i18n` entry, so `useT`, `setLocale` and translated screen options work. | `packages/flyck/src/testing/i18n.ts` |
+| `withI18n` | function | Sets the app's i18n up in a test the way the app entry does from app.json's `@flyck/i18n/plugin` entry, so `useT`, `setLocale` and translated screen options work. | `packages/i18n/src/testing.ts` |
 | `withTheme` | function | Sets the app's theme up in a test the way the app entry does from `src/theme.ts`, with the native colour scheme and system colours, so `useTheme`, `setColorScheme` and themed screen options work. | `packages/flyck/src/testing/theme.ts` |
 
 ## Types
@@ -35,5 +35,5 @@ import { /* ... */ } from "flyck/testing";
 | `RenderRouterOptions` | interface |  | `packages/flyck/src/testing/index.tsx` |
 | `SimulatedNotificationAction` | interface | An action button or reply on the tapped notification. | `packages/flyck/src/testing/index.tsx` |
 | `SlotDefinition` | type | A generated slot: its layout's route id, its name, its route tree and its default screen. | `packages/flyck/src/slots/slotRouter.ts` |
-| `WithI18nOptions` | interface |  | `packages/flyck/src/testing/i18n.ts` |
+| `WithI18nOptions` | interface |  | `packages/i18n/src/testing.ts` |
 | `WithThemeOptions` | interface |  | `packages/flyck/src/testing/theme.ts` |
