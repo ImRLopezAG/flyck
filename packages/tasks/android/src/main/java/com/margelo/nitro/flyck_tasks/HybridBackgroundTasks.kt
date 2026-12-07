@@ -27,6 +27,8 @@ import com.margelo.nitro.core.callAndForget
 import com.margelo.nitro.flyck.AppContext
 import com.margelo.nitro.flyck.BACKGROUND_TAG
 import com.margelo.nitro.flyck.HeadlessJs
+import com.margelo.nitro.flyck.notificationSmallIcon
+import com.margelo.nitroui.runtime.NitroRuntimeHost
 import java.util.UUID
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
