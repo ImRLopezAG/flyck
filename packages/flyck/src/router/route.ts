@@ -35,7 +35,7 @@ import type { NavigatorAboveId, NavigatorScreenOptions, SlotElements } from "./a
 import { withMiddleware } from "../middleware/compose";
 import "./augment";
 import { extensionRegistry } from "../extensions";
-import type { AnyAuth } from "../auth/createAuth";
+import type { RootRouteOptionsExtensions } from "@tanstack/router-core";
 
 function prepareOptions(options: any, root: boolean) {
   extensionRegistry.assertOptions(options, root ? "root" : "route");
@@ -250,26 +250,6 @@ export class RootRoute<
   }
 }
 
-// followups — begin
-/** Type-only: the `auth` a root route was created with, so the generated tree can register it. */
-export interface RootAuthCarrier<TAuth> {
-  readonly "~auth"?: TAuth;
-}
-
-/**
- * The `auth` option of a root route, or `undefined` without one. The generated route tree
- * registers it as `Register["auth"]`, so apps never declare it themselves (R50).
- */
-export type RootAuth<TRoute> =
-  TRoute extends RootAuthCarrier<infer TAuth>
-    ? unknown extends TAuth
-      ? undefined
-      : Exclude<TAuth, undefined> extends never
-        ? undefined
-        : Exclude<TAuth, undefined>
-    : undefined;
-// followups — end
-
 export function createRootRoute<
   TRegister = Register,
   TSearchValidator = undefined,
@@ -281,7 +261,7 @@ export function createRootRoute<
   TSSR = unknown,
   const TServerMiddlewares = unknown,
   THandlers = undefined,
-  const TAuth extends AnyAuth | undefined = undefined, // followups
+  const TExtensions extends RootRouteOptionsExtensions = {},
   // notifications-routing — begin
   TToast extends import("../toast/resolve").ToastRootOption = import("../toast/resolve").ToastRootOption,
   // notifications-routing — end
@@ -297,7 +277,8 @@ export function createRootRoute<
     TSSR,
     TServerMiddlewares,
     THandlers
-  > & { auth?: TAuth } & // followups
+  > &
+    TExtensions & // followups
     // notifications-routing — begin
     { toast?: TToast },
   // notifications-routing — end
@@ -314,8 +295,7 @@ export function createRootRoute<
   TSSR,
   TServerMiddlewares,
   THandlers
-> &
-  RootAuthCarrier<TAuth> &
+> & { readonly "~extensions"?: TExtensions } &
   // notifications-routing — begin
   // Type only: the generated route tree registers `toast.variant`'s names and props from it.
   { readonly "~toast"?: TToast } {
@@ -347,7 +327,7 @@ export function createRootRouteWithContext<TRouterContext extends {}>() {
     TLoaderFn = undefined,
     TSSR = unknown,
     TServerMiddlewares = unknown,
-    const TAuth extends AnyAuth | undefined = undefined, // followups
+    const TExtensions extends RootRouteOptionsExtensions = {},
     // notifications-routing — begin
     TToast extends import("../toast/resolve").ToastRootOption = import("../toast/resolve").ToastRootOption,
     // notifications-routing — end
@@ -362,7 +342,8 @@ export function createRootRouteWithContext<TRouterContext extends {}>() {
       TLoaderFn,
       TSSR,
       TServerMiddlewares
-    > & { auth?: TAuth } & { toast?: TToast },
+    > &
+      TExtensions & { toast?: TToast },
   ) =>
     createRootRoute<
       TRegister,
@@ -375,7 +356,7 @@ export function createRootRouteWithContext<TRouterContext extends {}>() {
       TSSR,
       TServerMiddlewares,
       undefined,
-      TAuth,
+      TExtensions,
       TToast
     >(options);
 }

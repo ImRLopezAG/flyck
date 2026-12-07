@@ -8,13 +8,9 @@
         "priority": "early"
       }
     ],
-    "sceneSubscribers": ["ScreenSecuritySceneSubscriber", "BiometricSceneSubscriber"]
+    "sceneSubscribers": ["ScreenSecuritySceneSubscriber"]
   },
   "android": {
-    "activityListeners": [
-      "com.margelo.nitro.flyck.TelemetryActivityListener",
-      "com.margelo.nitro.flyck.BiometricActivityListener",
-      "com.margelo.nitro.flyck.AuthActivityListener"
-    ]
+    "activityListeners": ["com.margelo.nitro.flyck.TelemetryActivityListener"]
   }
 }

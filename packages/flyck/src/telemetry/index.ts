@@ -11,7 +11,7 @@ import { createTelemetry, type TelemetryClient } from "./core";
 import type { TelemetryOptions, TelemetryProperties } from "./events";
 import { createTelemetryNative } from "./native";
 // auth — begin
-import { observeAuth } from "../auth/session";
+import { observeAuth } from "../extensions/session";
 // auth — end
 // flags — begin
 import { observeExposure } from "../flags/exposure";

@@ -15,20 +15,6 @@
         "language": "swift"
       }
     },
-    "AuthNative": {
-      "android": {
-        "implementation": {
-          "className": "HybridAuthNative"
-        },
-        "language": "kotlin"
-      },
-      "apple": {
-        "implementation": {
-          "className": "HybridAuthNative"
-        },
-        "language": "swift"
-      }
-    },
     "DurableStore": {
       "android": {
         "implementation": {

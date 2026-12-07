@@ -1,5 +1,12 @@
 {
   "packages": {
+    "@flyck/auth": [
+      {
+        "kind": "plist-key",
+        "file": "ios/NitroUI/Info.plist",
+        "key": "NSFaceIDUsageDescription"
+      }
+    ],
     "@flyck/notifications": [
       {
         "kind": "block",

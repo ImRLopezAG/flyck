@@ -1,6 +1,5 @@
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { AUTH_ENTRY, parseAuth, type AuthPluginOptions } from "../plugin/auth";
 import type { RouterPluginOptions } from "../plugin/options";
 
 /**
@@ -18,16 +17,7 @@ export function readAppEntry(root: string, name: string): unknown {
   return undefined;
 }
 
-/** The `flyck/plugin/auth` options, or undefined when app.json does not list the entry. */
-export function readAuthEntry(root: string): AuthPluginOptions | undefined {
-  const entry = readAppEntry(root, AUTH_ENTRY);
-  return entry === undefined ? undefined : parseAuth(entry);
-}
-
-/** What `setup` writes from: the core options plus the feature entries it still writes for. */
-export type SetupOptions = RouterPluginOptions & { auth?: AuthPluginOptions | undefined };
-
-export function readSetupOptions(root: string, core: RouterPluginOptions): SetupOptions {
-  const auth = readAuthEntry(root);
-  return { ...core, ...(auth === undefined ? {} : { auth }) };
+export type SetupOptions = RouterPluginOptions;
+export function readSetupOptions(_root: string, core: RouterPluginOptions): SetupOptions {
+  return core;
 }

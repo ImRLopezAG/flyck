@@ -24,7 +24,7 @@ export interface DevtoolsSnapshot {
   matches?: DevtoolsMatch[];
   // auth — begin
   /** The app's session from createAuth: status, user id and expiry, never a token. */
-  auth?: import("../auth/session").AuthSummary;
+  auth?: import("../extensions/session").AuthSummary;
   // auth — end
   // accessibility — begin
   /** Missing labels and tap targets under 44 points among the controls mounted now. */

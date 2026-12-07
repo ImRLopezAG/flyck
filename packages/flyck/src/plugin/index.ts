@@ -95,3 +95,8 @@ export default function flyck(context: DevtoolsPluginContext, input?: unknown): 
   if (options.devtools) plugins.push(devtoolsPlugin(context, options.devtools === true ? {} : options.devtools));
   return plugins;
 }
+
+// auth — begin
+export { mergeLinking } from "./registry";
+export { linkingPlugin, LINKING, type LinkingPluginOptions } from "./linking";
+// auth — end

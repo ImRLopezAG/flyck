@@ -100,7 +100,7 @@ export const routeTree = rootRouteImport
 
 import type { getRouter } from './router'
 
-import type { RootAuth } from 'flyck'
+import type { RootAuth } from '@flyck/auth'
 
 declare module 'flyck' {
   interface Register {

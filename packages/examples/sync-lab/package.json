@@ -12,6 +12,7 @@
   },
   "dependencies": {
     "@flyck/activity": "workspace:*",
+    "@flyck/auth": "workspace:*",
     "@flyck/db": "workspace:*",
     "@flyck/device-clipboard": "workspace:*",
     "@flyck/device-haptics": "workspace:*",

@@ -1,3 +1,4 @@
+import { authMetadata } from "../../test/authMetadata";
 import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -28,6 +29,7 @@ afterEach(() => rmSync(root, { recursive: true, force: true }));
 test("the generated tree imports the options prelude before any route", async () => {
   const context = { root, platform: "ios" };
   builtInFeaturePlugins(context, defaultOptions);
+  authMetadata(context);
   await createRouteGenerator(root, defaultOptions, context).run();
   expect(firstImport()).toBe("import './routeTree.prelude.gen'");
   const source = readFileSync(prelude(), "utf8");

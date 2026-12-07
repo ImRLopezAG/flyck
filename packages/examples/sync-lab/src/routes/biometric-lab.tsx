@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { createFileRoute, useNavigate } from "flyck";
-import { biometrics, secureStore, useLockState, type BiometricStatus } from "flyck/auth";
+import { biometrics, secureStore, useLockState, type BiometricStatus } from "@flyck/auth";
 import { Text } from "../components/Text";
 import { Button } from "../components/Button";
 import { Screen } from "../components/Screen";

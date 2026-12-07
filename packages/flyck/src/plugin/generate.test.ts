@@ -1,3 +1,4 @@
+import { authMetadata } from "../../test/authMetadata";
 import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, unlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -26,6 +27,7 @@ afterEach(() => rmSync(root, { recursive: true, force: true }));
 function withFeatures(options: RouterPluginOptions) {
   const context = { root, platform: "ios" };
   builtInFeaturePlugins(context, options);
+  authMetadata(context);
   return createRouteGenerator(root, options, context);
 }
 
@@ -48,6 +50,7 @@ describe("route tree generation", () => {
   test("two packages contributing the same Register key fail generation, naming both", async () => {
     const context = { root, platform: "ios" };
     builtInFeaturePlugins(context, defaultOptions);
+    authMetadata(context);
     contributeFooter(context, "@acme/auth", () => ({ register: { auth: "unknown" } }));
     await expect(createRouteGenerator(root, defaultOptions, context).run()).rejects.toThrow(
       'Register key "auth" is contributed by both @acme/auth and @flyck/auth.',
@@ -59,6 +62,7 @@ describe("route tree generation", () => {
     for (const platform of ["ios", "android"]) {
       const context = { root, platform };
       flyck({ ...context, mode: "development" }, {});
+      authMetadata(context);
       await createRouteGenerator(root, defaultOptions, context).run();
       footers.push(tree().slice(tree().indexOf("declare module 'flyck'")));
     }
@@ -76,7 +80,7 @@ describe("route tree generation", () => {
   test("the footer registers the router, typed from the configured routerEntry, and __root's auth", async () => {
     await withFeatures({ ...defaultOptions, routerEntry: "./app/router.tsx" }).run();
     expect(tree()).toContain("import type { getRouter } from './app/router'");
-    expect(tree()).toContain("import type { RootAuth } from 'flyck'");
+    expect(tree()).toContain("import type { RootAuth } from '@flyck/auth'");
     const register = tree().match(/interface Register \{([^}]*)\}/)![1]!;
     expect(register.trim().split(/\s*\n\s*/)).toEqual([
       "router: Awaited<ReturnType<typeof getRouter>>",
@@ -194,7 +198,7 @@ describe("plugin options", () => {
     );
     expect(() => parseOptions({ liveActivities: true })).toThrow("@flyck/activity/plugin entry");
     expect(() => parseOptions({ widgets: {} })).toThrow("@flyck/activity/plugin entry");
-    expect(() => parseOptions({ auth: {} })).toThrow("flyck/plugin/auth entry");
+    expect(() => parseOptions({ auth: {} })).toThrow("@flyck/auth/plugin entry");
   });
 });
 

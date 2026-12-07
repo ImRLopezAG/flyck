@@ -17,11 +17,11 @@ namespace margelo::nitro {
   ::Flyck::NetworkType JSIConverter<::Flyck::NetworkType>::fromJSI(jsi::Runtime& runtime, const jsi::Value& value) {
     const auto string = value.asString(runtime).utf8(runtime);
     switch (hashString(string)) {
-      case hashString("none"): return ::Flyck::NetworkType::fromRawValue(0);
-      case hashString("wifi"): return ::Flyck::NetworkType::fromRawValue(1);
-      case hashString("cellular"): return ::Flyck::NetworkType::fromRawValue(2);
-      case hashString("ethernet"): return ::Flyck::NetworkType::fromRawValue(3);
-      case hashString("other"): return ::Flyck::NetworkType::fromRawValue(4);
+      case hashString("wifi"): return ::Flyck::NetworkType::fromRawValue(0);
+      case hashString("cellular"): return ::Flyck::NetworkType::fromRawValue(1);
+      case hashString("ethernet"): return ::Flyck::NetworkType::fromRawValue(2);
+      case hashString("other"): return ::Flyck::NetworkType::fromRawValue(3);
+      case hashString("none"): return ::Flyck::NetworkType::fromRawValue(4);
       default: [[unlikely]]
         throw std::invalid_argument("Cannot convert \"" + string + "\" to enum NetworkType - invalid value!");
     }
@@ -29,11 +29,11 @@ namespace margelo::nitro {
 
   jsi::Value JSIConverter<::Flyck::NetworkType>::toJSI(jsi::Runtime& runtime, const ::Flyck::NetworkType& value) {
     switch (value.getRawValue()) {
-      case 0: return createJSIString<"none">(runtime);
-      case 1: return createJSIString<"wifi">(runtime);
-      case 2: return createJSIString<"cellular">(runtime);
-      case 3: return createJSIString<"ethernet">(runtime);
-      case 4: return createJSIString<"other">(runtime);
+      case 0: return createJSIString<"wifi">(runtime);
+      case 1: return createJSIString<"cellular">(runtime);
+      case 2: return createJSIString<"ethernet">(runtime);
+      case 3: return createJSIString<"other">(runtime);
+      case 4: return createJSIString<"none">(runtime);
       default: [[unlikely]]
         throw std::invalid_argument("Cannot convert NetworkType to JS - invalid value: " + std::to_string(value.getRawValue()) + "!");
     }
@@ -43,11 +43,11 @@ namespace margelo::nitro {
     if (!value.isString()) return false;
     const auto string = value.getString(runtime).utf8(runtime);
     switch (hashString(string)) {
-      case hashString("none"): return true;
       case hashString("wifi"): return true;
       case hashString("cellular"): return true;
       case hashString("ethernet"): return true;
       case hashString("other"): return true;
+      case hashString("none"): return true;
       default: return false;
     }
   }
