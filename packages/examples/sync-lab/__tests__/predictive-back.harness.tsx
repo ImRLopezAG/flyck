@@ -1,3 +1,4 @@
+import "@flyck/devtools/register";
 // Harnesses render without the app entry, so they register the shipped packages themselves.
 import "@flyck/style/register";
 import "@flyck/auth/register";
@@ -8,7 +9,7 @@ import "@flyck/i18n/register";
 import { describe, expect, fn, it } from "nitro-ui-harness";
 import { Text } from "nitro-ui-renderer";
 import { createRootRoute, createRoute } from "flyck";
-import { renderRouter } from "flyck/testing";
+import { renderRouter } from "@flyck/testing";
 
 // Android predictive back: every back gesture shows the peek of the screen below unless the top
 // screen prevents removal. A cancelled gesture is handled natively and never reaches JavaScript;

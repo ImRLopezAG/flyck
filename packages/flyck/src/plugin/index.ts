@@ -1,6 +1,5 @@
 import { dirname, join } from "node:path";
 import type { Plugin } from "rolldown";
-import { devtoolsPlugin, type DevtoolsPluginContext } from "./devtools";
 import { createRouteGenerator } from "./generate";
 import { parseOptions } from "./options";
 import { platformPlugin } from "./platform";
@@ -33,9 +32,6 @@ export { readSrcDirectory } from "./conventions";
 export { readRouterPluginEntry, resolveConventions, type ConventionOptions } from "./conventions";
 export { posixRelative } from "./paths";
 // tasks — end
-// env — begin
-export { publishCatalog } from "./devtools/catalog";
-// env — end
 export { THEME_COLOR_NAMES, themeColorVariable, themePreamble } from "../theme/preamble";
 
 const IS_SERVER = "@tanstack/router-core/isServer";
@@ -74,7 +70,10 @@ function routeTreePlugin(context: BuildContext, options: ReturnType<typeof parse
 }
 
 /** The `flyck/plugin` bundler plugin, listed in app.json's `bundler.plugins`. */
-export default function flyck(context: DevtoolsPluginContext, input?: unknown): Plugin[] {
+export default function flyck(
+  context: BuildContext & { mode?: "development" | "production" },
+  input?: unknown,
+): Plugin[] {
   const options = parseOptions(input);
   const plugins = [
     clientModePlugin(),
@@ -91,7 +90,6 @@ export default function flyck(context: DevtoolsPluginContext, input?: unknown): 
   if (context.platform === "ios" || context.platform === "android") {
     plugins.push(platformPlugin(context.root, options, context.platform as Platform));
   }
-  if (options.devtools) plugins.push(devtoolsPlugin(context, options.devtools === true ? {} : options.devtools));
   return plugins;
 }
 
@@ -99,3 +97,14 @@ export default function flyck(context: DevtoolsPluginContext, input?: unknown): 
 export { mergeLinking } from "./registry";
 export { linkingPlugin, LINKING, type LinkingPluginOptions } from "./linking";
 // auth — end
+
+// inspector catalog — begin
+export {
+  publishCatalog,
+  currentCatalog,
+  subscribeCatalog,
+  type CatalogRoute,
+  type CatalogEnv,
+  type DevtoolsCatalog,
+} from "./catalog";
+// inspector catalog — end

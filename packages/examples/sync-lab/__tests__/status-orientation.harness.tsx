@@ -1,3 +1,4 @@
+import "@flyck/devtools/register";
 // Harnesses render without the app entry, so they register the shipped packages themselves.
 import "@flyck/style/register";
 import "@flyck/auth/register";
@@ -9,7 +10,7 @@ import { describe, expect, it, waitFor } from "nitro-ui-harness";
 import { systemBarsState } from "nitro-ui-navigation";
 import { Text } from "nitro-ui-renderer";
 import { createRootRoute, createRoute, useScreenOptions } from "flyck";
-import { renderRouter } from "flyck/testing";
+import { renderRouter } from "@flyck/testing";
 
 // Per-screen status bar and orientation, read back from what the system shows. The visible
 // screen's options apply, and the screen below takes over again once it is popped.

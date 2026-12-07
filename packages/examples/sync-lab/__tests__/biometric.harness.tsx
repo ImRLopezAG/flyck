@@ -1,3 +1,4 @@
+import "@flyck/devtools/register";
 // Harnesses render without the app entry, so they register the shipped packages themselves.
 import "@flyck/style/register";
 import "@flyck/auth/register";
@@ -10,7 +11,7 @@ import { Text } from "nitro-ui-renderer";
 import { createRootRoute, createRoute } from "flyck";
 import { createAuth, requireAuth, type AuthAdapter, type AuthSession } from "@flyck/auth";
 import { mockBiometrics } from "@flyck/auth/testing";
-import { renderRouter } from "flyck/testing";
+import { renderRouter } from "@flyck/testing";
 
 // Biometric unlock against the native stacks, with scripted prompt results: the cold-start lock
 // screen and its retry (the built-in screen covers the navigators and nothing protected loads

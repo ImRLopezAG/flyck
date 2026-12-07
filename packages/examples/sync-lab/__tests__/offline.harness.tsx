@@ -1,3 +1,4 @@
+import "@flyck/devtools/register";
 // Harnesses render without the app entry, so they register the shipped packages themselves.
 import "@flyck/style/register";
 import "@flyck/auth/register";
@@ -9,9 +10,9 @@ import { describe, expect, it, waitFor } from "nitro-ui-harness";
 import { Text } from "nitro-ui-renderer";
 import { createRootRoute, createRoute } from "flyck";
 import { useNetwork, useSyncStatus } from "flyck/state";
-import { renderRouter } from "flyck/testing";
+import { renderRouter } from "@flyck/testing";
 
-// Offline behaviour through flyck/testing's setNetwork: hooks and routes follow the
+// Offline behaviour through @flyck/testing's setNetwork: hooks and routes follow the
 // reported network. The device scenarios (real airplane mode, a kill with queued mutations) are
 // verified by hand on iOS and Android; see the plan's U53.
 

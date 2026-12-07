@@ -93,7 +93,7 @@ export function useBlocker(options: {
   shouldBlockFn: (args: BlockerArgs) => boolean | Promise<boolean>;
   disabled?: boolean;
 }): void {
-  const router = useRouter();
+  const router = useRouter() as AnyFlyck;
   const latest = useRef(options.shouldBlockFn);
   latest.current = options.shouldBlockFn;
   const disabled = options.disabled === true;

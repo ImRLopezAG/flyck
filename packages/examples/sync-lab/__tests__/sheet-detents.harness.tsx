@@ -1,3 +1,4 @@
+import "@flyck/devtools/register";
 // Harnesses render without the app entry, so they register the shipped packages themselves.
 import "@flyck/style/register";
 import "@flyck/auth/register";
@@ -9,7 +10,7 @@ import { sheetState } from "nitro-ui-navigation";
 import { describe, expect, it, waitFor } from "nitro-ui-harness";
 import { Text } from "nitro-ui-renderer";
 import { createRootRoute, createRoute, useSheet } from "flyck";
-import { renderRouter } from "flyck/testing";
+import { renderRouter } from "@flyck/testing";
 
 // Sheet detents read back from the open native sheet. Dragging between detents, swipe-down on a
 // non-dismissible sheet and taps through to the screen below run on the simulator and emulator,

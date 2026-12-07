@@ -1,3 +1,4 @@
+import "@flyck/devtools/register";
 // links — begin
 // Harnesses render without the app entry, so they register the shipped packages themselves.
 import "@flyck/style/register";
@@ -9,7 +10,7 @@ import "@flyck/i18n/register";
 import { describe, expect, it } from "nitro-ui-harness";
 import { Text } from "nitro-ui-renderer";
 import { createRootRoute, createRoute } from "flyck";
-import { renderRouter, simulateDeepLink } from "flyck/testing";
+import { renderRouter, simulateDeepLink } from "@flyck/testing";
 
 // Route `linking` through simulateDeepLink: web links reach only opted-in routes, and
 // `linking: false` refuses every deep link.

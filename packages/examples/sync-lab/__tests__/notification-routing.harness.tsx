@@ -1,3 +1,4 @@
+import "@flyck/devtools/register";
 // notifications-routing — begin
 // Harnesses render without the app entry, so they register the shipped packages themselves.
 import "@flyck/style/register";
@@ -10,7 +11,8 @@ import "@flyck/notifications/register";
 import { describe, expect, it } from "nitro-ui-harness";
 import { Text } from "nitro-ui-renderer";
 import { createMiddleware, createRootRoute, createRoute, redirect } from "flyck";
-import { renderRouter, simulateNotificationTap } from "flyck/testing";
+import { renderRouter } from "@flyck/testing";
+import { simulateNotificationTap } from "@flyck/notifications/testing";
 
 // Notification taps through simulateNotificationTap, warm and cold: the tap's URL goes through
 // openUrl's pipeline with source notification, so tabs, stacks and auth guards apply. Actions

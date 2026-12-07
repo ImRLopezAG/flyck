@@ -6,7 +6,7 @@ import { reportAppState, resetAppStates } from "flyck/kit";
 import { biometrics, BiometricError } from "./biometrics";
 import { createAuth, type AuthAdapter, type AuthSession } from "./createAuth";
 import { toMilliseconds } from "./lock/duration";
-import { mockBiometrics, type MockBiometrics } from "./mockBiometrics";
+import { mockBiometrics, type MockBiometrics } from "@flyck/auth/testing";
 import { secureStore } from "./native";
 import { requireAuth } from "./requireAuth";
 import { sessionAdapter } from "./adapter-session";

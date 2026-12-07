@@ -34,6 +34,7 @@
     "react": "19.3.0"
   },
   "devDependencies": {
+    "@flyck/testing": "workspace:*",
     "@types/bun": "1.4.4",
     "@types/react": "19.3.0",
     "nitro-ui-harness": "0.4.0",

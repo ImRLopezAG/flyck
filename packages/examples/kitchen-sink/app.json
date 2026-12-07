@@ -6,7 +6,6 @@
       [
         "flyck/plugin",
         {
-          "devtools": true,
           "linking": {
             "schemes": ["kitchensink"]
           },
@@ -29,7 +28,8 @@
             }
           }
         }
-      ]
+      ],
+      ["@flyck/devtools/plugin", {}]
     ]
   }
 }

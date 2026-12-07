@@ -253,7 +253,7 @@ export function SyncedContainer({
     [router, layout],
   );
   // Streams this container's sync state to the devtools panel in development.
-  const devtools = useMemo(
+  const inspector = useMemo(
     () =>
       connectNativeInspector({
         // Each slot's container shows on its own in the panel; commands and the Timeline go to
@@ -268,9 +268,9 @@ export function SyncedContainer({
   useEffect(
     () => () => {
       reconciler.dispose();
-      devtools.dispose();
+      inspector.dispose();
     },
-    [reconciler, devtools],
+    [reconciler, inspector],
   );
   const probe = useContext(NativeProbeContext);
   const report = (state: NativeState | undefined) => {
@@ -279,7 +279,7 @@ export function SyncedContainer({
       probe.state = state;
       probe.container = ref.current;
     }
-    devtools.reportNative(state);
+    inspector.reportNative(state);
     if (state !== undefined) instrumentationOf(router)?.nativeState();
     onNativeState?.(state);
   };

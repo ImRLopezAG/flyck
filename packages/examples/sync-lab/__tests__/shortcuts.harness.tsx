@@ -1,3 +1,4 @@
+import "@flyck/devtools/register";
 // Harnesses render without the app entry, so they register the shipped packages themselves.
 import "@flyck/style/register";
 import "@flyck/auth/register";
@@ -9,7 +10,7 @@ import { describe, expect, it } from "nitro-ui-harness";
 import { Text } from "nitro-ui-renderer";
 import { createMiddleware, createRootRoute, createRoute } from "flyck";
 import { clearShortcuts, setShortcuts, useUserActivity } from "@flyck/activity";
-import { renderRouter } from "flyck/testing";
+import { renderRouter } from "@flyck/testing";
 
 // Shortcut taps and Handoff continuations reach the router as app hrefs with their source; the
 // native taps themselves run on the simulator and emulator.

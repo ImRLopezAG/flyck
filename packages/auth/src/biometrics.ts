@@ -22,7 +22,7 @@ export interface AuthenticateOptions {
   allowDeviceCredential?: boolean;
 }
 
-/** The native biometric calls, which `flyck/testing` replaces. */
+/** The native biometric calls, which `@flyck/auth/testing` replaces. */
 export interface BiometricsBackend {
   status(): BiometricStatus;
   authenticate(prompt: string, allowDeviceCredential: boolean): Promise<BiometricOutcome>;

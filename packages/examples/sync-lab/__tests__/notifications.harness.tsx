@@ -1,3 +1,4 @@
+import "@flyck/devtools/register";
 // Harnesses render without the app entry, so they register the shipped packages themselves.
 import "@flyck/style/register";
 import "@flyck/auth/register";
@@ -10,7 +11,7 @@ import { Platform } from "nitro-ui-core";
 import { Text } from "nitro-ui-renderer";
 import { createRootRoute, createRoute } from "flyck";
 import { cancel, getPushToken, onTokenChange, schedule } from "@flyck/notifications";
-import { renderRouter } from "flyck/testing";
+import { renderRouter } from "@flyck/testing";
 
 // The native module without the system prompts: scheduling and cancelling a pending local
 // notification, and push availability. The permission prompts, the APNs and FCM tokens and a

@@ -1,10 +1,11 @@
+import "@flyck/devtools/register";
 import { QueryClient } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import { describe, expect, it, waitFor } from "nitro-ui-harness";
 import { Platform } from "nitro-ui-core";
 import { tabBarsState } from "nitro-ui-navigation";
 import { isNotFound } from "flyck";
-import { appSlots, renderRouter, withTheme } from "flyck/testing";
+import { appSlots, renderRouter, withTheme } from "@flyck/testing";
 import { session } from "../src/auth";
 import { routeTree } from "../src/routeTree.gen";
 import theme from "../src/theme";

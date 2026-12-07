@@ -1,7 +1,7 @@
 import { describe, expect, it, waitFor } from "nitro-ui-harness";
 import { Platform } from "nitro-ui-core";
 import { isNotFound } from "flyck";
-import { renderRouter } from "flyck/testing";
+import { renderRouter } from "@flyck/testing";
 import { greeting } from "@/app/modules/greeting";
 import { expectedGreeting } from "../src/app/__tests__/expected";
 import { routeTree } from "../src/routeTree.gen";

@@ -1,3 +1,4 @@
+import "@flyck/devtools/register";
 // Harnesses render without the app entry, so they register the shipped packages themselves.
 import "@flyck/style/register";
 import "@flyck/auth/register";
@@ -8,9 +9,9 @@ import "@flyck/i18n/register";
 import { describe, expect, it } from "nitro-ui-harness";
 import { Text } from "nitro-ui-renderer";
 import { createRootRoute, createRoute } from "flyck";
-import { renderRouter } from "flyck/testing";
+import { renderRouter } from "@flyck/testing";
 
-// Deep links through flyck/testing's openUrl: the router builds the stack and native follows.
+// Deep links through @flyck/testing's openUrl: the router builds the stack and native follows.
 
 function routeTree() {
   const screen = (name: string) => () => <Text>{name}</Text>;

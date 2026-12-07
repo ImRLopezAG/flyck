@@ -27,8 +27,6 @@ export interface RouterPluginOptions {
   tasksDirectory?: string | false | undefined;
   /** What the other platform gets for a route that exists on one platform only. */
   platformRoutes: "notFound" | "error";
-  /** Serves the devtools panel during development. */
-  devtools: boolean | { port?: number };
   /** The cold-start splash: the static launch layer and an optional intro. */
   splash?: SplashOptions | undefined;
   /** URL schemes and associated domains that open the app; `flyck setup` writes them natively. */
@@ -48,7 +46,6 @@ export const defaultOptions: RouterPluginOptions = {
   routeFileIgnorePrefix: "-",
   routerEntry: "./router.tsx",
   platformRoutes: "notFound",
-  devtools: false,
 };
 
 /**
@@ -101,11 +98,6 @@ const coreOptions: { [K in keyof RouterPluginOptions]-?: Parser } = {
     if (value !== "notFound" && value !== "error") {
       throw new Error(`flyck/plugin option "platformRoutes" must be "notFound" or "error".`);
     }
-    return value;
-  },
-  devtools(value) {
-    const valid = typeof value === "boolean" || (typeof value === "object" && value !== null && !Array.isArray(value));
-    if (!valid) throw new Error(`flyck/plugin option "devtools" must be true, false or { port }.`);
     return value;
   },
   splash: (value) => parseSplash(value),

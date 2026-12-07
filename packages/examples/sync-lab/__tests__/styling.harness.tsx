@@ -1,3 +1,4 @@
+import "@flyck/devtools/register";
 // Harnesses render without the app entry, so they register the shipped packages themselves.
 import "@flyck/style/register";
 import "@flyck/auth/register";
@@ -9,7 +10,7 @@ import { describe, expect, it, waitFor } from "nitro-ui-harness";
 import { Platform } from "nitro-ui-core";
 import { createRootRoute, createRoute } from "flyck";
 import { connectThemeStyles, createNativeThemeHost, registerTheme, themeVariables } from "flyck/internal";
-import { renderRouter } from "flyck/testing";
+import { renderRouter } from "@flyck/testing";
 import { Button } from "@flyck/ui";
 import theme from "../src/theme";
 

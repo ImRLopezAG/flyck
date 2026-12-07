@@ -6,7 +6,8 @@ import { createRootRoute, createRoute } from "flyck";
 import { createAuth, requireAuth, type AuthAdapter, type AuthSession } from "@flyck/auth";
 import { setMutationStorage, useSyncStatus } from "flyck/state";
 import { mockBiometrics } from "@flyck/auth/testing";
-import { renderRouter, simulateNotificationTap } from "flyck/testing";
+import { renderRouter } from "@flyck/testing";
+import { simulateNotificationTap } from "@flyck/notifications/testing";
 import { createAccountOutbox } from "../src/accountOutbox";
 import { chatIdFromUrl, foregroundFor } from "../src/logic";
 
