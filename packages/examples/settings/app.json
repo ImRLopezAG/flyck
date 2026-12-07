@@ -23,6 +23,7 @@
           }
         }
       ],
+      "@flyck/flags/plugin",
       [
         "@flyck/permissions/plugin",
         {

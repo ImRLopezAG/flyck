@@ -1,5 +1,5 @@
 import { createFileRoute } from "flyck";
-import { useEntitlements } from "flyck/purchases";
+import { useEntitlements } from "@flyck/purchases";
 import { View } from "nitro-ui-renderer";
 import { Text } from "../../components/Text";
 export const Route = createFileRoute("/_app/export")({

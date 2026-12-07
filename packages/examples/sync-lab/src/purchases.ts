@@ -1,4 +1,4 @@
-import { definePurchases } from "flyck/purchases";
+import { definePurchases } from "@flyck/purchases";
 import { MMKV } from "nitro-mmkv";
 import { useSyncExternalStore } from "react";
 

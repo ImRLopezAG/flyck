@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { createFileRoute } from "flyck";
-import { purchases, useProducts } from "flyck/purchases";
+import { purchases, useProducts } from "@flyck/purchases";
 import { View } from "nitro-ui-renderer";
 import { Text } from "../components/Text";
 import { Button } from "../components/Button";

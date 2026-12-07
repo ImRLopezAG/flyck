@@ -1,6 +1,7 @@
 import { describe, expect, it, waitFor } from "nitro-ui-harness";
 import { Appearance } from "nitro-ui-renderer";
 import "@flyck/i18n/register";
+import "@flyck/flags/register";
 import { withI18n } from "@flyck/i18n/testing";
 import { renderRouter, withTheme } from "flyck/testing";
 import i18n from "virtual:flyck/i18n/config";
