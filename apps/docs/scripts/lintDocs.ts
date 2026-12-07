@@ -95,7 +95,7 @@ export function lintDocs(contentRoot: string, packages: Map<string, WorkspacePac
           const install = INSTALL_LINE.exec(text);
           if (install !== null) {
             for (const word of (install[1] ?? "").trim().split(/\s+/)) {
-              const bare = word.replace(/@[\d^~][^/]*$/, "");
+              const bare = word.replace(/(?<=.)@[^/@]+$/, "");
               if (/^@flyck\//.test(bare) && !packages.has(bare))
                 report(`install snippet names ${bare}, which is not in the workspace.`);
             }

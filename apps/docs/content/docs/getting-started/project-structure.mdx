@@ -9,28 +9,32 @@ description: The files a Flyck app has, what generates which, and how to lay the
 
 With no path options, a Flyck app looks like this:
 
-```bash
-my-app/
-├── app.json                # Nitro UI config; registers flyck/plugin
-├── tsconfig.json           # moduleSuffixes for .ios / .android files, and the @/* alias
-├── package.json
-└── src/
-    ├── index.tsx           # import "flyck/entry"
-    ├── router.tsx          # exports getRouter()
-    ├── routeTree.gen.ts    # generated; do not edit
-    ├── theme.ts            # optional, detected: defineTheme
-    ├── flags.ts            # optional, detected: defineFlags
-    ├── tasks/              # optional, detected: background task files
-    └── routes/
-        ├── __root.tsx      # the app root layout
-        ├── index.tsx       # "/"
-        ├── _tabs.tsx       # pathless tabs layout
-        ├── _tabs/a/route.tsx
-        ├── notes/$id.tsx   # "/notes/$id"
-        └── @player/        # a slot
-            ├── default.tsx
-            └── queue.tsx
-```
+<Files>
+  <Folder name="my-app" defaultOpen>
+    <File name="app.json" note={"Nitro UI config; registers flyck/plugin"} />
+    <File name="tsconfig.json" note={"moduleSuffixes for .ios / .android files, and the @/* alias"} />
+    <File name="package.json" />
+    <Folder name="src" defaultOpen>
+      <File name="index.tsx" note={"import \"flyck/entry\""} />
+      <File name="router.tsx" note={"exports getRouter()"} />
+      <File name="routeTree.gen.ts" note={"generated; do not edit"} />
+      <File name="theme.ts" note={"optional, detected: defineTheme"} />
+      <File name="flags.ts" note={"optional, detected: defineFlags"} />
+      <Folder name="tasks" note={"optional, detected: background task files"} />
+      <Folder name="routes" defaultOpen>
+        <File name="__root.tsx" note={"the app root layout"} />
+        <File name="index.tsx" note={"\"/\""} />
+        <File name="_tabs.tsx" note={"pathless tabs layout"} />
+        <File name="_tabs/a/route.tsx" />
+        <File name="notes/$id.tsx" note={"\"/notes/$id\""} />
+        <Folder name="@player" note={"a slot"} defaultOpen>
+          <File name="default.tsx" />
+          <File name="queue.tsx" />
+        </Folder>
+      </Folder>
+    </Folder>
+  </Folder>
+</Files>
 
 ## A `src/app` and `modules/` layout
 
@@ -40,25 +44,29 @@ The same app can keep its routes in `src/app` and colocate feature code with the
 ["flyck/plugin", { "routesDirectory": "app", "routeFileIgnorePattern": "(^|/)(modules|__tests__)(/|$)" }]
 ```
 
-```bash
-my-app/
-├── app.json
-├── tsconfig.json           # "paths": { "@/*": ["./src/*"] }
-└── src/
-    ├── index.tsx
-    ├── router.tsx
-    ├── routeTree.gen.ts    # generated
-    └── app/                # routesDirectory
-        ├── __root.tsx
-        ├── index.tsx
-        ├── about.ios.tsx   # an iOS-only route
-        ├── modules/        # ignored: ordinary modules, never routes
-        │   ├── greeting.ts
-        │   ├── greeting.ios.ts
-        │   ├── PlatformBadge.ios.tsx
-        │   └── PlatformBadge.android.tsx
-        └── __tests__/      # ignored
-```
+<Files>
+  <Folder name="my-app" defaultOpen>
+    <File name="app.json" />
+    <File name="tsconfig.json" note={"\"paths\": { \"@/*\": [\"./src/*\"] }"} />
+    <Folder name="src" defaultOpen>
+      <File name="index.tsx" />
+      <File name="router.tsx" />
+      <File name="routeTree.gen.ts" note={"generated"} />
+      <Folder name="app" note={"routesDirectory"} defaultOpen>
+        <File name="__root.tsx" />
+        <File name="index.tsx" />
+        <File name="about.ios.tsx" note={"an iOS-only route"} />
+        <Folder name="modules" note={"ignored: ordinary modules, never routes"} defaultOpen>
+          <File name="greeting.ts" />
+          <File name="greeting.ios.ts" />
+          <File name="PlatformBadge.ios.tsx" />
+          <File name="PlatformBadge.android.tsx" />
+        </Folder>
+        <Folder name="__tests__" note={"ignored"} />
+      </Folder>
+    </Folder>
+  </Folder>
+</Files>
 
 Files in `modules/` and `__tests__/` are ordinary modules. They never become routes or not-found screens, and their `.ios` and `.android` variants still resolve, including through the `@/*` alias. See [Path aliases](/docs/routing/file-conventions#path-aliases). The `layout-lab` example in `packages/examples/layout-lab` is this layout.
 

@@ -11,19 +11,9 @@ description: What the alpha release covers, how to install it and the known issu
 - Not everything is built. Each page says whether its feature is implemented, partly implemented or planned.
 - Device verification is uneven. Some scenarios have only run in the harness. The gaps below name what has not been checked on a device.
 
-## Not on npm
+## Not on npm yet
 
-`flyck` is not published. Its `package.json` version is `0.0.0`. Apps depend on it from the repository workspace:
-
-```json
-{
-  "dependencies": {
-    "flyck": "workspace:*"
-  }
-}
-```
-
-See [Installation](/docs/getting-started/installation).
+Every Flyck package is versioned <FlyckVersion /> and released together, under the `alpha` dist-tag, once the first release is tagged. Until then, apps depend on Flyck from the repository workspace with `workspace:*`. See [Installation](/docs/getting-started/installation).
 
 ## Pinned Nitro UI 0.4.0 and bun patches
 

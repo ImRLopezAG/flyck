@@ -29,6 +29,8 @@ describe("docs lint", () => {
       "11: `flyck add telepathy` names @flyck/telepathy, which is not in the workspace.",
       '15: "flyck/purchases" is not an export of flyck. Features moved to their @flyck/* package.',
       '16: "@flyck/ui/nowhere" is not an export of @flyck/ui.',
+      // Dist-tags are stripped like versions: real packages pass, unknown ones still fail.
+      "20: install snippet names @flyck/ghost, which is not in the workspace.",
     ]);
   });
 

@@ -7,8 +7,7 @@ description: Route middleware with TanStack Start's builder shape, and redirects
 
 `createMiddleware()` builds client middleware. A handler must return the result of `next()`, and can add to the route context:
 
-```ts
-// src/auth.ts
+```ts title="src/auth.ts"
 import { createMiddleware, redirect } from "flyck";
 
 export const authMiddleware = createMiddleware().handler(({ next, location }) => {
@@ -19,8 +18,7 @@ export const authMiddleware = createMiddleware().handler(({ next, location }) =>
 
 A route lists it in `middleware`. It runs before `beforeLoad` on every navigation into the route and its children:
 
-```tsx
-// src/routes/_authed.tsx
+```tsx title="src/routes/_authed.tsx"
 export const Route = createFileRoute("/_authed")({
   middleware: [authMiddleware],
 });

@@ -13,8 +13,7 @@ A layout route sets `navigator` to render its children in a native container fro
 | `"tabs"` | A tab bar; each tab is its own stack |
 | `"split"` | A split view: sidebar and detail, detail stacked over it at compact width |
 
-```tsx
-// src/routes/_tabs.tsx
+```tsx title="src/routes/_tabs.tsx"
 import { createFileRoute } from "flyck";
 
 export const Route = createFileRoute("/_tabs")({
@@ -24,8 +23,7 @@ export const Route = createFileRoute("/_tabs")({
 
 Each tab is a folder with a layout route. The tab's `screen` options are tab bar options:
 
-```tsx
-// src/routes/_tabs/a/route.tsx
+```tsx title="src/routes/_tabs/a/route.tsx"
 export const Route = createFileRoute("/_tabs/a")({
   screen: { title: "Inbox", tabBarBadge: 3 },
   // Defaults for every screen in the Inbox stack.
@@ -33,8 +31,7 @@ export const Route = createFileRoute("/_tabs/a")({
 });
 ```
 
-```tsx
-// src/routes/_tabs/b/route.tsx
+```tsx title="src/routes/_tabs/b/route.tsx"
 export const Route = createFileRoute("/_tabs/b")({
   navigator: "split",
   screen: { title: "Library" },
@@ -70,8 +67,7 @@ export const Route = createFileRoute("/_tabs/search")({
 
 A tabs layout's `accessory` names one of its [slots](/docs/routing/slots) and shows it above the tab bar on every tab, such as a mini player:
 
-```tsx
-// src/routes/_tabs.tsx
+```tsx title="src/routes/_tabs.tsx"
 export const Route = createFileRoute("/_tabs")({
   navigator: "tabs",
   accessory: "player",
