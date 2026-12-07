@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import { Button, ModalBottomSheet, TextField } from "flyck/ui";
-import { FloatingActionButton } from "flyck/ui/android";
+import { Button, ModalBottomSheet, TextField } from "@flyck/ui";
+import { FloatingActionButton } from "@flyck/ui/android";
 import { useSafeAreaInsets, View } from "nitro-ui-renderer";
 import { isBlank } from "./logic";
 

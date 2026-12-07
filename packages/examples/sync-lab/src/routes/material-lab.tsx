@@ -1,5 +1,5 @@
 import { createFileRoute, useTheme } from "flyck";
-import { Button, VStack } from "flyck/ui";
+import { Button, VStack } from "@flyck/ui";
 import { NitroModules } from "nitro-core";
 import { useState } from "react";
 import { Text } from "../components/Text";

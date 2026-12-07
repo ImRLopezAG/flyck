@@ -1,3 +1,6 @@
+// Harnesses render without the app entry, so they register the shipped packages themselves.
+import "@flyck/style/register";
+import "@flyck/ui/register";
 import { describe, expect, it, render, waitFor } from "nitro-ui-harness";
 import { Platform } from "nitro-ui-core";
 import { View } from "nitro-ui-renderer";
@@ -19,7 +22,7 @@ import {
   Switch,
   TextField,
   Toggle,
-} from "flyck/ui";
+} from "@flyck/ui";
 import { useState, type ComponentType } from "react";
 
 // The shared native controls as Nitro views. The harness cannot touch the screen, so each

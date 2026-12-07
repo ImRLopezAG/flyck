@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { createFileRoute } from "flyck";
 import { requestPermission, schedule } from "flyck/notifications";
-import { Button, Section, Switch, ListItem, ScrollView } from "flyck/ui";
+import { Button, Section, Switch, ListItem, ScrollView } from "@flyck/ui";
 import { ScrollViewContent, Text, View } from "nitro-ui-renderer";
 import { appLock, auth, setAppLock } from "../../../auth";
 import { AppLockRollbackError } from "../../../appLock";

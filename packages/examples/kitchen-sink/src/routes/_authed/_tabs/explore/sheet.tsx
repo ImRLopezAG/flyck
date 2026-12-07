@@ -1,5 +1,5 @@
 import { createFileRoute, useRouter, useSheet } from "flyck";
-import { Button, HStack, VStack } from "flyck/ui";
+import { Button, HStack, VStack } from "@flyck/ui";
 import { Screen } from "../../../../components/Screen";
 import { Text } from "nitro-ui-renderer";
 

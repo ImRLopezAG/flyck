@@ -15,6 +15,7 @@
   },
   "dependencies": {
     "@flyck/style": "0.0.0",
+    "@flyck/ui": "0.0.0",
     "@tanstack/db": "1.0.0-rc.1.7",
     "@tanstack/query-core": "5.108.4",
     "@tanstack/query-db-collection": "1.5.4",

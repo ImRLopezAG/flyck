@@ -1,7 +1,7 @@
 import { createFileRoute } from "flyck";
 import { useFlag } from "flyck/flags";
 import { useT } from "flyck/i18n";
-import { ListItem, Section } from "flyck/ui";
+import { ListItem, Section } from "@flyck/ui";
 import { Page } from "../components/Page";
 import { useValueLabels } from "../labels";
 import { usePreferences } from "../preferences";

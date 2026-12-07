@@ -1,11 +1,11 @@
 ---
 title: Native UI
-description: Native controls, menus, dialogs and layout helpers from flyck/ui, plus iOS-only and Android-only components.
+description: Native controls, menus, dialogs and layout helpers from @flyck/ui, plus iOS-only and Android-only components.
 ---
 
 <Status kind="implemented" />
 
-`flyck/ui` ships native controls that render UIKit views on iOS and Material Views on Android. They take the theme's `primary` colour as their tint, and controls that navigate take a typed route target like `Link`.
+`@flyck/ui` ships native controls that render UIKit views on iOS and Material Views on Android. They take the theme's `primary` colour as their tint, and controls that navigate take a typed route target like `Link`.
 
 Android components use Material Views, not Compose. Compose could not be measured because Nitro UI's Gradle project lacks the Compose compiler plugin, and on iOS SwiftUI hosting was about 15 times slower to lay out than UIKit.
 
@@ -14,7 +14,7 @@ Android components use Material Views, not Compose. Compose could not be measure
 A `UIButton` on iOS and a `MaterialButton` on Android. With `to`, pressing it navigates, and press-in starts the target's loaders.
 
 ```tsx
-import { Button } from "flyck/ui";
+import { Button } from "@flyck/ui";
 
 <Button title="Open" to="/notes/$id" params={{ id: "7" }} />
 <Button title="Add" icon="plus" />
@@ -36,7 +36,7 @@ Per-platform options go in `ios` and `android` and win over the shared props. Th
 `Menu` is a button that opens a native menu: a `UIButton` menu on iOS and a `PopupMenu` on Android. `ContextMenu` wraps its children and opens a menu on long press: a `UIContextMenuInteraction` on iOS and a `PopupMenu` on Android. `DropdownMenu` is an alias of `Menu`.
 
 ```tsx
-import { Button, ContextMenu, Menu } from "flyck/ui";
+import { Button, ContextMenu, Menu } from "@flyck/ui";
 
 <Menu
   title="More"
@@ -143,10 +143,10 @@ A `UIProgressView` or `UIActivityIndicatorView` on iOS, and Material's progress 
 
 ### Swipe actions
 
-`SwipeActions` from `flyck/ui` wraps a row so that a horizontal swipe reveals its actions. `leading` and `trailing` are lists of `{ title, icon?, destructive?, color?, onPress }`, and each action's `onPress` runs when it is chosen. On iOS the actions show as buttons behind the row, and a full swipe runs the first one unless `fullSwipe` is `false`. On Android the row follows the finger over the first action's colour and runs it past half the row, as Gmail does. Every action is also a VoiceOver and TalkBack action on the row.
+`SwipeActions` from `@flyck/ui` wraps a row so that a horizontal swipe reveals its actions. `leading` and `trailing` are lists of `{ title, icon?, destructive?, color?, onPress }`, and each action's `onPress` runs when it is chosen. On iOS the actions show as buttons behind the row, and a full swipe runs the first one unless `fullSwipe` is `false`. On Android the row follows the finger over the first action's colour and runs it past half the row, as Gmail does. Every action is also a VoiceOver and TalkBack action on the row.
 
 ```tsx
-import { SwipeActions } from "flyck/ui";
+import { SwipeActions } from "@flyck/ui";
 
 <SwipeActions
   leading={[{ title: "Read", icon: "envelope.open", onPress: markRead }]}
@@ -174,7 +174,7 @@ import { SwipeActions } from "flyck/ui";
 `Alert.show` and `ActionSheet.show` resolve with the chosen action, or `null` when dismissed. `AlertDialog` and `ConfirmationDialog` are aliases.
 
 ```tsx
-import { Alert } from "flyck/ui";
+import { Alert } from "@flyck/ui";
 
 const action = await Alert.show({
   title: "Delete note?",
@@ -184,12 +184,12 @@ const action = await Alert.show({
 
 ## iOS-only components
 
-Import from `flyck/ui/ios` in a `.ios.tsx` file or behind `Platform.OS === "ios"`. An Android build that still uses one fails and names the file.
+Import from `@flyck/ui/ios` in a `.ios.tsx` file or behind `Platform.OS === "ios"`. An Android build that still uses one fails and names the file.
 
 `ColorPicker`, `ControlGroup`, `DisclosureGroup`, `Gauge`, `Overlay`, `Popover`.
 
 ```tsx
-import { ColorPicker, Gauge } from "flyck/ui/ios";
+import { ColorPicker, Gauge } from "@flyck/ui/ios";
 
 <ColorPicker value={0xff0000ff} title="Accent" onChange={onChange} />
 <Gauge value={0.4} label="Storage" />
@@ -197,12 +197,12 @@ import { ColorPicker, Gauge } from "flyck/ui/ios";
 
 ## Android-only components
 
-Import from `flyck/ui/android` in a `.android.tsx` file or behind `Platform.OS === "android"`. An iOS build that still uses one fails and names the file.
+Import from `@flyck/ui/android` in a `.android.tsx` file or behind `Platform.OS === "android"`. An iOS build that still uses one fails and names the file.
 
 `Badge`, `BadgedBox`, `Card`, `Carousel`, `Checkbox`, `Chip`, `FloatingActionButton`, `MaterialTheme`, `RadioButton`, `Snackbar`, `SplitButtonLayout`, `Surface`, `ToggleButton`, `Tooltip`, and the `useMaterialTheme` hook.
 
 ```tsx
-import { Card, Chip, MaterialTheme } from "flyck/ui/android";
+import { Card, Chip, MaterialTheme } from "@flyck/ui/android";
 
 <MaterialTheme colors={{ surface: "#FF0000", surfaceContainer: "#00FF00" }} shapes={{ small: 4, medium: 20 }}>
   <Card variant="outlined" onPress={onPress} />
@@ -221,7 +221,7 @@ Thin wrappers over Nitro UI's `View` and `List`:
 - `LazyHStack` (`LazyRow`) and `LazyVStack` (`LazyColumn`) are virtualized lists.
 
 ```tsx
-import { Button, HStack, VStack } from "flyck/ui";
+import { Button, HStack, VStack } from "@flyck/ui";
 
 <VStack spacing={12}>
   <HStack spacing={8}>

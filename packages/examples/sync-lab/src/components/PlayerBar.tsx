@@ -1,6 +1,6 @@
 import { useMemo, useRef } from "react";
 import { useTabAccessoryPlacement, useTheme } from "flyck";
-import { Button } from "flyck/ui";
+import { Button } from "@flyck/ui";
 import { TapGestureRecognizer, Text, useSafeAreaInsets, View } from "nitro-ui-renderer";
 
 /**

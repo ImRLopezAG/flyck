@@ -1,5 +1,5 @@
 import { createFileRoute, useAccessibility, useScaledFontSize } from "flyck";
-import { Button, IconButton, Switch, VStack } from "flyck/ui";
+import { Button, IconButton, Switch, VStack } from "@flyck/ui";
 import { Text } from "../components/Text";
 import { Screen } from "../components/Screen";
 

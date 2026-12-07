@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { HStack } from "flyck/ui";
+import { HStack } from "@flyck/ui";
 import { useSafeAreaInsets, View } from "nitro-ui-renderer";
 
 /**

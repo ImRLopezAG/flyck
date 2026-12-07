@@ -1,6 +1,6 @@
 import { createFileRoute } from "flyck";
 import { Text } from "../components/Text";
-import { Button, ContextMenu, HStack, IconButton, Menu, SegmentedControl, VStack } from "flyck/ui";
+import { Button, ContextMenu, HStack, IconButton, Menu, SegmentedControl, VStack } from "@flyck/ui";
 import { useState } from "react";
 import { Screen } from "../components/Screen";
 

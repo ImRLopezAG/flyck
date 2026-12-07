@@ -1,5 +1,5 @@
 import { createFileRoute, useTheme, type ColorSchemePreference } from "flyck";
-import { Button, HStack, SegmentedControl, VStack } from "flyck/ui";
+import { Button, HStack, SegmentedControl, VStack } from "@flyck/ui";
 import { View } from "nitro-ui-renderer";
 import { Text } from "../components/Text";
 import { Screen } from "../components/Screen";

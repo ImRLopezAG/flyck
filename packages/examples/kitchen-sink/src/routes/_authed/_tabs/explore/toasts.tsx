@@ -1,5 +1,5 @@
 import { createFileRoute, useRouter } from "flyck";
-import { Button, toast, VStack } from "flyck/ui";
+import { Button, toast, VStack } from "@flyck/ui";
 import { Screen } from "../../../../components/Screen";
 
 export const Route = createFileRoute("/_authed/_tabs/explore/toasts")({

@@ -1,5 +1,5 @@
 import { createFileRoute, useNavigate } from "flyck";
-import { Form, ListItem, Section } from "flyck/ui";
+import { Form, ListItem, Section } from "@flyck/ui";
 import { ScrollView, ScrollViewContent } from "nitro-ui-renderer";
 
 // A catalogue of the router's UI surface; each row opens a screen that shows one feature.

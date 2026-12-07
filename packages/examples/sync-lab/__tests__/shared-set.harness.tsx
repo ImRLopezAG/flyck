@@ -1,3 +1,6 @@
+// Harnesses render without the app entry, so they register the shipped packages themselves.
+import "@flyck/style/register";
+import "@flyck/ui/register";
 import { describe, expect, it, render, waitFor } from "nitro-ui-harness";
 import { Platform } from "nitro-ui-core";
 import { createListDataSource, Text, View } from "nitro-ui-renderer";
@@ -22,7 +25,7 @@ import {
   Spacer,
   VStack,
   ZStack,
-} from "flyck/ui";
+} from "@flyck/ui";
 import { useState } from "react";
 
 // Divider, Icon, Label, Pager, Form, Section, ListItem and the layout aliases as Nitro views.

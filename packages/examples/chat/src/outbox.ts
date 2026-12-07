@@ -2,7 +2,7 @@ import { useSyncExternalStore } from "react";
 import { MutationObserver, QueryClient, type Mutation } from "@tanstack/query-core";
 import { MMKV } from "nitro-mmkv";
 import { setMutationStorage } from "flyck/state";
-import { toast } from "flyck/ui";
+import { toast } from "@flyck/ui";
 import { postMessage, type Message } from "./api";
 import { createAccountOutbox, ownerOf, type Owned } from "./accountOutbox";
 import { auth } from "./auth";

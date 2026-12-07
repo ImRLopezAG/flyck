@@ -1,5 +1,5 @@
 import { useNavigate, useTabAccessoryPlacement, useTheme } from "flyck";
-import { Button } from "flyck/ui";
+import { Button } from "@flyck/ui";
 import { PlayerBar } from "../../../../PlayerBar";
 import { Text } from "nitro-ui-renderer";
 

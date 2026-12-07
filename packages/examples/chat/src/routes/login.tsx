@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { createFileRoute } from "flyck";
-import { Button } from "flyck/ui";
+import { Button } from "@flyck/ui";
 import { auth } from "../auth";
 import { Screen } from "../components";
 import { errorText } from "../logic";

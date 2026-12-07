@@ -1,5 +1,5 @@
 import { createFileRoute, useRouter } from "flyck";
-import { Button, TextField, VStack } from "flyck/ui";
+import { Button, TextField, VStack } from "@flyck/ui";
 import { useState } from "react";
 import { Screen } from "../components/Screen";
 import { session } from "../auth";

@@ -5,7 +5,7 @@ description: Define one typed theme in src/theme.ts with defineTheme, and read i
 
 <Status kind="implemented" />
 
-An app defines one theme. Native bars, tabs, `flyck/ui` components and the splash all use it, and the light, dark or system choice persists across launches.
+An app defines one theme. Native bars, tabs, `@flyck/ui` components and the splash all use it, and the light, dark or system choice persists across launches.
 
 ## Define the theme
 
@@ -43,7 +43,7 @@ The generated route tree imports `src/theme.ts` and registers it, so tokens are 
 
 ```tsx
 import { useTheme } from "flyck";
-import { Button } from "flyck/ui";
+import { Button } from "@flyck/ui";
 import { View } from "nitro-ui-renderer";
 
 function Card() {
@@ -70,7 +70,7 @@ export const Route = createFileRoute("/theme")({
 });
 ```
 
-Navigators apply the theme natively: `UINavigationBarAppearance` and `UITabBarAppearance` on iOS, and Material colours on Android. `flyck/ui` maps the theme to `MaterialTheme` on Android and to the tint colour on iOS.
+Navigators apply the theme natively: `UINavigationBarAppearance` and `UITabBarAppearance` on iOS, and Material colours on Android. `@flyck/ui` maps the theme to `MaterialTheme` on Android and to the tint colour on iOS.
 
 ## Android Material colours
 

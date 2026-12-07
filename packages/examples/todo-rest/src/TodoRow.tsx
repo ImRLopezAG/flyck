@@ -1,5 +1,5 @@
 import { useTheme } from "flyck";
-import { ContextMenu, Icon, ListItem, SwipeActions, type PlatformIcon } from "flyck/ui";
+import { ContextMenu, Icon, ListItem, SwipeActions, type PlatformIcon } from "@flyck/ui";
 import type { ShownTodo } from "./logic";
 
 const TRASH: PlatformIcon = { ios: "trash", android: "delete" };

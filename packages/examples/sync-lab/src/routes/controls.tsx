@@ -19,7 +19,7 @@ import {
   TextField,
   Toggle,
   VStack,
-} from "flyck/ui";
+} from "@flyck/ui";
 import { useState } from "react";
 
 const SIZES = ["Small", "Medium", "Large"];

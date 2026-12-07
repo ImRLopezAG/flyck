@@ -1,9 +1,12 @@
+// Harnesses render without the app entry, so they register the shipped packages themselves.
+import "@flyck/style/register";
+import "@flyck/ui/register";
 import { describe, expect, it, render, waitFor } from "nitro-ui-harness";
 import { NitroModules } from "nitro-core";
 import { Platform } from "nitro-ui-core";
 import { Text, View } from "nitro-ui-renderer";
 import { useState, type ReactNode } from "react";
-import { ContextMenu, SwipeActions } from "flyck/ui";
+import { ContextMenu, SwipeActions } from "@flyck/ui";
 
 // Rows with swipe actions and menus register custom accessibility actions on Android. Mounting
 // and unmounting them over and over must leave no bookkeeping behind, or every row stays alive.

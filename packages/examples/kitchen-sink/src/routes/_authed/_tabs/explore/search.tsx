@@ -1,5 +1,5 @@
 import { createFileRoute } from "flyck";
-import { Form, ListItem, Section } from "flyck/ui";
+import { Form, ListItem, Section } from "@flyck/ui";
 import { ScrollView, ScrollViewContent } from "nitro-ui-renderer";
 
 const FRUIT = ["Apple", "Apricot", "Banana", "Blueberry", "Cherry", "Grape", "Lemon", "Mango", "Peach", "Pear", "Plum"];

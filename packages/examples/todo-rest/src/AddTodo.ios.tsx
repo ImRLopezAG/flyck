@@ -1,5 +1,5 @@
 import { useRef, useState } from "react";
-import { TextField } from "flyck/ui";
+import { TextField } from "@flyck/ui";
 import { isBlank, titleCase } from "./logic";
 
 /** The text starts where a todo's title does: the row inset, the icon and the gap between them. */
