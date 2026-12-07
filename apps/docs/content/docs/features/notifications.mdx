@@ -64,7 +64,7 @@ const stop = onTokenChange((next) => sendToServer(next));
   CLI simulator builds run with `CODE_SIGNING_ALLOWED=NO`, so `aps-environment` is not embedded and `getPushToken()` fails on the iOS simulator. Whether to sign simulator builds ad hoc is an open question.
 </Callout>
 
-These functions throw when flyck's native module is missing.
+These functions throw when Flyck's native module is missing.
 
 ## Local notifications
 

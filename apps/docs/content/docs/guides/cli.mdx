@@ -1,6 +1,6 @@
 ---
 title: CLI
-description: "The flyck command line (setup, doctor, splash, links, i18n and sourcemaps) and the rule that it touches only flyck's own native settings."
+description: "The Flyck command line (setup, doctor, splash, links, i18n and sourcemaps) and the rule that it touches only Flyck's own native settings."
 ---
 
 <Status kind="implemented" />
@@ -13,14 +13,14 @@ bunx flyck setup
 
 ## Scope rule
 
-`setup` edits only flyck's own native settings. It never becomes a general native config system for permissions, usage strings, background modes or icons. Anything it can't do for you is printed as a `todo:` line. Commit what it writes.
+`setup` edits only Flyck's own native settings. It never becomes a general native config system for permissions, usage strings, background modes or icons. Anything it can't do for you is printed as a `todo:` line. Commit what it writes.
 
 ## Commands
 
 | Command | What it does | Exit code |
 | --- | --- | --- |
 | `add <name>` | Installs a feature package, adds its `app.json` entry and runs setup. See [Adding features](/docs/guides/adding-features). | 0, or 1 on an error |
-| `setup` | Writes flyck's native settings from `app.json`. | 0, or 1 on an error |
+| `setup` | Writes Flyck's native settings from `app.json`. | 0, or 1 on an error |
 | `doctor` | Reports where the native files differ from the `app.json` options. | 0 when they match, 1 otherwise |
 | `splash` | Writes only the native launch layer from the `splash` option. | 0, or 1 on an error |
 | `links`, `i18n`, `sourcemaps` | See below. | 0, or 1 on an error |

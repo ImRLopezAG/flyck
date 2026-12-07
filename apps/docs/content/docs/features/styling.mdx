@@ -17,7 +17,7 @@ The package has no CLI parts, so `flyck add` only writes the dependency and inst
 
 ## The approach
 
-A standalone styling package in this monorepo compiles CSS to Nitro UI props at build time. It works in any Nitro UI app, with or without the router. flyck re-exports it as `@flyck/style`, `@flyck/style/plugin/tailwind` and `@flyck/style/plugin/stylex`. One CSS-to-native core serves both front ends, and both run in Rolldown.
+A standalone styling package in this monorepo compiles CSS to Nitro UI props at build time. It works in any Nitro UI app, with or without the router. Flyck re-exports it as `@flyck/style`, `@flyck/style/plugin/tailwind` and `@flyck/style/plugin/stylex`. One CSS-to-native core serves both front ends, and both run in Rolldown.
 
 CSS declarations map onto Nitro UI's props:
 

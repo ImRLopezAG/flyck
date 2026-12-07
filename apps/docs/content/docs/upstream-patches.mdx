@@ -1,11 +1,11 @@
 ---
 title: Upstream patches
-description: Every bun patch flyck's workspace applies, what it changes, the issues it fixes and its upstream status.
+description: Every bun patch Flyck's workspace applies, what it changes, the issues it fixes and its upstream status.
 ---
 
 <Status kind="partial" />
 
-flyck never forks Nitro UI. Local fixes and upstream backports live as `bun patch` files in the root `patches/` folder, listed under `patchedDependencies` in the root `package.json`. Only the example apps install nitro-ui-navigation, and flyck declares it as a peer, so your app never receives these patches by installing flyck. Apply them yourself if you want the gated features.
+Flyck never forks Nitro UI. Local fixes and upstream backports live as `bun patch` files in the root `patches/` folder, listed under `patchedDependencies` in the root `package.json`. Only the example apps install nitro-ui-navigation, and Flyck declares it as a peer, so your app never receives these patches by installing Flyck. Apply them yourself if you want the gated features.
 
 ## Patches
 

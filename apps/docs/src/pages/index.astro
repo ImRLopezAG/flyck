@@ -1,28 +1,30 @@
 ---
 import Layout from "@/layouts/layout.astro";
 import { Home } from "@/components/home";
+import flyckPackage from "../../../../packages/flyck/package.json";
+const version = flyckPackage.version;
 const features = [
   { title: "Files are routes", text: "Add a file under src/routes and get a typed native screen. createFileRoute, params, search and loaders work the TanStack Router way.", href: "/docs/routing/file-conventions" },
   { title: "Native navigators", text: "Stacks, tabs, split views, modals and sheets are nitro-ui-navigation's native controllers, kept in step with the router.", href: "/docs/routing/navigators" },
-  { title: "Configured from app.json", text: "One plugin entry, one src/router.tsx and the __root route. The setup CLI edits only flyck's own native settings.", href: "/docs/getting-started/installation" },
+  { title: "Configured from app.json", text: "One plugin entry, one src/router.tsx and the __root route. The setup CLI edits only Flyck's own native settings.", href: "/docs/getting-started/installation" },
 ];
 ---
-<Layout title="File-based routing for Nitro UI" description="flyck is a mobile-only, file-based router for Nitro UI, built on TanStack Router. Alpha.">
+<Layout title="File-based routing for Nitro UI" description="Flyck is a mobile-only, file-based router for Nitro UI, built on TanStack Router. Alpha.">
   <Home pathname={Astro.url.pathname} client:load>
     <main class="mx-auto w-full max-w-5xl px-4 py-16 sm:px-6 md:py-24">
       <a href="/docs/alpha-status" class="inline-flex items-center gap-2 rounded-full border border-fd-border px-3 py-1 text-sm text-fd-muted-foreground hover:text-fd-foreground">
-        <span class="size-2 rounded-full bg-fd-primary"></span> Alpha · v0.0.0 · not published to npm
+        <span class="size-2 rounded-full bg-fd-primary"></span> Alpha · v{version}
       </a>
       <h1 class="mt-6 text-4xl font-semibold tracking-tight sm:text-5xl">File-based routing<br />for native Nitro UI apps.</h1>
       <p class="mt-5 max-w-2xl text-lg text-fd-muted-foreground">
-        flyck turns <code>src/routes</code> into a native iOS and Android app. It is built on TanStack Router core and bundled by Vite and Rolldown. React Native is not involved.
+        Flyck turns <code>src/routes</code> into a native iOS and Android app. It is built on TanStack Router core and bundled by Vite and Rolldown. React Native is not involved.
       </p>
       <div class="mt-8 flex flex-wrap gap-3">
         <a href="/docs/getting-started/installation" class="rounded-lg bg-fd-primary px-4 py-2 font-medium text-fd-primary-foreground">Get started</a>
         <a href="/docs" class="rounded-lg border border-fd-border px-4 py-2 font-medium">Read the docs</a>
       </div>
       <div class="mt-6 max-w-2xl rounded-lg border border-fd-border bg-fd-muted p-4 text-sm text-fd-muted-foreground">
-        <strong class="text-fd-foreground">Alpha notice.</strong> APIs change without notice, and some features rely on patched Nitro UI packages. Every docs page says whether its feature is implemented or only planned.
+        <strong class="text-fd-foreground">Alpha notice.</strong> APIs change without notice. Flyck runs on stock Nitro UI 0.4.0. Features that need unreleased Nitro UI work stay off on stock and warn in development. Every docs page says whether its feature is implemented or planned.
       </div>
       <section class="mt-16 grid gap-4 md:grid-cols-3">
         {features.map((f) => (

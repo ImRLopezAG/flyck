@@ -23,7 +23,7 @@ The server is in memory with no authentication. A fresh checkout has no `src/rou
 
 ## The two lists
 
-- **Todos** has no local copy of its own. Query fetches the list and a collection holds the rows. A change calls a collection handler, which queues a Query mutation. Online it is sent at once. Offline flyck pauses it, keeps it in MMKV across an app kill, and sends the queue in order, with backoff, when the network returns. Until the server confirms a change, its row shows a small cloud-slash glyph.
+- **Todos** has no local copy of its own. Query fetches the list and a collection holds the rows. A change calls a collection handler, which queues a Query mutation. Online it is sent at once. Offline Flyck pauses it, keeps it in MMKV across an app kill, and sends the queue in order, with backoff, when the network returns. Until the server confirms a change, its row shows a small cloud-slash glyph.
 - **Shopping** is local first. Its collection is stored in MMKV, and the handlers hand each change to `createOutbox`, which sends it in order once online.
 
 Both send the offline mutation id as an `idempotency-key` header, and the server treats a repeated create as already stored. See [Offline](/docs/features/offline) and [Database](/docs/features/database#your-own-api).

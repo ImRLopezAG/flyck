@@ -5,7 +5,7 @@ description: The flyck/plugin entry in app.json, every option it takes including
 
 <Status kind="implemented" />
 
-flyck has no config file of its own. You list `flyck/plugin` in `app.json` under `bundler.plugins`, and Nitro UI's bundler loads it. A plugin entry is either a module name or a `[name, options]` pair. Changing the plugin list needs a dev-server restart.
+Flyck has no config file of its own. You list `flyck/plugin` in `app.json` under `bundler.plugins`, and Nitro UI's bundler loads it. A plugin entry is either a module name or a `[name, options]` pair. Changing the plugin list needs a dev-server restart.
 
 <Callout title="Needs Nitro UI 0.4.0">
 Nitro UI reads the `bundler` key from 0.4.0 on (upstream PR #927). Older versions ignore it.
@@ -170,7 +170,7 @@ export function getRouter() {
 
 ## Entry file
 
-Nitro UI's `entry` in `app.json` defaults to `src/index.tsx`. With flyck it is one import:
+Nitro UI's `entry` in `app.json` defaults to `src/index.tsx`. With Flyck it is one import:
 
 ```tsx title="src/index.tsx"
 import "flyck/entry";

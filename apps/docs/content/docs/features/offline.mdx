@@ -57,7 +57,7 @@ queryClient.setMutationDefaults(["addNote"], {
 
 - A replayed mutation retries 5 times, with a delay doubling from 1 second up to 30 seconds, before it counts as failed.
 - Failed mutations stay stored and are not retried automatically after a restart.
-- Paused mutations are stored in flyck's native store by default. Call `setMutationStorage({ getItem, setItem, removeItem })` before the router is created to use another store, such as nitro-mmkv.
+- Paused mutations are stored in Flyck's native store by default. Call `setMutationStorage({ getItem, setItem, removeItem })` before the router is created to use another store, such as nitro-mmkv.
 
 ### Sync status
 

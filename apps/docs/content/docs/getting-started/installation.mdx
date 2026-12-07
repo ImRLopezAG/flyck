@@ -1,10 +1,10 @@
 ---
 title: Installation
-description: Create a Flyck app with bun create flyck, or add flyck to an existing Nitro UI app, then add features with flyck add.
+description: Create a Flyck app with bun create Flyck, or add Flyck to an existing Nitro UI app, then add features with Flyck add.
 ---
 
 <Status kind="partial">
-  The alpha packages aren't published to npm yet. `bun create flyck` and the `bun add` commands below work once they are. Until then, use the workspace route in [Add flyck to an existing app](#add-flyck-to-an-existing-app).
+  The alpha packages aren't published to npm yet. `bun create flyck` and the `bun add` commands below work once they are. Until then, use the workspace route in [Add Flyck to an existing app](#add-flyck-to-an-existing-app).
 </Status>
 
 ## Create an app
@@ -39,14 +39,14 @@ bunx flyck add db
 
 `flyck add` writes the dependency and the `app.json` entry and runs setup. [Adding features](/docs/guides/adding-features) explains each step, and [Packages](/docs/features/packages) lists every package with its command and entry.
 
-## Add flyck to an existing app
+## Add Flyck to an existing app
 
 <Steps>
 <Step>
 
 ### Add the dependencies
 
-flyck is not on npm yet. Add your app to the flyck repository's Bun workspace (as `packages/examples/sync-lab` is) and depend on the packages with `workspace:*`. The starter's dependencies are the template:
+Flyck is not on npm yet. Add your app to the Flyck repository's Bun workspace (as `packages/examples/sync-lab` is) and depend on the packages with `workspace:*`. The starter's dependencies are the template:
 
 ```json
 {

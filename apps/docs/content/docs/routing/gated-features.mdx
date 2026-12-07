@@ -5,7 +5,7 @@ description: The navigationFixes opt-in for behaviour that needs the patched nit
 
 <Status kind="implemented" />
 
-Some behaviour depends on fixes to nitro-ui-navigation 0.3.0 that Nitro UI has not released: #932 (iOS reset or quick push-pop-push loses routes) and #933 (native back ignores `usePreventRemove`). flyck builds these features behind a router option that defaults to off:
+Some behaviour depends on fixes to nitro-ui-navigation 0.3.0 that Nitro UI has not released: #932 (iOS reset or quick push-pop-push loses routes) and #933 (native back ignores `usePreventRemove`). Flyck builds these features behind a router option that defaults to off:
 
 ```tsx
 export function getRouter() {
