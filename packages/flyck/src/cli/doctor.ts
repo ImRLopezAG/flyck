@@ -1,5 +1,5 @@
-import { realpathSync } from "node:fs";
-import { relative } from "node:path";
+import { existsSync, readdirSync, realpathSync } from "node:fs";
+import { join, relative } from "node:path";
 import { directDependencies, packageFolder, readManifest } from "./discover";
 
 /** Version and native-linking invariants of the app's installed dependency graph. */
@@ -14,6 +14,16 @@ export function doctorPackages(root: string): string[] {
   }
   const visited = new Set<string>();
   const copies = new Set<string>();
+  const installedIn = (directory: string): string[] => {
+    if (!existsSync(directory)) return [];
+    return readdirSync(directory)
+      .filter((name) => !name.startsWith("."))
+      .flatMap((name) => {
+        const path = join(directory, name);
+        return name.startsWith("@") ? readdirSync(path).map((child) => join(path, child)) : [path];
+      })
+      .filter((path) => existsSync(join(path, "package.json")));
+  };
   const visit = (folder: string) => {
     const real = realpathSync(folder);
     if (visited.has(real)) return;
@@ -29,6 +39,8 @@ export function doctorPackages(root: string): string[] {
       const dependency = packageFolder(folder, name);
       if (dependency !== undefined) visit(dependency);
     }
+    // An extraneous nested copy can still be resolved by a package at runtime.
+    for (const installed of installedIn(join(folder, "node_modules"))) visit(installed);
   };
   visit(core);
   for (const name of Object.keys(directDependencies(app))) {
@@ -37,6 +49,7 @@ export function doctorPackages(root: string): string[] {
     else if (name.startsWith("@flyck/"))
       problems.push(`${name} is declared but not installed; run your package manager's install command.`);
   }
+  for (const installed of installedIn(join(root, "node_modules"))) visit(installed);
   if (copies.size > 1)
     problems.push(
       `Multiple copies of flyck are installed: ${[...copies].map((path) => relative(root, path)).join(", ")}. Deduplicate flyck.`,

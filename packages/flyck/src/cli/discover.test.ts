@@ -49,7 +49,6 @@ it("reports unequal package versions, missing direct UI/style, and nested copies
   json(join(root, "node_modules/@flyck/maps/package.json"), {
     name: "@flyck/maps",
     version: "2",
-    dependencies: { flyck: "1" },
   });
   const problems = doctorPackages(root).join("\n");
   expect(problems).toContain("@flyck/maps");
