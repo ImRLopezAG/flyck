@@ -587,6 +587,20 @@ Device checks then found two `WindowLeaked` errors when Android recreates the Ac
   - The tarballs are still at `0.0.0`. The real prerelease version bump happens in U19.
   - Sync on stock Turso needs the `setHttpImpl` change upstream.
 
+**Wave 11 (U19 preparation), 2026-12-07.**
+- **Test purge** before CI goes public, modelled on pingdotgg/t3code #22557 and #49319. Low-signal tests were cut: type-redundant checks, trivial wrappers, mock mirrors, copy checks, duplicates, real-timer waits. Routing, sync, auth, privacy, purchases, CLI file safety, every guard and every fix-linked test were kept.
+  - About 60 of 1,560 tests went: core 672 → 657, feature packages 548 → 509, the rest 337 → 333. Two slow tests now use fake timers or microtasks.
+  - The review restored two over-cuts: the overlay order, which keeps the lock cover above the devtools URL, and the full-swipe opt-out on destructive rows.
+- **Release setup, like cvx-kit:**
+  - `release.yml` runs on a `v*` tag through npm trusted publishing (OIDC) in an `npm` environment, with no token anywhere.
+  - It publishes only if the tagged commit is on main and CI passed on it, and only if the tag equals the shared version.
+  - It publishes under the prerelease id, and never a prerelease as `latest`. It skips versions already on npm and creates a GitHub prerelease from the changelog.
+  - `ci.yml` runs on pushes to main and on pull requests.
+  - There is an MIT `LICENSE` and a public README.
+  - Every package is at `0.0.1-alpha.0`. A patch changeset was used: a minor one jumps to `1.0.0` because the packages are each other's peers.
+- **The review** found two over-cuts, a shallow main-ancestry fetch, a `latest` prerelease id, release notes that ran after publishing, a non-idempotent GitHub release step and CI concurrency on main. All are fixed.
+- **History:** rewritten in a fresh clone with `git-filter-repo`. The old work address became the Gmail address in commit metadata, and was replaced in this plan's text. The result is pushed as `main` only, with no tags.
+
 ### Assumptions
 
 - Wave F of the alpha plan (U83 configurable paths, U17 docs) merges before U1 starts. U1 renames whatever U83 and U17 produced.
