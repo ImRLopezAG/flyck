@@ -2,6 +2,9 @@ import { expect, it, vi } from "vite-plus/test";
 // The on-device harness runner and native navigation; only the testing entry's module graph matters.
 vi.mock("nitro-ui-harness", () => ({ render: () => {}, waitFor: () => {} }));
 vi.mock("virtual:flyck/slots", () => ({ slots: [] }));
+// The testing entry registers the built-in features the way the app entry does; that list loads
+// native modules, so here it registers nothing and the check sees only what the test registers.
+vi.mock("../extensions/in-tree", () => ({}));
 vi.mock(
   "nitro-ui-navigation",
   () =>
