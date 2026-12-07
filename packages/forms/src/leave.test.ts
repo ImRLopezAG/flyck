@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vite-plus/test";
 import { askToLeave, leaveDialog } from "./leave";
 
-const flush = () => new Promise<void>((resolve) => setTimeout(resolve, 0));
+const flush = async () => {};
 
 describe("leaving a form with unsaved changes", () => {
   it("removes the screen when the user discards", async () => {
@@ -51,7 +51,7 @@ describe("leaving a form with unsaved changes", () => {
     askToLeave({
       submitting: () => false,
       byRouter: false,
-      confirm: async () => Promise.reject(new Error("no module")),
+      confirm: () => Promise.reject(new Error("no module")),
       proceed,
     });
     await flush();
