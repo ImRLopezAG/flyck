@@ -13,7 +13,7 @@ const banned = [
   "@oslojs/crypto",
   "@tanstack/react-form",
 ];
-const basePackages = new Set(["flyck", "@flyck/ui", "@flyck/style"]);
+export const basePackages: ReadonlySet<string> = new Set(["flyck", "@flyck/ui", "@flyck/style"]);
 
 export function assertMinimalLockfile(lock: string) {
   for (const name of banned) {
@@ -42,6 +42,41 @@ function checkNativeModules(app: string) {
   console.log(`Minimal app native modules: ${modules.sort().join(", ")}`);
 }
 
+/** Scaffolds `app` from the packed starter, with the packed `include` packages as overrides. */
+export function createStarterApp(
+  packages: PackedPackage[],
+  root: string,
+  app: string,
+  include: ReadonlySet<string>,
+  extra: Record<string, string> = {},
+) {
+  const starter = packages.find(({ name }) => name === "create-flyck");
+  if (!starter) throw new Error("Pack create-flyck before running the app checks.");
+  run("tar", ["-xzf", starter.tarball, "-C", root], root);
+  const overrides = Object.fromEntries(
+    packages.filter(({ name }) => include.has(name)).map(({ name, tarball }) => [name, `file:${tarball}`]),
+  );
+  run(
+    "node",
+    [
+      join(root, "package/dist/cli.js"),
+      app,
+      "--no-install",
+      ...Object.entries(overrides)
+        .filter(([name]) => basePackages.has(name))
+        .flatMap(([name, spec]) => ["--spec", `${name}=${spec}`]),
+    ],
+    root,
+  );
+  const manifestPath = join(app, "package.json");
+  const manifest = JSON.parse(readFileSync(manifestPath, "utf8"));
+  manifest.overrides = overrides;
+  for (const [name, spec] of Object.entries({ ...extra, ...overrides })) {
+    if (!basePackages.has(name)) manifest.dependencies[name] = spec;
+  }
+  writeFileSync(manifestPath, JSON.stringify(manifest, null, 2) + "\n");
+}
+
 /** Runs outside the workspace, so neither hoisting nor the demo's patches can mask a missing dependency. */
 export function minimalAppCheck(
   options: { packs?: string; platforms?: string[]; device?: string; lock?: string } = {},
@@ -53,26 +88,7 @@ export function minimalAppCheck(
   const root = mkdtempSync(join(tmpdir(), "flyck-minimal-"));
   const app = join(root, "MinimalApp");
   try {
-    const starter = packages.find(({ name }) => name === "create-flyck");
-    if (!starter) throw new Error("Pack create-flyck before running the minimal-app check.");
-    run("tar", ["-xzf", starter.tarball, "-C", root], root);
-    const overrides = Object.fromEntries(
-      packages.filter(({ name }) => basePackages.has(name)).map(({ name, tarball }) => [name, `file:${tarball}`]),
-    );
-    run(
-      "node",
-      [
-        join(root, "package/dist/cli.js"),
-        app,
-        "--no-install",
-        ...Object.entries(overrides).flatMap(([name, spec]) => ["--spec", `${name}=${spec}`]),
-      ],
-      root,
-    );
-    const manifestPath = join(app, "package.json");
-    const manifest = JSON.parse(readFileSync(manifestPath, "utf8"));
-    manifest.overrides = overrides;
-    writeFileSync(manifestPath, JSON.stringify(manifest, null, 2) + "\n");
+    createStarterApp(packages, root, app, basePackages);
     run("bun", ["install"], app);
     assertMinimalLockfile(readFileSync(join(app, "bun.lock"), "utf8"));
     if (existsSync(join(app, "patches"))) throw new Error("Minimal app must have no patches directory.");

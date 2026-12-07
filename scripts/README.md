@@ -14,6 +14,7 @@ bun run --cwd packages/telemetry test:native
 bun run --cwd apps/docs build
 bun run pack:all
 bun run check:consumer
+bun run check:stock-turso
 bun run check:versions
 ```
 
@@ -27,7 +28,18 @@ because Nitro UI discovers native modules from the app's direct dependencies.
 
 `check:consumer` needs pnpm. It installs all tarballs into a temporary consumer
 with isolated linking and hoisting disabled, then checks every public entry with
-TypeScript's bundler resolution. It removes the consumer afterwards.
+TypeScript's bundler resolution. It installs the packages' optional peers too, then
+runs a second pass with `skipLibCheck: false` that fails on any error in a published
+`flyck` or `@flyck/*` declaration, or in the consumer's own file. Errors inside
+third-party declarations are left out of that pass, because Flyck doesn't control them.
+It removes the consumer afterwards.
+
+`check:stock-turso` scaffolds a starter app with the packed `@flyck/db` and stock
+`@tursodatabase/sync-react-native` 0.8.4 from npm, with no patches, and fails if the
+installed SDK has the workspace patch's `setHttpImpl`. It type-checks and bundles, for iOS
+and Android, an app that opens a local database. Pass `--platform ios,android` (with
+`--lock` and `--device`, as for the minimal app) to build it too; it builds nothing by
+default.
 
 `check:versions` versions a disposable copy of the manifests with one changeset
 for UI, verifies that every publishable package gets the same alpha version,
