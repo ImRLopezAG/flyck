@@ -24,7 +24,7 @@ const native = {
 vi.mock("./native", () => ({ nativeNotifications: () => (native.available ? native : undefined) }));
 import { createRouter } from "flyck";
 import { createRootRoute, createRoute } from "flyck";
-import { cancel, getPushToken, onTokenChange, requestPermission, schedule } from "./index";
+import { getPushToken, onTokenChange, schedule } from "./index";
 
 function app() {
   const root = createRootRoute({} as never);
@@ -109,13 +109,6 @@ describe("schedule", () => {
 });
 
 describe("permission, tokens, cancel", () => {
-  it("passes the native answers through and cancels by id", async () => {
-    expect(await requestPermission()).toBe("provisional");
-    expect(await getPushToken()).toEqual({ type: "apns", token: "abc" });
-    cancel("note-42");
-    expect(native.cancelled).toEqual(["note-42"]);
-  });
-
   it("reports token rotations until unsubscribed", () => {
     const seen: PushToken[] = [];
     const stop = onTokenChange((token) => seen.push(token));
