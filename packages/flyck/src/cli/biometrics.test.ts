@@ -2,8 +2,7 @@ import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, write
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, test } from "vite-plus/test";
-import { messageId } from "../i18n/core/identity";
-import { encodeCatalog } from "../i18n/core/storage";
+import { provideUsageStringTranslations } from "../cli-kit/usageStrings";
 import { parseAuth } from "../plugin/auth";
 import { parseOptions } from "../plugin/options";
 import { readSetupOptions } from "./entries";
@@ -17,18 +16,27 @@ let root: string;
 const read = (path: string) => readFileSync(join(root, path), "utf8");
 const setup = () => runSetup(root, readSetupOptions(root, parseOptions(readPluginEntry(root))));
 
+// What the i18n package provides: the app's other locales and their finished translations.
+let catalogs: Record<string, Record<string, string>> = {};
 function configure(options: { i18n?: string[] } = {}) {
   const app = JSON.parse(read("app.json"));
   app.bundler.plugins.push(["flyck/plugin/auth", { faceIdUsageDescription: USAGE }]);
-  if (options.i18n !== undefined) app.bundler.plugins.push(["flyck/plugin/i18n", { locales: options.i18n }]);
   writeFileSync(join(root, "app.json"), JSON.stringify(app));
+  const locales = options.i18n?.slice(1);
+  if (locales !== undefined) {
+    provideUsageStringTranslations(() => ({ locales, translate: (locale, source) => catalogs[locale]?.[source] }));
+  }
 }
 
 beforeEach(() => {
   root = mkdtempSync(join(tmpdir(), "flyck-biometrics-"));
   cpSync(fixture, root, { recursive: true });
 });
-afterEach(() => rmSync(root, { recursive: true, force: true }));
+afterEach(() => {
+  rmSync(root, { recursive: true, force: true });
+  provideUsageStringTranslations(undefined);
+  catalogs = {};
+});
 
 describe("flyck setup: Face ID", () => {
   test("auth may carry only the Face ID usage string", () => {
@@ -47,23 +55,7 @@ describe("flyck setup: Face ID", () => {
 
   test("with i18n, writes each locale's translation, and the source text where none is finished", () => {
     configure({ i18n: ["en", "es", "fr"] });
-    mkdirSync(join(root, "src/locales"), { recursive: true });
-    const id = messageId({ message: USAGE });
-    writeFileSync(
-      join(root, "src/locales/es.po"),
-      encodeCatalog({
-        locale: "es",
-        messages: {
-          [id]: {
-            source: USAGE,
-            message: "Desbloquea tus notas con Face ID.",
-            locations: [],
-            obsolete: false,
-            fuzzy: false,
-          },
-        },
-      }),
-    );
+    catalogs = { es: { [USAGE]: "Desbloquea tus notas con Face ID." } };
     const { notes } = setup();
     expect(read("ios/App/es.lproj/InfoPlist.strings")).toContain(
       '"NSFaceIDUsageDescription" = "Desbloquea tus notas con Face ID.";',
@@ -75,19 +67,9 @@ describe("flyck setup: Face ID", () => {
 });
 
 describe("flyck setup: localized usage strings for Face ID and permissions together", () => {
-  const translate = (locale: string, pairs: Record<string, string>) =>
-    writeFileSync(
-      join(root, `src/locales/${locale}.po`),
-      encodeCatalog({
-        locale,
-        messages: Object.fromEntries(
-          Object.entries(pairs).map(([source, message]) => [
-            messageId({ message: source }),
-            { source, message, locations: [], obsolete: false, fuzzy: false },
-          ]),
-        ),
-      }),
-    );
+  const translate = (locale: string, pairs: Record<string, string>) => {
+    catalogs[locale] = pairs;
+  };
   function withPermissions(options: Record<string, unknown> | undefined) {
     const app = JSON.parse(read("app.json"));
     app.bundler.plugins = app.bundler.plugins.filter(
@@ -101,7 +83,6 @@ describe("flyck setup: localized usage strings for Face ID and permissions toget
   test("translates both, keeps the app's own keys, and changes nothing on a rerun", () => {
     configure({ i18n: ["en", "es"] });
     withPermissions({ camera: "Scan codes", location: { whenInUse: "Find stores" } });
-    mkdirSync(join(root, "src/locales"), { recursive: true });
     translate("es", { [USAGE]: "Desbloquea tus notas con Face ID.", "Scan codes": "Escanear códigos" });
     mkdirSync(join(root, "ios/App/es.lproj"), { recursive: true });
     writeFileSync(join(root, STRINGS), '/* App strings */\n"CFBundleDisplayName" = "Notas";\n');

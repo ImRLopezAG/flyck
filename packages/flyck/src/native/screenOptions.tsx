@@ -17,7 +17,7 @@ import { sheetScreenOptions } from "./sheet";
 // sheet-search — end
 // i18n — begin
 import { getTranslator } from "../extensions/presentation";
-import type { Translator } from "../i18n/runtime/locale";
+import type { Translator } from "../router/translator";
 // i18n — end
 
 /**

@@ -133,7 +133,7 @@ app.setNetwork({ isConnected: true });
 - `simulateNotificationTap(app, url, { action, text })`: taps a notification, or answers an action or reply. Given render options instead of an app, it cold-starts the app from the tap.
 - `mockBiometrics()`: scripted Face ID, Touch ID and BiometricPrompt results, see [Authentication](/docs/features/auth#testing).
 - `mockScreenSecurity()`: records secure-screen requests and drives `useScreenCapture`, see [Secure screens](/docs/features/secure-screens#testing).
-- `withTheme(theme)` and `withI18n(config)`: set the theme or the locale for a test. Each returns a function that restores the previous one.
+- `withTheme(theme)`, and `withI18n(config)` from `@flyck/i18n/testing`: set the theme or the locale for a test. Each returns a function that restores the previous one.
 
 <Callout type="warn" title="No foreground notification">
   `flyck/testing` cannot simulate a notification arriving while the app is in the foreground. See [Alpha status](/docs/alpha-status).

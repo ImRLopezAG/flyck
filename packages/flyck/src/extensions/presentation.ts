@@ -1,6 +1,6 @@
 import type { Theme } from "../theme/defineTheme";
 import type { ControlPalette } from "../theme/useTheme";
-import type { Translator } from "../i18n/runtime/locale";
+import type { Translator } from "../router/translator";
 import { extensionRegistry } from "./registry";
 
 export const getTheme: typeof import("../theme/useTheme").getTheme = (...args) =>

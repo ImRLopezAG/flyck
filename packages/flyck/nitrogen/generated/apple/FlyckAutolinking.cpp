@@ -20,7 +20,6 @@
 #include <Flyck/private/HybridPurchasesSpecSwift.hpp>
 #include <Flyck/private/HybridRouterAccessibilitySpecSwift.hpp>
 #include <Flyck/private/HybridRouterActivitySpecSwift.hpp>
-#include <Flyck/private/HybridRouterLocaleSpecSwift.hpp>
 #include <Flyck/private/HybridRouterTelemetrySpecSwift.hpp>
 #include <Flyck/private/HybridRouterThemeSpecSwift.hpp>
 #include <Flyck/private/HybridScreenSecuritySpecSwift.hpp>
@@ -46,7 +45,6 @@ namespace margelo::nitro::flyck {
     HybridClassRegistry::registerHybridClass("flyck.Purchases", HybridPurchasesSpecSwift::Class::get());
     HybridClassRegistry::registerHybridClass("flyck.RouterAccessibility", HybridRouterAccessibilitySpecSwift::Class::get());
     HybridClassRegistry::registerHybridClass("flyck.RouterActivity", HybridRouterActivitySpecSwift::Class::get());
-    HybridClassRegistry::registerHybridClass("flyck.RouterLocale", HybridRouterLocaleSpecSwift::Class::get());
     HybridClassRegistry::registerHybridClass("flyck.RouterTelemetry", HybridRouterTelemetrySpecSwift::Class::get());
     HybridClassRegistry::registerHybridClass("flyck.RouterTheme", HybridRouterThemeSpecSwift::Class::get());
     HybridClassRegistry::registerHybridClass("flyck.ScreenSecurity", HybridScreenSecuritySpecSwift::Class::get());

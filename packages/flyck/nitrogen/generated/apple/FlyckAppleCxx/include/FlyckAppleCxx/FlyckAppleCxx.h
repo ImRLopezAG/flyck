@@ -99,8 +99,6 @@ namespace Flyck { class HybridRouterActivitySpec_cxx; }
 namespace Flyck { class AppShortcut; }
 // Forward declaration of `UserActivityOptions` to properly resolve imports.
 namespace Flyck { class UserActivityOptions; }
-// Forward declaration of `HybridRouterLocaleSpec_cxx` to properly resolve imports.
-namespace Flyck { class HybridRouterLocaleSpec_cxx; }
 // Forward declaration of `HybridRouterTelemetrySpec_cxx` to properly resolve imports.
 namespace Flyck { class HybridRouterTelemetrySpec_cxx; }
 // Forward declaration of `HybridRouterThemeSpec_cxx` to properly resolve imports.
@@ -161,8 +159,6 @@ namespace margelo::nitro::flyck { class HybridPurchasesSpecSwift; }
 namespace margelo::nitro::flyck { class HybridRouterAccessibilitySpecSwift; }
 // Forward declaration of `HybridRouterActivitySpecSwift` to properly resolve imports.
 namespace margelo::nitro::flyck { class HybridRouterActivitySpecSwift; }
-// Forward declaration of `HybridRouterLocaleSpecSwift` to properly resolve imports.
-namespace margelo::nitro::flyck { class HybridRouterLocaleSpecSwift; }
 // Forward declaration of `HybridRouterTelemetrySpecSwift` to properly resolve imports.
 namespace margelo::nitro::flyck { class HybridRouterTelemetrySpecSwift; }
 // Forward declaration of `HybridRouterThemeSpecSwift` to properly resolve imports.
@@ -360,13 +356,6 @@ namespace margelo::nitro::flyck::swift_bridge {
   }
   std__shared_ptr_margelo__nitro__flyck__HybridRouterActivitySpec_ create_std__shared_ptr_margelo__nitro__flyck__HybridRouterActivitySpec_(void* NON_NULL pointer);
   void* NON_NULL get_std__shared_ptr_margelo__nitro__flyck__HybridRouterActivitySpec_(const std::shared_ptr<HybridObject>& value);
-  using std__shared_ptr_margelo__nitro__flyck__HybridRouterLocaleSpec_ = std::shared_ptr<margelo::nitro::flyck::HybridRouterLocaleSpecSwift>;
-  using std__weak_ptr_margelo__nitro__flyck__HybridRouterLocaleSpec_ = std::weak_ptr<margelo::nitro::flyck::HybridRouterLocaleSpecSwift>;
-  inline std__weak_ptr_margelo__nitro__flyck__HybridRouterLocaleSpec_ weakify_std__shared_ptr_margelo__nitro__flyck__HybridRouterLocaleSpec_(const std__shared_ptr_margelo__nitro__flyck__HybridRouterLocaleSpec_& value) {
-    return value;
-  }
-  std__shared_ptr_margelo__nitro__flyck__HybridRouterLocaleSpec_ create_std__shared_ptr_margelo__nitro__flyck__HybridRouterLocaleSpec_(void* NON_NULL pointer);
-  void* NON_NULL get_std__shared_ptr_margelo__nitro__flyck__HybridRouterLocaleSpec_(const std::shared_ptr<HybridObject>& value);
   using std__shared_ptr_margelo__nitro__flyck__HybridRouterTelemetrySpec_ = std::shared_ptr<margelo::nitro::flyck::HybridRouterTelemetrySpecSwift>;
   using std__weak_ptr_margelo__nitro__flyck__HybridRouterTelemetrySpec_ = std::weak_ptr<margelo::nitro::flyck::HybridRouterTelemetrySpecSwift>;
   inline std__weak_ptr_margelo__nitro__flyck__HybridRouterTelemetrySpec_ weakify_std__shared_ptr_margelo__nitro__flyck__HybridRouterTelemetrySpec_(const std__shared_ptr_margelo__nitro__flyck__HybridRouterTelemetrySpec_& value) {

@@ -103,18 +103,6 @@ describe("route tree generation", () => {
     const register = tree().match(/interface Register \{([^}]*)\}/)![1]!;
     expect(register).toContain("flags: typeof flags");
   });
-  // i18n — begin
-  test("the footer registers the locales of app.json's flyck/plugin/i18n entry", async () => {
-    writeFileSync(
-      join(root, "app.json"),
-      JSON.stringify({ bundler: { plugins: [["flyck/plugin/i18n", { locales: ["en", "es"] }]] } }),
-    );
-    await withFeatures(defaultOptions).run();
-    const register = tree().match(/interface Register \{([^}]*)\}/)![1]!;
-    expect(register).toContain("locales: readonly ['en', 'es']");
-  });
-  // i18n — end
-
   test("the footer maps each layout route to its navigator", async () => {
     await withFeatures(defaultOptions).run();
     expect(tree()).toMatch(/interface RouteNavigators \{\s*'\/_tabs': 'tabs'\s*'\/_tabs\/': 'stack'\s*\}/);

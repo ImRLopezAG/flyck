@@ -1,5 +1,5 @@
 import { describe, expect, it } from "nitro-ui-harness";
-import { createSourceTranslator, messageId } from "flyck/i18n";
+import { createSourceTranslator, messageId } from "@flyck/i18n";
 
 // Hermes `Intl` on the device, in the two locales sync-lab ships (R126). Dates format in UTC so
 // the result does not depend on the device's time zone.

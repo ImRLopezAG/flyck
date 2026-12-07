@@ -30,7 +30,7 @@
         }
       ],
       [
-        "flyck/plugin/i18n",
+        "@flyck/i18n/plugin",
         {
           "locales": ["en", "es"]
         }

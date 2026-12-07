@@ -28,7 +28,6 @@ export default defineConfig({
         "notifications",
         "tasks",
         "theme",
-        "i18n",
         "devtools",
         "splash",
         "permissions",
@@ -43,10 +42,6 @@ export default defineConfig({
       "src/entry/index.tsx",
       "src/plugin/env/index.ts",
       "src/env.ts",
-      // i18n — begin
-      "src/plugin/i18n/index.ts",
-      "src/i18n/index.ts",
-      // i18n — end
       "src/devtools/index.ts",
       "src/testing/index.tsx",
       "src/state/index.ts",
@@ -117,8 +112,6 @@ export default defineConfig({
       // The UI components import nitro-core, which needs the native runtime too.
       "nitro-core": new URL("test/stubs/nitro-core.ts", import.meta.url).pathname,
       "nitro-ui-core": new URL("test/stubs/nitro-ui-core.ts", import.meta.url).pathname,
-      // Node has the Intl APIs the app bundle polyfills for Hermes.
-      "virtual:flyck/i18n/intl": new URL("test/stubs/empty.ts", import.meta.url).pathname,
     },
     include: ["src/**/*.test.{ts,tsx}", "test/**/*.test.{ts,tsx}"],
     typecheck: { enabled: true, include: ["test/types/**/*.test-d.ts"] },
