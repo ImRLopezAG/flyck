@@ -5,12 +5,15 @@ import { join } from "node:path";
 import { parsePlist, writePlist } from "../cli-kit/plist";
 import { iosAppFolder } from "../cli-kit/paths";
 import type { DiscoveredModule, SetupStep } from "./discover";
+import type { SetupOptions } from "./entries";
 import { knownOwnedBlocks, OWNED_BLOCKS, withoutBlocks } from "./owned";
 import { runSetup } from "./setup";
 
 const fixture = join(import.meta.dirname, "__fixtures__/template");
 const MANIFEST = "android/app/src/main/AndroidManifest.xml";
 let root: string;
+// The steps under test read no options.
+const options = {} as SetupOptions;
 const read = (path: string) => readFileSync(join(root, path), "utf8");
 const plistPath = () => join(iosAppFolder(root), "Info.plist");
 const identifiers = () =>
@@ -65,12 +68,12 @@ describe("flyck setup: blocks of uninstalled packages", () => {
     ["@flyck/tasks", "@flyck/share"],
   ])("removes %s's blocks once it is uninstalled and keeps %s's", (removed, kept) => {
     install(removed, kept);
-    runSetup(root, {}, [module("@flyck/share"), module("@flyck/tasks")]);
+    runSetup(root, options, [module("@flyck/share"), module("@flyck/tasks")]);
     expect(read(MANIFEST)).toContain(`<!-- ${removed} -->`);
     expect(JSON.parse(read(OWNED_BLOCKS)).packages).toHaveProperty([removed]);
 
     install(kept);
-    runSetup(root, {}, [module(kept)]);
+    runSetup(root, options, [module(kept)]);
     expect(read(MANIFEST)).not.toContain(`<!-- ${removed} -->`);
     expect(read(MANIFEST)).toContain(`<!-- ${kept} -->`);
     for (const entry of knownOwnedBlocks(root)[removed]!) {
@@ -82,17 +85,17 @@ describe("flyck setup: blocks of uninstalled packages", () => {
 
     const manifest = read(MANIFEST);
     const plist = readFileSync(plistPath(), "utf8");
-    expect(runSetup(root, {}, [module(kept)]).written).toEqual([]);
+    expect(runSetup(root, options, [module(kept)]).written).toEqual([]);
     expect(read(MANIFEST)).toBe(manifest);
     expect(readFileSync(plistPath(), "utf8")).toBe(plist);
   });
 
   it("cleans up an app set up before the record existed", () => {
     install("@flyck/share", "@flyck/tasks");
-    runSetup(root, {}, [module("@flyck/share"), module("@flyck/tasks")]);
+    runSetup(root, options, [module("@flyck/share"), module("@flyck/tasks")]);
     rmSync(join(root, OWNED_BLOCKS));
     install("@flyck/tasks");
-    runSetup(root, {}, [module("@flyck/tasks")]);
+    runSetup(root, options, [module("@flyck/tasks")]);
     expect(read(MANIFEST)).not.toContain("<!-- @flyck/share -->");
     expect(read(MANIFEST)).toContain("<!-- @flyck/tasks -->");
   });
@@ -101,10 +104,10 @@ describe("flyck setup: blocks of uninstalled packages", () => {
     const own = "<!-- my block -->\n<!-- flyck share: hand-written, no end marker -->\n";
     writeFileSync(join(root, MANIFEST), read(MANIFEST).replace("</application>", `${own}</application>`));
     const before = read(MANIFEST);
-    runSetup(root, {}, []);
+    runSetup(root, options, []);
     expect(read(MANIFEST)).toBe(before);
     install();
-    runSetup(root, {}, []);
+    runSetup(root, options, []);
     expect(read(MANIFEST)).toBe(before);
     expect(existsSync(join(root, OWNED_BLOCKS))).toBe(false);
   });
@@ -114,7 +117,7 @@ describe("flyck setup: blocks of uninstalled packages", () => {
     const record = { packages: { "@flyck/gone": [{ kind: "block", file: "../outside.xml", start: "a", end: "b" }] } };
     mkdirSync(join(root, ".flyck"));
     writeFileSync(join(root, OWNED_BLOCKS), JSON.stringify(record));
-    expect(() => runSetup(root, {}, [])).toThrow("outside the app folder");
+    expect(() => runSetup(root, options, [])).toThrow("outside the app folder");
   });
 });
 

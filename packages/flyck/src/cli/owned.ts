@@ -100,9 +100,12 @@ function removeEntry(text: string, entry: OwnedEntry): string {
         .join("\n");
     case "plist-key":
     case "plist-prefix": {
-      const plist = parsePlist(text);
-      if (!isDict(plist) || !(entry.key in plist)) return text;
-      const { [entry.key]: value, ...rest } = plist;
+      const parsed = parsePlist(text);
+      if (!isDict(parsed) || !(entry.key in parsed)) return text;
+      const plist = parsed as Dict;
+      const value = plist[entry.key];
+      const rest: Dict = { ...plist };
+      delete rest[entry.key];
       if (entry.kind === "plist-key") return writePlist(rest);
       if (!Array.isArray(value)) return text;
       const kept = value.filter((item) => typeof item !== "string" || !item.startsWith(entry.prefix));
@@ -167,7 +170,7 @@ export function recordOwnedBlocks(root: string, modules: readonly DiscoveredModu
   );
   for (const { name, module } of [...modules].sort((a, b) => a.name.localeCompare(b.name))) {
     const entries = module.generated?.(root) ?? [];
-    if (entries.length > 0) packages[name] = entries;
+    if (entries.length > 0) packages[name] = [...entries];
     else delete packages[name];
   }
   if (Object.keys(packages).length === 0 && !existsSync(path)) return [];
