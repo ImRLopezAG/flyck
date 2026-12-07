@@ -5,6 +5,7 @@ import { Step, Steps } from "fumadocs-ui/components/steps";
 import type { MDXComponents } from "mdx/types";
 import { Status } from "./status";
 import { File, Files, Folder } from "./files";
+import { DeviceMedia } from "./device-media";
 import { FlyckVersion, StarterDependencies } from "./versions";
 
 export function getMDXComponents(components?: MDXComponents) {
@@ -20,6 +21,7 @@ export function getMDXComponents(components?: MDXComponents) {
     File,
     FlyckVersion,
     StarterDependencies,
+    DeviceMedia,
     ...components,
   } satisfies MDXComponents;
 }
