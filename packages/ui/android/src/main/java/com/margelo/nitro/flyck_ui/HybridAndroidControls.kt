@@ -542,6 +542,15 @@ class HybridAndroidFab private constructor(private val hosted: HostedContent) :
 
 /** A Yoga container that shows its tooltip on a long press anywhere over its children. */
 private class TooltipViewGroup(context: Context) : NitroViewGroup(context) {
+  private val strandedLayout = StrandedLayout(this)
+
+  override fun requestLayout() {
+    super.requestLayout()
+    // The constructor runs before this property is set.
+    @Suppress("SENSELESS_COMPARISON")
+    if (strandedLayout != null) strandedLayout.requested()
+  }
+
   private val handler = Handler(Looper.getMainLooper())
   private val slop = ViewConfiguration.get(context).scaledTouchSlop
   private var downX = 0f
