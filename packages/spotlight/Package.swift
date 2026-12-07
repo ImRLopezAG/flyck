@@ -6,6 +6,8 @@ import PackageDescription
 let name = "FlyckSpotlight"
 let generated = "nitrogen/generated"
 let nitroDependencies: [Target.Dependency] = [
+  .product(name: "Flyck", package: "app-flyck"),
+  .product(name: "NitroUIRenderer", package: "nitro-ui-renderer"),
   .product(name: "NitroModules", package: "nitro-core"),
 ]
 let cxxSettings: [CXXSetting] = [
@@ -24,6 +26,8 @@ let package = Package(
   ],
   dependencies: [
     .package(path: "../nitro-core"),
+    .package(path: "../app-flyck"),
+    .package(path: "../nitro-ui-renderer"),
   ],
   targets: [
     .target(

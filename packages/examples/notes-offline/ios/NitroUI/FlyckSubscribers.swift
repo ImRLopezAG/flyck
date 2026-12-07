@@ -17,7 +17,6 @@ final class FlyckSubscribers: NSObject, FlyckSubscriberList {
   static let sceneSubscribers: [any FlyckSceneSubscriber] = [
     ScreenSecuritySceneSubscriber(),
     BiometricSceneSubscriber(),
-    SearchIndexSceneSubscriber(),
     ActivitySceneSubscriber(),
   ]
 }

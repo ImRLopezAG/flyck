@@ -3,7 +3,7 @@ internal import Foundation
 internal import NitroModules
 internal import UniformTypeIdentifiers
 
-/// What flyck's Spotlight entries share. flyck's scene subscriber reads a result's tap back.
+/// What flyck's Spotlight entries share. `SearchIndexSceneSubscriber` reads a result's tap back.
 enum SearchIndexKeys {
   /// Groups flyck's entries so `removeAll` deletes only them.
   static let domain = "dev.flyck.search"

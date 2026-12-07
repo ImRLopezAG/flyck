@@ -3,6 +3,7 @@ import Flyck
 import FlyckActivity
 import FlyckNotifications
 import FlyckPermissions
+import FlyckSpotlight
 import FlyckTasks
 import Foundation
 
@@ -17,7 +18,7 @@ final class FlyckSubscribers: NSObject, FlyckSubscriberList {
   static let sceneSubscribers: [any FlyckSceneSubscriber] = [
     ScreenSecuritySceneSubscriber(),
     BiometricSceneSubscriber(),
-    SearchIndexSceneSubscriber(),
     ActivitySceneSubscriber(),
+    SearchIndexSceneSubscriber(),
   ]
 }
