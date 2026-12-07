@@ -17,7 +17,12 @@ function fakePackage(name: string) {
   mkdirSync(folder, { recursive: true });
   writeFileSync(
     join(folder, "package.json"),
-    JSON.stringify({ name, type: "module", exports: { "./plugin": "./plugin.js" } }),
+    JSON.stringify({
+      name,
+      type: "module",
+      // As the shipped packages publish it: an ESM-only export with types beside it.
+      exports: { "./plugin": { types: "./plugin.d.ts", import: "./plugin.js" } },
+    }),
   );
   writeFileSync(
     join(folder, "plugin.js"),
