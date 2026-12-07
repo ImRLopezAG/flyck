@@ -196,6 +196,15 @@ describe("router native sources", () => {
     expect(read(join(kotlinDir, "InTreeActivityListeners.kt"))).toContain(
       "override fun onDestroy(activity: FlyckActivity) = PrivacyShield.onDestroyed(activity)",
     );
+    // The lock's cover too: the recreated activity shows it again, the old one never keeps it.
+    expect(destroyed).toContain("LockCover.onDestroyed(activity)");
+    const lock = source.slice(source.indexOf("\nobject LockCover"));
+    const attach = lock.slice(lock.indexOf("private fun attach()"), lock.indexOf("private fun build("));
+    for (const state of ["isFinishing", "isChangingConfigurations", "isDestroyed"]) expect(attach).toContain(state);
+    const lockDestroyed = lock.slice(lock.indexOf("fun onDestroyed("), lock.indexOf("private fun detach()"));
+    expect(lockDestroyed).toContain("detach()");
+    const detach = lock.slice(lock.indexOf("private fun detach()"), lock.indexOf("private fun hideFromAccessibility"));
+    expect(detach).not.toContain("isAttachedToWindow");
   });
 
   it("build every Android control from the app's palette, not stock Material 3", () => {
