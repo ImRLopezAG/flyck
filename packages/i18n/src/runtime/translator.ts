@@ -71,7 +71,12 @@ export function createSourceTranslator(
 
     if (Object.hasOwn(messages, id)) return intl(id, values);
 
-    if (typeof __DEV__ !== "undefined" && __DEV__ && locale !== config.sourceLocale && !warned.has(`${locale}\0${id}`)) {
+    if (
+      typeof __DEV__ !== "undefined" &&
+      __DEV__ &&
+      locale !== config.sourceLocale &&
+      !warned.has(`${locale}\0${id}`)
+    ) {
       warned.add(`${locale}\0${id}`);
       console.warn(`[@flyck/i18n] Missing ${locale} message: ${id}`);
     }

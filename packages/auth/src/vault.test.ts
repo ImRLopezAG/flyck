@@ -15,11 +15,11 @@ it("an unlock during a hold keeps the vault open after the hold ends", async () 
   await vault.set("token", "a");
   let release!: () => void;
   const held = vault.hold(() => new Promise<void>((resolve) => (release = resolve)));
-  await new Promise((resolve) => setTimeout(resolve, 0));
+  await new Promise<void>((resolve) => setTimeout(resolve, 0));
   vault.lock();
   expect(vault.locked()).toBe(false);
   expect(await vault.unlock("Unlock")).toBe("success");
-  await new Promise((resolve) => setTimeout(resolve, 0));
+  await new Promise<void>((resolve) => setTimeout(resolve, 0));
   release();
   await held;
   expect(vault.locked()).toBe(false);

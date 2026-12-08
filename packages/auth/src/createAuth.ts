@@ -164,29 +164,32 @@ export function createAuth<TUser, TSignInOptions = void>(
     );
   });
   // biometric — end
-  const ready = configured.then(() => adapter.getSession()).then(
-    async (session) => {
-      // biometric — begin
-      // The splash stays while the cold-start prompt shows; a cancel leaves the app locked.
-      held = session;
-      if (session !== null && lockHost !== undefined) await lockHost.start();
-      held = null;
-      // Signed out: no protected item from an earlier session may outlive it, and the vault
-      // opens empty, so a sign-in stores its own tokens.
-      if (session === null && credentials !== undefined) await credentials.wipe().catch(() => {});
-      // biometric — end
-      if (state.status === "loading") set(session);
-    },
-    () => {
-      // native-ui — begin
-      // An unreadable session at launch is a signed-out start, as after a fresh install or on an
-      // unsigned simulator without a Keychain, so it logs quietly instead of raising a warning
-      // before the user has done anything.
-      if (process.env.NODE_ENV !== "production") console.info("flyck: no session could be read; starting signed out.");
-      // native-ui — end
-      if (state.status === "loading") set(null);
-    },
-  );
+  const ready = configured
+    .then(() => adapter.getSession())
+    .then(
+      async (session) => {
+        // biometric — begin
+        // The splash stays while the cold-start prompt shows; a cancel leaves the app locked.
+        held = session;
+        if (session !== null && lockHost !== undefined) await lockHost.start();
+        held = null;
+        // Signed out: no protected item from an earlier session may outlive it, and the vault
+        // opens empty, so a sign-in stores its own tokens.
+        if (session === null && credentials !== undefined) await credentials.wipe().catch(() => {});
+        // biometric — end
+        if (state.status === "loading") set(session);
+      },
+      () => {
+        // native-ui — begin
+        // An unreadable session at launch is a signed-out start, as after a fresh install or on an
+        // unsigned simulator without a Keychain, so it logs quietly instead of raising a warning
+        // before the user has done anything.
+        if (process.env.NODE_ENV !== "production")
+          console.info("flyck: no session could be read; starting signed out.");
+        // native-ui — end
+        if (state.status === "loading") set(null);
+      },
+    );
 
   const getToken = () => {
     if (refreshing !== undefined) return refreshing;

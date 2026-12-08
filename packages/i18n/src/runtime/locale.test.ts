@@ -129,7 +129,10 @@ describe("locale", () => {
   test("flyck's own translations win over a catalog's English fallback", async () => {
     const discard = messageId({ message: "Discard" });
     registerI18n(
-      { ...config(), loaders: { ...config().loaders, es: async () => ({ [`${FALLBACK_PREFIX}${discard}`]: "Discard" }) } },
+      {
+        ...config(),
+        loaders: { ...config().loaders, es: async () => ({ [`${FALLBACK_PREFIX}${discard}`]: "Discard" }) },
+      },
       fakeHost(["es"]).host,
     );
     await i18nReady();

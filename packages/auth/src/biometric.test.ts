@@ -459,11 +459,17 @@ describe("a protected item left by another session", () => {
 
   it("reads enabled() inside ready, so a setting hydrated after createAuth still opens the protected item", async () => {
     useMock();
-    const first = createAuth(userAdapter("ada"), options(() => true));
+    const first = createAuth(
+      userAdapter("ada"),
+      options(() => true),
+    );
     await first.ready;
     await first.signIn();
     let hydrated = false;
-    const auth = createAuth(userAdapter("ada"), options(() => hydrated));
+    const auth = createAuth(
+      userAdapter("ada"),
+      options(() => hydrated),
+    );
     hydrated = true;
     await auth.ready;
     expect(auth.state().status).toBe("signedIn");
@@ -472,12 +478,18 @@ describe("a protected item left by another session", () => {
 
   it("a signed-out start deletes it, so a later user never unlocks into it", async () => {
     useMock();
-    const first = createAuth(userAdapter("ada"), options(() => true));
+    const first = createAuth(
+      userAdapter("ada"),
+      options(() => true),
+    );
     await first.ready;
     await first.signIn();
     // The summary is lost, as if the setting read false at cold start.
-    for (const key of [...mock!.secureItems.keys()]) await secureStore.delete(key);
-    const second = createAuth(userAdapter("bob"), options(() => false));
+    for (const key of mock!.secureItems.keys()) await secureStore.delete(key);
+    const second = createAuth(
+      userAdapter("bob"),
+      options(() => false),
+    );
     await second.ready;
     expect(second.state().status).toBe("signedOut");
     expect([...mock!.items.values()].join(" ")).not.toContain("refresh-ada");
@@ -485,14 +497,17 @@ describe("a protected item left by another session", () => {
 
   it("an unlocked item whose user differs from the session shown is refused", async () => {
     useMock();
-    const first = createAuth(userAdapter("ada"), options(() => true));
+    const first = createAuth(
+      userAdapter("ada"),
+      options(() => true),
+    );
     await first.ready;
     await first.signIn();
-    await secureStore.set(
-      "stale.session.session",
-      JSON.stringify({ session: { user: { id: "bob" } } }),
+    await secureStore.set("stale.session.session", JSON.stringify({ session: { user: { id: "bob" } } }));
+    const auth = createAuth(
+      userAdapter("bob"),
+      options(() => true),
     );
-    const auth = createAuth(userAdapter("bob"), options(() => true));
     await auth.ready;
     await settle();
     expect(auth.state().status).toBe("signedOut");

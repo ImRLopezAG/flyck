@@ -122,7 +122,8 @@ export function i18nPlugin(context: I18nPluginContext, options: unknown): Plugin
   };
 
   const report = (plugin: Pick<PluginContext, "warn" | "addWatchFile">, result: CoordinatorResult) => {
-    if (!isBuild) for (const item of result.diagnostics) plugin.warn(`${item.file}:${item.line}:${item.column} ${item.reason}`);
+    if (!isBuild)
+      for (const item of result.diagnostics) plugin.warn(`${item.file}:${item.line}:${item.column} ${item.reason}`);
     for (const warning of result.warnings) plugin.warn(warning);
     if (!isBuild) for (const problem of result.problems) plugin.warn(problem);
     return result;
