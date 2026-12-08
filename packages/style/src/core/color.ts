@@ -171,7 +171,7 @@ function colorMix(body: string): number | null {
 export function parseColor(input: string): number | null {
   const text = input.trim().toLowerCase();
   if (text.startsWith("#")) return hex(text);
-  if (text in NAMED) return NAMED[text]!;
+  if (Object.hasOwn(NAMED, text)) return NAMED[text]!;
   const match = /^([a-z-]+)\((.*)\)$/s.exec(text);
   if (match === null) return null;
   const [, name = "", body = ""] = match;
