@@ -1,7 +1,8 @@
 import type { AnyRouter, Register, RegisteredRouter } from "@tanstack/router-core";
-import type { ComponentProps, ReactNode } from "react";
+import { useContext, useMemo, type ComponentProps, type ReactNode } from "react";
 import { hrefOf, type RouteTarget } from "../navigation/target";
-import { latestRouter } from "../router/createRouter";
+import { RouterContext } from "../router/context";
+import { latestRouter, type AnyFlyck } from "../router/createRouter";
 import { getTheme } from "../extensions/presentation";
 import type { ToastOptions } from "./options";
 import { dismissToast, presentToast } from "./presenter";
@@ -68,8 +69,8 @@ interface RouterView {
 }
 
 /** `__root`'s config and the nearest matched route's override, for the theme shown now. */
-function configs(): { root: ToastRootConfig; route: ToastAppearance } {
-  const router = latestRouter() as unknown as RouterView | undefined;
+function configs(app: AnyFlyck | undefined): { root: ToastRootConfig; route: ToastAppearance } {
+  const router = app as unknown as RouterView | undefined;
   const theme = getTheme();
   if (router === undefined) return { root: {}, route: {} };
   const root = rootToastConfig(router.routeTree.options.toast, theme);
@@ -80,44 +81,6 @@ function configs(): { root: ToastRootConfig; route: ToastAppearance } {
   }
   return { root, route: {} };
 }
-
-function enqueue(
-  options: ToastAppearance & {
-    title?: string;
-    description?: string;
-    action?: ToastAction;
-    to?: string;
-    props?: Record<string, unknown>;
-  },
-  variant?: string,
-  render?: ResolvedToast["render"],
-  resolvedConfigs: { root: ToastRootConfig; route: ToastAppearance } = configs(),
-): string {
-  const { to, params, search, hash, props, ...call } = options as typeof options & {
-    params?: unknown;
-    search?: unknown;
-    hash?: unknown;
-  };
-  const href = to === undefined ? undefined : hrefOf({ to, params, search, hash } as never);
-  const { root, route } = resolvedConfigs;
-  const resolved = resolveToast({
-    root,
-    route,
-    ...(variant === undefined ? {} : { variant }),
-    call: { ...call, ...(href === undefined ? {} : { href }), ...(props === undefined ? {} : { props }) },
-  });
-  if (render !== undefined) resolved.render = render;
-  return presentToast(resolved, root.maxVisible ?? DEFAULT_MAX_VISIBLE);
-}
-
-type Shortcut = <TRouter extends AnyRouter = RegisteredRouter, const TTo extends string | undefined = undefined>(
-  titleOrOptions: string | ToastOptions<TRouter, TTo>,
-) => string;
-
-const shortcut =
-  (variant: "success" | "error" | "warning"): Shortcut =>
-  (titleOrOptions) =>
-    enqueue(typeof titleOrOptions === "string" ? { title: titleOrOptions } : (titleOrOptions as never), variant);
 
 /**
  * `toast`'s type, written out so published declarations keep the registered router and `__root`'s
@@ -144,34 +107,90 @@ export interface ToastApi {
   dismiss(id: string): void;
 }
 
+function enqueue(
+  options: ToastAppearance & {
+    title?: string;
+    description?: string;
+    action?: ToastAction;
+    to?: string;
+    props?: Record<string, unknown>;
+  },
+  variant: string | undefined,
+  render: ResolvedToast["render"] | undefined,
+  resolvedConfigs: { root: ToastRootConfig; route: ToastAppearance } | undefined,
+  router: AnyFlyck | undefined,
+): string {
+  const { to, params, search, hash, props, ...call } = options as typeof options & {
+    params?: unknown;
+    search?: unknown;
+    hash?: unknown;
+  };
+  const href = to === undefined ? undefined : hrefOf({ to, params, search, hash } as never, router);
+  const { root, route } = resolvedConfigs ?? configs(router);
+  const resolved = resolveToast({
+    root,
+    route,
+    ...(variant === undefined ? {} : { variant }),
+    call: { ...call, ...(href === undefined ? {} : { href }), ...(props === undefined ? {} : { props }) },
+  });
+  if (render !== undefined) resolved.render = render;
+  return presentToast(resolved, root.maxVisible ?? DEFAULT_MAX_VISIBLE, router as never);
+}
+
+type Shortcut = <TRouter extends AnyRouter = RegisteredRouter, const TTo extends string | undefined = undefined>(
+  titleOrOptions: string | ToastOptions<TRouter, TTo>,
+) => string;
+
+const shortcut =
+  (variant: "success" | "error" | "warning", routerOf: () => AnyFlyck | undefined): Shortcut =>
+  (titleOrOptions) =>
+    enqueue(
+      typeof titleOrOptions === "string" ? { title: titleOrOptions } : (titleOrOptions as never),
+      variant,
+      undefined,
+      undefined,
+      routerOf(),
+    );
+
 /**
  * Shows a toast above every navigator and modal, styled by `__root`'s `toast` config and the
  * route on screen. Returns its id, which `toast.dismiss` takes.
  */
-export const toast: ToastApi = Object.assign(
+export const toast: ToastApi = createToastApi(latestRouter);
+
+/** A toast API whose toasts belong to the router `routerOf` returns: its window shows them and a tap navigates it. */
+function createToastApi(routerOf: () => AnyFlyck | undefined): ToastApi {
+  return Object.assign(
   <TRouter extends AnyRouter = RegisteredRouter, const TTo extends string | undefined = undefined>(
     options: ToastOptions<TRouter, TTo>,
-  ): string => enqueue(options as never),
+  ): string => enqueue(options as never, undefined, undefined, undefined, routerOf()),
   {
-    success: shortcut("success"),
-    error: shortcut("error"),
-    warning: shortcut("warning"),
+    success: shortcut("success", routerOf),
+    error: shortcut("error", routerOf),
+    warning: shortcut("warning", routerOf),
     /** Renders any Nitro UI tree as a toast; its `dismiss` closes it. */
     custom<TRouter extends AnyRouter = RegisteredRouter, const TTo extends string | undefined = undefined>(
       render: (props: ToastRenderProps) => ReactNode,
       options?: CustomToastOptions<TRouter, TTo>,
     ): string {
-      return enqueue({ ...(options as object) }, undefined, ({ dismiss }: ToastRenderProps) => render({ dismiss }));
+      return enqueue(
+        { ...(options as object) },
+        undefined,
+        ({ dismiss }: ToastRenderProps) => render({ dismiss }),
+        undefined,
+        routerOf(),
+      );
     },
     /** Shows one of `__root`'s named variants: a `render` variant with its component's props, else with toast options. */
     variant(name: string, ...args: unknown[]): string {
       const [input] = args as [Record<string, unknown> | undefined];
       // Resolved once: `__root`'s toast option may be a function of the theme.
-      const resolvedConfigs = configs();
+      const router = routerOf();
+      const resolvedConfigs = configs(router);
       const variant = resolvedConfigs.root.variants?.[name];
       return variant?.render === undefined
-        ? enqueue({ ...input }, name, undefined, resolvedConfigs)
-        : enqueue({ props: input ?? {} }, name, undefined, resolvedConfigs);
+        ? enqueue({ ...input }, name, undefined, resolvedConfigs, router)
+        : enqueue({ props: input ?? {} }, name, undefined, resolvedConfigs, router);
     },
     /** Removes a toast, on screen or waiting. */
     dismiss(id: string): void {
@@ -179,3 +198,17 @@ export const toast: ToastApi = Object.assign(
     },
   },
 );
+}
+
+/**
+ * `toast`, with its toasts tied to the router of the calling component: in a multi-window app they
+ * show in that component's window only and a tap navigates that window. Outside a router, or in a
+ * slot's router, it is `toast` itself, which uses the latest app router.
+ */
+export function useToast(): ToastApi {
+  const router = useContext(RouterContext) as unknown as AnyFlyck | null;
+  return useMemo(() => {
+    const isSlot = (router as { options?: { slot?: string } } | null)?.options?.slot !== undefined;
+    return router === null || isSlot ? toast : createToastApi(() => router);
+  }, [router]);
+}

@@ -70,3 +70,38 @@ describe("ToastStack", () => {
     expect(toastQueue.visible()).toEqual([]);
   });
 });
+
+describe("ToastStack across windows", () => {
+  const app = async () => {
+    const root = createRootRoute();
+    const home = createRoute({ getParentRoute: () => root, path: "/" });
+    const note = createRoute({ getParentRoute: () => root, path: "notes/$id" });
+    const router = createRouter({ routeTree: root.addChildren([home, note]) } as never);
+    await router.load();
+    return router;
+  };
+
+  it("a window's stack shows only the toasts raised from its router", async () => {
+    const a = await app();
+    const b = await app();
+    toastQueue.show(resolveToast({ call: { title: "From A", duration: "infinite" } }), 3, a as never);
+    toastQueue.show(resolveToast({ call: { title: "From B", duration: "infinite" } }), 3, b as never);
+    const html = renderToString(
+      createElement(ToastStack, { position: "top", fillsScreen: true, reduceMotion: true, router: a }),
+    );
+    expect(html).toContain("From A");
+    expect(html).not.toContain("From B");
+  });
+
+  it("a tap navigates the router the toast was raised from, not the newest", async () => {
+    const a = await app();
+    const b = await app();
+    toastQueue.show(resolveToast({ call: { title: "Open", href: "/notes/7", duration: "infinite" } }), 3, a as never);
+    const before = renderedTaps.length;
+    render();
+    tapsFrom(before)[0]!.onTap!();
+    await new Promise<void>((resolve) => setTimeout(resolve, 20));
+    expect(a.state.location.pathname).toBe("/notes/7");
+    expect(b.state.location.pathname).toBe("/");
+  });
+});
