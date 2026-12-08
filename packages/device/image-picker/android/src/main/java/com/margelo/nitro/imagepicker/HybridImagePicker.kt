@@ -122,7 +122,13 @@ class HybridImagePicker : HybridImagePickerSpec() {
       retriever.release()
     } else {
       if (quality < 1) {
-        val decoded = BitmapFactory.decodeFile(file.path)
+        // Decoding a camera photo at full size can exhaust the heap: read its size first and
+        // subsample by a power of two so the longer side stays within MAX_DECODED_SIDE.
+        val size = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        BitmapFactory.decodeFile(file.path, size)
+        var sample = 1
+        while (maxOf(size.outWidth, size.outHeight) / sample > MAX_DECODED_SIDE) sample *= 2
+        val decoded = BitmapFactory.decodeFile(file.path, BitmapFactory.Options().apply { inSampleSize = sample })
         if (decoded != null) {
           // Decoding drops the EXIF orientation and the JPEG written below carries none, so the pixels are turned.
           val bitmap = rotated(decoded, orientationOf(file))
@@ -172,6 +178,9 @@ class HybridImagePicker : HybridImagePickerSpec() {
   }
 
   companion object : HybridImagePickerSpec.Companion {
+    /** The longest side a re-encoded (quality < 1) image is decoded at. */
+    private const val MAX_DECODED_SIDE = 4096
+
     override fun constructor() = HybridImagePicker()
   }
 }
