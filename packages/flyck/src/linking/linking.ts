@@ -93,7 +93,14 @@ export function takeSourceMarker(url: string): { url: string; source?: UrlSource
   if (marker === undefined) return { url };
   const rest = pairs.filter((pair) => pair !== marker).join("&");
   const stripped = `${url.slice(0, query)}${rest === "" ? "" : `?${rest}`}${url.slice(end)}`;
-  const [source, token] = decodeURIComponent(marker.slice(SOURCE_PARAM.length + 1)).split(".");
+  let value: string;
+  try {
+    value = decodeURIComponent(marker.slice(SOURCE_PARAM.length + 1));
+  } catch {
+    // A malformed marker can't carry the secret, so it's dropped like any untrusted one.
+    return { url: stripped };
+  }
+  const [source, token] = value.split(".");
   const trusted = sourceToken !== undefined && token === sourceToken && MARKED_SOURCES.includes(source!);
   return trusted ? { url: stripped, source: source! } : { url: stripped };
 }

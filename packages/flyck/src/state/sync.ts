@@ -296,10 +296,19 @@ function connect(client: OfflineQueryClient, store: MutationStorage): () => void
       }
     }
     const saved: Saved[] = Array.from(outstanding.values()).sort((a, b) => a.state.submittedAt - b.state.submittedAt);
+    // Each write on its own, so one with variables that can't be saved doesn't lose the rest.
+    const parts: string[] = [];
+    for (const entry of saved) {
+      try {
+        parts.push(JSON.stringify(entry));
+      } catch (error) {
+        console.error("flyck: could not save a paused mutation.", error);
+      }
+    }
     try {
-      const text = JSON.stringify(saved);
+      const text = `[${parts.join(",")}]`;
       if (text === written) return;
-      if (saved.length === 0) store.removeItem(STORAGE_KEY);
+      if (parts.length === 0) store.removeItem(STORAGE_KEY);
       else store.setItem(STORAGE_KEY, text);
       written = text;
     } catch (error) {
@@ -350,7 +359,11 @@ function connect(client: OfflineQueryClient, store: MutationStorage): () => void
       if (isOfflineMutation(event.mutation)) source.update({ lastSyncedAt: Date.now() });
     }
     if (holding) return;
-    persist();
+    // Observer bookkeeping and other events change nothing saved or counted.
+    if (event.type !== "added" && event.type !== "removed" && event.type !== "updated") return;
+    const mutation = event.mutation;
+    if (mutation === undefined) return;
+    if (isOfflineMutation(mutation) && mutation.options.mutationKey !== undefined) persist();
     refresh();
   });
 
@@ -408,10 +421,17 @@ function connect(client: OfflineQueryClient, store: MutationStorage): () => void
   });
 
   // Cancels a group of writes with one save, so a crash keeps all of them or none.
-  const cancelAll = (mutations: readonly object[]) => {
+  const cancelAll = (mutations: readonly (object | string)[]) => {
     holding = true;
     try {
-      for (const mutation of mutations) {
+      for (const each of mutations) {
+        const mutation =
+          typeof each === "string"
+            ? cache.getAll().find((candidate) => candidate.options.meta?.offlineMutationId === each)
+            : each;
+        // Gone from the cache: only the stored entry is left to forget.
+        if (typeof each === "string") outstanding.delete(each);
+        if (mutation === undefined) continue;
         cancelled.add(mutation);
         (cache as MutationCacheLike & { remove(mutation: unknown): void }).remove(mutation);
       }
@@ -445,23 +465,27 @@ function connect(client: OfflineQueryClient, store: MutationStorage): () => void
  *
  * Pass an array to cancel writes that belong together, such as a create and the edits queued
  * behind it: storage is saved once, so an app kill midway keeps all of them or none.
+ *
+ * A write can also be named by its `offlineMutationId` (from the mutation's `meta`), which still
+ * works once Query has garbage-collected a failed write's mutation object.
  */
 export function cancelOfflineMutation(client: unknown, mutation: unknown): void {
   warnUnconnected(client);
   const target = client as Partial<OfflineQueryClient> | undefined;
   if (typeof target?.getMutationCache !== "function") return;
-  const mutations = (Array.isArray(mutation) ? mutation : [mutation]) as object[];
+  const mutations = (Array.isArray(mutation) ? mutation : [mutation]) as (object | string)[];
   const cancelAll = cancellations.get(target);
   if (cancelAll !== undefined) return cancelAll(mutations);
   const cache = target.getMutationCache() as MutationCacheLike & { remove(mutation: unknown): void };
   for (const each of mutations) {
+    if (typeof each === "string") continue;
     cancelled.add(each);
     cache.remove(each);
   }
 }
 
 const replacements = new WeakMap<object, (old: MutationLike, variables: unknown) => MutationLike | undefined>();
-const cancellations = new WeakMap<object, (mutations: readonly object[]) => void>();
+const cancellations = new WeakMap<object, (mutations: readonly (object | string)[]) => void>();
 
 const warned = new WeakSet<object>();
 function warnUnconnected(client: unknown) {

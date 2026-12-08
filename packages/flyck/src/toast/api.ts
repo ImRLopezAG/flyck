@@ -91,6 +91,7 @@ function enqueue(
   },
   variant?: string,
   render?: ResolvedToast["render"],
+  resolvedConfigs: { root: ToastRootConfig; route: ToastAppearance } = configs(),
 ): string {
   const { to, params, search, hash, props, ...call } = options as typeof options & {
     params?: unknown;
@@ -98,7 +99,7 @@ function enqueue(
     hash?: unknown;
   };
   const href = to === undefined ? undefined : hrefOf({ to, params, search, hash } as never);
-  const { root, route } = configs();
+  const { root, route } = resolvedConfigs;
   const resolved = resolveToast({
     root,
     route,
@@ -165,8 +166,12 @@ export const toast: ToastApi = Object.assign(
     /** Shows one of `__root`'s named variants: a `render` variant with its component's props, else with toast options. */
     variant(name: string, ...args: unknown[]): string {
       const [input] = args as [Record<string, unknown> | undefined];
-      const variant = configs().root.variants?.[name];
-      return variant?.render === undefined ? enqueue({ ...input }, name) : enqueue({ props: input ?? {} }, name);
+      // Resolved once: `__root`'s toast option may be a function of the theme.
+      const resolvedConfigs = configs();
+      const variant = resolvedConfigs.root.variants?.[name];
+      return variant?.render === undefined
+        ? enqueue({ ...input }, name, undefined, resolvedConfigs)
+        : enqueue({ props: input ?? {} }, name, undefined, resolvedConfigs);
     },
     /** Removes a toast, on screen or waiting. */
     dismiss(id: string): void {

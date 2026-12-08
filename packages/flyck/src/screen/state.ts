@@ -73,11 +73,12 @@ export function setSecureRequest(owner: object, request: SecureRequest | undefin
     hideSwitcher ||= one.hideSwitcher;
   }
   if (blockCapture === applied.blockCapture && hideSwitcher === applied.hideSwitcher) return;
-  applied = { blockCapture, hideSwitcher };
   // Until the native module confirms it, nothing counts as blocked.
   blocking = false;
   try {
     const confirmed = screenSecurityHost()?.setSecure(blockCapture, hideSwitcher) === true;
+    // Recorded only once the native call returned, so a failed one is tried again next time.
+    applied = { blockCapture, hideSwitcher };
     blocking = blockCapture && confirmed;
     if (blockCapture && !confirmed && process.env.NODE_ENV !== "production") {
       console.warn("flyck: screenshots of the secure screen could not be blocked, so captures are reported.");

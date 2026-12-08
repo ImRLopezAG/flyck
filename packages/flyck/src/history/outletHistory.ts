@@ -200,7 +200,14 @@ export function createOutletTree(options: OutletTreeOptions): OutletTree {
       for (const id of tabIds) outlets[id]!.splice(1);
     }
     snapshot = undefined;
-    for (const listener of listeners) listener();
+    for (const listener of listeners) {
+      // One failing listener must not keep the rest from hearing about the change.
+      try {
+        listener();
+      } catch (error) {
+        console.error("flyck: an outlet tree listener failed.", error);
+      }
+    }
   };
   const outletOf = (view: OutletView) => view?.slot ?? primary();
   const stackOf = (id: string) => {

@@ -45,6 +45,7 @@ import type { AttachedSlot } from "../slots/slotRouter";
 import {
   appStateOf,
   connectingWindow,
+  forgetWindow,
   subscribeAppState,
   type AppState,
   type AppStateListener,
@@ -279,9 +280,10 @@ export class Router<
     const stopAppState = subscribeAppState(this.windowId, (state, previous) => {
       this.emit({ type: "onAppStateChange", state, previous, windowId: this.windowId } as never);
     });
-    if (slot === undefined) {
-      connectQueryFocus(routerOptions.context, this.subscribeAppState, () => this.appState);
-    }
+    const stopQueryFocus =
+      slot === undefined
+        ? connectQueryFocus(routerOptions.context, this.subscribeAppState, () => this.appState)
+        : () => {};
     // offline — begin
     const stopOffline: (() => void)[] = [];
     if (slot === undefined) {
@@ -362,6 +364,9 @@ export class Router<
       stopIncoming?.();
       stopSnapshots?.();
       stopAppState();
+      stopQueryFocus();
+      // The window's own router going away means its scene did; a slot shares its window.
+      if (slot === undefined) forgetWindow(this.windowId);
       stopPending();
       stopFocus();
       // screen-security — begin

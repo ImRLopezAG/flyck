@@ -72,9 +72,9 @@ export function connectAccessibility(router: AnyRouter, tree: OutletTree, includ
     }
     const entry = fresh.at(-1);
     if (entry === undefined || !getAccessibility().screenReader) return;
-    const request = focusRequest(routes, entry.matches as readonly AnyRouteMatch[]);
-    if (request === undefined) return;
     try {
+      const request = focusRequest(routes, entry.matches as readonly AnyRouteMatch[]);
+      if (request === undefined) return;
       accessibilityHost()?.moveFocus(request.target, request.announcement, request.custom);
     } catch (error) {
       console.error("flyck: moving screen reader focus failed.", error);

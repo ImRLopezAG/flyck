@@ -19,6 +19,9 @@ function missingOwner(key: string, owner: string) {
 
 export function createExtensionRegistry() {
   const registered = new Map<string, RuntimeExtension>();
+  // Services by name, built on first lookup and dropped when an extension is defined or removed;
+  // hooks look services up on every render.
+  let services: Map<string, unknown> | undefined;
   const owners = {
     route: new Map<string, string>(),
     root: new Map<string, string>(),
@@ -52,8 +55,12 @@ export function createExtensionRegistry() {
       if (registered.has(extension.name)) throw new Error(`flyck: extension ${extension.name} is already registered.`);
       declare(extension);
       registered.set(extension.name, extension);
+      services = undefined;
       return () => {
-        if (registered.get(extension.name) === extension) registered.delete(extension.name);
+        if (registered.get(extension.name) === extension) {
+          registered.delete(extension.name);
+          services = undefined;
+        }
       };
     },
     extensions: () => [...registered.values()],
@@ -90,10 +97,16 @@ export function createExtensionRegistry() {
       return disconnect;
     },
     service<T>(name: string): T | undefined {
-      for (const extension of registered.values()) {
-        if (extension.services?.[name] !== undefined) return extension.services[name] as T;
+      if (services === undefined) {
+        services = new Map();
+        for (const extension of registered.values()) {
+          for (const [key, value] of Object.entries(extension.services ?? {})) {
+            // The first extension to offer a name keeps it, as the scan did.
+            if (value !== undefined && !services.has(key)) services.set(key, value);
+          }
+        }
       }
-      return undefined;
+      return services.get(name) as T | undefined;
     },
   };
 }

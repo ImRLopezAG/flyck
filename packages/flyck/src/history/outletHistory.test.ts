@@ -19,6 +19,20 @@ function hrefs(tree: ReturnType<typeof createOutletTree>, outlet: string) {
 }
 
 describe("outlet tree history", () => {
+  it("a throwing tree listener doesn't keep later listeners from running", () => {
+    const tree = createOutletTree(options);
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    const later = vi.fn();
+    tree.subscribe(() => {
+      throw new Error("boom");
+    });
+    tree.subscribe(later);
+    tree.history().push("/s/demo/a/1");
+    expect(later).toHaveBeenCalled();
+    expect(error).toHaveBeenCalled();
+    error.mockRestore();
+  });
+
   it("pushing on the focused tab adds one entry with a new key", () => {
     const tree = createOutletTree(options);
     const history = tree.history();

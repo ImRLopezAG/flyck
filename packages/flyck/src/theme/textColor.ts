@@ -30,18 +30,27 @@ function platformTextColor(dark: boolean): string | number {
  * colour without a theme, and keeps it in step with the colour scheme. Apps need no themed text
  * wrapper for dark mode.
  */
+/** About two seconds of frames before giving up on a scheme that never becomes known. */
+const MAX_RETRIES = 120;
+
 export function connectDefaultTextColor(): () => void {
   const text = defaultText();
   if (text === undefined) return () => {};
   const { setDefaultTextColor } = text;
   let retry: ReturnType<typeof setTimeout> | undefined;
+  let attempts = 0;
   const apply = () => {
+    // One retry chain at a time, however many reports arrive while it waits.
+    clearTimeout(retry);
+    retry = undefined;
     try {
       const theme = hasTheme() ? getTheme() : undefined;
       setDefaultTextColor(theme?.colors.text ?? platformTextColor(Appearance.getColorScheme() === "dark"));
-    } catch {
-      // The scheme is unknown until the first window exists; try again once it may.
-      retry = setTimeout(apply, 16);
+      attempts = 0;
+    } catch (error) {
+      // The scheme is unknown until the first window exists; try again once it may, for a while.
+      if (++attempts <= MAX_RETRIES) retry = setTimeout(apply, 16);
+      else console.error("flyck: could not set the default text colour.", error);
     }
   };
   apply();
