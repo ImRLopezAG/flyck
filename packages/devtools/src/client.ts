@@ -61,7 +61,8 @@ const inactive: DevtoolsClient = { reportNative() {}, dispose() {} };
 
 /** Streams a window's outlet tree and native state to the devtools panel during development. */
 export function connectDevtools(options: DevtoolsClientOptions): DevtoolsClient {
-  if (!__DEV__) return inactive;
+  // A runtime without the flag (tests, other bundlers) is not development.
+  if (typeof __DEV__ === "undefined" || !__DEV__) return inactive;
   const port = typeof __FLYCK_DEVTOOLS_PORT__ === "number" ? __FLYCK_DEVTOOLS_PORT__ : undefined;
   if (options.url === undefined && port === undefined) return inactive;
   const { windowId, tree, layout } = options;
@@ -103,7 +104,9 @@ export function connectDevtools(options: DevtoolsClientOptions): DevtoolsClient 
     if (socket?.open === true) socket.send(JSON.stringify(message));
   }
 
+  /** Builds a snapshot only while the bus is connected; on (re)open, onOpen publishes the latest. */
   function publish() {
+    if (socket?.open !== true) return;
     send({ type: "snapshot", snapshot: current() });
   }
 
