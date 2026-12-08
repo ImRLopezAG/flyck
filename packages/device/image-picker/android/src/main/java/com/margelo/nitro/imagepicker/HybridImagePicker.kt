@@ -51,16 +51,30 @@ class HybridImagePicker : HybridImagePickerSpec() {
   /** Opens the picker and resolves to the chosen URIs, or to none when the user backs out. */
   private suspend fun launch(options: NativePickOptions): List<Uri> =
     withContext(Dispatchers.Main) {
-      val registry = AndroidHost.activity.activityResultRegistry
+      val activity = AndroidHost.activity
+      val registry = activity.activityResultRegistry
       val key = "flyck-image-picker-${UUID.randomUUID()}"
       val request = PickVisualMediaRequest(mediaType(options.media))
       val limit = cap(options.limit.toInt().coerceAtLeast(1))
       val launcherRef = AtomicReference<androidx.activity.result.ActivityResultLauncher<PickVisualMediaRequest>>()
       suspendCancellableCoroutine { continuation ->
+        // The result of a picker opened by an activity that is then recreated goes to the new one,
+        // whose registry does not know this key: settle as a cancel instead of hanging, which also
+        // lets `picking` reset.
+        val destroyed =
+          object : androidx.lifecycle.DefaultLifecycleObserver {
+            override fun onDestroy(owner: androidx.lifecycle.LifecycleOwner) {
+              launcherRef.get()?.unregister()
+              if (continuation.isActive) continuation.resume(emptyList())
+            }
+          }
+        activity.lifecycle.addObserver(destroyed)
+        continuation.invokeOnCancellation { activity.lifecycle.removeObserver(destroyed) }
         if (limit <= 1) {
           val launcher =
             registry.register(key, ActivityResultContracts.PickVisualMedia()) { uri ->
               launcherRef.get()?.unregister()
+              activity.lifecycle.removeObserver(destroyed)
               if (continuation.isActive) continuation.resume(listOfNotNull(uri))
             }
           launcherRef.set(launcher)
@@ -70,6 +84,7 @@ class HybridImagePicker : HybridImagePickerSpec() {
           val launcher =
             registry.register(key, ActivityResultContracts.PickMultipleVisualMedia(limit)) { uris ->
               launcherRef.get()?.unregister()
+              activity.lifecycle.removeObserver(destroyed)
               // The document-picker fallback ignores the maximum, so the list is cut here.
               if (continuation.isActive) continuation.resume(uris.take(limit))
             }
