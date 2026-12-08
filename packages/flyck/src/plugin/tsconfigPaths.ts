@@ -12,7 +12,7 @@ export interface AliasPattern {
 }
 
 /** Parses tsconfig's JSON with comments and trailing commas. */
-function parseJsonc(text: string): unknown {
+export function parseJsonc(text: string): unknown {
   let out = "";
   for (let index = 0; index < text.length; index++) {
     const char = text[index]!;
@@ -77,6 +77,33 @@ function readConfig(file: string, seen: Set<string>): CompilerPaths {
   if (options.baseUrl !== undefined) result.baseUrl = resolve(directory, options.baseUrl);
   if (options.paths !== undefined) result.paths = { value: options.paths, directory };
   return result;
+}
+
+/**
+ * The compilerOptions keys the app's tsconfig.json sets, itself or through `extends`
+ * (comments ignored), or undefined when the file can't be parsed.
+ */
+export function readCompilerOptionKeys(root: string): Set<string> | undefined {
+  const keys = new Set<string>();
+  const visit = (file: string, seen: Set<string>) => {
+    if (seen.has(file) || !existsSync(file)) return;
+    seen.add(file);
+    const config = parseJsonc(readFileSync(file, "utf8")) as {
+      extends?: string | string[];
+      compilerOptions?: Record<string, unknown>;
+    };
+    for (const parent of config.extends === undefined ? [] : [config.extends].flat()) {
+      const path = resolveExtends(dirname(file), parent);
+      if (path !== undefined) visit(path, seen);
+    }
+    for (const key of Object.keys(config.compilerOptions ?? {})) keys.add(key);
+  };
+  try {
+    visit(join(root, "tsconfig.json"), new Set());
+  } catch {
+    return undefined;
+  }
+  return keys;
 }
 
 /** The `paths` patterns of the app's tsconfig.json, following `extends`. */
