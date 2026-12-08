@@ -296,7 +296,7 @@ ${GENERATED}
 }
 
 /** Deletes `paths`, then any folder they leave empty. */
-function remove(root: string, paths: readonly string[]): string[] {
+export function remove(root: string, paths: readonly string[]): string[] {
   for (const path of paths) assertContained(root, path);
   for (const path of paths) rmSync(path, { force: true });
   for (const folder of new Set(paths.map(dirname))) {

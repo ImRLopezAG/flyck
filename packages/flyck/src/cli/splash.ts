@@ -1,7 +1,9 @@
 import { iosAppFolder } from "../cli-kit/paths";
 import type { Output } from "../cli-kit/apply";
-import { existsSync, readFileSync } from "node:fs";
-import { extname, join, resolve } from "node:path";
+import { applySplash } from "../cli-kit/apply";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { extname, join, relative, resolve, sep } from "node:path";
+import { remove } from "./icon";
 import { colorNumber, parseSplash, videoResourceName, type SplashOptions } from "../plugin/splash";
 
 const IMAGE = "LaunchScreenImage";
@@ -197,4 +199,48 @@ export function planSplash(root: string, options: SplashOptions): Output[] {
     if (hasAndroid) outputs.push({ path: join(main, "res/raw", name), copy: resolve(root, video) });
   }
   return outputs;
+}
+
+/** Where `splash` records the asset files it wrote, relative to the app root. Commit it with them. */
+export const SPLASH_MANIFEST = ".flyck/generated-splash.json";
+
+/** Files of a flyck-owned name (`flyck_splash_image.*`, `LaunchScreenImage*.*`) in their folders, for apps from before the manifest. */
+function ownedByName(folder: string, stem: string) {
+  if (!existsSync(folder)) return [];
+  return readdirSync(folder)
+    .filter((name) => name.startsWith(stem) && name !== "Contents.json")
+    .map((name) => join(folder, name));
+}
+
+/** The splash outputs plus the manifest, and the files an earlier run wrote that the options no longer produce. */
+export function planSplashFiles(root: string, options: SplashOptions): { outputs: Output[]; removals: string[] } {
+  const outputs = planSplash(root, options);
+  const generated = new Set(outputs.filter((output) => "copy" in output).map((output) => output.path));
+  const manifestPath = join(root, SPLASH_MANIFEST);
+  const previous = new Set<string>();
+  if (existsSync(manifestPath)) {
+    const files = (JSON.parse(readFileSync(manifestPath, "utf8")) as { files?: unknown }).files;
+    if (!Array.isArray(files) || !files.every((file) => typeof file === "string")) {
+      throw new Error(`${SPLASH_MANIFEST} is malformed; delete it and run flyck splash again.`);
+    }
+    for (const file of files) previous.add(resolve(root, file));
+  }
+  const ios = existsSync(join(root, "ios")) ? iosAppFolder(root) : undefined;
+  if (ios !== undefined) {
+    for (const file of ownedByName(join(ios, "LaunchScreen.xcassets", `${IMAGE}.imageset`), IMAGE)) previous.add(file);
+  }
+  const res = join(root, "android/app/src/main/res");
+  for (const folder of ["drawable", "drawable-night"]) {
+    for (const file of ownedByName(join(res, folder), ANDROID_IMAGE)) previous.add(file);
+  }
+  const removals = [...previous].filter((path) => !generated.has(path) && existsSync(path));
+  const files = [...generated].map((path) => relative(root, path).split(sep).join("/")).sort();
+  outputs.push({ path: manifestPath, text: `${JSON.stringify({ files }, null, 2)}\n` });
+  return { outputs, removals };
+}
+
+/** Writes the splash files and removes the assets an earlier run wrote that are no longer configured. */
+export function runSplash(root: string, options: SplashOptions): string[] {
+  const plan = planSplashFiles(root, options);
+  return [...applySplash(root, plan.outputs), ...remove(root, plan.removals)];
 }
