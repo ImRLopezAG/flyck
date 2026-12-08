@@ -1,6 +1,7 @@
 import { describe, expect, test } from "vite-plus/test";
 import { compileClassName } from "./compile";
 import { StyleSheet } from "./css";
+import { mapDeclarations } from "./map";
 
 function sheet(css: string) {
   const result = new StyleSheet({ platform: "ios" });
@@ -31,5 +32,15 @@ describe("!important", () => {
   test("an important declaration wins over a later normal one", () => {
     const styles = sheet(".\\!p-4 { padding: 1rem !important } .p-2 { padding: .5rem }");
     expect(native(styles, "p-2 !p-4").native).toEqual({ layout: { padding: 16 } });
+  });
+});
+
+describe("transition shorthand", () => {
+  test("a later shorthand's duration replaces an earlier declaration's, and its delay is not a duration", () => {
+    const { native } = mapDeclarations([
+      ["transition-duration", "100ms"],
+      ["transition", "opacity 300ms ease-in 50ms"],
+    ]);
+    expect(native.transition).toEqual({ keys: ["opacity"], duration: 0.3, curve: "easeIn" });
   });
 });
