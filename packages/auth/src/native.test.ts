@@ -15,7 +15,8 @@ class FakeAuthNative {
   secureGet = async (key: string) => FakeAuthNative.items.get(key);
   secureSet = async (key: string, value: string) => void FakeAuthNative.items.set(key, value);
   secureDelete = async (key: string) => void FakeAuthNative.items.delete(key);
-  secureDeleteCopy = async (key: string, protectedCopy: boolean) => void (protectedCopy || FakeAuthNative.items.delete(key));
+  secureDeleteCopy = async (key: string, protectedCopy: boolean) =>
+    void (protectedCopy || FakeAuthNative.items.delete(key));
   openAuthSession = (url: string, callbackUrl: string) => FakeAuthNative.browser(url, callbackUrl);
   static requests: { method: string; body: string | undefined }[] = [];
   request = async (_url: string, method: string, _headers: string, body: string | undefined) => {
