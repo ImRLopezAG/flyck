@@ -53,18 +53,30 @@ function clientModePlugin(): Plugin {
   };
 }
 
-/** Generates the route tree on build start and again whenever a route file changes. */
+/**
+ * Generates the route tree on the first build and again whenever a route file changes. A rebuild
+ * in watch mode starts with buildStart too, but the tree is already current: watchChange has
+ * regenerated it for any route file that changed, and other files don't affect it.
+ */
 function routeTreePlugin(context: BuildContext, options: ReturnType<typeof parseOptions>): Plugin {
   const generator = createRouteGenerator(context.root, options, context);
+  let current = false;
   return {
     name: "flyck:route-tree",
     async buildStart() {
-      await generator.run();
+      if (!current) await generator.run();
+      current = true;
       this.addWatchFile(generator.routesDirectory);
     },
     async watchChange(id, change) {
       if (!generator.isRouteFile(id)) return;
-      await generator.run({ type: change.event, path: id });
+      try {
+        await generator.run({ type: change.event, path: id });
+      } catch (error) {
+        // A failed run leaves the tree stale, so the next build tries again and reports it.
+        current = false;
+        throw error;
+      }
     },
   };
 }
