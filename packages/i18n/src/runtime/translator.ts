@@ -1,6 +1,6 @@
 import { createTranslator, type TranslationValues } from "use-intl/core";
 import { messageId } from "../core/identity";
-import { COMPILED_ID_OPTION } from "../core/types";
+import { COMPILED_ID_OPTION, FALLBACK_PREFIX } from "../core/types";
 import type { CatalogMessages, I18nRuntimeConfig } from "../config";
 
 declare const __DEV__: boolean | undefined;
@@ -77,7 +77,7 @@ export function createSourceTranslator(
     }
 
     // The fallback is formatted by use-intl too, so ICU is never displayed raw.
-    return formatFallback(message, values);
+    return formatFallback(messages[`${FALLBACK_PREFIX}${id}`] ?? message, values);
   };
 
   // The generated production call uses a separate entry so an English literal
@@ -85,7 +85,8 @@ export function createSourceTranslator(
   return Object.assign(sourceCall, {
     id: (id: string, values?: TranslationValues) => {
       if (Object.hasOwn(messages, id)) return intl(id, values);
-      const message = messages[id] ?? id;
+      // The catalog's English for an untranslated id, formatted with the source locale's rules.
+      const message = messages[`${FALLBACK_PREFIX}${id}`] ?? id;
 
       return formatFallback(message, values);
     },

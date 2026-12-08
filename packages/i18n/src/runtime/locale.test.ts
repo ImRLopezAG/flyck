@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, test } from "vite-plus/test";
 import type { I18nRuntimeConfig } from "../config";
+import { FALLBACK_PREFIX } from "../core/types";
 import { messageId } from "../core/identity";
 import { resetCatalogs } from "./catalog";
 import {
@@ -114,15 +115,25 @@ describe("locale", () => {
     await expect(i18nReady()).rejects.toThrow("offline");
     expect(getTranslator()("Notes")).toBe("Notes");
     // That use retried while still offline; it failed again.
-    await new Promise((resolve) => setTimeout(resolve, 0));
+    await new Promise<void>((resolve) => setTimeout(resolve, 0));
     fail = false;
     let changed = 0;
     const stop = subscribeLocale(() => changed++);
     getTranslator();
-    await new Promise((resolve) => setTimeout(resolve, 0));
+    await new Promise<void>((resolve) => setTimeout(resolve, 0));
     stop();
     expect(changed).toBe(1);
     expect(getTranslator()("Notes")).toBe("Notas");
+  });
+
+  test("flyck's own translations win over a catalog's English fallback", async () => {
+    const discard = messageId({ message: "Discard" });
+    registerI18n(
+      { ...config(), loaders: { ...config().loaders, es: async () => ({ [`${FALLBACK_PREFIX}${discard}`]: "Discard" }) } },
+      fakeHost(["es"]).host,
+    );
+    await i18nReady();
+    expect(getTranslator().id(discard)).toBe("Descartar");
   });
 
   test("matchLocale prefers an exact tag, then the language", () => {

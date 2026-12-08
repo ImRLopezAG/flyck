@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { rolldown, watch } from "rolldown";
 import { afterEach, beforeEach, expect, test } from "vite-plus/test";
 import { messageId } from "../core/identity";
+import { FALLBACK_PREFIX } from "../core/types";
 import { createSourceTranslator } from "../runtime/translator";
 import { i18nPlugin, readOptions } from "./index";
 
@@ -83,6 +84,14 @@ test("a missing Spanish entry renders the formatted English source", async () =>
   await build("development");
   const t = createSourceTranslator("es", { sourceLocale: "en" }, await loadSpanish());
   expect(t.id(messageId({ message: HELLO }), { name: "Ada" })).toBe("Hello Ada");
+});
+
+test("an untranslated Spanish entry ships its English apart from the translations", async () => {
+  await build("development");
+  const id = messageId({ message: HELLO });
+  const catalog = await loadSpanish();
+  expect(Object.hasOwn(catalog, id)).toBe(false);
+  expect(catalog[`${FALLBACK_PREFIX}${id}`]).toBe(HELLO);
 });
 
 test("a translated Spanish entry renders from the Spanish catalog", async () => {
