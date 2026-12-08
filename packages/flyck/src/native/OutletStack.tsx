@@ -45,6 +45,8 @@ import { useT } from "../extensions/presentation";
 // i18n — end
 // keyboard — begin
 import { KeyboardScreen } from "./KeyboardScreen";
+import { createScreenViewReader, findEntry, type ScreenView } from "./screenView";
+export { findEntry } from "./screenView";
 // keyboard — end
 import {
   releaseBarPresses,
@@ -75,18 +77,6 @@ export interface NativeProbe {
 
 export const NativeProbeContext = createContext<NativeProbe | null>(null);
 
-/** The entry a native screen shows; a pending replace keeps showing the entry it replaces. */
-export function findEntry(snapshot: OutletTreeSnapshot, nativeKey: string | undefined): OutletEntry | undefined {
-  if (nativeKey === undefined) return undefined;
-  for (const stack of Object.values(snapshot.outlets)) {
-    for (const entry of stack) {
-      if (entry.nativeKey === nativeKey) return entry;
-      if (entry.replacing?.nativeKey === nativeKey) return entry.replacing;
-    }
-  }
-  return undefined;
-}
-
 export function useOutlets() {
   const router = useRouter() as AnyFlyck;
   // Read the snapshot from the hook's return value: React Compiler caches other reads.
@@ -94,11 +84,11 @@ export function useOutlets() {
   return { tree: router.outlets, snapshot };
 }
 
-/** The matches the screen hosting the tabs renders: the focused tab's, or any tab's that has loaded. */
-function hostMatches(snapshot: OutletTreeSnapshot) {
-  const focused = snapshot.outlets[snapshot.focused]?.at(-1);
-  const candidates = [focused, ...Object.values(snapshot.outlets).flat()];
-  return candidates.find((entry) => entry?.host !== true && entry?.matches !== undefined)?.matches;
+/** Subscribes a screen to its own entry, so a navigation re-renders only the screens it changes. */
+function useScreenView(nativeKey: string | undefined): ScreenView {
+  const router = useRouter() as AnyFlyck;
+  const read = useMemo(() => createScreenViewReader(router.outlets, nativeKey), [router, nativeKey]);
+  return useSyncExternalStore(router.outlets.subscribe, read);
 }
 
 /** A native screen renders the matches its history entry committed, from `depth` down. */
@@ -120,16 +110,12 @@ function EntryScreen({ depth, outlet }: { depth: number; outlet: string }) {
   const router = useRouter() as AnyFlyck;
   const route = useRoute();
   const navigation = useNavigation<{ setOptions(options: object): void; dispatch(action: object): void }>();
-  const { snapshot } = useOutlets();
-  const entry = findEntry(snapshot, nativeKeyOf(route.params));
+  const { entry, matches } = useScreenView(nativeKeyOf(route.params));
   const slotDefault = showsSlotDefault(router, outlet, entry);
   const setOptions = useCallback(
     (options: ScreenOptions) => navigation.setOptions(slotDefault ? slotDefaultOptions(options) : options),
     [navigation, slotDefault],
   );
-  const matches = (entry?.host === true ? hostMatches(snapshot) : entry?.matches) as
-    | readonly AnyRouteMatch[]
-    | undefined;
   const nativeKey = nativeKeyOf(route.params) ?? "";
   const dispatch = useCallback((action: object) => navigation.dispatch(action), [navigation]);
   const screen = useScreenPrevention({

@@ -1,0 +1,48 @@
+import type { AnyRouteMatch } from "@tanstack/router-core";
+import type { OutletEntry, OutletTreeSnapshot } from "../history/outletHistory";
+
+/** The entry a native screen shows; a pending replace keeps showing the entry it replaces. */
+export function findEntry(snapshot: OutletTreeSnapshot, nativeKey: string | undefined): OutletEntry | undefined {
+  if (nativeKey === undefined) return undefined;
+  for (const stack of Object.values(snapshot.outlets)) {
+    for (const entry of stack) {
+      if (entry.nativeKey === nativeKey) return entry;
+      if (entry.replacing?.nativeKey === nativeKey) return entry.replacing;
+    }
+  }
+  return undefined;
+}
+
+/** The matches the screen hosting the tabs renders: the focused tab's, or any tab's that has loaded. */
+export function hostMatches(snapshot: OutletTreeSnapshot) {
+  const focused = snapshot.outlets[snapshot.focused]?.at(-1);
+  const candidates = [focused, ...Object.values(snapshot.outlets).flat()];
+  return candidates.find((entry) => entry?.host !== true && entry?.matches !== undefined)?.matches;
+}
+
+/** What a screen renders from the outlet tree; kept by identity while none of it changes. */
+export interface ScreenView {
+  entry: OutletEntry | undefined;
+  status: OutletEntry["status"] | undefined;
+  matches: readonly AnyRouteMatch[] | undefined;
+}
+
+/**
+ * Reads a screen's view of the outlet tree. Entries mutate in place, so a read compares the
+ * fields a screen uses, and returns the previous view while none of them changed.
+ */
+export function createScreenViewReader(tree: { snapshot(): OutletTreeSnapshot }, nativeKey: string | undefined) {
+  let last: ScreenView | undefined;
+  return (): ScreenView => {
+    const snapshot = tree.snapshot();
+    const entry = findEntry(snapshot, nativeKey);
+    const matches = (entry?.host === true ? hostMatches(snapshot) : entry?.matches) as
+      | readonly AnyRouteMatch[]
+      | undefined;
+    if (last !== undefined && last.entry === entry && last.status === entry?.status && last.matches === matches) {
+      return last;
+    }
+    last = { entry, status: entry?.status, matches };
+    return last;
+  };
+}
