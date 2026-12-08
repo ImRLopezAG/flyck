@@ -244,3 +244,34 @@ test("a header search placeholder function in route options translates with its 
   for (const message of ["Search notes", "Search", "Find"])
     expect(read("src/locales/en.po")).toContain(`msgid "${message}"`);
 });
+
+test("each locale's plural and relative-time data is in its catalog chunk, not the startup bundle", async () => {
+  const options = { ...OPTIONS, locales: ["en", "es", "fr"] };
+  write(
+    "src/app.ts",
+    `import "virtual:flyck/i18n/intl";\nexport const loaders = {\n  es: () => import("virtual:flyck/i18n/catalog/es"),\n  fr: () => import("virtual:flyck/i18n/catalog/fr"),\n};\n`,
+  );
+  const bundle = await rolldown({
+    input: join(root, "src/app.ts"),
+    cwd: root,
+    plugins: [i18nPlugin({ root, platform: "ios", mode: "development" }, options)],
+    // Kept as imports, so each chunk shows which data files it loads.
+    external: [/@formatjs\//],
+    logLevel: "silent",
+  });
+  try {
+    const { output } = await bundle.generate({ format: "esm" });
+    const chunks = output.filter((item) => item.type === "chunk");
+    const data = (code: string) => [...code.matchAll(/locale-data\/([\w-]+)\.js/g)].map((match) => match[1]).sort();
+    const entry = chunks.find((chunk) => chunk.isEntry)!;
+    const chunkFor = (locale: string) =>
+      chunks.find((chunk) => !chunk.isEntry && chunk.moduleIds.some((id) => id.endsWith(`catalog/${locale}`)))!;
+    // The polyfill core and the source locale's data, which untranslated messages fall back to.
+    expect(entry.code).toMatch(/intl-pluralrules\/polyfill\.js/);
+    expect(data(entry.code)).toEqual(["en", "en"]);
+    expect(data(chunkFor("es").code)).toEqual(["es", "es"]);
+    expect(data(chunkFor("fr").code)).toEqual(["fr", "fr"]);
+  } finally {
+    await bundle.close();
+  }
+});

@@ -6,7 +6,7 @@ import type { I18nConfig } from "../config";
 import { readSrcDirectory } from "flyck/plugin";
 import { extract } from "../extract/extract";
 import { createCoordinator, included, TRANSLATOR_IMPORT, type CoordinatorResult } from "./coordinator";
-import { INTL_ID, renderIntlPolyfills } from "./intlPolyfills";
+import { INTL_ID, renderIntlLocaleData, renderIntlPolyfills } from "./intlPolyfills";
 import { catalogId, CONFIG_ID, renderCatalog, renderConfig, resolvedId } from "./virtualConfig";
 
 export interface I18nPluginContext {
@@ -107,11 +107,15 @@ export function i18nPlugin(context: I18nPluginContext, options: unknown): Plugin
   const catalogs = [files.source, ...files.targets];
   const virtualIds = new Map<string, () => string>([
     [CONFIG_ID, () => renderConfig(config)],
-    // The Intl APIs Hermes lacks, with data for the app's locales.
-    [INTL_ID, () => renderIntlPolyfills(config.locales)],
+    // The Intl APIs Hermes lacks, with the source locale's data: untranslated messages fall back
+    // to it, even for a locale with no catalog. Other locales' data loads with their catalog.
+    [INTL_ID, () => renderIntlPolyfills(config.locales, [config.sourceLocale])],
   ]);
   for (const file of catalogs) {
-    virtualIds.set(catalogId(file.locale), () => renderCatalog(file, file === files.source, files.source));
+    virtualIds.set(
+      catalogId(file.locale),
+      () => renderIntlLocaleData(file.locale) + renderCatalog(file, file === files.source, files.source),
+    );
   }
 
   const nameOf = (file: string) => relative(root, file).split("\\").join("/");
