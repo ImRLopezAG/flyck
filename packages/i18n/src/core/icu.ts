@@ -57,10 +57,36 @@ export function argumentRoles(elements: readonly MessageFormatElement[]): Map<st
   return new Map([...roles].sort(([a], [b]) => (a < b ? -1 : 1)).map(([name, set]) => [name, [...set].sort()]));
 }
 
+/** The kind of value each role formats; a plain `{name}` formats any value but a tag's function. */
+const KIND: Record<ArgumentRole, "any" | "number" | "date" | "string" | "tag"> = {
+  plain: "any",
+  number: "number",
+  plural: "number",
+  selectordinal: "number",
+  date: "date",
+  time: "date",
+  select: "string",
+  tag: "tag",
+};
+
 /**
- * Checks a translation against its source: both must parse and use the same
- * argument names with the same roles. Option keys (plural categories, select
- * cases) are not compared because they legitimately vary by locale.
+ * Whether a translation may use an argument as `role` when the source uses it as `roles`: a
+ * plural may become `{count}` or `{count, number}` (Japanese has no plural forms), and `{n}` may
+ * become `{n, number}`, but a date never becomes a plural, nor a tag a value.
+ */
+function compatible(roles: readonly ArgumentRole[], role: ArgumentRole): boolean {
+  const kinds = new Set(roles.map((source) => KIND[source]));
+  const kind = KIND[role];
+  if (kinds.has("tag") || kind === "tag") return kinds.has("tag") && kind === "tag";
+  if (kind === "any") return true;
+  const typed = [...kinds].filter((source) => source !== "any");
+  return typed.length === 0 || typed.includes(kind);
+}
+
+/**
+ * Checks a translation against its source: both must parse, use only the source's argument
+ * names, keep every one, and use each with a role that formats the same kind of value. Option
+ * keys (plural categories, select cases) are not compared because they vary by locale.
  */
 export function compareMessages(id: string, source: string, target: string): IcuIssue[] {
   let sourceRoles: Map<string, ArgumentRole[]>;
@@ -84,7 +110,7 @@ export function compareMessages(id: string, source: string, target: string): Icu
     const other = targetRoles.get(name);
 
     if (!other) issues.push(issue(id, "missing-argument", `translation omits {${name}}`));
-    else if (roles.join() !== other.join())
+    else if (!other.every((role) => compatible(roles, role)))
       issues.push(
         issue(id, "argument-role", `{${name}} is ${roles.join("/")} in English but ${other.join("/")} in translation`),
       );

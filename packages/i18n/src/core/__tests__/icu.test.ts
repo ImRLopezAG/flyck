@@ -27,6 +27,19 @@ describe("ICU validation", () => {
     expect(codes("Hi {name}", "Hola {nombre}")).toEqual(["missing-argument", "extra-argument"]);
   });
 
+  it("accepts a role that formats the same kind of value", () => {
+    expect(codes("{count, plural, one {# file} other {# files}}", "{count} ファイル")).toEqual([]);
+    expect(codes("{count, plural, one {# file} other {# files}}", "{count, number} ファイル")).toEqual([]);
+    expect(codes("{n} items", "{n, number} elementos")).toEqual([]);
+    expect(codes("{when, date} at {when, time}", "{when, time}")).toEqual([]);
+  });
+
+  it("rejects a role that formats another kind of value", () => {
+    expect(codes("{count, plural, other {# files}}", "{count, date}")).toEqual(["argument-role"]);
+    expect(codes("{kind, select, a {A} other {B}}", "{kind, plural, other {#}}")).toEqual(["argument-role"]);
+    expect(codes("<b>Hi</b>", "{b}")).toEqual(["argument-role"]);
+  });
+
   it("validates whole catalogs, skipping missing and obsolete targets", () => {
     const source = {
       locale: "en",
