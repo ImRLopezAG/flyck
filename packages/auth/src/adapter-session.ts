@@ -128,7 +128,19 @@ export function sessionAdapter<User, SignIn = void>(options: {
     getSession: () =>
       serial(async () => {
         if (vault.locked()) return summary();
-        return vault.hold(async () => (await current())?.session ?? null);
+        return vault.hold(async () => {
+          const stored = await read();
+          if (stored === null || (stored.session.expiresAt ?? 0) > Date.now() + 30_000) return stored?.session ?? null;
+          try {
+            const next = await options.refresh(stored);
+            await save(next);
+            return next?.session ?? null;
+          } catch {
+            // Offline at launch: the stored session stays, and getToken refreshes it later. Only a
+            // refresh that reports the session gone (null) ends it.
+            return stored.session;
+          }
+        });
       }),
     signIn: (input) =>
       serial(() =>
