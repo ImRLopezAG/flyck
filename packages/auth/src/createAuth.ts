@@ -131,11 +131,7 @@ export function createAuth<TUser, TSignInOptions = void>(
   let held: AuthSession<TUser> | null = null;
   const credentials = options.biometric !== undefined ? adapter.credentials : undefined;
   if (options.biometric !== undefined) {
-    const biometric = options.biometric;
-    credentials?.configure(
-      biometric.enabled() ? { allowDeviceCredential: biometric.allowDeviceCredential === true } : null,
-    );
-    lockHost = createBiometricLock(biometric, {
+    lockHost = createBiometricLock(options.biometric, {
       now: options.now,
       credentials,
       onInvalidated: endSession,
@@ -150,15 +146,27 @@ export function createAuth<TUser, TSignInOptions = void>(
     // biometric — end
     set(session);
   });
-  const ready = adapter.getSession().then(
+  // biometric — begin
+  // `enabled()` is read inside `ready`, not while `createAuth` runs, so a setting hydrated
+  // asynchronously still decides whether the protected item is the one read.
+  const configured = Promise.resolve().then(() => {
+    const biometric = options.biometric;
+    if (biometric === undefined) return;
+    credentials?.configure(
+      biometric.enabled() ? { allowDeviceCredential: biometric.allowDeviceCredential === true } : null,
+    );
+  });
+  // biometric — end
+  const ready = configured.then(() => adapter.getSession()).then(
     async (session) => {
       // biometric — begin
       // The splash stays while the cold-start prompt shows; a cancel leaves the app locked.
       held = session;
       if (session !== null && lockHost !== undefined) await lockHost.start();
       held = null;
-      // Signed out: the vault opens empty, so a sign-in can store its tokens.
-      if (session === null && credentials?.locked() === true) await credentials.wipe().catch(() => {});
+      // Signed out: no protected item from an earlier session may outlive it, and the vault
+      // opens empty, so a sign-in stores its own tokens.
+      if (session === null && credentials !== undefined) await credentials.wipe().catch(() => {});
       // biometric — end
       if (state.status === "loading") set(session);
     },

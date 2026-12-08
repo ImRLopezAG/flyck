@@ -427,6 +427,64 @@ describe("biometric lock with an adapter's credentials", () => {
   });
 });
 
+describe("a protected item left by another session", () => {
+  const userAdapter = (id: string) =>
+    sessionAdapter<User>({
+      storageKey: "stale.session",
+      login: async () => ({
+        session: { user: { id }, expiresAt: Date.now() + 3_600_000 },
+        accessToken: `access-${id}`,
+        refreshToken: `refresh-${id}`,
+      }),
+      refresh: async () => null,
+      logout: async () => {},
+    });
+  const options = (enabled: () => boolean) => ({ biometric: { enabled, prompt: "Unlock" } }) as never;
+
+  it("reads enabled() inside ready, so a setting hydrated after createAuth still opens the protected item", async () => {
+    useMock();
+    const first = createAuth(userAdapter("ada"), options(() => true));
+    await first.ready;
+    await first.signIn();
+    let hydrated = false;
+    const auth = createAuth(userAdapter("ada"), options(() => hydrated));
+    hydrated = true;
+    await auth.ready;
+    expect(auth.state().status).toBe("signedIn");
+    expect(await auth.getToken()).toBe("access-ada");
+  });
+
+  it("a signed-out start deletes it, so a later user never unlocks into it", async () => {
+    useMock();
+    const first = createAuth(userAdapter("ada"), options(() => true));
+    await first.ready;
+    await first.signIn();
+    // The summary is lost, as if the setting read false at cold start.
+    for (const key of [...mock!.secureItems.keys()]) await secureStore.delete(key);
+    const second = createAuth(userAdapter("bob"), options(() => false));
+    await second.ready;
+    expect(second.state().status).toBe("signedOut");
+    expect([...mock!.items.values()].join(" ")).not.toContain("refresh-ada");
+  });
+
+  it("an unlocked item whose user differs from the session shown is refused", async () => {
+    useMock();
+    const first = createAuth(userAdapter("ada"), options(() => true));
+    await first.ready;
+    await first.signIn();
+    await secureStore.set(
+      "stale.session.session",
+      JSON.stringify({ session: { user: { id: "bob" } } }),
+    );
+    const auth = createAuth(userAdapter("bob"), options(() => true));
+    await auth.ready;
+    await settle();
+    expect(auth.state().status).toBe("signedOut");
+    expect(await auth.getToken()).toBeNull();
+    expect([...mock!.items.values()].join(" ")).not.toContain("refresh-ada");
+  });
+});
+
 describe("the built-in lock screen above sheets and toasts", () => {
   it("puts a native lock screen above everything before the app switcher cover goes, and keeps it until the unlock", async () => {
     useMock();
