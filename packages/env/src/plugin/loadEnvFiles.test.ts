@@ -2,7 +2,7 @@ import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, expect, test } from "vite-plus/test";
-import { envFileNames, loadEnvFiles } from "./loadEnvFiles";
+import { envFileNames, loadEnvFiles, parseEnv } from "./loadEnvFiles";
 
 let root: string;
 
@@ -98,4 +98,9 @@ test("candidate files include ones that do not exist yet, in precedence order", 
     ".env.production",
     ".env.production.local",
   ]);
+});
+
+test("an empty value does not swallow the next line", () => {
+  expect(parseEnv("NITRO_PUBLIC_FOO=\nSECRET_KEY=abc\n")).toEqual({ NITRO_PUBLIC_FOO: "", SECRET_KEY: "abc" });
+  expect(parseEnv("A=\n\nB=2\n")).toEqual({ A: "", B: "2" });
 });

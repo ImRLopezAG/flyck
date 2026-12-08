@@ -17,7 +17,7 @@ export function envFileNames(mode: string, platform: "ios" | "android" | undefin
 }
 
 const LINE =
-  /^\s*(?:export\s+)?([\w.-]+)\s*=\s*('(?:\\'|[^'])*'|"(?:\\"|[^"])*"|`(?:\\`|[^`])*`|[^#\r\n]*)?\s*(?:#.*)?$/gm;
+  /^[ \t]*(?:export[ \t]+)?([\w.-]+)[ \t]*=[ \t]*('(?:\\'|[^'])*'|"(?:\\"|[^"])*"|`(?:\\`|[^`])*`|[^#\r\n]*)?[ \t]*(?:#.*)?$/gm;
 
 /** Parses dotenv syntax: comments, `export`, quoted values and `\n` escapes in double quotes. */
 export function parseEnv(source: string): Record<string, string> {
