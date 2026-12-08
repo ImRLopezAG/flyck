@@ -84,6 +84,9 @@ export function createFlagStore(options: FlagStoreOptions) {
     values = {};
     pinned.clear();
     exposed.clear();
+    // The saved snapshot is the previous user's; never offer it to anyone at the next start.
+    storage.set(CACHE_KEY, "{}");
+    storage.set(OWNER_KEY, identity);
     const changed = Object.keys(before);
     if (changed.length > 0) for (const listener of listeners) listener(changed);
   }
