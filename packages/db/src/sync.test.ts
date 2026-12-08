@@ -328,7 +328,7 @@ it("keeps overlapping headless syncs on one controller alive until both finish",
   db.push.mockImplementationOnce(() => new Promise<void>((resolve) => (release = resolve)));
   const first = syncDatabase(db);
   const second = syncDatabase(db);
-  await new Promise((resolve) => setTimeout(resolve, 0));
+  await new Promise<void>((resolve) => setTimeout(resolve, 0));
   release();
   await expect(Promise.all([first, second])).resolves.toEqual([undefined, undefined]);
   expect(pull).toHaveBeenCalledTimes(2);

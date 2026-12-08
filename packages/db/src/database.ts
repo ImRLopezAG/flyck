@@ -133,7 +133,7 @@ export function databaseFromClient(
           await client.exec(scoped ? `SAVEPOINT ${name}` : `BEGIN ${behavior}`);
           try {
             const inner = scope(true);
-            let pending: Promise<T>;
+            let pending: ReturnType<typeof fn>;
             entering = true;
             try {
               pending = fn(inner);

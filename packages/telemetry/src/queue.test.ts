@@ -33,7 +33,13 @@ it("clears the stored queue on revocation and stops after an in-flight send", as
   const a = vi.fn(() => new Promise<void>((resolve) => (release = resolve)));
   const b = vi.fn();
   const client = createTelemetry(
-    { consent: true, adapters: [{ name: "a", send: a }, { name: "b", send: b }] },
+    {
+      consent: true,
+      adapters: [
+        { name: "a", send: a },
+        { name: "b", send: b },
+      ],
+    },
     storage,
   );
   client.setOnline(false);
@@ -80,5 +86,5 @@ it("bounds the queue by count and age and batches writes", async () => {
   await Promise.resolve();
   expect(storage.set).toHaveBeenCalledTimes(1);
   const stored = JSON.parse(storage.values.get("queue")!) as { event: TelemetryEvent }[];
-  expect(stored[0].event.id).toBe("5");
+  expect(stored[0]?.event.id).toBe("5");
 });

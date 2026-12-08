@@ -116,7 +116,10 @@ it("reports a mutation's final failure through onError", async () => {
   const outbox = createOutbox({
     queryClient: new QueryClient(),
     // A 4xx refusal is permanent, so the queue fails it without retrying.
-    handlers: { insert: async () => Promise.reject(Object.assign(new Error("rejected by server"), { status: 422 })) },
+    handlers: {
+      insert: async (_value: { title: string }) =>
+        Promise.reject(Object.assign(new Error("rejected by server"), { status: 422 })),
+    },
     onError,
   });
   await outbox.enqueue("insert", { title: "x" });
