@@ -262,7 +262,7 @@ test("each locale's plural and relative-time data is in its catalog chunk, not t
   try {
     const { output } = await bundle.generate({ format: "esm" });
     const chunks = output.filter((item) => item.type === "chunk");
-    const data = (code: string) => [...code.matchAll(/locale-data\/([\w-]+)\.js/g)].map((match) => match[1]).sort();
+    const data = (code: string) => [...code.matchAll(/locale-data\/([\w-]+)\.js/g)].map((match) => match[1]).sort((a, b) => a!.localeCompare(b!));
     const entry = chunks.find((chunk) => chunk.isEntry)!;
     const chunkFor = (locale: string) =>
       chunks.find((chunk) => !chunk.isEntry && chunk.moduleIds.some((id) => id.endsWith(`catalog/${locale}`)))!;
