@@ -6,7 +6,7 @@ import type { CatalogRoute } from "./catalog";
 import { publishCatalog } from "./catalog";
 import { importPath, routeTreeFooter, type VariantChecks } from "./footer";
 import { generatorFs, importsFromRoutes, quietGenerator, syncMirror, writeIfChanged } from "./generatorFiles";
-import { posixRelative, withoutExtension } from "./paths";
+import { flyckCache, posixRelative, withoutExtension } from "./paths";
 import { checkAccessories, navigatorMap, type NavigatorMap } from "./navigatorMap";
 import type { RouterPluginOptions } from "./options";
 import { resolveConventions } from "./conventions";
@@ -122,7 +122,8 @@ export function createRouteGenerator(
   const paths = resolveConventions(root, options);
   const { routesDirectory, generatedRouteTree } = paths;
   const treeDirectory = dirname(generatedRouteTree);
-  const mirror = resolve(root, "node_modules/.cache/flyck/routes");
+  const cache = flyckCache(root, context?.platform);
+  const mirror = join(cache, "routes");
   const pointAtRoutes = importsFromRoutes(treeDirectory, mirror, routesDirectory);
   let navigators: NavigatorMap = new Map();
   let variants: VariantChecks = { imports: [], members: [] };
@@ -209,7 +210,7 @@ export function createRouteGenerator(
       checkPlatformRoutes(routes, routesDirectory, options.platformRoutes);
       const scannedSlots = scanSlots(routesDirectory, options.routeFileIgnorePrefix, paths.isIgnored);
       checkSlots(scannedSlots, routesDirectory);
-      const nextSlots = slotLines(await generateSlots(root, scannedSlots));
+      const nextSlots = slotLines(await generateSlots(root, cache, scannedSlots));
       syncMirror(mirror, routes);
       const preludeChanged = syncPrelude();
       if (preludeChanged) generator = createGenerator();

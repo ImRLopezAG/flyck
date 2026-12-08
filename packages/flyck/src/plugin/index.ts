@@ -93,7 +93,7 @@ export default function flyck(
   const build = { ...context, root };
   const plugins = [
     clientModePlugin(),
-    routerEntryPlugin(root, options),
+    routerEntryPlugin(root, options, context.platform),
     routeTreePlugin(build, options),
     splashPlugin(root, options.splash),
     themePlugin(root, context.platform, options),

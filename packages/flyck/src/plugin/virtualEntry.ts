@@ -1,4 +1,5 @@
-import { resolve } from "node:path";
+import { join, resolve } from "node:path";
+import { flyckCache } from "./paths";
 import type { Plugin } from "rolldown";
 import { resolveRouterEntry, type RouterPluginOptions } from "./options";
 
@@ -9,11 +10,11 @@ export const SLOTS = "virtual:flyck/slots";
  * Resolves the modules flyck/entry imports: `getRouter` from the app's `routerEntry`, and
  * the generated slot registry.
  */
-export function routerEntryPlugin(root: string, options: RouterPluginOptions): Plugin {
+export function routerEntryPlugin(root: string, options: RouterPluginOptions, platform?: string): Plugin {
   return {
     name: "flyck:router-entry",
     resolveId(source) {
-      if (source === SLOTS) return resolve(root, "node_modules/.cache/flyck/slots/index.js");
+      if (source === SLOTS) return join(flyckCache(root, platform), "slots/index.js");
       return source === ROUTER_ENTRY ? resolveRouterEntry(root, options) : null;
     },
   };
