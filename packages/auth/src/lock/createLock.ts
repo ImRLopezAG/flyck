@@ -299,7 +299,9 @@ export function createBiometricLock(options: BiometricLockOptions, dependencies:
       if (state !== "active") return;
       const since = backgroundAt;
       backgroundAt = undefined;
-      if (since !== undefined && status === "unlocked" && now() - since >= lockAfter) lock();
+      // A clock set back while in the background makes the elapsed time negative; that locks too.
+      const elapsed = since === undefined ? undefined : now() - since;
+      if (elapsed !== undefined && status === "unlocked" && (elapsed >= lockAfter || elapsed < 0)) lock();
       if (status === "locked") {
         // The cover stays until the lock screen shows. The prompt asks on a return from the
         // background, never on the active state its own dismissal brings.
