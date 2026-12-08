@@ -7,11 +7,19 @@ import { requireEntitlement } from "./requireEntitlement";
 import { observeInstrumentation } from "flyck/kit";
 import type { PurchaseTransaction, PurchasesAdapter } from "./types";
 
-const store = vi.hoisted(() => ({ owned: [] as PurchaseTransaction[], changed: () => {}, unavailable: false }));
+const store = vi.hoisted(() => ({
+  owned: [] as PurchaseTransaction[],
+  changed: () => {},
+  unavailable: false,
+  calls: 0,
+  hang: false,
+}));
 vi.mock("./native", () => ({
   nativePurchases: (): PurchasesAdapter => ({
     products: async () => [],
     current: async () => {
+      store.calls += 1;
+      if (store.hang) return new Promise<never>(() => {});
       if (store.unavailable) throw new Error("Play Billing unavailable: 3");
       return store.owned;
     },
@@ -34,6 +42,8 @@ afterEach(() => {
   cleanups.splice(0).forEach((cleanup) => cleanup());
   store.owned = [];
   store.unavailable = false;
+  store.calls = 0;
+  store.hang = false;
 });
 function setup() {
   const root = createRootRoute({
@@ -70,6 +80,34 @@ describe("entitlement routing", () => {
     await router.navigate({ to: "/export" } as never);
     await settle();
     expect(router.state.location.pathname).toBe("/paywall");
+  });
+
+  it("retries an unavailable store at most once per interval across guarded navigations", async () => {
+    store.unavailable = true;
+    const router = setup();
+    await settle();
+    await router.navigate({ to: "/export" } as never);
+    await settle();
+    const calls = store.calls;
+    await router.navigate({ to: "/" } as never);
+    await router.navigate({ to: "/export" } as never);
+    await settle();
+    expect(router.state.location.pathname).toBe("/paywall");
+    expect(store.calls).toBe(calls);
+  });
+
+  it("does not wait for a store retry when a cached grant already opens the route", async () => {
+    const router = setup();
+    store.owned = [{ id: "t", productId: "pro_yearly", receipt: "signed", verified: true }];
+    await purchasesClient().refresh();
+    store.unavailable = true;
+    await purchasesClient()
+      .refresh()
+      .catch(() => {});
+    store.hang = true;
+    await router.navigate({ to: "/export" } as never);
+    await settle();
+    expect(router.state.location.pathname).toBe("/export");
   });
 
   it("keeps an unexpired grant from the last store answer while the store is unreachable", async () => {
