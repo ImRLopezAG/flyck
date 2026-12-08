@@ -168,6 +168,17 @@ function applyValues(view: ViewRef, next: Values, previous: Values) {
   if (changed("rotate")) view.setRotation((next.rotate as number | undefined) ?? 0);
 }
 
+function spreadsKey(spreads: StyledProps["__sp"]): string {
+  if (spreads === undefined) return "";
+  return JSON.stringify(spreads.map((spread) => (spread ? [spread.className ?? "", spread.style ?? null] : null)));
+}
+
+function shallowEqual(a: Readonly<Record<string, string>>, b: Readonly<Record<string, string>>) {
+  if (a === b) return true;
+  const keys = Object.keys(a);
+  return keys.length === Object.keys(b).length && keys.every((key) => key in b && a[key] === b[key]);
+}
+
 function mergeRefs<T>(...refs: (Ref<T> | undefined)[]) {
   return (value: T | null) => {
     for (const ref of refs) {
@@ -188,10 +199,12 @@ export function Styled(props: StyledProps) {
   const constant =
     typeof __s === "object" && __s !== null && "native" in __s && (__sp ?? []).every((spread) => !spread);
   const generation = useSourceGeneration(!constant);
+  // `__sp` is a new array every render; its contents decide what it describes.
+  const spreadKey = spreadsKey(__sp);
   const { descriptor, inline, className } = useMemo(
     () => describe(__s, __sp),
-    // oxlint-disable-next-line react-hooks/exhaustive-deps -- generation stands for the live style table
-    [__s, __sp, generation],
+    // oxlint-disable-next-line react-hooks/exhaustive-deps -- spreadKey stands for __sp, generation for the live style table
+    [__s, spreadKey, generation],
   );
   const deps = "native" in descriptor ? undefined : descriptor.deps;
   const conditions = deps?.conditions ?? [];
@@ -256,6 +269,11 @@ export function Styled(props: StyledProps) {
   }, [descriptor, deps, inline, inherited, insets, scheme, motion, size, pressed, focused, groupState, generation]);
 
   const native = resolved.native;
+  // Descendants re-render when the context value changes, so publish a new object only when a
+  // variable did.
+  const published = useRef(resolved.vars);
+  if (!shallowEqual(published.current, resolved.vars)) published.current = resolved.vars;
+  const vars = published.current;
   const viewRef = useRef<ViewRef | null>(null);
   // Views with a transition, or colours that follow the colour scheme, change animatable values through
   // the native view after mount, so the props keep their first values and never cut an animation short.
@@ -300,7 +318,9 @@ export function Styled(props: StyledProps) {
     animation.current === undefined
       ? native.style
       : { ...withoutAnimatable(native.style), ...animation.current.frozen };
-  const element: Record<string, unknown> = { ...rest, ref: mergeRefs(ref as Ref<ViewRef>, viewRef) };
+  // A new ref function every render would detach and reattach the view each time.
+  const mergedRef = useMemo(() => mergeRefs(ref as Ref<ViewRef>, viewRef), [ref]);
+  const element: Record<string, unknown> = { ...rest, ref: mergedRef };
   if (native.layout !== undefined || rest.layout !== undefined) {
     element.layout = { ...native.layout, ...(rest.layout as object | undefined) };
   }
@@ -352,6 +372,6 @@ export function Styled(props: StyledProps) {
 
   let output = <Component {...element} />;
   if (groupStore !== undefined) output = <GroupContext value={groupStore}>{output}</GroupContext>;
-  if (deps?.provides) output = <VarsContext value={resolved.vars}>{output}</VarsContext>;
+  if (deps?.provides) output = <VarsContext value={vars}>{output}</VarsContext>;
   return output;
 }
