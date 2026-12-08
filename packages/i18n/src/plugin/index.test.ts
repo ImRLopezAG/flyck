@@ -108,6 +108,15 @@ test("a catalog whose ICU arguments disagree with the source fails the productio
   await expect(build("production")).rejects.toThrow(id);
 });
 
+test("a production build fails on an extraction diagnostic, as the check command does", async () => {
+  write(
+    "src/screen.tsx",
+    `import { useT } from "@flyck/i18n";\nexport function Screen() {\n  let t = useT();\n  t = useT();\n  return t("Hi");\n}\n`,
+  );
+  await build("development");
+  await expect(build("production")).rejects.toThrow("src/screen.tsx:3:7");
+});
+
 test("a production build fails when the catalogs have drifted from the source", async () => {
   await build("development");
   write(
