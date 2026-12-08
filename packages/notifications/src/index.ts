@@ -65,10 +65,33 @@ export async function getPushToken(): Promise<PushToken> {
   return required().getPushToken();
 }
 
-/** Calls `listener` with each new push token the service issues. Returns a function that stops it. */
+/**
+ * Calls `listener` with the current push token, then with each new one the service issues.
+ * Returns a function that stops it.
+ */
 export function onTokenChange(listener: (token: PushToken) => void): () => void {
-  const subscription = nativeNotifications()?.addTokenListener(listener);
-  return () => subscription?.remove();
+  const native = nativeNotifications();
+  let active = true;
+  let heard = false;
+  const subscription = native?.addTokenListener((token) => {
+    heard = true;
+    if (active) listener(token);
+  });
+  // The native side reports a token only when it differs from the last one it saw, even if no JS
+  // listener existed then (a token refreshed at launch before JS subscribed). Replay the current one.
+  native
+    ?.getPushToken()
+    .then((token) => {
+      if (active && !heard) {
+        heard = true;
+        listener(token);
+      }
+    })
+    .catch(() => {});
+  return () => {
+    active = false;
+    subscription?.remove();
+  };
 }
 
 let counter = 0;
