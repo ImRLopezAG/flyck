@@ -161,11 +161,15 @@ describe("flyck links export", () => {
 
 describe("route files and paths", () => {
   test("readLinking accepts only literal values", () => {
-    expect(readLinking("a.tsx", "x({ linking: false })")).toBe(false);
-    expect(readLinking("a.tsx", "x({ linking: { universal: true } })")).toEqual({ universal: true });
-    expect(readLinking("a.tsx", "x({ other: 1 })")).toBeUndefined();
-    expect(() => readLinking("a.tsx", "x({ linking: enabled })")).toThrow("literal");
-    expect(() => readLinking("a.tsx", "x({ linking: { universal: false } })")).toThrow("literal");
+    const route = (options: string) => `createFileRoute("/a")(${options})`;
+    expect(readLinking("a.tsx", route("{ linking: false }"))).toBe(false);
+    expect(readLinking("a.tsx", route("{ linking: { universal: true } }"))).toEqual({ universal: true });
+    expect(readLinking("a.tsx", route("{ other: 1 }"))).toBeUndefined();
+    expect(() => readLinking("a.tsx", route("{ linking: enabled }"))).toThrow("literal");
+    expect(() => readLinking("a.tsx", route("{ linking: { universal: false } }"))).toThrow("literal");
+    // Only the route's options count, not a `linking` elsewhere in the file.
+    expect(readLinking("a.tsx", `const { linking } = config;\n${route("{ linking: false }")}`)).toBe(false);
+    expect(readLinking("a.tsx", `const view = { linking: enabled };\n${route("{}")}`)).toBeUndefined();
   });
 
   test("pathPatterns turns params into wildcards and expands optional segments", () => {

@@ -119,3 +119,18 @@ describe("iosAppFolder", () => {
     rmSync(root, { recursive: true, force: true });
   });
 });
+
+describe("route option readers", () => {
+  it("read navigator and accessory from the route's options only", async () => {
+    const { readAccessory, readNavigator } = await import("../plugin/navigatorMap");
+    const code = `const { navigator } = globalThis;
+export const Route = createFileRoute("/_tabs")({ navigator: "tabs", accessory: "player" });`;
+    expect(readNavigator("a.tsx", code)).toBe("tabs");
+    expect(readAccessory("a.tsx", code)).toBe("player");
+    expect(readNavigator("a.tsx", `export const Route = createRootRoute({ navigator: "stack" });`)).toBe("stack");
+    expect(
+      readNavigator("a.tsx", `export const Route = createRootRouteWithContext<{ a: 1 }>()({ navigator: "split" });`),
+    ).toBe("split");
+    expect(readNavigator("a.tsx", `const options = { navigator: someValue };`)).toBeUndefined();
+  });
+});
