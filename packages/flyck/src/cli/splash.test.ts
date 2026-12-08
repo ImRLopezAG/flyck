@@ -63,7 +63,6 @@ test("a video intro without @flyck/splash builds the static splash, importing no
   const { output } = await build.then((bundle) => bundle.generate({ format: "esm" }));
   expect(output[0].code).not.toContain("@flyck/splash");
   expect(output[0].code).toContain("intro.mp4");
-
 });
 
 describe("splash cleanup", () => {
@@ -81,4 +80,5 @@ describe("splash cleanup", () => {
     expect(existsSync(join(root, `${imageset}/LaunchScreenImage.png`))).toBe(false);
     expect(existsSync(join(root, `${imageset}/LaunchScreenImage-dark.png`))).toBe(true);
     expect(runSplash(root, readSplashOptions(root))).toEqual([]);
-  });});
+  });
+});

@@ -259,7 +259,9 @@ describe("createApp", () => {
 
   test("a name whose URL scheme or default bundle id is reserved is rejected against the name, writing nothing", () => {
     for (const name of ["data", "File", "about", "content"]) {
-      expect(() => createApp({ directory: join(sandbox, name) })).toThrow(new RegExp(`"${name}" can't name an app.*scheme`));
+      expect(() => createApp({ directory: join(sandbox, name) })).toThrow(
+        new RegExp(`"${name}" can't name an app.*scheme`),
+      );
       expect(existsSync(join(sandbox, name))).toBe(false);
     }
     expect(() => createApp({ directory: join(sandbox, "new") })).toThrow(/"new" can't name an app.*--bundle-id/);

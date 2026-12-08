@@ -15,8 +15,10 @@ const setup: SetupStep[] = [
   { name: "network", run: (root) => apply(root, planNetwork(root)) },
   {
     name: "splash",
-    run: (root, options) =>
-      ({ written: options.splash === undefined ? [] : runSplash(root, options.splash), notes: [] }),
+    run: (root, options) => ({
+      written: options.splash === undefined ? [] : runSplash(root, options.splash),
+      notes: [],
+    }),
   },
   { name: "material", after: ["splash"], run: (root, options) => apply(root, planMaterial(root, options)) },
   { name: "icons", run: (root, options) => ({ written: runIcon(root, options.icon), notes: [] }) },

@@ -130,7 +130,8 @@ function appConfigurationIds(pbxproj: string): Set<string> | undefined {
     if (!/\bisa = PBXNativeTarget;/.test(body)) continue;
     if (!/\bproductType = "com\.apple\.product-type\.application";/.test(body)) continue;
     const list = /\bbuildConfigurationList = ([0-9A-Za-z]+)/.exec(body)?.[1];
-    const configurations = list === undefined ? undefined : /buildConfigurations = \(([^)]*)\)/.exec(objects.get(list) ?? "");
+    const configurations =
+      list === undefined ? undefined : /buildConfigurations = \(([^)]*)\)/.exec(objects.get(list) ?? "");
     for (const id of configurations?.[1]?.matchAll(/([0-9A-Za-z]+)(?: \/\*[^*]*\*\/)?,/g) ?? []) ids.add(id[1]!);
   }
   return ids.size === 0 ? undefined : ids;

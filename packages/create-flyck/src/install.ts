@@ -3,7 +3,11 @@ export type Runner = (cwd: string, command: string, args: string[]) => void;
 
 /** The commands that finish an app's setup, as shell lines run from `where`'s parent. */
 export function setupCommands(where: string, manager: string, exec: readonly string[]): string[] {
-  return [`cd ${/[\s"'$]/.test(where) ? JSON.stringify(where) : where}`, `${manager} install`, `${exec.join(" ")} flyck setup`];
+  return [
+    `cd ${/[\s"'$]/.test(where) ? JSON.stringify(where) : where}`,
+    `${manager} install`,
+    `${exec.join(" ")} flyck setup`,
+  ];
 }
 
 /**
