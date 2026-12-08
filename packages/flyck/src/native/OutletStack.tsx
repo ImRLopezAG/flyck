@@ -46,7 +46,7 @@ import { useT } from "../extensions/presentation";
 // i18n — end
 // keyboard — begin
 import { KeyboardScreen } from "./KeyboardScreen";
-import { createOutletEntriesReader, createScreenViewReader, findInStack, type ScreenView } from "./screenView";
+import { createEntryFinder, createOutletEntriesReader, createScreenViewReader, type ScreenView } from "./screenView";
 export { findEntry } from "./screenView";
 // keyboard — end
 import {
@@ -183,6 +183,7 @@ export const OutletStack = memo(function OutletStack({
   // don't re-render this stack.
   const readEntries = useMemo(() => createOutletEntriesReader(router.outlets, outlet), [router, outlet]);
   const entries = useSyncExternalStore(router.outlets.subscribe, readEntries);
+  const findEntryFor = useMemo(() => createEntryFinder(), [router, outlet]);
   const theme = useOptionalTheme();
   // i18n — begin
   // A locale switch re-renders the stack, so its screens' option functions re-run in the new locale.
@@ -204,7 +205,7 @@ export const OutletStack = memo(function OutletStack({
         component={component}
         initialParams={{ [NATIVE_KEY_PARAM]: root }}
         options={({ route }: { route: { params?: object } }) =>
-          screenOptions(router, outlet, layoutId, findInStack(entries, nativeKeyOf(route.params)), theme, t) as never
+          screenOptions(router, outlet, layoutId, findEntryFor(entries, nativeKeyOf(route.params)), theme, t) as never
         }
       />
     </Navigator.Navigator>

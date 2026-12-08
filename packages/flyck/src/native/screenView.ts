@@ -20,6 +20,23 @@ export function findInStack(stack: readonly OutletEntry[], nativeKey: string | u
   return undefined;
 }
 
+/**
+ * Finds a screen's entry for its options. A screen the router popped stays on screen until native
+ * pops it, so it keeps the entry it last had: options computed without it would drop its
+ * presentation, as a sheet's detents and dismissal, before native removes it.
+ */
+export function createEntryFinder() {
+  let current: readonly OutletEntry[] = [];
+  let previous: readonly OutletEntry[] = [];
+  return (stack: readonly OutletEntry[], nativeKey: string | undefined): OutletEntry | undefined => {
+    if (stack !== current) {
+      previous = current;
+      current = stack;
+    }
+    return findInStack(current, nativeKey) ?? findInStack(previous, nativeKey);
+  };
+}
+
 /** The matches the screen hosting the tabs renders: the focused tab's, or any tab's that has loaded. */
 export function hostMatches(snapshot: OutletTreeSnapshot) {
   const focused = snapshot.outlets[snapshot.focused]?.at(-1);

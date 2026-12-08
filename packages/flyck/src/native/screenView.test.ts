@@ -2,7 +2,7 @@ import "../../test/register";
 import { describe, expect, it } from "vite-plus/test";
 import { createRouter, type AnyFlyck } from "../router/createRouter";
 import { createRootRoute, createRoute } from "../router/route";
-import { createScreenViewReader } from "./screenView";
+import { createEntryFinder, createScreenViewReader } from "./screenView";
 
 function setup() {
   const root = createRootRoute();
@@ -58,5 +58,23 @@ describe("a popped screen", () => {
     await new Promise<void>((resolve) => setTimeout(resolve, 0));
     expect(router.outlets.snapshot().outlets.main!.some((entry) => entry.nativeKey === key)).toBe(false);
     expect(read()).toBe(shown);
+  });
+});
+
+describe("a screen's entry for its options", () => {
+  it("keeps the entry of a screen the router popped until native pops it", async () => {
+    const router = setup();
+    await router.load();
+    await router.navigate({ to: "/a" } as never);
+    const find = createEntryFinder();
+    const stack = () => router.outlets.snapshot().outlets.main!;
+    const popped = keys(router)[1];
+    const entry = find(stack(), popped);
+    expect(entry?.nativeKey).toBe(popped);
+
+    router.history.back();
+    await router.load();
+    expect(keys(router)).not.toContain(popped);
+    expect(find(stack(), popped)).toBe(entry);
   });
 });
