@@ -86,8 +86,8 @@ export interface NativePickerProps extends SharedViewProps {
 export interface NativeDatePickerProps extends SharedViewProps {
   value: number;
   mode: string;
-  minimum: number;
-  maximum: number;
+  minimum?: number;
+  maximum?: number;
   pickerStyle: string;
   disabled: boolean;
   tintColor: number;

@@ -170,6 +170,16 @@ public final class HybridAuthNativeSpec_cxx {
     }
   }
 
+  public final func secureDeleteCopy(key: String, protectedCopy: Bool, __outResult: UnsafeMutableRawPointer) -> bridge.Result_void {
+    do {
+      let value = try __implementation.secureDeleteCopy(key: key, protectedCopy: protectedCopy)
+      __outResult.initializeMemory(as: margelo.nitro.flyck_auth.swift_bridge.Promise_void.self, repeating: value.toCpp(), count: 1)
+      return bridge.Result_void.withValue()
+    } catch {
+      return bridge.Result_void.withError(error.toCpp())
+    }
+  }
+
   public final func openAuthSession(url: String, callbackUrl: String, ephemeral: Bool, __outResult: UnsafeMutableRawPointer) -> bridge.Result_void {
     do {
       let value = try __implementation.openAuthSession(url: url, callbackUrl: callbackUrl, ephemeral: ephemeral)

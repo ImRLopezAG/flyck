@@ -35,11 +35,10 @@ function items(): SecureItemsBackend {
   return {
     get: (key) => module.secureGet(key),
     set: (key, value) => module.secureSet(key, value),
-    delete: (key) => module.secureDelete(key),
+    delete: (key) => module.secureDeleteCopy(key, false),
   };
 }
 
-// The native delete removes the plain and the protected item; a test double keeps them apart.
 async function removeBoth(key: string): Promise<void> {
   await items().delete(key);
   await biometricsBackend().deleteProtected(key);
@@ -87,14 +86,17 @@ export const secureStore = {
   },
   /**
    * Stores `value`. A key holds one copy: storing it with a different protection deletes the
-   * other copy first, so a key moved behind biometrics never stays readable without them.
+   * other copy once the write succeeded, so a key moved behind biometrics never stays readable
+   * without them, and a crash mid-write never loses the value (such as a rotated refresh token).
    */
   async set(key: string, value: string, options?: SecureStoreOptions): Promise<void> {
-    await removeBoth(key);
     if (options?.requireBiometric === true) {
-      return biometricsBackend().setProtected(key, value, options.allowDeviceCredential === true);
+      await biometricsBackend().setProtected(key, value, options.allowDeviceCredential === true);
+      await items().delete(key);
+      return;
     }
-    return items().set(key, value);
+    await items().set(key, value);
+    await biometricsBackend().deleteProtected(key);
   },
   /** Deletes the key, protected or not. */
   delete(key: string): Promise<void> {

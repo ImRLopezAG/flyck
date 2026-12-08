@@ -117,6 +117,18 @@ final class HybridAuthNative: HybridAuthNativeSpec {
     }
   }
 
+  func secureDeleteCopy(key: String, protectedCopy: Bool) throws -> any Promise<Void> {
+    .parallel {
+      if !protectedCopy {
+        try SecureItems.delete(key)
+        return
+      }
+      // biometric — begin
+      ProtectedItems.delete(key)
+      // biometric — end
+    }
+  }
+
   // biometric — begin
   func biometricStatus() throws -> BiometricStatusInfo {
     Biometrics.status()

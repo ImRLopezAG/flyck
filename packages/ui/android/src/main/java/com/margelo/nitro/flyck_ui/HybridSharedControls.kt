@@ -296,8 +296,8 @@ private constructor(private val hosted: HostedContent, private val button: Mater
     set(next) { field = next; needsUpdate = true }
   override var mode: String = "date"
     set(next) { field = next; needsUpdate = true }
-  override var minimum: Double = Double.NaN
-  override var maximum: Double = Double.NaN
+  override var minimum: Double? = null
+  override var maximum: Double? = null
   override var pickerStyle: String = "compact"
   override var disabled: Boolean = false
     set(next) { field = next; button.isEnabled = !next }
@@ -362,13 +362,13 @@ private constructor(private val hosted: HostedContent, private val button: Mater
         set(local.get(Calendar.YEAR), local.get(Calendar.MONTH), local.get(Calendar.DAY_OF_MONTH))
       }.timeInMillis
     }
-    if (!minimum.isNaN()) {
-      constraints.setStart(utcDay(minimum))
-      validators += com.google.android.material.datepicker.DateValidatorPointForward.from(utcDay(minimum))
+    minimum?.let { min ->
+      constraints.setStart(utcDay(min))
+      validators += com.google.android.material.datepicker.DateValidatorPointForward.from(utcDay(min))
     }
-    if (!maximum.isNaN()) {
-      constraints.setEnd(utcDay(maximum))
-      validators += com.google.android.material.datepicker.DateValidatorPointBackward.before(utcDay(maximum) + 1)
+    maximum?.let { max ->
+      constraints.setEnd(utcDay(max))
+      validators += com.google.android.material.datepicker.DateValidatorPointBackward.before(utcDay(max) + 1)
     }
     if (validators.isNotEmpty()) constraints.setValidator(com.google.android.material.datepicker.CompositeDateValidator.allOf(validators))
     val picker = com.google.android.material.datepicker.MaterialDatePicker.Builder.datePicker()

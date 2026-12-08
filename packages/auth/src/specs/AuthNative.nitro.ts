@@ -45,7 +45,13 @@ export declare class AuthNative extends HybridObject {
   /** The stored value, or undefined when there is none or it can no longer be decrypted. */
   secureGet(key: string): Promise<string | undefined>;
   secureSet(key: string, value: string): Promise<void>;
+  /** Deletes the key's plain and protected copies. */
   secureDelete(key: string): Promise<void>;
+  /**
+   * Deletes one copy of the key: the protected one when `protectedCopy`, else the plain one.
+   * Lets a write land before the other copy is removed, so a crash never leaves neither.
+   */
+  secureDeleteCopy(key: string, protectedCopy: boolean): Promise<void>;
   /**
    * Opens `url` in the system's auth browser and resolves to the URL it was redirected to under
    * `callbackUrl`, or undefined when the user closed it. `ephemeral` asks iOS not to share

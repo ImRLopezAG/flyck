@@ -3,7 +3,7 @@ import { NitroModules } from "nitro-core";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { createRootRoute, createRoute } from "flyck";
 import { createRouter } from "flyck";
-import { authRequest, openAuthSession, pkce, pkceChallenge, secureStore } from "./native";
+import { authRequest, openAuthSession, pkce, pkceChallenge, secureStore, setSecureItemsBackend } from "./native";
 import { registerAuthCallbacks } from "./callbacks";
 import { setIncomingUrlSource } from "flyck/kit";
 import { mockBiometrics } from "./mockBiometrics";
@@ -15,6 +15,8 @@ class FakeAuthNative {
   secureGet = async (key: string) => FakeAuthNative.items.get(key);
   secureSet = async (key: string, value: string) => void FakeAuthNative.items.set(key, value);
   secureDelete = async (key: string) => void FakeAuthNative.items.delete(key);
+  secureDeleteCopy = async (key: string, protectedCopy: boolean) =>
+    void (protectedCopy || FakeAuthNative.items.delete(key));
   openAuthSession = (url: string, callbackUrl: string) => FakeAuthNative.browser(url, callbackUrl);
   static requests: { method: string; body: string | undefined }[] = [];
   request = async (_url: string, method: string, _headers: string, body: string | undefined) => {
@@ -170,6 +172,24 @@ describe("secureStore protection changes", () => {
       await secureStore.delete("refresh");
       expect(mock.items.has("refresh")).toBe(false);
       expect(mock.secureItems.has("refresh")).toBe(false);
+    } finally {
+      mock.restore();
+    }
+  });
+
+  it("keeps the stored value when writing the new one fails", async () => {
+    const mock = mockBiometrics();
+    try {
+      await secureStore.set("refresh", "r-1", { requireBiometric: true });
+      setSecureItemsBackend({
+        get: async () => undefined,
+        set: async () => {
+          throw new Error("crash mid-write");
+        },
+        delete: async () => undefined,
+      });
+      await expect(secureStore.set("refresh", "r-2")).rejects.toThrow("crash mid-write");
+      expect(await secureStore.get("refresh", { prompt: "Unlock" })).toBe("r-1");
     } finally {
       mock.restore();
     }

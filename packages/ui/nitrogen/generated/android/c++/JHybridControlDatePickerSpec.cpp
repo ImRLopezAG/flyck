@@ -10,10 +10,10 @@
 #include <NitroModules/JSIConverter+JNIPrimitives.hpp>
 #include <NitroModules/JNIConverter+String.hpp>
 #include <NitroModules/JSIConverter+JString.hpp>
-#include <FlyckUi/private/JCallback_void_double.hpp>
-#include <NitroModules/JNIConverter+Callback.hpp>
 #include <NitroModules/JNIConverter+Optional.hpp>
 #include <NitroModules/JSIConverter+JOptional.hpp>
+#include <FlyckUi/private/JCallback_void_double.hpp>
+#include <NitroModules/JNIConverter+Callback.hpp>
 #include <memory>
 #include <NitroModules/JNIConverter+HybridObject.hpp>
 
@@ -94,22 +94,22 @@ namespace margelo::nitro::flyck_ui {
     static const auto __method = CxxPart::getClass()->getNonvirtualMethod<void(jni::alias_ref<jni::JString> /* mode */)>("setMode");
     __method(_javaPart, CxxPart::getClass(), mode);
   }
-  jdouble JHybridControlDatePickerSpec::getMinimum() {
-    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jdouble()>("getMinimum");
+  jni::local_ref<JOptional<jni::JDouble>> JHybridControlDatePickerSpec::getMinimum() {
+    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jni::local_ref<JOptional<jni::JDouble>>()>("getMinimum");
     auto __result = __method(_javaPart, CxxPart::getClass());
     return __result;
   }
-  void JHybridControlDatePickerSpec::setMinimum(jdouble minimum) {
-    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<void(jdouble /* minimum */)>("setMinimum");
+  void JHybridControlDatePickerSpec::setMinimum(const jni::local_ref<JOptional<jni::JDouble>>& minimum) {
+    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<void(jni::alias_ref<JOptional<jni::JDouble>> /* minimum */)>("setMinimum");
     __method(_javaPart, CxxPart::getClass(), minimum);
   }
-  jdouble JHybridControlDatePickerSpec::getMaximum() {
-    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jdouble()>("getMaximum");
+  jni::local_ref<JOptional<jni::JDouble>> JHybridControlDatePickerSpec::getMaximum() {
+    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jni::local_ref<JOptional<jni::JDouble>>()>("getMaximum");
     auto __result = __method(_javaPart, CxxPart::getClass());
     return __result;
   }
-  void JHybridControlDatePickerSpec::setMaximum(jdouble maximum) {
-    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<void(jdouble /* maximum */)>("setMaximum");
+  void JHybridControlDatePickerSpec::setMaximum(const jni::local_ref<JOptional<jni::JDouble>>& maximum) {
+    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<void(jni::alias_ref<JOptional<jni::JDouble>> /* maximum */)>("setMaximum");
     __method(_javaPart, CxxPart::getClass(), maximum);
   }
   jni::local_ref<jni::JString> JHybridControlDatePickerSpec::getPickerStyle() {

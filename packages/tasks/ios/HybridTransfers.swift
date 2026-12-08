@@ -13,6 +13,9 @@ final class TransferStore: NSObject, URLSessionDownloadDelegate {
   private var finishEvents: (() -> Void)?
   /// Where each finished download was moved, or why it could not be, until its task completes.
   private var moved: [Int: String] = [:]
+  /// Tasks cancelled because a transfer with the same id started again. Their cancellation is
+  /// not the transfer's result, so it is not reported.
+  private var replaced: Set<Int> = []
   private lazy var session: URLSession = {
     let configuration = URLSessionConfiguration.background(withIdentifier: Self.sessionIdentifier)
     configuration.sessionSendsLaunchEvents = true
@@ -37,7 +40,6 @@ final class TransferStore: NSObject, URLSessionDownloadDelegate {
     for (name, value) in zip(request.headerNames, request.headerValues) {
       urlRequest.setValue(value, forHTTPHeaderField: name)
     }
-    cancel(request.id)
     let task: URLSessionTask
     switch request.kind {
     case .download:
@@ -48,12 +50,26 @@ final class TransferStore: NSObject, URLSessionDownloadDelegate {
     }
     let description = Description(id: request.id, kind: request.kind.stringValue, file: request.file)
     task.taskDescription = String(data: try JSONEncoder().encode(description), encoding: .utf8)
+    // Cancel the earlier tasks of this id by task identifier, so the new one is left running
+    // and the earlier ones' cancellation is not reported as this transfer failing.
+    cancel(request.id, except: task.taskIdentifier, replacing: true)
     task.resume()
   }
 
   func cancel(_ id: String) {
+    cancel(id, except: nil, replacing: false)
+  }
+
+  private func cancel(_ id: String, except kept: Int?, replacing: Bool) {
     session.getAllTasks { tasks in
-      for task in tasks where Self.describe(task)?.id == id { task.cancel() }
+      for task in tasks where task.taskIdentifier != kept && Self.describe(task)?.id == id {
+        if replacing {
+          self.lock.lock()
+          self.replaced.insert(task.taskIdentifier)
+          self.lock.unlock()
+        }
+        task.cancel()
+      }
     }
   }
 
@@ -104,7 +120,9 @@ final class TransferStore: NSObject, URLSessionDownloadDelegate {
     let status = (task.response as? HTTPURLResponse)?.statusCode ?? 0
     lock.lock()
     let moveError = moved.removeValue(forKey: task.taskIdentifier)
+    let wasReplaced = replaced.remove(task.taskIdentifier) != nil
     lock.unlock()
+    if wasReplaced, (error as? URLError)?.code == .cancelled { return }
     var message = error?.localizedDescription
     if message == nil, let moveError, !moveError.isEmpty { message = moveError }
     if message == nil, !(200..<300).contains(status) { message = "HTTP \(status)" }

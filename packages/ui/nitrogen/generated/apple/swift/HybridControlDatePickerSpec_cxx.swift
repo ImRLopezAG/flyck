@@ -152,21 +152,21 @@ public final class HybridControlDatePickerSpec_cxx: HybridViewSpec_cxx {
     __implementation.mode = mode
   }
 
-  public final func getMinimum() -> Double {
+  public final func getMinimum() -> Double? {
     let value = __implementation.minimum
     return value
   }
 
-  public final func setMinimum(minimum: Double) -> Void {
+  public final func setMinimum(minimum: Double?) -> Void {
     __implementation.minimum = minimum
   }
 
-  public final func getMaximum() -> Double {
+  public final func getMaximum() -> Double? {
     let value = __implementation.maximum
     return value
   }
 
-  public final func setMaximum(maximum: Double) -> Void {
+  public final func setMaximum(maximum: Double?) -> Void {
     __implementation.maximum = maximum
   }
 

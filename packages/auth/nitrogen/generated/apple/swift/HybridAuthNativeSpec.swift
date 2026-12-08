@@ -20,6 +20,7 @@ public protocol HybridAuthNativeSpec_protocol: HybridAuthNativeSpec_base, Hybrid
   func secureGet(key: String) throws -> any Promise<String?>
   func secureSet(key: String, value: String) throws -> any Promise<Void>
   func secureDelete(key: String) throws -> any Promise<Void>
+  func secureDeleteCopy(key: String, protectedCopy: Bool) throws -> any Promise<Void>
   func openAuthSession(url: String, callbackUrl: String, ephemeral: Bool) throws -> any Promise<String?>
   func biometricStatus() throws -> BiometricStatusInfo
   func authenticate(prompt: String, allowDeviceCredential: Bool) throws -> any Promise<BiometricOutcome>

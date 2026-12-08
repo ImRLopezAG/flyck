@@ -31,6 +31,7 @@ private final class PickerDelegate: NSObject, PHPickerViewControllerDelegate, UI
 /// `PHPickerViewController`, which runs out of process and so needs no photo library permission.
 final class HybridImagePicker: HybridImagePickerSpec {
   private var delegate: PickerDelegate?
+  private static let concurrentLoads = 3
 
   func pick(options: NativePickOptions) throws -> any Promise<[PickedMedia]> {
     .async {
@@ -39,11 +40,19 @@ final class HybridImagePicker: HybridImagePickerSpec {
       let folder = FileManager.default.temporaryDirectory.appendingPathComponent("flyck-picker", isDirectory: true)
       try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
       var items: [PickedMedia?] = Array(repeating: nil, count: results.count)
+      // A few at a time: a large selection loaded at once copies and re-encodes every item
+      // together, which can exhaust memory.
       try await withThrowingTaskGroup(of: (Int, PickedMedia?).self) { group in
-        for (index, result) in results.enumerated() {
+        var pending = results.enumerated().makeIterator()
+        func addNext() {
+          guard let (index, result) = pending.next() else { return }
           group.addTask { (index, try await Self.load(result, quality: options.quality, into: folder)) }
         }
-        for try await (index, item) in group { items[index] = item }
+        for _ in 0..<Self.concurrentLoads { addNext() }
+        for try await (index, item) in group {
+          items[index] = item
+          addNext()
+        }
       }
       return items.compactMap { $0 }
     }
@@ -123,12 +132,13 @@ final class HybridImagePicker: HybridImagePickerSpec {
     }
     var url = copied
     var mime = type?.preferredMIMEType ?? "image/jpeg"
-    if quality < 1, let image = UIImage(contentsOfFile: copied.path), let data = image.jpegData(compressionQuality: max(0, quality)) {
+    if quality < 1 {
       let jpeg = folder.appendingPathComponent(UUID().uuidString + ".jpg")
-      try data.write(to: jpeg)
-      try? FileManager.default.removeItem(at: copied)
-      url = jpeg
-      mime = "image/jpeg"
+      if Self.reencode(copied, to: jpeg, quality: max(0, quality)) {
+        try? FileManager.default.removeItem(at: copied)
+        url = jpeg
+        mime = "image/jpeg"
+      }
     }
     var width = 0.0
     var height = 0.0
@@ -142,5 +152,17 @@ final class HybridImagePicker: HybridImagePickerSpec {
     }
     return PickedMedia(
       uri: url.absoluteString, type: .image, width: width, height: height, mimeType: mime, fileName: url.lastPathComponent)
+  }
+
+  /// Re-encodes the image as JPEG with ImageIO, straight from the file to the file, keeping its
+  /// metadata and orientation. Unlike a UIImage round trip, no UIKit bitmap of the whole picture
+  /// is held alongside the encoded data.
+  private static func reencode(_ source: URL, to target: URL, quality: Double) -> Bool {
+    guard let input = CGImageSourceCreateWithURL(source as CFURL, [kCGImageSourceShouldCache: false] as CFDictionary),
+      let output = CGImageDestinationCreateWithURL(target as CFURL, UTType.jpeg.identifier as CFString, 1, nil)
+    else { return false }
+    let options = [kCGImageDestinationLossyCompressionQuality: quality] as CFDictionary
+    CGImageDestinationAddImageFromSource(output, input, 0, options)
+    return CGImageDestinationFinalize(output)
   }
 }
