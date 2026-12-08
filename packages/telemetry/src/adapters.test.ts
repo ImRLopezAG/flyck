@@ -76,6 +76,11 @@ it("bridges a Sentry envelope and shared native breadcrumbs only after consent",
   expect(breadcrumbs).toEqual([]);
   client.setConsent(true);
   await client.flush();
+  // Events recorded before consent are dropped, not held for later.
+  expect(mock.bodies).toEqual([]);
+  // A current timestamp: the queue drops events older than its age bound.
+  client.record({ ...event, timestamp: Date.now() });
+  await client.flush();
   expect(mock.bodies).toHaveLength(1);
   const [header, item, payload] = mock.bodies[0]!.split("\n").map((text) => JSON.parse(text));
   expect(header.event_id).toBe(event.id);
