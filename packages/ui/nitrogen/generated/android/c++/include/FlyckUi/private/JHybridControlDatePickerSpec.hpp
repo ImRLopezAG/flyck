@@ -16,10 +16,10 @@
 #include <NitroModules/JSIConverter+JNIPrimitives.hpp>
 #include <NitroModules/JNIConverter+String.hpp>
 #include <NitroModules/JSIConverter+JString.hpp>
-#include <FlyckUi/private/JCallback_void_double.hpp>
-#include <NitroModules/JNIConverter+Callback.hpp>
 #include <NitroModules/JNIConverter+Optional.hpp>
 #include <NitroModules/JSIConverter+JOptional.hpp>
+#include <FlyckUi/private/JCallback_void_double.hpp>
+#include <NitroModules/JNIConverter+Callback.hpp>
 #include <FlyckUi/private/JHybridControlDatePickerSpec.hpp>
 #include <memory>
 #include <NitroModules/JNIConverter+HybridObject.hpp>
@@ -75,10 +75,10 @@ namespace margelo::nitro::flyck_ui {
     void setValue(jdouble value);
     jni::local_ref<jni::JString> getMode();
     void setMode(const jni::local_ref<jni::JString>& mode);
-    jdouble getMinimum();
-    void setMinimum(jdouble minimum);
-    jdouble getMaximum();
-    void setMaximum(jdouble maximum);
+    jni::local_ref<JOptional<jni::JDouble>> getMinimum();
+    void setMinimum(const jni::local_ref<JOptional<jni::JDouble>>& minimum);
+    jni::local_ref<JOptional<jni::JDouble>> getMaximum();
+    void setMaximum(const jni::local_ref<JOptional<jni::JDouble>>& maximum);
     jni::local_ref<jni::JString> getPickerStyle();
     void setPickerStyle(const jni::local_ref<jni::JString>& pickerStyle);
     jboolean getDisabled();

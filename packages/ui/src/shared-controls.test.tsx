@@ -64,7 +64,9 @@ describe("shared controls", () => {
     const value = new Date(Date.UTC(2026, 11, 4));
     const view = draw(<DatePicker value={value} mode="datetime" onChange={onChange} ios={{ pickerStyle: "inline" }} />);
     expect(view.props).toMatchObject({ value: value.getTime(), mode: "datetime", pickerStyle: "inline" });
-    expect(Number.isNaN(view.props.minimum)).toBe(true);
+    // No limit is undefined, which stays === across renders (NaN never equals itself).
+    expect(view.props.minimum).toBeUndefined();
+    expect(view.props.maximum).toBeUndefined();
     (view.props as unknown as Change<number>).onChange(value.getTime() + 1000);
     expect(onChange).toHaveBeenCalledWith(new Date(value.getTime() + 1000));
   });

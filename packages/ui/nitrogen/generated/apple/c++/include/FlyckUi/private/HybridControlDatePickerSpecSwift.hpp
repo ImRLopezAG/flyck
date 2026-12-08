@@ -60,10 +60,10 @@ namespace margelo::nitro::flyck_ui {
     void setValue(double value);
     swift::String getMode();
     void setMode(const swift::String& mode);
-    double getMinimum();
-    void setMinimum(double minimum);
-    double getMaximum();
-    void setMaximum(double maximum);
+    swift::Optional<double> getMinimum();
+    void setMinimum(const swift::Optional<double>& minimum);
+    swift::Optional<double> getMaximum();
+    void setMaximum(const swift::Optional<double>& maximum);
     swift::String getPickerStyle();
     void setPickerStyle(const swift::String& pickerStyle);
     bool getDisabled();
