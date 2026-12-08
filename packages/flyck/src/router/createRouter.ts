@@ -279,9 +279,10 @@ export class Router<
     const stopAppState = subscribeAppState(this.windowId, (state, previous) => {
       this.emit({ type: "onAppStateChange", state, previous, windowId: this.windowId } as never);
     });
-    if (slot === undefined) {
-      connectQueryFocus(routerOptions.context, this.subscribeAppState, () => this.appState);
-    }
+    const stopQueryFocus =
+      slot === undefined
+        ? connectQueryFocus(routerOptions.context, this.subscribeAppState, () => this.appState)
+        : () => {};
     // offline — begin
     const stopOffline: (() => void)[] = [];
     if (slot === undefined) {
@@ -362,6 +363,7 @@ export class Router<
       stopIncoming?.();
       stopSnapshots?.();
       stopAppState();
+      stopQueryFocus();
       stopPending();
       stopFocus();
       // screen-security — begin
