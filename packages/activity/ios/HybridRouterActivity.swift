@@ -101,16 +101,16 @@ final class HybridRouterActivity: HybridRouterActivitySpec {
     let task = Task {
       await previous?.value
       await work()
-      if ending { Self.forget(id) }
     }
     queues[id] = task
+    if ending { Task { await task.value; forget(id, task) } }
   }
 
   /// Drops an ended activity's queue, unless work was queued after the end.
-  private static func forget(_ id: String) {
+  private static func forget(_ id: String, _ task: Task<Void, Never>) {
     queueLock.lock()
     defer { queueLock.unlock() }
-    queues.removeValue(forKey: id)
+    if queues[id] == task { queues.removeValue(forKey: id) }
   }
 
   @available(iOS 16.2, *)
