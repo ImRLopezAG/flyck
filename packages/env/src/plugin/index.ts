@@ -6,6 +6,7 @@ import { pathToFileURL } from "node:url";
 import type { StandardSchemaV1 } from "@standard-schema/spec";
 import { rolldown, type Plugin } from "rolldown";
 import { envFileNames, loadEnv } from "./loadEnvFiles";
+import { moduleBindingReferences } from "./scope";
 import { validateEnv } from "./validate";
 
 export interface EnvPluginContext {
@@ -118,8 +119,9 @@ function envFields(
   object: Node & Record<string, any>,
   locals: Map<string, Record<string, unknown>>,
   values: Record<string, unknown>,
+  isEnvBinding: (node: Node) => boolean,
 ): Record<string, unknown> | undefined {
-  if (object.type === "Identifier") return locals.get(object.name);
+  if (object.type === "Identifier") return isEnvBinding(object) ? locals.get(object.name) : undefined;
   const isImportMetaEnv =
     object.type === "MemberExpression" &&
     !object.computed &&
@@ -227,10 +229,12 @@ export default function envPlugin(context: EnvPluginContext, options: unknown): 
           if (fields !== undefined) locals.set(specifier.local.name, fields);
         }
       }
+      // Only references bound to the import count; a local of the same name shadows it.
+      const isEnvBinding = moduleBindingReferences(program as never, new Set(locals.keys()));
       const edits: { start: number; end: number; text: string }[] = [];
       walk(program, (node) => {
         if (node.type !== "MemberExpression" || node.computed || node.property.type !== "Identifier") return;
-        const fields = envFields(node.object, locals, values);
+        const fields = envFields(node.object, locals, values, isEnvBinding);
         if (fields !== undefined && Object.hasOwn(fields, node.property.name)) {
           edits.push({
             start: node.start,
