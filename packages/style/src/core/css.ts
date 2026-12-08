@@ -171,7 +171,7 @@ function parseMedia(query: string, platform: string | undefined): Media {
 type Target =
   | { root: true }
   | { className: string; when: Condition[] }
-  | { unsupported: string; className?: string }
+  | { unsupported: string; className?: string; message?: string }
   | null;
 
 function unescapeClass(text: string) {
@@ -213,6 +213,17 @@ function parseSelector(selector: string): Target {
   const groupInner = new RegExp(String.raw`^${CLASS}:is\(${GROUP}\s+\*\)$`).exec(text);
   if (groupInner !== null) {
     return { className: unescapeClass(groupInner[1]!), when: [groupCondition(groupInner[2]!, groupInner[3]!)] };
+  }
+  // Tailwind's space-* and divide-* style the children of the class, which Nitro UI cannot select.
+  const children = new RegExp(String.raw`^:where\(${CLASS}\s*>\s*:not\(\s*:last-child\s*\)\)$`).exec(text);
+  if (children !== null) {
+    const className = unescapeClass(children[1]!);
+    const hint = className.startsWith("divide-") ? "draw dividers between the children" : "use gap-* on the parent";
+    return {
+      unsupported: "> :not(:last-child)",
+      className,
+      message: `\`${className}\` styles its children, which Nitro UI cannot select; ${hint} instead`,
+    };
   }
   const match = new RegExp(String.raw`^${CLASS}`).exec(text);
   if (match === null) return null;
@@ -319,8 +330,10 @@ export class StyleSheet {
             const custom = [...decls, ...important].filter(([name]) => name.startsWith("--"));
             if (custom.length > 0) table.root.push({ when, decls: custom, order: order ?? index });
           } else if ("unsupported" in target) {
-            if (target.className !== undefined)
-              warn(target.className, unsupportedWarning(target.unsupported, selector));
+            if (target.className !== undefined) {
+              const warning = unsupportedWarning(target.unsupported, selector);
+              warn(target.className, target.message === undefined ? warning : { ...warning, message: target.message });
+            }
           } else {
             const layer: Layer = {
               when: [...when, ...target.when],

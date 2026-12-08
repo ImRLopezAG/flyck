@@ -44,3 +44,17 @@ describe("transition shorthand", () => {
     expect(native.transition).toEqual({ keys: ["opacity"], duration: 0.3, curve: "easeIn" });
   });
 });
+
+describe("child selectors", () => {
+  test("space-* and divide-* warn instead of vanishing silently", () => {
+    const styles = sheet(
+      ":where(.space-x-4 > :not(:last-child)) { margin-inline-end: 1rem } :where(.divide-y > :not(:last-child)) { border-bottom-width: 1px }",
+    );
+    expect(native(styles, "space-x-4").warnings).toEqual([
+      expect.objectContaining({ className: "space-x-4", message: expect.stringContaining("use gap-*") }),
+    ]);
+    expect(native(styles, "divide-y").warnings).toEqual([
+      expect.objectContaining({ className: "divide-y", message: expect.stringContaining("dividers") }),
+    ]);
+  });
+});
