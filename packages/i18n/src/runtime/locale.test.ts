@@ -97,6 +97,34 @@ describe("locale", () => {
     await expect(setLocale("es" as never)).rejects.toThrow("@flyck/i18n/plugin");
   });
 
+  test("a failed start-up catalog load is retried on the next use", async () => {
+    let fail = true;
+    const base = config();
+    const flaky = {
+      ...base,
+      loaders: {
+        ...base.loaders,
+        es: async () => {
+          if (fail) throw new Error("offline");
+          return base.loaders.es!();
+        },
+      },
+    };
+    registerI18n(flaky, fakeHost(["es"]).host);
+    await expect(i18nReady()).rejects.toThrow("offline");
+    expect(getTranslator()("Notes")).toBe("Notes");
+    // That use retried while still offline; it failed again.
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    fail = false;
+    let changed = 0;
+    const stop = subscribeLocale(() => changed++);
+    getTranslator();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    stop();
+    expect(changed).toBe(1);
+    expect(getTranslator()("Notes")).toBe("Notas");
+  });
+
   test("matchLocale prefers an exact tag, then the language", () => {
     expect(matchLocale(["pt-BR"], ["pt", "pt-BR"])).toBe("pt-BR");
     expect(matchLocale(["es-419"], ["en", "es"])).toBe("es");
