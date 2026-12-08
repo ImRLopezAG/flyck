@@ -1,5 +1,4 @@
 import { instrumentationOf } from "../router/instrumentation";
-import { cancelHeaderSearchWrite } from "./headerSearch";
 import type { AnyRouteMatch } from "@tanstack/router-core";
 import * as navigationModule from "nitro-ui-navigation";
 // capabilities — begin
@@ -30,7 +29,7 @@ import { useRouter } from "../router/hooks";
 import { Matches } from "../router/Matches";
 import type { AnyFlyck } from "../router/createRouter";
 import type { ScreenOptions } from "../router/augment";
-import { connectNativeInspector } from "../router/instrumentation";
+import { connectNativeInspector, type NativeInspector } from "../router/instrumentation";
 import {
   createReconciler,
   NATIVE_KEY_PARAM,
@@ -38,6 +37,7 @@ import {
   SCREEN_ROUTE,
   type NativeLayout,
   type NativeState,
+  type Reconciler,
 } from "./reconciler";
 import { dispatchFromRouter, ScreenContext, useScreenPrevention, type NativePreventRemove } from "./screenEvents";
 import { useOptionalTheme } from "../extensions/presentation";
@@ -50,7 +50,7 @@ import { createOutletEntriesReader, createScreenViewReader, findInStack, type Sc
 export { findEntry } from "./screenView";
 // keyboard — end
 import {
-  releaseBarPresses,
+  holdScreenKey,
   ScreenOptionsContext,
   screenOptions,
   showsSlotDefault,
@@ -68,7 +68,7 @@ const nativePreventRemove = isCapabilitySupported("usePreventRemove")
 const Stack = createStackNavigator();
 const Split = createSplitNavigator();
 
-type Container = { dispatch(action: object): void; getRootState(): NativeState };
+type Container = { dispatch(action: object): void; getRootState(): NativeState; isReady?(): boolean };
 
 /** Lets the test harness read the root container's native state and send it native actions. */
 export interface NativeProbe {
@@ -128,13 +128,7 @@ function EntryScreen({ depth, outlet }: { depth: number; outlet: string }) {
   });
   // The screen's bar item handlers and unwritten search text go with it.
   const leafId = matches?.at(-1)?.id;
-  useEffect(
-    () => () => {
-      releaseBarPresses(leafId);
-      cancelHeaderSearchWrite(leafId);
-    },
-    [leafId],
-  );
+  useEffect(() => holdScreenKey(leafId), [leafId]);
   const start = matches === undefined ? depth : entry?.modal === true ? modalDepth(router, matches, depth) : depth;
   // Memoized, so a navigator re-render after `useScreenOptions` does not render the route again.
   const content = useMemo(
@@ -235,19 +229,26 @@ export function SyncedContainer({
 }) {
   const router = useRouter() as AnyFlyck;
   const ref = useRef<Container>(null);
-  const reconciler = useMemo(
-    () =>
-      createReconciler({
+  // The reconciler and the inspector subscribe to the tree, so they're made outside render: in
+  // the container's callbacks or this component's effect, whichever comes first. A StrictMode
+  // remount disposes them, and the effect makes new ones that start from the container's state.
+  // Keyed by the layout's content, since a slot passes a new layout object on each render.
+  const layoutKey = JSON.stringify(layout);
+  const live = useRef<{ key: string; reconciler: Reconciler; inspector: NativeInspector } | undefined>(undefined);
+  const connect = () => {
+    const key = `${layoutKey} ${slot ?? ""}`;
+    if (live.current?.key === key) return { ...live.current, fresh: false };
+    live.current?.reconciler.dispose();
+    live.current?.inspector.dispose();
+    live.current = {
+      key,
+      reconciler: createReconciler({
         tree: router.outlets,
         layout,
         dispatch: (action) => dispatchFromRouter(() => ref.current?.dispatch(action)),
       }),
-    [router, layout],
-  );
-  // Streams this container's sync state to the devtools panel in development.
-  const inspector = useMemo(
-    () =>
-      connectNativeInspector({
+      // Streams this container's sync state to the devtools panel in development.
+      inspector: connectNativeInspector({
         // Each slot's container shows on its own in the panel; commands and the Timeline go to
         // the app's router, through the root container.
         windowId: slot === undefined ? "main" : `main @${slot}`,
@@ -255,15 +256,21 @@ export function SyncedContainer({
         layout,
         ...(slot === undefined ? { router } : {}),
       }),
-    [router, layout, slot],
-  );
-  useEffect(
-    () => () => {
-      reconciler.dispose();
-      inspector.dispose();
-    },
-    [reconciler, inspector],
-  );
+    };
+    return { ...live.current, fresh: true };
+  };
+  useEffect(() => {
+    const { reconciler, fresh } = connect();
+    // A remount finds the container already reporting; a first mount hears from it in onReady.
+    const state = ref.current?.isReady?.() === true ? ref.current.getRootState() : undefined;
+    if (fresh && state !== undefined) reconciler.ready(state);
+    return () => {
+      live.current?.reconciler.dispose();
+      live.current?.inspector.dispose();
+      live.current = undefined;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [router, layoutKey, slot]);
   const probe = useContext(NativeProbeContext);
   const report = (state: NativeState | undefined) => {
     // The probe is the root container's; a slot's own container would overwrite it.
@@ -271,7 +278,7 @@ export function SyncedContainer({
       probe.state = state;
       probe.container = ref.current;
     }
-    inspector.reportNative(state);
+    connect().inspector.reportNative(state);
     if (state !== undefined) instrumentationOf(router)?.nativeState();
     onNativeState?.(state);
   };
@@ -280,11 +287,11 @@ export function SyncedContainer({
       ref={ref as never}
       onReady={() => {
         const state = ref.current!.getRootState();
-        reconciler.ready(state);
+        connect().reconciler.ready(state);
         report(state);
       }}
       onStateChange={(state) => {
-        reconciler.onStateChange(state as NativeState | undefined);
+        connect().reconciler.onStateChange(state as NativeState | undefined);
         report(state as NativeState | undefined);
       }}
     >
