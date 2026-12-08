@@ -70,7 +70,9 @@ class HybridPermissions : HybridPermissionsSpec() {
 
   /**
    * A permission that is not granted: `undetermined` before the app asked, `denied` while the
-   * system would still show the prompt, and `blocked` once it would not.
+   * system would still show the prompt, and `blocked` once it would not. A dismissed prompt leaves
+   * no rationale flag either, so `blocked` needs the mark `PermissionRequests` records when the
+   * system really refused for good.
    */
   private fun notGranted(context: Context, permission: String): PermissionStatus {
     if (!PermissionRequests.wasRequested(context, permission)) return PermissionStatus.UNDETERMINED
@@ -80,7 +82,7 @@ class HybridPermissions : HybridPermissionsSpec() {
       } catch (_: Throwable) {
         false
       }
-    return if (rationale) PermissionStatus.DENIED else PermissionStatus.BLOCKED
+    return if (!rationale && PermissionRequests.isBlocked(context, permission)) PermissionStatus.BLOCKED else PermissionStatus.DENIED
   }
 
   private fun status(context: Context, name: PermissionName): PermissionStatus =
