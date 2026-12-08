@@ -60,12 +60,17 @@ export function leaveDialog(options: LeaveConfirmation, show: ShowAlert = showAl
  */
 export function askToLeave(options: {
   submitting: () => boolean;
+  /**
+   * Whether the form has unsaved changes right now. The screen's `prevent` flag follows a render,
+   * so just after a save it can still be set; a clean form then leaves without asking.
+   */
+  dirty?: () => boolean;
   /** Whether the router started the attempt, rather than a gesture or button of the user's. */
   byRouter: boolean;
   confirm: () => Promise<boolean>;
   proceed: () => void;
 }) {
-  if (options.byRouter && options.submitting()) {
+  if ((options.byRouter && options.submitting()) || options.dirty?.() === false) {
     options.proceed();
     return;
   }
