@@ -120,9 +120,11 @@ final class TransferStore: NSObject, URLSessionDownloadDelegate {
     let status = (task.response as? HTTPURLResponse)?.statusCode ?? 0
     lock.lock()
     let moveError = moved.removeValue(forKey: task.taskIdentifier)
-    let wasReplaced = replaced.remove(task.taskIdentifier) != nil
+    replaced.remove(task.taskIdentifier)
     lock.unlock()
-    if wasReplaced, (error as? URLError)?.code == .cancelled { return }
+    // A cancelled transfer, whether cancelled by the app or replaced by a new one with the same
+    // id, reports nothing, as on Android.
+    if (error as? URLError)?.code == .cancelled { return }
     var message = error?.localizedDescription
     if message == nil, let moveError, !moveError.isEmpty { message = moveError }
     if message == nil, !(200..<300).contains(status) { message = "HTTP \(status)" }

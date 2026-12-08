@@ -15,7 +15,8 @@ function children(node: AnyNode): unknown[] {
   const out: unknown[] = [];
   for (const [key, value] of Object.entries(node)) {
     if (key === "parent") continue;
-    if (Array.isArray(value)) out.push(...value);
+    // Arrays can hold null for holes, as in `[, b]` or `[1, , 2]`.
+    if (Array.isArray(value)) out.push(...value.filter(isNode));
     else if (isNode(value)) out.push(value);
   }
   return out;

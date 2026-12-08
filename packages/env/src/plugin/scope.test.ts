@@ -33,3 +33,7 @@ test("a function declaration named like the import shadows it in its scope", () 
 test("class methods' parameters shadow the import", () => {
   expect(bound(`class C { m(env) { return env.A; } n() { return env.B; } }`)).toEqual([false, true]);
 });
+
+test("array holes in patterns and literals don't stop the scan", () => {
+  expect(bound(`const [, first] = [1, , 2];\nfunction f([, env]) { return env.A; }\nenv.B;`)).toEqual([false, true]);
+});
