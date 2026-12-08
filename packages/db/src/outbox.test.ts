@@ -109,3 +109,21 @@ it("settles a collection insert offline and combines cloud and API status withou
     await collection.cleanup();
   }
 });
+
+it("reports a mutation's final failure through onError", async () => {
+  network(true);
+  const onError = vi.fn();
+  const outbox = createOutbox({
+    queryClient: new QueryClient(),
+    // A 4xx refusal is permanent, so the queue fails it without retrying.
+    handlers: { insert: async () => Promise.reject(Object.assign(new Error("rejected by server"), { status: 422 })) },
+    onError,
+  });
+  await outbox.enqueue("insert", { title: "x" });
+  await vi.waitFor(() => expect(onError).toHaveBeenCalledOnce());
+  expect(onError).toHaveBeenCalledWith(expect.objectContaining({ message: "rejected by server" }), {
+    name: "insert",
+    value: { title: "x" },
+  });
+  outbox.dispose();
+});

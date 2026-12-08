@@ -34,8 +34,18 @@ export function createOutbox<THandlers extends Record<string, Handler<any>>>(opt
   queryClient: QueryClient;
   handlers: THandlers;
   id?: string;
+  /** Called when a mutation fails for good (after Query's retries). Defaults to console.error. */
+  onError?: (error: unknown, mutation: { name: string; value: unknown }) => void;
 }) {
   const { queryClient, handlers, id = "api" } = options;
+  const report = (error: unknown, name: string, value: unknown) => {
+    try {
+      if (options.onError) options.onError(error, { name, value });
+      else console.error(`flyck: outbox mutation "${name}" failed`, error);
+    } catch (callbackError) {
+      console.error("flyck: outbox onError callback failed", callbackError);
+    }
+  };
   const key = (name: string) => ["flyck.outbox", id, name] as const;
   const measured = Object.fromEntries(
     Object.entries(handlers).map(([name, handler]) => [
@@ -81,7 +91,7 @@ export function createOutbox<THandlers extends Record<string, Handler<any>>>(opt
         mutationFn: measured[name],
       });
       // execute dispatches pending synchronously; the existing cache subscriber persists it.
-      void mutation.execute(payload).catch(() => {});
+      void mutation.execute(payload).catch((error: unknown) => report(error, name, payload));
     },
     dispose() {
       if (!disposed) {
