@@ -1,6 +1,9 @@
 package com.margelo.nitro.flyck_purchases
 
+import android.app.Activity
+import android.app.Application
 import android.content.Intent
+import android.os.Bundle
 import android.net.Uri
 import android.os.Handler
 import android.os.Looper
@@ -37,8 +40,39 @@ class HybridPurchases : HybridPurchasesSpec() {
       val receivers = synchronized(listeners) { listeners.values.toList() }
       if (receivers.isEmpty()) return
       receivers.forEach { it.callAndForget() }
-      handler.postDelayed(this, 30_000)
+      scheduleTick(30_000)
     }
+  }
+  // The tick only runs while an Activity is started: a backgrounded app must not keep
+  // requerying Play every 30 s. Returning to the foreground refreshes once, then resumes.
+  private var startedActivities = 0
+  private var lifecycleRegistered = false
+  private val lifecycle = object : Application.ActivityLifecycleCallbacks {
+    override fun onActivityStarted(activity: Activity) {
+      if (startedActivities++ == 0) scheduleTick(0)
+    }
+    override fun onActivityStopped(activity: Activity) {
+      startedActivities = maxOf(0, startedActivities - 1)
+      if (startedActivities == 0) handler.removeCallbacks(ownershipTick)
+    }
+    override fun onActivityCreated(activity: Activity, savedInstanceState: Bundle?) {}
+    override fun onActivityResumed(activity: Activity) {}
+    override fun onActivityPaused(activity: Activity) {}
+    override fun onActivitySaveInstanceState(activity: Activity, outState: Bundle) {}
+    override fun onActivityDestroyed(activity: Activity) {}
+  }
+  private fun scheduleTick(delay: Long) {
+    handler.removeCallbacks(ownershipTick)
+    if (startedActivities == 0 || synchronized(listeners) { listeners.isEmpty() }) return
+    handler.postDelayed(ownershipTick, delay)
+  }
+  private fun ensureLifecycle() {
+    if (lifecycleRegistered) return
+    lifecycleRegistered = true
+    val activity = AndroidHost.activity
+    // The host Activity is already started when the first listener subscribes.
+    if (activity.lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.STARTED)) startedActivities = 1
+    activity.application.registerActivityLifecycleCallbacks(lifecycle)
   }
   private var nextListener = 0
   private val owned = mutableMapOf<String, Purchase>()
@@ -214,8 +248,10 @@ class HybridPurchases : HybridPurchasesSpec() {
   }
   override fun addListener(changed: Callback<() -> Unit>): PurchasesSubscription {
     val id = synchronized(listeners) { val id = nextListener++; listeners[id] = changed; id }
-    handler.removeCallbacks(ownershipTick)
-    handler.postDelayed(ownershipTick, 30_000)
+    handler.post {
+      ensureLifecycle()
+      scheduleTick(30_000)
+    }
     return PurchasesSubscription(Callback.native {
       val empty = synchronized(listeners) { listeners.remove(id); listeners.isEmpty() }
       if (empty) handler.removeCallbacks(ownershipTick)
