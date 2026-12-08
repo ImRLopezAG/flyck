@@ -98,8 +98,15 @@ final class HybridBackgroundTasks: HybridBackgroundTasksSpec {
 
   func schedule(taskId: String, schedule: NativeTaskSchedule) throws -> Bool {
     guard TaskIdentifiers.permitted().contains(TaskIdentifiers.identifier(of: taskId)) else { return false }
-    TaskSchedules.save(taskId, schedule)
-    TaskSchedules.submit(taskId)
+    // Every launch evaluates the bundle and lands here. A submit replaces the pending request and
+    // pushes its earliest date out again, so a task whose interval is longer than the gap between
+    // launches would never run. Submit only when the schedule changed or nothing is pending.
+    let changed = TaskSchedules.save(taskId, schedule)
+    if changed {
+      TaskSchedules.submit(taskId)
+    } else {
+      TaskSchedules.submitIfNotPending(taskId)
+    }
     return true
   }
 
@@ -134,14 +141,30 @@ final class HybridBackgroundTasks: HybridBackgroundTasksSpec {
 enum TaskSchedules {
   private static let key = "dev.flyck.task-schedules"
 
-  static func save(_ taskId: String, _ schedule: NativeTaskSchedule) {
+  /// Stores the schedule, and returns whether it differs from the stored one.
+  @discardableResult
+  static func save(_ taskId: String, _ schedule: NativeTaskSchedule) -> Bool {
     var all = stored()
-    all[taskId] = [
+    let entry: [String: Any] = [
       "intervalSeconds": schedule.intervalSeconds,
       "network": schedule.network.stringValue,
       "charging": schedule.charging,
     ]
+    if let previous = all[taskId] as? [String: Any], NSDictionary(dictionary: previous).isEqual(to: entry) {
+      return false
+    }
+    all[taskId] = entry
     UserDefaults.standard.set(all, forKey: key)
+    return true
+  }
+
+  /// Submits the task's request unless iOS already has one pending for it.
+  static func submitIfNotPending(_ taskId: String) {
+    let identifier = TaskIdentifiers.identifier(of: taskId)
+    BGTaskScheduler.shared.getPendingTaskRequests { requests in
+      guard !requests.contains(where: { $0.identifier == identifier }) else { return }
+      submit(taskId)
+    }
   }
 
   static func remove(_ taskId: String) {
