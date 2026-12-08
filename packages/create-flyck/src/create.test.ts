@@ -203,7 +203,7 @@ describe("createApp", () => {
   });
 
   test("refuses a file where the folder should be", () => {
-    const file = join(sandbox, "file");
+    const file = join(sandbox, "taken");
     writeFileSync(file, "x");
     expect(() => createApp({ directory: file })).toThrow(/not a folder/);
   });
@@ -254,6 +254,17 @@ describe("createApp", () => {
     expect(() => createApp({ directory: join(sandbox, "class") })).toThrow(/bundle id/);
     expect(createApp({ directory: join(sandbox, "class2"), bundleId: "com.example.classy" }).bundleId).toBe(
       "com.example.classy",
+    );
+  });
+
+  test("a name whose URL scheme or default bundle id is reserved is rejected against the name, writing nothing", () => {
+    for (const name of ["data", "File", "about", "content"]) {
+      expect(() => createApp({ directory: join(sandbox, name) })).toThrow(new RegExp(`"${name}" can't name an app.*scheme`));
+      expect(existsSync(join(sandbox, name))).toBe(false);
+    }
+    expect(() => createApp({ directory: join(sandbox, "new") })).toThrow(/"new" can't name an app.*--bundle-id/);
+    expect(createApp({ directory: join(sandbox, "new"), bundleId: "com.example.fresh" }).bundleId).toBe(
+      "com.example.fresh",
     );
   });
 
