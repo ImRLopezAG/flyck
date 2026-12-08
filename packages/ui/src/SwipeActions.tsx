@@ -1,7 +1,7 @@
 import { processColor, type SharedViewProps } from "nitro-ui-renderer";
-import { useRef, type ReactNode } from "react";
+import { useRef, type ReactNode, type Ref } from "react";
 import { useRowCollapse } from "./rowCollapse";
-import { useStableCallback, useStructural } from "./base/controlled";
+import { useMergedRef, useStableCallback, useStructural } from "./base/controlled";
 import { NativeSwipeActions, useControlTint } from "./base/controls";
 import { iconName, type PlatformIcon } from "./Icon";
 
@@ -59,12 +59,14 @@ export function SwipeActions(props: SwipeActionsProps): ReactNode {
   const onAction = useStableCallback((edge: string, index: number) =>
     run(latest.current[edge === "leading" ? "leading" : "trailing"]?.[index]),
   );
+  // The app's own ref still gets the native view.
+  const ref = useMergedRef((view as { ref?: Ref<unknown> }).ref, row as Ref<unknown>);
   const layout = (view as { layout?: object }).layout;
   return (
     <NativeSwipeActions
       tintColor={tintColor}
       {...view}
-      ref={row as never}
+      ref={ref as never}
       {...layoutOf(layout, (view as { style?: object }).style)}
       trailing={shownTrailing}
       leading={shownLeading}

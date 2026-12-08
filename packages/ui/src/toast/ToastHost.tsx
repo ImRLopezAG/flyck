@@ -10,7 +10,7 @@ import {
   useSafeAreaInsets,
   type ViewRef,
 } from "nitro-ui-renderer";
-import { useEffect, useMemo, useRef, useSyncExternalStore, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useSyncExternalStore, type ReactNode } from "react";
 import { Platform } from "nitro-ui-core";
 import { latestRouter } from "flyck/kit";
 import { useOptionalTheme } from "flyck/kit";
@@ -70,7 +70,8 @@ function useNativeLook(style: ResolvedToast["style"]): ResolvedToast["style"] {
 
 function ToastCard({ entry, reduceMotion }: { entry: QueuedToast; reduceMotion: boolean }): ReactNode {
   const { id, toast } = entry;
-  const dismiss = () => toastQueue.dismiss(id);
+  // Stable, so the action button's tap recogniser is made once.
+  const dismiss = useCallback(() => toastQueue.dismiss(id), [id]);
   const latest = useRef(toast);
   latest.current = toast;
   const gestures = useMemo(() => {

@@ -1,8 +1,9 @@
 import { Platform } from "nitro-ui-core";
 import type { AnyRouter, RegisteredRouter } from "@tanstack/router-core";
 import type { SharedViewProps } from "nitro-ui-renderer";
-import { useMemo, type ReactNode } from "react";
+import { useMemo, type ReactNode, type Ref } from "react";
 import { menuOf, useRouteActions, viewPropsOf } from "flyck/kit";
+import { useMergedRef } from "./base/controlled";
 import { NativeContextMenu } from "./base/controls";
 import type { MenuItems } from "./Menu";
 import { useRowCollapse } from "./rowCollapse";
@@ -31,11 +32,13 @@ export function ContextMenu<
   const actions = useRouteActions(record);
   const menu = useMemo(() => menuOf(record.items), [record.items]);
   const { row, collapse, layoutOf } = useRowCollapse();
-  const viewProps = viewPropsOf(record) as { layout?: object };
+  const viewProps = viewPropsOf(record) as { layout?: object; ref?: Ref<unknown> };
+  // The app's own ref still gets the native view.
+  const ref = useMergedRef(viewProps.ref, row as Ref<unknown>);
   return (
     <NativeContextMenu
       {...viewProps}
-      ref={row as never}
+      ref={ref as never}
       {...layoutOf(viewProps.layout, (viewProps as { style?: object }).style)}
       menu={menu}
       onMenuOpen={actions.menuOpen}

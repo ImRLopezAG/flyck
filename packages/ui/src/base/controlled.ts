@@ -1,4 +1,4 @@
-import { useCallback, useRef } from "react";
+import { useCallback, useMemo, useRef, type Ref } from "react";
 
 /**
  * Keeps a native control showing its controlled prop when the app rejects a change.
@@ -52,4 +52,18 @@ export function useStructural<Value>(value: Value): Value {
   const key = JSON.stringify(value);
   if (previous.current?.key !== key) previous.current = { key, value };
   return previous.current.value;
+}
+
+/** One stable ref that hands the view to each of `refs`, such as the app's and the component's own. */
+export function useMergedRef<T>(...refs: (Ref<T> | undefined)[]): (value: T | null) => void {
+  // oxlint-disable-next-line react-hooks/exhaustive-deps -- the refs themselves are the dependencies
+  return useMemo(
+    () => (value: T | null) => {
+      for (const ref of refs) {
+        if (typeof ref === "function") ref(value);
+        else if (ref != null) (ref as { current: T | null }).current = value;
+      }
+    },
+    refs,
+  );
 }
