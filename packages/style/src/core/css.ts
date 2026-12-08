@@ -1,13 +1,15 @@
-import { transform } from "lightningcss";
+import { Features, transform } from "lightningcss";
 import { resolveStyle } from "./resolve";
 import type { Condition, Declaration, Layer, StyleTable, StyleWarning } from "./types";
 import { parseLength, splitTopLevel } from "./values";
 
 /**
  * Old Safari targets make lightningcss lower modern colours (oklch, lab, color-mix, display-p3) to
- * sRGB fallbacks, which Nitro UI's `0xRRGGBBAA` colours can hold.
+ * sRGB fallbacks, which Nitro UI's `0xRRGGBBAA` colours can hold. Logical properties stay as they
+ * are: lowered, they become `:lang()` selectors Nitro UI cannot match, and the mapper reads them.
  */
 const TARGETS = { safari: 9 << 16 };
+const EXCLUDE = Features.LogicalProperties;
 
 interface Chunk {
   css: string;
@@ -331,6 +333,7 @@ export class StyleSheet {
         filename: chunk.filename,
         code: Buffer.from(chunk.css),
         targets: TARGETS,
+        exclude: EXCLUDE,
         errorRecovery: true,
       }).code.toString();
       tag = chunk.tag;

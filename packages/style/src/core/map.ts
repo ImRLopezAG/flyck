@@ -337,7 +337,10 @@ export function mapDeclarations(
       case "padding-inline-end":
       case "margin-inline-start":
       case "margin-inline-end":
-        return setLayout(camel(property.replace("inline-start", "left").replace("inline-end", "right")), length(v));
+        return setLayout(
+          camel(property.replace("inline-start", "left").replace("inline-end", "right")),
+          property.startsWith("margin") && v === "auto" ? "auto" : length(v),
+        );
       case "inset-inline":
         return axis("inset" as "padding", "Horizontal", v) && moveInset("Horizontal");
       case "inset-block":
