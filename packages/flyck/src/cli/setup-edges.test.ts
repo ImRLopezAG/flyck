@@ -72,3 +72,50 @@ describe("single-platform apps", () => {
     }
   });
 });
+
+describe("tsconfig paths", () => {
+  it("prefers an exact alias over a wildcard, and keeps $ in the import as written", async () => {
+    const { expandAlias } = await import("../plugin/tsconfigPaths");
+    const patterns = [
+      { prefix: "@/config", suffix: "", wildcard: false, targets: ["/app/config.ts"] },
+      { prefix: "@/components/", suffix: "", wildcard: true, targets: ["/app/ui/*"] },
+      { prefix: "@/", suffix: "", wildcard: true, targets: ["/app/src/*"] },
+    ];
+    expect(expandAlias(patterns, "@/config")).toEqual(["/app/config.ts"]);
+    expect(expandAlias(patterns, "@/components/$&x")).toEqual(["/app/ui/$&x"]);
+    const { mkdtempSync, rmSync, writeFileSync } = await import("node:fs");
+    const { tmpdir } = await import("node:os");
+    const { join } = await import("node:path");
+    const { readTsconfigPaths } = await import("../plugin/tsconfigPaths");
+    const root = mkdtempSync(join(tmpdir(), "flyck-paths-"));
+    writeFileSync(
+      join(root, "tsconfig.json"),
+      JSON.stringify({
+        compilerOptions: { paths: { "@/*": ["src/*"], "@/components/*": ["ui/*"], "@/config": ["config.ts"] } },
+      }),
+    );
+    expect(readTsconfigPaths(root).map((pattern) => pattern.prefix)).toEqual(["@/config", "@/components/", "@/"]);
+    rmSync(root, { recursive: true, force: true });
+  });
+});
+
+describe("iosAppFolder", () => {
+  it("picks the app's folder over a widget extension that sorts first", async () => {
+    const { mkdirSync, mkdtempSync, rmSync, writeFileSync } = await import("node:fs");
+    const { tmpdir } = await import("node:os");
+    const { join } = await import("node:path");
+    const { iosAppFolder } = await import("../cli-kit/paths");
+    const root = mkdtempSync(join(tmpdir(), "flyck-ios-"));
+    for (const [folder, plist] of [
+      ["ActivityWidgets", "<plist><dict><key>NSExtension</key><dict/></dict></plist>"],
+      ["NitroUI", "<plist><dict/></plist>"],
+    ]) {
+      mkdirSync(join(root, "ios", folder!), { recursive: true });
+      writeFileSync(join(root, "ios", folder!, "Info.plist"), plist!);
+    }
+    expect(iosAppFolder(root)).toBe(join(root, "ios", "NitroUI"));
+    writeFileSync(join(root, "ios", "NitroUI", "AppDelegate.swift"), "");
+    expect(iosAppFolder(root)).toBe(join(root, "ios", "NitroUI"));
+    rmSync(root, { recursive: true, force: true });
+  });
+});

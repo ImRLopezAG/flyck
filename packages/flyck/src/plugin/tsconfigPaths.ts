@@ -84,8 +84,9 @@ export function readTsconfigPaths(root: string): AliasPattern[] {
   const { paths, baseUrl } = readConfig(join(root, "tsconfig.json"), new Set());
   if (paths === undefined) return [];
   const base = baseUrl ?? paths.directory;
-  // TypeScript prefers the pattern with the longest prefix.
-  const entries = Object.entries(paths.value).sort(([a], [b]) => b.indexOf("*") - a.indexOf("*"));
+  // TypeScript prefers an exact pattern, then the wildcard pattern with the longest prefix.
+  const prefixLength = (pattern: string) => (pattern.includes("*") ? pattern.indexOf("*") : Infinity);
+  const entries = Object.entries(paths.value).sort(([a], [b]) => prefixLength(b) - prefixLength(a));
   return entries.map(([pattern, targets]) => {
     const star = pattern.indexOf("*");
     return {
@@ -107,7 +108,8 @@ export function expandAlias(patterns: readonly AliasPattern[], source: string): 
     if (source.length < pattern.prefix.length + pattern.suffix.length) continue;
     if (!source.startsWith(pattern.prefix) || !source.endsWith(pattern.suffix)) continue;
     const matched = source.slice(pattern.prefix.length, source.length - pattern.suffix.length);
-    return pattern.targets.map((target) => target.replace("*", matched));
+    // A function, so `$&` or `$'` in the import isn't read as a replacement pattern.
+    return pattern.targets.map((target) => target.replace("*", () => matched));
   }
   return undefined;
 }
