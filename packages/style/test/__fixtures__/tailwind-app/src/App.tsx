@@ -9,7 +9,7 @@ export function Card() {
 }
 
 export function Plain() {
-  return <View className="card-pad rounded-card" />;
+  return <View className="card-pad rounded-card bg-brand" />;
 }
 
 export function Surface() {
@@ -18,8 +18,4 @@ export function Surface() {
 
 export function Grid() {
   return <View className="grid grid-cols-2" />;
-}
-
-export function Branded() {
-  return <View className="bg-brand" />;
 }

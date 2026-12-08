@@ -61,7 +61,7 @@ const CARD = "p-4 rounded-card bg-card dark:bg-zinc-900 active:scale-95 transiti
 describe("Styled", () => {
   test("a dark-mode switch and a press update only the view that uses them", () => {
     const card = descriptor(CARD);
-    const plain = compileClassName(styles, "p-4 rounded-card");
+    const plain = compileClassName(styles, "p-4 rounded-card bg-card");
     expect(plain.kind).toBe("static");
     act(() => {
       renderer = create(
