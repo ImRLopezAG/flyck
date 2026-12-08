@@ -252,8 +252,16 @@ function parseSelector(selector: string): Target {
 export class StyleSheet {
   private readonly chunks = new Map<string, Chunk>();
   private built: { table: StyleTable; warnings: Map<string, StyleWarning[]> } | undefined;
+  private readonly runtime = new Set<string>();
 
   constructor(private readonly options: StyleSheetOptions) {}
+
+  /** Marks root variables an app sets at runtime, so classes reading them are not compiled to constants. */
+  addRuntimeVariables(names: Iterable<string>) {
+    const size = this.runtime.size;
+    for (const name of names) this.runtime.add(name);
+    if (this.runtime.size !== size) this.built = undefined;
+  }
 
   /** Adds or replaces the CSS stored under `id`. */
   set(id: string, css: string, options: AddOptions = {}) {
@@ -367,6 +375,7 @@ export class StyleSheet {
         for (const warning of found) warn(className, warning);
       }
     }
+    if (this.runtime.size > 0) table.runtime = [...this.runtime];
     this.built = { table, warnings };
     return this.built;
   }

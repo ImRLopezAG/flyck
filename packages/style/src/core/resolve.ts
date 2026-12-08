@@ -70,6 +70,13 @@ export interface Dependencies {
   inherits: boolean;
   /** It sets a variable descendants can read. */
   provides: boolean;
+  /** It reads a root variable apps set at runtime: a `--color-*` one or one named in `runtimeVariables`. */
+  runtime?: boolean;
+}
+
+/** Whether `name` is a root variable apps set at runtime, so classes reading it cannot be constants. */
+export function isRuntimeVariable(name: string, runtime: readonly string[] | undefined): boolean {
+  return name.startsWith("--color-") || (runtime?.includes(name) ?? false);
 }
 
 /** Custom properties some class sets that descendants inherit, such as a StyleX theme's. */
@@ -98,6 +105,7 @@ export function dependencies(
   let env = false;
   let inherits = false;
   let provides = false;
+  let runtime = false;
   const defined = (name: string) =>
     name in table.initial ||
     table.root.some((layer) => layer.decls.some(([property]) => property === name)) ||
@@ -110,6 +118,7 @@ export function dependencies(
       if (seen.has(name)) continue;
       seen.add(name);
       if (overridable.has(name)) inherits = true;
+      if (isRuntimeVariable(name, table.runtime)) runtime = true;
       for (const layer of table.root) {
         for (const [defined, definition] of layer.decls) {
           if (defined !== name) continue;
@@ -128,11 +137,11 @@ export function dependencies(
       visit(value);
     }
   }
-  return { conditions: [...conditions.values()], env, inherits, provides };
+  return { conditions: [...conditions.values()], env, inherits, provides, ...(runtime ? { runtime } : {}) };
 }
 
 export function isStatic(deps: Dependencies) {
-  return deps.conditions.length === 0 && !deps.env && !deps.inherits && !deps.provides;
+  return deps.conditions.length === 0 && !deps.env && !deps.inherits && !deps.provides && !deps.runtime;
 }
 
 /** The layers of each class, skipping unknown classes as a browser does. */

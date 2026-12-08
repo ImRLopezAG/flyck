@@ -41,6 +41,18 @@ Both front ends support the same variants and conditions:
 - `motion-reduce` follows the accessibility setting.
 - Safe-area utilities use Nitro UI's safe areas.
 
+## Runtime root variables
+
+`setRootVariables` sets `:root` variables from JavaScript, as the app theme does for its colours. Only classes that read a runtime variable follow those values: a `--color-*` variable, or one listed in the `runtimeVariables` option. Classes that read any other root variable, such as `--spacing` or `--radius`, compile to constants and keep the build's value.
+
+```json title="app.json"
+["@flyck/style/plugin/tailwind", { "runtimeVariables": ["--radius-card"] }]
+```
+
+- Both front ends take `runtimeVariables`: an array of custom property names, each starting with `--`.
+- Classes that read a runtime variable render through the runtime and re-render when it changes.
+- In development, setting a variable that is not a runtime one logs a warning, once per variable, that names it and the option.
+
 ## Tailwind
 
 ```json title="app.json"
