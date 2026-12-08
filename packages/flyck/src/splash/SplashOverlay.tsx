@@ -4,7 +4,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type ComponentType } from
 import type { AnyFlyck } from "../router/createRouter";
 import type { SplashConfig, SplashVideoProps } from "./config";
 import { firstLoadSettled } from "../entry/firstLoad";
-import { createSplashLatch, loadIntroVideo, loadSplashVideo } from "./latch";
+import { createSplashLatch, loadIntroVideo, loadSplashVideo, type SplashLatch } from "./latch";
 
 export type { SplashConfig, SplashVideoProps } from "./config";
 
@@ -44,42 +44,41 @@ export function SplashOverlay({
   }, [opacity, onHidden]);
   const [Video, setVideo] = useState<ComponentType<SplashVideoProps> | null>(null);
   const fadeTimer = useRef<ReturnType<typeof setInterval>>(undefined);
-  const [latch] = useState(() =>
-    createSplashLatch({
+  const [latch, setLatch] = useState<SplashLatch>();
+  // Made in the effect, so a StrictMode or Fast Refresh re-run gets a live latch, not a disposed one.
+  useEffect(() => {
+    const next = createSplashLatch({
       intro: splash.intro,
       reduceMotion,
       onFade: () => {
         let step = 0;
+        clearInterval(fadeTimer.current);
         fadeTimer.current = setInterval(() => {
           step++;
           setOpacity(Math.max(0, 1 - step / FADE_STEPS));
           if (step >= FADE_STEPS) clearInterval(fadeTimer.current);
         }, FADE_MS / FADE_STEPS);
       },
-    }),
-  );
+    });
+    setLatch(next);
+    void firstLoadSettled(router).then(() => next.loadSettled());
+    return () => {
+      next.dispose();
+      clearInterval(fadeTimer.current);
+    };
+  }, [router, splash.intro, reduceMotion]);
   const [introStarted, setIntroStarted] = useState(false);
   useLayoutEffect(() => onFirstFrame(), [onFirstFrame]);
   // The intro starts on the frame after the one that matches the native launch layer.
   useEffect(() => setIntroStarted(true), []);
   useEffect(() => {
-    void firstLoadSettled(router).then(() => latch.loadSettled());
-  }, [router, latch]);
-  useEffect(
-    () => () => {
-      latch.dispose();
-      clearInterval(fadeTimer.current);
-    },
-    [latch],
-  );
-  useEffect(() => {
-    if (!latch.playsIntro || splash.intro?.video === undefined) return;
+    if (latch === undefined || !latch.playsIntro || splash.intro?.video === undefined) return;
     void loadIntroVideo(loadSplashVideo, latch).then((module) => {
       if (module !== undefined) setVideo(() => module.SplashVideo);
     });
   }, [splash, latch]);
   if (opacity === 0) return null;
-  const intro = latch.playsIntro && introStarted ? splash.intro : undefined;
+  const intro = latch?.playsIntro === true && introStarted ? splash.intro : undefined;
   const background = (dark ? splash.darkBackgroundColor : undefined) ?? splash.backgroundColor ?? 0xffffffff;
   const image = (dark ? splash.darkImage : undefined) ?? splash.image;
   return (
@@ -96,7 +95,7 @@ export function SplashOverlay({
         <Video
           source={intro.video}
           resizeMode={intro.resizeMode ?? "cover"}
-          onEnd={() => latch.introEnded()}
+          onEnd={() => latch?.introEnded()}
           layout={FILL}
         />
       )}
