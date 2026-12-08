@@ -6,6 +6,22 @@ export type Platform = "ios" | "android";
 export const PLATFORMS: readonly Platform[] = ["ios", "android"];
 
 const ROUTE_FILE = /\.(tsx|ts|jsx|js)$/;
+
+/**
+ * Whether a path inside the routes folder is a route file the scan reads: a script whose folders
+ * and name start with neither a dot nor the ignore prefix. `slots` also admits `@name` slot files.
+ */
+export function isScannedRouteFile(relativePath: string, ignorePrefix: string, slots = true): boolean {
+  if (!ROUTE_FILE.test(relativePath)) return false;
+  return relativePath
+    .split(/[\\/]/)
+    .every(
+      (segment) =>
+        !segment.startsWith(".") &&
+        (ignorePrefix === "" || !segment.startsWith(ignorePrefix)) &&
+        (slots || !segment.startsWith("@")),
+    );
+}
 const VARIANT = /\.(ios|android)$/;
 
 /**

@@ -14,7 +14,7 @@ import { footerContributions, optionDeclarations, type BuildContext } from "./re
 import { importPreludeFirst, preludePath, preludeSource } from "./prelude";
 import { checkPlatformRoutes, variantCheckLines } from "./platform";
 import { rewriteImports } from "./rewriteImports";
-import { representative, routeIdOf, scanRoutes, scanSlots, type ScannedSlot } from "./scan";
+import { isScannedRouteFile, representative, routeIdOf, scanRoutes, scanSlots, type ScannedSlot } from "./scan";
 import { checkSlots, generateSlots, type GeneratedSlot } from "./slots";
 
 /** The file a new, empty route file is filled with: a route importing from flyck. */
@@ -179,6 +179,9 @@ export function createRouteGenerator(
   let generator = createGenerator();
 
   async function scaffold(path: string) {
+    // Only a new route file of the app's own tree: not a helper, a stylesheet or a slot's file.
+    if (!isScannedRouteFile(relative(routesDirectory, resolve(path)), options.routeFileIgnorePrefix, false))
+      return false;
     const content = await readFile(path, "utf8").catch(() => undefined);
     if (content === undefined || content.trim() !== "") return false;
     // The root route is created with createRootRoute, which this template does not cover.
@@ -192,7 +195,13 @@ export function createRouteGenerator(
     generatedRouteTree,
     isRouteFile(path) {
       const inside = relative(routesDirectory, resolve(path));
-      return inside !== "" && !inside.startsWith("..") && !isAbsolute(inside) && !paths.isIgnored(path);
+      return (
+        inside !== "" &&
+        !inside.startsWith("..") &&
+        !isAbsolute(inside) &&
+        !paths.isIgnored(path) &&
+        isScannedRouteFile(inside, options.routeFileIgnorePrefix)
+      );
     },
     async run(event) {
       if (event?.type === "create") await scaffold(event.path);

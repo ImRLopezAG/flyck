@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import type { Output } from "../cli-kit/apply";
 
@@ -13,7 +13,7 @@ export function withPermissionBlock(manifest: string, block: string, permissions
   if (manifest.includes(start)) return manifest;
   const missing = permissions.filter((permission) => !manifest.includes(`"${permission}"`));
   if (missing.length === 0) return manifest;
-  const open = /<manifest\b[^>]*>[ \t]*\n/.exec(manifest);
+  const open = /<manifest\b[^>]*>[ \t]*\r?\n/.exec(manifest);
   if (open === null) throw new Error("AndroidManifest.xml has no <manifest> element.");
   // The first child's indent, so the block lines up with the permissions beneath it.
   const indent = /^([ \t]*)\S/m.exec(manifest.slice(open.index + open[0].length))?.[1] ?? "  ";
@@ -43,5 +43,7 @@ export function withCapturePermissions(manifest: string): string {
 /** The manifest edits `useNetwork` and `useScreenCapture` need on Android. */
 export function planNetwork(root: string): { outputs: Output[] } {
   const path = join(root, "android/app/src/main/AndroidManifest.xml");
+  // An iOS-only app has nothing to change.
+  if (!existsSync(path)) return { outputs: [] };
   return { outputs: [{ path, text: withCapturePermissions(withNetworkPermission(readFileSync(path, "utf8"))) }] };
 }

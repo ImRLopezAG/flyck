@@ -55,7 +55,8 @@ function packageManager(): string {
 }
 
 function run(cwd: string, command: string, args: string[]) {
-  const result = spawnSync(command, args, { cwd, stdio: "inherit" });
+  // On Windows the package managers are .cmd shims, which only a shell runs.
+  const result = spawnSync(command, args, { cwd, stdio: "inherit", shell: process.platform === "win32" });
   if (result.status !== 0) throw new Error(`\`${[command, ...args].join(" ")}\` failed.`);
 }
 
@@ -70,6 +71,7 @@ function generateRouteTree(root: string, exec: readonly string[]) {
       {
         cwd: root,
         stdio: "ignore",
+        shell: process.platform === "win32",
       },
     );
     if (result.status !== 0)
