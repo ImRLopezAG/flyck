@@ -2,6 +2,7 @@ import { Platform } from "nitro-ui-core";
 import type { SharedViewProps } from "nitro-ui-renderer";
 import { useCallback, useContext, useLayoutEffect, useRef, type ReactNode, type Ref } from "react";
 import type { ControlTextField } from "./specs/Controls.nitro";
+import { useControlled } from "./base/controlled";
 import { NativeTextField, useControlTint } from "./base/controls";
 import { platformProps } from "./Button";
 import { FocusChainContext, type Focusable } from "flyck/kit";
@@ -139,7 +140,12 @@ export function TextField(props: TextFieldProps): ReactNode {
   const { ref: appRef, ...view } = rest as Omit<typeof rest, "ref"> & { ref?: Ref<ControlTextField | null> };
   const tintColor = useControlTint();
   const chain = useContext(FocusChainContext);
-  const native = useRef<ControlTextField | null>(null);
+  const controlled = useControlled<ControlTextField, string>(
+    value,
+    (field, text) => (field.value = text),
+    onChangeText,
+  );
+  const native = controlled.view;
   const self = useRef<Focusable>({ focus: () => native.current?.focus() ?? false });
   useLayoutEffect(() => chain.register(self.current), [chain]);
   const attach = useCallback(
@@ -173,7 +179,7 @@ export function TextField(props: TextFieldProps): ReactNode {
       secure={secure === true}
       disabled={disabled === true}
       keyboardType={keyboardType ?? "default"}
-      onChangeText={(text) => onChangeText?.(text)}
+      onChangeText={controlled.report}
       returnKeyType={returnKeyType ?? "default"}
       autoComplete={autoComplete ?? ""}
       autoCapitalize={autoCapitalize ?? ""}
