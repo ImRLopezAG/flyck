@@ -142,9 +142,12 @@ export function transformClassNames(
     );
     if (classAttribute === undefined && spreads.length === 0) continue;
     const isText = /Text/.test(name.split(".").at(-1)!) || (options.textComponents ?? []).includes(name);
+    // A spread other than StyleX's may carry `layout` or `style`, which the constants would replace.
     const hasNativeProps = attributes.some(
       (attribute) =>
-        attribute.type === "JSXAttribute" && ["layout", "style"].includes((attribute.name as AstNode).name as string),
+        (attribute.type === "JSXAttribute" &&
+          ["layout", "style"].includes((attribute.name as AstNode).name as string)) ||
+        (attribute.type === "JSXSpreadAttribute" && !isStylexSpread(attribute.argument as AstNode)),
     );
     const literal = classAttribute === undefined ? undefined : literalText(classAttribute.value as AstNode);
 
