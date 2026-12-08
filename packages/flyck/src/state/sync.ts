@@ -421,10 +421,17 @@ function connect(client: OfflineQueryClient, store: MutationStorage): () => void
   });
 
   // Cancels a group of writes with one save, so a crash keeps all of them or none.
-  const cancelAll = (mutations: readonly object[]) => {
+  const cancelAll = (mutations: readonly (object | string)[]) => {
     holding = true;
     try {
-      for (const mutation of mutations) {
+      for (const each of mutations) {
+        const mutation =
+          typeof each === "string"
+            ? cache.getAll().find((candidate) => candidate.options.meta?.offlineMutationId === each)
+            : each;
+        // Gone from the cache: only the stored entry is left to forget.
+        if (typeof each === "string") outstanding.delete(each);
+        if (mutation === undefined) continue;
         cancelled.add(mutation);
         (cache as MutationCacheLike & { remove(mutation: unknown): void }).remove(mutation);
       }
@@ -458,23 +465,27 @@ function connect(client: OfflineQueryClient, store: MutationStorage): () => void
  *
  * Pass an array to cancel writes that belong together, such as a create and the edits queued
  * behind it: storage is saved once, so an app kill midway keeps all of them or none.
+ *
+ * A write can also be named by its `offlineMutationId` (from the mutation's `meta`), which still
+ * works once Query has garbage-collected a failed write's mutation object.
  */
 export function cancelOfflineMutation(client: unknown, mutation: unknown): void {
   warnUnconnected(client);
   const target = client as Partial<OfflineQueryClient> | undefined;
   if (typeof target?.getMutationCache !== "function") return;
-  const mutations = (Array.isArray(mutation) ? mutation : [mutation]) as object[];
+  const mutations = (Array.isArray(mutation) ? mutation : [mutation]) as (object | string)[];
   const cancelAll = cancellations.get(target);
   if (cancelAll !== undefined) return cancelAll(mutations);
   const cache = target.getMutationCache() as MutationCacheLike & { remove(mutation: unknown): void };
   for (const each of mutations) {
+    if (typeof each === "string") continue;
     cancelled.add(each);
     cache.remove(each);
   }
 }
 
 const replacements = new WeakMap<object, (old: MutationLike, variables: unknown) => MutationLike | undefined>();
-const cancellations = new WeakMap<object, (mutations: readonly object[]) => void>();
+const cancellations = new WeakMap<object, (mutations: readonly (object | string)[]) => void>();
 
 const warned = new WeakSet<object>();
 function warnUnconnected(client: unknown) {

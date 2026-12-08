@@ -394,3 +394,27 @@ it("saves the other paused writes when one has variables that can't be serialise
   stop();
   error.mockRestore();
 });
+
+it("cancels a failed write by its offlineMutationId after Query removed its mutation", async () => {
+  vi.useFakeTimers();
+  const data = memoryStorage();
+  network(false);
+  const client = new QueryClient();
+  client.setMutationDefaults(["write"], {
+    mutationFn: async () => {
+      throw new Error("unavailable");
+    },
+  });
+  const stop = connectOfflineMutations(client);
+  void new MutationObserver(client, { mutationKey: ["write"] }).mutate().catch(() => {});
+  await vi.advanceTimersByTimeAsync(0);
+  network(true);
+  await vi.advanceTimersByTimeAsync(120_000);
+  const mutation = client.getMutationCache().getAll()[0]!;
+  const id = mutation.options.meta!.offlineMutationId as string;
+  client.getMutationCache().remove(mutation);
+  expect(data.has(key)).toBe(true);
+  cancelOfflineMutation(client, id);
+  expect(data.has(key)).toBe(false);
+  stop();
+});
