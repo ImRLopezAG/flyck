@@ -101,6 +101,10 @@ export function createAuth<TUser, TSignInOptions = void>(
   const listeners = new Set<(state: AuthState<TUser>, previous: AuthState<TUser>) => void>();
   let refreshing: Promise<string | null> | undefined;
 
+  const sameUser = (a: TUser, b: TUser) => {
+    const id = userId(a);
+    return id !== undefined ? id === userId(b) : JSON.stringify(a) === JSON.stringify(b);
+  };
   const set = (session: AuthSession<TUser> | null) => {
     const previous = state;
     if (session === null && previous.status === "signedOut") return;
@@ -114,6 +118,9 @@ export function createAuth<TUser, TSignInOptions = void>(
         ? { status: "signedIn", userId: userId(state.user), expiresAt: state.session.expiresAt }
         : { status: state.status },
     );
+    // A refresh of the same user's session updates the state quietly: listeners such as the
+    // router reload every match, which only a change of status or of user calls for.
+    if (previous.status === "signedIn" && state.status === "signedIn" && sameUser(previous.user, state.user)) return;
     for (const listener of listeners) listener(state, previous);
   };
 
