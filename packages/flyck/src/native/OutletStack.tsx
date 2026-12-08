@@ -14,6 +14,7 @@ import {
 } from "nitro-ui-navigation";
 import {
   createContext,
+  memo,
   useCallback,
   useContext,
   useEffect,
@@ -45,7 +46,7 @@ import { useT } from "../extensions/presentation";
 // i18n — end
 // keyboard — begin
 import { KeyboardScreen } from "./KeyboardScreen";
-import { createScreenViewReader, findEntry, type ScreenView } from "./screenView";
+import { createOutletEntriesReader, createScreenViewReader, findInStack, type ScreenView } from "./screenView";
 export { findEntry } from "./screenView";
 // keyboard — end
 import {
@@ -169,7 +170,8 @@ function EntryScreen({ depth, outlet }: { depth: number; outlet: string }) {
  * One outlet's stack: a native stack whose screens are the outlet's entries. A split shows the
  * first entry as its sidebar and stacks the rest over it as details, on one stack at compact width.
  */
-export function OutletStack({
+// Memoized: a parent navigator's re-render, as on each layout match change, leaves the stack alone.
+export const OutletStack = memo(function OutletStack({
   outlet,
   depth,
   layoutId,
@@ -182,9 +184,11 @@ export function OutletStack({
   split?: boolean;
 }) {
   const router = useRouter() as AnyFlyck;
-  // Options follow the tree, so a screen whose matches commit after it mounts, as a tab's first
-  // screen on its first selection, gets its route's options.
-  const { snapshot } = useOutlets();
+  // Options follow the outlet's entries, so a screen whose matches commit after it mounts, as a
+  // tab's first screen on its first selection, gets its route's options. Other outlets' changes
+  // don't re-render this stack.
+  const readEntries = useMemo(() => createOutletEntriesReader(router.outlets, outlet), [router, outlet]);
+  const entries = useSyncExternalStore(router.outlets.subscribe, readEntries);
   const theme = useOptionalTheme();
   // i18n — begin
   // A locale switch re-renders the stack, so its screens' option functions re-run in the new locale.
@@ -206,12 +210,12 @@ export function OutletStack({
         component={component}
         initialParams={{ [NATIVE_KEY_PARAM]: root }}
         options={({ route }: { route: { params?: object } }) =>
-          screenOptions(router, outlet, layoutId, findEntry(snapshot, nativeKeyOf(route.params)), theme, t) as never
+          screenOptions(router, outlet, layoutId, findInStack(entries, nativeKeyOf(route.params)), theme, t) as never
         }
       />
     </Navigator.Navigator>
   );
-}
+});
 
 /**
  * A navigation container kept in step with the outlet tree: the reconciler drives it from
