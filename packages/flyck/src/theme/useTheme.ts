@@ -126,7 +126,10 @@ const themeListeners = new Set<() => void>();
 let stopHost: (() => void) | undefined;
 
 let state:
-  | { definition: ThemeDefinition<unknown>; platform: Platform; host: ThemeHost;
+  | {
+      definition: ThemeDefinition<unknown>;
+      platform: Platform;
+      host: ThemeHost;
       cache: Map<ColorScheme, Theme>;
       /** Themes from before the last dynamic palette change, reused when it resolves the same. */
       previous: Map<ColorScheme, Theme>;

@@ -15,7 +15,11 @@ describe("connectQueryFocus", () => {
     setQueryFocusManager({ setEventListener });
     const context = { queryClient: {} };
     const connect = (id: string) =>
-      connectQueryFocus(context, (listener) => subscribeAppState(id, listener), () => appStateOf(id));
+      connectQueryFocus(
+        context,
+        (listener) => subscribeAppState(id, listener),
+        () => appStateOf(id),
+      );
     const stopA = connect("a");
     connect("b");
     expect(setEventListener).toHaveBeenCalledTimes(1);

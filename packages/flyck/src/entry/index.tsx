@@ -77,7 +77,9 @@ Application.registerRoot((scene) => {
       slots={slots}
       splash={windowSplash}
       onSplashReady={() => window.hideSplashScreen()}
-      onFirstLoad={windowSplash === undefined && Platform.OS === "android" ? () => window.hideSplashScreen() : undefined}
+      onFirstLoad={
+        windowSplash === undefined && Platform.OS === "android" ? () => window.hideSplashScreen() : undefined
+      }
       reduceMotion={nativeLinking?.isReduceMotionEnabled() ?? false}
     />,
     controller,
