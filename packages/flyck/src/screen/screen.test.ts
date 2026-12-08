@@ -202,6 +202,30 @@ describe("secure screens across routers and slots", () => {
   });
 });
 
+describe("secure request retry", () => {
+  it("asks the native module again after a failed request for the same thing", async () => {
+    const { setSecureRequest } = await import("./state");
+    let fail = true;
+    let calls = 0;
+    configureScreenSecurity({
+      ...fakeHost().host,
+      setSecure: () => {
+        calls++;
+        if (fail) throw new Error("no window");
+        return true;
+      },
+    });
+    const error = console.error;
+    console.error = () => {};
+    const owner = {};
+    setSecureRequest(owner, { blockCapture: true, hideSwitcher: false });
+    fail = false;
+    setSecureRequest(owner, { blockCapture: true, hideSwitcher: false });
+    console.error = error;
+    expect(calls).toBe(2);
+  });
+});
+
 describe("screen capture", () => {
   it("reports screenshots and recordings, and not those of a screen that blocks capture", async () => {
     const { mockScreenSecurity } = await import("./mockScreenSecurity");
