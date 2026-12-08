@@ -22,6 +22,8 @@ import { registerStyleTable } from "./table";
 const SAFE_CSS = `@layer utilities {
   .pt-safe { padding-top: env(safe-area-inset-top); }
   .group-active\\:opacity-50:is(:where(.group):active *) { opacity: .5; }
+  .active\\:opacity-50:active { opacity: .5; }
+  .transition-opacity { transition-property: opacity; transition-duration: .15s; }
 }`;
 
 const styles = new StyleSheet({ platform: "ios" });
@@ -167,5 +169,22 @@ describe("Styled", () => {
     act(() => pressOf("g").fire(GestureRecognizerState.Began));
     expect(last("reader").style).toEqual({ opacity: 0.5 });
     expect(rendersOf("other")).toHaveLength(1);
+  });
+
+  test("a press animates a transition key the view had no value for at mount", () => {
+    act(() => {
+      renderer = create(
+        <Styled __c={View} __s={descriptor("p-4 active:opacity-50 transition-opacity")} testID="fade" />,
+      );
+    });
+    const view = viewsById.get("fade")!;
+    view.calls = [];
+    act(() => pressOf("fade").fire(GestureRecognizerState.Began));
+    // The props keep no opacity, so the native animation is not cut short by a prop update.
+    expect(last("fade").style).toEqual({});
+    expect(view.calls).toEqual([
+      { method: "animate", args: [0.15, 3], animated: false },
+      { method: "opacity", args: [0.5], animated: true },
+    ]);
   });
 });

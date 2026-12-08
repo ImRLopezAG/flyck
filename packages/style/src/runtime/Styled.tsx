@@ -138,6 +138,13 @@ function animatableValues(style: StyleProps | undefined): Values {
   return values;
 }
 
+/** `style` without the values {@link animatableValues} takes, which the native view gets directly. */
+function withoutAnimatable(style: StyleProps | undefined): StyleProps {
+  const rest: StyleProps = { ...style };
+  for (const key of Object.keys(animatableValues(style)) as Animatable[]) delete rest[key];
+  return rest;
+}
+
 /** Applies changed values to the native view, the way the renderer's style setters would. */
 function applyValues(view: ViewRef, next: Values, previous: Values) {
   const changed = (key: Animatable) => next[key] !== previous[key];
@@ -281,7 +288,12 @@ export function Styled(props: StyledProps) {
     view.animate(duration, curve, () => applyValues(view, target, immediate)).startAnimation();
   });
 
-  const style = animation.current === undefined ? native.style : { ...native.style, ...animation.current.frozen };
+  // Once values go through the native view, every animatable key does, including one the view had
+  // no value for at mount: a value for it in the props would cut its animation short.
+  const style =
+    animation.current === undefined
+      ? native.style
+      : { ...withoutAnimatable(native.style), ...animation.current.frozen };
   const element: Record<string, unknown> = { ...rest, ref: mergeRefs(ref as Ref<ViewRef>, viewRef) };
   if (native.layout !== undefined || rest.layout !== undefined) {
     element.layout = { ...native.layout, ...(rest.layout as object | undefined) };
