@@ -16,7 +16,7 @@ import { DefaultOffline } from "./defaults";
 // permissions — begin
 import { extensionRegistry } from "../extensions";
 // permissions — end
-import { useRouter, useRouterState } from "./hooks";
+import { useLiveMatches, useRouter } from "./hooks";
 
 const DepthContext = createContext(0);
 
@@ -113,7 +113,7 @@ export function Matches({ matches, depth = 0 }: { matches?: readonly AnyRouteMat
   const router = useRouter();
   const offline = !useNetwork().isConnected;
   const scope = useMatchScope();
-  const live = useRouterState({ select: (state) => ((matches ?? scope.matches) ? undefined : state.matches) });
+  const live = useLiveMatches(router, (matches ?? scope.matches) !== undefined);
   const list = matches ?? scope.matches ?? live!;
   const match = list[depth];
   // A new value would re-render every component below that reads the match scope.

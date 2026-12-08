@@ -34,6 +34,20 @@ function stateStore(router: AnyRouter) {
   return router.stores.__store as unknown as SubscribableStore<RouterState<AnyRouter["routeTree"]>>;
 }
 
+/** A store that never changes, for hooks that have nothing live to read. */
+const idleStore: SubscribableStore<undefined> = { get: () => undefined, subscribe: () => ({ unsubscribe() {} }) };
+
+/**
+ * The router's current matches, or undefined when `scoped`: a screen renders the matches its
+ * history entry committed, so it doesn't subscribe to the router's, and isn't told of their changes.
+ */
+export function useLiveMatches(router: AnyRouter, scoped: boolean): readonly AnyRouteMatch[] | undefined {
+  const store = (scoped ? idleStore : stateStore(router)) as SubscribableStore<
+    RouterState<AnyRouter["routeTree"]> | undefined
+  >;
+  return useSelector(store, (state) => state?.matches, shallowEqual);
+}
+
 export function useRouterState<TRouter extends AnyRouter = RegisteredRouter, TSelected = unknown>(options?: {
   router?: TRouter;
   select?: (state: RouterState<TRouter["routeTree"]>) => TSelected;
@@ -55,7 +69,7 @@ function useMatchValue(options: { from?: string; strict?: boolean; shouldThrow?:
   const scope = useMatchScope();
   const router = useRouter();
   // A screen reads its own committed matches, so it does not re-render on every navigation.
-  const live = useSelector(stateStore(router), (state) => (scope.matches ? undefined : state.matches), shallowEqual);
+  const live = useLiveMatches(router, scope.matches !== undefined);
   const matches = scope.matches ?? live!;
   const match =
     options.from !== undefined
