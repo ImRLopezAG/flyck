@@ -26,3 +26,10 @@ describe("logical properties", () => {
     });
   });
 });
+
+describe("!important", () => {
+  test("an important declaration wins over a later normal one", () => {
+    const styles = sheet(".\\!p-4 { padding: 1rem !important } .p-2 { padding: .5rem }");
+    expect(native(styles, "p-2 !p-4").native).toEqual({ layout: { padding: 16 } });
+  });
+});

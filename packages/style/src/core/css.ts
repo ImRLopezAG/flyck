@@ -86,17 +86,21 @@ function nodes(css: string): Node[] {
   return result;
 }
 
-function declarations(body: string): Declaration[] {
+/** Cascade offset for `!important` declarations, above every normal declaration's order. */
+const IMPORTANT = 1e12;
+
+/** The declarations of a rule body; `important` collects the `!important` ones instead, when given. */
+function declarations(body: string, important?: Declaration[]): Declaration[] {
   const result: Declaration[] = [];
   for (const part of splitTopLevel(body.replace(/\/\*[\s\S]*?\*\//g, ""), ";")) {
     const colon = part.indexOf(":");
     if (colon === -1) continue;
     const property = part.slice(0, colon).trim();
-    const value = part
-      .slice(colon + 1)
-      .replace(/!important\s*$/, "")
-      .trim();
-    if (property !== "") result.push([property.startsWith("--") ? property : property.toLowerCase(), value]);
+    const raw = part.slice(colon + 1);
+    const value = raw.replace(/!\s*important\s*$/i, "").trim();
+    if (property === "") continue;
+    const declaration: Declaration = [property.startsWith("--") ? property : property.toLowerCase(), value];
+    (important !== undefined && value !== raw.trim() ? important : result).push(declaration);
   }
   return result;
 }
@@ -305,13 +309,14 @@ export class StyleSheet {
           // @supports blocks repeat their declarations for newer engines; the fallbacks outside them suffice.
           continue;
         }
-        const decls = declarations(node.body);
+        const important: Declaration[] = [];
+        const decls = declarations(node.body, important);
         index++;
         for (const selector of splitTopLevel(node.prelude, ",")) {
           const target = parseSelector(selector);
           if (target === null) continue;
           if ("root" in target) {
-            const custom = decls.filter(([name]) => name.startsWith("--"));
+            const custom = [...decls, ...important].filter(([name]) => name.startsWith("--"));
             if (custom.length > 0) table.root.push({ when, decls: custom, order: order ?? index });
           } else if ("unsupported" in target) {
             if (target.className !== undefined)
@@ -322,7 +327,10 @@ export class StyleSheet {
               decls,
               order: order ?? specificity(selector) * 1e6 + index,
             };
-            (table.classes[target.className] ??= []).push(layer);
+            const layers = (table.classes[target.className] ??= []);
+            if (decls.length > 0 || important.length === 0) layers.push(layer);
+            // `!important` declarations win over normal ones whatever their specificity or order.
+            if (important.length > 0) layers.push({ ...layer, decls: important, order: layer.order + IMPORTANT });
             if (tag !== undefined) tags.set(target.className, tag);
           }
         }
