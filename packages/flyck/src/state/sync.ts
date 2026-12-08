@@ -296,10 +296,19 @@ function connect(client: OfflineQueryClient, store: MutationStorage): () => void
       }
     }
     const saved: Saved[] = Array.from(outstanding.values()).sort((a, b) => a.state.submittedAt - b.state.submittedAt);
+    // Each write on its own, so one with variables that can't be saved doesn't lose the rest.
+    const parts: string[] = [];
+    for (const entry of saved) {
+      try {
+        parts.push(JSON.stringify(entry));
+      } catch (error) {
+        console.error("flyck: could not save a paused mutation.", error);
+      }
+    }
     try {
-      const text = JSON.stringify(saved);
+      const text = `[${parts.join(",")}]`;
       if (text === written) return;
-      if (saved.length === 0) store.removeItem(STORAGE_KEY);
+      if (parts.length === 0) store.removeItem(STORAGE_KEY);
       else store.setItem(STORAGE_KEY, text);
       written = text;
     } catch (error) {
@@ -350,7 +359,11 @@ function connect(client: OfflineQueryClient, store: MutationStorage): () => void
       if (isOfflineMutation(event.mutation)) source.update({ lastSyncedAt: Date.now() });
     }
     if (holding) return;
-    persist();
+    // Observer bookkeeping and other events change nothing saved or counted.
+    if (event.type !== "added" && event.type !== "removed" && event.type !== "updated") return;
+    const mutation = event.mutation;
+    if (mutation === undefined) return;
+    if (isOfflineMutation(mutation) && mutation.options.mutationKey !== undefined) persist();
     refresh();
   });
 
