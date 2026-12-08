@@ -73,7 +73,8 @@ export default function tailwindPlugin(context: PluginContext, options: Tailwind
   const front: Plugin = {
     name: "nitro-style:tailwind",
     async buildStart() {
-      await setup();
+      // A watch rebuild starts here too; watchChange has already caught up with what changed.
+      if (compiler === undefined) await setup();
       this.addWatchFile(cssFile);
       for (const dependency of dependencies) this.addWatchFile(dependency);
     },

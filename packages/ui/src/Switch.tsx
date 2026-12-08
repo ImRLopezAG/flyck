@@ -8,6 +8,7 @@ import { InRowContext } from "./rowContext";
 import { useAuditedControl } from "flyck/kit";
 // accessibility — end
 import { NativeSwitch, useControlTint } from "./base/controls";
+import { useStableCallback } from "./base/controlled";
 import { platformProps } from "./Button";
 
 /** Props a switch has on both platforms. */
@@ -42,7 +43,7 @@ export function Switch(props: SwitchProps): ReactNode {
       value={value}
       title={title ?? ""}
       disabled={disabled === true}
-      onChange={(next) => onChange?.(next)}
+      onChange={useStableCallback(onChange)}
     />
   );
   // iOS draws a UISwitch alone, so a titled one gets its label here, laid out as a Settings row.

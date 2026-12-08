@@ -22,6 +22,10 @@ import { registerStyleTable } from "./table";
 const SAFE_CSS = `@layer utilities {
   .pt-safe { padding-top: env(safe-area-inset-top); }
   .group-active\\:opacity-50:is(:where(.group):active *) { opacity: .5; }
+  .active\\:opacity-50:active { opacity: .5; }
+  .transition-opacity { transition-property: opacity; transition-duration: .15s; }
+  .theme-a { --accent: #ff0000; }
+  .bg-accent { background-color: var(--accent); }
 }`;
 
 const styles = new StyleSheet({ platform: "ios" });
@@ -167,5 +171,52 @@ describe("Styled", () => {
     act(() => pressOf("g").fire(GestureRecognizerState.Began));
     expect(last("reader").style).toEqual({ opacity: 0.5 });
     expect(rendersOf("other")).toHaveLength(1);
+  });
+
+  test("a press animates a transition key the view had no value for at mount", () => {
+    act(() => {
+      renderer = create(
+        <Styled __c={View} __s={descriptor("p-4 active:opacity-50 transition-opacity")} testID="fade" />,
+      );
+    });
+    const view = viewsById.get("fade")!;
+    view.calls = [];
+    act(() => pressOf("fade").fire(GestureRecognizerState.Began));
+    // The props keep no opacity, so the native animation is not cut short by a prop update.
+    expect(last("fade").style).toEqual({});
+    expect(view.calls).toEqual([
+      { method: "animate", args: [0.15, 3], animated: false },
+      { method: "opacity", args: [0.5], animated: true },
+    ]);
+  });
+
+  test("a re-render with equal StyleX spreads keeps the same ref and describes nothing again", () => {
+    const refs: unknown[] = [];
+    const Probe = (props: Record<string, unknown>) => {
+      refs.push(props.ref);
+      return null;
+    };
+    const ref = () => {};
+    const draw = () => <Styled __c={Probe} __s="p-4" __sp={[{ className: "bg-card" }]} ref={ref} />;
+    act(() => {
+      renderer = create(draw());
+    });
+    act(() => renderer!.update(draw()));
+    expect(refs).toHaveLength(2);
+    expect(refs[1]).toBe(refs[0]);
+  });
+
+  test("pressing a view that provides variables does not re-render the descendants reading them", () => {
+    act(() => {
+      renderer = create(
+        <Styled __c={View} __s={descriptor("theme-a active:scale-95")} testID="provider">
+          <Styled __c={View} __s={descriptor("bg-accent")} testID="reader" />
+        </Styled>,
+      );
+    });
+    expect(last("reader").style).toEqual({ background: 0xff0000ff });
+    act(() => pressOf("provider").fire(GestureRecognizerState.Began));
+    expect(rendersOf("provider")).toHaveLength(2);
+    expect(rendersOf("reader")).toHaveLength(1);
   });
 });

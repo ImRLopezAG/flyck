@@ -1,4 +1,4 @@
-import { colorScheme, renders, View } from "../../test/stubs/nitro-ui-renderer";
+import { colorScheme, renders, View, viewsById } from "../../test/stubs/nitro-ui-renderer";
 import { act, create, type ReactTestRenderer } from "react-test-renderer";
 import { afterEach, beforeAll, describe, expect, test } from "vite-plus/test";
 import { compileClassName } from "../core/compile";
@@ -11,11 +11,13 @@ import { registerStyleTable, setRootVariables } from "./table";
 
 // Build-time fallbacks for a variable the app replaces at runtime, per colour scheme.
 const CSS = `
-:root { --tone: #111111; }
+:root { --tone: #111111; --solid: #222222; }
 @media (prefers-color-scheme: dark) { :root { --tone: #eeeeee; } }
 @layer utilities {
   .bg-tone { background-color: var(--tone); }
   .p-2 { padding: 8px; }
+  .bg-solid { background-color: var(--solid); }
+  .pt-safe { padding-top: env(safe-area-inset-top); }
 }`;
 
 const styles = new StyleSheet({ platform: "ios" });
@@ -80,6 +82,34 @@ describe("root variables set at runtime", () => {
       renderer = create(<Styled __c={View} __s={descriptor("bg-tone")} testID="tone" />);
     });
     expect(background()).toBe(0x111111ff);
+  });
+});
+
+describe("root variables without a build-time condition", () => {
+  const solid = () =>
+    (renders.filter((r) => r.props.testID === "solid").at(-1)!.props.style as { background?: number }).background;
+
+  test("a mounted view whose styles have no condition still picks up a new value", () => {
+    act(() => {
+      renderer = create(<Styled __c={View} __s={descriptor("bg-solid pt-safe")} testID="solid" />);
+    });
+    expect(solid()).toBe(0x222222ff);
+    act(() => setRootVariables("test", { all: { "--solid": "#00ff00ff" } }));
+    expect(solid()).toBe(0x00ff00ff);
+  });
+
+  test("a runtime class list re-reads its conditions after scheme values are set", () => {
+    act(() => {
+      renderer = create(<Styled __c={View} __s="bg-solid" testID="solid" />);
+    });
+    expect(solid()).toBe(0x222222ff);
+    act(() => setRootVariables("test", { light: { "--solid": "#ff0000ff" }, dark: { "--solid": "#0000ffff" } }));
+    expect(solid()).toBe(0xff0000ff);
+    // Now that it reads a scheme-dependent value, a theme switch cross-fades it natively.
+    const view = viewsById.get("solid")!;
+    view.calls = [];
+    act(() => colorScheme.set("dark"));
+    expect(view.calls).toContainEqual({ method: "setBackgroundColor", args: [0x0000ffff], animated: true });
   });
 });
 

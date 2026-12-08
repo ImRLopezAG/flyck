@@ -14,6 +14,7 @@ import { useAccessibility } from "flyck/kit";
 import { nativeControlPalette, nativeSystemColors } from "flyck/kit";
 import { controlPalette, paletteOf, useOptionalTheme } from "flyck/kit";
 import { NativeRow } from "./base/controls";
+import { useStableCallback } from "./base/controlled";
 import { Divider } from "./Divider";
 // capabilities — begin
 import { gateCapability } from "flyck/kit";
@@ -313,7 +314,7 @@ export function ListItem(props: ListItemProps): ReactNode {
     <NativeRow
       {...(view as SharedViewProps)}
       pressable={onPress !== undefined}
-      onPress={() => onPress?.()}
+      onPress={useStableCallback(onPress)}
       accessibilityLabel={label}
       accessibilityState={accessibilityState ?? ""}
       accessibilityDisabled={false}

@@ -4,7 +4,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { rolldown, type Plugin } from "rolldown";
 import { tv } from "tailwind-variants";
-import { describe, expect, test } from "vite-plus/test";
+import { Scanner } from "@tailwindcss/oxide";
+import { describe, expect, test, vi } from "vite-plus/test";
 import { compileClassName } from "../core/compile";
 import { sharedStyles } from "../core/plugin";
 import { resolveStyle } from "../core/resolve";
@@ -124,6 +125,23 @@ describe("Tailwind front end", () => {
     await (front.watchChange as (id: string, change: { event: string }) => Promise<void>)(file, { event: "update" });
     const { sheet } = sharedStyles({ root, platform: "ios" }, "tailwind");
     expect(compileClassName(sheet, "mt-7")).toMatchObject({ kind: "static", native: { layout: { marginTop: 28 } } });
+  });
+
+  test("a watch rebuild neither recompiles Tailwind nor rescans the app, but keeps watching the CSS", async () => {
+    const root = await app();
+    const { plugins } = await build(root, "ios");
+    const front = (plugins as Plugin[]).find((plugin) => plugin.name === "nitro-style:tailwind")!;
+    const scan = vi.spyOn(Scanner.prototype, "scan");
+    const watched: string[] = [];
+    try {
+      await (front.buildStart as (this: unknown) => Promise<void>).call({
+        addWatchFile: (id: string) => watched.push(id),
+      });
+      expect(scan).not.toHaveBeenCalled();
+      expect(watched).toContain(join(root, "src/global.css"));
+    } finally {
+      scan.mockRestore();
+    }
   });
 
   test("cn() merges conflicting classes, and cva and tailwind-variants produce class lists the table resolves", async () => {
