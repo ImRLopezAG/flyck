@@ -34,4 +34,20 @@ describe("background transfers", () => {
     expect(result.status).toBe(200);
     // The run's default 5 s test timeout would fail the test long before the 30 s wait for the download.
   }, 40000);
+
+  it("restarting a transfer with the same id reports only the new run", async () => {
+    const results: TransferResult[] = [];
+    const stop = transfers.onComplete((result) => {
+      if (result.id === "harness-restart") results.push(result);
+    });
+    transfers.download({ id: "harness-restart", url: "https://example.com/", file: "harness/restart-1.html" });
+    transfers.download({ id: "harness-restart", url: "https://example.com/", file: "harness/restart-2.html" });
+    await waitFor(() => expect(results.length).toBeGreaterThan(0), { timeout: 30000 });
+    // Give a spurious cancellation of the first run time to arrive.
+    await new Promise<void>((resolve) => setTimeout(resolve, 1500));
+    stop();
+    expect(results.length).toBe(1);
+    expect(results[0]!.ok).toBe(true);
+    expect(results[0]!.file).toBe("harness/restart-2.html");
+  }, 40000);
 });
