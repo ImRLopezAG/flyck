@@ -20,6 +20,9 @@ export function safeRedirect(router: RouteMatcher, value: unknown): string {
     return "/";
   }
   if (`${url.protocol}//${url.host}` !== APP_ORIGIN) return "/";
+  // Parsing drops tabs and newlines and resolves dot segments, so `/.//evil.com` comes out as
+  // `//evil.com`, which another origin reads as a host: check the path again.
+  if (!/^\/(?![/\\])/.test(url.pathname)) return "/";
   if (router.getMatchedRoutes(url.pathname)[2] === undefined) return "/";
   return `${url.pathname}${url.search}${url.hash}`;
 }
