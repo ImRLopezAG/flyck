@@ -100,6 +100,7 @@ function hue(text: string): number | null {
   const value = parseFloat(text);
   if (!Number.isFinite(value)) return text === "none" ? 0 : null;
   if (text.endsWith("turn")) return value * 360;
+  if (text.endsWith("grad")) return (value * 360) / 400;
   if (text.endsWith("rad")) return (value * 180) / Math.PI;
   return value;
 }
