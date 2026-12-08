@@ -31,14 +31,32 @@ describe("a screen's view of the outlet tree", () => {
   it("changes when the screen's own entry commits", async () => {
     const router = setup();
     await router.load();
-    await router.navigate({ to: "/a" } as never);
+    const navigation = router.navigate({ to: "/a" } as never);
     const read = createScreenViewReader(router.outlets, keys(router)[1]);
-    const shown = read();
-    expect(shown.status).toBe("committed");
-    expect(shown.matches?.at(-1)?.routeId).toBe("/a");
+    const pending = read();
+    await navigation;
+    const committed = read();
+    expect(committed).not.toBe(pending);
+    expect(committed.status).toBe("committed");
+    expect(committed.matches?.at(-1)?.routeId).toBe("/a");
+  });
+});
 
-    await router.navigate({ to: "/b", replace: true } as never);
-    const replaced = read();
-    expect(replaced).not.toBe(shown);
+describe("a popped screen", () => {
+  it("keeps its last view once the router removes its entry", async () => {
+    const root = createRootRoute();
+    const home = createRoute({ getParentRoute: () => root, path: "/", component: () => "home" });
+    const a = createRoute({ getParentRoute: () => root, path: "a", component: () => "a" });
+    const router = createRouter({ routeTree: root.addChildren([home, a]), initialHref: "/" } as never) as AnyFlyck;
+    await router.load();
+    await router.navigate({ to: "/a" } as never);
+    const key = router.outlets.snapshot().outlets.main!.at(-1)!.nativeKey;
+    const read = createScreenViewReader(router.outlets, key);
+    const shown = read();
+    expect(shown.matches?.at(-1)?.routeId).toBe("/a");
+    router.history.back();
+    await new Promise<void>((resolve) => setTimeout(resolve, 0));
+    expect(router.outlets.snapshot().outlets.main!.some((entry) => entry.nativeKey === key)).toBe(false);
+    expect(read()).toBe(shown);
   });
 });

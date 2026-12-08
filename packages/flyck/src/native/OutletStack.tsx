@@ -24,7 +24,7 @@ import {
   type ReactNode,
 } from "react";
 import type { OutletEntry, OutletTreeSnapshot } from "../history/outletHistory";
-import { MatchContext } from "../router/context";
+import { MatchScopeProvider, ScreenMatchRealm } from "../router/context";
 import { useRouter } from "../router/hooks";
 import { Matches } from "../router/Matches";
 import type { AnyFlyck } from "../router/createRouter";
@@ -139,9 +139,11 @@ function EntryScreen({ depth, outlet }: { depth: number; outlet: string }) {
   const content = useMemo(
     () =>
       matches === undefined ? null : (
-        <MatchContext.Provider value={{ matches }}>
-          <Matches matches={matches} depth={start} />
-        </MatchContext.Provider>
+        <ScreenMatchRealm>
+          <MatchScopeProvider value={{ matches }}>
+            <Matches matches={matches} depth={start} />
+          </MatchScopeProvider>
+        </ScreenMatchRealm>
       ),
     [matches, start],
   );

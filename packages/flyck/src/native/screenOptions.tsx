@@ -3,7 +3,7 @@ import { Platform } from "nitro-ui-core";
 import { createContext, useContext, useLayoutEffect, type ReactNode } from "react";
 import type { Presentation, ScreenOptions } from "../router/augment";
 import type { OutletEntry } from "../history/outletHistory";
-import { isNotFound, MatchContext, RouterContext, type MatchScope } from "../router/context";
+import { isNotFound, MatchScopeProvider, RouterContext, useMatchScope, type MatchScope } from "../router/context";
 import type { AnyFlyck } from "../router/createRouter";
 import { menuOf, runRouteAction, type MenuItem } from "../navigation/action";
 import { controlPalette, getTheme, materialSeed } from "../extensions/presentation";
@@ -267,7 +267,7 @@ export function inMatchScope(
     const render = options[key];
     if (typeof render !== "function") continue;
     wrapped[key] = (props: object) => (
-      <MatchContext.Provider value={scope}>{(render as (props: object) => ReactNode)(props)}</MatchContext.Provider>
+      <MatchScopeProvider value={scope}>{(render as (props: object) => ReactNode)(props)}</MatchScopeProvider>
     );
   }
   return wrapped;
@@ -370,7 +370,7 @@ export const ScreenOptionsContext = createContext<((options: ScreenOptions) => v
  */
 export function useScreenOptions(options: ScreenOptions): void {
   const setOptions = useContext(ScreenOptionsContext);
-  const scope = useContext(MatchContext);
+  const scope = useMatchScope();
   const router = useContext(RouterContext);
   if (setOptions === null) throw new Error("useScreenOptions must be used inside a flyck screen.");
   useLayoutEffect(() => {

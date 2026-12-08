@@ -1,7 +1,7 @@
 import type { AnyRoute } from "@tanstack/router-core";
 import { Platform } from "nitro-ui-core";
 import { useContext } from "react";
-import { MatchContext, RouterContext } from "../router/context";
+import { RouterContext, useMatchScope } from "../router/context";
 import { routeA11y } from "./options";
 import { useAccessibility } from "./state";
 
@@ -34,7 +34,7 @@ export function resolveMaxFontScale(routes: Record<string, AnyRoute>, routeIds: 
 export function useScaledFontSize(): (size: number) => number {
   const { fontScale } = useAccessibility();
   const router = useContext(RouterContext);
-  const scope = useContext(MatchContext);
+  const scope = useMatchScope();
   const routes = router?.routesById as Record<string, AnyRoute> | undefined;
   const ids = (scope.matches ?? router?.state.matches ?? []).map((match) => match.routeId);
   const max = routes === undefined ? undefined : resolveMaxFontScale(routes, ids);

@@ -1,9 +1,17 @@
 import { instrumentationOf } from "./instrumentation";
 import type { AnyRoute, AnyRouteMatch, AnyRouter } from "@tanstack/router-core";
-import { Component, createContext, createElement, useContext, type ComponentType, type ReactNode } from "react";
+import {
+  Component,
+  createContext,
+  createElement,
+  useContext,
+  useMemo,
+  type ComponentType,
+  type ReactNode,
+} from "react";
 import { useNetwork } from "../state/network";
 import { OfflineError, offlineModeAt } from "../state/offline";
-import { isNotFound, MatchContext, NavigatorContext } from "./context";
+import { isNotFound, MatchScopeProvider, NavigatorContext, useMatchScope } from "./context";
 import { DefaultOffline } from "./defaults";
 // permissions — begin
 import { extensionRegistry } from "../extensions";
@@ -104,10 +112,12 @@ function renderMatch(router: AnyRouter, matches: readonly AnyRouteMatch[], index
 export function Matches({ matches, depth = 0 }: { matches?: readonly AnyRouteMatch[]; depth?: number }) {
   const router = useRouter();
   const offline = !useNetwork().isConnected;
-  const scope = useContext(MatchContext);
+  const scope = useMatchScope();
   const live = useRouterState({ select: (state) => ((matches ?? scope.matches) ? undefined : state.matches) });
   const list = matches ?? scope.matches ?? live!;
   const match = list[depth];
+  // A new value would re-render every component below that reads the match scope.
+  const value = useMemo(() => ({ matches: list, routeId: match?.routeId }), [list, match?.routeId]);
   if (match === undefined) {
     // An outlet below a not-found boundary with no child match shows the boundary's not-found
     // screen, as does a slot whose location matches none of its routes.
@@ -115,16 +125,16 @@ export function Matches({ matches, depth = 0 }: { matches?: readonly AnyRouteMat
     return boundary === -1 ? null : renderNotFound(router, list, boundary);
   }
   return (
-    <MatchContext.Provider value={{ matches: list, routeId: match.routeId }}>
+    <MatchScopeProvider value={value}>
       <DepthContext.Provider value={depth}>{renderMatch(router, list, depth, offline)}</DepthContext.Provider>
-    </MatchContext.Provider>
+    </MatchScopeProvider>
   );
 }
 
 /** Renders the child route of the route rendering it. */
 export function Outlet() {
   const depth = useContext(DepthContext);
-  const scope = useContext(MatchContext);
+  const scope = useMatchScope();
   const renderNavigator = useContext(NavigatorContext);
   const parent = scope.matches?.[depth];
   const navigator = parent === undefined ? undefined : renderNavigator?.(parent, depth);

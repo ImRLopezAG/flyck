@@ -29,13 +29,16 @@ export interface ScreenView {
 
 /**
  * Reads a screen's view of the outlet tree. Entries mutate in place, so a read compares the
- * fields a screen uses, and returns the previous view while none of them changed.
+ * fields a screen uses, and returns the previous view while none of them changed or once the
+ * entry is gone.
  */
 export function createScreenViewReader(tree: { snapshot(): OutletTreeSnapshot }, nativeKey: string | undefined) {
   let last: ScreenView | undefined;
   return (): ScreenView => {
     const snapshot = tree.snapshot();
     const entry = findEntry(snapshot, nativeKey);
+    // A screen the router popped stays on screen until native pops it, so it keeps what it showed.
+    if (entry === undefined && last?.entry !== undefined) return last;
     const matches = (entry?.host === true ? hostMatches(snapshot) : entry?.matches) as
       | readonly AnyRouteMatch[]
       | undefined;

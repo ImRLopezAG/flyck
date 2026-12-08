@@ -566,7 +566,10 @@ export function createOutletTree(options: OutletTreeOptions): OutletTree {
       for (const stack of Object.values(outlets)) {
         const index = stack.findIndex((candidate) => candidate.state.__TSR_key === historyKey);
         if (index === -1) continue;
-        stack[index] = { ...stack[index]!, status: "committed", matches, replacing: undefined };
+        const entry = stack[index]!;
+        // Committing what is already committed changes nothing, so screens aren't told.
+        if (entry.status === "committed" && entry.matches === matches && entry.replacing === undefined) return;
+        stack[index] = { ...entry, status: "committed", matches, replacing: undefined };
         changed();
         return;
       }

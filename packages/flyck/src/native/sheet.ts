@@ -1,7 +1,7 @@
 import type { AnyRoute, AnyRouteMatch, AnyRouter } from "@tanstack/router-core";
 import { useCallback, useContext, useEffect, useState } from "react";
 import type { ScreenOptions } from "../router/augment";
-import { MatchContext, RouterContext } from "../router/context";
+import { RouterContext, useMatchScope } from "../router/context";
 import { ScreenOptionsContext } from "./screenOptions";
 
 import type { SearchParam } from "./headerSearch"; // followups
@@ -144,7 +144,7 @@ export interface SheetControls {
  * a `presentation: 'sheet'` route's screen.
  */
 export function useSheet(): SheetControls {
-  const scope = useContext(MatchContext);
+  const scope = useMatchScope();
   const router = useContext(RouterContext);
   const setOptions = useContext(ScreenOptionsContext);
   const leaf = scope.matches?.at(-1);

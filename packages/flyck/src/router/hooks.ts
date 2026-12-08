@@ -20,7 +20,7 @@ import type {
   UseSearchResult,
 } from "@tanstack/router-core";
 import { useContext } from "react";
-import { MatchContext, RouterContext } from "./context";
+import { RouterContext, useMatchScope } from "./context";
 import type { SlotNavigate } from "./augment";
 import { shallowEqual, useSelector, type SubscribableStore } from "./useSelector";
 
@@ -52,7 +52,7 @@ export function useRouterState<TRouter extends AnyRouter = RegisteredRouter, TSe
  * a screen this reads the matches its history entry committed, elsewhere the router's current ones.
  */
 function useMatchValue(options: { from?: string; strict?: boolean; shouldThrow?: boolean }): AnyRouteMatch | undefined {
-  const scope = useContext(MatchContext);
+  const scope = useMatchScope();
   const router = useRouter();
   // A screen reads its own committed matches, so it does not re-render on every navigation.
   const live = useSelector(stateStore(router), (state) => (scope.matches ? undefined : state.matches), shallowEqual);
