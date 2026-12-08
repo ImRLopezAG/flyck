@@ -65,15 +65,20 @@ jobs:
         if: env.CODE == 'true'
         run: brew install kotlin
       - run: bun install --frozen-lockfile
-      - run: bun run lint
       - run: bun run format:check
       # Documentation-only pull requests: build and check the docs site and nothing else.
       - name: Documentation build and checks
         if: env.CODE != 'true'
         run: bunx turbo run build test --filter=@flyck/docs
+      # Lint is type-aware, so it runs after the build that generates the types it reads.
+      - name: Lint the docs site
+        if: env.CODE != 'true'
+        run: bunx vp lint apps/docs
       - run: bun run build
         if: env.CODE == 'true'
       - run: bun run generate:examples
+        if: env.CODE == 'true'
+      - run: bun run lint
         if: env.CODE == 'true'
       - run: bunx turbo run typecheck $AFFECTED
         if: env.CODE == 'true'
