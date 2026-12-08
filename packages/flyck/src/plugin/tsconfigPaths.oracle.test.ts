@@ -83,7 +83,9 @@ function render(value: Json, layout: readonly number[], decorate: boolean): stri
     if (node !== null && typeof node === "object") {
       const entries = Object.entries(node);
       if (entries.length === 0) return `{${gap()}}`;
-      const members = entries.map(([key, item]) => `${gap()}${JSON.stringify(key)}${gap()}:${gap()}${write(item)}${gap()}`);
+      const members = entries.map(
+        ([key, item]) => `${gap()}${JSON.stringify(key)}${gap()}:${gap()}${write(item)}${gap()}`,
+      );
       return `{${members.join(",")}${decorate ? `,${gap()}` : ""}}`;
     }
     return JSON.stringify(node);
@@ -97,7 +99,8 @@ function render(value: Json, layout: readonly number[], decorate: boolean): stri
 function strings(value: Json): string[] {
   if (typeof value === "string") return [value];
   if (Array.isArray(value)) return value.flatMap(strings);
-  if (value !== null && typeof value === "object") return Object.entries(value).flatMap(([key, item]) => [key, ...strings(item)]);
+  if (value !== null && typeof value === "object")
+    return Object.entries(value).flatMap(([key, item]) => [key, ...strings(item)]);
   return [];
 }
 
@@ -106,7 +109,8 @@ function reach(history: History, observe: (checkpoint: string, value: unknown) =
   const all = strings(history.value);
   if (all.some((text) => /,\s*[}\]]/.test(text))) observe("reach", "comma before a bracket in a string");
   if (all.some((text) => text.includes("//") || text.includes("/*"))) observe("reach", "comment opener in a string");
-  if (all.some((text) => /"[^"]*(\/\/|\/\*|,\s*[}\]])/.test(text))) observe("reach", "escaped quote before syntax-like text");
+  if (all.some((text) => /"[^"]*(\/\/|\/\*|,\s*[}\]])/.test(text)))
+    observe("reach", "escaped quote before syntax-like text");
 }
 
 /** The model: the value plain JSON gives for the same value. */
@@ -146,8 +150,15 @@ const constructed = [
   },
   {
     name: "escaped quote before syntax-like text",
-    enters: ["escaped quote before syntax-like text", "comment opener in a string", "comma before a bracket in a string"],
-    build: (generated: History): History => ({ ...generated, value: ['say "hi" // not a comment', '"/* nor this', 'end", ]'] }),
+    enters: [
+      "escaped quote before syntax-like text",
+      "comment opener in a string",
+      "comma before a bracket in a string",
+    ],
+    build: (generated: History): History => ({
+      ...generated,
+      value: ['say "hi" // not a comment', '"/* nor this', 'end", ]'],
+    }),
   },
 ];
 
@@ -155,7 +166,10 @@ const constructed = [
 const dropComma = (trace: readonly Observation[]) =>
   trace.map((observation) =>
     observation.checkpoint === "parsed"
-      ? { ...observation, value: JSON.parse(JSON.stringify(observation.value).replace(/,(\s*[}\]])/g, "$1")) as unknown }
+      ? {
+          ...observation,
+          value: JSON.parse(JSON.stringify(observation.value).replace(/,(\s*[}\]])/g, "$1")) as unknown,
+        }
       : observation,
   );
 
@@ -173,9 +187,10 @@ oracleProperty({
   // The scanner tests the next character only after the current one opens a comment.
   work: { ratio: 1.05 },
   law: {
-    statement: "For every JSON text, with any JSON whitespace between tokens, parseJsonc(text) deep-equals JSON.parse(text).",
+    statement:
+      "For every JSON text, with any JSON whitespace between tokens, parseJsonc(text) deep-equals JSON.parse(text).",
     authority:
-      "parseJsonc JSDoc (src/plugin/tsconfigPaths.ts): \"Parses tsconfig's JSON with comments and trailing commas\"; JSON per RFC 8259, where string contents are data (§7).",
+      'parseJsonc JSDoc (src/plugin/tsconfigPaths.ts): "Parses tsconfig\'s JSON with comments and trailing commas"; JSON per RFC 8259, where string contents are data (§7).',
     limits: "Only valid JSON text is generated; lone surrogates are not generated.",
   },
   histories,
@@ -201,7 +216,7 @@ oracleProperty({
     statement:
       "For every JSON value rendered with line comments, block comments and whitespace between tokens, and a trailing comma after the last member of each non-empty object or array, parseJsonc returns that value.",
     authority:
-      "parseJsonc JSDoc (src/plugin/tsconfigPaths.ts): \"Parses tsconfig's JSON with comments and trailing commas\"; src/cli/conventions.test.ts reads a tsconfig with a line comment and a trailing comma.",
+      'parseJsonc JSDoc (src/plugin/tsconfigPaths.ts): "Parses tsconfig\'s JSON with comments and trailing commas"; src/cli/conventions.test.ts reads a tsconfig with a line comment and a trailing comma.',
     limits: "Unterminated comments and strings are not generated; lone surrogates are not generated.",
   },
   histories,
@@ -216,7 +231,10 @@ oracleProperty({
       corrupt: (trace) =>
         trace.map((observation) =>
           observation.checkpoint === "parsed"
-            ? { ...observation, value: JSON.parse(JSON.stringify(observation.value).replace("https://cdn/*.js", "https:")) as unknown }
+            ? {
+                ...observation,
+                value: JSON.parse(JSON.stringify(observation.value).replace("https://cdn/*.js", "https:")) as unknown,
+              }
             : observation,
         ),
     },
