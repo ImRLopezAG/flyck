@@ -1,9 +1,9 @@
 import "./register";
-import { afterEach, describe, expect, it } from "vite-plus/test";
+import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { createRouter } from "flyck";
 import { createRootRoute, createRoute } from "flyck";
 import { reportAppState, resetAppStates } from "flyck/kit";
-import { biometrics, BiometricError } from "./biometrics";
+import { biometrics, BiometricError, biometricsBackend, setBiometricsBackend } from "./biometrics";
 import { createAuth, type AuthAdapter, type AuthSession } from "./createAuth";
 import { toMilliseconds } from "./lock/duration";
 import { mockBiometrics, type MockBiometrics } from "@flyck/auth/testing";
@@ -233,6 +233,22 @@ describe("biometric lock", () => {
     await auth.signOut();
     expect(mock!.items.has("flyck.unlock")).toBe(false);
     expect(mock!.shield.enabled).toBe(false);
+  });
+
+  it("a failed protected write at sign-in still resolves signed in, with the shield up", async () => {
+    useMock();
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const auth = createAuth(adapter(null), { biometric: { enabled: () => true } });
+    await auth.ready;
+    setBiometricsBackend({
+      ...biometricsBackend(),
+      setProtected: async () => {
+        throw new Error("keychain write failed");
+      },
+    });
+    await expect(auth.signIn()).resolves.toMatchObject({ status: "signedIn" });
+    expect(mock!.shield.enabled).toBe(true);
+    warn.mockRestore();
   });
 
   it("with the lock off, nothing prompts or covers", async () => {

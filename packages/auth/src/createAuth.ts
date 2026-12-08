@@ -221,7 +221,12 @@ export function createAuth<TUser, TSignInOptions = void>(
       const session = await adapter.signIn(signInOptions);
       if (session !== null) set(session);
       // biometric — begin
-      if (session !== null) await lockHost?.signedIn();
+      // The session is signed in either way; a failed protected write leaves the privacy
+      // shield up, and the next `lock.refresh()` retries it.
+      if (session !== null)
+        await lockHost?.signedIn().catch(() => {
+          if (process.env.NODE_ENV !== "production") console.warn("flyck: protecting the session failed.");
+        });
       // biometric — end
       return state;
     },

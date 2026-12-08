@@ -171,6 +171,7 @@ export function createBiometricLock(options: BiometricLockOptions, dependencies:
       case "missing": {
         // The lock was turned on without a protected item yet: authenticate, then write it.
         const asked = await backend().authenticate(prompt, allow);
+        if (asked === "unavailable" && unenrolled()) return invalidate();
         if (asked !== "success") return asked === "cancel" || asked === "lockout" ? asked : "unavailable";
         await protect();
         setStatus("unlocked");
@@ -179,14 +180,17 @@ export function createBiometricLock(options: BiometricLockOptions, dependencies:
       case "invalidated":
         return invalidate();
       case "unavailable": {
-        // Every face or finger was removed: the enrollment changed, as far as the session goes.
-        const info = safeStatus();
-        if (!allow && info !== undefined && !info.enrolled) return invalidate();
+        if (unenrolled()) return invalidate();
         return "unavailable";
       }
       default:
         return outcome;
     }
+  };
+  // Every face or finger was removed: the enrollment changed, as far as the session goes.
+  const unenrolled = () => {
+    const info = safeStatus();
+    return !allow && info !== undefined && !info.enrolled;
   };
   const safeStatus = () => {
     try {

@@ -41,3 +41,27 @@ describe("privacy shield when the protected write fails", () => {
     expect(shield.enabled).toBe(true);
   });
 });
+
+describe("a lock turned on after every face or finger was removed", () => {
+  it("ends the session as an enrollment change, as an unreadable item does", async () => {
+    let invalidated = 0;
+    const backend = {
+      status: () => ({ available: true, enrolled: false, type: "none" }),
+      authenticate: async () => "unavailable",
+      getProtected: async () => ({ outcome: "missing" }),
+      setProtected: async () => {},
+      deleteProtected: async () => {},
+      setPrivacyShield: () => {},
+      releasePrivacyShield: () => {},
+      showLockCover: () => {},
+      hideLockCover: () => {},
+    } as unknown as BiometricsBackend;
+    const lock = createBiometricLock(
+      { enabled: () => true },
+      { backend: () => backend, onInvalidated: async () => void (invalidated += 1), hasSession: () => true },
+    );
+    lock.lock();
+    expect(await lock.unlock()).toBe("invalidated");
+    expect(invalidated).toBe(1);
+  });
+});
