@@ -113,18 +113,52 @@ function xcodeProject(root: string) {
   return project === undefined ? undefined : join(ios, project, "project.pbxproj");
 }
 
-/** The project with `ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon` in every target configuration, or without it. */
+/** The top-level object bodies of a pbxproj (`<id> = { … };`), keyed by id. */
+function pbxObjects(pbxproj: string): Map<string, string> {
+  const objects = new Map<string, string>();
+  for (const match of pbxproj.matchAll(/\n\t\t([0-9A-Za-z]+)(?: \/\*[^\n]*?\*\/)? = \{\n([\s\S]*?)\n\t\t\};/g)) {
+    objects.set(match[1]!, match[2]!);
+  }
+  return objects;
+}
+
+/** The build configuration ids of the project's application targets, or undefined when it has none. */
+function appConfigurationIds(pbxproj: string): Set<string> | undefined {
+  const objects = pbxObjects(pbxproj);
+  const ids = new Set<string>();
+  for (const body of objects.values()) {
+    if (!/\bisa = PBXNativeTarget;/.test(body)) continue;
+    if (!/\bproductType = "com\.apple\.product-type\.application";/.test(body)) continue;
+    const list = /\bbuildConfigurationList = ([0-9A-Za-z]+)/.exec(body)?.[1];
+    const configurations = list === undefined ? undefined : /buildConfigurations = \(([^)]*)\)/.exec(objects.get(list) ?? "");
+    for (const id of configurations?.[1]?.matchAll(/([0-9A-Za-z]+)(?: \/\*[^*]*\*\/)?,/g) ?? []) ids.add(id[1]!);
+  }
+  return ids.size === 0 ? undefined : ids;
+}
+
+/**
+ * The project with `ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon` in the app target's
+ * configurations, or without it. Extension targets keep their own setting; a project with no
+ * readable application target falls back to every configuration with PRODUCT_NAME.
+ */
 export function withAppIconSetting(pbxproj: string, on: boolean): string {
-  return pbxproj.replace(/buildSettings = \{\n([\s\S]*?)\n(\t*)\};/g, (block, body: string) => {
-    if (!body.includes("PRODUCT_NAME")) return block;
-    const without = block.replace(new RegExp(`\\n\\t*${SETTING} = [^;]*;`), "");
-    if (!on) return block.includes(`${SETTING} = ${APPICON};`) ? without : block;
-    if (block.includes(`${SETTING} = ${APPICON};`)) return block;
-    return without.replace(
-      /\n(\t*)(\S)/,
-      (line, tabs: string, first: string) => `\n${tabs}${SETTING} = ${APPICON};\n${tabs}${first}`,
-    );
-  });
+  const appConfigurations = appConfigurationIds(pbxproj);
+  return pbxproj.replace(
+    /\n\t\t([0-9A-Za-z]+)((?: \/\*[^\n]*?\*\/)? = \{\n\t\t\tisa = XCBuildConfiguration;[\s\S]*?\n\t\t\};)/g,
+    (object, id: string) => {
+      if (appConfigurations !== undefined && !appConfigurations.has(id)) return object;
+      return object.replace(/buildSettings = \{\n([\s\S]*?)\n(\t*)\};/, (block, body: string) => {
+        if (appConfigurations === undefined && !body.includes("PRODUCT_NAME")) return block;
+        const without = block.replace(new RegExp(`\\n\\t*${SETTING} = [^;]*;`), "");
+        if (!on) return block.includes(`${SETTING} = ${APPICON};`) ? without : block;
+        if (block.includes(`${SETTING} = ${APPICON};`)) return block;
+        return without.replace(
+          /\n(\t*)(\S)/,
+          (line, tabs: string, first: string) => `\n${tabs}${SETTING} = ${APPICON};\n${tabs}${first}`,
+        );
+      });
+    },
+  );
 }
 
 /** `<application>` with the flyck launcher icons, or without them once `setup` owned them. */

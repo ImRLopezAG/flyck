@@ -369,6 +369,27 @@ describe("lifecycle", () => {
   });
 });
 
+describe("withAppIconSetting", () => {
+  const config = (id: string, name: string) =>
+    `\t\t${id} /* ${name} */ = {\n\t\t\tisa = XCBuildConfiguration;\n\t\t\tbuildSettings = {\n\t\t\t\tPRODUCT_NAME = "$(TARGET_NAME)";\n\t\t\t};\n\t\t\tname = Debug;\n\t\t};\n`;
+  const target = (id: string, list: string, type: string) =>
+    `\t\t${id} /* T */ = {\n\t\t\tisa = PBXNativeTarget;\n\t\t\tbuildConfigurationList = ${list} /* Build configuration list for PBXNativeTarget "T" */;\n\t\t\tproductType = "com.apple.product-type.${type}";\n\t\t};\n`;
+  const list = (id: string, configuration: string) =>
+    `\t\t${id} /* list */ = {\n\t\t\tisa = XCConfigurationList;\n\t\t\tbuildConfigurations = (\n\t\t\t\t${configuration} /* Debug configuration for PBXNativeTarget "T" */,\n\t\t\t);\n\t\t};\n`;
+  const project = `// !$*UTF8*$!\n{\n\tobjects = {\n${target("T1", "L1", "application")}${target("T2", "L2", "app-extension")}${list("L1", "C1")}${list("L2", "C2")}${config("C1", "App Debug")}${config("C2", "Widget Debug")}\t};\n}\n`;
+
+  test("sets the app icon only in the application target's configurations, not an extension's", () => {
+    const next = withAppIconSetting(project, true);
+    const block = (id: string) => {
+      const start = next.indexOf(`\t\t${id} /* ${id === "C1" ? "App" : "Widget"} Debug */ = {`);
+      return next.slice(start, next.indexOf("name = Debug;", start));
+    };
+    expect(block("C1")).toContain("ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;");
+    expect(block("C2")).not.toContain("ASSETCATALOG_COMPILER_APPICON_NAME");
+    expect(withAppIconSetting(next, false)).toBe(project);
+  });
+});
+
 describe("doctor", () => {
   test("warns with no icon, and reports stale files until setup runs", () => {
     expect(doctorIcon(root, undefined).warnings[0]).toMatch(/the app has no icon/);
