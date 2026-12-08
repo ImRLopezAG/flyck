@@ -2,6 +2,8 @@ import "../test/register";
 import type { AnyRouter } from "@tanstack/router-core";
 import { createElement } from "react";
 import { renderToString } from "react-dom/server";
+import { act, create } from "react-test-renderer";
+import { withVariant } from "./route";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { createRootRoute, createRoute, createRouter, Matches } from "flyck";
 import { ownOptions, reportAppState, resetAppStates, RouterContext, withMiddleware } from "flyck/kit";
@@ -491,6 +493,27 @@ describe("routes", () => {
       const own = ownOptions(compiled);
       expect(own.component).toBe(component);
       expect(own.beforeLoad).toBeUndefined();
+    });
+
+    it("reports no exposure for an assigned variant that has no screen", async () => {
+      configureFlagRuntime({ storage: () => memory({ checkout: "green" }), userId: () => undefined });
+      registerFlagDeclaration(declaration);
+      installFlags({ adapter: controlled(never).adapter });
+      const seen: string[] = [];
+      const stop = observeInstrumentation((event) => {
+        if (event.type === "exposure") seen.push(event.variant);
+      });
+      const options = withVariant({
+        variant: { experiment: "checkout", components: { control: () => "control" } },
+        component: () => "own",
+      });
+      let renderer: ReturnType<typeof create> | undefined;
+      await act(async () => {
+        renderer = create(createElement(options.component));
+      });
+      expect(renderer!.toJSON()).toBe("own");
+      expect(seen).toEqual([]);
+      stop();
     });
 
     it("ignores a variant the declaration does not list", async () => {
