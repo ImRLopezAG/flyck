@@ -24,7 +24,15 @@ export type Translator = T & {
 
 const SOURCE_ONLY = { sourceLocale: "en" };
 
-let state: { config: I18nRuntimeConfig; host: LocaleHost; ready: Promise<void> } | undefined;
+let state:
+  | {
+      config: I18nRuntimeConfig;
+      host: LocaleHost;
+      ready: Promise<void>;
+      /** The locale whose start-up catalog failed to load, retried on the next use. */
+      failed?: string;
+    }
+  | undefined;
 let current: Translator = translatorFor("en", SOURCE_ONLY, {});
 let requested = 0;
 const listeners = new Set<() => void>();
@@ -33,14 +41,20 @@ function translatorFor(locale: string, config: Pick<I18nRuntimeConfig, "sourceLo
   return Object.assign(createSourceTranslator(locale, config, messages), { locale, setLocale }) as Translator;
 }
 
-/** The first of `preferred` the app ships: an exact tag, else the same language. */
+/**
+ * The first of `preferred` the app ships: an exact tag, else the tag with its last subtags
+ * dropped one by one (zh-Hant-TW → zh-Hant → zh), else any shipped locale of the same language.
+ */
 export function matchLocale(preferred: readonly string[], locales: readonly string[]): string | undefined {
   const lower = locales.map((locale) => locale.toLowerCase());
   for (const tag of preferred) {
-    const exact = lower.indexOf(tag.toLowerCase());
-    if (exact !== -1) return locales[exact];
-    const language = lower.indexOf(tag.split(/[-_]/)[0]!.toLowerCase());
-    if (language !== -1) return locales[language];
+    const parts = tag.toLowerCase().split(/[-_]/);
+    for (let length = parts.length; length > 0; length--) {
+      const index = lower.indexOf(parts.slice(0, length).join("-"));
+      if (index !== -1) return locales[index];
+    }
+    const sameLanguage = lower.findIndex((locale) => locale.split(/[-_]/)[0] === parts[0]);
+    if (sameLanguage !== -1) return locales[sameLanguage];
   }
   return undefined;
 }
@@ -69,7 +83,15 @@ export function registerI18n(config: I18nRuntimeConfig | undefined, host: Locale
   const locale = matchLocale(host.languages(), config.locales) ?? config.sourceLocale;
   current = translatorFor(locale, config, {});
   state = { config, host, ready: Promise.resolve() };
-  state.ready = show(locale, requested);
+  state.ready = load(locale);
+}
+
+function load(locale: string): Promise<void> {
+  const config = state!.config;
+  return show(locale, requested).catch((error: unknown) => {
+    if (state?.config === config) state.failed = locale;
+    throw error;
+  });
 }
 
 /** Resolves once the start-up catalog has loaded; at once without i18n. */
@@ -79,6 +101,12 @@ export function i18nReady(): Promise<void> {
 
 /** The translator for the locale shown now, the same object until the locale changes. */
 export function getTranslator(): Translator {
+  const failed = state?.failed;
+  if (failed !== undefined && failed === current.locale) {
+    state!.failed = undefined;
+    // The catalog reloads in the background; listeners re-render once it has.
+    load(failed).catch(() => {});
+  }
   return current;
 }
 

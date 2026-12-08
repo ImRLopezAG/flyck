@@ -132,6 +132,21 @@ describe("createAuth", () => {
   });
   // native-ui — end
 
+  it("a refreshed session of the same user updates the state without notifying", async () => {
+    let emit!: (session: AuthSession<User> | null) => void;
+    const { adapter } = testAdapter({ user: { id: "ada", orgId: "org-1" } });
+    const auth = createAuth({ ...adapter, onChange: (listener) => ((emit = listener), () => {}) });
+    await auth.ready;
+    const changes: string[] = [];
+    auth.subscribe((next) => changes.push(next.status));
+    emit({ user: { id: "ada", orgId: "org-1" }, expiresAt: 42 });
+    expect(auth.state().session?.expiresAt).toBe(42);
+    expect(changes).toEqual([]);
+    emit({ user: { id: "bob", orgId: "org-1" } });
+    emit(null);
+    expect(changes).toEqual(["signedIn", "signedOut"]);
+  });
+
   it("refreshes an expired token once for concurrent callers", async () => {
     const { adapter, state } = testAdapter({ user: { id: "ada", orgId: "org-1" } });
     const auth = createAuth(adapter);

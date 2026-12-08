@@ -14,6 +14,9 @@ export interface OidcOptions {
   allowInsecureLocalhost?: boolean;
 }
 
+/** Seconds an access token is taken to last when the token response gives no `expires_in`. */
+const DEFAULT_EXPIRES_IN = 3600;
+
 export function createOidcAdapter(options: OidcOptions) {
   endpoint(options.issuer, options.allowInsecureLocalhost);
   const issuer = options.issuer;
@@ -48,12 +51,15 @@ export function createOidcAdapter(options: OidcOptions) {
       if (body.error === "invalid_grant") return null;
     }
     const data = await jsonResponse(response);
+    // expires_in is only RECOMMENDED (RFC 6749 §5.1), and some providers send it as a string.
+    const expiresIn =
+      data.expires_in === undefined || data.expires_in === null ? DEFAULT_EXPIRES_IN : Number(data.expires_in);
     if (
       typeof data.access_token !== "string" ||
       data.token_type?.toLowerCase() !== "bearer" ||
-      typeof data.expires_in !== "number" ||
-      !Number.isFinite(data.expires_in) ||
-      data.expires_in <= 0 ||
+      (typeof data.expires_in !== "number" && typeof data.expires_in !== "string" && data.expires_in != null) ||
+      !Number.isFinite(expiresIn) ||
+      expiresIn <= 0 ||
       (data.refresh_token !== undefined && typeof data.refresh_token !== "string")
     )
       throw new Error("Invalid OIDC token response.");
@@ -68,7 +74,7 @@ export function createOidcAdapter(options: OidcOptions) {
       : previous?.session.user;
     if (!user || (previous && user.sub !== previous.session.user.sub)) throw new Error("Invalid OIDC token response.");
     return {
-      session: { user, expiresAt: Date.now() + data.expires_in * 1000 },
+      session: { user, expiresAt: Date.now() + expiresIn * 1000 },
       accessToken: data.access_token,
       refreshToken: data.refresh_token ?? previous?.refreshToken,
       idToken: data.id_token ?? previous?.idToken,

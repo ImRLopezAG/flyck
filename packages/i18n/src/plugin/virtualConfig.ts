@@ -2,6 +2,7 @@
 import { existsSync } from "node:fs";
 import { readCatalog } from "../core/catalog-io";
 import type { I18nConfig } from "../config";
+import { FALLBACK_PREFIX } from "../core/types";
 import type { CatalogFile } from "./coordinator";
 
 export const CONFIG_ID = "virtual:flyck/i18n/config";
@@ -38,19 +39,23 @@ function sourceMessages(file: CatalogFile) {
 }
 
 /**
- * Projects a catalog file to `{ id: message }`: active English records, and translated
- * non-obsolete targets laid over the English records. Untranslated ids keep their English
- * text, so the one loaded catalog is self-sufficient and the runtime never needs the source
- * catalog as well.
+ * Projects a catalog file to `{ id: message }`. A target catalog holds its translated,
+ * non-obsolete, non-fuzzy records, and the English text of every other active id under
+ * `FALLBACK_PREFIX`, so the one loaded catalog is self-sufficient: the runtime formats that
+ * English with the source locale and never needs the source catalog as well.
  */
 export function renderCatalog(file: CatalogFile, isSource: boolean, source: CatalogFile = file) {
   if (isSource) return `export default ${JSON.stringify(sourceMessages(file))}\n`;
 
-  const messages = sourceMessages(source);
+  const english = sourceMessages(source);
+  const messages: Record<string, string> = {};
 
   if (existsSync(file.path))
     for (const [id, record] of Object.entries(readCatalog(file.path, false)!.messages))
       if (!record.obsolete && !record.fuzzy && record.message) messages[id] = record.message;
+
+  for (const [id, message] of Object.entries(english))
+    if (!Object.hasOwn(messages, id)) messages[`${FALLBACK_PREFIX}${id}`] = message;
 
   return `export default ${JSON.stringify(messages)}\n`;
 }

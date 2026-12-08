@@ -64,6 +64,8 @@ export function createCredentialVault(name: string, keys: readonly string[]): Cr
   const open = (values: Map<string, string>) => {
     cache = values;
     missing = false;
+    // A lock requested while an earlier hold ran is superseded by this unlock.
+    lockWhenIdle = false;
     const resolved = waiting;
     waiting = [];
     for (const resolve of resolved) resolve();

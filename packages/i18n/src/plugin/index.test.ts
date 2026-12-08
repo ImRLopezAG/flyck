@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { rolldown, watch } from "rolldown";
 import { afterEach, beforeEach, expect, test } from "vite-plus/test";
 import { messageId } from "../core/identity";
+import { FALLBACK_PREFIX } from "../core/types";
 import { createSourceTranslator } from "../runtime/translator";
 import { i18nPlugin, readOptions } from "./index";
 
@@ -85,6 +86,14 @@ test("a missing Spanish entry renders the formatted English source", async () =>
   expect(t.id(messageId({ message: HELLO }), { name: "Ada" })).toBe("Hello Ada");
 });
 
+test("an untranslated Spanish entry ships its English apart from the translations", async () => {
+  await build("development");
+  const id = messageId({ message: HELLO });
+  const catalog = await loadSpanish();
+  expect(Object.hasOwn(catalog, id)).toBe(false);
+  expect(catalog[`${FALLBACK_PREFIX}${id}`]).toBe(HELLO);
+});
+
 test("a translated Spanish entry renders from the Spanish catalog", async () => {
   await build("development");
   translate(messageId({ message: HELLO }), "Hola {name}");
@@ -97,6 +106,15 @@ test("a catalog whose ICU arguments disagree with the source fails the productio
   const id = messageId({ message: HELLO });
   translate(id, "Hola {nombre}");
   await expect(build("production")).rejects.toThrow(id);
+});
+
+test("a production build fails on an extraction diagnostic, as the check command does", async () => {
+  write(
+    "src/screen.tsx",
+    `import { useT } from "@flyck/i18n";\nexport function Screen() {\n  let t = useT();\n  t = useT();\n  return t("Hi");\n}\n`,
+  );
+  await build("development");
+  await expect(build("production")).rejects.toThrow("src/screen.tsx:3:7");
 });
 
 test("a production build fails when the catalogs have drifted from the source", async () => {

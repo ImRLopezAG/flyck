@@ -104,7 +104,19 @@ export function sessionAdapter<User, SignIn = void>(options: {
       const stored = parse(await vault.get(key));
       await writeSummary(stored ? stored.session : null);
     },
-    unlock: (prompt) => vault.unlock(prompt),
+    async unlock(prompt) {
+      const outcome = await vault.unlock(prompt);
+      if (outcome !== "success") return outcome;
+      // The protected item must belong to the session the app shows; a stale one left by
+      // another user is never used.
+      const expected = await summary();
+      const stored = parse(await vault.get(key));
+      if (expected !== null && stored && JSON.stringify(stored.session.user) !== JSON.stringify(expected.user)) {
+        await credentials.wipe();
+        return "invalidated";
+      }
+      return outcome;
+    },
     lock: () => vault.lock(),
     locked: () => vault.locked(),
     async wipe() {
@@ -116,7 +128,19 @@ export function sessionAdapter<User, SignIn = void>(options: {
     getSession: () =>
       serial(async () => {
         if (vault.locked()) return summary();
-        return vault.hold(async () => (await current())?.session ?? null);
+        return vault.hold(async () => {
+          const stored = await read();
+          if (stored === null || (stored.session.expiresAt ?? 0) > Date.now() + 30_000) return stored?.session ?? null;
+          try {
+            const next = await options.refresh(stored);
+            await save(next);
+            return next?.session ?? null;
+          } catch {
+            // Offline at launch: the stored session stays, and getToken refreshes it later. Only a
+            // refresh that reports the session gone (null) ends it.
+            return stored.session;
+          }
+        });
       }),
     signIn: (input) =>
       serial(() =>
@@ -134,7 +158,12 @@ export function sessionAdapter<User, SignIn = void>(options: {
         vault.hold(async () => {
           const stored = await read();
           await save(null);
-          await options.logout(stored);
+          // The local session has ended; revoking it at the provider is best effort.
+          try {
+            await options.logout(stored);
+          } catch {
+            if (process.env.NODE_ENV !== "production") console.warn("flyck: the provider's sign-out failed.");
+          }
         }),
       );
     },

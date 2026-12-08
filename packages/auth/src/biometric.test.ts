@@ -1,9 +1,9 @@
 import "./register";
-import { afterEach, describe, expect, it } from "vite-plus/test";
+import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { createRouter } from "flyck";
 import { createRootRoute, createRoute } from "flyck";
 import { reportAppState, resetAppStates } from "flyck/kit";
-import { biometrics, BiometricError } from "./biometrics";
+import { biometrics, BiometricError, biometricsBackend, setBiometricsBackend } from "./biometrics";
 import { createAuth, type AuthAdapter, type AuthSession } from "./createAuth";
 import { toMilliseconds } from "./lock/duration";
 import { mockBiometrics, type MockBiometrics } from "@flyck/auth/testing";
@@ -235,6 +235,22 @@ describe("biometric lock", () => {
     expect(mock!.shield.enabled).toBe(false);
   });
 
+  it("a failed protected write at sign-in still resolves signed in, with the shield up", async () => {
+    useMock();
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const auth = createAuth(adapter(null), { biometric: { enabled: () => true } });
+    await auth.ready;
+    setBiometricsBackend({
+      ...biometricsBackend(),
+      setProtected: async () => {
+        throw new Error("keychain write failed");
+      },
+    });
+    await expect(auth.signIn()).resolves.toMatchObject({ status: "signedIn" });
+    expect(mock!.shield.enabled).toBe(true);
+    warn.mockRestore();
+  });
+
   it("with the lock off, nothing prompts or covers", async () => {
     useMock();
     const { lock } = setup({ enabled: () => false });
@@ -424,6 +440,79 @@ describe("biometric lock with an adapter's credentials", () => {
     expect(auth.lock!.status()).toBe("unlocked");
     expect(plain()).not.toContain("refresh-");
     expect(await auth.getToken()).toBe("access-1");
+  });
+});
+
+describe("a protected item left by another session", () => {
+  const userAdapter = (id: string) =>
+    sessionAdapter<User>({
+      storageKey: "stale.session",
+      login: async () => ({
+        session: { user: { id }, expiresAt: Date.now() + 3_600_000 },
+        accessToken: `access-${id}`,
+        refreshToken: `refresh-${id}`,
+      }),
+      refresh: async () => null,
+      logout: async () => {},
+    });
+  const options = (enabled: () => boolean) => ({ biometric: { enabled, prompt: "Unlock" } }) as never;
+
+  it("reads enabled() inside ready, so a setting hydrated after createAuth still opens the protected item", async () => {
+    useMock();
+    const first = createAuth(
+      userAdapter("ada"),
+      options(() => true),
+    );
+    await first.ready;
+    await first.signIn();
+    let hydrated = false;
+    const auth = createAuth(
+      userAdapter("ada"),
+      options(() => hydrated),
+    );
+    hydrated = true;
+    await auth.ready;
+    expect(auth.state().status).toBe("signedIn");
+    expect(await auth.getToken()).toBe("access-ada");
+  });
+
+  it("a signed-out start deletes it, so a later user never unlocks into it", async () => {
+    useMock();
+    const first = createAuth(
+      userAdapter("ada"),
+      options(() => true),
+    );
+    await first.ready;
+    await first.signIn();
+    // The summary is lost, as if the setting read false at cold start.
+    for (const key of mock!.secureItems.keys()) await secureStore.delete(key);
+    const second = createAuth(
+      userAdapter("bob"),
+      options(() => false),
+    );
+    await second.ready;
+    expect(second.state().status).toBe("signedOut");
+    expect([...mock!.items.values()].join(" ")).not.toContain("refresh-ada");
+  });
+
+  it("an unlocked item whose user differs from the session shown is refused", async () => {
+    useMock();
+    const first = createAuth(
+      userAdapter("ada"),
+      options(() => true),
+    );
+    await first.ready;
+    await first.signIn();
+    await secureStore.set("stale.session.session", JSON.stringify({ session: { user: { id: "bob" } } }));
+    const auth = createAuth(
+      userAdapter("bob"),
+      options(() => true),
+    );
+    await auth.ready;
+    await settle();
+    expect(auth.state().status).toBe("signedOut");
+    expect(await auth.getToken()).toBeNull();
+    expect([...mock!.items.values()].join(" ")).not.toContain("refresh-ada");
   });
 });
 

@@ -122,7 +122,8 @@ export function i18nPlugin(context: I18nPluginContext, options: unknown): Plugin
   };
 
   const report = (plugin: Pick<PluginContext, "warn" | "addWatchFile">, result: CoordinatorResult) => {
-    for (const item of result.diagnostics) plugin.warn(`${item.file}:${item.line}:${item.column} ${item.reason}`);
+    if (!isBuild)
+      for (const item of result.diagnostics) plugin.warn(`${item.file}:${item.line}:${item.column} ${item.reason}`);
     for (const warning of result.warnings) plugin.warn(warning);
     if (!isBuild) for (const problem of result.problems) plugin.warn(problem);
     return result;
@@ -134,7 +135,12 @@ export function i18nPlugin(context: I18nPluginContext, options: unknown): Plugin
       for (const file of catalogs) this.addWatchFile(file.path);
       const result = report(this, await (isBuild ? coordinator.check() : coordinator.extract()));
       for (const file of result.sources) this.addWatchFile(file);
-      if (isBuild && result.problems.length > 0) this.error(result.problems.join("\n"));
+      // A production build fails on what `flyck i18n check` fails on, extraction diagnostics included.
+      const failures = [
+        ...result.problems,
+        ...result.diagnostics.map((item) => `${item.file}:${item.line}:${item.column} ${item.reason}`),
+      ];
+      if (isBuild && failures.length > 0) this.error(failures.join("\n"));
     },
     async watchChange(id) {
       // The dev server does not run buildStart again. A source edit rescans and rewrites the
