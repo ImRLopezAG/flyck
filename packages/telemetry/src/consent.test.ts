@@ -53,6 +53,11 @@ it.each([undefined, "false", "true"])(
       client.setConsent(true);
       await client.flush();
       expect(choices).toEqual([persisted !== "false", false, true]);
+      // Events from before the revocation are gone; only post-consent events are delivered.
+      expect(delivered).toEqual([]);
+      expect(JSON.parse(values.get("queue")!)).toEqual([]);
+      client.track("after");
+      await client.flush();
       expect(delivered).toEqual([true]);
     } finally {
       loader.mockRestore();

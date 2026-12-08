@@ -50,8 +50,14 @@ interface StatementBridge {
   _execLock: { acquire(): Promise<void>; release(): void } | null;
 }
 let nextSavepoint = 0;
-export function databaseFromClient(client: DatabaseClient, path = client.path ?? "app.db"): Database {
+export function databaseFromClient(
+  client: DatabaseClient,
+  path = client.path ?? "app.db",
+  /** A reason sync can't work, reported through syncStatus.error from the start. */
+  syncUnavailable?: Error,
+): Database {
   const status: DatabaseSyncStatus = { pushing: false, pulling: false };
+  if (syncUnavailable) status.error = syncUnavailable;
   const measure = async <T>(kind: "pushing" | "pulling", operation: () => Promise<T>) => {
     status[kind] = true;
     try {
@@ -70,7 +76,19 @@ export function databaseFromClient(client: DatabaseClient, path = client.path ??
     // Each scope serializes its own work, so sibling savepoints never interleave;
     // a child scope gets a fresh queue, which keeps real nesting possible.
     const queue = scoped ? {} : client;
-    const execute = <T>(fn: () => Promise<T>) => withDatabaseLock(queue, fn);
+    // True while a transaction callback of this scope runs synchronously. A call on this
+    // (outer) scope from there would queue behind the transaction awaiting it: a deadlock.
+    let entering = false;
+    const execute = <T>(fn: () => Promise<T>) => {
+      if (entering)
+        return Promise.reject(
+          new Error(
+            "flyck: a transaction callback used the outer database, which waits for the transaction to finish " +
+              "(deadlock). Use the database passed to the callback instead.",
+          ),
+        );
+      return withDatabaseLock(queue, fn);
+    };
     return {
       path,
       get syncStatus() {
@@ -114,7 +132,15 @@ export function databaseFromClient(client: DatabaseClient, path = client.path ??
           const name = `flyck_db_${++nextSavepoint}`;
           await client.exec(scoped ? `SAVEPOINT ${name}` : `BEGIN ${behavior}`);
           try {
-            const value = await fn(scope(true));
+            const inner = scope(true);
+            let pending: ReturnType<typeof fn>;
+            entering = true;
+            try {
+              pending = fn(inner);
+            } finally {
+              entering = false;
+            }
+            const value = await pending;
             await client.exec(scoped ? `RELEASE SAVEPOINT ${name}` : "COMMIT");
             return value;
           } catch (error) {

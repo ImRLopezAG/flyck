@@ -121,3 +121,14 @@ it("discards committed children when the parent rolls back", async () => {
   ).rejects.toThrow("parent");
   expect(await ids(db)).toEqual([]);
 });
+
+it("rejects outer-database use inside a transaction callback instead of deadlocking", async () => {
+  const db = databaseFromClient(rawFixture());
+  await expect(
+    db.transaction(async () => {
+      await db.run("INSERT INTO notes VALUES (?, ?)", 1, "outer");
+    }),
+  ).rejects.toThrow(/outer database/);
+  // The connection is still usable afterwards.
+  expect(await db.query("SELECT * FROM notes")).toEqual([]);
+});

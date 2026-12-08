@@ -50,3 +50,15 @@ it("routes startup failures to the root and never runs a child loader", async ()
   expect(router.state.matches.find((match) => match.routeId === "__root__")?.status).toBe("error");
   router.disconnect();
 });
+
+it("retries startup after a failed attempt instead of caching the rejection", async () => {
+  vi.resetModules();
+  const { databaseStartup, registerDatabaseStartup: register } = await import("./startup");
+  let attempts = 0;
+  register("flaky", async () => {
+    if (++attempts === 1) throw new Error("migration failed");
+  });
+  await expect(databaseStartup()).rejects.toThrow("migration failed");
+  await expect(databaseStartup()).resolves.toBeUndefined();
+  expect(attempts).toBe(2);
+});

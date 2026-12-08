@@ -41,6 +41,27 @@ function setup(sample = 1) {
 }
 
 describe("router telemetry", () => {
+  it("counts a preload as a hit once, for the navigation that consumes it", async () => {
+    const { client, events } = setup();
+    const root = createRootRoute();
+    const home = createRoute({ getParentRoute: () => root, path: "/" });
+    const note = createRoute({ getParentRoute: () => root, path: "note", loader: () => "data" });
+    const router = createRouter({ routeTree: root.addChildren([home, note]), initialHref: "/" });
+    routers.push(router as AnyFlyck);
+    await settle();
+    await router.preloadRoute({ to: "/note" } as never);
+    for (const to of ["/note", "/", "/note"]) {
+      await router.navigate({ to } as never);
+      await settle();
+      instrumentationOf(router as AnyFlyck)?.nativeState();
+    }
+    await client.flush();
+    const hits = events
+      .filter((event) => event.type === "trace" && event.routeId === "/note")
+      .map((event) => event.spans?.find((span) => span.name === "preload")?.attributes.hit);
+    expect(hits).toEqual([true, false]);
+  });
+
   it("records a leaf route id and duration on blur, excluding layout views and params", async () => {
     const { client, events } = setup();
     const root = createRootRoute({ navigator: "tabs" });
