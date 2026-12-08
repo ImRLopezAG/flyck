@@ -194,6 +194,17 @@ class HybridAuthNative : HybridAuthNativeSpec() {
       // biometric — end
     }
 
+  override fun secureDeleteCopy(key: String, protectedCopy: Boolean): Promise<Unit> =
+    Promise.parallel {
+      if (!protectedCopy) {
+        SecureItems.delete(key)
+        return@parallel
+      }
+      // biometric — begin
+      ProtectedItems.delete(key)
+      // biometric — end
+    }
+
   override fun openAuthSession(url: String, callbackUrl: String, ephemeral: Boolean): Promise<String?> =
     AuthSessions.start(url, callbackUrl)
 

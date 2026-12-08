@@ -27,6 +27,7 @@ class Native {
   secureGet = async (key: string) => items.get(key);
   secureSet = async (key: string, value: string) => void items.set(key, value);
   secureDelete = async (key: string) => void items.delete(key);
+  secureDeleteCopy = async (key: string, protectedCopy: boolean) => void (protectedCopy || items.delete(key));
   openAuthSession = (url: string, callback: string) => browser(url, callback);
 }
 afterEach(() => {

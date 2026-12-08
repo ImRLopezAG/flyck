@@ -50,6 +50,10 @@ abstract class HybridAuthNativeSpec: HybridObject() {
 
   @DoNotStrip
   @Keep
+  abstract fun secureDeleteCopy(key: String, protectedCopy: Boolean): Promise<Unit>
+
+  @DoNotStrip
+  @Keep
   abstract fun openAuthSession(url: String, callbackUrl: String, ephemeral: Boolean): Promise<String?>
 
   @DoNotStrip
