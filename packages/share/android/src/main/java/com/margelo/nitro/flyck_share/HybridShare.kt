@@ -128,7 +128,11 @@ class HybridShare : HybridShareSpec() {
             override fun onActivityStarted(a: Activity) {}
             override fun onActivityStopped(a: Activity) {}
             override fun onActivitySaveInstanceState(a: Activity, state: Bundle) {}
-            override fun onActivityDestroyed(a: Activity) {}
+            // A recreated activity (rotation, process config change) never resumes this one, and the
+            // receiver dies with it: settle as dismissed rather than leaving the promise pending.
+            override fun onActivityDestroyed(a: Activity) {
+              if (a === activity) finish(NativeShareResult(completed = false, activity = null))
+            }
           }
         ContextCompat.registerReceiver(activity, receiver, IntentFilter(action), ContextCompat.RECEIVER_NOT_EXPORTED)
         activity.application.registerActivityLifecycleCallbacks(callbacks)

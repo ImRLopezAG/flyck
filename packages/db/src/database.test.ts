@@ -1,5 +1,5 @@
 import { expect, it, vi } from "vite-plus/test";
-import { rawFixture } from "../test/fixtures/turso";
+import { fixtureCounters, rawFixture } from "../test/fixtures/turso";
 import { databaseFromClient } from "./database";
 
 it("commits callback work and rolls back a rejected transaction", async () => {
@@ -20,6 +20,26 @@ it("returns named rows and positional duplicate columns", async () => {
   const db = databaseFromClient(rawFixture());
   expect(await db.query("SELECT ? AS id, ? AS title", [1, "one"])).toEqual([{ id: 1, title: "one" }]);
   expect(await db.query("SELECT 1 AS id, 2 AS id", [], "array")).toEqual([[1, 2]]);
+});
+
+it("reads unique-column array rows in one bulk call, in column order", async () => {
+  const db = databaseFromClient(rawFixture());
+  await db.run("INSERT INTO notes VALUES (1, 'one'), (2, 'two'), (3, 'three')");
+  const before = fixtureCounters();
+  expect(await db.query("SELECT title, id FROM notes WHERE id > ? ORDER BY id", [1], "array")).toEqual([
+    ["two", 2],
+    ["three", 3],
+  ]);
+  const after = fixtureCounters();
+  expect(after.bulkReads - before.bulkReads).toBe(1);
+  expect(after.steppedRows - before.steppedRows).toBe(0);
+});
+
+it("steps rows with duplicate column names so none collapse", async () => {
+  const db = databaseFromClient(rawFixture());
+  const before = fixtureCounters();
+  expect(await db.query("SELECT 1 AS id, 2 AS id", [], "array")).toEqual([[1, 2]]);
+  expect(fixtureCounters().bulkReads - before.bulkReads).toBe(0);
 });
 
 it("serializes writes outside a transaction until its callback finishes", async () => {

@@ -46,10 +46,16 @@ interface StatementBridge {
   stepWithIo(): Promise<number>;
   readColumnValue(index: number): unknown;
   finalize(): Promise<unknown>;
-  _statement: { reset(): void; columnCount(): number };
+  all(...params: any[]): Promise<Record<string, unknown>[]>;
+  _statement: { reset(): void; columnCount(): number; columnName(index: number): string | null | undefined };
   _execLock: { acquire(): Promise<void>; release(): void } | null;
 }
 let nextSavepoint = 0;
+function checkedValue(value: unknown): unknown {
+  if (typeof value === "number" && Number.isInteger(value) && !Number.isSafeInteger(value))
+    throw new RangeError("Turso 0.8.4 cannot return this integer without precision loss");
+  return value;
+}
 export function databaseFromClient(
   client: DatabaseClient,
   path = client.path ?? "app.db",
@@ -98,6 +104,19 @@ export function databaseFromClient(
         return execute(async () => {
           if (mode === "object") return (await client.all(sql, ...params)) as T[];
           const statement = client.prepare(sql) as StatementBridge;
+          const columns = Array.from({ length: statement._statement.columnCount() }, (_, index) =>
+            statement._statement.columnName(index),
+          );
+          // Unique names: the SDK's bulk read (one native call for all rows), mapped back to arrays by
+          // column order. Duplicate names (joins) would collapse in its keyed rows, so those step.
+          if (columns.every((name) => typeof name === "string") && new Set(columns).size === columns.length) {
+            try {
+              const rows = await statement.all(...params);
+              return rows.map((row) => columns.map((name) => checkedValue(row[name as string]))) as T[];
+            } finally {
+              await statement.finalize();
+            }
+          }
           await statement._execLock?.acquire();
           try {
             statement.bind(...params);
@@ -106,13 +125,9 @@ export function databaseFromClient(
               const result = await statement.stepWithIo();
               if (result === 1) break;
               if (result !== 2) throw new Error(`Turso statement failed with status ${result}`);
-              const row = Array.from({ length: statement._statement.columnCount() }, (_, index) => {
-                const value = statement.readColumnValue(index);
-                if (typeof value === "number" && Number.isInteger(value) && !Number.isSafeInteger(value))
-                  throw new RangeError("Turso 0.8.4 cannot return this integer without precision loss");
-                return value;
-              });
-              rows.push(row);
+              rows.push(
+                Array.from({ length: columns.length }, (_, index) => checkedValue(statement.readColumnValue(index))),
+              );
             }
             return rows as T[];
           } finally {

@@ -112,9 +112,37 @@ class HybridBackgroundTasks : HybridBackgroundTasksSpec() {
     WorkManager.getInstance(AppContext.value).cancelUniqueWork(workName(taskId))
   }
 
-  /** Expedited work that keeps the process running until [endFinish]. */
+  /**
+   * Keeps the process running until [endFinish]. In the foreground nothing more is needed, so the
+   * expedited work (which spends the app's quota and may show a notification) is enqueued only if
+   * the app is backgrounded before the work ends.
+   */
   override fun beginFinish(onExpire: Callback<() -> Unit>): String {
     val token = FinishRegistry.begin { onExpire.callAndForget() }
+    onMain {
+      val activity = runCatching { com.margelo.nitro.renderer.AndroidHost.activity }.getOrNull()
+      val lifecycle = activity?.lifecycle
+      if (lifecycle == null || !lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.STARTED)) {
+        enqueueFinish(token)
+        return@onMain
+      }
+      val observer =
+        object : androidx.lifecycle.DefaultLifecycleObserver {
+          override fun onStop(owner: androidx.lifecycle.LifecycleOwner) {
+            lifecycle.removeObserver(this)
+            synchronized(waiting) { waiting.remove(token) } ?: return
+            if (FinishRegistry.done(token) != null) enqueueFinish(token)
+          }
+        }
+      // Ended before this ran: nothing to wait for.
+      if (FinishRegistry.done(token) == null) return@onMain
+      synchronized(waiting) { waiting[token] = { lifecycle.removeObserver(observer) } }
+      lifecycle.addObserver(observer)
+    }
+    return token
+  }
+
+  private fun enqueueFinish(token: String) {
     val request =
       OneTimeWorkRequestBuilder<FinishWorker>()
         .setExpedited(OutOfQuotaPolicy.RUN_AS_NON_EXPEDITED_WORK_REQUEST)
@@ -122,10 +150,10 @@ class HybridBackgroundTasks : HybridBackgroundTasksSpec() {
         .build()
     WorkManager.getInstance(AppContext.value)
       .enqueueUniqueWork(FinishWorker.workName(token), ExistingWorkPolicy.REPLACE, request)
-    return token
   }
 
   override fun endFinish(token: String) {
+    synchronized(waiting) { waiting.remove(token) }?.let { stop -> onMain(stop) }
     FinishRegistry.end(token)
   }
 
@@ -136,6 +164,9 @@ class HybridBackgroundTasks : HybridBackgroundTasksSpec() {
   }
 
   companion object : HybridBackgroundTasksSpec.Companion {
+    /** Foreground finishes waiting for the app to stop, by token, with how to stop waiting. */
+    private val waiting = mutableMapOf<String, () -> Unit>()
+
     override fun constructor() = HybridBackgroundTasks()
   }
 }
