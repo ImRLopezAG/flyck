@@ -1,4 +1,5 @@
 import "@flyck/devtools/register";
+import "@flyck/ui/register";
 import { QueryClient } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import { describe, expect, it, waitFor } from "nitro-ui-harness";
