@@ -13,6 +13,8 @@ const activations = new Map<string, number>();
 let activationCount = 0;
 let connecting: string | undefined;
 let primary: string | undefined;
+/** Connected windows, in the order they connected. */
+const connected = new Set<string>();
 
 /** The id the next router binds to when none is given: the window being created. */
 export const connectingWindow = () => connecting;
@@ -20,6 +22,7 @@ export const connectingWindow = () => connecting;
 /** Sets the window the next router is created for; flyck/entry does this per window. */
 export function setConnectingWindow(windowId: string | undefined) {
   connecting = windowId;
+  if (windowId !== undefined) connected.add(windowId);
   primary ??= windowId;
 }
 
@@ -89,9 +92,22 @@ export function subscribePrimaryAppState(listener: AppStateListener) {
   };
 }
 
+/**
+ * Forgets a window whose scene went away: its state, and its place as the primary window, which
+ * passes to the window that connected after it, oldest first.
+ */
+export function forgetWindow(windowId: string) {
+  connected.delete(windowId);
+  states.delete(windowId);
+  activations.delete(windowId);
+  if (connecting === windowId) connecting = undefined;
+  if (primary === windowId) primary = connected.values().next().value;
+}
+
 /** Forgets every window's state and listeners; for tests. */
 export function resetAppStates() {
   primary = undefined;
+  connected.clear();
   states.clear();
   activations.clear();
   activationCount = 0;

@@ -45,6 +45,7 @@ import type { AttachedSlot } from "../slots/slotRouter";
 import {
   appStateOf,
   connectingWindow,
+  forgetWindow,
   subscribeAppState,
   type AppState,
   type AppStateListener,
@@ -364,6 +365,8 @@ export class Router<
       stopSnapshots?.();
       stopAppState();
       stopQueryFocus();
+      // The window's own router going away means its scene did; a slot shares its window.
+      if (slot === undefined) forgetWindow(this.windowId);
       stopPending();
       stopFocus();
       // screen-security — begin

@@ -16,3 +16,15 @@ describe("subscribePrimaryAppState", () => {
     expect(listener).toHaveBeenLastCalledWith("active", "background");
   });
 });
+
+describe("forgetWindow", () => {
+  it("drops a gone window's state and promotes the next window to primary", async () => {
+    const { appStateOf, forgetWindow, primaryWindow } = await import("./appState");
+    setConnectingWindow("w1");
+    setConnectingWindow("w2");
+    reportAppState("w1", "background");
+    forgetWindow("w1");
+    expect(primaryWindow()).toBe("w2");
+    expect(appStateOf("w1")).toBe("active");
+  });
+});
