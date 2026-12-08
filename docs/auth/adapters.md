@@ -55,3 +55,20 @@ createBetterAuthAdapter({
 Node tests run local HTTP mock servers for discovery, signed ID tokens, code exchange, refresh and Better Auth cookies; they never call vendors. `allowInsecureLocalhost: true` permits only HTTP loopback hosts for development. Each instance can set `storageKey` to isolate accounts.
 
 For later device checks, run an OIDC provider on port 8099 with client `sync-lab`, short-lived access tokens, refresh enabled and the two `myapp://auth/...` redirects. Run Better Auth on port 8100 with an Alice test account (`alice@example.com`, `local-test-password`). Forward those ports for Android. Open `myapp://auth-adapters-lab`, finish login, refresh after expiry and sign out. Check cancellation and callback rejection, restart to verify secure restoration, and verify no callback appears as a screen. Run `auth-adapters.harness.tsx` on Android and a signed iOS app. Unsigned simulator builds cannot exercise Keychain-backed secureStore; Node tests cover storage logic. Real WorkOS sign-in remains a separate acceptance check with a test tenant.
+
+### Local test servers
+
+The sync-lab example ships both servers as dev-only scripts:
+
+```sh
+cd packages/examples/sync-lab
+bun run auth:oidc     # oidc-provider on http://localhost:8099 (Node 22+)
+bun run auth:better   # Better Auth on http://localhost:8100 (needs Bun)
+# Android: let the emulator reach the host's ports
+adb reverse tcp:8099 tcp:8099; adb reverse tcp:8100 tcp:8100
+NITRO_PUBLIC_LAB_LABEL=lab bunx nitro-ui test --platform android --test-timeout 120000 auth-adapters
+```
+
+The OIDC test opens the provider's pages in a browser tab: sign in with any login and password, press **Continue** on the authorize page (requesting `offline_access` always asks for consent), and press **Yes, sign me out** when the test ends the session. The longer test timeout leaves time for that. Stop the servers by their ports when done (`kill $(lsof -tiTCP:8099 -sTCP:LISTEN)`, and the same for 8100).
+
+oidc-provider rejects a native client's custom scheme without a dot (RFC 8252 asks for a reverse-domain scheme such as `com.example.app:`), and it checks `redirect_uris` before any configuration hook runs. So `scripts/auth-oidc.mjs` registers a loopback placeholder redirect, carries the `myapp://` URIs as `extraClientMetadata`, and extends `provider.Client.prototype.redirectUriAllowed` and `postLogoutRedirectUriAllowed` to accept them. A real app should use a reverse-domain scheme and needs none of this.

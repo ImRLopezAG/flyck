@@ -1,0 +1,19 @@
+// Local Better Auth server for the sync-lab auth adapter tests: `bun scripts/auth-better.mjs`.
+// In-memory, with one user: alice@example.com / local-test-password. Bun only (Bun.serve).
+import { betterAuth } from "better-auth";
+import { memoryAdapter } from "better-auth/adapters/memory";
+
+const baseURL = "http://localhost:8100";
+const auth = betterAuth({
+  baseURL,
+  // A fixed local-only secret; this server never runs anywhere but a developer machine.
+  secret: "local-test-secret-local-test-secret-0123",
+  database: memoryAdapter({ user: [], session: [], account: [], verification: [] }),
+  emailAndPassword: { enabled: true },
+  trustedOrigins: ["myapp://", baseURL],
+  advanced: { disableCSRFCheck: true },
+});
+
+await auth.api.signUpEmail({ body: { email: "alice@example.com", password: "local-test-password", name: "Alice" } });
+Bun.serve({ port: 8100, fetch: (request) => auth.handler(request) });
+console.log(`Better Auth on ${baseURL}/api/auth`);

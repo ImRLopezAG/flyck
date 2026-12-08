@@ -22,7 +22,9 @@
     "ios": "nitro-ui ios",
     "android": "nitro-ui android",
     "typecheck": "tsc --noEmit",
-    "test:ios": "nitro-ui test --platform ios"
+    "test:ios": "nitro-ui test --platform ios",
+    "auth:oidc": "node scripts/auth-oidc.mjs",
+    "auth:better": "bun scripts/auth-better.mjs"
   },
   "dependencies": {
     "@flyck/activity": "workspace:*",
@@ -65,7 +67,9 @@
     "@flyck/devtools": "workspace:*",
     "@flyck/testing": "workspace:*",
     "@types/react": "19.3.0",
+    "better-auth": "1.7.29",
     "nitro-ui-harness": "0.4.0",
+    "oidc-provider": "9.5.2",
     "typescript": "7.0.2"
   }
 }
