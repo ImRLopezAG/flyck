@@ -50,8 +50,14 @@ interface StatementBridge {
   _execLock: { acquire(): Promise<void>; release(): void } | null;
 }
 let nextSavepoint = 0;
-export function databaseFromClient(client: DatabaseClient, path = client.path ?? "app.db"): Database {
+export function databaseFromClient(
+  client: DatabaseClient,
+  path = client.path ?? "app.db",
+  /** A reason sync can't work, reported through syncStatus.error from the start. */
+  syncUnavailable?: Error,
+): Database {
   const status: DatabaseSyncStatus = { pushing: false, pulling: false };
+  if (syncUnavailable) status.error = syncUnavailable;
   const measure = async <T>(kind: "pushing" | "pulling", operation: () => Promise<T>) => {
     status[kind] = true;
     try {
