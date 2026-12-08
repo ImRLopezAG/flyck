@@ -19,6 +19,15 @@ const parse = (part: string) =>
     ),
   );
 
+/** The provider's signing keys, by JWKS URI. */
+const cachedKeys = new Map<string, any[]>();
+const matches = (key: any, header: any) =>
+  (header.alg === "RS256" ? key.kty === "RSA" : key.kty === "EC" && key.crv === "P-256") &&
+  (header.kid === undefined || key.kid === header.kid) &&
+  (key.use === undefined || key.use === "sig") &&
+  (key.alg === undefined || key.alg === header.alg) &&
+  (key.key_ops === undefined || key.key_ops.includes("verify"));
+
 /** Verifies the provider signature and the OIDC claims using RSA or P-256. */
 export async function verifyIdToken(
   token: string,
@@ -29,15 +38,13 @@ export async function verifyIdToken(
     if (parts.length !== 3) throw new Error();
     const header = parse(parts[0]!);
     if (!["RS256", "ES256"].includes(header.alg) || header.crit !== undefined) throw new Error();
-    const jwks = await jsonResponse(await authFetch(options.jwksUri));
-    const candidates = jwks.keys.filter(
-      (key: any) =>
-        (header.alg === "RS256" ? key.kty === "RSA" : key.kty === "EC" && key.crv === "P-256") &&
-        (header.kid === undefined || key.kid === header.kid) &&
-        (key.use === undefined || key.use === "sig") &&
-        (key.alg === undefined || key.alg === header.alg) &&
-        (key.key_ops === undefined || key.key_ops.includes("verify")),
-    );
+    let jwks = cachedKeys.get(options.jwksUri);
+    if (jwks === undefined || !jwks.some((key: any) => matches(key, header))) {
+      // Fetched once per URI, and again only for a key id it does not know, as after rotation.
+      jwks = (await jsonResponse(await authFetch(options.jwksUri))).keys as any[];
+      cachedKeys.set(options.jwksUri, jwks);
+    }
+    const candidates = jwks.filter((key: any) => matches(key, header));
     if (candidates.length !== 1) throw new Error();
     const key = candidates[0];
     const signature = decodeBase64urlIgnorePadding(parts[2]!);

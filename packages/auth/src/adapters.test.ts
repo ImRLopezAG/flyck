@@ -47,6 +47,8 @@ async function provider(algorithm: "RS256" | "ES256" = "RS256") {
   let rejectRefresh = false;
   let tamper = false;
   let claimsOverride = {};
+  let jwksFetches = 0;
+  let expiresIn: unknown = 1;
   const grants: URLSearchParams[] = [];
   const server = createServer(async (request, response) => {
     const chunks = [];
@@ -62,8 +64,10 @@ async function provider(algorithm: "RS256" | "ES256" = "RS256") {
         jwks_uri: `${issuer}/jwks`,
         end_session_endpoint: `${issuer}/logout`,
       });
-    if (request.url === "/jwks")
+    if (request.url === "/jwks") {
+      jwksFetches++;
       return send({ keys: [{ ...keys.publicKey.export({ format: "jwk" }), kid: "test", alg: algorithm, use: "sig" }] });
+    }
     if (request.url === "/token") {
       grants.push(body);
       if (body.get("grant_type") === "refresh_token") {
@@ -88,7 +92,7 @@ async function provider(algorithm: "RS256" | "ES256" = "RS256") {
         access_token: `access-${refreshes}`,
         refresh_token: `refresh-${refreshes}`,
         token_type: "Bearer",
-        expires_in: 1,
+        expires_in: expiresIn,
         id_token: tamper ? `${id.slice(0, -8)}AAAAAAAA` : id,
       });
     }
@@ -127,6 +131,10 @@ async function provider(algorithm: "RS256" | "ES256" = "RS256") {
     rejectRefresh: () => {
       rejectRefresh = true;
     },
+    jwksFetches: () => jwksFetches,
+    expiresIn: (value: unknown) => {
+      expiresIn = value;
+    },
     close: () => new Promise<void>((resolve) => server.close(() => resolve())),
   };
 }
@@ -152,6 +160,28 @@ describe("OIDC adapter", () => {
       expect(changed).toHaveBeenLastCalledWith(null);
     } finally {
       await p.close();
+    }
+  });
+  it("fetches the JWKS once for repeated ID-token checks", async () => {
+    const p = await provider();
+    try {
+      await p.adapter.signIn();
+      await p.adapter.getToken();
+      expect(p.jwksFetches()).toBe(1);
+    } finally {
+      await p.close();
+    }
+  });
+  it("accepts a token response without expires_in or with it as a numeric string", async () => {
+    for (const value of [undefined, "300"]) {
+      const p = await provider();
+      p.expiresIn(value);
+      try {
+        const session = await p.adapter.signIn();
+        expect(session?.expiresAt).toBeGreaterThan(Date.now() + 200_000);
+      } finally {
+        await p.close();
+      }
     }
   });
   it("rejects state substitution before exchanging a code", async () => {
