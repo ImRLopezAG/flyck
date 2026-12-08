@@ -45,3 +45,19 @@ describe("controlled values", () => {
     expect(segmented).toEqual({ selectedIndex: 1 });
   });
 });
+
+describe("the app's ref", () => {
+  it("still receives the native view of a SegmentedControl and a Pager", () => {
+    for (const element of [
+      (ref: { current: unknown }) => <SegmentedControl segments={["a"]} selectedIndex={0} {...({ ref } as object)} />,
+      (ref: { current: unknown }) => <Pager index={0} {...({ ref } as object)} />,
+    ]) {
+      const ref = { current: null as unknown };
+      renderedNativeViews.length = 0;
+      renderToString(element(ref));
+      const native = {};
+      (renderedNativeViews.at(-1)!.props.ref as (view: unknown) => void)(native);
+      expect(ref.current).toBe(native);
+    }
+  });
+});

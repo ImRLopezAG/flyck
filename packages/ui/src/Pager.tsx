@@ -1,6 +1,6 @@
 import { View, type SharedViewProps } from "nitro-ui-renderer";
-import { Children, isValidElement, type ReactNode } from "react";
-import { useControlled } from "./base/controlled";
+import { Children, isValidElement, type ReactNode, type Ref } from "react";
+import { useControlled, useMergedRef } from "./base/controlled";
 import { NativePager } from "./base/controls";
 import type { ControlPager } from "./specs/Controls.nitro";
 
@@ -22,12 +22,14 @@ const PAGE = { width: "100%", height: "100%", flexShrink: 0 } as const;
  */
 export function Pager({ index, onIndexChange, children, layout, ...view }: PagerProps): ReactNode {
   const controlled = useControlled<ControlPager, number>(index, (pager, page) => (pager.index = page), onIndexChange);
+  // The app's ref still gets the native pager, beside the one that keeps it on a rejected page.
+  const ref = useMergedRef((view as { ref?: Ref<unknown> }).ref, controlled.ref);
   return (
     <NativePager
       {...view}
       layout={{ flexDirection: "row", overflow: "hidden", ...layout }}
       index={index}
-      ref={controlled.ref as never}
+      ref={ref as never}
       onIndexChange={controlled.report}
     >
       {Children.toArray(children).map((page, i) => (
