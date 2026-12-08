@@ -140,6 +140,12 @@ describe("indexing visited pages", () => {
     expect(await spotlight.query("Note 42")).toHaveLength(1);
   });
 
+  it("indexes the pathname only, never the search or hash, which can carry a token", async () => {
+    await visit("/notes/42?token=secret#frag");
+    expect([...native.entries.keys()]).toEqual(["/notes/42"]);
+    expect(JSON.stringify([...native.entries.values()])).not.toContain("secret");
+  });
+
   it("keeps a route out with index: false, and everything under it", async () => {
     await visit("/hidden");
     await visit("/off/child");
