@@ -90,6 +90,8 @@ export function moduleBindingReferences(program: AnyNode, names: ReadonlySet<str
         if (node.type === "ClassExpression" && node.id) declare(inner, node.id);
         break;
       case "StaticBlock":
+      // A namespace body is a function scope in the emitted code, so it receives `var` too.
+      case "TSModuleBlock":
         inner = child(scope, true);
         break;
       case "CatchClause":

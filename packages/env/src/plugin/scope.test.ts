@@ -37,3 +37,11 @@ test("class methods' parameters shadow the import", () => {
 test("array holes in patterns and literals don't stop the scan", () => {
   expect(bound(`const [, first] = [1, , 2];\nfunction f([, env]) { return env.A; }\nenv.B;`)).toEqual([false, true]);
 });
+
+test("declarations in a namespace body shadow the import only inside it", () => {
+  expect(bound(`namespace N { const env = 1; env.A; }\nnamespace M { { var env = 1; } env.B; }\nenv.C;`)).toEqual([
+    false,
+    false,
+    true,
+  ]);
+});
