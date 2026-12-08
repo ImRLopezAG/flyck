@@ -69,7 +69,7 @@ function useNativeLook(style: ResolvedToast["style"]): ResolvedToast["style"] {
 }
 
 function ToastCard({ entry, reduceMotion }: { entry: QueuedToast; reduceMotion: boolean }): ReactNode {
-  const { id, toast } = entry;
+  const { id, toast, router } = entry;
   // Stable, so the action button's tap recogniser is made once.
   const dismiss = useCallback(() => toastQueue.dismiss(id), [id]);
   const latest = useRef(toast);
@@ -82,7 +82,8 @@ function ToastCard({ entry, reduceMotion }: { entry: QueuedToast; reduceMotion: 
       if (href === undefined && onPress === undefined) return;
       toastQueue.dismiss(id);
       if (onPress !== undefined) onPress();
-      else void latestRouter()?.navigate({ href } as never);
+      // The window the toast was raised from navigates, not the newest one.
+      else void (router ?? latestRouter())?.navigate({ href } as never);
     };
     recognizers.push(tap);
     if (latest.current.swipeToDismiss) {
@@ -97,7 +98,7 @@ function ToastCard({ entry, reduceMotion }: { entry: QueuedToast; reduceMotion: 
       recognizers.push(pan);
     }
     return recognizers;
-  }, [id, toast.position]);
+  }, [id, router, toast.position]);
 
   // Slides in from its edge; with reduced motion it appears in place.
   const slid = useRef(false);
@@ -198,6 +199,11 @@ export interface ToastStackProps {
   /** The overlay fills the screen (iOS), so the stack places itself; otherwise its window is placed natively. */
   fillsScreen: boolean;
   reduceMotion: boolean;
+  /**
+   * The window's router: the stack shows only the toasts raised from it, and those raised outside
+   * any router. Without it the stack shows every toast.
+   */
+  router?: unknown;
   /** Reports the stack's height, which an overlay window that does not fill the screen takes. */
   onHeight?: (height: number) => void;
 }
@@ -209,9 +215,14 @@ export function ToastStack({
   reduceMotion,
   onHeight,
   bottomObstruction,
+  router,
 }: ToastStackProps): ReactNode {
   const visible = useSyncExternalStore(toastQueue.subscribe, toastQueue.visible, toastQueue.visible);
-  const entries = visible.filter((entry) => entry.toast.position === position);
+  const entries = visible.filter(
+    (entry) =>
+      entry.toast.position === position &&
+      (router === undefined || entry.router === undefined || entry.router === router),
+  );
   const insets = useSafeAreaInsets();
   // Above the keyboard while it is up.
   const keyboard = useKeyboardInset();

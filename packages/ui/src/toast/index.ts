@@ -3,6 +3,7 @@ export {
   setToastPresenter,
   toast,
   toastQueue,
+  useToast,
   type CustomToastOptions,
   type ToastAction,
   type ToastAppearance,

@@ -1,4 +1,4 @@
-import { createToastQueue, type QueuedToast } from "./queue";
+import { createToastQueue, type QueuedToast, type ToastRouter } from "./queue";
 import type { ResolvedToast } from "./resolve";
 
 /** Where toasts go once resolved: the overlay's queue, or Android's Snackbar. */
@@ -28,7 +28,7 @@ let snackbarCounter = 0;
 const snackbars = new Map<string, () => void>();
 
 /** Hands a resolved toast to the presenter's Snackbar, else to the overlay's queue; returns its id. */
-export function presentToast(resolved: ResolvedToast, maxVisible: number): string {
+export function presentToast(resolved: ResolvedToast, maxVisible: number, router?: ToastRouter): string {
   const id = `snackbar-${snackbarCounter + 1}`;
   let gone = false;
   const dismissSnackbar = presenter.snackbar?.(resolved, () => {
@@ -41,7 +41,7 @@ export function presentToast(resolved: ResolvedToast, maxVisible: number): strin
     presenter.shown?.(resolved);
     return id;
   }
-  return toastQueue.show(resolved, maxVisible);
+  return toastQueue.show(resolved, maxVisible, router);
 }
 
 /** Removes a toast, on screen, waiting or in a Snackbar. */

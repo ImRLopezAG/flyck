@@ -22,12 +22,14 @@ const resolveWith = (styles: StyleSheet, className: string, active: (condition: 
 
 describe("CSS to Nitro UI props", () => {
   test("static classes compile to constant layout and style props", () => {
-    const compiled = compileClassName(sheet(), "p-4 rounded-card bg-card");
+    const compiled = compileClassName(sheet(), "p-4 rounded-card");
     expect(compiled).toEqual({
       kind: "static",
-      native: { layout: { padding: 16 }, style: { cornerRadius: 14, background: 0xfafafaff } },
+      native: { layout: { padding: 16 }, style: { cornerRadius: 14 } },
       warnings: [],
     });
+    // A --color-* variable may be set at runtime, so a class reading it stays dynamic.
+    expect(resolveWith(sheet(), "bg-card", () => false)).toEqual({ style: { background: 0xfafafaff } });
   });
 
   test("a dark-mode or press condition makes the class list dynamic, keyed by those conditions", () => {
@@ -176,11 +178,9 @@ describe("className transform", () => {
   });
 
   test("a static class list becomes a hoisted constant spread onto the element", () => {
-    const source = `import { View } from "nitro-ui-renderer";\nexport const A = () => <View className="p-4 rounded-card bg-card" />;\n`;
+    const source = `import { View } from "nitro-ui-renderer";\nexport const A = () => <View className="p-4 rounded-card" />;\n`;
     const result = transformClassNames(source, "/app/src/a.tsx", options(sheet()))!;
-    expect(result.code).toContain(
-      `const __nitroStyle0 = {"layout":{"padding":16},"style":{"cornerRadius":14,"background":4210752255}};`,
-    );
+    expect(result.code).toContain(`const __nitroStyle0 = {"layout":{"padding":16},"style":{"cornerRadius":14}};`);
     expect(result.code).toContain("<View {...__nitroStyle0} />");
     expect(result.code).not.toContain("Styled");
   });

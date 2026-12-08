@@ -1,5 +1,5 @@
 // Private runtime bridge. Only flyck's runtime entries import these ids.
-import { existsSync } from "node:fs";
+import { existsSync, statSync } from "node:fs";
 import { readCatalog } from "../core/catalog-io";
 import type { I18nConfig } from "../config";
 import { FALLBACK_PREFIX } from "../core/types";
@@ -28,12 +28,25 @@ export function renderConfig(options: I18nConfig) {
 `;
 }
 
+// The source catalog's messages by path, reused while its mtime and size are unchanged: every
+// locale's module reads it.
+const sourceCache = new Map<string, { stamp: string; messages: Record<string, string> }>();
+
 function sourceMessages(file: CatalogFile) {
+  if (!existsSync(file.path)) {
+    sourceCache.delete(file.path);
+    return {};
+  }
+  const stat = statSync(file.path);
+  const stamp = `${stat.mtimeMs}:${stat.size}`;
+  const cached = sourceCache.get(file.path);
+
+  if (cached?.stamp === stamp) return cached.messages;
   const messages: Record<string, string> = {};
 
-  if (existsSync(file.path))
-    for (const [id, record] of Object.entries(readCatalog(file.path, true)!.messages))
-      if (record.state === "active") messages[id] = record.message;
+  for (const [id, record] of Object.entries(readCatalog(file.path, true)!.messages))
+    if (record.state === "active") messages[id] = record.message;
+  sourceCache.set(file.path, { stamp, messages });
 
   return messages;
 }

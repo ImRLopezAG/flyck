@@ -55,11 +55,11 @@ describe("Tailwind front end", () => {
 
   test("static classes are hoisted constants and conditional ones render through Styled", async () => {
     const { code } = await build(await app(), "ios");
-    expect(code).toContain(
-      'const__nitroStyle2={"layout":{"padding":20},"style":{"cornerRadius":14,"background":0x4f46e5ff}};',
-    );
+    expect(code).toContain('const__nitroStyle2={"layout":{"padding":20},"style":{"cornerRadius":14}};');
     expect(code).toContain("jsx(View,{...__nitroStyle2})");
     expect(code).toContain("jsx(Styled,{__c:View,__s:__nitroStyle1})");
+    // A palette colour reads a --color-* variable, which apps may set at runtime, so it stays dynamic.
+    expect(code).not.toMatch(/const__nitroStyle\d+=\{"layout[^;]*0x4f46e5ff/);
     // The class table the runtime reads replaces the placeholder once every module is transformed.
     expect(code).not.toContain("__NITRO_STYLE_TABLE__");
     expect(code).toContain('"dark:bg-zinc-900":[{"when":[{"kind":"scheme","value":"dark"}]');
@@ -156,10 +156,14 @@ describe("Tailwind front end", () => {
     const root = await app();
     await build(root, "ios");
     const { sheet } = sharedStyles({ root, platform: "ios" }, "tailwind");
-    expect(compileClassName(sheet, button({ tone: "brand" }))).toMatchObject({
+    expect(compileClassName(sheet, "rounded-card p-4")).toMatchObject({
       kind: "static",
-      native: { layout: { padding: 16 }, style: { cornerRadius: 14, background: 0x4f46e5ff } },
+      native: { layout: { padding: 16 }, style: { cornerRadius: 14 } },
     });
+    const brand = compileClassName(sheet, button({ tone: "brand" }));
+    if (brand.kind !== "dynamic") throw new Error("expected a runtime colour to stay dynamic");
+    const resolved = resolveStyle({ layers: brand.descriptor.layers, table: sheet.table, active: () => false });
+    expect(resolved.native).toEqual({ layout: { padding: 16 }, style: { cornerRadius: 14, background: 0x4f46e5ff } });
   });
 
   test("a preamble's @theme colour becomes a class that follows the colour scheme", async () => {
@@ -188,7 +192,7 @@ describe("Tailwind front end", () => {
 
   test("development builds render constant classes through the runtime with their class list, for inspection", async () => {
     const dev = await build(await app(), "ios", { mode: "development" });
-    expect(dev.code).toContain('__l:"card-padrounded-cardbg-brand"');
+    expect(dev.code).toContain('__l:"card-padrounded-card"');
     const release = await build(await app(), "ios", { mode: "production" });
     expect(release.code).not.toContain("__l:");
   });

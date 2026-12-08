@@ -1,14 +1,19 @@
 import type { ResolvedToast } from "./resolve";
 
+/** The router a toast was raised from; its window shows the toast and a tap navigates it. */
+export type ToastRouter = { navigate(options: never): unknown };
+
 /** A toast in the queue. */
 export interface QueuedToast {
   id: string;
   toast: ResolvedToast;
+  /** The router the toast was raised from, or undefined for one raised outside any app. */
+  router?: ToastRouter | undefined;
 }
 
 export interface ToastQueue {
   /** Adds a toast, shown now when fewer than `maxVisible` are, else after; returns its id. */
-  show(toast: ResolvedToast, maxVisible: number): string;
+  show(toast: ResolvedToast, maxVisible: number, router?: ToastRouter): string;
   dismiss(id: string): void;
   /** The toasts on screen, oldest first. */
   visible(): readonly QueuedToast[];
@@ -42,8 +47,8 @@ export function createToastQueue(options: { onShow?: (entry: QueuedToast) => voi
   };
 
   const queue: ToastQueue = {
-    show(toast, maxVisible) {
-      const entry = { id: `toast-${++counter}`, toast };
+    show(toast, maxVisible, router) {
+      const entry: QueuedToast = { id: `toast-${++counter}`, toast, ...(router === undefined ? {} : { router }) };
       if (visible.length < Math.max(1, maxVisible)) reveal(entry);
       else waiting.push({ entry, maxVisible });
       notify();

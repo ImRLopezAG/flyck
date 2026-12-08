@@ -49,19 +49,34 @@ function localeData(pkg: string, locale: string): string | undefined {
   return undefined;
 }
 
-/**
- * The module that loads the Intl polyfills and the plural and relative-time data of the app's
- * locales. Each polyfill installs only when the runtime lacks the API, and the data registers
- * with it. Without locales (i18n off) it is empty.
- */
-export function renderIntlPolyfills(locales: readonly string[]): string {
-  if (locales.length === 0) return "export {};\n";
-  const paths = [...POLYFILLS.map(resolvePath)];
+/** The plural and relative-time data files for `locale`, as import statements. */
+function localeDataImports(locale: string): string[] {
+  const paths: string[] = [];
   for (const pkg of LOCALE_DATA) {
-    for (const locale of locales) {
-      const path = localeData(pkg, locale);
-      if (path !== undefined && !paths.includes(path)) paths.push(path);
-    }
+    const path = localeData(pkg, locale);
+    if (path !== undefined && !paths.includes(path)) paths.push(path);
   }
-  return `${paths.map((path) => `import ${JSON.stringify(path)};`).join("\n")}\n`;
+  return paths.map((path) => `import ${JSON.stringify(path)};`);
+}
+
+/**
+ * The module that loads the Intl polyfills, which install only when the runtime lacks the API,
+ * and the plural and relative-time data of `eager` (by default every locale). Other locales'
+ * data loads with their catalog chunk, through `renderIntlLocaleData`. Without locales (i18n
+ * off) it is empty.
+ */
+export function renderIntlPolyfills(locales: readonly string[], eager: readonly string[] = locales): string {
+  if (locales.length === 0) return "export {};\n";
+  const lines = POLYFILLS.map((path) => `import ${JSON.stringify(resolvePath(path))};`);
+  for (const locale of eager) for (const line of localeDataImports(locale)) if (!lines.includes(line)) lines.push(line);
+  return `${lines.join("\n")}\n`;
+}
+
+/**
+ * Imports for the top of a locale's catalog module: the polyfills first, so the data registers
+ * with them, then that locale's plural and relative-time data. The data is evaluated when the
+ * catalog chunk loads, which is before any of its messages is formatted.
+ */
+export function renderIntlLocaleData(locale: string): string {
+  return [`import ${JSON.stringify(INTL_ID)};`, ...localeDataImports(locale)].map((line) => `${line}\n`).join("");
 }

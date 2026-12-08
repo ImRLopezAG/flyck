@@ -121,3 +121,59 @@ test("iOS and Android bundles built at the same time both get their values", asy
   const codes = await Promise.all([build("ios"), build("android"), build("ios"), build("android")]);
   for (const code of codes) expect(code).toMatch(/["'`]https:\/\/api\.example["'`]/);
 });
+
+async function transform(source: string): Promise<string> {
+  write(".env", "NITRO_PUBLIC_API_URL=https://api.example\n");
+  const plugin = envPlugin({ root, platform: "ios", mode: "production" }, { schema: join(app, "env.ts") });
+  const file = join(app, "shadow.ts");
+  writeFileSync(file, source);
+  try {
+    const bundle = await rolldown({
+      input: file,
+      plugins: [plugin],
+      external: ["zod"],
+      logLevel: "silent",
+      treeshake: false,
+    });
+    try {
+      const { output } = await bundle.generate({ format: "esm" });
+      return output[0].code;
+    } finally {
+      await bundle.close();
+    }
+  } finally {
+    rmSync(file, { force: true });
+  }
+}
+
+test("a parameter named like the env import is not rewritten", async () => {
+  const code = await transform(
+    `import { env } from "./env";\nexport const read = (env: { NITRO_PUBLIC_API_URL: string }) => env.NITRO_PUBLIC_API_URL;\n`,
+  );
+  expect(code).toContain("env.NITRO_PUBLIC_API_URL");
+  expect(code).not.toContain("https://api.example");
+});
+
+test("a const in a block that shadows the env import is not rewritten", async () => {
+  const code = await transform(
+    `import { env } from "./env";\nexport function read() {\n  if (Math.random()) {\n    const env = { NITRO_PUBLIC_API_URL: "local" };\n    return env.NITRO_PUBLIC_API_URL;\n  }\n  return "none";\n}\n`,
+  );
+  expect(code).toContain(".NITRO_PUBLIC_API_URL");
+  expect(code).not.toContain("https://api.example");
+});
+
+test("a destructured local that shadows the env import is not rewritten", async () => {
+  const code = await transform(
+    `import { env } from "./env";\nexport function read(config: any) {\n  const { env } = config;\n  return env.NITRO_PUBLIC_API_URL;\n}\n`,
+  );
+  expect(code).toContain("env.NITRO_PUBLIC_API_URL");
+  expect(code).not.toContain("https://api.example");
+});
+
+test("a reference to the env import beside a shadowing scope is still rewritten", async () => {
+  const code = await transform(
+    `import { env } from "./env";\nexport const local = (env: any) => env.NITRO_PUBLIC_API_URL;\nexport function read() {\n  try { return env.NITRO_PUBLIC_API_URL; } catch (env) { return String(env); }\n}\n`,
+  );
+  expect(code).toContain('"https://api.example"');
+  expect(code.match(/env\.NITRO_PUBLIC_API_URL/g)).toHaveLength(1);
+});
