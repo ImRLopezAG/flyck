@@ -1,4 +1,4 @@
-import { afterEach, expect, it } from "vite-plus/test";
+import { afterEach, expect, it, vi } from "vite-plus/test";
 import { sessionAdapter } from "./adapter-session";
 import { mockBiometrics, type MockBiometrics } from "./mockBiometrics";
 
@@ -29,4 +29,21 @@ it("an offline cold start keeps the stored session instead of signing out", asyn
   expect([...mock.secureItems.values()].join(" ")).toContain('"refreshToken":"r"');
   offline = false;
   expect(await make().getSession()).toBeNull();
+});
+
+it("a failed remote logout still signs out locally without rejecting", async () => {
+  mock = mockBiometrics();
+  const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+  const adapter = sessionAdapter({
+    storageKey: "logout",
+    login: async () => ({ session: { user: { id: "ada" }, expiresAt: Date.now() + 3_600_000 }, accessToken: "a" }),
+    refresh: async () => null,
+    logout: async () => {
+      throw new Error("Auth request failed.");
+    },
+  });
+  await adapter.signIn();
+  await expect(adapter.signOut()).resolves.toBeUndefined();
+  expect(await adapter.getSession()).toBeNull();
+  warn.mockRestore();
 });

@@ -158,7 +158,12 @@ export function sessionAdapter<User, SignIn = void>(options: {
         vault.hold(async () => {
           const stored = await read();
           await save(null);
-          await options.logout(stored);
+          // The local session has ended; revoking it at the provider is best effort.
+          try {
+            await options.logout(stored);
+          } catch {
+            if (process.env.NODE_ENV !== "production") console.warn("flyck: the provider's sign-out failed.");
+          }
         }),
       );
     },
