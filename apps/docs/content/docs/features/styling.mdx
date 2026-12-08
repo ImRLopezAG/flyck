@@ -43,7 +43,7 @@ Both front ends support the same variants and conditions:
 
 ## Runtime root variables
 
-`setRootVariables` sets `:root` variables from JavaScript, as the app theme does for its colours. Only classes that read a runtime variable follow those values: a `--color-*` variable, or one listed in the `runtimeVariables` option. Classes that read any other root variable, such as `--spacing` or `--radius`, compile to constants and keep the build's value.
+`setRootVariables` sets `:root` variables from JavaScript, as the app theme does for its colours. Only classes that read a runtime variable follow those values: a `--color-theme-*` variable (the app theme's colours), or one listed in the `runtimeVariables` option. Classes that read any other root variable, such as `--spacing`, `--radius` or Tailwind's palette colours like `--color-zinc-900`, compile to constants and keep the build's value.
 
 ```json title="app.json"
 ["@flyck/style/plugin/tailwind", { "runtimeVariables": ["--radius-card"] }]

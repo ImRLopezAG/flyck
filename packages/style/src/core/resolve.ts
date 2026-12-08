@@ -70,13 +70,13 @@ export interface Dependencies {
   inherits: boolean;
   /** It sets a variable descendants can read. */
   provides: boolean;
-  /** It reads a root variable apps set at runtime: a `--color-*` one or one named in `runtimeVariables`. */
+  /** It reads a root variable apps set at runtime: a `--color-theme-*` one (the app theme's colours) or one named in `runtimeVariables`. */
   runtime?: boolean;
 }
 
 /** Whether `name` is a root variable apps set at runtime, so classes reading it cannot be constants. */
 export function isRuntimeVariable(name: string, runtime: readonly string[] | undefined): boolean {
-  return name.startsWith("--color-") || (runtime?.includes(name) ?? false);
+  return name.startsWith("--color-theme-") || (runtime?.includes(name) ?? false);
 }
 
 /** Custom properties some class sets that descendants inherit, such as a StyleX theme's. */

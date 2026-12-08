@@ -71,7 +71,7 @@ export interface SharedPluginOptions {
    */
   preamble?: string;
   /**
-   * Root variables besides `--color-*` the app sets at runtime with `setRootVariables`, such as
+   * Root variables besides `--color-theme-*` the app sets at runtime with `setRootVariables`, such as
    * `["--radius"]`. Classes reading them stay dynamic; classes reading other root variables compile to
    * constants.
    */

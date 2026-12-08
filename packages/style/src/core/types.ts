@@ -29,7 +29,7 @@ export interface StyleTable {
   /** Registered custom properties that do not inherit. */
   noInherit: string[];
   /**
-   * Root variables besides `--color-*` that apps set at runtime with `setRootVariables`, from the style
+   * Root variables besides `--color-theme-*` that apps set at runtime with `setRootVariables`, from the style
    * plugins' `runtimeVariables` option. Classes reading one stay dynamic.
    */
   runtime?: string[];

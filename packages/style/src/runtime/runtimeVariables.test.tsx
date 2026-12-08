@@ -11,9 +11,9 @@ import { registerStyleTable, setRootVariables } from "./table";
 
 // Unconditional root variables: only runtime ones keep their classes dynamic.
 const CSS = `
-:root { --color-brand: #111111; --radius: 4px; --accent: #333333; --spacing: 4px; }
+:root { --color-theme-brand: #111111; --radius: 4px; --accent: #333333; --spacing: 4px; }
 @layer utilities {
-  .bg-brand { background-color: var(--color-brand); }
+  .bg-brand { background-color: var(--color-theme-brand); }
   .rounded-r { border-radius: var(--radius); }
   .bg-accent { background-color: var(--accent); }
   .p-s { padding: var(--spacing); }
@@ -40,7 +40,7 @@ const background = () =>
   (renders.filter((r) => r.props.testID === "v").at(-1)!.props.style as { background?: number }).background;
 
 describe("runtime root variables", () => {
-  test("a class reading an unconditional --color-* variable compiles as dynamic", () => {
+  test("a class reading an unconditional --color-theme-* variable compiles as dynamic", () => {
     expect(compileClassName(styles, "bg-brand").kind).toBe("dynamic");
   });
 
@@ -53,20 +53,20 @@ describe("runtime root variables", () => {
     expect(compileClassName(styles, "p-s").kind).toBe("static");
   });
 
-  test("a mounted view reading a --color-* variable follows setRootVariables", () => {
+  test("a mounted view reading a --color-theme-* variable follows setRootVariables", () => {
     const compiled = compileClassName(styles, "bg-brand");
     if (compiled.kind !== "dynamic") throw new Error("expected dynamic");
     act(() => {
       renderer = create(<Styled __c={View} __s={compiled.descriptor} testID="v" />);
     });
     expect(background()).toBe(0x111111ff);
-    act(() => setRootVariables("runtime-test", { all: { "--color-brand": "#ff0000ff" } }));
+    act(() => setRootVariables("runtime-test", { all: { "--color-theme-brand": "#ff0000ff" } }));
     expect(background()).toBe(0xff0000ff);
   });
 
   test("setting a non-runtime variable warns once, naming it and the option", () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
-    act(() => setRootVariables("runtime-test", { all: { "--spacing": "8px", "--color-brand": "#000000ff" } }));
+    act(() => setRootVariables("runtime-test", { all: { "--spacing": "8px", "--color-theme-brand": "#000000ff" } }));
     act(() => setRootVariables("runtime-test", { light: { "--spacing": "9px", "--accent": "#000000ff" } }));
     expect(warn).toHaveBeenCalledTimes(1);
     expect(warn.mock.calls[0]![0]).toContain("--spacing");
@@ -88,5 +88,14 @@ describe("runtimeVariables option", () => {
     expect(() => validateSharedOptions("tailwind", { runtimeVariables: "--radius" })).toThrow(/runtimeVariables/);
     expect(() => validateSharedOptions("tailwind", { runtimeVariables: ["radius"] })).toThrow(/runtimeVariables/);
     expect(() => validateSharedOptions("tailwind", { runtimeVariables: ["--radius"] })).not.toThrow();
+  });
+});
+
+describe("palette colours", () => {
+  test("a Tailwind palette variable such as --color-zinc-900 is not runtime, so its class stays a constant", async () => {
+    const { isRuntimeVariable } = await import("../core/resolve");
+    expect(isRuntimeVariable("--color-zinc-900", undefined)).toBe(false);
+    expect(isRuntimeVariable("--color-theme-primary", undefined)).toBe(true);
+    expect(isRuntimeVariable("--accent", ["--accent"])).toBe(true);
   });
 });
