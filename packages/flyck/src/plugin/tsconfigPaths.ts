@@ -27,11 +27,14 @@ export function parseJsonc(text: string): unknown {
       index = text.indexOf("*/", index + 2);
       if (index === -1) break;
       index++;
+    } else if (char === "}" || char === "]") {
+      // A trailing comma, outside any string; comments are already gone from `out`.
+      out = out.replace(/,(\s*)$/, "$1") + char;
     } else {
       out += char;
     }
   }
-  return JSON.parse(out.replace(/,(\s*[}\]])/g, "$1"));
+  return JSON.parse(out);
 }
 
 interface CompilerPaths {
