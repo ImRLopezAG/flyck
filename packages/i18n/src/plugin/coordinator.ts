@@ -1,5 +1,6 @@
 // Tooling-only: the single writer for an app's catalogs, shared by the build plugin and the CLI.
 // Transforms never call this.
+import { createHash } from "node:crypto";
 import { mkdirSync } from "node:fs";
 import { glob, readFile } from "node:fs/promises";
 import { join, relative, resolve, sep } from "node:path";
@@ -80,6 +81,8 @@ export function createCoordinator({ root, options }: CoordinatorInput) {
   const files = catalogFiles(root, options);
   let queue: Promise<unknown> = Promise.resolve();
   let pending: Promise<CoordinatorResult> | undefined;
+  // Extraction per file, keyed by a digest of its contents: a save re-extracts only what changed.
+  const extracted = new Map<string, { hash: string; result: ReturnType<typeof extract> | undefined }>();
 
   // Every read-plan-write runs strictly after the previous one settles.
   const serial = <T>(task: () => Promise<T>) => {
@@ -102,12 +105,21 @@ export function createCoordinator({ root, options }: CoordinatorInput) {
     const messages: ExtractedMessage[] = [];
     const diagnostics: Diagnostic[] = [];
 
+    for (const file of extracted.keys()) if (!paths.has(file)) extracted.delete(file);
+
     for (const file of [...paths].sort()) {
       const code = await readFile(join(root, file), "utf8");
+      const hash = createHash("sha1").update(code).digest("base64");
+      let cached = extracted.get(file);
 
-      // Only modules importing a translator entry can hold messages.
-      if (!TRANSLATOR_IMPORT.test(code)) continue;
-      const result = extract(code, file);
+      if (cached?.hash !== hash) {
+        // Only modules importing a translator entry can hold messages.
+        cached = { hash, result: TRANSLATOR_IMPORT.test(code) ? extract(code, file) : undefined };
+        extracted.set(file, cached);
+      }
+      const { result } = cached;
+
+      if (result === undefined) continue;
       messages.push(...result.messages);
       diagnostics.push(...result.diagnostics);
     }
