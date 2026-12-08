@@ -1,3 +1,4 @@
+import { useStableCallback } from "../base/controlled";
 import { processColor, View, type SharedViewProps, type ViewProps } from "nitro-ui-renderer";
 import { createContext, useContext, useMemo, type ReactNode } from "react";
 import type { AndroidSnackbar } from "../specs/AndroidControls.nitro";
@@ -168,7 +169,7 @@ export function Card(props: CardProps): ReactNode {
       shapeRadius={radius ?? theme.shapes.medium ?? -1}
       shadowElevation={elevation ?? -1}
       pressable={onPress !== undefined}
-      onPress={() => onPress?.()}
+      onPress={useStableCallback(onPress)}
     />
   );
 }
@@ -198,7 +199,7 @@ export function Surface(props: SurfaceProps): ReactNode {
       shapeRadius={radius ?? -1}
       shadowElevation={elevation ?? -1}
       pressable={onPress !== undefined}
-      onPress={() => onPress?.()}
+      onPress={useStableCallback(onPress)}
     />
   );
 }
@@ -236,8 +237,8 @@ export function Chip(props: ChipProps): ReactNode {
       containerColor={rgba(containerColor ?? theme.colors.surfaceContainer)}
       tintColor={rgba(theme.colors.secondaryContainer ?? theme.colors.primary)}
       shapeRadius={radius ?? theme.shapes.small ?? -1}
-      onPress={() => onPress?.()}
-      onClose={() => onClose?.()}
+      onPress={useStableCallback(onPress)}
+      onClose={useStableCallback(onClose)}
     />
   );
 }
@@ -261,7 +262,7 @@ export function Checkbox(props: CheckboxProps): ReactNode {
       checked={checked}
       label={label ?? ""}
       disabled={disabled === true}
-      onChange={(next) => onChange?.(next)}
+      onChange={useStableCallback(onChange)}
     />
   );
 }
@@ -285,7 +286,7 @@ export function RadioButton(props: RadioButtonProps): ReactNode {
       selected={selected}
       label={label ?? ""}
       disabled={disabled === true}
-      onPress={() => onPress?.()}
+      onPress={useStableCallback(onPress)}
     />
   );
 }
@@ -317,7 +318,7 @@ export function FloatingActionButton(props: FloatingActionButtonProps): ReactNod
       size={size ?? "normal"}
       containerColor={rgba(containerColor)}
       contentColor={rgba(contentColor)}
-      onPress={() => onPress?.()}
+      onPress={useStableCallback(onPress)}
     />
   );
 }
@@ -356,7 +357,7 @@ export function ToggleButton(props: ToggleButtonProps): ReactNode {
       icon={icon ?? ""}
       checked={checked}
       disabled={disabled === true}
-      onChange={(next) => onChange?.(next)}
+      onChange={useStableCallback(onChange)}
     />
   );
 }
@@ -386,8 +387,8 @@ export function SplitButtonLayout(props: SplitButtonLayoutProps): ReactNode {
       icon={icon ?? ""}
       menu={[...menu]}
       disabled={disabled === true}
-      onPress={() => onPress?.()}
-      onMenuSelect={(index) => onMenuSelect?.(index)}
+      onPress={useStableCallback(onPress)}
+      onMenuSelect={useStableCallback(onMenuSelect)}
     />
   );
 }
@@ -435,7 +436,7 @@ export function Carousel(props: CarouselProps): ReactNode {
       strategy={strategy ?? "multiBrowse"}
       itemWidth={itemWidth ?? 186}
       shapeRadius={radius ?? theme.shapes.large ?? -1}
-      onItemPress={(index) => onItemPress?.(index)}
+      onItemPress={useStableCallback(onItemPress)}
     />
   );
 }

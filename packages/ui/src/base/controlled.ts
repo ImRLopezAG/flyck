@@ -30,3 +30,26 @@ export function useControlled<View extends object, Value>(
   }, []);
   return { ref, view, report };
 }
+
+/**
+ * A function that stays the same across renders and calls the latest `handler`. The renderer
+ * compares props by identity, so a new closure every render would reset the native callback.
+ */
+export function useStableCallback<Args extends unknown[], Result>(
+  handler: ((...args: Args) => Result) | undefined,
+): (...args: Args) => Result | undefined {
+  const latest = useRef(handler);
+  latest.current = handler;
+  return useCallback((...args: Args) => latest.current?.(...args), []);
+}
+
+/**
+ * `value` itself while its JSON is unchanged, else the new value. The renderer compares array
+ * props item by item by identity, so rebuilt objects would reset the native prop every render.
+ */
+export function useStructural<Value>(value: Value): Value {
+  const previous = useRef<{ key: string; value: Value } | undefined>(undefined);
+  const key = JSON.stringify(value);
+  if (previous.current?.key !== key) previous.current = { key, value };
+  return previous.current.value;
+}

@@ -2,7 +2,7 @@ import { Platform } from "nitro-ui-core";
 import type { SharedViewProps } from "nitro-ui-renderer";
 import { useCallback, useContext, useLayoutEffect, useRef, type ReactNode, type Ref } from "react";
 import type { ControlTextField } from "./specs/Controls.nitro";
-import { useControlled } from "./base/controlled";
+import { useControlled, useStableCallback } from "./base/controlled";
 import { NativeTextField, useControlTint } from "./base/controls";
 import { platformProps } from "./Button";
 import { FocusChainContext, type Focusable } from "flyck/kit";
@@ -148,6 +148,10 @@ export function TextField(props: TextFieldProps): ReactNode {
   const native = controlled.view;
   const self = useRef<Focusable>({ focus: () => native.current?.focus() ?? false });
   useLayoutEffect(() => chain.register(self.current), [chain]);
+  const submit = useStableCallback((text: string) => {
+    onSubmit?.(text);
+    if (returnKeyType === "next") chain.next(self.current);
+  });
   const attach = useCallback(
     (field: ControlTextField | null) => {
       native.current = field;
@@ -195,10 +199,7 @@ export function TextField(props: TextFieldProps): ReactNode {
       autoFocus={autoFocus === true}
       fontSize={fontSize ?? 0}
       fontWeight={fontWeight ?? ""}
-      onSubmit={(text) => {
-        onSubmit?.(text);
-        if (returnKeyType === "next") chain.next(self.current);
-      }}
+      onSubmit={submit}
     />
   );
 }

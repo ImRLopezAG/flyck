@@ -1,6 +1,7 @@
 import { processColor, type SharedViewProps } from "nitro-ui-renderer";
-import { useMemo, useRef, type ReactNode } from "react";
+import { useRef, type ReactNode } from "react";
 import { useRowCollapse } from "./rowCollapse";
+import { useStableCallback, useStructural } from "./base/controlled";
 import { NativeSwipeActions, useControlTint } from "./base/controls";
 import { iconName, type PlatformIcon } from "./Icon";
 
@@ -46,14 +47,18 @@ export function SwipeActions(props: SwipeActionsProps): ReactNode {
   const tintColor = useControlTint();
   const latest = useRef({ trailing, leading });
   latest.current = { trailing, leading };
-  const shownTrailing = useMemo(() => nativeActions(trailing), [trailing]);
-  const shownLeading = useMemo(() => nativeActions(leading), [leading]);
+  // Keyed on the actions' contents: an inline array is new every render.
+  const shownTrailing = useStructural(nativeActions(trailing));
+  const shownLeading = useStructural(nativeActions(leading));
   const { row, collapse, layoutOf } = useRowCollapse();
   const run = (action: SwipeAction | undefined) => {
     if (action === undefined) return;
     if (action.destructive === true) collapse(action.onPress);
     else action.onPress();
   };
+  const onAction = useStableCallback((edge: string, index: number) =>
+    run(latest.current[edge === "leading" ? "leading" : "trailing"]?.[index]),
+  );
   const layout = (view as { layout?: object }).layout;
   return (
     <NativeSwipeActions
@@ -64,7 +69,7 @@ export function SwipeActions(props: SwipeActionsProps): ReactNode {
       trailing={shownTrailing}
       leading={shownLeading}
       fullSwipe={fullSwipe !== false}
-      onAction={(edge, index) => run(latest.current[edge === "leading" ? "leading" : "trailing"]?.[index])}
+      onAction={onAction}
     >
       {children}
     </NativeSwipeActions>

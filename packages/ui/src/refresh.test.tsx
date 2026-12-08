@@ -23,7 +23,9 @@ describe("ScrollView pull-to-refresh", () => {
     });
     act(() => (refresh().onRefresh as () => void)());
     expect(refresh().refreshing).toBe(true);
-    act(() => vi.advanceTimersByTime(500));
+    act(() => {
+      vi.advanceTimersByTime(500);
+    });
     expect(refresh().refreshing).toBe(false);
   });
 
