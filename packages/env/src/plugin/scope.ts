@@ -49,13 +49,7 @@ function patternNames(pattern: unknown, out: string[] = []): string[] {
   return out;
 }
 
-const BLOCK_SCOPES = new Set([
-  "BlockStatement",
-  "ForStatement",
-  "ForInStatement",
-  "ForOfStatement",
-  "SwitchStatement",
-]);
+const BLOCK_SCOPES = new Set(["BlockStatement", "ForStatement", "ForInStatement", "ForOfStatement", "SwitchStatement"]);
 
 /**
  * Finds the identifiers in `program` that refer to one of the module-level bindings in

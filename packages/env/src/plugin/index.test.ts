@@ -128,7 +128,13 @@ async function transform(source: string): Promise<string> {
   const file = join(app, "shadow.ts");
   writeFileSync(file, source);
   try {
-    const bundle = await rolldown({ input: file, plugins: [plugin], external: ["zod"], logLevel: "silent", treeshake: false });
+    const bundle = await rolldown({
+      input: file,
+      plugins: [plugin],
+      external: ["zod"],
+      logLevel: "silent",
+      treeshake: false,
+    });
     try {
       const { output } = await bundle.generate({ format: "esm" });
       return output[0].code;

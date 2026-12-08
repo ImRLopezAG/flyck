@@ -161,43 +161,43 @@ export const toast: ToastApi = createToastApi(latestRouter);
 /** A toast API whose toasts belong to the router `routerOf` returns: its window shows them and a tap navigates it. */
 function createToastApi(routerOf: () => AnyFlyck | undefined): ToastApi {
   return Object.assign(
-  <TRouter extends AnyRouter = RegisteredRouter, const TTo extends string | undefined = undefined>(
-    options: ToastOptions<TRouter, TTo>,
-  ): string => enqueue(options as never, undefined, undefined, undefined, routerOf()),
-  {
-    success: shortcut("success", routerOf),
-    error: shortcut("error", routerOf),
-    warning: shortcut("warning", routerOf),
-    /** Renders any Nitro UI tree as a toast; its `dismiss` closes it. */
-    custom<TRouter extends AnyRouter = RegisteredRouter, const TTo extends string | undefined = undefined>(
-      render: (props: ToastRenderProps) => ReactNode,
-      options?: CustomToastOptions<TRouter, TTo>,
-    ): string {
-      return enqueue(
-        { ...(options as object) },
-        undefined,
-        ({ dismiss }: ToastRenderProps) => render({ dismiss }),
-        undefined,
-        routerOf(),
-      );
+    <TRouter extends AnyRouter = RegisteredRouter, const TTo extends string | undefined = undefined>(
+      options: ToastOptions<TRouter, TTo>,
+    ): string => enqueue(options as never, undefined, undefined, undefined, routerOf()),
+    {
+      success: shortcut("success", routerOf),
+      error: shortcut("error", routerOf),
+      warning: shortcut("warning", routerOf),
+      /** Renders any Nitro UI tree as a toast; its `dismiss` closes it. */
+      custom<TRouter extends AnyRouter = RegisteredRouter, const TTo extends string | undefined = undefined>(
+        render: (props: ToastRenderProps) => ReactNode,
+        options?: CustomToastOptions<TRouter, TTo>,
+      ): string {
+        return enqueue(
+          { ...(options as object) },
+          undefined,
+          ({ dismiss }: ToastRenderProps) => render({ dismiss }),
+          undefined,
+          routerOf(),
+        );
+      },
+      /** Shows one of `__root`'s named variants: a `render` variant with its component's props, else with toast options. */
+      variant(name: string, ...args: unknown[]): string {
+        const [input] = args as [Record<string, unknown> | undefined];
+        // Resolved once: `__root`'s toast option may be a function of the theme.
+        const router = routerOf();
+        const resolvedConfigs = configs(router);
+        const variant = resolvedConfigs.root.variants?.[name];
+        return variant?.render === undefined
+          ? enqueue({ ...input }, name, undefined, resolvedConfigs, router)
+          : enqueue({ props: input ?? {} }, name, undefined, resolvedConfigs, router);
+      },
+      /** Removes a toast, on screen or waiting. */
+      dismiss(id: string): void {
+        dismissToast(id);
+      },
     },
-    /** Shows one of `__root`'s named variants: a `render` variant with its component's props, else with toast options. */
-    variant(name: string, ...args: unknown[]): string {
-      const [input] = args as [Record<string, unknown> | undefined];
-      // Resolved once: `__root`'s toast option may be a function of the theme.
-      const router = routerOf();
-      const resolvedConfigs = configs(router);
-      const variant = resolvedConfigs.root.variants?.[name];
-      return variant?.render === undefined
-        ? enqueue({ ...input }, name, undefined, resolvedConfigs, router)
-        : enqueue({ props: input ?? {} }, name, undefined, resolvedConfigs, router);
-    },
-    /** Removes a toast, on screen or waiting. */
-    dismiss(id: string): void {
-      dismissToast(id);
-    },
-  },
-);
+  );
 }
 
 /**
