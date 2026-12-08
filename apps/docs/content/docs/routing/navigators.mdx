@@ -25,7 +25,10 @@ Each tab is a folder with a layout route. The tab's `screen` options are tab bar
 
 ```tsx title="src/routes/_tabs/a/route.tsx"
 export const Route = createFileRoute("/_tabs/a")({
-  screen: { title: "Inbox", tabBarBadge: 3 },
+  loader: () => fetchInbox(),
+  // A function re-runs when its params, loader data, theme or locale change.
+  // loaderData is undefined until the tab has loaded, so the badge starts empty.
+  screen: ({ loaderData }) => ({ title: "Inbox", tabBarBadge: loaderData?.unread }),
   // Defaults for every screen in the Inbox stack.
   screenOptions: { headerTintColor: 0xff8c00ff },
 });
