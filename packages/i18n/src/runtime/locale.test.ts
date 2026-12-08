@@ -101,6 +101,10 @@ describe("locale", () => {
     expect(matchLocale(["pt-BR"], ["pt", "pt-BR"])).toBe("pt-BR");
     expect(matchLocale(["es-419"], ["en", "es"])).toBe("es");
     expect(matchLocale(["de"], ["en", "es"])).toBeUndefined();
+    expect(matchLocale(["pt-PT"], ["en", "pt-BR"])).toBe("pt-BR");
+    expect(matchLocale(["en-GB"], ["en-US", "es"])).toBe("en-US");
+    expect(matchLocale(["zh-Hant-TW"], ["zh-Hans", "zh-Hant"])).toBe("zh-Hant");
+    expect(matchLocale(["en_GB"], ["es", "en"])).toBe("en");
   });
 
   test("the router's own dialog texts are translated, and the app's catalog wins over them", async () => {

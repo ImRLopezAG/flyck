@@ -33,14 +33,20 @@ function translatorFor(locale: string, config: Pick<I18nRuntimeConfig, "sourceLo
   return Object.assign(createSourceTranslator(locale, config, messages), { locale, setLocale }) as Translator;
 }
 
-/** The first of `preferred` the app ships: an exact tag, else the same language. */
+/**
+ * The first of `preferred` the app ships: an exact tag, else the tag with its last subtags
+ * dropped one by one (zh-Hant-TW → zh-Hant → zh), else any shipped locale of the same language.
+ */
 export function matchLocale(preferred: readonly string[], locales: readonly string[]): string | undefined {
   const lower = locales.map((locale) => locale.toLowerCase());
   for (const tag of preferred) {
-    const exact = lower.indexOf(tag.toLowerCase());
-    if (exact !== -1) return locales[exact];
-    const language = lower.indexOf(tag.split(/[-_]/)[0]!.toLowerCase());
-    if (language !== -1) return locales[language];
+    const parts = tag.toLowerCase().split(/[-_]/);
+    for (let length = parts.length; length > 0; length--) {
+      const index = lower.indexOf(parts.slice(0, length).join("-"));
+      if (index !== -1) return locales[index];
+    }
+    const sameLanguage = lower.findIndex((locale) => locale.split(/[-_]/)[0] === parts[0]);
+    if (sameLanguage !== -1) return locales[sameLanguage];
   }
   return undefined;
 }
