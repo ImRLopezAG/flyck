@@ -8,6 +8,7 @@ const DEFAULT_STATE: AppState = "active";
 
 const states = new Map<string, AppState>();
 const listeners = new Map<string, Set<AppStateListener>>();
+const primaryListeners = new Set<AppStateListener>();
 const activations = new Map<string, number>();
 let activationCount = 0;
 let connecting: string | undefined;
@@ -34,7 +35,9 @@ export function reportAppState(windowId: string, state: AppState) {
   states.set(windowId, state);
   if (state === "active") activations.set(windowId, ++activationCount);
   // A copy, so a listener that unsubscribes does not skip the next one.
-  for (const listener of Array.from(listeners.get(windowId) ?? [])) {
+  const toCall = [...(listeners.get(windowId) ?? [])];
+  if (windowId === primary) toCall.push(...primaryListeners);
+  for (const listener of toCall) {
     try {
       listener(state, previous);
     } catch (error) {
@@ -75,6 +78,17 @@ export function subscribeAppState(windowId: string, listener: AppStateListener) 
   };
 }
 
+/**
+ * Calls `listener` on each change of the primary window's app state, whichever window that is when
+ * it changes, so it can be added before any window connects. Returns a function that stops it.
+ */
+export function subscribePrimaryAppState(listener: AppStateListener) {
+  primaryListeners.add(listener);
+  return () => {
+    primaryListeners.delete(listener);
+  };
+}
+
 /** Forgets every window's state and listeners; for tests. */
 export function resetAppStates() {
   primary = undefined;
@@ -82,5 +96,6 @@ export function resetAppStates() {
   activations.clear();
   activationCount = 0;
   listeners.clear();
+  primaryListeners.clear();
   connecting = undefined;
 }
