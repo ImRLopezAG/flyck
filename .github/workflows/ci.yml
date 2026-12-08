@@ -12,10 +12,42 @@ concurrency:
   group: ci-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 jobs:
-  gate:
-    runs-on: macos-15
+  # Decides what a pull request needs. Pushes to main always run everything, because
+  # release.yml publishes only a commit whose full CI passed.
+  changes:
+    runs-on: ubuntu-latest
+    outputs:
+      code: ${{ steps.diff.outputs.code }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
+      - id: diff
+        name: Classify changed files
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          if [ "$GITHUB_EVENT_NAME" != "pull_request" ]; then
+            echo "code=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          # Anything outside the docs site, Markdown and brand assets counts as code.
+          code="$(git diff --name-only "$BASE"...HEAD \
+            | grep -vE '^(apps/docs/|assets/brand/|docs/)|\.md$' || true)"
+          echo "Code changes:"; echo "${code:-(none)}"
+          if [ -n "$code" ]; then echo "code=true"; else echo "code=false"; fi >> "$GITHUB_OUTPUT"
+  gate:
+    needs: changes
+    runs-on: macos-15
+    env:
+      CODE: ${{ needs.changes.outputs.code }}
+      # On pull requests, typecheck and test only the packages the change affects and
+      # their dependents. Turborepo compares against the pull request's base branch.
+      AFFECTED: ${{ github.event_name == 'pull_request' && '--affected' || '' }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
         with:
           bun-version: 1.4.4
@@ -30,25 +62,45 @@ jobs:
           distribution: temurin
           java-version: "17"
       - name: Install Kotlin for native consent checks
+        if: env.CODE == 'true'
         run: brew install kotlin
       - run: bun install --frozen-lockfile
-      - run: bun run build
-      - run: bun run generate:examples
-      - run: bun run typecheck
-      - run: bun run test --concurrency=4
       - run: bun run lint
       - run: bun run format:check
+      # Documentation-only pull requests: build and check the docs site and nothing else.
+      - name: Documentation build and checks
+        if: env.CODE != 'true'
+        run: bunx turbo run build test --filter=@flyck/docs
+      - run: bun run build
+        if: env.CODE == 'true'
+      - run: bun run generate:examples
+        if: env.CODE == 'true'
+      - run: bunx turbo run typecheck $AFFECTED
+        if: env.CODE == 'true'
+      - run: bun run test:scripts && bunx turbo run test --concurrency=4 $AFFECTED
+        if: env.CODE == 'true'
       - name: Cross-package augmentation checks
+        if: env.CODE == 'true'
         run: bun run --cwd packages/type-tests test
       - name: Native consent shells
+        if: env.CODE == 'true'
         run: bun run --cwd packages/telemetry test:native
       - name: Documentation build
+        if: env.CODE == 'true'
         run: bun run --cwd apps/docs build
       - run: bun run pack:all
+        if: env.CODE == 'true'
       - run: bun run check:consumer
+        if: env.CODE == 'true'
       - run: bun run check:stock-turso
+        if: env.CODE == 'true'
       - run: bun run check:versions
+        if: env.CODE == 'true'
   minimal-app:
+    needs: changes
+    # Builds the packed starter on both platforms; documentation-only pull requests skip it,
+    # which GitHub counts as passing for required checks.
+    if: needs.changes.outputs.code == 'true'
     # Nitro UI's iOS template is an Xcode 27 project (objectVersion 110), which only the
     # xcode-27 image can open; Android keeps the general macOS image.
     runs-on: ${{ matrix.platform == 'ios' && 'xcode-27' || 'macos-26' }}
