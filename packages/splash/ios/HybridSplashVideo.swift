@@ -20,9 +20,20 @@ final class HybridSplashVideo: HybridSplashVideoSpec {
   private var endObserver: NSObjectProtocol?
   private var failObserver: NSObjectProtocol?
   private var statusObservation: NSKeyValueObservation?
+  private var foregroundObserver: NSObjectProtocol?
+  private var player: AVPlayer?
   private var ended = false
+  /// The video ended before `onEnd` was set (props can arrive in any order, and a missing file
+  /// ends in the `source` setter), so it is reported once `onEnd` arrives.
+  private var endPending = false
 
-  var onEnd: (any Callback<(), Void>)?
+  var onEnd: (any Callback<(), Void>)? {
+    didSet {
+      guard endPending, onEnd != nil else { return }
+      endPending = false
+      report()
+    }
+  }
 
   var resizeMode: SplashVideoResizeMode = .cover {
     didSet { view.playerLayer.videoGravity = resizeMode == .contain ? .resizeAspect : .resizeAspectFill }
@@ -39,6 +50,13 @@ final class HybridSplashVideo: HybridSplashVideoSpec {
     try super.init()
     view.backgroundColor = .clear
     view.playerLayer.videoGravity = .resizeAspectFill
+    // iOS pauses an AVPlayer when the app goes to the background; play on where it stopped.
+    foregroundObserver = NotificationCenter.default.addObserver(
+      forName: UIApplication.willEnterForegroundNotification, object: nil, queue: .main
+    ) { [weak self] _ in
+      guard let self, !self.ended else { return }
+      self.player?.play()
+    }
   }
 
   private func play() {
@@ -64,12 +82,21 @@ final class HybridSplashVideo: HybridSplashVideoSpec {
       DispatchQueue.main.async { self?.finish() }
     }
     view.playerLayer.player = player
+    self.player = player
     player.play()
   }
 
   private func finish() {
     if ended { return }
     ended = true
+    if onEnd == nil {
+      endPending = true
+      return
+    }
+    report()
+  }
+
+  private func report() {
     do {
       try onEnd?.callSync(())
     } catch {
@@ -88,5 +115,6 @@ final class HybridSplashVideo: HybridSplashVideoSpec {
 
   deinit {
     stopObserving()
+    if let foregroundObserver { NotificationCenter.default.removeObserver(foregroundObserver) }
   }
 }
