@@ -183,13 +183,19 @@ function mergeRefs<T>(...refs: (Ref<T> | undefined)[]) {
  */
 export function Styled(props: StyledProps) {
   const { __c: Component, __s, __sp, __t, __l, ref, ...rest } = props;
-  const { descriptor, inline, className } = useMemo(() => describe(__s, __sp), [__s, __sp]);
+  // A swapped source or a root variable set at runtime changes what the layers resolve to, and
+  // which conditions a class list built at runtime depends on. Only build-time constants ignore it.
+  const constant =
+    typeof __s === "object" && __s !== null && "native" in __s && (__sp ?? []).every((spread) => !spread);
+  const generation = useSourceGeneration(!constant);
+  const { descriptor, inline, className } = useMemo(
+    () => describe(__s, __sp),
+    // oxlint-disable-next-line react-hooks/exhaustive-deps -- generation stands for the live style table
+    [__s, __sp, generation],
+  );
   const deps = "native" in descriptor ? undefined : descriptor.deps;
   const conditions = deps?.conditions ?? [];
   const groups = "native" in descriptor ? [] : descriptor.groups;
-
-  // A swapped source or a root variable set at runtime changes what the layers resolve to.
-  const generation = useSourceGeneration(deps !== undefined && deps.conditions.length > 0);
   const scheme = useColorSchemeCondition(uses(conditions, "scheme"));
   const motion = useReducedMotionCondition(uses(conditions, "motion"));
   const size = useWindowSizeCondition(

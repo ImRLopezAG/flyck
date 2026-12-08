@@ -55,6 +55,8 @@ export function setRootVariables(key: string, variables: RootVariables | undefin
     table.root.push(...layers);
     runtimeLayers.set(key, layers);
   }
+  // Runtime class lists re-read which conditions the new values depend on.
+  cache = new Map();
   bumpSourceGeneration();
 }
 
