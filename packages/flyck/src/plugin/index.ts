@@ -1,3 +1,4 @@
+import { realpathSync } from "node:fs";
 import { dirname, join } from "node:path";
 import type { Plugin } from "rolldown";
 import { createRouteGenerator } from "./generate";
@@ -87,20 +88,23 @@ export default function flyck(
   input?: unknown,
 ): Plugin[] {
   const options = parseOptions(input);
+  // One real path for every part, so a symlinked app root resolves the same tree the bundler reports.
+  const root = realpathSync(context.root);
+  const build = { ...context, root };
   const plugins = [
     clientModePlugin(),
-    routerEntryPlugin(context.root, options),
-    routeTreePlugin(context, options),
-    splashPlugin(context.root, options.splash),
-    themePlugin(context.root, context.platform, options),
-    linkingPlugin(context, options.linking),
-    queryPlugin(context.root),
+    routerEntryPlugin(root, options),
+    routeTreePlugin(build, options),
+    splashPlugin(root, options.splash),
+    themePlugin(root, context.platform, options),
+    linkingPlugin(build, options.linking),
+    queryPlugin(root),
     // The packages flyck ships with, which need no app.json entry.
-    ...shippedPackagePlugins(context, { srcDirectory: options.srcDirectory, routerEntry: options.routerEntry }),
+    ...shippedPackagePlugins(build, { srcDirectory: options.srcDirectory, routerEntry: options.routerEntry }),
   ];
   // Tooling runs without a platform; it reads the on-disk tree, typed from the shared or iOS files.
   if (context.platform === "ios" || context.platform === "android") {
-    plugins.push(platformPlugin(context.root, options, context.platform as Platform));
+    plugins.push(platformPlugin(root, options, context.platform as Platform));
   }
   return plugins;
 }

@@ -125,3 +125,23 @@ describe("injectRegistration", () => {
     expect(transform("x", `${root}/app/router.tsx`)?.code).toBe(`import "virtual:flyck/db";\nx`);
   });
 });
+
+describe("a symlinked app root", () => {
+  it("shares one set of entries with its real path", async () => {
+    const { mkdtempSync, rmSync, symlinkSync } = await import("node:fs");
+    const { tmpdir } = await import("node:os");
+    const { join } = await import("node:path");
+    const real = mkdtempSync(join(tmpdir(), "flyck-real-"));
+    const link = `${real}-link`;
+    symlinkSync(real, link, "dir");
+    try {
+      contributeFooter({ root: link, platform: "ios" }, "@flyck/auth", () => ({ register: { auth: "A" } }));
+      expect(footerContributions({ root: real, platform: "ios" }, tree).map((entry) => entry.packageName)).toEqual([
+        "@flyck/auth",
+      ]);
+    } finally {
+      rmSync(link, { force: true });
+      rmSync(real, { recursive: true, force: true });
+    }
+  });
+});
