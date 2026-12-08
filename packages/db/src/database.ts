@@ -125,7 +125,9 @@ export function databaseFromClient(
               const result = await statement.stepWithIo();
               if (result === 1) break;
               if (result !== 2) throw new Error(`Turso statement failed with status ${result}`);
-              rows.push(Array.from({ length: columns.length }, (_, index) => checkedValue(statement.readColumnValue(index))));
+              rows.push(
+                Array.from({ length: columns.length }, (_, index) => checkedValue(statement.readColumnValue(index))),
+              );
             }
             return rows as T[];
           } finally {
