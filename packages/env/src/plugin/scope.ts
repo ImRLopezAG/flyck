@@ -59,7 +59,6 @@ const BLOCK_SCOPES = new Set(["BlockStatement", "ForStatement", "ForInStatement"
  */
 export function moduleBindingReferences(program: AnyNode, names: ReadonlySet<string>): (target: AnyNode) => boolean {
   const root: Scope = { parent: undefined, names: new Set(), hoists: true };
-  const scopes = new Map<AnyNode, Scope>([[program, root]]);
   const scopeOf = new Map<AnyNode, Scope>();
   const child = (parent: Scope, hoists: boolean): Scope => ({ parent, names: new Set(), hoists });
   const declare = (scope: Scope, pattern: unknown) => {
@@ -113,7 +112,6 @@ export function moduleBindingReferences(program: AnyNode, names: ReadonlySet<str
       default:
         if (BLOCK_SCOPES.has(node.type)) inner = child(scope, false);
     }
-    if (inner !== scope) scopes.set(node, inner);
     for (const next of children(node)) collect(next as AnyNode, inner);
   };
   for (const next of children(program)) collect(next as AnyNode, root);
