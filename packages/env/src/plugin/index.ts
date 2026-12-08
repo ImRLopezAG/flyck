@@ -36,6 +36,11 @@ function readOptions(options: unknown): Required<EnvPluginOptions> {
   if (typeof value !== "object" || Array.isArray(value)) {
     throw new Error("@flyck/env/plugin options must be an object.");
   }
+  for (const key of Object.keys(value)) {
+    if (key !== "prefix" && key !== "schema") {
+      throw new Error(`@flyck/env/plugin has no option ${key}; it accepts prefix and schema.`);
+    }
+  }
   for (const key of ["prefix", "schema"] as const) {
     if (value[key] !== undefined && typeof value[key] !== "string") {
       throw new Error(`@flyck/env/plugin option ${key} must be a string.`);

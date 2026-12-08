@@ -112,6 +112,10 @@ test("rejects options that are not an object with string fields", () => {
   expect(() => envPlugin({ root, platform: "ios", mode: "development" }, { prefix: 1 })).toThrow(/prefix/);
 });
 
+test("rejects unknown option keys such as a mistyped prefix", () => {
+  expect(() => envPlugin({ root, platform: "ios", mode: "development" }, { prefx: "APP_" })).toThrow(/no option prefx/);
+});
+
 test("iOS and Android bundles built at the same time both get their values", async () => {
   write(".env", "NITRO_PUBLIC_API_URL=https://api.example\n");
   const codes = await Promise.all([build("ios"), build("android"), build("ios"), build("android")]);
