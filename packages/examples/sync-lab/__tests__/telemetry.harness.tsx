@@ -33,9 +33,10 @@ describe("telemetry native queue", () => {
     };
     const first = createTelemetry(options, store);
     first.setOnline(false);
+    // Events tracked without consent are dropped, so consent comes first; the queue is held offline.
+    first.setConsent(true);
     first.setRoute("/notes/$id");
     first.track("offline");
-    first.setConsent(true);
     await first.flush();
     expect(events.length).toBe(0);
     const restarted = createTelemetry(options, store);

@@ -1,5 +1,7 @@
 import { describe, expect, it } from "nitro-ui-harness";
 import { createSourceTranslator, messageId } from "@flyck/i18n";
+// An app loads Spanish plural and relative-time data with the es catalog chunk; load it here the same way.
+import "virtual:flyck/i18n/catalog/es";
 
 // Hermes `Intl` on the device, in the two locales sync-lab ships (R126). Dates format in UTC so
 // the result does not depend on the device's time zone.
