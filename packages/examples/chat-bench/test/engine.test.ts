@@ -182,3 +182,31 @@ describe("ChatEngine", () => {
     expect(chat.size).toBeLessThan(900 + 300);
   });
 });
+
+describe("send status", () => {
+  it("adds a sent message as pending and updates its row in place", () => {
+    const chat = engine();
+    const before = chat.items().length;
+    const added = chat.add(true, "On my way", true, { status: "pending" });
+    expect(added.kind).toBe("append");
+    const id = chat.lastAddedId;
+    const update = chat.setStatus(id, "sent");
+    expect(update.kind).toBe("update");
+    if (update.kind !== "update") return;
+    expect(update.item.key).toBe(String(id));
+    expect(update.item.data).toMatchObject({ status: "sent", read: false });
+    expect(update.index).toBe(chat.size - 1);
+    const read = chat.setStatus(id, "read");
+    expect(read.kind === "update" && read.item.data).toMatchObject({ status: "read", read: true });
+    expect(chat.setStatus(id, "read").kind).toBe("none");
+    expect(chat.items().length).toBeGreaterThan(before);
+  });
+
+  it("restores a stored message at its own time", () => {
+    const chat = engine();
+    chat.add(true, "Earlier", true, { status: "failed", at: NOW - 60 });
+    const row = chat.items().at(-1)!.data as { status?: string; time: string };
+    expect(row.status).toBe("failed");
+    expect(row.time).toBe(clock(NOW - 60));
+  });
+});

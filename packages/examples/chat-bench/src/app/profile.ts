@@ -25,9 +25,29 @@ export function getProfile(): Profile {
   return profile;
 }
 
+const changes = new Set<() => void>();
+
 export function saveProfile(change: Partial<Profile>) {
   profile = { ...profile, ...change };
   for (const listener of listeners) listener();
+  for (const listener of changes) listener();
+}
+
+/** Puts back the stored profile on launch, field by field. Not a change: nothing is written. */
+export function replaceProfile(stored: object) {
+  const next = { ...profile };
+  for (const key of Object.keys(profile) as (keyof Profile)[]) {
+    const value = (stored as Record<string, unknown>)[key];
+    if (typeof value === "string") next[key] = value;
+  }
+  profile = next;
+  for (const listener of listeners) listener();
+}
+
+/** Calls `listener` after each edit. Returns a function that stops. */
+export function onProfileChange(listener: () => void) {
+  changes.add(listener);
+  return () => void changes.delete(listener);
 }
 
 export function useProfile(): Profile {

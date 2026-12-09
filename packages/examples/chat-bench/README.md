@@ -29,6 +29,12 @@ bun run test                           # unit tests (test/)
 
 `@flyck/auth` guards every screen but `/sign-in` (`src/app/guard.ts`). The local provider (`src/app/session.ts`) needs no server: any phone number and any 6-digit code sign in, and the session is kept in the secure store. Settings › Account signs out; Settings › Privacy › App lock asks for Face ID, Touch ID or a fingerprint when the app comes back after 15 seconds away. Device harnesses start signed in as a test user (`startTestSession()` in `__tests__/app.ts`).
 
+## Saved state and the outbox
+
+`@flyck/db` keeps what the user changes in a local Turso database (`src/database.ts`, migrated on open): the chats' pinned, archived, favorite and unread flags, the messages they send with their status, the settings and the profile (`src/app/persist.ts`). The root route waits for it, so a relaunch opens where the user left off. The generated conversation is never stored.
+
+Sending writes the message as pending and queues it in `@flyck/db`'s outbox (`src/app/outbox.ts`), on flyck's paused-mutation queue: offline, it waits, also across a restart, and goes out in order when the network returns. The bubble shows a clock while pending, grey ticks once sent and accent ticks once read (with read receipts on). The server is simulated on the phone (`src/app/mockServer.ts`); it refuses a message starting with `/fail`, which shows the red failed mark.
+
 ## The Lists drawer
 
 `src/routes/_tabs/chats/_lists.tsx` is a `navigator: "drawer"` layout around the chat list and Archived: All, Unread, Favorites, Groups, the user's own lists (`?list=work`) and Archived, with counts. On an iPad or a wide Android window it docks beside the chats as a sidebar of folders, where a messenger on a tablet shows them. On a phone it opens from the "…" menu's Lists entry or an edge swipe, and on Android also from the menu icon at the start of the top app bar; there it is Material's modal navigation drawer, over the top app bar, the bottom navigation and the status bar, and "…" is the overflow at the end of the bar. It sits inside the Chats tab, and the conversation is outside it, so the conversation's back swipe is never taken by the drawer.

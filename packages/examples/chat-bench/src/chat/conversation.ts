@@ -4,6 +4,8 @@ import { ChatController } from "./controller";
 import { ChatEngine, type ChatEngineOptions, type Message } from "./engine";
 import { wallNow } from "./format";
 import { chatLayout, FONT_SIZE } from "./metrics";
+import { storedMessages } from "../app/persist";
+import { onMessageStatus, retry, sendText } from "../app/outbox";
 
 /** The benchmark conversation: 10,000 messages with Maya. */
 export const CONTACT = { id: "maya", name: "Maya Torres", status: "online" } as const;
@@ -36,9 +38,53 @@ function createChat(options: Partial<ChatEngineOptions> = {}) {
   return new ChatController(engine);
 }
 
+/** Which list row shows each message the user sent, by stored id, per chat. */
+const sentRows = new WeakMap<ChatController, Map<string, number>>();
+const sentText = new Map<string, { chatId: string; text: string }>();
+
+onMessageStatus((id, status) => {
+  for (const controller of [current, ...others.values()]) {
+    const row = controller === undefined ? undefined : sentRows.get(controller)?.get(id);
+    if (row !== undefined) controller!.setStatus(row, status);
+  }
+});
+
+/** Shows the messages the user sent in this chat before, with their statuses, after its history. */
+function restoreSent(controller: ChatController, chatId: string) {
+  const rows = new Map<string, number>();
+  sentRows.set(controller, rows);
+  void storedMessages(chatId).then((stored) => {
+    for (const message of stored) {
+      if (rows.has(message.id)) continue;
+      sentText.set(message.id, { chatId, text: message.text });
+      rows.set(message.id, controller.add(true, message.text, { status: message.status, at: message.createdAt }));
+    }
+  });
+}
+
+/** Sends a text from the composer: shown at once as pending, then updated as the outbox goes. */
+export function send(controller: ChatController, chatId: string, text: string) {
+  const row = controller.add(true, text, { status: "pending" });
+  void sendText(chatId, text).then((message) => {
+    sentText.set(message.id, { chatId, text });
+    sentRows.get(controller)?.set(message.id, row);
+  });
+}
+
+/** Sends a failed message again. `row` is the list row the user picked. */
+export function retrySent(controller: ChatController, row: number) {
+  for (const [id, shown] of sentRows.get(controller) ?? []) {
+    const message = sentText.get(id);
+    if (shown === row && message !== undefined) void retry({ id, ...message });
+  }
+}
+
 /** The conversation's controller, made on first use. Only the newest window is prepared then. */
 export function chat(): ChatController {
-  current ??= createChat();
+  if (current === undefined) {
+    current = createChat();
+    restoreSent(current, CONTACT.id);
+  }
   return current;
 }
 
@@ -58,6 +104,7 @@ export function chatFor(id: string): ChatController {
     controller = createChat({ messages: all.slice(seed, seed + 120), initial: 120 });
     controller.autoIncoming = false;
     others.set(id, controller);
+    restoreSent(controller, id);
   }
   return controller;
 }
@@ -65,5 +112,6 @@ export function chatFor(id: string): ChatController {
 /** Starts the conversation over, for tests: a fresh window, optionally with other page sizes. */
 export function resetChat(options?: Partial<ChatEngineOptions>): ChatController {
   current = createChat(options);
+  sentRows.set(current, new Map());
   return current;
 }

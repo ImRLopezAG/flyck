@@ -17,7 +17,7 @@ import type { Avatar as AvatarImage } from "../app/directory";
 import { wallpaper } from "./assets";
 import { composerAction, composerHeight, composerTextWidth, type ComposerAction } from "./composer";
 import { LIST_PADDING, type ChatController } from "./controller";
-import { textMetrics } from "./conversation";
+import { send, textMetrics } from "./conversation";
 import { chatRenderers } from "./rows";
 import { paletteFor, type ChatPalette } from "./theme";
 
@@ -227,7 +227,7 @@ export function ConversationScreen({ chat, peer }: { chat: ChatController; peer:
   }, [keyboardOpen, chat]);
 
   const dismiss = useTap(useMemo(() => () => void Keyboard.dismiss().catch(() => {}), []));
-  const send = useMemo(() => (text: string) => chat.add(true, text), [chat]);
+  const onSend = useMemo(() => (text: string) => send(chat, peer.id, text), [chat, peer.id]);
 
   return (
     <View layout={{ flex: 1 }} style={{ background: palette.paper }}>
@@ -248,7 +248,7 @@ export function ConversationScreen({ chat, peer }: { chat: ChatController; peer:
           layout={{ flex: 1 }}
         />
       </View>
-      <Composer chatId={peer.id} onSend={send} />
+      <Composer chatId={peer.id} onSend={onSend} />
     </View>
   );
 }

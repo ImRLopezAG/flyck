@@ -134,7 +134,11 @@ function paletteStyles(palette: ChatPalette) {
       in: { image: icons.tailIn, style: { tintColor: background.in } },
       out: { image: icons.tailOut, style: { tintColor: background.out } },
     },
-    ticks: { read: { tintColor: palette.read }, delivered: { tintColor: palette.delivered } },
+    ticks: {
+      read: { tintColor: palette.read },
+      delivered: { tintColor: palette.delivered },
+      failed: { tintColor: palette.failed },
+    },
     ticksOnPhoto: { tintColor: 0xffffffff },
     share: { background: palette.mediaButton, cornerRadius: SHARE_BUTTON / 2 },
     voice: {
@@ -206,10 +210,18 @@ function Meta({ row, styles, onPhoto = false }: { row: MessageRow; styles: Style
       </Text>
       {row.me ? (
         <Image
-          image={icons.ticks}
+          image={row.status === "pending" ? icons.clock : row.status === "failed" ? icons.alert : icons.ticks}
           resizeMode="contain"
           layout={TICKS_LAYOUT}
-          style={onPhoto ? styles.ticksOnPhoto : row.read ? styles.ticks.read : styles.ticks.delivered}
+          style={
+            row.status === "failed"
+              ? styles.ticks.failed
+              : onPhoto
+                ? styles.ticksOnPhoto
+                : row.read
+                  ? styles.ticks.read
+                  : styles.ticks.delivered
+          }
         />
       ) : null}
     </View>

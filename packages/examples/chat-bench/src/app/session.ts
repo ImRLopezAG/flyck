@@ -1,4 +1,5 @@
 import { createAuth, secureStore, type AuthAdapter, type AuthSession } from "@flyck/auth";
+import "./persist";
 import { getPreferences, preferencesLoaded } from "./preferences";
 import { phoneDigits, validateSignIn, type SignInOptions } from "./signIn";
 

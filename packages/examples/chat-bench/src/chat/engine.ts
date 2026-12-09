@@ -24,6 +24,12 @@ export type Message = {
   duration?: number;
 };
 
+/**
+ * Where the reader's own message is: waiting in the outbox, sent, read by the other side, or
+ * refused. Messages from the file have none: they were all read.
+ */
+export type SendStatus = "pending" | "sent" | "read" | "failed";
+
 export type DayRow = { readonly kind: "day"; readonly day: number };
 export type MessageRow = {
   readonly kind: "text" | "photo" | "voice";
@@ -41,6 +47,8 @@ export type MessageRow = {
   richHeight?: number;
   /** The reader's own message has been read: its ticks are coloured. */
   readonly read: boolean;
+  /** A message the reader sent since launch, or restored from the database. */
+  readonly status?: SendStatus;
   readonly photo?: string;
   readonly photoHeight?: number;
   /** The photo's layout, made once with the row. */
@@ -56,7 +64,15 @@ export type ChatItem = ListItem<ChatRows>;
 export type ChatChange =
   | { kind: "none" }
   | { kind: "append"; items: ChatItem[] }
-  | { kind: "replace"; items: ChatItem[] };
+  | { kind: "replace"; items: ChatItem[] }
+  /** One row changed in place, such as a message's ticks. Its height is unchanged. */
+  | { kind: "update"; index: number; item: ChatItem };
+
+/** How a message is added: its send status and when it was written, in wall-clock seconds. */
+export interface AddOptions {
+  status?: SendStatus;
+  at?: number;
+}
 
 export interface ChatEngineOptions {
   messages: readonly Message[];
@@ -111,6 +127,8 @@ export class ChatEngine {
   private lastDay: number;
   private nextId: number;
   private replayed = 0;
+  /** The id of the row the last `add` made. */
+  lastAddedId = -1;
 
   constructor(options: ChatEngineOptions) {
     this.messages = options.messages;
@@ -346,10 +364,10 @@ export class ChatEngine {
    * Adds a message dated now. `follow` says the reader is at the bottom (or sent it), so the list
    * shows it; otherwise a reader up in the history is left alone and a later page brings it.
    */
-  add(me: boolean, text: string, follow: boolean): ChatChange {
+  add(me: boolean, text: string, follow: boolean, options: AddOptions = {}): ChatChange {
     const wasAtEnd = this.atLiveEnd;
     const start = this.endRow;
-    const now = this.now();
+    const now = options.at ?? this.now();
     const day = dayNumber(now);
     const startsDay = day !== this.lastDay;
     if (startsDay) {
@@ -364,8 +382,10 @@ export class ChatEngine {
       time: clock(now),
       first: startsDay || previous.me !== me,
       ...this.body(text, me),
-      read: false,
+      read: options.status === "read",
+      ...(options.status === undefined ? {} : { status: options.status }),
     };
+    this.lastAddedId = row.id;
     this.live.push(row);
     this.liveHeights.push(Number.NaN);
     this.measureRange(this.endRow - 1, this.endRow);
@@ -393,6 +413,22 @@ export class ChatEngine {
       this.hi = this.endRow;
       this.lo = Math.max(this.firstRow, this.hi - this.initial);
       return { kind: "replace", items: this.items() };
+    }
+    return { kind: "none" };
+  }
+
+  /**
+   * Changes a message's send status, such as pending to sent. Only messages added since launch
+   * have one. Returns the row to update when it is in the list.
+   */
+  setStatus(id: number, status: SendStatus): ChatChange {
+    for (let k = this.endRow - 1; k >= 0; k--) {
+      const row = this.live[k]!;
+      if (row.kind === "day" || row.id !== id) continue;
+      if (row.status === status) return { kind: "none" };
+      this.live[k] = { ...row, status, read: status === "read" };
+      if (k < this.lo || k >= this.hi) return { kind: "none" };
+      return { kind: "update", index: k - this.lo, item: this.item(k) };
     }
     return { kind: "none" };
   }

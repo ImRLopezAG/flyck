@@ -43,9 +43,25 @@ export function setPreferencesLoad(load: Promise<void>) {
   loaded = load;
 }
 
+const changes = new Set<() => void>();
+
 export function setPreference<K extends keyof Preferences>(name: K, value: Preferences[K]) {
+  if (preferences[name] === value) return;
   preferences = { ...preferences, [name]: value };
   for (const listener of listeners) listener();
+  for (const change of changes) change();
+}
+
+/** Puts back stored preferences on launch. Not a change: nothing is written. */
+export function replacePreferences(next: Preferences) {
+  preferences = next;
+  for (const listener of listeners) listener();
+}
+
+/** Calls `listener` after each change the user makes. Returns a function that stops. */
+export function onPreferencesChange(listener: () => void) {
+  changes.add(listener);
+  return () => void changes.delete(listener);
 }
 
 export function usePreferences(): Preferences {

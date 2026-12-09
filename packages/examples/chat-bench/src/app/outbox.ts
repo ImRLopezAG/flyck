@@ -1,0 +1,73 @@
+import { QueryClient } from "@tanstack/query-core";
+import { createOutbox } from "@flyck/db";
+import type { SendStatus } from "../chat/engine";
+import { wallNow } from "../chat/format";
+import { deliver } from "./mockServer";
+import { insertMessage, setMessageStatus, type StoredMessage } from "./persist";
+import { getPreferences } from "./preferences";
+
+// Sending: a message is written to the database as pending, then goes through the outbox. While
+// offline the send waits in flyck's paused-mutation queue, which survives the app being killed,
+// and goes out in order when the network returns. Each change of status is stored and shown as
+// the bubble's ticks: a clock while pending, grey ticks once sent, accent ticks once read, a red
+// mark when the server refused it.
+
+export const queryClient = new QueryClient();
+// Mounted, the client follows the network: paused sends resume when it comes back, even before
+// the router (which also mounts it) exists, as in device harnesses.
+queryClient.mount();
+
+const statusListeners = new Set<(id: string, status: SendStatus) => void>();
+
+/** Calls `listener` with each sent message's new status. Returns a function that stops. */
+export function onMessageStatus(listener: (id: string, status: SendStatus) => void) {
+  statusListeners.add(listener);
+  return () => void statusListeners.delete(listener);
+}
+
+function changeStatus(id: string, status: SendStatus) {
+  void setMessageStatus(id, status);
+  for (const listener of statusListeners) listener(id, status);
+}
+
+/** What the outbox stores for a send: JSON data only. */
+export interface OutgoingMessage {
+  id: string;
+  chatId: string;
+  text: string;
+}
+
+/** How long after a send the other side reads it, while read receipts are on. */
+export const READ_AFTER_MS = 1500;
+
+const outbox = createOutbox({
+  queryClient,
+  id: "flyck-chat",
+  handlers: {
+    sendMessage: async (message: OutgoingMessage, { meta }) => {
+      await deliver(message, String(meta?.offlineMutationId ?? message.id));
+      changeStatus(message.id, "sent");
+      // The other side reads it a moment later; with read receipts off, the ticks stay grey.
+      if (getPreferences().readReceipts) setTimeout(() => changeStatus(message.id, "read"), READ_AFTER_MS);
+    },
+  },
+  onError: (_error, { value }) => changeStatus((value as OutgoingMessage).id, "failed"),
+});
+
+let counter = 0;
+const newId = () =>
+  `m-${Date.now().toString(36)}-${(counter++).toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
+
+/** Stores a text as pending and queues it. Returns what was stored, so the screen can show it. */
+export async function sendText(chatId: string, text: string): Promise<StoredMessage> {
+  const message: StoredMessage = { id: newId(), chatId, kind: "text", text, createdAt: wallNow(), status: "pending" };
+  await insertMessage(message);
+  await outbox.enqueue("sendMessage", { id: message.id, chatId, text });
+  return message;
+}
+
+/** Sends a failed message again, as a new attempt through the outbox. */
+export async function retry(message: Pick<StoredMessage, "id" | "chatId" | "text">) {
+  changeStatus(message.id, "pending");
+  await outbox.enqueue("sendMessage", { id: message.id, chatId: message.chatId, text: message.text });
+}

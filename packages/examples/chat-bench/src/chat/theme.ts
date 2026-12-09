@@ -12,6 +12,8 @@ export interface ChatPalette {
   read: number;
   /** Ticks of a message sent but not read yet. */
   delivered: number;
+  /** The mark on a message the server refused. */
+  failed: number;
   bar: number;
   hairline: number;
   paper: number;
@@ -38,6 +40,7 @@ const light: ChatPalette = {
   meta: 0x00000073,
   read: 0x1a8c7cff,
   delivered: 0x8696a0ff,
+  failed: 0xe5484dff,
   bar: 0xf6f6f6ff,
   hairline: 0x0000002e,
   paper: 0xece5daff,
@@ -63,6 +66,7 @@ const dark: ChatPalette = {
   meta: 0xffffff8c,
   read: 0x5ee0cdff,
   delivered: 0xffffff80,
+  failed: 0xff6369ff,
   bar: 0x161618ff,
   hairline: 0xffffff24,
   paper: 0x0c0f10ff,

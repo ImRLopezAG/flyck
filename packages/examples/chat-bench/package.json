@@ -24,10 +24,12 @@
   },
   "dependencies": {
     "@flyck/auth": "workspace:*",
+    "@flyck/db": "workspace:*",
     "@flyck/share": "workspace:*",
     "@flyck/style": "workspace:*",
     "@flyck/ui": "workspace:*",
     "@react-navigation/core": "7.24.0",
+    "@tanstack/query-core": "5.108.4",
     "@tanstack/router-core": "1.171.39",
     "app-textmetrics": "workspace:*",
     "flyck": "workspace:*",

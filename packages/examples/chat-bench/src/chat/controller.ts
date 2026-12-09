@@ -1,5 +1,5 @@
 import { createListDataSource, type ListDataSource, type ScrollEvent, type ViewRef } from "nitro-ui-renderer";
-import type { ChatChange, ChatEngine, ChatRows } from "./engine";
+import type { AddOptions, ChatChange, ChatEngine, ChatRows, SendStatus } from "./engine";
 
 /** The list's bottom anchor. See ChatController.pinBottom for why the alignment alternates. */
 export type BottomAnchor = { type: keyof ChatRows; key: string; alignment: number };
@@ -133,6 +133,7 @@ export class ChatController {
   // ---------- updates ----------
   private apply(change: ChatChange) {
     if (change.kind === "replace") this.source.replaceData(change.items);
+    else if (change.kind === "update") this.source.updateItem(change.index, change.item);
     else if (change.kind === "append") {
       for (const item of change.items) this.source.insertItem(this.source.itemCount, item);
     }
@@ -157,11 +158,20 @@ export class ChatController {
     this.apply(change);
   }
 
-  /** Adds a message. The list follows it when the reader is at the bottom or sent it. */
-  add(me: boolean, text: string) {
+  /**
+   * Adds a message and returns its row id. The list follows it when the reader is at the bottom
+   * or sent it.
+   */
+  add(me: boolean, text: string, options?: AddOptions): number {
     const follow = me || this.isAtBottom();
-    this.apply(this.engine.add(me, text, follow));
+    this.apply(this.engine.add(me, text, follow, options));
     if (follow) this.pinBottom();
+    return this.engine.lastAddedId;
+  }
+
+  /** Shows a sent message's new status: its ticks, or the failed mark. */
+  setStatus(id: number, status: SendStatus) {
+    this.apply(this.engine.setStatus(id, status));
   }
 
   receive() {
