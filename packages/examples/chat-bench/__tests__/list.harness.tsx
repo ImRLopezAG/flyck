@@ -53,11 +53,27 @@ function setup(items: ListItem<Rows>[]) {
     );
   }
   const renderers: ListRenderers<Rows> = { row: ({ item }) => <Row n={item.data.n} /> };
-  const screen = (anchor: Anchor) => (
-    <List dataSource={source} renderers={renderers} anchorItem={anchor} onScroll={onScroll} layout={{ flex: 1 }} />
+  const box = { current: null as ViewRef | null };
+  const attach = (view: ViewRef | null) => {
+    box.current = view;
+  };
+  // `footer` is a bar under the list, like a chat's composer: changing it resizes the list.
+  const screen = (anchor: Anchor, footer = 0) => (
+    <View layout={{ flex: 1 }}>
+      <View ref={attach} layout={{ flex: 1 }}>
+        <List dataSource={source} renderers={renderers} anchorItem={anchor} onScroll={onScroll} layout={{ flex: 1 }} />
+      </View>
+      <View layout={{ height: footer }} />
+    </View>
   );
   const top = (n: number) => rows.get(n)?.getFrameInWindow().y;
-  return { source, screen, scroll, top };
+  /** How far the row's bottom edge sits above the list's bottom edge. */
+  const gapBelow = (n: number) => {
+    const row = rows.get(n)!.getFrameInWindow();
+    const list = box.current!.getFrameInWindow();
+    return list.y + list.height - (row.y + row.height);
+  };
+  return { source, screen, scroll, top, gapBelow };
 }
 
 describe("flyck List", () => {
@@ -108,5 +124,20 @@ describe("flyck List", () => {
 
     await view.rerender(list.screen({ type: "row", key: "60", alignment: 0.999999 }));
     await waitFor(() => expect(list.scroll.y).toBeCloseTo(resting + height(60), 0), { timeout: 3000 });
+  });
+
+  it("keeps a bottom anchor pinned when the list's height changes", async () => {
+    const list = setup(range(0, 80));
+    const anchor: Anchor = { type: "row", key: "79", alignment: 1 };
+    const view = await render(list.screen(anchor, 120));
+    await waitFor(() => expect(list.top(79)).toBeDefined(), { timeout: 3000 });
+    await frames();
+    expect(Math.abs(list.gapBelow(79))).toBeLessThan(1);
+    // The bar below shrinks (the list grows), then grows (the list shrinks), as a composer or keyboard does.
+    for (const footer of [36, 300, 0, 120]) {
+      await view.rerender(list.screen(anchor, footer));
+      await frames(4);
+      expect(Math.abs(list.gapBelow(79))).toBeLessThan(1);
+    }
   });
 });

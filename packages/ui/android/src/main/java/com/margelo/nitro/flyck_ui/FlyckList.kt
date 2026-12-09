@@ -272,12 +272,13 @@ class HybridFlyckListView private constructor(
       if (anchored && layout.findViewByPosition(anchorPosition) == null) {
         layout.scrollToPositionWithOffset(anchorPosition, 0)
       }
-      val content = refresh ?: recycler
-      content.measure(
-        View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY),
-        View.MeasureSpec.makeMeasureSpec(height, View.MeasureSpec.EXACTLY),
-      )
-      content.layout(0, 0, width, height)
+      layOut(width, height)
+      // A smaller viewport keeps the first row in place, which can push an anchored row at the
+      // bottom out of layout. Bring it back at the new size before aligning it.
+      if (anchored && layout.findViewByPosition(anchorPosition) == null) {
+        layout.scrollToPositionWithOffset(anchorPosition, 0)
+        layOut(width, height)
+      }
       if (anchored) alignAnchor()
       reportOffset()
       if (update != null) {
@@ -287,6 +288,15 @@ class HybridFlyckListView private constructor(
     } finally {
       applying = false
     }
+  }
+
+  private fun layOut(width: Int, height: Int) {
+    val content = refresh ?: recycler
+    content.measure(
+      View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY),
+      View.MeasureSpec.makeMeasureSpec(height, View.MeasureSpec.EXACTLY),
+    )
+    content.layout(0, 0, width, height)
   }
 
   private fun alignAnchor() {

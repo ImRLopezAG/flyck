@@ -48,10 +48,15 @@ describe("chat-bench", () => {
     expect(chat.engine.size).toBeLessThan(300);
     // The conversation has 10,000 messages; launch prepares a window, not the history.
     expect(chat.engine.preparedHistory).toBeLessThan(300);
-    const newest = chat.rowFrame(chat.engine.lastMessageItem.key)!;
-    const list = chat.listFrame()!;
-    expect(newest.y + newest.height).toBeLessThanOrEqual(list.y + list.height + 1);
-    expect(newest.y + newest.height).toBeGreaterThan(list.y + list.height - 40);
+    // Pinned: only the list's bottom padding (8pt) between the newest message and the composer.
+    await waitFor(
+      () => {
+        const row = chat.rowFrame(chat.engine.lastMessageItem.key)!;
+        const box = chat.listFrame()!;
+        expect(Math.abs(box.y + box.height - 8 - (row.y + row.height))).toBeLessThan(1.5);
+      },
+      { timeout: 3000 },
+    );
   });
 
   it("appends an incoming message and stays anchored at the bottom", async () => {
