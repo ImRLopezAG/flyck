@@ -3,7 +3,6 @@ package com.margelo.nitro.flyck
 import android.annotation.SuppressLint
 import android.content.Context
 import android.content.res.ColorStateList
-import android.graphics.Color
 import android.util.TypedValue
 import android.view.Menu
 import android.view.SubMenu
@@ -360,8 +359,6 @@ private constructor(override val nativeState: ViewState, private val host: Drawe
     val states = ColorStateList(arrayOf(checked, intArrayOf()), intArrayOf(tint, idle))
     navigation.itemIconTintList = states
     navigation.itemTextColor = states
-    navigation.itemShapeFillColor =
-      ColorStateList(arrayOf(checked, intArrayOf()), intArrayOf((tint and 0x00ffffff) or 0x2e000000, Color.TRANSPARENT))
   }
 
   private fun headerView(text: String) =
