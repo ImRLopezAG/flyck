@@ -463,18 +463,23 @@ class HybridFlyckListView private constructor(
     }
   }
 
-  /** [1] The pixel offset of each row, as CellView rounds declared sizes, when every row has one. */
+  /**
+   * [1] The pixel offset of each row when every row has a declared size. Edges are rounded from the
+   * running total in points, not size by size: rounding each row on its own drifted by hundreds of
+   * points over 10,000 rows, so the offsets JavaScript computed from the same sizes (end of list,
+   * maintainScrollAtEnd) never matched. Each cell is then given exactly the pixels between its edges.
+   */
   private fun declaredStarts(rows: List<Row>): LongArray? {
-    val density = nativeState.density
+    val density = nativeState.density.toDouble()
     // One extra slot: the total length, which onScroll reports as the content size.
     val starts = LongArray(rows.size + 1)
-    var offset = 0L
+    var points = 0.0
     for ((index, row) in rows.withIndex()) {
       val size = (if (horizontal) row.item.width else row.item.height) ?: return null
-      starts[index] = offset
-      offset += (size * density).roundToInt()
+      starts[index] = Math.round(points * density)
+      points += size
     }
-    starts[rows.size] = offset
+    starts[rows.size] = Math.round(points * density)
     return starts
   }
 
@@ -548,6 +553,10 @@ class HybridFlyckListView private constructor(
       // A declared size is the cell's size before React renders, so the row measures exactly.
       val frame = Frame(0.0, 0.0, width ?: content.layoutFrame.width, height ?: content.layoutFrame.height)
       if (content.layoutFrame != frame || content.view.isLayoutRequested) content.setFrame(frame)
+      val starts = declaredStarts
+      holder.cell.mainAxisPixels =
+        if (starts != null && position < rows.size) (starts[position + 1] - starts[position]).toInt() else -1
+      holder.cell.horizontal = horizontal
       render.callSync(holder.cellId.toDouble(), holder.container, item.id, position.toDouble())
     }
   }
@@ -561,7 +570,7 @@ class HybridFlyckListView private constructor(
     val onApplied: Callback<() -> Unit>,
   )
 
-  private class Holder(cell: Cell, val container: HybridFlyckListCellView, val cellId: Int) :
+  private class Holder(val cell: Cell, val container: HybridFlyckListCellView, val cellId: Int) :
     RecyclerView.ViewHolder(cell) {
     var width: Double? = null
     var height: Double? = null
@@ -569,13 +578,20 @@ class HybridFlyckListView private constructor(
 
   /** A row: as large as its content's layout frame, which a declared size fixes. */
   private class Cell(context: Context, private val content: ViewState) : ViewGroup(context) {
+    /** [1] Exact pixels on the scroll axis from the declared edges, or -1 to round the frame. */
+    var mainAxisPixels = -1
+    var horizontal = false
+
     init {
       addView(content.view)
     }
 
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
-      val width = (content.layoutFrame.width * content.density).roundToInt().coerceAtLeast(0)
-      val height = (content.layoutFrame.height * content.density).roundToInt().coerceAtLeast(0)
+      var width = (content.layoutFrame.width * content.density).roundToInt().coerceAtLeast(0)
+      var height = (content.layoutFrame.height * content.density).roundToInt().coerceAtLeast(0)
+      if (mainAxisPixels >= 0) {
+        if (horizontal) width = mainAxisPixels else height = mainAxisPixels
+      }
       setMeasuredDimension(resolveSize(width, widthMeasureSpec), resolveSize(height, heightMeasureSpec))
       content.view.measure(
         MeasureSpec.makeMeasureSpec(width, MeasureSpec.EXACTLY),

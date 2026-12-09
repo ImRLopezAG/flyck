@@ -187,6 +187,35 @@ describe("flyck List (FlashList / Legend List API)", () => {
     }
   });
 
+  it("maintainScrollAtEnd keeps a 10,000-row chat of mixed heights pinned as messages arrive", async () => {
+    const list = setup();
+    const height = (n: number) => ROW + (n % 5) * 22;
+    let data = messages(0, 10_000);
+    const total = () => data.reduce((sum, row) => sum + height(row.n), 0);
+    const screen = () => (
+      <List
+        data={data}
+        getItemType={(row) => (row.n % 8 === 0 ? "photo" : "text")}
+        getFixedItemSize={(row) => height(row.n)}
+        renderItem={list.renderItem}
+        onScroll={list.onScroll}
+        initialScrollAtEnd
+        maintainScrollAtEnd
+        layout={{ flex: 1 }}
+      />
+    );
+    const view = await render(screen());
+    await waitFor(() => expect(list.scroll.y).toBeCloseTo(total() - list.scroll.viewport, 0), { timeout: 5000 });
+    await frames(30);
+    for (const n of [10_000, 10_001, 10_002, 10_003, 10_004]) {
+      data = [...data, message(n)];
+      await view.rerender(screen());
+      await frames(20);
+      await waitFor(() => expect(list.scroll.y).toBeCloseTo(total() - list.scroll.viewport, 0), { timeout: 3000 });
+      await waitFor(() => expect(list.top(n)).toBeDefined(), { timeout: 3000 });
+    }
+  });
+
   it("alignItemsAtEnd puts a short list's rows at the bottom", async () => {
     const list = setup();
     const box = { current: null as ViewRef | null };
