@@ -33,8 +33,8 @@ histories put an assignment-looking line inside a quoted value, a `#` inside quo
 endings, every run. The driver renders the file, calls `parseEnv`, and observes the record; the
 check compares it with the model.
 
-Limits: the name `__proto__` is not generated: what `parseEnv` owes for it is an open design
-question. Escapes other than `\n` and `\r` in double quotes, a backslash in double quotes, and
+Limits: the name `__proto__` is not generated: `parseEnv` ignores it with a warning, checked in
+`src/plugin/loadEnvFiles.test.ts`. Escapes other than `\n` and `\r` in double quotes, a backslash in double quotes, and
 unterminated quotes are not generated, so what `parseEnv` does with them is not checked: the
 `value.length > 1` guard decides only a lone quote (`A="`), which is one. Nor is a
 single- or backtick-quoted value that ends with a backslash: `parseEnv` reads `\'` as a quote

@@ -19,10 +19,19 @@ export function envFileNames(mode: string, platform: "ios" | "android" | undefin
 const LINE =
   /^[ \t]*(?:export[ \t]+)?([\w.-]+)[ \t]*=[ \t]*('(?:\\'|[^'])*'|"(?:\\"|[^"])*"|`(?:\\`|[^`])*`|[^#\r\n]*)?[ \t]*(?:#.*)?$/gm;
 
-/** Parses dotenv syntax: comments, `export`, quoted values and `\n` escapes in double quotes. */
-export function parseEnv(source: string): Record<string, string> {
+/**
+ * Parses dotenv syntax: comments, `export`, quoted values and `\n` escapes in double quotes. A
+ * `__proto__` name is ignored, with one warning naming `file`.
+ */
+export function parseEnv(source: string, file = ".env"): Record<string, string> {
   const values: Record<string, string> = {};
+  let warned = false;
   for (const [, name, raw = ""] of source.replace(/\r\n?/g, "\n").matchAll(LINE)) {
+    if (name === "__proto__") {
+      if (!warned) console.warn(`${file}: ignoring the name "__proto__".`);
+      warned = true;
+      continue;
+    }
     let value = raw.trim();
     const quote = value[0];
     if ((quote === '"' || quote === "'" || quote === "`") && value.endsWith(quote) && value.length > 1) {
@@ -44,12 +53,13 @@ export function loadEnvFiles(options: LoadEnvOptions): Record<string, string> {
  * last, or `process` for a process variable.
  */
 export function loadEnv(options: LoadEnvOptions): { values: Record<string, string>; sources: Record<string, string> } {
-  const merged: Record<string, string> = {};
-  const origin: Record<string, string> = {};
+  // Null-prototype records: no name read from a file or the process can reach a prototype.
+  const merged: Record<string, string> = Object.create(null);
+  const origin: Record<string, string> = Object.create(null);
   for (const name of envFileNames(options.mode, options.platform)) {
     const path = join(options.root, name);
     if (!existsSync(path)) continue;
-    for (const [key, value] of Object.entries(parseEnv(readFileSync(path, "utf8")))) {
+    for (const [key, value] of Object.entries(parseEnv(readFileSync(path, "utf8"), name))) {
       merged[key] = value;
       origin[key] = name;
     }
@@ -61,8 +71,8 @@ export function loadEnv(options: LoadEnvOptions): { values: Record<string, strin
       origin[name] = "process";
     }
   }
-  const values: Record<string, string> = {};
-  const sources: Record<string, string> = {};
+  const values: Record<string, string> = Object.create(null);
+  const sources: Record<string, string> = Object.create(null);
   for (const [name, value] of Object.entries(merged)) {
     if (!name.startsWith(options.prefix)) continue;
     values[name] = value;

@@ -1,7 +1,7 @@
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { afterEach, beforeEach, expect, test } from "vite-plus/test";
+import { afterEach, beforeEach, expect, test, vi } from "vite-plus/test";
 import { envFileNames, loadEnv, loadEnvFiles, parseEnv } from "./loadEnvFiles";
 
 let root: string;
@@ -104,4 +104,26 @@ test("candidate files include ones that do not exist yet, in precedence order", 
 test("an empty value does not swallow the next line", () => {
   expect(parseEnv("NITRO_PUBLIC_FOO=\nSECRET_KEY=abc\n")).toEqual({ NITRO_PUBLIC_FOO: "", SECRET_KEY: "abc" });
   expect(parseEnv("A=\n\nB=2\n")).toEqual({ A: "", B: "2" });
+});
+
+test("a __proto__ name is ignored with one warning", () => {
+  const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+  try {
+    const values = parseEnv("__proto__=x\nA=1\nexport __proto__='{}'\n", ".env.local");
+    expect(values).toEqual({ A: "1" });
+    expect(Object.getPrototypeOf(values)).toBe(Object.prototype);
+    expect(Object.hasOwn(values, "__proto__")).toBe(false);
+    expect(warn).toHaveBeenCalledTimes(1);
+    expect(warn.mock.calls[0]![0]).toContain(".env.local");
+  } finally {
+    warn.mockRestore();
+  }
+});
+
+test("a __proto__ process variable can't set a prototype", () => {
+  const processEnv = { ["__proto__"]: "x", NITRO_PUBLIC_A: "1" } as Record<string, string>;
+  Object.defineProperty(processEnv, "__proto__", { value: "x", enumerable: true });
+  const { values } = loadEnv({ ...base, root, prefix: "", processEnv });
+  expect(Object.getPrototypeOf(values)).toBe(null);
+  expect(values.NITRO_PUBLIC_A).toBe("1");
 });
