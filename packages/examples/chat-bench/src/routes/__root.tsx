@@ -44,9 +44,13 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     const t = useT();
     return (
       <View layout={{ flex: 1, alignItems: "center", justifyContent: "center", gap: 12 }}>
-        <Text fontSize={20}>{t("No such conversation")}</Text>
+        <Text fontSize={20} numberOfLines={1} iosRenderer="core-text">
+          {t("No such conversation")}
+        </Text>
         <Link to="/">
-          <Text color={0x007affff}>{t("Back to the chats")}</Text>
+          <Text color={0x007affff} numberOfLines={1} iosRenderer="core-text">
+            {t("Back to the chats")}
+          </Text>
         </Link>
       </View>
     );

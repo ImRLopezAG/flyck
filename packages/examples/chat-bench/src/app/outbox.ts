@@ -47,7 +47,9 @@ const outbox = createOutbox({
   id: "flyck-chat",
   handlers: {
     sendMessage: async (message: OutgoingMessage, { meta }) => {
-      await deliver(message, String(meta?.offlineMutationId ?? message.id));
+      // The stored mutation's id survives retries and restarts: the server's idempotency key.
+      const key = meta?.offlineMutationId;
+      await deliver(message, typeof key === "string" || typeof key === "number" ? `${key}` : message.id);
       changeStatus(message.id, "sent");
       // The other side reads it a moment later; with read receipts off, the ticks stay grey.
       if (getPreferences().readReceipts) setTimeout(() => changeStatus(message.id, "read"), READ_AFTER_MS);

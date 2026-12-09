@@ -10,7 +10,7 @@ import {
 } from "./preferences";
 import { getProfile, onProfileChange, replaceProfile } from "./profile";
 import { chatStore } from "./store";
-import { mergeChatState, parseStored, type ChatState } from "./persistRules";
+import { columnText, mergeChatState, parseStored, type ChatState } from "./persistRules";
 
 // What the user changes, kept in the local database (src/database.ts) and read back on launch:
 // the chats' flags, the messages they send, the settings and the profile. Writes go one at a
@@ -96,7 +96,7 @@ async function load() {
   replacePreferences({ ...DEFAULT_PREFERENCES, ...(preferences as object | undefined) });
   if (profile !== undefined) replaceProfile(profile as object);
   const states = rows.map((row): ChatState => ({
-    chatId: String(row.chat_id),
+    chatId: columnText(row.chat_id),
     pinned: row.pinned === 1,
     archived: row.archived === 1,
     favorite: row.favorite === 1,
@@ -164,13 +164,13 @@ export async function storedMessages(chatId: string): Promise<StoredMessage[]> {
     [chatId],
   );
   return rows.map((row) => ({
-    id: String(row.id),
-    chatId: String(row.chat_id),
+    id: columnText(row.id),
+    chatId: columnText(row.chat_id),
     kind: row.kind as StoredMessage["kind"],
-    text: String(row.text),
+    text: columnText(row.text),
     ...(row.media_uri == null
       ? {}
-      : { mediaUri: String(row.media_uri), width: Number(row.width ?? 0), height: Number(row.height ?? 0) }),
+      : { mediaUri: columnText(row.media_uri), width: Number(row.width ?? 0), height: Number(row.height ?? 0) }),
     createdAt: Number(row.created_at),
     status: row.status as SendStatus,
   }));

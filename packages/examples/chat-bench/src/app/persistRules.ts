@@ -38,3 +38,7 @@ export function mergeChatState(chats: readonly ChatSummary[], states: readonly C
     };
   });
 }
+
+/** A SQL column as text: a string as it is, a number in decimal, anything else empty. */
+export const columnText = (value: unknown): string =>
+  typeof value === "string" ? value : typeof value === "number" || typeof value === "bigint" ? `${value}` : "";

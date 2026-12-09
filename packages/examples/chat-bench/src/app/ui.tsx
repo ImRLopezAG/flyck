@@ -35,7 +35,8 @@ export function Avatar({
   size,
   ring = false,
 }: {
-  image: AvatarImage | ImageLoader;
+  /** A generated avatar, or a loader such as `fileImage` for a picked photo. */
+  image: AvatarImage;
   size: number;
   ring?: boolean;
 }) {
@@ -82,7 +83,7 @@ export function Secondary({ children, size = 15, lines = 1 }: { children: string
       {children}
     </Text>
   ) : (
-    <Text fontSize={size} color={colors.secondaryText} numberOfLines={lines}>
+    <Text fontSize={size} color={colors.secondaryText} numberOfLines={lines} iosRenderer="label">
       {children}
     </Text>
   );

@@ -148,7 +148,7 @@ function UploadProgress({ progress }: { progress: number }) {
   const percent = Math.round(progress * 100);
   return (
     <View layout={UPLOAD.layout} style={UPLOAD.style}>
-      <Text fontSize={12} color={0xffffffff} numberOfLines={1}>
+      <Text fontSize={12} color={0xffffffff} numberOfLines={1} iosRenderer="core-text">
         {t("Uploading… {percent}%", { percent })}
       </Text>
       <ProgressView value={progress} color={0xffffffff} />
@@ -321,12 +321,15 @@ function Row(props: {
   }, [chat, key]);
   const side = sideOf(row);
   const variant = row.first ? "first" : "rest";
-  // A long press on the bubble opens the message's actions: copy, share, send again.
+  // A long press on the bubble opens the message's actions: copy, share, send again. One
+  // recognizer per cell: a recycled cell binds a new row without making a new native object.
+  const current = useRef(row);
+  current.current = row;
   const press = useMemo(() => {
     const recognizer = new LongPressGestureRecognizer();
-    recognizer.onLongPress = (_, view) => chat.onMessagePress?.(row, view);
+    recognizer.onLongPress = (_, view) => chat.onMessagePress?.(current.current, view);
     return [recognizer];
-  }, [chat, row]);
+  }, [chat]);
   return (
     <View ref={ref} layout={ROW[side][variant]}>
       {row.first ? (

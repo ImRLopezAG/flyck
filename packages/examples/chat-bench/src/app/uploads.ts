@@ -31,7 +31,7 @@ const report = (update: UploadProgress) => {
 };
 
 /** How long the simulated transfer takes per megabyte, and its steps; tests shorten it. */
-export const transferSpeed = { msPerMegabyte: 900, stepMs: 120, minimumMs: 1200 };
+export const transferSpeed = { msPerMegabyte: 2500, stepMs: 120, minimumMs: 1500 };
 
 /** Uploads one file, reporting progress, until done or `signal` aborts. */
 async function transfer(bytes: number, signal: AbortSignal, onProgress: (progress: number) => void) {

@@ -32,10 +32,10 @@ export const Route = createFileRoute("/story/$id")({
         />
         <View layout={{ flexDirection: "row", alignItems: "center", gap: 10, padding: 16, marginTop: insets.top }}>
           <Avatar image={entry.avatar} size={36} />
-          <Text fontSize={16} fontWeight="semibold" color={0xffffffff}>
+          <Text fontSize={16} fontWeight="semibold" color={0xffffffff} numberOfLines={1} iosRenderer="core-text">
             {entry.name}
           </Text>
-          <Text fontSize={14} color={0xffffffcc}>
+          <Text fontSize={14} color={0xffffffcc} numberOfLines={1} iosRenderer="core-text">
             {listTime(update.minutesAgo)}
           </Text>
         </View>

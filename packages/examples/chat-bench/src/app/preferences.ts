@@ -27,6 +27,8 @@ export interface Preferences {
   /** Messages sent, for the one review request after the tenth. */
   sentCount: number;
   reviewAsked: boolean;
+  /** The chats in the system search index, so only those are removed from it. */
+  indexedChats: string[];
 }
 
 export const DEFAULT_PREFERENCES: Preferences = {
@@ -48,6 +50,7 @@ export const DEFAULT_PREFERENCES: Preferences = {
   notificationsAsked: false,
   sentCount: 0,
   reviewAsked: false,
+  indexedChats: [],
 };
 
 let preferences = DEFAULT_PREFERENCES;
@@ -68,7 +71,7 @@ export function setPreferencesLoad(load: Promise<void>) {
 const changes = new Set<() => void>();
 
 export function setPreference<K extends keyof Preferences>(name: K, value: Preferences[K]) {
-  if (preferences[name] === value) return;
+  if (preferences[name] === value || JSON.stringify(preferences[name]) === JSON.stringify(value)) return;
   preferences = { ...preferences, [name]: value };
   for (const listener of listeners) listener();
   for (const change of changes) change();

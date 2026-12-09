@@ -48,7 +48,7 @@ function setup(items: ListItem<Rows>[]) {
     }, [n]);
     return (
       <View ref={ref} layout={{ flex: 1, justifyContent: "center", paddingHorizontal: 12 }}>
-        <Text>{`row ${n}`}</Text>
+        <Text numberOfLines={1} iosRenderer="core-text">{`row ${n}`}</Text>
       </View>
     );
   }

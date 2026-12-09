@@ -39,8 +39,10 @@ export const Route = createFileRoute("/sign-in")({
       <ScrollView>
         <ScrollViewContent>
           <View layout={{ paddingHorizontal: 20, paddingTop: 8, gap: 6 }}>
-            <Text fontSize={17}>{t("Sign in with your phone number to read and send messages.")}</Text>
-            <Text fontSize={15} color={ACCENT}>
+            <Text fontSize={17} iosRenderer="label">
+              {t("Sign in with your phone number to read and send messages.")}
+            </Text>
+            <Text fontSize={15} color={ACCENT} iosRenderer="label">
               {t("This demo has no server: any number and any {length}-digit code work.", { length: CODE_LENGTH })}
             </Text>
           </View>
