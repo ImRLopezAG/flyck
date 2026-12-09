@@ -92,11 +92,19 @@ describe("flyck List (FlashList / Legend List API)", () => {
         renderItem={list.renderItem}
         ListHeaderComponent={() => {
           seen.header = true;
-          return <Text numberOfLines={1} iosRenderer="core-text">header</Text>;
+          return (
+            <Text numberOfLines={1} iosRenderer="core-text">
+              header
+            </Text>
+          );
         }}
         ListFooterComponent={() => {
           seen.footer = true;
-          return <Text numberOfLines={1} iosRenderer="core-text">footer</Text>;
+          return (
+            <Text numberOfLines={1} iosRenderer="core-text">
+              footer
+            </Text>
+          );
         }}
         ItemSeparatorComponent={Separator}
         layout={{ flex: 1 }}
@@ -114,7 +122,11 @@ describe("flyck List (FlashList / Legend List API)", () => {
         renderItem={list.renderItem}
         ListEmptyComponent={() => {
           empty = true;
-          return <Text numberOfLines={1} iosRenderer="core-text">nothing here</Text>;
+          return (
+            <Text numberOfLines={1} iosRenderer="core-text">
+              nothing here
+            </Text>
+          );
         }}
         layout={{ flex: 1 }}
       />,
@@ -169,7 +181,9 @@ describe("flyck List (FlashList / Legend List API)", () => {
     for (const n of [60, 61, 62]) {
       data = [...data, message(n)];
       await view.rerender(screen());
-      await waitFor(() => expect(list.scroll.y).toBeCloseTo((n + 1) * ROW - list.scroll.viewport, 0), { timeout: 3000 });
+      await waitFor(() => expect(list.scroll.y).toBeCloseTo((n + 1) * ROW - list.scroll.viewport, 0), {
+        timeout: 3000,
+      });
     }
   });
 
@@ -178,7 +192,13 @@ describe("flyck List (FlashList / Legend List API)", () => {
     const box = { current: null as ViewRef | null };
     await render(
       <View ref={(view) => void (box.current = view)} layout={{ flex: 1 }}>
-        <List data={messages(0, 3)} getFixedItemSize={() => ROW} renderItem={list.renderItem} alignItemsAtEnd layout={{ flex: 1 }} />
+        <List
+          data={messages(0, 3)}
+          getFixedItemSize={() => ROW}
+          renderItem={list.renderItem}
+          alignItemsAtEnd
+          layout={{ flex: 1 }}
+        />
       </View>,
     );
     await waitFor(

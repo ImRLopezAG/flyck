@@ -12,6 +12,7 @@
 
 import { spawn, spawnSync } from "node:child_process";
 import { appendFileSync, existsSync, mkdirSync, readFileSync } from "node:fs";
+import { createServer } from "node:http";
 
 type Platform = "ios" | "android";
 type Result = { list: string; platform: string; scenario: string; run: number; metrics: Record<string, number> };
@@ -45,9 +46,9 @@ export function summarize(results: Result[]) {
     groups.set(key, [...(groups.get(key) ?? []), result]);
   }
   const lines: string[] = [];
-  for (const [key, runs] of [...groups].sort()) {
+  for (const [key, runs] of [...groups].sort(([a], [b]) => a.localeCompare(b))) {
     const [platform, scenario, list] = key.split("|");
-    const names = [...new Set(runs.flatMap((run) => Object.keys(run.metrics)))].sort();
+    const names = [...new Set(runs.flatMap((run) => Object.keys(run.metrics)))].sort((a, b) => a.localeCompare(b));
     const cells = names.map((name) => {
       const values = runs.map((run) => run.metrics[name]).filter((value): value is number => typeof value === "number");
       if (values.length === 0) return `${name}=–`;
@@ -56,7 +57,11 @@ export function summarize(results: Result[]) {
     });
     lines.push(`| ${platform} | ${scenario} | ${list} | ${runs.length} | ${cells.join("<br>")} |`);
   }
-  return ["| Platform | Scenario | List | Runs | Metrics: median [min–max] |", "| --- | --- | --- | --- | --- |", ...lines].join("\n");
+  return [
+    "| Platform | Scenario | List | Runs | Metrics: median [min–max] |",
+    "| --- | --- | --- | --- | --- |",
+    ...lines,
+  ].join("\n");
 }
 
 // ------------------------------------------------------------------ host metrics
@@ -87,7 +92,9 @@ function androidPssMb(pkg: string, serial: string) {
 function iosPid(app: string) {
   // Simulator apps are host processes; their executable path names the app bundle.
   const name = app === "dev.flyck.chatbench" ? "/NitroUI.app/" : "/ListBenchRN.app/";
-  const line = sh("ps", ["-Ao", "pid=,command="]).split("\n").find((entry) => entry.includes(name) && entry.includes("CoreSimulator"));
+  const line = sh("ps", ["-Ao", "pid=,command="])
+    .split("\n")
+    .find((entry) => entry.includes(name) && entry.includes("CoreSimulator"));
   return line?.trim().split(/\s+/)[0] ?? "";
 }
 function iosCpuSeconds(pid: string) {
@@ -106,10 +113,16 @@ function iosFootprintMb(pid: string) {
 
 async function main() {
   mkdirSync(OUT, { recursive: true });
-  const platform = (arg("platform", "ios") as Platform);
+  const platform = arg("platform", "ios") as Platform;
   const file = `${OUT}/results-${platform}.jsonl`;
   if (process.argv.includes("--summarize")) {
-    const rows = existsSync(file) ? readFileSync(file, "utf8").trim().split("\n").filter(Boolean).map((line) => JSON.parse(line) as Result) : [];
+    const rows = existsSync(file)
+      ? readFileSync(file, "utf8")
+          .trim()
+          .split("\n")
+          .filter(Boolean)
+          .map((line) => JSON.parse(line) as Result)
+      : [];
     console.log(summarize(rows));
     return;
   }
@@ -122,16 +135,19 @@ async function main() {
 
   let onPhase: ((body: Record<string, unknown>) => Promise<void>) | undefined;
   let onResult: ((body: Result) => void) | undefined;
-  const server = Bun.serve({
-    port: PORT,
-    async fetch(request) {
-      const body = (await request.json().catch(() => ({}))) as Record<string, unknown>;
-      const path = new URL(request.url).pathname;
-      if (path === "/phase") await onPhase?.(body);
-      if (path === "/result") onResult?.(body as unknown as Result);
-      return new Response("ok");
-    },
-  });
+  const server = createServer((request, response) => {
+    let text = "";
+    request.on("data", (chunk: Buffer) => (text += chunk.toString()));
+    request.on("end", async () => {
+      let body: Record<string, unknown> = {};
+      try {
+        body = JSON.parse(text) as Record<string, unknown>;
+      } catch {}
+      if (request.url === "/phase") await onPhase?.(body);
+      if (request.url === "/result") onResult?.(body as unknown as Result);
+      response.end("ok");
+    });
+  }).listen(PORT);
 
   // Fallback channels, and the RN app's iOS frame log.
   const frameLog: { epochMs: number; frames: number; janky: number; dropped: number; longestMs: number }[] = [];
@@ -139,11 +155,30 @@ async function main() {
   const logger =
     platform === "android"
       ? spawn("adb", ["-s", device, "logcat", "-v", "raw", "-T", "1"])
-      : spawn("xcrun", ["simctl", "spawn", device, "log", "stream", "--style", "compact", "--predicate", 'eventMessage CONTAINS "BENCH_"']);
+      : spawn("xcrun", [
+          "simctl",
+          "spawn",
+          device,
+          "log",
+          "stream",
+          "--style",
+          "compact",
+          "--predicate",
+          'eventMessage CONTAINS "BENCH_"',
+        ]);
   logger.stdout.on("data", (chunk: Buffer) => {
     for (const line of chunk.toString().split("\n")) {
-      const frames = line.match(/BENCH_FRAMES epochMs=(\d+) frames=(\d+) janky=(\d+) dropped=(\d+) budgetMs=[\d.]+ longestMs=([\d.]+)/);
-      if (frames) frameLog.push({ epochMs: +frames[1]!, frames: +frames[2]!, janky: +frames[3]!, dropped: +frames[4]!, longestMs: +frames[5]! });
+      const frames = line.match(
+        /BENCH_FRAMES epochMs=(\d+) frames=(\d+) janky=(\d+) dropped=(\d+) budgetMs=[\d.]+ longestMs=([\d.]+)/,
+      );
+      if (frames)
+        frameLog.push({
+          epochMs: +frames[1]!,
+          frames: +frames[2]!,
+          janky: +frames[3]!,
+          dropped: +frames[4]!,
+          longestMs: +frames[5]!,
+        });
       const result = line.match(/BENCH_RESULT (\{.*\})/);
       if (result) {
         logLines.push(result[1]!);
@@ -154,14 +189,15 @@ async function main() {
     }
   });
   if (platform === "android") sh("adb", ["-s", device, "reverse", `tcp:${PORT}`, `tcp:${PORT}`]);
-  const clockSkew = platform === "android" ? Number(sh("adb", ["-s", device, "shell", "date", "+%s%3N"]).trim()) - Date.now() : 0;
+  const clockSkew =
+    platform === "android" ? Number(sh("adb", ["-s", device, "shell", "date", "+%s%3N"]).trim()) - Date.now() : 0;
 
   for (const scenario of scenarios) {
     for (let run = 1; run <= runs; run++) {
       for (const list of lists) {
         const app = APPS[list]!;
         spawnSync(agent, ["close", app.id], { stdio: "ignore" });
-        await Bun.sleep(1500);
+        await new Promise((resolve) => setTimeout(resolve, 1500));
         let start: { cpu: number; at: number } | undefined;
         let pid = "";
         onPhase = async () => {
@@ -210,9 +246,12 @@ async function main() {
     }
   }
   logger.kill();
-  server.stop(true);
+  server.close();
   if (platform === "android") sh("adb", ["-s", device, "reverse", "--remove", `tcp:${PORT}`]);
-  const rows = readFileSync(file, "utf8").trim().split("\n").map((line) => JSON.parse(line) as Result);
+  const rows = readFileSync(file, "utf8")
+    .trim()
+    .split("\n")
+    .map((line) => JSON.parse(line) as Result);
   console.log(summarize(rows));
 }
 

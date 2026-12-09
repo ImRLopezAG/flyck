@@ -81,7 +81,15 @@ Native extras: exact layout from `getFixedItemSize`, the reading position kept t
 
 Deprecated, with their replacements: `contentPadding` → `contentContainerStyle` (`paddingTop`, …); `refreshControl` → `refreshing`, `onRefresh`, `progressViewOffset`, `refreshTintColor`; the renderer's `index` → `getIndex()`.
 
-How it compares on device: [List benchmark](https://github.com/ImRLopezAG/flyck/blob/main/docs/research/list-benchmark.md).
+### How it compares
+
+A benchmark ran the same 10,000-message chat and the same scripted workload with flyck `List`, FlashList v2 and Legend List, using Release builds on an iOS simulator and an Android emulator ([full method and numbers](https://github.com/ImRLopezAG/flyck/blob/main/docs/research/list-benchmark.md)). In short:
+
+- iOS: flyck showed no blank rows in any scenario, and FlashList v2 dropped the most frames in fast flings. Messages arriving while pinned cost flyck about 3 frames each, because its rows commit on the main thread.
+- Android: flyck kept 60 fps while pages were prepended. It lost on fast flings (p90 frame 133 ms against 32 ms) and, in the benchmark, did not stay pinned while messages arrived (a known bug).
+- flyck used the most memory, partly because it ran inside the full chat-bench app.
+
+These are simulator and emulator results, so read them as relative. Battery use was not measured.
 
 ## Rendering rows
 

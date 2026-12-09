@@ -1,4 +1,4 @@
-import { createRef, type ReactNode } from "react";
+import { createRef, type ReactElement } from "react";
 import { act, create, type ReactTestRenderer } from "react-test-renderer";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vite-plus/test";
 import { renderedLists, type StubDataSource } from "../test/stubs/nitro-ui-renderer";
@@ -27,7 +27,7 @@ afterEach(() => {
   renderer = undefined;
 });
 
-function mount(node: ReactNode) {
+function mount(node: ReactElement) {
   act(() => {
     renderer = create(node);
   });
@@ -37,7 +37,10 @@ function mount(node: ReactNode) {
 }
 const last = () => renderedLists.at(-1)!;
 const source = () => last().dataSource as StubDataSource;
-const rows = () => source().getSnapshot().entries.map((entry) => entry.item);
+const rows = () =>
+  source()
+    .getSnapshot()
+    .entries.map((entry) => entry.item);
 const scroll = (event: Partial<ListScrollEvent> & { y: number; content: number; viewport?: number }) =>
   act(() =>
     (last().onScroll as (event: ListScrollEvent) => void)({
@@ -51,7 +54,10 @@ const scroll = (event: Partial<ListScrollEvent> & { y: number; content: number; 
 
 describe("List with FlashList / Legend List props", () => {
   test("data + renderItem + keyExtractor + getItemType build typed, keyed rows", () => {
-    const data: Message[] = [{ id: "a", text: "hi" }, { id: "b", text: "pic", kind: "photo" }];
+    const data: Message[] = [
+      { id: "a", text: "hi" },
+      { id: "b", text: "pic", kind: "photo" },
+    ];
     mount(
       <List
         data={data}
@@ -142,9 +148,14 @@ describe("List with FlashList / Legend List props", () => {
         }}
       />,
     );
-    const versions = source().getSnapshot().entries.map((entry) => entry.version);
+    const versions = source()
+      .getSnapshot()
+      .entries.map((entry) => entry.version);
     act(() => renderer!.update(<List data={[...messages(2), ...page]} renderItem={() => null} />));
-    const after = source().getSnapshot().entries.slice(2).map((entry) => entry.version);
+    const after = source()
+      .getSnapshot()
+      .entries.slice(2)
+      .map((entry) => entry.version);
     expect(after).toEqual(versions);
     expect(renders).toBe(3);
   });
@@ -196,10 +207,19 @@ describe("List with FlashList / Legend List props", () => {
       />,
     );
     scroll({ y: 0, content: 1000, firstVisibleIndex: 0, lastVisibleIndex: 2 });
-    expect(onViewableItemsChanged.mock.calls[0]![0].viewableItems.map((token: { key: string }) => token.key)).toEqual(["m0", "m1"]);
+    expect(onViewableItemsChanged.mock.calls[0]![0].viewableItems.map((token: { key: string }) => token.key)).toEqual([
+      "m0",
+      "m1",
+    ]);
     scroll({ y: 50, content: 1000, firstVisibleIndex: 2, lastVisibleIndex: 3 });
     const { changed } = onViewableItemsChanged.mock.calls[1]![0];
-    expect(changed.map((token: { key: string; isViewable: boolean; index: number }) => [token.key, token.isViewable, token.index])).toEqual([
+    expect(
+      changed.map((token: { key: string; isViewable: boolean; index: number }) => [
+        token.key,
+        token.isViewable,
+        token.index,
+      ]),
+    ).toEqual([
       ["m2", true, 2],
       ["m0", false, 0],
     ]);
@@ -226,11 +246,15 @@ describe("List with FlashList / Legend List props", () => {
     const data = messages(20);
     mount(<List data={data} maintainScrollAtEnd renderItem={() => null} />);
     scroll({ y: 1200, content: 2000 });
-    act(() => renderer!.update(<List data={[...data, ...messages(1, 20)]} maintainScrollAtEnd renderItem={() => null} />));
+    act(() =>
+      renderer!.update(<List data={[...data, ...messages(1, 20)]} maintainScrollAtEnd renderItem={() => null} />),
+    );
     expect(native.setAnchorItemId).toHaveBeenLastCalledWith(JSON.stringify(["t:", "m20"]), expect.closeTo(1, 5));
     native.setAnchorItemId.mockClear();
     scroll({ y: 200, content: 2100 });
-    act(() => renderer!.update(<List data={[...data, ...messages(2, 20)]} maintainScrollAtEnd renderItem={() => null} />));
+    act(() =>
+      renderer!.update(<List data={[...data, ...messages(2, 20)]} maintainScrollAtEnd renderItem={() => null} />),
+    );
     expect(native.setAnchorItemId).not.toHaveBeenCalled();
   });
 
@@ -239,7 +263,11 @@ describe("List with FlashList / Legend List props", () => {
     const mvcp = { autoscrollToBottomThreshold: 0.2 };
     mount(<List data={data} maintainVisibleContentPosition={mvcp} renderItem={() => null} />);
     scroll({ y: 1050, content: 2000 }); // 150 from the end, within 0.2 × 800
-    act(() => renderer!.update(<List data={[...data, ...messages(1, 5)]} maintainVisibleContentPosition={mvcp} renderItem={() => null} />));
+    act(() =>
+      renderer!.update(
+        <List data={[...data, ...messages(1, 5)]} maintainVisibleContentPosition={mvcp} renderItem={() => null} />,
+      ),
+    );
     expect(native.setAnchorItemId).toHaveBeenCalledTimes(1);
   });
 
@@ -300,7 +328,12 @@ describe("List with FlashList / Legend List props", () => {
         renderItem={() => null}
       />,
     );
-    expect(last().refreshControl).toEqual({ onRefresh, refreshing: true, progressViewOffset: 12, tintColor: undefined });
+    expect(last().refreshControl).toEqual({
+      onRefresh,
+      refreshing: true,
+      progressViewOffset: 12,
+      tintColor: undefined,
+    });
     expect(last().contentPadding).toEqual({ top: 9, bottom: 4, left: 4, right: 4 });
   });
 

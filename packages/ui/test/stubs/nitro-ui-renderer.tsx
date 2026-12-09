@@ -73,7 +73,9 @@ export class StubDataSource {
   private entries: StubEntry[] = [];
   private next = 1;
   private readonly listeners = new Set<(snapshot: { entries: StubEntry[] }) => void>();
-  constructor(private readonly config: { isContentEqualByType?: Record<string, (a: StubItem, b: StubItem) => boolean> } = {}) {}
+  constructor(
+    private readonly config: { isContentEqualByType?: Record<string, (a: StubItem, b: StubItem) => boolean> } = {},
+  ) {}
   get itemCount() {
     return this.entries.length;
   }

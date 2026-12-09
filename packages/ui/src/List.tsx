@@ -369,7 +369,8 @@ function DataList<T>(props: ListDataProps<T>) {
   // only new or changed rows bind again. The source publishes synchronously to the native list.
   const rows = useMemo(() => {
     const list: { type: string; key: string; data: unknown; width?: number; height?: number }[] = [];
-    if (ListHeaderComponent) list.push({ type: HEADER, key: "h", data: { node: ListHeaderComponent }, ...sized(headerSize) });
+    if (ListHeaderComponent)
+      list.push({ type: HEADER, key: "h", data: { node: ListHeaderComponent }, ...sized(headerSize) });
     if (items.length === 0 && ListEmptyComponent) {
       list.push({ type: EMPTY, key: "e", data: { node: ListEmptyComponent } });
     }
@@ -390,10 +391,25 @@ function DataList<T>(props: ListDataProps<T>) {
       const row: Row<T> = { value, sep, next: sep ? items[index + 1] : undefined };
       list.push({ type, key, data: row, ...sized(size) });
     }
-    if (ListFooterComponent) list.push({ type: FOOTER, key: "f", data: { node: ListFooterComponent }, ...sized(footerSize) });
+    if (ListFooterComponent)
+      list.push({ type: FOOTER, key: "f", data: { node: ListFooterComponent }, ...sized(footerSize) });
     return list;
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [items, keyExtractor, getItemType, getFixedItemSize, extraData, ListHeaderComponent, ListFooterComponent, ListEmptyComponent, ItemSeparatorComponent, headerSize, footerSize, itemSeparatorSize, horizontal]);
+  }, [
+    items,
+    keyExtractor,
+    getItemType,
+    getFixedItemSize,
+    extraData,
+    ListHeaderComponent,
+    ListFooterComponent,
+    ListEmptyComponent,
+    ItemSeparatorComponent,
+    headerSize,
+    footerSize,
+    itemSeparatorSize,
+    horizontal,
+  ]);
 
   // Before paint, so the first native snapshot has the rows.
   const applied = useRef<unknown>(undefined);
@@ -413,7 +429,9 @@ function DataList<T>(props: ListDataProps<T>) {
         RowKey.Provider,
         { value: info.item.key },
         content,
-        data.sep && Separator ? createElement(Separator, { leadingItem: data.value, trailingItem: data.next as T }) : null,
+        data.sep && Separator
+          ? createElement(Separator, { leadingItem: data.value, trailingItem: data.next as T })
+          : null,
       );
     };
     return new Proxy({} as Record<string, unknown>, {
@@ -529,7 +547,8 @@ function SourceList<Types, T>(props: CoreProps<Types, T>) {
   const basePadding = padding(contentContainerStyle, contentPadding);
 
   const autoscroll = maintainVisibleContentPosition?.autoscrollToBottomThreshold;
-  const keepAtEnd = maintainScrollAtEnd !== undefined && maintainScrollAtEnd !== false ? true : autoscroll !== undefined;
+  const keepAtEnd =
+    maintainScrollAtEnd !== undefined && maintainScrollAtEnd !== false ? true : autoscroll !== undefined;
   const endThreshold = maintainScrollAtEndThreshold ?? autoscroll ?? 0.1;
 
   const entries = () => dataSource.getSnapshot().entries as unknown as readonly SourceEntry[];
@@ -592,8 +611,18 @@ function SourceList<Types, T>(props: CoreProps<Types, T>) {
         const size = starts[index + 1]! - starts[index]!;
         const shown = Math.max(0, Math.min(start + size, m.viewport) - Math.max(start, 0));
         if (shown <= 0) return;
-        if (config.itemVisiblePercentThreshold !== undefined && size > 0 && (shown / size) * 100 < config.itemVisiblePercentThreshold) return;
-        if (config.viewAreaCoveragePercentThreshold !== undefined && m.viewport > 0 && (shown / m.viewport) * 100 < config.viewAreaCoveragePercentThreshold) return;
+        if (
+          config.itemVisiblePercentThreshold !== undefined &&
+          size > 0 &&
+          (shown / size) * 100 < config.itemVisiblePercentThreshold
+        )
+          return;
+        if (
+          config.viewAreaCoveragePercentThreshold !== undefined &&
+          m.viewport > 0 &&
+          (shown / m.viewport) * 100 < config.viewAreaCoveragePercentThreshold
+        )
+          return;
       }
       const user = toUser(index, entry.item);
       if (user) visible.set(user.key, { ...user, isViewable: true });
@@ -606,55 +635,62 @@ function SourceList<Types, T>(props: CoreProps<Types, T>) {
     if (changed.length > 0) callback({ viewableItems: [...visible.values()], changed });
   };
 
-  const handleScroll = useCallback((raw: ScrollEvent) => {
-    const event = raw as ListScrollEvent;
-    const current = latestProps.current;
-    const offset = horizontal ? event.contentOffset.x : event.contentOffset.y;
-    const content = event.contentSize ? (horizontal ? event.contentSize.width : event.contentSize.height) : 0;
-    const viewport = event.layoutMeasurement ? (horizontal ? event.layoutMeasurement.width : event.layoutMeasurement.height) : 0;
-    const m: Metrics = {
-      offset,
-      content,
-      viewport,
-      first: event.firstVisibleIndex ?? -1,
-      last: event.lastVisibleIndex ?? -1,
-    };
-    metrics.current = m;
-    current.onScroll?.(event);
-    if (viewport <= 0) return;
-    const fromEnd = content - offset - viewport;
-    atEnd.current = fromEnd <= viewport * endThreshold;
-    const flags = edges.current;
-    if (!flags.loaded && m.first >= 0) {
-      flags.loaded = true;
-      current.onLoad?.({ elapsedTimeInMs: performance.now() - mount });
-    }
-    if (content > 0) {
-      const endLimit = viewport * (current.onEndReachedThreshold ?? 0.5);
-      if (fromEnd <= endLimit) {
-        if (!flags.end || flags.endContent !== content) {
-          flags.end = true;
-          flags.endContent = content;
-          current.onEndReached?.({ distanceFromEnd: fromEnd });
-        }
-      } else flags.end = false;
-      const startLimit = viewport * (current.onStartReachedThreshold ?? 0.5);
-      if (offset <= startLimit) {
-        if (!flags.start || flags.startContent !== content) {
-          flags.start = true;
-          flags.startContent = content;
-          current.onStartReached?.({ distanceFromStart: offset });
-        }
-      } else flags.start = false;
-    }
-    if (current.alignItemsAtEnd && !horizontal) {
-      const rows = content - alignPadRef.current;
-      const next = Math.max(0, Math.floor(viewport - rows));
-      if (Math.abs(next - alignPadRef.current) >= 1) setAlignPad(next);
-    } else if (alignPadRef.current !== 0) setAlignPad(0);
-    updateViewability(m);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [horizontal]);
+  const handleScroll = useCallback(
+    (raw: ScrollEvent) => {
+      const event = raw as ListScrollEvent;
+      const current = latestProps.current;
+      const offset = horizontal ? event.contentOffset.x : event.contentOffset.y;
+      const content = event.contentSize ? (horizontal ? event.contentSize.width : event.contentSize.height) : 0;
+      const viewport = event.layoutMeasurement
+        ? horizontal
+          ? event.layoutMeasurement.width
+          : event.layoutMeasurement.height
+        : 0;
+      const m: Metrics = {
+        offset,
+        content,
+        viewport,
+        first: event.firstVisibleIndex ?? -1,
+        last: event.lastVisibleIndex ?? -1,
+      };
+      metrics.current = m;
+      current.onScroll?.(event);
+      if (viewport <= 0) return;
+      const fromEnd = content - offset - viewport;
+      atEnd.current = fromEnd <= viewport * endThreshold;
+      const flags = edges.current;
+      if (!flags.loaded && m.first >= 0) {
+        flags.loaded = true;
+        current.onLoad?.({ elapsedTimeInMs: performance.now() - mount });
+      }
+      if (content > 0) {
+        const endLimit = viewport * (current.onEndReachedThreshold ?? 0.5);
+        if (fromEnd <= endLimit) {
+          if (!flags.end || flags.endContent !== content) {
+            flags.end = true;
+            flags.endContent = content;
+            current.onEndReached?.({ distanceFromEnd: fromEnd });
+          }
+        } else flags.end = false;
+        const startLimit = viewport * (current.onStartReachedThreshold ?? 0.5);
+        if (offset <= startLimit) {
+          if (!flags.start || flags.startContent !== content) {
+            flags.start = true;
+            flags.startContent = content;
+            current.onStartReached?.({ distanceFromStart: offset });
+          }
+        } else flags.start = false;
+      }
+      if (current.alignItemsAtEnd && !horizontal) {
+        const rows = content - alignPadRef.current;
+        const next = Math.max(0, Math.floor(viewport - rows));
+        if (Math.abs(next - alignPadRef.current) >= 1) setAlignPad(next);
+      } else if (alignPadRef.current !== 0) setAlignPad(0);
+      updateViewability(m);
+      // eslint-disable-next-line react-hooks/exhaustive-deps
+    },
+    [horizontal],
+  );
 
   const scrollToIndex = (params: ScrollToIndexParams) => {
     const list = entries();
@@ -666,8 +702,11 @@ function SourceList<Types, T>(props: CoreProps<Types, T>) {
     const position = params.viewPosition ?? 0;
     if (starts && m.viewport > 0) {
       const size = starts[listIndex + 1]! - starts[listIndex]!;
-      const pad = horizontal ? (basePadding?.left ?? 0) + (basePadding?.right ?? 0) : (basePadding?.top ?? 0) + (basePadding?.bottom ?? 0);
-      const offset = starts[listIndex]! + alignPadRef.current - position * (m.viewport - pad - size) - (params.viewOffset ?? 0);
+      const pad = horizontal
+        ? (basePadding?.left ?? 0) + (basePadding?.right ?? 0)
+        : (basePadding?.top ?? 0) + (basePadding?.bottom ?? 0);
+      const offset =
+        starts[listIndex]! + alignPadRef.current - position * (m.viewport - pad - size) - (params.viewOffset ?? 0);
       handle.current?.scrollToOffset?.(offset, params.animated ?? true);
     } else {
       // Sizes unknown: the native anchor places the row once it is laid out, without animation.
@@ -677,35 +716,33 @@ function SourceList<Types, T>(props: CoreProps<Types, T>) {
     return new Promise<void>((resolve) => nextFrame(() => resolve()));
   };
 
-  useImperativeHandle(
-    ref,
-    (): ListRef<T> => ({
-      scrollToOffset: ({ offset, animated }) => handle.current?.scrollToOffset?.(offset, animated ?? true),
-      scrollToIndex,
-      scrollToItem: ({ item, ...rest }) => {
-        const index = indexOfItem?.(item) ?? -1;
-        if (index >= 0) void scrollToIndex({ index, ...rest });
-      },
-      scrollToEnd: (params) => {
-        const m = metrics.current;
-        if (params?.animated && m.viewport > 0) handle.current?.scrollToOffset?.(Math.max(0, m.content - m.viewport), true);
-        else pinToEnd();
-      },
-      scrollToTop: (params) => handle.current?.scrollToOffset?.(0, params?.animated ?? true),
-      getState: () => {
-        const m = metrics.current;
-        return {
-          scroll: m.offset,
-          scrollLength: m.viewport,
-          contentLength: m.content,
-          isAtStart: m.offset <= 0,
-          isAtEnd: m.content - m.offset - m.viewport <= 1,
-          start: m.first,
-          end: m.last,
-        };
-      },
-    }),
-  );
+  useImperativeHandle(ref, (): ListRef<T> => ({
+    scrollToOffset: ({ offset, animated }) => handle.current?.scrollToOffset?.(offset, animated ?? true),
+    scrollToIndex,
+    scrollToItem: ({ item, ...rest }) => {
+      const index = indexOfItem?.(item) ?? -1;
+      if (index >= 0) void scrollToIndex({ index, ...rest });
+    },
+    scrollToEnd: (params) => {
+      const m = metrics.current;
+      if (params?.animated && m.viewport > 0)
+        handle.current?.scrollToOffset?.(Math.max(0, m.content - m.viewport), true);
+      else pinToEnd();
+    },
+    scrollToTop: (params) => handle.current?.scrollToOffset?.(0, params?.animated ?? true),
+    getState: () => {
+      const m = metrics.current;
+      return {
+        scroll: m.offset,
+        scrollLength: m.viewport,
+        contentLength: m.content,
+        isAtStart: m.offset <= 0,
+        isAtEnd: m.content - m.offset - m.viewport <= 1,
+        start: m.first,
+        end: m.last,
+      };
+    },
+  }));
 
   const startAtEnd = initialScrollAtEnd === true || maintainVisibleContentPosition?.startRenderingFromBottom === true;
   const [initialEnd] = useState(() => {
@@ -719,10 +756,7 @@ function SourceList<Types, T>(props: CoreProps<Types, T>) {
     onRefresh != null
       ? { onRefresh, refreshing: refreshing === true, progressViewOffset, tintColor: refreshTintColor }
       : refreshControl;
-  const pad =
-    alignPad > 0
-      ? { ...basePadding, top: (basePadding?.top ?? 0) + alignPad }
-      : basePadding;
+  const pad = alignPad > 0 ? { ...basePadding, top: (basePadding?.top ?? 0) + alignPad } : basePadding;
 
   return (
     <NitroList

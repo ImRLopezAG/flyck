@@ -92,11 +92,33 @@ export function generateMessages(count = BENCH_MESSAGES, seed = BENCH_SEED): Ben
     if (next() < 0.12) {
       const photo = Math.floor(next() * 3);
       const photoHeight = [220, 275, 147][photo]!;
-      out.push({ id, key: `m${id}`, me, time, kind: "photo", text: "", lines: 0, photo, photoHeight, height: photoRowHeight(photoHeight) });
+      out.push({
+        id,
+        key: `m${id}`,
+        me,
+        time,
+        kind: "photo",
+        text: "",
+        lines: 0,
+        photo,
+        photoHeight,
+        height: photoRowHeight(photoHeight),
+      });
     } else {
       const lines = 1 + Math.min(4, Math.floor(-Math.log(1 - next()) * 1.2));
       const text = sentence(next, lines * 30 + Math.floor(next() * 20));
-      out.push({ id, key: `m${id}`, me, time, kind: "text", text, lines, photo: 0, photoHeight: 0, height: textRowHeight(lines) });
+      out.push({
+        id,
+        key: `m${id}`,
+        me,
+        time,
+        kind: "text",
+        text,
+        lines,
+        photo: 0,
+        photoHeight: 0,
+        height: textRowHeight(lines),
+      });
     }
   }
   return out;
@@ -451,8 +473,9 @@ export class BenchSession {
 }
 
 export function parseRunParams(query: Record<string, unknown>, list: string, platform: string): RunParams {
-  const scenario = typeof query.scenario === "string" && (SCENARIOS as readonly string[]).includes(query.scenario)
-    ? (query.scenario as Scenario)
-    : "cold";
+  const scenario =
+    typeof query.scenario === "string" && (SCENARIOS as readonly string[]).includes(query.scenario)
+      ? (query.scenario as Scenario)
+      : "cold";
   return { list, platform, scenario, run: Number(query.run ?? 1) || 1 };
 }

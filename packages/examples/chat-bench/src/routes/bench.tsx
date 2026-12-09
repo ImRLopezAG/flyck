@@ -31,15 +31,31 @@ const Row = memo(function Row({ message, session }: { message: BenchMessage; ses
   const background = message.me ? COLORS.out : COLORS.in;
   if (message.kind === "photo") {
     return (
-      <View layout={{ height: message.height, paddingTop: GEOMETRY.gap, paddingHorizontal: GEOMETRY.side, alignItems: side }}>
-        <View layout={{ padding: GEOMETRY.photoInset, width: GEOMETRY.photoWidth + 2 * GEOMETRY.photoInset }} style={{ background, cornerRadius: 10 }}>
+      <View
+        layout={{
+          height: message.height,
+          paddingTop: GEOMETRY.gap,
+          paddingHorizontal: GEOMETRY.side,
+          alignItems: side,
+        }}
+      >
+        <View
+          layout={{ padding: GEOMETRY.photoInset, width: GEOMETRY.photoWidth + 2 * GEOMETRY.photoInset }}
+          style={{ background, cornerRadius: 10 }}
+        >
           <Image
             image={PHOTOS[message.photo]!}
             resizeMode="cover"
             layout={{ width: GEOMETRY.photoWidth, height: message.photoHeight }}
             style={{ cornerRadius: 8 }}
           />
-          <Text fontSize={GEOMETRY.metaFontSize} color={COLORS.meta} numberOfLines={1} iosRenderer="core-text" layout={{ height: GEOMETRY.meta, alignSelf: "flex-end" }}>
+          <Text
+            fontSize={GEOMETRY.metaFontSize}
+            color={COLORS.meta}
+            numberOfLines={1}
+            iosRenderer="core-text"
+            layout={{ height: GEOMETRY.meta, alignSelf: "flex-end" }}
+          >
             {message.time}
           </Text>
         </View>
@@ -47,15 +63,28 @@ const Row = memo(function Row({ message, session }: { message: BenchMessage; ses
     );
   }
   return (
-    <View layout={{ height: message.height, paddingTop: GEOMETRY.gap, paddingHorizontal: GEOMETRY.side, alignItems: side }}>
+    <View
+      layout={{ height: message.height, paddingTop: GEOMETRY.gap, paddingHorizontal: GEOMETRY.side, alignItems: side }}
+    >
       <View
-        layout={{ maxWidth: "75%", paddingVertical: GEOMETRY.padV, paddingHorizontal: GEOMETRY.padH, height: message.height - GEOMETRY.gap }}
+        layout={{
+          maxWidth: "75%",
+          paddingVertical: GEOMETRY.padV,
+          paddingHorizontal: GEOMETRY.padH,
+          height: message.height - GEOMETRY.gap,
+        }}
         style={{ background, cornerRadius: 10 }}
       >
         <Text fontSize={GEOMETRY.fontSize} lineHeight={GEOMETRY.line} color={COLORS.text} numberOfLines={message.lines}>
           {message.text}
         </Text>
-        <Text fontSize={GEOMETRY.metaFontSize} color={COLORS.meta} numberOfLines={1} iosRenderer="core-text" layout={{ height: GEOMETRY.meta, alignSelf: "flex-end" }}>
+        <Text
+          fontSize={GEOMETRY.metaFontSize}
+          color={COLORS.meta}
+          numberOfLines={1}
+          iosRenderer="core-text"
+          layout={{ height: GEOMETRY.meta, alignSelf: "flex-end" }}
+        >
           {message.time}
         </Text>
       </View>
@@ -120,7 +149,12 @@ export const Route = createFileRoute("/bench")({
           onStartReachedThreshold={1}
           layout={{ flex: 1 }}
         />
-        <Text fontSize={10} numberOfLines={1} iosRenderer="core-text" layout={{ position: "absolute", bottom: 2, left: 4 }}>
+        <Text
+          fontSize={10}
+          numberOfLines={1}
+          iosRenderer="core-text"
+          layout={{ position: "absolute", bottom: 2, left: 4 }}
+        >
           {`flyck ${params.scenario} #${params.run}: ${status}`}
         </Text>
       </View>
