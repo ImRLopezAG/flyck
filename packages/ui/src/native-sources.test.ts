@@ -20,12 +20,16 @@ describe("ui native sources", () => {
     expect(broken).toEqual([]);
   });
 
+  // A source check, not a device test: the fade is on the native cell's alpha, which no JS API can
+  // read (a row's ViewRef is its content view inside the cell). The row behaviour around it (rows
+  // rebinding in place, no re-render on index shifts) is covered on device in chat-bench's list harness.
   it("never fade or cross-fade chat rows while the list follows its anchor (list flicker)", () => {
     const kotlin = read(join(kotlinDir, "FlyckList.kt"));
     expect(kotlin).toContain("supportsChangeAnimations = false");
     expect(kotlin).toMatch(/animateAdd[\s\S]*anchorPosition == RecyclerView.NO_POSITION/);
     const swift = read(join(root, "ios/FlyckList.swift"));
-    expect(swift).toContain("let animating = animated && items != nil && anchorId == nil");
+    // Only updates that insert rows skip the animation; deletes and moves keep theirs.
+    expect(swift).toContain("let animating = animated && items != nil && !(anchorId != nil && inserts)");
     expect(swift).toContain("animatingDifferences: animating");
   });
 
