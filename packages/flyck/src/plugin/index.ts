@@ -12,6 +12,7 @@ import { themePlugin } from "./theme";
 import { shippedPackagePlugins } from "./shipped";
 import { queryPlugin, routerEntryPlugin } from "./virtualEntry";
 import type { BuildContext } from "./registry";
+import { selfContainedBundlePlugin, workspaceSourcePlugin } from "./workspaceSource";
 
 export type { RouterPluginOptions } from "./options";
 export {
@@ -109,6 +110,8 @@ export default function flyck(
   if (context.platform === "ios" || context.platform === "android") {
     plugins.push(platformPlugin(root, options, context.platform as Platform));
   }
+  // The dev server compiles linked workspace packages from source and never serves a bundle with a leftover import.
+  if (context.mode === "development") plugins.unshift(workspaceSourcePlugin(root), selfContainedBundlePlugin());
   return plugins;
 }
 

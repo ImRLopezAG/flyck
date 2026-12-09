@@ -12,6 +12,7 @@ internal import UIKit
 // [2] Reading position. In a vertical list with no anchor, the topmost visible row that survives
 //     an update stays where it is on screen when rows are inserted or removed above it.
 // [3] Finger first. An anchor requested while a finger is on the list is dropped.
+// [4] No fade for rows added while the list follows an anchor (see apply), as on Android.
 //
 // Remove it once NitroUI ships these (see docs/upstream/nitro-ui-list.md).
 
@@ -367,7 +368,12 @@ final class FlyckCollectionView: UICollectionView, UICollectionViewDelegateFlowL
       renderable.removeAll()
     }
     if crossChanged { flow.invalidateLayout() }
-    source.apply(native, animatingDifferences: animated && items != nil) { [weak self] in
+    // [4] Rows added while the list follows its anchor (a chat pinned to its newest message) appear
+    // at once. UICollectionView fades an inserted row in from alpha 0 while the anchor has already
+    // scrolled it on screen, so a chat receiving a message a second flashed each new bubble; the
+    // anchor's scroll is the motion. Android's FlyckList skips the same fade.
+    let animating = animated && items != nil && anchorId == nil
+    source.apply(native, animatingDifferences: animating) { [weak self] in
       self?.applied(generation: current)
     }
     layoutIfNeeded()

@@ -32,6 +32,7 @@ import kotlin.math.roundToInt
 //     onScroll is the sum of the sizes above, not an average-based estimate.
 // [3] Finger first. An anchor requested while a finger drags the list is dropped.
 // [4] No fade for rows added while the list follows an anchor (see the animator below).
+// [5] No cross-fade for a changed row: it rebinds in place, as on iOS.
 //
 // Remove it once NitroUI ships these (see docs/upstream/nitro-ui-list.md).
 
@@ -66,6 +67,11 @@ class HybridFlyckListView private constructor(
       dispatchAddFinished(holder)
       return false
     }
+  }.apply {
+    // [5] A changed row rebinds in place. DefaultItemAnimator would cross-fade a second copy of it
+    // over the first, so a chat row that changes as a message arrives (its ticks, its group tail)
+    // flashed twice: both copies half transparent, overlapping while the list scrolled.
+    supportsChangeAnimations = false
   }
   private val handler = createMainHandler()
   private val flush = Runnable { applyPending() }

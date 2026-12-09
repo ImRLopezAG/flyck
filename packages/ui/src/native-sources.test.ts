@@ -20,6 +20,15 @@ describe("ui native sources", () => {
     expect(broken).toEqual([]);
   });
 
+  it("never fade or cross-fade chat rows while the list follows its anchor (list flicker)", () => {
+    const kotlin = read(join(kotlinDir, "FlyckList.kt"));
+    expect(kotlin).toContain("supportsChangeAnimations = false");
+    expect(kotlin).toMatch(/animateAdd[\s\S]*anchorPosition == RecyclerView.NO_POSITION/);
+    const swift = read(join(root, "ios/FlyckList.swift"));
+    expect(swift).toContain("let animating = animated && items != nil && anchorId == nil");
+    expect(swift).toContain("animatingDifferences: animating");
+  });
+
   it("cover a toast's window under the Android app switcher, as the core covers its sheets", () => {
     expect(read(join(kotlinDir, "HybridToastOverlay.kt"))).toContain("PrivacyShield.raiseSwitcherCover()");
   });
