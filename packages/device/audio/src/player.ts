@@ -109,12 +109,21 @@ export function createVoicePlayer(uri: string, options: VoicePlayerOptions = {},
     load() {
       loading ??= (async () => {
         set({ state: "loading" });
+        const player = audioNatives().player();
+        native = player;
+        // dispose() during the load replaces `native`; this load is then stale.
+        const stale = () => native !== player;
         try {
-          native = audioNatives().player();
-          const durationMs = await native.load(uri);
+          const durationMs = await player.load(uri);
+          if (stale()) {
+            player.unload();
+            return;
+          }
           set({ state: "paused", durationMs, positionMs: 0 });
           events.onLoad?.(durationMs);
         } catch (error) {
+          if (stale()) return;
+          native = undefined;
           loading = undefined;
           set({ state: "idle" });
           fail(error);
@@ -125,6 +134,8 @@ export function createVoicePlayer(uri: string, options: VoicePlayerOptions = {},
     },
     async play() {
       await api.load();
+      // Disposed while loading: there is nothing to play.
+      if (native === undefined || snapshot.state === "idle") return;
       if (exclusive && playing !== undefined && playing !== api) playing.pause();
       playing = api;
       native!.play();
@@ -150,6 +161,7 @@ export function createVoicePlayer(uri: string, options: VoicePlayerOptions = {},
     },
     async seek(positionMs) {
       await api.load();
+      if (native === undefined || snapshot.state === "idle") return;
       const clamped = Math.min(Math.max(0, positionMs), snapshot.durationMs);
       native!.seek(clamped);
       set({ positionMs: clamped, ...(snapshot.state === "ended" ? { state: "paused" as const } : {}) });
