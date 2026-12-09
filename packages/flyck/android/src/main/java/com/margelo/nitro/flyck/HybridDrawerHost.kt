@@ -356,6 +356,26 @@ private constructor(override val nativeState: ViewState, private val host: Drawe
   override val isOpen: Boolean
     get() = if (permanent) !dockedHidden else modalOpen
 
+  override val panelFrame: DoubleArray
+    get() {
+      val navigation = host.navigation
+      val decor = navigation.rootView
+      if (permanent || !modalOpen || !navigation.isAttachedToWindow || navigation.parent !== host.drawer) {
+        return DoubleArray(6)
+      }
+      val density = navigation.resources.displayMetrics.density.toDouble()
+      val at = IntArray(2)
+      navigation.getLocationInWindow(at)
+      return doubleArrayOf(
+        at[0] / density,
+        at[1] / density,
+        navigation.width / density,
+        navigation.height / density,
+        decor.width / density,
+        decor.height / density,
+      )
+    }
+
   override fun attachTo(parent: HybridViewControllerSpec) {}
 
   override fun removeFromParent() {

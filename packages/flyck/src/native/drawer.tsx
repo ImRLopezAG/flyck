@@ -117,6 +117,11 @@ export interface DrawerSnapshot {
   isDocked: boolean;
   /** Android: whether the screen's top app bar shows the drawer's navigation icon, read from the native bar. */
   navigationIconShown: boolean;
+  /**
+   * The open modal panel's frame and the window's size in points, `[x, y, width, height,
+   * windowWidth, windowHeight]`; zeros while none is on screen. Read from the native panel.
+   */
+  panelFrame: number[];
   focused: boolean;
   controls: DrawerControls;
   /** Picks an item as a tap on its row does. */
@@ -272,6 +277,7 @@ export function DrawerNavigator({ layoutId, children }: { layoutId: string; chil
         isOpen: host?.isOpen ?? false,
         isDocked: controlsRef.current.isDocked,
         navigationIconShown: host?.navigationIconShown ?? false,
+        panelFrame: host?.panelFrame ?? [0, 0, 0, 0, 0, 0],
         focused: focusedRef.current,
         controls: controlsRef.current,
         select: onSelect,

@@ -94,6 +94,10 @@ abstract class HybridDrawerHostSpec: com.margelo.nitro.renderer.HybridViewSpec()
 
   @get:DoNotStrip
   @get:Keep
+  abstract val panelFrame: DoubleArray
+
+  @get:DoNotStrip
+  @get:Keep
   @set:DoNotStrip
   @set:Keep
   abstract var onSelect: Callback<(id: String) -> Unit>?

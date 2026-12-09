@@ -25,6 +25,7 @@ public protocol HybridDrawerHostSpec_protocol: HybridDrawerHostSpec_base, Hybrid
   var navigationIconShown: Bool { get }
   var tintColor: Double { get set }
   var isOpen: Bool { get }
+  var panelFrame: [Double] { get }
   var onSelect: (any Callback<(/* id */ String), Void>)? { get set }
   var onOpenChange: (any Callback<(/* open */ Bool), Void>)? { get set }
   var onContentInsetChange: (any Callback<(/* left */ Double, /* right */ Double), Void>)? { get set }

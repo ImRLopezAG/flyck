@@ -14,6 +14,7 @@
 #include <Flyck/private/JDrawerHostType.hpp>
 #include <NitroModules/JNIConverter+Primitives.hpp>
 #include <NitroModules/JSIConverter+JNIPrimitives.hpp>
+#include <NitroModules/JSIConverter+JPrimitiveArray.hpp>
 #include <Flyck/private/JCallback_void_std__string.hpp>
 #include <NitroModules/JNIConverter+Callback.hpp>
 #include <NitroModules/JNIConverter+Optional.hpp>
@@ -48,6 +49,7 @@ namespace margelo::nitro::flyck {
       clazz.registerHybridProperty("navigationIconShown", &JHybridDrawerHostSpec::getNavigationIconShown);
       clazz.registerHybridProperty("tintColor", &JHybridDrawerHostSpec::getTintColor, &JHybridDrawerHostSpec::setTintColor);
       clazz.registerHybridProperty("isOpen", &JHybridDrawerHostSpec::getIsOpen);
+      clazz.registerHybridProperty("panelFrame", &JHybridDrawerHostSpec::getPanelFrame);
       clazz.registerHybridProperty("onSelect", &JHybridDrawerHostSpec::getOnSelect, &JHybridDrawerHostSpec::setOnSelect);
       clazz.registerHybridProperty("onOpenChange", &JHybridDrawerHostSpec::getOnOpenChange, &JHybridDrawerHostSpec::setOnOpenChange);
       clazz.registerHybridProperty("onContentInsetChange", &JHybridDrawerHostSpec::getOnContentInsetChange, &JHybridDrawerHostSpec::setOnContentInsetChange);
@@ -182,6 +184,11 @@ namespace margelo::nitro::flyck {
   }
   jboolean JHybridDrawerHostSpec::getIsOpen() {
     static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jboolean()>("isOpen");
+    auto __result = __method(_javaPart, CxxPart::getClass());
+    return __result;
+  }
+  jni::local_ref<jni::JArrayDouble> JHybridDrawerHostSpec::getPanelFrame() {
+    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jni::local_ref<jni::JArrayDouble>()>("getPanelFrame");
     auto __result = __method(_javaPart, CxxPart::getClass());
     return __result;
   }

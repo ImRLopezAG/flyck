@@ -338,6 +338,15 @@ final class HybridDrawerHost: HybridDrawerHostSpec {
 
   var isOpen: Bool { permanent ? !sidebarHidden : panelShown }
 
+  var panelFrame: [Double] {
+    guard panelShown, let panelView = panelNavigation.view, let window = panelView.window else {
+      return [0, 0, 0, 0, 0, 0]
+    }
+    let frame = panelView.convert(panelView.bounds, to: window)
+    return [frame.minX, frame.minY, frame.width, frame.height, window.bounds.width, window.bounds.height]
+      .map { Double($0) }
+  }
+
   override init() throws {
     try super.init()
     split.setViewController(sidebar, for: .primary)

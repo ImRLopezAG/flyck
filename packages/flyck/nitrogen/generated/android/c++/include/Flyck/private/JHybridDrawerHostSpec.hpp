@@ -20,6 +20,7 @@
 #include <Flyck/private/JDrawerHostType.hpp>
 #include <NitroModules/JNIConverter+Primitives.hpp>
 #include <NitroModules/JSIConverter+JNIPrimitives.hpp>
+#include <NitroModules/JSIConverter+JPrimitiveArray.hpp>
 #include <Flyck/private/JCallback_void_std__string.hpp>
 #include <NitroModules/JNIConverter+Callback.hpp>
 #include <NitroModules/JNIConverter+Optional.hpp>
@@ -99,6 +100,7 @@ namespace margelo::nitro::flyck {
     jdouble getTintColor();
     void setTintColor(jdouble tintColor);
     jboolean getIsOpen();
+    jni::local_ref<jni::JArrayDouble> getPanelFrame();
     jni::local_ref<JOptional<JCallback<margelo::nitro::flyck::JCallback_void_std__string::JavaPart>>> getOnSelect();
     void setOnSelect(const jni::local_ref<JOptional<JCallback<margelo::nitro::flyck::JCallback_void_std__string::JavaPart>>>& onSelect);
     jni::local_ref<JOptional<JCallback<margelo::nitro::flyck::JCallback_void_bool::JavaPart>>> getOnOpenChange();

@@ -225,6 +225,11 @@ public final class HybridDrawerHostSpec_cxx: HybridViewSpec_cxx {
     return value
   }
 
+  public final func getPanelFrame() -> [Double] {
+    let value = __implementation.panelFrame
+    return value
+  }
+
   public final func getOnSelect() -> (margelo.nitro.flyck.swift_bridge.Callback_void_swift__String)? {
     let value = __implementation.onSelect
     return value.map { $0.toCpp() }

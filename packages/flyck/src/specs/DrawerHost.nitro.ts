@@ -70,6 +70,12 @@ export declare class DrawerHost extends View {
   tintColor: number;
   /** Whether the modal list is open, or the docked list shown. */
   readonly isOpen: boolean;
+  /**
+   * The open modal panel's frame and the window's size, in points: `[x, y, width, height,
+   * windowWidth, windowHeight]`. All zeros while no modal panel is on screen. For tests: an open
+   * panel covers the window's full height, over the status bar, toolbar and tabs.
+   */
+  readonly panelFrame: number[];
   /** Opens the modal list, or shows the docked one. */
   open(animated: boolean): void;
   /** Closes the modal list, or hides the docked one. */

@@ -76,6 +76,7 @@ namespace margelo::nitro::flyck {
     double getTintColor();
     void setTintColor(double tintColor);
     bool getIsOpen();
+    swift::Array<double> getPanelFrame();
     swift::Optional<Callback<void(const swift::String&)>> getOnSelect();
     void setOnSelect(const swift::Optional<Callback<void(const swift::String&)>>& onSelect);
     swift::Optional<Callback<void(bool)>> getOnOpenChange();

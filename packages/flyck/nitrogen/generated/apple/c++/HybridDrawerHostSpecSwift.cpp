@@ -98,6 +98,10 @@ namespace margelo::nitro::flyck {
     return _swiftPart.getIsOpen();
   }
 
+  swift::Array<double> HybridDrawerHostSpecSwift::getPanelFrame() {
+    return _swiftPart.getPanelFrame();
+  }
+
   swift::Optional<Callback<void(const swift::String&)>> HybridDrawerHostSpecSwift::getOnSelect() {
     return _swiftPart.getOnSelect();
   }
@@ -175,6 +179,7 @@ namespace margelo::nitro::flyck {
       clazz.registerHybridProperty("navigationIconShown", &HybridDrawerHostSpecSwift::getNavigationIconShown);
       clazz.registerHybridProperty("tintColor", &HybridDrawerHostSpecSwift::getTintColor, &HybridDrawerHostSpecSwift::setTintColor);
       clazz.registerHybridProperty("isOpen", &HybridDrawerHostSpecSwift::getIsOpen);
+      clazz.registerHybridProperty("panelFrame", &HybridDrawerHostSpecSwift::getPanelFrame);
       clazz.registerHybridProperty("onSelect", &HybridDrawerHostSpecSwift::getOnSelect, &HybridDrawerHostSpecSwift::setOnSelect);
       clazz.registerHybridProperty("onOpenChange", &HybridDrawerHostSpecSwift::getOnOpenChange, &HybridDrawerHostSpecSwift::setOnOpenChange);
       clazz.registerHybridProperty("onContentInsetChange", &HybridDrawerHostSpecSwift::getOnContentInsetChange, &HybridDrawerHostSpecSwift::setOnContentInsetChange);
