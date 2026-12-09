@@ -297,7 +297,10 @@ class HybridFlyckListView private constructor(
       reportOffset()
       if (update != null) {
         val running = recycler.itemAnimator
-        if (running == null) complete(applied) else running.isRunning { complete(applied) }
+        // Animations also finish when the activity is destroyed (a configuration change such as
+        // dark mode recreates it) and the JavaScript runtime is detached: never call into it from
+        // there. The callback runs on a later frame, once the list is on a window again.
+        if (running == null) complete(applied) else running.isRunning { handler.post { completeWhenAttached(applied) } }
       }
     } finally {
       applying = false
@@ -407,6 +410,24 @@ class HybridFlyckListView private constructor(
       offset += (size * density).roundToInt()
     }
     return starts
+  }
+
+  private fun completeWhenAttached(applied: Long) {
+    if (closed) return
+    if (shell.isAttachedToWindow) {
+      complete(applied)
+      return
+    }
+    shell.addOnAttachStateChangeListener(
+      object : View.OnAttachStateChangeListener {
+        override fun onViewAttachedToWindow(view: View) {
+          view.removeOnAttachStateChangeListener(this)
+          if (!closed) complete(applied)
+        }
+
+        override fun onViewDetachedFromWindow(view: View) {}
+      },
+    )
   }
 
   private fun complete(applied: Long) {
