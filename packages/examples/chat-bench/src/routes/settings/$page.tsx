@@ -1,7 +1,7 @@
 import { Platform } from "nitro-ui-core";
 import { useLocale, useT, type Locale } from "@flyck/i18n";
 import { refreshFlags, useExperiment, useFlag } from "@flyck/flags";
-import { createFileRoute, notFound, useTheme, type ColorSchemePreference } from "flyck";
+import { createFileRoute, notFound, useRouter, useTheme, type ColorSchemePreference } from "flyck";
 import { Alert, Button, Form, ListItem, Section, SegmentedControl, Switch } from "@flyck/ui";
 import { ScrollView, ScrollViewContent } from "nitro-ui-renderer";
 import { useEffect, useState, type ReactNode } from "react";
@@ -100,14 +100,27 @@ function Appearance() {
 
 function Privacy() {
   const t = useT();
-  const { appLock } = usePreferences();
+  const router = useRouter();
+  const { appLock, secureScreens } = usePreferences();
   return (
     <>
       <Section header={t("Messages")} footer={t("When off, you won't send or see read receipts.")}>
         <Toggle title={t("Read receipts")} name="readReceipts" />
       </Section>
       <Section footer={t("Hides chats in the app switcher and blocks screenshots and screen recording.")}>
-        <Toggle title={t("Secure screens")} name="secureScreens" />
+        <ListItem
+          title={t("Secure screens")}
+          trailing={
+            <Switch
+              value={secureScreens}
+              onChange={(next) => {
+                setPreference("secureScreens", next);
+                // The root's `secure` function reads the setting again.
+                void router.invalidate();
+              }}
+            />
+          }
+        />
       </Section>
       <Section
         header={t("App lock")}
