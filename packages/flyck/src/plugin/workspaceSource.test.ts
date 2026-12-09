@@ -56,6 +56,16 @@ describe("workspaceSourcePlugin", () => {
     expect(resolve("@x/lib")).toBeNull();
     expect(resolve("./main")).toBeNull();
   });
+
+  it("opts the resolved sources out of the React Compiler, and nothing else", () => {
+    const base = fixture();
+    const plugin = workspaceSourcePlugin(join(base, "app"));
+    (plugin.resolveId as (s: string, i: string) => string | null)("@x/ui", join(base, "app/src/main.tsx"));
+    const transform = (id: string) =>
+      (plugin.transform as (code: string, id: string) => { code: string } | null)("export {};", id);
+    expect(transform(join(base, "packages/ui/src/Form.tsx"))?.code).toBe('"use no memo";export {};');
+    expect(transform(join(base, "app/src/main.tsx"))).toBeNull();
+  });
 });
 
 describe("selfContainedBundlePlugin", () => {

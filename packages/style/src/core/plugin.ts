@@ -142,8 +142,13 @@ export function classNamePlugin(context: PluginContext, shared: Shared, options:
   const warnFor = createWarner(context.root);
   return {
     name: "nitro-style:class-name",
-    resolveId(source) {
-      if (source === RUNTIME) return runtime;
+    async resolveId(source, importer) {
+      if (source === RUNTIME) {
+        // Through the other plugins first, so a dev server that compiles linked packages from
+        // source (flyck/plugin) gets the same @flyck/style module the components import.
+        const resolved = await this.resolve("@flyck/style", importer, { skipSelf: true });
+        return resolved?.id ?? runtime;
+      }
       if (source === TABLE) return RESOLVED_TABLE;
       return null;
     },
