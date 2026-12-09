@@ -1,0 +1,44 @@
+---
+title: List
+description: flyck's List, NitroUI's List on flyck's own native view with three fixes. Temporary, until NitroUI ships them.
+---
+
+<Status kind="partial" />
+
+`List` from `@flyck/ui` is NitroUI's `List` with the same props, data source and cell recycling. Its native view is flyck's own (`FlyckListView`: a `UICollectionView` on iOS and a `RecyclerView` on Android), which adds three fixes that NitroUI 0.4.0 doesn't have yet. `LazyVStack` (`LazyColumn`) and `LazyHStack` (`LazyRow`) use it too.
+
+```tsx
+import { List } from "@flyck/ui";
+import { createListDataSource } from "nitro-ui-renderer";
+
+const source = createListDataSource<{ message: Message }>();
+source.replaceData(messages.map((message) => ({ type: "message", key: message.id, data: message, height: heightOf(message) })));
+
+<List dataSource={source} renderers={{ message: ({ item }) => <Bubble message={item.data} /> }} anchorItem={newest} />;
+```
+
+## What it changes
+
+| Behaviour | NitroUI 0.4.0 `List` | flyck `List` |
+| --- | --- | --- |
+| Every item sets `height` (or `width` when horizontal) | iOS still estimates rows it has not shown. An anchor or scroll toward unseen rows lands at the estimated position, then moves. | iOS uses the declared sizes and estimates nothing. Android reports exact `onScroll` offsets. |
+| Rows inserted or removed above the viewport, no `anchorItem` | iOS keeps the offset, so everything on screen moves by the rows' height. | The topmost visible row stays where it is. This also holds during a fling, and a bounce at the top edge is stopped rather than sent back through the new rows. |
+| `anchorItem` changes while the user drags | The anchor pulls the content out from under the finger. | Ignored while a finger is on the list. The next anchor change after the drag applies. |
+
+Android's `RecyclerView` already lays out real sizes and keeps its first visible row in place, so there flyck adds exact offsets and the drag rule.
+
+## Use it well
+
+- Give every item a size for exact layout. One item without a size switches the list back to estimates and self-sizing.
+- A chat anchors its newest message with `anchorItem` (alignment `1`). It sets the anchor again only when the reader is at the bottom, and lets paging load older rows above without an anchor.
+- To re-pin the same row, change `alignment` by a sub-pixel amount (`1` ↔ `0.999999`). NitroUI's `List` re-anchors only when the prop changes.
+
+## Temporary
+
+This is a stopgap. The fixes are drafted for NitroUI in `docs/upstream/nitro-ui-list.md`, and the PR has not been opened yet. Remove flyck's list once a NitroUI release contains them:
+
+1. Delete `packages/ui/src/List.tsx`, `packages/ui/src/specs/FlyckList.nitro.ts`, `packages/ui/ios/FlyckList.swift` and `packages/ui/android/.../FlyckList.kt`, then run nitrogen again.
+2. Import `List` from `nitro-ui-renderer` in `layout.tsx` and in apps. The props are the same, so nothing else changes.
+3. Move the device tests in `packages/examples/chat-bench/__tests__/list.harness.tsx` upstream, or keep them as a regression check.
+
+`chat-bench` (`packages/examples/chat-bench`) uses it and tests each behaviour on device.
