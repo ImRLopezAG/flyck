@@ -5,6 +5,8 @@
 export const FONT_SIZE = 17;
 export const META_FONT_SIZE = 11;
 export const ROW_SIDE = 14;
+/** The bubble tail beside a group's first bubble, inside the row's side padding. */
+export const TAIL_WIDTH = 8;
 export const PHOTO_WIDTH = 250;
 export const PHOTO_INSET = 3;
 export const VOICE_WIDTH = 262;

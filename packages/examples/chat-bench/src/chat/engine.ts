@@ -1,6 +1,14 @@
 import type { ListItem } from "nitro-ui-renderer";
-import { clock, dayNumber, withMetaRoom } from "./format";
-import { photoHeight, photoRowHeight, textRowHeight, voiceRowHeight, DAY_HEIGHT, type ChatLayout } from "./metrics";
+import { clock, dayNumber, duration, withMetaRoom } from "./format";
+import {
+  PHOTO_WIDTH,
+  photoHeight,
+  photoRowHeight,
+  textRowHeight,
+  voiceRowHeight,
+  DAY_HEIGHT,
+  type ChatLayout,
+} from "./metrics";
 
 /** A message as stored in the conversation file. */
 export type Message = {
@@ -27,7 +35,11 @@ export type MessageRow = {
   readonly text?: string;
   readonly photo?: string;
   readonly photoHeight?: number;
+  /** The photo's layout, made once with the row. */
+  readonly photoLayout?: { readonly width: number; readonly height: number };
   readonly duration?: number;
+  /** "m:ss" of a voice note. */
+  readonly durationLabel?: string;
 };
 export type ChatRows = { day: DayRow; text: MessageRow; photo: MessageRow; voice: MessageRow };
 export type ChatItem = ListItem<ChatRows>;
@@ -171,6 +183,7 @@ export class ChatEngine {
     const time = clock(fileSeconds(message));
     const text = message.text === undefined ? undefined : withMetaRoom(message.text, me);
     if (message.type === "photo") {
+      const height = photoHeight(message.width ?? 1, message.height ?? 1);
       return {
         kind: "photo",
         id: message.id,
@@ -179,10 +192,14 @@ export class ChatEngine {
         first,
         text,
         photo: message.photo,
-        photoHeight: photoHeight(message.width ?? 1, message.height ?? 1),
+        photoHeight: height,
+        photoLayout: { width: PHOTO_WIDTH, height },
       };
     }
-    if (message.type === "voice") return { kind: "voice", id: message.id, me, time, first, duration: message.duration };
+    if (message.type === "voice") {
+      const seconds = message.duration ?? 0;
+      return { kind: "voice", id: message.id, me, time, first, duration: seconds, durationLabel: duration(seconds) };
+    }
     return { kind: "text", id: message.id, me, time, first, text };
   }
 
