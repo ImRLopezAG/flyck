@@ -17,7 +17,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { useOptionalTheme } from "../extensions/presentation";
+import { getTranslator, useOptionalTheme } from "../extensions/presentation";
 import { useMatchScope } from "../router/context";
 import type { AnyFlyck } from "../router/createRouter";
 import { useRouter } from "../router/hooks";
@@ -188,7 +188,7 @@ export function DrawerNavigator({ layoutId, children }: { layoutId: string; chil
 
   const option = (router.routesById as Record<string, { options: { drawer?: DrawerOption } }>)[layoutId]?.options
     .drawer;
-  const options = typeof option === "function" ? option() : (option ?? {});
+  const options = typeof option === "function" ? option({ t: getTranslator() }) : (option ?? {});
   const { sections, items } = flattenDrawer(options);
   const leaf = scope.matches?.at(-1) as AnyRouteMatch | undefined;
   const resolve = (item: DrawerItem) => {

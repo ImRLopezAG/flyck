@@ -1,3 +1,4 @@
+import type { Translator } from "../router/translator";
 /** An icon per platform: an SF Symbol on iOS, a drawable resource name on Android. */
 export interface DrawerIcon {
   ios?: string;
@@ -60,8 +61,12 @@ export interface DrawerOptions {
   navigationIcon?: boolean;
 }
 
-/** What a drawer layout's `drawer` option can be: options, or a function re-run as the router invalidates. */
-export type DrawerOption = DrawerOptions | (() => DrawerOptions);
+/**
+ * What a drawer layout's `drawer` option can be: options, or a function re-run as the router
+ * invalidates and as the locale changes. Like `screen`, the function receives `{ t }`, the
+ * translator, so `@flyck/i18n` extracts and translates its titles.
+ */
+export type DrawerOption = DrawerOptions | ((args: { t: Translator }) => DrawerOptions);
 
 /** An item with its section and resolved id, in list order. */
 export interface FlatDrawerItem {

@@ -14,7 +14,7 @@ const ROUTE_FACTORIES = new Set([
   "createRootRouteWithContext",
 ]);
 /** Route options whose function form receives `{ t }`. */
-const OPTION_FUNCTIONS: ReadonlySet<string> = new Set(["tab", "screen", "screenOptions"]);
+const OPTION_FUNCTIONS: ReadonlySet<string> = new Set(["tab", "screen", "screenOptions", "drawer"]);
 /** Inside `headerSearch`, the placeholder function receives `{ t }` too. */
 const PLACEHOLDER: ReadonlySet<string> = new Set(["placeholder"]);
 
@@ -484,7 +484,7 @@ export function analyzeBindings(program: ESTree.Program) {
     if (d.node.id.type === "Identifier") resolve(d.node.id.name, d.scope)!.translator = factory.factory;
   }
 
-  // The `{ t }` argument of a route's `tab`, `screen` and `screenOptions` functions, in the options
+  // The `{ t }` argument of a route's `tab`, `screen`, `screenOptions` and `drawer` functions, in the options
   // passed to a flyck route factory: `createRoute({...})` or `createFileRoute("/x")({...})`.
   const isRouteFactory = (callee: ESTree.Expression, from: Scope): boolean => {
     const target = unwrap(callee);

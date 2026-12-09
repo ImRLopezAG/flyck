@@ -103,9 +103,10 @@ Inside the accessory, `useTabAccessoryPlacement()` returns `'inline'` (beside th
 ```tsx title="src/routes/_tabs/chats/_lists.tsx"
 export const Route = createFileRoute("/_tabs/chats/_lists")({
   navigator: "drawer",
-  // A function re-runs when the router invalidates, so badges stay current.
-  drawer: () => ({
-    title: "Lists",
+  // A function re-runs when the router invalidates, so badges stay current. Like `screen`, it
+  // receives `{ t }`, so @flyck/i18n translates the titles.
+  drawer: ({ t }) => ({
+    title: t("Lists"),
     items: [
       { id: "all", title: "All chats", icon: { ios: "bubble.left.and.bubble.right", android: "ic_chat" }, to: "/chats" },
       { id: "unread", title: "Unread", to: "/chats", search: { filter: "unread" }, badge: unreadCount() },
