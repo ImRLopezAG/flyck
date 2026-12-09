@@ -66,6 +66,54 @@ describe("workspaceSourcePlugin", () => {
     expect(transform(join(base, "packages/ui/src/Form.tsx"))?.code).toBe('"use no memo";export {};');
     expect(transform(join(base, "app/src/main.tsx"))).toBeNull();
   });
+
+  it("in release, keeps dist but still opts the linked package out of the React Compiler", () => {
+    const base = fixture();
+    const plugin = workspaceSourcePlugin(join(base, "app"), "production");
+    expect(
+      (plugin.resolveId as (s: string, i: string) => string | null)("@x/ui", join(base, "app/src/main.tsx")),
+    ).toBeNull();
+    const transform = (id: string) =>
+      (plugin.transform as (code: string, id: string) => { code: string } | null)("export {};", id);
+    expect(transform(join(base, "packages/ui/dist/index.js"))?.code).toBe('"use no memo";export {};');
+    expect(transform(join(base, "packages/ui/node_modules/dep/index.js"))).toBeNull();
+    expect(transform(join(base, "app/src/main.tsx"))).toBeNull();
+  });
+
+  it("follows the export map's own condition order, and warns when a source file is missing", () => {
+    const base = fixture();
+    const exports = {
+      ".": { default: "./dist/default.js", import: "./dist/index.js" },
+      "./gone": { import: "./dist/gone.js" },
+    };
+    write(join(base, "packages/ui/package.json"), JSON.stringify({ name: "@x/ui", exports }));
+    write(join(base, "packages/ui/src/default.ts"), "");
+    const plugin = workspaceSourcePlugin(join(base, "app"));
+    const warnings: string[] = [];
+    const resolve = (source: string) =>
+      (plugin.resolveId as (this: unknown, s: string, i: string) => string | null).call(
+        { warn: (message: string) => warnings.push(message) },
+        source,
+        join(base, "app/src/main.tsx"),
+      );
+    expect(resolve("@x/ui")).toBe(join(base, "packages/ui/src/default.ts"));
+    expect(resolve("@x/ui/gone")).toBeNull();
+    resolve("@x/ui/gone");
+    expect(warnings).toHaveLength(1);
+    expect(warnings[0]).toContain("@x/ui/gone");
+  });
+
+  it("silences rolldown's warning about the directive it adds", () => {
+    const plugin = workspaceSourcePlugin("/app");
+    const onLog = plugin.onLog as (level: string, log: { code?: string; message: string }) => boolean | undefined;
+    expect(
+      onLog("warn", {
+        code: "MODULE_LEVEL_DIRECTIVE",
+        message: 'Module level directives cause errors when bundled, "use no memo" in x was ignored.',
+      }),
+    ).toBe(false);
+    expect(onLog("warn", { code: "MODULE_LEVEL_DIRECTIVE", message: '"use client" was ignored.' })).toBeUndefined();
+  });
 });
 
 describe("selfContainedBundlePlugin", () => {

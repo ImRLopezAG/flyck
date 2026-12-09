@@ -33,6 +33,9 @@ import kotlin.math.roundToInt
 // [3] Finger first. An anchor requested while a finger drags the list is dropped.
 // [4] No fade for rows added while the list follows an anchor (see the animator below).
 // [5] No cross-fade for a changed row: it rebinds in place, as on iOS.
+// [6] Momentum through a late page: a fling that hits the loaded top edge before the next page
+//     arrives flings on with the speed it had once the page is in (see applyRows), as on iOS.
+// [7] Rows rebind only when their content changes, not when their index does.
 //
 // Remove it once NitroUI ships these (see docs/upstream/nitro-ui-list.md).
 
@@ -107,6 +110,10 @@ class HybridFlyckListView private constructor(
   private var trackedOffset = 0L
   /** [1] Pixel offset of each row's leading edge when every row declares its size, else null. */
   private var declaredStarts: LongArray? = null
+  /** [6] Pixels per second of the current fling, negative toward the top. */
+  private var flingVelocity = 0f
+  private var lastScrollNanos = 0L
+  private var edgeHit: Pair<Float, Long>? = null
 
   init {
     nativeState.bind(this)
@@ -121,9 +128,18 @@ class HybridFlyckListView private constructor(
       override fun onScrollStateChanged(view: RecyclerView, state: Int) {
         // Any user scroll ends the anchor, as on iOS.
         if (state != RecyclerView.SCROLL_STATE_IDLE) clearAnchor()
+        // [6] A fling toward the top that stopped because the loaded rows ran out.
+        edgeHit = if (state == RecyclerView.SCROLL_STATE_IDLE && !horizontal && flingVelocity < 0 &&
+          !view.canScrollVertically(-1)) Pair(flingVelocity, System.nanoTime()) else null
+        if (state != RecyclerView.SCROLL_STATE_SETTLING) { flingVelocity = 0f; lastScrollNanos = 0L }
       }
 
       override fun onScrolled(view: RecyclerView, dx: Int, dy: Int) {
+        if (view.scrollState == RecyclerView.SCROLL_STATE_SETTLING && !horizontal) {
+          val now = System.nanoTime()
+          if (lastScrollNanos != 0L && now > lastScrollNanos) flingVelocity = dy * 1e9f / (now - lastScrollNanos)
+          lastScrollNanos = now
+        }
         trackedOffset += if (horizontal) dx else dy
         reportOffset()
       }
@@ -391,8 +407,8 @@ class HybridFlyckListView private constructor(
       override fun getOldListSize() = previous.size
       override fun getNewListSize() = next.size
       override fun areItemsTheSame(old: Int, new: Int) = previous[old].item.id == next[new].item.id
-      // A row also rebinds when its index changes: renderers receive the index.
-      override fun areContentsTheSame(old: Int, new: Int) = old == new && previous[old].item == next[new].item
+      // [7] Not when only its index changed: renderers look the index up when they need it.
+      override fun areContentsTheSame(old: Int, new: Int) = previous[old].item == next[new].item
     })
     recycler.itemAnimator?.endAnimations()
     recycler.itemAnimator = if (update.animated) animator else null
@@ -404,6 +420,14 @@ class HybridFlyckListView private constructor(
     // LinearLayoutManager keeps its first laid out row where it is through these notifications,
     // so rows inserted or removed above the viewport do not move what is on screen.
     diff.dispatchUpdatesTo(adapter)
+    // [6] Rows arrived above a fling that stopped at the top a moment ago: fling on.
+    val hit = edgeHit
+    edgeHit = null
+    if (hit != null && System.nanoTime() - hit.second < 600_000_000L && !fingerDown &&
+      recycler.scrollState == RecyclerView.SCROLL_STATE_IDLE && recycler.canScrollVertically(-1)
+    ) {
+      recycler.post { if (!fingerDown) recycler.fling(0, hit.first.roundToInt()) }
+    }
   }
 
   /** [1] The pixel offset of each row, as CellView rounds declared sizes, when every row has one. */

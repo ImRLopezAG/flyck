@@ -21,7 +21,8 @@ export function splitSpecifier(source: string): [string, string] | undefined {
 function exportTarget(target: ExportTarget | undefined): string | undefined {
   while (typeof target === "object" && target !== null) {
     const conditions: { [condition: string]: ExportTarget | undefined } = target;
-    const condition = CONDITIONS.find((name) => name in conditions);
+    // Node's rule: the first key in the map's own order that the resolver accepts.
+    const condition = Object.keys(conditions).find((name) => CONDITIONS.includes(name));
     if (condition === undefined) return undefined;
     target = conditions[condition];
   }
@@ -47,7 +48,7 @@ function isLinked(realFolder: string) {
   return !realFolder.split(sep).includes("node_modules");
 }
 
-function installedFolder(from: string, name: string): string | undefined {
+function findInstalledFolder(from: string, name: string): string | undefined {
   for (let folder = from; ; folder = dirname(folder)) {
     const candidate = join(folder, "node_modules", name);
     if (existsSync(join(candidate, "package.json"))) return candidate;
@@ -55,8 +56,17 @@ function installedFolder(from: string, name: string): string | undefined {
   }
 }
 
+/** The directive the React Compiler skips a file for; rolldown warns about it once per module. */
+const NO_MEMO = `"use no memo";`;
+
+/** Rolldown's warning for a module-level directive it drops while bundling, such as the one added here. */
+export function isNoMemoDirectiveLog(log: { code?: string; message: string }) {
+  return log.code === "MODULE_LEVEL_DIRECTIVE" && log.message.includes("use no memo");
+}
+
 /**
- * Development builds compile workspace-linked packages from their `src`, not their `dist`.
+ * Workspace-linked packages: development builds compile them from their `src`, not their `dist`,
+ * and both builds keep the React Compiler off them.
  *
  * A linked package exports its built `dist`, which the dev server neither watches nor survives
  * being rebuilt under it: the build tool deletes `dist` first, so a bundle made mid-rebuild misses
@@ -64,11 +74,20 @@ function installedFolder(from: string, name: string): string | undefined {
  * graph — an edit reloads like an app file, and rebuilding `dist` changes nothing the app loads.
  * Installed (non-linked) packages and release builds keep resolving `dist`.
  *
- * Those sources opt out of the React Compiler (`"use no memo"`): the app bundler compiles every
- * file outside `node_modules`, and the packages ship uncompiled, so compiling them only in
- * development would run different code than a release build does.
+ * Every file of a linked package opts out of the React Compiler (`"use no memo"`), in dev and
+ * release alike. The app bundler compiles every file outside `node_modules`, and a linked package
+ * resolves to its real folder (`packages/x/src` in dev, `packages/x/dist` in release), which is
+ * outside it. Installed packages ship uncompiled `dist` inside `node_modules`, so this makes a
+ * monorepo app run the same package code as an installed one, in both builds.
  */
-export function workspaceSourcePlugin(root: string): Plugin {
+export function workspaceSourcePlugin(root: string, mode: "development" | "production" = "development"): Plugin {
+  const installed = new Map<string, string | undefined>();
+  const installedFolder = (from: string, name: string) => {
+    const key = `${from}\0${name}`;
+    if (!installed.has(key)) installed.set(key, findInstalledFolder(from, name));
+    return installed.get(key);
+  };
+  const warned = new Set<string>();
   // folder → linked package's exports, or null when the package isn't linked.
   const manifests = new Map<string, { folder: string; exports: Record<string, ExportTarget> } | null>();
   const manifest = (folder: string) => {
@@ -86,15 +105,20 @@ export function workspaceSourcePlugin(root: string): Plugin {
     }
     return manifests.get(folder);
   };
-  // The `src/` folders resolved to, whose files opt out of the React Compiler.
-  const sources = new Set<string>();
+  // The linked packages' real folders, whose files opt out of the React Compiler.
+  const packages = new Set<string>();
   return {
     name: "flyck:workspace-source",
+    onLog(_level, log) {
+      if (isNoMemoDirectiveLog(log)) return false;
+      return undefined;
+    },
     transform(code, id) {
-      if (!/\.[cm]?[jt]sx?$/.test(id)) return null;
-      for (const folder of sources) {
+      if (!/\.[cm]?[jt]sx?$/.test(id) || code.startsWith(NO_MEMO)) return null;
+      for (const folder of packages) {
+        if (!id.startsWith(folder) || id.slice(folder.length).split(sep).includes("node_modules")) continue;
         // Kept on the first line, so line numbers and source maps stay right.
-        if (id.startsWith(folder)) return { code: `"use no memo";${code}`, map: null };
+        return { code: NO_MEMO + code, map: null };
       }
       return null;
     },
@@ -108,10 +132,19 @@ export function workspaceSourcePlugin(root: string): Plugin {
       if (folder === undefined) return null;
       const linked = manifest(folder);
       if (linked == null) return null;
+      packages.add(linked.folder + sep);
+      if (mode === "production") return null;
       const target = exportTarget(linked.exports[subpath]);
       const file = target === undefined ? undefined : sourceForExport(linked.folder, target);
-      if (file === undefined) return null;
-      sources.add(join(linked.folder, "src") + sep);
+      if (file === undefined) {
+        // A built export whose source is missing loads `dist`, a second copy beside the sources.
+        const key = `${name}${subpath.slice(1)}`;
+        if (target !== undefined && /^\.\/dist\//.test(target) && !warned.has(key)) {
+          warned.add(key);
+          this.warn(`${key} resolves to ${target}, but its source file is missing; using the built copy.`);
+        }
+        return null;
+      }
       return file;
     },
   };
@@ -120,7 +153,8 @@ export function workspaceSourcePlugin(root: string): Plugin {
 /**
  * Fails a development build whose output still imports another module. Hermes runs the bundle as
  * one script, so a leftover `import` (a dependency that couldn't be loaded) would ship a bundle
- * that can't start; failing keeps the last good bundle and shows the error sheet instead.
+ * that can't start. Failing makes the dev server serve the build error instead, which the app
+ * shows as its error sheet.
  */
 export function selfContainedBundlePlugin(): Plugin {
   return {

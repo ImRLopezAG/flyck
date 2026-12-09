@@ -22,12 +22,28 @@ source.replaceData(messages.map((message) => ({ type: "message", key: message.id
 | Behaviour | NitroUI 0.4.0 `List` | flyck `List` |
 | --- | --- | --- |
 | Every item sets `height` (or `width` when horizontal) | iOS still estimates rows it has not shown. An anchor or scroll toward unseen rows lands at the estimated position, then moves. | iOS uses the declared sizes and estimates nothing. Android reports exact `onScroll` offsets. |
-| Rows inserted or removed above the viewport, no `anchorItem` | iOS keeps the offset, so everything on screen moves by the rows' height. | The topmost visible row stays where it is. This also holds during a fling, and a bounce at the top edge is stopped rather than sent back through the new rows. |
+| Rows inserted or removed above the viewport, no `anchorItem` | iOS keeps the offset, so everything on screen moves by the rows' height. | The topmost visible row stays where it is. This also holds during a fling. A fling that reaches the loaded edge before the next page arrives keeps its speed through the new rows instead of stopping dead or bouncing back through them. |
+| A page of rows inserted above (every index shifts) | Every retained row rebinds, because renderers receive their index, so every visible row re-renders. | Rows render by item: a row re-renders only when its item changes (`id` and version). Prepending a page renders only the new rows. |
 | The list gets shorter while anchored (composer grows, keyboard opens) | Android loses the anchored bottom row, so the newest message sits below the visible area. | The anchored row stays aligned. |
-| Rows added while the list follows its `anchorItem` (a chat receiving messages) | iOS fades each new row in from transparent after the anchor has already scrolled it on screen, and Android cross-fades a second copy of each changed row over the first. A chat receiving a message a second flashes its newest bubbles, and on Android every page of older messages loaded while scrolling up flashes the rows on screen, since each one's index changed. | New rows appear at full opacity and changed rows rebind in place; the anchor's scroll is the only motion. Lists without an anchor keep the platform's insert animations. |
+| Rows added while the list follows its `anchorItem` (a chat receiving messages) | iOS fades each new row in from transparent after the anchor has already scrolled it on screen, and Android cross-fades a second copy of each changed row over the first. A chat receiving a message a second flashes its newest bubbles, and on Android every page of older messages loaded while scrolling up flashes the rows on screen, since each one's index changed. | New rows appear at full opacity and changed rows rebind in place; the anchor's scroll is the only motion. On iOS only updates that insert rows skip the animation; deletes and moves while anchored still animate. Lists without an anchor keep the platform's insert animations. On Android every flyck `List` (anchored or not) rebinds changed rows in place without the cross-fade (`supportsChangeAnimations = false`). |
 | `anchorItem` changes while the user drags | The anchor pulls the content out from under the finger. | Ignored while a finger is on the list. The next anchor change after the drag applies. |
 
 Android's `RecyclerView` already lays out real sizes and keeps its first visible row in place, so there flyck adds exact offsets and the drag rule.
+
+## Rendering rows
+
+Renderers receive `{ item, getIndex }`. Render from `item`. A row does not re-render when only its index changes, so read `getIndex()` only for side effects at bind time, such as loading a page near an edge:
+
+```tsx
+const renderers: ListRenderers<Rows> = {
+  message: ({ item, getIndex }) => {
+    chat.bound(getIndex()); // paging, not presentation
+    return <Bubble message={item.data} />;
+  },
+};
+```
+
+`index` is still passed and is deprecated: it is now looked up when read, like `getIndex()`. Code that displayed it (row numbers, zebra stripes) must derive that from the item instead. With the `isContentEqualByType` comparators of `createListDataSource`, a page loaded by `replaceData` keeps every retained row's version, so retained rows never render again.
 
 ## Use it well
 

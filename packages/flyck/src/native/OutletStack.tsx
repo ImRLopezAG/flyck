@@ -108,6 +108,10 @@ function modalDepth(router: AnyFlyck, matches: readonly AnyRouteMatch[], depth: 
 }
 
 function EntryScreen({ depth, outlet }: { depth: number; outlet: string }) {
+  // Route and layout option functions (`screen`, `screenOptions`, tab badges) read state outside
+  // React by contract and re-run whenever this renders, as after router.invalidate(). The React
+  // Compiler would memoise their results against unchanged arguments, so this never compiles.
+  "use no memo";
   const router = useRouter() as AnyFlyck;
   const route = useRoute();
   const navigation = useNavigation<{ setOptions(options: object): void; dispatch(action: object): void }>();

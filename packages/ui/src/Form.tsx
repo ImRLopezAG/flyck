@@ -307,21 +307,23 @@ export function ListItem(props: ListItemProps): ReactNode {
       {title}
     </Text>
   );
-  const leadingNode =
-    leading ??
-    (icon === undefined ? null : (
-      <Icon
-        icon={icon}
-        size={metrics().icon}
-        {...(iconColor !== undefined ? { color: iconColor } : ios ? {} : { color: colors.secondary })}
-      />
-    ));
+  // A custom leading view: null and false mean none, so the icon (if any) shows inline instead.
+  const customLeading = leading != null && leading !== false;
+  const leadingNode = customLeading ? (
+    leading
+  ) : icon === undefined ? null : (
+    <Icon
+      icon={icon}
+      size={metrics().icon}
+      {...(iconColor !== undefined ? { color: iconColor } : ios ? {} : { color: colors.secondary })}
+    />
+  );
   // The height of the title's first line, which an icon centres on.
   const firstLine = Math.ceil(scaled(metrics().title) * 1.3);
   // An icon sits on the title's first line; a custom leading view (an avatar, a thumbnail) can be
   // any size, so it sits beside the whole text column, centred, as Contacts and Messages lay out rows.
-  const inlineLeading = leading === undefined ? leadingNode : null;
-  const outerLeading = field !== undefined || leading !== undefined ? leadingNode : null;
+  const inlineLeading = customLeading ? null : leadingNode;
+  const outerLeading = field !== undefined || customLeading ? leadingNode : null;
   return (
     <NativeRow
       {...(view as SharedViewProps)}

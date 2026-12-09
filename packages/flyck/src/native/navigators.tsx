@@ -39,6 +39,10 @@ const Tabs = createBottomTabNavigator();
  * stack, whose screens render from the tab route down.
  */
 function TabsNavigator({ layoutId, tabs, depth }: { layoutId: string; tabs: readonly string[]; depth: number }) {
+  // Route and layout option functions (`screen`, `screenOptions`, tab badges) read state outside
+  // React by contract and re-run whenever this renders, as after router.invalidate(). The React
+  // Compiler would memoise their results against unchanged arguments, so this never compiles.
+  "use no memo";
   const router = useRouter() as AnyFlyck;
   const { snapshot } = useOutlets();
   // The tab navigator mounts on the tab the router focuses; later switches go through the reconciler.

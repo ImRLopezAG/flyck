@@ -653,10 +653,91 @@ index 9f864a2bf30eaece14dff3b2b4406f7addc85f7a..1d6a7ca8f26a46914847d30acc12a2b4
        mountedViews.delete(layoutNode);
        // TODO: eagerly "gc", figure out if this is a good idea performance wise
 diff --git a/src/components/List/List.tsx b/src/components/List/List.tsx
-index 24c35c2c516d06864ccc7916395873be2bfc85ba..0ac8fbf1c1e418d48f8e9150074a74d84b6ff632 100644
+index 24c35c2c516d06864ccc7916395873be2bfc85ba..6f125ec7440d4fb204733358761835dd2f67e479 100644
 --- a/src/components/List/List.tsx
 +++ b/src/components/List/List.tsx
-@@ -122,6 +122,9 @@ function ListInstance<Types>(props: ListProps<Types>) {
+@@ -19,9 +19,24 @@ type CellSlot<Types> = {
+   requestLayout: () => void
+ }
+ 
++/**
++ * What a row renderer receives. [flyck patch] A row renders by its item: it re-renders when its
++ * item changes, never because rows were inserted or removed around it.
++ */
++export type ListRenderInfo<Types, Type extends keyof Types & string = keyof Types & string> = {
++  readonly item: ListItem<Types, Type>
++  /**
++   * The row's index in the list now. A row does not re-render when only its index changes, so
++   * use it for side effects at bind time (paging near an edge), not for what the row shows.
++   */
++  getIndex(): number
++  /** @deprecated Use {@linkcode ListRenderInfo.getIndex}. Looked up when read, like it. */
++  readonly index: number
++}
++
+ /** Renderers for {@linkcode List}. Component state belongs to the recycled cell. */
+ export type ListRenderers<Types> = {
+-  [Type in keyof Types & string]: (info: { item: ListItem<Types, Type>; index: number }) => ReactNode
++  [Type in keyof Types & string]: (info: ListRenderInfo<Types, Type>) => ReactNode
+ }
+ 
+ /** Props for a self-sizing native {@linkcode List}. */
+@@ -69,21 +84,36 @@ export interface ListProps<Types> extends Omit<SharedViewProps, 'children'> {
+   showsHorizontalScrollIndicator?: boolean
+ }
+ 
+-function renderItem<Types, Type extends keyof Types & string>(
+-  renderers: ListRenderers<Types>,
+-  item: ListItem<Types, Type>,
+-  index: number,
+-) {
+-  const render = renderers[item.type]
+-  return render({ item: item, index: index })
++/** [flyck patch] Indices of the applied snapshot's rows, built on first read. */
++type IndexLookup = { entries: readonly { readonly id: string }[]; byId?: Map<string, number> }
++
++function indexOf(lookup: IndexLookup, id: string): number {
++  if (lookup.byId === undefined) {
++    const byId = new Map<string, number>()
++    lookup.entries.forEach((entry, index) => byId.set(entry.id, index))
++    lookup.byId = byId
++  }
++  return lookup.byId.get(id) ?? -1
+ }
+ 
+-function ListCell<Types>({ entry, index, renderers }: {
++function ListCell<Types>({ entry, lookup, renderers }: {
+   entry: ListDataSourceEntry<Types>
+-  index: number
++  lookup: IndexLookup
+   renderers: ListRenderers<Types>
+ }) {
+-  return useMemo(() => renderItem(renderers, entry.item, index), [entry, index, renderers])
++  // [flyck patch] Keyed by the row's identity and version, not its index: a page inserted above
++  // shifts every index, and that used to re-render every visible row.
++  return useMemo(() => {
++    const render = renderers[entry.item.type] as (info: ListRenderInfo<Types>) => ReactNode
++    return render({
++      item: entry.item,
++      getIndex: () => indexOf(lookup, entry.id),
++      get index() {
++        return indexOf(lookup, entry.id)
++      },
++    })
++    // eslint-disable-next-line react-hooks/exhaustive-deps
++  }, [entry.id, entry.version, renderers])
+ }
+ 
+ /** A recycling native list driven by stable, typed data-source snapshots. */
+@@ -113,6 +143,7 @@ function ListInstance<Types>(props: ListProps<Types>) {
+   const [slots] = useState(() => {
+     return new Map<number, CellSlot<Types>>()
+   })
++  const [lookup] = useState<IndexLookup>(() => ({ entries: [] }))
+   const [, setRevision] = useState(0)
+ 
+   const attachList = useCallback((view: ListView | null) => {
+@@ -122,6 +153,9 @@ function ListInstance<Types>(props: ListProps<Types>) {
      }
      const list = view
      const warnedTypes = __DEV__ ? new Set<string>() : undefined
@@ -666,7 +747,25 @@ index 24c35c2c516d06864ccc7916395873be2bfc85ba..0ac8fbf1c1e418d48f8e9150074a74d8
      let connected = true
      let applying = false
      let appliedEntries: readonly ListDataSourceEntry<Types>[] | undefined
-@@ -221,13 +224,16 @@ function ListInstance<Types>(props: ListProps<Types>) {
+@@ -152,6 +186,8 @@ function ListInstance<Types>(props: ListProps<Types>) {
+           // reads the new payloads by index for cells that bind later.
+           appliedEntries = snapshot.entries
+           refreshedEntries = snapshot.entries
++          lookup.entries = snapshot.entries
++          lookup.byId = undefined
+           return
+         }
+       }
+@@ -180,6 +216,8 @@ function ListInstance<Types>(props: ListProps<Types>) {
+         }
+         return outgoing.get(itemId)
+       }
++      lookup.entries = snapshot.entries
++      lookup.byId = undefined
+       const descriptors: ListItemDescriptor[] = []
+       for (const entry of snapshot.entries) {
+         entries.set(entry.id, entry)
+@@ -221,13 +259,16 @@ function ListInstance<Types>(props: ListProps<Types>) {
          if (__DEV__ && warnedTypes !== undefined) {
            const elapsed = performance.now() - start
            const type = entry.item.type
@@ -687,6 +786,22 @@ index 24c35c2c516d06864ccc7916395873be2bfc85ba..0ac8fbf1c1e418d48f8e9150074a74d8
              )
            }
          }
+@@ -269,13 +310,13 @@ function ListInstance<Types>(props: ListProps<Types>) {
+       list.clearDataSource()
+       slots.clear()
+     }
+-  }, [dataSource, renderer, slots, listRef])
++  }, [dataSource, renderer, slots, lookup, listRef])
+ 
+   const portals: ReactNode[] = []
+   for (const slot of slots.values()) {
+     const content = (
+       <RootLayoutContext.Provider value={slot.requestLayout}>
+-        <ListCell entry={slot.entry} index={slot.index} renderers={renderers} />
++        <ListCell entry={slot.entry} lookup={lookup} renderers={renderers} />
+       </RootLayoutContext.Provider>
+     )
+     const key = slot.id.toString()
 diff --git a/src/components/ScrollView.tsx b/src/components/ScrollView.tsx
 index 916c8e83d4f2b6bdc216a33a94b0396ab960a59f..e77567ecdef1ce17d231d30eb86f1788d2e0a247 100644
 --- a/src/components/ScrollView.tsx
@@ -828,6 +943,19 @@ index 0cbb79de2816d18c5f2946c55c3330a689b01b14..35225b8e50608760b22012ac8e60fa79
      gestureRecognizers(view, propValue) {
        const enableInteractions = propValue !== undefined && propValue != null
        // UILabel has gesture recognizers but its user interaction must be enabled explicitly
+diff --git a/src/index.ts b/src/index.ts
+index 8c03c253145b681d71139b56c0038e79f08b8434..5ba8115d8c5637375d3c9975c27e9f96b1a8d0a6 100644
+--- a/src/index.ts
++++ b/src/index.ts
+@@ -22,7 +22,7 @@ export type { ScrollEvent } from './specs/ScrollEvent'
+ export * from './components/ScrollView'
+ export * from './components/ScrollViewContent'
+ export type { RefreshControl } from './components/RefreshControl'
+-export { List, type ListProps, type ListRenderers } from './components/List/List'
++export { List, type ListProps, type ListRenderers, type ListRenderInfo } from './components/List/List'
+ export {
+   createListDataSource,
+   ListDataSource,
 diff --git a/src/specs/Label.nitro.ts b/src/specs/Label.nitro.ts
 index ff48416ad9075d8aac2a4fa314040712b23ee430..7514b529ca63e8da884b6e66c4c8d68d4d6ebfee 100644
 --- a/src/specs/Label.nitro.ts
