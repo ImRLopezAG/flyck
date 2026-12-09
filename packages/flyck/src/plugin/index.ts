@@ -13,6 +13,8 @@ import { shippedPackagePlugins } from "./shipped";
 import { queryPlugin, routerEntryPlugin } from "./virtualEntry";
 import type { BuildContext } from "./registry";
 import { selfContainedBundlePlugin, workspaceSourcePlugin } from "./workspaceSource";
+import { reactCompilerPlugin } from "./reactCompiler";
+import { resolveConventions } from "./conventions";
 
 export type { RouterPluginOptions } from "./options";
 export {
@@ -110,8 +112,15 @@ export default function flyck(
   if (context.platform === "ios" || context.platform === "android") {
     plugins.push(platformPlugin(root, options, context.platform as Platform));
   }
-  // The dev server compiles linked workspace packages from source and never serves a bundle with a leftover import.
-  if (context.mode === "development") plugins.unshift(workspaceSourcePlugin(root), selfContainedBundlePlugin());
+  // Both run before NitroUI's React Compiler pass, which comes after every app plugin.
+  const compiler = reactCompilerPlugin(root, resolveConventions(root, options).srcDirectory, options.reactCompiler);
+  if (compiler !== undefined) plugins.push(compiler);
+  // Linked workspace packages never go through the React Compiler, in dev or release. In dev they
+  // also compile from source, which must resolve before anything else does, and the dev server
+  // never serves a bundle with a leftover import.
+  if (context.mode === "development")
+    plugins.unshift(workspaceSourcePlugin(root, "development"), selfContainedBundlePlugin());
+  else plugins.push(workspaceSourcePlugin(root, "production"));
   return plugins;
 }
 
