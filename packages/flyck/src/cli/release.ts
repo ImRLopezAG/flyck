@@ -1,0 +1,581 @@
+import { spawnSync } from "node:child_process";
+import { createHash } from "node:crypto";
+import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { dirname, join, relative, resolve } from "node:path";
+
+export type Platform = "ios" | "android";
+export type Bump = "patch" | "minor" | "major";
+/** Xcode's export methods. The legacy names map to the current ones. */
+export type ExportMethod = "app-store-connect" | "release-testing" | "debugging" | "enterprise";
+
+export type ReleaseArgs = {
+  platform: Platform | undefined;
+  bump: Bump | undefined;
+  buildNumber: number | undefined;
+  unsigned: boolean;
+  apk: boolean;
+  dryRun: boolean;
+  eas: boolean;
+  teamId: string | undefined;
+  exportMethod: ExportMethod | undefined;
+};
+
+export const releaseUsage = `Usage: flyck release ios|android [options]
+       flyck release --eas
+
+Options:
+  --bump patch|minor|major   Raise "version" in app.json before building.
+  --build-number <n>         Use this build number instead of the stored one plus 1.
+  --unsigned                 iOS: stop at an unsigned .xcarchive. Android: strip the signature.
+  --apk                      Android: build an .apk instead of an .aab.
+  --team-id <id>             iOS: Apple team id (or FLYCK_IOS_TEAM_ID).
+  --export-method <method>   iOS: app-store, ad-hoc, development or enterprise (or FLYCK_IOS_EXPORT_METHOD).
+  --dry-run                  Print the commands and versions without building or writing.
+  --eas                      Write eas.json and .eas/build/*.yml that run this command on EAS workers.`;
+
+const exportMethods: Record<string, ExportMethod> = {
+  "app-store": "app-store-connect",
+  "app-store-connect": "app-store-connect",
+  "ad-hoc": "release-testing",
+  "release-testing": "release-testing",
+  development: "debugging",
+  debugging: "debugging",
+  enterprise: "enterprise",
+};
+
+export function parseExportMethod(value: string): ExportMethod {
+  const method = exportMethods[value];
+  if (method === undefined)
+    throw new Error(
+      `flyck release: unknown export method "${value}". Use app-store, ad-hoc, development or enterprise.`,
+    );
+  return method;
+}
+
+export function parseReleaseArgs(argv: readonly string[]): ReleaseArgs {
+  const args: ReleaseArgs = {
+    platform: undefined,
+    bump: undefined,
+    buildNumber: undefined,
+    unsigned: false,
+    apk: false,
+    dryRun: false,
+    eas: false,
+    teamId: undefined,
+    exportMethod: undefined,
+  };
+  const value = (index: number, flag: string) => {
+    const next = argv[index + 1];
+    if (next === undefined || next.startsWith("-")) throw new Error(`flyck release: ${flag} needs a value.`);
+    return next;
+  };
+  for (let index = 0; index < argv.length; index++) {
+    const arg = argv[index]!;
+    if (arg === "ios" || arg === "android") {
+      if (args.platform !== undefined) throw new Error("flyck release: name one platform.");
+      args.platform = arg;
+    } else if (arg === "--bump") {
+      const bump = value(index++, arg);
+      if (bump !== "patch" && bump !== "minor" && bump !== "major")
+        throw new Error(`flyck release: --bump takes patch, minor or major, not "${bump}".`);
+      args.bump = bump;
+    } else if (arg === "--build-number") {
+      const raw = value(index++, arg);
+      if (!/^[1-9]\d*$/.test(raw))
+        throw new Error(`flyck release: --build-number takes a positive integer, not "${raw}".`);
+      args.buildNumber = Number(raw);
+    } else if (arg === "--team-id") args.teamId = value(index++, arg);
+    else if (arg === "--export-method") args.exportMethod = parseExportMethod(value(index++, arg));
+    else if (arg === "--unsigned") args.unsigned = true;
+    else if (arg === "--apk") args.apk = true;
+    else if (arg === "--dry-run") args.dryRun = true;
+    else if (arg === "--eas") args.eas = true;
+    else throw new Error(`flyck release: unknown argument "${arg}".\n${releaseUsage}`);
+  }
+  if (!args.eas && args.platform === undefined) throw new Error(releaseUsage);
+  if (args.apk && args.platform === "ios") throw new Error("flyck release: --apk applies to android only.");
+  return args;
+}
+
+export function bumpVersion(version: string, bump: Bump): string {
+  const match = /^(\d+)\.(\d+)\.(\d+)$/.exec(version);
+  if (match === null) throw new Error(`flyck release: app.json "version" must look like 1.2.3, not "${version}".`);
+  const [major, minor, patch] = match.slice(1).map(Number) as [number, number, number];
+  if (bump === "major") return `${major + 1}.0.0`;
+  if (bump === "minor") return `${major}.${minor + 1}.0`;
+  return `${major}.${minor}.${patch + 1}`;
+}
+
+type AppJson = Record<string, unknown> & {
+  name?: unknown;
+  version?: unknown;
+  ios?: Record<string, unknown>;
+  android?: Record<string, unknown>;
+};
+
+export type ReleaseVersion = { version: string; buildNumber: number };
+
+/** The version and build number a release uses, from app.json and the flags. */
+export function releaseVersion(
+  app: AppJson,
+  platform: Platform,
+  args: Partial<Pick<ReleaseArgs, "bump" | "buildNumber">>,
+) {
+  const stored = app.version ?? "1.0.0";
+  if (typeof stored !== "string") throw new Error('flyck release: app.json "version" must be a string.');
+  // Bumping by a patch validates the stored version's shape even when it is kept.
+  bumpVersion(stored, "patch");
+  const version = args.bump === undefined ? stored : bumpVersion(stored, args.bump);
+  const key = platform === "ios" ? "buildNumber" : "versionCode";
+  const current = app[platform]?.[key] ?? 0;
+  if (typeof current !== "number" || !Number.isInteger(current) || current < 0)
+    throw new Error(`flyck release: app.json "${platform}.${key}" must be a whole number.`);
+  const buildNumber = args.buildNumber ?? current + 1;
+  if (platform === "android" && buildNumber > 2_100_000_000)
+    throw new Error("flyck release: android.versionCode can't exceed 2100000000.");
+  return { version, buildNumber };
+}
+
+/** app.json with the release's version and build number written in, keeping every other key. */
+export function withReleaseVersion(app: AppJson, platform: Platform, release: ReleaseVersion): AppJson {
+  const key = platform === "ios" ? "buildNumber" : "versionCode";
+  return { ...app, version: release.version, [platform]: { ...app[platform], [key]: release.buildNumber } };
+}
+
+export type AndroidSigning = { storeFile: string; storePassword: string; keyAlias: string; keyPassword: string };
+
+export function androidSigning(env: NodeJS.ProcessEnv): AndroidSigning | undefined {
+  const values = {
+    storeFile: env.FLYCK_ANDROID_KEYSTORE,
+    storePassword: env.FLYCK_ANDROID_KEYSTORE_PASSWORD,
+    keyAlias: env.FLYCK_ANDROID_KEY_ALIAS,
+    keyPassword: env.FLYCK_ANDROID_KEY_PASSWORD,
+  };
+  const missing = Object.entries({
+    FLYCK_ANDROID_KEYSTORE: values.storeFile,
+    FLYCK_ANDROID_KEYSTORE_PASSWORD: values.storePassword,
+    FLYCK_ANDROID_KEY_ALIAS: values.keyAlias,
+    FLYCK_ANDROID_KEY_PASSWORD: values.keyPassword,
+  })
+    .filter(([, value]) => value === undefined || value === "")
+    .map(([name]) => name);
+  if (missing.length === 4) return undefined;
+  if (missing.length > 0) throw new Error(`flyck release: set ${missing.join(", ")} too, or none of them.`);
+  return values as AndroidSigning;
+}
+
+/**
+ * A Gradle init script that sets every application variant's version from `flyck.versionCode` and
+ * `flyck.versionName`. AGP ignores `android.injected.version.*` on current releases, so the
+ * version goes through the variant API instead, and the app's build file stays untouched.
+ */
+export const versionInitScript = `allprojects {
+  plugins.withId("com.android.application") {
+    def code = project.findProperty("flyck.versionCode")
+    def name = project.findProperty("flyck.versionName")
+    project.extensions.getByName("androidComponents").onVariants(project.extensions.getByName("androidComponents").selector().all()) { variant ->
+      variant.outputs.each { output ->
+        if (code != null) output.versionCode.set(Integer.parseInt(code.toString()))
+        if (name != null) output.versionName.set(name.toString())
+      }
+    }
+  }
+}
+`;
+
+/** Gradle arguments for a release build. AGP's injected signing properties replace the module's signingConfig. */
+export function gradleArguments(
+  module: string,
+  apk: boolean,
+  release: ReleaseVersion,
+  signing: AndroidSigning | undefined,
+  initScript: string,
+) {
+  const args = [
+    `:${module}:${apk ? "assembleRelease" : "bundleRelease"}`,
+    "--init-script",
+    initScript,
+    `-Pflyck.versionCode=${release.buildNumber}`,
+    `-Pflyck.versionName=${release.version}`,
+  ];
+  if (signing !== undefined)
+    args.push(
+      `-Pandroid.injected.signing.store.file=${resolve(signing.storeFile)}`,
+      `-Pandroid.injected.signing.store.password=${signing.storePassword}`,
+      `-Pandroid.injected.signing.key.alias=${signing.keyAlias}`,
+      `-Pandroid.injected.signing.key.password=${signing.keyPassword}`,
+    );
+  return args;
+}
+
+export type IOSSigning = {
+  teamId: string;
+  exportMethod: ExportMethod;
+  apiKey: { path: string; id: string; issuer: string } | undefined;
+};
+
+export function iosSigning(
+  env: NodeJS.ProcessEnv,
+  args: Partial<Pick<ReleaseArgs, "teamId" | "exportMethod">>,
+): IOSSigning | undefined {
+  const teamId = args.teamId ?? env.FLYCK_IOS_TEAM_ID;
+  if (teamId === undefined || teamId === "") return undefined;
+  const exportMethod =
+    args.exportMethod ??
+    (env.FLYCK_IOS_EXPORT_METHOD ? parseExportMethod(env.FLYCK_IOS_EXPORT_METHOD) : "app-store-connect");
+  const key = { path: env.FLYCK_ASC_KEY_PATH, id: env.FLYCK_ASC_KEY_ID, issuer: env.FLYCK_ASC_ISSUER_ID };
+  const set = Object.values(key).filter((value) => value !== undefined && value !== "").length;
+  if (set !== 0 && set !== 3)
+    throw new Error("flyck release: set FLYCK_ASC_KEY_PATH, FLYCK_ASC_KEY_ID and FLYCK_ASC_ISSUER_ID together.");
+  return {
+    teamId,
+    exportMethod,
+    apiKey: set === 3 ? (key as { path: string; id: string; issuer: string }) : undefined,
+  };
+}
+
+export function xcodeVersionSettings(release: ReleaseVersion) {
+  return [`MARKETING_VERSION=${release.version}`, `CURRENT_PROJECT_VERSION=${release.buildNumber}`];
+}
+
+function authentication(signing: IOSSigning) {
+  if (signing.apiKey === undefined) return [];
+  return [
+    "-allowProvisioningUpdates",
+    "-authenticationKeyPath",
+    resolve(signing.apiKey.path),
+    "-authenticationKeyID",
+    signing.apiKey.id,
+    "-authenticationKeyIssuerID",
+    signing.apiKey.issuer,
+  ];
+}
+
+export function exportOptionsPlist(signing: IOSSigning) {
+  return `<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>method</key>
+  <string>${signing.exportMethod}</string>
+  <key>teamID</key>
+  <string>${signing.teamId}</string>
+  <key>signingStyle</key>
+  <string>automatic</string>
+  <key>destination</key>
+  <string>export</string>
+</dict>
+</plist>
+`;
+}
+
+type ReleaseContext = { root: string; args: ReleaseArgs; env: NodeJS.ProcessEnv };
+
+function run(command: string, args: readonly string[], cwd: string, dryRun: boolean, secrets: readonly string[] = []) {
+  let shown = [command, ...args].map((part) => (/\s/.test(part) ? JSON.stringify(part) : part)).join(" ");
+  for (const secret of secrets) if (secret !== "") shown = shown.split(secret).join("****");
+  console.log(`$ ${shown}`);
+  if (dryRun) return;
+  const result = spawnSync(command, args, { cwd, stdio: "inherit" });
+  if (result.error !== undefined) throw new Error(`flyck release: could not run ${command}: ${result.error.message}`);
+  if (result.status !== 0) throw new Error(`flyck release: ${command} exited with status ${result.status}.`);
+}
+
+/** The app's nitro-ui binary, found the way Node resolves packages. */
+function nitroUI(root: string) {
+  for (let directory = root; ; directory = dirname(directory)) {
+    const bin = join(directory, "node_modules", ".bin", "nitro-ui");
+    if (existsSync(bin)) return bin;
+    if (dirname(directory) === directory)
+      throw new Error("flyck release: nitro-ui-cli isn't installed. Run your package manager's install.");
+  }
+}
+
+function readApp(root: string): AppJson {
+  const path = join(root, "app.json");
+  if (!existsSync(path)) throw new Error("flyck release: run it from the app root, next to app.json.");
+  return JSON.parse(readFileSync(path, "utf8")) as AppJson;
+}
+
+function sha256(path: string) {
+  return createHash("sha256").update(readFileSync(path)).digest("hex");
+}
+
+function sizeOf(path: string): number {
+  const stat = statSync(path);
+  if (!stat.isDirectory()) return stat.size;
+  const out = spawnSync("du", ["-sk", path], { encoding: "utf8" });
+  return Number(out.stdout.split(/\s/)[0]) * 1024;
+}
+
+function formatSize(bytes: number) {
+  return bytes >= 1024 * 1024 ? `${(bytes / 1024 / 1024).toFixed(1)} MB` : `${(bytes / 1024).toFixed(1)} KB`;
+}
+
+function summarize(root: string, platform: Platform, artifact: string, release: ReleaseVersion, signed: boolean) {
+  const directory = statSync(artifact).isDirectory();
+  const summary = {
+    platform,
+    path: relative(root, artifact),
+    version: release.version,
+    buildNumber: release.buildNumber,
+    signed,
+    bytes: sizeOf(artifact),
+    // An .xcarchive is a folder, so it has no single digest.
+    sha256: directory ? undefined : sha256(artifact),
+  };
+  writeFileSync(join(dirname(artifact), "release.json"), `${JSON.stringify(summary, null, 2)}\n`);
+  console.log(
+    [
+      `flyck release ${platform}:`,
+      `  path         ${summary.path}`,
+      `  version      ${summary.version}`,
+      `  build number ${summary.buildNumber}`,
+      `  signed       ${signed ? "yes" : "no"}`,
+      `  size         ${formatSize(summary.bytes)}`,
+      ...(summary.sha256 === undefined ? [] : [`  sha256       ${summary.sha256}`]),
+    ].join("\n"),
+  );
+}
+
+function releaseAndroid({ root, args, env }: ReleaseContext, app: AppJson, release: ReleaseVersion) {
+  const signing = args.unsigned ? undefined : androidSigning(env);
+  if (!args.unsigned && signing === undefined)
+    throw new Error(
+      "flyck release android: no upload key. Set FLYCK_ANDROID_KEYSTORE, FLYCK_ANDROID_KEYSTORE_PASSWORD, FLYCK_ANDROID_KEY_ALIAS and FLYCK_ANDROID_KEY_PASSWORD, or pass --unsigned.",
+    );
+  if (signing !== undefined && !existsSync(signing.storeFile))
+    throw new Error(
+      `flyck release android: FLYCK_ANDROID_KEYSTORE points at ${signing.storeFile}, which doesn't exist.`,
+    );
+  const config = (app.android ?? {}) as { project?: string; module?: string };
+  const project = resolve(root, config.project ?? "android");
+  const module = config.module ?? "app";
+  run(nitroUI(root), ["prepare"], root, args.dryRun);
+  const secrets = signing === undefined ? [] : [signing.storePassword, signing.keyPassword];
+  const initScript = join(root, ".nitro", "flyck-release-version.gradle");
+  if (!args.dryRun) {
+    mkdirSync(dirname(initScript), { recursive: true });
+    writeFileSync(initScript, versionInitScript);
+  }
+  run(
+    join(project, "gradlew"),
+    gradleArguments(module, args.apk, release, signing, initScript),
+    project,
+    args.dryRun,
+    secrets,
+  );
+  const extension = args.apk ? "apk" : "aab";
+  const built = join(
+    project,
+    module,
+    "build",
+    "outputs",
+    args.apk ? "apk" : "bundle",
+    "release",
+    `${module}-release.${extension}`,
+  );
+  const out = join(root, "dist", "release", "android");
+  const artifact = join(
+    out,
+    `${String(app.name ?? module)}-${release.version}-${release.buildNumber}${args.unsigned ? "-unsigned" : ""}.${extension}`,
+  );
+  console.log(`$ cp ${relative(root, built)} ${relative(root, artifact)}`);
+  if (args.dryRun) return;
+  if (!existsSync(built)) throw new Error(`flyck release android: Gradle finished but ${built} is missing.`);
+  rmSync(out, { recursive: true, force: true });
+  mkdirSync(out, { recursive: true });
+  cpSync(built, artifact);
+  // The Nitro UI template signs release with the debug key; an unsigned artifact drops that signature.
+  if (args.unsigned) stripSignature(artifact);
+  summarize(root, "android", artifact, release, signing !== undefined);
+}
+
+function stripSignature(artifact: string) {
+  // `zip -d` rewrites the archive, which drops the APK Signing Block along with the v1 files.
+  const result = spawnSync(
+    "zip",
+    [
+      "-q",
+      "-d",
+      artifact,
+      "META-INF/*.SF",
+      "META-INF/*.RSA",
+      "META-INF/*.EC",
+      "META-INF/*.DSA",
+      "META-INF/MANIFEST.MF",
+    ],
+    { stdio: "inherit" },
+  );
+  // zip exits 12 when nothing matched, which means the artifact was already unsigned.
+  if (result.status !== 0 && result.status !== 12)
+    throw new Error("flyck release android: could not strip the signature with zip.");
+}
+
+function releaseIOS({ root, args, env }: ReleaseContext, app: AppJson, release: ReleaseVersion) {
+  const signing = args.unsigned ? undefined : iosSigning(env, args);
+  if (!args.unsigned && signing === undefined)
+    throw new Error(
+      "flyck release ios: no Apple team. Set FLYCK_IOS_TEAM_ID (or --team-id), and FLYCK_ASC_KEY_PATH, FLYCK_ASC_KEY_ID and FLYCK_ASC_ISSUER_ID for automatic signing without a logged-in Xcode, or pass --unsigned for an .xcarchive.",
+    );
+  if (signing !== undefined && signing.apiKey === undefined && !args.dryRun) {
+    const identities = spawnSync("security", ["find-identity", "-v", "-p", "codesigning"], { encoding: "utf8" });
+    if (/\b0 valid identities found/.test(identities.stdout ?? ""))
+      throw new Error(
+        "flyck release ios: this keychain has no code signing identity. Set the App Store Connect API key variables (FLYCK_ASC_KEY_PATH, FLYCK_ASC_KEY_ID, FLYCK_ASC_ISSUER_ID) so Xcode can sign in the cloud, or pass --unsigned.",
+      );
+  }
+  const config = (app.ios ?? {}) as { project?: string; scheme?: string };
+  const project = resolve(root, config.project ?? "ios/NitroUI.xcodeproj");
+  const scheme = config.scheme ?? "NitroUI";
+  const out = join(root, "dist", "release", "ios");
+  const name = `${String(app.name ?? scheme)}-${release.version}-${release.buildNumber}`;
+  const archive = join(out, `${name}.xcarchive`);
+  run(nitroUI(root), ["prepare"], root, args.dryRun);
+  if (!args.dryRun) {
+    rmSync(out, { recursive: true, force: true });
+    mkdirSync(out, { recursive: true });
+  }
+  const base = [
+    "-project",
+    project,
+    "-scheme",
+    scheme,
+    "-configuration",
+    "Release",
+    "-destination",
+    "generic/platform=iOS",
+  ];
+  const derived = ["-derivedDataPath", join(root, ".nitro", "release-build")];
+  const signingSettings =
+    signing === undefined
+      ? ["CODE_SIGNING_ALLOWED=NO", "CODE_SIGNING_REQUIRED=NO", "CODE_SIGN_IDENTITY="]
+      : [`DEVELOPMENT_TEAM=${signing.teamId}`, "CODE_SIGN_STYLE=Automatic"];
+  const auth = signing === undefined ? [] : authentication(signing);
+  run(
+    "xcodebuild",
+    [
+      ...base,
+      ...derived,
+      "-archivePath",
+      archive,
+      ...auth,
+      "archive",
+      ...xcodeVersionSettings(release),
+      ...signingSettings,
+    ],
+    root,
+    args.dryRun,
+  );
+  if (signing === undefined) {
+    if (!args.dryRun) summarize(root, "ios", archive, release, false);
+    return;
+  }
+  const options = join(out, "ExportOptions.plist");
+  if (!args.dryRun) writeFileSync(options, exportOptionsPlist(signing));
+  const exported = join(out, "export");
+  run(
+    "xcodebuild",
+    ["-exportArchive", "-archivePath", archive, "-exportPath", exported, "-exportOptionsPlist", options, ...auth],
+    root,
+    args.dryRun,
+  );
+  if (args.dryRun) return;
+  const ipa = join(exported, `${scheme}.ipa`);
+  if (!existsSync(ipa)) throw new Error(`flyck release ios: the export finished but ${ipa} is missing.`);
+  const artifact = join(out, `${name}.ipa`);
+  cpSync(ipa, artifact);
+  summarize(root, "ios", artifact, release, true);
+}
+
+export function easJson() {
+  const profile = (platform: Platform) => ({ config: `flyck-release-${platform}.yml` });
+  return {
+    cli: { version: ">= 16.0.0" },
+    build: {
+      production: {
+        ios: profile("ios"),
+        android: profile("android"),
+      },
+    },
+    submit: { production: {} },
+  };
+}
+
+export function easBuildConfig(platform: Platform) {
+  const artifact = platform === "ios" ? "dist/release/ios/*.ipa" : "dist/release/android/*.aab";
+  return `# Runs \`flyck release ${platform}\` on an EAS Build worker. Unverified: written from the EAS custom
+# build docs, not yet run on EAS. Signing comes from EAS environment variables (secret or file type):
+${
+  platform === "ios"
+    ? "# FLYCK_IOS_TEAM_ID, FLYCK_IOS_EXPORT_METHOD, FLYCK_ASC_KEY_PATH (file), FLYCK_ASC_KEY_ID, FLYCK_ASC_ISSUER_ID."
+    : "# FLYCK_ANDROID_KEYSTORE (file), FLYCK_ANDROID_KEYSTORE_PASSWORD, FLYCK_ANDROID_KEY_ALIAS, FLYCK_ANDROID_KEY_PASSWORD."
+}
+build:
+  name: Flyck release (${platform})
+  steps:
+    - eas/checkout
+    - run:
+        name: Install Bun
+        command: |
+          curl -fsSL https://bun.sh/install | bash
+          echo "$HOME/.bun/bin" >> "$GITHUB_PATH" 2>/dev/null || true
+    - run:
+        name: Install dependencies
+        command: ~/.bun/bin/bun install --frozen-lockfile
+    - run:
+        name: flyck release ${platform}
+        command: ~/.bun/bin/bunx flyck release ${platform}
+    - eas/upload_artifact:
+        name: Upload the signed artifact
+        inputs:
+          path: ${artifact}
+`;
+}
+
+function scaffoldEas(root: string, dryRun: boolean) {
+  const files: [string, string][] = [
+    ["eas.json", `${JSON.stringify(easJson(), null, 2)}\n`],
+    [".eas/build/flyck-release-ios.yml", easBuildConfig("ios")],
+    [".eas/build/flyck-release-android.yml", easBuildConfig("android")],
+  ];
+  const written: string[] = [];
+  for (const [path, contents] of files) {
+    const target = join(root, path);
+    if (existsSync(target)) {
+      console.log(`flyck release --eas: ${path} exists, left as is.`);
+      continue;
+    }
+    written.push(path);
+    if (dryRun) continue;
+    mkdirSync(dirname(target), { recursive: true });
+    writeFileSync(target, contents);
+  }
+  console.log(
+    written.length === 0
+      ? "flyck release --eas: nothing to write."
+      : `flyck release --eas: ${dryRun ? "would write" : "wrote"}\n${written.map((path) => `  ${path}`).join("\n")}\n  Submit a signed build with: eas submit --platform <ios|android> --path <artifact>`,
+  );
+}
+
+export function release(root: string, argv: readonly string[], env: NodeJS.ProcessEnv = process.env): number {
+  const args = parseReleaseArgs(argv);
+  if (args.eas) {
+    scaffoldEas(root, args.dryRun);
+    if (args.platform === undefined) return 0;
+  }
+  const platform = args.platform!;
+  const app = readApp(root);
+  const version = releaseVersion(app, platform, args);
+  console.log(`flyck release ${platform}: version ${version.version}, build ${version.buildNumber}`);
+  const context = { root, args, env };
+  if (platform === "android") releaseAndroid(context, app, version);
+  else releaseIOS(context, app, version);
+  if (!args.dryRun) {
+    writeFileSync(join(root, "app.json"), `${JSON.stringify(withReleaseVersion(app, platform, version), null, 2)}\n`);
+    console.log(
+      `flyck release ${platform}: wrote version ${version.version} and build ${version.buildNumber} to app.json.`,
+    );
+  }
+  return 0;
+}

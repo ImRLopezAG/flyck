@@ -12,6 +12,7 @@ import { inTreeModules } from "./in-tree";
 import { doctorPackages } from "./doctor";
 import { doctorCapabilities } from "./capabilities";
 import { doctorSubscribers } from "./subscribers";
+import { release } from "./release";
 import { addFeature, ensureNativeDependencies, installDependencies } from "./add";
 
 function report(command: string, root: string, written: readonly string[]) {
@@ -64,6 +65,7 @@ async function main(argv: readonly string[]): Promise<number> {
     for (const note of result.notes) console.log(`  todo: ${note}`);
     return 0;
   }
+  if (command === "release") return release(root, argv.slice(1));
   const modules = await modulesFor(root);
   if (command === "doctor") {
     const missingPublic = missingPublicDirectory(root);
@@ -93,7 +95,7 @@ async function main(argv: readonly string[]): Promise<number> {
     return problems.length === 0 ? 0 : 1;
   }
   const commands = modules.flatMap(({ module }) => module.commands ?? []);
-  const names = new Set(["add", "setup", "doctor"]);
+  const names = new Set(["add", "setup", "doctor", "release"]);
   for (const contribution of commands) {
     if (names.has(contribution.name)) throw new Error(`Duplicate CLI command: ${contribution.name}`);
     names.add(contribution.name);
@@ -101,7 +103,7 @@ async function main(argv: readonly string[]): Promise<number> {
   const contribution = commands.find((entry) => entry.name === command);
   if (contribution !== undefined) return contribution.run(root, argv.slice(1));
   console.log(
-    `Usage: flyck <command>\n\nCommands:\n  add <name>    Install a feature, register its plugin and run setup.\n  setup [--routes <dir>]    Write native settings and generated subscribers. Commit the result.\n  doctor    Report package and native configuration drift.\n${commands.map((entry) => `  ${entry.name}    ${entry.description}`).join("\n")}`,
+    `Usage: flyck <command>\n\nCommands:\n  add <name>    Install a feature, register its plugin and run setup.\n  setup [--routes <dir>]    Write native settings and generated subscribers. Commit the result.\n  doctor    Report package and native configuration drift.\n  release ios|android    Build a signed .ipa, .aab or .apk into dist/release/<platform>/.\n${commands.map((entry) => `  ${entry.name}    ${entry.description}`).join("\n")}`,
   );
   return command === undefined || command === "--help" ? 0 : 1;
 }
