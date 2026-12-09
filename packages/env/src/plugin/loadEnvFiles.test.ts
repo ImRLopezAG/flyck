@@ -2,7 +2,7 @@ import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, expect, test } from "vite-plus/test";
-import { envFileNames, loadEnvFiles, parseEnv } from "./loadEnvFiles";
+import { envFileNames, loadEnv, loadEnvFiles, parseEnv } from "./loadEnvFiles";
 
 let root: string;
 
@@ -50,12 +50,13 @@ test("a process variable overrides every file value", () => {
   expect(values).toEqual({ NITRO_PUBLIC_API_URL: "https://process.example" });
 });
 
-test("a process copy of a file value, as Bun loads .env itself, does not beat a platform file", () => {
+test("a process value wins even when it equals a lower file's value", () => {
   write(".env", "NITRO_PUBLIC_API_URL=https://env.example\n");
   write(".env.ios", "NITRO_PUBLIC_API_URL=https://ios.example\n");
   const processEnv = { NITRO_PUBLIC_API_URL: "https://env.example" };
-  const values = loadEnvFiles({ ...base, root, platform: "ios", processEnv });
-  expect(values).toEqual({ NITRO_PUBLIC_API_URL: "https://ios.example" });
+  const { values, sources } = loadEnv({ ...base, root, platform: "ios", processEnv });
+  expect(values).toEqual({ NITRO_PUBLIC_API_URL: "https://env.example" });
+  expect(sources).toEqual({ NITRO_PUBLIC_API_URL: "process" });
 });
 
 test("unprefixed variables are dropped", () => {

@@ -46,20 +46,17 @@ export function loadEnvFiles(options: LoadEnvOptions): Record<string, string> {
 export function loadEnv(options: LoadEnvOptions): { values: Record<string, string>; sources: Record<string, string> } {
   const merged: Record<string, string> = {};
   const origin: Record<string, string> = {};
-  const fileValues = new Map<string, Set<string>>();
   for (const name of envFileNames(options.mode, options.platform)) {
     const path = join(options.root, name);
     if (!existsSync(path)) continue;
     for (const [key, value] of Object.entries(parseEnv(readFileSync(path, "utf8")))) {
       merged[key] = value;
       origin[key] = name;
-      fileValues.set(key, (fileValues.get(key) ?? new Set()).add(value));
     }
   }
-  // Bun loads `.env` files into the bundler's own process environment, so a process variable
-  // holding a value one of these files sets is that file's copy, not an override.
+  // A value already in the process environment always wins over every file.
   for (const [name, value] of Object.entries(options.processEnv)) {
-    if (value !== undefined && fileValues.get(name)?.has(value) !== true) {
+    if (value !== undefined) {
       merged[name] = value;
       origin[name] = "process";
     }
