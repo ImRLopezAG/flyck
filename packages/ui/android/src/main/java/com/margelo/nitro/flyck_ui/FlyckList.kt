@@ -26,11 +26,12 @@ import kotlin.math.roundToInt
 // flyck's list: a temporary replacement for NitroUI's Android ListView (nitro-ui-renderer 0.4.0)
 // with the same API, driven by NitroUI's JavaScript List. RecyclerView already lays out real
 // views (no size estimates) and LinearLayoutManager already keeps its first child in place when
-// rows are inserted or removed above it. What this adds, marked [1] and [3]:
+// rows are inserted or removed above it. What this adds, marked [1], [3] and [4]:
 //
 // [1] Exact scroll offsets. When every item declares its scroll-axis size, the offset reported to
 //     onScroll is the sum of the sizes above, not an average-based estimate.
 // [3] Finger first. An anchor requested while a finger drags the list is dropped.
+// [4] No fade for rows added while the list follows an anchor (see the animator below).
 //
 // Remove it once NitroUI ships these (see docs/upstream/nitro-ui-list.md).
 
@@ -52,7 +53,20 @@ class HybridFlyckListView private constructor(
   private val layout = LinearLayoutManager(shell.context)
   private val horizontal get() = layout.orientation == RecyclerView.HORIZONTAL
   private val adapter = Adapter()
-  private val animator = DefaultItemAnimator()
+  /**
+   * [4] Rows added while the list follows its anchor (a chat pinned to its newest message) appear
+   * at full opacity. DefaultItemAnimator fades an added row in from alpha 0, and its runner starts
+   * a frame or more after the anchor scroll has already brought the row on screen, so with
+   * frequent arrivals the newest row was shown invisible or half faded most of the time.
+   */
+  private val animator = object : DefaultItemAnimator() {
+    override fun animateAdd(holder: RecyclerView.ViewHolder): Boolean {
+      if (anchorPosition == RecyclerView.NO_POSITION) return super.animateAdd(holder)
+      holder.itemView.alpha = 1f
+      dispatchAddFinished(holder)
+      return false
+    }
+  }
   private val handler = createMainHandler()
   private val flush = Runnable { applyPending() }
 
