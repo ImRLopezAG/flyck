@@ -97,6 +97,7 @@ namespace margelo::nitro::flyck_ui {
     void setContentPadding(const jni::local_ref<JFlyckListInsets>& padding);
     void applySnapshot(const jni::local_ref<jni::JArrayClass<JFlyckListItem>>& items, jboolean animated, const jni::local_ref<JCallback<margelo::nitro::flyck_ui::JCallback_void_double_std__shared_ptr_margelo__nitro__renderer__HybridViewSpec__std__string_double::JavaPart>>& renderer, const jni::local_ref<JCallback<margelo::nitro::flyck_ui::JCallback_void::JavaPart>>& onApplied);
     void clearDataSource();
+    void scrollToOffset(jdouble offset, jboolean animated);
     void simulateTouch(jboolean touching);
 
   public:

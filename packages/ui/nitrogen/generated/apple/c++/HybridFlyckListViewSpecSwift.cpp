@@ -105,6 +105,13 @@ namespace margelo::nitro::flyck_ui {
     }
   }
 
+  void HybridFlyckListViewSpecSwift::scrollToOffset(double offset, bool animated) {
+    auto __result = _swiftPart.scrollToOffset(offset, animated);
+    if (__result.hasError()) [[unlikely]] {
+      std::rethrow_exception(__result.error());
+    }
+  }
+
   void HybridFlyckListViewSpecSwift::simulateTouch(bool touching) {
     auto __result = _swiftPart.simulateTouch(touching);
     if (__result.hasError()) [[unlikely]] {
@@ -137,6 +144,7 @@ namespace margelo::nitro::flyck_ui {
       clazz.registerHybridMethod("setContentPadding", &HybridFlyckListViewSpecSwift::setContentPadding);
       clazz.registerHybridMethod("applySnapshot", &HybridFlyckListViewSpecSwift::applySnapshot);
       clazz.registerHybridMethod("clearDataSource", &HybridFlyckListViewSpecSwift::clearDataSource);
+      clazz.registerHybridMethod("scrollToOffset", &HybridFlyckListViewSpecSwift::scrollToOffset);
       clazz.registerHybridMethod("simulateTouch", &HybridFlyckListViewSpecSwift::simulateTouch);
       clazz.registerHybridConstructor(&HybridFlyckListViewSpecSwift::constructor);
     });

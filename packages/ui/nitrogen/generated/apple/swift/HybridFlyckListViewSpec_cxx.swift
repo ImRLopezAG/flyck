@@ -235,6 +235,15 @@ public final class HybridFlyckListViewSpec_cxx: HybridViewSpec_cxx {
     }
   }
 
+  public final func scrollToOffset(offset: Double, animated: Bool) -> bridge.Result_void {
+    do {
+      try __implementation.scrollToOffset(offset: offset, animated: animated)
+      return bridge.Result_void.withValue()
+    } catch {
+      return bridge.Result_void.withError(error.toCpp())
+    }
+  }
+
   public final func simulateTouch(touching: Bool) -> bridge.Result_void {
     do {
       try __implementation.simulateTouch(touching: touching)

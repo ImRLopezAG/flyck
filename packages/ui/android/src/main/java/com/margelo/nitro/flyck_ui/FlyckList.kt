@@ -106,7 +106,7 @@ class HybridFlyckListView private constructor(
   private var refreshOffset: Int? = null
 
   private var onScroll: Callback<(FlyckListScrollEvent) -> Unit>? = null
-  private var reportedOffset = Long.MIN_VALUE
+  private var reported: List<Long>? = null
   private var trackedOffset = 0L
   /** [1] Pixel offset of each row's leading edge when every row declares its size, else null. */
   private var declaredStarts: LongArray? = null
@@ -160,7 +160,7 @@ class HybridFlyckListView private constructor(
 
   override fun setOnScroll(callback: Callback<(FlyckListScrollEvent) -> Unit>?) {
     onScroll = callback
-    reportedOffset = Long.MIN_VALUE
+    reported = null
   }
 
   override fun setHorizontal(horizontal: Boolean) {
@@ -367,23 +367,56 @@ class HybridFlyckListView private constructor(
 
   private fun reportOffset() {
     val first = layout.getChildAt(0)
+    val starts = declaredStarts
     val offset = if (first == null) 0L else {
       val position = layout.getPosition(first)
-      val starts = declaredStarts
       when {
         // [1] Every size is declared: the offset is exact wherever the list is.
-        starts != null && position < starts.size -> starts[position] + leadDistance(first)
+        starts != null && position < rows.size -> starts[position] + leadDistance(first)
         position == 0 -> leadDistance(first)
         // Past the first row and without declared sizes, follow the scrolled distance.
         else -> trackedOffset
       }
     }
     trackedOffset = offset
-    if (offset == reportedOffset) return
-    reportedOffset = offset
+    val lead = if (horizontal) recycler.paddingLeft + recycler.paddingRight else recycler.paddingTop + recycler.paddingBottom
+    val content = if (starts != null) starts[rows.size] + lead
+    else (if (horizontal) recycler.computeHorizontalScrollRange() else recycler.computeVerticalScrollRange()).toLong()
+    val firstVisible = if (rows.isEmpty()) -1 else layout.findFirstVisibleItemPosition()
+    val lastVisible = if (rows.isEmpty()) -1 else layout.findLastVisibleItemPosition()
+    val key = listOf(offset, content, recycler.width.toLong(), recycler.height.toLong(), firstVisible.toLong(), lastVisible.toLong())
+    if (key == reported) return
+    reported = key
     val scale = nativeState.density.toDouble()
     val point = if (horizontal) FlyckListPoint(offset / scale, 0.0) else FlyckListPoint(0.0, offset / scale)
-    onScroll?.callOnUI(FlyckListScrollEvent(point))
+    val viewport = FlyckListSize(recycler.width / scale, recycler.height / scale)
+    val size = if (horizontal) FlyckListSize(content / scale, viewport.height) else FlyckListSize(viewport.width, content / scale)
+    onScroll?.callOnUI(FlyckListScrollEvent(point, size, viewport, firstVisible.toDouble(), lastVisible.toDouble()))
+  }
+
+  override fun scrollToOffset(offset: Double, animated: Boolean) {
+    require(offset.isFinite()) { "List scrollToOffset needs a finite offset." }
+    clearAnchor()
+    recycler.stopScroll()
+    val target = (offset * nativeState.density).roundToInt()
+    val starts = declaredStarts
+    if (!animated && starts != null && rows.isNotEmpty()) {
+      // [1] Exact: find the row that holds the target and place it.
+      val lead = if (horizontal) recycler.paddingLeft else recycler.paddingTop
+      val inContent = (target - lead).toLong().coerceAtLeast(0L)
+      var position = starts.binarySearch(inContent, 0, rows.size)
+      if (position < 0) position = -position - 2
+      position = position.coerceIn(0, rows.size - 1)
+      layout.scrollToPositionWithOffset(position, -(inContent - starts[position]).toInt())
+      return
+    }
+    val distance = (target - trackedOffset).toInt()
+    if (distance == 0) return
+    if (animated) {
+      if (horizontal) recycler.smoothScrollBy(distance, 0) else recycler.smoothScrollBy(0, distance)
+    } else {
+      if (horizontal) recycler.scrollBy(distance, 0) else recycler.scrollBy(0, distance)
+    }
   }
 
   private fun clearRows() {
@@ -433,13 +466,15 @@ class HybridFlyckListView private constructor(
   /** [1] The pixel offset of each row, as CellView rounds declared sizes, when every row has one. */
   private fun declaredStarts(rows: List<Row>): LongArray? {
     val density = nativeState.density
-    val starts = LongArray(rows.size)
+    // One extra slot: the total length, which onScroll reports as the content size.
+    val starts = LongArray(rows.size + 1)
     var offset = 0L
     for ((index, row) in rows.withIndex()) {
       val size = (if (horizontal) row.item.width else row.item.height) ?: return null
       starts[index] = offset
       offset += (size * density).roundToInt()
     }
+    starts[rows.size] = offset
     return starts
   }
 

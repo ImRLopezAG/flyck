@@ -80,6 +80,10 @@ abstract class HybridFlyckListViewSpec: com.margelo.nitro.renderer.HybridViewSpe
 
   @DoNotStrip
   @Keep
+  abstract fun scrollToOffset(offset: Double, animated: Boolean): Unit
+
+  @DoNotStrip
+  @Keep
   abstract fun simulateTouch(touching: Boolean): Unit
 
   // Default implementation of `HybridObject.toString()`

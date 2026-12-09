@@ -192,12 +192,57 @@ final class FlyckCollectionView: UICollectionView, UICollectionViewDelegateFlowL
 
   func scrollViewDidScroll(_ scrollView: UIScrollView) {
     sampleVelocity()
+    reportScroll()
+  }
+
+  /// The content size reported last, so a size change alone (rows added, a page prepended) also
+  /// reaches JavaScript: end-reached checks and maintainScrollAtEnd need it without a scroll.
+  private var reportedContentSize = CGSize(width: -1, height: -1)
+
+  override var contentSize: CGSize {
+    didSet {
+      guard contentSize != reportedContentSize else { return }
+      reportScroll()
+    }
+  }
+
+  func reportScroll() {
     guard let onScroll else { return }
+    reportedContentSize = contentSize
     let offset = FlyckListPoint(x: Double(contentOffset.x), y: Double(contentOffset.y))
+    let content = FlyckListSize(
+      width: Double(contentSize.width), height: Double(contentSize.height))
+    let viewport = FlyckListSize(width: Double(bounds.width), height: Double(bounds.height))
+    var first = -1
+    var last = -1
+    let visible = bounds
+    for indexPath in indexPathsForVisibleItems {
+      guard let frame = flow.layoutAttributesForItem(at: indexPath)?.frame, frame.intersects(visible) else { continue }
+      let index = indexPath.item
+      if first < 0 || index < first { first = index }
+      if index > last { last = index }
+    }
     do {
-      try onScroll.callSync(FlyckListScrollEvent(contentOffset: offset))
+      try onScroll.callSync(FlyckListScrollEvent(
+        contentOffset: offset, contentSize: content, layoutMeasurement: viewport,
+        firstVisibleIndex: Double(first), lastVisibleIndex: Double(last)))
     } catch {
       UIErrorHandler.report(error)
+    }
+  }
+
+  /// Scrolls to a scroll-axis offset, clamped to the content. Programmatic, so it ends the anchor.
+  func scroll(to offset: CGFloat, animated: Bool) {
+    anchorId = nil
+    stopMomentum()
+    layoutIfNeeded()
+    let inset = adjustedContentInset
+    if isHorizontal {
+      let limit = max(-inset.left, contentSize.width + inset.right - bounds.width)
+      setContentOffset(CGPoint(x: min(limit, max(-inset.left, offset)), y: contentOffset.y), animated: animated)
+    } else {
+      let limit = max(-inset.top, contentSize.height + inset.bottom - bounds.height)
+      setContentOffset(CGPoint(x: contentOffset.x, y: min(limit, max(-inset.top, offset))), animated: animated)
     }
   }
 
@@ -600,6 +645,12 @@ final class HybridFlyckListView: HybridFlyckListViewSpec {
 
   func setAnchorItemId(id: String?, alignment: Double?) throws {
     view.list.setAnchor(id, alignment: CGFloat(alignment ?? 0))
+  }
+
+  func scrollToOffset(offset: Double, animated: Bool) throws {
+    guard offset.isFinite else { throw RuntimeError("List scrollToOffset needs a finite offset.") }
+    let list = view.list
+    list.scroll(to: CGFloat(offset), animated: animated)
   }
 
   func simulateTouch(touching: Bool) throws {

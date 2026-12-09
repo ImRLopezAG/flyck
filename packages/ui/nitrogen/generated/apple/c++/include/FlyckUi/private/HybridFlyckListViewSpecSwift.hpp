@@ -70,6 +70,7 @@ namespace margelo::nitro::flyck_ui {
     void setContentPadding(const ::FlyckUi::FlyckListInsets& padding);
     void applySnapshot(const swift::Array<::FlyckUi::FlyckListItem>& items, bool animated, const Callback<void(double, const ::NitroUIRenderer::HybridViewSpec_cxx&, const swift::String&, double)>& renderer, const Callback<void()>& onApplied);
     void clearDataSource();
+    void scrollToOffset(double offset, bool animated);
     void simulateTouch(bool touching);
     // Constructor
     static ::FlyckUi::HybridFlyckListViewSpec_cxx constructor(const Callback<void(const Callback<void()>&)>& queueMicrotask);

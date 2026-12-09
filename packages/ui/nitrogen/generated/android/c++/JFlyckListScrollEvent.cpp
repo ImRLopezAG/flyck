@@ -7,6 +7,9 @@
 
 #include <FlyckUi/private/JFlyckListScrollEvent.hpp>
 #include <FlyckUi/private/JFlyckListPoint.hpp>
+#include <FlyckUi/private/JFlyckListSize.hpp>
+#include <NitroModules/JNIConverter+Primitives.hpp>
+#include <NitroModules/JSIConverter+JNIPrimitives.hpp>
 #include <NitroModules/PropNameIDCache.hpp>
 #include <NitroModules/JSIHelpers.hpp>
 
@@ -14,12 +17,16 @@ namespace margelo::nitro {
 
   jni::local_ref<margelo::nitro::flyck_ui::JFlyckListScrollEvent> JSIConverter<jni::local_ref<margelo::nitro::flyck_ui::JFlyckListScrollEvent>>::fromJSI(jsi::Runtime& runtime, const jsi::Value& value) {
     auto object = value.asObject(runtime);
-    return margelo::nitro::flyck_ui::JFlyckListScrollEvent::create(JSIConverter<jni::local_ref<margelo::nitro::flyck_ui::JFlyckListPoint>>::fromJSI(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "contentOffset"))));
+    return margelo::nitro::flyck_ui::JFlyckListScrollEvent::create(JSIConverter<jni::local_ref<margelo::nitro::flyck_ui::JFlyckListPoint>>::fromJSI(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "contentOffset"))), JSIConverter<jni::local_ref<margelo::nitro::flyck_ui::JFlyckListSize>>::fromJSI(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "contentSize"))), JSIConverter<jni::local_ref<margelo::nitro::flyck_ui::JFlyckListSize>>::fromJSI(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "layoutMeasurement"))), JSIConverter<jdouble>::fromJSI(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "firstVisibleIndex"))), JSIConverter<jdouble>::fromJSI(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "lastVisibleIndex"))));
   }
 
   jsi::Value JSIConverter<jni::local_ref<margelo::nitro::flyck_ui::JFlyckListScrollEvent>>::toJSI(jsi::Runtime& runtime, jni::alias_ref<margelo::nitro::flyck_ui::JFlyckListScrollEvent> value) {
     jsi::Object object(runtime);
     object.setProperty(runtime, PropNameIDCache::get(runtime, "contentOffset"), JSIConverter<jni::local_ref<margelo::nitro::flyck_ui::JFlyckListPoint>>::toJSI(runtime, value->getContentOffset()));
+    object.setProperty(runtime, PropNameIDCache::get(runtime, "contentSize"), JSIConverter<jni::local_ref<margelo::nitro::flyck_ui::JFlyckListSize>>::toJSI(runtime, value->getContentSize()));
+    object.setProperty(runtime, PropNameIDCache::get(runtime, "layoutMeasurement"), JSIConverter<jni::local_ref<margelo::nitro::flyck_ui::JFlyckListSize>>::toJSI(runtime, value->getLayoutMeasurement()));
+    object.setProperty(runtime, PropNameIDCache::get(runtime, "firstVisibleIndex"), JSIConverter<jdouble>::toJSI(runtime, value->getFirstVisibleIndex()));
+    object.setProperty(runtime, PropNameIDCache::get(runtime, "lastVisibleIndex"), JSIConverter<jdouble>::toJSI(runtime, value->getLastVisibleIndex()));
     return object;
   }
 
@@ -27,7 +34,7 @@ namespace margelo::nitro {
     if (!value.isObject()) return false;
     auto object = value.getObject(runtime);
     if (!isPlainObject(runtime, object)) return false;
-    return JSIConverter<jni::local_ref<margelo::nitro::flyck_ui::JFlyckListPoint>>::canConvert(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "contentOffset")));
+    return JSIConverter<jni::local_ref<margelo::nitro::flyck_ui::JFlyckListPoint>>::canConvert(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "contentOffset"))) && JSIConverter<jni::local_ref<margelo::nitro::flyck_ui::JFlyckListSize>>::canConvert(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "contentSize"))) && JSIConverter<jni::local_ref<margelo::nitro::flyck_ui::JFlyckListSize>>::canConvert(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "layoutMeasurement"))) && JSIConverter<jdouble>::canConvert(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "firstVisibleIndex"))) && JSIConverter<jdouble>::canConvert(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "lastVisibleIndex")));
   }
 
 } // namespace margelo::nitro

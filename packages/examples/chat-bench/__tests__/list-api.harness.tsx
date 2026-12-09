@@ -1,0 +1,194 @@
+import "./app";
+import { createRef, useLayoutEffect, useRef } from "react";
+import { describe, expect, it, render, waitFor } from "nitro-ui-harness";
+import { List, type ListRef, type ListScrollEvent, type ViewToken } from "@flyck/ui";
+import { Text, View, type ViewRef } from "nitro-ui-renderer";
+
+// flyck's List on device with the FlashList v2 / Legend List props: data + renderItem, header,
+// footer, separators, edge callbacks, viewability, maintainScrollAtEnd and the scroll ref.
+
+type Message = { id: string; n: number };
+const message = (n: number): Message => ({ id: `m${n}`, n });
+const messages = (from: number, to: number) => Array.from({ length: to - from }, (_, i) => message(from + i));
+const ROW = 48;
+const frames = (count = 3) =>
+  new Promise<void>((resolve) => {
+    const step = (left: number) => (left === 0 ? resolve() : requestAnimationFrame(() => step(left - 1)));
+    step(count);
+  });
+
+function setup() {
+  const rows = new Map<number, ViewRef>();
+  const scroll = { y: Number.NaN, content: 0, viewport: 0, first: -1, last: -1 };
+  const onScroll = (event: ListScrollEvent) => {
+    scroll.y = event.contentOffset.y;
+    scroll.content = event.contentSize.height;
+    scroll.viewport = event.layoutMeasurement.height;
+    scroll.first = event.firstVisibleIndex;
+    scroll.last = event.lastVisibleIndex;
+  };
+  function Row({ n }: { n: number }) {
+    const ref = useRef<ViewRef>(null);
+    useLayoutEffect(() => {
+      const view = ref.current!;
+      rows.set(n, view);
+      return () => {
+        if (rows.get(n) === view) rows.delete(n);
+      };
+    }, [n]);
+    return (
+      <View ref={ref} layout={{ height: ROW, justifyContent: "center", paddingHorizontal: 12 }}>
+        <Text numberOfLines={1} iosRenderer="core-text">{`row ${n}`}</Text>
+      </View>
+    );
+  }
+  const renderItem = ({ item }: { item: Message }) => <Row n={item.n} />;
+  const top = (n: number) => rows.get(n)?.getFrameInWindow().y;
+  return { rows, scroll, onScroll, renderItem, top };
+}
+
+describe("flyck List (FlashList / Legend List API)", () => {
+  it("reports content size, viewport and visible range, and scrolls the ref to an exact index", async () => {
+    const list = setup();
+    const ref = createRef<ListRef<Message>>();
+    await render(
+      <List
+        ref={ref}
+        data={messages(0, 500)}
+        getFixedItemSize={() => ROW}
+        renderItem={list.renderItem}
+        onScroll={list.onScroll}
+        layout={{ flex: 1 }}
+      />,
+    );
+    await waitFor(() => expect(list.scroll.content).toBeCloseTo(500 * ROW, 0), { timeout: 3000 });
+    expect(list.scroll.viewport).toBeGreaterThan(0);
+    expect(list.scroll.first).toBe(0);
+
+    await ref.current!.scrollToIndex({ index: 300, animated: false });
+    await waitFor(() => expect(list.scroll.y).toBeCloseTo(300 * ROW, 0), { timeout: 3000 });
+    await frames();
+    expect(list.scroll.first).toBe(300);
+
+    ref.current!.scrollToOffset({ offset: 1000, animated: false });
+    await waitFor(() => expect(list.scroll.y).toBeCloseTo(1000, 0), { timeout: 3000 });
+
+    ref.current!.scrollToEnd();
+    await waitFor(() => expect(list.scroll.y).toBeCloseTo(500 * ROW - list.scroll.viewport, 0), { timeout: 3000 });
+    ref.current!.scrollToTop({ animated: false });
+    await waitFor(() => expect(list.scroll.y).toBeCloseTo(0, 0), { timeout: 3000 });
+  });
+
+  it("renders the header, footer and separators, and the empty component for no data", async () => {
+    const list = setup();
+    const seen = { header: false, footer: false, separators: 0 };
+    const Separator = () => {
+      seen.separators++;
+      return <View layout={{ height: 1 }} />;
+    };
+    const view = await render(
+      <List
+        data={messages(0, 3)}
+        renderItem={list.renderItem}
+        ListHeaderComponent={() => {
+          seen.header = true;
+          return <Text>header</Text>;
+        }}
+        ListFooterComponent={() => {
+          seen.footer = true;
+          return <Text>footer</Text>;
+        }}
+        ItemSeparatorComponent={Separator}
+        layout={{ flex: 1 }}
+      />,
+    );
+    await waitFor(() => expect(list.top(2)).toBeDefined(), { timeout: 3000 });
+    expect(seen).toEqual({ header: true, footer: true, separators: 2 });
+    // The header pushes the first row down.
+    expect(list.top(1)! - list.top(0)!).toBeCloseTo(ROW + 1, 0);
+
+    let empty = false;
+    await view.rerender(
+      <List
+        data={[]}
+        renderItem={list.renderItem}
+        ListEmptyComponent={() => {
+          empty = true;
+          return <Text>nothing here</Text>;
+        }}
+        layout={{ flex: 1 }}
+      />,
+    );
+    await waitFor(() => expect(empty).toBe(true), { timeout: 3000 });
+  });
+
+  it("calls onStartReached and onEndReached at the edges, and onViewableItemsChanged as rows scroll", async () => {
+    const list = setup();
+    const ref = createRef<ListRef<Message>>();
+    const calls = { start: 0, end: 0 };
+    let viewable: string[] = [];
+    await render(
+      <List
+        ref={ref}
+        data={messages(0, 200)}
+        getFixedItemSize={() => ROW}
+        renderItem={list.renderItem}
+        onScroll={list.onScroll}
+        onStartReached={() => calls.start++}
+        onEndReached={() => calls.end++}
+        onViewableItemsChanged={({ viewableItems }: { viewableItems: ViewToken<Message>[] }) => {
+          viewable = viewableItems.map((token) => token.key);
+        }}
+        layout={{ flex: 1 }}
+      />,
+    );
+    await waitFor(() => expect(calls.start).toBe(1), { timeout: 3000 });
+    expect(calls.end).toBe(0);
+    expect(viewable[0]).toBe("m0");
+    ref.current!.scrollToEnd();
+    await waitFor(() => expect(calls.end).toBe(1), { timeout: 3000 });
+    await waitFor(() => expect(viewable.at(-1)).toBe("m199"), { timeout: 3000 });
+  });
+
+  it("maintainScrollAtEnd + initialScrollAtEnd keep the newest message in view as messages arrive", async () => {
+    const list = setup();
+    let data = messages(0, 60);
+    const screen = () => (
+      <List
+        data={data}
+        getFixedItemSize={() => ROW}
+        renderItem={list.renderItem}
+        onScroll={list.onScroll}
+        initialScrollAtEnd
+        maintainScrollAtEnd
+        layout={{ flex: 1 }}
+      />
+    );
+    const view = await render(screen());
+    await waitFor(() => expect(list.scroll.y).toBeCloseTo(60 * ROW - list.scroll.viewport, 0), { timeout: 3000 });
+    for (const n of [60, 61, 62]) {
+      data = [...data, message(n)];
+      await view.rerender(screen());
+      await waitFor(() => expect(list.scroll.y).toBeCloseTo((n + 1) * ROW - list.scroll.viewport, 0), { timeout: 3000 });
+    }
+  });
+
+  it("alignItemsAtEnd puts a short list's rows at the bottom", async () => {
+    const list = setup();
+    const box = { current: null as ViewRef | null };
+    await render(
+      <View ref={(view) => void (box.current = view)} layout={{ flex: 1 }}>
+        <List data={messages(0, 3)} getFixedItemSize={() => ROW} renderItem={list.renderItem} alignItemsAtEnd layout={{ flex: 1 }} />
+      </View>,
+    );
+    await waitFor(
+      () => {
+        const frame = box.current!.getFrameInWindow();
+        const row = list.rows.get(2)?.getFrameInWindow();
+        expect(row).toBeDefined();
+        expect(Math.abs(frame.y + frame.height - (row!.y + row!.height))).toBeLessThan(1.5);
+      },
+      { timeout: 3000 },
+    );
+  });
+});

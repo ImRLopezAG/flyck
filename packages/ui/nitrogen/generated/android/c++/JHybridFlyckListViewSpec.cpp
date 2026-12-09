@@ -50,6 +50,7 @@ namespace margelo::nitro::flyck_ui {
       clazz.registerHybridMethod("setContentPadding", &JHybridFlyckListViewSpec::setContentPadding);
       clazz.registerHybridMethod("applySnapshot", &JHybridFlyckListViewSpec::applySnapshot);
       clazz.registerHybridMethod("clearDataSource", &JHybridFlyckListViewSpec::clearDataSource);
+      clazz.registerHybridMethod("scrollToOffset", &JHybridFlyckListViewSpec::scrollToOffset);
       clazz.registerHybridMethod("simulateTouch", &JHybridFlyckListViewSpec::simulateTouch);
       clazz.registerHybridConstructor(&JHybridFlyckListViewSpec::constructor);
     });
@@ -145,6 +146,10 @@ namespace margelo::nitro::flyck_ui {
   void JHybridFlyckListViewSpec::clearDataSource() {
     static const auto __method = CxxPart::getClass()->getNonvirtualMethod<void()>("clearDataSource");
     __method(_javaPart, CxxPart::getClass());
+  }
+  void JHybridFlyckListViewSpec::scrollToOffset(jdouble offset, jboolean animated) {
+    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<void(jdouble /* offset */, jboolean /* animated */)>("scrollToOffset");
+    __method(_javaPart, CxxPart::getClass(), offset, animated);
   }
   void JHybridFlyckListViewSpec::simulateTouch(jboolean touching) {
     static const auto __method = CxxPart::getClass()->getNonvirtualMethod<void(jboolean /* touching */)>("simulateTouch");
