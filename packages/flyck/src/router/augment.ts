@@ -337,6 +337,11 @@ declare module "@tanstack/router-core" {
      * and hides with the tab bar when a screen sets `tabBarHidden`.
      */
     accessory?: OwnNavigator<TId> extends "tabs" ? LayoutSlotName<TId> : never;
+    /**
+     * A tabs layout's tab order, by each tab's folder name, such as `['updates', 'calls', 'chats']`.
+     * Tabs it leaves out follow in file order. Without it, tabs show in file order.
+     */
+    tabOrder?: OwnNavigator<TId> extends "tabs" ? readonly string[] : never;
   }
 
   export interface RootRouteOptionsExtensions {

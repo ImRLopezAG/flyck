@@ -43,6 +43,19 @@ export const Route = createFileRoute("/_tabs/b")({
 
 <DeviceMedia name="navigation" video caption="Pushing two notes onto the Notes stack, going back, and switching tabs." />
 
+## Tab order
+
+Tabs show in file order, which is alphabetical by folder. A tabs layout's `tabOrder` lists the tabs by folder name to order them; tabs it leaves out follow in file order:
+
+```tsx title="src/routes/_tabs.tsx"
+export const Route = createFileRoute("/_tabs")({
+  navigator: "tabs",
+  tabOrder: ["updates", "calls", "communities", "chats", "you"],
+});
+```
+
+The order applies to the native tab bar on both platforms and to the router's tab outlets.
+
 ## Tab options
 
 A tab's `screen` options and its layout's `screenOptions` take these tab bar options:
