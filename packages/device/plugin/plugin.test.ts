@@ -128,6 +128,24 @@ describe("scanSource", () => {
     expect([...scanSource(code)]).toEqual(["image-picker"]);
   });
 
+  it("parses the cases a pattern scan got wrong", () => {
+    const code = `
+      import type { A } from "x";
+      const audio = require("@flyck/device/audio");
+      const note = "see // here"; import { haptics } from "flyck/device";
+      const importantThing = 1; const exportedThing = { review: importantThing };
+      const s = 'import { clipboard } from "flyck/device"';
+      import { type PickOptions } from "flyck/device";
+      export { review as r } from "flyck/device";
+    `;
+    expect([...scanSource(code, "a.ts")].sort()).toEqual(["audio", "haptics", "review"]);
+  });
+
+  it("links nothing for a bare flyck/device import, and a module for a bare subpath import", () => {
+    expect([...scanSource('import "flyck/device";')]).toEqual([]);
+    expect([...scanSource('import "@flyck/device/haptics";')]).toEqual(["haptics"]);
+  });
+
   it("treats a namespace import of flyck/device as every helper", () => {
     expect([...scanSource('import * as device from "flyck/device";')].sort()).toEqual([
       "clipboard",

@@ -2,33 +2,93 @@
 // app and before launching it. It grants the microphone to the freshly installed app on every
 // booted iOS simulator and connected Android device, so the voice tests pass on a fresh install
 // without a system prompt, then listens on its port until the run stops it.
+//
+// nitro-ui ignores a server's stdout, so the results go to stderr (which it shows) and to
+// `.nitro/grant-permissions.log`. A device that has the app installed but refuses the grant fails
+// the run before the app launches. nitro-ui reuses whatever already listens on the port instead of
+// starting this script, so the server exits as soon as the run that started it is gone: a stale
+// copy never holds the port and silently skips the grants of the next run.
 import { spawnSync } from "node:child_process";
+import { appendFileSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
 
-const BUNDLE = "dev.flyck.chatbench";
+const root = join(import.meta.dir, "..");
 const PORT = 8097;
+const LOG = join(root, ".nitro/grant-permissions.log");
+
+/** The app ids nitro-ui builds: the iOS target's PRODUCT_BUNDLE_IDENTIFIER and Android's applicationId. */
+function appIds(): { ios: string; android: string } {
+  const pbxproj = readFileSync(join(root, "ios/NitroUI.xcodeproj/project.pbxproj"), "utf8");
+  const gradle = readFileSync(join(root, "android/app/build.gradle.kts"), "utf8");
+  const ios = /PRODUCT_BUNDLE_IDENTIFIER = "?([\w.-]+)"?;/.exec(pbxproj)?.[1];
+  const android = /applicationId\s*=\s*"([\w.]+)"/.exec(gradle)?.[1];
+  if (ios === undefined || android === undefined)
+    throw new Error("grant-permissions: no PRODUCT_BUNDLE_IDENTIFIER or applicationId in the native projects.");
+  return { ios, android };
+}
+
+mkdirSync(join(root, ".nitro"), { recursive: true });
+writeFileSync(LOG, `grant-permissions ${new Date().toISOString()}\n`);
+function log(line: string) {
+  console.error(`grant-permissions: ${line}`);
+  appendFileSync(LOG, `${line}\n`);
+}
 
 function run(command: string, args: string[]) {
   const result = spawnSync(command, args, { encoding: "utf8" });
-  return result.status === 0 ? result.stdout : undefined;
+  return { ok: result.status === 0, out: result.stdout ?? "", err: (result.stderr ?? "").trim() };
 }
 
+const ids = appIds();
+const failures: string[] = [];
+
 const simulators = run("xcrun", ["simctl", "list", "devices", "booted", "-j"]);
-if (simulators !== undefined) {
-  const { devices } = JSON.parse(simulators) as { devices: Record<string, { udid: string; state: string }[]> };
+if (simulators.ok) {
+  const { devices } = JSON.parse(simulators.out) as { devices: Record<string, { udid: string; state: string }[]> };
   for (const device of Object.values(devices).flat()) {
     if (device.state !== "Booted") continue;
-    const ok = run("xcrun", ["simctl", "privacy", device.udid, "grant", "microphone", BUNDLE]) !== undefined;
-    console.log(`iOS ${device.udid}: microphone ${ok ? "granted" : "not granted (app not installed?)"}`);
+    if (!run("xcrun", ["simctl", "get_app_container", device.udid, ids.ios]).ok) {
+      log(`iOS ${device.udid}: ${ids.ios} not installed, skipped`);
+      continue;
+    }
+    const grant = run("xcrun", ["simctl", "privacy", device.udid, "grant", "microphone", ids.ios]);
+    log(`iOS ${device.udid}: microphone ${grant.ok ? "granted" : `NOT granted: ${grant.err}`}`);
+    if (!grant.ok) failures.push(`iOS ${device.udid}`);
   }
 }
 
 const adb = process.env.ANDROID_HOME ? `${process.env.ANDROID_HOME}/platform-tools/adb` : "adb";
 const listed = run(adb, ["devices"]);
-for (const line of listed?.split("\n").slice(1) ?? []) {
+for (const line of listed.ok ? listed.out.split("\n").slice(1) : []) {
   const [serial, state] = line.trim().split(/\s+/);
   if (serial === undefined || state !== "device") continue;
-  const ok = run(adb, ["-s", serial, "shell", "pm", "grant", BUNDLE, "android.permission.RECORD_AUDIO"]) !== undefined;
-  console.log(`Android ${serial}: RECORD_AUDIO ${ok ? "granted" : "not granted (app not installed?)"}`);
+  if (!run(adb, ["-s", serial, "shell", "pm", "path", ids.android]).out.includes("package:")) {
+    log(`Android ${serial}: ${ids.android} not installed, skipped`);
+    continue;
+  }
+  const grant = run(adb, ["-s", serial, "shell", "pm", "grant", ids.android, "android.permission.RECORD_AUDIO"]);
+  log(`Android ${serial}: RECORD_AUDIO ${grant.ok ? "granted" : `NOT granted: ${grant.err}`}`);
+  if (!grant.ok) failures.push(`Android ${serial}`);
 }
 
-Bun.serve({ port: PORT, fetch: () => new Response("permissions granted") });
+if (failures.length > 0) {
+  log(`failed on ${failures.join(", ")}; see ${LOG}`);
+  process.exit(1);
+}
+
+try {
+  Bun.serve({ hostname: "127.0.0.1", port: PORT, fetch: () => new Response("permissions granted") });
+} catch (error) {
+  log(`port ${PORT} is taken (${(error as Error).message}); stop what listens there and rerun.`);
+  process.exit(1);
+}
+
+// Exit with the run that started this server, so no stale copy keeps the port for the next one.
+const parent = process.ppid;
+setInterval(() => {
+  try {
+    process.kill(parent, 0);
+  } catch {
+    process.exit(0);
+  }
+}, 1000);

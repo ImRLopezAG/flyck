@@ -11,6 +11,7 @@ import {
 import { createRequire } from "node:module";
 import { basename, dirname, extname, join, relative, sep } from "node:path";
 import type { Plugin } from "rolldown";
+import { moduleRequests } from "./scan";
 
 /** The native modules `@flyck/device` ships, one folder and one subpath each. */
 export const DEVICE_MODULES = ["audio", "clipboard", "haptics", "image-picker", "review"] as const;
@@ -21,8 +22,9 @@ export type DeviceModuleName = (typeof DEVICE_MODULES)[number];
  *
  * - `modules`: the APIs the app links. A list is the source of truth `flyck prepare` writes into
  *   app.json `modules`; `"auto"` (the default) links exactly the APIs the app's code imports.
- * - `strict`: a list that differs from what the code imports fails `flyck prepare` and the bundle,
- *   instead of warning.
+ * - `strict`: a declared module nothing imports fails `flyck prepare` (and `flyck prepare --check`)
+ *   instead of warning. The bundle never fails on it, since a test bundle sees only part of the app;
+ *   an imported module that is not linked fails both, strict or not.
  */
 export interface DevicePluginOptions {
   modules?: "auto" | readonly DeviceModuleName[];
@@ -131,39 +133,23 @@ export function readPluginOptions(root: string): ResolvedOptions | undefined {
 
 const SOURCE = new Set([".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs", ".mts", ".cts"]);
 const SKIP = new Set(["node_modules", "ios", "android", "dist", "build", "public", "Modules"]);
-const SPECIFIER =
-  /(?:\bfrom\s*|\bimport\s*\(\s*|\bimport\s+|\brequire\s*\(\s*)["'](@flyck\/device\/[\w/-]+|flyck\/device)["']/g;
 
-/** Drops comments so commented-out imports do not count. Leaves `//` inside URLs alone. */
-function stripComments(code: string): string {
-  return code.replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|[^:"'`\\])\/\/.*$/gm, "$1");
-}
-
-/** The device APIs one source file uses at runtime. Type-only imports link nothing. */
-export function scanSource(code: string): Set<DeviceModuleName> {
+/**
+ * The device APIs one source file uses at runtime, from a real parse (see `moduleRequests`): type-only
+ * imports, comments and strings link nothing. For `flyck/device`, named imports count the helpers they
+ * name, a namespace/default import, `export *`, `import()` or `require()` reaches every helper, and a
+ * bare `import "flyck/device"` none. `file` picks the parser dialect from its extension.
+ */
+export function scanSource(code: string, file = "source.tsx"): Set<DeviceModuleName> {
   const used = new Set<DeviceModuleName>();
-  const source = stripComments(code);
-  for (const match of source.matchAll(SPECIFIER)) {
-    const specifier = match[1]!;
-    // The statement this specifier closes: from its `import`/`export` keyword to here.
-    const start = Math.max(source.lastIndexOf("import", match.index), source.lastIndexOf("export", match.index));
-    const statement = start === -1 ? match[0] : source.slice(start, match.index + match[0].length);
-    if (/^(?:import|export)\s+type\b/.test(statement)) continue;
+  for (const { specifier, names } of moduleRequests(code, file)) {
     if (specifier !== "flyck/device") {
       const api = IMPORT.exec(specifier)?.[1] as DeviceModuleName | undefined;
       if (api !== undefined) used.add(api);
       continue;
     }
-    const names = /\{([^}]*)\}/.exec(statement)?.[1];
-    if (names === undefined) {
-      // `import * as device`, a re-export of everything or a dynamic import reaches every helper.
-      if (!/^import\s+["']/.test(statement)) for (const api of Object.values(CORE_HELPERS)) used.add(api);
-      continue;
-    }
-    for (const part of names.split(",")) {
-      const name = part.trim();
-      if (name === "" || name.startsWith("type ")) continue;
-      const api = CORE_HELPERS[name.split(/\s+as\s+/)[0]!.trim()];
+    for (const name of names === "*" ? Object.keys(CORE_HELPERS) : names) {
+      const api = CORE_HELPERS[name];
       if (api !== undefined) used.add(api);
     }
   }
@@ -180,11 +166,16 @@ function sourceFiles(folder: string, files: string[] = []): string[] {
   return files;
 }
 
-/** Each device API the app's own source imports, with the files that import it. */
+/**
+ * Each device API the app's own source imports, with the files that import it. Test files
+ * (`__tests__`, `test/`, `*.test.tsx`) count on purpose: `nitro-ui test` bundles them into the app on
+ * the device, so an API only a test imports still needs its native code linked. Node-only folders
+ * such as `scripts/` count too; keep device imports out of them.
+ */
 export function scanImports(root: string): Map<DeviceModuleName, string[]> {
   const found = new Map<DeviceModuleName, string[]>();
   for (const file of sourceFiles(root)) {
-    for (const api of scanSource(readFileSync(file, "utf8"))) {
+    for (const api of scanSource(readFileSync(file, "utf8"), file)) {
       const files = found.get(api) ?? [];
       files.push(relative(root, file));
       found.set(api, files);
@@ -397,6 +388,9 @@ export function prepareModules(root: string, { check = false }: { check?: boolea
   return { lines, errors, written };
 }
 
+/** The bundler plugin `flyck add device` registers in app.json. */
+export const defaultPlugin = NAME;
+
 /** The contribution `flyck prepare` runs before `nitro-ui prepare`. */
 export const prepare = [{ name: "device modules", run: prepareModules }];
 
@@ -461,7 +455,7 @@ export default function plugin(context: { root: string; mode?: string }, options
     },
     transform(code, id) {
       if (!isAppFile(id)) return null;
-      const used = scanSource(code);
+      const used = scanSource(code, id.split("?")[0]!);
       if (used.size > 0) byFile.set(id, used);
       else byFile.delete(id);
       return null;

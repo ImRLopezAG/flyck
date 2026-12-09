@@ -21,6 +21,7 @@ private enum SecureItems {
     let status = SecItemCopyMatching(query as CFDictionary, &result)
     #if targetEnvironment(simulator)
       if status == errSecMissingEntitlement { return SimulatorItems.get(key) }
+      SimulatorItems.discard()
     #endif
     if status == errSecItemNotFound { return nil }
     guard status == errSecSuccess, let data = result as? Data else {
@@ -41,6 +42,7 @@ private enum SecureItems {
     }
     #if targetEnvironment(simulator)
       if status == errSecMissingEntitlement { return try SimulatorItems.set(key, value) }
+      SimulatorItems.discard()
     #endif
     guard status == errSecSuccess else { throw RuntimeError("secureStore: writing \"\(key)\" failed (\(status)).") }
   }
@@ -49,6 +51,7 @@ private enum SecureItems {
     let status = SecItemDelete(query(key) as CFDictionary)
     #if targetEnvironment(simulator)
       if status == errSecMissingEntitlement { return try SimulatorItems.set(key, nil) }
+      SimulatorItems.discard()
     #endif
     guard status == errSecSuccess || status == errSecItemNotFound else {
       throw RuntimeError("secureStore: deleting \"\(key)\" failed (\(status)).")
@@ -65,6 +68,7 @@ private enum SecureItems {
    */
   private enum SimulatorItems {
     static let lock = NSLock()
+    nonisolated(unsafe) static var discarded = false
     static var file: URL {
       FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
         .appendingPathComponent("flyck-secure-simulator.json")
@@ -88,6 +92,16 @@ private enum SecureItems {
       items[key] = value
       try FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
       try JSONEncoder().encode(items).write(to: file, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
+      discarded = false
+    }
+
+    /** The Keychain answered, so the build is signed now: drop the stale file so no token outlives it. */
+    static func discard() {
+      lock.lock()
+      defer { lock.unlock() }
+      if discarded { return }
+      discarded = true
+      try? FileManager.default.removeItem(at: file)
     }
   }
 #endif

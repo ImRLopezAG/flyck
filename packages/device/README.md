@@ -39,7 +39,7 @@ bunx flyck add device
 bunx flyck prepare
 ```
 
-`flyck prepare` scans the app's imports of `@flyck/device/<module>` and of the `flyck/device` helpers (type-only imports don't count), compares them with the list, rewrites only the device entries of app.json `modules` (other entries, such as `"Modules/*"`, stay where they are), writes `.nitro/flyck-device-modules.json`, then runs `nitro-ui prepare`. It prints each module as linked (`=`), added (`+`) or removed (`-`), and the modules that are unused but declared or used but undeclared:
+`flyck prepare` scans the app's imports of `@flyck/device/<module>` and of the `flyck/device` helpers with a real parser (type-only imports, comments and strings don't count; test files do, since `nitro-ui test` bundles them into the app), compares them with the list, rewrites only the device entries of app.json `modules` (other entries, such as `"Modules/*"`, stay where they are), writes `.nitro/flyck-device-modules.json`, then runs `nitro-ui prepare`. It prints each module as linked (`=`), added (`+`) or removed (`-`), and the modules that are unused but declared or used but undeclared:
 
 ```txt
 flyck prepare: @flyck/device: device modules ([haptics, review]):
@@ -49,10 +49,10 @@ flyck prepare: @flyck/device:   added: haptics, review
 flyck prepare: @flyck/device:   native code changed: rebuild the app (nitro-ui ios / nitro-ui android).
 ```
 
-| Option    | Default  | Meaning                                                                                                                 |
-| --------- | -------- | ----------------------------------------------------------------------------------------------------------------------- |
-| `modules` | `"auto"` | A list of `audio`, `clipboard`, `haptics`, `image-picker`, `review`, or `"auto"` to link exactly what the code imports. |
-| `strict`  | `false`  | A module in the list that nothing imports fails `flyck prepare` and the bundle instead of warning.                      |
+| Option    | Default  | Meaning                                                                                                                                                                   |
+| --------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `modules` | `"auto"` | A list of `audio`, `clipboard`, `haptics`, `image-picker`, `review`, or `"auto"` to link exactly what the code imports.                                                   |
+| `strict`  | `false`  | A module in the list that nothing imports fails `flyck prepare` (and `--check`) instead of warning. The bundle never checks it (a test bundle sees only part of the app). |
 
 A list wins over the imports: a listed module is linked even when nothing imports it yet (a warning, or an error with `strict`). A module the code imports but the list leaves out is always an error, because the call would fail on the device. `flyck prepare --check` writes nothing and fails when app.json is out of date, for CI; `--skip-native` syncs app.json without running `nitro-ui prepare`.
 

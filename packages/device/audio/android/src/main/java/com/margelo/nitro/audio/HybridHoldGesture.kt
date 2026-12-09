@@ -87,7 +87,9 @@ class HybridHoldGesture : HybridHoldGestureSpec() {
 
   private fun detachNow() {
     val host = attached ?: return
-    finish(null, 0.0, 0.0)
+    // A hold under way ends as cancelled, as iOS reports when its recognizer is removed mid-hold.
+    if (held) host.parent?.requestDisallowInterceptTouchEvent(false)
+    finish(if (held) HoldPhase.CANCELLED else null, 0.0, 0.0)
     if (host is GestureHost) host.observeTouch = null else host.setOnTouchListener(null)
     attached = null
   }

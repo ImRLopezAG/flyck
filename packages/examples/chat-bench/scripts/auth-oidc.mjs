@@ -41,7 +41,8 @@ const provider = new Provider(issuer, {
   // Short-lived access tokens so the refresh path runs during a test session.
   ttl: { AccessToken: 60, IdToken: 3600, RefreshToken: 86400, Session: 86400, Grant: 86400, Interaction: 600 },
   issueRefreshToken: async (_ctx, client) => client.grantTypeAllowed("refresh_token"),
-  // Reuse a grant for the requested scopes; `offline_access` still shows the consent page.
+  // Approves every authorization with a fresh grant for all four scopes, `offline_access` included,
+  // so the consent page never shows (with `--interactive` only the login page does).
   async loadExistingGrant(ctx) {
     const grant = new ctx.oidc.provider.Grant({
       clientId: ctx.oidc.client.clientId,
@@ -106,4 +107,5 @@ if (!interactive) {
   });
 }
 
-provider.listen(8099, () => console.log(`OIDC provider on ${issuer}`));
+// Loopback only: the app reaches it through the simulator's shared loopback or `adb reverse`.
+provider.listen(8099, "127.0.0.1", () => console.log(`OIDC provider on ${issuer}`));
