@@ -224,8 +224,7 @@ oracleProperty({
       "For every source and translation built from arguments with roles, at the top level or nested, compareMessages reports invalid-source or invalid-target when one does not parse; otherwise, in name order, missing-argument for each source argument the translation leaves out, argument-role for each it uses to format a kind of value the source does not, then extra-argument for each it adds.",
     authority:
       'compareMessages JSDoc (src/core/icu.ts): "both must parse, use only the source\'s argument names, keep every one, and use each with a role that formats the same kind of value"; compatible JSDoc: "a plural may become `{count}` or `{count, number}` ..., and `{n}` may become `{n, number}`, a plural, selectordinal or select, but never a date or time".',
-    limits:
-      "Option keys are not compared.",
+    limits: "Option keys are not compared.",
   },
   histories: {
     arbitrary,
