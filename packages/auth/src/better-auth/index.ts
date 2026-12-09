@@ -247,9 +247,11 @@ export function createBetterAuthAdapter(options: BetterAuthOptions) {
                 disableRedirect: true,
               })
             : await client.signIn.email(input);
-        if (result.error) throw new Error();
-      } catch {
-        throw new Error("Better Auth sign-in failed.");
+        if (result.error) throw new Error(`the server answered ${result.error.status}`);
+      } catch (cause) {
+        // The reason, such as a status or a keychain error, says whether the server or the device failed.
+        const reason = cause instanceof Error && cause.message ? ` (${cause.message})` : "";
+        throw new Error(`Better Auth sign-in failed.${reason}`, { cause });
       }
       return session();
     },

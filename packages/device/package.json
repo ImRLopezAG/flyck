@@ -75,5 +75,6 @@
     "react": {
       "optional": true
     }
-  }
+  },
+  "flyck": "./plugin/index.ts"
 }

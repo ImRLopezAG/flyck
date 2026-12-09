@@ -10,7 +10,13 @@
   ],
   "bundler": {
     "plugins": [
-      "@flyck/device/plugin",
+      [
+        "@flyck/device/plugin",
+        {
+          "modules": ["audio", "clipboard", "haptics", "image-picker", "review"],
+          "strict": true
+        }
+      ],
       [
         "flyck/plugin",
         {

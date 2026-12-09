@@ -12,6 +12,11 @@ export interface OidcOptions {
   storageKey?: string;
   /** Only HTTP loopback hosts are allowed. Never enable in production. */
   allowInsecureLocalhost?: boolean;
+  /**
+   * Opens sign-in and sign-out in a private browser session: no cookies shared with Safari, and on
+   * iOS no "wants to use … to sign in" alert. The user signs in every time.
+   */
+  ephemeral?: boolean;
 }
 
 /** Seconds an access token is taken to last when the token response gives no `expires_in`. */
@@ -99,7 +104,10 @@ export function createOidcAdapter(options: OidcOptions) {
         code_challenge: pair.challenge,
         code_challenge_method: "S256",
       }).toString();
-      const result = await openAuthSession(url.toString(), { callback: options.redirectUri });
+      const result = await openAuthSession(url.toString(), {
+        callback: options.redirectUri,
+        ephemeral: options.ephemeral,
+      });
       if (result === "cancel") return null;
       const callback = new URL(result);
       const expected = new URL(options.redirectUri);
@@ -139,7 +147,10 @@ export function createOidcAdapter(options: OidcOptions) {
         post_logout_redirect_uri: options.postLogoutRedirectUri,
         state,
       }).toString();
-      const result = await openAuthSession(url.toString(), { callback: options.postLogoutRedirectUri });
+      const result = await openAuthSession(url.toString(), {
+        callback: options.postLogoutRedirectUri,
+        ephemeral: options.ephemeral,
+      });
       if (result !== "cancel" && new URL(result).searchParams.get("state") !== state)
         throw new Error("Invalid logout state.");
     },

@@ -19,6 +19,9 @@ private enum SecureItems {
     query[kSecMatchLimit as String] = kSecMatchLimitOne
     var result: CFTypeRef?
     let status = SecItemCopyMatching(query as CFDictionary, &result)
+    #if targetEnvironment(simulator)
+      if status == errSecMissingEntitlement { return SimulatorItems.get(key) }
+    #endif
     if status == errSecItemNotFound { return nil }
     guard status == errSecSuccess, let data = result as? Data else {
       throw RuntimeError("secureStore: reading \"\(key)\" failed (\(status)).")
@@ -36,16 +39,58 @@ private enum SecureItems {
     if status == errSecItemNotFound {
       status = SecItemAdd(query(key).merging(attributes) { $1 } as CFDictionary, nil)
     }
+    #if targetEnvironment(simulator)
+      if status == errSecMissingEntitlement { return try SimulatorItems.set(key, value) }
+    #endif
     guard status == errSecSuccess else { throw RuntimeError("secureStore: writing \"\(key)\" failed (\(status)).") }
   }
 
   static func delete(_ key: String) throws {
     let status = SecItemDelete(query(key) as CFDictionary)
+    #if targetEnvironment(simulator)
+      if status == errSecMissingEntitlement { return try SimulatorItems.set(key, nil) }
+    #endif
     guard status == errSecSuccess || status == errSecItemNotFound else {
       throw RuntimeError("secureStore: deleting \"\(key)\" failed (\(status)).")
     }
   }
 }
+
+#if targetEnvironment(simulator)
+  /**
+   * nitro-ui builds simulator apps with CODE_SIGNING_ALLOWED=NO, so the app has no keychain entitlement
+   * and every SecItem call returns errSecMissingEntitlement (-34018). Only then, and only in simulator
+   * builds, items live in a file in the app's sandbox so sign-in can be developed and tested. Device
+   * builds never compile this.
+   */
+  private enum SimulatorItems {
+    static let lock = NSLock()
+    static var file: URL {
+      FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+        .appendingPathComponent("flyck-secure-simulator.json")
+    }
+
+    static func load() -> [String: String] {
+      guard let data = try? Data(contentsOf: file) else { return [:] }
+      return (try? JSONDecoder().decode([String: String].self, from: data)) ?? [:]
+    }
+
+    static func get(_ key: String) -> String? {
+      lock.lock()
+      defer { lock.unlock() }
+      return load()[key]
+    }
+
+    static func set(_ key: String, _ value: String?) throws {
+      lock.lock()
+      defer { lock.unlock() }
+      var items = load()
+      items[key] = value
+      try FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
+      try JSONEncoder().encode(items).write(to: file, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
+    }
+  }
+#endif
 
 /** Anchors the sign-in sheet on the app's key window. */
 private final class AuthPresentation: NSObject, ASWebAuthenticationPresentationContextProviding {

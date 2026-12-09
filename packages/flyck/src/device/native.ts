@@ -25,7 +25,7 @@ export function loadDevice<T>(module: DeviceModule): T {
     created = new Hybrid();
   } catch (cause) {
     throw new Error(
-      `flyck: this needs ${module.pkg}. Add @flyck/device to the app's dependencies, add "node_modules/${module.pkg}" to app.json's "modules" and run nitro-ui prepare.`,
+      `flyck: this needs ${module.pkg}. Add @flyck/device to the app's dependencies, list "${module.pkg.slice("@flyck/device/".length)}" in the @flyck/device/plugin "modules" option (or use "auto"), run flyck prepare and rebuild the app.`,
       { cause },
     );
   }

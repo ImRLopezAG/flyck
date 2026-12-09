@@ -21,27 +21,46 @@ notes are imported from `@flyck/device/audio` directly.
 bun add @flyck/device
 ```
 
-Installing the package links nothing. nitro-ui links a dependency's native code only when the
-package root has a `nitro.json`, and this package has one per API folder instead. List the APIs the
-app uses in app.json `modules`, nitro-ui's list of extra native module folders, and add the plugin:
+Add `@flyck/device` to the app and list the modules it uses in the `@flyck/device/plugin` options. That list is the source of truth; `flyck prepare` copies it into app.json `modules`, the folder list nitro-ui links native code from:
+
+```sh
+bunx flyck add device
+```
 
 ```json
 {
-  "modules": ["Modules/*", "node_modules/@flyck/device/audio", "node_modules/@flyck/device/haptics"],
-  "bundler": { "plugins": ["@flyck/device/plugin"] }
+  "bundler": {
+    "plugins": [["@flyck/device/plugin", { "modules": ["haptics", "review"] }]]
+  }
 }
 ```
 
-Then run `nitro-ui prepare`. Keep `"Modules/*"` (nitro-ui's default) when the app has local modules.
-The entries are folder patterns relative to the app. When the package manager hoists the package to
-a workspace root, point at it there, such as `"../../node_modules/@flyck/device/audio"`.
-`"node_modules/@flyck/device/*"` links every API.
+```sh
+bunx flyck prepare
+```
 
-APIs left out of `modules` cost nothing: no Swift or Kotlin compiled, no C++ bindings, and for
-`review` no Play review library on Android. `@flyck/device/plugin` takes no options. At bundle time it
-fails the build when the app imports `@flyck/device/<api>` for an API that `modules` does not link,
-naming the line to add. Calls through `flyck/device` are not seen at bundle time; they throw at
-runtime with the same instruction.
+`flyck prepare` scans the app's imports of `@flyck/device/<module>` and of the `flyck/device` helpers (type-only imports don't count), compares them with the list, rewrites only the device entries of app.json `modules` (other entries, such as `"Modules/*"`, stay where they are), writes `.nitro/flyck-device-modules.json`, then runs `nitro-ui prepare`. It prints each module as linked (`=`), added (`+`) or removed (`-`), and the modules that are unused but declared or used but undeclared:
+
+```txt
+flyck prepare: @flyck/device: device modules ([haptics, review]):
+flyck prepare: @flyck/device:   + haptics      imported by src/chat/Composer.tsx
+flyck prepare: @flyck/device:   + review       imported by src/app/review.ts
+flyck prepare: @flyck/device:   added: haptics, review
+flyck prepare: @flyck/device:   native code changed: rebuild the app (nitro-ui ios / nitro-ui android).
+```
+
+| Option    | Default  | Meaning                                                                                                                 |
+| --------- | -------- | ----------------------------------------------------------------------------------------------------------------------- |
+| `modules` | `"auto"` | A list of `audio`, `clipboard`, `haptics`, `image-picker`, `review`, or `"auto"` to link exactly what the code imports. |
+| `strict`  | `false`  | A module in the list that nothing imports fails `flyck prepare` and the bundle instead of warning.                      |
+
+A list wins over the imports: a listed module is linked even when nothing imports it yet (a warning, or an error with `strict`). A module the code imports but the list leaves out is always an error, because the call would fail on the device. `flyck prepare --check` writes nothing and fails when app.json is out of date, for CI; `--skip-native` syncs app.json without running `nitro-ui prepare`.
+
+nitro-ui reads `modules` in `nitro-ui prepare`, before any bundler plugin runs, so the plugin can't link code itself; it keeps the bundle honest instead. A build fails when the app imports a module app.json doesn't link. During `nitro-ui start` the plugin follows each file's imports as you edit: when a module's first import appears or its last one goes away, the terminal says a native rebuild is needed and what to run, and `.nitro/flyck-device-modules.json` (gitignored with `.nitro/`) records the modules in use and linked, with `needsPrepare` when they differ. Code and devtools can read the linked list from `virtual:flyck/device/modules` (`export const linked: string[]`).
+
+Installing the package links nothing by itself: nitro-ui links a dependency's native code only when the package root has a `nitro.json`, and `@flyck/device` has one per module folder instead. An app that links only `haptics` builds with no clipboard, review, picker or audio code, and none of Play's review library. When your package manager hoists `@flyck/device` to a workspace root, `flyck prepare` writes entries that point there, such as `"../../node_modules/@flyck/device/haptics"`.
+
+`flyck/device` itself is plain JavaScript, so importing it adds no native code. Calling a helper whose module isn't linked throws an error that says to run `flyck prepare`.
 
 Permissions are separate from linking: the usage strings and manifest entries for the microphone
 come from the `@flyck/permissions/plugin` options, not from this package. The picker needs none.

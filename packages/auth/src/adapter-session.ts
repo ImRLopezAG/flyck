@@ -231,8 +231,8 @@ export async function authFetch(
       clone: () => response,
     };
     return response;
-  } catch {
-    throw new Error("Auth request failed.");
+  } catch (cause) {
+    throw new Error("Auth request failed.", { cause });
   }
 }
 export async function jsonResponse(response: AuthResponse): Promise<any> {
