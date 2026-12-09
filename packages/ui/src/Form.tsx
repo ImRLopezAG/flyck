@@ -316,8 +316,12 @@ export function ListItem(props: ListItemProps): ReactNode {
         {...(iconColor !== undefined ? { color: iconColor } : ios ? {} : { color: colors.secondary })}
       />
     ));
-  // The height of the title's first line, which the leading view centres on.
+  // The height of the title's first line, which an icon centres on.
   const firstLine = Math.ceil(scaled(metrics().title) * 1.3);
+  // An icon sits on the title's first line; a custom leading view (an avatar, a thumbnail) can be
+  // any size, so it sits beside the whole text column, centred, as Contacts and Messages lay out rows.
+  const inlineLeading = leading === undefined ? leadingNode : null;
+  const outerLeading = field !== undefined || leading !== undefined ? leadingNode : null;
   return (
     <NativeRow
       {...(view as SharedViewProps)}
@@ -336,26 +340,26 @@ export function ListItem(props: ListItemProps): ReactNode {
         ...layout,
       }}
     >
-      {field !== undefined ? leadingNode : null}
+      {outerLeading}
       {field !== undefined ? (
         <View layout={{ flexDirection: "column", flexGrow: 1, flexShrink: 1 }}>
           <InRowContext.Provider value="row">{field}</InRowContext.Provider>
         </View>
       ) : (
         <View layout={{ flexDirection: "column", flexGrow: 1, flexShrink: 1, gap: 2 }}>
-          {leadingNode === null ? (
+          {inlineLeading === null ? (
             titleText
           ) : (
             // The leading view sits on the title's first line, as Reminders' circle and Material's
             // three-line list do, however many lines the title wraps to.
             <View layout={{ flexDirection: "row", alignItems: "flex-start", gap: 12 }}>
-              <View layout={{ height: firstLine, justifyContent: "center" }}>{leadingNode}</View>
+              <View layout={{ height: firstLine, justifyContent: "center" }}>{inlineLeading}</View>
               <View layout={{ flexShrink: 1, flexGrow: 1 }}>{titleText}</View>
             </View>
           )}
           {subtitle === undefined ? null : (
             <Text
-              layout={leadingNode === null ? undefined : { marginLeft: metrics().icon + 12 }}
+              layout={inlineLeading === null ? undefined : { marginLeft: metrics().icon + 12 }}
               fontSize={scaled(metrics().subtitle)}
               color={colors.secondary}
               {...(subtitleLines === 1
