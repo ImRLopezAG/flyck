@@ -72,7 +72,8 @@ const KIND: Record<ArgumentRole, "any" | "number" | "date" | "string" | "tag"> =
 /**
  * Whether a translation may use an argument as `role` when the source uses it as `roles`: a
  * plural may become `{count}` or `{count, number}` (Japanese has no plural forms), and `{n}` may
- * become `{n, number}`, but a date never becomes a plural, nor a tag a value.
+ * become `{n, number}`, a plural, selectordinal or select, but never a date or time; a date never
+ * becomes a plural, nor a tag a value.
  */
 function compatible(roles: readonly ArgumentRole[], role: ArgumentRole): boolean {
   const kinds = new Set(roles.map((source) => KIND[source]));
@@ -80,7 +81,7 @@ function compatible(roles: readonly ArgumentRole[], role: ArgumentRole): boolean
   if (kinds.has("tag") || kind === "tag") return kinds.has("tag") && kind === "tag";
   if (kind === "any") return true;
   const typed = [...kinds].filter((source) => source !== "any");
-  return typed.length === 0 || typed.includes(kind);
+  return typed.length === 0 ? kind !== "date" : typed.includes(kind);
 }
 
 /**

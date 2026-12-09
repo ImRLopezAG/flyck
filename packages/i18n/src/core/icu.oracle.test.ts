@@ -20,7 +20,8 @@ Law "issues by argument": for every source and translation built from arguments 
 (plain, number, date, time, select, plural, selectordinal, tag), at the top level or nested in a
 plural branch, a select case or a tag, and each parsing: the issues are, for each source argument
 in name order, `missing-argument` when the translation leaves it out, else `argument-role` when
-one of the translation's roles formats a kind of value none of the source's roles formats; then
+one of the translation's roles formats a kind of value none of the source's roles formats (a
+source used only as plain `{n}` accepts every kind but a date or a tag); then
 `extra-argument` for each translation argument the source lacks, in name order; each message
 names the id and the argument as the code's text does. A role formats a kind: plain any value;
 number, plural and selectordinal a number; date and time a date; select a string; a tag a tag
@@ -29,7 +30,7 @@ parse, the only issue is `invalid-source`; else when the translation does not, i
 `invalid-target`. Both rest on `compareMessages`'s JSDoc ("both must parse, use only the source's
 argument names, keep every one, and use each with a role that formats the same kind of value") and
 `compatible`'s JSDoc ("a plural may become `{count}` or `{count, number}` ..., and `{n}` may
-become `{n, number}`, but a date never becomes a plural, nor a tag a value"). When a law breaks, a
+become `{n, number}`, a plural, selectordinal or select, but never a date or time"). When a law breaks, a
 translation that drops a value or formats it as the wrong kind ships, or a correct one is
 rejected.
 
@@ -43,9 +44,7 @@ the model.
 
 Limits: FormatJS's own parse-error text is not checked, only that the issue gives one. The
 labels of the kinds are arbitrary: any distinct label for select's kind behaves the same.
-Argument names are unique map keys, so the name sort never compares two equal names. A
-plain `{n}` in the source accepts any role in the translation, including `date`; nothing
-written says whether `{n}` may become `{n, date}`, so the oracle follows the code's table. Option
+Argument names are unique map keys, so the name sort never compares two equal names. Option
 keys are not compared, as the JSDoc states.
 */
 import fc from "fast-check";
@@ -152,7 +151,7 @@ function sameKind(source: Set<Role>, role: Role): boolean {
   if (kind === "tag" || kinds.has("tag")) return kind === "tag" && kinds.has("tag");
   if (kind === "any") return true;
   const typed = [...kinds].filter((k) => k !== "any");
-  return typed.length === 0 || typed.includes(kind);
+  return typed.length === 0 ? kind !== "date" : typed.includes(kind);
 }
 
 type Issue = { id: string; code: string; message: string };
@@ -224,9 +223,9 @@ oracleProperty({
     statement:
       "For every source and translation built from arguments with roles, at the top level or nested, compareMessages reports invalid-source or invalid-target when one does not parse; otherwise, in name order, missing-argument for each source argument the translation leaves out, argument-role for each it uses to format a kind of value the source does not, then extra-argument for each it adds.",
     authority:
-      'compareMessages JSDoc (src/core/icu.ts): "both must parse, use only the source\'s argument names, keep every one, and use each with a role that formats the same kind of value"; compatible JSDoc: "a plural may become `{count}` or `{count, number}` ..., and `{n}` may become `{n, number}`, but a date never becomes a plural, nor a tag a value".',
+      'compareMessages JSDoc (src/core/icu.ts): "both must parse, use only the source\'s argument names, keep every one, and use each with a role that formats the same kind of value"; compatible JSDoc: "a plural may become `{count}` or `{count, number}` ..., and `{n}` may become `{n, number}`, a plural, selectordinal or select, but never a date or time".',
     limits:
-      "A plain source argument accepts any translation role, as the code's table does; option keys are not compared.",
+      "Option keys are not compared.",
   },
   histories: {
     arbitrary,

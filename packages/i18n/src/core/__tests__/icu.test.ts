@@ -27,6 +27,16 @@ describe("ICU validation", () => {
     expect(codes("Hi {name}", "Hola {nombre}")).toEqual(["missing-argument", "extra-argument"]);
   });
 
+  it("lets a plain argument become a number, plural, selectordinal or select, but not a date, time or tag", () => {
+    expect(codes("{n} items", "{n, number} items")).toEqual([]);
+    expect(codes("{n} items", "{n, plural, other {# items}}")).toEqual([]);
+    expect(codes("{n} items", "{n, selectordinal, other {#.}}")).toEqual([]);
+    expect(codes("{n} items", "{n, select, other {x}}")).toEqual([]);
+    expect(codes("{n} items", "{n, date}")).toEqual(["argument-role"]);
+    expect(codes("{n} items", "{n, time}")).toEqual(["argument-role"]);
+    expect(codes("{n} items", "<n>x</n>")).toEqual(["argument-role"]);
+  });
+
   it("accepts a role that formats the same kind of value", () => {
     expect(codes("{count, plural, one {# file} other {# files}}", "{count} ファイル")).toEqual([]);
     expect(codes("{count, plural, one {# file} other {# files}}", "{count, number} ファイル")).toEqual([]);
