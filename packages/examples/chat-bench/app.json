@@ -1,0 +1,22 @@
+{
+  "name": "ChatBench",
+  "bundler": {
+    "plugins": [
+      [
+        "flyck/plugin",
+        {
+          "linking": {
+            "schemes": ["chatbench"]
+          },
+          "icon": {
+            "image": "icon/icon.png",
+            "android": {
+              "foreground": "icon/android-foreground.png",
+              "background": "#4f46e5"
+            }
+          }
+        }
+      ]
+    ]
+  }
+}
