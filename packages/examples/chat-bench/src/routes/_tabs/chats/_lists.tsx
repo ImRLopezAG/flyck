@@ -15,7 +15,12 @@ export const Route = createFileRoute("/_tabs/chats/_lists")({
     return {
       title: "Lists",
       items: [
-        { id: "all", title: "All chats", icon: { ios: "bubble.left.and.bubble.right", android: "ic_chat" }, to: "/chats" },
+        {
+          id: "all",
+          title: "All chats",
+          icon: { ios: "bubble.left.and.bubble.right", android: "ic_chat" },
+          to: "/chats",
+        },
         {
           id: "unread",
           title: "Unread",

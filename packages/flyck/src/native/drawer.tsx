@@ -1,6 +1,22 @@
 import type { AnyRouteMatch } from "@tanstack/router-core";
-import { processColor, registerView, useRootContext, View, viewPropsSetters, type SharedViewProps } from "nitro-ui-renderer";
-import { createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import {
+  processColor,
+  registerView,
+  useRootContext,
+  View,
+  viewPropsSetters,
+  type SharedViewProps,
+} from "nitro-ui-renderer";
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import { useOptionalTheme } from "../extensions/presentation";
 import { useMatchScope } from "../router/context";
 import type { AnyFlyck } from "../router/createRouter";
@@ -251,9 +267,7 @@ export function DrawerNavigator({ layoutId, children }: { layoutId: string; chil
     };
   }, [layoutId, host, onSelect]);
 
-  const content = (
-    <View layout={{ flex: 1, marginLeft: inset.left, marginRight: inset.right }}>{children}</View>
-  );
+  const content = <View layout={{ flex: 1, marginLeft: inset.left, marginRight: inset.right }}>{children}</View>;
   if (host === undefined) {
     return <DrawerContext.Provider value={controls}>{content}</DrawerContext.Provider>;
   }

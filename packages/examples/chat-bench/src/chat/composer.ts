@@ -6,7 +6,10 @@ export type ComposerAction = "mic" | "send";
 export const composerAction = (text: string): ComposerAction => (text.trim() === "" ? "mic" : "send");
 
 /** The pill's height for a measured text height: one line at rest, growing to `max`, then scrolling. */
-export function composerHeight(textHeight: number, { min, max, padding }: { min: number; max: number; padding: number }) {
+export function composerHeight(
+  textHeight: number,
+  { min, max, padding }: { min: number; max: number; padding: number },
+) {
   return Math.min(max, Math.max(min, Math.ceil(textHeight) + padding));
 }
 

@@ -10,7 +10,12 @@ const lists = flattenDrawer({
   ],
   sections: [
     { title: "Lists", items: [{ id: "work", title: "Work", to: "/chats", search: { list: "work" } }] },
-    { items: [{ title: "Archived", to: "/chats/archived" }, { title: "New list", onPress: () => {} }] },
+    {
+      items: [
+        { title: "Archived", to: "/chats/archived" },
+        { title: "New list", onPress: () => {} },
+      ],
+    },
   ],
 });
 const resolve = (item: DrawerItem) => item.to;

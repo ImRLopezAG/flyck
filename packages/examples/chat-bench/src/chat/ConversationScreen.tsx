@@ -77,7 +77,17 @@ const GLYPHS = {
 } satisfies Record<string, PlatformIcon>;
 
 /** A native glyph (an SF Symbol, or a Material drawable) in a 36-point target, read by its label. */
-function GlyphButton({ glyph, tint, label, size = 24 }: { glyph: PlatformIcon; tint: number; label: string; size?: number }) {
+function GlyphButton({
+  glyph,
+  tint,
+  label,
+  size = 24,
+}: {
+  glyph: PlatformIcon;
+  tint: number;
+  label: string;
+  size?: number;
+}) {
   return (
     <View layout={{ width: 36, height: 36, alignItems: "center", justifyContent: "center" }}>
       <Icon icon={glyph} size={size} color={tint} accessibilityLabel={label} />
@@ -102,7 +112,8 @@ export function Composer({ chatId, onSend }: { chatId: string; onSend: (text: st
     const next = composerAction(text);
     setAction(next);
     const metrics = textMetrics();
-    const [measured = 0] = text === "" ? [0] : metrics.heights([text], INPUT_FONT, composerTextWidth(metrics.windowWidth, next));
+    const [measured = 0] =
+      text === "" ? [0] : metrics.heights([text], INPUT_FONT, composerTextWidth(metrics.windowWidth, next));
     setInputHeight(composerHeight(measured, INPUT));
   };
   const round = useTap(
@@ -183,10 +194,7 @@ export function ConversationScreen({ chat, peer }: { chat: ChatController; peer:
   const box = useRef<ViewRef>(null);
   const keyboard = useKeyboardInset();
   const insets = useSafeAreaInsets();
-  const padding = useMemo(
-    () => ({ top: LIST_PADDING.top + insets.top, bottom: LIST_PADDING.bottom }),
-    [insets.top],
-  );
+  const padding = useMemo(() => ({ top: LIST_PADDING.top + insets.top, bottom: LIST_PADDING.bottom }), [insets.top]);
   chat.setTopInset(insets.top);
 
   useLayoutEffect(() => {

@@ -240,7 +240,9 @@ function Row(props: {
   const variant = row.first ? "first" : "rest";
   return (
     <View ref={ref} layout={ROW[side][variant]}>
-      {row.first ? <Image image={styles.tail[side].image} layout={TAIL_LAYOUT} style={styles.tail[side].style} /> : null}
+      {row.first ? (
+        <Image image={styles.tail[side].image} layout={TAIL_LAYOUT} style={styles.tail[side].style} />
+      ) : null}
       <View layout={props.bubble} style={(props.bubbleStyles ?? styles.bubble)[side][variant]}>
         {props.children}
       </View>
@@ -271,7 +273,17 @@ function Body({ row, styles }: { row: MessageRow; styles: Styles }) {
   );
 }
 
-function TextRow({ row, chat, sized, styles }: { row: MessageRow; chat: ChatController; sized: Sized; styles: Styles }) {
+function TextRow({
+  row,
+  chat,
+  sized,
+  styles,
+}: {
+  row: MessageRow;
+  chat: ChatController;
+  sized: Sized;
+  styles: Styles;
+}) {
   return (
     <Row row={row} chat={chat} styles={styles} bubble={sized.text}>
       <Body row={row} styles={styles} />
@@ -303,7 +315,17 @@ function ShareButton({ photo, styles }: { photo: string; styles: Styles }) {
   );
 }
 
-function PhotoRow({ row, chat, sized, styles }: { row: MessageRow; chat: ChatController; sized: Sized; styles: Styles }) {
+function PhotoRow({
+  row,
+  chat,
+  sized,
+  styles,
+}: {
+  row: MessageRow;
+  chat: ChatController;
+  sized: Sized;
+  styles: Styles;
+}) {
   return (
     <Row
       row={row}

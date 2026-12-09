@@ -101,7 +101,9 @@ export function parseRich(text: string): RichRun[] {
 
 /** Whether runs are one stretch of plain text, which a plain `<Text>` draws. */
 export const isPlain = (runs: readonly RichRun[]) =>
-  runs.length <= 1 && (runs[0] === undefined || (!runs[0].bold && !runs[0].italic && !runs[0].strike && !runs[0].code && runs[0].link === ""));
+  runs.length <= 1 &&
+  (runs[0] === undefined ||
+    (!runs[0].bold && !runs[0].italic && !runs[0].strike && !runs[0].code && runs[0].link === ""));
 
 /** The text a reader sees, without the marks. */
 export const shownText = (runs: readonly RichRun[]) => runs.map((run) => run.text).join("");

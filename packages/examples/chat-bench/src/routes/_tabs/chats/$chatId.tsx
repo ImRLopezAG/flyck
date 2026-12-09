@@ -30,8 +30,20 @@ export const Route = createFileRoute("/_tabs/chats/$chatId")({
     headerTitle: () => <ConversationTitle peer={peerOf(params.chatId)} />,
     headerBackTitle: "",
     headerRightItems: [
-      { title: "Video call", ios: { icon: "video" }, android: { icon: "ic_videocam" }, group: "calls", onPress: () => {} },
-      { title: "Voice call", ios: { icon: "phone" }, android: { icon: "ic_tab_calls" }, group: "calls", onPress: () => {} },
+      {
+        title: "Video call",
+        ios: { icon: "video" },
+        android: { icon: "ic_videocam" },
+        group: "calls",
+        onPress: () => {},
+      },
+      {
+        title: "Voice call",
+        ios: { icon: "phone" },
+        android: { icon: "ic_tab_calls" },
+        group: "calls",
+        onPress: () => {},
+      },
     ],
     tabBarHidden: true,
   }),
