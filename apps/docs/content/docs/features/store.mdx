@@ -1,32 +1,40 @@
 ---
 title: State & Store
-description: flyck/store — TanStack Store as Flyck's built-in store, with useStore selectors and signal modules.
+description: flyck/store — TanStack Store as Flyck's built-in store, re-exported as is, with signal modules.
 ---
 
 <Status kind="implemented" />
 
-`flyck/store` is Flyck's one blessed store for app state: [TanStack Store](https://tanstack.com/store) (`@tanstack/store` 0.11), the same reactive core the router already runs on, plus a `useStore` hook with selectors. It adds about 1.8 KB to an app, since the router already bundles TanStack Store, and it runs on Hermes.
+`flyck/store` is Flyck's one blessed store for app state: [TanStack Store](https://tanstack.com/store), re-exported as is. The core comes from `@tanstack/store` 0.11, the same reactive core the router already runs on, and the React hooks from `@tanstack/react-store` 0.11. Nothing is renamed or wrapped, so [TanStack's own docs](https://tanstack.com/store/latest/docs/overview) apply word for word. It runs on Hermes.
 
 ```ts
-import { batch, createStore, derived, effect, shallow, useStore } from "flyck/store";
+import { batch, createAtom, createStore, shallow, useSelector } from "flyck/store";
 ```
 
-| Export                                              | What it is                                                                                                          |
-| --------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
-| `createStore(value)` / `new Store(value)`           | A writable store: `.state`, `.get()`, `.setState(prev => next)`, `.subscribe(fn)` (returns `{ unsubscribe }`).      |
-| `createStore(value, (store) => actions)`            | The same, with actions on `store.actions`.                                                                          |
-| `derived(() => …)`                                  | A read-only store computed from the stores it reads, recomputed lazily when one changes. Same as `createStore(fn)`. |
-| `effect(() => …)`                                   | Runs now and when a store it read changes; returns a function that stops it.                                        |
-| `batch(() => …)`                                    | Groups changes so subscribers and effects run once.                                                                 |
-| `useStore(store, select?, equal?)`                  | Reads a store, or a slice of it, and re-renders only when that slice changes (`Object.is`, or pass `shallow`).      |
-| `createAtom`, `createAsyncAtom`, `flush`, `shallow` | Re-exported from `@tanstack/store`.                                                                                 |
+| Export                                     | From                    | What it is                                                                                                                                                       |
+| ------------------------------------------ | ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `createStore(value)`                       | `@tanstack/store`       | A writable store: `.state`, `.get()`, `.setState(prev => next)`, `.subscribe(fn)` (returns `{ unsubscribe }`). |
+| `createStore(value, (store) => actions)`   | `@tanstack/store`       | The same, with actions on `store.actions`.                                                                                                                       |
+| `createStore(() => …)`                     | `@tanstack/store`       | A read-only derived store, recomputed lazily when a store or atom it read changes.                                                                               |
+| `createAtom(value)` / `createAtom(() => …)` | `@tanstack/store`       | A single reactive value, writable or computed.                                                                                                                   |
+| `batch(() => …)`                           | `@tanstack/store`       | Groups changes so subscribers hear them once.                                                                                                                    |
+| `shallow`                                  | `@tanstack/store`       | Shallow equality, for a selector that returns a new object or array.                                                                                             |
+| `useSelector(source, select?, { compare? })` | `@tanstack/react-store` | Reads a store or atom, or the slice `select` picks, and re-renders only when that slice changes.                                                                 |
+| `useStore(source, select?, compare?)`      | `@tanstack/react-store` | TanStack's older name for `useSelector`, kept for code written against it; prefer `useSelector`.                                                                 |
+| `createStoreContext()`                     | `@tanstack/react-store` | Provides stores through React context, for state scoped to a subtree instead of a module.                                                                         |
+
+The types (`Store`, `ReadonlyStore`, `Atom`, `ReadonlyAtom`, `Readable`, `Subscription`, `Observer`, `StoreActionMap`, `StoreActionsFactory`, `AtomOptions`, `UseSelectorOptions`) come along. See the [`flyck/store` reference](/docs/reference/store).
 
 <Callout type="warn">
   `createStore(fn)` treats a function as a getter and returns a read-only derived store. To hold a
-  function, such as a translator, wrap it: `createStore({translator})`.
+  function, such as a translator, wrap it: `createStore({ translator })`.
 </Callout>
 
-TanStack Store 0.11 has no `Derived` or `Effect` classes; `derived` and `effect` are Flyck's names for `createStore(fn)` and a subscribed computed atom. `@tanstack/react-store` is not used: it needs `react-dom` and a `use-sync-external-store` shim, and `useStore` from `flyck/store` covers it.
+There is no separate effect API: subscribe. `store.subscribe(fn)` runs `fn` on each change; to react to several stores at once, subscribe to a computed atom or store that reads them, `createAtom(() => a.state + b.state).subscribe(fn)`, and changes inside `batch` reach it once.
+
+<Callout title="react-dom peer warning">
+  `@tanstack/react-store` lists `react-dom` as a peer dependency, so a package manager may warn that it is missing. None of the code `flyck/store` loads imports it: only `react`, `react/jsx-runtime`, `@tanstack/store` and the `use-sync-external-store` shim. The warning is safe to ignore; with pnpm, `pnpm.peerDependencyRules.ignoreMissing: ["react-dom"]` silences it.
+</Callout>
 
 ## Signal modules
 
@@ -34,10 +42,10 @@ A signal module is a plain module that exports stores, what is derived from them
 
 ```ts
 // src/app/chats.ts
-import { createStore, derived, useStore } from "flyck/store";
+import { createStore, useSelector } from "flyck/store";
 
 export const chatStore = createStore<readonly Chat[]>([]);
-export const unreadCount = derived(() => chatStore.state.filter((chat) => chat.unread > 0).length);
+export const unreadCount = createStore(() => chatStore.state.filter((chat) => chat.unread > 0).length);
 
 export function readChat(id: string) {
   chatStore.setState((chats) =>
@@ -45,23 +53,23 @@ export function readChat(id: string) {
   );
 }
 
-export const useChats = <S>(select: (chats: readonly Chat[]) => S) => useStore(chatStore, select);
+export const useChats = <S>(select: (chats: readonly Chat[]) => S) => useSelector(chatStore, select);
 ```
 
 ```tsx
 function Badge() {
-  const count = useStore(unreadCount);
+  const count = useSelector(unreadCount);
   return count > 0 ? <Text>{count}</Text> : null;
 }
 
 function Wallpaper() {
   // Re-renders when the wallpaper changes, not on every preference.
-  const wallpaper = useStore(preferencesStore, (p) => p.wallpaper);
+  const wallpaper = useSelector(preferencesStore, (p) => p.wallpaper);
   // …
 }
 ```
 
-Persist a store with a subscription or an `effect`: `chatStore.subscribe((chats) => save(chats))`.
+Persist a store with a subscription: `chatStore.subscribe((chats) => save(chats))`.
 
 ## Stores Flyck exposes
 

@@ -1,4 +1,4 @@
-import { createStore, useStore } from "flyck/store";
+import { createStore, useSelector } from "flyck/store";
 
 /** The settings the Settings pages change. */
 export interface Preferences {
@@ -92,5 +92,5 @@ export function onPreferencesChange(listener: () => void) {
 export function usePreferences(): Preferences;
 export function usePreferences<S>(select: (preferences: Preferences) => S): S;
 export function usePreferences<S>(select?: (preferences: Preferences) => S): S | Preferences {
-  return useStore(preferencesStore, select ?? ((preferences: Preferences) => preferences as S));
+  return useSelector(preferencesStore, select ?? ((preferences: Preferences) => preferences as S));
 }

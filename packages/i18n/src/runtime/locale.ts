@@ -1,4 +1,4 @@
-import { createStore } from "flyck/store";
+import { createStore, type Store } from "flyck/store";
 import type { TranslationValues } from "use-intl/core";
 import type { Register } from "flyck";
 import type { CatalogMessages, I18nRuntimeConfig } from "../config";
@@ -35,10 +35,10 @@ let state:
     }
   | undefined;
 /**
- * The translator shown now, as a store: `useStore(localeStore, (s) => s.translator.locale)` reads
+ * The translator shown now, as a store: `useSelector(localeStore, (s) => s.translator.locale)` reads
  * the locale. Wrapped in an object, since a store created from a function would compute it.
  */
-export const localeStore = createStore<{ translator: Translator }>({
+export const localeStore: Store<{ translator: Translator }> = createStore<{ translator: Translator }>({
   translator: translatorFor("en", SOURCE_ONLY, {}),
 });
 let requested = 0;

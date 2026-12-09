@@ -19,7 +19,7 @@ export interface ToastQueue {
   /** The toasts on screen, oldest first. */
   visible(): readonly QueuedToast[];
   subscribe(listener: () => void): () => void;
-  /** The visible toasts as a store, for `useStore` from `flyck/store`. */
+  /** The visible toasts as a store, for `useSelector` from `flyck/store`. */
   readonly store: Readable<readonly QueuedToast[]>;
 }
 

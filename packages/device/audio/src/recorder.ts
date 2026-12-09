@@ -102,7 +102,7 @@ export interface VoiceRecorder {
   discard(uri: string): void;
   getSnapshot: () => RecorderSnapshot;
   subscribe: (listener: () => void) => () => void;
-  /** The snapshot as a `@tanstack/store` store, for `useStore` from `flyck/store` with a selector. */
+  /** The snapshot as a `@tanstack/store` store, for `useSelector` from `flyck/store`. */
   readonly store: Readable<RecorderSnapshot>;
   /** Replaces the event hooks, such as from a component's latest render. */
   setEvents(events: VoiceRecorderEvents): void;

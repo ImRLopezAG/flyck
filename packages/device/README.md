@@ -126,7 +126,7 @@ const hold = useHoldToRecord(mic, recorder); // press: start, slide left: cancel
 `getSnapshot()` and `subscribe()`; the hook also spreads the snapshot: `state` (`idle`, `starting`,
 `recording`, `paused`, `interrupted`, `stopping`), `durationMs`, `level` and `levels`. The snapshot is
 backed by a TanStack Store, exposed as `recorder.store` (and `player.store`), so a component can read
-one slice with `useStore(recorder.store, (s) => s.state)` from `flyck/store`.
+one slice with `useSelector(recorder.store, (s) => s.state)` from `flyck/store`.
 
 A `VoiceRecording` is `{ uri, durationMs, size, mimeType, waveform }`, where `waveform` is the levels
 heard, from 0 to 1, resampled to `waveformBars` (48) bars, ready to store beside the message. Files

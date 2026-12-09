@@ -1,4 +1,4 @@
-import { createStore, derived, useStore } from "flyck/store";
+import { createStore, useSelector } from "flyck/store";
 import { CHATS, type ChatSummary } from "./directory";
 
 /** The chats' state that the list and actions change: a signal module over one store. */
@@ -8,7 +8,7 @@ const chats = { get: () => chatStore.state, set: (next: readonly ChatSummary[]) 
 export function useChats(): readonly ChatSummary[];
 export function useChats<S>(select: (chats: readonly ChatSummary[]) => S, equal?: (a: S, b: S) => boolean): S;
 export function useChats<S>(select?: (chats: readonly ChatSummary[]) => S, equal?: (a: S, b: S) => boolean) {
-  return useStore(chatStore, select ?? ((all: readonly ChatSummary[]) => all as S), equal);
+  return useSelector(chatStore, select ?? ((all: readonly ChatSummary[]) => all as S), { compare: equal });
 }
 
 /** Changes one chat's flags, such as pinning, archiving or reading it. */
@@ -65,7 +65,7 @@ export const unreadChats = (all: readonly ChatSummary[]) =>
   all.filter((chat) => !chat.archived && chat.unread > 0).length;
 
 /** How many chats have unread messages, recomputed only when the chats change. */
-export const unreadCount = derived(() => unreadChats(chatStore.state));
+export const unreadCount = createStore(() => unreadChats(chatStore.state));
 
 export const archivedChats = (all: readonly ChatSummary[]) => all.filter((chat) => chat.archived).length;
 

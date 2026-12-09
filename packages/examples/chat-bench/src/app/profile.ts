@@ -1,4 +1,4 @@
-import { createStore, useStore } from "flyck/store";
+import { createStore, useSelector } from "flyck/store";
 import { ME } from "./directory";
 
 export interface Profile {
@@ -57,5 +57,5 @@ export function onProfileChange(listener: () => void) {
 export function useProfile(): Profile;
 export function useProfile<S>(select: (profile: Profile) => S): S;
 export function useProfile<S>(select?: (profile: Profile) => S): S | Profile {
-  return useStore(profileStore, select ?? ((profile: Profile) => profile as S));
+  return useSelector(profileStore, select ?? ((profile: Profile) => profile as S));
 }

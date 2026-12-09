@@ -17,6 +17,7 @@ import { /* ... */ } from "@flyck/telemetry/plugin";
 | --- | --- | --- | --- |
 | `declaresTelemetry` | function | Conservatively keeps telemetry for computed/spread root options; only proven absence removes it. | `packages/telemetry/src/plugin/telemetry.ts` |
 | `default (telemetryAdapterPlugin)` | default function | The standalone app.json factory, distinct from the router's internal tree-shaking plugin. | `packages/telemetry/src/plugin/telemetry.ts` |
+| `noopModule` | const | Must mirror every key of the real `telemetry` and `createTelemetry()` exports (checked by a test). | `packages/telemetry/src/plugin/telemetry.ts` |
 | `parseTelemetryOptions` | function |  | `packages/telemetry/src/plugin/telemetry.ts` |
 | `resolveSentryDsn` | function |  | `packages/telemetry/src/plugin/telemetry.ts` |
 | `telemetryPlugin` | function | Installs telemetry before router construction, or replaces public calls with no-ops. | `packages/telemetry/src/plugin/telemetry.ts` |

@@ -368,6 +368,7 @@
         "@material/material-color-utilities": "0.3.0",
         "@standard-schema/spec": "1.1.0",
         "@tanstack/history": "1.162.5",
+        "@tanstack/react-store": "0.11.4",
         "@tanstack/router-core": "1.171.39",
         "@tanstack/router-generator": "1.169.0",
         "@tanstack/store": "0.11.3",

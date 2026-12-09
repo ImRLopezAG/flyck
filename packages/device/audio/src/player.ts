@@ -51,7 +51,7 @@ export interface VoicePlayer {
   seekToFraction(fraction: number): Promise<void>;
   getSnapshot: () => PlayerSnapshot;
   subscribe: (listener: () => void) => () => void;
-  /** The snapshot as a `@tanstack/store` store, for `useStore` from `flyck/store` with a selector. */
+  /** The snapshot as a `@tanstack/store` store, for `useSelector` from `flyck/store`. */
   readonly store: Readable<PlayerSnapshot>;
   setEvents(events: VoicePlayerEvents): void;
   /** Stops and closes the file. */

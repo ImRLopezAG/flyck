@@ -12,7 +12,7 @@ export type NetworkState = Pick<NetworkInfo, "isConnected" | "isExpensive"> & {
 /** Until the system reports otherwise the device counts as online, as a window counts as active. */
 const INITIAL: NetworkState = { isConnected: true, type: "other", isExpensive: false };
 
-/** The network state as a store, for `useStore` from `flyck/store` and derived stores. */
+/** The network state as a store, for `useSelector` from `flyck/store` and derived stores (`createStore(() => …)`). */
 export const networkStore = createStore<NetworkState>(INITIAL);
 let current: NetworkState = INITIAL;
 const listeners = new Set<(state: NetworkState, previous: NetworkState) => void>();

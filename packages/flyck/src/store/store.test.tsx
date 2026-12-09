@@ -1,29 +1,30 @@
 import { act, create } from "react-test-renderer";
 import { describe, expect, it } from "vitest";
-import { batch, createStore, derived, effect, shallow, useStore } from "./index";
+import { batch, createAtom, createStore, shallow, useSelector } from "./index";
 
 describe("flyck/store", () => {
-  it("derives lazily and follows its sources", () => {
+  it("derives lazily with createStore(fn) and follows its sources", () => {
     const count = createStore(1);
-    const double = derived(() => count.state * 2);
+    const double = createStore(() => count.state * 2);
     expect(double.state).toBe(2);
     count.setState(() => 5);
     expect(double.state).toBe(10);
   });
 
-  it("runs an effect on start and once per batch", () => {
+  it("notifies a computed atom's subscribers once per batch", () => {
     const a = createStore(1);
     const b = createStore(1);
+    const sum = createAtom(() => a.state + b.state);
     const seen: number[] = [];
-    const stop = effect(() => void seen.push(a.state + b.state));
+    const subscription = sum.subscribe((value) => void seen.push(value));
     batch(() => {
       a.setState(() => 2);
       b.setState(() => 3);
     });
-    expect(seen).toEqual([2, 5]);
-    stop();
+    expect(seen).toEqual([5]);
+    subscription.unsubscribe();
     a.setState(() => 10);
-    expect(seen).toEqual([2, 5]);
+    expect(seen).toEqual([5]);
   });
 
   it("re-renders a component only when its selected slice changes", () => {
@@ -31,12 +32,12 @@ describe("flyck/store", () => {
     let renders = 0;
     function A() {
       renders++;
-      return <>{useStore(store, (s) => s.a)}</>;
+      return <>{useSelector(store, (s) => s.a)}</>;
     }
     let shallowRenders = 0;
     function L() {
       shallowRenders++;
-      return <>{useStore(store, (s) => s.list.map((n) => n * 2), shallow).join(",")}</>;
+      return <>{useSelector(store, (s) => s.list.map((n) => n * 2), { compare: shallow }).join(",")}</>;
     }
     let root!: ReturnType<typeof create>;
     act(() => {
