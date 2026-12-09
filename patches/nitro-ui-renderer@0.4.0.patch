@@ -653,13 +653,23 @@ index 9f864a2bf30eaece14dff3b2b4406f7addc85f7a..1d6a7ca8f26a46914847d30acc12a2b4
        mountedViews.delete(layoutNode);
        // TODO: eagerly "gc", figure out if this is a good idea performance wise
 diff --git a/src/components/List/List.tsx b/src/components/List/List.tsx
-index 24c35c2c516d06864ccc7916395873be2bfc85ba..6f125ec7440d4fb204733358761835dd2f67e479 100644
+index 24c35c2c516d06864ccc7916395873be2bfc85ba..65bb76b99202e804f472e2b18ed6773f79bc1a27 100644
 --- a/src/components/List/List.tsx
 +++ b/src/components/List/List.tsx
-@@ -19,9 +19,24 @@ type CellSlot<Types> = {
+@@ -1,4 +1,4 @@
+-import { useCallback, useContext, useMemo, useState, type ReactNode } from 'react'
++import { useCallback, useContext, useLayoutEffect, useMemo, useState, type ReactNode } from 'react'
+ import { useOnScroll } from '../../hooks/useOnScroll'
+ import type { ScrollEvent } from '../../specs/ScrollEvent'
+ import { RendererContext } from '../../contexts/RendererContext'
+@@ -17,11 +17,28 @@ type CellSlot<Types> = {
+   index: number
+   container: ReactRoot
    requestLayout: () => void
- }
- 
++  /** [flyck patch] Rebinds this cell alone; set once its portal has mounted. */
++  rebind?: (entry: ListDataSourceEntry<Types>) => void
++}
++
 +/**
 + * What a row renderer receives. [flyck patch] A row renders by its item: it re-renders when its
 + * item changes, never because rows were inserted or removed around it.
@@ -673,8 +683,8 @@ index 24c35c2c516d06864ccc7916395873be2bfc85ba..6f125ec7440d4fb204733358761835dd
 +  getIndex(): number
 +  /** @deprecated Use {@linkcode ListRenderInfo.getIndex}. Looked up when read, like it. */
 +  readonly index: number
-+}
-+
+ }
+ 
  /** Renderers for {@linkcode List}. Component state belongs to the recycled cell. */
  export type ListRenderers<Types> = {
 -  [Type in keyof Types & string]: (info: { item: ListItem<Types, Type>; index: number }) => ReactNode
@@ -682,7 +692,7 @@ index 24c35c2c516d06864ccc7916395873be2bfc85ba..6f125ec7440d4fb204733358761835dd
  }
  
  /** Props for a self-sizing native {@linkcode List}. */
-@@ -69,21 +84,36 @@ export interface ListProps<Types> extends Omit<SharedViewProps, 'children'> {
+@@ -69,21 +86,63 @@ export interface ListProps<Types> extends Omit<SharedViewProps, 'children'> {
    showsHorizontalScrollIndicator?: boolean
  }
  
@@ -710,9 +720,8 @@ index 24c35c2c516d06864ccc7916395873be2bfc85ba..6f125ec7440d4fb204733358761835dd
    entry: ListDataSourceEntry<Types>
 -  index: number
 +  lookup: IndexLookup
-   renderers: ListRenderers<Types>
- }) {
--  return useMemo(() => renderItem(renderers, entry.item, index), [entry, index, renderers])
++  renderers: ListRenderers<Types>
++}) {
 +  // [flyck patch] Keyed by the row's identity and version, not its index: a page inserted above
 +  // shifts every index, and that used to re-render every visible row.
 +  return useMemo(() => {
@@ -726,10 +735,38 @@ index 24c35c2c516d06864ccc7916395873be2bfc85ba..6f125ec7440d4fb204733358761835dd
 +    })
 +    // eslint-disable-next-line react-hooks/exhaustive-deps
 +  }, [entry.id, entry.version, renderers])
++}
++
++/**
++ * [flyck patch] One recycled cell's portal content. A bind updates this component's own state, so
++ * binding a row re-renders that row only. It used to bump the whole list's state, which
++ * re-rendered every cell's portal on each bind: during a fling, dozens of binds a frame.
++ */
++function ListSlot<Types>({ slot, lookup, renderers }: {
++  slot: CellSlot<Types>
++  lookup: IndexLookup
+   renderers: ListRenderers<Types>
+ }) {
+-  return useMemo(() => renderItem(renderers, entry.item, index), [entry, index, renderers])
++  const [entry, setEntry] = useState(slot.entry)
++  useLayoutEffect(() => {
++    slot.rebind = setEntry
++    // A bind that arrived between this render and this effect.
++    if (slot.entry !== entry) setEntry(slot.entry)
++    return () => {
++      if (slot.rebind === setEntry) slot.rebind = undefined
++    }
++    // eslint-disable-next-line react-hooks/exhaustive-deps
++  }, [slot])
++  return (
++    <RootLayoutContext.Provider value={slot.requestLayout}>
++      <ListCell entry={entry} lookup={lookup} renderers={renderers} />
++    </RootLayoutContext.Provider>
++  )
  }
  
  /** A recycling native list driven by stable, typed data-source snapshots. */
-@@ -113,6 +143,7 @@ function ListInstance<Types>(props: ListProps<Types>) {
+@@ -113,6 +172,7 @@ function ListInstance<Types>(props: ListProps<Types>) {
    const [slots] = useState(() => {
      return new Map<number, CellSlot<Types>>()
    })
@@ -737,7 +774,7 @@ index 24c35c2c516d06864ccc7916395873be2bfc85ba..6f125ec7440d4fb204733358761835dd
    const [, setRevision] = useState(0)
  
    const attachList = useCallback((view: ListView | null) => {
-@@ -122,6 +153,9 @@ function ListInstance<Types>(props: ListProps<Types>) {
+@@ -122,6 +182,9 @@ function ListInstance<Types>(props: ListProps<Types>) {
      }
      const list = view
      const warnedTypes = __DEV__ ? new Set<string>() : undefined
@@ -747,7 +784,7 @@ index 24c35c2c516d06864ccc7916395873be2bfc85ba..6f125ec7440d4fb204733358761835dd
      let connected = true
      let applying = false
      let appliedEntries: readonly ListDataSourceEntry<Types>[] | undefined
-@@ -152,6 +186,8 @@ function ListInstance<Types>(props: ListProps<Types>) {
+@@ -152,6 +215,8 @@ function ListInstance<Types>(props: ListProps<Types>) {
            // reads the new payloads by index for cells that bind later.
            appliedEntries = snapshot.entries
            refreshedEntries = snapshot.entries
@@ -756,7 +793,7 @@ index 24c35c2c516d06864ccc7916395873be2bfc85ba..6f125ec7440d4fb204733358761835dd
            return
          }
        }
-@@ -180,6 +216,8 @@ function ListInstance<Types>(props: ListProps<Types>) {
+@@ -180,6 +245,8 @@ function ListInstance<Types>(props: ListProps<Types>) {
          }
          return outgoing.get(itemId)
        }
@@ -765,7 +802,19 @@ index 24c35c2c516d06864ccc7916395873be2bfc85ba..6f125ec7440d4fb204733358761835dd
        const descriptors: ListItemDescriptor[] = []
        for (const entry of snapshot.entries) {
          entries.set(entry.id, entry)
-@@ -221,13 +259,16 @@ function ListInstance<Types>(props: ListProps<Types>) {
+@@ -212,22 +279,27 @@ function ListInstance<Types>(props: ListProps<Types>) {
+               requestLayout: () => renderer.requestPortalLayout(container),
+             }
+             slots.set(cellId, slot)
++            setRevision((revision) => revision + 1)
+           } else {
+             existing.entry = entry
+             existing.index = index
++            if (existing.rebind !== undefined) existing.rebind(entry)
++            else setRevision((revision) => revision + 1)
+           }
+-          setRevision((revision) => revision + 1)
+         })
          if (__DEV__ && warnedTypes !== undefined) {
            const elapsed = performance.now() - start
            const type = entry.item.type
@@ -786,7 +835,7 @@ index 24c35c2c516d06864ccc7916395873be2bfc85ba..6f125ec7440d4fb204733358761835dd
              )
            }
          }
-@@ -269,13 +310,13 @@ function ListInstance<Types>(props: ListProps<Types>) {
+@@ -269,15 +341,11 @@ function ListInstance<Types>(props: ListProps<Types>) {
        list.clearDataSource()
        slots.clear()
      }
@@ -795,13 +844,15 @@ index 24c35c2c516d06864ccc7916395873be2bfc85ba..6f125ec7440d4fb204733358761835dd
  
    const portals: ReactNode[] = []
    for (const slot of slots.values()) {
-     const content = (
-       <RootLayoutContext.Provider value={slot.requestLayout}>
+-    const content = (
+-      <RootLayoutContext.Provider value={slot.requestLayout}>
 -        <ListCell entry={slot.entry} index={slot.index} renderers={renderers} />
-+        <ListCell entry={slot.entry} lookup={lookup} renderers={renderers} />
-       </RootLayoutContext.Provider>
-     )
+-      </RootLayoutContext.Provider>
+-    )
++    const content = <ListSlot slot={slot} lookup={lookup} renderers={renderers} />
      const key = slot.id.toString()
+     const portal = renderer.createPortal(content, slot.container, key)
+     portals.push(portal)
 diff --git a/src/components/ScrollView.tsx b/src/components/ScrollView.tsx
 index 916c8e83d4f2b6bdc216a33a94b0396ab960a59f..e77567ecdef1ce17d231d30eb86f1788d2e0a247 100644
 --- a/src/components/ScrollView.tsx
