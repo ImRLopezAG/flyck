@@ -10,7 +10,7 @@ The three behaviours were first reported by [magrinj/rn-vs-exact-chat](https://g
 
 `packages/examples/chat-bench` runs them on device:
 
-- `__tests__/list.harness.tsx`: one test per behaviour, with a plain `List`.
+- `__tests__/list.harness.tsx`: one test per behaviour, with a plain `List`, plus a viewport resize while anchored at the bottom.
 - `__tests__/chat.harness.tsx`: the same behaviours in a 10,000-message chat (paging, arrivals, anchoring).
 
 ```bash
@@ -54,6 +54,16 @@ This is likely what the rn-vs-exact-chat benchmark recorded as jumps of 3,519 an
 **Problem.** Dragging cancels the anchor (`scrollViewWillBeginDragging`, `onScrollStateChanged`), but an `anchorItem` change made while the finger is down is applied anyway. A chat that pins its newest message when one arrives then yanks the content back under the user's finger if a message arrives just as they start to drag.
 
 **Fix.** `setAnchorItemId` keeps no anchor while a finger is on the list (`isTracking` on iOS, `SCROLL_STATE_DRAGGING` on Android). Removing the anchor still works. The app sets a new anchor once the drag ends, if it still wants one.
+
+### 4. Stay anchored when the viewport shrinks (Android)
+
+**Problem.** When an anchored list gets shorter (a chat composer growing, the keyboard opening), `LinearLayoutManager` keeps its first row in place and recycles rows that no longer fit. A row anchored at the bottom falls out of layout, `positionMeasuredAnchor` finds no view and does nothing, and the newest message sits below the visible area until the anchor changes. The existing "scroll the anchor into layout" step runs before measuring at the new size, while the row is still laid out.
+
+**Fix.** After laying out at the new size, if the anchored row is not laid out, `scrollToPositionWithOffset` it back in, lay out again, then align. iOS already realigns on every `layoutSubviews`.
+
+### Also seen: the cost of a bind
+
+Binding one cell calls `setRevision` on the `List` component. That re-renders the List, which reconciles a portal for every live cell. In a debug build on an Android emulator, chat rows take 1–6 ms from render to commit, but the List's bind timer reports up to about 12 ms. Most of the difference is this per-bind work across all cells, not the row. Rendering only the bound cell's portal, for example with a per-slot state, would make a bind's cost independent of how many cells are alive. Separately, the slow-bind warning fired on a single GC pause. Flyck's renderer patch now warns only after five slow binds of a type, and says that debug builds run unoptimised JS.
 
 ### Tests
 
