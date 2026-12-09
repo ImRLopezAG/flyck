@@ -254,12 +254,22 @@ describe("flyck List (FlashList / Legend List API)", () => {
         return () => void headers.get(title)?.delete(view);
       }, [title]);
       return (
-        <View ref={ref} layout={{ height: HEADER, justifyContent: "center", paddingHorizontal: 12 }} style={{ background: 0xddddddff }}>
-          <Text numberOfLines={1} iosRenderer="core-text">{title}</Text>
+        <View
+          ref={ref}
+          layout={{ height: HEADER, justifyContent: "center", paddingHorizontal: 12 }}
+          style={{ background: 0xddddddff }}
+        >
+          <Text numberOfLines={1} iosRenderer="core-text">
+            {title}
+          </Text>
         </View>
       );
     }
-    const sections = Array.from({ length: 20 }, (_, s) => ({ key: `s${s}`, title: `section ${s}`, data: messages(s * 100, s * 100 + 20) }));
+    const sections = Array.from({ length: 20 }, (_, s) => ({
+      key: `s${s}`,
+      title: `section ${s}`,
+      data: messages(s * 100, s * 100 + 20),
+    }));
     const list = setup();
     const ref = createRef<ListRef<unknown>>();
     const box = { current: null as ViewRef | null };
@@ -283,7 +293,9 @@ describe("flyck List (FlashList / Legend List API)", () => {
     const listTop = () => box.current!.getFrameInWindow().y;
     // Halfway through section 3: its header sits at the top of the list.
     ref.current!.scrollToOffset({ offset: 3 * sectionLength + 200, animated: false });
-    await waitFor(() => expect(ys("section 3").some((y) => Math.abs(y - listTop()) < 1.5)).toBe(true), { timeout: 3000 });
+    await waitFor(() => expect(ys("section 3").some((y) => Math.abs(y - listTop()) < 1.5)).toBe(true), {
+      timeout: 3000,
+    });
     // Section 4's header 10 points below the top: it has pushed section 3's up by HEADER - 10.
     ref.current!.scrollToOffset({ offset: 4 * sectionLength - 10, animated: false });
     await waitFor(
@@ -292,7 +304,9 @@ describe("flyck List (FlashList / Legend List API)", () => {
     );
     // Back at the very top nothing is stuck: section 0's header is in its own place only.
     ref.current!.scrollToOffset({ offset: 0, animated: false });
-    await waitFor(() => expect(ys("section 0").every((y) => Math.abs(y - listTop()) < 1.5)).toBe(true), { timeout: 3000 });
+    await waitFor(() => expect(ys("section 0").every((y) => Math.abs(y - listTop()) < 1.5)).toBe(true), {
+      timeout: 3000,
+    });
   });
 
   it("lays out a horizontal list and scrolls it to an exact index", async () => {
@@ -333,9 +347,12 @@ describe("flyck List (FlashList / Legend List API)", () => {
       </View>,
     );
     await waitFor(() => expect(scroll.content).toBeCloseTo(50 * WIDTH, 0), { timeout: 3000 });
-    await waitFor(() => expect(cells.get(1)?.getFrameInWindow().x).toBeCloseTo(box.current!.getFrameInWindow().x + WIDTH, 0), {
-      timeout: 3000,
-    });
+    await waitFor(
+      () => expect(cells.get(1)?.getFrameInWindow().x).toBeCloseTo(box.current!.getFrameInWindow().x + WIDTH, 0),
+      {
+        timeout: 3000,
+      },
+    );
     await ref.current!.scrollToIndex({ index: 20, animated: false });
     await waitFor(() => expect(scroll.x).toBeCloseTo(20 * WIDTH, 0), { timeout: 3000 });
     await waitFor(() => expect(cells.get(20)?.getFrameInWindow().x).toBeCloseTo(box.current!.getFrameInWindow().x, 0), {

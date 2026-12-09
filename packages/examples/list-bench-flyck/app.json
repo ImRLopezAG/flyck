@@ -6,9 +6,7 @@
         "flyck/plugin",
         {
           "linking": {
-            "schemes": [
-              "listbenchflyck"
-            ]
+            "schemes": ["listbenchflyck"]
           },
           "icon": {
             "image": "icon/icon.png",

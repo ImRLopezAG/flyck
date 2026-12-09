@@ -296,7 +296,9 @@ export class BenchProbe {
       jankyFrames: janky,
       droppedFrames: dropped,
       fps: total > 0 ? round((this.intervals.length * 1000) / total) : 0,
-      minFps: round(Number.isFinite(this.minWindowFps) ? this.minWindowFps : total > 0 ? (this.intervals.length * 1000) / total : 0),
+      minFps: round(
+        Number.isFinite(this.minWindowFps) ? this.minWindowFps : total > 0 ? (this.intervals.length * 1000) / total : 0,
+      ),
       cumulativeBlankArea: Math.round(this.cumulativeBlankArea),
       maxBlankArea: Math.round(this.maxBlankArea),
       p95FrameMs: round(sorted[Math.floor(sorted.length * 0.95)] ?? 0),

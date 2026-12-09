@@ -1,5 +1,6 @@
 {
   "name": "@flyck/list-bench-flyck",
+  "version": "0.0.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -26,6 +27,5 @@
   "devDependencies": {
     "@types/react": "19.3.0",
     "typescript": "7.0.2"
-  },
-  "version": "0.0.0"
+  }
 }

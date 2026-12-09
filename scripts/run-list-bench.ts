@@ -253,7 +253,9 @@ async function main() {
           // The native probe's seconds that ended inside the scenario (it started at `start.at`
           // and ended when the result arrived, minus the settle the app does not wait for).
           const end = start.at + (metrics.scenarioMs ?? seconds * 1000);
-          const windows = frameLog.filter((entry) => entry.epochMs - entry.seconds * 1000 >= start!.at - 50 && entry.epochMs <= end + 50);
+          const windows = frameLog.filter(
+            (entry) => entry.epochMs - entry.seconds * 1000 >= start!.at - 50 && entry.epochMs <= end + 50,
+          );
           if (windows.length > 0) {
             const sum = (pick: (entry: (typeof windows)[number]) => number) =>
               windows.reduce((total, entry) => total + pick(entry), 0);

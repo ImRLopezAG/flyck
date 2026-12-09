@@ -839,19 +839,18 @@ type SectionRow<T, S> =
   | { kind: "item"; item: T; index: number; section: S; sectionIndex: number };
 
 /** Props for {@linkcode SectionList}: React Native's SectionList on flyck's native List. */
-export interface SectionListProps<T, S extends ListSection<T> = ListSection<T>>
-  extends Omit<
-    ListDataProps<T>,
-    | "data"
-    | "renderItem"
-    | "keyExtractor"
-    | "getItemType"
-    | "getFixedItemSize"
-    | "stickyHeaderIndices"
-    | "ItemSeparatorComponent"
-    | "itemSeparatorSize"
-    | "ref"
-  > {
+export interface SectionListProps<T, S extends ListSection<unknown> = ListSection<T>> extends Omit<
+  ListDataProps<T>,
+  | "data"
+  | "renderItem"
+  | "keyExtractor"
+  | "getItemType"
+  | "getFixedItemSize"
+  | "stickyHeaderIndices"
+  | "ItemSeparatorComponent"
+  | "itemSeparatorSize"
+  | "ref"
+> {
   sections: readonly S[];
   renderItem: (info: { item: T; index: number; section: S }) => ReactNode;
   renderSectionHeader?: (info: { section: S }) => ReactNode;
@@ -894,7 +893,7 @@ export function SectionList<S extends ListSection<unknown>, T = S["data"][number
         if (stickySectionHeadersEnabled) sticky.push(rows.length);
         rows.push({ kind: "header", section, sectionIndex });
       }
-      section.data.forEach((item, index) => rows.push({ kind: "item", item, index, section, sectionIndex }));
+      section.data.forEach((item, index) => rows.push({ kind: "item", item: item as T, index, section, sectionIndex }));
       if (renderSectionFooter) rows.push({ kind: "footer", section, sectionIndex });
     });
     return { rows, sticky };
