@@ -1,5 +1,7 @@
+import { setTelemetryConsent } from "../../app/telemetry";
+import { env } from "../../env";
 import { share } from "@flyck/share";
-import { Platform } from "nitro-ui-core";
+import { Linking, Platform } from "nitro-ui-core";
 import { useLocale, useT, type Locale } from "@flyck/i18n";
 import { refreshFlags, useExperiment, useFlag } from "@flyck/flags";
 import { createFileRoute, notFound, useRouter, useTheme, type ColorSchemePreference } from "flyck";
@@ -102,7 +104,7 @@ function Appearance() {
 function Privacy() {
   const t = useT();
   const router = useRouter();
-  const { appLock, secureScreens } = usePreferences();
+  const { appLock, secureScreens, telemetryConsent } = usePreferences();
   return (
     <>
       <Section header={t("Messages")} footer={t("When off, you won't send or see read receipts.")}>
@@ -121,6 +123,15 @@ function Privacy() {
               }}
             />
           }
+        />
+      </Section>
+      <Section
+        header={t("Usage data")}
+        footer={t("Anonymous screen views and performance timings. Nothing leaves the device while this is off.")}
+      >
+        <ListItem
+          title={t("Share usage data")}
+          trailing={<Switch value={telemetryConsent} onChange={(next) => setTelemetryConsent(next)} />}
         />
       </Section>
       <Section
@@ -346,6 +357,16 @@ function Help() {
   const t = useT();
   return (
     <Section>
+      <ListItem
+        title={t("Help centre")}
+        subtitle={env.NITRO_PUBLIC_SUPPORT_URL}
+        icon={{ ios: "safari" }}
+        onPress={() =>
+          void Linking.openURL(env.NITRO_PUBLIC_SUPPORT_URL).catch(() =>
+            toast.error({ title: t("Could not open the link") }),
+          )
+        }
+      />
       <ListItem title={t("App info")} subtitle={t("Flyck Chat, the flyck reference app")} />
     </Section>
   );

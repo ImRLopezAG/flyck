@@ -20,7 +20,7 @@ export const Route = createFileRoute("/_tabs/calls/")({
         menu: [{ title: t("Clear call log"), icon: { ios: "trash" }, destructive: true, onPress: () => {} }],
       },
     ],
-    headerRightItems: [{ title: t("New call"), ios: { icon: "plus" }, android: { icon: "ic_add" }, to: "/new-chat" }],
+    headerRightItems: [{ title: t("New call"), ios: { icon: "plus" }, android: { icon: "ic_add" }, to: "/calls/new" }],
   }),
   component: function Calls() {
     const router = useRouter();
@@ -31,9 +31,9 @@ export const Route = createFileRoute("/_tabs/calls/")({
       <ScrollView>
         <ScrollViewContent>
           <View layout={{ flexDirection: "row", gap: 10, paddingHorizontal: 16, paddingVertical: 8 }}>
-            <QuickAction title={t("Call")} symbol="phone" />
-            <QuickAction title={t("Schedule")} symbol="calendar" />
-            <QuickAction title={t("Keypad")} symbol="circle.grid.3x3" />
+            <QuickAction title={t("Call")} symbol="phone" to="/calls/new" />
+            <QuickAction title={t("Schedule")} symbol="calendar" to="/calls/schedule" />
+            <QuickAction title={t("Keypad")} symbol="circle.grid.3x3" to="/calls/keypad" />
             {FAVORITE_CONTACTS.slice(0, 2).map((id) => {
               const entry = person(id)!;
               return (
@@ -99,9 +99,17 @@ export const Route = createFileRoute("/_tabs/calls/")({
   },
 });
 
-function QuickAction({ title, symbol }: { title: string; symbol: string }) {
+function QuickAction({
+  title,
+  symbol,
+  to,
+}: {
+  title: string;
+  symbol: string;
+  to: "/calls/new" | "/calls/schedule" | "/calls/keypad";
+}) {
   return (
-    <View layout={{ alignItems: "center", gap: 6, width: 60 }}>
+    <Link to={to} layout={{ alignItems: "center", gap: 6, width: 60 }}>
       <View
         layout={{ width: 56, height: 56, alignItems: "center", justifyContent: "center" }}
         style={{ background: 0x8e8e9333, cornerRadius: 28 }}
@@ -109,6 +117,6 @@ function QuickAction({ title, symbol }: { title: string; symbol: string }) {
         <SmallIcon name={icon(symbol)} size={24} />
       </View>
       <Secondary size={12}>{title}</Secondary>
-    </View>
+    </Link>
   );
 }

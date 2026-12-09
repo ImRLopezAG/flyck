@@ -10,9 +10,22 @@
           },
           "icon": {
             "image": "icon/icon.png",
+            "ios": {
+              "dark": "icon/icon-dark.png",
+              "tinted": "icon/icon-tinted.png"
+            },
             "android": {
               "foreground": "icon/android-foreground.png",
-              "background": "#4f46e5"
+              "background": "#1f9d8b",
+              "monochrome": "icon/android-monochrome.png"
+            }
+          },
+          "splash": {
+            "backgroundColor": "#1f9d8b",
+            "image": "icon/android-foreground.png",
+            "dark": {
+              "backgroundColor": "#0b1f1c",
+              "image": "icon/android-foreground.png"
             }
           }
         }
@@ -45,7 +58,39 @@
         {
           "liveActivities": true
         }
-      ]
+      ],
+      [
+        "@flyck/notifications/plugin",
+        {
+          "android": {
+            "channels": [
+              {
+                "id": "messages",
+                "name": "Messages",
+                "importance": "high"
+              },
+              {
+                "id": "uploads",
+                "name": "Uploads",
+                "importance": "low"
+              }
+            ]
+          },
+          "icon": "icon/notification.png"
+        }
+      ],
+      [
+        "@flyck/permissions/plugin",
+        {
+          "notifications": true
+        }
+      ],
+      "@flyck/spotlight/plugin",
+      "@flyck/telemetry/plugin",
+      "@flyck/devtools/plugin",
+      "@flyck/env/plugin",
+      "@flyck/purchases/plugin",
+      "@flyck/splash/plugin"
     ]
   }
 }

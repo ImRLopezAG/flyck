@@ -11,6 +11,11 @@ msgctxt "-CwN9C"
 msgid "System"
 msgstr "System"
 
+#: src/routes/_tabs/calls/keypad.tsx
+msgctxt "-ZVGEW"
+msgid "Calling {number}…"
+msgstr "Calling {number}…"
+
 #: src/routes/settings/$page.tsx
 msgctxt "-Zu0Ym"
 msgid "The sticker button in the composer"
@@ -27,6 +32,11 @@ msgctxt "-mLiOr"
 msgid "Feature flags"
 msgstr "Feature flags"
 
+#: src/routes/premium.tsx
+msgctxt "-teG98"
+msgid "The purchase did not go through"
+msgstr "The purchase did not go through"
+
 #: src/chat/ConversationScreen.tsx
 msgctxt "040rfl"
 msgid "Jun"
@@ -38,6 +48,11 @@ msgstr "Jun"
 msgctxt "0HT-Ib"
 msgid "Archived"
 msgstr "Archived"
+
+#: src/app/RootEffects.tsx
+msgctxt "0JLibV"
+msgid "Share usage data?"
+msgstr "Share usage data?"
 
 #: src/routes/settings/$page.tsx
 msgctxt "0mKLgn"
@@ -58,6 +73,11 @@ msgstr "Sun"
 msgctxt "1FZ44K"
 msgid "Could not share your profile"
 msgstr "Could not share your profile"
+
+#: src/routes/_tabs/chats/_lists/index.tsx
+msgctxt "1kF9Bd"
+msgid "Opens the chat"
+msgstr "Opens the chat"
 
 #: src/routes/settings/$page.tsx
 msgctxt "22e_b-"
@@ -154,6 +174,7 @@ msgctxt "47FYwb"
 msgid "Cancel"
 msgstr "Cancel"
 
+#: src/routes/_tabs/calls/new.tsx
 #: src/routes/new-chat.tsx
 msgctxt "4S241U"
 msgid "Contacts"
@@ -215,16 +236,31 @@ msgctxt "77c38U"
 msgid "Uploading… {percent}%"
 msgstr "Uploading… {percent}%"
 
+#: src/routes/premium.tsx
+msgctxt "7DeI7I"
+msgid "You have Premium"
+msgstr "You have Premium"
+
 #: src/routes/_tabs/communities/index.tsx
 #: src/routes/_tabs/communities/route.tsx
 msgctxt "7KXsY9"
 msgid "Communities"
 msgstr "Communities"
 
+#: src/app/RootEffects.tsx
+msgctxt "7YoJqO"
+msgid "Flyck Chat shows a notification when a message arrives, with a Reply button."
+msgstr "Flyck Chat shows a notification when a message arrives, with a Reply button."
+
 #: src/routes/_tabs/calls/index.tsx
 msgctxt "8CZZoz"
 msgid "Clear call log"
 msgstr "Clear call log"
+
+#: src/routes/settings/$page.tsx
+msgctxt "8cly-V"
+msgid "Could not open the link"
+msgstr "Could not open the link"
 
 #: src/routes/settings/$page.tsx
 msgctxt "8mpV8d"
@@ -241,11 +277,17 @@ msgctxt "8xcozr"
 msgid "Custom chat themes"
 msgstr "Custom chat themes"
 
+#: src/app/RootEffects.tsx
+msgctxt "9HU8vw"
+msgid "Reply"
+msgstr "Reply"
+
 #: src/routes/_tabs/chats/$chatId.tsx
 msgctxt "9LwukY"
 msgid "last seen recently"
 msgstr "last seen recently"
 
+#: src/app/RootEffects.tsx
 #: src/chat/ConversationScreen.tsx
 msgctxt "9WRlF4"
 msgid "Send"
@@ -283,6 +325,11 @@ msgid "Small"
 msgstr "Small"
 
 #: src/routes/settings/$page.tsx
+msgctxt "BgPDno"
+msgid "Help centre"
+msgstr "Help centre"
+
+#: src/routes/settings/$page.tsx
 msgctxt "BrgoZ7"
 msgid "Not available yet"
 msgstr "Not available yet"
@@ -291,6 +338,11 @@ msgstr "Not available yet"
 msgctxt "C4ENlv"
 msgid "Tue"
 msgstr "Tue"
+
+#: src/routes/settings/$page.tsx
+msgctxt "C51PuI"
+msgid "Anonymous screen views and performance timings. Nothing leaves the device while this is off."
+msgstr "Anonymous screen views and performance timings. Nothing leaves the device while this is off."
 
 #: src/routes/premium.tsx
 msgctxt "C5xzTC"
@@ -382,7 +434,13 @@ msgctxt "GQNYob"
 msgid "Share link"
 msgstr "Share link"
 
+#: src/routes/premium.tsx
+msgctxt "GVDFiE"
+msgid "The store is not available"
+msgstr "The store is not available"
+
 #: src/routes/_tabs/calls/$callId.tsx
+#: src/routes/_tabs/calls/schedule.tsx
 msgctxt "GWtmtu"
 msgid "Mobile"
 msgstr "Mobile"
@@ -413,7 +471,14 @@ msgctxt "HkK3Rt"
 msgid "New group"
 msgstr "New group"
 
+#: src/routes/_tabs/calls/keypad.tsx
+#: src/routes/_tabs/calls/new.tsx
+msgctxt "Hzws31"
+msgid "End call"
+msgstr "End call"
+
 #: src/routes/_tabs/calls/index.tsx
+#: src/routes/_tabs/calls/new.tsx
 msgctxt "I25A1f"
 msgid "New call"
 msgstr "New call"
@@ -458,6 +523,16 @@ msgid "Username"
 msgstr "Username"
 
 #: src/routes/settings/$page.tsx
+msgctxt "JPXk5m"
+msgid "Share usage data"
+msgstr "Share usage data"
+
+#: src/routes/_tabs/calls/schedule.tsx
+msgctxt "JaTZ3M"
+msgid "You get a notification at this time."
+msgstr "You get a notification at this time."
+
+#: src/routes/settings/$page.tsx
 msgctxt "KeqASB"
 msgid "Could not share the invitation"
 msgstr "Could not share the invitation"
@@ -478,6 +553,7 @@ msgid "Channels"
 msgstr "Channels"
 
 #: src/routes/_tabs/calls/$callId.tsx
+#: src/routes/_tabs/calls/new.tsx
 #: src/routes/_tabs/chats/$chatId.tsx
 msgctxt "LaBfUe"
 msgid "Video call"
@@ -488,6 +564,11 @@ msgctxt "Lf81FX"
 msgid "{count, plural, one {# file} other {# files}}"
 msgstr "{count, plural, one {# file} other {# files}}"
 
+#: src/app/RootEffects.tsx
+msgctxt "LfvLvV"
+msgid "Don't share"
+msgstr "Don't share"
+
 #: src/routes/settings/$page.tsx
 msgctxt "LtTjKV"
 msgid "selected"
@@ -497,6 +578,11 @@ msgstr "selected"
 msgctxt "M8UKmj"
 msgid "Nothing to share"
 msgstr "Nothing to share"
+
+#: src/routes/_tabs/calls/schedule.tsx
+msgctxt "McnLsx"
+msgid "When"
+msgstr "When"
 
 #: src/routes/sign-in.tsx
 msgctxt "N4QJOZ"
@@ -519,6 +605,17 @@ msgctxt "Ntypeb"
 msgid "Mar"
 msgstr "Mar"
 
+#: src/routes/_tabs/calls/schedule.tsx
+msgctxt "O--9Ik"
+msgid "Call with {name}"
+msgstr "Call with {name}"
+
+#: src/routes/_tabs/calls/schedule.tsx
+msgctxt "O5cNEk"
+msgid "Call scheduled"
+msgstr "Call scheduled"
+
+#: src/app/RootEffects.tsx
 #: src/chat/ConversationScreen.tsx
 #: src/routes/_tabs/you/index.tsx
 msgctxt "OKhRC6"
@@ -529,6 +626,16 @@ msgstr "Share"
 msgctxt "OOkYHt"
 msgid "Nov"
 msgstr "Nov"
+
+#: src/app/RootEffects.tsx
+msgctxt "OYIp8J"
+msgid "Anonymous screen views and performance timings help improve Flyck Chat. You can change this in Settings › Privacy."
+msgstr "Anonymous screen views and performance timings help improve Flyck Chat. You can change this in Settings › Privacy."
+
+#: src/routes/premium.tsx
+msgctxt "Oj9Phc"
+msgid "Manage subscription"
+msgstr "Manage subscription"
 
 #: src/routes/__root.tsx
 msgctxt "OkjHjr"
@@ -596,6 +703,12 @@ msgctxt "SQJto2"
 msgid "Sign in"
 msgstr "Sign in"
 
+#: src/routes/_tabs/calls/keypad.tsx
+#: src/routes/_tabs/calls/new.tsx
+msgctxt "SQvEV6"
+msgid "This demo places no real calls."
+msgstr "This demo places no real calls."
+
 #: src/routes/contact.$chatId.tsx
 msgctxt "SXzcux"
 msgid "Group · {count, plural, one {# member} other {# members}}"
@@ -611,6 +724,7 @@ msgctxt "SvxUkh"
 msgid "They are deleted from this device."
 msgstr "They are deleted from this device."
 
+#: src/app/RootEffects.tsx
 #: src/chat/ConversationScreen.tsx
 #: src/routes/_tabs/calls/$callId.tsx
 msgctxt "T7Ry38"
@@ -643,6 +757,16 @@ msgstr "Account"
 msgctxt "Ug9lgd"
 msgid "All chats"
 msgstr "All chats"
+
+#: src/routes/premium.tsx
+msgctxt "UrU28f"
+msgid "No subscription is offered on this device."
+msgstr "No subscription is offered on this device."
+
+#: src/routes/_tabs/chats/_lists/index.tsx
+msgctxt "Usub64"
+msgid "{name}, {count, plural, =0 {} one {# unread message,} other {# unread messages,}} {time}, {preview}"
+msgstr "{name}, {count, plural, =0 {} one {# unread message,} other {# unread messages,}} {time}, {preview}"
 
 #: src/chat/pickMedia.ts
 #: src/routes/share-to.tsx
@@ -780,6 +904,11 @@ msgctxt "aV_c_P"
 msgid "Sep"
 msgstr "Sep"
 
+#: src/app/RootEffects.tsx
+msgctxt "acrOoz"
+msgid "Continue"
+msgstr "Continue"
+
 #: src/routes/settings/$page.tsx
 msgctxt "aoeQ1h"
 msgid "Your chats stay on this device."
@@ -789,6 +918,11 @@ msgstr "Your chats stay on this device."
 msgctxt "azMsfM"
 msgid "Monday"
 msgstr "Monday"
+
+#: src/routes/_tabs/calls/schedule.tsx
+msgctxt "b7tFiL"
+msgid "Schedule a call"
+msgstr "Schedule a call"
 
 #: src/routes/_tabs/chats/_lists/index.tsx
 msgctxt "bnrJDv"
@@ -801,7 +935,13 @@ msgctxt "cXBJ7U"
 msgid "Privacy"
 msgstr "Privacy"
 
+#: src/app/RootEffects.tsx
+msgctxt "dUCA4K"
+msgid "Not now"
+msgstr "Not now"
+
 #: src/routes/_tabs/calls/index.tsx
+#: src/routes/_tabs/calls/keypad.tsx
 msgctxt "dy2PVR"
 msgid "Keypad"
 msgstr "Keypad"
@@ -822,6 +962,7 @@ msgid "Linked devices"
 msgstr "Linked devices"
 
 #: src/routes/_tabs/calls/index.tsx
+#: src/routes/_tabs/calls/keypad.tsx
 msgctxt "f-GKc4"
 msgid "Call"
 msgstr "Call"
@@ -874,6 +1015,11 @@ msgctxt "g7daoL"
 msgid "Dec"
 msgstr "Dec"
 
+#: src/routes/premium.tsx
+msgctxt "gczcC5"
+msgid "Subscribe"
+msgstr "Subscribe"
+
 #: src/routes/settings/$page.tsx
 msgctxt "gdEbdK"
 msgid "Database size"
@@ -912,6 +1058,7 @@ msgid "Fri"
 msgstr "Fri"
 
 #: src/routes/_tabs/calls/index.tsx
+#: src/routes/_tabs/calls/schedule.tsx
 msgctxt "hGQqkW"
 msgid "Schedule"
 msgstr "Schedule"
@@ -949,10 +1096,20 @@ msgctxt "iPtQUl"
 msgid "Jul"
 msgstr "Jul"
 
+#: src/routes/premium.tsx
+msgctxt "iRzfnL"
+msgid "Could not restore purchases"
+msgstr "Could not restore purchases"
+
 #: src/routes/_tabs/calls/index.tsx
 msgctxt "iXpep1"
 msgid "Recent"
 msgstr "Recent"
+
+#: src/routes/premium.tsx
+msgctxt "ido7Fc"
+msgid "Restore purchases"
+msgstr "Restore purchases"
 
 #: src/routes/settings/$page.tsx
 msgctxt "iqfwTn"
@@ -981,6 +1138,7 @@ msgctxt "jabB4C"
 msgid "Unread"
 msgstr "Unread"
 
+#: src/routes/_tabs/calls/keypad.tsx
 #: src/routes/_tabs/you/profile.tsx
 #: src/routes/settings/$page.tsx
 #: src/routes/sign-in.tsx
@@ -1010,10 +1168,20 @@ msgctxt "kc7szF"
 msgid "Font size"
 msgstr "Font size"
 
+#: src/routes/premium.tsx
+msgctxt "kjUNOW"
+msgid "Waiting for approval"
+msgstr "Waiting for approval"
+
 #: src/routes/_tabs/you/edit.$field.tsx
 msgctxt "l0cJ2b"
 msgid "A line about you, under your name."
 msgstr "A line about you, under your name."
+
+#: src/routes/premium.tsx
+msgctxt "lACKbG"
+msgid "Welcome to Premium"
+msgstr "Welcome to Premium"
 
 #: src/routes/settings/$page.tsx
 msgctxt "lFK6jq"
@@ -1044,6 +1212,16 @@ msgstr "Sunday"
 msgctxt "ngyB8X"
 msgid "Send to"
 msgstr "Send to"
+
+#: src/routes/_tabs/calls/schedule.tsx
+msgctxt "o8KenS"
+msgid "Who"
+msgstr "Who"
+
+#: src/routes/_tabs/calls/schedule.tsx
+msgctxt "oZUVwM"
+msgid "Your scheduled call starts now."
+msgstr "Your scheduled call starts now."
 
 #: src/routes/settings/$page.tsx
 msgctxt "odkoc9"
@@ -1084,6 +1262,11 @@ msgstr "Plain"
 msgctxt "puLNUJ"
 msgid "Pin"
 msgstr "Pin"
+
+#: src/routes/_tabs/calls/new.tsx
+msgctxt "qAF84R"
+msgid "Calling {name}…"
+msgstr "Calling {name}…"
 
 #: src/app/time.ts
 msgctxt "qAhUUO"
@@ -1164,6 +1347,11 @@ msgctxt "tOdNiY"
 msgid "Dark"
 msgstr "Dark"
 
+#: src/routes/_tabs/calls/new.tsx
+msgctxt "toklG_"
+msgid "Video call with {name}"
+msgstr "Video call with {name}"
+
 #: src/routes/_tabs/updates/index.tsx
 msgctxt "tzMNF3"
 msgid "Status"
@@ -1174,10 +1362,20 @@ msgctxt "tzgfJP"
 msgid "Enter the {length}-digit code sent by SMS."
 msgstr "Enter the {length}-digit code sent by SMS."
 
+#: src/app/RootEffects.tsx
+msgctxt "uJgAoq"
+msgid "Get notified of new messages?"
+msgstr "Get notified of new messages?"
+
 #: src/routes/settings/$page.tsx
 msgctxt "ubNZG_"
 msgid "Sign out?"
 msgstr "Sign out?"
+
+#: src/routes/premium.tsx
+msgctxt "uxLsqj"
+msgid "Opening the store…"
+msgstr "Opening the store…"
 
 #: src/routes/_tabs/chats/$chatId.tsx
 msgctxt "v3MWTZ"
@@ -1205,6 +1403,11 @@ msgctxt "vecQHj"
 msgid "Call info"
 msgstr "Call info"
 
+#: src/routes/_tabs/calls/schedule.tsx
+msgctxt "w1dlnL"
+msgid "Allow notifications to get a reminder"
+msgstr "Allow notifications to get a reminder"
+
 #: src/routes/_tabs/you/index.tsx
 msgctxt "wEQDC6"
 msgid "Edit"
@@ -1219,6 +1422,11 @@ msgstr "Contact info"
 msgctxt "wM4Xgv"
 msgid "Larger uploads"
 msgstr "Larger uploads"
+
+#: src/routes/premium.tsx
+msgctxt "wUvf-3"
+msgid "Purchases restored"
+msgstr "Purchases restored"
 
 #: src/routes/contact.$chatId.tsx
 msgctxt "wZKT8S"
@@ -1260,6 +1468,21 @@ msgstr "Language"
 msgctxt "yZJxVS"
 msgid "Developer"
 msgstr "Developer"
+
+#: src/routes/premium.tsx
+msgctxt "z9qDrC"
+msgid "Check your connection and your store account."
+msgstr "Check your connection and your store account."
+
+#: src/routes/_tabs/calls/schedule.tsx
+msgctxt "zFegDD"
+msgid "Contact"
+msgstr "Contact"
+
+#: src/routes/settings/$page.tsx
+msgctxt "zNLs8L"
+msgid "Usage data"
+msgstr "Usage data"
 
 #: src/routes/_tabs/chats/_lists/index.tsx
 msgctxt "zQvVDJ"

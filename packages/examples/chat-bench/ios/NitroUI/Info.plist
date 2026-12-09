@@ -61,5 +61,14 @@
 	</array>
 	<key>NSSupportsLiveActivities</key>
 	<true/>
+	<key>UIBackgroundModes</key>
+	<array>
+		<string>remote-notification</string>
+	</array>
+	<key>FlyckNotifications</key>
+	<dict>
+		<key>provisional</key>
+		<false/>
+	</dict>
 </dict>
 </plist>

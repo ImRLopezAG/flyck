@@ -8,6 +8,9 @@ import { useIncomingShares } from "../app/incoming";
 import { Text, View } from "nitro-ui-renderer";
 import { auth } from "../app/session";
 import { persistedStateLoaded } from "../app/persist";
+import { RootEffects } from "../app/RootEffects";
+import { memoryAdapter } from "../app/telemetry";
+import { purchaseOptions } from "../purchases";
 
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
   // The session reaches every route as `context.auth`; sign-out resets the stacks to sign-in.
@@ -17,13 +20,25 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
   secure: () => getPreferences().secureScreens,
   // Feature flags from the local provider: Settings › Developer › Feature flags overrides them.
   flags: { adapter: localFlags },
+  // Usage data through @flyck/telemetry, held on the device until the user agrees.
+  telemetry: { adapters: [memoryAdapter], consent: false },
+  // A notification that arrives while the app is open shows as the system banner; the
+  // conversation route quiets its own chat's.
+  notification: { foreground: () => "banner" },
+  // Flyck Chat Premium, through StoreKit 2 and Play Billing.
+  purchases: purchaseOptions,
   // The chats' flags, settings and profile come back from the database before the first screen.
   beforeLoad: () => persistedStateLoaded,
   component: function Root() {
     const router = useRouter();
     // Content another app shared opens "Share to…".
     useIncomingShares(useCallback(() => void router.navigate({ to: "/share-to" }), [router]));
-    return <Outlet />;
+    return (
+      <>
+        <RootEffects />
+        <Outlet />
+      </>
+    );
   },
   notFoundComponent: function NotFound() {
     const t = useT();

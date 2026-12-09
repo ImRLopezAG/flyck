@@ -1,3 +1,4 @@
+import { countSend } from "../app/review";
 import { TextMetrics } from "app-textmetrics";
 import { MESSAGES_JSON } from "../generated/messages";
 import { ChatController } from "./controller";
@@ -93,6 +94,7 @@ function restoreSent(controller: ChatController, chatId: string) {
 
 /** Sends a text from the composer: shown at once as pending, then updated as the outbox goes. */
 export function send(controller: ChatController, chatId: string, text: string) {
+  countSend();
   void (restored.get(controller) ?? Promise.resolve()).then(() => {
     const row = controller.add(true, text, { status: "pending" });
     void sendText(chatId, text).then((message) => {

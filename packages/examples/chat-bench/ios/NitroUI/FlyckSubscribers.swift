@@ -2,17 +2,25 @@
 import Flyck
 import FlyckActivity
 import FlyckAuth
+import FlyckNotifications
+import FlyckPermissions
+import FlyckPurchases
+import FlyckSpotlight
 import FlyckTasks
+import FlyckTelemetry
 import Foundation
 
 @objc(FlyckSubscribers)
 final class FlyckSubscribers: NSObject, FlyckSubscriberList {
   static let appDelegateSubscribers: [any FlyckAppDelegateSubscriber] = [
+    TelemetryAppDelegateSubscriber(),
+    NotificationsAppDelegateSubscriber(),
     BackgroundTasksAppDelegateSubscriber(),
     TransfersAppDelegateSubscriber(),
   ]
   static let sceneSubscribers: [any FlyckSceneSubscriber] = [
     ScreenSecuritySceneSubscriber(),
     ActivitySceneSubscriber(),
+    SearchIndexSceneSubscriber(),
   ]
 }

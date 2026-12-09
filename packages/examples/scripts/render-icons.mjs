@@ -107,6 +107,29 @@ const APPS = {
       ),
     ],
   },
+  // Flyck Chat (chat-bench): a speech bubble with a tail and two lines of text, on the app's teal.
+  "chat-bench": {
+    bg: "#1f9d8b",
+    main: "#ffffff",
+    accent: "#b6efe5",
+    dark: ["#3fd1b8", "#b6efe5"],
+    shapes: [
+      S("main", rrect(232, 262, 560, 420, 140), [
+        [312, 600],
+        [262, 792],
+        [472, 660],
+      ]),
+      S("hole", rrect(342, 402, 340, 48, 24), rrect(342, 500, 240, 48, 24)),
+    ],
+    notify: [
+      S("main", rrect(232, 262, 560, 420, 140), [
+        [312, 600],
+        [262, 792],
+        [472, 660],
+      ]),
+      S("hole", rrect(342, 402, 340, 48, 24), rrect(342, 500, 240, 48, 24)),
+    ],
+  },
   "kitchen-sink": {
     bg: "#3a2a6b",
     main: "#ffffff",
@@ -200,7 +223,7 @@ const APPS = {
     ],
   },
 };
-const NOTIFY = new Set(["chat", "notes-offline", "sync-lab"]);
+const NOTIFY = new Set(["chat", "chat-bench", "notes-offline", "sync-lab"]);
 
 const hex = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
 

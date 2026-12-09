@@ -1,9 +1,13 @@
 {
   "files": [
+    "android/app/src/main/res/drawable-xxxhdpi/flyck_notification_icon.png",
     "android/app/src/main/res/mipmap-anydpi-v26/flyck_icon.xml",
     "android/app/src/main/res/mipmap-anydpi-v26/flyck_icon_round.xml",
     "android/app/src/main/res/mipmap-xxxhdpi/flyck_icon_foreground.png",
+    "android/app/src/main/res/mipmap-xxxhdpi/flyck_icon_monochrome.png",
     "android/app/src/main/res/values/flyck_icon.xml",
+    "ios/NitroUI/Assets.xcassets/AppIcon.appiconset/AppIcon-dark.png",
+    "ios/NitroUI/Assets.xcassets/AppIcon.appiconset/AppIcon-tinted.png",
     "ios/NitroUI/Assets.xcassets/AppIcon.appiconset/AppIcon.png",
     "ios/NitroUI/Assets.xcassets/AppIcon.appiconset/Contents.json"
   ]

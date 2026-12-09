@@ -312,7 +312,13 @@ export function ConversationScreen({ chat, peer }: { chat: ChatController; peer:
   }, [chat, locale]);
 
   const dismiss = useTap(useMemo(() => () => void Keyboard.dismiss().catch(() => {}), []));
-  const onSend = useMemo(() => (text: string) => send(chat, peer.id, text), [chat, peer.id]);
+  const onSend = useMemo(
+    () => (text: string) => {
+      haptics.impact("light");
+      send(chat, peer.id, text);
+    },
+    [chat, peer.id],
+  );
 
   return (
     <View layout={{ flex: 1 }} style={{ background: palette.paper }}>

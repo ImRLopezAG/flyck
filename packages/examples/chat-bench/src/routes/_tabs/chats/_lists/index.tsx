@@ -1,7 +1,7 @@
 import { useExperiment } from "@flyck/flags";
 import { useT } from "@flyck/i18n";
 import { useListTime } from "../../../../app/time";
-import { createFileRoute, Link, openDrawer, useRouter, useTheme } from "flyck";
+import { AccessibleView, createFileRoute, Link, openDrawer, useRouter, useTheme } from "flyck";
 import { Platform } from "nitro-ui-core";
 import { NewChatFab } from "../../../../app/NewChatFab";
 import { ContextMenu, SwipeActions } from "@flyck/ui";
@@ -231,8 +231,19 @@ function ChatRow({ chat }: { chat: ChatSummary }) {
           { title: t("Archive"), icon: { ios: "archivebox" }, onPress: () => updateChat(chat.id, { archived: true }) },
         ]}
       >
-        <View
+        <AccessibleView
           gestureRecognizers={open}
+          accessibilityRole="button"
+          accessibilityLabel={t(
+            "{name}, {count, plural, =0 {} one {# unread message,} other {# unread messages,}} {time}, {preview}",
+            {
+              name: chat.title,
+              count: chat.unread,
+              time: listTime(chat.minutesAgo),
+              preview: preview(chat, body),
+            },
+          )}
+          accessibilityHint={t("Opens the chat")}
           layout={{
             flexDirection: "row",
             paddingHorizontal: 16,
@@ -273,7 +284,7 @@ function ChatRow({ chat }: { chat: ChatSummary }) {
               {chat.pinned && !unread ? <SmallIcon name={icon("pin.fill")} size={14} /> : null}
             </View>
           </View>
-        </View>
+        </AccessibleView>
       </ContextMenu>
     </SwipeActions>
   );

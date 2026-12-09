@@ -1,7 +1,7 @@
 import { usePreferences } from "../../../app/preferences";
 import { useT } from "@flyck/i18n";
 import { createFileRoute, notFound } from "flyck";
-import { chatFor } from "../../../chat/conversation";
+import { chatFor, send } from "../../../chat/conversation";
 import { ConversationScreen, ConversationTitle, type ConversationPeer } from "../../../chat/ConversationScreen";
 import { findChat } from "../../../app/store";
 import { person } from "../../../app/directory";
@@ -58,6 +58,16 @@ export const Route = createFileRoute("/_tabs/chats/$chatId")({
     tabBarHidden: true,
   }),
   keyboard: { avoid: "inset", dismissOnScroll: "interactive" },
+  notification: {
+    // This chat's own notifications stay quiet while it is open; others show as a toast.
+    foreground: ({ params, notification }) =>
+      notification.url?.endsWith(`/chats/${params.chatId}`) === true ? "none" : "toast",
+    // A reply typed in the notification goes out through the outbox, as from the composer.
+    onAction: ({ action, text, params }) => {
+      if (action === "reply" && text !== undefined && text.trim() !== "")
+        send(chatFor(params.chatId), params.chatId, text);
+    },
+  },
   component: function Conversation() {
     const { chatId } = Route.useParams();
     const t = useT();

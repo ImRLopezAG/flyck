@@ -19,6 +19,14 @@ export interface Preferences {
   fontSize: "small" | "medium" | "large";
   /** Settings › Developer › Feature flags: local values over the provider's defaults. */
   flagOverrides: Record<string, boolean | string>;
+  /** Settings › Privacy › Share usage data, and whether the app has asked. */
+  telemetryConsent: boolean;
+  telemetryAsked: boolean;
+  /** Whether the app has asked for notification permission after sign-in. */
+  notificationsAsked: boolean;
+  /** Messages sent, for the one review request after the tenth. */
+  sentCount: number;
+  reviewAsked: boolean;
 }
 
 export const DEFAULT_PREFERENCES: Preferences = {
@@ -35,6 +43,11 @@ export const DEFAULT_PREFERENCES: Preferences = {
   wallpaper: "doodles",
   fontSize: "medium",
   flagOverrides: {},
+  telemetryConsent: false,
+  telemetryAsked: false,
+  notificationsAsked: false,
+  sentCount: 0,
+  reviewAsked: false,
 };
 
 let preferences = DEFAULT_PREFERENCES;

@@ -43,6 +43,15 @@ Every Settings page is wired to a stored preference with a native control: theme
 
 The attach sheet's Camera and Photo & video library rows and the composer's camera button open the system photo picker (`@flyck/device-image-picker`; it picks from the library, as the system picker has no capture). Each photo or video shows at once with an upload bar, uploads through `@flyck/tasks`' `finishInBackground` (a simulated transfer: the app has no server), shows its progress in a Live Activity (iOS, with a widget extension) or a Live Update notification (Android, `@flyck/activity`), and then goes out through the outbox. You › Profile › Edit photo picks the profile picture. Shares from other apps upload their photos and videos the same way.
 
+## Notifications, search and the rest
+
+- **Notifications** (`@flyck/notifications`, `@flyck/permissions`): after sign-in the app explains, then asks for permission. Now and then a message arrives in another chat (simulated: `src/app/incomingMessages.ts`), raising its unread count and showing a notification with a Reply action; the reply goes out through the outbox. The open chat's own notifications stay quiet.
+- **System search** (`@flyck/spotlight`): every chat that is not archived is in Spotlight / AppSearch, opening the conversation; sign-out clears it.
+- **Usage data** (`@flyck/telemetry`): asked once after sign-in, and in Settings › Privacy; nothing leaves the device without consent.
+- **Premium** (`@flyck/purchases`): the sheet lists `premium_monthly` from the store, with buy, restore and manage. `Premium.storekit` is the StoreKit test configuration for Xcode; Android needs a Play test track.
+- **Calls**: Call, Schedule (the native date picker, with a reminder notification) and Keypad (a phone field) open their screens.
+- Haptics on send and on a long-pressed message, a review request after the tenth message (`@flyck/device-review`), configuration from `@flyck/env` (`.env.example`), `@flyck/devtools`, the splash and the app icon (`public/icon`, from `packages/examples/scripts/render-icons.mjs`), and chat rows that VoiceOver and TalkBack read as one element (flyck's `AccessibleView`).
+
 ## The Lists drawer
 
 `src/routes/_tabs/chats/_lists.tsx` is a `navigator: "drawer"` layout around the chat list and Archived: All, Unread, Favorites, Groups, the user's own lists (`?list=work`) and Archived, with counts. On an iPad or a wide Android window it docks beside the chats as a sidebar of folders, where a messenger on a tablet shows them. On a phone it opens from the "…" menu's Lists entry or an edge swipe, and on Android also from the menu icon at the start of the top app bar; there it is Material's modal navigation drawer, over the top app bar, the bottom navigation and the status bar, and "…" is the overflow at the end of the bar. It sits inside the Chats tab, and the conversation is outside it, so the conversation's back swipe is never taken by the drawer.

@@ -2,6 +2,12 @@
 import "@flyck/ui/register";
 import "@flyck/auth/register";
 import "@flyck/db/register";
+import "@flyck/notifications/register";
+import "@flyck/permissions/register";
+import "@flyck/purchases/register";
+import "@flyck/spotlight/register";
+import "@flyck/telemetry/register";
+import { appRuntime } from "../src/app/runtime";
 import { registerFlagDeclaration } from "@flyck/flags/register";
 import flags from "../src/flags";
 import "@flyck/i18n/register";
@@ -12,6 +18,9 @@ import theme from "../src/theme";
 import { startTestSession } from "../src/app/session";
 
 withTheme(theme);
+// No permission prompts or simulated messages interrupt a test.
+appRuntime.prompts = false;
+appRuntime.simulateIncoming = false;
 // The app entry registers i18n from app.json; harnesses register it themselves.
 withI18n(i18n);
 // ...and the flag declaration, which the plugin registers in the app entry.
