@@ -1,13 +1,5 @@
 import { View, type SharedViewProps, type ViewRef } from "nitro-ui-renderer";
-import {
-  forwardRef,
-  useImperativeHandle,
-  useLayoutEffect,
-  useRef,
-  type ForwardRefExoticComponent,
-  type ReactNode,
-  type RefAttributes,
-} from "react";
+import { useCallback, useLayoutEffect, useRef, type ReactNode, type Ref } from "react";
 import { accessibilityHost } from "./state";
 
 /** What a screen reader reads for an {@link AccessibleView}. */
@@ -20,6 +12,12 @@ export interface AccessibilityElementProps {
   accessibilityRole?: "button" | "none";
 }
 
+/** Props of an {@link AccessibleView}: a `View`'s, and what the screen reader reads. */
+export interface AccessibleViewProps extends SharedViewProps, AccessibilityElementProps {
+  children?: ReactNode;
+  ref?: Ref<ViewRef>;
+}
+
 interface ElementHost {
   setElement?(view: ViewRef, label: string, hint: string, button: boolean): void;
 }
@@ -29,15 +27,22 @@ interface ElementHost {
  * label, hint and button role go to the native view (`isAccessibilityElement` on iOS, the content
  * description and a focusable node on Android). Nitro UI's `View` has no accessibility props.
  */
-export const AccessibleView = forwardRef<
-  ViewRef,
-  SharedViewProps & AccessibilityElementProps & { children?: ReactNode }
->(function AccessibleView(
-  { accessibilityLabel = "", accessibilityHint = "", accessibilityRole = "none", ...props },
+export function AccessibleView({
+  accessibilityLabel = "",
+  accessibilityHint = "",
+  accessibilityRole = "none",
   ref,
-) {
-  const own = useRef<ViewRef>(null);
-  useImperativeHandle(ref, () => own.current!, []);
+  ...props
+}: AccessibleViewProps): ReactNode {
+  const own = useRef<ViewRef | null>(null);
+  const attach = useCallback(
+    (view: ViewRef | null) => {
+      own.current = view;
+      if (typeof ref === "function") ref(view);
+      else if (ref != null) (ref as { current: ViewRef | null }).current = view;
+    },
+    [ref],
+  );
   useLayoutEffect(() => {
     const view = own.current;
     if (view === null) return;
@@ -48,5 +53,5 @@ export const AccessibleView = forwardRef<
       accessibilityRole === "button",
     );
   }, [accessibilityLabel, accessibilityHint, accessibilityRole]);
-  return <View ref={own} {...props} />;
-});
+  return <View ref={attach} {...props} />;
+}
