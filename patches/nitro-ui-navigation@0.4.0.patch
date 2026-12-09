@@ -1345,7 +1345,7 @@ index 261bc62..c6f2514 100644
      screens.removeAll { $0 === child }
      child.parentReference = nil
      updateControllers()
-@@ -80,19 +192,494 @@ final class HybridNavigationTabs: HybridNavigationTabsSpec {
+@@ -80,19 +192,506 @@ final class HybridNavigationTabs: HybridNavigationTabsSpec {
      return ListenerSubscription(remove: remove)
    }
  
@@ -1405,18 +1405,30 @@ index 261bc62..c6f2514 100644
 +    }
 +  }
 +
-+  /// The selected tab's own stack: the first navigation controller inside the tab's screen. The leaf's
-+  /// `navigationController` is not it when the tabs sit in an outer stack, and popping that one would
-+  /// close the tabs instead of returning to the tab's root.
++  /// The stack a re-tap pops. The tab's own stack is the first navigation controller inside the tab's
++  /// screen (the leaf's `navigationController` is not it when the tabs sit in an outer stack, and
++  /// popping that one would close the tabs). When a screen in it holds a nested stack, the deepest
++  /// stack along the visible path that can go back pops first, as its back button would.
 +  private func selectedTabStack() -> UINavigationController? {
 +    guard let screen = screens[safe: Int(selectedIndex)] else { return nil }
 +    var queue: [UIViewController] = [screen.viewController.viewController]
-+    while !queue.isEmpty {
++    var root: UINavigationController?
++    while root == nil, !queue.isEmpty {
 +      let controller = queue.removeFirst()
-+      if let stack = controller as? UINavigationController { return stack }
-+      queue.append(contentsOf: controller.children)
++      if let stack = controller as? UINavigationController { root = stack } else { queue.append(contentsOf: controller.children) }
 +    }
-+    return nil
++    guard let root else { return nil }
++    var deepest: UINavigationController? = root.viewControllers.count > 1 ? root : nil
++    var controller: UIViewController? = root.topViewController
++    while let current = controller {
++      if let stack = current as? UINavigationController {
++        if stack.viewControllers.count > 1 { deepest = stack }
++        controller = stack.topViewController
++      } else {
++        controller = current.children.last(where: { $0.viewIfLoaded?.window != nil && $0.view.isHidden == false })
++      }
++    }
++    return deepest ?? root
 +  }
 +
 +  /// The visible controller of the selected tab, through the stacks inside it.

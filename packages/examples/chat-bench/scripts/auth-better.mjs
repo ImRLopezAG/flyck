@@ -15,5 +15,6 @@ const auth = betterAuth({
 });
 
 await auth.api.signUpEmail({ body: { email: "alice@example.com", password: "local-test-password", name: "Alice" } });
-Bun.serve({ port: 8100, fetch: (request) => auth.handler(request) });
+// Loopback only: the app reaches it through the simulator's shared loopback or `adb reverse`.
+Bun.serve({ hostname: "127.0.0.1", port: 8100, fetch: (request) => auth.handler(request) });
 console.log(`Better Auth on ${baseURL}/api/auth`);
