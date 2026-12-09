@@ -6,7 +6,6 @@
   "workspaces": [
     "apps/*",
     "packages/*",
-    "packages/device",
     "packages/examples/*",
     "packages/examples/*/Modules/*"
   ],

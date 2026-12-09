@@ -1,6 +1,0 @@
-<resources>
-  <style name="NitroUITheme" parent="Theme.Flyck.Material">
-    <item name="android:windowLightStatusBar">true</item>
-    <item name="android:windowLightNavigationBar">true</item>
-  </style>
-</resources>

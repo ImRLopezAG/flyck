@@ -41,6 +41,14 @@ export const Route = createFileRoute("/settings/")({
                       onPress={() => void router.navigate({ to: "/settings/$page", params: { page: page.id } })}
                     />
                   ))}
+                  {index === 1 && q === "" ? (
+                    <ListItem
+                      title="Lab"
+                      icon={{ ios: "flask" }}
+                      disclosure
+                      onPress={() => void router.navigate({ to: "/settings/lab" })}
+                    />
+                  ) : null}
                 </Section>
               );
             })}

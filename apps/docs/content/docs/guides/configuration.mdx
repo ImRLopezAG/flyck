@@ -13,11 +13,11 @@ Nitro UI reads the `bundler` key from 0.4.0 on (upstream PR #927). Older version
 
 ## A full example
 
-This is the sync-lab example app's `app.json`:
+A full `app.json`, with most of the options set:
 
 ```json title="app.json"
 {
-  "name": "SyncLab",
+  "name": "MyApp",
   "bundler": {
     "plugins": [
       [
@@ -156,7 +156,7 @@ import { createRouter } from "flyck";
 import { routeTree } from "./routeTree.gen";
 
 export function getRouter() {
-  // sync-lab applies the nitro-ui-navigation patch, so the features that need it are on.
+  // The app applies the nitro-ui-navigation patch, so the features that need it are on.
   return createRouter({
     routeTree,
     context: { lab: "sync" },

@@ -5,7 +5,7 @@ type Platform = "ios" | "android";
 const labels: Record<Platform, string> = { ios: "iOS", android: "Android" };
 
 /**
- * A capture of the kitchen-sink example on both platforms, side by side. `name` picks the files under
+ * A capture of an example screen on both platforms, side by side. `name` picks the files under
  * `public/media/<platform>/`: `<name>.png` for a screenshot, `<name>.webm` and `<name>.mp4`
  * (with `<name>-poster.png`) when `video` is set.
  */

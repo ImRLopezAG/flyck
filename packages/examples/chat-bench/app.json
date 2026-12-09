@@ -98,7 +98,14 @@
       [
         "@flyck/permissions/plugin",
         {
+          "camera": "Flyck Chat takes photos to send in a chat.",
           "microphone": "Flyck Chat records voice messages with the microphone.",
+          "photos": "Flyck Chat sends photos you pick.",
+          "contacts": "Flyck Chat finds friends in your contacts.",
+          "location": {
+            "whenInUse": "Flyck Chat shares your location in a chat.",
+            "always": "Flyck Chat shares your live location while you are away."
+          },
           "notifications": true
         }
       ],
@@ -108,6 +115,22 @@
       "@flyck/env/plugin",
       "@flyck/purchases/plugin",
       "@flyck/splash/plugin"
+    ]
+  },
+  "harness": {
+    "servers": [
+      {
+        "command": ["node", "scripts/auth-oidc.mjs"],
+        "port": 8099
+      },
+      {
+        "command": ["bun", "scripts/auth-better.mjs"],
+        "port": 8100
+      },
+      {
+        "command": ["bun", "scripts/grant-permissions.ts"],
+        "port": 8097
+      }
     ]
   }
 }

@@ -27,11 +27,11 @@ Flyck never forks Nitro UI. Local fixes and upstream backports live as `bun patc
 - **Separate native bar items and a bottom toolbar**, including one Liquid Glass capsule per header button on iOS 26.
 - **Tab bar theming** through `UITabBarAppearance`.
 
-The harness tests for these are `stack-sync`, `prevent-remove`, `status-orientation`, `predictive-back` and `bar-items` in `packages/examples/sync-lab/__tests__`.
+The harness tests for these are `stack-sync`, `prevent-remove`, `status-orientation`, `predictive-back` and `bar-items` in `packages/examples/chat-bench/__tests__/lab`.
 
 ## Gated features
 
-Because the #932 and #933 fixes are not released, stack-reset redirects, deep-link stack building and cancellable removal sit behind the router's `navigationFixes` opt-in, which defaults off. sync-lab turns it on. The default flips once Nitro UI releases the fixes.
+Because the #932 and #933 fixes are not released, stack-reset redirects, deep-link stack building and cancellable removal sit behind the router's `navigationFixes` opt-in, which defaults off. chat-bench's harness tests turn it on. The default flips once Nitro UI releases the fixes.
 
 ### `presentation: "fullScreen"` on stock Nitro UI
 
