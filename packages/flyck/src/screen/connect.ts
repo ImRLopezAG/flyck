@@ -64,8 +64,13 @@ export function connectSecureScreens(
   };
   update();
   const stop = tree.subscribe(update);
+  // A `secure` function can follow a setting: the app invalidates the router when it changes.
+  const stopResolved = (
+    router as { subscribe?: (event: "onResolved", listener: () => void) => () => void }
+  ).subscribe?.("onResolved", update);
   return () => {
     stop();
+    stopResolved?.();
     setSecureRequest(owner, undefined);
   };
 }
