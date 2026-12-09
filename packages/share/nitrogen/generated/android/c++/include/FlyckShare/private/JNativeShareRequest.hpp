@@ -15,6 +15,7 @@
 #include <NitroModules/JSIConverter+JOptional.hpp>
 #include <NitroModules/JNIConverter+Array.hpp>
 #include <NitroModules/JSIConverter+JArrayClass.hpp>
+#include <FlyckShare/private/JShareAnchor.hpp>
 
 namespace margelo::nitro::flyck_share {
 
@@ -24,10 +25,10 @@ namespace margelo::nitro::flyck_share {
   struct JNativeShareRequest final : public jni::JavaClass<JNativeShareRequest> {
     static constexpr auto kJavaDescriptor = "Lcom/margelo/nitro/flyck_share/NativeShareRequest;";
 
-    static jni::local_ref<JNativeShareRequest> create(jni::alias_ref<JOptional<jni::JString>> title, jni::alias_ref<JOptional<jni::JString>> message, jni::alias_ref<JOptional<jni::JString>> url, jni::alias_ref<jni::JArrayClass<jni::JString>> files, jni::alias_ref<jni::JArrayClass<jni::JString>> excludedActivities) {
+    static jni::local_ref<JNativeShareRequest> create(jni::alias_ref<JOptional<jni::JString>> title, jni::alias_ref<JOptional<jni::JString>> message, jni::alias_ref<JOptional<jni::JString>> url, jni::alias_ref<jni::JArrayClass<jni::JString>> files, jni::alias_ref<jni::JArrayClass<jni::JString>> excludedActivities, jni::alias_ref<JOptional<JShareAnchor>> anchor) {
       static const auto clazz = javaClassStatic();
-      static const auto create = clazz->getStaticMethod<JNativeShareRequest(jni::alias_ref<JOptional<jni::JString>>, jni::alias_ref<JOptional<jni::JString>>, jni::alias_ref<JOptional<jni::JString>>, jni::alias_ref<jni::JArrayClass<jni::JString>>, jni::alias_ref<jni::JArrayClass<jni::JString>>)>("fromCpp");
-      return create(clazz, title, message, url, files, excludedActivities);
+      static const auto create = clazz->getStaticMethod<JNativeShareRequest(jni::alias_ref<JOptional<jni::JString>>, jni::alias_ref<JOptional<jni::JString>>, jni::alias_ref<JOptional<jni::JString>>, jni::alias_ref<jni::JArrayClass<jni::JString>>, jni::alias_ref<jni::JArrayClass<jni::JString>>, jni::alias_ref<JOptional<JShareAnchor>>)>("fromCpp");
+      return create(clazz, title, message, url, files, excludedActivities, anchor);
     }
 
     jni::local_ref<JOptional<jni::JString>> getTitle() const {
@@ -52,6 +53,11 @@ namespace margelo::nitro::flyck_share {
 
     jni::local_ref<jni::JArrayClass<jni::JString>> getExcludedActivities() const {
       static const auto field = javaClassStatic()->getField<jni::JArrayClass<jni::JString>>("excludedActivities");
+      return getFieldValue(field);
+    }
+
+    jni::local_ref<JOptional<JShareAnchor>> getAnchor() const {
+      static const auto field = javaClassStatic()->getField<JOptional<JShareAnchor>>("anchor");
       return getFieldValue(field);
     }
   };

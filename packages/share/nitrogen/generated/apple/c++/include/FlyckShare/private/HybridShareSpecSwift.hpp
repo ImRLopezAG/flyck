@@ -58,6 +58,8 @@ namespace margelo::nitro::flyck_share {
     // Properties
     // Methods
     Promise<::FlyckShare::NativeShareResult> share(const ::FlyckShare::NativeShareRequest& request);
+    swift::Optional<::FlyckShare::IncomingShare> takeIncoming();
+    void setIncomingListener(const swift::Optional<Callback<void(const ::FlyckShare::IncomingShare&)>>& listener);
     // Constructor
     static ::FlyckShare::HybridShareSpec_cxx constructor();
 

@@ -12,6 +12,10 @@
 
 #include <FlyckShare/private/NativeShareResult-Swift.hpp>
 #include <NitroModules/Promise.hpp>
+#include <NitroModules/JSIConverter+SwiftArray.hpp>
+#include <FlyckShare/private/IncomingShare-Swift.hpp>
+#include <NitroModules/Callback.hpp>
+#include <NitroModules/SwiftResult.hpp>
 
 namespace margelo::nitro::flyck_share::swift_bridge {
   std__shared_ptr_margelo__nitro__flyck_share__HybridShareSpec_ create_std__shared_ptr_margelo__nitro__flyck_share__HybridShareSpec_(void* NON_NULL pointer) {
@@ -39,6 +43,34 @@ namespace margelo::nitro::flyck_share::swift_bridge {
       NitroModules::withSwiftValue(value, [&](const void* pointer) {
         listener(pointer);
       });
+    });
+  }
+
+  Result<void, margelo::nitro::flyck_share::swift_bridge::ResultTag> callSync_Callback_void___FlyckShare__IncomingShare(const Callback_void___FlyckShare__IncomingShare& callback, const void* NON_NULL param0) noexcept {
+    try {
+      callback.callSync(NitroModules::copySwiftValue<::FlyckShare::IncomingShare>(param0));
+      return Result<void, margelo::nitro::flyck_share::swift_bridge::ResultTag>::withValue();
+    } catch (...) {
+      return Result<void, margelo::nitro::flyck_share::swift_bridge::ResultTag>::withError(std::current_exception());
+    }
+  }
+
+  Promise<void> callAsync_Callback_void___FlyckShare__IncomingShare(const Callback_void___FlyckShare__IncomingShare& callback, const void* NON_NULL param0) {
+    return callback.callAsync(NitroModules::copySwiftValue<::FlyckShare::IncomingShare>(param0));
+  }
+
+  void callAndForget_Callback_void___FlyckShare__IncomingShare(const Callback_void___FlyckShare__IncomingShare& callback, const void* NON_NULL param0) {
+    callback.callAndForget(NitroModules::copySwiftValue<::FlyckShare::IncomingShare>(param0));
+  }
+
+  Callback_void___FlyckShare__IncomingShare create_Callback_void___FlyckShare__IncomingShare(std::function<Result<void, margelo::nitro::flyck_share::swift_bridge::ResultTag>(const void* NON_NULL param0)> closure) {
+    return Callback_void___FlyckShare__IncomingShare::make([closure = std::move(closure)](const ::FlyckShare::IncomingShare& param0) -> void {
+      auto __result = borrowSwiftValue(param0, [&](const void* param0) {
+        return closure(param0);
+      });
+      if (__result.hasError()) [[unlikely]] {
+        std::rethrow_exception(__result.error());
+      }
     });
   }
 } // namespace margelo::nitro::flyck_share::swift_bridge

@@ -54,3 +54,40 @@ describe("flyck setup: sharing files", () => {
     ]);
   });
 });
+
+describe("flyck setup: receiving shares", () => {
+  const withReceive = (options: unknown) => {
+    const app = JSON.parse(read("app.json")) as { bundler: { plugins: unknown[] } };
+    app.bundler.plugins.push(["@flyck/share/plugin", options]);
+    writeFileSync(join(root, "app.json"), JSON.stringify(app, null, 2));
+  };
+
+  test("adds SEND and SEND_MULTIPLE filters for the listed types to the launcher activity, idempotently", () => {
+    withReceive({ receive: { mimeTypes: ["text/plain", "image/*"] } });
+    applySplash(root, planShare(root).outputs);
+    const first = read(MANIFEST);
+    const activity = first.slice(first.indexOf("<activity"), first.indexOf("</activity>"));
+    expect(activity).toContain('<action android:name="android.intent.action.SEND" />');
+    expect(activity).toContain('<action android:name="android.intent.action.SEND_MULTIPLE" />');
+    expect(activity.match(/android:mimeType="image\/\*"/g)).toHaveLength(2);
+    expect(activity.match(/android:mimeType="text\/plain"/g)).toHaveLength(2);
+    applySplash(root, planShare(root).outputs);
+    expect(read(MANIFEST)).toBe(first);
+    expect(doctorShare(root)).toEqual([]);
+  });
+
+  test("removes the filters when the option goes away", () => {
+    withReceive({ receive: { mimeTypes: ["image/*"] } });
+    applySplash(root, planShare(root).outputs);
+    const app = JSON.parse(read("app.json")) as { bundler: { plugins: unknown[] } };
+    app.bundler.plugins.pop();
+    writeFileSync(join(root, "app.json"), JSON.stringify(app, null, 2));
+    applySplash(root, planShare(root).outputs);
+    expect(read(MANIFEST)).not.toContain("android.intent.action.SEND");
+  });
+
+  test("refuses a type that is not a MIME type", () => {
+    withReceive({ receive: { mimeTypes: ["images"] } });
+    expect(() => planShare(root)).toThrow('"images" is not a MIME type');
+  });
+});

@@ -7,6 +7,7 @@
 internal import NitroModules
 internal import CxxStdlib
 internal import FlyckShareAppleCxx
+internal import NitroModulesAppleCxx
 
 /**
  * A class implementation that bridges HybridShareSpec over to C++.
@@ -133,6 +134,27 @@ public final class HybridShareSpec_cxx {
     do {
       let value = try __implementation.share(request: request)
       __outResult.initializeMemory(as: margelo.nitro.flyck_share.swift_bridge.Promise___FlyckShare__NativeShareResult.self, repeating: value.toCpp(), count: 1)
+      return bridge.Result_void.withValue()
+    } catch {
+      return bridge.Result_void.withError(error.toCpp())
+    }
+  }
+
+  public final func takeIncoming(__onResult: UnsafeRawPointer) -> bridge.Result_void {
+    do {
+      let value = try __implementation.takeIncoming()
+      withUnsafePointer(to: value) { pointer in
+        margelo.nitro.SwiftResultConsumer.consume(__onResult, UnsafeRawPointer(pointer))
+      }
+      return bridge.Result_void.withValue()
+    } catch {
+      return bridge.Result_void.withError(error.toCpp())
+    }
+  }
+
+  public final func setIncomingListener(listener: (margelo.nitro.flyck_share.swift_bridge.Callback_void___FlyckShare__IncomingShare)?) -> bridge.Result_void {
+    do {
+      try __implementation.setIncomingListener(listener: listener.map { $0 })
       return bridge.Result_void.withValue()
     } catch {
       return bridge.Result_void.withError(error.toCpp())
