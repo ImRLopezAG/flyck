@@ -1,6 +1,6 @@
 /// <reference types="bun" />
 import { describe, expect, it } from "bun:test";
-import { generateMessages, MESSAGE_COUNT } from "../scripts/generate-messages";
+import { ACTIONS, generateMessages, MESSAGE_COUNT, OPENERS } from "../scripts/generate-messages";
 import { ChatEngine, type Message, type MessageRow } from "../src/chat/engine";
 import { clock, dayLabel, dayNumber, duration, wallNow, withMetaRoom } from "../src/chat/format";
 import { chatLayout, textRowHeight, voiceRowHeight } from "../src/chat/metrics";
@@ -33,6 +33,27 @@ describe("generated conversation", () => {
     expect(messages.every((message, i) => i === 0 || message.timestamp > messages[i - 1]!.timestamp)).toBe(true);
     // Nobody writes between midnight and 7am.
     expect(messages.every((message) => Number(message.timestamp.slice(11, 13)) >= 7)).toBe(true);
+  });
+});
+
+describe("generated grammar", () => {
+  it("follows every opener with the verb form it needs", () => {
+    const forms = { base: 0, past: 1, third: 2 } as const;
+    let checked = 0;
+    for (const message of messages) {
+      for (const opener of OPENERS) {
+        let at = message.text?.indexOf(`${opener.text} `) ?? -1;
+        while (at >= 0) {
+          const rest = message.text!.slice(at + opener.text.length + 1);
+          const action = ACTIONS.find((phrase) => phrase.some((form) => rest.startsWith(form)));
+          expect(action).toBeDefined();
+          expect(rest.startsWith(action![forms[opener.form]])).toBe(true);
+          checked++;
+          at = message.text!.indexOf(`${opener.text} `, at + 1);
+        }
+      }
+    }
+    expect(checked).toBeGreaterThan(3000);
   });
 });
 

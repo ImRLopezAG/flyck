@@ -75,53 +75,64 @@ const SHORT = [
   "Let me see",
 ];
 
-const OPENERS = [
-  "I just",
-  "Did you",
-  "We should",
-  "I can't believe",
-  "Remember when we",
-  "My sister wants to",
-  "The neighbours finally",
-  "I think we could",
-  "Tomorrow I'll",
-  "Someone at work",
-  "The bakery on the corner",
-  "Our landlord",
-  "I'm trying to",
-  "Last night I",
-  "The cat decided to",
+/** Who does what: each opener asks for one verb form, so every sentence agrees. */
+type VerbForm = "base" | "past" | "third";
+export const OPENERS: readonly { text: string; form: VerbForm }[] = [
+  { text: "I just", form: "past" },
+  { text: "You should", form: "base" },
+  { text: "We should", form: "base" },
+  { text: "I can't believe we", form: "past" },
+  { text: "Remember when we", form: "past" },
+  { text: "My sister wants to", form: "base" },
+  { text: "The neighbours finally", form: "past" },
+  { text: "I think we could", form: "base" },
+  { text: "Tomorrow I'll", form: "base" },
+  { text: "Someone at work", form: "past" },
+  { text: "My brother always", form: "third" },
+  { text: "Our landlord finally", form: "past" },
+  { text: "I'm trying to", form: "base" },
+  { text: "Last night I", form: "past" },
+  { text: "Maya never", form: "third" },
 ];
-const MIDDLES = [
-  "found the old photo album",
-  "book the cabin by the lake",
-  "fix the bike before the weekend",
-  "try that ramen place downtown",
-  "repaint the kitchen in a lighter blue",
-  "learn the chords for that song",
-  "rearrange the whole living room",
-  "plant tomatoes on the balcony",
-  "binge the second season",
-  "cancel the gym membership",
-  "bake bread without a recipe",
-  "sleep on the sofa again",
-  "walk all the way to the harbour",
-  "order way too many lemons",
-  "start running before work",
+/** Verb phrases as [base, past, third person]. */
+export const ACTIONS: readonly (readonly [string, string, string])[] = [
+  ["find the old photo album", "found the old photo album", "finds the old photo album"],
+  ["book the cabin by the lake", "booked the cabin by the lake", "books the cabin by the lake"],
+  ["fix the bike before the weekend", "fixed the bike before the weekend", "fixes the bike before the weekend"],
+  ["try that ramen place downtown", "tried that ramen place downtown", "tries that ramen place downtown"],
+  [
+    "repaint the kitchen in a lighter blue",
+    "repainted the kitchen in a lighter blue",
+    "repaints the kitchen in a lighter blue",
+  ],
+  ["learn the chords for that song", "learned the chords for that song", "learns the chords for that song"],
+  ["rearrange the whole living room", "rearranged the whole living room", "rearranges the whole living room"],
+  ["plant tomatoes on the balcony", "planted tomatoes on the balcony", "plants tomatoes on the balcony"],
+  ["binge the second season", "binged the second season", "binges the second season"],
+  ["cancel the gym membership", "cancelled the gym membership", "cancels the gym membership"],
+  ["bake bread without a recipe", "baked bread without a recipe", "bakes bread without a recipe"],
+  ["sleep on the sofa again", "slept on the sofa again", "sleeps on the sofa again"],
+  ["walk all the way to the harbour", "walked all the way to the harbour", "walks all the way to the harbour"],
+  ["order way too many lemons", "ordered way too many lemons", "orders way too many lemons"],
+  ["start running before work", "started running before work", "starts running before work"],
 ];
-const ENDINGS = [
+const FORM_INDEX: Record<VerbForm, 0 | 1 | 2> = { base: 0, past: 1, third: 2 };
+/** Endings for something that happened, and for something planned or usual. */
+const PAST_ENDINGS = [
   "and it was so worth it.",
-  "but the weather is not helping.",
-  "if you are free on Saturday.",
   "and honestly I regret nothing.",
-  "so let me know what you think.",
-  "and now I need a nap.",
-  "before the prices go up again.",
   "which went better than expected.",
   "and everyone loved it!",
-  "but only if it stops raining.",
-  "and I already told your mum.",
+  "and now I need a nap.",
   "while listening to that podcast.",
+];
+const OTHER_ENDINGS = [
+  "if you are free on Saturday.",
+  "but only if it stops raining.",
+  "before the prices go up again.",
+  "so let me know what you think.",
+  "while listening to that podcast.",
+  "but the weather is not helping.",
 ];
 const EMOJI = ["", "", "", " 😅", " 🙌", " 🍜", " 🚲", " 🌧️", " ❤️", " 🤔", " 🎶", " 🌱"];
 const CAPTIONS = [
@@ -140,7 +151,10 @@ function pick<T>(rand: () => number, items: readonly T[]): T {
 }
 
 function sentence(rand: () => number): string {
-  return `${pick(rand, OPENERS)} ${pick(rand, MIDDLES)} ${pick(rand, ENDINGS)}${pick(rand, EMOJI)}`;
+  const opener = pick(rand, OPENERS);
+  const action = pick(rand, ACTIONS)[FORM_INDEX[opener.form]];
+  const ending = pick(rand, opener.form === "past" ? PAST_ENDINGS : OTHER_ENDINGS);
+  return `${opener.text} ${action} ${ending}${pick(rand, EMOJI)}`;
 }
 
 /** 40% short replies, 35% one sentence, 17% two or three, 8% several lines. */
