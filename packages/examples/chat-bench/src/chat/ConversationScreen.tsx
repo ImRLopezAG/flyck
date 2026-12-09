@@ -52,7 +52,7 @@ function Header() {
   const back = useMemo(
     () => () => {
       if (router.history.canGoBack()) router.history.back();
-      else void router.navigate({ to: "/" });
+      else void router.navigate({ to: "/chats" });
     },
     [router],
   );
@@ -142,9 +142,13 @@ function Composer({ onSend }: { onSend: (text: string) => void }) {
           paddingHorizontal: 10,
         }}
       >
-        <View layout={{ height: 36, justifyContent: "center", marginRight: 10 }}>
+        <Link
+          to="/attach/$chatId"
+          params={{ chatId: CONTACT.id }}
+          layout={{ height: 36, justifyContent: "center", marginRight: 10 }}
+        >
           <Icon image={icons.plus} width={24} height={24} />
-        </View>
+        </Link>
         <View
           layout={{ flex: 1, flexDirection: "row", alignItems: "flex-end", borderWidth: 0.5, height: inputHeight }}
           style={{ background: 0xffffffff, borderColor: 0xd1d1d6ff, cornerRadius: 18 }}

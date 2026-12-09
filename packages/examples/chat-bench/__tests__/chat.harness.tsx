@@ -1,3 +1,4 @@
+import "./app";
 import { describe, expect, it, waitFor } from "nitro-ui-harness";
 import { isNotFound } from "flyck";
 import { simulateListTouch } from "@flyck/ui";
@@ -74,7 +75,8 @@ describe("chat-bench", () => {
       await waitFor(() => expect(chat.rowFrame(chat.engine.lastMessageItem.key)).toBeDefined(), { timeout: 3000 });
       await waitFor(() => expect(chat.isAtBottom()).toBe(true), { timeout: 3000 });
     }
-  });
+    // Eleven arrivals, each waited out: more than the default 5 s on the Android emulator.
+  }, 20_000);
 
   it("loads an older page while reading near the top without moving the visible row", async () => {
     const { chat } = await open();

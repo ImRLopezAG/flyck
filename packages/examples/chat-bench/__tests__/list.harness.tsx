@@ -1,3 +1,4 @@
+import "./app";
 import { useLayoutEffect, useRef } from "react";
 import { describe, expect, it, render, waitFor } from "nitro-ui-harness";
 import { List, simulateListTouch } from "@flyck/ui";
@@ -5,7 +6,6 @@ import {
   createListDataSource,
   Text,
   View,
-  type ListDataSource,
   type ListItem,
   type ListRenderers,
   type ScrollEvent,
