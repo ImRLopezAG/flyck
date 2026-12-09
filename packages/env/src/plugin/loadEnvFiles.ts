@@ -7,6 +7,20 @@ export interface LoadEnvOptions {
   platform: "ios" | "android" | undefined;
   prefix: string;
   processEnv: Record<string, string | undefined>;
+  /**
+   * Env files the runtime already copied into `processEnv` (Bun loads `.env`, `.env.local` and
+   * `.env.[NODE_ENV]` itself). A process value equal to one of these files' values is that
+   * copy, not an override, so higher files such as `.env.ios` still win over it.
+   */
+  runtimeLoadedFiles?: readonly string[];
+}
+
+/** The env files Bun copies into `process.env` at start-up, or none when not running on Bun. */
+export function bunLoadedEnvFiles(env: Record<string, string | undefined> = process.env): string[] {
+  if (typeof process === "undefined" || process.versions?.bun === undefined) return [];
+  const nodeEnv = env.NODE_ENV ?? "development";
+  // Bun skips `.env.local` when NODE_ENV is test.
+  return nodeEnv === "test" ? [".env", ".env.test"] : [".env", `.env.${nodeEnv}`, ".env.local"];
 }
 
 /** Env file names from lowest to highest precedence, whether or not they exist. */
@@ -57,17 +71,30 @@ export function loadEnv(options: LoadEnvOptions): { values: Record<string, strin
   // Null-prototype records: no name read from a file or the process can reach a prototype.
   const merged: Record<string, string> = Object.create(null);
   const origin: Record<string, string> = Object.create(null);
-  for (const name of envFileNames(options.mode, options.platform)) {
+  const runtimeLoaded = new Set(options.runtimeLoadedFiles ?? []);
+  const runtimeCopies = new Map<string, Set<string>>();
+  const read = (name: string) => {
     const path = join(options.root, name);
-    if (!existsSync(path)) continue;
-    for (const [key, value] of Object.entries(parseEnv(readFileSync(path, "utf8"), name))) {
+    return existsSync(path) ? parseEnv(readFileSync(path, "utf8"), name) : undefined;
+  };
+  for (const name of envFileNames(options.mode, options.platform)) {
+    const file = read(name);
+    if (file === undefined) continue;
+    for (const [key, value] of Object.entries(file)) {
       merged[key] = value;
       origin[key] = name;
     }
   }
-  // A value already in the process environment always wins over every file.
+  // Values the runtime copied into the process from files it loads itself, which may include a
+  // file this build's mode does not read (Bun reads `.env.[NODE_ENV]`).
+  for (const name of runtimeLoaded) {
+    for (const [key, value] of Object.entries(read(name) ?? {}))
+      runtimeCopies.set(key, (runtimeCopies.get(key) ?? new Set()).add(value));
+  }
+  // A value already in the process environment wins over every file, unless it is only the
+  // runtime's own copy of a file value.
   for (const [name, value] of Object.entries(options.processEnv)) {
-    if (value !== undefined) {
+    if (value !== undefined && runtimeCopies.get(name)?.has(value) !== true) {
       merged[name] = value;
       origin[name] = "process";
     }

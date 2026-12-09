@@ -2,7 +2,7 @@ import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, expect, test, vi } from "vite-plus/test";
-import { envFileNames, loadEnv, loadEnvFiles, parseEnv } from "./loadEnvFiles";
+import { bunLoadedEnvFiles, envFileNames, loadEnv, loadEnvFiles, parseEnv } from "./loadEnvFiles";
 
 let root: string;
 
@@ -57,6 +57,30 @@ test("a process value wins even when it equals a lower file's value", () => {
   const { values, sources } = loadEnv({ ...base, root, platform: "ios", processEnv });
   expect(values).toEqual({ NITRO_PUBLIC_API_URL: "https://env.example" });
   expect(sources).toEqual({ NITRO_PUBLIC_API_URL: "process" });
+});
+
+test("a runtime's copy of a file it loads itself does not beat a platform file", () => {
+  write(".env", "NITRO_PUBLIC_API_URL=https://env.example\n");
+  write(".env.ios", "NITRO_PUBLIC_API_URL=https://ios.example\n");
+  const processEnv = { NITRO_PUBLIC_API_URL: "https://env.example" };
+  const { values, sources } = loadEnv({ ...base, root, platform: "ios", processEnv, runtimeLoadedFiles: [".env"] });
+  expect(values).toEqual({ NITRO_PUBLIC_API_URL: "https://ios.example" });
+  expect(sources).toEqual({ NITRO_PUBLIC_API_URL: ".env.ios" });
+});
+
+test("a process value that differs from the runtime's copy still wins", () => {
+  write(".env", "NITRO_PUBLIC_API_URL=https://env.example\n");
+  write(".env.ios", "NITRO_PUBLIC_API_URL=https://ios.example\n");
+  const processEnv = { NITRO_PUBLIC_API_URL: "https://ci.example" };
+  const { values } = loadEnv({ ...base, root, platform: "ios", processEnv, runtimeLoadedFiles: [".env"] });
+  expect(values).toEqual({ NITRO_PUBLIC_API_URL: "https://ci.example" });
+});
+
+test("Bun's files follow NODE_ENV", () => {
+  if (process.versions.bun === undefined) return;
+  expect(bunLoadedEnvFiles({ NODE_ENV: "production" })).toEqual([".env", ".env.production", ".env.local"]);
+  expect(bunLoadedEnvFiles({ NODE_ENV: "test" })).toEqual([".env", ".env.test"]);
+  expect(bunLoadedEnvFiles({})).toEqual([".env", ".env.development", ".env.local"]);
 });
 
 test("unprefixed variables are dropped", () => {

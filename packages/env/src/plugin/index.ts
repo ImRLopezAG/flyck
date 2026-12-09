@@ -5,7 +5,7 @@ import { join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import type { StandardSchemaV1 } from "@standard-schema/spec";
 import { rolldown, type Plugin } from "rolldown";
-import { envFileNames, loadEnv } from "./loadEnvFiles";
+import { bunLoadedEnvFiles, envFileNames, loadEnv } from "./loadEnvFiles";
 import { moduleBindingReferences } from "./scope";
 import { validateEnv } from "./validate";
 
@@ -161,6 +161,7 @@ export default function envPlugin(context: EnvPluginContext, options: unknown): 
       platform: context.platform,
       prefix,
       processEnv: process.env,
+      runtimeLoadedFiles: bunLoadedEnvFiles(),
     });
     const declarations = await loadDeclarations(schemaPath);
     modules = new Map();
