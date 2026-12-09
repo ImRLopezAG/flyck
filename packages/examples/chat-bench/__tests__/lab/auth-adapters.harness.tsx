@@ -2,21 +2,21 @@ import { describe, expect, it } from "nitro-ui-harness";
 import { createOidcAdapter } from "@flyck/auth/oidc";
 import { createBetterAuthAdapter } from "@flyck/auth/better-auth";
 
-// Run later on signed iOS and Android with the local providers described in docs/auth/adapters.md.
-// Complete the native sign-in sheet when each harness scenario opens it.
+// Against the local servers app.json `harness.servers` starts (scripts/auth-oidc.mjs and
+// scripts/auth-better.mjs). The OIDC server approves sign-in as `alice` and confirms sign-out by
+// itself, and the private (ephemeral) browser session skips iOS's "wants to use … to sign in" alert,
+// so no one has to touch the browser sheet.
 describe("provider adapters against local servers", () => {
-  // Skipped in automated runs: the provider's pages open in a browser tab and a person must sign in,
-  // consent and confirm sign-out, and on Android the open tab keeps the next test file from
-  // connecting. Run it by hand with `.skip` removed and `--test-timeout 120000`.
-  it.skip("signs in, refreshes and ends the OIDC session", async () => {
+  it("signs in, refreshes and ends the OIDC session", async () => {
     const adapter = createOidcAdapter({
       issuer: "http://localhost:8099",
       clientId: "flyck-lab",
       redirectUri: "chatbench://auth/callback",
       postLogoutRedirectUri: "chatbench://auth/logout",
       allowInsecureLocalhost: true,
+      ephemeral: true,
     });
-    expect((await adapter.signIn())?.user.sub).toBeDefined();
+    expect((await adapter.signIn())?.user.sub).toBe("alice");
     expect(await adapter.getToken()).toBeTruthy();
     await adapter.signOut();
     expect(await adapter.getToken()).toBeNull();

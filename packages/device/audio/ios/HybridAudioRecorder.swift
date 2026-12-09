@@ -21,17 +21,39 @@ enum AudioError: LocalizedError {
 
 /// The shared audio session: one category for recording and playing voice notes, so a player and
 /// a recorder in the same screen do not fight over it.
+///
+/// Every recorder and player keeps its state on `queue` alone: slow work (starting the input,
+/// opening a file) runs there asynchronously, and JS calls, delegate callbacks and interruption
+/// notifications hop onto it, so no state is touched from two threads at once.
 enum AudioSession {
-  /// Where recordings start and stop and files open, so a slow audio device never blocks the JS thread.
-  static let queue = DispatchQueue(label: "dev.flyck.audio")
+  private static let key = DispatchSpecificKey<Bool>()
+  /// The one serial queue that owns all recorder, player and session state.
+  static let queue: DispatchQueue = {
+    let queue = DispatchQueue(label: "dev.flyck.audio")
+    queue.setSpecific(key: key, value: true)
+    return queue
+  }()
+  /// The recorders and players using the session now; only read and written on `queue`.
+  nonisolated(unsafe) private static var users = Set<ObjectIdentifier>()
 
-  static func activate() throws {
+  /// Runs `work` on the queue and waits for it; runs it in place when already on the queue.
+  static func sync<T>(_ work: () throws -> T) rethrows -> T {
+    if DispatchQueue.getSpecific(key: key) == true { return try work() }
+    return try queue.sync(execute: work)
+  }
+
+  /// Activates the session for `owner`. Call on `queue`.
+  static func acquire(_ owner: ObjectIdentifier) throws {
     let session = AVAudioSession.sharedInstance()
     try session.setCategory(.playAndRecord, mode: .default, options: [.defaultToSpeaker, .allowBluetoothA2DP])
     try session.setActive(true)
+    users.insert(owner)
   }
 
-  static func deactivate() {
+  /// `owner` is done with the session; the last one out deactivates it, so other apps' audio
+  /// resumes. Call on `queue`.
+  static func release(_ owner: ObjectIdentifier) {
+    guard users.remove(owner) != nil, users.isEmpty else { return }
     try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
   }
 
@@ -42,29 +64,36 @@ enum AudioSession {
     return AVAudioSession.sharedInstance().recordPermission == .granted
   }
 
-  /// Calls `onBegan` when the system takes the audio session, such as for a phone call.
+  /// Calls `onBegan` on `queue` when the system takes the audio session, such as for a phone call.
   static func observeInterruptions(_ onBegan: @escaping () -> Void) -> NSObjectProtocol {
     NotificationCenter.default.addObserver(
-      forName: AVAudioSession.interruptionNotification, object: AVAudioSession.sharedInstance(), queue: .main
+      forName: AVAudioSession.interruptionNotification, object: AVAudioSession.sharedInstance(), queue: nil
     ) { note in
       guard let raw = note.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt,
         AVAudioSession.InterruptionType(rawValue: raw) == .began
       else { return }
-      onBegan()
+      queue.async(execute: onBegan)
     }
   }
 }
 
 /// `AVAudioRecorder` writing AAC to an `.m4a` file in Application Support, with metering on.
+/// All its state lives on `AudioSession.queue`.
 final class HybridAudioRecorder: HybridAudioRecorderSpec {
   private var recorder: AVAudioRecorder?
   private var current: NativeRecorderState = .idle
   private var interruptionCount = 0
   private var observer: NSObjectProtocol?
+  private var id: ObjectIdentifier { ObjectIdentifier(self) }
 
   deinit {
     if let observer { NotificationCenter.default.removeObserver(observer) }
-    recorder?.stop()
+    let recorder = recorder
+    let id = ObjectIdentifier(self)
+    AudioSession.queue.async {
+      recorder?.stop()
+      AudioSession.release(id)
+    }
   }
 
   func start(options: NativeRecordOptions) throws -> any Promise<String> {
@@ -77,10 +106,10 @@ final class HybridAudioRecorder: HybridAudioRecorderSpec {
   }
 
   private func startNow(_ options: NativeRecordOptions) throws -> String {
+    guard AudioSession.micGranted else { throw AudioError.permission }
+    guard recorder == nil else { throw AudioError.busy }
+    try AudioSession.acquire(id)
     do {
-      guard AudioSession.micGranted else { throw AudioError.permission }
-      guard self.recorder == nil else { throw AudioError.busy }
-      try AudioSession.activate()
       let folder = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
         .appendingPathComponent("flyck-audio", isDirectory: true)
       try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
@@ -96,10 +125,10 @@ final class HybridAudioRecorder: HybridAudioRecorderSpec {
       recorder.isMeteringEnabled = true
       guard recorder.record() else { throw AudioError.failed("The recorder could not start.") }
       self.recorder = recorder
-      self.current = .recording
-      self.interruptionCount = 0
-      if self.observer == nil {
-        self.observer = AudioSession.observeInterruptions { [weak self] in
+      current = .recording
+      interruptionCount = 0
+      if observer == nil {
+        observer = AudioSession.observeInterruptions { [weak self] in
           guard let self, self.current == .recording else { return }
           self.recorder?.pause()
           self.current = .interrupted
@@ -107,25 +136,32 @@ final class HybridAudioRecorder: HybridAudioRecorderSpec {
         }
       }
       return url.absoluteString
+    } catch {
+      AudioSession.release(id)
+      throw error
     }
   }
 
   func pause() throws {
-    guard current == .recording, let recorder else { return }
-    recorder.pause()
-    current = .paused
+    AudioSession.sync {
+      guard current == .recording, let recorder else { return }
+      recorder.pause()
+      current = .paused
+    }
   }
 
   func resume() throws {
-    guard current == .paused || current == .interrupted, let recorder else { return }
-    try AudioSession.activate()
-    guard recorder.record() else { throw AudioError.failed("The recorder could not resume.") }
-    current = .recording
+    try AudioSession.sync {
+      guard current == .paused || current == .interrupted, let recorder else { return }
+      try AudioSession.acquire(id)
+      guard recorder.record() else { throw AudioError.failed("The recorder could not resume.") }
+      current = .recording
+    }
   }
 
   func stop() throws -> any Promise<NativeRecording> {
     let promise = Promise___FlyckAudio__NativeRecording.pending()
-    // Off the JS thread: starting the input can block while the system brings the microphone up.
+    // Off the JS thread: finishing the file can take a moment.
     AudioSession.queue.async {
       do { promise.resolve(result: try self.stopNow()) } catch { promise.reject(error: error) }
     }
@@ -133,41 +169,43 @@ final class HybridAudioRecorder: HybridAudioRecorderSpec {
   }
 
   private func stopNow() throws -> NativeRecording {
-    do {
-      guard let recorder = self.recorder else { throw AudioError.notRecording }
-      let duration = recorder.currentTime * 1000
-      recorder.stop()
-      self.recorder = nil
-      self.current = .idle
-      AudioSession.deactivate()
-      let url = recorder.url
-      let size = (try? FileManager.default.attributesOfItem(atPath: url.path)[.size] as? NSNumber)?.doubleValue ?? 0
-      return NativeRecording(uri: url.absoluteString, durationMs: duration, size: size, mimeType: "audio/mp4")
-    }
+    guard let recorder else { throw AudioError.notRecording }
+    let duration = recorder.currentTime * 1000
+    recorder.stop()
+    self.recorder = nil
+    current = .idle
+    AudioSession.release(id)
+    let url = recorder.url
+    let size = (try? FileManager.default.attributesOfItem(atPath: url.path)[.size] as? NSNumber)?.doubleValue ?? 0
+    return NativeRecording(uri: url.absoluteString, durationMs: duration, size: size, mimeType: "audio/mp4")
   }
 
   func cancel() throws {
-    guard let recorder else { return }
-    recorder.stop()
-    recorder.deleteRecording()
-    self.recorder = nil
-    current = .idle
-    AudioSession.deactivate()
+    AudioSession.sync {
+      guard let recorder else { return }
+      recorder.stop()
+      recorder.deleteRecording()
+      self.recorder = nil
+      current = .idle
+      AudioSession.release(id)
+    }
   }
 
-  func state() throws -> NativeRecorderState { current }
+  func state() throws -> NativeRecorderState { AudioSession.sync { current } }
 
-  func durationMs() throws -> Double { (recorder?.currentTime ?? 0) * 1000 }
+  func durationMs() throws -> Double { AudioSession.sync { (recorder?.currentTime ?? 0) * 1000 } }
 
   func level() throws -> Double {
-    guard let recorder, current == .recording else { return 0 }
-    recorder.updateMeters()
-    // Average power is -160 dB (silence) to 0 dB; speech sits roughly in the top 50 dB.
-    let power = Double(recorder.averagePower(forChannel: 0))
-    return min(1, max(0, (power + 50) / 50))
+    AudioSession.sync {
+      guard let recorder, current == .recording else { return 0 }
+      recorder.updateMeters()
+      // Average power is -160 dB (silence) to 0 dB; speech sits roughly in the top 50 dB.
+      let power = Double(recorder.averagePower(forChannel: 0))
+      return min(1, max(0, (power + 50) / 50))
+    }
   }
 
-  func interruptions() throws -> Double { Double(interruptionCount) }
+  func interruptions() throws -> Double { AudioSession.sync { Double(interruptionCount) } }
 
   func discard(uri: String) throws {
     guard let url = URL(string: uri), url.isFileURL else { return }

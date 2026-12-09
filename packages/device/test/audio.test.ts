@@ -167,6 +167,21 @@ describe("createVoiceRecorder", () => {
     expect(recorder.getSnapshot().state).toBe("recording");
   });
 
+  it("backs its snapshot by a store and stops every subscriber on dispose", async () => {
+    const recorder = createVoiceRecorder();
+    const heard = vi.fn();
+    recorder.subscribe(heard);
+    const states: string[] = [];
+    const subscription = recorder.store.subscribe((snapshot) => states.push(snapshot.state));
+    await recorder.start();
+    expect(recorder.store.get()).toBe(recorder.getSnapshot());
+    recorder.dispose();
+    const calls = heard.mock.calls.length;
+    expect(calls).toBeGreaterThan(0);
+    expect(states.at(-1)).toBe("idle");
+    subscription.unsubscribe();
+  });
+
   it("cancels, deleting the file", async () => {
     const onCancel = vi.fn();
     const recorder = createVoiceRecorder({ onCancel });
@@ -234,6 +249,69 @@ describe("createVoiceRecorder", () => {
     expect(rec.calls).toEqual([]);
   });
 
+  it("turns the microphone off when a native start resolves after the timeout, and starts again", async () => {
+    const onError = vi.fn();
+    let resolveStart!: () => void;
+    const start = rec.start;
+    rec.start = () =>
+      new Promise<string>((resolve) => {
+        resolveStart = () => void start().then(resolve);
+      });
+    const recorder = createVoiceRecorder({ onError, startTimeoutMs: 1000 });
+    const first = recorder.start();
+    const failed = expect(first).rejects.toThrow(/did not start/);
+    await vi.advanceTimersByTimeAsync(1000);
+    await failed;
+    expect(recorder.getSnapshot().state).toBe("idle");
+    // The native start finishes late: the recorder must not stay live behind an idle JS state.
+    resolveStart();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(rec.calls).toEqual(["start", "cancel"]);
+    expect(rec.current).toBe("idle");
+    rec.start = start;
+    await recorder.start();
+    expect(recorder.getSnapshot().state).toBe("recording");
+  });
+
+  it("lets a cancelled start finish and turn off before the next start, on a quick double tap", async () => {
+    const pending: (() => void)[] = [];
+    const start = rec.start;
+    rec.start = () => new Promise<string>((resolve) => pending.push(() => void start().then(resolve)));
+    const recorder = createVoiceRecorder();
+    const first = recorder.start();
+    await vi.advanceTimersByTimeAsync(0);
+    recorder.cancel();
+    const second = recorder.start();
+    await vi.advanceTimersByTimeAsync(0);
+    // The second start waits for the first native start instead of racing it.
+    expect(pending).toHaveLength(1);
+    pending[0]!();
+    await first;
+    await vi.advanceTimersByTimeAsync(0);
+    expect(pending).toHaveLength(2);
+    pending[1]!();
+    await second;
+    expect(rec.calls).toEqual(["start", "cancel", "start"]);
+    expect(recorder.getSnapshot().state).toBe("recording");
+    expect(rec.current).toBe("recording");
+  });
+
+  it("cancels the native recorder on dispose, even while starting", async () => {
+    let resolveStart!: () => void;
+    const start = rec.start;
+    rec.start = () => new Promise<string>((resolve) => (resolveStart = () => void start().then(resolve)));
+    const recorder = createVoiceRecorder();
+    const started = recorder.start();
+    await vi.advanceTimersByTimeAsync(0);
+    recorder.dispose();
+    expect(rec.calls).toEqual(["cancel"]);
+    resolveStart();
+    await started;
+    await vi.advanceTimersByTimeAsync(0);
+    expect(rec.calls).toEqual(["cancel", "start", "cancel"]);
+    expect(rec.current).toBe("idle");
+  });
+
   it("stops itself at the longest length", async () => {
     const onStop = vi.fn();
     const recorder = createVoiceRecorder({ onStop, maxDurationMs: 1000 });
@@ -275,6 +353,29 @@ describe("createVoicePlayer", () => {
     await b.play();
     expect(a.getSnapshot().state).toBe("paused");
     expect(b.getSnapshot().state).toBe("playing");
+  });
+
+  it("plays nothing and unloads the native player when disposed while loading", async () => {
+    const native = fakePlayer(2000);
+    let finishLoad!: () => void;
+    const unload = vi.fn(native.unload);
+    const play = vi.fn(native.play);
+    Object.assign(native, {
+      unload,
+      play,
+      load: () => new Promise<number>((resolve) => (finishLoad = () => resolve(2000))),
+    });
+    setAudioNatives({ player: () => native as never });
+    const player = createVoicePlayer("file:///a.m4a");
+    const playing = player.play();
+    await vi.advanceTimersByTimeAsync(0);
+    player.dispose();
+    finishLoad();
+    await expect(playing).resolves.toBeUndefined();
+    expect(play).not.toHaveBeenCalled();
+    expect(unload).toHaveBeenCalled();
+    expect(unload.mock.calls.length).toBeGreaterThanOrEqual(2);
+    expect(player.getSnapshot().state).toBe("idle");
   });
 
   it("shows a known length before loading", () => {

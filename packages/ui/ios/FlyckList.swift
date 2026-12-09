@@ -12,6 +12,11 @@ internal import UIKit
 // [2] Reading position. In a vertical list with no anchor, the topmost visible row that survives
 //     an update stays where it is on screen when rows are inserted or removed above it.
 // [3] Finger first. An anchor requested while a finger is on the list is dropped.
+// [4] No fade for rows added while the list follows an anchor (see apply), as on Android.
+// [5] Momentum through a late page: a fling that reaches the loaded edge before the next page
+//     arrives keeps its speed through the prepend instead of stopping dead (see restore).
+// [6] Rows rebind only when their content changes, not when their index does: a page of older
+//     rows shifts every index, and rebinding re-rendered every visible row.
 //
 // Remove it once NitroUI ships these (see docs/upstream/nitro-ui-list.md).
 
@@ -177,6 +182,7 @@ final class FlyckCollectionView: UICollectionView, UICollectionViewDelegateFlowL
 
   func scrollViewWillBeginDragging(_ scrollView: UIScrollView) {
     anchorId = nil
+    stopMomentum()
   }
 
   func scrollViewShouldScrollToTop(_ scrollView: UIScrollView) -> Bool {
@@ -185,6 +191,7 @@ final class FlyckCollectionView: UICollectionView, UICollectionViewDelegateFlowL
   }
 
   func scrollViewDidScroll(_ scrollView: UIScrollView) {
+    sampleVelocity()
     guard let onScroll else { return }
     let offset = FlyckListPoint(x: Double(contentOffset.x), y: Double(contentOffset.y))
     do {
@@ -288,7 +295,8 @@ final class FlyckCollectionView: UICollectionView, UICollectionViewDelegateFlowL
     // An anchored list is placed by its anchor.
     guard anchorId == nil, !isHorizontal, bounds.height > 0 else { return nil }
     let top = contentOffset.y
-    let bouncing = isDecelerating && !verticalRange.contains(top)
+    let atEdge = momentum == nil && edgeCrossing != nil && top <= verticalRange.lowerBound + 1
+    let bouncing = (isDecelerating && !verticalRange.contains(top)) || (atEdge && !fingerDown)
     // indexPathsForVisibleItems is unordered.
     for indexPath in indexPathsForVisibleItems.sorted() {
       guard let id = source.itemIdentifier(for: indexPath), target.indices[id] != nil,
@@ -309,11 +317,85 @@ final class FlyckCollectionView: UICollectionView, UICollectionViewDelegateFlowL
       // the new offset back to that edge, through every row just inserted: in a fast fling to the
       // top of a loaded page, thousands of rows in a few frames. Stop it and settle inside the
       // bounds. Within the bounds, deceleration carries on from the new offset at the same speed.
+      //
+      // [5] Stopping it dead was a jolt of its own: a fling faster than paging reaches the loaded
+      // edge, rubber-bands, and the page that lands a few frames later froze the list mid-bounce.
+      // The speed the list had as it crossed the edge carries on from the new offset instead, so
+      // the reader sees one continuous fling through the page.
+      let carried = edgeCrossing.flatMap { CACurrentMediaTime() - $0.time < 0.6 ? $0.velocity : nil }
       setContentOffset(contentOffset, animated: false)
       let range = verticalRange
       target = min(max(target, range.lowerBound), range.upperBound)
+      contentOffset.y = target
+      if let carried { startMomentum(velocity: carried) }
+      return
     }
     contentOffset.y = target
+  }
+
+  // MARK: Momentum [5]
+
+  private var lastSample: (y: CGFloat, time: CFTimeInterval)?
+  private var velocity: CGFloat = 0
+  /// The speed (points per second, negative toward the top) a deceleration crossed an edge with.
+  private var edgeCrossing: (velocity: CGFloat, time: CFTimeInterval)?
+  private var momentum: CADisplayLink?
+  private var momentumVelocity: CGFloat = 0
+  private var momentumTime: CFTimeInterval = 0
+
+  private func sampleVelocity() {
+    guard !isHorizontal, momentum == nil else { return }
+    let now = CACurrentMediaTime()
+    let y = contentOffset.y
+    let range = verticalRange
+    if let last = lastSample, now > last.time {
+      let wasInside = range.contains(last.y)
+      if isDecelerating, wasInside, !range.contains(y), velocity != 0 {
+        edgeCrossing = (velocity, now)
+      }
+      if wasInside, range.contains(y) { velocity = (y - last.y) / CGFloat(now - last.time) }
+    }
+    lastSample = (y, now)
+  }
+
+  private func startMomentum(velocity: CGFloat) {
+    stopMomentum()
+    edgeCrossing = nil
+    guard abs(velocity) > 50 else { return }
+    momentumVelocity = velocity
+    momentumTime = CACurrentMediaTime()
+    let link = CADisplayLink(target: self, selector: #selector(stepMomentum(_:)))
+    link.add(to: .main, forMode: .common)
+    momentum = link
+  }
+
+  func stopMomentum() {
+    momentum?.invalidate()
+    momentum = nil
+    lastSample = nil
+  }
+
+  /// UIScrollView's normal deceleration: the speed falls by 0.2% each millisecond.
+  @objc private func stepMomentum(_ link: CADisplayLink) {
+    let now = link.timestamp
+    let dt = max(0, now - momentumTime)
+    momentumTime = now
+    guard !fingerDown else { return stopMomentum() }
+    let decay = CGFloat(pow(Double(UIScrollView.DecelerationRate.normal.rawValue), dt * 1000))
+    let previous = momentumVelocity
+    momentumVelocity *= decay
+    let range = verticalRange
+    let y = contentOffset.y + (previous + momentumVelocity) / 2 * CGFloat(dt)
+    let clamped = min(max(y, range.lowerBound), range.upperBound)
+    contentOffset.y = clamped
+    if clamped != y {
+      // Reached the loaded edge again: a page arriving soon carries the speed on once more.
+      let velocity = momentumVelocity
+      stopMomentum()
+      edgeCrossing = (velocity, now)
+    } else if abs(momentumVelocity) < 20 {
+      stopMomentum()
+    }
   }
 
   // MARK: Snapshots
@@ -325,10 +407,10 @@ final class FlyckCollectionView: UICollectionView, UICollectionViewDelegateFlowL
     var native = NSDiffableDataSourceSnapshot<Int, String>()
     native.appendSections([0])
     var kept: ReadingPosition?
+    let retained = Set(source.snapshot().itemIdentifiers)
     if let items {
       let target = try FlyckListSnapshot(items)
       kept = readingPosition(keeping: target)
-      let retained = Set(source.snapshot().itemIdentifiers)
       var reconfigured: [String] = []
       var sizeChanged = false
       for item in items {
@@ -337,7 +419,8 @@ final class FlyckCollectionView: UICollectionView, UICollectionViewDelegateFlowL
         }
         if retained.contains(item.id) {
           let old = snapshot?.byId[item.id]
-          if crossChanged || old != item || snapshot?.indices[item.id] != target.indices[item.id] {
+          // [6] Not when only its index changed: renderers look the index up when they need it.
+          if crossChanged || old != item {
             reconfigured.append(item.id)
           }
           if let old, old.width != item.width || old.height != item.height { sizeChanged = true }
@@ -367,7 +450,14 @@ final class FlyckCollectionView: UICollectionView, UICollectionViewDelegateFlowL
       renderable.removeAll()
     }
     if crossChanged { flow.invalidateLayout() }
-    source.apply(native, animatingDifferences: animated && items != nil) { [weak self] in
+    // [4] Rows added while the list follows its anchor (a chat pinned to its newest message) appear
+    // at once. UICollectionView fades an inserted row in from alpha 0 while the anchor has already
+    // scrolled it on screen, so a chat receiving a message a second flashed each new bubble; the
+    // anchor's scroll is the motion. Android's FlyckList skips the same fade.
+    // Only the insert fade is skipped: an update with no new rows (a delete, a move) keeps its animation.
+    let inserts = items?.contains { !retained.contains($0.id) } ?? false
+    let animating = animated && items != nil && !(anchorId != nil && inserts)
+    source.apply(native, animatingDifferences: animating) { [weak self] in
       self?.applied(generation: current)
     }
     layoutIfNeeded()
@@ -385,6 +475,7 @@ final class FlyckCollectionView: UICollectionView, UICollectionViewDelegateFlowL
   }
 
   func disconnect() {
+    stopMomentum()
     anchorId = nil
     generation += 1
     renderer = nil

@@ -149,6 +149,12 @@ One row of a `Section` in a `Form`: an `icon`, a `title`, a `subtitle` and a `tr
 </Form>
 ```
 
+`icon` sits on the title's first line, as Settings places its glyphs, and a subtitle starts under the title. `leading` takes any view in place of `icon`, such as an avatar or a thumbnail. It sits beside the whole text column, centred on the row, and the title and subtitle start after it, so a 40–48pt avatar never spills over the row's edge or under the subtitle:
+
+```tsx
+<ListItem title="Maya Torres" subtitle="Outgoing · 08:57" leading={<Avatar size={40} />} />
+```
+
 ### `ProgressView`
 
 A `UIProgressView` or `UIActivityIndicatorView` on iOS, and Material's progress indicators or its expressive `LoadingIndicator` on Android. `value` (0 to 1) shows a bar, and leaving it out spins. `ios.variant` is `'linear'` or `'circular'`, and `android.variant` is `'linear'`, `'circular'` or `'loading'`.

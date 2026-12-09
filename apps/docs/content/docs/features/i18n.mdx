@@ -91,9 +91,7 @@ export function Screen({ name }: { name: string }) {
 - The OS per-app language is the source of truth: `LocaleManager` on Android 13 and later and the per-app language on iOS. Without Flyck's native module the choice lasts until the app closes.
 - `flyck setup` writes Android `locales_config.xml` and iOS `CFBundleLocalizations` from the plugin's `locales`.
 
-<Callout type="warn" title="No locale getter outside React">
-  The current locale can be read with `useLocale()` inside React only. There is no function that reads it elsewhere. See [Alpha status](/docs/alpha-status).
-</Callout>
+Outside React, read the locale from `localeStore`, a [`flyck/store`](/docs/features/store) store: `localeStore.state.translator.locale`, or `localeStore.subscribe(...)` to follow changes.
 
 ## Extraction CLI
 

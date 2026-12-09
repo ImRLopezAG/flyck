@@ -26,7 +26,7 @@ export function fileImage(path: string): ImageLoader {
 
 /** The user's own avatar: the photo they picked, or the generated one. */
 export function MyAvatar({ size }: { size: number }) {
-  const { photo } = useProfile();
+  const photo = useProfile((profile) => profile.photo);
   return <Avatar image={photo === "" ? ME.avatar : fileImage(photo)} size={size} />;
 }
 

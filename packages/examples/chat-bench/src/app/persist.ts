@@ -105,11 +105,11 @@ async function load() {
   }));
   const merged = mergeChatState(CHATS, states);
   savedFlags = new Map(merged.map((chat) => [chat.id, JSON.stringify(flagsOf(chat))]));
-  chatStore.set(merged);
+  chatStore.setState(() => merged);
   // From here on, every change is written.
   onPreferencesChange(() => void writeKey(PREFERENCES_KEY, getPreferences()));
   onProfileChange(() => void writeKey(PROFILE_KEY, getProfile()));
-  chatStore.subscribe(() => saveChats(chatStore.get()));
+  chatStore.subscribe((all) => saveChats(all));
 }
 
 /** Settles once the stored state is in the stores. The session and the lock wait for it. */

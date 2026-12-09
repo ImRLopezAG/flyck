@@ -25,7 +25,15 @@ bun run test:ios        # nitro-ui test --platform ios
 bun run test:android    # nitro-ui test --platform android
 ```
 
-The runner starts the host processes listed under `harness.servers` in `app.json` after it installs the app and before it launches it. chat-bench lists three: the local OIDC provider (port 8099) and Better Auth server (port 8100) for the auth adapter tests, and `scripts/grant-permissions.ts` (port 8097), which grants the microphone to the freshly installed app on the booted simulators (`simctl privacy`) and connected Android devices (`pm grant`), so the voice tests pass on a fresh install without a prompt.
+The runner starts the host processes listed under `harness.servers` in `app.json` after it installs the app and before it launches it. chat-bench lists three: the local OIDC provider (port 8099) and Better Auth server (port 8100) for the auth adapter tests, and `scripts/grant-permissions.ts` (port 8097), which grants the microphone to the freshly installed app on the booted simulators (`simctl privacy`) and connected Android devices (`pm grant`), so the voice tests pass on a fresh install without a prompt. The OIDC provider approves every sign-in at once as the user `alice`, with no login or consent page (`node scripts/auth-oidc.mjs --interactive` shows oidc-provider's pages instead).
+
+<Callout type="warn" title="Test builds replace the dev app">
+  A test build uses the app's own bundle id, so it replaces the dev build on the simulator or emulator. After a test run, run `nitro-ui ios` or `nitro-ui android` (with `--device` to pick one, and `adb reverse tcp:8081 tcp:8081` on Android) to put the dev app back.
+</Callout>
+
+<Callout type="warn" title="Microphone on the iOS Simulator">
+  The Simulator records through the Mac's microphone. Allow the Simulator in macOS System Settings › Privacy & Security › Microphone, or recording fails with "the microphone did not start" even after the app's permission is granted.
+</Callout>
 
 Library unit tests in `packages/flyck` run under Vitest with `bun run test`.
 

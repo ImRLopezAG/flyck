@@ -62,6 +62,13 @@ describe("ListItem", () => {
     expect(views("FlyckIcon").map((icon) => icon.props.name)).toEqual(["star"]);
   });
 
+  it("treats leading={null} and leading={false} as no leading view: the icon shows, inline", () => {
+    const plain = draw(<ListItem title="Ada" icon="person" />);
+    expect(draw(<ListItem title="Ada" icon="person" leading={null} />)).toBe(plain);
+    expect(draw(<ListItem title="Ada" icon="person" leading={false as never} />)).toBe(plain);
+    expect(views("FlyckIcon").map((icon) => icon.props.name)).toEqual(["person"]);
+  });
+
   it("reads as one element with its state for VoiceOver and TalkBack", () => {
     draw(<ListItem title="Buy milk" accessibilityState="checked" onPress={() => {}} />);
     expect(view("FlyckRow").props).toMatchObject({

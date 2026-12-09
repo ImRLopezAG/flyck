@@ -16,7 +16,7 @@ The `flyck` package is the core. Each feature is its own `@flyck/*` package, ver
 | `@flyck/i18n` | `flyck add i18n` | `["@flyck/i18n/plugin", { "locales": ["en"] }]` | [Internationalization](/docs/features/i18n) |
 | `@flyck/db` | `flyck add db` | `@flyck/db/plugin` | [Database](/docs/features/database) |
 | `@flyck/forms` | `flyck add forms` | None. | [Forms and keyboard](/docs/features/forms) |
-| `@flyck/device` | `flyck add device` | `@flyck/device/plugin`, added by hand, plus each module in app.json `modules`. | [Device helpers](/docs/features/device) |
+| `@flyck/device` | `flyck add device` | `@flyck/device/plugin` with its `modules` option, added by hand; `flyck prepare` writes app.json `modules`. | [Device helpers](/docs/features/device) |
 | `@flyck/share` | `flyck add share` | None. | [Sharing](/docs/features/share) |
 | `@flyck/spotlight` | `flyck add spotlight` | `@flyck/spotlight/plugin` | [Search indexing](/docs/features/search-indexing) |
 | `@flyck/env` | `flyck add env` | `@flyck/env/plugin` | [Environment variables](/docs/features/env) |

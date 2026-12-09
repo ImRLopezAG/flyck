@@ -109,6 +109,7 @@ import { /* ... */ } from "flyck/kit";
 | `useScaledFontSize` | function | A function from a design font size to the one to give `Text`, applying the system's text scale up to the largest `a11y.maxFontScale` the screen's routes allow. | `packages/flyck/src/a11y/fontScale.ts` |
 | `useScreenKeyboard` | function | The keyboard options of the screen the component renders in. | `packages/flyck/src/native/KeyboardScreen.tsx` |
 | `usesSnackbar` | function | Whether Android's Snackbar can show the toast: it sits at the bottom and changes nothing but colours, so the Snackbar keeps its keyboard avoidance and TalkBack behaviour. | `packages/flyck/src/toast/resolve.ts` |
+| `useToast` | function | `toast`, with its toasts tied to the router of the calling component: in a multi-window app they show in that component's window only and a tap navigates that window. | `packages/flyck/src/toast/api.ts` |
 | `viewPropsOf` | const | The props a control passes on to its native view. | `packages/flyck/src/navigation/action.ts` |
 | `visibleNativeKeys` | const | The native keys an outlet's entries should show: committed entries, and for a pending replace the screen it replaces until it commits. | `packages/flyck/src/native/reconciler.ts` |
 | `withMiddleware` | function | Compiles a route's `middleware` into its `beforeLoad`: the middleware run first, in order, then the route's own `beforeLoad` sees their context. | `packages/flyck/src/middleware/compose.ts` |

@@ -1,3 +1,4 @@
+import { createStore, type Readable } from "@tanstack/store";
 import { isAllowed, permissions } from "@flyck/permissions";
 import { audioNatives } from "./native";
 import type { AudioRecorder } from "./specs/Audio.nitro";
@@ -101,6 +102,8 @@ export interface VoiceRecorder {
   discard(uri: string): void;
   getSnapshot: () => RecorderSnapshot;
   subscribe: (listener: () => void) => () => void;
+  /** The snapshot as a `@tanstack/store` store, for `useSelector` from `flyck/store`. */
+  readonly store: Readable<RecorderSnapshot>;
   /** Replaces the event hooks, such as from a component's latest render. */
   setEvents(events: VoiceRecorderEvents): void;
   /** Cancels any recording and stops polling. */
@@ -126,17 +129,16 @@ export function createVoiceRecorder(options: VoiceRecorderOptions = {}): VoiceRe
   } = options;
   let events: VoiceRecorderEvents = options;
   let native: AudioRecorder | undefined;
-  const listeners = new Set<() => void>();
+  const subscriptions = new Set<() => void>();
   let snapshot: RecorderSnapshot = { state: "idle", durationMs: 0, level: 0, levels: [] };
+  const store = createStore(snapshot);
   let heard: number[] = [];
   let timer: ReturnType<typeof setInterval> | undefined;
 
   const recorder = () => (native ??= audioNatives().recorder());
-  /** The state now; read through a call so checks after an await are not narrowed away. */
-  const current = (): RecorderState => snapshot.state;
   const set = (next: Partial<RecorderSnapshot>) => {
     snapshot = { ...snapshot, ...next };
-    for (const listener of listeners) listener();
+    store.setState(() => snapshot);
   };
   const fail = (error: unknown) => {
     events.onError?.(error);
@@ -145,7 +147,15 @@ export function createVoiceRecorder(options: VoiceRecorderOptions = {}): VoiceRe
     if (timer !== undefined) clearInterval(timer);
     timer = undefined;
   };
+  /**
+   * Each `start()` takes a number; anything that ends it (a cancel, the timeout, dispose) moves the
+   * number on, so a native start that resolves late finds itself stale and turns the microphone off.
+   */
+  let attempt = 0;
+  /** The previous attempt's native start, settled (and cancelled when stale) before the next one starts. */
+  let settling: Promise<unknown> = Promise.resolve();
   const clear = () => {
+    attempt++;
     stopPolling();
     heard = [];
     set({ state: "idle", durationMs: 0, level: 0, levels: [] });
@@ -204,15 +214,29 @@ export function createVoiceRecorder(options: VoiceRecorderOptions = {}): VoiceRe
     async start() {
       if (snapshot.state !== "idle") return;
       set({ state: "starting" });
+      const token = ++attempt;
+      const live = () => attempt === token;
       try {
         if (!(await requestPermission())) {
           throw new Error("flyck: the microphone permission was not given.");
         }
+        // An earlier attempt's native start may still be running: let it finish (and be cancelled).
+        await settling;
         // A cancel while the prompt was up wins.
-        if (current() !== "starting") return;
+        if (!live()) return;
+        const r = recorder();
+        const started = r.start({ sampleRate, bitRate, channels });
+        // However this attempt ends, a native start that succeeds after it was abandoned (cancel,
+        // timeout, dispose) leaves the microphone on: turn it off.
+        settling = started.then(
+          () => {
+            if (!live()) r.cancel();
+          },
+          () => undefined,
+        );
         let timeout: ReturnType<typeof setTimeout> | undefined;
         const uri = await Promise.race([
-          recorder().start({ sampleRate, bitRate, channels }),
+          started,
           new Promise<never>((_, reject) => {
             timeout = setTimeout(
               () => reject(new Error("flyck: the microphone did not start. Is an input device available?")),
@@ -220,15 +244,14 @@ export function createVoiceRecorder(options: VoiceRecorderOptions = {}): VoiceRe
             );
           }),
         ]).finally(() => clearTimeout(timeout));
-        if (current() !== "starting") {
-          recorder().cancel();
-          return;
-        }
+        if (!live()) return;
         heard = [];
         set({ state: "recording", durationMs: 0, level: 0, levels: [] });
         timer = setInterval(tick, tickMs);
         events.onStart?.({ uri });
       } catch (error) {
+        // A newer attempt owns the state now; this one's failure is not its business.
+        if (!live()) return;
         clear();
         fail(error);
         throw error;
@@ -282,16 +305,28 @@ export function createVoiceRecorder(options: VoiceRecorderOptions = {}): VoiceRe
     },
     getSnapshot: () => snapshot,
     subscribe(listener) {
-      listeners.add(listener);
-      return () => void listeners.delete(listener);
+      const subscription = store.subscribe(() => listener());
+      const stop = () => {
+        subscription.unsubscribe();
+        subscriptions.delete(stop);
+      };
+      subscriptions.add(stop);
+      return stop;
     },
+    store,
     setEvents(next) {
       events = next;
     },
     dispose() {
-      if (snapshot.state !== "idle" && snapshot.state !== "starting") recorder().cancel();
+      // Whatever JS thinks, the native recorder may be live (a start in flight resolves into a
+      // cancel through `settling`); cancel it whenever one was created.
+      try {
+        native?.cancel();
+      } catch (error) {
+        fail(error);
+      }
       clear();
-      listeners.clear();
+      for (const stop of [...subscriptions]) stop();
     },
   };
   return api;
