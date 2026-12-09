@@ -1,0 +1,67 @@
+<!-- Dark appearance: transparent background, the system draws its dark background behind it -->
+<svg xmlns="http://www.w3.org/2000/svg" width="1164" height="1164" viewBox="0 0 1164 1164">
+  <defs>
+    <!-- Brand gradient from the light icon, moved onto the guides and bars -->
+    <linearGradient id="guide-color" x1="0" y1="0" x2="0" y2="1164" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#02C4FD" />
+      <stop offset="1" stop-color="#1653F0" />
+    </linearGradient>
+    <!-- Bottom stop is lifted from #1653F0 so the lowest bars keep contrast on black -->
+    <linearGradient id="mark-color" x1="0" y1="434" x2="0" y2="813" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#02C4FD" />
+      <stop offset="1" stop-color="#2F6BF5" />
+    </linearGradient>
+
+    <!-- Guides fade out toward the center, where the mark sits -->
+    <radialGradient id="guide-fade" cx="582.5" cy="582" r="633" gradientUnits="userSpaceOnUse">
+      <stop offset="0.18" stop-color="black" />
+      <stop offset="1" stop-color="white" />
+    </radialGradient>
+    <mask id="guide-mask" maskUnits="userSpaceOnUse" x="-50" y="-51" width="1265" height="1266">
+      <rect x="-50" y="-51" width="1265" height="1266" fill="url(#guide-fade)" />
+    </mask>
+  </defs>
+
+  <!-- Guide grid -->
+  <g mask="url(#guide-mask)" opacity="0.45" fill="none" stroke="url(#guide-color)" stroke-width="6.27">
+    <circle cx="582" cy="582" r="593" />
+    <circle cx="582" cy="582" r="421.8" />
+    <line x1="-48" y1="-53" x2="1216" y2="1211" />
+    <line x1="1224" y1="-56" x2="-55" y2="1223" />
+    <g stroke-dasharray="14.37 14.37" stroke-dashoffset="7.18">
+      <line x1="160.5" y1="-51" x2="160.5" y2="1215" />
+      <line x1="1007.5" y1="-51" x2="1007.5" y2="1215" />
+      <line x1="1215" y1="160.6" x2="-51" y2="160.6" />
+      <line x1="1215" y1="1007.6" x2="-51" y2="1007.6" />
+    </g>
+  </g>
+
+  <!-- Mark: 16 rounded bars -->
+  <g fill="url(#mark-color)">
+    <!-- row 1 -->
+    <rect x="457.94" y="434.73" width="224.18" height="27.41" rx="13.7" />
+    <rect x="844.57" y="434.73" width="126.71" height="27.41" rx="13.7" />
+    <!-- row 2 -->
+    <rect x="381.59" y="478.58" width="607.56" height="27.41" rx="13.7" />
+    <!-- row 3 -->
+    <rect x="308.49" y="522.43" width="576.69" height="27.41" rx="13.7" />
+    <rect x="924.16" y="522.43" width="51.98" height="27.41" rx="13.7" />
+    <!-- row 4 -->
+    <rect x="163.91" y="566.29" width="204.69" height="27.41" rx="13.7" />
+    <rect x="457.94" y="566.29" width="115.34" height="27.41" rx="13.7" />
+    <rect x="620.38" y="566.29" width="212.81" height="27.41" rx="13.7" />
+    <!-- row 5 -->
+    <rect x="407.58" y="610.12" width="120.21" height="27.41" rx="13.7" />
+    <rect x="654.5" y="610.12" width="133.21" height="27.41" rx="13.7" />
+    <!-- row 6 -->
+    <rect x="467.69" y="653.98" width="105.59" height="27.41" rx="13.7" />
+    <rect x="630.14" y="653.98" width="118.59" height="27.41" rx="13.7" />
+    <!-- row 7 -->
+    <rect x="516.42" y="697.83" width="56.86" height="27.41" rx="13.7" />
+    <rect x="594.39" y="697.83" width="95.84" height="27.41" rx="13.7" />
+    <!-- row 8 -->
+    <rect x="470.93" y="741.67" width="159.2" height="27.41" rx="13.7" />
+    <!-- row 9 -->
+    <rect x="425.45" y="785.51" width="82.85" height="27.41" rx="13.7" />
+  </g>
+</svg>
