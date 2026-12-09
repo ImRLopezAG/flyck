@@ -88,7 +88,7 @@ export const Route = createFileRoute("/_app")({
 });
 ```
 
-A signed-out navigation into the protected subtree, including a deep link or a notification tap, goes to `redirectTo` with the target in `?redirect=…`, and continues there after sign-in. `safeRedirect(router, value)` is the check behind it: a `redirect` that is not a path matching a route in the app falls back to `/`.
+A signed-out navigation into the protected subtree, including a deep link or a notification tap, goes to `redirectTo` with the target in `?redirect=…`, and continues there after sign-in. `safeRedirect(router, value)` is the check behind it: a `redirect` that is not a path matching a route in the app falls back to `/`. That includes a relative target without a leading `/`, such as `settings`: write `/settings`.
 
 Sign-in, sign-out and token expiry invalidate the router. After sign-out the redirect resets every stack, so back from login reaches no protected screen. Resetting stacks needs the `navigationFixes` option, see [Gated features](/docs/routing/gated-features).
 

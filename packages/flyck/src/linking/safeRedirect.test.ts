@@ -10,3 +10,9 @@ test("dot segments and stripped tabs never turn a redirect into another host", (
   }
   expect(safeRedirect(everyPath, "/a/../settings?x=1#top")).toBe("/settings?x=1#top");
 });
+
+test("a target without a leading slash is not resolved: it falls back to /", () => {
+  for (const value of ["settings", "./settings", "?tab=1", "#top", ""]) {
+    expect(safeRedirect(everyPath, value)).toBe("/");
+  }
+});

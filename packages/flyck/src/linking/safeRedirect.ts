@@ -9,7 +9,8 @@ interface RouteMatcher {
 /**
  * `value` when it is an app href that matches a route, otherwise `/`. A `redirect` search param
  * comes from a URL anyone can open, so it must never point at another app or a page outside the
- * route tree.
+ * route tree. A target without a leading `/` (a relative href such as `settings`, or `?tab=1`)
+ * is not resolved against the current screen: it returns `/` too.
  */
 export function safeRedirect(router: RouteMatcher, value: unknown): string {
   if (typeof value !== "string" || !/^\/(?![/\\])/.test(value)) return "/";
