@@ -1,4 +1,5 @@
 import { authFetch, endpoint, jsonResponse, sessionAdapter, type StoredSession } from "../adapter-session";
+import { Platform } from "nitro-ui-core";
 import { openAuthSession, pkce } from "../native";
 import { verifyIdToken, type OidcUser } from "./token";
 export type { OidcUser } from "./token";
@@ -13,8 +14,10 @@ export interface OidcOptions {
   /** Only HTTP loopback hosts are allowed. Never enable in production. */
   allowInsecureLocalhost?: boolean;
   /**
-   * Opens sign-in and sign-out in a private browser session: no cookies shared with Safari, and on
-   * iOS no "wants to use … to sign in" alert. The user signs in every time.
+   * The user signs in every time. On iOS sign-in and sign-out open in a private browser session: no
+   * cookies shared with Safari and no "wants to use … to sign in" alert. Android's Custom Tabs have
+   * no private session and share the browser's cookies, so there the sign-in request carries
+   * `prompt=login`, which asks the provider to show its login form even when the browser has a session.
    */
   ephemeral?: boolean;
 }
@@ -103,6 +106,8 @@ export function createOidcAdapter(options: OidcOptions) {
         nonce,
         code_challenge: pair.challenge,
         code_challenge_method: "S256",
+        // Custom Tabs ignore `ephemeral`; asking the provider for a fresh login matches iOS.
+        ...(options.ephemeral && Platform.OS === "android" ? { prompt: "login" } : {}),
       }).toString();
       const result = await openAuthSession(url.toString(), {
         callback: options.redirectUri,

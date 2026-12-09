@@ -35,7 +35,7 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-async function provider(algorithm: "RS256" | "ES256" = "RS256") {
+async function provider(algorithm: "RS256" | "ES256" = "RS256", extra: { ephemeral?: boolean } = {}) {
   vi.spyOn(NitroModules, "getHybridClass").mockReturnValue(Native as never);
   const keys =
     algorithm === "ES256"
@@ -51,6 +51,7 @@ async function provider(algorithm: "RS256" | "ES256" = "RS256") {
   let jwksFetches = 0;
   let expiresIn: unknown = 1;
   const grants: URLSearchParams[] = [];
+  const opened: URL[] = [];
   const server = createServer(async (request, response) => {
     const chunks = [];
     for await (const chunk of request) chunks.push(chunk);
@@ -104,6 +105,7 @@ async function provider(algorithm: "RS256" | "ES256" = "RS256") {
   const issuer = `http://127.0.0.1:${(server.address() as { port: number }).port}`;
   browser = async (raw, callback) => {
     const url = new URL(raw);
+    opened.push(url);
     if (url.pathname === "/logout") return `${callback}?state=${url.searchParams.get("state")}`;
     nonce = url.searchParams.get("nonce")!;
     challenge = url.searchParams.get("code_challenge")!;
@@ -116,10 +118,12 @@ async function provider(algorithm: "RS256" | "ES256" = "RS256") {
     redirectUri: "myapp://auth/callback",
     postLogoutRedirectUri: "myapp://auth/logout",
     allowInsecureLocalhost: true,
+    ...extra,
   });
   return {
     adapter,
     grants,
+    opened,
     tamper: () => {
       tamper = true;
     },
@@ -163,6 +167,29 @@ describe("OIDC adapter", () => {
       await p.close();
     }
   });
+  it("asks for a fresh login on Android when ephemeral, where Custom Tabs share the browser's cookies", async () => {
+    const { Platform } = await import("nitro-ui-core");
+    const os = Platform.OS;
+    try {
+      for (const [platform, ephemeral, prompt] of [
+        ["android", true, "login"],
+        ["android", false, null],
+        ["ios", true, null],
+      ] as const) {
+        Platform.OS = platform;
+        const p = await provider("RS256", { ephemeral });
+        try {
+          await p.adapter.signIn();
+          expect(p.opened[0]!.searchParams.get("prompt")).toBe(prompt);
+        } finally {
+          await p.close();
+        }
+      }
+    } finally {
+      Platform.OS = os;
+    }
+  });
+
   it("fetches the JWKS once for repeated ID-token checks", async () => {
     const p = await provider();
     try {
