@@ -5,7 +5,6 @@ import android.graphics.Color
 import android.view.View
 import android.view.ViewGroup
 import androidx.recyclerview.widget.DefaultItemAnimator
-import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import androidx.swiperefreshlayout.widget.SwipeRefreshLayout
@@ -193,7 +192,12 @@ class HybridFlyckListView private constructor(
 
   private fun findAnchor() {
     val id = anchorId
-    anchorPosition = if (id == null) RecyclerView.NO_POSITION else rows.indexOfFirst { it.item.id == id }
+    anchorPosition = when {
+      id == null -> RecyclerView.NO_POSITION
+      // A pinned chat anchors its last row.
+      rows.lastOrNull()?.item?.id == id -> rows.size - 1
+      else -> rows.indexOfFirst { it.item.id == id }
+    }
   }
 
   // [8] Sticky rows -------------------------------------------------------------------------------
@@ -521,28 +525,54 @@ class HybridFlyckListView private constructor(
   private fun applyRows(update: Pending) {
     generation += 1
     val previous = rows
-    val stableIds = previous.associate { it.item.id to it.stableId }
-    val next = update.items.map { item ->
-      Row(item, stableIds[item.id] ?: nextStableId++, viewTypes.getOrPut(item.type) { viewTypes.size })
+    val items = update.items
+    // [9] The changed middle: rows outside the common prefix and suffix. A chat append or a page
+    // prepend touches only the ends; DiffUtil compared all 10,000 rows on every message.
+    val limit = minOf(previous.size, items.size)
+    var prefix = 0
+    while (prefix < limit && previous[prefix].item.id == items[prefix].id) prefix++
+    var suffix = 0
+    while (suffix < limit - prefix && previous[previous.size - 1 - suffix].item.id == items[items.size - 1 - suffix].id) suffix++
+    val removedEnd = previous.size - suffix
+    val addedEnd = items.size - suffix
+    val removedIds = HashMap<String, Long>(maxOf(16, (removedEnd - prefix) * 2))
+    for (index in prefix until removedEnd) removedIds[previous[index].item.id] = previous[index].stableId
+    var moved = false
+    val next = ArrayList<Row>(items.size)
+    for (index in 0 until prefix) next.add(previous[index].copy(item = items[index]))
+    for (index in prefix until addedEnd) {
+      val item = items[index]
+      val kept = removedIds[item.id]
+      if (kept != null) moved = true
+      next.add(Row(item, kept ?: nextStableId++, viewTypes.getOrPut(item.type) { viewTypes.size }))
     }
-    val diff = DiffUtil.calculateDiff(object : DiffUtil.Callback() {
-      override fun getOldListSize() = previous.size
-      override fun getNewListSize() = next.size
-      override fun areItemsTheSame(old: Int, new: Int) = previous[old].item.id == next[new].item.id
-      // [7] Not when only its index changed: renderers look the index up when they need it.
-      override fun areContentsTheSame(old: Int, new: Int) = previous[old].item == next[new].item
-    })
+    for (index in addedEnd until items.size) {
+      next.add(previous[index - items.size + previous.size].copy(item = items[index]))
+    }
+    val changed = ArrayList<Int>()
+    for (index in 0 until prefix) if (previous[index].item != items[index]) changed.add(index)
+    for (index in addedEnd until items.size) {
+      if (previous[index - items.size + previous.size].item != items[index]) changed.add(index)
+    }
     recycler.itemAnimator?.endAnimations()
     recycler.itemAnimator = if (update.animated) animator else null
     rows = next
-    declaredStarts = declaredStarts(next)
+    declaredStarts = declaredStarts(next, previousStarts = declaredStarts, unchangedBelow = minOf(prefix, changed.firstOrNull() ?: prefix))
     findAnchor()
     findStickyPositions()
     renderer = update.renderer
     completion = update.onApplied
     // LinearLayoutManager keeps its first laid out row where it is through these notifications,
     // so rows inserted or removed above the viewport do not move what is on screen.
-    diff.dispatchUpdatesTo(adapter)
+    if (moved) {
+      // Rows moved: stable ids let RecyclerView keep their views.
+      adapter.notifyDataSetChanged()
+    } else {
+      if (removedEnd > prefix) adapter.notifyItemRangeRemoved(prefix, removedEnd - prefix)
+      if (addedEnd > prefix) adapter.notifyItemRangeInserted(prefix, addedEnd - prefix)
+      // [7] Not when only its index changed: renderers look the index up when they need it.
+      for (index in changed) adapter.notifyItemChanged(index)
+    }
     // [6] Rows arrived above a fling that stopped at the top a moment ago: fling on.
     val hit = edgeHit
     edgeHit = null
@@ -559,19 +589,36 @@ class HybridFlyckListView private constructor(
    * points over 10,000 rows, so the offsets JavaScript computed from the same sizes (end of list,
    * maintainScrollAtEnd) never matched. Each cell is then given exactly the pixels between its edges.
    */
-  private fun declaredStarts(rows: List<Row>): LongArray? {
+  private fun declaredStarts(rows: List<Row>, previousStarts: LongArray? = null, unchangedBelow: Int = 0): LongArray? {
     val density = nativeState.density.toDouble()
     // One extra slot: the total length, which onScroll reports as the content size.
     val starts = LongArray(rows.size + 1)
     var points = 0.0
-    for ((index, row) in rows.withIndex()) {
-      val size = (if (horizontal) row.item.width else row.item.height) ?: return null
+    var from = 0
+    // Rows below `unchangedBelow` kept their sizes: copy their edges, and resume the running total
+    // in points from the last of them (sizes are the declared points, so the sum is exact).
+    if (previousStarts != null && unchangedBelow > 0 && unchangedBelow < previousStarts.size && previousPoints.size > unchangedBelow) {
+      System.arraycopy(previousStarts, 0, starts, 0, unchangedBelow)
+      from = unchangedBelow
+      points = previousPoints[unchangedBelow]
+    }
+    val pointsAt = DoubleArray(rows.size + 1)
+    if (from > 0) System.arraycopy(previousPoints, 0, pointsAt, 0, from)
+    for (index in from until rows.size) {
+      val row = rows[index]
+      val size = (if (horizontal) row.item.width else row.item.height) ?: return null.also { previousPoints = DoubleArray(0) }
       starts[index] = Math.round(points * density)
+      pointsAt[index] = points
       points += size
     }
     starts[rows.size] = Math.round(points * density)
+    pointsAt[rows.size] = points
+    previousPoints = pointsAt
     return starts
   }
+
+  /** The running total in points at each row's edge, from the last declaredStarts. */
+  private var previousPoints = DoubleArray(0)
 
   private fun completeWhenAttached(applied: Long) {
     if (closed) return
