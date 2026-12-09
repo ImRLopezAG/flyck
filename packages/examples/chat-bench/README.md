@@ -25,6 +25,18 @@ bun run test                           # unit tests (test/)
 | `/chats/$chatId`   | The conversation, with its own messenger header, and the composer above the keyboard (`keyboard: { avoid: "inset" }`). |
 | `/contact/$chatId` | Contact info, a sheet opened from the conversation's header.                                                           |
 
+## The Lists drawer
+
+`src/routes/_tabs/chats/_lists.tsx` is a `navigator: "drawer"` layout around the chat list and Archived: All, Unread, Favorites, Groups, the user's own lists (`?list=work`) and Archived, with counts. On an iPad or a wide Android window it docks beside the chats as a sidebar of folders, where a messenger on a tablet shows them. On a phone it opens over the chats from the "…" menu's Lists entry or an edge swipe. It sits inside the Chats tab, so the five bottom tabs stay as they are, and the conversation is outside it, so the conversation's back swipe is never taken by the drawer.
+
+## The conversation
+
+- The native navigation bar: a round back button, the avatar (with its status ring) and name as the title view, which opens contact info, and the video and voice call buttons in one capsule (`group: "calls"`). Android shows the same in its Material top app bar.
+- Bubbles follow light and dark palettes (`src/chat/theme.ts`): white or dark grey incoming, and outgoing tinted from the app's teal. A group's first bubble has a tail; the time and ticks sit inside the bubble, coloured once read.
+- Formatting: `*bold*`, `_italic_`, `~strike~`, `` `code` `` and links (`src/chat/richText.ts`). Formatted messages are drawn by the app module's native `RichText` and measured by `TextMetrics.richSizes`, which build the same attributed string or spans, so their rows keep exact heights. Links open in the in-app browser on iOS and the browser on Android. About one generated text in nine is formatted.
+- Photos: rounded, with the time on a scrim, and a round share button beside the bubble that encodes the bundled photo, writes it to the cache folder and opens `@flyck/share`'s share sheet with the file.
+- The composer: "+" for the attach sheet, the pill field with the sticker button inside, the camera, and the round accent button: a microphone, and send once there is text (`src/chat/composer.ts`).
+
 ## The benchmark's rules
 
 - **Messages are runtime data.** `scripts/generate-messages.ts` writes the conversation on install as one JSON string (`src/generated/messages.ts`, not committed). The app parses it on the phone the first time the conversation is needed. Nothing computed from the messages is built in.

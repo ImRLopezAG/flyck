@@ -96,6 +96,42 @@ The option is type-checked against the layout's own slots. On iOS 26 and later t
 
 Inside the accessory, `useTabAccessoryPlacement()` returns `'inline'` (beside the minimized iOS 26 tab bar, with room for one line) or `'expanded'` (above it). It is always `'expanded'` before iOS 26, on Android and outside an accessory.
 
+## Drawer
+
+`navigator: "drawer"` wraps a layout's child routes in a native drawer. The drawer is not a stack of its own: each child route is still a screen of the navigator above it, and the drawer renders around that screen's content. Its items link to the child routes; picking one replaces the current screen, and the item that matches the location (its path, and every search param it names) shows selected.
+
+```tsx title="src/routes/_tabs/chats/_lists.tsx"
+export const Route = createFileRoute("/_tabs/chats/_lists")({
+  navigator: "drawer",
+  // A function re-runs when the router invalidates, so badges stay current.
+  drawer: () => ({
+    title: "Lists",
+    items: [
+      { id: "all", title: "All chats", icon: { ios: "bubble.left.and.bubble.right", android: "ic_chat" }, to: "/chats" },
+      { id: "unread", title: "Unread", to: "/chats", search: { filter: "unread" }, badge: unreadCount() },
+    ],
+    sections: [{ title: "Your lists", items: [{ id: "work", title: "Work", to: "/chats", search: { list: "work" } }] }],
+    type: "automatic", // or "modal" | "permanent"
+    width: 300,
+  }),
+});
+```
+
+Items take a `title`, an `icon` (an SF Symbol and an Android drawable), a `badge`, a target (`to`, `params`, `search`) or an `onPress`, and an `accessibilityLabel`. Screens under the layout take the screen options of the stack above it.
+
+`useDrawer()` returns `open`, `close`, `toggle`, `isOpen` and `isDocked`. Outside React, such as a header item's `onPress`, `openDrawer()`, `closeDrawer()` and `toggleDrawer()` act on the focused screen's drawer, and `drawerToggleItem()` is a ready header item.
+
+| Platform | Narrow window | Wide window |
+| --- | --- | --- |
+| iOS | A `.sidebar` list in a UIKit panel presented from the leading edge, with a dimming view. A screen-edge pan drives the presentation interactively; a pan, a tap on the dimming view or the VoiceOver escape gesture closes it. | The same list in the primary column of a `UISplitViewController`, docked beside the content. |
+| Android | A Material `NavigationView` in a `DrawerLayout`: edge swipe, scrim, and predictive back, which shrinks and closes the panel. | A standard drawer: the `NavigationView` beside the content. |
+
+`automatic` docks the list on a regular-width iOS window at least `width + 480` points wide, and on an Android window of Material's expanded width (840dp). The docked list moves the content aside by its width, on the leading side, so right-to-left layouts mirror.
+
+Why not a `UISplitViewController` on iPhone too: in a compact width a split view collapses to one column and shows the sidebar as a pushed screen, not a drawer. A panel that UIKit presents with a custom transition is the closest native drawer there: the animation, the interactive pan and the dimming are UIKit's, not JavaScript's. Like the split view's own sidebar, it covers the bars of the screen it opens over.
+
+Limits: the drawer opens inside its screen on Android, below that screen's top app bar; the toolbar's navigation icon does not toggle it by itself, so add `drawerToggleItem()` or your own item. Material 3's selected-item colour comes from the app's theme, not from the route.
+
 ## How sync works
 
 The router keeps a tree of outlets, one per stack, tab and slot. Router navigations update native containers, and native changes (a back swipe, the back button, Android Back, a tab tap, a sheet swipe-down) are written back to the router. Native wins: a change the router did not dispatch counts as user-initiated and cancels any pending router navigation in that outlet.
