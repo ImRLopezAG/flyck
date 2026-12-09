@@ -5,6 +5,7 @@
     "adding-features",
     "plugins",
     "cli",
+    "deploying",
     "nitro-ui-compatibility",
     "testing",
     "migrating-from-expo-router"

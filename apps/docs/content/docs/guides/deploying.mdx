@@ -1,0 +1,106 @@
+---
+title: Deploying
+description: "Build store-ready, signed .ipa, .aab and .apk files with flyck release, on your machine or CI, with no cloud account."
+---
+
+<Status kind="implemented" />
+
+`flyck release` builds a release of the app and signs it with keys you hold. It needs Xcode for iOS and the Android SDK for Android, and no cloud account. Run it from the app root.
+
+```bash
+bunx flyck release android
+bunx flyck release ios
+```
+
+The artifact lands in `dist/release/<platform>/` with a `release.json` beside it. The command prints the same summary:
+
+```text
+flyck release android:
+  path         dist/release/android/ChatBench-1.0.0-2.aab
+  version      1.0.0
+  build number 2
+  signed       yes
+  size         ...
+  sha256       ...
+```
+
+## Versions
+
+`app.json` holds the version and one build number per platform:
+
+```json
+{
+  "name": "MyApp",
+  "version": "1.2.0",
+  "ios": { "buildNumber": 14 },
+  "android": { "versionCode": 14 }
+}
+```
+
+Each release raises the platform's build number by one and writes it back to `app.json`, after the build succeeds. Commit the change. `version` becomes `CFBundleShortVersionString` and `versionName`; the build number becomes `CFBundleVersion` and `versionCode`. They are passed to Xcode and Gradle on the command line, so the native projects keep their defaults.
+
+## Options
+
+| Flag | What it does |
+| --- | --- |
+| `--bump patch\|minor\|major` | Raises `version` before building. |
+| `--build-number <n>` | Uses this build number instead of the stored one plus 1. |
+| `--unsigned` | iOS: stops at an unsigned `.xcarchive`. Android: removes the signature from the artifact. |
+| `--apk` | Android: builds an `.apk` instead of an `.aab`. |
+| `--team-id <id>` | iOS: the Apple team id. |
+| `--export-method <method>` | iOS: `app-store` (default), `ad-hoc`, `development` or `enterprise`. |
+| `--dry-run` | Prints the commands and the version without building or writing. |
+| `--eas` | Writes an EAS custom build config. See [EAS](#eas). |
+
+Without signing keys, a release fails before it builds and names the variables to set. Pass `--unsigned` to build anyway.
+
+## Android
+
+Gradle runs `bundleRelease` (or `assembleRelease` with `--apk`). The Nitro UI Gradle plugin bundles the JavaScript in release mode as part of that build. Set the upload key with four environment variables:
+
+| Variable | Value |
+| --- | --- |
+| `FLYCK_ANDROID_KEYSTORE` | Path to the `.jks` or `.keystore` file. |
+| `FLYCK_ANDROID_KEYSTORE_PASSWORD` | The keystore password. |
+| `FLYCK_ANDROID_KEY_ALIAS` | The key alias. |
+| `FLYCK_ANDROID_KEY_PASSWORD` | The key password. |
+
+They reach Gradle as `android.injected.signing.*` properties, which replace the module's own release `signingConfig` for that build. Nothing is written to `build.gradle.kts` or `gradle.properties`, so no secret lands in the repository. Keep the keystore outside the repo, or in a CI secret file. The printed Gradle command shows the passwords as `****`.
+
+Create an upload key once:
+
+```bash
+keytool -genkeypair -v -keystore ~/keys/upload.jks -alias upload \
+  -keyalg RSA -keysize 2048 -validity 10000
+```
+
+## iOS
+
+`xcodebuild archive` builds the Release configuration for `generic/platform=iOS`; the Nitro UI build phase bundles the JavaScript. `xcodebuild -exportArchive` then writes the `.ipa` with automatic signing.
+
+| Variable or flag | Value |
+| --- | --- |
+| `FLYCK_IOS_TEAM_ID` or `--team-id` | Your Apple team id. Required for an `.ipa`. |
+| `FLYCK_IOS_EXPORT_METHOD` or `--export-method` | `app-store` (default), `ad-hoc`, `development` or `enterprise`. |
+| `FLYCK_ASC_KEY_PATH`, `FLYCK_ASC_KEY_ID`, `FLYCK_ASC_ISSUER_ID` | Optional App Store Connect API key (`.p8`). With it, Xcode creates certificates and profiles itself (`-allowProvisioningUpdates`), so CI needs no logged-in Xcode account. |
+
+Without the API key, the keychain must hold a signing identity. The command checks `security find-identity` and fails early when there is none. `--unsigned` builds an `.xcarchive` you can sign later in Xcode's Organizer.
+
+## Submitting
+
+Upload the artifact with any tool: Transporter or `xcrun altool` for iOS, the Play Console or its API for Android. [EAS Submit](https://docs.expo.dev/submit/introduction/) also accepts any signed build:
+
+```bash
+eas submit --platform ios --path dist/release/ios/MyApp-1.2.0-14.ipa
+eas submit --platform android --path dist/release/android/MyApp-1.2.0-14.aab
+```
+
+## EAS
+
+`flyck release --eas` writes `eas.json` and `.eas/build/flyck-release-{ios,android}.yml`, a [custom build](https://docs.expo.dev/custom-builds/get-started/) that installs Bun, runs `flyck release <platform>` and uploads the artifact. It leaves existing files alone. Store the signing variables as EAS environment variables (the keystore and `.p8` as file variables).
+
+<Callout type="warn">
+The EAS Build config is unverified: it follows the EAS custom build docs but has not been run on an EAS worker.
+</Callout>
+
+EAS Update does not apply. It needs the `expo-updates` runtime, which a Flyck app doesn't ship, so over-the-air updates need a store release.

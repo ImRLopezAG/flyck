@@ -1,5 +1,8 @@
 {
   "name": "ChatBench",
+  "version": "1.0.0",
+  "ios": { "buildNumber": 1 },
+  "android": { "versionCode": 1 },
   "modules": [
     "Modules/*",
     "node_modules/@flyck/device/audio",
