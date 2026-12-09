@@ -206,25 +206,29 @@ final class FlyckCollectionView: UICollectionView, UICollectionViewDelegateFlowL
     }
   }
 
+  /// The last event sent, so layout passes that change nothing send nothing.
+  private var reported: [Double] = []
+
   func reportScroll() {
     guard let onScroll else { return }
     reportedContentSize = contentSize
-    let offset = FlyckListPoint(x: Double(contentOffset.x), y: Double(contentOffset.y))
-    let content = FlyckListSize(
-      width: Double(contentSize.width), height: Double(contentSize.height))
-    let viewport = FlyckListSize(width: Double(bounds.width), height: Double(bounds.height))
     var first = -1
     var last = -1
-    let visible = bounds
     for indexPath in indexPathsForVisibleItems {
-      guard let frame = flow.layoutAttributesForItem(at: indexPath)?.frame, frame.intersects(visible) else { continue }
+      guard let frame = flow.layoutAttributesForItem(at: indexPath)?.frame, frame.intersects(bounds) else { continue }
       let index = indexPath.item
       if first < 0 || index < first { first = index }
       if index > last { last = index }
     }
+    let values = [contentOffset.x, contentOffset.y, contentSize.width, contentSize.height,
+                  bounds.width, bounds.height, CGFloat(first), CGFloat(last)].map { Double($0) }
+    guard values != reported else { return }
+    reported = values
     do {
       try onScroll.callSync(FlyckListScrollEvent(
-        contentOffset: offset, contentSize: content, layoutMeasurement: viewport,
+        contentOffset: FlyckListPoint(x: values[0], y: values[1]),
+        contentSize: FlyckListSize(width: values[2], height: values[3]),
+        layoutMeasurement: FlyckListSize(width: values[4], height: values[5]),
         firstVisibleIndex: Double(first), lastVisibleIndex: Double(last)))
     } catch {
       UIErrorHandler.report(error)
@@ -250,6 +254,8 @@ final class FlyckCollectionView: UICollectionView, UICollectionViewDelegateFlowL
   // keeps the anchor in place through those changes too.
   override func layoutSubviews() {
     super.layoutSubviews()
+    // Cells appear in layout passes, not only on scroll: report the visible range they make.
+    defer { reportScroll() }
     guard let anchorId, !fingerDown, bounds.width > 0, bounds.height > 0,
           let indexPath = source.indexPath(for: anchorId),
           let frame = flow.layoutAttributesForItem(at: indexPath)?.frame else { return }

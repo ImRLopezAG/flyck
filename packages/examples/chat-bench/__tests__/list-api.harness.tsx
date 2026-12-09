@@ -92,11 +92,11 @@ describe("flyck List (FlashList / Legend List API)", () => {
         renderItem={list.renderItem}
         ListHeaderComponent={() => {
           seen.header = true;
-          return <Text>header</Text>;
+          return <Text numberOfLines={1} iosRenderer="core-text">header</Text>;
         }}
         ListFooterComponent={() => {
           seen.footer = true;
-          return <Text>footer</Text>;
+          return <Text numberOfLines={1} iosRenderer="core-text">footer</Text>;
         }}
         ItemSeparatorComponent={Separator}
         layout={{ flex: 1 }}
@@ -114,7 +114,7 @@ describe("flyck List (FlashList / Legend List API)", () => {
         renderItem={list.renderItem}
         ListEmptyComponent={() => {
           empty = true;
-          return <Text>nothing here</Text>;
+          return <Text numberOfLines={1} iosRenderer="core-text">nothing here</Text>;
         }}
         layout={{ flex: 1 }}
       />,

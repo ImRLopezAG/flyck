@@ -30,6 +30,59 @@ source.replaceData(messages.map((message) => ({ type: "message", key: message.id
 
 Android's `RecyclerView` already lays out real sizes and keeps its first visible row in place, so there flyck adds exact offsets and the drag rule.
 
+## Coming from FlashList / Legend List
+
+`List` takes the props of FlashList v2 (2.3) and Legend List (3.9), so most screens port by changing the import:
+
+```tsx
+import { List, type ListRef } from "@flyck/ui";
+
+const ref = useRef<ListRef<Message>>(null);
+<List
+  ref={ref}
+  data={messages}
+  keyExtractor={(message) => message.id}
+  getItemType={(message) => message.kind}
+  getFixedItemSize={(message) => heightOf(message)} // optional: exact layout, no estimates
+  renderItem={({ item }) => <Bubble message={item} />}
+  initialScrollAtEnd
+  maintainScrollAtEnd
+  onStartReached={loadOlder}
+/>;
+ref.current?.scrollToIndex({ index: 0, animated: true });
+```
+
+| Prop / method | FlashList v2 | Legend List | flyck `List` |
+| --- | --- | --- | --- |
+| `data`, `renderItem({ item, index, target, extraData })` | yes | yes | yes. `target` is always `"Cell"`; `getIndex()` reads the current index |
+| `keyExtractor` | yes | yes | yes (default `item.id`, then `item.key`, then the index) |
+| `getItemType` | yes | yes | yes: one native recycling pool per type |
+| `extraData` | yes | yes | yes: re-renders visible rows |
+| `estimatedItemSize` | removed in v2 | yes | yes (iOS only; Android lays out real sizes) |
+| `getFixedItemSize` | no | yes | yes, and when every row has one nothing is estimated. Add `headerSize`, `footerSize`, `itemSeparatorSize` for those rows |
+| `ListHeaderComponent` / `ListFooterComponent` / `ListEmptyComponent` | yes | yes | yes (component or element; the `…Style` props are not supported) |
+| `ItemSeparatorComponent({ leadingItem, trailingItem })` | yes | yes | yes |
+| `onEndReached` / `onStartReached` + `…Threshold` | yes | yes | yes, in visible lengths, default 0.5 |
+| `maintainVisibleContentPosition` | object, on by default | on by default | always on natively; `autoscrollToBottomThreshold` and `startRenderingFromBottom` are honoured, `disabled` is not |
+| `maintainScrollAtEnd` (+ `maintainScrollAtEndThreshold`) | via `autoscrollToBottomThreshold` | yes | yes (pins without animation) |
+| `initialScrollAtEnd` / `alignItemsAtEnd` | `startRenderingFromBottom` / no | yes / yes | yes / yes (vertical) |
+| `initialScrollIndex` (number or `{ index, viewPosition }`) | yes | yes | yes |
+| `inverted` | deprecated | no | no: a dev warning points to the props above |
+| `onViewableItemsChanged` / `viewabilityConfig` | yes | yes | yes. Percent thresholds need every row's size; `minimumViewTime` and `waitForInteraction` are not supported |
+| `refreshing` / `onRefresh` / `progressViewOffset` | yes | yes | yes (+ `refreshTintColor`) |
+| `contentContainerStyle` | yes | yes | padding only |
+| `horizontal`, `onScroll`, `onLoad` | yes | yes | yes. `onScroll` also gets `contentSize`, `layoutMeasurement` and the visible index range |
+| `ref.scrollToIndex` / `scrollToItem` / `scrollToOffset` / `scrollToEnd` / `scrollToTop` | yes | yes | yes. Exact and animated when sizes are known; otherwise `scrollToIndex` and `scrollToEnd` place the row without animation |
+| `ref.getState()` | no | yes | a subset: `scroll`, `scrollLength`, `contentLength`, `isAtStart`, `isAtEnd`, `start`, `end` |
+| `useRecyclingState` | yes | yes | yes |
+| `stickyHeaderIndices`, `numColumns`, `masonry`, `drawDistance`, `overrideItemLayout`, `renderScrollComponent` | yes | partly | not yet: native recycling decides what to draw ahead |
+
+Native extras: exact layout from `getFixedItemSize`, the reading position kept through prepends and flings, rows that never re-render because their index changed, and anchors that never fight a finger. The NitroUI form (`dataSource` + `renderers` + `anchorItem`) still works and takes the same shared props.
+
+Deprecated, with their replacements: `contentPadding` → `contentContainerStyle` (`paddingTop`, …); `refreshControl` → `refreshing`, `onRefresh`, `progressViewOffset`, `refreshTintColor`; the renderer's `index` → `getIndex()`.
+
+How it compares on device: [List benchmark](https://github.com/ImRLopezAG/flyck/blob/main/docs/research/list-benchmark.md).
+
 ## Rendering rows
 
 Renderers receive `{ item, getIndex }`. Render from `item`. A row does not re-render when only its index changes, so read `getIndex()` only for side effects at bind time, such as loading a page near an edge:
