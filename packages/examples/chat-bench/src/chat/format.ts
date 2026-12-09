@@ -37,5 +37,8 @@ export function dayLabel(day: number, today: number): string {
 const ROOM_IN = "    ⠀";
 const ROOM_OUT = "      ⠀";
 
+/** The room kept after a message's text for its time, and its ticks when it is the reader's own. */
+export const metaRoom = (me: boolean) => (me ? ROOM_OUT : ROOM_IN);
+
 /** A message's text as drawn and measured: followed by room for its time. */
-export const withMetaRoom = (text: string, me: boolean) => text + (me ? ROOM_OUT : ROOM_IN);
+export const withMetaRoom = (text: string, me: boolean) => text + metaRoom(me);

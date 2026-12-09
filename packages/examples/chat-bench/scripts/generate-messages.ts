@@ -172,6 +172,37 @@ function voiceSeconds(rand: () => number): number {
   return Math.min(300, Math.max(1, Math.round(16 * Math.exp(0.8 * normal))));
 }
 
+const SNIPPETS = ["git pull", "npm test", "ls -la", "brew update", "cd ~/photos", "TODO.md"];
+const LINKS = [
+  "https://example.org/trail-map",
+  "https://example.com/menu",
+  "www.example.net/tickets",
+  "https://example.org/recipes/pasta",
+];
+
+/**
+ * Messengers' formatting on about one text in nine: *bold*, _italic_, ~strikethrough~, `code` and
+ * links. Picked by the message's id, after the text is written, so the seeded draws (and with them
+ * the grammar, times and mix) stay what they were.
+ */
+export function formatted(id: number, text: string): string {
+  if (id % 9 !== 4) return text;
+  switch (Math.floor(id / 9) % 6) {
+    case 0:
+      return `*${text}*`;
+    case 1:
+      return `_${text}_`;
+    case 2:
+      return `${text} ~maybe~ *for sure*`;
+    case 3:
+      return `${text}, run \`${SNIPPETS[id % SNIPPETS.length]}\` first`;
+    case 4:
+      return `${text} ${LINKS[id % LINKS.length]}`;
+    default:
+      return `${text}\n_details:_ ${LINKS[(id + 1) % LINKS.length]}`;
+  }
+}
+
 export function generateMessages(seed = 2026, count = MESSAGE_COUNT): GeneratedMessage[] {
   const rand = random(seed);
   const messages: GeneratedMessage[] = [];
@@ -193,7 +224,7 @@ export function generateMessages(seed = 2026, count = MESSAGE_COUNT): GeneratedM
     const timestamp = new Date(time * 1000).toISOString().replace(".000Z", "Z");
     const type = rand();
     if (type < 0.8) {
-      messages.push({ id, author, timestamp, type: "text", text: text(rand) });
+      messages.push({ id, author, timestamp, type: "text", text: formatted(id, text(rand)) });
     } else if (type < 0.92) {
       const photo = pick(rand, PHOTOS);
       const message: GeneratedMessage = {

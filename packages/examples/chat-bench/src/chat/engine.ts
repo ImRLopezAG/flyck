@@ -1,5 +1,6 @@
 import type { ListItem } from "nitro-ui-renderer";
-import { clock, dayNumber, duration, withMetaRoom } from "./format";
+import { clock, dayNumber, duration, metaRoom, withMetaRoom } from "./format";
+import { isPlain, parseRich, shownText, withPlainTail, type RichRun } from "./richText";
 import {
   PHOTO_WIDTH,
   photoHeight,
@@ -31,8 +32,15 @@ export type MessageRow = {
   readonly time: string;
   /** Starts a group of messages from one person: drawn with a tail and more space above. */
   readonly first: boolean;
-  /** The text or caption, with room for the time at the end. */
+  /** The text or caption as the reader sees it, with room for the time at the end. */
   readonly text?: string;
+  /** A formatted text or caption: its runs, with room for the time at the end. Drawn by RichText. */
+  readonly rich?: RichRun[];
+  /** The formatted text's measured size, set when it is measured. */
+  richWidth?: number;
+  richHeight?: number;
+  /** The reader's own message has been read: its ticks are coloured. */
+  readonly read: boolean;
   readonly photo?: string;
   readonly photoHeight?: number;
   /** The photo's layout, made once with the row. */
@@ -55,6 +63,11 @@ export interface ChatEngineOptions {
   layout: ChatLayout;
   /** Heights, in points, of texts wrapped at `width`. One native call per batch. */
   measure: (texts: string[], width: number) => number[];
+  /**
+   * Sizes, in points, of formatted texts wrapped at `width`, as RichText draws them. Without it,
+   * a formatted text is measured as its plain text.
+   */
+  measureRich?: (texts: RichRun[][], width: number) => { width: number; height: number }[];
   /** Wall-clock seconds (see format.wallNow). */
   now: () => number;
   /** Rows shown at launch, rows per page, most rows kept in the list. */
@@ -81,6 +94,7 @@ export class ChatEngine {
   private readonly messages: readonly Message[];
   readonly layout: ChatLayout;
   private readonly measure: ChatEngineOptions["measure"];
+  private readonly measureRich: ChatEngineOptions["measureRich"];
   private readonly now: () => number;
   private readonly history: (DayRow | MessageRow)[] = [];
   private readonly historyHeights: number[] = [];
@@ -102,6 +116,7 @@ export class ChatEngine {
     this.messages = options.messages;
     this.layout = options.layout;
     this.measure = options.measure;
+    this.measureRich = options.measureRich;
     this.now = options.now;
     this.initial = options.initial ?? 200;
     this.page = options.page ?? 300;
@@ -178,10 +193,20 @@ export class ChatEngine {
     }
   }
 
+  /** A text as a row shows it: plain, or formatted with its runs. */
+  private body(source: string | undefined, me: boolean): Pick<MessageRow, "text" | "rich"> {
+    if (source === undefined) return {};
+    const runs = parseRich(source);
+    if (isPlain(runs)) return { text: withMetaRoom(source, me) };
+    return { text: withMetaRoom(shownText(runs), me), rich: withPlainTail(runs, metaRoom(me)) };
+  }
+
   private messageRow(message: Message, first: boolean): MessageRow {
     const me = message.author === "me";
     const time = clock(fileSeconds(message));
-    const text = message.text === undefined ? undefined : withMetaRoom(message.text, me);
+    const { text, rich } = this.body(message.text, me);
+    // Everything in the file has been read; only what the reader sends now waits for it.
+    const read = me;
     if (message.type === "photo") {
       const height = photoHeight(message.width ?? 1, message.height ?? 1);
       return {
@@ -191,6 +216,8 @@ export class ChatEngine {
         time,
         first,
         text,
+        rich,
+        read,
         photo: message.photo,
         photoHeight: height,
         photoLayout: { width: PHOTO_WIDTH, height },
@@ -198,9 +225,18 @@ export class ChatEngine {
     }
     if (message.type === "voice") {
       const seconds = message.duration ?? 0;
-      return { kind: "voice", id: message.id, me, time, first, duration: seconds, durationLabel: duration(seconds) };
+      return {
+        kind: "voice",
+        id: message.id,
+        me,
+        time,
+        first,
+        read,
+        duration: seconds,
+        durationLabel: duration(seconds),
+      };
     }
-    return { kind: "text", id: message.id, me, time, first, text };
+    return { kind: "text", id: message.id, me, time, first, text, rich, read };
   }
 
   /** The height of a row without text, or NaN until its text is measured. */
@@ -218,20 +254,36 @@ export class ChatEngine {
     for (let k = lo; k < hi; k++) {
       if (Number.isNaN(this.height(k))) (this.row(k).kind === "text" ? texts : captions).push(k);
     }
-    const apply = (rows: number[], width: number) => {
-      if (rows.length === 0) return;
-      const heights = this.measure(
-        rows.map((k) => (this.row(k) as MessageRow).text!),
-        width,
+    const setText = (k: number, text: number) => {
+      const row = this.row(k) as MessageRow;
+      this.setHeight(
+        k,
+        row.kind === "text" ? textRowHeight(row.first, text) : photoRowHeight(row.first, row.photoHeight!, text),
       );
-      rows.forEach((k, i) => {
-        const row = this.row(k) as MessageRow;
-        const text = heights[i]!;
-        this.setHeight(
-          k,
-          row.kind === "text" ? textRowHeight(row.first, text) : photoRowHeight(row.first, row.photoHeight!, text),
+    };
+    const apply = (rows: number[], width: number) => {
+      const isRich = (k: number) => this.measureRich !== undefined && (this.row(k) as MessageRow).rich !== undefined;
+      const plain = rows.filter((k) => !isRich(k));
+      const rich = rows.filter(isRich);
+      if (plain.length > 0) {
+        const heights = this.measure(
+          plain.map((k) => (this.row(k) as MessageRow).text!),
+          width,
         );
-      });
+        plain.forEach((k, i) => setText(k, heights[i]!));
+      }
+      if (rich.length > 0) {
+        const sizes = this.measureRich!(
+          rich.map((k) => (this.row(k) as MessageRow).rich!),
+          width,
+        );
+        rich.forEach((k, i) => {
+          const row = this.row(k) as MessageRow;
+          row.richWidth = sizes[i]!.width;
+          row.richHeight = sizes[i]!.height;
+          setText(k, sizes[i]!.height);
+        });
+      }
     };
     apply(texts, this.layout.textWidth);
     apply(captions, this.layout.captionWidth);
@@ -311,7 +363,8 @@ export class ChatEngine {
       me,
       time: clock(now),
       first: startsDay || previous.me !== me,
-      text: withMetaRoom(text, me),
+      ...this.body(text, me),
+      read: false,
     };
     this.live.push(row);
     this.liveHeights.push(Number.NaN);

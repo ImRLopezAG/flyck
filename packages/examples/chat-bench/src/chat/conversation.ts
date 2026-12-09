@@ -29,6 +29,7 @@ function createChat(options: Partial<ChatEngineOptions> = {}) {
     messages: conversationMessages(),
     layout: chatLayout(native.windowWidth),
     measure: (texts, width) => native.heights(texts, FONT_SIZE, width),
+    measureRich: (texts, width) => native.richSizes(texts, FONT_SIZE, width),
     now: () => wallNow(),
     ...options,
   });
