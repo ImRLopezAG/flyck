@@ -652,6 +652,41 @@ index 9f864a2bf30eaece14dff3b2b4406f7addc85f7a..1d6a7ca8f26a46914847d30acc12a2b4
        const layoutNode = getViewLayoutNode(instance);
        mountedViews.delete(layoutNode);
        // TODO: eagerly "gc", figure out if this is a good idea performance wise
+diff --git a/src/components/List/List.tsx b/src/components/List/List.tsx
+index 24c35c2c516d06864ccc7916395873be2bfc85ba..0ac8fbf1c1e418d48f8e9150074a74d84b6ff632 100644
+--- a/src/components/List/List.tsx
++++ b/src/components/List/List.tsx
+@@ -122,6 +122,9 @@ function ListInstance<Types>(props: ListProps<Types>) {
+     }
+     const list = view
+     const warnedTypes = __DEV__ ? new Set<string>() : undefined
++    // [flyck patch] Slow binds per row type. One slow bind in a debug build is usually a GC pause
++    // or unoptimised JS; a type that keeps binding slowly is worth a warning.
++    const slowBinds = __DEV__ ? new Map<string, number>() : undefined
+     let connected = true
+     let applying = false
+     let appliedEntries: readonly ListDataSourceEntry<Types>[] | undefined
+@@ -221,13 +224,16 @@ function ListInstance<Types>(props: ListProps<Types>) {
+         if (__DEV__ && warnedTypes !== undefined) {
+           const elapsed = performance.now() - start
+           const type = entry.item.type
+-          if (elapsed > 1000 / 120 && !warnedTypes.has(type)) {
++          const slow = elapsed > 1000 / 120 ? (slowBinds?.get(type) ?? 0) + 1 : 0
++          if (slow > 0) slowBinds?.set(type, slow)
++          if (slow >= 5 && !warnedTypes.has(type)) {
+             warnedTypes.add(type)
+             const duration = elapsed.toFixed(1)
+             console.warn(
+-              `[List] Binding row type "${type}" at index ${index} took ${duration} ms on the UI thread. ` +
+-              'A frame at 120 Hz is 8.3 ms. Profile the row render and commit in a Release build, ' +
+-              'and move repeated work out of the row render.',
++              `[List] Row type "${type}" took over 8.3 ms (a frame at 120 Hz) to bind ${slow} times; ` +
++              `the last, at index ${index}, took ${duration} ms on the UI thread. Debug builds run ` +
++              'unoptimised JavaScript and can be several times slower, so profile the row render and ' +
++              'commit in a Release build, and move repeated work out of the row render.',
+             )
+           }
+         }
 diff --git a/src/components/ScrollView.tsx b/src/components/ScrollView.tsx
 index 916c8e83d4f2b6bdc216a33a94b0396ab960a59f..e77567ecdef1ce17d231d30eb86f1788d2e0a247 100644
 --- a/src/components/ScrollView.tsx
