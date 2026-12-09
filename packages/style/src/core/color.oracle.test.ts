@@ -39,9 +39,8 @@ a `grad` hue and an inherited object key every run. The driver renders the text,
 
 Limits: `color-mix()`, `oklab()` and `oklch()` are not generated, so their results are not
 checked; nor are channels outside their range, `none` outside rgb's first channel and hsl's saturation, or numbers in
-exponent form. `color-mix()` departs from CSS Color 5 §2.1 where nothing here decides which it
-owes: two 0% weights give `transparent` where the spec makes the function invalid, and weights
-outside 0..100% are used where the spec makes them invalid.
+exponent form. `color-mix()` follows CSS Color 5 §2.1 on its weights (two 0% weights, or one
+outside 0..100%, give null), checked in `src/core/color.test.ts`.
 */
 import fc from "fast-check";
 import { differs, oracleProperty, pass, violation, type Observation } from "@tanstack/oracles";

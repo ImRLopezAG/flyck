@@ -142,7 +142,11 @@ function functional(name: string, body: string): number | null {
   return null;
 }
 
-/** `color-mix(in <space>, A p%, B q%)`, mixed in sRGB. Mixing with `transparent` only scales alpha. */
+/**
+ * `color-mix(in <space>, A p%, B q%)`, mixed in sRGB. Mixing with `transparent` only scales alpha.
+ * As CSS Color 5 §2.1 says, a weight outside 0..100% or two 0% weights make it invalid (null); a
+ * sum under 100% scales the alpha, and a sum over 100% is scaled down.
+ */
 function colorMix(body: string): number | null {
   const [, first = "", second = ""] = splitArgs(body);
   const part = (text: string) => {
@@ -154,6 +158,9 @@ function colorMix(body: string): number | null {
   const a = part(first);
   const b = part(second);
   if (a.color === null || b.color === null) return null;
+  const weights = [a.weight, b.weight].filter((weight) => weight !== undefined);
+  if (weights.some((weight) => !(weight >= 0 && weight <= 1))) return null;
+  if (weights.length === 2 && weights.every((weight) => weight === 0)) return null;
   const wa = a.weight ?? (b.weight === undefined ? 0.5 : 1 - b.weight);
   const wb = b.weight ?? 1 - wa;
   const [ra, ga, ba, aa] = unpack(a.color);
