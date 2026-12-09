@@ -2,6 +2,7 @@
 export * from "./layout";
 export {
   List,
+  SectionList,
   simulateListTouch,
   useRecyclingState,
   type ListContentContainerStyle,
@@ -11,6 +12,8 @@ export {
   type ListRenderers,
   type ListRenderItemInfo,
   type ListScrollEvent,
+  type ListSection,
+  type SectionListProps,
   type ListSourceProps,
   type ScrollToIndexParams,
   type ViewabilityConfig,

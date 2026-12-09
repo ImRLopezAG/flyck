@@ -9,7 +9,8 @@ const ignored = [
   "docs/plans/**",
   "**/nitrogen/generated/**",
   // The React Native benchmark app keeps its own npm install and RN style; see its README.
-  "packages/examples/list-bench-rn/**",
+  "packages/examples/list-bench-flashlist/**",
+  "packages/examples/list-bench-legendlist/**",
 ];
 
 export default defineConfig({

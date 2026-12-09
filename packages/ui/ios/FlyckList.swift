@@ -17,6 +17,8 @@ internal import UIKit
 //     arrives keeps its speed through the prepend instead of stopping dead (see restore).
 // [6] Rows rebind only when their content changes, not when their index does: a page of older
 //     rows shifts every index, and rebinding re-rendered every visible row.
+// [7] Sticky rows (section headers): the current one is rendered into an overlay cell above the
+//     list and pushed out by the next, all on the main thread with no JavaScript per frame.
 //
 // Remove it once NitroUI ships these (see docs/upstream/nitro-ui-list.md).
 
@@ -193,6 +195,73 @@ final class FlyckCollectionView: UICollectionView, UICollectionViewDelegateFlowL
   func scrollViewDidScroll(_ scrollView: UIScrollView) {
     sampleVelocity()
     reportScroll()
+    updateSticky()
+  }
+
+  // MARK: Sticky rows [7]
+
+  private var stickyIds: [String] = []
+  private let stickyContent = FlyckListCellContentView()
+  private lazy var stickyContainer = HybridFlyckListCellView(content: stickyContent)
+  /// The item the overlay shows, and the version it was rendered at.
+  private var stickyShown: FlyckListItem?
+  /// The overlay's cell id for the JavaScript renderer; never a real cell's.
+  private let stickyCellId = -1.0
+
+  func setStickyIds(_ ids: [String]) {
+    stickyIds = ids
+    stickyShown = nil
+    updateSticky()
+  }
+
+  /// The last sticky row whose top has scrolled to or above the viewport's top, by binary search
+  /// over the sticky rows in list order.
+  private func currentSticky(at top: CGFloat) -> (index: Int, frame: CGRect)? {
+    var low = 0
+    var high = stickyIds.count - 1
+    var found: (Int, CGRect)?
+    while low <= high {
+      let mid = (low + high) / 2
+      guard let path = source.indexPath(for: stickyIds[mid]),
+            let frame = flow.layoutAttributesForItem(at: path)?.frame else { return found }
+      if frame.minY <= top {
+        found = (mid, frame)
+        low = mid + 1
+      } else {
+        high = mid - 1
+      }
+    }
+    return found
+  }
+
+  private func updateSticky() {
+    guard !stickyIds.isEmpty, !isHorizontal, let host = superview, bounds.height > 0,
+          let (position, frame) = currentSticky(at: contentOffset.y), frame.minY < contentOffset.y,
+          let item = known[stickyIds[position]] else {
+      stickyContent.isHidden = true
+      return
+    }
+    var top: CGFloat = 0
+    if position + 1 < stickyIds.count, let path = source.indexPath(for: stickyIds[position + 1]),
+       let next = flow.layoutAttributesForItem(at: path)?.frame {
+      top = min(0, next.minY - contentOffset.y - frame.height)
+    }
+    if stickyContent.superview !== host { host.addSubview(stickyContent) }
+    stickyContent.isHidden = false
+    let target = CGRect(x: self.frame.minX + frame.minX, y: self.frame.minY + top, width: frame.width, height: frame.height)
+    if stickyContent.frame != target {
+      let node = stickyContainer.layoutNode.ref
+      NLSetWidth(node, Float(frame.width), NLPoint)
+      NLSetHeight(node, Float(frame.height), NLPoint)
+      stickyContent.frame = target
+    }
+    guard stickyShown != item, let renderer, let index = indices[item.id] else { return }
+    stickyShown = item
+    do {
+      try renderer.callSync((stickyCellId, stickyContainer, item.id, Double(index)))
+    } catch {
+      UIErrorHandler.report(error)
+    }
   }
 
   /// The content size reported last, so a size change alone (rows added, a page prepended) also
@@ -255,7 +324,10 @@ final class FlyckCollectionView: UICollectionView, UICollectionViewDelegateFlowL
   override func layoutSubviews() {
     super.layoutSubviews()
     // Cells appear in layout passes, not only on scroll: report the visible range they make.
-    defer { reportScroll() }
+    defer {
+      reportScroll()
+      updateSticky()
+    }
     guard let anchorId, !fingerDown, bounds.width > 0, bounds.height > 0,
           let indexPath = source.indexPath(for: anchorId),
           let frame = flow.layoutAttributesForItem(at: indexPath)?.frame else { return }
@@ -527,6 +599,8 @@ final class FlyckCollectionView: UICollectionView, UICollectionViewDelegateFlowL
 
   func disconnect() {
     stopMomentum()
+    stickyShown = nil
+    stickyContent.isHidden = true
     anchorId = nil
     generation += 1
     renderer = nil
@@ -703,6 +777,10 @@ final class HybridFlyckListView: HybridFlyckListViewSpec {
     guard estimate != estimatedItemSize else { return }
     estimatedItemSize = estimate
     try schedule()
+  }
+
+  func setStickyItemIds(ids: [String]) throws {
+    view.list.setStickyIds(ids)
   }
 
   func setContentPadding(padding insets: FlyckListInsets) throws {

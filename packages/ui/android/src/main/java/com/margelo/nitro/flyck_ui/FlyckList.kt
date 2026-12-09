@@ -36,6 +36,8 @@ import kotlin.math.roundToInt
 // [6] Momentum through a late page: a fling that hits the loaded top edge before the next page
 //     arrives flings on with the speed it had once the page is in (see applyRows), as on iOS.
 // [7] Rows rebind only when their content changes, not when their index does.
+// [8] Sticky rows (section headers): the current one is rendered into an overlay cell above the
+//     list and pushed out by the next, on the UI thread with no JavaScript per frame.
 //
 // Remove it once NitroUI ships these (see docs/upstream/nitro-ui-list.md).
 
@@ -142,6 +144,7 @@ class HybridFlyckListView private constructor(
         }
         trackedOffset += if (horizontal) dx else dy
         reportOffset()
+        updateSticky()
       }
     })
     shell.addView(recycler)
@@ -191,6 +194,91 @@ class HybridFlyckListView private constructor(
   private fun findAnchor() {
     val id = anchorId
     anchorPosition = if (id == null) RecyclerView.NO_POSITION else rows.indexOfFirst { it.item.id == id }
+  }
+
+  // [8] Sticky rows -------------------------------------------------------------------------------
+
+  private var stickyIds: Array<String> = emptyArray()
+  /** Row positions of the sticky ids in the current rows, ascending. */
+  private var stickyPositions = IntArray(0)
+  private val stickyState = ViewState(NitroViewGroup(shell.context))
+  private val stickyContainer = HybridFlyckListCellView(stickyState)
+  private val stickyCell = Cell(shell.context, stickyState)
+  private var stickyShown: FlyckListItem? = null
+  private val stickyHeights = mutableMapOf<String, Int>()
+
+  override fun setStickyItemIds(ids: Array<String>) {
+    stickyIds = ids
+    stickyShown = null
+    findStickyPositions()
+    updateSticky()
+  }
+
+  private fun findStickyPositions() {
+    if (stickyIds.isEmpty()) {
+      stickyPositions = IntArray(0)
+      return
+    }
+    val wanted = stickyIds.toHashSet()
+    val found = ArrayList<Int>()
+    for ((index, row) in rows.withIndex()) if (row.item.id in wanted) found.add(index)
+    stickyPositions = found.toIntArray()
+  }
+
+  private fun hideSticky() {
+    if (stickyCell.visibility != View.GONE) stickyCell.visibility = View.GONE
+  }
+
+  private fun updateSticky() {
+    val positions = stickyPositions
+    if (positions.isEmpty() || horizontal || closed) return hideSticky()
+    val first = layout.findFirstVisibleItemPosition()
+    if (first == RecyclerView.NO_POSITION) return hideSticky()
+    // The last sticky row at or above the first visible row.
+    var low = 0
+    var high = positions.size - 1
+    var slot = -1
+    while (low <= high) {
+      val mid = (low + high) ushr 1
+      if (positions[mid] <= first) { slot = mid; low = mid + 1 } else high = mid - 1
+    }
+    if (slot < 0) return hideSticky()
+    val position = positions[slot]
+    val row = rows.getOrNull(position) ?: return hideSticky()
+    val own = layout.findViewByPosition(position)
+    // Not stuck yet: the row itself is fully in place at the top.
+    if (own != null && own.top >= recycler.paddingTop) return hideSticky()
+    val starts = declaredStarts
+    val height = when {
+      starts != null && position < rows.size -> (starts[position + 1] - starts[position]).toInt()
+      own != null -> own.height.also { stickyHeights[row.item.id] = it }
+      else -> stickyHeights[row.item.id] ?: return hideSticky()
+    }
+    var top = 0
+    val nextPosition = positions.getOrNull(slot + 1)
+    if (nextPosition != null) {
+      val next = layout.findViewByPosition(nextPosition)
+      if (next != null) top = minOf(0, next.top - recycler.paddingTop - height)
+    }
+    if (stickyCell.parent == null) shell.addView(stickyCell)
+    stickyCell.visibility = View.VISIBLE
+    val width = recycler.width - recycler.paddingLeft - recycler.paddingRight
+    val render = renderer
+    if (stickyShown != row.item && render != null) {
+      stickyShown = row.item
+      val density = nativeState.density
+      stickyState.layoutNode.setLayoutConstraints((width / density), (height / density))
+      stickyState.setFrame(Frame(0.0, 0.0, width / density.toDouble(), height / density.toDouble()))
+      render.callSync(STICKY_CELL_ID, stickyContainer, row.item.id, position.toDouble())
+    }
+    stickyCell.mainAxisPixels = height
+    stickyCell.measure(
+      View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY),
+      View.MeasureSpec.makeMeasureSpec(height, View.MeasureSpec.EXACTLY),
+    )
+    val left = recycler.paddingLeft
+    val y = recycler.paddingTop + top
+    stickyCell.layout(left, y, left + width, y + height)
   }
 
   override fun setContentPadding(padding: FlyckListInsets) {
@@ -318,6 +406,7 @@ class HybridFlyckListView private constructor(
       }
       if (anchored) alignAnchor()
       reportOffset()
+      updateSticky()
       if (update != null) {
         val running = recycler.itemAnimator
         // Animations also finish when the activity is destroyed (a configuration change such as
@@ -448,6 +537,7 @@ class HybridFlyckListView private constructor(
     rows = next
     declaredStarts = declaredStarts(next)
     findAnchor()
+    findStickyPositions()
     renderer = update.renderer
     completion = update.onApplied
     // LinearLayoutManager keeps its first laid out row where it is through these notifications,
@@ -618,6 +708,9 @@ class HybridFlyckListView private constructor(
   }
 
   companion object : HybridFlyckListViewSpec.Companion {
+    /** The sticky overlay's cell id for the JavaScript renderer; never a real cell's. */
+    private const val STICKY_CELL_ID = -1.0
+
     override fun constructor(queueMicrotask: Callback<(Callback<() -> Unit>) -> Unit>): HybridFlyckListView {
       val shell = Shell(AndroidHost.context)
       return HybridFlyckListView(shell, ViewState(shell))

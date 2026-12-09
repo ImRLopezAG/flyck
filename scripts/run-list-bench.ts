@@ -1,8 +1,9 @@
 #!/usr/bin/env bun
 // Drives the list benchmark (docs/research/list-benchmark.md) on one device: for each list,
-// scenario and run it cold-launches the app on a deep link through the T3 agent-device CLI, waits
-// for the in-app workload to report, and adds what only the host can measure (Android gfxinfo,
-// memory, CPU; iOS footprint, CPU and the RN app's UI-thread frame log).
+// scenario and run it cold-launches that list's benchmark app on a deep link through the T3
+// agent-device CLI, waits for the in-app workload to report, and adds what the host measures:
+// the apps' native probe (UI-thread frames and visible blank area, read from the device log),
+// Android gfxinfo, memory and CPU.
 //
 //   AGENT_DEVICE=<path from device_open> bun scripts/run-list-bench.ts --platform ios \
 //     --device <udid|serial> [--lists flyck,flashlist,legendlist] [--scenarios cold,fling,...] [--runs 3]
@@ -19,10 +20,11 @@ type Result = { list: string; platform: string; scenario: string; run: number; m
 
 const OUT = "/tmp/flyck-bench/list-bench";
 const PORT = 8095;
+/** One app per list (packages/examples/list-bench-*), each with nothing but the benchmark screen. */
 const APPS: Record<string, { id: string; url: (scenario: string, run: number) => string }> = {
-  flyck: { id: "dev.flyck.chatbench", url: (s, r) => `chatbench://bench?scenario=${s}&run=${r}` },
-  flashlist: { id: "dev.flyck.listbenchrn", url: (s, r) => `listbenchrn://bench?list=flash&scenario=${s}&run=${r}` },
-  legendlist: { id: "dev.flyck.listbenchrn", url: (s, r) => `listbenchrn://bench?list=legend&scenario=${s}&run=${r}` },
+  flyck: { id: "dev.flyck.listbench.flyck", url: (s, r) => `listbenchflyck://bench?scenario=${s}&run=${r}` },
+  flashlist: { id: "dev.flyck.listbench.flashlist", url: (s, r) => `listbenchflash://bench?scenario=${s}&run=${r}` },
+  legendlist: { id: "dev.flyck.listbench.legendlist", url: (s, r) => `listbenchlegend://bench?scenario=${s}&run=${r}` },
 };
 
 function arg(name: string, fallback?: string) {
@@ -89,13 +91,14 @@ function androidPssMb(pkg: string, serial: string) {
   const kb = Number(out.match(/TOTAL PSS:\s+(\d+)/)?.[1] ?? out.match(/TOTAL\s+(\d+)/)?.[1] ?? Number.NaN);
   return Math.round(kb / 102.4) / 10;
 }
-function iosPid(app: string) {
-  // Simulator apps are host processes; their executable path names the app bundle.
-  const name = app === "dev.flyck.chatbench" ? "/NitroUI.app/" : "/ListBenchRN.app/";
-  const line = sh("ps", ["-Ao", "pid=,command="])
+function iosPid(app: string, device: string) {
+  // The simulator's launchd knows each app by bundle id: "<pid>\t<status>\tUIKitApplication:<id>[…]".
+  // (Matching the executable path found another app's process: two apps can share a bundle name.)
+  const line = sh("xcrun", ["simctl", "spawn", device, "launchctl", "list"])
     .split("\n")
-    .find((entry) => entry.includes(name) && entry.includes("CoreSimulator"));
-  return line?.trim().split(/\s+/)[0] ?? "";
+    .find((entry) => entry.includes(`UIKitApplication:${app}[`));
+  const pid = line?.trim().split(/\s+/)[0] ?? "";
+  return /^\d+$/.test(pid) ? pid : "";
 }
 function iosCpuSeconds(pid: string) {
   const time = sh("ps", ["-o", "cputime=", "-p", pid]).trim(); // [[hh:]mm:]ss.cc
@@ -130,7 +133,7 @@ async function main() {
   const agent = process.env.AGENT_DEVICE;
   if (!agent || !device) throw new Error("Set AGENT_DEVICE (from T3 device_open) and pass --device.");
   const lists = arg("lists", "flyck,flashlist,legendlist")!.split(",");
-  const scenarios = arg("scenarios", "cold,fling,slow,prepend,append")!.split(",");
+  const scenarios = arg("scenarios", "cold,scroll,fling,slow,prepend,append")!.split(",");
   const runs = Number(arg("runs", "3"));
 
   let onPhase: ((body: Record<string, unknown>) => Promise<void>) | undefined;
@@ -150,7 +153,17 @@ async function main() {
   }).listen(PORT);
 
   // Fallback channels, and the RN app's iOS frame log.
-  const frameLog: { epochMs: number; frames: number; janky: number; dropped: number; longestMs: number }[] = [];
+  const frameLog: {
+    epochMs: number;
+    frames: number;
+    janky: number;
+    dropped: number;
+    longestMs: number;
+    seconds: number;
+    blankFrames: number;
+    blankArea: number;
+    maxBlank: number;
+  }[] = [];
   const logLines: string[] = [];
   const logger =
     platform === "android"
@@ -169,7 +182,7 @@ async function main() {
   logger.stdout.on("data", (chunk: Buffer) => {
     for (const line of chunk.toString().split("\n")) {
       const frames = line.match(
-        /BENCH_FRAMES epochMs=(\d+) frames=(\d+) janky=(\d+) dropped=(\d+) budgetMs=[\d.]+ longestMs=([\d.]+)/,
+        /BENCH_NATIVE epochMs=(\d+) frames=(\d+) janky=(\d+) dropped=(\d+) longestMs=([\d.]+) seconds=([\d.]+) blankFrames=(\d+) blankArea=(\d+) maxBlank=(\d+)/,
       );
       if (frames)
         frameLog.push({
@@ -178,6 +191,10 @@ async function main() {
           janky: +frames[3]!,
           dropped: +frames[4]!,
           longestMs: +frames[5]!,
+          seconds: +frames[6]!,
+          blankFrames: +frames[7]!,
+          blankArea: +frames[8]!,
+          maxBlank: +frames[9]!,
         });
       const result = line.match(/BENCH_RESULT (\{.*\})/);
       if (result) {
@@ -189,6 +206,8 @@ async function main() {
     }
   });
   if (platform === "android") sh("adb", ["-s", device, "reverse", `tcp:${PORT}`, `tcp:${PORT}`]);
+  // Give the log stream a moment to attach before the first launch.
+  await new Promise((resolve) => setTimeout(resolve, 2000));
   const clockSkew =
     platform === "android" ? Number(sh("adb", ["-s", device, "shell", "date", "+%s%3N"]).trim()) - Date.now() : 0;
 
@@ -201,7 +220,7 @@ async function main() {
         let start: { cpu: number; at: number } | undefined;
         let pid = "";
         onPhase = async () => {
-          pid = platform === "android" ? androidPid(app.id, device) : iosPid(app.id);
+          pid = platform === "android" ? androidPid(app.id, device) : iosPid(app.id, device);
           if (platform === "android") sh("adb", ["-s", device, "shell", "dumpsys", "gfxinfo", app.id, "reset"]);
           start = { cpu: platform === "android" ? androidCpuTicks(pid, device) : iosCpuSeconds(pid), at: Date.now() };
         };
@@ -222,7 +241,7 @@ async function main() {
         const metrics = { ...result.metrics };
         metrics.coldStartMs = metrics.firstRowsEpochMs! - clockSkew - launchedAt;
         delete metrics.firstRowsEpochMs;
-        pid ||= platform === "android" ? androidPid(app.id, device) : iosPid(app.id);
+        pid ||= platform === "android" ? androidPid(app.id, device) : iosPid(app.id, device);
         if (start && pid) {
           const seconds = (Date.now() - start.at) / 1000;
           if (platform === "android") {
@@ -230,12 +249,24 @@ async function main() {
             metrics.cpuPercent = Math.round(((androidCpuTicks(pid, device) - start.cpu) / 100 / seconds) * 1000) / 10;
           } else {
             metrics.cpuPercent = Math.round(((iosCpuSeconds(pid) - start.cpu) / seconds) * 1000) / 10;
-            const windows = frameLog.filter((entry) => entry.epochMs >= start!.at && entry.epochMs <= Date.now());
-            if (list !== "flyck" && windows.length > 0) {
-              metrics.uiJankyFrames = windows.reduce((sum, entry) => sum + entry.janky, 0);
-              metrics.uiDroppedFrames = windows.reduce((sum, entry) => sum + entry.dropped, 0);
-              metrics.uiFrames = windows.reduce((sum, entry) => sum + entry.frames, 0);
-            }
+          }
+          // The native probe's seconds that ended inside the scenario (it started at `start.at`
+          // and ended when the result arrived, minus the settle the app does not wait for).
+          const end = start.at + (metrics.scenarioMs ?? seconds * 1000);
+          const windows = frameLog.filter((entry) => entry.epochMs - entry.seconds * 1000 >= start!.at - 50 && entry.epochMs <= end + 50);
+          if (windows.length > 0) {
+            const sum = (pick: (entry: (typeof windows)[number]) => number) =>
+              windows.reduce((total, entry) => total + pick(entry), 0);
+            const span = sum((entry) => entry.seconds);
+            metrics.uiFrames = sum((entry) => entry.frames);
+            metrics.uiJankyFrames = sum((entry) => entry.janky);
+            metrics.uiDroppedFrames = sum((entry) => entry.dropped);
+            metrics.uiFpsAvg = Math.round((metrics.uiFrames / span) * 10) / 10;
+            metrics.uiFpsMin = Math.round(Math.min(...windows.map((entry) => entry.frames / entry.seconds)) * 10) / 10;
+            metrics.uiLongestMs = Math.max(...windows.map((entry) => entry.longestMs));
+            metrics.nativeBlankFrames = sum((entry) => entry.blankFrames);
+            metrics.nativeBlankArea = sum((entry) => entry.blankArea);
+            metrics.nativeMaxBlank = Math.max(...windows.map((entry) => entry.maxBlank));
           }
         }
         if (pid) metrics.memoryMb = platform === "android" ? androidPssMb(app.id, device) : iosFootprintMb(pid);

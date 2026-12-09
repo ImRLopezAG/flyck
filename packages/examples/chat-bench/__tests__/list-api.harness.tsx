@@ -1,7 +1,7 @@
 import "./app";
 import { createRef, useLayoutEffect, useRef } from "react";
 import { describe, expect, it, render, waitFor } from "nitro-ui-harness";
-import { List, type ListRef, type ListScrollEvent, type ViewToken } from "@flyck/ui";
+import { List, SectionList, type ListRef, type ListScrollEvent, type ViewToken } from "@flyck/ui";
 import { Text, View, type ViewRef } from "nitro-ui-renderer";
 
 // flyck's List on device with the FlashList v2 / Legend List props: data + renderItem, header,
@@ -239,5 +239,129 @@ describe("flyck List (FlashList / Legend List API)", () => {
       },
       { timeout: 3000 },
     );
+  });
+
+  it("SectionList keeps the current section header stuck at the top, and the next one pushes it out", async () => {
+    const HEADER = 32;
+    const headers = new Map<string, Set<ViewRef>>();
+    function Header({ title }: { title: string }) {
+      const ref = useRef<ViewRef>(null);
+      useLayoutEffect(() => {
+        const view = ref.current!;
+        const set = headers.get(title) ?? new Set();
+        set.add(view);
+        headers.set(title, set);
+        return () => void headers.get(title)?.delete(view);
+      }, [title]);
+      return (
+        <View ref={ref} layout={{ height: HEADER, justifyContent: "center", paddingHorizontal: 12 }} style={{ background: 0xddddddff }}>
+          <Text numberOfLines={1} iosRenderer="core-text">{title}</Text>
+        </View>
+      );
+    }
+    const sections = Array.from({ length: 20 }, (_, s) => ({ key: `s${s}`, title: `section ${s}`, data: messages(s * 100, s * 100 + 20) }));
+    const list = setup();
+    const ref = createRef<ListRef<unknown>>();
+    const box = { current: null as ViewRef | null };
+    await render(
+      <View ref={(view) => void (box.current = view)} layout={{ flex: 1 }}>
+        <SectionList
+          ref={ref as never}
+          sections={sections}
+          renderItem={({ item }) => list.renderItem({ item })}
+          renderSectionHeader={({ section }) => <Header title={String(section.title)} />}
+          getFixedItemSize={() => ROW}
+          sectionHeaderSize={HEADER}
+          onScroll={list.onScroll}
+          layout={{ flex: 1 }}
+        />
+      </View>,
+    );
+    await waitFor(() => expect(list.scroll.viewport).toBeGreaterThan(0), { timeout: 3000 });
+    const sectionLength = HEADER + 20 * ROW;
+    const ys = (title: string) => [...(headers.get(title) ?? [])].map((view) => view.getFrameInWindow().y);
+    const listTop = () => box.current!.getFrameInWindow().y;
+    // Halfway through section 3: its header sits at the top of the list.
+    ref.current!.scrollToOffset({ offset: 3 * sectionLength + 200, animated: false });
+    await waitFor(() => expect(ys("section 3").some((y) => Math.abs(y - listTop()) < 1.5)).toBe(true), { timeout: 3000 });
+    // Section 4's header 10 points below the top: it has pushed section 3's up by HEADER - 10.
+    ref.current!.scrollToOffset({ offset: 4 * sectionLength - 10, animated: false });
+    await waitFor(
+      () => expect(ys("section 3").some((y) => Math.abs(y - (listTop() - (HEADER - 10))) < 1.5)).toBe(true),
+      { timeout: 3000 },
+    );
+    // Back at the very top nothing is stuck: section 0's header is in its own place only.
+    ref.current!.scrollToOffset({ offset: 0, animated: false });
+    await waitFor(() => expect(ys("section 0").every((y) => Math.abs(y - listTop()) < 1.5)).toBe(true), { timeout: 3000 });
+  });
+
+  it("lays out a horizontal list and scrolls it to an exact index", async () => {
+    const WIDTH = 100;
+    const cells = new Map<number, ViewRef>();
+    function Cell({ n }: { n: number }) {
+      const ref = useRef<ViewRef>(null);
+      useLayoutEffect(() => {
+        const view = ref.current!;
+        cells.set(n, view);
+        return () => {
+          if (cells.get(n) === view) cells.delete(n);
+        };
+      }, [n]);
+      return (
+        <View ref={ref} layout={{ width: WIDTH, flex: 1, justifyContent: "center" }}>
+          <Text numberOfLines={1} iosRenderer="core-text">{`cell ${n}`}</Text>
+        </View>
+      );
+    }
+    const scroll = { x: Number.NaN, content: 0 };
+    const ref = createRef<ListRef<Message>>();
+    const box = { current: null as ViewRef | null };
+    await render(
+      <View ref={(view) => void (box.current = view)} layout={{ height: 120 }}>
+        <List
+          ref={ref}
+          horizontal
+          data={messages(0, 50)}
+          getFixedItemSize={() => WIDTH}
+          renderItem={({ item }) => <Cell n={item.n} />}
+          onScroll={(event) => {
+            scroll.x = event.contentOffset.x;
+            scroll.content = event.contentSize.width;
+          }}
+          layout={{ flex: 1 }}
+        />
+      </View>,
+    );
+    await waitFor(() => expect(scroll.content).toBeCloseTo(50 * WIDTH, 0), { timeout: 3000 });
+    await waitFor(() => expect(cells.get(1)?.getFrameInWindow().x).toBeCloseTo(box.current!.getFrameInWindow().x + WIDTH, 0), {
+      timeout: 3000,
+    });
+    await ref.current!.scrollToIndex({ index: 20, animated: false });
+    await waitFor(() => expect(scroll.x).toBeCloseTo(20 * WIDTH, 0), { timeout: 3000 });
+    await waitFor(() => expect(cells.get(20)?.getFrameInWindow().x).toBeCloseTo(box.current!.getFrameInWindow().x, 0), {
+      timeout: 3000,
+    });
+  });
+
+  it("takes pull-to-refresh props: shows and ends refreshing without disturbing the rows", async () => {
+    const list = setup();
+    let refreshing = true;
+    const screen = () => (
+      <List
+        data={messages(0, 40)}
+        getFixedItemSize={() => ROW}
+        renderItem={list.renderItem}
+        onScroll={list.onScroll}
+        refreshing={refreshing}
+        onRefresh={() => {}}
+        layout={{ flex: 1 }}
+      />
+    );
+    const view = await render(screen());
+    await waitFor(() => expect(list.top(0)).toBeDefined(), { timeout: 3000 });
+    refreshing = false;
+    await view.rerender(screen());
+    await frames(10);
+    await waitFor(() => expect(list.top(1)! - list.top(0)!).toBeCloseTo(ROW, 0), { timeout: 3000 });
   });
 });

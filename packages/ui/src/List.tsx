@@ -7,6 +7,7 @@ import {
   useContext,
   useEffect,
   useImperativeHandle,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -43,6 +44,7 @@ const FLYCK_HANDLE = "flyckListHandle";
 
 type NativeList = {
   setHorizontal(horizontal: boolean): void;
+  setStickyItemIds?(ids: string[]): void;
   simulateTouch?(touching: boolean): void;
   scrollToOffset?(offset: number, animated: boolean): void;
   setAnchorItemId?(id: string | undefined, alignment?: number): void;
@@ -245,6 +247,11 @@ export interface ListDataProps<T> extends ListCommonProps<T> {
   ListFooterComponent?: Renderable;
   ListEmptyComponent?: Renderable;
   ItemSeparatorComponent?: ComponentType<{ leadingItem: T; trailingItem: T }> | null;
+  /**
+   * Indices in `data` of rows that stick to the top once scrolled past (section headers), each
+   * until the next pushes it out. Vertical lists. FlashList's and React Native's prop.
+   */
+  stickyHeaderIndices?: readonly number[];
   /** flyck extra: exact sizes of the header, footer and separator, for `getFixedItemSize` lists. */
   headerSize?: number;
   footerSize?: number;
@@ -349,6 +356,7 @@ function DataList<T>(props: ListDataProps<T>) {
     headerSize,
     footerSize,
     itemSeparatorSize,
+    stickyHeaderIndices,
     ...rest
   } = props;
   const [source] = useState(() =>
@@ -459,6 +467,7 @@ function DataList<T>(props: ListDataProps<T>) {
       renderers={renderers}
       anchorItem={initialAnchor}
       leading={offsetRef}
+      stickyListIndices={stickyHeaderIndices}
       toUser={toUser}
       indexOfItem={(item) => dataRef.current.indexOf(item)}
     />
@@ -477,6 +486,8 @@ interface CoreProps<Types, T> extends ListCommonProps<T> {
   renderers: ListRenderers<Types>;
   anchorItem?: NitroListProps<Types>["anchorItem"];
   leading?: { current: number };
+  /** Data indices of sticky rows; `leading` is added. */
+  stickyListIndices?: readonly number[];
   toUser?: (listIndex: number, entry: SourceEntry["item"]) => { item: T; key: string; index: number } | undefined;
   indexOfItem?: (item: T) => number;
 }
@@ -523,6 +534,7 @@ function SourceList<Types, T>(props: CoreProps<Types, T>) {
     inverted,
     anchorItem,
     leading,
+    stickyListIndices,
     toUser,
     indexOfItem,
     ...nitroProps
@@ -744,6 +756,25 @@ function SourceList<Types, T>(props: CoreProps<Types, T>) {
     },
   }));
 
+  // Sticky rows go to the native list by id, so they follow the rows through inserts.
+  const stickyIds: string[] = [];
+  if (stickyListIndices !== undefined && stickyListIndices.length > 0 && !horizontal) {
+    const list = entries();
+    const shift = leading?.current ?? 0;
+    for (const index of [...stickyListIndices].sort((a, b) => a - b)) {
+      const entry = list[index + shift];
+      if (entry !== undefined) stickyIds.push(entry.id);
+    }
+  }
+  const stickyKey = stickyIds.join("\u0000");
+  const sentSticky = useRef("");
+  useLayoutEffect(() => {
+    if (sentSticky.current === stickyKey) return;
+    sentSticky.current = stickyKey;
+    handle.current?.setStickyItemIds?.(stickyIds);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [stickyKey]);
+
   const startAtEnd = initialScrollAtEnd === true || maintainVisibleContentPosition?.startRenderingFromBottom === true;
   const [initialEnd] = useState(() => {
     if (!startAtEnd) return undefined;
@@ -788,6 +819,119 @@ export function List<T>(props: ListProps<T>) {
     return <SourceList<T, ListSourceItem<T>> {...(props as ListSourceProps<T>)} />;
   }
   return <DataList<T> {...(props as ListDataProps<T>)} />;
+}
+
+// ---------------------------------------------------------------------------------------------
+// SectionList
+// ---------------------------------------------------------------------------------------------
+
+/** A section of a {@linkcode SectionList}. React Native's shape. */
+export interface ListSection<T> {
+  data: readonly T[];
+  /** Defaults to the section's index. */
+  key?: string;
+  [extra: string]: unknown;
+}
+
+type SectionRow<T, S> =
+  | { kind: "header"; section: S; sectionIndex: number }
+  | { kind: "footer"; section: S; sectionIndex: number }
+  | { kind: "item"; item: T; index: number; section: S; sectionIndex: number };
+
+/** Props for {@linkcode SectionList}: React Native's SectionList on flyck's native List. */
+export interface SectionListProps<T, S extends ListSection<T> = ListSection<T>>
+  extends Omit<
+    ListDataProps<T>,
+    | "data"
+    | "renderItem"
+    | "keyExtractor"
+    | "getItemType"
+    | "getFixedItemSize"
+    | "stickyHeaderIndices"
+    | "ItemSeparatorComponent"
+    | "itemSeparatorSize"
+    | "ref"
+  > {
+  sections: readonly S[];
+  renderItem: (info: { item: T; index: number; section: S }) => ReactNode;
+  renderSectionHeader?: (info: { section: S }) => ReactNode;
+  renderSectionFooter?: (info: { section: S }) => ReactNode;
+  /** Keeps the current section's header at the top. Default true, as React Native on iOS. */
+  stickySectionHeadersEnabled?: boolean;
+  keyExtractor?: (item: T, index: number) => string;
+  getItemType?: (item: T, index: number) => string | number | undefined;
+  /** flyck extra: exact sizes, so layout estimates nothing. */
+  getFixedItemSize?: (item: T, index: number, type: string | number | undefined) => number | undefined;
+  sectionHeaderSize?: number;
+  sectionFooterSize?: number;
+  ref?: Ref<ListRef<SectionRow<T, S>>>;
+}
+
+/**
+ * React Native's SectionList API on flyck's native List: sections are flattened into rows, and
+ * section headers stick natively (an overlay cell, no JavaScript per frame) when
+ * `stickySectionHeadersEnabled` is on.
+ */
+export function SectionList<S extends ListSection<unknown>, T = S["data"][number]>(props: SectionListProps<T, S>) {
+  const {
+    sections,
+    renderItem,
+    renderSectionHeader,
+    renderSectionFooter,
+    stickySectionHeadersEnabled = true,
+    keyExtractor,
+    getItemType,
+    getFixedItemSize,
+    sectionHeaderSize,
+    sectionFooterSize,
+    ...rest
+  } = props;
+  const { rows, sticky } = useMemo(() => {
+    const rows: SectionRow<T, S>[] = [];
+    const sticky: number[] = [];
+    sections.forEach((section, sectionIndex) => {
+      if (renderSectionHeader) {
+        if (stickySectionHeadersEnabled) sticky.push(rows.length);
+        rows.push({ kind: "header", section, sectionIndex });
+      }
+      section.data.forEach((item, index) => rows.push({ kind: "item", item, index, section, sectionIndex }));
+      if (renderSectionFooter) rows.push({ kind: "footer", section, sectionIndex });
+    });
+    return { rows, sticky };
+  }, [sections, renderSectionHeader, renderSectionFooter, stickySectionHeadersEnabled]);
+  const sectionKey = (row: SectionRow<T, S>) => row.section.key ?? String(row.sectionIndex);
+  return (
+    <List<SectionRow<T, S>>
+      {...(rest as Omit<ListDataProps<SectionRow<T, S>>, "data" | "renderItem">)}
+      data={rows}
+      stickyHeaderIndices={sticky}
+      keyExtractor={(row) =>
+        row.kind === "item"
+          ? `i:${sectionKey(row)}:${keyExtractor ? keyExtractor(row.item, row.index) : defaultKey(row.item, row.index)}`
+          : `${row.kind[0]}:${sectionKey(row)}`
+      }
+      getItemType={(row) =>
+        row.kind === "item" ? `item:${getItemType?.(row.item, row.index) ?? ""}` : `__section_${row.kind}`
+      }
+      getFixedItemSize={
+        getFixedItemSize || sectionHeaderSize !== undefined || sectionFooterSize !== undefined
+          ? (row) =>
+              row.kind === "header"
+                ? sectionHeaderSize
+                : row.kind === "footer"
+                  ? sectionFooterSize
+                  : getFixedItemSize?.(row.item, row.index, getItemType?.(row.item, row.index))
+          : undefined
+      }
+      renderItem={({ item: row }) =>
+        row.kind === "header"
+          ? renderSectionHeader?.({ section: row.section })
+          : row.kind === "footer"
+            ? renderSectionFooter?.({ section: row.section })
+            : renderItem({ item: row.item, index: row.index, section: row.section })
+      }
+    />
+  );
 }
 
 /**

@@ -23,9 +23,9 @@
 #include <NitroModules/JNIConverter+String.hpp>
 #include <NitroModules/JSIConverter+JString.hpp>
 #include <FlyckUi/private/JFlyckListInsets.hpp>
-#include <FlyckUi/private/JFlyckListItem.hpp>
 #include <NitroModules/JNIConverter+Array.hpp>
 #include <NitroModules/JSIConverter+JArrayClass.hpp>
+#include <FlyckUi/private/JFlyckListItem.hpp>
 #include <FlyckUi/private/JCallback_void_double_std__shared_ptr_margelo__nitro__renderer__HybridViewSpec__std__string_double.hpp>
 #include <NitroUIRenderer/private/JHybridViewSpecJavaPart.hpp>
 #include <NitroModules/JNIConverter+HybridObject.hpp>
@@ -95,6 +95,7 @@ namespace margelo::nitro::flyck_ui {
     void setEstimatedItemSize(const jni::local_ref<JOptional<jni::JDouble>>& size);
     void setAnchorItemId(const jni::local_ref<JOptional<jni::JString>>& id, const jni::local_ref<JOptional<jni::JDouble>>& alignment);
     void setContentPadding(const jni::local_ref<JFlyckListInsets>& padding);
+    void setStickyItemIds(const jni::local_ref<jni::JArrayClass<jni::JString>>& ids);
     void applySnapshot(const jni::local_ref<jni::JArrayClass<JFlyckListItem>>& items, jboolean animated, const jni::local_ref<JCallback<margelo::nitro::flyck_ui::JCallback_void_double_std__shared_ptr_margelo__nitro__renderer__HybridViewSpec__std__string_double::JavaPart>>& renderer, const jni::local_ref<JCallback<margelo::nitro::flyck_ui::JCallback_void::JavaPart>>& onApplied);
     void clearDataSource();
     void scrollToOffset(jdouble offset, jboolean animated);

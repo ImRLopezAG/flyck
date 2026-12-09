@@ -87,6 +87,13 @@ namespace margelo::nitro::flyck_ui {
     }
   }
 
+  void HybridFlyckListViewSpecSwift::setStickyItemIds(const swift::Array<swift::String>& ids) {
+    auto __result = _swiftPart.setStickyItemIds(ids);
+    if (__result.hasError()) [[unlikely]] {
+      std::rethrow_exception(__result.error());
+    }
+  }
+
   void HybridFlyckListViewSpecSwift::applySnapshot(const swift::Array<::FlyckUi::FlyckListItem>& items, bool animated, const Callback<void(double, const ::NitroUIRenderer::HybridViewSpec_cxx&, const swift::String&, double)>& renderer, const Callback<void()>& onApplied) {
     auto __result = ([&](const void* renderer) {
       return ([&](const void* onApplied) {
@@ -142,6 +149,7 @@ namespace margelo::nitro::flyck_ui {
       clazz.registerHybridMethod("setEstimatedItemSize", &HybridFlyckListViewSpecSwift::setEstimatedItemSize);
       clazz.registerHybridMethod("setAnchorItemId", &HybridFlyckListViewSpecSwift::setAnchorItemId);
       clazz.registerHybridMethod("setContentPadding", &HybridFlyckListViewSpecSwift::setContentPadding);
+      clazz.registerHybridMethod("setStickyItemIds", &HybridFlyckListViewSpecSwift::setStickyItemIds);
       clazz.registerHybridMethod("applySnapshot", &HybridFlyckListViewSpecSwift::applySnapshot);
       clazz.registerHybridMethod("clearDataSource", &HybridFlyckListViewSpecSwift::clearDataSource);
       clazz.registerHybridMethod("scrollToOffset", &HybridFlyckListViewSpecSwift::scrollToOffset);

@@ -75,6 +75,11 @@ export declare class FlyckListView extends View {
   /** Aligns the item inside the padded viewport until the user drags. Ignored while a finger is on the list. */
   setAnchorItemId(id: string | undefined, alignment?: number): void;
   setContentPadding(padding: FlyckListInsets): void;
+  /**
+   * Rows that stick to the leading edge once scrolled past, each until the next one pushes it
+   * out. The list renders the current one into an overlay cell through the snapshot's renderer.
+   */
+  setStickyItemIds(ids: string[]): void;
   showsVerticalScrollIndicator: boolean;
   showsHorizontalScrollIndicator: boolean;
   applySnapshot(

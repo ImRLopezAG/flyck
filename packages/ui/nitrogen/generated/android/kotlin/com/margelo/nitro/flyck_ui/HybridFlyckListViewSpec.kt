@@ -72,6 +72,10 @@ abstract class HybridFlyckListViewSpec: com.margelo.nitro.renderer.HybridViewSpe
 
   @DoNotStrip
   @Keep
+  abstract fun setStickyItemIds(ids: Array<String>): Unit
+
+  @DoNotStrip
+  @Keep
   abstract fun applySnapshot(items: Array<FlyckListItem>, animated: Boolean, renderer: Callback<(cellId: Double, container: com.margelo.nitro.renderer.HybridViewSpec, itemId: String, index: Double) -> Unit>, onApplied: Callback<() -> Unit>): Unit
 
   @DoNotStrip
