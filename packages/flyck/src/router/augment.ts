@@ -39,8 +39,11 @@ import type {
   UseSearchRoute,
 } from "./hooks";
 
-/** The native container a layout route renders its children in. */
-export type NavigatorKind = "stack" | "tabs" | "split";
+/**
+ * The native container a layout route renders its children in. A `drawer` wraps its child
+ * routes in a native drawer inside the screens of the navigator above it.
+ */
+export type NavigatorKind = "stack" | "tabs" | "split" | "drawer";
 
 /**
  * How a leaf route's screen is shown. `modal`, `sheet` and `fullScreen` present over the nearest
@@ -87,6 +90,8 @@ export interface NavigatorScreenOptions {
   // sheet-search — end
   tabs: TabNavigationOptions;
   split: SplitNavigationOptions;
+  /** A drawer's screens show in the stack above it, so they take its options. */
+  drawer: NavigatorScreenOptions["stack"];
 }
 
 /** The navigator a route's screen shows in: the nearest layout above it with one, else `__root`'s stack. */
@@ -94,7 +99,9 @@ export type ParentNavigator<TParentRoute> = TParentRoute extends {
   types: { id: infer TId; parentRoute: infer TGrandparent };
 }
   ? TId extends keyof RouteNavigators
-    ? RouteNavigators[TId]
+    ? RouteNavigators[TId] extends "drawer"
+      ? ParentNavigator<TGrandparent>
+      : RouteNavigators[TId]
     : TId extends "__root__"
       ? "stack"
       : ParentNavigator<TGrandparent>
@@ -115,7 +122,9 @@ export type NavigatorAboveId<TId extends string> =
         ? TRoot
         : "stack"
       : TParent extends keyof RouteNavigators
-        ? RouteNavigators[TParent]
+        ? RouteNavigators[TParent] extends "drawer"
+          ? NavigatorAboveId<TParent>
+          : RouteNavigators[TParent]
         : NavigatorAboveId<TParent>
     : "stack";
 
@@ -156,6 +165,7 @@ export type SearchScreenOptions<TNavigator extends keyof NavigatorScreenOptions,
   stack: Omit<NavigatorScreenOptions["stack"], "headerSearch"> & HeaderSearchScreenOptions<TSearch>;
   tabs: NavigatorScreenOptions["tabs"];
   split: NavigatorScreenOptions["split"];
+  drawer: Omit<NavigatorScreenOptions["stack"], "headerSearch"> & HeaderSearchScreenOptions<TSearch>;
 }[TNavigator];
 // followups — end
 
@@ -242,7 +252,7 @@ declare module "@tanstack/router-core" {
     errorComponent?: false | null | undefined | ErrorRouteComponent;
     notFoundComponent?: NotFoundRouteComponent;
     pendingComponent?: RouteComponent;
-    /** Makes this route a layout whose children render in a native stack, tab bar or split view. */
+    /** Makes this route a layout whose children render in a native stack, tab bar, split view or drawer. */
     navigator?: NavigatorKind;
     presentation?: Presentation;
     /** Middleware that runs before `beforeLoad` on every navigation into this route and its children. */
@@ -342,6 +352,11 @@ declare module "@tanstack/router-core" {
      * Tabs it leaves out follow in file order. Without it, tabs show in file order.
      */
     tabOrder?: OwnNavigator<TId> extends "tabs" ? readonly string[] : never;
+    /**
+     * A drawer layout's list: its items, sections, title, width and whether it docks beside the
+     * content, or a function of none that re-runs when the router invalidates, for live badges.
+     */
+    drawer?: OwnNavigator<TId> extends "drawer" ? import("../native/drawerOptions").DrawerOption : never;
   }
 
   export interface RootRouteOptionsExtensions {

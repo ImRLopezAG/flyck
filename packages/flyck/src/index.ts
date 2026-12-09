@@ -40,6 +40,15 @@ export type { SecureOption } from "./screen/options";
 // screen-security — end
 export { useBlocker, useFocusEffect, useIsFocused, usePreventRemove } from "./native/screenEvents";
 // tab-variants — begin
+export {
+  closeDrawer,
+  drawerToggleItem,
+  openDrawer,
+  toggleDrawer,
+  useDrawer,
+  type DrawerControls,
+} from "./native/drawer";
+export type { DrawerIcon, DrawerItem, DrawerOptions, DrawerSection } from "./native/drawerOptions";
 export { useTabAccessoryPlacement, type TabAccessoryPlacement } from "./native/tabAccessory";
 export type { TabBarLabelVisibility, TabBarMinimizeBehavior } from "./native/tabBarTypes";
 // tab-variants — end
