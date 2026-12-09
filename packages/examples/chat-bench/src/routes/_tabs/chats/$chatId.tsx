@@ -11,9 +11,7 @@ export const Route = createFileRoute("/_tabs/chats/$chatId")({
   beforeLoad: ({ params }) => {
     if (findChat(params.chatId) === undefined) throw notFound();
   },
-  // The tab bar stays: hiding it grows the list on Android after the bottom anchor is pinned,
-  // and the anchor is lost (see chat.harness "appends an incoming message").
-  screen: ({ params }) => ({ title: findChat(params.chatId)?.title ?? "", headerShown: false }),
+  screen: ({ params }) => ({ title: findChat(params.chatId)?.title ?? "", headerShown: false, tabBarHidden: true }),
   keyboard: { avoid: "inset", dismissOnScroll: "interactive" },
   component: function Conversation() {
     const { chatId } = Route.useParams();

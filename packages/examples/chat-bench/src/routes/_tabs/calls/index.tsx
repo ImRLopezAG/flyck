@@ -72,7 +72,7 @@ export const Route = createFileRoute("/_tabs/calls/")({
                           color={call.direction === "missed" ? MISSED : undefined}
                         />
                         <IconButton
-                          icon={Platform.OS === "ios" ? "info.circle" : "ic_more_vert"}
+                          icon={Platform.OS === "ios" ? "info.circle" : "ic_info"}
                           title="Call info"
                           onPress={() => void router.navigate({ to: "/calls/$callId", params: { callId: call.id } })}
                         />

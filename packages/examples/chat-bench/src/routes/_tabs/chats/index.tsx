@@ -1,4 +1,6 @@
 import { createFileRoute, Link, useRouter, useTheme } from "flyck";
+import { Platform } from "nitro-ui-core";
+import { NewChatFab } from "../../../app/NewChatFab";
 import { ContextMenu, SwipeActions } from "@flyck/ui";
 import { ScrollView, ScrollViewContent, Text, TapGestureRecognizer, View } from "nitro-ui-renderer";
 import { useEffect, useMemo, useRef } from "react";
@@ -38,9 +40,12 @@ export const Route = createFileRoute("/_tabs/chats/")({
         ],
       },
     ],
+    // iOS: a prominent "+" in the bar. Android: the Material new-chat FAB instead (NewChatFab).
     headerRightItems: [
       { title: "Camera", ios: { icon: "camera" }, android: { icon: "ic_camera" }, onPress: () => {} },
-      { title: "New chat", ios: { icon: "plus" }, android: { icon: "ic_add" }, style: "prominent", to: "/new-chat" },
+      ...(Platform.OS === "ios"
+        ? [{ title: "New chat", ios: { icon: "plus" }, style: "prominent" as const, to: "/new-chat" as const }]
+        : []),
     ],
   },
   component: function Chats() {
@@ -64,25 +69,28 @@ export const Route = createFileRoute("/_tabs/chats/")({
     const shown = visibleChats(chats, filter);
     const archived = chats.filter((chat) => chat.archived).length;
     return (
-      <ScrollView layout={{ flex: 1 }}>
-        <ScrollViewContent>
-          <FilterChips current={filter} counts={counts} />
-          {archived > 0 && filter === "all" ? (
-            <Link
-              to="/chats/archived"
-              layout={{ flexDirection: "row", paddingHorizontal: 16, paddingVertical: 10, gap: 18 }}
-            >
-              <SmallIcon name={icon("archivebox")} size={20} />
-              <Title weight="regular">Archived</Title>
-              <View layout={{ flex: 1 }} />
-              <Secondary>{String(archived)}</Secondary>
-            </Link>
-          ) : null}
-          {shown.map((chat) => (
-            <ChatRow key={chat.id} chat={chat} />
-          ))}
-        </ScrollViewContent>
-      </ScrollView>
+      <View layout={{ flex: 1 }}>
+        <ScrollView layout={{ flex: 1 }}>
+          <ScrollViewContent>
+            <FilterChips current={filter} counts={counts} />
+            {archived > 0 && filter === "all" ? (
+              <Link
+                to="/chats/archived"
+                layout={{ flexDirection: "row", paddingHorizontal: 16, paddingVertical: 10, gap: 18 }}
+              >
+                <SmallIcon name={icon("archivebox")} size={20} />
+                <Title weight="regular">Archived</Title>
+                <View layout={{ flex: 1 }} />
+                <Secondary>{String(archived)}</Secondary>
+              </Link>
+            ) : null}
+            {shown.map((chat) => (
+              <ChatRow key={chat.id} chat={chat} />
+            ))}
+          </ScrollViewContent>
+        </ScrollView>
+        <NewChatFab />
+      </View>
     );
   },
 });
@@ -116,7 +124,13 @@ function Chip({ filter, label, selected }: { filter: ChatFilter; label: string; 
       layout={{ paddingHorizontal: 14, height: 32, justifyContent: "center" }}
       style={{ background: selected ? 0x1f9d8b40 : idle, cornerRadius: 16 }}
     >
-      <Text fontSize={15} fontWeight={selected ? "semibold" : "regular"} color={selected ? ACCENT : colors.text}>
+      <Text
+        fontSize={15}
+        fontWeight={selected ? "semibold" : "regular"}
+        color={selected ? ACCENT : colors.text}
+        numberOfLines={1}
+        iosRenderer="core-text"
+      >
         {label}
       </Text>
     </Link>
@@ -205,7 +219,7 @@ function ChatRow({ chat }: { chat: ChatSummary }) {
                 <Title>{chat.title}</Title>
               </View>
               {unread ? (
-                <Text fontSize={14} color={ACCENT} numberOfLines={1}>
+                <Text fontSize={14} color={ACCENT} numberOfLines={1} iosRenderer="core-text">
                   {listTime(chat.minutesAgo)}
                 </Text>
               ) : (
@@ -215,7 +229,7 @@ function ChatRow({ chat }: { chat: ChatSummary }) {
             <View layout={{ flexDirection: "row", alignItems: "center", gap: 4, minHeight: 22 }}>
               {chat.last.author === "me" && chat.last.ticks !== "none" ? (
                 <SmallIcon
-                  name={icon("checkmark")}
+                  name={icon(chat.last.ticks === "read" ? "checkmark.double" : "checkmark")}
                   color={chat.last.ticks === "read" ? 0x34b7f1ff : undefined}
                   size={14}
                 />

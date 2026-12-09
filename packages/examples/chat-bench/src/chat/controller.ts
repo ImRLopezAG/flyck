@@ -118,6 +118,8 @@ export class ChatController {
    */
   isAtBottom(): boolean {
     const content = LIST_PADDING.top + this.engine.contentHeight + LIST_PADDING.bottom;
+    // Measured now, not cached: the list grows after the first frame when the tab bar hides.
+    this.invalidateViewport();
     return this.offset + this.viewport() >= content - BOTTOM_SLOP;
   }
 

@@ -36,7 +36,7 @@ export function Badge({ children }: { children: string }) {
       layout={{ minWidth: 20, height: 20, paddingHorizontal: 6, alignItems: "center", justifyContent: "center" }}
       style={{ background: ACCENT, cornerRadius: 10 }}
     >
-      <Text fontSize={12} fontWeight="semibold" color={0xffffffff} numberOfLines={1}>
+      <Text fontSize={12} fontWeight="semibold" color={0xffffffff} numberOfLines={1} iosRenderer="core-text">
         {children}
       </Text>
     </View>
@@ -46,7 +46,12 @@ export function Badge({ children }: { children: string }) {
 /** Secondary text in the theme's colour. */
 export function Secondary({ children, size = 15, lines = 1 }: { children: string; size?: number; lines?: number }) {
   const { colors } = useTheme();
-  return (
+  // One line draws with Core Text; wrapping text keeps the default renderer.
+  return lines === 1 ? (
+    <Text fontSize={size} color={colors.secondaryText} numberOfLines={1} iosRenderer="core-text">
+      {children}
+    </Text>
+  ) : (
     <Text fontSize={size} color={colors.secondaryText} numberOfLines={lines}>
       {children}
     </Text>
@@ -67,15 +72,40 @@ export function Title({
 }) {
   const { colors } = useTheme();
   return (
-    <Text fontSize={size} fontWeight={weight} color={color ?? colors.text} numberOfLines={1}>
+    <Text fontSize={size} fontWeight={weight} color={color ?? colors.text} numberOfLines={1} iosRenderer="core-text">
       {children}
     </Text>
   );
 }
 
-/** An SF Symbol on iOS and a drawable on Android. */
-export const icon = (ios: string, android?: string): PlatformIcon =>
-  android === undefined ? { ios } : { ios, android };
+/** The Material drawable (android/app/src/main/res/drawable) drawn for each SF Symbol the app uses. */
+const ANDROID_GLYPHS: Record<string, string> = {
+  archivebox: "ic_archive",
+  checkmark: "ic_check",
+  "checkmark.double": "ic_done_all",
+  "camera.fill": "ic_camera",
+  "mic.fill": "ic_mic",
+  "pin.fill": "ic_pin",
+  "chevron.right": "ic_chevron_right",
+  "video.fill": "ic_videocam",
+  "phone.arrow.up.right": "ic_call_made",
+  "phone.arrow.down.left": "ic_call_received",
+  phone: "ic_tab_calls",
+  calendar: "ic_event",
+  "circle.grid.3x3": "ic_dialpad",
+  "info.circle": "ic_info",
+  message: "ic_chat",
+};
+
+/**
+ * An SF Symbol on iOS and its Material drawable on Android. A symbol iOS has no single glyph for,
+ * such as the double tick, names one: `checkmark.double` draws `checkmark` on iOS.
+ */
+export const icon = (ios: string): PlatformIcon => {
+  const android = ANDROID_GLYPHS[ios];
+  const symbol = ios === "checkmark.double" ? "checkmark" : ios;
+  return android === undefined ? { ios: symbol } : { ios: symbol, android };
+};
 
 export function SmallIcon({ name, color, size = 16 }: { name: PlatformIcon; color?: number; size?: number }) {
   const { colors } = useTheme();
