@@ -40,6 +40,11 @@ msgid "Archived"
 msgstr "Archivados"
 
 #: src/routes/settings/$page.tsx
+msgctxt "0mKLgn"
+msgid "Opens the share sheet with an invitation."
+msgstr "Abre la hoja para compartir con una invitación."
+
+#: src/routes/settings/$page.tsx
 msgctxt "0mn2Gp"
 msgid "Clear sent messages?"
 msgstr "¿Borrar los mensajes enviados?"
@@ -48,6 +53,11 @@ msgstr "¿Borrar los mensajes enviados?"
 msgctxt "1Aday2"
 msgid "Sun"
 msgstr "dom"
+
+#: src/routes/_tabs/you/index.tsx
+msgctxt "1FZ44K"
+msgid "Could not share your profile"
+msgstr "No se pudo compartir tu perfil"
 
 #: src/routes/settings/$page.tsx
 msgctxt "22e_b-"
@@ -136,8 +146,10 @@ msgctxt "450Fty"
 msgid "None"
 msgstr "Ninguna"
 
+#: src/chat/ConversationScreen.tsx
 #: src/routes/new-chat.tsx
 #: src/routes/settings/$page.tsx
+#: src/routes/share-to.tsx
 msgctxt "47FYwb"
 msgid "Cancel"
 msgstr "Cancelar"
@@ -146,6 +158,21 @@ msgstr "Cancelar"
 msgctxt "4S241U"
 msgid "Contacts"
 msgstr "Contactos"
+
+#: src/routes/share-to.tsx
+msgctxt "4Yxidz"
+msgid "Shared with Flyck Chat"
+msgstr "Compartido con Flyck Chat"
+
+#: src/routes/contact.$chatId.tsx
+msgctxt "4gkEQd"
+msgid "Could not share the contact"
+msgstr "No se pudo compartir el contacto"
+
+#: src/chat/ConversationScreen.tsx
+msgctxt "4l6vz1"
+msgid "Copy"
+msgstr "Copiar"
 
 #: src/routes/settings/$page.tsx
 msgctxt "5JnqzW"
@@ -198,6 +225,11 @@ msgstr "Borrar el registro de llamadas"
 msgctxt "8mpV8d"
 msgid "Reaction notifications"
 msgstr "Notificaciones de reacciones"
+
+#: src/chat/ConversationScreen.tsx
+msgctxt "8saYYE"
+msgid "Could not share the message"
+msgstr "No se pudo compartir el mensaje"
 
 #: src/routes/premium.tsx
 msgctxt "8xcozr"
@@ -260,6 +292,11 @@ msgctxt "C5xzTC"
 msgid "Premium"
 msgstr "Premium"
 
+#: src/routes/contact.$chatId.tsx
+msgctxt "CHXJRH"
+msgid "Share group"
+msgstr "Compartir grupo"
+
 #: src/routes/settings/$page.tsx
 msgctxt "CJnUNI"
 msgid "App info"
@@ -303,6 +340,11 @@ msgstr "Restringir contactos"
 msgctxt "F0-sCj"
 msgid "Parental controls"
 msgstr "Control parental"
+
+#: src/routes/contact.$chatId.tsx
+msgctxt "FA1ka8"
+msgid "{name} on Flyck Chat: {phone}"
+msgstr "{name} en Flyck Chat: {phone}"
 
 #: src/chat/ConversationScreen.tsx
 msgctxt "FC0AP4"
@@ -404,6 +446,11 @@ msgctxt "JCIgkj"
 msgid "Username"
 msgstr "Nombre de usuario"
 
+#: src/routes/settings/$page.tsx
+msgctxt "KeqASB"
+msgid "Could not share the invitation"
+msgstr "No se pudo compartir la invitación"
+
 #: src/routes/_tabs/you/index.tsx
 msgctxt "KwSbit"
 msgid "Live location"
@@ -425,10 +472,20 @@ msgctxt "LaBfUe"
 msgid "Video call"
 msgstr "Videollamada"
 
+#: src/routes/share-to.tsx
+msgctxt "Lf81FX"
+msgid "{count, plural, one {# file} other {# files}}"
+msgstr "{count, plural, one {# archivo} other {# archivos}}"
+
 #: src/routes/settings/$page.tsx
 msgctxt "LtTjKV"
 msgid "selected"
 msgstr "seleccionado"
+
+#: src/routes/share-to.tsx
+msgctxt "M8UKmj"
+msgid "Nothing to share"
+msgstr "No hay nada que compartir"
 
 #: src/routes/sign-in.tsx
 msgctxt "N4QJOZ"
@@ -451,6 +508,7 @@ msgctxt "Ntypeb"
 msgid "Mar"
 msgstr "mar"
 
+#: src/chat/ConversationScreen.tsx
 #: src/routes/_tabs/you/index.tsx
 msgctxt "OKhRC6"
 msgid "Share"
@@ -686,6 +744,11 @@ msgid "Photo"
 msgstr "Foto"
 
 #: src/routes/settings/$page.tsx
+msgctxt "_jeP4-"
+msgid "I'm on Flyck Chat. Get it and message me: chatbench://chats"
+msgstr "Estoy en Flyck Chat. Descárgala y escríbeme: chatbench://chats"
+
+#: src/routes/settings/$page.tsx
 msgctxt "aEXEQK"
 msgid "Require biometrics"
 msgstr "Pedir biometría"
@@ -756,6 +819,11 @@ msgstr "Valores locales de este dispositivo, sobre los predeterminados de src/fl
 msgctxt "fQFNOL"
 msgid "Calls"
 msgstr "Llamadas"
+
+#: src/routes/share-to.tsx
+msgctxt "fa8G_g"
+msgid "Share to…"
+msgstr "Compartir con…"
 
 #: src/routes/_tabs/chats/_lists/index.tsx
 msgctxt "filwqD"
@@ -944,6 +1012,11 @@ msgctxt "mJR06P"
 msgid "Sunday"
 msgstr "Domingo"
 
+#: src/routes/share-to.tsx
+msgctxt "ngyB8X"
+msgid "Send to"
+msgstr "Enviar a"
+
 #: src/routes/settings/$page.tsx
 msgctxt "odkoc9"
 msgid "Read receipts"
@@ -958,6 +1031,16 @@ msgstr "Desfijar"
 msgctxt "ovJ26C"
 msgid "Medium"
 msgstr "Mediano"
+
+#: src/routes/_tabs/you/index.tsx
+msgctxt "p-ITMR"
+msgid "My Flyck Chat profile"
+msgstr "Mi perfil de Flyck Chat"
+
+#: src/chat/ConversationScreen.tsx
+msgctxt "p556q3"
+msgid "Copied"
+msgstr "Copiado"
 
 #: src/routes/settings/$page.tsx
 msgctxt "pjj28P"
@@ -984,6 +1067,11 @@ msgstr "Jueves"
 msgctxt "qCcwo3"
 msgid "Links"
 msgstr "Enlaces"
+
+#: src/chat/ConversationScreen.tsx
+msgctxt "qs4xBq"
+msgid "Send again"
+msgstr "Reenviar"
 
 #: src/routes/settings/$page.tsx
 msgctxt "r_nzDi"
@@ -1016,6 +1104,11 @@ msgstr "Familia"
 msgctxt "s4yZXg"
 msgid "Signing in…"
 msgstr "Iniciando sesión…"
+
+#: src/routes/contact.$chatId.tsx
+msgctxt "sXcwdN"
+msgid "{name} on Flyck Chat"
+msgstr "{name} en Flyck Chat"
 
 #: src/routes/settings/$page.tsx
 msgctxt "ssg42R"
@@ -1057,6 +1150,11 @@ msgctxt "v3MWTZ"
 msgid "online"
 msgstr "en línea"
 
+#: src/routes/settings/$page.tsx
+msgctxt "vDqDNM"
+msgid "Join me on Flyck Chat"
+msgstr "Únete a Flyck Chat"
+
 #: src/chat/ConversationScreen.tsx
 msgctxt "vICE_x"
 msgid "Apr"
@@ -1087,6 +1185,16 @@ msgstr "Info. del contacto"
 msgctxt "wM4Xgv"
 msgid "Larger uploads"
 msgstr "Subidas más grandes"
+
+#: src/routes/contact.$chatId.tsx
+msgctxt "wZKT8S"
+msgid "Share contact"
+msgstr "Compartir contacto"
+
+#: src/routes/_tabs/you/index.tsx
+msgctxt "wiPcrN"
+msgid "Chat with me on Flyck Chat: @{username}"
+msgstr "Chatea conmigo en Flyck Chat: @{username}"
 
 #: src/routes/attach.$chatId.tsx
 msgctxt "wmirkP"

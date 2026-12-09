@@ -30,6 +30,22 @@
         <data android:scheme="chatbench" />
       </intent-filter>
       <!-- flyck linking: end -->
+      <!-- flyck share-in: generated from app.json by `flyck setup`. -->
+      <intent-filter>
+        <action android:name="android.intent.action.SEND" />
+        <category android:name="android.intent.category.DEFAULT" />
+        <data android:mimeType="text/plain" />
+        <data android:mimeType="image/*" />
+        <data android:mimeType="video/*" />
+      </intent-filter>
+      <intent-filter>
+        <action android:name="android.intent.action.SEND_MULTIPLE" />
+        <category android:name="android.intent.category.DEFAULT" />
+        <data android:mimeType="text/plain" />
+        <data android:mimeType="image/*" />
+        <data android:mimeType="video/*" />
+      </intent-filter>
+      <!-- flyck share-in: end -->
     </activity>
   </application>
 </manifest>

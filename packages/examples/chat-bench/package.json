@@ -25,6 +25,8 @@
   "dependencies": {
     "@flyck/auth": "workspace:*",
     "@flyck/db": "workspace:*",
+    "@flyck/device-clipboard": "workspace:*",
+    "@flyck/device-haptics": "workspace:*",
     "@flyck/flags": "workspace:*",
     "@flyck/i18n": "workspace:*",
     "@flyck/share": "workspace:*",

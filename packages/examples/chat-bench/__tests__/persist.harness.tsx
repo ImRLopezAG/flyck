@@ -32,7 +32,9 @@ describe("database and outbox", () => {
     setPreference("readReceipts", true);
     const text = `Hello ${Date.now()}`;
     send(chatFor("ilya"), "ilya", text);
-    expect(rowOf("ilya", text)?.status).toBe("pending");
+    // Shown after the chat's stored messages; pending until the outbox sends it.
+    await waitFor(() => expect(rowOf("ilya", text)).toBeDefined());
+    expect(["pending", "sent", "read"]).toContain(rowOf("ilya", text)?.status);
     await waitFor(() => expect(rowOf("ilya", text)?.status).toBe("sent"), { timeout: 3000 });
     await waitFor(() => expect(rowOf("ilya", text)?.status).toBe("read"), { timeout: READ_AFTER_MS + 3000 });
     await flushWrites();
@@ -46,6 +48,7 @@ describe("database and outbox", () => {
     onlineManager.setOnline(false);
     try {
       send(chatFor("rafa"), "rafa", text);
+      await waitFor(() => expect(rowOf("rafa", text)).toBeDefined());
       await new Promise<void>((resolve) => setTimeout(resolve, 600));
       expect(rowOf("rafa", text)?.status).toBe("pending");
       await flushWrites();

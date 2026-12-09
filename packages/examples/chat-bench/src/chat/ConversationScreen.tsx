@@ -1,10 +1,13 @@
+import { Platform } from "nitro-ui-core";
 import { useFlag } from "@flyck/flags";
 import { usePreferences } from "../app/preferences";
 import { useLocale, useT } from "@flyck/i18n";
 import type { DayWords } from "./format";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { Link, useTheme } from "flyck";
-import { Icon, List, type PlatformIcon } from "@flyck/ui";
+import { ActionSheet, Icon, List, toast, type DialogAction, type PlatformIcon } from "@flyck/ui";
+import { share } from "@flyck/share";
+import { clipboard, haptics } from "flyck/device";
 import {
   Image,
   Keyboard,
@@ -21,7 +24,9 @@ import type { Avatar as AvatarImage } from "../app/directory";
 import { wallpaper } from "./assets";
 import { composerAction, composerHeight, composerTextWidth, type ComposerAction } from "./composer";
 import { LIST_PADDING, type ChatController } from "./controller";
-import { send, textMetrics } from "./conversation";
+import { retrySent, send, textMetrics } from "./conversation";
+import { metaRoom } from "./format";
+import { sharePhoto } from "./sharePhoto";
 import { chatRenderers } from "./rows";
 import { paletteFor, type ChatPalette } from "./theme";
 
@@ -259,6 +264,42 @@ export function ConversationScreen({ chat, peer }: { chat: ChatController; peer:
     chat.invalidateViewport();
     if (keyboardOpen && chat.isAtBottom()) chat.pinBottom();
   }, [keyboardOpen, chat]);
+
+  // A long-pressed message: a haptic tick, then its actions in a native sheet.
+  useEffect(() => {
+    chat.onMessagePress = (row, view) => {
+      haptics.impact("medium");
+      const text = row.text === undefined ? undefined : row.text.slice(0, row.text.length - metaRoom(row.me).length);
+      const actions: DialogAction[] = [];
+      if (text !== undefined && text !== "") {
+        actions.push({
+          title: t("Copy"),
+          onPress: () => {
+            clipboard.set(text);
+            // Android 13+ shows its own clipboard preview.
+            if (Platform.OS === "ios") toast.success({ title: t("Copied"), position: "bottom" });
+          },
+        });
+      }
+      actions.push({
+        title: t("Share"),
+        onPress: () => {
+          const shared =
+            row.photo === undefined ? share({ message: text ?? "", anchor: view }) : sharePhoto(row.photo, view);
+          shared.catch(() => toast.error({ title: t("Could not share the message") }));
+        },
+      });
+      if (row.status === "failed") {
+        actions.push({ title: t("Send again"), onPress: () => retrySent(chat, row.id) });
+      }
+      actions.push({ title: t("Cancel"), role: "cancel" });
+      void ActionSheet.show({ actions });
+    };
+    return () => {
+      chat.onMessagePress = undefined;
+    };
+    // oxlint-disable-next-line react-hooks/exhaustive-deps -- the actions' titles change with the locale
+  }, [chat, locale]);
 
   const dismiss = useTap(useMemo(() => () => void Keyboard.dismiss().catch(() => {}), []));
   const onSend = useMemo(() => (text: string) => send(chat, peer.id, text), [chat, peer.id]);

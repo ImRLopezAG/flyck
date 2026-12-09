@@ -1,6 +1,7 @@
 import { useT } from "@flyck/i18n";
 import { createFileRoute, notFound, useRouter } from "flyck";
-import { Form, ListItem, Section } from "@flyck/ui";
+import { Form, ListItem, Section, toast } from "@flyck/ui";
+import { share } from "@flyck/share";
 import { ScrollView, ScrollViewContent, View } from "nitro-ui-renderer";
 import { person } from "../app/directory";
 import { findChat, updateChat } from "../app/store";
@@ -43,6 +44,19 @@ export const Route = createFileRoute("/contact/$chatId")({
                 title={chat.favorite ? t("Remove from Favorites") : t("Add to Favorites")}
                 icon={{ ios: "heart" }}
                 onPress={() => updateChat(chat.id, { favorite: !chat.favorite })}
+              />
+              <ListItem
+                title={chat.kind === "direct" ? t("Share contact") : t("Share group")}
+                icon={{ ios: "square.and.arrow.up" }}
+                onPress={() =>
+                  void share({
+                    title: chat.title,
+                    message:
+                      entry === undefined
+                        ? t("{name} on Flyck Chat", { name: chat.title })
+                        : t("{name} on Flyck Chat: {phone}", { name: chat.title, phone: entry.phone }),
+                  }).catch(() => toast.error({ title: t("Could not share the contact") }))
+                }
               />
               <ListItem
                 title={t("Archive chat")}

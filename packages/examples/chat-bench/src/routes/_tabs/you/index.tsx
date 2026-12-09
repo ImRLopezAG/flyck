@@ -1,8 +1,10 @@
 import { useFlag } from "@flyck/flags";
 import { useT } from "@flyck/i18n";
 import { createFileRoute, Link, useRouter } from "flyck";
-import { Button, Form, ListItem, Section } from "@flyck/ui";
-import { ScrollView, ScrollViewContent, View } from "nitro-ui-renderer";
+import { Button, Form, ListItem, Section, toast } from "@flyck/ui";
+import { ScrollView, ScrollViewContent, View, type ViewRef } from "nitro-ui-renderer";
+import { useRef } from "react";
+import { share } from "@flyck/share";
 import { ME } from "../../../app/directory";
 import { useProfile } from "../../../app/profile";
 import { Avatar, Secondary, SmallIcon, Title, icon } from "../../../app/ui";
@@ -20,6 +22,13 @@ export const Route = createFileRoute("/_tabs/you/")({
     const t = useT();
     const profile = useProfile();
     const premium = useFlag("premium");
+    const shareButton = useRef<ViewRef>(null);
+    const shareProfile = () =>
+      void share({
+        title: t("My Flyck Chat profile"),
+        message: t("Chat with me on Flyck Chat: @{username}", { username: profile.username }),
+        anchor: shareButton.current,
+      }).catch(() => toast.error({ title: t("Could not share your profile") }));
     return (
       <ScrollView>
         <ScrollViewContent>
@@ -37,12 +46,9 @@ export const Route = createFileRoute("/_tabs/you/")({
           </Link>
           <View layout={{ flexDirection: "row", gap: 12, paddingHorizontal: 16, paddingBottom: 8 }}>
             <Button title={t("Edit")} icon="pencil" layout={{ flex: 1 }} to="/you/profile" />
-            <Button
-              title={t("Share")}
-              icon="square.and.arrow.up"
-              layout={{ flex: 1 }}
-              onPress={() => void shareProfile(profile.username)}
-            />
+            <View ref={shareButton} layout={{ flex: 1 }}>
+              <Button title={t("Share")} icon="square.and.arrow.up" layout={{ flex: 1 }} onPress={shareProfile} />
+            </View>
           </View>
           <Form>
             {premium ? (
@@ -78,6 +84,3 @@ export const Route = createFileRoute("/_tabs/you/")({
     );
   },
 });
-
-/** Shares the profile link through the native share sheet. Filled in with @flyck/share. */
-async function shareProfile(_username: string): Promise<void> {}

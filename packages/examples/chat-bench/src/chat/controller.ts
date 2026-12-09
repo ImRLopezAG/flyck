@@ -1,5 +1,6 @@
 import { createListDataSource, type ListDataSource, type ScrollEvent, type ViewRef } from "nitro-ui-renderer";
-import type { AddOptions, ChatChange, ChatEngine, ChatRows, SendStatus } from "./engine";
+import type { ShareAnchorView } from "@flyck/share";
+import type { AddOptions, ChatChange, ChatEngine, ChatRows, MessageRow, SendStatus } from "./engine";
 
 /** The list's bottom anchor. See ChatController.pinBottom for why the alignment alternates. */
 export type BottomAnchor = { type: keyof ChatRows; key: string; alignment: number };
@@ -19,6 +20,8 @@ export class ChatController {
   autoIncoming = true;
   /** Off in tests that load pages themselves. */
   autoPaging = true;
+  /** Called when a message is long-pressed, with the bubble's view; the screen shows its actions. */
+  onMessagePress: ((row: MessageRow, view: ShareAnchorView) => void) | undefined;
   /** How many pages have been applied, for tests. */
   pages = 0;
   private anchor: BottomAnchor | undefined;

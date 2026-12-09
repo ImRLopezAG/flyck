@@ -1,8 +1,9 @@
+import { share } from "@flyck/share";
 import { Platform } from "nitro-ui-core";
 import { useLocale, useT, type Locale } from "@flyck/i18n";
 import { refreshFlags, useExperiment, useFlag } from "@flyck/flags";
 import { createFileRoute, notFound, useRouter, useTheme, type ColorSchemePreference } from "flyck";
-import { Alert, Button, Form, ListItem, Section, SegmentedControl, Switch } from "@flyck/ui";
+import { Alert, Button, Form, ListItem, Section, SegmentedControl, Switch, toast } from "@flyck/ui";
 import { ScrollView, ScrollViewContent } from "nitro-ui-renderer";
 import { useEffect, useState, type ReactNode } from "react";
 import flags from "../../flags";
@@ -353,8 +354,17 @@ function Help() {
 function Invite() {
   const t = useT();
   return (
-    <Section>
-      <ListItem title={t("Share link")} icon={{ ios: "square.and.arrow.up" }} />
+    <Section footer={t("Opens the share sheet with an invitation.")}>
+      <ListItem
+        title={t("Share link")}
+        icon={{ ios: "square.and.arrow.up" }}
+        onPress={() =>
+          void share({
+            title: t("Join me on Flyck Chat"),
+            message: t("I'm on Flyck Chat. Get it and message me: chatbench://chats"),
+          }).catch(() => toast.error({ title: t("Could not share the invitation") }))
+        }
+      />
     </Section>
   );
 }

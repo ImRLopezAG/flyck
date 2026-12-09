@@ -30,6 +30,14 @@
         {
           "locales": ["en", "es"]
         }
+      ],
+      [
+        "@flyck/share/plugin",
+        {
+          "receive": {
+            "mimeTypes": ["text/plain", "image/*", "video/*"]
+          }
+        }
       ]
     ]
   }

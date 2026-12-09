@@ -2,7 +2,9 @@ import { getPreferences } from "../app/preferences";
 import { localFlags } from "../flags";
 import { useT } from "@flyck/i18n";
 import type { QueryClient } from "@tanstack/query-core";
-import { createRootRouteWithContext, Link, Outlet } from "flyck";
+import { createRootRouteWithContext, Link, Outlet, useRouter } from "flyck";
+import { useCallback } from "react";
+import { useIncomingShares } from "../app/incoming";
 import { Text, View } from "nitro-ui-renderer";
 import { auth } from "../app/session";
 import { persistedStateLoaded } from "../app/persist";
@@ -17,7 +19,12 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
   flags: { adapter: localFlags },
   // The chats' flags, settings and profile come back from the database before the first screen.
   beforeLoad: () => persistedStateLoaded,
-  component: () => <Outlet />,
+  component: function Root() {
+    const router = useRouter();
+    // Content another app shared opens "Share to…".
+    useIncomingShares(useCallback(() => void router.navigate({ to: "/share-to" }), [router]));
+    return <Outlet />;
+  },
   notFoundComponent: function NotFound() {
     const t = useT();
     return (

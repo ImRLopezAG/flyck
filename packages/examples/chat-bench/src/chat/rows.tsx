@@ -3,6 +3,7 @@ import { useLayoutEffect, useMemo, useRef, type ReactNode } from "react";
 import { Icon } from "@flyck/ui";
 import {
   Image,
+  LongPressGestureRecognizer,
   TapGestureRecognizer,
   Text,
   View,
@@ -253,12 +254,22 @@ function Row(props: {
   }, [chat, key]);
   const side = sideOf(row);
   const variant = row.first ? "first" : "rest";
+  // A long press on the bubble opens the message's actions: copy, share, send again.
+  const press = useMemo(() => {
+    const recognizer = new LongPressGestureRecognizer();
+    recognizer.onLongPress = (_, view) => chat.onMessagePress?.(row, view);
+    return [recognizer];
+  }, [chat, row]);
   return (
     <View ref={ref} layout={ROW[side][variant]}>
       {row.first ? (
         <Image image={styles.tail[side].image} layout={TAIL_LAYOUT} style={styles.tail[side].style} />
       ) : null}
-      <View layout={props.bubble} style={(props.bubbleStyles ?? styles.bubble)[side][variant]}>
+      <View
+        layout={props.bubble}
+        style={(props.bubbleStyles ?? styles.bubble)[side][variant]}
+        gestureRecognizers={press}
+      >
         {props.children}
       </View>
       {props.after}
@@ -314,7 +325,8 @@ function ShareButton({ photo, styles }: { photo: string; styles: Styles }) {
   const t = useT();
   const gestures = useMemo(() => {
     const tap = new TapGestureRecognizer();
-    tap.onTap = () => void sharePhoto(photo).catch((error: unknown) => console.warn("Sharing the photo failed", error));
+    tap.onTap = (_, view) =>
+      void sharePhoto(photo, view).catch((error: unknown) => console.warn("Sharing the photo failed", error));
     return [tap];
   }, [photo]);
   return (

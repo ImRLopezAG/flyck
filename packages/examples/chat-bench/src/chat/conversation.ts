@@ -46,6 +46,8 @@ function createChat(options: Partial<ChatEngineOptions> = {}) {
 /** Which list row shows each message the user sent, by stored id, per chat. */
 const sentRows = new WeakMap<ChatController, Map<string, number>>();
 const sentText = new Map<string, { chatId: string; text: string }>();
+/** Settles once a chat's stored messages are shown, so new ones go after them. */
+const restored = new WeakMap<ChatController, Promise<void>>();
 
 onMessageStatus((id, status) => {
   for (const controller of [current, ...others.values()]) {
@@ -58,21 +60,27 @@ onMessageStatus((id, status) => {
 function restoreSent(controller: ChatController, chatId: string) {
   const rows = new Map<string, number>();
   sentRows.set(controller, rows);
-  void storedMessages(chatId).then((stored) => {
-    for (const message of stored) {
-      if (rows.has(message.id)) continue;
-      sentText.set(message.id, { chatId, text: message.text });
-      rows.set(message.id, controller.add(true, message.text, { status: message.status, at: message.createdAt }));
-    }
-  });
+  const done = storedMessages(chatId).then(
+    (stored) => {
+      for (const message of stored) {
+        if (rows.has(message.id)) continue;
+        sentText.set(message.id, { chatId, text: message.text });
+        rows.set(message.id, controller.add(true, message.text, { status: message.status, at: message.createdAt }));
+      }
+    },
+    (error: unknown) => console.warn("flyck-chat: could not show the sent messages", error),
+  );
+  restored.set(controller, done);
 }
 
 /** Sends a text from the composer: shown at once as pending, then updated as the outbox goes. */
 export function send(controller: ChatController, chatId: string, text: string) {
-  const row = controller.add(true, text, { status: "pending" });
-  void sendText(chatId, text).then((message) => {
-    sentText.set(message.id, { chatId, text });
-    sentRows.get(controller)?.set(message.id, row);
+  void (restored.get(controller) ?? Promise.resolve()).then(() => {
+    const row = controller.add(true, text, { status: "pending" });
+    void sendText(chatId, text).then((message) => {
+      sentText.set(message.id, { chatId, text });
+      sentRows.get(controller)?.set(message.id, row);
+    });
   });
 }
 

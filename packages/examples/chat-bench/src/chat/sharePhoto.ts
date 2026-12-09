@@ -1,4 +1,4 @@
-import { share } from "@flyck/share";
+import { share, type ShareAnchorView } from "@flyck/share";
 import { photos } from "./assets";
 import { textMetrics } from "./conversation";
 
@@ -6,13 +6,13 @@ import { textMetrics } from "./conversation";
  * Shares a photo message's image through the system share sheet. The photo is a bundled asset,
  * not a file, so it is encoded and written to the cache folder first, where @flyck/share takes it.
  */
-export async function sharePhoto(file: string): Promise<void> {
+export async function sharePhoto(file: string, anchor?: ShareAnchorView): Promise<void> {
   const loader = photos[file];
   if (loader === undefined) throw new Error(`No photo named ${file}`);
   const image = await loader.loadImage();
   const encoded = image.toEncodedImageData("jpg", 90);
   const path = textMetrics().writeCacheFile(file.replace(/\.\w+$/, ".jpg"), base64(encoded.buffer));
-  await share({ files: [path] });
+  await share({ files: [path], anchor });
 }
 
 const ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";

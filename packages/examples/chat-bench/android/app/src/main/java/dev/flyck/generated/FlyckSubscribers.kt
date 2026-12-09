@@ -9,5 +9,6 @@ object FlyckSubscribers : FlyckSubscriberList {
     com.margelo.nitro.flyck.PrivacyActivityListener(),
     com.margelo.nitro.flyck_auth.LockCoverActivityListener(),
     com.margelo.nitro.flyck_auth.AuthActivityListener(),
+    com.margelo.nitro.flyck_share.ShareInActivityListener(),
   )
 }
