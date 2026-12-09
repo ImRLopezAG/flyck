@@ -853,6 +853,22 @@ index 24c35c2c516d06864ccc7916395873be2bfc85ba..65bb76b99202e804f472e2b18ed6773f
      const key = slot.id.toString()
      const portal = renderer.createPortal(content, slot.container, key)
      portals.push(portal)
+diff --git a/src/components/List/ListDataSource.ts b/src/components/List/ListDataSource.ts
+index 80f782bacffcc3a7cc1eb35e0ecdb162b450bd9a..c0b274261b68a8535869ae4735e7024f9744935e 100644
+--- a/src/components/List/ListDataSource.ts
++++ b/src/components/List/ListDataSource.ts
+@@ -18,8 +18,9 @@ export type ListItem<
+ }[Key]
+ 
+ export function listItemId(type: string, key: string): string {
+-  const identity = [type, key]
+-  return JSON.stringify(identity)
++  // [flyck patch] Length-prefixed, not JSON.stringify([type, key]): still one id per type and key,
++  // without serialising an array per row on every replaceData of a long list.
++  return `${type.length}:${type}:${key}`
+ }
+ 
+ function isValidDimension(dimension: number | undefined): boolean {
 diff --git a/src/components/ScrollView.tsx b/src/components/ScrollView.tsx
 index 916c8e83d4f2b6bdc216a33a94b0396ab960a59f..e77567ecdef1ce17d231d30eb86f1788d2e0a247 100644
 --- a/src/components/ScrollView.tsx

@@ -156,6 +156,8 @@ export const WORKLOAD = {
    * list to the other and back.
    */
   scrollPointsPerMs: 7,
+  /** How far the scroll goes from the newest message (about 1,500 rows): 21 s each way at 7 pt/ms. */
+  scrollSpanPoints: 150_000,
   /** Fast flings: this many animated jumps from the newest message to the oldest. */
   flings: 40,
   flingIntervalMs: 700,
@@ -488,9 +490,10 @@ export class BenchSession {
       // FlashList's useBenchmark pattern: newest to oldest and back, unanimated, every frame.
       const total = this.contentLength();
       const bottom = Math.max(0, total - adapter.viewport());
+      const top = Math.max(0, bottom - WORKLOAD.scrollSpanPoints);
       for (const [from, to] of [
-        [bottom, 0],
-        [0, bottom],
+        [bottom, top],
+        [top, bottom],
       ] as const) {
         let offset = from;
         let last = now();

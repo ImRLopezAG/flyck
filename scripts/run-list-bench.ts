@@ -18,7 +18,7 @@ import { createServer } from "node:http";
 type Platform = "ios" | "android";
 type Result = { list: string; platform: string; scenario: string; run: number; metrics: Record<string, number> };
 
-const OUT = "/tmp/flyck-bench/list-bench";
+const OUT = process.env.BENCH_OUT ?? "/tmp/flyck-bench/list-bench-v2";
 const PORT = 8095;
 /** One app per list (packages/examples/list-bench-*), each with nothing but the benchmark screen. */
 const APPS: Record<string, { id: string; url: (scenario: string, run: number) => string }> = {
