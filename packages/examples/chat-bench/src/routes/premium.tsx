@@ -49,7 +49,7 @@ export const Route = createFileRoute("/premium")({
               {premium ? (
                 <ListItem title={t("You have Premium")} icon={{ ios: "checkmark.seal.fill" }} />
               ) : loading ? (
-                <View layout={{ padding: 12, alignItems: "center" }}>
+                <View className="p-3 items-center">
                   <ProgressView />
                 </View>
               ) : product === undefined ? (
@@ -66,11 +66,11 @@ export const Route = createFileRoute("/premium")({
                 <ListItem title={product.title} subtitle={product.description} trailing={product.price} />
               )}
             </Section>
-            <View layout={{ paddingHorizontal: 20, paddingVertical: 8, gap: 10 }}>
+            <View className="px-5 py-2 gap-2.5">
               {premium ? (
                 <Button
                   title={t("Manage subscription")}
-                  layout={{ alignSelf: "stretch" }}
+                  className="self-stretch"
                   onPress={() => void purchases.manageSubscriptions()}
                 />
               ) : (
@@ -79,7 +79,7 @@ export const Route = createFileRoute("/premium")({
                   ios={{ variant: "prominent", size: "large" }}
                   android={{ variant: "filled" }}
                   disabled={busy || product === undefined}
-                  layout={{ alignSelf: "stretch" }}
+                  className="self-stretch"
                   onPress={buy}
                 />
               )}
@@ -87,7 +87,7 @@ export const Route = createFileRoute("/premium")({
                 title={t("Restore purchases")}
                 ios={{ variant: "plain" }}
                 android={{ variant: "text" }}
-                layout={{ alignSelf: "stretch" }}
+                className="self-stretch"
                 onPress={() =>
                   void purchases.restore().then(
                     () => toast.success({ title: t("Purchases restored") }),

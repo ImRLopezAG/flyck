@@ -31,22 +31,19 @@ export const Route = createFileRoute("/_tabs/you/")({
     return (
       <ScrollView>
         <ScrollViewContent>
-          <Link
-            to="/you/profile"
-            layout={{ flexDirection: "row", alignItems: "center", gap: 14, paddingHorizontal: 16, paddingVertical: 12 }}
-          >
+          <Link to="/you/profile" className="flex-row items-center gap-3.5 px-4 py-3">
             <MyAvatar size={72} />
-            <View layout={{ flex: 1, gap: 2 }}>
+            <View className="flex-1 gap-0.5">
               <Title size={22}>{profile.name}</Title>
               <Secondary>{`@${profile.username}`}</Secondary>
               <Secondary size={13}>{profile.about}</Secondary>
             </View>
             <SmallIcon name={icon("chevron.right")} />
           </Link>
-          <View layout={{ flexDirection: "row", gap: 12, paddingHorizontal: 16, paddingBottom: 8 }}>
-            <Button title={t("Edit")} icon="pencil" layout={{ flex: 1 }} to="/you/profile" />
-            <View ref={shareButton} layout={{ flex: 1 }}>
-              <Button title={t("Share")} icon="square.and.arrow.up" layout={{ flex: 1 }} onPress={shareProfile} />
+          <View className="flex-row gap-3 px-4 pb-2">
+            <Button title={t("Edit")} icon="pencil" className="flex-1" to="/you/profile" />
+            <View ref={shareButton} className="flex-1">
+              <Button title={t("Share")} icon="square.and.arrow.up" className="flex-1" onPress={shareProfile} />
             </View>
           </View>
           <Form>

@@ -179,7 +179,7 @@ function Account() {
         <Button
           title={t("Sign out")}
           role="destructive"
-          layout={{ alignSelf: "stretch" }}
+          className="self-stretch"
           onPress={() =>
             void Alert.show({
               title: t("Sign out?"),
@@ -219,7 +219,7 @@ function Storage() {
           title={t("Clear sent messages")}
           role="destructive"
           disabled={usage?.messages === 0}
-          layout={{ alignSelf: "stretch" }}
+          className="self-stretch"
           onPress={() =>
             void Alert.show({
               title: t("Clear sent messages?"),
@@ -299,7 +299,7 @@ function FeatureFlags() {
       <Section>
         <Button
           title={t("Reset to defaults")}
-          layout={{ alignSelf: "stretch" }}
+          className="self-stretch"
           onPress={() => {
             setPreference("flagOverrides", {});
             void refreshFlags();

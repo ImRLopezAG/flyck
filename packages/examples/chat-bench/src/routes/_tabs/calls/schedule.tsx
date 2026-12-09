@@ -54,12 +54,12 @@ export const Route = createFileRoute("/_tabs/calls/schedule")({
               <ListItem title={person.phone} subtitle={t("Mobile")} />
             </Section>
           </Form>
-          <View layout={{ paddingHorizontal: 20, paddingVertical: 12 }}>
+          <View className="px-5 py-3">
             <Button
               title={t("Schedule")}
               ios={{ variant: "prominent", size: "large" }}
               android={{ variant: "filled" }}
-              layout={{ alignSelf: "stretch" }}
+              className="self-stretch"
               onPress={save}
             />
           </View>

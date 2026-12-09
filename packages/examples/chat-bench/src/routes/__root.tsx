@@ -43,7 +43,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
   notFoundComponent: function NotFound() {
     const t = useT();
     return (
-      <View layout={{ flex: 1, alignItems: "center", justifyContent: "center", gap: 12 }}>
+      <View className="flex-1 items-center justify-center gap-3">
         <Text fontSize={20} numberOfLines={1} iosRenderer="core-text">
           {t("No such conversation")}
         </Text>

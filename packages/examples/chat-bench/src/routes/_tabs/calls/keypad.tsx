@@ -38,14 +38,14 @@ export const Route = createFileRoute("/_tabs/calls/keypad")({
               />
             </Section>
           </Form>
-          <View layout={{ paddingHorizontal: 20, paddingVertical: 12 }}>
+          <View className="px-5 py-3">
             <Button
               title={t("Call")}
               icon="phone.fill"
               ios={{ variant: "prominent", size: "large" }}
               android={{ variant: "filled" }}
               disabled={!ready}
-              layout={{ alignSelf: "stretch" }}
+              className="self-stretch"
               onPress={call}
             />
           </View>

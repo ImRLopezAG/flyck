@@ -30,19 +30,14 @@ export const Route = createFileRoute("/_tabs/calls/")({
     return (
       <ScrollView>
         <ScrollViewContent>
-          <View layout={{ flexDirection: "row", gap: 10, paddingHorizontal: 16, paddingVertical: 8 }}>
+          <View className="flex-row gap-2.5 px-4 py-2">
             <QuickAction title={t("Call")} symbol="phone" to="/calls/new" />
             <QuickAction title={t("Schedule")} symbol="calendar" to="/calls/schedule" />
             <QuickAction title={t("Keypad")} symbol="circle.grid.3x3" to="/calls/keypad" />
             {FAVORITE_CONTACTS.slice(0, 2).map((id) => {
               const entry = person(id)!;
               return (
-                <Link
-                  key={id}
-                  to="/chats/$chatId"
-                  params={{ chatId: id }}
-                  layout={{ alignItems: "center", gap: 6, width: 60 }}
-                >
+                <Link key={id} to="/chats/$chatId" params={{ chatId: id }} className="items-center gap-1.5 w-15">
                   <Avatar image={entry.avatar} size={56} />
                   <Secondary size={12}>{entry.name.split(" ")[0]}</Secondary>
                 </Link>
@@ -70,7 +65,7 @@ export const Route = createFileRoute("/_tabs/calls/")({
                       },
                     )}
                     trailing={
-                      <View layout={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
+                      <View className="flex-row items-center gap-2.5">
                         <SmallIcon
                           name={icon(
                             call.video
@@ -109,11 +104,8 @@ function QuickAction({
   to: "/calls/new" | "/calls/schedule" | "/calls/keypad";
 }) {
   return (
-    <Link to={to} layout={{ alignItems: "center", gap: 6, width: 60 }}>
-      <View
-        layout={{ width: 56, height: 56, alignItems: "center", justifyContent: "center" }}
-        style={{ background: 0x8e8e9333, cornerRadius: 28 }}
-      >
+    <Link to={to} className="items-center gap-1.5 w-15">
+      <View className="w-14 h-14 items-center justify-center rounded-[28px] bg-[#8e8e9333]">
         <SmallIcon name={icon(symbol)} size={24} />
       </View>
       <Secondary size={12}>{title}</Secondary>

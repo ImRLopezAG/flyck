@@ -14,7 +14,7 @@ export function NewChatFab() {
       icon="ic_chat"
       accessibilityLabel={t("New chat")}
       onPress={() => void router.navigate({ to: "/new-chat" })}
-      layout={{ position: "absolute", right: 16, bottom: 16 }}
+      className="absolute right-4 bottom-4"
     />
   );
 }

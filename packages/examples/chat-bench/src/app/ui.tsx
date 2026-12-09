@@ -1,3 +1,4 @@
+import { stylex } from "@flyck/style";
 import { useTheme } from "flyck";
 import { Icon, type PlatformIcon } from "@flyck/ui";
 import { Image, Text, View } from "nitro-ui-renderer";
@@ -29,6 +30,11 @@ export function MyAvatar({ size }: { size: number }) {
   return <Avatar image={photo === "" ? ME.avatar : fileImage(photo)} size={size} />;
 }
 
+// The status ring in StyleX; its size comes from the avatar's.
+const avatar = stylex.create({
+  ring: { borderWidth: 2, borderColor: "#1f9d8b", alignItems: "center", justifyContent: "center" },
+});
+
 /** A round avatar, with a ring when the person has a status update. */
 export function Avatar({
   image,
@@ -51,10 +57,7 @@ export function Avatar({
   );
   if (!ring) return picture;
   return (
-    <View
-      layout={{ width: size, height: size, borderWidth: 2, alignItems: "center", justifyContent: "center" }}
-      style={{ borderColor: ACCENT, cornerRadius: size / 2 }}
-    >
+    <View {...stylex.props(avatar.ring)} layout={{ width: size, height: size }} style={{ cornerRadius: size / 2 }}>
       {picture}
     </View>
   );
@@ -63,10 +66,7 @@ export function Avatar({
 /** A filled count or mark, as the chat list's unread and mention badges. */
 export function Badge({ children }: { children: string }) {
   return (
-    <View
-      layout={{ minWidth: 20, height: 20, paddingHorizontal: 6, alignItems: "center", justifyContent: "center" }}
-      style={{ background: ACCENT, cornerRadius: 10 }}
-    >
+    <View className="min-w-5 h-5 px-1.5 items-center justify-center rounded-[10px] bg-accent">
       <Text fontSize={12} fontWeight="semibold" color={0xffffffff} numberOfLines={1} iosRenderer="core-text">
         {children}
       </Text>

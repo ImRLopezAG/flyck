@@ -23,7 +23,7 @@ export const Route = createFileRoute("/_tabs/calls/$callId")({
     return (
       <ScrollView>
         <ScrollViewContent>
-          <View layout={{ alignItems: "center", gap: 8, paddingVertical: 20 }}>
+          <View className="items-center gap-2 py-5">
             <Avatar image={entry.avatar} size={88} />
             <Title size={22}>{entry.name}</Title>
           </View>

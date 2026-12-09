@@ -1,3 +1,4 @@
+import { stylex } from "@flyck/style";
 import { useExperiment } from "@flyck/flags";
 import { useT } from "@flyck/i18n";
 import { useListTime } from "../../../../app/time";
@@ -83,18 +84,15 @@ export const Route = createFileRoute("/_tabs/chats/_lists/")({
     const shown = visibleChats(chats, filter, list);
     const archived = chats.filter((chat) => chat.archived).length;
     return (
-      <View layout={{ flex: 1 }}>
-        <ScrollView layout={{ flex: 1 }}>
+      <View className="flex-1">
+        <ScrollView className="flex-1">
           <ScrollViewContent>
             <FilterChips current={filter} counts={counts} />
             {archived > 0 && filter === "all" ? (
-              <Link
-                to="/chats/archived"
-                layout={{ flexDirection: "row", paddingHorizontal: 16, paddingVertical: 10, gap: 18 }}
-              >
+              <Link to="/chats/archived" className="flex-row px-4 py-2.5 gap-[18px]">
                 <SmallIcon name={icon("archivebox")} size={20} />
                 <Title weight="regular">{t("Archived")}</Title>
-                <View layout={{ flex: 1 }} />
+                <View className="flex-1" />
                 <Secondary>{String(archived)}</Secondary>
               </Link>
             ) : null}
@@ -119,7 +117,7 @@ function FilterChips({ current, counts }: { current: ChatFilter; counts: Record<
     groups: t("Groups"),
   };
   return (
-    <View layout={{ flexDirection: "row", gap: 8, paddingHorizontal: 16, paddingVertical: 8, flexWrap: "wrap" }}>
+    <View className="flex-row gap-2 px-4 py-2 flex-wrap">
       {FILTERS.map((filter) => (
         <Chip
           key={filter}
@@ -132,16 +130,27 @@ function FilterChips({ current, counts }: { current: ChatFilter; counts: Record<
   );
 }
 
+// The filter chips in StyleX: a faint fill that follows the colour scheme, teal once selected.
+const chip = stylex.create({
+  base: {
+    paddingLeft: 14,
+    paddingRight: 14,
+    height: 32,
+    justifyContent: "center",
+    borderRadius: 16,
+    backgroundColor: { default: "#0000000f", "@media (prefers-color-scheme: dark)": "#ffffff1f" },
+  },
+  selected: { backgroundColor: "#1f9d8b40" },
+});
+
 function Chip({ filter, label, selected }: { filter: ChatFilter; label: string; selected: boolean }) {
-  const { colors, colorScheme } = useTheme();
-  const idle = colorScheme === "dark" ? 0xffffff1f : 0x0000000f;
+  const { colors } = useTheme();
   return (
     <Link
       to="/chats"
       search={filter === "all" ? {} : { filter }}
       replace
-      layout={{ paddingHorizontal: 14, height: 32, justifyContent: "center" }}
-      style={{ background: selected ? 0x1f9d8b40 : idle, cornerRadius: 16 }}
+      {...stylex.props(chip.base, selected && chip.selected)}
     >
       <Text
         fontSize={15}
@@ -253,9 +262,9 @@ function ChatRow({ chat }: { chat: ChatSummary }) {
           }}
         >
           <Avatar image={chat.avatar} size={compact ? 44 : 56} ring={ring} />
-          <View layout={{ flex: 1, gap: 2 }}>
-            <View layout={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
-              <View layout={{ flex: 1 }}>
+          <View className="flex-1 gap-0.5">
+            <View className="flex-row items-center gap-2">
+              <View className="flex-1">
                 <Title>{chat.title}</Title>
               </View>
               {unread ? (
@@ -266,7 +275,7 @@ function ChatRow({ chat }: { chat: ChatSummary }) {
                 <Secondary size={14}>{listTime(chat.minutesAgo)}</Secondary>
               )}
             </View>
-            <View layout={{ flexDirection: "row", alignItems: "center", gap: 4, minHeight: 22 }}>
+            <View className="flex-row items-center gap-1 min-h-[22px]">
               {chat.last.author === "me" && chat.last.ticks !== "none" ? (
                 <SmallIcon
                   name={icon(chat.last.ticks === "read" ? "checkmark.double" : "checkmark")}
@@ -276,7 +285,7 @@ function ChatRow({ chat }: { chat: ChatSummary }) {
               ) : null}
               {chat.last.type === "photo" ? <SmallIcon name={icon("camera.fill")} size={14} /> : null}
               {chat.last.type === "voice" ? <SmallIcon name={icon("mic.fill")} color={ACCENT} size={14} /> : null}
-              <View layout={{ flex: 1 }}>
+              <View className="flex-1">
                 <Secondary>{preview(chat, body)}</Secondary>
               </View>
               {chat.mentioned ? <Badge>@</Badge> : null}

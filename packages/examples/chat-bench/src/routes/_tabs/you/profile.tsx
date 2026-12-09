@@ -18,7 +18,7 @@ export const Route = createFileRoute("/_tabs/you/profile")({
     return (
       <ScrollView>
         <ScrollViewContent>
-          <View layout={{ alignItems: "center", gap: 8, paddingVertical: 20 }}>
+          <View className="items-center gap-2 py-5">
             <MyAvatar size={120} />
             <Button
               title={t("Edit photo")}

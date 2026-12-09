@@ -25,7 +25,7 @@ export const Route = createFileRoute("/contact/$chatId")({
     return (
       <ScrollView>
         <ScrollViewContent>
-          <View layout={{ alignItems: "center", paddingTop: 24, gap: 6 }}>
+          <View className="items-center pt-6 gap-1.5">
             <Avatar image={chat.avatar} size={96} />
             <Title size={24}>{chat.title}</Title>
             <Secondary>

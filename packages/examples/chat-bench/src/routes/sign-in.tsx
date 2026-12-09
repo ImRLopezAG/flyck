@@ -38,7 +38,7 @@ export const Route = createFileRoute("/sign-in")({
     return (
       <ScrollView>
         <ScrollViewContent>
-          <View layout={{ paddingHorizontal: 20, paddingTop: 8, gap: 6 }}>
+          <View className="px-5 pt-2 gap-1.5">
             <Text fontSize={17} iosRenderer="label">
               {t("Sign in with your phone number to read and send messages.")}
             </Text>
@@ -82,13 +82,13 @@ export const Route = createFileRoute("/sign-in")({
               />
             </Section>
           </Form>
-          <View layout={{ paddingHorizontal: 20, paddingVertical: 12 }}>
+          <View className="px-5 py-3">
             <Button
               title={busy ? t("Signing in…") : t("Sign in")}
               ios={{ variant: "prominent", size: "large" }}
               android={{ variant: "filled" }}
               disabled={busy}
-              layout={{ alignSelf: "stretch" }}
+              className="self-stretch"
               onPress={submit}
             />
           </View>
