@@ -14,7 +14,7 @@ function create<T>(name: string): T {
     return new Hybrid();
   } catch (cause) {
     throw new Error(
-      "flyck: voice notes need @flyck/device-audio's native module. Add it to the app's dependencies and run nitro-ui prepare.",
+      'flyck: voice notes need @flyck/device/audio\'s native module. Add "node_modules/@flyck/device/audio" to app.json\'s "modules" and run nitro-ui prepare.',
       { cause },
     );
   }

@@ -7,7 +7,7 @@ description: Every @flyck package with its install command, its app.json entry a
 
 The `flyck` package is the core. Each feature is its own `@flyck/*` package, versioned in lockstep with `flyck`. Add the ones your app uses and leave the rest out. [Adding features](/docs/guides/adding-features) explains what `flyck add` writes and how to remove a package.
 
-`flyck add <name>` works for every package here except the two development tools. It adds the dependency, installs it and runs setup. For packages with CLI parts it also writes the `app.json` entry listed here, unless the table says to add it by hand. Packages without CLI parts (`ui`, `style`, `forms` and the `device-*` helpers) get only the dependency, because they have no entry to write. `@flyck/devtools` and `@flyck/testing` are devDependencies, and `flyck add` writes only `dependencies`, so install those two with your package manager (`bun add -d`, `npm install -D`, `pnpm add -D` or `yarn add -D`).
+`flyck add <name>` works for every package here except the two development tools. It adds the dependency, installs it and runs setup. For packages with CLI parts it also writes the `app.json` entry listed here, unless the table says to add it by hand. Packages without CLI parts (`ui`, `style`, `forms` and `device`) get only the dependency, because they have no entry to write. `@flyck/devtools` and `@flyck/testing` are devDependencies, and `flyck add` writes only `dependencies`, so install those two with your package manager (`bun add -d`, `npm install -D`, `pnpm add -D` or `yarn add -D`).
 
 | Package | Install | `app.json` entry in `bundler.plugins` | Guide |
 | --- | --- | --- | --- |
@@ -16,6 +16,7 @@ The `flyck` package is the core. Each feature is its own `@flyck/*` package, ver
 | `@flyck/i18n` | `flyck add i18n` | `["@flyck/i18n/plugin", { "locales": ["en"] }]` | [Internationalization](/docs/features/i18n) |
 | `@flyck/db` | `flyck add db` | `@flyck/db/plugin` | [Database](/docs/features/database) |
 | `@flyck/forms` | `flyck add forms` | None. | [Forms and keyboard](/docs/features/forms) |
+| `@flyck/device` | `flyck add device` | `@flyck/device/plugin`, added by hand, plus each module in app.json `modules`. | [Device helpers](/docs/features/device) |
 | `@flyck/share` | `flyck add share` | None. | [Sharing](/docs/features/share) |
 | `@flyck/spotlight` | `flyck add spotlight` | `@flyck/spotlight/plugin` | [Search indexing](/docs/features/search-indexing) |
 | `@flyck/env` | `flyck add env` | `@flyck/env/plugin` | [Environment variables](/docs/features/env) |

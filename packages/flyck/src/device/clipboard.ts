@@ -8,7 +8,7 @@ interface NativeClipboard {
   onChange?: () => void;
 }
 
-const module: DeviceModule = { pkg: "@flyck/device-clipboard", name: "clipboard.Clipboard" };
+const module: DeviceModule = { pkg: "@flyck/device/clipboard", name: "clipboard.Clipboard" };
 const listeners = new Set<() => void>();
 
 /** Starts the native change callback with the first listener and stops it with the last. */
@@ -25,7 +25,7 @@ function subscribe(listener: () => void): () => void {
 }
 
 /**
- * The system clipboard for text. Needs `@flyck/device-clipboard`.
+ * The system clipboard for text. Needs `@flyck/device/clipboard`.
  *
  * Reading is always an explicit `get()`: on iOS it shows the system paste prompt when the text came
  * from another app, and on Android it only works while the app is focused, resolving to `undefined`

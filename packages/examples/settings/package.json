@@ -27,7 +27,7 @@
   },
   "dependencies": {
     "@flyck/db": "workspace:*",
-    "@flyck/device-image-picker": "workspace:*",
+    "@flyck/device": "workspace:*",
     "@flyck/flags": "workspace:*",
     "@flyck/forms": "workspace:*",
     "@flyck/i18n": "workspace:*",

@@ -1,5 +1,5 @@
 // The headless voice-note API: a recorder and a player, their snapshots and event hooks. It draws
-// nothing; `@flyck/device-audio/ui` is the optional default design built on it.
+// nothing; `@flyck/device/audio/ui` is the optional default design built on it.
 export {
   createVoiceRecorder,
   requestMicrophone,

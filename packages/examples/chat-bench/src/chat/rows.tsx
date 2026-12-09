@@ -1,8 +1,8 @@
 import { useT } from "@flyck/i18n";
 import { useLayoutEffect, useMemo, useRef, type ReactNode } from "react";
 import { Icon, ProgressView } from "@flyck/ui";
-import { useVoicePlayer } from "@flyck/device-audio";
-import { VoiceNote } from "@flyck/device-audio/ui";
+import { useVoicePlayer } from "@flyck/device/audio";
+import { VoiceNote } from "@flyck/device/audio/ui";
 import { fileImage } from "../app/ui";
 import {
   Image,

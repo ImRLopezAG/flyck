@@ -1,6 +1,6 @@
 import "./app";
 import { describe, expect, it, waitFor } from "nitro-ui-harness";
-import { createVoicePlayer, createVoiceRecorder, type VoiceRecording } from "@flyck/device-audio";
+import { createVoicePlayer, createVoiceRecorder, type VoiceRecording } from "@flyck/device/audio";
 import { chatFor, sendVoiceNote } from "../src/chat/conversation";
 import type { MessageRow } from "../src/chat/engine";
 import { latency } from "../src/app/mockServer";

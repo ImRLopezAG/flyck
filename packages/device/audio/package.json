@@ -1,63 +1,7 @@
 {
-  "name": "@flyck/device-audio",
-  "version": "0.0.1-alpha.0",
-  "description": "Voice notes for flyck: a native AAC recorder and player, with a headless API and an optional default UI.",
-  "license": "MIT",
-  "repository": {
-    "type": "git",
-    "url": "git+https://github.com/ImRLopezAG/flyck.git",
-    "directory": "packages/device/audio"
-  },
-  "files": [
-    "src",
-    "README.md",
-    "Package.swift",
-    "ios",
-    "android",
-    "nitrogen/generated",
-    "nitro.json"
-  ],
+  "private": true,
   "type": "module",
   "imports": {
     "#nitro/*": "./nitrogen/generated/shared/javascript/*.cjs"
-  },
-  "exports": {
-    ".": "./src/index.ts",
-    "./ui": "./src/ui/index.tsx",
-    "./package.json": "./package.json"
-  },
-  "publishConfig": {
-    "access": "public",
-    "provenance": true
-  },
-  "scripts": {
-    "codegen": "nitrogen",
-    "test": "vp test run",
-    "typecheck": "tsc -p tsconfig.json --noEmit"
-  },
-  "devDependencies": {
-    "@flyck/permissions": "workspace:*",
-    "@flyck/ts-config": "workspace:*",
-    "@flyck/ui": "workspace:*",
-    "@types/node": "24.19.2",
-    "@types/react": "19.3.0",
-    "nitro-core": "1.0.0-alpha.nightly.137.gd4793c40b8b8",
-    "nitro-ui-renderer": "0.4.0",
-    "nitrogen": "1.0.0-alpha.nightly.137.gd4793c40b8b8",
-    "react": "19.3.0",
-    "typescript": "7.0.2",
-    "vite-plus": "1.7.0"
-  },
-  "peerDependencies": {
-    "@flyck/permissions": "workspace:*",
-    "@flyck/ui": "workspace:*",
-    "nitro-core": "1.0.0-alpha.nightly.137.gd4793c40b8b8",
-    "nitro-ui-renderer": "0.4.0",
-    "react": "19.3.0"
-  },
-  "peerDependenciesMeta": {
-    "@flyck/ui": {
-      "optional": true
-    }
   }
 }

@@ -1,0 +1,79 @@
+{
+  "name": "@flyck/device",
+  "version": "0.0.1-alpha.0",
+  "description": "Device APIs for flyck: voice notes, clipboard, haptics, the system photo picker and review requests. Each one is a separate native module the app links only when it lists it.",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ImRLopezAG/flyck.git",
+    "directory": "packages/device"
+  },
+  "files": [
+    "README.md",
+    "plugin",
+    "*/package.json",
+    "*/src",
+    "*/Package.swift",
+    "*/ios",
+    "*/android",
+    "*/nitrogen/generated",
+    "*/nitro.json",
+    "!test",
+    "!plugin/*.test.ts"
+  ],
+  "type": "module",
+  "exports": {
+    "./audio": "./audio/src/index.ts",
+    "./audio/ui": "./audio/src/ui/index.tsx",
+    "./clipboard": "./clipboard/src/index.ts",
+    "./haptics": "./haptics/src/index.ts",
+    "./image-picker": "./image-picker/src/index.ts",
+    "./review": "./review/src/index.ts",
+    "./plugin": "./plugin/index.ts",
+    "./package.json": "./package.json"
+  },
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  },
+  "scripts": {
+    "codegen": "for m in audio clipboard haptics image-picker review; do (cd $m && nitrogen) || exit 1; done",
+    "test": "vp test run",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "devDependencies": {
+    "@flyck/permissions": "workspace:*",
+    "@flyck/ts-config": "workspace:*",
+    "@flyck/ui": "workspace:*",
+    "@types/node": "24.19.2",
+    "@types/react": "19.3.0",
+    "nitro-core": "1.0.0-alpha.nightly.137.gd4793c40b8b8",
+    "nitro-ui-renderer": "0.4.0",
+    "nitrogen": "1.0.0-alpha.nightly.137.gd4793c40b8b8",
+    "react": "19.3.0",
+    "rolldown": "1.3.4",
+    "typescript": "7.0.2",
+    "vite-plus": "1.7.0"
+  },
+  "peerDependencies": {
+    "@flyck/permissions": "workspace:*",
+    "@flyck/ui": "workspace:*",
+    "nitro-core": "1.0.0-alpha.nightly.137.gd4793c40b8b8",
+    "nitro-ui-renderer": "0.4.0",
+    "react": "19.3.0"
+  },
+  "peerDependenciesMeta": {
+    "@flyck/permissions": {
+      "optional": true
+    },
+    "@flyck/ui": {
+      "optional": true
+    },
+    "nitro-ui-renderer": {
+      "optional": true
+    },
+    "react": {
+      "optional": true
+    }
+  }
+}

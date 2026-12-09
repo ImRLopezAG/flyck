@@ -41,7 +41,7 @@ Every Settings page is wired to a stored preference with a native control: theme
 
 ## Photos and videos
 
-The attach sheet's Camera and Photo & video library rows and the composer's camera button open the system photo picker (`@flyck/device-image-picker`; it picks from the library, as the system picker has no capture). Each photo or video shows at once with an upload bar, uploads through `@flyck/tasks`' `finishInBackground` (a simulated transfer: the app has no server), shows its progress in a Live Activity (iOS, with a widget extension) or a Live Update notification (Android, `@flyck/activity`), and then goes out through the outbox. You › Profile › Edit photo picks the profile picture. Shares from other apps upload their photos and videos the same way.
+The attach sheet's Camera and Photo & video library rows and the composer's camera button open the system photo picker (`@flyck/device/image-picker`; it picks from the library, as the system picker has no capture). Each photo or video shows at once with an upload bar, uploads through `@flyck/tasks`' `finishInBackground` (a simulated transfer: the app has no server), shows its progress in a Live Activity (iOS, with a widget extension) or a Live Update notification (Android, `@flyck/activity`), and then goes out through the outbox. You › Profile › Edit photo picks the profile picture. Shares from other apps upload their photos and videos the same way.
 
 ## Notifications, search and the rest
 
@@ -50,7 +50,7 @@ The attach sheet's Camera and Photo & video library rows and the composer's came
 - **Usage data** (`@flyck/telemetry`): asked once after sign-in, and in Settings › Privacy; nothing leaves the device without consent.
 - **Premium** (`@flyck/purchases`): the sheet lists `premium_monthly` from the store, with buy, restore and manage. `Premium.storekit` is the StoreKit test configuration for Xcode; Android needs a Play test track.
 - **Calls**: Call, Schedule (the native date picker, with a reminder notification) and Keypad (a phone field) open their screens.
-- Haptics on send and on a long-pressed message, a review request after the tenth message (`@flyck/device-review`), configuration from `@flyck/env` (`.env.example`), `@flyck/devtools`, the splash and the app icon (`public/icon`, from `packages/examples/scripts/render-icons.mjs`), and chat rows that VoiceOver and TalkBack read as one element (flyck's `AccessibleView`).
+- Haptics on send and on a long-pressed message, a review request after the tenth message (`@flyck/device/review`), configuration from `@flyck/env` (`.env.example`), `@flyck/devtools`, the splash and the app icon (`public/icon`, from `packages/examples/scripts/render-icons.mjs`), and chat rows that VoiceOver and TalkBack read as one element (flyck's `AccessibleView`).
 
 ## The Lists drawer
 

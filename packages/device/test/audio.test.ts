@@ -16,7 +16,7 @@ import {
   setAudioNatives,
   type NativePlayerState,
   type NativeRecorderState,
-} from "../src/index";
+} from "../audio/src/index";
 
 /** A recorder that records whatever the test says it hears. */
 function fakeRecorder() {

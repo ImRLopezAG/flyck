@@ -3,14 +3,14 @@ title: Device helpers
 description: Haptics, clipboard, review requests, the system photo picker, and voice notes.
 ---
 
-Four small helpers for things most apps do: play a haptic, copy text, ask for a review and pick photos. Each helper is its own Nitro module, so an app links only the ones it installs.
+Four small helpers for things most apps do: play a haptic, copy text, ask for a review and pick photos, plus voice notes. They all ship in one package, `@flyck/device`, but each is its own Nitro module, so an app links only the ones it lists.
 
-| Helper | Package | Native |
+| Helper | Module | Native |
 | --- | --- | --- |
-| `haptics` | `@flyck/device-haptics` | UIKit feedback generators, `View.performHapticFeedback` |
-| `clipboard` | `@flyck/device-clipboard` | `UIPasteboard`, `ClipboardManager` |
-| `review` | `@flyck/device-review` | `AppStore.requestReview(in:)`, Play In-App Review |
-| `imagePicker` | `@flyck/device-image-picker` | `PHPickerViewController`, the Android Photo Picker |
+| `haptics` | `@flyck/device/haptics` | UIKit feedback generators, `View.performHapticFeedback` |
+| `clipboard` | `@flyck/device/clipboard` | `UIPasteboard`, `ClipboardManager` |
+| `review` | `@flyck/device/review` | `AppStore.requestReview(in:)`, Play In-App Review |
+| `imagePicker` | `@flyck/device/image-picker` | `PHPickerViewController`, the Android Photo Picker |
 
 ```ts
 import { clipboard, haptics, imagePicker, review, useClipboard } from "flyck/device";
@@ -18,16 +18,24 @@ import { clipboard, haptics, imagePicker, review, useClipboard } from "flyck/dev
 
 ## Install only what you use
 
-Add the packages for the helpers you call to the app's own dependencies, then run `nitro-ui prepare`. nitro-ui links a native module for each dependency it finds, so an app that installs only `@flyck/device-haptics` builds with no clipboard, review or picker code, and none of Play's review library.
+Add `@flyck/device` to the app, then list the modules you call in app.json `modules`, nitro-ui's list of native module folders, and add the `@flyck/device/plugin` bundler plugin:
 
 ```sh
-bunx flyck add device-haptics
-bunx nitro-ui prepare
+bunx flyck add device
 ```
 
-The device packages have no CLI parts, so `flyck add` only writes the dependency and installs it, with no `app.json` entry.
+```json title="app.json"
+{
+  "modules": ["Modules/*", "node_modules/@flyck/device/haptics", "node_modules/@flyck/device/review"],
+  "bundler": { "plugins": ["@flyck/device/plugin"] }
+}
+```
 
-`flyck/device` itself is plain JavaScript, so importing it adds no native code. Calling a helper whose package is not installed throws an error that names the package.
+Then run `bunx nitro-ui prepare`. Installing the package links nothing by itself: nitro-ui links a dependency's native code only when the package root has a `nitro.json`, and `@flyck/device` has one per module folder instead. An app that lists only `haptics` builds with no clipboard, review, picker or audio code, and none of Play's review library. Keep `"Modules/*"`, nitro-ui's default, if the app has local modules. If your package manager hoists `@flyck/device` to a workspace root, point the entries there, such as `"../../node_modules/@flyck/device/haptics"`.
+
+The plugin fails the build when the app imports `@flyck/device/<module>` for a module that `modules` doesn't list, and names the entry to add. `flyck/device` itself is plain JavaScript, so importing it adds no native code. Calling a helper whose module isn't linked throws an error that names the entry.
+
+Usage strings and manifest permissions stay with `@flyck/permissions`: linking `audio` doesn't add `RECORD_AUDIO` or `NSMicrophoneUsageDescription`, its `microphone` option does.
 
 ## Haptics
 
@@ -109,7 +117,7 @@ Cached items stay until the system clears the cache. Move a photo you want to ke
 
 ## Voice notes
 
-`@flyck/device-audio` records and plays voice notes: `AVAudioRecorder` and `AVAudioPlayer` on iOS,
+`@flyck/device/audio` records and plays voice notes: `AVAudioRecorder` and `AVAudioPlayer` on iOS,
 `MediaRecorder` and `MediaPlayer` on Android, AAC in an `.m4a` file. It asks for the microphone through
 `@flyck/permissions` (a peer dependency), so add a `microphone` usage string to that plugin:
 
@@ -120,7 +128,7 @@ Cached items stay until the system clears the cache. Move a photo you want to ke
 The package has two layers. The headless one draws nothing and exposes every step as an event:
 
 ```tsx
-import { useHoldToRecord, useVoicePlayer, useVoiceRecorder } from "@flyck/device-audio";
+import { useHoldToRecord, useVoicePlayer, useVoiceRecorder } from "@flyck/device/audio";
 
 const recorder = useVoiceRecorder({
   onStart, onLevel, onPause, onResume, onInterrupt, onStop, onCancel,
@@ -132,8 +140,8 @@ const hold = useHoldToRecord(micRef, recorder); // hold to record, slide to canc
 const player = useVoicePlayer(uri, { onPlaybackProgress, onEnd });
 ```
 
-The optional `@flyck/device-audio/ui` entry is a default design on top of it: `VoiceRecorderBar` (the
+The optional `@flyck/device/audio/ui` entry is a default design on top of it: `VoiceRecorderBar` (the
 timer and live waveform over delete, pause and send), `VoiceLockHint`, and `VoiceNote` (play, a
 scrubbable waveform with a progress dot, the duration). Pass `colors` and `labels` to restyle it, or
 replace it entirely with your own views fed by the same hooks. The package README,
-`packages/device/audio/README.md`, lists every option and event.
+`packages/device/README.md`, lists every option and event.
