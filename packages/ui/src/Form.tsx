@@ -174,6 +174,8 @@ export function Section({ header, footer, children, layout, style, ...view }: Se
           fontSize={scaled(ios ? metrics().caption : 14)}
           fontWeight={ios ? "regular" : "medium"}
           color={ios ? colors.secondary : colors.accent}
+          // Headers and footers wrap when long or at large text sizes.
+          iosRenderer="label"
         >
           {header}
         </Text>
@@ -191,7 +193,7 @@ export function Section({ header, footer, children, layout, style, ...view }: Se
         ))}
       </View>
       {footer === undefined ? null : (
-        <Text layout={caption} fontSize={scaled(metrics().caption)} color={colors.secondary}>
+        <Text layout={caption} fontSize={scaled(metrics().caption)} color={colors.secondary} iosRenderer="label">
           {footer}
         </Text>
       )}
@@ -272,7 +274,7 @@ export function ListItem(props: ListItemProps): ReactNode {
   const stacked = typeof trailing === "string" && fontScale >= STACKED_SCALE;
   const value =
     typeof trailing === "string" ? (
-      <Text fontSize={scaled(metrics().trailing)} color={colors.secondary}>
+      <Text fontSize={scaled(metrics().trailing)} color={colors.secondary} iosRenderer="label">
         {trailing}
       </Text>
     ) : (
@@ -294,7 +296,13 @@ export function ListItem(props: ListItemProps): ReactNode {
       // capabilities — begin
       strikethrough={strikethrough === true && gateCapability("strikethrough")}
       // capabilities — end
-      {...(titleLines === undefined ? {} : { numberOfLines: titleLines, ellipsizeMode: "tail" as const })}
+      // A title wraps unless titleLines is 1, which draws faster with Core Text on iOS.
+      {...(titleLines === 1
+        ? { numberOfLines: 1, ellipsizeMode: "tail" as const, iosRenderer: "core-text" as const }
+        : {
+            ...(titleLines === undefined ? {} : { numberOfLines: titleLines, ellipsizeMode: "tail" as const }),
+            iosRenderer: "label" as const,
+          })}
     >
       {title}
     </Text>
@@ -350,7 +358,14 @@ export function ListItem(props: ListItemProps): ReactNode {
               layout={leadingNode === null ? undefined : { marginLeft: metrics().icon + 12 }}
               fontSize={scaled(metrics().subtitle)}
               color={colors.secondary}
-              {...(subtitleLines === undefined ? {} : { numberOfLines: subtitleLines, ellipsizeMode: "tail" as const })}
+              {...(subtitleLines === 1
+                ? { numberOfLines: 1, ellipsizeMode: "tail" as const, iosRenderer: "core-text" as const }
+                : {
+                    ...(subtitleLines === undefined
+                      ? {}
+                      : { numberOfLines: subtitleLines, ellipsizeMode: "tail" as const }),
+                    iosRenderer: "label" as const,
+                  })}
             >
               {subtitle}
             </Text>

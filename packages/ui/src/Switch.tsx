@@ -75,6 +75,8 @@ function TitledRow(props: { title: string; inSection: boolean; view: object; chi
       <Text
         layout={{ flexGrow: 1, flexShrink: 1 }}
         fontSize={scaled(17)}
+        // A switch's title wraps when it is long or the text is large.
+        iosRenderer="label"
         {...(text === undefined ? {} : { color: text })}
       >
         {title}

@@ -147,12 +147,12 @@ function ToastCard({ entry, reduceMotion }: { entry: QueuedToast; reduceMotion: 
       {toast.icon === undefined ? null : <Icon icon={toast.icon} size={22} color={style.textColor} />}
       <View layout={{ flexDirection: "column", flexShrink: 1, flexGrow: toast.width === "fill" ? 1 : 0 }}>
         {toast.title === undefined ? null : (
-          <Text fontSize={15} fontWeight="semibold" color={style.textColor}>
+          <Text fontSize={15} fontWeight="semibold" color={style.textColor} iosRenderer="label">
             {toast.title}
           </Text>
         )}
         {toast.description === undefined ? null : (
-          <Text fontSize={13} color={style.textColor}>
+          <Text fontSize={13} color={style.textColor} iosRenderer="label">
             {toast.description}
           </Text>
         )}
@@ -185,7 +185,7 @@ function ToastActionButton({
   }, [dismiss]);
   return (
     <View gestureRecognizers={gestures} layout={{ paddingHorizontal: 6, paddingVertical: 4 }}>
-      <Text fontSize={15} fontWeight="semibold" color={color}>
+      <Text fontSize={15} fontWeight="semibold" color={color} numberOfLines={1} iosRenderer="core-text">
         {toast.action!.label}
       </Text>
     </View>
