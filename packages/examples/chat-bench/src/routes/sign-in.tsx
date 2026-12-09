@@ -1,3 +1,4 @@
+import { useT } from "@flyck/i18n";
 import { createFileRoute } from "flyck";
 import { Button, Form, Section, TextField } from "@flyck/ui";
 import { ScrollView, ScrollViewContent, Text, View } from "nitro-ui-renderer";
@@ -10,12 +11,17 @@ import { ACCENT } from "../app/ui";
 export const Route = createFileRoute("/sign-in")({
   validateSearch: (search: Record<string, unknown>): { redirect?: string } =>
     typeof search.redirect === "string" ? { redirect: search.redirect } : {},
-  screen: { title: "Flyck Chat", headerLargeTitle: true },
+  screen: ({ t }) => ({ title: t("Flyck Chat"), headerLargeTitle: true }),
   component: function SignIn() {
     const [phone, setPhone] = useState("");
     const [code, setCode] = useState("");
     const [error, setError] = useState<SignInError | undefined>();
     const [busy, setBusy] = useState(false);
+    const t = useT();
+    const message = (field: SignInError["field"]) =>
+      field === "phone"
+        ? t("Enter a phone number with at least 7 digits.")
+        : t("Enter the {length}-digit code.", { length: CODE_LENGTH });
     const submit = () => {
       const invalid = validateSignIn({ phone, code });
       setError(invalid);
@@ -33,36 +39,39 @@ export const Route = createFileRoute("/sign-in")({
       <ScrollView>
         <ScrollViewContent>
           <View layout={{ paddingHorizontal: 20, paddingTop: 8, gap: 6 }}>
-            <Text fontSize={17}>Sign in with your phone number to read and send messages.</Text>
+            <Text fontSize={17}>{t("Sign in with your phone number to read and send messages.")}</Text>
             <Text fontSize={15} color={ACCENT}>
-              {`This demo has no server: any number and any ${CODE_LENGTH}-digit code work.`}
+              {t("This demo has no server: any number and any {length}-digit code work.", { length: CODE_LENGTH })}
             </Text>
           </View>
           <Form>
-            <Section header="Phone number">
+            <Section header={t("Phone number")}>
               <TextField
                 value={phone}
-                label="Phone number"
+                label={t("Phone number")}
                 placeholder="+1 555 0100 100"
                 keyboardType="phone"
                 autoComplete="tel"
                 returnKeyType="next"
-                {...(error?.field === "phone" ? { error: error.message } : {})}
+                {...(error?.field === "phone" ? { error: message("phone") } : {})}
                 onChangeText={(text) => {
                   setPhone(text);
                   setError(undefined);
                 }}
               />
             </Section>
-            <Section header="Verification code" footer={`Enter the ${CODE_LENGTH}-digit code sent by SMS.`}>
+            <Section
+              header={t("Verification code")}
+              footer={t("Enter the {length}-digit code sent by SMS.", { length: CODE_LENGTH })}
+            >
               <TextField
                 value={code}
-                label="Code"
+                label={t("Code")}
                 placeholder="123456"
                 keyboardType="number"
                 autoComplete="oneTimeCode"
                 returnKeyType="go"
-                {...(error?.field === "code" ? { error: error.message } : {})}
+                {...(error?.field === "code" ? { error: message("code") } : {})}
                 onChangeText={(text) => {
                   setCode(text);
                   setError(undefined);
@@ -73,7 +82,7 @@ export const Route = createFileRoute("/sign-in")({
           </Form>
           <View layout={{ paddingHorizontal: 20, paddingVertical: 12 }}>
             <Button
-              title={busy ? "Signing in…" : "Sign in"}
+              title={busy ? t("Signing in…") : t("Sign in")}
               ios={{ variant: "prominent", size: "large" }}
               android={{ variant: "filled" }}
               disabled={busy}

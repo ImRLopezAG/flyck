@@ -11,12 +11,8 @@ export interface Profile {
 
 export type ProfileField = "name" | "about" | "username" | "link";
 
-export const PROFILE_FIELDS: Record<ProfileField, { title: string; help: string }> = {
-  name: { title: "Name", help: "People see this name in chats and calls." },
-  about: { title: "About", help: "A line about you, under your name." },
-  username: { title: "Username", help: "Others can find you by your username." },
-  link: { title: "Links", help: "A link shown on your profile." },
-};
+/** The fields You › Profile can edit; their titles and help are in the editor, translated. */
+export const PROFILE_FIELDS: readonly ProfileField[] = ["name", "about", "username", "link"];
 
 let profile: Profile = { name: ME.name, about: ME.about, username: ME.username, phone: "+1 555 0100 1000", link: "" };
 const listeners = new Set<() => void>();

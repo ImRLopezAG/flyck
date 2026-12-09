@@ -1,3 +1,7 @@
+import { useFlag } from "@flyck/flags";
+import { usePreferences } from "../app/preferences";
+import { useLocale, useT } from "@flyck/i18n";
+import type { DayWords } from "./format";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { Link, useTheme } from "flyck";
 import { Icon, List, type PlatformIcon } from "@flyck/ui";
@@ -100,6 +104,8 @@ function GlyphButton({
  * camera, and the round accent button, a microphone that turns into send once there is text.
  */
 export function Composer({ chatId, onSend }: { chatId: string; onSend: (text: string) => void }) {
+  const t = useT();
+  const stickers = useFlag("stickers");
   const palette = useChatPalette();
   const insets = useSafeAreaInsets();
   const keyboard = useKeyboardInset();
@@ -146,7 +152,7 @@ export function Composer({ chatId, onSend }: { chatId: string; onSend: (text: st
         }}
       >
         <Link to="/attach/$chatId" params={{ chatId }} layout={{ marginRight: 2 }}>
-          <GlyphButton glyph={GLYPHS.plus} tint={palette.accent} label="Attach" />
+          <GlyphButton glyph={GLYPHS.plus} tint={palette.accent} label={t("Attach")} />
         </Link>
         <View
           layout={{ flex: 1, flexDirection: "row", alignItems: "flex-end", borderWidth: 0.5, height: inputHeight }}
@@ -155,15 +161,17 @@ export function Composer({ chatId, onSend }: { chatId: string; onSend: (text: st
           <TextInput
             ref={input}
             multiline
-            placeholder="Message"
+            placeholder={t("Message")}
             onTextChanged={(event) => change(event.text)}
             layout={{ flex: 1, height: inputHeight - 1, paddingLeft: 14, paddingRight: 2, paddingVertical: 2 }}
           />
-          <View layout={{ height: 35, justifyContent: "center", marginRight: 6 }}>
-            <GlyphButton glyph={GLYPHS.sticker} tint={palette.secondary} label="Stickers" size={22} />
-          </View>
+          {stickers ? (
+            <View layout={{ height: 35, justifyContent: "center", marginRight: 6 }}>
+              <GlyphButton glyph={GLYPHS.sticker} tint={palette.secondary} label={t("Stickers")} size={22} />
+            </View>
+          ) : null}
         </View>
-        {action === "mic" ? <GlyphButton glyph={GLYPHS.camera} tint={palette.accent} label="Camera" /> : null}
+        {action === "mic" ? <GlyphButton glyph={GLYPHS.camera} tint={palette.accent} label={t("Camera")} /> : null}
         <View layout={{ height: 36, justifyContent: "center", marginLeft: 2 }}>
           <View
             layout={{ width: ROUND, height: ROUND, alignItems: "center", justifyContent: "center", marginBottom: -1 }}
@@ -174,7 +182,7 @@ export function Composer({ chatId, onSend }: { chatId: string; onSend: (text: st
               icon={action === "send" ? GLYPHS.send : GLYPHS.mic}
               size={18}
               color={0xffffffff}
-              accessibilityLabel={action === "send" ? "Send" : "Record voice message"}
+              accessibilityLabel={action === "send" ? t("Send") : t("Record voice message")}
             />
           </View>
         </View>
@@ -190,10 +198,36 @@ export function Composer({ chatId, onSend }: { chatId: string; onSend: (text: st
 export function ConversationScreen({ chat, peer }: { chat: ChatController; peer: ConversationPeer }) {
   const anchor = useSyncExternalStore(chat.subscribe, chat.getAnchor);
   const palette = useChatPalette();
-  const renderers = useMemo(() => chatRenderers(chat, chat.engine.layout, palette), [chat, palette]);
+  const t = useT();
+  const { locale } = useLocale();
+  const words = useMemo<DayWords>(
+    () => ({
+      today: t("Today"),
+      yesterday: t("Yesterday"),
+      weekdays: [t("Sun"), t("Mon"), t("Tue"), t("Wed"), t("Thu"), t("Fri"), t("Sat")],
+      months: [
+        t("Jan"),
+        t("Feb"),
+        t("Mar"),
+        t("Apr"),
+        t("May"),
+        t("Jun"),
+        t("Jul"),
+        t("Aug"),
+        t("Sep"),
+        t("Oct"),
+        t("Nov"),
+        t("Dec"),
+      ],
+    }),
+    // oxlint-disable-next-line react-hooks/exhaustive-deps -- the words change with the locale, not with t's identity
+    [locale],
+  );
+  const renderers = useMemo(() => chatRenderers(chat, chat.engine.layout, palette, words), [chat, palette, words]);
   const box = useRef<ViewRef>(null);
   const keyboard = useKeyboardInset();
   const insets = useSafeAreaInsets();
+  const wallpaperChoice = usePreferences().wallpaper;
   const padding = useMemo(() => ({ top: LIST_PADDING.top + insets.top, bottom: LIST_PADDING.bottom }), [insets.top]);
   chat.setTopInset(insets.top);
 
@@ -231,12 +265,14 @@ export function ConversationScreen({ chat, peer }: { chat: ChatController; peer:
 
   return (
     <View layout={{ flex: 1 }} style={{ background: palette.paper }}>
-      <Image
-        image={wallpaper}
-        resizeMode="cover"
-        layout={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }}
-        style={{ opacity: palette.wallpaperOpacity }}
-      />
+      {wallpaperChoice === "plain" ? null : (
+        <Image
+          image={wallpaper}
+          resizeMode="cover"
+          layout={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }}
+          style={{ opacity: palette.wallpaperOpacity }}
+        />
+      )}
       <View ref={box} layout={{ flex: 1 }} gestureRecognizers={dismiss}>
         <List
           dataSource={chat.source}

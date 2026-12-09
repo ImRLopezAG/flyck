@@ -1,3 +1,4 @@
+import { useT } from "@flyck/i18n";
 import { createFileRoute } from "flyck";
 import { Form, ListItem, Section } from "@flyck/ui";
 import { ScrollView, ScrollViewContent } from "nitro-ui-renderer";
@@ -6,14 +7,15 @@ import { Avatar } from "../../../app/ui";
 
 // Communities, each a native section of its groups.
 export const Route = createFileRoute("/_tabs/communities/")({
-  screen: { title: "Communities", headerLargeTitle: true },
+  screen: ({ t }) => ({ title: t("Communities"), headerLargeTitle: true }),
   component: function Communities() {
+    const t = useT();
     return (
       <ScrollView>
         <ScrollViewContent>
           <Form>
             <Section>
-              <ListItem title="New community" icon={{ ios: "plus.circle.fill", android: "ic_add" }} />
+              <ListItem title={t("New community")} icon={{ ios: "plus.circle.fill", android: "ic_add" }} />
             </Section>
             {COMMUNITIES.map((community) => (
               <Section key={community.id}>

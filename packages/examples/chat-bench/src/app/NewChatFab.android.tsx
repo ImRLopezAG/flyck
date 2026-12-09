@@ -1,3 +1,4 @@
+import { useT } from "@flyck/i18n";
 import { useRouter } from "flyck";
 import { FloatingActionButton } from "@flyck/ui/android";
 
@@ -7,10 +8,11 @@ import { FloatingActionButton } from "@flyck/ui/android";
  */
 export function NewChatFab() {
   const router = useRouter();
+  const t = useT();
   return (
     <FloatingActionButton
       icon="ic_chat"
-      accessibilityLabel="New chat"
+      accessibilityLabel={t("New chat")}
       onPress={() => void router.navigate({ to: "/new-chat" })}
       layout={{ position: "absolute", right: 16, bottom: 16 }}
     />

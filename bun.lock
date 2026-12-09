@@ -312,6 +312,8 @@
       "dependencies": {
         "@flyck/auth": "workspace:*",
         "@flyck/db": "workspace:*",
+        "@flyck/flags": "workspace:*",
+        "@flyck/i18n": "workspace:*",
         "@flyck/share": "workspace:*",
         "@flyck/style": "workspace:*",
         "@flyck/ui": "workspace:*",
@@ -321,6 +323,7 @@
         "app-textmetrics": "workspace:*",
         "flyck": "workspace:*",
         "nitro-core": "1.0.0-alpha.nightly.137.gd4793c40b8b8",
+        "nitro-mmkv": "0.4.0",
         "nitro-ui-cli": "0.4.0",
         "nitro-ui-core": "0.4.0",
         "nitro-ui-navigation": "0.4.0",

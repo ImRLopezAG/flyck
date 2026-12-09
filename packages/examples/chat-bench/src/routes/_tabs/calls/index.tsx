@@ -1,37 +1,39 @@
+import { useT } from "@flyck/i18n";
 import { createFileRoute, Link, useRouter } from "flyck";
 import { Platform } from "nitro-ui-core";
 import { Form, IconButton, ListItem, Section } from "@flyck/ui";
 import { ScrollView, ScrollViewContent, View } from "nitro-ui-renderer";
 import { CALLS, FAVORITE_CONTACTS, person } from "../../../app/directory";
-import { listTime } from "../../../app/store";
+import { useListTime } from "../../../app/time";
 import { Avatar, icon, MISSED, Secondary, SmallIcon } from "../../../app/ui";
-
-const DIRECTION = { incoming: "Incoming", outgoing: "Outgoing", missed: "Missed" } as const;
 
 // Calls: quick actions and favourites in a row, then the recent calls as native grouped rows.
 export const Route = createFileRoute("/_tabs/calls/")({
-  screen: {
-    title: "Calls",
+  screen: ({ t }) => ({
+    title: t("Calls"),
     headerLargeTitle: true,
     headerLeftItems: [
       {
-        title: "More",
+        title: t("More"),
         ios: { icon: "ellipsis" },
         android: { icon: "ic_more_vert" },
-        menu: [{ title: "Clear call log", icon: { ios: "trash" }, destructive: true, onPress: () => {} }],
+        menu: [{ title: t("Clear call log"), icon: { ios: "trash" }, destructive: true, onPress: () => {} }],
       },
     ],
-    headerRightItems: [{ title: "New call", ios: { icon: "plus" }, android: { icon: "ic_add" }, to: "/new-chat" }],
-  },
+    headerRightItems: [{ title: t("New call"), ios: { icon: "plus" }, android: { icon: "ic_add" }, to: "/new-chat" }],
+  }),
   component: function Calls() {
     const router = useRouter();
+    const t = useT();
+    const listTime = useListTime();
+    const direction = { incoming: t("Incoming"), outgoing: t("Outgoing"), missed: t("Missed") };
     return (
       <ScrollView>
         <ScrollViewContent>
           <View layout={{ flexDirection: "row", gap: 10, paddingHorizontal: 16, paddingVertical: 8 }}>
-            <QuickAction title="Call" symbol="phone" />
-            <QuickAction title="Schedule" symbol="calendar" />
-            <QuickAction title="Keypad" symbol="circle.grid.3x3" />
+            <QuickAction title={t("Call")} symbol="phone" />
+            <QuickAction title={t("Schedule")} symbol="calendar" />
+            <QuickAction title={t("Keypad")} symbol="circle.grid.3x3" />
             {FAVORITE_CONTACTS.slice(0, 2).map((id) => {
               const entry = person(id)!;
               return (
@@ -48,17 +50,25 @@ export const Route = createFileRoute("/_tabs/calls/")({
             })}
           </View>
           <Form>
-            <Section header="Recent">
+            <Section header={t("Recent")}>
               {CALLS.map((call) => {
                 const entry = person(call.personId)!;
                 return (
                   <ListItem
                     key={call.id}
                     title={entry.name}
-                    subtitle={`${DIRECTION[call.direction]} · ${listTime(call.minutesAgo)}`}
+                    subtitle={`${direction[call.direction]} · ${listTime(call.minutesAgo)}`}
                     titleLines={1}
                     leading={<Avatar image={entry.avatar} size={40} />}
-                    accessibilityLabel={`${entry.name}, ${DIRECTION[call.direction]} ${call.video ? "video" : "voice"} call, ${listTime(call.minutesAgo)}`}
+                    accessibilityLabel={t(
+                      "{name}, {direction} {kind, select, video {video call} other {voice call}}, {time}",
+                      {
+                        name: entry.name,
+                        direction: direction[call.direction],
+                        kind: call.video ? "video" : "voice",
+                        time: listTime(call.minutesAgo),
+                      },
+                    )}
                     trailing={
                       <View layout={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
                         <SmallIcon
@@ -73,7 +83,7 @@ export const Route = createFileRoute("/_tabs/calls/")({
                         />
                         <IconButton
                           icon={Platform.OS === "ios" ? "info.circle" : "ic_info"}
-                          title="Call info"
+                          title={t("Call info")}
                           onPress={() => void router.navigate({ to: "/calls/$callId", params: { callId: call.id } })}
                         />
                       </View>

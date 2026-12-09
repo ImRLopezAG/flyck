@@ -84,15 +84,27 @@ export const archivedChats = (all: readonly ChatSummary[]) => all.filter((chat) 
 /** "99+" past 99, as the badge shows it. */
 export const badgeCount = (count: number) => (count > 99 ? "99+" : String(count));
 
+/** The words `listTime` uses, so the screen can pass them translated. */
+export interface TimeWords {
+  yesterday: string;
+  /** Sunday first, as Date.getDay counts. */
+  weekdays: readonly string[];
+}
+
+export const ENGLISH_TIME_WORDS: TimeWords = {
+  yesterday: "Yesterday",
+  weekdays: ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"],
+};
+
 /** The list's time: "14:05" today, "Yesterday", a weekday this week, else a date. */
-export function listTime(minutesAgo: number, now = Date.now()): string {
+export function listTime(minutesAgo: number, now = Date.now(), words: TimeWords = ENGLISH_TIME_WORDS): string {
   const then = new Date(now - minutesAgo * 60_000);
   const today = new Date(now);
   const startOfToday = new Date(today.getFullYear(), today.getMonth(), today.getDate()).getTime();
   const pad = (value: number) => String(value).padStart(2, "0");
   if (then.getTime() >= startOfToday) return `${pad(then.getHours())}:${pad(then.getMinutes())}`;
   const days = Math.ceil((startOfToday - then.getTime()) / 86_400_000);
-  if (days <= 1) return "Yesterday";
-  if (days < 7) return ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"][then.getDay()]!;
+  if (days <= 1) return words.yesterday;
+  if (days < 7) return words.weekdays[then.getDay()]!;
   return `${then.getDate()}/${then.getMonth() + 1}/${String(then.getFullYear()).slice(2)}`;
 }

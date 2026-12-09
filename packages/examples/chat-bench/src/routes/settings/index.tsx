@@ -1,28 +1,28 @@
+import { useT } from "@flyck/i18n";
 import { createFileRoute, useRouter } from "flyck";
 import { Form, ListItem, Section } from "@flyck/ui";
 import { ScrollView, ScrollViewContent } from "nitro-ui-renderer";
-import { SETTINGS_PAGES, type SettingsPage } from "../../app/settingsPages";
+import { SETTINGS_PAGES, useSettingsTitles, type SettingsPage } from "../../app/settingsPages";
 
 // The settings home: a native search field in the bar filters the rows (`?q=`), and each row
 // pushes its page inside the modal.
 export const Route = createFileRoute("/settings/")({
   validateSearch: (search: Record<string, unknown>): { q?: string } =>
     typeof search.q === "string" && search.q !== "" ? { q: search.q } : {},
-  screen: {
-    title: "Settings",
+  screen: ({ t }) => ({
+    title: t("Settings"),
     headerLeftItems: [
-      { title: "Close", ios: { icon: "xmark", systemItem: "close" }, android: { icon: "ic_close" }, to: "/you" },
+      { title: t("Close"), ios: { icon: "xmark", systemItem: "close" }, android: { icon: "ic_close" }, to: "/you" },
     ],
-    headerSearch: { param: "q", placeholder: "Search", hideWhenScrolling: false },
-  },
+    headerSearch: { param: "q", placeholder: t("Search"), hideWhenScrolling: false },
+  }),
   component: function Settings() {
     const { q = "" } = Route.useSearch();
     const router = useRouter();
-    const match = (page: SettingsPage) => q === "" || page.title.toLowerCase().includes(q.toLowerCase());
-    const groups = [
-      SETTINGS_PAGES.filter((page) => page.group === 0),
-      SETTINGS_PAGES.filter((page) => page.group === 1),
-    ];
+    const t = useT();
+    const titles = useSettingsTitles();
+    const match = (page: SettingsPage) => q === "" || titles[page.id].toLowerCase().includes(q.toLowerCase());
+    const groups = [0, 1, 2].map((group) => SETTINGS_PAGES.filter((page) => page.group === group));
     return (
       <ScrollView>
         <ScrollViewContent>
@@ -31,11 +31,11 @@ export const Route = createFileRoute("/settings/")({
               const shown = pages.filter(match);
               if (shown.length === 0) return null;
               return (
-                <Section key={index}>
+                <Section key={index} {...(index === 1 ? { header: t("Developer") } : {})}>
                   {shown.map((page) => (
                     <ListItem
                       key={page.id}
-                      title={page.title}
+                      title={titles[page.id]}
                       icon={page.icon}
                       disclosure
                       onPress={() => void router.navigate({ to: "/settings/$page", params: { page: page.id } })}

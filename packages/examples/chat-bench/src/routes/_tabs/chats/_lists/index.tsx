@@ -1,3 +1,6 @@
+import { useExperiment } from "@flyck/flags";
+import { useT } from "@flyck/i18n";
+import { useListTime } from "../../../../app/time";
 import { createFileRoute, Link, openDrawer, useRouter, useTheme } from "flyck";
 import { Platform } from "nitro-ui-core";
 import { NewChatFab } from "../../../../app/NewChatFab";
@@ -8,7 +11,6 @@ import { person, type ChatSummary } from "../../../../app/directory";
 import {
   CHAT_LISTS,
   badgeCount,
-  listTime,
   readAll,
   unreadChats,
   updateChat,
@@ -21,19 +23,6 @@ import { ACCENT, Avatar, Badge, icon, Secondary, SmallIcon, Title } from "../../
 
 const FILTERS: readonly ChatFilter[] = ["all", "unread", "favorites", "groups"];
 
-const MORE = {
-  title: "More",
-  ios: { icon: "ellipsis" },
-  android: { icon: "ic_more_vert" },
-  menu: [
-    { title: "Lists", icon: { ios: "sidebar.leading" }, onPress: () => openDrawer() },
-    { title: "Select chats", icon: { ios: "checkmark.circle" }, onPress: () => {} },
-    { title: "Read all", icon: { ios: "envelope.open" }, onPress: () => readAll() },
-    { title: "Archived", icon: { ios: "archivebox" }, to: "/chats/archived" },
-    { title: "Settings", icon: { ios: "gearshape" }, to: "/settings" },
-  ],
-};
-
 const LIST_IDS: readonly string[] = CHAT_LISTS.map((list) => list.id);
 
 // The chat list, under a large native title. "…" opens a native menu, whose Lists entry opens
@@ -45,23 +34,37 @@ export const Route = createFileRoute("/_tabs/chats/_lists/")({
     ...(FILTERS.includes(search.filter as ChatFilter) ? { filter: search.filter as ChatFilter } : {}),
     ...(LIST_IDS.includes(search.list as string) ? { list: search.list as ChatListId } : {}),
   }),
-  screen: {
-    title: "Chats",
-    headerLargeTitle: true,
-    // iOS: "…" leads the bar. Android: the drawer's navigation icon leads the top app bar (added
-    // by the drawer layout) and "…" is the overflow at the end, as Material places them.
-    ...(Platform.OS === "ios" ? { headerLeftItems: [MORE] } : {}),
-    // iOS: a prominent "+" in the bar. Android: the Material new-chat FAB instead (NewChatFab).
-    headerRightItems: [
-      { title: "Camera", ios: { icon: "camera" }, android: { icon: "ic_camera" }, onPress: () => {} },
-      ...(Platform.OS === "ios"
-        ? [{ title: "New chat", ios: { icon: "plus" }, style: "prominent" as const, to: "/new-chat" as const }]
-        : [MORE]),
-    ],
+  screen: ({ t }) => {
+    const more = {
+      title: t("More"),
+      ios: { icon: "ellipsis" },
+      android: { icon: "ic_more_vert" },
+      menu: [
+        { title: t("Lists"), icon: { ios: "sidebar.leading" }, onPress: () => openDrawer() },
+        { title: t("Read all"), icon: { ios: "envelope.open" }, onPress: () => readAll() },
+        { title: t("Archived"), icon: { ios: "archivebox" }, to: "/chats/archived" as const },
+        { title: t("Settings"), icon: { ios: "gearshape" }, to: "/settings" as const },
+      ],
+    };
+    return {
+      title: t("Chats"),
+      headerLargeTitle: true,
+      // iOS: "…" leads the bar. Android: the drawer's navigation icon leads the top app bar (added
+      // by the drawer layout) and "…" is the overflow at the end, as Material places them.
+      ...(Platform.OS === "ios" ? { headerLeftItems: [more] } : {}),
+      // iOS: a prominent "+" in the bar. Android: the Material new-chat FAB instead (NewChatFab).
+      headerRightItems: [
+        { title: t("Camera"), ios: { icon: "camera" }, android: { icon: "ic_camera" }, onPress: () => {} },
+        ...(Platform.OS === "ios"
+          ? [{ title: t("New chat"), ios: { icon: "plus" }, style: "prominent" as const, to: "/new-chat" as const }]
+          : [more]),
+      ],
+    };
   },
   component: function Chats() {
     const chats = useChats();
     const router = useRouter();
+    const t = useT();
     const { filter = "all", list } = Route.useSearch();
     const unread = unreadChats(chats);
     // The tab badge is a screen option: re-run the options when the unread count changes.
@@ -90,7 +93,7 @@ export const Route = createFileRoute("/_tabs/chats/_lists/")({
                 layout={{ flexDirection: "row", paddingHorizontal: 16, paddingVertical: 10, gap: 18 }}
               >
                 <SmallIcon name={icon("archivebox")} size={20} />
-                <Title weight="regular">Archived</Title>
+                <Title weight="regular">{t("Archived")}</Title>
                 <View layout={{ flex: 1 }} />
                 <Secondary>{String(archived)}</Secondary>
               </Link>
@@ -106,10 +109,15 @@ export const Route = createFileRoute("/_tabs/chats/_lists/")({
   },
 });
 
-const LABELS: Record<ChatFilter, string> = { all: "All", unread: "Unread", favorites: "Favorites", groups: "Groups" };
-
 /** The filter chips. There is no native chip row on iOS, so these are drawn; Android's are drawn to match. */
 function FilterChips({ current, counts }: { current: ChatFilter; counts: Record<ChatFilter, number | undefined> }) {
+  const t = useT();
+  const labels: Record<ChatFilter, string> = {
+    all: t("All"),
+    unread: t("Unread"),
+    favorites: t("Favorites"),
+    groups: t("Groups"),
+  };
   return (
     <View layout={{ flexDirection: "row", gap: 8, paddingHorizontal: 16, paddingVertical: 8, flexWrap: "wrap" }}>
       {FILTERS.map((filter) => (
@@ -117,7 +125,7 @@ function FilterChips({ current, counts }: { current: ChatFilter; counts: Record<
           key={filter}
           filter={filter}
           selected={filter === current}
-          label={counts[filter] ? `${LABELS[filter]} ${counts[filter]}` : LABELS[filter]}
+          label={counts[filter] ? `${labels[filter]} ${counts[filter]}` : labels[filter]}
         />
       ))}
     </View>
@@ -148,13 +156,8 @@ function Chip({ filter, label, selected }: { filter: ChatFilter; label: string; 
   );
 }
 
-function preview(chat: ChatSummary): string {
-  const body =
-    chat.last.type === "photo"
-      ? "Photo"
-      : chat.last.type === "voice"
-        ? `Voice message (${chat.last.text})`
-        : chat.last.text;
+/** The last message as the row shows it, with a group's sender. `body` is its text in the app's language. */
+function preview(chat: ChatSummary, body: string): string {
   if (chat.kind === "group" && chat.last.author !== "me")
     return `~${person(chat.last.author)?.name.split(" ")[0]}: ${body}`;
   return body;
@@ -167,6 +170,15 @@ function preview(chat: ChatSummary): string {
  */
 function ChatRow({ chat }: { chat: ChatSummary }) {
   const router = useRouter();
+  const t = useT();
+  const listTime = useListTime();
+  const compact = useExperiment("chat-list-density") === "compact";
+  const body =
+    chat.last.type === "photo"
+      ? t("Photo")
+      : chat.last.type === "voice"
+        ? t("Voice message ({duration})", { duration: chat.last.text })
+        : chat.last.text;
   const open = useMemo(() => {
     const tap = new TapGestureRecognizer();
     tap.onTap = () => void router.navigate({ to: "/chats/$chatId", params: { chatId: chat.id } });
@@ -179,20 +191,20 @@ function ChatRow({ chat }: { chat: ChatSummary }) {
       leading={[
         unread
           ? {
-              title: "Read",
+              title: t("Read"),
               icon: { ios: "message" },
               onPress: () => updateChat(chat.id, { unread: 0, mentioned: false }),
             }
-          : { title: "Unread", icon: { ios: "message.badge" }, onPress: () => updateChat(chat.id, { unread: 1 }) },
+          : { title: t("Unread"), icon: { ios: "message.badge" }, onPress: () => updateChat(chat.id, { unread: 1 }) },
         {
-          title: chat.pinned ? "Unpin" : "Pin",
+          title: chat.pinned ? t("Unpin") : t("Pin"),
           icon: { ios: chat.pinned ? "pin.slash" : "pin" },
           onPress: () => updateChat(chat.id, { pinned: !chat.pinned }),
         },
       ]}
       trailing={[
         {
-          title: "Archive",
+          title: t("Archive"),
           icon: { ios: "archivebox" },
           color: "#8E8E93",
           onPress: () => updateChat(chat.id, { archived: true }),
@@ -202,28 +214,34 @@ function ChatRow({ chat }: { chat: ChatSummary }) {
       <ContextMenu
         items={[
           {
-            title: unread ? "Mark as read" : "Mark as unread",
+            title: unread ? t("Mark as read") : t("Mark as unread"),
             icon: { ios: "message" },
             onPress: () => updateChat(chat.id, unread ? { unread: 0, mentioned: false } : { unread: 1 }),
           },
           {
-            title: chat.pinned ? "Unpin" : "Pin",
+            title: chat.pinned ? t("Unpin") : t("Pin"),
             icon: { ios: "pin" },
             onPress: () => updateChat(chat.id, { pinned: !chat.pinned }),
           },
           {
-            title: chat.favorite ? "Remove from Favorites" : "Add to Favorites",
+            title: chat.favorite ? t("Remove from Favorites") : t("Add to Favorites"),
             icon: { ios: "heart" },
             onPress: () => updateChat(chat.id, { favorite: !chat.favorite }),
           },
-          { title: "Archive", icon: { ios: "archivebox" }, onPress: () => updateChat(chat.id, { archived: true }) },
+          { title: t("Archive"), icon: { ios: "archivebox" }, onPress: () => updateChat(chat.id, { archived: true }) },
         ]}
       >
         <View
           gestureRecognizers={open}
-          layout={{ flexDirection: "row", paddingHorizontal: 16, paddingVertical: 8, gap: 12, alignItems: "center" }}
+          layout={{
+            flexDirection: "row",
+            paddingHorizontal: 16,
+            paddingVertical: compact ? 4 : 8,
+            gap: 12,
+            alignItems: "center",
+          }}
         >
-          <Avatar image={chat.avatar} size={56} ring={ring} />
+          <Avatar image={chat.avatar} size={compact ? 44 : 56} ring={ring} />
           <View layout={{ flex: 1, gap: 2 }}>
             <View layout={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
               <View layout={{ flex: 1 }}>
@@ -248,7 +266,7 @@ function ChatRow({ chat }: { chat: ChatSummary }) {
               {chat.last.type === "photo" ? <SmallIcon name={icon("camera.fill")} size={14} /> : null}
               {chat.last.type === "voice" ? <SmallIcon name={icon("mic.fill")} color={ACCENT} size={14} /> : null}
               <View layout={{ flex: 1 }}>
-                <Secondary>{preview(chat)}</Secondary>
+                <Secondary>{preview(chat, body)}</Secondary>
               </View>
               {chat.mentioned ? <Badge>@</Badge> : null}
               {chat.unread > 0 ? <Badge>{badgeCount(chat.unread)}</Badge> : null}

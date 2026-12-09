@@ -19,15 +19,29 @@ export function clock(seconds: number): string {
 /** "m:ss" of a voice note. */
 export const duration = (seconds: number) => `${Math.floor(seconds / 60)}:${pad(seconds % 60)}`;
 
-const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
-const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+/** The words of the day separators, so the screen can pass them in the app's language. */
+export interface DayWords {
+  today: string;
+  yesterday: string;
+  /** Short weekday names, Sunday first. */
+  weekdays: readonly string[];
+  /** Short month names, January first. */
+  months: readonly string[];
+}
+
+export const ENGLISH_DAY_WORDS: DayWords = {
+  today: "Today",
+  yesterday: "Yesterday",
+  weekdays: ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"],
+  months: ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"],
+};
 
 /** The day separator's text, made when the separator is drawn so "Today" stays right after midnight. */
-export function dayLabel(day: number, today: number): string {
-  if (day === today) return "Today";
-  if (day === today - 1) return "Yesterday";
+export function dayLabel(day: number, today: number, words: DayWords = ENGLISH_DAY_WORDS): string {
+  if (day === today) return words.today;
+  if (day === today - 1) return words.yesterday;
   const date = new Date(day * DAY * 1000);
-  const label = `${WEEKDAYS[date.getUTCDay()]} ${date.getUTCDate()} ${MONTHS[date.getUTCMonth()]}`;
+  const label = `${words.weekdays[date.getUTCDay()]} ${date.getUTCDate()} ${words.months[date.getUTCMonth()]}`;
   const year = date.getUTCFullYear();
   return year === new Date(today * DAY * 1000).getUTCFullYear() ? label : `${label} ${year}`;
 }

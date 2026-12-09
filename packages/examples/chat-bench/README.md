@@ -35,6 +35,10 @@ bun run test                           # unit tests (test/)
 
 Sending writes the message as pending and queues it in `@flyck/db`'s outbox (`src/app/outbox.ts`), on flyck's paused-mutation queue: offline, it waits, also across a restart, and goes out in order when the network returns. The bubble shows a clock while pending, grey ticks once sent and accent ticks once read (with read receipts on). The server is simulated on the phone (`src/app/mockServer.ts`); it refuses a message starting with `/fail`, which shows the red failed mark.
 
+## Settings, languages and feature flags
+
+Every Settings page is wired to a stored preference with a native control: theme, chat wallpaper and the messages' font size (a new size re-measures the conversation), read receipts, secure screens, the app lock, notification toggles, storage used by the local database, the app language and the feature flags. `@flyck/i18n` translates every UI string into Spanish (`src/locales/es.po`); the generated message bodies stay as written. Settings › Language switches the app's language at once, as the OS per-app language. `@flyck/flags` declares `premium`, `stickers` and the `chat-list-density` experiment in `src/flags.ts`; Settings › Developer › Feature flags sets local values, which the local provider answers with.
+
 ## The Lists drawer
 
 `src/routes/_tabs/chats/_lists.tsx` is a `navigator: "drawer"` layout around the chat list and Archived: All, Unread, Favorites, Groups, the user's own lists (`?list=work`) and Archived, with counts. On an iPad or a wide Android window it docks beside the chats as a sidebar of folders, where a messenger on a tablet shows them. On a phone it opens from the "…" menu's Lists entry or an edge swipe, and on Android also from the menu icon at the start of the top app bar; there it is Material's modal navigation drawer, over the top app bar, the bottom navigation and the status bar, and "…" is the overflow at the end of the bar. It sits inside the Chats tab, and the conversation is outside it, so the conversation's back swipe is never taken by the drawer.

@@ -1,17 +1,25 @@
+import { usePreferences } from "../../../app/preferences";
+import { useT } from "@flyck/i18n";
 import { createFileRoute, notFound } from "flyck";
 import { chatFor } from "../../../chat/conversation";
 import { ConversationScreen, ConversationTitle, type ConversationPeer } from "../../../chat/ConversationScreen";
 import { findChat } from "../../../app/store";
 import { person } from "../../../app/directory";
 
-function peerOf(chatId: string): ConversationPeer {
+/** The header's subtitle words, translated where they are shown. */
+interface PresenceWords {
+  online: string;
+  lastSeen: string;
+}
+
+function peerOf(chatId: string, words: PresenceWords): ConversationPeer {
   const summary = findChat(chatId)!;
   const subtitle =
     summary.kind === "group"
       ? summary.members.map((id) => person(id)?.name.split(" ")[0]).join(", ")
       : summary.benchmark === true
-        ? "online"
-        : "last seen recently";
+        ? words.online
+        : words.lastSeen;
   const hasStatus = summary.kind === "direct" && person(chatId)?.hasUpdate === true;
   return { id: chatId, title: summary.title, subtitle, avatar: summary.avatar, hasStatus };
 }
@@ -25,20 +33,22 @@ export const Route = createFileRoute("/_tabs/chats/$chatId")({
   beforeLoad: ({ params }) => {
     if (findChat(params.chatId) === undefined) throw notFound();
   },
-  screen: ({ params }) => ({
+  screen: ({ params, t }) => ({
     title: findChat(params.chatId)?.title ?? "",
-    headerTitle: () => <ConversationTitle peer={peerOf(params.chatId)} />,
+    headerTitle: () => (
+      <ConversationTitle peer={peerOf(params.chatId, { online: t("online"), lastSeen: t("last seen recently") })} />
+    ),
     headerBackTitle: "",
     headerRightItems: [
       {
-        title: "Video call",
+        title: t("Video call"),
         ios: { icon: "video" },
         android: { icon: "ic_videocam" },
         group: "calls",
         onPress: () => {},
       },
       {
-        title: "Voice call",
+        title: t("Voice call"),
         ios: { icon: "phone" },
         android: { icon: "ic_tab_calls" },
         group: "calls",
@@ -50,6 +60,10 @@ export const Route = createFileRoute("/_tabs/chats/$chatId")({
   keyboard: { avoid: "inset", dismissOnScroll: "interactive" },
   component: function Conversation() {
     const { chatId } = Route.useParams();
-    return <ConversationScreen chat={chatFor(chatId)} peer={peerOf(chatId)} />;
+    const t = useT();
+    // A new font size starts the conversation over at the new size (see chat/conversation.ts).
+    usePreferences();
+    const peer = peerOf(chatId, { online: t("online"), lastSeen: t("last seen recently") });
+    return <ConversationScreen chat={chatFor(chatId)} peer={peer} />;
   },
 });

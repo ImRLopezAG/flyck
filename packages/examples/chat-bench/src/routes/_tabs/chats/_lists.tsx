@@ -10,20 +10,21 @@ import { archivedChats, CHAT_LISTS, chatStore, unreadChats } from "../../../app/
 // stay current.
 export const Route = createFileRoute("/_tabs/chats/_lists")({
   navigator: "drawer",
-  drawer: () => {
+  drawer: ({ t }) => {
     const chats = chatStore.get();
+    const listTitles: Record<string, string> = { family: t("Family"), work: t("Work") };
     return {
-      title: "Lists",
+      title: t("Lists"),
       items: [
         {
           id: "all",
-          title: "All chats",
+          title: t("All chats"),
           icon: { ios: "bubble.left.and.bubble.right", android: "ic_chat" },
           to: "/chats",
         },
         {
           id: "unread",
-          title: "Unread",
+          title: t("Unread"),
           icon: { ios: "envelope.badge", android: "flyck_symbol_mail" },
           to: "/chats",
           search: { filter: "unread" },
@@ -31,14 +32,14 @@ export const Route = createFileRoute("/_tabs/chats/_lists")({
         },
         {
           id: "favorites",
-          title: "Favorites",
+          title: t("Favorites"),
           icon: { ios: "star", android: "ic_star" },
           to: "/chats",
           search: { filter: "favorites" },
         },
         {
           id: "groups",
-          title: "Groups",
+          title: t("Groups"),
           icon: { ios: "person.3", android: "ic_tab_communities" },
           to: "/chats",
           search: { filter: "groups" },
@@ -46,10 +47,10 @@ export const Route = createFileRoute("/_tabs/chats/_lists")({
       ],
       sections: [
         {
-          title: "Your lists",
+          title: t("Your lists"),
           items: CHAT_LISTS.map((list) => ({
             id: list.id,
-            title: list.title,
+            title: listTitles[list.id] ?? list.title,
             icon: { ios: "list.bullet", android: "flyck_symbol_bookmark" },
             to: "/chats",
             search: { list: list.id },
@@ -59,7 +60,7 @@ export const Route = createFileRoute("/_tabs/chats/_lists")({
           items: [
             {
               id: "archived",
-              title: "Archived",
+              title: t("Archived"),
               icon: { ios: "archivebox", android: "ic_archive" },
               to: "/chats/archived",
               badge: archivedChats(chats),

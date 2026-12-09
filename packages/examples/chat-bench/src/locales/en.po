@@ -1,0 +1,1135 @@
+msgid ""
+msgstr ""
+"Language: en\n"
+"X-Generator: flyck\n"
+"X-Message-Key: msgctxt\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+#: src/routes/settings/$page.tsx
+msgctxt "-CwN9C"
+msgid "System"
+msgstr "System"
+
+#: src/routes/settings/$page.tsx
+msgctxt "-Zu0Ym"
+msgid "The sticker button in the composer"
+msgstr "The sticker button in the composer"
+
+#: src/routes/settings/$page.tsx
+msgctxt "-aPvVb"
+msgid "Supervision"
+msgstr "Supervision"
+
+#: src/app/settingsPages.ts
+#: src/routes/settings/$page.tsx
+msgctxt "-mLiOr"
+msgid "Feature flags"
+msgstr "Feature flags"
+
+#: src/chat/ConversationScreen.tsx
+msgctxt "040rfl"
+msgid "Jun"
+msgstr "Jun"
+
+#: src/routes/_tabs/chats/_lists.tsx
+#: src/routes/_tabs/chats/_lists/archived.tsx
+#: src/routes/_tabs/chats/_lists/index.tsx
+msgctxt "0HT-Ib"
+msgid "Archived"
+msgstr "Archived"
+
+#: src/routes/settings/$page.tsx
+msgctxt "0mn2Gp"
+msgid "Clear sent messages?"
+msgstr "Clear sent messages?"
+
+#: src/chat/ConversationScreen.tsx
+msgctxt "1Aday2"
+msgid "Sun"
+msgstr "Sun"
+
+#: src/routes/settings/$page.tsx
+msgctxt "22e_b-"
+msgid "Parental controls are coming in a later version."
+msgstr "Parental controls are coming in a later version."
+
+#: src/app/settingsPages.ts
+#: src/routes/settings/$page.tsx
+msgctxt "2GURQY"
+msgid "Appearance"
+msgstr "Appearance"
+
+#: src/chat/ConversationScreen.tsx
+msgctxt "2NqUgh"
+msgid "Wed"
+msgstr "Wed"
+
+#: src/routes/_tabs/you/profile.tsx
+msgctxt "2_2yg-"
+msgid "Add"
+msgstr "Add"
+
+#: src/chat/ConversationScreen.tsx
+msgctxt "2eQSom"
+msgid "Aug"
+msgstr "Aug"
+
+#: src/routes/_tabs/you/profile.tsx
+msgctxt "2vIp92"
+msgid "Edit photo"
+msgstr "Edit photo"
+
+#: src/routes/_tabs/calls/$callId.tsx
+#: src/routes/_tabs/calls/index.tsx
+msgctxt "3-2MvO"
+msgid "Missed"
+msgstr "Missed"
+
+#: src/routes/_tabs/chats/_lists/index.tsx
+msgctxt "31GFpy"
+msgid "Read all"
+msgstr "Read all"
+
+#: src/routes/settings/$page.tsx
+msgctxt "39iqgC"
+msgid "The size of the messages in a conversation."
+msgstr "The size of the messages in a conversation."
+
+#: src/chat/ConversationScreen.tsx
+msgctxt "3Hv4Fb"
+msgid "Sat"
+msgstr "Sat"
+
+#: src/routes/settings/$page.tsx
+msgctxt "3T2ohT"
+msgid "Biometrics not set up"
+msgstr "Biometrics not set up"
+
+#: src/routes/settings/$page.tsx
+msgctxt "3abUF_"
+msgid "You › Subscriptions and the Premium sheet"
+msgstr "You › Subscriptions and the Premium sheet"
+
+#: src/routes/settings/$page.tsx
+msgctxt "3cc4Ct"
+msgid "Light"
+msgstr "Light"
+
+#: src/chat/ConversationScreen.tsx
+msgctxt "3mcx52"
+msgid "Jan"
+msgstr "Jan"
+
+#: src/routes/premium.tsx
+msgctxt "3neEEl"
+msgid "Flyck Chat Premium"
+msgstr "Flyck Chat Premium"
+
+#: src/routes/settings/$page.tsx
+msgctxt "44w1xO"
+msgid "An experiment keeps its variant for the session: a change shows on the next launch."
+msgstr "An experiment keeps its variant for the session: a change shows on the next launch."
+
+#: src/routes/settings/$page.tsx
+msgctxt "450Fty"
+msgid "None"
+msgstr "None"
+
+#: src/routes/new-chat.tsx
+#: src/routes/settings/$page.tsx
+msgctxt "47FYwb"
+msgid "Cancel"
+msgstr "Cancel"
+
+#: src/routes/new-chat.tsx
+msgctxt "4S241U"
+msgid "Contacts"
+msgstr "Contacts"
+
+#: src/routes/settings/$page.tsx
+msgctxt "5JnqzW"
+msgid "App lock"
+msgstr "App lock"
+
+#: src/routes/sign-in.tsx
+msgctxt "5p8hiN"
+msgid "This demo has no server: any number and any {length}-digit code work."
+msgstr "This demo has no server: any number and any {length}-digit code work."
+
+#: src/routes/_tabs/chats/_lists/index.tsx
+msgctxt "64Hq_-"
+msgid "Mark as read"
+msgstr "Mark as read"
+
+#: src/routes/settings/$page.tsx
+msgctxt "6JtT-q"
+msgid "Keep chats archived"
+msgstr "Keep chats archived"
+
+#: src/chat/ConversationScreen.tsx
+msgctxt "6Uae_q"
+msgid "Oct"
+msgstr "Oct"
+
+#: src/app/time.ts
+#: src/chat/ConversationScreen.tsx
+msgctxt "6dIxDP"
+msgid "Yesterday"
+msgstr "Yesterday"
+
+#: src/routes/__root.tsx
+msgctxt "6uf9BU"
+msgid "Back to the chats"
+msgstr "Back to the chats"
+
+#: src/routes/_tabs/communities/index.tsx
+#: src/routes/_tabs/communities/route.tsx
+msgctxt "7KXsY9"
+msgid "Communities"
+msgstr "Communities"
+
+#: src/routes/_tabs/calls/index.tsx
+msgctxt "8CZZoz"
+msgid "Clear call log"
+msgstr "Clear call log"
+
+#: src/routes/settings/$page.tsx
+msgctxt "8mpV8d"
+msgid "Reaction notifications"
+msgstr "Reaction notifications"
+
+#: src/routes/premium.tsx
+msgctxt "8xcozr"
+msgid "Custom chat themes"
+msgstr "Custom chat themes"
+
+#: src/routes/_tabs/chats/$chatId.tsx
+msgctxt "9LwukY"
+msgid "last seen recently"
+msgstr "last seen recently"
+
+#: src/chat/ConversationScreen.tsx
+msgctxt "9WRlF4"
+msgid "Send"
+msgstr "Send"
+
+#: src/app/settingsPages.ts
+#: src/routes/_tabs/chats/_lists/index.tsx
+#: src/routes/_tabs/chats/route.tsx
+#: src/routes/settings/$page.tsx
+msgctxt "ABAQyo"
+msgid "Chats"
+msgstr "Chats"
+
+#: src/app/NewChatFab.android.tsx
+#: src/routes/_tabs/chats/_lists/index.tsx
+#: src/routes/new-chat.tsx
+msgctxt "ATDyLP"
+msgid "New chat"
+msgstr "New chat"
+
+#: src/routes/_tabs/calls/index.tsx
+msgctxt "Arxl88"
+msgid "Outgoing"
+msgstr "Outgoing"
+
+#: src/routes/_tabs/chats/_lists/index.tsx
+#: src/routes/contact.$chatId.tsx
+msgctxt "AzoMsJ"
+msgid "Add to Favorites"
+msgstr "Add to Favorites"
+
+#: src/routes/settings/$page.tsx
+msgctxt "BPnT3T"
+msgid "Small"
+msgstr "Small"
+
+#: src/routes/settings/$page.tsx
+msgctxt "BrgoZ7"
+msgid "Not available yet"
+msgstr "Not available yet"
+
+#: src/chat/ConversationScreen.tsx
+msgctxt "C4ENlv"
+msgid "Tue"
+msgstr "Tue"
+
+#: src/routes/premium.tsx
+msgctxt "C5xzTC"
+msgid "Premium"
+msgstr "Premium"
+
+#: src/routes/settings/$page.tsx
+msgctxt "CJnUNI"
+msgid "App info"
+msgstr "App info"
+
+#: src/routes/_tabs/you/edit.$field.tsx
+msgctxt "CbL6DH"
+msgid "A link shown on your profile."
+msgstr "A link shown on your profile."
+
+#: src/routes/_tabs/chats/_lists/index.tsx
+#: src/routes/_tabs/you/index.tsx
+#: src/routes/settings/index.tsx
+msgctxt "D3idYv"
+msgid "Settings"
+msgstr "Settings"
+
+#: src/routes/settings/$page.tsx
+msgctxt "DUIDEq"
+msgid "Storage"
+msgstr "Storage"
+
+#: src/app/settingsPages.ts
+#: src/routes/settings/$page.tsx
+msgctxt "DkEMxx"
+msgid "Help and feedback"
+msgstr "Help and feedback"
+
+#: src/routes/settings/$page.tsx
+msgctxt "Ed112w"
+msgid "Flags"
+msgstr "Flags"
+
+#: src/routes/settings/$page.tsx
+msgctxt "EtSna4"
+msgid "Restrict contacts"
+msgstr "Restrict contacts"
+
+#: src/app/settingsPages.ts
+#: src/routes/settings/$page.tsx
+msgctxt "F0-sCj"
+msgid "Parental controls"
+msgstr "Parental controls"
+
+#: src/chat/ConversationScreen.tsx
+msgctxt "FC0AP4"
+msgid "Thu"
+msgstr "Thu"
+
+#: src/routes/sign-in.tsx
+msgctxt "FhFxiO"
+msgid "Enter the {length}-digit code."
+msgstr "Enter the {length}-digit code."
+
+#: src/chat/rows.tsx
+msgctxt "FtxQYf"
+msgid "Share photo"
+msgstr "Share photo"
+
+#: src/routes/settings/$page.tsx
+msgctxt "GLbxFS"
+msgid "Assigned now"
+msgstr "Assigned now"
+
+#: src/routes/settings/$page.tsx
+msgctxt "GQNYob"
+msgid "Share link"
+msgstr "Share link"
+
+#: src/routes/_tabs/calls/$callId.tsx
+msgctxt "GWtmtu"
+msgid "Mobile"
+msgstr "Mobile"
+
+#: src/routes/_tabs/chats/_lists.tsx
+msgctxt "GcPFLS"
+msgid "Work"
+msgstr "Work"
+
+#: src/routes/_tabs/you/edit.$field.tsx
+msgctxt "GhVq35"
+msgid "Others can find you by your username."
+msgstr "Others can find you by your username."
+
+#: src/routes/settings/$page.tsx
+msgctxt "GuF3NT"
+msgid "Limits who can message and call this account."
+msgstr "Limits who can message and call this account."
+
+#: src/routes/_tabs/you/edit.$field.tsx
+#: src/routes/_tabs/you/profile.tsx
+msgctxt "HAlOn1"
+msgid "Name"
+msgstr "Name"
+
+#: src/routes/new-chat.tsx
+msgctxt "HkK3Rt"
+msgid "New group"
+msgstr "New group"
+
+#: src/routes/_tabs/calls/index.tsx
+msgctxt "I25A1f"
+msgid "New call"
+msgstr "New call"
+
+#: src/routes/settings/$page.tsx
+msgctxt "I3JhPS"
+msgid "Network"
+msgstr "Network"
+
+#: src/routes/_tabs/calls/index.tsx
+#: src/routes/_tabs/chats/_lists/index.tsx
+msgctxt "I5NMJ8"
+msgid "More"
+msgstr "More"
+
+#: src/routes/settings/$page.tsx
+msgctxt "IT8TW6"
+msgid "Set up Face ID, Touch ID or a fingerprint in the system settings, then turn the app lock on."
+msgstr "Set up Face ID, Touch ID or a fingerprint in the system settings, then turn the app lock on."
+
+#: src/routes/_tabs/you/index.tsx
+msgctxt "J-dIsA"
+msgid "Subscriptions"
+msgstr "Subscriptions"
+
+#: src/routes/settings/$page.tsx
+msgctxt "J3kbjz"
+msgid "Chat wallpaper"
+msgstr "Chat wallpaper"
+
+#: src/chat/ConversationScreen.tsx
+#: src/routes/_tabs/chats/_lists/index.tsx
+#: src/routes/attach.$chatId.tsx
+msgctxt "J6ywQ3"
+msgid "Camera"
+msgstr "Camera"
+
+#: src/routes/_tabs/you/edit.$field.tsx
+#: src/routes/_tabs/you/profile.tsx
+msgctxt "JCIgkj"
+msgid "Username"
+msgstr "Username"
+
+#: src/routes/_tabs/you/index.tsx
+msgctxt "KwSbit"
+msgid "Live location"
+msgstr "Live location"
+
+#: src/routes/sign-in.tsx
+msgctxt "L36Tfp"
+msgid "Enter a phone number with at least 7 digits."
+msgstr "Enter a phone number with at least 7 digits."
+
+#: src/routes/_tabs/updates/index.tsx
+msgctxt "LUrJwE"
+msgid "Channels"
+msgstr "Channels"
+
+#: src/routes/_tabs/calls/$callId.tsx
+#: src/routes/_tabs/chats/$chatId.tsx
+msgctxt "LaBfUe"
+msgid "Video call"
+msgstr "Video call"
+
+#: src/routes/settings/$page.tsx
+msgctxt "LtTjKV"
+msgid "selected"
+msgstr "selected"
+
+#: src/routes/sign-in.tsx
+msgctxt "N4QJOZ"
+msgid "Flyck Chat"
+msgstr "Flyck Chat"
+
+#: src/app/settingsPages.ts
+#: src/routes/settings/$page.tsx
+msgctxt "NAidKb"
+msgid "Notifications"
+msgstr "Notifications"
+
+#: src/routes/settings/$page.tsx
+msgctxt "Ns9FIs"
+msgid "Asks for Face ID, Touch ID or your fingerprint when you come back after 15 seconds away."
+msgstr "Asks for Face ID, Touch ID or your fingerprint when you come back after 15 seconds away."
+
+#: src/chat/ConversationScreen.tsx
+msgctxt "Ntypeb"
+msgid "Mar"
+msgstr "Mar"
+
+#: src/routes/_tabs/you/index.tsx
+msgctxt "OKhRC6"
+msgid "Share"
+msgstr "Share"
+
+#: src/chat/ConversationScreen.tsx
+msgctxt "OOkYHt"
+msgid "Nov"
+msgstr "Nov"
+
+#: src/routes/__root.tsx
+msgctxt "OkjHjr"
+msgid "No such conversation"
+msgstr "No such conversation"
+
+#: src/routes/settings/$page.tsx
+msgctxt "Oo_NZv"
+msgid "Comfortable"
+msgstr "Comfortable"
+
+#: src/routes/_tabs/you/index.tsx
+msgctxt "OvzONl"
+msgid "Off"
+msgstr "Off"
+
+#: src/routes/settings/$page.tsx
+msgctxt "Pby-O1"
+msgid "Experiment: chat-list-density"
+msgstr "Experiment: chat-list-density"
+
+#: src/routes/settings/$page.tsx
+msgctxt "Pe0ogR"
+msgid "Theme"
+msgstr "Theme"
+
+#: src/chat/ConversationScreen.tsx
+msgctxt "QQmaeF"
+msgid "Record voice message"
+msgstr "Record voice message"
+
+#: src/app/time.ts
+msgctxt "QrihTZ"
+msgid "Friday"
+msgstr "Friday"
+
+#: src/chat/ConversationScreen.tsx
+msgctxt "R2SNet"
+msgid "Stickers"
+msgstr "Stickers"
+
+#: src/routes/settings/$page.tsx
+msgctxt "R3tMOS"
+msgid "Save to Photos"
+msgstr "Save to Photos"
+
+#: src/routes/settings/$page.tsx
+msgctxt "RuOmpr"
+msgid "Flyck Chat, the flyck reference app"
+msgstr "Flyck Chat, the flyck reference app"
+
+#: src/routes/_tabs/you/index.tsx
+msgctxt "SJSkzD"
+msgid "Broadcasts"
+msgstr "Broadcasts"
+
+#: src/routes/_tabs/chats/_lists.tsx
+#: src/routes/_tabs/chats/_lists/index.tsx
+msgctxt "SMrXWc"
+msgid "Favorites"
+msgstr "Favorites"
+
+#: src/routes/sign-in.tsx
+msgctxt "SQJto2"
+msgid "Sign in"
+msgstr "Sign in"
+
+#: src/routes/contact.$chatId.tsx
+msgctxt "SXzcux"
+msgid "Group · {count, plural, one {# member} other {# members}}"
+msgstr "Group · {count, plural, one {# member} other {# members}}"
+
+#: src/routes/sign-in.tsx
+msgctxt "SgGAfn"
+msgid "Sign in with your phone number to read and send messages."
+msgstr "Sign in with your phone number to read and send messages."
+
+#: src/routes/settings/$page.tsx
+msgctxt "SvxUkh"
+msgid "They are deleted from this device."
+msgstr "They are deleted from this device."
+
+#: src/chat/ConversationScreen.tsx
+#: src/routes/_tabs/calls/$callId.tsx
+msgctxt "T7Ry38"
+msgid "Message"
+msgstr "Message"
+
+#: src/chat/ConversationScreen.tsx
+msgctxt "T8JZHe"
+msgid "Mon"
+msgstr "Mon"
+
+#: src/routes/_tabs/you/edit.$field.tsx
+msgctxt "TkVhGy"
+msgid "People see this name in chats and calls."
+msgstr "People see this name in chats and calls."
+
+#: src/app/settingsPages.ts
+#: src/routes/settings/$page.tsx
+msgctxt "Tt-GxH"
+msgid "Storage and data"
+msgstr "Storage and data"
+
+#: src/app/settingsPages.ts
+#: src/routes/settings/$page.tsx
+msgctxt "TwyMau"
+msgid "Account"
+msgstr "Account"
+
+#: src/routes/_tabs/chats/_lists.tsx
+msgctxt "Ug9lgd"
+msgid "All chats"
+msgstr "All chats"
+
+#: src/routes/_tabs/you/index.tsx
+msgctxt "V7cUPv"
+msgid "Starred"
+msgstr "Starred"
+
+#: src/routes/premium.tsx
+msgctxt "VEZH9U"
+msgid "Billed monthly. Cancel any time."
+msgstr "Billed monthly. Cancel any time."
+
+#: src/routes/settings/$page.tsx
+msgctxt "ViEXjK"
+msgid "Reset to defaults"
+msgstr "Reset to defaults"
+
+#: src/routes/settings/$page.tsx
+msgctxt "WKnizP"
+msgid "Chat settings"
+msgstr "Chat settings"
+
+#: src/app/time.ts
+msgctxt "WMNHPh"
+msgid "Saturday"
+msgstr "Saturday"
+
+#: src/routes/_tabs/chats/_lists/archived.tsx
+#: src/routes/settings/$page.tsx
+msgctxt "WyzaEV"
+msgid "Archived chats stay archived when a new message arrives."
+msgstr "Archived chats stay archived when a new message arrives."
+
+#: src/routes/settings/$page.tsx
+msgctxt "XDRKZu"
+msgid "Clear sent messages"
+msgstr "Clear sent messages"
+
+#: src/routes/_tabs/communities/index.tsx
+#: src/routes/new-chat.tsx
+msgctxt "XGaqpG"
+msgid "New community"
+msgstr "New community"
+
+#: src/routes/attach.$chatId.tsx
+msgctxt "Xzj6Jm"
+msgid "Photo & video library"
+msgstr "Photo & video library"
+
+#: src/app/time.ts
+msgctxt "YAgYL6"
+msgid "Tuesday"
+msgstr "Tuesday"
+
+#: src/routes/_tabs/calls/index.tsx
+msgctxt "YDkqMJ"
+msgid "Incoming"
+msgstr "Incoming"
+
+#: src/chat/ConversationScreen.tsx
+#: src/routes/attach.$chatId.tsx
+msgctxt "Ye0Clm"
+msgid "Attach"
+msgstr "Attach"
+
+#: src/routes/settings/$page.tsx
+msgctxt "ZZ7VZC"
+msgid "Use less data for calls"
+msgstr "Use less data for calls"
+
+#: app.json
+#: src/routes/settings/$page.tsx
+msgctxt "Za-nZa"
+msgid "Flyck Chat unlocks with Face ID when the app lock is on."
+msgstr "Flyck Chat unlocks with Face ID when the app lock is on."
+
+#: src/routes/_tabs/you/index.tsx
+msgctxt "ZvKSfJ"
+msgid "Events"
+msgstr "Events"
+
+#: src/routes/settings/$page.tsx
+msgctxt "_06iwc"
+msgid "Large"
+msgstr "Large"
+
+#: src/routes/_tabs/calls/$callId.tsx
+#: src/routes/_tabs/chats/$chatId.tsx
+msgctxt "_3Yo0O"
+msgid "Voice call"
+msgstr "Voice call"
+
+#: src/routes/sign-in.tsx
+msgctxt "_6gLBc"
+msgid "Verification code"
+msgstr "Verification code"
+
+#: src/routes/settings/$page.tsx
+msgctxt "_8Kk-C"
+msgid "The app changes language at once, without a restart."
+msgstr "The app changes language at once, without a restart."
+
+#: src/routes/settings/$page.tsx
+msgctxt "_GCoTA"
+msgid "Clear"
+msgstr "Clear"
+
+#: src/routes/_tabs/chats/_lists/index.tsx
+msgctxt "_b3UL8"
+msgid "Photo"
+msgstr "Photo"
+
+#: src/routes/settings/$page.tsx
+msgctxt "aEXEQK"
+msgid "Require biometrics"
+msgstr "Require biometrics"
+
+#: src/chat/ConversationScreen.tsx
+msgctxt "aV_c_P"
+msgid "Sep"
+msgstr "Sep"
+
+#: src/routes/settings/$page.tsx
+msgctxt "aoeQ1h"
+msgid "Your chats stay on this device."
+msgstr "Your chats stay on this device."
+
+#: src/app/time.ts
+msgctxt "azMsfM"
+msgid "Monday"
+msgstr "Monday"
+
+#: src/routes/_tabs/chats/_lists/index.tsx
+msgctxt "bnrJDv"
+msgid "Voice message ({duration})"
+msgstr "Voice message ({duration})"
+
+#: src/app/settingsPages.ts
+#: src/routes/settings/$page.tsx
+msgctxt "cXBJ7U"
+msgid "Privacy"
+msgstr "Privacy"
+
+#: src/routes/_tabs/calls/index.tsx
+msgctxt "dy2PVR"
+msgid "Keypad"
+msgstr "Keypad"
+
+#: src/routes/settings/$page.tsx
+msgctxt "eKkv-H"
+msgid "Signed in as"
+msgstr "Signed in as"
+
+#: src/routes/premium.tsx
+msgctxt "eS1QUc"
+msgid "More chat lists"
+msgstr "More chat lists"
+
+#: src/routes/_tabs/you/index.tsx
+msgctxt "eb87Ql"
+msgid "Linked devices"
+msgstr "Linked devices"
+
+#: src/routes/_tabs/calls/index.tsx
+msgctxt "f-GKc4"
+msgid "Call"
+msgstr "Call"
+
+#: src/routes/_tabs/chats/_lists/archived.tsx
+msgctxt "f6RwxY"
+msgid "Unarchive all"
+msgstr "Unarchive all"
+
+#: src/routes/settings/$page.tsx
+msgctxt "fIPNXZ"
+msgid "Local values for this device, over the defaults in src/flags.ts."
+msgstr "Local values for this device, over the defaults in src/flags.ts."
+
+#: src/routes/_tabs/calls/index.tsx
+#: src/routes/_tabs/calls/route.tsx
+msgctxt "fQFNOL"
+msgid "Calls"
+msgstr "Calls"
+
+#: src/routes/_tabs/chats/_lists/index.tsx
+msgctxt "filwqD"
+msgid "Read"
+msgstr "Read"
+
+#: src/routes/settings/$page.tsx
+msgctxt "fnvJ0M"
+msgid "You can sign in again with your phone number."
+msgstr "You can sign in again with your phone number."
+
+#: src/routes/settings/$page.tsx
+msgctxt "fuYfqo"
+msgid "Show notifications"
+msgstr "Show notifications"
+
+#: src/routes/_tabs/you/edit.$field.tsx
+#: src/routes/_tabs/you/profile.tsx
+#: src/routes/contact.$chatId.tsx
+msgctxt "g5pX-a"
+msgid "About"
+msgstr "About"
+
+#: src/chat/ConversationScreen.tsx
+msgctxt "g7daoL"
+msgid "Dec"
+msgstr "Dec"
+
+#: src/routes/settings/$page.tsx
+msgctxt "gdEbdK"
+msgid "Database size"
+msgstr "Database size"
+
+#: src/routes/_tabs/chats/_lists.tsx
+#: src/routes/_tabs/chats/_lists/index.tsx
+#: src/routes/_tabs/you/index.tsx
+msgctxt "gl1NeW"
+msgid "Lists"
+msgstr "Lists"
+
+#: src/routes/settings/$page.tsx
+msgctxt "gv3aWk"
+msgid "Measured from the app's local database."
+msgstr "Measured from the app's local database."
+
+#: src/routes/sign-in.tsx
+msgctxt "h2vipu"
+msgid "Code"
+msgstr "Code"
+
+#: src/routes/_tabs/chats/_lists/archived.tsx
+msgctxt "hAaIYO"
+msgid "No archived chats"
+msgstr "No archived chats"
+
+#: src/routes/_tabs/chats/_lists.tsx
+msgctxt "hCdwQ_"
+msgid "Your lists"
+msgstr "Your lists"
+
+#: src/chat/ConversationScreen.tsx
+msgctxt "hFYE2M"
+msgid "Fri"
+msgstr "Fri"
+
+#: src/routes/_tabs/calls/index.tsx
+msgctxt "hGQqkW"
+msgid "Schedule"
+msgstr "Schedule"
+
+#: src/routes/settings/$page.tsx
+msgctxt "hMzcSq"
+msgid "Messages"
+msgstr "Messages"
+
+#: src/routes/_tabs/chats/_lists/index.tsx
+#: src/routes/contact.$chatId.tsx
+msgctxt "hWOon3"
+msgid "Remove from Favorites"
+msgstr "Remove from Favorites"
+
+#: src/routes/new-chat.tsx
+msgctxt "haj6Q5"
+msgid "New contact"
+msgstr "New contact"
+
+#: src/routes/_tabs/chats/_lists/index.tsx
+msgctxt "hrgo-E"
+msgid "Archive"
+msgstr "Archive"
+
+#: src/routes/_tabs/chats/_lists.tsx
+#: src/routes/_tabs/chats/_lists/index.tsx
+#: src/routes/settings/$page.tsx
+msgctxt "hzmswI"
+msgid "Groups"
+msgstr "Groups"
+
+#: src/chat/ConversationScreen.tsx
+msgctxt "iPtQUl"
+msgid "Jul"
+msgstr "Jul"
+
+#: src/routes/_tabs/calls/index.tsx
+msgctxt "iXpep1"
+msgid "Recent"
+msgstr "Recent"
+
+#: src/routes/settings/$page.tsx
+msgctxt "iqfwTn"
+msgid "Hides chats in the app switcher and blocks screenshots and screen recording."
+msgstr "Hides chats in the app switcher and blocks screenshots and screen recording."
+
+#: src/routes/_tabs/you/profile.tsx
+msgctxt "itPgxd"
+msgid "Profile"
+msgstr "Profile"
+
+#: src/routes/settings/$page.tsx
+msgctxt "jT35nS"
+msgid "Secure screens"
+msgstr "Secure screens"
+
+#: src/routes/_tabs/chats/_lists.tsx
+#: src/routes/_tabs/chats/_lists/index.tsx
+msgctxt "jabB4C"
+msgid "Unread"
+msgstr "Unread"
+
+#: src/routes/_tabs/you/profile.tsx
+#: src/routes/settings/$page.tsx
+#: src/routes/sign-in.tsx
+msgctxt "jdJhOL"
+msgid "Phone number"
+msgstr "Phone number"
+
+#: src/routes/settings/$page.tsx
+msgctxt "kCZBrb"
+msgid "Compact"
+msgstr "Compact"
+
+#: src/routes/_tabs/you/index.tsx
+#: src/routes/_tabs/you/route.tsx
+msgctxt "kJ5W29"
+msgid "You"
+msgstr "You"
+
+#: src/app/settingsPages.ts
+#: src/routes/settings/$page.tsx
+msgctxt "kMbI1q"
+msgid "Invite a friend"
+msgstr "Invite a friend"
+
+#: src/routes/settings/$page.tsx
+msgctxt "kc7szF"
+msgid "Font size"
+msgstr "Font size"
+
+#: src/routes/_tabs/you/edit.$field.tsx
+msgctxt "l0cJ2b"
+msgid "A line about you, under your name."
+msgstr "A line about you, under your name."
+
+#: src/routes/settings/$page.tsx
+msgctxt "lFK6jq"
+msgid "Doodles"
+msgstr "Doodles"
+
+#: src/chat/ConversationScreen.tsx
+msgctxt "lsI6-i"
+msgid "Feb"
+msgstr "Feb"
+
+#: src/routes/settings/$page.tsx
+msgctxt "lwx9HN"
+msgid "Kept across launches."
+msgstr "Kept across launches."
+
+#: src/app/time.ts
+msgctxt "lxblgl"
+msgid "Wednesday"
+msgstr "Wednesday"
+
+#: src/app/time.ts
+msgctxt "mJR06P"
+msgid "Sunday"
+msgstr "Sunday"
+
+#: src/routes/settings/$page.tsx
+msgctxt "odkoc9"
+msgid "Read receipts"
+msgstr "Read receipts"
+
+#: src/routes/_tabs/chats/_lists/index.tsx
+msgctxt "opNVQC"
+msgid "Unpin"
+msgstr "Unpin"
+
+#: src/routes/settings/$page.tsx
+msgctxt "ovJ26C"
+msgid "Medium"
+msgstr "Medium"
+
+#: src/routes/settings/$page.tsx
+msgctxt "pjj28P"
+msgid "Photos and videos you sent"
+msgstr "Photos and videos you sent"
+
+#: src/routes/settings/$page.tsx
+msgctxt "pl2Ee4"
+msgid "Plain"
+msgstr "Plain"
+
+#: src/routes/_tabs/chats/_lists/index.tsx
+msgctxt "puLNUJ"
+msgid "Pin"
+msgstr "Pin"
+
+#: src/app/time.ts
+msgctxt "qAhUUO"
+msgid "Thursday"
+msgstr "Thursday"
+
+#: src/routes/_tabs/you/edit.$field.tsx
+#: src/routes/_tabs/you/profile.tsx
+msgctxt "qCcwo3"
+msgid "Links"
+msgstr "Links"
+
+#: src/routes/settings/$page.tsx
+msgctxt "r_nzDi"
+msgid "Messages you sent"
+msgstr "Messages you sent"
+
+#: src/routes/settings/index.tsx
+#: src/routes/story.$id.tsx
+msgctxt "rbrahO"
+msgid "Close"
+msgstr "Close"
+
+#: src/routes/_tabs/updates/index.tsx
+#: src/routes/_tabs/updates/route.tsx
+msgctxt "recCg9"
+msgid "Updates"
+msgstr "Updates"
+
+#: src/routes/attach.$chatId.tsx
+msgctxt "rvirM2"
+msgid "Location"
+msgstr "Location"
+
+#: src/routes/_tabs/chats/_lists.tsx
+msgctxt "rzCvRt"
+msgid "Family"
+msgstr "Family"
+
+#: src/routes/sign-in.tsx
+msgctxt "s4yZXg"
+msgid "Signing in…"
+msgstr "Signing in…"
+
+#: src/routes/settings/$page.tsx
+msgctxt "ssg42R"
+msgid "When off, you won't send or see read receipts."
+msgstr "When off, you won't send or see read receipts."
+
+#: src/routes/contact.$chatId.tsx
+msgctxt "t278jp"
+msgid "Archive chat"
+msgstr "Archive chat"
+
+#: src/routes/_tabs/calls/index.tsx
+msgctxt "t6rucp"
+msgid "{name}, {direction} {kind, select, video {video call} other {voice call}}, {time}"
+msgstr "{name}, {direction} {kind, select, video {video call} other {voice call}}, {time}"
+
+#: src/routes/settings/$page.tsx
+msgctxt "tOdNiY"
+msgid "Dark"
+msgstr "Dark"
+
+#: src/routes/_tabs/updates/index.tsx
+msgctxt "tzMNF3"
+msgid "Status"
+msgstr "Status"
+
+#: src/routes/sign-in.tsx
+msgctxt "tzgfJP"
+msgid "Enter the {length}-digit code sent by SMS."
+msgstr "Enter the {length}-digit code sent by SMS."
+
+#: src/routes/settings/$page.tsx
+msgctxt "ubNZG_"
+msgid "Sign out?"
+msgstr "Sign out?"
+
+#: src/routes/_tabs/chats/$chatId.tsx
+msgctxt "v3MWTZ"
+msgid "online"
+msgstr "online"
+
+#: src/chat/ConversationScreen.tsx
+msgctxt "vICE_x"
+msgid "Apr"
+msgstr "Apr"
+
+#: src/routes/_tabs/chats/_lists/index.tsx
+msgctxt "vLAPJD"
+msgid "Mark as unread"
+msgstr "Mark as unread"
+
+#: src/routes/_tabs/calls/$callId.tsx
+#: src/routes/_tabs/calls/index.tsx
+msgctxt "vecQHj"
+msgid "Call info"
+msgstr "Call info"
+
+#: src/routes/_tabs/you/index.tsx
+msgctxt "wEQDC6"
+msgid "Edit"
+msgstr "Edit"
+
+#: src/routes/contact.$chatId.tsx
+msgctxt "wGdQdU"
+msgid "Contact info"
+msgstr "Contact info"
+
+#: src/routes/premium.tsx
+msgctxt "wM4Xgv"
+msgid "Larger uploads"
+msgstr "Larger uploads"
+
+#: src/routes/attach.$chatId.tsx
+msgctxt "wmirkP"
+msgid "Document"
+msgstr "Document"
+
+#: src/routes/settings/$page.tsx
+msgctxt "xXbJso"
+msgid "Sign out"
+msgstr "Sign out"
+
+#: src/routes/settings/index.tsx
+msgctxt "xmcVZ0"
+msgid "Search"
+msgstr "Search"
+
+#: src/routes/settings/$page.tsx
+msgctxt "y0ef9b"
+msgid "App language"
+msgstr "App language"
+
+#: src/app/settingsPages.ts
+#: src/routes/settings/$page.tsx
+msgctxt "y1Z3or"
+msgid "Language"
+msgstr "Language"
+
+#: src/routes/settings/index.tsx
+msgctxt "yZJxVS"
+msgid "Developer"
+msgstr "Developer"
+
+#: src/routes/_tabs/chats/_lists/index.tsx
+msgctxt "zQvVDJ"
+msgid "All"
+msgstr "All"
+
+#: src/chat/ConversationScreen.tsx
+msgctxt "zUpHdf"
+msgid "May"
+msgstr "May"
+
+#: src/chat/ConversationScreen.tsx
+msgctxt "zWgbGg"
+msgid "Today"
+msgstr "Today"

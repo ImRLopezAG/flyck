@@ -1,3 +1,5 @@
+import { useFlag } from "@flyck/flags";
+import { useT } from "@flyck/i18n";
 import { createFileRoute, Link, useRouter } from "flyck";
 import { Button, Form, ListItem, Section } from "@flyck/ui";
 import { ScrollView, ScrollViewContent, View } from "nitro-ui-renderer";
@@ -8,14 +10,16 @@ import { Avatar, Secondary, SmallIcon, Title, icon } from "../../../app/ui";
 // You: the profile header, Edit and Share, and the account's grouped rows. Settings opens as a
 // modal from the bar.
 export const Route = createFileRoute("/_tabs/you/")({
-  screen: {
-    title: "You",
+  screen: ({ t }) => ({
+    title: t("You"),
     headerLargeTitle: true,
-    headerRightItems: [{ title: "Settings", to: "/settings" }],
-  },
+    headerRightItems: [{ title: t("Settings"), to: "/settings" }],
+  }),
   component: function You() {
     const router = useRouter();
+    const t = useT();
     const profile = useProfile();
+    const premium = useFlag("premium");
     return (
       <ScrollView>
         <ScrollViewContent>
@@ -32,34 +36,41 @@ export const Route = createFileRoute("/_tabs/you/")({
             <SmallIcon name={icon("chevron.right")} />
           </Link>
           <View layout={{ flexDirection: "row", gap: 12, paddingHorizontal: 16, paddingBottom: 8 }}>
-            <Button title="Edit" icon="pencil" layout={{ flex: 1 }} to="/you/profile" />
+            <Button title={t("Edit")} icon="pencil" layout={{ flex: 1 }} to="/you/profile" />
             <Button
-              title="Share"
+              title={t("Share")}
               icon="square.and.arrow.up"
               layout={{ flex: 1 }}
               onPress={() => void shareProfile(profile.username)}
             />
           </View>
           <Form>
+            {premium ? (
+              <Section>
+                <ListItem
+                  title={t("Subscriptions")}
+                  icon={{ ios: "star.circle", android: "ic_star" }}
+                  trailing="↗"
+                  onPress={() => void router.navigate({ to: "/premium" })}
+                />
+              </Section>
+            ) : null}
             <Section>
+              <ListItem title={t("Live location")} icon={{ ios: "location.circle" }} trailing={t("Off")} disclosure />
               <ListItem
-                title="Subscriptions"
-                icon={{ ios: "star.circle", android: "ic_star" }}
-                trailing="↗"
-                onPress={() => void router.navigate({ to: "/premium" })}
+                title={t("Linked devices")}
+                icon={{ ios: "laptopcomputer.and.iphone" }}
+                trailing="1"
+                disclosure
               />
             </Section>
             <Section>
-              <ListItem title="Live location" icon={{ ios: "location.circle" }} trailing="Off" disclosure />
-              <ListItem title="Linked devices" icon={{ ios: "laptopcomputer.and.iphone" }} trailing="1" disclosure />
+              <ListItem title={t("Starred")} icon={{ ios: "star" }} disclosure />
+              <ListItem title={t("Events")} icon={{ ios: "calendar" }} disclosure />
             </Section>
             <Section>
-              <ListItem title="Starred" icon={{ ios: "star" }} disclosure />
-              <ListItem title="Events" icon={{ ios: "calendar" }} disclosure />
-            </Section>
-            <Section>
-              <ListItem title="Lists" icon={{ ios: "list.bullet" }} disclosure />
-              <ListItem title="Broadcasts" icon={{ ios: "megaphone" }} disclosure />
+              <ListItem title={t("Lists")} icon={{ ios: "list.bullet" }} disclosure />
+              <ListItem title={t("Broadcasts")} icon={{ ios: "megaphone" }} disclosure />
             </Section>
           </Form>
         </ScrollViewContent>

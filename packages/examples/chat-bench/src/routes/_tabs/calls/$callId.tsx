@@ -1,8 +1,9 @@
+import { useT } from "@flyck/i18n";
 import { createFileRoute, notFound, useRouter } from "flyck";
 import { Form, ListItem, Section } from "@flyck/ui";
 import { ScrollView, ScrollViewContent, View } from "nitro-ui-renderer";
 import { CALLS, person } from "../../../app/directory";
-import { listTime } from "../../../app/store";
+import { useListTime } from "../../../app/time";
 import { Avatar, Title } from "../../../app/ui";
 
 const minutes = (seconds: number) => `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
@@ -12,9 +13,11 @@ export const Route = createFileRoute("/_tabs/calls/$callId")({
   beforeLoad: ({ params }) => {
     if (!CALLS.some((call) => call.id === params.callId)) throw notFound();
   },
-  screen: { title: "Call info" },
+  screen: ({ t }) => ({ title: t("Call info") }),
   component: function CallInfo() {
     const router = useRouter();
+    const t = useT();
+    const listTime = useListTime();
     const call = CALLS.find((entry) => entry.id === Route.useParams().callId)!;
     const entry = person(call.personId)!;
     return (
@@ -27,18 +30,18 @@ export const Route = createFileRoute("/_tabs/calls/$callId")({
           <Form>
             <Section>
               <ListItem
-                title={call.video ? "Video call" : "Voice call"}
+                title={call.video ? t("Video call") : t("Voice call")}
                 subtitle={listTime(call.minutesAgo)}
-                trailing={call.durationSeconds > 0 ? minutes(call.durationSeconds) : "Missed"}
+                trailing={call.durationSeconds > 0 ? minutes(call.durationSeconds) : t("Missed")}
               />
             </Section>
             <Section>
               <ListItem
-                title="Message"
+                title={t("Message")}
                 icon={{ ios: "message" }}
                 onPress={() => void router.navigate({ to: "/chats/$chatId", params: { chatId: entry.id } })}
               />
-              <ListItem title={entry.phone} subtitle="Mobile" />
+              <ListItem title={entry.phone} subtitle={t("Mobile")} />
             </Section>
           </Form>
         </ScrollViewContent>

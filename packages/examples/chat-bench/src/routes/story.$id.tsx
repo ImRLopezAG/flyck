@@ -1,7 +1,7 @@
 import { createFileRoute, notFound } from "flyck";
 import { Image, Text, View, useSafeAreaInsets } from "nitro-ui-renderer";
 import { person, UPDATES } from "../app/directory";
-import { listTime } from "../app/store";
+import { useListTime } from "../app/time";
 import { Avatar } from "../app/ui";
 import { signedIn } from "../app/guard";
 
@@ -12,16 +12,17 @@ export const Route = createFileRoute("/story/$id")({
     if (!UPDATES.some((update) => update.id === params.id)) throw notFound();
   },
   presentation: "fullScreen",
-  screen: ({ params }) => ({
+  screen: ({ params, t }) => ({
     title: person(params.id)?.name ?? "",
     headerLeftItems: [
-      { title: "Close", ios: { icon: "xmark", systemItem: "close" }, android: { icon: "ic_close" }, to: "/updates" },
+      { title: t("Close"), ios: { icon: "xmark", systemItem: "close" }, android: { icon: "ic_close" }, to: "/updates" },
     ],
   }),
   component: function Story() {
     const update = UPDATES.find((entry) => entry.id === Route.useParams().id)!;
     const entry = person(update.personId)!;
     const insets = useSafeAreaInsets();
+    const listTime = useListTime();
     return (
       <View layout={{ flex: 1 }} style={{ background: 0x000000ff }}>
         <Image

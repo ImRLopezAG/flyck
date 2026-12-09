@@ -1,3 +1,4 @@
+import { useT } from "@flyck/i18n";
 import { useLayoutEffect, useMemo, useRef, type ReactNode } from "react";
 import { Icon } from "@flyck/ui";
 import {
@@ -13,11 +14,10 @@ import { icons, photos, waves } from "./assets";
 import { bindStatsEnabled, recordBind } from "./bindStats";
 import type { ChatController } from "./controller";
 import type { ChatRows, MessageRow } from "./engine";
-import { dayLabel, dayNumber, wallNow } from "./format";
+import { dayLabel, dayNumber, ENGLISH_DAY_WORDS, wallNow, type DayWords } from "./format";
 import {
   CAPTION_PADDING,
   DAY_HEIGHT,
-  FONT_SIZE,
   META_FONT_SIZE,
   PHOTO_INSET,
   PHOTO_WIDTH,
@@ -182,17 +182,20 @@ function sizedLayouts(layout: ChatLayout) {
       paddingHorizontal: TEXT_PADDING.side,
     },
     photo: { width: PHOTO_WIDTH + 2 * PHOTO_INSET, padding: PHOTO_INSET },
+    fontSize: layout.fontSize,
   };
 }
 type Sized = ReturnType<typeof sizedLayouts>;
 
 /** Day labels change only at midnight: made once per day and per today. */
-const dayLabels = new Map<string, string>();
-function cachedDayLabel(day: number) {
+const dayLabels = new WeakMap<DayWords, Map<string, string>>();
+function cachedDayLabel(day: number, words: DayWords) {
   const today = dayNumber(wallNow());
   const key = `${day}:${today}`;
-  let label = dayLabels.get(key);
-  if (label === undefined) dayLabels.set(key, (label = dayLabel(day, today)));
+  let cache = dayLabels.get(words);
+  if (cache === undefined) dayLabels.set(words, (cache = new Map()));
+  let label = cache.get(key);
+  if (label === undefined) cache.set(key, (label = dayLabel(day, today, words)));
   return label;
 }
 
@@ -264,12 +267,12 @@ function Row(props: {
 }
 
 /** A message's text: a plain Text, or RichText at its measured size when it is formatted. */
-function Body({ row, styles }: { row: MessageRow; styles: Styles }) {
+function Body({ row, styles, fontSize }: { row: MessageRow; styles: Styles; fontSize: number }) {
   if (row.rich !== undefined && row.richWidth !== undefined) {
     return (
       <RichText
         runs={row.rich}
-        fontSize={FONT_SIZE}
+        fontSize={fontSize}
         color={styles.palette.text}
         linkColor={styles.palette.link}
         codeBackground={styles.palette.codeBackground}
@@ -279,7 +282,7 @@ function Body({ row, styles }: { row: MessageRow; styles: Styles }) {
   }
   // Messages wrap, so they keep the label renderer even when they fit on one line.
   return (
-    <Text fontSize={FONT_SIZE} color={styles.palette.text} iosRenderer="label">
+    <Text fontSize={fontSize} color={styles.palette.text} iosRenderer="label">
       {row.text}
     </Text>
   );
@@ -298,7 +301,7 @@ function TextRow({
 }) {
   return (
     <Row row={row} chat={chat} styles={styles} bubble={sized.text}>
-      <Body row={row} styles={styles} />
+      <Body row={row} styles={styles} fontSize={sized.fontSize} />
       <View layout={META_IN_TEXT}>
         <Meta row={row} styles={styles} />
       </View>
@@ -308,6 +311,7 @@ function TextRow({
 
 /** The round share button beside a photo: opens the system share sheet with the image. */
 function ShareButton({ photo, styles }: { photo: string; styles: Styles }) {
+  const t = useT();
   const gestures = useMemo(() => {
     const tap = new TapGestureRecognizer();
     tap.onTap = () => void sharePhoto(photo).catch((error: unknown) => console.warn("Sharing the photo failed", error));
@@ -320,7 +324,7 @@ function ShareButton({ photo, styles }: { photo: string; styles: Styles }) {
           icon={{ ios: "arrowshape.turn.up.right.fill", android: "flyck_symbol_share" }}
           size={15}
           color={styles.palette.mediaButtonIcon}
-          accessibilityLabel="Share photo"
+          accessibilityLabel={t("Share photo")}
         />
       </View>
     </View>
@@ -354,7 +358,7 @@ function PhotoRow({
         </View>
       ) : (
         <View layout={CAPTION}>
-          <Body row={row} styles={styles} />
+          <Body row={row} styles={styles} fontSize={sized.fontSize} />
           <View layout={META_IN_CAPTION}>
             <Meta row={row} styles={styles} />
           </View>
@@ -391,7 +395,12 @@ function VoiceRow({ row, chat, styles }: { row: MessageRow; chat: ChatController
 }
 
 /** The List renderers for a palette. Binding a row also tells the controller, which pages near an edge. */
-export function chatRenderers(chat: ChatController, layout: ChatLayout, palette: ChatPalette): ListRenderers<ChatRows> {
+export function chatRenderers(
+  chat: ChatController,
+  layout: ChatLayout,
+  palette: ChatPalette,
+  words: DayWords = ENGLISH_DAY_WORDS,
+): ListRenderers<ChatRows> {
   const sized = sizedLayouts(layout);
   const styles = paletteStyles(palette);
   return {
@@ -401,7 +410,7 @@ export function chatRenderers(chat: ChatController, layout: ChatLayout, palette:
         <View layout={DAY.row}>
           <View layout={DAY.pill} style={styles.dayPill}>
             <Text fontSize={12.5} fontWeight="medium" color={palette.dayText} numberOfLines={1} iosRenderer="core-text">
-              {cachedDayLabel(item.data.day)}
+              {cachedDayLabel(item.data.day, words)}
             </Text>
           </View>
         </View>

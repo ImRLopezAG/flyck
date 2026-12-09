@@ -3,6 +3,9 @@
 // sizes and never estimates (see patches/README.md, "exact item sizes").
 
 export const FONT_SIZE = 17;
+/** Message text sizes for Settings › Appearance › Font size; medium is the benchmark's. */
+export const FONT_SIZES = { small: 15, medium: FONT_SIZE, large: 20 } as const;
+export type FontSizeChoice = keyof typeof FONT_SIZES;
 export const META_FONT_SIZE = 11;
 export const ROW_SIDE = 14;
 /** The bubble tail beside a group's first bubble, inside the row's side padding. */
@@ -27,11 +30,14 @@ export interface ChatLayout {
   textWidth: number;
   /** Wrapping width of a photo caption. */
   captionWidth: number;
+  /** The messages' text size, which their measured heights depend on. */
+  fontSize: number;
 }
 
-export function chatLayout(windowWidth: number): ChatLayout {
+export function chatLayout(windowWidth: number, fontSize: number = FONT_SIZE): ChatLayout {
   const bubbleMax = Math.floor(0.8 * (windowWidth - 2 * ROW_SIDE));
   return {
+    fontSize,
     bubbleMax,
     textWidth: bubbleMax - 2 * TEXT_PADDING.side,
     captionWidth: PHOTO_WIDTH - 2 * CAPTION_PADDING.side,

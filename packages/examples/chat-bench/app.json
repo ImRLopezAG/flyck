@@ -23,7 +23,14 @@
           "faceIdUsageDescription": "Flyck Chat unlocks with Face ID when the app lock is on."
         }
       ],
-      "@flyck/db/plugin"
+      "@flyck/db/plugin",
+      "@flyck/flags/plugin",
+      [
+        "@flyck/i18n/plugin",
+        {
+          "locales": ["en", "es"]
+        }
+      ]
     ]
   }
 }

@@ -3,7 +3,8 @@ import { MESSAGES_JSON } from "../generated/messages";
 import { ChatController } from "./controller";
 import { ChatEngine, type ChatEngineOptions, type Message } from "./engine";
 import { wallNow } from "./format";
-import { chatLayout, FONT_SIZE } from "./metrics";
+import { chatLayout, FONT_SIZES } from "./metrics";
+import { getPreferences, onPreferencesChange } from "../app/preferences";
 import { storedMessages } from "../app/persist";
 import { onMessageStatus, retry, sendText } from "../app/outbox";
 
@@ -25,13 +26,17 @@ export function textMetrics(): TextMetrics {
   return metrics;
 }
 
+/** The messages' text size from Settings › Appearance › Font size. */
+const fontSize = () => FONT_SIZES[getPreferences().fontSize] ?? FONT_SIZES.medium;
+
 function createChat(options: Partial<ChatEngineOptions> = {}) {
   const native = textMetrics();
+  const size = fontSize();
   const engine = new ChatEngine({
     messages: conversationMessages(),
-    layout: chatLayout(native.windowWidth),
-    measure: (texts, width) => native.heights(texts, FONT_SIZE, width),
-    measureRich: (texts, width) => native.richSizes(texts, FONT_SIZE, width),
+    layout: chatLayout(native.windowWidth, size),
+    measure: (texts, width) => native.heights(texts, size, width),
+    measureRich: (texts, width) => native.richSizes(texts, size, width),
     now: () => wallNow(),
     ...options,
   });
@@ -89,6 +94,15 @@ export function chat(): ChatController {
 }
 
 const others = new Map<string, ChatController>();
+
+// Heights are measured at the text size: a new size starts every conversation over, at the end.
+let shownSize = fontSize();
+onPreferencesChange(() => {
+  if (fontSize() === shownSize) return;
+  shownSize = fontSize();
+  current = undefined;
+  others.clear();
+});
 
 /**
  * A conversation's controller. The benchmark chat is the whole file; every other chat replays a

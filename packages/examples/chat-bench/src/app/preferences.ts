@@ -13,6 +13,12 @@ export interface Preferences {
   keepArchived: boolean;
   lessData: boolean;
   restrictContacts: boolean;
+  /** Settings › Appearance: the conversation's background. */
+  wallpaper: "doodles" | "plain";
+  /** Settings › Appearance: the messages' text size. */
+  fontSize: "small" | "medium" | "large";
+  /** Settings › Developer › Feature flags: local values over the provider's defaults. */
+  flagOverrides: Record<string, boolean | string>;
 }
 
 export const DEFAULT_PREFERENCES: Preferences = {
@@ -26,6 +32,9 @@ export const DEFAULT_PREFERENCES: Preferences = {
   keepArchived: true,
   lessData: false,
   restrictContacts: false,
+  wallpaper: "doodles",
+  fontSize: "medium",
+  flagOverrides: {},
 };
 
 let preferences = DEFAULT_PREFERENCES;
