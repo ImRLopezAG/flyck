@@ -30,7 +30,8 @@ import {
   type DrawerItem,
   type DrawerOption,
 } from "./drawerOptions";
-import { useNavigation, useRoute } from "nitro-ui-navigation";
+// From @react-navigation/core, as nitro-ui-navigation re-exports them, so this module needs no native code.
+import { useNavigation, useRoute } from "@react-navigation/core";
 import { loadHybrid } from "./hybrid";
 import { useIsFocused } from "./screenEvents";
 
