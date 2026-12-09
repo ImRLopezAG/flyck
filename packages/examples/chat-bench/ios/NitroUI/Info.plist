@@ -70,5 +70,11 @@
 		<key>provisional</key>
 		<false/>
 	</dict>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>Flyck Chat records voice messages with the microphone.</string>
+	<key>FlyckPermissions</key>
+	<array>
+		<string>NSMicrophoneUsageDescription</string>
+	</array>
 </dict>
 </plist>

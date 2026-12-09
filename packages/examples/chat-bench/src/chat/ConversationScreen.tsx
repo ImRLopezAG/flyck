@@ -1,3 +1,4 @@
+import { stylex } from "@flyck/style";
 import { Platform } from "nitro-ui-core";
 import { useFlag } from "@flyck/flags";
 import { usePreferences } from "../app/preferences";
@@ -24,7 +25,9 @@ import type { Avatar as AvatarImage } from "../app/directory";
 import { wallpaper } from "./assets";
 import { composerAction, composerHeight, composerTextWidth, type ComposerAction } from "./composer";
 import { LIST_PADDING, type ChatController } from "./controller";
-import { retrySent, send, textMetrics } from "./conversation";
+import { retrySent, send, sendVoiceNote, textMetrics } from "./conversation";
+import { useHoldToRecord, useVoiceRecorder, type VoiceRecording } from "@flyck/device-audio";
+import { VoiceLockHint, VoiceRecorderBar, type VoiceColors, type VoiceLabels } from "@flyck/device-audio/ui";
 import { metaRoom } from "./format";
 import { sharePhoto } from "./sharePhoto";
 import { usePickMedia } from "./pickMedia";
@@ -74,6 +77,19 @@ export function ConversationTitle({ peer }: { peer: ConversationPeer }) {
   );
 }
 
+// The composer's pill field in StyleX, light and dark, as the chat palette's `field` colours.
+const composer = stylex.create({
+  field: {
+    flex: 1,
+    flexDirection: "row",
+    alignItems: "flex-end",
+    borderWidth: 0.5,
+    borderRadius: 18,
+    backgroundColor: { default: "#ffffff", "@media (prefers-color-scheme: dark)": "#2c2c2e" },
+    borderColor: { default: "#d1d1d6", "@media (prefers-color-scheme: dark)": "#3a3a3c" },
+  },
+});
+
 const INPUT_FONT = 17;
 const INPUT = { min: 36, max: 120, padding: 16 } as const;
 const ROUND = 38;
@@ -111,11 +127,47 @@ function GlyphButton({
   );
 }
 
+/** The recording bar's colours, from the conversation's palette. */
+function voiceColors(palette: ChatPalette): Partial<VoiceColors> {
+  return {
+    text: palette.text,
+    secondary: palette.secondary,
+    accent: palette.accent,
+    bar: palette.voicePlay,
+    send: palette.accent,
+    record: palette.failed,
+    background: palette.bar,
+  };
+}
+
+/** The recording bar's words, in the app's language. */
+function useVoiceLabels(): Partial<VoiceLabels> {
+  const t = useT();
+  return {
+    slideToCancel: t("Slide to cancel"),
+    delete: t("Delete recording"),
+    pause: t("Pause recording"),
+    resume: t("Resume recording"),
+    send: t("Send voice message"),
+    lock: t("Slide up to lock"),
+  };
+}
+
 /**
  * The composer: "+" for the attach sheet, the pill field with the sticker button inside it, the
  * camera, and the round accent button, a microphone that turns into send once there is text.
+ * Holding the microphone records a voice message: slide toward the leading edge to cancel, up to
+ * lock it hands-free, let go to send. A locked or paused recording shows the full recording bar.
  */
-export function Composer({ chatId, onSend }: { chatId: string; onSend: (text: string) => void }) {
+export function Composer({
+  chatId,
+  onSend,
+  onVoice,
+}: {
+  chatId: string;
+  onSend: (text: string) => void;
+  onVoice: (recording: VoiceRecording) => void;
+}) {
   const t = useT();
   const stickers = useFlag("stickers");
   const pick = usePickMedia(chatId);
@@ -123,7 +175,30 @@ export function Composer({ chatId, onSend }: { chatId: string; onSend: (text: st
   const insets = useSafeAreaInsets();
   const keyboard = useKeyboardInset();
   const input = useRef<TextInputRef>(null);
+  const mic = useRef<ViewRef>(null);
+  const labels = useVoiceLabels();
+  const { locale } = useLocale();
+  const micOff = t("Could not record a voice message");
   const [action, setAction] = useState<ComposerAction>("mic");
+  const recorder = useVoiceRecorder({
+    onStart: () => haptics.impact("medium"),
+    onSend: onVoice,
+    onCancel: (reason) => {
+      if (reason === "user") haptics.notify("warning");
+    },
+    onError: (error) =>
+      toast.error({ title: micOff, ...(error instanceof Error ? { description: error.message } : {}) }),
+  });
+  const hold = useHoldToRecord(mic, recorder, {
+    enabled: action === "mic",
+    // Right-to-left languages cancel by sliding right.
+    rtl: /^(ar|fa|he|ur)\b/.test(locale),
+    onAction: (step) => {
+      if (step.type === "lock") haptics.selection();
+    },
+  });
+  const recording = recorder.state !== "idle";
+  const paused = recorder.state === "paused" || recorder.state === "interrupted";
   // A multiline input has no intrinsic height that follows its text, so the pill is sized from
   // the measured text: one line at rest, growing to its most, then scrolling inside.
   const [inputHeight, setInputHeight] = useState<number>(INPUT.min);
@@ -139,7 +214,6 @@ export function Composer({ chatId, onSend }: { chatId: string; onSend: (text: st
     useMemo(
       () => () => {
         const text = input.current?.text.trim() ?? "";
-        // The microphone records voice notes in a messenger; here it has nothing to record.
         if (text === "") return;
         onSend(text);
         input.current?.setText("");
@@ -151,6 +225,24 @@ export function Composer({ chatId, onSend }: { chatId: string; onSend: (text: st
   );
   // The route pads the screen by the keyboard's height; the home indicator hides behind the keyboard.
   const bottom = 6 + (keyboard > 0 ? 0 : insets.bottom);
+  const colors = voiceColors(palette);
+  if (recording && (hold.locked || paused)) {
+    return (
+      <View style={{ background: palette.bar }}>
+        <View layout={{ height: 0.33 }} style={{ background: palette.hairline }} />
+        <VoiceRecorderBar
+          recorder={recorder}
+          hold={hold}
+          colors={colors}
+          labels={labels}
+          bottomInset={keyboard > 0 ? 0 : insets.bottom}
+          onDelete={() => recorder.cancel()}
+          onTogglePause={() => (paused ? recorder.resume() : recorder.pause())}
+          onSend={() => void recorder.send()}
+        />
+      </View>
+    );
+  }
   return (
     <View style={{ background: palette.bar }}>
       <View layout={{ height: 0.33 }} style={{ background: palette.hairline }} />
@@ -164,42 +256,71 @@ export function Composer({ chatId, onSend }: { chatId: string; onSend: (text: st
           gap: 4,
         }}
       >
-        <Link to="/attach/$chatId" params={{ chatId }} layout={{ marginRight: 2 }}>
-          <GlyphButton glyph={GLYPHS.plus} tint={palette.accent} label={t("Attach")} />
-        </Link>
-        <View
-          layout={{ flex: 1, flexDirection: "row", alignItems: "flex-end", borderWidth: 0.5, height: inputHeight }}
-          style={{ background: palette.field, borderColor: palette.fieldBorder, cornerRadius: 18 }}
-        >
-          <TextInput
-            ref={input}
-            multiline
-            placeholder={t("Message")}
-            onTextChanged={(event) => change(event.text)}
-            layout={{ flex: 1, height: inputHeight - 1, paddingLeft: 14, paddingRight: 2, paddingVertical: 2 }}
+        {recording ? (
+          <VoiceRecorderBar
+            recorder={recorder}
+            hold={hold}
+            colors={colors}
+            labels={labels}
+            onDelete={() => recorder.cancel()}
+            onTogglePause={() => recorder.pause()}
+            onSend={() => void recorder.send()}
           />
-          {stickers ? (
-            <View layout={{ height: 35, justifyContent: "center", marginRight: 6 }}>
-              <GlyphButton glyph={GLYPHS.sticker} tint={palette.secondary} label={t("Stickers")} size={22} />
+        ) : (
+          <>
+            <Link to="/attach/$chatId" params={{ chatId }} layout={{ marginRight: 2 }}>
+              <GlyphButton glyph={GLYPHS.plus} tint={palette.accent} label={t("Attach")} />
+            </Link>
+            <View {...stylex.props(composer.field)} layout={{ height: inputHeight }}>
+              <TextInput
+                ref={input}
+                multiline
+                placeholder={t("Message")}
+                onTextChanged={(event) => change(event.text)}
+                layout={{ flex: 1, height: inputHeight - 1, paddingLeft: 14, paddingRight: 2, paddingVertical: 2 }}
+              />
+              {stickers ? (
+                <View layout={{ height: 35, justifyContent: "center", marginRight: 6 }}>
+                  <GlyphButton glyph={GLYPHS.sticker} tint={palette.secondary} label={t("Stickers")} size={22} />
+                </View>
+              ) : null}
+            </View>
+            {action === "mic" ? (
+              <GlyphButton
+                glyph={GLYPHS.camera}
+                tint={palette.accent}
+                label={t("Camera")}
+                onPress={() => void pick()}
+              />
+            ) : null}
+          </>
+        )}
+        <View key="round" layout={{ height: 36, justifyContent: "center", marginLeft: 2 }}>
+          {recording ? (
+            <View layout={{ position: "absolute", bottom: 50, left: 0 }}>
+              <VoiceLockHint hold={hold} colors={colors} labels={labels} />
             </View>
           ) : null}
-        </View>
-        {action === "mic" ? (
-          <GlyphButton glyph={GLYPHS.camera} tint={palette.accent} label={t("Camera")} onPress={() => void pick()} />
-        ) : null}
-        <View layout={{ height: 36, justifyContent: "center", marginLeft: 2 }}>
-          <View
-            layout={{ width: ROUND, height: ROUND, alignItems: "center", justifyContent: "center", marginBottom: -1 }}
-            style={{ background: palette.accent, cornerRadius: ROUND / 2 }}
-            gestureRecognizers={round}
-          >
-            <Icon
-              icon={action === "send" ? GLYPHS.send : GLYPHS.mic}
-              size={18}
-              color={0xffffffff}
-              accessibilityLabel={action === "send" ? t("Send") : t("Record voice message")}
-            />
-          </View>
+          {action === "send" ? (
+            <View
+              key="send"
+              layout={{ width: ROUND, height: ROUND, alignItems: "center", justifyContent: "center", marginBottom: -1 }}
+              style={{ background: palette.accent, cornerRadius: ROUND / 2 }}
+              gestureRecognizers={round}
+            >
+              <Icon icon={GLYPHS.send} size={18} color={0xffffffff} accessibilityLabel={t("Send")} />
+            </View>
+          ) : (
+            // Held, the microphone records; it keeps its touch while the bar beside it changes.
+            <View
+              key="mic"
+              ref={mic}
+              layout={{ width: ROUND, height: ROUND, alignItems: "center", justifyContent: "center", marginBottom: -1 }}
+              style={{ background: recording ? palette.failed : palette.accent, cornerRadius: ROUND / 2 }}
+            >
+              <Icon icon={GLYPHS.mic} size={18} color={0xffffffff} accessibilityLabel={t("Record voice message")} />
+            </View>
+          )}
         </View>
       </View>
     </View>
@@ -319,6 +440,15 @@ export function ConversationScreen({ chat, peer }: { chat: ChatController; peer:
     },
     [chat, peer.id],
   );
+  const onVoice = useMemo(
+    () => (recording: VoiceRecording) =>
+      sendVoiceNote(chat, peer.id, {
+        uri: recording.uri,
+        durationMs: recording.durationMs,
+        waveform: recording.waveform,
+      }),
+    [chat, peer.id],
+  );
 
   return (
     <View layout={{ flex: 1 }} style={{ background: palette.paper }}>
@@ -341,7 +471,7 @@ export function ConversationScreen({ chat, peer }: { chat: ChatController; peer:
           layout={{ flex: 1 }}
         />
       </View>
-      <Composer chatId={peer.id} onSend={onSend} />
+      <Composer chatId={peer.id} onSend={onSend} onVoice={onVoice} />
     </View>
   );
 }

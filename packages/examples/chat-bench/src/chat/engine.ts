@@ -63,6 +63,8 @@ export type MessageRow = {
   readonly duration?: number;
   /** "m:ss" of a voice note. */
   readonly durationLabel?: string;
+  /** A recorded voice note's levels, from 0 to 1; its file is `mediaPath`. */
+  readonly waveform?: readonly number[];
 };
 export type ChatRows = { day: DayRow; text: MessageRow; photo: MessageRow; voice: MessageRow };
 export type ChatItem = ListItem<ChatRows>;
@@ -83,6 +85,8 @@ export interface AddOptions {
   media?: { path: string; width: number; height: number; video: boolean };
   /** How much of the media has uploaded, from 0 to 1. */
   progress?: number;
+  /** A voice message the user recorded, in place of text. */
+  voice?: { path: string; durationMs: number; waveform: readonly number[] };
 }
 
 export interface ChatEngineOptions {
@@ -397,8 +401,19 @@ export class ChatEngine {
       ...(options.progress === undefined ? {} : { progress: options.progress }),
     };
     const media = options.media;
+    const voice = options.voice;
     let row: MessageRow;
-    if (media === undefined) {
+    if (voice !== undefined) {
+      const seconds = Math.round(voice.durationMs / 1000);
+      row = {
+        kind: "voice",
+        ...common,
+        mediaPath: voice.path,
+        duration: seconds,
+        durationLabel: duration(seconds),
+        waveform: voice.waveform,
+      };
+    } else if (media === undefined) {
       row = { kind: "text", ...common, ...this.body(text, me) };
     } else {
       // Unknown dimensions show as a 4:3 landscape.
@@ -416,7 +431,11 @@ export class ChatEngine {
     this.lastAddedId = row.id;
     this.live.push(row);
     this.liveHeights.push(
-      media !== undefined && text === "" ? photoRowHeight(first, row.photoHeight!, undefined) : Number.NaN,
+      voice !== undefined
+        ? voiceRowHeight(first)
+        : media !== undefined && text === ""
+          ? photoRowHeight(first, row.photoHeight!, undefined)
+          : Number.NaN,
     );
     this.measureRange(this.endRow - 1, this.endRow);
     this.lastDay = day;

@@ -70,6 +70,34 @@ export async function sendText(chatId: string, text: string): Promise<StoredMess
   return message;
 }
 
+/** What a voice message carries: the recorded file, its length and its waveform. */
+export interface VoiceNote {
+  uri: string;
+  durationMs: number;
+  waveform: number[];
+}
+
+/**
+ * Stores a recorded voice message as pending and queues it, as a text is sent. Returns what was
+ * stored, so the screen can show it.
+ */
+export async function sendVoice(chatId: string, voice: VoiceNote): Promise<StoredMessage> {
+  const message: StoredMessage = {
+    id: newId(),
+    chatId,
+    kind: "voice",
+    text: "",
+    mediaUri: voice.uri,
+    durationMs: Math.round(voice.durationMs),
+    waveform: voice.waveform,
+    createdAt: wallNow(),
+    status: "pending",
+  };
+  await insertMessage(message);
+  await outbox.enqueue("sendMessage", { id: message.id, chatId, text: "", mediaUri: voice.uri });
+  return message;
+}
+
 /** Marks a message failed, such as a photo whose upload stopped. */
 export const failMessage = (id: string) => changeStatus(id, "failed");
 

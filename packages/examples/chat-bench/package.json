@@ -26,6 +26,7 @@
     "@flyck/activity": "workspace:*",
     "@flyck/auth": "workspace:*",
     "@flyck/db": "workspace:*",
+    "@flyck/device-audio": "workspace:*",
     "@flyck/device-clipboard": "workspace:*",
     "@flyck/device-haptics": "workspace:*",
     "@flyck/device-image-picker": "workspace:*",

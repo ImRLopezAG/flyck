@@ -1,6 +1,8 @@
 import { useT } from "@flyck/i18n";
 import { useLayoutEffect, useMemo, useRef, type ReactNode } from "react";
 import { Icon, ProgressView } from "@flyck/ui";
+import { useVoicePlayer } from "@flyck/device-audio";
+import { VoiceNote } from "@flyck/device-audio/ui";
 import { fileImage } from "../app/ui";
 import {
   Image,
@@ -455,8 +457,35 @@ function PhotoRow({
   );
 }
 
+/** The voice note's waveform width: the bubble less its padding, the play button and the gap. */
+const RECORDED_WAVE = VOICE_WIDTH - 12 - 10 - 32 - 10;
+
+/** A voice message the user recorded: plays its file, with a waveform to drag or tap to seek. */
+function RecordedVoice({ row, styles }: { row: MessageRow; styles: Styles }) {
+  const t = useT();
+  const player = useVoicePlayer(row.mediaPath!, { knownDurationMs: (row.duration ?? 0) * 1000 });
+  const palette = styles.palette;
+  return (
+    <VoiceNote
+      player={player}
+      waveform={row.waveform ?? []}
+      waveformWidth={RECORDED_WAVE}
+      colors={{ accent: palette.read, bar: palette.voicePlay, secondary: palette.meta, onButton: 0xffffffff }}
+      labels={{ play: t("Play voice message"), pause: t("Pause") }}
+      meta={<Meta row={row} styles={styles} />}
+    />
+  );
+}
+
 function VoiceRow({ row, chat, styles }: { row: MessageRow; chat: ChatController; styles: Styles }) {
   const side = sideOf(row);
+  if (row.mediaPath !== undefined) {
+    return (
+      <Row row={row} chat={chat} styles={styles} bubble={VOICE.bubble}>
+        <RecordedVoice row={row} styles={styles} />
+      </Row>
+    );
+  }
   return (
     <Row row={row} chat={chat} styles={styles} bubble={VOICE.bubble}>
       <Image image={icons.play} resizeMode="contain" layout={VOICE.play} style={styles.voice.playStyle} />

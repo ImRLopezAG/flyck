@@ -123,12 +123,15 @@ setPreferencesLoad(persistedStateLoaded);
 export interface StoredMessage {
   id: string;
   chatId: string;
-  kind: "text" | "photo" | "video";
+  kind: "text" | "photo" | "video" | "voice";
   text: string;
   mediaUri?: string;
   /** A photo's or video's size in pixels, 0 when unknown. */
   width?: number;
   height?: number;
+  /** A voice message's length and its waveform's levels, from 0 to 1. */
+  durationMs?: number;
+  waveform?: number[];
   /** Wall-clock seconds. */
   createdAt: number;
   status: SendStatus;
@@ -137,7 +140,7 @@ export interface StoredMessage {
 export const insertMessage = (message: StoredMessage) =>
   write((db) =>
     db.run(
-      "INSERT OR REPLACE INTO messages (id, chat_id, kind, text, media_uri, width, height, created_at, status) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+      "INSERT OR REPLACE INTO messages (id, chat_id, kind, text, media_uri, width, height, duration_ms, waveform, created_at, status) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
       message.id,
       message.chatId,
       message.kind,
@@ -145,6 +148,8 @@ export const insertMessage = (message: StoredMessage) =>
       message.mediaUri ?? null,
       message.width ?? null,
       message.height ?? null,
+      message.durationMs ?? null,
+      message.waveform === undefined ? null : JSON.stringify(message.waveform),
       message.createdAt,
       message.status,
     ),
@@ -155,12 +160,18 @@ export const setMessageStatus = (id: string, status: SendStatus) =>
 
 export const deleteMessage = (id: string) => write((db) => db.run("DELETE FROM messages WHERE id = ?", id));
 
+/** A stored waveform, or none when the column holds something else. */
+export function parseWaveform(text: string): number[] | undefined {
+  const value = parseStored(text);
+  return Array.isArray(value) && value.every((level) => typeof level === "number") ? (value as number[]) : undefined;
+}
+
 /** The messages the user sent in a chat, oldest first. */
 export async function storedMessages(chatId: string): Promise<StoredMessage[]> {
   await queue;
   const db = await database;
   const rows = await db.query(
-    "SELECT id, chat_id, kind, text, media_uri, width, height, created_at, status FROM messages WHERE chat_id = ? ORDER BY created_at, rowid",
+    "SELECT id, chat_id, kind, text, media_uri, width, height, duration_ms, waveform, created_at, status FROM messages WHERE chat_id = ? ORDER BY created_at, rowid",
     [chatId],
   );
   return rows.map((row) => ({
@@ -171,6 +182,8 @@ export async function storedMessages(chatId: string): Promise<StoredMessage[]> {
     ...(row.media_uri == null
       ? {}
       : { mediaUri: columnText(row.media_uri), width: Number(row.width ?? 0), height: Number(row.height ?? 0) }),
+    ...(row.duration_ms == null ? {} : { durationMs: Number(row.duration_ms) }),
+    ...(row.waveform == null ? {} : { waveform: parseWaveform(columnText(row.waveform)) }),
     createdAt: Number(row.created_at),
     status: row.status as SendStatus,
   }));

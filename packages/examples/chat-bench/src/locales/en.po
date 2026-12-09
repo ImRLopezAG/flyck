@@ -293,6 +293,11 @@ msgctxt "9WRlF4"
 msgid "Send"
 msgstr "Send"
 
+#: app.json
+msgctxt "A1eJe6"
+msgid "Flyck Chat records voice messages with the microphone."
+msgstr "Flyck Chat records voice messages with the microphone."
+
 #: src/app/settingsPages.ts
 #: src/routes/_tabs/chats/_lists/index.tsx
 #: src/routes/_tabs/chats/route.tsx
@@ -328,6 +333,11 @@ msgstr "Small"
 msgctxt "BgPDno"
 msgid "Help centre"
 msgstr "Help centre"
+
+#: src/chat/ConversationScreen.tsx
+msgctxt "BgZV6K"
+msgid "Send voice message"
+msgstr "Send voice message"
 
 #: src/routes/settings/$page.tsx
 msgctxt "BrgoZ7"
@@ -714,6 +724,11 @@ msgctxt "SXzcux"
 msgid "Group · {count, plural, one {# member} other {# members}}"
 msgstr "Group · {count, plural, one {# member} other {# members}}"
 
+#: src/chat/ConversationScreen.tsx
+msgctxt "Sbda6B"
+msgid "Pause recording"
+msgstr "Pause recording"
+
 #: src/routes/sign-in.tsx
 msgctxt "SgGAfn"
 msgid "Sign in with your phone number to read and send messages."
@@ -735,6 +750,11 @@ msgstr "Message"
 msgctxt "T8JZHe"
 msgid "Mon"
 msgstr "Mon"
+
+#: src/chat/ConversationScreen.tsx
+msgctxt "Tk0HD_"
+msgid "Slide to cancel"
+msgstr "Slide to cancel"
 
 #: src/routes/_tabs/you/edit.$field.tsx
 msgctxt "TkVhGy"
@@ -946,6 +966,11 @@ msgctxt "dy2PVR"
 msgid "Keypad"
 msgstr "Keypad"
 
+#: src/chat/ConversationScreen.tsx
+msgctxt "e1BheQ"
+msgid "Slide up to lock"
+msgstr "Slide up to lock"
+
 #: src/routes/settings/$page.tsx
 msgctxt "eKkv-H"
 msgid "Signed in as"
@@ -1092,6 +1117,11 @@ msgid "Groups"
 msgstr "Groups"
 
 #: src/chat/ConversationScreen.tsx
+msgctxt "i1Pl08"
+msgid "Delete recording"
+msgstr "Delete recording"
+
+#: src/chat/ConversationScreen.tsx
 msgctxt "iPtQUl"
 msgid "Jul"
 msgstr "Jul"
@@ -1172,6 +1202,11 @@ msgstr "Font size"
 msgctxt "kjUNOW"
 msgid "Waiting for approval"
 msgstr "Waiting for approval"
+
+#: src/chat/ConversationScreen.tsx
+msgctxt "knm7YZ"
+msgid "Resume recording"
+msgstr "Resume recording"
 
 #: src/routes/_tabs/you/edit.$field.tsx
 msgctxt "l0cJ2b"
@@ -1268,6 +1303,11 @@ msgctxt "qAF84R"
 msgid "Calling {name}…"
 msgstr "Calling {name}…"
 
+#: src/chat/ConversationScreen.tsx
+msgctxt "qAO-9_"
+msgid "Could not record a voice message"
+msgstr "Could not record a voice message"
+
 #: src/app/time.ts
 msgctxt "qAhUUO"
 msgid "Thursday"
@@ -1342,10 +1382,20 @@ msgctxt "t6rucp"
 msgid "{name}, {direction} {kind, select, video {video call} other {voice call}}, {time}"
 msgstr "{name}, {direction} {kind, select, video {video call} other {voice call}}, {time}"
 
+#: src/chat/rows.tsx
+msgctxt "tFFMkF"
+msgid "Pause"
+msgstr "Pause"
+
 #: src/routes/settings/$page.tsx
 msgctxt "tOdNiY"
 msgid "Dark"
 msgstr "Dark"
+
+#: src/chat/rows.tsx
+msgctxt "tRlrWM"
+msgid "Play voice message"
+msgstr "Play voice message"
 
 #: src/routes/_tabs/calls/new.tsx
 msgctxt "toklG_"
@@ -1498,3 +1548,7 @@ msgstr "May"
 msgctxt "zWgbGg"
 msgid "Today"
 msgstr "Today"
+
+#~ msgctxt "Dzan8t"
+#~ msgid "Microphone access is off"
+#~ msgstr "Microphone access is off"

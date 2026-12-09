@@ -7,7 +7,7 @@ import { wallNow } from "./format";
 import { chatLayout, FONT_SIZES } from "./metrics";
 import { getPreferences, onPreferencesChange } from "../app/preferences";
 import { storedMessages } from "../app/persist";
-import { failMessage, onMessageStatus, retry, sendText } from "../app/outbox";
+import { failMessage, onMessageStatus, retry, sendText, sendVoice, type VoiceNote } from "../app/outbox";
 import { onUploadProgress, uploadMedia, type UploadWords } from "../app/uploads";
 import type { PickedMedia } from "flyck/device";
 
@@ -68,8 +68,12 @@ function restoreSent(controller: ChatController, chatId: string) {
       for (const message of stored) {
         if (rows.has(message.id)) continue;
         sentText.set(message.id, { chatId, text: message.text });
+        const voice =
+          message.kind === "voice" && message.mediaUri !== undefined
+            ? { path: message.mediaUri, durationMs: message.durationMs ?? 0, waveform: message.waveform ?? [] }
+            : undefined;
         const media =
-          message.mediaUri === undefined
+          message.mediaUri === undefined || voice !== undefined
             ? undefined
             : {
                 path: message.mediaUri,
@@ -83,6 +87,7 @@ function restoreSent(controller: ChatController, chatId: string) {
             status: message.status,
             at: message.createdAt,
             ...(media === undefined ? {} : { media }),
+            ...(voice === undefined ? {} : { voice }),
           }),
         );
       }
@@ -99,6 +104,24 @@ export function send(controller: ChatController, chatId: string, text: string) {
     const row = controller.add(true, text, { status: "pending" });
     void sendText(chatId, text).then((message) => {
       sentText.set(message.id, { chatId, text });
+      sentRows.get(controller)?.set(message.id, row);
+    });
+  });
+}
+
+/**
+ * Sends a recorded voice message: shown at once as pending, stored with its waveform, then sent
+ * through the outbox like a text.
+ */
+export function sendVoiceNote(controller: ChatController, chatId: string, voice: VoiceNote) {
+  countSend();
+  void (restored.get(controller) ?? Promise.resolve()).then(() => {
+    const row = controller.add(true, "", {
+      status: "pending",
+      voice: { path: voice.uri, durationMs: voice.durationMs, waveform: voice.waveform },
+    });
+    void sendVoice(chatId, voice).then((message) => {
+      sentText.set(message.id, { chatId, text: "" });
       sentRows.get(controller)?.set(message.id, row);
     });
   });

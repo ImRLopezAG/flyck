@@ -38,6 +38,12 @@ export const MIGRATIONS = [
     hash: "20261209010000_media_size.v1",
     sql: ["ALTER TABLE messages ADD COLUMN width INTEGER", "ALTER TABLE messages ADD COLUMN height INTEGER"],
   },
+  {
+    // Voice messages: the recording's length and its waveform, as a JSON array of levels.
+    name: "20261209020000_voice",
+    hash: "20261209020000_voice.v1",
+    sql: ["ALTER TABLE messages ADD COLUMN duration_ms INTEGER", "ALTER TABLE messages ADD COLUMN waveform TEXT"],
+  },
 ];
 
 async function open() {

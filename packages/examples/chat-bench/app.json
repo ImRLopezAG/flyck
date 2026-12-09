@@ -31,6 +31,13 @@
         }
       ],
       [
+        "@flyck/style/plugin/tailwind",
+        {
+          "css": "global.css"
+        }
+      ],
+      "@flyck/style/plugin/stylex",
+      [
         "@flyck/auth/plugin",
         {
           "faceIdUsageDescription": "Flyck Chat unlocks with Face ID when the app lock is on."
@@ -82,6 +89,7 @@
       [
         "@flyck/permissions/plugin",
         {
+          "microphone": "Flyck Chat records voice messages with the microphone.",
           "notifications": true
         }
       ],
