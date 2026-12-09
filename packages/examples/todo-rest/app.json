@@ -10,15 +10,15 @@
             "schemes": ["todos"]
           },
           "icon": {
-            "image": "./assets/icon/icon.png",
+            "image": "icon/icon.png",
             "ios": {
-              "dark": "./assets/icon/icon-dark.png",
-              "tinted": "./assets/icon/icon-tinted.png"
+              "dark": "icon/icon-dark.png",
+              "tinted": "icon/icon-tinted.png"
             },
             "android": {
-              "foreground": "./assets/icon/android-foreground.png",
+              "foreground": "icon/android-foreground.png",
               "background": "#e5484d",
-              "monochrome": "./assets/icon/android-monochrome.png"
+              "monochrome": "icon/android-monochrome.png"
             }
           }
         }

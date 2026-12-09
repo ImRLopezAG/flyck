@@ -42,11 +42,11 @@ Runs each part in order, so each part sees what the one before wrote:
 
 It prints `native files are up to date.` when nothing changed, or the list of files written.
 
-It fails if `app.json` has no `flyck/plugin` entry in `bundler.plugins`.
+It fails if `app.json` has no `flyck/plugin` entry in `bundler.plugins`. It creates the app's `public/` folder when it is missing, since every asset path in `app.json` is relative to it.
 
 ### `doctor`
 
-Checks linking and notifications against `app.json` and prints each mismatch with `run flyck setup to fix`. Use it in CI.
+Fails first when the app has no `public/` folder. Then it checks linking and notifications against `app.json` and prints each mismatch with `run flyck setup to fix`. Use it in CI.
 
 It also checks that only one copy of `flyck` is installed, including in pnpm and bun isolated layouts, and that every `@flyck/*` package matches its version.
 
