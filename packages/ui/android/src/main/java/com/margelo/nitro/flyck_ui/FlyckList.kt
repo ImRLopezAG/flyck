@@ -70,7 +70,8 @@ class HybridFlyckListView private constructor(
   }.apply {
     // [5] A changed row rebinds in place. DefaultItemAnimator would cross-fade a second copy of it
     // over the first, so a chat row that changes as a message arrives (its ticks, its group tail)
-    // flashed twice: both copies half transparent, overlapping while the list scrolled.
+    // flashed twice: both copies half transparent, overlapping while the list scrolled. Loading a
+    // page of older rows changes every row's index, so it flashed the whole screen while scrolling up.
     supportsChangeAnimations = false
   }
   private val handler = createMainHandler()
