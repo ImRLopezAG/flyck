@@ -35,8 +35,8 @@ describe("createApp", () => {
       "src/router.tsx",
       "src/routes/__root.tsx",
       "src/routes/index.tsx",
-      "assets/icon/icon.png",
-      "assets/icon/android-foreground.png",
+      "public/icon/icon.png",
+      "public/icon/android-foreground.png",
       "ios/NitroUI.xcodeproj/project.pbxproj",
       "ios/NitroUI/AppDelegate.swift",
       "ios/NitroUI/Info.plist",
@@ -126,8 +126,8 @@ describe("createApp", () => {
     const plugins = json(app.root, "app.json").bundler.plugins as unknown[][];
     expect(plugins).toHaveLength(1);
     expect(plugins[0]![0]).toBe("flyck/plugin");
-    expect(plugins[0]![1]).toMatchObject({ icon: { image: "./assets/icon/icon.png" } });
-    const png = readFileSync(join(app.root, "assets/icon/icon.png"));
+    expect(plugins[0]![1]).toMatchObject({ icon: { image: "icon/icon.png" } });
+    const png = readFileSync(join(app.root, "public/icon/icon.png"));
     expect(png.readUInt32BE(16)).toBe(1024);
     expect(png.readUInt32BE(20)).toBe(1024);
   });
