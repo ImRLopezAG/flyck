@@ -23,6 +23,7 @@
     "test:android": "nitro-ui test --platform android"
   },
   "dependencies": {
+    "@flyck/share": "workspace:*",
     "@flyck/style": "workspace:*",
     "@flyck/ui": "workspace:*",
     "@react-navigation/core": "7.24.0",

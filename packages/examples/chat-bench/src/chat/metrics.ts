@@ -12,6 +12,8 @@ export const PHOTO_INSET = 3;
 export const VOICE_WIDTH = 262;
 export const VOICE_HEIGHT = 54;
 export const DAY_HEIGHT = 40;
+/** The round share button beside a photo; it sits inside the photo row's height. */
+export const SHARE_BUTTON = 32;
 export const TEXT_PADDING = { top: 6, bottom: 7, side: 9 } as const;
 export const CAPTION_PADDING = { top: 5, bottom: 4, side: 6 } as const;
 

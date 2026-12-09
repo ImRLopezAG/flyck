@@ -1,5 +1,14 @@
-import { useLayoutEffect, useRef, type ReactNode } from "react";
-import { Image, Text, View, type Corner, type ListRenderers, type ViewRef } from "nitro-ui-renderer";
+import { useLayoutEffect, useMemo, useRef, type ReactNode } from "react";
+import { Icon } from "@flyck/ui";
+import {
+  Image,
+  TapGestureRecognizer,
+  Text,
+  View,
+  type Corner,
+  type ListRenderers,
+  type ViewRef,
+} from "nitro-ui-renderer";
 import { icons, photos, waves } from "./assets";
 import { bindStatsEnabled, recordBind } from "./bindStats";
 import type { ChatController } from "./controller";
@@ -13,6 +22,7 @@ import {
   PHOTO_INSET,
   PHOTO_WIDTH,
   ROW_SIDE,
+  SHARE_BUTTON,
   TAIL_WIDTH,
   TEXT_PADDING,
   VOICE_HEIGHT,
@@ -20,11 +30,14 @@ import {
   rowGap,
   type ChatLayout,
 } from "./metrics";
-import { colors } from "./theme";
+import { RichText } from "./RichTextView";
+import { sharePhoto } from "./sharePhoto";
+import type { ChatPalette } from "./theme";
 
 // Rows bind on the UI thread while the list scrolls, so a bind does as little as it can: every
-// string is made when a page is prepared (engine.ts), every layout and style object here is made
-// once per variant, and each bubble is one native view with its content inside.
+// string and every formatted run is made when a page is prepared (engine.ts), every layout and
+// style object here is made once per palette and variant, and each bubble is one native view with
+// its content inside.
 
 /** Debug builds: records how long a row took from its render to its commit. */
 function BindTimer({ type, start }: { type: string; start: number }) {
@@ -44,11 +57,8 @@ const timed = (type: string, start: number, row: ReactNode) =>
   );
 const now = () => (bindStatsEnabled() ? performance.now() : -1);
 
-// ---------- constant styles ----------
 type Side = "in" | "out";
 const sideOf = (row: MessageRow): Side => (row.me ? "out" : "in");
-const background = { in: colors.incoming, out: colors.outgoing } as const;
-const SHADOW = [{ offsetX: 0, offsetY: 0.5, blurRadius: 0.5, color: colors.shadow }];
 
 /** The row: the bubble on its side, with room for the tail beside it, tail or not. */
 function rowLayout(side: Side, first: boolean) {
@@ -65,44 +75,82 @@ const ROW = {
   in: { first: rowLayout("in", true), rest: rowLayout("in", false) },
   out: { first: rowLayout("out", true), rest: rowLayout("out", false) },
 };
-/** A group's first bubble has a square corner where its tail joins. */
-function bubbleStyle(side: Side, first: boolean) {
-  return {
-    background: background[side],
-    cornerRadius: 8,
-    maskedCorners: first
-      ? side === "in"
-        ? (["topRight", "bottomLeft", "bottomRight"] satisfies Corner[])
-        : (["topLeft", "bottomLeft", "bottomRight"] satisfies Corner[])
-      : undefined,
-    boxShadow: SHADOW,
-  };
-}
-const BUBBLE = {
-  in: { first: bubbleStyle("in", true), rest: bubbleStyle("in", false) },
-  out: { first: bubbleStyle("out", true), rest: bubbleStyle("out", false) },
-};
 const TAIL_LAYOUT = { width: TAIL_WIDTH, height: 13 };
-const TAIL = {
-  in: { image: icons.tailIn, style: { tintColor: background.in } },
-  out: { image: icons.tailOut, style: { tintColor: background.out } },
-};
 const META_ROW = { flexDirection: "row" as const, alignItems: "center" as const };
 const TICKS_LAYOUT = { width: 16, height: 11, marginLeft: 3 };
-const TICKS_STYLE = { tintColor: colors.read };
-const TICKS_ON_PHOTO = { tintColor: 0xffffffff };
 const META_IN_TEXT = { position: "absolute" as const, right: 8, bottom: 5 };
 const META_IN_CAPTION = { position: "absolute" as const, right: 5, bottom: 2 };
+const PHOTO_RADIUS = 12;
 const META_ON_PHOTO = {
-  layout: { position: "absolute" as const, right: 9, bottom: 9, paddingHorizontal: 6, paddingVertical: 2 },
-  style: { background: 0x00000040, cornerRadius: 9 },
+  layout: { position: "absolute" as const, right: 8, bottom: 8, paddingHorizontal: 7, paddingVertical: 3 },
+  // A scrim under the time keeps it legible on any photo.
+  style: { background: 0x00000059, cornerRadius: 10 },
 };
-const PHOTO_STYLE = { cornerRadius: 6 };
+const PHOTO_STYLE = { cornerRadius: PHOTO_RADIUS - PHOTO_INSET };
 const CAPTION = {
   paddingTop: CAPTION_PADDING.top,
   paddingBottom: CAPTION_PADDING.bottom,
   paddingHorizontal: CAPTION_PADDING.side,
 };
+/** The round share button sits beside a photo's bubble, centred on it. */
+const SHARE = {
+  row: { alignSelf: "center" as const, marginHorizontal: 8 },
+  button: {
+    width: SHARE_BUTTON,
+    height: SHARE_BUTTON,
+    alignItems: "center" as const,
+    justifyContent: "center" as const,
+  },
+};
+const DAY = {
+  row: { height: DAY_HEIGHT, alignItems: "center" as const, justifyContent: "center" as const },
+  pill: { paddingHorizontal: 10, paddingVertical: 4 },
+};
+
+/** Every style that depends on the palette, made once per palette. */
+function paletteStyles(palette: ChatPalette) {
+  const background = { in: palette.incoming, out: palette.outgoing } as const;
+  const shadow = [{ offsetX: 0, offsetY: 0.5, blurRadius: 0.5, color: palette.shadow }];
+  /** A group's first bubble has a square corner where its tail joins. */
+  const bubble = (side: Side, first: boolean, radius: number) => ({
+    background: background[side],
+    cornerRadius: radius,
+    maskedCorners: first
+      ? side === "in"
+        ? (["topRight", "bottomLeft", "bottomRight"] satisfies Corner[])
+        : (["topLeft", "bottomLeft", "bottomRight"] satisfies Corner[])
+      : undefined,
+    boxShadow: shadow,
+  });
+  const bubbles = (radius: number) => ({
+    in: { first: bubble("in", true, radius), rest: bubble("in", false, radius) },
+    out: { first: bubble("out", true, radius), rest: bubble("out", false, radius) },
+  });
+  return {
+    palette,
+    bubble: bubbles(10),
+    photoBubble: bubbles(PHOTO_RADIUS),
+    tail: {
+      in: { image: icons.tailIn, style: { tintColor: background.in } },
+      out: { image: icons.tailOut, style: { tintColor: background.out } },
+    },
+    ticks: { read: { tintColor: palette.read }, delivered: { tintColor: palette.delivered } },
+    ticksOnPhoto: { tintColor: 0xffffffff },
+    share: { background: palette.mediaButton, cornerRadius: SHARE_BUTTON / 2 },
+    voice: {
+      playStyle: { tintColor: palette.voicePlay },
+      dotStyle: { background: palette.read, cornerRadius: 5.5 },
+      waveStyle: { in: { tintColor: palette.voicePlay }, out: { tintColor: palette.voicePlay } },
+    },
+    dayPill: {
+      background: palette.daySeparator,
+      cornerRadius: 8,
+      boxShadow: [{ offsetX: 0, offsetY: 0.5, blurRadius: 0.5, color: 0x0000001f }],
+    },
+  };
+}
+type Styles = ReturnType<typeof paletteStyles>;
+
 const VOICE = {
   bubble: {
     width: VOICE_WIDTH,
@@ -113,23 +161,11 @@ const VOICE = {
     paddingRight: 10,
   },
   play: { width: 20, height: 22 },
-  playStyle: { tintColor: colors.voicePlay },
   body: { flex: 1, marginLeft: 12, height: VOICE_HEIGHT, paddingTop: 7 },
   waveRow: { flexDirection: "row" as const, alignItems: "center" as const },
   dot: { width: 11, height: 11, marginRight: 3 },
-  dotStyle: { background: colors.read, cornerRadius: 5.5 },
   wave: { flex: 1, height: 26 },
-  waveStyle: { in: { tintColor: 0x0000004d }, out: { tintColor: 0x00000066 } },
   footer: { flexDirection: "row" as const, justifyContent: "space-between" as const, marginTop: 2 },
-};
-const DAY = {
-  row: { height: DAY_HEIGHT, alignItems: "center" as const, justifyContent: "center" as const },
-  pill: { paddingHorizontal: 10, paddingVertical: 4 },
-  pillStyle: {
-    background: colors.daySeparator,
-    cornerRadius: 8,
-    boxShadow: [{ offsetX: 0, offsetY: 0.5, blurRadius: 0.5, color: 0x0000001f }],
-  },
 };
 
 /** Layouts that depend on the window's width, made once per list. */
@@ -157,10 +193,15 @@ function cachedDayLabel(day: number) {
 }
 
 // ---------- rows ----------
-function Meta({ row, onPhoto = false }: { row: MessageRow; onPhoto?: boolean }) {
+function Meta({ row, styles, onPhoto = false }: { row: MessageRow; styles: Styles; onPhoto?: boolean }) {
   return (
     <View layout={META_ROW}>
-      <Text fontSize={META_FONT_SIZE} color={onPhoto ? 0xffffffff : colors.meta}>
+      <Text
+        fontSize={META_FONT_SIZE}
+        color={onPhoto ? 0xffffffff : styles.palette.meta}
+        numberOfLines={1}
+        iosRenderer="core-text"
+      >
         {row.time}
       </Text>
       {row.me ? (
@@ -168,7 +209,7 @@ function Meta({ row, onPhoto = false }: { row: MessageRow; onPhoto?: boolean }) 
           image={icons.ticks}
           resizeMode="contain"
           layout={TICKS_LAYOUT}
-          style={onPhoto ? TICKS_ON_PHOTO : TICKS_STYLE}
+          style={onPhoto ? styles.ticksOnPhoto : row.read ? styles.ticks.read : styles.ticks.delivered}
         />
       ) : null}
     </View>
@@ -176,8 +217,16 @@ function Meta({ row, onPhoto = false }: { row: MessageRow; onPhoto?: boolean }) 
 }
 
 /** A row: the tail when the bubble starts a group, then the bubble, on the sender's side. */
-function Row(props: { row: MessageRow; chat: ChatController; bubble: object; children: ReactNode }) {
-  const { row, chat } = props;
+function Row(props: {
+  row: MessageRow;
+  chat: ChatController;
+  styles: Styles;
+  bubble: object;
+  bubbleStyles?: Styles["bubble"];
+  after?: ReactNode;
+  children: ReactNode;
+}) {
+  const { row, chat, styles } = props;
   const ref = useRef<ViewRef>(null);
   const key = `${row.id}`;
   // Tests read rows' on-screen frames through the controller.
@@ -191,38 +240,89 @@ function Row(props: { row: MessageRow; chat: ChatController; bubble: object; chi
   const variant = row.first ? "first" : "rest";
   return (
     <View ref={ref} layout={ROW[side][variant]}>
-      {row.first ? <Image image={TAIL[side].image} layout={TAIL_LAYOUT} style={TAIL[side].style} /> : null}
-      <View layout={props.bubble} style={BUBBLE[side][variant]}>
+      {row.first ? <Image image={styles.tail[side].image} layout={TAIL_LAYOUT} style={styles.tail[side].style} /> : null}
+      <View layout={props.bubble} style={(props.bubbleStyles ?? styles.bubble)[side][variant]}>
         {props.children}
       </View>
+      {props.after}
     </View>
   );
 }
 
-function TextRow({ row, chat, sized }: { row: MessageRow; chat: ChatController; sized: Sized }) {
+/** A message's text: a plain Text, or RichText at its measured size when it is formatted. */
+function Body({ row, styles }: { row: MessageRow; styles: Styles }) {
+  if (row.rich !== undefined && row.richWidth !== undefined) {
+    return (
+      <RichText
+        runs={row.rich}
+        fontSize={FONT_SIZE}
+        color={styles.palette.text}
+        linkColor={styles.palette.link}
+        codeBackground={styles.palette.codeBackground}
+        layout={{ width: row.richWidth, height: row.richHeight! }}
+      />
+    );
+  }
+  // Messages wrap, so they keep the label renderer even when they fit on one line.
   return (
-    <Row row={row} chat={chat} bubble={sized.text}>
-      <Text fontSize={FONT_SIZE}>{row.text}</Text>
+    <Text fontSize={FONT_SIZE} color={styles.palette.text} iosRenderer="label">
+      {row.text}
+    </Text>
+  );
+}
+
+function TextRow({ row, chat, sized, styles }: { row: MessageRow; chat: ChatController; sized: Sized; styles: Styles }) {
+  return (
+    <Row row={row} chat={chat} styles={styles} bubble={sized.text}>
+      <Body row={row} styles={styles} />
       <View layout={META_IN_TEXT}>
-        <Meta row={row} />
+        <Meta row={row} styles={styles} />
       </View>
     </Row>
   );
 }
 
-function PhotoRow({ row, chat, sized }: { row: MessageRow; chat: ChatController; sized: Sized }) {
+/** The round share button beside a photo: opens the system share sheet with the image. */
+function ShareButton({ photo, styles }: { photo: string; styles: Styles }) {
+  const gestures = useMemo(() => {
+    const tap = new TapGestureRecognizer();
+    tap.onTap = () => void sharePhoto(photo).catch((error: unknown) => console.warn("Sharing the photo failed", error));
+    return [tap];
+  }, [photo]);
   return (
-    <Row row={row} chat={chat} bubble={sized.photo}>
+    <View layout={SHARE.row}>
+      <View layout={SHARE.button} style={styles.share} gestureRecognizers={gestures}>
+        <Icon
+          icon={{ ios: "arrowshape.turn.up.right.fill", android: "flyck_symbol_share" }}
+          size={15}
+          color={styles.palette.mediaButtonIcon}
+          accessibilityLabel="Share photo"
+        />
+      </View>
+    </View>
+  );
+}
+
+function PhotoRow({ row, chat, sized, styles }: { row: MessageRow; chat: ChatController; sized: Sized; styles: Styles }) {
+  return (
+    <Row
+      row={row}
+      chat={chat}
+      styles={styles}
+      bubble={sized.photo}
+      bubbleStyles={styles.photoBubble}
+      after={<ShareButton photo={row.photo!} styles={styles} />}
+    >
       <Image image={photos[row.photo!]!} recyclingKey={row.photo} layout={row.photoLayout} style={PHOTO_STYLE} />
       {row.text === undefined ? (
         <View layout={META_ON_PHOTO.layout} style={META_ON_PHOTO.style}>
-          <Meta row={row} onPhoto />
+          <Meta row={row} styles={styles} onPhoto />
         </View>
       ) : (
         <View layout={CAPTION}>
-          <Text fontSize={FONT_SIZE}>{row.text}</Text>
+          <Body row={row} styles={styles} />
           <View layout={META_IN_CAPTION}>
-            <Meta row={row} />
+            <Meta row={row} styles={styles} />
           </View>
         </View>
       )}
@@ -230,42 +330,43 @@ function PhotoRow({ row, chat, sized }: { row: MessageRow; chat: ChatController;
   );
 }
 
-function VoiceRow({ row, chat }: { row: MessageRow; chat: ChatController }) {
+function VoiceRow({ row, chat, styles }: { row: MessageRow; chat: ChatController; styles: Styles }) {
   const side = sideOf(row);
   return (
-    <Row row={row} chat={chat} bubble={VOICE.bubble}>
-      <Image image={icons.play} resizeMode="contain" layout={VOICE.play} style={VOICE.playStyle} />
+    <Row row={row} chat={chat} styles={styles} bubble={VOICE.bubble}>
+      <Image image={icons.play} resizeMode="contain" layout={VOICE.play} style={styles.voice.playStyle} />
       <View layout={VOICE.body}>
         <View layout={VOICE.waveRow}>
-          <View layout={VOICE.dot} style={VOICE.dotStyle} />
+          <View layout={VOICE.dot} style={styles.voice.dotStyle} />
           <Image
             image={waves[row.id % waves.length]!}
             resizeMode="stretch"
             layout={VOICE.wave}
-            style={VOICE.waveStyle[side]}
+            style={styles.voice.waveStyle[side]}
           />
         </View>
         <View layout={VOICE.footer}>
-          <Text fontSize={META_FONT_SIZE} color={colors.meta}>
-            {row.durationLabel}
+          <Text fontSize={META_FONT_SIZE} color={styles.palette.meta} numberOfLines={1} iosRenderer="core-text">
+            {row.durationLabel!}
           </Text>
-          <Meta row={row} />
+          <Meta row={row} styles={styles} />
         </View>
       </View>
     </Row>
   );
 }
 
-/** The List renderers. Binding a row also tells the controller, which pages near an edge. */
-export function chatRenderers(chat: ChatController, layout: ChatLayout): ListRenderers<ChatRows> {
+/** The List renderers for a palette. Binding a row also tells the controller, which pages near an edge. */
+export function chatRenderers(chat: ChatController, layout: ChatLayout, palette: ChatPalette): ListRenderers<ChatRows> {
   const sized = sizedLayouts(layout);
+  const styles = paletteStyles(palette);
   return {
     day: ({ item, index }) => {
       chat.bound(index);
       return (
         <View layout={DAY.row}>
-          <View layout={DAY.pill} style={DAY.pillStyle}>
-            <Text fontSize={12.5} fontWeight="medium" color={colors.dayText}>
+          <View layout={DAY.pill} style={styles.dayPill}>
+            <Text fontSize={12.5} fontWeight="medium" color={palette.dayText} numberOfLines={1} iosRenderer="core-text">
               {cachedDayLabel(item.data.day)}
             </Text>
           </View>
@@ -275,17 +376,17 @@ export function chatRenderers(chat: ChatController, layout: ChatLayout): ListRen
     text: ({ item, index }) => {
       const start = now();
       chat.bound(index);
-      return timed("text", start, <TextRow row={item.data} chat={chat} sized={sized} />);
+      return timed("text", start, <TextRow row={item.data} chat={chat} sized={sized} styles={styles} />);
     },
     photo: ({ item, index }) => {
       const start = now();
       chat.bound(index);
-      return timed("photo", start, <PhotoRow row={item.data} chat={chat} sized={sized} />);
+      return timed("photo", start, <PhotoRow row={item.data} chat={chat} sized={sized} styles={styles} />);
     },
     voice: ({ item, index }) => {
       const start = now();
       chat.bound(index);
-      return timed("voice", start, <VoiceRow row={item.data} chat={chat} />);
+      return timed("voice", start, <VoiceRow row={item.data} chat={chat} styles={styles} />);
     },
   };
 }

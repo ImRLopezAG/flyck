@@ -30,6 +30,8 @@ export class ChatController {
   private pagingReady = false;
   private pageScheduled = false;
   private offset = 0;
+  /** Space above the rows beyond LIST_PADDING, such as a navigation bar the list scrolls under. */
+  private topInset = 0;
 
   constructor(readonly engine: ChatEngine) {
     // Rows never change once made, so a retained row is equal by identity: no rebinding on a page.
@@ -101,6 +103,11 @@ export class ChatController {
     if (this.viewportHeight <= 0) this.viewportHeight = this.listFrame()?.height ?? 0;
     return this.viewportHeight > 0 ? this.viewportHeight : 800;
   }
+  /** The list's top padding beyond LIST_PADDING.top, which it scrolls under a translucent bar with. */
+  setTopInset(inset: number) {
+    this.topInset = inset;
+  }
+
   /** The keyboard or a rotation changed the list's height. */
   invalidateViewport() {
     this.viewportHeight = 0;
@@ -117,7 +124,7 @@ export class ChatController {
    * (Row frames can't tell: Android keeps scrolled-off cells cached with their last frame.)
    */
   isAtBottom(): boolean {
-    const content = LIST_PADDING.top + this.engine.contentHeight + LIST_PADDING.bottom;
+    const content = LIST_PADDING.top + this.topInset + this.engine.contentHeight + LIST_PADDING.bottom;
     // Measured now, not cached: the list grows after the first frame when the tab bar hides.
     this.invalidateViewport();
     return this.offset + this.viewport() >= content - BOTTOM_SLOP;

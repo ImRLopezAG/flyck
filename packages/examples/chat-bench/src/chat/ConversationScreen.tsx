@@ -1,11 +1,10 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
-import { Link, useRouter } from "flyck";
-import { List } from "@flyck/ui";
+import { Link, useTheme } from "flyck";
+import { Icon, List, type PlatformIcon } from "@flyck/ui";
 import {
   Image,
   Keyboard,
   TapGestureRecognizer,
-  Text,
   TextInput,
   View,
   useKeyboardInset,
@@ -13,12 +12,14 @@ import {
   type TextInputRef,
   type ViewRef,
 } from "nitro-ui-renderer";
-import { icons, wallpaper } from "./assets";
+import { Avatar, Secondary, Title } from "../app/ui";
+import type { Avatar as AvatarImage } from "../app/directory";
+import { wallpaper } from "./assets";
+import { composerAction, composerHeight, composerTextWidth, type ComposerAction } from "./composer";
 import { LIST_PADDING, type ChatController } from "./controller";
 import { textMetrics } from "./conversation";
-import type { Avatar } from "../app/directory";
 import { chatRenderers } from "./rows";
-import { colors } from "./theme";
+import { paletteFor, type ChatPalette } from "./theme";
 
 function useTap(onTap: () => void) {
   return useMemo(() => {
@@ -28,23 +29,9 @@ function useTap(onTap: () => void) {
   }, [onTap]);
 }
 
-function Icon(props: { image: (typeof icons)[keyof typeof icons]; width: number; height: number; onTap?: () => void }) {
-  const { onTap } = props;
-  const gestures = useMemo(() => {
-    if (onTap === undefined) return undefined;
-    const tap = new TapGestureRecognizer();
-    tap.onTap = onTap;
-    return [tap];
-  }, [onTap]);
-  return (
-    <Image
-      image={props.image}
-      resizeMode="contain"
-      layout={{ width: props.width, height: props.height }}
-      style={{ tintColor: colors.accent }}
-      gestureRecognizers={gestures}
-    />
-  );
+/** The conversation's palette, following the app's light or dark scheme. */
+export function useChatPalette(): ChatPalette {
+  return paletteFor(useTheme().colorScheme);
 }
 
 /** Who the conversation is with, as its header shows them. */
@@ -52,91 +39,82 @@ export interface ConversationPeer {
   id: string;
   title: string;
   subtitle: string;
-  avatar: Avatar;
+  avatar: AvatarImage;
+  /** Draws the status ring around the avatar. */
+  hasStatus: boolean;
 }
 
-function Header({ peer }: { peer: ConversationPeer }) {
-  const insets = useSafeAreaInsets();
-  const router = useRouter();
-  const back = useMemo(
-    () => () => {
-      if (router.history.canGoBack()) router.history.back();
-      else void router.navigate({ to: "/chats" });
-    },
-    [router],
-  );
-  const backTap = useTap(back);
+/**
+ * The navigation bar's title view: the avatar, with its status ring, and the name over the
+ * status line. Tapping it opens contact info.
+ */
+export function ConversationTitle({ peer }: { peer: ConversationPeer }) {
   return (
-    <View style={{ background: colors.bar }} layout={{ paddingTop: insets.top }}>
-      <View layout={{ height: 52, flexDirection: "row", alignItems: "center", paddingLeft: 8, paddingRight: 16 }}>
-        <View layout={{ flexDirection: "row", alignItems: "center", height: 44 }} gestureRecognizers={backTap}>
-          <Icon image={icons.back} width={22} height={26} />
-          <Text fontSize={17} color={colors.accent} layout={{ marginRight: 8 }}>
-            Chats
-          </Text>
-        </View>
-        <Link
-          to="/contact/$chatId"
-          params={{ chatId: peer.id }}
-          layout={{ flex: 1, flexDirection: "row", alignItems: "center" }}
-        >
-          <Image
-            image={peer.avatar}
-            layout={{ width: 36, height: 36, overflow: "hidden" }}
-            style={{ cornerRadius: 18 }}
-          />
-          <View layout={{ flex: 1, marginLeft: 9 }}>
-            <Text fontSize={16.5} fontWeight="semibold" numberOfLines={1}>
-              {peer.title}
-            </Text>
-            <Text fontSize={12.5} color={colors.secondary} numberOfLines={1}>
-              {peer.subtitle}
-            </Text>
-          </View>
-        </Link>
-        <Icon image={icons.video} width={26} height={22} />
-        <View layout={{ width: 24 }} />
-        <Icon image={icons.phone} width={21} height={21} />
+    <Link
+      to="/contact/$chatId"
+      params={{ chatId: peer.id }}
+      layout={{ flexDirection: "row", alignItems: "center", gap: 8, maxWidth: 240 }}
+    >
+      <Avatar image={peer.avatar} size={34} ring={peer.hasStatus} />
+      <View layout={{ flexShrink: 1 }}>
+        <Title size={16}>{peer.title}</Title>
+        <Secondary size={12}>{peer.subtitle}</Secondary>
       </View>
-      <View layout={{ height: 0.33 }} style={{ background: colors.hairline }} />
-    </View>
+    </Link>
   );
 }
 
 const INPUT_FONT = 17;
-const INPUT_MIN = 36;
-const INPUT_MAX = 120;
-/** Vertical space around the text inside the pill. */
-const INPUT_VPAD = 16;
-/**
- * Horizontal space beside the input's text: bar padding (20), the plus button (34), the
- * sticker button (30), the text's own padding (16) and the camera and mic (77).
- */
-const COMPOSER_CHROME = 20 + 34 + 30 + 16 + 77;
+const INPUT = { min: 36, max: 120, padding: 16 } as const;
+const ROUND = 38;
 
-function Composer({ chatId, onSend }: { chatId: string; onSend: (text: string) => void }) {
+const GLYPHS = {
+  plus: { ios: "plus", android: "ic_add" },
+  sticker: { ios: "face.smiling", android: "ic_sticker" },
+  camera: { ios: "camera", android: "ic_camera" },
+  mic: { ios: "mic.fill", android: "ic_mic" },
+  send: { ios: "paperplane.fill", android: "flyck_symbol_send" },
+} satisfies Record<string, PlatformIcon>;
+
+/** A native glyph (an SF Symbol, or a Material drawable) in a 36-point target, read by its label. */
+function GlyphButton({ glyph, tint, label, size = 24 }: { glyph: PlatformIcon; tint: number; label: string; size?: number }) {
+  return (
+    <View layout={{ width: 36, height: 36, alignItems: "center", justifyContent: "center" }}>
+      <Icon icon={glyph} size={size} color={tint} accessibilityLabel={label} />
+    </View>
+  );
+}
+
+/**
+ * The composer: "+" for the attach sheet, the pill field with the sticker button inside it, the
+ * camera, and the round accent button, a microphone that turns into send once there is text.
+ */
+export function Composer({ chatId, onSend }: { chatId: string; onSend: (text: string) => void }) {
+  const palette = useChatPalette();
   const insets = useSafeAreaInsets();
   const keyboard = useKeyboardInset();
   const input = useRef<TextInputRef>(null);
-  const [hasText, setHasText] = useState(false);
+  const [action, setAction] = useState<ComposerAction>("mic");
   // A multiline input has no intrinsic height that follows its text, so the pill is sized from
-  // the measured text: one line at rest, growing to MAX_LINES then scrolling inside.
-  const [inputHeight, setInputHeight] = useState(INPUT_MIN);
-  const resize = (text: string) => {
+  // the measured text: one line at rest, growing to its most, then scrolling inside.
+  const [inputHeight, setInputHeight] = useState<number>(INPUT.min);
+  const change = (text: string) => {
+    const next = composerAction(text);
+    setAction(next);
     const metrics = textMetrics();
-    const width = metrics.windowWidth - COMPOSER_CHROME;
-    const [measured = 0] = text === "" ? [0] : metrics.heights([text], INPUT_FONT, width);
-    setInputHeight(Math.min(INPUT_MAX, Math.max(INPUT_MIN, Math.ceil(measured) + INPUT_VPAD)));
+    const [measured = 0] = text === "" ? [0] : metrics.heights([text], INPUT_FONT, composerTextWidth(metrics.windowWidth, next));
+    setInputHeight(composerHeight(measured, INPUT));
   };
-  const send = useTap(
+  const round = useTap(
     useMemo(
       () => () => {
         const text = input.current?.text.trim() ?? "";
+        // The microphone records voice notes in a messenger; here it has nothing to record.
         if (text === "") return;
         onSend(text);
         input.current?.setText("");
-        setHasText(false);
-        setInputHeight(INPUT_MIN);
+        setAction("mic");
+        setInputHeight(INPUT.min);
       },
       [onSend],
     ),
@@ -144,75 +122,72 @@ function Composer({ chatId, onSend }: { chatId: string; onSend: (text: string) =
   // The route pads the screen by the keyboard's height; the home indicator hides behind the keyboard.
   const bottom = 6 + (keyboard > 0 ? 0 : insets.bottom);
   return (
-    <View style={{ background: colors.bar }}>
-      <View layout={{ height: 0.33 }} style={{ background: colors.hairline }} />
+    <View style={{ background: palette.bar }}>
+      <View layout={{ height: 0.33 }} style={{ background: palette.hairline }} />
       <View
         layout={{
           flexDirection: "row",
           alignItems: "flex-end",
           paddingTop: 6,
           paddingBottom: bottom,
-          paddingHorizontal: 10,
+          paddingHorizontal: 8,
+          gap: 4,
         }}
       >
-        <Link
-          to="/attach/$chatId"
-          params={{ chatId }}
-          layout={{ height: 36, justifyContent: "center", marginRight: 10 }}
-        >
-          <Icon image={icons.plus} width={24} height={24} />
+        <Link to="/attach/$chatId" params={{ chatId }} layout={{ marginRight: 2 }}>
+          <GlyphButton glyph={GLYPHS.plus} tint={palette.accent} label="Attach" />
         </Link>
         <View
           layout={{ flex: 1, flexDirection: "row", alignItems: "flex-end", borderWidth: 0.5, height: inputHeight }}
-          style={{ background: 0xffffffff, borderColor: 0xd1d1d6ff, cornerRadius: 18 }}
+          style={{ background: palette.field, borderColor: palette.fieldBorder, cornerRadius: 18 }}
         >
           <TextInput
             ref={input}
             multiline
             placeholder="Message"
-            onTextChanged={(change) => {
-              setHasText(change.text.trim() !== "");
-              resize(change.text);
-            }}
-            layout={{ flex: 1, height: inputHeight - 1, paddingLeft: 12, paddingRight: 4, paddingVertical: 2 }}
+            onTextChanged={(event) => change(event.text)}
+            layout={{ flex: 1, height: inputHeight - 1, paddingLeft: 14, paddingRight: 2, paddingVertical: 2 }}
           />
-          <View layout={{ height: 35, justifyContent: "center", marginRight: 9 }}>
-            <Icon image={icons.sticker} width={21} height={21} />
+          <View layout={{ height: 35, justifyContent: "center", marginRight: 6 }}>
+            <GlyphButton glyph={GLYPHS.sticker} tint={palette.secondary} label="Stickers" size={22} />
           </View>
         </View>
-        {hasText ? (
-          <View layout={{ height: 36, justifyContent: "center", marginLeft: 10 }}>
-            <View
-              layout={{ width: 34, height: 34, alignItems: "center", justifyContent: "center" }}
-              style={{ background: colors.accent, cornerRadius: 17 }}
-              gestureRecognizers={send}
-            >
-              <Image
-                image={icons.send}
-                resizeMode="contain"
-                layout={{ width: 18, height: 18 }}
-                style={{ tintColor: 0xffffffff }}
-              />
-            </View>
+        {action === "mic" ? <GlyphButton glyph={GLYPHS.camera} tint={palette.accent} label="Camera" /> : null}
+        <View layout={{ height: 36, justifyContent: "center", marginLeft: 2 }}>
+          <View
+            layout={{ width: ROUND, height: ROUND, alignItems: "center", justifyContent: "center", marginBottom: -1 }}
+            style={{ background: palette.accent, cornerRadius: ROUND / 2 }}
+            gestureRecognizers={round}
+          >
+            <Icon
+              icon={action === "send" ? GLYPHS.send : GLYPHS.mic}
+              size={18}
+              color={0xffffffff}
+              accessibilityLabel={action === "send" ? "Send" : "Record voice message"}
+            />
           </View>
-        ) : (
-          <View layout={{ height: 36, flexDirection: "row", alignItems: "center", marginLeft: 14 }}>
-            <Icon image={icons.camera} width={25} height={22} />
-            <View layout={{ width: 18 }} />
-            <Icon image={icons.mic} width={20} height={24} />
-          </View>
-        )}
+        </View>
       </View>
     </View>
   );
 }
 
-/** The conversation: a header, the message list pinned to its newest message, and the composer. */
+/**
+ * The conversation under the native navigation bar: the message list pinned to its newest
+ * message, which scrolls under the bar, and the composer.
+ */
 export function ConversationScreen({ chat, peer }: { chat: ChatController; peer: ConversationPeer }) {
   const anchor = useSyncExternalStore(chat.subscribe, chat.getAnchor);
-  const renderers = useMemo(() => chatRenderers(chat, chat.engine.layout), [chat]);
+  const palette = useChatPalette();
+  const renderers = useMemo(() => chatRenderers(chat, chat.engine.layout, palette), [chat, palette]);
   const box = useRef<ViewRef>(null);
   const keyboard = useKeyboardInset();
+  const insets = useSafeAreaInsets();
+  const padding = useMemo(
+    () => ({ top: LIST_PADDING.top + insets.top, bottom: LIST_PADDING.bottom }),
+    [insets.top],
+  );
+  chat.setTopInset(insets.top);
 
   useLayoutEffect(() => {
     chat.attachList(box.current);
@@ -247,20 +222,20 @@ export function ConversationScreen({ chat, peer }: { chat: ChatController; peer:
   const send = useMemo(() => (text: string) => chat.add(true, text), [chat]);
 
   return (
-    <View layout={{ flex: 1 }} style={{ background: colors.paper }}>
+    <View layout={{ flex: 1 }} style={{ background: palette.paper }}>
       <Image
         image={wallpaper}
         resizeMode="cover"
         layout={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }}
+        style={{ opacity: palette.wallpaperOpacity }}
       />
-      <Header peer={peer} />
       <View ref={box} layout={{ flex: 1 }} gestureRecognizers={dismiss}>
         <List
           dataSource={chat.source}
           renderers={renderers}
           anchorItem={anchor}
           estimatedItemSize={48}
-          contentPadding={LIST_PADDING}
+          contentPadding={padding}
           onScroll={chat.onScroll}
           layout={{ flex: 1 }}
         />

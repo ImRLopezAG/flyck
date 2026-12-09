@@ -1,32 +1,43 @@
 import { createFileRoute, notFound } from "flyck";
 import { chatFor } from "../../../chat/conversation";
-import { ConversationScreen } from "../../../chat/ConversationScreen";
+import { ConversationScreen, ConversationTitle, type ConversationPeer } from "../../../chat/ConversationScreen";
 import { findChat } from "../../../app/store";
 import { person } from "../../../app/directory";
 
-// A conversation. `chatbench://chats/maya` opens the 10,000-message benchmark chat. The screen
-// draws its own messenger header, and the route pads it by the keyboard's height so the
-// composer rides on top of the keyboard.
+function peerOf(chatId: string): ConversationPeer {
+  const summary = findChat(chatId)!;
+  const subtitle =
+    summary.kind === "group"
+      ? summary.members.map((id) => person(id)?.name.split(" ")[0]).join(", ")
+      : summary.benchmark === true
+        ? "online"
+        : "last seen recently";
+  const hasStatus = summary.kind === "direct" && person(chatId)?.hasUpdate === true;
+  return { id: chatId, title: summary.title, subtitle, avatar: summary.avatar, hasStatus };
+}
+
+// A conversation. `chatbench://chats/maya` opens the 10,000-message benchmark chat. The native
+// bar shows the back button (a round Liquid Glass button on iOS 26, as it has no title), the
+// avatar and name as its title view, which opens contact info, and the video and voice call
+// buttons sharing one capsule (`group`). Android shows the same in its Material top app bar.
+// The route pads the screen by the keyboard's height, so the composer rides on the keyboard.
 export const Route = createFileRoute("/_tabs/chats/$chatId")({
   beforeLoad: ({ params }) => {
     if (findChat(params.chatId) === undefined) throw notFound();
   },
-  screen: ({ params }) => ({ title: findChat(params.chatId)?.title ?? "", headerShown: false, tabBarHidden: true }),
+  screen: ({ params }) => ({
+    title: findChat(params.chatId)?.title ?? "",
+    headerTitle: () => <ConversationTitle peer={peerOf(params.chatId)} />,
+    headerBackTitle: "",
+    headerRightItems: [
+      { title: "Video call", ios: { icon: "video" }, android: { icon: "ic_videocam" }, group: "calls", onPress: () => {} },
+      { title: "Voice call", ios: { icon: "phone" }, android: { icon: "ic_tab_calls" }, group: "calls", onPress: () => {} },
+    ],
+    tabBarHidden: true,
+  }),
   keyboard: { avoid: "inset", dismissOnScroll: "interactive" },
   component: function Conversation() {
     const { chatId } = Route.useParams();
-    const summary = findChat(chatId)!;
-    const subtitle =
-      summary.kind === "group"
-        ? summary.members.map((id) => person(id)?.name.split(" ")[0]).join(", ")
-        : summary.benchmark === true
-          ? "online"
-          : "last seen recently";
-    return (
-      <ConversationScreen
-        chat={chatFor(chatId)}
-        peer={{ id: chatId, title: summary.title, subtitle, avatar: summary.avatar }}
-      />
-    );
+    return <ConversationScreen chat={chatFor(chatId)} peer={peerOf(chatId)} />;
   },
 });
