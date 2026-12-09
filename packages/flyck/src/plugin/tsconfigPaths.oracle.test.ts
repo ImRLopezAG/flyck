@@ -38,9 +38,8 @@ opener inside a string, and an escaped quote followed by such text, every run. T
 observes the returned value, or the error it throws; the check compares it with the model.
 
 Limits: text that is not JSONC is not generated, so what `parseJsonc` does with it is not
-checked: an unterminated string throws, but an unterminated block comment ends the text quietly
-(`{"a":1} /* open` reads as `{a: 1}`), where TypeScript reports the comment as unterminated; nothing written
-decides which `parseJsonc` owes. The scanner's end-of-text guards (`index < text.length` in the
+checked beyond the unit tests: an unterminated string throws, and an unterminated block comment
+throws an error naming the file (`{"a":1} /* open`), as TypeScript reports it. The scanner's end-of-text guards (`index < text.length` in the
 string and line-comment loops) differ from `<=` only by one more step past the end, which returns
 nothing a caller sees. Lone surrogates in strings are not generated.
 */

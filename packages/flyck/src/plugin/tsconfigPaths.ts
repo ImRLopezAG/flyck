@@ -11,8 +11,11 @@ export interface AliasPattern {
   targets: string[];
 }
 
-/** Parses tsconfig's JSON with comments and trailing commas. */
-export function parseJsonc(text: string): unknown {
+/**
+ * Parses tsconfig's JSON with comments and trailing commas. A `/*` comment that is never closed
+ * throws, naming `file` when given, as TypeScript reports it rather than reading on.
+ */
+export function parseJsonc(text: string, file = "tsconfig.json"): unknown {
   let out = "";
   for (let index = 0; index < text.length; index++) {
     const char = text[index]!;
@@ -24,9 +27,9 @@ export function parseJsonc(text: string): unknown {
       while (index < text.length && text[index] !== "\n") index++;
       out += "\n";
     } else if (char === "/" && text[index + 1] === "*") {
-      index = text.indexOf("*/", index + 2);
-      if (index === -1) break;
-      index++;
+      const end = text.indexOf("*/", index + 2);
+      if (end === -1) throw new SyntaxError(`${file}: the /* comment at offset ${index} is never closed`);
+      index = end + 1;
     } else if (char === "}" || char === "]") {
       // A trailing comma, outside any string; comments are already gone from `out`.
       out = out.replace(/,(\s*)$/, "$1") + char;
@@ -65,7 +68,7 @@ function readConfig(file: string, seen: Set<string>): CompilerPaths {
   if (seen.has(file) || !existsSync(file)) return {};
   seen.add(file);
   const directory = dirname(file);
-  const config = parseJsonc(readFileSync(file, "utf8")) as {
+  const config = parseJsonc(readFileSync(file, "utf8"), file) as {
     extends?: string | string[];
     compilerOptions?: { paths?: Record<string, string[]>; baseUrl?: string };
   };
@@ -91,7 +94,7 @@ export function readCompilerOptionKeys(root: string): Set<string> | undefined {
   const visit = (file: string, seen: Set<string>) => {
     if (seen.has(file) || !existsSync(file)) return;
     seen.add(file);
-    const config = parseJsonc(readFileSync(file, "utf8")) as {
+    const config = parseJsonc(readFileSync(file, "utf8"), file) as {
       extends?: string | string[];
       compilerOptions?: Record<string, unknown>;
     };
