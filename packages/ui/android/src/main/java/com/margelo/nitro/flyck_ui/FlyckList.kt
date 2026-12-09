@@ -1,0 +1,499 @@
+package com.margelo.nitro.flyck_ui
+
+import android.content.Context
+import android.graphics.Color
+import android.view.View
+import android.view.ViewGroup
+import androidx.recyclerview.widget.DefaultItemAnimator
+import androidx.recyclerview.widget.DiffUtil
+import androidx.recyclerview.widget.LinearLayoutManager
+import androidx.recyclerview.widget.RecyclerView
+import androidx.swiperefreshlayout.widget.SwipeRefreshLayout
+import com.margelo.nitro.core.Callback
+import com.margelo.nitro.core.RuntimeResources
+import com.margelo.nitro.core.callOnUI
+import com.margelo.nitro.core.callSync
+import com.margelo.nitro.core.createMainHandler
+import com.margelo.nitro.renderer.AndroidHost
+import com.margelo.nitro.renderer.Frame
+import com.margelo.nitro.renderer.HybridViewSpec
+import com.margelo.nitro.renderer.NativeView
+import com.margelo.nitro.renderer.NitroViewGroup
+import com.margelo.nitro.renderer.ViewOperations
+import com.margelo.nitro.renderer.ViewState
+import kotlin.math.roundToInt
+
+// flyck's list: a temporary replacement for NitroUI's Android ListView (nitro-ui-renderer 0.4.0)
+// with the same API, driven by NitroUI's JavaScript List. RecyclerView already lays out real
+// views (no size estimates) and LinearLayoutManager already keeps its first child in place when
+// rows are inserted or removed above it. What this adds, marked [1] and [3]:
+//
+// [1] Exact scroll offsets. When every item declares its scroll-axis size, the offset reported to
+//     onScroll is the sum of the sizes above, not an average-based estimate.
+// [3] Finger first. An anchor requested while a finger drags the list is dropped.
+//
+// Remove it once NitroUI ships these (see docs/upstream/nitro-ui-list.md).
+
+/** The Nitro view JavaScript renders a row into: a portal root owned by one recycled cell. */
+class HybridFlyckListCellView(override val nativeState: ViewState) :
+  HybridFlyckListCellViewSpec(), NativeView, ViewOperations by nativeState {
+  init {
+    nativeState.bind(this)
+  }
+
+  companion object : HybridFlyckListCellViewSpec.Companion
+}
+
+class HybridFlyckListView private constructor(
+  private val shell: Shell,
+  override val nativeState: ViewState,
+) : HybridFlyckListViewSpec(), NativeView, ViewOperations by nativeState, AutoCloseable {
+  private val recycler = RecyclerView(shell.context)
+  private val layout = LinearLayoutManager(shell.context)
+  private val horizontal get() = layout.orientation == RecyclerView.HORIZONTAL
+  private val adapter = Adapter()
+  private val animator = DefaultItemAnimator()
+  private val handler = createMainHandler()
+  private val flush = Runnable { applyPending() }
+
+  private var rows = emptyList<Row>()
+  private var renderer: Callback<(Double, HybridViewSpec, String, Double) -> Unit>? = null
+  private var pending: Pending? = null
+  private var completion: Callback<() -> Unit>? = null
+  private var generation = 0L
+  private var clearRequested = false
+  private var scheduled = false
+  private var applying = false
+  private var closed = false
+  private var nextCellId = 0
+  private var nextStableId = 0L
+  private val viewTypes = mutableMapOf<String, Int>()
+
+  private var anchorId: String? = null
+  private var anchorAlignment = 0.0
+  private var anchorPosition = RecyclerView.NO_POSITION
+  private var simulatedTouch = false
+
+  private var padding: FlyckListInsets? = null
+  private var paddingDensity: Float? = null
+  private var appliedFrame: Frame? = null
+  private var crossAxisSize = 0.0
+  private var refresh: SwipeRefreshLayout? = null
+  private var refreshOffset: Int? = null
+
+  private var onScroll: Callback<(FlyckListScrollEvent) -> Unit>? = null
+  private var reportedOffset = Long.MIN_VALUE
+  private var trackedOffset = 0L
+  /** [1] Pixel offset of each row's leading edge when every row declares its size, else null. */
+  private var declaredStarts: LongArray? = null
+
+  init {
+    nativeState.bind(this)
+    RuntimeResources.register(this)
+    recycler.layoutManager = layout
+    recycler.clipToPadding = false
+    recycler.itemAnimator = null
+    animator.supportsChangeAnimations = false
+    adapter.setHasStableIds(true)
+    recycler.adapter = adapter
+    recycler.addOnScrollListener(object : RecyclerView.OnScrollListener() {
+      override fun onScrollStateChanged(view: RecyclerView, state: Int) {
+        // Any user scroll ends the anchor, as on iOS.
+        if (state != RecyclerView.SCROLL_STATE_IDLE) clearAnchor()
+      }
+
+      override fun onScrolled(view: RecyclerView, dx: Int, dy: Int) {
+        trackedOffset += if (horizontal) dx else dy
+        reportOffset()
+      }
+    })
+    shell.addView(recycler)
+    shell.onLayoutRequested = { if (!applying) schedule() }
+  }
+
+  private val fingerDown get() = simulatedTouch || recycler.scrollState == RecyclerView.SCROLL_STATE_DRAGGING
+
+  override var showsVerticalScrollIndicator: Boolean
+    get() = recycler.isVerticalScrollBarEnabled
+    set(value) { recycler.isVerticalScrollBarEnabled = value }
+
+  override var showsHorizontalScrollIndicator: Boolean
+    get() = recycler.isHorizontalScrollBarEnabled
+    set(value) { recycler.isHorizontalScrollBarEnabled = value }
+
+  override fun setOnScroll(callback: Callback<(FlyckListScrollEvent) -> Unit>?) {
+    onScroll = callback
+    reportedOffset = Long.MIN_VALUE
+  }
+
+  override fun setHorizontal(horizontal: Boolean) {
+    layout.orientation = if (horizontal) RecyclerView.HORIZONTAL else RecyclerView.VERTICAL
+  }
+
+  override fun setEstimatedItemSize(size: Double?) = Unit
+
+  override fun setAnchorItemId(id: String?, alignment: Double?) {
+    anchorAlignment = alignment ?: 0.0
+    // [3] The finger owns the offset: dragging cancels the anchor, and an anchor asked for mid-drag
+    // (a chat message arriving as a drag starts) would scroll the rows out from under it.
+    anchorId = if (fingerDown) null else id
+    findAnchor()
+    schedule()
+  }
+
+  override fun simulateTouch(touching: Boolean) {
+    simulatedTouch = touching
+    if (touching) clearAnchor()
+  }
+
+  private fun clearAnchor() {
+    anchorId = null
+    anchorPosition = RecyclerView.NO_POSITION
+  }
+
+  private fun findAnchor() {
+    val id = anchorId
+    anchorPosition = if (id == null) RecyclerView.NO_POSITION else rows.indexOfFirst { it.item.id == id }
+  }
+
+  override fun setContentPadding(padding: FlyckListInsets) {
+    val edges = doubleArrayOf(padding.top, padding.right, padding.bottom, padding.left)
+    require(edges.all { it.isFinite() && it >= 0 }) { "List contentPadding edges must be finite and non-negative." }
+    this.padding = padding
+    paddingDensity = null
+    schedule()
+  }
+
+  override fun setRefreshControl(onRefresh: Callback<() -> Unit>, refreshing: Boolean, offset: Double, tint: Double?) {
+    if (horizontal) return
+    require(offset.isFinite()) { "List refresh indicator offset must be finite." }
+    val control = refresh ?: SwipeRefreshLayout(shell.context).also {
+      shell.removeView(recycler)
+      it.addView(recycler)
+      shell.addView(it)
+      refresh = it
+      schedule()
+    }
+    control.setOnRefreshListener { onRefresh.callSync() }
+    val density = nativeState.density
+    val top = (offset * density).roundToInt()
+    if (refreshOffset != top) {
+      val diameter = control.progressCircleDiameter
+      control.setProgressViewOffset(false, top - diameter, top + (64 * density).roundToInt() - diameter)
+      refreshOffset = top
+    }
+    control.setColorSchemeColors(tint?.let(ViewState::colorToArgb) ?: Color.BLACK)
+    if (control.isRefreshing != refreshing) control.isRefreshing = refreshing
+  }
+
+  override fun clearRefreshControl() {
+    val control = refresh ?: return
+    control.setOnRefreshListener(null)
+    control.isRefreshing = false
+    control.removeView(recycler)
+    shell.removeView(control)
+    shell.addView(recycler)
+    refresh = null
+    refreshOffset = null
+    schedule()
+  }
+
+  override fun applySnapshot(
+    items: Array<FlyckListItem>,
+    animated: Boolean,
+    renderer: Callback<(Double, HybridViewSpec, String, Double) -> Unit>,
+    onApplied: Callback<() -> Unit>,
+  ) {
+    check(pending == null && completion == null) { "List snapshots must be applied one at a time." }
+    pending = Pending(items, animated, renderer, onApplied)
+    schedule()
+  }
+
+  override fun clearDataSource() {
+    generation += 1
+    pending = null
+    completion = null
+    renderer = null
+    clearAnchor()
+    clearRequested = true
+    schedule()
+  }
+
+  override fun getFrame(): Frame = nativeState.layoutFrame
+
+  override fun setFrame(frame: Frame) {
+    if (nativeState.layoutFrame == frame) return
+    nativeState.layoutFrame = frame
+    schedule()
+  }
+
+  private fun schedule() {
+    if (scheduled) return
+    scheduled = true
+    handler.post(flush)
+  }
+
+  private fun applyPending() {
+    scheduled = false
+    applying = true
+    try {
+      if (clearRequested) clearRows()
+      if (closed) return
+      val frame = nativeState.layoutFrame
+      if (appliedFrame != frame) {
+        appliedFrame = frame
+        nativeState.setFrame(frame)
+      }
+      val density = nativeState.density
+      val insets = padding
+      if (insets != null && paddingDensity != density) {
+        paddingDensity = density
+        recycler.setPadding(
+          (insets.left * density).roundToInt(),
+          (insets.top * density).roundToInt(),
+          (insets.right * density).roundToInt(),
+          (insets.bottom * density).roundToInt(),
+        )
+      }
+      val width = shell.width
+      val height = shell.height
+      val crossPixels = if (horizontal) height - recycler.paddingTop - recycler.paddingBottom
+      else width - recycler.paddingLeft - recycler.paddingRight
+      val cross = crossPixels.coerceAtLeast(0) / density.toDouble()
+      val crossChanged = cross != crossAxisSize
+      crossAxisSize = cross
+      val update = pending
+      pending = null
+      if (update != null) applyRows(update)
+      val applied = generation
+      if (crossChanged) adapter.notifyItemRangeChanged(0, rows.size)
+      val anchored = width > 0 && height > 0 && anchorPosition != RecyclerView.NO_POSITION
+      // A self-sizing row must be laid out before it can be aligned.
+      if (anchored && layout.findViewByPosition(anchorPosition) == null) {
+        layout.scrollToPositionWithOffset(anchorPosition, 0)
+      }
+      val content = refresh ?: recycler
+      content.measure(
+        View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY),
+        View.MeasureSpec.makeMeasureSpec(height, View.MeasureSpec.EXACTLY),
+      )
+      content.layout(0, 0, width, height)
+      if (anchored) alignAnchor()
+      reportOffset()
+      if (update != null) {
+        val running = recycler.itemAnimator
+        if (running == null) complete(applied) else running.isRunning { complete(applied) }
+      }
+    } finally {
+      applying = false
+    }
+  }
+
+  private fun alignAnchor() {
+    val cell = layout.findViewByPosition(anchorPosition) ?: return
+    if (horizontal) {
+      val viewport = recycler.width - recycler.paddingLeft - recycler.paddingRight
+      val slack = ((viewport - layout.getDecoratedMeasuredWidth(cell)) * anchorAlignment).roundToInt()
+      val distance = if (recycler.layoutDirection == View.LAYOUT_DIRECTION_RTL) {
+        layout.getDecoratedRight(cell) - recycler.width + recycler.paddingRight + slack
+      } else {
+        layout.getDecoratedLeft(cell) - recycler.paddingLeft - slack
+      }
+      if (distance != 0) recycler.scrollBy(distance, 0)
+    } else {
+      val viewport = recycler.height - recycler.paddingTop - recycler.paddingBottom
+      val slack = ((viewport - layout.getDecoratedMeasuredHeight(cell)) * anchorAlignment).roundToInt()
+      val distance = layout.getDecoratedTop(cell) - recycler.paddingTop - slack
+      if (distance != 0) recycler.scrollBy(0, distance)
+    }
+  }
+
+  /** How far the first laid out row's leading edge sits before the padded leading edge, in pixels. */
+  private fun leadDistance(cell: View): Long = when {
+    !horizontal -> (recycler.paddingTop - cell.top).toLong()
+    recycler.layoutDirection == View.LAYOUT_DIRECTION_RTL -> (recycler.width - recycler.paddingRight - cell.right).toLong()
+    else -> (recycler.paddingLeft - cell.left).toLong()
+  }
+
+  private fun reportOffset() {
+    val first = layout.getChildAt(0)
+    val offset = if (first == null) 0L else {
+      val position = layout.getPosition(first)
+      val starts = declaredStarts
+      when {
+        // [1] Every size is declared: the offset is exact wherever the list is.
+        starts != null && position < starts.size -> starts[position] + leadDistance(first)
+        position == 0 -> leadDistance(first)
+        // Past the first row and without declared sizes, follow the scrolled distance.
+        else -> trackedOffset
+      }
+    }
+    trackedOffset = offset
+    if (offset == reportedOffset) return
+    reportedOffset = offset
+    val scale = nativeState.density.toDouble()
+    val point = if (horizontal) FlyckListPoint(offset / scale, 0.0) else FlyckListPoint(0.0, offset / scale)
+    onScroll?.callOnUI(FlyckListScrollEvent(point))
+  }
+
+  private fun clearRows() {
+    clearRequested = false
+    recycler.stopScroll()
+    recycler.itemAnimator?.endAnimations()
+    val count = rows.size
+    rows = emptyList()
+    declaredStarts = null
+    if (closed) recycler.adapter = null else adapter.notifyItemRangeRemoved(0, count)
+  }
+
+  private fun applyRows(update: Pending) {
+    generation += 1
+    val previous = rows
+    val stableIds = previous.associate { it.item.id to it.stableId }
+    val next = update.items.map { item ->
+      Row(item, stableIds[item.id] ?: nextStableId++, viewTypes.getOrPut(item.type) { viewTypes.size })
+    }
+    val diff = DiffUtil.calculateDiff(object : DiffUtil.Callback() {
+      override fun getOldListSize() = previous.size
+      override fun getNewListSize() = next.size
+      override fun areItemsTheSame(old: Int, new: Int) = previous[old].item.id == next[new].item.id
+      // A row also rebinds when its index changes: renderers receive the index.
+      override fun areContentsTheSame(old: Int, new: Int) = old == new && previous[old].item == next[new].item
+    })
+    recycler.itemAnimator?.endAnimations()
+    recycler.itemAnimator = if (update.animated) animator else null
+    rows = next
+    declaredStarts = declaredStarts(next)
+    findAnchor()
+    renderer = update.renderer
+    completion = update.onApplied
+    // LinearLayoutManager keeps its first laid out row where it is through these notifications,
+    // so rows inserted or removed above the viewport do not move what is on screen.
+    diff.dispatchUpdatesTo(adapter)
+  }
+
+  /** [1] The pixel offset of each row, as CellView rounds declared sizes, when every row has one. */
+  private fun declaredStarts(rows: List<Row>): LongArray? {
+    val density = nativeState.density
+    val starts = LongArray(rows.size)
+    var offset = 0L
+    for ((index, row) in rows.withIndex()) {
+      val size = (if (horizontal) row.item.width else row.item.height) ?: return null
+      starts[index] = offset
+      offset += (size * density).roundToInt()
+    }
+    return starts
+  }
+
+  private fun complete(applied: Long) {
+    if (generation != applied) return
+    val callback = completion
+    completion = null
+    callback?.callSync()
+  }
+
+  override fun close() {
+    if (closed) return
+    closed = true
+    onScroll = null
+    shell.onLayoutRequested = null
+    clearRefreshControl()
+    clearDataSource()
+    RuntimeResources.unregister(this)
+  }
+
+  override fun dispose() {
+    close()
+    super.dispose()
+  }
+
+  private inner class Adapter : RecyclerView.Adapter<Holder>() {
+    override fun getItemCount() = rows.size
+    override fun getItemId(position: Int) = rows[position].stableId
+    override fun getItemViewType(position: Int) = rows[position].viewType
+
+    override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): Holder {
+      val state = ViewState(NitroViewGroup(parent.context))
+      val container = HybridFlyckListCellView(state)
+      val cell = Cell(parent.context, state)
+      cell.layoutParams = RecyclerView.LayoutParams(
+        if (horizontal) ViewGroup.LayoutParams.WRAP_CONTENT else ViewGroup.LayoutParams.MATCH_PARENT,
+        if (horizontal) ViewGroup.LayoutParams.MATCH_PARENT else ViewGroup.LayoutParams.WRAP_CONTENT,
+      )
+      return Holder(cell, container, nextCellId++)
+    }
+
+    override fun onBindViewHolder(holder: Holder, position: Int) {
+      val render = renderer ?: return
+      val item = rows[position].item
+      val content = holder.container.nativeState
+      val width = item.width ?: if (horizontal) null else crossAxisSize
+      val height = item.height ?: if (horizontal) crossAxisSize else null
+      if (holder.width != width || holder.height != height) {
+        holder.width = width
+        holder.height = height
+        content.layoutNode.setLayoutConstraints(width?.toFloat() ?: Float.NaN, height?.toFloat() ?: Float.NaN)
+      }
+      // A declared size is the cell's size before React renders, so the row measures exactly.
+      val frame = Frame(0.0, 0.0, width ?: content.layoutFrame.width, height ?: content.layoutFrame.height)
+      if (content.layoutFrame != frame || content.view.isLayoutRequested) content.setFrame(frame)
+      render.callSync(holder.cellId.toDouble(), holder.container, item.id, position.toDouble())
+    }
+  }
+
+  private data class Row(val item: FlyckListItem, val stableId: Long, val viewType: Int)
+
+  private class Pending(
+    val items: Array<FlyckListItem>,
+    val animated: Boolean,
+    val renderer: Callback<(Double, HybridViewSpec, String, Double) -> Unit>,
+    val onApplied: Callback<() -> Unit>,
+  )
+
+  private class Holder(cell: Cell, val container: HybridFlyckListCellView, val cellId: Int) :
+    RecyclerView.ViewHolder(cell) {
+    var width: Double? = null
+    var height: Double? = null
+  }
+
+  /** A row: as large as its content's layout frame, which a declared size fixes. */
+  private class Cell(context: Context, private val content: ViewState) : ViewGroup(context) {
+    init {
+      addView(content.view)
+    }
+
+    override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
+      val width = (content.layoutFrame.width * content.density).roundToInt().coerceAtLeast(0)
+      val height = (content.layoutFrame.height * content.density).roundToInt().coerceAtLeast(0)
+      setMeasuredDimension(resolveSize(width, widthMeasureSpec), resolveSize(height, heightMeasureSpec))
+      content.view.measure(
+        MeasureSpec.makeMeasureSpec(width, MeasureSpec.EXACTLY),
+        MeasureSpec.makeMeasureSpec(height, MeasureSpec.EXACTLY),
+      )
+    }
+
+    override fun onLayout(changed: Boolean, l: Int, t: Int, r: Int, b: Int) {
+      content.view.layout(0, 0, content.view.measuredWidth, content.view.measuredHeight)
+    }
+  }
+
+  private class Shell(context: Context) : NitroViewGroup(context) {
+    var onLayoutRequested: (() -> Unit)? = null
+
+    override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
+      setMeasuredDimension(MeasureSpec.getSize(widthMeasureSpec), MeasureSpec.getSize(heightMeasureSpec))
+    }
+
+    // Ancestors can lay out during React's commit; only the posted update drives the cells.
+    override fun onLayout(changed: Boolean, l: Int, t: Int, r: Int, b: Int) {
+      onLayoutRequested?.invoke()
+    }
+  }
+
+  companion object : HybridFlyckListViewSpec.Companion {
+    override fun constructor(queueMicrotask: Callback<(Callback<() -> Unit>) -> Unit>): HybridFlyckListView {
+      val shell = Shell(AndroidHost.context)
+      return HybridFlyckListView(shell, ViewState(shell))
+    }
+  }
+}

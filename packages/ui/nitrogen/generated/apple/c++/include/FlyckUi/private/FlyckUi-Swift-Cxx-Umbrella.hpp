@@ -13,6 +13,7 @@
 #pragma clang diagnostic push
 #pragma clang diagnostic ignored "-Wdollar-in-identifier-extension"
 #pragma redefine_extname $sSo7margeloO5nitroO0031CallbackVoid_dCJJcaCjargEexqtbgVMa _nitro_FlyckUi_metadata_Callback_void
+#pragma redefine_extname $sSo7margeloO5nitroO0087Callback__cxxLRef__cxxConstFlyckUiFlyckListScrollEventVoid_IwCHxaEFbaDigIwqbHHelakCoadgVMa _nitro_FlyckUi_metadata_Callback_void___FlyckUi__FlyckListScrollEvent
 #pragma redefine_extname $sSo7margeloO5nitroO0037CallbackCBoolVoid_HdFCfaHmaBagEgxsHbgVMa _nitro_FlyckUi_metadata_Callback_void_bool
 #pragma redefine_extname $sSo7margeloO5nitroO0039CallbackCDoubleVoid_kiFBgaBoaFagChHsicgVMa _nitro_FlyckUi_metadata_Callback_void_double
 #pragma redefine_extname $sSo7margeloO5nitroO0071Callback__cxxLRef__cxxConstswiftStringVoid_ixBFqaCEaaBfgEqqbBJclakEjadgVMa _nitro_FlyckUi_metadata_Callback_void_swift__String
@@ -73,6 +74,12 @@
 #include <FlyckUi/private/HybridControlIconSpec_cxx-Swift.hpp>
 #include <FlyckUi/private/HybridControlPagerSpec_cxx-Swift.hpp>
 #include <FlyckUi/private/HybridControlRefreshSpec_cxx-Swift.hpp>
+#include <FlyckUi/private/HybridFlyckListCellViewSpec_cxx-Swift.hpp>
+#include <FlyckUi/private/HybridFlyckListViewSpec_cxx-Swift.hpp>
+#include <FlyckUi/private/FlyckListPoint-Swift.hpp>
+#include <FlyckUi/private/FlyckListScrollEvent-Swift.hpp>
+#include <FlyckUi/private/FlyckListInsets-Swift.hpp>
+#include <FlyckUi/private/FlyckListItem-Swift.hpp>
 #include <FlyckUi/private/HybridHostingProbeSpec_cxx-Swift.hpp>
 #include <FlyckUi/private/HostingToolkit-Swift.hpp>
 #include <FlyckUi/private/HostingTimings-Swift.hpp>

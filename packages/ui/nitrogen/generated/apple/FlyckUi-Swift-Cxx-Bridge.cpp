@@ -27,6 +27,12 @@
 #include <FlyckUi/private/HybridControlIconSpecSwift.hpp>
 #include <FlyckUi/private/HybridControlPagerSpecSwift.hpp>
 #include <FlyckUi/private/HybridControlRefreshSpecSwift.hpp>
+#include <FlyckUi/private/HybridFlyckListCellViewSpecSwift.hpp>
+#include <FlyckUi/private/HybridFlyckListViewSpecSwift.hpp>
+
+#include <FlyckUi/private/FlyckListPoint-Swift.hpp>
+#include <FlyckUi/private/FlyckListScrollEvent-Swift.hpp>
+#include <NitroUIRenderer/private/HybridViewSpec_cxx-Swift.hpp>
 #include <FlyckUi/private/HybridHostingProbeSpecSwift.hpp>
 #include <FlyckUi/private/HybridIosColorPickerSpecSwift.hpp>
 #include <FlyckUi/private/HybridIosGaugeSpecSwift.hpp>
@@ -401,6 +407,110 @@ namespace margelo::nitro::flyck_ui::swift_bridge {
 
   std::shared_ptr<margelo::nitro::renderer::HybridViewSpecSwift> upcast_ControlRefresh_to_View(const std__shared_ptr_margelo__nitro__flyck_ui__HybridControlRefreshSpec_& value) {
     return value;
+  }
+
+  std__shared_ptr_margelo__nitro__flyck_ui__HybridFlyckListCellViewSpec_ create_std__shared_ptr_margelo__nitro__flyck_ui__HybridFlyckListCellViewSpec_(void* NON_NULL pointer) {
+    return std::make_shared<margelo::nitro::flyck_ui::HybridFlyckListCellViewSpecSwift>(::FlyckUi::HybridFlyckListCellViewSpec_cxx::fromUnsafe(pointer));
+  }
+
+  void* NON_NULL get_std__shared_ptr_margelo__nitro__flyck_ui__HybridFlyckListCellViewSpec_(const std::shared_ptr<HybridObject>& value) {
+    auto wrapper = std::dynamic_pointer_cast<margelo::nitro::flyck_ui::HybridFlyckListCellViewSpecSwift>(value);
+    if (!wrapper) throw std::runtime_error("HybridFlyckListCellViewSpec is not implemented in Swift");
+    return wrapper->getSwiftPart().toUnsafe();
+  }
+
+  std::shared_ptr<margelo::nitro::renderer::HybridViewSpecSwift> upcast_FlyckListCellView_to_View(const std__shared_ptr_margelo__nitro__flyck_ui__HybridFlyckListCellViewSpec_& value) {
+    return value;
+  }
+
+  std__shared_ptr_margelo__nitro__flyck_ui__HybridFlyckListViewSpec_ create_std__shared_ptr_margelo__nitro__flyck_ui__HybridFlyckListViewSpec_(void* NON_NULL pointer) {
+    return std::make_shared<margelo::nitro::flyck_ui::HybridFlyckListViewSpecSwift>(::FlyckUi::HybridFlyckListViewSpec_cxx::fromUnsafe(pointer));
+  }
+
+  void* NON_NULL get_std__shared_ptr_margelo__nitro__flyck_ui__HybridFlyckListViewSpec_(const std::shared_ptr<HybridObject>& value) {
+    auto wrapper = std::dynamic_pointer_cast<margelo::nitro::flyck_ui::HybridFlyckListViewSpecSwift>(value);
+    if (!wrapper) throw std::runtime_error("HybridFlyckListViewSpec is not implemented in Swift");
+    return wrapper->getSwiftPart().toUnsafe();
+  }
+
+  std::shared_ptr<margelo::nitro::renderer::HybridViewSpecSwift> upcast_FlyckListView_to_View(const std__shared_ptr_margelo__nitro__flyck_ui__HybridFlyckListViewSpec_& value) {
+    return value;
+  }
+
+  Result<void, margelo::nitro::flyck_ui::swift_bridge::ResultTag> callSync_Callback_void___FlyckUi__FlyckListScrollEvent(const Callback_void___FlyckUi__FlyckListScrollEvent& callback, const void* NON_NULL param0) noexcept {
+    try {
+      callback.callSync(NitroModules::copySwiftValue<::FlyckUi::FlyckListScrollEvent>(param0));
+      return Result<void, margelo::nitro::flyck_ui::swift_bridge::ResultTag>::withValue();
+    } catch (...) {
+      return Result<void, margelo::nitro::flyck_ui::swift_bridge::ResultTag>::withError(std::current_exception());
+    }
+  }
+
+  Promise<void> callAsync_Callback_void___FlyckUi__FlyckListScrollEvent(const Callback_void___FlyckUi__FlyckListScrollEvent& callback, const void* NON_NULL param0) {
+    return callback.callAsync(NitroModules::copySwiftValue<::FlyckUi::FlyckListScrollEvent>(param0));
+  }
+
+  void callAndForget_Callback_void___FlyckUi__FlyckListScrollEvent(const Callback_void___FlyckUi__FlyckListScrollEvent& callback, const void* NON_NULL param0) {
+    callback.callAndForget(NitroModules::copySwiftValue<::FlyckUi::FlyckListScrollEvent>(param0));
+  }
+
+  Callback_void___FlyckUi__FlyckListScrollEvent create_Callback_void___FlyckUi__FlyckListScrollEvent(std::function<Result<void, margelo::nitro::flyck_ui::swift_bridge::ResultTag>(const void* NON_NULL param0)> closure) {
+    return Callback_void___FlyckUi__FlyckListScrollEvent::make([closure = std::move(closure)](const ::FlyckUi::FlyckListScrollEvent& param0) -> void {
+      auto __result = borrowSwiftValue(param0, [&](const void* param0) {
+        return closure(param0);
+      });
+      if (__result.hasError()) [[unlikely]] {
+        std::rethrow_exception(__result.error());
+      }
+    });
+  }
+
+  Result<void, margelo::nitro::flyck_ui::swift_bridge::ResultTag> callSync_Callback_void_double___NitroUIRenderer__HybridViewSpec_cxx_swift__String_double(const Callback_void_double___NitroUIRenderer__HybridViewSpec_cxx_swift__String_double& callback, double param0, const void* NON_NULL param1, const void* NON_NULL param2, double param3) noexcept {
+    try {
+      callback.callSync(param0, NitroModules::copySwiftValue<::NitroUIRenderer::HybridViewSpec_cxx>(param1), NitroModules::copySwiftValue<swift::String>(param2), param3);
+      return Result<void, margelo::nitro::flyck_ui::swift_bridge::ResultTag>::withValue();
+    } catch (...) {
+      return Result<void, margelo::nitro::flyck_ui::swift_bridge::ResultTag>::withError(std::current_exception());
+    }
+  }
+
+  Promise<void> callAsync_Callback_void_double___NitroUIRenderer__HybridViewSpec_cxx_swift__String_double(const Callback_void_double___NitroUIRenderer__HybridViewSpec_cxx_swift__String_double& callback, double param0, const void* NON_NULL param1, const void* NON_NULL param2, double param3) {
+    return callback.callAsync(param0, NitroModules::copySwiftValue<::NitroUIRenderer::HybridViewSpec_cxx>(param1), NitroModules::copySwiftValue<swift::String>(param2), param3);
+  }
+
+  void callAndForget_Callback_void_double___NitroUIRenderer__HybridViewSpec_cxx_swift__String_double(const Callback_void_double___NitroUIRenderer__HybridViewSpec_cxx_swift__String_double& callback, double param0, const void* NON_NULL param1, const void* NON_NULL param2, double param3) {
+    callback.callAndForget(param0, NitroModules::copySwiftValue<::NitroUIRenderer::HybridViewSpec_cxx>(param1), NitroModules::copySwiftValue<swift::String>(param2), param3);
+  }
+
+  Callback_void_double___NitroUIRenderer__HybridViewSpec_cxx_swift__String_double create_Callback_void_double___NitroUIRenderer__HybridViewSpec_cxx_swift__String_double(std::function<Result<void, margelo::nitro::flyck_ui::swift_bridge::ResultTag>(double param0, const void* NON_NULL param1, const void* NON_NULL param2, double param3)> closure) {
+    return Callback_void_double___NitroUIRenderer__HybridViewSpec_cxx_swift__String_double::make([closure = std::move(closure)](double param0, const ::NitroUIRenderer::HybridViewSpec_cxx& param1, const swift::String& param2, double param3) -> void {
+      auto __result = borrowSwiftValue(param1, [&](const void* param1) {
+        return borrowSwiftValue(param2, [&](const void* param2) {
+          return closure(param0, param1, param2, param3);
+        });
+      });
+      if (__result.hasError()) [[unlikely]] {
+        std::rethrow_exception(__result.error());
+      }
+    });
+  }
+
+  Result<void, margelo::nitro::flyck_ui::swift_bridge::ResultTag> callSync_Callback_void_Callback_void___(const Callback_void_Callback_void___& callback, const Callback<void()>& param0) noexcept {
+    try {
+      callback.callSync(param0);
+      return Result<void, margelo::nitro::flyck_ui::swift_bridge::ResultTag>::withValue();
+    } catch (...) {
+      return Result<void, margelo::nitro::flyck_ui::swift_bridge::ResultTag>::withError(std::current_exception());
+    }
+  }
+
+  Callback_void_Callback_void___ create_Callback_void_Callback_void___(std::function<Result<void, margelo::nitro::flyck_ui::swift_bridge::ResultTag>(const Callback<void()>& param0)> closure) {
+    return Callback_void_Callback_void___::make([closure = std::move(closure)](const Callback<void()>& param0) -> void {
+      auto __result = closure(param0);
+      if (__result.hasError()) [[unlikely]] {
+        std::rethrow_exception(__result.error());
+      }
+    });
   }
 
   std__shared_ptr_margelo__nitro__flyck_ui__HybridHostingProbeSpec_ create_std__shared_ptr_margelo__nitro__flyck_ui__HybridHostingProbeSpec_(void* NON_NULL pointer) {

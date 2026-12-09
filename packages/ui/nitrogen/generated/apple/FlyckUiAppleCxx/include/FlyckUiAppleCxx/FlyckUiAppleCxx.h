@@ -77,6 +77,18 @@ namespace FlyckUi { class HybridControlIconSpec_cxx; }
 namespace FlyckUi { class HybridControlPagerSpec_cxx; }
 // Forward declaration of `HybridControlRefreshSpec_cxx` to properly resolve imports.
 namespace FlyckUi { class HybridControlRefreshSpec_cxx; }
+// Forward declaration of `HybridFlyckListCellViewSpec_cxx` to properly resolve imports.
+namespace FlyckUi { class HybridFlyckListCellViewSpec_cxx; }
+// Forward declaration of `HybridFlyckListViewSpec_cxx` to properly resolve imports.
+namespace FlyckUi { class HybridFlyckListViewSpec_cxx; }
+// Forward declaration of `FlyckListPoint` to properly resolve imports.
+namespace FlyckUi { class FlyckListPoint; }
+// Forward declaration of `FlyckListScrollEvent` to properly resolve imports.
+namespace FlyckUi { class FlyckListScrollEvent; }
+// Forward declaration of `FlyckListInsets` to properly resolve imports.
+namespace FlyckUi { class FlyckListInsets; }
+// Forward declaration of `FlyckListItem` to properly resolve imports.
+namespace FlyckUi { class FlyckListItem; }
 // Forward declaration of `HybridHostingProbeSpec_cxx` to properly resolve imports.
 namespace FlyckUi { class HybridHostingProbeSpec_cxx; }
 // Forward declaration of `HostingToolkit` to properly resolve imports.
@@ -142,6 +154,10 @@ namespace margelo::nitro::flyck_ui { class HybridControlIconSpecSwift; }
 namespace margelo::nitro::flyck_ui { class HybridControlPagerSpecSwift; }
 // Forward declaration of `HybridControlRefreshSpecSwift` to properly resolve imports.
 namespace margelo::nitro::flyck_ui { class HybridControlRefreshSpecSwift; }
+// Forward declaration of `HybridFlyckListCellViewSpecSwift` to properly resolve imports.
+namespace margelo::nitro::flyck_ui { class HybridFlyckListCellViewSpecSwift; }
+// Forward declaration of `HybridFlyckListViewSpecSwift` to properly resolve imports.
+namespace margelo::nitro::flyck_ui { class HybridFlyckListViewSpecSwift; }
 // Forward declaration of `HybridHostingProbeSpecSwift` to properly resolve imports.
 namespace margelo::nitro::flyck_ui { class HybridHostingProbeSpecSwift; }
 // Forward declaration of `HybridIosColorPickerSpecSwift` to properly resolve imports.
@@ -339,6 +355,35 @@ namespace margelo::nitro::flyck_ui::swift_bridge {
   std__shared_ptr_margelo__nitro__flyck_ui__HybridControlRefreshSpec_ create_std__shared_ptr_margelo__nitro__flyck_ui__HybridControlRefreshSpec_(void* NON_NULL pointer);
   void* NON_NULL get_std__shared_ptr_margelo__nitro__flyck_ui__HybridControlRefreshSpec_(const std::shared_ptr<HybridObject>& value);
   std::shared_ptr<margelo::nitro::renderer::HybridViewSpecSwift> upcast_ControlRefresh_to_View(const std__shared_ptr_margelo__nitro__flyck_ui__HybridControlRefreshSpec_& value);
+  using std__shared_ptr_margelo__nitro__flyck_ui__HybridFlyckListCellViewSpec_ = std::shared_ptr<margelo::nitro::flyck_ui::HybridFlyckListCellViewSpecSwift>;
+  using std__weak_ptr_margelo__nitro__flyck_ui__HybridFlyckListCellViewSpec_ = std::weak_ptr<margelo::nitro::flyck_ui::HybridFlyckListCellViewSpecSwift>;
+  inline std__weak_ptr_margelo__nitro__flyck_ui__HybridFlyckListCellViewSpec_ weakify_std__shared_ptr_margelo__nitro__flyck_ui__HybridFlyckListCellViewSpec_(const std__shared_ptr_margelo__nitro__flyck_ui__HybridFlyckListCellViewSpec_& value) {
+    return value;
+  }
+  std__shared_ptr_margelo__nitro__flyck_ui__HybridFlyckListCellViewSpec_ create_std__shared_ptr_margelo__nitro__flyck_ui__HybridFlyckListCellViewSpec_(void* NON_NULL pointer);
+  void* NON_NULL get_std__shared_ptr_margelo__nitro__flyck_ui__HybridFlyckListCellViewSpec_(const std::shared_ptr<HybridObject>& value);
+  std::shared_ptr<margelo::nitro::renderer::HybridViewSpecSwift> upcast_FlyckListCellView_to_View(const std__shared_ptr_margelo__nitro__flyck_ui__HybridFlyckListCellViewSpec_& value);
+  using std__shared_ptr_margelo__nitro__flyck_ui__HybridFlyckListViewSpec_ = std::shared_ptr<margelo::nitro::flyck_ui::HybridFlyckListViewSpecSwift>;
+  using std__weak_ptr_margelo__nitro__flyck_ui__HybridFlyckListViewSpec_ = std::weak_ptr<margelo::nitro::flyck_ui::HybridFlyckListViewSpecSwift>;
+  inline std__weak_ptr_margelo__nitro__flyck_ui__HybridFlyckListViewSpec_ weakify_std__shared_ptr_margelo__nitro__flyck_ui__HybridFlyckListViewSpec_(const std__shared_ptr_margelo__nitro__flyck_ui__HybridFlyckListViewSpec_& value) {
+    return value;
+  }
+  std__shared_ptr_margelo__nitro__flyck_ui__HybridFlyckListViewSpec_ create_std__shared_ptr_margelo__nitro__flyck_ui__HybridFlyckListViewSpec_(void* NON_NULL pointer);
+  void* NON_NULL get_std__shared_ptr_margelo__nitro__flyck_ui__HybridFlyckListViewSpec_(const std::shared_ptr<HybridObject>& value);
+  std::shared_ptr<margelo::nitro::renderer::HybridViewSpecSwift> upcast_FlyckListView_to_View(const std__shared_ptr_margelo__nitro__flyck_ui__HybridFlyckListViewSpec_& value);
+  using Callback_void___FlyckUi__FlyckListScrollEvent = Callback<void(const ::FlyckUi::FlyckListScrollEvent&)>;
+  Result<void, margelo::nitro::flyck_ui::swift_bridge::ResultTag> callSync_Callback_void___FlyckUi__FlyckListScrollEvent(const Callback_void___FlyckUi__FlyckListScrollEvent& callback, const void* NON_NULL param0) noexcept;
+  Promise<void> callAsync_Callback_void___FlyckUi__FlyckListScrollEvent(const Callback_void___FlyckUi__FlyckListScrollEvent& callback, const void* NON_NULL param0);
+  void callAndForget_Callback_void___FlyckUi__FlyckListScrollEvent(const Callback_void___FlyckUi__FlyckListScrollEvent& callback, const void* NON_NULL param0);
+  Callback_void___FlyckUi__FlyckListScrollEvent create_Callback_void___FlyckUi__FlyckListScrollEvent(std::function<Result<void, margelo::nitro::flyck_ui::swift_bridge::ResultTag>(const void* NON_NULL param0)> closure);
+  using Callback_void_double___NitroUIRenderer__HybridViewSpec_cxx_swift__String_double = Callback<void(double, const ::NitroUIRenderer::HybridViewSpec_cxx&, const swift::String&, double)>;
+  Result<void, margelo::nitro::flyck_ui::swift_bridge::ResultTag> callSync_Callback_void_double___NitroUIRenderer__HybridViewSpec_cxx_swift__String_double(const Callback_void_double___NitroUIRenderer__HybridViewSpec_cxx_swift__String_double& callback, double param0, const void* NON_NULL param1, const void* NON_NULL param2, double param3) noexcept;
+  Promise<void> callAsync_Callback_void_double___NitroUIRenderer__HybridViewSpec_cxx_swift__String_double(const Callback_void_double___NitroUIRenderer__HybridViewSpec_cxx_swift__String_double& callback, double param0, const void* NON_NULL param1, const void* NON_NULL param2, double param3);
+  void callAndForget_Callback_void_double___NitroUIRenderer__HybridViewSpec_cxx_swift__String_double(const Callback_void_double___NitroUIRenderer__HybridViewSpec_cxx_swift__String_double& callback, double param0, const void* NON_NULL param1, const void* NON_NULL param2, double param3);
+  Callback_void_double___NitroUIRenderer__HybridViewSpec_cxx_swift__String_double create_Callback_void_double___NitroUIRenderer__HybridViewSpec_cxx_swift__String_double(std::function<Result<void, margelo::nitro::flyck_ui::swift_bridge::ResultTag>(double param0, const void* NON_NULL param1, const void* NON_NULL param2, double param3)> closure);
+  using Callback_void_Callback_void___ = Callback<void(const Callback<void()>&)>;
+  Result<void, margelo::nitro::flyck_ui::swift_bridge::ResultTag> callSync_Callback_void_Callback_void___(const Callback_void_Callback_void___& callback, const Callback<void()>& param0) noexcept;
+  Callback_void_Callback_void___ create_Callback_void_Callback_void___(std::function<Result<void, margelo::nitro::flyck_ui::swift_bridge::ResultTag>(const Callback<void()>& param0)> closure);
   using std__shared_ptr_margelo__nitro__flyck_ui__HybridHostingProbeSpec_ = std::shared_ptr<margelo::nitro::flyck_ui::HybridHostingProbeSpecSwift>;
   using std__weak_ptr_margelo__nitro__flyck_ui__HybridHostingProbeSpec_ = std::weak_ptr<margelo::nitro::flyck_ui::HybridHostingProbeSpecSwift>;
   inline std__weak_ptr_margelo__nitro__flyck_ui__HybridHostingProbeSpec_ weakify_std__shared_ptr_margelo__nitro__flyck_ui__HybridHostingProbeSpec_(const std__shared_ptr_margelo__nitro__flyck_ui__HybridHostingProbeSpec_& value) {

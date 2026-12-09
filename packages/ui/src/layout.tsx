@@ -1,5 +1,6 @@
 import { Children, isValidElement } from "react";
-import { List, View, type LayoutLength, type ListProps, type ViewProps } from "nitro-ui-renderer";
+import { View, type LayoutLength, type ListProps, type ViewProps } from "nitro-ui-renderer";
+import { List } from "./List";
 import { InRowContext } from "./rowContext";
 
 /** Props for a stack: a View whose children sit `spacing` points apart. */
@@ -58,11 +59,11 @@ export function ZStack({ children, ...props }: ViewProps) {
 /** {@link ZStack} under its Compose name. */
 export const Box = ZStack;
 
-/** A virtualized {@link HStack}: a horizontal native List that only renders visible cells. */
+/** A virtualized {@link HStack}: a horizontal native {@link List} that only renders visible cells. */
 export function LazyHStack<Types>(props: Omit<ListProps<Types>, "horizontal">) {
   return <List {...props} horizontal />;
 }
-/** A virtualized {@link VStack}: a vertical native List that only renders visible cells. */
+/** A virtualized {@link VStack}: a vertical native {@link List} that only renders visible cells. */
 export function LazyVStack<Types>(props: Omit<ListProps<Types>, "horizontal">) {
   return <List {...props} horizontal={false} />;
 }

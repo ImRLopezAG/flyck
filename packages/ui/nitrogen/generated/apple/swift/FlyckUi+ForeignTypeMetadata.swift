@@ -19,6 +19,13 @@ public func __nitro_FlyckUi_metadata_Callback_void(_ request: UInt) -> (UnsafeRa
   return (unsafeBitCast(margelo.nitro.flyck_ui.swift_bridge.Callback_void.self as Any.Type, to: UnsafeRawPointer.self), 0)
 }
 
+/// Exported copy of `$sSo7margeloO5nitroO0087Callback__cxxLRef__cxxConstFlyckUiFlyckListScrollEventVoid_IwCHxaEFbaDigIwqbHHelakCoadgVMa`, the type metadata accessor of `margelo.nitro.Callback<((__cxxLRef<__cxxConst<FlyckUi.FlyckListScrollEvent>>) -> Void)>`.
+@_silgen_name("nitro_FlyckUi_metadata_Callback_void___FlyckUi__FlyckListScrollEvent")
+public func __nitro_FlyckUi_metadata_Callback_void___FlyckUi__FlyckListScrollEvent(_ request: UInt) -> (UnsafeRawPointer, UInt) {
+  // Imported C++ records' metadata is always complete (MetadataState::Complete).
+  return (unsafeBitCast(margelo.nitro.flyck_ui.swift_bridge.Callback_void___FlyckUi__FlyckListScrollEvent.self as Any.Type, to: UnsafeRawPointer.self), 0)
+}
+
 /// Exported copy of `$sSo7margeloO5nitroO0037CallbackCBoolVoid_HdFCfaHmaBagEgxsHbgVMa`, the type metadata accessor of `margelo.nitro.Callback<((CBool) -> Void)>`.
 @_silgen_name("nitro_FlyckUi_metadata_Callback_void_bool")
 public func __nitro_FlyckUi_metadata_Callback_void_bool(_ request: UInt) -> (UnsafeRawPointer, UInt) {
