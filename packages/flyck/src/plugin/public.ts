@@ -56,11 +56,15 @@ export function publicAsset(root: string, path: string, label: string): string {
     throw new Error(`${hint("starts with ./")} Write "${rest}" once the file is at ${PUBLIC_DIRECTORY}/${rest}.`);
   }
   if (posix.startsWith(`${PUBLIC_DIRECTORY}/`)) {
-    throw new Error(`${hint(`names the ${PUBLIC_DIRECTORY}/ folder`)} Write "${posix.slice(PUBLIC_DIRECTORY.length + 1)}".`);
+    throw new Error(
+      `${hint(`names the ${PUBLIC_DIRECTORY}/ folder`)} Write "${posix.slice(PUBLIC_DIRECTORY.length + 1)}".`,
+    );
   }
   const absolute = resolve(directory, normalize(path));
   if (!inside(resolve(directory), absolute) || absolute === resolve(directory)) {
-    throw new Error(`${label} "${path}" is outside the ${PUBLIC_DIRECTORY}/ folder; app assets must live in ${PUBLIC_DIRECTORY}/.`);
+    throw new Error(
+      `${label} "${path}" is outside the ${PUBLIC_DIRECTORY}/ folder; app assets must live in ${PUBLIC_DIRECTORY}/.`,
+    );
   }
   if (!existsSync(absolute)) {
     const legacy = resolve(root, path);

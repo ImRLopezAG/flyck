@@ -75,7 +75,9 @@ describe("asset paths", () => {
     expect(() => publicAsset(root, "./assets/icon/icon.png", "icon.image")).toThrow(
       /icon\.image "\.\/assets\/icon\/icon\.png" starts with \.\/.*Write "icon\/icon\.png"/,
     );
-    expect(() => publicAsset(root, "public/icon/icon.png", "icon.image")).toThrow(/names the public\/ folder.*Write "icon\/icon\.png"/);
+    expect(() => publicAsset(root, "public/icon/icon.png", "icon.image")).toThrow(
+      /names the public\/ folder.*Write "icon\/icon\.png"/,
+    );
     expect(() => publicAsset(root, join(root, "public/icon/icon.png"), "icon.image")).toThrow(/is absolute/);
   });
 
@@ -113,7 +115,9 @@ describe("asset paths", () => {
       ios: { dark: at("d.png"), tinted: at("t.png") },
       android: { foreground: at("f.png"), background: "#ffffff", monochrome: at("m.png") },
     });
-    expect(publicIcon(root, { image: "i.png", android: { background: "f.png" } })?.android?.background).toBe(at("f.png"));
+    expect(publicIcon(root, { image: "i.png", android: { background: "f.png" } })?.android?.background).toBe(
+      at("f.png"),
+    );
     expect(
       publicSplash(root, {
         backgroundColor: "#000000",
