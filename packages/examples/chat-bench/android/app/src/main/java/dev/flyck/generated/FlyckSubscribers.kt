@@ -7,5 +7,7 @@ import com.margelo.nitro.flyck.FlyckSubscriberList
 object FlyckSubscribers : FlyckSubscriberList {
   override val activityListeners: List<FlyckActivityListener> = listOf(
     com.margelo.nitro.flyck.PrivacyActivityListener(),
+    com.margelo.nitro.flyck_auth.LockCoverActivityListener(),
+    com.margelo.nitro.flyck_auth.AuthActivityListener(),
   )
 }

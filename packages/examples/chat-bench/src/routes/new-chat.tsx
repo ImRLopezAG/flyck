@@ -3,9 +3,11 @@ import { Form, ListItem, Section } from "@flyck/ui";
 import { ScrollView, ScrollViewContent } from "nitro-ui-renderer";
 import { CHATS, PEOPLE } from "../app/directory";
 import { Avatar } from "../app/ui";
+import { signedIn } from "../app/guard";
 
 // Starting a chat: a modal over the tabs listing the contacts.
 export const Route = createFileRoute("/new-chat")({
+  middleware: [signedIn],
   presentation: "modal",
   screen: {
     title: "New chat",

@@ -1,9 +1,11 @@
 import { createFileRoute } from "flyck";
 import { Form, ListItem, Section } from "@flyck/ui";
 import { ScrollView, ScrollViewContent } from "nitro-ui-renderer";
+import { signedIn } from "../app/guard";
 
 // The Premium sheet, opened from You → Subscriptions.
 export const Route = createFileRoute("/premium")({
+  middleware: [signedIn],
   presentation: "sheet",
   sheet: { detents: ["medium", "large"], grabber: true },
   screen: { title: "Premium" },

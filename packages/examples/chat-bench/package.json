@@ -23,6 +23,7 @@
     "test:android": "nitro-ui test --platform android"
   },
   "dependencies": {
+    "@flyck/auth": "workspace:*",
     "@flyck/share": "workspace:*",
     "@flyck/style": "workspace:*",
     "@flyck/ui": "workspace:*",

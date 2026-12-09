@@ -310,6 +310,7 @@
       "name": "@flyck/chat-bench",
       "version": "0.0.0",
       "dependencies": {
+        "@flyck/auth": "workspace:*",
         "@flyck/share": "workspace:*",
         "@flyck/style": "workspace:*",
         "@flyck/ui": "workspace:*",

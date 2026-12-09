@@ -3,9 +3,11 @@ import { Image, Text, View, useSafeAreaInsets } from "nitro-ui-renderer";
 import { person, UPDATES } from "../app/directory";
 import { listTime } from "../app/store";
 import { Avatar } from "../app/ui";
+import { signedIn } from "../app/guard";
 
 // A status update, full screen. It can't be swiped away on iOS, so it has a Close bar item.
 export const Route = createFileRoute("/story/$id")({
+  middleware: [signedIn],
   beforeLoad: ({ params }) => {
     if (!UPDATES.some((update) => update.id === params.id)) throw notFound();
   },

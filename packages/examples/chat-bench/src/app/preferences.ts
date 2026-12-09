@@ -4,6 +4,8 @@ import { useSyncExternalStore } from "react";
 export interface Preferences {
   readReceipts: boolean;
   secureScreens: boolean;
+  /** Face ID, Touch ID or the fingerprint unlocks the app on return. */
+  appLock: boolean;
   messageNotifications: boolean;
   reactionNotifications: boolean;
   groupNotifications: boolean;
@@ -16,6 +18,7 @@ export interface Preferences {
 export const DEFAULT_PREFERENCES: Preferences = {
   readReceipts: true,
   secureScreens: false,
+  appLock: false,
   messageNotifications: true,
   reactionNotifications: true,
   groupNotifications: true,
@@ -29,6 +32,16 @@ let preferences = DEFAULT_PREFERENCES;
 const listeners = new Set<() => void>();
 
 export const getPreferences = () => preferences;
+
+let loaded: Promise<void> = Promise.resolve();
+
+/** Settles once the stored preferences were read, before the session and the lock read them. */
+export const preferencesLoaded = () => loaded;
+
+/** @internal Sets what {@link preferencesLoaded} waits for. */
+export function setPreferencesLoad(load: Promise<void>) {
+  loaded = load;
+}
 
 export function setPreference<K extends keyof Preferences>(name: K, value: Preferences[K]) {
   preferences = { ...preferences, [name]: value };

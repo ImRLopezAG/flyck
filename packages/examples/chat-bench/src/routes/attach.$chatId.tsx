@@ -2,6 +2,7 @@ import { createFileRoute, notFound, useRouter } from "flyck";
 import { Form, ListItem, Section } from "@flyck/ui";
 import { ScrollView, ScrollViewContent } from "nitro-ui-renderer";
 import { findChat } from "../app/store";
+import { signedIn } from "../app/guard";
 
 /** What the composer's plus button can attach. */
 export const ATTACHMENTS = [
@@ -13,6 +14,7 @@ export const ATTACHMENTS = [
 
 // The attach sheet, opened by the composer's plus button. It rests at half height.
 export const Route = createFileRoute("/attach/$chatId")({
+  middleware: [signedIn],
   beforeLoad: ({ params }) => {
     if (findChat(params.chatId) === undefined) throw notFound();
   },

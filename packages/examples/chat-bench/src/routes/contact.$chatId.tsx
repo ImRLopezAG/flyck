@@ -4,9 +4,11 @@ import { ScrollView, ScrollViewContent, View } from "nitro-ui-renderer";
 import { person } from "../app/directory";
 import { findChat, updateChat } from "../app/store";
 import { Avatar, Secondary, Title } from "../app/ui";
+import { signedIn } from "../app/guard";
 
 // Chat info, opened from the conversation's header as a sheet.
 export const Route = createFileRoute("/contact/$chatId")({
+  middleware: [signedIn],
   beforeLoad: ({ params }) => {
     if (findChat(params.chatId) === undefined) throw notFound();
   },

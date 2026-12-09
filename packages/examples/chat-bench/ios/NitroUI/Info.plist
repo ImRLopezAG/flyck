@@ -47,5 +47,7 @@
 			</array>
 		</dict>
 	</array>
+	<key>NSFaceIDUsageDescription</key>
+	<string>Flyck Chat unlocks with Face ID when the app lock is on.</string>
 </dict>
 </plist>

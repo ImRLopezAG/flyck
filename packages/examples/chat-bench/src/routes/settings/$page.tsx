@@ -1,5 +1,6 @@
 import { createFileRoute, notFound, useTheme, type ColorSchemePreference } from "flyck";
-import { Form, ListItem, Section, SegmentedControl, Switch } from "@flyck/ui";
+import { Alert, Button, Form, ListItem, Section, SegmentedControl, Switch } from "@flyck/ui";
+import { setAppLock, signOut, useAuth } from "../../app/account";
 import { ScrollView, ScrollViewContent } from "nitro-ui-renderer";
 import type { ReactNode } from "react";
 import { settingsPage } from "../../app/settingsPages";
@@ -74,6 +75,7 @@ const PAGES: Record<string, () => ReactNode> = {
       <Section footer="Hides chats in the app switcher and blocks screenshots.">
         <Toggle title="Secure screens" name="secureScreens" />
       </Section>
+      <AppLock />
     </>
   ),
   notifications: () => (
@@ -97,13 +99,7 @@ const PAGES: Record<string, () => ReactNode> = {
       />
     </Section>
   ),
-  account: () => (
-    <Section>
-      <ListItem title="Security notifications" disclosure />
-      <ListItem title="Passkeys" disclosure />
-      <ListItem title="Email address" disclosure />
-    </Section>
-  ),
+  account: () => <Account />,
   storage: () => (
     <Section header="Network">
       <Toggle title="Use less data for calls" name="lessData" />
@@ -126,3 +122,52 @@ const PAGES: Record<string, () => ReactNode> = {
     </Section>
   ),
 };
+
+function AppLock() {
+  const { appLock } = usePreferences();
+  return (
+    <Section
+      header="App lock"
+      footer="Asks for Face ID, Touch ID or your fingerprint when you come back after 15 seconds away."
+    >
+      <ListItem
+        title="Require biometrics"
+        trailing={<Switch value={appLock} onChange={(next) => void setAppLock(next)} />}
+      />
+    </Section>
+  );
+}
+
+function Account() {
+  const state = useAuth();
+  const phone = state.status === "signedIn" ? state.user.phone : "";
+  return (
+    <>
+      <Section header="Signed in as">
+        <ListItem title={phone} subtitle="Phone number" />
+      </Section>
+      <Section>
+        <ListItem title="Security notifications" disclosure />
+        <ListItem title="Passkeys" disclosure />
+        <ListItem title="Email address" disclosure />
+      </Section>
+      <Section footer="Your chats stay on this device.">
+        <Button
+          title="Sign out"
+          role="destructive"
+          layout={{ alignSelf: "stretch" }}
+          onPress={() =>
+            void Alert.show({
+              title: "Sign out?",
+              message: "You can sign in again with your phone number.",
+              actions: [
+                { title: "Cancel", role: "cancel" },
+                { title: "Sign out", role: "destructive", onPress: () => void signOut() },
+              ],
+            })
+          }
+        />
+      </Section>
+    </>
+  );
+}
