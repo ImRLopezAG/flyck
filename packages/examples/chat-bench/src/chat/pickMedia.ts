@@ -19,8 +19,8 @@ export function usePickMedia(chatId: string): () => Promise<number> {
       const picked = await imagePicker.pick({ media: "all", limit: 5, quality: 0.8 });
       if (picked.length > 0) sendPicked(chatFor(chatId), chatId, picked, { title, photo, video });
       return picked.length;
-    } catch {
-      toast.error({ title: failed });
+    } catch (error) {
+      toast.error({ title: failed, ...(error instanceof Error ? { description: error.message } : {}) });
       return 0;
     }
   }, [chatId, title, photo, video, failed]);
