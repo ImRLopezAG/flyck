@@ -7,7 +7,8 @@
     "apps/*",
     "packages/*",
     "packages/device/*",
-    "packages/examples/*"
+    "packages/examples/*",
+    "packages/examples/*/Modules/*"
   ],
   "type": "module",
   "scripts": {
