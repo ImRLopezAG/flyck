@@ -74,6 +74,11 @@ msgctxt "1FZ44K"
 msgid "Could not share your profile"
 msgstr "No se pudo compartir tu perfil"
 
+#: app.json
+msgctxt "1_9G2F"
+msgid "Flyck Chat finds friends in your contacts."
+msgstr ""
+
 #: src/routes/_tabs/chats/_lists/index.tsx
 msgctxt "1kF9Bd"
 msgid "Opens the chat"
@@ -542,6 +547,11 @@ msgctxt "JaTZ3M"
 msgid "You get a notification at this time."
 msgstr "Recibirás una notificación a esta hora."
 
+#: app.json
+msgctxt "K1yhv6"
+msgid "Flyck Chat shares your live location while you are away."
+msgstr ""
+
 #: src/routes/settings/$page.tsx
 msgctxt "KeqASB"
 msgid "Could not share the invitation"
@@ -598,6 +608,11 @@ msgstr "Cuándo"
 msgctxt "N4QJOZ"
 msgid "Flyck Chat"
 msgstr "Flyck Chat"
+
+#: app.json
+msgctxt "NA7EwL"
+msgid "Flyck Chat shares your location in a chat."
+msgstr ""
 
 #: src/app/settingsPages.ts
 #: src/routes/settings/$page.tsx
@@ -750,6 +765,11 @@ msgstr "Mensaje"
 msgctxt "T8JZHe"
 msgid "Mon"
 msgstr "lun"
+
+#: app.json
+msgctxt "TBEAxc"
+msgid "Flyck Chat takes photos to send in a chat."
+msgstr ""
 
 #: src/chat/ConversationScreen.tsx
 msgctxt "Tk0HD_"
@@ -1237,6 +1257,11 @@ msgstr "Se mantiene entre inicios."
 msgctxt "lxblgl"
 msgid "Wednesday"
 msgstr "Miércoles"
+
+#: app.json
+msgctxt "mGwyjW"
+msgid "Flyck Chat sends photos you pick."
+msgstr ""
 
 #: src/app/time.ts
 msgctxt "mJR06P"

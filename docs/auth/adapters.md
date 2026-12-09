@@ -62,6 +62,7 @@ The chat-bench example ships both servers as dev-only scripts, and lists them un
 
 ```sh
 cd packages/examples/chat-bench
+# The OIDC test is skipped in automated runs; remove its .skip to run it by hand.
 bunx nitro-ui test --platform android --test-timeout 120000 auth-adapters
 # Or run them by hand, for example while driving the app yourself:
 bun run auth:oidc     # oidc-provider on http://localhost:8099 (Node 22+)
