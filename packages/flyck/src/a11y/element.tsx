@@ -1,5 +1,13 @@
 import { View, type SharedViewProps, type ViewRef } from "nitro-ui-renderer";
-import { forwardRef, useImperativeHandle, useLayoutEffect, useRef, type ReactNode } from "react";
+import {
+  forwardRef,
+  useImperativeHandle,
+  useLayoutEffect,
+  useRef,
+  type ForwardRefExoticComponent,
+  type ReactNode,
+  type RefAttributes,
+} from "react";
 import { accessibilityHost } from "./state";
 
 /** What a screen reader reads for an {@link AccessibleView}. */
