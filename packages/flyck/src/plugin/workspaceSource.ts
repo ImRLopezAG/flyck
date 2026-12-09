@@ -9,7 +9,8 @@ const CONDITIONS = ["nitro-ui", "import", "default"];
 
 /** `@scope/name/sub/path` → `["@scope/name", "./sub/path"]`; relative, absolute and virtual ids → undefined. */
 export function splitSpecifier(source: string): [string, string] | undefined {
-  if (source.startsWith(".") || source.startsWith("/") || source.startsWith("\0") || source.includes(":")) return undefined;
+  if (source.startsWith(".") || source.startsWith("/") || source.startsWith("\0") || source.includes(":"))
+    return undefined;
   const parts = source.split("/");
   const size = source.startsWith("@") ? 2 : 1;
   if (parts.length < size || parts.slice(0, size).some((part) => part === "")) return undefined;
@@ -19,9 +20,10 @@ export function splitSpecifier(source: string): [string, string] | undefined {
 
 function exportTarget(target: ExportTarget | undefined): string | undefined {
   while (typeof target === "object" && target !== null) {
-    const condition: string | undefined = CONDITIONS.find((name) => name in target!);
+    const conditions: { [condition: string]: ExportTarget | undefined } = target;
+    const condition = CONDITIONS.find((name) => name in conditions);
     if (condition === undefined) return undefined;
-    target = target[condition];
+    target = conditions[condition];
   }
   return typeof target === "string" ? target : undefined;
 }
@@ -71,7 +73,10 @@ export function workspaceSourcePlugin(root: string): Plugin {
       if (!isLinked(real)) manifests.set(folder, null);
       else {
         const json = JSON.parse(readFileSync(join(real, "package.json"), "utf8")) as { exports?: unknown };
-        const exports = typeof json.exports === "object" && json.exports !== null ? (json.exports as Record<string, ExportTarget>) : {};
+        const exports =
+          typeof json.exports === "object" && json.exports !== null
+            ? (json.exports as Record<string, ExportTarget>)
+            : {};
         manifests.set(folder, { folder: real, exports });
       }
     }
@@ -106,7 +111,9 @@ export function selfContainedBundlePlugin(): Plugin {
         if (chunk.type !== "chunk") continue;
         const imports = [...chunk.imports, ...chunk.dynamicImports];
         if (imports.length > 0) {
-          this.error(`The app bundle still imports ${imports.join(", ")}. A dependency couldn't be loaded; fix it and save again.`);
+          this.error(
+            `The app bundle still imports ${imports.join(", ")}. A dependency couldn't be loaded; fix it and save again.`,
+          );
         }
       }
     },

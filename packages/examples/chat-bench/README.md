@@ -21,7 +21,11 @@ bun run test                           # unit tests (test/)
 
 `__tests__/*.harness.tsx` checks the app. `__tests__/lab/*.harness.tsx` is the framework's own device suite: tabs, stacks, sheets, slots, glass bars, swipe actions, forms, auth adapters, telemetry, intl, notifications, permissions, env, flags, accessibility and more. Most lab tests build their own route trees; `__tests__/lab/fixtures` holds the shared ones. Settings › Developer › Lab (`src/routes/settings/lab`) holds the routes that must be real file routes, such as the platform-only `ios-only.ios.tsx`.
 
-`nitro-ui test` starts the processes under `harness.servers` in `app.json` after installing the app: the local OIDC provider (`scripts/auth-oidc.mjs`, port 8099) and Better Auth server (`scripts/auth-better.mjs`, port 8100) for `lab/auth-adapters`, and `scripts/grant-permissions.ts` (port 8097), which grants the microphone to the new install on booted simulators and connected Android devices so the voice tests pass on a fresh install.
+`nitro-ui test` starts the processes under `harness.servers` in `app.json` after installing the app: the local OIDC provider (`scripts/auth-oidc.mjs`, port 8099) and Better Auth server (`scripts/auth-better.mjs`, port 8100) for `lab/auth-adapters`, and `scripts/grant-permissions.ts` (port 8097), which grants the microphone to the new install on booted simulators and connected Android devices so the voice tests pass on a fresh install. The OIDC provider approves every sign-in as `alice` without a page.
+
+The test build shares the app id, so it replaces the dev app: run `nitro-ui ios --device <udid>` / `nitro-ui android --device <serial>` (and `adb reverse tcp:8081 tcp:8081`) afterwards. On the iOS Simulator, allow the Simulator under macOS Privacy & Security › Microphone, or voice recording fails with "the microphone did not start".
+
+While `bun run start` runs, the workspace packages (`@flyck/ui` and the rest) are compiled from their `src`, so editing one reloads the app and rebuilding its `dist` needs no restart. Only a change to a package's bundler plugin needs a restart.
 
 ## Routes
 
