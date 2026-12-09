@@ -88,6 +88,21 @@ export declare class FlyckListView extends View {
     renderer: (cellId: number, container: View, itemId: string, index: number) => void,
     onApplied: () => void,
   ): void;
+  /**
+   * applySnapshot as a change to the rows applied last: `deleteCount` rows at `start` are replaced
+   * by `inserted`, and rows outside that range at `updatedIndices` (indices in the new rows) become
+   * `updated`. A message appended to a 10,000-row chat sends one item instead of 10,000.
+   */
+  applySnapshotChanges(
+    start: number,
+    deleteCount: number,
+    inserted: FlyckListItem[],
+    updatedIndices: number[],
+    updated: FlyckListItem[],
+    animated: boolean,
+    renderer: (cellId: number, container: View, itemId: string, index: number) => void,
+    onApplied: () => void,
+  ): void;
   clearDataSource(): void;
   /** Scrolls to a scroll-axis offset in points, clamped to the content. Cancels the anchor. */
   scrollToOffset(offset: number, animated: boolean): void;

@@ -80,6 +80,10 @@ abstract class HybridFlyckListViewSpec: com.margelo.nitro.renderer.HybridViewSpe
 
   @DoNotStrip
   @Keep
+  abstract fun applySnapshotChanges(start: Double, deleteCount: Double, inserted: Array<FlyckListItem>, updatedIndices: DoubleArray, updated: Array<FlyckListItem>, animated: Boolean, renderer: Callback<(cellId: Double, container: com.margelo.nitro.renderer.HybridViewSpec, itemId: String, index: Double) -> Unit>, onApplied: Callback<() -> Unit>): Unit
+
+  @DoNotStrip
+  @Keep
   abstract fun clearDataSource(): Unit
 
   @DoNotStrip

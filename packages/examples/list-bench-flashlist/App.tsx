@@ -34,6 +34,8 @@ const COLORS = { in: '#ffffff', out: '#d9fdd3', text: '#111b21', meta: '#667781'
 
 type ListKind = 'flash';
 
+// collapsable={false} keeps each row's root view on screen (Fabric would flatten a layout-only
+// view), so the native blank-area probe finds rows the same way in all three apps.
 const Row = memo(function Row({ message, session }: { message: BenchMessage; session: BenchSession }) {
   session.rendered(message.key);
   useLayoutEffect(() => {
@@ -44,7 +46,7 @@ const Row = memo(function Row({ message, session }: { message: BenchMessage; ses
   const background = message.me ? styles.out : styles.in;
   if (message.kind === 'photo') {
     return (
-      <View style={[styles.row, align, { height: message.height }]}>
+      <View collapsable={false} style={[styles.row, align, { height: message.height }]}>
         <View style={[styles.photoBubble, background]}>
           <Image
             source={PHOTOS[message.photo]}
@@ -59,7 +61,7 @@ const Row = memo(function Row({ message, session }: { message: BenchMessage; ses
     );
   }
   return (
-    <View style={[styles.row, align, { height: message.height }]}>
+    <View collapsable={false} style={[styles.row, align, { height: message.height }]}>
       <View style={[styles.bubble, background, { height: message.height - GEOMETRY.gap }]}>
         <Text style={styles.text} numberOfLines={message.lines}>
           {message.text}

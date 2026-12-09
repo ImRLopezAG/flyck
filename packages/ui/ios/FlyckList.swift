@@ -210,6 +210,7 @@ final class FlyckCollectionView: UICollectionView, UICollectionViewDelegateFlowL
   private let fixed = FlyckFixedLayout()
   /// [9] The rows UIKit shows, in order.
   private var items: [FlyckListItem] = []
+  var rows: [FlyckListItem] { items }
   /// Index of each row's id, built when first needed after a change.
   private var lookup: [String: Int]?
   private var renderer: FlyckCellRenderer?
@@ -968,6 +969,29 @@ final class HybridFlyckListView: HybridFlyckListViewSpec {
   ) throws {
     pending = .snapshot(items, animated: animated, renderer: renderer, onApplied: onApplied)
     try schedule()
+  }
+
+  func applySnapshotChanges(
+    start: Double,
+    deleteCount: Double,
+    inserted: [FlyckListItem],
+    updatedIndices: [Double],
+    updated: [FlyckListItem],
+    animated: Bool,
+    renderer: any Callback<(Double, any HybridViewSpec, String, Double), Void>,
+    onApplied: any Callback<(), Void>
+  ) throws {
+    // The change applies to the rows applied last; rebuild the full list from them here, so only
+    // the changed items crossed from JavaScript.
+    var items = view.list.rows
+    let from = Int(start)
+    let removed = Int(deleteCount)
+    guard from >= 0, removed >= 0, from + removed <= items.count else {
+      throw RuntimeError("List change is outside the rows.")
+    }
+    items.replaceSubrange(from..<(from + removed), with: inserted)
+    for (slot, index) in updatedIndices.enumerated() { items[Int(index)] = updated[slot] }
+    try applySnapshot(items: items, animated: animated, renderer: renderer, onApplied: onApplied)
   }
 
   func clearDataSource() throws {

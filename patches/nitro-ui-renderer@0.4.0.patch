@@ -653,7 +653,7 @@ index 9f864a2bf30eaece14dff3b2b4406f7addc85f7a..1d6a7ca8f26a46914847d30acc12a2b4
        mountedViews.delete(layoutNode);
        // TODO: eagerly "gc", figure out if this is a good idea performance wise
 diff --git a/src/components/List/List.tsx b/src/components/List/List.tsx
-index 24c35c2c516d06864ccc7916395873be2bfc85ba..65bb76b99202e804f472e2b18ed6773f79bc1a27 100644
+index 24c35c2c516d06864ccc7916395873be2bfc85ba..f6a370f50e93816a0136c7060cd113c79cb3babb 100644
 --- a/src/components/List/List.tsx
 +++ b/src/components/List/List.tsx
 @@ -1,4 +1,4 @@
@@ -784,7 +784,7 @@ index 24c35c2c516d06864ccc7916395873be2bfc85ba..65bb76b99202e804f472e2b18ed6773f
      let connected = true
      let applying = false
      let appliedEntries: readonly ListDataSourceEntry<Types>[] | undefined
-@@ -152,6 +215,8 @@ function ListInstance<Types>(props: ListProps<Types>) {
+@@ -152,13 +215,30 @@ function ListInstance<Types>(props: ListProps<Types>) {
            // reads the new payloads by index for cells that bind later.
            appliedEntries = snapshot.entries
            refreshedEntries = snapshot.entries
@@ -793,16 +793,102 @@ index 24c35c2c516d06864ccc7916395873be2bfc85ba..65bb76b99202e804f472e2b18ed6773f
            return
          }
        }
-@@ -180,6 +245,8 @@ function ListInstance<Types>(props: ListProps<Types>) {
+ 
+       applying = true
+       refreshedEntries = undefined
+-      const entries = new Map<string, ListDataSourceEntry<Types>>()
++      const incomingEntries = snapshot.entries
++      // [flyck patch] Built on the first bind that misses its index, not per snapshot: a row
++      // usually binds at the index the snapshot gave it.
++      let entriesById: Map<string, ListDataSourceEntry<Types>> | undefined
++      const entries = {
++        get(id: string) {
++          if (entriesById === undefined) {
++            entriesById = new Map()
++            for (const entry of incomingEntries) entriesById.set(entry.id, entry)
++          }
++          return entriesById.get(id)
++        },
++        has(id: string) {
++          return this.get(id) !== undefined
++        },
++      }
+       // UIKit can ask for outgoing cells while an animated snapshot is applying.
+       // Those are rare, so the lookup of previous rows is built only on the first miss.
+       let outgoingEntries: readonly ListDataSourceEntry<Types>[] | undefined = appliedEntries
+@@ -168,7 +248,8 @@ function ListInstance<Types>(props: ListProps<Types>) {
+         if (refreshed !== undefined && refreshed.id === itemId) {
+           return refreshed
+         }
+-        const entry = entries.get(itemId)
++        const atIndex = incomingEntries[index]
++        const entry = atIndex !== undefined && atIndex.id === itemId ? atIndex : entries.get(itemId)
+         if (entry !== undefined || outgoingEntries === undefined) {
+           return entry
+         }
+@@ -180,18 +261,50 @@ function ListInstance<Types>(props: ListProps<Types>) {
          }
          return outgoing.get(itemId)
        }
+-      const descriptors: ListItemDescriptor[] = []
+-      for (const entry of snapshot.entries) {
+-        entries.set(entry.id, entry)
+-        descriptors.push({
+-          id: entry.id,
+-          type: entry.item.type,
+-          version: entry.version,
+-          width: entry.item.width,
+-          height: entry.item.height,
+-        })
 +      lookup.entries = snapshot.entries
 +      lookup.byId = undefined
-       const descriptors: ListItemDescriptor[] = []
-       for (const entry of snapshot.entries) {
-         entries.set(entry.id, entry)
-@@ -212,22 +279,27 @@ function ListInstance<Types>(props: ListProps<Types>) {
++      const describe = (entry: ListDataSourceEntry<Types>): ListItemDescriptor => ({
++        id: entry.id,
++        type: entry.item.type,
++        version: entry.version,
++        width: entry.item.width,
++        height: entry.item.height,
++      })
++      // [flyck patch] A list that takes changes gets only the rows that differ from the ones it
++      // applied last: a common prefix and suffix by id are kept, and the rows in them whose version
++      // changed are sent as updates. Appending one message to 10,000 sends one row, not 10,000.
++      const changes = (list as unknown as { applySnapshotChanges?: unknown }).applySnapshotChanges
++      let delta: { start: number, deleteCount: number, inserted: ListItemDescriptor[], indices: number[], updated: ListItemDescriptor[] } | undefined
++      if (typeof changes === 'function' && previous !== undefined) {
++        const limit = Math.min(previous.length, incomingEntries.length)
++        let prefix = 0
++        while (prefix < limit && previous[prefix]!.id === incomingEntries[prefix]!.id) prefix++
++        let suffix = 0
++        while (suffix < limit - prefix && previous[previous.length - 1 - suffix]!.id === incomingEntries[incomingEntries.length - 1 - suffix]!.id) suffix++
++        const inserted: ListItemDescriptor[] = []
++        for (let index = prefix; index < incomingEntries.length - suffix; index++) inserted.push(describe(incomingEntries[index]!))
++        const indices: number[] = []
++        const updated: ListItemDescriptor[] = []
++        for (let index = 0; index < prefix; index++) {
++          if (previous[index]!.version !== incomingEntries[index]!.version) {
++            indices.push(index)
++            updated.push(describe(incomingEntries[index]!))
++          }
++        }
++        for (let offset = 0; offset < suffix; offset++) {
++          const index = incomingEntries.length - 1 - offset
++          if (previous[previous.length - 1 - offset]!.version !== incomingEntries[index]!.version) {
++            indices.push(index)
++            updated.push(describe(incomingEntries[index]!))
++          }
++        }
++        if (inserted.length + updated.length < incomingEntries.length / 2) {
++          delta = { start: prefix, deleteCount: previous.length - suffix - prefix, inserted, indices, updated }
++        }
+       }
+-      list.applySnapshot(descriptors, snapshot.animated, (cellId, content, itemId, index) => {
++      const descriptors: ListItemDescriptor[] = []
++      if (delta === undefined) for (const entry of incomingEntries) descriptors.push(describe(entry))
++      const bind = (cellId: number, content: Parameters<Parameters<ListView['applySnapshot']>[2]>[1], itemId: string, index: number) => {
+         if (connected === false) {
+           return
+         }
+@@ -212,26 +325,32 @@ function ListInstance<Types>(props: ListProps<Types>) {
                requestLayout: () => renderer.requestPortalLayout(container),
              }
              slots.set(cellId, slot)
@@ -835,7 +921,38 @@ index 24c35c2c516d06864ccc7916395873be2bfc85ba..65bb76b99202e804f472e2b18ed6773f
              )
            }
          }
-@@ -269,15 +341,11 @@ function ListInstance<Types>(props: ListProps<Types>) {
+-      }, () => {
++      }
++      const applied = () => {
+         if (connected === false) {
+           return
+         }
+@@ -240,7 +359,7 @@ function ListInstance<Types>(props: ListProps<Types>) {
+         outgoing = undefined
+         let removedSlot = false
+         for (const [cellId, slot] of slots) {
+-          if (entries.has(slot.entry.id) === false) {
++          if (incomingEntries[slot.index]?.id !== slot.entry.id && entries.has(slot.entry.id) === false) {
+             slots.delete(cellId)
+             removedSlot = true
+           }
+@@ -254,7 +373,14 @@ function ListInstance<Types>(props: ListProps<Types>) {
+         if (next !== undefined) {
+           apply(next)
+         }
+-      })
++      }
++      if (delta !== undefined) {
++        ;(changes as (...args: unknown[]) => void).call(
++          list, delta.start, delta.deleteCount, delta.inserted, delta.indices, delta.updated, snapshot.animated, bind, applied,
++        )
++      } else {
++        list.applySnapshot(descriptors, snapshot.animated, bind, applied)
++      }
+     }
+ 
+     const unsubscribe = dataSource.subscribe(apply)
+@@ -269,15 +395,11 @@ function ListInstance<Types>(props: ListProps<Types>) {
        list.clearDataSource()
        slots.clear()
      }

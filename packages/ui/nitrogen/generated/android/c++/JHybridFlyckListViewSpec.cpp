@@ -24,6 +24,7 @@
 #include <NitroUIRenderer/private/JHybridViewSpec.hpp>
 #include <NitroModules/JNIConverter+HybridObject.hpp>
 #include <NitroModules/JSIConverter+JHybridObject.hpp>
+#include <NitroModules/JSIConverter+JPrimitiveArray.hpp>
 #include <FlyckUi/private/JCallback_void_Callback_void___.hpp>
 #include <memory>
 
@@ -50,6 +51,7 @@ namespace margelo::nitro::flyck_ui {
       clazz.registerHybridMethod("setContentPadding", &JHybridFlyckListViewSpec::setContentPadding);
       clazz.registerHybridMethod("setStickyItemIds", &JHybridFlyckListViewSpec::setStickyItemIds);
       clazz.registerHybridMethod("applySnapshot", &JHybridFlyckListViewSpec::applySnapshot);
+      clazz.registerHybridMethod("applySnapshotChanges", &JHybridFlyckListViewSpec::applySnapshotChanges);
       clazz.registerHybridMethod("clearDataSource", &JHybridFlyckListViewSpec::clearDataSource);
       clazz.registerHybridMethod("scrollToOffset", &JHybridFlyckListViewSpec::scrollToOffset);
       clazz.registerHybridMethod("simulateTouch", &JHybridFlyckListViewSpec::simulateTouch);
@@ -147,6 +149,10 @@ namespace margelo::nitro::flyck_ui {
   void JHybridFlyckListViewSpec::applySnapshot(const jni::local_ref<jni::JArrayClass<JFlyckListItem>>& items, jboolean animated, const jni::local_ref<JCallback<margelo::nitro::flyck_ui::JCallback_void_double_std__shared_ptr_margelo__nitro__renderer__HybridViewSpec__std__string_double::JavaPart>>& renderer, const jni::local_ref<JCallback<margelo::nitro::flyck_ui::JCallback_void::JavaPart>>& onApplied) {
     static const auto __method = CxxPart::getClass()->getNonvirtualMethod<void(jni::alias_ref<jni::JArrayClass<JFlyckListItem>> /* items */, jboolean /* animated */, jni::alias_ref<JCallback<margelo::nitro::flyck_ui::JCallback_void_double_std__shared_ptr_margelo__nitro__renderer__HybridViewSpec__std__string_double::JavaPart>> /* renderer */, jni::alias_ref<JCallback<margelo::nitro::flyck_ui::JCallback_void::JavaPart>> /* onApplied */)>("applySnapshot");
     __method(_javaPart, CxxPart::getClass(), items, animated, renderer, onApplied);
+  }
+  void JHybridFlyckListViewSpec::applySnapshotChanges(jdouble start, jdouble deleteCount, const jni::local_ref<jni::JArrayClass<JFlyckListItem>>& inserted, const jni::local_ref<jni::JArrayDouble>& updatedIndices, const jni::local_ref<jni::JArrayClass<JFlyckListItem>>& updated, jboolean animated, const jni::local_ref<JCallback<margelo::nitro::flyck_ui::JCallback_void_double_std__shared_ptr_margelo__nitro__renderer__HybridViewSpec__std__string_double::JavaPart>>& renderer, const jni::local_ref<JCallback<margelo::nitro::flyck_ui::JCallback_void::JavaPart>>& onApplied) {
+    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<void(jdouble /* start */, jdouble /* deleteCount */, jni::alias_ref<jni::JArrayClass<JFlyckListItem>> /* inserted */, jni::alias_ref<jni::JArrayDouble> /* updatedIndices */, jni::alias_ref<jni::JArrayClass<JFlyckListItem>> /* updated */, jboolean /* animated */, jni::alias_ref<JCallback<margelo::nitro::flyck_ui::JCallback_void_double_std__shared_ptr_margelo__nitro__renderer__HybridViewSpec__std__string_double::JavaPart>> /* renderer */, jni::alias_ref<JCallback<margelo::nitro::flyck_ui::JCallback_void::JavaPart>> /* onApplied */)>("applySnapshotChanges");
+    __method(_javaPart, CxxPart::getClass(), start, deleteCount, inserted, updatedIndices, updated, animated, renderer, onApplied);
   }
   void JHybridFlyckListViewSpec::clearDataSource() {
     static const auto __method = CxxPart::getClass()->getNonvirtualMethod<void()>("clearDataSource");

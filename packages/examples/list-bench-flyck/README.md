@@ -1,15 +1,18 @@
-# ListBenchFlyck
+# list-bench-flyck
 
-A Flyck app.
+The flyck app of the list benchmark (`docs/research/list-benchmark.md`): one chat screen on flyck's
+`List` (`src/routes/bench.tsx`) and nothing else, no database, i18n, telemetry or devtools. Its
+siblings `list-bench-flashlist` and `list-bench-legendlist` run the same rows, data and workload
+(`src/bench/benchData.ts`, shared by all three) on FlashList v2 and Legend List, and all three carry
+the same native probe (`BenchNativeProbe` in `ios/NitroUI/AppDelegate.swift` and the Android
+package).
 
 ```sh
-bun install          # also runs `nitro-ui prepare`
-bun run setup        # writes the native files app.json describes
-bun run ios          # or: bun run android
+bun install
+./node_modules/.bin/nitro-ui ios --device <udid> --release
+./node_modules/.bin/nitro-ui android --device <serial> --release
 ```
 
-Routes live in `src/routes`. Add a feature with `bunx flyck add <name>`, for example `bunx flyck add db`.
-
-`flyck setup` owns the native settings that app.json describes (deep links, the app icon, permissions). Run it again after editing app.json, or `bunx flyck doctor` to check for drift.
-
-A release build signs with the Android debug keystore so it runs during development. Before you ship, give the release build its own signing config with your upload key; see `android/app/build.gradle.kts`.
+Open `listbenchflyck://bench?scenario=cold|scroll|fling|slow|prepend|append&run=N`, or run
+`scripts/run-list-bench.ts` from the repository root. Bundle id / application id:
+`dev.flyck.listbench.flyck`.

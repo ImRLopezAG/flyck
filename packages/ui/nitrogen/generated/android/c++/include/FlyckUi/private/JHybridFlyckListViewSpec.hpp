@@ -30,6 +30,7 @@
 #include <NitroUIRenderer/private/JHybridViewSpecJavaPart.hpp>
 #include <NitroModules/JNIConverter+HybridObject.hpp>
 #include <NitroModules/JSIConverter+JHybridObject.hpp>
+#include <NitroModules/JSIConverter+JPrimitiveArray.hpp>
 #include <FlyckUi/private/JCallback_void_Callback_void___.hpp>
 #include <FlyckUi/private/JHybridFlyckListViewSpec.hpp>
 #include <memory>
@@ -97,6 +98,7 @@ namespace margelo::nitro::flyck_ui {
     void setContentPadding(const jni::local_ref<JFlyckListInsets>& padding);
     void setStickyItemIds(const jni::local_ref<jni::JArrayClass<jni::JString>>& ids);
     void applySnapshot(const jni::local_ref<jni::JArrayClass<JFlyckListItem>>& items, jboolean animated, const jni::local_ref<JCallback<margelo::nitro::flyck_ui::JCallback_void_double_std__shared_ptr_margelo__nitro__renderer__HybridViewSpec__std__string_double::JavaPart>>& renderer, const jni::local_ref<JCallback<margelo::nitro::flyck_ui::JCallback_void::JavaPart>>& onApplied);
+    void applySnapshotChanges(jdouble start, jdouble deleteCount, const jni::local_ref<jni::JArrayClass<JFlyckListItem>>& inserted, const jni::local_ref<jni::JArrayDouble>& updatedIndices, const jni::local_ref<jni::JArrayClass<JFlyckListItem>>& updated, jboolean animated, const jni::local_ref<JCallback<margelo::nitro::flyck_ui::JCallback_void_double_std__shared_ptr_margelo__nitro__renderer__HybridViewSpec__std__string_double::JavaPart>>& renderer, const jni::local_ref<JCallback<margelo::nitro::flyck_ui::JCallback_void::JavaPart>>& onApplied);
     void clearDataSource();
     void scrollToOffset(jdouble offset, jboolean animated);
     void simulateTouch(jboolean touching);

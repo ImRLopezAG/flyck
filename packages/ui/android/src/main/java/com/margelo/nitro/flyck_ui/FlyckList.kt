@@ -35,6 +35,7 @@ import kotlin.math.roundToInt
 // [6] Momentum through a late page: a fling that hits the loaded top edge before the next page
 //     arrives flings on with the speed it had once the page is in (see applyRows), as on iOS.
 // [7] Rows rebind only when their content changes, not when their index does.
+// [10] Long animated scrolls jump to one screen short of the target and animate the rest.
 // [8] Sticky rows (section headers): the current one is rendered into an overlay cell above the
 //     list and pushed out by the next, on the UI thread with no JavaScript per frame.
 //
@@ -338,6 +339,32 @@ class HybridFlyckListView private constructor(
     schedule()
   }
 
+  override fun applySnapshotChanges(
+    start: Double,
+    deleteCount: Double,
+    inserted: Array<FlyckListItem>,
+    updatedIndices: DoubleArray,
+    updated: Array<FlyckListItem>,
+    animated: Boolean,
+    renderer: Callback<(Double, HybridViewSpec, String, Double) -> Unit>,
+    onApplied: Callback<() -> Unit>,
+  ) {
+    check(pending == null && completion == null) { "List snapshots must be applied one at a time." }
+    // The change applies to the rows applied last; rebuild the full list from them here, so only
+    // the changed items crossed from JavaScript.
+    val base = rows
+    val from = start.toInt()
+    val removed = deleteCount.toInt()
+    require(from in 0..base.size && removed >= 0 && from + removed <= base.size) { "List change is outside the rows." }
+    val items = ArrayList<FlyckListItem>(base.size - removed + inserted.size)
+    for (index in 0 until from) items.add(base[index].item)
+    items.addAll(inserted)
+    for (index in from + removed until base.size) items.add(base[index].item)
+    for ((slot, index) in updatedIndices.withIndex()) items[index.toInt()] = updated[slot]
+    pending = Pending(items.toTypedArray(), animated, renderer, onApplied)
+    schedule()
+  }
+
   override fun clearDataSource() {
     generation += 1
     pending = null
@@ -494,22 +521,36 @@ class HybridFlyckListView private constructor(
     val target = (offset * nativeState.density).roundToInt()
     val starts = declaredStarts
     if (!animated && starts != null && rows.isNotEmpty()) {
-      // [1] Exact: find the row that holds the target and place it.
-      val lead = if (horizontal) recycler.paddingLeft else recycler.paddingTop
-      val inContent = (target - lead).toLong().coerceAtLeast(0L)
-      var position = starts.binarySearch(inContent, 0, rows.size)
-      if (position < 0) position = -position - 2
-      position = position.coerceIn(0, rows.size - 1)
-      layout.scrollToPositionWithOffset(position, -(inContent - starts[position]).toInt())
+      placeExactly(target, starts)
       return
     }
-    val distance = (target - trackedOffset).toInt()
+    var distance = (target - trackedOffset).toInt()
     if (distance == 0) return
     if (animated) {
+      // [10] A long animated scroll (a jump of many screens) first moves without animation to one
+      // screen short of the target, then animates that last screen. smoothScrollBy would lay out
+      // and bind every row on the way, hundreds per jump, each a React render on the UI thread.
+      val viewport = if (horizontal) recycler.width else recycler.height
+      if (starts != null && rows.isNotEmpty() && viewport > 0 && kotlin.math.abs(distance) > viewport * 2) {
+        placeExactly(target - Integer.signum(distance) * viewport, starts)
+        layOut(shell.width, shell.height)
+        reportOffset()
+        distance = (target - trackedOffset).toInt()
+      }
       if (horizontal) recycler.smoothScrollBy(distance, 0) else recycler.smoothScrollBy(0, distance)
     } else {
       if (horizontal) recycler.scrollBy(distance, 0) else recycler.scrollBy(0, distance)
     }
+  }
+
+  /** [1] Exact: finds the row that holds the pixel offset and places it. */
+  private fun placeExactly(target: Int, starts: LongArray) {
+    val lead = if (horizontal) recycler.paddingLeft else recycler.paddingTop
+    val inContent = (target - lead).toLong().coerceAtLeast(0L)
+    var position = starts.binarySearch(inContent, 0, rows.size)
+    if (position < 0) position = -position - 2
+    position = position.coerceIn(0, rows.size - 1)
+    layout.scrollToPositionWithOffset(position, -(inContent - starts[position]).toInt())
   }
 
   private fun clearRows() {
