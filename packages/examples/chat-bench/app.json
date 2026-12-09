@@ -38,6 +38,13 @@
             "mimeTypes": ["text/plain", "image/*", "video/*"]
           }
         }
+      ],
+      "@flyck/tasks/plugin",
+      [
+        "@flyck/activity/plugin",
+        {
+          "liveActivities": true
+        }
       ]
     ]
   }

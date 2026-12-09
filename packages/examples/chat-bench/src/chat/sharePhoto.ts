@@ -7,12 +7,16 @@ import { textMetrics } from "./conversation";
  * not a file, so it is encoded and written to the cache folder first, where @flyck/share takes it.
  */
 export async function sharePhoto(file: string, anchor?: ShareAnchorView): Promise<void> {
+  await share({ files: [await photoFile(file)], anchor });
+}
+
+/** A bundled photo as a JPEG file in the cache folder, named `name`; returns its path. */
+export async function photoFile(file: string, name = file.replace(/\.\w+$/, ".jpg")): Promise<string> {
   const loader = photos[file];
   if (loader === undefined) throw new Error(`No photo named ${file}`);
   const image = await loader.loadImage();
   const encoded = image.toEncodedImageData("jpg", 90);
-  const path = textMetrics().writeCacheFile(file.replace(/\.\w+$/, ".jpg"), base64(encoded.buffer));
-  await share({ files: [path], anchor });
+  return textMetrics().writeCacheFile(name, base64(encoded.buffer));
 }
 
 const ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";

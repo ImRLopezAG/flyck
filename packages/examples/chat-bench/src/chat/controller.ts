@@ -177,6 +177,11 @@ export class ChatController {
     this.apply(this.engine.setStatus(id, status));
   }
 
+  /** Shows how much of a sent photo or video has uploaded; `undefined` when done. */
+  setProgress(id: number, progress: number | undefined) {
+    this.apply(this.engine.setProgress(id, progress));
+  }
+
   receive() {
     this.add(false, this.engine.nextIncomingText());
   }

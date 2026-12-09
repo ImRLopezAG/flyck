@@ -8,7 +8,8 @@ import { signedIn } from "../app/guard";
 import { clearIncomingShare, useIncomingShare } from "../app/incoming";
 import { useChats } from "../app/store";
 import { Avatar } from "../app/ui";
-import { chatFor, send } from "../chat/conversation";
+import { chatFor, send, sendPicked } from "../chat/conversation";
+import type { PickedMedia } from "flyck/device";
 
 // "Share to…": what another app shared, and the chats to send it to. Picking one sends it through
 // the outbox and opens the conversation.
@@ -30,8 +31,17 @@ export const Route = createFileRoute("/share-to")({
     useEffect(() => clearIncomingShare, []);
     const chats = useChats().filter((chat) => !chat.archived);
     const text = [incoming?.subject, incoming?.text].filter((part) => part !== undefined && part !== "").join("\n");
+    // Shared photos and videos upload into the chat like picked ones; other files are not sent.
+    const media: PickedMedia[] = (incoming?.files ?? []).flatMap((path, index) => {
+      const mimeType = incoming?.mimeTypes[index] ?? "";
+      const type = mimeType.startsWith("video/") ? "video" : mimeType.startsWith("image/") ? "image" : undefined;
+      if (type === undefined) return [];
+      return [{ uri: path, type, width: 0, height: 0, mimeType, fileName: path.split("/").pop() ?? "" }];
+    });
+    const words = { title: t("Sending to Flyck Chat"), photo: t("Uploading a photo"), video: t("Uploading a video") };
     const pick = (chatId: string) => {
       if (text !== "") send(chatFor(chatId), chatId, text);
+      if (media.length > 0) sendPicked(chatFor(chatId), chatId, media, words);
       clearIncomingShare();
       router.history.replace(`/chats/${chatId}`);
     };

@@ -35,6 +35,8 @@ export interface OutgoingMessage {
   id: string;
   chatId: string;
   text: string;
+  /** An uploaded photo or video. */
+  mediaUri?: string;
 }
 
 /** How long after a send the other side reads it, while read receipts are on. */
@@ -64,6 +66,19 @@ export async function sendText(chatId: string, text: string): Promise<StoredMess
   await insertMessage(message);
   await outbox.enqueue("sendMessage", { id: message.id, chatId, text });
   return message;
+}
+
+/** Marks a message failed, such as a photo whose upload stopped. */
+export const failMessage = (id: string) => changeStatus(id, "failed");
+
+/** Sends an uploaded photo or video through the outbox, as a text is sent. */
+export async function sendMedia(message: StoredMessage) {
+  await outbox.enqueue("sendMessage", {
+    id: message.id,
+    chatId: message.chatId,
+    text: message.text,
+    ...(message.mediaUri === undefined ? {} : { mediaUri: message.mediaUri }),
+  });
 }
 
 /** Sends a failed message again, as a new attempt through the outbox. */

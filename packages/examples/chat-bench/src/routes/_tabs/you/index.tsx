@@ -5,9 +5,8 @@ import { Button, Form, ListItem, Section, toast } from "@flyck/ui";
 import { ScrollView, ScrollViewContent, View, type ViewRef } from "nitro-ui-renderer";
 import { useRef } from "react";
 import { share } from "@flyck/share";
-import { ME } from "../../../app/directory";
 import { useProfile } from "../../../app/profile";
-import { Avatar, Secondary, SmallIcon, Title, icon } from "../../../app/ui";
+import { MyAvatar, Secondary, SmallIcon, Title, icon } from "../../../app/ui";
 
 // You: the profile header, Edit and Share, and the account's grouped rows. Settings opens as a
 // modal from the bar.
@@ -36,7 +35,7 @@ export const Route = createFileRoute("/_tabs/you/")({
             to="/you/profile"
             layout={{ flexDirection: "row", alignItems: "center", gap: 14, paddingHorizontal: 16, paddingVertical: 12 }}
           >
-            <Avatar image={ME.avatar} size={72} />
+            <MyAvatar size={72} />
             <View layout={{ flex: 1, gap: 2 }}>
               <Title size={22}>{profile.name}</Title>
               <Secondary>{`@${profile.username}`}</Secondary>

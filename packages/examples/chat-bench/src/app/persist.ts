@@ -126,6 +126,9 @@ export interface StoredMessage {
   kind: "text" | "photo" | "video";
   text: string;
   mediaUri?: string;
+  /** A photo's or video's size in pixels, 0 when unknown. */
+  width?: number;
+  height?: number;
   /** Wall-clock seconds. */
   createdAt: number;
   status: SendStatus;
@@ -134,12 +137,14 @@ export interface StoredMessage {
 export const insertMessage = (message: StoredMessage) =>
   write((db) =>
     db.run(
-      "INSERT OR REPLACE INTO messages (id, chat_id, kind, text, media_uri, created_at, status) VALUES (?, ?, ?, ?, ?, ?, ?)",
+      "INSERT OR REPLACE INTO messages (id, chat_id, kind, text, media_uri, width, height, created_at, status) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
       message.id,
       message.chatId,
       message.kind,
       message.text,
       message.mediaUri ?? null,
+      message.width ?? null,
+      message.height ?? null,
       message.createdAt,
       message.status,
     ),
@@ -155,7 +160,7 @@ export async function storedMessages(chatId: string): Promise<StoredMessage[]> {
   await queue;
   const db = await database;
   const rows = await db.query(
-    "SELECT id, chat_id, kind, text, media_uri, created_at, status FROM messages WHERE chat_id = ? ORDER BY created_at, rowid",
+    "SELECT id, chat_id, kind, text, media_uri, width, height, created_at, status FROM messages WHERE chat_id = ? ORDER BY created_at, rowid",
     [chatId],
   );
   return rows.map((row) => ({
@@ -163,7 +168,9 @@ export async function storedMessages(chatId: string): Promise<StoredMessage[]> {
     chatId: String(row.chat_id),
     kind: row.kind as StoredMessage["kind"],
     text: String(row.text),
-    ...(row.media_uri == null ? {} : { mediaUri: String(row.media_uri) }),
+    ...(row.media_uri == null
+      ? {}
+      : { mediaUri: String(row.media_uri), width: Number(row.width ?? 0), height: Number(row.height ?? 0) }),
     createdAt: Number(row.created_at),
     status: row.status as SendStatus,
   }));

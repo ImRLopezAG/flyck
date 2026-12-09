@@ -49,7 +49,14 @@ export type MessageRow = {
   readonly read: boolean;
   /** A message the reader sent since launch, or restored from the database. */
   readonly status?: SendStatus;
+  /** A bundled photo's file name (the generated conversation). */
   readonly photo?: string;
+  /** A photo or video the user sent: its file path on the device. */
+  readonly mediaPath?: string;
+  /** The sent media is a video, drawn as its first frame's placeholder with a play mark. */
+  readonly video?: boolean;
+  /** How much of a sent photo or video has uploaded, from 0 to 1, while it uploads. */
+  readonly progress?: number;
   readonly photoHeight?: number;
   /** The photo's layout, made once with the row. */
   readonly photoLayout?: { readonly width: number; readonly height: number };
@@ -72,6 +79,10 @@ export type ChatChange =
 export interface AddOptions {
   status?: SendStatus;
   at?: number;
+  /** A photo or video the user sends, in place of text. */
+  media?: { path: string; width: number; height: number; video: boolean };
+  /** How much of the media has uploaded, from 0 to 1. */
+  progress?: number;
 }
 
 export interface ChatEngineOptions {
@@ -375,19 +386,38 @@ export class ChatEngine {
       this.liveHeights.push(DAY_HEIGHT);
     }
     const previous = this.row(this.lastMessage) as MessageRow;
-    const row: MessageRow = {
-      kind: "text",
+    const first = startsDay || previous.me !== me;
+    const common = {
       id: this.nextId++,
       me,
       time: clock(now),
-      first: startsDay || previous.me !== me,
-      ...this.body(text, me),
+      first,
       read: options.status === "read",
       ...(options.status === undefined ? {} : { status: options.status }),
+      ...(options.progress === undefined ? {} : { progress: options.progress }),
     };
+    const media = options.media;
+    let row: MessageRow;
+    if (media === undefined) {
+      row = { kind: "text", ...common, ...this.body(text, me) };
+    } else {
+      // Unknown dimensions show as a 4:3 landscape.
+      const height = media.width > 0 && media.height > 0 ? photoHeight(media.width, media.height) : photoHeight(4, 3);
+      row = {
+        kind: "photo",
+        ...common,
+        mediaPath: media.path,
+        video: media.video,
+        photoHeight: height,
+        photoLayout: { width: PHOTO_WIDTH, height },
+        ...(text === "" ? {} : this.body(text, me)),
+      };
+    }
     this.lastAddedId = row.id;
     this.live.push(row);
-    this.liveHeights.push(Number.NaN);
+    this.liveHeights.push(
+      media !== undefined && text === "" ? photoRowHeight(first, row.photoHeight!, undefined) : Number.NaN,
+    );
     this.measureRange(this.endRow - 1, this.endRow);
     this.lastDay = day;
     this.lastMessage = this.endRow - 1;
@@ -422,11 +452,26 @@ export class ChatEngine {
    * have one. Returns the row to update when it is in the list.
    */
   setStatus(id: number, status: SendStatus): ChatChange {
+    return this.change(id, (row) => (row.status === status ? undefined : { ...row, status, read: status === "read" }));
+  }
+
+  /** Shows how much of a sent photo or video has uploaded; `undefined` when it is done. */
+  setProgress(id: number, progress: number | undefined): ChatChange {
+    return this.change(id, (row) => {
+      if (row.progress === progress) return undefined;
+      const { progress: _, ...rest } = row;
+      return progress === undefined ? rest : { ...rest, progress };
+    });
+  }
+
+  /** Replaces a message the user sent since launch; its height stays. */
+  private change(id: number, next: (row: MessageRow) => MessageRow | undefined): ChatChange {
     for (let k = this.endRow - 1; k >= 0; k--) {
       const row = this.live[k]!;
       if (row.kind === "day" || row.id !== id) continue;
-      if (row.status === status) return { kind: "none" };
-      this.live[k] = { ...row, status, read: status === "read" };
+      const replaced = next(row);
+      if (replaced === undefined) return { kind: "none" };
+      this.live[k] = replaced;
       if (k < this.lo || k >= this.hi) return { kind: "none" };
       return { kind: "update", index: k - this.lo, item: this.item(k) };
     }

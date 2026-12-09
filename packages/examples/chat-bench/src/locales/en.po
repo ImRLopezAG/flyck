@@ -210,6 +210,11 @@ msgctxt "6uf9BU"
 msgid "Back to the chats"
 msgstr "Back to the chats"
 
+#: src/chat/rows.tsx
+msgctxt "77c38U"
+msgid "Uploading… {percent}%"
+msgstr "Uploading… {percent}%"
+
 #: src/routes/_tabs/communities/index.tsx
 #: src/routes/_tabs/communities/route.tsx
 msgctxt "7KXsY9"
@@ -318,6 +323,12 @@ msgstr "Settings"
 msgctxt "DUIDEq"
 msgid "Storage"
 msgstr "Storage"
+
+#: src/chat/pickMedia.ts
+#: src/routes/_tabs/you/profile.tsx
+msgctxt "DbcXpC"
+msgid "Could not open your photos"
+msgstr "Could not open your photos"
 
 #: src/app/settingsPages.ts
 #: src/routes/settings/$page.tsx
@@ -633,6 +644,12 @@ msgctxt "Ug9lgd"
 msgid "All chats"
 msgstr "All chats"
 
+#: src/chat/pickMedia.ts
+#: src/routes/share-to.tsx
+msgctxt "V0D7AM"
+msgid "Uploading a video"
+msgstr "Uploading a video"
+
 #: src/routes/_tabs/you/index.tsx
 msgctxt "V7cUPv"
 msgid "Starred"
@@ -742,6 +759,11 @@ msgstr "Clear"
 msgctxt "_b3UL8"
 msgid "Photo"
 msgstr "Photo"
+
+#: src/routes/attach.$chatId.tsx
+msgctxt "_bVnK0"
+msgid "Not available in this demo"
+msgstr "Not available in this demo"
 
 #: src/routes/settings/$page.tsx
 msgctxt "_jeP4-"
@@ -942,6 +964,12 @@ msgctxt "itPgxd"
 msgid "Profile"
 msgstr "Profile"
 
+#: src/chat/pickMedia.ts
+#: src/routes/share-to.tsx
+msgctxt "iuv1Hg"
+msgid "Sending to Flyck Chat"
+msgstr "Sending to Flyck Chat"
+
 #: src/routes/settings/$page.tsx
 msgctxt "jT35nS"
 msgid "Secure screens"
@@ -1072,6 +1100,12 @@ msgstr "Links"
 msgctxt "qs4xBq"
 msgid "Send again"
 msgstr "Send again"
+
+#: src/chat/pickMedia.ts
+#: src/routes/share-to.tsx
+msgctxt "r3ZaEo"
+msgid "Uploading a photo"
+msgstr "Uploading a photo"
 
 #: src/routes/settings/$page.tsx
 msgctxt "r_nzDi"

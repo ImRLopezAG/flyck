@@ -3,7 +3,7 @@ import { describe, expect, it } from "bun:test";
 import { ACTIONS, generateMessages, MESSAGE_COUNT, OPENERS } from "../scripts/generate-messages";
 import { ChatEngine, type Message, type MessageRow } from "../src/chat/engine";
 import { clock, dayLabel, dayNumber, duration, wallNow, withMetaRoom } from "../src/chat/format";
-import { chatLayout, textRowHeight, voiceRowHeight } from "../src/chat/metrics";
+import { chatLayout, photoHeight, photoRowHeight, textRowHeight, voiceRowHeight } from "../src/chat/metrics";
 
 const messages = generateMessages() as Message[];
 // 2025-09-10 12:00 on the wall clock: the file ends 2025-08-31, so its days move by 9.
@@ -208,5 +208,34 @@ describe("send status", () => {
     const row = chat.items().at(-1)!.data as { status?: string; time: string };
     expect(row.status).toBe("failed");
     expect(row.time).toBe(clock(NOW - 60));
+  });
+});
+
+describe("sent media", () => {
+  it("adds a photo the user picked at its exact height, and shows its upload progress in place", () => {
+    const chat = engine();
+    chat.add(true, "", true, {
+      status: "pending",
+      media: { path: "/tmp/a.jpg", width: 4000, height: 3000, video: false },
+      progress: 0,
+    });
+    const id = chat.lastAddedId;
+    const item = chat.items().at(-1)!;
+    expect(item.type).toBe("photo");
+    expect(item.data).toMatchObject({ mediaPath: "/tmp/a.jpg", video: false, progress: 0, status: "pending" });
+    expect(item.height).toBe(
+      photoRowHeight((item.data as { first: boolean }).first, photoHeight(4000, 3000), undefined),
+    );
+    const half = chat.setProgress(id, 0.5);
+    expect(half.kind === "update" && half.item.data).toMatchObject({ progress: 0.5 });
+    const done = chat.setProgress(id, undefined);
+    expect(done.kind === "update" && done.item.data).not.toHaveProperty("progress");
+    expect(done.kind === "update" && done.item.height).toBe(item.height);
+  });
+
+  it("draws unknown dimensions as a 4:3 landscape", () => {
+    const chat = engine();
+    chat.add(true, "", true, { media: { path: "/tmp/v.mp4", width: 0, height: 0, video: true } });
+    expect(chat.items().at(-1)!.data).toMatchObject({ video: true, photoHeight: photoHeight(4, 3) });
   });
 });

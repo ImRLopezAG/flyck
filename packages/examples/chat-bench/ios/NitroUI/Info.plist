@@ -54,5 +54,12 @@
 		<string>en</string>
 		<string>es</string>
 	</array>
+	<key>NSUserActivityTypes</key>
+	<array>
+		<string>dev.flyck.route</string>
+		<string>dev.flyck.window</string>
+	</array>
+	<key>NSSupportsLiveActivities</key>
+	<true/>
 </dict>
 </plist>

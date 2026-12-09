@@ -27,6 +27,7 @@ import { LIST_PADDING, type ChatController } from "./controller";
 import { retrySent, send, textMetrics } from "./conversation";
 import { metaRoom } from "./format";
 import { sharePhoto } from "./sharePhoto";
+import { usePickMedia } from "./pickMedia";
 import { chatRenderers } from "./rows";
 import { paletteFor, type ChatPalette } from "./theme";
 
@@ -91,14 +92,20 @@ function GlyphButton({
   tint,
   label,
   size = 24,
+  onPress,
 }: {
   glyph: PlatformIcon;
   tint: number;
   label: string;
   size?: number;
+  onPress?: () => void;
 }) {
+  const tap = useTap(useMemo(() => () => onPress?.(), [onPress]));
   return (
-    <View layout={{ width: 36, height: 36, alignItems: "center", justifyContent: "center" }}>
+    <View
+      layout={{ width: 36, height: 36, alignItems: "center", justifyContent: "center" }}
+      {...(onPress === undefined ? {} : { gestureRecognizers: tap })}
+    >
       <Icon icon={glyph} size={size} color={tint} accessibilityLabel={label} />
     </View>
   );
@@ -111,6 +118,7 @@ function GlyphButton({
 export function Composer({ chatId, onSend }: { chatId: string; onSend: (text: string) => void }) {
   const t = useT();
   const stickers = useFlag("stickers");
+  const pick = usePickMedia(chatId);
   const palette = useChatPalette();
   const insets = useSafeAreaInsets();
   const keyboard = useKeyboardInset();
@@ -176,7 +184,9 @@ export function Composer({ chatId, onSend }: { chatId: string; onSend: (text: st
             </View>
           ) : null}
         </View>
-        {action === "mic" ? <GlyphButton glyph={GLYPHS.camera} tint={palette.accent} label={t("Camera")} /> : null}
+        {action === "mic" ? (
+          <GlyphButton glyph={GLYPHS.camera} tint={palette.accent} label={t("Camera")} onPress={() => void pick()} />
+        ) : null}
         <View layout={{ height: 36, justifyContent: "center", marginLeft: 2 }}>
           <View
             layout={{ width: ROUND, height: ROUND, alignItems: "center", justifyContent: "center", marginBottom: -1 }}

@@ -1,14 +1,44 @@
 import { useTheme } from "flyck";
 import { Icon, type PlatformIcon } from "@flyck/ui";
 import { Image, Text, View } from "nitro-ui-renderer";
-import type { Avatar as AvatarImage } from "./directory";
+import { ME, type Avatar as AvatarImage } from "./directory";
+import { useProfile } from "./profile";
+import { ImageFactory, ImageLoader } from "nitro-ui-renderer/hybrids";
 
 /** The app's accent: a teal, our own, used for unread times, badges and prominent buttons. */
 export const ACCENT = 0x1f9d8bff;
 export const MISSED = 0xe5484dff;
 
+const fileLoaders = new Map<string, ImageLoader>();
+
+/** A picture from a file on the device, such as a photo the user picked, decoded once. */
+export function fileImage(path: string): ImageLoader {
+  let loader = fileLoaders.get(path);
+  if (loader === undefined) {
+    loader = new ImageLoader(() => ImageFactory.loadFromFileAsync(path.replace(/^file:\/\//, "")), {
+      allowCaching: true,
+    });
+    fileLoaders.set(path, loader);
+  }
+  return loader;
+}
+
+/** The user's own avatar: the photo they picked, or the generated one. */
+export function MyAvatar({ size }: { size: number }) {
+  const { photo } = useProfile();
+  return <Avatar image={photo === "" ? ME.avatar : fileImage(photo)} size={size} />;
+}
+
 /** A round avatar, with a ring when the person has a status update. */
-export function Avatar({ image, size, ring = false }: { image: AvatarImage; size: number; ring?: boolean }) {
+export function Avatar({
+  image,
+  size,
+  ring = false,
+}: {
+  image: AvatarImage | ImageLoader;
+  size: number;
+  ring?: boolean;
+}) {
   const inner = ring ? size - 6 : size;
   const picture = (
     <Image

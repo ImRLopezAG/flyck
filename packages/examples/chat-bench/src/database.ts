@@ -33,6 +33,11 @@ export const MIGRATIONS = [
       "CREATE TABLE kv (key TEXT PRIMARY KEY NOT NULL, value TEXT NOT NULL)",
     ],
   },
+  {
+    name: "20261209010000_media_size",
+    hash: "20261209010000_media_size.v1",
+    sql: ["ALTER TABLE messages ADD COLUMN width INTEGER", "ALTER TABLE messages ADD COLUMN height INTEGER"],
+  },
 ];
 
 async function open() {

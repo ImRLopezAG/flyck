@@ -7,6 +7,8 @@ export interface Profile {
   username: string;
   phone: string;
   link: string;
+  /** A photo the user picked, as a file path, or "" for the generated avatar. */
+  photo: string;
 }
 
 export type ProfileField = "name" | "about" | "username" | "link";
@@ -14,7 +16,14 @@ export type ProfileField = "name" | "about" | "username" | "link";
 /** The fields You › Profile can edit; their titles and help are in the editor, translated. */
 export const PROFILE_FIELDS: readonly ProfileField[] = ["name", "about", "username", "link"];
 
-let profile: Profile = { name: ME.name, about: ME.about, username: ME.username, phone: "+1 555 0100 1000", link: "" };
+let profile: Profile = {
+  name: ME.name,
+  about: ME.about,
+  username: ME.username,
+  phone: "+1 555 0100 1000",
+  link: "",
+  photo: "",
+};
 const listeners = new Set<() => void>();
 
 export function getProfile(): Profile {

@@ -6,7 +6,9 @@ import { wallNow } from "./format";
 import { chatLayout, FONT_SIZES } from "./metrics";
 import { getPreferences, onPreferencesChange } from "../app/preferences";
 import { storedMessages } from "../app/persist";
-import { onMessageStatus, retry, sendText } from "../app/outbox";
+import { failMessage, onMessageStatus, retry, sendText } from "../app/outbox";
+import { onUploadProgress, uploadMedia, type UploadWords } from "../app/uploads";
+import type { PickedMedia } from "flyck/device";
 
 /** The benchmark conversation: 10,000 messages with Maya. */
 export const CONTACT = { id: "maya", name: "Maya Torres", status: "online" } as const;
@@ -65,7 +67,23 @@ function restoreSent(controller: ChatController, chatId: string) {
       for (const message of stored) {
         if (rows.has(message.id)) continue;
         sentText.set(message.id, { chatId, text: message.text });
-        rows.set(message.id, controller.add(true, message.text, { status: message.status, at: message.createdAt }));
+        const media =
+          message.mediaUri === undefined
+            ? undefined
+            : {
+                path: message.mediaUri,
+                width: message.width ?? 0,
+                height: message.height ?? 0,
+                video: message.kind === "video",
+              };
+        rows.set(
+          message.id,
+          controller.add(true, message.text, {
+            status: message.status,
+            at: message.createdAt,
+            ...(media === undefined ? {} : { media }),
+          }),
+        );
       }
     },
     (error: unknown) => console.warn("flyck-chat: could not show the sent messages", error),
@@ -81,6 +99,47 @@ export function send(controller: ChatController, chatId: string, text: string) {
       sentText.set(message.id, { chatId, text });
       sentRows.get(controller)?.set(message.id, row);
     });
+  });
+}
+
+onUploadProgress(({ id, progress }) => {
+  for (const controller of [current, ...others.values()]) {
+    const row = controller === undefined ? undefined : sentRows.get(controller)?.get(id);
+    if (row !== undefined) controller!.setProgress(row, progress);
+  }
+});
+
+/**
+ * Sends photos and videos the user picked: each shows at once with its upload's progress, then
+ * goes out through the outbox. A failed upload marks the bubble failed.
+ */
+export function sendPicked(
+  controller: ChatController,
+  chatId: string,
+  picked: readonly PickedMedia[],
+  words: UploadWords,
+) {
+  void (restored.get(controller) ?? Promise.resolve()).then(async () => {
+    for (const media of picked) {
+      let id: string | undefined;
+      await uploadMedia(chatId, media, words, (message) => {
+        id = message.id;
+        const row = controller.add(true, "", {
+          status: "pending",
+          progress: 0,
+          media: {
+            path: message.mediaUri!,
+            width: message.width ?? 0,
+            height: message.height ?? 0,
+            video: message.kind === "video",
+          },
+        });
+        sentRows.get(controller)?.set(message.id, row);
+        sentText.set(message.id, { chatId, text: "" });
+      }).catch(() => {
+        if (id !== undefined) failMessage(id);
+      });
+    }
   });
 }
 

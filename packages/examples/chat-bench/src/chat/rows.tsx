@@ -1,6 +1,7 @@
 import { useT } from "@flyck/i18n";
 import { useLayoutEffect, useMemo, useRef, type ReactNode } from "react";
-import { Icon } from "@flyck/ui";
+import { Icon, ProgressView } from "@flyck/ui";
+import { fileImage } from "../app/ui";
 import {
   Image,
   LongPressGestureRecognizer,
@@ -88,6 +89,72 @@ const META_ON_PHOTO = {
   style: { background: 0x00000059, cornerRadius: 10 },
 };
 const PHOTO_STYLE = { cornerRadius: PHOTO_RADIUS - PHOTO_INSET };
+/** The upload's bar and percentage, on a scrim across the bottom of a sent photo. */
+const UPLOAD = {
+  layout: {
+    position: "absolute" as const,
+    left: 8,
+    right: 8,
+    bottom: 34,
+    paddingHorizontal: 10,
+    paddingVertical: 8,
+    gap: 6,
+  },
+  style: { background: 0x00000080, cornerRadius: 10 },
+};
+/** A video's mark: the play glyph in a dark circle over the frame. */
+const VIDEO_MARK = {
+  layout: {
+    position: "absolute" as const,
+    left: 0,
+    right: 0,
+    top: 0,
+    bottom: 0,
+    alignItems: "center" as const,
+    justifyContent: "center" as const,
+  },
+  circle: { width: 52, height: 52, alignItems: "center" as const, justifyContent: "center" as const },
+  circleStyle: { background: 0x00000080, cornerRadius: 26 },
+  play: { width: 22, height: 22, marginLeft: 3 },
+};
+
+/** A sent video has no decodable frame here: its tile is dark, with the play mark. */
+function SentMedia({ row }: { row: MessageRow }) {
+  if (row.video === true) {
+    return (
+      <View layout={row.photoLayout} style={{ ...PHOTO_STYLE, background: 0x1c2b33ff }}>
+        <View layout={VIDEO_MARK.layout}>
+          <View layout={VIDEO_MARK.circle} style={VIDEO_MARK.circleStyle}>
+            <Image image={icons.play} resizeMode="contain" layout={VIDEO_MARK.play} style={{ tintColor: 0xffffffff }} />
+          </View>
+        </View>
+      </View>
+    );
+  }
+  return (
+    <Image
+      image={fileImage(row.mediaPath!)}
+      recyclingKey={row.mediaPath}
+      resizeMode="cover"
+      layout={row.photoLayout}
+      style={PHOTO_STYLE}
+    />
+  );
+}
+
+/** How much of a sent photo or video has uploaded: a native bar and the percentage. */
+function UploadProgress({ progress }: { progress: number }) {
+  const t = useT();
+  const percent = Math.round(progress * 100);
+  return (
+    <View layout={UPLOAD.layout} style={UPLOAD.style}>
+      <Text fontSize={12} color={0xffffffff} numberOfLines={1}>
+        {t("Uploading… {percent}%", { percent })}
+      </Text>
+      <ProgressView value={progress} color={0xffffffff} />
+    </View>
+  );
+}
 const CAPTION = {
   paddingTop: CAPTION_PADDING.top,
   paddingBottom: CAPTION_PADDING.bottom,
@@ -361,9 +428,14 @@ function PhotoRow({
       styles={styles}
       bubble={sized.photo}
       bubbleStyles={styles.photoBubble}
-      after={<ShareButton photo={row.photo!} styles={styles} />}
+      {...(row.photo === undefined ? {} : { after: <ShareButton photo={row.photo} styles={styles} /> })}
     >
-      <Image image={photos[row.photo!]!} recyclingKey={row.photo} layout={row.photoLayout} style={PHOTO_STYLE} />
+      {row.mediaPath === undefined ? (
+        <Image image={photos[row.photo!]!} recyclingKey={row.photo} layout={row.photoLayout} style={PHOTO_STYLE} />
+      ) : (
+        <SentMedia row={row} />
+      )}
+      {row.progress === undefined ? null : <UploadProgress progress={row.progress} />}
       {row.text === undefined ? (
         <View layout={META_ON_PHOTO.layout} style={META_ON_PHOTO.style}>
           <Meta row={row} styles={styles} onPhoto />
