@@ -15,7 +15,7 @@ import {
 } from "nitro-ui-renderer";
 import { avatar, icons, wallpaper } from "./assets";
 import { LIST_PADDING, type ChatController } from "./controller";
-import { CONTACT } from "./conversation";
+import { CONTACT, textMetrics } from "./conversation";
 import { chatRenderers } from "./rows";
 import { colors } from "./theme";
 
@@ -90,11 +90,31 @@ function Header() {
   );
 }
 
+const INPUT_FONT = 17;
+const INPUT_MIN = 36;
+const INPUT_MAX = 120;
+/** Vertical space around the text inside the pill. */
+const INPUT_VPAD = 16;
+/**
+ * Horizontal space beside the input's text: bar padding (20), the plus button (34), the
+ * sticker button (30), the text's own padding (16) and the camera and mic (77).
+ */
+const COMPOSER_CHROME = 20 + 34 + 30 + 16 + 77;
+
 function Composer({ onSend }: { onSend: (text: string) => void }) {
   const insets = useSafeAreaInsets();
   const keyboard = useKeyboardInset();
   const input = useRef<TextInputRef>(null);
   const [hasText, setHasText] = useState(false);
+  // A multiline input has no intrinsic height that follows its text, so the pill is sized from
+  // the measured text: one line at rest, growing to MAX_LINES then scrolling inside.
+  const [inputHeight, setInputHeight] = useState(INPUT_MIN);
+  const resize = (text: string) => {
+    const metrics = textMetrics();
+    const width = metrics.windowWidth - COMPOSER_CHROME;
+    const [measured = 0] = text === "" ? [0] : metrics.heights([text], INPUT_FONT, width);
+    setInputHeight(Math.min(INPUT_MAX, Math.max(INPUT_MIN, Math.ceil(measured) + INPUT_VPAD)));
+  };
   const send = useTap(
     useMemo(
       () => () => {
@@ -103,6 +123,7 @@ function Composer({ onSend }: { onSend: (text: string) => void }) {
         onSend(text);
         input.current?.setText("");
         setHasText(false);
+        setInputHeight(INPUT_MIN);
       },
       [onSend],
     ),
@@ -125,15 +146,18 @@ function Composer({ onSend }: { onSend: (text: string) => void }) {
           <Icon image={icons.plus} width={24} height={24} />
         </View>
         <View
-          layout={{ flex: 1, flexDirection: "row", alignItems: "flex-end", borderWidth: 0.5, minHeight: 36 }}
+          layout={{ flex: 1, flexDirection: "row", alignItems: "flex-end", borderWidth: 0.5, height: inputHeight }}
           style={{ background: 0xffffffff, borderColor: 0xd1d1d6ff, cornerRadius: 18 }}
         >
           <TextInput
             ref={input}
             multiline
             placeholder="Message"
-            onTextChanged={(change) => setHasText(change.text.trim() !== "")}
-            layout={{ flex: 1, minHeight: 35, maxHeight: 120, paddingLeft: 12, paddingRight: 4, paddingVertical: 2 }}
+            onTextChanged={(change) => {
+              setHasText(change.text.trim() !== "");
+              resize(change.text);
+            }}
+            layout={{ flex: 1, height: inputHeight - 1, paddingLeft: 12, paddingRight: 4, paddingVertical: 2 }}
           />
           <View layout={{ height: 35, justifyContent: "center", marginRight: 9 }}>
             <Icon image={icons.sticker} width={21} height={21} />
