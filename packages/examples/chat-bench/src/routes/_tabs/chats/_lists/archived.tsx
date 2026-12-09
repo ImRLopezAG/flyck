@@ -1,11 +1,11 @@
 import { createFileRoute, useRouter } from "flyck";
 import { Form, ListItem, Section } from "@flyck/ui";
 import { ScrollView, ScrollViewContent } from "nitro-ui-renderer";
-import { updateChat, useChats } from "../../../app/store";
-import { Avatar } from "../../../app/ui";
+import { updateChat, useChats } from "../../../../app/store";
+import { Avatar } from "../../../../app/ui";
 
 // Archived chats: native grouped rows; Unarchive is a swipe or the trailing button.
-export const Route = createFileRoute("/_tabs/chats/archived")({
+export const Route = createFileRoute("/_tabs/chats/_lists/archived")({
   screen: { title: "Archived" },
   component: function Archived() {
     const router = useRouter();

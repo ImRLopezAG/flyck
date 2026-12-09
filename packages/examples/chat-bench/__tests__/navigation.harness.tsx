@@ -1,6 +1,7 @@
 import "./app";
 import { describe, expect, it, waitFor } from "nitro-ui-harness";
 import { renderRouter, simulateDeepLink } from "@flyck/testing";
+import { drawerSnapshots } from "flyck/internal";
 import { routeTree } from "../src/routeTree.gen";
 import { CONTACT } from "../src/chat/conversation";
 import { chatStore, resetChats, unreadChats, updateChat } from "../src/app/store";
@@ -16,6 +17,9 @@ async function open(initialUrl: string) {
 }
 
 const path = (app: Awaited<ReturnType<typeof open>>) => app.router.state.location.pathname;
+
+/** The Lists drawer of the focused chats screen. */
+const lists = () => drawerSnapshots().find((drawer) => drawer.layoutId === "/_tabs/chats/_lists" && drawer.focused);
 
 describe("navigation", () => {
   it("opens on the Chats tab", async () => {
@@ -114,5 +118,39 @@ describe("navigation", () => {
     const app = await open("/calls");
     expect(await simulateDeepLink(app, `chatbench://chats/${CONTACT.id}`)).toBe(true);
     await waitFor(() => expect(path(app)).toBe(`/chats/${CONTACT.id}`));
+  });
+
+  it("lists the chat folders in a drawer, selected by the location", async () => {
+    const app = await open("/chats");
+    await waitFor(() => expect(lists()?.selectedId).toBe("all"));
+    expect(lists()!.itemIds).toEqual(["all", "unread", "favorites", "groups", "family", "work", "archived"]);
+    lists()!.select("unread");
+    await app.settle();
+    expect(app.router.state.location.search).toEqual({ filter: "unread" });
+    await waitFor(() => expect(lists()?.selectedId).toBe("unread"));
+    lists()!.select("work");
+    await app.settle();
+    expect(app.router.state.location.search).toEqual({ list: "work" });
+    lists()!.select("archived");
+    await app.settle();
+    expect(path(app)).toBe("/chats/archived");
+    await waitFor(() => expect(lists()?.selectedId).toBe("archived"));
+    app.expectInSync();
+  });
+
+  it("opens and closes the drawer through the native view", async () => {
+    await open("/chats");
+    await waitFor(() => expect(lists()).toBeDefined());
+    expect(lists()!.isOpen).toBe(false);
+    lists()!.controls.open();
+    await waitFor(() => expect(lists()!.isOpen).toBe(true));
+    lists()!.controls.close();
+    await waitFor(() => expect(lists()!.isOpen).toBe(false));
+  });
+
+  it("keeps the conversation outside the drawer", async () => {
+    const app = await open(`/chats/${CONTACT.id}`);
+    expect(path(app)).toBe(`/chats/${CONTACT.id}`);
+    expect(lists()).toBeUndefined();
   });
 });

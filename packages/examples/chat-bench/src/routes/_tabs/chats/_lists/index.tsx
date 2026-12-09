@@ -1,11 +1,12 @@
-import { createFileRoute, Link, useRouter, useTheme } from "flyck";
+import { createFileRoute, Link, openDrawer, useRouter, useTheme } from "flyck";
 import { Platform } from "nitro-ui-core";
-import { NewChatFab } from "../../../app/NewChatFab";
+import { NewChatFab } from "../../../../app/NewChatFab";
 import { ContextMenu, SwipeActions } from "@flyck/ui";
 import { ScrollView, ScrollViewContent, Text, TapGestureRecognizer, View } from "nitro-ui-renderer";
 import { useEffect, useMemo, useRef } from "react";
-import { person, type ChatSummary } from "../../../app/directory";
+import { person, type ChatSummary } from "../../../../app/directory";
 import {
+  CHAT_LISTS,
   badgeCount,
   listTime,
   readAll,
@@ -14,16 +15,23 @@ import {
   useChats,
   visibleChats,
   type ChatFilter,
-} from "../../../app/store";
-import { ACCENT, Avatar, Badge, icon, Secondary, SmallIcon, Title } from "../../../app/ui";
+  type ChatListId,
+} from "../../../../app/store";
+import { ACCENT, Avatar, Badge, icon, Secondary, SmallIcon, Title } from "../../../../app/ui";
 
 const FILTERS: readonly ChatFilter[] = ["all", "unread", "favorites", "groups"];
 
-// The chat list, under a large native title. "…" opens a native menu; the camera and the
-// prominent "+" sit on the right. Filter chips pick which chats show (`?filter=unread`).
-export const Route = createFileRoute("/_tabs/chats/")({
-  validateSearch: (search: Record<string, unknown>): { filter?: ChatFilter } =>
-    FILTERS.includes(search.filter as ChatFilter) ? { filter: search.filter as ChatFilter } : {},
+const LIST_IDS: readonly string[] = CHAT_LISTS.map((list) => list.id);
+
+// The chat list, under a large native title. "…" opens a native menu, whose Lists entry opens
+// the folders drawer (see ../_lists.tsx); the camera and the prominent "+" sit on the right.
+// Filter chips pick which chats show (`?filter=unread`), and a list from the drawer narrows
+// them to its chats (`?list=work`).
+export const Route = createFileRoute("/_tabs/chats/_lists/")({
+  validateSearch: (search: Record<string, unknown>): { filter?: ChatFilter; list?: ChatListId } => ({
+    ...(FILTERS.includes(search.filter as ChatFilter) ? { filter: search.filter as ChatFilter } : {}),
+    ...(LIST_IDS.includes(search.list as string) ? { list: search.list as ChatListId } : {}),
+  }),
   screen: {
     title: "Chats",
     headerLargeTitle: true,
@@ -33,6 +41,7 @@ export const Route = createFileRoute("/_tabs/chats/")({
         ios: { icon: "ellipsis" },
         android: { icon: "ic_more_vert" },
         menu: [
+          { title: "Lists", icon: { ios: "sidebar.leading" }, onPress: () => openDrawer() },
           { title: "Select chats", icon: { ios: "checkmark.circle" }, onPress: () => {} },
           { title: "Read all", icon: { ios: "envelope.open" }, onPress: () => readAll() },
           { title: "Archived", icon: { ios: "archivebox" }, to: "/chats/archived" },
@@ -51,7 +60,7 @@ export const Route = createFileRoute("/_tabs/chats/")({
   component: function Chats() {
     const chats = useChats();
     const router = useRouter();
-    const { filter = "all" } = Route.useSearch();
+    const { filter = "all", list } = Route.useSearch();
     const unread = unreadChats(chats);
     // The tab badge is a screen option: re-run the options when the unread count changes.
     const shownUnread = useRef(unread);
@@ -66,7 +75,7 @@ export const Route = createFileRoute("/_tabs/chats/")({
       favorites: undefined,
       groups: chats.filter((chat) => !chat.archived && chat.kind === "group").length,
     };
-    const shown = visibleChats(chats, filter);
+    const shown = visibleChats(chats, filter, list);
     const archived = chats.filter((chat) => chat.archived).length;
     return (
       <View layout={{ flex: 1 }}>

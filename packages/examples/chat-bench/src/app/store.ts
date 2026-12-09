@@ -48,10 +48,22 @@ export const findChat = (id: string) => chats.get().find((chat) => chat.id === i
 
 export type ChatFilter = "all" | "unread" | "favorites" | "groups";
 
-/** The chats a filter chip shows: pinned first, then newest; archived ones only in Archived. */
-export function visibleChats(all: readonly ChatSummary[], filter: ChatFilter): ChatSummary[] {
+/** The user's own chat lists, shown in the Lists drawer under the built-in filters. */
+export const CHAT_LISTS = [
+  { id: "family", title: "Family", chats: ["family", "maya", "lena"] },
+  { id: "work", title: "Work", chats: ["ilya", "book-club", "rafa"] },
+] as const;
+export type ChatListId = (typeof CHAT_LISTS)[number]["id"];
+
+/**
+ * The chats a filter chip, or one of the user's lists, shows: pinned first, then newest;
+ * archived ones only in Archived.
+ */
+export function visibleChats(all: readonly ChatSummary[], filter: ChatFilter, list?: ChatListId): ChatSummary[] {
+  const members: readonly string[] | undefined = CHAT_LISTS.find((entry) => entry.id === list)?.chats;
   return all
     .filter((chat) => !chat.archived)
+    .filter((chat) => members === undefined || members.includes(chat.id))
     .filter((chat) =>
       filter === "unread"
         ? chat.unread > 0 || chat.mentioned
@@ -66,6 +78,8 @@ export function visibleChats(all: readonly ChatSummary[], filter: ChatFilter): C
 
 export const unreadChats = (all: readonly ChatSummary[]) =>
   all.filter((chat) => !chat.archived && chat.unread > 0).length;
+
+export const archivedChats = (all: readonly ChatSummary[]) => all.filter((chat) => chat.archived).length;
 
 /** "99+" past 99, as the badge shows it. */
 export const badgeCount = (count: number) => (count > 99 ? "99+" : String(count));
