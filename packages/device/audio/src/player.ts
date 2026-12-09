@@ -1,3 +1,4 @@
+import { createStore, type Readable } from "@tanstack/store";
 import { audioNatives } from "./native";
 import type { AudioPlayer } from "./specs/Audio.nitro";
 
@@ -50,6 +51,8 @@ export interface VoicePlayer {
   seekToFraction(fraction: number): Promise<void>;
   getSnapshot: () => PlayerSnapshot;
   subscribe: (listener: () => void) => () => void;
+  /** The snapshot as a `@tanstack/store` store, for `useStore` from `flyck/store` with a selector. */
+  readonly store: Readable<PlayerSnapshot>;
   setEvents(events: VoicePlayerEvents): void;
   /** Stops and closes the file. */
   dispose(): void;
@@ -68,14 +71,15 @@ export function createVoicePlayer(uri: string, options: VoicePlayerOptions = {},
   let native: AudioPlayer | undefined;
   let loading: Promise<void> | undefined;
   let timer: ReturnType<typeof setInterval> | undefined;
-  const listeners = new Set<() => void>();
+  const subscriptions = new Set<() => void>();
   let snapshot: PlayerSnapshot = { state: "idle", positionMs: 0, durationMs: knownDurationMs, progress: 0 };
+  const store = createStore(snapshot);
 
   const set = (next: Partial<PlayerSnapshot>) => {
     const merged = { ...snapshot, ...next };
     merged.progress = merged.durationMs > 0 ? Math.min(1, merged.positionMs / merged.durationMs) : 0;
     snapshot = merged;
-    for (const listener of listeners) listener();
+    store.setState(() => snapshot);
   };
   const fail = (error: unknown) => events.onError?.(error);
   const stopPolling = () => {
@@ -173,9 +177,15 @@ export function createVoicePlayer(uri: string, options: VoicePlayerOptions = {},
     },
     getSnapshot: () => snapshot,
     subscribe(listener) {
-      listeners.add(listener);
-      return () => void listeners.delete(listener);
+      const subscription = store.subscribe(() => listener());
+      const stop = () => {
+        subscription.unsubscribe();
+        subscriptions.delete(stop);
+      };
+      subscriptions.add(stop);
+      return stop;
     },
+    store,
     setEvents(next) {
       events = next;
     },
@@ -186,7 +196,7 @@ export function createVoicePlayer(uri: string, options: VoicePlayerOptions = {},
       loading = undefined;
       if (playing === api) playing = undefined;
       set({ state: "idle", positionMs: 0 });
-      listeners.clear();
+      for (const stop of [...subscriptions]) stop();
     },
   };
   return api;

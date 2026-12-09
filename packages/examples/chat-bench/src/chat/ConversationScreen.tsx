@@ -363,7 +363,7 @@ export function ConversationScreen({ chat, peer }: { chat: ChatController; peer:
   const box = useRef<ViewRef>(null);
   const keyboard = useKeyboardInset();
   const insets = useSafeAreaInsets();
-  const wallpaperChoice = usePreferences().wallpaper;
+  const wallpaperChoice = usePreferences((preferences) => preferences.wallpaper);
   const padding = useMemo(() => ({ top: LIST_PADDING.top + insets.top, bottom: LIST_PADDING.bottom }), [insets.top]);
   chat.setTopInset(insets.top);
 

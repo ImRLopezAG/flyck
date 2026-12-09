@@ -1,4 +1,5 @@
-import { useSyncExternalStore } from "react";
+import { createStore } from "@tanstack/store";
+import { useSelector } from "../router/useSelector";
 import type { NetworkInfo } from "../specs/NetworkMonitor.nitro";
 import { loadHybrid } from "../native/hybrid";
 import type { NetworkMonitor } from "../specs/NetworkMonitor.nitro";
@@ -11,8 +12,12 @@ export type NetworkState = Pick<NetworkInfo, "isConnected" | "isExpensive"> & {
 /** Until the system reports otherwise the device counts as online, as a window counts as active. */
 const INITIAL: NetworkState = { isConnected: true, type: "other", isExpensive: false };
 
+/** The network state as a store, for `useStore` from `flyck/store` and derived stores. */
+export const networkStore = createStore<NetworkState>(INITIAL);
 let current: NetworkState = INITIAL;
 const listeners = new Set<(state: NetworkState, previous: NetworkState) => void>();
+
+const identity = <T>(value: T) => value;
 
 /** The latest network state, read outside React. */
 export const networkState = () => current;
@@ -28,6 +33,7 @@ export function reportNetwork(next: NetworkState) {
     return;
   }
   current = { isConnected: next.isConnected, type: next.type, isExpensive: next.isExpensive };
+  networkStore.setState(() => current);
   // A copy, so a listener that unsubscribes does not skip the next one.
   for (const listener of Array.from(listeners)) {
     try {
@@ -47,6 +53,7 @@ export function subscribeNetwork(listener: (state: NetworkState, previous: Netwo
 /** Forgets the network state and its listeners; for tests. */
 export function resetNetwork() {
   current = INITIAL;
+  networkStore.setState(() => INITIAL);
   listeners.clear();
 }
 
@@ -55,7 +62,7 @@ export function resetNetwork() {
  * (`isExpensive`). Drives TanStack Query's `onlineManager` when the router has a `queryClient`.
  */
 export function useNetwork(): NetworkState {
-  return useSyncExternalStore((onChange) => subscribeNetwork(onChange), networkState, networkState);
+  return useSelector(networkStore, identity);
 }
 
 /**

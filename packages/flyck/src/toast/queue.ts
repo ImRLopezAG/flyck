@@ -1,3 +1,4 @@
+import { createStore, type Readable } from "@tanstack/store";
 import type { ResolvedToast } from "./resolve";
 
 /** The router a toast was raised from; its window shows the toast and a tap navigates it. */
@@ -18,6 +19,8 @@ export interface ToastQueue {
   /** The toasts on screen, oldest first. */
   visible(): readonly QueuedToast[];
   subscribe(listener: () => void): () => void;
+  /** The visible toasts as a store, for `useStore` from `flyck/store`. */
+  readonly store: Readable<readonly QueuedToast[]>;
 }
 
 /**
@@ -25,15 +28,12 @@ export interface ToastQueue {
  * `onShow` hears each one as it does.
  */
 export function createToastQueue(options: { onShow?: (entry: QueuedToast) => void } = {}): ToastQueue {
-  let visible: QueuedToast[] = [];
+  const store = createStore<readonly QueuedToast[]>([]);
   const waiting: { entry: QueuedToast; maxVisible: number }[] = [];
   const timers = new Map<string, ReturnType<typeof setTimeout>>();
-  const listeners = new Set<() => void>();
   let counter = 0;
-
-  const notify = () => {
-    for (const listener of [...listeners]) listener();
-  };
+  let visible: readonly QueuedToast[] = [];
+  const notify = () => store.setState(() => visible);
 
   const reveal = (entry: QueuedToast) => {
     visible = [...visible, entry];
@@ -69,9 +69,10 @@ export function createToastQueue(options: { onShow?: (entry: QueuedToast) => voi
     },
     visible: () => visible,
     subscribe(listener) {
-      listeners.add(listener);
-      return () => listeners.delete(listener);
+      const subscription = store.subscribe(() => listener());
+      return () => subscription.unsubscribe();
     },
+    store,
   };
   return queue;
 }

@@ -1,16 +1,16 @@
-let visible = false;
-const listeners = new Set<() => void>();
+import { createStore } from "flyck/store";
+
+/** Whether the on-device URL overlay is shown, as a store. */
+export const overlayStore = createStore(false);
 
 /** Whether the on-device URL overlay is shown; the devtools panel toggles it. */
-export const overlayVisible = () => visible;
+export const overlayVisible = () => overlayStore.state;
 
 export function setOverlayVisible(next: boolean) {
-  if (next === visible) return;
-  visible = next;
-  for (const listener of listeners) listener();
+  overlayStore.setState(() => next);
 }
 
 export function subscribeOverlay(listener: () => void) {
-  listeners.add(listener);
-  return () => void listeners.delete(listener);
+  const subscription = overlayStore.subscribe(() => listener());
+  return () => subscription.unsubscribe();
 }

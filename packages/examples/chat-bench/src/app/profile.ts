@@ -1,4 +1,4 @@
-import { useSyncExternalStore } from "react";
+import { createStore, useStore } from "flyck/store";
 import { ME } from "./directory";
 
 export interface Profile {
@@ -16,37 +16,35 @@ export type ProfileField = "name" | "about" | "username" | "link";
 /** The fields You › Profile can edit; their titles and help are in the editor, translated. */
 export const PROFILE_FIELDS: readonly ProfileField[] = ["name", "about", "username", "link"];
 
-let profile: Profile = {
+/** The user's profile as a store; edits go through `saveProfile`, which also saves it. */
+export const profileStore = createStore<Profile>({
   name: ME.name,
   about: ME.about,
   username: ME.username,
   phone: "+1 555 0100 1000",
   link: "",
   photo: "",
-};
-const listeners = new Set<() => void>();
+});
 
 export function getProfile(): Profile {
-  return profile;
+  return profileStore.state;
 }
 
 const changes = new Set<() => void>();
 
 export function saveProfile(change: Partial<Profile>) {
-  profile = { ...profile, ...change };
-  for (const listener of listeners) listener();
+  profileStore.setState((profile) => ({ ...profile, ...change }));
   for (const listener of changes) listener();
 }
 
 /** Puts back the stored profile on launch, field by field. Not a change: nothing is written. */
 export function replaceProfile(stored: object) {
-  const next = { ...profile };
-  for (const key of Object.keys(profile) as (keyof Profile)[]) {
+  const next = { ...profileStore.state };
+  for (const key of Object.keys(next) as (keyof Profile)[]) {
     const value = (stored as Record<string, unknown>)[key];
     if (typeof value === "string") next[key] = value;
   }
-  profile = next;
-  for (const listener of listeners) listener();
+  profileStore.setState(() => next);
 }
 
 /** Calls `listener` after each edit. Returns a function that stops. */
@@ -55,9 +53,9 @@ export function onProfileChange(listener: () => void) {
   return () => void changes.delete(listener);
 }
 
-export function useProfile(): Profile {
-  return useSyncExternalStore((listener) => {
-    listeners.add(listener);
-    return () => void listeners.delete(listener);
-  }, getProfile);
+/** The profile, or the slice `select` picks; re-renders only when that slice changes. */
+export function useProfile(): Profile;
+export function useProfile<S>(select: (profile: Profile) => S): S;
+export function useProfile<S>(select?: (profile: Profile) => S): S | Profile {
+  return useStore(profileStore, select ?? ((profile: Profile) => profile as S));
 }

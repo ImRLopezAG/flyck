@@ -50,11 +50,11 @@ export function RootEffects() {
       return;
     }
     void indexChats(chatStore.get());
-    const stopIndex = chatStore.subscribe(() => void indexChats(chatStore.get()));
+    const index = chatStore.subscribe((all) => void indexChats(all));
     const stopIncoming = appRuntime.simulateIncoming ? startIncomingMessages(() => words.current) : () => {};
     if (appRuntime.prompts) void ask();
     return () => {
-      stopIndex();
+      index.unsubscribe();
       stopIncoming();
     };
   }, [signedIn, state.status]);

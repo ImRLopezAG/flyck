@@ -1,3 +1,4 @@
+import { createStore } from "flyck/store";
 import type { TranslationValues } from "use-intl/core";
 import type { Register } from "flyck";
 import type { CatalogMessages, I18nRuntimeConfig } from "../config";
@@ -33,9 +34,14 @@ let state:
       failed?: string;
     }
   | undefined;
-let current: Translator = translatorFor("en", SOURCE_ONLY, {});
+/**
+ * The translator shown now, as a store: `useStore(localeStore, (s) => s.translator.locale)` reads
+ * the locale. Wrapped in an object, since a store created from a function would compute it.
+ */
+export const localeStore = createStore<{ translator: Translator }>({
+  translator: translatorFor("en", SOURCE_ONLY, {}),
+});
 let requested = 0;
-const listeners = new Set<() => void>();
 
 function translatorFor(locale: string, config: Pick<I18nRuntimeConfig, "sourceLocale">, messages: CatalogMessages) {
   return Object.assign(createSourceTranslator(locale, config, messages), { locale, setLocale }) as Translator;
@@ -64,8 +70,7 @@ async function show(locale: string, request: number) {
   const messages = await loadCatalog(config, locale);
   // A later setLocale, or a new registration, has taken over.
   if (request !== requested || state?.config !== config) return;
-  current = translatorFor(locale, config, messages);
-  for (const listener of listeners) listener();
+  localeStore.setState(() => ({ translator: translatorFor(locale, config, messages) }));
 }
 
 /**
@@ -77,11 +82,11 @@ export function registerI18n(config: I18nRuntimeConfig | undefined, host: Locale
   requested++;
   if (config === undefined) {
     state = undefined;
-    current = translatorFor("en", SOURCE_ONLY, {});
+    localeStore.setState(() => ({ translator: translatorFor("en", SOURCE_ONLY, {}) }));
     return;
   }
   const locale = matchLocale(host.languages(), config.locales) ?? config.sourceLocale;
-  current = translatorFor(locale, config, {});
+  localeStore.setState(() => ({ translator: translatorFor(locale, config, {}) }));
   state = { config, host, ready: Promise.resolve() };
   state.ready = load(locale);
 }
@@ -102,6 +107,7 @@ export function i18nReady(): Promise<void> {
 /** The translator for the locale shown now, the same object until the locale changes. */
 export function getTranslator(): Translator {
   const failed = state?.failed;
+  const current = localeStore.state.translator;
   if (failed !== undefined && failed === current.locale) {
     state!.failed = undefined;
     // The catalog reloads in the background; listeners re-render once it has.
@@ -112,8 +118,8 @@ export function getTranslator(): Translator {
 
 /** Calls `onChange` after the locale changed and its catalog loaded. */
 export function subscribeLocale(onChange: () => void): () => void {
-  listeners.add(onChange);
-  return () => void listeners.delete(onChange);
+  const subscription = localeStore.subscribe(() => onChange());
+  return () => subscription.unsubscribe();
 }
 
 /**

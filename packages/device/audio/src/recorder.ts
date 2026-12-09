@@ -1,3 +1,4 @@
+import { createStore, type Readable } from "@tanstack/store";
 import { isAllowed, permissions } from "@flyck/permissions";
 import { audioNatives } from "./native";
 import type { AudioRecorder } from "./specs/Audio.nitro";
@@ -101,6 +102,8 @@ export interface VoiceRecorder {
   discard(uri: string): void;
   getSnapshot: () => RecorderSnapshot;
   subscribe: (listener: () => void) => () => void;
+  /** The snapshot as a `@tanstack/store` store, for `useStore` from `flyck/store` with a selector. */
+  readonly store: Readable<RecorderSnapshot>;
   /** Replaces the event hooks, such as from a component's latest render. */
   setEvents(events: VoiceRecorderEvents): void;
   /** Cancels any recording and stops polling. */
@@ -126,15 +129,16 @@ export function createVoiceRecorder(options: VoiceRecorderOptions = {}): VoiceRe
   } = options;
   let events: VoiceRecorderEvents = options;
   let native: AudioRecorder | undefined;
-  const listeners = new Set<() => void>();
+  const subscriptions = new Set<() => void>();
   let snapshot: RecorderSnapshot = { state: "idle", durationMs: 0, level: 0, levels: [] };
+  const store = createStore(snapshot);
   let heard: number[] = [];
   let timer: ReturnType<typeof setInterval> | undefined;
 
   const recorder = () => (native ??= audioNatives().recorder());
   const set = (next: Partial<RecorderSnapshot>) => {
     snapshot = { ...snapshot, ...next };
-    for (const listener of listeners) listener();
+    store.setState(() => snapshot);
   };
   const fail = (error: unknown) => {
     events.onError?.(error);
@@ -301,9 +305,15 @@ export function createVoiceRecorder(options: VoiceRecorderOptions = {}): VoiceRe
     },
     getSnapshot: () => snapshot,
     subscribe(listener) {
-      listeners.add(listener);
-      return () => void listeners.delete(listener);
+      const subscription = store.subscribe(() => listener());
+      const stop = () => {
+        subscription.unsubscribe();
+        subscriptions.delete(stop);
+      };
+      subscriptions.add(stop);
+      return stop;
     },
+    store,
     setEvents(next) {
       events = next;
     },
@@ -316,7 +326,7 @@ export function createVoiceRecorder(options: VoiceRecorderOptions = {}): VoiceRe
         fail(error);
       }
       clear();
-      listeners.clear();
+      for (const stop of [...subscriptions]) stop();
     },
   };
   return api;

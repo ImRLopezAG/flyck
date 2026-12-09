@@ -16,6 +16,8 @@ function Banner() {
 }
 ```
 
+Outside React, `networkStore` from `flyck/state` holds the same state as a [`flyck/store`](/docs/features/store) store, for `useStore(networkStore, (n) => n.isConnected)` or a `derived` store.
+
 `type` is `"wifi"`, `"cellular"`, `"ethernet"`, `"other"` or `"none"`. `isExpensive` is true on a metered connection. The state comes from `NWPathMonitor` on iOS and `ConnectivityManager` on Android.
 
 It drives TanStack Query's `onlineManager` automatically, as app state already drives `focusManager`.

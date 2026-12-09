@@ -2,6 +2,7 @@
   "title": "Features",
   "pages": [
     "packages",
+    "store",
     "i18n",
     "theme",
     "styling",
