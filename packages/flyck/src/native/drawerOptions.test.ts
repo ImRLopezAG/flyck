@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vite-plus/test";
 import { readNavigator } from "../plugin/navigatorMap";
-import { badgeText, flattenDrawer, selectedDrawerItem, type DrawerItem } from "./drawerOptions";
+import {
+  badgeText,
+  showsDrawerNavigationIcon,
+  flattenDrawer,
+  selectedDrawerItem,
+  type DrawerItem,
+} from "./drawerOptions";
 
 const lists = flattenDrawer({
   items: [
@@ -86,5 +92,17 @@ describe("a drawer layout's navigator option", () => {
   it("names every navigator in the error for another value", () => {
     const code = `export const Route = createFileRoute("/_lists")({ navigator: "sidebar" });`;
     expect(() => readNavigator("/routes/_lists.tsx", code)).toThrow(/"stack", "tabs", "split" or "drawer"/);
+  });
+});
+
+describe("showsDrawerNavigationIcon", () => {
+  const root = { isRoot: true, ownsLeading: false };
+  it("shows on the stack's first screen by default", () => {
+    expect(showsDrawerNavigationIcon({}, root)).toBe(true);
+  });
+  it("is left out when opted out, off the first screen, or when the screen has leading items", () => {
+    expect(showsDrawerNavigationIcon({ navigationIcon: false }, root)).toBe(false);
+    expect(showsDrawerNavigationIcon({}, { ...root, isRoot: false })).toBe(false);
+    expect(showsDrawerNavigationIcon({}, { ...root, ownsLeading: true })).toBe(false);
   });
 });

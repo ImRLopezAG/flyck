@@ -70,6 +70,9 @@ namespace margelo::nitro::flyck {
     void setDrawerWidth(double drawerWidth);
     bool getSwipeEnabled();
     void setSwipeEnabled(bool swipeEnabled);
+    bool getNavigationIcon();
+    void setNavigationIcon(bool navigationIcon);
+    bool getNavigationIconShown();
     double getTintColor();
     void setTintColor(double tintColor);
     bool getIsOpen();

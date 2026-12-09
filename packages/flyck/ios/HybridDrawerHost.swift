@@ -328,6 +328,9 @@ final class HybridDrawerHost: HybridDrawerHostSpec {
   var drawerType: DrawerHostType = .automatic { didSet { needsUpdate = true } }
   var drawerWidth = 300.0 { didSet { needsUpdate = true } }
   var swipeEnabled = true { didSet { needsUpdate = true } }
+  /// Android only: iOS shows the drawer from the sidebar button its screen adds itself.
+  var navigationIcon = false
+  var navigationIconShown: Bool { false }
   var tintColor = -1.0 { didSet { needsUpdate = true } }
   var onSelect: (any Callback<String, Void>)?
   var onOpenChange: (any Callback<Bool, Void>)?

@@ -21,6 +21,19 @@ import { ACCENT, Avatar, Badge, icon, Secondary, SmallIcon, Title } from "../../
 
 const FILTERS: readonly ChatFilter[] = ["all", "unread", "favorites", "groups"];
 
+const MORE = {
+  title: "More",
+  ios: { icon: "ellipsis" },
+  android: { icon: "ic_more_vert" },
+  menu: [
+    { title: "Lists", icon: { ios: "sidebar.leading" }, onPress: () => openDrawer() },
+    { title: "Select chats", icon: { ios: "checkmark.circle" }, onPress: () => {} },
+    { title: "Read all", icon: { ios: "envelope.open" }, onPress: () => readAll() },
+    { title: "Archived", icon: { ios: "archivebox" }, to: "/chats/archived" },
+    { title: "Settings", icon: { ios: "gearshape" }, to: "/settings" },
+  ],
+};
+
 const LIST_IDS: readonly string[] = CHAT_LISTS.map((list) => list.id);
 
 // The chat list, under a large native title. "…" opens a native menu, whose Lists entry opens
@@ -35,26 +48,15 @@ export const Route = createFileRoute("/_tabs/chats/_lists/")({
   screen: {
     title: "Chats",
     headerLargeTitle: true,
-    headerLeftItems: [
-      {
-        title: "More",
-        ios: { icon: "ellipsis" },
-        android: { icon: "ic_more_vert" },
-        menu: [
-          { title: "Lists", icon: { ios: "sidebar.leading" }, onPress: () => openDrawer() },
-          { title: "Select chats", icon: { ios: "checkmark.circle" }, onPress: () => {} },
-          { title: "Read all", icon: { ios: "envelope.open" }, onPress: () => readAll() },
-          { title: "Archived", icon: { ios: "archivebox" }, to: "/chats/archived" },
-          { title: "Settings", icon: { ios: "gearshape" }, to: "/settings" },
-        ],
-      },
-    ],
+    // iOS: "…" leads the bar. Android: the drawer's navigation icon leads the top app bar (added
+    // by the drawer layout) and "…" is the overflow at the end, as Material places them.
+    ...(Platform.OS === "ios" ? { headerLeftItems: [MORE] } : {}),
     // iOS: a prominent "+" in the bar. Android: the Material new-chat FAB instead (NewChatFab).
     headerRightItems: [
       { title: "Camera", ios: { icon: "camera" }, android: { icon: "ic_camera" }, onPress: () => {} },
       ...(Platform.OS === "ios"
         ? [{ title: "New chat", ios: { icon: "plus" }, style: "prominent" as const, to: "/new-chat" as const }]
-        : []),
+        : [MORE]),
     ],
   },
   component: function Chats() {

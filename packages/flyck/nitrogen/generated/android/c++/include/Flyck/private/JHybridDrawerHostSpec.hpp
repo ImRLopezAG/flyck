@@ -93,6 +93,9 @@ namespace margelo::nitro::flyck {
     void setDrawerWidth(jdouble drawerWidth);
     jboolean getSwipeEnabled();
     void setSwipeEnabled(jboolean swipeEnabled);
+    jboolean getNavigationIcon();
+    void setNavigationIcon(jboolean navigationIcon);
+    jboolean getNavigationIconShown();
     jdouble getTintColor();
     void setTintColor(jdouble tintColor);
     jboolean getIsOpen();

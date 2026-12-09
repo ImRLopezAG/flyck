@@ -22,7 +22,15 @@ import { useMatchScope } from "../router/context";
 import type { AnyFlyck } from "../router/createRouter";
 import { useRouter } from "../router/hooks";
 import type { DrawerHost, DrawerHostItem, DrawerHostType } from "../specs/DrawerHost.nitro";
-import { badgeText, flattenDrawer, selectedDrawerItem, type DrawerItem, type DrawerOption } from "./drawerOptions";
+import {
+  badgeText,
+  showsDrawerNavigationIcon,
+  flattenDrawer,
+  selectedDrawerItem,
+  type DrawerItem,
+  type DrawerOption,
+} from "./drawerOptions";
+import { useNavigation, useRoute } from "nitro-ui-navigation";
 import { loadHybrid } from "./hybrid";
 import { useIsFocused } from "./screenEvents";
 
@@ -36,6 +44,7 @@ interface NativeDrawerProps extends SharedViewProps {
   drawerWidth: number;
   swipeEnabled: boolean;
   tintColor: number;
+  navigationIcon: boolean;
   onSelect: (id: string) => void;
   onOpenChange: (open: boolean) => void;
   onContentInsetChange: (left: number, right: number) => void;
@@ -63,6 +72,7 @@ const NativeDrawer = registerView("FlyckDrawer", (props) => props.host, {
   drawerWidth: set("drawerWidth"),
   swipeEnabled: set("swipeEnabled"),
   tintColor: set("tintColor"),
+  navigationIcon: set("navigationIcon"),
   onSelect: set("onSelect"),
   onOpenChange: set("onOpenChange"),
   onContentInsetChange: set("onContentInsetChange"),
@@ -104,6 +114,8 @@ export interface DrawerSnapshot {
   /** Read from the native drawer. */
   isOpen: boolean;
   isDocked: boolean;
+  /** Android: whether the screen's top app bar shows the drawer's navigation icon, read from the native bar. */
+  navigationIconShown: boolean;
   focused: boolean;
   controls: DrawerControls;
   /** Picks an item as a tap on its row does. */
@@ -171,6 +183,8 @@ export function DrawerNavigator({ layoutId, children }: { layoutId: string; chil
   const [host] = useState(() => loadHybrid<DrawerHost>("DrawerHost"));
   const [isOpen, setOpen] = useState(false);
   const [inset, setInset] = useState({ left: 0, right: 0 });
+  const navigation = useNavigation<{ getState(): { routes: readonly { key: string }[] } }>();
+  const screenRoute = useRoute();
 
   const option = (router.routesById as Record<string, { options: { drawer?: DrawerOption } }>)[layoutId]?.options
     .drawer;
@@ -256,6 +270,7 @@ export function DrawerNavigator({ layoutId, children }: { layoutId: string; chil
         itemIds: latest.current.items.map((item) => item.id),
         isOpen: host?.isOpen ?? false,
         isDocked: controlsRef.current.isDocked,
+        navigationIconShown: host?.navigationIconShown ?? false,
         focused: focusedRef.current,
         controls: controlsRef.current,
         select: onSelect,
@@ -282,7 +297,12 @@ export function DrawerNavigator({ layoutId, children }: { layoutId: string; chil
         title={options.title ?? ""}
         drawerType={options.type ?? "automatic"}
         drawerWidth={options.width ?? 300}
-        swipeEnabled={options.swipeEnabled ?? true}
+        // Only the focused screen's edge opens it: the drawer sits on the window over every screen.
+        swipeEnabled={(options.swipeEnabled ?? true) && focused}
+        navigationIcon={showsDrawerNavigationIcon(options, {
+          isRoot: navigation.getState().routes[0]?.key === screenRoute.key,
+          ownsLeading: hasLeadingItems(router, leaf),
+        })}
         tintColor={themeTint(theme)}
         onSelect={onSelect}
         onOpenChange={setOpen}
@@ -292,4 +312,12 @@ export function DrawerNavigator({ layoutId, children }: { layoutId: string; chil
       </NativeDrawer>
     </DrawerContext.Provider>
   );
+}
+
+/** Whether the leaf route's screen sets its own leading bar items. */
+function hasLeadingItems(router: AnyFlyck, leaf: AnyRouteMatch | undefined): boolean {
+  const routes = router.routesById as Record<string, { options: { screen?: unknown } }>;
+  const screen = leaf === undefined ? undefined : routes[leaf.routeId]?.options.screen;
+  const options = (typeof screen === "function" ? undefined : screen) as { headerLeftItems?: unknown } | undefined;
+  return options?.headerLeftItems !== undefined;
 }

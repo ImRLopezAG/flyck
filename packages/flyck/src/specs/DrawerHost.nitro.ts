@@ -59,6 +59,13 @@ export declare class DrawerHost extends View {
   drawerWidth: number;
   /** Whether an edge swipe opens the modal drawer. */
   swipeEnabled: boolean;
+  /**
+   * Android: whether the top app bar of the screen the drawer is in shows the Material menu
+   * glyph as its navigation icon, opening the modal drawer. Not shown while docked. iOS ignores it.
+   */
+  navigationIcon: boolean;
+  /** Android: whether the screen's top app bar shows the drawer's navigation icon now. For tests. */
+  readonly navigationIconShown: boolean;
   /** The selection colour as 0xRRGGBBAA, or -1 for the platform's. */
   tintColor: number;
   /** Whether the modal list is open, or the docked list shown. */

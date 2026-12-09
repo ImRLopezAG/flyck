@@ -51,6 +51,13 @@ export interface DrawerOptions {
   swipeEnabled?: boolean;
   /** The selected item's id, in place of the one that matches the location. */
   selected?: string;
+  /**
+   * Android: whether the first screen of the layout's stack shows the Material menu glyph as the
+   * navigation icon of its top app bar, opening the modal drawer. It is left out while the list
+   * is docked, on screens that can go back, and when the route sets `headerLeftItems`.
+   * Defaults to true.
+   */
+  navigationIcon?: boolean;
 }
 
 /** What a drawer layout's `drawer` option can be: options, or a function re-run as the router invalidates. */
@@ -118,3 +125,14 @@ export function selectedDrawerItem(
 }
 
 const trim = (pathname: string) => (pathname.length > 1 ? pathname.replace(/\/+$/, "") : pathname);
+
+/**
+ * Whether the drawer's screen gets the Android navigation icon: on the stack's first screen,
+ * unless the layout opts out or the screen's own leading items take the bar's start.
+ */
+export function showsDrawerNavigationIcon(
+  options: Pick<DrawerOptions, "navigationIcon">,
+  screen: { isRoot: boolean; ownsLeading: boolean },
+): boolean {
+  return (options.navigationIcon ?? true) && screen.isRoot && !screen.ownsLeading;
+}

@@ -21,6 +21,8 @@ public protocol HybridDrawerHostSpec_protocol: HybridDrawerHostSpec_base, Hybrid
   var drawerType: DrawerHostType { get set }
   var drawerWidth: Double { get set }
   var swipeEnabled: Bool { get set }
+  var navigationIcon: Bool { get set }
+  var navigationIconShown: Bool { get }
   var tintColor: Double { get set }
   var isOpen: Bool { get }
   var onSelect: (any Callback<(/* id */ String), Void>)? { get set }

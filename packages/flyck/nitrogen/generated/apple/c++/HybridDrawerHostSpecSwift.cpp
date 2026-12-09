@@ -74,6 +74,18 @@ namespace margelo::nitro::flyck {
     return _swiftPart.setSwipeEnabled(swipeEnabled);
   }
 
+  bool HybridDrawerHostSpecSwift::getNavigationIcon() {
+    return _swiftPart.getNavigationIcon();
+  }
+
+  void HybridDrawerHostSpecSwift::setNavigationIcon(bool navigationIcon) {
+    return _swiftPart.setNavigationIcon(navigationIcon);
+  }
+
+  bool HybridDrawerHostSpecSwift::getNavigationIconShown() {
+    return _swiftPart.getNavigationIconShown();
+  }
+
   double HybridDrawerHostSpecSwift::getTintColor() {
     return _swiftPart.getTintColor();
   }
@@ -159,6 +171,8 @@ namespace margelo::nitro::flyck {
       clazz.registerHybridProperty("drawerType", &HybridDrawerHostSpecSwift::getDrawerType, &HybridDrawerHostSpecSwift::setDrawerType);
       clazz.registerHybridProperty("drawerWidth", &HybridDrawerHostSpecSwift::getDrawerWidth, &HybridDrawerHostSpecSwift::setDrawerWidth);
       clazz.registerHybridProperty("swipeEnabled", &HybridDrawerHostSpecSwift::getSwipeEnabled, &HybridDrawerHostSpecSwift::setSwipeEnabled);
+      clazz.registerHybridProperty("navigationIcon", &HybridDrawerHostSpecSwift::getNavigationIcon, &HybridDrawerHostSpecSwift::setNavigationIcon);
+      clazz.registerHybridProperty("navigationIconShown", &HybridDrawerHostSpecSwift::getNavigationIconShown);
       clazz.registerHybridProperty("tintColor", &HybridDrawerHostSpecSwift::getTintColor, &HybridDrawerHostSpecSwift::setTintColor);
       clazz.registerHybridProperty("isOpen", &HybridDrawerHostSpecSwift::getIsOpen);
       clazz.registerHybridProperty("onSelect", &HybridDrawerHostSpecSwift::getOnSelect, &HybridDrawerHostSpecSwift::setOnSelect);

@@ -2,6 +2,7 @@ import "./app";
 import { describe, expect, it, waitFor } from "nitro-ui-harness";
 import { renderRouter, simulateDeepLink } from "@flyck/testing";
 import { drawerSnapshots } from "flyck/internal";
+import { Platform } from "nitro-ui-core";
 import { routeTree } from "../src/routeTree.gen";
 import { CONTACT } from "../src/chat/conversation";
 import { chatStore, resetChats, unreadChats, updateChat } from "../src/app/store";
@@ -146,6 +147,13 @@ describe("navigation", () => {
     await waitFor(() => expect(lists()!.isOpen).toBe(true));
     lists()!.controls.close();
     await waitFor(() => expect(lists()!.isOpen).toBe(false));
+  });
+
+  it("puts the drawer's navigation icon in the Android top app bar", async () => {
+    await open("/chats");
+    await waitFor(() => expect(lists()).toBeDefined());
+    // iOS opens the drawer from the "…" menu and an edge swipe; the toggle is Android's.
+    await waitFor(() => expect(lists()!.navigationIconShown).toBe(Platform.OS === "android"));
   });
 
   it("keeps the conversation outside the drawer", async () => {

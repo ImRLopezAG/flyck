@@ -76,6 +76,16 @@ abstract class HybridDrawerHostSpec: com.margelo.nitro.renderer.HybridViewSpec()
   @get:Keep
   @set:DoNotStrip
   @set:Keep
+  abstract var navigationIcon: Boolean
+
+  @get:DoNotStrip
+  @get:Keep
+  abstract val navigationIconShown: Boolean
+
+  @get:DoNotStrip
+  @get:Keep
+  @set:DoNotStrip
+  @set:Keep
   abstract var tintColor: Double
 
   @get:DoNotStrip

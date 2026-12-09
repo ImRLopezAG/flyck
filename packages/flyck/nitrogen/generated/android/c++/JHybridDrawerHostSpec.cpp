@@ -44,6 +44,8 @@ namespace margelo::nitro::flyck {
       clazz.registerHybridProperty("drawerType", &JHybridDrawerHostSpec::getDrawerType, &JHybridDrawerHostSpec::setDrawerType);
       clazz.registerHybridProperty("drawerWidth", &JHybridDrawerHostSpec::getDrawerWidth, &JHybridDrawerHostSpec::setDrawerWidth);
       clazz.registerHybridProperty("swipeEnabled", &JHybridDrawerHostSpec::getSwipeEnabled, &JHybridDrawerHostSpec::setSwipeEnabled);
+      clazz.registerHybridProperty("navigationIcon", &JHybridDrawerHostSpec::getNavigationIcon, &JHybridDrawerHostSpec::setNavigationIcon);
+      clazz.registerHybridProperty("navigationIconShown", &JHybridDrawerHostSpec::getNavigationIconShown);
       clazz.registerHybridProperty("tintColor", &JHybridDrawerHostSpec::getTintColor, &JHybridDrawerHostSpec::setTintColor);
       clazz.registerHybridProperty("isOpen", &JHybridDrawerHostSpec::getIsOpen);
       clazz.registerHybridProperty("onSelect", &JHybridDrawerHostSpec::getOnSelect, &JHybridDrawerHostSpec::setOnSelect);
@@ -154,6 +156,20 @@ namespace margelo::nitro::flyck {
   void JHybridDrawerHostSpec::setSwipeEnabled(jboolean swipeEnabled) {
     static const auto __method = CxxPart::getClass()->getNonvirtualMethod<void(jboolean /* swipeEnabled */)>("setSwipeEnabled");
     __method(_javaPart, CxxPart::getClass(), swipeEnabled);
+  }
+  jboolean JHybridDrawerHostSpec::getNavigationIcon() {
+    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jboolean()>("getNavigationIcon");
+    auto __result = __method(_javaPart, CxxPart::getClass());
+    return __result;
+  }
+  void JHybridDrawerHostSpec::setNavigationIcon(jboolean navigationIcon) {
+    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<void(jboolean /* navigationIcon */)>("setNavigationIcon");
+    __method(_javaPart, CxxPart::getClass(), navigationIcon);
+  }
+  jboolean JHybridDrawerHostSpec::getNavigationIconShown() {
+    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jboolean()>("getNavigationIconShown");
+    auto __result = __method(_javaPart, CxxPart::getClass());
+    return __result;
   }
   jdouble JHybridDrawerHostSpec::getTintColor() {
     static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jdouble()>("getTintColor");

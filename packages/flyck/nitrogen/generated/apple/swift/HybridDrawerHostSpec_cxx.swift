@@ -197,6 +197,20 @@ public final class HybridDrawerHostSpec_cxx: HybridViewSpec_cxx {
     __implementation.swipeEnabled = swipeEnabled
   }
 
+  public final func getNavigationIcon() -> Bool {
+    let value = __implementation.navigationIcon
+    return value
+  }
+
+  public final func setNavigationIcon(navigationIcon: Bool) -> Void {
+    __implementation.navigationIcon = navigationIcon
+  }
+
+  public final func getNavigationIconShown() -> Bool {
+    let value = __implementation.navigationIconShown
+    return value
+  }
+
   public final func getTintColor() -> Double {
     let value = __implementation.tintColor
     return value

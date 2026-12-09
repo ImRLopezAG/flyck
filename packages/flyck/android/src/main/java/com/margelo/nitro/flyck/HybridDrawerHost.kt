@@ -3,10 +3,14 @@ package com.margelo.nitro.flyck
 import android.annotation.SuppressLint
 import android.content.Context
 import android.content.res.ColorStateList
+import android.graphics.Rect
 import android.util.TypedValue
 import android.view.Menu
+import android.view.MotionEvent
 import android.view.SubMenu
 import android.view.View
+import android.view.ViewTreeObserver
+import androidx.appcompat.widget.Toolbar
 import android.view.ViewGroup
 import android.widget.TextView
 import androidx.activity.BackEventCompat
@@ -29,10 +33,12 @@ import com.margelo.nitro.renderer.ViewState
 import kotlin.math.roundToInt
 
 // A drawer for a flyck `navigator: "drawer"` layout: a Material NavigationView in a
-// DrawerLayout. It is modal (edge swipe, scrim, predictive back) below Material's expanded
-// width, and a standard drawer beside the content from it: there the NavigationView leaves the
-// DrawerLayout, whose open drawer would take every touch on the content. The routed content
-// keeps its Yoga frames, and React moves it aside by the drawer's width while it is docked.
+// DrawerLayout. Below Material's expanded width it is a modal navigation drawer: the DrawerLayout
+// is attached to the window's decor view, above the top app bar, the bottom navigation and the
+// status bar, as Material places it, with an edge swipe, scrim and predictive back. From the
+// expanded width it is a standard drawer docked beside the content, inside the host. The routed
+// content stays in the host at its Yoga frames, and React moves it aside by the drawer's width
+// while it is docked.
 
 /** Lays its children out at their Yoga frames, which are relative to the drawer host. */
 private class YogaSlot(context: Context) : ViewGroup(context) {
@@ -61,9 +67,44 @@ private class YogaSlot(context: Context) : ViewGroup(context) {
   }
 }
 
-/** The host: a DrawerLayout filling it, and the NavigationView beside it while docked. */
+/**
+ * The modal drawer, on the window's decor view over the whole screen. Its content is empty, so
+ * while the drawer is closed it lets touches through to the app below, except a touch that
+ * starts on the leading edge of the host's screen while swiping is allowed: that one opens it.
+ */
+internal class WindowDrawer(context: Context, private val anchor: View) : DrawerLayout(context) {
+  var swipeAllowed = true
+  private var passing = false
+  private val edge = (20 * context.resources.displayMetrics.density).roundToInt()
+
+  init {
+    addView(View(context), LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+    fitsSystemWindows = false
+  }
+
+  private fun claims(event: MotionEvent): Boolean {
+    if (isDrawerVisible(GravityCompat.START)) return true
+    if (!swipeAllowed || !anchor.isShown) return false
+    val bounds = Rect()
+    if (!anchor.getGlobalVisibleRect(bounds)) return false
+    val x = event.rawX.roundToInt()
+    val y = event.rawY.roundToInt()
+    if (y < bounds.top || y >= bounds.bottom) return false
+    val rtl = layoutDirection == View.LAYOUT_DIRECTION_RTL
+    return if (rtl) x >= bounds.right - edge else x < bounds.left + edge
+  }
+
+  override fun dispatchTouchEvent(event: MotionEvent): Boolean {
+    if (event.actionMasked == MotionEvent.ACTION_DOWN) passing = !claims(event)
+    // Returning false on the down lets the decor view offer the gesture to the app below.
+    if (passing) return false
+    return super.dispatchTouchEvent(event)
+  }
+}
+
+/** The host: the routed content, the docked NavigationView beside it, and the modal drawer on the window. */
 class DrawerHostView(context: Context) : NitroViewGroup(context) {
-  val drawer = DrawerLayout(context)
+  internal val drawer = WindowDrawer(context, this)
   internal val slot: ViewGroup = YogaSlot(context)
   val navigation = NavigationView(context)
   var onWidthChanged: (() -> Unit)? = null
@@ -72,11 +113,7 @@ class DrawerHostView(context: Context) : NitroViewGroup(context) {
   var drawerWidthPixels = 0
 
   init {
-    drawer.addView(slot, DrawerLayout.LayoutParams(MATCH, MATCH))
-    addView(drawer)
-    // The host sits below the screen's top app bar, so the panel takes no system bar insets.
-    ViewCompat.setOnApplyWindowInsetsListener(navigation) { _, insets -> insets }
-    navigation.fitsSystemWindows = false
+    addView(slot, LayoutParams(MATCH, MATCH))
     dock(false)
   }
 
@@ -85,13 +122,20 @@ class DrawerHostView(context: Context) : NitroViewGroup(context) {
     (navigation.parent as? ViewGroup)?.removeView(navigation)
     docked = next
     if (next) {
+      // Docked beside the content, below the app bar: no system bar insets.
+      navigation.fitsSystemWindows = false
+      ViewCompat.setOnApplyWindowInsetsListener(navigation) { _, insets -> insets }
       addView(navigation, LayoutParams(drawerWidthPixels, MATCH))
     } else {
+      // Over the whole window: the panel pads itself below the status bar.
+      ViewCompat.setOnApplyWindowInsetsListener(navigation, null)
+      navigation.fitsSystemWindows = true
       drawer.addView(
         navigation,
         DrawerLayout.LayoutParams(drawerWidthPixels, MATCH).apply { gravity = GravityCompat.START },
       )
     }
+    attachWindowDrawer()
     requestLayout()
   }
 
@@ -100,6 +144,108 @@ class DrawerHostView(context: Context) : NitroViewGroup(context) {
     drawerWidthPixels = pixels
     navigation.layoutParams = navigation.layoutParams?.apply { width = pixels }
     requestLayout()
+  }
+
+  /**
+   * Whether the screen's top app bar shows the menu glyph as its navigation icon, opening the
+   * modal drawer. NitroUI's stack sets the toolbar's navigation icon and listener on every header
+   * update (a back arrow, or none on a stack's first screen), so the drawer puts its own back
+   * before each draw while it wants one.
+   */
+  var showsNavigationIcon = false
+    set(next) {
+      if (field == next) return
+      field = next
+      if (next) keepNavigationIcon() else releaseNavigationIcon()
+    }
+  private var toolbar: Toolbar? = null
+  val navigationIconShown: Boolean
+    get() = menuIcon != null && toolbar?.navigationIcon === menuIcon
+  private var menuIcon: android.graphics.drawable.Drawable? = null
+  private val iconKeeper = ViewTreeObserver.OnPreDrawListener { applyNavigationIcon() }
+
+  private fun screenToolbar(): Toolbar? {
+    var view = parent as? View
+    while (view != null) {
+      if (view.javaClass.simpleName == "NavigationStackScreenView") return findToolbar(view)
+      view = view.parent as? View
+    }
+    return null
+  }
+
+  private fun findToolbar(view: View): Toolbar? {
+    if (view is Toolbar) return view
+    if (view !is ViewGroup) return null
+    // The screen's own bar, not one inside its content.
+    for (index in 0 until view.childCount) {
+      val child = view.getChildAt(index)
+      if (child === this || child.tag is ViewState) continue
+      findToolbar(child)?.let { return it }
+    }
+    return null
+  }
+
+  private fun keepNavigationIcon() {
+    if (!isAttachedToWindow) return
+    val bar = toolbar ?: screenToolbar() ?: return
+    toolbar = bar
+    bar.viewTreeObserver.addOnPreDrawListener(iconKeeper)
+    applyNavigationIcon()
+  }
+
+  private fun releaseNavigationIcon() {
+    val bar = toolbar ?: return
+    bar.viewTreeObserver.removeOnPreDrawListener(iconKeeper)
+    if (bar.navigationIcon === menuIcon) {
+      bar.navigationIcon = null
+      bar.setNavigationOnClickListener(null)
+    }
+    toolbar = null
+  }
+
+  /** Returns false, cancelling this draw, when it had to put the icon back. */
+  private fun applyNavigationIcon(): Boolean {
+    val bar = toolbar ?: return true
+    if (!showsNavigationIcon || docked) return true
+    val icon = menuIcon ?: run {
+      val id = resources.getIdentifier("flyck_symbol_menu", "drawable", context.packageName)
+      if (id == 0) return true
+      androidx.core.content.ContextCompat.getDrawable(context, id)?.mutate()?.also { menuIcon = it }
+    } ?: return true
+    // A stack screen that can go back keeps its back arrow.
+    if (bar.navigationIcon != null && bar.navigationIcon !== icon) return true
+    if (bar.navigationIcon === icon) return true
+    icon.setTint(MaterialColors.getColor(bar, com.google.android.material.R.attr.colorOnSurface))
+    bar.navigationIcon = icon
+    val label = resources.getIdentifier("flyck_drawer_open", "string", context.packageName)
+    bar.navigationContentDescription = if (label != 0) context.getString(label) else "Open navigation drawer"
+    bar.setNavigationOnClickListener { drawer.openDrawer(GravityCompat.START) }
+    return false
+  }
+
+  /** The modal drawer is on the window while the host is, and only while it is modal. */
+  private fun attachWindowDrawer() {
+    val decor = if (isAttachedToWindow && !docked) rootView as? ViewGroup else null
+    val current = drawer.parent as? ViewGroup
+    if (current === decor) return
+    current?.removeView(drawer)
+    if (decor != null) {
+      decor.addView(drawer, ViewGroup.LayoutParams(MATCH, MATCH))
+      ViewCompat.requestApplyInsets(drawer)
+    }
+  }
+
+  override fun onAttachedToWindow() {
+    super.onAttachedToWindow()
+    attachWindowDrawer()
+    if (showsNavigationIcon) keepNavigationIcon()
+  }
+
+  override fun onDetachedFromWindow() {
+    releaseNavigationIcon()
+    drawer.closeDrawer(GravityCompat.START, false)
+    (drawer.parent as? ViewGroup)?.removeView(drawer)
+    super.onDetachedFromWindow()
   }
 
   override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
@@ -114,7 +260,7 @@ class DrawerHostView(context: Context) : NitroViewGroup(context) {
         ((state?.layoutFrame?.height ?: 0.0) * density).roundToInt()
       else MeasureSpec.getSize(heightMeasureSpec)
     setMeasuredDimension(width, height)
-    drawer.measure(MeasureSpec.makeMeasureSpec(width, MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(height, MeasureSpec.EXACTLY))
+    slot.measure(MeasureSpec.makeMeasureSpec(width, MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(height, MeasureSpec.EXACTLY))
     if (docked) {
       navigation.measure(
         MeasureSpec.makeMeasureSpec(drawerWidthPixels, MeasureSpec.EXACTLY),
@@ -125,7 +271,7 @@ class DrawerHostView(context: Context) : NitroViewGroup(context) {
 
   override fun onLayout(changed: Boolean, l: Int, t: Int, r: Int, b: Int) {
     val width = r - l
-    drawer.layout(0, 0, width, b - t)
+    slot.layout(0, 0, width, b - t)
     if (docked) {
       val rtl = layoutDirection == View.LAYOUT_DIRECTION_RTL
       val left = if (rtl) width - drawerWidthPixels else 0
@@ -199,6 +345,10 @@ private constructor(override val nativeState: ViewState, private val host: Drawe
     set(next) { field = next; needsUpdate = true }
   override var tintColor: Double = -1.0
     set(next) { field = next; needsUpdate = true }
+  override var navigationIcon: Boolean = false
+    set(next) { field = next; needsUpdate = true }
+  override val navigationIconShown: Boolean
+    get() = host.navigationIconShown
   override var onSelect: Callback<(id: String) -> Unit>? = null
   override var onOpenChange: Callback<(open: Boolean) -> Unit>? = null
   override var onContentInsetChange: Callback<(left: Double, right: Double) -> Unit>? = null
@@ -284,6 +434,7 @@ private constructor(override val nativeState: ViewState, private val host: Drawe
     }
     val docked = permanent && !dockedHidden
     host.dock(docked)
+    host.drawer.swipeAllowed = !permanent && swipeEnabled
     host.drawer.setDrawerLockMode(
       when {
         permanent -> DrawerLayout.LOCK_MODE_LOCKED_CLOSED
@@ -292,6 +443,7 @@ private constructor(override val nativeState: ViewState, private val host: Drawe
       },
       GravityCompat.START,
     )
+    host.showsNavigationIcon = navigationIcon && !permanent
     val rtl = host.layoutDirection == View.LAYOUT_DIRECTION_RTL
     if (docked != reportedDocked || rtl != reportedRightToLeft) {
       reportedDocked = docked
