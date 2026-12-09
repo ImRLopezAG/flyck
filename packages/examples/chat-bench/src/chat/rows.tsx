@@ -520,8 +520,8 @@ export function chatRenderers(
   const sized = sizedLayouts(layout);
   const styles = paletteStyles(palette);
   return {
-    day: ({ item, index }) => {
-      chat.bound(index);
+    day: ({ item, getIndex }) => {
+      chat.bound(getIndex());
       return (
         <View layout={DAY.row}>
           <View layout={DAY.pill} style={styles.dayPill}>
@@ -532,19 +532,19 @@ export function chatRenderers(
         </View>
       );
     },
-    text: ({ item, index }) => {
+    text: ({ item, getIndex }) => {
       const start = now();
-      chat.bound(index);
+      chat.bound(getIndex());
       return timed("text", start, <TextRow row={item.data} chat={chat} sized={sized} styles={styles} />);
     },
-    photo: ({ item, index }) => {
+    photo: ({ item, getIndex }) => {
       const start = now();
-      chat.bound(index);
+      chat.bound(getIndex());
       return timed("photo", start, <PhotoRow row={item.data} chat={chat} sized={sized} styles={styles} />);
     },
-    voice: ({ item, index }) => {
+    voice: ({ item, getIndex }) => {
       const start = now();
-      chat.bound(index);
+      chat.bound(getIndex());
       return timed("voice", start, <VoiceRow row={item.data} chat={chat} styles={styles} />);
     },
   };
