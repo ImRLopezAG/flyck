@@ -6,7 +6,9 @@ import PackageDescription
 let name = "TextMetrics"
 let generated = "nitrogen/generated"
 let nitroDependencies: [Target.Dependency] = [
-  .product(name: "NitroModules", package: "nitro-core")
+  .product(name: "NitroModules", package: "nitro-core"),
+  // RichText is a NitroUI view.
+  .product(name: "NitroUIRenderer", package: "nitro-ui-renderer"),
 ]
 let cxxSettings: [CXXSetting] = [
   .define("DEBUG", .when(configuration: .debug)),
@@ -43,7 +45,8 @@ let package = Package(
     .library(name: name, targets: ["\(name)Cxx", name, "\(name)SwiftBridge"])
   ],
   dependencies: [
-    .package(path: "../nitro-core")
+    .package(path: "../nitro-core"),
+    .package(path: "../nitro-ui-renderer"),
   ],
   targets: [
     .target(
