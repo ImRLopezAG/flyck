@@ -1,57 +1,118 @@
 import "./app";
-import { describe, expect, it } from "nitro-ui-harness";
+import { describe, expect, it, waitFor } from "nitro-ui-harness";
 import { renderRouter, simulateDeepLink } from "@flyck/testing";
 import { routeTree } from "../src/routeTree.gen";
 import { CONTACT } from "../src/chat/conversation";
+import { chatStore, resetChats, unreadChats, updateChat } from "../src/app/store";
 
-// The app's navigation: tabs, the chats split view, the new-chat modal and the attach sheet.
+// The app's navigation: five tabs, the chat list's filters, the conversation stack, the new-chat
+// and settings modals, sheets, the full-screen story and deep links.
 
 async function open(initialUrl: string) {
+  resetChats();
   const app = await renderRouter({ routeTree, initialUrl, linking: { prefixes: ["chatbench://"] } });
   await app.settle();
   return app;
 }
 
+const path = (app: Awaited<ReturnType<typeof open>>) => app.router.state.location.pathname;
+
 describe("navigation", () => {
   it("opens on the Chats tab", async () => {
     const app = await open("/");
-    expect(app.router.state.location.pathname).toBe("/chats");
+    expect(path(app)).toBe("/chats");
   });
 
-  it("switches to the Calls and Settings tabs", async () => {
+  it("switches between the five tabs", async () => {
     const app = await open("/chats");
-    await app.router.navigate({ to: "/calls" });
-    await app.settle();
-    expect(app.router.state.location.pathname).toBe("/calls");
-    await app.router.navigate({ to: "/settings" });
-    await app.settle();
-    expect(app.router.state.location.pathname).toBe("/settings");
+    for (const tab of ["/updates", "/calls", "/communities", "/you", "/chats"] as const) {
+      await app.router.navigate({ to: tab });
+      await app.settle();
+      expect(path(app)).toBe(tab);
+    }
+    app.expectInSync();
   });
 
-  it("opens the new-chat modal and starts the chat from it", async () => {
+  it("filters the chat list through its search param", async () => {
+    const app = await open("/chats?filter=unread");
+    expect(app.router.state.location.search).toEqual({ filter: "unread" });
+    await app.router.navigate({ to: "/chats", search: { filter: "groups" } });
+    await app.settle();
+    expect(app.router.state.location.search).toEqual({ filter: "groups" });
+  });
+
+  it("archives a chat and lists it under Archived", async () => {
+    const app = await open("/chats");
+    updateChat("rafa", { archived: true });
+    await app.router.navigate({ to: "/chats/archived" });
+    await app.settle();
+    expect(path(app)).toBe("/chats/archived");
+    expect(chatStore.get().find((chat) => chat.id === "rafa")?.archived).toBe(true);
+  });
+
+  it("counts unread chats for the tab badge", async () => {
+    await open("/chats");
+    const before = unreadChats(chatStore.get());
+    updateChat("maya", { unread: 0 });
+    expect(unreadChats(chatStore.get())).toBe(before - 1);
+  });
+
+  it("opens the new-chat modal and starts a chat from it", async () => {
     const app = await open("/chats");
     await app.router.navigate({ to: "/new-chat" });
     await app.settle();
-    expect(app.router.state.location.pathname).toBe("/new-chat");
-    app.router.history.replace(`/chats/${CONTACT.id}`);
+    expect(path(app)).toBe("/new-chat");
+    app.router.history.replace("/chats/ilya");
     await app.settle();
-    expect(app.router.state.location.pathname).toBe(`/chats/${CONTACT.id}`);
+    expect(path(app)).toBe("/chats/ilya");
   });
 
   it("opens the attach sheet over the conversation", async () => {
     const app = await open(`/chats/${CONTACT.id}`);
     await app.router.navigate({ to: "/attach/$chatId", params: { chatId: CONTACT.id } });
     await app.settle();
-    expect(app.router.state.location.pathname).toBe(`/attach/${CONTACT.id}`);
+    expect(path(app)).toBe(`/attach/${CONTACT.id}`);
     app.router.history.back();
     await app.settle();
-    expect(app.router.state.location.pathname).toBe(`/chats/${CONTACT.id}`);
+    expect(path(app)).toBe(`/chats/${CONTACT.id}`);
+  });
+
+  it("pushes a settings page inside the settings modal", async () => {
+    const app = await open("/you");
+    await app.router.navigate({ to: "/settings" });
+    await app.settle();
+    expect(path(app)).toBe("/settings");
+    await app.router.navigate({ to: "/settings/$page", params: { page: "privacy" } });
+    await app.settle();
+    expect(path(app)).toBe("/settings/privacy");
+    app.expectInSync();
+    app.router.history.back();
+    await app.settle();
+    expect(path(app)).toBe("/settings");
+  });
+
+  it("pushes the profile editor from You", async () => {
+    const app = await open("/you");
+    await app.router.navigate({ to: "/you/profile" });
+    await app.settle();
+    await app.router.navigate({ to: "/you/edit/$field", params: { field: "about" } });
+    await app.settle();
+    expect(path(app)).toBe("/you/edit/about");
+  });
+
+  it("opens call info and a story", async () => {
+    const app = await open("/calls");
+    await app.router.navigate({ to: "/calls/$callId", params: { callId: "call-2" } });
+    await app.settle();
+    expect(path(app)).toBe("/calls/call-2");
+    await app.router.navigate({ to: "/story/$id", params: { id: "ilya" } });
+    await app.settle();
+    expect(path(app)).toBe("/story/ilya");
   });
 
   it("opens a conversation from a deep link", async () => {
     const app = await open("/calls");
     expect(await simulateDeepLink(app, `chatbench://chats/${CONTACT.id}`)).toBe(true);
-    await app.settle();
-    expect(app.router.state.location.pathname).toBe(`/chats/${CONTACT.id}`);
+    await waitFor(() => expect(path(app)).toBe(`/chats/${CONTACT.id}`));
   });
 });

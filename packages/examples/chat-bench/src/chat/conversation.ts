@@ -5,7 +5,7 @@ import { ChatEngine, type ChatEngineOptions, type Message } from "./engine";
 import { wallNow } from "./format";
 import { chatLayout, FONT_SIZE } from "./metrics";
 
-/** The one conversation in the app. */
+/** The benchmark conversation: 10,000 messages with Maya. */
 export const CONTACT = { id: "maya", name: "Maya Torres", status: "online" } as const;
 
 let metrics: TextMetrics | undefined;
@@ -39,6 +39,26 @@ function createChat(options: Partial<ChatEngineOptions> = {}) {
 export function chat(): ChatController {
   current ??= createChat();
   return current;
+}
+
+const others = new Map<string, ChatController>();
+
+/**
+ * A conversation's controller. The benchmark chat is the whole file; every other chat replays a
+ * short stretch of it, picked by the chat's id, and receives nothing on its own.
+ */
+export function chatFor(id: string): ChatController {
+  if (id === CONTACT.id) return chat();
+  let controller = others.get(id);
+  if (controller === undefined) {
+    const all = conversationMessages();
+    let seed = 0;
+    for (const char of id) seed = (seed * 31 + char.charCodeAt(0)) % 9000;
+    controller = createChat({ messages: all.slice(seed, seed + 120), initial: 120 });
+    controller.autoIncoming = false;
+    others.set(id, controller);
+  }
+  return controller;
 }
 
 /** Starts the conversation over, for tests: a fresh window, optionally with other page sizes. */

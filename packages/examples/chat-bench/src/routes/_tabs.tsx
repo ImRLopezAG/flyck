@@ -1,6 +1,8 @@
 import { createFileRoute } from "flyck";
 
-// Three tabs, each with its own stack: Chats (a split view on large screens), Calls and Settings.
+// Five tabs, each with its own stack: Updates, Calls, Communities, Chats and You. The app
+// opens on Chats. iOS 26 draws the bar in Liquid Glass and shrinks it while a list scrolls.
 export const Route = createFileRoute("/_tabs")({
   navigator: "tabs",
+  screenOptions: { tabBarMinimizeBehavior: "onScrollDown" },
 });

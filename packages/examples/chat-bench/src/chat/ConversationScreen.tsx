@@ -13,9 +13,10 @@ import {
   type TextInputRef,
   type ViewRef,
 } from "nitro-ui-renderer";
-import { avatar, icons, wallpaper } from "./assets";
+import { icons, wallpaper } from "./assets";
 import { LIST_PADDING, type ChatController } from "./controller";
-import { CONTACT, textMetrics } from "./conversation";
+import { textMetrics } from "./conversation";
+import type { Avatar } from "../app/directory";
 import { chatRenderers } from "./rows";
 import { colors } from "./theme";
 
@@ -46,7 +47,15 @@ function Icon(props: { image: (typeof icons)[keyof typeof icons]; width: number;
   );
 }
 
-function Header() {
+/** Who the conversation is with, as its header shows them. */
+export interface ConversationPeer {
+  id: string;
+  title: string;
+  subtitle: string;
+  avatar: Avatar;
+}
+
+function Header({ peer }: { peer: ConversationPeer }) {
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const back = useMemo(
@@ -68,16 +77,20 @@ function Header() {
         </View>
         <Link
           to="/contact/$chatId"
-          params={{ chatId: CONTACT.id }}
+          params={{ chatId: peer.id }}
           layout={{ flex: 1, flexDirection: "row", alignItems: "center" }}
         >
-          <Image image={avatar} layout={{ width: 36, height: 36, overflow: "hidden" }} style={{ cornerRadius: 18 }} />
+          <Image
+            image={peer.avatar}
+            layout={{ width: 36, height: 36, overflow: "hidden" }}
+            style={{ cornerRadius: 18 }}
+          />
           <View layout={{ flex: 1, marginLeft: 9 }}>
             <Text fontSize={16.5} fontWeight="semibold" numberOfLines={1}>
-              {CONTACT.name}
+              {peer.title}
             </Text>
             <Text fontSize={12.5} color={colors.secondary} numberOfLines={1}>
-              {CONTACT.status}
+              {peer.subtitle}
             </Text>
           </View>
         </Link>
@@ -101,7 +114,7 @@ const INPUT_VPAD = 16;
  */
 const COMPOSER_CHROME = 20 + 34 + 30 + 16 + 77;
 
-function Composer({ onSend }: { onSend: (text: string) => void }) {
+function Composer({ chatId, onSend }: { chatId: string; onSend: (text: string) => void }) {
   const insets = useSafeAreaInsets();
   const keyboard = useKeyboardInset();
   const input = useRef<TextInputRef>(null);
@@ -144,7 +157,7 @@ function Composer({ onSend }: { onSend: (text: string) => void }) {
       >
         <Link
           to="/attach/$chatId"
-          params={{ chatId: CONTACT.id }}
+          params={{ chatId }}
           layout={{ height: 36, justifyContent: "center", marginRight: 10 }}
         >
           <Icon image={icons.plus} width={24} height={24} />
@@ -195,7 +208,7 @@ function Composer({ onSend }: { onSend: (text: string) => void }) {
 }
 
 /** The conversation: a header, the message list pinned to its newest message, and the composer. */
-export function ConversationScreen({ chat }: { chat: ChatController }) {
+export function ConversationScreen({ chat, peer }: { chat: ChatController; peer: ConversationPeer }) {
   const anchor = useSyncExternalStore(chat.subscribe, chat.getAnchor);
   const renderers = useMemo(() => chatRenderers(chat, chat.engine.layout), [chat]);
   const box = useRef<ViewRef>(null);
@@ -240,7 +253,7 @@ export function ConversationScreen({ chat }: { chat: ChatController }) {
         resizeMode="cover"
         layout={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }}
       />
-      <Header />
+      <Header peer={peer} />
       <View ref={box} layout={{ flex: 1 }} gestureRecognizers={dismiss}>
         <List
           dataSource={chat.source}
@@ -252,7 +265,7 @@ export function ConversationScreen({ chat }: { chat: ChatController }) {
           layout={{ flex: 1 }}
         />
       </View>
-      <Composer onSend={send} />
+      <Composer chatId={peer.id} onSend={send} />
     </View>
   );
 }

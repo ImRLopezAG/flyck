@@ -1,51 +1,237 @@
-import { createFileRoute, Link } from "flyck";
-import { Image, ScrollView, ScrollViewContent, Text, View } from "nitro-ui-renderer";
-import { avatar } from "../../../chat/assets";
-import { CONTACT, conversationMessages } from "../../../chat/conversation";
-import { clock } from "../../../chat/format";
-import { colors } from "../../../chat/theme";
+import { createFileRoute, Link, useRouter, useTheme } from "flyck";
+import { ContextMenu, SwipeActions } from "@flyck/ui";
+import { ScrollView, ScrollViewContent, Text, TapGestureRecognizer, View } from "nitro-ui-renderer";
+import { useEffect, useMemo, useRef } from "react";
+import { person, type ChatSummary } from "../../../app/directory";
+import {
+  badgeCount,
+  listTime,
+  readAll,
+  unreadChats,
+  updateChat,
+  useChats,
+  visibleChats,
+  type ChatFilter,
+} from "../../../app/store";
+import { ACCENT, Avatar, Badge, icon, Secondary, SmallIcon, Title } from "../../../app/ui";
 
-function preview(): { text: string; time: string } {
-  const last = conversationMessages().at(-1)!;
-  const text = last.type === "photo" ? "📷 Photo" : last.type === "voice" ? "🎤 Voice message" : last.text!;
-  return { text, time: clock(Date.parse(last.timestamp) / 1000) };
-}
+const FILTERS: readonly ChatFilter[] = ["all", "unread", "favorites", "groups"];
 
-// The chat list: the split view's sidebar. The one conversation opens the benchmark.
+// The chat list, under a large native title. "…" opens a native menu; the camera and the
+// prominent "+" sit on the right. Filter chips pick which chats show (`?filter=unread`).
 export const Route = createFileRoute("/_tabs/chats/")({
-  screen: { title: "Chats" },
+  validateSearch: (search: Record<string, unknown>): { filter?: ChatFilter } =>
+    FILTERS.includes(search.filter as ChatFilter) ? { filter: search.filter as ChatFilter } : {},
+  screen: {
+    title: "Chats",
+    headerLargeTitle: true,
+    headerLeftItems: [
+      {
+        title: "More",
+        ios: { icon: "ellipsis" },
+        android: { icon: "ic_more_vert" },
+        menu: [
+          { title: "Select chats", icon: { ios: "checkmark.circle" }, onPress: () => {} },
+          { title: "Read all", icon: { ios: "envelope.open" }, onPress: () => readAll() },
+          { title: "Archived", icon: { ios: "archivebox" }, to: "/chats/archived" },
+          { title: "Settings", icon: { ios: "gearshape" }, to: "/settings" },
+        ],
+      },
+    ],
+    headerRightItems: [
+      { title: "Camera", ios: { icon: "camera" }, android: { icon: "ic_camera" }, onPress: () => {} },
+      { title: "New chat", ios: { icon: "plus" }, android: { icon: "ic_add" }, style: "prominent", to: "/new-chat" },
+    ],
+  },
   component: function Chats() {
-    const last = preview();
+    const chats = useChats();
+    const router = useRouter();
+    const { filter = "all" } = Route.useSearch();
+    const unread = unreadChats(chats);
+    // The tab badge is a screen option: re-run the options when the unread count changes.
+    const shownUnread = useRef(unread);
+    useEffect(() => {
+      if (shownUnread.current === unread) return;
+      shownUnread.current = unread;
+      void router.invalidate();
+    }, [unread, router]);
+    const counts: Record<ChatFilter, number | undefined> = {
+      all: undefined,
+      unread: unread,
+      favorites: undefined,
+      groups: chats.filter((chat) => !chat.archived && chat.kind === "group").length,
+    };
+    const shown = visibleChats(chats, filter);
+    const archived = chats.filter((chat) => chat.archived).length;
     return (
       <ScrollView layout={{ flex: 1 }}>
         <ScrollViewContent>
-          <Link to="/new-chat" layout={{ paddingHorizontal: 16, paddingVertical: 10 }}>
-            <Text fontSize={17} color={colors.accent}>
-              New chat
-            </Text>
-          </Link>
-          <Link
-            to="/chats/$chatId"
-            params={{ chatId: CONTACT.id }}
-            layout={{ flexDirection: "row", padding: 12, gap: 12 }}
-          >
-            <Image image={avatar} layout={{ width: 52, height: 52, overflow: "hidden" }} style={{ cornerRadius: 26 }} />
-            <View layout={{ flex: 1, gap: 2 }}>
-              <View layout={{ flexDirection: "row", justifyContent: "space-between" }}>
-                <Text fontSize={17} fontWeight="semibold">
-                  {CONTACT.name}
-                </Text>
-                <Text fontSize={14} color={colors.secondary}>
-                  {last.time}
-                </Text>
-              </View>
-              <Text fontSize={15} color={colors.secondary} numberOfLines={2}>
-                {last.text}
-              </Text>
-            </View>
-          </Link>
+          <FilterChips current={filter} counts={counts} />
+          {archived > 0 && filter === "all" ? (
+            <Link
+              to="/chats/archived"
+              layout={{ flexDirection: "row", paddingHorizontal: 16, paddingVertical: 10, gap: 18 }}
+            >
+              <SmallIcon name={icon("archivebox")} size={20} />
+              <Title weight="regular">Archived</Title>
+              <View layout={{ flex: 1 }} />
+              <Secondary>{String(archived)}</Secondary>
+            </Link>
+          ) : null}
+          {shown.map((chat) => (
+            <ChatRow key={chat.id} chat={chat} />
+          ))}
         </ScrollViewContent>
       </ScrollView>
     );
   },
 });
+
+const LABELS: Record<ChatFilter, string> = { all: "All", unread: "Unread", favorites: "Favorites", groups: "Groups" };
+
+/** The filter chips. There is no native chip row on iOS, so these are drawn; Android's are drawn to match. */
+function FilterChips({ current, counts }: { current: ChatFilter; counts: Record<ChatFilter, number | undefined> }) {
+  return (
+    <View layout={{ flexDirection: "row", gap: 8, paddingHorizontal: 16, paddingVertical: 8, flexWrap: "wrap" }}>
+      {FILTERS.map((filter) => (
+        <Chip
+          key={filter}
+          filter={filter}
+          selected={filter === current}
+          label={counts[filter] ? `${LABELS[filter]} ${counts[filter]}` : LABELS[filter]}
+        />
+      ))}
+    </View>
+  );
+}
+
+function Chip({ filter, label, selected }: { filter: ChatFilter; label: string; selected: boolean }) {
+  const { colors, colorScheme } = useTheme();
+  const idle = colorScheme === "dark" ? 0xffffff1f : 0x0000000f;
+  return (
+    <Link
+      to="/chats"
+      search={filter === "all" ? {} : { filter }}
+      replace
+      layout={{ paddingHorizontal: 14, height: 32, justifyContent: "center" }}
+      style={{ background: selected ? 0x1f9d8b40 : idle, cornerRadius: 16 }}
+    >
+      <Text fontSize={15} fontWeight={selected ? "semibold" : "regular"} color={selected ? ACCENT : colors.text}>
+        {label}
+      </Text>
+    </Link>
+  );
+}
+
+function preview(chat: ChatSummary): string {
+  const body =
+    chat.last.type === "photo"
+      ? "Photo"
+      : chat.last.type === "voice"
+        ? `Voice message (${chat.last.text})`
+        : chat.last.text;
+  if (chat.kind === "group" && chat.last.author !== "me")
+    return `~${person(chat.last.author)?.name.split(" ")[0]}: ${body}`;
+  return body;
+}
+
+/**
+ * One chat: an avatar, the name and time, and the last message with its marks. Custom-drawn,
+ * as no native row holds an avatar with a status ring and two badges, inside native swipe
+ * actions and a native context menu.
+ */
+function ChatRow({ chat }: { chat: ChatSummary }) {
+  const router = useRouter();
+  const open = useMemo(() => {
+    const tap = new TapGestureRecognizer();
+    tap.onTap = () => void router.navigate({ to: "/chats/$chatId", params: { chatId: chat.id } });
+    return [tap];
+  }, [router, chat.id]);
+  const unread = chat.unread > 0 || chat.mentioned;
+  const ring = chat.kind === "direct" && person(chat.id)?.hasUpdate === true;
+  return (
+    <SwipeActions
+      leading={[
+        unread
+          ? {
+              title: "Read",
+              icon: { ios: "message" },
+              onPress: () => updateChat(chat.id, { unread: 0, mentioned: false }),
+            }
+          : { title: "Unread", icon: { ios: "message.badge" }, onPress: () => updateChat(chat.id, { unread: 1 }) },
+        {
+          title: chat.pinned ? "Unpin" : "Pin",
+          icon: { ios: chat.pinned ? "pin.slash" : "pin" },
+          onPress: () => updateChat(chat.id, { pinned: !chat.pinned }),
+        },
+      ]}
+      trailing={[
+        {
+          title: "Archive",
+          icon: { ios: "archivebox" },
+          color: "#8E8E93",
+          onPress: () => updateChat(chat.id, { archived: true }),
+        },
+      ]}
+    >
+      <ContextMenu
+        items={[
+          {
+            title: unread ? "Mark as read" : "Mark as unread",
+            icon: { ios: "message" },
+            onPress: () => updateChat(chat.id, unread ? { unread: 0, mentioned: false } : { unread: 1 }),
+          },
+          {
+            title: chat.pinned ? "Unpin" : "Pin",
+            icon: { ios: "pin" },
+            onPress: () => updateChat(chat.id, { pinned: !chat.pinned }),
+          },
+          {
+            title: chat.favorite ? "Remove from Favorites" : "Add to Favorites",
+            icon: { ios: "heart" },
+            onPress: () => updateChat(chat.id, { favorite: !chat.favorite }),
+          },
+          { title: "Archive", icon: { ios: "archivebox" }, onPress: () => updateChat(chat.id, { archived: true }) },
+        ]}
+      >
+        <View
+          gestureRecognizers={open}
+          layout={{ flexDirection: "row", paddingHorizontal: 16, paddingVertical: 8, gap: 12, alignItems: "center" }}
+        >
+          <Avatar image={chat.avatar} size={56} ring={ring} />
+          <View layout={{ flex: 1, gap: 2 }}>
+            <View layout={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+              <View layout={{ flex: 1 }}>
+                <Title>{chat.title}</Title>
+              </View>
+              {unread ? (
+                <Text fontSize={14} color={ACCENT} numberOfLines={1}>
+                  {listTime(chat.minutesAgo)}
+                </Text>
+              ) : (
+                <Secondary size={14}>{listTime(chat.minutesAgo)}</Secondary>
+              )}
+            </View>
+            <View layout={{ flexDirection: "row", alignItems: "center", gap: 4, minHeight: 22 }}>
+              {chat.last.author === "me" && chat.last.ticks !== "none" ? (
+                <SmallIcon
+                  name={icon("checkmark")}
+                  color={chat.last.ticks === "read" ? 0x34b7f1ff : undefined}
+                  size={14}
+                />
+              ) : null}
+              {chat.last.type === "photo" ? <SmallIcon name={icon("camera.fill")} size={14} /> : null}
+              {chat.last.type === "voice" ? <SmallIcon name={icon("mic.fill")} color={ACCENT} size={14} /> : null}
+              <View layout={{ flex: 1 }}>
+                <Secondary>{preview(chat)}</Secondary>
+              </View>
+              {chat.mentioned ? <Badge>@</Badge> : null}
+              {chat.unread > 0 ? <Badge>{badgeCount(chat.unread)}</Badge> : null}
+              {chat.pinned && !unread ? <SmallIcon name={icon("pin.fill")} size={14} /> : null}
+            </View>
+          </View>
+        </View>
+      </ContextMenu>
+    </SwipeActions>
+  );
+}

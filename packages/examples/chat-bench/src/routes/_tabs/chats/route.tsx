@@ -1,9 +1,16 @@
 import { createFileRoute } from "flyck";
 import { tabIcon } from "../../../chat/tabIcon";
+import { chatStore, unreadChats } from "../../../app/store";
 
-// A split view: the chat list is the sidebar and a conversation the detail. At compact width,
-// as on an iPhone, the conversation is pushed over the list instead.
+// The Chats tab's stack. Its badge counts unread chats; the list invalidates the router when
+// that count changes, which re-runs this function.
 export const Route = createFileRoute("/_tabs/chats")({
-  navigator: "split",
-  screen: () => ({ title: "Chats", tabBarIcon: tabIcon("bubble.left.and.bubble.right.fill", "ic_tab_chats") }),
+  screen: () => {
+    const unread = unreadChats(chatStore.get());
+    return {
+      title: "Chats",
+      tabBarIcon: tabIcon("bubble.left.and.bubble.right.fill", "ic_tab_chats"),
+      ...(unread > 0 ? { tabBarBadge: unread } : {}),
+    };
+  },
 });
