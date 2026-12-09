@@ -2,6 +2,7 @@ import { existsSync, readdirSync, readFileSync, realpathSync, rmSync, rmdirSync 
 import { dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import type { IconOptions } from "../plugin/icon";
 import { notificationIcon } from "../cli-kit/notificationIcon";
+import { publicAsset } from "../plugin/public";
 import { assertContained } from "../cli-kit/contained";
 import { applySplash, type Output } from "../cli-kit/apply";
 import { iosAppFolder } from "../cli-kit/paths";
@@ -351,9 +352,15 @@ export function applyIcon(root: string, plan: IconPlan): string[] {
   return [...applySplash(root, plan.outputs), ...remove(root, plan.removals)];
 }
 
+/** The notifications entry's `icon`, which like every app asset is relative to public/. */
+function publicNotificationIcon(root: string) {
+  const path = notificationIcon(root);
+  return path === undefined ? undefined : publicAsset(root, path, '@flyck/notifications option "icon"');
+}
+
 /** `setup`'s icon part: the core `icon` option plus the notifications entry's `icon`. */
 export function runIcon(root: string, icon: IconOptions | undefined): string[] {
-  return applyIcon(root, planIcon(root, icon, notificationIcon(root)));
+  return applyIcon(root, planIcon(root, icon, publicNotificationIcon(root)));
 }
 
 /** Doctor's icon check: stale or missing generated files, and a warning when no icon is configured. */
@@ -361,10 +368,10 @@ export function doctorIcon(root: string, icon: IconOptions | undefined) {
   const warnings =
     icon === undefined
       ? [
-          'the app has no icon: add "icon": { "image": "./assets/icon.png" } to the flyck/plugin entry, or the store and launcher show a placeholder',
+          'the app has no icon: add "icon": { "image": "icon.png" } (public/icon.png) to the flyck/plugin entry, or the store and launcher show a placeholder',
         ]
       : [];
-  const plan = planIcon(root, icon, notificationIcon(root));
+  const plan = planIcon(root, icon, publicNotificationIcon(root));
   const stale = (output: Output) => {
     if (!existsSync(output.path)) return true;
     const next = "text" in output ? Buffer.from(output.text) : readFileSync(output.copy);

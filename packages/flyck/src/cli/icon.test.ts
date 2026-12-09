@@ -71,6 +71,7 @@ beforeEach(() => {
   mkdirSync(join(root, "ios/App.xcodeproj"), { recursive: true });
   writeFileSync(join(root, "ios/App.xcodeproj/project.pbxproj"), PBXPROJ);
   const assets = join(root, "assets");
+  mkdirSync(assets, { recursive: true });
   writeFileSync(join(assets, "icon.png"), png(1024, 1024));
   writeFileSync(join(assets, "icon-dark.png"), png(1024, 1024, 6));
   writeFileSync(join(assets, "icon-tinted.png"), png(1024, 1024, 4));

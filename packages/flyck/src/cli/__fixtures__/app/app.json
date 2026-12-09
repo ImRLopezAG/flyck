@@ -7,9 +7,9 @@
         {
           "splash": {
             "backgroundColor": "#102030",
-            "image": "assets/logo.png",
-            "dark": { "backgroundColor": "#000000", "image": "assets/logo-dark.png" },
-            "intro": { "video": "assets/intro.mp4", "until": "ended", "maxDurationMs": 4000 }
+            "image": "logo.png",
+            "dark": { "backgroundColor": "#000000", "image": "logo-dark.png" },
+            "intro": { "video": "intro.mp4", "until": "ended", "maxDurationMs": 4000 }
           }
         }
       ]

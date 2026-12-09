@@ -68,8 +68,8 @@ test("a video intro without @flyck/splash builds the static splash, importing no
 describe("splash cleanup", () => {
   test("changing the image's extension removes the assets the earlier run wrote", () => {
     runSplash(root, readSplashOptions(root));
-    copyFileSync(join(root, "assets/logo.png"), join(root, "assets/logo.jpg"));
-    const app = read("app.json").replace('"image": "assets/logo.png"', '"image": "assets/logo.jpg"');
+    copyFileSync(join(root, "public/logo.png"), join(root, "public/logo.jpg"));
+    const app = read("app.json").replace('"image": "logo.png"', '"image": "logo.jpg"');
     writeFileSync(join(root, "app.json"), app);
     runSplash(root, readSplashOptions(root));
     const drawable = "android/app/src/main/res/drawable/flyck_splash_image";

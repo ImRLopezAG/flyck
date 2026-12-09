@@ -4,6 +4,7 @@ import { applySplash } from "../cli-kit/apply";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { extname, join, relative, resolve, sep } from "node:path";
 import { remove } from "./icon";
+import { publicSplash } from "../plugin/public";
 import { colorNumber, parseSplash, videoResourceName, type SplashOptions } from "../plugin/splash";
 
 const IMAGE = "LaunchScreenImage";
@@ -25,7 +26,8 @@ export function readPluginEntry(root: string): Record<string, unknown> | undefin
 /** Reads the `splash` option of the flyck/plugin entry in app.json. */
 export function readSplashOptions(root: string): SplashOptions {
   const splash = readPluginEntry(root)?.splash;
-  if (splash !== undefined) return parseSplash(splash);
+  // Its asset paths are relative to public/; the writers read them resolved.
+  if (splash !== undefined) return publicSplash(root, parseSplash(splash))!;
   throw new Error(`app.json has no "splash" option on its "flyck/plugin" entry.`);
 }
 
