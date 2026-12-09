@@ -17,10 +17,11 @@ export function envFileNames(mode: string, platform: "ios" | "android" | undefin
 }
 
 const LINE =
-  /^[ \t]*(?:export[ \t]+)?([\w.-]+)[ \t]*=[ \t]*('(?:\\'|[^'])*'|"(?:\\"|[^"])*"|`(?:\\`|[^`])*`|[^#\r\n]*)?[ \t]*(?:#.*)?$/gm;
+  /^[ \t]*(?:export[ \t]+)?([\w.-]+)[ \t]*=[ \t]*('[^']*'|"(?:\\"|[^"])*"|`[^`]*`|[^#\r\n]*)?[ \t]*(?:#.*)?$/gm;
 
 /**
- * Parses dotenv syntax: comments, `export`, quoted values and `\n` escapes in double quotes. A
+ * Parses dotenv syntax: comments, `export`, quoted values and `\n` escapes in double quotes.
+ * Single and backtick quotes hold no escapes: a `\` in them is a literal character. A
  * `__proto__` name is ignored, with one warning naming `file`.
  */
 export function parseEnv(source: string, file = ".env"): Record<string, string> {

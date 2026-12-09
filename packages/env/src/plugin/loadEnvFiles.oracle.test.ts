@@ -27,8 +27,8 @@ an env value that differs from the one its `.env` file writes, or with one its c
 The model is the list itself: the expected record maps each name to its last value. The
 histories are generated assignments and layouts; each value is first cut to the characters its
 form can hold (an unquoted value holds no `#`, newline, or opening quote, and no surrounding
-space; a quoted one no quote of its own kind, nor a backslash at its end, and a double-quoted one
-no backslash). Constructed
+space; a quoted one no quote of its own kind, and a double-quoted one no backslash, while a
+single- or backtick-quoted one may end with a backslash, which is a literal character there). Constructed
 histories put an assignment-looking line inside a quoted value, a `#` inside quotes, and CRLF line
 endings, every run. The driver renders the file, calls `parseEnv`, and observes the record; the
 check compares it with the model.
@@ -36,11 +36,7 @@ check compares it with the model.
 Limits: the name `__proto__` is not generated: `parseEnv` ignores it with a warning, checked in
 `src/plugin/loadEnvFiles.test.ts`. Escapes other than `\n` and `\r` in double quotes, a backslash in double quotes, and
 unterminated quotes are not generated, so what `parseEnv` does with them is not checked: the
-`value.length > 1` guard decides only a lone quote (`A="`), which is one. Nor is a
-single- or backtick-quoted value that ends with a backslash: `parseEnv` reads `\'` as a quote
-that does not close the value, as dotenv does (`A='x\'` then `B='y'` reads as one value of `A`
-that spans both lines), though its JSDoc names no escapes in those quotes; which one it owes is an
-open design question.
+`value.length > 1` guard decides only a lone quote (`A="`), which is one.
 */
 import fc from "fast-check";
 import { differs, oracleProperty, pass, type Observation } from "@tanstack/oracles";
@@ -90,12 +86,12 @@ function held(item: Assignment): string {
         .replace(/^['"`\s]+/, "")
         .replace(/\s+$/, "");
     case "single":
-      return value.replace(/'/g, "").replace(/\\+$/, "");
+      return value.replace(/'/g, "");
     case "double":
     case "double-escaped":
       return value.replace(/["\\]/g, "");
     case "backtick":
-      return value.replace(/`/g, "").replace(/\\+$/, "");
+      return value.replace(/`/g, "");
   }
 }
 
@@ -142,6 +138,8 @@ function driver(history: History, observe: (checkpoint: string, value: unknown) 
     observe("reach", "assignment line inside quotes");
   if (items.some((item) => item.form !== "bare" && held(item).includes("#"))) observe("reach", "# inside quotes");
   if (history.crlf && items.length > 1) observe("reach", "CRLF line endings");
+  if (items.some((item) => (item.form === "single" || item.form === "backtick") && held(item).endsWith("\\")))
+    observe("reach", "backslash closing single or backtick quotes");
   try {
     observe("parsed", { value: parseEnv(render(history)) });
   } catch (error) {
@@ -199,6 +197,20 @@ const constructed = [
       ],
     }),
   },
+  {
+    name: "a backslash before a closing single or backtick quote",
+    enters: ["backslash closing single or backtick quotes"],
+    build: (generated: History): History => ({
+      ...generated,
+      assignments: [
+        base("A", "x\\", "single"),
+        base("B", "y", "single"),
+        base("C", "o\\", "backtick"),
+        base("D", "w", "backtick"),
+        ...generated.assignments.slice(0, 6),
+      ],
+    }),
+  },
 ];
 
 oracleProperty({
@@ -206,17 +218,22 @@ oracleProperty({
   owns: ["src/plugin/loadEnvFiles.ts#parseEnv"],
   law: {
     statement:
-      "For every list of assignments written in dotenv's forms (unquoted, or single, double or backtick quotes with `\\n` escapes in double quotes), with or without `export`, spaces, trailing comments, blank and comment lines, and LF or CRLF line endings, parseEnv returns each name with the value of its last assignment, and no other name.",
+      "For every list of assignments written in dotenv's forms (unquoted, or single, double or backtick quotes with `\\n` escapes in double quotes and a backslash literal in single and backtick quotes), with or without `export`, spaces, trailing comments, blank and comment lines, and LF or CRLF line endings, parseEnv returns each name with the value of its last assignment, and no other name.",
     authority:
       'parseEnv JSDoc (src/plugin/loadEnvFiles.ts): "Parses dotenv syntax: comments, `export`, quoted values and `\\n` escapes in double quotes"; src/plugin/loadEnvFiles.test.ts.',
     limits:
-      "The name __proto__ is an open design question and is not generated; escapes other than \\n and \\r, backslashes in double quotes, a backslash ending a single- or backtick-quoted value, and unterminated quotes are not generated.",
+      "The name __proto__ is not generated (it is ignored with a warning, see the unit tests); escapes other than \\n and \\r, backslashes in double quotes, and unterminated quotes are not generated.",
   },
   histories: {
     arbitrary,
     runs: 300,
     fixedSeeds: [20261208],
-    states: ["assignment line inside quotes", "# inside quotes", "CRLF line endings"],
+    states: [
+      "assignment line inside quotes",
+      "# inside quotes",
+      "CRLF line endings",
+      "backslash closing single or backtick quotes",
+    ],
     constructed,
   },
   model: (history) => model(history),

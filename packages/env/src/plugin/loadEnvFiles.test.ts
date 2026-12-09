@@ -127,3 +127,8 @@ test("a __proto__ process variable can't set a prototype", () => {
   expect(Object.getPrototypeOf(values)).toBe(null);
   expect(values.NITRO_PUBLIC_A).toBe("1");
 });
+
+test("a backslash is literal in single and backtick quotes", () => {
+  expect(parseEnv("A='x\\'\nB='y'\nC=`z\\`\nD=`w`\n")).toEqual({ A: "x\\", B: "y", C: "z\\", D: "w" });
+  expect(parseEnv('E="a\\"b"\n')).toEqual({ E: 'a\\"b' });
+});
