@@ -32,7 +32,14 @@ export type {
 } from "./native/headerSearch";
 // sheet-search — end
 // accessibility — begin
-export { useAccessibility, useScaledFontSize, type A11yOptions, type AccessibilityState } from "./a11y";
+export {
+  AccessibleView,
+  useAccessibility,
+  useScaledFontSize,
+  type A11yOptions,
+  type AccessibilityElementProps,
+  type AccessibilityState,
+} from "./a11y";
 // accessibility — end
 // screen-security — begin
 export { useScreenCapture, type ScreenCaptureEvent, type ScreenRecordingState } from "./screen/useScreenCapture";

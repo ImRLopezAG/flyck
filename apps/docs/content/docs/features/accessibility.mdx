@@ -53,6 +53,25 @@ const size = useScaledFontSize(17);
 
 `useScaledFontSize(size)` returns `size` times the system's text scale, held to the `maxFontScale` of the closest route that sets one. Android multiplies by the system scale itself, so only the part above the cap is taken off there.
 
+## Custom views as one element
+
+Nitro UI's `View` has no accessibility props, so a custom-drawn row, such as an avatar with a name, a time and badges, is read child by child. `AccessibleView` is a `View` that the screen reader reads as one element:
+
+```tsx
+import { AccessibleView } from "flyck";
+
+<AccessibleView
+  accessibilityLabel={`${chat.title}, ${unread} unread, ${preview}`}
+  accessibilityHint="Opens the chat"
+  accessibilityRole="button"
+  gestureRecognizers={open}
+>
+  …
+</AccessibleView>;
+```
+
+It sets `isAccessibilityElement`, the label, hint and button trait on iOS, and the content description, a screen-reader-focusable node, the hint and the `Button` class name on Android. An empty label makes it a plain container again.
+
 ## Devtools panel
 
 A devtools accessibility panel lists controls with no label and touch targets under the platform minimum: 44 points on iOS and 48dp on Android. See [Devtools](/docs/features/devtools).
