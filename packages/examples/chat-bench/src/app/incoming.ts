@@ -1,26 +1,18 @@
 import { onIncomingShare, takeIncomingShare, type IncomingShare } from "@flyck/share";
-import { useEffect, useSyncExternalStore } from "react";
+import { createStore, useSelector } from "flyck/store";
+import { useEffect } from "react";
 
 // What another app shared to Flyck Chat (Android's share sheet; see @flyck/share's FINDINGS.md
 // for iOS), until the user picks a chat for it in the "Share to…" screen.
 
-let current: IncomingShare | undefined;
-const listeners = new Set<() => void>();
+/** The share waiting for a chat, wrapped so the store holds `undefined` as a value. */
+export const incomingShareStore = createStore<{ share: IncomingShare | undefined }>({ share: undefined });
 
-const set = (next: IncomingShare | undefined) => {
-  current = next;
-  for (const listener of listeners) listener();
-};
+const set = (share: IncomingShare | undefined) => incomingShareStore.setState(() => ({ share }));
 
 /** The share waiting for a chat, re-rendering when one arrives or is sent. */
 export function useIncomingShare(): IncomingShare | undefined {
-  return useSyncExternalStore(
-    (listener) => {
-      listeners.add(listener);
-      return () => void listeners.delete(listener);
-    },
-    () => current,
-  );
+  return useSelector(incomingShareStore, (state) => state.share);
 }
 
 /** Done with the waiting share: it was sent, or the user closed the screen. */

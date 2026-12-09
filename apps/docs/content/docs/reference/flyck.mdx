@@ -15,6 +15,8 @@ import { /* ... */ } from "flyck";
 
 | Name | Kind | Summary | Source |
 | --- | --- | --- | --- |
+| `AccessibleView` | function | A `View` that VoiceOver and TalkBack read as one element, such as a custom-drawn row: its label, hint and button role go to the native view (`isAccessibilityElement` on iOS, the content description and a focusable node on Android). | `packages/flyck/src/a11y/element.tsx` |
+| `closeDrawer` | const | Closes the drawer of the focused screen. | `packages/flyck/src/native/drawer.tsx` |
 | `createFileRoute` | function | Creates the route of one file under the routes folder. | `packages/flyck/src/router/fileRoute.ts` |
 | `createMiddleware` | function | Client middleware with TanStack Start's builder shape. | `packages/flyck/src/middleware/createMiddleware.ts` |
 | `createRootRoute` | function |  | `packages/flyck/src/router/route.ts` |
@@ -28,12 +30,14 @@ import { /* ... */ } from "flyck";
 | `defer` | re-export | Re-exported from `@tanstack/router-core`. | `@tanstack/router-core` |
 | `defineExtension` | function | Register before constructing routes. | `packages/flyck/src/extensions/define.ts` |
 | `defineTheme` | function |  | `packages/flyck/src/extensions/presentation.ts` |
+| `drawerToggleItem` | function | A header item that toggles the drawer: a sidebar glyph on iOS and the Material menu glyph on Android. | `packages/flyck/src/native/drawer.tsx` |
 | `getColorSchemePreference` | const |  | `packages/flyck/src/extensions/presentation.ts` |
 | `isNotFound` | re-export | Re-exported from `@tanstack/router-core`. | `@tanstack/router-core` |
 | `isRedirect` | re-export | Re-exported from `@tanstack/router-core`. | `@tanstack/router-core` |
 | `Link` | function | A pressable view that navigates on tap. | `packages/flyck/src/router/Link.tsx` |
 | `Matches` | function | Renders `matches` from `depth` down, each route inside its parent's `&#60;Outlet /&#62;`. | `packages/flyck/src/router/Matches.tsx` |
 | `notFound` | re-export | Re-exported from `@tanstack/router-core`. | `@tanstack/router-core` |
+| `openDrawer` | const | Opens the drawer of the focused screen, for code outside React such as a header item's `onPress`. | `packages/flyck/src/native/drawer.tsx` |
 | `openWindow` | function | Opens the target in a new window: a new scene on iPadOS, a new task beside the current one on Android. | `packages/flyck/src/window/openWindow.ts` |
 | `Outlet` | function | Renders the child route of the route rendering it. | `packages/flyck/src/router/Matches.tsx` |
 | `redirect` | function | TanStack's `redirect`, plus `presentation: 'modal'` to show the target over the current stack. | `packages/flyck/src/middleware/redirect.ts` |
@@ -41,9 +45,11 @@ import { /* ... */ } from "flyck";
 | `Route` | class |  | `packages/flyck/src/router/route.ts` |
 | `Router` | class |  | `packages/flyck/src/router/createRouter.ts` |
 | `setColorScheme` | const |  | `packages/flyck/src/extensions/presentation.ts` |
+| `toggleDrawer` | const | Toggles the drawer of the focused screen. | `packages/flyck/src/native/drawer.tsx` |
 | `useAccessibility` | function | Whether a screen reader runs, whether the system asks for less motion or bold text, and how much it scales text, re-rendering when any of them changes. | `packages/flyck/src/a11y/state.ts` |
 | `useBlocker` | function | Blocks router navigations `shouldBlockFn` returns true for, as TanStack Router's `useBlocker`. | `packages/flyck/src/native/screenEvents.tsx` |
 | `useCanGoBack` | function | Whether the router has a screen to go back to in the focused stack. | `packages/flyck/src/router/hooks.ts` |
+| `useDrawer` | function | The drawer of the nearest `navigator: "drawer"` layout above this screen. | `packages/flyck/src/native/drawer.tsx` |
 | `useFocusEffect` | function | Runs `effect` when the screen becomes focused, and its cleanup when it blurs or unmounts. | `packages/flyck/src/native/screenEvents.tsx` |
 | `useIsFocused` | function | Whether the screen rendering the component is a visible top screen. | `packages/flyck/src/native/screenEvents.tsx` |
 | `useLoaderData` | function |  | `packages/flyck/src/router/hooks.ts` |
@@ -70,6 +76,7 @@ import { /* ... */ } from "flyck";
 | Name | Kind | Summary | Source |
 | --- | --- | --- | --- |
 | `A11yOptions` | interface | What a route's `a11y` option sets for its screen, and for the screens of its children. | `packages/flyck/src/a11y/options.ts` |
+| `AccessibilityElementProps` | interface | What a screen reader reads for an &#123;@link AccessibleView&#125;. | `packages/flyck/src/a11y/element.tsx` |
 | `AccessibilityState` | interface | What the system's accessibility settings are now. | `packages/flyck/src/specs/RouterAccessibility.nitro.ts` |
 | `AnyFlyck` | type |  | `packages/flyck/src/router/createRouter.ts` |
 | `AnyMiddleware` | type |  | `packages/flyck/src/middleware/createMiddleware.ts` |
@@ -77,6 +84,11 @@ import { /* ... */ } from "flyck";
 | `BlockerArgs` | interface |  | `packages/flyck/src/native/screenEvents.tsx` |
 | `ColorScheme` | type | The colour scheme the app shows. | `packages/flyck/src/theme/defineTheme.ts` |
 | `ColorSchemePreference` | type | The colour scheme choice: one of the schemes, or `system` to follow the device. | `packages/flyck/src/theme/defineTheme.ts` |
+| `DrawerControls` | interface | What a screen inside a drawer layout can do with its drawer. | `packages/flyck/src/native/drawer.tsx` |
+| `DrawerIcon` | interface | An icon per platform: an SF Symbol on iOS, a drawable resource name on Android. | `packages/flyck/src/native/drawerOptions.ts` |
+| `DrawerItem` | interface | One destination in a drawer's list. | `packages/flyck/src/native/drawerOptions.ts` |
+| `DrawerOptions` | interface | A `navigator: "drawer"` layout's drawer. | `packages/flyck/src/native/drawerOptions.ts` |
+| `DrawerSection` | interface | A group of items, with an optional header. | `packages/flyck/src/native/drawerOptions.ts` |
 | `ErrorRouteComponent` | type |  | `packages/flyck/src/router/augment.ts` |
 | `ExtensionGate` | interface |  | `packages/flyck/src/extensions/define.ts` |
 | `ExtensionOverlay` | interface |  | `packages/flyck/src/extensions/define.ts` |
@@ -116,7 +128,7 @@ import { /* ... */ } from "flyck";
 | `ScreenOptions` | type | Screen option values, named as in React Navigation. | `packages/flyck/src/router/augment.ts` |
 | `ScreenRecordingState` | interface | Whether the screen is being recorded, and whether the platform can tell at all. | `packages/flyck/src/screen/useScreenCapture.ts` |
 | `SearchTranslate` | type | Translates a source-language message. | `packages/flyck/src/native/headerSearch.ts` |
-| `SecureOption` | type | What a route's `secure` option asks of its screen. | `packages/flyck/src/screen/options.ts` |
+| `SecureOption` | type | A route's `secure` option: a setting, or a function read each time the visible screens change and each time the router invalidates, for a screen that follows a user setting. | `packages/flyck/src/screen/options.ts` |
 | `SheetControls` | interface | What &#123;@link useSheet&#125; returns. | `packages/flyck/src/native/sheet.ts` |
 | `SheetDetent` | type | A height a sheet rests at: `medium` is half the screen, `large` all of it, a number that fraction of it. | `packages/flyck/src/native/sheet.ts` |
 | `SheetOptions` | interface | How a `presentation: 'sheet'` route's sheet looks and behaves. | `packages/flyck/src/native/sheet.ts` |

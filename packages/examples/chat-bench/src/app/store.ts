@@ -1,29 +1,14 @@
-import { useSyncExternalStore } from "react";
+import { createStore, useSelector } from "flyck/store";
 import { CHATS, type ChatSummary } from "./directory";
 
-/** A tiny observable value for React: the chats' state that the list and actions change. */
-function createStore<T>(initial: T) {
-  let value = initial;
-  const listeners = new Set<() => void>();
-  return {
-    get: () => value,
-    set: (next: T) => {
-      value = next;
-      for (const listener of listeners) listener();
-    },
-    subscribe: (listener: () => void) => {
-      listeners.add(listener);
-      return () => void listeners.delete(listener);
-    },
-  };
-}
+/** The chats' state that the list and actions change: a signal module over one store. */
+export const chatStore = createStore<readonly ChatSummary[]>(CHATS);
+const chats = { get: () => chatStore.state, set: (next: readonly ChatSummary[]) => chatStore.setState(() => next) };
 
-const chats = createStore<readonly ChatSummary[]>(CHATS);
-
-export const chatStore = chats;
-
-export function useChats(): readonly ChatSummary[] {
-  return useSyncExternalStore(chats.subscribe, chats.get);
+export function useChats(): readonly ChatSummary[];
+export function useChats<S>(select: (chats: readonly ChatSummary[]) => S, equal?: (a: S, b: S) => boolean): S;
+export function useChats<S>(select?: (chats: readonly ChatSummary[]) => S, equal?: (a: S, b: S) => boolean) {
+  return useSelector(chatStore, select ?? ((all: readonly ChatSummary[]) => all as S), { compare: equal });
 }
 
 /** Changes one chat's flags, such as pinning, archiving or reading it. */
@@ -78,6 +63,9 @@ export function visibleChats(all: readonly ChatSummary[], filter: ChatFilter, li
 
 export const unreadChats = (all: readonly ChatSummary[]) =>
   all.filter((chat) => !chat.archived && chat.unread > 0).length;
+
+/** How many chats have unread messages, recomputed only when the chats change. */
+export const unreadCount = createStore(() => unreadChats(chatStore.state));
 
 export const archivedChats = (all: readonly ChatSummary[]) => all.filter((chat) => chat.archived).length;
 

@@ -1,4 +1,4 @@
-import { useSyncExternalStore } from "react";
+import { createStore, useSelector } from "flyck/store";
 
 /** The settings the Settings pages change. */
 export interface Preferences {
@@ -53,10 +53,10 @@ export const DEFAULT_PREFERENCES: Preferences = {
   indexedChats: [],
 };
 
-let preferences = DEFAULT_PREFERENCES;
-const listeners = new Set<() => void>();
+/** The preferences as a store. Change them through `setPreference`, which also saves them. */
+export const preferencesStore = createStore<Preferences>(DEFAULT_PREFERENCES);
 
-export const getPreferences = () => preferences;
+export const getPreferences = () => preferencesStore.state;
 
 let loaded: Promise<void> = Promise.resolve();
 
@@ -71,16 +71,15 @@ export function setPreferencesLoad(load: Promise<void>) {
 const changes = new Set<() => void>();
 
 export function setPreference<K extends keyof Preferences>(name: K, value: Preferences[K]) {
+  const preferences = preferencesStore.state;
   if (preferences[name] === value || JSON.stringify(preferences[name]) === JSON.stringify(value)) return;
-  preferences = { ...preferences, [name]: value };
-  for (const listener of listeners) listener();
+  preferencesStore.setState(() => ({ ...preferences, [name]: value }));
   for (const change of changes) change();
 }
 
 /** Puts back stored preferences on launch. Not a change: nothing is written. */
 export function replacePreferences(next: Preferences) {
-  preferences = next;
-  for (const listener of listeners) listener();
+  preferencesStore.setState(() => next);
 }
 
 /** Calls `listener` after each change the user makes. Returns a function that stops. */
@@ -89,9 +88,9 @@ export function onPreferencesChange(listener: () => void) {
   return () => void changes.delete(listener);
 }
 
-export function usePreferences(): Preferences {
-  return useSyncExternalStore((listener) => {
-    listeners.add(listener);
-    return () => void listeners.delete(listener);
-  }, getPreferences);
+/** The preferences, or the slice `select` picks; re-renders only when that slice changes. */
+export function usePreferences(): Preferences;
+export function usePreferences<S>(select: (preferences: Preferences) => S): S;
+export function usePreferences<S>(select?: (preferences: Preferences) => S): S | Preferences {
+  return useSelector(preferencesStore, select ?? ((preferences: Preferences) => preferences as S));
 }

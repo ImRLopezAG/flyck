@@ -72,7 +72,7 @@ export const Route = createFileRoute("/_tabs/chats/$chatId")({
     const { chatId } = Route.useParams();
     const t = useT();
     // A new font size starts the conversation over at the new size (see chat/conversation.ts).
-    usePreferences();
+    usePreferences((preferences) => preferences.fontSize);
     const peer = peerOf(chatId, { online: t("online"), lastSeen: t("last seen recently") });
     return <ConversationScreen chat={chatFor(chatId)} peer={peer} />;
   },

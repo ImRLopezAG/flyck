@@ -20,15 +20,19 @@ import { /* ... */ } from "flyck/plugin";
 | `currentCatalog` | const |  | `packages/flyck/src/plugin/catalog.ts` |
 | `declareOptionKeys` | function | Records the route and `__root` options a package owns. | `packages/flyck/src/plugin/registry.ts` |
 | `default (flyck)` | default function | The `flyck/plugin` bundler plugin, listed in app.json's `bundler.plugins`. | `packages/flyck/src/plugin/index.ts` |
+| `ensurePublicDirectory` | function | Creates `public/` (with a .gitkeep so git keeps it while empty); returns the paths it wrote. | `packages/flyck/src/plugin/public.ts` |
 | `injectRegistration` | function | A bundler plugin that imports a package's registration module at the top of the app's router entry, so the package registers before the router is created. | `packages/flyck/src/plugin/registry.ts` |
 | `LINKING` | const |  | `packages/flyck/src/plugin/linking.ts` |
 | `linkingPlugin` | function | Serves flyck/entry the URL prefixes the app answers: the plugin's `linking` option plus the schemes and domains installed packages contribute. | `packages/flyck/src/plugin/linking.ts` |
 | `mergeLinking` | function | The app's `linking` option with the contributions added: what `setup` registers natively and `doctor` checks. | `packages/flyck/src/plugin/registry.ts` |
 | `optionDeclarations` | function | Each package's options and `Register` keys for this generation, sorted by package name: what the generated prelude declares before any route module runs, so a route using an option whose package is installed but not registered fails at construction. | `packages/flyck/src/plugin/registry.ts` |
 | `posixRelative` | const | `to` relative to `from`, with `/` separators. | `packages/flyck/src/plugin/paths.ts` |
+| `PUBLIC_DIRECTORY` | const | The folder at the app root that holds every asset flyck manages: the app icon, splash images, notification icon. | `packages/flyck/src/plugin/public.ts` |
+| `publicAsset` | function | The absolute path of an app.json asset path, which is relative to `public/`: "icon/icon.png" is public/icon/icon.png. | `packages/flyck/src/plugin/public.ts` |
 | `publishCatalog` | function | Replaces the parts of the catalog in `part`, and tells the devtools server. | `packages/flyck/src/plugin/catalog.ts` |
 | `readRouterPluginEntry` | function | The `flyck/plugin` entry's options from app.json, for the plugins listed separately (env, tailwind, i18n) that resolve their paths from the same `srcDirectory`. | `packages/flyck/src/plugin/conventions.ts` |
 | `readSrcDirectory` | function | The app's `srcDirectory` as an absolute path, read from app.json's flyck/plugin entry. | `packages/flyck/src/plugin/conventions.ts` |
+| `requirePublicDirectory` | function | Throws the actionable error when the app root has no `public/` folder. | `packages/flyck/src/plugin/public.ts` |
 | `resolveConventions` | function | Resolves every convention path from `srcDirectory`, which resolves from the app root. | `packages/flyck/src/plugin/conventions.ts` |
 | `subscribeCatalog` | function |  | `packages/flyck/src/plugin/catalog.ts` |
 | `THEME_COLOR_NAMES` | const | The six theme colours, in the order `defineTheme` lists them. | `packages/flyck/src/theme/preamble.ts` |

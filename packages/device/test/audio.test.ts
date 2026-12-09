@@ -167,6 +167,21 @@ describe("createVoiceRecorder", () => {
     expect(recorder.getSnapshot().state).toBe("recording");
   });
 
+  it("backs its snapshot by a store and stops every subscriber on dispose", async () => {
+    const recorder = createVoiceRecorder();
+    const heard = vi.fn();
+    recorder.subscribe(heard);
+    const states: string[] = [];
+    const subscription = recorder.store.subscribe((snapshot) => states.push(snapshot.state));
+    await recorder.start();
+    expect(recorder.store.get()).toBe(recorder.getSnapshot());
+    recorder.dispose();
+    const calls = heard.mock.calls.length;
+    expect(calls).toBeGreaterThan(0);
+    expect(states.at(-1)).toBe("idle");
+    subscription.unsubscribe();
+  });
+
   it("cancels, deleting the file", async () => {
     const onCancel = vi.fn();
     const recorder = createVoiceRecorder({ onCancel });

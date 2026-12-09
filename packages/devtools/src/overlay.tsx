@@ -1,15 +1,15 @@
 import { Text, View } from "nitro-ui-renderer";
-import { useSyncExternalStore } from "react";
 import type { AnyFlyck } from "flyck";
 import { useRouterState } from "flyck";
-import { overlayVisible, subscribeOverlay } from "./overlayState";
+import { useSelector } from "flyck/store";
+import { overlayStore } from "./overlayState";
 
 /**
  * The development overlay the devtools panel toggles: the router's current URL and route
  * breadcrumb, at the bottom of the screen above every navigator.
  */
 export function DevtoolsOverlay({ router }: { router: AnyFlyck }) {
-  const visible = useSyncExternalStore(subscribeOverlay, overlayVisible, overlayVisible);
+  const visible = useSelector(overlayStore);
   const href = useRouterState({ router, select: (state) => state.location.href });
   const crumbs = useRouterState({
     router,

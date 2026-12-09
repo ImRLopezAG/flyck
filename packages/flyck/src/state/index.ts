@@ -7,7 +7,7 @@ import type { AppState } from "./appState";
 export type { AppState } from "./appState";
 export type { AppStateChangeEvent } from "../router/augment";
 // offline — begin
-export { useNetwork } from "./network";
+export { networkStore, useNetwork } from "./network";
 export type { NetworkState } from "./network";
 export { isOfflineError, OfflineError } from "./offline";
 export type { OfflineMode } from "./offline";

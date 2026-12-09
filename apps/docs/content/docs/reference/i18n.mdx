@@ -18,6 +18,7 @@ import { /* ... */ } from "@flyck/i18n";
 | `createSourceTranslator` | function | Internal compiler options are accepted here, but absent from the public callable. | `packages/i18n/src/runtime/translator.ts` |
 | `defineI18nConfig` | function |  | `packages/i18n/src/config.ts` |
 | `loadCatalog` | function | Loads a locale's catalog once per process or page, over flyck's own translations. | `packages/i18n/src/runtime/catalog.ts` |
+| `localeStore` | const | The translator shown now, as a store: `useSelector(localeStore, (s) =&#62; s.translator.locale)` reads the locale. | `packages/i18n/src/runtime/locale.ts` |
 | `messageId` | function |  | `packages/i18n/src/core/identity.ts` |
 | `setLocale` | function | Switches the app to `next`: loads its catalog, writes the OS per-app language, and re-renders `useT()` screens and the `screen`, tab and `screenOptions` functions. | `packages/i18n/src/runtime/locale.ts` |
 | `useLocale` | function | The locale the app shows, and `setLocale` to switch it in place and write the OS per-app language. | `packages/i18n/src/react.ts` |

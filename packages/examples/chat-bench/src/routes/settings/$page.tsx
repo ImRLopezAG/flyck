@@ -60,7 +60,7 @@ export const Route = createFileRoute("/settings/$page")({
 type BooleanPreference = { [K in keyof Preferences]: Preferences[K] extends boolean ? K : never }[keyof Preferences];
 
 function Toggle({ title, subtitle, name }: { title: string; subtitle?: string; name: BooleanPreference }) {
-  const value = usePreferences()[name];
+  const value = usePreferences((preferences) => preferences[name]);
   return (
     <ListItem
       title={title}
