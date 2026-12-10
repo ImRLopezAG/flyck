@@ -16,6 +16,10 @@ describe("background tasks", () => {
   });
 });
 
+// Native keeps a result until a subscriber receives it, across launches, so a run that ended
+// mid-transfer hands its result to the next one. Each run's ids are its own.
+const run = Date.now().toString(36);
+
 describe("background transfers", () => {
   it("refuses a URL that is not http or https", () => {
     expect(() => transfers.download({ id: "bad", url: "file:///etc/hosts", file: "/tmp/hosts" })).toThrow();
@@ -24,12 +28,12 @@ describe("background transfers", () => {
   it("downloads into the file and reports the result to onComplete", async () => {
     const results: TransferResult[] = [];
     const stop = transfers.onComplete((result) => results.push(result));
-    transfers.download({ id: "harness-download", url: "https://example.com/", file: "harness/example.html" });
-    await waitFor(() => expect(results.some((result) => result.id === "harness-download")).toBe(true), {
+    transfers.download({ id: `harness-download-${run}`, url: "https://example.com/", file: "harness/example.html" });
+    await waitFor(() => expect(results.some((result) => result.id === `harness-download-${run}`)).toBe(true), {
       timeout: 30000,
     });
     stop();
-    const result = results.find((entry) => entry.id === "harness-download")!;
+    const result = results.find((entry) => entry.id === `harness-download-${run}`)!;
     expect(result.ok).toBe(true);
     expect(result.status).toBe(200);
     // The run's default 5 s test timeout would fail the test long before the 30 s wait for the download.
@@ -38,10 +42,10 @@ describe("background transfers", () => {
   it("restarting a transfer with the same id reports only the new run", async () => {
     const results: TransferResult[] = [];
     const stop = transfers.onComplete((result) => {
-      if (result.id === "harness-restart") results.push(result);
+      if (result.id === `harness-restart-${run}`) results.push(result);
     });
-    transfers.download({ id: "harness-restart", url: "https://example.com/", file: "harness/restart-1.html" });
-    transfers.download({ id: "harness-restart", url: "https://example.com/", file: "harness/restart-2.html" });
+    transfers.download({ id: `harness-restart-${run}`, url: "https://example.com/", file: "harness/restart-1.html" });
+    transfers.download({ id: `harness-restart-${run}`, url: "https://example.com/", file: "harness/restart-2.html" });
     await waitFor(() => expect(results.length).toBeGreaterThan(0), { timeout: 30000 });
     // Give a spurious cancellation of the first run time to arrive.
     await new Promise<void>((resolve) => setTimeout(resolve, 1500));

@@ -62,5 +62,7 @@ describe("row accessibility actions", () => {
     }
     control.show(false);
     await waitFor(() => expect(native.trackedActionTargets()).toBe(0), { timeout: 5000 });
-  });
+    // Every count forces a full collection on the main thread; late in a run, with a large heap,
+    // 20 rounds take well over the default 5 s.
+  }, 30000);
 });

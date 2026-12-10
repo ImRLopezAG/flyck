@@ -20,7 +20,8 @@ describe("provider adapters against local servers", () => {
     expect(await adapter.getToken()).toBeTruthy();
     await adapter.signOut();
     expect(await adapter.getToken()).toBeNull();
-  });
+    // Two web authentication sheets, sign-in and end-session, take 4 s or more on a cold Simulator.
+  }, 20000);
   it("stores Better Auth's cookie and restores the session", async () => {
     const options = {
       baseURL: "http://localhost:8100/api/auth",

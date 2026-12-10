@@ -135,6 +135,7 @@ describe("iOS-only components", () => {
     const actions = row.current!.trailing as { title: string; destructive?: boolean }[];
     expect(actions.map((action) => action.title)).toEqual(["Flag", "Delete"]);
     (row.current!.onAction as (edge: string, index: number) => void)("trailing", 1);
-    expect(chosen).toEqual(["Inbox:1"]);
+    // A destructive action runs once the row has collapsed (220 ms), as a deleted row closes its gap first.
+    await waitFor(() => expect(chosen).toEqual(["Inbox:1"]));
   });
 });

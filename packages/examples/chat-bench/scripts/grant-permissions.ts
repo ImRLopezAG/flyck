@@ -8,8 +8,14 @@
 // the run before the app launches. nitro-ui reuses whatever already listens on the port instead of
 // starting this script, so the server exits as soon as the run that started it is gone: a stale
 // copy never holds the port and silently skips the grants of the next run.
+//
+// A simulator already holding the grant is left alone: changing an app's privacy grant kills it if
+// it is running, and every booted simulator is visited, so re-granting would kill the app under
+// test in another run on another simulator.
+import { Database } from "bun:sqlite";
 import { spawnSync } from "node:child_process";
-import { appendFileSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { homedir } from "node:os";
 import { join } from "node:path";
 
 const root = join(import.meta.dir, "..");
@@ -39,6 +45,25 @@ function run(command: string, args: string[]) {
   return { ok: result.status === 0, out: result.stdout ?? "", err: (result.stderr ?? "").trim() };
 }
 
+/** Whether the simulator's TCC database already allows `service` for `bundle`. */
+function iosGranted(udid: string, service: string, bundle: string): boolean {
+  const path = join(homedir(), "Library/Developer/CoreSimulator/Devices", udid, "data/Library/TCC/TCC.db");
+  if (!existsSync(path)) return false;
+  try {
+    const db = new Database(path, { readonly: true });
+    try {
+      const row = db.query("SELECT auth_value FROM access WHERE service = ? AND client = ?").get(service, bundle) as {
+        auth_value: number;
+      } | null;
+      return row?.auth_value === 2;
+    } finally {
+      db.close();
+    }
+  } catch {
+    return false;
+  }
+}
+
 const ids = appIds();
 const failures: string[] = [];
 
@@ -49,6 +74,10 @@ if (simulators.ok) {
     if (device.state !== "Booted") continue;
     if (!run("xcrun", ["simctl", "get_app_container", device.udid, ids.ios]).ok) {
       log(`iOS ${device.udid}: ${ids.ios} not installed, skipped`);
+      continue;
+    }
+    if (iosGranted(device.udid, "kTCCServiceMicrophone", ids.ios)) {
+      log(`iOS ${device.udid}: microphone already granted`);
       continue;
     }
     const grant = run("xcrun", ["simctl", "privacy", device.udid, "grant", "microphone", ids.ios]);
@@ -66,6 +95,16 @@ for (const line of listed.ok ? listed.out.split("\n").slice(1) : []) {
     log(`Android ${serial}: ${ids.android} not installed, skipped`);
     continue;
   }
+  // The auth tests open a Chrome Custom Tab; on a fresh emulator Chrome shows its first-run
+  // screens there instead of the page, and the sign-in never returns. Chrome reads these flags
+  // from this file when it is the debug app, which needs no root.
+  run(adb, [
+    "-s",
+    serial,
+    "shell",
+    "echo 'chrome --disable-fre --no-default-browser-check --no-first-run' > /data/local/tmp/chrome-command-line",
+  ]);
+  run(adb, ["-s", serial, "shell", "am", "set-debug-app", "--persistent", "com.android.chrome"]);
   const grant = run(adb, ["-s", serial, "shell", "pm", "grant", ids.android, "android.permission.RECORD_AUDIO"]);
   log(`Android ${serial}: RECORD_AUDIO ${grant.ok ? "granted" : `NOT granted: ${grant.err}`}`);
   if (!grant.ok) failures.push(`Android ${serial}`);

@@ -6,7 +6,10 @@ internal import NitroUIRenderer
 /// killed, and keeps each result in a file until JavaScript receives it.
 final class TransferStore: NSObject, URLSessionDownloadDelegate {
   static let shared = TransferStore()
-  static let sessionIdentifier = "dev.flyck.transfers"
+  /// Scoped to the app: nsurlsessiond lets one process at a time hold a session identifier, and
+  /// on the Simulator it keys sessions by executable name, which every NitroUI app shares, so a
+  /// fixed identifier let another flyck app's session make every transfer here fail with -996.
+  static let sessionIdentifier = "dev.flyck.transfers.\(Bundle.main.bundleIdentifier ?? "app")"
 
   private let lock = NSLock()
   private var listener: ((TransferResult) -> Void)?
@@ -16,6 +19,9 @@ final class TransferStore: NSObject, URLSessionDownloadDelegate {
   /// Tasks cancelled because a transfer with the same id started again. Their cancellation is
   /// not the transfer's result, so it is not reported.
   private var replaced: Set<Int> = []
+  /// The tasks this launch started, by transfer id, so a restart marks the earlier ones replaced
+  /// before they can complete. Tasks from an earlier launch are found with `getAllTasks`.
+  private var running: [String: Set<Int>] = [:]
   private lazy var session: URLSession = {
     let configuration = URLSessionConfiguration.background(withIdentifier: Self.sessionIdentifier)
     configuration.sessionSendsLaunchEvents = true
@@ -50,6 +56,10 @@ final class TransferStore: NSObject, URLSessionDownloadDelegate {
     }
     let description = Description(id: request.id, kind: request.kind.stringValue, file: request.file)
     task.taskDescription = String(data: try JSONEncoder().encode(description), encoding: .utf8)
+    lock.lock()
+    replaced.formUnion(running[request.id] ?? [])
+    running[request.id] = [task.taskIdentifier]
+    lock.unlock()
     // Cancel the earlier tasks of this id by task identifier, so the new one is left running
     // and the earlier ones' cancellation is not reported as this transfer failing.
     cancel(request.id, except: task.taskIdentifier, replacing: true)
@@ -120,11 +130,13 @@ final class TransferStore: NSObject, URLSessionDownloadDelegate {
     let status = (task.response as? HTTPURLResponse)?.statusCode ?? 0
     lock.lock()
     let moveError = moved.removeValue(forKey: task.taskIdentifier)
-    replaced.remove(task.taskIdentifier)
+    let wasReplaced = replaced.remove(task.taskIdentifier) != nil
+    running[description.id]?.remove(task.taskIdentifier)
     lock.unlock()
     // A cancelled transfer, whether cancelled by the app or replaced by a new one with the same
-    // id, reports nothing, as on Android.
-    if (error as? URLError)?.code == .cancelled { return }
+    // id, reports nothing, as on Android. A replaced task that ended any other way before its
+    // cancellation landed (an error, or even finishing) is not this transfer's result either.
+    if wasReplaced || (error as? URLError)?.code == .cancelled { return }
     var message = error?.localizedDescription
     if message == nil, let moveError, !moveError.isEmpty { message = moveError }
     if message == nil, !(200..<300).contains(status) { message = "HTTP \(status)" }
