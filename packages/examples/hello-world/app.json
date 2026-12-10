@@ -6,9 +6,7 @@
         "flyck/plugin",
         {
           "linking": {
-            "schemes": [
-              "helloworld"
-            ]
+            "schemes": ["helloworld"]
           },
           "icon": {
             "image": "icon/icon.png",
