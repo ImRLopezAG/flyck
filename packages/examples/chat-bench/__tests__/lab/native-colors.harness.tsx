@@ -24,7 +24,7 @@ const views: Record<string, { current: ViewRef | null }> = { Home: createRef(), 
 function Screen({ name }: { name: "Home" | "Detail" }) {
   return (
     <Profiler id={name} onRender={() => (commits[name] = commits[name]! + 1)}>
-      <View ref={views[name]} testID={`native-colors-${name}`} className="flex-1 bg-[#ff0000] dark:bg-[#0000ff] p-8">
+      <View ref={views[name]} className="flex-1 bg-[#ff0000] dark:bg-[#0000ff] p-8">
         <Text className="text-[#ffffff] dark:text-[#ffff00]">{`${name}: native colour pair`}</Text>
       </View>
     </Profiler>
