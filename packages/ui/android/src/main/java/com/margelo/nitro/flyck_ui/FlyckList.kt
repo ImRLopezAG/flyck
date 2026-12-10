@@ -158,11 +158,12 @@ class HybridFlyckListView private constructor(
           lastScrollNanos = now
         }
         trackedOffset += if (horizontal) dx else dy
-        // A fling has RecyclerView's own prefetch; render-ahead there only held more rows (a fling
-        // binds far ahead of anything that pays back) and cost memory.
-        if (renderer != null && view.scrollState != RecyclerView.SCROLL_STATE_SETTLING) {
+        // Only for scrolls from code (scrollBy keeps the state idle): drags and flings have
+        // RecyclerView's own prefetch, render-ahead there only held more rows and cost memory, and
+        // rows bound ahead under a finger moved the content when a row arrived mid-drag.
+        if (renderer != null && view.scrollState == RecyclerView.SCROLL_STATE_IDLE && !fingerDown) {
           renderAhead.moved(if (horizontal) dx else dy)
-        }
+        } else renderAhead.drop()
         reportOffset()
         updateSticky()
       }
@@ -729,24 +730,18 @@ class HybridFlyckListView private constructor(
   private fun declaredStarts(rows: List<Row>, previousStarts: LongArray? = null, unchangedBelow: Int = 0): LongArray? {
     val density = nativeState.density.toDouble()
     // One extra slot: the total length, which onScroll reports as the content size.
-    // [12] The arrays keep spare room and are reused when the rows below `unchangedBelow` kept their
-    // edges: appending a message wrote one edge instead of copying 10,000. Readers index them by
-    // row (at most rows.size), never by their length.
-    val reuse = previousStarts != null && unchangedBelow > 0 && unchangedBelow < previousStarts.size &&
-      previousPoints.size > unchangedBelow && previousStarts.size >= rows.size + 1 && previousPoints.size >= rows.size + 1
-    val capacity = rows.size + 1 + rows.size / 8
-    val starts = if (reuse) previousStarts!! else LongArray(capacity)
+    val starts = LongArray(rows.size + 1)
     var points = 0.0
     var from = 0
-    // Rows below `unchangedBelow` kept their sizes: keep their edges, and resume the running total
+    // Rows below `unchangedBelow` kept their sizes: copy their edges, and resume the running total
     // in points from the last of them (sizes are the declared points, so the sum is exact).
     if (previousStarts != null && unchangedBelow > 0 && unchangedBelow < previousStarts.size && previousPoints.size > unchangedBelow) {
-      if (!reuse) System.arraycopy(previousStarts, 0, starts, 0, minOf(unchangedBelow, starts.size))
+      System.arraycopy(previousStarts, 0, starts, 0, unchangedBelow)
       from = unchangedBelow
       points = previousPoints[unchangedBelow]
     }
-    val pointsAt = if (reuse) previousPoints else DoubleArray(capacity)
-    if (from > 0 && !reuse) System.arraycopy(previousPoints, 0, pointsAt, 0, from)
+    val pointsAt = DoubleArray(rows.size + 1)
+    if (from > 0) System.arraycopy(previousPoints, 0, pointsAt, 0, from)
     for (index in from until rows.size) {
       val row = rows[index]
       val size = (if (horizontal) row.item.width else row.item.height) ?: return null.also { previousPoints = DoubleArray(0) }

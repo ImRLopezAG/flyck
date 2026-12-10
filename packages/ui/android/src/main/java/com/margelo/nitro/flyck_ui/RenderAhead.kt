@@ -47,6 +47,14 @@ internal class RenderAhead(
   /** The list scrolled by `delta` pixels along its axis. */
   fun moved(delta: Int) {
     if (delta == 0) return
+    // A jump (an anchor or scrollToIndex placing a far row) is not a scroll: rows past it are not
+    // the next ones the reader sees, and binding them only added work to each jump.
+    if (kotlin.math.abs(delta) >= recycler.height) {
+      direction = 0
+      lastMoveNanos = 0L
+      drop()
+      return
+    }
     val now = System.nanoTime()
     val sign = Integer.signum(delta)
     if (sign != direction) {
