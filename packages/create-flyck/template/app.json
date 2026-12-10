@@ -9,9 +9,9 @@
             "schemes": ["__APP_SLUG__"]
           },
           "icon": {
-            "image": "./assets/icon/icon.png",
+            "image": "icon/icon.png",
             "android": {
-              "foreground": "./assets/icon/android-foreground.png",
+              "foreground": "icon/android-foreground.png",
               "background": "#4f46e5"
             }
           }

@@ -380,7 +380,7 @@ for (const [name, app] of Object.entries(APPS)) {
         }
       : {}),
   };
-  const dir = join(out, name, "assets/icon");
+  const dir = join(out, name, "public/icon");
   mkdirSync(dir, { recursive: true });
   for (const [file, v] of Object.entries(variants)) {
     // Android foreground keeps holes see-through so the background colour shows; on the iOS default they are painted bg.

@@ -7,6 +7,7 @@ import { platformPlugin } from "./platform";
 import type { Platform } from "./scan";
 import { linkingPlugin } from "./linking";
 import { splashPlugin } from "./splash";
+import { publicPlugin } from "./public";
 import { themePlugin } from "./theme";
 import { shippedPackagePlugins } from "./shipped";
 import { queryPlugin, routerEntryPlugin } from "./virtualEntry";
@@ -32,6 +33,7 @@ export { readSrcDirectory } from "./conventions";
 // tasks — begin
 export { readRouterPluginEntry, resolveConventions, type ConventionOptions } from "./conventions";
 export { posixRelative } from "./paths";
+export { PUBLIC_DIRECTORY, ensurePublicDirectory, publicAsset, requirePublicDirectory } from "./public";
 // tasks — end
 export { THEME_COLOR_NAMES, themeColorVariable, themePreamble } from "../theme/preamble";
 
@@ -92,6 +94,7 @@ export default function flyck(
   const root = realpathSync(context.root);
   const build = { ...context, root };
   const plugins = [
+    publicPlugin(root),
     clientModePlugin(),
     routerEntryPlugin(root, options, context.platform),
     routeTreePlugin(build, options),

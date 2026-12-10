@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 import { relative } from "node:path";
 import { parseOptions } from "../plugin/options";
+import { ensurePublicDirectory, missingPublicDirectory, publicIcon, publicSplash } from "../plugin/public";
 import { doctorLinking } from "./linking";
 import { runSetup } from "./setup";
 import { readSetupOptions } from "./entries";
@@ -23,16 +24,23 @@ function report(command: string, root: string, written: readonly string[]) {
 function pluginOptions(root: string) {
   const entry = readPluginEntry(root);
   if (entry === undefined) throw new Error('app.json has no "flyck/plugin" entry in bundler.plugins.');
-  return readSetupOptions(root, parseOptions(entry));
+  const options = parseOptions(entry);
+  // app.json's asset paths are relative to public/; every writer reads them resolved.
+  return readSetupOptions(root, {
+    ...options,
+    splash: publicSplash(root, options.splash),
+    icon: publicIcon(root, options.icon),
+  });
 }
 async function modulesFor(root: string): Promise<DiscoveredModule[]> {
   return [...inTreeModules, ...(await discoverModules(root))];
 }
 async function setup(root: string) {
+  const publicWritten = ensurePublicDirectory(root);
   const promoted = ensureNativeDependencies(root);
   if (promoted.length > 0) installDependencies(root);
   const result = runSetup(root, pluginOptions(root), await modulesFor(root));
-  result.written.unshift(...promoted);
+  result.written.unshift(...publicWritten, ...promoted);
   return result;
 }
 async function main(argv: readonly string[]): Promise<number> {
@@ -58,6 +66,11 @@ async function main(argv: readonly string[]): Promise<number> {
   }
   const modules = await modulesFor(root);
   if (command === "doctor") {
+    const missingPublic = missingPublicDirectory(root);
+    if (missingPublic !== undefined) {
+      console.log(`flyck doctor:\n  ${missingPublic}`);
+      return 1;
+    }
     const options = pluginOptions(root);
     const problems = [
       ...doctorPackages(root),

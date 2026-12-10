@@ -1,0 +1,8 @@
+<!--
+  One tile of the iOS splash grid (dark mode). The launch screen repeats it to fill the screen,
+  because iOS rejects launch screens whose images need more than about 25 MB.
+  Render to NitroUI Example/Assets.xcassets/LaunchGrid.imageset at 1x, 2x and 3x after editing.
+-->
+<svg xmlns="http://www.w3.org/2000/svg" width="122" height="423" viewBox="0 0 122 423">
+  <path d="M-2 42.3000H124M-2 126.9000H124M-2 211.5000H124M-2 296.1000H124M-2 380.7000H124M-121.5000 0L-365.5000 423M0.5000 0L-243.5000 423M122.5000 0L-121.5000 423M244.5000 0L0.5000 423M366.5000 0L122.5000 423" fill="none" stroke="#ff6a1f" stroke-opacity="0.28" stroke-width="1"/>
+</svg>

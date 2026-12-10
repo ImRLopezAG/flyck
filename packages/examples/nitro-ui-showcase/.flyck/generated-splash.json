@@ -1,0 +1,7 @@
+{
+  "files": [
+    "android/app/src/main/res/drawable-night/flyck_splash_image.png",
+    "android/app/src/main/res/drawable/flyck_splash_image.png",
+    "ios/NitroUI/LaunchScreen.xcassets/LaunchScreenImage.imageset/LaunchScreenImage.png"
+  ]
+}

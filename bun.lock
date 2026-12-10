@@ -352,6 +352,28 @@
         "typescript": "7.0.2",
       },
     },
+    "packages/examples/nitro-ui-showcase": {
+      "name": "@flyck/nitro-ui-showcase",
+      "version": "0.0.0",
+      "dependencies": {
+        "@flyck/style": "workspace:*",
+        "@flyck/ui": "workspace:*",
+        "@react-navigation/core": "7.24.0",
+        "@tanstack/router-core": "1.171.39",
+        "flyck": "workspace:*",
+        "nitro-ui-cli": "0.4.0",
+        "nitro-ui-core": "0.4.0",
+        "nitro-ui-navigation": "0.4.0",
+        "nitro-ui-renderer": "0.4.0",
+        "react": "19.3.0",
+      },
+      "devDependencies": {
+        "@flyck/testing": "workspace:*",
+        "@types/react": "19.3.0",
+        "nitro-ui-harness": "0.4.0",
+        "typescript": "7.0.2",
+      },
+    },
     "packages/examples/notes-offline": {
       "name": "@flyck/example-notes-offline",
       "version": "0.0.0",
@@ -1338,6 +1360,8 @@
     "@flyck/kitchen-sink": ["@flyck/kitchen-sink@workspace:packages/examples/kitchen-sink"],
 
     "@flyck/layout-lab": ["@flyck/layout-lab@workspace:packages/examples/layout-lab"],
+
+    "@flyck/nitro-ui-showcase": ["@flyck/nitro-ui-showcase@workspace:packages/examples/nitro-ui-showcase"],
 
     "@flyck/notifications": ["@flyck/notifications@workspace:packages/notifications"],
 

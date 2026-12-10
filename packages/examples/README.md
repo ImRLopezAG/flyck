@@ -4,3 +4,4 @@ Example Nitro UI apps live here, one directory per example. See `docs/plans/` fo
 
 - `sync-lab`: the regression lab for the router's features, run on device.
 - `settings`: MMKV-backed preferences for theme, language and toast position, styled with Tailwind and StyleX.
+- `nitro-ui-showcase`: NitroUI's official example app rebuilt on flyck's file router, with its assets in `public/`.
