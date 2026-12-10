@@ -157,4 +157,6 @@ jobs:
         run: bun run check:minimal --platform ${{ matrix.platform }}
       - name: Compiler cache statistics
         if: always()
-        run: ccache --show-stats || true
+        run: |
+          ccache --show-stats --verbose || true
+          grep -hoE '(Failed|Disabling|unsupported|Uncacheable|Result: )[^/]*' ~/.cache/ccache.log | sort | uniq -c | sort -rn | head -20 || true

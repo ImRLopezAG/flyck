@@ -12,7 +12,9 @@ mkdir -p "$cache_dir"
   echo "CCACHE_MAXSIZE=2G"
   # The app is scaffolded into a fresh mkdtemp directory every run; hash paths relative to
   # the temporary root so identical sources hit between runs.
-  echo "CCACHE_BASEDIR=${TMPDIR:-/tmp}"
+  # "/" because the runner's TMPDIR resolves through /private, so a narrower base misses.
+  echo "CCACHE_BASEDIR=/"
+  echo "CCACHE_LOGFILE=$HOME/.cache/ccache.log"
   echo "CCACHE_NOHASHDIR=true"
   echo "CCACHE_SLOPPINESS=pch_defines,time_macros,include_file_mtime,include_file_ctime,modules,clang_index_store,system_headers"
   echo "CCACHE_COMPILERCHECK=content"
@@ -42,6 +44,8 @@ LD = $(xcrun -f clang)
 LDPLUSPLUS = $(xcrun -f clang++)
 CLANG_ENABLE_EXPLICIT_MODULES = NO
 XC
+  # Xcode compiles with Clang modules, which ccache only caches in depend mode.
+  echo "CCACHE_DEPEND=true" >> "$GITHUB_ENV"
   echo "XCODE_XCCONFIG_FILE=$xcconfig" >> "$GITHUB_ENV"
   cat "$xcconfig"
 fi
