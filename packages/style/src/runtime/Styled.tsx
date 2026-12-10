@@ -169,9 +169,37 @@ function applyValues(view: ViewRef, next: Values, previous: Values) {
   if (changed("rotate")) view.setRotation((next.rotate as number | undefined) ?? 0);
 }
 
-function spreadsKey(spreads: StyledProps["__sp"]): string {
-  if (spreads === undefined) return "";
-  return JSON.stringify(spreads.map((spread) => (spread ? [spread.className ?? "", spread.style ?? null] : null)));
+type Spread = NonNullable<StyledProps["__sp"]>[number];
+
+/** Whether two spreads describe the same styles: falsy ones are alike, and undefined values are absent. */
+function sameSpread(a: Spread, b: Spread) {
+  if (a === b || (!a && !b)) return true;
+  if (!a || !b || (a.className ?? "") !== (b.className ?? "")) return false;
+  const left = a.style ?? {};
+  const right = b.style ?? {};
+  if (left === right) return true;
+  let count = 0;
+  for (const key in left) {
+    if (left[key] === undefined) continue;
+    if (!Object.is(left[key], right[key])) return false;
+    count++;
+  }
+  for (const key in right) if (right[key] !== undefined) count--;
+  return count === 0;
+}
+
+/** `__sp` is a new array every render; keeps the previous one while its contents describe the same styles. */
+function useStableSpreads(spreads: StyledProps["__sp"]): StyledProps["__sp"] {
+  const stable = useRef(spreads);
+  const previous = stable.current;
+  const same =
+    previous === spreads ||
+    (previous !== undefined &&
+      spreads !== undefined &&
+      previous.length === spreads.length &&
+      previous.every((spread, index) => sameSpread(spread, spreads[index])));
+  if (!same) stable.current = spreads;
+  return stable.current;
 }
 
 function shallowEqual(a: Readonly<Record<string, string>>, b: Readonly<Record<string, string>>) {
@@ -201,11 +229,11 @@ export function Styled(props: StyledProps) {
     typeof __s === "object" && __s !== null && "native" in __s && (__sp ?? []).every((spread) => !spread);
   const generation = useSourceGeneration(!constant);
   // `__sp` is a new array every render; its contents decide what it describes.
-  const spreadKey = spreadsKey(__sp);
+  const spreads = useStableSpreads(__sp);
   const { descriptor, inline, className } = useMemo(
-    () => describe(__s, __sp),
-    // oxlint-disable-next-line react-hooks/exhaustive-deps -- spreadKey stands for __sp, generation for the live style table
-    [__s, spreadKey, generation],
+    () => describe(__s, spreads),
+    // oxlint-disable-next-line react-hooks/exhaustive-deps -- generation stands for the live style table
+    [__s, spreads, generation],
   );
   const deps = "native" in descriptor ? undefined : descriptor.deps;
   const conditions = deps?.conditions ?? [];
@@ -340,7 +368,8 @@ export function Styled(props: StyledProps) {
       next.native.transition,
       deps?.provides ? next.vars : undefined,
     ]);
-  const rendered = structure(resolved);
+  // Serialised only when a scheme change or press asks, not on every render.
+  const rendered = resolved;
   live.current = {
     groups: groups.length,
     // A scheme change or a press: when only animatable values change and the view already takes
@@ -348,7 +377,7 @@ export function Styled(props: StyledProps) {
     update() {
       const nextScheme = themed ? currentColorScheme() : "light";
       const next = resolveWith(nextScheme, pressedRef.current);
-      if (animation.current === undefined || viewRef.current === null || structure(next) !== rendered) {
+      if (animation.current === undefined || viewRef.current === null || structure(next) !== structure(rendered)) {
         forceRender((count) => count + 1);
         return;
       }
