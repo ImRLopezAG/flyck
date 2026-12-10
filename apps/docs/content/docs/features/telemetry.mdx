@@ -54,7 +54,7 @@ telemetry.identify(userId);
 await telemetry.flush();
 ```
 
-`telemetry.setOnline(value)` also accepts connectivity from an app's own network monitor.
+`telemetry.resetIdentity()` forgets the identified user; `createAuth` calls it on sign-out. `telemetry.setOnline(value)` also accepts connectivity from an app's own network monitor.
 
 ## What is recorded
 

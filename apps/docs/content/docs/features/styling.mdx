@@ -53,15 +53,17 @@ Both front ends support the same variants and conditions:
 ["@flyck/style/plugin/tailwind", { "runtimeVariables": ["--radius-card"] }]
 ```
 
-- Both front ends take `runtimeVariables`: an array of custom property names, each starting with `--`.
+- Both front ends take `runtimeVariables`: an array of custom property names, each starting with `--`. They also take `preamble` (CSS added before the app's own, such as `:root` variables a library sets) and `textComponents` (components, besides names containing `Text`, that take text props). StyleX also takes `importSources`, extra modules its `create` and `props` come from.
 - Classes that read a runtime variable render through the runtime and re-render when it changes.
 - In development, setting a variable that is not a runtime one logs a warning, once per variable, that names it and the option.
 
 ## Tailwind
 
 ```json title="app.json"
-["@flyck/style/plugin/tailwind", { "css": "src/global.css" }]
+["@flyck/style/plugin/tailwind", { "css": "global.css" }]
 ```
+
+`css` is the Tailwind entry stylesheet, relative to `flyck/plugin`'s `srcDirectory`; it defaults to `global.css`, so `src/global.css`.
 
 Tailwind v4 runs through its own engine (`@tailwindcss/node` and the `@tailwindcss/oxide` scanner), so `@theme`, `@utility`, `@variant` and plugins behave as on the web.
 

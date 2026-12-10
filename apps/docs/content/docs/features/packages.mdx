@@ -7,7 +7,7 @@ description: Every @flyck package with its install command, its app.json entry a
 
 The `flyck` package is the core. Each feature is its own `@flyck/*` package, versioned in lockstep with `flyck`. Add the ones your app uses and leave the rest out. [Adding features](/docs/guides/adding-features) explains what `flyck add` writes and how to remove a package.
 
-`flyck add <name>` works for every package here except the two development tools. It adds the dependency, installs it and runs setup. For packages with CLI parts it also writes the `app.json` entry listed here, unless the table says to add it by hand. Packages without CLI parts (`ui`, `style`, `forms` and `device`) get only the dependency, because they have no entry to write. `@flyck/devtools` and `@flyck/testing` are devDependencies, and `flyck add` writes only `dependencies`, so install those two with your package manager (`bun add -d`, `npm install -D`, `pnpm add -D` or `yarn add -D`).
+`flyck add <name>` works for every package here except the two development tools. It adds the dependency, installs it and runs setup. For packages with CLI parts it also writes the `app.json` entry listed here, unless the table says to add it by hand. Packages without CLI parts (`ui`, `style` and `forms`) get only the dependency, because they have no entry to write. `@flyck/devtools` and `@flyck/testing` are devDependencies, and `flyck add` writes only `dependencies`, so install those two with your package manager (`bun add -d`, `npm install -D`, `pnpm add -D` or `yarn add -D`).
 
 | Package | Install | `app.json` entry in `bundler.plugins` | Guide |
 | --- | --- | --- | --- |
@@ -16,8 +16,8 @@ The `flyck` package is the core. Each feature is its own `@flyck/*` package, ver
 | `@flyck/i18n` | `flyck add i18n` | `["@flyck/i18n/plugin", { "locales": ["en"] }]` | [Internationalization](/docs/features/i18n) |
 | `@flyck/db` | `flyck add db` | `@flyck/db/plugin` | [Database](/docs/features/database) |
 | `@flyck/forms` | `flyck add forms` | None. | [Forms and keyboard](/docs/features/forms) |
-| `@flyck/device` | `flyck add device` | `@flyck/device/plugin` with its `modules` option, added by hand; `flyck prepare` writes app.json `modules`. | [Device helpers](/docs/features/device) |
-| `@flyck/share` | `flyck add share` | None. | [Sharing](/docs/features/share) |
+| `@flyck/device` | `flyck add device` | `@flyck/device/plugin`, bare (its `modules` option defaults to `"auto"`); `flyck prepare` writes app.json `modules`. | [Device helpers](/docs/features/device) |
+| `@flyck/share` | `flyck add share` | None. Optional: `["@flyck/share/plugin", { "receive": { "mimeTypes": ["text/plain"] } }]`, added by hand, to receive shares on Android. | [Sharing](/docs/features/share) |
 | `@flyck/spotlight` | `flyck add spotlight` | `@flyck/spotlight/plugin` | [Search indexing](/docs/features/search-indexing) |
 | `@flyck/env` | `flyck add env` | `@flyck/env/plugin` | [Environment variables](/docs/features/env) |
 | `@flyck/tasks` | `flyck add tasks` | `@flyck/tasks/plugin` | [Background tasks](/docs/features/background-tasks) |
@@ -28,6 +28,7 @@ The `flyck` package is the core. Each feature is its own `@flyck/*` package, ver
 | `@flyck/auth` | `flyck add auth` | `@flyck/auth/plugin`, written bare. Add its `callback` option by hand. | [Authentication](/docs/features/auth) |
 | `@flyck/flags` | `flyck add flags` | `@flyck/flags/plugin` | [Feature flags and experiments](/docs/features/flags) |
 | `@flyck/purchases` | `flyck add purchases` | `@flyck/purchases/plugin` | [In-app purchases](/docs/features/purchases) |
+| `@flyck/updates` | `flyck add updates` | `@flyck/updates/plugin`, written bare. Add its `url` and `publicKey` options by hand. | [Over-the-air updates](/docs/features/updates) |
 | `@flyck/telemetry` | `flyck add telemetry` | `@flyck/telemetry/plugin`, printed for you to add by hand. | [Telemetry](/docs/features/telemetry) |
 | `@flyck/devtools` | `bun add -d @flyck/devtools` | `@flyck/devtools/plugin`, added by hand. | [Devtools](/docs/features/devtools) |
 | `@flyck/testing` | `bun add -d @flyck/testing` | None. | [Testing](/docs/guides/testing) |

@@ -31,7 +31,7 @@ Icon paths are relative to the app's [`public/` folder](/docs/getting-started/pr
 ]
 ```
 
-Only `image` is required. It is the iOS icon, and the Android foreground when `android.foreground` is not set. Every path is relative to the app root and must stay inside it.
+Only `image` is required. It is the iOS icon, and the Android foreground when `android.foreground` is not set. Every path is relative to `public/`.
 
 With `image` alone, Android uses the full-bleed 1024 px icon as the foreground. The launcher crops it to its centre two thirds, so the glyph looks zoomed in and the white default background never shows. Set `android.foreground` for a proper adaptive icon.
 
