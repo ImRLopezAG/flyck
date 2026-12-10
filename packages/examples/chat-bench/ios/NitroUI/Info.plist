@@ -72,6 +72,8 @@
 	</dict>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>Flyck Chat records voice messages with the microphone.</string>
+	<key>FlyckUpdatesPublicKey</key>
+	<string>IoMqZI5X2LBFWqhntusK+U8//vIwSLs3D5M1U/AjFyo=</string>
 	<key>FlyckPermissions</key>
 	<array>
 		<string>NSMicrophoneUsageDescription</string>
