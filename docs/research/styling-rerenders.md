@@ -117,8 +117,10 @@ press), it sets `label.color` and calls `afterUpdate()`, instead of re-rendering
 | Light to dark with an app scheme source (`setConditionSources`)              | 0 renders                          | 0 renders, JS `setBackgroundColor` (fallback unchanged) |
 | `dark:p-8` / `active:p-2` (layout)                                           | 1 re-render                        | 1 re-render (still needed)                              |
 
-On device (`packages/examples/chat-bench/__tests__/lab/native-colors.harness.tsx`), a scheme switch recolours the top
-screen and the screen behind it in a stack with no React commit on either.
+On device (`packages/examples/chat-bench/__tests__/lab/native-colors.harness.tsx`, passing on the iOS 27.2 simulator and
+the Android 17 emulator), `Appearance.setColorScheme("dark")` recolours a pushed screen's background and text and the
+screen behind it in the stack, with no React commit on either screen. The pressed style compiles and runs on both
+platforms but has no device test yet: the harness cannot drive a touch.
 
 ## Still on React
 
