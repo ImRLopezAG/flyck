@@ -47,6 +47,9 @@ Each release raises the platform's build number by one and writes it back to `ap
 | `--build-number <n>` | Uses this build number instead of the stored one plus 1. |
 | `--unsigned` | iOS: stops at an unsigned `.xcarchive`. Android: removes the signature from the artifact. |
 | `--apk` | Android: builds an `.apk` instead of an `.aab`. |
+| `--abis <list>` | Android: the ABIs to build, comma separated. Defaults to `arm64-v8a`. |
+| `--no-slim-native` | Keeps every native symbol: skips the Android runtime's export trimming and the iOS framework strip. See [App size](/docs/guides/app-size). |
+| `--report-size` | Prints what makes up the artifact, as `flyck size` does. |
 | `--team-id <id>` | iOS: the Apple team id. |
 | `--export-method <method>` | iOS: `app-store` (default), `ad-hoc`, `development` or `enterprise`. |
 | `--dry-run` | Prints the commands and the version without building or writing. |
@@ -97,10 +100,30 @@ eas submit --platform android --path dist/release/android/MyApp-1.2.0-14.aab
 
 ## EAS
 
-`flyck release --eas` writes `eas.json` and `.eas/build/flyck-release-{ios,android}.yml`, a [custom build](https://docs.expo.dev/custom-builds/get-started/) that installs Bun, runs `flyck release <platform>` and uploads the artifact. It leaves existing files alone. Store the signing variables as EAS environment variables (the keystore and `.p8` as file variables).
+EAS Build runs a Flyck app through a [custom build](https://docs.expo.dev/custom-builds/get-started/): the worker installs Bun, runs `flyck release` and uploads the result. `flyck release --eas` writes the files. It leaves existing files alone.
 
-<Callout type="warn">
-The EAS Build config is unverified: it follows the EAS custom build docs but has not been run on an EAS worker.
+| File | What it does |
+| --- | --- |
+| `eas.json` | Two profiles. `production` builds a signed `.ipa` and `.aab`. `preview` builds an unsigned `.apk` and an iOS simulator app, with no signing keys. Every profile sets `withoutCredentials`, so EAS stores no keystore or certificate. |
+| `.eas/build/flyck-<profile>-<platform>.yml` | The build steps. |
+| `app.config.cjs` | The name, slug and project id EAS CLI reads. EAS validates `app.json` against Expo's schema, which rejects Flyck's numeric `ios.buildNumber`, and a JavaScript config takes precedence. |
+
+Link the project once. Create it on expo.dev (or let `eas init` create it, which then fails to write the id into a JavaScript config) and put the project id in `app.config.cjs`, or export it as `EAS_PROJECT_ID`.
+
+EAS CLI reads the Android application id from `android/app/build.gradle`, and Nitro UI ships `build.gradle.kts`, so pass the id when you start an Android build:
+
+```bash
+export EAS_DANGEROUS_OVERRIDE_ANDROID_APPLICATION_ID=com.example.myapp
+eas build --platform android --profile preview --non-interactive
+eas build --platform ios --profile preview --non-interactive
+```
+
+For `production`, store the signing variables from [Android](#android) and [iOS](#ios) as EAS environment variables, with the keystore and the `.p8` as file variables.
+
+<Callout type="info">
+Verified on EAS workers with the chat-bench example: `preview` produced an unsigned APK on the Linux image and a simulator app (Hermes bundle included) on the macOS image. The `production` profiles run the same steps with signing and have not been run on EAS.
 </Callout>
+
+Two EAS quirks are handled in the generated steps. The worker's `~/.gradle/init.gradle` adds a Maven mirror to every project, which Nitro UI's `settings.gradle.kts` rejects, so the Android step deletes it. `eas/upload_artifact` doesn't find paths relative to the app root, so each build step passes the artifact's absolute path as an output. In a monorepo whose app imports workspace packages that need building, add that build after `bun install`.
 
 EAS Update does not apply. It needs the `expo-updates` runtime, which a Flyck app doesn't ship, so over-the-air updates need a store release.

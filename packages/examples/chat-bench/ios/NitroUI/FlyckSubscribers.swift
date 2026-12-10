@@ -8,12 +8,14 @@ import FlyckPurchases
 import FlyckSpotlight
 import FlyckTasks
 import FlyckTelemetry
+import FlyckUpdates
 import Foundation
 
 @objc(FlyckSubscribers)
 final class FlyckSubscribers: NSObject, FlyckSubscriberList {
   static let appDelegateSubscribers: [any FlyckAppDelegateSubscriber] = [
     TelemetryAppDelegateSubscriber(),
+    UpdatesAppDelegateSubscriber(),
     NotificationsAppDelegateSubscriber(),
     BackgroundTasksAppDelegateSubscriber(),
     TransfersAppDelegateSubscriber(),

@@ -1,0 +1,19 @@
+{
+  "version": 2,
+  "classes": {
+    "Updates": {
+      "android": {
+        "implementation": {
+          "className": "HybridUpdates"
+        },
+        "language": "kotlin"
+      },
+      "apple": {
+        "implementation": {
+          "className": "HybridUpdates"
+        },
+        "language": "swift"
+      }
+    }
+  }
+}
