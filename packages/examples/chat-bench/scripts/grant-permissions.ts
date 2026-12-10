@@ -95,6 +95,11 @@ for (const line of listed.ok ? listed.out.split("\n").slice(1) : []) {
     log(`Android ${serial}: ${ids.android} not installed, skipped`);
     continue;
   }
+  // The auth tests open a Chrome Custom Tab; on a fresh emulator Chrome shows its first-run
+  // screens there instead of the page, and the sign-in never returns. Chrome reads these flags
+  // from this file when it is the debug app, which needs no root.
+  run(adb, ["-s", serial, "shell", "echo 'chrome --disable-fre --no-default-browser-check --no-first-run' > /data/local/tmp/chrome-command-line"]);
+  run(adb, ["-s", serial, "shell", "am", "set-debug-app", "--persistent", "com.android.chrome"]);
   const grant = run(adb, ["-s", serial, "shell", "pm", "grant", ids.android, "android.permission.RECORD_AUDIO"]);
   log(`Android ${serial}: RECORD_AUDIO ${grant.ok ? "granted" : `NOT granted: ${grant.err}`}`);
   if (!grant.ok) failures.push(`Android ${serial}`);
