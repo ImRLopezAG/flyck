@@ -4,7 +4,7 @@
 # simulator slice; both runners are Apple silicon, so arm64 is the one that is compiled.
 set -euo pipefail
 platform="${1:?platform}"
-brew install ccache >/dev/null
+[ "$platform" = android ] && brew install ccache >/dev/null
 cache_dir="$HOME/.cache/ccache"
 mkdir -p "$cache_dir"
 {
@@ -14,7 +14,6 @@ mkdir -p "$cache_dir"
   # the temporary root so identical sources hit between runs.
   # "/" because the runner's TMPDIR resolves through /private, so a narrower base misses.
   echo "CCACHE_BASEDIR=/"
-  echo "CCACHE_LOGFILE=$HOME/.cache/ccache.log"
   echo "CCACHE_NOHASHDIR=true"
   echo "CCACHE_SLOPPINESS=pch_defines,time_macros,include_file_mtime,include_file_ctime,modules,clang_index_store,system_headers"
   echo "CCACHE_COMPILERCHECK=content"
@@ -29,23 +28,11 @@ if [ "$platform" = android ]; then
     echo "CMAKE_CXX_COMPILER_LAUNCHER=ccache"
   } >> "$GITHUB_ENV"
 else
-  for tool in clang clang++; do
-    printf '#!/bin/sh\nexec ccache "$(xcrun -f %s)" "$@"\n' "$tool" > "$tools/$tool"
-    chmod +x "$tools/$tool"
-  done
+  # ccache was measured here and got no hits: Xcode compiles C/C++ with Clang modules, which
+  # ccache cannot cache, so iOS only narrows the architecture.
+  mkdir -p "$tools"
   xcconfig="$tools/ci.xcconfig"
-  cat > "$xcconfig" <<XC
-ARCHS = arm64
-ONLY_ACTIVE_ARCH = YES
-COMPILER_INDEX_STORE_ENABLE = NO
-CC = $tools/clang
-CXX = $tools/clang++
-LD = $(xcrun -f clang)
-LDPLUSPLUS = $(xcrun -f clang++)
-CLANG_ENABLE_EXPLICIT_MODULES = NO
-XC
-  # Xcode compiles with Clang modules, which ccache only caches in depend mode.
-  echo "CCACHE_DEPEND=true" >> "$GITHUB_ENV"
+  printf 'ARCHS = arm64\nONLY_ACTIVE_ARCH = YES\nCOMPILER_INDEX_STORE_ENABLE = NO\n' > "$xcconfig"
   echo "XCODE_XCCONFIG_FILE=$xcconfig" >> "$GITHUB_ENV"
   cat "$xcconfig"
 fi
