@@ -1,0 +1,35 @@
+diff --git a/src/test.ts b/src/test.ts
+index 55e13f6a77994efb921ec356d2958823cdb45512..132184ec908b6fac35e1992014be2172c73988c7 100644
+--- a/src/test.ts
++++ b/src/test.ts
+@@ -86,8 +86,11 @@ async function isListening(port: number) {
+ // Starts the app's test servers, or reuses one that already listens on its port, and waits until each accepts connections.
+ async function startTestServers(servers: TestServer[], root: string) {
+   const processes: Bun.Subprocess[] = []
+-  const stop = () => {
++  // Waits for each server to exit, so a run started right after this one never finds a dying
++  // server still on its port, reuses it, and loses it mid-run.
++  const stop = async () => {
+     for (const child of processes) child.kill()
++    await Promise.all(processes.map((child) => child.exited))
+   }
+   try {
+     for (const server of servers) {
+@@ -105,7 +108,7 @@ async function startTestServers(servers: TestServer[], root: string) {
+       }
+     }
+   } catch (error) {
+-    stop()
++    await stop()
+     throw error
+   }
+   return stop
+@@ -171,7 +174,7 @@ export async function test(options: {
+       launch: launch,
+     })
+   } finally {
+-    stopServers()
++    await stopServers()
+   }
+   if (summary.files.failed > 0) process.exitCode = 1
+ }

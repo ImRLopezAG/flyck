@@ -875,6 +875,7 @@
     "@tursodatabase/sync-react-native@0.8.4": "patches/@tursodatabase%2Fsync-react-native@0.8.4.patch",
     "nitro-ui-renderer@0.4.0": "patches/nitro-ui-renderer@0.4.0.patch",
     "nitro-ui-dev@0.4.0": "patches/nitro-ui-dev@0.4.0.patch",
+    "nitro-ui-cli@0.4.0": "patches/nitro-ui-cli@0.4.0.patch",
     "nitro-ui-runtime@0.4.0": "patches/nitro-ui-runtime@0.4.0.patch",
     "nitro-ui-navigation@0.4.0": "patches/nitro-ui-navigation@0.4.0.patch",
     "nitro-core@1.0.0-alpha.nightly.137.gd4793c40b8b8": "patches/nitro-core@1.0.0-alpha.nightly.137.gd4793c40b8b8.patch",
