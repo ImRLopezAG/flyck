@@ -29,7 +29,7 @@ export interface DevtoolsSnapshot {
   auth?: import("../extensions/session").AuthSummary;
   // auth — end
   // accessibility — begin
-  /** Missing labels and tap targets under 44 points among the controls mounted now. */
+  /** Missing labels and tap targets under the platform minimum (44 pt iOS, 48 dp Android) among the controls mounted now. */
   a11y?: import("../a11y/audit").AccessibilityIssue[];
   // accessibility — end
   // styling — begin
