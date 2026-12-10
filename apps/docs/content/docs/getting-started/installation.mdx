@@ -20,8 +20,9 @@ bun create flyck my-app
 | `--name <name>` | The app name. Defaults to the folder's name. |
 | `--bundle-id <id>` | The iOS bundle id. The Android id swaps `-` for `_`. Defaults to `com.example.<name>`. Underscores are refused, since iOS rejects them. |
 | `--no-install` | Skip the install and `flyck setup`. |
+| `--spec <pkg>=<range>` | Use another version range for one dependency, such as `flyck=file:../flyck.tgz`. Repeatable. |
 
-The starter runs on stock Nitro UI 0.4.0 with no patches. It lists `flyck`, `@flyck/ui` and `@flyck/style`, because Nitro UI links native modules only from an app's own dependencies. Its `app.json` has one plugin entry, `flyck/plugin`, and `@/*` maps to `src/*`. Release builds sign with the debug keystore, which is for development only.
+The starter runs on stock Nitro UI 0.4.0 with no patches. It lists `flyck`, `@flyck/ui` and `@flyck/style`, because Nitro UI links native modules only from an app's own dependencies. Its `app.json` has one plugin entry, `flyck/plugin`, and `@/*` maps to `src/*`. A plain Gradle release build signs with the debug keystore, which is for development only; [`flyck release`](/docs/guides/deploying) signs store builds with your own keys.
 
 ```bash
 cd my-app
