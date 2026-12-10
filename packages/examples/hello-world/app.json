@@ -1,0 +1,28 @@
+{
+  "name": "HelloWorld",
+  "bundler": {
+    "plugins": [
+      [
+        "flyck/plugin",
+        {
+          "linking": {
+            "schemes": [
+              "helloworld"
+            ]
+          },
+          "icon": {
+            "image": "icon/icon.png",
+            "android": {
+              "foreground": "icon/android-foreground.png",
+              "background": "#4f46e5"
+            }
+          }
+        }
+      ]
+    ]
+  },
+  "version": "1.0.0",
+  "android": {
+    "versionCode": 3
+  }
+}

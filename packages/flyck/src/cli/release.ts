@@ -1,6 +1,6 @@
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 import { formatReport, measure } from "./size";
 
@@ -36,7 +36,8 @@ Options:
   --unsigned                 iOS: stop at an unsigned .xcarchive. Android: strip the signature.
   --apk                      Android: build an .apk instead of an .aab.
   --abis <list>              Android: ABIs to build, comma separated (default arm64-v8a).
-  --no-slim-native           Android: keep every runtime symbol exported and skip linker dead-code removal.
+  --no-slim-native           Keep native symbols: Android skips the runtime's export and dead-code trimming,
+                             iOS skips stripping local symbols from embedded frameworks.
   --team-id <id>             iOS: Apple team id (or FLYCK_IOS_TEAM_ID).
   --export-method <method>   iOS: app-store, ad-hoc, development or enterprise (or FLYCK_IOS_EXPORT_METHOD).
   --report-size              Print what makes up the artifact, as flyck size does.
@@ -118,8 +119,8 @@ export function parseReleaseArgs(argv: readonly string[]): ReleaseArgs {
   }
   if (!args.eas && args.platform === undefined) throw new Error(releaseUsage);
   if (args.apk && args.platform === "ios") throw new Error("flyck release: --apk applies to android only.");
-  if (args.platform === "ios" && (args.abis !== defaultReleaseAbis || !args.slimNative))
-    throw new Error("flyck release: --abis and --no-slim-native apply to android only.");
+  if (args.platform === "ios" && args.abis !== defaultReleaseAbis)
+    throw new Error("flyck release: --abis applies to android only.");
   return args;
 }
 
@@ -549,6 +550,7 @@ function releaseIOS({ root, args, env }: ReleaseContext, app: AppJson, release: 
     root,
     args.dryRun,
   );
+  if (args.slimNative && !args.dryRun) stripEmbeddedFrameworks(archive);
   if (signing === undefined) {
     if (!args.dryRun) summarize(root, "ios", archive, release, false, args.reportSize);
     return;
@@ -568,6 +570,32 @@ function releaseIOS({ root, args, env }: ReleaseContext, app: AppJson, release: 
   const artifact = join(out, `${name}.ipa`);
   cpSync(ipa, artifact);
   summarize(root, "ios", artifact, release, true, args.reportSize);
+}
+
+/**
+ * Xcode embeds SwiftPM binary frameworks as shipped, symbol tables included, and `COPY_PHASE_STRIP`
+ * doesn't reach them. `strip -x` drops local symbols and keeps the exported ones the app links
+ * against. It invalidates the framework's signature, which the export step signs again.
+ */
+export function stripEmbeddedFrameworks(archive: string) {
+  const applications = join(archive, "Products", "Applications");
+  if (!existsSync(applications)) return;
+  for (const app of readdirSync(applications).filter((name) => name.endsWith(".app"))) {
+    const frameworks = join(applications, app, "Frameworks");
+    if (!existsSync(frameworks)) continue;
+    for (const framework of readdirSync(frameworks).filter((name) => name.endsWith(".framework"))) {
+      const binary = join(frameworks, framework, framework.replace(/\.framework$/, ""));
+      if (!existsSync(binary)) continue;
+      const before = statSync(binary).size;
+      const result = spawnSync("xcrun", ["strip", "-x", binary], { encoding: "utf8" });
+      if (result.status !== 0) {
+        console.log(`flyck release ios: left ${framework} unstripped: ${(result.stderr ?? "").trim()}`);
+        continue;
+      }
+      const saved = before - statSync(binary).size;
+      if (saved > 0) console.log(`flyck release ios: stripped ${framework}, ${formatSize(saved)} smaller.`);
+    }
+  }
 }
 
 export function easJson() {

@@ -1,0 +1,33 @@
+{
+  "name": "@flyck/hello-world",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "postinstall": "nitro-ui prepare",
+    "start": "nitro-ui start",
+    "ios": "nitro-ui ios",
+    "android": "nitro-ui android",
+    "setup": "flyck setup",
+    "doctor": "flyck doctor",
+    "typecheck": "tsc --noEmit",
+    "test:ios": "nitro-ui test --platform ios",
+    "test:android": "nitro-ui test --platform android"
+  },
+  "dependencies": {
+    "@flyck/style": "workspace:*",
+    "@flyck/ui": "workspace:*",
+    "@react-navigation/core": "7.24.0",
+    "@tanstack/router-core": "1.171.39",
+    "flyck": "workspace:*",
+    "nitro-ui-cli": "0.4.0",
+    "nitro-ui-core": "0.4.0",
+    "nitro-ui-navigation": "0.4.0",
+    "nitro-ui-renderer": "0.4.0",
+    "react": "19.3.0"
+  },
+  "devDependencies": {
+    "@types/react": "19.3.0",
+    "typescript": "7.0.2"
+  },
+  "version": "0.0.0"
+}

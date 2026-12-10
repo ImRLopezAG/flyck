@@ -148,6 +148,7 @@ describe("release native size settings", () => {
     expect(args).toMatchObject({ abis: "arm64-v8a,x86_64", slimNative: false, reportSize: true });
     expect(() => parseReleaseArgs(["android", "--abis", "mips"])).toThrow(/--abis/);
     expect(() => parseReleaseArgs(["ios", "--abis", "x86_64"])).toThrow(/android only/);
+    expect(parseReleaseArgs(["ios", "--no-slim-native"]).slimNative).toBe(false);
   });
   it("exports only JNI_OnLoad from the runtime", () => {
     expect(slimCMake).toContain("global: JNI_OnLoad; local: *;");

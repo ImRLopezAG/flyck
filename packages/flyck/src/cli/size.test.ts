@@ -47,6 +47,7 @@ describe("classify", () => {
   });
   it("finds the Hermes bundle, Dex, resources and fonts", () => {
     expect(classify("assets/main.js").category).toBe("javascript");
+    expect(classify("base/assets/index.android.bundle").category).toBe("javascript");
     expect(classify("base/dex/classes2.dex").category).toBe("dex");
     expect(classify("resources.arsc").category).toBe("resources");
     expect(classify("res/drawable/icon.png").category).toBe("images");

@@ -46,7 +46,7 @@ export function classify(path: string): { category: Category; label: string } {
   // iOS: frameworks and the app's own executable.
   const framework = /^Frameworks\/([^/]+)\.(framework|dylib)/.exec(inner);
   if (framework) return { category: "native", label: `${framework[1]}.${framework[2]}` };
-  if (/^(?:assets\/)?(?:main\.js|main\.jsbundle|.+\.hbc|.+\.bundle\.js)$/.test(inner) && !inner.includes("/res/"))
+  if (/^(?:assets\/)?(?:main\.js|[^/]+\.jsbundle|[^/]+\.hbc|index\.android\.bundle|[^/]+\.bundle\.js)$/.test(inner) && !inner.includes("/res/"))
     return { category: "javascript", label: `JS bundle (${name})` };
   if (/^(?:dex\/)?classes\d*\.dex$/.test(inner)) return { category: "dex", label: "Dex (Kotlin/Java)" };
   if (fontExtensions.has(extension)) return { category: "fonts", label: "Fonts" };
