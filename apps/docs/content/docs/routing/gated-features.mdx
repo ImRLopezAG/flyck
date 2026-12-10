@@ -5,7 +5,7 @@ description: The navigationFixes opt-in for behaviour that needs the patched nit
 
 <Status kind="implemented" />
 
-Some behaviour depends on fixes to nitro-ui-navigation 0.3.0 that Nitro UI has not released: #932 (iOS reset or quick push-pop-push loses routes) and #933 (native back ignores `usePreventRemove`). Flyck builds these features behind a router option that defaults to off:
+Some behaviour depends on fixes to nitro-ui-navigation 0.4.0 that Nitro UI has not released: #932 (iOS reset or quick push-pop-push loses routes) and #933 (native back ignores `usePreventRemove`). Flyck builds these features behind a router option that defaults to off:
 
 ```tsx
 export function getRouter() {
@@ -24,14 +24,15 @@ Turn it on only if your app applies `patches/nitro-ui-navigation@0.4.0.patch`. A
 | Feature | With `navigationFixes` | Without |
 | --- | --- | --- |
 | Redirects | Reset stacks and tabs | Replace only the current screen |
+| Deep links (`router.openUrl`, cold-start URLs) | Build the target's stack beneath it | Open only the target |
 | `onBeforeRemove`, `usePreventRemove` | Block native removal | Warn once in development; removal goes ahead |
 
 The default flips once a Nitro UI release contains the fixes. See [Upstream patches](/docs/upstream-patches).
 
 ## Without the patch
 
-Even with the option off, apps on stock nitro-ui-navigation 0.3.0 lose rapid router pushes: UIKit reports spurious pops and the stack returns to the list. Router and native agree afterwards, but the navigation is lost. This is a known alpha issue; the patch is the workaround.
+Even with the option off, apps on stock nitro-ui-navigation 0.4.0 lose rapid router pushes: UIKit reports spurious pops and the stack returns to the list. Router and native agree afterwards, but the navigation is lost. This is a known alpha issue; the patch is the workaround.
 
 <Callout type="warn">
-  `navigationFixes` covers only redirects and removal blocking; `router.openUrl` builds the full stack either way.
+  `navigationFixes` covers redirects, deep-link stacks and removal blocking. Everything else works the same with it off.
 </Callout>
