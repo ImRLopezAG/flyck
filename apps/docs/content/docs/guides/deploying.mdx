@@ -47,6 +47,9 @@ Each release raises the platform's build number by one and writes it back to `ap
 | `--build-number <n>` | Uses this build number instead of the stored one plus 1. |
 | `--unsigned` | iOS: stops at an unsigned `.xcarchive`. Android: removes the signature from the artifact. |
 | `--apk` | Android: builds an `.apk` instead of an `.aab`. |
+| `--abis <list>` | Android: the ABIs to build, comma separated. Defaults to `arm64-v8a`. |
+| `--no-slim-native` | Keeps every native symbol: skips the Android runtime's export trimming and the iOS framework strip. See [App size](/docs/guides/app-size). |
+| `--report-size` | Prints what makes up the artifact, as `flyck size` does. |
 | `--team-id <id>` | iOS: the Apple team id. |
 | `--export-method <method>` | iOS: `app-store` (default), `ad-hoc`, `development` or `enterprise`. |
 | `--dry-run` | Prints the commands and the version without building or writing. |

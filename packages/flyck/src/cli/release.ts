@@ -1,7 +1,8 @@
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
+import { formatReport, measure } from "./size";
 
 export type Platform = "ios" | "android";
 export type Bump = "patch" | "minor" | "major";
@@ -18,6 +19,12 @@ export type ReleaseArgs = {
   eas: boolean;
   teamId: string | undefined;
   exportMethod: ExportMethod | undefined;
+  /** Android ABIs to build, comma separated. */
+  abis: string;
+  /** Android: trim the runtime library's exports and dead code. */
+  slimNative: boolean;
+  /** Print the `flyck size` breakdown of the artifact. */
+  reportSize: boolean;
 };
 
 export const releaseUsage = `Usage: flyck release ios|android [options]
@@ -28,8 +35,13 @@ Options:
   --build-number <n>         Use this build number instead of the stored one plus 1.
   --unsigned                 iOS: stop at an unsigned .xcarchive. Android: strip the signature.
   --apk                      Android: build an .apk instead of an .aab.
+  --abis <list>              Android: ABIs to build, comma separated (default arm64-v8a).
+  --no-slim-native           Keep native symbols: Android skips the runtime's export and dead-code trimming,
+                             iOS skips stripping local symbols from embedded frameworks.
   --team-id <id>             iOS: Apple team id (or FLYCK_IOS_TEAM_ID).
   --export-method <method>   iOS: app-store, ad-hoc, development or enterprise (or FLYCK_IOS_EXPORT_METHOD).
+  --report-size              Print what makes up the artifact, as flyck size does.
+  --report-size              Print what makes up the artifact, as flyck size does.
   --dry-run                  Print the commands and versions without building or writing.
   --eas                      Write eas.json, app.config.cjs and .eas/build/*.yml for EAS Build.`;
 
@@ -63,6 +75,9 @@ export function parseReleaseArgs(argv: readonly string[]): ReleaseArgs {
     eas: false,
     teamId: undefined,
     exportMethod: undefined,
+    abis: defaultReleaseAbis,
+    slimNative: true,
+    reportSize: false,
   };
   const value = (index: number, flag: string) => {
     const next = argv[index + 1];
@@ -88,12 +103,24 @@ export function parseReleaseArgs(argv: readonly string[]): ReleaseArgs {
     else if (arg === "--export-method") args.exportMethod = parseExportMethod(value(index++, arg));
     else if (arg === "--unsigned") args.unsigned = true;
     else if (arg === "--apk") args.apk = true;
+    else if (arg === "--abis") {
+      const raw = value(index++, arg);
+      const known = ["arm64-v8a", "armeabi-v7a", "x86_64", "x86"];
+      const list = raw.split(",").map((abi) => abi.trim());
+      const unknown = list.filter((abi) => !known.includes(abi));
+      if (list.length === 0 || unknown.length > 0)
+        throw new Error(`flyck release: --abis takes ${known.join(", ")}, not "${unknown.join(",") || raw}".`);
+      args.abis = list.join(",");
+    } else if (arg === "--no-slim-native") args.slimNative = false;
+    else if (arg === "--report-size") args.reportSize = true;
     else if (arg === "--dry-run") args.dryRun = true;
     else if (arg === "--eas") args.eas = true;
     else throw new Error(`flyck release: unknown argument "${arg}".\n${releaseUsage}`);
   }
   if (!args.eas && args.platform === undefined) throw new Error(releaseUsage);
   if (args.apk && args.platform === "ios") throw new Error("flyck release: --apk applies to android only.");
+  if (args.platform === "ios" && args.abis !== defaultReleaseAbis)
+    throw new Error("flyck release: --abis applies to android only.");
   return args;
 }
 
@@ -170,7 +197,19 @@ export function androidSigning(env: NodeJS.ProcessEnv): AndroidSigning | undefin
  * version goes through the variant API instead, and the app's build file stays untouched.
  */
 export const versionInitScript = `allprojects {
+  plugins.withId("com.android.library") {
+    def slim = project.findProperty("flyck.slimCMake")
+    if (slim != null && project.path == ":runtime") {
+      project.extensions.getByName("android").defaultConfig.externalNativeBuild.cmake.arguments.add("-DCMAKE_PROJECT_INCLUDE=" + slim.toString())
+    }
+  }
   plugins.withId("com.android.application") {
+    def abis = project.findProperty("nitroUIAbis")
+    if (abis != null) {
+      def filters = project.extensions.getByName("android").defaultConfig.ndk.abiFilters
+      filters.clear()
+      filters.addAll(abis.toString().split(",").collect { it.trim() })
+    }
     def code = project.findProperty("flyck.versionCode")
     def name = project.findProperty("flyck.versionName")
     project.extensions.getByName("androidComponents").onVariants(project.extensions.getByName("androidComponents").selector().all()) { variant ->
@@ -183,6 +222,34 @@ export const versionInitScript = `allprojects {
 }
 `;
 
+/**
+ * Included into the Nitro UI runtime's CMake project for release builds. It runs after the runtime's
+ * CMakeLists and changes only the NitroUIRuntime target: it exports just `JNI_OnLoad` (every native
+ * method is registered from there), so the 30,000-odd C++ symbols leave the dynamic symbol table,
+ * and the linker can drop unreferenced code and fold identical functions.
+ */
+export const slimCMake = `cmake_language(DEFER DIRECTORY "\${CMAKE_SOURCE_DIR}" CALL flyck_slim_runtime)
+function(flyck_slim_runtime)
+  if(NOT TARGET NitroUIRuntime)
+    return()
+  endif()
+  set(script "\${CMAKE_BINARY_DIR}/flyck-runtime-exports.map")
+  file(WRITE "\${script}" "{ global: JNI_OnLoad; local: *; };\\n")
+  target_link_options(NitroUIRuntime PRIVATE
+    "-Wl,--version-script=\${script}"
+    "-Wl,--exclude-libs,ALL"
+    "-Wl,--gc-sections"
+    "-Wl,--icf=safe")
+  set_property(TARGET NitroUIRuntime APPEND PROPERTY LINK_DEPENDS "\${script}")
+endfunction()
+`;
+
+/**
+ * Release builds ship arm64 only. x86_64 serves emulators on Intel hosts and a few Chromebooks;
+ * pass `--abis arm64-v8a,x86_64` to keep it. The runtime and the app's prebuilt libraries both follow it.
+ */
+export const defaultReleaseAbis = "arm64-v8a";
+
 /** Gradle arguments for a release build. AGP's injected signing properties replace the module's signingConfig. */
 export function gradleArguments(
   module: string,
@@ -190,6 +257,7 @@ export function gradleArguments(
   release: ReleaseVersion,
   signing: AndroidSigning | undefined,
   initScript: string,
+  native: { abis?: string; slimCMake?: string } = {},
 ) {
   const args = [
     `:${module}:${apk ? "assembleRelease" : "bundleRelease"}`,
@@ -198,6 +266,8 @@ export function gradleArguments(
     `-Pflyck.versionCode=${release.buildNumber}`,
     `-Pflyck.versionName=${release.version}`,
   ];
+  if (native.abis !== undefined) args.push(`-PnitroUIAbis=${native.abis}`);
+  if (native.slimCMake !== undefined) args.push(`-Pflyck.slimCMake=${native.slimCMake}`);
   if (signing !== undefined)
     args.push(
       `-Pandroid.injected.signing.store.file=${resolve(signing.storeFile)}`,
@@ -312,7 +382,14 @@ function formatSize(bytes: number) {
   return bytes >= 1024 * 1024 ? `${(bytes / 1024 / 1024).toFixed(1)} MB` : `${(bytes / 1024).toFixed(1)} KB`;
 }
 
-function summarize(root: string, platform: Platform, artifact: string, release: ReleaseVersion, signed: boolean) {
+function summarize(
+  root: string,
+  platform: Platform,
+  artifact: string,
+  release: ReleaseVersion,
+  signed: boolean,
+  reportSize = false,
+) {
   const directory = statSync(artifact).isDirectory();
   const summary = {
     platform,
@@ -336,6 +413,7 @@ function summarize(root: string, platform: Platform, artifact: string, release: 
       ...(summary.sha256 === undefined ? [] : [`  sha256       ${summary.sha256}`]),
     ].join("\n"),
   );
+  if (reportSize) console.log(formatReport(measure(artifact), root));
 }
 
 function releaseAndroid({ root, args, env }: ReleaseContext, app: AppJson, release: ReleaseVersion) {
@@ -354,13 +432,18 @@ function releaseAndroid({ root, args, env }: ReleaseContext, app: AppJson, relea
   run(nitroUI(root), ["prepare"], root, args.dryRun);
   const secrets = signing === undefined ? [] : [signing.storePassword, signing.keyPassword];
   const initScript = join(root, ".nitro", "flyck-release-version.gradle");
+  const slim = join(root, ".nitro", "flyck-release-slim.cmake");
   if (!args.dryRun) {
     mkdirSync(dirname(initScript), { recursive: true });
     writeFileSync(initScript, versionInitScript);
+    writeFileSync(slim, slimCMake);
   }
   run(
     join(project, "gradlew"),
-    gradleArguments(module, args.apk, release, signing, initScript),
+    gradleArguments(module, args.apk, release, signing, initScript, {
+      abis: args.abis,
+      slimCMake: args.slimNative ? slim : undefined,
+    }),
     project,
     args.dryRun,
     secrets,
@@ -388,7 +471,7 @@ function releaseAndroid({ root, args, env }: ReleaseContext, app: AppJson, relea
   cpSync(built, artifact);
   // The Nitro UI template signs release with the debug key; an unsigned artifact drops that signature.
   if (args.unsigned) stripSignature(artifact);
-  summarize(root, "android", artifact, release, signing !== undefined);
+  summarize(root, "android", artifact, release, signing !== undefined, args.reportSize);
 }
 
 function stripSignature(artifact: string) {
@@ -467,8 +550,9 @@ function releaseIOS({ root, args, env }: ReleaseContext, app: AppJson, release: 
     root,
     args.dryRun,
   );
+  if (args.slimNative && !args.dryRun) stripEmbeddedFrameworks(archive);
   if (signing === undefined) {
-    if (!args.dryRun) summarize(root, "ios", archive, release, false);
+    if (!args.dryRun) summarize(root, "ios", archive, release, false, args.reportSize);
     return;
   }
   const options = join(out, "ExportOptions.plist");
@@ -485,7 +569,33 @@ function releaseIOS({ root, args, env }: ReleaseContext, app: AppJson, release: 
   if (!existsSync(ipa)) throw new Error(`flyck release ios: the export finished but ${ipa} is missing.`);
   const artifact = join(out, `${name}.ipa`);
   cpSync(ipa, artifact);
-  summarize(root, "ios", artifact, release, true);
+  summarize(root, "ios", artifact, release, true, args.reportSize);
+}
+
+/**
+ * Xcode embeds SwiftPM binary frameworks as shipped, symbol tables included, and `COPY_PHASE_STRIP`
+ * doesn't reach them. `strip -x` drops local symbols and keeps the exported ones the app links
+ * against. It invalidates the framework's signature, which the export step signs again.
+ */
+export function stripEmbeddedFrameworks(archive: string) {
+  const applications = join(archive, "Products", "Applications");
+  if (!existsSync(applications)) return;
+  for (const app of readdirSync(applications).filter((name) => name.endsWith(".app"))) {
+    const frameworks = join(applications, app, "Frameworks");
+    if (!existsSync(frameworks)) continue;
+    for (const framework of readdirSync(frameworks).filter((name) => name.endsWith(".framework"))) {
+      const binary = join(frameworks, framework, framework.replace(/\.framework$/, ""));
+      if (!existsSync(binary)) continue;
+      const before = statSync(binary).size;
+      const result = spawnSync("xcrun", ["strip", "-x", binary], { encoding: "utf8" });
+      if (result.status !== 0) {
+        console.log(`flyck release ios: left ${framework} unstripped: ${(result.stderr ?? "").trim()}`);
+        continue;
+      }
+      const saved = before - statSync(binary).size;
+      if (saved > 0) console.log(`flyck release ios: stripped ${framework}, ${formatSize(saved)} smaller.`);
+    }
+  }
 }
 
 export type EasProfile = "production" | "preview";

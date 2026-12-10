@@ -8,6 +8,8 @@ import {
   iosSigning,
   parseReleaseArgs,
   releaseVersion,
+  slimCMake,
+  versionInitScript,
   withReleaseVersion,
 } from "./release";
 
@@ -137,5 +139,31 @@ describe("easBuildConfig", () => {
     expect(ios).toContain("-sdk iphonesimulator");
     expect(ios).toContain("CODE_SIGNING_ALLOWED=NO");
     expect(easJson().build.preview.ios).toMatchObject({ simulator: true, withoutCredentials: true });
+  });
+});
+
+describe("release native size settings", () => {
+  it("builds arm64 only and slims the runtime by default", () => {
+    const args = parseReleaseArgs(["android"]);
+    expect(args.abis).toBe("arm64-v8a");
+    expect(args.slimNative).toBe(true);
+    const gradle = gradleArguments("app", false, { version: "1.0.0", buildNumber: 2 }, undefined, "/i.gradle", {
+      abis: args.abis,
+      slimCMake: "/s.cmake",
+    });
+    expect(gradle).toContain("-PnitroUIAbis=arm64-v8a");
+    expect(gradle).toContain("-Pflyck.slimCMake=/s.cmake");
+  });
+  it("takes an ABI list and an opt-out", () => {
+    const args = parseReleaseArgs(["android", "--abis", "arm64-v8a, x86_64", "--no-slim-native", "--report-size"]);
+    expect(args).toMatchObject({ abis: "arm64-v8a,x86_64", slimNative: false, reportSize: true });
+    expect(() => parseReleaseArgs(["android", "--abis", "mips"])).toThrow(/--abis/);
+    expect(() => parseReleaseArgs(["ios", "--abis", "x86_64"])).toThrow(/android only/);
+    expect(parseReleaseArgs(["ios", "--no-slim-native"]).slimNative).toBe(false);
+  });
+  it("exports only JNI_OnLoad from the runtime", () => {
+    expect(slimCMake).toContain("global: JNI_OnLoad; local: *;");
+    expect(slimCMake).toContain("--gc-sections");
+    expect(versionInitScript).toContain('project.path == ":runtime"');
   });
 });
