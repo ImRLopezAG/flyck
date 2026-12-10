@@ -76,6 +76,29 @@
         "start": "// telemetry-adapters — begin",
         "end": "// telemetry-adapters — end"
       }
+    ],
+    "@flyck/updates": [
+      {
+        "kind": "block",
+        "file": "android/app/src/main/AndroidManifest.xml",
+        "start": "<!-- flyck updates: begin -->",
+        "end": "<!-- flyck updates: end -->"
+      },
+      {
+        "kind": "plist-key",
+        "file": "ios/NitroUI/Info.plist",
+        "key": "FlyckUpdatesURL"
+      },
+      {
+        "kind": "plist-key",
+        "file": "ios/NitroUI/Info.plist",
+        "key": "FlyckUpdatesPublicKey"
+      },
+      {
+        "kind": "plist-key",
+        "file": "ios/NitroUI/Info.plist",
+        "key": "FlyckUpdatesRuntimeVersion"
+      }
     ]
   }
 }

@@ -1,0 +1,9 @@
+{
+  "ios": {
+    "module": "FlyckUpdates",
+    "appDelegateSubscribers": [{ "class": "UpdatesAppDelegateSubscriber", "priority": "early" }]
+  },
+  "android": {
+    "activityListeners": ["com.margelo.nitro.flyck_updates.UpdatesActivityListener"]
+  }
+}

@@ -289,6 +289,7 @@
         "@flyck/tasks": "workspace:*",
         "@flyck/telemetry": "workspace:*",
         "@flyck/ui": "workspace:*",
+        "@flyck/updates": "workspace:*",
         "@react-navigation/core": "7.24.0",
         "@tanstack/db": "1.0.0-rc.1.7",
         "@tanstack/query-core": "5.108.4",
@@ -870,6 +871,27 @@
         "react": "19.3.0",
       },
     },
+    "packages/updates": {
+      "name": "@flyck/updates",
+      "version": "0.0.1-alpha.0",
+      "devDependencies": {
+        "@flyck/ts-config": "workspace:*",
+        "@types/node": "24.19.2",
+        "flyck": "workspace:*",
+        "nitro-core": "1.0.0-alpha.nightly.137.gd4793c40b8b8",
+        "nitro-ui-bundler": "0.4.0",
+        "nitro-ui-renderer": "0.4.0",
+        "nitrogen": "1.0.0-alpha.nightly.137.gd4793c40b8b8",
+        "typescript": "7.0.2",
+        "vite-plus": "1.7.0",
+      },
+      "peerDependencies": {
+        "flyck": "workspace:*",
+        "nitro-core": "1.0.0-alpha.nightly.137.gd4793c40b8b8",
+        "nitro-ui-bundler": "0.4.0",
+        "nitro-ui-renderer": "0.4.0",
+      },
+    },
   },
   "patchedDependencies": {
     "@tursodatabase/sync-react-native@0.8.4": "patches/@tursodatabase%2Fsync-react-native@0.8.4.patch",
@@ -1183,6 +1205,8 @@
     "@flyck/type-tests": ["@flyck/type-tests@workspace:packages/type-tests"],
 
     "@flyck/ui": ["@flyck/ui@workspace:packages/ui"],
+
+    "@flyck/updates": ["@flyck/updates@workspace:packages/updates"],
 
     "@formatjs/bigdecimal": ["@formatjs/bigdecimal@0.2.12", "", {}, "sha512-KSFLj/KBZfanDW3BpMytGLrZFB8gGvxbtJkB2NBkw3SW0nR8Yno2Ea2s62vCFaJ4GHfGMWDoXfBxzpfKwOfgAg=="],
 

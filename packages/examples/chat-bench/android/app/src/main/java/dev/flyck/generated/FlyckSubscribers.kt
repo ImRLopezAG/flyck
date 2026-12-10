@@ -13,5 +13,6 @@ object FlyckSubscribers : FlyckSubscriberList {
     com.margelo.nitro.flyck_share.ShareInActivityListener(),
     com.margelo.nitro.flyck_spotlight.SearchIndexActivityListener(),
     com.margelo.nitro.flyck_telemetry.TelemetryActivityListener(),
+    com.margelo.nitro.flyck_updates.UpdatesActivityListener(),
   )
 }
