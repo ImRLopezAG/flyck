@@ -44,8 +44,72 @@ export function Text({ children, ...props }: { children?: ReactNode }) {
   return createElement("text", null, children);
 }
 
-export function List({ children }: { children?: ReactNode }) {
-  return createElement("list", null, children);
+/** The props of every List rendered so far, newest last. */
+export const renderedLists: Record<string, unknown>[] = [];
+
+/** Renders every row of its data source through its renderers, so tests can see what rows show. */
+export function List(props: Record<string, unknown>) {
+  renderedLists.push(props);
+  const source = props.dataSource as StubDataSource | undefined;
+  const renderers = props.renderers as Record<string, (info: unknown) => ReactNode> | undefined;
+  const entries = source?.getSnapshot().entries ?? [];
+  const rows = renderers
+    ? entries.map((entry, index) =>
+        createElement(
+          "row",
+          { key: entry.id },
+          renderers[entry.item.type]!({ item: entry.item, getIndex: () => index, index }),
+        ),
+      )
+    : null;
+  return createElement("list", null, rows);
+}
+
+type StubItem = { type: string; key: string; data: unknown; width?: number; height?: number };
+type StubEntry = { id: string; item: StubItem; version: number };
+
+/** NitroUI's ListDataSource, reduced to what flyck's List uses: versions, snapshots and listeners. */
+export class StubDataSource {
+  private entries: StubEntry[] = [];
+  private next = 1;
+  private readonly listeners = new Set<(snapshot: { entries: StubEntry[] }) => void>();
+  constructor(
+    private readonly config: { isContentEqualByType?: Record<string, (a: StubItem, b: StubItem) => boolean> } = {},
+  ) {}
+  get itemCount() {
+    return this.entries.length;
+  }
+  getItem(index: number) {
+    return this.entries[index]!.item;
+  }
+  replaceData(items: StubItem[]) {
+    const old = new Map(this.entries.map((entry) => [entry.id, entry]));
+    this.entries = items.map((item) => {
+      const id = JSON.stringify([item.type, item.key]);
+      const previous = old.get(id);
+      const equal = previous && this.config.isContentEqualByType?.[item.type]?.(previous.item, item);
+      return { id, item, version: equal ? previous!.version : this.next++ };
+    });
+    for (const listener of this.listeners) listener(this.getSnapshot());
+  }
+  insertItem(index: number, item: StubItem) {
+    const entries = [...this.entries];
+    entries.splice(index, 0, { id: JSON.stringify([item.type, item.key]), item, version: this.next++ });
+    this.entries = entries;
+    for (const listener of this.listeners) listener(this.getSnapshot());
+  }
+  getSnapshot() {
+    return { entries: this.entries, animated: false };
+  }
+  subscribe(listener: (snapshot: { entries: StubEntry[] }) => void) {
+    this.listeners.add(listener);
+    return () => void this.listeners.delete(listener);
+  }
+  release() {}
+}
+
+export function createListDataSource(config?: ConstructorParameters<typeof StubDataSource>[0]) {
+  return new StubDataSource(config);
 }
 
 export const viewPropsSetters = {};

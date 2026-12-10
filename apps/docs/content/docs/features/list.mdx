@@ -30,6 +30,85 @@ source.replaceData(messages.map((message) => ({ type: "message", key: message.id
 
 Android's `RecyclerView` already lays out real sizes and keeps its first visible row in place, so there flyck adds exact offsets and the drag rule.
 
+## Coming from FlashList / Legend List
+
+`List` takes the props of FlashList v2 (2.3) and Legend List (3.9), so most screens port by changing the import:
+
+```tsx
+import { List, type ListRef } from "@flyck/ui";
+
+const ref = useRef<ListRef<Message>>(null);
+<List
+  ref={ref}
+  data={messages}
+  keyExtractor={(message) => message.id}
+  getItemType={(message) => message.kind}
+  getFixedItemSize={(message) => heightOf(message)} // optional: exact layout, no estimates
+  renderItem={({ item }) => <Bubble message={item} />}
+  initialScrollAtEnd
+  maintainScrollAtEnd
+  onStartReached={loadOlder}
+/>;
+ref.current?.scrollToIndex({ index: 0, animated: true });
+```
+
+| Prop / method | FlashList v2 | Legend List | flyck `List` |
+| --- | --- | --- | --- |
+| `data`, `renderItem({ item, index, target, extraData })` | yes | yes | yes. `target` is always `"Cell"`; `getIndex()` reads the current index |
+| `keyExtractor` | yes | yes | yes (default `item.id`, then `item.key`, then the index) |
+| `getItemType` | yes | yes | yes: one native recycling pool per type |
+| `extraData` | yes | yes | yes: re-renders visible rows |
+| `estimatedItemSize` | removed in v2 | yes | yes (iOS only; Android lays out real sizes) |
+| `getFixedItemSize` | no | yes | yes, and when every row has one nothing is estimated. Add `headerSize`, `footerSize`, `itemSeparatorSize` for those rows |
+| `ListHeaderComponent` / `ListFooterComponent` / `ListEmptyComponent` | yes | yes | yes (component or element; the `…Style` props are not supported) |
+| `ItemSeparatorComponent({ leadingItem, trailingItem })` | yes | yes | yes |
+| `onEndReached` / `onStartReached` + `…Threshold` | yes | yes | yes, in visible lengths, default 0.5 |
+| `maintainVisibleContentPosition` | object, on by default | on by default | always on natively; `autoscrollToBottomThreshold` and `startRenderingFromBottom` are honoured, `disabled` is not |
+| `maintainScrollAtEnd` (+ `maintainScrollAtEndThreshold`) | via `autoscrollToBottomThreshold` | yes | yes (pins without animation) |
+| `initialScrollAtEnd` / `alignItemsAtEnd` | `startRenderingFromBottom` / no | yes / yes | yes / yes (vertical) |
+| `initialScrollIndex` (number or `{ index, viewPosition }`) | yes | yes | yes |
+| `inverted` | deprecated | no | no: a dev warning points to the props above |
+| `onViewableItemsChanged` / `viewabilityConfig` | yes | yes | yes. Percent thresholds need every row's size; `minimumViewTime` and `waitForInteraction` are not supported |
+| `refreshing` / `onRefresh` / `progressViewOffset` | yes | yes | yes (+ `refreshTintColor`) |
+| `contentContainerStyle` | yes | yes | padding only |
+| `horizontal`, `onScroll`, `onLoad` | yes | yes | yes. `onScroll` also gets `contentSize`, `layoutMeasurement` and the visible index range |
+| `ref.scrollToIndex` / `scrollToItem` / `scrollToOffset` / `scrollToEnd` / `scrollToTop` | yes | yes | yes. Exact and animated when sizes are known; otherwise `scrollToIndex` and `scrollToEnd` place the row without animation |
+| `ref.getState()` | no | yes | a subset: `scroll`, `scrollLength`, `contentLength`, `isAtStart`, `isAtEnd`, `start`, `end` |
+| `useRecyclingState` | yes | yes | yes |
+| `stickyHeaderIndices` | yes | yes | yes: the current sticky row renders into a native overlay cell, pushed out by the next (vertical lists) |
+| `SectionList` (`sections`, `renderSectionHeader`, `renderSectionFooter`, `stickySectionHeadersEnabled`) | no (flatten + `stickyHeaderIndices`) | yes (`@legendapp/list/section-list`) | yes: `SectionList` from `@flyck/ui`, React Native's shape; add `sectionHeaderSize` for exact layout |
+| `numColumns`, `masonry`, `drawDistance`, `overrideItemLayout`, `renderScrollComponent` | yes | partly | not yet: native recycling decides what to draw ahead |
+
+### Features
+
+| Feature | FlashList v2 | Legend List | flyck `List` |
+| --- | --- | --- | --- |
+| Built in | no: `@shopify/flash-list` | no: `@legendapp/list` | yes: ships in `@flyck/ui` |
+| Needs React Native's New Architecture | yes (v2 relies on synchronous layout) | no (pure JavaScript) | no: NitroUI, no React Native |
+| Recycles rows | yes (JavaScript, per item type) | yes (`recycleItems`) | yes: native `UICollectionView` / `RecyclerView` cells, one pool per `getItemType` |
+| Variable row sizes | yes | yes | yes |
+| Works without `estimatedItemSize` | yes (measures) | yes (estimates, then measures); `getFixedItemSize` for exact layout | yes: rows are measured natively, or exact with `getFixedItemSize` |
+| Horizontal lists | yes | yes | yes (`horizontal`) |
+| Sections with sticky headers | `stickyHeaderIndices` only | `SectionList` | `SectionList` and `stickyHeaderIndices`, sticky natively |
+| Pull to refresh | yes | yes | yes (`refreshing`, `onRefresh`, native control) |
+
+Each flyck row in this table has a device test on iOS and Android in `packages/examples/chat-bench/__tests__/list-api.harness.tsx`.
+
+Native extras: exact layout from `getFixedItemSize`, the reading position kept through prepends and flings, rows that never re-render because their index changed, and anchors that never fight a finger. The NitroUI form (`dataSource` + `renderers` + `anchorItem`) still works and takes the same shared props.
+
+Deprecated, with their replacements: `contentPadding` → `contentContainerStyle` (`paddingTop`, …); `refreshControl` → `refreshing`, `onRefresh`, `progressViewOffset`, `refreshTintColor`; the renderer's `index` → `getIndex()`.
+
+### How it compares
+
+A benchmark ran the same 10,000-message chat and the same scripted workload with flyck `List`, FlashList v2 and Legend List, each in its own minimal app, from Release builds on an iOS simulator and an Android emulator, with one native probe measuring UI-thread frames and visible blank area for all three ([full method and numbers](https://github.com/ImRLopezAG/flyck/blob/main/docs/research/list-benchmark.md)). In short:
+
+- flyck showed no blank area on screen in any scenario (0–2 frames in one), where FlashList v2 showed blank area in 139 (iOS) and 605 (Android) frames of fast flings and Legend List in 484 on Android.
+- Flings held 60 fps on both platforms; on Android flyck had the lowest p90 frame time (27 ms against 34) and the least memory there.
+- A chat receiving a message a second stays pinned on 10,000 rows on both platforms.
+- flyck still loses where rows render continuously or data changes: about one dropped frame per arriving message on iOS (React Native lists drop none), more dropped frames and CPU in Android's scripted scrolls, and 5–35 MB more memory in most scenarios. NitroUI renders each row's React content on the UI thread, which React Native lists do on their JavaScript thread.
+
+These are simulator and emulator results, so read them as relative. Battery use was not measured.
+
 ## Rendering rows
 
 Renderers receive `{ item, getIndex }`. Render from `item`. A row does not re-render when only its index changes, so read `getIndex()` only for side effects at bind time, such as loading a page near an edge:

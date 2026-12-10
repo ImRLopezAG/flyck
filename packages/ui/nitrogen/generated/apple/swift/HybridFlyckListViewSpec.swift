@@ -25,8 +25,11 @@ public protocol HybridFlyckListViewSpec_protocol: HybridFlyckListViewSpec_base, 
   func setEstimatedItemSize(size: Double?) throws -> Void
   func setAnchorItemId(id: String?, alignment: Double?) throws -> Void
   func setContentPadding(padding: FlyckListInsets) throws -> Void
+  func setStickyItemIds(ids: [String]) throws -> Void
   func applySnapshot(items: [FlyckListItem], animated: Bool, renderer: any Callback<(/* cellId */ Double, /* container */ (any HybridViewSpec), /* itemId */ String, /* index */ Double), Void>, onApplied: any Callback<(), Void>) throws -> Void
+  func applySnapshotChanges(start: Double, deleteCount: Double, inserted: [FlyckListItem], updatedIndices: [Double], updated: [FlyckListItem], animated: Bool, renderer: any Callback<(/* cellId */ Double, /* container */ (any HybridViewSpec), /* itemId */ String, /* index */ Double), Void>, onApplied: any Callback<(), Void>) throws -> Void
   func clearDataSource() throws -> Void
+  func scrollToOffset(offset: Double, animated: Bool) throws -> Void
   func simulateTouch(touching: Bool) throws -> Void
 
   // Static Properties

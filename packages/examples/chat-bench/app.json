@@ -123,7 +123,13 @@
       "@flyck/devtools/plugin",
       "@flyck/env/plugin",
       "@flyck/purchases/plugin",
-      "@flyck/splash/plugin"
+      "@flyck/splash/plugin",
+      [
+        "@flyck/updates/plugin",
+        {
+          "publicKey": "IoMqZI5X2LBFWqhntusK+U8//vIwSLs3D5M1U/AjFyo="
+        }
+      ]
     ]
   },
   "harness": {
@@ -139,6 +145,10 @@
       {
         "command": ["bun", "scripts/grant-permissions.ts"],
         "port": 8097
+      },
+      {
+        "command": ["bun", "scripts/updates-server.ts"],
+        "port": 8123
       }
     ]
   }

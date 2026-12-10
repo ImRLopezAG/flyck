@@ -87,6 +87,13 @@ namespace margelo::nitro::flyck_ui {
     }
   }
 
+  void HybridFlyckListViewSpecSwift::setStickyItemIds(const swift::Array<swift::String>& ids) {
+    auto __result = _swiftPart.setStickyItemIds(ids);
+    if (__result.hasError()) [[unlikely]] {
+      std::rethrow_exception(__result.error());
+    }
+  }
+
   void HybridFlyckListViewSpecSwift::applySnapshot(const swift::Array<::FlyckUi::FlyckListItem>& items, bool animated, const Callback<void(double, const ::NitroUIRenderer::HybridViewSpec_cxx&, const swift::String&, double)>& renderer, const Callback<void()>& onApplied) {
     auto __result = ([&](const void* renderer) {
       return ([&](const void* onApplied) {
@@ -98,8 +105,26 @@ namespace margelo::nitro::flyck_ui {
     }
   }
 
+  void HybridFlyckListViewSpecSwift::applySnapshotChanges(double start, double deleteCount, const swift::Array<::FlyckUi::FlyckListItem>& inserted, const swift::Array<double>& updatedIndices, const swift::Array<::FlyckUi::FlyckListItem>& updated, bool animated, const Callback<void(double, const ::NitroUIRenderer::HybridViewSpec_cxx&, const swift::String&, double)>& renderer, const Callback<void()>& onApplied) {
+    auto __result = ([&](const void* renderer) {
+      return ([&](const void* onApplied) {
+        return _swiftPart.applySnapshotChanges(start, deleteCount, inserted, updatedIndices, updated, animated, renderer, onApplied);
+      })(std::addressof(onApplied));
+    })(std::addressof(renderer));
+    if (__result.hasError()) [[unlikely]] {
+      std::rethrow_exception(__result.error());
+    }
+  }
+
   void HybridFlyckListViewSpecSwift::clearDataSource() {
     auto __result = _swiftPart.clearDataSource();
+    if (__result.hasError()) [[unlikely]] {
+      std::rethrow_exception(__result.error());
+    }
+  }
+
+  void HybridFlyckListViewSpecSwift::scrollToOffset(double offset, bool animated) {
+    auto __result = _swiftPart.scrollToOffset(offset, animated);
     if (__result.hasError()) [[unlikely]] {
       std::rethrow_exception(__result.error());
     }
@@ -135,8 +160,11 @@ namespace margelo::nitro::flyck_ui {
       clazz.registerHybridMethod("setEstimatedItemSize", &HybridFlyckListViewSpecSwift::setEstimatedItemSize);
       clazz.registerHybridMethod("setAnchorItemId", &HybridFlyckListViewSpecSwift::setAnchorItemId);
       clazz.registerHybridMethod("setContentPadding", &HybridFlyckListViewSpecSwift::setContentPadding);
+      clazz.registerHybridMethod("setStickyItemIds", &HybridFlyckListViewSpecSwift::setStickyItemIds);
       clazz.registerHybridMethod("applySnapshot", &HybridFlyckListViewSpecSwift::applySnapshot);
+      clazz.registerHybridMethod("applySnapshotChanges", &HybridFlyckListViewSpecSwift::applySnapshotChanges);
       clazz.registerHybridMethod("clearDataSource", &HybridFlyckListViewSpecSwift::clearDataSource);
+      clazz.registerHybridMethod("scrollToOffset", &HybridFlyckListViewSpecSwift::scrollToOffset);
       clazz.registerHybridMethod("simulateTouch", &HybridFlyckListViewSpecSwift::simulateTouch);
       clazz.registerHybridConstructor(&HybridFlyckListViewSpecSwift::constructor);
     });
