@@ -52,9 +52,9 @@ function iosGranted(udid: string, service: string, bundle: string): boolean {
   try {
     const db = new Database(path, { readonly: true });
     try {
-      const row = db
-        .query("SELECT auth_value FROM access WHERE service = ? AND client = ?")
-        .get(service, bundle) as { auth_value: number } | null;
+      const row = db.query("SELECT auth_value FROM access WHERE service = ? AND client = ?").get(service, bundle) as {
+        auth_value: number;
+      } | null;
       return row?.auth_value === 2;
     } finally {
       db.close();
@@ -98,7 +98,12 @@ for (const line of listed.ok ? listed.out.split("\n").slice(1) : []) {
   // The auth tests open a Chrome Custom Tab; on a fresh emulator Chrome shows its first-run
   // screens there instead of the page, and the sign-in never returns. Chrome reads these flags
   // from this file when it is the debug app, which needs no root.
-  run(adb, ["-s", serial, "shell", "echo 'chrome --disable-fre --no-default-browser-check --no-first-run' > /data/local/tmp/chrome-command-line"]);
+  run(adb, [
+    "-s",
+    serial,
+    "shell",
+    "echo 'chrome --disable-fre --no-default-browser-check --no-first-run' > /data/local/tmp/chrome-command-line",
+  ]);
   run(adb, ["-s", serial, "shell", "am", "set-debug-app", "--persistent", "com.android.chrome"]);
   const grant = run(adb, ["-s", serial, "shell", "pm", "grant", ids.android, "android.permission.RECORD_AUDIO"]);
   log(`Android ${serial}: RECORD_AUDIO ${grant.ok ? "granted" : `NOT granted: ${grant.err}`}`);
