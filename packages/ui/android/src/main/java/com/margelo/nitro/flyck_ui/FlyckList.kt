@@ -117,10 +117,25 @@ class HybridFlyckListView private constructor(
   private var lastScrollNanos = 0L
   private var edgeHit: Pair<Float, Long>? = null
 
+  /** [13] Binds the next rows in idle frame time; see RenderAhead. */
+  private val renderAhead = RenderAhead(
+    recycler,
+    layout,
+    bind = { holder, position -> @Suppress("UNCHECKED_CAST") adapter.bindViewHolder(holder as Holder, position) },
+    typeAt = { rows[it].viewType },
+    idAt = { rows[it].stableId },
+    count = { rows.size },
+    sizeAt = { position ->
+      val starts = declaredStarts
+      if (starts != null && position + 1 <= rows.size) (starts[position + 1] - starts[position]).toInt() else -1
+    },
+  )
+
   init {
     nativeState.bind(this)
     RuntimeResources.register(this)
     recycler.layoutManager = layout
+    recycler.setViewCacheExtension(renderAhead)
     recycler.clipToPadding = false
     recycler.itemAnimator = null
     animator.supportsChangeAnimations = false
@@ -143,6 +158,11 @@ class HybridFlyckListView private constructor(
           lastScrollNanos = now
         }
         trackedOffset += if (horizontal) dx else dy
+        // A fling has RecyclerView's own prefetch; render-ahead there only held more rows (a fling
+        // binds far ahead of anything that pays back) and cost memory.
+        if (renderer != null && view.scrollState != RecyclerView.SCROLL_STATE_SETTLING) {
+          renderAhead.moved(if (horizontal) dx else dy)
+        }
         reportOffset()
         updateSticky()
       }
@@ -425,7 +445,10 @@ class HybridFlyckListView private constructor(
       pending = null
       if (update != null) applyRows(update)
       val applied = generation
-      if (crossChanged) adapter.notifyItemRangeChanged(0, rows.size)
+      if (crossChanged) {
+        renderAhead.drop()
+        adapter.notifyItemRangeChanged(0, rows.size)
+      }
       val anchored = width > 0 && height > 0 && anchorPosition != RecyclerView.NO_POSITION
       // A self-sizing row must be laid out before it can be aligned.
       if (anchored && layout.findViewByPosition(anchorPosition) == null) {
@@ -569,6 +592,7 @@ class HybridFlyckListView private constructor(
     clearRequested = false
     recycler.stopScroll()
     recycler.itemAnimator?.endAnimations()
+    renderAhead.drop()
     val count = rows.size
     rows = emptyList()
     declaredStarts = null
@@ -576,6 +600,7 @@ class HybridFlyckListView private constructor(
   }
 
   private fun applyRows(update: Pending) {
+    renderAhead.drop()
     val change = update.change
     if (change != null) return applyChange(update, change)
     generation += 1
