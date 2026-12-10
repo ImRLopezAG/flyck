@@ -17,6 +17,15 @@ internal import UIKit
 //     arrives keeps its speed through the prepend instead of stopping dead (see restore).
 // [6] Rows rebind only when their content changes, not when their index does: a page of older
 //     rows shifts every index, and rebinding re-rendered every visible row.
+// [8] Exact layout without per-item queries. With declared sizes the list uses its own layout:
+//     prefix sums recomputed only from the first changed row and binary search for the visible
+//     range. UICollectionViewFlowLayout asked the delegate for every item's size on each update,
+//     so an append to a 10,000-row chat cost a full pass over the rows.
+// [9] Incremental updates. A snapshot is compared with the current rows by common prefix and
+//     suffix, and applied as one batch of inserts and deletes (rows moved in between reload the
+//     data). The diffable data source hashed every identifier of the 10,000 rows on each update.
+// [7] Sticky rows (section headers): the current one is rendered into an overlay cell above the
+//     list and pushed out by the next, all on the main thread with no JavaScript per frame.
 //
 // Remove it once NitroUI ships these (see docs/upstream/nitro-ui-list.md).
 
@@ -96,38 +105,123 @@ final class FlyckListCell: UICollectionViewCell {
 
 // MARK: - Collection view
 
-struct FlyckListSnapshot {
-  let items: [FlyckListItem]
-  let byId: [String: FlyckListItem]
-  let indices: [String: Int]
+/// [8] The layout for lists whose items all declare their scroll-axis size.
+final class FlyckFixedLayout: UICollectionViewLayout {
+  var horizontal = false
+  var padding = UIEdgeInsets.zero
+  var crossAxisSize: CGFloat = 0
+  /// Scroll-axis sizes, one per item, and the leading edge of each (one extra: the total).
+  private(set) var sizes: [CGFloat] = []
+  private var starts: [CGFloat] = [0]
+  /// Starts are valid below this index.
+  private var validCount = 0
 
-  init(_ items: [FlyckListItem]) throws {
-    var byId: [String: FlyckListItem] = [:]
-    var indices: [String: Int] = [:]
-    byId.reserveCapacity(items.count)
-    indices.reserveCapacity(items.count)
-    for (index, item) in items.enumerated() {
-      guard byId.updateValue(item, forKey: item.id) == nil else {
-        throw RuntimeError("List snapshot contains a duplicate item identifier: \(item.id)")
-      }
-      indices[item.id] = index
+  /// New sizes; starts are recomputed from the first index whose size changed.
+  func update(sizes next: [CGFloat], from changed: Int) {
+    sizes = next
+    validCount = min(validCount, changed, next.count)
+    if starts.count > next.count + 1 { starts.removeLast(starts.count - next.count - 1) }
+  }
+
+  /// [12] Replaces the sizes in `range` and sets single changed ones, without rebuilding the array:
+  /// a message appended to 10,000 rows used to map all 10,000 sizes again.
+  func replace(_ range: Range<Int>, with inserted: [CGFloat], changed: [(Int, CGFloat)], from first: Int) {
+    sizes.replaceSubrange(range, with: inserted)
+    for (index, size) in changed { sizes[index] = size }
+    validCount = min(validCount, first, sizes.count)
+    if starts.count > sizes.count + 1 { starts.removeLast(starts.count - sizes.count - 1) }
+  }
+
+  private func ensureStarts() {
+    guard validCount < sizes.count || starts.count != sizes.count + 1 else { return }
+    if starts.count < sizes.count + 1 {
+      starts.reserveCapacity(sizes.count + 1)
+      while starts.count < sizes.count + 1 { starts.append(0) }
     }
-    self.items = items
-    self.byId = byId
-    self.indices = indices
+    var at = validCount == 0 ? 0 : starts[validCount]
+    for index in validCount..<sizes.count {
+      starts[index] = at
+      at += sizes[index]
+    }
+    starts[sizes.count] = at
+    validCount = sizes.count
+  }
+
+  override func prepare() {
+    super.prepare()
+    ensureStarts()
+  }
+
+  override var collectionViewContentSize: CGSize {
+    ensureStarts()
+    let total = starts[sizes.count]
+    return horizontal
+      ? CGSize(width: padding.left + total + padding.right, height: (collectionView?.bounds.height ?? 0))
+      : CGSize(width: (collectionView?.bounds.width ?? 0), height: padding.top + total + padding.bottom)
+  }
+
+  func frame(at index: Int) -> CGRect {
+    ensureStarts()
+    let start = starts[index]
+    let size = sizes[index]
+    return horizontal
+      ? CGRect(x: padding.left + start, y: padding.top, width: size, height: crossAxisSize)
+      : CGRect(x: padding.left, y: padding.top + start, width: crossAxisSize, height: size)
+  }
+
+  private func attributes(at index: Int) -> UICollectionViewLayoutAttributes {
+    let attributes = UICollectionViewLayoutAttributes(forCellWith: IndexPath(item: index, section: 0))
+    attributes.frame = frame(at: index)
+    return attributes
+  }
+
+  /// The first item whose trailing edge passes `offset` (in content, padding excluded).
+  private func firstIndex(after offset: CGFloat) -> Int {
+    var low = 0
+    var high = sizes.count
+    while low < high {
+      let mid = (low + high) / 2
+      if starts[mid + 1] <= offset { low = mid + 1 } else { high = mid }
+    }
+    return low
+  }
+
+  override func layoutAttributesForElements(in rect: CGRect) -> [UICollectionViewLayoutAttributes]? {
+    ensureStarts()
+    guard !sizes.isEmpty else { return [] }
+    let lead = horizontal ? rect.minX - padding.left : rect.minY - padding.top
+    let trail = horizontal ? rect.maxX - padding.left : rect.maxY - padding.top
+    var result: [UICollectionViewLayoutAttributes] = []
+    var index = firstIndex(after: lead)
+    while index < sizes.count, starts[index] < trail {
+      result.append(attributes(at: index))
+      index += 1
+    }
+    return result
+  }
+
+  override func layoutAttributesForItem(at indexPath: IndexPath) -> UICollectionViewLayoutAttributes? {
+    guard indexPath.item >= 0, indexPath.item < sizes.count else { return nil }
+    return attributes(at: indexPath.item)
+  }
+
+  override func shouldInvalidateLayout(forBoundsChange newBounds: CGRect) -> Bool {
+    guard let collectionView else { return false }
+    return horizontal ? newBounds.height != collectionView.bounds.height : newBounds.width != collectionView.bounds.width
   }
 }
 
 typealias FlyckCellRenderer = any Callback<(Double, any HybridViewSpec, String, Double), Void>
 
-final class FlyckCollectionView: UICollectionView, UICollectionViewDelegateFlowLayout {
+final class FlyckCollectionView: UICollectionView, UICollectionViewDelegateFlowLayout, UICollectionViewDataSource {
   private let flow: UICollectionViewFlowLayout
-  private var source: UICollectionViewDiffableDataSource<Int, String>!
-  /// Every item UIKit may still ask for: the target snapshot's, plus outgoing ones while it applies.
-  private var known: [String: FlyckListItem] = [:]
-  private var indices: [String: Int] = [:]
-  private var renderable: Set<String> = []
-  private var snapshot: FlyckListSnapshot?
+  /// [8] Used instead of `flow` while every item declares its size.
+  private let fixed = FlyckFixedLayout()
+  /// [9] The rows UIKit shows, in order.
+  private var items: [FlyckListItem] = []
+  var rows: [FlyckListItem] { items }
+  /// Index of each row's id, built when first needed after a change.
+  private var lookup: [String: Int]?
   private var renderer: FlyckCellRenderer?
   private var onApplied: (any Callback<(), Void>)?
   private var generation = 0
@@ -154,10 +248,54 @@ final class FlyckCollectionView: UICollectionView, UICollectionViewDelegateFlowL
     backgroundColor = .clear
     contentInsetAdjustmentBehavior = .never
     delegate = self
-    source = UICollectionViewDiffableDataSource(collectionView: self) { [weak self] _, indexPath, id in
-      self?.cell(at: indexPath, id: id)
+    dataSource = self
+  }
+
+  // MARK: Rows [9]
+
+  func index(of id: String) -> Int? {
+    // A pinned chat anchors its last row: answer that without building the lookup.
+    if let last = items.last, last.id == id { return items.count - 1 }
+    // [12] Rows looked up lately (the anchor, the reading position), moved by each change: a chat
+    // anchored to the row that was last before a message arrived found it without a pass over
+    // every row.
+    if let hint = recent[id], hint < items.count, items[hint].id == id { return hint }
+    if lookup == nil {
+      var map: [String: Int] = [:]
+      map.reserveCapacity(items.count)
+      for (index, item) in items.enumerated() { map[item.id] = index }
+      lookup = map
+    }
+    let found = lookup?[id]
+    if let found {
+      if recent.count >= 8 { recent.removeAll(keepingCapacity: true) }
+      recent[id] = found
+    }
+    return found
+  }
+
+  /// [12] Indices of a few rows looked up lately, kept valid across changes by ``shiftRecent``.
+  private var recent: [String: Int] = [:]
+
+  /// Moves the recent indices past a change of `removed` rows at `prefix` into `inserted` rows.
+  private func shiftRecent(prefix: Int, removed: Int, inserted: Int) {
+    guard !recent.isEmpty else { return }
+    for (id, index) in recent {
+      if index < prefix { continue }
+      if index < prefix + removed { recent[id] = nil } else { recent[id] = index - removed + inserted }
     }
   }
+
+  private func path(of id: String) -> IndexPath? {
+    index(of: id).map { IndexPath(item: $0, section: 0) }
+  }
+
+  private func itemFrame(at indexPath: IndexPath) -> CGRect? {
+    collectionViewLayout.layoutAttributesForItem(at: indexPath)?.frame
+  }
+
+  /// The section insets of whichever layout is in use.
+  private var padding = UIEdgeInsets.zero
 
   required init?(coder: NSCoder) {
     fatalError("init(coder:) has not been implemented")
@@ -168,6 +306,7 @@ final class FlyckCollectionView: UICollectionView, UICollectionViewDelegateFlowL
 
   func setHorizontal(_ horizontal: Bool) {
     flow.scrollDirection = horizontal ? .horizontal : .vertical
+    fixed.horizontal = horizontal
   }
 
   // MARK: Anchor
@@ -192,12 +331,128 @@ final class FlyckCollectionView: UICollectionView, UICollectionViewDelegateFlowL
 
   func scrollViewDidScroll(_ scrollView: UIScrollView) {
     sampleVelocity()
-    guard let onScroll else { return }
-    let offset = FlyckListPoint(x: Double(contentOffset.x), y: Double(contentOffset.y))
+    reportScroll()
+    updateSticky()
+  }
+
+  // MARK: Sticky rows [7]
+
+  private var stickyIds: [String] = []
+  private let stickyContent = FlyckListCellContentView()
+  private lazy var stickyContainer = HybridFlyckListCellView(content: stickyContent)
+  /// The item the overlay shows, and the version it was rendered at.
+  private var stickyShown: FlyckListItem?
+  /// The overlay's cell id for the JavaScript renderer; never a real cell's.
+  private let stickyCellId = -1.0
+
+  func setStickyIds(_ ids: [String]) {
+    stickyIds = ids
+    stickyShown = nil
+    updateSticky()
+  }
+
+  /// The last sticky row whose top has scrolled to or above the viewport's top, by binary search
+  /// over the sticky rows in list order.
+  private func currentSticky(at top: CGFloat) -> (index: Int, frame: CGRect)? {
+    var low = 0
+    var high = stickyIds.count - 1
+    var found: (Int, CGRect)?
+    while low <= high {
+      let mid = (low + high) / 2
+      guard let path = path(of: stickyIds[mid]), let frame = itemFrame(at: path) else { return found }
+      if frame.minY <= top {
+        found = (mid, frame)
+        low = mid + 1
+      } else {
+        high = mid - 1
+      }
+    }
+    return found
+  }
+
+  private func updateSticky() {
+    guard !stickyIds.isEmpty, !isHorizontal, let host = superview, bounds.height > 0,
+          let (position, frame) = currentSticky(at: contentOffset.y), frame.minY < contentOffset.y,
+          let itemIndex = index(of: stickyIds[position]) else {
+      stickyContent.isHidden = true
+      return
+    }
+    var top: CGFloat = 0
+    if position + 1 < stickyIds.count, let path = path(of: stickyIds[position + 1]),
+       let next = itemFrame(at: path) {
+      top = min(0, next.minY - contentOffset.y - frame.height)
+    }
+    if stickyContent.superview !== host { host.addSubview(stickyContent) }
+    stickyContent.isHidden = false
+    let target = CGRect(x: self.frame.minX + frame.minX, y: self.frame.minY + top, width: frame.width, height: frame.height)
+    if stickyContent.frame != target {
+      let node = stickyContainer.layoutNode.ref
+      NLSetWidth(node, Float(frame.width), NLPoint)
+      NLSetHeight(node, Float(frame.height), NLPoint)
+      stickyContent.frame = target
+    }
+    let item = items[itemIndex]
+    guard stickyShown != item, let renderer else { return }
+    stickyShown = item
     do {
-      try onScroll.callSync(FlyckListScrollEvent(contentOffset: offset))
+      try renderer.callSync((stickyCellId, stickyContainer, item.id, Double(itemIndex)))
     } catch {
       UIErrorHandler.report(error)
+    }
+  }
+
+  /// The content size reported last, so a size change alone (rows added, a page prepended) also
+  /// reaches JavaScript: end-reached checks and maintainScrollAtEnd need it without a scroll.
+  private var reportedContentSize = CGSize(width: -1, height: -1)
+
+  override var contentSize: CGSize {
+    didSet {
+      guard contentSize != reportedContentSize else { return }
+      reportScroll()
+    }
+  }
+
+  /// The last event sent, so layout passes that change nothing send nothing.
+  private var reported: [Double] = []
+
+  func reportScroll() {
+    guard let onScroll else { return }
+    reportedContentSize = contentSize
+    var first = -1
+    var last = -1
+    for indexPath in indexPathsForVisibleItems {
+      guard let frame = itemFrame(at: indexPath), frame.intersects(bounds) else { continue }
+      let index = indexPath.item
+      if first < 0 || index < first { first = index }
+      if index > last { last = index }
+    }
+    let values = [contentOffset.x, contentOffset.y, contentSize.width, contentSize.height,
+                  bounds.width, bounds.height, CGFloat(first), CGFloat(last)].map { Double($0) }
+    guard values != reported else { return }
+    reported = values
+    do {
+      try onScroll.callSync(FlyckListScrollEvent(
+        contentOffset: FlyckListPoint(x: values[0], y: values[1]),
+        contentSize: FlyckListSize(width: values[2], height: values[3]),
+        layoutMeasurement: FlyckListSize(width: values[4], height: values[5]),
+        firstVisibleIndex: Double(first), lastVisibleIndex: Double(last)))
+    } catch {
+      UIErrorHandler.report(error)
+    }
+  }
+
+  /// Scrolls to a scroll-axis offset, clamped to the content. Programmatic, so it ends the anchor.
+  func scroll(to offset: CGFloat, animated: Bool) {
+    anchorId = nil
+    stopMomentum()
+    layoutIfNeeded()
+    let inset = adjustedContentInset
+    if isHorizontal {
+      let limit = max(-inset.left, contentSize.width + inset.right - bounds.width)
+      setContentOffset(CGPoint(x: min(limit, max(-inset.left, offset)), y: contentOffset.y), animated: animated)
+    } else {
+      let limit = max(-inset.top, contentSize.height + inset.bottom - bounds.height)
+      setContentOffset(CGPoint(x: contentOffset.x, y: min(limit, max(-inset.top, offset))), animated: animated)
     }
   }
 
@@ -205,10 +460,15 @@ final class FlyckCollectionView: UICollectionView, UICollectionViewDelegateFlowL
   // keeps the anchor in place through those changes too.
   override func layoutSubviews() {
     super.layoutSubviews()
+    // Cells appear in layout passes, not only on scroll: report the visible range they make.
+    defer {
+      reportScroll()
+      updateSticky()
+    }
     guard let anchorId, !fingerDown, bounds.width > 0, bounds.height > 0,
-          let indexPath = source.indexPath(for: anchorId),
-          let frame = flow.layoutAttributesForItem(at: indexPath)?.frame else { return }
-    let padding = flow.sectionInset
+          let indexPath = path(of: anchorId),
+          let frame = itemFrame(at: indexPath) else { return }
+    let padding = self.padding
     let target: CGFloat
     let limit: CGFloat
     if isHorizontal {
@@ -236,7 +496,7 @@ final class FlyckCollectionView: UICollectionView, UICollectionViewDelegateFlowL
     layout collectionViewLayout: UICollectionViewLayout,
     sizeForItemAt indexPath: IndexPath
   ) -> CGSize {
-    let item = source.itemIdentifier(for: indexPath).flatMap { known[$0] }
+    let item = indexPath.item < items.count ? items[indexPath.item] : nil
     let width = item?.width.map { CGFloat($0) }
     let height = item?.height.map { CGFloat($0) }
     return isHorizontal
@@ -254,7 +514,13 @@ final class FlyckCollectionView: UICollectionView, UICollectionViewDelegateFlowL
     let cross = max(0, available)
     let crossChanged = cross != crossAxisSize
     crossAxisSize = cross
-    if flow.sectionInset != padding { flow.sectionInset = padding }
+    if self.padding != padding {
+      self.padding = padding
+      flow.sectionInset = padding
+      fixed.padding = padding
+      fixed.invalidateLayout()
+    }
+    fixed.crossAxisSize = cross
     estimate = CGFloat(estimatedItemSize)
     let wanted = declaredSizes ? .zero : estimatedSize
     if flow.estimatedItemSize != wanted { flow.estimatedItemSize = wanted }
@@ -291,7 +557,7 @@ final class FlyckCollectionView: UICollectionView, UICollectionViewDelegateFlowL
     return top...max(top, contentSize.height + adjustedContentInset.bottom - bounds.height)
   }
 
-  private func readingPosition(keeping target: FlyckListSnapshot) -> ReadingPosition? {
+  private func readingPosition(keeping target: Set<String>) -> ReadingPosition? {
     // An anchored list is placed by its anchor.
     guard anchorId == nil, !isHorizontal, bounds.height > 0 else { return nil }
     let top = contentOffset.y
@@ -299,16 +565,16 @@ final class FlyckCollectionView: UICollectionView, UICollectionViewDelegateFlowL
     let bouncing = (isDecelerating && !verticalRange.contains(top)) || (atEdge && !fingerDown)
     // indexPathsForVisibleItems is unordered.
     for indexPath in indexPathsForVisibleItems.sorted() {
-      guard let id = source.itemIdentifier(for: indexPath), target.indices[id] != nil,
-            let frame = flow.layoutAttributesForItem(at: indexPath)?.frame, frame.maxY > top else { continue }
+      guard indexPath.item < items.count, target.contains(items[indexPath.item].id),
+            let frame = itemFrame(at: indexPath), frame.maxY > top else { continue }
+      let id = items[indexPath.item].id
       return ReadingPosition(id: id, offset: frame.minY - top, bouncing: bouncing)
     }
     return nil
   }
 
   private func restore(_ position: ReadingPosition) {
-    guard let indexPath = source.indexPath(for: position.id),
-          let frame = flow.layoutAttributesForItem(at: indexPath)?.frame else { return }
+    guard let indexPath = path(of: position.id), let frame = itemFrame(at: indexPath) else { return }
     // Absolute, not a delta: UIKit may itself have moved or clamped the offset while applying.
     var target = frame.minY - position.offset
     guard abs(target - contentOffset.y) >= 1 / traitCollection.displayScale else { return }
@@ -400,100 +666,161 @@ final class FlyckCollectionView: UICollectionView, UICollectionViewDelegateFlowL
 
   // MARK: Snapshots
 
-  func apply(_ items: [FlyckListItem]?, animated: Bool, renderer: FlyckCellRenderer?,
+  func apply(_ next: [FlyckListItem]?, animated: Bool, renderer: FlyckCellRenderer?,
              onApplied: (any Callback<(), Void>)?, crossChanged: Bool) throws {
     generation += 1
     let current = generation
-    var native = NSDiffableDataSourceSnapshot<Int, String>()
-    native.appendSections([0])
+    let target = next ?? []
+    let old = items
+    // [9] The changed middle: rows outside the common prefix and suffix.
+    let limit = min(old.count, target.count)
+    var prefix = 0
+    while prefix < limit, old[prefix].id == target[prefix].id { prefix += 1 }
+    var suffix = 0
+    while suffix < limit - prefix, old[old.count - 1 - suffix].id == target[target.count - 1 - suffix].id { suffix += 1 }
+    let removed = prefix..<(old.count - suffix)
+    let added = prefix..<(target.count - suffix)
+    var addedIds = Set<String>(minimumCapacity: added.count)
+    for index in added {
+      guard addedIds.insert(target[index].id).inserted else {
+        throw RuntimeError("List snapshot contains a duplicate item identifier: \(target[index].id)")
+      }
+    }
+    // A row both removed and added moved: reload instead of a batch.
+    var moved = false
+    for index in removed where addedIds.contains(old[index].id) {
+      moved = true
+      break
+    }
     var kept: ReadingPosition?
-    let retained = Set(source.snapshot().itemIdentifiers)
-    if let items {
-      let target = try FlyckListSnapshot(items)
-      kept = readingPosition(keeping: target)
-      var reconfigured: [String] = []
-      var sizeChanged = false
-      for item in items {
-        if registered.insert(item.type).inserted {
-          register(FlyckListCell.self, forCellWithReuseIdentifier: item.type)
-        }
-        if retained.contains(item.id) {
-          let old = snapshot?.byId[item.id]
-          // [6] Not when only its index changed: renderers look the index up when they need it.
-          if crossChanged || old != item {
-            reconfigured.append(item.id)
-          }
-          if let old, old.width != item.width || old.height != item.height { sizeChanged = true }
-        }
-        known[item.id] = item
-        indices[item.id] = target.indices[item.id]
-        renderable.insert(item.id)
+    if next != nil {
+      // Rows outside the middle survive; so do middle rows that only moved.
+      var survivors = Set<String>(minimumCapacity: 64)
+      for indexPath in indexPathsForVisibleItems where indexPath.item < old.count {
+        let id = old[indexPath.item].id
+        if !removed.contains(indexPath.item) || addedIds.contains(id) { survivors.insert(id) }
       }
-      // [1] Declared sizes only when every item has one: a single self-sizing item needs estimates.
-      let declared = !items.isEmpty && items.allSatisfy { isHorizontal ? $0.width != nil : $0.height != nil }
-      if declared != declaredSizes {
-        declaredSizes = declared
-        flow.estimatedItemSize = declared ? .zero : estimatedSize
-      } else if declared && sizeChanged {
-        // Reconfiguring a cell does not ask the delegate for its size again.
-        flow.invalidateLayout()
+      kept = readingPosition(keeping: survivors)
+    }
+    // [6] Rows that stayed but changed rebind in place; not when only their index changed.
+    var reconfigured: [IndexPath] = []
+    var firstSizeChange = Int.max
+    let sizeOf = { (item: FlyckListItem) -> Double? in self.isHorizontal ? item.width : item.height }
+    for index in 0..<prefix where old[index] != target[index] {
+      reconfigured.append(IndexPath(item: index, section: 0))
+      if sizeOf(old[index]) != sizeOf(target[index]) { firstSizeChange = min(firstSizeChange, index) }
+    }
+    for offset in 0..<suffix {
+      let oldIndex = old.count - 1 - offset
+      let newIndex = target.count - 1 - offset
+      if old[oldIndex] != target[newIndex] {
+        reconfigured.append(IndexPath(item: newIndex, section: 0))
+        if sizeOf(old[oldIndex]) != sizeOf(target[newIndex]) { firstSizeChange = min(firstSizeChange, newIndex) }
       }
-      native.appendItems(items.map(\.id))
-      native.reconfigureItems(reconfigured)
-      snapshot = target
-      self.renderer = renderer
-      self.onApplied = onApplied
-    } else {
-      snapshot = nil
-      self.renderer = nil
-      self.onApplied = nil
-      renderable.removeAll()
+    }
+    if crossChanged { reconfigured = visibleIndexPathsAfter(prefix: prefix, removed: removed, added: added) }
+    for item in target[added] where registered.insert(item.type).inserted {
+      register(FlyckListCell.self, forCellWithReuseIdentifier: item.type)
+    }
+    // [1] Declared sizes only when every item has one: a single self-sizing item needs estimates.
+    // An empty list keeps the layout it has. [12] When every row applied last declared one, only the
+    // new and changed rows need checking.
+    let incremental = declaredSizes && !old.isEmpty && fixed.sizes.count == old.count
+    let declared = target.isEmpty ? declaredSizes
+      : incremental ? target[added].allSatisfy { sizeOf($0) != nil } && reconfigured.allSatisfy { sizeOf(target[$0.item]) != nil }
+      : target.allSatisfy { sizeOf($0) != nil }
+    self.renderer = next == nil ? nil : renderer
+    self.onApplied = next == nil ? nil : onApplied
+    // [4] Rows added while the list follows its anchor (a chat pinned to its newest message) appear
+    // at once: the anchor's scroll is the motion, and UIKit's fade-in showed each new bubble
+    // half transparent. Only the insert fade is skipped; deletes and moves keep their animation.
+    let animating = animated && next != nil && !(anchorId != nil && !added.isEmpty) && !moved
+    let layoutChanged = declared != declaredSizes
+    declaredSizes = declared
+    let commit = {
+      self.items = target
+      self.lookup = nil
+      self.shiftRecent(prefix: prefix, removed: removed.count, inserted: added.count)
+      if declared && incremental && !layoutChanged {
+        self.fixed.replace(
+          removed, with: target[added].map { CGFloat(sizeOf($0) ?? 0) },
+          changed: reconfigured.map { ($0.item, CGFloat(sizeOf(target[$0.item]) ?? 0)) },
+          from: min(prefix, firstSizeChange))
+        self.fixed.invalidateLayout()
+      } else if declared {
+        self.fixed.update(sizes: target.map { CGFloat(sizeOf($0) ?? 0) }, from: min(prefix, firstSizeChange))
+        if !layoutChanged { self.fixed.invalidateLayout() }
+      } else if firstSizeChange != .max {
+        self.flow.invalidateLayout()
+      }
+    }
+    if layoutChanged {
+      commit()
+      // Reload before switching layouts: the new layout must see the new rows.
+      reloadData()
+      flow.estimatedItemSize = declared ? .zero : estimatedSize
+      collectionViewLayout.invalidateLayout()
+      setCollectionViewLayout(declared ? fixed : flow, animated: false)
+      if crossChanged { flow.invalidateLayout() }
+      layoutIfNeeded()
+      if let kept { restore(kept) }
+      applied(generation: current)
+      return
     }
     if crossChanged { flow.invalidateLayout() }
-    // [4] Rows added while the list follows its anchor (a chat pinned to its newest message) appear
-    // at once. UICollectionView fades an inserted row in from alpha 0 while the anchor has already
-    // scrolled it on screen, so a chat receiving a message a second flashed each new bubble; the
-    // anchor's scroll is the motion. Android's FlyckList skips the same fade.
-    // Only the insert fade is skipped: an update with no new rows (a delete, a move) keeps its animation.
-    let inserts = items?.contains { !retained.contains($0.id) } ?? false
-    let animating = animated && items != nil && !(anchorId != nil && inserts)
-    source.apply(native, animatingDifferences: animating) { [weak self] in
-      self?.applied(generation: current)
+    if moved || window == nil {
+      commit()
+      reloadData()
+      layoutIfNeeded()
+      if let kept { restore(kept) }
+      applied(generation: current)
+      return
     }
+    let updates = {
+      self.performBatchUpdates({
+        commit()
+        if !removed.isEmpty { self.deleteItems(at: removed.map { IndexPath(item: $0, section: 0) }) }
+        if !added.isEmpty { self.insertItems(at: added.map { IndexPath(item: $0, section: 0) }) }
+        if !reconfigured.isEmpty { self.reconfigureItems(at: reconfigured) }
+      }, completion: { [weak self] _ in self?.applied(generation: current) })
+    }
+    if animating { updates() } else { UIView.performWithoutAnimation(updates) }
     layoutIfNeeded()
     if let kept { restore(kept) }
+  }
+
+  /// The visible rows' new index paths, for a cross-axis change that rebinds them all.
+  private func visibleIndexPathsAfter(prefix: Int, removed: Range<Int>, added: Range<Int>) -> [IndexPath] {
+    indexPathsForVisibleItems.compactMap { path in
+      if path.item < prefix { return path }
+      if path.item >= removed.upperBound { return IndexPath(item: path.item - removed.count + added.count, section: 0) }
+      return nil
+    }
   }
 
   func relayout(crossChanged: Bool) {
     if crossChanged {
       for case let cell as FlyckListCell in visibleCells {
-        if let id = cell.itemId { bind(cell, id: id) }
+        if let path = indexPath(for: cell), path.item < items.count { bind(cell, index: path.item) }
       }
       flow.invalidateLayout()
+      fixed.invalidateLayout()
     }
     layoutIfNeeded()
   }
 
   func disconnect() {
     stopMomentum()
+    stickyShown = nil
+    stickyContent.isHidden = true
     anchorId = nil
     generation += 1
     renderer = nil
     onApplied = nil
-    snapshot = nil
-    renderable.removeAll()
   }
 
   private func applied(generation applied: Int) {
     guard applied == generation else { return }
-    if let snapshot {
-      known = snapshot.byId
-      indices = snapshot.indices
-      renderable = Set(snapshot.indices.keys)
-    } else {
-      known.removeAll()
-      indices.removeAll()
-    }
     let completion = onApplied
     onApplied = nil
     do {
@@ -503,29 +830,35 @@ final class FlyckCollectionView: UICollectionView, UICollectionViewDelegateFlowL
     }
   }
 
-  private func cell(at indexPath: IndexPath, id: String) -> UICollectionViewCell {
-    guard let item = known[id] else { fatalError("List asked for an item outside its snapshot: \(id)") }
+  func numberOfSections(in collectionView: UICollectionView) -> Int { 1 }
+
+  func collectionView(_ collectionView: UICollectionView, numberOfItemsInSection section: Int) -> Int {
+    items.count
+  }
+
+  func collectionView(_ collectionView: UICollectionView, cellForItemAt indexPath: IndexPath) -> UICollectionViewCell {
+    let item = items[indexPath.item]
     let cell = dequeueReusableCell(withReuseIdentifier: item.type, for: indexPath) as! FlyckListCell
     if cell.cellId == nil {
       cell.cellId = nextCellId
       nextCellId += 1
     }
-    cell.itemId = id
+    cell.itemId = item.id
     cell.list = self
-    bind(cell, id: id)
+    bind(cell, index: indexPath.item)
     return cell
   }
 
-  private func bind(_ cell: FlyckListCell, id: String) {
-    guard let item = known[id] else { return }
+  private func bind(_ cell: FlyckListCell, index: Int) {
+    let item = items[index]
     bindingCell = cell
     defer { bindingCell = nil }
     let width = item.width.map { CGFloat($0) } ?? (isHorizontal ? nil : crossAxisSize)
     let height = item.height.map { CGFloat($0) } ?? (isHorizontal ? crossAxisSize : nil)
     cell.constrain(width: width, height: height)
-    guard renderable.contains(id), let renderer, let cellId = cell.cellId, let index = indices[id] else { return }
+    guard let renderer, let cellId = cell.cellId else { return }
     do {
-      try renderer.callSync((cellId, cell.container, id, Double(index)))
+      try renderer.callSync((cellId, cell.container, item.id, Double(index)))
     } catch {
       UIErrorHandler.report(error)
     }
@@ -602,6 +935,12 @@ final class HybridFlyckListView: HybridFlyckListViewSpec {
     view.list.setAnchor(id, alignment: CGFloat(alignment ?? 0))
   }
 
+  func scrollToOffset(offset: Double, animated: Bool) throws {
+    guard offset.isFinite else { throw RuntimeError("List scrollToOffset needs a finite offset.") }
+    let list = view.list
+    list.scroll(to: CGFloat(offset), animated: animated)
+  }
+
   func simulateTouch(touching: Bool) throws {
     view.list.simulatedTouch = touching ? true : nil
   }
@@ -648,6 +987,10 @@ final class HybridFlyckListView: HybridFlyckListViewSpec {
     try schedule()
   }
 
+  func setStickyItemIds(ids: [String]) throws {
+    view.list.setStickyIds(ids)
+  }
+
   func setContentPadding(padding insets: FlyckListInsets) throws {
     let edges = [insets.top, insets.right, insets.bottom, insets.left]
     guard edges.allSatisfy({ $0.isFinite && $0 >= 0 }) else {
@@ -667,6 +1010,29 @@ final class HybridFlyckListView: HybridFlyckListViewSpec {
   ) throws {
     pending = .snapshot(items, animated: animated, renderer: renderer, onApplied: onApplied)
     try schedule()
+  }
+
+  func applySnapshotChanges(
+    start: Double,
+    deleteCount: Double,
+    inserted: [FlyckListItem],
+    updatedIndices: [Double],
+    updated: [FlyckListItem],
+    animated: Bool,
+    renderer: any Callback<(Double, any HybridViewSpec, String, Double), Void>,
+    onApplied: any Callback<(), Void>
+  ) throws {
+    // The change applies to the rows applied last; rebuild the full list from them here, so only
+    // the changed items crossed from JavaScript.
+    var items = view.list.rows
+    let from = Int(start)
+    let removed = Int(deleteCount)
+    guard from >= 0, removed >= 0, from + removed <= items.count else {
+      throw RuntimeError("List change is outside the rows.")
+    }
+    items.replaceSubrange(from..<(from + removed), with: inserted)
+    for (slot, index) in updatedIndices.enumerated() { items[Int(index)] = updated[slot] }
+    try applySnapshot(items: items, animated: animated, renderer: renderer, onApplied: onApplied)
   }
 
   func clearDataSource() throws {

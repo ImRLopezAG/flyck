@@ -11,18 +11,46 @@ internal import CxxStdlib
 @_expose(Cxx)
 public struct FlyckListScrollEvent: Equatable, Hashable, Sendable {
   public let contentOffset: FlyckListPoint
+  public let contentSize: FlyckListSize
+  public let layoutMeasurement: FlyckListSize
+  public let firstVisibleIndex: Double
+  public let lastVisibleIndex: Double
 
-  public init(contentOffset: FlyckListPoint) {
+  public init(contentOffset: FlyckListPoint, contentSize: FlyckListSize, layoutMeasurement: FlyckListSize, firstVisibleIndex: Double, lastVisibleIndex: Double) {
     self.contentOffset = contentOffset
+    self.contentSize = contentSize
+    self.layoutMeasurement = layoutMeasurement
+    self.firstVisibleIndex = firstVisibleIndex
+    self.lastVisibleIndex = lastVisibleIndex
   }
 
   @_spi(NitroCxx)
-  public static func init_cxx(_ contentOffset: FlyckListPoint) -> Self {
-    return Self(contentOffset: contentOffset)
+  public static func init_cxx(_ contentOffset: FlyckListPoint, _ contentSize: FlyckListSize, _ layoutMeasurement: FlyckListSize, _ firstVisibleIndex: Double, _ lastVisibleIndex: Double) -> Self {
+    return Self(contentOffset: contentOffset, contentSize: contentSize, layoutMeasurement: layoutMeasurement, firstVisibleIndex: firstVisibleIndex, lastVisibleIndex: lastVisibleIndex)
   }
 
   @_spi(NitroCxx)
   public borrowing func getContentOffset_cxx() -> FlyckListPoint {
     return self.contentOffset
+  }
+
+  @_spi(NitroCxx)
+  public borrowing func getContentSize_cxx() -> FlyckListSize {
+    return self.contentSize
+  }
+
+  @_spi(NitroCxx)
+  public borrowing func getLayoutMeasurement_cxx() -> FlyckListSize {
+    return self.layoutMeasurement
+  }
+
+  @_spi(NitroCxx)
+  public borrowing func getFirstVisibleIndex_cxx() -> Double {
+    return self.firstVisibleIndex
+  }
+
+  @_spi(NitroCxx)
+  public borrowing func getLastVisibleIndex_cxx() -> Double {
+    return self.lastVisibleIndex
   }
 }

@@ -83,6 +83,8 @@ namespace FlyckUi { class HybridFlyckListCellViewSpec_cxx; }
 namespace FlyckUi { class HybridFlyckListViewSpec_cxx; }
 // Forward declaration of `FlyckListPoint` to properly resolve imports.
 namespace FlyckUi { class FlyckListPoint; }
+// Forward declaration of `FlyckListSize` to properly resolve imports.
+namespace FlyckUi { class FlyckListSize; }
 // Forward declaration of `FlyckListScrollEvent` to properly resolve imports.
 namespace FlyckUi { class FlyckListScrollEvent; }
 // Forward declaration of `FlyckListInsets` to properly resolve imports.

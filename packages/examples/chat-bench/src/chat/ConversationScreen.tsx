@@ -364,7 +364,10 @@ export function ConversationScreen({ chat, peer }: { chat: ChatController; peer:
   const keyboard = useKeyboardInset();
   const insets = useSafeAreaInsets();
   const wallpaperChoice = usePreferences((preferences) => preferences.wallpaper);
-  const padding = useMemo(() => ({ top: LIST_PADDING.top + insets.top, bottom: LIST_PADDING.bottom }), [insets.top]);
+  const padding = useMemo(
+    () => ({ paddingTop: LIST_PADDING.top + insets.top, paddingBottom: LIST_PADDING.bottom }),
+    [insets.top],
+  );
   chat.setTopInset(insets.top);
 
   useLayoutEffect(() => {
@@ -466,7 +469,7 @@ export function ConversationScreen({ chat, peer }: { chat: ChatController; peer:
           renderers={renderers}
           anchorItem={anchor}
           estimatedItemSize={48}
-          contentPadding={padding}
+          contentContainerStyle={padding}
           onScroll={chat.onScroll}
           layout={{ flex: 1 }}
         />

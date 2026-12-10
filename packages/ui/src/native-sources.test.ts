@@ -29,8 +29,10 @@ describe("ui native sources", () => {
     expect(kotlin).toMatch(/animateAdd[\s\S]*anchorPosition == RecyclerView.NO_POSITION/);
     const swift = read(join(root, "ios/FlyckList.swift"));
     // Only updates that insert rows skip the animation; deletes and moves keep theirs.
-    expect(swift).toContain("let animating = animated && items != nil && !(anchorId != nil && inserts)");
-    expect(swift).toContain("animatingDifferences: animating");
+    expect(swift).toContain(
+      "let animating = animated && next != nil && !(anchorId != nil && !added.isEmpty) && !moved",
+    );
+    expect(swift).toContain("if animating { updates() } else { UIView.performWithoutAnimation(updates) }");
   });
 
   it("cover a toast's window under the Android app switcher, as the core covers its sheets", () => {
