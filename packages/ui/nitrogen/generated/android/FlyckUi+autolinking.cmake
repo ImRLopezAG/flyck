@@ -29,6 +29,7 @@ target_sources(FlyckUi PRIVATE
   "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JFlyckListItem.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JFlyckListPoint.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JFlyckListScrollEvent.cpp"
+  "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JFlyckListSize.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JHostingTimings.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JHostingToolkit.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JHybridAndroidBadgeSpec.cpp"

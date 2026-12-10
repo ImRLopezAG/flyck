@@ -31,6 +31,7 @@
 #include <FlyckUi/private/HybridFlyckListViewSpecSwift.hpp>
 
 #include <FlyckUi/private/FlyckListPoint-Swift.hpp>
+#include <FlyckUi/private/FlyckListSize-Swift.hpp>
 #include <FlyckUi/private/FlyckListScrollEvent-Swift.hpp>
 #include <NitroUIRenderer/private/HybridViewSpec_cxx-Swift.hpp>
 #include <FlyckUi/private/HybridHostingProbeSpecSwift.hpp>

@@ -324,6 +324,25 @@
         "nitro-ui-renderer": "0.4.0",
       },
     },
+    "packages/examples/list-bench-flyck": {
+      "name": "@flyck/list-bench-flyck",
+      "version": "0.0.0",
+      "dependencies": {
+        "@flyck/ui": "workspace:*",
+        "@react-navigation/core": "7.24.0",
+        "@tanstack/router-core": "1.171.39",
+        "flyck": "workspace:*",
+        "nitro-ui-cli": "0.4.0",
+        "nitro-ui-core": "0.4.0",
+        "nitro-ui-navigation": "0.4.0",
+        "nitro-ui-renderer": "0.4.0",
+        "react": "19.3.0",
+      },
+      "devDependencies": {
+        "@types/react": "19.3.0",
+        "typescript": "7.0.2",
+      },
+    },
     "packages/flags": {
       "name": "@flyck/flags",
       "version": "0.0.1-alpha.0",
@@ -1157,6 +1176,8 @@
     "@flyck/forms": ["@flyck/forms@workspace:packages/forms"],
 
     "@flyck/i18n": ["@flyck/i18n@workspace:packages/i18n"],
+
+    "@flyck/list-bench-flyck": ["@flyck/list-bench-flyck@workspace:packages/examples/list-bench-flyck"],
 
     "@flyck/notifications": ["@flyck/notifications@workspace:packages/notifications"],
 
