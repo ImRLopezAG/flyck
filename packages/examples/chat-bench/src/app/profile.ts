@@ -9,6 +9,8 @@ export interface Profile {
   link: string;
   /** A photo the user picked, as a file path, or "" for the generated avatar. */
   photo: string;
+  /** A short note shown in a bubble over the avatar on You. */
+  note: string;
 }
 
 export type ProfileField = "name" | "about" | "username" | "link";
@@ -24,6 +26,7 @@ export const profileStore = createStore<Profile>({
   phone: "+1 555 0100 1000",
   link: "",
   photo: "",
+  note: "Trail day ⛰️",
 });
 
 export function getProfile(): Profile {

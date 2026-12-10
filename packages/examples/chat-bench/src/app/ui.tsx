@@ -1,7 +1,8 @@
 import { stylex } from "@flyck/style";
 import { useTheme } from "flyck";
 import { Icon, type PlatformIcon } from "@flyck/ui";
-import { Image, Text, View } from "nitro-ui-renderer";
+import { Image, TapGestureRecognizer, Text, View, type ColorValue, type ViewProps } from "nitro-ui-renderer";
+import { useMemo, useRef } from "react";
 import { ME, type Avatar as AvatarImage } from "./directory";
 import { useProfile } from "./profile";
 import { ImageFactory, ImageLoader } from "nitro-ui-renderer/hybrids";
@@ -99,7 +100,7 @@ export function Title({
   children: string;
   size?: number;
   weight?: "regular" | "medium" | "semibold" | "bold";
-  color?: number;
+  color?: ColorValue;
 }) {
   const { colors } = useTheme();
   return (
@@ -141,4 +142,82 @@ export const icon = (ios: string): PlatformIcon => {
 export function SmallIcon({ name, color, size = 16 }: { name: PlatformIcon; color?: number; size?: number }) {
   const { colors } = useTheme();
   return <Icon icon={name} size={size} color={color ?? colors.secondaryText} />;
+}
+
+/** A view that calls `onPress` when tapped; its callback can change without remaking the recogniser. */
+export function Pressable({ onPress, ...view }: ViewProps & { onPress: () => void }) {
+  const latest = useRef(onPress);
+  latest.current = onPress;
+  const gestures = useMemo(() => {
+    const tap = new TapGestureRecognizer();
+    tap.onTap = () => latest.current();
+    return [tap];
+  }, []);
+  return <View {...view} gestureRecognizers={gestures} />;
+}
+
+/** A round button with a glyph, as the trailing camera and pencil of My status. */
+export function RoundIconButton({
+  name,
+  label,
+  onPress,
+  size = 36,
+}: {
+  name: PlatformIcon;
+  label: string;
+  onPress: () => void;
+  size?: number;
+}) {
+  const { colors } = useTheme();
+  return (
+    <Pressable
+      onPress={onPress}
+      layout={{ width: size, height: size, alignItems: "center", justifyContent: "center" }}
+      style={{ background: colors.background, cornerRadius: size / 2 }}
+    >
+      <Icon icon={name} size={size * 0.5} color={colors.text} accessibilityLabel={label} />
+    </Pressable>
+  );
+}
+
+/** A capsule button with an optional glyph: Follow, Edit, Share, Explore more. */
+export function Pill({
+  title,
+  icon: glyph,
+  onPress,
+  filled = false,
+  grow = false,
+  height = 34,
+}: {
+  title: string;
+  icon?: PlatformIcon;
+  onPress: () => void;
+  /** The accent fill, for the main action; otherwise the quiet grey. */
+  filled?: boolean;
+  /** Takes the row's free width, for a pair of equal buttons or a full-width one. */
+  grow?: boolean;
+  height?: number;
+}) {
+  const { colors } = useTheme();
+  const tint = filled ? 0xffffffff : colors.text;
+  return (
+    <Pressable
+      onPress={onPress}
+      layout={{
+        flexDirection: "row",
+        alignItems: "center",
+        justifyContent: "center",
+        gap: 6,
+        height,
+        paddingHorizontal: 14,
+        ...(grow ? { flex: 1 } : {}),
+      }}
+      style={{ background: filled ? ACCENT : colors.card, cornerRadius: height / 2 }}
+    >
+      {glyph === undefined ? null : <Icon icon={glyph} size={16} color={tint} />}
+      <Title size={15} weight="semibold" color={tint}>
+        {title}
+      </Title>
+    </Pressable>
+  );
 }

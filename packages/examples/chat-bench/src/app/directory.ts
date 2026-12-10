@@ -49,13 +49,16 @@ const NAMES = [
   ["kai", "Kai Nakamura", "Battery about to die"],
 ] as const;
 
+/** The people with a status update today that isn't hidden; app/updates.ts has their stories. */
+const POSTING = new Set(["maya", "teo", "june", "kai", "noor", "rafa"]);
+
 export const PEOPLE: readonly Person[] = NAMES.map(([id, name, about], index) => ({
   id,
   name,
   about,
   phone: `+1 555 01${String(index).padStart(2, "0")} ${String(1000 + index * 137).slice(0, 4)}`,
   avatar: avatarAt(index + 4),
-  hasUpdate: index % 3 === 1,
+  hasUpdate: POSTING.has(id),
 }));
 
 export const person = (id: string) => PEOPLE.find((entry) => entry.id === id);
@@ -66,6 +69,10 @@ export const ME = {
   username: "samrivera",
   about: "Building things with flyck",
   avatar: avatarAt(0),
+  /** More usernames on the same account, listed in the usernames sheet. */
+  otherUsernames: ["sam.builds", "rivera.trails"],
+  /** Another account on this device, for the account switcher. */
+  otherAccounts: [{ name: "Sam (Work)", username: "sam.at.work", avatar: avatarAt(5) }],
 };
 
 /** The chats, newest first by default. The first is the benchmark conversation. */
@@ -235,23 +242,3 @@ export const COMMUNITIES: readonly Community[] = [
     avatar: avatarAt(7),
   },
 ];
-
-export interface Channel {
-  id: string;
-  name: string;
-  followers: string;
-  avatar: Avatar;
-}
-
-export const CHANNELS: readonly Channel[] = [
-  { id: "trail-news", name: "Trail News", followers: "12K followers", avatar: avatarAt(8) },
-  { id: "daily-photo", name: "Daily Landscape", followers: "48K followers", avatar: avatarAt(9) },
-];
-
-/** Status updates: people who posted today, as the Updates tab lists them. */
-export const UPDATES = PEOPLE.filter((entry) => entry.hasUpdate).map((entry, index) => ({
-  id: entry.id,
-  personId: entry.id,
-  minutesAgo: 25 + index * 70,
-  photo: avatarAt(index + 2),
-}));

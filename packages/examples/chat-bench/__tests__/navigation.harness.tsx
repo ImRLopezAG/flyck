@@ -110,9 +110,9 @@ describe("navigation", () => {
     await app.router.navigate({ to: "/calls/$callId", params: { callId: "call-2" } });
     await app.settle();
     expect(path(app)).toBe("/calls/call-2");
-    await app.router.navigate({ to: "/story/$id", params: { id: "ilya" } });
+    await app.router.navigate({ to: "/story/$id", params: { id: "kai" } });
     await app.settle();
-    expect(path(app)).toBe("/story/ilya");
+    expect(path(app)).toBe("/story/kai");
   });
 
   it("opens a conversation from a deep link", async () => {

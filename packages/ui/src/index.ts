@@ -74,6 +74,13 @@ export { Icon, type IconProps, type PlatformIcon } from "./Icon";
 export { Label, type LabelProps } from "./Label";
 export { HorizontalPager, Pager, type PagerProps } from "./Pager";
 export { Form, ListItem, Section, type FormProps, type ListItemProps, type SectionProps } from "./Form";
+export {
+  CollapsibleSection,
+  DisclosureHeader,
+  type CollapsibleSectionProps,
+  type DisclosureHeaderProps,
+} from "./Collapsible";
+export { SegmentedRing, ringTiles, type RingTile, type SegmentedRingProps } from "./SegmentedRing";
 
 // notifications-routing — begin
 export { toast } from "./toast/index";
