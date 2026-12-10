@@ -653,7 +653,7 @@ index 9f864a2bf30eaece14dff3b2b4406f7addc85f7a..1d6a7ca8f26a46914847d30acc12a2b4
        mountedViews.delete(layoutNode);
        // TODO: eagerly "gc", figure out if this is a good idea performance wise
 diff --git a/src/components/List/List.tsx b/src/components/List/List.tsx
-index 24c35c2c516d06864ccc7916395873be2bfc85ba..f6a370f50e93816a0136c7060cd113c79cb3babb 100644
+index 24c35c2c516d06864ccc7916395873be2bfc85ba..66459583db72e12116798cd2d85eb10d242ac4b7 100644
 --- a/src/components/List/List.tsx
 +++ b/src/components/List/List.tsx
 @@ -1,4 +1,4 @@
@@ -692,7 +692,7 @@ index 24c35c2c516d06864ccc7916395873be2bfc85ba..f6a370f50e93816a0136c7060cd113c7
  }
  
  /** Props for a self-sizing native {@linkcode List}. */
-@@ -69,21 +86,63 @@ export interface ListProps<Types> extends Omit<SharedViewProps, 'children'> {
+@@ -69,21 +86,68 @@ export interface ListProps<Types> extends Omit<SharedViewProps, 'children'> {
    showsHorizontalScrollIndicator?: boolean
  }
  
@@ -706,7 +706,11 @@ index 24c35c2c516d06864ccc7916395873be2bfc85ba..f6a370f50e93816a0136c7060cd113c7
 +/** [flyck patch] Indices of the applied snapshot's rows, built on first read. */
 +type IndexLookup = { entries: readonly { readonly id: string }[]; byId?: Map<string, number> }
 +
-+function indexOf(lookup: IndexLookup, id: string): number {
++function indexOf(lookup: IndexLookup, id: string, hint?: number): number {
++  // [flyck patch] The index native bound the cell at is almost always still right. Building the
++  // map below costs a pass over every row, and a snapshot invalidates it: on a 10,000-row chat
++  // each appended message paid that pass again when a visible row asked for its index.
++  if (hint !== undefined && lookup.entries[hint]?.id === id) return hint
 +  if (lookup.byId === undefined) {
 +    const byId = new Map<string, number>()
 +    lookup.entries.forEach((entry, index) => byId.set(entry.id, index))
@@ -716,9 +720,10 @@ index 24c35c2c516d06864ccc7916395873be2bfc85ba..f6a370f50e93816a0136c7060cd113c7
  }
  
 -function ListCell<Types>({ entry, index, renderers }: {
-+function ListCell<Types>({ entry, lookup, renderers }: {
++function ListCell<Types>({ entry, slot, lookup, renderers }: {
    entry: ListDataSourceEntry<Types>
 -  index: number
++  slot: CellSlot<Types>
 +  lookup: IndexLookup
 +  renderers: ListRenderers<Types>
 +}) {
@@ -728,9 +733,9 @@ index 24c35c2c516d06864ccc7916395873be2bfc85ba..f6a370f50e93816a0136c7060cd113c7
 +    const render = renderers[entry.item.type] as (info: ListRenderInfo<Types>) => ReactNode
 +    return render({
 +      item: entry.item,
-+      getIndex: () => indexOf(lookup, entry.id),
++      getIndex: () => indexOf(lookup, entry.id, slot.index),
 +      get index() {
-+        return indexOf(lookup, entry.id)
++        return indexOf(lookup, entry.id, slot.index)
 +      },
 +    })
 +    // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -760,13 +765,13 @@ index 24c35c2c516d06864ccc7916395873be2bfc85ba..f6a370f50e93816a0136c7060cd113c7
 +  }, [slot])
 +  return (
 +    <RootLayoutContext.Provider value={slot.requestLayout}>
-+      <ListCell entry={entry} lookup={lookup} renderers={renderers} />
++      <ListCell entry={entry} slot={slot} lookup={lookup} renderers={renderers} />
 +    </RootLayoutContext.Provider>
 +  )
  }
  
  /** A recycling native list driven by stable, typed data-source snapshots. */
-@@ -113,6 +172,7 @@ function ListInstance<Types>(props: ListProps<Types>) {
+@@ -113,6 +177,7 @@ function ListInstance<Types>(props: ListProps<Types>) {
    const [slots] = useState(() => {
      return new Map<number, CellSlot<Types>>()
    })
@@ -774,7 +779,7 @@ index 24c35c2c516d06864ccc7916395873be2bfc85ba..f6a370f50e93816a0136c7060cd113c7
    const [, setRevision] = useState(0)
  
    const attachList = useCallback((view: ListView | null) => {
-@@ -122,6 +182,9 @@ function ListInstance<Types>(props: ListProps<Types>) {
+@@ -122,6 +187,9 @@ function ListInstance<Types>(props: ListProps<Types>) {
      }
      const list = view
      const warnedTypes = __DEV__ ? new Set<string>() : undefined
@@ -784,7 +789,7 @@ index 24c35c2c516d06864ccc7916395873be2bfc85ba..f6a370f50e93816a0136c7060cd113c7
      let connected = true
      let applying = false
      let appliedEntries: readonly ListDataSourceEntry<Types>[] | undefined
-@@ -152,13 +215,30 @@ function ListInstance<Types>(props: ListProps<Types>) {
+@@ -152,13 +220,30 @@ function ListInstance<Types>(props: ListProps<Types>) {
            // reads the new payloads by index for cells that bind later.
            appliedEntries = snapshot.entries
            refreshedEntries = snapshot.entries
@@ -816,7 +821,7 @@ index 24c35c2c516d06864ccc7916395873be2bfc85ba..f6a370f50e93816a0136c7060cd113c7
        // UIKit can ask for outgoing cells while an animated snapshot is applying.
        // Those are rare, so the lookup of previous rows is built only on the first miss.
        let outgoingEntries: readonly ListDataSourceEntry<Types>[] | undefined = appliedEntries
-@@ -168,7 +248,8 @@ function ListInstance<Types>(props: ListProps<Types>) {
+@@ -168,7 +253,8 @@ function ListInstance<Types>(props: ListProps<Types>) {
          if (refreshed !== undefined && refreshed.id === itemId) {
            return refreshed
          }
@@ -826,7 +831,7 @@ index 24c35c2c516d06864ccc7916395873be2bfc85ba..f6a370f50e93816a0136c7060cd113c7
          if (entry !== undefined || outgoingEntries === undefined) {
            return entry
          }
-@@ -180,18 +261,50 @@ function ListInstance<Types>(props: ListProps<Types>) {
+@@ -180,18 +266,55 @@ function ListInstance<Types>(props: ListProps<Types>) {
          }
          return outgoing.get(itemId)
        }
@@ -854,7 +859,12 @@ index 24c35c2c516d06864ccc7916395873be2bfc85ba..f6a370f50e93816a0136c7060cd113c7
 +      // changed are sent as updates. Appending one message to 10,000 sends one row, not 10,000.
 +      const changes = (list as unknown as { applySnapshotChanges?: unknown }).applySnapshotChanges
 +      let delta: { start: number, deleteCount: number, inserted: ListItemDescriptor[], indices: number[], updated: ListItemDescriptor[] } | undefined
-+      if (typeof changes === 'function' && previous !== undefined) {
++      const insert = snapshot.inserted
++      if (typeof changes === 'function' && previous !== undefined && insert !== undefined && insert.previous === previous) {
++        // [flyck patch] The source inserted one row into the rows applied last: send that row
++        // without comparing all of them.
++        delta = { start: insert.index, deleteCount: 0, inserted: [describe(incomingEntries[insert.index]!)], indices: [], updated: [] }
++      } else if (typeof changes === 'function' && previous !== undefined) {
 +        const limit = Math.min(previous.length, incomingEntries.length)
 +        let prefix = 0
 +        while (prefix < limit && previous[prefix]!.id === incomingEntries[prefix]!.id) prefix++
@@ -888,7 +898,7 @@ index 24c35c2c516d06864ccc7916395873be2bfc85ba..f6a370f50e93816a0136c7060cd113c7
          if (connected === false) {
            return
          }
-@@ -212,26 +325,32 @@ function ListInstance<Types>(props: ListProps<Types>) {
+@@ -212,26 +335,32 @@ function ListInstance<Types>(props: ListProps<Types>) {
                requestLayout: () => renderer.requestPortalLayout(container),
              }
              slots.set(cellId, slot)
@@ -927,7 +937,7 @@ index 24c35c2c516d06864ccc7916395873be2bfc85ba..f6a370f50e93816a0136c7060cd113c7
          if (connected === false) {
            return
          }
-@@ -240,7 +359,7 @@ function ListInstance<Types>(props: ListProps<Types>) {
+@@ -240,7 +369,7 @@ function ListInstance<Types>(props: ListProps<Types>) {
          outgoing = undefined
          let removedSlot = false
          for (const [cellId, slot] of slots) {
@@ -936,7 +946,7 @@ index 24c35c2c516d06864ccc7916395873be2bfc85ba..f6a370f50e93816a0136c7060cd113c7
              slots.delete(cellId)
              removedSlot = true
            }
-@@ -254,7 +373,14 @@ function ListInstance<Types>(props: ListProps<Types>) {
+@@ -254,7 +383,14 @@ function ListInstance<Types>(props: ListProps<Types>) {
          if (next !== undefined) {
            apply(next)
          }
@@ -952,7 +962,7 @@ index 24c35c2c516d06864ccc7916395873be2bfc85ba..f6a370f50e93816a0136c7060cd113c7
      }
  
      const unsubscribe = dataSource.subscribe(apply)
-@@ -269,15 +395,11 @@ function ListInstance<Types>(props: ListProps<Types>) {
+@@ -269,15 +405,11 @@ function ListInstance<Types>(props: ListProps<Types>) {
        list.clearDataSource()
        slots.clear()
      }
@@ -971,7 +981,7 @@ index 24c35c2c516d06864ccc7916395873be2bfc85ba..f6a370f50e93816a0136c7060cd113c7
      const portal = renderer.createPortal(content, slot.container, key)
      portals.push(portal)
 diff --git a/src/components/List/ListDataSource.ts b/src/components/List/ListDataSource.ts
-index 80f782bacffcc3a7cc1eb35e0ecdb162b450bd9a..95173862e82b675d31f32360f1af9e17de19e0d1 100644
+index 80f782bacffcc3a7cc1eb35e0ecdb162b450bd9a..331473805d4aed7f0e8802d00013ad2a0e2b96c4 100644
 --- a/src/components/List/ListDataSource.ts
 +++ b/src/components/List/ListDataSource.ts
 @@ -18,8 +18,9 @@ export type ListItem<
@@ -986,7 +996,29 @@ index 80f782bacffcc3a7cc1eb35e0ecdb162b450bd9a..95173862e82b675d31f32360f1af9e17
  }
  
  function isValidDimension(dimension: number | undefined): boolean {
-@@ -129,8 +130,11 @@ export class ListDataSource<Types> {
+@@ -51,6 +52,12 @@ export interface ListDataSourceEntry<Types> {
+ export interface ListDataSourceSnapshot<Types> {
+   readonly entries: readonly ListDataSourceEntry<Types>[]
+   readonly animated: boolean
++  /**
++   * @internal [flyck patch] Set when the snapshot differs from the previous one by a single
++   * insert at `index`: a list applying it skips diffing every row (an appended chat message used to
++   * cost three passes over all rows).
++   */
++  readonly inserted?: { readonly index: number, readonly previous: readonly ListDataSourceEntry<Types>[] }
+ }
+ 
+ /**
+@@ -71,6 +78,8 @@ export class ListDataSource<Types> {
+   private config: ListDataSourceConfig<Types>
+   private nextVersion = 1
+   private released = false
++  /** [flyck patch] Ids of the current rows, built on the first insert and kept by inserts. */
++  private ids: { entries: readonly ListDataSourceEntry<Types>[], set: Set<string> } | undefined
+ 
+   public constructor(config: ListDataSourceConfig<Types> = {}) {
+     this.config = config
+@@ -129,21 +138,38 @@ export class ListDataSource<Types> {
      this.publish(entries, animated)
    }
  
@@ -1000,16 +1032,38 @@ index 80f782bacffcc3a7cc1eb35e0ecdb162b450bd9a..95173862e82b675d31f32360f1af9e17
      this.ensureActive()
      this.validateIndex(index, true)
      const id = this.validateItem(item)
-@@ -143,7 +147,7 @@ export class ListDataSource<Types> {
+-    this.validateUniqueIdentity(id)
+-    const entries = [...this.snapshot.entries]
++    // [flyck patch] A set of ids kept across inserts: checking uniqueness scanned every row, so
++    // each message appended to a long chat cost a pass over all of them.
++    const previous = this.snapshot.entries
++    let ids = this.ids
++    if (ids === undefined || ids.entries !== previous) {
++      const set = new Set<string>()
++      for (let at = 0; at < previous.length; at++) set.add(previous[at]!.id)
++      ids = { entries: previous, set }
++    }
++    if (ids.set.has(id)) {
++      throw new Error(`ListDataSource contains a duplicate type and key: ${id}.`)
++    }
++    const entries = previous.slice()
+     const entry: ListDataSourceEntry<Types> = {
+       id: id,
+       item: item,
+       version: this.nextVersion,
      }
-     entries.splice(index, 0, entry)
+-    entries.splice(index, 0, entry)
++    if (index === entries.length) entries.push(entry)
++    else entries.splice(index, 0, entry)
      this.nextVersion += 1
 -    this.publish(entries, true)
-+    this.publish(entries, animated)
++    ids.set.add(id)
++    this.ids = { entries, set: ids.set }
++    this.publish(entries, animated, { index, previous })
    }
  
    /** Updates a row, or replaces it if its type or key changes. Animates the change. */
-@@ -248,7 +252,10 @@ export class ListDataSource<Types> {
+@@ -248,7 +274,10 @@ export class ListDataSource<Types> {
    }
  
    private validateUniqueIdentity(id: string, replacedIndex?: number): void {
@@ -1021,6 +1075,23 @@ index 80f782bacffcc3a7cc1eb35e0ecdb162b450bd9a..95173862e82b675d31f32360f1af9e17
        if (entry.id === id && index !== replacedIndex) {
          throw new Error(`ListDataSource contains a duplicate type and key: ${id}.`)
        }
+@@ -269,8 +298,14 @@ export class ListDataSource<Types> {
+     return compare(oldItem, newItem)
+   }
+ 
+-  private publish(entries: readonly ListDataSourceEntry<Types>[], animated: boolean): void {
+-    const snapshot: ListDataSourceSnapshot<Types> = { entries: entries, animated: animated }
++  private publish(
++    entries: readonly ListDataSourceEntry<Types>[],
++    animated: boolean,
++    inserted?: ListDataSourceSnapshot<Types>['inserted'],
++  ): void {
++    const snapshot: ListDataSourceSnapshot<Types> = inserted === undefined
++      ? { entries: entries, animated: animated }
++      : { entries: entries, animated: animated, inserted }
+     this.snapshot = snapshot
+     const listeners = [...this.listeners]
+     for (const listener of listeners) {
 diff --git a/src/components/ScrollView.tsx b/src/components/ScrollView.tsx
 index 916c8e83d4f2b6bdc216a33a94b0396ab960a59f..e77567ecdef1ce17d231d30eb86f1788d2e0a247 100644
 --- a/src/components/ScrollView.tsx

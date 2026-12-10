@@ -197,6 +197,9 @@ class HybridFlyckListView private constructor(
       id == null -> RecyclerView.NO_POSITION
       // A pinned chat anchors its last row.
       rows.lastOrNull()?.item?.id == id -> rows.size - 1
+      // [12] The anchor's position from before the change, when the change was after it (a chat
+      // anchored to its last row as a message arrives): no pass over every row.
+      rows.getOrNull(anchorPosition)?.item?.id == id -> anchorPosition
       else -> rows.indexOfFirst { it.item.id == id }
     }
   }
@@ -356,12 +359,12 @@ class HybridFlyckListView private constructor(
     val from = start.toInt()
     val removed = deleteCount.toInt()
     require(from in 0..base.size && removed >= 0 && from + removed <= base.size) { "List change is outside the rows." }
-    val items = ArrayList<FlyckListItem>(base.size - removed + inserted.size)
-    for (index in 0 until from) items.add(base[index].item)
-    items.addAll(inserted)
-    for (index in from + removed until base.size) items.add(base[index].item)
-    for ((slot, index) in updatedIndices.withIndex()) items[index.toInt()] = updated[slot]
-    pending = Pending(items.toTypedArray(), animated, renderer, onApplied)
+    val indices = IntArray(updatedIndices.size) { updatedIndices[it].toInt() }
+    require(indices.all { it in 0 until base.size - removed + inserted.size }) { "List change is outside the rows." }
+    // [12] The change is applied to the rows in place (see applyChange): rebuilding all of them
+    // allocated a row object, compared an item and copied two arrays per row for every message
+    // appended to a long chat.
+    pending = Pending(null, animated, renderer, onApplied, Change(from, removed, inserted, indices, updated))
     schedule()
   }
 
@@ -573,9 +576,11 @@ class HybridFlyckListView private constructor(
   }
 
   private fun applyRows(update: Pending) {
+    val change = update.change
+    if (change != null) return applyChange(update, change)
     generation += 1
     val previous = rows
-    val items = update.items
+    val items = update.items!!
     // [9] The changed middle: rows outside the common prefix and suffix. A chat append or a page
     // prepend touches only the ends; DiffUtil compared all 10,000 rows on every message.
     val limit = minOf(previous.size, items.size)
@@ -623,7 +628,11 @@ class HybridFlyckListView private constructor(
       // [7] Not when only its index changed: renderers look the index up when they need it.
       for (index in changed) adapter.notifyItemChanged(index)
     }
-    // [6] Rows arrived above a fling that stopped at the top a moment ago: fling on.
+    continueFlingAtEdge()
+  }
+
+  /** [6] Rows arrived above a fling that stopped at the top a moment ago: fling on. */
+  private fun continueFlingAtEdge() {
     val hit = edgeHit
     edgeHit = null
     if (hit != null && System.nanoTime() - hit.second < 600_000_000L && !fingerDown &&
@@ -631,6 +640,59 @@ class HybridFlyckListView private constructor(
     ) {
       recycler.post { if (!fingerDown) recycler.fling(0, hit.first.roundToInt()) }
     }
+  }
+
+  /** [12] Applies a change from applySnapshotChanges to the rows in place: O(changed rows). */
+  private fun applyChange(update: Pending, change: Change) {
+    generation += 1
+    val list = rows as? ArrayList<Row> ?: ArrayList(rows)
+    val from = change.start
+    val removedEnd = from + change.deleteCount
+    val removedIds = HashMap<String, Long>()
+    for (index in from until removedEnd) removedIds[list[index].item.id] = list[index].stableId
+    var moved = false
+    val added = ArrayList<Row>(change.inserted.size)
+    for (item in change.inserted) {
+      val kept = removedIds[item.id]
+      if (kept != null) moved = true
+      added.add(Row(item, kept ?: nextStableId++, viewTypes.getOrPut(item.type) { viewTypes.size }))
+    }
+    // A row both removed and inserted moved: take the general path, which keeps its view.
+    if (moved) {
+      val items = ArrayList<FlyckListItem>(list.size - change.deleteCount + added.size)
+      for (index in 0 until from) items.add(list[index].item)
+      items.addAll(change.inserted)
+      for (index in removedEnd until list.size) items.add(list[index].item)
+      for ((slot, index) in change.updatedIndices.withIndex()) items[index] = change.updated[slot]
+      return applyRows(Pending(items.toTypedArray(), update.animated, update.renderer, update.onApplied))
+    }
+    if (change.deleteCount > 0) list.subList(from, removedEnd).clear()
+    if (added.isNotEmpty()) list.addAll(from, added)
+    val changed = ArrayList<Int>()
+    var firstSizeChange = Int.MAX_VALUE
+    for ((slot, index) in change.updatedIndices.withIndex()) {
+      val item = change.updated[slot]
+      val row = list[index]
+      if (row.item == item) continue
+      val size = { it: FlyckListItem -> if (horizontal) it.width else it.height }
+      if (size(row.item) != size(item)) firstSizeChange = minOf(firstSizeChange, index)
+      list[index] = row.copy(item = item)
+      changed.add(index)
+    }
+    recycler.itemAnimator?.endAnimations()
+    recycler.itemAnimator = if (update.animated) animator else null
+    // Shift the anchor's position with the rows, so findAnchor finds it without a search.
+    if (anchorPosition >= removedEnd) anchorPosition += added.size - change.deleteCount
+    rows = list
+    declaredStarts = declaredStarts(list, previousStarts = declaredStarts, unchangedBelow = minOf(from, firstSizeChange))
+    findAnchor()
+    findStickyPositions()
+    renderer = update.renderer
+    completion = update.onApplied
+    if (change.deleteCount > 0) adapter.notifyItemRangeRemoved(from, change.deleteCount)
+    if (added.isNotEmpty()) adapter.notifyItemRangeInserted(from, added.size)
+    for (index in changed) adapter.notifyItemChanged(index)
+    continueFlingAtEdge()
   }
 
   /**
@@ -642,18 +704,24 @@ class HybridFlyckListView private constructor(
   private fun declaredStarts(rows: List<Row>, previousStarts: LongArray? = null, unchangedBelow: Int = 0): LongArray? {
     val density = nativeState.density.toDouble()
     // One extra slot: the total length, which onScroll reports as the content size.
-    val starts = LongArray(rows.size + 1)
+    // [12] The arrays keep spare room and are reused when the rows below `unchangedBelow` kept their
+    // edges: appending a message wrote one edge instead of copying 10,000. Readers index them by
+    // row (at most rows.size), never by their length.
+    val reuse = previousStarts != null && unchangedBelow > 0 && unchangedBelow < previousStarts.size &&
+      previousPoints.size > unchangedBelow && previousStarts.size >= rows.size + 1 && previousPoints.size >= rows.size + 1
+    val capacity = rows.size + 1 + rows.size / 8
+    val starts = if (reuse) previousStarts!! else LongArray(capacity)
     var points = 0.0
     var from = 0
-    // Rows below `unchangedBelow` kept their sizes: copy their edges, and resume the running total
+    // Rows below `unchangedBelow` kept their sizes: keep their edges, and resume the running total
     // in points from the last of them (sizes are the declared points, so the sum is exact).
     if (previousStarts != null && unchangedBelow > 0 && unchangedBelow < previousStarts.size && previousPoints.size > unchangedBelow) {
-      System.arraycopy(previousStarts, 0, starts, 0, unchangedBelow)
+      if (!reuse) System.arraycopy(previousStarts, 0, starts, 0, minOf(unchangedBelow, starts.size))
       from = unchangedBelow
       points = previousPoints[unchangedBelow]
     }
-    val pointsAt = DoubleArray(rows.size + 1)
-    if (from > 0) System.arraycopy(previousPoints, 0, pointsAt, 0, from)
+    val pointsAt = if (reuse) previousPoints else DoubleArray(capacity)
+    if (from > 0 && !reuse) System.arraycopy(previousPoints, 0, pointsAt, 0, from)
     for (index in from until rows.size) {
       val row = rows[index]
       val size = (if (horizontal) row.item.width else row.item.height) ?: return null.also { previousPoints = DoubleArray(0) }
@@ -751,10 +819,21 @@ class HybridFlyckListView private constructor(
   private data class Row(val item: FlyckListItem, val stableId: Long, val viewType: Int)
 
   private class Pending(
-    val items: Array<FlyckListItem>,
+    /** Every row, or null when `change` describes the update. */
+    val items: Array<FlyckListItem>?,
     val animated: Boolean,
     val renderer: Callback<(Double, HybridViewSpec, String, Double) -> Unit>,
     val onApplied: Callback<() -> Unit>,
+    val change: Change? = null,
+  )
+
+  /** [12] A change to the rows applied last, from applySnapshotChanges. */
+  private class Change(
+    val start: Int,
+    val deleteCount: Int,
+    val inserted: Array<FlyckListItem>,
+    val updatedIndices: IntArray,
+    val updated: Array<FlyckListItem>,
   )
 
   private class Holder(val cell: Cell, val container: HybridFlyckListCellView, val cellId: Int) :

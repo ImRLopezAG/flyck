@@ -123,6 +123,15 @@ final class FlyckFixedLayout: UICollectionViewLayout {
     if starts.count > next.count + 1 { starts.removeLast(starts.count - next.count - 1) }
   }
 
+  /// [12] Replaces the sizes in `range` and sets single changed ones, without rebuilding the array:
+  /// a message appended to 10,000 rows used to map all 10,000 sizes again.
+  func replace(_ range: Range<Int>, with inserted: [CGFloat], changed: [(Int, CGFloat)], from first: Int) {
+    sizes.replaceSubrange(range, with: inserted)
+    for (index, size) in changed { sizes[index] = size }
+    validCount = min(validCount, first, sizes.count)
+    if starts.count > sizes.count + 1 { starts.removeLast(starts.count - sizes.count - 1) }
+  }
+
   private func ensureStarts() {
     guard validCount < sizes.count || starts.count != sizes.count + 1 else { return }
     if starts.count < sizes.count + 1 {
@@ -247,13 +256,34 @@ final class FlyckCollectionView: UICollectionView, UICollectionViewDelegateFlowL
   func index(of id: String) -> Int? {
     // A pinned chat anchors its last row: answer that without building the lookup.
     if let last = items.last, last.id == id { return items.count - 1 }
+    // [12] Rows looked up lately (the anchor, the reading position), moved by each change: a chat
+    // anchored to the row that was last before a message arrived found it without a pass over
+    // every row.
+    if let hint = recent[id], hint < items.count, items[hint].id == id { return hint }
     if lookup == nil {
       var map: [String: Int] = [:]
       map.reserveCapacity(items.count)
       for (index, item) in items.enumerated() { map[item.id] = index }
       lookup = map
     }
-    return lookup?[id]
+    let found = lookup?[id]
+    if let found {
+      if recent.count >= 8 { recent.removeAll(keepingCapacity: true) }
+      recent[id] = found
+    }
+    return found
+  }
+
+  /// [12] Indices of a few rows looked up lately, kept valid across changes by ``shiftRecent``.
+  private var recent: [String: Int] = [:]
+
+  /// Moves the recent indices past a change of `removed` rows at `prefix` into `inserted` rows.
+  private func shiftRecent(prefix: Int, removed: Int, inserted: Int) {
+    guard !recent.isEmpty else { return }
+    for (id, index) in recent {
+      if index < prefix { continue }
+      if index < prefix + removed { recent[id] = nil } else { recent[id] = index - removed + inserted }
+    }
   }
 
   private func path(of id: String) -> IndexPath? {
@@ -693,8 +723,12 @@ final class FlyckCollectionView: UICollectionView, UICollectionViewDelegateFlowL
       register(FlyckListCell.self, forCellWithReuseIdentifier: item.type)
     }
     // [1] Declared sizes only when every item has one: a single self-sizing item needs estimates.
-    // An empty list keeps the layout it has.
-    let declared = target.isEmpty ? declaredSizes : target.allSatisfy { sizeOf($0) != nil }
+    // An empty list keeps the layout it has. [12] When every row applied last declared one, only the
+    // new and changed rows need checking.
+    let incremental = declaredSizes && !old.isEmpty && fixed.sizes.count == old.count
+    let declared = target.isEmpty ? declaredSizes
+      : incremental ? target[added].allSatisfy { sizeOf($0) != nil } && reconfigured.allSatisfy { sizeOf(target[$0.item]) != nil }
+      : target.allSatisfy { sizeOf($0) != nil }
     self.renderer = next == nil ? nil : renderer
     self.onApplied = next == nil ? nil : onApplied
     // [4] Rows added while the list follows its anchor (a chat pinned to its newest message) appear
@@ -706,7 +740,14 @@ final class FlyckCollectionView: UICollectionView, UICollectionViewDelegateFlowL
     let commit = {
       self.items = target
       self.lookup = nil
-      if declared {
+      self.shiftRecent(prefix: prefix, removed: removed.count, inserted: added.count)
+      if declared && incremental && !layoutChanged {
+        self.fixed.replace(
+          removed, with: target[added].map { CGFloat(sizeOf($0) ?? 0) },
+          changed: reconfigured.map { ($0.item, CGFloat(sizeOf(target[$0.item]) ?? 0)) },
+          from: min(prefix, firstSizeChange))
+        self.fixed.invalidateLayout()
+      } else if declared {
         self.fixed.update(sizes: target.map { CGFloat(sizeOf($0) ?? 0) }, from: min(prefix, firstSizeChange))
         if !layoutChanged { self.fixed.invalidateLayout() }
       } else if firstSizeChange != .max {
