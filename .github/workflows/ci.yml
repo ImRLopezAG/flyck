@@ -130,8 +130,31 @@ jobs:
       - name: Install Android native toolchain
         if: matrix.platform == 'android'
         run: sdkmanager 'platforms;android-36' 'build-tools;36.0.0' 'ndk;29.0.14206865' 'cmake;3.22.1'
+      # Gradle wrapper, dependencies and daemon-independent caches; the default only writes
+      # the cache from the default branch, so pull requests restore what main produced.
+      - uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a # v4
+        if: matrix.platform == 'android'
+      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: ~/.bun/install/cache
+          key: bun-${{ runner.os }}-${{ hashFiles('bun.lock') }}
+          restore-keys: bun-${{ runner.os }}-
+      # The native build (Hermes, Nitro modules, NDK) is almost all of this job's time and is
+      # identical between runs, so compiler output is cached by ccache.
+      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: ~/.cache/ccache
+          key: ccache-${{ matrix.platform }}-${{ hashFiles('bun.lock') }}-${{ github.sha }}
+          restore-keys: |
+            ccache-${{ matrix.platform }}-${{ hashFiles('bun.lock') }}-
+            ccache-${{ matrix.platform }}-
+      - name: Configure single-architecture cached native builds
+        run: bash scripts/ci-native-cache.sh ${{ matrix.platform }}
       - run: bun install --frozen-lockfile
       - run: bun run build
       - run: bun run pack:all
       - name: Create, inspect and build the packed starter on stock Nitro UI
         run: bun run check:minimal --platform ${{ matrix.platform }}
+      - name: Compiler cache statistics
+        if: always()
+        run: ccache --show-stats || true
