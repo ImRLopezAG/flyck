@@ -65,6 +65,74 @@ function literalText(value: AstNode | null | undefined): string | undefined {
   return undefined;
 }
 
+/** A class choice made at runtime between class lists known at build time. */
+interface Branches {
+  /** The attribute the choice replaces. */
+  attribute: AstNode;
+  literals: string[];
+  /** The expression choosing between one expression per literal. */
+  select: (expressions: string[]) => string;
+}
+
+const propertyName = (key: AstNode) => (key.type === "Identifier" ? (key.name as string) : (key as AstNode).value);
+
+/**
+ * `className={cond ? "a" : "b"}`, or what StyleX compiles `props(a, cond && b)` with static styles to:
+ * `{...{0: {className: "a"}, 1: {className: "a b"}}[!!cond << 0]}`.
+ */
+function branchesOf(
+  code: string,
+  classAttribute: AstNode | undefined,
+  spreads: AstNode[],
+): Branches | undefined {
+  if (classAttribute !== undefined && spreads.length === 0) {
+    const value = classAttribute.value as AstNode | null;
+    if (value?.type !== "JSXExpressionContainer") return undefined;
+    const expression = value.expression as AstNode;
+    if (expression.type !== "ConditionalExpression") return undefined;
+    const consequent = literalText(expression.consequent as AstNode);
+    const alternate = literalText(expression.alternate as AstNode);
+    if (consequent === undefined || alternate === undefined) return undefined;
+    const test = expression.test as AstNode;
+    return {
+      attribute: classAttribute,
+      literals: [consequent, alternate],
+      select: ([a, b]) => `(${code.slice(test.start, test.end)}) ? ${a} : ${b}`,
+    };
+  }
+  if (classAttribute !== undefined || spreads.length !== 1) return undefined;
+  const argument = spreads[0]!.argument as AstNode;
+  if (argument.type !== "MemberExpression" || argument.computed !== true) return undefined;
+  const keys: string[] = [];
+  const literals: string[] = [];
+  for (const property of ((argument.object as AstNode).properties ?? []) as AstNode[]) {
+    const inner = ((property.value as AstNode).properties ?? []) as AstNode[];
+    const only = inner[0];
+    if (
+      property.computed === true ||
+      inner.length !== 1 ||
+      only!.type !== "Property" ||
+      only!.computed === true ||
+      propertyName(only!.key as AstNode) !== "className"
+    ) {
+      return undefined;
+    }
+    const literal = literalText(only!.value as AstNode);
+    if (literal === undefined) return undefined;
+    const key = property.key as AstNode;
+    keys.push(code.slice(key.start, key.end));
+    literals.push(literal);
+  }
+  if (literals.length === 0) return undefined;
+  const index = argument.property as AstNode;
+  return {
+    attribute: spreads[0]!,
+    literals,
+    select: (expressions) =>
+      `{${keys.map((key, i) => `${key}: ${expressions[i]}`).join(", ")}}[${code.slice(index.start, index.end)}]`,
+  };
+}
+
 /**
  * Rewrites `className` on JSX elements into Nitro UI props. A literal whose styles cannot change becomes a
  * hoisted constant spread onto the element. Anything else renders through the runtime's `Styled`, which
@@ -124,6 +192,16 @@ export function transformClassNames(
     );
   };
 
+  const renameToStyled = (opening: AstNode, element: AstNode, name: string, isText: boolean, label: string) => {
+    const nameNode = opening.name as AstNode;
+    s.overwrite(nameNode.start, nameNode.end, `__NitroStyled __c={${name}}${isText ? " __t" : ""}${label}`);
+    const closing = element.closingElement as AstNode | null;
+    if (closing != null) {
+      const closingName = closing.name as AstNode;
+      s.overwrite(closingName.start, closingName.end, "__NitroStyled");
+    }
+  };
+
   const elements: AstNode[] = [];
   walk(program, (node) => {
     if (node.type === "JSXElement") elements.push(node);
@@ -150,6 +228,35 @@ export function transformClassNames(
         (attribute.type === "JSXSpreadAttribute" && !isStylexSpread(attribute.argument as AstNode)),
     );
     const literal = classAttribute === undefined ? undefined : literalText(classAttribute.value as AstNode);
+
+    // A choice between class lists known at build time compiles each one: constants when none can
+    // change, so the element skips the runtime, and descriptors otherwise.
+    const branches = literal === undefined ? branchesOf(code, classAttribute, spreads) : undefined;
+    if (branches !== undefined && options.inspect !== true) {
+      const compiled = branches.literals.map((className) => options.compile(className));
+      for (const result of compiled) warnings.push(...result.warnings);
+      const hoist = (value: unknown) => {
+        const id = `__nitroStyle${hoisted.length}`;
+        hoisted.push(`const ${id} = ${JSON.stringify(value)};`);
+        return id;
+      };
+      const { start, end } = branches.attribute;
+      if (!hasNativeProps && compiled.every((result) => result.kind === "static")) {
+        const ids = compiled.map((result) => {
+          const { layout, style, text } = result.native;
+          return hoist({ ...(layout && { layout }), ...(style && { style }), ...(isText ? text : undefined) });
+        });
+        s.overwrite(start, end, `{...${branches.select(ids)}}`);
+        continue;
+      }
+      const ids = compiled.map((result) =>
+        hoist(result.kind === "static" ? { native: result.native } : result.descriptor),
+      );
+      s.overwrite(start, end, `__s={${branches.select(ids)}}`);
+      usesStyled = true;
+      renameToStyled(opening, element, name, isText, "");
+      continue;
+    }
 
     let descriptor: string | undefined;
     if (literal !== undefined) {
@@ -190,14 +297,8 @@ export function transformClassNames(
       s.overwrite(spreads[0]!.start, spreads[0]!.end, `__sp={[${args.join(", ")}]}`);
       for (const spread of spreads.slice(1)) s.remove(spread.start, spread.end);
     }
-    const nameNode = opening.name as AstNode;
     const label = options.inspect === true && literal !== undefined ? ` __l={${JSON.stringify(literal)}}` : "";
-    s.overwrite(nameNode.start, nameNode.end, `__NitroStyled __c={${name}}${isText ? " __t" : ""}${label}`);
-    const closing = element.closingElement as AstNode | null;
-    if (closing != null) {
-      const closingName = closing.name as AstNode;
-      s.overwrite(closingName.start, closingName.end, "__NitroStyled");
-    }
+    renameToStyled(opening, element, name, isText, label);
   }
 
   if (hoisted.length === 0 && !usesStyled) return null;
