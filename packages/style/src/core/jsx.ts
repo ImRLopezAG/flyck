@@ -80,11 +80,7 @@ const propertyName = (key: AstNode) => (key.type === "Identifier" ? (key.name as
  * `className={cond ? "a" : "b"}`, or what StyleX compiles `props(a, cond && b)` with static styles to:
  * `{...{0: {className: "a"}, 1: {className: "a b"}}[!!cond << 0]}`.
  */
-function branchesOf(
-  code: string,
-  classAttribute: AstNode | undefined,
-  spreads: AstNode[],
-): Branches | undefined {
+function branchesOf(code: string, classAttribute: AstNode | undefined, spreads: AstNode[]): Branches | undefined {
   if (classAttribute !== undefined && spreads.length === 0) {
     const value = classAttribute.value as AstNode | null;
     if (value?.type !== "JSXExpressionContainer") return undefined;

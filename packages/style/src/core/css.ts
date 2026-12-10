@@ -311,7 +311,10 @@ export class StyleSheet {
   private build() {
     if (this.built !== undefined) return this.built;
     const previous = this.parsed;
-    const parsed = (this.parsed = { nodes: new Map<string, Node[]>(), declarations: new Map<string, ParsedDeclarations>() });
+    const parsed = (this.parsed = {
+      nodes: new Map<string, Node[]>(),
+      declarations: new Map<string, ParsedDeclarations>(),
+    });
     const nodesOf = (css: string) => {
       let list = parsed.nodes.get(css) ?? previous.nodes.get(css);
       if (list === undefined) list = nodes(css);
