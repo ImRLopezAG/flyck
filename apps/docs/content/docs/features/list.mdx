@@ -100,11 +100,12 @@ Deprecated, with their replacements: `contentPadding` → `contentContainerStyle
 
 ### How it compares
 
-A benchmark ran the same 10,000-message chat and the same scripted workload with flyck `List`, FlashList v2 and Legend List, using Release builds on an iOS simulator and an Android emulator ([full method and numbers](https://github.com/ImRLopezAG/flyck/blob/main/docs/research/list-benchmark.md)). In short:
+A benchmark ran the same 10,000-message chat and the same scripted workload with flyck `List`, FlashList v2 and Legend List, each in its own minimal app, from Release builds on an iOS simulator and an Android emulator, with one native probe measuring UI-thread frames and visible blank area for all three ([full method and numbers](https://github.com/ImRLopezAG/flyck/blob/main/docs/research/list-benchmark.md)). In short:
 
-- iOS: flyck showed no blank rows in any scenario, and FlashList v2 dropped the most frames in fast flings. Messages arriving while pinned cost flyck about 3 frames each, because its rows commit on the main thread.
-- Android: flyck kept 60 fps while pages were prepended. It lost on fast flings (p90 frame 133 ms against 32 ms) and, in the benchmark, did not stay pinned while messages arrived (a known bug).
-- flyck used the most memory, partly because it ran inside the full chat-bench app.
+- flyck showed no blank area on screen in any scenario (0–2 frames in one), where FlashList v2 showed blank area in 139 (iOS) and 605 (Android) frames of fast flings and Legend List in 484 on Android.
+- Flings held 60 fps on both platforms; on Android flyck had the lowest p90 frame time (27 ms against 34) and the least memory there.
+- A chat receiving a message a second stays pinned on 10,000 rows on both platforms.
+- flyck still loses where rows render continuously or data changes: about one dropped frame per arriving message on iOS (React Native lists drop none), more dropped frames and CPU in Android's scripted scrolls, and 5–35 MB more memory in most scenarios. NitroUI renders each row's React content on the UI thread, which React Native lists do on their JavaScript thread.
 
 These are simulator and emulator results, so read them as relative. Battery use was not measured.
 
