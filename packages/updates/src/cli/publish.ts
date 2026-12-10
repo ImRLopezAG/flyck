@@ -186,6 +186,12 @@ function flag(argv: readonly string[], name: string): string | undefined {
   return value;
 }
 
+/** A path relative to the app when it is inside it, else absolute. */
+const shown = (root: string, path: string) => {
+  const rel = relative(root, path);
+  return rel.startsWith("..") ? path : rel;
+};
+
 export async function runUpdate(root: string, argv: readonly string[]): Promise<number> {
   const [command, ...rest] = argv;
   try {
@@ -244,7 +250,7 @@ export async function runUpdate(root: string, argv: readonly string[]): Promise<
           privatePem,
         );
         console.log(
-          `${platform}: update ${manifest.id} for runtime ${runtimeVersion} → ${relative(root, join(out, runtimeVersion, platform, "manifest.json"))}`,
+          `${platform}: update ${manifest.id} for runtime ${runtimeVersion} → ${shown(root, join(out, runtimeVersion, platform, "manifest.json"))}`,
         );
       }
       if (privatePem === undefined)
