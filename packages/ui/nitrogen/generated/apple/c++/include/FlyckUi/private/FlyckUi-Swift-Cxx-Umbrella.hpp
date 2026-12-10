@@ -77,6 +77,7 @@
 #include <FlyckUi/private/HybridFlyckListCellViewSpec_cxx-Swift.hpp>
 #include <FlyckUi/private/HybridFlyckListViewSpec_cxx-Swift.hpp>
 #include <FlyckUi/private/FlyckListPoint-Swift.hpp>
+#include <FlyckUi/private/FlyckListSize-Swift.hpp>
 #include <FlyckUi/private/FlyckListScrollEvent-Swift.hpp>
 #include <FlyckUi/private/FlyckListInsets-Swift.hpp>
 #include <FlyckUi/private/FlyckListItem-Swift.hpp>

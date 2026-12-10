@@ -217,6 +217,15 @@ public final class HybridFlyckListViewSpec_cxx: HybridViewSpec_cxx {
     }
   }
 
+  public final func setStickyItemIds(ids: [String]) -> bridge.Result_void {
+    do {
+      try __implementation.setStickyItemIds(ids: ids)
+      return bridge.Result_void.withValue()
+    } catch {
+      return bridge.Result_void.withError(error.toCpp())
+    }
+  }
+
   public final func applySnapshot(items: [FlyckListItem], animated: Bool, renderer: UnsafeRawPointer, onApplied: UnsafeRawPointer) -> bridge.Result_void {
     do {
       try __implementation.applySnapshot(items: items, animated: animated, renderer: renderer.load(as: margelo.nitro.flyck_ui.swift_bridge.Callback_void_double___NitroUIRenderer__HybridViewSpec_cxx_swift__String_double.self), onApplied: onApplied.load(as: margelo.nitro.flyck_ui.swift_bridge.Callback_void.self))
@@ -226,9 +235,27 @@ public final class HybridFlyckListViewSpec_cxx: HybridViewSpec_cxx {
     }
   }
 
+  public final func applySnapshotChanges(start: Double, deleteCount: Double, inserted: [FlyckListItem], updatedIndices: [Double], updated: [FlyckListItem], animated: Bool, renderer: UnsafeRawPointer, onApplied: UnsafeRawPointer) -> bridge.Result_void {
+    do {
+      try __implementation.applySnapshotChanges(start: start, deleteCount: deleteCount, inserted: inserted, updatedIndices: updatedIndices, updated: updated, animated: animated, renderer: renderer.load(as: margelo.nitro.flyck_ui.swift_bridge.Callback_void_double___NitroUIRenderer__HybridViewSpec_cxx_swift__String_double.self), onApplied: onApplied.load(as: margelo.nitro.flyck_ui.swift_bridge.Callback_void.self))
+      return bridge.Result_void.withValue()
+    } catch {
+      return bridge.Result_void.withError(error.toCpp())
+    }
+  }
+
   public final func clearDataSource() -> bridge.Result_void {
     do {
       try __implementation.clearDataSource()
+      return bridge.Result_void.withValue()
+    } catch {
+      return bridge.Result_void.withError(error.toCpp())
+    }
+  }
+
+  public final func scrollToOffset(offset: Double, animated: Bool) -> bridge.Result_void {
+    do {
+      try __implementation.scrollToOffset(offset: offset, animated: animated)
       return bridge.Result_void.withValue()
     } catch {
       return bridge.Result_void.withError(error.toCpp())
