@@ -74,6 +74,16 @@ msgctxt "1FZ44K"
 msgid "Could not share your profile"
 msgstr "Could not share your profile"
 
+#: src/routes/_tabs/updates/index.tsx
+msgctxt "1HGbXh"
+msgid "Explore more"
+msgstr "Explore more"
+
+#: src/routes/_tabs/updates/index.tsx
+msgctxt "1JLYxc"
+msgid "Viewed updates"
+msgstr "Viewed updates"
+
 #: app.json
 msgctxt "1_9G2F"
 msgid "Flyck Chat finds friends in your contacts."
@@ -104,6 +114,11 @@ msgstr "Wed"
 msgctxt "2_2yg-"
 msgid "Add"
 msgstr "Add"
+
+#: src/routes/_tabs/you/page.$page.tsx
+msgctxt "2dn_6f"
+msgid "Group chats and people into lists."
+msgstr "Group chats and people into lists."
 
 #: src/chat/ConversationScreen.tsx
 msgctxt "2eQSom"
@@ -166,6 +181,7 @@ msgctxt "44w1xO"
 msgid "An experiment keeps its variant for the session: a change shows on the next launch."
 msgstr "An experiment keeps its variant for the session: a change shows on the next launch."
 
+#: src/routes/_tabs/you/index.tsx
 #: src/routes/settings/$page.tsx
 msgctxt "450Fty"
 msgid "None"
@@ -185,6 +201,11 @@ msgctxt "4S241U"
 msgid "Contacts"
 msgstr "Contacts"
 
+#: src/routes/_tabs/you/page.$page.tsx
+msgctxt "4Txj8-"
+msgid "Events you create or join show here."
+msgstr "Events you create or join show here."
+
 #: src/routes/share-to.tsx
 msgctxt "4Yxidz"
 msgid "Shared with Flyck Chat"
@@ -200,10 +221,25 @@ msgctxt "4l6vz1"
 msgid "Copy"
 msgstr "Copy"
 
+#: src/routes/_tabs/updates/index.tsx
+msgctxt "4nYh1F"
+msgid "{count} followers"
+msgstr "{count} followers"
+
+#: src/routes/accounts.tsx
+msgctxt "5IaD5H"
+msgid "Switching accounts isn't part of this example"
+msgstr "Switching accounts isn't part of this example"
+
 #: src/routes/settings/$page.tsx
 msgctxt "5JnqzW"
 msgid "App lock"
 msgstr "App lock"
+
+#: src/routes/_tabs/updates/index.tsx
+msgctxt "5dakE_"
+msgid "Status privacy"
+msgstr "Status privacy"
 
 #: src/routes/sign-in.tsx
 msgctxt "5p8hiN"
@@ -230,6 +266,11 @@ msgstr "Oct"
 msgctxt "6dIxDP"
 msgid "Yesterday"
 msgstr "Yesterday"
+
+#: src/routes/_tabs/you/page.$page.tsx
+msgctxt "6fUcfD"
+msgid "Send one message to many people at once."
+msgstr "Send one message to many people at once."
 
 #: src/routes/__root.tsx
 msgctxt "6uf9BU"
@@ -283,6 +324,7 @@ msgid "Custom chat themes"
 msgstr "Custom chat themes"
 
 #: src/app/RootEffects.tsx
+#: src/routes/story.$id.tsx
 msgctxt "9HU8vw"
 msgid "Reply"
 msgstr "Reply"
@@ -349,6 +391,11 @@ msgctxt "BrgoZ7"
 msgid "Not available yet"
 msgstr "Not available yet"
 
+#: src/routes/story.$id.tsx
+msgctxt "Bst2wC"
+msgid "Unlike"
+msgstr "Unlike"
+
 #: src/chat/ConversationScreen.tsx
 msgctxt "C4ENlv"
 msgid "Tue"
@@ -403,6 +450,11 @@ msgctxt "DkEMxx"
 msgid "Help and feedback"
 msgstr "Help and feedback"
 
+#: src/routes/_tabs/updates/index.tsx
+msgctxt "EHgS4b"
+msgid "Recent updates"
+msgstr "Recent updates"
+
 #: src/routes/settings/$page.tsx
 msgctxt "Ed112w"
 msgid "Flags"
@@ -438,6 +490,22 @@ msgstr "Enter the {length}-digit code."
 msgctxt "FtxQYf"
 msgid "Share photo"
 msgstr "Share photo"
+
+#: src/routes/accounts.tsx
+msgctxt "FvanT6"
+msgid "Accounts"
+msgstr "Accounts"
+
+#: src/routes/_tabs/you/index.tsx
+#: src/routes/_tabs/you/page.$page.tsx
+msgctxt "G5_5eb"
+msgid "What's new"
+msgstr "What's new"
+
+#: src/app/time.ts
+msgctxt "GGkrk7"
+msgid "{count}h ago"
+msgstr "{count}h ago"
 
 #: src/routes/settings/$page.tsx
 msgctxt "GLbxFS"
@@ -505,6 +573,8 @@ msgstr "Network"
 
 #: src/routes/_tabs/calls/index.tsx
 #: src/routes/_tabs/chats/_lists/index.tsx
+#: src/routes/_tabs/updates/index.tsx
+#: src/routes/story.$id.tsx
 msgctxt "I5NMJ8"
 msgid "More"
 msgstr "More"
@@ -547,6 +617,11 @@ msgctxt "JaTZ3M"
 msgid "You get a notification at this time."
 msgstr "You get a notification at this time."
 
+#: src/routes/story.$id.tsx
+msgctxt "JeoS4y"
+msgid "Repost"
+msgstr "Repost"
+
 #: app.json
 msgctxt "K1yhv6"
 msgid "Flyck Chat shares your live location while you are away."
@@ -558,6 +633,7 @@ msgid "Could not share the invitation"
 msgstr "Could not share the invitation"
 
 #: src/routes/_tabs/you/index.tsx
+#: src/routes/_tabs/you/page.$page.tsx
 msgctxt "KwSbit"
 msgid "Live location"
 msgstr "Live location"
@@ -578,6 +654,11 @@ msgstr "Channels"
 msgctxt "LaBfUe"
 msgid "Video call"
 msgstr "Video call"
+
+#: src/routes/_tabs/updates/index.tsx
+msgctxt "LbVgZa"
+msgid "Add photo status"
+msgstr "Add photo status"
 
 #: src/routes/share-to.tsx
 msgctxt "Lf81FX"
@@ -640,6 +721,11 @@ msgctxt "O5cNEk"
 msgid "Call scheduled"
 msgstr "Call scheduled"
 
+#: src/routes/usernames.tsx
+msgctxt "OJv8zZ"
+msgid "Usernames"
+msgstr "Usernames"
+
 #: src/app/RootEffects.tsx
 #: src/chat/ConversationScreen.tsx
 #: src/routes/_tabs/you/index.tsx
@@ -651,6 +737,11 @@ msgstr "Share"
 msgctxt "OOkYHt"
 msgid "Nov"
 msgstr "Nov"
+
+#: src/routes/_tabs/updates/index.tsx
+msgctxt "OPIp6Z"
+msgid "Dismiss {name}"
+msgstr "Dismiss {name}"
 
 #: src/app/RootEffects.tsx
 msgctxt "OYIp8J"
@@ -672,10 +763,10 @@ msgctxt "Oo_NZv"
 msgid "Comfortable"
 msgstr "Comfortable"
 
-#: src/routes/_tabs/you/index.tsx
-msgctxt "OvzONl"
-msgid "Off"
-msgstr "Off"
+#: src/routes/story.$id.tsx
+msgctxt "P8OjAO"
+msgid "Reacted {emoji}"
+msgstr "Reacted {emoji}"
 
 #: src/routes/settings/$page.tsx
 msgctxt "Pby-O1"
@@ -686,6 +777,11 @@ msgstr "Experiment: chat-list-density"
 msgctxt "Pe0ogR"
 msgid "Theme"
 msgstr "Theme"
+
+#: src/app/time.ts
+msgctxt "PrTWWM"
+msgid "{count}m ago"
+msgstr "{count}m ago"
 
 #: src/chat/ConversationScreen.tsx
 msgctxt "QQmaeF"
@@ -707,12 +803,18 @@ msgctxt "R3tMOS"
 msgid "Save to Photos"
 msgstr "Save to Photos"
 
+#: src/routes/_tabs/you/index.tsx
+msgctxt "RMjOzT"
+msgid "@{username} and {count} more"
+msgstr "@{username} and {count} more"
+
 #: src/routes/settings/$page.tsx
 msgctxt "RuOmpr"
 msgid "Flyck Chat, the flyck reference app"
 msgstr "Flyck Chat, the flyck reference app"
 
 #: src/routes/_tabs/you/index.tsx
+#: src/routes/_tabs/you/page.$page.tsx
 msgctxt "SJSkzD"
 msgid "Broadcasts"
 msgstr "Broadcasts"
@@ -815,6 +917,7 @@ msgid "Uploading a video"
 msgstr "Uploading a video"
 
 #: src/routes/_tabs/you/index.tsx
+#: src/routes/_tabs/you/page.$page.tsx
 msgctxt "V7cUPv"
 msgid "Starred"
 msgstr "Starred"
@@ -877,6 +980,16 @@ msgctxt "Ye0Clm"
 msgid "Attach"
 msgstr "Attach"
 
+#: src/routes/story.$id.tsx
+msgctxt "YsNCcv"
+msgid "Replies to your own status open in Chats"
+msgstr "Replies to your own status open in Chats"
+
+#: src/routes/_tabs/updates/index.tsx
+msgctxt "Z8971h"
+msgid "Verified"
+msgstr "Verified"
+
 #: src/routes/settings/$page.tsx
 msgctxt "ZZ7VZC"
 msgid "Use less data for calls"
@@ -889,6 +1002,7 @@ msgid "Flyck Chat unlocks with Face ID when the app lock is on."
 msgstr "Flyck Chat unlocks with Face ID when the app lock is on."
 
 #: src/routes/_tabs/you/index.tsx
+#: src/routes/_tabs/you/page.$page.tsx
 msgctxt "ZvKSfJ"
 msgid "Events"
 msgstr "Events"
@@ -969,16 +1083,42 @@ msgctxt "bnrJDv"
 msgid "Voice message ({duration})"
 msgstr "Voice message ({duration})"
 
+#: src/app/time.ts
+msgctxt "bxv59V"
+msgid "Just now"
+msgstr "Just now"
+
+#: src/routes/_tabs/updates/index.tsx
+msgctxt "cPIKU2"
+msgid "Following"
+msgstr "Following"
+
 #: src/app/settingsPages.ts
 #: src/routes/settings/$page.tsx
 msgctxt "cXBJ7U"
 msgid "Privacy"
 msgstr "Privacy"
 
+#: src/routes/_tabs/updates/index.tsx
+msgctxt "d02G5t"
+msgid "Add text status"
+msgstr "Add text status"
+
+#: src/routes/_tabs/updates/index.tsx
+msgctxt "dISyHX"
+msgid "Find channels to follow"
+msgstr "Find channels to follow"
+
 #: src/app/RootEffects.tsx
 msgctxt "dUCA4K"
 msgid "Not now"
 msgstr "Not now"
+
+#: src/routes/_tabs/updates/index.tsx
+#: src/routes/story.$id.tsx
+msgctxt "df9Ebm"
+msgid "My status"
+msgstr "My status"
 
 #: src/routes/_tabs/calls/index.tsx
 #: src/routes/_tabs/calls/keypad.tsx
@@ -991,6 +1131,11 @@ msgctxt "e1BheQ"
 msgid "Slide up to lock"
 msgstr "Slide up to lock"
 
+#: src/routes/_tabs/you/page.$page.tsx
+msgctxt "e61Jf3"
+msgid "Coming soon"
+msgstr "Coming soon"
+
 #: src/routes/settings/$page.tsx
 msgctxt "eKkv-H"
 msgid "Signed in as"
@@ -1002,9 +1147,15 @@ msgid "More chat lists"
 msgstr "More chat lists"
 
 #: src/routes/_tabs/you/index.tsx
+#: src/routes/_tabs/you/page.$page.tsx
 msgctxt "eb87Ql"
 msgid "Linked devices"
 msgstr "Linked devices"
+
+#: src/routes/_tabs/updates/index.tsx
+msgctxt "ezUjjn"
+msgid "Stay updated on topics that matter to you. Find channels to follow below."
+msgstr "Stay updated on topics that matter to you. Find channels to follow below."
 
 #: src/routes/_tabs/calls/index.tsx
 #: src/routes/_tabs/calls/keypad.tsx
@@ -1073,6 +1224,7 @@ msgstr "Database size"
 #: src/routes/_tabs/chats/_lists.tsx
 #: src/routes/_tabs/chats/_lists/index.tsx
 #: src/routes/_tabs/you/index.tsx
+#: src/routes/_tabs/you/page.$page.tsx
 msgctxt "gl1NeW"
 msgid "Lists"
 msgstr "Lists"
@@ -1161,6 +1313,11 @@ msgctxt "ido7Fc"
 msgid "Restore purchases"
 msgstr "Restore purchases"
 
+#: src/routes/_tabs/updates/index.tsx
+msgctxt "ieGrWo"
+msgid "Follow"
+msgstr "Follow"
+
 #: src/routes/settings/$page.tsx
 msgctxt "iqfwTn"
 msgid "Hides chats in the app switcher and blocks screenshots and screen recording."
@@ -1196,6 +1353,11 @@ msgctxt "jdJhOL"
 msgid "Phone number"
 msgstr "Phone number"
 
+#: src/routes/_tabs/you/page.$page.tsx
+msgctxt "jfpkFU"
+msgid "Tap and hold a message to star it."
+msgstr "Tap and hold a message to star it."
+
 #: src/routes/settings/$page.tsx
 msgctxt "kCZBrb"
 msgid "Compact"
@@ -1212,6 +1374,11 @@ msgstr "You"
 msgctxt "kMbI1q"
 msgid "Invite a friend"
 msgstr "Invite a friend"
+
+#: src/routes/_tabs/you/page.$page.tsx
+msgctxt "kYrr51"
+msgid "This phone is your only linked device."
+msgstr "This phone is your only linked device."
 
 #: src/routes/settings/$page.tsx
 msgctxt "kc7szF"
@@ -1258,6 +1425,16 @@ msgctxt "lxblgl"
 msgid "Wednesday"
 msgstr "Wednesday"
 
+#: src/routes/usernames.tsx
+msgctxt "lzCGeB"
+msgid "People can find you by any of these usernames."
+msgstr "People can find you by any of these usernames."
+
+#: src/routes/_tabs/updates/index.tsx
+msgctxt "m7iCgA"
+msgid "Create channel"
+msgstr "Create channel"
+
 #: app.json
 msgctxt "mGwyjW"
 msgid "Flyck Chat sends photos you pick."
@@ -1277,6 +1454,11 @@ msgstr "Send to"
 msgctxt "o8KenS"
 msgid "Who"
 msgstr "Who"
+
+#: src/routes/story.$id.tsx
+msgctxt "oNVSVF"
+msgid "Reposted to your status"
+msgstr "Reposted to your status"
 
 #: src/routes/_tabs/calls/schedule.tsx
 msgctxt "oZUVwM"
@@ -1307,6 +1489,16 @@ msgstr "My Flyck Chat profile"
 msgctxt "p556q3"
 msgid "Copied"
 msgstr "Copied"
+
+#: src/routes/_tabs/you/index.tsx
+msgctxt "p6yhik"
+msgid "1 device"
+msgstr "1 device"
+
+#: src/routes/_tabs/updates/index.tsx
+msgctxt "p_LP6H"
+msgid "Hidden updates"
+msgstr "Hidden updates"
 
 #: src/routes/settings/$page.tsx
 msgctxt "pjj28P"
@@ -1344,10 +1536,25 @@ msgctxt "qCcwo3"
 msgid "Links"
 msgstr "Links"
 
+#: src/routes/accounts.tsx
+msgctxt "qJcduu"
+msgid "Add account"
+msgstr "Add account"
+
+#: src/routes/_tabs/you/index.tsx
+msgctxt "qs1y2y"
+msgid "Switch account"
+msgstr "Switch account"
+
 #: src/chat/ConversationScreen.tsx
 msgctxt "qs4xBq"
 msgid "Send again"
 msgstr "Send again"
+
+#: src/routes/story.$id.tsx
+msgctxt "qtWLmt"
+msgid "Like"
+msgstr "Like"
 
 #: src/chat/pickMedia.ts
 #: src/routes/share-to.tsx
@@ -1402,6 +1609,11 @@ msgctxt "t278jp"
 msgid "Archive chat"
 msgstr "Archive chat"
 
+#: src/routes/usernames.tsx
+msgctxt "t2Wr8I"
+msgid "Primary"
+msgstr "Primary"
+
 #: src/routes/_tabs/calls/index.tsx
 msgctxt "t6rucp"
 msgid "{name}, {direction} {kind, select, video {video call} other {voice call}}, {time}"
@@ -1446,6 +1658,11 @@ msgstr "Get notified of new messages?"
 msgctxt "ubNZG_"
 msgid "Sign out?"
 msgstr "Sign out?"
+
+#: src/routes/_tabs/you/page.$page.tsx
+msgctxt "urXHcu"
+msgid "The latest features in Flyck Chat."
+msgstr "The latest features in Flyck Chat."
 
 #: src/routes/premium.tsx
 msgctxt "uxLsqj"
@@ -1507,6 +1724,11 @@ msgstr "Purchases restored"
 msgctxt "wZKT8S"
 msgid "Share contact"
 msgstr "Share contact"
+
+#: src/routes/_tabs/you/page.$page.tsx
+msgctxt "wbe8Ao"
+msgid "You aren't sharing your live location in any chat."
+msgstr "You aren't sharing your live location in any chat."
 
 #: src/routes/_tabs/you/index.tsx
 msgctxt "wiPcrN"
@@ -1577,3 +1799,7 @@ msgstr "Today"
 #~ msgctxt "Dzan8t"
 #~ msgid "Microphone access is off"
 #~ msgstr "Microphone access is off"
+
+#~ msgctxt "OvzONl"
+#~ msgid "Off"
+#~ msgstr "Off"

@@ -154,13 +154,26 @@ export type SectionProps = ViewProps & {
   header?: string;
   /** Shown below the rows. */
   footer?: string;
+  /**
+   * Where the lines between rows start, from the card's leading edge; 16 by default. Rows with an
+   * avatar set it to where their text starts, so the line runs under the text and not the avatar.
+   */
+  separatorInset?: number;
 };
 
 /**
  * Rows grouped in a rounded card, like an inset-grouped section on iOS, with a line between rows,
  * and a list in a Material card on Android, under a header in the primary colour.
  */
-export function Section({ header, footer, children, layout, style, ...view }: SectionProps): ReactNode {
+export function Section({
+  header,
+  footer,
+  separatorInset = 16,
+  children,
+  layout,
+  style,
+  ...view
+}: SectionProps): ReactNode {
   const colors = useFormColors();
   const scaled = useScaledFontSize();
   const rows = Children.toArray(children);
@@ -187,7 +200,7 @@ export function Section({ header, footer, children, layout, style, ...view }: Se
         {rows.map((row, index) => (
           <Fragment key={isValidElement(row) ? row.key : index}>
             {/* Material lists have no lines between rows. */}
-            {index === 0 || !ios ? null : <Divider layout={{ marginLeft: 16 }} />}
+            {index === 0 || !ios ? null : <Divider layout={{ marginLeft: separatorInset }} />}
             <InRowContext.Provider value="section">{row}</InRowContext.Provider>
           </Fragment>
         ))}
