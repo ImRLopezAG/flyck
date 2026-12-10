@@ -62,9 +62,10 @@ Bun.serve({
     const body = manifest(kind, tag, decodeURIComponent(runtimeVersion), url.origin);
     if (file === "manifest.json.sig") {
       if (kind === "unsigned") return new Response("not found", { status: 404 });
-      return new Response(new Uint8Array(kind === "badsig" ? signature(body, OTHER_KEY) : signature(body)));
+      return new Response(kind === "badsig" ? signature(body, OTHER_KEY) : signature(body));
     }
-    if (kind === "unsigned") return new Response(body, { headers: { "content-type": "application/json" } });
+    if (kind === "unsigned")
+      return new Response(new Uint8Array(body), { headers: { "content-type": "application/json" } });
     if (kind === "expo") {
       const boundary = "flyck-boundary";
       const multipart = Buffer.concat([
@@ -79,7 +80,7 @@ Bun.serve({
       });
     }
     // Static hosting: the signature is the sibling .sig file, fetched separately.
-    return new Response(body, { headers: { "content-type": "application/json" } });
+    return new Response(new Uint8Array(body), { headers: { "content-type": "application/json" } });
   },
 });
 console.log(`updates test server on http://127.0.0.1:${PORT}`);
