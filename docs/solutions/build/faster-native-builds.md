@@ -3,10 +3,10 @@
 Nearly all of the `minimal-app` CI time is the native compile inside `bun run check:minimal`
 (Hermes, Nitro modules, the NDK). Measured on PR #14:
 
-| Job | Before | After, cold cache | After, warm cache |
-|---|---|---|---|
-| minimal-app (ios) | 27–36 min | ~19 min | ~17–18 min |
-| minimal-app (android) | 24–32 min | ~18–19 min | ~8 min |
+| Job                   | Before    | After, cold cache | After, warm cache |
+| --------------------- | --------- | ----------------- | ----------------- |
+| minimal-app (ios)     | 27–36 min | ~19 min           | ~17–18 min        |
+| minimal-app (android) | 24–32 min | ~18–19 min        | ~8 min            |
 
 ## What CI does (`scripts/ci-native-cache.sh`)
 
