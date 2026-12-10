@@ -93,6 +93,17 @@ step ships on its own, is `docs/upstream/nitro-ui-list-threading.md` (draft, not
 median with the better of the other two lists ("win/tie" or **loses**). Videos of fling and append
 for all three lists on both platforms: `/tmp/flyck-bench/list-bench-v3/*.mp4` (local only).
 
+**After the device-test fix.** chat-bench's Android device suite then caught two regressions in this
+round's Android code (a row moving 40 pt when a message arrived under a finger, from reusing the edge
+arrays in place; and slower anchor jumps, from render-ahead binding past each jump). The fix copies
+the edge arrays again and runs render-ahead only for scrolls from code, never under a finger or
+after a jump. None of the benchmark's scenarios drags, jumps by anchor or depends on the array copy,
+so the tables below (measured before the fix) stand for the shipped code. A full Android re-run
+after the fix (`list-benchmark-v3-android-postfix.jsonl`) is **not usable**: another session booted
+a second emulator during it, and all three lists degraded together (FlashList-style scroll 381–604
+dropped frames for every list, against 62–86 in the clean run). Its append, the scenario the fix
+touches most, agreed with the clean run: flyck 32 dropped frames against 37 / 70, 86 MB.
+
 **Emulator drift.** Android slow and prepend show more dropped frames for flyck than in the second
 round (31 against 13, 33 against 23). The build from before this round (2c49c8f3), run again on
 today's emulator, dropped **29 (13–36) and 42 (27–44)**, so the change is the emulator's state, not
