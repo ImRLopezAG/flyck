@@ -971,7 +971,7 @@ index 24c35c2c516d06864ccc7916395873be2bfc85ba..f6a370f50e93816a0136c7060cd113c7
      const portal = renderer.createPortal(content, slot.container, key)
      portals.push(portal)
 diff --git a/src/components/List/ListDataSource.ts b/src/components/List/ListDataSource.ts
-index 80f782bacffcc3a7cc1eb35e0ecdb162b450bd9a..e3fdf2c905a9bae3243f89958c5d624f93fdb9aa 100644
+index 80f782bacffcc3a7cc1eb35e0ecdb162b450bd9a..95173862e82b675d31f32360f1af9e17de19e0d1 100644
 --- a/src/components/List/ListDataSource.ts
 +++ b/src/components/List/ListDataSource.ts
 @@ -18,8 +18,9 @@ export type ListItem<
@@ -1009,6 +1009,18 @@ index 80f782bacffcc3a7cc1eb35e0ecdb162b450bd9a..e3fdf2c905a9bae3243f89958c5d624f
    }
  
    /** Updates a row, or replaces it if its type or key changes. Animates the change. */
+@@ -248,7 +252,10 @@ export class ListDataSource<Types> {
+   }
+ 
+   private validateUniqueIdentity(id: string, replacedIndex?: number): void {
+-    for (const [index, entry] of this.snapshot.entries.entries()) {
++    // [flyck patch] An indexed loop: entries() allocated a pair per row, 10,000 per inserted message.
++    const entries = this.snapshot.entries
++    for (let index = 0; index < entries.length; index++) {
++      const entry = entries[index]!
+       if (entry.id === id && index !== replacedIndex) {
+         throw new Error(`ListDataSource contains a duplicate type and key: ${id}.`)
+       }
 diff --git a/src/components/ScrollView.tsx b/src/components/ScrollView.tsx
 index 916c8e83d4f2b6bdc216a33a94b0396ab960a59f..e77567ecdef1ce17d231d30eb86f1788d2e0a247 100644
 --- a/src/components/ScrollView.tsx
