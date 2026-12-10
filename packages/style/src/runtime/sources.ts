@@ -83,6 +83,26 @@ export function useSourceGeneration(enabled: boolean) {
   return useSource(changes, enabled, 0);
 }
 
+/** The colour scheme now, read without subscribing. */
+export const currentColorScheme = () => sources.colorScheme.get();
+
+/** Observes the colour scheme outside React, following a source the app swaps in later. */
+export function subscribeColorScheme(onChange: () => void): () => void {
+  let source = sources.colorScheme;
+  let unsubscribe = source.subscribe(onChange);
+  const unsubscribeSwap = changes.subscribe(() => {
+    if (sources.colorScheme === source) return;
+    unsubscribe();
+    source = sources.colorScheme;
+    unsubscribe = source.subscribe(onChange);
+    onChange();
+  });
+  return () => {
+    unsubscribe();
+    unsubscribeSwap();
+  };
+}
+
 export const useColorSchemeCondition = (enabled: boolean) => useSource(sources.colorScheme, enabled, "light");
 export const useReducedMotionCondition = (enabled: boolean) => useSource(sources.reducedMotion, enabled, false);
 

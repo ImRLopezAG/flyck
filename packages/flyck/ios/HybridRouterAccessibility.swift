@@ -1,6 +1,7 @@
 internal import Foundation
 internal import NitroModules
 internal import UIKit
+internal import NitroUIRenderer
 
 /// Watches the accessibility settings UIKit reports, once for the app's lifetime.
 final class AccessibilityStore {
@@ -78,6 +79,17 @@ final class AccessibilityStore {
 }
 
 final class HybridRouterAccessibility: HybridRouterAccessibilitySpec {
+  func setElement(view: any HybridViewSpec, label: String, hint: String, button: Bool) throws {
+    guard let nitroView = view as? any View else { return }
+    let element: UIView = nitroView.view
+    DispatchQueue.main.async {
+      element.isAccessibilityElement = !label.isEmpty
+      element.accessibilityLabel = label.isEmpty ? nil : label
+      element.accessibilityHint = hint.isEmpty ? nil : hint
+      element.accessibilityTraits = button ? .button : .none
+    }
+  }
+
   func getState() throws -> AccessibilityState {
     AccessibilityStore.shared.state()
   }

@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <!-- The drawer navigation icon in a top app bar, read by screen readers. -->
+  <string name="flyck_drawer_open">Open navigation drawer</string>
+</resources>

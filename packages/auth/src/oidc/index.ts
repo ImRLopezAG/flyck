@@ -1,4 +1,5 @@
 import { authFetch, endpoint, jsonResponse, sessionAdapter, type StoredSession } from "../adapter-session";
+import { Platform } from "nitro-ui-core";
 import { openAuthSession, pkce } from "../native";
 import { verifyIdToken, type OidcUser } from "./token";
 export type { OidcUser } from "./token";
@@ -12,6 +13,13 @@ export interface OidcOptions {
   storageKey?: string;
   /** Only HTTP loopback hosts are allowed. Never enable in production. */
   allowInsecureLocalhost?: boolean;
+  /**
+   * The user signs in every time. On iOS sign-in and sign-out open in a private browser session: no
+   * cookies shared with Safari and no "wants to use … to sign in" alert. Android's Custom Tabs have
+   * no private session and share the browser's cookies, so there the sign-in request carries
+   * `prompt=login`, which asks the provider to show its login form even when the browser has a session.
+   */
+  ephemeral?: boolean;
 }
 
 /** Seconds an access token is taken to last when the token response gives no `expires_in`. */
@@ -98,8 +106,13 @@ export function createOidcAdapter(options: OidcOptions) {
         nonce,
         code_challenge: pair.challenge,
         code_challenge_method: "S256",
+        // Custom Tabs ignore `ephemeral`; asking the provider for a fresh login matches iOS.
+        ...(options.ephemeral && Platform.OS === "android" ? { prompt: "login" } : {}),
       }).toString();
-      const result = await openAuthSession(url.toString(), { callback: options.redirectUri });
+      const result = await openAuthSession(url.toString(), {
+        callback: options.redirectUri,
+        ephemeral: options.ephemeral,
+      });
       if (result === "cancel") return null;
       const callback = new URL(result);
       const expected = new URL(options.redirectUri);
@@ -139,7 +152,10 @@ export function createOidcAdapter(options: OidcOptions) {
         post_logout_redirect_uri: options.postLogoutRedirectUri,
         state,
       }).toString();
-      const result = await openAuthSession(url.toString(), { callback: options.postLogoutRedirectUri });
+      const result = await openAuthSession(url.toString(), {
+        callback: options.postLogoutRedirectUri,
+        ephemeral: options.ephemeral,
+      });
       if (result !== "cancel" && new URL(result).searchParams.get("state") !== state)
         throw new Error("Invalid logout state.");
     },

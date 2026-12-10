@@ -1,5 +1,6 @@
 import type { ListItem } from "nitro-ui-renderer";
-import { clock, dayNumber, duration, withMetaRoom } from "./format";
+import { clock, dayNumber, duration, metaRoom, withMetaRoom } from "./format";
+import { isPlain, parseRich, shownText, withPlainTail, type RichRun } from "./richText";
 import {
   PHOTO_WIDTH,
   photoHeight,
@@ -23,6 +24,12 @@ export type Message = {
   duration?: number;
 };
 
+/**
+ * Where the reader's own message is: waiting in the outbox, sent, read by the other side, or
+ * refused. Messages from the file have none: they were all read.
+ */
+export type SendStatus = "pending" | "sent" | "read" | "failed";
+
 export type DayRow = { readonly kind: "day"; readonly day: number };
 export type MessageRow = {
   readonly kind: "text" | "photo" | "voice";
@@ -31,15 +38,33 @@ export type MessageRow = {
   readonly time: string;
   /** Starts a group of messages from one person: drawn with a tail and more space above. */
   readonly first: boolean;
-  /** The text or caption, with room for the time at the end. */
+  /** The text or caption as the reader sees it, with room for the time at the end. */
   readonly text?: string;
+  /** A formatted text or caption: its runs, with room for the time at the end. Drawn by RichText. */
+  readonly rich?: RichRun[];
+  /** The formatted text's measured size, set when it is measured. */
+  richWidth?: number;
+  richHeight?: number;
+  /** The reader's own message has been read: its ticks are coloured. */
+  readonly read: boolean;
+  /** A message the reader sent since launch, or restored from the database. */
+  readonly status?: SendStatus;
+  /** A bundled photo's file name (the generated conversation). */
   readonly photo?: string;
+  /** A photo or video the user sent: its file path on the device. */
+  readonly mediaPath?: string;
+  /** The sent media is a video, drawn as its first frame's placeholder with a play mark. */
+  readonly video?: boolean;
+  /** How much of a sent photo or video has uploaded, from 0 to 1, while it uploads. */
+  readonly progress?: number;
   readonly photoHeight?: number;
   /** The photo's layout, made once with the row. */
   readonly photoLayout?: { readonly width: number; readonly height: number };
   readonly duration?: number;
   /** "m:ss" of a voice note. */
   readonly durationLabel?: string;
+  /** A recorded voice note's levels, from 0 to 1; its file is `mediaPath`. */
+  readonly waveform?: readonly number[];
 };
 export type ChatRows = { day: DayRow; text: MessageRow; photo: MessageRow; voice: MessageRow };
 export type ChatItem = ListItem<ChatRows>;
@@ -48,13 +73,32 @@ export type ChatItem = ListItem<ChatRows>;
 export type ChatChange =
   | { kind: "none" }
   | { kind: "append"; items: ChatItem[] }
-  | { kind: "replace"; items: ChatItem[] };
+  | { kind: "replace"; items: ChatItem[] }
+  /** One row changed in place, such as a message's ticks. Its height is unchanged. */
+  | { kind: "update"; index: number; item: ChatItem };
+
+/** How a message is added: its send status and when it was written, in wall-clock seconds. */
+export interface AddOptions {
+  status?: SendStatus;
+  at?: number;
+  /** A photo or video the user sends, in place of text. */
+  media?: { path: string; width: number; height: number; video: boolean };
+  /** How much of the media has uploaded, from 0 to 1. */
+  progress?: number;
+  /** A voice message the user recorded, in place of text. */
+  voice?: { path: string; durationMs: number; waveform: readonly number[] };
+}
 
 export interface ChatEngineOptions {
   messages: readonly Message[];
   layout: ChatLayout;
   /** Heights, in points, of texts wrapped at `width`. One native call per batch. */
   measure: (texts: string[], width: number) => number[];
+  /**
+   * Sizes, in points, of formatted texts wrapped at `width`, as RichText draws them. Without it,
+   * a formatted text is measured as its plain text.
+   */
+  measureRich?: (texts: RichRun[][], width: number) => { width: number; height: number }[];
   /** Wall-clock seconds (see format.wallNow). */
   now: () => number;
   /** Rows shown at launch, rows per page, most rows kept in the list. */
@@ -81,6 +125,7 @@ export class ChatEngine {
   private readonly messages: readonly Message[];
   readonly layout: ChatLayout;
   private readonly measure: ChatEngineOptions["measure"];
+  private readonly measureRich: ChatEngineOptions["measureRich"];
   private readonly now: () => number;
   private readonly history: (DayRow | MessageRow)[] = [];
   private readonly historyHeights: number[] = [];
@@ -97,11 +142,14 @@ export class ChatEngine {
   private lastDay: number;
   private nextId: number;
   private replayed = 0;
+  /** The id of the row the last `add` made. */
+  lastAddedId = -1;
 
   constructor(options: ChatEngineOptions) {
     this.messages = options.messages;
     this.layout = options.layout;
     this.measure = options.measure;
+    this.measureRich = options.measureRich;
     this.now = options.now;
     this.initial = options.initial ?? 200;
     this.page = options.page ?? 300;
@@ -178,10 +226,20 @@ export class ChatEngine {
     }
   }
 
+  /** A text as a row shows it: plain, or formatted with its runs. */
+  private body(source: string | undefined, me: boolean): Pick<MessageRow, "text" | "rich"> {
+    if (source === undefined) return {};
+    const runs = parseRich(source);
+    if (isPlain(runs)) return { text: withMetaRoom(source, me) };
+    return { text: withMetaRoom(shownText(runs), me), rich: withPlainTail(runs, metaRoom(me)) };
+  }
+
   private messageRow(message: Message, first: boolean): MessageRow {
     const me = message.author === "me";
     const time = clock(fileSeconds(message));
-    const text = message.text === undefined ? undefined : withMetaRoom(message.text, me);
+    const { text, rich } = this.body(message.text, me);
+    // Everything in the file has been read; only what the reader sends now waits for it.
+    const read = me;
     if (message.type === "photo") {
       const height = photoHeight(message.width ?? 1, message.height ?? 1);
       return {
@@ -191,6 +249,8 @@ export class ChatEngine {
         time,
         first,
         text,
+        rich,
+        read,
         photo: message.photo,
         photoHeight: height,
         photoLayout: { width: PHOTO_WIDTH, height },
@@ -198,9 +258,18 @@ export class ChatEngine {
     }
     if (message.type === "voice") {
       const seconds = message.duration ?? 0;
-      return { kind: "voice", id: message.id, me, time, first, duration: seconds, durationLabel: duration(seconds) };
+      return {
+        kind: "voice",
+        id: message.id,
+        me,
+        time,
+        first,
+        read,
+        duration: seconds,
+        durationLabel: duration(seconds),
+      };
     }
-    return { kind: "text", id: message.id, me, time, first, text };
+    return { kind: "text", id: message.id, me, time, first, text, rich, read };
   }
 
   /** The height of a row without text, or NaN until its text is measured. */
@@ -218,20 +287,36 @@ export class ChatEngine {
     for (let k = lo; k < hi; k++) {
       if (Number.isNaN(this.height(k))) (this.row(k).kind === "text" ? texts : captions).push(k);
     }
-    const apply = (rows: number[], width: number) => {
-      if (rows.length === 0) return;
-      const heights = this.measure(
-        rows.map((k) => (this.row(k) as MessageRow).text!),
-        width,
+    const setText = (k: number, text: number) => {
+      const row = this.row(k) as MessageRow;
+      this.setHeight(
+        k,
+        row.kind === "text" ? textRowHeight(row.first, text) : photoRowHeight(row.first, row.photoHeight!, text),
       );
-      rows.forEach((k, i) => {
-        const row = this.row(k) as MessageRow;
-        const text = heights[i]!;
-        this.setHeight(
-          k,
-          row.kind === "text" ? textRowHeight(row.first, text) : photoRowHeight(row.first, row.photoHeight!, text),
+    };
+    const apply = (rows: number[], width: number) => {
+      const isRich = (k: number) => this.measureRich !== undefined && (this.row(k) as MessageRow).rich !== undefined;
+      const plain = rows.filter((k) => !isRich(k));
+      const rich = rows.filter(isRich);
+      if (plain.length > 0) {
+        const heights = this.measure(
+          plain.map((k) => (this.row(k) as MessageRow).text!),
+          width,
         );
-      });
+        plain.forEach((k, i) => setText(k, heights[i]!));
+      }
+      if (rich.length > 0) {
+        const sizes = this.measureRich!(
+          rich.map((k) => (this.row(k) as MessageRow).rich!),
+          width,
+        );
+        rich.forEach((k, i) => {
+          const row = this.row(k) as MessageRow;
+          row.richWidth = sizes[i]!.width;
+          row.richHeight = sizes[i]!.height;
+          setText(k, sizes[i]!.height);
+        });
+      }
     };
     apply(texts, this.layout.textWidth);
     apply(captions, this.layout.captionWidth);
@@ -294,10 +379,10 @@ export class ChatEngine {
    * Adds a message dated now. `follow` says the reader is at the bottom (or sent it), so the list
    * shows it; otherwise a reader up in the history is left alone and a later page brings it.
    */
-  add(me: boolean, text: string, follow: boolean): ChatChange {
+  add(me: boolean, text: string, follow: boolean, options: AddOptions = {}): ChatChange {
     const wasAtEnd = this.atLiveEnd;
     const start = this.endRow;
-    const now = this.now();
+    const now = options.at ?? this.now();
     const day = dayNumber(now);
     const startsDay = day !== this.lastDay;
     if (startsDay) {
@@ -305,16 +390,53 @@ export class ChatEngine {
       this.liveHeights.push(DAY_HEIGHT);
     }
     const previous = this.row(this.lastMessage) as MessageRow;
-    const row: MessageRow = {
-      kind: "text",
+    const first = startsDay || previous.me !== me;
+    const common = {
       id: this.nextId++,
       me,
       time: clock(now),
-      first: startsDay || previous.me !== me,
-      text: withMetaRoom(text, me),
+      first,
+      read: options.status === "read",
+      ...(options.status === undefined ? {} : { status: options.status }),
+      ...(options.progress === undefined ? {} : { progress: options.progress }),
     };
+    const media = options.media;
+    const voice = options.voice;
+    let row: MessageRow;
+    if (voice !== undefined) {
+      const seconds = Math.round(voice.durationMs / 1000);
+      row = {
+        kind: "voice",
+        ...common,
+        mediaPath: voice.path,
+        duration: seconds,
+        durationLabel: duration(seconds),
+        waveform: voice.waveform,
+      };
+    } else if (media === undefined) {
+      row = { kind: "text", ...common, ...this.body(text, me) };
+    } else {
+      // Unknown dimensions show as a 4:3 landscape.
+      const height = media.width > 0 && media.height > 0 ? photoHeight(media.width, media.height) : photoHeight(4, 3);
+      row = {
+        kind: "photo",
+        ...common,
+        mediaPath: media.path,
+        video: media.video,
+        photoHeight: height,
+        photoLayout: { width: PHOTO_WIDTH, height },
+        ...(text === "" ? {} : this.body(text, me)),
+      };
+    }
+    this.lastAddedId = row.id;
     this.live.push(row);
-    this.liveHeights.push(Number.NaN);
+    this.liveHeights.push(
+      voice !== undefined
+        ? voiceRowHeight(first)
+        : media !== undefined && text === ""
+          ? photoRowHeight(first, row.photoHeight!, undefined)
+          : Number.NaN,
+    );
     this.measureRange(this.endRow - 1, this.endRow);
     this.lastDay = day;
     this.lastMessage = this.endRow - 1;
@@ -340,6 +462,37 @@ export class ChatEngine {
       this.hi = this.endRow;
       this.lo = Math.max(this.firstRow, this.hi - this.initial);
       return { kind: "replace", items: this.items() };
+    }
+    return { kind: "none" };
+  }
+
+  /**
+   * Changes a message's send status, such as pending to sent. Only messages added since launch
+   * have one. Returns the row to update when it is in the list.
+   */
+  setStatus(id: number, status: SendStatus): ChatChange {
+    return this.change(id, (row) => (row.status === status ? undefined : { ...row, status, read: status === "read" }));
+  }
+
+  /** Shows how much of a sent photo or video has uploaded; `undefined` when it is done. */
+  setProgress(id: number, progress: number | undefined): ChatChange {
+    return this.change(id, (row) => {
+      if (row.progress === progress) return undefined;
+      const { progress: _, ...rest } = row;
+      return progress === undefined ? rest : { ...rest, progress };
+    });
+  }
+
+  /** Replaces a message the user sent since launch; its height stays. */
+  private change(id: number, next: (row: MessageRow) => MessageRow | undefined): ChatChange {
+    for (let k = this.endRow - 1; k >= 0; k--) {
+      const row = this.live[k]!;
+      if (row.kind === "day" || row.id !== id) continue;
+      const replaced = next(row);
+      if (replaced === undefined) return { kind: "none" };
+      this.live[k] = replaced;
+      if (k < this.lo || k >= this.hi) return { kind: "none" };
+      return { kind: "update", index: k - this.lo, item: this.item(k) };
     }
     return { kind: "none" };
   }

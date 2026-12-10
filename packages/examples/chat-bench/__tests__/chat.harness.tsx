@@ -1,9 +1,12 @@
+import "./app";
 import { describe, expect, it, waitFor } from "nitro-ui-harness";
 import { isNotFound } from "flyck";
 import { simulateListTouch } from "@flyck/ui";
 import { renderRouter } from "@flyck/testing";
 import { routeTree } from "../src/routeTree.gen";
-import { CONTACT, resetChat } from "../src/chat/conversation";
+import { CONTACT, resetChat, textMetrics } from "../src/chat/conversation";
+import { FONT_SIZE } from "../src/chat/metrics";
+import type { RichRun } from "../src/chat/richText";
 import type { ChatController } from "../src/chat/controller";
 import type { MessageRow } from "../src/chat/engine";
 
@@ -74,7 +77,8 @@ describe("chat-bench", () => {
       await waitFor(() => expect(chat.rowFrame(chat.engine.lastMessageItem.key)).toBeDefined(), { timeout: 3000 });
       await waitFor(() => expect(chat.isAtBottom()).toBe(true), { timeout: 3000 });
     }
-  });
+    // Eleven arrivals, each waited out: more than the default 5 s on the Android emulator.
+  }, 20_000);
 
   it("loads an older page while reading near the top without moving the visible row", async () => {
     const { chat } = await open();
@@ -138,5 +142,52 @@ describe("chat-bench", () => {
     expect(
       matches.some((match) => match.status === "notFound" || match.globalNotFound === true || isNotFound(match.error)),
     ).toBe(true);
+  });
+
+  it("measures rich text with the native text system", async () => {
+    const metrics = textMetrics();
+    const run = (text: string, style: Partial<RichRun> = {}): RichRun => ({
+      text,
+      bold: false,
+      italic: false,
+      strike: false,
+      code: false,
+      link: "",
+      ...style,
+    });
+    const [plain, bold, code, wrapped] = metrics.richSizes(
+      [
+        [run("Hello there")],
+        [run("Hello there", { bold: true })],
+        [run("Hello "), run("there", { code: true })],
+        [run("word ".repeat(40))],
+      ],
+      FONT_SIZE,
+      240,
+    );
+    // Plain runs measure as a plain Text does.
+    expect(Math.abs(plain!.height - metrics.heights(["Hello there"], FONT_SIZE, 240)[0]!)).toBeLessThan(0.5);
+    expect(bold!.width).toBeGreaterThan(plain!.width);
+    // The code chip is padded with thin spaces either side.
+    expect(code!.width).not.toBe(plain!.width);
+    expect(wrapped!.width).toBeLessThanOrEqual(240);
+    expect(wrapped!.height).toBeGreaterThan(3 * plain!.height);
+  });
+
+  it("lays a formatted message out at exactly its measured height", async () => {
+    const { chat } = await open();
+    const source = chat.source;
+    let found: { key: string; height: number; row: MessageRow } | undefined;
+    for (let index = source.itemCount - 1; index >= 0 && found === undefined; index--) {
+      const item = source.getItem(index);
+      const row = item.data as MessageRow;
+      if (item.type === "text" && row.rich !== undefined) found = { key: item.key, height: item.height!, row };
+    }
+    expect(found).toBeDefined();
+    expect(found!.row.richWidth).toBeGreaterThan(0);
+    chat.anchorTo({ type: "text", key: found!.key, alignment: 0.5 });
+    await waitFor(() => expect(chat.rowFrame(found!.key)).toBeDefined(), { timeout: 3000 });
+    await frames();
+    expect(Math.abs(chat.rowFrame(found!.key)!.height - found!.height)).toBeLessThan(0.5);
   });
 });

@@ -1,3 +1,4 @@
+import "./app";
 import { useLayoutEffect, useRef } from "react";
 import { describe, expect, it, render, waitFor } from "nitro-ui-harness";
 import { List, simulateListTouch } from "@flyck/ui";
@@ -5,7 +6,6 @@ import {
   createListDataSource,
   Text,
   View,
-  type ListDataSource,
   type ListItem,
   type ListRenderers,
   type ScrollEvent,
@@ -33,11 +33,15 @@ function setup(items: ListItem<Rows>[]) {
   const source = createListDataSource<Rows>({ isContentEqualByType: { row: (a, b) => a.data.n === b.data.n } });
   source.replaceData(items);
   const rows = new Map<number, ViewRef>();
+  /** Renders of each row's component, by row number. */
+  const renders = new Map<number, number>();
+  const indices = new Map<number, () => number>();
   const scroll = { y: Number.NaN };
   const onScroll = (event: ScrollEvent) => {
     scroll.y = event.contentOffset.y;
   };
   function Row({ n }: { n: number }) {
+    renders.set(n, (renders.get(n) ?? 0) + 1);
     const ref = useRef<ViewRef>(null);
     useLayoutEffect(() => {
       const view = ref.current!;
@@ -48,11 +52,16 @@ function setup(items: ListItem<Rows>[]) {
     }, [n]);
     return (
       <View ref={ref} layout={{ flex: 1, justifyContent: "center", paddingHorizontal: 12 }}>
-        <Text>{`row ${n}`}</Text>
+        <Text numberOfLines={1} iosRenderer="core-text">{`row ${n}`}</Text>
       </View>
     );
   }
-  const renderers: ListRenderers<Rows> = { row: ({ item }) => <Row n={item.data.n} /> };
+  const renderers: ListRenderers<Rows> = {
+    row: ({ item, getIndex }) => {
+      indices.set(item.data.n, getIndex);
+      return <Row n={item.data.n} />;
+    },
+  };
   const box = { current: null as ViewRef | null };
   const attach = (view: ViewRef | null) => {
     box.current = view;
@@ -73,7 +82,7 @@ function setup(items: ListItem<Rows>[]) {
     const list = box.current!.getFrameInWindow();
     return list.y + list.height - (row.y + row.height);
   };
-  return { source, screen, scroll, top, gapBelow };
+  return { source, screen, scroll, top, gapBelow, renders, indices };
 }
 
 describe("flyck List", () => {
@@ -139,5 +148,27 @@ describe("flyck List", () => {
       await frames(4);
       expect(Math.abs(list.gapBelow(79))).toBeLessThan(1);
     }
+  });
+
+  it("renders only new rows when a page is prepended, and looks indices up when asked", async () => {
+    const list = setup(range(0, 300));
+    const view = await render(list.screen({ type: "row", key: "40", alignment: 0 }));
+    await waitFor(() => expect(list.top(40)).toBeDefined(), { timeout: 3000 });
+    await frames();
+    await view.rerender(list.screen(undefined));
+    await frames();
+    list.renders.clear();
+
+    // A page of older rows shifts every index by 200.
+    list.source.replaceData([...range(-200, 0), ...range(0, 300)]);
+    await frames(4);
+    const rerendered = [...list.renders.keys()].filter((n) => n >= 0);
+    const total = [...list.renders.values()].reduce((a, b) => a + b, 0);
+    console.log(
+      `[render-count] prepend 200 rows: ${total} row renders, ${rerendered.length} existing rows re-rendered`,
+    );
+    expect(rerendered).toEqual([]);
+    // The visible row was not re-rendered, yet its index is current.
+    expect(list.indices.get(40)!()).toBe(240);
   });
 });

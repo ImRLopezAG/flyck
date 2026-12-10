@@ -1,4 +1,4 @@
 {
   "title": "Examples",
-  "pages": ["index", "settings", "chat", "chat-bench", "kitchen-sink", "notes-offline", "todo-rest"]
+  "pages": ["index", "chat-bench"]
 }

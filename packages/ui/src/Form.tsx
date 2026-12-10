@@ -154,13 +154,26 @@ export type SectionProps = ViewProps & {
   header?: string;
   /** Shown below the rows. */
   footer?: string;
+  /**
+   * Where the lines between rows start, from the card's leading edge; 16 by default. Rows with an
+   * avatar set it to where their text starts, so the line runs under the text and not the avatar.
+   */
+  separatorInset?: number;
 };
 
 /**
  * Rows grouped in a rounded card, like an inset-grouped section on iOS, with a line between rows,
  * and a list in a Material card on Android, under a header in the primary colour.
  */
-export function Section({ header, footer, children, layout, style, ...view }: SectionProps): ReactNode {
+export function Section({
+  header,
+  footer,
+  separatorInset = 16,
+  children,
+  layout,
+  style,
+  ...view
+}: SectionProps): ReactNode {
   const colors = useFormColors();
   const scaled = useScaledFontSize();
   const rows = Children.toArray(children);
@@ -174,6 +187,8 @@ export function Section({ header, footer, children, layout, style, ...view }: Se
           fontSize={scaled(ios ? metrics().caption : 14)}
           fontWeight={ios ? "regular" : "medium"}
           color={ios ? colors.secondary : colors.accent}
+          // Headers and footers wrap when long or at large text sizes.
+          iosRenderer="label"
         >
           {header}
         </Text>
@@ -185,13 +200,13 @@ export function Section({ header, footer, children, layout, style, ...view }: Se
         {rows.map((row, index) => (
           <Fragment key={isValidElement(row) ? row.key : index}>
             {/* Material lists have no lines between rows. */}
-            {index === 0 || !ios ? null : <Divider layout={{ marginLeft: 16 }} />}
+            {index === 0 || !ios ? null : <Divider layout={{ marginLeft: separatorInset }} />}
             <InRowContext.Provider value="section">{row}</InRowContext.Provider>
           </Fragment>
         ))}
       </View>
       {footer === undefined ? null : (
-        <Text layout={caption} fontSize={scaled(metrics().caption)} color={colors.secondary}>
+        <Text layout={caption} fontSize={scaled(metrics().caption)} color={colors.secondary} iosRenderer="label">
           {footer}
         </Text>
       )}
@@ -272,7 +287,7 @@ export function ListItem(props: ListItemProps): ReactNode {
   const stacked = typeof trailing === "string" && fontScale >= STACKED_SCALE;
   const value =
     typeof trailing === "string" ? (
-      <Text fontSize={scaled(metrics().trailing)} color={colors.secondary}>
+      <Text fontSize={scaled(metrics().trailing)} color={colors.secondary} iosRenderer="label">
         {trailing}
       </Text>
     ) : (
@@ -294,22 +309,34 @@ export function ListItem(props: ListItemProps): ReactNode {
       // capabilities — begin
       strikethrough={strikethrough === true && gateCapability("strikethrough")}
       // capabilities — end
-      {...(titleLines === undefined ? {} : { numberOfLines: titleLines, ellipsizeMode: "tail" as const })}
+      // A title wraps unless titleLines is 1, which draws faster with Core Text on iOS.
+      {...(titleLines === 1
+        ? { numberOfLines: 1, ellipsizeMode: "tail" as const, iosRenderer: "core-text" as const }
+        : {
+            ...(titleLines === undefined ? {} : { numberOfLines: titleLines, ellipsizeMode: "tail" as const }),
+            iosRenderer: "label" as const,
+          })}
     >
       {title}
     </Text>
   );
-  const leadingNode =
-    leading ??
-    (icon === undefined ? null : (
-      <Icon
-        icon={icon}
-        size={metrics().icon}
-        {...(iconColor !== undefined ? { color: iconColor } : ios ? {} : { color: colors.secondary })}
-      />
-    ));
-  // The height of the title's first line, which the leading view centres on.
+  // A custom leading view: null and false mean none, so the icon (if any) shows inline instead.
+  const customLeading = leading != null && leading !== false;
+  const leadingNode = customLeading ? (
+    leading
+  ) : icon === undefined ? null : (
+    <Icon
+      icon={icon}
+      size={metrics().icon}
+      {...(iconColor !== undefined ? { color: iconColor } : ios ? {} : { color: colors.secondary })}
+    />
+  );
+  // The height of the title's first line, which an icon centres on.
   const firstLine = Math.ceil(scaled(metrics().title) * 1.3);
+  // An icon sits on the title's first line; a custom leading view (an avatar, a thumbnail) can be
+  // any size, so it sits beside the whole text column, centred, as Contacts and Messages lay out rows.
+  const inlineLeading = customLeading ? null : leadingNode;
+  const outerLeading = field !== undefined || customLeading ? leadingNode : null;
   return (
     <NativeRow
       {...(view as SharedViewProps)}
@@ -328,29 +355,36 @@ export function ListItem(props: ListItemProps): ReactNode {
         ...layout,
       }}
     >
-      {field !== undefined ? leadingNode : null}
+      {outerLeading}
       {field !== undefined ? (
         <View layout={{ flexDirection: "column", flexGrow: 1, flexShrink: 1 }}>
           <InRowContext.Provider value="row">{field}</InRowContext.Provider>
         </View>
       ) : (
         <View layout={{ flexDirection: "column", flexGrow: 1, flexShrink: 1, gap: 2 }}>
-          {leadingNode === null ? (
+          {inlineLeading === null ? (
             titleText
           ) : (
             // The leading view sits on the title's first line, as Reminders' circle and Material's
             // three-line list do, however many lines the title wraps to.
             <View layout={{ flexDirection: "row", alignItems: "flex-start", gap: 12 }}>
-              <View layout={{ height: firstLine, justifyContent: "center" }}>{leadingNode}</View>
+              <View layout={{ height: firstLine, justifyContent: "center" }}>{inlineLeading}</View>
               <View layout={{ flexShrink: 1, flexGrow: 1 }}>{titleText}</View>
             </View>
           )}
           {subtitle === undefined ? null : (
             <Text
-              layout={leadingNode === null ? undefined : { marginLeft: metrics().icon + 12 }}
+              layout={inlineLeading === null ? undefined : { marginLeft: metrics().icon + 12 }}
               fontSize={scaled(metrics().subtitle)}
               color={colors.secondary}
-              {...(subtitleLines === undefined ? {} : { numberOfLines: subtitleLines, ellipsizeMode: "tail" as const })}
+              {...(subtitleLines === 1
+                ? { numberOfLines: 1, ellipsizeMode: "tail" as const, iosRenderer: "core-text" as const }
+                : {
+                    ...(subtitleLines === undefined
+                      ? {}
+                      : { numberOfLines: subtitleLines, ellipsizeMode: "tail" as const }),
+                    iosRenderer: "label" as const,
+                  })}
             >
               {subtitle}
             </Text>

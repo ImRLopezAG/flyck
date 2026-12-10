@@ -198,6 +198,29 @@ test("covers AE12: useT() and the { t } argument of tab, screen and screenOption
   expect(code).toContain(`args.t.id("${messageId({ message: "Note {id}" })}", { id: args.params.id })`);
 });
 
+test("the { t } argument of a drawer layout's drawer function is extracted and rewritten", async () => {
+  write(
+    "src/drawer.tsx",
+    [
+      `import { createFileRoute } from "flyck";`,
+      `export const Route = createFileRoute("/_lists")({`,
+      `  navigator: "drawer",`,
+      `  drawer: ({ t }) => {`,
+      `    const count = 2;`,
+      `    return { title: t("Lists"), items: [{ title: t("Unread {count}", { count }), to: "/" }] };`,
+      `  },`,
+      `});`,
+      "",
+    ].join("\n"),
+  );
+  await build("development", "src/drawer.tsx");
+  const catalog = read("src/locales/en.po");
+  for (const message of ["Lists", "Unread {count}"]) expect(catalog).toContain(`msgid ${JSON.stringify(message)}`);
+  const code = await build("production", "src/drawer.tsx");
+  expect(code).toContain(`.id("${messageId({ message: "Lists" })}"`);
+  expect(code).not.toContain(JSON.stringify("Lists"));
+});
+
 test("a t from an unrelated function, or a screen key outside a route, is not extracted", async () => {
   write(
     "src/other.tsx",

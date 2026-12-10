@@ -75,7 +75,7 @@ It is controlled: it shows what `selectedIndex` says.
 
 ## Shared controls
 
-<DeviceMedia name="controls" caption="Switch, Slider, ProgressView, Picker, SegmentedControl, DatePicker, TextField and a Menu, from the kitchen-sink example." />
+<DeviceMedia name="controls" caption="Switch, Slider, ProgressView, Picker, SegmentedControl, DatePicker, TextField and a Menu." />
 
 These exist on both platforms:
 
@@ -147,6 +147,12 @@ One row of a `Section` in a `Form`: an `icon`, a `title`, a `subtitle` and a `tr
     <ListItem title="Notifications" trailing={<Switch value={on} onChange={setOn} />} />
   </Section>
 </Form>
+```
+
+`icon` sits on the title's first line, as Settings places its glyphs, and a subtitle starts under the title. `leading` takes any view in place of `icon`, such as an avatar or a thumbnail. It sits beside the whole text column, centred on the row, and the title and subtitle start after it, so a 40–48pt avatar never spills over the row's edge or under the subtitle:
+
+```tsx
+<ListItem title="Maya Torres" subtitle="Outgoing · 08:57" leading={<Avatar size={40} />} />
 ```
 
 ### `ProgressView`

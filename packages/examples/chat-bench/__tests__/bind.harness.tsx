@@ -1,3 +1,4 @@
+import "./app";
 import { describe, expect, it, waitFor } from "nitro-ui-harness";
 import { renderRouter } from "@flyck/testing";
 import { routeTree } from "../src/routeTree.gen";
@@ -36,5 +37,6 @@ describe("chat-bench bind cost", () => {
     const stats = bindStats();
     console.log(`BIND_STATS ${JSON.stringify(stats)}`);
     expect(stats.text?.count ?? 0).toBeGreaterThan(100);
-  });
+    // Forty-odd jumps a few frames apart: more than the default 5 s on the Android emulator.
+  }, 20_000);
 });

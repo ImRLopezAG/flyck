@@ -1,0 +1,69 @@
+{
+  "name": "@flyck/updates",
+  "version": "0.0.1-alpha.0",
+  "description": "Over-the-air JavaScript updates for Flyck apps: signed manifests, verified downloads and automatic rollback.",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ImRLopezAG/flyck.git",
+    "directory": "packages/updates"
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "src/specs",
+    "Package.swift",
+    "ios",
+    "android",
+    "nitrogen/generated",
+    "nitro.json",
+    "flyck-module.json"
+  ],
+  "type": "module",
+  "imports": {
+    "#nitro/*": "./nitrogen/generated/shared/javascript/*.cjs"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./cli": {
+      "types": "./dist/cli/index.d.ts",
+      "import": "./dist/cli/index.js"
+    },
+    "./package.json": "./package.json",
+    "./plugin": {
+      "types": "./dist/plugin/index.d.ts",
+      "import": "./dist/plugin/index.js"
+    }
+  },
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  },
+  "scripts": {
+    "build": "vp pack",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vp test run",
+    "codegen": "nitrogen"
+  },
+  "devDependencies": {
+    "@flyck/ts-config": "workspace:*",
+    "@types/node": "24.19.2",
+    "flyck": "workspace:*",
+    "nitro-core": "1.0.0-alpha.nightly.137.gd4793c40b8b8",
+    "nitro-ui-bundler": "0.4.0",
+    "nitro-ui-renderer": "0.4.0",
+    "nitrogen": "1.0.0-alpha.nightly.137.gd4793c40b8b8",
+    "typescript": "7.0.2",
+    "vite-plus": "1.7.0"
+  },
+  "peerDependencies": {
+    "flyck": "workspace:*",
+    "nitro-core": "1.0.0-alpha.nightly.137.gd4793c40b8b8",
+    "nitro-ui-bundler": "0.4.0",
+    "nitro-ui-renderer": "0.4.0"
+  },
+  "flyck": "./dist/cli/index.js"
+}

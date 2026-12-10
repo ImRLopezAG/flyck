@@ -69,7 +69,11 @@ class HybridImagePicker : HybridImagePickerSpec() {
             }
           }
         activity.lifecycle.addObserver(destroyed)
-        continuation.invokeOnCancellation { activity.lifecycle.removeObserver(destroyed) }
+        // One cancellation handler: a continuation takes only one, and a second throws.
+        continuation.invokeOnCancellation {
+          activity.lifecycle.removeObserver(destroyed)
+          launcherRef.get()?.unregister()
+        }
         if (limit <= 1) {
           val launcher =
             registry.register(key, ActivityResultContracts.PickVisualMedia()) { uri ->
@@ -78,7 +82,6 @@ class HybridImagePicker : HybridImagePickerSpec() {
               if (continuation.isActive) continuation.resume(listOfNotNull(uri))
             }
           launcherRef.set(launcher)
-          continuation.invokeOnCancellation { launcher.unregister() }
           launcher.launch(request)
         } else {
           val launcher =
@@ -89,7 +92,6 @@ class HybridImagePicker : HybridImagePickerSpec() {
               if (continuation.isActive) continuation.resume(uris.take(limit))
             }
           launcherRef.set(launcher)
-          continuation.invokeOnCancellation { launcher.unregister() }
           launcher.launch(request)
         }
       }

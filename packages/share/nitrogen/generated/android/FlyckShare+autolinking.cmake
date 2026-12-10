@@ -13,9 +13,12 @@ target_include_directories(FlyckShare PRIVATE
 )
 target_sources(FlyckShare PRIVATE
   "${CMAKE_CURRENT_LIST_DIR}/FlyckShareOnLoad.cpp"
+  "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JCallback_void_IncomingShare.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JHybridShareSpec.cpp"
+  "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JIncomingShare.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JNativeShareRequest.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JNativeShareResult.cpp"
+  "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JShareAnchor.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/../shared/c++/FlyckShareCxxModule.cpp"
 )
 

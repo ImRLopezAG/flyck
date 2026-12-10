@@ -181,14 +181,14 @@ describe("route files and paths", () => {
 
   test("parseRouteTree reads the real generator's output", () => {
     const real = readFileSync(
-      join(import.meta.dirname, "../../../../packages/examples/sync-lab/src/routeTree.gen.ts"),
+      join(import.meta.dirname, "../../../../packages/examples/chat-bench/src/routeTree.gen.ts"),
       "utf8",
     );
     const { routes, rootModule } = parseRouteTree(real);
     expect(rootModule).toBe("./routes/__root");
-    expect(routes.find((route) => route.id === "/notes/$id")).toMatchObject({
-      fullPath: "/notes/$id",
-      module: "./routes/notes/$id",
+    expect(routes.find((route) => route.id === "/contact/$chatId")).toMatchObject({
+      fullPath: "/contact/$chatId",
+      module: "./routes/contact.$chatId",
       parent: "__root__",
     });
   });

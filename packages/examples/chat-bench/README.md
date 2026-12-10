@@ -11,11 +11,23 @@ From the repository root, `bun install` and `bun run build`. Then, from this fol
 ```bash
 bun run ios -- --device <simulator UDID>
 bun run android -- --device emulator-5554
-bunx nitro-ui test --platform ios      # device tests (__tests__/*.harness.tsx)
+bunx nitro-ui test --platform ios      # device tests (__tests__/**/*.harness.tsx)
 bun run test                           # unit tests (test/)
 ```
 
 `chatbench://chats/maya` opens the conversation directly.
+
+## Device tests
+
+`__tests__/*.harness.tsx` checks the app. `__tests__/lab/*.harness.tsx` is the framework's own device suite: tabs, stacks, sheets, slots, glass bars, swipe actions, forms, auth adapters, telemetry, intl, notifications, permissions, env, flags, accessibility and more. Most lab tests build their own route trees; `__tests__/lab/fixtures` holds the shared ones. Settings › Developer › Lab (`src/routes/settings/lab`) holds the routes that must be real file routes, such as the platform-only `ios-only.ios.tsx`.
+
+`nitro-ui test` starts the processes under `harness.servers` in `app.json` after installing the app: the local OIDC provider (`scripts/auth-oidc.mjs`, port 8099) and Better Auth server (`scripts/auth-better.mjs`, port 8100) for `lab/auth-adapters`, and `scripts/grant-permissions.ts` (port 8097), which grants the microphone to the new install on booted simulators and connected Android devices so the voice tests pass on a fresh install. The OIDC provider approves every sign-in as `alice` without a page.
+
+The test build shares the app id, so it replaces the dev app: run `nitro-ui ios --device <udid>` / `nitro-ui android --device <serial>` (and `adb reverse tcp:8081 tcp:8081`) afterwards. On the iOS Simulator, allow the Simulator under macOS Privacy & Security › Microphone, or voice recording fails with "the microphone did not start". A Bluetooth headset as the Mac's default input (16 kHz hands-free) fails the same way; pick the built-in microphone.
+
+`grant-permissions.ts` also turns off Chrome's first-run screens on Android, which would otherwise replace the auth tests' Custom Tab on a fresh emulator. It leaves a simulator that already holds the microphone grant alone: changing a grant kills the running app, including another run's app under test. iOS has no command that grants notifications, so on a new simulator accept the app's notification prompt once (the grant survives reinstalls), or the notification tests fail with "Source is not authorized". Run the emulator with `-no-audio` (as a headless emulator is), since one with host audio can hang in the voice tests.
+
+While `bun run start` runs, the workspace packages (`@flyck/ui` and the rest) are compiled from their `src`, so editing one reloads the app and rebuilding its `dist` needs no restart. Only a change to a package's bundler plugin needs a restart.
 
 ## Routes
 
@@ -24,6 +36,45 @@ bun run test                           # unit tests (test/)
 | `/`                | Chats: the one conversation, with its last message.                                                                    |
 | `/chats/$chatId`   | The conversation, with its own messenger header, and the composer above the keyboard (`keyboard: { avoid: "inset" }`). |
 | `/contact/$chatId` | Contact info, a sheet opened from the conversation's header.                                                           |
+
+## Sign-in and the app lock
+
+`@flyck/auth` guards every screen but `/sign-in` (`src/app/guard.ts`). The local provider (`src/app/session.ts`) needs no server: any phone number and any 6-digit code sign in, and the session is kept in the secure store. Settings › Account signs out; Settings › Privacy › App lock asks for Face ID, Touch ID or a fingerprint when the app comes back after 15 seconds away. Device harnesses start signed in as a test user (`startTestSession()` in `__tests__/app.ts`).
+
+## Saved state and the outbox
+
+`@flyck/db` keeps what the user changes in a local Turso database (`src/database.ts`, migrated on open): the chats' pinned, archived, favorite and unread flags, the messages they send with their status, the settings and the profile (`src/app/persist.ts`). The root route waits for it, so a relaunch opens where the user left off. The generated conversation is never stored.
+
+Sending writes the message as pending and queues it in `@flyck/db`'s outbox (`src/app/outbox.ts`), on flyck's paused-mutation queue: offline, it waits, also across a restart, and goes out in order when the network returns. The bubble shows a clock while pending, grey ticks once sent and accent ticks once read (with read receipts on). The server is simulated on the phone (`src/app/mockServer.ts`); it refuses a message starting with `/fail`, which shows the red failed mark.
+
+## Settings, languages and feature flags
+
+Every Settings page is wired to a stored preference with a native control: theme, chat wallpaper and the messages' font size (a new size re-measures the conversation), read receipts, secure screens, the app lock, notification toggles, storage used by the local database, the app language and the feature flags. `@flyck/i18n` translates every UI string into Spanish (`src/locales/es.po`); the generated message bodies stay as written. Settings › Language switches the app's language at once, as the OS per-app language. `@flyck/flags` declares `premium`, `stickers` and the `chat-list-density` experiment in `src/flags.ts`; Settings › Developer › Feature flags sets local values, which the local provider answers with.
+
+## Photos and videos
+
+The attach sheet's Camera and Photo & video library rows and the composer's camera button open the system photo picker (`@flyck/device/image-picker`; it picks from the library, as the system picker has no capture). Each photo or video shows at once with an upload bar, uploads through `@flyck/tasks`' `finishInBackground` (a simulated transfer: the app has no server), shows its progress in a Live Activity (iOS, with a widget extension) or a Live Update notification (Android, `@flyck/activity`), and then goes out through the outbox. You › Profile › Edit photo picks the profile picture. Shares from other apps upload their photos and videos the same way.
+
+## Notifications, search and the rest
+
+- **Notifications** (`@flyck/notifications`, `@flyck/permissions`): after sign-in the app explains, then asks for permission. Now and then a message arrives in another chat (simulated: `src/app/incomingMessages.ts`), raising its unread count and showing a notification with a Reply action; the reply goes out through the outbox. The open chat's own notifications stay quiet.
+- **System search** (`@flyck/spotlight`): every chat that is not archived is in Spotlight / AppSearch, opening the conversation; sign-out clears it.
+- **Usage data** (`@flyck/telemetry`): asked once after sign-in, and in Settings › Privacy; nothing leaves the device without consent.
+- **Premium** (`@flyck/purchases`): the sheet lists `premium_monthly` from the store, with buy, restore and manage. `Premium.storekit` is the StoreKit test configuration for Xcode; Android needs a Play test track.
+- **Calls**: Call, Schedule (the native date picker, with a reminder notification) and Keypad (a phone field) open their screens.
+- Haptics on send and on a long-pressed message, a review request after the tenth message (`@flyck/device/review`), configuration from `@flyck/env` (`.env.example`), `@flyck/devtools`, the splash and the app icon (`public/icon`, from `packages/examples/scripts/render-icons.mjs`), and chat rows that VoiceOver and TalkBack read as one element (flyck's `AccessibleView`).
+
+## The Lists drawer
+
+`src/routes/_tabs/chats/_lists.tsx` is a `navigator: "drawer"` layout around the chat list and Archived: All, Unread, Favorites, Groups, the user's own lists (`?list=work`) and Archived, with counts. On an iPad or a wide Android window it docks beside the chats as a sidebar of folders, where a messenger on a tablet shows them. On a phone it opens from the "…" menu's Lists entry or an edge swipe, and on Android also from the menu icon at the start of the top app bar; there it is Material's modal navigation drawer, over the top app bar, the bottom navigation and the status bar, and "…" is the overflow at the end of the bar. It sits inside the Chats tab, and the conversation is outside it, so the conversation's back swipe is never taken by the drawer.
+
+## The conversation
+
+- The native navigation bar: a round back button, the avatar (with its status ring) and name as the title view, which opens contact info, and the video and voice call buttons in one capsule (`group: "calls"`). Android shows the same in its Material top app bar.
+- Bubbles follow light and dark palettes (`src/chat/theme.ts`): white or dark grey incoming, and outgoing tinted from the app's teal. A group's first bubble has a tail; the time and ticks sit inside the bubble, coloured once read.
+- Formatting: `*bold*`, `_italic_`, `~strike~`, `` `code` `` and links (`src/chat/richText.ts`). Formatted messages are drawn by the app module's native `RichText` and measured by `TextMetrics.richSizes`, which build the same attributed string or spans, so their rows keep exact heights. Links open in the in-app browser on iOS and the browser on Android. About one generated text in nine is formatted.
+- Photos: rounded, with the time on a scrim, and a round share button beside the bubble that encodes the bundled photo, writes it to the cache folder and opens `@flyck/share`'s share sheet with the file.
+- The composer: "+" for the attach sheet, the pill field with the sticker button inside, the camera, and the round accent button: a microphone, and send once there is text (`src/chat/composer.ts`).
 
 ## The benchmark's rules
 

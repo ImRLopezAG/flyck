@@ -1,14 +1,58 @@
-import { createRootRoute, Link, Outlet } from "flyck";
+import { getPreferences } from "../app/preferences";
+import { localFlags } from "../flags";
+import { useT } from "@flyck/i18n";
+import type { QueryClient } from "@tanstack/query-core";
+import { createRootRouteWithContext, Link, Outlet, useRouter } from "flyck";
+import { useCallback } from "react";
+import { useIncomingShares } from "../app/incoming";
 import { Text, View } from "nitro-ui-renderer";
+import { auth } from "../app/session";
+import { persistedStateLoaded } from "../app/persist";
+import { RootEffects } from "../app/RootEffects";
+import { memoryAdapter } from "../app/telemetry";
+import { purchaseOptions } from "../purchases";
 
-export const Route = createRootRoute({
-  component: () => <Outlet />,
-  notFoundComponent: () => (
-    <View layout={{ flex: 1, alignItems: "center", justifyContent: "center", gap: 12 }}>
-      <Text fontSize={20}>No such conversation</Text>
-      <Link to="/">
-        <Text color={0x007affff}>Back to the chats</Text>
-      </Link>
-    </View>
-  ),
+export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
+  // The session reaches every route as `context.auth`; sign-out resets the stacks to sign-in.
+  auth,
+  // Settings › Privacy › Secure screens: blocks screenshots and recordings and hides the app in
+  // the switcher. Settings invalidates the router when it changes, which re-reads this.
+  secure: () => getPreferences().secureScreens,
+  // Feature flags from the local provider: Settings › Developer › Feature flags overrides them.
+  flags: { adapter: localFlags },
+  // Usage data through @flyck/telemetry, held on the device until the user agrees.
+  telemetry: { adapters: [memoryAdapter], consent: false },
+  // A notification that arrives while the app is open shows as the system banner; the
+  // conversation route quiets its own chat's.
+  notification: { foreground: () => "banner" },
+  // Flyck Chat Premium, through StoreKit 2 and Play Billing.
+  purchases: purchaseOptions,
+  // The chats' flags, settings and profile come back from the database before the first screen.
+  beforeLoad: () => persistedStateLoaded,
+  component: function Root() {
+    const router = useRouter();
+    // Content another app shared opens "Share to…".
+    useIncomingShares(useCallback(() => void router.navigate({ to: "/share-to" }), [router]));
+    return (
+      <>
+        <RootEffects />
+        <Outlet />
+      </>
+    );
+  },
+  notFoundComponent: function NotFound() {
+    const t = useT();
+    return (
+      <View className="flex-1 items-center justify-center gap-3">
+        <Text fontSize={20} numberOfLines={1} iosRenderer="core-text">
+          {t("No such conversation")}
+        </Text>
+        <Link to="/">
+          <Text color={0x007affff} numberOfLines={1} iosRenderer="core-text">
+            {t("Back to the chats")}
+          </Text>
+        </Link>
+      </View>
+    );
+  },
 });

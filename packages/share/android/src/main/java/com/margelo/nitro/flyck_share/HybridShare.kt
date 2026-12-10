@@ -16,7 +16,9 @@ import android.os.Handler
 import android.os.Looper
 import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
+import com.margelo.nitro.core.Callback
 import com.margelo.nitro.core.Promise
+import com.margelo.nitro.core.callSync
 import com.margelo.nitro.renderer.AndroidHost
 import java.io.File
 import java.util.UUID
@@ -48,8 +50,26 @@ internal fun sharedFile(context: Context, file: String): File {
   return target
 }
 
+/**
+ * The narrowest MIME type that covers every file: the type itself, `image/*` for a PNG and a
+ * JPEG, or `*/*` across kinds, so targets that take only that kind are still offered.
+ */
+internal fun commonMimeType(types: List<String>): String {
+  val distinct = types.distinct()
+  distinct.singleOrNull()?.let { return it }
+  val tops = distinct.map { it.substringBefore('/') }.distinct()
+  val top = tops.singleOrNull()
+  return if (top == null || top == "*") "*/*" else "$top/*"
+}
+
 class HybridShare : HybridShareSpec() {
   override fun share(request: NativeShareRequest): Promise<NativeShareResult> = Promise.async { present(request) }
+
+  override fun takeIncoming(): IncomingShare? = IncomingShares.take()
+
+  override fun setIncomingListener(listener: Callback<(share: IncomingShare) -> Unit>?) {
+    IncomingShares.listener = if (listener == null) null else { share -> listener.callSync(share) }
+  }
 
   private fun contentUri(context: Context, file: String): Uri {
     val target = sharedFile(context, file)
@@ -62,12 +82,16 @@ class HybridShare : HybridShareSpec() {
     val uris = request.files.map { contentUri(context, it) }
     require(text.isNotEmpty() || uris.isNotEmpty()) { "Nothing to share: pass a message, a URL or files." }
     val intent = Intent(if (uris.size > 1) Intent.ACTION_SEND_MULTIPLE else Intent.ACTION_SEND)
-    val types = uris.map { context.contentResolver.getType(it) ?: "*/*" }.distinct()
-    intent.type = if (uris.isEmpty()) "text/plain" else types.singleOrNull() ?: "*/*"
+    val types = uris.map { context.contentResolver.getType(it) ?: "*/*" }
+    intent.type = if (uris.isEmpty()) "text/plain" else commonMimeType(types)
     if (uris.size == 1) intent.putExtra(Intent.EXTRA_STREAM, uris[0])
     if (uris.size > 1) intent.putParcelableArrayListExtra(Intent.EXTRA_STREAM, ArrayList(uris))
     if (text.isNotEmpty()) intent.putExtra(Intent.EXTRA_TEXT, text)
-    request.title?.let { intent.putExtra(Intent.EXTRA_SUBJECT, it) }
+    request.title?.let {
+      intent.putExtra(Intent.EXTRA_SUBJECT, it)
+      // Android 10+ ignores the chooser's own title for ACTION_SEND; its preview shows this one.
+      intent.putExtra(Intent.EXTRA_TITLE, it)
+    }
     if (uris.isNotEmpty()) {
       // A grant through the clip reaches every URI, and the chooser passes it on to the target.
       intent.clipData = ClipData.newRawUri(null, uris[0]).also { clip -> uris.drop(1).forEach { clip.addItem(ClipData.Item(it)) } }

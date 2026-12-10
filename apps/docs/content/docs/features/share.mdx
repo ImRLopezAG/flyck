@@ -1,6 +1,6 @@
 ---
 title: Sharing
-description: The system share sheet for route links, URLs and files, from @flyck/share.
+description: The system share sheet for route links, URLs and files, and receiving shares from other apps, from @flyck/share.
 ---
 
 <Status kind="implemented" />
@@ -25,9 +25,12 @@ Both forms resolve to `{ completed, activity }`. `completed` is whether the user
 | --- | --- |
 | `to`, `params`, `search` | A route target, typed like a `Link`'s. Shares the route's universal link. Not combinable with `url` or `files`. |
 | `url`, `files` | A URL, files, or both. `files` are absolute paths or `file://` URLs, and a relative path throws. |
-| `title` | The sheet's title on Android and the subject of mail-like targets. |
+| `title` | The preview's title (the sheet header on iOS, `EXTRA_TITLE` on Android) and the subject of mail-like targets. |
 | `message` | Text to share. |
-| `excludedActivities` | iOS activities to hide, such as `print` or `airDrop`, or another app's raw identifier. Android ignores it. |
+| `excludedActivities` | iOS activities to hide, such as `print` or `airDrop`, or another app's raw identifier. Android ignores it: its equivalent takes component names, not activity types. |
+| `anchor` | iPad: what the share popover points at, such as the button that opened it: a view ref (anything with `getFrameInWindow()`) or a rectangle in the window. Without one, the popover sits at the screen's centre. Phones ignore it. |
+
+On iOS a share extension that the user cancels leaves the sheet open; the promise resolves once, when the sheet closes. Android has no dismissal callback: a dismissal is the app resuming without a pick. Files of several types go out as their common type, such as `image/*` for a PNG and a JPEG.
 
 Sharing nothing, such as no route, URL, message or files, throws.
 
@@ -37,9 +40,28 @@ Sharing nothing, such as no route, URL, message or files, throws.
 bunx flyck add share
 ```
 
-This installs the package, then runs setup.
+This installs the package, then runs setup. Setup writes the Android file provider that file sharing needs. The `app.json` entry is only needed to receive shares.
 
-It has no `app.json` entry. Setup writes the Android file provider that file sharing needs.
+## Receiving shares
+
+```json title="app.json"
+["@flyck/share/plugin", { "receive": { "mimeTypes": ["text/plain", "image/*", "video/*"] } }]
+```
+
+With `receive`, `flyck setup` adds `ACTION_SEND` and `ACTION_SEND_MULTIPLE` intent filters for those types to the launcher activity, which must be `singleTask` (Nitro UI runs one activity). A share from another app opens the app; the package copies the shared files into the app's cache, since the sender's read grant ends with the share, and keeps the text and subject.
+
+```ts
+import { onIncomingShare, takeIncomingShare } from "@flyck/share";
+
+// A share that opened the app, read once at start.
+const first = takeIncomingShare();
+// Shares that arrive while the app runs.
+const stop = onIncomingShare(({ text, subject, files, mimeTypes }) => router.navigate({ to: "/share-to" }));
+```
+
+<Callout type="warn" title="Android only">
+  Receiving on iOS needs a Share Extension target, which `flyck setup` does not generate yet, so `takeIncomingShare()` returns `undefined` there. Android sharing shortcuts (a target per conversation) are not implemented either. See `packages/share/FINDINGS.md`.
+</Callout>
 
 ## Sharing a route
 

@@ -11,7 +11,7 @@ import { growthbook, posthog } from "./adapters";
 import { observeInstrumentation, publishAuth } from "flyck/kit";
 import type { ExposureEvent } from "./exposure";
 import { connectFlags } from "./connect";
-import { configureFlagRuntime, installFlags, registerFlagDeclaration, resetFlags } from "./registry";
+import { configureFlagRuntime, installFlags, refreshFlags, registerFlagDeclaration, resetFlags } from "./registry";
 import { createFlagStore, type FlagStorage } from "./store";
 import type { FlagDeclaration, FlagFetchContext, FlagSnapshot, FlagsAdapter } from "./types";
 
@@ -521,5 +521,26 @@ describe("routes", () => {
       await settle();
       expect(render(router)).toContain("buy (control)");
     });
+  });
+});
+
+describe("refreshFlags", () => {
+  afterEach(() => resetFlags());
+
+  it("does nothing without flags on __root", async () => {
+    resetFlags();
+    await expect(refreshFlags()).resolves.toBeUndefined();
+  });
+
+  it("fetches again at once and resolves with the new values in", async () => {
+    let answer: FlagSnapshot = { "new-editor": false };
+    configureFlagRuntime({ storage: () => memory(), userId: () => "ada" });
+    registerFlagDeclaration(declaration);
+    const store = installFlags({ adapter: controlled(() => answer).adapter });
+    await refreshFlags();
+    expect(store.get("new-editor")).toBe(false);
+    answer = { "new-editor": true };
+    await refreshFlags();
+    expect(store.get("new-editor")).toBe(true);
   });
 });

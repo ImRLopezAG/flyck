@@ -75,6 +75,8 @@ const variant = useExperiment("checkout-button"); // "control" | "green" | undef
 
 Exposure is sent through [telemetry](/docs/features/telemetry) automatically.
 
+`refreshFlags()` fetches every flag again now and resolves once the new values are in, for a screen that changes what the provider answers, such as a developer screen of local overrides. Otherwise flags are fetched at start, on each return to the foreground and when the user changes.
+
 ## Route options
 
 ```tsx

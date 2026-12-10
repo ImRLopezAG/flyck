@@ -6,7 +6,10 @@
 ///
 
 #pragma once
-
+// Each Nitro module declares parts of the margelo::nitro namespace, and Swift
+// treats the namespace as owned by one of them. Re-export the modules this one
+// uses, so Swift files that import this module can name the namespace.
+#include <NitroUIRendererAppleCxx/NitroUIRendererAppleCxx.h>
 // Forward declaration of `HybridAppLifecycleSpec_cxx` to properly resolve imports.
 namespace Flyck { class HybridAppLifecycleSpec_cxx; }
 namespace swift { class String; }
@@ -16,11 +19,40 @@ namespace Flyck { class WindowState; }
 // Forward declaration of `AppStateSubscription` to properly resolve imports.
 namespace Flyck { class AppStateSubscription; }
 #include <NitroModules/Result.hpp>
-// Forward declaration of `HybridDurableStoreSpec_cxx` to properly resolve imports.
-namespace Flyck { class HybridDurableStoreSpec_cxx; }
+// Forward declaration of `HybridViewSpec_cxx` to properly resolve imports.
+namespace NitroUIRenderer { class HybridViewSpec_cxx; }
 #ifndef SWIFT_SWIFT_H
 namespace swift { template <class T> class Optional; }
 #endif
+// Forward declaration of `EdgeInsets` to properly resolve imports.
+namespace NitroUIRenderer { class EdgeInsets; }
+// Forward declaration of `Corner` to properly resolve imports.
+namespace NitroUIRenderer { class Corner; }
+#ifndef SWIFT_SWIFT_H
+namespace swift { template <class T> class Array; }
+#endif
+// Forward declaration of `CornerCurve` to properly resolve imports.
+namespace NitroUIRenderer { class CornerCurve; }
+// Forward declaration of `Point3D` to properly resolve imports.
+namespace NitroUIRenderer { class Point3D; }
+// Forward declaration of `Frame` to properly resolve imports.
+namespace NitroUIRenderer { class Frame; }
+// Forward declaration of `HybridAnimatorSpec_cxx` to properly resolve imports.
+namespace NitroUIRenderer { class HybridAnimatorSpec_cxx; }
+// Forward declaration of `HybridGestureRecognizerSpec_cxx` to properly resolve imports.
+namespace NitroUIRenderer { class HybridGestureRecognizerSpec_cxx; }
+// Forward declaration of `AnimationCurve` to properly resolve imports.
+namespace NitroUIRenderer { class AnimationCurve; }
+// Forward declaration of `HybridDrawerHostSpec_cxx` to properly resolve imports.
+namespace Flyck { class HybridDrawerHostSpec_cxx; }
+// Forward declaration of `DrawerHostItem` to properly resolve imports.
+namespace Flyck { class DrawerHostItem; }
+// Forward declaration of `DrawerHostType` to properly resolve imports.
+namespace Flyck { class DrawerHostType; }
+// Forward declaration of `HybridViewControllerSpec_cxx` to properly resolve imports.
+namespace NitroUIRenderer { class HybridViewControllerSpec_cxx; }
+// Forward declaration of `HybridDurableStoreSpec_cxx` to properly resolve imports.
+namespace Flyck { class HybridDurableStoreSpec_cxx; }
 // Forward declaration of `HybridIncomingUrlsSpec_cxx` to properly resolve imports.
 namespace Flyck { class HybridIncomingUrlsSpec_cxx; }
 // Forward declaration of `IncomingUrl` to properly resolve imports.
@@ -47,9 +79,6 @@ namespace Flyck { class AccessibilityState; }
 namespace Flyck { class AccessibilitySubscription; }
 // Forward declaration of `HybridRouterThemeSpec_cxx` to properly resolve imports.
 namespace Flyck { class HybridRouterThemeSpec_cxx; }
-#ifndef SWIFT_SWIFT_H
-namespace swift { template <class T> class Array; }
-#endif
 // Forward declaration of `HybridScreenSecuritySpec_cxx` to properly resolve imports.
 namespace Flyck { class HybridScreenSecuritySpec_cxx; }
 // Forward declaration of `CaptureSubscription` to properly resolve imports.
@@ -65,6 +94,16 @@ namespace Flyck { class HybridSecureRandomSpec_cxx; }
 namespace margelo::nitro::flyck { class HybridAppLifecycleSpecSwift; }
 #include <NitroModules/NitroDefines.hpp>
 #include <NitroModules/Promise.hpp>
+// Forward declaration of `HybridViewSpecSwift` to properly resolve imports.
+namespace margelo::nitro::renderer { class HybridViewSpecSwift; }
+// Forward declaration of `HybridAnimatorSpecSwift` to properly resolve imports.
+namespace margelo::nitro::renderer { class HybridAnimatorSpecSwift; }
+// Forward declaration of `HybridGestureRecognizerSpecSwift` to properly resolve imports.
+namespace margelo::nitro::renderer { class HybridGestureRecognizerSpecSwift; }
+// Forward declaration of `HybridDrawerHostSpecSwift` to properly resolve imports.
+namespace margelo::nitro::flyck { class HybridDrawerHostSpecSwift; }
+// Forward declaration of `HybridViewControllerSpecSwift` to properly resolve imports.
+namespace margelo::nitro::renderer { class HybridViewControllerSpecSwift; }
 // Forward declaration of `HybridDurableStoreSpecSwift` to properly resolve imports.
 namespace margelo::nitro::flyck { class HybridDurableStoreSpecSwift; }
 // Forward declaration of `HybridIncomingUrlsSpecSwift` to properly resolve imports.
@@ -104,6 +143,53 @@ namespace margelo::nitro::flyck::swift_bridge {
   Callback_void_swift__String___Flyck__WindowState create_Callback_void_swift__String___Flyck__WindowState(std::function<Result<void, margelo::nitro::flyck::swift_bridge::ResultTag>(const void* NON_NULL param0, const void* NON_NULL param1)> closure);
   using Result_bool = Result<bool, margelo::nitro::flyck::swift_bridge::ResultTag>;
   using Result_void_ = Result<void*, margelo::nitro::flyck::swift_bridge::ResultTag>;
+  using std__shared_ptr_margelo__nitro__renderer__HybridViewSpec_ = std::shared_ptr<margelo::nitro::renderer::HybridViewSpecSwift>;
+  using std__weak_ptr_margelo__nitro__renderer__HybridViewSpec_ = std::weak_ptr<margelo::nitro::renderer::HybridViewSpecSwift>;
+  inline std__weak_ptr_margelo__nitro__renderer__HybridViewSpec_ weakify_std__shared_ptr_margelo__nitro__renderer__HybridViewSpec_(const std__shared_ptr_margelo__nitro__renderer__HybridViewSpec_& value) {
+    return value;
+  }
+  std__shared_ptr_margelo__nitro__renderer__HybridViewSpec_ create_std__shared_ptr_margelo__nitro__renderer__HybridViewSpec_(void* NON_NULL pointer);
+  void* NON_NULL get_std__shared_ptr_margelo__nitro__renderer__HybridViewSpec_(const std::shared_ptr<HybridObject>& value);
+  using std__shared_ptr_margelo__nitro__renderer__HybridAnimatorSpec_ = std::shared_ptr<margelo::nitro::renderer::HybridAnimatorSpecSwift>;
+  using std__weak_ptr_margelo__nitro__renderer__HybridAnimatorSpec_ = std::weak_ptr<margelo::nitro::renderer::HybridAnimatorSpecSwift>;
+  inline std__weak_ptr_margelo__nitro__renderer__HybridAnimatorSpec_ weakify_std__shared_ptr_margelo__nitro__renderer__HybridAnimatorSpec_(const std__shared_ptr_margelo__nitro__renderer__HybridAnimatorSpec_& value) {
+    return value;
+  }
+  std__shared_ptr_margelo__nitro__renderer__HybridAnimatorSpec_ create_std__shared_ptr_margelo__nitro__renderer__HybridAnimatorSpec_(void* NON_NULL pointer);
+  void* NON_NULL get_std__shared_ptr_margelo__nitro__renderer__HybridAnimatorSpec_(const std::shared_ptr<HybridObject>& value);
+  using std__shared_ptr_margelo__nitro__renderer__HybridGestureRecognizerSpec_ = std::shared_ptr<margelo::nitro::renderer::HybridGestureRecognizerSpecSwift>;
+  using std__weak_ptr_margelo__nitro__renderer__HybridGestureRecognizerSpec_ = std::weak_ptr<margelo::nitro::renderer::HybridGestureRecognizerSpecSwift>;
+  inline std__weak_ptr_margelo__nitro__renderer__HybridGestureRecognizerSpec_ weakify_std__shared_ptr_margelo__nitro__renderer__HybridGestureRecognizerSpec_(const std__shared_ptr_margelo__nitro__renderer__HybridGestureRecognizerSpec_& value) {
+    return value;
+  }
+  std__shared_ptr_margelo__nitro__renderer__HybridGestureRecognizerSpec_ create_std__shared_ptr_margelo__nitro__renderer__HybridGestureRecognizerSpec_(void* NON_NULL pointer);
+  void* NON_NULL get_std__shared_ptr_margelo__nitro__renderer__HybridGestureRecognizerSpec_(const std::shared_ptr<HybridObject>& value);
+  using std__shared_ptr_margelo__nitro__flyck__HybridDrawerHostSpec_ = std::shared_ptr<margelo::nitro::flyck::HybridDrawerHostSpecSwift>;
+  using std__weak_ptr_margelo__nitro__flyck__HybridDrawerHostSpec_ = std::weak_ptr<margelo::nitro::flyck::HybridDrawerHostSpecSwift>;
+  inline std__weak_ptr_margelo__nitro__flyck__HybridDrawerHostSpec_ weakify_std__shared_ptr_margelo__nitro__flyck__HybridDrawerHostSpec_(const std__shared_ptr_margelo__nitro__flyck__HybridDrawerHostSpec_& value) {
+    return value;
+  }
+  std__shared_ptr_margelo__nitro__flyck__HybridDrawerHostSpec_ create_std__shared_ptr_margelo__nitro__flyck__HybridDrawerHostSpec_(void* NON_NULL pointer);
+  void* NON_NULL get_std__shared_ptr_margelo__nitro__flyck__HybridDrawerHostSpec_(const std::shared_ptr<HybridObject>& value);
+  std::shared_ptr<margelo::nitro::renderer::HybridViewSpecSwift> upcast_DrawerHost_to_View(const std__shared_ptr_margelo__nitro__flyck__HybridDrawerHostSpec_& value);
+  using Callback_void_swift__String = Callback<void(const swift::String&)>;
+  Result<void, margelo::nitro::flyck::swift_bridge::ResultTag> callSync_Callback_void_swift__String(const Callback_void_swift__String& callback, const void* NON_NULL param0) noexcept;
+  Promise<void> callAsync_Callback_void_swift__String(const Callback_void_swift__String& callback, const void* NON_NULL param0);
+  void callAndForget_Callback_void_swift__String(const Callback_void_swift__String& callback, const void* NON_NULL param0);
+  Callback_void_swift__String create_Callback_void_swift__String(std::function<Result<void, margelo::nitro::flyck::swift_bridge::ResultTag>(const void* NON_NULL param0)> closure);
+  using Callback_void_bool = Callback<void(bool)>;
+  Result<void, margelo::nitro::flyck::swift_bridge::ResultTag> callSync_Callback_void_bool(const Callback_void_bool& callback, bool param0) noexcept;
+  Callback_void_bool create_Callback_void_bool(std::function<Result<void, margelo::nitro::flyck::swift_bridge::ResultTag>(bool param0)> closure);
+  using Callback_void_double_double = Callback<void(double, double)>;
+  Result<void, margelo::nitro::flyck::swift_bridge::ResultTag> callSync_Callback_void_double_double(const Callback_void_double_double& callback, double param0, double param1) noexcept;
+  Callback_void_double_double create_Callback_void_double_double(std::function<Result<void, margelo::nitro::flyck::swift_bridge::ResultTag>(double param0, double param1)> closure);
+  using std__shared_ptr_margelo__nitro__renderer__HybridViewControllerSpec_ = std::shared_ptr<margelo::nitro::renderer::HybridViewControllerSpecSwift>;
+  using std__weak_ptr_margelo__nitro__renderer__HybridViewControllerSpec_ = std::weak_ptr<margelo::nitro::renderer::HybridViewControllerSpecSwift>;
+  inline std__weak_ptr_margelo__nitro__renderer__HybridViewControllerSpec_ weakify_std__shared_ptr_margelo__nitro__renderer__HybridViewControllerSpec_(const std__shared_ptr_margelo__nitro__renderer__HybridViewControllerSpec_& value) {
+    return value;
+  }
+  std__shared_ptr_margelo__nitro__renderer__HybridViewControllerSpec_ create_std__shared_ptr_margelo__nitro__renderer__HybridViewControllerSpec_(void* NON_NULL pointer);
+  void* NON_NULL get_std__shared_ptr_margelo__nitro__renderer__HybridViewControllerSpec_(const std::shared_ptr<HybridObject>& value);
   using std__shared_ptr_margelo__nitro__flyck__HybridDurableStoreSpec_ = std::shared_ptr<margelo::nitro::flyck::HybridDurableStoreSpecSwift>;
   using std__weak_ptr_margelo__nitro__flyck__HybridDurableStoreSpec_ = std::weak_ptr<margelo::nitro::flyck::HybridDurableStoreSpecSwift>;
   inline std__weak_ptr_margelo__nitro__flyck__HybridDurableStoreSpec_ weakify_std__shared_ptr_margelo__nitro__flyck__HybridDurableStoreSpec_(const std__shared_ptr_margelo__nitro__flyck__HybridDurableStoreSpec_& value) {

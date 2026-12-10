@@ -57,6 +57,13 @@ namespace margelo::nitro::flyck {
     return std::move(__result.value());
   }
 
+  void HybridRouterAccessibilitySpecSwift::setElement(const ::NitroUIRenderer::HybridViewSpec_cxx& view, const swift::String& label, const swift::String& hint, bool button) {
+    auto __result = _swiftPart.setElement(view, label, hint, button);
+    if (__result.hasError()) [[unlikely]] {
+      std::rethrow_exception(__result.error());
+    }
+  }
+
   // Constructor
 
   ::Flyck::HybridRouterAccessibilitySpec_cxx HybridRouterAccessibilitySpecSwift::constructor() {
@@ -73,6 +80,7 @@ namespace margelo::nitro::flyck {
       clazz.registerHybridMethod("addListener", &HybridRouterAccessibilitySpecSwift::addListener);
       clazz.registerHybridMethod("moveFocus", &HybridRouterAccessibilitySpecSwift::moveFocus);
       clazz.registerHybridMethod("trackedActionTargets", &HybridRouterAccessibilitySpecSwift::trackedActionTargets);
+      clazz.registerHybridMethod("setElement", &HybridRouterAccessibilitySpecSwift::setElement);
       clazz.registerHybridConstructor(&HybridRouterAccessibilitySpecSwift::constructor);
     });
     return hybridClass;

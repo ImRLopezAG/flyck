@@ -1,11 +1,18 @@
+import { stylex } from "@flyck/style";
+import { Platform } from "nitro-ui-core";
+import { useFlag } from "@flyck/flags";
+import { usePreferences } from "../app/preferences";
+import { useLocale, useT } from "@flyck/i18n";
+import type { DayWords } from "./format";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
-import { Link, useRouter } from "flyck";
-import { List } from "@flyck/ui";
+import { Link, useTheme } from "flyck";
+import { ActionSheet, Icon, List, toast, type DialogAction, type PlatformIcon } from "@flyck/ui";
+import { share } from "@flyck/share";
+import { clipboard, haptics } from "flyck/device";
 import {
   Image,
   Keyboard,
   TapGestureRecognizer,
-  Text,
   TextInput,
   View,
   useKeyboardInset,
@@ -13,11 +20,19 @@ import {
   type TextInputRef,
   type ViewRef,
 } from "nitro-ui-renderer";
-import { avatar, icons, wallpaper } from "./assets";
+import { Avatar, Secondary, Title } from "../app/ui";
+import type { Avatar as AvatarImage } from "../app/directory";
+import { wallpaper } from "./assets";
+import { composerAction, composerHeight, composerTextWidth, type ComposerAction } from "./composer";
 import { LIST_PADDING, type ChatController } from "./controller";
-import { CONTACT, textMetrics } from "./conversation";
+import { retrySent, send, sendVoiceNote, textMetrics } from "./conversation";
+import { useHoldToRecord, useVoiceRecorder, type VoiceRecording } from "@flyck/device/audio";
+import { VoiceLockHint, VoiceRecorderBar, type VoiceColors, type VoiceLabels } from "@flyck/device/audio/ui";
+import { metaRoom } from "./format";
+import { sharePhoto } from "./sharePhoto";
+import { usePickMedia } from "./pickMedia";
 import { chatRenderers } from "./rows";
-import { colors } from "./theme";
+import { paletteFor, type ChatPalette } from "./theme";
 
 function useTap(onTap: () => void) {
   return useMemo(() => {
@@ -27,175 +42,333 @@ function useTap(onTap: () => void) {
   }, [onTap]);
 }
 
-function Icon(props: { image: (typeof icons)[keyof typeof icons]; width: number; height: number; onTap?: () => void }) {
-  const { onTap } = props;
-  const gestures = useMemo(() => {
-    if (onTap === undefined) return undefined;
-    const tap = new TapGestureRecognizer();
-    tap.onTap = onTap;
-    return [tap];
-  }, [onTap]);
+/** The conversation's palette, following the app's light or dark scheme. */
+export function useChatPalette(): ChatPalette {
+  return paletteFor(useTheme().colorScheme);
+}
+
+/** Who the conversation is with, as its header shows them. */
+export interface ConversationPeer {
+  id: string;
+  title: string;
+  subtitle: string;
+  avatar: AvatarImage;
+  /** Draws the status ring around the avatar. */
+  hasStatus: boolean;
+}
+
+/**
+ * The navigation bar's title view: the avatar, with its status ring, and the name over the
+ * status line. Tapping it opens contact info.
+ */
+export function ConversationTitle({ peer }: { peer: ConversationPeer }) {
   return (
-    <Image
-      image={props.image}
-      resizeMode="contain"
-      layout={{ width: props.width, height: props.height }}
-      style={{ tintColor: colors.accent }}
-      gestureRecognizers={gestures}
-    />
+    <Link
+      to="/contact/$chatId"
+      params={{ chatId: peer.id }}
+      layout={{ flexDirection: "row", alignItems: "center", gap: 8, maxWidth: 240 }}
+    >
+      <Avatar image={peer.avatar} size={34} ring={peer.hasStatus} />
+      <View layout={{ flexShrink: 1 }}>
+        <Title size={16}>{peer.title}</Title>
+        <Secondary size={12}>{peer.subtitle}</Secondary>
+      </View>
+    </Link>
   );
 }
 
-function Header() {
-  const insets = useSafeAreaInsets();
-  const router = useRouter();
-  const back = useMemo(
-    () => () => {
-      if (router.history.canGoBack()) router.history.back();
-      else void router.navigate({ to: "/" });
-    },
-    [router],
-  );
-  const backTap = useTap(back);
+// The composer's pill field in StyleX, light and dark, as the chat palette's `field` colours.
+const composer = stylex.create({
+  field: {
+    flex: 1,
+    flexDirection: "row",
+    alignItems: "flex-end",
+    borderWidth: 0.5,
+    borderRadius: 18,
+    backgroundColor: { default: "#ffffff", "@media (prefers-color-scheme: dark)": "#2c2c2e" },
+    borderColor: { default: "#d1d1d6", "@media (prefers-color-scheme: dark)": "#3a3a3c" },
+  },
+});
+
+const INPUT_FONT = 17;
+const INPUT = { min: 36, max: 120, padding: 16 } as const;
+const ROUND = 38;
+
+const GLYPHS = {
+  plus: { ios: "plus", android: "ic_add" },
+  sticker: { ios: "face.smiling", android: "ic_sticker" },
+  camera: { ios: "camera", android: "ic_camera" },
+  mic: { ios: "mic.fill", android: "ic_mic" },
+  send: { ios: "paperplane.fill", android: "flyck_symbol_send" },
+} satisfies Record<string, PlatformIcon>;
+
+/** A native glyph (an SF Symbol, or a Material drawable) in a 36-point target, read by its label. */
+function GlyphButton({
+  glyph,
+  tint,
+  label,
+  size = 24,
+  onPress,
+}: {
+  glyph: PlatformIcon;
+  tint: number;
+  label: string;
+  size?: number;
+  onPress?: () => void;
+}) {
+  const tap = useTap(useMemo(() => () => onPress?.(), [onPress]));
   return (
-    <View style={{ background: colors.bar }} layout={{ paddingTop: insets.top }}>
-      <View layout={{ height: 52, flexDirection: "row", alignItems: "center", paddingLeft: 8, paddingRight: 16 }}>
-        <View layout={{ flexDirection: "row", alignItems: "center", height: 44 }} gestureRecognizers={backTap}>
-          <Icon image={icons.back} width={22} height={26} />
-          <Text fontSize={17} color={colors.accent} layout={{ marginRight: 8 }}>
-            Chats
-          </Text>
-        </View>
-        <Link
-          to="/contact/$chatId"
-          params={{ chatId: CONTACT.id }}
-          layout={{ flex: 1, flexDirection: "row", alignItems: "center" }}
-        >
-          <Image image={avatar} layout={{ width: 36, height: 36, overflow: "hidden" }} style={{ cornerRadius: 18 }} />
-          <View layout={{ flex: 1, marginLeft: 9 }}>
-            <Text fontSize={16.5} fontWeight="semibold" numberOfLines={1}>
-              {CONTACT.name}
-            </Text>
-            <Text fontSize={12.5} color={colors.secondary} numberOfLines={1}>
-              {CONTACT.status}
-            </Text>
-          </View>
-        </Link>
-        <Icon image={icons.video} width={26} height={22} />
-        <View layout={{ width: 24 }} />
-        <Icon image={icons.phone} width={21} height={21} />
-      </View>
-      <View layout={{ height: 0.33 }} style={{ background: colors.hairline }} />
+    <View
+      layout={{ width: 36, height: 36, alignItems: "center", justifyContent: "center" }}
+      {...(onPress === undefined ? {} : { gestureRecognizers: tap })}
+    >
+      <Icon icon={glyph} size={size} color={tint} accessibilityLabel={label} />
     </View>
   );
 }
 
-const INPUT_FONT = 17;
-const INPUT_MIN = 36;
-const INPUT_MAX = 120;
-/** Vertical space around the text inside the pill. */
-const INPUT_VPAD = 16;
-/**
- * Horizontal space beside the input's text: bar padding (20), the plus button (34), the
- * sticker button (30), the text's own padding (16) and the camera and mic (77).
- */
-const COMPOSER_CHROME = 20 + 34 + 30 + 16 + 77;
+/** The recording bar's colours, from the conversation's palette. */
+function voiceColors(palette: ChatPalette): Partial<VoiceColors> {
+  return {
+    text: palette.text,
+    secondary: palette.secondary,
+    accent: palette.accent,
+    bar: palette.voicePlay,
+    send: palette.accent,
+    record: palette.failed,
+    background: palette.bar,
+  };
+}
 
-function Composer({ onSend }: { onSend: (text: string) => void }) {
+/** The recording bar's words, in the app's language. */
+function useVoiceLabels(): Partial<VoiceLabels> {
+  const t = useT();
+  return {
+    slideToCancel: t("Slide to cancel"),
+    delete: t("Delete recording"),
+    pause: t("Pause recording"),
+    resume: t("Resume recording"),
+    send: t("Send voice message"),
+    lock: t("Slide up to lock"),
+  };
+}
+
+/**
+ * The composer: "+" for the attach sheet, the pill field with the sticker button inside it, the
+ * camera, and the round accent button, a microphone that turns into send once there is text.
+ * Holding the microphone records a voice message: slide toward the leading edge to cancel, up to
+ * lock it hands-free, let go to send. A locked or paused recording shows the full recording bar.
+ */
+export function Composer({
+  chatId,
+  onSend,
+  onVoice,
+}: {
+  chatId: string;
+  onSend: (text: string) => void;
+  onVoice: (recording: VoiceRecording) => void;
+}) {
+  const t = useT();
+  const stickers = useFlag("stickers");
+  const pick = usePickMedia(chatId);
+  const palette = useChatPalette();
   const insets = useSafeAreaInsets();
   const keyboard = useKeyboardInset();
   const input = useRef<TextInputRef>(null);
-  const [hasText, setHasText] = useState(false);
+  const mic = useRef<ViewRef>(null);
+  const labels = useVoiceLabels();
+  const { locale } = useLocale();
+  const micOff = t("Could not record a voice message");
+  const [action, setAction] = useState<ComposerAction>("mic");
+  const recorder = useVoiceRecorder({
+    onStart: () => haptics.impact("medium"),
+    onSend: onVoice,
+    onCancel: (reason) => {
+      if (reason === "user") haptics.notify("warning");
+    },
+    onError: (error) =>
+      toast.error({ title: micOff, ...(error instanceof Error ? { description: error.message } : {}) }),
+  });
+  const hold = useHoldToRecord(mic, recorder, {
+    enabled: action === "mic",
+    // Right-to-left languages cancel by sliding right.
+    rtl: /^(ar|fa|he|ur)\b/.test(locale),
+    onAction: (step) => {
+      if (step.type === "lock") haptics.selection();
+    },
+  });
+  const recording = recorder.state !== "idle";
+  const paused = recorder.state === "paused" || recorder.state === "interrupted";
   // A multiline input has no intrinsic height that follows its text, so the pill is sized from
-  // the measured text: one line at rest, growing to MAX_LINES then scrolling inside.
-  const [inputHeight, setInputHeight] = useState(INPUT_MIN);
-  const resize = (text: string) => {
+  // the measured text: one line at rest, growing to its most, then scrolling inside.
+  const [inputHeight, setInputHeight] = useState<number>(INPUT.min);
+  const change = (text: string) => {
+    const next = composerAction(text);
+    setAction(next);
     const metrics = textMetrics();
-    const width = metrics.windowWidth - COMPOSER_CHROME;
-    const [measured = 0] = text === "" ? [0] : metrics.heights([text], INPUT_FONT, width);
-    setInputHeight(Math.min(INPUT_MAX, Math.max(INPUT_MIN, Math.ceil(measured) + INPUT_VPAD)));
+    const [measured = 0] =
+      text === "" ? [0] : metrics.heights([text], INPUT_FONT, composerTextWidth(metrics.windowWidth, next));
+    setInputHeight(composerHeight(measured, INPUT));
   };
-  const send = useTap(
+  const round = useTap(
     useMemo(
       () => () => {
         const text = input.current?.text.trim() ?? "";
         if (text === "") return;
         onSend(text);
         input.current?.setText("");
-        setHasText(false);
-        setInputHeight(INPUT_MIN);
+        setAction("mic");
+        setInputHeight(INPUT.min);
       },
       [onSend],
     ),
   );
   // The route pads the screen by the keyboard's height; the home indicator hides behind the keyboard.
   const bottom = 6 + (keyboard > 0 ? 0 : insets.bottom);
+  const colors = voiceColors(palette);
+  if (recording && (hold.locked || paused)) {
+    return (
+      <View style={{ background: palette.bar }}>
+        <View layout={{ height: 0.33 }} style={{ background: palette.hairline }} />
+        <VoiceRecorderBar
+          recorder={recorder}
+          hold={hold}
+          colors={colors}
+          labels={labels}
+          bottomInset={keyboard > 0 ? 0 : insets.bottom}
+          onDelete={() => recorder.cancel()}
+          onTogglePause={() => (paused ? recorder.resume() : recorder.pause())}
+          onSend={() => void recorder.send()}
+        />
+      </View>
+    );
+  }
   return (
-    <View style={{ background: colors.bar }}>
-      <View layout={{ height: 0.33 }} style={{ background: colors.hairline }} />
+    <View style={{ background: palette.bar }}>
+      <View layout={{ height: 0.33 }} style={{ background: palette.hairline }} />
       <View
         layout={{
           flexDirection: "row",
           alignItems: "flex-end",
           paddingTop: 6,
           paddingBottom: bottom,
-          paddingHorizontal: 10,
+          paddingHorizontal: 8,
+          gap: 4,
         }}
       >
-        <View layout={{ height: 36, justifyContent: "center", marginRight: 10 }}>
-          <Icon image={icons.plus} width={24} height={24} />
-        </View>
-        <View
-          layout={{ flex: 1, flexDirection: "row", alignItems: "flex-end", borderWidth: 0.5, height: inputHeight }}
-          style={{ background: 0xffffffff, borderColor: 0xd1d1d6ff, cornerRadius: 18 }}
-        >
-          <TextInput
-            ref={input}
-            multiline
-            placeholder="Message"
-            onTextChanged={(change) => {
-              setHasText(change.text.trim() !== "");
-              resize(change.text);
-            }}
-            layout={{ flex: 1, height: inputHeight - 1, paddingLeft: 12, paddingRight: 4, paddingVertical: 2 }}
+        {recording ? (
+          <VoiceRecorderBar
+            recorder={recorder}
+            hold={hold}
+            colors={colors}
+            labels={labels}
+            onDelete={() => recorder.cancel()}
+            onTogglePause={() => recorder.pause()}
+            onSend={() => void recorder.send()}
           />
-          <View layout={{ height: 35, justifyContent: "center", marginRight: 9 }}>
-            <Icon image={icons.sticker} width={21} height={21} />
-          </View>
-        </View>
-        {hasText ? (
-          <View layout={{ height: 36, justifyContent: "center", marginLeft: 10 }}>
-            <View
-              layout={{ width: 34, height: 34, alignItems: "center", justifyContent: "center" }}
-              style={{ background: colors.accent, cornerRadius: 17 }}
-              gestureRecognizers={send}
-            >
-              <Image
-                image={icons.send}
-                resizeMode="contain"
-                layout={{ width: 18, height: 18 }}
-                style={{ tintColor: 0xffffffff }}
-              />
-            </View>
-          </View>
         ) : (
-          <View layout={{ height: 36, flexDirection: "row", alignItems: "center", marginLeft: 14 }}>
-            <Icon image={icons.camera} width={25} height={22} />
-            <View layout={{ width: 18 }} />
-            <Icon image={icons.mic} width={20} height={24} />
-          </View>
+          <>
+            <Link to="/attach/$chatId" params={{ chatId }} layout={{ marginRight: 2 }}>
+              <GlyphButton glyph={GLYPHS.plus} tint={palette.accent} label={t("Attach")} />
+            </Link>
+            <View {...stylex.props(composer.field)} layout={{ height: inputHeight }}>
+              <TextInput
+                ref={input}
+                multiline
+                placeholder={t("Message")}
+                onTextChanged={(event) => change(event.text)}
+                layout={{ flex: 1, height: inputHeight - 1, paddingLeft: 14, paddingRight: 2, paddingVertical: 2 }}
+              />
+              {stickers ? (
+                <View layout={{ height: 35, justifyContent: "center", marginRight: 6 }}>
+                  <GlyphButton glyph={GLYPHS.sticker} tint={palette.secondary} label={t("Stickers")} size={22} />
+                </View>
+              ) : null}
+            </View>
+            {action === "mic" ? (
+              <GlyphButton
+                glyph={GLYPHS.camera}
+                tint={palette.accent}
+                label={t("Camera")}
+                onPress={() => void pick()}
+              />
+            ) : null}
+          </>
         )}
+        <View key="round" layout={{ height: 36, justifyContent: "center", marginLeft: 2 }}>
+          {recording ? (
+            <View layout={{ position: "absolute", bottom: 50, left: 0 }}>
+              <VoiceLockHint hold={hold} colors={colors} labels={labels} />
+            </View>
+          ) : null}
+          {action === "send" ? (
+            <View
+              key="send"
+              layout={{ width: ROUND, height: ROUND, alignItems: "center", justifyContent: "center", marginBottom: -1 }}
+              style={{ background: palette.accent, cornerRadius: ROUND / 2 }}
+              gestureRecognizers={round}
+            >
+              <Icon icon={GLYPHS.send} size={18} color={0xffffffff} accessibilityLabel={t("Send")} />
+            </View>
+          ) : (
+            // Held, the microphone records; it keeps its touch while the bar beside it changes.
+            <View
+              key="mic"
+              ref={mic}
+              layout={{ width: ROUND, height: ROUND, alignItems: "center", justifyContent: "center", marginBottom: -1 }}
+              style={{ background: recording ? palette.failed : palette.accent, cornerRadius: ROUND / 2 }}
+            >
+              <Icon icon={GLYPHS.mic} size={18} color={0xffffffff} accessibilityLabel={t("Record voice message")} />
+            </View>
+          )}
+        </View>
       </View>
     </View>
   );
 }
 
-/** The conversation: a header, the message list pinned to its newest message, and the composer. */
-export function ConversationScreen({ chat }: { chat: ChatController }) {
+/**
+ * The conversation under the native navigation bar: the message list pinned to its newest
+ * message, which scrolls under the bar, and the composer.
+ */
+export function ConversationScreen({ chat, peer }: { chat: ChatController; peer: ConversationPeer }) {
   const anchor = useSyncExternalStore(chat.subscribe, chat.getAnchor);
-  const renderers = useMemo(() => chatRenderers(chat, chat.engine.layout), [chat]);
+  const palette = useChatPalette();
+  const t = useT();
+  const { locale } = useLocale();
+  const words = useMemo<DayWords>(
+    () => ({
+      today: t("Today"),
+      yesterday: t("Yesterday"),
+      weekdays: [t("Sun"), t("Mon"), t("Tue"), t("Wed"), t("Thu"), t("Fri"), t("Sat")],
+      months: [
+        t("Jan"),
+        t("Feb"),
+        t("Mar"),
+        t("Apr"),
+        t("May"),
+        t("Jun"),
+        t("Jul"),
+        t("Aug"),
+        t("Sep"),
+        t("Oct"),
+        t("Nov"),
+        t("Dec"),
+      ],
+    }),
+    // oxlint-disable-next-line react-hooks/exhaustive-deps -- the words change with the locale, not with t's identity
+    [locale],
+  );
+  const renderers = useMemo(() => chatRenderers(chat, chat.engine.layout, palette, words), [chat, palette, words]);
   const box = useRef<ViewRef>(null);
   const keyboard = useKeyboardInset();
+  const insets = useSafeAreaInsets();
+  const wallpaperChoice = usePreferences((preferences) => preferences.wallpaper);
+  const padding = useMemo(
+    () => ({ paddingTop: LIST_PADDING.top + insets.top, paddingBottom: LIST_PADDING.bottom }),
+    [insets.top],
+  );
+  chat.setTopInset(insets.top);
 
   useLayoutEffect(() => {
     chat.attachList(box.current);
@@ -226,29 +399,82 @@ export function ConversationScreen({ chat }: { chat: ChatController }) {
     if (keyboardOpen && chat.isAtBottom()) chat.pinBottom();
   }, [keyboardOpen, chat]);
 
+  // A long-pressed message: a haptic tick, then its actions in a native sheet.
+  useEffect(() => {
+    chat.onMessagePress = (row, view) => {
+      haptics.impact("medium");
+      const text = row.text === undefined ? undefined : row.text.slice(0, row.text.length - metaRoom(row.me).length);
+      const actions: DialogAction[] = [];
+      if (text !== undefined && text !== "") {
+        actions.push({
+          title: t("Copy"),
+          onPress: () => {
+            clipboard.set(text);
+            // Android 13+ shows its own clipboard preview.
+            if (Platform.OS === "ios") toast.success({ title: t("Copied"), position: "bottom" });
+          },
+        });
+      }
+      actions.push({
+        title: t("Share"),
+        onPress: () => {
+          const shared =
+            row.photo === undefined ? share({ message: text ?? "", anchor: view }) : sharePhoto(row.photo, view);
+          shared.catch(() => toast.error({ title: t("Could not share the message") }));
+        },
+      });
+      if (row.status === "failed") {
+        actions.push({ title: t("Send again"), onPress: () => retrySent(chat, row.id) });
+      }
+      actions.push({ title: t("Cancel"), role: "cancel" });
+      void ActionSheet.show({ actions });
+    };
+    return () => {
+      chat.onMessagePress = undefined;
+    };
+    // oxlint-disable-next-line react-hooks/exhaustive-deps -- the actions' titles change with the locale
+  }, [chat, locale]);
+
   const dismiss = useTap(useMemo(() => () => void Keyboard.dismiss().catch(() => {}), []));
-  const send = useMemo(() => (text: string) => chat.add(true, text), [chat]);
+  const onSend = useMemo(
+    () => (text: string) => {
+      haptics.impact("light");
+      send(chat, peer.id, text);
+    },
+    [chat, peer.id],
+  );
+  const onVoice = useMemo(
+    () => (recording: VoiceRecording) =>
+      sendVoiceNote(chat, peer.id, {
+        uri: recording.uri,
+        durationMs: recording.durationMs,
+        waveform: recording.waveform,
+      }),
+    [chat, peer.id],
+  );
 
   return (
-    <View layout={{ flex: 1 }} style={{ background: colors.paper }}>
-      <Image
-        image={wallpaper}
-        resizeMode="cover"
-        layout={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }}
-      />
-      <Header />
+    <View layout={{ flex: 1 }} style={{ background: palette.paper }}>
+      {wallpaperChoice === "plain" ? null : (
+        <Image
+          image={wallpaper}
+          resizeMode="cover"
+          layout={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }}
+          style={{ opacity: palette.wallpaperOpacity }}
+        />
+      )}
       <View ref={box} layout={{ flex: 1 }} gestureRecognizers={dismiss}>
         <List
           dataSource={chat.source}
           renderers={renderers}
           anchorItem={anchor}
           estimatedItemSize={48}
-          contentPadding={LIST_PADDING}
+          contentContainerStyle={padding}
           onScroll={chat.onScroll}
           layout={{ flex: 1 }}
         />
       </View>
-      <Composer onSend={send} />
+      <Composer chatId={peer.id} onSend={onSend} onVoice={onVoice} />
     </View>
   );
 }

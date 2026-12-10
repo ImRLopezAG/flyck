@@ -54,7 +54,8 @@ export declare class AuthNative extends HybridObject {
   secureDeleteCopy(key: string, protectedCopy: boolean): Promise<void>;
   /**
    * Opens `url` in the system's auth browser and resolves to the URL it was redirected to under
-   * `callbackUrl`, or undefined when the user closed it. `ephemeral` asks iOS not to share
+   * `callbackUrl`, or undefined when the user closed it. Android ignores `ephemeral` (Custom Tabs
+   * have no private session). `ephemeral` asks iOS not to share
    * cookies with Safari.
    */
   openAuthSession(url: string, callbackUrl: string, ephemeral: boolean): Promise<string | undefined>;

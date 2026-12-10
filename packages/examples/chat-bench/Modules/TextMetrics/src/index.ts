@@ -1,1 +1,1 @@
-export { TextMetrics } from "./TextMetrics.nitro";
+export { RichText, TextMetrics, type RichRun, type TextSize } from "./TextMetrics.nitro";

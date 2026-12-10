@@ -19,16 +19,37 @@ import com.facebook.proguard.annotations.DoNotStrip
 data class FlyckListScrollEvent(
   @DoNotStrip
   @Keep
-  val contentOffset: FlyckListPoint
+  val contentOffset: FlyckListPoint,
+  @DoNotStrip
+  @Keep
+  val contentSize: FlyckListSize,
+  @DoNotStrip
+  @Keep
+  val layoutMeasurement: FlyckListSize,
+  @DoNotStrip
+  @Keep
+  val firstVisibleIndex: Double,
+  @DoNotStrip
+  @Keep
+  val lastVisibleIndex: Double
 ) {
   override fun equals(other: Any?): Boolean {
     if (this === other) return true
     if (other !is FlyckListScrollEvent) return false
     return this.contentOffset == other.contentOffset
+      && this.contentSize == other.contentSize
+      && this.layoutMeasurement == other.layoutMeasurement
+      && this.firstVisibleIndex.toBits() == other.firstVisibleIndex.toBits()
+      && this.lastVisibleIndex.toBits() == other.lastVisibleIndex.toBits()
   }
 
   override fun hashCode(): Int {
-    return this.contentOffset.hashCode()
+    var result = this.contentOffset.hashCode()
+    result = 31 * result + this.contentSize.hashCode()
+    result = 31 * result + this.layoutMeasurement.hashCode()
+    result = 31 * result + this.firstVisibleIndex.hashCode()
+    result = 31 * result + this.lastVisibleIndex.hashCode()
+    return result
   }
 
   companion object {
@@ -39,8 +60,8 @@ data class FlyckListScrollEvent(
     @Keep
     @Suppress("unused")
     @JvmStatic
-    private fun fromCpp(contentOffset: FlyckListPoint): FlyckListScrollEvent {
-      return FlyckListScrollEvent(contentOffset)
+    private fun fromCpp(contentOffset: FlyckListPoint, contentSize: FlyckListSize, layoutMeasurement: FlyckListSize, firstVisibleIndex: Double, lastVisibleIndex: Double): FlyckListScrollEvent {
+      return FlyckListScrollEvent(contentOffset, contentSize, layoutMeasurement, firstVisibleIndex, lastVisibleIndex)
     }
   }
 }

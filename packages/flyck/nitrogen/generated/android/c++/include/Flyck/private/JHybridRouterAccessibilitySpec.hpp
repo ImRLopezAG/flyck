@@ -20,9 +20,11 @@
 #include <NitroModules/JNIConverter+Callback.hpp>
 #include <NitroModules/JNIConverter+String.hpp>
 #include <NitroModules/JSIConverter+JString.hpp>
+#include <NitroUIRenderer/private/JHybridViewSpecJavaPart.hpp>
+#include <NitroModules/JNIConverter+HybridObject.hpp>
+#include <NitroModules/JSIConverter+JHybridObject.hpp>
 #include <Flyck/private/JHybridRouterAccessibilitySpec.hpp>
 #include <memory>
-#include <NitroModules/JNIConverter+HybridObject.hpp>
 // Forward declaration of `JHybridRouterAccessibilitySpec` to properly resolve imports.
 namespace margelo::nitro::flyck { class JHybridRouterAccessibilitySpec; }
 
@@ -78,6 +80,7 @@ namespace margelo::nitro::flyck {
     jni::local_ref<JAccessibilitySubscription> addListener(const jni::local_ref<JCallback<margelo::nitro::flyck::JCallback_void_AccessibilityState::JavaPart>>& listener);
     void moveFocus(const jni::local_ref<jni::JString>& target, const jni::local_ref<jni::JString>& announcement, jboolean custom);
     jdouble trackedActionTargets();
+    void setElement(const jni::local_ref<margelo::nitro::renderer::JHybridViewSpecJavaPart>& view, const jni::local_ref<jni::JString>& label, const jni::local_ref<jni::JString>& hint, jboolean button);
 
   public:
     // Constructor and static members

@@ -1,6 +1,8 @@
 // Artwork from public/ (written by scripts/generate-assets.ts). Nothing here is derived from the messages.
+import alert from "../../public/icons/alert.svg";
 import back from "../../public/icons/back.svg";
 import camera from "../../public/icons/camera.svg";
+import clock from "../../public/icons/clock.svg";
 import mic from "../../public/icons/mic.svg";
 import phone from "../../public/icons/phone.svg";
 import play from "../../public/icons/play.svg";
@@ -31,7 +33,22 @@ import photo10 from "../../public/photos/photo_10.png";
 import photo11 from "../../public/photos/photo_11.png";
 import photo12 from "../../public/photos/photo_12.png";
 
-export const icons = { back, camera, mic, phone, play, plus, send, sticker, ticks, video, tailIn, tailOut };
+export const icons = {
+  alert,
+  back,
+  camera,
+  clock,
+  mic,
+  phone,
+  play,
+  plus,
+  send,
+  sticker,
+  ticks,
+  video,
+  tailIn,
+  tailOut,
+};
 export { wallpaper };
 export const waves = [wave0, wave1, wave2, wave3, wave4, wave5];
 

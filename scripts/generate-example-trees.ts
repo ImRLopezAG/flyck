@@ -19,8 +19,9 @@ for (const { directory } of packages.filter(({ directory }) => directory.include
     const pkg = byName.get(packageName);
     if (!pkg) throw new Error(`Example plugin ${name} is not a workspace package.`);
     const subpath = name.slice(packageName.length);
-    const exports = pkg.manifest.exports as Record<string, { import: string }>;
-    const target = exports[subpath ? `.${subpath}` : "."]?.import;
+    const exports = pkg.manifest.exports as Record<string, string | { import: string }>;
+    const exported = exports[subpath ? `.${subpath}` : "."];
+    const target = typeof exported === "string" ? exported : exported?.import;
     if (!target) throw new Error(`Example plugin ${name} has no import export.`);
     const mod = await import(pathToFileURL(join(pkg.directory, target)).href);
     const result = await mod.default(context, options);

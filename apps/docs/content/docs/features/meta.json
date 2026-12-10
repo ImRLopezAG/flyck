@@ -2,6 +2,7 @@
   "title": "Features",
   "pages": [
     "packages",
+    "store",
     "i18n",
     "theme",
     "styling",
@@ -21,6 +22,7 @@
     "secure-screens",
     "search-indexing",
     "share",
+    "updates",
     "forms",
     "accessibility",
     "device",

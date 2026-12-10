@@ -5,7 +5,7 @@
 	<key>CADisableMinimumFrameDurationOnPhone</key>
 	<true/>
 	<key>CFBundleDisplayName</key>
-	<string>ChatBench</string>
+	<string>Flyck Chat</string>
 	<key>NSAppTransportSecurity</key>
 	<dict>
 		<key>NSAllowsLocalNetworking</key>
@@ -46,6 +46,37 @@
 				<string>chatbench</string>
 			</array>
 		</dict>
+	</array>
+	<key>NSFaceIDUsageDescription</key>
+	<string>Flyck Chat unlocks with Face ID when the app lock is on.</string>
+	<key>CFBundleLocalizations</key>
+	<array>
+		<string>en</string>
+		<string>es</string>
+	</array>
+	<key>NSUserActivityTypes</key>
+	<array>
+		<string>dev.flyck.route</string>
+		<string>dev.flyck.window</string>
+	</array>
+	<key>NSSupportsLiveActivities</key>
+	<true/>
+	<key>UIBackgroundModes</key>
+	<array>
+		<string>remote-notification</string>
+	</array>
+	<key>FlyckNotifications</key>
+	<dict>
+		<key>provisional</key>
+		<false/>
+	</dict>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>Flyck Chat records voice messages with the microphone.</string>
+	<key>FlyckUpdatesPublicKey</key>
+	<string>IoMqZI5X2LBFWqhntusK+U8//vIwSLs3D5M1U/AjFyo=</string>
+	<key>FlyckPermissions</key>
+	<array>
+		<string>NSMicrophoneUsageDescription</string>
 	</array>
 </dict>
 </plist>

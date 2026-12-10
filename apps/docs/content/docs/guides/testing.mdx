@@ -1,6 +1,6 @@
 ---
 title: Testing
-description: Test routed apps on a device with @flyck/testing and the nitro-ui-harness runner, as the sync-lab harness tests do.
+description: Test routed apps on a device with @flyck/testing and the nitro-ui-harness runner, as the chat-bench harness tests do.
 ---
 
 <Status kind="implemented" />
@@ -17,12 +17,23 @@ It is a devDependency, and `flyck add` writes only `dependencies`, so install it
 
 ## Run the tests
 
-Harness tests live in an app's `__tests__/*.harness.tsx`. In sync-lab:
+Harness tests live in an app's `__tests__/*.harness.tsx`, in subfolders too. In chat-bench:
 
 ```bash
-cd packages/examples/sync-lab
+cd packages/examples/chat-bench
 bun run test:ios        # nitro-ui test --platform ios
+bun run test:android    # nitro-ui test --platform android
 ```
+
+The runner starts the host processes listed under `harness.servers` in `app.json` after it installs the app and before it launches it. chat-bench lists three: the local OIDC provider (port 8099) and Better Auth server (port 8100) for the auth adapter tests, and `scripts/grant-permissions.ts` (port 8097), which grants the microphone to the freshly installed app on the booted simulators (`simctl privacy`) and connected Android devices (`pm grant`), so the voice tests pass on a fresh install without a prompt. The OIDC provider approves every sign-in at once as the user `alice`, with no login or consent page (`node scripts/auth-oidc.mjs --interactive` shows oidc-provider's pages instead).
+
+<Callout type="warn" title="Test builds replace the dev app">
+  A test build uses the app's own bundle id, so it replaces the dev build on the simulator or emulator. After a test run, run `nitro-ui ios` or `nitro-ui android` (with `--device` to pick one, and `adb reverse tcp:8081 tcp:8081` on Android) to put the dev app back.
+</Callout>
+
+<Callout type="warn" title="Microphone on the iOS Simulator">
+  The Simulator records through the Mac's microphone. Allow the Simulator in macOS System Settings › Privacy & Security › Microphone, or recording fails with "the microphone did not start" even after the app's permission is granted.
+</Callout>
 
 Library unit tests in `packages/flyck` run under Vitest with `bun run test`.
 
@@ -116,9 +127,9 @@ app.setNetwork({ isConnected: false });
 app.setNetwork({ isConnected: true });
 ```
 
-## The sync-lab harness suite
+## The lab harness suite
 
-`packages/examples/sync-lab/__tests__` is the reference suite. sync-lab applies the patches in `patches/` and sets `navigationFixes: true`.
+`packages/examples/chat-bench/__tests__/lab` is the reference suite for the framework's features. Most files build their own route trees, so they test the framework rather than the chat app; `fixtures/` holds the few shared ones (the tab lab's tree and player slot, the raw-navigator lab, the prevent-remove lab and a theme). The app's own suite sits beside it in `__tests__`. The app applies the patches in `patches/` and the tests set `navigationFixes: true` where they need it.
 
 | File | Covers |
 | --- | --- |
@@ -128,7 +139,7 @@ app.setNetwork({ isConnected: true });
 | `deep-links.harness.tsx`, `shortcuts.harness.tsx` | `openUrl` and home-screen shortcuts. |
 | `restore.harness.tsx`, `app-state.harness.tsx`, `offline.harness.tsx` | Kill and restore, app state, network. |
 | `status-orientation.harness.tsx`, `predictive-back.harness.tsx` | Patched screen controllers. |
-| `android-only.harness.tsx`, `ios-only.harness.tsx` | Platform route variants. |
+| `android-only.harness.tsx`, `ios-only.harness.tsx`, `platform-routes.harness.tsx` | Platform-only components, and a platform-only file route (`settings/lab/ios-only.ios.tsx`). |
 | `entry.harness.tsx`, `testing.harness.tsx` | The entry and `@flyck/testing` itself. |
 | `ui*.harness.tsx`, `bar-items.harness.tsx`, `shared-*.harness.tsx`, `theme.harness.tsx` | Native UI components and theming. |
 | `background.harness.tsx`, `notifications.harness.tsx`, `telemetry.harness.tsx`, `database.harness.tsx`, `sync.harness.tsx` | Tasks, notifications, telemetry and data. |

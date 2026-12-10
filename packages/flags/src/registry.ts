@@ -43,6 +43,13 @@ export function installFlags(next: FlagsOptions): FlagStore {
 export const currentFlags = () => store;
 export const currentFlagsOptions = () => options;
 
+/**
+ * Fetches every flag again now, as a return to the foreground does, and resolves once the new
+ * values are in. For a screen that changes what the provider answers, such as a debug screen of
+ * local overrides. Does nothing when `__root` sets no `flags`.
+ */
+export const refreshFlags = (): Promise<void> => store?.refresh() ?? Promise.resolve();
+
 /** Records that a route gates on `name`. */
 export function watchGatedFlag(name: string) {
   gated.add(name);

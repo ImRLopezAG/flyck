@@ -1,9 +1,0 @@
-{
-  "channels": [
-    {
-      "id": "sync",
-      "name": "Sync",
-      "importance": "low"
-    }
-  ]
-}

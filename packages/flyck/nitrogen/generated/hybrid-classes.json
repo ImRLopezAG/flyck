@@ -15,6 +15,20 @@
         "language": "swift"
       }
     },
+    "DrawerHost": {
+      "android": {
+        "implementation": {
+          "className": "HybridDrawerHost"
+        },
+        "language": "kotlin"
+      },
+      "apple": {
+        "implementation": {
+          "className": "HybridDrawerHost"
+        },
+        "language": "swift"
+      }
+    },
     "DurableStore": {
       "android": {
         "implementation": {

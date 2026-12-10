@@ -1,5 +1,6 @@
 import { createListDataSource, type ListDataSource, type ScrollEvent, type ViewRef } from "nitro-ui-renderer";
-import type { ChatChange, ChatEngine, ChatRows } from "./engine";
+import type { ShareAnchorView } from "@flyck/share";
+import type { AddOptions, ChatChange, ChatEngine, ChatRows, MessageRow, SendStatus } from "./engine";
 
 /** The list's bottom anchor. See ChatController.pinBottom for why the alignment alternates. */
 export type BottomAnchor = { type: keyof ChatRows; key: string; alignment: number };
@@ -19,6 +20,8 @@ export class ChatController {
   autoIncoming = true;
   /** Off in tests that load pages themselves. */
   autoPaging = true;
+  /** Called when a message is long-pressed, with the bubble's view; the screen shows its actions. */
+  onMessagePress: ((row: MessageRow, view: ShareAnchorView) => void) | undefined;
   /** How many pages have been applied, for tests. */
   pages = 0;
   private anchor: BottomAnchor | undefined;
@@ -30,6 +33,8 @@ export class ChatController {
   private pagingReady = false;
   private pageScheduled = false;
   private offset = 0;
+  /** Space above the rows beyond LIST_PADDING, such as a navigation bar the list scrolls under. */
+  private topInset = 0;
 
   constructor(readonly engine: ChatEngine) {
     // Rows never change once made, so a retained row is equal by identity: no rebinding on a page.
@@ -101,6 +106,11 @@ export class ChatController {
     if (this.viewportHeight <= 0) this.viewportHeight = this.listFrame()?.height ?? 0;
     return this.viewportHeight > 0 ? this.viewportHeight : 800;
   }
+  /** The list's top padding beyond LIST_PADDING.top, which it scrolls under a translucent bar with. */
+  setTopInset(inset: number) {
+    this.topInset = inset;
+  }
+
   /** The keyboard or a rotation changed the list's height. */
   invalidateViewport() {
     this.viewportHeight = 0;
@@ -117,13 +127,16 @@ export class ChatController {
    * (Row frames can't tell: Android keeps scrolled-off cells cached with their last frame.)
    */
   isAtBottom(): boolean {
-    const content = LIST_PADDING.top + this.engine.contentHeight + LIST_PADDING.bottom;
+    const content = LIST_PADDING.top + this.topInset + this.engine.contentHeight + LIST_PADDING.bottom;
+    // Measured now, not cached: the list grows after the first frame when the tab bar hides.
+    this.invalidateViewport();
     return this.offset + this.viewport() >= content - BOTTOM_SLOP;
   }
 
   // ---------- updates ----------
   private apply(change: ChatChange) {
     if (change.kind === "replace") this.source.replaceData(change.items);
+    else if (change.kind === "update") this.source.updateItem(change.index, change.item);
     else if (change.kind === "append") {
       for (const item of change.items) this.source.insertItem(this.source.itemCount, item);
     }
@@ -148,11 +161,25 @@ export class ChatController {
     this.apply(change);
   }
 
-  /** Adds a message. The list follows it when the reader is at the bottom or sent it. */
-  add(me: boolean, text: string) {
+  /**
+   * Adds a message and returns its row id. The list follows it when the reader is at the bottom
+   * or sent it.
+   */
+  add(me: boolean, text: string, options?: AddOptions): number {
     const follow = me || this.isAtBottom();
-    this.apply(this.engine.add(me, text, follow));
+    this.apply(this.engine.add(me, text, follow, options));
     if (follow) this.pinBottom();
+    return this.engine.lastAddedId;
+  }
+
+  /** Shows a sent message's new status: its ticks, or the failed mark. */
+  setStatus(id: number, status: SendStatus) {
+    this.apply(this.engine.setStatus(id, status));
+  }
+
+  /** Shows how much of a sent photo or video has uploaded; `undefined` when done. */
+  setProgress(id: number, progress: number | undefined) {
+    this.apply(this.engine.setProgress(id, progress));
   }
 
   receive() {

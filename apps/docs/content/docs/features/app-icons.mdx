@@ -79,10 +79,10 @@ A second run writes nothing. Removing a key removes the files it generated, and 
 
 ## The example icons
 
-Each example app ships its own icon under `public/icon/`. `packages/examples/scripts/render-icons.mjs` is the source: one list of shapes per app, which it renders to every SVG and PNG with only `node:zlib`. The SVGs are exports of the same polygons, so they match the PNGs. To change an icon, edit its shapes and run:
+The example app ships its icon under `public/icon/`. `packages/examples/chat-bench/scripts/render-icons.mjs` is the source: one list of shapes, which it renders to every SVG and PNG with only `node:zlib`. The SVGs are exports of the same polygons, so they match the PNGs. To change an icon, edit its shapes and run:
 
 ```sh
-node packages/examples/scripts/render-icons.mjs packages/examples
+node packages/examples/chat-bench/scripts/render-icons.mjs packages/examples
 ```
 
 Then run `flyck setup` in the app.
