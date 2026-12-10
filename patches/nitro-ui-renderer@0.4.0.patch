@@ -971,7 +971,7 @@ index 24c35c2c516d06864ccc7916395873be2bfc85ba..f6a370f50e93816a0136c7060cd113c7
      const portal = renderer.createPortal(content, slot.container, key)
      portals.push(portal)
 diff --git a/src/components/List/ListDataSource.ts b/src/components/List/ListDataSource.ts
-index 80f782bacffcc3a7cc1eb35e0ecdb162b450bd9a..c0b274261b68a8535869ae4735e7024f9744935e 100644
+index 80f782bacffcc3a7cc1eb35e0ecdb162b450bd9a..e3fdf2c905a9bae3243f89958c5d624f93fdb9aa 100644
 --- a/src/components/List/ListDataSource.ts
 +++ b/src/components/List/ListDataSource.ts
 @@ -18,8 +18,9 @@ export type ListItem<
@@ -986,6 +986,29 @@ index 80f782bacffcc3a7cc1eb35e0ecdb162b450bd9a..c0b274261b68a8535869ae4735e7024f
  }
  
  function isValidDimension(dimension: number | undefined): boolean {
+@@ -129,8 +130,11 @@ export class ListDataSource<Types> {
+     this.publish(entries, animated)
+   }
+ 
+-  /** Inserts a row before index, or appends at {@linkcode itemCount}. Animates the change. */
+-  public insertItem(index: number, item: ListItem<Types>): void {
++  /**
++   * Inserts a row before index, or appends at {@linkcode itemCount}. Animates the change unless
++   * `animated` is false ([flyck patch]).
++   */
++  public insertItem(index: number, item: ListItem<Types>, animated = true): void {
+     this.ensureActive()
+     this.validateIndex(index, true)
+     const id = this.validateItem(item)
+@@ -143,7 +147,7 @@ export class ListDataSource<Types> {
+     }
+     entries.splice(index, 0, entry)
+     this.nextVersion += 1
+-    this.publish(entries, true)
++    this.publish(entries, animated)
+   }
+ 
+   /** Updates a row, or replaces it if its type or key changes. Animates the change. */
 diff --git a/src/components/ScrollView.tsx b/src/components/ScrollView.tsx
 index 916c8e83d4f2b6bdc216a33a94b0396ab960a59f..e77567ecdef1ce17d231d30eb86f1788d2e0a247 100644
 --- a/src/components/ScrollView.tsx

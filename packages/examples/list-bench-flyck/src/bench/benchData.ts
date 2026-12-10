@@ -161,8 +161,11 @@ export const WORKLOAD = {
   /** Fast flings: this many animated jumps from the newest message to the oldest. */
   flings: 40,
   flingIntervalMs: 700,
-  /** Slow continuous scroll toward older messages: points per animation frame, for this long. */
-  slowPointsPerFrame: 6,
+  /**
+   * Slow continuous scroll toward older messages, for this long. In points per millisecond, not
+   * per frame: a list whose JavaScript runs at 30 fps would otherwise scroll half as far.
+   */
+  slowPointsPerMs: 0.36,
   slowDurationMs: 20_000,
   /**
    * Prepend: start with the newest messages and scroll up. The runner, not each list's
@@ -172,7 +175,8 @@ export const WORKLOAD = {
   prependAheadViewports: 1,
   prependInitial: 200,
   prependPage: 50,
-  prependPointsPerFrame: 14,
+  /** Points per millisecond (14 per frame at 60 Hz). */
+  prependPointsPerMs: 0.84,
   prependDurationMs: 30_000,
   /** Append: one message per second while pinned to the bottom. */
   appendCount: 60,
@@ -520,12 +524,16 @@ export class BenchSession {
       }
       metrics.reachedTop = adapter.offset() <= 1 ? 1 : 0;
     } else if (params.scenario === "slow" || params.scenario === "prepend") {
-      const speed = params.scenario === "slow" ? WORKLOAD.slowPointsPerFrame : WORKLOAD.prependPointsPerFrame;
+      const speed = params.scenario === "slow" ? WORKLOAD.slowPointsPerMs : WORKLOAD.prependPointsPerMs;
       const duration = params.scenario === "slow" ? WORKLOAD.slowDurationMs : WORKLOAD.prependDurationMs;
       let offset = adapter.offset();
       const end = now() + duration;
+      let last = now();
       while (now() < end) {
         await frame();
+        const t = now();
+        const step = speed * (t - last);
+        last = t;
         if (this.prepending) {
           offset = adapter.offset();
           continue;
@@ -539,8 +547,8 @@ export class BenchSession {
           continue;
         }
         // A prepend moves the offset to keep the rows in place: follow the list.
-        if (Math.abs(adapter.offset() - offset) > speed * 4) offset = adapter.offset();
-        offset = Math.max(0, offset - speed);
+        if (Math.abs(adapter.offset() - offset) > 200) offset = adapter.offset();
+        offset = Math.max(0, offset - step);
         adapter.scrollToOffset(offset, false);
       }
       if (params.scenario === "prepend") {

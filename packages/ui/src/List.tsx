@@ -320,6 +320,27 @@ function renderable(node: Renderable): ReactNode {
   return createElement(node as ComponentType);
 }
 
+function sameArray(a: readonly unknown[], b: readonly unknown[]) {
+  return a.length === b.length && a.every((value, index) => Object.is(value, b[index]));
+}
+
+/** The index of the one item `next` adds at either end of `previous`, or -1. */
+function oneAdded(previous: readonly unknown[], next: readonly unknown[]): number {
+  if (next.length !== previous.length + 1) return -1;
+  let appended = true;
+  for (let index = 0; index < previous.length; index++) {
+    if (previous[index] !== next[index]) {
+      appended = false;
+      break;
+    }
+  }
+  if (appended) return previous.length;
+  for (let index = 0; index < previous.length; index++) {
+    if (previous[index] !== next[index + 1]) return -1;
+  }
+  return 0;
+}
+
 function defaultKey(item: unknown, index: number): string {
   if (item !== null && typeof item === "object") {
     const record = item as { id?: unknown; key?: unknown };
@@ -373,41 +394,27 @@ function DataList<T>(props: ListDataProps<T>) {
   const sized = (size: number | undefined) =>
     size === undefined ? {} : horizontal ? { width: size } : { height: size };
 
-  // Rebuilt every render; replaceData keeps a retained row's version when it compares equal, so
-  // only new or changed rows bind again. The source publishes synchronously to the native list.
-  const rows = useMemo(() => {
-    const list: { type: string; key: string; data: unknown; width?: number; height?: number }[] = [];
-    if (ListHeaderComponent)
-      list.push({ type: HEADER, key: "h", data: { node: ListHeaderComponent }, ...sized(headerSize) });
-    if (items.length === 0 && ListEmptyComponent) {
-      list.push({ type: EMPTY, key: "e", data: { node: ListEmptyComponent } });
+  type SourceRow = { type: string; key: string; data: unknown; width?: number; height?: number };
+  const makeRow = (value: T, index: number, sep: boolean, next: T | undefined, seen: Set<string>): SourceRow => {
+    const kind = getItemType?.(value, index, extraData);
+    const type = `t:${kind ?? ""}`;
+    let key = keyExtractor ? keyExtractor(value, index) : defaultKey(value, index);
+    if (seen.has(key)) {
+      if (DEV) console.warn(`[List] Duplicate key "${key}" at index ${index}; keys must be unique.`);
+      key = `${key}#${index}`;
     }
-    const seen = new Set<string>();
-    for (let index = 0; index < items.length; index++) {
-      const value = items[index] as T;
-      const sep = ItemSeparatorComponent != null && index < items.length - 1;
-      const kind = getItemType?.(value, index, extraData);
-      const type = `t:${kind ?? ""}`;
-      let key = keyExtractor ? keyExtractor(value, index) : defaultKey(value, index);
-      if (seen.has(key)) {
-        if (DEV) console.warn(`[List] Duplicate key "${key}" at index ${index}; keys must be unique.`);
-        key = `${key}#${index}`;
-      }
-      seen.add(key);
-      let size = getFixedItemSize?.(value, index, kind);
-      if (size !== undefined && sep) size += itemSeparatorSize ?? 0;
-      const row: Row<T> = { value, sep, next: sep ? items[index + 1] : undefined };
-      list.push({ type, key, data: row, ...sized(size) });
-    }
-    if (ListFooterComponent)
-      list.push({ type: FOOTER, key: "f", data: { node: ListFooterComponent }, ...sized(footerSize) });
-    return list;
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [
-    items,
-    keyExtractor,
-    getItemType,
-    getFixedItemSize,
+    seen.add(key);
+    let size = getFixedItemSize?.(value, index, kind);
+    if (size !== undefined && sep) size += itemSeparatorSize ?? 0;
+    const row: Row<T> = { value, sep, next };
+    return { type, key, data: row, ...sized(size) };
+  };
+
+  // The rows of the last render, and what they were built from.
+  const built = useRef<{ items: readonly T[]; rows: SourceRow[]; seen: Set<string>; config: readonly unknown[] }>(
+    undefined,
+  );
+  const config = [
     extraData,
     ListHeaderComponent,
     ListFooterComponent,
@@ -417,13 +424,50 @@ function DataList<T>(props: ListDataProps<T>) {
     footerSize,
     itemSeparatorSize,
     horizontal,
-  ]);
-
-  // Before paint, so the first native snapshot has the rows.
-  const applied = useRef<unknown>(undefined);
-  if (applied.current !== rows) {
-    applied.current = rows;
-    source.replaceData(rows as never);
+  ] as const;
+  const previous = built.current;
+  let rows: SourceRow[];
+  if (previous !== undefined && previous.items === items && sameArray(previous.config, config)) {
+    rows = previous.rows;
+  } else {
+    // One item added at either end, everything else the same (a chat message, a new first row):
+    // build that row alone and insert it, instead of rebuilding and re-diffing every row. Rows
+    // already built keep their key, type and size; pass `extraData` to rebuild them all.
+    const added = previous === undefined ? -1 : oneAdded(previous.items, items);
+    if (
+      previous !== undefined &&
+      added >= 0 &&
+      ItemSeparatorComponent == null &&
+      previous.items.length > 0 &&
+      sameArray(previous.config, config)
+    ) {
+      const seen = previous.seen;
+      const row = makeRow(items[added] as T, added, false, undefined, seen);
+      const listIndex = added + leading;
+      rows = previous.rows.slice();
+      rows.splice(listIndex, 0, row);
+      built.current = { items, rows, seen, config };
+      source.insertItem(listIndex, row as never, false);
+    } else {
+      // Rebuilt; replaceData keeps a retained row's version when it compares equal, so only new or
+      // changed rows bind again. The source publishes synchronously to the native list.
+      const list: SourceRow[] = [];
+      if (ListHeaderComponent)
+        list.push({ type: HEADER, key: "h", data: { node: ListHeaderComponent }, ...sized(headerSize) });
+      if (items.length === 0 && ListEmptyComponent) {
+        list.push({ type: EMPTY, key: "e", data: { node: ListEmptyComponent } });
+      }
+      const seen = new Set<string>();
+      for (let index = 0; index < items.length; index++) {
+        const sep = ItemSeparatorComponent != null && index < items.length - 1;
+        list.push(makeRow(items[index] as T, index, sep, sep ? items[index + 1] : undefined, seen));
+      }
+      if (ListFooterComponent)
+        list.push({ type: FOOTER, key: "f", data: { node: ListFooterComponent }, ...sized(footerSize) });
+      rows = list;
+      built.current = { items, rows, seen, config };
+      source.replaceData(rows as never);
+    }
   }
 
   const renderers = useMemo(() => {

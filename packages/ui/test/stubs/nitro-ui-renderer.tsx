@@ -92,6 +92,12 @@ export class StubDataSource {
     });
     for (const listener of this.listeners) listener(this.getSnapshot());
   }
+  insertItem(index: number, item: StubItem) {
+    const entries = [...this.entries];
+    entries.splice(index, 0, { id: JSON.stringify([item.type, item.key]), item, version: this.next++ });
+    this.entries = entries;
+    for (const listener of this.listeners) listener(this.getSnapshot());
+  }
   getSnapshot() {
     return { entries: this.entries, animated: false };
   }

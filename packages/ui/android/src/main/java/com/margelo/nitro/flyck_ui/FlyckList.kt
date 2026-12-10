@@ -520,17 +520,26 @@ class HybridFlyckListView private constructor(
     recycler.stopScroll()
     val target = (offset * nativeState.density).roundToInt()
     val starts = declaredStarts
+    var distance = (target - trackedOffset).toInt()
+    val viewport = if (horizontal) recycler.width else recycler.height
     if (!animated && starts != null && rows.isNotEmpty()) {
+      // [1] Within a screen, scroll by the exact difference: RecyclerView moves the laid out rows and
+      // binds only those that come in. Placing the row again relaid out every row, every frame, so
+      // a list driven frame by frame (a scripted or synced scroll) cost far more than a drag.
+      if (viewport > 0 && kotlin.math.abs(distance) < viewport && layout.childCount > 0 && !recycler.isLayoutRequested) {
+        if (distance != 0) {
+          if (horizontal) recycler.scrollBy(distance, 0) else recycler.scrollBy(0, distance)
+        }
+        return
+      }
       placeExactly(target, starts)
       return
     }
-    var distance = (target - trackedOffset).toInt()
     if (distance == 0) return
     if (animated) {
       // [10] A long animated scroll (a jump of many screens) first moves without animation to one
       // screen short of the target, then animates that last screen. smoothScrollBy would lay out
       // and bind every row on the way, hundreds per jump, each a React render on the UI thread.
-      val viewport = if (horizontal) recycler.width else recycler.height
       if (starts != null && rows.isNotEmpty() && viewport > 0 && kotlin.math.abs(distance) > viewport * 2) {
         placeExactly(target - Integer.signum(distance) * viewport, starts)
         layOut(shell.width, shell.height)

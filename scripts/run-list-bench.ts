@@ -226,8 +226,10 @@ async function main() {
         };
         const done = new Promise<Result | undefined>((resolve) => {
           onResult = resolve;
-          setTimeout(() => resolve(undefined), 240_000);
+          setTimeout(() => resolve(undefined), 300_000);
         });
+        // The app posts its phases and result to the driver; keep the port forwarded every launch.
+        if (platform === "android") sh("adb", ["-s", device, "reverse", `tcp:${PORT}`, `tcp:${PORT}`]);
         const launchedAt = Date.now();
         spawnSync(agent, ["open", app.id, app.url(scenario, run)], { stdio: "ignore" });
         // iOS asks "Open in …?" for a custom scheme; accepting it is part of every list's launch.
@@ -288,4 +290,8 @@ async function main() {
   console.log(summarize(rows));
 }
 
-if (import.meta.main) await main();
+if (import.meta.main) {
+  await main();
+  // The log stream child can keep the process alive after it is killed.
+  process.exit(0);
+}
