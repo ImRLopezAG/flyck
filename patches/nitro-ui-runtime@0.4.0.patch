@@ -1,3 +1,36 @@
+diff --git a/Sources/NitroUIRuntime/NitroUIAppDelegate.swift b/Sources/NitroUIRuntime/NitroUIAppDelegate.swift
+index 93dd01444ef176ffbdeccef984cd0594f00c96e4..e8c2eec907e3b8c45e97d6fad96ecb308cf3464d 100644
+--- a/Sources/NitroUIRuntime/NitroUIAppDelegate.swift
++++ b/Sources/NitroUIRuntime/NitroUIAppDelegate.swift
+@@ -4,6 +4,11 @@ public import UIKit
+ /// Runs the app's JavaScript and reloads it in a new runtime.
+ open class NitroUIAppDelegate: UIResponder, UIApplicationDelegate, @MainActor RuntimeReloadableAppDelegate {
+   public static var devLoader: (any DevLoader)?
++  /// Picks the JavaScript a Release launch or reload runs, such as a downloaded update. Returning
++  /// nil, or leaving it unset, runs the bundle embedded in the app.
++  public static var bundleURLProvider: (@MainActor () -> URL?)?
++  /// Told when the file `bundleURLProvider` picked failed to run, before the embedded bundle runs instead.
++  public static var bundleLoadFailed: (@MainActor (URL, any Error) -> Void)?
+   private lazy var runtime = JSRuntime()
+ 
+   open func application(
+@@ -63,6 +68,16 @@ open class NitroUIAppDelegate: UIResponder, UIApplicationDelegate, @MainActor Ru
+     let file = "main.hbc"
+     #endif
+     let url = Bundle.main.bundleURL.appendingPathComponent(file)
++    if let picked = Self.bundleURLProvider?(), picked != url {
++      do {
++        _ = try runtime.runJavaScript(fromFileURL: picked, sourceURL: picked)
++        return
++      } catch {
++        // The picked bundle threw while it evaluated: start over on the embedded bundle.
++        Self.bundleLoadFailed?(picked, error)
++        runtime = JSRuntime()
++      }
++    }
+     do {
+       _ = try runtime.runJavaScript(fromFileURL: url, sourceURL: url)
+     } catch {
 diff --git a/android/src/main/java/com/margelo/nitroui/runtime/JSRuntime.kt b/android/src/main/java/com/margelo/nitroui/runtime/JSRuntime.kt
 index 334270b763a2a63e6ad5339d222443b53519095b..d9fe31690f15c9013a5879670821b07b5a5c23e0 100644
 --- a/android/src/main/java/com/margelo/nitroui/runtime/JSRuntime.kt
@@ -85,10 +118,10 @@ index a7b16bd8b6aa9c7217cf0bab3f74abb12a127a80..aff0c9a7cbc609fa628f4671c41d721e
    }
 diff --git a/android/src/main/java/com/margelo/nitroui/runtime/NitroRuntimeHost.kt b/android/src/main/java/com/margelo/nitroui/runtime/NitroRuntimeHost.kt
 new file mode 100644
-index 0000000000000000000000000000000000000000..cfa62c816560e279c16a41e2316c86fd6e524cd6
+index 0000000000000000000000000000000000000000..d4d1cabddfb5df5663ba842999d29da2d217ee5e
 --- /dev/null
 +++ b/android/src/main/java/com/margelo/nitroui/runtime/NitroRuntimeHost.kt
-@@ -0,0 +1,89 @@
+@@ -0,0 +1,114 @@
 +package com.margelo.nitroui.runtime
 +
 +import android.content.Context
@@ -150,9 +183,34 @@ index 0000000000000000000000000000000000000000..cfa62c816560e279c16a41e2316c86fd
 +    return startBundled(context.applicationContext, bundleAsset)
 +  }
 +
++  /**
++   * Picks the JavaScript file a Release start or reload runs, such as a downloaded update. Returning
++   * null, or leaving it unset, runs the bundle in the APK's assets.
++   */
++  @JvmStatic
++  var bundleFileProvider: ((Context) -> String?)? = null
++
++  /** Told when the file [bundleFileProvider] picked failed to run, before the asset bundle runs instead. */
++  @JvmStatic
++  var bundleLoadFailed: ((String, Throwable) -> Unit)? = null
++
 +  /** Runs the bundle from the APK's assets in a new runtime, without copying it, closing the old one. */
 +  internal fun startBundled(context: Context, bundleAsset: String): JSRuntime {
 +    close()
++    val picked = bundleFileProvider?.invoke(context.applicationContext)
++    if (picked != null) {
++      val runtime = JSRuntime(context.applicationContext)
++      current = runtime
++      try {
++        runtime.evaluateFile(picked)
++        return runtime
++      } catch (error: Throwable) {
++        // The picked bundle threw while it evaluated: start over on the asset bundle.
++        Log.e(TAG, "The bundle at $picked failed to run; running the asset bundle.", error)
++        bundleLoadFailed?.invoke(picked, error)
++        close()
++      }
++    }
 +    val runtime = JSRuntime(context.applicationContext)
 +    current = runtime
 +    runtime.evaluateAsset(context.applicationContext.assets, bundleAsset)

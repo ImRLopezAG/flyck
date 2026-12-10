@@ -1,0 +1,30 @@
+# Runs `flyck release ios` on an EAS Build worker and uploads the signed artifact. Signing comes
+# from EAS environment variables (the keystore and .p8 as file variables):
+# FLYCK_IOS_TEAM_ID, FLYCK_IOS_EXPORT_METHOD, FLYCK_ASC_KEY_PATH, FLYCK_ASC_KEY_ID, FLYCK_ASC_ISSUER_ID.
+build:
+  name: Flyck production (ios)
+  steps:
+    - eas/checkout
+    - run:
+        name: Install Bun
+        command: curl -fsSL https://bun.sh/install | bash
+    - run:
+        name: Install dependencies
+        command: |
+          export PATH="$HOME/.bun/bin:$PATH"
+          cd "$(git rev-parse --show-toplevel)"
+          bun install --frozen-lockfile
+          bunx turbo run build --filter=@flyck/chat-bench^...
+    - run:
+        name: flyck release ios
+        id: release
+        outputs: [artifact]
+        command: |
+          export PATH="$HOME/.bun/bin:$PATH"
+          bunx flyck release ios
+          set-output artifact "$(ls "$PWD"/dist/release/ios/*.ipa)"
+    - eas/upload_artifact:
+        name: Upload the artifact
+        inputs:
+          # A path relative to the app root isn't found, so the build step passes an absolute one.
+          path: ${ steps.release.artifact }

@@ -43,7 +43,7 @@ Options:
   --report-size              Print what makes up the artifact, as flyck size does.
   --report-size              Print what makes up the artifact, as flyck size does.
   --dry-run                  Print the commands and versions without building or writing.
-  --eas                      Write eas.json and .eas/build/*.yml that run this command on EAS workers.`;
+  --eas                      Write eas.json, app.config.cjs and .eas/build/*.yml for EAS Build.`;
 
 const exportMethods: Record<string, ExportMethod> = {
   "app-store": "app-store-connect",
@@ -598,56 +598,139 @@ export function stripEmbeddedFrameworks(archive: string) {
   }
 }
 
+export type EasProfile = "production" | "preview";
+
+/** Builds each profile runs. `preview` needs no signing: an unsigned APK and an iOS simulator app. */
 export function easJson() {
-  const profile = (platform: Platform) => ({ config: `flyck-release-${platform}.yml` });
+  const profile = (name: EasProfile, platform: Platform) => ({
+    config: `flyck-${name}-${platform}.yml`,
+    // Flyck signs with its own FLYCK_* variables, so EAS manages no credentials.
+    withoutCredentials: true,
+    image: "latest",
+    ...(name === "preview" && platform === "ios" ? { simulator: true } : {}),
+  });
   return {
-    cli: { version: ">= 16.0.0" },
+    cli: { version: ">= 16.0.0", appVersionSource: "local" },
     build: {
-      production: {
-        ios: profile("ios"),
-        android: profile("android"),
+      production: { ios: profile("production", "ios"), android: profile("production", "android") },
+      preview: {
+        distribution: "internal",
+        ios: profile("preview", "ios"),
+        android: profile("preview", "android"),
       },
     },
     submit: { production: {} },
   };
 }
 
-export function easBuildConfig(platform: Platform) {
-  const artifact = platform === "ios" ? "dist/release/ios/*.ipa" : "dist/release/android/*.aab";
-  return `# Runs \`flyck release ${platform}\` on an EAS Build worker. Unverified: written from the EAS custom
-# build docs, not yet run on EAS. Signing comes from EAS environment variables (secret or file type):
-${
-  platform === "ios"
-    ? "# FLYCK_IOS_TEAM_ID, FLYCK_IOS_EXPORT_METHOD, FLYCK_ASC_KEY_PATH (file), FLYCK_ASC_KEY_ID, FLYCK_ASC_ISSUER_ID."
-    : "# FLYCK_ANDROID_KEYSTORE (file), FLYCK_ANDROID_KEYSTORE_PASSWORD, FLYCK_ANDROID_KEY_ALIAS, FLYCK_ANDROID_KEY_PASSWORD."
-}
-build:
-  name: Flyck release (${platform})
-  steps:
-    - eas/checkout
+const installSteps = `    - eas/checkout
     - run:
         name: Install Bun
-        command: |
-          curl -fsSL https://bun.sh/install | bash
-          echo "$HOME/.bun/bin" >> "$GITHUB_PATH" 2>/dev/null || true
+        command: curl -fsSL https://bun.sh/install | bash
     - run:
         name: Install dependencies
-        command: ~/.bun/bin/bun install --frozen-lockfile
-    - run:
-        name: flyck release ${platform}
-        command: ~/.bun/bin/bunx flyck release ${platform}
-    - eas/upload_artifact:
-        name: Upload the signed artifact
+        command: |
+          export PATH="$HOME/.bun/bin:$PATH"
+          cd "$(git rev-parse --show-toplevel)"
+          bun install --frozen-lockfile
+`;
+
+// EAS's ~/.gradle/init.gradle adds a Maven mirror to every project, which Nitro UI's settings.gradle.kts
+// rejects (repositoriesMode FAIL_ON_PROJECT_REPOS), so Gradle fails before it configures the app.
+const dropGradleInit = `          rm -f "$HOME/.gradle/init.gradle"
+`;
+
+export function easBuildConfig(platform: Platform, profile: EasProfile = "production") {
+  const header =
+    profile === "production"
+      ? `# Runs \`flyck release ${platform}\` on an EAS Build worker and uploads the signed artifact. Signing comes
+# from EAS environment variables (the keystore and .p8 as file variables):
+${
+  platform === "ios"
+    ? "# FLYCK_IOS_TEAM_ID, FLYCK_IOS_EXPORT_METHOD, FLYCK_ASC_KEY_PATH, FLYCK_ASC_KEY_ID, FLYCK_ASC_ISSUER_ID."
+    : "# FLYCK_ANDROID_KEYSTORE, FLYCK_ANDROID_KEYSTORE_PASSWORD, FLYCK_ANDROID_KEY_ALIAS, FLYCK_ANDROID_KEY_PASSWORD."
+}`
+      : platform === "ios"
+        ? "# Builds an unsigned iOS simulator app on an EAS Build worker and uploads it as a .tar.gz."
+        : "# Runs `flyck release android --apk --unsigned` on an EAS Build worker and uploads the APK.";
+  let build: string;
+  if (platform === "android") {
+    const flags = profile === "preview" ? " --apk --unsigned" : "";
+    const glob = profile === "preview" ? "*.apk" : "*.aab";
+    build = `    - run:
+        name: flyck release android
+        id: release
+        outputs: [artifact]
+        command: |
+          export PATH="$HOME/.bun/bin:$PATH"
+${dropGradleInit}          bunx flyck release android${flags}
+          set-output artifact "$(ls "$PWD"/dist/release/android/${glob})"
+`;
+  } else if (profile === "production") {
+    build = `    - run:
+        name: flyck release ios
+        id: release
+        outputs: [artifact]
+        command: |
+          export PATH="$HOME/.bun/bin:$PATH"
+          bunx flyck release ios
+          set-output artifact "$(ls "$PWD"/dist/release/ios/*.ipa)"
+`;
+  } else {
+    build = `    - run:
+        name: xcodebuild (simulator)
+        id: release
+        outputs: [artifact]
+        command: |
+          export PATH="$HOME/.bun/bin:$PATH"
+          bunx nitro-ui prepare
+          xcodebuild -project ios/NitroUI.xcodeproj -scheme NitroUI -configuration Release \\
+            -sdk iphonesimulator -destination "generic/platform=iOS Simulator" \\
+            -derivedDataPath .nitro/eas-simulator CODE_SIGNING_ALLOWED=NO build
+          app=$(ls -d .nitro/eas-simulator/Build/Products/Release-iphonesimulator/*.app | head -1)
+          mkdir -p dist/eas
+          tar -czf dist/eas/simulator.tar.gz -C "$(dirname "$app")" "$(basename "$app")"
+          set-output artifact "$PWD/dist/eas/simulator.tar.gz"
+`;
+  }
+  return `${header}
+build:
+  name: Flyck ${profile} (${platform})
+  steps:
+${installSteps}${build}    - eas/upload_artifact:
+        name: Upload the artifact
         inputs:
-          path: ${artifact}
+          # A path relative to the app root isn't found, so the build step passes an absolute one.
+          path: \${ steps.release.artifact }
+`;
+}
+
+/** EAS CLI validates app.json against Expo's schema, which rejects Flyck's numeric ios.buildNumber. */
+export function easAppConfig(name: string) {
+  const slug =
+    name
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-|-$/g, "") || "app";
+  return `// Read by EAS CLI only; Flyck reads app.json. Put the id \`eas project:info\` or expo.dev shows in projectId.
+module.exports = () => ({
+  name: ${JSON.stringify(name)},
+  slug: ${JSON.stringify(slug)},
+  extra: { eas: { projectId: process.env.EAS_PROJECT_ID } },
+});
 `;
 }
 
 function scaffoldEas(root: string, dryRun: boolean) {
   const files: [string, string][] = [
     ["eas.json", `${JSON.stringify(easJson(), null, 2)}\n`],
-    [".eas/build/flyck-release-ios.yml", easBuildConfig("ios")],
-    [".eas/build/flyck-release-android.yml", easBuildConfig("android")],
+    ["app.config.cjs", easAppConfig(String(readApp(root).name ?? "app"))],
+    ...(["production", "preview"] as const).flatMap((profile) =>
+      (["ios", "android"] as const).map((platform): [string, string] => [
+        `.eas/build/flyck-${profile}-${platform}.yml`,
+        easBuildConfig(platform, profile),
+      ]),
+    ),
   ];
   const written: string[] = [];
   for (const [path, contents] of files) {

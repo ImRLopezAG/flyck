@@ -3,6 +3,7 @@ import {
   androidSigning,
   bumpVersion,
   easBuildConfig,
+  easJson,
   gradleArguments,
   iosSigning,
   parseReleaseArgs,
@@ -126,8 +127,18 @@ describe("signing", () => {
 describe("easBuildConfig", () => {
   it("runs flyck release and uploads the artifact", () => {
     const yml = easBuildConfig("android");
-    expect(yml).toContain("bunx flyck release android");
+    expect(yml).toContain("bunx flyck release android\n");
     expect(yml).toContain("dist/release/android/*.aab");
+    expect(yml).toContain('rm -f "$HOME/.gradle/init.gradle"');
+    expect(yml).toContain("path: ${ steps.release.artifact }");
+  });
+
+  it("builds an unsigned APK and a simulator app for preview", () => {
+    expect(easBuildConfig("android", "preview")).toContain("flyck release android --apk --unsigned");
+    const ios = easBuildConfig("ios", "preview");
+    expect(ios).toContain("-sdk iphonesimulator");
+    expect(ios).toContain("CODE_SIGNING_ALLOWED=NO");
+    expect(easJson().build.preview.ios).toMatchObject({ simulator: true, withoutCredentials: true });
   });
 });
 
