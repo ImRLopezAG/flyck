@@ -46,7 +46,10 @@ export function classify(path: string): { category: Category; label: string } {
   // iOS: frameworks and the app's own executable.
   const framework = /^Frameworks\/([^/]+)\.(framework|dylib)/.exec(inner);
   if (framework) return { category: "native", label: `${framework[1]}.${framework[2]}` };
-  if (/^(?:assets\/)?(?:main\.js|[^/]+\.jsbundle|[^/]+\.hbc|index\.android\.bundle|[^/]+\.bundle\.js)$/.test(inner) && !inner.includes("/res/"))
+  if (
+    /^(?:assets\/)?(?:main\.js|[^/]+\.jsbundle|[^/]+\.hbc|index\.android\.bundle|[^/]+\.bundle\.js)$/.test(inner) &&
+    !inner.includes("/res/")
+  )
     return { category: "javascript", label: `JS bundle (${name})` };
   if (/^(?:dex\/)?classes\d*\.dex$/.test(inner)) return { category: "dex", label: "Dex (Kotlin/Java)" };
   if (fontExtensions.has(extension)) return { category: "fonts", label: "Fonts" };
@@ -245,7 +248,8 @@ export function formatReport(report: SizeReport, root: string) {
   const lines = [`flyck size: ${relative(root, report.artifact) || report.artifact} (${report.kind})`];
   lines.push(`  ${"file size".padEnd(44)}${formatBytes(report.bytes).padStart(11)}`);
   lines.push(`  ${"shipped content (uncompressed)".padEnd(44)}${formatBytes(total).padStart(11)}`);
-  for (const row of report.download ?? []) lines.push(`  ${row.label.padEnd(44)}${formatBytes(row.bytes).padStart(11)}`);
+  for (const row of report.download ?? [])
+    lines.push(`  ${row.label.padEnd(44)}${formatBytes(row.bytes).padStart(11)}`);
   for (const category of categoryOrder) {
     const groups = report.groups.filter((group) => group.category === category);
     if (groups.length === 0) continue;

@@ -402,7 +402,6 @@ function summarize(
     sha256: directory ? undefined : sha256(artifact),
   };
   writeFileSync(join(dirname(artifact), "release.json"), `${JSON.stringify(summary, null, 2)}\n`);
-  if (reportSize) console.log(formatReport(measure(artifact), root));
   console.log(
     [
       `flyck release ${platform}:`,
@@ -414,6 +413,7 @@ function summarize(
       ...(summary.sha256 === undefined ? [] : [`  sha256       ${summary.sha256}`]),
     ].join("\n"),
   );
+  if (reportSize) console.log(formatReport(measure(artifact), root));
 }
 
 function releaseAndroid({ root, args, env }: ReleaseContext, app: AppJson, release: ReleaseVersion) {

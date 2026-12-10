@@ -6,6 +6,7 @@
     "plugins",
     "cli",
     "deploying",
+    "app-size",
     "nitro-ui-compatibility",
     "testing",
     "migrating-from-expo-router"
