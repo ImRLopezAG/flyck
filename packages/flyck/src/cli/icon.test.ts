@@ -71,6 +71,7 @@ beforeEach(() => {
   mkdirSync(join(root, "ios/App.xcodeproj"), { recursive: true });
   writeFileSync(join(root, "ios/App.xcodeproj/project.pbxproj"), PBXPROJ);
   const assets = join(root, "assets");
+  mkdirSync(assets, { recursive: true });
   writeFileSync(join(assets, "icon.png"), png(1024, 1024));
   writeFileSync(join(assets, "icon-dark.png"), png(1024, 1024, 6));
   writeFileSync(join(assets, "icon-tinted.png"), png(1024, 1024, 4));
@@ -366,6 +367,27 @@ describe("lifecycle", () => {
     expect(run(undefined)).toEqual([]);
     expect(read(manifest)).toContain("@mipmap/mine");
     expect(read("ios/App.xcodeproj/project.pbxproj")).toBe(pbx);
+  });
+});
+
+describe("withAppIconSetting", () => {
+  const config = (id: string, name: string) =>
+    `\t\t${id} /* ${name} */ = {\n\t\t\tisa = XCBuildConfiguration;\n\t\t\tbuildSettings = {\n\t\t\t\tPRODUCT_NAME = "$(TARGET_NAME)";\n\t\t\t};\n\t\t\tname = Debug;\n\t\t};\n`;
+  const target = (id: string, list: string, type: string) =>
+    `\t\t${id} /* T */ = {\n\t\t\tisa = PBXNativeTarget;\n\t\t\tbuildConfigurationList = ${list} /* Build configuration list for PBXNativeTarget "T" */;\n\t\t\tproductType = "com.apple.product-type.${type}";\n\t\t};\n`;
+  const list = (id: string, configuration: string) =>
+    `\t\t${id} /* list */ = {\n\t\t\tisa = XCConfigurationList;\n\t\t\tbuildConfigurations = (\n\t\t\t\t${configuration} /* Debug configuration for PBXNativeTarget "T" */,\n\t\t\t);\n\t\t};\n`;
+  const project = `// !$*UTF8*$!\n{\n\tobjects = {\n${target("T1", "L1", "application")}${target("T2", "L2", "app-extension")}${list("L1", "C1")}${list("L2", "C2")}${config("C1", "App Debug")}${config("C2", "Widget Debug")}\t};\n}\n`;
+
+  test("sets the app icon only in the application target's configurations, not an extension's", () => {
+    const next = withAppIconSetting(project, true);
+    const block = (id: string) => {
+      const start = next.indexOf(`\t\t${id} /* ${id === "C1" ? "App" : "Widget"} Debug */ = {`);
+      return next.slice(start, next.indexOf("name = Debug;", start));
+    };
+    expect(block("C1")).toContain("ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;");
+    expect(block("C2")).not.toContain("ASSETCATALOG_COMPILER_APPICON_NAME");
+    expect(withAppIconSetting(next, false)).toBe(project);
   });
 });
 

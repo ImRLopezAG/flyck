@@ -1,4 +1,4 @@
-import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { chmod, chown, readFile, rename, stat, writeFile } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
 import { Generator, type Config } from "@tanstack/router-generator";
@@ -22,7 +22,7 @@ export function syncMirror(mirror: string, routes: readonly ScannedRoute[]) {
   };
   mkdirSync(mirror, { recursive: true });
   list(mirror);
-  for (const path of existing) if (!wanted.has(path)) rmSync(path);
+  for (const path of existing) if (!wanted.has(path)) rmSync(path, { force: true });
   for (const [path, route] of wanted) {
     writeIfChanged(path, readFileSync(representative(route), "utf8"));
   }
@@ -83,5 +83,13 @@ export function writeIfChanged(path: string, text: string) {
   } catch {}
   if (current === text) return;
   mkdirSync(dirname(path), { recursive: true });
-  writeFileSync(path, text);
+  // Through a temporary file, so a concurrent build or the generator never reads a half-written one.
+  const temporary = `${path}.${process.pid}.${Math.random().toString(36).slice(2)}.tmp`;
+  try {
+    writeFileSync(temporary, text);
+    renameSync(temporary, path);
+  } catch (error) {
+    rmSync(temporary, { force: true });
+    throw error;
+  }
 }

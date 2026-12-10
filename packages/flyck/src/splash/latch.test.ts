@@ -32,6 +32,16 @@ describe("splash latch", () => {
     vi.useRealTimers();
   });
 
+  it("an image intro without minDurationMs is done at once", () => {
+    vi.useFakeTimers();
+    const fade = vi.fn();
+    const latch = createSplashLatch({ intro: { maxDurationMs: 10_000 }, onFade: fade });
+    latch.loadSettled();
+    expect(fade).toHaveBeenCalledTimes(1);
+    latch.dispose();
+    vi.useRealTimers();
+  });
+
   it("maxDurationMs fades the overlay while the first load is still pending", () => {
     vi.useFakeTimers();
     const fade = vi.fn();

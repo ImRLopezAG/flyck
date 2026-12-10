@@ -11,8 +11,11 @@ export interface AliasPattern {
   targets: string[];
 }
 
-/** Parses tsconfig's JSON with comments and trailing commas. */
-function parseJsonc(text: string): unknown {
+/**
+ * Parses tsconfig's JSON with comments and trailing commas. A `/*` comment that is never closed
+ * throws, naming `file` when given, as TypeScript reports it rather than reading on.
+ */
+export function parseJsonc(text: string, file = "tsconfig.json"): unknown {
   let out = "";
   for (let index = 0; index < text.length; index++) {
     const char = text[index]!;
@@ -24,14 +27,17 @@ function parseJsonc(text: string): unknown {
       while (index < text.length && text[index] !== "\n") index++;
       out += "\n";
     } else if (char === "/" && text[index + 1] === "*") {
-      index = text.indexOf("*/", index + 2);
-      if (index === -1) break;
-      index++;
+      const end = text.indexOf("*/", index + 2);
+      if (end === -1) throw new SyntaxError(`${file}: the /* comment at offset ${index} is never closed`);
+      index = end + 1;
+    } else if (char === "}" || char === "]") {
+      // A trailing comma, outside any string; comments are already gone from `out`.
+      out = out.replace(/,(\s*)$/, "$1") + char;
     } else {
       out += char;
     }
   }
-  return JSON.parse(out.replace(/,(\s*[}\]])/g, "$1"));
+  return JSON.parse(out);
 }
 
 interface CompilerPaths {
@@ -62,7 +68,7 @@ function readConfig(file: string, seen: Set<string>): CompilerPaths {
   if (seen.has(file) || !existsSync(file)) return {};
   seen.add(file);
   const directory = dirname(file);
-  const config = parseJsonc(readFileSync(file, "utf8")) as {
+  const config = parseJsonc(readFileSync(file, "utf8"), file) as {
     extends?: string | string[];
     compilerOptions?: { paths?: Record<string, string[]>; baseUrl?: string };
   };
@@ -79,13 +85,41 @@ function readConfig(file: string, seen: Set<string>): CompilerPaths {
   return result;
 }
 
+/**
+ * The compilerOptions keys the app's tsconfig.json sets, itself or through `extends`
+ * (comments ignored), or undefined when the file can't be parsed.
+ */
+export function readCompilerOptionKeys(root: string): Set<string> | undefined {
+  const keys = new Set<string>();
+  const visit = (file: string, seen: Set<string>) => {
+    if (seen.has(file) || !existsSync(file)) return;
+    seen.add(file);
+    const config = parseJsonc(readFileSync(file, "utf8"), file) as {
+      extends?: string | string[];
+      compilerOptions?: Record<string, unknown>;
+    };
+    for (const parent of config.extends === undefined ? [] : [config.extends].flat()) {
+      const path = resolveExtends(dirname(file), parent);
+      if (path !== undefined) visit(path, seen);
+    }
+    for (const key of Object.keys(config.compilerOptions ?? {})) keys.add(key);
+  };
+  try {
+    visit(join(root, "tsconfig.json"), new Set());
+  } catch {
+    return undefined;
+  }
+  return keys;
+}
+
 /** The `paths` patterns of the app's tsconfig.json, following `extends`. */
 export function readTsconfigPaths(root: string): AliasPattern[] {
   const { paths, baseUrl } = readConfig(join(root, "tsconfig.json"), new Set());
   if (paths === undefined) return [];
   const base = baseUrl ?? paths.directory;
-  // TypeScript prefers the pattern with the longest prefix.
-  const entries = Object.entries(paths.value).sort(([a], [b]) => b.indexOf("*") - a.indexOf("*"));
+  // TypeScript prefers an exact pattern, then the wildcard pattern with the longest prefix.
+  const prefixLength = (pattern: string) => (pattern.includes("*") ? pattern.indexOf("*") : Infinity);
+  const entries = Object.entries(paths.value).sort(([a], [b]) => prefixLength(b) - prefixLength(a));
   return entries.map(([pattern, targets]) => {
     const star = pattern.indexOf("*");
     return {
@@ -107,7 +141,8 @@ export function expandAlias(patterns: readonly AliasPattern[], source: string): 
     if (source.length < pattern.prefix.length + pattern.suffix.length) continue;
     if (!source.startsWith(pattern.prefix) || !source.endsWith(pattern.suffix)) continue;
     const matched = source.slice(pattern.prefix.length, source.length - pattern.suffix.length);
-    return pattern.targets.map((target) => target.replace("*", matched));
+    // A function, so `$&` or `$'` in the import isn't read as a replacement pattern.
+    return pattern.targets.map((target) => target.replace("*", () => matched));
   }
   return undefined;
 }

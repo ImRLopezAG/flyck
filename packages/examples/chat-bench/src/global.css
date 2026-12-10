@@ -1,0 +1,7 @@
+@import "tailwindcss";
+
+/* The app's teal and its missed-call red, as Tailwind colours (`bg-accent`, `border-accent`). */
+@theme {
+  --color-accent: #1f9d8b;
+  --color-missed: #e5484d;
+}

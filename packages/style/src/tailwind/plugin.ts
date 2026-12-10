@@ -5,7 +5,13 @@ import { readFile } from "node:fs/promises";
 import { createRequire } from "node:module";
 import { dirname, extname, join, resolve } from "node:path";
 import type { Plugin } from "rolldown";
-import { classNamePlugin, sharedStyles, type PluginContext, type SharedPluginOptions } from "../core/plugin";
+import {
+  classNamePlugin,
+  sharedStyles,
+  validateSharedOptions,
+  type PluginContext,
+  type SharedPluginOptions,
+} from "../core/plugin";
 import { PRESET } from "./preset";
 
 export type { PluginContext };
@@ -39,7 +45,8 @@ async function resolveTailwind(id: string, base: string): Promise<string | undef
  * compiles it to Nitro UI props.
  */
 export default function tailwindPlugin(context: PluginContext, options: TailwindPluginOptions = {}): Plugin[] {
-  const shared = sharedStyles(context, "tailwind");
+  validateSharedOptions("tailwind", options);
+  const shared = sharedStyles(context, "tailwind", options);
   const cssFile = resolve(context.root, options.css ?? "src/global.css");
   const dependencies = new Set<string>();
   let compiler: Awaited<ReturnType<typeof compile>> | undefined;
@@ -73,7 +80,8 @@ export default function tailwindPlugin(context: PluginContext, options: Tailwind
   const front: Plugin = {
     name: "nitro-style:tailwind",
     async buildStart() {
-      await setup();
+      // A watch rebuild starts here too; watchChange has already caught up with what changed.
+      if (compiler === undefined) await setup();
       this.addWatchFile(cssFile);
       for (const dependency of dependencies) this.addWatchFile(dependency);
     },

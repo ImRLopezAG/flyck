@@ -1,10 +1,21 @@
 import "../test/register";
 import { NitroModules } from "nitro-core";
+import { Platform } from "nitro-ui-core";
 import type { ReactElement } from "react";
 import { renderToString } from "react-dom/server";
 import { describe, expect, it, vi } from "vite-plus/test";
 import { renderedNativeViews } from "../test/stubs/nitro-ui-renderer";
 import { configureAccessibility } from "flyck/kit";
+
+/** Runs `run` with the platform reported as Android, so `android` options apply. */
+function onAndroid<T>(run: () => T): T {
+  Platform.OS = "android";
+  try {
+    return run();
+  } finally {
+    Platform.OS = "ios";
+  }
+}
 import {
   ActionSheet,
   Alert,
@@ -53,14 +64,16 @@ describe("shared controls", () => {
     const value = new Date(Date.UTC(2026, 11, 4));
     const view = draw(<DatePicker value={value} mode="datetime" onChange={onChange} ios={{ pickerStyle: "inline" }} />);
     expect(view.props).toMatchObject({ value: value.getTime(), mode: "datetime", pickerStyle: "inline" });
-    expect(Number.isNaN(view.props.minimum)).toBe(true);
+    // No limit is undefined, which stays === across renders (NaN never equals itself).
+    expect(view.props.minimum).toBeUndefined();
+    expect(view.props.maximum).toBeUndefined();
     (view.props as unknown as Change<number>).onChange(value.getTime() + 1000);
     expect(onChange).toHaveBeenCalledWith(new Date(value.getTime() + 1000));
   });
 
   it("ProgressView is a clamped bar with a value and indeterminate without", () => {
     expect(draw(<ProgressView value={1.5} />).props).toMatchObject({ progress: 1, variant: "" });
-    expect(draw(<LoadingIndicator android={{ variant: "loading" }} />).props).toMatchObject({
+    expect(onAndroid(() => draw(<LoadingIndicator android={{ variant: "loading" }} />)).props).toMatchObject({
       progress: -1,
       variant: "loading",
     });
@@ -69,7 +82,7 @@ describe("shared controls", () => {
   it("TextField rejects `secure` with `multiline`, whose multiline input would show the text", () => {
     // @ts-expect-error A secure field cannot be multiline.
     expect(() => draw(<TextField value="" secure multiline />)).toThrow(/secure.*multiline/);
-    expect(() => draw(<TextField value="" secure android={{ multiline: { maxLines: 3 } }} />)).toThrow(
+    expect(() => onAndroid(() => draw(<TextField value="" secure android={{ multiline: { maxLines: 3 } }} />))).toThrow(
       /secure.*multiline/,
     );
     // Outside development the field stays masked: it is a single-line secure field.

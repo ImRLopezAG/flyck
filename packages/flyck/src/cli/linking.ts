@@ -224,37 +224,42 @@ export interface LinkingPlan {
 export function planLinking(root: string, linking: LinkingPluginOptions): LinkingPlan {
   const outputs: Output[] = [];
   const notes: string[] = [];
-  const ios = iosAppFolder(root);
+  // An app may have only one platform's project; each part runs only when its folder exists.
+  if (existsSync(join(root, "ios"))) {
+    const ios = iosAppFolder(root);
 
-  const sceneDelegate = join(ios, "SceneDelegate.swift");
-  if (existsSync(sceneDelegate)) {
-    const next = withSceneDelegateBase(readFileSync(sceneDelegate, "utf8"));
-    if (next === undefined) notes.push(`${basename(sceneDelegate)}: make SceneDelegate subclass ${IOS_BASE.to}.`);
-    else outputs.push({ path: sceneDelegate, text: next });
-  } else {
-    notes.push(`ios: no SceneDelegate.swift; make the app's scene delegate subclass ${IOS_BASE.to}.`);
-  }
+    const sceneDelegate = join(ios, "SceneDelegate.swift");
+    if (existsSync(sceneDelegate)) {
+      const next = withSceneDelegateBase(readFileSync(sceneDelegate, "utf8"));
+      if (next === undefined) notes.push(`${basename(sceneDelegate)}: make SceneDelegate subclass ${IOS_BASE.to}.`);
+      else outputs.push({ path: sceneDelegate, text: next });
+    } else {
+      notes.push(`ios: no SceneDelegate.swift; make the app's scene delegate subclass ${IOS_BASE.to}.`);
+    }
 
-  const plistPath = join(ios, "Info.plist");
-  const plist = parsePlist(readFileSync(plistPath, "utf8"));
-  if (!isDict(plist)) throw new Error("Info.plist is not a dictionary.");
-  const domains = linking.domains ?? [];
-  const owned = ownedDomains(plist);
-  outputs.push({
-    path: plistPath,
-    text: writePlist(withOwnedDomains(withUrlSchemes(plist, linking.schemes ?? []), domains)),
-  });
+    const plistPath = join(ios, "Info.plist");
+    const plist = parsePlist(readFileSync(plistPath, "utf8"));
+    if (!isDict(plist)) throw new Error("Info.plist is not a dictionary.");
+    const domains = linking.domains ?? [];
+    const owned = ownedDomains(plist);
+    outputs.push({
+      path: plistPath,
+      text: writePlist(withOwnedDomains(withUrlSchemes(plist, linking.schemes ?? []), domains)),
+    });
 
-  const existing = findEntitlements(ios);
-  if (existing !== undefined || domains.length > 0) {
-    const path = existing ?? join(ios, `${basename(ios)}.entitlements`);
-    const current = existing === undefined ? {} : parsePlist(readFileSync(existing, "utf8"));
-    if (!isDict(current)) throw new Error(`${basename(path)} is not a dictionary.`);
-    outputs.push({ path, text: writePlist(withAppLinks(current, domains, owned)) });
-    if (existing === undefined) {
-      notes.push(`ios: set the app target's Code Signing Entitlements to ${basename(ios)}/${basename(path)}.`);
+    const existing = findEntitlements(ios);
+    if (existing !== undefined || domains.length > 0) {
+      const path = existing ?? join(ios, `${basename(ios)}.entitlements`);
+      const current = existing === undefined ? {} : parsePlist(readFileSync(existing, "utf8"));
+      if (!isDict(current)) throw new Error(`${basename(path)} is not a dictionary.`);
+      outputs.push({ path, text: writePlist(withAppLinks(current, domains, owned)) });
+      if (existing === undefined) {
+        notes.push(`ios: set the app target's Code Signing Entitlements to ${basename(ios)}/${basename(path)}.`);
+      }
     }
   }
+
+  if (!existsSync(join(root, "android"))) return { outputs, notes };
 
   const activity = findMainActivity(root);
   if (activity !== undefined) {
@@ -276,41 +281,45 @@ export function planLinking(root: string, linking: LinkingPluginOptions): Linkin
 /** What differs between the plugin's `linking` option and the native files, one line each. */
 export function doctorLinking(root: string, linking: LinkingPluginOptions): string[] {
   const problems: string[] = [];
-  const ios = iosAppFolder(root);
   const schemes = linking.schemes ?? [];
   const domains = linking.domains ?? [];
+  if (existsSync(join(root, "ios"))) {
+    const ios = iosAppFolder(root);
 
-  const sceneDelegate = join(ios, "SceneDelegate.swift");
-  if (!existsSync(sceneDelegate) || !subclassesRouterDelegate(readFileSync(sceneDelegate, "utf8"))) {
-    problems.push(`ios: SceneDelegate does not subclass ${IOS_BASE.to}.`);
+    const sceneDelegate = join(ios, "SceneDelegate.swift");
+    if (!existsSync(sceneDelegate) || !subclassesRouterDelegate(readFileSync(sceneDelegate, "utf8"))) {
+      problems.push(`ios: SceneDelegate does not subclass ${IOS_BASE.to}.`);
+    }
+    const plist = parsePlist(readFileSync(join(ios, "Info.plist"), "utf8")) as Dict;
+    const types = Array.isArray(plist.CFBundleURLTypes) ? plist.CFBundleURLTypes : [];
+    const own = types.find(isOwnUrlType) as Dict | undefined;
+    const listed = (Array.isArray(own?.CFBundleURLSchemes) ? own.CFBundleURLSchemes : []).filter(
+      (entry): entry is string => typeof entry === "string",
+    );
+    for (const scheme of schemes) {
+      if (!listed.includes(scheme)) problems.push(`ios: URL scheme "${scheme}" is missing from Info.plist.`);
+    }
+    for (const scheme of listed) {
+      if (!schemes.includes(scheme))
+        problems.push(`ios: Info.plist lists URL scheme "${scheme}", which app.json does not.`);
+    }
+    const entitlementsPath = findEntitlements(ios);
+    const entitlements =
+      entitlementsPath === undefined ? {} : (parsePlist(readFileSync(entitlementsPath, "utf8")) as Dict);
+    const appLinks = (Array.isArray(entitlements[ASSOCIATED_DOMAINS]) ? entitlements[ASSOCIATED_DOMAINS] : [])
+      .filter(isAppLink)
+      .map((entry) => entry.slice("applinks:".length));
+    for (const domain of domains) {
+      if (!appLinks.includes(domain))
+        problems.push(`ios: associated domain "applinks:${domain}" is missing from the entitlements.`);
+    }
+    for (const domain of appLinks) {
+      if (ownedDomains(plist).includes(domain) && !domains.includes(domain))
+        problems.push(`ios: the entitlements list "applinks:${domain}", which app.json does not.`);
+    }
   }
-  const plist = parsePlist(readFileSync(join(ios, "Info.plist"), "utf8")) as Dict;
-  const types = Array.isArray(plist.CFBundleURLTypes) ? plist.CFBundleURLTypes : [];
-  const own = types.find(isOwnUrlType) as Dict | undefined;
-  const listed = (Array.isArray(own?.CFBundleURLSchemes) ? own.CFBundleURLSchemes : []).filter(
-    (entry): entry is string => typeof entry === "string",
-  );
-  for (const scheme of schemes) {
-    if (!listed.includes(scheme)) problems.push(`ios: URL scheme "${scheme}" is missing from Info.plist.`);
-  }
-  for (const scheme of listed) {
-    if (!schemes.includes(scheme))
-      problems.push(`ios: Info.plist lists URL scheme "${scheme}", which app.json does not.`);
-  }
-  const entitlementsPath = findEntitlements(ios);
-  const entitlements =
-    entitlementsPath === undefined ? {} : (parsePlist(readFileSync(entitlementsPath, "utf8")) as Dict);
-  const appLinks = (Array.isArray(entitlements[ASSOCIATED_DOMAINS]) ? entitlements[ASSOCIATED_DOMAINS] : [])
-    .filter(isAppLink)
-    .map((entry) => entry.slice("applinks:".length));
-  for (const domain of domains) {
-    if (!appLinks.includes(domain))
-      problems.push(`ios: associated domain "applinks:${domain}" is missing from the entitlements.`);
-  }
-  for (const domain of appLinks) {
-    if (ownedDomains(plist).includes(domain) && !domains.includes(domain))
-      problems.push(`ios: the entitlements list "applinks:${domain}", which app.json does not.`);
-  }
+
+  if (!existsSync(join(root, "android"))) return problems;
 
   const activity = findMainActivity(root);
   if (activity === undefined || !extendsRouterActivity(readFileSync(activity, "utf8"))) {

@@ -98,8 +98,15 @@ final class HybridBackgroundTasks: HybridBackgroundTasksSpec {
 
   func schedule(taskId: String, schedule: NativeTaskSchedule) throws -> Bool {
     guard TaskIdentifiers.permitted().contains(TaskIdentifiers.identifier(of: taskId)) else { return false }
-    TaskSchedules.save(taskId, schedule)
-    TaskSchedules.submit(taskId)
+    // Every launch evaluates the bundle and lands here. A submit replaces the pending request and
+    // pushes its earliest date out again, so a task whose interval is longer than the gap between
+    // launches would never run. Submit only when the schedule changed or nothing is pending.
+    let changed = TaskSchedules.save(taskId, schedule)
+    if changed {
+      TaskSchedules.submit(taskId)
+    } else {
+      TaskSchedules.submitIfNotPending(taskId)
+    }
     return true
   }
 
@@ -108,13 +115,18 @@ final class HybridBackgroundTasks: HybridBackgroundTasksSpec {
     BGTaskScheduler.shared.cancel(taskRequestWithIdentifier: TaskIdentifiers.identifier(of: taskId))
   }
 
+  /// Background tasks begun by `beginFinish` and not yet ended. Main thread only. The expiry
+  /// handler and `endFinish` both end the task; only the first one that runs does.
+  private static var activeFinishes: Set<Int> = []
+
   func beginFinish(onExpire: any Callback<(), Void>) throws -> String {
     var id = UIBackgroundTaskIdentifier.invalid
     let begin = {
       id = UIApplication.shared.beginBackgroundTask(withName: "flyck.finishInBackground") {
         Self.call { try onExpire.callSync() }
-        UIApplication.shared.endBackgroundTask(id)
+        Self.endFinishOnMain(id.rawValue)
       }
+      if id != .invalid { Self.activeFinishes.insert(id.rawValue) }
     }
     if Thread.isMainThread { begin() } else { DispatchQueue.main.sync(execute: begin) }
     return String(id.rawValue)
@@ -122,7 +134,12 @@ final class HybridBackgroundTasks: HybridBackgroundTasksSpec {
 
   func endFinish(token: String) throws {
     guard let raw = Int(token) else { return }
-    DispatchQueue.main.async { UIApplication.shared.endBackgroundTask(UIBackgroundTaskIdentifier(rawValue: raw)) }
+    DispatchQueue.main.async { Self.endFinishOnMain(raw) }
+  }
+
+  private static func endFinishOnMain(_ raw: Int) {
+    guard activeFinishes.remove(raw) != nil else { return }
+    UIApplication.shared.endBackgroundTask(UIBackgroundTaskIdentifier(rawValue: raw))
   }
 
   private static func call(_ body: () throws -> Void) {
@@ -134,14 +151,30 @@ final class HybridBackgroundTasks: HybridBackgroundTasksSpec {
 enum TaskSchedules {
   private static let key = "dev.flyck.task-schedules"
 
-  static func save(_ taskId: String, _ schedule: NativeTaskSchedule) {
+  /// Stores the schedule, and returns whether it differs from the stored one.
+  @discardableResult
+  static func save(_ taskId: String, _ schedule: NativeTaskSchedule) -> Bool {
     var all = stored()
-    all[taskId] = [
+    let entry: [String: Any] = [
       "intervalSeconds": schedule.intervalSeconds,
       "network": schedule.network.stringValue,
       "charging": schedule.charging,
     ]
+    if let previous = all[taskId] as? [String: Any], NSDictionary(dictionary: previous).isEqual(to: entry) {
+      return false
+    }
+    all[taskId] = entry
     UserDefaults.standard.set(all, forKey: key)
+    return true
+  }
+
+  /// Submits the task's request unless iOS already has one pending for it.
+  static func submitIfNotPending(_ taskId: String) {
+    let identifier = TaskIdentifiers.identifier(of: taskId)
+    BGTaskScheduler.shared.getPendingTaskRequests { requests in
+      guard !requests.contains(where: { $0.identifier == identifier }) else { return }
+      submit(taskId)
+    }
   }
 
   static func remove(_ taskId: String) {

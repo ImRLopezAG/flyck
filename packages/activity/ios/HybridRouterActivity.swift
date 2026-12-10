@@ -81,12 +81,36 @@ final class HybridRouterActivity: HybridRouterActivitySpec {
   func updateLiveActivity(id: String, stateJson: String) throws {
     guard #available(iOS 16.2, *), let activity = Self.activity(id) else { return }
     let state = FlyckActivityAttributes.ContentState(json: stateJson, url: activity.content.state.url)
-    Task { await activity.update(ActivityContent(state: state, staleDate: nil)) }
+    Self.enqueue(id) { await activity.update(ActivityContent(state: state, staleDate: nil)) }
   }
 
   func endLiveActivity(id: String) throws {
     guard #available(iOS 16.2, *), let activity = Self.activity(id) else { return }
-    Task { await activity.end(nil, dismissalPolicy: .immediate) }
+    Self.enqueue(id, ending: true) { await activity.end(nil, dismissalPolicy: .immediate) }
+  }
+
+  private static let queueLock = NSLock()
+  /// The latest queued work per activity. Unstructured tasks may run in any order, so each one
+  /// waits for the one before it: a rapid update then end must not end before it updates.
+  private static var queues: [String: Task<Void, Never>] = [:]
+
+  private static func enqueue(_ id: String, ending: Bool = false, _ work: @escaping @Sendable () async -> Void) {
+    queueLock.lock()
+    defer { queueLock.unlock() }
+    let previous = queues[id]
+    let task = Task {
+      await previous?.value
+      await work()
+    }
+    queues[id] = task
+    if ending { Task { await task.value; forget(id, task) } }
+  }
+
+  /// Drops an ended activity's queue, unless work was queued after the end.
+  private static func forget(_ id: String, _ task: Task<Void, Never>) {
+    queueLock.lock()
+    defer { queueLock.unlock() }
+    if queues[id] == task { queues.removeValue(forKey: id) }
   }
 
   @available(iOS 16.2, *)

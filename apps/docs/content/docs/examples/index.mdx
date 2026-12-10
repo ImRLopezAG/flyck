@@ -1,32 +1,28 @@
 ---
 title: Examples
-description: Five example apps in the repository, what each one shows and how to run it.
+description: The example app in the repository, what it shows and how to run it.
 ---
 
 <Status kind="implemented" />
 
-The apps in `packages/examples` are small, real apps built on flyck's public exports. Each one has a README with its own details.
+`packages/examples` holds one app, built on Flyck's public exports. Its README has the details.
 
 | Example | Shows | Needs a server |
 | --- | --- | --- |
-| [Settings](/docs/examples/settings) | MMKV preferences, theme, language, toasts, permissions, flags and forms. | No |
-| [Chat](/docs/examples/chat) | Sign-in, a biometric lock, notifications, an offline outbox and deep links. | Yes, the dev backend on port 8787. |
-| [Kitchen sink](/docs/examples/kitchen-sink) | Navigation and native UI: tabs, modals, sheets, header search, slots and the controls. | No |
-| [Notes offline](/docs/examples/notes-offline) | A local-first database with optional sync. | Only for the optional sync step, a mock on port 8788. |
-| [Todo REST](/docs/examples/todo-rest) | A REST-backed list with offline changes, plus a local list sent through an outbox. | Yes, the dev REST server on port 8793. |
+| [Chat benchmark](/docs/examples/chat-bench) | A messenger on most of Flyck's packages: tabs, stacks, a drawer, modals and sheets, sign-in and a biometric lock, a local database and an offline outbox, notifications, sharing, voice messages, purchases, flags, i18n and telemetry, with a 10,000-message list. | No |
 
-Two other apps in the folder are test harnesses rather than examples: `sync-lab`, the regression lab for the router's features, run on device, and `layout-lab`, which shows the `src/app` and `modules/` layout from [Project structure](/docs/getting-started/project-structure).
+The same app hosts the framework's device test suite. `__tests__` checks the app; `__tests__/lab` checks the framework's features one by one (tabs, stacks, sheets, slots, glass bars, swipe actions, forms, auth adapters, telemetry, intl, notifications, env, flags, accessibility and more), mostly against route trees each test builds itself. Settings › Developer › Lab holds the few routes those tests need from the real app. See [Testing](/docs/guides/testing#the-lab-harness-suite).
 
 ## Running any example
 
-Native bundles read flyck from `packages/flyck/dist`, so build it first. From the repository root:
+Native bundles read `flyck` from `packages/flyck/dist`, so build it first. From the repository root:
 
 ```bash
 bun install
 bun run build
 ```
 
-Then, from the example's folder:
+Then, from `packages/examples/chat-bench`:
 
 ```bash
 bunx nitro-ui prepare
@@ -37,5 +33,5 @@ bun run android -- --device <emulator serial>
 Harness tests run on a device or emulator with `bunx nitro-ui test --platform ios|android --device <id>`.
 
 <Callout type="info" title="A fresh checkout has no route tree">
-  Each example's `src/routeTree.gen.ts` is gitignored. On a fresh checkout it does not exist until the first bundle or native build generates it, so an editor or `tsc` reports a missing `routeTree.gen` until then. See [Project structure](/docs/getting-started/project-structure).
+  The app's `src/routeTree.gen.ts` is gitignored. On a fresh checkout it does not exist until the first bundle or native build generates it, so an editor or `tsc` reports a missing `routeTree.gen` until then. See [Project structure](/docs/getting-started/project-structure).
 </Callout>

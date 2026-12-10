@@ -61,6 +61,7 @@ namespace margelo::nitro::flyck_auth {
     Promise<swift::Optional<swift::String>> secureGet(const swift::String& key);
     Promise<void> secureSet(const swift::String& key, const swift::String& value);
     Promise<void> secureDelete(const swift::String& key);
+    Promise<void> secureDeleteCopy(const swift::String& key, bool protectedCopy);
     Promise<swift::Optional<swift::String>> openAuthSession(const swift::String& url, const swift::String& callbackUrl, bool ephemeral);
     ::FlyckAuth::BiometricStatusInfo biometricStatus();
     Promise<::FlyckAuth::BiometricOutcome> authenticate(const swift::String& prompt, bool allowDeviceCredential);

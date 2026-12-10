@@ -8,10 +8,12 @@
 #include <FlyckShare/private/FlyckShareOnLoad.hpp>
 #include <NitroModules/HybridClassRegistry.hpp>
 #include <FlyckShare/private/JHybridShareSpec.hpp>
+#include <FlyckShare/private/JCallback_void_IncomingShare.hpp>
 
 namespace margelo::nitro::flyck_share {
   void registerAllNatives() {
     margelo::nitro::flyck_share::JHybridShareSpec::CxxPart::registerNatives();
+    margelo::nitro::flyck_share::JCallback_void_IncomingShare::registerNatives();
 
     HybridClassRegistry::registerHybridClass("flyck_share.Share", JHybridShareSpec::Class::get());
   }

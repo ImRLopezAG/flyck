@@ -20,12 +20,31 @@ export const ROOT_OUTLET = "main";
 interface RouteLike {
   id: string;
   fullPath: string;
-  options: { navigator?: string; presentation?: string };
+  options: { navigator?: string; presentation?: string; tabOrder?: readonly string[] };
   children?: RouteLike[] | Record<string, RouteLike>;
   init(originalIndex: number): void;
 }
 
 const childrenOf = (route: RouteLike) => (route.children === undefined ? [] : Object.values(route.children));
+
+/** A tab's name in `tabOrder`: the last segment of its route id, `/_tabs/updates` → `updates`. */
+const tabName = (id: string) => id.slice(id.lastIndexOf("/") + 1);
+
+/**
+ * Sorts tab route ids by a tabs layout's `tabOrder`. Tabs it does not name keep their file order,
+ * after the named ones.
+ */
+export function orderTabs(ids: readonly string[], order: readonly string[] | undefined): string[] {
+  if (order === undefined) return [...ids];
+  const rank = (id: string) => {
+    const index = order.indexOf(tabName(id));
+    return index === -1 ? order.length : index;
+  };
+  return ids
+    .map((id, index) => ({ id, index }))
+    .sort((a, b) => rank(a.id) - rank(b.id) || a.index - b.index)
+    .map((entry) => entry.id);
+}
 
 const segmentsOf = (path: string) => path.split("/").filter((segment) => segment !== "");
 
@@ -79,7 +98,13 @@ export function deriveOutletLayout(routeTree: AnyRoute, initialHref: string): Ou
       if (Object.values(navigators).some((info) => info.kind === "tabs")) {
         throw new Error(`Only one tabs layout is supported; "${route.id}" is a second one.`);
       }
-      navigators[route.id] = { kind: "tabs", tabs: childrenOf(route).map((child) => child.id) };
+      navigators[route.id] = {
+        kind: "tabs",
+        tabs: orderTabs(
+          childrenOf(route).map((child) => child.id),
+          route.options.tabOrder,
+        ),
+      };
     }
   }
   if (!rootIsTabs) {
@@ -138,6 +163,11 @@ export function deriveOutletLayout(routeTree: AnyRoute, initialHref: string): Ou
     return { outlet, ancestors, modal, tab: modal ? tabAbove(best) : undefined };
   }
 
+  const tabsLayout = Object.values(navigators).find((info) => info.kind === "tabs");
+  if (tabsLayout?.kind === "tabs") {
+    const position = new Map(tabsLayout.tabs.map((id, index) => [id, index]));
+    tabs.sort((a, b) => (position.get(a.id) ?? 0) - (position.get(b.id) ?? 0));
+  }
   const tabIds = tabs.map((tab) => tab.id);
   if (rootIsTabs) {
     return { options: { tabs, resolve }, layout: { kind: "tabs", tabs: tabIds }, navigators };

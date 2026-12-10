@@ -1,8 +1,8 @@
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { afterEach, beforeEach, expect, test } from "vite-plus/test";
-import { envFileNames, loadEnvFiles } from "./loadEnvFiles";
+import { afterEach, beforeEach, expect, test, vi } from "vite-plus/test";
+import { bunLoadedEnvFiles, envFileNames, loadEnv, loadEnvFiles, parseEnv } from "./loadEnvFiles";
 
 let root: string;
 
@@ -50,12 +50,37 @@ test("a process variable overrides every file value", () => {
   expect(values).toEqual({ NITRO_PUBLIC_API_URL: "https://process.example" });
 });
 
-test("a process copy of a file value, as Bun loads .env itself, does not beat a platform file", () => {
+test("a process value wins even when it equals a lower file's value", () => {
   write(".env", "NITRO_PUBLIC_API_URL=https://env.example\n");
   write(".env.ios", "NITRO_PUBLIC_API_URL=https://ios.example\n");
   const processEnv = { NITRO_PUBLIC_API_URL: "https://env.example" };
-  const values = loadEnvFiles({ ...base, root, platform: "ios", processEnv });
+  const { values, sources } = loadEnv({ ...base, root, platform: "ios", processEnv });
+  expect(values).toEqual({ NITRO_PUBLIC_API_URL: "https://env.example" });
+  expect(sources).toEqual({ NITRO_PUBLIC_API_URL: "process" });
+});
+
+test("a runtime's copy of a file it loads itself does not beat a platform file", () => {
+  write(".env", "NITRO_PUBLIC_API_URL=https://env.example\n");
+  write(".env.ios", "NITRO_PUBLIC_API_URL=https://ios.example\n");
+  const processEnv = { NITRO_PUBLIC_API_URL: "https://env.example" };
+  const { values, sources } = loadEnv({ ...base, root, platform: "ios", processEnv, runtimeLoadedFiles: [".env"] });
   expect(values).toEqual({ NITRO_PUBLIC_API_URL: "https://ios.example" });
+  expect(sources).toEqual({ NITRO_PUBLIC_API_URL: ".env.ios" });
+});
+
+test("a process value that differs from the runtime's copy still wins", () => {
+  write(".env", "NITRO_PUBLIC_API_URL=https://env.example\n");
+  write(".env.ios", "NITRO_PUBLIC_API_URL=https://ios.example\n");
+  const processEnv = { NITRO_PUBLIC_API_URL: "https://ci.example" };
+  const { values } = loadEnv({ ...base, root, platform: "ios", processEnv, runtimeLoadedFiles: [".env"] });
+  expect(values).toEqual({ NITRO_PUBLIC_API_URL: "https://ci.example" });
+});
+
+test("Bun's files follow NODE_ENV", () => {
+  if (process.versions.bun === undefined) return;
+  expect(bunLoadedEnvFiles({ NODE_ENV: "production" })).toEqual([".env", ".env.production", ".env.local"]);
+  expect(bunLoadedEnvFiles({ NODE_ENV: "test" })).toEqual([".env", ".env.test"]);
+  expect(bunLoadedEnvFiles({})).toEqual([".env", ".env.development", ".env.local"]);
 });
 
 test("unprefixed variables are dropped", () => {
@@ -98,4 +123,36 @@ test("candidate files include ones that do not exist yet, in precedence order", 
     ".env.production",
     ".env.production.local",
   ]);
+});
+
+test("an empty value does not swallow the next line", () => {
+  expect(parseEnv("NITRO_PUBLIC_FOO=\nSECRET_KEY=abc\n")).toEqual({ NITRO_PUBLIC_FOO: "", SECRET_KEY: "abc" });
+  expect(parseEnv("A=\n\nB=2\n")).toEqual({ A: "", B: "2" });
+});
+
+test("a __proto__ name is ignored with one warning", () => {
+  const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+  try {
+    const values = parseEnv("__proto__=x\nA=1\nexport __proto__='{}'\n", ".env.local");
+    expect(values).toEqual({ A: "1" });
+    expect(Object.getPrototypeOf(values)).toBe(Object.prototype);
+    expect(Object.hasOwn(values, "__proto__")).toBe(false);
+    expect(warn).toHaveBeenCalledTimes(1);
+    expect(warn.mock.calls[0]![0]).toContain(".env.local");
+  } finally {
+    warn.mockRestore();
+  }
+});
+
+test("a __proto__ process variable can't set a prototype", () => {
+  const processEnv = { ["__proto__"]: "x", NITRO_PUBLIC_A: "1" } as Record<string, string>;
+  Object.defineProperty(processEnv, "__proto__", { value: "x", enumerable: true });
+  const { values } = loadEnv({ ...base, root, prefix: "", processEnv });
+  expect(Object.getPrototypeOf(values)).toBe(null);
+  expect(values.NITRO_PUBLIC_A).toBe("1");
+});
+
+test("a backslash is literal in single and backtick quotes", () => {
+  expect(parseEnv("A='x\\'\nB='y'\nC=`z\\`\nD=`w`\n")).toEqual({ A: "x\\", B: "y", C: "z\\", D: "w" });
+  expect(parseEnv('E="a\\"b"\n')).toEqual({ E: 'a\\"b' });
 });

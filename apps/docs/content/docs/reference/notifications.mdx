@@ -18,7 +18,7 @@ import { /* ... */ } from "@flyck/notifications";
 | `cancel` | function | Removes the notification with `id`, whether pending or already shown. | `packages/notifications/src/index.ts` |
 | `getPushToken` | function | The device's push token: APNs on iOS, FCM on Android when the plugin's `android.provider` is `fcm`. | `packages/notifications/src/index.ts` |
 | `onSilentPush` | function | Runs `handler` for each silent push (`content-available` on iOS, a data-only message on Android), also when the push starts the app in the background with no window. | `packages/notifications/src/silent.ts` |
-| `onTokenChange` | function | Calls `listener` with each new push token the service issues. | `packages/notifications/src/index.ts` |
+| `onTokenChange` | function | Calls `listener` with the current push token, then with each new one the service issues. | `packages/notifications/src/index.ts` |
 | `requestPermission` | function | Asks for permission to show notifications: the system prompt the first time, the stored answer after. | `packages/notifications/src/index.ts` |
 | `schedule` | function | Schedules a local notification and resolves to its id. | `packages/notifications/src/index.ts` |
 | `setBadge` | function | Sets the app icon's badge count on iOS; 0 clears it. | `packages/notifications/src/index.ts` |

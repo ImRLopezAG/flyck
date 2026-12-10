@@ -1,6 +1,7 @@
 import type { SharedViewProps } from "nitro-ui-renderer";
 import type { ReactNode } from "react";
 import { NativeSlider, useControlTint } from "./base/controls";
+import { useStableCallback } from "./base/controlled";
 import { platformProps } from "./Button";
 
 /** Props a slider has on both platforms. */
@@ -34,7 +35,7 @@ export function Slider(props: SliderProps): ReactNode {
       maximum={max ?? 1}
       step={step ?? 0}
       disabled={disabled === true}
-      onChange={(next) => onChange?.(next)}
+      onChange={useStableCallback(onChange)}
     />
   );
 }

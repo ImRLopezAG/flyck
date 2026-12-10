@@ -32,6 +32,10 @@ export interface BackgroundTransfers {
   download(options: TransferOptions): void;
   /** Uploads `file` to `url` natively, even if the app is suspended or killed meanwhile. */
   upload(options: UploadOptions): void;
+  /**
+   * Stops the transfer `id`. A cancelled transfer reports no result, and starting a transfer with
+   * an id that is still running replaces it the same way: only the new one reports.
+   */
   cancel(id: string): void;
   /**
    * Receives each finished transfer, including those that finished while the app was not

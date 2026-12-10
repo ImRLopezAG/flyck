@@ -20,15 +20,29 @@ export interface SyncPolicy {
 
 const controllers = new WeakMap<object, ReturnType<typeof connect>>();
 
+/** Base and cap of the retry delay after a failed scheduled push. */
+const RETRY_BASE_MS = 1000;
+const RETRY_MAX_MS = 60_000;
+
+function validate(policy: SyncPolicy) {
+  if (policy.pull?.every !== undefined && (!Number.isFinite(policy.pull.every) || policy.pull.every <= 0))
+    throw new TypeError("Sync pull interval must be positive");
+  if (policy.push && (!Number.isFinite(policy.push.debounce) || policy.push.debounce < 0))
+    throw new TypeError("Sync push debounce must be nonnegative");
+}
+
 /** Opts one database into scheduling. Multiple windows share one scheduler and status source. */
 export function createSync(
   policy: SyncPolicy,
-  options: { windowId?: string; onPushError?: (error: unknown) => void } = {},
+  options: { windowId?: string; onPushError?: (error: unknown) => void; temporary?: boolean } = {},
 ) {
   let controller = controllers.get(policy.db);
   if (!controller) {
-    controller = connect(policy, options.onPushError);
+    controller = connect(policy, options.onPushError, options.temporary === true);
     controllers.set(policy.db, controller);
+  } else if (controller.temporary && !options.temporary) {
+    // A headless syncDatabase() ran before the router connected; the real policy takes over.
+    controller.adopt(policy, options.onPushError);
   }
   controller.refs++;
   const own = controller;
@@ -42,7 +56,7 @@ export function createSync(
   return {
     /** Call after direct SQL writes; collection handlers report their writes automatically. */
     changed: () => databaseChanged(policy.db),
-    sync: (options?: { signal?: AbortSignal }) => syncDatabase(policy.db, options),
+    sync: (options?: { signal?: AbortSignal }) => own.sync(options),
     dispose() {
       if (disposed) return;
       disposed = true;
@@ -55,12 +69,10 @@ export function createSync(
   };
 }
 
-function connect(policy: SyncPolicy, defaultError?: (error: unknown) => void) {
+function connect(policy: SyncPolicy, defaultError: ((error: unknown) => void) | undefined, temporary: boolean) {
   const { db } = policy;
-  if (policy.pull?.every !== undefined && (!Number.isFinite(policy.pull.every) || policy.pull.every <= 0))
-    throw new TypeError("Sync pull interval must be positive");
-  if (policy.push && (!Number.isFinite(policy.push.debounce) || policy.push.debounce < 0))
-    throw new TypeError("Sync push debounce must be nonnegative");
+  validate(policy);
+  let retries = 0;
   const store = mutationStorage();
   const key = `flyck.sync:${db.path}`;
   const saved = Number(store.getItem(key) ?? 0);
@@ -103,6 +115,7 @@ function connect(policy: SyncPolicy, defaultError?: (error: unknown) => void) {
       if (!disposed) {
         failures.delete(name);
         if (name === "push") {
+          retries = 0;
           pending = Math.max(0, pending - acknowledged);
           persist();
         }
@@ -113,14 +126,18 @@ function connect(policy: SyncPolicy, defaultError?: (error: unknown) => void) {
     } catch (cause) {
       error = true;
       if (!disposed) {
+        // Report once per failure streak rather than toasting every retry.
+        const firstFailure = !failures.has(name);
         failures.add(name);
         update();
         if (name === "push") {
-          try {
-            (policy.onPushError ?? defaultError)?.(cause);
-          } catch (callbackError) {
-            console.error("flyck: sync error callback failed", callbackError);
-          }
+          if (firstFailure)
+            try {
+              (policy.onPushError ?? defaultError)?.(cause);
+            } catch (callbackError) {
+              console.error("flyck: sync error callback failed", callbackError);
+            }
+          scheduleRetry();
         }
       }
       throw cause;
@@ -149,6 +166,7 @@ function connect(policy: SyncPolicy, defaultError?: (error: unknown) => void) {
     clearTimeout(timer);
     return enqueue(async () => {
       options.signal?.throwIfAborted();
+      // Deliberately no pull after a failed push: pulling over unpushed local frames can conflict.
       await pushOperation();
       options.signal?.throwIfAborted();
       await pullOperation();
@@ -164,6 +182,16 @@ function connect(policy: SyncPolicy, defaultError?: (error: unknown) => void) {
       if (pending || reconcile) void push().catch(() => {});
     }, policy.push.debounce);
   };
+  /** Retries a failed push with exponential backoff, until a push succeeds. */
+  function scheduleRetry() {
+    if (!policy.push || disposed) return;
+    const delay = Math.min(RETRY_MAX_MS, Math.max(policy.push.debounce, RETRY_BASE_MS) * 2 ** retries);
+    retries++;
+    clearTimeout(timer);
+    timer = setTimeout(() => {
+      if (networkState().isConnected) void push().catch(() => {});
+    }, delay);
+  }
   const schedulePull = () => {
     if (networkState().isConnected) void sync().catch(() => {});
   };
@@ -178,15 +206,25 @@ function connect(policy: SyncPolicy, defaultError?: (error: unknown) => void) {
       if (policy.pull?.onReconnect) schedulePull();
     }
   });
-  const interval = policy.pull?.every === undefined ? undefined : setInterval(schedulePull, policy.pull.every);
+  let interval = policy.pull?.every === undefined ? undefined : setInterval(schedulePull, policy.pull.every);
   update();
   // SQL commits and the advisory counter use separate stores. Always ask the SDK to
   // push on startup/reconnect, including after a crash before the counter was saved.
   schedulePush(true);
   return {
     refs: 0,
+    temporary,
     sync,
     schedulePull,
+    adopt(next: SyncPolicy, nextError?: (error: unknown) => void) {
+      validate(next);
+      policy = next;
+      defaultError = nextError;
+      this.temporary = false;
+      clearInterval(interval);
+      interval = policy.pull?.every === undefined ? undefined : setInterval(schedulePull, policy.pull.every);
+      schedulePush(true);
+    },
     dispose() {
       disposed = true;
       clearTimeout(timer);
@@ -205,10 +243,11 @@ export async function syncDatabase(db: SyncDatabase, options: { signal?: AbortSi
   options.signal?.throwIfAborted();
   // Headless task runtimes may have no router. Still acknowledge persisted pending batches
   // and publish timing and lastSyncedAt, without installing any lifecycle scheduling.
-  const temporary = controllers.has(db) ? undefined : createSync({ db });
+  // Every caller holds its own reference, so an overlapping call can't dispose the controller under another.
+  const lease = createSync({ db }, { temporary: true });
   try {
-    await controllers.get(db)!.sync(options);
+    await lease.sync(options);
   } finally {
-    temporary?.dispose();
+    lease.dispose();
   }
 }

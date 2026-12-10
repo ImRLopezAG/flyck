@@ -18,6 +18,7 @@ export default defineConfig({
 
       "src/entry/index.tsx",
       "src/state/index.ts",
+      "src/store/index.ts",
 
       // kit — begin
       "src/kit/index.ts",
@@ -62,7 +63,11 @@ export default defineConfig({
       // The UI components import nitro-core, which needs the native runtime too.
       "nitro-core": new URL("test/stubs/nitro-core.ts", import.meta.url).pathname,
       "nitro-ui-core": new URL("test/stubs/nitro-ui-core.ts", import.meta.url).pathname,
+      // @tanstack/oracles registers its tests through `vitest`; route it to the runner vp runs.
+      vitest: "vite-plus/test",
     },
+    // Inlined so the `vitest` alias reaches @tanstack/oracles inside node_modules.
+    server: { deps: { inline: ["@tanstack/oracles"] } },
     include: ["src/**/*.test.{ts,tsx}", "test/**/*.test.{ts,tsx}"],
     typecheck: { enabled: true, include: ["test/types/**/*.test-d.ts"] },
   },

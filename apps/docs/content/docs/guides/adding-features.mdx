@@ -7,7 +7,7 @@ description: How flyck add installs a feature package, what it writes, how remov
 
 `flyck` is the core: the router, navigation, theme and the `flyck` command. Every feature lives in its own `@flyck/*` package, so an app carries only what it uses. See [Packages](/docs/features/packages) for the full list.
 
-## flyck add
+## `flyck add`
 
 Run it from the app folder:
 
@@ -34,7 +34,7 @@ It does four things, in order:
 
 ### Which packages `flyck add` handles
 
-`flyck add` accepts every `@flyck/*` package. A package with no CLI declaration (`ui`, `style`, `forms` and the `device-*` helpers) is added as a dependency only: it is installed and setup runs, but there is no `app.json` entry to write.
+`flyck add` accepts every `@flyck/*` package. A package with no CLI declaration (`ui`, `style`, `forms` and `device`) is added as a dependency only: it is installed and setup runs, but there is no `app.json` entry to write.
 
 ```bash
 bunx flyck add forms

@@ -1,6 +1,7 @@
 import type { AnyRouter, RegisteredRouter } from "@tanstack/router-core";
 import type { SharedViewProps } from "nitro-ui-renderer";
 import type { ReactNode } from "react";
+import { Platform } from "nitro-ui-core";
 import { useRouteActions, viewPropsOf, type RouteAction } from "flyck/kit";
 // accessibility — begin
 import { useAuditedControl } from "flyck/kit";
@@ -54,12 +55,15 @@ export type ButtonProps<
   };
 
 /**
- * The shared props with the platform's options over them. The build drops the other
- * platform's object, so whichever is left belongs to this platform.
+ * The shared props with the running platform's options over them. The build drops literal
+ * attributes for the other platform, but props passed through a wrapper keep both, so the
+ * platform is chosen at runtime.
  */
 export function platformProps<Props extends { ios?: object; android?: object }>(props: Props) {
   const { ios, android, ...shared } = props;
-  return { ...shared, ...ios, ...android } as Omit<Props, "ios" | "android"> & { variant?: string };
+  return { ...shared, ...(Platform.OS === "android" ? android : ios) } as Omit<Props, "ios" | "android"> & {
+    variant?: string;
+  };
 }
 
 /**

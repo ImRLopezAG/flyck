@@ -70,21 +70,38 @@ class HybridRouterActivity : HybridRouterActivitySpec() {
    * (0–100), progress-style and promoted on Android 16, plain ongoing before it.
    */
   override fun startLiveActivity(name: String, stateJson: String, url: String?): String {
-    val id = "$name-${System.currentTimeMillis()}"
-    synchronized(liveActivities) { liveActivities[id] = LiveActivity(name, nextNotificationId++, url) }
-    post(id, stateJson)
+    // Without notification permission (or with the app's notifications turned off) nothing would
+    // show; fail like the docs say instead of returning an id for an invisible update.
+    check(notifications().areNotificationsEnabled()) { "Notifications are disabled for this app; a Live Update cannot be shown." }
+    val id = java.util.UUID.randomUUID().toString()
+    val activity = synchronized(LOCK) {
+      val store = store()
+      val notificationId = store.getInt(NEXT_ID_KEY, FIRST_NOTIFICATION_ID)
+      val activity = LiveActivity(name, notificationId, url)
+      store.edit().putInt(NEXT_ID_KEY, notificationId + 1).putString(id, activity.toJson()).apply()
+      activity
+    }
+    post(activity, stateJson)
     return id
   }
 
-  override fun updateLiveActivity(id: String, stateJson: String) = post(id, stateJson)
+  override fun updateLiveActivity(id: String, stateJson: String) {
+    val activity = load(id) ?: return
+    post(activity, stateJson)
+  }
 
+  /** Works after process death: the id → notification mapping lives in shared preferences. */
   override fun endLiveActivity(id: String) {
-    val activity = synchronized(liveActivities) { liveActivities.remove(id) } ?: return
+    val activity = synchronized(LOCK) {
+      val store = store()
+      val activity = store.getString(id, null)?.let(LiveActivity::fromJson)
+      store.edit().remove(id).apply()
+      activity
+    } ?: return
     notifications().cancel(activity.notificationId)
   }
 
-  private fun post(id: String, stateJson: String) {
-    val activity = synchronized(liveActivities) { liveActivities[id] } ?: return
+  private fun post(activity: LiveActivity, stateJson: String) {
     val context = AndroidHost.context
     val manager = notifications()
     if (manager.getNotificationChannel(CHANNEL) == null) {
@@ -119,15 +136,30 @@ class HybridRouterActivity : HybridRouterActivitySpec() {
   private fun notifications() =
     AndroidHost.context.getSystemService(NotificationManager::class.java)
 
-  private data class LiveActivity(val name: String, val notificationId: Int, val url: String?)
+  private fun store() = AndroidHost.context.getSharedPreferences(LIVE_PREFERENCES, android.content.Context.MODE_PRIVATE)
+
+  private fun load(id: String) = synchronized(LOCK) { store().getString(id, null)?.let(LiveActivity::fromJson) }
+
+  private data class LiveActivity(val name: String, val notificationId: Int, val url: String?) {
+    fun toJson(): String = JSONObject().put("name", name).put("notificationId", notificationId).put("url", url ?: JSONObject.NULL).toString()
+
+    companion object {
+      fun fromJson(json: String): LiveActivity? = runCatching {
+        val value = JSONObject(json)
+        LiveActivity(value.getString("name"), value.getInt("notificationId"), if (value.isNull("url")) null else value.getString("url"))
+      }.getOrNull()
+    }
+  }
 
   companion object : HybridRouterActivitySpec.Companion {
     const val WIDGET_PREFERENCES = "flyck.widgets"
     private const val CHANNEL = "flyck.live-updates"
     /** `Notification.EXTRA_REQUEST_PROMOTED_ONGOING`, which Android 16 reads for Live Updates. */
     private const val REQUEST_PROMOTED_ONGOING = "android.requestPromotedOngoing"
-    private val liveActivities = mutableMapOf<String, LiveActivity>()
-    private var nextNotificationId = 7000
+    private const val LIVE_PREFERENCES = "flyck.live-updates"
+    private const val NEXT_ID_KEY = "__next_notification_id"
+    private const val FIRST_NOTIFICATION_ID = 7000
+    private val LOCK = Any()
 
     override fun constructor() = HybridRouterActivity()
   }

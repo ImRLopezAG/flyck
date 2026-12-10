@@ -22,6 +22,13 @@ import { registerStyleTable } from "./table";
 const SAFE_CSS = `@layer utilities {
   .pt-safe { padding-top: env(safe-area-inset-top); }
   .group-active\\:opacity-50:is(:where(.group):active *) { opacity: .5; }
+  .active\\:opacity-50:active { opacity: .5; }
+  .transition-opacity { transition-property: opacity; transition-duration: .15s; }
+  .theme-a { --accent: #ff0000; }
+  .bg-accent { background-color: var(--accent); }
+  .p-2 { padding: 8px; }
+  .active\\:p-2:active { padding: 8px; }
+  @media (prefers-color-scheme: dark) { .dark\\:p-8 { padding: 32px; } }
 }`;
 
 const styles = new StyleSheet({ platform: "ios" });
@@ -55,7 +62,7 @@ const pressOf = (id: string) =>
 const CARD = "p-4 rounded-card bg-card dark:bg-zinc-900 active:scale-95 transition-transform";
 
 describe("Styled", () => {
-  test("a dark-mode switch and a press update only the view that uses them", () => {
+  test("a dark-mode switch and a press restyle the view natively, without a React re-render", () => {
     const card = descriptor(CARD);
     const plain = compileClassName(styles, "p-4 rounded-card bg-card");
     expect(plain.kind).toBe("static");
@@ -72,7 +79,7 @@ describe("Styled", () => {
     const cardView = viewsById.get("card")!;
 
     act(() => colorScheme.set("dark"));
-    expect(rendersOf("card")).toHaveLength(2);
+    expect(rendersOf("card")).toHaveLength(1);
     expect(rendersOf("sibling")).toHaveLength(1);
     // The background cross-fades natively; the props keep their first value so they never cut it short.
     expect(cardView.calls).toEqual([
@@ -83,7 +90,7 @@ describe("Styled", () => {
 
     cardView.calls = [];
     act(() => pressOf("card").fire(GestureRecognizerState.Began));
-    expect(rendersOf("card")).toHaveLength(3);
+    expect(rendersOf("card")).toHaveLength(1);
     expect(rendersOf("sibling")).toHaveLength(1);
     expect(cardView.calls).toEqual([
       { method: "animate", args: [0.15, 3], animated: false },
@@ -167,5 +174,73 @@ describe("Styled", () => {
     act(() => pressOf("g").fire(GestureRecognizerState.Began));
     expect(last("reader").style).toEqual({ opacity: 0.5 });
     expect(rendersOf("other")).toHaveLength(1);
+  });
+
+  test("a press animates a transition key the view had no value for at mount", () => {
+    act(() => {
+      renderer = create(
+        <Styled __c={View} __s={descriptor("p-4 active:opacity-50 transition-opacity")} testID="fade" />,
+      );
+    });
+    const view = viewsById.get("fade")!;
+    view.calls = [];
+    act(() => pressOf("fade").fire(GestureRecognizerState.Began));
+    // The props keep no opacity, so the native animation is not cut short by a prop update.
+    expect(last("fade").style).toEqual({});
+    expect(view.calls).toEqual([
+      { method: "animate", args: [0.15, 3], animated: false },
+      { method: "opacity", args: [0.5], animated: true },
+    ]);
+  });
+
+  test("a re-render with equal StyleX spreads keeps the same ref and describes nothing again", () => {
+    const refs: unknown[] = [];
+    const Probe = (props: Record<string, unknown>) => {
+      refs.push(props.ref);
+      return null;
+    };
+    const ref = () => {};
+    const draw = () => <Styled __c={Probe} __s="p-4" __sp={[{ className: "bg-card" }]} ref={ref} />;
+    act(() => {
+      renderer = create(draw());
+    });
+    act(() => renderer!.update(draw()));
+    expect(refs).toHaveLength(2);
+    expect(refs[1]).toBe(refs[0]);
+  });
+
+  test("pressing a view that provides variables does not re-render the descendants reading them", () => {
+    act(() => {
+      renderer = create(
+        <Styled __c={View} __s={descriptor("theme-a active:scale-95")} testID="provider">
+          <Styled __c={View} __s={descriptor("bg-accent")} testID="reader" />
+        </Styled>,
+      );
+    });
+    expect(last("reader").style).toEqual({ background: 0xff0000ff });
+    act(() => pressOf("provider").fire(GestureRecognizerState.Began));
+    // Only a transform changes: applied natively, nothing re-renders.
+    expect(rendersOf("provider")).toHaveLength(1);
+    expect(rendersOf("reader")).toHaveLength(1);
+    expect(viewsById.get("provider")!.calls.at(-1)).toEqual({
+      method: "setScale",
+      args: [0.95, 0.95, 0.95],
+      animated: false,
+    });
+  });
+
+  test("a scheme or press change that touches layout or text still re-renders", () => {
+    act(() => {
+      renderer = create(<Styled __c={View} __s={descriptor("p-4 dark:p-8 active:p-2")} testID="pad" />);
+    });
+    expect(last("pad").layout).toEqual({ padding: 16 });
+    act(() => colorScheme.set("dark"));
+    expect(rendersOf("pad")).toHaveLength(2);
+    expect(last("pad").layout).toEqual({ padding: 32 });
+    act(() => pressOf("pad").fire(GestureRecognizerState.Began));
+    expect(rendersOf("pad")).toHaveLength(3);
+    expect(last("pad").layout).toEqual({ padding: 8 });
+    act(() => pressOf("pad").fire(GestureRecognizerState.Ended));
+    expect(last("pad").layout).toEqual({ padding: 32 });
   });
 });

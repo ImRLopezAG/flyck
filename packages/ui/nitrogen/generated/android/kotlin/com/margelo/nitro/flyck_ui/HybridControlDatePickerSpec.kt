@@ -45,13 +45,13 @@ abstract class HybridControlDatePickerSpec: com.margelo.nitro.renderer.HybridVie
   @get:Keep
   @set:DoNotStrip
   @set:Keep
-  abstract var minimum: Double
+  abstract var minimum: Double?
 
   @get:DoNotStrip
   @get:Keep
   @set:DoNotStrip
   @set:Keep
-  abstract var maximum: Double
+  abstract var maximum: Double?
 
   @get:DoNotStrip
   @get:Keep

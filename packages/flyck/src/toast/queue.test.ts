@@ -38,6 +38,7 @@ describe("createToastQueue", () => {
     queue.dismiss(id);
     expect(queue.visible()).toHaveLength(0);
     expect(changes).toHaveBeenCalledTimes(2);
+    expect(queue.store.get()).toBe(queue.visible());
   });
 
   it("calls onShow once per toast as it becomes visible, waiting ones included", () => {

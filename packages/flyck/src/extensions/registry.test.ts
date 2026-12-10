@@ -2,6 +2,17 @@ import { describe, expect, it } from "vite-plus/test";
 import { createExtensionRegistry } from "./registry";
 
 describe("extension registry", () => {
+  it("finds a service after its extension is defined and forgets it once removed", () => {
+    const registry = createExtensionRegistry();
+    expect(registry.service("hello")).toBeUndefined();
+    const first = () => "first";
+    const undefine = registry.define({ name: "@flyck/a", services: { hello: first } });
+    registry.define({ name: "@flyck/b", services: { hello: () => "second" } });
+    expect(registry.service("hello")).toBe(first);
+    undefine();
+    expect(registry.service<() => string>("hello")?.()).toBe("second");
+  });
+
   it("rejects option collisions atomically, naming both owners", () => {
     const registry = createExtensionRegistry();
     registry.define({ name: "@flyck/first", routeOptions: ["notification"] });

@@ -200,7 +200,14 @@ export function createOutletTree(options: OutletTreeOptions): OutletTree {
       for (const id of tabIds) outlets[id]!.splice(1);
     }
     snapshot = undefined;
-    for (const listener of listeners) listener();
+    for (const listener of listeners) {
+      // One failing listener must not keep the rest from hearing about the change.
+      try {
+        listener();
+      } catch (error) {
+        console.error("flyck: an outlet tree listener failed.", error);
+      }
+    }
   };
   const outletOf = (view: OutletView) => view?.slot ?? primary();
   const stackOf = (id: string) => {
@@ -566,7 +573,10 @@ export function createOutletTree(options: OutletTreeOptions): OutletTree {
       for (const stack of Object.values(outlets)) {
         const index = stack.findIndex((candidate) => candidate.state.__TSR_key === historyKey);
         if (index === -1) continue;
-        stack[index] = { ...stack[index]!, status: "committed", matches, replacing: undefined };
+        const entry = stack[index]!;
+        // Committing what is already committed changes nothing, so screens aren't told.
+        if (entry.status === "committed" && entry.matches === matches && entry.replacing === undefined) return;
+        stack[index] = { ...entry, status: "committed", matches, replacing: undefined };
         changed();
         return;
       }

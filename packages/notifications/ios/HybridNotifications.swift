@@ -25,8 +25,11 @@ final class PushTokenStore {
     let current = previous == token ? [] : Array(listeners.values)
     lock.unlock()
     UserDefaults.standard.set(token, forKey: Self.savedKey)
-    for waiter in waiting { waiter.resume(returning: token) }
+    // Listeners first: `onTokenChange` also asks for the current token and replays it unless a
+    // listener already heard one. Each listener call runs synchronously in JavaScript, so it lands
+    // before the waiting promise resolves, and a changed token is not delivered twice.
     for listener in current { listener(token) }
+    for waiter in waiting { waiter.resume(returning: token) }
   }
 
   func fail(_ error: Error) {

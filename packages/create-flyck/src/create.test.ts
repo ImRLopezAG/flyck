@@ -35,8 +35,8 @@ describe("createApp", () => {
       "src/router.tsx",
       "src/routes/__root.tsx",
       "src/routes/index.tsx",
-      "assets/icon/icon.png",
-      "assets/icon/android-foreground.png",
+      "public/icon/icon.png",
+      "public/icon/android-foreground.png",
       "ios/NitroUI.xcodeproj/project.pbxproj",
       "ios/NitroUI/AppDelegate.swift",
       "ios/NitroUI/Info.plist",
@@ -126,8 +126,8 @@ describe("createApp", () => {
     const plugins = json(app.root, "app.json").bundler.plugins as unknown[][];
     expect(plugins).toHaveLength(1);
     expect(plugins[0]![0]).toBe("flyck/plugin");
-    expect(plugins[0]![1]).toMatchObject({ icon: { image: "./assets/icon/icon.png" } });
-    const png = readFileSync(join(app.root, "assets/icon/icon.png"));
+    expect(plugins[0]![1]).toMatchObject({ icon: { image: "icon/icon.png" } });
+    const png = readFileSync(join(app.root, "public/icon/icon.png"));
     expect(png.readUInt32BE(16)).toBe(1024);
     expect(png.readUInt32BE(20)).toBe(1024);
   });
@@ -203,7 +203,7 @@ describe("createApp", () => {
   });
 
   test("refuses a file where the folder should be", () => {
-    const file = join(sandbox, "file");
+    const file = join(sandbox, "taken");
     writeFileSync(file, "x");
     expect(() => createApp({ directory: file })).toThrow(/not a folder/);
   });
@@ -254,6 +254,19 @@ describe("createApp", () => {
     expect(() => createApp({ directory: join(sandbox, "class") })).toThrow(/bundle id/);
     expect(createApp({ directory: join(sandbox, "class2"), bundleId: "com.example.classy" }).bundleId).toBe(
       "com.example.classy",
+    );
+  });
+
+  test("a name whose URL scheme or default bundle id is reserved is rejected against the name, writing nothing", () => {
+    for (const name of ["data", "File", "about", "content"]) {
+      expect(() => createApp({ directory: join(sandbox, name) })).toThrow(
+        new RegExp(`"${name}" can't name an app.*scheme`),
+      );
+      expect(existsSync(join(sandbox, name))).toBe(false);
+    }
+    expect(() => createApp({ directory: join(sandbox, "new") })).toThrow(/"new" can't name an app.*--bundle-id/);
+    expect(createApp({ directory: join(sandbox, "new"), bundleId: "com.example.fresh" }).bundleId).toBe(
+      "com.example.fresh",
     );
   });
 

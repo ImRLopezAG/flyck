@@ -26,10 +26,21 @@ export function useFlag<TName extends BooleanFlagName>(name: TName): boolean {
  * exposure event through telemetry, once.
  */
 export function useExperiment<TName extends ExperimentName>(name: TName): VariantOf<TName> | undefined {
+  const variant = useAssignedVariant(name);
+  useExposure(name, variant);
+  return variant as VariantOf<TName> | undefined;
+}
+
+/** The assigned variant, without reporting an exposure. */
+export function useAssignedVariant(name: string): string | undefined {
   const store = useStore();
-  const variant = useFlagValue(store, () => store.variant(name));
+  return useFlagValue(store, () => store.variant(name));
+}
+
+/** Reports `variant`'s exposure once it is defined. */
+export function useExposure(name: string, variant: string | undefined): void {
+  const store = useStore();
   useEffect(() => {
     if (variant !== undefined) store.expose(name, variant);
   }, [store, name, variant]);
-  return variant as VariantOf<TName> | undefined;
 }

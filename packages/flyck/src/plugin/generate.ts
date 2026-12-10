@@ -6,7 +6,7 @@ import type { CatalogRoute } from "./catalog";
 import { publishCatalog } from "./catalog";
 import { importPath, routeTreeFooter, type VariantChecks } from "./footer";
 import { generatorFs, importsFromRoutes, quietGenerator, syncMirror, writeIfChanged } from "./generatorFiles";
-import { posixRelative, withoutExtension } from "./paths";
+import { flyckCache, posixRelative, withoutExtension } from "./paths";
 import { checkAccessories, navigatorMap, type NavigatorMap } from "./navigatorMap";
 import type { RouterPluginOptions } from "./options";
 import { resolveConventions } from "./conventions";
@@ -14,7 +14,7 @@ import { footerContributions, optionDeclarations, type BuildContext } from "./re
 import { importPreludeFirst, preludePath, preludeSource } from "./prelude";
 import { checkPlatformRoutes, variantCheckLines } from "./platform";
 import { rewriteImports } from "./rewriteImports";
-import { representative, routeIdOf, scanRoutes, scanSlots, type ScannedSlot } from "./scan";
+import { isScannedRouteFile, representative, routeIdOf, scanRoutes, scanSlots, type ScannedSlot } from "./scan";
 import { checkSlots, generateSlots, type GeneratedSlot } from "./slots";
 
 /** The file a new, empty route file is filled with: a route importing from flyck. */
@@ -122,7 +122,8 @@ export function createRouteGenerator(
   const paths = resolveConventions(root, options);
   const { routesDirectory, generatedRouteTree } = paths;
   const treeDirectory = dirname(generatedRouteTree);
-  const mirror = resolve(root, "node_modules/.cache/flyck/routes");
+  const cache = flyckCache(root, context?.platform);
+  const mirror = join(cache, "routes");
   const pointAtRoutes = importsFromRoutes(treeDirectory, mirror, routesDirectory);
   let navigators: NavigatorMap = new Map();
   let variants: VariantChecks = { imports: [], members: [] };
@@ -179,6 +180,9 @@ export function createRouteGenerator(
   let generator = createGenerator();
 
   async function scaffold(path: string) {
+    // Only a new route file of the app's own tree: not a helper, a stylesheet or a slot's file.
+    if (!isScannedRouteFile(relative(routesDirectory, resolve(path)), options.routeFileIgnorePrefix, false))
+      return false;
     const content = await readFile(path, "utf8").catch(() => undefined);
     if (content === undefined || content.trim() !== "") return false;
     // The root route is created with createRootRoute, which this template does not cover.
@@ -192,7 +196,13 @@ export function createRouteGenerator(
     generatedRouteTree,
     isRouteFile(path) {
       const inside = relative(routesDirectory, resolve(path));
-      return inside !== "" && !inside.startsWith("..") && !isAbsolute(inside) && !paths.isIgnored(path);
+      return (
+        inside !== "" &&
+        !inside.startsWith("..") &&
+        !isAbsolute(inside) &&
+        !paths.isIgnored(path) &&
+        isScannedRouteFile(inside, options.routeFileIgnorePrefix)
+      );
     },
     async run(event) {
       if (event?.type === "create") await scaffold(event.path);
@@ -200,7 +210,7 @@ export function createRouteGenerator(
       checkPlatformRoutes(routes, routesDirectory, options.platformRoutes);
       const scannedSlots = scanSlots(routesDirectory, options.routeFileIgnorePrefix, paths.isIgnored);
       checkSlots(scannedSlots, routesDirectory);
-      const nextSlots = slotLines(await generateSlots(root, scannedSlots));
+      const nextSlots = slotLines(await generateSlots(root, cache, scannedSlots));
       syncMirror(mirror, routes);
       const preludeChanged = syncPrelude();
       if (preludeChanged) generator = createGenerator();

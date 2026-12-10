@@ -1,6 +1,6 @@
 ---
 title: Internationalization
-description: Source-first messages, PO catalogs and lazy per-locale loading through the flyck i18n plugin.
+description: Source-first messages, PO catalogs and lazy per-locale loading through the Flyck i18n plugin.
 ---
 
 <Status kind="implemented" />
@@ -60,7 +60,7 @@ Unknown options fail the build. Locale tags may contain only letters, digits and
 - The plugin scans sources at build start and watches sources and catalogs. Editing a catalog while the dev server runs reloads the app with the new text.
 - A missing or fuzzy translation renders the formatted English source. Each non-source catalog is projected over the English records, so one loaded catalog is self-sufficient.
 - Production builds rewrite every extracted `t('…')` to `t.id("<id>")`, so the English literal does not ship in lookups.
-- A production build fails on catalog drift, or when a catalog's ICU arguments disagree with the source. The error names the message.
+- A production build fails on catalog drift, or when a catalog's ICU arguments disagree with the source. The error names the message. A translation keeps each argument's kind: a plain `{n}` may become a number, plural, selectordinal or select, but not a date, time or tag.
 
 The plugin serves a virtual config module with one lazy `import()` loader per locale, so only the active catalog is loaded and parsed.
 
@@ -86,20 +86,18 @@ export function Screen({ name }: { name: string }) {
 ```
 
 - `useT()` returns the translator. `useLocale()` returns `{ locale, setLocale }`, typed to the configured `locales`.
-- The `tab`, `screen` and `screenOptions` functions receive `{ t }`, for example `screen: ({ t }) => ({ title: t('Notes') })`. That is the only entry point outside hooks. `t` is not in router context, so `beforeLoad`, loaders, middleware and `useRouteContext()` do not provide it.
-- `setLocale(next)` loads that catalog, re-renders the provider and re-runs the `tab`, `screen` and `screenOptions` functions, so native headers and tabs retitle with no reload and no lost navigation. Loaders do not re-run. `setLocale` is also exported on its own, for calling outside React.
-- The OS per-app language is the source of truth: `LocaleManager` on Android 13 and later and the per-app language on iOS. Without flyck's native module the choice lasts until the app closes.
+- The `tab`, `screen` and `screenOptions` functions, and a drawer layout's `drawer` function, receive `{ t }`, for example `screen: ({ t }) => ({ title: t('Notes') })`. That is the only entry point outside hooks. `t` is not in router context, so `beforeLoad`, loaders, middleware and `useRouteContext()` do not provide it.
+- `setLocale(next)` loads that catalog, re-renders the provider and re-runs the `tab`, `screen`, `screenOptions` and `drawer` functions, so native headers and tabs retitle with no reload and no lost navigation. Loaders do not re-run. `setLocale` is also exported on its own, for calling outside React.
+- The OS per-app language is the source of truth: `LocaleManager` on Android 13 and later and the per-app language on iOS. Without Flyck's native module the choice lasts until the app closes.
 - `flyck setup` writes Android `locales_config.xml` and iOS `CFBundleLocalizations` from the plugin's `locales`.
 
-<Callout type="warn" title="No locale getter outside React">
-  The current locale can be read with `useLocale()` inside React only. There is no function that reads it elsewhere. See [Alpha status](/docs/alpha-status).
-</Callout>
+Outside React, read the locale from `localeStore`, a [`flyck/store`](/docs/features/store) store: `localeStore.state.translator.locale`, or `localeStore.subscribe(...)` to follow changes.
 
 ## Extraction CLI
 
 Options come from the `@flyck/i18n/plugin` entry in `app.json`.
 
-- `flyck i18n extract` updates the catalogs from the source and adds new messages, including empty entries for new locales. Extraction also covers the `{ t }` argument of the `tab`, `screen` and `screenOptions` functions.
+- `flyck i18n extract` updates the catalogs from the source and adds new messages, including empty entries for new locales. Extraction also covers the `{ t }` argument of the `tab`, `screen`, `screenOptions` and `drawer` functions.
 - `flyck i18n check` reports drift and ICU argument mismatches without writing.
 - `flyck i18n translate --locale <target> --provider ./adapter.ts` fills empty entries through an adapter you supply. The module default-exports `{ translate(message, targetLanguage) }`, which resolves to the translated text, and holds its own credentials.
 

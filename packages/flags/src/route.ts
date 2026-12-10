@@ -1,6 +1,6 @@
 import { notFound } from "@tanstack/router-core";
 import { createElement, type ComponentType } from "react";
-import { useExperiment } from "./hooks";
+import { useAssignedVariant, useExposure } from "./hooks";
 import { currentFlags, watchGatedFlag } from "./registry";
 import type { BooleanFlagName, ExperimentName } from "./types";
 
@@ -42,8 +42,11 @@ export function withVariant<T>(options: T): T {
   const { variant, component } = (options ?? {}) as FlagRouteOptions;
   if (variant === undefined) return options;
   const Variant = () => {
-    const assigned = useExperiment(variant.experiment as never) as string | undefined;
-    const Screen = (assigned === undefined ? undefined : variant.components[assigned]) ?? component;
+    const assigned = useAssignedVariant(variant.experiment);
+    const VariantScreen = assigned === undefined ? undefined : variant.components[assigned];
+    // A variant with no screen falls back to `component`, so the user never saw that variant.
+    useExposure(variant.experiment, VariantScreen === undefined ? undefined : assigned);
+    const Screen = VariantScreen ?? component;
     return Screen === undefined ? null : createElement(Screen);
   };
   return { ...options, component: Object.assign(Variant, { [OWN_COMPONENT]: component ?? null }) } as T;

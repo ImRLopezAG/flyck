@@ -39,8 +39,8 @@ export function DatePicker(props: DatePickerProps): ReactNode {
       {...view}
       value={value.getTime()}
       mode={mode ?? "date"}
-      minimum={min?.getTime() ?? Number.NaN}
-      maximum={max?.getTime() ?? Number.NaN}
+      minimum={min?.getTime()}
+      maximum={max?.getTime()}
       pickerStyle={pickerStyle ?? "compact"}
       disabled={disabled === true}
       onChange={(next) => onChange?.(new Date(next))}

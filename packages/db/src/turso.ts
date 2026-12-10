@@ -3,8 +3,11 @@ import { databaseFromClient, type Database, type DatabaseOptions } from "./datab
 export async function openTurso(options: DatabaseOptions = { path: "app.db" }): Promise<Database> {
   const { Database: NativeDatabase, installTurso, setHttpImpl } = await import("./native");
   installTurso();
+  let syncUnavailable: Error | undefined;
   if (options.url !== undefined && setHttpImpl === undefined) {
     // Stock Turso calls the runtime's global `fetch`, which Nitro UI's Hermes does not define.
+    // Production builds don't warn, so the state is also reported on syncStatus.error.
+    syncUnavailable = new Error(SYNC_UNAVAILABLE);
     warnSyncUnavailable();
     const { url: _url, authToken: _authToken, ...local } = options;
     options = local;
@@ -26,17 +29,17 @@ export async function openTurso(options: DatabaseOptions = { path: "app.db" }): 
   }
   const db = new NativeDatabase(options);
   await db.connect();
-  return databaseFromClient(db, options.path);
+  return databaseFromClient(db, options.path, syncUnavailable);
 }
 
+const SYNC_UNAVAILABLE =
+  "flyck: @flyck/db sync needs a setHttpImpl export in @tursodatabase/sync-react-native " +
+  "(stock 0.8.4 lacks it; upstream support pending). The database opens local-only.";
 let warned = false;
 function warnSyncUnavailable(): void {
   if (warned || process.env.NODE_ENV === "production") return;
   warned = true;
-  console.warn(
-    "flyck: @flyck/db sync needs a setHttpImpl export in @tursodatabase/sync-react-native " +
-      "(stock 0.8.4 lacks it; upstream support pending). The database opens local-only.",
-  );
+  console.warn(SYNC_UNAVAILABLE);
 }
 
 export { open as turso } from "./database";

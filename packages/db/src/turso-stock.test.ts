@@ -49,8 +49,10 @@ describe("stock Turso SDK, without setHttpImpl", () => {
   it("keeps sync off and warns once, naming the upstream need", async () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     const { openTurso } = await import("./turso");
-    await openTurso({ path: "sync.db", url: "libsql://notes.turso.io", authToken: "t" });
+    const first = await openTurso({ path: "sync.db", url: "libsql://notes.turso.io", authToken: "t" });
     await openTurso({ path: "sync2.db", url: "libsql://notes.turso.io" });
+    // Also visible where production builds (which skip the warning) can see it.
+    expect(String(first.syncStatus.error)).toMatch(/local-only/);
     expect(sdk.options).toEqual({ path: "sync2.db" });
     expect(warn).toHaveBeenCalledOnce();
     expect(String(warn.mock.calls[0]![0])).toMatch(/setHttpImpl.*@tursodatabase\/sync-react-native/);

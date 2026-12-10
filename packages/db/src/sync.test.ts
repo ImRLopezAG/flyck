@@ -299,3 +299,60 @@ it("retains failed pushes and emits an error span and configured error callback"
   expect(onPushError).toHaveBeenCalledOnce();
   expect(spans).toEqual([expect.objectContaining({ name: "sync.push", status: { code: "ERROR" } })]);
 });
+
+it("lets the root's policy replace the temporary one of an in-flight headless sync", async () => {
+  vi.useFakeTimers();
+  online(true);
+  const db = database();
+  const push = db.push;
+  let release!: () => void;
+  push.mockImplementationOnce(() => new Promise<void>((resolve) => (release = resolve)));
+  const headless = syncDatabase(db);
+  await vi.advanceTimersByTimeAsync(0);
+  const sync = createSync({ db, push: { debounce: 500 } });
+  cleanups.push(() => sync.dispose());
+  release();
+  await headless;
+  await vi.advanceTimersByTimeAsync(500);
+  push.mockClear();
+  databaseChanged(db);
+  await vi.advanceTimersByTimeAsync(500);
+  expect(push).toHaveBeenCalledOnce();
+});
+
+it("keeps overlapping headless syncs on one controller alive until both finish", async () => {
+  online(true);
+  const db = database();
+  const pull = db.pull;
+  let release!: () => void;
+  db.push.mockImplementationOnce(() => new Promise<void>((resolve) => (release = resolve)));
+  const first = syncDatabase(db);
+  const second = syncDatabase(db);
+  await new Promise<void>((resolve) => setTimeout(resolve, 0));
+  release();
+  await expect(Promise.all([first, second])).resolves.toEqual([undefined, undefined]);
+  expect(pull).toHaveBeenCalledTimes(2);
+});
+
+it("retries a failed push with backoff and reports the failure once per streak", async () => {
+  vi.useFakeTimers();
+  online(true);
+  const db = database();
+  const push = db.push;
+  push.mockRejectedValueOnce(new Error("down")).mockRejectedValueOnce(new Error("down"));
+  const onPushError = vi.fn();
+  const sync = createSync({ db, push: { debounce: 0 }, onPushError });
+  cleanups.push(() => sync.dispose());
+  await vi.advanceTimersByTimeAsync(0);
+  expect(push).toHaveBeenCalledTimes(1);
+  await vi.advanceTimersByTimeAsync(1000);
+  expect(push).toHaveBeenCalledTimes(2);
+  await vi.advanceTimersByTimeAsync(1999);
+  expect(push).toHaveBeenCalledTimes(2);
+  await vi.advanceTimersByTimeAsync(1);
+  expect(push).toHaveBeenCalledTimes(3);
+  expect(onPushError).toHaveBeenCalledOnce();
+  expect(status()).toMatchObject({ failed: 0 });
+  await vi.advanceTimersByTimeAsync(120_000);
+  expect(push).toHaveBeenCalledTimes(3);
+});

@@ -7,6 +7,7 @@ import {
   isTransformable,
   PREAMBLE_KEY,
   sharedStyles,
+  validateSharedOptions,
   STYLEX_SOURCES,
   type PluginContext,
   type SharedPluginOptions,
@@ -31,7 +32,8 @@ type StylexRule = [hash: string, css: { ltr: string; rtl: string | null }, prior
  * to class names the core turns into constants, and the rest resolve through the class table at runtime.
  */
 export default function stylexPlugin(context: PluginContext, options: StylexPluginOptions = {}): Plugin[] {
-  const shared = sharedStyles(context, "stylex");
+  validateSharedOptions("stylex", options);
+  const shared = sharedStyles(context, "stylex", options);
   const importSources = [...STYLEX_SOURCES, ...(options.importSources ?? [])];
   const warnFor = createWarner(context.root);
   const babelImportSources = importSources.map((from) => (from === "@stylexjs/stylex" ? from : { from, as: "stylex" }));

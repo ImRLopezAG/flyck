@@ -12,6 +12,7 @@ import com.facebook.jni.HybridData
 import com.facebook.proguard.annotations.DoNotStrip
 import dalvik.annotation.optimization.FastNative
 import com.margelo.nitro.core.Callback
+import com.margelo.nitro.renderer.HybridViewSpec
 import com.margelo.nitro.flyck.HybridRouterAccessibility
 import com.margelo.nitro.core.HybridObject
 
@@ -46,6 +47,10 @@ abstract class HybridRouterAccessibilitySpec: HybridObject() {
   @DoNotStrip
   @Keep
   abstract fun trackedActionTargets(): Double
+
+  @DoNotStrip
+  @Keep
+  abstract fun setElement(view: com.margelo.nitro.renderer.HybridViewSpec, label: String, hint: String, button: Boolean): Unit
 
   // Default implementation of `HybridObject.toString()`
   override fun toString(): String {

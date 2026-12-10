@@ -50,6 +50,14 @@ describe("secure option", () => {
     expect(resolveSecure({ switcher: "blur" })).toEqual({ blockCapture: false, hideSwitcher: true });
   });
 
+  it("reads a function's current setting", () => {
+    let on = false;
+    const option = () => on;
+    expect(resolveSecure(option)).toEqual({ blockCapture: false, hideSwitcher: false });
+    on = true;
+    expect(resolveSecure(option)).toEqual({ blockCapture: true, hideSwitcher: true });
+  });
+
   it("reads false and nothing as no restriction", () => {
     expect(resolveSecure(false)).toEqual({ blockCapture: false, hideSwitcher: false });
     expect(resolveSecure(undefined)).toEqual({ blockCapture: false, hideSwitcher: false });
@@ -86,6 +94,27 @@ describe("secure screens", () => {
     await router.navigate({ to: "/" } as never);
     await settle();
     expect(fake.last).toEqual({ blockCapture: false, hideSwitcher: false });
+  });
+
+  it("follows a secure function when the router invalidates", async () => {
+    const fake = fakeHost();
+    configureScreenSecurity(fake.host);
+    let on = false;
+    const root = createRootRoute({ secure: () => on } as never);
+    const home = createRoute({ getParentRoute: () => root, path: "/" });
+    const router = createRouter({ routeTree: root.addChildren([home]), initialHref: "/" } as never);
+    await router.launched;
+    await settle();
+    expect(fake.calls).toEqual([]);
+    on = true;
+    await router.invalidate();
+    await settle();
+    expect(fake.last).toEqual({ blockCapture: true, hideSwitcher: true });
+    on = false;
+    await router.invalidate();
+    await settle();
+    expect(fake.last).toEqual({ blockCapture: false, hideSwitcher: false });
+    router.disconnect();
   });
 
   it("lifts the restriction when the router is destroyed", async () => {
@@ -199,6 +228,30 @@ describe("secure screens across routers and slots", () => {
     console.error = error;
     expect(isBlockingCapture()).toBe(false);
     a.disconnect();
+  });
+});
+
+describe("secure request retry", () => {
+  it("asks the native module again after a failed request for the same thing", async () => {
+    const { setSecureRequest } = await import("./state");
+    let fail = true;
+    let calls = 0;
+    configureScreenSecurity({
+      ...fakeHost().host,
+      setSecure: () => {
+        calls++;
+        if (fail) throw new Error("no window");
+        return true;
+      },
+    });
+    const error = console.error;
+    console.error = () => {};
+    const owner = {};
+    setSecureRequest(owner, { blockCapture: true, hideSwitcher: false });
+    fail = false;
+    setSecureRequest(owner, { blockCapture: true, hideSwitcher: false });
+    console.error = error;
+    expect(calls).toBe(2);
   });
 });
 

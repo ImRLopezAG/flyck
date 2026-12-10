@@ -1,7 +1,7 @@
 // Temporary registrations: each feature extraction moves its contributions into that package.
 import { planNetwork } from "./network";
 import { planMaterial, doctorMaterial } from "./material";
-import { planSplash, readSplashOptions } from "./splash";
+import { readSplashOptions, runSplash } from "./splash";
 import { runIcon, doctorIcon } from "./icon";
 import { applySplash, type Output } from "../cli-kit/apply";
 import { runLinks } from "./links";
@@ -15,8 +15,10 @@ const setup: SetupStep[] = [
   { name: "network", run: (root) => apply(root, planNetwork(root)) },
   {
     name: "splash",
-    run: (root, options) =>
-      apply(root, { outputs: options.splash === undefined ? [] : planSplash(root, options.splash) }),
+    run: (root, options) => ({
+      written: options.splash === undefined ? [] : runSplash(root, options.splash),
+      notes: [],
+    }),
   },
   { name: "material", after: ["splash"], run: (root, options) => apply(root, planMaterial(root, options)) },
   { name: "icons", run: (root, options) => ({ written: runIcon(root, options.icon), notes: [] }) },
@@ -33,7 +35,7 @@ export const inTreeModules: readonly DiscoveredModule[] = [
           name: "splash",
           description: "Write the native launch layer from app.json.",
           run: (root) => {
-            applySplash(root, planSplash(root, readSplashOptions(root)));
+            runSplash(root, readSplashOptions(root));
             return 0;
           },
         },

@@ -47,7 +47,8 @@ export function createSplashLatch(options: SplashLatchOptions): SplashLatch {
   const intro = options.intro;
   const playsIntro = intro !== undefined && !(intro.respectReduceMotion === true && options.reduceMotion === true);
   let loaded = false;
-  let introDone = !playsIntro;
+  // An intro that doesn't wait for a video's end and has no minimum is done at once.
+  let introDone = !playsIntro || (intro!.until !== "ended" && intro!.minDurationMs === undefined);
   let done = false;
   const timers: ReturnType<typeof setTimeout>[] = [];
   const fade = () => {

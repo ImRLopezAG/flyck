@@ -11,6 +11,8 @@ export interface AuthSummary {
 }
 
 let current: AuthSummary | undefined;
+/** The last summary observers heard; a loading phase between two equal ones is no change. */
+let settled: AuthSummary | undefined;
 const observers = new Set<(summary: AuthSummary) => void>();
 
 /** The latest session summary, or undefined when the app uses no `createAuth`. */
@@ -25,9 +27,16 @@ export function observeAuth(observer: (summary: AuthSummary) => void): () => voi
 }
 
 export function publishAuth(summary: AuthSummary) {
-  const changed = current?.status !== summary.status || current.userId !== summary.userId;
   current = summary;
-  if (!changed || summary.status === "loading") return;
+  if (summary.status === "loading") return;
+  if (settled?.status === summary.status && settled.userId === summary.userId) return;
+  settled = summary;
   publishInstrumentation({ type: "auth", ...summary });
-  for (const observer of observers) observer(summary);
+  for (const observer of Array.from(observers)) {
+    try {
+      observer(summary);
+    } catch (error) {
+      console.error("flyck: an auth observer failed.", error);
+    }
+  }
 }

@@ -110,6 +110,33 @@ describe("theme", () => {
     stop();
   });
 
+  test("consumers share one host subscription and an unchanged palette keeps its theme object", () => {
+    let notify = () => {};
+    let subscriptions = 0;
+    const { host } = fakeHost();
+    registerTheme({ ...theme, android: { dynamicColor: true } }, "android", {
+      ...host,
+      systemColors: (names) => names.map(() => 0x111111ff),
+      subscribe(onChange) {
+        subscriptions++;
+        notify = onChange;
+        return () => {};
+      },
+    });
+    const a = vi.fn();
+    const b = vi.fn();
+    const stopA = subscribeTheme(a);
+    const stopB = subscribeTheme(b);
+    expect(subscriptions).toBe(1);
+    const before = getTheme("light");
+    notify();
+    expect(a).toHaveBeenCalledTimes(1);
+    expect(b).toHaveBeenCalledTimes(1);
+    expect(getTheme("light")).toBe(before);
+    stopA();
+    stopB();
+  });
+
   test("setColorScheme stores the choice and drives the Appearance override; system follows the OS", () => {
     const { host, calls } = fakeHost();
     registerTheme(theme, "ios", host);

@@ -7,20 +7,21 @@ description: Parallel routes with their own location and stack, rendered next to
 
 A folder named `@<name>` defines a slot: a second area of the screen with its own routes, location and native stack, such as a mini-player. The main area keeps navigating while the slot keeps its state.
 
-```bash
-src/routes/
-├── __root.tsx
-└── @player/
-    ├── default.tsx   # when no slot route matches, as on a cold start
-    └── queue.tsx     # /queue in the player slot
-```
+<Files>
+  <Folder name="src/routes" defaultOpen>
+    <File name="__root.tsx" />
+    <Folder name="@player" defaultOpen>
+      <File name="default.tsx" note={"when no slot route matches, as on a cold start"} />
+      <File name="queue.tsx" note={"/queue in the player slot"} />
+    </Folder>
+  </Folder>
+</Files>
 
 A slot needs `default.tsx` unless a top-level `$` route catches every location; generation fails otherwise.
 
 Slot routes call `createFileRoute` with the slot in the path:
 
-```tsx
-// src/routes/@player/queue.tsx
+```tsx title="src/routes/@player/queue.tsx"
 export const Route = createFileRoute("/@player/queue")({
   screen: { headerShown: false },
   component: () => <Text>Player: queue</Text>,
@@ -29,8 +30,7 @@ export const Route = createFileRoute("/@player/queue")({
 
 `default.tsx` default-exports a component:
 
-```tsx
-// src/routes/@player/default.tsx
+```tsx title="src/routes/@player/default.tsx"
 import { useNavigate } from "flyck";
 
 export default function PlayerDefault() {
@@ -41,8 +41,7 @@ export default function PlayerDefault() {
 
 The layout places the slot with `Route.useSlots()`:
 
-```tsx
-// src/routes/__root.tsx
+```tsx title="src/routes/__root.tsx"
 <View layout={{ flex: 1 }}>
   <View layout={{ flex: 1 }}>
     <Outlet />

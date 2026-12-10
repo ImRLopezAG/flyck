@@ -42,12 +42,12 @@ describe("telemetry delivery", () => {
       },
     };
     const first = createTelemetry({ adapters: [adapter], consent: false }, store);
+    first.track("dropped");
     first.setOnline(false);
+    first.setConsent(true);
     first.track("saved", { count: 1 });
     first.identify("user-1");
     await first.flush();
-    expect(batches).toEqual([]);
-    first.setConsent(true);
     expect(batches).toEqual([]);
     const restarted = createTelemetry({ adapters: [adapter], consent: false }, store);
     await restarted.flush();

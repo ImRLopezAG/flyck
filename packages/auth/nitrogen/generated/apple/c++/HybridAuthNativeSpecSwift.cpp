@@ -60,6 +60,16 @@ namespace margelo::nitro::flyck_auth {
     return std::move(__result.value());
   }
 
+  Promise<void> HybridAuthNativeSpecSwift::secureDeleteCopy(const swift::String& key, bool protectedCopy) {
+    auto __result = withCxxResult<Promise<void>>([&](void* __outResult) {
+      return _swiftPart.secureDeleteCopy(key, protectedCopy, __outResult);
+    });
+    if (__result.hasError()) [[unlikely]] {
+      std::rethrow_exception(__result.error());
+    }
+    return std::move(__result.value());
+  }
+
   Promise<swift::Optional<swift::String>> HybridAuthNativeSpecSwift::openAuthSession(const swift::String& url, const swift::String& callbackUrl, bool ephemeral) {
     auto __result = withCxxResult<Promise<swift::Optional<swift::String>>>([&](void* __outResult) {
       return _swiftPart.openAuthSession(url, callbackUrl, ephemeral, __outResult);
@@ -156,6 +166,7 @@ namespace margelo::nitro::flyck_auth {
       clazz.registerHybridMethod("secureGet", &HybridAuthNativeSpecSwift::secureGet);
       clazz.registerHybridMethod("secureSet", &HybridAuthNativeSpecSwift::secureSet);
       clazz.registerHybridMethod("secureDelete", &HybridAuthNativeSpecSwift::secureDelete);
+      clazz.registerHybridMethod("secureDeleteCopy", &HybridAuthNativeSpecSwift::secureDeleteCopy);
       clazz.registerHybridMethod("openAuthSession", &HybridAuthNativeSpecSwift::openAuthSession);
       clazz.registerHybridMethod("biometricStatus", &HybridAuthNativeSpecSwift::biometricStatus);
       clazz.registerHybridMethod("authenticate", &HybridAuthNativeSpecSwift::authenticate);

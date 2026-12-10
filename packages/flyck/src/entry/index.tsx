@@ -50,15 +50,20 @@ for (const extension of extensionRegistry.extensions()) {
   });
 }
 
+// The splash belongs to the cold start; a window opened later shows its first screen straight away.
+let coldStart = true;
+
 Application.registerRoot((scene) => {
   nativeAppState?.connectWindow();
+  const windowSplash = coldStart ? splash : undefined;
+  coldStart = false;
   const controller = new ViewController();
   // Android leaves the root clear, so the window's theme background, which follows the colour
   // scheme and is the system splash's colour, shows behind the screens instead of white.
   if (Platform.OS !== "android") controller.view.setBackgroundColor(0xffffffff);
   const window = new Window(scene, controller);
   // The launch layer stays until the splash overlay, which starts on a matching frame, commits.
-  if (splash !== undefined) {
+  if (windowSplash !== undefined) {
     startupMark("splash");
     window.showSplashScreen("launch_screen");
   } else if (Platform.OS === "android") {
@@ -70,9 +75,11 @@ Application.registerRoot((scene) => {
     <Root
       getRouter={getRouter}
       slots={slots}
-      splash={splash}
+      splash={windowSplash}
       onSplashReady={() => window.hideSplashScreen()}
-      onFirstLoad={splash === undefined && Platform.OS === "android" ? () => window.hideSplashScreen() : undefined}
+      onFirstLoad={
+        windowSplash === undefined && Platform.OS === "android" ? () => window.hideSplashScreen() : undefined
+      }
       reduceMotion={nativeLinking?.isReduceMotionEnabled() ?? false}
     />,
     controller,

@@ -20,7 +20,9 @@ function useScreenColors() {
 export function DefaultPending() {
   return (
     <View layout={CENTER}>
-      <Text color={0x8e8e93ff}>Loading…</Text>
+      <Text color={0x8e8e93ff} numberOfLines={1} iosRenderer="core-text">
+        Loading…
+      </Text>
     </View>
   );
 }
@@ -31,10 +33,13 @@ export function DefaultError({ error }: { error: unknown }) {
   const colors = useScreenColors();
   return (
     <View layout={CENTER} style={{ background: colors.background }}>
-      <Text fontSize={20} color={colors.error}>
+      <Text fontSize={20} color={colors.error} numberOfLines={1} iosRenderer="core-text">
         Something went wrong
       </Text>
-      <Text color={colors.secondary}>{message}</Text>
+      {/* An error message can wrap. */}
+      <Text color={colors.secondary} iosRenderer="label">
+        {message}
+      </Text>
     </View>
   );
 }
@@ -44,7 +49,7 @@ export function DefaultNotFound() {
   const colors = useScreenColors();
   return (
     <View layout={CENTER} style={{ background: colors.background }}>
-      <Text fontSize={20} color={colors.secondary}>
+      <Text fontSize={20} color={colors.secondary} numberOfLines={1} iosRenderer="core-text">
         Not found
       </Text>
     </View>
@@ -55,10 +60,12 @@ export function DefaultNotFound() {
 export function DefaultOffline() {
   return (
     <View layout={CENTER}>
-      <Text fontSize={20} color={0x8e8e93ff}>
+      <Text fontSize={20} color={0x8e8e93ff} numberOfLines={1} iosRenderer="core-text">
         You are offline
       </Text>
-      <Text color={0x8e8e93ff}>This screen needs the network and loads again when it returns.</Text>
+      <Text color={0x8e8e93ff} iosRenderer="label">
+        This screen needs the network and loads again when it returns.
+      </Text>
     </View>
   );
 }

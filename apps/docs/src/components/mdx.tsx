@@ -4,9 +4,26 @@ import { Tab, Tabs } from "fumadocs-ui/components/tabs";
 import { Step, Steps } from "fumadocs-ui/components/steps";
 import type { MDXComponents } from "mdx/types";
 import { Status } from "./status";
+import { File, Files, Folder } from "./files";
+import { DeviceMedia } from "./device-media";
+import { FlyckVersion, StarterDependencies } from "./versions";
 
 export function getMDXComponents(components?: MDXComponents) {
-  return { ...defaultMdxComponents, Tab, Tabs, Step, Steps, Status, ...components } satisfies MDXComponents;
+  return {
+    ...defaultMdxComponents,
+    Tab,
+    Tabs,
+    Step,
+    Steps,
+    Status,
+    Files,
+    Folder,
+    File,
+    FlyckVersion,
+    StarterDependencies,
+    DeviceMedia,
+    ...components,
+  } satisfies MDXComponents;
 }
 
 export default getMDXComponents({ wrapper: DocsBody });

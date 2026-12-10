@@ -46,12 +46,24 @@ interface StatementBridge {
   stepWithIo(): Promise<number>;
   readColumnValue(index: number): unknown;
   finalize(): Promise<unknown>;
-  _statement: { reset(): void; columnCount(): number };
+  all(...params: any[]): Promise<Record<string, unknown>[]>;
+  _statement: { reset(): void; columnCount(): number; columnName(index: number): string | null | undefined };
   _execLock: { acquire(): Promise<void>; release(): void } | null;
 }
 let nextSavepoint = 0;
-export function databaseFromClient(client: DatabaseClient, path = client.path ?? "app.db"): Database {
+function checkedValue(value: unknown): unknown {
+  if (typeof value === "number" && Number.isInteger(value) && !Number.isSafeInteger(value))
+    throw new RangeError("Turso 0.8.4 cannot return this integer without precision loss");
+  return value;
+}
+export function databaseFromClient(
+  client: DatabaseClient,
+  path = client.path ?? "app.db",
+  /** A reason sync can't work, reported through syncStatus.error from the start. */
+  syncUnavailable?: Error,
+): Database {
   const status: DatabaseSyncStatus = { pushing: false, pulling: false };
+  if (syncUnavailable) status.error = syncUnavailable;
   const measure = async <T>(kind: "pushing" | "pulling", operation: () => Promise<T>) => {
     status[kind] = true;
     try {
@@ -70,7 +82,19 @@ export function databaseFromClient(client: DatabaseClient, path = client.path ??
     // Each scope serializes its own work, so sibling savepoints never interleave;
     // a child scope gets a fresh queue, which keeps real nesting possible.
     const queue = scoped ? {} : client;
-    const execute = <T>(fn: () => Promise<T>) => withDatabaseLock(queue, fn);
+    // True while a transaction callback of this scope runs synchronously. A call on this
+    // (outer) scope from there would queue behind the transaction awaiting it: a deadlock.
+    let entering = false;
+    const execute = <T>(fn: () => Promise<T>) => {
+      if (entering)
+        return Promise.reject(
+          new Error(
+            "flyck: a transaction callback used the outer database, which waits for the transaction to finish " +
+              "(deadlock). Use the database passed to the callback instead.",
+          ),
+        );
+      return withDatabaseLock(queue, fn);
+    };
     return {
       path,
       get syncStatus() {
@@ -80,6 +104,19 @@ export function databaseFromClient(client: DatabaseClient, path = client.path ??
         return execute(async () => {
           if (mode === "object") return (await client.all(sql, ...params)) as T[];
           const statement = client.prepare(sql) as StatementBridge;
+          const columns = Array.from({ length: statement._statement.columnCount() }, (_, index) =>
+            statement._statement.columnName(index),
+          );
+          // Unique names: the SDK's bulk read (one native call for all rows), mapped back to arrays by
+          // column order. Duplicate names (joins) would collapse in its keyed rows, so those step.
+          if (columns.every((name) => typeof name === "string") && new Set(columns).size === columns.length) {
+            try {
+              const rows = await statement.all(...params);
+              return rows.map((row) => columns.map((name) => checkedValue(row[name as string]))) as T[];
+            } finally {
+              await statement.finalize();
+            }
+          }
           await statement._execLock?.acquire();
           try {
             statement.bind(...params);
@@ -88,13 +125,9 @@ export function databaseFromClient(client: DatabaseClient, path = client.path ??
               const result = await statement.stepWithIo();
               if (result === 1) break;
               if (result !== 2) throw new Error(`Turso statement failed with status ${result}`);
-              const row = Array.from({ length: statement._statement.columnCount() }, (_, index) => {
-                const value = statement.readColumnValue(index);
-                if (typeof value === "number" && Number.isInteger(value) && !Number.isSafeInteger(value))
-                  throw new RangeError("Turso 0.8.4 cannot return this integer without precision loss");
-                return value;
-              });
-              rows.push(row);
+              rows.push(
+                Array.from({ length: columns.length }, (_, index) => checkedValue(statement.readColumnValue(index))),
+              );
             }
             return rows as T[];
           } finally {
@@ -114,7 +147,15 @@ export function databaseFromClient(client: DatabaseClient, path = client.path ??
           const name = `flyck_db_${++nextSavepoint}`;
           await client.exec(scoped ? `SAVEPOINT ${name}` : `BEGIN ${behavior}`);
           try {
-            const value = await fn(scope(true));
+            const inner = scope(true);
+            let pending: ReturnType<typeof fn>;
+            entering = true;
+            try {
+              pending = fn(inner);
+            } finally {
+              entering = false;
+            }
+            const value = await pending;
             await client.exec(scoped ? `RELEASE SAVEPOINT ${name}` : "COMMIT");
             return value;
           } catch (error) {

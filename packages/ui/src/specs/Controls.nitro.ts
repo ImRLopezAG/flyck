@@ -136,9 +136,9 @@ export declare class ControlDatePicker extends View {
   value: number;
   /** `date`, `time` or `datetime`. */
   mode: string;
-  /** The earliest and latest allowed values in milliseconds since 1970; NaN for none. */
-  minimum: number;
-  maximum: number;
+  /** The earliest and latest allowed values in milliseconds since 1970; undefined for none. */
+  minimum?: number;
+  maximum?: number;
   /** iOS's UIDatePicker style: `compact`, `inline` or `wheels`. */
   pickerStyle: string;
   disabled: boolean;

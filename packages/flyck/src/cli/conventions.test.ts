@@ -51,6 +51,25 @@ describe("flyck setup: folder layout", () => {
     writeFileSync(plan.path, plan.text);
     expect(readTsconfigPaths(root)[0]?.targets).toEqual([join(root, "src/*")]);
   });
+
+  test("setup keeps paths inherited through extends, which its own paths would replace", () => {
+    writeFileSync(
+      join(root, "tsconfig.base.json"),
+      '{ "compilerOptions": { "paths": { "~/*": ["./lib/*"] }, "moduleSuffixes": [".ios", ""] } }\n',
+    );
+    writeFileSync(join(root, "tsconfig.json"), '{ "extends": "./tsconfig.base.json", "compilerOptions": {} }\n');
+    expect(planTsconfig(root, options())).toBeUndefined();
+  });
+
+  test("a commented-out paths key doesn't count as set", () => {
+    writeFileSync(
+      join(root, "tsconfig.json"),
+      '{\n  "compilerOptions": {\n    "moduleSuffixes": [".ios", ""]\n    // "paths": {}\n  }\n}\n',
+    );
+    const plan = planTsconfig(root, options())!;
+    writeFileSync(plan.path, plan.text);
+    expect(readTsconfigPaths(root)[0]?.targets).toEqual([join(root, "src/*")]);
+  });
 });
 
 describe("flyck doctor: folder layout", () => {

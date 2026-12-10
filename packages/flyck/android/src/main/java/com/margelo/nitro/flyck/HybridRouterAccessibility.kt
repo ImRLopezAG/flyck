@@ -98,6 +98,32 @@ internal object AccessibilityStore {
 class HybridRouterAccessibility : HybridRouterAccessibilitySpec() {
   private val main = Handler(Looper.getMainLooper())
 
+  override fun setElement(view: com.margelo.nitro.renderer.HybridViewSpec, label: String, hint: String, button: Boolean) {
+    val element = (view as? com.margelo.nitro.renderer.NativeView)?.nativeState?.view ?: return
+    main.post {
+      element.contentDescription = label.ifEmpty { null }
+      element.importantForAccessibility =
+        if (label.isEmpty()) View.IMPORTANT_FOR_ACCESSIBILITY_AUTO else View.IMPORTANT_FOR_ACCESSIBILITY_YES
+      element.isFocusable = label.isNotEmpty()
+      if (Build.VERSION.SDK_INT >= 28) element.isScreenReaderFocusable = label.isNotEmpty()
+      androidx.core.view.ViewCompat.setAccessibilityDelegate(
+        element,
+        if (label.isEmpty()) null
+        else
+          object : androidx.core.view.AccessibilityDelegateCompat() {
+            override fun onInitializeAccessibilityNodeInfo(
+              host: View,
+              info: androidx.core.view.accessibility.AccessibilityNodeInfoCompat,
+            ) {
+              super.onInitializeAccessibilityNodeInfo(host, info)
+              if (button) info.className = android.widget.Button::class.java.name
+              if (hint.isNotEmpty()) info.hintText = hint
+            }
+          },
+      )
+    }
+  }
+
   override fun getState(): AccessibilityState {
     AccessibilityStore.start()
     return AccessibilityStore.state()

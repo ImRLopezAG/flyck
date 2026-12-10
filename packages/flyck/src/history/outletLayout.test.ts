@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vite-plus/test";
 import { createRootRoute, createRoute } from "../router/route";
 import { createOutletTree } from "./outletHistory";
-import { deriveOutletLayout } from "./outletLayout";
+import { deriveOutletLayout, orderTabs } from "./outletLayout";
 
 /** `/` and `/settings` on the root stack, a `_tabs` layout with a `feed` tab and a `notes` stack tab. */
 function appTree() {
@@ -30,6 +30,34 @@ const hrefs = (tree: ReturnType<typeof createOutletTree>, outlet: string) =>
 function commitTop(tree: ReturnType<typeof createOutletTree>) {
   tree.commit(tree.history().location.state.__TSR_key!, []);
 }
+
+describe("tab order", () => {
+  it("sorts tabs by tabOrder names, keeping file order for the rest", () => {
+    expect(orderTabs(["/_tabs/calls", "/_tabs/chats", "/_tabs/updates", "/_tabs/you"], ["updates", "calls"])).toEqual([
+      "/_tabs/updates",
+      "/_tabs/calls",
+      "/_tabs/chats",
+      "/_tabs/you",
+    ]);
+    expect(orderTabs(["/_tabs/a", "/_tabs/b"], undefined)).toEqual(["/_tabs/a", "/_tabs/b"]);
+  });
+
+  it("a tabs layout's tabOrder orders its tabs and their outlets", () => {
+    const root = createRootRoute();
+    const tabs = createRoute({
+      getParentRoute: () => root,
+      id: "_tabs",
+      navigator: "tabs",
+      tabOrder: ["notes", "feed"],
+    } as never);
+    const feed = createRoute({ getParentRoute: () => tabs, path: "feed" } as never);
+    const notes = createRoute({ getParentRoute: () => tabs, path: "notes" } as never);
+    const tree = root.addChildren([(tabs as any).addChildren([feed, notes])]);
+    const { navigators, options } = deriveOutletLayout(tree as never, "/notes");
+    expect(navigators["/_tabs"]).toEqual({ kind: "tabs", tabs: ["/_tabs/notes", "/_tabs/feed"] });
+    expect(options.tabs.map((tab) => tab.id)).toEqual(["/_tabs/notes", "/_tabs/feed"]);
+  });
+});
 
 describe("outlet layout from the route tree", () => {
   it("a tree with a tabs layout and a notes stack produces the expected screen lists", () => {

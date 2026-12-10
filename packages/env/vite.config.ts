@@ -16,6 +16,10 @@ export default defineConfig({
     deps: { neverBundle: true },
   },
   test: {
+    // @tanstack/oracles registers its tests through `vitest`; route it to the runner vp runs.
+    alias: { vitest: "vite-plus/test" },
+    // Inlined so the `vitest` alias reaches @tanstack/oracles inside node_modules.
+    server: { deps: { inline: ["@tanstack/oracles"] } },
     include: ["src/**/*.test.{ts,tsx}", "test/**/*.test.{ts,tsx}"],
     typecheck: { enabled: true, include: ["test/types/**/*.test-d.ts"] },
   },

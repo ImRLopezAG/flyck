@@ -19,11 +19,15 @@ export function createTelemetry(
   let traceId: string | undefined;
   let userId: string | undefined;
   const queue = new TelemetryQueue(storage, options.adapters, () => consent && online);
+  // Events stored before an earlier revocation (or by older versions) must not outlive it.
+  if (!consent) queue.clear();
   const breadcrumbs: NavigationBreadcrumb[] = [];
   const record = (event: Omit<TelemetryEvent, "id" | "timestamp">) => {
+    // Without consent nothing is collected, not even into the on-disk queue.
+    if (!consent) return;
     const complete = { id: randomId(16), timestamp: Date.now(), userId, ...event, routeId: event.routeId ?? routeId };
     queue.push(complete);
-    if (typeof __DEV__ !== "undefined" && __DEV__ && consent) publishTelemetry(complete);
+    if (typeof __DEV__ !== "undefined" && __DEV__) publishTelemetry(complete);
   };
   return {
     record,
@@ -32,6 +36,7 @@ export function createTelemetry(
       // A failed persistence/bridge operation must never leave JS delivery enabled on revocation.
       if (!value) consent = false;
       try {
+        if (!value) queue.clear();
         storage.set("consent", String(value));
       } finally {
         if (!value) nativeConsent?.(false);

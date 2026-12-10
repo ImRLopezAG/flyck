@@ -3,6 +3,7 @@ import { join, posix } from "node:path";
 import { resolveConventions } from "../plugin/conventions";
 import type { RouterPluginOptions } from "../plugin/options";
 import { posixRelative } from "../plugin/paths";
+import { readCompilerOptionKeys } from "../plugin/tsconfigPaths";
 
 const PLUGIN = "flyck/plugin";
 
@@ -47,9 +48,13 @@ export function planTsconfig(root: string, options: RouterPluginOptions): { path
   if (!existsSync(path)) return undefined;
   const source = readFileSync(path, "utf8");
   const src = posixRelative(root, resolveConventions(root, options).srcDirectory) || ".";
+  // Parsed through `extends`: a base's `paths` would be replaced (TypeScript doesn't merge them),
+  // and a commented-out key isn't set. A file we can't parse is left alone.
+  const keys = readCompilerOptionKeys(root);
+  if (keys === undefined) return undefined;
   const lines: string[] = [];
-  if (!/"moduleSuffixes"\s*:/.test(source)) lines.push(`"moduleSuffixes": [".ios", ".android", ""]`);
-  if (!/"paths"\s*:/.test(source)) {
+  if (!keys.has("moduleSuffixes")) lines.push(`"moduleSuffixes": [".ios", ".android", ""]`);
+  if (!keys.has("paths")) {
     lines.push(`"paths": { "@/*": [${JSON.stringify(`./${posix.join(src, "*")}`)}] }`);
   }
   if (lines.length === 0) return undefined;

@@ -10,8 +10,7 @@ description: Write a root layout and two screens, and navigate between them.
 
 ### The root layout
 
-```tsx
-// src/routes/__root.tsx
+```tsx title="src/routes/__root.tsx"
 import { createRootRoute, Outlet } from "flyck";
 import { View } from "nitro-ui-renderer";
 
@@ -31,8 +30,7 @@ export const Route = createRootRoute({
 
 `screen` sets this route's options in its parent navigator. Screens are in a stack by default.
 
-```tsx
-// src/routes/index.tsx
+```tsx title="src/routes/index.tsx"
 import { createFileRoute, Link } from "flyck";
 import { Text, View } from "nitro-ui-renderer";
 
@@ -54,8 +52,7 @@ export const Route = createFileRoute("/")({
 
 ### A screen with a param and a loader
 
-```tsx
-// src/routes/notes/$id.tsx
+```tsx title="src/routes/notes/$id.tsx"
 import { createFileRoute, notFound } from "flyck";
 import { Text } from "nitro-ui-renderer";
 

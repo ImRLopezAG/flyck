@@ -1,4 +1,4 @@
-import { existsSync, readdirSync, readFileSync, realpathSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { spawnSync } from "node:child_process";
 import { applySplash } from "../cli-kit/apply";
@@ -16,7 +16,8 @@ export function installDependencies(root: string): void {
           ? "npm"
           : "bun");
   if (!["bun", "npm", "pnpm", "yarn"].includes(manager)) throw new Error(`Unsupported package manager: ${manager}`);
-  const result = spawnSync(manager, ["install"], { cwd: root, stdio: "inherit" });
+  // On Windows the package managers are .cmd shims, which only a shell runs.
+  const result = spawnSync(manager, ["install"], { cwd: root, stdio: "inherit", shell: process.platform === "win32" });
   if (result.error !== undefined) throw result.error;
   if (result.status !== 0) throw new Error(`${manager} install failed (${result.status ?? result.signal}).`);
 }
@@ -121,6 +122,7 @@ export async function addFeature(root: string, feature: string, hooks: AddHooks)
   const version = core === undefined ? undefined : readManifest(core).version;
   if (version === undefined) throw new Error("Install flyck before adding features.");
   const manifest = readManifest(root);
+  const originalManifest = readFileSync(join(root, "package.json"), "utf8");
   const range = featureRange(root, manifest, name, version);
   const installed = packageFolder(root, name);
   const needsInstall =
@@ -131,7 +133,15 @@ export async function addFeature(root: string, feature: string, hooks: AddHooks)
       text: `${JSON.stringify({ ...manifest, dependencies: { ...manifest.dependencies, [name]: range } }, null, 2)}\n`,
     },
   ]);
-  if (needsInstall) await Promise.resolve((hooks.install ?? installDependencies)(root));
+  if (needsInstall) {
+    try {
+      await Promise.resolve((hooks.install ?? installDependencies)(root));
+    } catch (error) {
+      // A failed install, as for a misspelt name, mustn't leave the dependency behind to break the next one.
+      writeFileSync(join(root, "package.json"), originalManifest);
+      throw error;
+    }
+  }
   // Read the copy the app itself resolves, and check it is the version the core needs.
   const folder = packageFolder(root, name);
   if (folder === undefined) throw new Error(`${name} is not installed after installation.`);

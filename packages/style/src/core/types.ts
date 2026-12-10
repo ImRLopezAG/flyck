@@ -28,6 +28,11 @@ export interface StyleTable {
   initial: Record<string, string>;
   /** Registered custom properties that do not inherit. */
   noInherit: string[];
+  /**
+   * Root variables besides `--color-theme-*` that apps set at runtime with `setRootVariables`, from the style
+   * plugins' `runtimeVariables` option. Classes reading one stay dynamic.
+   */
+  runtime?: string[];
 }
 
 export type LayoutLength = number | `${number}%`;

@@ -1,7 +1,7 @@
 import { Appearance, processColor } from "nitro-ui-renderer";
 import type { RouterTheme } from "../specs/RouterTheme.nitro";
 import { loadHybrid } from "../native/hybrid";
-import { primaryWindow, subscribeAppState } from "../state/appState";
+import { subscribePrimaryAppState } from "../state/appState";
 import type { ColorSchemePreference } from "./defineTheme";
 import type { ThemeHost } from "./useTheme";
 
@@ -39,13 +39,10 @@ export function createNativeThemeHost(): ThemeHost {
     subscribe(onChange) {
       const subscription = Appearance.addOnColorSchemeChangedListener(() => onChange());
       // A wallpaper change that moves Android's dynamic palette happens while the app is away.
-      const window = primaryWindow();
-      const foreground =
-        window === undefined
-          ? () => {}
-          : subscribeAppState(window, (state) => {
-              if (state === "active") onChange();
-            });
+      // Resolved at each report: the theme subscribes before the first window connects.
+      const foreground = subscribePrimaryAppState((state) => {
+        if (state === "active") onChange();
+      });
       return () => {
         subscription.remove();
         foreground();

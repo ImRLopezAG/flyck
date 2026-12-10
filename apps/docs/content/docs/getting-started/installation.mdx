@@ -1,10 +1,10 @@
 ---
 title: Installation
-description: Create a Flyck app with bun create flyck, or add flyck to an existing Nitro UI app, then add features with flyck add.
+description: Create a Flyck app with bun create flyck, or add Flyck to an existing Nitro UI app, then add features with flyck add.
 ---
 
 <Status kind="partial">
-  The alpha packages aren't published to npm yet. `bun create flyck` and the `bun add` commands below work once they are. Until then, use the workspace route in [Add flyck to an existing app](#add-flyck-to-an-existing-app).
+  The alpha packages aren't published to npm yet. `bun create flyck` and the `bun add` commands below work once they are. Until then, use the workspace route in [Add Flyck to an existing app](#add-flyck-to-an-existing-app).
 </Status>
 
 ## Create an app
@@ -39,41 +39,26 @@ bunx flyck add db
 
 `flyck add` writes the dependency and the `app.json` entry and runs setup. [Adding features](/docs/guides/adding-features) explains each step, and [Packages](/docs/features/packages) lists every package with its command and entry.
 
-## Add flyck to an existing app
+## Add Flyck to an existing app
 
 <Steps>
 <Step>
 
 ### Add the dependencies
 
-flyck is not on npm yet. Add your app to the flyck repository's Bun workspace (as `packages/examples/sync-lab` is) and depend on the packages with `workspace:*`. The starter's dependencies are the template:
+Flyck's own packages share one version, currently <FlyckVersion />. Nitro UI, React and TanStack Router are pinned to the exact versions Flyck is tested with. These are the starter's dependencies, read from `packages/create-flyck/template/package.json` when the docs are built:
 
-```json
-{
-  "dependencies": {
-    "flyck": "workspace:*",
-    "@flyck/ui": "workspace:*",
-    "@flyck/style": "workspace:*",
-    "@react-navigation/core": "7.24.0",
-    "@tanstack/router-core": "1.171.39",
-    "nitro-ui-cli": "0.4.0",
-    "nitro-ui-core": "0.4.0",
-    "nitro-ui-navigation": "0.4.0",
-    "nitro-ui-renderer": "0.4.0",
-    "react": "19.3.0"
-  },
-  "scripts": {
-    "postinstall": "nitro-ui prepare",
-    "start": "nitro-ui start",
-    "ios": "nitro-ui ios",
-    "android": "nitro-ui android",
-    "setup": "flyck setup",
-    "doctor": "flyck doctor"
-  }
-}
+<StarterDependencies />
+
+Install Flyck's packages at the current release by its npm dist-tag. During the alpha that is `alpha`; after the first stable release it is `latest`:
+
+```bash
+bun add flyck@alpha @flyck/ui@alpha @flyck/style@alpha
 ```
 
-Once published, replace `workspace:*` with the release version and install with `bun add flyck @flyck/ui @flyck/style`. Then run `bun install` at the repository root.
+Add the pinned packages at the exact versions above, without `^` or `~`, because Flyck's native code is built against them. React, `@react-navigation/core` and the Nitro UI runtime packages are exact peer dependencies of `flyck`, so the package manager warns when one drifts.
+
+Before the first npm release, add your app to the Flyck repository's Bun workspace (as `packages/examples/chat-bench` is), depend on Flyck's packages with `workspace:*`, and run `bun install` at the repository root.
 
 </Step>
 <Step>
@@ -91,19 +76,18 @@ Nitro UI's bundler loads plugins from `bundler.plugins`. The minimum is the bare
 }
 ```
 
-Options go in a tuple, as in sync-lab: `["flyck/plugin", { "linking": { "schemes": ["myapp"] } }]`. The defaults are `srcDirectory: "src"`, `routesDirectory: "routes"`, `generatedRouteTree: "routeTree.gen.ts"`, `routeFileIgnorePrefix: "-"`, `routerEntry: "./router.tsx"` (the last three paths are relative to `srcDirectory`) and `platformRoutes: "notFound"` (`packages/flyck/src/plugin/options.ts`). Unknown keys are an error. See [Configuration](/docs/guides/configuration).
+Options go in a tuple, as in chat-bench: `["flyck/plugin", { "linking": { "schemes": ["chatbench"] } }]`. The defaults are `srcDirectory: "src"`, `routesDirectory: "routes"`, `generatedRouteTree: "routeTree.gen.ts"`, `routeFileIgnorePrefix: "-"`, `routerEntry: "./router.tsx"` (the last three paths are relative to `srcDirectory`) and `platformRoutes: "notFound"` (`packages/flyck/src/plugin/options.ts`). Unknown keys are an error. See [Configuration](/docs/guides/configuration).
 
 `flyck/plugin` loads `@flyck/ui` and `@flyck/style` itself, so they need no entry. Feature packages each add their own entry, which `flyck add` writes.
 
 </Step>
 <Step>
 
-### Point the app entry at flyck
+### Point the app entry at `flyck`
 
 The app's entry file imports `flyck/entry`, which mounts the router:
 
-```tsx
-// src/index.tsx
+```tsx title="src/index.tsx"
 import "flyck/entry";
 ```
 

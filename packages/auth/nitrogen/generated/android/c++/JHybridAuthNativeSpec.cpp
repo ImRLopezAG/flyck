@@ -38,6 +38,7 @@ namespace margelo::nitro::flyck_auth {
       clazz.registerHybridMethod("secureGet", &JHybridAuthNativeSpec::secureGet);
       clazz.registerHybridMethod("secureSet", &JHybridAuthNativeSpec::secureSet);
       clazz.registerHybridMethod("secureDelete", &JHybridAuthNativeSpec::secureDelete);
+      clazz.registerHybridMethod("secureDeleteCopy", &JHybridAuthNativeSpec::secureDeleteCopy);
       clazz.registerHybridMethod("openAuthSession", &JHybridAuthNativeSpec::openAuthSession);
       clazz.registerHybridMethod("biometricStatus", &JHybridAuthNativeSpec::biometricStatus);
       clazz.registerHybridMethod("authenticate", &JHybridAuthNativeSpec::authenticate);
@@ -107,6 +108,11 @@ namespace margelo::nitro::flyck_auth {
   jni::local_ref<JTypedPromise<void>> JHybridAuthNativeSpec::secureDelete(const jni::local_ref<jni::JString>& key) {
     static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jni::local_ref<JTypedPromise<void>>(jni::alias_ref<jni::JString> /* key */)>("secureDelete");
     auto __result = __method(_javaPart, CxxPart::getClass(), key);
+    return __result;
+  }
+  jni::local_ref<JTypedPromise<void>> JHybridAuthNativeSpec::secureDeleteCopy(const jni::local_ref<jni::JString>& key, jboolean protectedCopy) {
+    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jni::local_ref<JTypedPromise<void>>(jni::alias_ref<jni::JString> /* key */, jboolean /* protectedCopy */)>("secureDeleteCopy");
+    auto __result = __method(_javaPart, CxxPart::getClass(), key, protectedCopy);
     return __result;
   }
   jni::local_ref<JTypedPromise<jni::local_ref<JOptional<jni::JString>>>> JHybridAuthNativeSpec::openAuthSession(const jni::local_ref<jni::JString>& url, const jni::local_ref<jni::JString>& callbackUrl, jboolean ephemeral) {

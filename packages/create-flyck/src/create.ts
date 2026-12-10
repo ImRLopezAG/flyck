@@ -18,6 +18,9 @@ const RESERVED = new Set(
   ).split(" "),
 );
 
+/** Schemes the system or the web own, which flyck's linking option rejects (see flyck's plugin/linking.ts). */
+const RESERVED_SCHEMES = new Set(["http", "https", "file", "content", "javascript", "data", "about", "intent"]);
+
 export interface CreateOptions {
   /** The folder to create; its last segment names the app unless `name` says otherwise. */
   directory: string;
@@ -105,6 +108,17 @@ export function createApp(options: CreateOptions): CreatedApp {
   const root = resolve(options.directory);
   const name = validateName(options.name ?? basename(root));
   const slug = slugOf(name);
+  // The URL scheme and default bundle id come from the name; report a bad one against the name.
+  if (RESERVED_SCHEMES.has(slug)) {
+    throw new Error(
+      `"${name}" can't name an app: its URL scheme "${slug}://" belongs to the system. Choose another name with --name.`,
+    );
+  }
+  if (options.bundleId === undefined && RESERVED.has(slug)) {
+    throw new Error(
+      `"${name}" can't name an app with the default bundle id: "${slug}" is a Kotlin or Java keyword, so com.example.${slug} isn't a valid Android package. Choose another name with --name, or pass --bundle-id.`,
+    );
+  }
   const bundleId = validateBundleId(options.bundleId ?? `com.example.${slug}`);
   assertEmpty(root);
 

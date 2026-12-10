@@ -12,6 +12,7 @@
 #include <NitroModules/JSIConverter+JOptional.hpp>
 #include <NitroModules/JNIConverter+Array.hpp>
 #include <NitroModules/JSIConverter+JArrayClass.hpp>
+#include <FlyckShare/private/JShareAnchor.hpp>
 #include <NitroModules/PropNameIDCache.hpp>
 #include <NitroModules/JSIHelpers.hpp>
 
@@ -19,7 +20,7 @@ namespace margelo::nitro {
 
   jni::local_ref<margelo::nitro::flyck_share::JNativeShareRequest> JSIConverter<jni::local_ref<margelo::nitro::flyck_share::JNativeShareRequest>>::fromJSI(jsi::Runtime& runtime, const jsi::Value& value) {
     auto object = value.asObject(runtime);
-    return margelo::nitro::flyck_share::JNativeShareRequest::create(JSIConverter<jni::local_ref<JOptional<jni::JString>>>::fromJSI(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "title"))), JSIConverter<jni::local_ref<JOptional<jni::JString>>>::fromJSI(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "message"))), JSIConverter<jni::local_ref<JOptional<jni::JString>>>::fromJSI(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "url"))), JSIConverter<jni::local_ref<jni::JArrayClass<jni::JString>>>::fromJSI(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "files"))), JSIConverter<jni::local_ref<jni::JArrayClass<jni::JString>>>::fromJSI(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "excludedActivities"))));
+    return margelo::nitro::flyck_share::JNativeShareRequest::create(JSIConverter<jni::local_ref<JOptional<jni::JString>>>::fromJSI(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "title"))), JSIConverter<jni::local_ref<JOptional<jni::JString>>>::fromJSI(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "message"))), JSIConverter<jni::local_ref<JOptional<jni::JString>>>::fromJSI(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "url"))), JSIConverter<jni::local_ref<jni::JArrayClass<jni::JString>>>::fromJSI(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "files"))), JSIConverter<jni::local_ref<jni::JArrayClass<jni::JString>>>::fromJSI(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "excludedActivities"))), JSIConverter<jni::local_ref<JOptional<margelo::nitro::flyck_share::JShareAnchor>>>::fromJSI(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "anchor"))));
   }
 
   jsi::Value JSIConverter<jni::local_ref<margelo::nitro::flyck_share::JNativeShareRequest>>::toJSI(jsi::Runtime& runtime, jni::alias_ref<margelo::nitro::flyck_share::JNativeShareRequest> value) {
@@ -29,6 +30,7 @@ namespace margelo::nitro {
     object.setProperty(runtime, PropNameIDCache::get(runtime, "url"), JSIConverter<jni::local_ref<JOptional<jni::JString>>>::toJSI(runtime, value->getUrl()));
     object.setProperty(runtime, PropNameIDCache::get(runtime, "files"), JSIConverter<jni::local_ref<jni::JArrayClass<jni::JString>>>::toJSI(runtime, value->getFiles()));
     object.setProperty(runtime, PropNameIDCache::get(runtime, "excludedActivities"), JSIConverter<jni::local_ref<jni::JArrayClass<jni::JString>>>::toJSI(runtime, value->getExcludedActivities()));
+    object.setProperty(runtime, PropNameIDCache::get(runtime, "anchor"), JSIConverter<jni::local_ref<JOptional<margelo::nitro::flyck_share::JShareAnchor>>>::toJSI(runtime, value->getAnchor()));
     return object;
   }
 
@@ -36,7 +38,7 @@ namespace margelo::nitro {
     if (!value.isObject()) return false;
     auto object = value.getObject(runtime);
     if (!isPlainObject(runtime, object)) return false;
-    return JSIConverter<jni::local_ref<JOptional<jni::JString>>>::canConvert(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "title"))) && JSIConverter<jni::local_ref<JOptional<jni::JString>>>::canConvert(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "message"))) && JSIConverter<jni::local_ref<JOptional<jni::JString>>>::canConvert(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "url"))) && JSIConverter<jni::local_ref<jni::JArrayClass<jni::JString>>>::canConvert(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "files"))) && JSIConverter<jni::local_ref<jni::JArrayClass<jni::JString>>>::canConvert(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "excludedActivities")));
+    return JSIConverter<jni::local_ref<JOptional<jni::JString>>>::canConvert(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "title"))) && JSIConverter<jni::local_ref<JOptional<jni::JString>>>::canConvert(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "message"))) && JSIConverter<jni::local_ref<JOptional<jni::JString>>>::canConvert(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "url"))) && JSIConverter<jni::local_ref<jni::JArrayClass<jni::JString>>>::canConvert(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "files"))) && JSIConverter<jni::local_ref<jni::JArrayClass<jni::JString>>>::canConvert(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "excludedActivities"))) && JSIConverter<jni::local_ref<JOptional<margelo::nitro::flyck_share::JShareAnchor>>>::canConvert(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "anchor")));
   }
 
 } // namespace margelo::nitro

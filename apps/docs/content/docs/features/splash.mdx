@@ -8,7 +8,7 @@ description: A generated static launch layer, an optional image or video intro, 
 A cold start shows three layers in order:
 
 1. A static launch layer the OS shows before JavaScript runs.
-2. An optional image or video intro, rendered by flyck above every navigator.
+2. An optional image or video intro, rendered by Flyck above every navigator.
 3. A fade into the first screen once the first navigation has settled and the intro is done.
 
 The splash never shows again in the same process. `router.invalidate()`, signing out or a redirect do not replay it.
@@ -29,16 +29,18 @@ The static launch layer is part of `flyck` itself and needs no package. `@flyck/
 
 ## Configure
 
+Image and video paths are relative to the app's [`public/` folder](/docs/getting-started/project-structure#the-public-folder): `"logo.png"` is `public/logo.png`. The build fails when a path leaves `public/` or the folder is missing.
+
 ```json title="app.json"
 [
   "flyck/plugin",
   {
     "splash": {
       "backgroundColor": "#1d3557",
-      "image": "assets/logo.png",
-      "dark": { "backgroundColor": "#0b0f1a", "image": "assets/logo-dark.png" },
+      "image": "logo.png",
+      "dark": { "backgroundColor": "#0b0f1a", "image": "logo-dark.png" },
       "intro": {
-        "video": "assets/intro.mp4",
+        "video": "intro.mp4",
         "until": "ended",
         "maxDurationMs": 5000,
         "respectReduceMotion": true
@@ -90,7 +92,7 @@ The video player is a separate Nitro module, so apps without a video intro do no
 bun add @flyck/splash
 ```
 
-flyck loads it only when `splash.intro.video` is set. Without the package, the build fails with a message that names it. The video plays muted with no controls, using `AVPlayerLayer` on iOS and Media3 on Android.
+Flyck loads it only when `splash.intro.video` is set. Without the package, the build fails with a message that names it. The video plays muted with no controls, using `AVPlayerLayer` on iOS and Media3 on Android.
 
 ## When the overlay fades
 

@@ -1,4 +1,5 @@
 import { Android, iOS, type HybridObject } from "nitro-core";
+import type { View } from "nitro-ui-renderer/hybrids";
 
 export * from "#nitro/RouterAccessibility";
 
@@ -44,4 +45,11 @@ export declare class RouterAccessibility extends HybridObject {
    * garbage collection, for tests that catch unmounted rows kept alive. Always 0 on iOS.
    */
   trackedActionTargets(): number;
+  /**
+   * Makes `view` one accessibility element read as `label`, with `hint` after it and as a button
+   * when `button`: `isAccessibilityElement` with the label, hint and button trait on iOS, and the
+   * content description, a focusable node and the Button class name on Android. An empty label
+   * makes it a plain container again, whose children are read one by one.
+   */
+  setElement(view: View, label: string, hint: string, button: boolean): void;
 }

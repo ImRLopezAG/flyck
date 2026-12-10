@@ -5,7 +5,7 @@ description: How files under src/routes become routes, including platform varian
 
 <Status kind="implemented" />
 
-flyck uses TanStack Router's file routing. The plugin scans `routesDirectory` (default `routes`, so `src/routes`) and writes `generatedRouteTree` (default `routeTree.gen.ts`, so `src/routeTree.gen.ts`). Both are relative to `srcDirectory`. See [Configuration](/docs/guides/configuration).
+Flyck uses TanStack Router's file routing. The plugin scans `routesDirectory` (default `routes`, so `src/routes`) and writes `generatedRouteTree` (default `routeTree.gen.ts`, so `src/routeTree.gen.ts`). Both are relative to `srcDirectory`. See [Configuration](/docs/guides/configuration).
 
 | File | Route |
 | --- | --- |
@@ -37,15 +37,17 @@ export const Route = createFileRoute("/_tabs/b/$id")({
 
 A route or component file can have `.ios` and `.android` variants. Each platform's build uses its own file, then the shared file:
 
-```bash
-src/routes/
-├── notes/$id.ios.tsx       # iOS only
-├── notes/$id.android.tsx   # Android only
-└── settings/haptics.ios.tsx
-src/components/
-├── Button.tsx
-└── Button.android.tsx
-```
+<Files>
+  <Folder name="src/routes" defaultOpen>
+    <File name="notes/$id.ios.tsx" note={"iOS only"} />
+    <File name="notes/$id.android.tsx" note={"Android only"} />
+    <File name="settings/haptics.ios.tsx" />
+  </Folder>
+  <Folder name="src/components" defaultOpen>
+    <File name="Button.tsx" />
+    <File name="Button.android.tsx" />
+  </Folder>
+</Files>
 
 - `import Button from "./Button"` resolves `Button.android.tsx` in an Android build and `Button.tsx` on iOS.
 - A route that exists on one platform only gets, on the other, a stub that throws `notFound()`. Set the plugin option `platformRoutes: "error"` to fail generation instead.

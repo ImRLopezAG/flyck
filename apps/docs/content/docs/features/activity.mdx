@@ -83,7 +83,7 @@ reloadWidgets(); // or reloadWidgets("today") for one kind
 const url = widgetUrl({ to: "/notes/$id", params: { id: "42" } });
 ```
 
-`setWidgetData` writes JSON to the App Group's `UserDefaults` on iOS and to the `flyck.widgets` shared preferences on Android. `widgetUrl` builds the URL for a widget's `widgetURL` or `Link` from the app's first linking prefix, so the app needs a scheme or domain. The widget extension itself is app-owned code; sync-lab has a sample.
+`setWidgetData` writes JSON to the App Group's `UserDefaults` on iOS and to the `flyck.widgets` shared preferences on Android. `widgetUrl` builds the URL for a widget's `widgetURL` or `Link` from the app's first linking prefix, so the app needs a scheme or domain. The widget extension itself is app-owned code.
 
 ## Live Activities
 

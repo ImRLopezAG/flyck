@@ -147,24 +147,35 @@ async function launch(
   launchTap?: { url: string; source: string },
   // notifications-routing — end
 ): Promise<RenderedRouter> {
-  if (options.restoreState !== undefined) setNavigationStateStore(system.store);
   const probe: NativeProbe = {};
   let router: AnyFlyck | undefined;
+  // The router reads the snapshot store once, when it is created. Install this test's store only
+  // for that moment, so it does not leak into routers later tests create.
+  const createTestRouter = (create: () => AnyFlyck) => {
+    if (options.restoreState === undefined) return (router = create());
+    setNavigationStateStore(system.store);
+    try {
+      return (router = create());
+    } finally {
+      setNavigationStateStore(undefined);
+    }
+  };
   const getRouter = () =>
     // notifications-routing — begin
-    withLaunchTap(
-      launchTap,
-      () =>
-        // notifications-routing — end
-        (router = createRouter({
-          routeTree: options.routeTree,
-          context: options.context,
-          navigationFixes: options.navigationFixes,
-          linking: options.linking,
-          restoreState: options.restoreState,
-          // A relaunch starts at `initialUrl` as its initial route, beneath any restored screens.
-          ...(firstLaunch || options.initialUrl === undefined ? {} : { initialHref: options.initialUrl }),
-        } as never) as AnyFlyck),
+    withLaunchTap(launchTap, () =>
+      // notifications-routing — end
+      createTestRouter(
+        () =>
+          createRouter({
+            routeTree: options.routeTree,
+            context: options.context,
+            navigationFixes: options.navigationFixes,
+            linking: options.linking,
+            restoreState: options.restoreState,
+            // A relaunch starts at `initialUrl` as its initial route, beneath any restored screens.
+            ...(firstLaunch || options.initialUrl === undefined ? {} : { initialHref: options.initialUrl }),
+          } as never) as AnyFlyck,
+      ),
     );
   await render(
     <NativeProbeContext.Provider value={probe}>

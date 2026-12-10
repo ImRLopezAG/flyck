@@ -13,6 +13,7 @@ configureFlagRuntime({
 export { custom, growthbook, posthog } from "./adapters";
 export type { GrowthBookOptions, PostHogOptions } from "./adapters";
 export { useExperiment, useFlag } from "./hooks";
+export { refreshFlags } from "./registry";
 export type {
   BooleanFlagName,
   ExperimentName,

@@ -191,4 +191,49 @@ describe("purchases", () => {
       expect(client.getSnapshot().pro).toBe(false);
     }
   });
+  it("grants the other entitlements when one transaction fails delivery", async () => {
+    const native = store();
+    native.set([transaction, { ...transaction, id: "t2", productId: "coins" }]);
+    const deliver = vi.fn(async () => {
+      throw new Error("delivery offline");
+    });
+    const client = createPurchases({ ...config, deliver }, native.adapter);
+    await expect(client.ready).rejects.toThrow("delivery offline");
+    expect(client.getSnapshot().pro).toBe(true);
+    client.dispose();
+  });
+  it("a purchase succeeds when another owned transaction fails verification", async () => {
+    const native = store();
+    native.adapter.buy = async (id) => ({
+      status: "purchased",
+      transactions: [
+        { ...transaction, productId: id },
+        { ...transaction, id: "t2", productId: "lifetime", verified: false },
+      ],
+    });
+    const client = createPurchases(config, native.adapter);
+    await client.ready;
+    await expect(client.buy("pro_yearly")).resolves.toBe("purchased");
+    expect(client.getSnapshot().pro).toBe(true);
+    native.adapter.buy = async (id) => ({
+      status: "purchased",
+      transactions: [{ ...transaction, id: "t3", productId: id, verified: false }],
+    });
+    await expect(client.buy("lifetime")).rejects.toThrow("verification failed");
+    client.dispose();
+  });
+  it("asks the backend once per transaction and receipt across refreshes", async () => {
+    const native = store();
+    native.set([transaction]);
+    const verify = vi.fn(async () => true);
+    const client = createPurchases({ ...config, verify }, native.adapter);
+    await client.ready;
+    await client.refresh();
+    await client.refresh();
+    expect(verify).toHaveBeenCalledTimes(1);
+    native.set([{ ...transaction, receipt: "renewed" }]);
+    await client.refresh();
+    expect(verify).toHaveBeenCalledTimes(2);
+    client.dispose();
+  });
 });

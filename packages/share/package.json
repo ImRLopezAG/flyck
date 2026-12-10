@@ -16,7 +16,8 @@
     "ios",
     "android",
     "nitrogen/generated",
-    "nitro.json"
+    "nitro.json",
+    "flyck-module.json"
   ],
   "type": "module",
   "imports": {
@@ -31,7 +32,11 @@
       "types": "./dist/cli/index.d.ts",
       "import": "./dist/cli/index.js"
     },
-    "./package.json": "./package.json"
+    "./package.json": "./package.json",
+    "./plugin": {
+      "types": "./dist/plugin/index.d.ts",
+      "import": "./dist/plugin/index.js"
+    }
   },
   "publishConfig": {
     "access": "public",

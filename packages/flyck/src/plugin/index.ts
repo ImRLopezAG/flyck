@@ -1,3 +1,4 @@
+import { realpathSync } from "node:fs";
 import { dirname, join } from "node:path";
 import type { Plugin } from "rolldown";
 import { createRouteGenerator } from "./generate";
@@ -6,10 +7,14 @@ import { platformPlugin } from "./platform";
 import type { Platform } from "./scan";
 import { linkingPlugin } from "./linking";
 import { splashPlugin } from "./splash";
+import { publicPlugin } from "./public";
 import { themePlugin } from "./theme";
 import { shippedPackagePlugins } from "./shipped";
 import { queryPlugin, routerEntryPlugin } from "./virtualEntry";
 import type { BuildContext } from "./registry";
+import { selfContainedBundlePlugin, workspaceSourcePlugin } from "./workspaceSource";
+import { reactCompilerPlugin } from "./reactCompiler";
+import { resolveConventions } from "./conventions";
 
 export type { RouterPluginOptions } from "./options";
 export {
@@ -31,6 +36,7 @@ export { readSrcDirectory } from "./conventions";
 // tasks — begin
 export { readRouterPluginEntry, resolveConventions, type ConventionOptions } from "./conventions";
 export { posixRelative } from "./paths";
+export { PUBLIC_DIRECTORY, ensurePublicDirectory, publicAsset, requirePublicDirectory } from "./public";
 // tasks — end
 export { THEME_COLOR_NAMES, themeColorVariable, themePreamble } from "../theme/preamble";
 
@@ -53,18 +59,30 @@ function clientModePlugin(): Plugin {
   };
 }
 
-/** Generates the route tree on build start and again whenever a route file changes. */
+/**
+ * Generates the route tree on the first build and again whenever a route file changes. A rebuild
+ * in watch mode starts with buildStart too, but the tree is already current: watchChange has
+ * regenerated it for any route file that changed, and other files don't affect it.
+ */
 function routeTreePlugin(context: BuildContext, options: ReturnType<typeof parseOptions>): Plugin {
   const generator = createRouteGenerator(context.root, options, context);
+  let current = false;
   return {
     name: "flyck:route-tree",
     async buildStart() {
-      await generator.run();
+      if (!current) await generator.run();
+      current = true;
       this.addWatchFile(generator.routesDirectory);
     },
     async watchChange(id, change) {
       if (!generator.isRouteFile(id)) return;
-      await generator.run({ type: change.event, path: id });
+      try {
+        await generator.run({ type: change.event, path: id });
+      } catch (error) {
+        // A failed run leaves the tree stale, so the next build tries again and reports it.
+        current = false;
+        throw error;
+      }
     },
   };
 }
@@ -75,21 +93,34 @@ export default function flyck(
   input?: unknown,
 ): Plugin[] {
   const options = parseOptions(input);
+  // One real path for every part, so a symlinked app root resolves the same tree the bundler reports.
+  const root = realpathSync(context.root);
+  const build = { ...context, root };
   const plugins = [
+    publicPlugin(root),
     clientModePlugin(),
-    routerEntryPlugin(context.root, options),
-    routeTreePlugin(context, options),
-    splashPlugin(context.root, options.splash),
-    themePlugin(context.root, context.platform, options),
-    linkingPlugin(context, options.linking),
-    queryPlugin(context.root),
+    routerEntryPlugin(root, options, context.platform),
+    routeTreePlugin(build, options),
+    splashPlugin(root, options.splash),
+    themePlugin(root, context.platform, options),
+    linkingPlugin(build, options.linking),
+    queryPlugin(root),
     // The packages flyck ships with, which need no app.json entry.
-    ...shippedPackagePlugins(context, { srcDirectory: options.srcDirectory, routerEntry: options.routerEntry }),
+    ...shippedPackagePlugins(build, { srcDirectory: options.srcDirectory, routerEntry: options.routerEntry }),
   ];
   // Tooling runs without a platform; it reads the on-disk tree, typed from the shared or iOS files.
   if (context.platform === "ios" || context.platform === "android") {
-    plugins.push(platformPlugin(context.root, options, context.platform as Platform));
+    plugins.push(platformPlugin(root, options, context.platform as Platform));
   }
+  // Both run before NitroUI's React Compiler pass, which comes after every app plugin.
+  const compiler = reactCompilerPlugin(root, resolveConventions(root, options).srcDirectory, options.reactCompiler);
+  if (compiler !== undefined) plugins.push(compiler);
+  // Linked workspace packages never go through the React Compiler, in dev or release. In dev they
+  // also compile from source, which must resolve before anything else does, and the dev server
+  // never serves a bundle with a leftover import.
+  if (context.mode === "development")
+    plugins.unshift(workspaceSourcePlugin(root, "development"), selfContainedBundlePlugin());
+  else plugins.push(workspaceSourcePlugin(root, "production"));
   return plugins;
 }
 

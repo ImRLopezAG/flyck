@@ -82,6 +82,8 @@ export function useRouteForm<
   // The values of the last successful submit. Resetting the form instead would let TanStack Form
   // restore the original defaults on the next render.
   const [saved, setSaved] = useState<{ values: TFormData } | undefined>(undefined);
+  // The same, set synchronously, so a leave right after a save sees it before the next render.
+  const savedNow = useRef<{ values: TFormData } | undefined>(undefined);
   const form = useForm({
     ...formOptions,
     onSubmit:
@@ -92,7 +94,8 @@ export function useRouteForm<
             try {
               await onSubmit(props);
               // The submitted values are now the saved ones, so leaving no longer asks.
-              setSaved({ values: props.value });
+              savedNow.current = { values: props.value };
+              setSaved(savedNow.current);
             } finally {
               submitting.current = false;
             }
@@ -112,11 +115,16 @@ export function useRouteForm<
       onPreventRemove: ({ proceed, byRouter }) =>
         askToLeave({
           submitting: () => submitting.current,
+          dirty: () => {
+            const state = form.store.state;
+            const last = savedNow.current;
+            return last === undefined ? !state.isDefaultValue : !evaluate(state.values, last.values);
+          },
           byRouter,
           confirm: leaveDialog(latest.current ?? {}),
           proceed,
         }),
     });
-  }, [screen, prevent]);
+  }, [screen, prevent, form]);
   return form;
 }

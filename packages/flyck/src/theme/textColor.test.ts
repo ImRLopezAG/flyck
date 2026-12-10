@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from "vite-plus/test";
+import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { defaultTextColors } from "../../test/stubs/nitro-ui-renderer";
 import { defineTheme, type ColorScheme } from "./defineTheme";
 import { connectDefaultTextColor } from "./textColor";
@@ -45,5 +45,27 @@ describe("default text colour", () => {
     setColorScheme("dark");
     expect(defaultTextColors.at(-1)).toBe("#eeeeee");
     stop();
+  });
+
+  it("gives up retrying after a bounded number of attempts", () => {
+    vi.useFakeTimers();
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    let calls = 0;
+    registerTheme(defineTheme({ light: colors, dark: colors }), "ios", {
+      ...host(),
+      colorScheme: () => {
+        calls++;
+        throw new Error("no window");
+      },
+    });
+    const stop = connectDefaultTextColor();
+    vi.advanceTimersByTime(60_000);
+    const settled = calls;
+    vi.advanceTimersByTime(60_000);
+    expect(calls).toBe(settled);
+    expect(error).toHaveBeenCalled();
+    stop();
+    error.mockRestore();
+    vi.useRealTimers();
   });
 });

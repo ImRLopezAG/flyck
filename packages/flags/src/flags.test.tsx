@@ -2,13 +2,16 @@ import "../test/register";
 import type { AnyRouter } from "@tanstack/router-core";
 import { createElement } from "react";
 import { renderToString } from "react-dom/server";
+import { act, create } from "react-test-renderer";
+import { withVariant } from "./route";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { createRootRoute, createRoute, createRouter, Matches } from "flyck";
 import { ownOptions, reportAppState, resetAppStates, RouterContext, withMiddleware } from "flyck/kit";
 import { growthbook, posthog } from "./adapters";
-import { observeInstrumentation } from "flyck/kit";
+import { observeInstrumentation, publishAuth } from "flyck/kit";
 import type { ExposureEvent } from "./exposure";
-import { configureFlagRuntime, registerFlagDeclaration, resetFlags } from "./registry";
+import { connectFlags } from "./connect";
+import { configureFlagRuntime, installFlags, refreshFlags, registerFlagDeclaration, resetFlags } from "./registry";
 import { createFlagStore, type FlagStorage } from "./store";
 import type { FlagDeclaration, FlagFetchContext, FlagSnapshot, FlagsAdapter } from "./types";
 
@@ -177,7 +180,7 @@ describe("flag store identity", () => {
     pending[0]!.resolve({ "new-editor": true });
     await first;
     expect(store.get("new-editor")).toBe(false);
-    expect(storage.saved()).toBeUndefined();
+    expect(storage.saved()).toEqual({});
     pending[1]!.resolve({ checkout: "green" });
     await second;
     expect(store.variant("checkout")).toBe("green");
@@ -253,6 +256,47 @@ describe("flag store identity", () => {
     expect(nextStart.get("new-editor")).toBe(true);
     void nextStart.refresh();
     expect(nextStart.get("new-editor")).toBe(false);
+  });
+});
+
+describe("flag store and auth", () => {
+  afterEach(() => {
+    publishAuth({ status: "signedOut" });
+    resetFlags();
+  });
+
+  it("keeps the cached owner's values while auth is loading and refreshes once it settles", async () => {
+    const storage = memory({ "new-editor": true });
+    storage.set("owner", "ada");
+    const user = { id: undefined as string | undefined };
+    configureFlagRuntime({ storage: () => storage, userId: () => user.id });
+    registerFlagDeclaration(declaration);
+    const { adapter, asked } = controlled(() => ({ "new-editor": true }));
+    const store = installFlags({ adapter });
+    publishAuth({ status: "loading" });
+    const stop = connectFlags({
+      launched: Promise.resolve(),
+      invalidate: async () => {},
+      subscribeAppState: () => () => {},
+    });
+    expect(asked).toEqual([]);
+    expect(store.get("new-editor")).toBe(true);
+    user.id = "ada";
+    publishAuth({ status: "signedIn", userId: "ada" });
+    await settle();
+    expect(asked).toEqual([{ userId: "ada" }]);
+    expect(store.get("new-editor")).toBe(true);
+    stop();
+  });
+
+  it("clears the saved snapshot when the user changes, even if the new fetch fails", () => {
+    const storage = memory({ "new-editor": true });
+    storage.set("owner", "A");
+    const adapter: FlagsAdapter = { name: "test", fetch: () => Promise.reject(new Error("offline")) };
+    const store = createFlagStore({ adapter, storage, declaration: () => declaration, userId: () => "B" });
+    void store.refresh().catch(() => {});
+    expect(storage.saved()).toEqual({});
+    expect(storage.getString("owner")).toBe("B");
   });
 });
 
@@ -451,10 +495,52 @@ describe("routes", () => {
       expect(own.beforeLoad).toBeUndefined();
     });
 
+    it("reports no exposure for an assigned variant that has no screen", async () => {
+      configureFlagRuntime({ storage: () => memory({ checkout: "green" }), userId: () => undefined });
+      registerFlagDeclaration(declaration);
+      installFlags({ adapter: controlled(never).adapter });
+      const seen: string[] = [];
+      const stop = observeInstrumentation((event) => {
+        if (event.type === "exposure") seen.push(event.variant);
+      });
+      const options = withVariant({
+        variant: { experiment: "checkout", components: { control: () => "control" } },
+        component: () => "own",
+      });
+      let renderer: ReturnType<typeof create> | undefined;
+      await act(async () => {
+        renderer = create(createElement(options.component));
+      });
+      expect(renderer!.toJSON()).toBe("own");
+      expect(seen).toEqual([]);
+      stop();
+    });
+
     it("ignores a variant the declaration does not list", async () => {
       const router = experiment({ checkout: "purple" });
       await settle();
       expect(render(router)).toContain("buy (control)");
     });
+  });
+});
+
+describe("refreshFlags", () => {
+  afterEach(() => resetFlags());
+
+  it("does nothing without flags on __root", async () => {
+    resetFlags();
+    await expect(refreshFlags()).resolves.toBeUndefined();
+  });
+
+  it("fetches again at once and resolves with the new values in", async () => {
+    let answer: FlagSnapshot = { "new-editor": false };
+    configureFlagRuntime({ storage: () => memory(), userId: () => "ada" });
+    registerFlagDeclaration(declaration);
+    const store = installFlags({ adapter: controlled(() => answer).adapter });
+    await refreshFlags();
+    expect(store.get("new-editor")).toBe(false);
+    answer = { "new-editor": true };
+    await refreshFlags();
+    expect(store.get("new-editor")).toBe(true);
   });
 });

@@ -1,5 +1,5 @@
 import { mkdirSync } from "node:fs";
-import { join, resolve } from "node:path";
+import { join } from "node:path";
 import { getConfig } from "@tanstack/router-generator";
 import { generatorFs, importsFromRoutes, quietGenerator, syncMirror, writeIfChanged } from "./generatorFiles";
 import { escapeRegExp, posixRelative, withoutExtension } from "./paths";
@@ -52,8 +52,13 @@ export interface GeneratedSlot {
  * would clash with the app's tree, and writes the registry `flyck/entry` reads. A slot's
  * routes sit under clones of `__root` and the slot's layouts at runtime.
  */
-export async function generateSlots(root: string, slots: readonly ScannedSlot[]): Promise<GeneratedSlot[]> {
-  const cache = resolve(root, "node_modules/.cache/flyck/slots");
+/** `buildCache` is the build's folder from `flyckCache`. */
+export async function generateSlots(
+  root: string,
+  buildCache: string,
+  slots: readonly ScannedSlot[],
+): Promise<GeneratedSlot[]> {
+  const cache = join(buildCache, "slots");
   mkdirSync(cache, { recursive: true });
   const result: GeneratedSlot[] = [];
   const lines: string[] = [];

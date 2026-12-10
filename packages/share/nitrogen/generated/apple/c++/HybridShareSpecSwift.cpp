@@ -30,6 +30,23 @@ namespace margelo::nitro::flyck_share {
     return std::move(__result.value());
   }
 
+  swift::Optional<::FlyckShare::IncomingShare> HybridShareSpecSwift::takeIncoming() {
+    auto __result = receiveSwiftResult<swift::Optional<::FlyckShare::IncomingShare>>([&](const void* __onResult) {
+      return _swiftPart.takeIncoming(__onResult);
+    });
+    if (__result.hasError()) [[unlikely]] {
+      std::rethrow_exception(__result.error());
+    }
+    return std::move(__result.value());
+  }
+
+  void HybridShareSpecSwift::setIncomingListener(const swift::Optional<Callback<void(const ::FlyckShare::IncomingShare&)>>& listener) {
+    auto __result = _swiftPart.setIncomingListener(listener);
+    if (__result.hasError()) [[unlikely]] {
+      std::rethrow_exception(__result.error());
+    }
+  }
+
   // Constructor
 
   ::FlyckShare::HybridShareSpec_cxx HybridShareSpecSwift::constructor() {
@@ -43,6 +60,8 @@ namespace margelo::nitro::flyck_share {
   const std::shared_ptr<const HybridClass>& HybridShareSpecSwift::Class::get() {
     static const auto hybridClass = HybridClass::create<Class>([](HybridClass& clazz) {
       clazz.registerHybridMethod("share", &HybridShareSpecSwift::share);
+      clazz.registerHybridMethod("takeIncoming", &HybridShareSpecSwift::takeIncoming);
+      clazz.registerHybridMethod("setIncomingListener", &HybridShareSpecSwift::setIncomingListener);
       clazz.registerHybridConstructor(&HybridShareSpecSwift::constructor);
     });
     return hybridClass;

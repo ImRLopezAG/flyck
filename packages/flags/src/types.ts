@@ -31,8 +31,8 @@ export interface FlagsOptions {
 
 /**
  * A `src/flags.ts` declaration: each flag's name and what it can be. `false` or `true` declares
- * an on/off flag with that default. A list of variants declares an experiment, whose first
- * variant is what a user sees until the provider assigns one.
+ * an on/off flag with that default. A list of variants declares an experiment; until the provider
+ * assigns a variant, `useExperiment` returns undefined and a `variant` route shows its `component`.
  */
 export type FlagDeclaration = Readonly<Record<string, boolean | readonly [string, ...string[]]>>;
 

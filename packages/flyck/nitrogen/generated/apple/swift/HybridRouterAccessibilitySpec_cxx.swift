@@ -7,6 +7,7 @@
 internal import NitroModules
 internal import CxxStdlib
 internal import FlyckAppleCxx
+public import NitroUIRenderer
 internal import NitroModulesAppleCxx
 
 /**
@@ -169,6 +170,15 @@ public final class HybridRouterAccessibilitySpec_cxx {
       return bridge.Result_double.withValue(value)
     } catch {
       return bridge.Result_double.withError(error.toCpp())
+    }
+  }
+
+  public final func setElement(view: HybridViewSpec_cxx, label: String, hint: String, button: Bool) -> bridge.Result_void {
+    do {
+      try __implementation.setElement(view: view.getHybridViewSpec(), label: label, hint: hint, button: button)
+      return bridge.Result_void.withValue()
+    } catch {
+      return bridge.Result_void.withError(error.toCpp())
     }
   }
 

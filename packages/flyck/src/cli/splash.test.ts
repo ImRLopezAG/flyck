@@ -1,11 +1,11 @@
-import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { copyFileSync, cpSync, existsSync, writeFileSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { rolldown } from "rolldown";
 import { afterEach, beforeEach, describe, expect, test } from "vite-plus/test";
 import flyck from "../plugin/index";
 import { applySplash } from "../cli-kit/apply";
-import { planSplash, readSplashOptions } from "./splash";
+import { planSplash, readSplashOptions, runSplash } from "./splash";
 
 const fixture = join(import.meta.dirname, "__fixtures__/app");
 let root: string;
@@ -63,4 +63,22 @@ test("a video intro without @flyck/splash builds the static splash, importing no
   const { output } = await build.then((bundle) => bundle.generate({ format: "esm" }));
   expect(output[0].code).not.toContain("@flyck/splash");
   expect(output[0].code).toContain("intro.mp4");
+});
+
+describe("splash cleanup", () => {
+  test("changing the image's extension removes the assets the earlier run wrote", () => {
+    runSplash(root, readSplashOptions(root));
+    copyFileSync(join(root, "public/logo.png"), join(root, "public/logo.jpg"));
+    const app = read("app.json").replace('"image": "logo.png"', '"image": "logo.jpg"');
+    writeFileSync(join(root, "app.json"), app);
+    runSplash(root, readSplashOptions(root));
+    const drawable = "android/app/src/main/res/drawable/flyck_splash_image";
+    expect(existsSync(join(root, `${drawable}.jpg`))).toBe(true);
+    expect(existsSync(join(root, `${drawable}.png`))).toBe(false);
+    const imageset = "ios/App/LaunchScreen.xcassets/LaunchScreenImage.imageset";
+    expect(existsSync(join(root, `${imageset}/LaunchScreenImage.jpg`))).toBe(true);
+    expect(existsSync(join(root, `${imageset}/LaunchScreenImage.png`))).toBe(false);
+    expect(existsSync(join(root, `${imageset}/LaunchScreenImage-dark.png`))).toBe(true);
+    expect(runSplash(root, readSplashOptions(root))).toEqual([]);
+  });
 });

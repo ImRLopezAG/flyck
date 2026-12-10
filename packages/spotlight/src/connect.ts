@@ -62,7 +62,8 @@ export function connectSearchIndexing(router: AnyFlyck): () => void {
     if (match === undefined || match.status !== "success" || match.routeId === "__root__") return;
     const route = router.routesById[match.routeId] as AnyRoute | undefined;
     if (route === undefined) return;
-    const { pathname, href } = router.state.location;
+    // Only the pathname: search and hash can carry secrets such as a reset token.
+    const { pathname } = router.state.location;
     const chain = router.getMatchedRoutes(pathname)[0];
     if (optedOut(chain) || linkPolicy(chain).excluded) return;
     let info: SearchableInfo | false | undefined;
@@ -78,7 +79,7 @@ export function connectSearchIndexing(router: AnyFlyck): () => void {
       return;
     }
     if (info === false || info === undefined) return;
-    const entry = toEntry(href, info);
+    const entry = toEntry(pathname, info);
     if (entry !== undefined) void indexEntries([entry]).catch(warn);
   });
 }

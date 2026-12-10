@@ -83,6 +83,7 @@ namespace margelo::nitro::flyck_auth {
     jni::local_ref<JTypedPromise<jni::local_ref<JOptional<jni::JString>>>> secureGet(const jni::local_ref<jni::JString>& key);
     jni::local_ref<JTypedPromise<void>> secureSet(const jni::local_ref<jni::JString>& key, const jni::local_ref<jni::JString>& value);
     jni::local_ref<JTypedPromise<void>> secureDelete(const jni::local_ref<jni::JString>& key);
+    jni::local_ref<JTypedPromise<void>> secureDeleteCopy(const jni::local_ref<jni::JString>& key, jboolean protectedCopy);
     jni::local_ref<JTypedPromise<jni::local_ref<JOptional<jni::JString>>>> openAuthSession(const jni::local_ref<jni::JString>& url, const jni::local_ref<jni::JString>& callbackUrl, jboolean ephemeral);
     jni::local_ref<JBiometricStatusInfo> biometricStatus();
     jni::local_ref<JTypedPromise<jni::local_ref<JBiometricOutcome>>> authenticate(const jni::local_ref<jni::JString>& prompt, jboolean allowDeviceCredential);

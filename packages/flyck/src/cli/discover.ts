@@ -20,8 +20,20 @@ export interface CliCommand {
   description: string;
   run(root: string, argv: readonly string[]): number | Promise<number>;
 }
+/** What one `flyck prepare` step found: lines to print, errors that fail the command and files it wrote. */
+export interface PrepareStepResult {
+  lines: readonly string[];
+  errors: readonly string[];
+  written: readonly string[];
+}
+/** A step `flyck prepare` runs before `nitro-ui prepare`, such as syncing app.json `modules`. */
+export interface PrepareStep {
+  name: string;
+  run(root: string, options: { check: boolean }): PrepareStepResult;
+}
 /** The module named by a package.json `flyck` field exports these contributions. */
 export interface CliModule {
+  prepare?: readonly PrepareStep[];
   commands?: readonly CliCommand[];
   setup?: readonly SetupStep[];
   doctor?: readonly ((root: string, options: SetupOptions) => readonly string[])[];

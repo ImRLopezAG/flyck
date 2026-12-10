@@ -23,16 +23,35 @@ class HybridClipboard : HybridClipboardSpec() {
   private var focusObserver: ViewTreeObserver? = null
   private var focusListener: ViewTreeObserver.OnWindowFocusChangeListener? = null
 
+  /** The timestamp of the clip last seen, or null while it could not be read (no focus yet). */
+  private var seenClip: Long? = null
+
+  /** The primary clip's timestamp, which changes with every copy; null when it cannot be read. */
+  private fun clipStamp(): Long? =
+    runCatching { manager.primaryClipDescription?.timestamp }.getOrNull()
+
+  private fun release() {
+    listener?.let { manager.removePrimaryClipChangedListener(it) }
+    listener = null
+    focusListener?.let { listener -> focusObserver?.takeIf { it.isAlive }?.removeOnWindowFocusChangeListener(listener) }
+    focusListener = null
+    focusObserver = null
+  }
+
+  override fun dispose() {
+    release()
+  }
+
   override var onChange: Callback<() -> Unit>? = null
     set(value) {
       field = value
-      listener?.let { manager.removePrimaryClipChangedListener(it) }
-      listener = null
-      focusListener?.let { listener -> focusObserver?.takeIf { it.isAlive }?.removeOnWindowFocusChangeListener(listener) }
-      focusListener = null
-      focusObserver = null
+      release()
       if (value != null) {
-        val next = ClipboardManager.OnPrimaryClipChangedListener { onChange?.callOnUI() }
+        seenClip = clipStamp()
+        val next = ClipboardManager.OnPrimaryClipChangedListener {
+          seenClip = clipStamp()
+          onChange?.callOnUI()
+        }
         manager.addPrimaryClipChangedListener(next)
         listener = next
         // The clipboard reads as empty until the window has focus, which comes after the activity
@@ -40,7 +59,15 @@ class HybridClipboard : HybridClipboardSpec() {
         // check again.
         runCatching {
           val observer = AndroidHost.activity.window.decorView.viewTreeObserver
-          val focus = ViewTreeObserver.OnWindowFocusChangeListener { hasFocus -> if (hasFocus) onChange?.callOnUI() }
+          // Only a clip with a new timestamp counts: regaining focus alone (a dialog, the shade) is not a change.
+          val focus =
+            ViewTreeObserver.OnWindowFocusChangeListener { hasFocus ->
+              if (!hasFocus) return@OnWindowFocusChangeListener
+              val stamp = clipStamp()
+              val previous = seenClip
+              if (stamp != null) seenClip = stamp
+              if (stamp != null && previous != null && stamp != previous) onChange?.callOnUI()
+            }
           observer.addOnWindowFocusChangeListener(focus)
           focusObserver = observer
           focusListener = focus

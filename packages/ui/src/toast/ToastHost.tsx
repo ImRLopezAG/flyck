@@ -10,7 +10,7 @@ import {
   useSafeAreaInsets,
   type ViewRef,
 } from "nitro-ui-renderer";
-import { useEffect, useMemo, useRef, useSyncExternalStore, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useSyncExternalStore, type ReactNode } from "react";
 import { Platform } from "nitro-ui-core";
 import { latestRouter } from "flyck/kit";
 import { useOptionalTheme } from "flyck/kit";
@@ -69,8 +69,9 @@ function useNativeLook(style: ResolvedToast["style"]): ResolvedToast["style"] {
 }
 
 function ToastCard({ entry, reduceMotion }: { entry: QueuedToast; reduceMotion: boolean }): ReactNode {
-  const { id, toast } = entry;
-  const dismiss = () => toastQueue.dismiss(id);
+  const { id, toast, router } = entry;
+  // Stable, so the action button's tap recogniser is made once.
+  const dismiss = useCallback(() => toastQueue.dismiss(id), [id]);
   const latest = useRef(toast);
   latest.current = toast;
   const gestures = useMemo(() => {
@@ -81,7 +82,8 @@ function ToastCard({ entry, reduceMotion }: { entry: QueuedToast; reduceMotion: 
       if (href === undefined && onPress === undefined) return;
       toastQueue.dismiss(id);
       if (onPress !== undefined) onPress();
-      else void latestRouter()?.navigate({ href } as never);
+      // The window the toast was raised from navigates, not the newest one.
+      else void (router ?? latestRouter())?.navigate({ href } as never);
     };
     recognizers.push(tap);
     if (latest.current.swipeToDismiss) {
@@ -96,7 +98,7 @@ function ToastCard({ entry, reduceMotion }: { entry: QueuedToast; reduceMotion: 
       recognizers.push(pan);
     }
     return recognizers;
-  }, [id, toast.position]);
+  }, [id, router, toast.position]);
 
   // Slides in from its edge; with reduced motion it appears in place.
   const slid = useRef(false);
@@ -145,12 +147,12 @@ function ToastCard({ entry, reduceMotion }: { entry: QueuedToast; reduceMotion: 
       {toast.icon === undefined ? null : <Icon icon={toast.icon} size={22} color={style.textColor} />}
       <View layout={{ flexDirection: "column", flexShrink: 1, flexGrow: toast.width === "fill" ? 1 : 0 }}>
         {toast.title === undefined ? null : (
-          <Text fontSize={15} fontWeight="semibold" color={style.textColor}>
+          <Text fontSize={15} fontWeight="semibold" color={style.textColor} iosRenderer="label">
             {toast.title}
           </Text>
         )}
         {toast.description === undefined ? null : (
-          <Text fontSize={13} color={style.textColor}>
+          <Text fontSize={13} color={style.textColor} iosRenderer="label">
             {toast.description}
           </Text>
         )}
@@ -183,7 +185,7 @@ function ToastActionButton({
   }, [dismiss]);
   return (
     <View gestureRecognizers={gestures} layout={{ paddingHorizontal: 6, paddingVertical: 4 }}>
-      <Text fontSize={15} fontWeight="semibold" color={color}>
+      <Text fontSize={15} fontWeight="semibold" color={color} numberOfLines={1} iosRenderer="core-text">
         {toast.action!.label}
       </Text>
     </View>
@@ -197,6 +199,11 @@ export interface ToastStackProps {
   /** The overlay fills the screen (iOS), so the stack places itself; otherwise its window is placed natively. */
   fillsScreen: boolean;
   reduceMotion: boolean;
+  /**
+   * The window's router: the stack shows only the toasts raised from it, and those raised outside
+   * any router. Without it the stack shows every toast.
+   */
+  router?: unknown;
   /** Reports the stack's height, which an overlay window that does not fill the screen takes. */
   onHeight?: (height: number) => void;
 }
@@ -208,9 +215,14 @@ export function ToastStack({
   reduceMotion,
   onHeight,
   bottomObstruction,
+  router,
 }: ToastStackProps): ReactNode {
   const visible = useSyncExternalStore(toastQueue.subscribe, toastQueue.visible, toastQueue.visible);
-  const entries = visible.filter((entry) => entry.toast.position === position);
+  const entries = visible.filter(
+    (entry) =>
+      entry.toast.position === position &&
+      (router === undefined || entry.router === undefined || entry.router === router),
+  );
   const insets = useSafeAreaInsets();
   // Above the keyboard while it is up.
   const keyboard = useKeyboardInset();

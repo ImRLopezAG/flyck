@@ -7,16 +7,14 @@ description: Present a route as a modal or a sheet over the root stack.
 
 A route's `presentation` is `"card"` (the default), `"modal"`, `"sheet"` or `"fullScreen"`:
 
-```tsx
-// src/routes/_tabs/a/share.tsx
+```tsx title="src/routes/_tabs/a/share.tsx"
 export const Route = createFileRoute("/_tabs/a/share")({
   presentation: "sheet",
   component: () => <Text>Share sheet</Text>,
 });
 ```
 
-```tsx
-// src/routes/_tabs/a/compose.tsx
+```tsx title="src/routes/_tabs/a/compose.tsx"
 export const Route = createFileRoute("/_tabs/a/compose")({
   presentation: "modal",
 });
@@ -42,6 +40,8 @@ export const Route = createFileRoute("/compose")({
 ```
 
 ## Sheet detents
+
+<DeviceMedia name="sheet" video caption="A sheet route opening at medium, moving to large and back, then closing." />
 
 A `presentation: "sheet"` route takes a `sheet` option:
 

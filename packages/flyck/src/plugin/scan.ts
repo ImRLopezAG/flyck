@@ -6,6 +6,22 @@ export type Platform = "ios" | "android";
 export const PLATFORMS: readonly Platform[] = ["ios", "android"];
 
 const ROUTE_FILE = /\.(tsx|ts|jsx|js)$/;
+
+/**
+ * Whether a path inside the routes folder is a route file the scan reads: a script whose folders
+ * and name start with neither a dot nor the ignore prefix. `slots` also admits `@name` slot files.
+ */
+export function isScannedRouteFile(relativePath: string, ignorePrefix: string, slots = true): boolean {
+  if (!ROUTE_FILE.test(relativePath)) return false;
+  return relativePath
+    .split(/[\\/]/)
+    .every(
+      (segment) =>
+        !segment.startsWith(".") &&
+        (ignorePrefix === "" || !segment.startsWith(ignorePrefix)) &&
+        (slots || !segment.startsWith("@")),
+    );
+}
 const VARIANT = /\.(ios|android)$/;
 
 /**
@@ -22,8 +38,21 @@ export interface ScannedRoute {
   android?: string | undefined;
 }
 
-/** The route id of a route key: `route` is its folder's layout, `index` the folder's index route. */
-export const routeIdOf = (key: string) => `/${key.replace(/(^|\/)route$/, "").replace(/(^|\/)index$/, "$1")}`;
+/** The generator's flat-route separator: a dot that is not escaped as `[.]`. */
+const FLAT_SEPARATOR = /(?<!\[)\.(?!\])/;
+
+/**
+ * The route id of a route key, as the TanStack generator derives it: unescaped dots are path
+ * separators (`posts.$id` is `/posts/$id`), a last `route` part is its folder's layout, a last
+ * `index` part the folder's index route, and `[x]` escapes resolve to `x`.
+ */
+export function routeIdOf(key: string): string {
+  const parts = key.split("/").flatMap((segment) => segment.split(FLAT_SEPARATOR));
+  const last = parts.at(-1);
+  if (last === "route") parts.pop();
+  else if (last === "index") parts[parts.length - 1] = "";
+  return `/${parts.map((part) => part.replace(/\[(.*?)\]/g, "$1")).join("/")}`;
+}
 
 /** The file types and tooling read for a route: the shared file, else the iOS one. */
 export const representative = (route: ScannedRoute) => route.shared ?? route.ios ?? route.android!;

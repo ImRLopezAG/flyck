@@ -281,3 +281,18 @@ it("adds a feature without a CLI declaration as a dependency only", async () => 
   expect(JSON.parse(readFileSync(join(root, "app.json"), "utf8")).bundler.plugins).toEqual(["flyck/plugin"]);
   expect(messages.join("\n")).toContain("@flyck/forms@1.2.3 is installed");
 });
+
+it("puts package.json back when the install fails, as for a misspelt feature", async () => {
+  const root = fixture();
+  const before = readFileSync(join(root, "package.json"), "utf8");
+  await expect(
+    addFeature(root, "notificatons", {
+      install: () => {
+        throw new Error("404 Not Found");
+      },
+      setup: async () => ({ written: [], notes: [] }),
+      log: () => {},
+    }),
+  ).rejects.toThrow("404");
+  expect(readFileSync(join(root, "package.json"), "utf8")).toBe(before);
+});

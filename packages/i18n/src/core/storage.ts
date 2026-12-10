@@ -117,6 +117,8 @@ export const parseTargetCatalog = (text: string) => decodeCatalog(text, false);
 /** Formatting alone does not constitute catalog drift. */
 export function sameCatalog(left: string | undefined, right: string): boolean {
   if (left === undefined) return false;
+  // `right` is freshly encoded, so identical bytes need no parse.
+  if (left === right) return true;
 
   try {
     if (po.parse(left).headers["X-Message-Key"] !== "msgctxt") return false;

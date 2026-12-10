@@ -19,8 +19,13 @@ namespace FlyckShare { class NativeShareResult; }
 #ifndef SWIFT_SWIFT_H
 namespace swift { template <class T> class Array; }
 #endif
+// Forward declaration of `IncomingShare` to properly resolve imports.
+namespace FlyckShare { class IncomingShare; }
+// Forward declaration of `ShareAnchor` to properly resolve imports.
+namespace FlyckShare { class ShareAnchor; }
 // Forward declaration of `NativeShareRequest` to properly resolve imports.
 namespace FlyckShare { class NativeShareRequest; }
+#include <NitroModules/Callback.hpp>
 #include <NitroModules/Result.hpp>
 #include <NitroModules/HybridObject.hpp>
 // Forward declaration of `HybridShareSpecSwift` to properly resolve imports.
@@ -41,8 +46,14 @@ namespace margelo::nitro::flyck_share::swift_bridge {
   void listenRejected_Promise___FlyckShare__NativeShareResult(const Promise___FlyckShare__NativeShareResult& promise, std::function<void(const std::exception_ptr&)> listener);
   void resolve_Promise___FlyckShare__NativeShareResult(const Promise___FlyckShare__NativeShareResult& promise, const void* NON_NULL value);
   void listen_Promise___FlyckShare__NativeShareResult(const Promise___FlyckShare__NativeShareResult& promise, std::function<void(const void* NON_NULL)> listener);
+  using Promise_void = Promise<void>;
   // Distinct specializations prevent duplicate Swift metadata across module headers.
   struct ResultTag {};
   using Result_void = Result<void, margelo::nitro::flyck_share::swift_bridge::ResultTag>;
+  using Callback_void___FlyckShare__IncomingShare = Callback<void(const ::FlyckShare::IncomingShare&)>;
+  Result<void, margelo::nitro::flyck_share::swift_bridge::ResultTag> callSync_Callback_void___FlyckShare__IncomingShare(const Callback_void___FlyckShare__IncomingShare& callback, const void* NON_NULL param0) noexcept;
+  Promise<void> callAsync_Callback_void___FlyckShare__IncomingShare(const Callback_void___FlyckShare__IncomingShare& callback, const void* NON_NULL param0);
+  void callAndForget_Callback_void___FlyckShare__IncomingShare(const Callback_void___FlyckShare__IncomingShare& callback, const void* NON_NULL param0);
+  Callback_void___FlyckShare__IncomingShare create_Callback_void___FlyckShare__IncomingShare(std::function<Result<void, margelo::nitro::flyck_share::swift_bridge::ResultTag>(const void* NON_NULL param0)> closure);
   using Result_void_ = Result<void*, margelo::nitro::flyck_share::swift_bridge::ResultTag>;
 } // namespace margelo::nitro::flyck_share::swift_bridge

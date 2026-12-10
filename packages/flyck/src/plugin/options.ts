@@ -33,11 +33,20 @@ export interface RouterPluginOptions {
   linking?: LinkingPluginOptions | undefined;
   /** Whether the app runs several windows (iPadOS scenes); `setup` turns on multiple scenes. */
   multiWindow?: boolean | undefined;
+  /**
+   * The React Compiler for the app's code. On by default (NitroUI's bundler compiles every file
+   * outside node_modules); `false` turns it off for the app; `{ exclude }` opts folders or files
+   * out, as paths relative to `srcDirectory`. Dev and release builds compile the same files.
+   */
+  reactCompiler?: ReactCompilerOption | undefined;
   // app-icons — begin
   /** The app icon; `flyck setup` writes the iOS AppIcon set and the Android adaptive icon from it. */
   icon?: IconOptions | undefined;
   // app-icons — end
 }
+
+/** The `reactCompiler` option: on, off, or on with some app paths opted out. */
+export type ReactCompilerOption = boolean | { exclude?: string[] | undefined };
 
 export const defaultOptions: RouterPluginOptions = {
   srcDirectory: "src",
@@ -104,6 +113,23 @@ const coreOptions: { [K in keyof RouterPluginOptions]-?: Parser } = {
   linking: (value) => parseLinking(value),
   multiWindow(value) {
     if (typeof value !== "boolean") throw new Error(`flyck/plugin option "multiWindow" must be true or false.`);
+    return value;
+  },
+  reactCompiler(value) {
+    if (typeof value === "boolean") return value;
+    const fail = () => {
+      throw new Error(
+        `flyck/plugin option "reactCompiler" must be true, false or { "exclude": ["path", ...] } (paths relative to srcDirectory).`,
+      );
+    };
+    if (typeof value !== "object" || value === null || Array.isArray(value)) return fail();
+    for (const key of Object.keys(value)) if (key !== "exclude") fail();
+    const exclude = (value as { exclude?: unknown }).exclude;
+    if (
+      exclude !== undefined &&
+      (!Array.isArray(exclude) || exclude.some((path) => typeof path !== "string" || path === ""))
+    )
+      fail();
     return value;
   },
   // app-icons — begin

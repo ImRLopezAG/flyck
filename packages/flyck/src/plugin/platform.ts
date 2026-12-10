@@ -102,7 +102,7 @@ export function platformPlugin(root: string, options: RouterPluginOptions, platf
     name: "flyck:platform",
     async resolveId(source, importer) {
       if (importer === undefined || source.startsWith("\0")) return null;
-      const from = importer === VIRTUAL_TREE ? treePath : importer;
+      const from = (importer === VIRTUAL_TREE ? treePath : importer).replaceAll("\\", "/");
       // App files, and the slot trees generated into the cache, resolve platform suffixes.
       const generated = from.includes("/node_modules/.cache/flyck/");
       if (from.startsWith("\0") || (from.includes("/node_modules/") && !generated)) return null;
@@ -140,7 +140,8 @@ export function platformPlugin(root: string, options: RouterPluginOptions, platf
         const code = readFileSync(treePath, "utf8").replace(
           RELATIVE_IMPORT,
           (_match, keyword: string, quote: string, path: string) =>
-            `${keyword}${quote}${resolve(dirname(treePath), path)}${quote}`,
+            // Forward slashes: a Windows path's backslashes would be escapes in the import string.
+            `${keyword}${quote}${resolve(dirname(treePath), path).replaceAll("\\", "/")}${quote}`,
         );
         return { code, moduleType: "ts" };
       }

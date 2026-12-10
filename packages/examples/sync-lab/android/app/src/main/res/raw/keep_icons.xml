@@ -1,3 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<!-- Icons looked up by name at runtime; release resource shrinking would otherwise remove them. -->
-<resources xmlns:tools="http://schemas.android.com/tools" tools:keep="@drawable/ic_home" />

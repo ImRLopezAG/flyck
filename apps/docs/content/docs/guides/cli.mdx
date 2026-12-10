@@ -1,6 +1,6 @@
 ---
 title: CLI
-description: "The flyck command line (setup, doctor, splash, links, i18n and sourcemaps) and the rule that it touches only flyck's own native settings."
+description: "The flyck command line (setup, doctor, splash, prepare, links, i18n and sourcemaps) and the rule that it touches only Flyck's own native settings."
 ---
 
 <Status kind="implemented" />
@@ -13,16 +13,17 @@ bunx flyck setup
 
 ## Scope rule
 
-`setup` edits only flyck's own native settings. It never becomes a general native config system for permissions, usage strings, background modes or icons. Anything it can't do for you is printed as a `todo:` line. Commit what it writes.
+`setup` edits only Flyck's own native settings. It never becomes a general native config system for permissions, usage strings, background modes or icons. Anything it can't do for you is printed as a `todo:` line. Commit what it writes.
 
 ## Commands
 
 | Command | What it does | Exit code |
 | --- | --- | --- |
 | `add <name>` | Installs a feature package, adds its `app.json` entry and runs setup. See [Adding features](/docs/guides/adding-features). | 0, or 1 on an error |
-| `setup` | Writes flyck's native settings from `app.json`. | 0, or 1 on an error |
+| `setup` | Writes Flyck's native settings from `app.json`. | 0, or 1 on an error |
 | `doctor` | Reports where the native files differ from the `app.json` options. | 0 when they match, 1 otherwise |
 | `splash` | Writes only the native launch layer from the `splash` option. | 0, or 1 on an error |
+| `prepare` | Syncs the native modules each package links (such as `@flyck/device`) into `app.json`, then runs `nitro-ui prepare`. | 0, or 1 on an error or, with `--check`, on drift |
 | `links`, `i18n`, `sourcemaps` | See below. | 0, or 1 on an error |
 | `--help` or no command | Prints usage. | 0 (an unknown command prints usage and exits 1) |
 
@@ -42,11 +43,11 @@ Runs each part in order, so each part sees what the one before wrote:
 
 It prints `native files are up to date.` when nothing changed, or the list of files written.
 
-It fails if `app.json` has no `flyck/plugin` entry in `bundler.plugins`.
+It fails if `app.json` has no `flyck/plugin` entry in `bundler.plugins`. It creates the app's `public/` folder when it is missing, since every asset path in `app.json` is relative to it.
 
 ### `doctor`
 
-Checks linking and notifications against `app.json` and prints each mismatch with `run flyck setup to fix`. Use it in CI.
+Fails first when the app has no `public/` folder. Then it checks linking and notifications against `app.json` and prints each mismatch with `run flyck setup to fix`. Use it in CI.
 
 It also checks that only one copy of `flyck` is installed, including in pnpm and bun isolated layouts, and that every `@flyck/*` package matches its version.
 
@@ -59,6 +60,14 @@ Discovery imports every direct dependency that declares a `flyck` module, for ev
 ### `splash`
 
 Writes only the launch layer, without touching other native settings.
+
+### `prepare`
+
+```bash
+bunx flyck prepare [--check] [--skip-native]
+```
+
+Native code is linked from app.json `modules` before any bundler plugin runs, so packages that ship optional native modules sync that list here. For `@flyck/device` it compares the modules the app imports with the plugin's `modules` option (a list, or `"auto"`), prints each one as linked (`=`), added (`+`) or removed (`-`), rewrites only the device entries of app.json `modules`, writes `.nitro/flyck-device-modules.json`, then runs `nitro-ui prepare`. Rebuild the app when it reports a native change. `--check` writes nothing and exits 1 when app.json is out of date, for CI. `--skip-native` syncs app.json without running `nitro-ui prepare`. See [Device](/docs/features/device).
 
 ## More commands
 
@@ -80,6 +89,14 @@ bunx flyck i18n translate --locale es --provider ./adapter.ts
 ```
 
 `extract` updates the catalogs from the source and adds empty entries for new locales. `check` reports drift and ICU argument mismatches without writing. `translate` fills empty entries through the adapter the module default-exports. See [Internationalization](/docs/features/i18n).
+
+### `size`
+
+```bash
+bunx flyck size [artifact] [--json]
+```
+
+Breaks a release build down into the JS bundle, each native library, Dex, resources, images and fonts, with the per-ABI download size of an `.aab` when bundletool is available. With no artifact it reads the newest one in `dist/release/`. See [App size](/docs/guides/app-size).
 
 ### `sourcemaps`
 

@@ -7,6 +7,8 @@ description: The toast API in @flyck/ui, with defaults set once in __root.
 
 ## Show a toast
 
+<DeviceMedia name="toasts" video caption="A simple toast, the success, error and warning variants, and a bottom toast with an action." />
+
 `toast` comes from `@flyck/ui`:
 
 ```tsx
@@ -56,7 +58,7 @@ Any route may also set `toast`. Precedence, lowest to highest: built-in defaults
 ## Rendering
 
 - Toasts render above every navigator and survive navigation. At most `maxVisible` show at once, and others wait.
-- The overlay is one React root per position in a native window above every navigator, modal and sheet. It is created when a toast first shows there. Without flyck's native module toasts are off, and a warning says to run `nitro-ui prepare`.
+- The overlay is one React root per position in a native window above every navigator, modal and sheet. It is created when a toast first shows there. Without Flyck's native module toasts are off, and a warning says to run `nitro-ui prepare`.
 - On Android, the native Snackbar is used only when the resolved config is `position: 'bottom'` with nothing beyond colour changes. Everything else uses the overlay.
 - VoiceOver and TalkBack announce toasts, every shown toast plays its haptic, and reduced motion removes the slide animation.
 - A foreground push can render as a toast, and tapping it routes like a notification tap. See [Notifications](/docs/features/notifications#tap-routing).
