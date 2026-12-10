@@ -1,7 +1,7 @@
 # Telemetry adapters and release artifacts
 
 Configure JS adapters on the root route's `telemetry` option. Import `sentry` from
-`nitro-router/telemetry/sentry` and `posthog` from `nitro-router/telemetry/posthog`.
+`@flyck/telemetry/sentry` and `posthog` from `@flyck/telemetry/posthog`.
 Sentry requires a release identifier; its optional `dist` must match the upload for that platform/build; PostHog requires a project API key and a
 persisted anonymous installation `distinctId`. JS events use the existing
 consent-gated MMKV queue. Native crash collection starts before JavaScript and
@@ -9,11 +9,11 @@ cannot use a consent decision made after bundle load: ship the native plugin
 only when the app has the necessary consent for that collection.
 
 For native crash collection and optional source maps, add this standalone entry
-in `app.json`'s `bundler.plugins` and run `nitro-router setup`:
+in `app.json`'s `bundler.plugins` and run `flyck setup`:
 
 ```json
 [
-  "nitro-router/plugin/telemetry",
+  "@flyck/telemetry/plugin",
   {
     "native": { "sentry": { "dsn": { "env": "SENTRY_DSN" }, "release": "my-app@1" } },
     "posthog": true,
@@ -46,7 +46,7 @@ through the bundler map to original sources, stages the JavaScript under the
 bundle's filename, and invokes `sentry-cli`:
 
 ```sh
-nitro-router sourcemaps upload --release my-app@1 --dist ios-1 --bundle path/main.hbc \
+flyck sourcemaps upload --release my-app@1 --dist ios-1 --bundle path/main.hbc \
   --dsym path/App.app.dSYM --symbols path/unstripped-libraries
 ```
 
