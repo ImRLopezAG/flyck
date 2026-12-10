@@ -4,7 +4,7 @@ import android.os.Bundle
 import android.util.Log
 import com.margelo.nitro.flyck.FlyckActivity
 import com.margelo.nitro.flyck.FlyckActivityListener
-import com.margelo.nitroui.runtime.NitroRuntimeHost
+import com.margelo.nitro.flyck.PatchedNitroUi
 import java.io.File
 
 /**
@@ -14,15 +14,17 @@ import java.io.File
  */
 class UpdatesActivityListener : FlyckActivityListener {
   override fun onCreate(activity: FlyckActivity, savedInstanceState: Bundle?) {
-    NitroRuntimeHost.bundleFileProvider = { context ->
-      val choice = UpdatesStore.get(context).chooseLaunch()
-      choice.rolledBackFrom?.let { Log.w(TAG, "Rolled back update $it: it did not mark itself healthy.") }
-      choice.path
-    }
-    NitroRuntimeHost.bundleLoadFailed = { path, error ->
-      Log.e(TAG, "Update bundle $path threw while loading.", error)
-      File(path).parentFile?.name?.let { UpdatesStore.get(activity.applicationContext).launchFailed(it) }
-    }
+    PatchedNitroUi.setBundleProvider(
+      provider = { context ->
+        val choice = UpdatesStore.get(context).chooseLaunch()
+        choice.rolledBackFrom?.let { Log.w(TAG, "Rolled back update $it: it did not mark itself healthy.") }
+        choice.path
+      },
+      loadFailed = { path, error ->
+        Log.e(TAG, "Update bundle $path threw while loading.", error)
+        File(path).parentFile?.name?.let { UpdatesStore.get(activity.applicationContext).launchFailed(it) }
+      },
+    )
   }
 
   private companion object {
