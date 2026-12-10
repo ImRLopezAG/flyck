@@ -3,7 +3,7 @@ import { Platform } from "nitro-ui-core";
 import { createContext, useContext, useLayoutEffect, type ReactNode } from "react";
 import type { Presentation, ScreenOptions } from "../router/augment";
 import type { OutletEntry } from "../history/outletHistory";
-import { isNotFound, MatchContext, RouterContext, type MatchScope } from "../router/context";
+import { isNotFound, MatchScopeProvider, RouterContext, useMatchScope, type MatchScope } from "../router/context";
 import type { AnyFlyck } from "../router/createRouter";
 import { menuOf, runRouteAction, type MenuItem } from "../navigation/action";
 import { controlPalette, getTheme, materialSeed } from "../extensions/presentation";
@@ -12,7 +12,7 @@ import type { Theme } from "../theme/defineTheme";
 import { gateScreenOptions } from "../capabilities/gate";
 // capabilities — end
 // sheet-search — begin
-import { withHeaderSearch } from "./headerSearch";
+import { cancelHeaderSearchWrite, withHeaderSearch } from "./headerSearch";
 import { sheetScreenOptions } from "./sheet";
 // sheet-search — end
 // i18n — begin
@@ -128,7 +128,32 @@ type BarPress = (index: number, menuIndex: number) => void;
  */
 const barPresses = new Map<string, Partial<Record<BarPlacement, BarPress>>>();
 
-/** Forgets a screen's bar press handlers; its screen calls this when it unmounts. */
+/** How many mounted screens use each key; the same route opened twice in a stack shares one. */
+const screenHolds = new Map<string, number>();
+
+/**
+ * Marks a screen key as in use by a mounted screen, and returns the function that releases it.
+ * The key's bar press handlers and unwritten search text go once the last screen using it does.
+ */
+export function holdScreenKey(screenKey: string | undefined): () => void {
+  if (screenKey === undefined) return () => {};
+  screenHolds.set(screenKey, (screenHolds.get(screenKey) ?? 0) + 1);
+  let released = false;
+  return () => {
+    if (released) return;
+    released = true;
+    const count = (screenHolds.get(screenKey) ?? 1) - 1;
+    if (count > 0) {
+      screenHolds.set(screenKey, count);
+      return;
+    }
+    screenHolds.delete(screenKey);
+    releaseBarPresses(screenKey);
+    cancelHeaderSearchWrite(screenKey);
+  };
+}
+
+/** Forgets a screen key's bar press handlers. */
 export function releaseBarPresses(screenKey: string | undefined): void {
   if (screenKey !== undefined) barPresses.delete(screenKey);
 }
@@ -267,7 +292,7 @@ export function inMatchScope(
     const render = options[key];
     if (typeof render !== "function") continue;
     wrapped[key] = (props: object) => (
-      <MatchContext.Provider value={scope}>{(render as (props: object) => ReactNode)(props)}</MatchContext.Provider>
+      <MatchScopeProvider value={scope}>{(render as (props: object) => ReactNode)(props)}</MatchScopeProvider>
     );
   }
   return wrapped;
@@ -370,7 +395,7 @@ export const ScreenOptionsContext = createContext<((options: ScreenOptions) => v
  */
 export function useScreenOptions(options: ScreenOptions): void {
   const setOptions = useContext(ScreenOptionsContext);
-  const scope = useContext(MatchContext);
+  const scope = useMatchScope();
   const router = useContext(RouterContext);
   if (setOptions === null) throw new Error("useScreenOptions must be used inside a flyck screen.");
   useLayoutEffect(() => {

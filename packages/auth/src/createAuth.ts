@@ -101,6 +101,10 @@ export function createAuth<TUser, TSignInOptions = void>(
   const listeners = new Set<(state: AuthState<TUser>, previous: AuthState<TUser>) => void>();
   let refreshing: Promise<string | null> | undefined;
 
+  const sameUser = (a: TUser, b: TUser) => {
+    const id = userId(a);
+    return id !== undefined ? id === userId(b) : JSON.stringify(a) === JSON.stringify(b);
+  };
   const set = (session: AuthSession<TUser> | null) => {
     const previous = state;
     if (session === null && previous.status === "signedOut") return;
@@ -114,6 +118,9 @@ export function createAuth<TUser, TSignInOptions = void>(
         ? { status: "signedIn", userId: userId(state.user), expiresAt: state.session.expiresAt }
         : { status: state.status },
     );
+    // A refresh of the same user's session updates the state quietly: listeners such as the
+    // router reload every match, which only a change of status or of user calls for.
+    if (previous.status === "signedIn" && state.status === "signedIn" && sameUser(previous.user, state.user)) return;
     for (const listener of listeners) listener(state, previous);
   };
 
@@ -131,11 +138,7 @@ export function createAuth<TUser, TSignInOptions = void>(
   let held: AuthSession<TUser> | null = null;
   const credentials = options.biometric !== undefined ? adapter.credentials : undefined;
   if (options.biometric !== undefined) {
-    const biometric = options.biometric;
-    credentials?.configure(
-      biometric.enabled() ? { allowDeviceCredential: biometric.allowDeviceCredential === true } : null,
-    );
-    lockHost = createBiometricLock(biometric, {
+    lockHost = createBiometricLock(options.biometric, {
       now: options.now,
       credentials,
       onInvalidated: endSession,
@@ -150,28 +153,43 @@ export function createAuth<TUser, TSignInOptions = void>(
     // biometric — end
     set(session);
   });
-  const ready = adapter.getSession().then(
-    async (session) => {
-      // biometric — begin
-      // The splash stays while the cold-start prompt shows; a cancel leaves the app locked.
-      held = session;
-      if (session !== null && lockHost !== undefined) await lockHost.start();
-      held = null;
-      // Signed out: the vault opens empty, so a sign-in can store its tokens.
-      if (session === null && credentials?.locked() === true) await credentials.wipe().catch(() => {});
-      // biometric — end
-      if (state.status === "loading") set(session);
-    },
-    () => {
-      // native-ui — begin
-      // An unreadable session at launch is a signed-out start, as after a fresh install or on an
-      // unsigned simulator without a Keychain, so it logs quietly instead of raising a warning
-      // before the user has done anything.
-      if (process.env.NODE_ENV !== "production") console.info("flyck: no session could be read; starting signed out.");
-      // native-ui — end
-      if (state.status === "loading") set(null);
-    },
-  );
+  // biometric — begin
+  // `enabled()` is read inside `ready`, not while `createAuth` runs, so a setting hydrated
+  // asynchronously still decides whether the protected item is the one read.
+  const configured = Promise.resolve().then(() => {
+    const biometric = options.biometric;
+    if (biometric === undefined) return;
+    credentials?.configure(
+      biometric.enabled() ? { allowDeviceCredential: biometric.allowDeviceCredential === true } : null,
+    );
+  });
+  // biometric — end
+  const ready = configured
+    .then(() => adapter.getSession())
+    .then(
+      async (session) => {
+        // biometric — begin
+        // The splash stays while the cold-start prompt shows; a cancel leaves the app locked.
+        held = session;
+        if (session !== null && lockHost !== undefined) await lockHost.start();
+        held = null;
+        // Signed out: no protected item from an earlier session may outlive it, and the vault
+        // opens empty, so a sign-in stores its own tokens.
+        if (session === null && credentials !== undefined) await credentials.wipe().catch(() => {});
+        // biometric — end
+        if (state.status === "loading") set(session);
+      },
+      () => {
+        // native-ui — begin
+        // An unreadable session at launch is a signed-out start, as after a fresh install or on an
+        // unsigned simulator without a Keychain, so it logs quietly instead of raising a warning
+        // before the user has done anything.
+        if (process.env.NODE_ENV !== "production")
+          console.info("flyck: no session could be read; starting signed out.");
+        // native-ui — end
+        if (state.status === "loading") set(null);
+      },
+    );
 
   const getToken = () => {
     if (refreshing !== undefined) return refreshing;
@@ -206,7 +224,12 @@ export function createAuth<TUser, TSignInOptions = void>(
       const session = await adapter.signIn(signInOptions);
       if (session !== null) set(session);
       // biometric — begin
-      if (session !== null) await lockHost?.signedIn();
+      // The session is signed in either way; a failed protected write leaves the privacy
+      // shield up, and the next `lock.refresh()` retries it.
+      if (session !== null)
+        await lockHost?.signedIn().catch(() => {
+          if (process.env.NODE_ENV !== "production") console.warn("flyck: protecting the session failed.");
+        });
       // biometric — end
       return state;
     },

@@ -30,8 +30,7 @@ Apps created with `bun create flyck` use stock Nitro UI with no patches: see [Ni
 ## Recorded gaps
 
 - **`@flyck/testing` cannot simulate a foreground notification.** `simulateNotificationTap` covers taps, actions and cold starts, but nothing can deliver a notification that arrives while the app is open. A route's `notification.foreground` is checked on a device instead.
-- **The locale cannot be read outside React.** `useLocale()` gives the current locale inside components, and `setLocale` changes it, but there is no function that reads it in a loader, a task or other plain code.
-- **iOS Keychain flows need signed simulator builds.** CLI simulator builds run unsigned, so `secureStore` fails with `-34018` and sign-in cannot complete. The chat example's list, a conversation and Settings were checked on Android only, and its login screen shows a "1 Warning" Debug pill on iOS for that reason. The push token is unavailable on the iOS simulator for the same reason.
+- **iOS Keychain on unsigned simulator builds.** CLI simulator builds run unsigned, so the Keychain fails with `-34018`; `secureStore` falls back to a file in the app's sandbox in simulator builds only, so sign-in works there. The push token is still unavailable in unsigned simulator builds, which have no push entitlement.
 - **Silent pushes and live Turso Cloud sync have not been checked on a device.** Both run in tests, and the notes example syncs against a mock server instead of Turso Cloud.
 - **Under Reduce Motion, iOS has no back swipe.** The Reduce Motion fade replaces the transition, and the interactive back swipe goes with it. Screens close with the back button only.
 - **The iPad sidebar, tab groups and the Android navigation rail are deferred.** The iPad sidebar-adaptable tab style, tab groups, and the Android navigation rail and adaptive navigation are not built. In Android landscape the mini player and the bottom bar take about 40% of the height, which the rail would solve.

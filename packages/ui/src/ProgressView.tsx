@@ -47,5 +47,10 @@ export function ProgressView(props: ProgressViewProps): ReactNode {
 
 /** {@link ProgressView} under Material's name for its progress indicators. */
 export const ProgressIndicator = ProgressView;
-/** {@link ProgressView} under Material's name for its expressive spinner. */
-export const LoadingIndicator = ProgressView;
+/**
+ * Material's expressive LoadingIndicator on Android: an indeterminate {@link ProgressView} whose
+ * Android variant defaults to `loading`.
+ */
+export function LoadingIndicator(props: ProgressViewProps): ReactNode {
+  return <ProgressView {...props} android={{ variant: "loading", ...props.android }} />;
+}

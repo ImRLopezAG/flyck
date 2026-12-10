@@ -1,13 +1,15 @@
-import { transform } from "lightningcss";
+import { Features, transform } from "lightningcss";
 import { resolveStyle } from "./resolve";
 import type { Condition, Declaration, Layer, StyleTable, StyleWarning } from "./types";
 import { parseLength, splitTopLevel } from "./values";
 
 /**
  * Old Safari targets make lightningcss lower modern colours (oklch, lab, color-mix, display-p3) to
- * sRGB fallbacks, which Nitro UI's `0xRRGGBBAA` colours can hold.
+ * sRGB fallbacks, which Nitro UI's `0xRRGGBBAA` colours can hold. Logical properties stay as they
+ * are: lowered, they become `:lang()` selectors Nitro UI cannot match, and the mapper reads them.
  */
 const TARGETS = { safari: 9 << 16 };
+const EXCLUDE = Features.LogicalProperties;
 
 interface Chunk {
   css: string;
@@ -84,17 +86,21 @@ function nodes(css: string): Node[] {
   return result;
 }
 
-function declarations(body: string): Declaration[] {
+/** Cascade offset for `!important` declarations, above every normal declaration's order. */
+const IMPORTANT = 1e12;
+
+/** The declarations of a rule body; `important` collects the `!important` ones instead, when given. */
+function declarations(body: string, important?: Declaration[]): Declaration[] {
   const result: Declaration[] = [];
   for (const part of splitTopLevel(body.replace(/\/\*[\s\S]*?\*\//g, ""), ";")) {
     const colon = part.indexOf(":");
     if (colon === -1) continue;
     const property = part.slice(0, colon).trim();
-    const value = part
-      .slice(colon + 1)
-      .replace(/!important\s*$/, "")
-      .trim();
-    if (property !== "") result.push([property.startsWith("--") ? property : property.toLowerCase(), value]);
+    const raw = part.slice(colon + 1);
+    const value = raw.replace(/!\s*important\s*$/i, "").trim();
+    if (property === "") continue;
+    const declaration: Declaration = [property.startsWith("--") ? property : property.toLowerCase(), value];
+    (important !== undefined && value !== raw.trim() ? important : result).push(declaration);
   }
   return result;
 }
@@ -165,7 +171,7 @@ function parseMedia(query: string, platform: string | undefined): Media {
 type Target =
   | { root: true }
   | { className: string; when: Condition[] }
-  | { unsupported: string; className?: string }
+  | { unsupported: string; className?: string; message?: string }
   | null;
 
 function unescapeClass(text: string) {
@@ -208,6 +214,17 @@ function parseSelector(selector: string): Target {
   if (groupInner !== null) {
     return { className: unescapeClass(groupInner[1]!), when: [groupCondition(groupInner[2]!, groupInner[3]!)] };
   }
+  // Tailwind's space-* and divide-* style the children of the class, which Nitro UI cannot select.
+  const children = new RegExp(String.raw`^:where\(${CLASS}\s*>\s*:not\(\s*:last-child\s*\)\)$`).exec(text);
+  if (children !== null) {
+    const className = unescapeClass(children[1]!);
+    const hint = className.startsWith("divide-") ? "draw dividers between the children" : "use gap-* on the parent";
+    return {
+      unsupported: "> :not(:last-child)",
+      className,
+      message: `\`${className}\` styles its children, which Nitro UI cannot select; ${hint} instead`,
+    };
+  }
   const match = new RegExp(String.raw`^${CLASS}`).exec(text);
   if (match === null) return null;
   const className = unescapeClass(match[1]!);
@@ -235,8 +252,16 @@ function parseSelector(selector: string): Target {
 export class StyleSheet {
   private readonly chunks = new Map<string, Chunk>();
   private built: { table: StyleTable; warnings: Map<string, StyleWarning[]> } | undefined;
+  private readonly runtime = new Set<string>();
 
   constructor(private readonly options: StyleSheetOptions) {}
+
+  /** Marks root variables an app sets at runtime, so classes reading them are not compiled to constants. */
+  addRuntimeVariables(names: Iterable<string>) {
+    const size = this.runtime.size;
+    for (const name of names) this.runtime.add(name);
+    if (this.runtime.size !== size) this.built = undefined;
+  }
 
   /** Adds or replaces the CSS stored under `id`. */
   set(id: string, css: string, options: AddOptions = {}) {
@@ -303,24 +328,30 @@ export class StyleSheet {
           // @supports blocks repeat their declarations for newer engines; the fallbacks outside them suffice.
           continue;
         }
-        const decls = declarations(node.body);
+        const important: Declaration[] = [];
+        const decls = declarations(node.body, important);
         index++;
         for (const selector of splitTopLevel(node.prelude, ",")) {
           const target = parseSelector(selector);
           if (target === null) continue;
           if ("root" in target) {
-            const custom = decls.filter(([name]) => name.startsWith("--"));
+            const custom = [...decls, ...important].filter(([name]) => name.startsWith("--"));
             if (custom.length > 0) table.root.push({ when, decls: custom, order: order ?? index });
           } else if ("unsupported" in target) {
-            if (target.className !== undefined)
-              warn(target.className, unsupportedWarning(target.unsupported, selector));
+            if (target.className !== undefined) {
+              const warning = unsupportedWarning(target.unsupported, selector);
+              warn(target.className, target.message === undefined ? warning : { ...warning, message: target.message });
+            }
           } else {
             const layer: Layer = {
               when: [...when, ...target.when],
               decls,
               order: order ?? specificity(selector) * 1e6 + index,
             };
-            (table.classes[target.className] ??= []).push(layer);
+            const layers = (table.classes[target.className] ??= []);
+            if (decls.length > 0 || important.length === 0) layers.push(layer);
+            // `!important` declarations win over normal ones whatever their specificity or order.
+            if (important.length > 0) layers.push({ ...layer, decls: important, order: layer.order + IMPORTANT });
             if (tag !== undefined) tags.set(target.className, tag);
           }
         }
@@ -331,6 +362,7 @@ export class StyleSheet {
         filename: chunk.filename,
         code: Buffer.from(chunk.css),
         targets: TARGETS,
+        exclude: EXCLUDE,
         errorRecovery: true,
       }).code.toString();
       tag = chunk.tag;
@@ -343,6 +375,7 @@ export class StyleSheet {
         for (const warning of found) warn(className, warning);
       }
     }
+    if (this.runtime.size > 0) table.runtime = [...this.runtime];
     this.built = { table, warnings };
     return this.built;
   }

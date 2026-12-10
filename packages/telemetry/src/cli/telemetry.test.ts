@@ -10,7 +10,7 @@ import { parseTelemetryOptions, resolveSentryDsn } from "../plugin/telemetry";
 it("adds the native SDK only to the app target and is idempotent", () => {
   const source = readFileSync(
     fileURLToPath(
-      new URL("../../../../packages/examples/sync-lab/ios/NitroUI.xcodeproj/project.pbxproj", import.meta.url),
+      new URL("../../../../packages/examples/chat-bench/ios/NitroUI.xcodeproj/project.pbxproj", import.meta.url),
     ),
     "utf8",
   );
@@ -45,7 +45,7 @@ it("writes native SDK configuration and privacy files idempotently from app.json
       join(project, "project.pbxproj"),
       readFileSync(
         fileURLToPath(
-          new URL("../../../../packages/examples/sync-lab/ios/NitroUI.xcodeproj/project.pbxproj", import.meta.url),
+          new URL("../../../../packages/examples/chat-bench/ios/NitroUI.xcodeproj/project.pbxproj", import.meta.url),
         ),
         "utf8",
       ),

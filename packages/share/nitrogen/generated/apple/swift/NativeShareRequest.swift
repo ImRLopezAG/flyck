@@ -15,18 +15,20 @@ public struct NativeShareRequest: Equatable, Hashable, Sendable {
   public let url: String?
   public let files: [String]
   public let excludedActivities: [String]
+  public let anchor: ShareAnchor?
 
-  public init(title: String?, message: String?, url: String?, files: [String], excludedActivities: [String]) {
+  public init(title: String?, message: String?, url: String?, files: [String], excludedActivities: [String], anchor: ShareAnchor?) {
     self.title = title
     self.message = message
     self.url = url
     self.files = files
     self.excludedActivities = excludedActivities
+    self.anchor = anchor
   }
 
   @_spi(NitroCxx)
-  public static func init_cxx(_ title: String?, _ message: String?, _ url: String?, _ files: [String], _ excludedActivities: [String]) -> Self {
-    return Self(title: title, message: message, url: url, files: files, excludedActivities: excludedActivities)
+  public static func init_cxx(_ title: String?, _ message: String?, _ url: String?, _ files: [String], _ excludedActivities: [String], _ anchor: ShareAnchor?) -> Self {
+    return Self(title: title, message: message, url: url, files: files, excludedActivities: excludedActivities, anchor: anchor)
   }
 
   @_spi(NitroCxx)
@@ -52,5 +54,10 @@ public struct NativeShareRequest: Equatable, Hashable, Sendable {
   @_spi(NitroCxx)
   public borrowing func getExcludedActivities_cxx() -> [String] {
     return self.excludedActivities
+  }
+
+  @_spi(NitroCxx)
+  public borrowing func getAnchor_cxx() -> ShareAnchor? {
+    return self.anchor
   }
 }

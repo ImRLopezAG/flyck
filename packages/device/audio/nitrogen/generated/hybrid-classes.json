@@ -1,0 +1,47 @@
+{
+  "version": 2,
+  "classes": {
+    "AudioPlayer": {
+      "android": {
+        "implementation": {
+          "className": "HybridAudioPlayer"
+        },
+        "language": "kotlin"
+      },
+      "apple": {
+        "implementation": {
+          "className": "HybridAudioPlayer"
+        },
+        "language": "swift"
+      }
+    },
+    "AudioRecorder": {
+      "android": {
+        "implementation": {
+          "className": "HybridAudioRecorder"
+        },
+        "language": "kotlin"
+      },
+      "apple": {
+        "implementation": {
+          "className": "HybridAudioRecorder"
+        },
+        "language": "swift"
+      }
+    },
+    "HoldGesture": {
+      "android": {
+        "implementation": {
+          "className": "HybridHoldGesture"
+        },
+        "language": "kotlin"
+      },
+      "apple": {
+        "implementation": {
+          "className": "HybridHoldGesture"
+        },
+        "language": "swift"
+      }
+    }
+  }
+}

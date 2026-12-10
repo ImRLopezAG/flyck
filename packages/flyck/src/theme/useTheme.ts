@@ -122,8 +122,18 @@ const COLOR_NAMES = Object.keys(DYNAMIC_ROLES) as (keyof ThemeColors)[];
 /** What system colour names resolve to without the native module, secondary text included. */
 const FALLBACK_SECONDARY: Record<ColorScheme, string> = { light: "#3c3c4399", dark: "#ebebf599" };
 
+const themeListeners = new Set<() => void>();
+let stopHost: (() => void) | undefined;
+
 let state:
-  | { definition: ThemeDefinition<unknown>; platform: Platform; host: ThemeHost; cache: Map<ColorScheme, Theme> }
+  | {
+      definition: ThemeDefinition<unknown>;
+      platform: Platform;
+      host: ThemeHost;
+      cache: Map<ColorScheme, Theme>;
+      /** Themes from before the last dynamic palette change, reused when it resolves the same. */
+      previous: Map<ColorScheme, Theme>;
+    }
   | undefined;
 
 /**
@@ -132,11 +142,15 @@ let state:
  */
 export function registerTheme(definition: ThemeDefinition<unknown> | undefined, platform: Platform, host: ThemeHost) {
   if (definition === undefined) {
+    stopHost?.();
+    stopHost = undefined;
     state = undefined;
     applied = undefined;
     return;
   }
-  state = { definition, platform, host, cache: new Map() };
+  stopHost?.();
+  stopHost = undefined;
+  state = { definition, platform, host, cache: new Map(), previous: new Map() };
   applied = undefined;
   warnedMissing = false;
   seedAndroidPalette();
@@ -234,17 +248,25 @@ function resolveColors(scheme: ColorScheme): Required<ThemeColors<ResolvedColor>
   return colors;
 }
 
+function sameColors(a: Theme["colors"], b: Theme["colors"]) {
+  const keys = Object.keys(a) as (keyof Theme["colors"])[];
+  return keys.length === Object.keys(b).length && keys.every((key) => a[key] === b[key]);
+}
+
 /** The theme for a colour scheme, or for the scheme the app shows now; undefined without a theme. */
 export function getTheme(scheme?: ColorScheme): Theme | undefined {
   if (state === undefined) return undefined;
   const colorScheme = scheme ?? state.host.colorScheme();
   let theme = state.cache.get(colorScheme);
   if (theme === undefined) {
-    theme = {
-      colors: resolveColors(colorScheme),
-      tokens: (state.definition.tokens ?? {}) as ThemeTokens,
-      colorScheme,
-    };
+    const colors = resolveColors(colorScheme);
+    const previous = state.previous.get(colorScheme);
+    // A palette read again that came out the same keeps its object, so nothing re-renders.
+    theme =
+      previous !== undefined && sameColors(previous.colors, colors)
+        ? previous
+        : { colors, tokens: (state.definition.tokens ?? {}) as ThemeTokens, colorScheme };
+    state.previous.delete(colorScheme);
     state.cache.set(colorScheme, theme);
   }
   return theme;
@@ -276,12 +298,31 @@ export function getColorSchemePreference(): ColorSchemePreference {
 export function subscribeTheme(onChange: () => void): () => void {
   const current = state;
   if (current === undefined) return () => {};
-  return current.host.subscribe(() => {
-    if (state === current && current.platform === "android" && current.definition.android?.dynamicColor === true) {
-      current.cache.clear();
+  // One host subscription for every consumer: the palette is dropped once per report, not once each.
+  if (stopHost === undefined) {
+    stopHost = current.host.subscribe(() => {
+      if (state === current && current.platform === "android" && current.definition.android?.dynamicColor === true) {
+        for (const [scheme, theme] of current.cache) current.previous.set(scheme, theme);
+        current.cache.clear();
+      }
+      for (const listener of Array.from(themeListeners)) {
+        try {
+          listener();
+        } catch (error) {
+          console.error("flyck: a theme listener failed.", error);
+        }
+      }
+    });
+  }
+  const listener = () => onChange();
+  themeListeners.add(listener);
+  return () => {
+    themeListeners.delete(listener);
+    if (themeListeners.size === 0 && state === current) {
+      stopHost?.();
+      stopHost = undefined;
     }
-    onChange();
-  });
+  };
 }
 
 /** The theme for the scheme shown now, the same object until the theme changes. */

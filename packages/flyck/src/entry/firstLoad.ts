@@ -25,7 +25,22 @@ function whenIdle(router: AnyFlyck): Promise<void> {
  * the router is idle at a resolved location. Between the screens a replay pushes the router is
  * idle too, so idleness alone is not enough.
  */
-export async function firstLoadSettled(router: AnyFlyck): Promise<void> {
+export function firstLoadSettled(router: AnyFlyck): Promise<void> {
+  // One wait per router, shared by the root and the splash, so i18nReady runs once. A failure
+  // counts as settled: the error screen is what shows, and the splash must not wait out its cap.
+  let settled = settling.get(router);
+  if (settled === undefined) {
+    settled = waitForFirstLoad(router).catch((error: unknown) => {
+      console.error("flyck: the first load failed.", error);
+    });
+    settling.set(router, settled);
+  }
+  return settled;
+}
+
+const settling = new WeakMap<AnyFlyck, Promise<void>>();
+
+async function waitForFirstLoad(router: AnyFlyck): Promise<void> {
   await router.launched;
   // i18n — begin
   // The first screens show in the OS per-app language, never English first.

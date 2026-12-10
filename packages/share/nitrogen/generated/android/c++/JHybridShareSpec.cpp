@@ -9,7 +9,12 @@
 #include <FlyckShare/private/JNativeShareResult.hpp>
 #include <NitroModules/JNIConverter+Promise.hpp>
 #include <NitroModules/JSIConverter+JTypedPromise.hpp>
+#include <FlyckShare/private/JIncomingShare.hpp>
+#include <NitroModules/JNIConverter+Optional.hpp>
+#include <NitroModules/JSIConverter+JOptional.hpp>
 #include <FlyckShare/private/JNativeShareRequest.hpp>
+#include <FlyckShare/private/JCallback_void_IncomingShare.hpp>
+#include <NitroModules/JNIConverter+Callback.hpp>
 #include <memory>
 #include <NitroModules/JNIConverter+HybridObject.hpp>
 
@@ -26,6 +31,8 @@ namespace margelo::nitro::flyck_share {
   const std::shared_ptr<const HybridClass>& JHybridShareSpec::Class::get() {
     static const auto hybridClass = HybridClass::create<Class>([](HybridClass& clazz) {
       clazz.registerHybridMethod("share", &JHybridShareSpec::share);
+      clazz.registerHybridMethod("takeIncoming", &JHybridShareSpec::takeIncoming);
+      clazz.registerHybridMethod("setIncomingListener", &JHybridShareSpec::setIncomingListener);
       clazz.registerHybridConstructor(&JHybridShareSpec::constructor);
     });
     return hybridClass;
@@ -72,6 +79,15 @@ namespace margelo::nitro::flyck_share {
     static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jni::local_ref<JTypedPromise<jni::local_ref<JNativeShareResult>>>(jni::alias_ref<JNativeShareRequest> /* request */)>("share");
     auto __result = __method(_javaPart, CxxPart::getClass(), request);
     return __result;
+  }
+  jni::local_ref<JOptional<JIncomingShare>> JHybridShareSpec::takeIncoming() {
+    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jni::local_ref<JOptional<JIncomingShare>>()>("takeIncoming");
+    auto __result = __method(_javaPart, CxxPart::getClass());
+    return __result;
+  }
+  void JHybridShareSpec::setIncomingListener(const jni::local_ref<JOptional<JCallback<margelo::nitro::flyck_share::JCallback_void_IncomingShare::JavaPart>>>& listener) {
+    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<void(jni::alias_ref<JOptional<JCallback<margelo::nitro::flyck_share::JCallback_void_IncomingShare::JavaPart>>> /* listener */)>("setIncomingListener");
+    __method(_javaPart, CxxPart::getClass(), listener);
   }
 
 } // namespace margelo::nitro::flyck_share

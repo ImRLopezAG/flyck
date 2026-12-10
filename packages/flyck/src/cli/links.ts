@@ -8,6 +8,7 @@ import { parseAst } from "rolldown/parseAst";
 import { linkPolicy, type RouteLinking } from "../linking/routeLinking";
 import { parseOptions, type RouterPluginOptions } from "../plugin/options";
 import { readPluginEntry } from "./splash";
+import { routeOptionProperties } from "../plugin/navigatorMap";
 
 /** One route of the generated tree: its ids and paths, the file that implements it and its parent. */
 export interface TreeRoute {
@@ -47,19 +48,6 @@ export function parseRouteTree(source: string): { routes: TreeRoute[]; rootModul
 
 type Node = { type: string; [key: string]: unknown };
 
-function* properties(node: unknown): Generator<Node> {
-  if (Array.isArray(node)) {
-    for (const child of node) yield* properties(child);
-    return;
-  }
-  if (typeof node !== "object" || node === null) return;
-  const current = node as Node;
-  if (current.type === "Property") yield current;
-  for (const [key, value] of Object.entries(current)) {
-    if (key !== "type" && typeof value === "object") yield* properties(value);
-  }
-}
-
 const keyName = (property: Node) => {
   const key = property.key as Node & { name?: string; value?: unknown };
   return key.type === "Identifier" ? key.name : key.value;
@@ -72,7 +60,7 @@ const keyName = (property: Node) => {
 export function readLinking(file: string, code = readFileSync(file, "utf8")): RouteLinking | undefined {
   if (!code.includes("linking")) return undefined;
   const program = parseAst(code, { lang: file.endsWith("x") ? "tsx" : "ts" }, file);
-  for (const property of properties(program.body)) {
+  for (const property of routeOptionProperties(program.body)) {
     if (keyName(property) !== "linking") continue;
     const value = property.value as Node & { value?: unknown; properties?: Node[] };
     if (value.type === "Literal" && value.value === false) return false;

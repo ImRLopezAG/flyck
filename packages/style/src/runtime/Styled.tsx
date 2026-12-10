@@ -19,8 +19,9 @@ import type { ElementDescriptor } from "../core/compile";
 import { resolveStyle } from "../core/resolve";
 import type { Condition, NativeStyle, StyleProps, Transition } from "../core/types";
 import {
+  currentColorScheme,
   prefersReducedMotion,
-  useColorSchemeCondition,
+  subscribeColorScheme,
   useReducedMotionCondition,
   useSafeAreaCondition,
   useSourceGeneration,
@@ -138,6 +139,13 @@ function animatableValues(style: StyleProps | undefined): Values {
   return values;
 }
 
+/** `style` without the values {@link animatableValues} takes, which the native view gets directly. */
+function withoutAnimatable(style: StyleProps | undefined): StyleProps {
+  const rest: StyleProps = { ...style };
+  for (const key of Object.keys(animatableValues(style)) as Animatable[]) delete rest[key];
+  return rest;
+}
+
 /** Applies changed values to the native view, the way the renderer's style setters would. */
 function applyValues(view: ViewRef, next: Values, previous: Values) {
   const changed = (key: Animatable) => next[key] !== previous[key];
@@ -161,6 +169,17 @@ function applyValues(view: ViewRef, next: Values, previous: Values) {
   if (changed("rotate")) view.setRotation((next.rotate as number | undefined) ?? 0);
 }
 
+function spreadsKey(spreads: StyledProps["__sp"]): string {
+  if (spreads === undefined) return "";
+  return JSON.stringify(spreads.map((spread) => (spread ? [spread.className ?? "", spread.style ?? null] : null)));
+}
+
+function shallowEqual(a: Readonly<Record<string, string>>, b: Readonly<Record<string, string>>) {
+  if (a === b) return true;
+  const keys = Object.keys(a);
+  return keys.length === Object.keys(b).length && keys.every((key) => key in b && a[key] === b[key]);
+}
+
 function mergeRefs<T>(...refs: (Ref<T> | undefined)[]) {
   return (value: T | null) => {
     for (const ref of refs) {
@@ -176,14 +195,27 @@ function mergeRefs<T>(...refs: (Ref<T> | undefined)[]) {
  */
 export function Styled(props: StyledProps) {
   const { __c: Component, __s, __sp, __t, __l, ref, ...rest } = props;
-  const { descriptor, inline, className } = useMemo(() => describe(__s, __sp), [__s, __sp]);
+  // A swapped source or a root variable set at runtime changes what the layers resolve to, and
+  // which conditions a class list built at runtime depends on. Only build-time constants ignore it.
+  const constant =
+    typeof __s === "object" && __s !== null && "native" in __s && (__sp ?? []).every((spread) => !spread);
+  const generation = useSourceGeneration(!constant);
+  // `__sp` is a new array every render; its contents decide what it describes.
+  const spreadKey = spreadsKey(__sp);
+  const { descriptor, inline, className } = useMemo(
+    () => describe(__s, __sp),
+    // oxlint-disable-next-line react-hooks/exhaustive-deps -- spreadKey stands for __sp, generation for the live style table
+    [__s, spreadKey, generation],
+  );
   const deps = "native" in descriptor ? undefined : descriptor.deps;
   const conditions = deps?.conditions ?? [];
   const groups = "native" in descriptor ? [] : descriptor.groups;
-
-  // A swapped source or a root variable set at runtime changes what the layers resolve to.
-  const generation = useSourceGeneration(deps !== undefined && deps.conditions.length > 0);
-  const scheme = useColorSchemeCondition(uses(conditions, "scheme"));
+  const themed = uses(conditions, "scheme");
+  // The colour scheme and a press are read live, not subscribed to with React state: when they only
+  // change colours, opacity or transforms, the view is updated natively without a re-render (see
+  // `update` below). The render reads the scheme at the time it runs.
+  const scheme = themed ? currentColorScheme() : "light";
+  const [, forceRender] = useState(0);
   const motion = useReducedMotionCondition(uses(conditions, "motion"));
   const size = useWindowSizeCondition(
     uses(conditions, "width") || uses(conditions, "height") || uses(conditions, "orientation"),
@@ -191,10 +223,14 @@ export function Styled(props: StyledProps) {
   const insets = useSafeAreaCondition(deps?.env ?? false);
   const groupState = useGroups(uses(conditions, "group"));
   const inherited = useContext(VarsContext);
-  const [pressed, setPressed] = useState(false);
+  // Group press state feeds the group's descendants through React; a plain press does not.
+  const [groupPressed, setGroupPressed] = useState(false);
+  const pressedRef = useRef(false);
+  const pressed = pressedRef.current;
   const [focused, setFocused] = useState(false);
+  const live = useRef<{ update: () => void; groups: number }>({ update: () => {}, groups: 0 });
 
-  const groupStore = useGroupStore(groups, pressed, focused);
+  const groupStore = useGroupStore(groups, groupPressed, focused);
   const tracksPress = uses(conditions, "state", "active") || groups.length > 0;
   const tracksFocus = uses(conditions, "state", "focus") || groups.length > 0;
   const press = useMemo(() => {
@@ -202,13 +238,17 @@ export function Styled(props: StyledProps) {
     const recognizer = new LongPressGestureRecognizer();
     recognizer.minimumPressDuration = 0;
     recognizer.onLongPress = (gesture) => {
-      if (gesture.state === GestureRecognizerState.Began) setPressed(true);
-      else if (gesture.state !== GestureRecognizerState.Changed) setPressed(false);
+      if (gesture.state === GestureRecognizerState.Changed) return;
+      const next = gesture.state === GestureRecognizerState.Began;
+      if (pressedRef.current === next) return;
+      pressedRef.current = next;
+      if (live.current.groups > 0) setGroupPressed(next);
+      live.current.update();
     };
     return recognizer;
   }, [tracksPress]);
 
-  const resolved = useMemo(() => {
+  const resolveWith = (scheme: string, pressed: boolean) => {
     if ("native" in descriptor) return { native: descriptor.native, vars: inherited };
     return resolveStyle({
       layers: descriptor.layers,
@@ -239,22 +279,31 @@ export function Styled(props: StyledProps) {
         }
       },
     });
+  };
+  const resolved = useMemo(
+    () => resolveWith(scheme, pressed),
     // oxlint-disable-next-line react-hooks/exhaustive-deps -- generation stands for the live style table
-  }, [descriptor, deps, inline, inherited, insets, scheme, motion, size, pressed, focused, groupState, generation]);
+    [descriptor, deps, inline, inherited, insets, scheme, motion, size, pressed, focused, groupState, generation],
+  );
 
   const native = resolved.native;
+  // Descendants re-render when the context value changes, so publish a new object only when a
+  // variable did.
+  const published = useRef(resolved.vars);
+  if (!shallowEqual(published.current, resolved.vars)) published.current = resolved.vars;
+  const vars = published.current;
   const viewRef = useRef<ViewRef | null>(null);
   // Views with a transition, or colours that follow the colour scheme, change animatable values through
   // the native view after mount, so the props keep their first values and never cut an animation short.
   const animation = useRef<{ frozen: Values; applied: Values; scheme: string } | undefined>(undefined);
   // Explicit `style` props win over classes here too, as they do in the props below.
   const target = animatableValues({ ...native.style, ...(rest.style as object | undefined) });
-  const themed = uses(conditions, "scheme");
-  if (animation.current === undefined && (native.transition !== undefined || themed)) {
+  const tracksOwnPress = uses(conditions, "state", "active");
+  if (animation.current === undefined && (native.transition !== undefined || themed || tracksOwnPress)) {
     animation.current = { frozen: target, applied: target, scheme };
   }
   const transition = native.transition;
-  useLayoutEffect(() => {
+  const applyTarget = (target: Values, scheme: string, transition: Transition | undefined) => {
     const state = animation.current;
     const view = viewRef.current;
     if (state === undefined || view === null) return;
@@ -279,10 +328,48 @@ export function Styled(props: StyledProps) {
     const duration = transition?.duration ?? THEME_DURATION;
     const curve = CURVES[transition?.curve ?? "easeInOut"];
     view.animate(duration, curve, () => applyValues(view, target, immediate)).startAnimation();
-  });
+  };
+  useLayoutEffect(() => applyTarget(target, scheme, transition));
 
-  const style = animation.current === undefined ? native.style : { ...native.style, ...animation.current.frozen };
-  const element: Record<string, unknown> = { ...rest, ref: mergeRefs(ref as Ref<ViewRef>, viewRef) };
+  // What a re-render would change besides the values applied natively.
+  const structure = (next: typeof resolved) =>
+    JSON.stringify([
+      next.native.layout,
+      next.native.text,
+      withoutAnimatable(next.native.style),
+      next.native.transition,
+      deps?.provides ? next.vars : undefined,
+    ]);
+  const rendered = structure(resolved);
+  live.current = {
+    groups: groups.length,
+    // A scheme change or a press: when only animatable values change and the view already takes
+    // them natively, apply them to the view; otherwise re-render.
+    update() {
+      const nextScheme = themed ? currentColorScheme() : "light";
+      const next = resolveWith(nextScheme, pressedRef.current);
+      if (animation.current === undefined || viewRef.current === null || structure(next) !== rendered) {
+        forceRender((count) => count + 1);
+        return;
+      }
+      const values = animatableValues({ ...next.native.style, ...(rest.style as object | undefined) });
+      applyTarget(values, nextScheme, next.native.transition);
+    },
+  };
+  useLayoutEffect(() => {
+    if (!themed) return;
+    return subscribeColorScheme(() => live.current.update());
+  }, [themed]);
+
+  // Once values go through the native view, every animatable key does, including one the view had
+  // no value for at mount: a value for it in the props would cut its animation short.
+  const style =
+    animation.current === undefined
+      ? native.style
+      : { ...withoutAnimatable(native.style), ...animation.current.frozen };
+  // A new ref function every render would detach and reattach the view each time.
+  const mergedRef = useMemo(() => mergeRefs(ref as Ref<ViewRef>, viewRef), [ref]);
+  const element: Record<string, unknown> = { ...rest, ref: mergedRef };
   if (native.layout !== undefined || rest.layout !== undefined) {
     element.layout = { ...native.layout, ...(rest.layout as object | undefined) };
   }
@@ -334,6 +421,6 @@ export function Styled(props: StyledProps) {
 
   let output = <Component {...element} />;
   if (groupStore !== undefined) output = <GroupContext value={groupStore}>{output}</GroupContext>;
-  if (deps?.provides) output = <VarsContext value={resolved.vars}>{output}</VarsContext>;
+  if (deps?.provides) output = <VarsContext value={vars}>{output}</VarsContext>;
   return output;
 }

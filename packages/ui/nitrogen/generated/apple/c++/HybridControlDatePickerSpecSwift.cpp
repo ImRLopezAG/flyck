@@ -34,19 +34,19 @@ namespace margelo::nitro::flyck_ui {
     return _swiftPart.setMode(mode);
   }
 
-  double HybridControlDatePickerSpecSwift::getMinimum() {
+  swift::Optional<double> HybridControlDatePickerSpecSwift::getMinimum() {
     return _swiftPart.getMinimum();
   }
 
-  void HybridControlDatePickerSpecSwift::setMinimum(double minimum) {
+  void HybridControlDatePickerSpecSwift::setMinimum(const swift::Optional<double>& minimum) {
     return _swiftPart.setMinimum(minimum);
   }
 
-  double HybridControlDatePickerSpecSwift::getMaximum() {
+  swift::Optional<double> HybridControlDatePickerSpecSwift::getMaximum() {
     return _swiftPart.getMaximum();
   }
 
-  void HybridControlDatePickerSpecSwift::setMaximum(double maximum) {
+  void HybridControlDatePickerSpecSwift::setMaximum(const swift::Optional<double>& maximum) {
     return _swiftPart.setMaximum(maximum);
   }
 

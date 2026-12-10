@@ -10,7 +10,8 @@ import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import type { Plugin } from "rolldown";
 const NOOP = "\0flyck:telemetry-noop";
-const noopModule = `const noop = () => {}; export const telemetry = { setConsent: noop, track: noop, identify: noop, setOnline: noop, flush: async () => {} }; export const createTelemetry = () => ({ ...telemetry, record: noop, setRoute: noop, navigation: noop, captureError: noop });`;
+/** Must mirror every key of the real `telemetry` and `createTelemetry()` exports (checked by a test). */
+export const noopModule = `const noop = () => {}; export const telemetry = { setConsent: noop, track: noop, identify: noop, resetIdentity: noop, setOnline: noop, flush: async () => {} }; export const createTelemetry = () => ({ ...telemetry, record: noop, setRoute: noop, navigation: noop, captureError: noop });`;
 /** Conservatively keeps telemetry for computed/spread root options; only proven absence removes it. */
 export function declaresTelemetry(source: string): boolean {
   const text = source.replace(/\/\*[\s\S]*?\*\/|\/\/[^\n]*/g, "");

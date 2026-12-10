@@ -1,4 +1,5 @@
 import { authFetch, endpoint, jsonResponse, sessionAdapter, type StoredSession } from "../adapter-session";
+import { Platform } from "nitro-ui-core";
 import { openAuthSession, pkce } from "../native";
 import { verifyIdToken, type OidcUser } from "./token";
 export type { OidcUser } from "./token";
@@ -12,7 +13,17 @@ export interface OidcOptions {
   storageKey?: string;
   /** Only HTTP loopback hosts are allowed. Never enable in production. */
   allowInsecureLocalhost?: boolean;
+  /**
+   * The user signs in every time. On iOS sign-in and sign-out open in a private browser session: no
+   * cookies shared with Safari and no "wants to use … to sign in" alert. Android's Custom Tabs have
+   * no private session and share the browser's cookies, so there the sign-in request carries
+   * `prompt=login`, which asks the provider to show its login form even when the browser has a session.
+   */
+  ephemeral?: boolean;
 }
+
+/** Seconds an access token is taken to last when the token response gives no `expires_in`. */
+const DEFAULT_EXPIRES_IN = 3600;
 
 export function createOidcAdapter(options: OidcOptions) {
   endpoint(options.issuer, options.allowInsecureLocalhost);
@@ -48,12 +59,15 @@ export function createOidcAdapter(options: OidcOptions) {
       if (body.error === "invalid_grant") return null;
     }
     const data = await jsonResponse(response);
+    // expires_in is only RECOMMENDED (RFC 6749 §5.1), and some providers send it as a string.
+    const expiresIn =
+      data.expires_in === undefined || data.expires_in === null ? DEFAULT_EXPIRES_IN : Number(data.expires_in);
     if (
       typeof data.access_token !== "string" ||
       data.token_type?.toLowerCase() !== "bearer" ||
-      typeof data.expires_in !== "number" ||
-      !Number.isFinite(data.expires_in) ||
-      data.expires_in <= 0 ||
+      (typeof data.expires_in !== "number" && typeof data.expires_in !== "string" && data.expires_in != null) ||
+      !Number.isFinite(expiresIn) ||
+      expiresIn <= 0 ||
       (data.refresh_token !== undefined && typeof data.refresh_token !== "string")
     )
       throw new Error("Invalid OIDC token response.");
@@ -68,7 +82,7 @@ export function createOidcAdapter(options: OidcOptions) {
       : previous?.session.user;
     if (!user || (previous && user.sub !== previous.session.user.sub)) throw new Error("Invalid OIDC token response.");
     return {
-      session: { user, expiresAt: Date.now() + data.expires_in * 1000 },
+      session: { user, expiresAt: Date.now() + expiresIn * 1000 },
       accessToken: data.access_token,
       refreshToken: data.refresh_token ?? previous?.refreshToken,
       idToken: data.id_token ?? previous?.idToken,
@@ -92,8 +106,13 @@ export function createOidcAdapter(options: OidcOptions) {
         nonce,
         code_challenge: pair.challenge,
         code_challenge_method: "S256",
+        // Custom Tabs ignore `ephemeral`; asking the provider for a fresh login matches iOS.
+        ...(options.ephemeral && Platform.OS === "android" ? { prompt: "login" } : {}),
       }).toString();
-      const result = await openAuthSession(url.toString(), { callback: options.redirectUri });
+      const result = await openAuthSession(url.toString(), {
+        callback: options.redirectUri,
+        ephemeral: options.ephemeral,
+      });
       if (result === "cancel") return null;
       const callback = new URL(result);
       const expected = new URL(options.redirectUri);
@@ -133,7 +152,10 @@ export function createOidcAdapter(options: OidcOptions) {
         post_logout_redirect_uri: options.postLogoutRedirectUri,
         state,
       }).toString();
-      const result = await openAuthSession(url.toString(), { callback: options.postLogoutRedirectUri });
+      const result = await openAuthSession(url.toString(), {
+        callback: options.postLogoutRedirectUri,
+        ephemeral: options.ephemeral,
+      });
       if (result !== "cancel" && new URL(result).searchParams.get("state") !== state)
         throw new Error("Invalid logout state.");
     },

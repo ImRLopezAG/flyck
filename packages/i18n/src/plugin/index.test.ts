@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { rolldown, watch } from "rolldown";
 import { afterEach, beforeEach, expect, test } from "vite-plus/test";
 import { messageId } from "../core/identity";
+import { FALLBACK_PREFIX } from "../core/types";
 import { createSourceTranslator } from "../runtime/translator";
 import { i18nPlugin, readOptions } from "./index";
 
@@ -85,6 +86,14 @@ test("a missing Spanish entry renders the formatted English source", async () =>
   expect(t.id(messageId({ message: HELLO }), { name: "Ada" })).toBe("Hello Ada");
 });
 
+test("an untranslated Spanish entry ships its English apart from the translations", async () => {
+  await build("development");
+  const id = messageId({ message: HELLO });
+  const catalog = await loadSpanish();
+  expect(Object.hasOwn(catalog, id)).toBe(false);
+  expect(catalog[`${FALLBACK_PREFIX}${id}`]).toBe(HELLO);
+});
+
 test("a translated Spanish entry renders from the Spanish catalog", async () => {
   await build("development");
   translate(messageId({ message: HELLO }), "Hola {name}");
@@ -97,6 +106,15 @@ test("a catalog whose ICU arguments disagree with the source fails the productio
   const id = messageId({ message: HELLO });
   translate(id, "Hola {nombre}");
   await expect(build("production")).rejects.toThrow(id);
+});
+
+test("a production build fails on an extraction diagnostic, as the check command does", async () => {
+  write(
+    "src/screen.tsx",
+    `import { useT } from "@flyck/i18n";\nexport function Screen() {\n  let t = useT();\n  t = useT();\n  return t("Hi");\n}\n`,
+  );
+  await build("development");
+  await expect(build("production")).rejects.toThrow("src/screen.tsx:3:7");
 });
 
 test("a production build fails when the catalogs have drifted from the source", async () => {
@@ -180,6 +198,29 @@ test("covers AE12: useT() and the { t } argument of tab, screen and screenOption
   expect(code).toContain(`args.t.id("${messageId({ message: "Note {id}" })}", { id: args.params.id })`);
 });
 
+test("the { t } argument of a drawer layout's drawer function is extracted and rewritten", async () => {
+  write(
+    "src/drawer.tsx",
+    [
+      `import { createFileRoute } from "flyck";`,
+      `export const Route = createFileRoute("/_lists")({`,
+      `  navigator: "drawer",`,
+      `  drawer: ({ t }) => {`,
+      `    const count = 2;`,
+      `    return { title: t("Lists"), items: [{ title: t("Unread {count}", { count }), to: "/" }] };`,
+      `  },`,
+      `});`,
+      "",
+    ].join("\n"),
+  );
+  await build("development", "src/drawer.tsx");
+  const catalog = read("src/locales/en.po");
+  for (const message of ["Lists", "Unread {count}"]) expect(catalog).toContain(`msgid ${JSON.stringify(message)}`);
+  const code = await build("production", "src/drawer.tsx");
+  expect(code).toContain(`.id("${messageId({ message: "Lists" })}"`);
+  expect(code).not.toContain(JSON.stringify("Lists"));
+});
+
 test("a t from an unrelated function, or a screen key outside a route, is not extracted", async () => {
   write(
     "src/other.tsx",
@@ -225,4 +266,36 @@ test("a header search placeholder function in route options translates with its 
   await build("development", "src/search.tsx");
   for (const message of ["Search notes", "Search", "Find"])
     expect(read("src/locales/en.po")).toContain(`msgid "${message}"`);
+});
+
+test("each locale's plural and relative-time data is in its catalog chunk, not the startup bundle", async () => {
+  const options = { ...OPTIONS, locales: ["en", "es", "fr"] };
+  write(
+    "src/app.ts",
+    `import "virtual:flyck/i18n/intl";\nexport const loaders = {\n  es: () => import("virtual:flyck/i18n/catalog/es"),\n  fr: () => import("virtual:flyck/i18n/catalog/fr"),\n};\n`,
+  );
+  const bundle = await rolldown({
+    input: join(root, "src/app.ts"),
+    cwd: root,
+    plugins: [i18nPlugin({ root, platform: "ios", mode: "development" }, options)],
+    // Kept as imports, so each chunk shows which data files it loads.
+    external: [/@formatjs\//],
+    logLevel: "silent",
+  });
+  try {
+    const { output } = await bundle.generate({ format: "esm" });
+    const chunks = output.filter((item) => item.type === "chunk");
+    const data = (code: string) =>
+      [...code.matchAll(/locale-data\/([\w-]+)\.js/g)].map((match) => match[1]).sort((a, b) => a!.localeCompare(b!));
+    const entry = chunks.find((chunk) => chunk.isEntry)!;
+    const chunkFor = (locale: string) =>
+      chunks.find((chunk) => !chunk.isEntry && chunk.moduleIds.some((id) => id.endsWith(`catalog/${locale}`)))!;
+    // The polyfill core and the source locale's data, which untranslated messages fall back to.
+    expect(entry.code).toMatch(/intl-pluralrules\/polyfill\.js/);
+    expect(data(entry.code)).toEqual(["en", "en"]);
+    expect(data(chunkFor("es").code)).toEqual(["es", "es"]);
+    expect(data(chunkFor("fr").code)).toEqual(["fr", "fr"]);
+  } finally {
+    await bundle.close();
+  }
 });

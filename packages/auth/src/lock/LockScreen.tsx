@@ -42,7 +42,13 @@ export function LockScreen({
       layout={{ ...FILL, alignItems: "center", justifyContent: "center", padding: 24 }}
       style={{ background: dark ? "#000000" : "#FFFFFF" }}
     >
-      <Text fontSize={22} fontWeight="semibold" color={dark ? "#FFFFFF" : "#000000"}>
+      <Text
+        fontSize={22}
+        fontWeight="semibold"
+        color={dark ? "#FFFFFF" : "#000000"}
+        numberOfLines={1}
+        iosRenderer="core-text"
+      >
         {title}
       </Text>
       <View layout={{ height: 24 }} />

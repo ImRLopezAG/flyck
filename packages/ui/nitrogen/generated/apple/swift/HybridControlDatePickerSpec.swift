@@ -16,8 +16,8 @@ public protocol HybridControlDatePickerSpec_protocol: HybridControlDatePickerSpe
   // Properties
   var value: Double { get set }
   var mode: String { get set }
-  var minimum: Double { get set }
-  var maximum: Double { get set }
+  var minimum: Double? { get set }
+  var maximum: Double? { get set }
   var pickerStyle: String { get set }
   var disabled: Bool { get set }
   var tintColor: Double { get set }

@@ -20,7 +20,7 @@ import type {
   UseSearchResult,
 } from "@tanstack/router-core";
 import { useContext } from "react";
-import { MatchContext, RouterContext } from "./context";
+import { RouterContext, useMatchScope } from "./context";
 import type { SlotNavigate } from "./augment";
 import { shallowEqual, useSelector, type SubscribableStore } from "./useSelector";
 
@@ -32,6 +32,20 @@ export function useRouter<TRouter extends AnyRouter = RegisteredRouter>(): TRout
 
 function stateStore(router: AnyRouter) {
   return router.stores.__store as unknown as SubscribableStore<RouterState<AnyRouter["routeTree"]>>;
+}
+
+/** A store that never changes, for hooks that have nothing live to read. */
+const idleStore: SubscribableStore<undefined> = { get: () => undefined, subscribe: () => ({ unsubscribe() {} }) };
+
+/**
+ * The router's current matches, or undefined when `scoped`: a screen renders the matches its
+ * history entry committed, so it doesn't subscribe to the router's, and isn't told of their changes.
+ */
+export function useLiveMatches(router: AnyRouter, scoped: boolean): readonly AnyRouteMatch[] | undefined {
+  const store = (scoped ? idleStore : stateStore(router)) as SubscribableStore<
+    RouterState<AnyRouter["routeTree"]> | undefined
+  >;
+  return useSelector(store, (state) => state?.matches, shallowEqual);
 }
 
 export function useRouterState<TRouter extends AnyRouter = RegisteredRouter, TSelected = unknown>(options?: {
@@ -52,10 +66,10 @@ export function useRouterState<TRouter extends AnyRouter = RegisteredRouter, TSe
  * a screen this reads the matches its history entry committed, elsewhere the router's current ones.
  */
 function useMatchValue(options: { from?: string; strict?: boolean; shouldThrow?: boolean }): AnyRouteMatch | undefined {
-  const scope = useContext(MatchContext);
+  const scope = useMatchScope();
   const router = useRouter();
   // A screen reads its own committed matches, so it does not re-render on every navigation.
-  const live = useSelector(stateStore(router), (state) => (scope.matches ? undefined : state.matches), shallowEqual);
+  const live = useLiveMatches(router, scope.matches !== undefined);
   const matches = scope.matches ?? live!;
   const match =
     options.from !== undefined

@@ -325,6 +325,27 @@ describe("notification actions under the URL policy and the target's guards", ()
     expect(rootAction).not.toHaveBeenCalled();
   });
 
+  it("keeps handling actions after one throws while resolving its URL", async () => {
+    const native = nativeEvents();
+    setNotificationEvents(native.events);
+    const onAction = vi.fn();
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    const { router } = chatApp({
+      chatNotification: { onAction },
+      filter: (url) => {
+        if (url.includes("chats/7")) throw new Error("malformed payload");
+        return true;
+      },
+    });
+    await router.launched;
+    native.respond(reply("myapp://chats/7"));
+    native.respond(reply("myapp://chats/8"));
+    await settle();
+    expect(onAction.mock.calls.map(([event]) => event.params)).toEqual([{ id: "8" }]);
+    expect(error).toHaveBeenCalledWith("flyck: a notification action failed.", expect.any(Error));
+    error.mockRestore();
+  });
+
   it("drops a deep-link action to a route with linking: false, and one outside the prefixes", async () => {
     const native = nativeEvents();
     setNotificationEvents(native.events);

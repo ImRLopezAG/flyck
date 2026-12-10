@@ -198,4 +198,11 @@ describe("className transform", () => {
     const result = transformClassNames(source, "/app/src/a.tsx", options(sheet()))!;
     expect(result.code).toContain(`<__NitroStyled __c={Text} __t __s={on ? "font-semibold" : "p-4"} />`);
   });
+
+  test("a static class list next to a plain spread merges through Styled instead of replacing the spread's layout", () => {
+    const source = `export const A = (rest) => <View {...rest} className="p-4" />;\n`;
+    const result = transformClassNames(source, "/app/src/a.tsx", options(sheet()))!;
+    expect(result.code).toContain("<__NitroStyled __c={View} {...rest} __s={__nitroStyle0} />");
+    expect(result.code).toContain(`const __nitroStyle0 = {"native":{"layout":{"padding":16}}};`);
+  });
 });

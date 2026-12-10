@@ -52,8 +52,7 @@ function nativeBackend(): BiometricsBackend {
     authenticate: (prompt, allow) => module.authenticate(prompt, allow),
     setProtected: (key, value, allow) => module.secureSetProtected(key, value, allow),
     getProtected: (key, prompt) => module.secureGetProtected(key, prompt),
-    // One delete removes the plain and the protected item.
-    deleteProtected: (key) => module.secureDelete(key),
+    deleteProtected: (key) => module.secureDeleteCopy(key, true),
     setPrivacyShield: (enabled) => module.setPrivacyShield(enabled),
     releasePrivacyShield: () => module.releasePrivacyShield(),
     showLockCover: (title, action, dark, onUnlock) => module.showLockCover(title, action, dark, onUnlock),

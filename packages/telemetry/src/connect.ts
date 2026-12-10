@@ -26,7 +26,9 @@ export function connectTelemetry(
   const restores: (() => void)[] = [];
   const redirects: string[] = [];
   let loopReported = false;
+  // Consumed by the navigation it predicts and bounded, so preloads never navigated to don't accumulate.
   const preloaded = new Set<string>();
+  const MAX_PRELOADED = 100;
   const errors = new Set<unknown>();
   const captureError = (error: unknown, routeId: string, source: string) => {
     if (errors.has(error)) return;
@@ -70,9 +72,8 @@ export function connectTelemetry(
     current = navigationTrace(routeId, Math.min(1, Math.max(0, options.sampleRate?.performance ?? 1)));
     if (pressAt !== undefined) phase(current, "press", pressAt, current.started);
     pressAt = undefined;
-    phase(current, "preload", current.started, current.started, false, {
-      hit: preloaded.has(`${routeId}:${toLocation.pathname}`),
-    });
+    const preloadKey = `${routeId}:${toLocation.pathname}`;
+    phase(current, "preload", current.started, current.started, false, { hit: preloaded.delete(preloadKey) });
     errors.clear();
     client.navigation({ routeId, timestamp: current.started, traceId: current.traceId });
   });
@@ -113,7 +114,12 @@ export function connectTelemetry(
         const started = Date.now();
         try {
           const result: unknown = await original(args);
-          if (args.preload && args.location) preloaded.add(`${route.id}:${args.location.pathname}`);
+          if (args.preload && args.location) {
+            const key = `${route.id}:${args.location.pathname}`;
+            preloaded.delete(key);
+            preloaded.add(key);
+            if (preloaded.size > MAX_PRELOADED) preloaded.delete(preloaded.values().next().value!);
+          }
           if (trace !== undefined && !args.preload)
             phase(trace, `${name}:${route.id}`, started, Date.now(), false, { preload: false });
           return result;

@@ -95,6 +95,11 @@ class HybridTransfers : HybridTransfersSpec() {
       .enqueueUniqueWork(TransferWorker.workName(request.id), ExistingWorkPolicy.REPLACE, work)
   }
 
+  /**
+   * Stops the transfer without a result: a cancelled worker reports nothing (see
+   * [TransferWorker.doWork]), and `start` with the same id replaces the running one the same way,
+   * so only the new transfer reports.
+   */
   override fun cancel(id: String) {
     WorkManager.getInstance(AppContext.value).cancelUniqueWork(TransferWorker.workName(id))
   }
@@ -118,7 +123,15 @@ class TransferWorker(context: Context, parameters: WorkerParameters) : Coroutine
     val file = inputData.getString("file") ?: return Result.failure()
     // Long transfers run as a data-sync foreground service; Android may refuse it from the background.
     runCatching { setForeground(backgroundForegroundInfo(applicationContext, id.hashCode())) }
-    val outcome = withContext(Dispatchers.IO) { runCatching { transfer(kind, file) } }
+    val outcome =
+      try {
+        withContext(Dispatchers.IO) { runCatching { transfer(kind, file) } }
+      } catch (cancelled: kotlinx.coroutines.CancellationException) {
+        return Result.success()
+      }
+    // Cancelled, or replaced by a new start with the same id: the stopped run reports nothing, so
+    // JavaScript sees no failure for a transfer it cancelled or restarted.
+    if (isStopped) return Result.success()
     val status = outcome.getOrNull() ?: 0
     val error = outcome.exceptionOrNull()?.let { it.message ?: it.toString() } ?: if (status in 200..299) null else "HTTP $status"
     if (error != null) Log.i(BACKGROUND_TAG, "Transfer $id failed: $error")
@@ -160,6 +173,8 @@ class TransferWorker(context: Context, parameters: WorkerParameters) : Coroutine
       target.parentFile?.mkdirs()
       val partial = File(target.path + ".part")
       connection.inputStream.use { input -> partial.outputStream().use { input.copyTo(it) } }
+      // A stopped run never replaces the destination, which its replacement may be writing.
+      if (isStopped) return status.also { partial.delete() }
       check(partial.renameTo(target) || (target.delete() && partial.renameTo(target))) { "Could not write $file." }
       return status
     } finally {

@@ -14,8 +14,10 @@
 #include <NitroModules/JNIConverter+Callback.hpp>
 #include <NitroModules/JNIConverter+String.hpp>
 #include <NitroModules/JSIConverter+JString.hpp>
-#include <memory>
+#include <NitroUIRenderer/private/JHybridViewSpec.hpp>
 #include <NitroModules/JNIConverter+HybridObject.hpp>
+#include <NitroModules/JSIConverter+JHybridObject.hpp>
+#include <memory>
 
 namespace margelo::nitro::flyck {
 
@@ -33,6 +35,7 @@ namespace margelo::nitro::flyck {
       clazz.registerHybridMethod("addListener", &JHybridRouterAccessibilitySpec::addListener);
       clazz.registerHybridMethod("moveFocus", &JHybridRouterAccessibilitySpec::moveFocus);
       clazz.registerHybridMethod("trackedActionTargets", &JHybridRouterAccessibilitySpec::trackedActionTargets);
+      clazz.registerHybridMethod("setElement", &JHybridRouterAccessibilitySpec::setElement);
       clazz.registerHybridConstructor(&JHybridRouterAccessibilitySpec::constructor);
     });
     return hybridClass;
@@ -93,6 +96,10 @@ namespace margelo::nitro::flyck {
     static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jdouble()>("trackedActionTargets");
     auto __result = __method(_javaPart, CxxPart::getClass());
     return __result;
+  }
+  void JHybridRouterAccessibilitySpec::setElement(const jni::local_ref<margelo::nitro::renderer::JHybridViewSpecJavaPart>& view, const jni::local_ref<jni::JString>& label, const jni::local_ref<jni::JString>& hint, jboolean button) {
+    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<void(jni::alias_ref<margelo::nitro::renderer::JHybridViewSpecJavaPart> /* view */, jni::alias_ref<jni::JString> /* label */, jni::alias_ref<jni::JString> /* hint */, jboolean /* button */)>("setElement");
+    __method(_javaPart, CxxPart::getClass(), view, label, hint, button);
   }
 
 } // namespace margelo::nitro::flyck

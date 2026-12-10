@@ -118,6 +118,24 @@ describe("permission, tokens, cancel", () => {
     expect(native.listeners).toEqual([]);
   });
 
+  it("replays the current token to a new listener, once and not over a newer rotation", async () => {
+    const seen: string[] = [];
+    const stop = onTokenChange((token) => seen.push(token.token));
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(seen).toEqual(["abc"]);
+    native.listeners[0]!({ type: "apns", token: "rotated" });
+    expect(seen).toEqual(["abc", "rotated"]);
+    stop();
+    const late: string[] = [];
+    const stopLate = onTokenChange((token) => late.push(token.token));
+    native.listeners[0]!({ type: "apns", token: "newest" });
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(late).toEqual(["newest"]);
+    stopLate();
+  });
+
   it("reports push as unavailable without the native module", async () => {
     native.available = false;
     await expect(getPushToken()).rejects.toThrow(/native module/);

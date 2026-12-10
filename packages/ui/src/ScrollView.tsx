@@ -2,6 +2,7 @@ import { NativeRefresh } from "./base/controls";
 
 /** The shortest time the refresh indicator shows, so a quick refresh doesn't flash. */
 const MIN_REFRESH_MS = 500;
+const FILL = { flex: 1 } as const;
 import { ScrollView as RendererScrollView, type ScrollViewProps as RendererScrollViewProps } from "nitro-ui-renderer";
 import { useState, type ReactNode } from "react";
 import { scrollDismissMode } from "flyck/kit";
@@ -36,11 +37,12 @@ export function ScrollView(props: ScrollViewProps): ReactNode {
   const dismissMode = scroll.keyboardDismissMode ?? scrollDismissMode(keyboard);
   if (dismissMode !== undefined && dismissMode !== "none") gateCapability("keyboardDismissMode");
   // capabilities — end
-  const content = <RendererScrollView keyboardDismissMode={dismissMode} {...scroll} />;
-  if (onRefresh === undefined) return content;
+  if (onRefresh === undefined) return <RendererScrollView keyboardDismissMode={dismissMode} {...scroll} />;
+  // The refresh wrapper takes the scroll view's place in its parent, so it takes its layout too,
+  // and the scroll view fills it.
   return (
     <Refreshable onRefresh={onRefresh} refreshing={refreshing} layout={scroll.layout}>
-      {content}
+      <RendererScrollView keyboardDismissMode={dismissMode} {...scroll} layout={FILL} />
     </Refreshable>
   );
 }
@@ -51,15 +53,11 @@ function Refreshable(props: {
   layout: ScrollViewProps["layout"];
   children: ReactNode;
 }): ReactNode {
-  const [pending, setPending] = usePending();
+  const [pending, setPending] = useState(false);
   return (
     <NativeRefresh
-      // The scroll view fills it, as it would fill its parent without one.
-      layout={{
-        flex: 1,
-        flexDirection: "column",
-        ...(props.layout?.flex === undefined ? {} : { flex: props.layout.flex }),
-      }}
+      // Without a layout it fills its parent, as the scroll view would.
+      layout={{ flexDirection: "column", ...(props.layout ?? FILL) }}
       // The platform's own colours: iOS's grey spinner, as Mail's, and Material's primary arc.
       tintColor={-1}
       refreshing={props.refreshing === true || pending}
@@ -71,8 +69,10 @@ function Refreshable(props: {
           void result.finally(() =>
             setTimeout(() => setPending(false), Math.max(0, MIN_REFRESH_MS - (Date.now() - started))),
           );
-        } else if (props.refreshing === undefined) {
-          // Nothing to wait for: the indicator still shows long enough to read as a refresh.
+        } else {
+          // Nothing to wait for: the indicator shows long enough to read as a refresh, and then
+          // hides unless the app has set `refreshing`. Without this the pulled indicator would
+          // spin until `refreshing` changed, and forever if the app never set it.
           setPending(true);
           setTimeout(() => setPending(false), MIN_REFRESH_MS);
         }
@@ -81,8 +81,4 @@ function Refreshable(props: {
       {props.children}
     </NativeRefresh>
   );
-}
-
-function usePending() {
-  return useState(false);
 }

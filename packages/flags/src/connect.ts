@@ -1,4 +1,4 @@
-import { observeAuth } from "flyck/kit";
+import { currentAuth, observeAuth } from "flyck/kit";
 import { currentFlags, currentFlagsOptions, isGatedFlag } from "./registry";
 
 interface FlagsRouter {
@@ -17,6 +17,11 @@ export function connectFlags(router: FlagsRouter): () => void {
   const store = currentFlags();
   if (store === undefined) return () => {};
   let active = true;
+  // While the session is still loading the user id is not known yet; refreshing then would
+  // treat the cached owner as signed out and drop their values. observeAuth fires once it settles.
+  const refresh = () => {
+    if (currentAuth()?.status !== "loading") void store.refresh();
+  };
   const stops = [
     store.subscribe((changed) => {
       if (!changed.some(isGatedFlag)) return;
@@ -29,11 +34,11 @@ export function connectFlags(router: FlagsRouter): () => void {
   if ((currentFlagsOptions()?.refresh ?? "onForeground") === "onForeground") {
     stops.push(
       router.subscribeAppState((state) => {
-        if (state === "active") void store.refresh();
+        if (state === "active") refresh();
       }),
     );
   }
-  void store.refresh();
+  refresh();
   return () => {
     active = false;
     for (const stop of stops) stop();

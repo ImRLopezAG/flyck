@@ -228,6 +228,27 @@ function present(native: NotificationEvents, router: RoutingRouter, notification
   }
 }
 
+/** How long one action may hold the queue before later actions run anyway. */
+export const ACTION_TIMEOUT_MS = 30_000;
+
+/**
+ * Never rejects and resolves after at most ACTION_TIMEOUT_MS, so one failing or hung action
+ * (a malformed payload URL, a stuck guard) can't wedge every later notification action.
+ */
+function settled(action: Promise<void>): Promise<void> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const timeout = new Promise<void>((resolve) => {
+    timer = setTimeout(() => {
+      console.error("flyck: a notification action took too long; handling the next one.");
+      resolve();
+    }, ACTION_TIMEOUT_MS);
+  });
+  return Promise.race([
+    action.catch((error: unknown) => console.error("flyck: a notification action failed.", error)),
+    timeout,
+  ]).finally(() => clearTimeout(timer));
+}
+
 /** The router of the window taking input, which alone answers each native event. */
 function owner(): RoutingRouter | undefined {
   const windowId = focusedWindowOf(routers.map((router) => router.windowId));
@@ -252,7 +273,7 @@ export function connectNotificationRouting(router: RoutingRouter): () => void {
     });
     const stopActions = native.subscribeActions((event) => {
       const target = owner();
-      if (target !== undefined) actions = actions.then(() => act(target, event));
+      if (target !== undefined) actions = actions.then(() => settled(act(target, event)));
     });
     stopNative = () => {
       stopForeground();

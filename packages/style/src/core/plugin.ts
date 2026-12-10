@@ -46,13 +46,14 @@ interface Shared {
 const builds = new Map<string, Shared>();
 
 /** The stylesheet both front ends add to, one per app root and platform. */
-export function sharedStyles(context: PluginContext, name: string): Shared {
+export function sharedStyles(context: PluginContext, name: string, options: SharedPluginOptions = {}): Shared {
   const key = `${context.root}\0${context.platform ?? ""}`;
   let shared = builds.get(key);
   if (shared === undefined) {
     shared = { sheet: new StyleSheet({ platform: context.platform }), owner: name };
     builds.set(key, shared);
   }
+  shared.sheet.addRuntimeVariables(options.runtimeVariables ?? []);
   return shared;
 }
 
@@ -69,6 +70,33 @@ export interface SharedPluginOptions {
    * `@theme` blocks.
    */
   preamble?: string;
+  /**
+   * Root variables besides `--color-theme-*` the app sets at runtime with `setRootVariables`, such as
+   * `["--radius"]`. Classes reading them stay dynamic; classes reading other root variables compile to
+   * constants.
+   */
+  runtimeVariables?: string[];
+}
+
+/** Checks the options both front ends share, naming the bad one. */
+export function validateSharedOptions(name: string, options: unknown): SharedPluginOptions {
+  if (typeof options !== "object" || options === null || Array.isArray(options)) {
+    throw new Error(`@flyck/style/plugin/${name} options must be an object.`);
+  }
+  const { preamble, runtimeVariables } = options as SharedPluginOptions;
+  if (preamble !== undefined && typeof preamble !== "string") {
+    throw new Error(`@flyck/style/plugin/${name} option "preamble" must be a string.`);
+  }
+  if (
+    runtimeVariables !== undefined &&
+    (!Array.isArray(runtimeVariables) ||
+      !runtimeVariables.every((variable) => typeof variable === "string" && /^--[\w-]+$/.test(variable)))
+  ) {
+    throw new Error(
+      `@flyck/style/plugin/${name} option "runtimeVariables" must be an array of custom property names such as "--radius".`,
+    );
+  }
+  return options as SharedPluginOptions;
 }
 
 /** The key the front ends add a preamble under; both share one, so it is added once. */
@@ -114,8 +142,13 @@ export function classNamePlugin(context: PluginContext, shared: Shared, options:
   const warnFor = createWarner(context.root);
   return {
     name: "nitro-style:class-name",
-    resolveId(source) {
-      if (source === RUNTIME) return runtime;
+    async resolveId(source, importer) {
+      if (source === RUNTIME) {
+        // Through the other plugins first, so a dev server that compiles linked packages from
+        // source (flyck/plugin) gets the same @flyck/style module the components import.
+        const resolved = await this.resolve("@flyck/style", importer, { skipSelf: true });
+        return resolved?.id ?? runtime;
+      }
       if (source === TABLE) return RESOLVED_TABLE;
       return null;
     },

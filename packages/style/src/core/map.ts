@@ -337,7 +337,10 @@ export function mapDeclarations(
       case "padding-inline-end":
       case "margin-inline-start":
       case "margin-inline-end":
-        return setLayout(camel(property.replace("inline-start", "left").replace("inline-end", "right")), length(v));
+        return setLayout(
+          camel(property.replace("inline-start", "left").replace("inline-end", "right")),
+          property.startsWith("margin") && v === "auto" ? "auto" : length(v),
+        );
       case "inset-inline":
         return axis("inset" as "padding", "Horizontal", v) && moveInset("Horizontal");
       case "inset-block":
@@ -551,15 +554,19 @@ export function mapDeclarations(
           return true;
         }
         const properties: string[] = [];
+        // The first time in the shorthand is the duration, the second the delay; a later
+        // declaration's duration replaces an earlier one's.
+        let duration: number | undefined;
         for (const item of splitArgs(v)) {
           for (const part of splitTopLevel(item, " ")) {
             const time = parseTime(part);
             const easing = curve(part);
-            if (time !== null) transition.duration ??= time;
+            if (time !== null) duration ??= time;
             else if (easing !== null) transition.curve = easing;
             else properties.push(part);
           }
         }
+        if (duration !== undefined) transition.duration = duration;
         transition.properties = properties.length === 0 ? ["all"] : properties;
         return true;
       }

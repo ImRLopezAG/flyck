@@ -62,7 +62,7 @@ describe("haptics", () => {
     vi.resetModules();
     missing = true;
     const fresh = await import("./haptics");
-    expect(() => fresh.haptics.selection()).toThrow("@flyck/device-haptics");
+    expect(() => fresh.haptics.selection()).toThrow("@flyck/device/haptics");
   });
 });
 
@@ -91,12 +91,12 @@ describe("a helper that is not installed", () => {
     vi.resetModules();
     missing = true;
     const fresh = await import("./clipboard");
-    expect(() => fresh.clipboard.set("x")).toThrow("this needs @flyck/device-clipboard");
-    await expect(fresh.clipboard.get()).rejects.toThrow("@flyck/device-clipboard");
+    expect(() => fresh.clipboard.set("x")).toThrow("this needs @flyck/device/clipboard");
+    await expect(fresh.clipboard.get()).rejects.toThrow("@flyck/device/clipboard");
     const picker = await import("./imagePicker");
-    await expect(picker.imagePicker.pick()).rejects.toThrow("@flyck/device-image-picker");
+    await expect(picker.imagePicker.pick()).rejects.toThrow("@flyck/device/image-picker");
     const reviews = await import("./review");
-    await expect(reviews.review.request()).rejects.toThrow("@flyck/device-review");
+    await expect(reviews.review.request()).rejects.toThrow("@flyck/device/review");
   });
 });
 

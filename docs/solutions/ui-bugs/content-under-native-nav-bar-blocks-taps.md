@@ -43,7 +43,7 @@ export function Screen({ children }) {
 }
 ```
 
-`packages/examples/sync-lab/src/components/Screen.tsx` is this wrapper.
+`packages/examples/chat-bench/__tests__/lab/fixtures/components/Screen.tsx` is this wrapper (it was sync-lab's, before the example apps were folded into chat-bench).
 
 ## Why This Works
 

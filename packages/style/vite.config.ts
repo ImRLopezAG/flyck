@@ -27,8 +27,12 @@ export default defineConfig({
   test: {
     // Nitro UI's renderer needs the native runtime; unit tests render through a plain stand-in.
     alias: {
+      // @tanstack/oracles registers its tests through `vitest`; route it to the runner vp runs.
+      vitest: "vite-plus/test",
       "nitro-ui-renderer": new URL("test/stubs/nitro-ui-renderer.ts", import.meta.url).pathname,
     },
+    // Inlined so the `vitest` alias reaches @tanstack/oracles inside node_modules.
+    server: { deps: { inline: ["@tanstack/oracles"] } },
     include: ["src/**/*.test.{ts,tsx}", "test/**/*.test.{ts,tsx}"],
   },
 });

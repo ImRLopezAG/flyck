@@ -26,6 +26,14 @@ export const Route = createFileRoute("/_app/balance")({
 
 A child route's `secure` replaces its parent's, and `__root` sets the default for every screen. Leaving the secure screen restores normal capture.
 
+`secure` can also be a function, for screens that follow a user setting. It is read whenever the visible screens change and whenever the router invalidates, so call `router.invalidate()` after the setting changes:
+
+```tsx
+export const Route = createRootRoute({
+  secure: () => settings.secureScreens,
+});
+```
+
 - Android uses `FLAG_SECURE` on the focused screen.
 - iOS uses the secure text-layer technique, and blurs the switcher snapshot with the same overlay as the [biometric lock](/docs/features/auth#biometrics).
 

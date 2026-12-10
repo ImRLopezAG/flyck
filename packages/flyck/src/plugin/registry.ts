@@ -1,3 +1,4 @@
+import { realpathSync } from "node:fs";
 import { resolve } from "node:path";
 import type { Plugin } from "rolldown";
 import { readRouterPluginEntry, resolveConventions } from "./conventions";
@@ -86,8 +87,17 @@ export interface OptionDeclaration {
 const STORE = Symbol.for("flyck.buildRegistry");
 const store = ((globalThis as { [STORE]?: Map<string, Entries> })[STORE] ??= new Map());
 
+/** The root's real path, so a package given a symlinked root shares flyck's entries. */
+function realRoot(root: string) {
+  try {
+    return realpathSync(root);
+  } catch {
+    return resolve(root);
+  }
+}
+
 function entries(context: BuildContext): Entries {
-  const key = `${resolve(context.root)}\0${context.platform ?? ""}`;
+  const key = `${realRoot(context.root)}\0${context.platform ?? ""}`;
   let found = store.get(key);
   if (found === undefined) {
     found = { footer: new Map(), linking: new Map(), optionKeys: new Map() };

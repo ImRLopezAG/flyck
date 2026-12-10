@@ -13,11 +13,11 @@ Nitro UI reads the `bundler` key from 0.4.0 on (upstream PR #927). Older version
 
 ## A full example
 
-This is the sync-lab example app's `app.json`:
+A full `app.json`, with most of the options set:
 
 ```json title="app.json"
 {
-  "name": "SyncLab",
+  "name": "MyApp",
   "bundler": {
     "plugins": [
       [
@@ -26,12 +26,12 @@ This is the sync-lab example app's `app.json`:
           "linking": { "schemes": ["myapp"] },
           "splash": {
             "backgroundColor": "#1d3557",
-            "image": "assets/logo.png",
-            "dark": { "backgroundColor": "#0b0f1a", "image": "assets/logo-dark.png" },
+            "image": "logo.png",
+            "dark": { "backgroundColor": "#0b0f1a", "image": "logo-dark.png" },
             "intro": {
               "maxDurationMs": 5000,
               "respectReduceMotion": true,
-              "video": "assets/intro.mp4",
+              "video": "intro.mp4",
               "until": "ended"
             }
           },
@@ -100,10 +100,25 @@ An invalid expression fails the build and says so. `flyck doctor` warns about ro
 | `splash` | object | none | The cold-start launch layer and optional intro. See below. |
 | `linking` | `{ schemes?: string[]; domains?: string[] }` | none | URL schemes and associated domains. `flyck setup` writes them natively. |
 | `multiWindow` | boolean | none | Whether the app runs several windows (iPadOS scenes). `setup` turns on multiple scenes. |
+| `reactCompiler` | `true` \| `false` \| `{ exclude?: string[] }` | `true` | The React Compiler for the app's code. See below. |
 
 Options for features live in their package's entry: `auth` and the Face ID usage string in `@flyck/auth/plugin` ([Authentication](/docs/features/auth)), and `shortcuts`, `widgets` and `liveActivities` in `@flyck/activity/plugin` ([Activity](/docs/features/activity)).
 
 Source: `packages/flyck/src/plugin/options.ts`.
+
+### `reactCompiler`
+
+The React Compiler is built in and on by default. NitroUI's bundler runs it (`@vitejs/plugin-react` 6.3 with `compiler: true`, which loads `oxc-transform-react`, the Rust port of the compiler) on every `.js`/`.ts`/`.jsx`/`.tsx` file outside `node_modules`. It runs after the app's bundler plugins, with React 19's `react/compiler-runtime` and the compiler's default options, in dev and release alike.
+
+- `true` (default): every app file is compiled.
+- `false`: no app file is compiled. flyck adds `"use no memo"` to each one, in dev and release.
+- `{ "exclude": ["legacy", "chat/rows.tsx"] }`: those folders or files, relative to `srcDirectory`, are skipped.
+
+A single component can opt out with `"use no memo"` as its first statement. app.json's top-level `"reactCompiler": false` (NitroUI's own switch) removes the compiler pass entirely.
+
+flyck's own packages ship uncompiled `dist`. In a monorepo, where linked packages sit outside `node_modules`, flyck marks every file of a linked package `"use no memo"` in dev (sources) and release (`dist`) alike, so both builds run the same code as an app with installed packages. Option functions flyck calls on every render (`screen`, `screenOptions`, tab badges) read state outside React by contract, so the components that call them opt out of the compiler too. Compiling them at package build was considered and rejected for now. Their hot paths (the list, `Styled`, the router's stores) are already memoized by hand. Several mutate objects in place, which the compiler either skips or would need auditing for. Compiled output would also pin the compiler version and runtime target for every app. Apps get the compiler's benefit on their own code, which is where most re-renders start.
+
+Not configurable yet: the compiler's `target`, `panicThreshold` and `compilationMode`. NitroUI 0.4.0 passes `compiler: true` with no options, so they need an upstream option.
 
 ### `splash`
 
@@ -156,7 +171,7 @@ import { createRouter } from "flyck";
 import { routeTree } from "./routeTree.gen";
 
 export function getRouter() {
-  // sync-lab applies the nitro-ui-navigation patch, so the features that need it are on.
+  // The app applies the nitro-ui-navigation patch, so the features that need it are on.
   return createRouter({
     routeTree,
     context: { lab: "sync" },

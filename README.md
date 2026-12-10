@@ -111,18 +111,18 @@ Every package below is released together, at one shared version.
 | `@flyck/splash`        | An optional video intro for the splash screen                                                                       |
 | `@flyck/devtools`      | A browser panel for navigators, routes, matches and timing, and an on-device URL overlay                            |
 | `@flyck/testing`       | Test helpers for Flyck apps                                                                                         |
-| `@flyck/device-*`      | Clipboard, haptics, the system photo picker and store review prompts                                                |
+| `@flyck/device`        | Voice notes, clipboard, haptics, the system photo picker and store review prompts                                   |
 
 ## Repository
 
-| Path                              | What it holds                       |
-| --------------------------------- | ----------------------------------- |
-| `packages/flyck`                  | The core `flyck` package            |
-| `packages/*`, `packages/device/*` | The `@flyck/*` feature packages     |
-| `packages/create-flyck`           | The starter                         |
-| `packages/examples`               | Example apps, built on the packages |
-| `apps/docs`                       | The documentation site              |
-| `docs/plans`                      | Design and implementation plans     |
+| Path                           | What it holds                    |
+| ------------------------------ | -------------------------------- |
+| `packages/flyck`               | The core `flyck` package         |
+| `packages/*`                   | The `@flyck/*` feature packages  |
+| `packages/create-flyck`        | The starter                      |
+| `packages/examples/chat-bench` | The example app and device tests |
+| `apps/docs`                    | The documentation site           |
+| `docs/plans`                   | Design and implementation plans  |
 
 Bun workspaces and Turborepo. After cloning:
 

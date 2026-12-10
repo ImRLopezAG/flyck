@@ -4,6 +4,7 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, relative } from "node:path";
 import { createApp } from "./create";
+import { installApp, setupCommands } from "./install";
 
 const USAGE = `Usage: create-flyck <directory> [options]
 
@@ -55,7 +56,8 @@ function packageManager(): string {
 }
 
 function run(cwd: string, command: string, args: string[]) {
-  const result = spawnSync(command, args, { cwd, stdio: "inherit" });
+  // On Windows the package managers are .cmd shims, which only a shell runs.
+  const result = spawnSync(command, args, { cwd, stdio: "inherit", shell: process.platform === "win32" });
   if (result.status !== 0) throw new Error(`\`${[command, ...args].join(" ")}\` failed.`);
 }
 
@@ -70,6 +72,7 @@ function generateRouteTree(root: string, exec: readonly string[]) {
       {
         cwd: root,
         stdio: "ignore",
+        shell: process.platform === "win32",
       },
     );
     if (result.status !== 0)
@@ -93,13 +96,12 @@ function main(argv: readonly string[]): number {
   const exec =
     manager === "bun" ? ["bunx"] : manager === "pnpm" ? ["pnpm", "exec"] : manager === "yarn" ? ["yarn"] : ["npx"];
   if (options.install) {
-    run(app.root, manager, ["install"]);
-    run(app.root, exec[0]!, [...exec.slice(1), "flyck", "setup"]);
+    installApp(app.root, where, manager, exec, run);
     generateRouteTree(app.root, exec);
     console.log(`\nDone. Next:\n  cd ${where}\n  ${manager} run ios      # or: ${manager} run android`);
   } else {
     console.log(
-      `\nNext:\n  cd ${where}\n  ${manager} install\n  ${exec.join(" ")} flyck setup\n  ${manager} run ios      # or: ${manager} run android`,
+      `\nNext:\n  ${setupCommands(where, manager, exec).join("\n  ")}\n  ${manager} run ios      # or: ${manager} run android`,
     );
   }
   return 0;

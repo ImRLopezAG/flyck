@@ -170,6 +170,26 @@ describe("connectDevtools", () => {
   });
   // auth — end
 
+  it("does nothing when __DEV__ is not defined", () => {
+    vi.stubGlobal("__DEV__", undefined);
+    const devtools = connectDevtools({ windowId: "main", tree: createTree(), layout: { kind: "stack", outlet: "a" } });
+    expect(FakeSocket.last).toBeUndefined();
+    devtools.dispose();
+  });
+
+  it("builds no snapshot while the bus is closed", () => {
+    const tree = createTree();
+    const devtools = connectDevtools({ windowId: "main", tree, layout: { kind: "stack", outlet: "a" } });
+    const snapshot = vi.spyOn(tree, "snapshot");
+    devtools.reportNative(undefined);
+    devtools.reportNative(undefined);
+    expect(snapshot).not.toHaveBeenCalled();
+    FakeSocket.last!.open();
+    expect(snapshot).toHaveBeenCalled();
+    expect(FakeSocket.last!.snapshots()).toHaveLength(1);
+    devtools.dispose();
+  });
+
   it("does nothing when __DEV__ is false", () => {
     vi.stubGlobal("__DEV__", false);
     const devtools = connectDevtools({ windowId: "main", tree: createTree(), layout: { kind: "stack", outlet: "a" } });

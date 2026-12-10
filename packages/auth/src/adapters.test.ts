@@ -27,6 +27,7 @@ class Native {
   secureGet = async (key: string) => items.get(key);
   secureSet = async (key: string, value: string) => void items.set(key, value);
   secureDelete = async (key: string) => void items.delete(key);
+  secureDeleteCopy = async (key: string, protectedCopy: boolean) => void (protectedCopy || items.delete(key));
   openAuthSession = (url: string, callback: string) => browser(url, callback);
 }
 afterEach(() => {
@@ -34,7 +35,7 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-async function provider(algorithm: "RS256" | "ES256" = "RS256") {
+async function provider(algorithm: "RS256" | "ES256" = "RS256", extra: { ephemeral?: boolean } = {}) {
   vi.spyOn(NitroModules, "getHybridClass").mockReturnValue(Native as never);
   const keys =
     algorithm === "ES256"
@@ -47,7 +48,10 @@ async function provider(algorithm: "RS256" | "ES256" = "RS256") {
   let rejectRefresh = false;
   let tamper = false;
   let claimsOverride = {};
+  let jwksFetches = 0;
+  let expiresIn: unknown = 1;
   const grants: URLSearchParams[] = [];
+  const opened: URL[] = [];
   const server = createServer(async (request, response) => {
     const chunks = [];
     for await (const chunk of request) chunks.push(chunk);
@@ -62,8 +66,10 @@ async function provider(algorithm: "RS256" | "ES256" = "RS256") {
         jwks_uri: `${issuer}/jwks`,
         end_session_endpoint: `${issuer}/logout`,
       });
-    if (request.url === "/jwks")
+    if (request.url === "/jwks") {
+      jwksFetches++;
       return send({ keys: [{ ...keys.publicKey.export({ format: "jwk" }), kid: "test", alg: algorithm, use: "sig" }] });
+    }
     if (request.url === "/token") {
       grants.push(body);
       if (body.get("grant_type") === "refresh_token") {
@@ -88,7 +94,7 @@ async function provider(algorithm: "RS256" | "ES256" = "RS256") {
         access_token: `access-${refreshes}`,
         refresh_token: `refresh-${refreshes}`,
         token_type: "Bearer",
-        expires_in: 1,
+        expires_in: expiresIn,
         id_token: tamper ? `${id.slice(0, -8)}AAAAAAAA` : id,
       });
     }
@@ -99,6 +105,7 @@ async function provider(algorithm: "RS256" | "ES256" = "RS256") {
   const issuer = `http://127.0.0.1:${(server.address() as { port: number }).port}`;
   browser = async (raw, callback) => {
     const url = new URL(raw);
+    opened.push(url);
     if (url.pathname === "/logout") return `${callback}?state=${url.searchParams.get("state")}`;
     nonce = url.searchParams.get("nonce")!;
     challenge = url.searchParams.get("code_challenge")!;
@@ -111,10 +118,12 @@ async function provider(algorithm: "RS256" | "ES256" = "RS256") {
     redirectUri: "myapp://auth/callback",
     postLogoutRedirectUri: "myapp://auth/logout",
     allowInsecureLocalhost: true,
+    ...extra,
   });
   return {
     adapter,
     grants,
+    opened,
     tamper: () => {
       tamper = true;
     },
@@ -126,6 +135,10 @@ async function provider(algorithm: "RS256" | "ES256" = "RS256") {
     },
     rejectRefresh: () => {
       rejectRefresh = true;
+    },
+    jwksFetches: () => jwksFetches,
+    expiresIn: (value: unknown) => {
+      expiresIn = value;
     },
     close: () => new Promise<void>((resolve) => server.close(() => resolve())),
   };
@@ -152,6 +165,51 @@ describe("OIDC adapter", () => {
       expect(changed).toHaveBeenLastCalledWith(null);
     } finally {
       await p.close();
+    }
+  });
+  it("asks for a fresh login on Android when ephemeral, where Custom Tabs share the browser's cookies", async () => {
+    const { Platform } = await import("nitro-ui-core");
+    const os = Platform.OS;
+    try {
+      for (const [platform, ephemeral, prompt] of [
+        ["android", true, "login"],
+        ["android", false, null],
+        ["ios", true, null],
+      ] as const) {
+        Platform.OS = platform;
+        const p = await provider("RS256", { ephemeral });
+        try {
+          await p.adapter.signIn();
+          expect(p.opened[0]!.searchParams.get("prompt")).toBe(prompt);
+        } finally {
+          await p.close();
+        }
+      }
+    } finally {
+      Platform.OS = os;
+    }
+  });
+
+  it("fetches the JWKS once for repeated ID-token checks", async () => {
+    const p = await provider();
+    try {
+      await p.adapter.signIn();
+      await p.adapter.getToken();
+      expect(p.jwksFetches()).toBe(1);
+    } finally {
+      await p.close();
+    }
+  });
+  it("accepts a token response without expires_in or with it as a numeric string", async () => {
+    for (const value of [undefined, "300"]) {
+      const p = await provider();
+      p.expiresIn(value);
+      try {
+        const session = await p.adapter.signIn();
+        expect(session?.expiresAt).toBeGreaterThan(Date.now() + 200_000);
+      } finally {
+        await p.close();
+      }
     }
   });
   it("rejects state substitution before exchanging a code", async () => {

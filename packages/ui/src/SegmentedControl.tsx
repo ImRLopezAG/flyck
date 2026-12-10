@@ -1,7 +1,9 @@
 import type { SharedViewProps } from "nitro-ui-renderer";
-import type { ReactNode } from "react";
+import type { ReactNode, Ref } from "react";
 import { viewPropsOf } from "flyck/kit";
+import { useControlled, useMergedRef } from "./base/controlled";
 import { NativeSegmented, useControlTint } from "./base/controls";
+import type { ControlSegmented } from "./specs/Controls.nitro";
 
 /** Props for a {@link SegmentedControl}. */
 export interface SegmentedControlProps extends Omit<SharedViewProps, "children"> {
@@ -19,6 +21,13 @@ export interface SegmentedControlProps extends Omit<SharedViewProps, "children">
 export function SegmentedControl(props: SegmentedControlProps): ReactNode {
   const { segments, selectedIndex, onChange, disabled } = props;
   const tintColor = useControlTint();
+  const controlled = useControlled<ControlSegmented, number>(
+    selectedIndex,
+    (view, index) => (view.selectedIndex = index),
+    onChange,
+  );
+  // The app's ref still gets the native view, beside the one that keeps it on a rejected value.
+  const ref = useMergedRef((props as { ref?: Ref<unknown> }).ref, controlled.ref);
   return (
     <NativeSegmented
       tintColor={tintColor}
@@ -26,7 +35,8 @@ export function SegmentedControl(props: SegmentedControlProps): ReactNode {
       segments={segments as string[]}
       selectedIndex={selectedIndex}
       disabled={disabled === true}
-      onChange={(index) => onChange?.(index)}
+      ref={ref as never}
+      onChange={controlled.report}
     />
   );
 }

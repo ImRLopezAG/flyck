@@ -25,6 +25,8 @@
 #include <FlyckUi/private/HybridControlIconSpecSwift.hpp>
 #include <FlyckUi/private/HybridControlPagerSpecSwift.hpp>
 #include <FlyckUi/private/HybridControlRefreshSpecSwift.hpp>
+#include <FlyckUi/private/HybridFlyckListCellViewSpecSwift.hpp>
+#include <FlyckUi/private/HybridFlyckListViewSpecSwift.hpp>
 #include <FlyckUi/private/HybridHostingProbeSpecSwift.hpp>
 #include <FlyckUi/private/HybridIosColorPickerSpecSwift.hpp>
 #include <FlyckUi/private/HybridIosGaugeSpecSwift.hpp>
@@ -54,6 +56,8 @@ namespace margelo::nitro::flyck_ui {
     HybridClassRegistry::registerHybridClass("flyck_ui.ControlIcon", HybridControlIconSpecSwift::Class::get());
     HybridClassRegistry::registerHybridClass("flyck_ui.ControlPager", HybridControlPagerSpecSwift::Class::get());
     HybridClassRegistry::registerHybridClass("flyck_ui.ControlRefresh", HybridControlRefreshSpecSwift::Class::get());
+    HybridClassRegistry::registerHybridClass("flyck_ui.FlyckListCellView", HybridFlyckListCellViewSpecSwift::Class::get());
+    HybridClassRegistry::registerHybridClass("flyck_ui.FlyckListView", HybridFlyckListViewSpecSwift::Class::get());
     HybridClassRegistry::registerHybridClass("flyck_ui.HostingProbe", HybridHostingProbeSpecSwift::Class::get());
     HybridClassRegistry::registerHybridClass("flyck_ui.IosColorPicker", HybridIosColorPickerSpecSwift::Class::get());
     HybridClassRegistry::registerHybridClass("flyck_ui.IosGauge", HybridIosGaugeSpecSwift::Class::get());

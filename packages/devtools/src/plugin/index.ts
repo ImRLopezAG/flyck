@@ -303,5 +303,7 @@ export function devtoolsPlugin(context: DevtoolsPluginContext, options: Devtools
 
 export default function devtools(context: DevtoolsPluginContext, input: unknown = {}) {
   const options = input as DevtoolsPluginOptions;
+  // Release bundles get neither the registration nor the client it pulls in.
+  if (context.mode !== "development") return [devtoolsPlugin(context, options)];
   return [injectRegistration(context, "@flyck/devtools"), devtoolsPlugin(context, options)];
 }

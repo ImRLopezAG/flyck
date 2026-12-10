@@ -34,6 +34,8 @@ export default defineConfig({
   test: {
     // Tests run under Node's export conditions, which select router-core's server build.
     alias: {
+      // @tanstack/oracles registers its tests through `vitest`; route it to the runner vp runs.
+      vitest: "vite-plus/test",
       "@tanstack/router-core/isServer": "@tanstack/router-core/dist/esm/isServer/client.js",
       // Nitro UI's renderer needs the native runtime; unit tests render through a plain stand-in.
       "nitro-ui-renderer": new URL("test/stubs/nitro-ui-renderer.tsx", import.meta.url).pathname,
@@ -43,7 +45,7 @@ export default defineConfig({
       "virtual:flyck/i18n/intl": new URL("test/stubs/empty.ts", import.meta.url).pathname,
     },
     // flyck is built output that imports the renderer too; inline it so the stand-ins apply.
-    server: { deps: { inline: [/node_modules\/flyck\//, /packages\/flyck\/dist\//] } },
+    server: { deps: { inline: ["@tanstack/oracles", /node_modules\/flyck\//, /packages\/flyck\/dist\//] } },
     include: ["src/**/*.test.{ts,tsx}", "test/**/*.test.{ts,tsx}"],
     typecheck: { enabled: true, include: ["test/types/**/*.test-d.ts"] },
   },

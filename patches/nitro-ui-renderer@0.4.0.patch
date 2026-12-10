@@ -652,6 +652,446 @@ index 9f864a2bf30eaece14dff3b2b4406f7addc85f7a..1d6a7ca8f26a46914847d30acc12a2b4
        const layoutNode = getViewLayoutNode(instance);
        mountedViews.delete(layoutNode);
        // TODO: eagerly "gc", figure out if this is a good idea performance wise
+diff --git a/src/components/List/List.tsx b/src/components/List/List.tsx
+index 24c35c2c516d06864ccc7916395873be2bfc85ba..66459583db72e12116798cd2d85eb10d242ac4b7 100644
+--- a/src/components/List/List.tsx
++++ b/src/components/List/List.tsx
+@@ -1,4 +1,4 @@
+-import { useCallback, useContext, useMemo, useState, type ReactNode } from 'react'
++import { useCallback, useContext, useLayoutEffect, useMemo, useState, type ReactNode } from 'react'
+ import { useOnScroll } from '../../hooks/useOnScroll'
+ import type { ScrollEvent } from '../../specs/ScrollEvent'
+ import { RendererContext } from '../../contexts/RendererContext'
+@@ -17,11 +17,28 @@ type CellSlot<Types> = {
+   index: number
+   container: ReactRoot
+   requestLayout: () => void
++  /** [flyck patch] Rebinds this cell alone; set once its portal has mounted. */
++  rebind?: (entry: ListDataSourceEntry<Types>) => void
++}
++
++/**
++ * What a row renderer receives. [flyck patch] A row renders by its item: it re-renders when its
++ * item changes, never because rows were inserted or removed around it.
++ */
++export type ListRenderInfo<Types, Type extends keyof Types & string = keyof Types & string> = {
++  readonly item: ListItem<Types, Type>
++  /**
++   * The row's index in the list now. A row does not re-render when only its index changes, so
++   * use it for side effects at bind time (paging near an edge), not for what the row shows.
++   */
++  getIndex(): number
++  /** @deprecated Use {@linkcode ListRenderInfo.getIndex}. Looked up when read, like it. */
++  readonly index: number
+ }
+ 
+ /** Renderers for {@linkcode List}. Component state belongs to the recycled cell. */
+ export type ListRenderers<Types> = {
+-  [Type in keyof Types & string]: (info: { item: ListItem<Types, Type>; index: number }) => ReactNode
++  [Type in keyof Types & string]: (info: ListRenderInfo<Types, Type>) => ReactNode
+ }
+ 
+ /** Props for a self-sizing native {@linkcode List}. */
+@@ -69,21 +86,68 @@ export interface ListProps<Types> extends Omit<SharedViewProps, 'children'> {
+   showsHorizontalScrollIndicator?: boolean
+ }
+ 
+-function renderItem<Types, Type extends keyof Types & string>(
+-  renderers: ListRenderers<Types>,
+-  item: ListItem<Types, Type>,
+-  index: number,
+-) {
+-  const render = renderers[item.type]
+-  return render({ item: item, index: index })
++/** [flyck patch] Indices of the applied snapshot's rows, built on first read. */
++type IndexLookup = { entries: readonly { readonly id: string }[]; byId?: Map<string, number> }
++
++function indexOf(lookup: IndexLookup, id: string, hint?: number): number {
++  // [flyck patch] The index native bound the cell at is almost always still right. Building the
++  // map below costs a pass over every row, and a snapshot invalidates it: on a 10,000-row chat
++  // each appended message paid that pass again when a visible row asked for its index.
++  if (hint !== undefined && lookup.entries[hint]?.id === id) return hint
++  if (lookup.byId === undefined) {
++    const byId = new Map<string, number>()
++    lookup.entries.forEach((entry, index) => byId.set(entry.id, index))
++    lookup.byId = byId
++  }
++  return lookup.byId.get(id) ?? -1
+ }
+ 
+-function ListCell<Types>({ entry, index, renderers }: {
++function ListCell<Types>({ entry, slot, lookup, renderers }: {
+   entry: ListDataSourceEntry<Types>
+-  index: number
++  slot: CellSlot<Types>
++  lookup: IndexLookup
++  renderers: ListRenderers<Types>
++}) {
++  // [flyck patch] Keyed by the row's identity and version, not its index: a page inserted above
++  // shifts every index, and that used to re-render every visible row.
++  return useMemo(() => {
++    const render = renderers[entry.item.type] as (info: ListRenderInfo<Types>) => ReactNode
++    return render({
++      item: entry.item,
++      getIndex: () => indexOf(lookup, entry.id, slot.index),
++      get index() {
++        return indexOf(lookup, entry.id, slot.index)
++      },
++    })
++    // eslint-disable-next-line react-hooks/exhaustive-deps
++  }, [entry.id, entry.version, renderers])
++}
++
++/**
++ * [flyck patch] One recycled cell's portal content. A bind updates this component's own state, so
++ * binding a row re-renders that row only. It used to bump the whole list's state, which
++ * re-rendered every cell's portal on each bind: during a fling, dozens of binds a frame.
++ */
++function ListSlot<Types>({ slot, lookup, renderers }: {
++  slot: CellSlot<Types>
++  lookup: IndexLookup
+   renderers: ListRenderers<Types>
+ }) {
+-  return useMemo(() => renderItem(renderers, entry.item, index), [entry, index, renderers])
++  const [entry, setEntry] = useState(slot.entry)
++  useLayoutEffect(() => {
++    slot.rebind = setEntry
++    // A bind that arrived between this render and this effect.
++    if (slot.entry !== entry) setEntry(slot.entry)
++    return () => {
++      if (slot.rebind === setEntry) slot.rebind = undefined
++    }
++    // eslint-disable-next-line react-hooks/exhaustive-deps
++  }, [slot])
++  return (
++    <RootLayoutContext.Provider value={slot.requestLayout}>
++      <ListCell entry={entry} slot={slot} lookup={lookup} renderers={renderers} />
++    </RootLayoutContext.Provider>
++  )
+ }
+ 
+ /** A recycling native list driven by stable, typed data-source snapshots. */
+@@ -113,6 +177,7 @@ function ListInstance<Types>(props: ListProps<Types>) {
+   const [slots] = useState(() => {
+     return new Map<number, CellSlot<Types>>()
+   })
++  const [lookup] = useState<IndexLookup>(() => ({ entries: [] }))
+   const [, setRevision] = useState(0)
+ 
+   const attachList = useCallback((view: ListView | null) => {
+@@ -122,6 +187,9 @@ function ListInstance<Types>(props: ListProps<Types>) {
+     }
+     const list = view
+     const warnedTypes = __DEV__ ? new Set<string>() : undefined
++    // [flyck patch] Slow binds per row type. One slow bind in a debug build is usually a GC pause
++    // or unoptimised JS; a type that keeps binding slowly is worth a warning.
++    const slowBinds = __DEV__ ? new Map<string, number>() : undefined
+     let connected = true
+     let applying = false
+     let appliedEntries: readonly ListDataSourceEntry<Types>[] | undefined
+@@ -152,13 +220,30 @@ function ListInstance<Types>(props: ListProps<Types>) {
+           // reads the new payloads by index for cells that bind later.
+           appliedEntries = snapshot.entries
+           refreshedEntries = snapshot.entries
++          lookup.entries = snapshot.entries
++          lookup.byId = undefined
+           return
+         }
+       }
+ 
+       applying = true
+       refreshedEntries = undefined
+-      const entries = new Map<string, ListDataSourceEntry<Types>>()
++      const incomingEntries = snapshot.entries
++      // [flyck patch] Built on the first bind that misses its index, not per snapshot: a row
++      // usually binds at the index the snapshot gave it.
++      let entriesById: Map<string, ListDataSourceEntry<Types>> | undefined
++      const entries = {
++        get(id: string) {
++          if (entriesById === undefined) {
++            entriesById = new Map()
++            for (const entry of incomingEntries) entriesById.set(entry.id, entry)
++          }
++          return entriesById.get(id)
++        },
++        has(id: string) {
++          return this.get(id) !== undefined
++        },
++      }
+       // UIKit can ask for outgoing cells while an animated snapshot is applying.
+       // Those are rare, so the lookup of previous rows is built only on the first miss.
+       let outgoingEntries: readonly ListDataSourceEntry<Types>[] | undefined = appliedEntries
+@@ -168,7 +253,8 @@ function ListInstance<Types>(props: ListProps<Types>) {
+         if (refreshed !== undefined && refreshed.id === itemId) {
+           return refreshed
+         }
+-        const entry = entries.get(itemId)
++        const atIndex = incomingEntries[index]
++        const entry = atIndex !== undefined && atIndex.id === itemId ? atIndex : entries.get(itemId)
+         if (entry !== undefined || outgoingEntries === undefined) {
+           return entry
+         }
+@@ -180,18 +266,55 @@ function ListInstance<Types>(props: ListProps<Types>) {
+         }
+         return outgoing.get(itemId)
+       }
+-      const descriptors: ListItemDescriptor[] = []
+-      for (const entry of snapshot.entries) {
+-        entries.set(entry.id, entry)
+-        descriptors.push({
+-          id: entry.id,
+-          type: entry.item.type,
+-          version: entry.version,
+-          width: entry.item.width,
+-          height: entry.item.height,
+-        })
++      lookup.entries = snapshot.entries
++      lookup.byId = undefined
++      const describe = (entry: ListDataSourceEntry<Types>): ListItemDescriptor => ({
++        id: entry.id,
++        type: entry.item.type,
++        version: entry.version,
++        width: entry.item.width,
++        height: entry.item.height,
++      })
++      // [flyck patch] A list that takes changes gets only the rows that differ from the ones it
++      // applied last: a common prefix and suffix by id are kept, and the rows in them whose version
++      // changed are sent as updates. Appending one message to 10,000 sends one row, not 10,000.
++      const changes = (list as unknown as { applySnapshotChanges?: unknown }).applySnapshotChanges
++      let delta: { start: number, deleteCount: number, inserted: ListItemDescriptor[], indices: number[], updated: ListItemDescriptor[] } | undefined
++      const insert = snapshot.inserted
++      if (typeof changes === 'function' && previous !== undefined && insert !== undefined && insert.previous === previous) {
++        // [flyck patch] The source inserted one row into the rows applied last: send that row
++        // without comparing all of them.
++        delta = { start: insert.index, deleteCount: 0, inserted: [describe(incomingEntries[insert.index]!)], indices: [], updated: [] }
++      } else if (typeof changes === 'function' && previous !== undefined) {
++        const limit = Math.min(previous.length, incomingEntries.length)
++        let prefix = 0
++        while (prefix < limit && previous[prefix]!.id === incomingEntries[prefix]!.id) prefix++
++        let suffix = 0
++        while (suffix < limit - prefix && previous[previous.length - 1 - suffix]!.id === incomingEntries[incomingEntries.length - 1 - suffix]!.id) suffix++
++        const inserted: ListItemDescriptor[] = []
++        for (let index = prefix; index < incomingEntries.length - suffix; index++) inserted.push(describe(incomingEntries[index]!))
++        const indices: number[] = []
++        const updated: ListItemDescriptor[] = []
++        for (let index = 0; index < prefix; index++) {
++          if (previous[index]!.version !== incomingEntries[index]!.version) {
++            indices.push(index)
++            updated.push(describe(incomingEntries[index]!))
++          }
++        }
++        for (let offset = 0; offset < suffix; offset++) {
++          const index = incomingEntries.length - 1 - offset
++          if (previous[previous.length - 1 - offset]!.version !== incomingEntries[index]!.version) {
++            indices.push(index)
++            updated.push(describe(incomingEntries[index]!))
++          }
++        }
++        if (inserted.length + updated.length < incomingEntries.length / 2) {
++          delta = { start: prefix, deleteCount: previous.length - suffix - prefix, inserted, indices, updated }
++        }
+       }
+-      list.applySnapshot(descriptors, snapshot.animated, (cellId, content, itemId, index) => {
++      const descriptors: ListItemDescriptor[] = []
++      if (delta === undefined) for (const entry of incomingEntries) descriptors.push(describe(entry))
++      const bind = (cellId: number, content: Parameters<Parameters<ListView['applySnapshot']>[2]>[1], itemId: string, index: number) => {
+         if (connected === false) {
+           return
+         }
+@@ -212,26 +335,32 @@ function ListInstance<Types>(props: ListProps<Types>) {
+               requestLayout: () => renderer.requestPortalLayout(container),
+             }
+             slots.set(cellId, slot)
++            setRevision((revision) => revision + 1)
+           } else {
+             existing.entry = entry
+             existing.index = index
++            if (existing.rebind !== undefined) existing.rebind(entry)
++            else setRevision((revision) => revision + 1)
+           }
+-          setRevision((revision) => revision + 1)
+         })
+         if (__DEV__ && warnedTypes !== undefined) {
+           const elapsed = performance.now() - start
+           const type = entry.item.type
+-          if (elapsed > 1000 / 120 && !warnedTypes.has(type)) {
++          const slow = elapsed > 1000 / 120 ? (slowBinds?.get(type) ?? 0) + 1 : 0
++          if (slow > 0) slowBinds?.set(type, slow)
++          if (slow >= 5 && !warnedTypes.has(type)) {
+             warnedTypes.add(type)
+             const duration = elapsed.toFixed(1)
+             console.warn(
+-              `[List] Binding row type "${type}" at index ${index} took ${duration} ms on the UI thread. ` +
+-              'A frame at 120 Hz is 8.3 ms. Profile the row render and commit in a Release build, ' +
+-              'and move repeated work out of the row render.',
++              `[List] Row type "${type}" took over 8.3 ms (a frame at 120 Hz) to bind ${slow} times; ` +
++              `the last, at index ${index}, took ${duration} ms on the UI thread. Debug builds run ` +
++              'unoptimised JavaScript and can be several times slower, so profile the row render and ' +
++              'commit in a Release build, and move repeated work out of the row render.',
+             )
+           }
+         }
+-      }, () => {
++      }
++      const applied = () => {
+         if (connected === false) {
+           return
+         }
+@@ -240,7 +369,7 @@ function ListInstance<Types>(props: ListProps<Types>) {
+         outgoing = undefined
+         let removedSlot = false
+         for (const [cellId, slot] of slots) {
+-          if (entries.has(slot.entry.id) === false) {
++          if (incomingEntries[slot.index]?.id !== slot.entry.id && entries.has(slot.entry.id) === false) {
+             slots.delete(cellId)
+             removedSlot = true
+           }
+@@ -254,7 +383,14 @@ function ListInstance<Types>(props: ListProps<Types>) {
+         if (next !== undefined) {
+           apply(next)
+         }
+-      })
++      }
++      if (delta !== undefined) {
++        ;(changes as (...args: unknown[]) => void).call(
++          list, delta.start, delta.deleteCount, delta.inserted, delta.indices, delta.updated, snapshot.animated, bind, applied,
++        )
++      } else {
++        list.applySnapshot(descriptors, snapshot.animated, bind, applied)
++      }
+     }
+ 
+     const unsubscribe = dataSource.subscribe(apply)
+@@ -269,15 +405,11 @@ function ListInstance<Types>(props: ListProps<Types>) {
+       list.clearDataSource()
+       slots.clear()
+     }
+-  }, [dataSource, renderer, slots, listRef])
++  }, [dataSource, renderer, slots, lookup, listRef])
+ 
+   const portals: ReactNode[] = []
+   for (const slot of slots.values()) {
+-    const content = (
+-      <RootLayoutContext.Provider value={slot.requestLayout}>
+-        <ListCell entry={slot.entry} index={slot.index} renderers={renderers} />
+-      </RootLayoutContext.Provider>
+-    )
++    const content = <ListSlot slot={slot} lookup={lookup} renderers={renderers} />
+     const key = slot.id.toString()
+     const portal = renderer.createPortal(content, slot.container, key)
+     portals.push(portal)
+diff --git a/src/components/List/ListDataSource.ts b/src/components/List/ListDataSource.ts
+index 80f782bacffcc3a7cc1eb35e0ecdb162b450bd9a..331473805d4aed7f0e8802d00013ad2a0e2b96c4 100644
+--- a/src/components/List/ListDataSource.ts
++++ b/src/components/List/ListDataSource.ts
+@@ -18,8 +18,9 @@ export type ListItem<
+ }[Key]
+ 
+ export function listItemId(type: string, key: string): string {
+-  const identity = [type, key]
+-  return JSON.stringify(identity)
++  // [flyck patch] Length-prefixed, not JSON.stringify([type, key]): still one id per type and key,
++  // without serialising an array per row on every replaceData of a long list.
++  return `${type.length}:${type}:${key}`
+ }
+ 
+ function isValidDimension(dimension: number | undefined): boolean {
+@@ -51,6 +52,12 @@ export interface ListDataSourceEntry<Types> {
+ export interface ListDataSourceSnapshot<Types> {
+   readonly entries: readonly ListDataSourceEntry<Types>[]
+   readonly animated: boolean
++  /**
++   * @internal [flyck patch] Set when the snapshot differs from the previous one by a single
++   * insert at `index`: a list applying it skips diffing every row (an appended chat message used to
++   * cost three passes over all rows).
++   */
++  readonly inserted?: { readonly index: number, readonly previous: readonly ListDataSourceEntry<Types>[] }
+ }
+ 
+ /**
+@@ -71,6 +78,8 @@ export class ListDataSource<Types> {
+   private config: ListDataSourceConfig<Types>
+   private nextVersion = 1
+   private released = false
++  /** [flyck patch] Ids of the current rows, built on the first insert and kept by inserts. */
++  private ids: { entries: readonly ListDataSourceEntry<Types>[], set: Set<string> } | undefined
+ 
+   public constructor(config: ListDataSourceConfig<Types> = {}) {
+     this.config = config
+@@ -129,21 +138,38 @@ export class ListDataSource<Types> {
+     this.publish(entries, animated)
+   }
+ 
+-  /** Inserts a row before index, or appends at {@linkcode itemCount}. Animates the change. */
+-  public insertItem(index: number, item: ListItem<Types>): void {
++  /**
++   * Inserts a row before index, or appends at {@linkcode itemCount}. Animates the change unless
++   * `animated` is false ([flyck patch]).
++   */
++  public insertItem(index: number, item: ListItem<Types>, animated = true): void {
+     this.ensureActive()
+     this.validateIndex(index, true)
+     const id = this.validateItem(item)
+-    this.validateUniqueIdentity(id)
+-    const entries = [...this.snapshot.entries]
++    // [flyck patch] A set of ids kept across inserts: checking uniqueness scanned every row, so
++    // each message appended to a long chat cost a pass over all of them.
++    const previous = this.snapshot.entries
++    let ids = this.ids
++    if (ids === undefined || ids.entries !== previous) {
++      const set = new Set<string>()
++      for (let at = 0; at < previous.length; at++) set.add(previous[at]!.id)
++      ids = { entries: previous, set }
++    }
++    if (ids.set.has(id)) {
++      throw new Error(`ListDataSource contains a duplicate type and key: ${id}.`)
++    }
++    const entries = previous.slice()
+     const entry: ListDataSourceEntry<Types> = {
+       id: id,
+       item: item,
+       version: this.nextVersion,
+     }
+-    entries.splice(index, 0, entry)
++    if (index === entries.length) entries.push(entry)
++    else entries.splice(index, 0, entry)
+     this.nextVersion += 1
+-    this.publish(entries, true)
++    ids.set.add(id)
++    this.ids = { entries, set: ids.set }
++    this.publish(entries, animated, { index, previous })
+   }
+ 
+   /** Updates a row, or replaces it if its type or key changes. Animates the change. */
+@@ -248,7 +274,10 @@ export class ListDataSource<Types> {
+   }
+ 
+   private validateUniqueIdentity(id: string, replacedIndex?: number): void {
+-    for (const [index, entry] of this.snapshot.entries.entries()) {
++    // [flyck patch] An indexed loop: entries() allocated a pair per row, 10,000 per inserted message.
++    const entries = this.snapshot.entries
++    for (let index = 0; index < entries.length; index++) {
++      const entry = entries[index]!
+       if (entry.id === id && index !== replacedIndex) {
+         throw new Error(`ListDataSource contains a duplicate type and key: ${id}.`)
+       }
+@@ -269,8 +298,14 @@ export class ListDataSource<Types> {
+     return compare(oldItem, newItem)
+   }
+ 
+-  private publish(entries: readonly ListDataSourceEntry<Types>[], animated: boolean): void {
+-    const snapshot: ListDataSourceSnapshot<Types> = { entries: entries, animated: animated }
++  private publish(
++    entries: readonly ListDataSourceEntry<Types>[],
++    animated: boolean,
++    inserted?: ListDataSourceSnapshot<Types>['inserted'],
++  ): void {
++    const snapshot: ListDataSourceSnapshot<Types> = inserted === undefined
++      ? { entries: entries, animated: animated }
++      : { entries: entries, animated: animated, inserted }
+     this.snapshot = snapshot
+     const listeners = [...this.listeners]
+     for (const listener of listeners) {
 diff --git a/src/components/ScrollView.tsx b/src/components/ScrollView.tsx
 index 916c8e83d4f2b6bdc216a33a94b0396ab960a59f..e77567ecdef1ce17d231d30eb86f1788d2e0a247 100644
 --- a/src/components/ScrollView.tsx
@@ -793,6 +1233,19 @@ index 0cbb79de2816d18c5f2946c55c3330a689b01b14..35225b8e50608760b22012ac8e60fa79
      gestureRecognizers(view, propValue) {
        const enableInteractions = propValue !== undefined && propValue != null
        // UILabel has gesture recognizers but its user interaction must be enabled explicitly
+diff --git a/src/index.ts b/src/index.ts
+index 8c03c253145b681d71139b56c0038e79f08b8434..5ba8115d8c5637375d3c9975c27e9f96b1a8d0a6 100644
+--- a/src/index.ts
++++ b/src/index.ts
+@@ -22,7 +22,7 @@ export type { ScrollEvent } from './specs/ScrollEvent'
+ export * from './components/ScrollView'
+ export * from './components/ScrollViewContent'
+ export type { RefreshControl } from './components/RefreshControl'
+-export { List, type ListProps, type ListRenderers } from './components/List/List'
++export { List, type ListProps, type ListRenderers, type ListRenderInfo } from './components/List/List'
+ export {
+   createListDataSource,
+   ListDataSource,
 diff --git a/src/specs/Label.nitro.ts b/src/specs/Label.nitro.ts
 index ff48416ad9075d8aac2a4fa314040712b23ee430..7514b529ca63e8da884b6e66c4c8d68d4d6ebfee 100644
 --- a/src/specs/Label.nitro.ts

@@ -19,7 +19,9 @@ export function Label({ title, icon, color, layout, ...view }: LabelProps): Reac
   return (
     <HStack {...view} spacing={8} layout={{ alignItems: "center", ...layout }}>
       {icon === undefined ? null : <Icon icon={icon} size={20} />}
-      <Text color={text}>{title}</Text>
+      <Text color={text} iosRenderer="label">
+        {title}
+      </Text>
     </HStack>
   );
 }

@@ -40,11 +40,12 @@ import { /* ... */ } from "@flyck/ui";
 | `IconButton` | function | &#123;@link Button&#125; showing its icon alone: Android's IconButton, an icon-only UIButton on iOS. | `packages/ui/src/Button.tsx` |
 | `Label` | function | A title with an icon before it, like SwiftUI's Label. | `packages/ui/src/Label.tsx` |
 | `LazyColumn` | const | &#123;@link LazyVStack&#125; under its Compose name. | `packages/ui/src/layout.tsx` |
-| `LazyHStack` | function | A virtualized &#123;@link HStack&#125;: a horizontal native List that only renders visible cells. | `packages/ui/src/layout.tsx` |
+| `LazyHStack` | function | A virtualized &#123;@link HStack&#125;: a horizontal native &#123;@link List&#125; that only renders visible cells. | `packages/ui/src/layout.tsx` |
 | `LazyRow` | const | &#123;@link LazyHStack&#125; under its Compose name. | `packages/ui/src/layout.tsx` |
-| `LazyVStack` | function | A virtualized &#123;@link VStack&#125;: a vertical native List that only renders visible cells. | `packages/ui/src/layout.tsx` |
+| `LazyVStack` | function | A virtualized &#123;@link VStack&#125;: a vertical native &#123;@link List&#125; that only renders visible cells. | `packages/ui/src/layout.tsx` |
+| `List` | function | A recycling native list driven by a `ListDataSource`: NitroUI's `List`, with the same props, on flyck's native list view. | `packages/ui/src/List.tsx` |
 | `ListItem` | function | One row of a &#123;@link Section&#125;: an icon, a title and subtitle, and a trailing view. | `packages/ui/src/Form.tsx` |
-| `LoadingIndicator` | const | &#123;@link ProgressView&#125; under Material's name for its expressive spinner. | `packages/ui/src/ProgressView.tsx` |
+| `LoadingIndicator` | function | Material's expressive LoadingIndicator on Android: an indeterminate &#123;@link ProgressView&#125; whose Android variant defaults to `loading`. | `packages/ui/src/ProgressView.tsx` |
 | `Menu` | function | A button that opens a native menu: a UIButton menu on iOS and a PopupMenu on Android. | `packages/ui/src/Menu.tsx` |
 | `ModalBottomSheet` | const | &#123;@link BottomSheet&#125; under its Compose name. | `packages/ui/src/BottomSheet.tsx` |
 | `Pager` | function | Pages swiped side by side, one at a time: a paging scroll view like a paged TabView on iOS, and a snapping pager like Material's HorizontalPager on Android. | `packages/ui/src/Pager.tsx` |
@@ -57,6 +58,7 @@ import { /* ... */ } from "@flyck/ui";
 | `Section` | function | Rows grouped in a rounded card, like an inset-grouped section on iOS, with a line between rows, and a list in a Material card on Android, under a header in the primary colour. | `packages/ui/src/Form.tsx` |
 | `SegmentedButton` | const | &#123;@link SegmentedControl&#125; under its Compose name. | `packages/ui/src/SegmentedControl.tsx` |
 | `SegmentedControl` | function | Mutually exclusive segments: a UISegmentedControl on iOS (SwiftUI's segmented Picker) and a Material segmented button row on Android. | `packages/ui/src/SegmentedControl.tsx` |
+| `simulateListTouch` | function | Makes the newest flyck List act as if a finger were on it (true) or not (false), for device tests, which cannot touch the screen. | `packages/ui/src/List.tsx` |
 | `Slider` | function | A value picked along a track: a UISlider on iOS and a Material Slider on Android. | `packages/ui/src/Slider.tsx` |
 | `Spacer` | function | Takes the free space along its stack's axis. | `packages/ui/src/layout.tsx` |
 | `SwipeActions` | function | A row whose children slide aside on a horizontal swipe. | `packages/ui/src/SwipeActions.tsx` |
@@ -93,6 +95,8 @@ import { /* ... */ } from "@flyck/ui";
 | `IosProgressViewOptions` | interface | iOS options; they win over the shared props. | `packages/ui/src/ProgressView.tsx` |
 | `LabelProps` | type | Props for a &#123;@link Label&#125;. | `packages/ui/src/Label.tsx` |
 | `ListItemProps` | type | Props for a &#123;@link ListItem&#125;. | `packages/ui/src/Form.tsx` |
+| `ListProps` | re-export |  | `packages/ui/src/List.tsx` |
+| `ListRenderers` | re-export |  | `packages/ui/src/List.tsx` |
 | `MenuItem` | re-export | Re-exported from `flyck/kit`. | `flyck/kit` |
 | `MenuItems` | type | The items of a menu, each with its own typed target. | `packages/ui/src/Menu.tsx` |
 | `MenuProps` | type | Props for a &#123;@link Menu&#125;: a button's look, and the items it opens. | `packages/ui/src/Menu.tsx` |

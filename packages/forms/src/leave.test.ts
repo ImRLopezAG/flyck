@@ -18,6 +18,14 @@ describe("leaving a form with unsaved changes", () => {
     expect(proceed).not.toHaveBeenCalled();
   });
 
+  it("leaves without asking when the form is clean, as right after a save", () => {
+    const proceed = vi.fn();
+    const confirm = vi.fn(async () => true);
+    askToLeave({ submitting: () => false, dirty: () => false, byRouter: false, confirm, proceed });
+    expect(proceed).toHaveBeenCalledOnce();
+    expect(confirm).not.toHaveBeenCalled();
+  });
+
   it("lets a router navigation made while submitting through without asking", () => {
     const proceed = vi.fn();
     const confirm = vi.fn(async () => false);

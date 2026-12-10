@@ -1,7 +1,10 @@
 import { iosAppFolder } from "../cli-kit/paths";
 import type { Output } from "../cli-kit/apply";
-import { readFileSync } from "node:fs";
-import { extname, join, resolve } from "node:path";
+import { applySplash } from "../cli-kit/apply";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { extname, join, relative, resolve, sep } from "node:path";
+import { remove } from "./icon";
+import { publicSplash } from "../plugin/public";
 import { colorNumber, parseSplash, videoResourceName, type SplashOptions } from "../plugin/splash";
 
 const IMAGE = "LaunchScreenImage";
@@ -23,7 +26,8 @@ export function readPluginEntry(root: string): Record<string, unknown> | undefin
 /** Reads the `splash` option of the flyck/plugin entry in app.json. */
 export function readSplashOptions(root: string): SplashOptions {
   const splash = readPluginEntry(root)?.splash;
-  if (splash !== undefined) return parseSplash(splash);
+  // Its asset paths are relative to public/; the writers read them resolved.
+  if (splash !== undefined) return publicSplash(root, parseSplash(splash))!;
   throw new Error(`app.json has no "splash" option on its "flyck/plugin" entry.`);
 }
 
@@ -98,10 +102,13 @@ function withStoryboardName(plist: string) {
 }
 
 /** Points the launcher activity at the splash theme, which hands over to the app's theme. */
-function withSplashTheme(manifest: string) {
+export function withSplashTheme(manifest: string) {
   if (manifest.includes(`@style/${ANDROID_THEME}`)) return manifest;
-  return manifest.replace(/<activity\b([^>]*?)android:name="\.MainActivity"/, (match, before: string) =>
-    match.replace(before, `${before.replace(/\s*android:theme="[^"]*"/, "")}android:theme="@style/${ANDROID_THEME}" `),
+  // The whole opening tag, so a theme on either side of android:name is replaced, not doubled.
+  return manifest.replace(/<activity\b[^>]*android:name="\.MainActivity"[^>]*>/, (tag) =>
+    tag
+      .replace(/\s*android:theme="[^"]*"/g, "")
+      .replace(/^<activity\b/, `<activity android:theme="@style/${ANDROID_THEME}"`),
   );
 }
 
@@ -114,49 +121,54 @@ function appTheme(manifest: string) {
 /** Every native file `splash` manages, from the app's splash options. */
 export function planSplash(root: string, options: SplashOptions): Output[] {
   const outputs: Output[] = [];
-  const ios = iosAppFolder(root);
+  // An app may have only one platform's project; each part runs only when its folder exists.
+  const ios = existsSync(join(root, "ios")) ? iosAppFolder(root) : undefined;
+  const hasAndroid = existsSync(join(root, "android"));
   const light = options.backgroundColor ?? "#ffffff";
   const night = options.dark?.backgroundColor ?? light;
-  outputs.push({ path: join(ios, "launch_screen.storyboard"), text: storyboard(options.image !== undefined) });
-  const catalog = join(ios, "LaunchScreen.xcassets");
-  outputs.push({ path: join(catalog, "Contents.json"), text: json({ info: { author: "xcode", version: 1 } }) });
-  outputs.push({
-    path: join(catalog, `${BACKGROUND}.colorset/Contents.json`),
-    text: json({
-      colors: [
-        { color: colorComponents(light), idiom: "universal" },
-        { appearances: dark, color: colorComponents(night), idiom: "universal" },
-      ],
-      info: { author: "xcode", version: 1 },
-    }),
-  });
-  if (options.image !== undefined) {
-    const images = [{ filename: `${IMAGE}${extname(options.image)}`, idiom: "universal" } as Record<string, unknown>];
+  if (ios !== undefined) {
+    outputs.push({ path: join(ios, "launch_screen.storyboard"), text: storyboard(options.image !== undefined) });
+    const catalog = join(ios, "LaunchScreen.xcassets");
+    outputs.push({ path: join(catalog, "Contents.json"), text: json({ info: { author: "xcode", version: 1 } }) });
     outputs.push({
-      path: join(catalog, `${IMAGE}.imageset`, `${IMAGE}${extname(options.image)}`),
-      copy: resolve(root, options.image),
+      path: join(catalog, `${BACKGROUND}.colorset/Contents.json`),
+      text: json({
+        colors: [
+          { color: colorComponents(light), idiom: "universal" },
+          { appearances: dark, color: colorComponents(night), idiom: "universal" },
+        ],
+        info: { author: "xcode", version: 1 },
+      }),
     });
-    if (options.dark?.image !== undefined) {
-      const name = `${IMAGE}-dark${extname(options.dark.image)}`;
-      images.push({ appearances: dark, filename: name, idiom: "universal" });
-      outputs.push({ path: join(catalog, `${IMAGE}.imageset`, name), copy: resolve(root, options.dark.image) });
+    if (options.image !== undefined) {
+      const images = [{ filename: `${IMAGE}${extname(options.image)}`, idiom: "universal" } as Record<string, unknown>];
+      outputs.push({
+        path: join(catalog, `${IMAGE}.imageset`, `${IMAGE}${extname(options.image)}`),
+        copy: resolve(root, options.image),
+      });
+      if (options.dark?.image !== undefined) {
+        const name = `${IMAGE}-dark${extname(options.dark.image)}`;
+        images.push({ appearances: dark, filename: name, idiom: "universal" });
+        outputs.push({ path: join(catalog, `${IMAGE}.imageset`, name), copy: resolve(root, options.dark.image) });
+      }
+      outputs.push({
+        path: join(catalog, `${IMAGE}.imageset/Contents.json`),
+        text: json({ images, info: { author: "xcode", version: 1 } }),
+      });
     }
-    outputs.push({
-      path: join(catalog, `${IMAGE}.imageset/Contents.json`),
-      text: json({ images, info: { author: "xcode", version: 1 } }),
-    });
+    const plist = join(ios, "Info.plist");
+    outputs.push({ path: plist, text: withStoryboardName(readFileSync(plist, "utf8")) });
   }
-  const plist = join(ios, "Info.plist");
-  outputs.push({ path: plist, text: withStoryboardName(readFileSync(plist, "utf8")) });
 
   const main = join(root, "android/app/src/main");
-  const manifestPath = join(main, "AndroidManifest.xml");
-  const manifest = readFileSync(manifestPath, "utf8");
-  const icon =
-    options.image === undefined
-      ? ""
-      : `\n    <item name="windowSplashScreenAnimatedIcon">@drawable/${ANDROID_IMAGE}</item>`;
-  const values = (color: string) => `<?xml version="1.0" encoding="utf-8"?>
+  if (hasAndroid) {
+    const manifestPath = join(main, "AndroidManifest.xml");
+    const manifest = readFileSync(manifestPath, "utf8");
+    const icon =
+      options.image === undefined
+        ? ""
+        : `\n    <item name="windowSplashScreenAnimatedIcon">@drawable/${ANDROID_IMAGE}</item>`;
+    const values = (color: string) => `<?xml version="1.0" encoding="utf-8"?>
 <!-- Generated by \`flyck splash\` from app.json. -->
 <resources>
   <color name="${ANDROID_COLOR}">${color}</color>
@@ -166,26 +178,71 @@ export function planSplash(root: string, options: SplashOptions): Output[] {
   </style>
 </resources>
 `;
-  outputs.push({ path: join(main, "res/values/flyck_splash.xml"), text: values(light) });
-  outputs.push({ path: join(main, "res/values-night/flyck_splash.xml"), text: values(night) });
-  if (options.image !== undefined) {
-    outputs.push({
-      path: join(main, `res/drawable/${ANDROID_IMAGE}${extname(options.image)}`),
-      copy: resolve(root, options.image),
-    });
-    const nightImage = options.dark?.image ?? options.image;
-    outputs.push({
-      path: join(main, `res/drawable-night/${ANDROID_IMAGE}${extname(nightImage)}`),
-      copy: resolve(root, nightImage),
-    });
+    outputs.push({ path: join(main, "res/values/flyck_splash.xml"), text: values(light) });
+    outputs.push({ path: join(main, "res/values-night/flyck_splash.xml"), text: values(night) });
+    if (options.image !== undefined) {
+      outputs.push({
+        path: join(main, `res/drawable/${ANDROID_IMAGE}${extname(options.image)}`),
+        copy: resolve(root, options.image),
+      });
+      const nightImage = options.dark?.image ?? options.image;
+      outputs.push({
+        path: join(main, `res/drawable-night/${ANDROID_IMAGE}${extname(nightImage)}`),
+        copy: resolve(root, nightImage),
+      });
+    }
+    outputs.push({ path: manifestPath, text: withSplashTheme(manifest) });
   }
-  outputs.push({ path: manifestPath, text: withSplashTheme(manifest) });
 
   const video = options.intro?.video;
   if (video !== undefined) {
     const name = videoResourceName(video);
-    outputs.push({ path: join(ios, name), copy: resolve(root, video) });
-    outputs.push({ path: join(main, "res/raw", name), copy: resolve(root, video) });
+    if (ios !== undefined) outputs.push({ path: join(ios, name), copy: resolve(root, video) });
+    if (hasAndroid) outputs.push({ path: join(main, "res/raw", name), copy: resolve(root, video) });
   }
   return outputs;
+}
+
+/** Where `splash` records the asset files it wrote, relative to the app root. Commit it with them. */
+export const SPLASH_MANIFEST = ".flyck/generated-splash.json";
+
+/** Files of a flyck-owned name (`flyck_splash_image.*`, `LaunchScreenImage*.*`) in their folders, for apps from before the manifest. */
+function ownedByName(folder: string, stem: string) {
+  if (!existsSync(folder)) return [];
+  return readdirSync(folder)
+    .filter((name) => name.startsWith(stem) && name !== "Contents.json")
+    .map((name) => join(folder, name));
+}
+
+/** The splash outputs plus the manifest, and the files an earlier run wrote that the options no longer produce. */
+export function planSplashFiles(root: string, options: SplashOptions): { outputs: Output[]; removals: string[] } {
+  const outputs = planSplash(root, options);
+  const generated = new Set(outputs.filter((output) => "copy" in output).map((output) => output.path));
+  const manifestPath = join(root, SPLASH_MANIFEST);
+  const previous = new Set<string>();
+  if (existsSync(manifestPath)) {
+    const files = (JSON.parse(readFileSync(manifestPath, "utf8")) as { files?: unknown }).files;
+    if (!Array.isArray(files) || !files.every((file) => typeof file === "string")) {
+      throw new Error(`${SPLASH_MANIFEST} is malformed; delete it and run flyck splash again.`);
+    }
+    for (const file of files) previous.add(resolve(root, file));
+  }
+  const ios = existsSync(join(root, "ios")) ? iosAppFolder(root) : undefined;
+  if (ios !== undefined) {
+    for (const file of ownedByName(join(ios, "LaunchScreen.xcassets", `${IMAGE}.imageset`), IMAGE)) previous.add(file);
+  }
+  const res = join(root, "android/app/src/main/res");
+  for (const folder of ["drawable", "drawable-night"]) {
+    for (const file of ownedByName(join(res, folder), ANDROID_IMAGE)) previous.add(file);
+  }
+  const removals = [...previous].filter((path) => !generated.has(path) && existsSync(path));
+  const files = [...generated].map((path) => relative(root, path).split(sep).join("/")).sort();
+  outputs.push({ path: manifestPath, text: `${JSON.stringify({ files }, null, 2)}\n` });
+  return { outputs, removals };
+}
+
+/** Writes the splash files and removes the assets an earlier run wrote that are no longer configured. */
+export function runSplash(root: string, options: SplashOptions): string[] {
+  const plan = planSplashFiles(root, options);
+  return [...applySplash(root, plan.outputs), ...remove(root, plan.removals)];
 }

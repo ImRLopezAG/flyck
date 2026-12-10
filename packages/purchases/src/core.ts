@@ -10,6 +10,8 @@ export class PurchaseFailure extends Error {
     super(cause instanceof Error ? cause.message : "flyck: purchase failed.", { cause });
   }
 }
+/** How long a backend verdict is reused before the backend is asked again. */
+const VERDICT_TTL = 60 * 60 * 1000;
 const tag = (code: PurchaseErrorCode, error: unknown) =>
   error instanceof PurchaseFailure ? error : new PurchaseFailure(code, error);
 /** Store ownership is the source of truth. Nothing persisted in JS can grant an entitlement. */
@@ -50,35 +52,66 @@ export function createPurchases<T extends PurchasesOptions>(
       for (const listener of listeners) listener();
     }
   }
+  /**
+   * Backend verdicts by transaction id and receipt, so a refresh does not ask the backend again for
+   * every owned transaction. An entry expires so a backend-side revocation is still seen.
+   */
+  const verdicts = new Map<string, { verified: boolean; at: number }>();
+  async function verifyOnce(transaction: PurchaseTransaction): Promise<boolean> {
+    if (options.verify === undefined) return transaction.verified;
+    const key = `${transaction.id}\0${transaction.receipt}`;
+    const known = verdicts.get(key);
+    if (known !== undefined && Date.now() - known.at < VERDICT_TTL) return known.verified;
+    const verified = await options.verify(transaction);
+    verdicts.set(key, { verified, at: Date.now() });
+    return verified;
+  }
   async function apply(transactions: PurchaseTransaction[], buying?: string) {
     const verifiedGrants: PurchaseTransaction[] = [];
+    let failure: unknown;
+    let boughtFailure: unknown;
+    // One transaction failing must not withhold the others' grants: each is handled on its own.
     for (const transaction of transactions) {
       if (!Object.hasOwn(options.products, transaction.productId)) continue;
-      let verified: boolean;
       try {
-        verified = options.verify === undefined ? transaction.verified : await options.verify(transaction);
-      } catch (error) {
-        throw tag("verification", error);
-      }
-      if (!verified) {
-        if (buying) throw new PurchaseFailure("verification", new Error("flyck: purchase verification failed."));
-        continue;
-      }
-      if (transaction.revoked || (transaction.expiresAt !== undefined && transaction.expiresAt <= Date.now())) continue;
-      if (options.products[transaction.productId] !== "consumable") verifiedGrants.push(transaction);
-      if (options.products[transaction.productId] === "consumable") {
-        if (options.deliver === undefined) continue;
+        let verified: boolean;
         try {
-          await options.deliver(transaction);
+          verified = await verifyOnce(transaction);
         } catch (error) {
-          throw tag("delivery", error);
+          // Keep a grant the last answer verified; its expiry still applies.
+          const previous = grants.find((grant) => grant.id === transaction.id);
+          if (previous !== undefined) verifiedGrants.push(previous);
+          throw tag("verification", error);
         }
+        if (!verified) {
+          if (transaction.productId === buying)
+            throw new PurchaseFailure("verification", new Error("flyck: purchase verification failed."));
+          continue;
+        }
+        if (transaction.revoked || (transaction.expiresAt !== undefined && transaction.expiresAt <= Date.now()))
+          continue;
+        if (options.products[transaction.productId] !== "consumable") verifiedGrants.push(transaction);
+        if (options.products[transaction.productId] === "consumable") {
+          if (options.deliver === undefined) continue;
+          try {
+            await options.deliver(transaction);
+          } catch (error) {
+            throw tag("delivery", error);
+          }
+        }
+        await adapter.finish(transaction.id);
+      } catch (error) {
+        failure ??= error;
+        if (transaction.productId === buying) boughtFailure ??= error;
       }
-      await adapter.finish(transaction.id);
     }
-    if (disposed) return;
-    grants = verifiedGrants;
-    publishGrants();
+    if (!disposed) {
+      grants = verifiedGrants;
+      publishGrants();
+    }
+    // A purchase fails only for the product bought; a refresh reports the first failure.
+    if (buying !== undefined ? boughtFailure !== undefined : failure !== undefined)
+      throw buying !== undefined ? boughtFailure : failure;
   }
   // Serialize refreshes and purchases so a pre-purchase snapshot cannot overwrite the grant.
   function serial<R>(work: () => Promise<R>): Promise<R> {

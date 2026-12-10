@@ -1,5 +1,5 @@
 import type { AnyRouteMatch, AnyRouter } from "@tanstack/router-core";
-import { createContext, type ReactNode } from "react";
+import { createContext, createElement, useContext, useState, type Context, type ReactNode } from "react";
 
 export const isNotFound = (match: AnyRouteMatch) =>
   match.status === "notFound" || (match as { _notFound?: boolean })._notFound === true;
@@ -17,7 +17,33 @@ export interface MatchScope {
   routeId?: string | undefined;
 }
 
+/** The app's match scope, outside any native screen. */
 export const MatchContext = createContext<MatchScope>({});
+
+/**
+ * The match context a subtree reads. Each native screen has its own, so a change to the app's
+ * layout matches above the navigators doesn't re-render the components of every mounted screen:
+ * React marks every reader of a changed context below its provider, even those a nearer
+ * provider of the same context shields.
+ */
+const MatchRealmContext = createContext<Context<MatchScope>>(MatchContext);
+
+/** The nearest match scope. */
+export function useMatchScope(): MatchScope {
+  return useContext(useContext(MatchRealmContext));
+}
+
+/** Provides `value` as the match scope of `children`, in the current screen's context. */
+export function MatchScopeProvider({ value, children }: { value: MatchScope; children?: ReactNode }) {
+  const context = useContext(MatchRealmContext);
+  return createElement(context.Provider, { value }, children);
+}
+
+/** Gives `children`, a native screen's content, a match context of their own. */
+export function ScreenMatchRealm({ children }: { children?: ReactNode }) {
+  const [context] = useState(() => createContext<MatchScope>({}));
+  return createElement(MatchRealmContext.Provider, { value: context }, children);
+}
 
 /**
  * Renders the native container a navigator layout's children show in. The app root provides it;

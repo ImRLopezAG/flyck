@@ -35,3 +35,10 @@ export interface TargetCatalog {
 
 /** Internal compiler/runtime handshake; excluded from public author options. */
 export const COMPILED_ID_OPTION = "__flyckId";
+
+/**
+ * Prefixes the English text a target catalog ships for an id it has no translation of. Kept apart
+ * from the translations so the text is formatted with the source locale's rules, and so flyck's
+ * built-in translations win over it.
+ */
+export const FALLBACK_PREFIX = "\u0000";

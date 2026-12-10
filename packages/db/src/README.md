@@ -44,7 +44,7 @@ TanStack's supported custom `StorageApi`; the default key is the row's `id`.
 Add `nitro-mmkv` directly to the app so Nitro UI discovers its native module.
 One storage wrapper per ID preserves TanStack's same-process notifications.
 The CPU tests cover recreation; process-kill durability requires the device
-checks in `sync-lab/__tests__/database.harness.tsx` plus the manual restart scenario.
+checks in `chat-bench/__tests__/lab/database.harness.tsx` plus the manual restart scenario.
 
 ## Optional sync
 

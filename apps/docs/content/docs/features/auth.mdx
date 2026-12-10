@@ -5,7 +5,7 @@ description: Auth for Flyck with WorkOS, Better Auth and OIDC adapters, secure s
 
 <Status kind="implemented" />
 
-`@flyck/auth` provides the native pieces Nitro UI lacks, an adapter model, route protection and a biometric lock. The chat example uses it end to end, see [Chat example](/docs/examples/chat).
+`@flyck/auth` provides the native pieces Nitro UI lacks, an adapter model, route protection and a biometric lock. The chat-bench example uses it end to end, see [Chat benchmark example](/docs/examples/chat-bench).
 
 ## Install
 
@@ -88,7 +88,7 @@ export const Route = createFileRoute("/_app")({
 });
 ```
 
-A signed-out navigation into the protected subtree, including a deep link or a notification tap, goes to `redirectTo` with the target in `?redirect=…`, and continues there after sign-in. `safeRedirect(router, value)` is the check behind it: a `redirect` that is not a path matching a route in the app falls back to `/`.
+A signed-out navigation into the protected subtree, including a deep link or a notification tap, goes to `redirectTo` with the target in `?redirect=…`, and continues there after sign-in. `safeRedirect(router, value)` is the check behind it: a `redirect` that is not a path matching a route in the app falls back to `/`. That includes a relative target without a leading `/`, such as `settings`: write `/settings`.
 
 Sign-in, sign-out and token expiry invalidate the router. After sign-out the redirect resets every stack, so back from login reaches no protected screen. Resetting stacks needs the `navigationFixes` option, see [Gated features](/docs/routing/gated-features).
 
@@ -140,8 +140,8 @@ createAuth(adapter, {
 
 ## Testing
 
-`@flyck/testing` has `mockBiometrics()`, which scripts the prompt results and replaces the native module. `next(...results)` queues results, `respond(result)` sets the default, and `changeEnrollment()` invalidates protected items. `prompts`, `shield`, `cover` and `items` report what the app did, and `restore()` brings back the native module. On a device, drive the real prompts from the iOS Simulator's Features › Face ID menu, or the Android emulator's Extended Controls › Fingerprint.
+`@flyck/auth/testing` has `mockBiometrics()`, which scripts the prompt results and replaces the native module. `next(...results)` queues results, `respond(result)` sets the default, and `changeEnrollment()` invalidates protected items. `prompts`, `shield`, `cover` and `items` report what the app did, and `restore()` brings back the native module. On a device, drive the real prompts from the iOS Simulator's Features › Face ID menu, or the Android emulator's Extended Controls › Fingerprint.
 
 <Callout type="warn" title="iOS Keychain on unsigned simulator builds">
-  Keychain flows need a signed simulator build. On an unsigned build `secureStore` fails with `-34018`, and the app starts signed out. See [Alpha status](/docs/alpha-status).
+  `nitro-ui` builds simulator apps unsigned, with no Keychain entitlement, so every Keychain call fails with `-34018`. In simulator builds only, and only on that error, `secureStore` keeps its items in `flyck-secure-simulator.json` in the app's Application Support folder instead, so sign-in can be developed and tested. Device builds never compile the fallback. Once the Keychain answers (a signed build), the file is deleted. Biometric-protected items (`secureStore.set(key, value, { requireBiometric: true })`, which the biometric lock uses) have no fallback: they need the Keychain's access control, so on an unsigned simulator build they fail; test them on a signed build or with `mockBiometrics()`.
 </Callout>

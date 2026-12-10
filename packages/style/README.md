@@ -86,6 +86,37 @@ arguments, an object of class strings indexed at runtime), which the core turns 
 `stylex.defineVars` tokens become root variables, including per-scheme values, and `stylex.createTheme`
 overrides them for the themed view's descendants.
 
+## Using Tailwind and StyleX together
+
+Both plugins can be listed in one app, and a file can use both. They compile into the same core, so a
+`className` and a `stylex.props()` spread on one element merge, and both read the same `--color-theme-*`
+variables and colour-scheme condition.
+
+```json
+["@flyck/style/plugin/tailwind", { "css": "global.css" }],
+"@flyck/style/plugin/stylex"
+```
+
+```tsx
+import { stylex } from "@flyck/style";
+
+const chip = stylex.create({
+  base: {
+    borderRadius: 16,
+    backgroundColor: { default: "#0000000f", "@media (prefers-color-scheme: dark)": "#ffffff1f" },
+  },
+  selected: { backgroundColor: "#1f9d8b40" },
+});
+
+<View className="flex-row gap-2 px-4 py-2">
+  <Link {...stylex.props(chip.base, selected && chip.selected)}>…</Link>
+</View>;
+```
+
+A sensible split: Tailwind for static layout (padding, gaps, flex), StyleX for components with
+variants or per-scheme values. Explicit `layout` and `style` props still work next to either and are
+merged with them, which suits sizes computed at runtime. The chat-bench example uses both this way.
+
 ## Not supported
 
 These produce a build warning naming the file and the declaration or StyleX rule:

@@ -10,7 +10,14 @@ import type { OutletEntry } from "../history/outletHistory";
 // i18n — begin
 import { provideTestTranslator } from "../../test/translator";
 // i18n — end
-import { barPressScreens, inMatchScope, mergeScreenOptions, releaseBarPresses, screenOptions } from "./screenOptions";
+import {
+  barPressScreens,
+  holdScreenKey,
+  inMatchScope,
+  mergeScreenOptions,
+  releaseBarPresses,
+  screenOptions,
+} from "./screenOptions";
 
 const settle = () => new Promise<void>((resolve) => setTimeout(resolve, 10));
 
@@ -162,6 +169,22 @@ describe("screen options", () => {
     inMatchScope({ headerRightItems: [{ title: "Share", onPress: vi.fn() }] } as never, scope, router);
     expect(barPressScreens()).toContain(leaf.id);
     releaseBarPresses(leaf.id);
+    expect(barPressScreens()).not.toContain(leaf.id);
+  });
+
+  it("keeps the handlers of a route opened twice until both screens close", async () => {
+    const { router } = notesTree();
+    await settle();
+    const leaf = router.state.matches.at(-1)!;
+    const scope = { matches: router.state.matches, routeId: leaf.routeId };
+    const releaseLower = holdScreenKey(leaf.id);
+    const releaseUpper = holdScreenKey(leaf.id);
+    inMatchScope({ headerRightItems: [{ title: "Share", onPress: vi.fn() }] } as never, scope, router);
+    releaseUpper();
+    expect(barPressScreens()).toContain(leaf.id);
+    releaseUpper();
+    expect(barPressScreens()).toContain(leaf.id);
+    releaseLower();
     expect(barPressScreens()).not.toContain(leaf.id);
   });
 

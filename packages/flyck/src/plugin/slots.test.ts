@@ -8,13 +8,27 @@ import { defaultOptions } from "./options";
 const fixture = join(import.meta.dirname, "__fixtures__/slots");
 let root: string;
 const read = (path: string) => readFileSync(join(root, path), "utf8");
-const cache = "node_modules/.cache/flyck/slots";
+const cache = "node_modules/.cache/flyck/tooling/slots";
 
 beforeEach(() => {
   root = mkdtempSync(join(tmpdir(), "flyck-slots-"));
   cpSync(fixture, root, { recursive: true });
 });
 afterEach(() => rmSync(root, { recursive: true, force: true }));
+
+describe("per-platform build cache", () => {
+  test("iOS and Android builds generate into their own folders, and can run at once", async () => {
+    const ios = createRouteGenerator(root, defaultOptions, { root, platform: "ios" });
+    const android = createRouteGenerator(root, defaultOptions, { root, platform: "android" });
+    await Promise.all([ios.run(), android.run(), ios.run(), android.run()]);
+    for (const platform of ["ios", "android"]) {
+      const folder = `node_modules/.cache/flyck/${platform}`;
+      expect(existsSync(join(root, folder, "routes/__root.tsx"))).toBe(true);
+      expect(read(`${folder}/slots/index.js`)).toContain("root@player");
+    }
+    expect(existsSync(join(root, "node_modules/.cache/flyck/routes"))).toBe(false);
+  });
+});
 
 describe("slot route trees", () => {
   test("a @name folder is a slot, not a path segment of the app's tree", async () => {

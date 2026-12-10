@@ -152,8 +152,8 @@ final class HybridControlDatePicker: HybridControlDatePickerSpec {
   private var needsUpdate = true
   var value = 0.0 { didSet { needsUpdate = true } }
   var mode = "date" { didSet { needsUpdate = true } }
-  var minimum = Double.nan { didSet { needsUpdate = true } }
-  var maximum = Double.nan { didSet { needsUpdate = true } }
+  var minimum: Double? { didSet { needsUpdate = true } }
+  var maximum: Double? { didSet { needsUpdate = true } }
   var pickerStyle = "compact" { didSet { needsUpdate = true } }
   var disabled = false { didSet { needsUpdate = true } }
   var tintColor = -1.0 { didSet { needsUpdate = true } }
@@ -172,8 +172,8 @@ final class HybridControlDatePicker: HybridControlDatePickerSpec {
     case "wheels": .wheels
     default: .compact
     }
-    picker.minimumDate = minimum.isNaN ? nil : Date(timeIntervalSince1970: minimum / 1000)
-    picker.maximumDate = maximum.isNaN ? nil : Date(timeIntervalSince1970: maximum / 1000)
+    picker.minimumDate = minimum.map { Date(timeIntervalSince1970: $0 / 1000) }
+    picker.maximumDate = maximum.map { Date(timeIntervalSince1970: $0 / 1000) }
     picker.date = Date(timeIntervalSince1970: value / 1000)
     picker.isEnabled = !disabled
     picker.tintColor = themeTint(tintColor)

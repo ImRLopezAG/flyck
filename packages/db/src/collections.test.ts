@@ -91,3 +91,22 @@ it("recreates settings from MMKV storage and defaults keys to id", async () => {
   expect(second.get("theme")?.theme).toBe("dark");
   await second.cleanup();
 });
+it("refreshes only the mutated table's collections on local writes, and all of them on pull", async () => {
+  const native = sdkFixture();
+  await native.exec("CREATE TABLE tags (id INTEGER PRIMARY KEY, name TEXT NOT NULL)");
+  await native.run("INSERT INTO tags VALUES (1, 'a')");
+  const tags = sqliteTable("tags", { id: integer().primaryKey(), name: text().notNull() });
+  const db = drizzle(native);
+  const noteRows = createCollection(tursoCollectionOptions({ db, table: notes, getKey: (row) => row.id }));
+  const tagRows = createCollection(tursoCollectionOptions({ db, table: tags, getKey: (row) => row.id }));
+  await noteRows.preload();
+  await tagRows.preload();
+  await native.run("UPDATE tags SET name = 'b' WHERE id = 1");
+  await noteRows.insert({ id: 1, title: "local" }).when("settled");
+  // The notes write didn't re-read tags.
+  expect(tagRows.get(1)?.name).toBe("a");
+  await native.pull();
+  expect(tagRows.get(1)?.name).toBe("b");
+  await noteRows.cleanup();
+  await tagRows.cleanup();
+});

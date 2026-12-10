@@ -1,5 +1,24 @@
 // Native UI components shared by iOS and Android. Each is a Nitro view in the app's Yoga tree.
 export * from "./layout";
+export {
+  List,
+  SectionList,
+  simulateListTouch,
+  useRecyclingState,
+  type ListContentContainerStyle,
+  type ListDataProps,
+  type ListProps,
+  type ListRef,
+  type ListRenderers,
+  type ListRenderItemInfo,
+  type ListScrollEvent,
+  type ListSection,
+  type SectionListProps,
+  type ListSourceProps,
+  type ScrollToIndexParams,
+  type ViewabilityConfig,
+  type ViewToken,
+} from "./List";
 export type { MenuItem, RouteAction } from "flyck/kit";
 export {
   Button,
@@ -55,6 +74,13 @@ export { Icon, type IconProps, type PlatformIcon } from "./Icon";
 export { Label, type LabelProps } from "./Label";
 export { HorizontalPager, Pager, type PagerProps } from "./Pager";
 export { Form, ListItem, Section, type FormProps, type ListItemProps, type SectionProps } from "./Form";
+export {
+  CollapsibleSection,
+  DisclosureHeader,
+  type CollapsibleSectionProps,
+  type DisclosureHeaderProps,
+} from "./Collapsible";
+export { SegmentedRing, ringTiles, type RingTile, type SegmentedRingProps } from "./SegmentedRing";
 
 // notifications-routing — begin
 export { toast } from "./toast/index";

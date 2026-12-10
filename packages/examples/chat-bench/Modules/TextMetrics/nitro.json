@@ -1,0 +1,12 @@
+{
+  "environment": "bare",
+  "cxxNamespace": ["app", "textmetrics"],
+  "apple": {
+    "moduleName": "TextMetrics"
+  },
+  "android": {
+    "namespace": ["app", "textmetrics"],
+    "cxxLibName": "TextMetrics"
+  },
+  "ignorePaths": ["**/node_modules", "**/.build", "**/.swiftpm"]
+}

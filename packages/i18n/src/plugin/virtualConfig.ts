@@ -1,7 +1,8 @@
 // Private runtime bridge. Only flyck's runtime entries import these ids.
-import { existsSync } from "node:fs";
+import { existsSync, statSync } from "node:fs";
 import { readCatalog } from "../core/catalog-io";
 import type { I18nConfig } from "../config";
+import { FALLBACK_PREFIX } from "../core/types";
 import type { CatalogFile } from "./coordinator";
 
 export const CONFIG_ID = "virtual:flyck/i18n/config";
@@ -27,30 +28,47 @@ export function renderConfig(options: I18nConfig) {
 `;
 }
 
+// The source catalog's messages by path, reused while its mtime and size are unchanged: every
+// locale's module reads it.
+const sourceCache = new Map<string, { stamp: string; messages: Record<string, string> }>();
+
 function sourceMessages(file: CatalogFile) {
+  if (!existsSync(file.path)) {
+    sourceCache.delete(file.path);
+    return {};
+  }
+  const stat = statSync(file.path);
+  const stamp = `${stat.mtimeMs}:${stat.size}`;
+  const cached = sourceCache.get(file.path);
+
+  if (cached?.stamp === stamp) return cached.messages;
   const messages: Record<string, string> = {};
 
-  if (existsSync(file.path))
-    for (const [id, record] of Object.entries(readCatalog(file.path, true)!.messages))
-      if (record.state === "active") messages[id] = record.message;
+  for (const [id, record] of Object.entries(readCatalog(file.path, true)!.messages))
+    if (record.state === "active") messages[id] = record.message;
+  sourceCache.set(file.path, { stamp, messages });
 
   return messages;
 }
 
 /**
- * Projects a catalog file to `{ id: message }`: active English records, and translated
- * non-obsolete targets laid over the English records. Untranslated ids keep their English
- * text, so the one loaded catalog is self-sufficient and the runtime never needs the source
- * catalog as well.
+ * Projects a catalog file to `{ id: message }`. A target catalog holds its translated,
+ * non-obsolete, non-fuzzy records, and the English text of every other active id under
+ * `FALLBACK_PREFIX`, so the one loaded catalog is self-sufficient: the runtime formats that
+ * English with the source locale and never needs the source catalog as well.
  */
 export function renderCatalog(file: CatalogFile, isSource: boolean, source: CatalogFile = file) {
   if (isSource) return `export default ${JSON.stringify(sourceMessages(file))}\n`;
 
-  const messages = sourceMessages(source);
+  const english = sourceMessages(source);
+  const messages: Record<string, string> = {};
 
   if (existsSync(file.path))
     for (const [id, record] of Object.entries(readCatalog(file.path, false)!.messages))
       if (!record.obsolete && !record.fuzzy && record.message) messages[id] = record.message;
+
+  for (const [id, message] of Object.entries(english))
+    if (!Object.hasOwn(messages, id)) messages[`${FALLBACK_PREFIX}${id}`] = message;
 
   return `export default ${JSON.stringify(messages)}\n`;
 }

@@ -29,16 +29,18 @@ The static launch layer is part of `flyck` itself and needs no package. `@flyck/
 
 ## Configure
 
+Image and video paths are relative to the app's [`public/` folder](/docs/getting-started/project-structure#the-public-folder): `"logo.png"` is `public/logo.png`. The build fails when a path leaves `public/` or the folder is missing.
+
 ```json title="app.json"
 [
   "flyck/plugin",
   {
     "splash": {
       "backgroundColor": "#1d3557",
-      "image": "assets/logo.png",
-      "dark": { "backgroundColor": "#0b0f1a", "image": "assets/logo-dark.png" },
+      "image": "logo.png",
+      "dark": { "backgroundColor": "#0b0f1a", "image": "logo-dark.png" },
       "intro": {
-        "video": "assets/intro.mp4",
+        "video": "intro.mp4",
         "until": "ended",
         "maxDurationMs": 5000,
         "respectReduceMotion": true

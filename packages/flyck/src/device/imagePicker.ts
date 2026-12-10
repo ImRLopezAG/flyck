@@ -28,7 +28,7 @@ interface NativeImagePicker {
   pick(options: { media: PickerMedia; limit: number; quality: number }): Promise<PickedMedia[]>;
 }
 
-const module: DeviceModule = { pkg: "@flyck/device-image-picker", name: "imagepicker.ImagePicker" };
+const module: DeviceModule = { pkg: "@flyck/device/image-picker", name: "imagepicker.ImagePicker" };
 
 /** Whether a picker is open now; the system shows one at a time. */
 let picking = false;

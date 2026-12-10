@@ -4,7 +4,7 @@ import { describe, expect, test } from "vite-plus/test";
 import { mergeStringsFile, withKnownRegions } from "../cli-kit/usageStrings";
 
 const project = readFileSync(
-  join(import.meta.dirname, "../../../../packages/examples/sync-lab/ios/NitroUI.xcodeproj/project.pbxproj"),
+  join(import.meta.dirname, "../../../../packages/examples/chat-bench/ios/NitroUI.xcodeproj/project.pbxproj"),
   "utf8",
 );
 

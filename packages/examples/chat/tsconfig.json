@@ -1,8 +1,0 @@
-{
-  "extends": "nitro-ui-cli/tsconfig.json",
-  "compilerOptions": {
-    "moduleSuffixes": [".ios", ".android", ""],
-    "paths": { "@/*": ["./src/*"] }
-  },
-  "include": ["src"]
-}

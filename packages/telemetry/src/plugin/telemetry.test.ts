@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { rolldown } from "rolldown";
 import { afterEach, describe, expect, it } from "vite-plus/test";
-import { declaresTelemetry, telemetryPlugin } from "./telemetry";
+import { declaresTelemetry, noopModule, telemetryPlugin } from "./telemetry";
 const roots: string[] = [];
 afterEach(() => {
   for (const root of roots.splice(0)) rmSync(root, { recursive: true, force: true });
@@ -59,4 +59,18 @@ it("supports the standalone bundler.plugins factory context", async () => {
   } finally {
     await bundle.close();
   }
+});
+
+describe("telemetry no-op module", () => {
+  it("exposes every key of the real exports", async () => {
+    const noop = (await import(`data:text/javascript,${encodeURIComponent(noopModule)}`)) as {
+      telemetry: object;
+      createTelemetry: () => object;
+    };
+    await import("../../test/register");
+    const real = await import("../index");
+    const client = real.createTelemetry({ adapters: [] }, { getString: () => undefined, set: () => {} });
+    expect(Object.keys(noop.telemetry).sort()).toEqual(Object.keys(real.telemetry).sort());
+    expect(Object.keys(noop.createTelemetry()).sort()).toEqual(Object.keys(client).sort());
+  });
 });

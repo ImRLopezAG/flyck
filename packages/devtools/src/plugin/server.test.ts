@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { spawn, type ChildProcessWithoutNullStreams } from "node:child_process";
 import { once } from "node:events";
 import { afterAll, beforeAll, describe, expect, it } from "vite-plus/test";
-import { devtoolsPlugin } from "./index";
+import devtools, { devtoolsPlugin } from "./index";
 
 const fixture = join(import.meta.dirname, "__fixtures__/serve.ts");
 const port = 18790 + Math.floor(Math.random() * 1000);
@@ -313,6 +313,13 @@ describe("devtools plugin", () => {
     const plugin = devtoolsPlugin({ root: "/", platform: "ios", mode: "production" }, {});
     expect(plugin.buildStart).toBeUndefined();
     expect(plugin.options).toBeUndefined();
+  });
+
+  it("injects the client registration only in development", () => {
+    const names = (mode: "development" | "production") =>
+      devtools({ root: "/", platform: "ios", mode } as never).map((plugin) => plugin.name);
+    expect(names("production")).toEqual(["flyck:devtools"]);
+    expect(names("development")).toContain("flyck:register:@flyck/devtools");
   });
 
   const defines = (platform: "ios" | "android", port: number) => {

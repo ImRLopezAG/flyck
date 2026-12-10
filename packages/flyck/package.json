@@ -53,6 +53,10 @@
       "types": "./dist/state/index.d.ts",
       "import": "./dist/state/index.js"
     },
+    "./store": {
+      "types": "./dist/store/index.d.ts",
+      "import": "./dist/store/index.js"
+    },
     "./device": {
       "types": "./dist/device/index.d.ts",
       "import": "./dist/device/index.js"
@@ -100,6 +104,7 @@
     "@material/material-color-utilities": "0.3.0",
     "@standard-schema/spec": "1.1.0",
     "@tanstack/history": "1.162.5",
+    "@tanstack/react-store": "0.11.4",
     "@tanstack/router-core": "1.171.39",
     "@tanstack/router-generator": "1.169.0",
     "@tanstack/store": "0.11.3",
@@ -109,11 +114,13 @@
     "@flyck/ts-config": "workspace:*",
     "@react-navigation/core": "7.24.0",
     "@react-navigation/routers": "7.6.5",
+    "@tanstack/oracles": "^0.0.1",
     "@tanstack/query-core": "5.108.4",
     "@types/node": "24.19.2",
     "@types/react": "19.3.0",
     "@types/react-dom": "19.2.3",
     "@types/react-test-renderer": "19.1.0",
+    "fast-check": "^4",
     "nitro-core": "1.0.0-alpha.nightly.137.gd4793c40b8b8",
     "nitro-mmkv": "0.4.0",
     "nitro-networking": "0.4.0",
@@ -125,7 +132,9 @@
     "react-dom": "19.3.0",
     "react-test-renderer": "19.3.0",
     "typescript": "7.0.2",
+    "vite": "npm:@voidzero-dev/vite-plus-core@8.3.8000",
     "vite-plus": "1.7.0",
+    "vitest": "5.1.0",
     "zod": "4.6.7"
   },
   "peerDependencies": {

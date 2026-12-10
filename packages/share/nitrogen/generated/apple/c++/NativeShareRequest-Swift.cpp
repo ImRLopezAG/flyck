@@ -13,7 +13,7 @@ namespace margelo::nitro {
 
   ::FlyckShare::NativeShareRequest JSIConverter<::FlyckShare::NativeShareRequest>::fromJSI(jsi::Runtime& runtime, const jsi::Value& value) {
     auto object = value.asObject(runtime);
-    return ::FlyckShare::NativeShareRequest::init_cxx(JSIConverter<swift::Optional<swift::String>>::fromJSI(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "title"))), JSIConverter<swift::Optional<swift::String>>::fromJSI(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "message"))), JSIConverter<swift::Optional<swift::String>>::fromJSI(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "url"))), JSIConverter<swift::Array<swift::String>>::fromJSI(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "files"))), JSIConverter<swift::Array<swift::String>>::fromJSI(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "excludedActivities"))));
+    return ::FlyckShare::NativeShareRequest::init_cxx(JSIConverter<swift::Optional<swift::String>>::fromJSI(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "title"))), JSIConverter<swift::Optional<swift::String>>::fromJSI(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "message"))), JSIConverter<swift::Optional<swift::String>>::fromJSI(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "url"))), JSIConverter<swift::Array<swift::String>>::fromJSI(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "files"))), JSIConverter<swift::Array<swift::String>>::fromJSI(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "excludedActivities"))), JSIConverter<swift::Optional<::FlyckShare::ShareAnchor>>::fromJSI(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "anchor"))));
   }
 
   jsi::Value JSIConverter<::FlyckShare::NativeShareRequest>::toJSI(jsi::Runtime& runtime, const ::FlyckShare::NativeShareRequest& value) {
@@ -23,6 +23,7 @@ namespace margelo::nitro {
     object.setProperty(runtime, PropNameIDCache::get(runtime, "url"), JSIConverter<swift::Optional<swift::String>>::toJSI(runtime, value.getUrl_cxx()));
     object.setProperty(runtime, PropNameIDCache::get(runtime, "files"), JSIConverter<swift::Array<swift::String>>::toJSI(runtime, value.getFiles_cxx()));
     object.setProperty(runtime, PropNameIDCache::get(runtime, "excludedActivities"), JSIConverter<swift::Array<swift::String>>::toJSI(runtime, value.getExcludedActivities_cxx()));
+    object.setProperty(runtime, PropNameIDCache::get(runtime, "anchor"), JSIConverter<swift::Optional<::FlyckShare::ShareAnchor>>::toJSI(runtime, value.getAnchor_cxx()));
     return object;
   }
 
@@ -30,7 +31,7 @@ namespace margelo::nitro {
     if (!value.isObject()) return false;
     auto object = value.getObject(runtime);
     if (!isPlainObject(runtime, object)) return false;
-    return JSIConverter<swift::Optional<swift::String>>::canConvert(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "title"))) && JSIConverter<swift::Optional<swift::String>>::canConvert(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "message"))) && JSIConverter<swift::Optional<swift::String>>::canConvert(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "url"))) && JSIConverter<swift::Array<swift::String>>::canConvert(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "files"))) && JSIConverter<swift::Array<swift::String>>::canConvert(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "excludedActivities")));
+    return JSIConverter<swift::Optional<swift::String>>::canConvert(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "title"))) && JSIConverter<swift::Optional<swift::String>>::canConvert(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "message"))) && JSIConverter<swift::Optional<swift::String>>::canConvert(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "url"))) && JSIConverter<swift::Array<swift::String>>::canConvert(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "files"))) && JSIConverter<swift::Array<swift::String>>::canConvert(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "excludedActivities"))) && JSIConverter<swift::Optional<::FlyckShare::ShareAnchor>>::canConvert(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "anchor")));
   }
 
 } // namespace margelo::nitro

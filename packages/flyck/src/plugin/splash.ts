@@ -1,4 +1,5 @@
 import { existsSync } from "node:fs";
+import { publicSplash } from "./public";
 import { basename, extname, resolve } from "node:path";
 import type { Plugin } from "rolldown";
 
@@ -6,7 +7,7 @@ import type { Plugin } from "rolldown";
 export interface SplashOptions {
   /** The launch layer's color, `#rrggbb`. */
   backgroundColor?: string;
-  /** The launch layer's centered image, relative to the app root. */
+  /** The launch layer's centered image, relative to the app's public/ folder. */
   image?: string;
   dark?: { backgroundColor?: string; image?: string };
   intro?: {
@@ -64,7 +65,7 @@ export const SPLASH = "virtual:flyck/splash";
 const RESOLVED = "\0flyck:splash";
 
 /** Serves the splash configuration and its images to flyck/entry. */
-export function splashPlugin(root: string, splash: SplashOptions | undefined): Plugin {
+export function splashPlugin(root: string, options: SplashOptions | undefined): Plugin {
   const image = (path: string | undefined, name: string) =>
     path === undefined ? `const ${name} = undefined;` : `import ${name} from ${JSON.stringify(resolve(root, path))};`;
   return {
@@ -74,7 +75,9 @@ export function splashPlugin(root: string, splash: SplashOptions | undefined): P
     },
     load(id) {
       if (id !== RESOLVED) return null;
-      if (splash === undefined) return "export const splash = undefined;";
+      if (options === undefined) return "export const splash = undefined;";
+      // Asset paths are relative to public/; this resolves them and rejects any that leave it.
+      const splash = publicSplash(root, options)!;
       const intro = splash.intro;
       if (intro?.video !== undefined) {
         if (!existsSync(resolve(root, intro.video)))

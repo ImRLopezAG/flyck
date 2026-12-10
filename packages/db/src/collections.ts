@@ -10,21 +10,25 @@ import { NitroModules } from "nitro-core";
 import type { Database } from "./database";
 import { databaseChanged, observeDatabasePull } from "./syncEvents";
 
-const observers = new WeakMap<Database, Set<() => Promise<void>>>();
-function watchDatabase(db: Database, listener: () => Promise<void>): () => void {
+/** Refresh listeners per database, keyed by the table each collection reads. */
+const observers = new WeakMap<Database, Map<() => Promise<void>, string>>();
+function watchDatabase(db: Database, table: string, listener: () => Promise<void>): () => void {
   let listeners = observers.get(db);
   if (!listeners) {
-    listeners = new Set();
+    listeners = new Map();
     observers.set(db, listeners);
+    // A pull can change any table, so it refreshes every collection.
     observeDatabasePull(db, () => refreshDatabase(db));
   }
-  listeners.add(listener);
+  listeners.set(listener, table);
   return () => {
     listeners.delete(listener);
   };
 }
-async function refreshDatabase(db: Database): Promise<void> {
-  await Promise.all([...(observers.get(db) ?? [])].map((listener) => listener()));
+/** Re-reads the collections of `table`, or of every table when omitted. */
+async function refreshDatabase(db: Database, table?: string): Promise<void> {
+  const listeners = [...(observers.get(db) ?? [])].filter(([, name]) => table === undefined || name === table);
+  await Promise.all(listeners.map(([listener]) => listener()));
 }
 
 export function tursoCollectionOptions<TTable extends SQLiteTable, TKey extends string | number>(options: {
@@ -75,7 +79,7 @@ export function tursoCollectionOptions<TTable extends SQLiteTable, TKey extends 
           queue = next;
           return next;
         };
-        const stop = watchDatabase(db.$client, refresh);
+        const stop = watchDatabase(db.$client, config.name, refresh);
         void refresh().catch((error) => {
           if (active) {
             if (ready) reportError(error);
@@ -93,7 +97,7 @@ export function tursoCollectionOptions<TTable extends SQLiteTable, TKey extends 
         for (const mutation of transaction.mutations) await tx.insert(table).values(mutation.modified as never);
       });
       databaseChanged(db.$client);
-      await refreshDatabase(db.$client);
+      await refreshDatabase(db.$client, config.name);
     },
     onUpdate: async ({ transaction }) => {
       await db.transaction(async (tx) => {
@@ -104,14 +108,14 @@ export function tursoCollectionOptions<TTable extends SQLiteTable, TKey extends 
             .where(where(mutation.original));
       });
       databaseChanged(db.$client);
-      await refreshDatabase(db.$client);
+      await refreshDatabase(db.$client, config.name);
     },
     onDelete: async ({ transaction }) => {
       await db.transaction(async (tx) => {
         for (const mutation of transaction.mutations) await tx.delete(table).where(where(mutation.original));
       });
       databaseChanged(db.$client);
-      await refreshDatabase(db.$client);
+      await refreshDatabase(db.$client, config.name);
     },
   };
 }
