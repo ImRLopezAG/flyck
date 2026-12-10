@@ -529,6 +529,7 @@ export class BenchSession {
       let offset = adapter.offset();
       const end = now() + duration;
       let last = now();
+      let followed = 0;
       while (now() < end) {
         await frame();
         const t = now();
@@ -538,6 +539,11 @@ export class BenchSession {
           offset = adapter.offset();
           continue;
         }
+        if (params.scenario === "prepend" && this.prepends.length > followed) {
+          // The page has applied and the list has kept its rows in place: continue from there.
+          followed = this.prepends.length;
+          offset = adapter.offset();
+        }
         if (
           params.scenario === "prepend" &&
           adapter.offset() - this.leading() < adapter.viewport() * WORKLOAD.prependAheadViewports &&
@@ -546,8 +552,10 @@ export class BenchSession {
           void this.loadOlder();
           continue;
         }
-        // A prepend moves the offset to keep the rows in place: follow the list.
-        if (Math.abs(adapter.offset() - offset) > 200) offset = adapter.offset();
+        // The runner owns the offset. It re-reads the list's offset only after a prepend (above),
+        // which moves it to keep the rows in place. Following onScroll every frame snapped a list
+        // whose scroll events arrive a few frames late (React Native's JS thread at 30 fps) back to
+        // where it had been, so it barely moved.
         offset = Math.max(0, offset - step);
         adapter.scrollToOffset(offset, false);
       }
