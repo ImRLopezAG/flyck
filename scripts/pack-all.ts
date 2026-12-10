@@ -34,14 +34,20 @@ export function run(command: string, args: string[], cwd: string, quiet = false)
 
 export function workspacePackages(root: string): { directory: string; manifest: Manifest }[] {
   const manifest = JSON.parse(readFileSync(join(root, "package.json"), "utf8")) as Manifest;
-  return (manifest.workspaces ?? []).flatMap((pattern) => {
+  const patterns = manifest.workspaces ?? [];
+  // "!path" leaves one directory out, such as the React Native benchmark app with its own npm install.
+  const excluded = new Set(
+    patterns.filter((pattern) => pattern.startsWith("!")).map((pattern) => join(root, pattern.slice(1))),
+  );
+  return patterns.flatMap((pattern) => {
+    if (pattern.startsWith("!")) return [];
     if (!pattern.endsWith("/*")) throw new Error(`Unsupported workspace pattern: ${pattern}`);
     const parent = join(root, pattern.slice(0, -2));
     if (!existsSync(parent)) return [];
     return readdirSync(parent, { withFileTypes: true }).flatMap((entry) => {
       const directory = join(parent, entry.name);
       const path = join(directory, "package.json");
-      return entry.isDirectory() && existsSync(path)
+      return entry.isDirectory() && !excluded.has(directory) && existsSync(path)
         ? [{ directory, manifest: JSON.parse(readFileSync(path, "utf8")) as Manifest }]
         : [];
     });

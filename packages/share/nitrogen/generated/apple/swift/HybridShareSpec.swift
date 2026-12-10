@@ -17,6 +17,8 @@ public protocol HybridShareSpec_protocol: HybridShareSpec_base, HybridObject {
 
   // Methods
   func share(request: NativeShareRequest) throws -> any Promise<NativeShareResult>
+  func takeIncoming() throws -> IncomingShare?
+  func setIncomingListener(listener: (any Callback<(/* share */ IncomingShare), Void>)?) throws -> Void
 
   // Static Properties
 

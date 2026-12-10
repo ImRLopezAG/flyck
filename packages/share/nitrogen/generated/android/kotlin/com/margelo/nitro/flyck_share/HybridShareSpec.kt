@@ -12,6 +12,7 @@ import com.facebook.jni.HybridData
 import com.facebook.proguard.annotations.DoNotStrip
 import dalvik.annotation.optimization.FastNative
 import com.margelo.nitro.core.Promise
+import com.margelo.nitro.core.Callback
 import com.margelo.nitro.flyck_share.HybridShare
 import com.margelo.nitro.core.HybridObject
 
@@ -34,6 +35,14 @@ abstract class HybridShareSpec: HybridObject() {
   @DoNotStrip
   @Keep
   abstract fun share(request: NativeShareRequest): Promise<NativeShareResult>
+
+  @DoNotStrip
+  @Keep
+  abstract fun takeIncoming(): IncomingShare?
+
+  @DoNotStrip
+  @Keep
+  abstract fun setIncomingListener(listener: Callback<(share: IncomingShare) -> Unit>?): Unit
 
   // Default implementation of `HybridObject.toString()`
   override fun toString(): String {

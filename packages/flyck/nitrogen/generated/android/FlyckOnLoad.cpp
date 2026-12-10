@@ -10,6 +10,10 @@
 #include <Flyck/private/JHybridAppLifecycleSpec.hpp>
 #include <Flyck/private/JCallback_void.hpp>
 #include <Flyck/private/JCallback_void_std__string_WindowState.hpp>
+#include <Flyck/private/JHybridDrawerHostSpec.hpp>
+#include <Flyck/private/JCallback_void_std__string.hpp>
+#include <Flyck/private/JCallback_void_bool.hpp>
+#include <Flyck/private/JCallback_void_double_double.hpp>
 #include <Flyck/private/JHybridDurableStoreSpec.hpp>
 #include <Flyck/private/JHybridIncomingUrlsSpec.hpp>
 #include <Flyck/private/JCallback_void_IncomingUrl.hpp>
@@ -28,6 +32,10 @@ namespace margelo::nitro::flyck {
     margelo::nitro::flyck::JHybridAppLifecycleSpec::CxxPart::registerNatives();
     margelo::nitro::flyck::JCallback_void::registerNatives();
     margelo::nitro::flyck::JCallback_void_std__string_WindowState::registerNatives();
+    margelo::nitro::flyck::JHybridDrawerHostSpec::CxxPart::registerNatives();
+    margelo::nitro::flyck::JCallback_void_std__string::registerNatives();
+    margelo::nitro::flyck::JCallback_void_bool::registerNatives();
+    margelo::nitro::flyck::JCallback_void_double_double::registerNatives();
     margelo::nitro::flyck::JHybridDurableStoreSpec::CxxPart::registerNatives();
     margelo::nitro::flyck::JHybridIncomingUrlsSpec::CxxPart::registerNatives();
     margelo::nitro::flyck::JCallback_void_IncomingUrl::registerNatives();
@@ -42,6 +50,7 @@ namespace margelo::nitro::flyck {
     margelo::nitro::flyck::JHybridSecureRandomSpec::CxxPart::registerNatives();
 
     HybridClassRegistry::registerHybridClass("flyck.AppLifecycle", JHybridAppLifecycleSpec::Class::get());
+    HybridClassRegistry::registerHybridClass("flyck.DrawerHost", JHybridDrawerHostSpec::Class::get());
     HybridClassRegistry::registerHybridClass("flyck.DurableStore", JHybridDurableStoreSpec::Class::get());
     HybridClassRegistry::registerHybridClass("flyck.IncomingUrls", JHybridIncomingUrlsSpec::Class::get());
     HybridClassRegistry::registerHybridClass("flyck.NavigationState", JHybridNavigationStateSpec::Class::get());

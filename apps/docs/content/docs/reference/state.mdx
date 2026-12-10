@@ -18,6 +18,7 @@ import { /* ... */ } from "flyck/state";
 | `cancelOfflineMutation` | function | Takes a queued write out of the offline queue for good, also from storage, whether it is waiting, backing off between retries, or has failed: no attempt of it starts after this returns, now or after a restart. | `packages/flyck/src/state/sync.ts` |
 | `connectOfflineMutations` | function | Persists TanStack Query mutations made offline, which Query pauses, and replays them in order with backoff once the network returns, also after the app was killed in between. | `packages/flyck/src/state/sync.ts` |
 | `isOfflineError` | const |  | `packages/flyck/src/state/offline.ts` |
+| `networkStore` | const | The network state as a store, for `useSelector` from `flyck/store` and derived stores (`createStore(() =&#62; …)`). | `packages/flyck/src/state/network.ts` |
 | `OFFLINE_SCOPE` | const | Mutations made offline share this scope, so Query replays them one at a time, in the order made. | `packages/flyck/src/state/sync.ts` |
 | `OfflineError` | class | What a route with `offline: 'error'` raises to its `errorComponent` while the device is offline. | `packages/flyck/src/state/offline.ts` |
 | `replaceOfflineMutation` | function | Swaps a queued write that has not reached the server, waiting or failed, for the same write with new `variables`, and returns the new mutation. | `packages/flyck/src/state/sync.ts` |

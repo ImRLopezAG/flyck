@@ -1,11 +1,17 @@
 import type { AnyRouter, RegisteredRouter } from "@tanstack/router-core";
 import type { AnyFlyck } from "flyck";
 import { hrefOf, latestRouter, linkPolicy, type RouteTarget } from "flyck/kit";
-import type { NativeShareRequest, NativeShareResult } from "./specs/Share.nitro";
+import type { IncomingShare, NativeShareRequest, NativeShareResult, ShareAnchor } from "./specs/Share.nitro";
 import { nativeShare } from "./native";
 
 /** How the share sheet ended: whether the user picked a target, and which one. */
 export type ShareResult = NativeShareResult;
+export type { IncomingShare, ShareAnchor };
+
+/** A view the iPad popover can point at: anything with its frame in the window, such as a `ViewRef`. */
+export interface ShareAnchorView {
+  getFrameInWindow(): ShareAnchor;
+}
 
 /** An iOS activity the sheet can hide, or the raw identifier of another app's activity. */
 export type ShareActivity =
@@ -33,6 +39,19 @@ interface ShareSheet {
   message?: string;
   /** iOS activities to hide, such as `print`. Android has no equivalent and ignores it. */
   excludedActivities?: ShareActivity[];
+  /**
+   * iPad: what the share popover points at, such as the button that opened it: a view ref, or a
+   * rectangle in the window in points. Without one it sits at the screen's centre. Phones ignore it.
+   */
+  anchor?: ShareAnchorView | ShareAnchor | null;
+}
+
+/** The anchor's rectangle in the window, or undefined when there is none or it is not laid out. */
+function anchorRect(anchor: ShareAnchorView | ShareAnchor | null | undefined): ShareAnchor | undefined {
+  if (anchor === undefined || anchor === null) return undefined;
+  const frame = "getFrameInWindow" in anchor ? anchor.getFrameInWindow() : anchor;
+  if (![frame.x, frame.y, frame.width, frame.height].every(Number.isFinite)) return undefined;
+  return { x: frame.x, y: frame.y, width: frame.width, height: frame.height };
 }
 
 /** Shares a route's universal link; `to` and `params` are typed like a `Link`'s. */
@@ -114,6 +133,7 @@ export async function share(options: ShareRouteOptions<AnyRouter, string | undef
     title,
     message,
     excludedActivities = [],
+    anchor,
     url,
     files = [],
     ...target
@@ -124,7 +144,9 @@ export async function share(options: ShareRouteOptions<AnyRouter, string | undef
   if (link === undefined && message === undefined && paths.length === 0) {
     throw new Error("flyck: Nothing to share; pass a route, a url, a message or files.");
   }
+  const rect = anchorRect(anchor);
   const request: NativeShareRequest = {
+    ...(rect === undefined ? {} : { anchor: rect }),
     ...(title === undefined ? {} : { title }),
     ...(message === undefined ? {} : { message }),
     ...(link === undefined ? {} : { url: link }),
@@ -132,4 +154,28 @@ export async function share(options: ShareRouteOptions<AnyRouter, string | undef
     excludedActivities,
   };
   return required().share(request);
+}
+
+/**
+ * The share another app sent to this one that has not been taken yet, returned once: its text,
+ * subject and files copied into the app's cache. Android only for now; see FINDINGS.md.
+ */
+export function takeIncomingShare(): IncomingShare | undefined {
+  return nativeShare()?.takeIncoming();
+}
+
+/**
+ * Calls `listener` each time another app shares to this one while it runs, after its files are
+ * copied. A share that opened the app arrives before JavaScript listens: read it with
+ * `takeIncomingShare()` when the app starts. Returns a function that stops.
+ */
+export function onIncomingShare(listener: (share: IncomingShare) => void): () => void {
+  const native = nativeShare();
+  if (native === undefined) return () => {};
+  native.setIncomingListener((share) => {
+    // Taken here, so a later `takeIncomingShare()` does not return it again.
+    native.takeIncoming();
+    listener(share);
+  });
+  return () => native.setIncomingListener(undefined);
 }

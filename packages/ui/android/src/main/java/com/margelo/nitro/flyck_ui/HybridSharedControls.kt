@@ -927,7 +927,13 @@ private constructor(override val nativeState: ViewState) :
     nativeState.view.visibility = View.GONE
   }
 
+  /** Closing also happens here, not only in `afterUpdate`: a sheet unmounted while open gets no update. */
   override var open: Boolean = false
+    set(value) {
+      field = value
+      val sheet = dialog ?: return
+      if (!value) AndroidHost.activity.runOnUiThread { if (dialog === sheet && !open) close(sheet, reporting = false) }
+    }
   override var detents: Array<String> = emptyArray()
   override var onDismiss: Callback<() -> Unit>? = null
 

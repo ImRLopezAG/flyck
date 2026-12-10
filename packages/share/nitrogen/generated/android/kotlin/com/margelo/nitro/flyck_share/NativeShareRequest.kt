@@ -31,7 +31,10 @@ data class NativeShareRequest(
   val files: Array<String>,
   @DoNotStrip
   @Keep
-  val excludedActivities: Array<String>
+  val excludedActivities: Array<String>,
+  @DoNotStrip
+  @Keep
+  val anchor: ShareAnchor?
 ) {
   override fun equals(other: Any?): Boolean {
     if (this === other) return true
@@ -41,6 +44,7 @@ data class NativeShareRequest(
       && (this.url == null && other.url == null || this.url != null && other.url != null && this.url == other.url)
       && this.files.contentDeepEquals(other.files)
       && this.excludedActivities.contentDeepEquals(other.excludedActivities)
+      && (this.anchor == null && other.anchor == null || this.anchor != null && other.anchor != null && this.anchor == other.anchor)
   }
 
   override fun hashCode(): Int {
@@ -49,6 +53,7 @@ data class NativeShareRequest(
     result = 31 * result + (if (this.url != null) this.url.hashCode() else 0)
     result = 31 * result + this.files.contentDeepHashCode()
     result = 31 * result + this.excludedActivities.contentDeepHashCode()
+    result = 31 * result + (if (this.anchor != null) this.anchor.hashCode() else 0)
     return result
   }
 
@@ -60,8 +65,8 @@ data class NativeShareRequest(
     @Keep
     @Suppress("unused")
     @JvmStatic
-    private fun fromCpp(title: String?, message: String?, url: String?, files: Array<String>, excludedActivities: Array<String>): NativeShareRequest {
-      return NativeShareRequest(title, message, url, files, excludedActivities)
+    private fun fromCpp(title: String?, message: String?, url: String?, files: Array<String>, excludedActivities: Array<String>, anchor: ShareAnchor?): NativeShareRequest {
+      return NativeShareRequest(title, message, url, files, excludedActivities, anchor)
     }
   }
 }

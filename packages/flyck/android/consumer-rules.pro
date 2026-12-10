@@ -17,6 +17,8 @@
   public ** getRuntime();
   public void retain();
   public void release();
+  public void setBundleFileProvider(kotlin.jvm.functions.Function1);
+  public void setBundleLoadFailed(kotlin.jvm.functions.Function2);
 }
 -keep class com.margelo.nitro.renderer.MaterialSeed {
   public static ** INSTANCE;

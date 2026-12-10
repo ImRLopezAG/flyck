@@ -1,5 +1,6 @@
 import type { SharedViewProps } from "nitro-ui-renderer";
-import type { ReactNode } from "react";
+import { useLayoutEffect, useRef, type ReactNode, type Ref } from "react";
+import { useMergedRef } from "./base/controlled";
 import { NativeBottomSheet } from "./base/controls";
 
 /** Props for a {@link BottomSheet}. */
@@ -22,9 +23,21 @@ export interface BottomSheetProps extends Omit<SharedViewProps, "layout"> {
  */
 export function BottomSheet(props: BottomSheetProps): ReactNode {
   const { open, onDismiss, ios, android: _android, children, ...view } = props;
+  const native = useRef<{ open: boolean } | null>(null);
+  const ref = useMergedRef((view as { ref?: Ref<unknown> }).ref, native as Ref<unknown>);
+  // A sheet unmounted while open closes now. On Android its content lives in a dialog the
+  // renderer's removal never reaches, and a dialog left until the object is collected keeps
+  // the window's focus and system bars from the screens below.
+  useLayoutEffect(
+    () => () => {
+      if (native.current !== null) native.current.open = false;
+    },
+    [],
+  );
   return (
     <NativeBottomSheet
       {...view}
+      ref={ref as never}
       layout={SHEET_LAYOUT}
       open={open}
       detents={(ios?.detents ?? []) as string[]}

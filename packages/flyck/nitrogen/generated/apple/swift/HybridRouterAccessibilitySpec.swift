@@ -6,6 +6,7 @@
 ///
 
 public import NitroModules
+public import NitroUIRenderer
 
 /// See ``HybridRouterAccessibilitySpec``
 public protocol HybridRouterAccessibilitySpec_protocol: HybridRouterAccessibilitySpec_base, HybridObject {
@@ -20,6 +21,7 @@ public protocol HybridRouterAccessibilitySpec_protocol: HybridRouterAccessibilit
   func addListener(listener: any Callback<(/* state */ AccessibilityState), Void>) throws -> AccessibilitySubscription
   func moveFocus(target: String, announcement: String, custom: Bool) throws -> Void
   func trackedActionTargets() throws -> Double
+  func setElement(view: (any HybridViewSpec), label: String, hint: String, button: Bool) throws -> Void
 
   // Static Properties
 

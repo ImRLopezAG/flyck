@@ -1,41 +1,7 @@
 {
-  "name": "@flyck/device-haptics",
-  "version": "0.0.1-alpha.0",
-  "description": "Haptics for flyck: system impact, notification and selection feedback.",
-  "license": "MIT",
-  "repository": {
-    "type": "git",
-    "url": "git+https://github.com/ImRLopezAG/flyck.git",
-    "directory": "packages/device/haptics"
-  },
-  "files": [
-    "src",
-    "Package.swift",
-    "ios",
-    "android",
-    "nitrogen/generated",
-    "nitro.json"
-  ],
+  "private": true,
   "type": "module",
   "imports": {
     "#nitro/*": "./nitrogen/generated/shared/javascript/*.cjs"
-  },
-  "exports": {
-    ".": "./src/index.ts",
-    "./package.json": "./package.json"
-  },
-  "publishConfig": {
-    "access": "public",
-    "provenance": true
-  },
-  "scripts": {
-    "codegen": "nitrogen"
-  },
-  "devDependencies": {
-    "nitro-core": "1.0.0-alpha.nightly.137.gd4793c40b8b8",
-    "nitrogen": "1.0.0-alpha.nightly.137.gd4793c40b8b8"
-  },
-  "peerDependencies": {
-    "nitro-core": "1.0.0-alpha.nightly.137.gd4793c40b8b8"
   }
 }

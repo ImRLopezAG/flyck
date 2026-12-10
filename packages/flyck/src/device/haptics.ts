@@ -12,10 +12,10 @@ interface NativeHaptics {
   selection(): void;
 }
 
-const module: DeviceModule = { pkg: "@flyck/device-haptics", name: "haptics.Haptics" };
+const module: DeviceModule = { pkg: "@flyck/device/haptics", name: "haptics.Haptics" };
 
 /**
- * System haptics. Needs `@flyck/device-haptics`. The system skips a haptic when the user
+ * System haptics. Needs `@flyck/device/haptics`. The system skips a haptic when the user
  * turned touch feedback off, so a call is always safe.
  */
 export const haptics = {

@@ -15,13 +15,18 @@ import { /* ... */ } from "@flyck/share";
 
 | Name | Kind | Summary | Source |
 | --- | --- | --- | --- |
+| `onIncomingShare` | function | Calls `listener` each time another app shares to this one while it runs, after its files are copied. | `packages/share/src/index.ts` |
 | `share` | function | Opens the system share sheet and resolves when it closes. | `packages/share/src/index.ts` |
+| `takeIncomingShare` | function | The share another app sent to this one that has not been taken yet, returned once: its text, subject and files copied into the app's cache. | `packages/share/src/index.ts` |
 
 ## Types
 
 | Name | Kind | Summary | Source |
 | --- | --- | --- | --- |
+| `IncomingShare` | interface | Content another app shared to this one, copied into the app's cache. | `packages/share/src/specs/Share.nitro.ts` |
 | `ShareActivity` | type | An iOS activity the sheet can hide, or the raw identifier of another app's activity. | `packages/share/src/index.ts` |
+| `ShareAnchor` | interface | A rectangle in the window, in points: what the iPad popover points at. | `packages/share/src/specs/Share.nitro.ts` |
+| `ShareAnchorView` | interface | A view the iPad popover can point at: anything with its frame in the window, such as a `ViewRef`. | `packages/share/src/index.ts` |
 | `ShareResult` | type | How the share sheet ended: whether the user picked a target, and which one. | `packages/share/src/index.ts` |
 | `ShareRouteOptions` | type | Shares a route's universal link; `to` and `params` are typed like a `Link`'s. | `packages/share/src/index.ts` |
 | `ShareUrlOptions` | interface | Shares a URL, files, or both. | `packages/share/src/index.ts` |

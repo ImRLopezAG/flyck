@@ -43,6 +43,19 @@ export const Route = createFileRoute("/_tabs/b")({
 
 <DeviceMedia name="navigation" video caption="Pushing two notes onto the Notes stack, going back, and switching tabs." />
 
+## Tab order
+
+Tabs show in file order, which is alphabetical by folder. A tabs layout's `tabOrder` lists the tabs by folder name to order them; tabs it leaves out follow in file order:
+
+```tsx title="src/routes/_tabs.tsx"
+export const Route = createFileRoute("/_tabs")({
+  navigator: "tabs",
+  tabOrder: ["updates", "calls", "communities", "chats", "you"],
+});
+```
+
+The order applies to the native tab bar on both platforms and to the router's tab outlets.
+
 ## Tab options
 
 A tab's `screen` options and its layout's `screenOptions` take these tab bar options:
@@ -82,6 +95,46 @@ export const Route = createFileRoute("/_tabs")({
 The option is type-checked against the layout's own slots. On iOS 26 and later the slot renders into `UITabBarController.bottomAccessory`. On earlier iOS it is a bar above the tab bar, and on Android a bar above the bottom navigation. The slot keeps its own routes and stack, and hides with the tab bar when a screen sets `tabBarHidden`.
 
 Inside the accessory, `useTabAccessoryPlacement()` returns `'inline'` (beside the minimized iOS 26 tab bar, with room for one line) or `'expanded'` (above it). It is always `'expanded'` before iOS 26, on Android and outside an accessory.
+
+## Drawer
+
+`navigator: "drawer"` wraps a layout's child routes in a native drawer. The drawer is not a stack of its own: each child route is still a screen of the navigator above it, and the drawer renders around that screen's content. Its items link to the child routes; picking one replaces the current screen, and the item that matches the location (its path, and every search param it names) shows selected.
+
+```tsx title="src/routes/_tabs/chats/_lists.tsx"
+export const Route = createFileRoute("/_tabs/chats/_lists")({
+  navigator: "drawer",
+  // A function re-runs when the router invalidates, so badges stay current. Like `screen`, it
+  // receives `{ t }`, so @flyck/i18n translates the titles.
+  drawer: ({ t }) => ({
+    title: t("Lists"),
+    items: [
+      { id: "all", title: "All chats", icon: { ios: "bubble.left.and.bubble.right", android: "ic_chat" }, to: "/chats" },
+      { id: "unread", title: "Unread", to: "/chats", search: { filter: "unread" }, badge: unreadCount() },
+    ],
+    sections: [{ title: "Your lists", items: [{ id: "work", title: "Work", to: "/chats", search: { list: "work" } }] }],
+    type: "automatic", // or "modal" | "permanent"
+    width: 300,
+    navigationIcon: true, // Android: the menu glyph in the top app bar; false leaves it out
+  }),
+});
+```
+
+Items take a `title`, an `icon` (an SF Symbol and an Android drawable), a `badge`, a target (`to`, `params`, `search`) or an `onPress`, and an `accessibilityLabel`. Screens under the layout take the screen options of the stack above it.
+
+`useDrawer()` returns `open`, `close`, `toggle`, `isOpen` and `isDocked`. Outside React, such as a header item's `onPress`, `openDrawer()`, `closeDrawer()` and `toggleDrawer()` act on the focused screen's drawer, and `drawerToggleItem()` is a ready header item.
+
+| Platform | Narrow window | Wide window |
+| --- | --- | --- |
+| iOS | A `.sidebar` list in a UIKit panel presented from the leading edge, with a dimming view. A screen-edge pan drives the presentation interactively; a pan, a tap on the dimming view or the VoiceOver escape gesture closes it. | The same list in the primary column of a `UISplitViewController`, docked beside the content. |
+| Android | A Material modal navigation drawer: a `NavigationView` in a `DrawerLayout` attached to the window, over the top app bar, the bottom navigation and the status bar, with an edge swipe, a scrim and predictive back, which shrinks and closes the panel. The first screen of the stack shows the menu glyph as its top app bar's navigation icon, which opens it. | A standard drawer: the `NavigationView` beside the content. |
+
+`automatic` docks the list on a regular-width iOS window at least `width + 480` points wide, and on an Android window of Material's expanded width (840dp). The docked list moves the content aside by its width, on the leading side, so right-to-left layouts mirror.
+
+Why not a `UISplitViewController` on iPhone too: in a compact width a split view collapses to one column and shows the sidebar as a pushed screen, not a drawer. A panel that UIKit presents with a custom transition is the closest native drawer there: the animation, the interactive pan and the dimming are UIKit's, not JavaScript's. Like the split view's own sidebar, it covers the bars of the screen it opens over.
+
+On Android the navigation icon is added to the stack's first screen while the drawer is modal. It is left out while the list is docked, on screens that can go back (they keep their back arrow), when the route sets its own `headerLeftItems`, and when the layout sets `navigationIcon: false`. Only the focused screen's leading edge opens the drawer: while it is closed, the window-level drawer passes every other touch to the app.
+
+Limits: on Android a touch that starts within 20dp of the leading edge of the drawer's screen goes to the drawer, as in any `DrawerLayout`, so a tap there does not reach the content; with gesture navigation the system's back gesture takes the outermost edge first. Material 3's selected-item colour comes from the app's theme, not from the route.
 
 ## How sync works
 

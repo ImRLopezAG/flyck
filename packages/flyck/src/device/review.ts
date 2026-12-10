@@ -4,10 +4,10 @@ interface NativeReview {
   request(): Promise<void>;
 }
 
-const module: DeviceModule = { pkg: "@flyck/device-review", name: "review.Review" };
+const module: DeviceModule = { pkg: "@flyck/device/review", name: "review.Review" };
 
 /**
- * The system review prompt. Needs `@flyck/device-review`: `AppStore.requestReview` on iOS
+ * The system review prompt. Needs `@flyck/device/review`: `AppStore.requestReview` on iOS
  * and Play In-App Review on Android.
  */
 export const review = {

@@ -1188,7 +1188,7 @@ index 51580e66246f5ea95e3b413670181c6a99f0ae7e..31190f38b847ad357933df781123837d
  
    private func notifyPop(_ removedCount: Int) {
 diff --git a/Sources/NitroUINavigation/HybridNavigationTabs.swift b/Sources/NitroUINavigation/HybridNavigationTabs.swift
-index 261bc62209f17ba4ab25d13182aa0fde731b2ac1..3892d60c4e8a5a91460692a7b24acb84e4c70aaa 100644
+index 261bc62..c6f2514 100644
 --- a/Sources/NitroUINavigation/HybridNavigationTabs.swift
 +++ b/Sources/NitroUINavigation/HybridNavigationTabs.swift
 @@ -11,19 +11,122 @@ final class HybridNavigationTabs: HybridNavigationTabsSpec {
@@ -1345,7 +1345,7 @@ index 261bc62209f17ba4ab25d13182aa0fde731b2ac1..3892d60c4e8a5a91460692a7b24acb84
      screens.removeAll { $0 === child }
      child.parentReference = nil
      updateControllers()
-@@ -80,19 +192,481 @@ final class HybridNavigationTabs: HybridNavigationTabsSpec {
+@@ -80,19 +192,506 @@ final class HybridNavigationTabs: HybridNavigationTabsSpec {
      return ListenerSubscription(remove: remove)
    }
  
@@ -1386,8 +1386,7 @@ index 261bc62209f17ba4ab25d13182aa0fde731b2ac1..3892d60c4e8a5a91460692a7b24acb84
 +  private func emitReselect(_ index: Int) {
 +    // A deeper stack pops to its root natively, as the back button does, so it slides and the router
 +    // follows from the stack's own pop report. Only a tap at the root reaches JS, to scroll to the top.
-+    if index == Int(selectedIndex), let stack = selectedLeafController()?.navigationController,
-+       stack.viewControllers.count > 1 {
++    if index == Int(selectedIndex), let stack = selectedTabStack(), stack.viewControllers.count > 1 {
 +      // A screen that prevents removal is asked first, as with its back button, and nothing pops.
 +      if let screen = (stack as? ScreenNavigationController)?.visibleScreen, screen.preventNativeDismiss {
 +        screen.notifyDismissAttempt()
@@ -1404,6 +1403,32 @@ index 261bc62209f17ba4ab25d13182aa0fde731b2ac1..3892d60c4e8a5a91460692a7b24acb84
 +    for listener in Array(reselectListeners.values) {
 +      do { try listener.callSync(value) } catch { UIErrorHandler.report(error) }
 +    }
++  }
++
++  /// The stack a re-tap pops. The tab's own stack is the first navigation controller inside the tab's
++  /// screen (the leaf's `navigationController` is not it when the tabs sit in an outer stack, and
++  /// popping that one would close the tabs). When a screen in it holds a nested stack, the deepest
++  /// stack along the visible path that can go back pops first, as its back button would.
++  private func selectedTabStack() -> UINavigationController? {
++    guard let screen = screens[safe: Int(selectedIndex)] else { return nil }
++    var queue: [UIViewController] = [screen.viewController.viewController]
++    var root: UINavigationController?
++    while root == nil, !queue.isEmpty {
++      let controller = queue.removeFirst()
++      if let stack = controller as? UINavigationController { root = stack } else { queue.append(contentsOf: controller.children) }
++    }
++    guard let root else { return nil }
++    var deepest: UINavigationController? = root.viewControllers.count > 1 ? root : nil
++    var controller: UIViewController? = root.topViewController
++    while let current = controller {
++      if let stack = current as? UINavigationController {
++        if stack.viewControllers.count > 1 { deepest = stack }
++        controller = stack.topViewController
++      } else {
++        controller = current.children.last(where: { $0.viewIfLoaded?.window != nil && $0.view.isHidden == false })
++      }
++    }
++    return deepest ?? root
 +  }
 +
 +  /// The visible controller of the selected tab, through the stacks inside it.
@@ -1831,7 +1856,7 @@ index 261bc62209f17ba4ab25d13182aa0fde731b2ac1..3892d60c4e8a5a91460692a7b24acb84
      let currentListeners = Array(listeners.values)
      let indexValue = Double(index)
      for listener in currentListeners {
-@@ -104,3 +678,48 @@ final class HybridNavigationTabs: HybridNavigationTabsSpec {
+@@ -104,3 +691,48 @@ final class HybridNavigationTabs: HybridNavigationTabsSpec {
      }
    }
  }

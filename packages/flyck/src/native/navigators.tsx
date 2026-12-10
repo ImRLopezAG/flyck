@@ -9,6 +9,8 @@ import type { ScreenOptions } from "../router/augment";
 import { SlotOutletContext, type RenderNavigator } from "../router/context";
 import type { AnyFlyck } from "../router/createRouter";
 import { useRouter } from "../router/hooks";
+import { Matches } from "../router/Matches";
+import { DrawerNavigator } from "./drawer";
 import { OutletStack, SyncedContainer, useOutlets } from "./OutletStack";
 import { useOptionalTheme } from "../extensions/presentation";
 // i18n — begin
@@ -37,6 +39,10 @@ const Tabs = createBottomTabNavigator();
  * stack, whose screens render from the tab route down.
  */
 function TabsNavigator({ layoutId, tabs, depth }: { layoutId: string; tabs: readonly string[]; depth: number }) {
+  // Route and layout option functions (`screen`, `screenOptions`, tab badges) read state outside
+  // React by contract and re-run whenever this renders, as after router.invalidate(). The React
+  // Compiler would memoise their results against unchanged arguments, so this never compiles.
+  "use no memo";
   const router = useRouter() as AnyFlyck;
   const { snapshot } = useOutlets();
   // The tab navigator mounts on the tab the router focuses; later switches go through the reconciler.
@@ -133,6 +139,15 @@ function RootNavigator() {
 export function createRenderNavigator(router: AnyFlyck): RenderNavigator {
   return (match: AnyRouteMatch, depth: number) => {
     if (depth === 0 && match.routeId === "__root__") return <RootNavigator />;
+    const navigator = (router.routesById as Record<string, AnyRoute>)[match.routeId]?.options.navigator;
+    if (navigator === "drawer") {
+      // A drawer wraps the child route in place, inside the screen it shows in.
+      return (
+        <DrawerNavigator layoutId={match.routeId}>
+          <Matches depth={depth + 1} />
+        </DrawerNavigator>
+      );
+    }
     const info = router.navigators[match.routeId];
     if (info?.kind !== "tabs") return undefined;
     return <TabsNavigator layoutId={match.routeId} tabs={info.tabs} depth={depth + 1} />;

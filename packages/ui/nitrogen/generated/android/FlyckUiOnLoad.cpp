@@ -40,6 +40,11 @@
 #include <FlyckUi/private/JHybridControlIconSpec.hpp>
 #include <FlyckUi/private/JHybridControlPagerSpec.hpp>
 #include <FlyckUi/private/JHybridControlRefreshSpec.hpp>
+#include <FlyckUi/private/JHybridFlyckListCellViewSpec.hpp>
+#include <FlyckUi/private/JHybridFlyckListViewSpec.hpp>
+#include <FlyckUi/private/JCallback_void_FlyckListScrollEvent.hpp>
+#include <FlyckUi/private/JCallback_void_double_std__shared_ptr_margelo__nitro__renderer__HybridViewSpec__std__string_double.hpp>
+#include <FlyckUi/private/JCallback_void_Callback_void___.hpp>
 #include <FlyckUi/private/JHybridHostingProbeSpec.hpp>
 #include <FlyckUi/private/JHybridToastOverlaySpec.hpp>
 
@@ -78,6 +83,11 @@ namespace margelo::nitro::flyck_ui {
     margelo::nitro::flyck_ui::JHybridControlIconSpec::CxxPart::registerNatives();
     margelo::nitro::flyck_ui::JHybridControlPagerSpec::CxxPart::registerNatives();
     margelo::nitro::flyck_ui::JHybridControlRefreshSpec::CxxPart::registerNatives();
+    margelo::nitro::flyck_ui::JHybridFlyckListCellViewSpec::CxxPart::registerNatives();
+    margelo::nitro::flyck_ui::JHybridFlyckListViewSpec::CxxPart::registerNatives();
+    margelo::nitro::flyck_ui::JCallback_void_FlyckListScrollEvent::registerNatives();
+    margelo::nitro::flyck_ui::JCallback_void_double_std__shared_ptr_margelo__nitro__renderer__HybridViewSpec__std__string_double::registerNatives();
+    margelo::nitro::flyck_ui::JCallback_void_Callback_void___::registerNatives();
     margelo::nitro::flyck_ui::JHybridHostingProbeSpec::CxxPart::registerNatives();
     margelo::nitro::flyck_ui::JHybridToastOverlaySpec::CxxPart::registerNatives();
 
@@ -109,6 +119,8 @@ namespace margelo::nitro::flyck_ui {
     HybridClassRegistry::registerHybridClass("flyck_ui.ControlIcon", JHybridControlIconSpec::Class::get());
     HybridClassRegistry::registerHybridClass("flyck_ui.ControlPager", JHybridControlPagerSpec::Class::get());
     HybridClassRegistry::registerHybridClass("flyck_ui.ControlRefresh", JHybridControlRefreshSpec::Class::get());
+    HybridClassRegistry::registerHybridClass("flyck_ui.FlyckListCellView", JHybridFlyckListCellViewSpec::Class::get());
+    HybridClassRegistry::registerHybridClass("flyck_ui.FlyckListView", JHybridFlyckListViewSpec::Class::get());
     HybridClassRegistry::registerHybridClass("flyck_ui.HostingProbe", JHybridHostingProbeSpec::Class::get());
     HybridClassRegistry::registerHybridClass("flyck_ui.ToastOverlay", JHybridToastOverlaySpec::Class::get());
   }

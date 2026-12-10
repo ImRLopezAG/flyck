@@ -5,7 +5,7 @@ import type { NavigatorKind } from "../router/augment";
 /** Route id → the navigator that layout route renders. */
 export type NavigatorMap = Map<string, NavigatorKind>;
 
-const KINDS: readonly string[] = ["stack", "tabs", "split"];
+const KINDS: readonly string[] = ["stack", "tabs", "split", "drawer"];
 
 type Node = { type: string; [key: string]: unknown };
 
@@ -66,7 +66,7 @@ export function readNavigator(file: string, code = readFileSync(file, "utf8")): 
       return value.value as NavigatorKind;
     }
     throw new Error(
-      `${file}: "navigator" must be the string literal "stack", "tabs" or "split", so the route tree can be typed.`,
+      `${file}: "navigator" must be the string literal "stack", "tabs", "split" or "drawer", so the route tree can be typed.`,
     );
   }
   return undefined;

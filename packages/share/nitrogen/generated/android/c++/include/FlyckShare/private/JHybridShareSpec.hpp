@@ -15,7 +15,12 @@
 #include <FlyckShare/private/JNativeShareResult.hpp>
 #include <NitroModules/JNIConverter+Promise.hpp>
 #include <NitroModules/JSIConverter+JTypedPromise.hpp>
+#include <FlyckShare/private/JIncomingShare.hpp>
+#include <NitroModules/JNIConverter+Optional.hpp>
+#include <NitroModules/JSIConverter+JOptional.hpp>
 #include <FlyckShare/private/JNativeShareRequest.hpp>
+#include <FlyckShare/private/JCallback_void_IncomingShare.hpp>
+#include <NitroModules/JNIConverter+Callback.hpp>
 #include <FlyckShare/private/JHybridShareSpec.hpp>
 #include <memory>
 #include <NitroModules/JNIConverter+HybridObject.hpp>
@@ -71,6 +76,8 @@ namespace margelo::nitro::flyck_share {
   public:
     // Methods
     jni::local_ref<JTypedPromise<jni::local_ref<JNativeShareResult>>> share(const jni::local_ref<JNativeShareRequest>& request);
+    jni::local_ref<JOptional<JIncomingShare>> takeIncoming();
+    void setIncomingListener(const jni::local_ref<JOptional<JCallback<margelo::nitro::flyck_share::JCallback_void_IncomingShare::JavaPart>>>& listener);
 
   public:
     // Constructor and static members

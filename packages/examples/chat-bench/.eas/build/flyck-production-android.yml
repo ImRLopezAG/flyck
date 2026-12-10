@@ -1,0 +1,31 @@
+# Runs `flyck release android` on an EAS Build worker and uploads the signed artifact. Signing comes
+# from EAS environment variables (the keystore and .p8 as file variables):
+# FLYCK_ANDROID_KEYSTORE, FLYCK_ANDROID_KEYSTORE_PASSWORD, FLYCK_ANDROID_KEY_ALIAS, FLYCK_ANDROID_KEY_PASSWORD.
+build:
+  name: Flyck production (android)
+  steps:
+    - eas/checkout
+    - run:
+        name: Install Bun
+        command: curl -fsSL https://bun.sh/install | bash
+    - run:
+        name: Install dependencies
+        command: |
+          export PATH="$HOME/.bun/bin:$PATH"
+          cd "$(git rev-parse --show-toplevel)"
+          bun install --frozen-lockfile
+          bunx turbo run build --filter=@flyck/chat-bench^...
+    - run:
+        name: flyck release android
+        id: release
+        outputs: [artifact]
+        command: |
+          export PATH="$HOME/.bun/bin:$PATH"
+          rm -f "$HOME/.gradle/init.gradle"
+          bunx flyck release android
+          set-output artifact "$(ls "$PWD"/dist/release/android/*.aab)"
+    - eas/upload_artifact:
+        name: Upload the artifact
+        inputs:
+          # A path relative to the app root isn't found, so the build step passes an absolute one.
+          path: ${ steps.release.artifact }

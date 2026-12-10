@@ -17,6 +17,7 @@ const core = new Set([
   "screen",
   "slots",
   "state",
+  "store",
   "toast",
   "window",
 ]);

@@ -58,7 +58,7 @@ bun add flyck@alpha @flyck/ui@alpha @flyck/style@alpha
 
 Add the pinned packages at the exact versions above, without `^` or `~`, because Flyck's native code is built against them. React, `@react-navigation/core` and the Nitro UI runtime packages are exact peer dependencies of `flyck`, so the package manager warns when one drifts.
 
-Before the first npm release, add your app to the Flyck repository's Bun workspace (as `packages/examples/sync-lab` is), depend on Flyck's packages with `workspace:*`, and run `bun install` at the repository root.
+Before the first npm release, add your app to the Flyck repository's Bun workspace (as `packages/examples/chat-bench` is), depend on Flyck's packages with `workspace:*`, and run `bun install` at the repository root.
 
 </Step>
 <Step>
@@ -76,7 +76,7 @@ Nitro UI's bundler loads plugins from `bundler.plugins`. The minimum is the bare
 }
 ```
 
-Options go in a tuple, as in sync-lab: `["flyck/plugin", { "linking": { "schemes": ["myapp"] } }]`. The defaults are `srcDirectory: "src"`, `routesDirectory: "routes"`, `generatedRouteTree: "routeTree.gen.ts"`, `routeFileIgnorePrefix: "-"`, `routerEntry: "./router.tsx"` (the last three paths are relative to `srcDirectory`) and `platformRoutes: "notFound"` (`packages/flyck/src/plugin/options.ts`). Unknown keys are an error. See [Configuration](/docs/guides/configuration).
+Options go in a tuple, as in chat-bench: `["flyck/plugin", { "linking": { "schemes": ["chatbench"] } }]`. The defaults are `srcDirectory: "src"`, `routesDirectory: "routes"`, `generatedRouteTree: "routeTree.gen.ts"`, `routeFileIgnorePrefix: "-"`, `routerEntry: "./router.tsx"` (the last three paths are relative to `srcDirectory`) and `platformRoutes: "notFound"` (`packages/flyck/src/plugin/options.ts`). Unknown keys are an error. See [Configuration](/docs/guides/configuration).
 
 `flyck/plugin` loads `@flyck/ui` and `@flyck/style` itself, so they need no entry. Feature packages each add their own entry, which `flyck add` writes.
 

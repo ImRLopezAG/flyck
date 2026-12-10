@@ -131,4 +131,23 @@ object PatchedNitroUi {
     }
     reflect("materialLook") { set.invoke(seed!!.instance, seedColor, dynamic) }
   }
+
+  // androidBundleProvider — lets a module pick the JavaScript bundle file each Release start runs.
+  private val hostSetBundleFileProvider by lazy { host?.method("setBundleFileProvider", Function1::class.java) }
+  private val hostSetBundleLoadFailed by lazy { host?.method("setBundleLoadFailed", Function2::class.java) }
+
+  /**
+   * Hands Nitro UI the bundle file to run on each Release start and reload, and a callback for when
+   * that file throws while loading. Returns false, after one warning, on stock Nitro UI.
+   */
+  fun setBundleProvider(provider: (Context) -> String?, loadFailed: (String, Throwable) -> Unit): Boolean {
+    val setProvider = hostSetBundleFileProvider
+    val setFailed = hostSetBundleLoadFailed
+    if (setProvider == null || setFailed == null) {
+      warnOnce("androidBundleProvider", "the nitro-ui-runtime bundle provider from Flyck's patch (0.4.0 lacks it)")
+      return false
+    }
+    if (reflect("androidBundleProvider") { setProvider.invoke(host!!.instance, provider) } == null) return false
+    return reflect("androidBundleProvider") { setFailed.invoke(host!!.instance, loadFailed) } != null
+  }
 }

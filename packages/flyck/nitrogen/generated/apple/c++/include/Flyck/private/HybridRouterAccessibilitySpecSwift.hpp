@@ -61,6 +61,7 @@ namespace margelo::nitro::flyck {
     ::Flyck::AccessibilitySubscription addListener(const Callback<void(const ::Flyck::AccessibilityState&)>& listener);
     void moveFocus(const swift::String& target, const swift::String& announcement, bool custom);
     double trackedActionTargets();
+    void setElement(const ::NitroUIRenderer::HybridViewSpec_cxx& view, const swift::String& label, const swift::String& hint, bool button);
     // Constructor
     static ::Flyck::HybridRouterAccessibilitySpec_cxx constructor();
 
