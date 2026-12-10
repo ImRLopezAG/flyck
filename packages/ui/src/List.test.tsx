@@ -1,4 +1,3 @@
-import type { ReactElement } from "react";
 import { beforeEach, describe, expect, test, vi } from "vite-plus/test";
 
 // The List routes its own instances to flyck's native view through NitroUI's view registry.
@@ -25,6 +24,7 @@ vi.mock("nitro-core", () => ({
         setHorizontal(horizontal: boolean) {
           this.record.horizontal = horizontal;
         }
+        setOnScroll() {}
         simulateTouch(touching: boolean) {
           this.record.touching = touching;
         }
@@ -34,26 +34,32 @@ vi.mock("nitro-core", () => ({
 }));
 
 const { List, simulateListTouch } = await import("./List");
-const { List: NitroList } = await import("nitro-ui-renderer");
+const { createListDataSource, renderedLists } = await import("../test/stubs/nitro-ui-renderer");
+const testRenderer = await import("react-test-renderer");
+(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
-type Rendered = ReactElement<Record<string, unknown>>;
-const render = (props: Record<string, unknown>) =>
-  (List as unknown as (props: Record<string, unknown>) => Rendered)(props);
+/** Installs the factory, as the first List render does. */
+const render = (_props: Record<string, unknown>) =>
+  testRenderer.act(() => {
+    testRenderer.create(<List data={[]} renderItem={() => null} />);
+  });
 
 describe("flyck List", () => {
   beforeEach(() => {
     created.length = 0;
   });
 
-  test("renders NitroUI's List with every prop, plus the marker that selects flyck's native view", () => {
-    const element = render({ dataSource: "source", renderers: {}, anchorItem: { type: "row", key: "1" } });
-    expect(element.type).toBe(NitroList);
-    expect(element.props).toEqual({
-      dataSource: "source",
-      renderers: {},
-      anchorItem: { type: "row", key: "1" },
-      flyckNativeList: true,
+  test("a data-source List renders NitroUI's List with its props, plus the marker that selects flyck's native view", () => {
+    const { create, act } = testRenderer;
+    const source = createListDataSource();
+    act(() => {
+      create(<List dataSource={source as never} renderers={{}} anchorItem={{ type: "row", key: "1" } as never} />);
     });
+    const props = renderedLists.at(-1)!;
+    expect(props.dataSource).toBe(source);
+    expect(props.anchorItem).toEqual({ type: "row", key: "1" });
+    expect(props.flyckNativeList).toBe(true);
+    expect(props.flyckListHandle).toEqual({ current: undefined });
   });
 
   test("the ListView factory builds flyck's view for a flyck List and NitroUI's for any other", () => {

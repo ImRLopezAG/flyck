@@ -7,7 +7,9 @@
     "apps/*",
     "packages/*",
     "packages/examples/*",
-    "packages/examples/*/Modules/*"
+    "packages/examples/*/Modules/*",
+    "!packages/examples/list-bench-flashlist",
+    "!packages/examples/list-bench-legendlist"
   ],
   "type": "module",
   "scripts": {

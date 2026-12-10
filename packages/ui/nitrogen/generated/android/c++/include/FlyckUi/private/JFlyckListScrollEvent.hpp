@@ -10,6 +10,9 @@
 #include <fbjni/fbjni.h>
 #include <NitroModules/JSIConverter.hpp>
 #include <FlyckUi/private/JFlyckListPoint.hpp>
+#include <FlyckUi/private/JFlyckListSize.hpp>
+#include <NitroModules/JNIConverter+Primitives.hpp>
+#include <NitroModules/JSIConverter+JNIPrimitives.hpp>
 
 namespace margelo::nitro::flyck_ui {
 
@@ -19,14 +22,34 @@ namespace margelo::nitro::flyck_ui {
   struct JFlyckListScrollEvent final : public jni::JavaClass<JFlyckListScrollEvent> {
     static constexpr auto kJavaDescriptor = "Lcom/margelo/nitro/flyck_ui/FlyckListScrollEvent;";
 
-    static jni::local_ref<JFlyckListScrollEvent> create(jni::alias_ref<JFlyckListPoint> contentOffset) {
+    static jni::local_ref<JFlyckListScrollEvent> create(jni::alias_ref<JFlyckListPoint> contentOffset, jni::alias_ref<JFlyckListSize> contentSize, jni::alias_ref<JFlyckListSize> layoutMeasurement, jdouble firstVisibleIndex, jdouble lastVisibleIndex) {
       static const auto clazz = javaClassStatic();
-      static const auto create = clazz->getStaticMethod<JFlyckListScrollEvent(jni::alias_ref<JFlyckListPoint>)>("fromCpp");
-      return create(clazz, contentOffset);
+      static const auto create = clazz->getStaticMethod<JFlyckListScrollEvent(jni::alias_ref<JFlyckListPoint>, jni::alias_ref<JFlyckListSize>, jni::alias_ref<JFlyckListSize>, jdouble, jdouble)>("fromCpp");
+      return create(clazz, contentOffset, contentSize, layoutMeasurement, firstVisibleIndex, lastVisibleIndex);
     }
 
     jni::local_ref<JFlyckListPoint> getContentOffset() const {
       static const auto field = javaClassStatic()->getField<JFlyckListPoint>("contentOffset");
+      return getFieldValue(field);
+    }
+
+    jni::local_ref<JFlyckListSize> getContentSize() const {
+      static const auto field = javaClassStatic()->getField<JFlyckListSize>("contentSize");
+      return getFieldValue(field);
+    }
+
+    jni::local_ref<JFlyckListSize> getLayoutMeasurement() const {
+      static const auto field = javaClassStatic()->getField<JFlyckListSize>("layoutMeasurement");
+      return getFieldValue(field);
+    }
+
+    jdouble getFirstVisibleIndex() const {
+      static const auto field = javaClassStatic()->getField<jdouble>("firstVisibleIndex");
+      return getFieldValue(field);
+    }
+
+    jdouble getLastVisibleIndex() const {
+      static const auto field = javaClassStatic()->getField<jdouble>("lastVisibleIndex");
       return getFieldValue(field);
     }
   };
