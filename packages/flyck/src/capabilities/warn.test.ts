@@ -30,7 +30,7 @@ describe("capability warnings", () => {
     gateScreenOptions(options);
     expect(gateCapability("headerSearch")).toBe(false);
     expect(warn).toHaveBeenCalledTimes(1);
-    expect(warn.mock.calls[0]![0]).toMatch(/headerSearch needs a nitro-ui-navigation release with it .*0\.4\.0/);
+    expect(warn.mock.calls[0]![0]).toMatch(/headerSearch needs a nitro-ui-navigation release with it .*0\.6\.0/);
     expect(warn.mock.calls[0]![0]).toContain("https://github.com/margelo/nitro-ui/pull/1254");
   });
 
