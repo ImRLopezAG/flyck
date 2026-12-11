@@ -1,6 +1,7 @@
 import "./app";
 import { describe, expect, it, waitFor } from "nitro-ui-harness";
 import { isNotFound } from "flyck";
+import { Platform } from "nitro-ui-core";
 import { simulateListTouch } from "@flyck/ui";
 import { renderRouter } from "@flyck/testing";
 import { routeTree } from "../src/routeTree.gen";
@@ -133,8 +134,10 @@ describe("chat-bench", () => {
     const { chat } = await open();
     await frames();
     const row = chat.engine.lastMessageItem.key;
-    // Catch the rows mid-slide: the list follows an arrival by sliding them up by the arrival's
-    // height. A frame can miss the whole slide on a loaded device, so try a few arrivals.
+    // Catch the rows mid-slide: on Android the list follows an arrival by sliding them up by the
+    // arrival's height. A frame can miss the whole slide on a loaded device, so try a few arrivals.
+    // iOS follows in one jump, with no slide to catch: there the finger lands after it.
+    const slides = Platform.OS === "android";
     let landed: number | undefined;
     for (let attempt = 0; attempt < 3 && landed === undefined; attempt++) {
       const start = chat.rowFrame(row)!.y;
@@ -146,7 +149,7 @@ describe("chat-bench", () => {
         await frames(1);
         const y = chat.rowFrame(row)!.y;
         if (y >= start - 0.5) continue;
-        if (y > start - travel + 0.5) landed = y;
+        if (y > start - travel + 0.5 || !slides) landed = y;
         break;
       }
       if (landed === undefined) await waitFor(() => expect(chat.isAtBottom()).toBe(true), { timeout: 3000 });
