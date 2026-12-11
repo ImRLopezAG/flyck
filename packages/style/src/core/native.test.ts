@@ -5,8 +5,16 @@ describe("schemePair", () => {
   test("colours that differ per scheme become pairs; equal values stay plain", () => {
     expect(
       schemePair(
-        { layout: { padding: 8 }, style: { background: 1, borderColor: 5, cornerRadius: 4 }, text: { color: 3, fontSize: 12 } },
-        { layout: { padding: 8 }, style: { background: 2, borderColor: 5, cornerRadius: 4 }, text: { color: 4, fontSize: 12 } },
+        {
+          layout: { padding: 8 },
+          style: { background: 1, borderColor: 5, cornerRadius: 4 },
+          text: { color: 3, fontSize: 12 },
+        },
+        {
+          layout: { padding: 8 },
+          style: { background: 2, borderColor: 5, cornerRadius: 4 },
+          text: { color: 4, fontSize: 12 },
+        },
       ),
     ).toEqual({
       layout: { padding: 8 },
@@ -20,10 +28,7 @@ describe("schemePair", () => {
     expect(schemePair({ style: { opacity: 1 } }, { style: { opacity: 0.5 } })).toBeUndefined();
     expect(schemePair({ style: { background: 1 } }, { style: {} })).toBeUndefined();
     expect(
-      schemePair(
-        { style: { background: 1 } },
-        { style: { background: { type: "linear-gradient", colors: [1, 2] } } },
-      ),
+      schemePair({ style: { background: 1 } }, { style: { background: { type: "linear-gradient", colors: [1, 2] } } }),
     ).toBeUndefined();
     expect(schemePair({ text: { fontSize: 12 } }, { text: { fontSize: 14 } })).toBeUndefined();
   });
@@ -34,7 +39,10 @@ describe("pressedSlot", () => {
     expect(
       pressedSlot(
         { style: { background: 1 }, transition: { keys: ["scale"], duration: 0.2, curve: "easeOut" } },
-        { style: { background: 2, scale: 0.95, opacity: 0.5 }, transition: { keys: ["scale"], duration: 0.2, curve: "easeOut" } },
+        {
+          style: { background: 2, scale: 0.95, opacity: 0.5 },
+          transition: { keys: ["scale"], duration: 0.2, curve: "easeOut" },
+        },
       ),
     ).toEqual({ backgroundColor: 2, scale: 0.95, opacity: 0.5, duration: 0.2 });
   });

@@ -57,8 +57,11 @@ export function compileClassName(sheet: StyleSheet, className: string): Compiled
     // A variable set at runtime or by an ancestor is only known on device.
     if (dependsOnSchemeOnly(deps) && !deps.inherits && !deps.runtime) {
       const resolve = (scheme: string) =>
-        resolveStyle({ layers, table, active: (condition) => condition.kind === "scheme" && condition.value === scheme })
-          .native;
+        resolveStyle({
+          layers,
+          table,
+          active: (condition) => condition.kind === "scheme" && condition.value === scheme,
+        }).native;
       const schemes = schemePair(resolve("light"), resolve("dark"));
       if (schemes !== undefined) descriptor.schemes = schemes;
     }

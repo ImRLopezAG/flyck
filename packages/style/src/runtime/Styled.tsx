@@ -306,11 +306,14 @@ export function Styled(props: StyledProps) {
     // A Text on Android has no native pressed style; group starters feed their state through React.
     if (ownPress && __t !== true && Component === View && groups.length === 0) {
       const schemes = uses(conditions, "scheme") ? (["light", "dark"] as const) : (["light"] as const);
-      const found = schemes.map((value) => pressedSlot(resolveWith(value, false).native, resolveWith(value, true).native));
+      const found = schemes.map((value) =>
+        pressedSlot(resolveWith(value, false).native, resolveWith(value, true).native),
+      );
       if (found[0] !== undefined && found.every((slot) => sameSlot(slot, found[0]))) press = found[0];
     }
-    const left = conditions.filter((condition) => !(press !== undefined && condition.kind === "state"
-      && condition.value === "active"));
+    const left = conditions.filter(
+      (condition) => !(press !== undefined && condition.kind === "state" && condition.value === "active"),
+    );
     if (
       !colorSchemeIsNative() ||
       left.length === 0 ||
@@ -352,7 +355,21 @@ export function Styled(props: StyledProps) {
   const resolved = useMemo(
     () => (slots.schemes !== undefined ? { native: slots.schemes, vars: inherited } : resolveWith(scheme, pressed)),
     // oxlint-disable-next-line react-hooks/exhaustive-deps -- generation stands for the live style table
-    [descriptor, deps, inline, inherited, insets, scheme, motion, size, pressed, focused, groupState, generation, slots],
+    [
+      descriptor,
+      deps,
+      inline,
+      inherited,
+      insets,
+      scheme,
+      motion,
+      size,
+      pressed,
+      focused,
+      groupState,
+      generation,
+      slots,
+    ],
   );
 
   const native = resolved.native;
