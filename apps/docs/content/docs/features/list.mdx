@@ -1,11 +1,11 @@
 ---
 title: List
-description: flyck's recycling native List and SectionList, with FlashList v2 and Legend List props, on its own native view with fixes NitroUI 0.4.0 doesn't have yet.
+description: flyck's recycling native List and SectionList, with FlashList v2 and Legend List props, on its own native view with fixes NitroUI 0.6.0 doesn't have yet.
 ---
 
 <Status kind="partial" />
 
-`List` from `@flyck/ui` is a recycling native list. Its native view is flyck's own (`FlyckListView`: a `UICollectionView` on iOS and a `RecyclerView` on Android), which adds fixes that NitroUI 0.4.0's `List` doesn't have yet. It takes two forms:
+`List` from `@flyck/ui` is a recycling native list. Its native view is flyck's own (`FlyckListView`: a `UICollectionView` on iOS and a `RecyclerView` on Android), which adds fixes that NitroUI 0.6.0's `List` doesn't have yet. It takes two forms:
 
 - The FlashList v2 / Legend List form: `data`, `renderItem`, `keyExtractor`, `getItemType` and the rest. See [Coming from FlashList / Legend List](#coming-from-flashlist--legend-list).
 - NitroUI's form: a `ListDataSource`, `renderers` and `anchorItem`, with the same props as NitroUI's `List`.
@@ -14,9 +14,9 @@ description: flyck's recycling native List and SectionList, with FlashList v2 an
 
 ```tsx
 import { List } from "@flyck/ui";
-import { createListDataSource } from "nitro-ui-renderer";
+import { ListDataSource } from "nitro-ui-renderer";
 
-const source = createListDataSource<{ message: Message }>();
+const source = new ListDataSource<{ message: Message }>();
 source.replaceData(messages.map((message) => ({ type: "message", key: message.id, data: message, height: heightOf(message) })));
 
 <List dataSource={source} renderers={{ message: ({ item }) => <Bubble message={item.data} /> }} anchorItem={newest} />;
@@ -24,7 +24,7 @@ source.replaceData(messages.map((message) => ({ type: "message", key: message.id
 
 ## What it changes
 
-| Behaviour | NitroUI 0.4.0 `List` | flyck `List` |
+| Behaviour | NitroUI 0.6.0 `List` | flyck `List` |
 | --- | --- | --- |
 | Every item sets `height` (or `width` when horizontal) | iOS still estimates rows it has not shown. An anchor or scroll toward unseen rows lands at the estimated position, then moves. | iOS uses the declared sizes and estimates nothing. Android reports exact `onScroll` offsets. |
 | Rows inserted or removed above the viewport, no `anchorItem` | iOS keeps the offset, so everything on screen moves by the rows' height. | The topmost visible row stays where it is. This also holds during a fling. A fling that reaches the loaded edge before the next page arrives keeps its speed through the new rows instead of stopping dead or bouncing back through them. |
@@ -127,7 +127,7 @@ const renderers: ListRenderers<Rows> = {
 };
 ```
 
-`index` is still passed and is deprecated: it is now looked up when read, like `getIndex()`. Code that displayed it (row numbers, zebra stripes) must derive that from the item instead. With the `isContentEqualByType` comparators of `createListDataSource`, a page loaded by `replaceData` keeps every retained row's version, so retained rows never render again.
+`index` is still passed and is deprecated: it is now looked up when read, like `getIndex()`. Code that displayed it (row numbers, zebra stripes) must derive that from the item instead. With the `isContentEqualByType` comparators of `new ListDataSource({ isContentEqualByType })`, a page loaded by `replaceData` keeps every retained row's version, so retained rows never render again.
 
 ## Use it well
 

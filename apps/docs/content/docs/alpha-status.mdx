@@ -15,16 +15,17 @@ description: What the alpha release covers, how to install it and the known issu
 
 Every Flyck package is versioned <FlyckVersion /> and released together, under the `alpha` dist-tag, once the first release is tagged. Until then, apps depend on Flyck from the repository workspace with `workspace:*`. See [Installation](/docs/getting-started/installation).
 
-## Pinned Nitro UI 0.4.0 and bun patches
+## Pinned Nitro UI 0.6.0 and bun patches
 
-The workspace pins Nitro UI 0.4.0 and fixes it with `bun patch` files under `patches/`, listed in the root `package.json` `patchedDependencies`:
+The workspace pins Nitro UI 0.6.0 and fixes it with `bun patch` files under `patches/`, listed in the root `package.json` `patchedDependencies`:
 
-- `nitro-ui-navigation@0.4.0` (the #932 and #933 fixes, separate bar items, status bar and orientation)
-- `nitro-ui-bundler@0.4.0` (Release sourcemaps; app.json bundler plugins ship in 0.4.0 itself)
-- `nitro-ui-renderer@0.4.0` (per-screen status bar, faster `List` updates, default text colour and size)
-- `nitro-ui-runtime@0.4.0` (headless JavaScript on Android)
-- `nitro-ui-dev@0.4.0`, `nitro-ui-cli@0.4.0` and `nitro-core` (development and test fixes, and native error observers for telemetry)
+- `nitro-ui-navigation@0.6.0` (the #932 and #933 fixes, separate bar items, status bar and orientation)
+- `nitro-ui-renderer@0.6.0` (per-screen status bar, faster `List` updates and per-cell rebinds, default text colour and size)
+- `nitro-ui-runtime@0.6.0` (headless JavaScript on Android)
+- `nitro-ui-dev@0.6.0`, `nitro-ui-cli@0.6.0` and `nitro-core` (development and test fixes, and native error observers for telemetry)
 - `gettext-parser@10.0.0` and `@tursodatabase/sync-react-native@0.8.4`
+
+The move from 0.4.0 dropped the `nitro-ui-bundler` patch, because Nitro UI 0.5.0 writes Release source maps itself (#1227), and the renderer patch's `RootLayoutContext` part, because 0.6.0 removed `RootLayoutContext` (#1267, #1268). Nitro UI's `Linking` moved from `nitro-ui-core` to `nitro-links` in 0.5.0 (#1264): import it from there.
 
 Apps created with `bun create flyck` use stock Nitro UI with no patches: see [Nitro UI compatibility](/docs/guides/nitro-ui-compatibility) for what degrades. A patch reaches only the app that applies it. Flyck declares nitro-ui-navigation as a peer, so your app must apply the same patch to get the fixes. See [Upstream patches](/docs/upstream-patches).
 
@@ -38,7 +39,7 @@ Apps created with `bun create flyck` use stock Nitro UI with no patches: see [Ni
 
 ## Known alpha issues
 
-- **Rapid pushes on stock nitro-ui-navigation 0.4.0.** Without the #932 patch, UIKit reports spurious pops and rapid router pushes are lost. Push-pop-push loses the navigation, and replacing a stack's only screen keeps showing the old one (#955). Router and native agree afterwards, but the user's navigation is lost. Workaround: apply the patch.
+- **Rapid pushes on stock nitro-ui-navigation 0.6.0.** Without the #932 patch, UIKit reports spurious pops and rapid router pushes are lost. Push-pop-push loses the navigation, and replacing a stack's only screen keeps showing the old one (#955). Router and native agree afterwards, but the user's navigation is lost. Workaround: apply the patch.
 - **Gated features are off by default.** Redirects that reset stacks, deep-link stack building and cancellable removal need the `navigationFixes` router option, which needs the patch. See [Gated features](/docs/routing/gated-features).
 - **No push token on the iOS simulator.** CLI simulator builds run with `CODE_SIGNING_ALLOWED=NO`, so `aps-environment` is not embedded and `getPushToken()` fails.
 - **Turso ships only an arm64 iOS simulator slice.** `flyck setup` excludes x86_64 from simulator builds of apps that use `@flyck/db`, so those apps can't run on an Intel Mac's simulator.
@@ -47,7 +48,7 @@ Apps created with `bun create flyck` use stock Nitro UI with no patches: see [Ni
 - **`useCanGoBack()` after a cold deep link** returns `false` at `/notes/42`, although back goes to the screen beneath.
 - **Android back with a slot open** closes the slot stack (for example the player) before popping the main outlet.
 - **`openWindow` on Android phones** resolves `true` while the new document stays in the same window, because of the template's `launchMode="singleTask"`.
-- **Transition and tab-press events do not fire.** `onTransitionStart`, `onTransitionEnd`, `onTabPress` and `onTabLongPress` are typed, but nitro-ui-navigation 0.4.0 reports no such events.
+- **Transition and tab-press events do not fire.** `onTransitionStart`, `onTransitionEnd`, `onTabPress` and `onTabLongPress` are typed, but nitro-ui-navigation 0.6.0 reports no such events.
 - **`restoreState.maxAgeMs` has no default**, so restored state never expires unless you set it.
 - **Navigator limits.** Each tab needs its own layout route, only one tabs layout per app is supported, and optional `{-$param}` segments resolve to the wrong outlet.
 - **Offline replays can arrive twice.** Backends must de-duplicate on `context.meta.offlineMutationId`.

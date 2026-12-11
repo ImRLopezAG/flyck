@@ -121,7 +121,7 @@ A single component can opt out with `"use no memo"` as its first statement. app.
 
 flyck's own packages ship uncompiled `dist`. In a monorepo, where linked packages sit outside `node_modules`, flyck marks every file of a linked package `"use no memo"` in dev (sources) and release (`dist`) alike, so both builds run the same code as an app with installed packages. Option functions flyck calls on every render (`screen`, `screenOptions`, tab badges) read state outside React by contract, so the components that call them opt out of the compiler too. Compiling them at package build was considered and rejected for now. Their hot paths (the list, `Styled`, the router's stores) are already memoized by hand. Several mutate objects in place, which the compiler either skips or would need auditing for. Compiled output would also pin the compiler version and runtime target for every app. Apps get the compiler's benefit on their own code, which is where most re-renders start.
 
-Not configurable yet: the compiler's `target`, `panicThreshold` and `compilationMode`. NitroUI 0.4.0 passes `compiler: true` with no options, so they need an upstream option.
+Not configurable yet: the compiler's `target`, `panicThreshold` and `compilationMode`. NitroUI 0.6.0 runs the compiler as its own Rolldown plugin with no options (#1356), so they need an upstream option.
 
 ### `splash`
 

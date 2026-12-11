@@ -54,7 +54,7 @@ Fails first when the app has no `public/` folder. Then it checks linking, the ge
 
 It also checks that only one copy of `flyck` is installed, including in pnpm and bun isolated layouts, and that every `@flyck/*` package matches its version.
 
-It then lists each Flyck feature the installed Nitro UI lacks, with the release it needs and its upstream pull request. Doctor can't load native code, so it decides by the installed version. On stock Nitro UI 0.4.0 every gated feature is listed. These lines are warnings: they don't change the exit code.
+It then lists each Flyck feature the installed Nitro UI lacks, with the release it needs and its upstream pull request. Doctor can't load native code, so it decides by the installed version. On stock Nitro UI 0.6.0 every gated feature is listed. These lines are warnings: they don't change the exit code.
 
 ### Trust
 
@@ -114,10 +114,11 @@ Breaks a release build down into the JS bundle, each native library, Dex, resour
 ### `sourcemaps`
 
 ```bash
-bunx flyck sourcemaps upload --release 1.4.0 --dist ios-42
+bunx flyck sourcemaps upload --release 1.4.0 --dist ios-42 \
+  --bundle main.hbc --map "$DERIVED_FILE_DIR/main.hbc.map"
 ```
 
-Uploads composed Hermes source maps and native debug symbols with `sentry-cli`. `--release NAME` is required; the other options are `--dist BUILD`, `--bundle FILE`, `--dsym PATH` and `--symbols PATH`. See [Telemetry](/docs/features/telemetry).
+Uploads the Release Hermes source map and native debug symbols with `sentry-cli`. `--release NAME` is required; the other options are `--dist BUILD`, `--bundle FILE`, `--map FILE`, `--dsym PATH` and `--symbols PATH`. Nitro UI 0.5.0 and later write one map per Release build, already composed to the original sources. Pass its path with `--map`, one per `--bundle` in the same order; without `--map` it reads `FILE.map`. See [Telemetry](/docs/features/telemetry).
 
 ### `update`
 

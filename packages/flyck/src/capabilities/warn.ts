@@ -6,7 +6,7 @@ const warned = new Set<string>();
 export function capabilityMessage(definition: CapabilityDefinition): string {
   const needs =
     definition.minVersion === undefined
-      ? `a ${definition.package} release with it (none yet, 0.4.0 lacks it)`
+      ? `a ${definition.package} release with it (none yet, 0.6.0 lacks it)`
       : `${definition.package} >= ${definition.minVersion}`;
   const pr = definition.pr ?? "no upstream PR yet";
   return `flyck: ${definition.id} needs ${needs} (${pr}). It does nothing on the installed Nitro UI.`;

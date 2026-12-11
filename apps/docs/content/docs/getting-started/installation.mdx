@@ -22,7 +22,7 @@ bun create flyck my-app
 | `--no-install` | Skip the install and `flyck setup`. |
 | `--spec <pkg>=<range>` | Use another version range for one dependency, such as `flyck=file:../flyck.tgz`. Repeatable. |
 
-The starter runs on stock Nitro UI 0.4.0 with no patches. It lists `flyck`, `@flyck/ui` and `@flyck/style`, because Nitro UI links native modules only from an app's own dependencies. Its `app.json` has one plugin entry, `flyck/plugin`, and `@/*` maps to `src/*`. A plain Gradle release build signs with the debug keystore, which is for development only; [`flyck release`](/docs/guides/deploying) signs store builds with your own keys.
+The starter runs on stock Nitro UI 0.6.0 with no patches. It lists `flyck`, `@flyck/ui` and `@flyck/style`, because Nitro UI links native modules only from an app's own dependencies. Its `app.json` has one plugin entry, `flyck/plugin`, and `@/*` maps to `src/*`. A plain Gradle release build signs with the debug keystore, which is for development only; [`flyck release`](/docs/guides/deploying) signs store builds with your own keys.
 
 ```bash
 cd my-app
@@ -121,4 +121,4 @@ Run `flyck setup` from the app folder. See [Setup CLI](/docs/getting-started/set
 
 ## Nitro UI versions
 
-Flyck works on stock Nitro UI 0.4.0. A few features need support that isn't in a release yet, and degrade without it: see [Nitro UI compatibility](/docs/guides/nitro-ui-compatibility). The workspace's demo apps carry patches for them; an app you create doesn't, and shouldn't.
+Flyck works on stock Nitro UI 0.6.0. A few features need support that isn't in a release yet, and degrade without it: see [Nitro UI compatibility](/docs/guides/nitro-ui-compatibility). The workspace's demo apps carry patches for them; an app you create doesn't, and shouldn't.

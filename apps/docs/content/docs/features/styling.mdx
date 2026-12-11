@@ -31,7 +31,7 @@ Static styles compile to hoisted constant `layout` and `style` objects with no r
 
 ### Updates without a re-render
 
-A dark-mode switch or a press that changes only colours, opacity, corner radius or transforms (`dark:bg-zinc-900`, `active:scale-95`, `active:opacity-50`) is applied to the native view directly, with no React re-render. A change that touches layout or text props (`dark:p-8`, `dark:text-white`) still re-renders that one view. Breakpoints, orientation, safe area, reduced motion, focus and `group-*` still re-render the views that read them. NitroUI 0.4.0 has no dynamic colours, imperative text or layout setters, or a native pressed-style slot. See `docs/research/styling-rerenders.md` for the comparison with Uniwind Pro and the upstream changes that would cover the rest.
+A dark-mode switch or a press that changes only colours, opacity, corner radius or transforms (`dark:bg-zinc-900`, `active:scale-95`, `active:opacity-50`) is applied to the native view directly, with no React re-render. A change that touches layout or text props (`dark:p-8`, `dark:text-white`) still re-renders that one view. Breakpoints, orientation, safe area, reduced motion, focus and `group-*` still re-render the views that read them. NitroUI 0.6.0 has no dynamic colours, imperative text or layout setters, or a native pressed-style slot. See `docs/research/styling-rerenders.md` for the comparison with Uniwind Pro and the upstream changes that would cover the rest.
 
 ## Conditions
 

@@ -85,14 +85,14 @@ export const Route = createFileRoute("/notes/$id")({
 ## Sentry, PostHog and native crashes
 
 ```json title="app.json"
-["@flyck/telemetry/plugin", { "native": { "sentry": { "dsn": { "env": "SENTRY_DSN" } } }, "posthog": true, "sourceMaps": true }]
+["@flyck/telemetry/plugin", { "native": { "sentry": { "dsn": { "env": "SENTRY_DSN" } } }, "posthog": true }]
 ```
 
 | Option | What it does |
 | --- | --- |
 | `native.sentry.dsn` | A DSN, or `{ env: NAME }` to read it from an environment variable. The build fails clearly when the variable is missing. `release` and `environment` are optional strings. |
 | `posthog` | `true` when the app sends app interactions to PostHog, so the privacy manifest declares them. |
-| `sourceMaps` | Whether source maps are produced for upload. |
+| `sourceMaps` | Deprecated, and has no effect. Nitro UI 0.5.0 and later write a source map on every native Release build. |
 
 `flyck setup` adds sentry-cocoa and sentry-android and starts them at launch, before the bundle loads. Then add the adapters in `__root`:
 
@@ -111,7 +111,7 @@ export const Route = createRootRoute({
 - `sentry({ release, environment?, dist? })` builds Sentry envelopes with `@sentry/core` and hands them to the native SDK's durable transport, so JS and native events share sessions and breadcrumbs. `dist` must match the `--dist` of `sourcemaps upload`.
 - `posthog({ apiKey, distinctId, host? })` sends screen views, `track` events and identify calls through PostHog's batch API. `distinctId` is a stable installation id your app generates and persists, and `identify()` overrides it per event. `host` defaults to PostHog Cloud (US).
 - JS errors that Nitro dispatches from native threads are observed too, and reach the adapters as `error` events.
-- `flyck sourcemaps upload --release NAME [--dist BUILD] [--bundle FILE] [--dsym PATH] [--symbols PATH]` uploads composed Hermes source maps with the dSYMs and Android native symbols, through `sentry-cli`.
+- `flyck sourcemaps upload --release NAME [--dist BUILD] [--bundle FILE [--map FILE]] [--dsym PATH] [--symbols PATH]` uploads the Release source map with the dSYMs and Android native symbols, through `sentry-cli`. Nitro UI writes one map per Release build, already composed from bytecode offsets to the original sources, outside the app bundle: `main.hbc.map` in Xcode's `DERIVED_FILE_DIR` on iOS, and `.nitro/android/runtime-build/generated/nitroUI/sourcemaps/<variant>/main.hbc.map` on Android. Each `--bundle` takes the next `--map`, which defaults to `FILE.map`. Needs Nitro UI 0.5.0 or later.
 
 ## Privacy manifest and devtools
 
