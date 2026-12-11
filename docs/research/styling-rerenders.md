@@ -46,60 +46,92 @@ views without going through React.
 The gap was that every condition change went through React state, so each subscribed `Styled`
 re-rendered even when the only result was one of those natively applied values.
 
-## What NitroUI 0.4.0 allows
+## What NitroUI 0.4.0 allows, and what our patch adds
 
-| Mechanism                                                                                                                                                                     | Available? | Notes                                                                                                                                                   |
-| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Imperative prop setters on a mounted view (`ViewRef.setBackgroundColor`, `opacity`, `setBorderColor`, `cornerRadius`, `setTranslation`/`setScale`/`setRotation`, `animate()`) | Yes        | Synchronous JSI calls into the native view, with no React commit.                                                                                       |
-| Semantic or dynamic colours (UIColor dynamic provider, Android `-night` resources, `PlatformColor`)                                                                           | **No**     | `ColorValue` is a 0xRRGGBBAA number or a CSS string. `processColor` turns it into one RGBA number, and native builds a static `UIColor(rgba:)` from it. |
-| Text props (`color`, `fontSize`, …) set imperatively                                                                                                                          | No         | They are host props. A `Text` has no public setter outside a React commit.                                                                              |
-| Layout (`layout` prop, the Yoga-like NitroLayout node) set imperatively                                                                                                       | No         | Layout goes through the renderer commit, so a layout change needs a render.                                                                             |
-| Native press state (a pressed variant resolved natively)                                                                                                                      | No         | Press comes from a `LongPressGestureRecognizer` with a zero delay, whose callback runs in JS. There is no native "pressed style" slot.                  |
-| A Shadow Tree or commit hook                                                                                                                                                  | No         | NitroUI has no Fabric shadow tree. Its renderer commits straight to Nitro views.                                                                        |
+| Mechanism                                                                                                                                                                     | Stock 0.4.0 | With the flyck renderer patch                                                                                          |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------- | ---------------------------------------------------------------------------------------------------------------------- |
+| Imperative prop setters on a mounted view (`ViewRef.setBackgroundColor`, `opacity`, `setBorderColor`, `cornerRadius`, `setTranslation`/`setScale`/`setRotation`, `animate()`) | Yes         | Unchanged.                                                                                                             |
+| Colour pairs resolved natively per scheme                                                                                                                                     | No          | **Yes**: `{ light, dark }` on `style.background`, `style.borderColor` and `Text.color` (see below).                    |
+| Text colour set imperatively                                                                                                                                                  | Partly      | `Label.color` plus `afterUpdate()` always worked outside a commit (`setDefaultTextColor` uses it). Styled now uses it. |
+| Text size or weight set imperatively                                                                                                                                          | No          | No. The label marks its layout node dirty, but only a React commit runs the layout pass again.                         |
+| Layout (`layout` prop) set imperatively                                                                                                                                       | No          | No (see "Still on React").                                                                                             |
+| Native press state                                                                                                                                                            | No          | **Yes**: `pressedStyle` prop / `View.setPressedStyle`.                                                                 |
+| A Shadow Tree or commit hook                                                                                                                                                  | No          | No. NitroUI has no Fabric shadow tree; the per-view registry lives in the native views (below).                        |
 
-## What Flyck does now (implemented)
+## What is native now
 
-`Styled` reads the colour scheme and its own press state live, without React state. When either
-changes, `Styled` resolves the style again outside React:
+### Colour pairs (`dark:` colours)
 
-- If only animatable values change, `Styled` applies them through the view's setters. Colours
-  cross-fade on a scheme change and `transition` keys animate. Nothing re-renders.
-- If anything else changes (layout, text props, non-animatable style, transition, or variables the
-  view provides to its children), `Styled` re-renders as before, so the result is always correct.
+The renderer patch adds `View.setDynamicBackgroundColor(light, dark)`, `View.setDynamicBorderColor(light, dark)` and
+`Label.darkColor`, and the renderer's prop setters accept a `DynamicColor` (`{ light, dark }`) for `style.background`,
+`style.borderColor` and `Text.color`.
 
-Covered without a re-render:
+- **iOS.** Backgrounds are a `UIColor(dynamicProvider:)`, which UIKit resolves against each view's traits. Borders
+  (a `CGColor`) and labels sit in a weak registry (`SchemeColors`) that re-applies them when the window's
+  interface style changes, in the same trait pass. That pass is triggered by the system setting and by
+  `Appearance.setColorScheme` (`overrideUserInterfaceStyle`), so it covers flyck's `setColorScheme` too.
+- **Android.** A scheme change through `AppCompatDelegate` recreates the Activity. Every `ViewState` and
+  `HybridLabel` is already an `ActivityAttachment`, and the views' context wrapper moves to the new Activity, so
+  `onActivityAttached` re-applies each pair from the new `uiMode` before the new Activity draws. Views on hidden
+  screens are registered too.
 
-- `dark:bg-*`, `dark:border-*` and `dark:opacity-*` on any view
-- `active:opacity-*`, `active:scale-*`, `active:bg-*` and other press-only animatable changes
-- A press on a view that provides CSS variables: its children never re-render. A view that is a
-  `group` still re-renders, because its children read group state through context.
+`@flyck/style` emits a pair when the colour scheme is the only condition a class list depends on and it changes only
+colours (background, border, text colour). The compiler precomputes it into the descriptor (`schemes`) for class lists
+with no runtime variable; `Styled` works it out at runtime otherwise (theme colours such as `bg-card` from
+`--color-theme-*`). It renders the pair and **does not subscribe to the scheme at all**, so a switch costs no JavaScript.
 
-Render counts in `packages/style/src/runtime/Styled.test.tsx`:
+The JavaScript path stays the fallback when the app replaces the scheme source with `setConditionSources({ colorScheme })`
+(a source without `native: true`), when a non-colour value depends on the scheme (`dark:p-8`, `dark:opacity-50`,
+gradients), and for components that are not renderer hosts (`View`, `Text`, `ScrollView`), whose prop handling we can't
+assume takes a pair. flyck's own theme drives `Appearance.setColorScheme`, so it gets the native path. Tint colours are not
+covered: the compiler emits none today.
 
-| Change on `p-4 rounded-card bg-card dark:bg-zinc-900 active:scale-95` | Before      | After                                                   |
-| --------------------------------------------------------------------- | ----------- | ------------------------------------------------------- |
-| Light to dark                                                         | 1 re-render | 0 (native `setBackgroundColor` in an `animate()` block) |
-| Press began                                                           | 1 re-render | 0 (native `setScale`)                                   |
-| Press on a `theme-a active:scale-95` variable provider                | 1 re-render | 0                                                       |
-| `dark:p-8` / `active:p-2` (layout)                                    | 1 re-render | 1 re-render (still needed)                              |
+Trade-off: a native switch is instant, where the JavaScript path cross-faded colours over 0.25 s.
 
-## What needs NitroUI changes
+### Pressed style (`active:`)
 
-1. **Dynamic colours** (`{ light, dark }` resolved by `UIColor(dynamicProvider:)` / Android
-   configuration). With these, a scheme flip would cost no JS at all and would reach hidden screens.
-   This is the closest match to Pro, and it would remove the per-view subscription.
-2. **Imperative text setters** (`color`, `fontWeight`), so `dark:text-*` stops re-rendering.
-3. **Imperative layout patches** (`ViewRef.setLayout(partial)` that marks the layout node dirty), so
-   breakpoint and orientation changes (`sm:p-8`, `landscape:flex-row`) and `env(safe-area-*)`
-   padding skip React.
-4. **A native pressed-style slot** (props applied by native on touch down and up), so `active:`
-   costs no JS round trip and works while JS is busy.
-5. **A registry pass** (optional): an engine-level list of views by dependency, so a theme flip
-   updates views that are mounted but frozen. Today a frozen `Styled` catches up on its next commit.
+The patch adds `View.setPressedStyle({ opacity, scale, backgroundColor, borderColor, duration })` and a `pressedStyle` prop.
+iOS adds a zero-delay `UILongPressGestureRecognizer` that recognises alongside every other recognizer and never cancels
+touches; it saves the view's alpha, transform and colours on touch down and restores them on up, cancel or a move past
+UIKit's allowable movement. Android observes `NitroViewGroup.dispatchTouchEvent` and restores on up, cancel or a move
+past the touch slop (container views only, so `Styled` keeps the JavaScript path for a `Text`).
 
-Until those exist, window size, orientation, safe area, reduced motion, focus and group state keep
-the subscribe-and-re-render path. They are rarer than theme flips and presses, and most of what
-they change is layout.
+`Styled` uses it on a `View` when a press changes only opacity, a uniform scale (from rest 1) and solid colours, the same
+in both schemes, and the view starts no group. The duration comes from a `transition` naming one of those keys. Styled
+then adds no gesture recognizer, and the press needs no JavaScript.
+
+### Text colour
+
+When a `Text`'s colour changes for a reason Styled already handles without React (a JavaScript-path scheme switch or a
+press), it sets `label.color` and calls `afterUpdate()`, instead of re-rendering.
+
+### Render counts (`packages/style/src/runtime/Styled.test.tsx`, `rootVariables.test.tsx`)
+
+| Change                                                                       | Before                             | Now                                                     |
+| ---------------------------------------------------------------------------- | ---------------------------------- | ------------------------------------------------------- |
+| Light to dark on `p-4 rounded-card bg-card dark:bg-zinc-900 active:scale-95` | 0 renders, JS `setBackgroundColor` | 0 renders, **0 JS calls** (native colour pair)          |
+| Press on the same view                                                       | 0 renders, JS `setScale`           | 0 renders, **no JS** (native pressed style)             |
+| Light to dark on a theme colour (`bg-solid` from a runtime root variable)    | 0 renders, JS `setBackgroundColor` | 0 renders, 0 JS calls                                   |
+| Light to dark on `text-ink dark:text-paper` (`Text`)                         | 1 re-render                        | 0 renders, 0 JS calls (native pair)                     |
+| `active:text-paper` on a `Text`                                              | 1 re-render                        | 0 renders (`label.color` + `afterUpdate()`)             |
+| Light to dark with an app scheme source (`setConditionSources`)              | 0 renders                          | 0 renders, JS `setBackgroundColor` (fallback unchanged) |
+| `dark:p-8` / `active:p-2` (layout)                                           | 1 re-render                        | 1 re-render (still needed)                              |
+
+On device (`packages/examples/chat-bench/__tests__/lab/native-colors.harness.tsx`), a scheme switch recolours the top
+screen and the screen behind it in a stack with no React commit on either.
+
+## Still on React
+
+- **Layout** (`dark:p-8`, breakpoints `sm:p-8`, `landscape:flex-row`, `env(safe-area-*)`). The renderer's layout pass
+  (`NLSolve`/`NLApplyLayout`) runs only in `resetAfterCommit` or its own `requestLayout` microtask, both inside the
+  renderer closure created per root. An imperative `setLayout(view, partial)` needs the renderer to expose that
+  request per root and `Styled` to freeze layout props the way it freezes animatable ones. Not done here.
+- **Text size and weight**, for the same reason: the label marks its node dirty, but nothing solves the layout again.
+- **Focus, group state, reduced motion**: subscribe and re-render as before.
+- **Gradients and shadows** that depend on the scheme, and scheme-dependent non-colour values.
+- **An app scheme source** set with `setConditionSources`: keeps the JavaScript path (it cannot reach native views).
+- **Android `configChanges="uiMode"`**: an app that opts out of the recreate gets no `onActivityAttached`, so pairs would
+  not switch. None of our apps do; upstream would need an `onConfigurationChanged` hook.
 
 ## Sources
 
