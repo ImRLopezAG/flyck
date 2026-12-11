@@ -28,7 +28,7 @@ import {
 } from "nitro-ui-renderer";
 
 // TEMPORARY native view: flyck's List is NitroUI's List (same component, data source and cell
-// recycling) on flyck's own native list view, which adds fixes NitroUI 0.4.0 lacks: exact item
+// recycling) on flyck's own native list view, which adds fixes NitroUI 0.6.0 lacks: exact item
 // sizes, keeping the reading position when rows change above the viewport, no anchoring under a
 // finger, programmatic scrolling and scroll metrics. See docs/upstream/nitro-ui-list.md.
 //

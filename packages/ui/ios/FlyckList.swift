@@ -3,7 +3,7 @@ internal import NitroModules
 internal import NitroUIRenderer
 internal import UIKit
 
-// flyck's list: a temporary replacement for NitroUI's iOS ListView (nitro-ui-renderer 0.4.0) with
+// flyck's list: a temporary replacement for NitroUI's iOS ListView (nitro-ui-renderer 0.6.0) with
 // the same API, driven by NitroUI's JavaScript List. It adds three behaviours, marked [1] [2] [3]:
 //
 // [1] Exact sizes. When every item declares its scroll-axis size, the flow layout takes each

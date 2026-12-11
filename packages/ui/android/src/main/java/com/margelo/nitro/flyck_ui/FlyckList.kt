@@ -22,7 +22,7 @@ import com.margelo.nitro.renderer.ViewOperations
 import com.margelo.nitro.renderer.ViewState
 import kotlin.math.roundToInt
 
-// flyck's list: a temporary replacement for NitroUI's Android ListView (nitro-ui-renderer 0.4.0)
+// flyck's list: a temporary replacement for NitroUI's Android ListView (nitro-ui-renderer 0.6.0)
 // with the same API, driven by NitroUI's JavaScript List. RecyclerView already lays out real
 // views (no size estimates) and LinearLayoutManager already keeps its first child in place when
 // rows are inserted or removed above it. What this adds, marked [1], [3] and [4]:
