@@ -2,7 +2,8 @@
 
 Research note, December 2026. Sources are Uniwind's public docs and the release post (links at the end).
 Uniwind Pro is commercial and closed source. Nothing here comes from its code; it describes the public
-design and works out what Flyck can do on NitroUI 0.4.0.
+design and works out what Flyck can do on NitroUI 0.4.0. The renderer patch has since moved to NitroUI 0.6.0
+unchanged in behaviour; the table below still describes stock 0.4.0, and the notes under "Still on React" hold on 0.6.0.
 
 ## How Uniwind Pro does it
 
@@ -129,6 +130,8 @@ platforms but has no device test yet: the harness cannot drive a touch.
   renderer closure created per root. An imperative `setLayout(view, partial)` needs the renderer to expose that
   request per root and `Styled` to freeze layout props the way it freezes animatable ones. Not done here.
 - **Text size and weight**, for the same reason: the label marks its node dirty, but nothing solves the layout again.
+  NitroUI 0.6.0 adds a native `invalidateLayout()` that schedules a pass for a view's tree, but only `TextInput` and
+  `List` call it; labels and JavaScript cannot.
 - **Focus, group state, reduced motion**: subscribe and re-render as before.
 - **Gradients and shadows** that depend on the scheme, and scheme-dependent non-colour values.
 - **An app scheme source** set with `setConditionSources`: keeps the JavaScript path (it cannot reach native views).
