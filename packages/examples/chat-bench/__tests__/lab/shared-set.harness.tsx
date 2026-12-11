@@ -7,7 +7,7 @@ import "@flyck/ui/register";
 import "@flyck/i18n/register";
 import { describe, expect, it, render, waitFor } from "nitro-ui-harness";
 import { Platform } from "nitro-ui-core";
-import { createListDataSource, Text, View } from "nitro-ui-renderer";
+import { ListDataSource, Text, View } from "nitro-ui-renderer";
 import {
   Box,
   Column,
@@ -124,7 +124,7 @@ describe("remaining shared set", () => {
     const cell = { layout: { width: 20, height: 20 } };
     // A data source drives one list.
     const sources = lazy.map(() => {
-      const source = createListDataSource<{ row: string }>();
+      const source = new ListDataSource<{ row: string }>();
       source.replaceData([{ key: "a", type: "row", data: "A" }]);
       return source;
     });

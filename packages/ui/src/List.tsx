@@ -19,10 +19,9 @@ import {
   type SetStateAction,
 } from "react";
 import {
-  createListDataSource,
   List as NitroList,
+  ListDataSource,
   registerView,
-  type ListDataSource,
   type ListProps as NitroListProps,
   type ListRenderers,
   type ScrollEvent,
@@ -380,8 +379,8 @@ function DataList<T>(props: ListDataProps<T>) {
     stickyHeaderIndices,
     ...rest
   } = props;
-  const [source] = useState(() =>
-    createListDataSource<Record<string, unknown>>({ isContentEqualByType: anyType as never }),
+  const [source] = useState(
+    () => new ListDataSource<Record<string, unknown>>({ isContentEqualByType: anyType as never }),
   );
   const items = data ?? [];
   const leading = ListHeaderComponent ? 1 : 0;
