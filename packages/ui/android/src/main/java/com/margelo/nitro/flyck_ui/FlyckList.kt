@@ -2,6 +2,7 @@ package com.margelo.nitro.flyck_ui
 
 import android.content.Context
 import android.graphics.Color
+import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
 import androidx.recyclerview.widget.DefaultItemAnimator
@@ -29,7 +30,8 @@ import kotlin.math.roundToInt
 //
 // [1] Exact scroll offsets. When every item declares its scroll-axis size, the offset reported to
 //     onScroll is the sum of the sizes above, not an average-based estimate.
-// [3] Finger first. An anchor requested while a finger drags the list is dropped.
+// [3] Finger first. An anchor requested while a finger drags the list is dropped, and rows still
+//     sliding to follow an arrival stop where they are when a finger lands.
 // [4] No fade for rows added while the list follows an anchor (see the animator below).
 // [5] No cross-fade for a changed row: it rebinds in place, as on iOS.
 // [6] Momentum through a late page: a fling that hits the loaded top edge before the next page
@@ -172,11 +174,21 @@ class HybridFlyckListView private constructor(
         // Only for scrolls from code (scrollBy keeps the state idle): drags and flings have
         // RecyclerView's own prefetch, render-ahead there only held more rows and cost memory, and
         // rows bound ahead under a finger moved the content when a row arrived mid-drag.
-        if (renderer != null && view.scrollState == RecyclerView.SCROLL_STATE_IDLE && !fingerDown) {
+        if (renderer != null && view.scrollState == RecyclerView.SCROLL_STATE_IDLE && !fingerDown && !holding) {
           renderAhead.moved(if (horizontal) dx else dy)
         } else renderAhead.drop()
         reportOffset()
         updateSticky()
+      }
+    })
+    // [3] A finger that lands while rows slide to follow an arrival stops them where they are.
+    recycler.addOnItemTouchListener(object : RecyclerView.SimpleOnItemTouchListener() {
+      override fun onInterceptTouchEvent(view: RecyclerView, event: MotionEvent): Boolean {
+        if (event.actionMasked == MotionEvent.ACTION_DOWN && recycler.itemAnimator?.isRunning == true) {
+          clearAnchor()
+          holdRowsStill(if (horizontal) event.x else event.y)
+        }
+        return false
       }
     })
     shell.addView(recycler)
@@ -215,7 +227,50 @@ class HybridFlyckListView private constructor(
 
   override fun simulateTouch(touching: Boolean) {
     simulatedTouch = touching
-    if (touching) clearAnchor()
+    if (touching) {
+      clearAnchor()
+      holdRowsStill(null)
+    }
+  }
+
+  /** True while holdRowsStill moves the content back: not a scroll for render-ahead. */
+  private var holding = false
+
+  /**
+   * [3] A finger landed while rows were still sliding: the follow of an arrival animates each row
+   * from where it was to where the anchor puts it, and those slides ran on under the finger,
+   * moving the touched row by up to a whole arrival (80 pt for a day and a message in a chat).
+   * Ends them, then scrolls the content back by the slide still left, so the row under the finger
+   * (at `at` on the scroll axis, or the first sliding row) stays where the finger found it.
+   * Ending them in place instead of at the anchor's position cancels the follow, as a drag does.
+   */
+  private fun holdRowsStill(at: Float?) {
+    val animator = recycler.itemAnimator ?: return
+    if (!animator.isRunning) return
+    val left = { view: View -> if (horizontal) view.translationX else view.translationY }
+    var reference: View? = null
+    for (index in 0 until layout.childCount) {
+      val child = layout.getChildAt(index) ?: continue
+      val slide = left(child)
+      if (slide == 0f) continue
+      if (reference == null) reference = child
+      if (at == null) break
+      val start = (if (horizontal) child.left else child.top) + slide
+      val end = start + (if (horizontal) child.width else child.height)
+      if (at >= start && at < end) {
+        reference = child
+        break
+      }
+    }
+    val shift = reference?.let { left(it).roundToInt() } ?: 0
+    animator.endAnimations()
+    if (shift == 0) return
+    holding = true
+    try {
+      if (horizontal) recycler.scrollBy(-shift, 0) else recycler.scrollBy(0, -shift)
+    } finally {
+      holding = false
+    }
   }
 
   private fun clearAnchor() {
