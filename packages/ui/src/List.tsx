@@ -409,10 +409,9 @@ function DataList<T>(props: ListDataProps<T>) {
     return { type, key, data: row, ...sized(size) };
   };
 
-  // The rows of the last render, and what they were built from.
-  const built = useRef<{ items: readonly T[]; rows: SourceRow[]; seen: Set<string>; config: readonly unknown[] }>(
-    undefined,
-  );
+  // What the last render's rows were built from. The rows themselves live in the data source: a
+  // copy kept here was copied again for every appended message (10,000 rows in a chat).
+  const built = useRef<{ items: readonly T[]; seen: Set<string>; config: readonly unknown[] }>(undefined);
   const config = [
     extraData,
     ListHeaderComponent,
@@ -425,10 +424,9 @@ function DataList<T>(props: ListDataProps<T>) {
     horizontal,
   ] as const;
   const previous = built.current;
-  let rows: SourceRow[];
-  if (previous !== undefined && previous.items === items && sameArray(previous.config, config)) {
-    rows = previous.rows;
-  } else {
+  /** Every row, when this render rebuilt them all (always the first render). */
+  let rows: SourceRow[] | undefined;
+  if (previous === undefined || previous.items !== items || !sameArray(previous.config, config)) {
     // One item added at either end, everything else the same (a chat message, a new first row):
     // build that row alone and insert it, instead of rebuilding and re-diffing every row. Rows
     // already built keep their key, type and size; pass `extraData` to rebuild them all.
@@ -443,9 +441,7 @@ function DataList<T>(props: ListDataProps<T>) {
       const seen = previous.seen;
       const row = makeRow(items[added] as T, added, false, undefined, seen);
       const listIndex = added + leading;
-      rows = previous.rows.slice();
-      rows.splice(listIndex, 0, row);
-      built.current = { items, rows, seen, config };
+      built.current = { items, seen, config };
       source.insertItem(listIndex, row as never, false);
     } else {
       // Rebuilt; replaceData keeps a retained row's version when it compares equal, so only new or
@@ -464,7 +460,7 @@ function DataList<T>(props: ListDataProps<T>) {
       if (ListFooterComponent)
         list.push({ type: FOOTER, key: "f", data: { node: ListFooterComponent }, ...sized(footerSize) });
       rows = list;
-      built.current = { items, rows, seen, config };
+      built.current = { items, seen, config };
       source.replaceData(rows as never);
     }
   }
@@ -493,7 +489,7 @@ function DataList<T>(props: ListDataProps<T>) {
   const initialAnchor = useMemo(() => {
     if (initialScrollIndex === null || initialScrollIndex === undefined) return undefined;
     const target = typeof initialScrollIndex === "number" ? { index: initialScrollIndex } : initialScrollIndex;
-    const row = rows[target.index + leading];
+    const row = rows?.[target.index + leading];
     return row ? { type: row.type, key: row.key, alignment: target.viewPosition ?? 0 } : undefined;
     // eslint-disable-next-line react-hooks/exhaustive-deps -- initial only
   }, []);

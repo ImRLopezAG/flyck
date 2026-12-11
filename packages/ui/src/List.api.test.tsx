@@ -242,6 +242,27 @@ describe("List with FlashList / Legend List props", () => {
     expect(keys).toEqual(["m1", "m2"]);
   });
 
+  test("rows added one at a time, at either end, are inserted into the rows already there", () => {
+    let data = messages(3, 1);
+    mount(<List data={data} ListHeaderComponent={() => null} renderItem={() => null} />);
+    const versions = () =>
+      source()
+        .getSnapshot()
+        .entries.map((entry) => entry.version);
+    const before = versions();
+    for (const next of [
+      [...data, ...messages(1, 4)],
+      [...messages(1, 0), ...data, ...messages(1, 4)],
+      [...messages(1, 0), ...data, ...messages(2, 4)],
+    ]) {
+      data = next;
+      act(() => renderer!.update(<List data={data} ListHeaderComponent={() => null} renderItem={() => null} />));
+    }
+    expect(rows().map((row) => row.key)).toEqual(["h", "m0", "m1", "m2", "m3", "m4", "m5"]);
+    // The rows that were there keep their versions, so they do not render again.
+    expect(versions().slice(2, 5)).toEqual(before.slice(1));
+  });
+
   test("maintainScrollAtEnd pins the new last row when data arrives at the end, not away from it", () => {
     const data = messages(20);
     mount(<List data={data} maintainScrollAtEnd renderItem={() => null} />);

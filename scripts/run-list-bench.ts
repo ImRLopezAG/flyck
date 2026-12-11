@@ -7,17 +7,22 @@
 //
 //   AGENT_DEVICE=<path from device_open> bun scripts/run-list-bench.ts --platform ios \
 //     --device <udid|serial> [--lists flyck,flashlist,legendlist] [--scenarios cold,fling,...] [--runs 3] \
-//     [--port 8095]
+//     [--port 8095] [--max-load 8]
 //
 // Several devices run in parallel with one driver each, each on its own --port: the apps post to
 // the port the deep link names, and iOS simulators share the host's loopback. Results append to
 // $BENCH_OUT/results-<platform>-<device>.jsonl, one row per run with its device; `--summarize`
 // prints median and spread tables from every results-<platform>*.jsonl there (`--by-device`
 // splits them per device).
+//
+// The host's 1-minute load average is recorded with each run (`hostLoad`). Other work on the host
+// (a native build, another device) slows emulators and simulators for every list alike, so
+// `--max-load N` waits before each launch until the load is below N.
 
 import { spawn, spawnSync } from "node:child_process";
 import { appendFileSync, existsSync, mkdirSync, readFileSync, readdirSync } from "node:fs";
 import { createServer } from "node:http";
+import { loadavg } from "node:os";
 
 type Platform = "ios" | "android";
 type Result = {
@@ -142,6 +147,7 @@ async function main() {
   const lists = arg("lists", "flyck,flashlist,legendlist")!.split(",");
   const scenarios = arg("scenarios", "cold,scroll,fling,slow,prepend,append")!.split(",");
   const runs = Number(arg("runs", "3"));
+  const maxLoad = Number(arg("max-load", "0"));
 
   let onPhase: ((body: Record<string, unknown>) => Promise<void>) | undefined;
   let onResult: ((body: Result) => void) | undefined;
@@ -224,6 +230,11 @@ async function main() {
         const app = APPS[list]!;
         spawnSync(agent, ["close", app.id], { stdio: "ignore" });
         await new Promise((resolve) => setTimeout(resolve, 1500));
+        if (maxLoad > 0 && loadavg()[0]! >= maxLoad) {
+          console.error(`waiting for host load ${loadavg()[0]!.toFixed(1)} < ${maxLoad}`);
+          while (loadavg()[0]! >= maxLoad) await new Promise((resolve) => setTimeout(resolve, 5000));
+        }
+        const hostLoad = loadavg()[0]!;
         let start: { cpu: number; at: number } | undefined;
         let pid = "";
         onPhase = async () => {
@@ -281,6 +292,7 @@ async function main() {
           }
         }
         if (pid) metrics.memoryMb = platform === "android" ? androidPssMb(app.id, device) : iosFootprintMb(pid);
+        metrics.hostLoad = Math.round(Math.max(hostLoad, loadavg()[0]!) * 10) / 10;
         const row: Result = { list, platform, device, scenario, run, metrics };
         appendFileSync(file, `${JSON.stringify(row)}\n`);
         console.log(JSON.stringify(row));
