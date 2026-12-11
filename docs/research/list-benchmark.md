@@ -13,6 +13,121 @@ gfx p90, and CPU on Android slow/prepend), and memory in most scenarios. The com
 NitroUI renders each row's React content on the UI thread. Simulator and emulator numbers;
 read them as relative.
 
+## Fourth round (2026-12-10, before Nitro UI 0.6.0): partial results
+
+**Status.** These are measurements from before the upgrade to Nitro UI 0.6.0, and they are incomplete.
+The benchmark was stopped after two interleaved Android rounds, because the full comparison will be
+run once, after the upgrade, on several devices. That run will replace the tables below. There is
+**no iOS A/B** in this round. The iOS change was checked with a profile only.
+
+**Versions.** FlashList 2.3.3 and Legend List 3.9.4, which the bench apps pin, were still the latest
+stable releases on npm (2026-12-10). Legend List has `4.0.0-next.*` prereleases, which were not
+benchmarked. One technique from its changelog could help flyck's in-app time to first rows: 3.9.1
+waits until after the first paint to widen the initial render range. It was not adopted (see "iOS
+time to first rows" below).
+
+### What was profiled, and what it showed
+
+- **Android memory: dropped cells were never released.** After the scroll scenario,
+  `dumpsys meminfo` counted 1,535 live Views (113 at cold start), and 1,343 after the fling. The
+  JavaScript `List` keeps a portal, a React tree and native views for every cell id that native has
+  bound, until that cell's row leaves the data. RecyclerView's pool keeps 5 spare cells per type and
+  drops the rest, for example when render-ahead hands cells back or after a jump. Each dropped
+  cell's tree stayed alive as long as the list did.
+- **Android scroll (simpleperf, 40 s, scroll scenario).** 71% of the main thread's samples were row
+  binds (`Callback.callSync` into Hermes; the time is in compiled JS and `libhermesvm`, that is
+  React's render and commit of the row). 49% of the main thread was binds inside
+  `LinearLayoutManager` fill, so they ran within the frame that showed the row: render-ahead
+  covered only about a third of the binds. It bound one row per frame past the frame budget, and
+  FlashList's scroll pattern (7 pt/ms) brings in about two rows per frame.
+- **iOS prepend (xctrace Time Profiler, 30 s).** There were exactly two main-thread stretches over
+  16 ms, 21 and 22 ms, one per loaded page. Both were inside `FlyckCollectionView.apply`:
+  `performBatchUpdates` laid the update out at the old offset, which after the insert shows the
+  new page. UIKit bound about a screenful of those rows (a React render each), then `restore()`
+  scrolled back to the reading position and the rows there were bound again.
+- **iOS slow.** In 25 s there was no main-thread stretch of 8 ms or more. The 2–3 dropped frames of
+  earlier rounds are not main-thread work in the list. The trace does not show what they are.
+- **iOS time to first rows (timestamps logged from native code, 3–4 cold launches).** The times
+  are milliseconds after the bench screen mounted:
+
+  | Step                                                                                  | When (ms) |
+  | ------------------------------------------------------------------------------------- | --------- |
+  | List's native view created                                                            | 10        |
+  | Ref attached                                                                          | 21.5      |
+  | Rows described                                                                        | +0.5      |
+  | 10,000 items converted from JavaScript to Swift                                       | +3.5      |
+  | Waiting for the microtask that applies the snapshot (the rest of the screen's commit) | 7         |
+  | Swift apply and the UIKit cell set-up                                                 | 2.2       |
+  | First row bound                                                                       | 2.5       |
+  | First row shown                                                                       | 37        |
+
+  The list's own work adds up to about 9 ms. The rest is the screen's React commit and the wait for
+  the microtask, which the list cannot skip: applying inside React's commit would call back into
+  React mid-commit. Nothing was changed here.
+
+### What changed
+
+1. **Android: dropped cells release their React content.** A `RecycledViewPool` subclass notices
+   when it drops a cell and tells the JavaScript `List` (the renderer is called with index -1; the
+   patched `List` deletes the slot). Pools keep 8 spare cells per type instead of 5. One run after
+   the scroll: 483 live Views against 1,535, 89.5 MB against 121.5 MB PSS. After the fling: 539
+   against 1,343.
+2. **Android: render-ahead keeps pace.** Past the frame budget, it binds until the rows it has bound
+   cover the distance scrolled since it last ran (at least one row), instead of exactly one row.
+3. **Android: unchanged binds skip JavaScript.** A cell asked to show the item it already shows, at
+   the same version and size, does not render again. Removing rows bumps an epoch that turns the
+   skip off until the next bind. This shipped in the A/B build below; its own effect was not
+   measured separately. The same skip on iOS had no measurement, so it was removed.
+4. **iOS: the reading position is placed inside the batch update.** UIKit then lays the prepend out
+   at the final offset and binds nothing for the rows above. Profile after the change, same
+   scenario: no main-thread stretch of 8 ms or more during the scenario, and fewer than 3 samples in
+   `FlyckCollectionView.apply`, against two stretches of 21–22 ms before.
+
+### Android A/B (pre-0.6.0)
+
+The before and after builds were installed in turn on `emulator-5554`, and each ran all six
+scenarios once per round, for 2 rounds. Each cell is the median (min–max) of 2 runs. FlashList and
+Legend List ran once each, in round 1 only, so their columns are single values.
+
+**These numbers are noisy.** Other agents were building on the host, with load averages of 4–27, and
+a second emulator was running. An earlier baseline run under heavier load was discarded, because
+flyck's fling dropped 1,809 frames in it against 10 in round 3.
+
+Rows: `list-benchmark-v4-android-before.jsonl` (flyck before) and
+`list-benchmark-v4-android-after.jsonl` (flyck after, FlashList, Legend List).
+
+| Scenario · metric         | flyck before        | flyck after       | FlashList v2 | Legend List |
+| ------------------------- | ------------------- | ----------------- | ------------ | ----------- |
+| scroll · memoryMb         | 115.5 (114.5–116.6) | 85.7 (85–86.3)    | 120.7        | 104.7       |
+| scroll · uiDroppedFrames  | 193.5 (108–279)     | 114.5 (85–144)    | 26           | 46          |
+| scroll · uiFpsMin         | 40.8 (29.5–52.1)    | 48.7 (43.3–54.1)  | 55.1         | 54.1        |
+| scroll · gfxP90Ms         | 44 (40–48)          | 40 (40–40)        | 32           | 34          |
+| fling · memoryMb          | 101.9 (101.8–102.1) | 83.7 (83.7–83.7)  | 122.5        | 130.9       |
+| fling · uiDroppedFrames   | 11.5 (11–12)        | 1.5 (1–2)         | 5            | 13          |
+| slow · uiDroppedFrames    | 49.5 (45–54)        | 38 (34–42)        | 0            | 0           |
+| slow · uiFpsMin           | 51.6 (51.1–52.1)    | 55.1 (55.1–55.1)  | 60           | 60          |
+| prepend · uiDroppedFrames | 43.5 (43–44)        | 45 (45–45)        | 1            | 0           |
+| append · uiDroppedFrames  | 30 (27–33)          | 19 (19–19, 1 run) | 30           | 57          |
+| append · memoryMb         | 87 (86.7–87.3)      | 85.4 (1 run)      | 70.7         | 76          |
+| cold · memoryMb           | 66.6 (66.5–66.7)    | 66.8 (66.7–66.8)  | 64.9         | 63          |
+
+Memory is the clear result. After both scroll scenarios flyck now uses the least memory of the
+three lists, where before it used the most or close to it. The dropped-frame changes all point the
+same way, but the spread between runs is as large as the changes, so they are not settled. Prepend
+did not change. Slow and prepend still lose for the reason given in round 3: on this emulator,
+every frame flyck draws waits on the GL pipe, and flyck draws every frame.
+
+### Still open (to check in the post-0.6.0 run)
+
+- **Android scroll, slow and prepend frames.** Row binds are React renders on the UI thread, and
+  render-ahead can only move them, not make them cheaper. Slow and prepend are dominated by the
+  emulator's GL pipe (round 3).
+- **Memory on cold, slow, prepend and append.** On Android these are within 2–8 MB of the other
+  lists, which is the NitroUI runtime's footprint (round 3). iOS memory was not measured in this
+  round.
+- **iOS time to first rows.** The list's own share is about 9 ms of 37 (above).
+- **iOS slow's 2–3 dropped frames.** No main-thread cause was found.
+
 ## Third round (2026-12-10): profile-driven fixes
 
 **Short version.** Every change below came from a profile. flyck's iOS append went from 71 dropped
