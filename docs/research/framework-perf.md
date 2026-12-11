@@ -1,0 +1,183 @@
+# Framework performance: re-renders, tree shaking, startup
+
+Research note, December 2026. Flyck on Nitro UI 0.4.0 (Hermes, rolldown 1.3.4). Everything here was
+measured on the host. No simulator or device was used, so startup time and frame times are not measured.
+For native binary size, see `docs/research/app-size.md`.
+
+## How the JS was measured
+
+`scripts/bundle-composition.ts` builds an app's Release JS the way
+`nitro-ui bundle --release --static-framework-output` does. It runs the same `splitStaticFramework`,
+then compiles `main.js` with the release `hermesc` flags and attributes the bundle to packages and
+modules.
+
+```sh
+cd packages/examples/hello-world
+bun ../../../scripts/bundle-composition.ts .              # sizes, bytes per package, top modules
+bun ../../../scripts/bundle-composition.ts . --source     # attribute flyck to its src files, not dist chunks
+bun ../../../scripts/bundle-composition.ts . --source --why state/sync.ts   # importer chain to a module
+bun ../../../scripts/bundle-composition.ts . --plugin some-plugin.mjs       # try a rolldown change
+```
+
+Run it from the app folder, because app.json plugins resolve from the current directory. Its `main.hbc`
+matches the real build byte for byte (hello-world: 312,052 bytes from both). React and `nitro-ui-*`
+form the static framework. That part is compiled to C, linked into the runtime library and listed
+separately as `framework.js`. Rebuild the workspace packages (`turbo run build`) before measuring,
+because release builds read their `dist`. Sizes below are KiB.
+
+## Results
+
+| App         | main.js before | main.js after | main.hbc before | main.hbc after |        Δ hbc |
+| ----------- | -------------: | ------------: | --------------: | -------------: | -----------: |
+| hello-world |          425.4 |     **415.7** |           304.7 |      **296.7** | −8.0 (−2.6%) |
+| chat-bench  |         3885.9 |        3887.7 |          4475.2 |         4476.1 |         +0.9 |
+
+hello-world no longer ships the offline mutation queue, because it has no TanStack Query (see below).
+chat-bench uses Query, so it keeps the queue. It grows by 0.9 KiB from the re-render fixes (the memo
+wrappers and the tab-inputs reader).
+
+## What the bundles are made of
+
+hello-world `main.js`, by package, before:
+
+| Package                 |   KiB | Notes                                                                |
+| ----------------------- | ----: | -------------------------------------------------------------------- |
+| flyck                   | 221.3 | router, outlet history, navigators, theme, toast API, a11y, restore  |
+| `@tanstack/router-core` | 124.1 | `load-client` 36, `router` 36, route tree 19                         |
+| `@flyck/style`          |  37.8 | base package, pulled in by the route tree's `@flyck/style/register`  |
+| `@flyck/ui`             |  20.8 | base package: toast host, Button, Alert, registered as core services |
+| `@tanstack/history`     |  11.0 |                                                                      |
+| `@tanstack/store`       |   9.9 |                                                                      |
+| app + virtual modules   |   4.3 |                                                                      |
+
+chat-bench `main.js` (3.9 MiB) is mostly the app itself. `src/generated/messages.ts` alone is
+1,747 KiB. Most of the rest is i18n polyfills:
+
+| Module                                           |   KiB |
+| ------------------------------------------------ | ----: |
+| `@formatjs/intl-getcanonicallocales/polyfill.js` | 247.5 |
+| `@formatjs/intl-getcanonicallocales/index.js`    | 239.2 |
+| `@formatjs/intl-locale/polyfill.js`              |  84.1 |
+| `@formatjs/intl-localematcher`                   |  65.4 |
+| `@formatjs/intl-pluralrules/polyfill.js`         |  53.9 |
+| `@formatjs/icu-messageformat-parser`             |  44.2 |
+| `@formatjs/intl-relativetimeformat/polyfill.js`  |  40.1 |
+| `@formatjs/intl-supportedvaluesof`               |  39.3 |
+
+## Tree shaking: what was checked
+
+| Check                                     | Result                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| ----------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `__DEV__` / `process.env.NODE_ENV`        | Already right. The bundler defines both for production. Release `main.js` contains no `process.env` and no dev-only warnings. The 18 `console.error` calls left are runtime error reports.                                                                                                                                                                                                                                           |
+| Missing `sideEffects`                     | No package declares it. Marking every flyck, ui, style and `@tanstack` module side-effect-free except register, polyfill and entry files changed nothing (304.7 → 305.0). Everything in the bundle is reachable.                                                                                                                                                                                                                     |
+| Barrel files                              | Not a problem. Named imports from `flyck`, `flyck/kit` and `@flyck/ui` shake down to what is used. The size problem is reachability from the entry and createRouter, not re-exports.                                                                                                                                                                                                                                                 |
+| Minification                              | Rolldown `minify: "dce-only"`: no change. Compress only: 304.7 → 303.4. Full minify: 304.7 → 299.2 (−1.8%) but mangles names in stack traces. Hermes `-O` already removes dead code, so it was not turned on.                                                                                                                                                                                                                        |
+| Dev tools, telemetry, i18n in hello-world | None reach it. `minimal-app-check` keeps feature packages out, and the bundle confirms it.                                                                                                                                                                                                                                                                                                                                           |
+| Duplicate dependencies                    | `@formatjs/intl-getcanonicallocales` comes in at 3.4.2 (from `@flyck/i18n`) and 4.0.0 (pinned by `intl-locale`). Aligning both on 4.0.0 does not shrink the bundle: the two copies are two files, `polyfill.js` and `index.js`, and each bundles its own copy of the locale alias table. The version bump was reverted. `@formatjs/fast-memoize` 3.1.7 and 3.1.8 (5 KiB) are pinned by `intl-messageformat`, so that was left alone. |
+
+### Fix: the offline mutation queue ships only with TanStack Query
+
+`createRouter` imported `connectOfflineMutations` (`state/sync.ts`, 11.7 KiB of source) on its
+own, so every app shipped the persisted mutation queue, even with no `@tanstack/query-core` to use it.
+The router now calls `connectQueryOfflineMutations` (`state/network.ts`), and flyck/entry installs the
+queue the way it already installs Query's `focusManager` and `onlineManager`:
+
+```ts
+setQueryOfflineMutations(hasQuery ? connectOfflineMutations : undefined);
+```
+
+`hasQuery` comes from `virtual:flyck/query` as a literal, so rolldown removes the branch and the
+module. In hello-world, the string `flyck.offline-mutations` is gone from `main.js`. In chat-bench it
+is still there. A router created outside flyck/entry, as in unit tests, connects no queue unless
+`setQueryOfflineMutations` is called. `connectOfflineMutations` is still exported from `flyck/kit` and
+`flyck/state` for direct use.
+
+## Re-renders
+
+The framework's own packages are built with `"use no memo"`, so the React Compiler does not memoize
+them. The render-count tests run on the inert host that uses Nitro UI's React reconciler
+(`test/inertRenderer.ts`). Native navigators are replaced with counting stand-ins. Before: counts
+with the original code. After: counts with the fixes.
+
+| Event                                  | Component                                    | Before | After | Test                                         |
+| -------------------------------------- | -------------------------------------------- | -----: | ----: | -------------------------------------------- |
+| Navigation `/` → `/b` under a layout   | `__root` component                           |      1 |     0 | `router/renderCount.test.tsx`                |
+|                                        | layout route component                       |      1 |     0 |                                              |
+| Network Wi-Fi → cellular, still online | root, layout, leaf route components          | 1 each |     0 |                                              |
+| `router.invalidate()`                  | root and layout components                   | 1 each |     0 | (the leaf reading loader data still renders) |
+| Tab switch (router)                    | root `NavigationContainer` (SyncedContainer) |      1 |     0 | `native/navigatorRenders.test.tsx`           |
+| Push inside a tab                      | root `NavigationContainer`                   |      1 |     0 |                                              |
+| Native tab selection                   | root `NavigationContainer`                   |      1 |     0 |                                              |
+|                                        | tab navigator (options of every tab re-run)  |      2 |     1 |                                              |
+| A toast shown at another position      | cards already on screen                      | 1 each |     0 | `ui/src/toast/ToastHost.test.tsx`            |
+
+Each count is renders per event inside one `act`. On a device the router's steps land in separate
+ticks, so the "before" side renders more often than these numbers show.
+
+The fixes:
+
+1. **Route components render only from their own state and contexts** (`router/Matches.tsx`).
+   `renderMatch` created a new `<Component />` element on every `Matches` render, so a change in the
+   live matches rendered every route component on the chain, `__root` included. The component now
+   renders through a memoized `RouteComponent`, as TanStack Router memoizes its own component element.
+   Hooks such as `useLoaderData` and `useParams` read the match scope context, so they still update.
+2. **`Matches` reads only `isConnected`**. It read the whole network state through `useNetwork()`, so a
+   change of connection type or of `isExpensive` rendered every mounted screen.
+3. **`RootNavigator` is memoized** (`native/navigators.tsx`). It has no props, and `__root`'s
+   `<Outlet />` rendered it again on every navigation. That also re-ran `SyncedContainer`, with its
+   `JSON.stringify(layout)`, and `NavigationContainer` with new callbacks.
+4. **The tab navigator subscribes to what its options read** (`createTabInputsReader`). It subscribed
+   to the whole outlet snapshot, so a focus change alone re-ran every tab's `screen` and badge function
+   and handed `Tabs.Navigator` new options. It now renders when an entry's committed matches change or
+   a stack grows or shrinks. An invalidate commits new matches, so badges still update then, as
+   `docs/routing/navigators` promises.
+5. **Drawer inset reports keep state when unchanged** (`native/drawer.tsx`). Each report set a new
+   `{ left, right }` object, which made a new `useDrawer()` value and rendered every reader.
+6. **`ToastCard` is memoized** (`@flyck/ui`). Each position's stack re-renders for every toast in the
+   queue and on every keyboard or safe-area change, and its cards rendered with it. An entry never
+   changes once it is queued.
+
+Checked and left as they are:
+
+- Theme: `useOptionalTheme` returns the same object until the palette changes, and `useTheme` caches
+  its result per theme. No change needed.
+- `EntryScreen`, `OutletStack`, `KeyboardScreen`, the screen prevention context: their values are
+  already memoized or held in state, and `OutletStack` is already `memo` with per-outlet selectors.
+- `Root` builds `overlayProps` on each render, but it renders only two or three times per launch.
+- `ToastStack` still subscribes to the keyboard inset at every position. Its cards no longer follow it,
+  so what remains is one small view per stack.
+
+## Startup
+
+Module load and the work before the first frame were read for deferrable work. Nothing heavy was
+found:
+
+- flyck/entry's top-level work is the native bridges (linking, app state, navigation state store,
+  network) and extension `bootstrap`. The first frame needs all of them.
+- The capability probes in `OutletStack` and `navigators` are a few property reads at module load.
+- `polyfills.ts` defines only what Hermes lacks.
+- `connectOfflineMutations` returned at once without a `queryClient`. It no longer loads at all in apps
+  without Query (see above).
+
+Measuring cold start needs a device. `startupMark` (`bundleLoad`, `splash`, `firstDraw`) is already
+in place for it.
+
+## What's left, and why
+
+- **chat-bench's i18n polyfills, about 520 KiB of `main.js`.** `@flyck/i18n` imports
+  `@formatjs/intl-getcanonicallocales/polyfill.js`, a self-contained bundle. `intl-locale` imports
+  the same package's `index.js`. Both carry the alias table, so it ships twice (about 240 KiB).
+  Removing it means either copying formatjs internals (the `Symbol.for` provider registration in
+  `polyfill.js`) or upstream sharing the table. Separately, the polyfills install only when Hermes
+  lacks the API, so whether Hermes' own `Intl` on Nitro UI covers these APIs is worth checking on a
+  device. If it does, the build could leave the polyfills out.
+- **The drawer navigator, about 8.5 KiB, ships in every app.** `createRenderNavigator` imports
+  it because whether a route uses `navigator: "drawer"` is known only at runtime. The plugin already
+  generates the navigator map, so it could expose a literal flag the way `hasQuery` works.
+- **`@flyck/style` (38 KiB) and `@flyck/ui` (21 KiB) in hello-world.** Both are base packages by design.
+  `@flyck/style` belongs to another agent, so it was not touched.
+- **Minifying the release bundle** saves 1.8% of hbc. Mangled names cost stack trace readability,
+  so it was not turned on. It would be a Nitro UI bundler option.
+- **`scripts/minimal-app-check.ts`** packs the workspace and runs native `--build-only` builds for
+  iOS and Android. It was not run here, to keep the machine free for the agents benchmarking on it.
+  The change keeps feature packages out of the minimal app, and `check-import-graph` passes.
