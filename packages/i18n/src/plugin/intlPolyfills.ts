@@ -1,21 +1,48 @@
 import { existsSync } from "node:fs";
+import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
 
 /** What `@flyck/i18n` imports so plural rules and relative time work on Hermes. */
 export const INTL_ID = "virtual:flyck/i18n/intl";
 
-// Each `polyfill.js` installs its API only when the runtime lacks it, in dependency order:
-// plural rules need canonical locales and `Intl.Locale`, relative time needs plural rules.
+/** An absolute path, so the app's bundle finds the polyfills where flyck installed them. */
+const resolvePath = (specifier: string) => fileURLToPath(import.meta.resolve(specifier));
+
+// Hermes on iOS and Android has `Intl.getCanonicalLocales`, but it fails formatjs's check (iOS
+// does not canonicalize at all), and lacks `Intl.Locale`, `Intl.PluralRules` and
+// `Intl.RelativeTimeFormat`. So both platforms need the same polyfills, each still guarded by its
+// runtime check. Each `polyfill.js` installs its API only when the runtime lacks it, in dependency
+// order: plural rules need canonical locales and `Intl.Locale`, relative time needs plural rules.
+const LOCALE_POLYFILL = "@formatjs/intl-locale/polyfill.js";
 const POLYFILLS = [
-  "@formatjs/intl-getcanonicallocales/polyfill.js",
-  "@formatjs/intl-locale/polyfill.js",
+  LOCALE_POLYFILL,
   "@formatjs/intl-pluralrules/polyfill.js",
   "@formatjs/intl-relativetimeformat/polyfill.js",
 ];
 const LOCALE_DATA = ["@formatjs/intl-pluralrules", "@formatjs/intl-relativetimeformat"];
 
-/** An absolute path, so the app's bundle finds the polyfills where flyck installed them. */
-const resolvePath = (specifier: string) => fileURLToPath(import.meta.resolve(specifier));
+/** The module that installs `Intl.getCanonicalLocales`, evaluated before the other polyfills. */
+export const CANONICAL_LOCALES_ID = "virtual:flyck/i18n/canonical-locales";
+
+/**
+ * Installs `Intl.getCanonicalLocales` when the runtime's fails formatjs's check. The package's
+ * `polyfill.js` is a self-contained bundle with its own copy of the locale alias table (about
+ * 240 KiB), which `intl-locale` already brings through the package index. So this takes the
+ * function from the copy `intl-locale` imports, and the table ships once.
+ */
+export function renderCanonicalLocales(): string {
+  const fromLocale = createRequire(resolvePath(LOCALE_POLYFILL));
+  const check = fromLocale.resolve("@formatjs/intl-getcanonicallocales/should-polyfill.js");
+  const index = fromLocale.resolve("@formatjs/intl-getcanonicallocales");
+  return [
+    `import { shouldPolyfill } from ${JSON.stringify(check)};`,
+    `import { getCanonicalLocales } from ${JSON.stringify(index)};`,
+    "if (shouldPolyfill()) {",
+    '  Object.defineProperty(Intl, "getCanonicalLocales", { value: getCanonicalLocales, writable: true, configurable: true });',
+    "}",
+    "",
+  ].join("\n");
+}
 
 /**
  * The data files to try for a locale, most specific first: without Unicode or private-use
@@ -67,7 +94,10 @@ function localeDataImports(locale: string): string[] {
  */
 export function renderIntlPolyfills(locales: readonly string[], eager: readonly string[] = locales): string {
   if (locales.length === 0) return "export {};\n";
-  const lines = POLYFILLS.map((path) => `import ${JSON.stringify(resolvePath(path))};`);
+  const lines = [
+    `import ${JSON.stringify(CANONICAL_LOCALES_ID)};`,
+    ...POLYFILLS.map((path) => `import ${JSON.stringify(resolvePath(path))};`),
+  ];
   for (const locale of eager) for (const line of localeDataImports(locale)) if (!lines.includes(line)) lines.push(line);
   return `${lines.join("\n")}\n`;
 }

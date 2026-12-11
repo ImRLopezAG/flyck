@@ -101,4 +101,4 @@ Options come from the `@flyck/i18n/plugin` entry in `app.json`.
 - `flyck i18n check` reports drift and ICU argument mismatches without writing.
 - `flyck i18n translate --locale <target> --provider ./adapter.ts` fills empty entries through an adapter you supply. The module default-exports `{ translate(message, targetLanguage) }`, which resolves to the translated text, and holds its own credentials.
 
-Plural rules, relative time and date formatting use Hermes `Intl` on both platforms. Hermes lacks `Intl.PluralRules` and `Intl.RelativeTimeFormat`, so the i18n entry loads the `@formatjs` polyfills only when they are missing, with data for the configured locales only.
+Plural rules, relative time and date formatting use Hermes `Intl` on both platforms. Hermes lacks `Intl.Locale`, `Intl.PluralRules` and `Intl.RelativeTimeFormat`, and its `Intl.getCanonicalLocales` does not canonicalize on iOS. So the i18n entry ships the `@formatjs` polyfills for these APIs, and each one installs only when the runtime fails its check. Each locale's plural and relative-time data loads with that locale's catalog. The source locale's data loads at startup.

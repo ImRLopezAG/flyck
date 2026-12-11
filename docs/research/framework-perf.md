@@ -2,7 +2,8 @@
 
 Research note, December 2026. Flyck on Nitro UI 0.4.0 (Hermes, rolldown 1.3.4), with sizes measured
 again on 0.6.0 ([On Nitro UI 0.6.0](#on-nitro-ui-060)). Everything here was
-measured on the host. No simulator or device was used, so startup time and frame times are not measured.
+measured on the host. No simulator or device was used, so startup time and frame times are not measured,
+except in [i18n](#i18n), which ran Release builds on an iOS simulator and an Android emulator.
 For native binary size, see `docs/research/app-size.md`.
 
 ## How the JS was measured
@@ -70,7 +71,7 @@ hello-world `main.js`, by package, before:
 | app + virtual modules   |   4.3 |                                                                      |
 
 chat-bench `main.js` (3.9 MiB) is mostly the app itself. `src/generated/messages.ts` alone is
-1,747 KiB. Most of the rest is i18n polyfills:
+1,747 KiB. Most of the rest is i18n polyfills. This was before [i18n](#i18n) removed the first row:
 
 | Module                                           |   KiB |
 | ------------------------------------------------ | ----: |
@@ -203,15 +204,103 @@ found:
 Measuring cold start needs a device. `startupMark` (`bundleLoad`, `splash`, `firstDraw`) is already
 in place for it.
 
+## i18n
+
+`@flyck/i18n` loaded four formatjs polyfills (canonical locales, `Intl.Locale`, plural rules,
+relative time). Each installs only when the runtime fails its `shouldPolyfill()` check, but all of
+them always ship. This section checks which APIs Hermes has, then removes what never needed to ship.
+
+### What Hermes has (Nitro UI 0.6.0, `nitro-hermes`, Release builds)
+
+A temporary probe screen in hello-world (no i18n, so `Intl` is untouched) ran each feature check
+and each formatjs `should-polyfill` entry on iOS simulator `flyck-device-tests` (iOS 27.2) and
+Android emulator `flyck-device-tests` (Android 17). `Intl` has only `Collator`, `DateTimeFormat`,
+`NumberFormat` and `getCanonicalLocales` on both.
+
+| API                                       | iOS                                                                                                                                          | Android                                                                                                                                           |
+| ----------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Intl.getCanonicalLocales`                | Present, but fixes case only: `iw` stays `iw`, `en-u-kn-yes` stays. formatjs `shouldPolyfill()`: true                                        | Present and canonicalizes (`iw` → `he`, `en-u-kn-yes` → `en-u-kn`). `en-u-aa-yes` → `en-u-aa` fails formatjs's check, so `shouldPolyfill()`: true |
+| `Intl.Locale`                             | Missing                                                                                                                                      | Missing                                                                                                                                           |
+| `Intl.PluralRules` (cardinal and ordinal) | Missing, for every locale (en, es, fr, pt-PT, ar, ru, pl, cy)                                                                                | Missing, same                                                                                                                                     |
+| `Intl.RelativeTimeFormat`                 | Missing                                                                                                                                      | Missing                                                                                                                                           |
+| `Intl.supportedValuesOf`                  | Missing                                                                                                                                      | Missing                                                                                                                                           |
+| `Intl.NumberFormat`                       | Decimal, currency, percent, unit. No `formatToParts`, no `notation: "compact"` (prints `12,345`), no `signDisplay` (prints `3` for `always`) | Decimal, currency, percent, unit, compact (`12K`), `signDisplay`, `formatToParts`                                                                 |
+| `Intl.DateTimeFormat`                     | `dateStyle`, `timeStyle`, fields, `timeZone`, `formatToParts`. No `formatRange`                                                              | Same, no `formatRange`                                                                                                                            |
+| `ListFormat`, `DisplayNames`, `Segmenter` | Missing                                                                                                                                      | Missing                                                                                                                                           |
+
+So both platforms need the same polyfills, and there is nothing to split per platform. The
+`NumberFormat` gaps on iOS are outside what `@flyck/i18n` polyfills, and this change leaves them alone.
+
+The polyfills also need each other at runtime. Plural rules and relative time resolve locales with
+`@formatjs/intl-localematcher`, whose best-fit matcher calls `Intl.Locale#maximize` for any locale
+without data of its own: with `Intl.Locale` removed, `new Intl.PluralRules("es-MX")` throws
+"Intl.Locale provider is unavailable", where `es` works. `intl-locale` imports
+`intl-supportedvaluesof` for its `getCalendars()` and similar. So `localematcher`,
+`supportedvaluesof` and `intl-locale` all stay.
+
+### Change: the locale alias table ships once
+
+`@formatjs/intl-getcanonicallocales/polyfill.js` is a self-contained bundle with its own copy of
+the alias and likely-subtags tables. `intl-locale` imports the package's `index.js`, which has
+another copy. `@flyck/i18n` no longer imports `polyfill.js`. A small virtual module
+(`virtual:flyck/i18n/canonical-locales`, evaluated before the other polyfills) imports the
+package's `should-polyfill.js` and `getCanonicalLocales` from `index.js`, resolved from
+`intl-locale`'s own dependency so both use the same file, and installs `Intl.getCanonicalLocales`
+only when the check fails. It uses only the package's public exports, not the `Symbol.for` provider
+registration. `@flyck/i18n` drops its direct dependency on `@formatjs/intl-getcanonicallocales`
+3.4.2.
+
+Locale data was already loaded per locale, and that was checked again. The source locale's plural and
+relative-time data is evaluated with the polyfills. Each other locale's data sits in that locale's
+catalog chunk (an `__esmMin` factory that only the catalog loader requires). Its bytes are in
+`main.js`, but it is not evaluated at startup.
+
+### Size (chat-bench, `scripts/bundle-composition.ts`)
+
+|                     | iOS before | iOS after | Android before | Android after |
+| ------------------- | ---------: | --------: | -------------: | ------------: |
+| `main.js`           |     3898.1 |    3651.5 |         3898.6 |        3652.0 |
+| `main.hbc`          |     4479.1 |    4462.7 |         4482.1 |        4465.6 |
+| formatjs in main.js |      867.3 |     620.5 |          867.3 |         620.5 |
+
+`main.js` shrinks by 246.6 KiB (6.3%). `main.hbc` shrinks by only 16.4 KiB, because Hermes stores each
+string once per bytecode file, and the two copies of the table were mostly the same strings.
+
+### Startup (chat-bench Release, 7 cold launches per platform, medians in ms)
+
+The measurement was temporary instrumentation, which is not committed. A rolldown `renderChunk`
+stamped `Date.now()` as the first statement of the app bundle, and `startupMark` posted the
+`bundleLoad`, `splash` and `firstDraw` times to a host collector. Each run relaunched the app
+through the device tools. The times below are measured from the bundle stamp. `bundleLoad` is the
+evaluation of every module before flyck's entry runs.
+
+|              | iOS before | iOS after | Android before | Android after |
+| ------------ | ---------: | --------: | -------------: | ------------: |
+| `bundleLoad` |         80 |        73 |            105 |            71 |
+| `splash`     |        165 |       161 |            161 |           211 |
+| `firstDraw`  |       1591 |      1573 |           2214 |          2468 |
+
+On iOS, module evaluation drops by about 7 ms, and every run fell inside a tight range: 79–82 ms
+before, 72–75 ms after. The Android emulator's spread is wider than the effect (`bundleLoad` 45–156 ms
+before, 48–146 ms after), so it shows no measurable change either way. `firstDraw` waits for the
+splash to hide, and that wait dominates it.
+
+### Behaviour
+
+The i18n unit tests pass, including the ICU oracle tests. `intlPolyfills.test.ts` now removes what
+Hermes lacks, including a `getCanonicalLocales` that does not canonicalize. It checks that plural
+rules, relative time, `Intl.Locale#maximize` and the canonical locales install from the generated
+modules, that the canonical-locales module keeps a runtime that passes its check, and that the
+alias table is imported only through `index.js`. The chat-bench `__tests__/lab/intl.harness.tsx`
+(plurals, relative time and dates in en and es, and ICU through the translator) passes on both
+devices.
+
 ## What's left, and why
 
-- **chat-bench's i18n polyfills, about 520 KiB of `main.js`.** `@flyck/i18n` imports
-  `@formatjs/intl-getcanonicallocales/polyfill.js`, a self-contained bundle. `intl-locale` imports
-  the same package's `index.js`. Both carry the alias table, so it ships twice (about 240 KiB).
-  Removing it means either copying formatjs internals (the `Symbol.for` provider registration in
-  `polyfill.js`) or upstream sharing the table. Separately, the polyfills install only when Hermes
-  lacks the API, so whether Hermes' own `Intl` on Nitro UI covers these APIs is worth checking on a
-  device. If it does, the build could leave the polyfills out.
+- **chat-bench's remaining i18n polyfills, about 620 KiB of `main.js` (see [i18n](#i18n)).** Hermes
+  lacks every API they provide, on both platforms. The largest part is the `intl-getcanonicallocales`
+  table (239 KiB), which `Intl.Locale#maximize` needs for locale matching. Shrinking it further would
+  mean a lookup-only locale matcher, or Hermes shipping `Intl.Locale`.
 - **`@flyck/style` (38 KiB) and `@flyck/ui` (21 KiB) in hello-world.** Both are base packages by design.
   `@flyck/style` belongs to another agent, so it was not touched.
 - **Minifying the release bundle** saves 1.8% of hbc. Mangled names cost stack trace readability,
