@@ -23,6 +23,17 @@ describe("Hermes Intl", () => {
     expect(new Intl.RelativeTimeFormat("es").format(2, "day")).toBe("dentro de 2 días");
   });
 
+  it("matches a regional locale and adds likely subtags", () => {
+    // es-MX has no data of its own, so it resolves through Intl.Locale#maximize and the
+    // likely-subtags table, which @flyck/i18n's bundler plugin packs and decodes on first use.
+    expect(new Intl.PluralRules("es-MX").resolvedOptions().locale).toBe("es");
+    const Locale = (Intl as unknown as { Locale: typeof Intl.Locale }).Locale;
+    expect(new Locale("zh-TW").maximize().toString()).toBe("zh-Hant-TW");
+    expect(new Locale("und-419").maximize().toString()).toBe("es-Latn-419");
+    expect(new Locale("sr-Cyrl-RS").minimize().toString()).toBe("sr");
+    expect(Intl.getCanonicalLocales("ru-SU")).toEqual(["ru-RU"]);
+  });
+
   it("formats dates in en and es", () => {
     const options = { dateStyle: "long", timeZone: "UTC" } as const;
     expect(new Intl.DateTimeFormat("en", options).format(DAY)).toBe("December 4, 2026");

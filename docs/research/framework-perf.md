@@ -295,12 +295,118 @@ alias table is imported only through `index.js`. The chat-bench `__tests__/lab/i
 (plurals, relative time and dates in en and es, and ICU through the translator) passes on both
 devices.
 
+### Change: the likely-subtags table is packed
+
+After the change above, `@formatjs/intl-getcanonicallocales/index.js` was still 239 KiB of `main.js`.
+Almost all of it is two CLDR tables, compiled on their own with the release `hermesc` flags:
+
+| Table                                 | Entries | `main.js` | `main.hbc` |
+| ------------------------------------- | ------: | --------: | ---------: |
+| `likelySubtags`                       |   7,868 |     178.6 |      206.8 |
+| Aliases (language, territory, script) |         |      20.6 |       22.0 |
+
+The canonicalizer, `Intl.Locale#maximize`, `#minimize` and locale matching all read `likelySubtags`,
+always with keyed lookups (`hasOwnProperty`, then an index). Of its entries, 7,283 have the form
+`lang → lang-Script-Region`, and they use only 552 different `Script-Region` suffixes.
+
+The `@flyck/i18n` bundler plugin now rewrites that literal in formatjs's module
+(`packages/i18n/src/plugin/likelySubtags.ts`). The suffixes become one string, most frequent first.
+The entries become a second string, in the table's order. A regular entry is its key followed by a
+one- or two-character suffix code. Any other entry is written out in full as `~key=value;`. The
+table is a `Proxy` whose empty target is filled from the two strings on its first operation, so
+reads, `hasOwnProperty`, `in` and `Object.keys` see the same keys, values and key order as before.
+Without `Proxy`, it is decoded when the module loads. At build time the plugin decodes what it
+emitted and compares it with the original table. If they differ, or the module does not have the
+expected shape, the module is left as formatjs wrote it.
+
+Nothing reads the table for a locale the app ships. Plural rules, relative time and
+`getCanonicalLocales` for `en` and `es` never touch it, so the decoding never runs at startup. It runs
+the first time a locale without data of its own is resolved (for example `es-MX` → `maximize`).
+
+#### Size (chat-bench, `scripts/bundle-composition.ts`, KiB)
+
+|                                       | iOS before | iOS after | Android before | Android after |
+| ------------------------------------- | ---------: | --------: | -------------: | ------------: |
+| `main.js`                             |     3652.7 |    3504.6 |         3653.2 |        3505.1 |
+| `main.hbc`                            |     4463.6 |    4310.7 |         4466.5 |        4313.7 |
+| formatjs in main.js                   |      620.5 |     472.4 |          620.5 |         472.4 |
+| `intl-getcanonicallocales` in main.js |      239.9 |      91.8 |          239.9 |          91.8 |
+
+`main.hbc` shrinks by 152.9 KiB on iOS and 152.8 KiB on Android (3.4%). Unlike the change above, the
+bytecode shrinks as much as the source does, because the table's keys and values are strings that
+appear nowhere else. A Release build's `main.hbc` (with the temporary startup probe below, 0.6 KiB)
+is 4,571,320 bytes before and 4,414,780 after on iOS, and 4,574,312 and 4,417,804 bytes on Android.
+The build-time check adds about 12 ms to a build. hello-world has no i18n and is unchanged
+(iOS 410.1 / 290.9, Android 409.5 / 292.1, no formatjs).
+
+#### Startup (chat-bench Release, Android, medians in ms)
+
+This uses the same temporary probe as above (not committed). It stamps `Date.now()` at the top of
+the app entry chunk and logs `bundleLoad`, `splash` and `firstDraw`. The "before" build is the same
+tree, with the probe giving formatjs's module back unchanged. Each round is one discarded warm-up and
+7 cold launches through the device tools, on the Android emulator `flyck-appsize` (Android 17,
+arm64). Both `flyck-device-tests` devices were held by other sessions. The rounds alternated after,
+before, after, before.
+
+|              | before, round 1 | before, round 2 | after, round 1 | after, round 2 |
+| ------------ | --------------: | --------------: | -------------: | -------------: |
+| `bundleLoad` |      26 (24–32) |      33 (29–49) |     23 (17–29) |     23 (16–36) |
+| `splash`     |      68 (57–80) |     81 (65–106) |     63 (46–75) |     61 (44–83) |
+| `firstDraw`  |   556 (513–618) |   649 (482–666) |  653 (598–706) |  545 (502–689) |
+
+Module evaluation (`bundleLoad`) drops by about 3–10 ms, because the 7,900-property object is no
+longer built at startup. `firstDraw` varies more between rounds than between builds, so it shows no
+change either way. iOS was not measured: both iOS simulators were held by other sessions for the
+whole run.
+
+#### Behaviour
+
+`likelySubtags.test.ts` decodes the packed real table and compares every entry and the key order. It
+checks that decoding waits for the first read, and that a table the format cannot hold is left
+alone. It also loads the rewritten formatjs module and compares its `getCanonicalLocales` with the
+original for tags that go through the table (`ru-SU`, `hy-SU`, `sr-YU`) and others. Finally, it
+bundles `intl-locale` with the plugin and checks `maximize` and `minimize`. The i18n unit tests
+(110) and the ICU oracle tests (9) pass. `__tests__/lab/intl.harness.tsx` gains a case that resolves
+`es-MX` plural rules and calls `maximize`, `minimize` and `getCanonicalLocales("ru-SU")`, so the
+`Proxy` is read on Hermes. All five cases pass on the iOS simulator and the Android emulator. In the
+Android Release build, switching Settings → Language to Español changes the app at once, including
+plurals ("3 mensajes sin leer") and day names ("Ayer", "Miércoles").
+
+#### Tried, and not shipped
+
+- **`intl-supportedvaluesof` (39.3 KiB of `main.js`).** It is needed. `intl-locale` imports it for
+  `getCalendars()` and `getCollations()`, and asks it only for `"calendar"` and `"collation"`. Nothing
+  else in the bundle imports it, and nothing installs `Intl.supportedValuesOf`. Its answers depend on
+  the runtime's `Intl` constructors, so they cannot be computed at build time. Giving `intl-locale` a
+  private copy without the currency, numbering-system, time-zone and unit categories saved 20.5 KiB
+  of `main.js` but only 6.9 KiB of `main.hbc`, because most of those strings also appear in
+  `intl-locale`'s own tables. That was not worth rewriting a second formatjs module.
+- **Precompiling ICU messages, to drop `icu-messageformat-parser`, `icu-skeleton-parser` and
+  `intl-messageformat` (65.7 KiB of `main.js`).** use-intl 4 can format messages precompiled by
+  `icu-minify` through `use-intl/format-message/format-only`. That formatter does not behave like
+  `intl-messageformat`. A missing argument prints `undefined` instead of going through use-intl's
+  `onError` and `getMessageFallback`. `{d, date, short}` reads only the app's own `formats`, so it
+  loses intl-messageformat's default `short`, `medium`, `long` and `full` styles. And the translator
+  formats source text at runtime (the fallback for messages without a compiled id), which needs the
+  parser. So it was not done.
+- **Smaller `intl-localematcher` or `intl-locale` for the app's locales.** Both install global APIs
+  (`Intl.Locale`, and the matching behind every `supportedLocalesOf` and constructor). A version that
+  handles only `en` and `es` would change what app code gets for any other locale.
+- **Keeping other locales' data out of `main.js`.** Nitro UI's release build turns every app chunk
+  into a factory inside the one `main.js` (`splitStaticFramework`, `chunkFactories`), so a dynamic
+  import cannot leave the file. Spanish data (plural rules 2.7 KiB, relative time 7.8 KiB, catalog
+  13.0 KiB) is in `main.js`, but it is evaluated only when the Spanish catalog loads, as before.
+
 ## What's left, and why
 
-- **chat-bench's remaining i18n polyfills, about 620 KiB of `main.js` (see [i18n](#i18n)).** Hermes
-  lacks every API they provide, on both platforms. The largest part is the `intl-getcanonicallocales`
-  table (239 KiB), which `Intl.Locale#maximize` needs for locale matching. Shrinking it further would
-  mean a lookup-only locale matcher, or Hermes shipping `Intl.Locale`.
+- **chat-bench's remaining i18n polyfills, about 472 KiB of `main.js` (see [i18n](#i18n)).** Hermes
+  lacks every API they provide, on both platforms. What remains is mostly code: `intl-locale` (84 KiB),
+  `intl-localematcher` (65 KiB), plural rules and relative time (114 KiB with their `ecma402-abstract`
+  copies), the ICU parser (66 KiB with `intl-messageformat`), `intl-getcanonicallocales` (92 KiB, of
+  which the packed table is about 45 KiB) and `intl-supportedvaluesof` (39 KiB). The reasons each part
+  stays are under "Tried, and not shipped" above. Shrinking it further would take Hermes shipping
+  `Intl.Locale` and `Intl.PluralRules`, a formatter that matches `intl-messageformat`'s output for
+  precompiled messages, or Nitro UI loading bytecode in more than one file.
 - **`@flyck/style` (38 KiB) and `@flyck/ui` (21 KiB) in hello-world.** Both are base packages by design.
   `@flyck/style` belongs to another agent, so it was not touched.
 - **Minifying the release bundle** saves 1.8% of hbc. Mangled names cost stack trace readability,
