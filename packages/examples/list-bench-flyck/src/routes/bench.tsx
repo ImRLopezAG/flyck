@@ -97,6 +97,7 @@ export const Route = createFileRoute("/bench")({
   validateSearch: (search: Record<string, unknown>) => ({
     scenario: typeof search.scenario === "string" ? search.scenario : undefined,
     run: typeof search.run === "string" || typeof search.run === "number" ? String(search.run) : undefined,
+    port: typeof search.port === "string" || typeof search.port === "number" ? String(search.port) : undefined,
   }),
   screen: () => ({ title: "Bench" }),
   component: function Bench() {

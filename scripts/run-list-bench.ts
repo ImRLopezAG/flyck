@@ -6,26 +6,38 @@
 // Android gfxinfo, memory and CPU.
 //
 //   AGENT_DEVICE=<path from device_open> bun scripts/run-list-bench.ts --platform ios \
-//     --device <udid|serial> [--lists flyck,flashlist,legendlist] [--scenarios cold,fling,...] [--runs 3]
+//     --device <udid|serial> [--lists flyck,flashlist,legendlist] [--scenarios cold,fling,...] [--runs 3] \
+//     [--port 8095]
 //
-// Results append to /tmp/flyck-bench/list-bench/results-<platform>.jsonl; `--summarize` prints
-// median and spread tables from that file.
+// Several devices run in parallel with one driver each, each on its own --port: the apps post to
+// the port the deep link names, and iOS simulators share the host's loopback. Results append to
+// $BENCH_OUT/results-<platform>-<device>.jsonl, one row per run with its device; `--summarize`
+// prints median and spread tables from every results-<platform>*.jsonl there (`--by-device`
+// splits them per device).
 
 import { spawn, spawnSync } from "node:child_process";
-import { appendFileSync, existsSync, mkdirSync, readFileSync } from "node:fs";
+import { appendFileSync, existsSync, mkdirSync, readFileSync, readdirSync } from "node:fs";
 import { createServer } from "node:http";
 
 type Platform = "ios" | "android";
-type Result = { list: string; platform: string; scenario: string; run: number; metrics: Record<string, number> };
+type Result = {
+  list: string;
+  platform: string;
+  device?: string;
+  scenario: string;
+  run: number;
+  metrics: Record<string, number>;
+};
 
 const OUT = process.env.BENCH_OUT ?? "/tmp/flyck-bench/list-bench-v2";
-const PORT = 8095;
 /** One app per list (packages/examples/list-bench-*), each with nothing but the benchmark screen. */
-const APPS: Record<string, { id: string; url: (scenario: string, run: number) => string }> = {
-  flyck: { id: "dev.flyck.listbench.flyck", url: (s, r) => `listbenchflyck://bench?scenario=${s}&run=${r}` },
-  flashlist: { id: "dev.flyck.listbench.flashlist", url: (s, r) => `listbenchflash://bench?scenario=${s}&run=${r}` },
-  legendlist: { id: "dev.flyck.listbench.legendlist", url: (s, r) => `listbenchlegend://bench?scenario=${s}&run=${r}` },
+const APPS: Record<string, { id: string; scheme: string }> = {
+  flyck: { id: "dev.flyck.listbench.flyck", scheme: "listbenchflyck" },
+  flashlist: { id: "dev.flyck.listbench.flashlist", scheme: "listbenchflash" },
+  legendlist: { id: "dev.flyck.listbench.legendlist", scheme: "listbenchlegend" },
 };
+const benchUrl = (scheme: string, scenario: string, run: number, port: number) =>
+  `${scheme}://bench?scenario=${scenario}&run=${run}&port=${port}`;
 
 function arg(name: string, fallback?: string) {
   const index = process.argv.indexOf(`--${name}`);
@@ -41,10 +53,11 @@ export function median(values: number[]) {
   return sorted.length % 2 ? sorted[mid]! : (sorted[mid - 1]! + sorted[mid]!) / 2;
 }
 
-export function summarize(results: Result[]) {
+export function summarize(results: Result[], byDevice = false) {
   const groups = new Map<string, Result[]>();
   for (const result of results) {
-    const key = `${result.platform}|${result.scenario}|${result.list}`;
+    const list = byDevice ? `${result.list} @ ${result.device ?? "?"}` : result.list;
+    const key = `${result.platform}|${result.scenario}|${list}`;
     groups.set(key, [...(groups.get(key) ?? []), result]);
   }
   const lines: string[] = [];
@@ -117,19 +130,13 @@ function iosFootprintMb(pid: string) {
 async function main() {
   mkdirSync(OUT, { recursive: true });
   const platform = arg("platform", "ios") as Platform;
-  const file = `${OUT}/results-${platform}.jsonl`;
   if (process.argv.includes("--summarize")) {
-    const rows = existsSync(file)
-      ? readFileSync(file, "utf8")
-          .trim()
-          .split("\n")
-          .filter(Boolean)
-          .map((line) => JSON.parse(line) as Result)
-      : [];
-    console.log(summarize(rows));
+    console.log(summarize(readResults(platform), process.argv.includes("--by-device")));
     return;
   }
   const device = arg("device")!;
+  const port = Number(arg("port", "8095"));
+  const file = `${OUT}/results-${platform}-${device}.jsonl`;
   const agent = process.env.AGENT_DEVICE;
   if (!agent || !device) throw new Error("Set AGENT_DEVICE (from T3 device_open) and pass --device.");
   const lists = arg("lists", "flyck,flashlist,legendlist")!.split(",");
@@ -150,7 +157,7 @@ async function main() {
       if (request.url === "/result") onResult?.(body as unknown as Result);
       response.end("ok");
     });
-  }).listen(PORT);
+  }).listen(port);
 
   // Fallback channels, and the RN app's iOS frame log.
   const frameLog: {
@@ -205,7 +212,7 @@ async function main() {
       }
     }
   });
-  if (platform === "android") sh("adb", ["-s", device, "reverse", `tcp:${PORT}`, `tcp:${PORT}`]);
+  if (platform === "android") sh("adb", ["-s", device, "reverse", `tcp:${port}`, `tcp:${port}`]);
   // Give the log stream a moment to attach before the first launch.
   await new Promise((resolve) => setTimeout(resolve, 2000));
   const clockSkew =
@@ -229,9 +236,9 @@ async function main() {
           setTimeout(() => resolve(undefined), 300_000);
         });
         // The app posts its phases and result to the driver; keep the port forwarded every launch.
-        if (platform === "android") sh("adb", ["-s", device, "reverse", `tcp:${PORT}`, `tcp:${PORT}`]);
+        if (platform === "android") sh("adb", ["-s", device, "reverse", `tcp:${port}`, `tcp:${port}`]);
         const launchedAt = Date.now();
-        spawnSync(agent, ["open", app.id, app.url(scenario, run)], { stdio: "ignore" });
+        spawnSync(agent, ["open", app.id, benchUrl(app.scheme, scenario, run, port)], { stdio: "ignore" });
         // iOS asks "Open in …?" for a custom scheme; accepting it is part of every list's launch.
         if (platform === "ios") spawnSync(agent, ["alert", "accept"], { stdio: "ignore" });
         const result = await done;
@@ -274,7 +281,7 @@ async function main() {
           }
         }
         if (pid) metrics.memoryMb = platform === "android" ? androidPssMb(app.id, device) : iosFootprintMb(pid);
-        const row: Result = { list, platform, scenario, run, metrics };
+        const row: Result = { list, platform, device, scenario, run, metrics };
         appendFileSync(file, `${JSON.stringify(row)}\n`);
         console.log(JSON.stringify(row));
       }
@@ -282,12 +289,16 @@ async function main() {
   }
   logger.kill();
   server.close();
-  if (platform === "android") sh("adb", ["-s", device, "reverse", "--remove", `tcp:${PORT}`]);
-  const rows = readFileSync(file, "utf8")
-    .trim()
-    .split("\n")
+  if (platform === "android") sh("adb", ["-s", device, "reverse", "--remove", `tcp:${port}`]);
+  console.log(summarize(readResults(platform)));
+}
+
+function readResults(platform: Platform) {
+  if (!existsSync(OUT)) return [];
+  return readdirSync(OUT)
+    .filter((name) => name.startsWith(`results-${platform}`) && name.endsWith(".jsonl"))
+    .flatMap((name) => readFileSync(`${OUT}/${name}`, "utf8").trim().split("\n").filter(Boolean))
     .map((line) => JSON.parse(line) as Result);
-  console.log(summarize(rows));
 }
 
 if (import.meta.main) {
