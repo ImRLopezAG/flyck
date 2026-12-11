@@ -15,7 +15,7 @@
     "@flyck/style": "__FLYCK_VERSION__",
     "@flyck/ui": "__FLYCK_VERSION__",
     "@react-navigation/core": "7.24.0",
-    "@tanstack/router-core": "1.171.39",
+    "@tanstack/router-core": "1.172.0",
     "flyck": "__FLYCK_VERSION__",
     "nitro-ui-cli": "0.6.0",
     "nitro-ui-core": "0.6.0",

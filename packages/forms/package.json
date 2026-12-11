@@ -34,7 +34,7 @@
   },
   "devDependencies": {
     "@flyck/ts-config": "workspace:*",
-    "@tanstack/router-core": "1.171.39",
+    "@tanstack/router-core": "1.172.0",
     "@types/node": "24.19.2",
     "@types/react": "19.3.0",
     "flyck": "workspace:*",

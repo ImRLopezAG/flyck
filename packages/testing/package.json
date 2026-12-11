@@ -30,7 +30,7 @@
     "test": "vp test run"
   },
   "dependencies": {
-    "@tanstack/router-core": "1.171.39"
+    "@tanstack/router-core": "1.172.0"
   },
   "devDependencies": {
     "@flyck/flags": "workspace:*",

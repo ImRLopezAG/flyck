@@ -49,7 +49,7 @@
     "codegen": "nitrogen"
   },
   "dependencies": {
-    "@tanstack/router-core": "1.171.39"
+    "@tanstack/router-core": "1.172.0"
   },
   "devDependencies": {
     "@flyck/ts-config": "workspace:*",
