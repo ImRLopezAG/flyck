@@ -13,6 +13,7 @@ import {
   renderIntlLocaleData,
   renderIntlPolyfills,
 } from "./intlPolyfills";
+import { likelySubtagsPlugin } from "./likelySubtags";
 import { catalogId, CONFIG_ID, renderCatalog, renderConfig, resolvedId } from "./virtualConfig";
 
 export interface I18nPluginContext {
@@ -102,7 +103,7 @@ export default function flyckI18n(context: I18nPluginContext, options: unknown):
       translator: `import('${PACKAGE}').Translator`,
     },
   }));
-  return [plugin, injectRegistration(context, PACKAGE, { module: `${PACKAGE}/entry` })];
+  return [plugin, likelySubtagsPlugin(), injectRegistration(context, PACKAGE, { module: `${PACKAGE}/entry` })];
 }
 
 /** Extracts, checks and rewrites source-first messages, and serves lazy per-locale catalogs. */
