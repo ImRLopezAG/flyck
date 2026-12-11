@@ -24,7 +24,6 @@ internal import UIKit
 // [9] Incremental updates. A snapshot is compared with the current rows by common prefix and
 //     suffix, and applied as one batch of inserts and deletes (rows moved in between reload the
 //     data). The diffable data source hashed every identifier of the 10,000 rows on each update.
-// [14] A reused cell that already shows its item at the same version and size skips the render.
 // [13] Rows inserted above the reading position: it is placed inside the batch update, so UIKit
 //     binds no rows at the offset the insert would have shown for one pass (see apply).
 // [7] Sticky rows (section headers): the current one is rendered into an overlay cell above the
@@ -66,8 +65,6 @@ final class FlyckListCell: UICollectionViewCell {
   let container: HybridFlyckListCellView
   var cellId: Double?
   var itemId: String?
-  /// [14] What the cell's React content shows, as of its last render: item, version, size, epoch.
-  var bound: (id: String, version: Double, width: CGFloat?, height: CGFloat?, epoch: Int)?
   weak var list: FlyckCollectionView?
 
   override init(frame: CGRect) {
@@ -233,9 +230,6 @@ final class FlyckCollectionView: UICollectionView, UICollectionViewDelegateFlowL
   private var registered: Set<String> = []
   private var nextCellId = 0.0
   private weak var bindingCell: FlyckListCell?
-  /// [14] Bumped when rows are removed: JavaScript may then drop a removed row's content, so no cell
-  /// bound before may skip its next render.
-  private var bindEpoch = 0
   private var invalidationScheduled = false
   private var anchorId: String?
   private var anchorAlignment: CGFloat = 0
@@ -752,7 +746,6 @@ final class FlyckCollectionView: UICollectionView, UICollectionViewDelegateFlowL
     let animating = animated && next != nil && !(anchorId != nil && !added.isEmpty) && !moved
     let layoutChanged = declared != declaredSizes
     declaredSizes = declared
-    if !removed.isEmpty || next == nil { bindEpoch += 1 }
     let commit = {
       self.items = target
       self.lookup = nil
@@ -887,11 +880,6 @@ final class FlyckCollectionView: UICollectionView, UICollectionViewDelegateFlowL
     let height = item.height.map { CGFloat($0) } ?? (isHorizontal ? crossAxisSize : nil)
     cell.constrain(width: width, height: height)
     guard let renderer, let cellId = cell.cellId else { return }
-    // [14] A reused cell that already shows this item at this version and size (a row scrolled out
-    // and back in) skips the React render on the main thread.
-    if let bound = cell.bound, bound.id == item.id, bound.version == item.version, bound.width == width,
-       bound.height == height, bound.epoch == bindEpoch { return }
-    cell.bound = (item.id, item.version, width, height, bindEpoch)
     do {
       try renderer.callSync((cellId, cell.container, item.id, Double(index)))
     } catch {
