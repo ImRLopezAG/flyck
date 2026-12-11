@@ -322,19 +322,30 @@ export type BenchResult = {
   platform: string;
   scenario: Scenario;
   run: number;
+  port?: number;
   startedAt: number;
   durationMs: number;
   metrics: Record<string, number>;
 };
 
-/** Where results go: scripts/run-list-bench.ts listens here (adb reverse on Android). */
-export const COLLECTOR = "http://localhost:8095/result";
+/**
+ * Where results go: scripts/run-list-bench.ts listens on this port (adb reverse on Android). Each
+ * driver of a parallel run passes its own port in the deep link, because iOS simulators share the
+ * host's loopback.
+ */
+export const COLLECTOR_PORT = 8095;
+const collector = (port: number | undefined, path: "result" | "phase") =>
+  `http://localhost:${port ?? COLLECTOR_PORT}/${path}`;
 
 export async function postResult(result: BenchResult) {
   const body = JSON.stringify(result);
   console.log(`BENCH_RESULT ${body}`);
   try {
-    await fetch(COLLECTOR, { method: "POST", headers: { "content-type": "application/json" }, body });
+    await fetch(collector(result.port, "result"), {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body,
+    });
   } catch {
     // The log line above is the fallback.
   }
@@ -360,12 +371,12 @@ export interface BenchAdapter {
   setMessages(messages: BenchMessage[]): void;
 }
 
-export type RunParams = { list: string; platform: string; scenario: Scenario; run: number };
+export type RunParams = { list: string; platform: string; scenario: Scenario; run: number; port?: number };
 
 /** Posts a phase to the driver and waits for its answer, so it can reset its counters first. */
 async function phase(name: string, params: RunParams) {
   try {
-    await fetch(COLLECTOR.replace(/\/result$/, "/phase"), {
+    await fetch(collector(params.port, "phase"), {
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({ phase: name, ...params }),
@@ -590,5 +601,12 @@ export function parseRunParams(query: Record<string, unknown>, list: string, pla
     typeof query.scenario === "string" && (SCENARIOS as readonly string[]).includes(query.scenario)
       ? (query.scenario as Scenario)
       : "cold";
-  return { list, platform, scenario, run: Number(query.run ?? 1) || 1 };
+  const port = Number(query.port);
+  return {
+    list,
+    platform,
+    scenario,
+    run: Number(query.run ?? 1) || 1,
+    ...(Number.isInteger(port) && port > 0 ? { port } : {}),
+  };
 }

@@ -4,7 +4,7 @@ import type { View } from "nitro-ui-renderer/hybrids";
 export * from "#nitro/FlyckListView";
 export * from "#nitro/FlyckListCellView";
 
-// A temporary replacement for NitroUI's native ListView (nitro-ui-renderer 0.4.0). Same methods and
+// A temporary replacement for NitroUI's native ListView (nitro-ui-renderer 0.6.0). Same methods and
 // the same JavaScript List on top, so going back to upstream is deleting this file. It exists for
 // three fixes that are not upstream yet: exact item sizes, keeping the reading position when rows
 // change above the viewport, and not anchoring under a finger. See docs/upstream/nitro-ui-list.md.

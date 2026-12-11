@@ -22,7 +22,7 @@ import com.margelo.nitro.renderer.ViewOperations
 import com.margelo.nitro.renderer.ViewState
 import kotlin.math.roundToInt
 
-// flyck's list: a temporary replacement for NitroUI's Android ListView (nitro-ui-renderer 0.4.0)
+// flyck's list: a temporary replacement for NitroUI's Android ListView (nitro-ui-renderer 0.6.0)
 // with the same API, driven by NitroUI's JavaScript List. RecyclerView already lays out real
 // views (no size estimates) and LinearLayoutManager already keeps its first child in place when
 // rows are inserted or removed above it. What this adds, marked [1], [3] and [4]:
@@ -38,6 +38,8 @@ import kotlin.math.roundToInt
 // [10] Long animated scrolls jump to one screen short of the target and animate the rest.
 // [8] Sticky rows (section headers): the current one is rendered into an overlay cell above the
 //     list and pushed out by the next, on the UI thread with no JavaScript per frame.
+// [14] Cells dropped by the recycling pool release their React content (see Pool).
+// [15] A bind that would show the item the cell already shows, at the same size, skips JavaScript.
 //
 // Remove it once NitroUI ships these (see docs/upstream/nitro-ui-list.md).
 
@@ -59,6 +61,14 @@ class HybridFlyckListView private constructor(
   private val layout = LinearLayoutManager(shell.context)
   private val horizontal get() = layout.orientation == RecyclerView.HORIZONTAL
   private val adapter = Adapter()
+  /** [14] Cells the pool dropped, released in JavaScript after the current layout. */
+  private val dropped = ArrayList<Holder>()
+  private val releaseDropped = Runnable { releaseDropped() }
+  /**
+   * [15] Bumped whenever rows are removed: JavaScript may then have forgotten a removed row's
+   * content, so a cell bound before cannot skip its next bind even if the same row comes back.
+   */
+  private var bindEpoch = 0L
   /**
    * [4] Rows added while the list follows its anchor (a chat pinned to its newest message) appear
    * at full opacity. DefaultItemAnimator fades an added row in from alpha 0, and its runner starts
@@ -135,6 +145,7 @@ class HybridFlyckListView private constructor(
     nativeState.bind(this)
     RuntimeResources.register(this)
     recycler.layoutManager = layout
+    recycler.setRecycledViewPool(Pool())
     recycler.setViewCacheExtension(renderAhead)
     recycler.clipToPadding = false
     recycler.itemAnimator = null
@@ -595,6 +606,7 @@ class HybridFlyckListView private constructor(
     recycler.itemAnimator?.endAnimations()
     renderAhead.drop()
     val count = rows.size
+    bindEpoch++
     rows = emptyList()
     declaredStarts = null
     if (closed) recycler.adapter = null else adapter.notifyItemRangeRemoved(0, count)
@@ -637,6 +649,7 @@ class HybridFlyckListView private constructor(
     }
     recycler.itemAnimator?.endAnimations()
     recycler.itemAnimator = if (update.animated) animator else null
+    if (removedEnd > prefix) bindEpoch++
     rows = next
     declaredStarts = declaredStarts(next, previousStarts = declaredStarts, unchangedBelow = minOf(prefix, changed.firstOrNull() ?: prefix))
     findAnchor()
@@ -692,7 +705,10 @@ class HybridFlyckListView private constructor(
       for ((slot, index) in change.updatedIndices.withIndex()) items[index] = change.updated[slot]
       return applyRows(Pending(items.toTypedArray(), update.animated, update.renderer, update.onApplied))
     }
-    if (change.deleteCount > 0) list.subList(from, removedEnd).clear()
+    if (change.deleteCount > 0) {
+      bindEpoch++
+      list.subList(from, removedEnd).clear()
+    }
     if (added.isNotEmpty()) list.addAll(from, added)
     val changed = ArrayList<Int>()
     var firstSizeChange = Int.MAX_VALUE
@@ -820,7 +836,8 @@ class HybridFlyckListView private constructor(
       val content = holder.container.nativeState
       val width = item.width ?: if (horizontal) null else crossAxisSize
       val height = item.height ?: if (horizontal) crossAxisSize else null
-      if (holder.width != width || holder.height != height) {
+      val resized = holder.width != width || holder.height != height
+      if (resized) {
         holder.width = width
         holder.height = height
         content.layoutNode.setLayoutConstraints(width?.toFloat() ?: Float.NaN, height?.toFloat() ?: Float.NaN)
@@ -832,8 +849,47 @@ class HybridFlyckListView private constructor(
       holder.cell.mainAxisPixels =
         if (starts != null && position < rows.size) (starts[position + 1] - starts[position]).toInt() else -1
       holder.cell.horizontal = horizontal
+      // [15] The cell already shows this item at this version and size (a row scrolled out and back
+      // in, a rebind after rows moved): its React content is current, so no render on the UI thread.
+      if (!resized && holder.boundId == item.id && holder.boundVersion == item.version && holder.boundEpoch == bindEpoch) return
       render.callSync(holder.cellId.toDouble(), holder.container, item.id, position.toDouble())
+      holder.boundId = item.id
+      holder.boundVersion = item.version
+      holder.boundEpoch = bindEpoch
     }
+  }
+
+  /**
+   * [14] RecyclerView's pool keeps a few spare cells per row type and drops the rest. A dropped
+   * cell's React content (its portal, row tree and native views) stayed alive in JavaScript for the
+   * list's lifetime: after a long scroll or a few jumps an Android list held over a thousand views.
+   * Dropped cells now release that content. Pools are a little deeper than RecyclerView's default
+   * of 5, so fewer cells are dropped and rebuilt when the scroll direction flips.
+   */
+  private inner class Pool : RecyclerView.RecycledViewPool() {
+    private val sized = HashSet<Int>()
+
+    override fun putRecycledView(scrap: RecyclerView.ViewHolder) {
+      val type = scrap.itemViewType
+      if (sized.add(type)) setMaxRecycledViews(type, POOL_DEPTH)
+      if (getRecycledViewCount(type) >= POOL_DEPTH && scrap is Holder) {
+        dropped.add(scrap)
+        handler.removeCallbacks(releaseDropped)
+        handler.post(releaseDropped)
+        return
+      }
+      super.putRecycledView(scrap)
+    }
+  }
+
+  private fun releaseDropped() {
+    if (dropped.isEmpty()) return
+    val render = renderer
+    val cells = dropped.toList()
+    dropped.clear()
+    if (render == null || closed) return
+    // index -1: the JavaScript List's signal to release the cell (patches/nitro-ui-renderer).
+    for (holder in cells) render.callSync(holder.cellId.toDouble(), holder.container, "", -1.0)
   }
 
   private data class Row(val item: FlyckListItem, val stableId: Long, val viewType: Int)
@@ -860,6 +916,10 @@ class HybridFlyckListView private constructor(
     RecyclerView.ViewHolder(cell) {
     var width: Double? = null
     var height: Double? = null
+    /** [15] What the cell's React content shows, as of its last bind. */
+    var boundId: String? = null
+    var boundVersion = 0.0
+    var boundEpoch = -1L
   }
 
   /** A row: as large as its content's layout frame, which a declared size fixes. */
@@ -906,6 +966,8 @@ class HybridFlyckListView private constructor(
   companion object : HybridFlyckListViewSpec.Companion {
     /** The sticky overlay's cell id for the JavaScript renderer; never a real cell's. */
     private const val STICKY_CELL_ID = -1.0
+    /** [14] Spare cells kept per row type. */
+    private const val POOL_DEPTH = 8
 
     override fun constructor(queueMicrotask: Callback<(Callback<() -> Unit>) -> Unit>): HybridFlyckListView {
       val shell = Shell(AndroidHost.context)

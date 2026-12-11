@@ -3,7 +3,7 @@ internal import NitroModules
 internal import NitroUIRenderer
 internal import UIKit
 
-// flyck's list: a temporary replacement for NitroUI's iOS ListView (nitro-ui-renderer 0.4.0) with
+// flyck's list: a temporary replacement for NitroUI's iOS ListView (nitro-ui-renderer 0.6.0) with
 // the same API, driven by NitroUI's JavaScript List. It adds three behaviours, marked [1] [2] [3]:
 //
 // [1] Exact sizes. When every item declares its scroll-axis size, the flow layout takes each
@@ -24,6 +24,8 @@ internal import UIKit
 // [9] Incremental updates. A snapshot is compared with the current rows by common prefix and
 //     suffix, and applied as one batch of inserts and deletes (rows moved in between reload the
 //     data). The diffable data source hashed every identifier of the 10,000 rows on each update.
+// [13] Rows inserted above the reading position: it is placed inside the batch update, so UIKit
+//     binds no rows at the offset the insert would have shown for one pass (see apply).
 // [7] Sticky rows (section headers): the current one is rendered into an overlay cell above the
 //     list and pushed out by the next, all on the main thread with no JavaScript per frame.
 //
@@ -294,6 +296,9 @@ final class FlyckCollectionView: UICollectionView, UICollectionViewDelegateFlowL
     collectionViewLayout.layoutAttributesForItem(at: indexPath)?.frame
   }
 
+  /// [13] The offset is being set inside a batch update, before UIKit has laid it out.
+  private var placingReadingPosition = false
+
   /// The section insets of whichever layout is in use.
   private var padding = UIEdgeInsets.zero
 
@@ -330,6 +335,8 @@ final class FlyckCollectionView: UICollectionView, UICollectionViewDelegateFlowL
   }
 
   func scrollViewDidScroll(_ scrollView: UIScrollView) {
+    // [13] Moved inside a batch update: report once the update has laid out.
+    if placingReadingPosition { return }
     sampleVelocity()
     reportScroll()
     updateSticky()
@@ -546,6 +553,8 @@ final class FlyckCollectionView: UICollectionView, UICollectionViewDelegateFlowL
 
   private struct ReadingPosition {
     let id: String
+    /// The row's index before the update.
+    let index: Int
     /// How far below the viewport's top edge the row starts.
     let offset: CGFloat
     /// The list had overshot an edge and was bouncing back when the update came.
@@ -568,7 +577,7 @@ final class FlyckCollectionView: UICollectionView, UICollectionViewDelegateFlowL
       guard indexPath.item < items.count, target.contains(items[indexPath.item].id),
             let frame = itemFrame(at: indexPath), frame.maxY > top else { continue }
       let id = items[indexPath.item].id
-      return ReadingPosition(id: id, offset: frame.minY - top, bouncing: bouncing)
+      return ReadingPosition(id: id, index: indexPath.item, offset: frame.minY - top, bouncing: bouncing)
     }
     return nil
   }
@@ -782,6 +791,20 @@ final class FlyckCollectionView: UICollectionView, UICollectionViewDelegateFlowL
         if !removed.isEmpty { self.deleteItems(at: removed.map { IndexPath(item: $0, section: 0) }) }
         if !added.isEmpty { self.insertItems(at: added.map { IndexPath(item: $0, section: 0) }) }
         if !reconfigured.isEmpty { self.reconfigureItems(at: reconfigured) }
+        // [13] Rows inserted or removed above the reading position: place it before UIKit lays out
+        // the update. Laid out at the old offset, a page of older rows took the screen for one
+        // pass: UIKit bound a screenful of rows that restore() then scrolled away from (a React
+        // render each, about 20 ms per page in a chat), and bound the kept rows again after.
+        if let kept, !kept.bouncing, declared, !self.isHorizontal {
+          let index = kept.index < prefix ? kept.index
+            : kept.index >= removed.upperBound ? kept.index - removed.count + added.count : -1
+          if index >= 0, index < target.count {
+            let offset = self.fixed.frame(at: index).minY - kept.offset
+            self.placingReadingPosition = true
+            self.contentOffset.y = offset
+            self.placingReadingPosition = false
+          }
+        }
       }, completion: { [weak self] _ in self?.applied(generation: current) })
     }
     if animating { updates() } else { UIView.performWithoutAnimation(updates) }

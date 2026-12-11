@@ -1858,7 +1858,7 @@ index 1559456fe3b692b628f844a0e2f2064ff443f685..180e75c532feed16de51f2420368d062
 +  },
  };
 diff --git a/src/components/List/List.tsx b/src/components/List/List.tsx
-index 3956d4e77d583c65864e99f4451dbbb7b3c1e4cf..fe443631d2a11f5ca75359623b5ae686a02865ac 100644
+index 3956d4e77d583c65864e99f4451dbbb7b3c1e4cf..c13eb342ed2fce903115a0c1b8e2007d30282e1c 100644
 --- a/src/components/List/List.tsx
 +++ b/src/components/List/List.tsx
 @@ -1,4 +1,4 @@
@@ -1930,9 +1930,8 @@ index 3956d4e77d583c65864e99f4451dbbb7b3c1e4cf..fe443631d2a11f5ca75359623b5ae686
 -  index: number
 +  slot: CellSlot<Types>
 +  lookup: IndexLookup
-   renderers: ListRenderers<Types>
- }) {
--  return useMemo(() => renderItem(renderers, entry.item, index), [entry, index, renderers])
++  renderers: ListRenderers<Types>
++}) {
 +  // [flyck patch] Keyed by the row's identity and version, not its index: a page inserted above
 +  // shifts every index, and that used to re-render every visible row.
 +  return useMemo(() => {
@@ -1956,8 +1955,9 @@ index 3956d4e77d583c65864e99f4451dbbb7b3c1e4cf..fe443631d2a11f5ca75359623b5ae686
 +function ListSlot<Types>({ slot, lookup, renderers }: {
 +  slot: CellSlot<Types>
 +  lookup: IndexLookup
-+  renderers: ListRenderers<Types>
-+}) {
+   renderers: ListRenderers<Types>
+ }) {
+-  return useMemo(() => renderItem(renderers, entry.item, index), [entry, index, renderers])
 +  const [entry, setEntry] = useState(slot.entry)
 +  useLayoutEffect(() => {
 +    slot.rebind = setEntry
@@ -2032,7 +2032,7 @@ index 3956d4e77d583c65864e99f4451dbbb7b3c1e4cf..fe443631d2a11f5ca75359623b5ae686
          if (entry !== undefined || outgoingEntries === undefined) {
            return entry
          }
-@@ -178,18 +260,55 @@ function ListInstance<Types>(props: ListProps<Types>) {
+@@ -178,21 +260,65 @@ function ListInstance<Types>(props: ListProps<Types>) {
          }
          return outgoing.get(itemId)
        }
@@ -2099,7 +2099,17 @@ index 3956d4e77d583c65864e99f4451dbbb7b3c1e4cf..fe443631d2a11f5ca75359623b5ae686
          if (connected === false) {
            return
          }
-@@ -209,26 +328,32 @@ function ListInstance<Types>(props: ListProps<Types>) {
++        if (index < 0) {
++          // [flyck patch] The native list dropped this cell for good (its recycling pool was full):
++          // release the cell's portal, its React tree and native views. They were kept for the
++          // list's lifetime, so a long scroll or a series of jumps grew memory without bound.
++          if (slots.delete(cellId)) setRevision((revision) => revision + 1)
++          return
++        }
+         const entry = findEntry(itemId, index)
+         if (entry === undefined) {
+           throw new Error(`Native List requested an item outside its snapshot: ${itemId}`)
+@@ -209,26 +335,32 @@ function ListInstance<Types>(props: ListProps<Types>) {
                container: container,
              }
              slots.set(cellId, slot)
@@ -2138,7 +2148,7 @@ index 3956d4e77d583c65864e99f4451dbbb7b3c1e4cf..fe443631d2a11f5ca75359623b5ae686
          if (connected === false) {
            return
          }
-@@ -237,7 +362,7 @@ function ListInstance<Types>(props: ListProps<Types>) {
+@@ -237,7 +369,7 @@ function ListInstance<Types>(props: ListProps<Types>) {
          outgoing = undefined
          let removedSlot = false
          for (const [cellId, slot] of slots) {
@@ -2147,7 +2157,7 @@ index 3956d4e77d583c65864e99f4451dbbb7b3c1e4cf..fe443631d2a11f5ca75359623b5ae686
              slots.delete(cellId)
              removedSlot = true
            }
-@@ -251,7 +376,14 @@ function ListInstance<Types>(props: ListProps<Types>) {
+@@ -251,7 +383,14 @@ function ListInstance<Types>(props: ListProps<Types>) {
          if (next !== undefined) {
            apply(next)
          }
@@ -2163,7 +2173,7 @@ index 3956d4e77d583c65864e99f4451dbbb7b3c1e4cf..fe443631d2a11f5ca75359623b5ae686
      }
  
      const unsubscribe = dataSource.subscribe(apply)
-@@ -266,11 +398,11 @@ function ListInstance<Types>(props: ListProps<Types>) {
+@@ -266,11 +405,11 @@ function ListInstance<Types>(props: ListProps<Types>) {
        list.clearDataSource()
        slots.clear()
      }
