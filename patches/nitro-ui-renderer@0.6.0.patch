@@ -408,7 +408,7 @@ index 67be641dc73cf6a3f6942ca5813f5de2caefb05b..3922e2d750640690afa0be355ab5e460
      if (allowCaching) source = result
      input.then { value ->
 diff --git a/android/src/main/java/com/margelo/nitro/renderer/HybridLabel.kt b/android/src/main/java/com/margelo/nitro/renderer/HybridLabel.kt
-index 00e7b1a433b80bb968d4a06f94c48466a3f9d0bc..6fe3168d58727834ca21e5c5bfaaa8d546b1c2a8 100644
+index 00e7b1a433b80bb968d4a06f94c48466a3f9d0bc..fa8d2a1419e206ca38d164538164442fb8f77fd4 100644
 --- a/android/src/main/java/com/margelo/nitro/renderer/HybridLabel.kt
 +++ b/android/src/main/java/com/margelo/nitro/renderer/HybridLabel.kt
 @@ -27,6 +27,8 @@ private constructor(
@@ -420,7 +420,7 @@ index 00e7b1a433b80bb968d4a06f94c48466a3f9d0bc..6fe3168d58727834ca21e5c5bfaaa8d5
      val metrics = label.resources.displayMetrics
      val size = fontSize.toFloat()
      val pixels = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, size, metrics)
-@@ -40,11 +42,26 @@ private constructor(
+@@ -40,11 +42,27 @@ private constructor(
  
    override var color: Double = 0x000000ff.toDouble()
      set(value) {
@@ -440,7 +440,8 @@ index 00e7b1a433b80bb968d4a06f94c48466a3f9d0bc..6fe3168d58727834ca21e5c5bfaaa8d5
 +    }
 +
 +  private fun applyTextColor() {
-+    val night = label.resources.configuration.uiMode and
++    // The label keeps the Resources of the Activity it was created in; the host context follows the current one.
++    val night = AndroidHost.context.resources.configuration.uiMode and
 +      android.content.res.Configuration.UI_MODE_NIGHT_MASK == android.content.res.Configuration.UI_MODE_NIGHT_YES
 +    val dark = darkColor
 +    label.setTextColor(ViewState.colorToArgb(if (night && dark != null) dark else color))
@@ -449,7 +450,7 @@ index 00e7b1a433b80bb968d4a06f94c48466a3f9d0bc..6fe3168d58727834ca21e5c5bfaaa8d5
    override var fontSize: Double = 17.0
      set(value) {
        require(value.isFinite() && value > 0) { "fontSize must be positive and finite." }
-@@ -90,6 +107,14 @@ private constructor(
+@@ -90,6 +108,14 @@ private constructor(
        nativeState.layoutNode.markDirty()
      }
  
@@ -729,7 +730,7 @@ index 32997eac56cd649211ed1aa58df823604f77b448..dec9638ca25d7678a8c45e3d5dc87588
  
    fun setScale(x: Double, y: Double, z: Double)
 diff --git a/android/src/main/java/com/margelo/nitro/renderer/ViewState.kt b/android/src/main/java/com/margelo/nitro/renderer/ViewState.kt
-index dc7cb0589e6839b4f343074cdb282bd672c90cf4..4f8b393c24d6b16ad63a0ec180e9ee6d4c44a96d 100644
+index dc7cb0589e6839b4f343074cdb282bd672c90cf4..56bb516853e895869a2a20519ba490cbde66d710 100644
 --- a/android/src/main/java/com/margelo/nitro/renderer/ViewState.kt
 +++ b/android/src/main/java/com/margelo/nitro/renderer/ViewState.kt
 @@ -89,6 +89,9 @@ class ViewState(
@@ -768,7 +769,7 @@ index dc7cb0589e6839b4f343074cdb282bd672c90cf4..4f8b393c24d6b16ad63a0ec180e9ee6d
        val top = maxOf(0, insets.top - y)
        val left = maxOf(0, insets.left - x)
        val bottom = maxOf(0, y + view.height - root.height + insets.bottom)
-@@ -140,6 +153,52 @@ class ViewState(
+@@ -140,6 +153,54 @@ class ViewState(
      get() = backgroundColorValue
  
    override fun setBackgroundColor(color: Double?) {
@@ -798,8 +799,10 @@ index dc7cb0589e6839b4f343074cdb282bd672c90cf4..4f8b393c24d6b16ad63a0ec180e9ee6d
 +    showBorderColor(if (isNight()) dark else light)
 +  }
 +
++  // A view keeps the Resources of the Activity it was created in; the host context follows the
++  // current Activity, which carries the new scheme after a recreate.
 +  private fun isNight(): Boolean =
-+    view.resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK ==
++    AndroidHost.context.resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK ==
 +      android.content.res.Configuration.UI_MODE_NIGHT_YES
 +
 +  internal fun applyColorScheme() {
@@ -821,7 +824,7 @@ index dc7cb0589e6839b4f343074cdb282bd672c90cf4..4f8b393c24d6b16ad63a0ec180e9ee6d
      val argb = color?.let(::colorToArgb)
      HybridAnimator.record(this)
      backgroundColorValue = color
-@@ -191,6 +250,11 @@ class ViewState(
+@@ -191,6 +252,11 @@ class ViewState(
      get() = borderColorValue
  
    override fun setBorderColor(color: Double?) {
@@ -833,7 +836,7 @@ index dc7cb0589e6839b4f343074cdb282bd672c90cf4..4f8b393c24d6b16ad63a0ec180e9ee6d
      HybridAnimator.record(this)
      if (color != null) colorToArgb(color)
      borderColorValue = color
-@@ -476,6 +540,9 @@ class ViewState(
+@@ -476,6 +542,9 @@ class ViewState(
      border.setStroke(pixels, color)
    }
  
