@@ -1,6 +1,7 @@
 import "./app";
 import { describe, expect, it, waitFor } from "nitro-ui-harness";
 import { isNotFound } from "flyck";
+import { Platform } from "nitro-ui-core";
 import { simulateListTouch } from "@flyck/ui";
 import { renderRouter } from "@flyck/testing";
 import { routeTree } from "../src/routeTree.gen";
@@ -124,6 +125,43 @@ describe("chat-bench", () => {
       chat.receive();
       await frames(4);
       expect(chat.rowFrame(last)!.y).toBeCloseTo(before, 0);
+    } finally {
+      simulateListTouch(false);
+    }
+  });
+
+  it("stops the follow slide where it is when a finger lands on the list", async () => {
+    const { chat } = await open();
+    await frames();
+    const row = chat.engine.lastMessageItem.key;
+    // Catch the rows mid-slide: on Android the list follows an arrival by sliding them up by the
+    // arrival's height. A frame can miss the whole slide on a loaded device, so try a few arrivals.
+    // iOS follows in one jump, with no slide to catch: there the finger lands after it.
+    const slides = Platform.OS === "android";
+    let landed: number | undefined;
+    for (let attempt = 0; attempt < 3 && landed === undefined; attempt++) {
+      const start = chat.rowFrame(row)!.y;
+      const count = chat.source.itemCount;
+      chat.receive();
+      let travel = 0;
+      for (let index = count; index < chat.source.itemCount; index++) travel += chat.source.getItem(index).height!;
+      for (let frame = 0; frame < 120; frame++) {
+        await frames(1);
+        const y = chat.rowFrame(row)!.y;
+        if (y >= start - 0.5) continue;
+        if (y > start - travel + 0.5 || !slides) landed = y;
+        break;
+      }
+      if (landed === undefined) await waitFor(() => expect(chat.isAtBottom()).toBe(true), { timeout: 3000 });
+    }
+    expect(landed).toBeDefined();
+    simulateListTouch(true);
+    try {
+      // The finger holds the content: the touched row stays where it was when the finger landed.
+      for (let frame = 0; frame < 24; frame++) {
+        await frames(1);
+        expect(chat.rowFrame(row)!.y).toBeCloseTo(landed!, 0);
+      }
     } finally {
       simulateListTouch(false);
     }
