@@ -170,12 +170,40 @@ export function buildBundle(root: string, platform: Platform): { bundle: Buffer;
   }
 }
 
+/**
+ * The native framework hash of the project as installed, computed exactly as {@link buildBundle}
+ * computes it. A prebuilt `--bundle` without `--framework-hash` is recorded against it, so the
+ * next normal publish for the runtime version still matches.
+ */
+export function installedFrameworkHash(root: string, platform: Platform): string {
+  try {
+    return buildBundle(root, platform).frameworkHash;
+  } catch (error) {
+    const reason = error instanceof Error ? error.message : String(error);
+    throw new Error(
+      `Could not compute the ${platform} native framework hash from this project (${reason}). ` +
+        "Pass --framework-hash <sha256>, the hash of the framework the bundle was built against.",
+    );
+  }
+}
+
+/** What `publish` builds with; tests replace it. */
+export interface UpdateBuilder {
+  buildBundle: (root: string, platform: Platform) => { bundle: Buffer; frameworkHash: string };
+  installedFrameworkHash: (root: string, platform: Platform) => string;
+}
+
+const defaultBuilder: UpdateBuilder = { buildBundle, installedFrameworkHash };
+
 const USAGE = `Usage:
   flyck update keygen [--out <dir>]
       Writes updates-private.pem (keep it secret) and prints the public key for app.json.
   flyck update publish [--platform ios|android|all] [--out dist/updates] [--key <private.pem>]
-                       [--runtime-version <v>] [--base-url <url>] [--message <text>] [--bundle <file>]
+                       [--runtime-version <v>] [--base-url <url>] [--message <text>]
+                       [--bundle <file> [--framework-hash <sha256>]]
       Builds the Release bundle and writes a static manifest and assets directory.
+      --bundle publishes a prebuilt bytecode file for one --platform. Its framework hash is
+      --framework-hash when given, else computed from the project's installed native framework.
 `;
 
 function flag(argv: readonly string[], name: string): string | undefined {
@@ -192,7 +220,11 @@ const shown = (root: string, path: string) => {
   return rel.startsWith("..") ? path : rel;
 };
 
-export async function runUpdate(root: string, argv: readonly string[]): Promise<number> {
+export async function runUpdate(
+  root: string,
+  argv: readonly string[],
+  builder: UpdateBuilder = defaultBuilder,
+): Promise<number> {
   const [command, ...rest] = argv;
   try {
     if (command === "keygen") {
@@ -230,13 +262,16 @@ export async function runUpdate(root: string, argv: readonly string[]): Promise<
       const out = resolve(root, flag(rest, "--out") ?? "dist/updates");
       const message = flag(rest, "--message");
       const baseUrl = flag(rest, "--base-url");
+      const explicitHash = flag(rest, "--framework-hash");
+      if (explicitHash !== undefined && prebuilt === undefined)
+        throw new Error("--framework-hash only applies with --bundle; a normal publish computes it.");
       for (const platform of platforms) {
         const built =
           prebuilt === undefined
-            ? buildBundle(root, platform)
+            ? builder.buildBundle(root, platform)
             : {
                 bundle: readFileSync(resolve(root, prebuilt)),
-                frameworkHash: flag(rest, "--framework-hash") ?? "unknown",
+                frameworkHash: explicitHash ?? builder.installedFrameworkHash(root, platform),
               };
         const manifest = writeUpdate(
           out,

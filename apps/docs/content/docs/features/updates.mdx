@@ -68,7 +68,8 @@ Upload the folder as is. The manifest points at its bundle with a relative URL, 
 | `--runtime-version <v>` | Overrides the plugin option and app.json `version`. |
 | `--base-url <url>` | Absolute asset URLs under this base. |
 | `--message <text>` | Stored in the manifest's `extra.flyck.message`. |
-| `--bundle <file>` | Publish a bundle you already built instead of building one. Needs a single `--platform`. Its framework hash is recorded as `unknown` unless `--framework-hash <hash>` gives it, so a later publish for the same runtime version refuses until they match. |
+| `--bundle <file>` | Publish a bundle you already built instead of building one. Needs a single `--platform`. Its framework hash is computed from the project's installed native framework, the same way a normal publish computes it, so build the bundle against the dependencies that are installed now. |
+| `--framework-hash <sha256>` | With `--bundle`, records this hash instead of computing one. Use it when the bundle was built against another framework, or when the project can't build one; without it, a hash that can't be computed fails the publish with a pointer to this flag. |
 
 Each manifest records a hash of the native framework it was compiled against. `publish` refuses a bundle whose framework differs from the last one published for the same runtime version: React or Nitro UI changed, and that bundle would crash the binaries in the field. Ship a new binary with a new `runtimeVersion` instead.
 

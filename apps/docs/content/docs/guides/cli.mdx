@@ -125,7 +125,8 @@ Uploads the Release Hermes source map and native debug symbols with `sentry-cli`
 ```bash
 bunx flyck update keygen [--out <dir>]
 bunx flyck update publish [--platform ios|android|all] [--out dist/updates] [--key <private.pem>]
-  [--runtime-version <v>] [--base-url <url>] [--message <text>] [--bundle <file>]
+  [--runtime-version <v>] [--base-url <url>] [--message <text>]
+  [--bundle <file> [--framework-hash <sha256>]]
 ```
 
 `keygen` writes `updates-private.pem` and prints the public key for `app.json`. `publish` builds the Release bundle and writes a signed static manifest and its assets for any static host. See [Updates](/docs/features/updates).

@@ -1,9 +1,18 @@
 import { generateKeyPairSync, verify, createPublicKey } from "node:crypto";
-import { mkdtempSync, readFileSync, existsSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { describe, expect, it } from "vite-plus/test";
-import { buildManifest, rawPublicKey, signManifest, writeUpdate } from "./publish";
+import { describe, expect, it, vi } from "vite-plus/test";
+import {
+  buildManifest,
+  installedFrameworkHash,
+  rawPublicKey,
+  runUpdate,
+  signManifest,
+  writeUpdate,
+  type PublishedManifest,
+  type UpdateBuilder,
+} from "./publish";
 
 const pem = generateKeyPairSync("ed25519").privateKey.export({ format: "pem", type: "pkcs8" }).toString();
 
@@ -63,5 +72,86 @@ describe("writeUpdate", () => {
     expect(() =>
       writeUpdate(out, { bundle: Buffer.from("two"), runtimeVersion: "2", platform: "ios", frameworkHash: "bbb" }, pem),
     ).toThrow(/native framework changed/);
+  });
+});
+
+describe("runUpdate publish --bundle", () => {
+  const INSTALLED = "a".repeat(64);
+  const manifestPath = (root: string) => join(root, "dist", "updates", "3.0.0", "ios", "manifest.json");
+  const recorded = (root: string) =>
+    (JSON.parse(readFileSync(manifestPath(root), "utf8")) as PublishedManifest).extra.flyck.frameworkHash;
+
+  function app() {
+    const root = mkdtempSync(join(tmpdir(), "updates-app-"));
+    writeFileSync(join(root, "app.json"), JSON.stringify({ version: "3.0.0" }));
+    writeFileSync(join(root, "prebuilt.hbc"), "prebuilt");
+    return root;
+  }
+
+  function builder(installed = INSTALLED, calls: string[] = []): UpdateBuilder {
+    return {
+      buildBundle: (_root, platform) => {
+        calls.push(`build:${platform}`);
+        return { bundle: Buffer.from(`built-${platform}`), frameworkHash: installed };
+      },
+      installedFrameworkHash: (_root, platform) => {
+        calls.push(`hash:${platform}`);
+        return installed;
+      },
+    };
+  }
+
+  function publish(root: string, argv: string[], using: UpdateBuilder) {
+    vi.spyOn(console, "log").mockImplementation(() => {});
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    return runUpdate(root, ["publish", "--platform", "ios", ...argv], using);
+  }
+
+  it("records the installed framework hash without --framework-hash, never 'unknown'", async () => {
+    const root = app();
+    const calls: string[] = [];
+    expect(await publish(root, ["--bundle", "prebuilt.hbc"], builder(INSTALLED, calls))).toBe(0);
+    expect(calls).toEqual(["hash:ios"]);
+    expect(recorded(root)).toBe(INSTALLED);
+  });
+
+  it("lets the next normal publish for the runtime version succeed", async () => {
+    const root = app();
+    expect(await publish(root, ["--bundle", "prebuilt.hbc"], builder())).toBe(0);
+    expect(await publish(root, [], builder())).toBe(0);
+    expect(recorded(root)).toBe(INSTALLED);
+  });
+
+  it("honours an explicit --framework-hash without computing one", async () => {
+    const root = app();
+    const calls: string[] = [];
+    const given = "b".repeat(64);
+    const argv = ["--bundle", "prebuilt.hbc", "--framework-hash", given];
+    expect(await publish(root, argv, builder(INSTALLED, calls))).toBe(0);
+    expect(calls).toEqual([]);
+    expect(recorded(root)).toBe(given);
+  });
+
+  it("still refuses a genuine framework change", async () => {
+    const root = app();
+    expect(await publish(root, ["--bundle", "prebuilt.hbc"], builder())).toBe(0);
+    expect(await publish(root, [], builder("c".repeat(64)))).toBe(1);
+    expect(await publish(root, ["--bundle", "prebuilt.hbc"], builder("c".repeat(64)))).toBe(1);
+    expect(recorded(root)).toBe(INSTALLED);
+  });
+
+  it("fails naming --framework-hash when the hash cannot be computed", async () => {
+    expect(() => installedFrameworkHash(mkdtempSync(join(tmpdir(), "updates-empty-")), "ios")).toThrow(
+      /--framework-hash/,
+    );
+    const root = app();
+    const failing: UpdateBuilder = {
+      ...builder(),
+      installedFrameworkHash: (r, p) => installedFrameworkHash(join(r, "missing"), p),
+    };
+    expect(await publish(root, ["--bundle", "prebuilt.hbc"], failing)).toBe(1);
+    expect(console.error).toHaveBeenCalledWith(expect.stringMatching(/--framework-hash/));
+    expect(existsSync(manifestPath(root))).toBe(false);
   });
 });
