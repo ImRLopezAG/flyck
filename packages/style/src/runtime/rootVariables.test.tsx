@@ -40,8 +40,9 @@ const descriptor = (className: string) => {
   if (compiled.kind !== "dynamic") throw new Error(`${className} compiled to constants`);
   return compiled.descriptor;
 };
+type Background = number | { light: number; dark: number } | undefined;
 const background = () =>
-  (renders.filter((r) => r.props.testID === "tone").at(-1)!.props.style as { background?: number }).background;
+  (renders.filter((r) => r.props.testID === "tone").at(-1)!.props.style as { background?: Background }).background;
 
 describe("root variables set at runtime", () => {
   test("a class reading a scheme-dependent variable stays dynamic", () => {
@@ -56,13 +57,11 @@ describe("root variables set at runtime", () => {
         renderer = create(<Styled __c={View} __s={tone} testID="tone" />);
       });
     mount();
-    expect(background()).toBe(0x111111ff);
+    // The scheme follows the platform, so native gets both colours and switches between them.
+    expect(background()).toEqual({ light: 0x111111ff, dark: 0xeeeeeeff });
     act(() => setRootVariables("test", { light: { "--tone": "#ff0000ff" }, dark: { "--tone": "#0000ffff" } }));
     mount();
-    expect(background()).toBe(0xff0000ff);
-    act(() => colorScheme.set("dark"));
-    mount();
-    expect(background()).toBe(0x0000ffff);
+    expect(background()).toEqual({ light: 0xff0000ff, dark: 0x0000ffff });
   });
 
   test("a new value re-renders a mounted view that reads it", () => {
@@ -81,13 +80,13 @@ describe("root variables set at runtime", () => {
     act(() => {
       renderer = create(<Styled __c={View} __s={descriptor("bg-tone")} testID="tone" />);
     });
-    expect(background()).toBe(0x111111ff);
+    expect(background()).toEqual({ light: 0x111111ff, dark: 0xeeeeeeff });
   });
 });
 
 describe("root variables without a build-time condition", () => {
   const solid = () =>
-    (renders.filter((r) => r.props.testID === "solid").at(-1)!.props.style as { background?: number }).background;
+    (renders.filter((r) => r.props.testID === "solid").at(-1)!.props.style as { background?: Background }).background;
 
   test("a mounted view whose styles have no condition still picks up a new value", () => {
     act(() => {
@@ -104,12 +103,14 @@ describe("root variables without a build-time condition", () => {
     });
     expect(solid()).toBe(0x222222ff);
     act(() => setRootVariables("test", { light: { "--solid": "#ff0000ff" }, dark: { "--solid": "#0000ffff" } }));
-    expect(solid()).toBe(0xff0000ff);
-    // Now that it reads a scheme-dependent value, a theme switch cross-fades it natively.
+    // Now that it reads a scheme-dependent value, native gets both colours, and a switch costs no JavaScript.
+    expect(solid()).toEqual({ light: 0xff0000ff, dark: 0x0000ffff });
     const view = viewsById.get("solid")!;
     view.calls = [];
+    const count = renders.length;
     act(() => colorScheme.set("dark"));
-    expect(view.calls).toContainEqual({ method: "setBackgroundColor", args: [0x0000ffff], animated: true });
+    expect(view.calls).toEqual([]);
+    expect(renders.length).toBe(count);
   });
 });
 
@@ -127,7 +128,7 @@ describe("inspecting styled views", () => {
     expect(view).toMatchObject({
       component: "View",
       className: "p-2 bg-tone",
-      native: { layout: { padding: 8 }, style: { background: 0x111111ff } },
+      native: { layout: { padding: 8 }, style: { background: { light: 0x111111ff, dark: 0xeeeeeeff } } },
     });
     act(() => renderer!.unmount());
     renderer = undefined;

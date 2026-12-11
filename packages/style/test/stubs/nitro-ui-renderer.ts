@@ -80,6 +80,12 @@ export class FakeView {
   set cornerRadius(value: number) {
     this.record("cornerRadius", [value]);
   }
+  set color(value: number) {
+    this.record("color", [value]);
+  }
+  afterUpdate() {
+    this.record("afterUpdate", []);
+  }
   setBackgroundColor(color?: number) {
     this.record("setBackgroundColor", [color]);
   }
@@ -138,3 +144,5 @@ function viewFor(props: Record<string, unknown>) {
 export const View = host("View");
 export const Text = host("Text");
 export const TextInput = host("TextInput");
+export const Image = host("Image");
+export const ScrollView = host("ScrollView");

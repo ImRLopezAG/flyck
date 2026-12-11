@@ -9,6 +9,7 @@ import {
   splitClassNames,
   type Dependencies,
 } from "./resolve";
+import { schemePair } from "./native";
 import type { Layer, NativeStyle, StyleTable, StyleWarning } from "./types";
 
 /** An element whose styles change at runtime: its layers and what they depend on. */
@@ -17,6 +18,21 @@ export interface ElementDescriptor {
   deps: Dependencies;
   /** Groups the element starts, which its descendants' `group-*` styles read. */
   groups?: string[];
+  /**
+   * The style with colour pairs, when the colour scheme is the only condition and it changes nothing but
+   * colours. While the scheme follows the platform, the runtime renders it and native switches colours.
+   */
+  schemes?: NativeStyle;
+}
+
+/** Whether the colour scheme is the only runtime input, so its two styles can be computed ahead. */
+export function dependsOnSchemeOnly(deps: Dependencies): boolean {
+  return (
+    deps.conditions.length > 0 &&
+    deps.conditions.every((condition) => condition.kind === "scheme") &&
+    !deps.env &&
+    !deps.provides
+  );
 }
 
 export type CompiledClassName =
@@ -36,7 +52,21 @@ export function compileClassName(sheet: StyleSheet, className: string): Compiled
   const deps = dependencies(layers, table, vars);
   const groups = groupsOf(names);
   if (groups.length > 0) return { kind: "dynamic", descriptor: { layers, deps, groups }, warnings };
-  if (!isStatic(deps)) return { kind: "dynamic", descriptor: { layers, deps }, warnings };
+  if (!isStatic(deps)) {
+    const descriptor: ElementDescriptor = { layers, deps };
+    // A variable set at runtime or by an ancestor is only known on device.
+    if (dependsOnSchemeOnly(deps) && !deps.inherits && !deps.runtime) {
+      const resolve = (scheme: string) =>
+        resolveStyle({
+          layers,
+          table,
+          active: (condition) => condition.kind === "scheme" && condition.value === scheme,
+        }).native;
+      const schemes = schemePair(resolve("light"), resolve("dark"));
+      if (schemes !== undefined) descriptor.schemes = schemes;
+    }
+    return { kind: "dynamic", descriptor, warnings };
+  }
   const { native } = resolveStyle({ layers, table, active: () => true });
   return { kind: "static", native, warnings };
 }

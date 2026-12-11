@@ -6,6 +6,6 @@
     "lib": ["ES2023"],
     "exactOptionalPropertyTypes": false
   },
-  "include": ["src/**/*.ts", "src/**/*.tsx", "test/**/*.ts", "test/**/*.tsx"],
-  "exclude": ["node_modules", "dist", "test/__fixtures__/**"]
+  "include": ["src/**/*.ts", "src/**/*.tsx", "test/**/*.ts", "test/**/*.tsx", "bench/**/*.ts"],
+  "exclude": ["node_modules", "dist", "test/__fixtures__/**", "bench/out/**"]
 }
