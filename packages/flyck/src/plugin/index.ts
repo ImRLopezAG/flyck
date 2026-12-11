@@ -1,7 +1,7 @@
 import { realpathSync } from "node:fs";
 import { dirname, join } from "node:path";
 import type { Plugin } from "rolldown";
-import { createRouteGenerator } from "./generate";
+import { createRouteGenerator, type RouteGenerator } from "./generate";
 import { parseOptions } from "./options";
 import { platformPlugin } from "./platform";
 import type { Platform } from "./scan";
@@ -10,7 +10,7 @@ import { splashPlugin } from "./splash";
 import { publicPlugin } from "./public";
 import { themePlugin } from "./theme";
 import { shippedPackagePlugins } from "./shipped";
-import { queryPlugin, routerEntryPlugin } from "./virtualEntry";
+import { navigatorsPlugin, queryPlugin, routerEntryPlugin } from "./virtualEntry";
 import type { BuildContext } from "./registry";
 import { selfContainedBundlePlugin, workspaceSourcePlugin } from "./workspaceSource";
 import { reactCompilerPlugin } from "./reactCompiler";
@@ -64,8 +64,7 @@ function clientModePlugin(): Plugin {
  * in watch mode starts with buildStart too, but the tree is already current: watchChange has
  * regenerated it for any route file that changed, and other files don't affect it.
  */
-function routeTreePlugin(context: BuildContext, options: ReturnType<typeof parseOptions>): Plugin {
-  const generator = createRouteGenerator(context.root, options, context);
+function routeTreePlugin(generator: RouteGenerator): Plugin {
   let current = false;
   return {
     name: "flyck:route-tree",
@@ -96,11 +95,14 @@ export default function flyck(
   // One real path for every part, so a symlinked app root resolves the same tree the bundler reports.
   const root = realpathSync(context.root);
   const build = { ...context, root };
+  const generator = createRouteGenerator(root, options, build);
   const plugins = [
     publicPlugin(root),
     clientModePlugin(),
     routerEntryPlugin(root, options, context.platform),
-    routeTreePlugin(build, options),
+    routeTreePlugin(generator),
+    // After the route tree, whose first run at buildStart reads the navigators.
+    navigatorsPlugin(() => generator.hasDrawer(), context.mode),
     splashPlugin(root, options.splash),
     themePlugin(root, context.platform, options),
     linkingPlugin(build, options.linking),

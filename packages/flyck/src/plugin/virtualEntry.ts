@@ -20,6 +20,27 @@ export function routerEntryPlugin(root: string, options: RouterPluginOptions, pl
   };
 }
 
+export const NAVIGATORS = "virtual:flyck/navigators";
+const RESOLVED_NAVIGATORS = "\0flyck:navigators";
+
+/**
+ * Tells flyck/entry whether the route tree has a `navigator: "drawer"` layout, from the navigator
+ * map the route generator reads. `hasDrawer` is a literal, so a release build without one drops the drawer. The dev
+ * server always ships it, because a drawer layout added while it runs would not reload this module.
+ */
+export function navigatorsPlugin(hasDrawer: () => boolean, mode?: "development" | "production"): Plugin {
+  return {
+    name: "flyck:navigators",
+    resolveId(source) {
+      return source === NAVIGATORS ? RESOLVED_NAVIGATORS : null;
+    },
+    load(id) {
+      if (id !== RESOLVED_NAVIGATORS) return null;
+      return `export const hasDrawer = ${mode === "development" || hasDrawer()};`;
+    },
+  };
+}
+
 export const QUERY = "virtual:flyck/query";
 const RESOLVED_QUERY = "\0flyck:query";
 
@@ -37,9 +58,10 @@ export function queryPlugin(root: string): Plugin {
       if (id !== RESOLVED_QUERY) return null;
       // Resolved from the app, not from flyck, which has it only for its own tests.
       const query = await this.resolve("@tanstack/query-core", resolve(root, "package.json"), { skipSelf: true });
+      // `hasQuery` is a literal, so the bundler drops what flyck/entry installs only for Query.
       return query === null
-        ? "export const focusManager = undefined; export const onlineManager = undefined;"
-        : 'export { focusManager, onlineManager } from "@tanstack/query-core";';
+        ? "export const focusManager = undefined; export const onlineManager = undefined; export const hasQuery = false;"
+        : 'export { focusManager, onlineManager } from "@tanstack/query-core"; export const hasQuery = true;';
     },
   };
 }
