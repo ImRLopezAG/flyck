@@ -10,7 +10,7 @@ import { getRouter } from "virtual:flyck/router-entry";
 import { slots } from "virtual:flyck/slots";
 import { splash } from "virtual:flyck/splash";
 import { authCallbacks, prefixes } from "virtual:flyck/linking";
-import { focusManager, onlineManager } from "virtual:flyck/query";
+import { focusManager, hasQuery, onlineManager } from "virtual:flyck/query";
 import { platform, theme } from "virtual:flyck/theme";
 import { Platform } from "nitro-ui-core";
 import { setIncomingUrlSource, setSourceToken } from "../linking/linking";
@@ -18,7 +18,8 @@ import { createNativeLinking } from "../linking/native";
 import { setQueryFocusManager } from "../state/focusManager";
 import { createNativeAppState } from "../state/native";
 // offline — begin
-import { createNativeNetwork, setQueryOnlineManager } from "../state/network";
+import { createNativeNetwork, setQueryOfflineMutations, setQueryOnlineManager } from "../state/network";
+import { connectOfflineMutations } from "../state/sync";
 // offline — end
 import { createNativeNavigationState } from "../restore/native";
 import { setNavigationStateStore } from "../restore/snapshot";
@@ -39,6 +40,8 @@ setQueryFocusManager(focusManager);
 // offline — begin
 // Before the router, so its first screens and Query's online state start from the real network.
 setQueryOnlineManager(onlineManager);
+// The offline mutation queue only serves TanStack Query; an app without it doesn't ship the queue.
+setQueryOfflineMutations(hasQuery ? connectOfflineMutations : undefined);
 createNativeNetwork();
 // offline — end
 for (const extension of extensionRegistry.extensions()) {

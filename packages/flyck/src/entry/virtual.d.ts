@@ -29,6 +29,8 @@ declare module "virtual:flyck/query" {
   /** TanStack Query's `onlineManager` when the app can resolve `@tanstack/query-core`. */
   export const onlineManager: import("../state/network").QueryOnlineManager | undefined;
   // offline — end
+  /** Whether the app can resolve `@tanstack/query-core`; a literal, so a build without it drops the Query glue. */
+  export const hasQuery: boolean;
 }
 
 declare module "virtual:flyck/theme" {

@@ -37,9 +37,10 @@ export function queryPlugin(root: string): Plugin {
       if (id !== RESOLVED_QUERY) return null;
       // Resolved from the app, not from flyck, which has it only for its own tests.
       const query = await this.resolve("@tanstack/query-core", resolve(root, "package.json"), { skipSelf: true });
+      // `hasQuery` is a literal, so the bundler drops what flyck/entry installs only for Query.
       return query === null
-        ? "export const focusManager = undefined; export const onlineManager = undefined;"
-        : 'export { focusManager, onlineManager } from "@tanstack/query-core";';
+        ? "export const focusManager = undefined; export const onlineManager = undefined; export const hasQuery = false;"
+        : 'export { focusManager, onlineManager } from "@tanstack/query-core"; export const hasQuery = true;';
     },
   };
 }
