@@ -33,6 +33,11 @@ export interface AddOptions {
   tag?: string;
 }
 
+interface ParsedDeclarations {
+  decls: Declaration[];
+  important: Declaration[];
+}
+
 type Node =
   | { type: "rule"; prelude: string; body: string }
   | { type: "at"; name: string; prelude: string; body: string | undefined };
@@ -186,6 +191,10 @@ function unescapeClass(text: string) {
 
 const CLASS = String.raw`\.((?:\\[0-9a-fA-F]{1,6}\s?|\\.|[\w-])+)`;
 const GROUP = String.raw`:where\(\.(group(?:\\/[\w-]+)?)\):(active|focus)`;
+const GROUP_OUTER = new RegExp(String.raw`^:is\(${GROUP}\s+${CLASS}\)$`);
+const GROUP_INNER = new RegExp(String.raw`^${CLASS}:is\(${GROUP}\s+\*\)$`);
+const CHILDREN = new RegExp(String.raw`^:where\(${CLASS}\s*>\s*:not\(\s*:last-child\s*\)\)$`);
+const LEADING_CLASS = new RegExp(String.raw`^${CLASS}`);
 
 function pseudoCondition(pseudo: string): Condition | string {
   if (pseudo === ":active") return { kind: "state", value: "active" };
@@ -206,16 +215,16 @@ function groupCondition(group: string, state: string): Condition {
 function parseSelector(selector: string): Target {
   const text = selector.trim();
   if (text === ":root" || text === ":host" || text === "html") return { root: true };
-  const groupOuter = new RegExp(String.raw`^:is\(${GROUP}\s+${CLASS}\)$`).exec(text);
+  const groupOuter = GROUP_OUTER.exec(text);
   if (groupOuter !== null) {
     return { className: unescapeClass(groupOuter[3]!), when: [groupCondition(groupOuter[1]!, groupOuter[2]!)] };
   }
-  const groupInner = new RegExp(String.raw`^${CLASS}:is\(${GROUP}\s+\*\)$`).exec(text);
+  const groupInner = GROUP_INNER.exec(text);
   if (groupInner !== null) {
     return { className: unescapeClass(groupInner[1]!), when: [groupCondition(groupInner[2]!, groupInner[3]!)] };
   }
   // Tailwind's space-* and divide-* style the children of the class, which Nitro UI cannot select.
-  const children = new RegExp(String.raw`^:where\(${CLASS}\s*>\s*:not\(\s*:last-child\s*\)\)$`).exec(text);
+  const children = CHILDREN.exec(text);
   if (children !== null) {
     const className = unescapeClass(children[1]!);
     const hint = className.startsWith("divide-") ? "draw dividers between the children" : "use gap-* on the parent";
@@ -225,7 +234,7 @@ function parseSelector(selector: string): Target {
       message: `\`${className}\` styles its children, which Nitro UI cannot select; ${hint} instead`,
     };
   }
-  const match = new RegExp(String.raw`^${CLASS}`).exec(text);
+  const match = LEADING_CLASS.exec(text);
   if (match === null) return null;
   const className = unescapeClass(match[1]!);
   let rest = text.slice(match[0].length);
@@ -253,6 +262,20 @@ export class StyleSheet {
   private readonly chunks = new Map<string, Chunk>();
   private built: { table: StyleTable; warnings: Map<string, StyleWarning[]> } | undefined;
   private readonly runtime = new Set<string>();
+  /**
+   * Parses kept from the last build. A front end adds CSS between transforms (StyleX once per file),
+   * and each addition rebuilds the table, so unchanged rule bodies and declarations are not parsed or
+   * resolved again. Entries a build does not use are dropped with it.
+   */
+  private parsed: { nodes: Map<string, Node[]>; declarations: Map<string, ParsedDeclarations> } = {
+    nodes: new Map(),
+    declarations: new Map(),
+  };
+  /** Each declaration list's resolve warnings, valid while the root variables they read stay the same. */
+  private resolveWarnings: { root: string; byDecls: WeakMap<readonly Declaration[], StyleWarning[]> } = {
+    root: "",
+    byDecls: new WeakMap(),
+  };
 
   constructor(private readonly options: StyleSheetOptions) {}
 
@@ -287,6 +310,26 @@ export class StyleSheet {
 
   private build() {
     if (this.built !== undefined) return this.built;
+    const previous = this.parsed;
+    const parsed = (this.parsed = {
+      nodes: new Map<string, Node[]>(),
+      declarations: new Map<string, ParsedDeclarations>(),
+    });
+    const nodesOf = (css: string) => {
+      let list = parsed.nodes.get(css) ?? previous.nodes.get(css);
+      if (list === undefined) list = nodes(css);
+      parsed.nodes.set(css, list);
+      return list;
+    };
+    const declarationsOf = (body: string) => {
+      let result = parsed.declarations.get(body) ?? previous.declarations.get(body);
+      if (result === undefined) {
+        const important: Declaration[] = [];
+        result = { decls: declarations(body, important), important };
+      }
+      parsed.declarations.set(body, result);
+      return result;
+    };
     const table: StyleTable = { classes: {}, root: [], initial: {}, noInherit: [] };
     const warnings = new Map<string, StyleWarning[]>();
     const tags = new Map<string, string>();
@@ -305,10 +348,10 @@ export class StyleSheet {
       for (const node of list) {
         if (node.type === "at") {
           if (node.body === undefined) continue;
-          if (node.name === "layer") visit(nodes(node.body), when, order);
+          if (node.name === "layer") visit(nodesOf(node.body), when, order);
           else if (node.name === "media") {
             const media = parseMedia(node.prelude, this.options.platform);
-            if ("when" in media) visit(nodes(node.body), [...when, ...media.when], order);
+            if ("when" in media) visit(nodesOf(node.body), [...when, ...media.when], order);
             else if ("unsupported" in media) {
               for (const rule of flatten(nodes(node.body))) {
                 for (const selector of splitTopLevel(rule.prelude, ",")) {
@@ -328,8 +371,7 @@ export class StyleSheet {
           // @supports blocks repeat their declarations for newer engines; the fallbacks outside them suffice.
           continue;
         }
-        const important: Declaration[] = [];
-        const decls = declarations(node.body, important);
+        const { decls, important } = declarationsOf(node.body);
         index++;
         for (const selector of splitTopLevel(node.prelude, ",")) {
           const target = parseSelector(selector);
@@ -366,12 +408,20 @@ export class StyleSheet {
         errorRecovery: true,
       }).code.toString();
       tag = chunk.tag;
-      visit(nodes(chunk.normalized), [], chunk.order);
+      visit(nodesOf(chunk.normalized), [], chunk.order);
     }
     tag = undefined;
+    // A single layer's warnings depend only on its declarations and the root variables they read.
+    const root = JSON.stringify([table.initial, table.root]);
+    if (this.resolveWarnings.root !== root) this.resolveWarnings = { root, byDecls: new WeakMap() };
+    const { byDecls } = this.resolveWarnings;
     for (const [className, layers] of Object.entries(table.classes)) {
       for (const layer of layers) {
-        const { warnings: found } = resolveStyle({ layers: [{ ...layer, when: [] }], table, active: () => true });
+        let found = byDecls.get(layer.decls);
+        if (found === undefined) {
+          found = resolveStyle({ layers: [{ ...layer, when: [] }], table, active: () => true }).warnings;
+          byDecls.set(layer.decls, found);
+        }
         for (const warning of found) warn(className, warning);
       }
     }

@@ -57,11 +57,27 @@ export interface LinearGradient {
   end?: { x: number; y: number };
 }
 
+/** A colour per colour scheme, 0xRRGGBBAA each, which native views switch between without JavaScript. */
+export interface DynamicColor {
+  light: number;
+  dark: number;
+}
+
+/** Values a view shows while pressed, which native applies on touch down and restores on touch up. */
+export interface PressedStyle {
+  opacity?: number;
+  scale?: number;
+  backgroundColor?: number;
+  borderColor?: number;
+  /** Seconds, from the element's transition. */
+  duration?: number;
+}
+
 /** Nitro UI `style` props. */
 export interface StyleProps {
-  background?: number | LinearGradient;
+  background?: number | LinearGradient | DynamicColor;
   cornerRadius?: number;
-  borderColor?: number;
+  borderColor?: number | DynamicColor;
   boxShadow?: BoxShadow[];
   opacity?: number;
   translateX?: number;
@@ -74,7 +90,7 @@ export interface StyleProps {
 
 /** Nitro UI `Text` props. */
 export interface TextProps {
-  color?: number;
+  color?: number | DynamicColor;
   fontSize?: number;
   fontWeight?: "regular" | "medium" | "semibold" | "bold";
   lineHeight?: number;

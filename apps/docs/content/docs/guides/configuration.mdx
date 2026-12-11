@@ -35,9 +35,11 @@ A full `app.json`, with most of the options set:
               "until": "ended"
             }
           },
+          "icon": { "image": "icon/icon.png", "android": { "background": "#1d3557" } },
           "multiWindow": true
         }
       ],
+      "@flyck/splash/plugin",
       [
         "@flyck/activity/plugin",
         {
@@ -99,6 +101,7 @@ An invalid expression fails the build and says so. `flyck doctor` warns about ro
 | `platformRoutes` | `"notFound"` \| `"error"` | `"notFound"` | What the other platform gets for a route that exists on one platform only. |
 | `splash` | object | none | The cold-start launch layer and optional intro. See below. |
 | `linking` | `{ schemes?: string[]; domains?: string[] }` | none | URL schemes and associated domains. `flyck setup` writes them natively. |
+| `icon` | object | none | The app icon. `flyck setup` writes the iOS AppIcon set and the Android adaptive icon from it. See [App icons](/docs/features/app-icons). |
 | `multiWindow` | boolean | none | Whether the app runs several windows (iPadOS scenes). `setup` turns on multiple scenes. |
 | `reactCompiler` | `true` \| `false` \| `{ exclude?: string[] }` | `true` | The React Compiler for the app's code. See below. |
 
@@ -118,22 +121,22 @@ A single component can opt out with `"use no memo"` as its first statement. app.
 
 flyck's own packages ship uncompiled `dist`. In a monorepo, where linked packages sit outside `node_modules`, flyck marks every file of a linked package `"use no memo"` in dev (sources) and release (`dist`) alike, so both builds run the same code as an app with installed packages. Option functions flyck calls on every render (`screen`, `screenOptions`, tab badges) read state outside React by contract, so the components that call them opt out of the compiler too. Compiling them at package build was considered and rejected for now. Their hot paths (the list, `Styled`, the router's stores) are already memoized by hand. Several mutate objects in place, which the compiler either skips or would need auditing for. Compiled output would also pin the compiler version and runtime target for every app. Apps get the compiler's benefit on their own code, which is where most re-renders start.
 
-Not configurable yet: the compiler's `target`, `panicThreshold` and `compilationMode`. NitroUI 0.4.0 passes `compiler: true` with no options, so they need an upstream option.
+Not configurable yet: the compiler's `target`, `panicThreshold` and `compilationMode`. NitroUI 0.6.0 runs the compiler as its own Rolldown plugin with no options (#1356), so they need an upstream option.
 
 ### `splash`
 
 | Key | Type | Notes |
 | --- | --- | --- |
 | `backgroundColor` | string | `#rrggbb`. |
-| `image` | string | Centered image, relative to the app root. |
+| `image` | string | Centered image, relative to `public/`. |
 | `dark` | `{ backgroundColor?, image? }` | Dark-mode variants. |
-| `intro.video` | string | Muted video played after launch. Needs the `@flyck/splash` package. |
+| `intro.video` | string | Muted video played after launch. Plays only when `app.json` lists `@flyck/splash/plugin`; otherwise the static splash shows. |
 | `intro.image` | string | Image shown after launch instead of a video. |
 | `intro.resizeMode` | `"contain"` \| `"cover"` | |
 | `intro.until` | `"ended"` | |
 | `intro.minDurationMs` | number | |
-| `intro.maxDurationMs` | number | Required when `intro` is set. |
-| `intro.respectReduceMotion` | boolean | |
+| `intro.maxDurationMs` | number | Required when `intro` is set, as is a `video` or an `image`. |
+| `intro.respectReduceMotion` | boolean | Skips the intro when the system's Reduce Motion setting is on. |
 
 ### `shortcuts` entries
 
@@ -174,7 +177,6 @@ export function getRouter() {
   // The app applies the nitro-ui-navigation patch, so the features that need it are on.
   return createRouter({
     routeTree,
-    context: { lab: "sync" },
     navigationFixes: true,
     restoreState: { enabled: true },
   });

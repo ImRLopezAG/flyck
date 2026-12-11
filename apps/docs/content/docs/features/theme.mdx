@@ -32,9 +32,9 @@ export default defineTheme({
 });
 ```
 
-- `light` and `dark` each set the six React Navigation colours: `primary`, `background`, `card`, `text`, `border` and `notification`.
+- `light` and `dark` each set the six React Navigation colours: `primary`, `background`, `card`, `text`, `border` and `notification`. An optional `secondaryText` sets text that matters less, such as subtitles; it defaults to `secondaryLabel` on iOS and `onSurfaceVariant` on Android.
 - A colour is a CSS colour, a `0xRRGGBBAA` number, a system colour name, or `{ ios, android }`. A system colour is a `UIColor` name on iOS, such as `systemBlue`, and a Material colour role on Android, such as `primary` or `surface`.
-- `android.dynamicColor: true` takes the colours from the system's dynamic palette on Android 12 and later.
+- `android.dynamicColor: true` takes the colours from the system's dynamic palette on Android 12 and later. `android.fallbackSeed` is the Material seed used before Android 12, where there is no dynamic palette.
 - `tokens` holds typed app values, such as spacing and radii.
 
 The generated route tree imports `src/theme.ts` and registers it, so tokens are typed with no `declare module`. Colours resolve per platform at build time.

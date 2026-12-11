@@ -135,6 +135,9 @@ A `UITextField` (a `UITextView` when multiline) on iOS and a Material outlined t
 | `autoCapitalize`, `autoCorrect` | Keyboard capitalization and spelling correction. |
 | `multiline` | `true`, or `{ maxLines }`. The field wraps and grows a line at a time, then scrolls inside, and the return key adds a line instead of submitting. A `secure` field cannot be multiline: the types reject it, and development throws. |
 | `borderless` | Drops the field's own background and outline, for a field inside a container that draws its own. |
+| `autoFocus` | Starts editing when the field first appears, in a pushed screen or a sheet once it has opened. |
+| `fontSize`, `fontWeight` | The text's size at the default text size (it still follows the system text size) and its weight. |
+| `ref` | A `TextFieldHandle`: `focus()` starts editing and returns whether the field took focus. |
 
 ### `ListItem`
 
@@ -155,9 +158,33 @@ One row of a `Section` in a `Form`: an `icon`, a `title`, a `subtitle` and a `tr
 <ListItem title="Maya Torres" subtitle="Outgoing · 08:57" leading={<Avatar size={40} />} />
 ```
 
+Other props: `titleLines` and `subtitleLines` cap the lines before an ellipsis, `titleWeight` sets the title's weight, `dimmed` and `strikethrough` mark a completed item, `iconColor` colours the icon, `field` takes a view such as a `TextField` in place of the title and subtitle, and `accessibilityLabel` and `accessibilityState` (`checked`, `unchecked`, `mixed` or `selected`) set what VoiceOver and TalkBack read.
+
+### Collapsible groups
+
+`DisclosureHeader` is a tappable group header with a chevron. `CollapsibleSection` is a `Section` under one, showing its rows only while `expanded`. Both are controlled: keep the open state in your own state or a store.
+
+```tsx
+import { CollapsibleSection, ListItem } from "@flyck/ui";
+
+<CollapsibleSection title="Viewed" expanded={open} onToggle={setOpen}>
+  <ListItem title="Maya Torres" />
+</CollapsibleSection>;
+```
+
+### `SegmentedRing`
+
+A ring of arcs around a view such as an avatar, one arc per story: `segments` lists whether each is seen (`seenColor`) or not (`color`). `size`, `thickness` (2.5 by default) and `gap` (8 degrees by default) shape it. `ringTiles(count, size, thickness, gap)` returns the bars it draws, for custom rings.
+
+```tsx
+<SegmentedRing size={56} segments={[true, false, false]} color="#25D366" seenColor="#C7C7CC">
+  <Avatar size={48} />
+</SegmentedRing>
+```
+
 ### `ProgressView`
 
-A `UIProgressView` or `UIActivityIndicatorView` on iOS, and Material's progress indicators or its expressive `LoadingIndicator` on Android. `value` (0 to 1) shows a bar, and leaving it out spins. `ios.variant` is `'linear'` or `'circular'`, and `android.variant` is `'linear'`, `'circular'` or `'loading'`.
+A `UIProgressView` or `UIActivityIndicatorView` on iOS, and Material's progress indicators or its expressive `LoadingIndicator` on Android. `value` (0 to 1) shows a bar, and leaving it out spins. `color` sets its tint, the theme's `primary` by default. `ios.variant` is `'linear'` or `'circular'`, and `android.variant` is `'linear'`, `'circular'` or `'loading'`.
 
 ### Swipe actions
 
@@ -177,14 +204,9 @@ import { SwipeActions } from "@flyck/ui";
 <Callout type="info" title="Coming in this alpha">
   These controls are still being extended, and this page describes what is in the code today:
 
-  - `ListItem` line limits for the title and the subtitle, a bold title, a leading slot with an icon colour, dimmed and struck-through titles, and hosting a field.
-  - `TextField` `autoFocus`, a typed `ref`, and font size and weight.
   - The iOS 26 look for swipe actions.
   - A long press on a pressable `ListItem` inside a `ContextMenu` on Android.
-  - A `ProgressView` colour.
   - Toast defaults that match each platform: a banner-style toast on iOS and a Material snackbar on Android.
-  - Pull-to-refresh.
-  - An accessibility label and state on views.
 </Callout>
 
 ### Dialogs
@@ -236,13 +258,15 @@ import { Card, Chip, MaterialTheme } from "@flyck/ui/android";
 
 ## Layout
 
-Thin wrappers over Nitro UI's `View` and `List`:
+Thin wrappers over Nitro UI's `View`, and flyck's own native list:
 
 - `HStack` (`Row`) and `VStack` (`Column`) lay out children in a row or column. `spacing` sets the gap.
 - `FlowRow` is a wrapping row.
 - `ZStack` (`Box`) stacks children on top of each other.
 - `Spacer` fills the free space.
 - `LazyHStack` (`LazyRow`) and `LazyVStack` (`LazyColumn`) are virtualized lists, built on flyck's [`List`](/docs/features/list).
+- `List` and `SectionList` are recycling native lists with FlashList v2 and Legend List props, and `useRecyclingState` is per-row state that resets when a cell is recycled. See [List](/docs/features/list).
+- `ScrollView` is Nitro UI's `ScrollView` that hides the keyboard on drag when the route's `keyboard.dismissOnScroll` asks, with pull-to-refresh through `onRefresh` (return a promise to keep the indicator up) and `refreshing`.
 
 ```tsx
 import { Button, HStack, VStack } from "@flyck/ui";

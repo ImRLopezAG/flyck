@@ -5,6 +5,7 @@ import {
   renders,
   rootSize,
   safeArea,
+  Text,
   View,
   viewsById,
 } from "../../test/stubs/nitro-ui-renderer";
@@ -13,7 +14,7 @@ import { afterEach, beforeAll, describe, expect, test } from "vite-plus/test";
 import { CARD_CSS } from "../../test/fixtures/card";
 import { compileClassName } from "../core/compile";
 import { StyleSheet } from "../core/css";
-import { reducedMotion } from "./sources";
+import { createConditionSource, platformColorScheme, reducedMotion, setConditionSources } from "./sources";
 import { Styled } from "./Styled";
 import { registerStyleTable } from "./table";
 
@@ -29,6 +30,9 @@ const SAFE_CSS = `@layer utilities {
   .p-2 { padding: 8px; }
   .active\\:p-2:active { padding: 8px; }
   @media (prefers-color-scheme: dark) { .dark\\:p-8 { padding: 32px; } }
+  .text-ink { color: #111111; }
+  .active\\:text-paper:active { color: #eeeeee; }
+  @media (prefers-color-scheme: dark) { .dark\\:text-paper { color: #eeeeee; } }
 }`;
 
 const styles = new StyleSheet({ platform: "ios" });
@@ -47,8 +51,12 @@ afterEach(() => {
     colorScheme.set("light");
     rootSize.set({ width: 390, height: 844 });
     reducedMotion.set(false);
+    setConditionSources({ colorScheme: platformColorScheme });
   });
 });
+
+/** A component that is not one of the renderer's hosts, so Styled keeps every change in JavaScript. */
+const Card = (props: Record<string, unknown>) => <View {...props} />;
 
 const descriptor = (className: string) => {
   const compiled = compileClassName(styles, className);
@@ -62,14 +70,53 @@ const pressOf = (id: string) =>
 const CARD = "p-4 rounded-card bg-card dark:bg-zinc-900 active:scale-95 transition-transform";
 
 describe("Styled", () => {
-  test("a dark-mode switch and a press restyle the view natively, without a React re-render", () => {
+  test("a scheme switch and a press need no JavaScript: colour pairs and a pressed style go to native", () => {
+    act(() => {
+      renderer = create(<Styled __c={View} __s={descriptor(CARD)} testID="card" />);
+    });
+    // Native resolves the pair on every scheme change, hidden screens included, and applies the
+    // pressed style on touch down and up. Styled neither subscribes to the scheme nor adds a recognizer.
+    expect(last("card").style).toEqual({ cornerRadius: 14, background: { light: 0xfafafaff, dark: 0x18181bff } });
+    expect(last("card").pressedStyle).toEqual({ scale: 0.95, duration: 0.15 });
+    expect(last("card").gestureRecognizers).toBeUndefined();
+    const cardView = viewsById.get("card")!;
+    act(() => colorScheme.set("dark"));
+    act(() => colorScheme.set("light"));
+    expect(rendersOf("card")).toHaveLength(1);
+    expect(cardView.calls).toEqual([]);
+  });
+
+  test("a colour-scheme-only class compiles to a colour pair", () => {
+    const compiled = compileClassName(styles, "bg-card dark:bg-zinc-900");
+    expect(compiled.kind).toBe("dynamic");
+    if (compiled.kind !== "dynamic") return;
+    expect(compiled.descriptor.schemes).toEqual({ style: { background: { light: 0xfafafaff, dark: 0x18181bff } } });
+  });
+
+  test("a scheme the app sets in JavaScript keeps the JavaScript path, still without a re-render", () => {
+    const scheme = createConditionSource<"light" | "dark">("light");
+    act(() => setConditionSources({ colorScheme: scheme }));
+    act(() => {
+      renderer = create(<Styled __c={View} __s={descriptor(CARD)} testID="card" />);
+    });
+    expect(last("card").style).toEqual({ cornerRadius: 14, background: 0xfafafaff });
+    const cardView = viewsById.get("card")!;
+    act(() => scheme.set("dark"));
+    expect(rendersOf("card")).toHaveLength(1);
+    expect(cardView.calls).toEqual([
+      { method: "animate", args: [0.15, 3], animated: false },
+      { method: "setBackgroundColor", args: [0x18181bff], animated: true },
+    ]);
+  });
+
+  test("on a component that is not a renderer host, a dark-mode switch and a press go through view setters", () => {
     const card = descriptor(CARD);
     const plain = compileClassName(styles, "p-4 rounded-card bg-card");
     expect(plain.kind).toBe("static");
     act(() => {
       renderer = create(
         <>
-          <Styled __c={View} __s={card} testID="card" />
+          <Styled __c={Card} __s={card} testID="card" />
           <View testID="sibling" {...(plain.kind === "static" ? (plain.native as object) : {})} />
         </>,
       );
@@ -77,7 +124,6 @@ describe("Styled", () => {
     expect(last("card").layout).toEqual({ padding: 16 });
     expect(last("card").style).toEqual({ cornerRadius: 14, background: 0xfafafaff });
     const cardView = viewsById.get("card")!;
-
     act(() => colorScheme.set("dark"));
     expect(rendersOf("card")).toHaveLength(1);
     expect(rendersOf("sibling")).toHaveLength(1);
@@ -98,6 +144,30 @@ describe("Styled", () => {
     ]);
     act(() => pressOf("card").fire(GestureRecognizerState.Ended));
     expect(cardView.calls.at(-1)).toEqual({ method: "setScale", args: [1, 1, 1], animated: true });
+  });
+
+  test("a text colour change goes to the native label without a re-render", () => {
+    act(() => {
+      renderer = create(<Styled __c={Text} __t __s={descriptor("text-ink active:text-paper")} testID="label" />);
+    });
+    expect(last("label").color).toBe(0x111111ff);
+    const label = viewsById.get("label")!;
+    act(() => pressOf("label").fire(GestureRecognizerState.Began));
+    expect(rendersOf("label")).toHaveLength(1);
+    expect(label.calls).toEqual([
+      { method: "color", args: [0xeeeeeeff], animated: false },
+      { method: "afterUpdate", args: [], animated: false },
+    ]);
+    expect(last("label").color).toBe(0x111111ff);
+  });
+
+  test("dark text colour goes to native as a pair on a Text", () => {
+    act(() => {
+      renderer = create(<Styled __c={Text} __t __s={descriptor("text-ink dark:text-paper")} testID="label" />);
+    });
+    expect(last("label").color).toEqual({ light: 0x111111ff, dark: 0xeeeeeeff });
+    act(() => colorScheme.set("dark"));
+    expect(rendersOf("label")).toHaveLength(1);
   });
 
   test("an explicit style prop wins over class colours across a theme switch", () => {
@@ -138,11 +208,10 @@ describe("Styled", () => {
         />,
       );
     });
+    expect(last("t").pressedStyle).toEqual({ scale: 0.95, duration: 0.15 });
     act(() => reducedMotion.set(true));
-    const view = viewsById.get("t")!;
-    view.calls = [];
-    act(() => pressOf("t").fire(GestureRecognizerState.Began));
-    expect(view.calls).toEqual([{ method: "setScale", args: [0.95, 0.95, 0.95], animated: false }]);
+    // The native pressed style follows: it applies at once.
+    expect(last("t").pressedStyle).toEqual({ scale: 0.95 });
   });
 
   test("safe-area padding follows the insets", () => {
@@ -179,7 +248,7 @@ describe("Styled", () => {
   test("a press animates a transition key the view had no value for at mount", () => {
     act(() => {
       renderer = create(
-        <Styled __c={View} __s={descriptor("p-4 active:opacity-50 transition-opacity")} testID="fade" />,
+        <Styled __c={Card} __s={descriptor("p-4 active:opacity-50 transition-opacity")} testID="fade" />,
       );
     });
     const view = viewsById.get("fade")!;
@@ -212,7 +281,7 @@ describe("Styled", () => {
   test("pressing a view that provides variables does not re-render the descendants reading them", () => {
     act(() => {
       renderer = create(
-        <Styled __c={View} __s={descriptor("theme-a active:scale-95")} testID="provider">
+        <Styled __c={Card} __s={descriptor("theme-a active:scale-95")} testID="provider">
           <Styled __c={View} __s={descriptor("bg-accent")} testID="reader" />
         </Styled>,
       );

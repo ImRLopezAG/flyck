@@ -52,9 +52,8 @@ import {
 } from "../state/appState";
 import { connectQueryFocus } from "../state/focusManager";
 // offline — begin
-import { connectQueryOnline } from "../state/network";
+import { connectQueryOfflineMutations, connectQueryOnline } from "../state/network";
 import { reloadOnReconnect } from "../state/offline";
-import { connectOfflineMutations } from "../state/sync";
 // offline — end
 import { isNotFound } from "./context";
 import { connectLifecycle } from "./lifecycle";
@@ -289,7 +288,7 @@ export class Router<
     if (slot === undefined) {
       connectQueryOnline(routerOptions.context);
       stopOffline.push(
-        connectOfflineMutations((routerOptions.context as { queryClient?: unknown } | undefined)?.queryClient),
+        connectQueryOfflineMutations((routerOptions.context as { queryClient?: unknown } | undefined)?.queryClient),
         reloadOnReconnect(this as never),
       );
     }

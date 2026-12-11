@@ -22,6 +22,8 @@ Flyck covers the same ground as Expo Router (file-based routes, native stacks an
 | Root `_layout` | `__root`. Its middleware is the app's global middleware. |
 | Route config in Expo config plugins | The `flyck/plugin` entry in `app.json` `bundler.plugins`. |
 | `expo prebuild` | `flyck setup`, which edits only Flyck's own native settings. You keep and commit `ios/` and `android/`. |
+| Config plugins for permissions, icons and the splash | Options on each package's plugin entry in `app.json` (`@flyck/permissions/plugin`, `flyck/plugin`'s `icon` and `splash`), written by `flyck setup`. See [Plugins](/docs/guides/plugins). |
+| `eas build` | `flyck release ios` or `flyck release android` for signed store builds, or `flyck release --eas` to build on EAS. See [Deploying](/docs/guides/deploying). |
 | Redirects in layouts | Middleware that compiles to router-core `beforeLoad`. |
 | Typed routes from a generator | TanStack Router typing for paths, params and search, plus loaders with caching. |
 | A shared file must exist next to `.ios` / `.android` variants | A route may exist on one platform only. The other gets a not-found stub by default (`platformRoutes`). |
@@ -34,6 +36,5 @@ Stack-reset redirects, building a stack from a deep link and cancellable removal
 ## Not included
 
 - An Expo Router compatibility layer, and codemods from Expo Router (deferred).
-- An Expo-style native config system for permissions, usage strings, background modes or icons.
 - Expo UI's hosting plumbing (`Host`, `RNHostView` and so on). Flyck's UI components are Nitro views and need none of it.
 - A Clerk auth adapter, since Clerk's mobile SDK depends on Expo.

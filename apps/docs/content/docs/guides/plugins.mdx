@@ -9,15 +9,18 @@ Nitro UI bundles apps with Rolldown. Every module listed in `app.json` `bundler.
 
 | Entry in `bundler.plugins` | Source | Options |
 | --- | --- | --- |
-| `flyck/plugin` | `src/plugin/index.ts` | See [Configuration](/docs/guides/configuration). |
+| `flyck/plugin` | `packages/flyck/src/plugin/index.ts` | See [Configuration](/docs/guides/configuration). |
 | `@flyck/env/plugin` | `packages/env/src/plugin/index.ts` | `prefix`, `schema` |
 | `@flyck/i18n/plugin` | `packages/i18n/src/plugin/index.ts` | `sourceLocale`, `locales`, `catalogsDir`, `include` |
 | `@flyck/db/plugin` | `packages/db/src/plugin/index.ts` | `database`, `migrations`, `routerEntry`, `srcDirectory` |
 | `@flyck/notifications/plugin` | `packages/notifications/src/plugin/index.ts` | `ios`, `android` |
-| `@flyck/telemetry/plugin` | `packages/telemetry/src/plugin/telemetry.ts` | `native`, `posthog`, `sourceMaps` |
+| `@flyck/telemetry/plugin` | `packages/telemetry/src/plugin/telemetry.ts` | `native`, `posthog`, `sourceMaps` (deprecated) |
 | `@flyck/devtools/plugin` | `packages/devtools/src/plugin/index.ts` | `port` |
 | `@flyck/auth/plugin` | `packages/auth/src/plugin/auth.ts` | `callback`, `faceIdUsageDescription` |
 | `@flyck/activity/plugin` | `packages/activity/src/plugin/index.ts` | `shortcuts`, `widgets`, `liveActivities` |
+| `@flyck/device/plugin` | `packages/device/plugin/index.ts` | `modules` (`"auto"` by default, or a list), `strict`. See [Device](/docs/features/device). |
+| `@flyck/share/plugin` | `packages/share/src/plugin/index.ts` | `receive: { mimeTypes }`. See [Share](/docs/features/share). |
+| `@flyck/updates/plugin` | `packages/updates/src/plugin/index.ts` | `url`, `publicKey`, `runtimeVersion`. See [Updates](/docs/features/updates). |
 | `@flyck/spotlight/plugin`, `@flyck/tasks/plugin`, `@flyck/splash/plugin`, `@flyck/flags/plugin`, `@flyck/purchases/plugin`, `@flyck/permissions/plugin` | each package's `src/plugin` | See the package's guide. |
 | `@flyck/style/plugin/tailwind`, `@flyck/style/plugin/stylex` | `packages/style/src/flyck` | See [Styling](/docs/features/styling). |
 
@@ -52,8 +55,8 @@ Extracts source-first messages, checks and rewrites them, and serves lazy per-lo
 | --- | --- | --- |
 | `locales` | required | Every locale the app ships, including `sourceLocale`. Non-empty. |
 | `sourceLocale` | `"en"` | The locale messages are written in. Must be one of `locales`. |
-| `catalogsDir` | `"./src/locales"` | Where `<locale>.po` catalogs live. |
-| `include` | `["src/**/*.{ts,tsx}"]` | Globs of source files to extract. |
+| `catalogsDir` | `"locales"` | Where `<locale>.po` catalogs live, relative to `srcDirectory`. |
+| `include` | `["src/**/*.{ts,tsx}"]` | Globs of source files to extract. The default follows `srcDirectory`. |
 
 ```json title="app.json"
 ["@flyck/i18n/plugin", { "locales": ["en", "es"] }]
@@ -89,7 +92,7 @@ Declares the native crash reporter and keeps telemetry in the bundle. List it yo
 | --- | --- | --- |
 | `native.sentry` | `{ dsn, release?, environment? }` | Starts Sentry natively before JavaScript. `dsn` is a DSN or `{ "env": "NAME" }`. |
 | `posthog` | boolean | Keeps the PostHog adapter in the bundle. |
-| `sourceMaps` | boolean | Emits source maps for crash reports. |
+| `sourceMaps` | boolean | Deprecated, and has no effect. Nitro UI 0.5.0 and later write Release source maps by themselves. |
 
 ```json title="app.json"
 ["@flyck/telemetry/plugin", { "native": { "sentry": { "dsn": { "env": "SENTRY_DSN" } } } }]

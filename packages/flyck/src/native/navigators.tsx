@@ -4,14 +4,14 @@ import { createBottomTabNavigator } from "nitro-ui-navigation";
 // capabilities — begin
 import { gateCapability, gateScreenOptions } from "../capabilities";
 // capabilities — end
-import { useContext, useMemo, useState, type ReactNode } from "react";
+import { memo, useContext, useMemo, useState, useSyncExternalStore, type ComponentType, type ReactNode } from "react";
 import type { ScreenOptions } from "../router/augment";
 import { SlotOutletContext, type RenderNavigator } from "../router/context";
 import type { AnyFlyck } from "../router/createRouter";
 import { useRouter } from "../router/hooks";
 import { Matches } from "../router/Matches";
-import { DrawerNavigator } from "./drawer";
-import { OutletStack, SyncedContainer, useOutlets } from "./OutletStack";
+import { OutletStack, SyncedContainer } from "./OutletStack";
+import type { OutletTreeSnapshot } from "../history/outletHistory";
 import { useOptionalTheme } from "../extensions/presentation";
 // i18n — begin
 import { useT } from "../extensions/presentation";
@@ -35,6 +35,25 @@ function AccessoryPlacement({ children }: { children: ReactNode }) {
 const Tabs = createBottomTabNavigator();
 
 /**
+ * Reads what a tab navigator's options come from: each tab's top committed matches, and every
+ * committed entry's matches, since a commit is how an invalidate reaches the screens. Kept as the
+ * same array while none of them changed, so a focus change or a pending entry renders nothing.
+ */
+export function createTabInputsReader(tree: { snapshot(): OutletTreeSnapshot }) {
+  let last: readonly unknown[] = [];
+  return (): readonly unknown[] => {
+    const next: unknown[] = [];
+    for (const stack of Object.values(tree.snapshot().outlets)) {
+      for (const entry of stack) if (entry.matches !== undefined) next.push(entry.matches);
+      next.push(stack.length);
+    }
+    if (next.length === last.length && next.every((value, index) => value === last[index])) return last;
+    last = next;
+    return last;
+  };
+}
+
+/**
  * A tabs layout's tab navigator. Each tab is named by its route id and shows the tab's own
  * stack, whose screens render from the tab route down.
  */
@@ -44,7 +63,11 @@ function TabsNavigator({ layoutId, tabs, depth }: { layoutId: string; tabs: read
   // Compiler would memoise their results against unchanged arguments, so this never compiles.
   "use no memo";
   const router = useRouter() as AnyFlyck;
-  const { snapshot } = useOutlets();
+  // Not the whole snapshot: a tab switch changes only which outlet is focused, which the options
+  // don't read, and would otherwise run every tab's option functions again.
+  const readInputs = useMemo(() => createTabInputsReader(router.outlets), [router]);
+  useSyncExternalStore(router.outlets.subscribe, readInputs);
+  const snapshot = router.outlets.snapshot();
   // The tab navigator mounts on the tab the router focuses; later switches go through the reconciler.
   const [initial] = useState(() => (tabs.includes(snapshot.focused) ? snapshot.focused : tabs[0]));
   const routes = router.routesById as Record<string, AnyRoute>;
@@ -117,8 +140,11 @@ function TabsNavigator({ layoutId, tabs, depth }: { layoutId: string; tabs: read
   );
 }
 
-/** `__root`'s navigator: a native stack holding modals and the tabs, unless `__root` sets tabs. */
-function RootNavigator() {
+/**
+ * `__root`'s navigator: a native stack holding modals and the tabs, unless `__root` sets tabs.
+ * Memoized: it has no props, and `__root`'s outlet renders it again on every navigation.
+ */
+const RootNavigator = memo(function RootNavigator() {
   const router = useRouter() as AnyFlyck;
   const layout = router.nativeLayout;
   const root = router.navigators.__root__;
@@ -129,6 +155,18 @@ function RootNavigator() {
     content = <OutletStack outlet={layout.outlet} depth={1} layoutId="__root__" split={root?.kind === "split"} />;
   }
   return <SyncedContainer layout={layout}>{content}</SyncedContainer>;
+});
+
+type DrawerNavigatorComponent = ComponentType<{ layoutId: string; children: ReactNode }>;
+
+let DrawerNavigator: DrawerNavigatorComponent | undefined;
+
+/**
+ * Installs the navigator that `navigator: "drawer"` layouts render. flyck/entry does this when the
+ * route tree has a drawer layout, so an app without one doesn't ship the drawer.
+ */
+export function setDrawerNavigator(component: DrawerNavigatorComponent | undefined) {
+  DrawerNavigator = component;
 }
 
 /**
@@ -141,6 +179,11 @@ export function createRenderNavigator(router: AnyFlyck): RenderNavigator {
     if (depth === 0 && match.routeId === "__root__") return <RootNavigator />;
     const navigator = (router.routesById as Record<string, AnyRoute>)[match.routeId]?.options.navigator;
     if (navigator === "drawer") {
+      if (DrawerNavigator === undefined) {
+        throw new Error(
+          `${match.routeId}: navigator "drawer" needs the drawer navigator, which flyck/entry installs when the route tree has a drawer layout and flyck/kit/testing always installs.`,
+        );
+      }
       // A drawer wraps the child route in place, inside the screen it shows in.
       return (
         <DrawerNavigator layoutId={match.routeId}>

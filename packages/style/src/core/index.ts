@@ -6,3 +6,4 @@ export { mapDeclarations } from "./map";
 export { resolveStyle, dependencies, isStatic, type Dependencies, type ResolveInput, type Resolved } from "./resolve";
 export { parseColor } from "./color";
 export type * from "./types";
+export { pressedSlot, schemePair } from "./native";

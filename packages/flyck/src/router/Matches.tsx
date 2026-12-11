@@ -4,12 +4,13 @@ import {
   Component,
   createContext,
   createElement,
+  memo,
   useContext,
   useMemo,
   type ComponentType,
   type ReactNode,
 } from "react";
-import { useNetwork } from "../state/network";
+import { networkStore } from "../state/network";
 import { OfflineError, offlineModeAt } from "../state/offline";
 import { isNotFound, MatchScopeProvider, NavigatorContext, useMatchScope } from "./context";
 import { DefaultOffline } from "./defaults";
@@ -17,6 +18,7 @@ import { DefaultOffline } from "./defaults";
 import { extensionRegistry } from "../extensions";
 // permissions — end
 import { useLiveMatches, useRouter } from "./hooks";
+import { useSelector } from "./useSelector";
 
 const DepthContext = createContext(0);
 
@@ -101,9 +103,19 @@ function renderMatch(router: AnyRouter, matches: readonly AnyRouteMatch[], index
     router,
     routeId: match.routeId,
     fallback: closest(router, matches, index, "errorComponent"),
-    children: createElement(own.component),
+    children: createElement(RouteComponent, { component: own.component }),
   });
 }
+
+/**
+ * A route's component, rendered again only by its own state and the contexts it reads (its match
+ * scope among them), not each time the matches above it re-render, as TanStack Router does.
+ */
+const RouteComponent = memo(function RouteComponent({ component }: { component: ComponentType }) {
+  return createElement(component);
+});
+
+const isConnected = (state: { isConnected: boolean }) => state.isConnected;
 
 /**
  * Renders `matches` from `depth` down, each route inside its parent's `<Outlet />`. A screen
@@ -111,7 +123,8 @@ function renderMatch(router: AnyRouter, matches: readonly AnyRouteMatch[], index
  */
 export function Matches({ matches, depth = 0 }: { matches?: readonly AnyRouteMatch[]; depth?: number }) {
   const router = useRouter();
-  const offline = !useNetwork().isConnected;
+  // Only being online matters here: a switch from Wi-Fi to cellular renders no screen.
+  const offline = !useSelector(networkStore, isConnected);
   const scope = useMatchScope();
   const live = useLiveMatches(router, (matches ?? scope.matches) !== undefined);
   const list = matches ?? scope.matches ?? live!;

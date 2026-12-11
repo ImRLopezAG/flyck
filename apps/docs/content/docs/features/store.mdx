@@ -78,8 +78,8 @@ Persist a store with a subscription: `chatStore.subscribe((chats) => save(chats)
 | `networkStore`                   | `flyck/state`         | The network state `useNetwork()` reads.                                            |
 | `localeStore`                    | `@flyck/i18n`         | `{ translator }`; `translator.locale` is the locale shown, readable outside React. |
 | `recorder.store`, `player.store` | `@flyck/device/audio` | The voice recorder's and player's snapshot (`getSnapshot`/`subscribe` still work). |
-| `toastQueue.store`               | flyck toast queue     | The visible toasts.                                                                |
-| `overlayStore`                   | `@flyck/devtools`     | Whether the URL overlay shows.                                                     |
+| `toastQueue.store`               | `flyck/kit`           | The visible toasts.                                                                |
+| `overlayStore` (internal)        | `@flyck/devtools`     | Whether the URL overlay shows. Not exported; the overlay reads it.                 |
 
 ## Where Flyck keeps its own state instead
 

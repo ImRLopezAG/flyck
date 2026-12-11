@@ -70,6 +70,8 @@ export interface RouteGenerator {
   run(event?: GeneratorEvent): Promise<void>;
   /** Whether a changed path belongs to the routes folder. */
   isRouteFile(path: string): boolean;
+  /** Whether the last run found a `navigator: "drawer"` layout. */
+  hasDrawer(): boolean;
 }
 
 /**
@@ -203,6 +205,9 @@ export function createRouteGenerator(
         !paths.isIgnored(path) &&
         isScannedRouteFile(inside, options.routeFileIgnorePrefix)
       );
+    },
+    hasDrawer() {
+      return [...navigators.values()].includes("drawer");
     },
     async run(event) {
       if (event?.type === "create") await scaffold(event.path);
