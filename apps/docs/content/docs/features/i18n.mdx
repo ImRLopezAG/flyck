@@ -35,7 +35,7 @@ Install the package with `flyck add @flyck/i18n`, or add it yourself and list `@
         {
           "sourceLocale": "en",
           "locales": ["en", "es"],
-          "catalogsDir": "./src/locales",
+          "catalogsDir": "locales",
           "include": ["src/**/*.tsx"]
         }
       ]
@@ -48,8 +48,8 @@ Install the package with `flyck add @flyck/i18n`, or add it yourself and list `@
 | --- | --- | --- |
 | `locales` | required | Every locale the app ships, including `sourceLocale`. |
 | `sourceLocale` | `"en"` | The locale messages are written in. Must be one of `locales`. |
-| `catalogsDir` | `"./src/locales"` | Where `<locale>.po` catalogs live, relative to the app root. |
-| `include` | `["src/**/*.{ts,tsx}"]` | Globs of source files to extract. |
+| `catalogsDir` | `"locales"` | Where `<locale>.po` catalogs live, relative to `flyck/plugin`'s `srcDirectory` (so `src/locales` by default). |
+| `include` | `["src/**/*.{ts,tsx}"]` | Globs of source files to extract, relative to the app root. The default follows `srcDirectory`. |
 
 Unknown options fail the build. Locale tags may contain only letters, digits and `-`.
 

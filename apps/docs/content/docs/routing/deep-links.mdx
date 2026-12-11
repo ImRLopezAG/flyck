@@ -27,9 +27,9 @@ Only plain names are accepted. Reserved schemes such as `http`, `https`, `file` 
 
 ## `router.openUrl`
 
-Every incoming URL (deep links, notification taps, shortcuts, widgets, Live Activities, Handoff) goes through `router.openUrl(url, { source })`. A URL outside the prefixes, or one `filter` rejects, resolves to `false`. Bare app paths such as `/notes/42` are accepted. `source` (`"link"`, `"notification"`, `"shortcut"`, `"widget"`, `"liveActivity"`, `"handoff"` or a custom string) reaches middleware and `onEnter` as `location.state.source`.
+Every incoming URL (deep links, notification taps, shortcuts, widgets, Live Activities, Handoff) goes through `router.openUrl(url, { source })`. A URL outside the prefixes, or one `filter` rejects, resolves to `false`. Bare app paths such as `/notes/42` are accepted. `source` (`"link"`, the default, `"notification"`, `"shortcut"`, `"widget"`, `"liveActivity"`, `"handoff"`, `"search"`, `"deepLink"` or a custom string) reaches middleware and `onEnter` as `location.state.source`.
 
-A deep link builds the target's stack: a stack starts with its layout's index route, so back from `/notes/42` goes to the list.
+With the router's [`navigationFixes`](/docs/routing/gated-features) on, a deep link builds the target's stack: a stack starts with its layout's index route, so back from `/notes/42` goes to the list. With it off, only the target opens.
 
 ## Per-route `linking`
 

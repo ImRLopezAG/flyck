@@ -1,6 +1,6 @@
 ---
 title: CLI
-description: "The flyck command line (setup, doctor, splash, prepare, links, i18n and sourcemaps) and the rule that it touches only Flyck's own native settings."
+description: "The flyck command line (add, setup, doctor, prepare, release, size, and the commands feature packages add) and the rule that it touches only Flyck's own native settings."
 ---
 
 <Status kind="implemented" />
@@ -24,7 +24,9 @@ bunx flyck setup
 | `doctor` | Reports where the native files differ from the `app.json` options. | 0 when they match, 1 otherwise |
 | `splash` | Writes only the native launch layer from the `splash` option. | 0, or 1 on an error |
 | `prepare` | Syncs the native modules each package links (such as `@flyck/device`) into `app.json`, then runs `nitro-ui prepare`. | 0, or 1 on an error or, with `--check`, on drift |
-| `links`, `i18n`, `sourcemaps` | See below. | 0, or 1 on an error |
+| `release ios\|android` | Builds a signed `.ipa`, `.aab` or `.apk` into `dist/release/<platform>/`. See [Deploying](/docs/guides/deploying). | 0, or 1 on an error |
+| `size [artifact]` | Breaks a release build down by what it contains. See [App size](/docs/guides/app-size). | 0, or 1 on an error |
+| `links`, `i18n`, `sourcemaps`, `update` | See below. `i18n`, `sourcemaps` and `update` exist only when `@flyck/i18n`, `@flyck/telemetry` and `@flyck/updates` are installed. | 0, or 1 on an error |
 | `--help` or no command | Prints usage. | 0 (an unknown command prints usage and exits 1) |
 
 `setup` takes `--routes <dir>`, which sets `routesDirectory` in `app.json` and creates the folder.
@@ -33,13 +35,14 @@ bunx flyck setup
 
 Runs each part in order, so each part sees what the one before wrote:
 
-1. Linking: URL schemes, associated domains and intent filters from `linking`.
-2. Static shortcuts from `shortcuts`.
-3. Widgets and Live Activities: the App Group from `widgets`, `liveActivities` and `multiWindow`.
-4. Network monitoring.
-5. The splash launch layer, if `splash` is set.
-6. Background tasks.
-7. Notifications from the `@flyck/notifications/plugin` entry.
+1. Linking: URL schemes, associated domains and intent filters from `linking` and from installed packages.
+2. Multiple windows on iPad, when `multiWindow` is on.
+3. The setup steps of each installed feature package, such as shortcuts and Live Activities (`@flyck/activity`), notifications, background tasks, permissions, share, locales (`@flyck/i18n`), telemetry and updates, plus Flyck's own network monitoring, splash launch layer and Material theme.
+4. `tsconfig.json`: `moduleSuffixes` for `.ios` and `.android` files and an `@/*` alias to `srcDirectory`, when they aren't set.
+5. The generated native subscribers.
+6. App icons, always last.
+
+Before it runs, it removes the blocks a package wrote that is no longer installed, and adds `@flyck/ui` and `@flyck/style` to `package.json` when they are installed only through `flyck`, since Nitro UI links native code only from direct dependencies.
 
 It prints `native files are up to date.` when nothing changed, or the list of files written.
 
@@ -47,11 +50,11 @@ It fails if `app.json` has no `flyck/plugin` entry in `bundler.plugins`. It crea
 
 ### `doctor`
 
-Fails first when the app has no `public/` folder. Then it checks linking and notifications against `app.json` and prints each mismatch with `run flyck setup to fix`. Use it in CI.
+Fails first when the app has no `public/` folder. Then it checks linking, the generated subscribers and each installed package's native settings against `app.json`, and prints each mismatch with `run flyck setup to fix`. Use it in CI.
 
 It also checks that only one copy of `flyck` is installed, including in pnpm and bun isolated layouts, and that every `@flyck/*` package matches its version.
 
-It then lists each Flyck feature the installed Nitro UI lacks, with the release it needs and its upstream pull request. Doctor can't load native code, so it decides by the installed version. On stock Nitro UI 0.4.0 every gated feature is listed. These lines are warnings: they don't change the exit code.
+It then lists each Flyck feature the installed Nitro UI lacks, with the release it needs and its upstream pull request. Doctor can't load native code, so it decides by the installed version. On stock Nitro UI 0.6.0 every gated feature is listed. These lines are warnings: they don't change the exit code.
 
 ### Trust
 
@@ -60,6 +63,16 @@ Discovery imports every direct dependency that declares a `flyck` module, for ev
 ### `splash`
 
 Writes only the launch layer, without touching other native settings.
+
+### `release`
+
+```bash
+bunx flyck release ios|android [--bump patch|minor|major] [--build-number <n>] [--unsigned] [--apk]
+  [--abis <list>] [--no-slim-native] [--team-id <id>] [--export-method <method>] [--report-size] [--dry-run]
+bunx flyck release --eas
+```
+
+Builds and signs a store artifact with keys you hold, raises the build number in `app.json`, and writes `release.json` beside the artifact. Android releases ship `arm64-v8a` only unless `--abis` says otherwise. `--eas` writes the EAS Build config. See [Deploying](/docs/guides/deploying).
 
 ### `prepare`
 
@@ -101,7 +114,18 @@ Breaks a release build down into the JS bundle, each native library, Dex, resour
 ### `sourcemaps`
 
 ```bash
-bunx flyck sourcemaps upload --release 1.4.0 --dist ios-42
+bunx flyck sourcemaps upload --release 1.4.0 --dist ios-42 \
+  --bundle main.hbc --map "$DERIVED_FILE_DIR/main.hbc.map"
 ```
 
-Uploads composed Hermes source maps and native debug symbols with `sentry-cli`. Options: `--release NAME`, `--dist BUILD`, `--bundle FILE`, `--dsym PATH` and `--symbols PATH`. See [Telemetry](/docs/features/telemetry).
+Uploads the Release Hermes source map and native debug symbols with `sentry-cli`. `--release NAME` is required; the other options are `--dist BUILD`, `--bundle FILE`, `--map FILE`, `--dsym PATH` and `--symbols PATH`. Nitro UI 0.5.0 and later write one map per Release build, already composed to the original sources. Pass its path with `--map`, one per `--bundle` in the same order; without `--map` it reads `FILE.map`. See [Telemetry](/docs/features/telemetry).
+
+### `update`
+
+```bash
+bunx flyck update keygen [--out <dir>]
+bunx flyck update publish [--platform ios|android|all] [--out dist/updates] [--key <private.pem>]
+  [--runtime-version <v>] [--base-url <url>] [--message <text>] [--bundle <file>]
+```
+
+`keygen` writes `updates-private.pem` and prints the public key for `app.json`. `publish` builds the Release bundle and writes a signed static manifest and its assets for any static host. See [Updates](/docs/features/updates).

@@ -1,23 +1,22 @@
 # Telemetry adapters and release artifacts
 
 Configure JS adapters on the root route's `telemetry` option. Import `sentry` from
-`nitro-router/telemetry/sentry` and `posthog` from `nitro-router/telemetry/posthog`.
+`@flyck/telemetry/sentry` and `posthog` from `@flyck/telemetry/posthog`.
 Sentry requires a release identifier; its optional `dist` must match the upload for that platform/build; PostHog requires a project API key and a
 persisted anonymous installation `distinctId`. JS events use the existing
 consent-gated MMKV queue. Native crash collection starts before JavaScript and
 cannot use a consent decision made after bundle load: ship the native plugin
 only when the app has the necessary consent for that collection.
 
-For native crash collection and optional source maps, add this standalone entry
-in `app.json`'s `bundler.plugins` and run `nitro-router setup`:
+For native crash collection, add this standalone entry in `app.json`'s
+`bundler.plugins` and run `flyck setup`:
 
 ```json
 [
-  "nitro-router/plugin/telemetry",
+  "@flyck/telemetry/plugin",
   {
     "native": { "sentry": { "dsn": { "env": "SENTRY_DSN" }, "release": "my-app@1" } },
-    "posthog": true,
-    "sourceMaps": true
+    "posthog": true
   }
 ]
 ```
@@ -38,19 +37,26 @@ selectors and Android serializer methods.
 
 ## Source map and native symbol finding
 
-The original release pipeline used Hermes `-g0`, emitted no bytecode map, and
-removed its temporary JavaScript. The bundler patch preserves the default and,
-when the telemetry plugin enables `sourceMaps`, retains `<bundle>.js`,
-`<bundle>.js.map`, and `<bundle>.hbc.map`. Rebuilding the same output with maps disabled removes the generated sidecars. The uploader composes bytecode offsets
-through the bundler map to original sources, stages the JavaScript under the
-bundle's filename, and invokes `sentry-cli`:
+Nitro UI 0.4.0's release pipeline used Hermes `-g0` and emitted no bytecode map,
+so Flyck carried a `nitro-ui-bundler` patch that kept `<bundle>.js`,
+`<bundle>.js.map` and `<bundle>.hbc.map`, and the uploader composed the two maps.
+Nitro UI 0.5.0 ships Release source maps (#1227), and the patch is gone. Every
+Release build now writes one map per bytecode file, already composed from bytecode
+offsets to the original sources with their content included: `main.hbc.map` in
+Xcode's `DERIVED_FILE_DIR` on iOS, and
+`.nitro/android/runtime-build/generated/nitroUI/sourcemaps/<variant>/main.hbc.map`
+on Android. The plugin's `sourceMaps` option is deprecated and does nothing. The
+uploader stages, under the bundle's filename, an artifact that only points at the
+map, and invokes `sentry-cli`:
 
 ```sh
-nitro-router sourcemaps upload --release my-app@1 --dist ios-1 --bundle path/main.hbc \
+flyck sourcemaps upload --release my-app@1 --dist ios-1 --bundle path/main.hbc \
+  --map "$DERIVED_FILE_DIR/main.hbc.map" \
   --dsym path/App.app.dSYM --symbols path/unstripped-libraries
 ```
 
-Install and authenticate `sentry-cli` separately. Upload staging aligns the JS mapping reference and composed map filename with the bundle, explicitly includes its extension, and disables rewriting to preserve bytecode coordinates. Use the same release in native
+Each `--bundle` takes the next `--map`; without `--map` the uploader reads
+`FILE.map`. Install and authenticate `sentry-cli` separately. Upload staging aligns the mapping reference and map filename with the bundle, explicitly includes its extension, and disables rewriting to preserve bytecode coordinates. Use the same release in native
 configuration and the JS adapter. Native-only symbol upload is supported without
 `--bundle`. Native loaders name stack frames with installed file paths. The adapter normalizes these to `app:///` plus the bundle filename, matching upload staging. Both platforms can use the same bundle filename: set a distinct `dist` in each JS adapter configuration and invoke the uploader separately with the matching `--dist` for each platform.
 

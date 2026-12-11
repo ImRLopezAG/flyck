@@ -8,6 +8,10 @@ Nearly all of the `minimal-app` CI time is the native compile inside `bun run ch
 | minimal-app (ios)     | 27–36 min | ~19 min           | ~17–18 min        |
 | minimal-app (android) | 24–32 min | ~18–19 min        | ~8 min            |
 
+Since PR #16, `minimal-app` runs only on pushes to `main` and on manual runs, never on pull
+requests. Build a branch natively with `gh workflow run ci.yml --ref <branch> -f platform=ios`
+(or `android`, or `both`, the default).
+
 ## What CI does (`scripts/ci-native-cache.sh`)
 
 - **One architecture per platform.** Nitro UI builds `arm64-v8a,x86_64` on Android and, for
@@ -31,4 +35,6 @@ Nearly all of the `minimal-app` CI time is the native compile inside `bun run ch
   `--build-only` without a device builds both simulator slices; pass a device to avoid that.
 - Keep `.nitro/build` (derived data) and `~/.gradle` between builds; incremental builds are
   far cheaper than any cache.
-- `flyck release` builds must keep every shipped ABI/arch. Do not set the overrides above there.
+- `flyck release` sets its own ABIs: Android release builds are arm64-v8a only by default (it
+  passes `-PnitroUIAbis`), and `--abis arm64-v8a,x86_64` keeps x86_64. Don't rely on the
+  environment overrides above for a release.

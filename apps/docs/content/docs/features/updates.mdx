@@ -21,7 +21,7 @@ if (result.isNew) reload();
 ## Install
 
 ```bash
-bunx flyck add @flyck/updates
+bunx flyck add updates
 bunx flyck update keygen --out keys   # writes keys/updates-private.pem; keep it out of git
 ```
 
@@ -68,6 +68,7 @@ Upload the folder as is. The manifest points at its bundle with a relative URL, 
 | `--runtime-version <v>` | Overrides the plugin option and app.json `version`. |
 | `--base-url <url>` | Absolute asset URLs under this base. |
 | `--message <text>` | Stored in the manifest's `extra.flyck.message`. |
+| `--bundle <file>` | Publish a bundle you already built instead of building one. Needs a single `--platform`. Its framework hash is recorded as `unknown` unless `--framework-hash <hash>` gives it, so a later publish for the same runtime version refuses until they match. |
 
 Each manifest records a hash of the native framework it was compiled against. `publish` refuses a bundle whose framework differs from the last one published for the same runtime version: React or Nitro UI changed, and that bundle would crash the binaries in the field. Ship a new binary with a new `runtimeVersion` instead.
 

@@ -34,10 +34,11 @@ The plugin's options are below.
 ]
 ```
 
-- `ios.mode`: `"development"` or `"production"`, the APNs environment.
+- `ios.mode`: `"development"` (the default) or `"production"`, the APNs environment.
 - `ios.provisional`: ask for provisional (quiet) authorization.
 - `android.provider: "fcm"` turns on FCM push. Local notifications work without it.
 - `android.channels`: each has an `id` (letters, digits, `.`, `_` or `-`), a `name`, an optional `importance` (`min`, `low`, `default`, `high`) and an optional `description`. `high` shows a heads-up banner.
+- `icon`: Android's notification small icon, a white, alpha-only square PNG. See [App icons](/docs/features/app-icons#notification-small-icon).
 
 Then run `flyck setup`. It writes, idempotently:
 
@@ -120,7 +121,7 @@ export const Route = createFileRoute("/chat/$id")({
 
 The nearest route that sets one wins, and `__root`'s is the default. Without any, foreground notifications show as banners.
 
-`@flyck/testing` has `simulateNotificationTap(app, url, { action })`, including on cold start. It cannot simulate a notification arriving in the foreground, see [Alpha status](/docs/alpha-status). The devtools Linking panel can send a test push to the simulator or emulator.
+`@flyck/notifications/testing` has `simulateNotificationTap(app, url, { action, text })`, and `simulateNotificationTap(renderOptions, url)` for a cold start. It cannot simulate a notification arriving in the foreground, see [Alpha status](/docs/alpha-status). The devtools Linking panel can send a test push to the simulator or emulator.
 
 ## Silent pushes
 

@@ -139,12 +139,12 @@ describe("createApp", () => {
     expect(lines.indexOf(".env*")).toBeLessThan(lines.indexOf("!.env.example"));
   });
 
-  test("says a release build needs its own signing config, not the debug keystore", () => {
+  test("points store releases at flyck release and its upload key, not the debug keystore", () => {
     const app = createApp({ directory: join(sandbox, "signing") });
     const gradle = read(app.root, "android/app/build.gradle.kts");
     const release = gradle.slice(gradle.indexOf('getByName("release")'));
     expect(release).toMatch(/debug keystore.*development only/i);
-    expect(read(app.root, "README.md")).toMatch(/release build.*own signing config/i);
+    expect(read(app.root, "README.md")).toMatch(/flyck release android.*FLYCK_ANDROID_KEYSTORE/i);
   });
 
   test("sets the tsconfig alias and platform suffixes", () => {

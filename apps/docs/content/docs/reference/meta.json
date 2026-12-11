@@ -67,6 +67,8 @@
     "ui-ios",
     "ui-android",
     "ui-plugin",
+    "updates",
+    "updates-plugin",
     "---Testing utilities---",
     "kit-testing",
     "auth-testing",

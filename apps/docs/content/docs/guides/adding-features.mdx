@@ -34,7 +34,7 @@ It does four things, in order:
 
 ### Which packages `flyck add` handles
 
-`flyck add` accepts every `@flyck/*` package. A package with no CLI declaration (`ui`, `style`, `forms` and `device`) is added as a dependency only: it is installed and setup runs, but there is no `app.json` entry to write.
+`flyck add` accepts every `@flyck/*` package. A package with no CLI declaration (`ui`, `style` and `forms`) is added as a dependency only: it is installed and setup runs, but there is no `app.json` entry to write. `@flyck/share` declares setup steps but no default entry; add `@flyck/share/plugin` yourself when the app receives shares.
 
 ```bash
 bunx flyck add forms

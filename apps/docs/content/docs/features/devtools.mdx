@@ -48,7 +48,11 @@ Builds in the same dev-server process share one token for each port, so the iOS 
 | Routes | The plugin's route scan, including platform variants, slots and navigators. |
 | Matches | Current matches with pathname, status, params and loader data. |
 | Timeline | Router events with timings, `source` and middleware. |
-| Linking | Sends a URL to `router.openUrl` with a chosen `source`, as an incoming link would. |
+| Telemetry | Live consented telemetry and feature instrumentation, the last 200 records of each. Shown when `@flyck/telemetry`, `@flyck/flags` or `@flyck/purchases` is installed. |
+| Linking | Sends a URL to `router.openUrl` with a chosen `source`, as an incoming link would, or cold-starts the app at it. It also sends a test push to the simulator or emulator that opens the URL when tapped. |
+| Accessibility | Controls on screen with no accessibility label or a tap target under the platform minimum: 44 points on iOS, 48 dp on Android. See [Accessibility](/docs/features/accessibility). |
+| Session | Each window's auth status, user and expiry, never tokens. Shown when `@flyck/auth` is installed. |
+| Styles | A mounted styled view's class names and the styles they resolve to. |
 | Actions | Runs `router.invalidate()`, relaunches as a cold start (optionally restoring saved state), moves the window to an app state, and toggles the overlay. |
 | Env | The public values from the [env plugin](/docs/features/env) and their source files. |
 

@@ -41,7 +41,6 @@ Options:
   --team-id <id>             iOS: Apple team id (or FLYCK_IOS_TEAM_ID).
   --export-method <method>   iOS: app-store, ad-hoc, development or enterprise (or FLYCK_IOS_EXPORT_METHOD).
   --report-size              Print what makes up the artifact, as flyck size does.
-  --report-size              Print what makes up the artifact, as flyck size does.
   --dry-run                  Print the commands and versions without building or writing.
   --eas                      Write eas.json, app.config.cjs and .eas/build/*.yml for EAS Build.`;
 

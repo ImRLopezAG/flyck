@@ -35,6 +35,8 @@ Options:
 | `to`, `params`, `search` | A typed route target. Tapping the toast navigates. |
 | `onPress` | Runs when the toast is tapped, instead of navigating. |
 
+Without other settings a toast shows at the top, hugs its content up to 560 points wide, stays 4 seconds and can be swiped away.
+
 `toast`, and each shortcut, return the toast's id, which `toast.dismiss(id)` takes. `toast.success`, `toast.error` and `toast.warning` are built-in variants that take a title string or options, each with an icon and a haptic, and `error` stays 6 seconds. `toast.custom` renders any Nitro UI tree:
 
 ```tsx
