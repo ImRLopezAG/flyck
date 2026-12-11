@@ -4,10 +4,15 @@ import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
 // The native navigators need the device; these stand-ins count renders and show no screens.
 const counts = vi.hoisted(() => ({ container: 0, tabs: 0 }));
+// The tab navigator's last screens, as elements, to read their props.
+const tabScreens = vi.hoisted(() => ({ current: [] as { props: Record<string, unknown> }[] }));
 vi.mock("nitro-ui-navigation", () => {
   const navigator = (count?: () => void) => () => ({
-    Navigator: () => {
-      count?.();
+    Navigator: (props: { children?: unknown }) => {
+      if (count !== undefined) {
+        count();
+        tabScreens.current = [props.children].flat(2) as never;
+      }
       return null;
     },
     Screen: () => null,
@@ -22,6 +27,8 @@ vi.mock("nitro-ui-navigation", () => {
     createSplitNavigator: navigator(),
     useNavigation: () => ({}),
     useRoute: () => ({ params: {} }),
+    // Flyck's patched build: tab taps are asked first.
+    tapTab: () => {},
   };
 });
 
@@ -35,9 +42,9 @@ import { createRenderNavigator, createTabInputsReader, setDrawerNavigator } from
 const settle = () => new Promise<void>((resolve) => setTimeout(() => resolve(), 10));
 
 /** Two tabs under a tabs `__root`, each a stack, and a modal on the root stack. */
-function tabsTree() {
+function tabsTree(onTabPress?: (event: { preventDefault: () => void }) => void) {
   const root = createRootRoute({ navigator: "tabs" } as never);
-  const feed = createRoute({ getParentRoute: () => root, path: "feed", navigator: "stack" } as never);
+  const feed = createRoute({ getParentRoute: () => root, path: "feed", navigator: "stack", onTabPress } as never);
   const feedIndex = createRoute({ getParentRoute: () => feed, path: "/", component: () => "feed" });
   const post = createRoute({ getParentRoute: () => feed, path: "$postId", component: () => "post" });
   const notes = createRoute({ getParentRoute: () => root, path: "notes", navigator: "stack" } as never);
@@ -51,8 +58,11 @@ afterEach(async () => {
   unmount = undefined;
 });
 
-async function mount() {
-  const router = createRouter({ routeTree: tabsTree(), initialHref: "/feed" } as never) as unknown as AnyFlyck;
+async function mount(onTabPress?: (event: { preventDefault: () => void }) => void) {
+  const router = createRouter({
+    routeTree: tabsTree(onTabPress),
+    initialHref: "/feed",
+  } as never) as unknown as AnyFlyck;
   await settle();
   unmount = await mountInert(
     createElement(
@@ -104,6 +114,43 @@ describe("navigator render counts", () => {
       await router.invalidate();
     });
     expect(counts.tabs).toBeGreaterThan(0);
+  });
+});
+
+describe("tab press", () => {
+  const listenersOf = (tab: string) =>
+    tabScreens.current.find((screen) => screen.props.name === tab)?.props.listeners as
+      | { tabPress: (event: { preventDefault: () => void }) => void }
+      | undefined;
+
+  it("gives a tab whose route sets onTabPress a tabPress listener that runs it", async () => {
+    const onTabPress = vi.fn();
+    await mount(onTabPress);
+    const preventDefault = vi.fn();
+    listenersOf("/feed")!.tabPress({ preventDefault });
+    expect(onTabPress).toHaveBeenCalledTimes(1);
+    expect(preventDefault).not.toHaveBeenCalled();
+    expect(listenersOf("/notes")).toBeUndefined();
+  });
+
+  it("cancels the native tap when onTabPress calls preventDefault", async () => {
+    await mount((event) => event.preventDefault());
+    const preventDefault = vi.fn();
+    listenersOf("/feed")!.tabPress({ preventDefault });
+    expect(preventDefault).toHaveBeenCalledTimes(1);
+  });
+
+  it("reports an onTabPress that throws and lets the tap through", async () => {
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    await mount((event) => {
+      event.preventDefault();
+      throw new Error("boom");
+    });
+    const preventDefault = vi.fn();
+    listenersOf("/feed")!.tabPress({ preventDefault });
+    expect(preventDefault).not.toHaveBeenCalled();
+    expect(error).toHaveBeenCalledWith("flyck: onTabPress of /feed threw.", expect.any(Error));
+    error.mockRestore();
   });
 });
 

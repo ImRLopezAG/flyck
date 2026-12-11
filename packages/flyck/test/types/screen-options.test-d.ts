@@ -76,3 +76,17 @@ test("a stack screen can ask for a large title; a tab route cannot", () => {
   // @ts-expect-error headerLargeTitle is a stack option, and this route is a tab
   createFileRoute("/_tabs/notes")({ screen: { headerLargeTitle: true } });
 });
+
+test("a tab route takes onTabPress; events native does not report are not route options", () => {
+  createFileRoute("/_tabs/notes")({
+    onTabPress: (event) => {
+      expectTypeOf(event.preventDefault).toEqualTypeOf<() => void>();
+    },
+  });
+  // @ts-expect-error native reports no transition events
+  createFileRoute("/_tabs/notes/$id")({ onTransitionStart: () => {} });
+  // @ts-expect-error native reports no transition events
+  createFileRoute("/_tabs/notes/$id")({ onTransitionEnd: () => {} });
+  // @ts-expect-error native reports no tab long press
+  createFileRoute("/_tabs/notes")({ onTabLongPress: () => {} });
+});

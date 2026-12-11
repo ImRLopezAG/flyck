@@ -11,6 +11,7 @@ import type { AnyFlyck } from "../router/createRouter";
 import { useRouter } from "../router/hooks";
 import { Matches } from "../router/Matches";
 import { OutletStack, SyncedContainer } from "./OutletStack";
+import { hasTabPress, tabPressListener } from "./events";
 import type { OutletTreeSnapshot } from "../history/outletHistory";
 import { useOptionalTheme } from "../extensions/presentation";
 // i18n — begin
@@ -104,7 +105,11 @@ function TabsNavigator({ layoutId, tabs, depth }: { layoutId: string; tabs: read
       tabs.map((tab) => {
         const split = router.navigators[tab]?.kind === "split";
         const TabStack = () => <OutletStack outlet={tab} depth={depth} layoutId={tab} split={split} />;
-        return { tab, component: TabStack };
+        // A tab route's `onTabPress` hears each tap on its bar item before the navigator acts on it.
+        // capabilities — begin
+        if (!hasTabPress(router, tab) || !gateCapability("tabPress")) return { tab, component: TabStack };
+        // capabilities — end
+        return { tab, component: TabStack, listeners: { tabPress: tabPressListener(router, tab) } };
       }),
     [router, tabs, depth],
   );
@@ -133,8 +138,14 @@ function TabsNavigator({ layoutId, tabs, depth }: { layoutId: string; tabs: read
       {...(gateCapability("tabReselect") ? { onTabReselect } : {})}
       // capabilities — end
     >
-      {screens.map(({ tab, component }) => (
-        <Tabs.Screen key={tab} name={tab} component={component} options={options[tab] as never} />
+      {screens.map(({ tab, component, listeners }) => (
+        <Tabs.Screen
+          key={tab}
+          name={tab}
+          component={component}
+          options={options[tab] as never}
+          {...(listeners === undefined ? {} : { listeners: listeners as never })}
+        />
       ))}
     </Tabs.Navigator>
   );

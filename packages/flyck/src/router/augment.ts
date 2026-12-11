@@ -217,10 +217,6 @@ export interface NativeRouteEvents {
   onFocus?: () => void;
   /** The route's screen stopped being a visible top screen; it can stay mounted underneath. */
   onBlur?: () => void;
-  /** Not fired yet: nitro-ui-navigation 0.3.0 reports no transition events. */
-  onTransitionStart?: (event: { closing: boolean }) => void;
-  /** Not fired yet: nitro-ui-navigation 0.3.0 reports no transition events. */
-  onTransitionEnd?: (event: { closing: boolean }) => void;
   /**
    * Asked before the screen is removed by the back button, a back swipe, Android Back, a sheet
    * swipe or a router `back`; `preventDefault()` keeps it, and a later `proceed()` removes it
@@ -228,10 +224,14 @@ export interface NativeRouteEvents {
    * native gestures need the nitro-ui-navigation build that exports `usePreventRemove`.
    */
   onBeforeRemove?: (event: { preventDefault: () => void; proceed: () => void }) => void;
-  /** Not fired yet: nitro-ui-navigation 0.3.0 reports no tab press events. */
+  /**
+   * On a tab route: the user tapped the tab's bar item. It runs before the tab is selected, and
+   * for the selected tab before its re-tap pops the tab's stack or scrolls it to the top.
+   * `preventDefault()` cancels the switch, the pop or the scroll. Taps only: a router navigation
+   * into the tab does not fire it. Needs the nitro-ui-navigation build that asks before a tab tap
+   * (Flyck's patch); without it the event never fires, and setting it warns once in development.
+   */
   onTabPress?: (event: { preventDefault: () => void }) => void;
-  /** Not fired yet: nitro-ui-navigation 0.3.0 reports no tab press events. */
-  onTabLongPress?: () => void;
 }
 
 /** What `router.subscribe('onAppStateChange')` receives when the router's window changes state. */
