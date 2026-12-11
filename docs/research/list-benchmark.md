@@ -1,7 +1,8 @@
 # List benchmark: flyck `List` vs FlashList v2 vs Legend List
 
 _Measured 2026-12-09 on simulators/emulators, Release builds. Branch `feat/list-bench`. Second
-round: the first round's method had flaws (below), and flyck's `List` has changed since._
+round: the first round's method had flaws (below), and flyck's `List` has changed since. The latest
+results are the fourth round (Nitro UI 0.6.0), below._
 
 **Short version.** Each list now runs in its own minimal app, and a native probe measures UI-thread
 frames and visible blank area the same way for all three. flyck's `List` showed **no blank area on screen (native probe) in
@@ -13,120 +14,312 @@ gfx p90, and CPU on Android slow/prepend), and memory in most scenarios. The com
 NitroUI renders each row's React content on the UI thread. Simulator and emulator numbers;
 read them as relative.
 
-## Fourth round (2026-12-10, before Nitro UI 0.6.0): partial results
+## Fourth round (2026-12-10): Nitro UI 0.6.0, six devices in parallel
 
-**Status.** These are measurements from before the upgrade to Nitro UI 0.6.0, and they are incomplete.
-The benchmark was stopped after two interleaved Android rounds, because the full comparison will be
-run once, after the upgrade, on several devices. That run will replace the tables below. There is
-**no iOS A/B** in this round. The iOS change was checked with a profile only.
+**Short version.** On iOS, round four kept every round-three result and improved on it. flyck used
+the least CPU of the three lists in every scenario with motion (scroll 19% against 36–43%, fling 37%
+against 47–61%), and its slow, prepend and append drops went down to 0–2 frames. The prepend fix
+cut flyck's prepend drops from 4 to 1, with no blank frame. On Android, the dropped-cell release cut
+flyck's memory after the scroll and the fling to the lowest of the three lists (scroll 86 MB
+against 109–120, fling 83 against 117–142, run alone). Append stayed far ahead when six devices
+competed for the host (6 dropped frames against 327–374). **flyck still loses** on Android slow,
+prepend and FlashList-style scroll frames, on memory in cold, slow and append on both platforms, and
+on in-app time to first rows on iOS. Read the reasons in "What still loses, and why".
 
-**Versions.** FlashList 2.3.3 and Legend List 3.9.4, which the bench apps pin, were still the latest
-stable releases on npm (2026-12-10). Legend List has `4.0.0-next.*` prereleases, which were not
-benchmarked. One technique from its changelog could help flyck's in-app time to first rows: 3.9.1
-waits until after the first paint to widen the initial render range. It was not adopted (see "iOS
-time to first rows" below).
+**Versions.** flyck's `List` on Nitro UI 0.6.0 with this round's changes. FlashList 2.3.3 and Legend
+List 3.9.4 (the latest stable releases on npm on 2026-12-10) in their apps, both moved from React
+Native 0.88.1 to **0.89.0** (released 2026-12-09) for this run.
 
-### What was profiled, and what it showed
+**Devices.** Three iPhone 18 Pro simulators (iOS 27.2: `FD52BD4A`, `5F847980`, `8A6E3036`) and three
+Android 17 emulators (`emulator-5554` on AVD `Medium_Phone_API_37.0`, and two clones of its config
+on ports 5560 and 5562), all on one Mac. One `scripts/run-list-bench.ts` driver per device ran in
+parallel, each on its own port (`--port`). Every device ran all three lists, interleaved per run,
+for 3 runs. That gives **9 runs per list per scenario per platform**. Every row in
+`list-benchmark-v4-{ios,android}.jsonl` names its device.
 
-- **Android memory: dropped cells were never released.** After the scroll scenario,
-  `dumpsys meminfo` counted 1,535 live Views (113 at cold start), and 1,343 after the fling. The
-  JavaScript `List` keeps a portal, a React tree and native views for every cell id that native has
-  bound, until that cell's row leaves the data. RecyclerView's pool keeps 5 spare cells per type and
-  drops the rest, for example when render-ahead hands cells back or after a jump. Each dropped
-  cell's tree stayed alive as long as the list did.
-- **Android scroll (simpleperf, 40 s, scroll scenario).** 71% of the main thread's samples were row
-  binds (`Callback.callSync` into Hermes; the time is in compiled JS and `libhermesvm`, that is
-  React's render and commit of the row). 49% of the main thread was binds inside
-  `LinearLayoutManager` fill, so they ran within the frame that showed the row: render-ahead
-  covered only about a third of the binds. It bound one row per frame past the frame budget, and
-  FlashList's scroll pattern (7 pt/ms) brings in about two rows per frame.
-- **iOS prepend (xctrace Time Profiler, 30 s).** There were exactly two main-thread stretches over
-  16 ms, 21 and 22 ms, one per loaded page. Both were inside `FlyckCollectionView.apply`:
-  `performBatchUpdates` laid the update out at the old offset, which after the insert shows the
-  new page. UIKit bound about a screenful of those rows (a React render each), then `restore()`
-  scrolled back to the reading position and the rows there were bound again.
-- **iOS slow.** In 25 s there was no main-thread stretch of 8 ms or more. The 2–3 dropped frames of
-  earlier rounds are not main-thread work in the list. The trace does not show what they are.
-- **iOS time to first rows (timestamps logged from native code, 3–4 cold launches).** The times
-  are milliseconds after the bench screen mounted:
+**Contention changes the absolute numbers.** Six devices on one host is much heavier than round
+three's single device. The Android emulators render on the CPU (`hw.gpu.mode = lavapipe`), so they
+suffer most. In the parallel run, Android scroll, fling, slow and prepend dropped 630–2,360 frames
+for **every** list, against 0–86 in round three. iOS fling dropped 170–410 for every list, and iOS
+cold starts took a median of 6–7 s instead of 2.4 s. Interleaving spreads this load evenly across the lists, so
+the tables below are a fair comparison _within_ round four. They do not compare with round three for
+those scenarios. Two checks ran with less load, and are recorded in `list-benchmark-v4-checks.jsonl`:
 
-  | Step                                                                                  | When (ms) |
-  | ------------------------------------------------------------------------------------- | --------- |
-  | List's native view created                                                            | 10        |
-  | Ref attached                                                                          | 21.5      |
-  | Rows described                                                                        | +0.5      |
-  | 10,000 items converted from JavaScript to Swift                                       | +3.5      |
-  | Waiting for the microtask that applies the snapshot (the rest of the screen's commit) | 7         |
-  | Swift apply and the UIKit cell set-up                                                 | 2.2       |
-  | First row bound                                                                       | 2.5       |
-  | First row shown                                                                       | 37        |
-
-  The list's own work adds up to about 9 ms. The rest is the screen's React commit and the wait for
-  the microtask, which the list cannot skip: applying inside React's commit would call back into
-  React mid-commit. Nothing was changed here.
+- **The standout device, run again alone.** `emulator-5554` was 10–20% faster than its two clones
+  for all three lists alike (scroll: flyck 2,062 dropped frames against 2,173 and 2,220; FlashList
+  1,801 against 1,694 and 1,523). It was rerun alone with every other device idle, 3 runs. That
+  rerun is the Android low-load reference below. The three iOS simulators agreed within a few
+  percent, so none was rerun. FD52 was run alone for cold, fling and scroll as an iOS low-load
+  reference.
+- **Android A/B, level 2 against round four,** on `emulator-5554` alone. The flyck app was built
+  with `perf/nitro-ui-0.6`'s Android list sources, and the two builds were installed in turn, 3
+  rounds of slow, prepend and scroll each.
 
 ### What changed
 
 1. **Android: dropped cells release their React content.** A `RecycledViewPool` subclass notices
-   when it drops a cell and tells the JavaScript `List` (the renderer is called with index -1; the
-   patched `List` deletes the slot). Pools keep 8 spare cells per type instead of 5. One run after
-   the scroll: 483 live Views against 1,535, 89.5 MB against 121.5 MB PSS. After the fling: 539
-   against 1,343.
-2. **Android: render-ahead keeps pace.** Past the frame budget, it binds until the rows it has bound
-   cover the distance scrolled since it last ran (at least one row), instead of exactly one row.
+   when it drops a cell and tells the JavaScript `List` to release it. The renderer is called with
+   index -1, and the patched `List.tsx` deletes that slot (`patches/nitro-ui-renderer@0.6.0.patch`).
+   Pools keep 8 spare cells per type instead of 5. Before this, every cell id native had ever bound
+   kept a portal, a React tree and native views until its row left the data. That was 1,535 live
+   Views after the scroll scenario, against 113 at cold start.
+2. **Android: render-ahead keeps pace.** Past the frame budget, render-ahead now binds until the rows
+   it has bound cover the distance scrolled since it last ran, instead of exactly one row per frame.
+   FlashList's scroll pattern brings in about two rows per frame.
 3. **Android: unchanged binds skip JavaScript.** A cell asked to show the item it already shows, at
-   the same version and size, does not render again. Removing rows bumps an epoch that turns the
-   skip off until the next bind. This shipped in the A/B build below; its own effect was not
-   measured separately. The same skip on iOS had no measurement, so it was removed.
-4. **iOS: the reading position is placed inside the batch update.** UIKit then lays the prepend out
-   at the final offset and binds nothing for the rows above. Profile after the change, same
-   scenario: no main-thread stretch of 8 ms or more during the scenario, and fewer than 3 samples in
-   `FlyckCollectionView.apply`, against two stretches of 21–22 ms before.
+   the same version and size, does not render again. Removing rows bumps an epoch that turns the skip
+   off until the next bind. This relies on two things: an item's version changes whenever its
+   content does, and JavaScript deletes a slot only for removed rows. The same skip on iOS had no
+   measurement behind it, so it was removed.
+4. **iOS: the reading position is placed inside the batch update.** UIKit then lays a prepend out at
+   the final offset. Before, it laid the update out at the old offset first, bound a screenful of the
+   new page (about 20 ms per page), and `restore()` then scrolled away from those rows.
 
-### Android A/B (pre-0.6.0)
+The per-cell rebind, the one-row append path (`snapshot.inserted` / `applySnapshotChanges`) and the
+`ListDataSource` changes came over in level 2 (`perf/nitro-ui-0.6`). `FlyckList.nitro.ts` still
+carries every method of 0.6.0's `ListView` spec with the same signatures, plus flyck's additions.
 
-The before and after builds were installed in turn on `emulator-5554`, and each ran all six
-scenarios once per round, for 2 rounds. Each cell is the median (min–max) of 2 runs. FlashList and
-Legend List ran once each, in round 1 only, so their columns are single values.
+### Android A/B: level 2 against round four (emulator-5554 alone, 3 interleaved rounds)
 
-**These numbers are noisy.** Other agents were building on the host, with load averages of 4–27, and
-a second emulator was running. An earlier baseline run under heavier load was discarded, because
-flyck's fling dropped 1,809 frames in it against 10 in round 3.
+| Scenario · metric         | level 2 (0.6.0)   | round four       |
+| ------------------------- | ----------------- | ---------------- |
+| scroll · uiDroppedFrames  | 221 (214–308)     | 222 (195–230)    |
+| scroll · memoryMb         | 117 (116.9–117.6) | 85.7 (85.7–86.7) |
+| slow · uiDroppedFrames    | 95 (91–146)       | 91 (76–106)      |
+| slow · uiFpsMin           | 49.2 (42.6–51)    | 51.1 (47.2–52.1) |
+| prepend · uiDroppedFrames | 129 (112–252)     | 113 (111–118)    |
+| prepend · uiFpsMin        | 46.2 (37.4–51.1)  | 51.1 (48.2–51.1) |
+| prepend · memoryMb        | 69.3 (69–69.3)    | 68.7 (68.3–68.8) |
 
-Rows: `list-benchmark-v4-android-before.jsonl` (flyck before) and
-`list-benchmark-v4-android-after.jsonl` (flyck after, FlashList, Legend List).
+Round four takes 31 MB off the scroll. Its frames are equal or a little better, with a tighter
+spread. Both builds drop far more frames in slow and prepend than round three's 31 and 33. That is
+not this round's code. The level-2 build shows the same numbers, so the cause is Nitro UI 0.6.0 or
+this emulator's current state (it has run for days, on the CPU renderer). This run cannot separate
+the two, because no 0.4.0 build ran on today's emulator.
 
-| Scenario · metric         | flyck before        | flyck after       | FlashList v2 | Legend List |
-| ------------------------- | ------------------- | ----------------- | ------------ | ----------- |
-| scroll · memoryMb         | 115.5 (114.5–116.6) | 85.7 (85–86.3)    | 120.7        | 104.7       |
-| scroll · uiDroppedFrames  | 193.5 (108–279)     | 114.5 (85–144)    | 26           | 46          |
-| scroll · uiFpsMin         | 40.8 (29.5–52.1)    | 48.7 (43.3–54.1)  | 55.1         | 54.1        |
-| scroll · gfxP90Ms         | 44 (40–48)          | 40 (40–40)        | 32           | 34          |
-| fling · memoryMb          | 101.9 (101.8–102.1) | 83.7 (83.7–83.7)  | 122.5        | 130.9       |
-| fling · uiDroppedFrames   | 11.5 (11–12)        | 1.5 (1–2)         | 5            | 13          |
-| slow · uiDroppedFrames    | 49.5 (45–54)        | 38 (34–42)        | 0            | 0           |
-| slow · uiFpsMin           | 51.6 (51.1–52.1)    | 55.1 (55.1–55.1)  | 60           | 60          |
-| prepend · uiDroppedFrames | 43.5 (43–44)        | 45 (45–45)        | 1            | 0           |
-| append · uiDroppedFrames  | 30 (27–33)          | 19 (19–19, 1 run) | 30           | 57          |
-| append · memoryMb         | 87 (86.7–87.3)      | 85.4 (1 run)      | 70.7         | 76          |
-| cold · memoryMb           | 66.6 (66.5–66.7)    | 66.8 (66.7–66.8)  | 64.9         | 63          |
+### Low-load references (one device at a time, 3 runs each)
 
-Memory is the clear result. After both scroll scenarios flyck now uses the least memory of the
-three lists, where before it used the most or close to it. The dropped-frame changes all point the
-same way, but the spread between runs is as large as the changes, so they are not settled. Prepend
-did not change. Slow and prepend still lose for the reason given in round 3: on this emulator,
-every frame flyck draws waits on the GL pipe, and flyck draws every frame.
+| Platform · scenario · metric        | flyck R3 (0.4.0) | flyck R4 (0.6.0) | FlashList v2     | Legend List      |
+| ----------------------------------- | ---------------- | ---------------- | ---------------- | ---------------- |
+| android · scroll · uiDroppedFrames  | 86 (80–123)      | 210 (174–225)    | 160 (71–173)     | 134 (121–178)    |
+| android · scroll · memoryMb         | 115 (115–115)    | 85.7 (85.5–87)   | 120 (120–122)    | 109 (109–110)    |
+| android · fling · uiDroppedFrames   | 10 (7–16)        | 8 (4–23)         | 5 (4–8)          | 6 (5–11)         |
+| android · fling · memoryMb          | 101 (101–101)    | 83.3 (82.7–83.3) | 117 (116–124)    | 142 (142–142)    |
+| android · slow · uiDroppedFrames    | 31 (29–39)       | 91 (80–96)       | 0 (0–2)          | 0 (0–0)          |
+| android · prepend · uiDroppedFrames | 33 (32–39)       | 141 (101–171)    | 1 (0–3)          | 1 (0–4)          |
+| android · append · uiDroppedFrames  | 42 (39–47)       | 40 (33–41)       | 21 (20–25)       | 55 (50–58)       |
+| android · append · cpuPercent       | 5.3 (5.3–5.4)    | 4.8 (4.6–4.8)    | 13.8 (13.8–13.9) | 13.9 (13.8–13.9) |
+| android · cold · coldStartMs        | 684 (627–1286)   | 738 (682–796)    | 1425 (1424–1499) | 1463 (1338–1499) |
+| ios · fling · uiDroppedFrames       | 1 (0–1)          | 0 (0–0)          | 109 (103–115)    | 0 (0–0)          |
+| ios · fling · cpuPercent            | 19.8 (19.8–19.9) | 19.2 (19.1–19.3) | 43.7 (43.3–43.8) | 29.4 (28.6–29.5) |
+| ios · scroll · cpuPercent           | 20.4 (20.3–20.5) | 20.2 (19.1–20.3) | 27 (26.8–27.1)   | 33.3 (32.9–33.5) |
+| ios · scroll · firstRowsSinceJsMs   | 68 (39–73)       | 38 (38–39)       | 32 (31–34)       | 27 (21–34)       |
+| ios · cold · coldStartMs            | 2482 (2477–2825) | 2542 (2403–4758) | 2484 (2476–4761) | 2535 (2515–2537) |
 
-### Still open (to check in the post-0.6.0 run)
+### Round three → round four, six devices in parallel (medians of 9 runs, min–max)
 
-- **Android scroll, slow and prepend frames.** Row binds are React renders on the UI thread, and
-  render-ahead can only move them, not make them cheaper. Slow and prepend are dominated by the
-  emulator's GL pipe (round 3).
-- **Memory on cold, slow, prepend and append.** On Android these are within 2–8 MB of the other
-  lists, which is the NitroUI runtime's footprint (round 3). iOS memory was not measured in this
-  round.
-- **iOS time to first rows.** The list's own share is about 9 ms of 37 (above).
-- **iOS slow's 2–3 dropped frames.** No main-thread cause was found.
+"flyck R3" is round three (`list-benchmark-v3-{ios,android}.jsonl`, one device, 3 runs). The other
+columns are this round's parallel run (`list-benchmark-v4-{ios,android}.jsonl`). The last column
+compares flyck's median with the better of the other two lists. Android gfx p90 is capped at 150 ms
+by gfxinfo, which is why it reads 150 for every list under this load.
+
+#### android · cold (round four runs: flyck 9, FlashList 9, Legend List 9)
+
+| Metric             | flyck R3 (0.4.0) | flyck R4 (0.6.0) | FlashList v2 R4  | Legend List R4   | flyck vs best other |
+| ------------------ | ---------------- | ---------------- | ---------------- | ---------------- | ------------------- |
+| memoryMb           | 65 (64.3–65.1)   | 65.7 (65.3–73.2) | 63.7 (63.4–78.7) | 62.1 (61.6–63.6) | **loses**           |
+| coldStartMs        | 684 (627–1286)   | 1835 (835–2639)  | 3010 (2217–4562) | 2921 (1770–4289) | win/tie             |
+| firstRowsSinceJsMs | 33 (30–78)       | 76 (47–149)      | 125 (58–385)     | 108 (68–201)     | win/tie             |
+
+#### android · scroll (round four runs: flyck 9, FlashList 9, Legend List 9)
+
+| Metric             | flyck R3 (0.4.0) | flyck R4 (0.6.0) | FlashList v2 R4  | Legend List R4   | flyck vs best other |
+| ------------------ | ---------------- | ---------------- | ---------------- | ---------------- | ------------------- |
+| uiFpsAvg           | 59 (58.6–59.1)   | 36 (35–36.6)     | 41.6 (38.8–43.9) | 36.4 (34.1–39.2) | **loses**           |
+| uiFpsMin           | 54.1 (45.2–55.1) | 11.8 (8.2–12.8)  | 14.1 (11.8–16.5) | 12.2 (10.8–16.7) | **loses**           |
+| uiDroppedFrames    | 86 (80–123)      | 2163 (2036–2303) | 1648 (1446–1802) | 2097 (1786–2361) | **loses**           |
+| gfxP90Ms           | 40 (38–42)       | 150 (150–150)    | 150 (150–150)    | 150 (150–150)    | win/tie             |
+| nativeBlankFrames  | 0 (0–0)          | 0 (0–0)          | 849 (403–985)    | 7 (0–12)         | win/tie             |
+| cpuPercent         | 53.4 (52.9–53.5) | 50.3 (46.7–57.9) | 45.3 (30.3–47.2) | 53.7 (47.5–56.8) | **loses**           |
+| memoryMb           | 115 (115–115)    | 94.8 (90–102)    | 104 (101–113)    | 113 (108–128)    | win/tie             |
+| coldStartMs        | 693 (671–698)    | 1385 (731–1805)  | 2706 (1742–3548) | 2342 (1501–3400) | win/tie             |
+| firstRowsSinceJsMs | 30 (30–32)       | 84 (37–229)      | 160 (71–471)     | 187 (112–318)    | win/tie             |
+
+#### android · fling (round four runs: flyck 9, FlashList 9, Legend List 9)
+
+| Metric             | flyck R3 (0.4.0) | flyck R4 (0.6.0) | FlashList v2 R4  | Legend List R4   | flyck vs best other |
+| ------------------ | ---------------- | ---------------- | ---------------- | ---------------- | ------------------- |
+| uiFpsAvg           | 59.8 (59.7–59.9) | 41 (38–42.3)     | 46.3 (44.8–48.1) | 46.2 (43.9–49.1) | **loses**           |
+| uiFpsMin           | 57 (56–59)       | 19.7 (11.5–21.6) | 24.6 (15–29.1)   | 24.2 (17–30)     | **loses**           |
+| uiDroppedFrames    | 10 (7–16)        | 1201 (1047–1371) | 851 (689–946)    | 797 (629–1009)   | **loses**           |
+| gfxP90Ms           | 26 (26–27)       | 150 (150–150)    | 117 (101–150)    | 150 (109–150)    | **loses**           |
+| nativeBlankFrames  | 0 (0–0)          | 0 (0–0)          | 560 (493–657)    | 220 (173–330)    | win/tie             |
+| cpuPercent         | 29.5 (29.2–29.8) | 43.7 (36.5–47.8) | 46.2 (44.5–50)   | 40.9 (35.2–50.1) | **loses**           |
+| memoryMb           | 101 (101–101)    | 84 (82.8–84.6)   | 116 (106–140)    | 106 (98.8–114)   | win/tie             |
+| coldStartMs        | 677 (636–682)    | 1293 (703–2082)  | 2615 (1648–3109) | 2576 (1649–2869) | win/tie             |
+| firstRowsSinceJsMs | 29 (29–30)       | 68 (33–105)      | 186 (69–278)     | 111 (55–138)     | win/tie             |
+
+#### android · slow (round four runs: flyck 9, FlashList 9, Legend List 9)
+
+| Metric             | flyck R3 (0.4.0) | flyck R4 (0.6.0) | FlashList v2 R4  | Legend List R4   | flyck vs best other |
+| ------------------ | ---------------- | ---------------- | ---------------- | ---------------- | ------------------- |
+| uiFpsAvg           | 59.3 (59.1–59.3) | 37.8 (36.4–38.8) | 36.5 (35.5–40.5) | 36.3 (35.1–37.1) | win/tie             |
+| uiFpsMin           | 56 (56–57)       | 13.3 (11.8–15.7) | 13.3 (8.8–15.5)  | 13.8 (10.5–15.7) | **loses**           |
+| uiDroppedFrames    | 31 (29–39)       | 991 (846–1088)   | 981 (778–1085)   | 1005 (940–1083)  | **loses**           |
+| gfxP90Ms           | 34 (34–36)       | 150 (150–150)    | 150 (150–150)    | 150 (150–150)    | win/tie             |
+| nativeBlankFrames  | 0 (0–0)          | 0 (0–0)          | 15 (12–22)       | 0 (0–0)          | win/tie             |
+| cpuPercent         | 49 (47.7–49.9)   | 55.3 (42.4–57.4) | 52.4 (39.4–56)   | 52.3 (26.9–57.4) | **loses**           |
+| memoryMb           | 75.7 (75.7–75.7) | 74.4 (73.9–75.4) | 71.9 (71.6–72.3) | 71.3 (71–71.9)   | **loses**           |
+| coldStartMs        | 667 (637–715)    | 1199 (790–2203)  | 2336 (1408–3254) | 1954 (1487–2977) | win/tie             |
+| firstRowsSinceJsMs | 32 (29–38)       | 75 (47–126)      | 146 (95–452)     | 105 (52–215)     | win/tie             |
+
+#### android · prepend (round four runs: flyck 9, FlashList 9, Legend List 9)
+
+| Metric             | flyck R3 (0.4.0) | flyck R4 (0.6.0) | FlashList v2 R4  | Legend List R4   | flyck vs best other |
+| ------------------ | ---------------- | ---------------- | ---------------- | ---------------- | ------------------- |
+| uiFpsAvg           | 59.5 (59.4–59.5) | 37.5 (36.3–39.5) | 37 (34.5–40.6)   | 37.4 (36.5–43.4) | win/tie             |
+| uiFpsMin           | 56 (56–56)       | 13.1 (11.1–13.8) | 12.9 (9.4–15.9)  | 13 (11.6–15.7)   | win/tie             |
+| uiDroppedFrames    | 33 (32–39)       | 1445 (1220–1527) | 1483 (1130–1614) | 1456 (1002–1519) | win/tie             |
+| gfxP90Ms           | 34 (32–34)       | 150 (150–150)    | 150 (150–150)    | 150 (150–150)    | win/tie             |
+| nativeBlankFrames  | 0 (0–0)          | 0 (0–0)          | 16 (12–22)       | 0 (0–0)          | win/tie             |
+| cpuPercent         | 46.4 (45.1–46.4) | 55.3 (42.2–57)   | 55.5 (45.5–58.9) | 56.1 (45.4–57.3) | win/tie             |
+| memoryMb           | 68.4 (68.2–68.5) | 72.3 (71.8–73.3) | 78.8 (76.9–79.9) | 74.3 (73.9–76.1) | win/tie             |
+| coldStartMs        | 658 (649–677)    | 1329 (1049–2177) | 2848 (1534–3445) | 2883 (1652–3287) | win/tie             |
+| firstRowsSinceJsMs | 14 (12–14)       | 30 (18–41)       | 12 (5–21)        | 92 (52–292)      | **loses**           |
+| prepends           | 2 (2–2)          | 2 (2–2)          | 0 (0–1)          | 2 (2–2)          |                     |
+
+#### android · append (round four runs: flyck 9, FlashList 9, Legend List 9)
+
+| Metric             | flyck R3 (0.4.0) | flyck R4 (0.6.0) | FlashList v2 R4  | Legend List R4   | flyck vs best other |
+| ------------------ | ---------------- | ---------------- | ---------------- | ---------------- | ------------------- |
+| uiFpsAvg           | 59.6 (59.6–59.7) | 59.9 (59.7–60)   | 56.9 (54.9–59.1) | 57.5 (55.6–59.2) | win/tie             |
+| uiFpsMin           | 58 (58–59)       | 59 (57–59)       | 44.2 (39.3–51.1) | 45.2 (40.3–53.1) | win/tie             |
+| uiDroppedFrames    | 42 (39–47)       | 6 (2–34)         | 374 (105–647)    | 327 (98–565)     | win/tie             |
+| gfxP90Ms           | 48 (48–48)       | 32 (20–48)       | 69 (40–89)       | 73 (36–93)       | win/tie             |
+| nativeBlankFrames  | 0 (0–0)          | 0 (0–0)          | 1592 (1456–1691) | 0 (0–0)          | win/tie             |
+| cpuPercent         | 5.3 (5.3–5.4)    | 2.8 (2.4–5.4)    | 19.4 (16.3–21.4) | 18.7 (14.6–19.8) | win/tie             |
+| memoryMb           | 86.6 (86.3–86.7) | 85.2 (84.8–85.7) | 70.4 (68–71.2)   | 76.3 (75.8–76.6) | **loses**           |
+| coldStartMs        | 665 (659–724)    | 755 (643–2133)   | 1387 (800–2460)  | 1752 (1258–2751) | win/tie             |
+| firstRowsSinceJsMs | 33 (30–53)       | 74 (29–140)      | 112 (62–212)     | 150 (57–284)     | win/tie             |
+| pinnedAfterAppend  | 60 (60–60)       | 60 (60–60)       | 60 (60–60)       | 60 (60–60)       |                     |
+
+#### ios · cold (round four runs: flyck 9, FlashList 9, Legend List 9)
+
+| Metric             | flyck R3 (0.4.0) | flyck R4 (0.6.0)  | FlashList v2 R4   | Legend List R4   | flyck vs best other |
+| ------------------ | ---------------- | ----------------- | ----------------- | ---------------- | ------------------- |
+| memoryMb           | 46 (45–46)       | 45 (45–45)        | 38 (38–38)        | 37 (36–37)       | **loses**           |
+| coldStartMs        | 2482 (2477–2825) | 6288 (4223–19546) | 6700 (4897–21238) | 6703 (5152–8224) | win/tie             |
+| firstRowsSinceJsMs | 39 (38–65)       | 141 (83–188)      | 70 (36–89)        | 57 (27–70)       | **loses**           |
+
+#### ios · scroll (round four runs: flyck 9, FlashList 9, Legend List 9)
+
+| Metric             | flyck R3 (0.4.0) | flyck R4 (0.6.0) | FlashList v2 R4  | Legend List R4   | flyck vs best other |
+| ------------------ | ---------------- | ---------------- | ---------------- | ---------------- | ------------------- |
+| uiFpsAvg           | 60 (60–60)       | 60 (60–60)       | 60 (60–60)       | 60 (60–60)       | win/tie             |
+| uiFpsMin           | 59 (59–60)       | 60 (59–60)       | 60 (60–60)       | 60 (60–60)       | win/tie             |
+| uiDroppedFrames    | 1 (0–1)          | 0 (0–1)          | 0 (0–0)          | 0 (0–0)          | win/tie             |
+| nativeBlankFrames  | 0 (0–0)          | 0 (0–0)          | 0 (0–0)          | 0 (0–0)          | win/tie             |
+| cpuPercent         | 20.4 (20.3–20.5) | 19 (18.6–19.5)   | 43.1 (41.9–44.2) | 36.3 (36–36.7)   | win/tie             |
+| memoryMb           | 51 (50–51)       | 50 (50–51)       | 59 (57–59)       | 60 (60–60)       | win/tie             |
+| coldStartMs        | 2475 (2443–2483) | 6290 (2641–7032) | 6994 (3859–7380) | 7045 (4701–7262) | win/tie             |
+| firstRowsSinceJsMs | 68 (39–73)       | 151 (40–179)     | 72 (59–85)       | 59 (47–69)       | **loses**           |
+
+#### ios · fling (round four runs: flyck 9, FlashList 9, Legend List 9)
+
+| Metric             | flyck R3 (0.4.0) | flyck R4 (0.6.0) | FlashList v2 R4  | Legend List R4   | flyck vs best other |
+| ------------------ | ---------------- | ---------------- | ---------------- | ---------------- | ------------------- |
+| uiFpsAvg           | 60 (60–60)       | 47 (46.1–48.4)   | 45.6 (45.4–47.2) | 51.5 (50.3–54)   | **loses**           |
+| uiFpsMin           | 59 (59–60)       | 33.5 (29–36.6)   | 39.5 (37.5–41)   | 43 (42–46)       | **loses**           |
+| uiDroppedFrames    | 1 (0–1)          | 354 (318–371)    | 393 (364–408)    | 246 (172–265)    | **loses**           |
+| nativeBlankFrames  | 0 (0–0)          | 0 (0–0)          | 217 (204–238)    | 148 (139–176)    | win/tie             |
+| cpuPercent         | 19.8 (19.8–19.9) | 36.9 (36–37.8)   | 61.1 (60.2–63.2) | 47.3 (46.1–49.1) | win/tie             |
+| memoryMb           | 69 (69–70)       | 68 (67–68)       | 58 (56–62)       | 58 (58–59)       | **loses**           |
+| coldStartMs        | 2432 (2414–2436) | 6711 (4008–6835) | 6660 (4213–6952) | 6347 (4182–6950) | **loses**           |
+| firstRowsSinceJsMs | 39 (39–39)       | 159 (90–180)     | 72 (69–86)       | 58 (32–77)       | **loses**           |
+
+#### ios · slow (round four runs: flyck 9, FlashList 9, Legend List 9)
+
+| Metric             | flyck R3 (0.4.0) | flyck R4 (0.6.0) | FlashList v2 R4  | Legend List R4   | flyck vs best other |
+| ------------------ | ---------------- | ---------------- | ---------------- | ---------------- | ------------------- |
+| uiFpsAvg           | 59.9 (59.8–59.9) | 59.9 (59.9–59.9) | 60 (60–60)       | 60 (60–60)       | **loses**           |
+| uiFpsMin           | 59 (58–59)       | 58 (58–59)       | 60 (60–60)       | 60 (60–60)       | **loses**           |
+| uiDroppedFrames    | 2 (2–3)          | 2 (1–2)          | 0 (0–0)          | 0 (0–0)          | **loses**           |
+| nativeBlankFrames  | 0 (0–0)          | 0 (0–0)          | 0 (0–0)          | 0 (0–0)          | win/tie             |
+| cpuPercent         | 12.2 (11.3–12.2) | 7.7 (7.2–8.1)    | 11.7 (10.8–12)   | 11.4 (10.8–11.8) | win/tie             |
+| memoryMb           | 46 (46–46)       | 46 (46–46)       | 42 (42–42)       | 43 (43–43)       | **loses**           |
+| coldStartMs        | 2436 (2419–2447) | 6654 (5559–6764) | 6777 (6658–6893) | 6760 (6657–6969) | win/tie             |
+| firstRowsSinceJsMs | 40 (39–40)       | 150 (73–178)     | 74 (45–96)       | 60 (33–67)       | **loses**           |
+
+#### ios · prepend (round four runs: flyck 9, FlashList 9, Legend List 9)
+
+| Metric             | flyck R3 (0.4.0) | flyck R4 (0.6.0) | FlashList v2 R4  | Legend List R4   | flyck vs best other |
+| ------------------ | ---------------- | ---------------- | ---------------- | ---------------- | ------------------- |
+| uiFpsAvg           | 59.9 (59.8–59.9) | 60 (59.9–60)     | 60 (59.9–60)     | 60 (60–60)       | win/tie             |
+| uiFpsMin           | 58 (58–58)       | 59 (58–60)       | 60 (58–60)       | 60 (60–60)       | **loses**           |
+| uiDroppedFrames    | 4 (4–5)          | 1 (0–2)          | 0 (0–2)          | 0 (0–0)          | **loses**           |
+| nativeBlankFrames  | 1 (1–2)          | 0 (0–0)          | 0 (0–0)          | 0 (0–0)          | win/tie             |
+| cpuPercent         | 13.3 (13.2–13.9) | 10.1 (8.6–12.3)  | 20.1 (18.5–21.9) | 15.9 (13.6–18.4) | win/tie             |
+| memoryMb           | 42 (42–42)       | 42 (42–42)       | 55 (54–56)       | 49 (48–50)       | win/tie             |
+| coldStartMs        | 2414 (2405–2447) | 5129 (2629–6599) | 4370 (2500–6868) | 4369 (2575–6931) | **loses**           |
+| firstRowsSinceJsMs | 28 (28–58)       | 127 (58–141)     | 22 (11–36)       | 32 (14–42)       | **loses**           |
+| prepends           | 2 (2–2)          | 2 (2–2)          | 0 (0–1)          | 2 (2–2)          |                     |
+
+#### ios · append (round four runs: flyck 9, FlashList 9, Legend List 9)
+
+| Metric             | flyck R3 (0.4.0) | flyck R4 (0.6.0) | FlashList v2 R4  | Legend List R4   | flyck vs best other |
+| ------------------ | ---------------- | ---------------- | ---------------- | ---------------- | ------------------- |
+| uiFpsAvg           | 60 (59.9–60)     | 60 (60–60)       | 60 (60–60)       | 60 (60–60)       | win/tie             |
+| uiFpsMin           | 59 (58–60)       | 60 (59–60)       | 60 (60–60)       | 60 (60–60)       | win/tie             |
+| uiDroppedFrames    | 2 (0–3)          | 0 (0–1)          | 0 (0–0)          | 0 (0–0)          | win/tie             |
+| nativeBlankFrames  | 0 (0–0)          | 0 (0–0)          | 0 (0–0)          | 0 (0–0)          | win/tie             |
+| cpuPercent         | 5.1 (5–5.3)      | 4 (3.7–4.7)      | 5.8 (5.4–7.3)    | 5.2 (4.8–6)      | win/tie             |
+| memoryMb           | 59 (59–59)       | 60 (59–61)       | 46 (46–47)       | 49 (49–50)       | **loses**           |
+| coldStartMs        | 2432 (2430–2442) | 2501 (2447–2590) | 3603 (2476–4477) | 3754 (2479–4235) | win/tie             |
+| firstRowsSinceJsMs | 37 (37–37)       | 66 (37–83)       | 62 (29–72)       | 32 (21–73)       | **loses**           |
+| pinnedAfterAppend  | 60 (60–60)       | 60 (60–60)       | 60 (60–60)       | 60 (60–60)       |                     |
+
+### Which list wins where
+
+- **flyck:** no blank area on screen (native probe) in any scenario on either platform. The JS-commit
+  probe saw a few rows late in Android prepend (37 frames, median). The lowest CPU on iOS in every scenario
+  with motion. The lowest memory after Android scroll and fling and iOS scroll and prepend. Android
+  append (6 dropped frames and 2.8% CPU against 327–374 and 19% under load; CPU 4.8% against 14%
+  alone). Android cold start and Android time to first rows (about half of either other list).
+- **Legend List:** iOS fling under load (246 dropped frames against flyck's 354; alone, both drop 0),
+  iOS time to first rows (25–60 ms), Android slow and prepend frames alone (0–1 dropped), and the
+  lowest Android cold-scenario memory.
+- **FlashList v2:** Android FlashList-style scroll under load (1,648 dropped frames against
+  2,097–2,163), the lowest memory in iOS slow and Android append (it ties Legend List in iOS fling), and the best
+  Android prepend time to first rows. It shows the most blank area: 849 frames in the Android
+  scroll, 1,592 in the Android append and 127–217 in the iOS fling.
+
+### What still loses, and why
+
+- **Android slow and prepend frames** (alone: 91 and 141 dropped against 0–1). The level-2 build
+  drops the same (95, 129), so this round did not cause it. The round-three profile still applies:
+  flyck redraws every vsync on a scripted scroll, while the React Native apps' JS thread steps it at
+  about 30 Hz, and each frame on this emulator waits on its CPU renderer. That this got worse since
+  round three (31, 33) is either Nitro UI 0.6.0 or the emulator's state. It was not separated.
+- **Android FlashList-style scroll frames** (alone: 210 against 134–160; under load 2,163 against
+  1,648–2,097). Row binds are still React renders on the UI thread. Render-ahead moves them out of
+  the frame that shows the row, but it cannot make them cheaper. The A/B shows no frame change from
+  this round's render-ahead pacing.
+- **Memory in cold, slow and append** (iOS cold 45 against 37–38 MB, append 60 against 46–49;
+  Android append 85 against 70–76, slow 74 against 71–72). This is the Nitro UI runtime's code and
+  heap (round three), not the list. The list's own share went down this round.
+- **iOS time to first rows** (alone: 38 ms in scroll and fling against 27–32, cold 68 (37–112) against
+  25–29). Round four's profile put the list's own work at about 9 ms of 37. The rest is the screen's
+  React commit and the microtask that applies the snapshot.
+- **iOS slow: 2 dropped frames against 0**, unchanged since round three. No main-thread stretch of
+  8 ms or more was found in a profile.
+
+### Before the upgrade (pre-0.6.0 A/B, Android only)
+
+Before the upgrade, this round's Android changes were A/B-tested on Nitro UI 0.4.0, 2 rounds on one
+emulator under heavy host load (`list-benchmark-v4-android-{before,after}.jsonl`). Memory was the
+clear result: scroll 115.5 → 85.7 MB, fling 101.9 → 83.7 MB. Dropped frames moved the same way as
+here (scroll 193.5 → 114.5, fling 11.5 → 1.5, slow 49.5 → 38), within a spread as large as the
+change. Prepend did not change.
 
 ## Third round (2026-12-10): profile-driven fixes
 
@@ -605,6 +798,9 @@ changed in between (see above), so read these as direction, not exact deltas.
 AGENT_DEVICE=<agent-device path from T3 device_open> bun scripts/run-list-bench.ts --platform ios --device <udid> --runs 3
 AGENT_DEVICE=<…> bun scripts/run-list-bench.ts --platform android --device emulator-5554 --runs 3
 bun scripts/run-list-bench.ts --platform ios --summarize
+# Several devices at once (fourth round): one driver per device, each on its own port
+AGENT_DEVICE=<…> bun scripts/run-list-bench.ts --platform ios --device <udid-2> --runs 3 --port 8102
+bun scripts/run-list-bench.ts --platform ios --summarize --by-device
 ```
 
 ## All results (median, min–max of 3 runs)
