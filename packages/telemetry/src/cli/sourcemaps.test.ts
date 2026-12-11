@@ -1,25 +1,33 @@
-import { mkdtempSync, writeFileSync, readFileSync, rmSync } from "node:fs";
+import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
+import { originalPositionFor, TraceMap } from "@jridgewell/trace-mapping";
 import { expect, it } from "vite-plus/test";
-import { composeHermesMap, runSourcemaps } from "./sourcemaps";
-it("composes bytecode and JavaScript maps back to original sources", () => {
-  const map = JSON.parse(
-    composeHermesMap(
-      JSON.stringify({ version: 3, sources: ["main.js"], names: [], mappings: "AAAA", file: "main.hbc" }),
-      JSON.stringify({
-        version: 3,
-        sources: ["src/app.ts"],
-        sourcesContent: ["throw Error('test')"],
-        names: [],
-        mappings: "AAAA",
-        file: "main.js",
-      }),
-    ),
-  );
-  expect(map.sources).toEqual(["src/app.ts"]);
-  expect(map.sourcesContent).toEqual(["throw Error('test')"]);
+import { runSourcemaps } from "./sourcemaps";
+
+// The shape Nitro UI's Release build writes: line 1, columns are bytecode offsets, mapped straight
+// to the original sources with their content. Offset 40 ("AAAA" after "wC") is src/app.ts:3:2.
+const composedMap = JSON.stringify({
+  version: 3,
+  file: "main.hbc",
+  sources: ["src/app.ts"],
+  sourcesContent: ["const a = 1;\nconst b = 2;\n  throw Error('original');\n"],
+  names: [],
+  mappings: "AAAA,wCAEE",
+  x_hermes_function_offsets: { "0": [0] },
 });
+
+function upload(argv: string[]) {
+  let uploaded: { args: string[]; files: Record<string, string> } | undefined;
+  runSourcemaps(argv, (args) => {
+    const directory = args.at(-1)!;
+    const read = (name: string) => readFileSync(join(directory, name), "utf8");
+    uploaded = { args, files: { "main.hbc": read("main.hbc"), "main.hbc.map": read("main.hbc.map") } };
+  });
+  if (uploaded === undefined) throw new Error("nothing uploaded");
+  return uploaded;
+}
+
 it("refuses to upload incomplete input before invoking the uploader", () => {
   const calls: string[][] = [];
   expect(() =>
@@ -30,27 +38,53 @@ it("refuses to upload incomplete input before invoking the uploader", () => {
   expect(calls).toEqual([]);
 });
 
-it("uploads retained JavaScript with its composed map rather than bytecode", () => {
+it("uploads the composed Release map, which resolves a bytecode frame to its original source", () => {
   const root = mkdtempSync(join(tmpdir(), "telemetry-upload-"));
   const bundle = join(root, "main.hbc");
   try {
     writeFileSync(bundle, "binary bytecode");
-    writeFileSync(bundle + ".js", "throw Error('original');\n//# sourceMappingURL=main.js.map");
-    const map = JSON.stringify({ version: 3, sources: ["main.js"], names: [], mappings: "AAAA" });
-    writeFileSync(bundle + ".hbc.map", map);
-    writeFileSync(bundle + ".js.map", map);
-    let uploaded = false;
-    runSourcemaps(["upload", "--release", "test@1", "--dist", "ios-1", "--bundle", bundle], (args) => {
-      const directory = args.at(-1)!;
-      expect(readFileSync(join(directory, "main.hbc"), "utf8")).toBe(
-        "throw Error('original');\n//# sourceMappingURL=main.hbc.map\n",
-      );
-      expect(JSON.parse(readFileSync(join(directory, "main.hbc.map"), "utf8")).file).toBe("main.hbc");
-      expect(args).toEqual(expect.arrayContaining(["--dist", "ios-1", "--no-rewrite", "--ext", "hbc", "--ext", "map"]));
-      expect(JSON.parse(readFileSync(join(directory, "main.hbc.map"), "utf8")).sources).toEqual(["main.js"]);
-      uploaded = true;
-    });
-    expect(uploaded).toBe(true);
+    writeFileSync(bundle + ".map", composedMap);
+    const { args, files } = upload(["upload", "--release", "test@1", "--dist", "ios-1", "--bundle", bundle]);
+    expect(files["main.hbc"]).toBe("//# sourceMappingURL=main.hbc.map\n");
+    expect(args).toEqual(expect.arrayContaining(["--dist", "ios-1", "--no-rewrite", "--ext", "hbc", "--ext", "map"]));
+    // A Hermes Release frame is app:///main.hbc:1:<bytecode offset>.
+    const map = new TraceMap(files["main.hbc.map"]!);
+    expect(map.file).toBe("main.hbc");
+    expect(originalPositionFor(map, { line: 1, column: 40 })).toMatchObject({ source: "src/app.ts", line: 3, column: 2 });
+    expect(map.sourcesContent?.[0]).toContain("throw Error('original')");
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+it("reads each bundle's map from --map, where native builds write it", () => {
+  const root = mkdtempSync(join(tmpdir(), "telemetry-upload-"));
+  try {
+    mkdirSync(join(root, "derived"));
+    const bundle = join(root, "main.hbc");
+    const map = join(root, "derived", "main.hbc.map");
+    writeFileSync(bundle, "binary bytecode");
+    writeFileSync(map, composedMap);
+    const { files } = upload(["upload", "--release", "test", "--bundle", bundle, "--map", map]);
+    expect(JSON.parse(files["main.hbc.map"]!).sources).toEqual(["src/app.ts"]);
+    expect(() => runSourcemaps(["upload", "--release", "test", "--bundle", bundle, "--map", map, "--map", map])).toThrow(
+      "one --map per --bundle",
+    );
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+it("names the missing map instead of uploading without it", () => {
+  const root = mkdtempSync(join(tmpdir(), "telemetry-upload-"));
+  try {
+    const bundle = join(root, "main.hbc");
+    writeFileSync(bundle, "binary bytecode");
+    expect(() =>
+      runSourcemaps(["upload", "--release", "test", "--bundle", bundle], () => {
+        throw new Error("unexpected upload");
+      }),
+    ).toThrow(`Missing source map ${bundle}.map`);
   } finally {
     rmSync(root, { recursive: true, force: true });
   }

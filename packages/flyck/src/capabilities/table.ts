@@ -174,7 +174,13 @@ export const capabilityTable: readonly CapabilityDefinition[] = [
     package: "nitro-core",
     summary: "Telemetry captures errors thrown in natively dispatched JS.",
   },
-  { id: "releaseSourcemaps", package: "nitro-ui-bundler", summary: "Release bytecode sourcemaps.", pr: `${PR}1227` },
+  {
+    id: "releaseSourcemaps",
+    package: "nitro-ui-bundler",
+    summary: "Release bytecode sourcemaps.",
+    minVersion: "0.5.0",
+    pr: `${PR}1227`,
+  },
 ];
 
 for (const row of capabilityTable) defineCapability(row);
