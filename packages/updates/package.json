@@ -53,8 +53,8 @@
     "@types/node": "24.19.2",
     "flyck": "workspace:*",
     "nitro-core": "1.0.0-alpha.nightly.137.gd4793c40b8b8",
-    "nitro-ui-bundler": "0.4.0",
-    "nitro-ui-renderer": "0.4.0",
+    "nitro-ui-bundler": "0.6.0",
+    "nitro-ui-renderer": "0.6.0",
     "nitrogen": "1.0.0-alpha.nightly.137.gd4793c40b8b8",
     "typescript": "7.0.2",
     "vite-plus": "1.7.0"
@@ -62,8 +62,8 @@
   "peerDependencies": {
     "flyck": "workspace:*",
     "nitro-core": "1.0.0-alpha.nightly.137.gd4793c40b8b8",
-    "nitro-ui-bundler": "0.4.0",
-    "nitro-ui-renderer": "0.4.0"
+    "nitro-ui-bundler": "0.6.0",
+    "nitro-ui-renderer": "0.6.0"
   },
   "flyck": "./dist/cli/index.js"
 }

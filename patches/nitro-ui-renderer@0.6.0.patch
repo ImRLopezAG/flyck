@@ -1,5 +1,5 @@
 diff --git a/Sources/NitroUIRenderer/Components/HybridLabel.swift b/Sources/NitroUIRenderer/Components/HybridLabel.swift
-index 8611e516aa50d44ced89d17766fe27c7658810d7..d2c8bc2d8a98da1b9709b646846bb0f2ca4cdf2c 100644
+index a1e022a6178ed7a443aef77c4b223dcad689a020..22501ba0e8b62cf66287a4d66506417856ca12cc 100644
 --- a/Sources/NitroUIRenderer/Components/HybridLabel.swift
 +++ b/Sources/NitroUIRenderer/Components/HybridLabel.swift
 @@ -99,6 +99,7 @@ final class HybridLabel: HybridLabelSpec {
@@ -44,7 +44,7 @@ index 6c52f25fd046b6ba3f0aad45475ffd6c61ce1ab9..e84d8a0e150c473850e475e2e0e3a9ba
 +  }
  }
 diff --git a/Sources/NitroUIRenderer/CustomViewController.swift b/Sources/NitroUIRenderer/CustomViewController.swift
-index d8a4378d9ceb141884e0c1387785c41737faa604..a35802cd957db1ba7a05ff5d0d887bf32fa3bbae 100644
+index 4b01a417e3ade1d1b58dddaa8170b617de9c48ec..102c0d9bc9c2d5c6ff8f0d9226e5f1236bf9cc92 100644
 --- a/Sources/NitroUIRenderer/CustomViewController.swift
 +++ b/Sources/NitroUIRenderer/CustomViewController.swift
 @@ -16,6 +16,14 @@ final class CustomViewController: UIViewController {
@@ -327,10 +327,10 @@ index 214e7bce6bed721b4a8ea92f85d500ff7b752325..48b44d31d823b33bb066ce649ea3c8e1
    private fun reportContentOffset() {
      onContentOffsetChange?.invoke(horizontal.scrollX, scrollY)
 diff --git a/android/src/main/java/com/margelo/nitro/renderer/ViewState.kt b/android/src/main/java/com/margelo/nitro/renderer/ViewState.kt
-index fb2723d73e114a375b3bc5e23840d3c600d748ea..3697cf31bf01c9216db8a5633ab5a117a8bd820e 100644
+index dc7cb0589e6839b4f343074cdb282bd672c90cf4..607357b5cfc170726ba138f8fa0c47a8cf913864 100644
 --- a/android/src/main/java/com/margelo/nitro/renderer/ViewState.kt
 +++ b/android/src/main/java/com/margelo/nitro/renderer/ViewState.kt
-@@ -83,11 +83,21 @@ class ViewState(
+@@ -121,11 +121,21 @@ class ViewState(
        val insets = windowInsets.getInsets(types)
        if (!view.isAttachedToWindow) return EdgeInsets(0.0, 0.0, 0.0, 0.0)
        if (!view.isShown) return shownSafeAreaInsets
@@ -635,7 +635,7 @@ index 8ee62ef9b5302d621b5151e046cfab621e35fd31..0e4d883bee0f328a25b7f5575f30aafd
  
    public final func setOnScroll(callback: (margelo.nitro.renderer.swift_bridge.Callback_void___NitroUIRenderer__ScrollEvent)?) -> bridge.Result_void {
 diff --git a/src/NitroRendererHostConfig.ts b/src/NitroRendererHostConfig.ts
-index 9f864a2bf30eaece14dff3b2b4406f7addc85f7a..1d6a7ca8f26a46914847d30acc12a2b4e5d7240d 100644
+index d32b73bb889625bed69b2bef56b5b62e593da553..fb81e5a6ebf2a0c3274cbfd2dae4bb8480ccbde0 100644
 --- a/src/NitroRendererHostConfig.ts
 +++ b/src/NitroRendererHostConfig.ts
 @@ -1,4 +1,5 @@
@@ -653,7 +653,7 @@ index 9f864a2bf30eaece14dff3b2b4406f7addc85f7a..1d6a7ca8f26a46914847d30acc12a2b4
        mountedViews.delete(layoutNode);
        // TODO: eagerly "gc", figure out if this is a good idea performance wise
 diff --git a/src/components/List/List.tsx b/src/components/List/List.tsx
-index 24c35c2c516d06864ccc7916395873be2bfc85ba..66459583db72e12116798cd2d85eb10d242ac4b7 100644
+index 3956d4e77d583c65864e99f4451dbbb7b3c1e4cf..fe443631d2a11f5ca75359623b5ae686a02865ac 100644
 --- a/src/components/List/List.tsx
 +++ b/src/components/List/List.tsx
 @@ -1,4 +1,4 @@
@@ -662,10 +662,10 @@ index 24c35c2c516d06864ccc7916395873be2bfc85ba..66459583db72e12116798cd2d85eb10d
  import { useOnScroll } from '../../hooks/useOnScroll'
  import type { ScrollEvent } from '../../specs/ScrollEvent'
  import { RendererContext } from '../../contexts/RendererContext'
-@@ -17,11 +17,28 @@ type CellSlot<Types> = {
+@@ -15,11 +15,28 @@ type CellSlot<Types> = {
+   entry: ListDataSourceEntry<Types>
    index: number
    container: ReactRoot
-   requestLayout: () => void
 +  /** [flyck patch] Rebinds this cell alone; set once its portal has mounted. */
 +  rebind?: (entry: ListDataSourceEntry<Types>) => void
 +}
@@ -692,7 +692,7 @@ index 24c35c2c516d06864ccc7916395873be2bfc85ba..66459583db72e12116798cd2d85eb10d
  }
  
  /** Props for a self-sizing native {@linkcode List}. */
-@@ -69,21 +86,68 @@ export interface ListProps<Types> extends Omit<SharedViewProps, 'children'> {
+@@ -67,21 +84,64 @@ export interface ListProps<Types> extends Omit<SharedViewProps, 'children'> {
    showsHorizontalScrollIndicator?: boolean
  }
  
@@ -725,8 +725,9 @@ index 24c35c2c516d06864ccc7916395873be2bfc85ba..66459583db72e12116798cd2d85eb10d
 -  index: number
 +  slot: CellSlot<Types>
 +  lookup: IndexLookup
-+  renderers: ListRenderers<Types>
-+}) {
+   renderers: ListRenderers<Types>
+ }) {
+-  return useMemo(() => renderItem(renderers, entry.item, index), [entry, index, renderers])
 +  // [flyck patch] Keyed by the row's identity and version, not its index: a page inserted above
 +  // shifts every index, and that used to re-render every visible row.
 +  return useMemo(() => {
@@ -750,9 +751,8 @@ index 24c35c2c516d06864ccc7916395873be2bfc85ba..66459583db72e12116798cd2d85eb10d
 +function ListSlot<Types>({ slot, lookup, renderers }: {
 +  slot: CellSlot<Types>
 +  lookup: IndexLookup
-   renderers: ListRenderers<Types>
- }) {
--  return useMemo(() => renderItem(renderers, entry.item, index), [entry, index, renderers])
++  renderers: ListRenderers<Types>
++}) {
 +  const [entry, setEntry] = useState(slot.entry)
 +  useLayoutEffect(() => {
 +    slot.rebind = setEntry
@@ -763,15 +763,11 @@ index 24c35c2c516d06864ccc7916395873be2bfc85ba..66459583db72e12116798cd2d85eb10d
 +    }
 +    // eslint-disable-next-line react-hooks/exhaustive-deps
 +  }, [slot])
-+  return (
-+    <RootLayoutContext.Provider value={slot.requestLayout}>
-+      <ListCell entry={entry} slot={slot} lookup={lookup} renderers={renderers} />
-+    </RootLayoutContext.Provider>
-+  )
++  return <ListCell entry={entry} slot={slot} lookup={lookup} renderers={renderers} />
  }
  
  /** A recycling native list driven by stable, typed data-source snapshots. */
-@@ -113,6 +177,7 @@ function ListInstance<Types>(props: ListProps<Types>) {
+@@ -111,6 +171,7 @@ function ListInstance<Types>(props: ListProps<Types>) {
    const [slots] = useState(() => {
      return new Map<number, CellSlot<Types>>()
    })
@@ -779,7 +775,7 @@ index 24c35c2c516d06864ccc7916395873be2bfc85ba..66459583db72e12116798cd2d85eb10d
    const [, setRevision] = useState(0)
  
    const attachList = useCallback((view: ListView | null) => {
-@@ -122,6 +187,9 @@ function ListInstance<Types>(props: ListProps<Types>) {
+@@ -120,6 +181,9 @@ function ListInstance<Types>(props: ListProps<Types>) {
      }
      const list = view
      const warnedTypes = __DEV__ ? new Set<string>() : undefined
@@ -789,7 +785,7 @@ index 24c35c2c516d06864ccc7916395873be2bfc85ba..66459583db72e12116798cd2d85eb10d
      let connected = true
      let applying = false
      let appliedEntries: readonly ListDataSourceEntry<Types>[] | undefined
-@@ -152,13 +220,30 @@ function ListInstance<Types>(props: ListProps<Types>) {
+@@ -150,13 +214,30 @@ function ListInstance<Types>(props: ListProps<Types>) {
            // reads the new payloads by index for cells that bind later.
            appliedEntries = snapshot.entries
            refreshedEntries = snapshot.entries
@@ -821,7 +817,7 @@ index 24c35c2c516d06864ccc7916395873be2bfc85ba..66459583db72e12116798cd2d85eb10d
        // UIKit can ask for outgoing cells while an animated snapshot is applying.
        // Those are rare, so the lookup of previous rows is built only on the first miss.
        let outgoingEntries: readonly ListDataSourceEntry<Types>[] | undefined = appliedEntries
-@@ -168,7 +253,8 @@ function ListInstance<Types>(props: ListProps<Types>) {
+@@ -166,7 +247,8 @@ function ListInstance<Types>(props: ListProps<Types>) {
          if (refreshed !== undefined && refreshed.id === itemId) {
            return refreshed
          }
@@ -831,7 +827,7 @@ index 24c35c2c516d06864ccc7916395873be2bfc85ba..66459583db72e12116798cd2d85eb10d
          if (entry !== undefined || outgoingEntries === undefined) {
            return entry
          }
-@@ -180,18 +266,55 @@ function ListInstance<Types>(props: ListProps<Types>) {
+@@ -178,18 +260,55 @@ function ListInstance<Types>(props: ListProps<Types>) {
          }
          return outgoing.get(itemId)
        }
@@ -898,8 +894,8 @@ index 24c35c2c516d06864ccc7916395873be2bfc85ba..66459583db72e12116798cd2d85eb10d
          if (connected === false) {
            return
          }
-@@ -212,26 +335,32 @@ function ListInstance<Types>(props: ListProps<Types>) {
-               requestLayout: () => renderer.requestPortalLayout(container),
+@@ -209,26 +328,32 @@ function ListInstance<Types>(props: ListProps<Types>) {
+               container: container,
              }
              slots.set(cellId, slot)
 +            setRevision((revision) => revision + 1)
@@ -937,7 +933,7 @@ index 24c35c2c516d06864ccc7916395873be2bfc85ba..66459583db72e12116798cd2d85eb10d
          if (connected === false) {
            return
          }
-@@ -240,7 +369,7 @@ function ListInstance<Types>(props: ListProps<Types>) {
+@@ -237,7 +362,7 @@ function ListInstance<Types>(props: ListProps<Types>) {
          outgoing = undefined
          let removedSlot = false
          for (const [cellId, slot] of slots) {
@@ -946,7 +942,7 @@ index 24c35c2c516d06864ccc7916395873be2bfc85ba..66459583db72e12116798cd2d85eb10d
              slots.delete(cellId)
              removedSlot = true
            }
-@@ -254,7 +383,14 @@ function ListInstance<Types>(props: ListProps<Types>) {
+@@ -251,7 +376,14 @@ function ListInstance<Types>(props: ListProps<Types>) {
          if (next !== undefined) {
            apply(next)
          }
@@ -962,7 +958,7 @@ index 24c35c2c516d06864ccc7916395873be2bfc85ba..66459583db72e12116798cd2d85eb10d
      }
  
      const unsubscribe = dataSource.subscribe(apply)
-@@ -269,15 +405,11 @@ function ListInstance<Types>(props: ListProps<Types>) {
+@@ -266,11 +398,11 @@ function ListInstance<Types>(props: ListProps<Types>) {
        list.clearDataSource()
        slots.clear()
      }
@@ -971,17 +967,13 @@ index 24c35c2c516d06864ccc7916395873be2bfc85ba..66459583db72e12116798cd2d85eb10d
  
    const portals: ReactNode[] = []
    for (const slot of slots.values()) {
--    const content = (
--      <RootLayoutContext.Provider value={slot.requestLayout}>
--        <ListCell entry={slot.entry} index={slot.index} renderers={renderers} />
--      </RootLayoutContext.Provider>
--    )
+-    const content = <ListCell entry={slot.entry} index={slot.index} renderers={renderers} />
 +    const content = <ListSlot slot={slot} lookup={lookup} renderers={renderers} />
      const key = slot.id.toString()
      const portal = renderer.createPortal(content, slot.container, key)
      portals.push(portal)
 diff --git a/src/components/List/ListDataSource.ts b/src/components/List/ListDataSource.ts
-index 80f782bacffcc3a7cc1eb35e0ecdb162b450bd9a..331473805d4aed7f0e8802d00013ad2a0e2b96c4 100644
+index c0210c41232c4b871de2790962d33c992b029f58..4e02a87a85cce3ffbcdef7cf066fb4ef40bf3139 100644
 --- a/src/components/List/ListDataSource.ts
 +++ b/src/components/List/ListDataSource.ts
 @@ -18,8 +18,9 @@ export type ListItem<
@@ -1009,7 +1001,7 @@ index 80f782bacffcc3a7cc1eb35e0ecdb162b450bd9a..331473805d4aed7f0e8802d00013ad2a
  }
  
  /**
-@@ -71,6 +78,8 @@ export class ListDataSource<Types> {
+@@ -74,6 +81,8 @@ export class ListDataSource<Types> {
    private config: ListDataSourceConfig<Types>
    private nextVersion = 1
    private released = false
@@ -1018,7 +1010,7 @@ index 80f782bacffcc3a7cc1eb35e0ecdb162b450bd9a..331473805d4aed7f0e8802d00013ad2a
  
    public constructor(config: ListDataSourceConfig<Types> = {}) {
      this.config = config
-@@ -129,21 +138,38 @@ export class ListDataSource<Types> {
+@@ -132,21 +141,38 @@ export class ListDataSource<Types> {
      this.publish(entries, animated)
    }
  
@@ -1063,7 +1055,7 @@ index 80f782bacffcc3a7cc1eb35e0ecdb162b450bd9a..331473805d4aed7f0e8802d00013ad2a
    }
  
    /** Updates a row, or replaces it if its type or key changes. Animates the change. */
-@@ -248,7 +274,10 @@ export class ListDataSource<Types> {
+@@ -251,7 +277,10 @@ export class ListDataSource<Types> {
    }
  
    private validateUniqueIdentity(id: string, replacedIndex?: number): void {
@@ -1075,7 +1067,7 @@ index 80f782bacffcc3a7cc1eb35e0ecdb162b450bd9a..331473805d4aed7f0e8802d00013ad2a
        if (entry.id === id && index !== replacedIndex) {
          throw new Error(`ListDataSource contains a duplicate type and key: ${id}.`)
        }
-@@ -269,8 +298,14 @@ export class ListDataSource<Types> {
+@@ -272,8 +301,14 @@ export class ListDataSource<Types> {
      return compare(oldItem, newItem)
    }
  
@@ -1120,10 +1112,10 @@ index 916c8e83d4f2b6bdc216a33a94b0396ab960a59f..e77567ecdef1ce17d231d30eb86f1788
  );
  
 diff --git a/src/components/Text.tsx b/src/components/Text.tsx
-index 0cbb79de2816d18c5f2946c55c3330a689b01b14..35225b8e50608760b22012ac8e60fa79d03022b3 100644
+index eac6310ec57b774519cf38bb7acdbaae6f9bd342..4d6ea86d087c65212977343a4c23a0b84c431693 100644
 --- a/src/components/Text.tsx
 +++ b/src/components/Text.tsx
-@@ -33,18 +33,71 @@ type CoreTextRendererProps = {
+@@ -33,15 +33,57 @@ type CoreTextRendererProps = {
  export type TextProps = Omit<SharedViewProps, "children"> &
    Partial<Pick<Label,
      "text" | "fontSize" | "fontWeight" |
@@ -1180,6 +1172,11 @@ index 0cbb79de2816d18c5f2946c55c3330a689b01b14..35225b8e50608760b22012ac8e60fa79
 +  defaultSized.delete(view as Label);
 +}
 +
+ interface TextInteraction {
+   /** The `isUserInteractionEnabled` prop, if set. */
+   explicit: boolean | undefined;
+@@ -61,7 +103,18 @@ function updateInteraction(view: Label, change: Partial<TextInteraction>) {
+ 
  export const Text = registerView(
    "Text",
 -  (props) => new Label(props.iosRenderer),
@@ -1198,7 +1195,7 @@ index 0cbb79de2816d18c5f2946c55c3330a689b01b14..35225b8e50608760b22012ac8e60fa79
    {
      ...viewPropsSetters,
      text: (view, newText) => {
-@@ -57,8 +110,24 @@ export const Text = registerView(
+@@ -74,8 +127,24 @@ export const Text = registerView(
        }
        view.text = text;
      },
@@ -1225,16 +1222,16 @@ index 0cbb79de2816d18c5f2946c55c3330a689b01b14..35225b8e50608760b22012ac8e60fa79
      fontWeight(view, value) { view.fontWeight = value ?? "regular"; },
      font(view, value) { view.font = value; },
      textAlign(view, value) { view.textAlign = value; },
-@@ -74,6 +143,7 @@ export const Text = registerView(
-         );
-       }
+@@ -94,6 +163,7 @@ export const Text = registerView(
+     isUserInteractionEnabled(view, value) {
+       updateInteraction(view, { explicit: value });
      },
 +    strikethrough(view, value) { view.strikethrough = value ?? false; },
      gestureRecognizers(view, propValue) {
-       const enableInteractions = propValue !== undefined && propValue != null
-       // UILabel has gesture recognizers but its user interaction must be enabled explicitly
+       updateInteraction(view, { hasGestures: propValue != null && propValue.length > 0 });
+       // super:
 diff --git a/src/index.ts b/src/index.ts
-index 8c03c253145b681d71139b56c0038e79f08b8434..5ba8115d8c5637375d3c9975c27e9f96b1a8d0a6 100644
+index 3447d5a31fd4697b7b9af81f14036bd85223a5d5..6c96f75a45c45aaf7bf814cb0ad7bd64974740cc 100644
 --- a/src/index.ts
 +++ b/src/index.ts
 @@ -22,7 +22,7 @@ export type { ScrollEvent } from './specs/ScrollEvent'
@@ -1244,8 +1241,8 @@ index 8c03c253145b681d71139b56c0038e79f08b8434..5ba8115d8c5637375d3c9975c27e9f96
 -export { List, type ListProps, type ListRenderers } from './components/List/List'
 +export { List, type ListProps, type ListRenderers, type ListRenderInfo } from './components/List/List'
  export {
-   createListDataSource,
    ListDataSource,
+   type ListDataSourceConfig,
 diff --git a/src/specs/Label.nitro.ts b/src/specs/Label.nitro.ts
 index ff48416ad9075d8aac2a4fa314040712b23ee430..7514b529ca63e8da884b6e66c4c8d68d4d6ebfee 100644
 --- a/src/specs/Label.nitro.ts

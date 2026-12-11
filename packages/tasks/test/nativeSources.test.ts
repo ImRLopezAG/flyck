@@ -17,7 +17,7 @@ describe("background tasks' native sources", () => {
   });
 
   it("keep the runtime running after the Activity finishes while finishInBackground work holds it", () => {
-    const patch = read(join(root, "../../patches/nitro-ui-runtime@0.4.0.patch"));
+    const patch = read(join(root, "../../patches/nitro-ui-runtime@0.6.0.patch"));
     // A paused runtime queues timers and callbacks, so the work never ended and its job was lost.
     expect(patch).toContain("+    if (!NitroRuntimeHost.isRetained) runtime?.setActive(false)");
     expect(patch).toContain(
