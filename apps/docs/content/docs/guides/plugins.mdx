@@ -55,7 +55,7 @@ Extracts source-first messages, checks and rewrites them, and serves lazy per-lo
 | --- | --- | --- |
 | `locales` | required | Every locale the app ships, including `sourceLocale`. Non-empty. |
 | `sourceLocale` | `"en"` | The locale messages are written in. Must be one of `locales`. |
-| `catalogsDir` | `"locales"` | Where `<locale>.po` catalogs live, relative to `srcDirectory`. |
+| `catalogsDir` | `"locales"` | Where catalogs live, relative to `srcDirectory`: `messages.pot` for the source locale, `<locale>.po` for each other one. |
 | `include` | `["src/**/*.{ts,tsx}"]` | Globs of source files to extract. The default follows `srcDirectory`. |
 
 ```json title="app.json"

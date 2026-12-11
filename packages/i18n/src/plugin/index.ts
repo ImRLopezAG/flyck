@@ -26,7 +26,10 @@ export interface I18nPluginOptions {
   sourceLocale?: string;
   /** Every locale the app ships, including `sourceLocale`. */
   locales: readonly string[];
-  /** Where `<locale>.po` catalogs live, relative to `srcDirectory`. Defaults to `locales`. */
+  /**
+   * Where catalogs live, relative to `srcDirectory`. Defaults to `locales`. The default locale's
+   * text is the `messages.pot` template; each other locale is `<locale>.po`.
+   */
   catalogsDir?: string;
   /** Globs of source files to extract, relative to the app root. Defaults to every TS file under `srcDirectory`. */
   include?: readonly string[];

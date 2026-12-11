@@ -5,7 +5,7 @@ description: Source-first messages, PO catalogs and lazy per-locale loading thro
 
 <Status kind="implemented" />
 
-You write English messages in code with ICU syntax. The build extracts them into one PO catalog per locale, and production builds replace each message with a short id.
+You write English messages in code with ICU syntax. The build extracts them into a `messages.pot` template for the source locale and one `<locale>.po` catalog per other locale, and production builds replace each message with a short id.
 
 ## Install
 
@@ -48,7 +48,7 @@ Install the package with `flyck add @flyck/i18n`, or add it yourself and list `@
 | --- | --- | --- |
 | `locales` | required | Every locale the app ships, including `sourceLocale`. |
 | `sourceLocale` | `"en"` | The locale messages are written in. Must be one of `locales`. |
-| `catalogsDir` | `"locales"` | Where `<locale>.po` catalogs live, relative to `flyck/plugin`'s `srcDirectory` (so `src/locales` by default). |
+| `catalogsDir` | `"locales"` | Where catalogs live, relative to `flyck/plugin`'s `srcDirectory` (so `src/locales` by default): `messages.pot` for the source locale, `<locale>.po` for each other one. |
 | `include` | `["src/**/*.{ts,tsx}"]` | Globs of source files to extract, relative to the app root. The default follows `srcDirectory`. |
 
 Unknown options fail the build. Locale tags may contain only letters, digits and `-`.
@@ -57,6 +57,7 @@ Unknown options fail the build. Locale tags may contain only letters, digits and
 
 - Write the English text: `t('Hello {name}', { name })`. ICU plurals and arguments are supported.
 - Each message id is a 6-character SHA-512 digest of its source. An explicit `id` is only needed to tell apart identical source strings.
+- Each message's id is a digest of its source text, so text used in many places is one entry. `messages.pot` is a gettext template: the text is in `msgid`, and `msgstr` stays empty. Each `<locale>.po` repeats the `msgid` and holds the translation in `msgstr`. An app with an older `<sourceLocale>.po` keeps working; the next extraction replaces it with `messages.pot`.
 - The plugin scans sources at build start and watches sources and catalogs. Editing a catalog while the dev server runs reloads the app with the new text.
 - A missing or fuzzy translation renders the formatted English source. Each non-source catalog is projected over the English records, so one loaded catalog is self-sufficient.
 - Production builds rewrite every extracted `t('…')` to `t.id("<id>")`, so the English literal does not ship in lookups.

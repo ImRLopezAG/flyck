@@ -1,7 +1,7 @@
 // Tooling-only: the single writer for an app's catalogs, shared by the build plugin and the CLI.
 // Transforms never call this.
 import { createHash } from "node:crypto";
-import { mkdirSync } from "node:fs";
+import { existsSync, mkdirSync, rmSync } from "node:fs";
 import { glob, readFile } from "node:fs/promises";
 import { join, relative, resolve, sep } from "node:path";
 import { matchesGlob } from "node:path/posix";
@@ -27,6 +27,20 @@ export interface CatalogFile {
   readonly path: string;
   /** Root-relative POSIX path for messages. */
   readonly name: string;
+  /** Source only: the old `<sourceLocale>.po`, read until extraction replaces it with the template. */
+  readonly legacyPath?: string;
+}
+
+/** The default locale's catalog: a gettext template, with the text in msgid and empty msgstr. */
+export const SOURCE_CATALOG = "messages.pot";
+
+/** The source catalog's snapshot, falling back to a not-yet-migrated `<sourceLocale>.po`. */
+export function readSourceSnapshot(file: CatalogFile): CatalogSnapshot<SourceCatalog> {
+  const snapshot = readCatalogSnapshot(file.path, true);
+
+  if (snapshot.text !== undefined || file.legacyPath === undefined || !existsSync(file.legacyPath)) return snapshot;
+  // No text: the template does not exist yet, so extraction writes it.
+  return { catalog: readCatalogSnapshot(file.legacyPath, true).catalog, text: undefined };
 }
 
 export interface CoordinatorResult {
@@ -66,7 +80,10 @@ export function catalogFiles(root: string, options: I18nConfig) {
   };
 
   return {
-    source: file(options.sourceLocale, `${options.sourceLocale}.po`),
+    source: {
+      ...file(options.sourceLocale, SOURCE_CATALOG),
+      legacyPath: resolve(root, options.catalogsDir, `${options.sourceLocale}.po`),
+    },
     targets: options.locales
       .filter((locale) => locale !== options.sourceLocale)
       .map((locale) => file(locale, `${locale}.po`)),
@@ -146,7 +163,7 @@ export function createCoordinator({ root, options }: CoordinatorInput) {
       }
     };
 
-    const sourceSnapshot = parse(files.source, () => readCatalogSnapshot(files.source.path, true));
+    const sourceSnapshot = parse(files.source, () => readSourceSnapshot(files.source));
 
     const source = sourceSnapshot?.catalog;
 
@@ -253,6 +270,11 @@ export function createCoordinator({ root, options }: CoordinatorInput) {
             next: output.next,
           })),
         );
+
+      // The template replaces the old source catalog once it exists.
+      const { legacyPath } = files.source;
+      if (!result.problems.length && legacyPath && existsSync(files.source.path) && existsSync(legacyPath))
+        rmSync(legacyPath);
 
       return {
         report: result.report,

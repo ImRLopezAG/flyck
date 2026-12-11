@@ -69,7 +69,7 @@ test("a development build extracts each message under its content digest", async
   await build("development");
   const id = messageId({ message: HELLO });
   expect(id).toMatch(/^[A-Za-z0-9_-]{6}$/);
-  expect(read("src/locales/en.po")).toContain(`msgctxt "${id}"\nmsgid "${HELLO}"`);
+  expect(read("src/locales/messages.pot")).toContain(`msgctxt "${id}"\nmsgid "${HELLO}"`);
   expect(read("src/locales/es.po")).toContain(`msgctxt "${id}"`);
 });
 
@@ -187,7 +187,7 @@ test("covers AE12: useT() and the { t } argument of tab, screen and screenOption
     ].join("\n"),
   );
   await build("development", "src/route.tsx");
-  const catalog = read("src/locales/en.po");
+  const catalog = read("src/locales/messages.pot");
   const messages = ["Back", "Notes", "Note {id}", "No notes yet"];
   for (const message of messages) expect(catalog).toContain(`msgid ${JSON.stringify(message)}`);
   const code = await build("production", "src/route.tsx");
@@ -214,7 +214,7 @@ test("the { t } argument of a drawer layout's drawer function is extracted and r
     ].join("\n"),
   );
   await build("development", "src/drawer.tsx");
-  const catalog = read("src/locales/en.po");
+  const catalog = read("src/locales/messages.pot");
   for (const message of ["Lists", "Unread {count}"]) expect(catalog).toContain(`msgid ${JSON.stringify(message)}`);
   const code = await build("production", "src/drawer.tsx");
   expect(code).toContain(`.id("${messageId({ message: "Lists" })}"`);
@@ -235,7 +235,7 @@ test("a t from an unrelated function, or a screen key outside a route, is not ex
     ].join("\n"),
   );
   await build("development", "src/other.tsx");
-  const catalog = read("src/locales/en.po");
+  const catalog = read("src/locales/messages.pot");
   expect(catalog).not.toContain("Plain helper");
   expect(catalog).not.toContain("Not a route");
 });
@@ -246,7 +246,7 @@ test("a route file importing only flyck still has its { t } messages extracted a
     `import { createFileRoute } from "flyck";\nexport const Route = createFileRoute("/inbox")({ screen: ({ t }) => ({ title: t("Inbox") }) });\n`,
   );
   await build("development", "src/tab.tsx");
-  expect(read("src/locales/en.po")).toContain(`msgid "Inbox"`);
+  expect(read("src/locales/messages.pot")).toContain(`msgid "Inbox"`);
   const code = await build("production", "src/tab.tsx");
   expect(code).toContain(`t.id("${messageId({ message: "Inbox" })}")`);
 });
@@ -265,7 +265,7 @@ test("a header search placeholder function in route options translates with its 
   );
   await build("development", "src/search.tsx");
   for (const message of ["Search notes", "Search", "Find"])
-    expect(read("src/locales/en.po")).toContain(`msgid "${message}"`);
+    expect(read("src/locales/messages.pot")).toContain(`msgid "${message}"`);
 });
 
 test("each locale's plural and relative-time data is in its catalog chunk, not the startup bundle", async () => {

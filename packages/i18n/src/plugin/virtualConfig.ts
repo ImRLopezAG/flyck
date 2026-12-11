@@ -33,20 +33,23 @@ export function renderConfig(options: I18nConfig) {
 const sourceCache = new Map<string, { stamp: string; messages: Record<string, string> }>();
 
 function sourceMessages(file: CatalogFile) {
-  if (!existsSync(file.path)) {
-    sourceCache.delete(file.path);
+  // Until extraction writes the template, an app's old `<sourceLocale>.po` still serves.
+  const path = existsSync(file.path) || file.legacyPath === undefined ? file.path : file.legacyPath;
+
+  if (!existsSync(path)) {
+    sourceCache.delete(path);
     return {};
   }
-  const stat = statSync(file.path);
+  const stat = statSync(path);
   const stamp = `${stat.mtimeMs}:${stat.size}`;
-  const cached = sourceCache.get(file.path);
+  const cached = sourceCache.get(path);
 
   if (cached?.stamp === stamp) return cached.messages;
   const messages: Record<string, string> = {};
 
-  for (const [id, record] of Object.entries(readCatalog(file.path, true)!.messages))
+  for (const [id, record] of Object.entries(readCatalog(path, true)!.messages))
     if (record.state === "active") messages[id] = record.message;
-  sourceCache.set(file.path, { stamp, messages });
+  sourceCache.set(path, { stamp, messages });
 
   return messages;
 }

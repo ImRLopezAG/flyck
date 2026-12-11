@@ -6,7 +6,7 @@ import type { I18nConfig } from "../config";
 import { readCatalogSnapshot, writeCatalogs } from "../core/catalog-io";
 import { compareMessages } from "../core/icu";
 import { encodeCatalog } from "../core/storage";
-import { createCoordinator } from "../plugin/coordinator";
+import { catalogFiles, createCoordinator, readSourceSnapshot } from "../plugin/coordinator";
 import { readI18nEntry } from "../plugin/entry";
 
 export interface TranslationMessage {
@@ -42,8 +42,8 @@ export async function translateCatalog(input: {
   if (locale === options.sourceLocale || !options.locales.includes(locale)) {
     throw new Error("Select a configured target locale with --locale.");
   }
-  const sourcePath = resolve(root, options.catalogsDir, `${options.sourceLocale}.po`);
-  const { catalog: source, text: sourceText } = readCatalogSnapshot(sourcePath, true);
+  const { source: sourceFile } = catalogFiles(root, options);
+  const { catalog: source, text: sourceText } = readSourceSnapshot(sourceFile);
   if (!source) throw new Error("The source catalog is missing; run flyck i18n extract first.");
   const path = resolve(root, options.catalogsDir, `${locale}.po`);
   const { catalog: target, text: targetText } = readCatalogSnapshot(path, false);
@@ -95,7 +95,7 @@ export async function translateCatalog(input: {
     writeCatalogs(
       dirname(path),
       [{ path, before: targetText, next: encodeCatalog({ ...target, messages }) }],
-      [{ path: sourcePath, before: sourceText }],
+      [{ path: sourceFile.path, before: sourceText }],
     );
   }
   return { problems, translated };
