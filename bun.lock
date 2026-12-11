@@ -485,7 +485,6 @@
       "version": "0.0.1-alpha.0",
       "dependencies": {
         "@formatjs/icu-messageformat-parser": "3.5.21",
-        "@formatjs/intl-getcanonicallocales": "^3.4.2",
         "@formatjs/intl-locale": "^5.5.2",
         "@formatjs/intl-pluralrules": "^7.2.1",
         "@formatjs/intl-relativetimeformat": "^13.0.6",
@@ -1260,7 +1259,7 @@
 
     "@formatjs/icu-skeleton-parser": ["@formatjs/icu-skeleton-parser@2.1.12", "", {}, "sha512-ca7tZMLpfHX3sUD7hP6gE/qr6Iq89EDd3ZLeRhbsB7r0UD55DGJq+tmFLzrGrnx5StahUevQmQQVtbDRHsfDHA=="],
 
-    "@formatjs/intl-getcanonicallocales": ["@formatjs/intl-getcanonicallocales@3.4.2", "", {}, "sha512-b0Ywtqh1DS5bc3NXqm2VMbtDN9mYQPVVIEDPkxIi8SlV5eq7NkE0ZET0IHDWgl1lLh74hjGJv8iPy7D/y/SNNA=="],
+    "@formatjs/intl-getcanonicallocales": ["@formatjs/intl-getcanonicallocales@4.0.0", "", {}, "sha512-Q+2YXE4CGsIyfVAlvn6VHLlprjZXa8gAVFrZn/UV1sNNQcl4NAhfct5Ltha7szRJgo8rKoKL1fcnfNQFOt7CpA=="],
 
     "@formatjs/intl-locale": ["@formatjs/intl-locale@5.5.3", "", { "dependencies": { "@formatjs/intl-getcanonicallocales": "4.0.0", "@formatjs/intl-supportedvaluesof": "3.1.2" } }, "sha512-A9YZQpwW3+4/sixMwDmHkFa9KkXFz3CB0XUI7Y1CweAkkpIz4Wh1U5WLnv6Y9UbSSTs3gWAxLFzq8ZnoUQmB3A=="],
 
@@ -3249,8 +3248,6 @@
     "@flyck/docs/react": ["react@19.3.1", "", {}, "sha512-QNhWdt7nrgVWWQG58QuGsAR3jv3Hbe4mb4vz7w2csnHavciZJgda1CPNaldF6eVxv90ud3jUXpKlHL69gO38yw=="],
 
     "@flyck/docs/react-dom": ["react-dom@19.3.1", "", { "dependencies": { "scheduler": "^0.28.0" }, "peerDependencies": { "react": "^19.3.1" } }, "sha512-Y0bARz53lhEC1NMCASs0/j+faB/zqt3R8hpvg1e8+61ZVJ4UL0UdC4cBbXfZMcIuhrfgeILTLe+ZeBCavQPtKQ=="],
-
-    "@formatjs/intl-locale/@formatjs/intl-getcanonicallocales": ["@formatjs/intl-getcanonicallocales@4.0.0", "", {}, "sha512-Q+2YXE4CGsIyfVAlvn6VHLlprjZXa8gAVFrZn/UV1sNNQcl4NAhfct5Ltha7szRJgo8rKoKL1fcnfNQFOt7CpA=="],
 
     "@fumadocs/local-content/chokidar": ["chokidar@6.0.0", "", { "dependencies": { "readdirp": "^5.1.1" } }, "sha512-Ec2Z7wpcKBiMpR7DxteoqS/sq5G5d2A4fpxzPv6+fD7xNNdrTghn7L11YwV5EN1B3i72Erc3XVT5FkWIDx90+A=="],
 

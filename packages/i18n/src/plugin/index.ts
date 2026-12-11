@@ -6,7 +6,13 @@ import type { I18nConfig } from "../config";
 import { readSrcDirectory } from "flyck/plugin";
 import { extract } from "../extract/extract";
 import { createCoordinator, included, TRANSLATOR_IMPORT, type CoordinatorResult } from "./coordinator";
-import { INTL_ID, renderIntlLocaleData, renderIntlPolyfills } from "./intlPolyfills";
+import {
+  CANONICAL_LOCALES_ID,
+  INTL_ID,
+  renderCanonicalLocales,
+  renderIntlLocaleData,
+  renderIntlPolyfills,
+} from "./intlPolyfills";
 import { catalogId, CONFIG_ID, renderCatalog, renderConfig, resolvedId } from "./virtualConfig";
 
 export interface I18nPluginContext {
@@ -110,6 +116,7 @@ export function i18nPlugin(context: I18nPluginContext, options: unknown): Plugin
     // The Intl APIs Hermes lacks, with the source locale's data: untranslated messages fall back
     // to it, even for a locale with no catalog. Other locales' data loads with their catalog.
     [INTL_ID, () => renderIntlPolyfills(config.locales, [config.sourceLocale])],
+    [CANONICAL_LOCALES_ID, renderCanonicalLocales],
   ]);
   for (const file of catalogs) {
     virtualIds.set(
