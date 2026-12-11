@@ -28,7 +28,9 @@ on in-app time to first rows on iOS. Read the reasons in "What still loses, and 
 
 **Versions.** flyck's `List` on Nitro UI 0.6.0 with this round's changes. FlashList 2.3.3 and Legend
 List 3.9.4 (the latest stable releases on npm on 2026-12-10) in their apps, both moved from React
-Native 0.88.1 to **0.89.0** (released 2026-12-09) for this run.
+Native 0.88.1 to **0.89.0** (released 2026-12-09) for this run. The flyck app was built from
+this round on `perf/nitro-ui-0.6` before the styling, framework re-render and docs branches merged
+into it. Those change styling and navigation, not the list code these scenarios exercise.
 
 **Devices.** Three iPhone 18 Pro simulators (iOS 27.2: `FD52BD4A`, `5F847980`, `8A6E3036`) and three
 Android 17 emulators (`emulator-5554` on AVD `Medium_Phone_API_37.0`, and two clones of its config
