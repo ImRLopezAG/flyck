@@ -119,6 +119,12 @@ export const capabilityTable: readonly CapabilityDefinition[] = [
     probe: exports(navigation, "tapTab"),
   },
   {
+    id: "tabPress",
+    package: "nitro-ui-navigation",
+    summary: "A tab route's onTabPress runs before each tap on its bar item, and preventDefault() cancels the tap.",
+    probe: exports(navigation, "tapTab"),
+  },
+  {
     id: "usePreventRemove",
     package: "nitro-ui-navigation",
     summary: "Native blocking of back swipes and back presses; without it the screen still pops.",

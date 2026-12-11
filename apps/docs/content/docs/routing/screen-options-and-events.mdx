@@ -51,8 +51,7 @@ Routes take TanStack's `onEnter`, `onStay` and `onLeave` per history entry, plus
 | `onFocus` | The screen became a visible top screen, including on a tab switch |
 | `onBlur` | The screen stopped being a visible top screen |
 | `onBeforeRemove` | Before removal by back, swipe, Android Back, sheet swipe or router `back`. Needs `navigationFixes`. |
-| `onTransitionStart`, `onTransitionEnd` | Not fired yet |
-| `onTabPress`, `onTabLongPress` | Not fired yet |
+| `onTabPress` | On a tab route: the user tapped its bar item, before the tab is selected, or before the selected tab's re-tap pops its stack or scrolls to the top. `preventDefault()` cancels the tap. A router navigation into the tab does not fire it. Needs the patched nitro-ui-navigation. |
 
 Pushing `/notes/42` blurs `/notes` without `onLeave`. Popping fires `onLeave` for `/notes/42` only.
 
@@ -71,6 +70,15 @@ export const Route = createFileRoute("/draft")({
 });
 ```
 
+```tsx
+export const Route = createFileRoute("/_tabs/inbox")({
+  navigator: "stack",
+  onTabPress: (event) => {
+    if (isUploading()) event.preventDefault();
+  },
+});
+```
+
 <Callout type="warn">
-  nitro-ui-navigation 0.6.0 reports no transition or tab press events, so those options are typed but silent. Split layouts and sheets do not apply status bar and orientation options.
+  nitro-ui-navigation 0.6.0 reports no push, pop or presentation transitions, and no long press on a tab, so Flyck has no `onTransitionStart`, `onTransitionEnd` or `onTabLongPress`. Split layouts and sheets do not apply status bar and orientation options.
 </Callout>

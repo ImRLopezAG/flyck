@@ -48,7 +48,7 @@ Apps created with `bun create flyck` use stock Nitro UI with no patches: see [Ni
 - **`useCanGoBack()` after a cold deep link** returns `false` at `/notes/42`, although back goes to the screen beneath.
 - **Android back with a slot open** closes the slot stack (for example the player) before popping the main outlet.
 - **`openWindow` on Android phones** resolves `true` while the new document stays in the same window, because of the template's `launchMode="singleTask"`.
-- **Transition and tab-press events do not fire.** `onTransitionStart`, `onTransitionEnd`, `onTabPress` and `onTabLongPress` are typed, but nitro-ui-navigation 0.6.0 reports no such events.
+- **No transition or tab long-press events.** nitro-ui-navigation 0.6.0 reports neither, so routes have no `onTransitionStart`, `onTransitionEnd` or `onTabLongPress`. `onTabPress` fires with the patched nitro-ui-navigation.
 - **`restoreState.maxAgeMs` has no default**, so restored state never expires unless you set it.
 - **Navigator limits.** Each tab needs its own layout route, only one tabs layout per app is supported, and optional `{-$param}` segments resolve to the wrong outlet.
 - **Offline replays can arrive twice.** Backends must de-duplicate on `context.meta.offlineMutationId`.

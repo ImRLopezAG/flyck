@@ -24,6 +24,32 @@ export function focusedEntries(snapshot: OutletTreeSnapshot, includes: (outlet: 
   return focused;
 }
 
+type TabPressHook = ((event: { preventDefault: () => void }) => void) | undefined;
+
+/** Whether the tab route `tabRouteId` sets `onTabPress`. */
+export const hasTabPress = (router: AnyRouter, tabRouteId: string) =>
+  typeof (router.routesById as Record<string, AnyRoute>)[tabRouteId]?.options?.onTabPress === "function";
+
+/**
+ * The tab navigator's `tabPress` listener for one tab: runs the tab route's `onTabPress`, whose
+ * `preventDefault()` cancels the tap natively. A hook that throws is reported and lets the tap through.
+ */
+export function tabPressListener(router: AnyRouter, tabRouteId: string) {
+  return (event: { preventDefault: () => void }) => {
+    const options = (router.routesById as Record<string, AnyRoute>)[tabRouteId]?.options as
+      | { onTabPress?: TabPressHook }
+      | undefined;
+    let prevented = false;
+    try {
+      options?.onTabPress?.({ preventDefault: () => (prevented = true) });
+    } catch (error) {
+      console.error(`flyck: onTabPress of ${tabRouteId} threw.`, error);
+      return;
+    }
+    if (prevented) event.preventDefault();
+  };
+}
+
 const leafOf = (entry: OutletEntry) => (entry.matches as readonly AnyRouteMatch[] | undefined)?.at(-1);
 
 /**
