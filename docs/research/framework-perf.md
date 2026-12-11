@@ -1,6 +1,7 @@
 # Framework performance: re-renders, tree shaking, startup
 
-Research note, December 2026. Flyck on Nitro UI 0.4.0 (Hermes, rolldown 1.3.4). Everything here was
+Research note, December 2026. Flyck on Nitro UI 0.4.0 (Hermes, rolldown 1.3.4), with sizes measured
+again on 0.6.0 ([On Nitro UI 0.6.0](#on-nitro-ui-060)). Everything here was
 measured on the host. No simulator or device was used, so startup time and frame times are not measured.
 For native binary size, see `docs/research/app-size.md`.
 
@@ -35,6 +36,24 @@ because release builds read their `dist`. Sizes below are KiB.
 hello-world no longer ships the offline mutation queue, because it has no TanStack Query (see below).
 chat-bench uses Query, so it keeps the queue. It grows by 0.9 KiB from the re-render fixes (the memo
 wrappers and the tab-inputs reader).
+
+### On Nitro UI 0.6.0
+
+Measured again after the move to Nitro UI 0.6.0 (`perf/nitro-ui-0.6`), with the drawer change below
+added. Before is 0.6.0 without this work, then the re-render fixes and the offline queue change, then
+the drawer change on top. KiB, `main.js` / `main.hbc`:
+
+| App         | Platform | 0.6.0 before    | + re-renders, offline queue | + drawer (after)  | Δ hbc         |
+| ----------- | -------- | --------------- | --------------------------- | ----------------- | ------------- |
+| hello-world | Android  | 425.4 / 304.8   | 415.7 / 296.7               | **408.1 / 291.2** | −13.6 (−4.5%) |
+| hello-world | iOS      | 426.0 / 303.5   | 416.3 / 295.5               | **408.7 / 290.0** | −13.5 (−4.4%) |
+| chat-bench  | Android  | 3886.8 / 4475.8 | 3888.6 / 4476.7             | 3889.8 / 4477.3   | +1.5          |
+| chat-bench  | iOS      | 3886.3 / 4472.8 | 3888.1 / 4473.7             | 3889.3 / 4474.3   | +1.5          |
+
+hello-world has no drawer layout, so it drops the drawer (7.6 KiB of `main.js`, 5.5 KiB of `main.hbc`).
+chat-bench has one (`_tabs/chats/_lists.tsx`) and keeps it. Its drawer now sits in its own `dist`
+chunk (8.8 KiB) behind a module wrapper, which costs it 0.6 KiB of hbc on top of the re-render fixes.
+The static framework (`framework.js`) moves by 0.2 KiB at most.
 
 ## What the bundles are made of
 
@@ -91,6 +110,28 @@ module. In hello-world, the string `flyck.offline-mutations` is gone from `main.
 is still there. A router created outside flyck/entry, as in unit tests, connects no queue unless
 `setQueryOfflineMutations` is called. `connectOfflineMutations` is still exported from `flyck/kit` and
 `flyck/state` for direct use.
+
+### Fix: the drawer navigator ships only with a drawer layout
+
+`createRenderNavigator` imported `DrawerNavigator` (`native/drawer.tsx`), so every app shipped the
+drawer. Whether a route uses `navigator: "drawer"` is a string literal in the route file, and the plugin
+already reads it to generate the navigator map. The plugin now serves that as a literal from
+`virtual:flyck/navigators`, and flyck/entry installs the drawer the way it installs the offline queue:
+
+```ts
+setDrawerNavigator(hasDrawer ? DrawerNavigator : undefined);
+```
+
+Two more things were needed for rolldown to drop the module. `registerView("FlyckDrawer", …)` and the
+drawer's `createContext` run at module load, and `flyck`'s index re-exports `useDrawer` and
+`openDrawer`, so both calls are marked `/* @__PURE__ */`. The view's setters are built in a function for
+the same reason; an object spread at the top level counts as a side effect.
+
+The dev server always ships the drawer: a drawer layout added while it runs would not reload the
+virtual module. `flyck/kit/testing`, which `@flyck/testing` renders apps with, installs it too, so app
+tests render drawer layouts as before. A router rendered without either that uses a drawer layout fails
+with an error that names the layout. `src/entry/treeShaking.test.ts` bundles flyck/entry from source
+with both flags and checks the drawer and the offline queue are dropped or kept.
 
 ## Re-renders
 
@@ -171,9 +212,6 @@ in place for it.
   `polyfill.js`) or upstream sharing the table. Separately, the polyfills install only when Hermes
   lacks the API, so whether Hermes' own `Intl` on Nitro UI covers these APIs is worth checking on a
   device. If it does, the build could leave the polyfills out.
-- **The drawer navigator, about 8.5 KiB, ships in every app.** `createRenderNavigator` imports
-  it because whether a route uses `navigator: "drawer"` is known only at runtime. The plugin already
-  generates the navigator map, so it could expose a literal flag the way `hasQuery` works.
 - **`@flyck/style` (38 KiB) and `@flyck/ui` (21 KiB) in hello-world.** Both are base packages by design.
   `@flyck/style` belongs to another agent, so it was not touched.
 - **Minifying the release bundle** saves 1.8% of hbc. Mangled names cost stack trace readability,
