@@ -4,13 +4,12 @@ import { createBottomTabNavigator } from "nitro-ui-navigation";
 // capabilities — begin
 import { gateCapability, gateScreenOptions } from "../capabilities";
 // capabilities — end
-import { memo, useContext, useMemo, useState, useSyncExternalStore, type ReactNode } from "react";
+import { memo, useContext, useMemo, useState, useSyncExternalStore, type ComponentType, type ReactNode } from "react";
 import type { ScreenOptions } from "../router/augment";
 import { SlotOutletContext, type RenderNavigator } from "../router/context";
 import type { AnyFlyck } from "../router/createRouter";
 import { useRouter } from "../router/hooks";
 import { Matches } from "../router/Matches";
-import { DrawerNavigator } from "./drawer";
 import { OutletStack, SyncedContainer } from "./OutletStack";
 import type { OutletTreeSnapshot } from "../history/outletHistory";
 import { useOptionalTheme } from "../extensions/presentation";
@@ -158,6 +157,18 @@ const RootNavigator = memo(function RootNavigator() {
   return <SyncedContainer layout={layout}>{content}</SyncedContainer>;
 });
 
+type DrawerNavigatorComponent = ComponentType<{ layoutId: string; children: ReactNode }>;
+
+let DrawerNavigator: DrawerNavigatorComponent | undefined;
+
+/**
+ * Installs the navigator that `navigator: "drawer"` layouts render. flyck/entry does this when the
+ * route tree has a drawer layout, so an app without one doesn't ship the drawer.
+ */
+export function setDrawerNavigator(component: DrawerNavigatorComponent | undefined) {
+  DrawerNavigator = component;
+}
+
 /**
  * Renders the native container in place of a navigator layout's `<Outlet />`: the root
  * navigator for `__root`, and a tab navigator for a tabs layout. A tab's stack is rendered by
@@ -168,6 +179,11 @@ export function createRenderNavigator(router: AnyFlyck): RenderNavigator {
     if (depth === 0 && match.routeId === "__root__") return <RootNavigator />;
     const navigator = (router.routesById as Record<string, AnyRoute>)[match.routeId]?.options.navigator;
     if (navigator === "drawer") {
+      if (DrawerNavigator === undefined) {
+        throw new Error(
+          `${match.routeId}: navigator "drawer" needs the drawer navigator, which flyck/entry installs when the route tree has a drawer layout and flyck/kit/testing always installs.`,
+        );
+      }
       // A drawer wraps the child route in place, inside the screen it shows in.
       return (
         <DrawerNavigator layoutId={match.routeId}>

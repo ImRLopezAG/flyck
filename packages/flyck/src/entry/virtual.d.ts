@@ -33,6 +33,11 @@ declare module "virtual:flyck/query" {
   export const hasQuery: boolean;
 }
 
+declare module "virtual:flyck/navigators" {
+  /** Whether the route tree has a `navigator: "drawer"` layout; a literal, so a build without one drops the drawer. */
+  export const hasDrawer: boolean;
+}
+
 declare module "virtual:flyck/theme" {
   /** The default export of the app's `src/theme.ts`, or `undefined` when it has none. */
   export const theme: import("../theme/defineTheme").ThemeDefinition<unknown> | undefined;

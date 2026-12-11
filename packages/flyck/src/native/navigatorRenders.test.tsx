@@ -30,7 +30,7 @@ import { NavigatorContext, RouterContext } from "../router/context";
 import { createRouter, type AnyFlyck } from "../router/createRouter";
 import { Matches } from "../router/Matches";
 import { createRootRoute, createRoute } from "../router/route";
-import { createRenderNavigator, createTabInputsReader } from "./navigators";
+import { createRenderNavigator, createTabInputsReader, setDrawerNavigator } from "./navigators";
 
 const settle = () => new Promise<void>((resolve) => setTimeout(() => resolve(), 10));
 
@@ -104,6 +104,24 @@ describe("navigator render counts", () => {
       await router.invalidate();
     });
     expect(counts.tabs).toBeGreaterThan(0);
+  });
+});
+
+describe("drawer layouts", () => {
+  const router = { routesById: { "/_menu": { options: { navigator: "drawer" } } }, navigators: {} } as never;
+  const match = { routeId: "/_menu" } as never;
+  afterEach(() => setDrawerNavigator(undefined));
+
+  it("render the installed drawer navigator around the child route", () => {
+    const Drawer = ({ children }: { layoutId: string; children: ReactNode }) => children;
+    setDrawerNavigator(Drawer);
+    const element = createRenderNavigator(router)(match, 1) as { type: unknown; props: { layoutId: string } };
+    expect(element.type).toBe(Drawer);
+    expect(element.props.layoutId).toBe("/_menu");
+  });
+
+  it("fail naming the layout when no drawer navigator is installed", () => {
+    expect(() => createRenderNavigator(router)(match, 1)).toThrow(/\/_menu: navigator "drawer" needs the drawer/);
   });
 });
 

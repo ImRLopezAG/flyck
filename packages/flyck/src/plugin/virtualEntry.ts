@@ -20,6 +20,27 @@ export function routerEntryPlugin(root: string, options: RouterPluginOptions, pl
   };
 }
 
+export const NAVIGATORS = "virtual:flyck/navigators";
+const RESOLVED_NAVIGATORS = "\0flyck:navigators";
+
+/**
+ * Tells flyck/entry whether the route tree has a `navigator: "drawer"` layout, from the navigator
+ * map the route generator reads. `hasDrawer` is a literal, so a release build without one drops the drawer. The dev
+ * server always ships it, because a drawer layout added while it runs would not reload this module.
+ */
+export function navigatorsPlugin(hasDrawer: () => boolean, mode?: "development" | "production"): Plugin {
+  return {
+    name: "flyck:navigators",
+    resolveId(source) {
+      return source === NAVIGATORS ? RESOLVED_NAVIGATORS : null;
+    },
+    load(id) {
+      if (id !== RESOLVED_NAVIGATORS) return null;
+      return `export const hasDrawer = ${mode === "development" || hasDrawer()};`;
+    },
+  };
+}
+
 export const QUERY = "virtual:flyck/query";
 const RESOLVED_QUERY = "\0flyck:query";
 

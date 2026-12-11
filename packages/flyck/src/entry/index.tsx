@@ -12,6 +12,7 @@ import { splash } from "virtual:flyck/splash";
 import { authCallbacks, prefixes } from "virtual:flyck/linking";
 import { focusManager, hasQuery, onlineManager } from "virtual:flyck/query";
 import { platform, theme } from "virtual:flyck/theme";
+import { hasDrawer } from "virtual:flyck/navigators";
 import { Platform } from "nitro-ui-core";
 import { setIncomingUrlSource, setSourceToken } from "../linking/linking";
 import { createNativeLinking } from "../linking/native";
@@ -21,6 +22,8 @@ import { createNativeAppState } from "../state/native";
 import { createNativeNetwork, setQueryOfflineMutations, setQueryOnlineManager } from "../state/network";
 import { connectOfflineMutations } from "../state/sync";
 // offline — end
+import { DrawerNavigator } from "../native/drawer";
+import { setDrawerNavigator } from "../native/navigators";
 import { createNativeNavigationState } from "../restore/native";
 import { setNavigationStateStore } from "../restore/snapshot";
 import { setWindowOpener } from "../window/openWindow";
@@ -37,6 +40,8 @@ const nativeAppState = createNativeAppState();
 setWindowOpener(nativeAppState === undefined ? undefined : (href) => nativeAppState.openWindow(href));
 setNavigationStateStore(createNativeNavigationState());
 setQueryFocusManager(focusManager);
+// Only a route tree with a `navigator: "drawer"` layout ships the drawer.
+setDrawerNavigator(hasDrawer ? DrawerNavigator : undefined);
 // offline — begin
 // Before the router, so its first screens and Query's online state start from the real network.
 setQueryOnlineManager(onlineManager);
