@@ -53,6 +53,7 @@
     "drizzle-orm": "1.0.0-rc.6",
     "flyck": "workspace:*",
     "nitro-core": "1.0.0-alpha.nightly.137.gd4793c40b8b8",
+    "nitro-links": "0.6.0",
     "nitro-mmkv": "0.6.0",
     "nitro-networking": "0.6.0",
     "nitro-ui-cli": "0.6.0",

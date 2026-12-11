@@ -298,6 +298,7 @@
         "drizzle-orm": "1.0.0-rc.6",
         "flyck": "workspace:*",
         "nitro-core": "1.0.0-alpha.nightly.137.gd4793c40b8b8",
+        "nitro-links": "0.6.0",
         "nitro-mmkv": "0.6.0",
         "nitro-networking": "0.6.0",
         "nitro-ui-cli": "0.6.0",
@@ -2714,6 +2715,8 @@
     "nitro-hermes-linux-x64": ["nitro-hermes-linux-x64@0.0.0-g26fbb82fad39d9d06901adb1d6d630dacc84c877.bd8fa4c217e528a82", "", { "os": "linux", "cpu": "x64" }, "sha512-zLa+pnE61itdzEA8rJiINsoCVF9EEFpkE0b2CI6l286/fzuvX5ayIxtDKJUFY8Y76171rP+v/ckwDe5+3Znv+A=="],
 
     "nitro-hermes-windows64": ["nitro-hermes-windows64@0.0.0-g26fbb82fad39d9d06901adb1d6d630dacc84c877.bd8fa4c217e528a82", "", { "os": "win32", "cpu": "x64" }, "sha512-5pCEbnLviC/Zf7lo+KRP4vJcRQRoWkHdIm/YyCha/uYqgVDLavQk1lFEomyUSXBb6O3wdR9JTATaTwTGSo9gdw=="],
+
+    "nitro-links": ["nitro-links@0.6.0", "", { "dependencies": { "nitro-core": "1.0.0-alpha.nightly.137.gd4793c40b8b8" } }, "sha512-O4TvLfarYRKuYtjOWtXQP4frUmd2Ur6U/C+6RQeeoIdEAAjqCgEkrZ6cUt0I1S5NFu3Tij51W0t4HWCNUY2eUA=="],
 
     "nitro-mmkv": ["nitro-mmkv@0.6.0", "", { "dependencies": { "nitro-core": "1.0.0-alpha.nightly.137.gd4793c40b8b8" } }, "sha512-pUgVNeDKsfCt+1ObCjw0DRePb0ic+/JiN7bo4OSCrdM3+/9VtNI+g3HeScIvx98MRR9cZP6Zfkg05a1TkUd1xA=="],
 
