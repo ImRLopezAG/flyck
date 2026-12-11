@@ -48,6 +48,7 @@
 #include <NitroUIRenderer/private/Point3D-Swift.hpp>
 #include <NitroUIRenderer/private/Frame-Swift.hpp>
 #include <NitroUIRenderer/private/HybridAnimatorSpec_cxx-Swift.hpp>
+#include <NitroUIRenderer/private/PressedStyle-Swift.hpp>
 #include <NitroUIRenderer/private/HybridGestureRecognizerSpec_cxx-Swift.hpp>
 #include <NitroUIRenderer/private/AnimationCurve-Swift.hpp>
 #include <NitroModules/Callback.hpp>

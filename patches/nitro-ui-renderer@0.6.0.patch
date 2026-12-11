@@ -1,16 +1,40 @@
 diff --git a/Sources/NitroUIRenderer/Components/HybridLabel.swift b/Sources/NitroUIRenderer/Components/HybridLabel.swift
-index a1e022a6178ed7a443aef77c4b223dcad689a020..22501ba0e8b62cf66287a4d66506417856ca12cc 100644
+index a1e022a6178ed7a443aef77c4b223dcad689a020..12117e329581e4af1e5da070ba9527247d4bd96c 100644
 --- a/Sources/NitroUIRenderer/Components/HybridLabel.swift
 +++ b/Sources/NitroUIRenderer/Components/HybridLabel.swift
-@@ -99,6 +99,7 @@ final class HybridLabel: HybridLabelSpec {
+@@ -99,6 +99,14 @@ final class HybridLabel: HybridLabelSpec {
    var numberOfLines: Double = 0 { didSet { needsTextUpdate = true } }
    var ellipsizeMode: EllipsizeMode = .tail { didSet { needsTextUpdate = true } }
    var lineCount: Double { Double(view.countLines()) }
 +  var strikethrough: Bool? { didSet { needsTextUpdate = true } }
++  // [flyck patch] With a dark colour, the label redraws itself on a scheme change.
++  var darkColor: Double? {
++    didSet {
++      needsTextUpdate = true
++      if darkColor == nil { SchemeColors.forget(self) } else { SchemeColors.observe(self) }
++    }
++  }
  
    func afterUpdate() throws {
      guard needsTextUpdate else { return }
-@@ -140,11 +141,12 @@ final class HybridLabel: HybridLabelSpec {
+@@ -108,9 +116,15 @@ final class HybridLabel: HybridLabelSpec {
+     guard let lines = Int(exactly: numberOfLines), lines >= 0 else {
+       throw RuntimeError("numberOfLines must be a nonnegative integer.")
+     }
+-    guard let rgba = UInt32(exactly: color) else {
++    guard var rgba = UInt32(exactly: color) else {
+       throw RuntimeError("Text color must be an integer in 0xRRGGBBAA format.")
+     }
++    if let darkColor {
++      guard let dark = UInt32(exactly: darkColor) else {
++        throw RuntimeError("darkColor must be an integer in 0xRRGGBBAA format.")
++      }
++      if SchemeColors.isDark { rgba = dark }
++    }
+     if let lineHeight {
+       guard lineHeight.isFinite && lineHeight > 0 else {
+         throw RuntimeError("lineHeight must be a positive, finite number.")
+@@ -140,11 +154,12 @@ final class HybridLabel: HybridLabelSpec {
          paragraph.minimumLineHeight = lineHeight
          paragraph.maximumLineHeight = lineHeight
        }
@@ -24,6 +48,22 @@ index a1e022a6178ed7a443aef77c4b223dcad689a020..22501ba0e8b62cf66287a4d665064178
        let attributedText = NSAttributedString(string: content ?? "", attributes: attributes)
        view.font = resolvedFont
        view.textColor = textColor
+@@ -174,3 +189,15 @@ final class HybridLabel: HybridLabelSpec {
+     layoutNode.markDirty()
+   }
+ }
++
++// [flyck patch]
++extension HybridLabel: ColorSchemeObserver {
++  func colorSchemeDidChange(dark: Bool) {
++    needsTextUpdate = true
++    do {
++      try afterUpdate()
++    } catch {
++      UIErrorHandler.report(error)
++    }
++  }
++}
 diff --git a/Sources/NitroUIRenderer/Components/HybridScrollView.swift b/Sources/NitroUIRenderer/Components/HybridScrollView.swift
 index 6c52f25fd046b6ba3f0aad45475ffd6c61ce1ab9..e84d8a0e150c473850e475e2e0e3a9ba2a8945c9 100644
 --- a/Sources/NitroUIRenderer/Components/HybridScrollView.swift
@@ -43,6 +83,47 @@ index 6c52f25fd046b6ba3f0aad45475ffd6c61ce1ab9..e84d8a0e150c473850e475e2e0e3a9ba
 +    }
 +  }
  }
+diff --git a/Sources/NitroUIRenderer/Components/View.swift b/Sources/NitroUIRenderer/Components/View.swift
+index 5ec28f7ce6ce1ab21e2208aa744e2957ee88e4ae..23570ba466818f8fc5f2c2f97b4a3901da5982e2 100644
+--- a/Sources/NitroUIRenderer/Components/View.swift
++++ b/Sources/NitroUIRenderer/Components/View.swift
+@@ -77,6 +77,28 @@ public extension View {
+     view.backgroundColor = UIColor(rgba: rgba)
+   }
+ 
++  // [flyck patch] A dynamic UIColor: UIKit resolves it against the view's traits whenever they change.
++  func setDynamicBackgroundColor(light: Double, dark: Double) throws {
++    guard let light = UInt32(exactly: light), let dark = UInt32(exactly: dark) else {
++      throw RuntimeError("Invalid background colours \(light), \(dark): expected integers between 0 and 0xffffffff in 0xRRGGBBAA format.")
++    }
++    view.backgroundColor = SchemeColors.color(light: light, dark: dark)
++  }
++
++  // [flyck patch] Layers take CGColors, so the pair re-applies itself on every scheme change.
++  func setDynamicBorderColor(light: Double, dark: Double) throws {
++    guard let light = UInt32(exactly: light), let dark = UInt32(exactly: dark) else {
++      throw RuntimeError("Invalid border colours \(light), \(dark): expected integers between 0 and 0xffffffff in 0xRRGGBBAA format.")
++    }
++    let content = styledContent
++    DynamicBorderColor.attach(DynamicBorderColor(layer: content.layer, light: light, dark: dark), to: content)
++  }
++
++  // [flyck patch]
++  func setPressedStyle(style: PressedStyle?) throws {
++    PressedStyleController.set(style, on: view, content: styledContent)
++  }
++
+   var opacity: Double {
+     get {
+       return view.alpha
+@@ -112,6 +134,7 @@ public extension View {
+   }
+   
+   func setBorderColor(color: Double?) throws {
++    DynamicBorderColor.attach(nil, to: styledContent)
+     guard let color else {
+       styledContent.layer.borderColor = nil
+       return;
 diff --git a/Sources/NitroUIRenderer/CustomViewController.swift b/Sources/NitroUIRenderer/CustomViewController.swift
 index 4b01a417e3ade1d1b58dddaa8170b617de9c48ec..102c0d9bc9c2d5c6ff8f0d9226e5f1236bf9cc92 100644
 --- a/Sources/NitroUIRenderer/CustomViewController.swift
@@ -62,6 +143,188 @@ index 4b01a417e3ade1d1b58dddaa8170b617de9c48ec..102c0d9bc9c2d5c6ff8f0d9226e5f123
    override func viewDidLayoutSubviews() {
      super.viewDidLayoutSubviews()
      keyboardObserver?.emit()
+diff --git a/Sources/NitroUIRenderer/DynamicColors.swift b/Sources/NitroUIRenderer/DynamicColors.swift
+new file mode 100644
+index 0000000000000000000000000000000000000000..c9720ad0099574679f6e8f5319e36baa15ae149a
+--- /dev/null
++++ b/Sources/NitroUIRenderer/DynamicColors.swift
+@@ -0,0 +1,176 @@
++// [flyck patch] Colours that follow the colour scheme natively, and a pressed style applied on touch.
++internal import NitroModules
++internal import UIKit
++internal import ObjectiveC
++
++/// Something that shows a light and a dark colour and re-applies them when the scheme changes.
++protocol ColorSchemeObserver: AnyObject {
++  func colorSchemeDidChange(dark: Bool)
++}
++
++/// Every view showing a colour pair, held weakly. A scheme change re-applies them all in the same
++/// trait pass, so views that are hidden, detached or on a screen back in a stack change too.
++enum SchemeColors {
++  private static let observers = NSHashTable<AnyObject>.weakObjects()
++  private static var token: (any NSObjectProtocol)?
++
++  static func color(light: UInt32, dark: UInt32) -> UIColor {
++    let lightColor = UIColor(rgba: light)
++    let darkColor = UIColor(rgba: dark)
++    return UIColor { traits in traits.userInterfaceStyle == .dark ? darkColor : lightColor }
++  }
++
++  /// Whether the app shows a dark interface now, following `Appearance.setColorScheme`.
++  static var isDark: Bool {
++    switch SplashScreenWindow.userInterfaceStyle {
++    case .dark: return true
++    case .light: return false
++    default: break
++    }
++    let scene = UIApplication.shared.connectedScenes.first as? UIWindowScene
++    if let window = scene?.windows.first { return window.traitCollection.userInterfaceStyle == .dark }
++    return UITraitCollection.current.userInterfaceStyle == .dark
++  }
++
++  static func observe(_ observer: ColorSchemeObserver) {
++    if token == nil {
++      token = NotificationCenter.default.addObserver(
++        forName: SplashScreenWindow.colorSchemeDidChangeNotification, object: nil, queue: nil
++      ) { notification in
++        let window = notification.object as? UIWindow
++        let dark = window.map { $0.traitCollection.userInterfaceStyle == .dark } ?? isDark
++        for case let observer as ColorSchemeObserver in observers.allObjects {
++          observer.colorSchemeDidChange(dark: dark)
++        }
++      }
++    }
++    observers.add(observer)
++  }
++
++  static func forget(_ observer: ColorSchemeObserver) {
++    observers.remove(observer)
++  }
++}
++
++/// A layer's border colour pair. The layer takes a CGColor, which never resolves on its own.
++final class DynamicBorderColor: ColorSchemeObserver {
++  private weak var layer: CALayer?
++  let light: UInt32
++  let dark: UInt32
++
++  init(layer: CALayer, light: UInt32, dark: UInt32) {
++    self.layer = layer
++    self.light = light
++    self.dark = dark
++  }
++
++  func colorSchemeDidChange(dark isDark: Bool) {
++    layer?.borderColor = UIColor(rgba: isDark ? dark : light).cgColor
++  }
++
++  private static var key: UInt8 = 0
++
++  /// Keeps the pair alive with the view, or drops it with `nil`.
++  static func attach(_ border: DynamicBorderColor?, to view: UIView) {
++    if let previous = objc_getAssociatedObject(view, &key) as? DynamicBorderColor {
++      SchemeColors.forget(previous)
++    }
++    objc_setAssociatedObject(view, &key, border, .OBJC_ASSOCIATION_RETAIN_NONATOMIC)
++    guard let border else { return }
++    SchemeColors.observe(border)
++    border.colorSchemeDidChange(dark: SchemeColors.isDark)
++  }
++}
++
++/// Applies a pressed style while a touch is down on a view, entirely in native code. It recognises
++/// alongside every other recognizer and never cancels touches, so taps and scrolling behave as before.
++final class PressedStyleController: NSObject, UIGestureRecognizerDelegate {
++  private weak var view: UIView?
++  private weak var content: UIView?
++  private let recognizer = UILongPressGestureRecognizer()
++  var style: PressedStyle
++  private var base: (alpha: CGFloat, transform: CATransform3D, background: UIColor?, border: CGColor?)?
++
++  init(view: UIView, content: UIView, style: PressedStyle) {
++    self.view = view
++    self.content = content
++    self.style = style
++    super.init()
++    recognizer.minimumPressDuration = 0
++    recognizer.cancelsTouchesInView = false
++    recognizer.delaysTouchesBegan = false
++    recognizer.delaysTouchesEnded = false
++    recognizer.delegate = self
++    recognizer.addTarget(self, action: #selector(handle(_:)))
++    view.addGestureRecognizer(recognizer)
++  }
++
++  func remove() {
++    release(animated: false)
++    view?.removeGestureRecognizer(recognizer)
++  }
++
++  @objc private func handle(_ gesture: UILongPressGestureRecognizer) {
++    switch gesture.state {
++    case .began: press()
++    case .ended, .cancelled, .failed: release(animated: true)
++    default: break
++    }
++  }
++
++  private func change(animated: Bool, _ changes: @escaping () -> Void) {
++    let duration = style.duration ?? 0
++    if animated && duration > 0 {
++      UIView.animate(withDuration: duration, delay: 0, options: [.beginFromCurrentState, .allowUserInteraction], animations: changes)
++    } else {
++      changes()
++    }
++  }
++
++  private func press() {
++    guard let view, let content, base == nil else { return }
++    base = (view.alpha, view.layer.transform, view.backgroundColor, content.layer.borderColor)
++    let style = style
++    change(animated: true) {
++      if let opacity = style.opacity { view.alpha = opacity }
++      if let scale = style.scale {
++        view.layer.transform = CATransform3DScale(self.base!.transform, scale, scale, 1)
++      }
++      if let color = style.backgroundColor, let rgba = UInt32(exactly: color) { view.backgroundColor = UIColor(rgba: rgba) }
++      if let color = style.borderColor, let rgba = UInt32(exactly: color) { content.layer.borderColor = UIColor(rgba: rgba).cgColor }
++    }
++  }
++
++  private func release(animated: Bool) {
++    guard let view, let content, let base else { return }
++    self.base = nil
++    let style = style
++    change(animated: animated) {
++      if style.opacity != nil { view.alpha = base.alpha }
++      if style.scale != nil { view.layer.transform = base.transform }
++      if style.backgroundColor != nil { view.backgroundColor = base.background }
++      if style.borderColor != nil { content.layer.borderColor = base.border }
++    }
++  }
++
++  func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldRecognizeSimultaneouslyWith other: UIGestureRecognizer) -> Bool {
++    true
++  }
++
++  private static var key: UInt8 = 0
++
++  static func set(_ style: PressedStyle?, on view: UIView, content: UIView) {
++    let current = objc_getAssociatedObject(view, &key) as? PressedStyleController
++    guard let style else {
++      current?.remove()
++      objc_setAssociatedObject(view, &key, nil, .OBJC_ASSOCIATION_RETAIN_NONATOMIC)
++      return
++    }
++    if let current {
++      current.style = style
++      return
++    }
++    let controller = PressedStyleController(view: view, content: content, style: style)
++    objc_setAssociatedObject(view, &key, controller, .OBJC_ASSOCIATION_RETAIN_NONATOMIC)
++  }
++}
 diff --git a/Sources/NitroUIRenderer/Gestures/HybridLongPressGestureRecognizer.swift b/Sources/NitroUIRenderer/Gestures/HybridLongPressGestureRecognizer.swift
 index 2634f9848b36ba8b7b245b0439ace1ef1d198a1b..1be6c79e677c5ab0fe421d19c805c9ae3a53e8cc 100644
 --- a/Sources/NitroUIRenderer/Gestures/HybridLongPressGestureRecognizer.swift
@@ -145,10 +408,48 @@ index 67be641dc73cf6a3f6942ca5813f5de2caefb05b..3922e2d750640690afa0be355ab5e460
      if (allowCaching) source = result
      input.then { value ->
 diff --git a/android/src/main/java/com/margelo/nitro/renderer/HybridLabel.kt b/android/src/main/java/com/margelo/nitro/renderer/HybridLabel.kt
-index 00e7b1a433b80bb968d4a06f94c48466a3f9d0bc..cdb9d57e1163027fe6842ba57016bc61a486d6a8 100644
+index 00e7b1a433b80bb968d4a06f94c48466a3f9d0bc..6fe3168d58727834ca21e5c5bfaaa8d546b1c2a8 100644
 --- a/android/src/main/java/com/margelo/nitro/renderer/HybridLabel.kt
 +++ b/android/src/main/java/com/margelo/nitro/renderer/HybridLabel.kt
-@@ -90,6 +90,14 @@ private constructor(
+@@ -27,6 +27,8 @@ private constructor(
+   }
+ 
+   override fun onActivityAttached(activity: androidx.fragment.app.FragmentActivity) {
++    // [flyck patch] The recreated Activity carries the new colour scheme.
++    if (darkColor != null) applyTextColor()
+     val metrics = label.resources.displayMetrics
+     val size = fontSize.toFloat()
+     val pixels = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, size, metrics)
+@@ -40,11 +42,26 @@ private constructor(
+ 
+   override var color: Double = 0x000000ff.toDouble()
+     set(value) {
+-      val nativeColor = ViewState.colorToArgb(value)
++      ViewState.colorToArgb(value)
+       field = value
+-      label.setTextColor(nativeColor)
++      applyTextColor()
+     }
+ 
++  // [flyck patch] The text colour in a dark interface; `color` is then the light one.
++  override var darkColor: Double? = null
++    set(value) {
++      if (value != null) ViewState.colorToArgb(value)
++      field = value
++      applyTextColor()
++    }
++
++  private fun applyTextColor() {
++    val night = label.resources.configuration.uiMode and
++      android.content.res.Configuration.UI_MODE_NIGHT_MASK == android.content.res.Configuration.UI_MODE_NIGHT_YES
++    val dark = darkColor
++    label.setTextColor(ViewState.colorToArgb(if (night && dark != null) dark else color))
++  }
++
+   override var fontSize: Double = 17.0
+     set(value) {
+       require(value.isFinite() && value > 0) { "fontSize must be positive and finite." }
+@@ -90,6 +107,14 @@ private constructor(
        nativeState.layoutNode.markDirty()
      }
  
@@ -326,11 +627,122 @@ index 214e7bce6bed721b4a8ea92f85d500ff7b752325..48b44d31d823b33bb066ce649ea3c8e1
    // The horizontal offset lives on the content scroller, the vertical one on this view.
    private fun reportContentOffset() {
      onContentOffsetChange?.invoke(horizontal.scrollX, scrollY)
+diff --git a/android/src/main/java/com/margelo/nitro/renderer/NitroViewGroup.kt b/android/src/main/java/com/margelo/nitro/renderer/NitroViewGroup.kt
+index 1fdd6db1f29c8de284a8b6a234690ba7922e2989..4a9155b36285ed7ad491edeb3a2e93688c770385 100644
+--- a/android/src/main/java/com/margelo/nitro/renderer/NitroViewGroup.kt
++++ b/android/src/main/java/com/margelo/nitro/renderer/NitroViewGroup.kt
+@@ -101,11 +101,15 @@ open class NitroViewGroup(context: Context) : ViewGroup(context), GestureHost {
+ 
+   override var observeTouch: ((MotionEvent) -> Unit)? = null
+ 
++  // [flyck patch] Applies a pressed style natively; see PressedStyleTouch.
++  internal var observePress: ((MotionEvent) -> Unit)? = null
++
+   override fun dispatchTouchEvent(event: MotionEvent): Boolean {
+     if (!isEnabled) return false
++    observePress?.invoke(event)
+     observeTouch?.invoke(event)
+     val handled = super.dispatchTouchEvent(event)
+-    return handled || observeTouch != null
++    return handled || observeTouch != null || observePress != null
+   }
+ 
+   override fun onTouchEvent(event: MotionEvent): Boolean {
+diff --git a/android/src/main/java/com/margelo/nitro/renderer/PressedStyleTouch.kt b/android/src/main/java/com/margelo/nitro/renderer/PressedStyleTouch.kt
+new file mode 100644
+index 0000000000000000000000000000000000000000..0d9d6ccdad57485f6f3705dd02890d03865f7910
+--- /dev/null
++++ b/android/src/main/java/com/margelo/nitro/renderer/PressedStyleTouch.kt
+@@ -0,0 +1,56 @@
++package com.margelo.nitro.renderer
++
++import android.view.MotionEvent
++import android.view.ViewConfiguration
++import kotlin.math.abs
++
++/**
++ * [flyck patch] Shows a pressed style while a touch is down on a view and restores the view's values
++ * when it lifts, moves past the touch slop or is cancelled, without a JavaScript round trip.
++ */
++internal class PressedStyleTouch(private val state: ViewState, private val style: PressedStyle) {
++  private val view = state.view
++  private val slop = ViewConfiguration.get(view.context).scaledTouchSlop
++  private var downX = 0f
++  private var downY = 0f
++  private var base: Base? = null
++
++  private class Base(val alpha: Float, val scaleX: Float, val scaleY: Float, val background: Double?, val border: Double?)
++
++  fun onTouch(event: MotionEvent) {
++    when (event.actionMasked) {
++      MotionEvent.ACTION_DOWN -> {
++        downX = event.rawX
++        downY = event.rawY
++        press()
++      }
++      MotionEvent.ACTION_MOVE ->
++        if (abs(event.rawX - downX) > slop || abs(event.rawY - downY) > slop) release(animated = true)
++      MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> release(animated = true)
++    }
++  }
++
++  private fun durationMillis() = ((style.duration ?: 0.0) * 1000).toLong()
++
++  private fun press() {
++    if (base != null) return
++    base = Base(view.alpha, view.scaleX, view.scaleY, state.backgroundColor, state.borderColor)
++    val animator = view.animate().setDuration(durationMillis())
++    style.opacity?.let { animator.alpha(it.toFloat()) }
++    style.scale?.let { animator.scaleX(view.scaleX * it.toFloat()).scaleY(view.scaleY * it.toFloat()) }
++    animator.start()
++    style.backgroundColor?.let { state.applyAnimatedBackground(ViewState.colorToArgb(it)) }
++    style.borderColor?.let { state.applyPressedBorder(ViewState.colorToArgb(it)) }
++  }
++
++  fun release(animated: Boolean) {
++    val base = base ?: return
++    this.base = null
++    val animator = view.animate().setDuration(if (animated) durationMillis() else 0L)
++    if (style.opacity != null) animator.alpha(base.alpha)
++    if (style.scale != null) animator.scaleX(base.scaleX).scaleY(base.scaleY)
++    animator.start()
++    if (style.backgroundColor != null) state.applyAnimatedBackground(base.background?.let(ViewState::colorToArgb))
++    if (style.borderColor != null) state.applyPressedBorder(base.border?.let(ViewState::colorToArgb) ?: 0)
++  }
++}
+diff --git a/android/src/main/java/com/margelo/nitro/renderer/ViewOperations.kt b/android/src/main/java/com/margelo/nitro/renderer/ViewOperations.kt
+index 32997eac56cd649211ed1aa58df823604f77b448..dec9638ca25d7678a8c45e3d5dc87588ce8db755 100644
+--- a/android/src/main/java/com/margelo/nitro/renderer/ViewOperations.kt
++++ b/android/src/main/java/com/margelo/nitro/renderer/ViewOperations.kt
+@@ -25,6 +25,13 @@ interface ViewOperations {
+ 
+   fun setBorderColor(color: Double?)
+ 
++  // [flyck patch] Colour pairs that follow the colour scheme natively, and a native pressed style.
++  fun setDynamicBackgroundColor(light: Double, dark: Double)
++
++  fun setDynamicBorderColor(light: Double, dark: Double)
++
++  fun setPressedStyle(style: PressedStyle?)
++
+   fun setTranslation(x: Double, y: Double, z: Double)
+ 
+   fun setScale(x: Double, y: Double, z: Double)
 diff --git a/android/src/main/java/com/margelo/nitro/renderer/ViewState.kt b/android/src/main/java/com/margelo/nitro/renderer/ViewState.kt
-index dc7cb0589e6839b4f343074cdb282bd672c90cf4..607357b5cfc170726ba138f8fa0c47a8cf913864 100644
+index dc7cb0589e6839b4f343074cdb282bd672c90cf4..4f8b393c24d6b16ad63a0ec180e9ee6d4c44a96d 100644
 --- a/android/src/main/java/com/margelo/nitro/renderer/ViewState.kt
 +++ b/android/src/main/java/com/margelo/nitro/renderer/ViewState.kt
-@@ -121,11 +121,21 @@ class ViewState(
+@@ -89,6 +89,9 @@ class ViewState(
+   }
+ 
+   override fun onActivityAttached(activity: androidx.fragment.app.FragmentActivity) {
++    // [flyck patch] A colour scheme change recreates the Activity; every view with a colour pair,
++    // shown or not, takes the new scheme's colour before the new Activity draws.
++    applyColorScheme()
+     val nextDensity = view.resources.displayMetrics.density
+     if (nextDensity == density) return
+     val ratio = nextDensity / density
+@@ -121,11 +124,21 @@ class ViewState(
        val insets = windowInsets.getInsets(types)
        if (!view.isAttachedToWindow) return EdgeInsets(0.0, 0.0, 0.0, 0.0)
        if (!view.isShown) return shownSafeAreaInsets
@@ -356,19 +768,107 @@ index dc7cb0589e6839b4f343074cdb282bd672c90cf4..607357b5cfc170726ba138f8fa0c47a8
        val top = maxOf(0, insets.top - y)
        val left = maxOf(0, insets.left - x)
        val bottom = maxOf(0, y + view.height - root.height + insets.bottom)
+@@ -140,6 +153,52 @@ class ViewState(
+     get() = backgroundColorValue
+ 
+   override fun setBackgroundColor(color: Double?) {
++    darkBackgroundColorValue = null
++    showBackgroundColor(color)
++  }
++
++  // [flyck patch] The light colour, with the dark one kept beside it.
++  private var lightBackgroundColorValue: Double? = null
++  private var darkBackgroundColorValue: Double? = null
++  private var lightBorderColorValue: Double? = null
++  private var darkBorderColorValue: Double? = null
++
++  override fun setDynamicBackgroundColor(light: Double, dark: Double) {
++    colorToArgb(light)
++    colorToArgb(dark)
++    lightBackgroundColorValue = light
++    darkBackgroundColorValue = dark
++    showBackgroundColor(if (isNight()) dark else light)
++  }
++
++  override fun setDynamicBorderColor(light: Double, dark: Double) {
++    colorToArgb(light)
++    colorToArgb(dark)
++    lightBorderColorValue = light
++    darkBorderColorValue = dark
++    showBorderColor(if (isNight()) dark else light)
++  }
++
++  private fun isNight(): Boolean =
++    view.resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK ==
++      android.content.res.Configuration.UI_MODE_NIGHT_YES
++
++  internal fun applyColorScheme() {
++    val night = isNight()
++    darkBackgroundColorValue?.let { dark -> showBackgroundColor(if (night) dark else lightBackgroundColorValue) }
++    darkBorderColorValue?.let { dark -> showBorderColor(if (night) dark else lightBorderColorValue) }
++  }
++
++  private var pressed: PressedStyleTouch? = null
++
++  override fun setPressedStyle(style: PressedStyle?) {
++    val group = view as? NitroViewGroup ?: return
++    pressed?.release(animated = false)
++    pressed = style?.let { PressedStyleTouch(this, it) }
++    group.observePress = pressed?.let { touch -> { event: android.view.MotionEvent -> touch.onTouch(event) } }
++  }
++
++  internal fun showBackgroundColor(color: Double?) {
+     val argb = color?.let(::colorToArgb)
+     HybridAnimator.record(this)
+     backgroundColorValue = color
+@@ -191,6 +250,11 @@ class ViewState(
+     get() = borderColorValue
+ 
+   override fun setBorderColor(color: Double?) {
++    darkBorderColorValue = null
++    showBorderColor(color)
++  }
++
++  internal fun showBorderColor(color: Double?) {
+     HybridAnimator.record(this)
+     if (color != null) colorToArgb(color)
+     borderColorValue = color
+@@ -476,6 +540,9 @@ class ViewState(
+     border.setStroke(pixels, color)
+   }
+ 
++  // [flyck patch]
++  internal fun applyPressedBorder(color: Int) = applyAnimatedBorder(color, borderWidth ?: 0.0)
++
+   internal fun applyAnimatedRadius(radius: Double) {
+     updateCorners(radius)
+   }
+diff --git a/nitrogen/generated/android/NitroUIRenderer+autolinking.cmake b/nitrogen/generated/android/NitroUIRenderer+autolinking.cmake
+index c05102af11e9ada4a04df955c6266256a00e8c4f..a4b299a9b32ed3dd97ec6507fef0901510da8554 100644
+--- a/nitrogen/generated/android/NitroUIRenderer+autolinking.cmake
++++ b/nitrogen/generated/android/NitroUIRenderer+autolinking.cmake
+@@ -85,6 +85,7 @@ target_sources(NitroUIRenderer PRIVATE
+   "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JPixelFormat.cpp"
+   "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JPoint.cpp"
+   "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JPoint3D.cpp"
++  "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JPressedStyle.cpp"
+   "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JRawPixelData.cpp"
+   "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JResizeMode.cpp"
+   "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JScrollEvent.cpp"
 diff --git a/nitrogen/generated/android/c++/JHybridLabelSpec.cpp b/nitrogen/generated/android/c++/JHybridLabelSpec.cpp
-index b23a383f4d4b6a46d0f11bc6d7adba4a4be23d2f..d96970ed9bc4f6ebc09fb1dc524a7b07c4f53035 100644
+index b23a383f4d4b6a46d0f11bc6d7adba4a4be23d2f..947e5483e1f643d073aaf34148850e54865dd984 100644
 --- a/nitrogen/generated/android/c++/JHybridLabelSpec.cpp
 +++ b/nitrogen/generated/android/c++/JHybridLabelSpec.cpp
-@@ -42,6 +42,7 @@ namespace margelo::nitro::renderer {
+@@ -42,6 +42,8 @@ namespace margelo::nitro::renderer {
        clazz.registerHybridProperty("ellipsizeMode", &JHybridLabelSpec::getEllipsizeMode, &JHybridLabelSpec::setEllipsizeMode);
        clazz.registerHybridProperty("iosRenderer", &JHybridLabelSpec::getIosRenderer);
        clazz.registerHybridProperty("lineCount", &JHybridLabelSpec::getLineCount);
 +      clazz.registerHybridProperty("strikethrough", &JHybridLabelSpec::getStrikethrough, &JHybridLabelSpec::setStrikethrough);
++      clazz.registerHybridProperty("darkColor", &JHybridLabelSpec::getDarkColor, &JHybridLabelSpec::setDarkColor);
        clazz.registerHybridConstructor(&JHybridLabelSpec::constructor);
      });
      return hybridClass;
-@@ -172,6 +173,15 @@ namespace margelo::nitro::renderer {
+@@ -172,6 +174,24 @@ namespace margelo::nitro::renderer {
      auto __result = __method(_javaPart, CxxPart::getClass());
      return __result;
    }
@@ -380,6 +880,15 @@ index b23a383f4d4b6a46d0f11bc6d7adba4a4be23d2f..d96970ed9bc4f6ebc09fb1dc524a7b07
 +  void JHybridLabelSpec::setStrikethrough(const jni::local_ref<JOptional<jni::JBoolean>>& strikethrough) {
 +    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<void(jni::alias_ref<JOptional<jni::JBoolean>> /* strikethrough */)>("setStrikethrough");
 +    __method(_javaPart, CxxPart::getClass(), strikethrough);
++  }
++  jni::local_ref<JOptional<jni::JDouble>> JHybridLabelSpec::getDarkColor() {
++    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jni::local_ref<JOptional<jni::JDouble>>()>("getDarkColor");
++    auto __result = __method(_javaPart, CxxPart::getClass());
++    return __result;
++  }
++  void JHybridLabelSpec::setDarkColor(const jni::local_ref<JOptional<jni::JDouble>>& darkColor) {
++    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<void(jni::alias_ref<JOptional<jni::JDouble>> /* darkColor */)>("setDarkColor");
++    __method(_javaPart, CxxPart::getClass(), darkColor);
 +  }
  
    // Methods
@@ -421,16 +930,105 @@ index df496f0e222ac8a5b4d0977f96bddd2260262170..be39c366ca674d3e54aa74d178f674b8
  
    // Methods
    void JHybridScrollViewSpec::setOnScroll(const jni::local_ref<JOptional<JCallback<margelo::nitro::renderer::JCallback_void_ScrollEvent::JavaPart>>>& callback) {
+diff --git a/nitrogen/generated/android/c++/JHybridViewSpec.cpp b/nitrogen/generated/android/c++/JHybridViewSpec.cpp
+index cd76af27c8994def084044ed14ada8bdc5aebc5d..01c74848753006a41a610d1082f48746103bfc91 100644
+--- a/nitrogen/generated/android/c++/JHybridViewSpec.cpp
++++ b/nitrogen/generated/android/c++/JHybridViewSpec.cpp
+@@ -20,6 +20,7 @@
+ #include <NitroUIRenderer/private/JPoint3D.hpp>
+ #include <NitroUIRenderer/private/JFrame.hpp>
+ #include <NitroUIRenderer/private/JHybridAnimatorSpec.hpp>
++#include <NitroUIRenderer/private/JPressedStyle.hpp>
+ #include <NitroUIRenderer/private/JHybridGestureRecognizerSpec.hpp>
+ #include <NitroUIRenderer/private/JAnimationCurve.hpp>
+ #include <NitroUIRenderer/private/JCallback_void.hpp>
+@@ -51,6 +52,9 @@ namespace margelo::nitro::renderer {
+       clazz.registerHybridMethod("setBackgroundColor", &JHybridViewSpec::setBackgroundColor);
+       clazz.registerHybridMethod("setHidden", &JHybridViewSpec::setHidden);
+       clazz.registerHybridMethod("setBorderColor", &JHybridViewSpec::setBorderColor);
++      clazz.registerHybridMethod("setDynamicBackgroundColor", &JHybridViewSpec::setDynamicBackgroundColor);
++      clazz.registerHybridMethod("setDynamicBorderColor", &JHybridViewSpec::setDynamicBorderColor);
++      clazz.registerHybridMethod("setPressedStyle", &JHybridViewSpec::setPressedStyle);
+       clazz.registerHybridMethod("setTranslation", &JHybridViewSpec::setTranslation);
+       clazz.registerHybridMethod("setScale", &JHybridViewSpec::setScale);
+       clazz.registerHybridMethod("setRotation", &JHybridViewSpec::setRotation);
+@@ -217,6 +221,18 @@ namespace margelo::nitro::renderer {
+     static const auto __method = CxxPart::getClass()->getMethod<void(jni::alias_ref<JOptional<jni::JDouble>> /* color */)>("setBorderColor");
+     __method(_javaPart, color);
+   }
++  void JHybridViewSpec::setDynamicBackgroundColor(jdouble light, jdouble dark) {
++    static const auto __method = CxxPart::getClass()->getMethod<void(jdouble /* light */, jdouble /* dark */)>("setDynamicBackgroundColor");
++    __method(_javaPart, light, dark);
++  }
++  void JHybridViewSpec::setDynamicBorderColor(jdouble light, jdouble dark) {
++    static const auto __method = CxxPart::getClass()->getMethod<void(jdouble /* light */, jdouble /* dark */)>("setDynamicBorderColor");
++    __method(_javaPart, light, dark);
++  }
++  void JHybridViewSpec::setPressedStyle(const jni::local_ref<JOptional<JPressedStyle>>& style) {
++    static const auto __method = CxxPart::getClass()->getMethod<void(jni::alias_ref<JOptional<JPressedStyle>> /* style */)>("setPressedStyle");
++    __method(_javaPart, style);
++  }
+   void JHybridViewSpec::setTranslation(jdouble x, jdouble y, jdouble z) {
+     static const auto __method = CxxPart::getClass()->getMethod<void(jdouble /* x */, jdouble /* y */, jdouble /* z */)>("setTranslation");
+     __method(_javaPart, x, y, z);
+diff --git a/nitrogen/generated/android/c++/JPressedStyle.cpp b/nitrogen/generated/android/c++/JPressedStyle.cpp
+new file mode 100644
+index 0000000000000000000000000000000000000000..1564746ac5ef43239282f31744698fd63a96db68
+--- /dev/null
++++ b/nitrogen/generated/android/c++/JPressedStyle.cpp
+@@ -0,0 +1,40 @@
++///
++/// JPressedStyle.cpp
++/// This file was generated by nitrogen. DO NOT MODIFY THIS FILE.
++/// https://github.com/margelo/nitro
++/// Copyright © Marc Rousavy @ Margelo
++///
++
++#include <NitroUIRenderer/private/JPressedStyle.hpp>
++#include <NitroModules/JNIConverter+Primitives.hpp>
++#include <NitroModules/JSIConverter+JNIPrimitives.hpp>
++#include <NitroModules/JNIConverter+Optional.hpp>
++#include <NitroModules/JSIConverter+JOptional.hpp>
++#include <NitroModules/PropNameIDCache.hpp>
++#include <NitroModules/JSIHelpers.hpp>
++
++namespace margelo::nitro {
++
++  jni::local_ref<margelo::nitro::renderer::JPressedStyle> JSIConverter<jni::local_ref<margelo::nitro::renderer::JPressedStyle>>::fromJSI(jsi::Runtime& runtime, const jsi::Value& value) {
++    auto object = value.asObject(runtime);
++    return margelo::nitro::renderer::JPressedStyle::create(JSIConverter<jni::local_ref<JOptional<jni::JDouble>>>::fromJSI(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "opacity"))), JSIConverter<jni::local_ref<JOptional<jni::JDouble>>>::fromJSI(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "scale"))), JSIConverter<jni::local_ref<JOptional<jni::JDouble>>>::fromJSI(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "backgroundColor"))), JSIConverter<jni::local_ref<JOptional<jni::JDouble>>>::fromJSI(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "borderColor"))), JSIConverter<jni::local_ref<JOptional<jni::JDouble>>>::fromJSI(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "duration"))));
++  }
++
++  jsi::Value JSIConverter<jni::local_ref<margelo::nitro::renderer::JPressedStyle>>::toJSI(jsi::Runtime& runtime, jni::alias_ref<margelo::nitro::renderer::JPressedStyle> value) {
++    jsi::Object object(runtime);
++    object.setProperty(runtime, PropNameIDCache::get(runtime, "opacity"), JSIConverter<jni::local_ref<JOptional<jni::JDouble>>>::toJSI(runtime, value->getOpacity()));
++    object.setProperty(runtime, PropNameIDCache::get(runtime, "scale"), JSIConverter<jni::local_ref<JOptional<jni::JDouble>>>::toJSI(runtime, value->getScale()));
++    object.setProperty(runtime, PropNameIDCache::get(runtime, "backgroundColor"), JSIConverter<jni::local_ref<JOptional<jni::JDouble>>>::toJSI(runtime, value->getBackgroundColor()));
++    object.setProperty(runtime, PropNameIDCache::get(runtime, "borderColor"), JSIConverter<jni::local_ref<JOptional<jni::JDouble>>>::toJSI(runtime, value->getBorderColor()));
++    object.setProperty(runtime, PropNameIDCache::get(runtime, "duration"), JSIConverter<jni::local_ref<JOptional<jni::JDouble>>>::toJSI(runtime, value->getDuration()));
++    return object;
++  }
++
++  bool JSIConverter<jni::local_ref<margelo::nitro::renderer::JPressedStyle>>::canConvert(jsi::Runtime& runtime, const jsi::Value& value) {
++    if (!value.isObject()) return false;
++    auto object = value.getObject(runtime);
++    if (!isPlainObject(runtime, object)) return false;
++    return JSIConverter<jni::local_ref<JOptional<jni::JDouble>>>::canConvert(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "opacity"))) && JSIConverter<jni::local_ref<JOptional<jni::JDouble>>>::canConvert(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "scale"))) && JSIConverter<jni::local_ref<JOptional<jni::JDouble>>>::canConvert(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "backgroundColor"))) && JSIConverter<jni::local_ref<JOptional<jni::JDouble>>>::canConvert(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "borderColor"))) && JSIConverter<jni::local_ref<JOptional<jni::JDouble>>>::canConvert(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "duration")));
++  }
++
++} // namespace margelo::nitro
 diff --git a/nitrogen/generated/android/c++/include/NitroUIRenderer/private/JHybridLabelSpec.hpp b/nitrogen/generated/android/c++/include/NitroUIRenderer/private/JHybridLabelSpec.hpp
-index 7a8a51bb0695b38fea38ac0896a4da4294c991fc..7b7aa8885734dd874f2c1440470205c664c184d2 100644
+index 7a8a51bb0695b38fea38ac0896a4da4294c991fc..54b8447bedd7d2ad496ce98b63c6d237f64c0471 100644
 --- a/nitrogen/generated/android/c++/include/NitroUIRenderer/private/JHybridLabelSpec.hpp
 +++ b/nitrogen/generated/android/c++/include/NitroUIRenderer/private/JHybridLabelSpec.hpp
-@@ -93,6 +93,8 @@ namespace margelo::nitro::renderer {
+@@ -93,6 +93,10 @@ namespace margelo::nitro::renderer {
      void setEllipsizeMode(const jni::local_ref<JEllipsizeMode>& ellipsizeMode);
      jni::local_ref<JIOSTextRenderer> getIosRenderer();
      jdouble getLineCount();
 +    jni::local_ref<JOptional<jni::JBoolean>> getStrikethrough();
 +    void setStrikethrough(const jni::local_ref<JOptional<jni::JBoolean>>& strikethrough);
++    jni::local_ref<JOptional<jni::JDouble>> getDarkColor();
++    void setDarkColor(const jni::local_ref<JOptional<jni::JDouble>>& darkColor);
  
    public:
      // Methods
@@ -456,11 +1054,110 @@ index 37d7da1ad995a3576a1a8319839a8ef5fb451250..2d73a8f1df6e37ac9cc98dbdaa7c32c6
  
    public:
      // Methods
+diff --git a/nitrogen/generated/android/c++/include/NitroUIRenderer/private/JHybridViewSpec.hpp b/nitrogen/generated/android/c++/include/NitroUIRenderer/private/JHybridViewSpec.hpp
+index 1364b3a7faeb850ce7d7f7dbf0fb10d8fde4378b..5265e63dd695788714cc2bc6a691ca4d59f306ef 100644
+--- a/nitrogen/generated/android/c++/include/NitroUIRenderer/private/JHybridViewSpec.hpp
++++ b/nitrogen/generated/android/c++/include/NitroUIRenderer/private/JHybridViewSpec.hpp
+@@ -26,6 +26,7 @@
+ #include <NitroUIRenderer/private/JPoint3D.hpp>
+ #include <NitroUIRenderer/private/JFrame.hpp>
+ #include <NitroUIRenderer/private/JHybridAnimatorSpecJavaPart.hpp>
++#include <NitroUIRenderer/private/JPressedStyle.hpp>
+ #include <NitroUIRenderer/private/JHybridGestureRecognizerSpecJavaPart.hpp>
+ #include <NitroUIRenderer/private/JAnimationCurve.hpp>
+ #include <NitroUIRenderer/private/JCallback_void.hpp>
+@@ -99,6 +100,9 @@ namespace margelo::nitro::renderer {
+     void setBackgroundColor(const jni::local_ref<JOptional<jni::JDouble>>& color);
+     void setHidden(jboolean hidden);
+     void setBorderColor(const jni::local_ref<JOptional<jni::JDouble>>& color);
++    void setDynamicBackgroundColor(jdouble light, jdouble dark);
++    void setDynamicBorderColor(jdouble light, jdouble dark);
++    void setPressedStyle(const jni::local_ref<JOptional<JPressedStyle>>& style);
+     void setTranslation(jdouble x, jdouble y, jdouble z);
+     void setScale(jdouble x, jdouble y, jdouble z);
+     void setRotation(jdouble degrees);
+diff --git a/nitrogen/generated/android/c++/include/NitroUIRenderer/private/JPressedStyle.hpp b/nitrogen/generated/android/c++/include/NitroUIRenderer/private/JPressedStyle.hpp
+new file mode 100644
+index 0000000000000000000000000000000000000000..18f2b318ba599cff022a28bd0f4f100b7e1755c0
+--- /dev/null
++++ b/nitrogen/generated/android/c++/include/NitroUIRenderer/private/JPressedStyle.hpp
+@@ -0,0 +1,71 @@
++///
++/// JPressedStyle.hpp
++/// This file was generated by nitrogen. DO NOT MODIFY THIS FILE.
++/// https://github.com/margelo/nitro
++/// Copyright © Marc Rousavy @ Margelo
++///
++
++#pragma once
++
++#include <fbjni/fbjni.h>
++#include <NitroModules/JSIConverter.hpp>
++#include <NitroModules/JNIConverter+Primitives.hpp>
++#include <NitroModules/JSIConverter+JNIPrimitives.hpp>
++#include <NitroModules/JNIConverter+Optional.hpp>
++#include <NitroModules/JSIConverter+JOptional.hpp>
++
++namespace margelo::nitro::renderer {
++
++  namespace jni = facebook::jni;
++
++  /** JNI access to the Kotlin data class PressedStyle. */
++  struct JPressedStyle final : public jni::JavaClass<JPressedStyle> {
++    static constexpr auto kJavaDescriptor = "Lcom/margelo/nitro/renderer/PressedStyle;";
++
++    static jni::local_ref<JPressedStyle> create(jni::alias_ref<JOptional<jni::JDouble>> opacity, jni::alias_ref<JOptional<jni::JDouble>> scale, jni::alias_ref<JOptional<jni::JDouble>> backgroundColor, jni::alias_ref<JOptional<jni::JDouble>> borderColor, jni::alias_ref<JOptional<jni::JDouble>> duration) {
++      static const auto clazz = javaClassStatic();
++      static const auto create = clazz->getStaticMethod<JPressedStyle(jni::alias_ref<JOptional<jni::JDouble>>, jni::alias_ref<JOptional<jni::JDouble>>, jni::alias_ref<JOptional<jni::JDouble>>, jni::alias_ref<JOptional<jni::JDouble>>, jni::alias_ref<JOptional<jni::JDouble>>)>("fromCpp");
++      return create(clazz, opacity, scale, backgroundColor, borderColor, duration);
++    }
++
++    jni::local_ref<JOptional<jni::JDouble>> getOpacity() const {
++      static const auto field = javaClassStatic()->getField<JOptional<jni::JDouble>>("opacity");
++      return getFieldValue(field);
++    }
++
++    jni::local_ref<JOptional<jni::JDouble>> getScale() const {
++      static const auto field = javaClassStatic()->getField<JOptional<jni::JDouble>>("scale");
++      return getFieldValue(field);
++    }
++
++    jni::local_ref<JOptional<jni::JDouble>> getBackgroundColor() const {
++      static const auto field = javaClassStatic()->getField<JOptional<jni::JDouble>>("backgroundColor");
++      return getFieldValue(field);
++    }
++
++    jni::local_ref<JOptional<jni::JDouble>> getBorderColor() const {
++      static const auto field = javaClassStatic()->getField<JOptional<jni::JDouble>>("borderColor");
++      return getFieldValue(field);
++    }
++
++    jni::local_ref<JOptional<jni::JDouble>> getDuration() const {
++      static const auto field = javaClassStatic()->getField<JOptional<jni::JDouble>>("duration");
++      return getFieldValue(field);
++    }
++  };
++
++} // namespace margelo::nitro::renderer
++
++namespace margelo::nitro {
++
++  namespace jni = facebook::jni;
++  namespace jsi = facebook::jsi;
++
++  template <>
++  struct JSIConverter<jni::local_ref<margelo::nitro::renderer::JPressedStyle>> {
++    static jni::local_ref<margelo::nitro::renderer::JPressedStyle> fromJSI(jsi::Runtime& runtime, const jsi::Value& value);
++    static jsi::Value toJSI(jsi::Runtime& runtime, jni::alias_ref<margelo::nitro::renderer::JPressedStyle> value);
++    static bool canConvert(jsi::Runtime& runtime, const jsi::Value& value);
++  };
++
++} // namespace margelo::nitro
 diff --git a/nitrogen/generated/android/kotlin/com/margelo/nitro/renderer/HybridLabelSpec.kt b/nitrogen/generated/android/kotlin/com/margelo/nitro/renderer/HybridLabelSpec.kt
-index 42fc48c04ff0b774610ccf50e8189c660f9495d5..c896fa91651316c2e40a01c331fa3924ba5b9c82 100644
+index 42fc48c04ff0b774610ccf50e8189c660f9495d5..340933b3724596c4c617ec1dfe727e3db2be8bcb 100644
 --- a/nitrogen/generated/android/kotlin/com/margelo/nitro/renderer/HybridLabelSpec.kt
 +++ b/nitrogen/generated/android/kotlin/com/margelo/nitro/renderer/HybridLabelSpec.kt
-@@ -89,6 +89,12 @@ abstract class HybridLabelSpec: HybridViewSpec() {
+@@ -89,6 +89,18 @@ abstract class HybridLabelSpec: HybridViewSpec() {
    @get:Keep
    abstract val lineCount: Double
  
@@ -469,6 +1166,12 @@ index 42fc48c04ff0b774610ccf50e8189c660f9495d5..c896fa91651316c2e40a01c331fa3924
 +  @set:DoNotStrip
 +  @set:Keep
 +  abstract var strikethrough: Boolean?
++
++  @get:DoNotStrip
++  @get:Keep
++  @set:DoNotStrip
++  @set:Keep
++  abstract var darkColor: Double?
 +
    // Methods
  
@@ -490,11 +1193,120 @@ index 064d52f3e1204c04db7d80e79d02b627706df65e..3e024b4e9f0a4e9faf525397e1e186ec
    // Methods
    @DoNotStrip
    @Keep
+diff --git a/nitrogen/generated/android/kotlin/com/margelo/nitro/renderer/HybridViewSpec.kt b/nitrogen/generated/android/kotlin/com/margelo/nitro/renderer/HybridViewSpec.kt
+index 1b6c65334bfa8426e6ba764b501b20229e554b84..402b79aa8b623d99e9912c69741510089e6148cb 100644
+--- a/nitrogen/generated/android/kotlin/com/margelo/nitro/renderer/HybridViewSpec.kt
++++ b/nitrogen/generated/android/kotlin/com/margelo/nitro/renderer/HybridViewSpec.kt
+@@ -114,6 +114,18 @@ abstract class HybridViewSpec: HybridObject() {
+   @Keep
+   abstract fun setBorderColor(color: Double?): Unit
+ 
++  @DoNotStrip
++  @Keep
++  abstract fun setDynamicBackgroundColor(light: Double, dark: Double): Unit
++
++  @DoNotStrip
++  @Keep
++  abstract fun setDynamicBorderColor(light: Double, dark: Double): Unit
++
++  @DoNotStrip
++  @Keep
++  abstract fun setPressedStyle(style: PressedStyle?): Unit
++
+   @DoNotStrip
+   @Keep
+   abstract fun setTranslation(x: Double, y: Double, z: Double): Unit
+diff --git a/nitrogen/generated/android/kotlin/com/margelo/nitro/renderer/PressedStyle.kt b/nitrogen/generated/android/kotlin/com/margelo/nitro/renderer/PressedStyle.kt
+new file mode 100644
+index 0000000000000000000000000000000000000000..50bdbde0ffbe4e2b6e3c9634e870865426b46885
+--- /dev/null
++++ b/nitrogen/generated/android/kotlin/com/margelo/nitro/renderer/PressedStyle.kt
+@@ -0,0 +1,67 @@
++///
++/// PressedStyle.kt
++/// This file was generated by nitrogen. DO NOT MODIFY THIS FILE.
++/// https://github.com/margelo/nitro
++/// Copyright © Marc Rousavy @ Margelo
++///
++
++package com.margelo.nitro.renderer
++
++import androidx.annotation.Keep
++import com.facebook.proguard.annotations.DoNotStrip
++
++
++/**
++ * Represents the JavaScript object/struct "PressedStyle".
++ */
++@DoNotStrip
++@Keep
++data class PressedStyle(
++  @DoNotStrip
++  @Keep
++  val opacity: Double?,
++  @DoNotStrip
++  @Keep
++  val scale: Double?,
++  @DoNotStrip
++  @Keep
++  val backgroundColor: Double?,
++  @DoNotStrip
++  @Keep
++  val borderColor: Double?,
++  @DoNotStrip
++  @Keep
++  val duration: Double?
++) {
++  override fun equals(other: Any?): Boolean {
++    if (this === other) return true
++    if (other !is PressedStyle) return false
++    return (this.opacity == null && other.opacity == null || this.opacity != null && other.opacity != null && this.opacity.toBits() == other.opacity.toBits())
++      && (this.scale == null && other.scale == null || this.scale != null && other.scale != null && this.scale.toBits() == other.scale.toBits())
++      && (this.backgroundColor == null && other.backgroundColor == null || this.backgroundColor != null && other.backgroundColor != null && this.backgroundColor.toBits() == other.backgroundColor.toBits())
++      && (this.borderColor == null && other.borderColor == null || this.borderColor != null && other.borderColor != null && this.borderColor.toBits() == other.borderColor.toBits())
++      && (this.duration == null && other.duration == null || this.duration != null && other.duration != null && this.duration.toBits() == other.duration.toBits())
++  }
++
++  override fun hashCode(): Int {
++    var result = (if (this.opacity != null) this.opacity.hashCode() else 0)
++    result = 31 * result + (if (this.scale != null) this.scale.hashCode() else 0)
++    result = 31 * result + (if (this.backgroundColor != null) this.backgroundColor.hashCode() else 0)
++    result = 31 * result + (if (this.borderColor != null) this.borderColor.hashCode() else 0)
++    result = 31 * result + (if (this.duration != null) this.duration.hashCode() else 0)
++    return result
++  }
++
++  companion object {
++    /**
++     * Constructor called from C++
++     */
++    @DoNotStrip
++    @Keep
++    @Suppress("unused")
++    @JvmStatic
++    private fun fromCpp(opacity: Double?, scale: Double?, backgroundColor: Double?, borderColor: Double?, duration: Double?): PressedStyle {
++      return PressedStyle(opacity, scale, backgroundColor, borderColor, duration)
++    }
++  }
++}
+diff --git a/nitrogen/generated/apple/NitroUIRendererAppleCxx/include/NitroUIRendererAppleCxx/NitroUIRendererAppleCxx.h b/nitrogen/generated/apple/NitroUIRendererAppleCxx/include/NitroUIRendererAppleCxx/NitroUIRendererAppleCxx.h
+index c99aed9dc589b27163e6ad3f69d2da4629325def..c6181e21dc9b9c11e4fa816c4db46eb47a67dee1 100644
+--- a/nitrogen/generated/apple/NitroUIRendererAppleCxx/include/NitroUIRendererAppleCxx/NitroUIRendererAppleCxx.h
++++ b/nitrogen/generated/apple/NitroUIRendererAppleCxx/include/NitroUIRendererAppleCxx/NitroUIRendererAppleCxx.h
+@@ -47,6 +47,8 @@ namespace NitroUIRenderer { class CornerCurve; }
+ namespace NitroUIRenderer { class Point3D; }
+ // Forward declaration of `Frame` to properly resolve imports.
+ namespace NitroUIRenderer { class Frame; }
++// Forward declaration of `PressedStyle` to properly resolve imports.
++namespace NitroUIRenderer { class PressedStyle; }
+ // Forward declaration of `HybridGestureRecognizerSpec_cxx` to properly resolve imports.
+ namespace NitroUIRenderer { class HybridGestureRecognizerSpec_cxx; }
+ // Forward declaration of `AnimationCurve` to properly resolve imports.
 diff --git a/nitrogen/generated/apple/c++/HybridLabelSpecSwift.cpp b/nitrogen/generated/apple/c++/HybridLabelSpecSwift.cpp
-index 02ffb77e04f6ff713ec3d43ae3283e005221a32d..4e2f665025ebd188316f64af25cfe2a57edb6df9 100644
+index 02ffb77e04f6ff713ec3d43ae3283e005221a32d..9c1426fd1eafce06aa38f20f09152dab574da9bb 100644
 --- a/nitrogen/generated/apple/c++/HybridLabelSpecSwift.cpp
 +++ b/nitrogen/generated/apple/c++/HybridLabelSpecSwift.cpp
-@@ -98,6 +98,14 @@ namespace margelo::nitro::renderer {
+@@ -98,6 +98,22 @@ namespace margelo::nitro::renderer {
      return _swiftPart.getLineCount();
    }
  
@@ -506,14 +1318,23 @@ index 02ffb77e04f6ff713ec3d43ae3283e005221a32d..4e2f665025ebd188316f64af25cfe2a5
 +    return _swiftPart.setStrikethrough(strikethrough);
 +  }
 +
++  swift::Optional<double> HybridLabelSpecSwift::getDarkColor() {
++    return _swiftPart.getDarkColor();
++  }
++
++  void HybridLabelSpecSwift::setDarkColor(const swift::Optional<double>& darkColor) {
++    return _swiftPart.setDarkColor(darkColor);
++  }
++
    // Methods
  
    // Constructor
-@@ -123,6 +131,7 @@ namespace margelo::nitro::renderer {
+@@ -123,6 +139,8 @@ namespace margelo::nitro::renderer {
        clazz.registerHybridProperty("ellipsizeMode", &HybridLabelSpecSwift::getEllipsizeMode, &HybridLabelSpecSwift::setEllipsizeMode);
        clazz.registerHybridProperty("iosRenderer", &HybridLabelSpecSwift::getIosRenderer);
        clazz.registerHybridProperty("lineCount", &HybridLabelSpecSwift::getLineCount);
 +      clazz.registerHybridProperty("strikethrough", &HybridLabelSpecSwift::getStrikethrough, &HybridLabelSpecSwift::setStrikethrough);
++      clazz.registerHybridProperty("darkColor", &HybridLabelSpecSwift::getDarkColor, &HybridLabelSpecSwift::setDarkColor);
        clazz.registerHybridConstructor(&HybridLabelSpecSwift::constructor);
      });
      return hybridClass;
@@ -544,16 +1365,102 @@ index dd6e1ebcfd45c37cc100e5922fc424cd58157b4d..234f25b11ea1e927ebb7337b05ca3143
        clazz.registerHybridMethod("setOnScroll", &HybridScrollViewSpecSwift::setOnScroll);
        clazz.registerHybridConstructor(&HybridScrollViewSpecSwift::constructor);
      });
+diff --git a/nitrogen/generated/apple/c++/HybridViewSpecSwift.cpp b/nitrogen/generated/apple/c++/HybridViewSpecSwift.cpp
+index bd6280e4f82a9c7b6945393cdf5ff66c195a875e..3f336367ff91236eca7e88fd502c0fb8867aa7ae 100644
+--- a/nitrogen/generated/apple/c++/HybridViewSpecSwift.cpp
++++ b/nitrogen/generated/apple/c++/HybridViewSpecSwift.cpp
+@@ -129,6 +129,27 @@ namespace margelo::nitro::renderer {
+     }
+   }
+ 
++  void HybridViewSpecSwift::setDynamicBackgroundColor(double light, double dark) {
++    auto __result = _swiftPart.setDynamicBackgroundColor(light, dark);
++    if (__result.hasError()) [[unlikely]] {
++      std::rethrow_exception(__result.error());
++    }
++  }
++
++  void HybridViewSpecSwift::setDynamicBorderColor(double light, double dark) {
++    auto __result = _swiftPart.setDynamicBorderColor(light, dark);
++    if (__result.hasError()) [[unlikely]] {
++      std::rethrow_exception(__result.error());
++    }
++  }
++
++  void HybridViewSpecSwift::setPressedStyle(const swift::Optional<::NitroUIRenderer::PressedStyle>& style) {
++    auto __result = _swiftPart.setPressedStyle(style);
++    if (__result.hasError()) [[unlikely]] {
++      std::rethrow_exception(__result.error());
++    }
++  }
++
+   void HybridViewSpecSwift::setTranslation(double x, double y, double z) {
+     auto __result = _swiftPart.setTranslation(x, y, z);
+     if (__result.hasError()) [[unlikely]] {
+@@ -252,6 +273,9 @@ namespace margelo::nitro::renderer {
+       clazz.registerHybridMethod("setBackgroundColor", &HybridViewSpecSwift::setBackgroundColor);
+       clazz.registerHybridMethod("setHidden", &HybridViewSpecSwift::setHidden);
+       clazz.registerHybridMethod("setBorderColor", &HybridViewSpecSwift::setBorderColor);
++      clazz.registerHybridMethod("setDynamicBackgroundColor", &HybridViewSpecSwift::setDynamicBackgroundColor);
++      clazz.registerHybridMethod("setDynamicBorderColor", &HybridViewSpecSwift::setDynamicBorderColor);
++      clazz.registerHybridMethod("setPressedStyle", &HybridViewSpecSwift::setPressedStyle);
+       clazz.registerHybridMethod("setTranslation", &HybridViewSpecSwift::setTranslation);
+       clazz.registerHybridMethod("setScale", &HybridViewSpecSwift::setScale);
+       clazz.registerHybridMethod("setRotation", &HybridViewSpecSwift::setRotation);
+diff --git a/nitrogen/generated/apple/c++/PressedStyle-Swift.cpp b/nitrogen/generated/apple/c++/PressedStyle-Swift.cpp
+new file mode 100644
+index 0000000000000000000000000000000000000000..5d593b9a749ac29fd0ad03ef83edb69b11976248
+--- /dev/null
++++ b/nitrogen/generated/apple/c++/PressedStyle-Swift.cpp
+@@ -0,0 +1,36 @@
++///
++/// PressedStyle-Swift.cpp
++/// This file was generated by nitrogen. DO NOT MODIFY THIS FILE.
++/// https://github.com/margelo/nitro
++/// Copyright © Marc Rousavy @ Margelo
++///
++
++#include <NitroUIRenderer/private/PressedStyle-Swift.hpp>
++#include <NitroUIRenderer/private/NitroUIRenderer-Swift-Cxx-Umbrella.hpp>
++#include <NitroModules/PropNameIDCache.hpp>
++
++namespace margelo::nitro {
++
++  ::NitroUIRenderer::PressedStyle JSIConverter<::NitroUIRenderer::PressedStyle>::fromJSI(jsi::Runtime& runtime, const jsi::Value& value) {
++    auto object = value.asObject(runtime);
++    return ::NitroUIRenderer::PressedStyle::init_cxx(JSIConverter<swift::Optional<double>>::fromJSI(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "opacity"))), JSIConverter<swift::Optional<double>>::fromJSI(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "scale"))), JSIConverter<swift::Optional<double>>::fromJSI(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "backgroundColor"))), JSIConverter<swift::Optional<double>>::fromJSI(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "borderColor"))), JSIConverter<swift::Optional<double>>::fromJSI(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "duration"))));
++  }
++
++  jsi::Value JSIConverter<::NitroUIRenderer::PressedStyle>::toJSI(jsi::Runtime& runtime, const ::NitroUIRenderer::PressedStyle& value) {
++    jsi::Object object(runtime);
++    object.setProperty(runtime, PropNameIDCache::get(runtime, "opacity"), JSIConverter<swift::Optional<double>>::toJSI(runtime, value.getOpacity_cxx()));
++    object.setProperty(runtime, PropNameIDCache::get(runtime, "scale"), JSIConverter<swift::Optional<double>>::toJSI(runtime, value.getScale_cxx()));
++    object.setProperty(runtime, PropNameIDCache::get(runtime, "backgroundColor"), JSIConverter<swift::Optional<double>>::toJSI(runtime, value.getBackgroundColor_cxx()));
++    object.setProperty(runtime, PropNameIDCache::get(runtime, "borderColor"), JSIConverter<swift::Optional<double>>::toJSI(runtime, value.getBorderColor_cxx()));
++    object.setProperty(runtime, PropNameIDCache::get(runtime, "duration"), JSIConverter<swift::Optional<double>>::toJSI(runtime, value.getDuration_cxx()));
++    return object;
++  }
++
++  bool JSIConverter<::NitroUIRenderer::PressedStyle>::canConvert(jsi::Runtime& runtime, const jsi::Value& value) {
++    if (!value.isObject()) return false;
++    auto object = value.getObject(runtime);
++    if (!isPlainObject(runtime, object)) return false;
++    return JSIConverter<swift::Optional<double>>::canConvert(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "opacity"))) && JSIConverter<swift::Optional<double>>::canConvert(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "scale"))) && JSIConverter<swift::Optional<double>>::canConvert(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "backgroundColor"))) && JSIConverter<swift::Optional<double>>::canConvert(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "borderColor"))) && JSIConverter<swift::Optional<double>>::canConvert(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "duration")));
++  }
++
++} // namespace margelo::nitro
 diff --git a/nitrogen/generated/apple/c++/include/NitroUIRenderer/private/HybridLabelSpecSwift.hpp b/nitrogen/generated/apple/c++/include/NitroUIRenderer/private/HybridLabelSpecSwift.hpp
-index b772f4a4dea168caa9df71e7d3ba3efba76625b9..bd761646242851b09cf55f5332c51abe5f39e417 100644
+index b772f4a4dea168caa9df71e7d3ba3efba76625b9..0812f3af588bf9416256e63b82d19b3c3fb94348 100644
 --- a/nitrogen/generated/apple/c++/include/NitroUIRenderer/private/HybridLabelSpecSwift.hpp
 +++ b/nitrogen/generated/apple/c++/include/NitroUIRenderer/private/HybridLabelSpecSwift.hpp
-@@ -76,6 +76,8 @@ namespace margelo::nitro::renderer {
+@@ -76,6 +76,10 @@ namespace margelo::nitro::renderer {
      void setEllipsizeMode(::NitroUIRenderer::EllipsizeMode ellipsizeMode);
      ::NitroUIRenderer::IOSTextRenderer getIosRenderer();
      double getLineCount();
 +    swift::Optional<bool> getStrikethrough();
 +    void setStrikethrough(const swift::Optional<bool>& strikethrough);
++    swift::Optional<double> getDarkColor();
++    void setDarkColor(const swift::Optional<double>& darkColor);
      // Methods
      // Constructor
      static ::NitroUIRenderer::HybridLabelSpec_cxx constructor(const swift::Optional<::NitroUIRenderer::IOSTextRenderer>& iosRenderer);
@@ -570,23 +1477,79 @@ index f548c501c0f1211881e7275e532bb2fb6ed69fe1..50d0fa09ee06af6c444b5f684d497972
      // Methods
      void setOnScroll(const swift::Optional<Callback<void(const ::NitroUIRenderer::ScrollEvent&)>>& callback);
      // Constructor
+diff --git a/nitrogen/generated/apple/c++/include/NitroUIRenderer/private/HybridViewSpecSwift.hpp b/nitrogen/generated/apple/c++/include/NitroUIRenderer/private/HybridViewSpecSwift.hpp
+index 90b0663ebb3d870c3e5f766f223e085df9a7ebb0..b0b59f8b6ceecbe48268942df90d40480c436913 100644
+--- a/nitrogen/generated/apple/c++/include/NitroUIRenderer/private/HybridViewSpecSwift.hpp
++++ b/nitrogen/generated/apple/c++/include/NitroUIRenderer/private/HybridViewSpecSwift.hpp
+@@ -82,6 +82,9 @@ namespace margelo::nitro::renderer {
+     void setBackgroundColor(const swift::Optional<double>& color);
+     void setHidden(bool hidden);
+     void setBorderColor(const swift::Optional<double>& color);
++    void setDynamicBackgroundColor(double light, double dark);
++    void setDynamicBorderColor(double light, double dark);
++    void setPressedStyle(const swift::Optional<::NitroUIRenderer::PressedStyle>& style);
+     void setTranslation(double x, double y, double z);
+     void setScale(double x, double y, double z);
+     void setRotation(double degrees);
+diff --git a/nitrogen/generated/apple/c++/include/NitroUIRenderer/private/NitroUIRenderer-Swift-Cxx-Umbrella.hpp b/nitrogen/generated/apple/c++/include/NitroUIRenderer/private/NitroUIRenderer-Swift-Cxx-Umbrella.hpp
+index 9091acbcb3ab25bfdfd70b15d13cd2059f6a8346..b16279cf32f630f3644a8af4e3b02db1bf03c6d9 100644
+--- a/nitrogen/generated/apple/c++/include/NitroUIRenderer/private/NitroUIRenderer-Swift-Cxx-Umbrella.hpp
++++ b/nitrogen/generated/apple/c++/include/NitroUIRenderer/private/NitroUIRenderer-Swift-Cxx-Umbrella.hpp
+@@ -61,6 +61,7 @@
+ #include <NitroUIRenderer/private/CornerCurve-Swift.hpp>
+ #include <NitroUIRenderer/private/Point3D-Swift.hpp>
+ #include <NitroUIRenderer/private/Frame-Swift.hpp>
++#include <NitroUIRenderer/private/PressedStyle-Swift.hpp>
+ #include <NitroUIRenderer/private/HybridGestureRecognizerSpec_cxx-Swift.hpp>
+ #include <NitroUIRenderer/private/AnimationCurve-Swift.hpp>
+ #include <NitroUIRenderer/private/Point-Swift.hpp>
+diff --git a/nitrogen/generated/apple/c++/include/NitroUIRenderer/private/PressedStyle-Swift.hpp b/nitrogen/generated/apple/c++/include/NitroUIRenderer/private/PressedStyle-Swift.hpp
+new file mode 100644
+index 0000000000000000000000000000000000000000..8d34aa8661048c199b4150d3977160543c177e79
+--- /dev/null
++++ b/nitrogen/generated/apple/c++/include/NitroUIRenderer/private/PressedStyle-Swift.hpp
+@@ -0,0 +1,23 @@
++///
++/// PressedStyle-Swift.hpp
++/// This file was generated by nitrogen. DO NOT MODIFY THIS FILE.
++/// https://github.com/margelo/nitro
++/// Copyright © Marc Rousavy @ Margelo
++///
++
++#pragma once
++
++#include <NitroModules/JSIConverter.hpp>
++// Forward declaration of `PressedStyle` to properly resolve imports.
++namespace NitroUIRenderer { class PressedStyle; }
++
++namespace margelo::nitro {
++
++  template <>
++  struct JSIConverter<::NitroUIRenderer::PressedStyle> {
++    static ::NitroUIRenderer::PressedStyle fromJSI(jsi::Runtime& runtime, const jsi::Value& value);
++    static jsi::Value toJSI(jsi::Runtime& runtime, const ::NitroUIRenderer::PressedStyle& value);
++    static bool canConvert(jsi::Runtime& runtime, const jsi::Value& value);
++  };
++
++} // namespace margelo::nitro
 diff --git a/nitrogen/generated/apple/swift/HybridLabelSpec.swift b/nitrogen/generated/apple/swift/HybridLabelSpec.swift
-index 272329e48760356f7934f2b74b0a31895829f4d6..2bc16d848d12717862cae0b631db221ff13fb368 100644
+index 272329e48760356f7934f2b74b0a31895829f4d6..1d0207210bd59fb29944c1568c529b671ad3805f 100644
 --- a/nitrogen/generated/apple/swift/HybridLabelSpec.swift
 +++ b/nitrogen/generated/apple/swift/HybridLabelSpec.swift
-@@ -24,6 +24,7 @@ public protocol HybridLabelSpec_protocol: HybridLabelSpec_base, HybridObject, Hy
+@@ -24,6 +24,8 @@ public protocol HybridLabelSpec_protocol: HybridLabelSpec_base, HybridObject, Hy
    var ellipsizeMode: EllipsizeMode { get set }
    var iosRenderer: IOSTextRenderer { get }
    var lineCount: Double { get }
 +  var strikethrough: Bool? { get set }
++  var darkColor: Double? { get set }
  
    // Methods
  
 diff --git a/nitrogen/generated/apple/swift/HybridLabelSpec_cxx.swift b/nitrogen/generated/apple/swift/HybridLabelSpec_cxx.swift
-index e74016af3fd821c3ba787e7caae004f8e0e7a25a..4a5a41a55706bcb062d49be94bd767f91dfb359f 100644
+index e74016af3fd821c3ba787e7caae004f8e0e7a25a..45b21d0997a298c06ac5beac59cb47f7b45848db 100644
 --- a/nitrogen/generated/apple/swift/HybridLabelSpec_cxx.swift
 +++ b/nitrogen/generated/apple/swift/HybridLabelSpec_cxx.swift
-@@ -224,6 +224,15 @@ public final class HybridLabelSpec_cxx: HybridViewSpec_cxx {
+@@ -224,6 +224,24 @@ public final class HybridLabelSpec_cxx: HybridViewSpec_cxx {
      return value
    }
  
@@ -597,6 +1560,15 @@ index e74016af3fd821c3ba787e7caae004f8e0e7a25a..4a5a41a55706bcb062d49be94bd767f9
 +
 +  public final func setStrikethrough(strikethrough: Bool?) -> Void {
 +    __implementation.strikethrough = strikethrough
++  }
++
++  public final func getDarkColor() -> Double? {
++    let value = __implementation.darkColor
++    return value
++  }
++
++  public final func setDarkColor(darkColor: Double?) -> Void {
++    __implementation.darkColor = darkColor
 +  }
 +
    // Methods
@@ -634,6 +1606,142 @@ index 8ee62ef9b5302d621b5151e046cfab621e35fd31..0e4d883bee0f328a25b7f5575f30aafd
    // Methods
  
    public final func setOnScroll(callback: (margelo.nitro.renderer.swift_bridge.Callback_void___NitroUIRenderer__ScrollEvent)?) -> bridge.Result_void {
+diff --git a/nitrogen/generated/apple/swift/HybridViewSpec.swift b/nitrogen/generated/apple/swift/HybridViewSpec.swift
+index 1db11b249dfbaf00dc9a45bf48f771ad112c4f7a..a4553bc016199303377e891e72676332688ea93f 100644
+--- a/nitrogen/generated/apple/swift/HybridViewSpec.swift
++++ b/nitrogen/generated/apple/swift/HybridViewSpec.swift
+@@ -33,6 +33,9 @@ public protocol HybridViewSpec_protocol: HybridViewSpec_base, HybridObject, View
+   func setBackgroundColor(color: Double?) throws -> Void
+   func setHidden(hidden: Bool) throws -> Void
+   func setBorderColor(color: Double?) throws -> Void
++  func setDynamicBackgroundColor(light: Double, dark: Double) throws -> Void
++  func setDynamicBorderColor(light: Double, dark: Double) throws -> Void
++  func setPressedStyle(style: PressedStyle?) throws -> Void
+   func setTranslation(x: Double, y: Double, z: Double) throws -> Void
+   func setScale(x: Double, y: Double, z: Double) throws -> Void
+   func setRotation(degrees: Double) throws -> Void
+diff --git a/nitrogen/generated/apple/swift/HybridViewSpec_cxx.swift b/nitrogen/generated/apple/swift/HybridViewSpec_cxx.swift
+index 2f79927397902214d917d61d0c2d2c6c3feb24fb..d260f9c85fb1cb31c3d39eaa00afc48f9f7cd685 100644
+--- a/nitrogen/generated/apple/swift/HybridViewSpec_cxx.swift
++++ b/nitrogen/generated/apple/swift/HybridViewSpec_cxx.swift
+@@ -257,6 +257,33 @@ open class HybridViewSpec_cxx {
+     }
+   }
+ 
++  public final func setDynamicBackgroundColor(light: Double, dark: Double) -> bridge.Result_void {
++    do {
++      try __implementation.setDynamicBackgroundColor(light: light, dark: dark)
++      return bridge.Result_void.withValue()
++    } catch {
++      return bridge.Result_void.withError(error.toCpp())
++    }
++  }
++
++  public final func setDynamicBorderColor(light: Double, dark: Double) -> bridge.Result_void {
++    do {
++      try __implementation.setDynamicBorderColor(light: light, dark: dark)
++      return bridge.Result_void.withValue()
++    } catch {
++      return bridge.Result_void.withError(error.toCpp())
++    }
++  }
++
++  public final func setPressedStyle(style: PressedStyle?) -> bridge.Result_void {
++    do {
++      try __implementation.setPressedStyle(style: style)
++      return bridge.Result_void.withValue()
++    } catch {
++      return bridge.Result_void.withError(error.toCpp())
++    }
++  }
++
+   public final func setTranslation(x: Double, y: Double, z: Double) -> bridge.Result_void {
+     do {
+       try __implementation.setTranslation(x: x, y: y, z: z)
+diff --git a/nitrogen/generated/apple/swift/PressedStyle.swift b/nitrogen/generated/apple/swift/PressedStyle.swift
+new file mode 100644
+index 0000000000000000000000000000000000000000..c948d83745d8b9e68ebc84019449f94f65316ecd
+--- /dev/null
++++ b/nitrogen/generated/apple/swift/PressedStyle.swift
+@@ -0,0 +1,56 @@
++///
++/// PressedStyle.swift
++/// This file was generated by nitrogen. DO NOT MODIFY THIS FILE.
++/// https://github.com/margelo/nitro
++/// Copyright © Marc Rousavy @ Margelo
++///
++
++internal import NitroModules
++internal import CxxStdlib
++
++@_expose(Cxx)
++public struct PressedStyle: Equatable, Hashable, Sendable {
++  public let opacity: Double?
++  public let scale: Double?
++  public let backgroundColor: Double?
++  public let borderColor: Double?
++  public let duration: Double?
++
++  public init(opacity: Double?, scale: Double?, backgroundColor: Double?, borderColor: Double?, duration: Double?) {
++    self.opacity = opacity
++    self.scale = scale
++    self.backgroundColor = backgroundColor
++    self.borderColor = borderColor
++    self.duration = duration
++  }
++
++  @_spi(NitroCxx)
++  public static func init_cxx(_ opacity: Double?, _ scale: Double?, _ backgroundColor: Double?, _ borderColor: Double?, _ duration: Double?) -> Self {
++    return Self(opacity: opacity, scale: scale, backgroundColor: backgroundColor, borderColor: borderColor, duration: duration)
++  }
++
++  @_spi(NitroCxx)
++  public borrowing func getOpacity_cxx() -> Double? {
++    return self.opacity
++  }
++
++  @_spi(NitroCxx)
++  public borrowing func getScale_cxx() -> Double? {
++    return self.scale
++  }
++
++  @_spi(NitroCxx)
++  public borrowing func getBackgroundColor_cxx() -> Double? {
++    return self.backgroundColor
++  }
++
++  @_spi(NitroCxx)
++  public borrowing func getBorderColor_cxx() -> Double? {
++    return self.borderColor
++  }
++
++  @_spi(NitroCxx)
++  public borrowing func getDuration_cxx() -> Double? {
++    return self.duration
++  }
++}
+diff --git a/src/ColorValue.ts b/src/ColorValue.ts
+index 066b0ff40675ac624039e22f53a458577c10c6cc..5bead00843e73ceb352607a8053ebfc66ce2d875 100644
+--- a/src/ColorValue.ts
++++ b/src/ColorValue.ts
+@@ -6,6 +6,17 @@ import { normalizeColor } from "./normalizeColor";
+  */
+ export type ColorValue = number | string;
+ 
++/**
++ * [flyck patch] A colour per colour scheme. Native views switch between them on a scheme change
++ * without JavaScript, including views that are hidden or on a screen back in a stack.
++ */
++export type DynamicColor = { readonly light: ColorValue; readonly dark: ColorValue };
++
++/** [flyck patch] Whether a value is a {@linkcode DynamicColor}. */
++export function isDynamicColor(value: unknown): value is DynamicColor {
++  return typeof value === "object" && value !== null && "light" in value && "dark" in value;
++}
++
+ /**
+  * Converts a {@linkcode ColorValue} to the 0xRRGGBBAA number that native views take.
+  * @throws If the value is not a valid color.
 diff --git a/src/NitroRendererHostConfig.ts b/src/NitroRendererHostConfig.ts
 index d32b73bb889625bed69b2bef56b5b62e593da553..fb81e5a6ebf2a0c3274cbfd2dae4bb8480ccbde0 100644
 --- a/src/NitroRendererHostConfig.ts
@@ -652,6 +1760,100 @@ index d32b73bb889625bed69b2bef56b5b62e593da553..fb81e5a6ebf2a0c3274cbfd2dae4bb84
        const layoutNode = getViewLayoutNode(instance);
        mountedViews.delete(layoutNode);
        // TODO: eagerly "gc", figure out if this is a good idea performance wise
+diff --git a/src/StylePropSetters.ts b/src/StylePropSetters.ts
+index 57e8d4829b084c1e419dd06292d5ec45b8fef13e..ed1332c0ffc0331523aabc3948062e81cfc0f2e4 100644
+--- a/src/StylePropSetters.ts
++++ b/src/StylePropSetters.ts
+@@ -6,7 +6,7 @@ import type { View } from "./specs/View.nitro";
+ import type { StrictMap } from "./types/StrictMap";
+ import { groupPropSetter, type PropSetter } from "./PropSetter";
+ import { arePropArraysEqual } from "./utils/arePropArraysEqual";
+-import { processColor } from "./ColorValue";
++import { isDynamicColor, processColor } from "./ColorValue";
+ 
+ type CommonStyleProps = Omit<SharedStyleProps, "background">;
+ const StrictMap: StrictMap<keyof CommonStyleProps, PropSetter<View, CommonStyleProps, PropertyKey>> = Map;
+@@ -50,7 +50,10 @@ const sharedStylePropSetters = new StrictMap([
+   [
+     "borderColor",
+     (view, props) => {
+-      view.setBorderColor(props.borderColor === undefined ? undefined : processColor(props.borderColor));
++      const color = props.borderColor;
++      // [flyck patch] A colour pair follows the colour scheme natively.
++      if (isDynamicColor(color)) view.setDynamicBorderColor(processColor(color.light), processColor(color.dark));
++      else view.setBorderColor(color === undefined ? undefined : processColor(color));
+     },
+   ],
+   [
+@@ -92,7 +95,10 @@ const sharedStylePropSetters = new StrictMap([
+ 
+ export const stylePropSetters = new Map<keyof SharedStyleProps, PropSetter<View, SharedStyleProps, PropertyKey>>(sharedStylePropSetters);
+ stylePropSetters.set("background", (view, props) => {
+-  view.setBackgroundColor(props.background === undefined ? undefined : processColor(props.background));
++  const background = props.background;
++  // [flyck patch] A colour pair follows the colour scheme natively.
++  if (isDynamicColor(background)) view.setDynamicBackgroundColor(processColor(background.light), processColor(background.dark));
++  else view.setBackgroundColor(background === undefined ? undefined : processColor(background));
+ });
+ 
+ export const containerStylePropSetters = new Map<keyof StyleProps, PropSetter<ContainerView, StyleProps, PropertyKey>>(
+@@ -100,12 +106,17 @@ export const containerStylePropSetters = new Map<keyof StyleProps, PropSetter<Co
+ );
+ containerStylePropSetters.set("background", (view, props, _, previousProps) => {
+   const background = props.background;
++  // [flyck patch] A colour pair follows the colour scheme natively.
++  if (isDynamicColor(background)) {
++    view.setDynamicBackgroundColor(processColor(background.light), processColor(background.dark));
++    return;
++  }
+   if (typeof background === "number" || typeof background === "string" || background === undefined) {
+     view.setBackgroundColor(background === undefined ? undefined : processColor(background));
+     return;
+   }
+   const previous = previousProps?.background;
+-  if (previous !== undefined && typeof previous === "object") {
++  if (previous !== undefined && typeof previous === "object" && !isDynamicColor(previous)) {
+     const sameGradient = areGradientsEqual(background, previous);
+     if (sameGradient) {
+       return;
+diff --git a/src/ViewPropSetters.ts b/src/ViewPropSetters.ts
+index 1559456fe3b692b628f844a0e2f2064ff443f685..180e75c532feed16de51f2420368d062549a196b 100644
+--- a/src/ViewPropSetters.ts
++++ b/src/ViewPropSetters.ts
+@@ -3,7 +3,7 @@ import { applyStyleProps, stylePropSetters } from "./StylePropSetters";
+ import type { SharedStyleProps } from "./components/View";
+ import type { GestureRecognizer } from "./specs/Gestures/GestureRecognizer.nitro";
+ import type { LayoutStyleProps } from "./types/LayoutStyleProps";
+-import type { View } from "./specs/View.nitro";
++import type { PressedStyle, View } from "./specs/View.nitro";
+ import type { ColorValue } from "./ColorValue";
+ 
+ // Props other packages add to every component through declaration merging. Declare them optional.
+@@ -17,6 +17,11 @@ export type ViewProps<Background = ColorValue> = ViewPropsExtension & {
+   /** Recognizers attached to this view. Each callback receives the view as its second argument. */
+   gestureRecognizers?: GestureRecognizer[];
+   isUserInteractionEnabled?: boolean
++  /**
++   * [flyck patch] Values native shows while a touch is down on the view and restores when it lifts,
++   * with no JavaScript round trip. Android applies it to container views only.
++   */
++  pressedStyle?: PressedStyle
+ }
+ 
+ export const viewPropsSetters: {
+@@ -36,4 +41,12 @@ export const viewPropsSetters: {
+   isUserInteractionEnabled: (view: View, value?: boolean) => {
+     view.isUserInteractionEnabled = value ?? true
+   },
++  pressedStyle: (view: View, value?: PressedStyle, previous?: PressedStyle) => {
++    if (
++      value !== undefined && previous !== undefined && value.opacity === previous.opacity &&
++      value.scale === previous.scale && value.backgroundColor === previous.backgroundColor &&
++      value.borderColor === previous.borderColor && value.duration === previous.duration
++    ) return
++    view.setPressedStyle(value)
++  },
+ };
 diff --git a/src/components/List/List.tsx b/src/components/List/List.tsx
 index 3956d4e77d583c65864e99f4451dbbb7b3c1e4cf..fe443631d2a11f5ca75359623b5ae686a02865ac 100644
 --- a/src/components/List/List.tsx
@@ -1112,10 +2314,19 @@ index 916c8e83d4f2b6bdc216a33a94b0396ab960a59f..e77567ecdef1ce17d231d30eb86f1788
  );
  
 diff --git a/src/components/Text.tsx b/src/components/Text.tsx
-index eac6310ec57b774519cf38bb7acdbaae6f9bd342..4d6ea86d087c65212977343a4c23a0b84c431693 100644
+index eac6310ec57b774519cf38bb7acdbaae6f9bd342..f8567581cbc9e7706082b2801d9cf7b526bf512e 100644
 --- a/src/components/Text.tsx
 +++ b/src/components/Text.tsx
-@@ -33,15 +33,57 @@ type CoreTextRendererProps = {
+@@ -3,7 +3,7 @@ import { registerView } from "../ViewRegistry";
+ import { viewPropsSetters } from "../ViewPropSetters";
+ import type { FontAsset } from "../types/FontAsset";
+ import type { SharedViewProps } from "./View";
+-import { processColor, type ColorValue } from "../ColorValue";
++import { isDynamicColor, processColor, type ColorValue, type DynamicColor } from "../ColorValue";
+ 
+ /** Line limit and iOS renderer of a {@linkcode Text} that can wrap. */
+ type LabelRendererProps = {
+@@ -33,15 +33,60 @@ type CoreTextRendererProps = {
  export type TextProps = Omit<SharedViewProps, "children"> &
    Partial<Pick<Label,
      "text" | "fontSize" | "fontWeight" |
@@ -1123,8 +2334,12 @@ index eac6310ec57b774519cf38bb7acdbaae6f9bd342..4d6ea86d087c65212977343a4c23a0b8
 +    "lineHeight" | "textAlign" | "ellipsizeMode" | "strikethrough"
    >> & {
 -    /** Text color. Defaults to opaque black. */
-+    /** Text color. Defaults to the colour set with `setDefaultTextColor`, opaque black until then. */
-     color?: ColorValue;
+-    color?: ColorValue;
++    /**
++     * Text color. Defaults to the colour set with `setDefaultTextColor`, opaque black until then.
++     * [flyck patch] A {@linkcode DynamicColor} follows the colour scheme natively.
++     */
++    color?: ColorValue | DynamicColor;
      children?: string | string[];
      /** Font face imported from a .ttf or .otf file. Omit to use the system font. */
      font?: FontAsset;
@@ -1175,7 +2390,7 @@ index eac6310ec57b774519cf38bb7acdbaae6f9bd342..4d6ea86d087c65212977343a4c23a0b8
  interface TextInteraction {
    /** The `isUserInteractionEnabled` prop, if set. */
    explicit: boolean | undefined;
-@@ -61,7 +103,18 @@ function updateInteraction(view: Label, change: Partial<TextInteraction>) {
+@@ -61,7 +106,18 @@ function updateInteraction(view: Label, change: Partial<TextInteraction>) {
  
  export const Text = registerView(
    "Text",
@@ -1195,7 +2410,7 @@ index eac6310ec57b774519cf38bb7acdbaae6f9bd342..4d6ea86d087c65212977343a4c23a0b8
    {
      ...viewPropsSetters,
      text: (view, newText) => {
-@@ -74,8 +127,24 @@ export const Text = registerView(
+@@ -74,8 +130,31 @@ export const Text = registerView(
        }
        view.text = text;
      },
@@ -1205,10 +2420,17 @@ index eac6310ec57b774519cf38bb7acdbaae6f9bd342..4d6ea86d087c65212977343a4c23a0b8
 +      if (value === undefined) {
 +        defaultColored.add(view);
 +        view.color = defaultTextColor;
++      } else if (isDynamicColor(value)) {
++        // [flyck patch] The light colour, with native switching to the dark one.
++        defaultColored.delete(view);
++        view.darkColor = processColor(value.dark);
++        view.color = processColor(value.light);
++        return;
 +      } else {
 +        defaultColored.delete(view);
 +        view.color = processColor(value);
 +      }
++      if (view.darkColor !== undefined) view.darkColor = undefined;
 +    },
 +    fontSize(view, value) {
 +      if (value === undefined) {
@@ -1222,7 +2444,7 @@ index eac6310ec57b774519cf38bb7acdbaae6f9bd342..4d6ea86d087c65212977343a4c23a0b8
      fontWeight(view, value) { view.fontWeight = value ?? "regular"; },
      font(view, value) { view.font = value; },
      textAlign(view, value) { view.textAlign = value; },
-@@ -94,6 +163,7 @@ export const Text = registerView(
+@@ -94,6 +173,7 @@ export const Text = registerView(
      isUserInteractionEnabled(view, value) {
        updateInteraction(view, { explicit: value });
      },
@@ -1230,11 +2452,48 @@ index eac6310ec57b774519cf38bb7acdbaae6f9bd342..4d6ea86d087c65212977343a4c23a0b8
      gestureRecognizers(view, propValue) {
        updateInteraction(view, { hasGestures: propValue != null && propValue.length > 0 });
        // super:
+diff --git a/src/components/View.ts b/src/components/View.ts
+index 3a1dff45ef8eff8859fcd5bfb534b8e36ba716d5..d9cb947f2d834fd878dfd32e4cf59b69ac586c0e 100644
+--- a/src/components/View.ts
++++ b/src/components/View.ts
+@@ -5,7 +5,7 @@ import type { PropsWithChildren } from "react";
+ import type { View as ViewSpec } from "../specs/View.nitro";
+ import type { BoxShadowOptions, LinearGradientOptions } from "../specs/ContainerView.nitro";
+ import { applyStyleProps, containerStylePropSetters } from "../StylePropSetters";
+-import type { ColorValue } from "../ColorValue";
++import type { ColorValue, DynamicColor } from "../ColorValue";
+ 
+ export { type ViewSpec }
+ export type { ContainerView as ViewRef } from "../specs/ContainerView.nitro";
+@@ -40,9 +40,10 @@ export type SharedStyleProps<Background = ColorValue> =
+   TranslationStyleProps &
+   ScaleStyleProps &
+   RotationStyleProps & {
+-    borderColor?: ColorValue;
+-    /** A background fill. Omit to clear the fill. */
+-    background?: Background;
++    /** [flyck patch] A {@linkcode DynamicColor} follows the colour scheme natively. */
++    borderColor?: ColorValue | DynamicColor;
++    /** A background fill. Omit to clear the fill. A {@linkcode DynamicColor} follows the colour scheme natively. */
++    background?: Background | DynamicColor;
+   };
+ 
+ export type SharedViewProps = PropsWithChildren<ViewPropsFromViewPropSetters>;
 diff --git a/src/index.ts b/src/index.ts
-index 3447d5a31fd4697b7b9af81f14036bd85223a5d5..6c96f75a45c45aaf7bf814cb0ad7bd64974740cc 100644
+index 3447d5a31fd4697b7b9af81f14036bd85223a5d5..9e766ebc89b1ec7c19b4b20525fc38b136329ff1 100644
 --- a/src/index.ts
 +++ b/src/index.ts
-@@ -22,7 +22,7 @@ export type { ScrollEvent } from './specs/ScrollEvent'
+@@ -6,7 +6,8 @@ export * from './types/NitroUIReconcilerHostConfig'
+ export { Application, ViewController, Window, WindowScene } from './hybrids'
+ export * from './components/View'
+ export type { LayoutLength } from './types/LayoutStyleProps'
+-export { processColor, type ColorValue } from './ColorValue'
++export { processColor, isDynamicColor, type ColorValue, type DynamicColor } from './ColorValue'
++export type { PressedStyle } from './specs/View.nitro'
+ export * from './components/MaskedView'
+ export type { Point3D, CornerCurve } from './specs/View.nitro'
+ export type { Corner } from './specs/Corner'
+@@ -22,7 +23,7 @@ export type { ScrollEvent } from './specs/ScrollEvent'
  export * from './components/ScrollView'
  export * from './components/ScrollViewContent'
  export type { RefreshControl } from './components/RefreshControl'
@@ -1244,15 +2503,20 @@ index 3447d5a31fd4697b7b9af81f14036bd85223a5d5..6c96f75a45c45aaf7bf814cb0ad7bd64
    ListDataSource,
    type ListDataSourceConfig,
 diff --git a/src/specs/Label.nitro.ts b/src/specs/Label.nitro.ts
-index ff48416ad9075d8aac2a4fa314040712b23ee430..7514b529ca63e8da884b6e66c4c8d68d4d6ebfee 100644
+index ff48416ad9075d8aac2a4fa314040712b23ee430..6b8a8d62f595a80067124761ade60ebb6ed7cc5a 100644
 --- a/src/specs/Label.nitro.ts
 +++ b/src/specs/Label.nitro.ts
-@@ -66,4 +66,6 @@ export declare class Label extends View {
+@@ -66,4 +66,11 @@ export declare class Label extends View {
     * and the count ignores padding.
     */
    readonly lineCount: number
 +  /** Strikes every line of the text through, with the font's own line. Defaults to false. */
 +  strikethrough?: boolean
++  /**
++   * [flyck patch] The text colour in a dark interface, as 0xRRGGBBAA. When set, `color` is the light
++   * colour and native switches between them on a colour scheme change, without JavaScript.
++   */
++  darkColor?: number
  }
 diff --git a/src/specs/ScrollView.nitro.ts b/src/specs/ScrollView.nitro.ts
 index 9fa416c8073146459811186eebc754e0a0be64ac..88419091192e97e1c5bc738961ffd062792d8045 100644
@@ -1270,3 +2534,47 @@ index 9fa416c8073146459811186eebc754e0a0be64ac..88419091192e97e1c5bc738961ffd062
 +   */
 +  keyboardDismissMode?: string
  }
+diff --git a/src/specs/View.nitro.ts b/src/specs/View.nitro.ts
+index 3d8d7d63858db28294dc951e2e3a69b2173c8ffa..494665220b3f20bae041efcea26c51c114bc6e60 100644
+--- a/src/specs/View.nitro.ts
++++ b/src/specs/View.nitro.ts
+@@ -10,6 +10,19 @@ export * from '#nitro/View'
+ 
+ export type CornerCurve = "circular" | "continuous"
+ 
++/** [flyck patch] Values a view shows while pressed, applied natively. Omitted keys keep their value. */
++export type PressedStyle = {
++  opacity?: number
++  /** Uniform scale around the view's centre. */
++  scale?: number
++  /** 0xRRGGBBAA. */
++  backgroundColor?: number
++  /** 0xRRGGBBAA. */
++  borderColor?: number
++  /** Seconds the change animates over in both directions. Zero applies it at once. */
++  duration?: number
++}
++
+ export type Point3D = {
+   x: number
+   y: number
+@@ -73,6 +86,19 @@ export declare class View extends HybridObject {
+   borderWidth?: number
+   readonly borderColor?: number
+   setBorderColor(color?: number): void
++  /**
++   * [flyck patch] Sets a background that follows the colour scheme natively: `light` in a light
++   * interface and `dark` in a dark one, both `0xRRGGBBAA`. A scheme change reaches the view without
++   * JavaScript, including a view that is hidden or off screen. `setBackgroundColor` replaces it.
++   */
++  setDynamicBackgroundColor(light: number, dark: number): void
++  /** [flyck patch] The border colour counterpart of {@linkcode setDynamicBackgroundColor}. */
++  setDynamicBorderColor(light: number, dark: number): void
++  /**
++   * [flyck patch] Style values native applies while a touch is down on the view and restores when it
++   * lifts, without a JavaScript round trip. Pass `undefined` to remove it.
++   */
++  setPressedStyle(style?: PressedStyle): void
+   cornerRadius: number
+   /**
+    * The corners rounded by cornerRadius. Defaults to all four corners.
