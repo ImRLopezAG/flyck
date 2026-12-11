@@ -101,7 +101,7 @@ describe("createApp", () => {
     const own = JSON.parse(readFileSync(join(import.meta.dirname, "../package.json"), "utf8")) as { version: string };
     expect(manifest.dependencies.flyck).toBe(own.version);
     for (const name of ["nitro-ui-cli", "nitro-ui-core", "nitro-ui-navigation", "nitro-ui-renderer"]) {
-      expect(manifest.dependencies[name], name).toBe("0.4.0");
+      expect(manifest.dependencies[name], name).toBe("0.6.0");
     }
     expect(manifest.scripts.postinstall).toBe("nitro-ui prepare");
     expect(manifest.patchedDependencies).toBeUndefined();

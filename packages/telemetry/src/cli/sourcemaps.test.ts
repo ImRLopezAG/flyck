@@ -50,7 +50,11 @@ it("uploads the composed Release map, which resolves a bytecode frame to its ori
     // A Hermes Release frame is app:///main.hbc:1:<bytecode offset>.
     const map = new TraceMap(files["main.hbc.map"]!);
     expect(map.file).toBe("main.hbc");
-    expect(originalPositionFor(map, { line: 1, column: 40 })).toMatchObject({ source: "src/app.ts", line: 3, column: 2 });
+    expect(originalPositionFor(map, { line: 1, column: 40 })).toMatchObject({
+      source: "src/app.ts",
+      line: 3,
+      column: 2,
+    });
     expect(map.sourcesContent?.[0]).toContain("throw Error('original')");
   } finally {
     rmSync(root, { recursive: true, force: true });
@@ -67,9 +71,9 @@ it("reads each bundle's map from --map, where native builds write it", () => {
     writeFileSync(map, composedMap);
     const { files } = upload(["upload", "--release", "test", "--bundle", bundle, "--map", map]);
     expect(JSON.parse(files["main.hbc.map"]!).sources).toEqual(["src/app.ts"]);
-    expect(() => runSourcemaps(["upload", "--release", "test", "--bundle", bundle, "--map", map, "--map", map])).toThrow(
-      "one --map per --bundle",
-    );
+    expect(() =>
+      runSourcemaps(["upload", "--release", "test", "--bundle", bundle, "--map", map, "--map", map]),
+    ).toThrow("one --map per --bundle");
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
