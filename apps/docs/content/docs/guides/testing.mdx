@@ -37,6 +37,16 @@ The runner starts the host processes listed under `harness.servers` in `app.json
 
 Library unit tests in `packages/flyck` run under Vitest with `bun run test`.
 
+### In the workspace's CI
+
+Pull requests run the unit tests, lint, typecheck, the docs build and the packed-package checks (the `gate` job). Harness tests need a device, so CI doesn't run them: run them locally before you open a pull request that touches native code or navigation.
+
+CI builds the packed starter natively (the `minimal-app` job) only on pushes to `main` and on manual runs, never on pull requests. To build a branch natively, run the workflow by hand from the Actions tab or with:
+
+```bash
+gh workflow run ci.yml --ref <branch> -f platform=ios   # or android, or both
+```
+
 ## `renderRouter`
 
 ```tsx title="__tests__/testing.harness.tsx"

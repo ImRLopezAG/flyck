@@ -21,7 +21,7 @@
 
 Flyck is a mobile-only, file-based router for [Nitro UI](https://nitro-ui.com), built on `@tanstack/router-core`. Drop a file into `src/routes` and you get a typed, native screen. Stacks, tabs, split views, modals and sheets are the platform's own navigation controllers, kept in step with the router. React Native is not involved.
 
-> **Alpha.** APIs can change between alpha releases. Flyck runs on stock Nitro UI 0.4.0 from npm, with no forks and no patches in your app. Features that need unreleased Nitro UI work stay off on stock and say so with a dev warning.
+> **Alpha.** APIs can change between alpha releases. Flyck runs on stock Nitro UI 0.6.0 from npm, with no forks and no patches in your app. Features that need unreleased Nitro UI work stay off on stock and say so with a dev warning.
 
 ## Why Flyck
 
@@ -144,6 +144,8 @@ bun run build && bun run typecheck && bun run test && bun run lint && bun run fo
 ```
 
 The example apps apply a few Nitro UI patches from `patches/` while those changes wait upstream. Published packages never depend on them.
+
+CI runs the checks above on every pull request. It builds the starter natively on iOS and Android only on pushes to `main` and on manual runs, never on pull requests. To build a branch natively, run `gh workflow run ci.yml --ref <branch> -f platform=ios|android|both`.
 
 ## Releasing
 

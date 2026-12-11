@@ -8,6 +8,10 @@ Nearly all of the `minimal-app` CI time is the native compile inside `bun run ch
 | minimal-app (ios)     | 27–36 min | ~19 min           | ~17–18 min        |
 | minimal-app (android) | 24–32 min | ~18–19 min        | ~8 min            |
 
+Since PR #16, `minimal-app` runs only on pushes to `main` and on manual runs, never on pull
+requests. Build a branch natively with `gh workflow run ci.yml --ref <branch> -f platform=ios`
+(or `android`, or `both`, the default).
+
 ## What CI does (`scripts/ci-native-cache.sh`)
 
 - **One architecture per platform.** Nitro UI builds `arm64-v8a,x86_64` on Android and, for
