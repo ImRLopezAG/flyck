@@ -26,6 +26,7 @@ internal import UIKit
 //     data). The diffable data source hashed every identifier of the 10,000 rows on each update.
 // [13] Rows inserted above the reading position: it is placed inside the batch update, so UIKit
 //     binds no rows at the offset the insert would have shown for one pass (see apply).
+// [14] An anchored first snapshot is laid out at its anchor, not at the top first (see apply).
 // [7] Sticky rows (section headers): the current one is rendered into an overlay cell above the
 //     list and pushed out by the next, all on the main thread with no JavaScript per frame.
 //
@@ -472,9 +473,18 @@ final class FlyckCollectionView: UICollectionView, UICollectionViewDelegateFlowL
       reportScroll()
       updateSticky()
     }
+    guard let offset = anchoredOffset(contentSize: contentSize) else { return }
+    let current = isHorizontal ? contentOffset.x : contentOffset.y
+    guard abs(offset - current) >= 1 / traitCollection.displayScale else { return }
+    if isHorizontal { contentOffset.x = offset } else { contentOffset.y = offset }
+  }
+
+  /// The scroll-axis offset that aligns the anchored row in a list of `contentSize`, clamped to
+  /// the content; nil when there is no anchor to align.
+  private func anchoredOffset(contentSize: CGSize) -> CGFloat? {
     guard let anchorId, !fingerDown, bounds.width > 0, bounds.height > 0,
           let indexPath = path(of: anchorId),
-          let frame = itemFrame(at: indexPath) else { return }
+          let frame = itemFrame(at: indexPath) else { return nil }
     let padding = self.padding
     let target: CGFloat
     let limit: CGFloat
@@ -489,10 +499,7 @@ final class FlyckCollectionView: UICollectionView, UICollectionViewDelegateFlowL
       target = frame.minY - padding.top - slack
       limit = max(0, contentSize.height - bounds.height)
     }
-    let offset = min(limit, max(0, target))
-    let current = isHorizontal ? contentOffset.x : contentOffset.y
-    guard abs(offset - current) >= 1 / traitCollection.displayScale else { return }
-    if isHorizontal { contentOffset.x = offset } else { contentOffset.y = offset }
+    return min(limit, max(0, target))
   }
 
   // MARK: Sizes
@@ -771,6 +778,12 @@ final class FlyckCollectionView: UICollectionView, UICollectionViewDelegateFlowL
       collectionViewLayout.invalidateLayout()
       setCollectionViewLayout(declared ? fixed : flow, animated: false)
       if crossChanged { flow.invalidateLayout() }
+      // [14] An anchored list (a chat opening at its newest message) starts at its anchor. Laid out
+      // at offset 0 first, UIKit bound a screenful of the oldest rows (a React render each, 13 in
+      // the benchmark's chat) that the anchor then scrolled away from, before the rows shown.
+      if declared, kept == nil, let offset = anchoredOffset(contentSize: fixed.collectionViewContentSize) {
+        if isHorizontal { contentOffset.x = offset } else { contentOffset.y = offset }
+      }
       layoutIfNeeded()
       if let kept { restore(kept) }
       applied(generation: current)
