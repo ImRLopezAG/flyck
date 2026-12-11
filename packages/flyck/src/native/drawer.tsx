@@ -244,7 +244,12 @@ export function DrawerNavigator({ layoutId, children }: { layoutId: string; chil
     [],
   );
 
-  const onContentInsetChange = useMemo(() => (left: number, right: number) => setInset({ left, right }), []);
+  // A report of the same inset, as on each layout pass, keeps the state, so useDrawer() readers stay put.
+  const onContentInsetChange = useMemo(
+    () => (left: number, right: number) =>
+      setInset((current) => (current.left === left && current.right === right ? current : { left, right })),
+    [],
+  );
 
   useLayoutEffect(() => {
     if (host === undefined || parent === undefined) return;
