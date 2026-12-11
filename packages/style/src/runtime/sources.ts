@@ -5,6 +5,11 @@ import { useCallback, useSyncExternalStore } from "react";
 export interface ConditionSource<T> {
   get(): T;
   subscribe(onChange: () => void): () => void;
+  /**
+   * For a colour scheme source: it follows the platform's interface style, as one that forces a scheme
+   * through Nitro UI's `Appearance.setColorScheme` does. Native views then switch colour pairs themselves.
+   */
+  native?: boolean;
 }
 
 export interface WindowSize {
@@ -39,6 +44,7 @@ export function createConditionSource<T>(initial: T): ConditionSource<T> & { set
 }
 
 const systemColorScheme: ConditionSource<"light" | "dark"> = {
+  native: true,
   get: () => (Appearance.getColorScheme() === "dark" ? "dark" : "light"),
   subscribe(onChange) {
     const subscription = Appearance.addOnColorSchemeChangedListener(onChange);
@@ -48,6 +54,9 @@ const systemColorScheme: ConditionSource<"light" | "dark"> = {
 
 /** Whether the system asks for reduced motion. Set it from a native module that reads the setting. */
 export const reducedMotion = createConditionSource(false);
+
+/** The platform's colour scheme, the default source, which native views follow on their own. */
+export const platformColorScheme = systemColorScheme;
 
 const sources: ConditionSources = { colorScheme: systemColorScheme, reducedMotion };
 const changes = createConditionSource(0);
@@ -82,6 +91,12 @@ export const prefersReducedMotion = () => sources.reducedMotion.get();
 export function useSourceGeneration(enabled: boolean) {
   return useSource(changes, enabled, 0);
 }
+
+/**
+ * Whether the colour scheme follows the platform's interface style, so native views can switch colour
+ * pairs on their own. A source an app sets in JavaScript does not, and keeps the JavaScript path.
+ */
+export const colorSchemeIsNative = () => sources.colorScheme.native === true;
 
 /** The colour scheme now, read without subscribing. */
 export const currentColorScheme = () => sources.colorScheme.get();

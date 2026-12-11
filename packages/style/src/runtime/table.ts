@@ -41,6 +41,14 @@ export interface RootVariables {
 // After every build-time layer, so runtime values win over the stylesheet's fallbacks.
 const RUNTIME_ORDER = Number.MAX_SAFE_INTEGER / 2;
 const runtimeLayers = new Map<string, Layer[]>();
+/** Keys whose values include a variable the build treated as constant. */
+const overridingKeys = new Set<string>();
+
+/**
+ * Whether a value set at runtime replaces a variable the build resolved ahead, so styles the compiler
+ * worked out (such as colour pairs) must be resolved again against the live table.
+ */
+export const buildValuesOverridden = () => overridingKeys.size > 0;
 const warned = new Set<string>();
 
 /** Warns once per variable that classes compiled at build time do not follow a runtime value of it. */
@@ -68,7 +76,10 @@ export function setRootVariables(key: string, variables: RootVariables | undefin
   const previous = runtimeLayers.get(key);
   if (previous !== undefined) table.root = table.root.filter((layer) => !previous.includes(layer));
   runtimeLayers.delete(key);
+  overridingKeys.delete(key);
   if (variables !== undefined) {
+    const names = [variables.all, variables.light, variables.dark].flatMap((values) => Object.keys(values ?? {}));
+    if (names.some((name) => !isRuntimeVariable(name, table.runtime))) overridingKeys.add(key);
     if (process.env.NODE_ENV !== "production") warnStatic(variables);
     const layers: Layer[] = [];
     const add = (values: Readonly<Record<string, string>> | undefined, when: Layer["when"]) => {

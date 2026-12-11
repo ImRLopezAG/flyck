@@ -6,7 +6,7 @@ import com.margelo.nitroui.runtime.JSRuntime
 import java.lang.reflect.Method
 
 /**
- * Nitro UI behaviour that stock 0.4.0 lacks, reached by reflection so Flyck compiles and runs on
+ * Nitro UI behaviour that stock 0.6.0 lacks, reached by reflection so Flyck compiles and runs on
  * stock Nitro UI. Each feature probes once; when it is missing, it logs one warning naming what it
  * needs and does nothing. The only place Flyck names these classes; a test keeps it that way.
  */
@@ -55,7 +55,7 @@ object PatchedNitroUi {
   private fun backgroundJsMissing() =
     warnOnce(
       "androidBackgroundJs",
-      "a nitro-ui-runtime release with the process-owned runtime (none yet, 0.4.0 lacks it; no upstream PR yet)",
+      "a nitro-ui-runtime release with the process-owned runtime (none yet, 0.6.0 lacks it; no upstream PR yet)",
     )
 
   /** Whether JavaScript can run with no Activity. */
@@ -144,7 +144,7 @@ object PatchedNitroUi {
     val setProvider = hostSetBundleFileProvider
     val setFailed = hostSetBundleLoadFailed
     if (setProvider == null || setFailed == null) {
-      warnOnce("androidBundleProvider", "the nitro-ui-runtime bundle provider from Flyck's patch (0.4.0 lacks it)")
+      warnOnce("androidBundleProvider", "the nitro-ui-runtime bundle provider from Flyck's patch (0.6.0 lacks it)")
       return false
     }
     if (reflect("androidBundleProvider") { setProvider.invoke(host!!.instance, provider) } == null) return false

@@ -19,17 +19,16 @@ import {
   type SetStateAction,
 } from "react";
 import {
-  createListDataSource,
   List as NitroList,
+  ListDataSource,
   registerView,
-  type ListDataSource,
   type ListProps as NitroListProps,
   type ListRenderers,
   type ScrollEvent,
 } from "nitro-ui-renderer";
 
 // TEMPORARY native view: flyck's List is NitroUI's List (same component, data source and cell
-// recycling) on flyck's own native list view, which adds fixes NitroUI 0.4.0 lacks: exact item
+// recycling) on flyck's own native list view, which adds fixes NitroUI 0.6.0 lacks: exact item
 // sizes, keeping the reading position when rows change above the viewport, no anchoring under a
 // finger, programmatic scrolling and scroll metrics. See docs/upstream/nitro-ui-list.md.
 //
@@ -380,8 +379,8 @@ function DataList<T>(props: ListDataProps<T>) {
     stickyHeaderIndices,
     ...rest
   } = props;
-  const [source] = useState(() =>
-    createListDataSource<Record<string, unknown>>({ isContentEqualByType: anyType as never }),
+  const [source] = useState(
+    () => new ListDataSource<Record<string, unknown>>({ isContentEqualByType: anyType as never }),
   );
   const items = data ?? [];
   const leading = ListHeaderComponent ? 1 : 0;

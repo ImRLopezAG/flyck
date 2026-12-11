@@ -56,7 +56,7 @@ bun run check:minimal \
 
 Keep at least 15 GiB free. `--device` is only the iOS build destination; both
 platforms use `--build-only`, without installing or launching an app. The lock
-serializes native builds with other workers. CI uses `--platform ios` or
+serializes native builds with other workers. CI runs it on pushes to main and on manual runs (never on pull requests), with `--platform ios` or
 `--platform android` on separate macOS runners. The check creates an app using
 the packed starter, installs the packed core/UI/style on stock Nitro UI from npm,
 checks its lockfile and installed native modules, runs setup and prepare, builds

@@ -10,7 +10,7 @@ import {
   useSafeAreaInsets,
   type ViewRef,
 } from "nitro-ui-renderer";
-import { useCallback, useEffect, useMemo, useRef, useSyncExternalStore, type ReactNode } from "react";
+import { memo, useCallback, useEffect, useMemo, useRef, useSyncExternalStore, type ReactNode } from "react";
 import { Platform } from "nitro-ui-core";
 import { latestRouter } from "flyck/kit";
 import { useOptionalTheme } from "flyck/kit";
@@ -68,7 +68,15 @@ function useNativeLook(style: ResolvedToast["style"]): ResolvedToast["style"] {
   };
 }
 
-function ToastCard({ entry, reduceMotion }: { entry: QueuedToast; reduceMotion: boolean }): ReactNode {
+// Memoized: its stack re-renders for every toast at any position and on each keyboard or inset
+// change, and an entry never changes once queued.
+const ToastCard = memo(function ToastCard({
+  entry,
+  reduceMotion,
+}: {
+  entry: QueuedToast;
+  reduceMotion: boolean;
+}): ReactNode {
   const { id, toast, router } = entry;
   // Stable, so the action button's tap recogniser is made once.
   const dismiss = useCallback(() => toastQueue.dismiss(id), [id]);
@@ -162,7 +170,7 @@ function ToastCard({ entry, reduceMotion }: { entry: QueuedToast; reduceMotion: 
       )}
     </View>
   );
-}
+});
 
 function ToastActionButton({
   toast,

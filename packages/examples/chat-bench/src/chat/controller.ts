@@ -1,4 +1,4 @@
-import { createListDataSource, type ListDataSource, type ScrollEvent, type ViewRef } from "nitro-ui-renderer";
+import { ListDataSource, type ScrollEvent, type ViewRef } from "nitro-ui-renderer";
 import type { ShareAnchorView } from "@flyck/share";
 import type { AddOptions, ChatChange, ChatEngine, ChatRows, MessageRow, SendStatus } from "./engine";
 
@@ -38,7 +38,7 @@ export class ChatController {
 
   constructor(readonly engine: ChatEngine) {
     // Rows never change once made, so a retained row is equal by identity: no rebinding on a page.
-    this.source = createListDataSource<ChatRows>({
+    this.source = new ListDataSource<ChatRows>({
       isContentEqualByType: {
         day: (a, b) => a.data === b.data,
         text: (a, b) => a.data === b.data,

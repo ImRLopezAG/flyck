@@ -40,7 +40,7 @@ const database = await turso({ path: "notes.db" });
 const db = drizzle(database);
 ```
 
-`turso()` with no arguments opens `{ path: "app.db" }`. Relative paths use Application Support on iOS and the app's files directory on Android. By default the database is local-only and makes no network requests.
+`turso()` (also exported as `open`) with no arguments opens `{ path: "app.db" }`. Relative paths use Application Support on iOS and the app's files directory on Android. By default the database is local-only and makes no network requests.
 
 ### Turso Cloud sync
 

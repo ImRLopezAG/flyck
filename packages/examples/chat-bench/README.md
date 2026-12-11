@@ -11,7 +11,7 @@ From the repository root, `bun install` and `bun run build`. Then, from this fol
 ```bash
 bun run ios -- --device <simulator UDID>
 bun run android -- --device emulator-5554
-bunx nitro-ui test --platform ios      # device tests (__tests__/**/*.harness.tsx)
+bun run test:ios                       # device tests (__tests__/**/*.harness.ts[x]); or test:android
 bun run test                           # unit tests (test/)
 ```
 
@@ -19,9 +19,9 @@ bun run test                           # unit tests (test/)
 
 ## Device tests
 
-`__tests__/*.harness.tsx` checks the app. `__tests__/lab/*.harness.tsx` is the framework's own device suite: tabs, stacks, sheets, slots, glass bars, swipe actions, forms, auth adapters, telemetry, intl, notifications, permissions, env, flags, accessibility and more. Most lab tests build their own route trees; `__tests__/lab/fixtures` holds the shared ones. Settings › Developer › Lab (`src/routes/settings/lab`) holds the routes that must be real file routes, such as the platform-only `ios-only.ios.tsx`.
+`__tests__/*.harness.ts[x]` checks the app. `__tests__/lab/*.harness.tsx` is the framework's own device suite: tabs, stacks, sheets, slots, glass bars, swipe actions, forms, auth adapters, telemetry, intl, notifications, permissions, env, flags, accessibility and more. Most lab tests build their own route trees; `__tests__/lab/fixtures` holds the shared ones. Settings › Developer › Lab (`src/routes/settings/lab`) holds the routes that must be real file routes, such as the platform-only `ios-only.ios.tsx`.
 
-`nitro-ui test` starts the processes under `harness.servers` in `app.json` after installing the app: the local OIDC provider (`scripts/auth-oidc.mjs`, port 8099) and Better Auth server (`scripts/auth-better.mjs`, port 8100) for `lab/auth-adapters`, and `scripts/grant-permissions.ts` (port 8097), which grants the microphone to the new install on booted simulators and connected Android devices so the voice tests pass on a fresh install. The OIDC provider approves every sign-in as `alice` without a page.
+`nitro-ui test` starts the processes under `harness.servers` in `app.json` after installing the app: the local OIDC provider (`scripts/auth-oidc.mjs`, port 8099) and Better Auth server (`scripts/auth-better.mjs`, port 8100) for `lab/auth-adapters`, `scripts/grant-permissions.ts` (port 8097), which grants the microphone to the new install on booted simulators and connected Android devices so the voice tests pass on a fresh install, and `scripts/updates-server.ts` (port 8123), the signed OTA update server for `__tests__/updates.harness.ts`. The OIDC provider approves every sign-in as `alice` without a page.
 
 The test build shares the app id, so it replaces the dev app: run `nitro-ui ios --device <udid>` / `nitro-ui android --device <serial>` (and `adb reverse tcp:8081 tcp:8081`) afterwards. On the iOS Simulator, allow the Simulator under macOS Privacy & Security › Microphone, or voice recording fails with "the microphone did not start". A Bluetooth headset as the Mac's default input (16 kHz hands-free) fails the same way; pick the built-in microphone.
 
@@ -31,11 +31,20 @@ While `bun run start` runs, the workspace packages (`@flyck/ui` and the rest) ar
 
 ## Routes
 
-| Route              | Screen                                                                                                                 |
-| ------------------ | ---------------------------------------------------------------------------------------------------------------------- |
-| `/`                | Chats: the one conversation, with its last message.                                                                    |
-| `/chats/$chatId`   | The conversation, with its own messenger header, and the composer above the keyboard (`keyboard: { avoid: "inset" }`). |
-| `/contact/$chatId` | Contact info, a sheet opened from the conversation's header.                                                           |
+`/` redirects to `/chats`. The tabs (`src/routes/_tabs`) are Chats, Updates, Communities, Calls and You.
+
+| Route                                            | Screen                                                                                                                 |
+| ------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------- |
+| `/chats`                                         | The chat list, inside the Lists drawer (`_tabs/chats/_lists.tsx`), with Archived at `/chats/archived`.                 |
+| `/chats/$chatId`                                 | The conversation, with its own messenger header, and the composer above the keyboard (`keyboard: { avoid: "inset" }`). |
+| `/contact/$chatId`                               | Contact info, a sheet opened from the conversation's header.                                                           |
+| `/attach/$chatId`                                | The attach sheet.                                                                                                      |
+| `/updates`                                       | Status updates (from a `flyck/store` store, `src/app/updates.ts`) and channels; `/story/$id` plays one full screen.    |
+| `/communities`                                   | Communities, each a section of its groups.                                                                             |
+| `/calls`                                         | The call log, with a call screen, New call, Schedule and Keypad.                                                       |
+| `/you`                                           | The profile, with Edit, Accounts (`/accounts`) and Usernames (`/usernames`).                                           |
+| `/settings`                                      | Settings, a modal with its own stack, opened from the You tab's bar.                                                   |
+| `/sign-in`, `/new-chat`, `/premium`, `/share-to` | Sign-in, starting a chat, the Premium sheet and "Share to…" for content other apps share.                              |
 
 ## Sign-in and the app lock
 
@@ -62,7 +71,7 @@ The attach sheet's Camera and Photo & video library rows and the composer's came
 - **Usage data** (`@flyck/telemetry`): asked once after sign-in, and in Settings › Privacy; nothing leaves the device without consent.
 - **Premium** (`@flyck/purchases`): the sheet lists `premium_monthly` from the store, with buy, restore and manage. `Premium.storekit` is the StoreKit test configuration for Xcode; Android needs a Play test track.
 - **Calls**: Call, Schedule (the native date picker, with a reminder notification) and Keypad (a phone field) open their screens.
-- Haptics on send and on a long-pressed message, a review request after the tenth message (`@flyck/device/review`), configuration from `@flyck/env` (`.env.example`), `@flyck/devtools`, the splash and the app icon (`public/icon`, from `packages/examples/scripts/render-icons.mjs`), and chat rows that VoiceOver and TalkBack read as one element (flyck's `AccessibleView`).
+- Haptics on send and on a long-pressed message, a review request after the tenth message (`@flyck/device/review`), configuration from `@flyck/env` (`.env.example`), `@flyck/devtools`, the splash and the app icon (`public/icon`, from `scripts/render-icons.mjs`), and chat rows that VoiceOver and TalkBack read as one element (flyck's `AccessibleView`).
 
 ## The Lists drawer
 
@@ -87,9 +96,9 @@ The attach sheet's Camera and Photo & video library rows and the composer's came
 ## How it's built
 
 - `src/chat/engine.ts` turns messages into list rows, with exact heights, and owns the paging window. It is plain TypeScript with unit tests.
-- `src/chat/controller.ts` connects the engine to flyck's `List` (from `@flyck/ui`): data source, bottom anchor, paging, and whether the reader is at the bottom.
+- `src/chat/controller.ts` connects the engine to flyck's `List` (from `@flyck/ui`) in its NitroUI form (`dataSource` and `renderers`): data source, bottom anchor, paging, and whether the reader is at the bottom.
 - `Modules/TextMetrics` is an app-local native module that measures text the way `<Text>` lays it out (UILabel on iOS, TextView on Android). Neither flyck nor NitroUI measures text from JavaScript, and exact row heights need text heights before rows are shown.
-- `List` is flyck's temporary replacement for NitroUI's `List`. See the List page in the docs.
+- flyck's `List` takes FlashList v2 / Legend List props (`data`, `renderItem`, `keyExtractor` and the rest) and still accepts NitroUI's `dataSource` form, which this conversation uses. See the List page in the docs.
 
 ## Data and artwork
 

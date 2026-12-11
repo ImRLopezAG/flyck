@@ -1188,7 +1188,7 @@ index 51580e66246f5ea95e3b413670181c6a99f0ae7e..31190f38b847ad357933df781123837d
  
    private func notifyPop(_ removedCount: Int) {
 diff --git a/Sources/NitroUINavigation/HybridNavigationTabs.swift b/Sources/NitroUINavigation/HybridNavigationTabs.swift
-index 261bc62..c6f2514 100644
+index 261bc62209f17ba4ab25d13182aa0fde731b2ac1..ae7df4a8b461e0ec59e85dc771037e31c3d27fd9 100644
 --- a/Sources/NitroUINavigation/HybridNavigationTabs.swift
 +++ b/Sources/NitroUINavigation/HybridNavigationTabs.swift
 @@ -11,19 +11,122 @@ final class HybridNavigationTabs: HybridNavigationTabsSpec {
@@ -1856,7 +1856,7 @@ index 261bc62..c6f2514 100644
      let currentListeners = Array(listeners.values)
      let indexValue = Double(index)
      for listener in currentListeners {
-@@ -104,3 +691,48 @@ final class HybridNavigationTabs: HybridNavigationTabsSpec {
+@@ -104,3 +703,48 @@ final class HybridNavigationTabs: HybridNavigationTabsSpec {
      }
    }
  }
@@ -2941,10 +2941,10 @@ index 2a0023b4dd77ffa14bec59ab2cd2d76bc5f9a027..edd25558939092e0e61e9325a256f08e
    }
  }
 diff --git a/android/src/main/java/com/margelo/nitro/navigation/HybridNavigationStack.kt b/android/src/main/java/com/margelo/nitro/navigation/HybridNavigationStack.kt
-index 55b13fcb840b4628175df882ef69dc7fa9d548c5..90a933dcb00f9eb434e0dc56babcc8a492d3bf86 100644
+index 2416276c830cd3ce814298512e18e1af3bb6133f..a57c2b6d3016aba1b9b6f761e77deed1c7b0575a 100644
 --- a/android/src/main/java/com/margelo/nitro/navigation/HybridNavigationStack.kt
 +++ b/android/src/main/java/com/margelo/nitro/navigation/HybridNavigationStack.kt
-@@ -15,6 +15,8 @@ import androidx.transition.ChangeBounds
+@@ -14,6 +14,8 @@ import androidx.lifecycle.LifecycleEventObserver
  import androidx.transition.ChangeImageTransform
  import androidx.transition.ChangeTransform
  import androidx.transition.TransitionSet
@@ -2953,7 +2953,7 @@ index 55b13fcb840b4628175df882ef69dc7fa9d548c5..90a933dcb00f9eb434e0dc56babcc8a4
  import com.margelo.nitro.core.Callback
  import com.margelo.nitro.core.callOnUI
  import com.margelo.nitro.renderer.*
-@@ -29,13 +31,19 @@ private constructor(
+@@ -28,13 +30,19 @@ private constructor(
    private var boundLifecycle: Lifecycle? = null
    private var parentController: HybridViewController? = null
    private val screens = mutableListOf<HybridNavigationScreen>()
@@ -2976,7 +2976,7 @@ index 55b13fcb840b4628175df882ef69dc7fa9d548c5..90a933dcb00f9eb434e0dc56babcc8a4
  
    // Back pops down to this many screens. A split in one column has its sidebar under this stack, so there Back pops them all.
    internal var minimumScreens = 1
-@@ -282,12 +290,13 @@ private constructor(
+@@ -281,12 +289,13 @@ private constructor(
    override fun removeFromParent() {
      val parent = parentController ?: return
      clearBackGesture()
@@ -2992,7 +2992,7 @@ index 55b13fcb840b4628175df882ef69dc7fa9d548c5..90a933dcb00f9eb434e0dc56babcc8a4
        presentedModals.clear()
        val transaction = manager.beginTransaction()
        for (screen in screens) {
-@@ -350,9 +359,10 @@ private constructor(
+@@ -349,9 +358,10 @@ private constructor(
          updateScreenHeader(index, screen, active)
          updateBackEnabled(cards)
        }
@@ -3006,7 +3006,7 @@ index 55b13fcb840b4628175df882ef69dc7fa9d548c5..90a933dcb00f9eb434e0dc56babcc8a4
        }
      }
    }
-@@ -396,9 +406,11 @@ private constructor(
+@@ -395,9 +405,11 @@ private constructor(
      val surface = screen.fragment.view as? NavigationStackScreenView ?: return
      val canGoBack = index >= minimumScreens
      val action = if (canGoBack && active) onToolbarBack else null
@@ -3018,7 +3018,7 @@ index 55b13fcb840b4628175df882ef69dc7fa9d548c5..90a933dcb00f9eb434e0dc56babcc8a4
      val gesture = backGesture
      if (visibilityChanged && gesture?.phase == BackGesturePhase.TRACKING &&
        (gesture.outgoing === screen || gesture.incoming === screen)) {
-@@ -407,6 +419,41 @@ private constructor(
+@@ -406,6 +418,41 @@ private constructor(
      }
    }
  
@@ -3060,7 +3060,7 @@ index 55b13fcb840b4628175df882ef69dc7fa9d548c5..90a933dcb00f9eb434e0dc56babcc8a4
    private fun updateBackEnabled(cards: List<HybridNavigationScreen>) {
      val screen = cards.lastOrNull()
      val resumed = boundFragment?.lifecycle?.currentState == Lifecycle.State.RESUMED
-@@ -415,7 +462,9 @@ private constructor(
+@@ -414,7 +461,9 @@ private constructor(
        gesture?.phase == BackGesturePhase.COMMITTING &&
          cards.size == 2 && gesture.incoming === cards.first() && cards.first().onAndroidBackPress == null
      // Let the next gesture start with another handler or Android itself while the confirmed pop finishes.
@@ -3071,7 +3071,7 @@ index 55b13fcb840b4628175df882ef69dc7fa9d548c5..90a933dcb00f9eb434e0dc56babcc8a4
        (cards.size > minimumScreens || screen?.onAndroidBackPress != null)
      if (gesture?.phase == BackGesturePhase.TRACKING && screen?.onAndroidBackPress != null) {
        gesture.preview?.restore()
-@@ -445,6 +494,20 @@ private constructor(
+@@ -444,6 +493,20 @@ private constructor(
      val active = next?.fragment
      val activeState = if (isCovered) Lifecycle.State.STARTED else Lifecycle.State.RESUMED
      val previous = displayedScreen
@@ -3092,7 +3092,7 @@ index 55b13fcb840b4628175df882ef69dc7fa9d548c5..90a933dcb00f9eb434e0dc56babcc8a4
      val transaction = manager.beginTransaction()
      transaction.setReorderingAllowed(true)
      val sharedTransition =
-@@ -453,8 +516,30 @@ private constructor(
+@@ -452,8 +515,30 @@ private constructor(
        } else {
          null
        }
@@ -3125,7 +3125,7 @@ index 55b13fcb840b4628175df882ef69dc7fa9d548c5..90a933dcb00f9eb434e0dc56babcc8a4
      for (fragment in manager.fragments) {
        if (fragment.id == content.id && fragment !in expected) transaction.remove(fragment)
      }
-@@ -483,30 +568,239 @@ private constructor(
+@@ -482,30 +567,239 @@ private constructor(
      updateModals(manager, animated)
    }
  
@@ -3375,7 +3375,7 @@ index 55b13fcb840b4628175df882ef69dc7fa9d548c5..90a933dcb00f9eb434e0dc56babcc8a4
      val index = presentedModals.indexOf(sheet)
      val position = screens.indexOf(sheet.screen)
      while (presentedModals.size > index) presentedModals.removeAt(presentedModals.lastIndex)
-@@ -559,6 +853,32 @@ private constructor(
+@@ -558,6 +852,32 @@ private constructor(
    }
  
    companion object : HybridNavigationStackSpec.Companion {
@@ -3409,10 +3409,10 @@ index 55b13fcb840b4628175df882ef69dc7fa9d548c5..90a933dcb00f9eb434e0dc56babcc8a4
        val content = FragmentContainerView(AndroidHost.context)
        content.id = View.generateViewId()
 diff --git a/android/src/main/java/com/margelo/nitro/navigation/HybridNavigationTabs.kt b/android/src/main/java/com/margelo/nitro/navigation/HybridNavigationTabs.kt
-index 800bdfacee8b0420eda6e148b4ebd39a4ac08869..eecdf09ee397ce898a89170263f2ab512268a196 100644
+index 22f0b321ab2f55a6f9f1837c7004ed74c6985786..8753cd3ff3500c8a252778ff4858203126847f1a 100644
 --- a/android/src/main/java/com/margelo/nitro/navigation/HybridNavigationTabs.kt
 +++ b/android/src/main/java/com/margelo/nitro/navigation/HybridNavigationTabs.kt
-@@ -19,6 +19,7 @@ class HybridNavigationTabs
+@@ -21,6 +21,7 @@ class HybridNavigationTabs
  private constructor(
    private val container: LinearLayout,
    private val content: FragmentContainerView,
@@ -3420,7 +3420,7 @@ index 800bdfacee8b0420eda6e148b4ebd39a4ac08869..eecdf09ee397ce898a89170263f2ab51
    private var bar: BottomNavigationView,
    override val nativeState: ViewState,
  ) : HybridNavigationTabsSpec(), NativeView, ViewOperations by nativeState, ActivityAttachment {
-@@ -27,7 +28,11 @@ private constructor(
+@@ -29,7 +30,11 @@ private constructor(
    private var boundLifecycle: Lifecycle? = null
    private var parentController: HybridViewController? = null
    private val screens = mutableListOf<HybridNavigationScreen>()
@@ -3432,7 +3432,7 @@ index 800bdfacee8b0420eda6e148b4ebd39a4ac08869..eecdf09ee397ce898a89170263f2ab51
    private var selected = 0
    // Selecting a menu item from code calls the bar's listener like a tap does.
    private var selectingFromCode = false
-@@ -40,15 +45,131 @@ private constructor(
+@@ -42,15 +47,131 @@ private constructor(
      set(value) {
        val index = value.toInt()
        if (index == selected) return
@@ -3565,7 +3565,7 @@ index 800bdfacee8b0420eda6e148b4ebd39a4ac08869..eecdf09ee397ce898a89170263f2ab51
      // A split moves a screen to another of its stacks by removing its fragment and adding it again. Tabs inside that screen then start over with it.
      container.addOnAttachStateChangeListener(
        object : View.OnAttachStateChangeListener {
-@@ -63,8 +184,16 @@ private constructor(
+@@ -65,8 +186,16 @@ private constructor(
    }
  
    private fun listenToBar() {
@@ -3582,7 +3582,7 @@ index 800bdfacee8b0420eda6e148b4ebd39a4ac08869..eecdf09ee397ce898a89170263f2ab51
          selected = item.itemId
          updateScreens()
          val current = listeners.toList()
-@@ -95,11 +224,17 @@ private constructor(
+@@ -97,11 +226,17 @@ private constructor(
  
    // Switching dark mode recreates the Activity but keeps these tabs, so the bar is built again from the new theme.
    override fun onActivityAttached(activity: FragmentActivity) {
@@ -3600,7 +3600,7 @@ index 800bdfacee8b0420eda6e148b4ebd39a4ac08869..eecdf09ee397ce898a89170263f2ab51
      updateMenu()
      bindFragment()
    }
-@@ -112,11 +247,12 @@ private constructor(
+@@ -114,11 +249,12 @@ private constructor(
  
    override fun removeFromParent() {
      val parent = parentController ?: return
@@ -3615,7 +3615,7 @@ index 800bdfacee8b0420eda6e148b4ebd39a4ac08869..eecdf09ee397ce898a89170263f2ab51
          val fragment = screen.fragment
          if (fragment.isAdded) transaction.remove(fragment)
        }
-@@ -131,6 +267,7 @@ private constructor(
+@@ -133,6 +269,7 @@ private constructor(
      require(child is HybridNavigationScreen) {
        "NavigationTabs only accepts NavigationScreen children."
      }
@@ -3623,7 +3623,7 @@ index 800bdfacee8b0420eda6e148b4ebd39a4ac08869..eecdf09ee397ce898a89170263f2ab51
      screens.remove(child)
      screens.add(child)
      child.nativeState.parentReference = this
-@@ -145,6 +282,9 @@ private constructor(
+@@ -147,6 +284,9 @@ private constructor(
      require(child is HybridNavigationScreen) {
        "NavigationTabs only accepts NavigationScreen children."
      }
@@ -3633,7 +3633,7 @@ index 800bdfacee8b0420eda6e148b4ebd39a4ac08869..eecdf09ee397ce898a89170263f2ab51
      require(beforeChild in screens) { "beforeChild does not belong to these tabs." }
      screens.remove(child)
      val index = screens.indexOf(beforeChild)
-@@ -160,6 +300,13 @@ private constructor(
+@@ -162,6 +302,13 @@ private constructor(
      require(child is HybridNavigationScreen) {
        "NavigationTabs only accepts NavigationScreen children."
      }
@@ -3647,7 +3647,7 @@ index 800bdfacee8b0420eda6e148b4ebd39a4ac08869..eecdf09ee397ce898a89170263f2ab51
      screens.remove(child)
      child.nativeState.parentReference = null
      child.onOptionsChanged = null
-@@ -178,27 +325,212 @@ private constructor(
+@@ -180,27 +327,212 @@ private constructor(
      return ListenerSubscription(remove)
    }
  
@@ -3867,7 +3867,7 @@ index 800bdfacee8b0420eda6e148b4ebd39a4ac08869..eecdf09ee397ce898a89170263f2ab51
      selectingFromCode = true
      bar.selectedItemId = selected
      selectingFromCode = false
-@@ -210,12 +542,18 @@ private constructor(
+@@ -212,12 +544,18 @@ private constructor(
      val manager = parent.fragment.childFragmentManager
      if (manager.isStateSaved) return
      val expected = screens.map { it.fragment }
@@ -3886,7 +3886,7 @@ index 800bdfacee8b0420eda6e148b4ebd39a4ac08869..eecdf09ee397ce898a89170263f2ab51
      }
      for (fragment in expected) {
        if (!fragment.isAdded) transaction.add(content.id, fragment)
-@@ -232,6 +570,154 @@ private constructor(
+@@ -234,6 +572,154 @@ private constructor(
    }
  
    companion object : HybridNavigationTabsSpec.Companion {
@@ -4041,7 +4041,7 @@ index 800bdfacee8b0420eda6e148b4ebd39a4ac08869..eecdf09ee397ce898a89170263f2ab51
      override fun constructor(): HybridNavigationTabs {
        val context = AndroidHost.context
        val root = LinearLayout(context)
-@@ -240,17 +726,32 @@ private constructor(
+@@ -242,17 +728,35 @@ private constructor(
        content.id = View.generateViewId()
        val contentLayout = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f)
        root.addView(content, contentLayout)
@@ -4067,16 +4067,19 @@ index 800bdfacee8b0420eda6e148b4ebd39a4ac08869..eecdf09ee397ce898a89170263f2ab51
 +     */
      private fun makeBar(context: Context): BottomNavigationView {
 -      val theme = com.google.android.material.R.style.Theme_Material3_DayNight_NoActionBar
--      return BottomNavigationView(ContextThemeWrapper(context, theme))
+-      val bar = BottomNavigationView(ContextThemeWrapper(context, theme))
 +      val material = com.google.android.material.resources.MaterialAttributes.resolve(
 +        context, com.google.android.material.R.attr.colorSurfaceContainer,
 +      ) != null
-+      if (material) return BottomNavigationView(context)
-+      val base = ContextThemeWrapper(context, com.google.android.material.R.style.Theme_Material3_DayNight_NoActionBar)
-+      return BottomNavigationView(com.google.android.material.color.DynamicColors.wrapContextIfAvailable(base))
++      val bar = if (material) {
++        BottomNavigationView(context)
++      } else {
++        val base = ContextThemeWrapper(context, com.google.android.material.R.style.Theme_Material3_DayNight_NoActionBar)
++        BottomNavigationView(com.google.android.material.color.DynamicColors.wrapContextIfAvailable(base))
++      }
+       padForSystemBars(bar)
+       return bar
      }
-   }
- }
 diff --git a/android/src/main/java/com/margelo/nitro/navigation/ModalDialog.kt b/android/src/main/java/com/margelo/nitro/navigation/ModalDialog.kt
 new file mode 100644
 index 0000000000000000000000000000000000000000..e673d87c75374e0eeaa028fcd965bfe51912e0d5

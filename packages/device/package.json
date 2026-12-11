@@ -55,7 +55,7 @@
     "@types/node": "24.19.2",
     "@types/react": "19.3.0",
     "nitro-core": "1.0.0-alpha.nightly.137.gd4793c40b8b8",
-    "nitro-ui-renderer": "0.4.0",
+    "nitro-ui-renderer": "0.6.0",
     "nitrogen": "1.0.0-alpha.nightly.137.gd4793c40b8b8",
     "react": "19.3.0",
     "typescript": "7.0.2",
@@ -65,7 +65,7 @@
     "@flyck/permissions": "workspace:*",
     "@flyck/ui": "workspace:*",
     "nitro-core": "1.0.0-alpha.nightly.137.gd4793c40b8b8",
-    "nitro-ui-renderer": "0.4.0",
+    "nitro-ui-renderer": "0.6.0",
     "react": "19.3.0"
   },
   "peerDependenciesMeta": {

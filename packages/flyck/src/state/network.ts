@@ -93,6 +93,23 @@ export function setQueryOnlineManager(onlineManager: QueryOnlineManager | undefi
   manager = onlineManager;
 }
 
+type ConnectOfflineMutations = (client: unknown) => () => void;
+
+let offlineMutations: ConnectOfflineMutations | undefined;
+
+/**
+ * Installs the offline mutation queue the router connects to its `queryClient`. flyck/entry does
+ * this when the app can resolve `@tanstack/query-core`, so the router doesn't import the queue.
+ */
+export function setQueryOfflineMutations(connect: ConnectOfflineMutations | undefined) {
+  offlineMutations = connect;
+}
+
+/** Connects the installed offline mutation queue to `client`; does nothing without one. */
+export function connectQueryOfflineMutations(client: unknown): () => void {
+  return offlineMutations?.(client) ?? (() => {});
+}
+
 /**
  * Makes TanStack Query see the app as online while the device is connected, so queries and
  * mutations pause offline and resume when the network returns. Does nothing without a

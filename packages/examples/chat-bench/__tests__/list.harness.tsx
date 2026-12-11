@@ -3,7 +3,7 @@ import { useLayoutEffect, useRef } from "react";
 import { describe, expect, it, render, waitFor } from "nitro-ui-harness";
 import { List, simulateListTouch } from "@flyck/ui";
 import {
-  createListDataSource,
+  ListDataSource,
   Text,
   View,
   type ListItem,
@@ -30,7 +30,7 @@ const frames = (count = 3) =>
   });
 
 function setup(items: ListItem<Rows>[]) {
-  const source = createListDataSource<Rows>({ isContentEqualByType: { row: (a, b) => a.data.n === b.data.n } });
+  const source = new ListDataSource<Rows>({ isContentEqualByType: { row: (a, b) => a.data.n === b.data.n } });
   source.replaceData(items);
   const rows = new Map<number, ViewRef>();
   /** Renders of each row's component, by row number. */

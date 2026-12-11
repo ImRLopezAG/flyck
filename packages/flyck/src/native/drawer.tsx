@@ -63,7 +63,7 @@ const set =
     (view as unknown as Record<string, unknown>)[key] = value;
   };
 
-const NativeDrawer = registerView("FlyckDrawer", (props) => props.host, {
+const drawerSetters = () => ({
   ...viewPropsSetters,
   sections: set("sections"),
   items: set("items"),
@@ -77,7 +77,14 @@ const NativeDrawer = registerView("FlyckDrawer", (props) => props.host, {
   onSelect: set("onSelect"),
   onOpenChange: set("onOpenChange"),
   onContentInsetChange: set("onContentInsetChange"),
-} as never);
+});
+
+// Pure, like the context below, so an app whose route tree has no drawer layout drops this module.
+const NativeDrawer = /* @__PURE__ */ registerView(
+  "FlyckDrawer",
+  (props) => props.host,
+  /* @__PURE__ */ drawerSetters() as never,
+);
 
 /** What a screen inside a drawer layout can do with its drawer. */
 export interface DrawerControls {
@@ -93,7 +100,7 @@ export interface DrawerControls {
   isDocked: boolean;
 }
 
-const DrawerContext = createContext<DrawerControls | undefined>(undefined);
+const DrawerContext = /* @__PURE__ */ createContext<DrawerControls | undefined>(undefined);
 
 /**
  * The drawer of the nearest `navigator: "drawer"` layout above this screen.
@@ -244,7 +251,12 @@ export function DrawerNavigator({ layoutId, children }: { layoutId: string; chil
     [],
   );
 
-  const onContentInsetChange = useMemo(() => (left: number, right: number) => setInset({ left, right }), []);
+  // A report of the same inset, as on each layout pass, keeps the state, so useDrawer() readers stay put.
+  const onContentInsetChange = useMemo(
+    () => (left: number, right: number) =>
+      setInset((current) => (current.left === left && current.right === right ? current : { left, right })),
+    [],
+  );
 
   useLayoutEffect(() => {
     if (host === undefined || parent === undefined) return;

@@ -1,6 +1,6 @@
 # Local data
 
-Install `@@flyck/db` directly in the app, alongside `flyck`.
+Install `@flyck/db` directly in the app, alongside `flyck`.
 
 ```ts
 import { turso, drizzle } from "@flyck/db";
@@ -17,10 +17,10 @@ The SDK exposes INTEGER values as JavaScript numbers; unsafe integers cannot be 
 Run `drizzle-kit generate` during development. Add a second app.json bundler plugin:
 
 ```json
-["flyck/plugin/db", { "database": "src/database.ts", "migrations": "drizzle" }]
+["@flyck/db/plugin", { "database": "src/database.ts", "migrations": "drizzle" }]
 ```
 
-The database module default-exports a Turso database, a Drizzle database, or a promise for either. It must not import the app router. The plugin bundles Drizzle 1.0's timestamped directories containing `migration.sql`; legacy journal directories must first be upgraded with `drizzle-kit up`. Set `routerEntry` (and `generatedRouteTree`) to the same values as `flyck/plugin` if the app uses a path other than `src/router.tsx`; like there, `routerEntry` is relative to the generated route tree.
+The database module default-exports a Turso database, a Drizzle database, or a promise for either. It must not import the app router. The plugin bundles Drizzle 1.0's timestamped directories containing `migration.sql`; legacy journal directories must first be upgraded with `drizzle-kit up`. Set `routerEntry` (and `srcDirectory`) to the same values as `flyck/plugin` if the app uses a path other than `src/router.tsx`; like there, `routerEntry` is relative to `srcDirectory`.
 
 The virtual module registers migrations before the router module evaluates. The root's beforeLoad waits for them before any loader; the existing first-load splash latch remains pending. Failure rolls back the current migration, includes its name in the error and reaches the root's error component. Successful migrations are recorded by name and SHA-256; changing applied SQL fails explicitly. This journal is separate from Drizzle's CLI migrator journal; use the bundled runner consistently for the app database.
 
@@ -44,7 +44,7 @@ TanStack's supported custom `StorageApi`; the default key is the row's `id`.
 Add `nitro-mmkv` directly to the app so Nitro UI discovers its native module.
 One storage wrapper per ID preserves TanStack's same-process notifications.
 The CPU tests cover recreation; process-kill durability requires the device
-checks in `chat-bench/__tests__/lab/database.harness.tsx` plus the manual restart scenario.
+checks in `packages/examples/chat-bench/__tests__/lab/database.harness.tsx` plus the manual restart scenario.
 
 ## Optional sync
 

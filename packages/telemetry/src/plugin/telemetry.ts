@@ -50,6 +50,10 @@ export function telemetryPlugin(root: string, routesDirectory = "src/routes"): P
 export interface TelemetryPluginOptions {
   native?: { sentry?: { dsn: string | { env: string }; release?: string; environment?: string } };
   posthog?: boolean;
+  /**
+   * @deprecated No effect. Nitro UI 0.5.0 and later write a Release source map on every native
+   * Release build; `flyck sourcemaps upload` reads it.
+   */
   sourceMaps?: boolean;
 }
 
@@ -110,9 +114,6 @@ export default function telemetryAdapterPlugin(context: BuildContext, value?: un
       name: "flyck:telemetry-adapters",
       options() {
         resolveSentryDsn(options);
-      },
-      outputOptions(output) {
-        if (options.sourceMaps) output.sourcemap = true;
       },
     },
   ];

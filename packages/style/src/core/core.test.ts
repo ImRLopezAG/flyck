@@ -194,9 +194,31 @@ describe("className transform", () => {
   });
 
   test("an expression class list is resolved at runtime, and Text elements receive text props", () => {
+    const source = `export const A = ({ on }) => <Text className={cn(on && "font-semibold", "p-4")} />;\n`;
+    const result = transformClassNames(source, "/app/src/a.tsx", options(sheet()))!;
+    expect(result.code).toContain(`<__NitroStyled __c={Text} __t __s={cn(on && "font-semibold", "p-4")} />`);
+  });
+
+  test("a choice between static class lists picks between hoisted constants, without Styled", () => {
     const source = `export const A = ({ on }) => <Text className={on ? "font-semibold" : "p-4"} />;\n`;
     const result = transformClassNames(source, "/app/src/a.tsx", options(sheet()))!;
-    expect(result.code).toContain(`<__NitroStyled __c={Text} __t __s={on ? "font-semibold" : "p-4"} />`);
+    expect(result.code).toContain(`<Text {...(on) ? __nitroStyle0 : __nitroStyle1} />`);
+    expect(result.code).toContain(`const __nitroStyle0 = {"fontWeight":"semibold"};`);
+    expect(result.code).toContain(`const __nitroStyle1 = {"layout":{"padding":16}};`);
+    expect(result.code).not.toContain("Styled");
+  });
+
+  test("StyleX's compiled props(a, cond && b) picks between hoisted constants, or descriptors when one has conditions", () => {
+    const pick = (b: string) =>
+      `import { stylex } from "@stylexjs/stylex";\nexport const A = ({ on }) => <View {...{ 0: { className: "p-4" }, 1: { className: "${b}" } }[!!on << 0]} />;\n`;
+    const options_ = { ...options(sheet()), stylexSources: ["@stylexjs/stylex"] };
+    const fixed = transformClassNames(pick("p-4 bg-card"), "/app/src/a.tsx", options_)!;
+    expect(fixed.code).toContain(`<View {...{0: __nitroStyle0, 1: __nitroStyle1}[!!on << 0]} />`);
+    expect(fixed.code).not.toContain("Styled");
+    const themed = transformClassNames(pick("p-4 dark:bg-zinc-900"), "/app/src/a.tsx", options_)!;
+    expect(themed.code).toContain(`<__NitroStyled __c={View} __s={{0: __nitroStyle0, 1: __nitroStyle1}[!!on << 0]} />`);
+    expect(themed.code).toContain(`const __nitroStyle0 = {"native":{"layout":{"padding":16}}};`);
+    expect(themed.code).toMatch(/const __nitroStyle1 = \{"layers":/);
   });
 
   test("a static class list next to a plain spread merges through Styled instead of replacing the spread's layout", () => {
