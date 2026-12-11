@@ -21,7 +21,7 @@ This adds the dependency, writes the native settings, and appends `@flyck/tasks/
 
 ## Declare a task
 
-Each file directly in `src/tasks/` that exports `Task = defineTask(...)` is a task. Its id is the file name without the extension, and may hold only letters, digits, `_` and `-`.
+Each file directly in `src/tasks/` that exports `Task = defineTask(...)` is a task. Its id is the file name without the extension, and may hold only letters, digits, `_` and `-`. Test files and files starting with `-` are skipped. `flyck/plugin`'s `tasksDirectory` option moves the folder (see [Configuration](/docs/guides/configuration)).
 
 ```ts title="src/tasks/sync.ts"
 import { defineTask } from "@flyck/tasks";
@@ -45,7 +45,7 @@ export const Task = defineTask({
 - `schedule.charging`: run only while charging.
 - `run({ taskId, signal })`: `signal` aborts at the OS deadline.
 
-A task maps to `BGAppRefreshTask` or `BGProcessingTask` on iOS and to a periodic WorkManager job on Android. The OS decides when it actually runs.
+A task maps to `BGAppRefreshTask` or `BGProcessingTask` on iOS and to a periodic WorkManager job on Android. `every` is the shortest time between runs; the OS decides when it actually runs, and Android runs periodic work at most every 15 minutes.
 
 Run `flyck setup` after adding a task. It writes `BGTaskSchedulerPermittedIdentifiers` and the background modes on iOS, switches `AppDelegate` to `FlyckAppDelegate`, and adds the WorkManager wiring on Android.
 

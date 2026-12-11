@@ -5,18 +5,29 @@ description: Every bun patch Flyck's workspace applies, what it changes, the iss
 
 <Status kind="partial" />
 
-Flyck never forks Nitro UI. Local fixes and upstream backports live as `bun patch` files in the root `patches/` folder, listed under `patchedDependencies` in the root `package.json`. Only the example apps install nitro-ui-navigation, and Flyck declares it as a peer, so your app never receives these patches by installing Flyck. Apply them yourself if you want the gated features.
+Flyck never forks Nitro UI. Local fixes and upstream backports live as `bun patch` files in the root `patches/` folder, listed under `patchedDependencies` in the root `package.json`. Only the workspace's example apps install the Nitro UI packages, and Flyck declares them as peers, so your app never receives these patches by installing Flyck. Apply them yourself if you want the gated features.
 
 ## Patches
 
 | Patch | What it changes | Fixes |
 | --- | --- | --- |
-| `nitro-ui-navigation@0.4.0` | iOS and Android stacks, screens, tabs, header items and system bars. See below. | #932, #955, #933, plus status bar, orientation, predictive back, bar items and tab theming |
-| `nitro-ui-bundler@0.4.0` | Keeps Release sourcemaps: Hermes compiles with `-g` and `-output-source-map`, and the bundle's `.hbc.map`, `.js.map` and `.js` are kept for crash symbolication. | 0.4.0 strips debug info from Release builds |
-| `nitro-ui-renderer@0.4.0` | iOS `CustomViewController` hands status bar style, status bar hidden and supported orientations to its first child, the app's main navigator. `List` warns about slow binds only after five slow binds of one row type, and says debug builds run unoptimised JS. | Per-screen status bar and orientation; a slow-bind warning set off by one GC pause |
-| `nitro-ui-runtime@0.4.0` | Android: a process-scoped runtime host (`NitroRuntimeHost`). `NitroActivity` attaches to it, the bundle runs straight from the APK asset, so WorkManager workers and push services can run JavaScript with no Activity, and a finishing Activity leaves a runtime that background work holds running. | Headless JS |
+| `nitro-ui-navigation@0.6.0` | iOS and Android stacks, screens, tabs, header items and system bars. See below. | #932, #955, #933, plus status bar, orientation, predictive back, bar items and tab theming |
+| `nitro-ui-renderer@0.6.0` | iOS `CustomViewController` hands status bar style, status bar hidden and supported orientations to its first child, the app's main navigator. `List` sends only the rows that changed since the last update (appending one message to 10,000 sends one row), keys rows by identity and version instead of index, rebinds each recycled cell on its own, and warns about slow binds only after five slow binds of one row type. `Text` gains `strikethrough`, `setDefaultTextColor` and `setDefaultFontSize`; `ScrollView` gains `keyboardDismissMode`. Gesture actions report a JavaScript error instead of crashing, an image loading during a reload fails instead of crashing, and a screen sliding in during a push no longer keeps the slide offset as a safe-area inset. | Per-screen status bar and orientation; list updates that cost a pass over every row; theme text colour and size; crashes on reload and in gesture handlers |
+| `nitro-ui-runtime@0.6.0` | Android: a process-scoped runtime host (`NitroRuntimeHost`). `NitroActivity` attaches to it, the bundle runs straight from the APK asset, so WorkManager workers and push services can run JavaScript with no Activity, and a finishing Activity leaves a runtime that background work holds running. | Headless JS |
+| `nitro-core@1.0.0-alpha.nightly.137` | Adds `addGlobalErrorObserver` and `removeGlobalErrorObserver`, which observe native error reports without replacing Nitro's own logging. | Telemetry could not see native errors |
+| `nitro-ui-dev@0.6.0` | The dev error pill stays clear of the app's tab bar, bottom toolbar and navigation bar. Saved bundles are flushed to disk before they become current. | A pill covering the tab bar; an empty saved bundle after a kill or power loss, which never starts the app |
+| `nitro-ui-cli@0.6.0` | `nitro-ui test` waits for its test servers to exit before returning. | A run started right after another reused a dying server and lost it mid-run |
 | `gettext-parser@10.0.0` | Uses `Object.hasOwn` for the duplicate `msgid` check, and validates obsolete entries too. | `msgid`s matching inherited object keys, such as `constructor`, were taken as duplicates |
 | `@tursodatabase/sync-react-native@0.8.4` | Adds an HTTP transport option used only by Turso sync IO, defaulting to the runtime `fetch`. | Sync on Nitro UI's runtime |
+
+### Dropped in the move to 0.6.0
+
+The workspace moved from Nitro UI 0.4.0 to 0.6.0. Two patch parts are gone because upstream now ships them:
+
+- **The whole `nitro-ui-bundler` patch.** It kept Release source maps (`-g`, `-output-source-map`, and the `.hbc.map`, `.js.map` and `.js` files). Nitro UI 0.5.0 writes one composed Release map by itself (#1227), and `flyck sourcemaps upload --map` reads it. See [Telemetry](/docs/features/telemetry).
+- **The `RootLayoutContext.Provider` around each `List` cell** in the renderer patch. 0.6.0 removed `RootLayoutContext` and `requestPortalLayout`, and native views now lay themselves out again (#1267, #1268). The per-cell rebind stays.
+
+Nitro UI 0.5.0 also moved `Linking` out of `nitro-ui-core` into the `nitro-links` package (#1264). Flyck has its own linking, so only app code that imported `Linking` from `nitro-ui-core` changes: import it from `nitro-links`.
 
 ### nitro-ui-navigation in detail
 
@@ -40,7 +51,7 @@ Stock Nitro UI has no full-screen presentation, so a `fullScreen` screen falls b
 ## Upstream status
 
 <Callout type="info" title="Planned (alpha)">
-No upstream PRs are open yet. Three PRs are planned to margelo/nitro-ui, each with its harness test: #932 first (naming the overlap with open PR #970, which fixes the reset half of #932 and all of #955), then #933, then the status bar and orientation change. Each is opened only after the project owner approves it, since it publishes outside this repo. The #927 backport is removed once the pinned Nitro UI version contains #927.
+No upstream PRs are open yet. Three PRs are planned to margelo/nitro-ui, each with its harness test: #932 first (naming the overlap with open PR #970, which fixes the reset half of #932 and all of #955), then #933, then the status bar and orientation change. Each is opened only after the project owner approves it, since it publishes outside this repo.
 </Callout>
 
 ## Working on a patch
@@ -52,7 +63,7 @@ Read `docs/solutions/developer-experience/bun-patch-loses-edits-and-reformats-ni
 - Check that a fresh `bun install` applies every patch cleanly.
 
 ```bash
-bun patch nitro-ui-navigation@0.4.0
+bun patch nitro-ui-navigation@0.6.0
 # edit node_modules/nitro-ui-navigation
 bun patch --commit node_modules/nitro-ui-navigation
 ```

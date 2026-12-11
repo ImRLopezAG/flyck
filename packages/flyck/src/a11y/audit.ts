@@ -59,7 +59,7 @@ export function subscribeAudit(onChange: () => void): () => void {
   return () => void listeners.delete(onChange);
 }
 
-/** The labels missing and the declared tap targets under 44 points among the mounted controls. */
+/** The labels missing and the declared tap targets under the platform minimum among the mounted controls. */
 export function auditIssues(): AccessibilityIssue[] {
   const issues: AccessibilityIssue[] = [];
   for (const [id, control] of controls) {

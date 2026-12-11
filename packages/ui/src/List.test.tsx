@@ -34,7 +34,7 @@ vi.mock("nitro-core", () => ({
 }));
 
 const { List, simulateListTouch } = await import("./List");
-const { createListDataSource, renderedLists } = await import("../test/stubs/nitro-ui-renderer");
+const { ListDataSource, renderedLists } = await import("../test/stubs/nitro-ui-renderer");
 const testRenderer = await import("react-test-renderer");
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -51,7 +51,7 @@ describe("flyck List", () => {
 
   test("a data-source List renders NitroUI's List with its props, plus the marker that selects flyck's native view", () => {
     const { create, act } = testRenderer;
-    const source = createListDataSource();
+    const source = new ListDataSource();
     act(() => {
       create(<List dataSource={source as never} renderers={{}} anchorItem={{ type: "row", key: "1" } as never} />);
     });

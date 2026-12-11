@@ -2,7 +2,7 @@
 title: Android splash intro video shows black and cannot fade; overlay logo does not match the system splash
 date: 2026-12-04
 category: ui-bugs
-module: packages/splash (HybridSplashVideo) and apps/router splash overlay
+module: packages/splash (HybridSplashVideo) and the flyck splash overlay
 problem_type: ui_bug
 component: frontend
 symptoms:
@@ -35,13 +35,13 @@ The Android splash intro played its video in a `VideoView`. The overlay drew it 
 
 ## Solution
 
-`packages/splash/android/src/main/java/com/margelo/nitro/splash/HybridSplashVideo.kt`:
+`packages/splash/android/src/main/java/com/margelo/nitro/flyck_splash/HybridSplashVideo.kt`:
 
 - Play through `MediaPlayer` into a `Surface` built from a `TextureView`'s `SurfaceTexture` (`TextureView.SurfaceTextureListener`). A `TextureView` is an ordinary view, so it fades with the overlay.
 - Wrap the `TextureView` in a plain `FrameLayout` and give that container to `ViewState`, so the background lands on the container (see the comment "ViewState sets a background, which a TextureView refuses" in that file).
 - Apply the resize mode with a `Matrix` on the texture, since `TextureView` does not letterbox or crop by itself.
 
-`apps/router/src/splash/SplashOverlay.tsx` (`LaunchLogo`): on Android, draw the image at 288 dp inside a 192 dp container clipped to a circle (corner radius 96). iOS keeps 160 pt.
+`packages/flyck/src/splash/SplashOverlay.tsx` (`LaunchLogo`): on Android, draw the image at 288 dp inside a 192 dp container clipped to a circle (corner radius 96). iOS keeps 160 pt.
 
 ## Why This Works
 

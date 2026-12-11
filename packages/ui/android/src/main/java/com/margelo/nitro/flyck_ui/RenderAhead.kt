@@ -32,6 +32,13 @@ internal class RenderAhead(
   private var velocity = 0.0 // pixels per millisecond
   private var lastMoveNanos = 0L
   private var scheduled = false
+  /**
+   * Pixels the list scrolled since render-ahead last bound past them. Binds continue past the
+   * frame budget until the rows bound ahead cover them: at one row per frame, a fast scroll
+   * (FlashList's benchmark pattern moves about two rows a frame) outran render-ahead and the rest
+   * bound inside the frame that showed them.
+   */
+  private var owed = 0
   /** Exponential average of a bind's duration, in nanoseconds. */
   var averageBindNanos = 4_000_000.0
     private set
@@ -66,6 +73,7 @@ internal class RenderAhead(
       velocity = velocity * 0.6 + sample * 0.4
     }
     lastMoveNanos = now
+    owed = (owed + kotlin.math.abs(delta)).coerceAtMost(recycler.height)
     if (!scheduled) {
       scheduled = true
       Choreographer.getInstance().postFrameCallback(frame)
@@ -80,6 +88,7 @@ internal class RenderAhead(
   private fun work(frameTime: Long) {
     scheduled = false
     if (direction == 0 || count() == 0 || recycler.adapter == null || !recycler.isAttachedToWindow) return
+    owed = owed.coerceAtLeast(0)
     val deadline = frameTime + frameNanos - 2_000_000L
     val viewport = recycler.height.coerceAtLeast(1)
     val reach = viewport / 2 + (velocity * averageBindNanos / 1e6 * 2).toInt()
@@ -95,9 +104,10 @@ internal class RenderAhead(
       val existing = ready[position]
       if (existing == null || existing.itemId != idAt(position)) {
         if (existing != null) release(position)
-        // One row per frame even past the budget: it runs right after this frame's draw was handed
-        // to the RenderThread, in parallel with it, instead of inside the next frame's layout.
-        if (bound > 0 && System.nanoTime() + averageBindNanos > deadline) {
+        // Past the budget, keep binding until the rows bound cover the distance scrolled (at least
+        // one): it runs right after this frame's draw was handed to the RenderThread, in parallel
+        // with it, instead of inside the next frame's layout.
+        if (bound > 0 && owed <= 0 && System.nanoTime() + averageBindNanos > deadline) {
           // Out of time this frame; continue on the next one while the list moves.
           if (!scheduled) { scheduled = true; Choreographer.getInstance().postFrameCallback(frame) }
           return
@@ -111,10 +121,14 @@ internal class RenderAhead(
         recordBind(System.nanoTime() - start)
         ready[position] = holder
         bound++
+        val boundSize = sizeAt(position)
+        owed -= if (boundSize >= 0) boundSize else viewport / 8
       }
       val size = sizeAt(position)
       distance += if (size >= 0) size else viewport / 8
     }
+    // Everything within reach is bound: nothing is owed.
+    owed = 0
     // Stale rows far behind the scroll go back to the pool.
     if (ready.size > 12) {
       val first = layout.findFirstVisibleItemPosition()
@@ -139,6 +153,7 @@ internal class RenderAhead(
 
   /** Rows changed or the direction flipped: bound rows may be at the wrong positions. */
   fun drop() {
+    owed = 0
     if (ready.isEmpty()) return
     for (position in ready.keys.toList()) release(position)
   }

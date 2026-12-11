@@ -7,7 +7,7 @@ import "@flyck/ui/register";
 import "@flyck/i18n/register";
 import { describe, expect, it, render, waitFor } from "nitro-ui-harness";
 import { Platform } from "nitro-ui-core";
-import { createListDataSource, List, Text, View } from "nitro-ui-renderer";
+import { ListDataSource, List, Text, View } from "nitro-ui-renderer";
 import { Button, SwipeActions } from "@flyck/ui";
 import { ColorPicker, ControlGroup, DisclosureGroup, Gauge, Overlay, Popover } from "@flyck/ui/ios";
 
@@ -110,7 +110,7 @@ describe("iOS-only components", () => {
   it("SwipeActions on a List row sends its actions and reports the chosen one", async () => {
     const row = refOf();
     const chosen: string[] = [];
-    const source = createListDataSource<{ row: string }>();
+    const source = new ListDataSource<{ row: string }>();
     source.replaceData([{ key: "Inbox", type: "row", data: "Inbox" }]);
     await render(
       <List

@@ -297,7 +297,10 @@ function renderSession(el: HTMLElement) {
 // auth — end
 
 // accessibility — begin
-const ISSUE_TEXT = { "missing-label": "No label read to accessibility", "small-target": "Tap target under 44 points" };
+const ISSUE_TEXT = {
+  "missing-label": "No label read to accessibility",
+  "small-target": "Tap target under the platform minimum (44 pt iOS, 48 dp Android)",
+};
 
 function renderAccessibility(el: HTMLElement) {
   const rows: string[][] = [];

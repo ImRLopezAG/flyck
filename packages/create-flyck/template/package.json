@@ -15,12 +15,12 @@
     "@flyck/style": "__FLYCK_VERSION__",
     "@flyck/ui": "__FLYCK_VERSION__",
     "@react-navigation/core": "7.24.0",
-    "@tanstack/router-core": "1.171.39",
+    "@tanstack/router-core": "1.172.0",
     "flyck": "__FLYCK_VERSION__",
-    "nitro-ui-cli": "0.4.0",
-    "nitro-ui-core": "0.4.0",
-    "nitro-ui-navigation": "0.4.0",
-    "nitro-ui-renderer": "0.4.0",
+    "nitro-ui-cli": "0.6.0",
+    "nitro-ui-core": "0.6.0",
+    "nitro-ui-navigation": "0.6.0",
+    "nitro-ui-renderer": "0.6.0",
     "react": "19.3.0"
   },
   "devDependencies": {

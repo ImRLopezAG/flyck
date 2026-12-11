@@ -2,13 +2,18 @@ import { spawnSync } from "node:child_process";
 import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, extname, join, resolve } from "node:path";
-import remapping from "@jridgewell/remapping";
-/** Compose Hermes bytecode offsets through the bundler map to original application sources. */
-export function composeHermesMap(bytecodeMap: string, javascriptMap: string) {
-  const bytecode = JSON.parse(bytecodeMap);
-  const javascript = JSON.parse(javascriptMap);
-  return remapping([bytecode, javascript], () => null).toString();
-}
+
+const usage =
+  "Usage: flyck sourcemaps upload --release NAME [--dist BUILD] [--bundle FILE [--map FILE]] [--dsym PATH] [--symbols PATH]";
+
+/**
+ * Uploads Release Hermes source maps and native symbols through `sentry-cli`.
+ *
+ * Nitro UI writes one map per Release bytecode file. It maps bytecode offsets straight to the
+ * original sources and carries their content: on iOS `main.hbc.map` in Xcode's `DERIVED_FILE_DIR`,
+ * on Android `.nitro/android/runtime-build/generated/nitroUI/sourcemaps/<variant>/main.hbc.map`.
+ * Each `--bundle` takes the next `--map`, or `FILE.map` when no `--map` is given.
+ */
 export function runSourcemaps(
   argv: readonly string[],
   run = (args: string[]) => {
@@ -17,15 +22,12 @@ export function runSourcemaps(
     if (result.status !== 0) throw new Error(`sentry-cli exited with ${result.status}`);
   },
 ) {
-  if (argv[0] !== "upload")
-    throw new Error(
-      "Usage: flyck sourcemaps upload --release NAME [--dist BUILD] [--bundle FILE] [--dsym PATH] [--symbols PATH]",
-    );
+  if (argv[0] !== "upload") throw new Error(usage);
   const values = new Map<string, string[]>();
   for (let index = 1; index < argv.length; index += 2) {
     const key = argv[index]!;
     const value = argv[index + 1];
-    if (!["--release", "--dist", "--bundle", "--dsym", "--symbols"].includes(key) || !value)
+    if (!["--release", "--dist", "--bundle", "--map", "--dsym", "--symbols"].includes(key) || !value)
       throw new Error(`Invalid sourcemaps argument: ${key}`);
     values.set(key, [...(values.get(key) ?? []), value]);
   }
@@ -35,31 +37,31 @@ export function runSourcemaps(
   const bundles = values.get("--bundle") ?? [];
   if (new Set(bundles.map((file) => basename(file))).size !== bundles.length)
     throw new Error("Bundle filenames must be unique within one upload.");
+  const explicitMaps = values.get("--map");
+  if (explicitMaps !== undefined && explicitMaps.length !== bundles.length)
+    throw new Error("Pass one --map per --bundle, in the same order, or none to use FILE.map.");
+  const maps = explicitMaps ?? bundles.map((file) => file + ".map");
   const symbols = [...(values.get("--dsym") ?? []), ...(values.get("--symbols") ?? [])];
   if (!bundles.length && !symbols.length) throw new Error("Supply --bundle, --dsym or --symbols.");
   // Validate all inputs before any upload. Credentials remain in sentry-cli's environment/config.
   for (const file of [...bundles, ...symbols])
     if (!existsSync(resolve(file))) throw new Error(`Missing upload input: ${file}`);
-  for (const file of bundles)
-    for (const suffix of [".hbc.map", ".js.map", ".js"])
-      if (!existsSync(file + suffix))
-        throw new Error(
-          `Missing ${file + suffix}. Enable sourceMaps in the telemetry plugin. Static-Hermes JS maps are not yet supported; upload native symbols separately.`,
-        );
+  for (const file of maps)
+    if (!existsSync(resolve(file)))
+      throw new Error(
+        `Missing source map ${file}. Release builds write it outside the app bundle; pass its path with --map.`,
+      );
   const directory = mkdtempSync(join(tmpdir(), "nitro-sourcemaps-"));
   try {
-    for (const file of bundles) {
+    bundles.forEach((file, index) => {
       const name = basename(file);
-      const javascript = readFileSync(file + ".js", "utf8")
-        .replace(/^[ \t]*\/\/[#@]\s*sourceMappingURL=.*$/gm, "")
-        .trimEnd();
-      writeFileSync(join(directory, name), `${javascript}\n//# sourceMappingURL=${encodeURIComponent(name)}.map\n`);
-      const map = JSON.parse(
-        composeHermesMap(readFileSync(file + ".hbc.map", "utf8"), readFileSync(file + ".js.map", "utf8")),
-      );
+      // Sentry finds a frame's map through the artifact named like the frame's file. The bytecode
+      // itself is useless to it, so that artifact only points at the map.
+      writeFileSync(join(directory, name), `//# sourceMappingURL=${encodeURIComponent(name)}.map\n`);
+      const map = JSON.parse(readFileSync(maps[index]!, "utf8"));
       map.file = name;
       writeFileSync(join(directory, name + ".map"), JSON.stringify(map));
-    }
+    });
     if (bundles.length) {
       const extensions = [...new Set([...bundles.map((file) => extname(file).slice(1)), "map"])];
       run([

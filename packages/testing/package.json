@@ -30,7 +30,7 @@
     "test": "vp test run"
   },
   "dependencies": {
-    "@tanstack/router-core": "1.171.39"
+    "@tanstack/router-core": "1.172.0"
   },
   "devDependencies": {
     "@flyck/flags": "workspace:*",
@@ -41,10 +41,10 @@
     "@types/react-test-renderer": "19.1.0",
     "flyck": "workspace:*",
     "nitro-core": "1.0.0-alpha.nightly.137.gd4793c40b8b8",
-    "nitro-mmkv": "0.4.0",
-    "nitro-ui-core": "0.4.0",
-    "nitro-ui-harness": "0.4.0",
-    "nitro-ui-renderer": "0.4.0",
+    "nitro-mmkv": "0.6.0",
+    "nitro-ui-core": "0.6.0",
+    "nitro-ui-harness": "0.6.0",
+    "nitro-ui-renderer": "0.6.0",
     "react": "19.3.0",
     "react-dom": "19.3.0",
     "react-test-renderer": "19.3.0",
@@ -53,9 +53,9 @@
   },
   "peerDependencies": {
     "flyck": "workspace:*",
-    "nitro-ui-core": "0.4.0",
-    "nitro-ui-harness": "0.4.0",
-    "nitro-ui-renderer": "0.4.0",
+    "nitro-ui-core": "0.6.0",
+    "nitro-ui-harness": "0.6.0",
+    "nitro-ui-renderer": "0.6.0",
     "react": "19.3.0"
   },
   "peerDependenciesMeta": {

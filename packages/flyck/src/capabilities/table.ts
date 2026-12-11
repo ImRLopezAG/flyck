@@ -10,7 +10,7 @@ const exports = (name: NitroUiPackage, member: string) => () => {
 const navigation = "nitro-ui-navigation";
 
 /**
- * What Flyck uses that stock Nitro UI 0.4.0 lacks, one row per feature. Features whose support
+ * What Flyck uses that stock Nitro UI 0.6.0 lacks, one row per feature. Features whose support
  * ships together share a probe: the spec method that change adds. Rows without `options` or
  * `startup` are listed for the compatibility page and `flyck doctor` only: Flyck has no option for
  * them yet, or it falls back to stock behaviour by itself.
@@ -174,7 +174,13 @@ export const capabilityTable: readonly CapabilityDefinition[] = [
     package: "nitro-core",
     summary: "Telemetry captures errors thrown in natively dispatched JS.",
   },
-  { id: "releaseSourcemaps", package: "nitro-ui-bundler", summary: "Release bytecode sourcemaps.", pr: `${PR}1227` },
+  {
+    id: "releaseSourcemaps",
+    package: "nitro-ui-bundler",
+    summary: "Release bytecode sourcemaps.",
+    minVersion: "0.5.0",
+    pr: `${PR}1227`,
+  },
 ];
 
 for (const row of capabilityTable) defineCapability(row);

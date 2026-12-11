@@ -2,7 +2,8 @@ import "../../test/register";
 import { createElement } from "react";
 import { renderToString } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
-import { renderedTaps } from "../../test/stubs/nitro-ui-renderer";
+import { act, create } from "react-test-renderer";
+import { renderedTaps, renderedTexts } from "../../test/stubs/nitro-ui-renderer";
 import { createRouter } from "flyck";
 import { createRootRoute, createRoute } from "flyck";
 import { toastQueue } from "./index";
@@ -103,5 +104,23 @@ describe("ToastStack across windows", () => {
     await new Promise<void>((resolve) => setTimeout(resolve, 20));
     expect(a.state.location.pathname).toBe("/notes/7");
     expect(b.state.location.pathname).toBe("/");
+  });
+});
+
+describe("ToastStack render counts", () => {
+  it("a toast at another position renders none of this stack's cards again", async () => {
+    Reflect.set(globalThis, "IS_REACT_ACT_ENVIRONMENT", true);
+    let renderer: ReturnType<typeof create> | undefined;
+    await act(async () => {
+      toastQueue.show(resolveToast({ call: { title: "Saved", duration: "infinite" } }), 3);
+      renderer = create(createElement(ToastStack, { position: "top", fillsScreen: true, reduceMotion: true }));
+    });
+    const before = renderedTexts.length;
+    await act(async () => {
+      toastQueue.show(resolveToast({ call: { title: "Below", position: "bottom", duration: "infinite" } }), 3);
+    });
+    // Before ToastCard was memoized, the top card's title rendered again here (1).
+    expect(renderedTexts.length - before).toBe(0);
+    await act(async () => renderer!.unmount());
   });
 });

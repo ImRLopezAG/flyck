@@ -1,7 +1,7 @@
 # list-bench-legendlist
 
 The Legend List app of the list benchmark (`docs/research/list-benchmark.md`): a bare React Native
-0.88.1 app (New Architecture) with one chat screen built on `@legendapp/list` 3.9.4, and nothing else. Its
+0.89.0 app (New Architecture) with one chat screen built on `@legendapp/list` 3.9.4, and nothing else. Its
 siblings are `list-bench-flyck` (flyck `List`) and the other React Native app; all three share
 `../list-bench-flyck/src/bench/benchData.ts` (data, row geometry, workload) and the same native
 probe (`BenchNativeProbe` in the iOS AppDelegate and the Android package: UI-thread frames and the

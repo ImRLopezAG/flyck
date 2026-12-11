@@ -30,6 +30,8 @@ namespace NitroUIRenderer { class Point3D; }
 namespace NitroUIRenderer { class Frame; }
 // Forward declaration of `HybridAnimatorSpec_cxx` to properly resolve imports.
 namespace NitroUIRenderer { class HybridAnimatorSpec_cxx; }
+// Forward declaration of `PressedStyle` to properly resolve imports.
+namespace NitroUIRenderer { class PressedStyle; }
 // Forward declaration of `HybridGestureRecognizerSpec_cxx` to properly resolve imports.
 namespace NitroUIRenderer { class HybridGestureRecognizerSpec_cxx; }
 // Forward declaration of `AnimationCurve` to properly resolve imports.

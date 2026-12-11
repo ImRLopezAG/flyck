@@ -32,10 +32,10 @@ index 93dd01444ef176ffbdeccef984cd0594f00c96e4..e8c2eec907e3b8c45e97d6fad96ecb30
        _ = try runtime.runJavaScript(fromFileURL: url, sourceURL: url)
      } catch {
 diff --git a/android/src/main/java/com/margelo/nitroui/runtime/JSRuntime.kt b/android/src/main/java/com/margelo/nitroui/runtime/JSRuntime.kt
-index 334270b763a2a63e6ad5339d222443b53519095b..d9fe31690f15c9013a5879670821b07b5a5c23e0 100644
+index 5b7e2863442f3a98ee8f54990564179a35760a1a..50c6e71948cf1e0928e4947eea1c63d383505b46 100644
 --- a/android/src/main/java/com/margelo/nitroui/runtime/JSRuntime.kt
 +++ b/android/src/main/java/com/margelo/nitroui/runtime/JSRuntime.kt
-@@ -23,6 +23,10 @@ class JSRuntime(context: Context) : AutoCloseable {
+@@ -21,6 +21,10 @@ class JSRuntime(context: Context) : AutoCloseable {
      RuntimeResources.setActive(true)
    }
  

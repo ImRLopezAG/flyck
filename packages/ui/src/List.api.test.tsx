@@ -1,7 +1,7 @@
 import { createRef, type ReactElement } from "react";
 import { act, create, type ReactTestRenderer } from "react-test-renderer";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vite-plus/test";
-import { renderedLists, type StubDataSource } from "../test/stubs/nitro-ui-renderer";
+import { renderedLists, type ListDataSource } from "../test/stubs/nitro-ui-renderer";
 import { List, useRecyclingState, type ListRef, type ListScrollEvent } from "./List";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -36,7 +36,7 @@ function mount(node: ReactElement) {
   return props;
 }
 const last = () => renderedLists.at(-1)!;
-const source = () => last().dataSource as StubDataSource;
+const source = () => last().dataSource as ListDataSource;
 const rows = () =>
   source()
     .getSnapshot()

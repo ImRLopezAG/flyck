@@ -56,7 +56,7 @@
     "codegen": "nitrogen"
   },
   "dependencies": {
-    "@tanstack/router-core": "1.171.39",
+    "@tanstack/router-core": "1.172.0",
     "rolldown": "1.3.4"
   },
   "devDependencies": {
@@ -68,9 +68,9 @@
     "@types/react-test-renderer": "19.1.0",
     "flyck": "workspace:*",
     "nitro-core": "1.0.0-alpha.nightly.137.gd4793c40b8b8",
-    "nitro-ui-core": "0.4.0",
-    "nitro-ui-harness": "0.4.0",
-    "nitro-ui-renderer": "0.4.0",
+    "nitro-ui-core": "0.6.0",
+    "nitro-ui-harness": "0.6.0",
+    "nitro-ui-renderer": "0.6.0",
     "nitrogen": "1.0.0-alpha.nightly.137.gd4793c40b8b8",
     "react": "19.3.0",
     "react-dom": "19.3.0",
@@ -82,8 +82,8 @@
     "@flyck/style": "workspace:*",
     "flyck": "workspace:*",
     "nitro-core": "1.0.0-alpha.nightly.137.gd4793c40b8b8",
-    "nitro-ui-core": "0.4.0",
-    "nitro-ui-renderer": "0.4.0",
+    "nitro-ui-core": "0.6.0",
+    "nitro-ui-renderer": "0.6.0",
     "react": "19.3.0"
   }
 }

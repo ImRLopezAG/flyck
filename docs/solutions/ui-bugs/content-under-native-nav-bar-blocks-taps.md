@@ -2,7 +2,7 @@
 title: Taps under the native navigation bar do nothing (not an iOS 27 tab overlay)
 date: 2026-12-04
 category: ui-bugs
-module: nitro-ui-navigation screens (sync-lab, nitro-router native stacks)
+module: nitro-ui-navigation screens (flyck native stacks; first seen in sync-lab, now chat-bench's lab)
 problem_type: ui_bug
 component: frontend_stimulus
 symptoms:

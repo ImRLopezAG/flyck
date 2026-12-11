@@ -3,6 +3,9 @@ import {
   GestureRecognizerState,
   LongPressGestureRecognizer,
   processColor,
+  ScrollView,
+  Text,
+  View,
   type ViewRef,
 } from "nitro-ui-renderer";
 import {
@@ -16,9 +19,11 @@ import {
   type Ref,
 } from "react";
 import type { ElementDescriptor } from "../core/compile";
+import { pressedSlot, schemePair } from "../core/native";
 import { resolveStyle } from "../core/resolve";
-import type { Condition, NativeStyle, StyleProps, Transition } from "../core/types";
+import type { Condition, NativeStyle, PressedStyle, StyleProps, Transition } from "../core/types";
 import {
+  colorSchemeIsNative,
   currentColorScheme,
   prefersReducedMotion,
   subscribeColorScheme,
@@ -28,7 +33,7 @@ import {
   useWindowSizeCondition,
 } from "./sources";
 import { GroupContext, useGroups, useGroupStore } from "./groups";
-import { describeClassName, styleTable, type RuntimeDescriptor } from "./table";
+import { buildValuesOverridden, describeClassName, styleTable, type RuntimeDescriptor } from "./table";
 import { currentInspector, newInspectedId } from "./inspect";
 
 const VarsContext = createContext<Readonly<Record<string, string>>>({});
@@ -133,8 +138,8 @@ function animatableValues(style: StyleProps | undefined): Values {
   const values: Values = {};
   for (const key of ANIMATABLE) {
     const value = style?.[key];
-    // Gradients are not animatable and stay in props.
-    if (value !== undefined && !(key === "background" && typeof value === "object")) values[key] = value;
+    // Gradients and colour pairs are not animatable and stay in props, where native resolves pairs.
+    if (value !== undefined && typeof value !== "object") values[key] = value;
   }
   return values;
 }
@@ -169,9 +174,42 @@ function applyValues(view: ViewRef, next: Values, previous: Values) {
   if (changed("rotate")) view.setRotation((next.rotate as number | undefined) ?? 0);
 }
 
-function spreadsKey(spreads: StyledProps["__sp"]): string {
-  if (spreads === undefined) return "";
-  return JSON.stringify(spreads.map((spread) => (spread ? [spread.className ?? "", spread.style ?? null] : null)));
+/** Renderer components whose prop setters take colour pairs and, for `View`, a native pressed style. */
+const HOSTS: ReadonlySet<unknown> = new Set([View, Text, ScrollView]);
+
+const sameSlot = (a: PressedStyle | undefined, b: PressedStyle | undefined) => JSON.stringify(a) === JSON.stringify(b);
+
+type Spread = NonNullable<StyledProps["__sp"]>[number];
+
+/** Whether two spreads describe the same styles: falsy ones are alike, and undefined values are absent. */
+function sameSpread(a: Spread, b: Spread) {
+  if (a === b || (!a && !b)) return true;
+  if (!a || !b || (a.className ?? "") !== (b.className ?? "")) return false;
+  const left = a.style ?? {};
+  const right = b.style ?? {};
+  if (left === right) return true;
+  let count = 0;
+  for (const key in left) {
+    if (left[key] === undefined) continue;
+    if (!Object.is(left[key], right[key])) return false;
+    count++;
+  }
+  for (const key in right) if (right[key] !== undefined) count--;
+  return count === 0;
+}
+
+/** `__sp` is a new array every render; keeps the previous one while its contents describe the same styles. */
+function useStableSpreads(spreads: StyledProps["__sp"]): StyledProps["__sp"] {
+  const stable = useRef(spreads);
+  const previous = stable.current;
+  const same =
+    previous === spreads ||
+    (previous !== undefined &&
+      spreads !== undefined &&
+      previous.length === spreads.length &&
+      previous.every((spread, index) => sameSpread(spread, spreads[index])));
+  if (!same) stable.current = spreads;
+  return stable.current;
 }
 
 function shallowEqual(a: Readonly<Record<string, string>>, b: Readonly<Record<string, string>>) {
@@ -201,20 +239,15 @@ export function Styled(props: StyledProps) {
     typeof __s === "object" && __s !== null && "native" in __s && (__sp ?? []).every((spread) => !spread);
   const generation = useSourceGeneration(!constant);
   // `__sp` is a new array every render; its contents decide what it describes.
-  const spreadKey = spreadsKey(__sp);
+  const spreads = useStableSpreads(__sp);
   const { descriptor, inline, className } = useMemo(
-    () => describe(__s, __sp),
-    // oxlint-disable-next-line react-hooks/exhaustive-deps -- spreadKey stands for __sp, generation for the live style table
-    [__s, spreadKey, generation],
+    () => describe(__s, spreads),
+    // oxlint-disable-next-line react-hooks/exhaustive-deps -- generation stands for the live style table
+    [__s, spreads, generation],
   );
   const deps = "native" in descriptor ? undefined : descriptor.deps;
   const conditions = deps?.conditions ?? [];
   const groups = "native" in descriptor ? [] : descriptor.groups;
-  const themed = uses(conditions, "scheme");
-  // The colour scheme and a press are read live, not subscribed to with React state: when they only
-  // change colours, opacity or transforms, the view is updated natively without a re-render (see
-  // `update` below). The render reads the scheme at the time it runs.
-  const scheme = themed ? currentColorScheme() : "light";
   const [, forceRender] = useState(0);
   const motion = useReducedMotionCondition(uses(conditions, "motion"));
   const size = useWindowSizeCondition(
@@ -229,24 +262,6 @@ export function Styled(props: StyledProps) {
   const pressed = pressedRef.current;
   const [focused, setFocused] = useState(false);
   const live = useRef<{ update: () => void; groups: number }>({ update: () => {}, groups: 0 });
-
-  const groupStore = useGroupStore(groups, groupPressed, focused);
-  const tracksPress = uses(conditions, "state", "active") || groups.length > 0;
-  const tracksFocus = uses(conditions, "state", "focus") || groups.length > 0;
-  const press = useMemo(() => {
-    if (!tracksPress) return undefined;
-    const recognizer = new LongPressGestureRecognizer();
-    recognizer.minimumPressDuration = 0;
-    recognizer.onLongPress = (gesture) => {
-      if (gesture.state === GestureRecognizerState.Changed) return;
-      const next = gesture.state === GestureRecognizerState.Began;
-      if (pressedRef.current === next) return;
-      pressedRef.current = next;
-      if (live.current.groups > 0) setGroupPressed(next);
-      live.current.update();
-    };
-    return recognizer;
-  }, [tracksPress]);
 
   const resolveWith = (scheme: string, pressed: boolean) => {
     if ("native" in descriptor) return { native: descriptor.native, vars: inherited };
@@ -280,10 +295,81 @@ export function Styled(props: StyledProps) {
       },
     });
   };
+  const groupStore = useGroupStore(groups, groupPressed, focused);
+  const ownPress = uses(conditions, "state", "active");
+  const host = HOSTS.has(Component);
+  // What native takes over: a pressed style applied on touch, and colour pairs that follow the scheme.
+  // Each is worked out once per input change; native then needs no JavaScript for either.
+  const slots = useMemo((): { press?: PressedStyle; schemes?: NativeStyle } => {
+    if ("native" in descriptor || !host) return {};
+    let press: PressedStyle | undefined;
+    // A Text on Android has no native pressed style; group starters feed their state through React.
+    if (ownPress && __t !== true && Component === View && groups.length === 0) {
+      const schemes = uses(conditions, "scheme") ? (["light", "dark"] as const) : (["light"] as const);
+      const found = schemes.map((value) =>
+        pressedSlot(resolveWith(value, false).native, resolveWith(value, true).native),
+      );
+      if (found[0] !== undefined && found.every((slot) => sameSlot(slot, found[0]))) press = found[0];
+    }
+    const left = conditions.filter(
+      (condition) => !(press !== undefined && condition.kind === "state" && condition.value === "active"),
+    );
+    if (
+      !colorSchemeIsNative() ||
+      left.length === 0 ||
+      !left.every((condition) => condition.kind === "scheme") ||
+      deps?.env === true ||
+      deps?.provides === true
+    ) {
+      return { press };
+    }
+    // The compiler worked the pair out already unless runtime values take part.
+    const precomputed =
+      press === undefined && inline === undefined && !buildValuesOverridden() ? descriptor.schemes : undefined;
+    const schemes = precomputed ?? schemePair(resolveWith("light", false).native, resolveWith("dark", false).native);
+    return { press, schemes };
+    // oxlint-disable-next-line react-hooks/exhaustive-deps -- generation stands for the live style table and sources
+  }, [descriptor, deps, inline, inherited, insets, motion, size, focused, groupState, generation, host, __t]);
+  const themed = uses(conditions, "scheme") && slots.schemes === undefined;
+  // The colour scheme and a press are read live, not subscribed to with React state: when they only
+  // change colours, opacity or transforms, the view is updated natively without a re-render (see
+  // `update` below). The render reads the scheme at the time it runs.
+  const scheme = themed ? currentColorScheme() : "light";
+  const tracksPress = (ownPress && slots.press === undefined) || groups.length > 0;
+  const tracksFocus = uses(conditions, "state", "focus") || groups.length > 0;
+  const press = useMemo(() => {
+    if (!tracksPress) return undefined;
+    const recognizer = new LongPressGestureRecognizer();
+    recognizer.minimumPressDuration = 0;
+    recognizer.onLongPress = (gesture) => {
+      if (gesture.state === GestureRecognizerState.Changed) return;
+      const next = gesture.state === GestureRecognizerState.Began;
+      if (pressedRef.current === next) return;
+      pressedRef.current = next;
+      if (live.current.groups > 0) setGroupPressed(next);
+      live.current.update();
+    };
+    return recognizer;
+  }, [tracksPress]);
+
   const resolved = useMemo(
-    () => resolveWith(scheme, pressed),
+    () => (slots.schemes !== undefined ? { native: slots.schemes, vars: inherited } : resolveWith(scheme, pressed)),
     // oxlint-disable-next-line react-hooks/exhaustive-deps -- generation stands for the live style table
-    [descriptor, deps, inline, inherited, insets, scheme, motion, size, pressed, focused, groupState, generation],
+    [
+      descriptor,
+      deps,
+      inline,
+      inherited,
+      insets,
+      scheme,
+      motion,
+      size,
+      pressed,
+      focused,
+      groupState,
+      generation,
+      slots,
+    ],
   );
 
   const native = resolved.native;
@@ -298,10 +384,32 @@ export function Styled(props: StyledProps) {
   const animation = useRef<{ frozen: Values; applied: Values; scheme: string } | undefined>(undefined);
   // Explicit `style` props win over classes here too, as they do in the props below.
   const target = animatableValues({ ...native.style, ...(rest.style as object | undefined) });
-  const tracksOwnPress = uses(conditions, "state", "active");
+  const tracksOwnPress = ownPress && slots.press === undefined;
   if (animation.current === undefined && (native.transition !== undefined || themed || tracksOwnPress)) {
     animation.current = { frozen: target, applied: target, scheme };
   }
+  // A Text's colour likewise goes to the native label after mount, which takes it without a commit.
+  // Size and weight stay with React: they change layout, which only a commit solves again.
+  const textColor = useRef<{ frozen: number; applied: number } | undefined>(undefined);
+  const restingColor = native.text?.color;
+  if (
+    textColor.current === undefined &&
+    animation.current !== undefined &&
+    __t === true &&
+    Component === Text &&
+    rest.color === undefined &&
+    typeof restingColor === "number"
+  ) {
+    textColor.current = { frozen: restingColor, applied: restingColor };
+  }
+  const applyTextColor = (color: unknown) => {
+    const state = textColor.current;
+    const label = viewRef.current as unknown as { color: number; afterUpdate(): void } | null;
+    if (state === undefined || label === null || typeof color !== "number" || color === state.applied) return;
+    state.applied = color;
+    label.color = processColor(color);
+    label.afterUpdate();
+  };
   const transition = native.transition;
   const applyTarget = (target: Values, scheme: string, transition: Transition | undefined) => {
     const state = animation.current;
@@ -329,18 +437,24 @@ export function Styled(props: StyledProps) {
     const curve = CURVES[transition?.curve ?? "easeInOut"];
     view.animate(duration, curve, () => applyValues(view, target, immediate)).startAnimation();
   };
-  useLayoutEffect(() => applyTarget(target, scheme, transition));
+  useLayoutEffect(() => {
+    applyTarget(target, scheme, transition);
+    applyTextColor(restingColor);
+  });
 
   // What a re-render would change besides the values applied natively.
   const structure = (next: typeof resolved) =>
     JSON.stringify([
       next.native.layout,
-      next.native.text,
+      textColor.current !== undefined && typeof next.native.text?.color === "number"
+        ? { ...next.native.text, color: "live" }
+        : next.native.text,
       withoutAnimatable(next.native.style),
       next.native.transition,
       deps?.provides ? next.vars : undefined,
     ]);
-  const rendered = structure(resolved);
+  // Serialised only when a scheme change or press asks, not on every render.
+  const rendered = resolved;
   live.current = {
     groups: groups.length,
     // A scheme change or a press: when only animatable values change and the view already takes
@@ -348,12 +462,13 @@ export function Styled(props: StyledProps) {
     update() {
       const nextScheme = themed ? currentColorScheme() : "light";
       const next = resolveWith(nextScheme, pressedRef.current);
-      if (animation.current === undefined || viewRef.current === null || structure(next) !== rendered) {
+      if (animation.current === undefined || viewRef.current === null || structure(next) !== structure(rendered)) {
         forceRender((count) => count + 1);
         return;
       }
       const values = animatableValues({ ...next.native.style, ...(rest.style as object | undefined) });
       applyTarget(values, nextScheme, next.native.transition);
+      applyTextColor(next.native.text?.color);
     },
   };
   useLayoutEffect(() => {
@@ -377,6 +492,8 @@ export function Styled(props: StyledProps) {
     element.style = { ...style, ...(rest.style as object | undefined) };
   if (__t === true)
     for (const [key, value] of Object.entries(native.text ?? {})) if (!(key in rest)) element[key] = value;
+  if (textColor.current !== undefined) element.color = textColor.current.frozen;
+  if (slots.press !== undefined && rest.pressedStyle === undefined) element.pressedStyle = slots.press;
   if (press !== undefined) {
     element.gestureRecognizers = [...((rest.gestureRecognizers as unknown[] | undefined) ?? []), press];
   }

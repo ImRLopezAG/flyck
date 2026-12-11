@@ -65,6 +65,18 @@ This is likely what the rn-vs-exact-chat benchmark recorded as jumps of 3,519 an
 
 Binding one cell calls `setRevision` on the `List` component. That re-renders the List, which reconciles a portal for every live cell. In a debug build on an Android emulator, chat rows take 1–6 ms from render to commit, but the List's bind timer reports up to about 12 ms. Most of the difference is this per-bind work across all cells, not the row. Rendering only the bound cell's portal, for example with a per-slot state, would make a bind's cost independent of how many cells are alive. Separately, the slow-bind warning fired on a single GC pause. Flyck's renderer patch now warns only after five slow binds of a type, and says that debug builds run unoptimised JS.
 
+### Also seen: cells the pool drops are never released (Android)
+
+The JavaScript `List` keeps a slot (a portal, its React tree and the cell's native views) for every
+cell id native has bound, and deletes it only when the slot's item leaves the snapshot. RecyclerView's
+`RecycledViewPool` keeps 5 spare cells per view type and silently drops the rest, for example after a
+jump or when render-ahead hands cells back. A dropped cell's slot then lives as long as the list. In
+flyck's benchmark app this was 1,535 live Android views after a scripted scroll over 3,000 rows, and
+1,343 after 40 jumps, against 113 at start. Flyck's list now tells the JavaScript side when the pool
+drops a cell (the renderer is called with index -1, and the slot is deleted) and keeps 8 spare cells
+per type. Afterwards the counts were 483 and 539, and memory went from 121.5 to 89.5 MB after the
+scroll (one run each). An upstream fix needs a release call in the `ListView` spec.
+
 ### Tests
 
 The device harnesses in flyck's chat-bench cover each behaviour (exact offset after a far anchor; a row's on-screen position across a 200-row insert and a 50-row removal above it; no movement after an anchor change with a finger down, then following again once it lifts). For upstream, they would move into `nitro-ui-renderer`'s List harness. Touches are simulated through a test-only `simulateTouch` on the native view, because the harness cannot touch the screen.

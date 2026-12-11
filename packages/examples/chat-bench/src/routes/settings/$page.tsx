@@ -1,7 +1,8 @@
 import { setTelemetryConsent } from "../../app/telemetry";
 import { env } from "../../env";
 import { share } from "@flyck/share";
-import { Linking, Platform } from "nitro-ui-core";
+import { Linking } from "nitro-links";
+import { Platform } from "nitro-ui-core";
 import { useLocale, useT, type Locale } from "@flyck/i18n";
 import { refreshFlags, useExperiment, useFlag } from "@flyck/flags";
 import { createFileRoute, notFound, useRouter, useTheme, type ColorSchemePreference } from "flyck";

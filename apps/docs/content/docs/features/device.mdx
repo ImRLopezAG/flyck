@@ -11,6 +11,7 @@ Four small helpers for things most apps do: play a haptic, copy text, ask for a 
 | `clipboard` | `@flyck/device/clipboard` | `UIPasteboard`, `ClipboardManager` |
 | `review` | `@flyck/device/review` | `AppStore.requestReview(in:)`, Play In-App Review |
 | `imagePicker` | `@flyck/device/image-picker` | `PHPickerViewController`, the Android Photo Picker |
+| [Voice notes](#voice-notes) | `@flyck/device/audio` | `AVAudioRecorder` and `AVAudioPlayer`, `MediaRecorder` and `MediaPlayer` |
 
 ```ts
 import { clipboard, haptics, imagePicker, review, useClipboard } from "flyck/device";
@@ -23,6 +24,8 @@ Add `@flyck/device` to the app and list the modules it uses in the `@flyck/devic
 ```sh
 bunx flyck add device
 ```
+
+`flyck add device` writes a bare `"@flyck/device/plugin"` entry, which links what the code imports (`"modules": "auto"`). To pin the list, give it `modules`:
 
 ```json title="app.json"
 {

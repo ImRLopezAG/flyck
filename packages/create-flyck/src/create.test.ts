@@ -101,7 +101,7 @@ describe("createApp", () => {
     const own = JSON.parse(readFileSync(join(import.meta.dirname, "../package.json"), "utf8")) as { version: string };
     expect(manifest.dependencies.flyck).toBe(own.version);
     for (const name of ["nitro-ui-cli", "nitro-ui-core", "nitro-ui-navigation", "nitro-ui-renderer"]) {
-      expect(manifest.dependencies[name], name).toBe("0.4.0");
+      expect(manifest.dependencies[name], name).toBe("0.6.0");
     }
     expect(manifest.scripts.postinstall).toBe("nitro-ui prepare");
     expect(manifest.patchedDependencies).toBeUndefined();
@@ -139,12 +139,12 @@ describe("createApp", () => {
     expect(lines.indexOf(".env*")).toBeLessThan(lines.indexOf("!.env.example"));
   });
 
-  test("says a release build needs its own signing config, not the debug keystore", () => {
+  test("points store releases at flyck release and its upload key, not the debug keystore", () => {
     const app = createApp({ directory: join(sandbox, "signing") });
     const gradle = read(app.root, "android/app/build.gradle.kts");
     const release = gradle.slice(gradle.indexOf('getByName("release")'));
     expect(release).toMatch(/debug keystore.*development only/i);
-    expect(read(app.root, "README.md")).toMatch(/release build.*own signing config/i);
+    expect(read(app.root, "README.md")).toMatch(/flyck release android.*FLYCK_ANDROID_KEYSTORE/i);
   });
 
   test("sets the tsconfig alias and platform suffixes", () => {

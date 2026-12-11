@@ -50,7 +50,7 @@ export const renderedLists: Record<string, unknown>[] = [];
 /** Renders every row of its data source through its renderers, so tests can see what rows show. */
 export function List(props: Record<string, unknown>) {
   renderedLists.push(props);
-  const source = props.dataSource as StubDataSource | undefined;
+  const source = props.dataSource as ListDataSource | undefined;
   const renderers = props.renderers as Record<string, (info: unknown) => ReactNode> | undefined;
   const entries = source?.getSnapshot().entries ?? [];
   const rows = renderers
@@ -69,7 +69,7 @@ type StubItem = { type: string; key: string; data: unknown; width?: number; heig
 type StubEntry = { id: string; item: StubItem; version: number };
 
 /** NitroUI's ListDataSource, reduced to what flyck's List uses: versions, snapshots and listeners. */
-export class StubDataSource {
+export class ListDataSource {
   private entries: StubEntry[] = [];
   private next = 1;
   private readonly listeners = new Set<(snapshot: { entries: StubEntry[] }) => void>();
@@ -106,10 +106,6 @@ export class StubDataSource {
     return () => void this.listeners.delete(listener);
   }
   release() {}
-}
-
-export function createListDataSource(config?: ConstructorParameters<typeof StubDataSource>[0]) {
-  return new StubDataSource(config);
 }
 
 export const viewPropsSetters = {};

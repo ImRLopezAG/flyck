@@ -7,7 +7,7 @@ import "@flyck/purchases/register";
 import "@flyck/ui/register";
 import "@flyck/i18n/register";
 import { describe, expect, it, render, waitFor } from "nitro-ui-harness";
-import { createListDataSource, List, View } from "nitro-ui-renderer";
+import { ListDataSource, List, View } from "nitro-ui-renderer";
 import { HostingProbe, type HostingTimings } from "flyck/internal";
 import { Platform } from "nitro-ui-core";
 
@@ -101,7 +101,7 @@ describe("hosting cost", () => {
         </View>
       ));
       await render(<View />);
-      const source = createListDataSource<{ row: string }>();
+      const source = new ListDataSource<{ row: string }>();
       source.replaceData(titles.map((title) => ({ type: "row" as const, key: title, data: title })));
       const list = await measure((last) => (
         <List
