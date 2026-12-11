@@ -9,12 +9,15 @@ import "@flyck/ui/register";
 import "@flyck/i18n/register";
 import "@flyck/spotlight/register";
 import { createRootRoute, createRoute } from "flyck";
-import { renderRouter } from "@flyck/testing";
+import { renderRouter, withTheme } from "@flyck/testing";
 import { beforeEach, describe, expect, it, waitFor } from "nitro-ui-harness";
 import { tabBarsState, tapTab } from "nitro-ui-navigation";
 import { tabIcon } from "../../src/chat/tabIcon";
 import { Screen } from "./fixtures/components/Screen";
 import { Text } from "./fixtures/components/Text";
+import theme from "./fixtures/labTheme";
+
+withTheme(theme);
 
 // A tab route's onTabPress: native asks it before a tap on the bar item selects the tab or runs
 // the selected tab's re-tap pop, and preventDefault() cancels the tap. `tapTab` goes through the
