@@ -28,7 +28,8 @@ export function encodeCatalog(catalog: SourceCatalog | TargetCatalog): string {
     const entry: GetTextTranslation = {
       msgctxt: id,
       msgid: target ? record.source : record.message,
-      msgstr: [record.message],
+      // The source catalog is a template: msgid holds the text, msgstr stays empty.
+      msgstr: [target ? record.message : ""],
       comments: {
         extracted: record.description,
         reference: [...new Set(record.locations.map((location) => location.replace(/:\d+$/, "")))]

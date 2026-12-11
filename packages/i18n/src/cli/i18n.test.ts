@@ -8,7 +8,7 @@ provideDeclaredUsageStrings((root) => {
     (text): text is string => text !== undefined,
   );
 });
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vite-plus/test";
@@ -58,13 +58,12 @@ describe("flyck i18n", () => {
     const id = messageId({ message: "Unlock with Face ID." });
     const entry = (message: string) =>
       `#: app.json\nmsgctxt "${id}"\nmsgid "Unlock with Face ID."\nmsgstr "${message}"\n`;
-    const en = read("src/locales/en.po");
-    write("src/locales/en.po", en.replace(entry("Unlock with Face ID."), "").replace(entry(""), ""));
+    write("src/locales/messages.pot", read("src/locales/messages.pot").replace(entry(""), ""));
     write("src/locales/es.po", read("src/locales/es.po").replace(entry(""), entry("Desbloquea con Face ID.")));
-    expect(read("src/locales/en.po")).not.toContain(id);
+    expect(read("src/locales/messages.pot")).not.toContain(id);
     expect(await runI18n(root, ["extract"])).toBe(0);
     expect(read("src/locales/es.po")).toContain(entry("Desbloquea con Face ID."));
-    expect(read("src/locales/en.po")).toContain(id);
+    expect(read("src/locales/messages.pot")).toContain(id);
   });
 
   test("extract keeps the translations of the usage strings app.json declares", async () => {
@@ -103,12 +102,41 @@ describe("flyck i18n", () => {
     expect(read("src/locales/fr.po")).toContain(`msgctxt "${HELLO}"\nmsgid "Hello {name}"\nmsgstr ""`);
   });
 
+  test("extract writes the default locale as a template, with the text only in msgid", async () => {
+    expect(await runI18n(root, ["extract"])).toBe(0);
+    expect(read("src/locales/messages.pot")).toContain(`msgctxt "${HELLO}"\nmsgid "Hello {name}"\nmsgstr ""`);
+    expect(existsSync(join(root, "src/locales/en.po"))).toBe(false);
+  });
+
+  test("extract replaces an old en.po with the template and keeps the other locales' translations", async () => {
+    expect(await runI18n(root, ["extract"])).toBe(0);
+    const template = read("src/locales/messages.pot");
+    // An app from before the template: the source catalog is en.po, with msgstr repeating msgid.
+    write(
+      "src/locales/en.po",
+      template.replace('msgid "Hello {name}"\nmsgstr ""', 'msgid "Hello {name}"\nmsgstr "Hello {name}"'),
+    );
+    rmSync(join(root, "src/locales/messages.pot"));
+    write(
+      "src/locales/es.po",
+      read("src/locales/es.po").replace('"Hello {name}"\nmsgstr ""', '"Hello {name}"\nmsgstr "Hola {name}"'),
+    );
+
+    expect(await runI18n(root, ["check"])).toBe(1);
+    expect(String(vi.mocked(console.error).mock.calls.flat().join("\n"))).toContain("messages.pot is missing");
+    expect(await runI18n(root, ["extract"])).toBe(0);
+    expect(read("src/locales/messages.pot")).toBe(template);
+    expect(existsSync(join(root, "src/locales/en.po"))).toBe(false);
+    expect(read("src/locales/es.po")).toContain(`msgstr "Hola {name}"`);
+    expect(await runI18n(root, ["check"])).toBe(0);
+  });
+
   test("check reports drift without writing", async () => {
     await runI18n(root, ["extract"]);
     write("src/screen.tsx", read("src/screen.tsx").replace("Hello {name}", "Hi {name}"));
-    const before = read("src/locales/en.po");
+    const before = read("src/locales/messages.pot");
     expect(await runI18n(root, ["check"])).toBe(1);
-    expect(read("src/locales/en.po")).toBe(before);
+    expect(read("src/locales/messages.pot")).toBe(before);
     expect(String(vi.mocked(console.error).mock.calls.flat().join("\n"))).toContain("drifted");
   });
 
