@@ -69,5 +69,6 @@ describe("native colour pairs", () => {
     expect(views.Home!.current!.backgroundColor).toBe(DARK);
 
     Appearance.setColorScheme("auto");
-  });
+    // The fixed pauses alone add up to the default 5 s timeout.
+  }, 15_000);
 });
