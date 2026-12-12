@@ -1,11 +1,11 @@
 ---
 title: Device helpers
-description: Haptics, clipboard, review requests, the system photo picker, and voice notes.
+description: Haptics, clipboard, review requests, the system photo picker, voice notes, and files.
 platforms: [ios, android]
 package: "@flyck/device"
 ---
 
-Four small helpers for things most apps do: play a haptic, copy text, ask for a review and pick photos, plus voice notes. They all ship in one package, `@flyck/device`, but each is its own Nitro module, so an app links only the ones it lists.
+Four small helpers for things most apps do: play a haptic, copy text, ask for a review and pick photos, plus voice notes and [files](/docs/features/file-system). They all ship in one package, `@flyck/device`, but each is its own Nitro module, so an app links only the ones it lists.
 
 | Helper | Module | Native |
 | --- | --- | --- |
@@ -14,6 +14,7 @@ Four small helpers for things most apps do: play a haptic, copy text, ask for a 
 | `review` | `@flyck/device/review` | `AppStore.requestReview(in:)`, Play In-App Review |
 | `imagePicker` | `@flyck/device/image-picker` | `PHPickerViewController`, the Android Photo Picker |
 | [Voice notes](#voice-notes) | `@flyck/device/audio` | `AVAudioRecorder` and `AVAudioPlayer`, `MediaRecorder` and `MediaPlayer` |
+| [Files](/docs/features/file-system) | `@flyck/device/file-system` | `FileManager` and `URLSession`, `java.io` and `HttpURLConnection` |
 
 ```ts twoslash
 import { clipboard, haptics, imagePicker, review, useClipboard } from "flyck/device";
@@ -53,7 +54,7 @@ flyck prepare: @flyck/device:   native code changed: rebuild the app (nitro-ui i
 
 <TypeTable
   type={{
-    "modules": { type: "\"auto\" | DeviceModuleName[]", default: "\"auto\"", description: <>{"A list of "}<code>{"audio"}</code>{", "}<code>{"clipboard"}</code>{", "}<code>{"haptics"}</code>{", "}<code>{"image-picker"}</code>{", "}<code>{"review"}</code>{", or "}<code>{"\"auto\""}</code>{" to link exactly what the code imports."}</> },
+    "modules": { type: "\"auto\" | DeviceModuleName[]", default: "\"auto\"", description: <>{"A list of "}<code>{"audio"}</code>{", "}<code>{"clipboard"}</code>{", "}<code>{"file-system"}</code>{", "}<code>{"haptics"}</code>{", "}<code>{"image-picker"}</code>{", "}<code>{"review"}</code>{", or "}<code>{"\"auto\""}</code>{" to link exactly what the code imports."}</> },
     "strict": { type: "boolean", default: "false", description: <>{"A module in the list that nothing imports fails "}<code>{"flyck prepare"}</code>{" (and "}<code>{"--check"}</code>{") instead of warning. The bundle never checks it (a test bundle sees only part of the app)."}</> },
   }}
 />

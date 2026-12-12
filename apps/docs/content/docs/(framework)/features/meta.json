@@ -30,6 +30,7 @@
     "share",
     "activity",
     "device",
+    "file-system",
     "app-state",
     "---Services---",
     "auth",

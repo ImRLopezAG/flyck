@@ -79,6 +79,7 @@
     "devtools",
     "devtools-plugin",
     "devtools-devtools-panel",
+    "device-file-system",
     "---Testing utilities---",
     "testing",
     "kit-testing",
