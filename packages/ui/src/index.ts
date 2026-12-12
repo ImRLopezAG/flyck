@@ -82,6 +82,24 @@ export {
 } from "./Collapsible";
 export { SegmentedRing, ringTiles, type RingTile, type SegmentedRingProps } from "./SegmentedRing";
 
+// Components with a counterpart on both platforms that used to be iOS-only or Android-only.
+// Each group below is filled by its own change, so they merge in any order.
+
+// shared: badge, card, chip, overlay
+export { Badge, Badged, BadgedBox, type BadgeProps, type BadgedBoxProps, type BadgedProps } from "./Badge";
+export { Card, GroupBox, type AndroidCardOptions, type CardOptions, type CardProps, type GroupBoxProps } from "./Card";
+export { Chip, type AndroidChipOptions, type ChipOptions, type ChipProps } from "./Chip";
+export { Overlay, type OverlayAlignment, type OverlayProps } from "./Overlay";
+
+// shared: button group, toggle button, collapsible
+export { ButtonGroup, ControlGroup, type ButtonGroupProps, type ControlGroupProps } from "./ButtonGroup";
+export { ToggleButton, type ToggleButtonOptions, type ToggleButtonProps } from "./ToggleButton";
+export { Collapsible, DisclosureGroup, type CollapsibleProps, type DisclosureGroupProps } from "./Collapsible";
+
+// shared: carousel
+
+// shared: checkbox, radio group
+
 // notifications-routing — begin
 export { toast } from "./toast/index";
 export type {

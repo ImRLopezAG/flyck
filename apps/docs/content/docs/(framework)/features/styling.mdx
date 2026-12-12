@@ -1,0 +1,120 @@
+---
+title: Styling
+description: Tailwind v4 and StyleX, compiled to Nitro UI props at build time by @flyck/style.
+platforms: [ios, android]
+package: "@flyck/style"
+---
+
+<Status kind="implemented" />
+
+Styling ships as the standalone `@flyck/style` package in `packages/style`. It works in any Nitro UI app, with or without the router. You can still style views with their `layout` and `style` props directly.
+
+## Install
+
+```bash
+bunx flyck add style
+```
+
+The package has no CLI parts, so `flyck add` only writes the dependency and installs it, with no `app.json` entry. Nothing goes in `app.json` for the core: `flyck/plugin` loads it. `flyck add` never writes the Tailwind or StyleX plugins. To compile Tailwind CSS or StyleX, add `"@flyck/style/plugin/tailwind"` or `"@flyck/style/plugin/stylex"` to `bundler.plugins` yourself.
+
+## The approach
+
+A standalone styling package in this monorepo compiles CSS to Nitro UI props at build time. It works in any Nitro UI app, with or without the router. Flyck re-exports it as `@flyck/style`, `@flyck/style/plugin/tailwind` and `@flyck/style/plugin/stylex`. One CSS-to-native core serves both front ends, and both run in Rolldown.
+
+CSS declarations map onto Nitro UI's props:
+
+- `layout`: `padding`, `margin`, `gap`, `flex`, `width`, `height` and `position`.
+- `style`: `background-color` (as `0xRRGGBBAA`), `linear-gradient` (as the native gradient), `border-radius` (as `cornerRadius`), `border-color`, `box-shadow` (as `boxShadow`), `opacity` and `transform`.
+- `Text` props: text properties.
+
+CSS that Nitro UI cannot render, such as `grid` or `float`, produces a build warning that names the file and the declaration.
+
+Static styles compile to hoisted constant `layout` and `style` objects with no runtime cost. Dynamic styles use a build-generated atomic lookup table and a small merger. Only components that use dynamic conditions subscribe to them, so static-only components never re-render for styling. CSS transitions run as native `view.animate()` animations.
+
+### Updates without a re-render
+
+A dark-mode switch or a press that changes only colours, opacity, corner radius or transforms (`dark:bg-zinc-900`, `active:scale-95`, `active:opacity-50`) is applied to the native view directly, with no React re-render. A change that touches layout or text props (`dark:p-8`, `dark:text-white`) still re-renders that one view. Breakpoints, orientation, safe area, reduced motion, focus and `group-*` still re-render the views that read them. NitroUI 0.6.0 has no dynamic colours, imperative text or layout setters, or a native pressed-style slot. See `docs/research/styling-rerenders.md` for the comparison with Uniwind Pro and the upstream changes that would cover the rest.
+
+## Conditions
+
+Both front ends support the same variants and conditions:
+
+- `ios:` and `android:` resolve at build time from the build's platform.
+- Dark mode follows the theme's `colorScheme`.
+- Breakpoints and orientation follow the window size, including iPad split view and multi-window.
+- `active` and `focus` follow press state and `TextInput` focus.
+- `group-*` reads a parent group context.
+- `motion-reduce` follows the accessibility setting.
+- Safe-area utilities use Nitro UI's safe areas.
+
+## Runtime root variables
+
+`setRootVariables` sets `:root` variables from JavaScript, as the app theme does for its colours. Only classes that read a runtime variable follow those values: a `--color-theme-*` variable (the app theme's colours), or one listed in the `runtimeVariables` option. Classes that read any other root variable, such as `--spacing`, `--radius` or Tailwind's palette colours like `--color-zinc-900`, compile to constants and keep the build's value.
+
+```json title="app.json"
+["@flyck/style/plugin/tailwind", { "runtimeVariables": ["--radius-card"] }]
+```
+
+- Both front ends take `runtimeVariables`: an array of custom property names, each starting with `--`. They also take `preamble` (CSS added before the app's own, such as `:root` variables a library sets) and `textComponents` (components, besides names containing `Text`, that take text props). StyleX also takes `importSources`, extra modules its `create` and `props` come from.
+- Classes that read a runtime variable render through the runtime and re-render when it changes.
+- In development, setting a variable that is not a runtime one logs a warning, once per variable, that names it and the option.
+
+## Tailwind
+
+```json title="app.json"
+["@flyck/style/plugin/tailwind", { "css": "global.css" }]
+```
+
+`css` is the Tailwind entry stylesheet, relative to `flyck/plugin`'s `srcDirectory`; it defaults to `global.css`, so `src/global.css`.
+
+Tailwind v4 runs through its own engine (`@tailwindcss/node` and the `@tailwindcss/oxide` scanner), so `@theme`, `@utility`, `@variant` and plugins behave as on the web.
+
+- `className` works on every Nitro UI component and on `@flyck/ui`.
+- Custom variants: `ios:`, `android:` and `landscape:`. `ios:` classes are absent from an Android bundle.
+- Safe-area utilities such as `pt-safe` and `pb-safe-or-4`.
+- `cn()` is exported, and cva and tailwind-variants work.
+
+## StyleX
+
+Add `@flyck/style/plugin/stylex` to the bundler plugins. It runs StyleX's official compiler and feeds its output into the same core.
+
+- `stylex.props()` from `@flyck/style` returns Nitro UI `layout` and `style` props.
+- `@media (prefers-color-scheme)`, `@media (min-width)`, `:active` and `:focus` map onto the shared conditions.
+- `stylex.defineVars` tokens become root variables, including per-scheme values, and `stylex.createTheme` overrides them for the themed view's descendants.
+- Features with no native equivalent, such as pseudo-elements and `:hover`, produce build warnings.
+
+## Using Tailwind and StyleX together
+
+Both plugins can be listed in one app, and a file can use both. They compile into the same core, so a
+`className` and a `stylex.props()` spread on one element merge, and both read the same `--color-theme-*`
+variables and colour-scheme condition.
+
+```json
+["@flyck/style/plugin/tailwind", { "css": "global.css" }],
+"@flyck/style/plugin/stylex"
+```
+
+```tsx twoslash
+import { stylex } from "@flyck/style";
+
+const chip = stylex.create({
+  base: { borderRadius: 16, backgroundColor: { default: "#0000000f", "@media (prefers-color-scheme: dark)": "#ffffff1f" } },
+  selected: { backgroundColor: "#1f9d8b40" },
+});
+
+<View className="flex-row gap-2 px-4 py-2">
+  <Link {...stylex.props(chip.base, selected && chip.selected)}>…</Link>
+</View>;
+```
+
+A sensible split: Tailwind for static layout (padding, gaps, flex), StyleX for components with
+variants or per-scheme values. Explicit `layout` and `style` props still work next to either and are
+merged with them, which suits sizes computed at runtime. The chat-bench example uses both this way.
+
+## Not supported
+
+Pseudo-elements, hover and other pseudo-classes, `grid`, `float`, `z-index`, `position: fixed` and a few other CSS features have no native equivalent. They produce a build warning that names the file and the declaration or StyleX rule. The package README, `packages/style/README.md`, lists them all.
+
+## Router integration
+
+`defineTheme` in `src/theme.ts` is the source of colour tokens. The chat-bench example reads them as `--color-theme-*` variables from both Tailwind classes and StyleX styles, see [Chat benchmark example](/docs/examples/chat-bench).

@@ -1,0 +1,40 @@
+---
+title: Picker
+description: "One option out of a list: a pop-up menu on iOS and an exposed dropdown menu on Android, or a segmented control."
+platforms: [ios, android]
+source: packages/ui/src/Picker.tsx
+package: "@flyck/ui"
+---
+
+<ComponentPreview name="picker" title="Picker">
+
+<include>../../../../../packages/examples/chat-bench/\_\_tests\_\_/ui-gallery/demos/picker.tsx</include>
+
+</ComponentPreview>
+
+## Usage
+
+```tsx
+import { Picker } from "@flyck/ui";
+```
+
+```tsx
+<Picker title="Size" options={["S", "M", "L"]} selectedIndex={size} onChange={setSize} />
+<Picker variant="segmented" options={["S", "M", "L"]} selectedIndex={size} onChange={setSize} />
+```
+
+The picker is controlled: it shows `selectedIndex`. `variant="segmented"` renders a [SegmentedControl](/docs/ui/segmented-control), like SwiftUI's segmented picker.
+
+<Callout type="warn" title="Breaking change">
+  `Picker` is now the menu picker. Use `variant="segmented"` for the segmented control.
+</Callout>
+
+`ExposedDropdownMenuBox` is the same component under Compose's name.
+
+## API reference
+
+### Picker
+
+<auto-type-table path="../../../../../packages/ui/src/Picker.tsx" name="PickerOptions" />
+
+See [`Picker`](/docs/reference/ui#picker) in the API reference for every export.

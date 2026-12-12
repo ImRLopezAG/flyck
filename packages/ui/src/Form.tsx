@@ -24,7 +24,7 @@ import * as renderer from "nitro-ui-renderer";
 provideNitroModule("nitro-ui-renderer", renderer);
 // capabilities — end
 import { Icon, type PlatformIcon } from "./Icon";
-import { InRowContext } from "./rowContext";
+import { GroupedBackgroundContext, InRowContext } from "./rowContext";
 
 /** The colours a grouped list draws with. */
 interface FormColors {
@@ -133,18 +133,20 @@ export function Form({ layout, style, ...view }: FormProps): ReactNode {
   // The side insets keep rows clear of a landscape notch or Dynamic Island, as system lists do.
   const insets = useSafeAreaInsets();
   return (
-    <View
-      {...view}
-      layout={{
-        flexDirection: "column",
-        gap: metrics().sectionGap,
-        paddingVertical: 16,
-        paddingLeft: 16 + insets.left,
-        paddingRight: 16 + insets.right,
-        ...layout,
-      }}
-      style={{ background: colors.background, ...style }}
-    />
+    <GroupedBackgroundContext.Provider value={true}>
+      <View
+        {...view}
+        layout={{
+          flexDirection: "column",
+          gap: metrics().sectionGap,
+          paddingVertical: 16,
+          paddingLeft: 16 + insets.left,
+          paddingRight: 16 + insets.right,
+          ...layout,
+        }}
+        style={{ background: colors.background, ...style }}
+      />
+    </GroupedBackgroundContext.Provider>
   );
 }
 

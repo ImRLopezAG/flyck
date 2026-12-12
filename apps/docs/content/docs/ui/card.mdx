@@ -1,0 +1,35 @@
+---
+title: Card
+description: "A MaterialCardView holding its children."
+platforms: [ios, android]
+source: packages/ui/src/Card.tsx
+package: "@flyck/ui"
+---
+
+<ComponentPreview name="card" title="Card" platforms={["android"]}>
+
+<include>../../../../../packages/examples/chat-bench/\_\_tests\_\_/ui-gallery/demos/card.tsx</include>
+
+</ComponentPreview>
+
+## Usage
+
+```tsx
+import { Card } from "@flyck/ui";
+```
+
+```tsx
+<Card title="Storage" onPress={open} android={{ variant: "outlined" }}>
+  <Text>…</Text>
+</Card>
+```
+
+On Android, `android.variant` is `elevated` (the default), `filled` or `outlined`, and `onPress` makes the card pressable with Material's ripple. On iOS, `Card` is a SwiftUI `GroupBox`, also exported under that name.
+
+## API reference
+
+### Card
+
+<auto-type-table path="../../../../../packages/ui/src/Card.tsx" name="CardProps" />
+
+See [`Card`](/docs/reference/ui#card) in the API reference for every export.

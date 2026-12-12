@@ -6,16 +6,25 @@ import { toMilliseconds, type Duration } from "./duration";
 export interface BiometricLockOptions {
   /** Whether the lock is on, such as a user setting. Read on start, sign-in and each return from the background. */
   enabled: () => boolean;
-  /** How long the app may stay in the background before it locks. Defaults to 0: every return locks. */
+  /**
+   * How long the app may stay in the background before it locks. At 0, every return locks.
+   * @defaultValue 0
+   */
   lockAfter?: Duration;
-  /** Accepts the device passcode, PIN or pattern too. A new enrollment then keeps the session. */
+  /**
+   * Accepts the device passcode, PIN or pattern too. A new enrollment then keeps the session.
+   * @defaultValue false
+   */
   allowDeviceCredential?: boolean;
   /**
    * A route that shows the lock screen, such as `/locked`. Locked navigations redirect to it
    * with the target in `?redirect=`. Without it, a built-in lock screen covers the app.
    */
   lockRoute?: string;
-  /** The text the biometric prompt shows. Defaults to "Unlock". */
+  /**
+   * The text the biometric prompt shows.
+   * @defaultValue "Unlock"
+   */
   prompt?: string;
 }
 
