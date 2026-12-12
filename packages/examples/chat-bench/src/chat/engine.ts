@@ -384,7 +384,10 @@ export class ChatEngine {
     const start = this.endRow;
     const now = options.at ?? this.now();
     const day = dayNumber(now);
-    const startsDay = day !== this.lastDay;
+    // Separators only move forward. The history owns every day up to its last (yesterday); a
+    // stored message restored from a day already shown, or from before an arrival that came first,
+    // stays under the newest separator rather than repeating a day's key.
+    const startsDay = day > this.lastDay;
     if (startsDay) {
       this.live.push({ kind: "day", day });
       this.liveHeights.push(DAY_HEIGHT);
@@ -438,7 +441,7 @@ export class ChatEngine {
           : Number.NaN,
     );
     this.measureRange(this.endRow - 1, this.endRow);
-    this.lastDay = day;
+    if (startsDay) this.lastDay = day;
     this.lastMessage = this.endRow - 1;
 
     if (wasAtEnd && (follow || this.size < this.max + this.page)) {

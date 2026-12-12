@@ -1,4 +1,20 @@
 // Pure helpers of the devtools page, kept apart from main.ts so they can be tested without a DOM.
+import type { DevtoolsAppSnapshot, DevtoolsCommand } from "../../protocol";
+
+/**
+ * The URL overlay toggle, from the device's own state: the command shows it when the device
+ * reports it hidden (or reports nothing, as an older client would), and hides it when shown.
+ */
+export function overlayToggle(snapshot: Pick<DevtoolsAppSnapshot, "overlay"> | undefined): {
+  label: string;
+  command: Extract<DevtoolsCommand, { type: "overlay" }>;
+} {
+  const shown = snapshot?.overlay === true;
+  return {
+    label: shown ? "Hide URL overlay" : "Show URL overlay",
+    command: { type: "overlay", visible: !shown },
+  };
+}
 
 /**
  * The panel's id in the TanStack devtools layout, which the page saves to localStorage. Without
