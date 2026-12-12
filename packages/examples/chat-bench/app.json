@@ -57,7 +57,7 @@
       [
         "@flyck/style/plugin/tailwind",
         {
-          "css": "lib/global.css"
+          "css": "app/global.css"
         }
       ],
       "@flyck/style/plugin/stylex",

@@ -59,9 +59,12 @@ platforms use `--build-only`, without installing or launching an app. The lock
 serializes native builds with other workers. CI runs it on pushes to main and on manual runs (never on pull requests), with `--platform ios` or
 `--platform android` on separate macOS runners. The check creates an app using
 the packed starter, installs the packed core/UI/style on stock Nitro UI from npm,
-checks its lockfile and installed native modules, runs setup and prepare, builds
+checks its lockfile and installed native modules, runs setup, bundles each
+platform's JavaScript with `nitro-ui bundle` (the starter has no `src/index.tsx`,
+so this proves flyck serves the entry from `src/router.ts`), runs prepare, builds
 both platforms, then deletes the temporary app including `.nitro` on success or
-failure. It never copies the demo app's patches.
+failure. It never copies the demo app's patches. `--bundle-only` stops after the
+JavaScript bundles, with no Xcode or Android toolchain.
 
 The cross-package test imports all packages together and checks route-option
 and root-option types. A separate compiler run checks declaration-merging errors
