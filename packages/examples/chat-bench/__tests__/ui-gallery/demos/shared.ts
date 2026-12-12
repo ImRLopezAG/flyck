@@ -30,6 +30,10 @@ import { TextFieldDemo } from "./text-field";
 import { ToastDemo } from "./toast";
 
 // badge, card, chip, overlay
+import { BadgeDemo } from "./badge";
+import { CardDemo } from "./card";
+import { ChipDemo } from "./chip";
+import { OverlayDemo } from "./overlay";
 
 // button group, toggle button, collapsible
 
@@ -67,6 +71,10 @@ export const sharedDemos: Record<string, ComponentType> = {
   toast: ToastDemo,
 
   // badge, card, chip, overlay
+  badge: BadgeDemo,
+  card: CardDemo,
+  chip: ChipDemo,
+  overlay: OverlayDemo,
 
   // button group, toggle button, collapsible
 

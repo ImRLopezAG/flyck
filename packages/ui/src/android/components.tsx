@@ -1,7 +1,6 @@
 import { useStableCallback } from "../base/controlled";
 // Imports a component moving to the shared layer may drop sit on lines of their own, apart from
 // each other, so those changes merge in any order.
-import { View, type ViewProps } from "nitro-ui-renderer";
 import type { SharedViewProps } from "nitro-ui-renderer";
 import { useMemo } from "react";
 import type { ReactNode } from "react";
@@ -10,8 +9,6 @@ import { loadHybrid } from "../base/hybrid";
 import { getTheme } from "flyck/kit";
 import { rgba, useMaterialTheme } from "../base/materialTheme";
 import {
-  NativeBadge,
-  NativeChip,
   NativeCard,
   NativeToggleButton,
   NativeFab,
@@ -31,83 +28,10 @@ export {
   type MaterialThemeValue,
 } from "../base/materialTheme";
 
-/** Props for a {@link Badge}. */
-export interface BadgeProps extends Omit<SharedViewProps, "children"> {
-  /** Short text, such as a count; without it the badge is a small dot. */
-  text?: string | number;
-  containerColor?: string;
-  contentColor?: string;
-}
+export { Badge, BadgedBox, type BadgeProps, type BadgedBoxProps } from "../Badge";
 
-/** A Material 3 badge: a dot, or a pill with a count. */
-export function Badge(props: BadgeProps): ReactNode {
-  const { text, containerColor, contentColor, layout, ...view } = props;
-  const theme = useMaterialTheme();
-  const label = text === undefined ? "" : String(text);
-  return (
-    <NativeBadge
-      {...view}
-      layout={label === "" ? { width: 6, height: 6, ...layout } : { height: 16, ...layout }}
-      text={label}
-      containerColor={rgba(containerColor ?? theme.colors.error)}
-      contentColor={rgba(contentColor)}
-    />
-  );
-}
-
-/** Props for a {@link BadgedBox}. */
-export interface BadgedBoxProps extends ViewProps {
-  /** Usually a {@link Badge}. */
-  badge: ReactNode;
-  children?: ReactNode;
-}
-
-/** Its children, usually an icon, with `badge` over their top-trailing corner. */
-export function BadgedBox(props: BadgedBoxProps): ReactNode {
-  const { badge, layout, children, ...view } = props;
-  return (
-    <View {...view} layout={{ alignSelf: "flex-start", ...layout }}>
-      {children}
-      <View layout={{ position: "absolute", top: -4, right: -6, alignItems: "flex-end" }}>{badge}</View>
-    </View>
-  );
-}
-
-/** Props for a {@link Card}. */
-export interface CardProps extends SharedViewProps {
-  /** Defaults to `elevated`. */
-  variant?: "elevated" | "filled" | "outlined";
-  containerColor?: string;
-  /** An outline colour; gives any variant a 1dp outline. */
-  strokeColor?: string;
-  /** Corner radius in dp; the MaterialTheme's medium shape by default. */
-  radius?: number;
-  /** Shadow elevation in dp. */
-  elevation?: number;
-  /** Makes the card tappable, with a ripple. */
-  onPress?: () => void;
-  children?: ReactNode;
-}
-
-/** A MaterialCardView holding its children. */
-export function Card(props: CardProps): ReactNode {
-  const { variant, containerColor, strokeColor, radius, elevation, onPress, ...view } = props;
-  const theme = useMaterialTheme();
-  const kind = variant ?? "elevated";
-  const themed = kind === "filled" ? theme.colors.surfaceContainer : theme.colors.surface;
-  return (
-    <NativeCard
-      {...view}
-      variant={kind}
-      containerColor={rgba(containerColor ?? themed)}
-      strokeColor={rgba(strokeColor ?? (kind === "outlined" ? theme.colors.outline : undefined))}
-      shapeRadius={radius ?? theme.shapes.medium ?? -1}
-      shadowElevation={elevation ?? -1}
-      pressable={onPress !== undefined}
-      onPress={useStableCallback(onPress)}
-    />
-  );
-}
+// The Material card without the shared Card's title and inset; `Card` from @flyck/ui is a GroupBox on iOS.
+export { MaterialCard as Card, type MaterialCardProps as CardProps } from "../Card";
 
 /** Props for a {@link Surface}. */
 export interface SurfaceProps extends SharedViewProps {
@@ -139,44 +63,8 @@ export function Surface(props: SurfaceProps): ReactNode {
   );
 }
 
-/** Props for a {@link Chip}. */
-export interface ChipProps extends Omit<SharedViewProps, "children"> {
-  label: string;
-  /** Defaults to `assist`. A `filter` chip shows `selected`. */
-  variant?: "assist" | "filter" | "input" | "suggestion";
-  /** A drawable resource name. */
-  icon?: string;
-  selected?: boolean;
-  /** Shows a close icon; `input` chips always have one. */
-  onClose?: () => void;
-  onPress?: () => void;
-  disabled?: boolean;
-  containerColor?: string;
-  /** Corner radius in dp; the MaterialTheme's small shape by default. */
-  radius?: number;
-}
-
-/** A Material Chip. */
-export function Chip(props: ChipProps): ReactNode {
-  const { label, variant, icon, selected, onClose, onPress, disabled, containerColor, radius, ...view } = props;
-  const theme = useMaterialTheme();
-  return (
-    <NativeChip
-      {...view}
-      text={label}
-      chipStyle={variant ?? "assist"}
-      icon={icon ?? ""}
-      selected={selected === true}
-      closable={onClose !== undefined}
-      disabled={disabled === true}
-      containerColor={rgba(containerColor ?? theme.colors.surfaceContainer)}
-      tintColor={rgba(theme.colors.secondaryContainer ?? theme.colors.primary)}
-      shapeRadius={radius ?? theme.shapes.small ?? -1}
-      onPress={useStableCallback(onPress)}
-      onClose={useStableCallback(onClose)}
-    />
-  );
-}
+// Takes `containerColor` and `radius` directly; `Chip` from @flyck/ui takes them under `android`.
+export { MaterialChip as Chip, type MaterialChipProps as ChipProps } from "../Chip";
 
 /** Props for a {@link Checkbox}. */
 export interface CheckboxProps extends Omit<SharedViewProps, "children"> {

@@ -9,9 +9,6 @@ import { SurfaceDemo } from "./surface.android";
 import { TooltipDemo } from "./tooltip.android";
 
 // badge, card, chip, overlay
-import { BadgeDemo } from "./badge.android";
-import { CardDemo } from "./card.android";
-import { ChipDemo } from "./chip.android";
 
 // button group, toggle button, collapsible
 import { ToggleButtonDemo } from "./toggle-button.android";
@@ -32,9 +29,6 @@ export const platformDemos: Record<string, ComponentType> = {
   tooltip: TooltipDemo,
 
   // badge, card, chip, overlay
-  badge: BadgeDemo,
-  card: CardDemo,
-  chip: ChipDemo,
 
   // button group, toggle button, collapsible
   "toggle-button": ToggleButtonDemo,

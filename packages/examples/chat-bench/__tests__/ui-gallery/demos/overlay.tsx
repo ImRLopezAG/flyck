@@ -1,4 +1,4 @@
-import { Overlay } from "@flyck/ui/ios";
+import { Overlay } from "@flyck/ui";
 import { Text, View } from "nitro-ui-renderer";
 
 export function OverlayDemo() {
