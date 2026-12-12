@@ -13,6 +13,18 @@ import { /* ... */ } from "flyck/plugin";
 
 ## Functions
 
+### checkUniqueIds
+
+<ApiMeta kind="function" path="packages/flyck/src/plugin/suffixFiles.ts" line={77} />
+
+Fails when two files share an id, naming both.
+
+```ts
+function checkUniqueIds(files: readonly SuffixFile[], kind: string, base: string): void
+```
+
+<ApiTable id="checkuniqueids-parameters" title="Parameters" rows={[{"name":"files","type":"readonly SuffixFile[]","required":true},{"name":"kind","type":"string","required":true},{"name":"base","type":"string","required":true}]} />
+
 ### contributeFooter
 
 <ApiMeta kind="function" path="packages/flyck/src/plugin/registry.ts" line={112} />
@@ -59,7 +71,7 @@ function declareOptionKeys(context: BuildContext, packageName: string, keys: Opt
 
 ### default
 
-<ApiMeta kind="function" path="packages/flyck/src/plugin/index.ts" line={90} />
+<ApiMeta kind="function" path="packages/flyck/src/plugin/index.ts" line={106} />
 
 The `flyck/plugin` bundler plugin, listed in app.json's `bundler.plugins`.
 
@@ -83,6 +95,23 @@ function ensurePublicDirectory(root: string): string[]
 ```
 
 <ApiTable id="ensurepublicdirectory-parameters" title="Parameters" rows={[{"name":"root","type":"string","required":true}]} />
+
+### findForbiddenImport
+
+<ApiMeta kind="function" path="packages/flyck/src/plugin/suffixFiles.ts" line={109} />
+
+The first forbidden module a suffix file reaches, with the import chain that reaches it, or
+undefined. App files are followed; packages are checked by name and not followed.
+
+```ts
+function findForbiddenImport(
+  entry: string,
+  importedIds: ImportedIds,
+  rules: StandaloneRules,
+): string[] | undefined
+```
+
+<ApiTable id="findforbiddenimport-parameters" title="Parameters" rows={[{"name":"entry","type":"string","required":true},{"name":"importedIds","type":"ImportedIds","required":true},{"name":"rules","type":"StandaloneRules","required":true}]} />
 
 ### injectRegistration
 
@@ -190,7 +219,7 @@ function publishCatalog(part: DevtoolsCatalog): void
 
 ### readRouterPluginEntry
 
-<ApiMeta kind="function" path="packages/flyck/src/plugin/conventions.ts" line={105} />
+<ApiMeta kind="function" path="packages/flyck/src/plugin/conventions.ts" line={115} />
 
 The `flyck/plugin` entry's options from app.json, for the plugins listed separately
 (env, tailwind, i18n) that resolve their paths from the same `srcDirectory`.
@@ -203,7 +232,7 @@ function readRouterPluginEntry(root: string): Record<string, unknown> | undefine
 
 ### readSrcDirectory
 
-<ApiMeta kind="function" path="packages/flyck/src/plugin/conventions.ts" line={119} />
+<ApiMeta kind="function" path="packages/flyck/src/plugin/conventions.ts" line={129} />
 
 The app's `srcDirectory` as an absolute path, read from app.json's flyck/plugin entry.
 
@@ -227,7 +256,7 @@ function requirePublicDirectory(root: string): string
 
 ### resolveConventions
 
-<ApiMeta kind="function" path="packages/flyck/src/plugin/conventions.ts" line={69} />
+<ApiMeta kind="function" path="packages/flyck/src/plugin/conventions.ts" line={78} />
 
 Resolves every convention path from `srcDirectory`, which resolves from the app root.
 
@@ -239,6 +268,49 @@ function resolveConventions(root: string, options: ConventionOptions = {}): Conv
 
 <ApiTable id="resolveconventions-1-options" title="`options`" rows={[{"name":"srcDirectory","type":"string","fullType":"string | undefined","required":false},{"name":"routesDirectory","type":"string","fullType":"string | undefined","required":false},{"name":"generatedRouteTree","type":"string","fullType":"string | undefined","required":false},{"name":"routerEntry","type":"string","fullType":"string | undefined","required":false},{"name":"themeEntry","type":"string | false","fullType":"string | false | undefined","required":false},{"name":"flagsEntry","type":"string | false","fullType":"string | false | undefined","required":false},{"name":"tasksDirectory","type":"string | false","fullType":"string | false | undefined","required":false},{"name":"routeFileIgnorePattern","type":"string","fullType":"string | undefined","required":false}]} />
 
+### scaffoldSuffixFile
+
+<ApiMeta kind="function" path="packages/flyck/src/plugin/standalone.ts" line={101} />
+
+Fills an empty suffix file with its template; true when it wrote one.
+
+```ts
+async function scaffoldSuffixFile(path: string, template: (id: string) => string): Promise<boolean>
+```
+
+<ApiTable id="scaffoldsuffixfile-parameters" title="Parameters" rows={[{"name":"path","type":"string","required":true},{"name":"template","type":"(id: string) => string","required":true}]} />
+
+### scanSuffixFiles
+
+<ApiMeta kind="function" path="packages/flyck/src/plugin/suffixFiles.ts" line={39} />
+
+Every `*.<kind>.ts(x)` file under the routes folder, by id. Dot-files, the ignore prefix and
+paths `isIgnored` matches (`routeFileIgnorePattern`, such as `modules/`) are skipped, as the
+route scan skips them. Two files with one id, or a name that is not an id, fail with the paths.
+
+```ts
+function scanSuffixFiles(
+  routesDirectory: string,
+  kind: SuffixKind,
+  ignorePrefix = "-",
+  isIgnored: (path: string) => boolean = () => false,
+): SuffixFile[]
+```
+
+<ApiTable id="scansuffixfiles-parameters" title="Parameters" rows={[{"name":"routesDirectory","type":"string","required":true},{"name":"kind","type":"\"task\" | \"widget\"","required":true},{"name":"ignorePrefix","type":"string","default":"\"-\"","required":false},{"name":"isIgnored","type":"(path: string) => boolean","default":"() => false","required":false}]} />
+
+### standaloneError
+
+<ApiMeta kind="function" path="packages/flyck/src/plugin/suffixFiles.ts" line={135} />
+
+The error a stand-alone check reports: the chain from the suffix file to what it must not import.
+
+```ts
+function standaloneError(kind: SuffixKind, chain: readonly string[], root: string): string
+```
+
+<ApiTable id="standaloneerror-parameters" title="Parameters" rows={[{"name":"kind","type":"\"task\" | \"widget\"","required":true},{"name":"chain","type":"readonly string[]","required":true},{"name":"root","type":"string","required":true}]} />
+
 ### subscribeCatalog
 
 <ApiMeta kind="function" path="packages/flyck/src/plugin/catalog.ts" line={48} />
@@ -248,6 +320,46 @@ function subscribeCatalog(listener: (catalog: DevtoolsCatalog) => void): () => u
 ```
 
 <ApiTable id="subscribecatalog-parameters" title="Parameters" rows={[{"name":"listener","type":"(catalog: DevtoolsCatalog) => void","required":true}]} />
+
+### suffixFileId
+
+<ApiMeta kind="function" path="packages/flyck/src/plugin/suffixFiles.ts" line={23} />
+
+A suffix file's id: its name without the suffix, so `orders/next-order.widget.tsx` is `next-order`.
+
+```ts
+function suffixFileId(path: string): string
+```
+
+<ApiTable id="suffixfileid-parameters" title="Parameters" rows={[{"name":"path","type":"string","required":true}]} />
+
+### suffixFilesPlugin
+
+<ApiMeta kind="function" path="packages/flyck/src/plugin/standalone.ts" line={59} />
+
+A package's suffix files as a bundler plugin: it fills a new, empty `*.<kind>.ts(x)` with the
+template while the dev server runs, tells the package when the set changes, and fails the build
+when a suffix file reaches a route file or the router.
+
+```ts
+function suffixFilesPlugin(root: string, conventions: ConventionOptions, options: SuffixPluginOptions): Plugin
+```
+
+<ApiTable id="suffixfilesplugin-parameters" title="Parameters" rows={[{"name":"root","type":"string","required":true},{"name":"conventions","type":"ConventionOptions","required":true},{"name":"options","type":"SuffixPluginOptions","required":true}]} />
+
+<ApiTable id="suffixfilesplugin-1-options" title="`options`" rows={[{"name":"kind","type":"\"task\" | \"widget\"","required":true},{"name":"template","type":"(id: string) => string","description":"The file a new, empty suffix file is filled with.","required":true},{"name":"onChange","type":"() => void","fullType":"(() => void) | undefined","description":"Called after a suffix file is added or removed, so the owner regenerates what lists them.","required":false}]} />
+
+### suffixKindOf
+
+<ApiMeta kind="function" path="packages/flyck/src/plugin/suffixFiles.ts" line={18} />
+
+The suffix a file name carries, or undefined for any other file.
+
+```ts
+function suffixKindOf(path: string): SuffixKind | undefined
+```
+
+<ApiTable id="suffixkindof-parameters" title="Parameters" rows={[{"name":"path","type":"string","required":true}]} />
 
 ### themeColorVariable
 
@@ -294,6 +406,18 @@ The folder at the app root that holds every asset flyck manages: the app icon, s
 
 ```ts
 const PUBLIC_DIRECTORY: "public"
+```
+
+### SUFFIX_KINDS
+
+<ApiMeta kind="const" path="packages/flyck/src/plugin/suffixFiles.ts" line={10} />
+
+Suffix files: `name.widget.tsx` and `name.task.ts` anywhere under the routes folder. They sit
+beside the routes of the feature that owns them, but they are not routes: the route tree skips
+them, and the package that owns the suffix collects them by id, the file name without the suffix.
+
+```ts
+const SUFFIX_KINDS: readonly ["widget", "task"]
 ```
 
 ### THEME_COLOR_NAMES
@@ -446,13 +570,56 @@ The `flyck/plugin` options from app.json, with TanStack's file-routing defaults.
 interface RouterPluginOptions { … }
 ```
 
-<ApiTable id="routerpluginoptions-properties" title="Properties" rows={[{"name":"srcDirectory","type":"string","description":"The app's source folder, relative to the app root. Every other path resolves from it.","required":true},{"name":"routesDirectory","type":"string","description":"The folder of route files, relative to `srcDirectory`.","required":true},{"name":"generatedRouteTree","type":"string","description":"The generated route tree file, relative to `srcDirectory`.","required":true},{"name":"routeFileIgnorePrefix","type":"string","description":"Files and folders starting with this prefix are not routes.","required":true},{"name":"routeFileIgnorePattern","type":"string","fullType":"string | undefined","description":"A regex matched against paths relative to `routesDirectory`; matching files are not routes.","required":false},{"name":"routerEntry","type":"string","description":"The module exporting `getRouter`, relative to `srcDirectory`.","required":true},{"name":"themeEntry","type":"string | false","fullType":"string | false | undefined","description":"The theme file, relative to `srcDirectory`; detected when unset, off when `false`.","required":false},{"name":"flagsEntry","type":"string | false","fullType":"string | false | undefined","description":"The flag declaration, relative to `srcDirectory`; detected when unset, off when `false`.","required":false},{"name":"tasksDirectory","type":"string | false","fullType":"string | false | undefined","description":"The folder of background task files, relative to `srcDirectory`; off when `false`.","required":false},{"name":"platformRoutes","type":"\"error\" | \"notFound\"","description":"What the other platform gets for a route that exists on one platform only.","required":true},{"name":"splash","type":"SplashOptions","fullType":"SplashOptions | undefined","description":"The cold-start splash: the static launch layer and an optional intro.","required":false},{"name":"linking","type":"LinkingPluginOptions","fullType":"LinkingPluginOptions | undefined","description":"URL schemes and associated domains that open the app; `flyck setup` writes them natively.","required":false},{"name":"multiWindow","type":"boolean","fullType":"boolean | undefined","description":"Whether the app runs several windows (iPadOS scenes); `setup` turns on multiple scenes.","required":false},{"name":"reactCompiler","type":"ReactCompilerOption","fullType":"ReactCompilerOption | undefined","description":"The React Compiler for the app's code. On by default (NitroUI's bundler compiles every file\noutside node_modules); `false` turns it off for the app; `{ exclude }` opts folders or files\nout, as paths relative to `srcDirectory`. Dev and release builds compile the same files.","required":false},{"name":"icon","type":"IconOptions","fullType":"IconOptions | undefined","description":"The app icon; `flyck setup` writes the iOS AppIcon set and the Android adaptive icon from it.","required":false}]} />
+<ApiTable id="routerpluginoptions-properties" title="Properties" rows={[{"name":"srcDirectory","type":"string","description":"The app's source folder, relative to the app root. Every other path resolves from it.","required":true},{"name":"routesDirectory","type":"string","description":"The folder of route files, relative to `srcDirectory`.","required":true},{"name":"generatedRouteTree","type":"string","description":"The generated route tree file, relative to `srcDirectory`.","required":true},{"name":"routeFileIgnorePrefix","type":"string","description":"Files and folders starting with this prefix are not routes.","required":true},{"name":"routeFileIgnorePattern","type":"string","fullType":"string | undefined","description":"A regex matched against paths relative to `routesDirectory`; matching files are not routes.","required":false},{"name":"routerEntry","type":"string","fullType":"string | undefined","description":"The module exporting `getRouter`, relative to `srcDirectory`. Defaults to `router.ts`, or\n`router.tsx` when only that exists. It is also the app's entry: flyck serves the bundle entry\nthat loads it, so an app has no `index.tsx`.","required":false},{"name":"themeEntry","type":"string | false","fullType":"string | false | undefined","description":"The theme file, relative to `srcDirectory`; detected when unset, off when `false`.","required":false},{"name":"flagsEntry","type":"string | false","fullType":"string | false | undefined","description":"The flag declaration, relative to `srcDirectory`; detected when unset, off when `false`.","required":false},{"name":"tasksDirectory","type":"string | false","fullType":"string | false | undefined","description":"The folder of background task files, relative to `srcDirectory`; off when `false`.","required":false},{"name":"platformRoutes","type":"\"error\" | \"notFound\"","description":"What the other platform gets for a route that exists on one platform only.","required":true},{"name":"splash","type":"SplashOptions","fullType":"SplashOptions | undefined","description":"The cold-start splash: the static launch layer and an optional intro.","required":false},{"name":"linking","type":"LinkingPluginOptions","fullType":"LinkingPluginOptions | undefined","description":"URL schemes and associated domains that open the app; `flyck setup` writes them natively.","required":false},{"name":"multiWindow","type":"boolean","fullType":"boolean | undefined","description":"Whether the app runs several windows (iPadOS scenes); `setup` turns on multiple scenes.","required":false},{"name":"reactCompiler","type":"ReactCompilerOption","fullType":"ReactCompilerOption | undefined","description":"The React Compiler for the app's code. On by default (NitroUI's bundler compiles every file\noutside node_modules); `false` turns it off for the app; `{ exclude }` opts folders or files\nout, as paths relative to `srcDirectory`. Dev and release builds compile the same files.","required":false},{"name":"icon","type":"IconOptions","fullType":"IconOptions | undefined","description":"The app icon; `flyck setup` writes the iOS AppIcon set and the Android adaptive icon from it.","required":false}]} />
+
+### StandaloneRules
+
+<ApiMeta kind="interface" path="packages/flyck/src/plugin/suffixFiles.ts" line={91} />
+
+What a stand-alone file may not reach.
+
+```ts
+interface StandaloneRules { … }
+```
+
+<ApiTable id="standalonerules-properties" title="Properties" rows={[{"name":"isAppFile","type":"(path: string) => boolean","description":"True for the app's own files, which the check follows; anything else is a package.","required":true},{"name":"isForbiddenFile","type":"(path: string) => boolean","description":"True for an app file the suffix file must not import, directly or through a helper.","required":true},{"name":"packageOf","type":"(path: string) => string | undefined","description":"The package a non-app module belongs to.","required":true},{"name":"forbiddenPackages","type":"readonly string[]","description":"Packages it must not import, such as the router itself.","required":true}]} />
+
+### SuffixFile
+
+<ApiMeta kind="interface" path="packages/flyck/src/plugin/suffixFiles.ts" line={28} />
+
+```ts
+interface SuffixFile { … }
+```
+
+<ApiTable id="suffixfile-properties" title="Properties" rows={[{"name":"id","type":"string","required":true},{"name":"file","type":"string","description":"The absolute path.","required":true}]} />
+
+### SuffixKind
+
+<ApiMeta kind="type" path="packages/flyck/src/plugin/suffixFiles.ts" line={11} />
+
+```ts
+type SuffixKind = (typeof SUFFIX_KINDS)[number]
+```
+
+### SuffixPluginOptions
+
+<ApiMeta kind="interface" path="packages/flyck/src/plugin/standalone.ts" line={46} />
+
+```ts
+interface SuffixPluginOptions { … }
+```
+
+<ApiTable id="suffixpluginoptions-properties" title="Properties" rows={[{"name":"kind","type":"\"task\" | \"widget\"","required":true},{"name":"template","type":"(id: string) => string","description":"The file a new, empty suffix file is filled with.","required":true},{"name":"onChange","type":"() => void","fullType":"(() => void) | undefined","description":"Called after a suffix file is added or removed, so the owner regenerates what lists them.","required":false}]} />
 
 ## Undocumented
 
-These 4 exports have no doc comment yet. Their sections show the signature and types only.
+These 7 exports have no doc comment yet. Their sections show the signature and types only.
 
 - [`currentCatalog`](#currentcatalog)
 - [`InjectRegistrationOptions`](#injectregistrationoptions)
 - [`LINKING`](#linking)
 - [`subscribeCatalog`](#subscribecatalog)
+- [`SuffixFile`](#suffixfile)
+- [`SuffixKind`](#suffixkind)
+- [`SuffixPluginOptions`](#suffixpluginoptions)

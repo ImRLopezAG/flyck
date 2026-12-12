@@ -72,7 +72,7 @@ Every convention path is an option, and every one resolves from `srcDirectory`, 
     "srcDirectory": { type: "string", default: "\"src\"", description: <>{"The folder that holds the app's source, relative to the app root."}</> },
     "routesDirectory": { type: "string", default: "\"routes\"", description: <>{"Folder of route files, relative to "}<code>{"srcDirectory"}</code>{"."}</> },
     "generatedRouteTree": { type: "string", default: "\"routeTree.gen.ts\"", description: <>{"The generated route tree file, relative to "}<code>{"srcDirectory"}</code>{"."}</> },
-    "routerEntry": { type: "string", default: "\"./router.tsx\"", description: <>{"The module exporting "}<code>{"getRouter"}</code>{", relative to "}<code>{"srcDirectory"}</code>{"."}</> },
+    "routerEntry": { type: "string", default: "\"router.ts\"", description: <>{"The module exporting "}<code>{"getRouter"}</code>{", relative to "}<code>{"srcDirectory"}</code>{". Defaults to "}<code>{"router.ts"}</code>{", or "}<code>{"router.tsx"}</code>{" when only that exists. flyck serves the app's bundle entry from it."}</> },
     "themeEntry": { type: "string | false", default: "detected", description: <>{"The theme file, relative to "}<code>{"srcDirectory"}</code>{". Without it, "}<code>{"theme.ts"}</code>{" or "}<code>{"theme.tsx"}</code>{" is used when it exists. "}<code>{"false"}</code>{" turns detection off."}</> },
     "flagsEntry": { type: "string | false", default: "detected", description: <>{"The flag declaration, relative to "}<code>{"srcDirectory"}</code>{". Without it, "}<code>{"flags.ts"}</code>{" or "}<code>{"flags.tsx"}</code>{" is used when it exists. "}<code>{"false"}</code>{" turns detection off."}</> },
     "tasksDirectory": { type: "string | false", default: "\"tasks\"", description: <>{"The folder of background task files, relative to "}<code>{"srcDirectory"}</code>{". "}<code>{"false"}</code>{" turns it off."}</> },
@@ -162,7 +162,7 @@ The other bundler plugins (one per `@flyck/*` package that has one) have their o
 
 ## Layouts: the default and `src/app`
 
-With no path options, the app keeps its source in `src`, its routes in `src/routes` and its router in `src/router.tsx`. An app can instead keep routes in `src/app` and put feature code next to them in `modules/` folders:
+With no path options, the app keeps its source in `src`, its routes in `src/routes` and its router in `src/router.ts`. An app can instead keep routes in `src/app` and put feature code next to them in `modules/` folders:
 
 ```json title="app.json"
 ["flyck/plugin", { "routesDirectory": "app", "routeFileIgnorePattern": "(^|/)(modules|__tests__)(/|$)" }]
@@ -174,11 +174,11 @@ See [Project structure](/docs/getting-started/project-structure) for both layout
 ["flyck/plugin", { "srcDirectory": "source", "routesDirectory": "screens" }]
 ```
 
-## `src/router.tsx`
+## `src/router.ts`
 
-The `routerEntry` module exports `getRouter`. The plugin resolves it, from `srcDirectory`, into the app entry.
+The `routerEntry` module exports `getRouter`. The plugin resolves it, from `srcDirectory`, into the app entry. It defaults to `router.ts`, or `router.tsx` when only that exists; a router has no JSX, so `.ts` is the convention.
 
-```tsx title="src/router.tsx"
+```ts title="src/router.ts"
 import { createRouter } from "flyck";
 import { routeTree } from "./routeTree.gen";
 
@@ -196,10 +196,8 @@ export function getRouter() {
 
 ## Entry file
 
-Nitro UI's `entry` in `app.json` defaults to `src/index.tsx`. With Flyck it is one import:
-
-```tsx title="src/index.tsx"
-import "flyck/entry";
-```
+An app has no entry file of its own: `src/router.ts` is the only one. Nitro UI bundles from `app.json`'s `entry`, which defaults to `src/index.tsx`. When that file is missing, or when `entry` names the router file, `flyck/plugin` serves the bundle entry itself: a module that imports `flyck/entry`, which then loads `getRouter` through the plugin's `virtual:flyck/router-entry`. It works the same in the dev server and in release builds (`nitro-ui bundle`, `flyck release`, `flyck updates publish`).
 
 `flyck/entry` loads the Hermes polyfills before router-core, reads your `getRouter` through the plugin, and mounts the app root with the splash, linking, theme and restore hosts.
+
+An app that needs code to run before `flyck/entry`, such as a polyfill, can still keep its own entry: a `src/index.tsx`, or another file named by `app.json`'s `entry`, that imports `flyck/entry` after that code. An entry that exists and is not the router file bundles unchanged. A `src/index.tsx` that only imports `flyck/entry` can be deleted; `flyck doctor` points it out.

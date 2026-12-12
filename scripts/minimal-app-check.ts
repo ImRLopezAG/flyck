@@ -79,7 +79,7 @@ export function createStarterApp(
 
 /** Runs outside the workspace, so neither hoisting nor the demo's patches can mask a missing dependency. */
 export function minimalAppCheck(
-  options: { packs?: string; platforms?: string[]; device?: string; lock?: string } = {},
+  options: { packs?: string; platforms?: string[]; device?: string; lock?: string; bundleOnly?: boolean } = {},
 ) {
   const packs = options.packs ?? join(repoRoot, "dist/packs");
   const packages = JSON.parse(readFileSync(join(packs, "manifest.json"), "utf8")) as PackedPackage[];
@@ -89,15 +89,26 @@ export function minimalAppCheck(
   const app = join(root, "MinimalApp");
   try {
     createStarterApp(packages, root, app, basePackages);
+    // flyck/plugin serves the bundle entry from src/router.ts, so the starter has no index.tsx.
+    if (existsSync(join(app, "src/index.tsx"))) throw new Error("The starter must have no src/index.tsx.");
     run("bun", ["install"], app);
     assertMinimalLockfile(readFileSync(join(app, "bun.lock"), "utf8"));
     if (existsSync(join(app, "patches"))) throw new Error("Minimal app must have no patches directory.");
     checkNativeModules(app);
     run("bunx", ["flyck", "setup"], app);
+    for (const platform of options.platforms ?? ["ios", "android"]) {
+      if (platform !== "ios" && platform !== "android") throw new Error(`Unknown platform ${platform}.`);
+      const output = join(root, `out/${platform}.js`);
+      run("bunx", ["nitro-ui", "bundle", "--platform", platform, "--output", output], app);
+      // The starter's first route, reached only through the entry flyck serves and its router.
+      if (!readFileSync(output, "utf8").includes("to get started."))
+        throw new Error(`The ${platform} bundle has no routes: the entry did not load src/router.ts.`);
+      console.log(`Minimal app ${platform}: bundled from src/router.ts with no src/index.tsx.`);
+    }
+    if (options.bundleOnly) return;
     run("bunx", ["nitro-ui", "prepare"], app);
     assertMinimalLockfile(readFileSync(join(app, "bun.lock"), "utf8"));
     for (const platform of options.platforms ?? ["ios", "android"]) {
-      if (platform !== "ios" && platform !== "android") throw new Error(`Unknown platform ${platform}.`);
       const args = ["nitro-ui", platform, "--build-only"];
       if (platform === "ios" && options.device) args.push("--device", options.device);
       if (options.lock) run(options.lock, ["bunx", ...args], app);
@@ -124,5 +135,6 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
     platforms: (value("--platform") ?? "ios,android").split(","),
     ...(value("--device") ? { device: value("--device")! } : {}),
     ...(value("--lock") ? { lock: value("--lock")! } : {}),
+    bundleOnly: process.argv.includes("--bundle-only"),
   });
 }

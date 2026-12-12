@@ -29,7 +29,9 @@ hand, and the React path is now the main one.
 
 ```text
 src/
+  router.ts                      # exports getRouter(); the only entry file
   app/                           # routesDirectory: "app"
+    global.css                   # the Tailwind stylesheet; never a route
     __root.tsx
     index.tsx
     today.widget.tsx             # app-wide widget, id "today"

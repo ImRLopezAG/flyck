@@ -31,9 +31,10 @@ function flyckTasks(context: BuildContext, options: InjectRegistrationOptions = 
 
 ### scanTasks
 
-<ApiMeta kind="function" path="packages/tasks/src/plugin/tasks.ts" line={17} />
+<ApiMeta kind="function" path="packages/tasks/src/plugin/tasks.ts" line={27} />
 
-The task files directly in the tasks folder, by id: each file's name without its extension.
+The app's tasks, by id: each file directly in the tasks folder (its name without the extension),
+and each `*.task.ts` under the routes folder (its name without `.task.ts`). Ids are unique across both.
 
 ```ts
 function scanTasks(root: string, options?: ConventionOptions): ScannedTask[]
@@ -45,7 +46,7 @@ function scanTasks(root: string, options?: ConventionOptions): ScannedTask[]
 
 ### tasksModule
 
-<ApiMeta kind="function" path="packages/tasks/src/plugin/tasks.ts" line={36} />
+<ApiMeta kind="function" path="packages/tasks/src/plugin/tasks.ts" line={72} />
 
 The module `flyck/entry` reads: every task file's exports, by id.
 
@@ -57,23 +58,36 @@ function tasksModule(tasks: readonly ScannedTask[]): string
 
 ### tasksPlugin
 
-<ApiMeta kind="function" path="packages/tasks/src/plugin/tasks.ts" line={43} />
+<ApiMeta kind="function" path="packages/tasks/src/plugin/tasks.ts" line={82} />
 
-Serves the task registry, regenerated when a file is added to or removed from the tasks folder.
+Serves the task registry, regenerated when a task file is added or removed, scaffolds new
+`*.task.ts` files and checks that each stands alone.
 
 ```ts
-function tasksPlugin(root: string, options?: ConventionOptions): Plugin
+function tasksPlugin(root: string, options?: ConventionOptions): Plugin[]
 ```
 
 <ApiTable id="tasksplugin-parameters" title="Parameters" rows={[{"name":"root","type":"string","required":true},{"name":"options","type":"ConventionOptions","fullType":"ConventionOptions | undefined","required":false}]} />
 
 <ApiTable id="tasksplugin-1-options" title="`options`" rows={[{"name":"srcDirectory","type":"string","fullType":"string | undefined","required":false},{"name":"routesDirectory","type":"string","fullType":"string | undefined","required":false},{"name":"generatedRouteTree","type":"string","fullType":"string | undefined","required":false},{"name":"routerEntry","type":"string","fullType":"string | undefined","required":false},{"name":"themeEntry","type":"string | false","fullType":"string | false | undefined","required":false},{"name":"flagsEntry","type":"string | false","fullType":"string | false | undefined","required":false},{"name":"tasksDirectory","type":"string | false","fullType":"string | false | undefined","required":false},{"name":"routeFileIgnorePattern","type":"string","fullType":"string | undefined","required":false}]} />
 
+### taskTemplate
+
+<ApiMeta kind="function" path="packages/tasks/src/plugin/tasks.ts" line={56} />
+
+What an empty `*.task.ts` is filled with while the dev server runs.
+
+```ts
+function taskTemplate(id: string): string
+```
+
+<ApiTable id="tasktemplate-parameters" title="Parameters" rows={[{"name":"id","type":"string","required":true}]} />
+
 ## Constants
 
 ### TASKS
 
-<ApiMeta kind="const" path="packages/tasks/src/plugin/tasks.ts" line={6} />
+<ApiMeta kind="const" path="packages/tasks/src/plugin/tasks.ts" line={13} />
 
 ```ts
 const TASKS: "virtual:flyck/tasks"
@@ -83,7 +97,7 @@ const TASKS: "virtual:flyck/tasks"
 
 ### ScannedTask
 
-<ApiMeta kind="interface" path="packages/tasks/src/plugin/tasks.ts" line={11} />
+<ApiMeta kind="interface" path="packages/tasks/src/plugin/tasks.ts" line={18} />
 
 ```ts
 interface ScannedTask { … }

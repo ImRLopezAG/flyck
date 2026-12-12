@@ -15,7 +15,7 @@ import { /* ... */ } from "@flyck/activity/plugin";
 
 ### default
 
-<ApiMeta kind="function" path="packages/activity/src/plugin/index.ts" line={4} />
+<ApiMeta kind="function" path="packages/activity/src/plugin/index.ts" line={25} />
 
 ```ts
 function plugin(context: BuildContext, options?: unknown): Plugin<any>[]
@@ -55,6 +55,126 @@ function parseWidgets(input: unknown): WidgetsOptions
 
 <ApiTable id="parsewidgets-parameters" title="Parameters" rows={[{"name":"input","type":"unknown","required":true}]} />
 
+### readWidgetDeclaration
+
+<ApiMeta kind="function" path="packages/activity/src/plugin/widgets.ts" line={42} />
+
+Reads a widget file's `createWidget` id, `families`, `title` and `description`. They must be
+literals, since the native widget kinds are registered from them at setup.
+
+```ts
+function readWidgetDeclaration(root: string, { id, file }: SuffixFile): WidgetDeclaration
+```
+
+<ApiTable id="readwidgetdeclaration-parameters" title="Parameters" rows={[{"name":"root","type":"string","required":true},{"name":"__1","type":"SuffixFile","required":true}]} />
+
+### readWidgetDeclarations
+
+<ApiMeta kind="function" path="packages/activity/src/plugin/widgets.ts" line={74} />
+
+The widgets `flyck setup` registers natively, read from app.json's flyck/plugin options.
+
+```ts
+function readWidgetDeclarations(root: string, options: ConventionOptions = {}): WidgetDeclaration[]
+```
+
+<ApiTable id="readwidgetdeclarations-parameters" title="Parameters" rows={[{"name":"root","type":"string","required":true},{"name":"options","type":"ConventionOptions","default":"{}","required":false}]} />
+
+<ApiTable id="readwidgetdeclarations-1-options" title="`options`" rows={[{"name":"srcDirectory","type":"string","fullType":"string | undefined","required":false},{"name":"routesDirectory","type":"string","fullType":"string | undefined","required":false},{"name":"generatedRouteTree","type":"string","fullType":"string | undefined","required":false},{"name":"routerEntry","type":"string","fullType":"string | undefined","required":false},{"name":"themeEntry","type":"string | false","fullType":"string | false | undefined","required":false},{"name":"flagsEntry","type":"string | false","fullType":"string | false | undefined","required":false},{"name":"tasksDirectory","type":"string | false","fullType":"string | false | undefined","required":false},{"name":"routeFileIgnorePattern","type":"string","fullType":"string | undefined","required":false}]} />
+
+### scanWidgets
+
+<ApiMeta kind="function" path="packages/activity/src/plugin/widgets.ts" line={19} />
+
+The app's `*.widget.tsx` files under the routes folder, by id.
+
+```ts
+function scanWidgets(root: string, options: ConventionOptions = {}): SuffixFile[]
+```
+
+<ApiTable id="scanwidgets-parameters" title="Parameters" rows={[{"name":"root","type":"string","required":true},{"name":"options","type":"ConventionOptions","default":"{}","required":false}]} />
+
+<ApiTable id="scanwidgets-1-options" title="`options`" rows={[{"name":"srcDirectory","type":"string","fullType":"string | undefined","required":false},{"name":"routesDirectory","type":"string","fullType":"string | undefined","required":false},{"name":"generatedRouteTree","type":"string","fullType":"string | undefined","required":false},{"name":"routerEntry","type":"string","fullType":"string | undefined","required":false},{"name":"themeEntry","type":"string | false","fullType":"string | false | undefined","required":false},{"name":"flagsEntry","type":"string | false","fullType":"string | false | undefined","required":false},{"name":"tasksDirectory","type":"string | false","fullType":"string | false | undefined","required":false},{"name":"routeFileIgnorePattern","type":"string","fullType":"string | undefined","required":false}]} />
+
+### syncWidgetTypes
+
+<ApiMeta kind="function" path="packages/activity/src/plugin/widgets.ts" line={121} />
+
+Writes `widgets.gen.ts`, or removes it when the app has no widgets.
+
+```ts
+function syncWidgetTypes(root: string, options: ConventionOptions = {}): SuffixFile[]
+```
+
+<ApiTable id="syncwidgettypes-parameters" title="Parameters" rows={[{"name":"root","type":"string","required":true},{"name":"options","type":"ConventionOptions","default":"{}","required":false}]} />
+
+<ApiTable id="syncwidgettypes-1-options" title="`options`" rows={[{"name":"srcDirectory","type":"string","fullType":"string | undefined","required":false},{"name":"routesDirectory","type":"string","fullType":"string | undefined","required":false},{"name":"generatedRouteTree","type":"string","fullType":"string | undefined","required":false},{"name":"routerEntry","type":"string","fullType":"string | undefined","required":false},{"name":"themeEntry","type":"string | false","fullType":"string | false | undefined","required":false},{"name":"flagsEntry","type":"string | false","fullType":"string | false | undefined","required":false},{"name":"tasksDirectory","type":"string | false","fullType":"string | false | undefined","required":false},{"name":"routeFileIgnorePattern","type":"string","fullType":"string | undefined","required":false}]} />
+
+### widgetsModule
+
+<ApiMeta kind="function" path="packages/activity/src/plugin/widgets.ts" line={79} />
+
+The registry module the router entry imports: each widget file's `Widget`, registered by id.
+
+```ts
+function widgetsModule(files: readonly SuffixFile[]): string
+```
+
+<ApiTable id="widgetsmodule-parameters" title="Parameters" rows={[{"name":"files","type":"readonly SuffixFile[]","required":true}]} />
+
+### widgetsPlugins
+
+<ApiMeta kind="function" path="packages/activity/src/plugin/widgets.ts" line={156} />
+
+The widget side of `@flyck/activity/plugin`: serves the registry the router entry imports, keeps
+`widgets.gen.ts` current, scaffolds new widget files and checks each stands alone.
+
+```ts
+function widgetsPlugins(root: string, options: ConventionOptions = {}): Plugin[]
+```
+
+<ApiTable id="widgetsplugins-parameters" title="Parameters" rows={[{"name":"root","type":"string","required":true},{"name":"options","type":"ConventionOptions","default":"{}","required":false}]} />
+
+<ApiTable id="widgetsplugins-1-options" title="`options`" rows={[{"name":"srcDirectory","type":"string","fullType":"string | undefined","required":false},{"name":"routesDirectory","type":"string","fullType":"string | undefined","required":false},{"name":"generatedRouteTree","type":"string","fullType":"string | undefined","required":false},{"name":"routerEntry","type":"string","fullType":"string | undefined","required":false},{"name":"themeEntry","type":"string | false","fullType":"string | false | undefined","required":false},{"name":"flagsEntry","type":"string | false","fullType":"string | false | undefined","required":false},{"name":"tasksDirectory","type":"string | false","fullType":"string | false | undefined","required":false},{"name":"routeFileIgnorePattern","type":"string","fullType":"string | undefined","required":false}]} />
+
+### widgetTemplate
+
+<ApiMeta kind="function" path="packages/activity/src/plugin/widgets.ts" line={135} />
+
+What an empty `*.widget.tsx` is filled with while the dev server runs.
+
+```ts
+function widgetTemplate(id: string): string
+```
+
+<ApiTable id="widgettemplate-parameters" title="Parameters" rows={[{"name":"id","type":"string","required":true}]} />
+
+### widgetTypes
+
+<ApiMeta kind="function" path="packages/activity/src/plugin/widgets.ts" line={95} />
+
+`widgets.gen.ts`: registers each widget's type on flyck's `Register`, as the route tree does for routes.
+
+```ts
+function widgetTypes(files: readonly SuffixFile[], typesFile: string): string
+```
+
+<ApiTable id="widgettypes-parameters" title="Parameters" rows={[{"name":"files","type":"readonly SuffixFile[]","required":true},{"name":"typesFile","type":"string","required":true}]} />
+
+### widgetTypesPath
+
+<ApiMeta kind="function" path="packages/activity/src/plugin/widgets.ts" line={91} />
+
+Where the widget types go: beside the generated route tree.
+
+```ts
+const widgetTypesPath: (root: string, options?: ConventionOptions) => string
+```
+
+<ApiTable id="widgettypespath-parameters" title="Parameters" rows={[{"name":"root","type":"string","required":true},{"name":"options","type":"ConventionOptions","default":"{}","required":false}]} />
+
+<ApiTable id="widgettypespath-1-options" title="`options`" rows={[{"name":"srcDirectory","type":"string","fullType":"string | undefined","required":false},{"name":"routesDirectory","type":"string","fullType":"string | undefined","required":false},{"name":"generatedRouteTree","type":"string","fullType":"string | undefined","required":false},{"name":"routerEntry","type":"string","fullType":"string | undefined","required":false},{"name":"themeEntry","type":"string | false","fullType":"string | false | undefined","required":false},{"name":"flagsEntry","type":"string | false","fullType":"string | false | undefined","required":false},{"name":"tasksDirectory","type":"string | false","fullType":"string | false | undefined","required":false},{"name":"routeFileIgnorePattern","type":"string","fullType":"string | undefined","required":false}]} />
+
 ## Constants
 
 ### ACTIVITY_ENTRY
@@ -65,6 +185,14 @@ The app.json entry these options belong to.
 
 ```ts
 const ACTIVITY_ENTRY: "@flyck/activity/plugin"
+```
+
+### WIDGETS
+
+<ApiMeta kind="const" path="packages/activity/src/plugin/widgets.ts" line={13} />
+
+```ts
+const WIDGETS: "virtual:flyck/widgets"
 ```
 
 ## Types
@@ -81,6 +209,18 @@ interface ActivityPluginOptions { … }
 
 <ApiTable id="activitypluginoptions-properties" title="Properties" rows={[{"name":"shortcuts","type":"StaticShortcut[]","fullType":"StaticShortcut[] | undefined","description":"Static home-screen shortcuts.","required":false},{"name":"widgets","type":"WidgetsOptions","fullType":"WidgetsOptions | undefined","description":"The App Group the app shares with its widgets.","required":false},{"name":"liveActivities","type":"boolean","fullType":"boolean | undefined","description":"Whether the app runs Live Activities (iOS) and Live Updates (Android).","required":false}]} />
 
+### WidgetDeclaration
+
+<ApiMeta kind="interface" path="packages/activity/src/plugin/widgets.ts" line={27} />
+
+What `flyck setup` needs from a widget file without running it: the literals of its declaration.
+
+```ts
+interface WidgetDeclaration { … }
+```
+
+<ApiTable id="widgetdeclaration-properties" title="Properties" rows={[{"name":"id","type":"string","required":true},{"name":"file","type":"string","required":true},{"name":"families","type":"(\"large\" | \"medium\" | \"small\")[]","required":true},{"name":"title","type":"string","required":true},{"name":"description","type":"string | undefined","required":true}]} />
+
 ### WidgetsOptions
 
 <ApiMeta kind="interface" path="packages/activity/src/plugin/activity.ts" line={18} />
@@ -95,8 +235,9 @@ interface WidgetsOptions { … }
 
 ## Undocumented
 
-These 3 exports have no doc comment yet. Their sections show the signature and types only.
+These 4 exports have no doc comment yet. Their sections show the signature and types only.
 
 - [`default`](#default)
 - [`parseLiveActivities`](#parseliveactivities)
 - [`parseWidgets`](#parsewidgets)
+- [`WIDGETS`](#widgets)

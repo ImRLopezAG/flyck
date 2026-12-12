@@ -78,20 +78,27 @@ Nitro UI's bundler loads plugins from `bundler.plugins`. The minimum is the bare
 }
 ```
 
-Options go in a tuple, as in chat-bench: `["flyck/plugin", { "linking": { "schemes": ["chatbench"] } }]`. The defaults are `srcDirectory: "src"`, `routesDirectory: "routes"`, `generatedRouteTree: "routeTree.gen.ts"`, `routeFileIgnorePrefix: "-"`, `routerEntry: "./router.tsx"` (the last three paths are relative to `srcDirectory`) and `platformRoutes: "notFound"` (`packages/flyck/src/plugin/options.ts`). Unknown keys are an error. See [Configuration](/docs/guides/configuration).
+Options go in a tuple, as in chat-bench: `["flyck/plugin", { "linking": { "schemes": ["chatbench"] } }]`. The defaults are `srcDirectory: "src"`, `routesDirectory: "routes"`, `generatedRouteTree: "routeTree.gen.ts"`, `routeFileIgnorePrefix: "-"`, `routerEntry: "router.ts"` (`router.tsx` also works; the last three paths are relative to `srcDirectory`) and `platformRoutes: "notFound"` (`packages/flyck/src/plugin/options.ts`). Unknown keys are an error. See [Configuration](/docs/guides/configuration).
 
 `flyck/plugin` loads `@flyck/ui` and `@flyck/style` itself, so they need no entry. Feature packages each add their own entry, which `flyck add` writes.
 
 </Step>
 <Step>
 
-### Point the app entry at `flyck`
+### Write `src/router.ts`
 
-The app's entry file imports `flyck/entry`, which mounts the router:
+The router file is the app's only entry file. It exports `getRouter`:
 
-```tsx title="src/index.tsx"
-import "flyck/entry";
+```ts title="src/router.ts"
+import { createRouter } from "flyck";
+import { routeTree } from "./routeTree.gen";
+
+export function getRouter() {
+  return createRouter({ routeTree });
+}
 ```
+
+There is no `src/index.tsx` and no `entry` in `app.json`. Nitro UI bundles from `src/index.tsx` by default; when that file is missing, `flyck/plugin` provides the bundle entry itself, which runs `flyck/entry` and loads `getRouter` from the router file. An existing `src/index.tsx` that imports `flyck/entry`, or a custom `entry`, keeps working; `flyck doctor` notes when a one-line `index.tsx` can be deleted.
 
 </Step>
 <Step>

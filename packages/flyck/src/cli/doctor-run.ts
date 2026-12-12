@@ -1,7 +1,7 @@
 import { homedir } from "node:os";
 import { doctorCapabilities } from "./capabilities";
 import { doctorConventions } from "./conventions";
-import { doctorPlugins, doctorUsageStrings } from "./doctor-app";
+import { doctorEntry, doctorPlugins, doctorUsageStrings } from "./doctor-app";
 import { doctorNativeBuild } from "./doctor-native";
 import { check, exitCode, formatChecks, jsonChecks, type Check, type CheckGroup } from "./doctor-report";
 import { doctorToolchain, execCommand, type Exec, type Platform } from "./doctor-toolchain";
@@ -136,6 +136,7 @@ export async function runDoctorChecks(
       ),
     );
   checks.push(...guarded("app.plugin-installed", "app config", () => doctorPlugins(root, modules)));
+  checks.push(...guarded("app.entry", "app config", () => doctorEntry(root)));
   checks.push(...guarded("app.usage-strings", "app config", () => doctorUsageStrings(root)));
 
   const missingPublic = missingPublicDirectory(root);
