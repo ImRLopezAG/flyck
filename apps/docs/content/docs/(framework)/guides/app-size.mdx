@@ -1,0 +1,73 @@
+---
+icon: Scale
+title: App size
+description: "See what makes up a release build with flyck size, and what flyck release does to keep Android and iOS builds small."
+---
+
+<Status kind="implemented" />
+
+`flyck size` breaks a release build down into the JavaScript bundle, each native library, Dex,
+resources, images and fonts. Run it after `flyck release`, or let the release print it:
+
+```bash
+bunx flyck release android --report-size
+bunx flyck size                      # the newest artifact in dist/release/
+bunx flyck size path/to/App.aab      # or any .apk, .aab, .ipa, .app or .xcarchive
+bunx flyck size --json
+```
+
+```text
+flyck size: dist/release/android/HelloWorld-1.0.0-2-unsigned.aab (aab)
+  file size                                      19.87 MB
+  shipped content (uncompressed)                 29.68 MB
+  download arm64-v8a                             10.49 MB
+
+  javascript                                     304.7 KB   1.0%
+    JS bundle (main.js)                          304.7 KB
+
+  native                                         23.69 MB  79.8%
+    libNitroUIRuntime.so (arm64-v8a)             12.55 MB
+    libcronet.143.0.7445.0.so (arm64-v8a)         6.20 MB
+    libhermesvm.so (arm64-v8a)                    3.35 MB
+    ...
+```
+
+For an `.aab`, the `download` rows are what Play sends to a phone of each ABI. They need
+[bundletool](https://github.com/google/bundletool): put it on `PATH`, or point `BUNDLETOOL_JAR` at
+`bundletool-all.jar`. For iOS, `flyck size` prints the `.app` zipped, a rough stand-in for the App
+Store download. Debug symbols and the R8 mapping in an `.aab` are listed under `metadata`. Play keeps
+them for crash reports, so they don't count toward the percentages.
+
+## What `flyck release` does
+
+- **Android ships arm64 only.** The runtime and every prebuilt library (Cronet, Turso, MMKV) follow
+  `--abis`, which defaults to `arm64-v8a`. That halves the `.apk` and the upload. Add x86_64 for Intel
+  emulators or Chromebooks with `--abis arm64-v8a,x86_64`.
+- **The Android runtime library exports one symbol.** Nitro UI's runtime registers every native method
+  from `JNI_OnLoad`, so the release hides the other 30,000-odd C++ symbols and lets the linker drop
+  dead code. The library shrinks by about 40%.
+- **iOS frameworks are stripped.** Xcode embeds Swift package binary frameworks with their symbol
+  tables. The release strips local symbols and keeps exported ones (Turso's framework: 16.0 to 13.0 MB).
+
+`--no-slim-native` turns off the last two, for comparing builds or chasing a linker problem.
+
+R8, resource shrinking and Hermes bytecode are on in the starter's build files already. The JS bundle
+ships without its source map; upload maps with `flyck sourcemaps upload`.
+
+## What to expect
+
+Release builds on Nitro UI 0.4.0, arm64:
+
+| App | Android download | iOS `.app` |
+| --- | ---: | ---: |
+| The starter, no features | 10.5 MB | 15.1 MB |
+| A list benchmark | 10.6 MB | |
+| A chat app with every feature | 20.1 MB | 34.8 MB |
+| React Native 0.88 template with a list, for comparison | 9.1 MB | 20.2 MB |
+
+Features add native code only when your app lists them in `app.json`. The biggest are
+[database](/docs/features/database) (Turso, about 14 MB uncompressed on Android, 13 MB on iOS) and
+search indexing on Android (AppSearch, 3.4 MB). Each other module adds under 1 MB.
+
+The full measurements and what is left to trim are in
+[`docs/research/app-size.md`](https://github.com/ImRLopezAG/flyck/blob/main/docs/research/app-size.md).
