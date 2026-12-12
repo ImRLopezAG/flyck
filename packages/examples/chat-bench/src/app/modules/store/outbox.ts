@@ -5,6 +5,8 @@ import { wallNow } from "../helpers/format";
 import { deliver } from "../helpers/mock-server";
 import { insertMessage, setMessageStatus, type StoredMessage } from "../../../lib/persist";
 import { getPreferences } from "../../../lib/preferences";
+import { showSent, showSentStatus } from "../../../lib/store";
+import { duration } from "../helpers/format";
 
 // Sending: a message is written to the database as pending, then goes through the outbox. While
 // offline the send waits in flyck's paused-mutation queue, which survives the app being killed,
@@ -27,6 +29,7 @@ export function onMessageStatus(listener: (id: string, status: SendStatus) => vo
 
 function changeStatus(id: string, status: SendStatus) {
   void setMessageStatus(id, status);
+  showSentStatus(id, status);
   for (const listener of statusListeners) listener(id, status);
 }
 
@@ -65,6 +68,7 @@ const newId = () =>
 /** Stores a text as pending and queues it. Returns what was stored, so the screen can show it. */
 export async function sendText(chatId: string, text: string): Promise<StoredMessage> {
   const message: StoredMessage = { id: newId(), chatId, kind: "text", text, createdAt: wallNow(), status: "pending" };
+  showSent(chatId, { id: message.id, type: "text", text });
   await insertMessage(message);
   await outbox.enqueue("sendMessage", { id: message.id, chatId, text });
   return message;
@@ -93,6 +97,7 @@ export async function sendVoice(chatId: string, voice: VoiceNote): Promise<Store
     createdAt: wallNow(),
     status: "pending",
   };
+  showSent(chatId, { id: message.id, type: "voice", text: duration(Math.round(voice.durationMs / 1000)) });
   await insertMessage(message);
   await outbox.enqueue("sendMessage", { id: message.id, chatId, text: "", mediaUri: voice.uri });
   return message;
