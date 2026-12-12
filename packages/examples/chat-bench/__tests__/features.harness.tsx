@@ -17,7 +17,7 @@ import { deliverIncoming } from "../src/app/modules/helpers/incoming-messages";
 // configuration, the review request, usage-data consent and simulated arrivals.
 
 const linking = { prefixes: ["chatbench://"] };
-const words = { reply: "Reply", placeholder: "Message", send: "Send" };
+const words = { reply: "Reply", placeholder: "Message", send: "Send", photo: "Photo" };
 
 describe("features", () => {
   it("sends a reply typed in a notification through the outbox", async () => {

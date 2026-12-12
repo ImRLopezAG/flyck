@@ -19,8 +19,8 @@ export function RootEffects() {
   const t = useT();
   const state = useAuth();
   const signedIn = state.status === "signedIn";
-  const words = useRef({ reply: "", placeholder: "", send: "" });
-  words.current = { reply: t("Reply"), placeholder: t("Message"), send: t("Send") };
+  const words = useRef({ reply: "", placeholder: "", send: "", photo: "" });
+  words.current = { reply: t("Reply"), placeholder: t("Message"), send: t("Send"), photo: t("Photo") };
   const prompts = useRef({
     notificationsTitle: "",
     notificationsMessage: "",

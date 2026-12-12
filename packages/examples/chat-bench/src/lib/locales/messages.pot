@@ -324,6 +324,7 @@ msgid "Custom chat themes"
 msgstr ""
 
 #: src/app/modules/components/root-effects.tsx
+#: src/app/settings/$page.tsx
 #: src/app/story.$id.tsx
 msgctxt "9HU8vw"
 msgid "Reply"
@@ -334,8 +335,14 @@ msgctxt "9LwukY"
 msgid "last seen recently"
 msgstr ""
 
+#: src/app/settings/$page.tsx
+msgctxt "9TGXVv"
+msgid "A photo from a chat arrives as a notification. Expand it to see the photo."
+msgstr ""
+
 #: src/app/_tabs/chats/$chatId/modules/components/conversation-screen.tsx
 #: src/app/modules/components/root-effects.tsx
+#: src/app/settings/$page.tsx
 msgctxt "9WRlF4"
 msgid "Send"
 msgstr ""
@@ -594,8 +601,8 @@ msgctxt "J3kbjz"
 msgid "Chat wallpaper"
 msgstr ""
 
-#: src/app/_tabs/chats/_lists/index.tsx
 #: src/app/_tabs/chats/$chatId/modules/components/conversation-screen.tsx
+#: src/app/_tabs/chats/_lists/index.tsx
 #: src/app/attach.$chatId.tsx
 msgctxt "J6ywQ3"
 msgid "Camera"
@@ -859,6 +866,7 @@ msgstr ""
 #: src/app/_tabs/calls/$callId.tsx
 #: src/app/_tabs/chats/$chatId/modules/components/conversation-screen.tsx
 #: src/app/modules/components/root-effects.tsx
+#: src/app/settings/$page.tsx
 msgctxt "T7Ry38"
 msgid "Message"
 msgstr ""
@@ -1034,6 +1042,8 @@ msgid "Clear"
 msgstr ""
 
 #: src/app/_tabs/chats/_lists/index.tsx
+#: src/app/modules/components/root-effects.tsx
+#: src/app/settings/$page.tsx
 msgctxt "_b3UL8"
 msgid "Photo"
 msgstr ""
@@ -1657,6 +1667,11 @@ msgstr ""
 #: src/app/settings/$page.tsx
 msgctxt "ubNZG_"
 msgid "Sign out?"
+msgstr ""
+
+#: src/app/settings/$page.tsx
+msgctxt "ugEVnL"
+msgid "Send a test photo"
 msgstr ""
 
 #: src/app/_tabs/you/page.$page.tsx
