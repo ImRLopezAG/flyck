@@ -23,3 +23,31 @@ it("iOS silent pushes use the shared runtime helper without depending on backgro
   expect(source).toContain("FlyckAppDelegate.isDebugWithoutRuntime");
   expect(source).not.toContain("TaskDispatcher");
 });
+
+it("post Android conversations as MessagingStyle with a long-lived conversation shortcut and the message category", () => {
+  const source = read(join(kotlinDir, "ConversationNotifications.kt"));
+  for (const call of [
+    "NotificationCompat.MessagingStyle(me)",
+    "extractMessagingStyleFromNotification",
+    ".setShortcutId(conversationId)",
+    ".setLocusId(LocusIdCompat(conversationId))",
+    "NotificationCompat.CATEGORY_MESSAGE",
+    ".setLongLived(true)",
+    "ShortcutManagerCompat.pushDynamicShortcut",
+    "ShortcutManagerCompat.reportShortcutUsed",
+  ]) {
+    expect(source).toContain(call);
+  }
+  // A reply leaves a conversation up for `finishReply` to post again; other notifications go.
+  const listener = read(join(kotlinDir, "NotificationsActivityListener.kt"));
+  expect(listener).toMatch(/if \(conversationId == null \|\| text == null\) \{\s+\S+\.cancel\(id, 0\)/);
+});
+
+it("update iOS conversation content from a donated incoming message intent, threaded per conversation", () => {
+  const source = read(join(root, "ios/ConversationNotifications.swift"));
+  expect(source).toContain("INSendMessageIntent(");
+  expect(source).toContain("interaction.direction = .incoming");
+  expect(source).toContain("try await interaction.donate()");
+  expect(source).toContain("content.updating(from: intent)");
+  expect(source).toContain("content.threadIdentifier = conversation.id");
+});

@@ -117,20 +117,30 @@ final class HybridNotifications: HybridNotificationsSpec {
     let trigger = try Self.trigger(of: request)
     let actions = request.actions
     let id = request.id
+    let conversation = request.conversation
     return .async {
       let center = UNUserNotificationCenter.current()
       if !actions.isEmpty {
         content.categoryIdentifier = try await Self.register(actions)
+      }
+      if let conversation {
+        try await ConversationNotifications.add(conversation, id: id, base: content, trigger: trigger)
+        return
       }
       try await center.add(UNNotificationRequest(identifier: id, content: content, trigger: trigger))
     }
   }
 
   func cancel(id: String) throws {
-    let center = UNUserNotificationCenter.current()
-    center.removePendingNotificationRequests(withIdentifiers: [id])
-    center.removeDeliveredNotifications(withIdentifiers: [id])
+    ConversationNotifications.cancel(id)
   }
+
+  func clearConversation(id: String) throws {
+    ConversationNotifications.clear(id)
+  }
+
+  /// iOS opened the app for the reply and lists no outgoing messages, so there is nothing to update.
+  func finishReply(notificationId: String, text: String?) throws {}
 
   func setBadge(count: Double) throws -> any Promise<Void> {
     .async { try await UNUserNotificationCenter.current().setBadgeCount(Int(count)) }

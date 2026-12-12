@@ -28,6 +28,19 @@ describe("notification targets", () => {
     void schedule({ title: "Weekly", trigger: { repeat: "weekly", hour: 8 } });
   });
 
+  test("a conversation gives the title, which a plain notification needs", () => {
+    void schedule({
+      to: "/notes/$id",
+      params: { id: "42" },
+      conversation: { id: "42", messages: [{ text: "Hi", sender: { id: "maya", name: "Maya" } }] },
+    });
+    void schedule({ conversation: { id: "42", messages: [{ text: "Sent", sender: "me" }] } });
+    // @ts-expect-error a plain notification needs a title
+    void schedule({ body: "No title" });
+    // @ts-expect-error a sender is a person or "me"
+    void schedule({ conversation: { id: "42", messages: [{ text: "Hi", sender: "maya" }] } });
+  });
+
   test("permission resolves to granted, denied or provisional", () => {
     expectTypeOf(requestPermission()).resolves.toEqualTypeOf<NotificationPermission>();
     expectTypeOf<NotificationPermission>().toEqualTypeOf<"granted" | "denied" | "provisional">();

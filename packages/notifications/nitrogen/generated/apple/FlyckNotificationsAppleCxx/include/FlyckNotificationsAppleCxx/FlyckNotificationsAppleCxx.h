@@ -28,6 +28,12 @@ namespace FlyckNotifications { class NativeNotificationAction; }
 #ifndef SWIFT_SWIFT_H
 namespace swift { template <class T> class Array; }
 #endif
+// Forward declaration of `NativeConversationPerson` to properly resolve imports.
+namespace FlyckNotifications { class NativeConversationPerson; }
+// Forward declaration of `NativeConversationMessage` to properly resolve imports.
+namespace FlyckNotifications { class NativeConversationMessage; }
+// Forward declaration of `NativeConversation` to properly resolve imports.
+namespace FlyckNotifications { class NativeConversation; }
 // Forward declaration of `NativeNotificationRequest` to properly resolve imports.
 namespace FlyckNotifications { class NativeNotificationRequest; }
 // Forward declaration of `NativeForegroundNotification` to properly resolve imports.

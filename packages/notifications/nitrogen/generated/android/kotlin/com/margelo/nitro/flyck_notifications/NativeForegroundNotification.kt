@@ -34,7 +34,10 @@ data class NativeForegroundNotification(
   val url: String?,
   @DoNotStrip
   @Keep
-  val data: String
+  val data: String,
+  @DoNotStrip
+  @Keep
+  val conversationId: String?
 ) {
   override fun equals(other: Any?): Boolean {
     if (this === other) return true
@@ -45,6 +48,7 @@ data class NativeForegroundNotification(
       && (this.body == null && other.body == null || this.body != null && other.body != null && this.body == other.body)
       && (this.url == null && other.url == null || this.url != null && other.url != null && this.url == other.url)
       && this.data == other.data
+      && (this.conversationId == null && other.conversationId == null || this.conversationId != null && other.conversationId != null && this.conversationId == other.conversationId)
   }
 
   override fun hashCode(): Int {
@@ -54,6 +58,7 @@ data class NativeForegroundNotification(
     result = 31 * result + (if (this.body != null) this.body.hashCode() else 0)
     result = 31 * result + (if (this.url != null) this.url.hashCode() else 0)
     result = 31 * result + this.data.hashCode()
+    result = 31 * result + (if (this.conversationId != null) this.conversationId.hashCode() else 0)
     return result
   }
 
@@ -65,8 +70,8 @@ data class NativeForegroundNotification(
     @Keep
     @Suppress("unused")
     @JvmStatic
-    private fun fromCpp(requestId: String, notificationId: String, title: String?, body: String?, url: String?, data: String): NativeForegroundNotification {
-      return NativeForegroundNotification(requestId, notificationId, title, body, url, data)
+    private fun fromCpp(requestId: String, notificationId: String, title: String?, body: String?, url: String?, data: String, conversationId: String?): NativeForegroundNotification {
+      return NativeForegroundNotification(requestId, notificationId, title, body, url, data, conversationId)
     }
   }
 }

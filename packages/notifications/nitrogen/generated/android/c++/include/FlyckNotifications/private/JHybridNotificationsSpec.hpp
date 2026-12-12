@@ -24,6 +24,8 @@
 #include <NitroModules/JSIConverter+JString.hpp>
 #include <NitroModules/JNIConverter+Primitives.hpp>
 #include <NitroModules/JSIConverter+JNIPrimitives.hpp>
+#include <NitroModules/JNIConverter+Optional.hpp>
+#include <NitroModules/JSIConverter+JOptional.hpp>
 #include <FlyckNotifications/private/JCallback_void_NativeForegroundNotification.hpp>
 #include <FlyckNotifications/private/JNativeForegroundNotification.hpp>
 #include <FlyckNotifications/private/JCallback_void_NativeNotificationResponse.hpp>
@@ -90,6 +92,8 @@ namespace margelo::nitro::flyck_notifications {
     jni::local_ref<JTypedPromise<void>> schedule(const jni::local_ref<JNativeNotificationRequest>& request);
     void cancel(const jni::local_ref<jni::JString>& id);
     jni::local_ref<JTypedPromise<void>> setBadge(jdouble count);
+    void clearConversation(const jni::local_ref<jni::JString>& id);
+    void finishReply(const jni::local_ref<jni::JString>& notificationId, const jni::local_ref<JOptional<jni::JString>>& text);
     jni::local_ref<JPushTokenSubscription> addForegroundListener(const jni::local_ref<JCallback<margelo::nitro::flyck_notifications::JCallback_void_NativeForegroundNotification::JavaPart>>& listener);
     void presentForeground(const jni::local_ref<jni::JString>& requestId, const jni::local_ref<jni::JString>& presentation);
     jni::local_ref<JPushTokenSubscription> addResponseListener(const jni::local_ref<JCallback<margelo::nitro::flyck_notifications::JCallback_void_NativeNotificationResponse::JavaPart>>& listener);

@@ -49,7 +49,10 @@ data class NativeNotificationRequest(
   val badge: Double?,
   @DoNotStrip
   @Keep
-  val actions: Array<NativeNotificationAction>
+  val actions: Array<NativeNotificationAction>,
+  @DoNotStrip
+  @Keep
+  val conversation: NativeConversation?
 ) {
   override fun equals(other: Any?): Boolean {
     if (this === other) return true
@@ -65,6 +68,7 @@ data class NativeNotificationRequest(
       && (this.channel == null && other.channel == null || this.channel != null && other.channel != null && this.channel == other.channel)
       && (this.badge == null && other.badge == null || this.badge != null && other.badge != null && this.badge.toBits() == other.badge.toBits())
       && this.actions.contentDeepEquals(other.actions)
+      && (this.conversation == null && other.conversation == null || this.conversation != null && other.conversation != null && this.conversation == other.conversation)
   }
 
   override fun hashCode(): Int {
@@ -79,6 +83,7 @@ data class NativeNotificationRequest(
     result = 31 * result + (if (this.channel != null) this.channel.hashCode() else 0)
     result = 31 * result + (if (this.badge != null) this.badge.hashCode() else 0)
     result = 31 * result + this.actions.contentDeepHashCode()
+    result = 31 * result + (if (this.conversation != null) this.conversation.hashCode() else 0)
     return result
   }
 
@@ -90,8 +95,8 @@ data class NativeNotificationRequest(
     @Keep
     @Suppress("unused")
     @JvmStatic
-    private fun fromCpp(id: String, title: String, body: String?, url: String?, at: Double?, seconds: Double?, dailyHour: Double?, dailyMinute: Double?, channel: String?, badge: Double?, actions: Array<NativeNotificationAction>): NativeNotificationRequest {
-      return NativeNotificationRequest(id, title, body, url, at, seconds, dailyHour, dailyMinute, channel, badge, actions)
+    private fun fromCpp(id: String, title: String, body: String?, url: String?, at: Double?, seconds: Double?, dailyHour: Double?, dailyMinute: Double?, channel: String?, badge: Double?, actions: Array<NativeNotificationAction>, conversation: NativeConversation?): NativeNotificationRequest {
+      return NativeNotificationRequest(id, title, body, url, at, seconds, dailyHour, dailyMinute, channel, badge, actions, conversation)
     }
   }
 }
