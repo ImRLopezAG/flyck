@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { expect, it } from "vite-plus/test";
 import databasePlugin, { bundleMigrations } from "./index";
-const defaultOptions = { routerEntry: "./router.tsx" };
+const defaultOptions = { routerEntry: "./router.ts" };
 const resolveRouterEntry = (root: string, options: { routerEntry: string }) =>
   `${root}/src/${options.routerEntry.replace(/^\.\//, "")}`;
 
@@ -34,7 +34,7 @@ it("transforms the same router entry flyck/plugin resolves, by default and when 
     return (plugin.transform as (code: string, id: string) => unknown)("", id) !== null;
   };
   expect(transforms({}, resolveRouterEntry(root, defaultOptions))).toBe(true);
-  expect(transforms({}, "/app/src/router.tsx")).toBe(true);
+  expect(transforms({}, "/app/src/router.ts")).toBe(true);
   const configured = { routerEntry: "./app/router.tsx" };
   expect(transforms(configured, resolveRouterEntry(root, { ...defaultOptions, ...configured }))).toBe(true);
   expect(transforms(configured, "/app/src/app/router.tsx")).toBe(true);

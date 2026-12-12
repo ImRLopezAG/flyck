@@ -114,7 +114,7 @@ describe("injectRegistration", () => {
     const root = "/tmp/flyck-inject";
     const plugin = injectRegistration({ root }, "@flyck/auth");
     const transform = plugin.transform as (code: string, id: string) => { code: string } | null;
-    expect(transform("export {}", `${root}/src/router.tsx?x`)?.code).toBe(`import "@flyck/auth/register";\nexport {}`);
+    expect(transform("export {}", `${root}/src/router.ts?x`)?.code).toBe(`import "@flyck/auth/register";\nexport {}`);
     expect(transform("export {}", `${root}/src/other.tsx`)).toBeNull();
   });
 
@@ -122,7 +122,7 @@ describe("injectRegistration", () => {
     const root = "/tmp/flyck-inject";
     const plugin = injectRegistration({ root }, "flyck/db", { module: "virtual:flyck/db", srcDirectory: "app" });
     const transform = plugin.transform as (code: string, id: string) => { code: string } | null;
-    expect(transform("x", `${root}/app/router.tsx`)?.code).toBe(`import "virtual:flyck/db";\nx`);
+    expect(transform("x", `${root}/app/router.ts`)?.code).toBe(`import "virtual:flyck/db";\nx`);
   });
 });
 

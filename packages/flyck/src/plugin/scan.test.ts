@@ -1,5 +1,8 @@
 import { describe, expect, test } from "vite-plus/test";
-import { routeIdOf } from "./scan";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { isScannedRouteFile, routeIdOf, scanRoutes } from "./scan";
 
 describe("routeIdOf", () => {
   test("folder routes keep their shape", () => {
@@ -20,5 +23,25 @@ describe("routeIdOf", () => {
   test("escaped dots and segments stay literal", () => {
     expect(routeIdOf("blog[.]rss")).toBe("/blog.rss");
     expect(routeIdOf("docs/[index]")).toBe("/docs/index");
+  });
+});
+
+describe("stylesheets in the routes folder", () => {
+  test("global.css beside the routes is never a route", () => {
+    expect(isScannedRouteFile("global.css", "-")).toBe(false);
+    expect(isScannedRouteFile("settings/theme.css", "-")).toBe(false);
+    const routes = mkdtempSync(join(tmpdir(), "flyck-scan-css-"));
+    try {
+      mkdirSync(join(routes, "settings"));
+      for (const file of ["__root.tsx", "index.tsx", "global.css", "settings/index.tsx", "settings/theme.css"])
+        writeFileSync(join(routes, file), "");
+      expect(
+        scanRoutes(routes, "-")
+          .map((route) => route.key)
+          .sort(),
+      ).toEqual(["__root", "index", "settings/index"]);
+    } finally {
+      rmSync(routes, { recursive: true, force: true });
+    }
   });
 });

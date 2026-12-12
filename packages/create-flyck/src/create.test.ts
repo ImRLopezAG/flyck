@@ -31,8 +31,7 @@ describe("createApp", () => {
       "tsconfig.json",
       ".gitignore",
       "README.md",
-      "src/index.tsx",
-      "src/router.tsx",
+      "src/router.ts",
       "src/routes/__root.tsx",
       "src/routes/index.tsx",
       "public/icon/icon.png",
@@ -178,8 +177,9 @@ describe("createApp", () => {
     const app = createApp({ directory: join(sandbox, "routes") });
     expect(read(app.root, "src/routes/__root.tsx")).toContain("createRootRoute");
     expect(read(app.root, "src/routes/index.tsx")).toContain('createFileRoute("/")');
-    expect(read(app.root, "src/router.tsx")).toContain('from "./routeTree.gen"');
-    expect(read(app.root, "src/index.tsx")).toContain('import "flyck/entry"');
+    expect(read(app.root, "src/router.ts")).toContain('from "./routeTree.gen"');
+    // flyck serves the bundle entry from the router file, so the starter has no index.tsx.
+    expect(existsSync(join(app.root, "src/index.tsx"))).toBe(false);
     expect(readdirSync(join(app.root, "src/routes")).sort()).toEqual(["__root.tsx", "index.tsx"]);
   });
 

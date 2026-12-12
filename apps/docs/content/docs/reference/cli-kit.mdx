@@ -15,7 +15,7 @@ import { /* ... */ } from "flyck/cli-kit";
 
 ### addFeature
 
-<ApiMeta kind="function" path="packages/flyck/src/cli/add.ts" line={117} />
+<ApiMeta kind="function" path="packages/flyck/src/cli/add.ts" line={124} />
 
 ```ts
 async function addFeature(root: string, feature: string, hooks: AddHooks): Promise<SetupResult>
@@ -77,7 +77,7 @@ function declaredUsageStrings(root: string): string[]
 
 ### discoverModules
 
-<ApiMeta kind="function" path="packages/flyck/src/cli/discover.ts" line={76} />
+<ApiMeta kind="function" path="packages/flyck/src/cli/discover.ts" line={89} />
 
 ```ts
 async function discoverModules(root: string): Promise<DiscoveredModule[]>
@@ -163,7 +163,7 @@ function mergeStringsFile(
 
 ### parseOptions
 
-<ApiMeta kind="function" path="packages/flyck/src/plugin/options.ts" line={149} />
+<ApiMeta kind="function" path="packages/flyck/src/plugin/options.ts" line={153} />
 
 Validates the JSON options listed with the plugin in app.json and fills in defaults.
 
@@ -292,7 +292,7 @@ function runSetup(root: string, options: SetupOptions, modules: readonly Discove
 
 <ApiTable id="runsetup-parameters" title="Parameters" rows={[{"name":"root","type":"string","required":true},{"name":"options","type":"RouterPluginOptions","required":true},{"name":"modules","type":"readonly DiscoveredModule[]","default":"inTreeModules","required":false}]} />
 
-<ApiTable id="runsetup-1-options" title="`options`" rows={[{"name":"srcDirectory","type":"string","description":"The app's source folder, relative to the app root. Every other path resolves from it.","required":true},{"name":"routesDirectory","type":"string","description":"The folder of route files, relative to `srcDirectory`.","required":true},{"name":"generatedRouteTree","type":"string","description":"The generated route tree file, relative to `srcDirectory`.","required":true},{"name":"routeFileIgnorePrefix","type":"string","description":"Files and folders starting with this prefix are not routes.","required":true},{"name":"routeFileIgnorePattern","type":"string","fullType":"string | undefined","description":"A regex matched against paths relative to `routesDirectory`; matching files are not routes.","required":false},{"name":"routerEntry","type":"string","description":"The module exporting `getRouter`, relative to `srcDirectory`.","required":true},{"name":"themeEntry","type":"string | false","fullType":"string | false | undefined","description":"The theme file, relative to `srcDirectory`; detected when unset, off when `false`.","required":false},{"name":"flagsEntry","type":"string | false","fullType":"string | false | undefined","description":"The flag declaration, relative to `srcDirectory`; detected when unset, off when `false`.","required":false},{"name":"tasksDirectory","type":"string | false","fullType":"string | false | undefined","description":"The folder of background task files, relative to `srcDirectory`; off when `false`.","required":false},{"name":"platformRoutes","type":"\"error\" | \"notFound\"","description":"What the other platform gets for a route that exists on one platform only.","required":true},{"name":"splash","type":"SplashOptions","fullType":"SplashOptions | undefined","description":"The cold-start splash: the static launch layer and an optional intro.","required":false},{"name":"linking","type":"LinkingPluginOptions","fullType":"LinkingPluginOptions | undefined","description":"URL schemes and associated domains that open the app; `flyck setup` writes them natively.","required":false},{"name":"multiWindow","type":"boolean","fullType":"boolean | undefined","description":"Whether the app runs several windows (iPadOS scenes); `setup` turns on multiple scenes.","required":false},{"name":"reactCompiler","type":"ReactCompilerOption","fullType":"ReactCompilerOption | undefined","description":"The React Compiler for the app's code. On by default (NitroUI's bundler compiles every file\noutside node_modules); `false` turns it off for the app; `{ exclude }` opts folders or files\nout, as paths relative to `srcDirectory`. Dev and release builds compile the same files.","required":false},{"name":"icon","type":"IconOptions","fullType":"IconOptions | undefined","description":"The app icon; `flyck setup` writes the iOS AppIcon set and the Android adaptive icon from it.","required":false}]} />
+<ApiTable id="runsetup-1-options" title="`options`" rows={[{"name":"srcDirectory","type":"string","description":"The app's source folder, relative to the app root. Every other path resolves from it.","required":true},{"name":"routesDirectory","type":"string","description":"The folder of route files, relative to `srcDirectory`.","required":true},{"name":"generatedRouteTree","type":"string","description":"The generated route tree file, relative to `srcDirectory`.","required":true},{"name":"routeFileIgnorePrefix","type":"string","description":"Files and folders starting with this prefix are not routes.","required":true},{"name":"routeFileIgnorePattern","type":"string","fullType":"string | undefined","description":"A regex matched against paths relative to `routesDirectory`; matching files are not routes.","required":false},{"name":"routerEntry","type":"string","fullType":"string | undefined","description":"The module exporting `getRouter`, relative to `srcDirectory`. Defaults to `router.ts`, or\n`router.tsx` when only that exists. It is also the app's entry: flyck serves the bundle entry\nthat loads it, so an app has no `index.tsx`.","required":false},{"name":"themeEntry","type":"string | false","fullType":"string | false | undefined","description":"The theme file, relative to `srcDirectory`; detected when unset, off when `false`.","required":false},{"name":"flagsEntry","type":"string | false","fullType":"string | false | undefined","description":"The flag declaration, relative to `srcDirectory`; detected when unset, off when `false`.","required":false},{"name":"tasksDirectory","type":"string | false","fullType":"string | false | undefined","description":"The folder of background task files, relative to `srcDirectory`; off when `false`.","required":false},{"name":"platformRoutes","type":"\"error\" | \"notFound\"","description":"What the other platform gets for a route that exists on one platform only.","required":true},{"name":"splash","type":"SplashOptions","fullType":"SplashOptions | undefined","description":"The cold-start splash: the static launch layer and an optional intro.","required":false},{"name":"linking","type":"LinkingPluginOptions","fullType":"LinkingPluginOptions | undefined","description":"URL schemes and associated domains that open the app; `flyck setup` writes them natively.","required":false},{"name":"multiWindow","type":"boolean","fullType":"boolean | undefined","description":"Whether the app runs several windows (iPadOS scenes); `setup` turns on multiple scenes.","required":false},{"name":"reactCompiler","type":"ReactCompilerOption","fullType":"ReactCompilerOption | undefined","description":"The React Compiler for the app's code. On by default (NitroUI's bundler compiles every file\noutside node_modules); `false` turns it off for the app; `{ exclude }` opts folders or files\nout, as paths relative to `srcDirectory`. Dev and release builds compile the same files.","required":false},{"name":"icon","type":"IconOptions","fullType":"IconOptions | undefined","description":"The app icon; `flyck setup` writes the iOS AppIcon set and the Android adaptive icon from it.","required":false}]} />
 
 ### withAppDelegateBase
 
@@ -369,9 +369,22 @@ interface CliCommand { … }
 
 <ApiTable id="clicommand-properties" title="Properties" rows={[{"name":"name","type":"string","required":true},{"name":"description","type":"string","required":true},{"name":"run","type":"function","fullType":"(root: string, argv: readonly string[]) => number | Promise<number>","required":true}]} />
 
+### CliGenerator
+
+<ApiMeta kind="interface" path="packages/flyck/src/cli/discover.ts" line={27} />
+
+Something `flyck add <name> <argument>` creates in the app, such as `flyck add widget score`. The
+package that owns it contributes the generator, so the form only works once that package is installed.
+
+```ts
+interface CliGenerator { … }
+```
+
+<ApiTable id="cligenerator-properties" title="Properties" rows={[{"name":"name","type":"string","required":true},{"name":"argument","type":"string","description":"The argument it takes, for the usage line, such as `<name>`.","required":true},{"name":"description","type":"string","required":true},{"name":"run","type":"function","fullType":"(root: string, argument: string) => SetupResult | Promise<SetupResult>","required":true}]} />
+
 ### CliModule
 
-<ApiMeta kind="interface" path="packages/flyck/src/cli/discover.ts" line={35} />
+<ApiMeta kind="interface" path="packages/flyck/src/cli/discover.ts" line={46} />
 
 The module named by a package.json `flyck` field exports these contributions.
 
@@ -379,7 +392,7 @@ The module named by a package.json `flyck` field exports these contributions.
 interface CliModule { … }
 ```
 
-<ApiTable id="climodule-properties" title="Properties" rows={[{"name":"prepare","type":"readonly PrepareStep[]","fullType":"readonly PrepareStep[] | undefined","required":false},{"name":"commands","type":"readonly CliCommand[]","fullType":"readonly CliCommand[] | undefined","required":false},{"name":"setup","type":"readonly SetupStep[]","fullType":"readonly SetupStep[] | undefined","required":false},{"name":"doctor","type":"array","fullType":"readonly ((root: string, options: SetupOptions) => readonly string[])[] | undefined","required":false},{"name":"linking","type":"function","fullType":"((root: string) => LinkingPluginOptions | undefined) | undefined","required":false},{"name":"defaultPlugin","type":"union","fullType":"string | readonly [string, Record<string, unknown>] | undefined","required":false},{"name":"generated","type":"(root: string) => readonly OwnedEntry[]","fullType":"((root: string) => readonly OwnedEntry[]) | undefined","description":"The generated blocks this package's setup writes, so setup can remove them once it is uninstalled.","required":false}]} />
+<ApiTable id="climodule-properties" title="Properties" rows={[{"name":"prepare","type":"readonly PrepareStep[]","fullType":"readonly PrepareStep[] | undefined","required":false},{"name":"commands","type":"readonly CliCommand[]","fullType":"readonly CliCommand[] | undefined","required":false},{"name":"generators","type":"readonly CliGenerator[]","fullType":"readonly CliGenerator[] | undefined","description":"What `flyck add <name> <argument>` creates.","required":false},{"name":"setup","type":"readonly SetupStep[]","fullType":"readonly SetupStep[] | undefined","required":false},{"name":"doctor","type":"array","fullType":"readonly ((root: string, options: SetupOptions) => readonly string[])[] | undefined","required":false},{"name":"linking","type":"function","fullType":"((root: string) => LinkingPluginOptions | undefined) | undefined","required":false},{"name":"defaultPlugin","type":"union","fullType":"string | readonly [string, Record<string, unknown>] | undefined","required":false},{"name":"generated","type":"(root: string) => readonly OwnedEntry[]","fullType":"((root: string) => readonly OwnedEntry[]) | undefined","description":"The generated blocks this package's setup writes, so setup can remove them once it is uninstalled.","required":false}]} />
 
 ### Output
 

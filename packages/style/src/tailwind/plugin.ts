@@ -17,7 +17,10 @@ import { PRESET } from "./preset";
 export type { PluginContext };
 
 export interface TailwindPluginOptions extends SharedPluginOptions {
-  /** The app's Tailwind entry stylesheet. Defaults to `src/global.css`. */
+  /**
+   * The app's Tailwind entry stylesheet. Defaults to `src/global.css`; the flyck plugin
+   * (`@flyck/style/plugin/tailwind`) defaults to `global.css` in the routes folder instead.
+   */
   css?: string;
   /** Components besides names containing "Text" that take Text props such as `text-lg`. */
   textComponents?: string[];

@@ -71,7 +71,7 @@ Run `drizzle-kit generate` during development, then add the db plugin:
 
 - `src/database.ts` default-exports a Turso database, a Drizzle database, or a promise for either. It must not import the app router.
 - The plugin bundles Drizzle 1.0's timestamped directories with `migration.sql`. Upgrade legacy journal directories with `drizzle-kit up` first.
-- Set `routerEntry` if the router is not at `src/router.tsx`. It resolves from `srcDirectory`, like the other path options.
+- Set `routerEntry` if the router is not at `src/router.ts` (or `src/router.tsx`). It resolves from `srcDirectory`, like the other path options.
 
 Migrations run at startup while the splash shows. The root's `beforeLoad` waits for them before any loader. A failing migration rolls back, names itself in the error and reaches the root's error component. Applied migrations are recorded by name and SHA-256, so changing applied SQL fails. This journal is separate from Drizzle's CLI migrator, so use the bundled runner for the app database.
 

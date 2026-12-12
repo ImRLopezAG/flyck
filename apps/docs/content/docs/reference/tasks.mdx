@@ -17,7 +17,7 @@ import { /* ... */ } from "@flyck/tasks";
 
 <ApiMeta kind="function" path="packages/tasks/src/defineTask.ts" line={45} />
 
-Declares a background task. Export it as `Task` from a file in `src/tasks/`; the file name is
+Declares a background task. Export it as `Task` from a file in `src/tasks/` or a `*.task.ts` file; the file name is
 the task's id, and `flyck setup` registers it natively.
 
 ```ts
@@ -82,7 +82,7 @@ interface TaskContext { … }
 
 <ApiMeta kind="interface" path="packages/tasks/src/defineTask.ts" line={19} />
 
-A background task: the default of `Task` exported from a file in `src/tasks/`.
+A background task: `Task`, exported from a file in `src/tasks/` or a `*.task.ts` file under the routes folder.
 
 ```ts
 interface TaskDefinition { … }

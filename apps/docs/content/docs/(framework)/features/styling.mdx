@@ -62,10 +62,16 @@ Both front ends support the same variants and conditions:
 ## Tailwind
 
 ```json title="app.json"
-["@flyck/style/plugin/tailwind", { "css": "global.css" }]
+"@flyck/style/plugin/tailwind"
 ```
 
-`css` is the Tailwind entry stylesheet, relative to `flyck/plugin`'s `srcDirectory`; it defaults to `global.css`, so `src/global.css`.
+The Tailwind entry stylesheet is `global.css` in the routes folder, beside the routes it styles, as `app/globals.css` is in Next.js: `src/routes/global.css` by default, or `src/app/global.css` with `routesDirectory: "app"`. A stylesheet is never a route. An app whose stylesheet is still at `src/global.css`, the old default, keeps working: the plugin falls back to it when the routes folder has none.
+
+```css title="src/app/global.css"
+@import "tailwindcss";
+```
+
+The `css` option names another file, relative to `flyck/plugin`'s `srcDirectory`: `["@flyck/style/plugin/tailwind", { "css": "app/global.css" }]`.
 
 Tailwind v4 runs through its own engine (`@tailwindcss/node` and the `@tailwindcss/oxide` scanner), so `@theme`, `@utility`, `@variant` and plugins behave as on the web.
 
@@ -90,7 +96,7 @@ Both plugins can be listed in one app, and a file can use both. They compile int
 variables and colour-scheme condition.
 
 ```json
-["@flyck/style/plugin/tailwind", { "css": "global.css" }],
+"@flyck/style/plugin/tailwind",
 "@flyck/style/plugin/stylex"
 ```
 

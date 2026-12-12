@@ -27,7 +27,7 @@ Flyck is a mobile-only, file-based router for [Nitro UI](https://nitro-ui.com), 
 
 - **Files are routes.** `src/routes/notes/$id.tsx` is the screen at `/notes/$id`, with typed params, search params and loaders, the TanStack Router way.
 - **Truly native navigation.** Layouts render nitro-ui-navigation's native stacks, tab bars and split views. Swipe-back, transitions and large titles are the platform's own.
-- **One config, no native boilerplate.** One plugin entry in `app.json`, one `src/router.tsx` and a `__root` route. `flyck setup` edits only Flyck's own native settings, and you keep and commit `ios/` and `android/`.
+- **One config, no native boilerplate.** One plugin entry in `app.json`, one `src/router.ts` and a `__root` route. `flyck setup` edits only Flyck's own native settings, and you keep and commit `ios/` and `android/`.
 - **Platform variants built in.** `about.ios.tsx` and `about.android.tsx` sit side by side. Each build picks its own, and the generated tree type-checks that they agree.
 - **Features as packages.** Notifications, auth, purchases, i18n, a local database, OTA updates and more ship as `@flyck/*` packages. `flyck add` wires one in.
 - **Built to ship.** `flyck release` builds signed store artifacts (arm64-only on Android by default, with native symbols trimmed), `flyck size` breaks a build down, and `flyck release --eas` writes the EAS Build config.
@@ -54,8 +54,7 @@ An app looks like this:
 my-app/
 ├── app.json                # Nitro UI config; registers flyck/plugin
 └── src/
-    ├── index.tsx           # import "flyck/entry"
-    ├── router.tsx          # exports getRouter()
+    ├── router.ts           # exports getRouter(); the only entry file
     ├── routeTree.gen.ts    # generated; do not edit
     └── routes/
         ├── __root.tsx      # the app root layout
