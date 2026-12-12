@@ -76,6 +76,48 @@ const only = (process.env.FLYCK_GRANT_DEVICES ?? "")
   .filter(Boolean);
 const visit = (id: string) => only.length === 0 || only.includes(id);
 
+/**
+ * Whether the simulator's location daemon holds an authorization for `bundle`. Location grants live
+ * there, not in TCC.db.
+ */
+function iosLocationGranted(udid: string, bundle: string): boolean {
+  const path = join(
+    homedir(),
+    "Library/Developer/CoreSimulator/Devices",
+    udid,
+    "data/Library/Caches/locationd/clients.plist",
+  );
+  if (!existsSync(path)) return false;
+  // The plist holds binary data, which `plutil -convert json` refuses, so read its printed form:
+  // the bundle's block runs from its key to the next top-level key.
+  const printed = run("plutil", ["-p", path]);
+  if (!printed.ok) return false;
+  const start = printed.out.indexOf(`"BundleId" => "${bundle}"`);
+  if (start < 0) return false;
+  const next = printed.out.indexOf('\n  "', start);
+  const block = printed.out.slice(printed.out.lastIndexOf('\n  "', start), next < 0 ? undefined : next);
+  return /"Authorization" => [1-9]/.test(block);
+}
+
+/**
+ * Grants location on a simulator, as `location-always`, which also counts as while-in-use access.
+ * The location daemon records it asynchronously, so this waits until it holds, for up to 10 s.
+ */
+function grantIosLocation(udid: string): boolean {
+  if (iosLocationGranted(udid, ids.ios)) {
+    log(`iOS ${udid}: location already granted`);
+    return true;
+  }
+  run("xcrun", ["simctl", "privacy", udid, "grant", "location-always", ids.ios]);
+  for (let waited = 0; waited < 10 && !iosLocationGranted(udid, ids.ios); waited++) Bun.sleepSync(1000);
+  const held = iosLocationGranted(udid, ids.ios);
+  log(`iOS ${udid}: location ${held ? "granted" : "NOT granted"}`);
+  return held;
+}
+
+/** Emulators to send the simulated position to; see the interval below. */
+const emulators: string[] = [];
+
 const ids = appIds();
 const failures: string[] = [];
 
@@ -88,18 +130,14 @@ if (simulators.ok) {
       log(`iOS ${device.udid}: ${ids.ios} not installed, skipped`);
       continue;
     }
-    for (const [service, name] of [
-      ["kTCCServiceMicrophone", "microphone"],
-      ["kTCCServiceLocation", "location"],
-    ] as const) {
-      if (iosGranted(device.udid, service, ids.ios)) {
-        log(`iOS ${device.udid}: ${name} already granted`);
-        continue;
-      }
-      const grant = run("xcrun", ["simctl", "privacy", device.udid, "grant", name, ids.ios]);
-      log(`iOS ${device.udid}: ${name} ${grant.ok ? "granted" : `NOT granted: ${grant.err}`}`);
+    if (iosGranted(device.udid, "kTCCServiceMicrophone", ids.ios)) {
+      log(`iOS ${device.udid}: microphone already granted`);
+    } else {
+      const grant = run("xcrun", ["simctl", "privacy", device.udid, "grant", "microphone", ids.ios]);
+      log(`iOS ${device.udid}: microphone ${grant.ok ? "granted" : `NOT granted: ${grant.err}`}`);
       if (!grant.ok) failures.push(`iOS ${device.udid}`);
     }
+    if (!grantIosLocation(device.udid)) failures.push(`iOS ${device.udid}`);
     const { latitude, longitude } = SIMULATED_POSITION;
     const located = run("xcrun", ["simctl", "location", device.udid, "set", `${latitude},${longitude}`]);
     log(`iOS ${device.udid}: position ${located.ok ? "set" : `NOT set: ${located.err}`}`);
@@ -134,12 +172,7 @@ for (const line of listed.ok ? listed.out.split("\n").slice(1) : []) {
     log(`Android ${serial}: ${permission} ${grant.ok ? "granted" : `NOT granted: ${grant.err}`}`);
     if (!grant.ok) failures.push(`Android ${serial}`);
   }
-  if (serial.startsWith("emulator-")) {
-    // The emulator console takes longitude first.
-    const { latitude, longitude } = SIMULATED_POSITION;
-    const located = run(adb, ["-s", serial, "emu", "geo", "fix", String(longitude), String(latitude)]);
-    log(`Android ${serial}: position ${located.ok ? "set" : `NOT set: ${located.err}`}`);
-  }
+  if (serial.startsWith("emulator-")) emulators.push(serial);
 }
 
 if (failures.length > 0) {
@@ -154,12 +187,64 @@ try {
   process.exit(1);
 }
 
+// On Android the position comes from test location providers (`cmd location providers`), which
+// replace gps, fused and network for the run: an emulator applies `emu geo fix` only while
+// something already listens, so a fix sent before a test asks for one is lost. The position is
+// refreshed every second, as a receiver would report it, and the providers are removed when the
+// run ends.
+const PROVIDERS = ["gps", "fused", "network"];
+const shell = (serial: string, ...args: string[]) => run(adb, ["-s", serial, "shell", ...args]);
+for (const serial of emulators) {
+  shell(serial, "appops", "set", "com.android.shell", "android:mock_location", "allow");
+  for (const provider of PROVIDERS) {
+    shell(serial, "cmd", "location", "providers", "add-test-provider", provider);
+    shell(serial, "cmd", "location", "providers", "set-test-provider-enabled", provider, "true");
+  }
+  log(`Android ${serial}: test location providers added`);
+}
+function reportPosition() {
+  const { latitude, longitude } = SIMULATED_POSITION;
+  for (const serial of emulators)
+    for (const provider of PROVIDERS)
+      Bun.spawn(
+        [
+          adb,
+          "-s",
+          serial,
+          "shell",
+          "cmd",
+          "location",
+          "providers",
+          "set-test-provider-location",
+          provider,
+          "--location",
+          `${latitude},${longitude}`,
+          "--accuracy",
+          "5",
+        ],
+        { stdout: "ignore", stderr: "ignore" },
+      );
+}
+reportPosition();
+setInterval(reportPosition, 1000);
+
+function removeTestProviders() {
+  for (const serial of emulators)
+    for (const provider of PROVIDERS) shell(serial, "cmd", "location", "providers", "remove-test-provider", provider);
+}
+
 // Exit with the run that started this server, so no stale copy keeps the port for the next one.
 const parent = process.ppid;
 setInterval(() => {
   try {
     process.kill(parent, 0);
   } catch {
+    removeTestProviders();
     process.exit(0);
   }
 }, 1000);
+for (const signal of ["SIGINT", "SIGTERM"] as const)
+  process.on(signal, () => {
+    removeTestProviders();
+    process.exit(0);
+  });
