@@ -9,8 +9,8 @@ package: "@flyck/image"
 
 `@flyck/image` shows remote and local images with a cache. It builds on Nitro UI's `Image` view, which already decodes each image at the size of its view, off the main thread on iOS. It adds what that view lacks: loading URLs, a disk cache that survives launches, a memory cache shared between views, placeholders, prefetching and `contentFit`.
 
-```sh
-bunx flyck add image
+```npm
+npx flyck add image
 ```
 
 It is its own package because it carries a native module (the disk cache). Apps that don't show remote images don't ship it.

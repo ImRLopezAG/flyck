@@ -8,9 +8,9 @@ description: "Build store-ready, signed .ipa, .aab and .apk files with flyck rel
 
 `flyck release` builds a release of the app and signs it with keys you hold. It needs Xcode for iOS and the Android SDK for Android, and no cloud account. Run it from the app root.
 
-```bash
-bunx flyck release android
-bunx flyck release ios
+```npm
+npx flyck release android
+npx flyck release ios
 ```
 
 The artifact lands in `dist/release/<platform>/` with a `release.json` beside it. The command prints the same summary:

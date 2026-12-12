@@ -12,8 +12,8 @@ description: How flyck add installs a feature package, what it writes, how remov
 
 Run it from the app folder:
 
-```bash
-bunx flyck add notifications
+```npm
+npx flyck add notifications
 ```
 
 `flyck add <name>` takes a feature name (`notifications`) or its full package name (`@flyck/notifications`). It rejects URLs, git and file specifiers, and anything that isn't an `@flyck/*` package name.
@@ -37,14 +37,14 @@ It does four things, in order:
 
 `flyck add` accepts every `@flyck/*` package. A package with no CLI declaration (`ui`, `style` and `forms`) is added as a dependency only: it is installed and setup runs, but there is no `app.json` entry to write. `@flyck/share` declares setup steps but no default entry; add `@flyck/share/plugin` yourself when the app receives shares.
 
-```bash
-bunx flyck add forms
+```npm
+npx flyck add forms
 ```
 
 The [Packages](/docs/features/packages) table lists the `app.json` entry for each package. Some things stay manual:
 
 - **`@flyck/telemetry`** doesn't get its plugin entry. Native crash reporting starts before your consent screen, so adding the plugin is a decision. `flyck add telemetry` installs the package and prints the entry to add yourself.
-- **`@flyck/devtools`** and **`@flyck/testing`** are devDependencies, and `flyck add` writes only `dependencies`. Install them with `bun add -d` (or your package manager's equivalent), and add the devtools plugin entry yourself.
+- **`@flyck/devtools`** and **`@flyck/testing`** are devDependencies, and `flyck add` writes only `dependencies`. Install them as dev dependencies with your package manager (`bun add -d`, `pnpm add -D`, `yarn add -D` or `npm i -D`), and add the devtools plugin entry yourself.
 - **`@flyck/style`'s plugins.** `flyck add style` adds the dependency only. List `@flyck/style/plugin/tailwind` or `@flyck/style/plugin/stylex` in `bundler.plugins` yourself.
 - **`@flyck/auth`** gets a bare `"@flyck/auth/plugin"` entry, which needs its `callback` option before `flyck setup` passes. Add it to the entry yourself.
 
@@ -58,7 +58,7 @@ There is no `flyck remove`. To remove a feature:
 
 1. Uninstall it with your package manager, for example `bun remove @flyck/share`.
 2. Delete its entry from `bundler.plugins` in `app.json`.
-3. Run `bunx flyck setup`.
+3. Run `flyck setup` through your package manager (`bunx`, `pnpm dlx`, `yarn dlx` or `npx`).
 
 Setup records, in `.flyck/generated-blocks.json`, which blocks of native files each package wrote. When a package is gone, setup takes its generated blocks out of the Android manifest and `Info.plist` and drops its generated subscribers, so a leftover provider or delegate can't crash the next launch. Commit `.flyck/generated-blocks.json` with the rest of the setup output.
 

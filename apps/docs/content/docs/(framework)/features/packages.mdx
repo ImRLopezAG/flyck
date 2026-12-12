@@ -34,10 +34,10 @@ The `flyck` package is the core. Each feature is its own `@flyck/*` package, ver
 | `@flyck/purchases` | `flyck add purchases` | `@flyck/purchases/plugin` | [In-app purchases](/docs/features/purchases) |
 | `@flyck/updates` | `flyck add updates` | `@flyck/updates/plugin`, written bare. Add its `url` and `publicKey` options by hand. | [Over-the-air updates](/docs/features/updates) |
 | `@flyck/telemetry` | `flyck add telemetry` | `@flyck/telemetry/plugin`, printed for you to add by hand. | [Telemetry](/docs/features/telemetry) |
-| `@flyck/devtools` | `bun add -d @flyck/devtools` | `@flyck/devtools/plugin`, added by hand. | [Devtools](/docs/features/devtools) |
-| `@flyck/testing` | `bun add -d @flyck/testing` | None. | [Testing](/docs/guides/testing) |
+| `@flyck/devtools` | As a dev dependency: `npm i -D @flyck/devtools` or your package manager's equivalent | `@flyck/devtools/plugin`, added by hand. | [Devtools](/docs/features/devtools) |
+| `@flyck/testing` | As a dev dependency: `npm i -D @flyck/testing` or your package manager's equivalent | None. | [Testing](/docs/guides/testing) |
 
-`@flyck/ui` and `@flyck/style` are the two a new app always has. `bun create flyck` lists both in the starter, because Nitro UI links native modules only from an app's own dependencies. See [Installation](/docs/getting-started/installation).
+`@flyck/ui` and `@flyck/style` are the two a new app always has. The starter from `create flyck` lists both, because Nitro UI links native modules only from an app's own dependencies. See [Installation](/docs/getting-started/installation).
 
 ## Options that depend on a package
 

@@ -75,9 +75,9 @@ export const Route = createFileRoute("/notes/$id")({
 
 ### Run it
 
-```bash
-bun run ios
-bun run android
+```npm
+npm run ios
+npm run android
 ```
 
 The plugin regenerates `src/routeTree.gen.ts` when route files change. Pushing `/notes/42` pushes a native screen, and a back swipe or Android Back pops it and updates the router location.

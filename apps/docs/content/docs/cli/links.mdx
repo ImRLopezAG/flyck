@@ -6,9 +6,9 @@ description: "Export the universal link files from the route tree, and open a pa
 
 <Status kind="implemented" />
 
-```bash
-bunx flyck links export [--out <dir>] [--team-id <id>] [--bundle-id <id>] [--package <name>] [--sha256 <fingerprint>]
-bunx flyck links test /notes/42 [--web] [--platform ios|android [--device <udid|serial>]]
+```npm
+npx flyck links export [--out <dir>] [--team-id <id>] [--bundle-id <id>] [--package <name>] [--sha256 <fingerprint>]
+npx flyck links test /notes/42 [--web] [--platform ios|android [--device <udid|serial>]]
 ```
 
 `export` writes `apple-app-site-association` and `assetlinks.json` from the route tree. Only routes that opt in with `linking: { universal: true }` are included, and a route with `linking: false` is left out. Pass `--team-id`, `--bundle-id`, `--package` and `--sha256` (repeatable, or comma-separated) to fill in what the files need, and the command notes each one it had to leave as a placeholder. `test` opens the path as a link on the booted simulator and emulator. `--web` opens the https form of the link. See [Deep links](/docs/routing/deep-links).

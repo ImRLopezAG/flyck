@@ -9,8 +9,8 @@ package: "@flyck/camera"
 
 `@flyck/camera` shows the camera in a view, takes photos and scans barcodes and QR codes, live from the preview or from an image file. It uses `AVFoundation` and Vision on iOS, and CameraX and ZXing on Android, so it needs no Google Play Services.
 
-```sh
-bunx flyck add camera
+```npm
+npx flyck add camera
 ```
 
 It is its own package because CameraX and ZXing add to an Android app's size (see [Size](#size)). Apps without a camera screen don't ship them.

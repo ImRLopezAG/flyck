@@ -5,16 +5,16 @@ description: Create a Flyck app with bun create flyck, or add Flyck to an existi
 ---
 
 <Status kind="partial">
-  The alpha packages aren't published to npm yet. `bun create flyck` and the `bun add` commands below work once they are. Until then, use the workspace route in [Add Flyck to an existing app](#add-flyck-to-an-existing-app).
+  The alpha packages aren't published to npm yet. `create flyck` and the install commands below work once they are. Until then, use the workspace route in [Add Flyck to an existing app](#add-flyck-to-an-existing-app).
 </Status>
 
 ## Create an app
 
-```bash
-bun create flyck my-app
+```npm
+npm create flyck my-app
 ```
 
-`bun create flyck` runs the `create-flyck` package. It copies a starter, installs the dependencies, runs `flyck setup`, and generates the route tree, so the editor and `tsc` see it. `npm create flyck`, `pnpm create flyck` and `yarn create flyck` work the same way, and the starter installs with the manager that launched it.
+`create flyck` runs the `create-flyck` package, with whichever package manager you use. It copies a starter, installs the dependencies, runs `flyck setup`, and generates the route tree, so the editor and `tsc` see it. The starter installs its dependencies with the manager that launched it.
 
 | Option | What it does |
 | --- | --- |
@@ -25,18 +25,18 @@ bun create flyck my-app
 
 The starter runs on stock Nitro UI 0.6.0 with no patches. It lists `flyck`, `@flyck/ui` and `@flyck/style`, because Nitro UI links native modules only from an app's own dependencies. Its `app.json` has one plugin entry, `flyck/plugin`, and `@/*` maps to `src/*`. A plain Gradle release build signs with the debug keystore, which is for development only; [`flyck release`](/docs/guides/deploying) signs store builds with your own keys.
 
-```bash
+```npm
 cd my-app
-bun run ios      # or: bun run android
+npm run ios      # or: bun run android
 ```
 
 ## Add features
 
 Every other feature is a separate package. Add what the app needs:
 
-```bash
-bunx flyck add notifications
-bunx flyck add db
+```npm
+npx flyck add notifications
+npx flyck add db
 ```
 
 `flyck add` writes the dependency and the `app.json` entry and runs setup. [Adding features](/docs/guides/adding-features) explains each step, and [Packages](/docs/features/packages) lists every package with its command and entry.
@@ -54,8 +54,8 @@ Flyck's own packages share one version, currently <FlyckVersion />. Nitro UI, Re
 
 Install Flyck's packages at the current release by its npm dist-tag. During the alpha that is `alpha`; after the first stable release it is `latest`:
 
-```bash
-bun add flyck@alpha @flyck/ui@alpha @flyck/style@alpha
+```npm
+npm i flyck@alpha @flyck/ui@alpha @flyck/style@alpha
 ```
 
 Add the pinned packages at the exact versions above, without `^` or `~`, because Flyck's native code is built against them. React, `@react-navigation/core` and the Nitro UI runtime packages are exact peer dependencies of `flyck`, so the package manager warns when one drifts.

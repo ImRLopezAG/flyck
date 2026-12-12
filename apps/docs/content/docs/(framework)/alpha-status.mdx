@@ -28,7 +28,7 @@ The workspace pins Nitro UI 0.6.0 and fixes it with `bun patch` files under `pat
 
 The move from 0.4.0 dropped the `nitro-ui-bundler` patch, because Nitro UI 0.5.0 writes Release source maps itself (#1227), and the renderer patch's `RootLayoutContext` part, because 0.6.0 removed `RootLayoutContext` (#1267, #1268). Nitro UI's `Linking` moved from `nitro-ui-core` to `nitro-links` in 0.5.0 (#1264): import it from there.
 
-Apps created with `bun create flyck` use stock Nitro UI with no patches: see [Nitro UI compatibility](/docs/guides/nitro-ui-compatibility) for what degrades. A patch reaches only the app that applies it. Flyck declares nitro-ui-navigation as a peer, so your app must apply the same patch to get the fixes. See [Upstream patches](/docs/upstream-patches).
+Apps created with `create flyck` use stock Nitro UI with no patches: see [Nitro UI compatibility](/docs/guides/nitro-ui-compatibility) for what degrades. A patch reaches only the app that applies it. Flyck declares nitro-ui-navigation as a peer, so your app must apply the same patch to get the fixes. See [Upstream patches](/docs/upstream-patches).
 
 ## Recorded gaps
 

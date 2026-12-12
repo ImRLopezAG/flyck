@@ -50,16 +50,28 @@ export default defineConfig({
         packageManagers: [
           {
             name: "bun",
-            command: (cmd) => cmd.replace(/^npx /gm, "bunx ").replace(/^npm (?:i|install) /gm, "bun add "),
+            command: (cmd) =>
+              cmd
+                .replace(/^npx /gm, "bunx ")
+                .replace(/^npm (?:i|install) /gm, "bun add ")
+                .replace(/^npm (create|run) /gm, "bun $1 "),
           },
           {
             name: "pnpm",
-            command: (cmd) => cmd.replace(/^npx /gm, "pnpm dlx ").replace(/^npm (?:i|install) /gm, "pnpm add "),
+            command: (cmd) =>
+              cmd
+                .replace(/^npx /gm, "pnpm dlx ")
+                .replace(/^npm (?:i|install) /gm, "pnpm add ")
+                .replace(/^npm (create|run) /gm, "pnpm $1 "),
           },
           { name: "npm", command: (cmd) => cmd },
           {
             name: "yarn",
-            command: (cmd) => cmd.replace(/^npx /gm, "yarn dlx ").replace(/^npm (?:i|install) /gm, "yarn add "),
+            command: (cmd) =>
+              cmd
+                .replace(/^npx /gm, "yarn dlx ")
+                .replace(/^npm (?:i|install) /gm, "yarn add ")
+                .replace(/^npm (create|run) /gm, "yarn $1 "),
           },
         ],
       },
