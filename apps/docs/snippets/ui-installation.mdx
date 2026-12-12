@@ -1,0 +1,40 @@
+<Tabs items={["Command", "Manual"]}>
+<Tab value="Command">
+
+Run `flyck add` from the app's root. It adds `@flyck/ui` to `package.json`, installs it and runs `flyck setup`.
+
+```npm
+npx flyck add ui
+```
+
+</Tab>
+<Tab value="Manual">
+
+<Steps>
+<Step>
+
+Add the package as a direct dependency. Nitro UI links native code only from the app's own dependencies.
+
+```npm
+npm install @flyck/ui
+```
+
+</Step>
+<Step>
+
+Write the native settings. `flyck/plugin` loads the package's plugin, so nothing goes in `app.json`.
+
+```npm
+npx flyck setup
+```
+
+</Step>
+<Step>
+
+Rebuild the native app, since the package ships native views.
+
+</Step>
+</Steps>
+
+</Tab>
+</Tabs>

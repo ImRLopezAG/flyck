@@ -1,0 +1,38 @@
+---
+title: Gauge
+description: "A value within a range, as a SwiftUI Gauge tinted with the theme."
+---
+
+<Callout type="info" title="iOS only">
+  Import it from `@flyck/ui/ios` in a `.ios.tsx` file or behind `Platform.OS === "ios"`. A build for the other platform that still uses it fails and names the file.
+</Callout>
+
+<ComponentPreview name="gauge" title="Gauge" platforms={["ios"]}>
+
+<include>../../../../../packages/examples/chat-bench/\_\_tests\_\_/ui-gallery/demos/gauge.ios.tsx</include>
+
+</ComponentPreview>
+
+## Installation
+
+<include>../../../snippets/ui-installation.mdx</include>
+
+## Usage
+
+```tsx
+import { Gauge } from "@flyck/ui/ios";
+```
+
+```tsx
+<Gauge value={0.4} label="Storage" />
+```
+
+`min` and `max` default to 0 and 1. `gaugeStyle` is `linear` (the default) or `circular`.
+
+## API reference
+
+### Gauge
+
+<auto-type-table path="../../../../../packages/ui/src/ios/components.tsx" name="GaugeProps" />
+
+See [`Gauge`](/docs/reference/ui-ios#gauge) in the API reference for every export.

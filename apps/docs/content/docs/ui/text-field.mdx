@@ -1,0 +1,82 @@
+---
+title: TextField
+description: "Text input: a UITextField (a UITextView when multiline) on iOS and a Material outlined text field on Android."
+---
+
+<ComponentPreview name="text-field" title="TextField">
+
+<include>../../../../../packages/examples/chat-bench/\_\_tests\_\_/ui-gallery/demos/text-field.tsx</include>
+
+</ComponentPreview>
+
+## Installation
+
+<include>../../../snippets/ui-installation.mdx</include>
+
+## Usage
+
+```tsx
+import { TextField } from "@flyck/ui";
+```
+
+```tsx
+<TextField
+  value={email}
+  onChangeText={setEmail}
+  label="Email"
+  placeholder="you@example.com"
+  keyboardType="email"
+  autoComplete="email"
+  returnKeyType="next"
+  error={invalid ? "Enter a valid email" : undefined}
+/>
+```
+
+The field is controlled: it shows `value`. Inside a [ListItem](/docs/ui/list-item) it is borderless on iOS, as fields in Settings are.
+
+## Examples
+
+### Secure
+
+`secure` hides the text. On Android a secure field shows its visibility toggle in place of the clear button. A `secure` field cannot be multiline: the types reject it, and development throws.
+
+```tsx
+<TextField value={password} onChangeText={setPassword} label="Password" secure autoComplete="password" />
+```
+
+### Multiline
+
+`multiline` is `true`, or `{ maxLines }`. The field wraps and grows a line at a time, then scrolls inside, and the return key adds a line instead of submitting.
+
+```tsx
+<TextField value={note} onChangeText={setNote} placeholder="Add a note" multiline={{ maxLines: 4 }} />
+```
+
+### Focus
+
+`returnKeyType="next"` moves focus to the next text field on the screen after `onSubmit`. `autoFocus` starts editing when the field first appears, in a pushed screen or in a sheet once it has opened. A `ref` is a `TextFieldHandle`: `focus()` starts editing and returns whether the field took focus.
+
+```tsx
+const field = useRef<TextFieldHandle>(null);
+
+<TextField ref={field} value={code} onChangeText={setCode} autoComplete="oneTimeCode" keyboardType="number" />;
+```
+
+## Props
+
+| Prop | Notes |
+| --- | --- |
+| `value`, `onChangeText`, `onSubmit` | Controlled text, and a callback with the text when the return key is pressed. |
+| `placeholder`, `label`, `helper`, `error` | `label` is a floating label on Android and the leading title of a list row on iOS. `error` replaces `helper` while set. |
+| `secure`, `clearButton`, `disabled` | `secure` hides the text. `clearButton` shows a button that clears the text, and a `secure` field shows its visibility toggle on Android instead. |
+| `keyboardType` | `'default'`, `'email'`, `'number'`, `'phone'` or `'url'`. |
+| `returnKeyType` | `'default'`, `'done'`, `'next'`, `'go'`, `'search'` or `'send'`. `next` moves focus to the next text field on the screen after `onSubmit`. |
+| `autoComplete` | What the field holds, so the platform offers the right autofill: `'username'`, `'email'`, `'password'`, `'newPassword'`, `'oneTimeCode'`, `'name'`, `'tel'` or `'off'`. |
+| `autoCapitalize`, `autoCorrect` | Keyboard capitalization and spelling correction. |
+| `multiline` | `true`, or `{ maxLines }`. |
+| `borderless` | Drops the field's own background and outline, for a field inside a container that draws its own. |
+| `autoFocus` | Starts editing when the field first appears. |
+| `fontSize`, `fontWeight` | The text's size at the default text size (it still follows the system text size) and its weight. |
+| `ref` | A `TextFieldHandle`: `focus()` starts editing and returns whether the field took focus. |
+
+See [`TextField`](/docs/reference/ui#textfield) in the API reference for the generated types.

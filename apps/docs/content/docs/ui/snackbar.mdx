@@ -1,0 +1,40 @@
+---
+title: Snackbar
+description: "Material's Snackbar: a short message at the bottom of the screen, with an optional action."
+---
+
+<Callout type="info" title="Android only">
+  Import it from `@flyck/ui/android` in a `.android.tsx` file or behind `Platform.OS === "android"`. A build for the other platform that still uses it fails and names the file.
+</Callout>
+
+<ComponentPreview name="snackbar" title="Snackbar" platforms={["android"]}>
+
+<include>../../../../../packages/examples/chat-bench/\_\_tests\_\_/ui-gallery/demos/snackbar.android.tsx</include>
+
+</ComponentPreview>
+
+## Installation
+
+<include>../../../snippets/ui-installation.mdx</include>
+
+## Usage
+
+```tsx
+import { Snackbar } from "@flyck/ui/android";
+```
+
+```tsx
+const result = await Snackbar.show({ message: "Chat archived", action: "Undo" });
+```
+
+`Snackbar.show` resolves to `action` when the action was tapped and `dismissed` otherwise. `duration` is `short` or `long`.
+
+For messages on both platforms, use a [toast](/docs/ui/toast). A bottom toast with only colour changes uses this Snackbar on Android.
+
+## API reference
+
+### Snackbar.show
+
+<auto-type-table path="../../../../../packages/ui/src/android/components.tsx" name="SnackbarOptions" />
+
+See [`Snackbar`](/docs/reference/ui-android#snackbar) in the API reference for every export.

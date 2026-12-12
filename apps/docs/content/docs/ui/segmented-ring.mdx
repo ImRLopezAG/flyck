@@ -1,0 +1,38 @@
+---
+title: SegmentedRing
+description: "A ring of arcs around an avatar, one per story, as messengers draw a contact's status updates."
+---
+
+<ComponentPreview name="segmented-ring" title="SegmentedRing">
+
+<include>../../../../../packages/examples/chat-bench/\_\_tests\_\_/ui-gallery/demos/segmented-ring.tsx</include>
+
+</ComponentPreview>
+
+## Installation
+
+<include>../../../snippets/ui-installation.mdx</include>
+
+## Usage
+
+```tsx
+import { SegmentedRing } from "@flyck/ui";
+```
+
+```tsx
+<SegmentedRing size={56} segments={[true, false, false]} color="#25D366" seenColor="#C7C7CC">
+  <Avatar size={48} />
+</SegmentedRing>
+```
+
+`segments` lists whether each story is seen (`seenColor`) or not (`color`). A single story is a plain ring. `size`, `thickness` (2.5 by default) and `gap` (8 degrees by default) shape it.
+
+`ringTiles(count, size, thickness, gap)` returns the bars it draws, for custom rings.
+
+## API reference
+
+### SegmentedRing
+
+<auto-type-table path="../../../../../packages/ui/src/SegmentedRing.tsx" name="SegmentedRingProps" />
+
+See [`SegmentedRing`](/docs/reference/ui#segmentedring) in the API reference for every export.

@@ -1,0 +1,38 @@
+---
+title: ToggleButton
+description: "A checkable MaterialButton: tonal when off, in the primary colour when on."
+---
+
+<Callout type="info" title="Android only">
+  Import it from `@flyck/ui/android` in a `.android.tsx` file or behind `Platform.OS === "android"`. A build for the other platform that still uses it fails and names the file.
+</Callout>
+
+<ComponentPreview name="toggle-button" title="ToggleButton" platforms={["android"]}>
+
+<include>../../../../../packages/examples/chat-bench/\_\_tests\_\_/ui-gallery/demos/toggle-button.android.tsx</include>
+
+</ComponentPreview>
+
+## Installation
+
+<include>../../../snippets/ui-installation.mdx</include>
+
+## Usage
+
+```tsx
+import { ToggleButton } from "@flyck/ui/android";
+```
+
+```tsx
+<ToggleButton title="Bold" checked={bold} onChange={setBold} />
+```
+
+It is controlled: it shows `checked`.
+
+## API reference
+
+### ToggleButton
+
+<auto-type-table path="../../../../../packages/ui/src/android/components.tsx" name="ToggleButtonProps" />
+
+See [`ToggleButton`](/docs/reference/ui-android#togglebutton) in the API reference for every export.

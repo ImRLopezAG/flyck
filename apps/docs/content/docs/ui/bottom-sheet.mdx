@@ -1,0 +1,42 @@
+---
+title: BottomSheet
+description: "Content in a sheet over the app: a UISheetPresentationController on iOS and a BottomSheetDialog on Android."
+---
+
+<ComponentPreview name="bottom-sheet" title="BottomSheet">
+
+<include>../../../../../packages/examples/chat-bench/\_\_tests\_\_/ui-gallery/demos/bottom-sheet.tsx</include>
+
+</ComponentPreview>
+
+## Installation
+
+<include>../../../snippets/ui-installation.mdx</include>
+
+## Usage
+
+```tsx
+import { BottomSheet } from "@flyck/ui";
+```
+
+```tsx
+<BottomSheet open={open} onDismiss={() => setOpen(false)} ios={{ detents: ["medium"] }}>
+  <Text>Sheet content</Text>
+</BottomSheet>
+```
+
+The sheet is controlled: it shows while `open` is `true`. Set it to `false` in `onDismiss`, which runs when the user swipes the sheet down or taps outside it.
+
+`ios.detents` picks the heights the sheet stops at, `medium` and `large`.
+
+A `BottomSheet` is for content that belongs to the current screen. For a screen with its own URL, use a [sheet route](/docs/routing/presentation) instead.
+
+`ModalBottomSheet` is the same component under Compose's name.
+
+## API reference
+
+### BottomSheet
+
+<auto-type-table path="../../../../../packages/ui/src/BottomSheet.tsx" name="BottomSheetProps" />
+
+See [`BottomSheet`](/docs/reference/ui#bottomsheet) in the API reference for every export.

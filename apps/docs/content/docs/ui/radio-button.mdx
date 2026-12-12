@@ -1,0 +1,38 @@
+---
+title: RadioButton
+description: "A MaterialRadioButton: select it in onPress, and deselect the others of its group."
+---
+
+<Callout type="info" title="Android only">
+  Import it from `@flyck/ui/android` in a `.android.tsx` file or behind `Platform.OS === "android"`. A build for the other platform that still uses it fails and names the file.
+</Callout>
+
+<ComponentPreview name="radio-button" title="RadioButton" platforms={["android"]}>
+
+<include>../../../../../packages/examples/chat-bench/\_\_tests\_\_/ui-gallery/demos/radio-button.android.tsx</include>
+
+</ComponentPreview>
+
+## Installation
+
+<include>../../../snippets/ui-installation.mdx</include>
+
+## Usage
+
+```tsx
+import { RadioButton } from "@flyck/ui/android";
+```
+
+```tsx
+<RadioButton label="Yearly" selected={plan === "yearly"} onPress={() => setPlan("yearly")} />
+```
+
+Radio buttons are controlled one by one: keep the selected value in state and pass `selected` to each.
+
+## API reference
+
+### RadioButton
+
+<auto-type-table path="../../../../../packages/ui/src/android/components.tsx" name="RadioButtonProps" />
+
+See [`RadioButton`](/docs/reference/ui-android#radiobutton) in the API reference for every export.

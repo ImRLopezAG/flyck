@@ -1,0 +1,37 @@
+---
+title: ControlGroup
+description: "Related controls, usually buttons, side by side on one rounded platter."
+---
+
+<Callout type="info" title="iOS only">
+  Import it from `@flyck/ui/ios` in a `.ios.tsx` file or behind `Platform.OS === "ios"`. A build for the other platform that still uses it fails and names the file.
+</Callout>
+
+<ComponentPreview name="control-group" title="ControlGroup" platforms={["ios"]}>
+
+<include>../../../../../packages/examples/chat-bench/\_\_tests\_\_/ui-gallery/demos/control-group.ios.tsx</include>
+
+</ComponentPreview>
+
+## Installation
+
+<include>../../../snippets/ui-installation.mdx</include>
+
+## Usage
+
+```tsx
+import { ControlGroup } from "@flyck/ui/ios";
+```
+
+```tsx
+<ControlGroup>
+  <Button title="Bold" icon="bold" iconOnly />
+  <Button title="Italic" icon="italic" iconOnly />
+</ControlGroup>
+```
+
+Like SwiftUI's `ControlGroup`, its children share one background.
+
+## API reference
+
+See [`ControlGroup`](/docs/reference/ui-ios#controlgroup) in the API reference for every export.

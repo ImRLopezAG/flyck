@@ -1,0 +1,40 @@
+---
+title: Surface
+description: "A Material surface: a background in the surface colour, with an optional shape, outline and shadow."
+---
+
+<Callout type="info" title="Android only">
+  Import it from `@flyck/ui/android` in a `.android.tsx` file or behind `Platform.OS === "android"`. A build for the other platform that still uses it fails and names the file.
+</Callout>
+
+<ComponentPreview name="surface" title="Surface" platforms={["android"]}>
+
+<include>../../../../../packages/examples/chat-bench/\_\_tests\_\_/ui-gallery/demos/surface.android.tsx</include>
+
+</ComponentPreview>
+
+## Installation
+
+<include>../../../snippets/ui-installation.mdx</include>
+
+## Usage
+
+```tsx
+import { Surface } from "@flyck/ui/android";
+```
+
+```tsx
+<Surface radius={16} elevation={2}>
+  <Text>…</Text>
+</Surface>
+```
+
+`color`, `borderColor`, `radius` and `elevation` shape it, and `onPress` makes it pressable.
+
+## API reference
+
+### Surface
+
+<auto-type-table path="../../../../../packages/ui/src/android/components.tsx" name="SurfaceProps" />
+
+See [`Surface`](/docs/reference/ui-android#surface) in the API reference for every export.

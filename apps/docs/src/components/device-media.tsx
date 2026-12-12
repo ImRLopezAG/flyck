@@ -1,8 +1,16 @@
 import { ImageZoom } from "fumadocs-ui/components/image-zoom";
+import { cn } from "@/lib/utils";
 
-type Platform = "ios" | "android";
+export type Platform = "ios" | "android";
 
-const labels: Record<Platform, string> = { ios: "iOS", android: "Android" };
+export const platformLabels: Record<Platform, string> = { ios: "iOS", android: "Android" };
+
+const frame = "h-auto w-full rounded-[1.75rem] border border-fd-border";
+
+/** One capture of a device screen, framed like a phone. `src` is a PNG path under `public/`. */
+export function DeviceFrame({ src, alt, className }: { src: string; alt: string; className?: string }) {
+  return <ImageZoom src={src} alt={alt} width={440} height={956} className={cn(frame, className)} />;
+}
 
 /**
  * A capture of an example screen on both platforms, side by side. `name` picks the files under
@@ -25,7 +33,7 @@ export function DeviceMedia({
       <div className="flex flex-wrap justify-center gap-4">
         {platforms.map((platform) => {
           const base = `/media/${platform}/${name}`;
-          const alt = `${caption} on ${labels[platform]}`;
+          const alt = `${caption} on ${platformLabels[platform]}`;
           return (
             <div key={platform} className="flex w-[220px] flex-col items-center gap-2">
               {video ? (
@@ -35,7 +43,7 @@ export function DeviceMedia({
                   poster={`${base}-poster.png`}
                   width={440}
                   height={956}
-                  className="aspect-[440/956] h-auto w-full rounded-[1.75rem] border border-fd-border bg-fd-muted object-cover"
+                  className={cn(frame, "aspect-[440/956] bg-fd-muted object-cover")}
                   autoPlay
                   loop
                   muted
@@ -46,15 +54,9 @@ export function DeviceMedia({
                   <source src={`${base}.mp4`} type="video/mp4" />
                 </video>
               ) : (
-                <ImageZoom
-                  src={`${base}.png`}
-                  alt={alt}
-                  width={440}
-                  height={956}
-                  className="h-auto w-full rounded-[1.75rem] border border-fd-border"
-                />
+                <DeviceFrame src={`${base}.png`} alt={alt} />
               )}
-              <span className="text-xs text-fd-muted-foreground">{labels[platform]}</span>
+              <span className="text-xs text-fd-muted-foreground">{platformLabels[platform]}</span>
             </div>
           );
         })}

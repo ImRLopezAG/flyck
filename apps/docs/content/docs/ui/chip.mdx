@@ -1,0 +1,38 @@
+---
+title: Chip
+description: "A Material Chip: assist, filter, input or suggestion."
+---
+
+<Callout type="info" title="Android only">
+  Import it from `@flyck/ui/android` in a `.android.tsx` file or behind `Platform.OS === "android"`. A build for the other platform that still uses it fails and names the file.
+</Callout>
+
+<ComponentPreview name="chip" title="Chip" platforms={["android"]}>
+
+<include>../../../../../packages/examples/chat-bench/\_\_tests\_\_/ui-gallery/demos/chip.android.tsx</include>
+
+</ComponentPreview>
+
+## Installation
+
+<include>../../../snippets/ui-installation.mdx</include>
+
+## Usage
+
+```tsx
+import { Chip } from "@flyck/ui/android";
+```
+
+```tsx
+<Chip label="Unread" variant="filter" selected={unread} onPress={toggle} />
+```
+
+`variant` is `assist` (the default), `filter`, `input` or `suggestion`. `onClose` shows the input chip's close icon.
+
+## API reference
+
+### Chip
+
+<auto-type-table path="../../../../../packages/ui/src/android/components.tsx" name="ChipProps" />
+
+See [`Chip`](/docs/reference/ui-android#chip) in the API reference for every export.

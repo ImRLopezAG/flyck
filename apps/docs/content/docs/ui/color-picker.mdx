@@ -1,0 +1,38 @@
+---
+title: ColorPicker
+description: "A UIColorWell: tapping it opens the system colour picker."
+---
+
+<Callout type="info" title="iOS only">
+  Import it from `@flyck/ui/ios` in a `.ios.tsx` file or behind `Platform.OS === "ios"`. A build for the other platform that still uses it fails and names the file.
+</Callout>
+
+<ComponentPreview name="color-picker" title="ColorPicker" platforms={["ios"]}>
+
+<include>../../../../../packages/examples/chat-bench/\_\_tests\_\_/ui-gallery/demos/color-picker.ios.tsx</include>
+
+</ComponentPreview>
+
+## Installation
+
+<include>../../../snippets/ui-installation.mdx</include>
+
+## Usage
+
+```tsx
+import { ColorPicker } from "@flyck/ui/ios";
+```
+
+```tsx
+<ColorPicker value="#4F46E5" title="Accent" onChange={setAccent} />
+```
+
+`value` takes a hex string or a number. `onChange` receives the picked colour as a hex string. `supportsAlpha` lets the user pick transparency.
+
+## API reference
+
+### ColorPicker
+
+<auto-type-table path="../../../../../packages/ui/src/ios/components.tsx" name="ColorPickerProps" />
+
+See [`ColorPicker`](/docs/reference/ui-ios#colorpicker) in the API reference for every export.

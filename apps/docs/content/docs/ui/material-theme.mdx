@@ -1,0 +1,44 @@
+---
+title: MaterialTheme
+description: "Material colour roles and shapes for the Android components inside it."
+---
+
+<Callout type="info" title="Android only">
+  Import it from `@flyck/ui/android` in a `.android.tsx` file or behind `Platform.OS === "android"`. A build for the other platform that still uses it fails and names the file.
+</Callout>
+
+<ComponentPreview name="material-theme" title="MaterialTheme" platforms={["android"]}>
+
+<include>../../../../../packages/examples/chat-bench/\_\_tests\_\_/ui-gallery/demos/material-theme.android.tsx</include>
+
+</ComponentPreview>
+
+## Installation
+
+<include>../../../snippets/ui-installation.mdx</include>
+
+## Usage
+
+```tsx
+import { MaterialTheme } from "@flyck/ui/android";
+```
+
+```tsx
+<MaterialTheme colors={{ primary: "#7C3AED" }} shapes={{ medium: 24 }}>
+  <Card />
+</MaterialTheme>
+```
+
+Anything it leaves out comes from the enclosing `MaterialTheme`, or from the app theme (`useTheme()`). `useMaterialTheme()` reads the resolved values.
+
+## API reference
+
+### MaterialTheme
+
+<auto-type-table path="../../../../../packages/ui/src/android/components.tsx" name="MaterialThemeProps" />
+
+### MaterialColors
+
+<auto-type-table path="../../../../../packages/ui/src/android/components.tsx" name="MaterialColors" />
+
+See [`MaterialTheme`](/docs/reference/ui-android#materialtheme) in the API reference for every export.

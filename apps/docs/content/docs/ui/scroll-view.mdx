@@ -1,0 +1,36 @@
+---
+title: ScrollView
+description: "Nitro UI's ScrollView, with pull-to-refresh and the route's keyboard dismissal."
+---
+
+<ComponentPreview name="scroll-view" title="ScrollView">
+
+<include>../../../../../packages/examples/chat-bench/\_\_tests\_\_/ui-gallery/demos/scroll-view.tsx</include>
+
+</ComponentPreview>
+
+## Installation
+
+<include>../../../snippets/ui-installation.mdx</include>
+
+## Usage
+
+```tsx
+import { ScrollView } from "@flyck/ui";
+```
+
+```tsx
+<ScrollView onRefresh={reload}>
+  <ScrollViewContent>{/* … */}</ScrollViewContent>
+</ScrollView>
+```
+
+It hides the keyboard on drag when the screen's route sets `keyboard.dismissOnScroll`; an explicit `keyboardDismissMode` wins.
+
+With `onRefresh` it shows pull-to-refresh. Return a promise to keep the indicator up until it settles, or control it with `refreshing`.
+
+For long lists, use [List](/docs/ui/list), which recycles its rows.
+
+## API reference
+
+See [`ScrollView`](/docs/reference/ui#scrollview) in the API reference for every export.

@@ -1,0 +1,46 @@
+---
+title: Menu
+description: "A button that opens a native menu: a UIButton menu on iOS and a PopupMenu on Android."
+---
+
+<ComponentPreview name="menu" title="Menu">
+
+<include>../../../../../packages/examples/chat-bench/\_\_tests\_\_/ui-gallery/demos/menu.tsx</include>
+
+</ComponentPreview>
+
+## Installation
+
+<include>../../../snippets/ui-installation.mdx</include>
+
+## Usage
+
+```tsx
+import { Menu } from "@flyck/ui";
+```
+
+```tsx
+<Menu
+  title="More"
+  items={[
+    { title: "Delete", destructive: true, onPress: () => remove() },
+    { title: "Note 3", to: "/notes/$id", params: { id: "3" } },
+  ]}
+/>
+```
+
+A `Menu` takes a [Button](/docs/ui/button)'s props (`title`, `icon`, `size`, the `ios` and `android` variants) and `items`.
+
+Each item takes `title`, `icon`, `destructive`, `disabled`, `onPress` and a typed route target. An item with `to` navigates when picked; the menu closes itself, and its targets start loading when it opens.
+
+For a menu on long press, use [ContextMenu](/docs/ui/context-menu).
+
+`DropdownMenu` is the same component under Compose's name.
+
+## API reference
+
+### Menu
+
+<auto-type-table path="../../../../../packages/ui/src/Button.tsx" name="ButtonOptions" />
+
+See [`Menu`](/docs/reference/ui#menu) in the API reference for every export.

@@ -1,0 +1,38 @@
+---
+title: SplitButtonLayout
+description: "A MaterialSplitButton: a leading action and a trailing chevron that opens a menu."
+---
+
+<Callout type="info" title="Android only">
+  Import it from `@flyck/ui/android` in a `.android.tsx` file or behind `Platform.OS === "android"`. A build for the other platform that still uses it fails and names the file.
+</Callout>
+
+<ComponentPreview name="split-button-layout" title="SplitButtonLayout" platforms={["android"]}>
+
+<include>../../../../../packages/examples/chat-bench/\_\_tests\_\_/ui-gallery/demos/split-button-layout.android.tsx</include>
+
+</ComponentPreview>
+
+## Installation
+
+<include>../../../snippets/ui-installation.mdx</include>
+
+## Usage
+
+```tsx
+import { SplitButtonLayout } from "@flyck/ui/android";
+```
+
+```tsx
+<SplitButtonLayout title="Send" menu={["Schedule send"]} onPress={send} onMenuSelect={pick} />
+```
+
+`onPress` runs for the leading action, and `onMenuSelect` with the index of the picked menu entry.
+
+## API reference
+
+### SplitButtonLayout
+
+<auto-type-table path="../../../../../packages/ui/src/android/components.tsx" name="SplitButtonLayoutProps" />
+
+See [`SplitButtonLayout`](/docs/reference/ui-android#splitbuttonlayout) in the API reference for every export.
