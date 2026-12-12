@@ -9,6 +9,7 @@ import type {} from "@flyck/device/clipboard";
 import type {} from "@flyck/device/file-system";
 import type {} from "@flyck/device/haptics";
 import type {} from "@flyck/device/image-picker";
+import type {} from "@flyck/device/location";
 import type {} from "@flyck/device/review";
 import type {} from "@flyck/device/plugin";
 import type {} from "@flyck/devtools";

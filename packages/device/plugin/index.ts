@@ -14,7 +14,15 @@ import type { Plugin } from "rolldown";
 import { moduleRequests } from "./scan";
 
 /** The native modules `@flyck/device` ships, one folder and one subpath each. */
-export const DEVICE_MODULES = ["audio", "clipboard", "file-system", "haptics", "image-picker", "review"] as const;
+export const DEVICE_MODULES = [
+  "audio",
+  "clipboard",
+  "file-system",
+  "haptics",
+  "image-picker",
+  "location",
+  "review",
+] as const;
 export type DeviceModuleName = (typeof DEVICE_MODULES)[number];
 
 /**
@@ -36,7 +44,7 @@ export interface ResolvedOptions {
 }
 
 const NAME = "@flyck/device/plugin";
-const IMPORT = /^@flyck\/device\/(audio|clipboard|file-system|haptics|image-picker|review)(?:\/.*)?$/;
+const IMPORT = /^@flyck\/device\/(audio|clipboard|file-system|haptics|image-picker|location|review)(?:\/.*)?$/;
 /** nitro-ui's default for app.json `modules` when the app does not set it. */
 const DEFAULT_MODULES = ["Modules/*"];
 /** The generated record of what the app uses and links, beside nitro-ui's own generated files. */

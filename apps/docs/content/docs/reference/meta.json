@@ -80,6 +80,7 @@
     "devtools-plugin",
     "devtools-devtools-panel",
     "device-file-system",
+    "device-location",
     "---Testing utilities---",
     "testing",
     "kit-testing",

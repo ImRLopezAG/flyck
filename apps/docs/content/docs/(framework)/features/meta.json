@@ -31,6 +31,7 @@
     "activity",
     "device",
     "file-system",
+    "location",
     "app-state",
     "---Services---",
     "auth",

@@ -13,6 +13,49 @@ import { /* ... */ } from "@flyck/ui";
 
 ## Components
 
+### Badge
+
+<ApiMeta kind="component" path="packages/ui/src/Badge.tsx" line={25} />
+
+A count or a dot that marks something new: a red capsule on iOS, as on tab bar items and app
+icons, and a Material 3 badge on Android. Put it in a Badged to pin it to an icon.
+
+```ts
+function Badge(props: BadgeProps): ReactNode
+```
+
+<ApiTable id="badge-props" title="Props" rows={[{"name":"text","type":"string | number","fullType":"string | number | undefined","description":"Short text, such as a count; without it the badge is a small dot.","required":false},{"name":"containerColor","type":"string","fullType":"string | undefined","description":"The fill; the theme's notification colour, else the platform's red (Material's error role).","required":false},{"name":"contentColor","type":"string","fullType":"string | undefined","description":"The text colour; white on iOS, Material's on-error role on Android.","required":false}]} />
+
+Also takes `layout`, `style`, `gestureRecognizers`, `isUserInteractionEnabled`, `pressedStyle` from `nitro-ui-renderer`.
+
+### Badged
+
+<ApiMeta kind="component" path="packages/ui/src/Badge.tsx" line={87} />
+
+Its children, usually an icon, with `badge` over their top-trailing corner.
+
+```ts
+function Badged(props: BadgedProps): ReactNode
+```
+
+<ApiTable id="badged-props" title="Props" rows={[{"name":"badge","type":"ReactNode","description":"Usually a Badge.","required":true},{"name":"children","type":"ReactNode","required":false}]} />
+
+Also takes `layout`, `gestureRecognizers`, `isUserInteractionEnabled`, `pressedStyle`, `style` from `nitro-ui-renderer`.
+
+### BadgedBox
+
+<ApiMeta kind="component" path="packages/ui/src/Badge.tsx" line={100} />
+
+Badged under Material's name.
+
+```ts
+const BadgedBox: (props: BadgedProps) => ReactNode
+```
+
+<ApiTable id="badgedbox-props" title="Props" rows={[{"name":"badge","type":"ReactNode","description":"Usually a Badge.","required":true},{"name":"children","type":"ReactNode","required":false}]} />
+
+Also takes `layout`, `gestureRecognizers`, `isUserInteractionEnabled`, `pressedStyle`, `style` from `nitro-ui-renderer`.
+
 ### BottomSheet
 
 <ApiMeta kind="component" path="packages/ui/src/BottomSheet.tsx" line={24} />
@@ -54,6 +97,36 @@ function Button<TRouter extends AnyRouter = RegisteredRouter, const TTo extends 
 ```
 
 <ApiTable id="button-props" title="Props" rows={[{"name":"title","type":"string","fullType":"string | undefined","description":"The label; an icon-only button reads it to accessibility.","required":false},{"name":"icon","type":"string","fullType":"string | undefined","description":"An SF Symbol name on iOS, a drawable resource name on Android.","required":false},{"name":"iconOnly","type":"boolean","fullType":"boolean | undefined","description":"Shows the icon alone.","required":false},{"name":"role","type":"\"cancel\" | \"destructive\" | \"normal\"","fullType":"\"cancel\" | \"destructive\" | \"normal\" | undefined","description":"`destructive` draws it in the error color; `cancel` gives it the platform's quiet style.","required":false},{"name":"size","type":"\"large\" | \"medium\" | \"small\"","fullType":"\"large\" | \"medium\" | \"small\" | undefined","required":false},{"name":"disabled","type":"boolean","fullType":"boolean | undefined","required":false},{"name":"loading","type":"boolean","fullType":"boolean | undefined","description":"Shows a spinner and ignores presses.","required":false},{"name":"onPressIn","type":"() => void","fullType":"(() => void) | undefined","description":"Called on touch-down, before the press is released.","required":false},{"name":"to","type":"string","fullType":"string | undefined","description":"The internal route path to navigate to. This should be a relative or absolute path within your application.\nFor external URLs, use the `href` property instead.","required":false},{"name":"hash","type":"true | Updater<string>","fullType":"true | Updater<string> | undefined","required":false},{"name":"state","type":"union","fullType":"true | NonNullableUpdater<ParsedHistoryState, HistoryState> | undefined","required":false},{"name":"from","type":"string","fullType":"string | undefined","required":false},{"name":"unsafeRelative","type":"\"path\"","fullType":"\"path\" | undefined","required":false},{"name":"search","type":"any","required":false},{"name":"params","type":"union","fullType":"true | ParamsReducerFn<AnyRouter, \"PATH\", \"/\", string | undefined> | { [x: string]: any; [x: number]: any; [x: symbol]: any; } | undefined","required":false},{"name":"mask","type":"ToMaskOptions<AnyRouter, \"/\", \".\">","fullType":"ToMaskOptions<AnyRouter, \"/\", \".\"> | undefined","required":false},{"name":"onPress","type":"() => boolean | void","fullType":"(() => boolean | void) | undefined","description":"Runs before navigating; navigation is skipped when it returns `false`.","required":false},{"name":"ios","type":"IosButtonOptions","fullType":"IosButtonOptions | undefined","required":false},{"name":"android","type":"AndroidButtonOptions","fullType":"AndroidButtonOptions | undefined","required":false}]} />
+
+Also takes `layout`, `style`, `gestureRecognizers`, `isUserInteractionEnabled`, `pressedStyle` from `nitro-ui-renderer`.
+
+### Card
+
+<ApiMeta kind="component" path="packages/ui/src/Card.tsx" line={44} />
+
+Related content grouped on a rounded container, inset by 16: a GroupBox on iOS (a secondary
+system background with a headline label) and a Material 3 card on Android.
+
+```ts
+function Card(props: CardProps): ReactNode
+```
+
+<ApiTable id="card-props" title="Props" rows={[{"name":"title","type":"string","fullType":"string | undefined","description":"A heading above the content: GroupBox's label on iOS, a title-medium line on Android.","required":false},{"name":"containerColor","type":"string","fullType":"string | undefined","description":"The fill; the platform's grouped container colour by default.","required":false},{"name":"radius","type":"number","fullType":"number | undefined","description":"Corner radius; 8 on iOS as SwiftUI's GroupBox, the MaterialTheme's medium shape (12dp) on Android.","required":false},{"name":"onPress","type":"() => void","fullType":"(() => void) | undefined","description":"Makes the card tappable; Android shows a ripple.","required":false},{"name":"ios","type":"Partial<CardOptions>","fullType":"Partial<CardOptions> | undefined","required":false},{"name":"android","type":"AndroidCardOptions","fullType":"AndroidCardOptions | undefined","required":false}]} />
+
+Also takes `layout`, `style`, `gestureRecognizers`, `isUserInteractionEnabled`, `pressedStyle` from `nitro-ui-renderer`; and `children` from `@types/react`.
+
+### Chip
+
+<ApiMeta kind="component" path="packages/ui/src/Chip.tsx" line={41} />
+
+A compact choice, filter or tag: a small bordered UIButton on iOS (gray, or tinted while a
+filter is selected) and a Material Chip on Android.
+
+```ts
+function Chip(props: ChipProps): ReactNode
+```
+
+<ApiTable id="chip-props" title="Props" rows={[{"name":"label","type":"string","required":true},{"name":"variant","type":"\"assist\" | \"filter\" | \"input\" | \"suggestion\"","fullType":"\"assist\" | \"filter\" | \"input\" | \"suggestion\" | undefined","description":"Material 3's chip kinds, which iOS draws as small bordered buttons: a `filter` chip shows `selected`\n(tinted with a checkmark on iOS) and an `input` chip usually has `onClose`. Defaults to `assist`.","required":false},{"name":"icon","type":"string","fullType":"string | undefined","description":"An SF Symbol name on iOS, a drawable resource name on Android.","required":false},{"name":"selected","type":"boolean","fullType":"boolean | undefined","required":false},{"name":"onPress","type":"() => void","fullType":"(() => void) | undefined","required":false},{"name":"onClose","type":"() => void","fullType":"(() => void) | undefined","description":"Shows a close button: an `xmark` button after the chip on iOS, the chip's close icon on Android.","required":false},{"name":"disabled","type":"boolean","fullType":"boolean | undefined","required":false},{"name":"ios","type":"Partial<ChipOptions>","fullType":"Partial<ChipOptions> | undefined","required":false},{"name":"android","type":"AndroidChipOptions","fullType":"AndroidChipOptions | undefined","required":false}]} />
 
 Also takes `layout`, `style`, `gestureRecognizers`, `isUserInteractionEnabled`, `pressedStyle` from `nitro-ui-renderer`.
 
@@ -242,6 +315,20 @@ function Form({ layout, style, ...view }: FormProps): ReactNode
 
 **Props:** `children` from `@types/react`; and `layout`, `gestureRecognizers`, `isUserInteractionEnabled`, `pressedStyle`, `style` from `nitro-ui-renderer`.
 
+### GroupBox
+
+<ApiMeta kind="component" path="packages/ui/src/Card.tsx" line={67} />
+
+Card under SwiftUI's name.
+
+```ts
+const GroupBox: (props: CardProps) => ReactNode
+```
+
+<ApiTable id="groupbox-props" title="Props" rows={[{"name":"title","type":"string","fullType":"string | undefined","description":"A heading above the content: GroupBox's label on iOS, a title-medium line on Android.","required":false},{"name":"containerColor","type":"string","fullType":"string | undefined","description":"The fill; the platform's grouped container colour by default.","required":false},{"name":"radius","type":"number","fullType":"number | undefined","description":"Corner radius; 8 on iOS as SwiftUI's GroupBox, the MaterialTheme's medium shape (12dp) on Android.","required":false},{"name":"onPress","type":"() => void","fullType":"(() => void) | undefined","description":"Makes the card tappable; Android shows a ripple.","required":false},{"name":"ios","type":"Partial<CardOptions>","fullType":"Partial<CardOptions> | undefined","required":false},{"name":"android","type":"AndroidCardOptions","fullType":"AndroidCardOptions | undefined","required":false}]} />
+
+Also takes `layout`, `style`, `gestureRecognizers`, `isUserInteractionEnabled`, `pressedStyle` from `nitro-ui-renderer`; and `children` from `@types/react`.
+
 ### HorizontalPager
 
 <ApiMeta kind="component" path="packages/ui/src/Pager.tsx" line={45} />
@@ -380,7 +467,7 @@ function List<T>(props: ListProps<T>): JSX.Element
 
 ### ListItem
 
-<ApiMeta kind="component" path="packages/ui/src/Form.tsx" line={262} />
+<ApiMeta kind="component" path="packages/ui/src/Form.tsx" line={264} />
 
 One row of a Section: an icon, a title and subtitle, and a trailing view. Its text
 follows the system text size, and at the largest sizes a trailing value moves under the title.
@@ -439,6 +526,20 @@ const ModalBottomSheet: (props: BottomSheetProps) => ReactNode
 <ApiTable id="modalbottomsheet-props" title="Props" rows={[{"name":"open","type":"boolean","description":"Whether the sheet shows; it shows what this says.","required":true},{"name":"onDismiss","type":"() => void","fullType":"(() => void) | undefined","description":"Called when the user dismisses the sheet by swiping it down or tapping outside it.","required":false},{"name":"ios","type":"{ detents?: readonly (\"medium\" | \"large\")[]; }","fullType":"{ detents?: readonly (\"medium\" | \"large\")[]; } | undefined","required":false},{"name":"android","type":"object","fullType":"object | undefined","required":false},{"name":"children","type":"ReactNode","required":false}]} />
 
 Also takes `style`, `gestureRecognizers`, `isUserInteractionEnabled`, `pressedStyle` from `nitro-ui-renderer`.
+
+### Overlay
+
+<ApiMeta kind="component" path="packages/ui/src/Overlay.tsx" line={29} />
+
+Its children with `overlay` drawn on top of them, like SwiftUI's `.overlay(alignment:)`.
+
+```ts
+function Overlay(props: OverlayProps): ReactNode
+```
+
+<ApiTable id="overlay-props" title="Props" rows={[{"name":"overlay","type":"ReactNode","description":"Drawn over the children, sized by them.","required":true},{"name":"alignment","type":"OverlayAlignment","fullType":"OverlayAlignment | undefined","description":"Defaults to `center`.","required":false},{"name":"children","type":"ReactNode","required":false}]} />
+
+Also takes `layout`, `gestureRecognizers`, `isUserInteractionEnabled`, `pressedStyle`, `style` from `nitro-ui-renderer`.
 
 ### Pager
 
@@ -544,7 +645,7 @@ Also takes `layout`, `style`, `gestureRecognizers`, `isUserInteractionEnabled`, 
 
 ### Section
 
-<ApiMeta kind="component" path="packages/ui/src/Form.tsx" line={168} />
+<ApiMeta kind="component" path="packages/ui/src/Form.tsx" line={170} />
 
 Rows grouped in a rounded card, like an inset-grouped section on iOS, with a line between rows,
 and a list in a Material card on Android, under a header in the primary colour.
@@ -878,6 +979,30 @@ interface AndroidButtonOptions extends ButtonOptions { … }
 
 <ApiTable id="androidbuttonoptions-properties" title="Properties" rows={[{"name":"variant","type":"\"filled\" | \"outlined\" | \"text\" | \"tonal\"","fullType":"\"filled\" | \"outlined\" | \"text\" | \"tonal\" | undefined","description":"The Material 3 button style. The default is `tonal`, matching iOS's tinted default; a `cancel` button is `text`.","required":false},{"name":"title","type":"string","fullType":"string | undefined","description":"The label; an icon-only button reads it to accessibility.","required":false},{"name":"icon","type":"string","fullType":"string | undefined","description":"An SF Symbol name on iOS, a drawable resource name on Android.","required":false},{"name":"iconOnly","type":"boolean","fullType":"boolean | undefined","description":"Shows the icon alone.","required":false},{"name":"role","type":"\"cancel\" | \"destructive\" | \"normal\"","fullType":"\"cancel\" | \"destructive\" | \"normal\" | undefined","description":"`destructive` draws it in the error color; `cancel` gives it the platform's quiet style.","required":false},{"name":"size","type":"\"large\" | \"medium\" | \"small\"","fullType":"\"large\" | \"medium\" | \"small\" | undefined","required":false},{"name":"disabled","type":"boolean","fullType":"boolean | undefined","required":false},{"name":"loading","type":"boolean","fullType":"boolean | undefined","description":"Shows a spinner and ignores presses.","required":false},{"name":"onPressIn","type":"() => void","fullType":"(() => void) | undefined","description":"Called on touch-down, before the press is released.","required":false}]} />
 
+### AndroidCardOptions
+
+<ApiMeta kind="interface" path="packages/ui/src/Card.tsx" line={23} />
+
+Android options; they win over the shared props.
+
+```ts
+interface AndroidCardOptions extends CardOptions { … }
+```
+
+<ApiTable id="androidcardoptions-properties" title="Properties" rows={[{"name":"variant","type":"\"elevated\" | \"filled\" | \"outlined\"","fullType":"\"elevated\" | \"filled\" | \"outlined\" | undefined","description":"Material 3's card styles; defaults to `elevated`.","required":false},{"name":"strokeColor","type":"string","fullType":"string | undefined","description":"An outline colour; gives any variant a 1dp outline.","required":false},{"name":"elevation","type":"number","fullType":"number | undefined","description":"Shadow elevation in dp.","required":false},{"name":"title","type":"string","fullType":"string | undefined","description":"A heading above the content: GroupBox's label on iOS, a title-medium line on Android.","required":false},{"name":"containerColor","type":"string","fullType":"string | undefined","description":"The fill; the platform's grouped container colour by default.","required":false},{"name":"radius","type":"number","fullType":"number | undefined","description":"Corner radius; 8 on iOS as SwiftUI's GroupBox, the MaterialTheme's medium shape (12dp) on Android.","required":false},{"name":"onPress","type":"() => void","fullType":"(() => void) | undefined","description":"Makes the card tappable; Android shows a ripple.","required":false}]} />
+
+### AndroidChipOptions
+
+<ApiMeta kind="interface" path="packages/ui/src/Chip.tsx" line={27} />
+
+Android options; they win over the shared props.
+
+```ts
+interface AndroidChipOptions extends Partial<ChipOptions> { … }
+```
+
+<ApiTable id="androidchipoptions-properties" title="Properties" rows={[{"name":"containerColor","type":"string","fullType":"string | undefined","required":false},{"name":"radius","type":"number","fullType":"number | undefined","description":"Corner radius in dp; the MaterialTheme's small shape by default.","required":false},{"name":"label","type":"string","fullType":"string | undefined","required":false},{"name":"variant","type":"\"assist\" | \"filter\" | \"input\" | \"suggestion\"","fullType":"\"assist\" | \"filter\" | \"input\" | \"suggestion\" | undefined","description":"Material 3's chip kinds, which iOS draws as small bordered buttons: a `filter` chip shows `selected`\n(tinted with a checkmark on iOS) and an `input` chip usually has `onClose`. Defaults to `assist`.","required":false},{"name":"icon","type":"string","fullType":"string | undefined","description":"An SF Symbol name on iOS, a drawable resource name on Android.","required":false},{"name":"selected","type":"boolean","fullType":"boolean | undefined","required":false},{"name":"onPress","type":"() => void","fullType":"(() => void) | undefined","required":false},{"name":"onClose","type":"() => void","fullType":"(() => void) | undefined","description":"Shows a close button: an `xmark` button after the chip on iOS, the chip's close icon on Android.","required":false},{"name":"disabled","type":"boolean","fullType":"boolean | undefined","required":false}]} />
+
 ### AndroidProgressViewOptions
 
 <ApiMeta kind="interface" path="packages/ui/src/ProgressView.tsx" line={21} />
@@ -901,6 +1026,48 @@ interface AndroidSearchBarOptions extends Partial<SearchBarOptions> { … }
 ```
 
 <ApiTable id="androidsearchbaroptions-properties" title="Properties" rows={[{"name":"docked","type":"boolean","fullType":"boolean | undefined","description":"Material 3's docked search bar, which keeps its place and is at most 360dp wide.","required":false},{"name":"value","type":"string","fullType":"string | undefined","description":"The query; the bar shows what this says.","required":false},{"name":"onChangeText","type":"(text: string) => void","fullType":"((text: string) => void) | undefined","required":false},{"name":"onSubmit","type":"(text: string) => void","fullType":"((text: string) => void) | undefined","description":"Called with the query when the keyboard's search key is pressed.","required":false},{"name":"placeholder","type":"string","fullType":"string | undefined","required":false}]} />
+
+### BadgedBoxProps
+
+<ApiMeta kind="type" path="packages/ui/src/Badge.tsx" line={103} />
+
+Props for a BadgedBox.
+
+```ts
+type BadgedBoxProps = BadgedProps
+```
+
+<ApiTable id="badgedboxprops-properties" title="Properties" rows={[{"name":"badge","type":"ReactNode","description":"Usually a Badge.","required":true},{"name":"children","type":"ReactNode","required":false}]} />
+
+Also has `layout`, `gestureRecognizers`, `isUserInteractionEnabled`, `pressedStyle`, `style` from `nitro-ui-renderer`.
+
+### BadgedProps
+
+<ApiMeta kind="interface" path="packages/ui/src/Badge.tsx" line={80} />
+
+Props for a Badged.
+
+```ts
+interface BadgedProps extends ViewProps { … }
+```
+
+<ApiTable id="badgedprops-properties" title="Properties" rows={[{"name":"badge","type":"ReactNode","description":"Usually a Badge.","required":true},{"name":"children","type":"ReactNode","required":false}]} />
+
+Also has `layout`, `gestureRecognizers`, `isUserInteractionEnabled`, `pressedStyle`, `style` from `nitro-ui-renderer`.
+
+### BadgeProps
+
+<ApiMeta kind="interface" path="packages/ui/src/Badge.tsx" line={9} />
+
+Props for a Badge.
+
+```ts
+interface BadgeProps extends Omit<SharedViewProps, "children"> { … }
+```
+
+<ApiTable id="badgeprops-properties" title="Properties" rows={[{"name":"text","type":"string | number","fullType":"string | number | undefined","description":"Short text, such as a count; without it the badge is a small dot.","required":false},{"name":"containerColor","type":"string","fullType":"string | undefined","description":"The fill; the theme's notification colour, else the platform's red (Material's error role).","required":false},{"name":"contentColor","type":"string","fullType":"string | undefined","description":"The text colour; white on iOS, Material's on-error role on Android.","required":false}]} />
+
+Also has `layout`, `style`, `gestureRecognizers`, `isUserInteractionEnabled`, `pressedStyle` from `nitro-ui-renderer`.
 
 ### BottomSheetProps
 
@@ -949,6 +1116,64 @@ type ButtonProps<
 <ApiTable id="buttonprops-properties" title="Properties" rows={[{"name":"title","type":"string","fullType":"string | undefined","description":"The label; an icon-only button reads it to accessibility.","required":false},{"name":"icon","type":"string","fullType":"string | undefined","description":"An SF Symbol name on iOS, a drawable resource name on Android.","required":false},{"name":"iconOnly","type":"boolean","fullType":"boolean | undefined","description":"Shows the icon alone.","required":false},{"name":"role","type":"\"cancel\" | \"destructive\" | \"normal\"","fullType":"\"cancel\" | \"destructive\" | \"normal\" | undefined","description":"`destructive` draws it in the error color; `cancel` gives it the platform's quiet style.","required":false},{"name":"size","type":"\"large\" | \"medium\" | \"small\"","fullType":"\"large\" | \"medium\" | \"small\" | undefined","required":false},{"name":"disabled","type":"boolean","fullType":"boolean | undefined","required":false},{"name":"loading","type":"boolean","fullType":"boolean | undefined","description":"Shows a spinner and ignores presses.","required":false},{"name":"onPressIn","type":"() => void","fullType":"(() => void) | undefined","description":"Called on touch-down, before the press is released.","required":false},{"name":"onPress","type":"() => boolean | void","fullType":"(() => boolean | void) | undefined","description":"Runs before navigating; navigation is skipped when it returns `false`.","required":false},{"name":"ios","type":"IosButtonOptions","fullType":"IosButtonOptions | undefined","required":false},{"name":"android","type":"AndroidButtonOptions","fullType":"AndroidButtonOptions | undefined","required":false}]} />
 
 Also has `layout`, `style`, `gestureRecognizers`, `isUserInteractionEnabled`, `pressedStyle` from `nitro-ui-renderer`; and `to`, `hash`, `state`, `from`, `unsafeRelative`, `search`, `params`, `mask` from [TanStack Router](https://tanstack.com/router) (`@tanstack/router-core`).
+
+### CardOptions
+
+<ApiMeta kind="interface" path="packages/ui/src/Card.tsx" line={11} />
+
+Props a card has on both platforms.
+
+```ts
+interface CardOptions { … }
+```
+
+<ApiTable id="cardoptions-properties" title="Properties" rows={[{"name":"title","type":"string","fullType":"string | undefined","description":"A heading above the content: GroupBox's label on iOS, a title-medium line on Android.","required":false},{"name":"containerColor","type":"string","fullType":"string | undefined","description":"The fill; the platform's grouped container colour by default.","required":false},{"name":"radius","type":"number","fullType":"number | undefined","description":"Corner radius; 8 on iOS as SwiftUI's GroupBox, the MaterialTheme's medium shape (12dp) on Android.","required":false},{"name":"onPress","type":"() => void","fullType":"(() => void) | undefined","description":"Makes the card tappable; Android shows a ripple.","required":false}]} />
+
+### CardProps
+
+<ApiMeta kind="type" path="packages/ui/src/Card.tsx" line={33} />
+
+Props for a Card; `ios` and `android` win over the shared props.
+
+```ts
+type CardProps = SharedViewProps &
+CardOptions & {
+  ios?: Partial<CardOptions>;
+  android?: AndroidCardOptions;
+  children?: ReactNode;
+}
+```
+
+<ApiTable id="cardprops-properties" title="Properties" rows={[{"name":"title","type":"string","fullType":"string | undefined","description":"A heading above the content: GroupBox's label on iOS, a title-medium line on Android.","required":false},{"name":"containerColor","type":"string","fullType":"string | undefined","description":"The fill; the platform's grouped container colour by default.","required":false},{"name":"radius","type":"number","fullType":"number | undefined","description":"Corner radius; 8 on iOS as SwiftUI's GroupBox, the MaterialTheme's medium shape (12dp) on Android.","required":false},{"name":"onPress","type":"() => void","fullType":"(() => void) | undefined","description":"Makes the card tappable; Android shows a ripple.","required":false},{"name":"ios","type":"Partial<CardOptions>","fullType":"Partial<CardOptions> | undefined","required":false},{"name":"android","type":"AndroidCardOptions","fullType":"AndroidCardOptions | undefined","required":false}]} />
+
+Also has `layout`, `style`, `gestureRecognizers`, `isUserInteractionEnabled`, `pressedStyle` from `nitro-ui-renderer`; and `children` from `@types/react`.
+
+### ChipOptions
+
+<ApiMeta kind="interface" path="packages/ui/src/Chip.tsx" line={10} />
+
+Props a chip has on both platforms.
+
+```ts
+interface ChipOptions { … }
+```
+
+<ApiTable id="chipoptions-properties" title="Properties" rows={[{"name":"label","type":"string","required":true},{"name":"variant","type":"\"assist\" | \"filter\" | \"input\" | \"suggestion\"","fullType":"\"assist\" | \"filter\" | \"input\" | \"suggestion\" | undefined","description":"Material 3's chip kinds, which iOS draws as small bordered buttons: a `filter` chip shows `selected`\n(tinted with a checkmark on iOS) and an `input` chip usually has `onClose`. Defaults to `assist`.","required":false},{"name":"icon","type":"string","fullType":"string | undefined","description":"An SF Symbol name on iOS, a drawable resource name on Android.","required":false},{"name":"selected","type":"boolean","fullType":"boolean | undefined","required":false},{"name":"onPress","type":"() => void","fullType":"(() => void) | undefined","required":false},{"name":"onClose","type":"() => void","fullType":"(() => void) | undefined","description":"Shows a close button: an `xmark` button after the chip on iOS, the chip's close icon on Android.","required":false},{"name":"disabled","type":"boolean","fullType":"boolean | undefined","required":false}]} />
+
+### ChipProps
+
+<ApiMeta kind="type" path="packages/ui/src/Chip.tsx" line={34} />
+
+Props for a Chip; `ios` and `android` win over the shared props.
+
+```ts
+type ChipProps = Omit<SharedViewProps, "children"> &
+ChipOptions & { ios?: Partial<ChipOptions>; android?: AndroidChipOptions }
+```
+
+<ApiTable id="chipprops-properties" title="Properties" rows={[{"name":"label","type":"string","required":true},{"name":"variant","type":"\"assist\" | \"filter\" | \"input\" | \"suggestion\"","fullType":"\"assist\" | \"filter\" | \"input\" | \"suggestion\" | undefined","description":"Material 3's chip kinds, which iOS draws as small bordered buttons: a `filter` chip shows `selected`\n(tinted with a checkmark on iOS) and an `input` chip usually has `onClose`. Defaults to `assist`.","required":false},{"name":"icon","type":"string","fullType":"string | undefined","description":"An SF Symbol name on iOS, a drawable resource name on Android.","required":false},{"name":"selected","type":"boolean","fullType":"boolean | undefined","required":false},{"name":"onPress","type":"() => void","fullType":"(() => void) | undefined","required":false},{"name":"onClose","type":"() => void","fullType":"(() => void) | undefined","description":"Shows a close button: an `xmark` button after the chip on iOS, the chip's close icon on Android.","required":false},{"name":"disabled","type":"boolean","fullType":"boolean | undefined","required":false},{"name":"ios","type":"Partial<ChipOptions>","fullType":"Partial<ChipOptions> | undefined","required":false},{"name":"android","type":"AndroidChipOptions","fullType":"AndroidChipOptions | undefined","required":false}]} />
+
+Also has `layout`, `style`, `gestureRecognizers`, `isUserInteractionEnabled`, `pressedStyle` from `nitro-ui-renderer`.
 
 ### CollapsibleSectionProps
 
@@ -1129,6 +1354,20 @@ type FormProps = ViewProps
 
 **Properties:** `children` from `@types/react`; and `layout`, `gestureRecognizers`, `isUserInteractionEnabled`, `pressedStyle`, `style` from `nitro-ui-renderer`.
 
+### GroupBoxProps
+
+<ApiMeta kind="type" path="packages/ui/src/Card.tsx" line={70} />
+
+Props for a GroupBox.
+
+```ts
+type GroupBoxProps = CardProps
+```
+
+<ApiTable id="groupboxprops-properties" title="Properties" rows={[{"name":"title","type":"string","fullType":"string | undefined","description":"A heading above the content: GroupBox's label on iOS, a title-medium line on Android.","required":false},{"name":"containerColor","type":"string","fullType":"string | undefined","description":"The fill; the platform's grouped container colour by default.","required":false},{"name":"radius","type":"number","fullType":"number | undefined","description":"Corner radius; 8 on iOS as SwiftUI's GroupBox, the MaterialTheme's medium shape (12dp) on Android.","required":false},{"name":"onPress","type":"() => void","fullType":"(() => void) | undefined","description":"Makes the card tappable; Android shows a ripple.","required":false},{"name":"ios","type":"Partial<CardOptions>","fullType":"Partial<CardOptions> | undefined","required":false},{"name":"android","type":"AndroidCardOptions","fullType":"AndroidCardOptions | undefined","required":false}]} />
+
+Also has `layout`, `style`, `gestureRecognizers`, `isUserInteractionEnabled`, `pressedStyle` from `nitro-ui-renderer`; and `children` from `@types/react`.
+
 ### IconProps
 
 <ApiMeta kind="type" path="packages/ui/src/Icon.tsx" line={10} />
@@ -1230,7 +1469,7 @@ Also has 9 props from `nitro-ui-renderer`.
 
 ### ListItemProps
 
-<ApiMeta kind="type" path="packages/ui/src/Form.tsx" line={218} />
+<ApiMeta kind="type" path="packages/ui/src/Form.tsx" line={220} />
 
 Props for a ListItem.
 
@@ -1389,6 +1628,39 @@ type MenuProps<
 <ApiTable id="menuprops-properties" title="Properties" rows={[{"name":"title","type":"string","fullType":"string | undefined","description":"The label; an icon-only button reads it to accessibility.","required":false},{"name":"icon","type":"string","fullType":"string | undefined","description":"An SF Symbol name on iOS, a drawable resource name on Android.","required":false},{"name":"iconOnly","type":"boolean","fullType":"boolean | undefined","description":"Shows the icon alone.","required":false},{"name":"role","type":"\"cancel\" | \"destructive\" | \"normal\"","fullType":"\"cancel\" | \"destructive\" | \"normal\" | undefined","description":"`destructive` draws it in the error color; `cancel` gives it the platform's quiet style.","required":false},{"name":"size","type":"\"large\" | \"medium\" | \"small\"","fullType":"\"large\" | \"medium\" | \"small\" | undefined","required":false},{"name":"disabled","type":"boolean","fullType":"boolean | undefined","required":false},{"name":"loading","type":"boolean","fullType":"boolean | undefined","description":"Shows a spinner and ignores presses.","required":false},{"name":"items","type":"tuple","fullType":"readonly [...{ [K in keyof TTos]: MenuItem<TRouter, TTos[K]>; }]","required":true},{"name":"ios","type":"Omit<IosButtonOptions, \"onPressIn\">","fullType":"Omit<IosButtonOptions, \"onPressIn\"> | undefined","required":false},{"name":"android","type":"Omit<AndroidButtonOptions, \"onPressIn\">","fullType":"Omit<AndroidButtonOptions, \"onPressIn\"> | undefined","required":false}]} />
 
 Also has `layout`, `style`, `gestureRecognizers`, `isUserInteractionEnabled`, `pressedStyle` from `nitro-ui-renderer`.
+
+### OverlayAlignment
+
+<ApiMeta kind="type" path="packages/ui/src/Overlay.tsx" line={5} />
+
+Where Overlay places its overlay over the content.
+
+```ts
+type OverlayAlignment =
+| "center"
+| "top"
+| "bottom"
+| "leading"
+| "trailing"
+| "topLeading"
+| "topTrailing"
+| "bottomLeading"
+| "bottomTrailing"
+```
+
+### OverlayProps
+
+<ApiMeta kind="interface" path="packages/ui/src/Overlay.tsx" line={17} />
+
+Props for an Overlay.
+
+```ts
+interface OverlayProps extends ViewProps { … }
+```
+
+<ApiTable id="overlayprops-properties" title="Properties" rows={[{"name":"overlay","type":"ReactNode","description":"Drawn over the children, sized by them.","required":true},{"name":"alignment","type":"OverlayAlignment","fullType":"OverlayAlignment | undefined","description":"Defaults to `center`.","required":false},{"name":"children","type":"ReactNode","required":false}]} />
+
+Also has `layout`, `gestureRecognizers`, `isUserInteractionEnabled`, `pressedStyle`, `style` from `nitro-ui-renderer`.
 
 ### PagerProps
 
@@ -1585,7 +1857,7 @@ Also has 9 props from `nitro-ui-renderer`.
 
 ### SectionProps
 
-<ApiMeta kind="type" path="packages/ui/src/Form.tsx" line={152} />
+<ApiMeta kind="type" path="packages/ui/src/Form.tsx" line={154} />
 
 Props for a Section.
 

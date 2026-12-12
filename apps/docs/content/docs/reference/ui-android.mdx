@@ -15,49 +15,50 @@ import { /* ... */ } from "@flyck/ui/android";
 
 ### Badge
 
-<ApiMeta kind="component" path="packages/ui/src/android/components.tsx" line={108} />
+<ApiMeta kind="component" path="packages/ui/src/Badge.tsx" line={25} />
 
-A Material 3 badge: a dot, or a pill with a count.
+A count or a dot that marks something new: a red capsule on iOS, as on tab bar items and app
+icons, and a Material 3 badge on Android. Put it in a Badged to pin it to an icon.
 
 ```ts
 function Badge(props: BadgeProps): ReactNode
 ```
 
-<ApiTable id="badge-props" title="Props" rows={[{"name":"text","type":"string | number","fullType":"string | number | undefined","description":"Short text, such as a count; without it the badge is a small dot.","required":false},{"name":"containerColor","type":"string","fullType":"string | undefined","required":false},{"name":"contentColor","type":"string","fullType":"string | undefined","required":false}]} />
+<ApiTable id="badge-props" title="Props" rows={[{"name":"text","type":"string | number","fullType":"string | number | undefined","description":"Short text, such as a count; without it the badge is a small dot.","required":false},{"name":"containerColor","type":"string","fullType":"string | undefined","description":"The fill; the theme's notification colour, else the platform's red (Material's error role).","required":false},{"name":"contentColor","type":"string","fullType":"string | undefined","description":"The text colour; white on iOS, Material's on-error role on Android.","required":false}]} />
 
 Also takes `layout`, `style`, `gestureRecognizers`, `isUserInteractionEnabled`, `pressedStyle` from `nitro-ui-renderer`.
 
 ### BadgedBox
 
-<ApiMeta kind="component" path="packages/ui/src/android/components.tsx" line={131} />
+<ApiMeta kind="component" path="packages/ui/src/Badge.tsx" line={100} />
 
-Its children, usually an icon, with `badge` over their top-trailing corner.
+Badged under Material's name.
 
 ```ts
-function BadgedBox(props: BadgedBoxProps): ReactNode
+const BadgedBox: (props: BadgedProps) => ReactNode
 ```
 
-<ApiTable id="badgedbox-props" title="Props" rows={[{"name":"badge","type":"React.ReactNode","description":"Usually a Badge.","required":true},{"name":"children","type":"React.ReactNode","required":false}]} />
+<ApiTable id="badgedbox-props" title="Props" rows={[{"name":"badge","type":"ReactNode","description":"Usually a Badge.","required":true},{"name":"children","type":"ReactNode","required":false}]} />
 
 Also takes `layout`, `gestureRecognizers`, `isUserInteractionEnabled`, `pressedStyle`, `style` from `nitro-ui-renderer`.
 
 ### Card
 
-<ApiMeta kind="component" path="packages/ui/src/android/components.tsx" line={158} />
+<ApiMeta kind="component" path="packages/ui/src/Card.tsx" line={137} />
 
-A MaterialCardView holding its children.
+A MaterialCardView holding its children, without the shared Card's title and inset.
 
 ```ts
-function Card(props: CardProps): ReactNode
+function MaterialCard(props: MaterialCardProps): ReactNode
 ```
 
-<ApiTable id="card-props" title="Props" rows={[{"name":"variant","type":"\"elevated\" | \"filled\" | \"outlined\"","fullType":"\"elevated\" | \"filled\" | \"outlined\" | undefined","description":"Defaults to `elevated`.","required":false},{"name":"containerColor","type":"string","fullType":"string | undefined","required":false},{"name":"strokeColor","type":"string","fullType":"string | undefined","description":"An outline colour; gives any variant a 1dp outline.","required":false},{"name":"radius","type":"number","fullType":"number | undefined","description":"Corner radius in dp; the MaterialTheme's medium shape by default.","required":false},{"name":"elevation","type":"number","fullType":"number | undefined","description":"Shadow elevation in dp.","required":false},{"name":"onPress","type":"() => void","fullType":"(() => void) | undefined","description":"Makes the card tappable, with a ripple.","required":false},{"name":"children","type":"React.ReactNode","required":false}]} />
+<ApiTable id="card-props" title="Props" rows={[{"name":"variant","type":"\"elevated\" | \"filled\" | \"outlined\"","fullType":"\"elevated\" | \"filled\" | \"outlined\" | undefined","description":"Defaults to `elevated`.","required":false},{"name":"containerColor","type":"string","fullType":"string | undefined","required":false},{"name":"strokeColor","type":"string","fullType":"string | undefined","description":"An outline colour; gives any variant a 1dp outline.","required":false},{"name":"radius","type":"number","fullType":"number | undefined","description":"Corner radius in dp; the MaterialTheme's medium shape by default.","required":false},{"name":"elevation","type":"number","fullType":"number | undefined","description":"Shadow elevation in dp.","required":false},{"name":"onPress","type":"() => void","fullType":"(() => void) | undefined","description":"Makes the card tappable, with a ripple.","required":false},{"name":"children","type":"ReactNode","required":false}]} />
 
 Also takes `layout`, `style`, `gestureRecognizers`, `isUserInteractionEnabled`, `pressedStyle` from `nitro-ui-renderer`.
 
 ### Carousel
 
-<ApiMeta kind="component" path="packages/ui/src/android/components.tsx" line={418} />
+<ApiMeta kind="component" path="packages/ui/src/android/components.tsx" line={241} />
 
 A Material carousel: a RecyclerView with CarouselLayoutManager, 196dp tall unless laid out otherwise.
 
@@ -71,7 +72,7 @@ Also takes `layout`, `style`, `gestureRecognizers`, `isUserInteractionEnabled`, 
 
 ### Checkbox
 
-<ApiMeta kind="component" path="packages/ui/src/android/components.tsx" line={255} />
+<ApiMeta kind="component" path="packages/ui/src/android/components.tsx" line={78} />
 
 A MaterialCheckBox; it shows `checked` and reports taps through `onChange`.
 
@@ -85,12 +86,12 @@ Also takes `layout`, `style`, `gestureRecognizers`, `isUserInteractionEnabled`, 
 
 ### Chip
 
-<ApiMeta kind="component" path="packages/ui/src/android/components.tsx" line={225} />
+<ApiMeta kind="component" path="packages/ui/src/Chip.tsx" line={96} />
 
 A Material Chip.
 
 ```ts
-function Chip(props: ChipProps): ReactNode
+function MaterialChip(props: MaterialChipProps): ReactNode
 ```
 
 <ApiTable id="chip-props" title="Props" rows={[{"name":"label","type":"string","required":true},{"name":"variant","type":"\"assist\" | \"filter\" | \"input\" | \"suggestion\"","fullType":"\"assist\" | \"filter\" | \"input\" | \"suggestion\" | undefined","description":"Defaults to `assist`. A `filter` chip shows `selected`.","required":false},{"name":"icon","type":"string","fullType":"string | undefined","description":"A drawable resource name.","required":false},{"name":"selected","type":"boolean","fullType":"boolean | undefined","required":false},{"name":"onClose","type":"() => void","fullType":"(() => void) | undefined","description":"Shows a close icon; `input` chips always have one.","required":false},{"name":"onPress","type":"() => void","fullType":"(() => void) | undefined","required":false},{"name":"disabled","type":"boolean","fullType":"boolean | undefined","required":false},{"name":"containerColor","type":"string","fullType":"string | undefined","required":false},{"name":"radius","type":"number","fullType":"number | undefined","description":"Corner radius in dp; the MaterialTheme's small shape by default.","required":false}]} />
@@ -99,7 +100,7 @@ Also takes `layout`, `style`, `gestureRecognizers`, `isUserInteractionEnabled`, 
 
 ### FloatingActionButton
 
-<ApiMeta kind="component" path="packages/ui/src/android/components.tsx" line={310} />
+<ApiMeta kind="component" path="packages/ui/src/android/components.tsx" line={133} />
 
 A Material FloatingActionButton, or an ExtendedFloatingActionButton with `text`.
 
@@ -113,7 +114,7 @@ Also takes `layout`, `style`, `gestureRecognizers`, `isUserInteractionEnabled`, 
 
 ### MaterialTheme
 
-<ApiMeta kind="component" path="packages/ui/src/android/components.tsx" line={87} />
+<ApiMeta kind="component" path="packages/ui/src/base/materialTheme.tsx" line={74} />
 
 Sets Material colour roles and shapes for the Android components inside it. Anything it leaves
 out comes from the enclosing MaterialTheme, or from the app theme (`useTheme()`).
@@ -122,11 +123,11 @@ out comes from the enclosing MaterialTheme, or from the app theme (`useTheme()`)
 function MaterialTheme(props: MaterialThemeProps): ReactNode
 ```
 
-<ApiTable id="materialtheme-props" title="Props" rows={[{"name":"colors","type":"MaterialColors","fullType":"MaterialColors | undefined","required":false},{"name":"shapes","type":"MaterialShapes","fullType":"MaterialShapes | undefined","required":false},{"name":"children","type":"React.ReactNode","required":false}]} />
+<ApiTable id="materialtheme-props" title="Props" rows={[{"name":"colors","type":"MaterialColors","fullType":"MaterialColors | undefined","required":false},{"name":"shapes","type":"MaterialShapes","fullType":"MaterialShapes | undefined","required":false},{"name":"children","type":"ReactNode","required":false}]} />
 
 ### RadioButton
 
-<ApiMeta kind="component" path="packages/ui/src/android/components.tsx" line={279} />
+<ApiMeta kind="component" path="packages/ui/src/android/components.tsx" line={102} />
 
 A MaterialRadioButton; select it in `onPress`, and deselect the others of its group.
 
@@ -140,7 +141,7 @@ Also takes `layout`, `style`, `gestureRecognizers`, `isUserInteractionEnabled`, 
 
 ### SplitButtonLayout
 
-<ApiMeta kind="component" path="packages/ui/src/android/components.tsx" line={379} />
+<ApiMeta kind="component" path="packages/ui/src/android/components.tsx" line={202} />
 
 A MaterialSplitButton: a leading action and a trailing chevron that opens a menu.
 
@@ -154,7 +155,7 @@ Also takes `layout`, `style`, `gestureRecognizers`, `isUserInteractionEnabled`, 
 
 ### Surface
 
-<ApiMeta kind="component" path="packages/ui/src/android/components.tsx" line={190} />
+<ApiMeta kind="component" path="packages/ui/src/android/components.tsx" line={49} />
 
 A Material surface: a background in the surface colour, with an optional shape, outline and shadow.
 
@@ -162,13 +163,13 @@ A Material surface: a background in the surface colour, with an optional shape, 
 function Surface(props: SurfaceProps): ReactNode
 ```
 
-<ApiTable id="surface-props" title="Props" rows={[{"name":"color","type":"string","fullType":"string | undefined","required":false},{"name":"borderColor","type":"string","fullType":"string | undefined","required":false},{"name":"radius","type":"number","fullType":"number | undefined","description":"Corner radius in dp; square by default.","required":false},{"name":"elevation","type":"number","fullType":"number | undefined","description":"Shadow elevation in dp.","required":false},{"name":"onPress","type":"() => void","fullType":"(() => void) | undefined","required":false},{"name":"children","type":"React.ReactNode","required":false}]} />
+<ApiTable id="surface-props" title="Props" rows={[{"name":"color","type":"string","fullType":"string | undefined","required":false},{"name":"borderColor","type":"string","fullType":"string | undefined","required":false},{"name":"radius","type":"number","fullType":"number | undefined","description":"Corner radius in dp; square by default.","required":false},{"name":"elevation","type":"number","fullType":"number | undefined","description":"Shadow elevation in dp.","required":false},{"name":"onPress","type":"() => void","fullType":"(() => void) | undefined","required":false},{"name":"children","type":"ReactNode","required":false}]} />
 
 Also takes `layout`, `style`, `gestureRecognizers`, `isUserInteractionEnabled`, `pressedStyle` from `nitro-ui-renderer`.
 
 ### ToggleButton
 
-<ApiMeta kind="component" path="packages/ui/src/android/components.tsx" line={349} />
+<ApiMeta kind="component" path="packages/ui/src/android/components.tsx" line={172} />
 
 A checkable MaterialButton: tonal when off, in the primary colour when on.
 
@@ -182,7 +183,7 @@ Also takes `layout`, `style`, `gestureRecognizers`, `isUserInteractionEnabled`, 
 
 ### Tooltip
 
-<ApiMeta kind="component" path="packages/ui/src/android/components.tsx" line={333} />
+<ApiMeta kind="component" path="packages/ui/src/android/components.tsx" line={156} />
 
 Shows `text` in the platform tooltip when its children are long-pressed.
 
@@ -190,7 +191,7 @@ Shows `text` in the platform tooltip when its children are long-pressed.
 function Tooltip(props: TooltipProps): ReactNode
 ```
 
-<ApiTable id="tooltip-props" title="Props" rows={[{"name":"text","type":"string","required":true},{"name":"children","type":"React.ReactNode","required":false}]} />
+<ApiTable id="tooltip-props" title="Props" rows={[{"name":"text","type":"string","required":true},{"name":"children","type":"ReactNode","required":false}]} />
 
 Also takes `layout`, `style`, `gestureRecognizers`, `isUserInteractionEnabled`, `pressedStyle` from `nitro-ui-renderer`.
 
@@ -198,7 +199,7 @@ Also takes `layout`, `style`, `gestureRecognizers`, `isUserInteractionEnabled`, 
 
 ### useMaterialTheme
 
-<ApiMeta kind="hook" path="packages/ui/src/android/components.tsx" line={71} />
+<ApiMeta kind="hook" path="packages/ui/src/base/materialTheme.tsx" line={58} />
 
 The Material colours and shapes in effect: the nearest MaterialTheme's, else the app theme's.
 
@@ -210,7 +211,7 @@ function useMaterialTheme(): MaterialThemeValue
 
 ### Snackbar
 
-<ApiMeta kind="const" path="packages/ui/src/android/components.tsx" line={456} />
+<ApiMeta kind="const" path="packages/ui/src/android/components.tsx" line={279} />
 
 Material snackbars at the bottom of the screen.
 
@@ -224,12 +225,12 @@ const Snackbar: { show(options: SnackbarOptions): Promise<"action" | "dismissed"
 
 ### BadgedBoxProps
 
-<ApiMeta kind="interface" path="packages/ui/src/android/components.tsx" line={124} />
+<ApiMeta kind="type" path="packages/ui/src/Badge.tsx" line={103} />
 
 Props for a BadgedBox.
 
 ```ts
-interface BadgedBoxProps extends ViewProps { … }
+type BadgedBoxProps = BadgedProps
 ```
 
 <ApiTable id="badgedboxprops-properties" title="Properties" rows={[{"name":"badge","type":"ReactNode","description":"Usually a Badge.","required":true},{"name":"children","type":"ReactNode","required":false}]} />
@@ -238,7 +239,7 @@ Also has `layout`, `gestureRecognizers`, `isUserInteractionEnabled`, `pressedSty
 
 ### BadgeProps
 
-<ApiMeta kind="interface" path="packages/ui/src/android/components.tsx" line={100} />
+<ApiMeta kind="interface" path="packages/ui/src/Badge.tsx" line={9} />
 
 Props for a Badge.
 
@@ -246,18 +247,18 @@ Props for a Badge.
 interface BadgeProps extends Omit<SharedViewProps, "children"> { … }
 ```
 
-<ApiTable id="badgeprops-properties" title="Properties" rows={[{"name":"text","type":"string | number","fullType":"string | number | undefined","description":"Short text, such as a count; without it the badge is a small dot.","required":false},{"name":"containerColor","type":"string","fullType":"string | undefined","required":false},{"name":"contentColor","type":"string","fullType":"string | undefined","required":false}]} />
+<ApiTable id="badgeprops-properties" title="Properties" rows={[{"name":"text","type":"string | number","fullType":"string | number | undefined","description":"Short text, such as a count; without it the badge is a small dot.","required":false},{"name":"containerColor","type":"string","fullType":"string | undefined","description":"The fill; the theme's notification colour, else the platform's red (Material's error role).","required":false},{"name":"contentColor","type":"string","fullType":"string | undefined","description":"The text colour; white on iOS, Material's on-error role on Android.","required":false}]} />
 
 Also has `layout`, `style`, `gestureRecognizers`, `isUserInteractionEnabled`, `pressedStyle` from `nitro-ui-renderer`.
 
 ### CardProps
 
-<ApiMeta kind="interface" path="packages/ui/src/android/components.tsx" line={142} />
+<ApiMeta kind="interface" path="packages/ui/src/Card.tsx" line={121} />
 
-Props for a Card.
+Props for a MaterialCard, `@flyck/ui/android`'s Card.
 
 ```ts
-interface CardProps extends SharedViewProps { … }
+interface MaterialCardProps extends SharedViewProps { … }
 ```
 
 <ApiTable id="cardprops-properties" title="Properties" rows={[{"name":"variant","type":"\"elevated\" | \"filled\" | \"outlined\"","fullType":"\"elevated\" | \"filled\" | \"outlined\" | undefined","description":"Defaults to `elevated`.","required":false},{"name":"containerColor","type":"string","fullType":"string | undefined","required":false},{"name":"strokeColor","type":"string","fullType":"string | undefined","description":"An outline colour; gives any variant a 1dp outline.","required":false},{"name":"radius","type":"number","fullType":"number | undefined","description":"Corner radius in dp; the MaterialTheme's medium shape by default.","required":false},{"name":"elevation","type":"number","fullType":"number | undefined","description":"Shadow elevation in dp.","required":false},{"name":"onPress","type":"() => void","fullType":"(() => void) | undefined","description":"Makes the card tappable, with a ripple.","required":false},{"name":"children","type":"ReactNode","required":false}]} />
@@ -266,7 +267,7 @@ Also has `layout`, `style`, `gestureRecognizers`, `isUserInteractionEnabled`, `p
 
 ### CarouselItem
 
-<ApiMeta kind="interface" path="packages/ui/src/android/components.tsx" line={397} />
+<ApiMeta kind="interface" path="packages/ui/src/android/components.tsx" line={220} />
 
 One item of a Carousel.
 
@@ -278,7 +279,7 @@ interface CarouselItem { … }
 
 ### CarouselProps
 
-<ApiMeta kind="interface" path="packages/ui/src/android/components.tsx" line={406} />
+<ApiMeta kind="interface" path="packages/ui/src/android/components.tsx" line={229} />
 
 Props for a Carousel.
 
@@ -292,7 +293,7 @@ Also has `layout`, `style`, `gestureRecognizers`, `isUserInteractionEnabled`, `p
 
 ### CheckboxProps
 
-<ApiMeta kind="interface" path="packages/ui/src/android/components.tsx" line={247} />
+<ApiMeta kind="interface" path="packages/ui/src/android/components.tsx" line={70} />
 
 Props for a Checkbox.
 
@@ -306,12 +307,12 @@ Also has `layout`, `style`, `gestureRecognizers`, `isUserInteractionEnabled`, `p
 
 ### ChipProps
 
-<ApiMeta kind="interface" path="packages/ui/src/android/components.tsx" line={208} />
+<ApiMeta kind="interface" path="packages/ui/src/Chip.tsx" line={79} />
 
-Props for a Chip.
+Props for a MaterialChip, `@flyck/ui/android`'s Chip.
 
 ```ts
-interface ChipProps extends Omit<SharedViewProps, "children"> { … }
+interface MaterialChipProps extends Omit<SharedViewProps, "children"> { … }
 ```
 
 <ApiTable id="chipprops-properties" title="Properties" rows={[{"name":"label","type":"string","required":true},{"name":"variant","type":"\"assist\" | \"filter\" | \"input\" | \"suggestion\"","fullType":"\"assist\" | \"filter\" | \"input\" | \"suggestion\" | undefined","description":"Defaults to `assist`. A `filter` chip shows `selected`.","required":false},{"name":"icon","type":"string","fullType":"string | undefined","description":"A drawable resource name.","required":false},{"name":"selected","type":"boolean","fullType":"boolean | undefined","required":false},{"name":"onClose","type":"() => void","fullType":"(() => void) | undefined","description":"Shows a close icon; `input` chips always have one.","required":false},{"name":"onPress","type":"() => void","fullType":"(() => void) | undefined","required":false},{"name":"disabled","type":"boolean","fullType":"boolean | undefined","required":false},{"name":"containerColor","type":"string","fullType":"string | undefined","required":false},{"name":"radius","type":"number","fullType":"number | undefined","description":"Corner radius in dp; the MaterialTheme's small shape by default.","required":false}]} />
@@ -320,7 +321,7 @@ Also has `layout`, `style`, `gestureRecognizers`, `isUserInteractionEnabled`, `p
 
 ### FloatingActionButtonProps
 
-<ApiMeta kind="interface" path="packages/ui/src/android/components.tsx" line={295} />
+<ApiMeta kind="interface" path="packages/ui/src/android/components.tsx" line={118} />
 
 Props for a FloatingActionButton.
 
@@ -334,7 +335,7 @@ Also has `layout`, `style`, `gestureRecognizers`, `isUserInteractionEnabled`, `p
 
 ### MaterialColors
 
-<ApiMeta kind="interface" path="packages/ui/src/android/components.tsx" line={25} />
+<ApiMeta kind="interface" path="packages/ui/src/base/materialTheme.tsx" line={12} />
 
 The Material 3 colour roles MaterialTheme sets. Unset roles keep Material's own.
 
@@ -346,7 +347,7 @@ interface MaterialColors { … }
 
 ### MaterialShapes
 
-<ApiMeta kind="interface" path="packages/ui/src/android/components.tsx" line={36} />
+<ApiMeta kind="interface" path="packages/ui/src/base/materialTheme.tsx" line={23} />
 
 Corner radii in dp: small for chips, medium for cards, large for sheets and carousel items.
 
@@ -358,7 +359,7 @@ interface MaterialShapes { … }
 
 ### MaterialThemeProps
 
-<ApiMeta kind="interface" path="packages/ui/src/android/components.tsx" line={77} />
+<ApiMeta kind="interface" path="packages/ui/src/base/materialTheme.tsx" line={64} />
 
 Props for MaterialTheme.
 
@@ -370,7 +371,7 @@ interface MaterialThemeProps { … }
 
 ### MaterialThemeValue
 
-<ApiMeta kind="interface" path="packages/ui/src/android/components.tsx" line={43} />
+<ApiMeta kind="interface" path="packages/ui/src/base/materialTheme.tsx" line={30} />
 
 What useMaterialTheme returns.
 
@@ -382,7 +383,7 @@ interface MaterialThemeValue { … }
 
 ### RadioButtonProps
 
-<ApiMeta kind="interface" path="packages/ui/src/android/components.tsx" line={271} />
+<ApiMeta kind="interface" path="packages/ui/src/android/components.tsx" line={94} />
 
 Props for a RadioButton.
 
@@ -396,7 +397,7 @@ Also has `layout`, `style`, `gestureRecognizers`, `isUserInteractionEnabled`, `p
 
 ### SnackbarOptions
 
-<ApiMeta kind="interface" path="packages/ui/src/android/components.tsx" line={445} />
+<ApiMeta kind="interface" path="packages/ui/src/android/components.tsx" line={268} />
 
 What Snackbar.show shows.
 
@@ -408,7 +409,7 @@ interface SnackbarOptions { … }
 
 ### SplitButtonLayoutProps
 
-<ApiMeta kind="interface" path="packages/ui/src/android/components.tsx" line={366} />
+<ApiMeta kind="interface" path="packages/ui/src/android/components.tsx" line={189} />
 
 Props for a SplitButtonLayout.
 
@@ -422,7 +423,7 @@ Also has `layout`, `style`, `gestureRecognizers`, `isUserInteractionEnabled`, `p
 
 ### SurfaceProps
 
-<ApiMeta kind="interface" path="packages/ui/src/android/components.tsx" line={178} />
+<ApiMeta kind="interface" path="packages/ui/src/android/components.tsx" line={37} />
 
 Props for a Surface.
 
@@ -436,7 +437,7 @@ Also has `layout`, `style`, `gestureRecognizers`, `isUserInteractionEnabled`, `p
 
 ### ToggleButtonProps
 
-<ApiMeta kind="interface" path="packages/ui/src/android/components.tsx" line={339} />
+<ApiMeta kind="interface" path="packages/ui/src/android/components.tsx" line={162} />
 
 Props for a ToggleButton.
 
@@ -450,7 +451,7 @@ Also has `layout`, `style`, `gestureRecognizers`, `isUserInteractionEnabled`, `p
 
 ### TooltipProps
 
-<ApiMeta kind="interface" path="packages/ui/src/android/components.tsx" line={327} />
+<ApiMeta kind="interface" path="packages/ui/src/android/components.tsx" line={150} />
 
 Props for a Tooltip.
 
