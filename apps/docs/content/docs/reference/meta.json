@@ -84,6 +84,7 @@
     "image",
     "video",
     "camera",
+    "activity-widget",
     "---Testing utilities---",
     "testing",
     "kit-testing",
