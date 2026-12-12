@@ -87,4 +87,27 @@ describe("module ownership", () => {
       rmSync(app, { recursive: true });
     }
   });
+  it("keeps files the router or an app.json plugin entry reaches at the root", () => {
+    const app = fixture({
+      "app.json": JSON.stringify({ bundler: { plugins: [["some/plugin", { schema: "lib/env.ts" }]] } }),
+      "src/router.tsx": 'import { client } from "./app/modules/store/client";',
+      "src/lib/env.ts": 'import { url } from "../app/modules/helpers/url";',
+      "src/app/__root.tsx": "",
+      "src/app/orders/$id.tsx":
+        'import { client } from "../modules/store/client";\nimport { url } from "../modules/helpers/url";',
+      "src/app/modules/store/client.ts": "export const client = 1;",
+      "src/app/modules/helpers/url.ts": "export const url = 1;",
+    });
+    try {
+      const list = placements(app);
+      expect(list.map((p) => [p.file, p.home, p.reason])).toEqual([
+        ["app/modules/helpers/url.ts", "app", "reached from app-wide lib/env.ts"],
+        ["app/modules/store/client.ts", "app", "reached from app-wide router.tsx"],
+        ["lib/env.ts", "app", "an app-wide entry itself"],
+      ]);
+      expect(violations(list)).toEqual([]);
+    } finally {
+      rmSync(app, { recursive: true });
+    }
+  });
 });

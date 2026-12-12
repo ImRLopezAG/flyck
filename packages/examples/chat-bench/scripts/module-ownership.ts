@@ -21,22 +21,28 @@ export interface Placement {
   reason: string;
 }
 
+const APP_WIDE_FOLDER = /^(lib|components)\//;
 const KINDS = new Set(["hooks", "store", "components", "helpers"]);
 const KEBAB = /^[a-z0-9]+(-[a-z0-9]+)*(\.(ios|android))?(\.test)?\.(tsx?)$/;
 const EXTENSIONS = [".ts", ".tsx", ".ios.tsx", ".android.tsx", ".ios.ts", ".android.ts", "/index.ts", "/index.tsx"];
 const IMPORT =
   /(?:import|export)\s+(?:type\s+)?(?:[^'";]*?\s+from\s+)?["']([^"']+)["']|import\(\s*["']([^"']+)["']\s*\)/g;
 
-function walk(dir: string, out: string[] = []): string[] {
-  for (const name of readdirSync(dir)) {
-    const path = join(dir, name);
-    if (statSync(path).isDirectory()) walk(path, out);
-    else if (/\.tsx?$/.test(name) && !name.endsWith(".gen.ts")) out.push(path);
-  }
-  return out;
+function sourceFiles(dir: string): string[] {
+  return readdirSync(dir, { withFileTypes: true, recursive: true })
+    .filter((entry) => entry.isFile() && /\.tsx?$/.test(entry.name) && !entry.name.endsWith(".gen.ts"))
+    .map((entry) => join(entry.parentPath, entry.name));
 }
 
-/** Entries in app.json plugin options that point into src/ (themeEntry, flagsEntry, schema, ...). */
+function describeHome(file: string, appWide: string[], routes: string[], home: string): string {
+  if (appWide.includes(file)) return "an app-wide entry itself";
+  if (appWide.length > 0) return `reached from app-wide ${appWide.join(", ")}`;
+  if (routes.length === 0) return "no route reaches it";
+  if (routes.length === 1) return `only ${routes[0]} reaches it`;
+  if (home !== "app") return `shared by routes under ${home}/`;
+  return routes.includes("app/__root.tsx") ? "the root route reaches it" : "routes in unrelated subtrees share it";
+}
+
 function pluginEntries(app: string, src: string): string[] {
   const config = JSON.parse(readFileSync(join(app, "app.json"), "utf8"));
   const found: string[] = [];
@@ -52,12 +58,13 @@ function pluginEntries(app: string, src: string): string[] {
 
 export function placements(app: string): Placement[] {
   const src = join(app, "src");
-  const files = walk(src);
+  const files = sourceFiles(src);
   const rel = (path: string) => relative(src, path);
   const inModules = (path: string) => /(^|\/)modules\//.test(rel(path));
   const isRoute = (path: string) => rel(path).startsWith("app/") && !inModules(path);
 
   const imports = new Map<string, Set<string>>();
+  const importedBy = new Map<string, string[]>();
   for (const file of files) {
     const found = new Set<string>();
     for (const match of readFileSync(file, "utf8").matchAll(IMPORT)) {
@@ -73,6 +80,7 @@ export function placements(app: string): Placement[] {
     }
     found.delete(file);
     imports.set(file, found);
+    for (const dep of found) importedBy.set(dep, [...(importedBy.get(dep) ?? []), rel(file)]);
   }
 
   const reachedBy = new Map<string, Set<string>>();
@@ -108,41 +116,24 @@ export function placements(app: string): Placement[] {
     return shared.join("/");
   };
 
-  const global = (path: string) => /^(lib|components)\//.test(rel(path));
   return files
-    .filter((file) => inModules(file) || global(file))
+    .filter((file) => inModules(file) || APP_WIDE_FOLDER.test(rel(file)))
     .map((file) => {
       const consumers = [...(reachedBy.get(file) ?? [])].sort();
       const appWide = consumers.filter((c) => c.startsWith("app-wide:")).map((c) => c.slice("app-wide:".length));
       const routes = consumers.filter((c) => !c.startsWith("app-wide:"));
       const home = appWide.length > 0 || routes.length === 0 ? "app" : commonFolder(routes.map(scope));
-      const reason = appWide.includes(rel(file))
-        ? "an app-wide entry itself"
-        : appWide.length > 0
-          ? `reached from app-wide ${appWide.join(", ")}`
-          : routes.length === 0
-            ? "no route reaches it"
-            : routes.length === 1
-              ? `only ${routes[0]} reaches it`
-              : home === "app"
-                ? routes.includes("app/__root.tsx")
-                  ? "the root route reaches it"
-                  : "routes in unrelated subtrees share it"
-                : `shared by routes under ${home}/`;
-      const importers = files
-        .filter((other) => imports.get(other)?.has(file))
-        .map(rel)
-        .sort();
+      const reason = describeHome(rel(file), appWide, routes, home);
+      const importers = (importedBy.get(file) ?? []).sort();
       return { file: rel(file), importers, routes, appWide, home, reason };
     })
     .sort((a, b) => a.file.localeCompare(b.file));
 }
 
-/** Every rule a placement breaks, as readable messages. */
 export function violations(list: Placement[]): string[] {
   const problems: string[] = [];
   for (const p of list) {
-    if (/^(lib|components)\//.test(p.file)) {
+    if (APP_WIDE_FOLDER.test(p.file)) {
       if (p.home !== "app") problems.push(`${p.file}: belongs in ${p.home}/modules/ (${p.reason})`);
       continue;
     }
@@ -163,7 +154,7 @@ if (import.meta.main) {
   const app = resolve(import.meta.dirname, "..");
   const list = placements(app);
   for (const p of list) {
-    const where = p.home === "app" && /^(lib|components)\//.test(p.file) ? "stays app-wide" : `${p.home}/modules/`;
+    const where = p.home === "app" && APP_WIDE_FOLDER.test(p.file) ? "stays app-wide" : `${p.home}/modules/`;
     console.log(`${p.file}\n  home: ${where} (${p.reason})\n  imported by: ${p.importers.join(", ")}`);
   }
   const problems = violations(list);
