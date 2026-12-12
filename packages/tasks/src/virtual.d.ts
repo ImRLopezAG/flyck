@@ -1,4 +1,4 @@
 declare module "virtual:flyck/tasks" {
-  /** Each file in `src/tasks/`, by task id: the file's exports. */
+  /** Each task file (`src/tasks/*.ts` and `*.task.ts`), by task id: the file's exports. */
   export const tasks: Readonly<Record<string, { Task?: unknown }>>;
 }
