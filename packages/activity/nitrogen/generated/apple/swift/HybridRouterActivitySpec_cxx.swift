@@ -166,9 +166,9 @@ public final class HybridRouterActivitySpec_cxx {
     }
   }
 
-  public final func startLiveActivity(name: String, stateJson: String, url: String?, __onResult: UnsafeRawPointer) -> bridge.Result_void {
+  public final func startLiveActivity(name: String, stateJson: String, fields: LiveActivityFields, url: String?, presentation: LivePresentation, __onResult: UnsafeRawPointer) -> bridge.Result_void {
     do {
-      let value = try __implementation.startLiveActivity(name: name, stateJson: stateJson, url: url)
+      let value = try __implementation.startLiveActivity(name: name, stateJson: stateJson, fields: fields, url: url, presentation: presentation)
       withUnsafePointer(to: value) { pointer in
         margelo.nitro.SwiftResultConsumer.consume(__onResult, UnsafeRawPointer(pointer))
       }
@@ -178,9 +178,9 @@ public final class HybridRouterActivitySpec_cxx {
     }
   }
 
-  public final func updateLiveActivity(id: String, stateJson: String) -> bridge.Result_void {
+  public final func updateLiveActivity(id: String, stateJson: String, fields: LiveActivityFields) -> bridge.Result_void {
     do {
-      try __implementation.updateLiveActivity(id: id, stateJson: stateJson)
+      try __implementation.updateLiveActivity(id: id, stateJson: stateJson, fields: fields)
       return bridge.Result_void.withValue()
     } catch {
       return bridge.Result_void.withError(error.toCpp())
@@ -190,6 +190,48 @@ public final class HybridRouterActivitySpec_cxx {
   public final func endLiveActivity(id: String) -> bridge.Result_void {
     do {
       try __implementation.endLiveActivity(id: id)
+      return bridge.Result_void.withValue()
+    } catch {
+      return bridge.Result_void.withError(error.toCpp())
+    }
+  }
+
+  public final func liveActivitySurface(id: String, __onResult: UnsafeRawPointer) -> bridge.Result_void {
+    do {
+      let value = try __implementation.liveActivitySurface(id: id)
+      withUnsafePointer(to: value) { pointer in
+        margelo.nitro.SwiftResultConsumer.consume(__onResult, UnsafeRawPointer(pointer))
+      }
+      return bridge.Result_void.withValue()
+    } catch {
+      return bridge.Result_void.withError(error.toCpp())
+    }
+  }
+
+  public final func addLiveActivityListener(listener: UnsafeRawPointer, __onResult: UnsafeRawPointer) -> bridge.Result_void {
+    do {
+      let value = try __implementation.addLiveActivityListener(listener: listener.load(as: margelo.nitro.flyck_activity.swift_bridge.Callback_void_swift__String___FlyckActivity__LiveSurface.self))
+      withUnsafePointer(to: value) { pointer in
+        margelo.nitro.SwiftResultConsumer.consume(__onResult, UnsafeRawPointer(pointer))
+      }
+      return bridge.Result_void.withValue()
+    } catch {
+      return bridge.Result_void.withError(error.toCpp())
+    }
+  }
+
+  public final func canPromoteLiveActivities() -> bridge.Result_bool {
+    do {
+      let value = try __implementation.canPromoteLiveActivities()
+      return bridge.Result_bool.withValue(value)
+    } catch {
+      return bridge.Result_bool.withError(error.toCpp())
+    }
+  }
+
+  public final func openLiveActivitySettings() -> bridge.Result_void {
+    do {
+      try __implementation.openLiveActivitySettings()
       return bridge.Result_void.withValue()
     } catch {
       return bridge.Result_void.withError(error.toCpp())

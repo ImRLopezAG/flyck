@@ -30,8 +30,13 @@
 #include <FlyckActivity/private/HybridRouterActivitySpec_cxx-Swift.hpp>
 #include <NitroModules/NitroModules-Swift-Cxx-Umbrella.hpp>
 #include <NitroModules/JSIConverter+SwiftString.hpp>
+#include <FlyckActivity/private/LiveSurface-Swift.hpp>
+#include <NitroModules/Callback.hpp>
+#include <FlyckActivity/private/LiveActivitySubscription-Swift.hpp>
 #include <NitroModules/JSIConverter+SwiftOptional.hpp>
 #include <FlyckActivity/private/AppShortcut-Swift.hpp>
 #include <NitroModules/JSIConverter+SwiftArray.hpp>
 #include <FlyckActivity/private/UserActivityOptions-Swift.hpp>
+#include <FlyckActivity/private/LiveActivityFields-Swift.hpp>
+#include <FlyckActivity/private/LivePresentation-Swift.hpp>
 #include <NitroModules/Result.hpp>

@@ -48,9 +48,9 @@ namespace margelo::nitro::flyck_activity {
     }
   }
 
-  swift::String HybridRouterActivitySpecSwift::startLiveActivity(const swift::String& name, const swift::String& stateJson, const swift::Optional<swift::String>& url) {
+  swift::String HybridRouterActivitySpecSwift::startLiveActivity(const swift::String& name, const swift::String& stateJson, const ::FlyckActivity::LiveActivityFields& fields, const swift::Optional<swift::String>& url, ::FlyckActivity::LivePresentation presentation) {
     auto __result = receiveSwiftResult<swift::String>([&](const void* __onResult) {
-      return _swiftPart.startLiveActivity(name, stateJson, url, __onResult);
+      return _swiftPart.startLiveActivity(name, stateJson, fields, url, presentation, __onResult);
     });
     if (__result.hasError()) [[unlikely]] {
       std::rethrow_exception(__result.error());
@@ -58,8 +58,8 @@ namespace margelo::nitro::flyck_activity {
     return std::move(__result.value());
   }
 
-  void HybridRouterActivitySpecSwift::updateLiveActivity(const swift::String& id, const swift::String& stateJson) {
-    auto __result = _swiftPart.updateLiveActivity(id, stateJson);
+  void HybridRouterActivitySpecSwift::updateLiveActivity(const swift::String& id, const swift::String& stateJson, const ::FlyckActivity::LiveActivityFields& fields) {
+    auto __result = _swiftPart.updateLiveActivity(id, stateJson, fields);
     if (__result.hasError()) [[unlikely]] {
       std::rethrow_exception(__result.error());
     }
@@ -67,6 +67,43 @@ namespace margelo::nitro::flyck_activity {
 
   void HybridRouterActivitySpecSwift::endLiveActivity(const swift::String& id) {
     auto __result = _swiftPart.endLiveActivity(id);
+    if (__result.hasError()) [[unlikely]] {
+      std::rethrow_exception(__result.error());
+    }
+  }
+
+  ::FlyckActivity::LiveSurface HybridRouterActivitySpecSwift::liveActivitySurface(const swift::String& id) {
+    auto __result = receiveSwiftResult<::FlyckActivity::LiveSurface>([&](const void* __onResult) {
+      return _swiftPart.liveActivitySurface(id, __onResult);
+    });
+    if (__result.hasError()) [[unlikely]] {
+      std::rethrow_exception(__result.error());
+    }
+    return std::move(__result.value());
+  }
+
+  ::FlyckActivity::LiveActivitySubscription HybridRouterActivitySpecSwift::addLiveActivityListener(const Callback<void(const swift::String&, ::FlyckActivity::LiveSurface)>& listener) {
+    auto __result = ([&](const void* listener) {
+      return receiveSwiftResult<::FlyckActivity::LiveActivitySubscription>([&](const void* __onResult) {
+        return _swiftPart.addLiveActivityListener(listener, __onResult);
+      });
+    })(std::addressof(listener));
+    if (__result.hasError()) [[unlikely]] {
+      std::rethrow_exception(__result.error());
+    }
+    return std::move(__result.value());
+  }
+
+  bool HybridRouterActivitySpecSwift::canPromoteLiveActivities() {
+    auto __result = _swiftPart.canPromoteLiveActivities();
+    if (__result.hasError()) [[unlikely]] {
+      std::rethrow_exception(__result.error());
+    }
+    return std::move(__result.value());
+  }
+
+  void HybridRouterActivitySpecSwift::openLiveActivitySettings() {
+    auto __result = _swiftPart.openLiveActivitySettings();
     if (__result.hasError()) [[unlikely]] {
       std::rethrow_exception(__result.error());
     }
@@ -91,6 +128,10 @@ namespace margelo::nitro::flyck_activity {
       clazz.registerHybridMethod("startLiveActivity", &HybridRouterActivitySpecSwift::startLiveActivity);
       clazz.registerHybridMethod("updateLiveActivity", &HybridRouterActivitySpecSwift::updateLiveActivity);
       clazz.registerHybridMethod("endLiveActivity", &HybridRouterActivitySpecSwift::endLiveActivity);
+      clazz.registerHybridMethod("liveActivitySurface", &HybridRouterActivitySpecSwift::liveActivitySurface);
+      clazz.registerHybridMethod("addLiveActivityListener", &HybridRouterActivitySpecSwift::addLiveActivityListener);
+      clazz.registerHybridMethod("canPromoteLiveActivities", &HybridRouterActivitySpecSwift::canPromoteLiveActivities);
+      clazz.registerHybridMethod("openLiveActivitySettings", &HybridRouterActivitySpecSwift::openLiveActivitySettings);
       clazz.registerHybridConstructor(&HybridRouterActivitySpecSwift::constructor);
     });
     return hybridClass;

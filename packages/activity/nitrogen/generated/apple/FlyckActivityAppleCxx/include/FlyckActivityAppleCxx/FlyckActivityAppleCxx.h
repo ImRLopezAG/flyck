@@ -10,6 +10,11 @@
 // Forward declaration of `HybridRouterActivitySpec_cxx` to properly resolve imports.
 namespace FlyckActivity { class HybridRouterActivitySpec_cxx; }
 namespace swift { class String; }
+// Forward declaration of `LiveSurface` to properly resolve imports.
+namespace FlyckActivity { class LiveSurface; }
+#include <NitroModules/Callback.hpp>
+// Forward declaration of `LiveActivitySubscription` to properly resolve imports.
+namespace FlyckActivity { class LiveActivitySubscription; }
 #ifndef SWIFT_SWIFT_H
 namespace swift { template <class T> class Optional; }
 #endif
@@ -20,11 +25,16 @@ namespace swift { template <class T> class Array; }
 #endif
 // Forward declaration of `UserActivityOptions` to properly resolve imports.
 namespace FlyckActivity { class UserActivityOptions; }
+// Forward declaration of `LiveActivityFields` to properly resolve imports.
+namespace FlyckActivity { class LiveActivityFields; }
+// Forward declaration of `LivePresentation` to properly resolve imports.
+namespace FlyckActivity { class LivePresentation; }
 #include <NitroModules/Result.hpp>
 #include <NitroModules/HybridObject.hpp>
 // Forward declaration of `HybridRouterActivitySpecSwift` to properly resolve imports.
 namespace margelo::nitro::flyck_activity { class HybridRouterActivitySpecSwift; }
 #include <NitroModules/NitroDefines.hpp>
+#include <NitroModules/Promise.hpp>
 
 namespace margelo::nitro::flyck_activity::swift_bridge {
   using std__shared_ptr_margelo__nitro__flyck_activity__HybridRouterActivitySpec_ = std::shared_ptr<margelo::nitro::flyck_activity::HybridRouterActivitySpecSwift>;
@@ -34,8 +44,18 @@ namespace margelo::nitro::flyck_activity::swift_bridge {
   }
   std__shared_ptr_margelo__nitro__flyck_activity__HybridRouterActivitySpec_ create_std__shared_ptr_margelo__nitro__flyck_activity__HybridRouterActivitySpec_(void* NON_NULL pointer);
   void* NON_NULL get_std__shared_ptr_margelo__nitro__flyck_activity__HybridRouterActivitySpec_(const std::shared_ptr<HybridObject>& value);
+  using Promise_void = Promise<void>;
   // Distinct specializations prevent duplicate Swift metadata across module headers.
   struct ResultTag {};
   using Result_void = Result<void, margelo::nitro::flyck_activity::swift_bridge::ResultTag>;
+  using Callback_void = Callback<void()>;
+  Result<void, margelo::nitro::flyck_activity::swift_bridge::ResultTag> callSync_Callback_void(const Callback_void& callback) noexcept;
+  Callback_void create_Callback_void(std::function<Result<void, margelo::nitro::flyck_activity::swift_bridge::ResultTag>()> closure);
+  using Callback_void_swift__String___FlyckActivity__LiveSurface = Callback<void(const swift::String&, ::FlyckActivity::LiveSurface)>;
+  Result<void, margelo::nitro::flyck_activity::swift_bridge::ResultTag> callSync_Callback_void_swift__String___FlyckActivity__LiveSurface(const Callback_void_swift__String___FlyckActivity__LiveSurface& callback, const void* NON_NULL param0, const void* NON_NULL param1) noexcept;
+  Promise<void> callAsync_Callback_void_swift__String___FlyckActivity__LiveSurface(const Callback_void_swift__String___FlyckActivity__LiveSurface& callback, const void* NON_NULL param0, const void* NON_NULL param1);
+  void callAndForget_Callback_void_swift__String___FlyckActivity__LiveSurface(const Callback_void_swift__String___FlyckActivity__LiveSurface& callback, const void* NON_NULL param0, const void* NON_NULL param1);
+  Callback_void_swift__String___FlyckActivity__LiveSurface create_Callback_void_swift__String___FlyckActivity__LiveSurface(std::function<Result<void, margelo::nitro::flyck_activity::swift_bridge::ResultTag>(const void* NON_NULL param0, const void* NON_NULL param1)> closure);
+  using Result_bool = Result<bool, margelo::nitro::flyck_activity::swift_bridge::ResultTag>;
   using Result_void_ = Result<void*, margelo::nitro::flyck_activity::swift_bridge::ResultTag>;
 } // namespace margelo::nitro::flyck_activity::swift_bridge
