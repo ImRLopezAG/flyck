@@ -1,8 +1,7 @@
 import { createOutbox } from "@flyck/db";
-import type { SendStatus } from "../helpers/engine";
 import { wallNow } from "../helpers/format";
 import { deliver } from "../helpers/mock-server";
-import { insertMessage, setMessageStatus, type StoredMessage } from "../../../../../lib/persist";
+import { insertMessage, setMessageStatus, type SendStatus, type StoredMessage } from "../../../../../lib/persist";
 import { getPreferences } from "../../../../../lib/preferences";
 import { queryClient } from "../../../../../lib/query-client";
 

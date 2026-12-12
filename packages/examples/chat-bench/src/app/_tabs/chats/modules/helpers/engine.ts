@@ -25,9 +25,6 @@ export type Message = {
   duration?: number;
 };
 
-// Where the reader's own message is; stored messages carry it, so it is defined with them.
-export type { SendStatus };
-
 export type DayRow = { readonly kind: "day"; readonly day: number };
 export type MessageRow = {
   readonly kind: "text" | "photo" | "voice";

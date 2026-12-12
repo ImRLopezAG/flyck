@@ -21,8 +21,8 @@ export interface ChatSender {
 let sender: ChatSender | undefined;
 
 /** Called once by the chats feature as the app starts. */
-export function provideChatSender(chats: ChatSender) {
-  sender = chats;
+export function provideChatSender(next: ChatSender) {
+  sender = next;
 }
 
 function chats(): ChatSender {
