@@ -1,3 +1,5 @@
+import { mkdirSync, writeFileSync } from "node:fs";
+import { dirname } from "node:path";
 import { defineConfig } from "astro/config";
 import react from "@astrojs/react";
 import tailwindcss from "@tailwindcss/vite";
@@ -19,8 +21,17 @@ const twoslash = transformerTwoslash({
 });
 
 // `<auto-type-table path name />` in MDX becomes a static TypeTable at build time.
+// It reads types from the workspace packages' sources through the same path mapping as Twoslash,
+// so the docs build needs no package build (Vercel builds only this app).
+const typeTableConfig = "node_modules/.cache/flyck-type-table/tsconfig.json";
+mkdirSync(dirname(typeTableConfig), { recursive: true });
+writeFileSync(
+  typeTableConfig,
+  JSON.stringify({ compilerOptions: { ...twoslashOptions.compilerOptions, jsx: "react-jsx" } }, null, 2),
+);
 const generator = createGenerator({
-  cache: createFileSystemGeneratorCache("node_modules/.cache/fumadocs-typescript"),
+  tsconfigPath: typeTableConfig,
+  cache: createFileSystemGeneratorCache(`node_modules/.cache/fumadocs-typescript/${twoslashCacheKey}`),
 });
 
 export default defineConfig({
