@@ -30,7 +30,7 @@ import { useHoldToRecord, useVoiceRecorder, type VoiceRecording } from "@flyck/d
 import { VoiceLockHint, VoiceRecorderBar, type VoiceColors, type VoiceLabels } from "@flyck/device/audio/ui";
 import { metaRoom } from "../../../../../modules/helpers/format";
 import { sharePhoto } from "../helpers/share-photo";
-import { usePickMedia } from "../../../../../modules/hooks/pick-media";
+import { useOpenCamera } from "../../../../../modules/hooks/open-camera";
 import { chatRenderers } from "./rows";
 import { paletteFor, type ChatPalette } from "../helpers/theme";
 
@@ -170,7 +170,7 @@ export function Composer({
 }) {
   const t = useT();
   const stickers = useFlag("stickers");
-  const pick = usePickMedia(chatId);
+  const openCamera = useOpenCamera(chatId);
   const palette = useChatPalette();
   const insets = useSafeAreaInsets();
   const keyboard = useKeyboardInset();
@@ -286,12 +286,7 @@ export function Composer({
               ) : null}
             </View>
             {action === "mic" ? (
-              <GlyphButton
-                glyph={GLYPHS.camera}
-                tint={palette.accent}
-                label={t("Camera")}
-                onPress={() => void pick()}
-              />
+              <GlyphButton glyph={GLYPHS.camera} tint={palette.accent} label={t("Camera")} onPress={openCamera} />
             ) : null}
           </>
         )}

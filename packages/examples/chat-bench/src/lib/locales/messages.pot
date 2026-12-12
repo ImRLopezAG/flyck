@@ -277,6 +277,12 @@ msgctxt "6uf9BU"
 msgid "Back to the chats"
 msgstr ""
 
+#: src/app/camera.$chatId.tsx
+#: src/app/modules/hooks/open-camera.ts
+msgctxt "75dxxh"
+msgid "This device has no camera"
+msgstr ""
+
 #: src/app/_tabs/chats/$chatId/modules/components/rows.tsx
 msgctxt "77c38U"
 msgid "Uploading… {percent}%"
@@ -323,6 +329,11 @@ msgctxt "8xcozr"
 msgid "Custom chat themes"
 msgstr ""
 
+#: src/app/camera.$chatId.tsx
+msgctxt "9GvlpZ"
+msgid "Open Settings"
+msgstr ""
+
 #: src/app/modules/components/root-effects.tsx
 #: src/app/story.$id.tsx
 msgctxt "9HU8vw"
@@ -332,6 +343,11 @@ msgstr ""
 #: src/app/_tabs/chats/$chatId.tsx
 msgctxt "9LwukY"
 msgid "last seen recently"
+msgstr ""
+
+#: src/app/camera.$chatId.tsx
+msgctxt "9P2yzU"
+msgid "Allow the camera"
 msgstr ""
 
 #: src/app/_tabs/chats/$chatId/modules/components/conversation-screen.tsx
@@ -439,7 +455,7 @@ msgid "Storage"
 msgstr ""
 
 #: src/app/_tabs/you/profile.tsx
-#: src/app/modules/hooks/pick-media.ts
+#: src/app/attach.$chatId/modules/hooks/pick-media.ts
 msgctxt "DbcXpC"
 msgid "Could not open your photos"
 msgstr ""
@@ -594,9 +610,10 @@ msgctxt "J3kbjz"
 msgid "Chat wallpaper"
 msgstr ""
 
-#: src/app/_tabs/chats/_lists/index.tsx
 #: src/app/_tabs/chats/$chatId/modules/components/conversation-screen.tsx
+#: src/app/_tabs/chats/_lists/index.tsx
 #: src/app/attach.$chatId.tsx
+#: src/app/camera.$chatId.tsx
 msgctxt "J6ywQ3"
 msgid "Camera"
 msgstr ""
@@ -783,6 +800,11 @@ msgctxt "PrTWWM"
 msgid "{count}m ago"
 msgstr ""
 
+#: src/app/camera.$chatId.tsx
+msgctxt "Ps0OY3"
+msgid "Flyck Chat needs access to the camera to take photos."
+msgstr ""
+
 #: src/app/_tabs/chats/$chatId/modules/components/conversation-screen.tsx
 msgctxt "QQmaeF"
 msgid "Record voice message"
@@ -910,7 +932,8 @@ msgctxt "Usub64"
 msgid "{name}, {count, plural, =0 {} one {# unread message,} other {# unread messages,}} {time}, {preview}"
 msgstr ""
 
-#: src/app/modules/hooks/pick-media.ts
+#: src/app/attach.$chatId/modules/hooks/pick-media.ts
+#: src/app/camera.$chatId.tsx
 #: src/app/share-to.tsx
 msgctxt "V0D7AM"
 msgid "Uploading a video"
@@ -1328,7 +1351,8 @@ msgctxt "itPgxd"
 msgid "Profile"
 msgstr ""
 
-#: src/app/modules/hooks/pick-media.ts
+#: src/app/attach.$chatId/modules/hooks/pick-media.ts
+#: src/app/camera.$chatId.tsx
 #: src/app/share-to.tsx
 msgctxt "iuv1Hg"
 msgid "Sending to Flyck Chat"
@@ -1410,6 +1434,11 @@ msgctxt "lFK6jq"
 msgid "Doodles"
 msgstr ""
 
+#: src/app/camera.$chatId.tsx
+msgctxt "leu3Fa"
+msgid "Take photo"
+msgstr ""
+
 #: src/app/_tabs/chats/$chatId/modules/components/conversation-screen.tsx
 msgctxt "lsI6-i"
 msgid "Feb"
@@ -1443,6 +1472,11 @@ msgstr ""
 #: src/app/modules/hooks/time.ts
 msgctxt "mJR06P"
 msgid "Sunday"
+msgstr ""
+
+#: src/app/camera.$chatId.tsx
+msgctxt "mLAwre"
+msgid "Could not take a photo"
 msgstr ""
 
 #: src/app/share-to.tsx
@@ -1556,7 +1590,8 @@ msgctxt "qtWLmt"
 msgid "Like"
 msgstr ""
 
-#: src/app/modules/hooks/pick-media.ts
+#: src/app/attach.$chatId/modules/hooks/pick-media.ts
+#: src/app/camera.$chatId.tsx
 #: src/app/share-to.tsx
 msgctxt "r3ZaEo"
 msgid "Uploading a photo"
@@ -1567,6 +1602,7 @@ msgctxt "r_nzDi"
 msgid "Messages you sent"
 msgstr ""
 
+#: src/app/camera.$chatId.tsx
 #: src/app/settings/index.tsx
 #: src/app/story.$id.tsx
 msgctxt "rbrahO"
@@ -1637,6 +1673,11 @@ msgstr ""
 #: src/app/_tabs/calls/new.tsx
 msgctxt "toklG_"
 msgid "Video call with {name}"
+msgstr ""
+
+#: src/app/camera.$chatId.tsx
+msgctxt "tyiW1C"
+msgid "Switch camera"
 msgstr ""
 
 #: src/app/_tabs/updates/index.tsx
