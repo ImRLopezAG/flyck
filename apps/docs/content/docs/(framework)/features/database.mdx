@@ -1,0 +1,172 @@
+---
+title: Database
+description: Turso's embedded SQLite, Drizzle with bundled migrations, and TanStack DB collections backed by Turso or MMKV. Optional sync policies and an offline outbox for your own API.
+platforms: [ios, android]
+package: "@flyck/db"
+---
+
+<Status kind="partial" />
+
+`@flyck/db` gives an app a local database that works with no network. Turso, Drizzle, startup migrations, TanStack DB collections, the `__root` sync policy and the custom-API outbox are all implemented.
+
+## Install
+
+```bash
+bunx flyck add db
+```
+
+This installs `@flyck/db` and adds `@flyck/db/plugin` to `bundler.plugins` in `app.json`:
+
+```json title="app.json"
+"@flyck/db/plugin"
+```
+
+That bare entry registers the package. Give it the `database` option to wire your database module into the router; see [Open the database](#open-the-database) and the plugin options in [Bundler plugins](/docs/guides/plugins#flyckdbplugin). Apps without `@flyck/db` don't link the native module. The package's postinstall links Turso's pinned C++ host objects and prebuilt libraries into `vendor/`. With install scripts disabled, run:
+
+```bash
+node node_modules/@flyck/db/scripts/prepare-native.mjs
+```
+
+<Callout type="warn" title="arm64 simulators only">
+  Turso ships only an arm64 iOS simulator slice. Apps using `@flyck/db` must exclude x86_64 for the simulator. For a generic simulator build, use `ARCHS=arm64 ONLY_ACTIVE_ARCH=YES`.
+</Callout>
+
+`@flyck/db` also installs `crypto.getRandomValues`, backed by a native `SecureRandom` module, because Nitro UI's runtime has none.
+
+## Open the database
+
+```ts twoslash
+import { drizzle, turso } from "@flyck/db";
+
+const database = await turso({ path: "notes.db" });
+const db = drizzle(database);
+```
+
+`turso()` (also exported as `open`) with no arguments opens `{ path: "app.db" }`. Relative paths use Application Support on iOS and the app's files directory on Android. By default the database is local-only and makes no network requests.
+
+### Turso Cloud sync
+
+Passing `url` and `authToken` selects Turso's sync engine and adds `push()` and `pull()`. `authToken` may be a function, called for each sync, so tokens can be per user. No push or pull is scheduled for you. `pull()` returns whether changes were applied.
+
+Sync HTTP goes through Nitro Networking, via a `bun patch` of `@tursodatabase/sync-react-native@0.8.4` that accepts an injected HTTP implementation. The global `fetch` is never replaced.
+
+<Callout type="warn" title="Conflict semantics unknown">
+  Turso resolves conflicts in its prebuilt Rust sync SDK. Which row wins a conflict is not confirmed, so do not rely on last-write-wins or field merging. No live Turso Cloud test has run.
+</Callout>
+
+## Drizzle
+
+Drizzle ORM is pinned to `1.0.0-rc.6` and uses its `tursodatabase` driver. Notes:
+
+- INTEGER values come back as JavaScript numbers. Typed queries reject integers outside the safe range rather than losing precision. Use blob bigint codecs for larger values.
+- Use the Drizzle and persistence wrappers for all work on a shared connection, so their transaction lock can serialize it.
+
+## Startup migrations
+
+Run `drizzle-kit generate` during development, then add the db plugin:
+
+```json title="app.json"
+["@flyck/db/plugin", { "database": "src/database.ts", "migrations": "drizzle" }]
+```
+
+- `src/database.ts` default-exports a Turso database, a Drizzle database, or a promise for either. It must not import the app router.
+- The plugin bundles Drizzle 1.0's timestamped directories with `migration.sql`. Upgrade legacy journal directories with `drizzle-kit up` first.
+- Set `routerEntry` if the router is not at `src/router.tsx`. It resolves from `srcDirectory`, like the other path options.
+
+Migrations run at startup while the splash shows. The root's `beforeLoad` waits for them before any loader. A failing migration rolls back, names itself in the error and reaches the root's error component. Applied migrations are recorded by name and SHA-256, so changing applied SQL fails. This journal is separate from Drizzle's CLI migrator, so use the bundled runner for the app database.
+
+`runMigrations` and `registerDatabaseStartup` are also exported.
+
+## TanStack DB collections
+
+### Turso-backed
+
+```ts twoslash
+import { createCollection } from "@tanstack/db";
+import { tursoCollectionOptions } from "@flyck/db";
+
+const notesCollection = createCollection(tursoCollectionOptions({ db, table: notes, getKey: (row) => row.id }));
+```
+
+The Drizzle table must have a primary key. Local collection writes refresh every collection on that connection, and a successful `pull()` refreshes them before returning. Direct SQL or Drizzle writes outside collection handlers need a later `pull()` or collection reload to show up.
+
+### Official persistence
+
+`createTursoPersistence({ database })` provides TanStack DB's official SQLite persistence over Turso, through `TursoSQLiteDriver`. Pass it to the re-exported `persistedCollectionOptions`, then `createCollection`. Local-only schema mismatches fail rather than discard data.
+
+### MMKV-backed
+
+For settings, drafts and other small data:
+
+```ts twoslash
+import { createCollection } from "@tanstack/db";
+import { mmkvCollectionOptions } from "@flyck/db";
+import { z } from "zod";
+
+const settings = createCollection(
+  mmkvCollectionOptions({ id: "settings", schema: z.object({ id: z.string(), theme: z.string() }) }),
+);
+await settings.insert({ id: "theme", theme: "dark" }).when("settled");
+```
+
+The default key is the row's `id`; pass `getKey` to change it. Add `nitro-mmkv` directly to the app so Nitro UI discovers its native module.
+
+## Optional sync
+
+Sync is opt-in. Without a `sync` option the database stays fully local.
+
+```tsx title="src/routes/__root.tsx"
+import { database } from "../database";
+
+export const Route = createRootRoute({
+  sync: {
+    db: database,
+    pull: { onForeground: true, onReconnect: true, every: 60_000 },
+    push: { debounce: 2000 },
+  },
+});
+```
+
+<TypeTable
+  type={{
+    "db": { type: "SyncDatabase", required: true, description: <><code>{"{ path, push(), pull() }"}</code>{", which a Turso database with sync configured provides."}</> },
+    "pull": { type: "{ onForeground?: boolean; onReconnect?: boolean; every?: number }", description: <>{"When to pull: on returning to the foreground, on reconnect, and every N milliseconds."}</> },
+    "push": { type: "{ debounce: number }", description: <>{"Pushes "}<code>{"debounce"}</code>{" milliseconds after the last change."}</> },
+    "onPushError": { type: "(error: unknown) => void", description: <>{"Replaces the default error toast, for example to give localized text."}</> },
+  }}
+/>
+
+Collection handlers report their writes automatically. After direct SQL writes, call `databaseChanged(db)`. `syncDatabase(db, { signal })` runs one sync, and suits a `defineTask` task or a [silent push](/docs/features/notifications#silent-pushes) handler. `createSync(policy)` opts one database into scheduling yourself. Sync durations become telemetry spans.
+
+`useSyncStatus()` reads the push and pull state:
+
+```tsx twoslash
+import { useSyncStatus } from "@flyck/db";
+
+const { pushing, pulling, pending, failed, lastSyncedAt } = useSyncStatus();
+```
+
+### Your own API
+
+To sync with your own API, make the changes in an outbox. Its handlers run in order with backoff, and while the device is offline changes wait in an MMKV-backed queue.
+
+```ts twoslash
+import { createOutbox, mmkvMutationStorage } from "@flyck/db";
+
+const outbox = createOutbox({
+  queryClient,
+  handlers: {
+    createNote: async (note: Note, { meta }) => api.post("/notes", note, { idempotencyKey: String(meta?.offlineMutationId) }),
+  },
+});
+
+await outbox.enqueue("createNote", note);
+```
+
+Register every handler at startup, before the queue restores, and pass `mmkvMutationStorage()` to `setMutationStorage` (from `flyck/state`) before constructing the router or an outbox. Values must be JSON data. The outbox uses the router's paused-mutation queue and retry policy, and creates no parallel queue.
+
+<Callout type="info" title="Live Turso Cloud sync">
+  Live Turso Cloud sync has not been checked on a device. See [Alpha status](/docs/alpha-status).
+</Callout>
+
+As with [offline mutations](/docs/features/offline), a replay can reach your API twice, so de-duplicate on a stable id.

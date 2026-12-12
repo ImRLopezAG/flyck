@@ -1,0 +1,35 @@
+---
+title: Tooltip
+description: "Shows text in the platform tooltip when its children are long-pressed."
+platforms: [android]
+source: packages/ui/src/android/components.tsx
+package: "@flyck/ui"
+---
+
+<ComponentPreview name="tooltip" title="Tooltip" platforms={["android"]}>
+
+<include>../../../../../packages/examples/chat-bench/\_\_tests\_\_/ui-gallery/demos/tooltip.android.tsx</include>
+
+</ComponentPreview>
+
+## Usage
+
+```tsx
+import { Tooltip } from "@flyck/ui/android";
+```
+
+```tsx
+<Tooltip text="Start a video call">
+  <IconButton title="Video call" icon="videocam" />
+</Tooltip>
+```
+
+Use it on icon-only buttons, whose meaning a tooltip spells out.
+
+## API reference
+
+### Tooltip
+
+<auto-type-table path="../../../../../packages/ui/src/android/components.tsx" name="TooltipProps" />
+
+See [`Tooltip`](/docs/reference/ui-android#tooltip) in the API reference for every export.

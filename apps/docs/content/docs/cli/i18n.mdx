@@ -1,0 +1,17 @@
+---
+icon: Languages
+title: flyck i18n
+description: "Extract, check and translate message catalogs. Added by @flyck/i18n."
+---
+
+<Status kind="implemented" />
+
+```bash
+bunx flyck i18n extract
+bunx flyck i18n check
+bunx flyck i18n translate --locale es --provider ./adapter.ts
+```
+
+`extract` updates the catalogs from the source and adds empty entries for new locales. `check` reports drift and ICU argument mismatches without writing. `translate` fills empty entries through the adapter the module default-exports. See [Internationalization](/docs/features/i18n).
+
+The command exists only when `@flyck/i18n` is installed.

@@ -1,0 +1,49 @@
+---
+title: CollapsibleSection
+description: "A Form section under a tappable header with a chevron, showing its rows only while it is expanded."
+platforms: [ios, android]
+source: packages/ui/src/Collapsible.tsx
+package: "@flyck/ui"
+---
+
+<ComponentPreview name="collapsible-section" title="CollapsibleSection">
+
+<include>../../../../../packages/examples/chat-bench/\_\_tests\_\_/ui-gallery/demos/collapsible-section.tsx</include>
+
+</ComponentPreview>
+
+## Usage
+
+```tsx
+import { CollapsibleSection, ListItem } from "@flyck/ui";
+```
+
+```tsx
+<CollapsibleSection title="Viewed" expanded={open} onToggle={setOpen}>
+  <ListItem title="Maya Torres" />
+</CollapsibleSection>
+```
+
+Both components are controlled: keep the open state in your own state or a store, so it can survive the screen.
+
+`DisclosureHeader` is the header alone, a tappable title with a chevron, for groups that aren't a `Section`. `size` sets its font size, 17 by default.
+
+```tsx
+import { DisclosureHeader } from "@flyck/ui";
+
+<DisclosureHeader title="Hidden" expanded={open} onToggle={setOpen} />;
+```
+
+On iOS, [`DisclosureGroup`](/docs/ui/disclosure-group) is the system's own disclosure control.
+
+## API reference
+
+### CollapsibleSection
+
+<auto-type-table path="../../../../../packages/ui/src/Collapsible.tsx" name="CollapsibleSectionProps" />
+
+### DisclosureHeader
+
+<auto-type-table path="../../../../../packages/ui/src/Collapsible.tsx" name="DisclosureHeaderProps" />
+
+See [`CollapsibleSection`](/docs/reference/ui#collapsiblesection) in the API reference for every export.

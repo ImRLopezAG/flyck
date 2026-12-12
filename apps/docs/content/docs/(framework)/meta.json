@@ -1,0 +1,20 @@
+{
+  "title": "Framework",
+  "description": "Routing, navigators, data and the features of the framework",
+  "icon": "BookOpen",
+  "root": true,
+  "pages": [
+    "index",
+    "alpha-status",
+    "---Getting started---",
+    "...getting-started",
+    "---Build---",
+    "routing",
+    "features",
+    "examples",
+    "---Configure and ship---",
+    "...guides",
+    "---More---",
+    "upstream-patches"
+  ]
+}

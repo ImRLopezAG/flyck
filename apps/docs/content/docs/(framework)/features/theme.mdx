@@ -1,0 +1,87 @@
+---
+title: Theming
+description: Define one typed theme in src/theme.ts with defineTheme, and read it with useTheme.
+---
+
+<Status kind="implemented" />
+
+An app defines one theme. Native bars, tabs, `@flyck/ui` components and the splash all use it, and the light, dark or system choice persists across launches.
+
+## Define the theme
+
+Export `defineTheme(...)` as the default export of `src/theme.ts`:
+
+```ts twoslash title="src/theme.ts"
+import { defineTheme } from "flyck";
+
+// System colours per platform: UIKit's on iOS, Material roles on Android, so both follow dark mode.
+const colors = {
+  primary: { ios: "systemBlue", android: "primary" },
+  background: { ios: "systemBackground", android: "surface" },
+  card: { ios: "secondarySystemBackground", android: "surfaceContainer" },
+  text: { ios: "label", android: "onSurface" },
+  border: { ios: "separator", android: "outlineVariant" },
+  notification: { ios: "systemRed", android: "error" },
+};
+
+export default defineTheme({
+  light: colors,
+  dark: colors,
+  android: { dynamicColor: false },
+  tokens: { spacing: { sm: 8, md: 12, lg: 20 }, radius: { card: 12 } },
+});
+```
+
+- `light` and `dark` each set the six React Navigation colours: `primary`, `background`, `card`, `text`, `border` and `notification`. An optional `secondaryText` sets text that matters less, such as subtitles; it defaults to `secondaryLabel` on iOS and `onSurfaceVariant` on Android.
+- A colour is a CSS colour, a `0xRRGGBBAA` number, a system colour name, or `{ ios, android }`. A system colour is a `UIColor` name on iOS, such as `systemBlue`, and a Material colour role on Android, such as `primary` or `surface`.
+- `android.dynamicColor: true` takes the colours from the system's dynamic palette on Android 12 and later. `android.fallbackSeed` is the Material seed used before Android 12, where there is no dynamic palette.
+- `tokens` holds typed app values, such as spacing and radii.
+
+The generated route tree imports `src/theme.ts` and registers it, so tokens are typed with no `declare module`. Colours resolve per platform at build time.
+
+## Read the theme
+
+```tsx twoslash
+import { useTheme } from "flyck";
+import { Button } from "@flyck/ui";
+import { View } from "nitro-ui-renderer";
+
+function Card() {
+  const { colors, tokens, colorScheme, setColorScheme } = useTheme();
+  return (
+    <View layout={{ padding: tokens.spacing.md }} style={{ backgroundColor: colors.card }}>
+      <Button title="Dark" onPress={() => setColorScheme("dark")} />
+    </View>
+  );
+}
+```
+
+`useTheme()` returns `{ colors, tokens, colorScheme, setColorScheme }` and re-renders when the scheme changes. It throws when the app has no `src/theme.ts`.
+
+`setColorScheme` takes `"system"`, `"light"` or `"dark"`. It is built on Nitro UI's Appearance override, switches bars, tabs and screens at once, and persists the choice. `"system"` follows the OS again. It is also exported on its own as `setColorScheme`.
+
+## In route options
+
+Route option functions such as `screen` and `screenOptions` receive `{ theme }`. It is `undefined` when the app has no theme. The theme is not in router context.
+
+```tsx twoslash
+import { createFileRoute } from "flyck";
+// ---cut---
+export const Route = createFileRoute("/theme")({
+  screen: ({ theme }) => ({ title: theme === undefined ? "Theme" : `Theme (${theme.colorScheme})` }),
+});
+```
+
+Navigators apply the theme natively: `UINavigationBarAppearance` and `UITabBarAppearance` on iOS, and Material colours on Android. `@flyck/ui` maps the theme to `MaterialTheme` on Android and to the tint colour on iOS.
+
+## Android Material colours
+
+On Android, native controls (pickers, dialogs, sheets, the tab bar) draw with Material 3 colour roles. The theme's Android `primary` colour is the seed for them.
+
+- **Build-time resources.** `flyck setup` reads the first `primary` in `src/theme.ts` as the light seed and a second one as the dark seed, when they are `#RRGGBB` colours. It then writes the Material 3 roles to `flyck_material.xml` under `values/` and `values-night/`, and reparents the app theme onto a generated `Theme.Flyck.Material`. Pickers, dialogs and sheets then take your colour instead of the baseline purple, and the generated scheme matches what the controls use at runtime. Rerun `setup` after changing the primary: it rewrites the files only when the seed changed, and `flyck doctor` reports stale ones. It reads the file's source and does not run it, so write the colours as literals.
+- **Dynamic colour.** `android: { dynamicColor: true }` takes the colours from the system's dynamic palette on Android 12 and later, and sends no seed, so the wallpaper's roles apply to the native controls and the tab bar.
+- **Tab bar.** On Android the tab bar takes its roles from the primary seed, so the selected item sits on a secondary-container pill. A route's own `tabBarActiveTintColor` still wins.
+
+## Types
+
+`flyck` exports `Theme`, `ThemeDefinition`, `ThemeColors`, `ThemeColorValue`, `ThemeTokens`, `ColorScheme`, `ColorSchemePreference`, `ResolvedColor`, `RegisteredTheme` and `UseThemeResult`.
