@@ -7,6 +7,7 @@ import { Status } from "./status";
 import { File, Files, Folder } from "./files";
 import { DeviceMedia } from "./device-media";
 import { FlyckVersion, StarterDependencies } from "./versions";
+import { ApiMeta, ApiTable } from "./api";
 
 export function getMDXComponents(components?: MDXComponents) {
   return {
@@ -22,6 +23,8 @@ export function getMDXComponents(components?: MDXComponents) {
     FlyckVersion,
     StarterDependencies,
     DeviceMedia,
+    ApiMeta,
+    ApiTable,
     ...components,
   } satisfies MDXComponents;
 }
