@@ -20,9 +20,9 @@ describe("share", () => {
     const app = await renderRouter({ routeTree, initialUrl: "/share-to", navigationFixes: true });
     await app.settle();
     expect(app.router.state.location.pathname).toBe("/share-to");
-    // What the row's tap does: send, then open the chat.
-    const { chatFor, send } = await import("../src/app/modules/helpers/conversation");
-    send(chatFor("noor"), "noor", text);
+    // What the row's tap does: send through the chats feature's registered sender.
+    const { sendTextToChat } = await import("../src/app/modules/helpers/send-to-chat");
+    sendTextToChat("noor", text);
     await waitFor(async () => {
       const stored = await storedMessages("noor");
       expect(stored.some((message) => message.text === text)).toBe(true);

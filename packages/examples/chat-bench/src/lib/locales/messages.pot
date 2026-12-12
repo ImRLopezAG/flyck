@@ -323,7 +323,7 @@ msgctxt "8xcozr"
 msgid "Custom chat themes"
 msgstr ""
 
-#: src/app/modules/components/root-effects.tsx
+#: src/app/_tabs/chats/modules/hooks/chats-background.ts
 #: src/app/story.$id.tsx
 msgctxt "9HU8vw"
 msgid "Reply"
@@ -335,7 +335,7 @@ msgid "last seen recently"
 msgstr ""
 
 #: src/app/_tabs/chats/$chatId/modules/components/conversation-screen.tsx
-#: src/app/modules/components/root-effects.tsx
+#: src/app/_tabs/chats/modules/hooks/chats-background.ts
 msgctxt "9WRlF4"
 msgid "Send"
 msgstr ""
@@ -594,8 +594,8 @@ msgctxt "J3kbjz"
 msgid "Chat wallpaper"
 msgstr ""
 
-#: src/app/_tabs/chats/_lists/index.tsx
 #: src/app/_tabs/chats/$chatId/modules/components/conversation-screen.tsx
+#: src/app/_tabs/chats/_lists/index.tsx
 #: src/app/attach.$chatId.tsx
 msgctxt "J6ywQ3"
 msgid "Camera"
@@ -858,7 +858,7 @@ msgstr ""
 
 #: src/app/_tabs/calls/$callId.tsx
 #: src/app/_tabs/chats/$chatId/modules/components/conversation-screen.tsx
-#: src/app/modules/components/root-effects.tsx
+#: src/app/_tabs/chats/modules/hooks/chats-background.ts
 msgctxt "T7Ry38"
 msgid "Message"
 msgstr ""

@@ -3,7 +3,8 @@ import { finishInBackground } from "@flyck/tasks";
 import type { PickedMedia } from "flyck/device";
 import { wallNow } from "./format";
 import { sendMedia } from "../store/outbox";
-import { insertMessage, type StoredMessage } from "../../../lib/persist";
+import type { UploadWords } from "../../../../modules/helpers/send-to-chat";
+import { insertMessage, type StoredMessage } from "../../../../../lib/persist";
 
 // Sending a photo or video: it is stored as pending, uploaded with @flyck/tasks'
 // finishInBackground (so leaving the app does not stop it, for as long as the OS allows), its
@@ -48,13 +49,6 @@ async function transfer(bytes: number, signal: AbortSignal, onProgress: (progres
 
 let counter = 0;
 const newId = () => `u-${Date.now().toString(36)}-${(counter++).toString(36)}`;
-
-/** The words the Live Activity shows, in the app's language. */
-export interface UploadWords {
-  title: string;
-  photo: string;
-  video: string;
-}
 
 /**
  * Sends a picked photo or video to a chat: stores it, shows it at once with its progress (through

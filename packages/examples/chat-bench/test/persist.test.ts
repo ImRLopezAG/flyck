@@ -1,7 +1,7 @@
 /// <reference types="bun" />
 import { describe, expect, it } from "bun:test";
 import { CHATS } from "../src/lib/directory";
-import { mergeChatState, parseStored } from "../src/lib/persistRules";
+import { mergeChatState, parseStored } from "../src/lib/persist-rules";
 import { formatBytes } from "../src/app/settings/$page/modules/helpers/units";
 
 describe("stored state", () => {

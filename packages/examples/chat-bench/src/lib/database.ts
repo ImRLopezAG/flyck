@@ -1,7 +1,7 @@
 import { runMigrations, turso } from "@flyck/db";
 
 // The app's local database. The root route's `beforeLoad` waits for it (through
-// app/persist.ts), so the first screen shows what was stored. It must not import the router.
+// lib/persist.ts), so the first screen shows what was stored. It must not import the router.
 // It keeps what the user changes: the chats' flags, the messages they send and where each one
 // is, the settings and the profile. The generated conversation itself is
 // never stored: it is runtime data, parsed from the bundle (see README, "The benchmark's rules").

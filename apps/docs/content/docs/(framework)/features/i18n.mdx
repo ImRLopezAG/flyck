@@ -97,6 +97,13 @@ Options come from the `@flyck/i18n/plugin` entry in `app.json`.
 
 - `flyck i18n extract` updates the catalogs from the source and adds new messages, including empty entries for new locales. Extraction also covers the `{ t }` argument of the `tab`, `screen`, `screenOptions` and `drawer` functions.
 - `flyck i18n check` reports drift and ICU argument mismatches without writing.
+- `flyck i18n check --strict` also fails when a target catalog has an empty or fuzzy entry, and lists the ids per locale. The runtime shows English for those entries. Plain `check` and the production build accept them, so an app can ship while it is still being translated.
 - `flyck i18n translate --locale <target> --provider ./adapter.ts` fills empty entries through an adapter you supply. The module default-exports `{ translate(message, targetLanguage) }`, which resolves to the translated text, and holds its own credentials.
+
+Once an app is fully translated, run the strict check in CI so a new message cannot ship without its translations:
+
+```npm
+npx flyck i18n check --strict
+```
 
 Plural rules, relative time and date formatting use Hermes `Intl` on both platforms. Hermes lacks `Intl.Locale`, `Intl.PluralRules` and `Intl.RelativeTimeFormat`, and its `Intl.getCanonicalLocales` does not canonicalize on iOS. So the i18n entry ships the `@formatjs` polyfills for these APIs, and each one installs only when the runtime fails its check. Each locale's plural and relative-time data loads with that locale's catalog. The source locale's data loads at startup.
