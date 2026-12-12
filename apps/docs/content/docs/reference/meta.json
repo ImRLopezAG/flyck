@@ -69,6 +69,7 @@
     "ui-plugin",
     "updates",
     "updates-plugin",
+    "video",
     "---Testing utilities---",
     "kit-testing",
     "auth-testing",

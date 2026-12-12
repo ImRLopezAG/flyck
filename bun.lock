@@ -291,6 +291,7 @@
         "@flyck/telemetry": "workspace:*",
         "@flyck/ui": "workspace:*",
         "@flyck/updates": "workspace:*",
+        "@flyck/video": "workspace:*",
         "@react-navigation/core": "7.24.0",
         "@tanstack/db": "1.0.0-rc.1.8",
         "@tanstack/query-core": "5.108.4",

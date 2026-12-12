@@ -149,6 +149,10 @@
       {
         "command": ["bun", "scripts/updates-server.ts"],
         "port": 8123
+      },
+      {
+        "command": ["bun", "scripts/video-server.ts"],
+        "port": 8127
       }
     ]
   }
