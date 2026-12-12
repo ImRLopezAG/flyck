@@ -77,7 +77,8 @@ function install() {
   const factory = (props: HostProps) => {
     const flyck = props[FLYCK_NATIVE] === true ? nativeClass("flyck_list.FlyckListView") : undefined;
     if (DEV && props[FLYCK_NATIVE] === true && flyck === undefined) {
-      // The build fails first when the bundler plugin runs; this catches a stale native build.
+      // Release bundles fail first in the bundler plugin. Development bundles skip that check, so this
+      // is where they fail, and it also catches a stale native build.
       throw new Error(
         "flyck: List needs @flyck/list, the native view behind it, and this app's native build does not " +
           "include it. Run `bunx flyck add list`, then rebuild the app.",

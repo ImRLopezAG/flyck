@@ -24,10 +24,16 @@ export function hasListPackage(root: string): boolean {
  * sizes, the kept reading position, anchoring and scrollToOffset.
  */
 export function listPackageGuard(root: string, installed = hasListPackage(root)): Plugin {
+  // Development bundles (rolldown's HMR dev mode, or tree-shaking off) keep every export of a reached
+  // module, so they can't tell whether the app renders List. List itself throws there when it renders.
+  let treeshaken = true;
   return {
     name: "flyck:list-package-guard",
+    options(input) {
+      treeshaken = input.treeshake !== false && !input.experimental?.devMode;
+    },
     generateBundle(_options, bundle) {
-      if (installed) return;
+      if (installed || !treeshaken) return;
       for (const chunk of Object.values(bundle)) {
         if (chunk.type !== "chunk") continue;
         for (const [id, module] of Object.entries(chunk.modules)) {
