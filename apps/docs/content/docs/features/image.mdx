@@ -84,6 +84,17 @@ await Image.clearDiskCache();
 
 `Image.prefetch` downloads into the disk cache, each URL once, so the image shows without waiting when its view appears.
 
+## App size
+
+Measured on the hello-world example in a release build, with one `Image` on screen, against the same app without the package:
+
+| | Added |
+| --- | --- |
+| Android download (arm64, from the App Bundle) | 41 KB |
+| iOS app (zipped) | 60 KB |
+
+Apps that don't install `@flyck/image` ship none of its native code.
+
 ## What it doesn't do yet
 
 - Animated GIF or WebP: Nitro UI's `Image` view shows still images.
