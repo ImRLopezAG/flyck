@@ -1,5 +1,5 @@
-import { rolldown, type Plugin } from "rolldown";
-import { describe, expect, test } from "vite-plus/test";
+import { rolldown, type InputOptions, type Plugin } from "rolldown";
+import { describe, expect, test, vi } from "vite-plus/test";
 import { listPackageGuard } from "./listPackageGuard";
 
 const LIST = "/app/node_modules/@flyck/ui/dist/List.js";
@@ -24,9 +24,10 @@ function app(entry: string): Plugin {
   };
 }
 
-async function build(entry: string, installed: boolean) {
+async function build(entry: string, installed: boolean, treeshake = true) {
   const bundle = await rolldown({
     input: "/app/src/entry.js",
+    treeshake,
     plugins: [app(entry), listPackageGuard("/app", installed)],
   });
   return bundle.generate({ format: "esm" });
@@ -49,6 +50,20 @@ describe("@flyck/list guard", () => {
 
   test("an app that imports other @flyck/ui components builds without @flyck/list", async () => {
     await expect(build("import { Button } from 'ui'; Button();", false)).resolves.toBeDefined();
+  });
+
+  test("a bundle without tree-shaking, as in development, builds without @flyck/list", async () => {
+    await expect(build("import { Button } from 'ui'; Button();", false, false)).resolves.toBeDefined();
+  });
+
+  test("the dev server's HMR bundles skip the check", () => {
+    const guard = listPackageGuard("/app", false);
+    const options = guard.options as (input: InputOptions) => void;
+    const error = vi.fn();
+    options({ experimental: { devMode: { lazy: false } } });
+    const bundle = { "app.js": { type: "chunk", modules: { [LIST]: { renderedExports: ["List"] } } } };
+    (guard.generateBundle as (this: unknown, o: unknown, b: unknown) => void).call({ error }, {}, bundle);
+    expect(error).not.toHaveBeenCalled();
   });
 
   test("an app that never renders List builds without @flyck/list", async () => {
