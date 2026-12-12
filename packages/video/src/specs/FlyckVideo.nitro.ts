@@ -1,0 +1,45 @@
+import { Android, iOS } from "nitro-core";
+import type { View } from "nitro-ui-renderer/hybrids";
+
+export * from "#nitro/FlyckVideoView";
+
+/** How the video fills the view: the whole frame letterboxed, cropped to fill, or stretched. */
+export type VideoContentFit = "contain" | "cover" | "fill";
+
+/** What the player is doing. `buffering` is a stall during playback; `error` carries a message. */
+export type VideoStatus = "idle" | "loading" | "ready" | "playing" | "buffering" | "paused" | "ended" | "error";
+
+/**
+ * A video player view: `AVPlayer` on iOS, shown through `AVPlayerViewController`'s view when
+ * `controls` is on and an `AVPlayerLayer` when it is off, and Media3 ExoPlayer with `PlayerView`
+ * on Android. Times are in seconds. The player is released when the view leaves the screen for
+ * good and is created again when it returns.
+ */
+@iOS({ language: "swift", implementation: { className: "HybridFlyckVideoView" } })
+@Android({ language: "kotlin", implementation: { className: "HybridFlyckVideoView" } })
+export declare class FlyckVideoView extends View {
+  public constructor();
+  /** An http(s) or file:// URL; an empty string unloads the video. */
+  source: string;
+  /** Request headers for the source. */
+  headers: Record<string, string>;
+  controls: boolean;
+  autoplay: boolean;
+  loop: boolean;
+  muted: boolean;
+  contentFit: VideoContentFit;
+
+  /** Called when the status changes, with the duration once known (0 before) and an error message for `error`. */
+  onStatus?: (status: VideoStatus, duration: number, error: string) => void;
+  /** Called about four times a second while playing, and after a seek. */
+  onProgress?: (currentTime: number, duration: number) => void;
+  /** Called when playback reaches the end; with `loop` it starts again right after. */
+  onEnd?: () => void;
+
+  play(): void;
+  pause(): void;
+  /** Seeks to `seconds`, clamped to the video, and resolves once the frame there shows. Before the video is ready, it applies when it is. */
+  seek(seconds: number): Promise<void>;
+  readonly currentTime: number;
+  readonly duration: number;
+}

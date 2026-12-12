@@ -1,0 +1,13 @@
+{
+  "$schema": "https://nitro.margelo.com/nitro.schema.json",
+  "environment": "bare",
+  "cxxNamespace": ["flyck_video"],
+  "apple": {
+    "moduleName": "FlyckVideo"
+  },
+  "android": {
+    "namespace": ["flyck_video"],
+    "cxxLibName": "FlyckVideo"
+  },
+  "ignorePaths": ["**/node_modules", "**/dist", "**/.build", "**/.swiftpm"]
+}
