@@ -38,13 +38,14 @@ The plugin's options are below.
 
 - `ios.mode`: `"development"` (the default) or `"production"`, the APNs environment.
 - `ios.provisional`: ask for provisional (quiet) authorization.
+- `ios.communicationNotifications`: show [message notifications](#message-notifications) as iOS communication notifications, with the sender's picture.
 - `android.provider: "fcm"` turns on FCM push. Local notifications work without it.
 - `android.channels`: each has an `id` (letters, digits, `.`, `_` or `-`), a `name`, an optional `importance` (`min`, `low`, `default`, `high`) and an optional `description`. `high` shows a heads-up banner.
 - `icon`: Android's notification small icon, a white, alpha-only square PNG. See [App icons](/docs/features/app-icons#notification-small-icon).
 
 Then run `flyck setup`. It writes, idempotently:
 
-- iOS: the `aps-environment` entitlement, the `remote-notification` background mode, and switches `AppDelegate` to subclass `FlyckAppDelegate`.
+- iOS: the `aps-environment` entitlement, the `remote-notification` background mode, and switches `AppDelegate` to subclass `FlyckAppDelegate`. With `ios.communicationNotifications`, also the `com.apple.developer.usernotifications.communication` entitlement and `INSendMessageIntent` in `NSUserActivityTypes`.
 - Android: the `POST_NOTIFICATIONS` permission, the alarm receiver, the channels, and with FCM the google-services Gradle plugin, `firebase-messaging` and the messaging service.
 
 `flyck doctor` reports problems such as a missing `android/app/google-services.json` with FCM on, or an `AppDelegate` that does not subclass `FlyckAppDelegate`.
@@ -96,6 +97,122 @@ await setBadge(0);
 - Actions can take text input with `textInput: true` or `{ placeholder, buttonTitle }`.
 
 Local scheduling uses `UNUserNotificationCenter` on iOS and `AlarmManager` with channels on Android.
+
+## Message notifications
+
+Give a notification a `conversation` and it shows the way a messaging app's does, with the sender's name and picture:
+
+- **Android** shows it in the shade's **Conversations** section, as a messaging-style notification. Each new message is added to the chat's one notification, which keeps the earlier ones. Long-pressing it offers **Priority conversation**.
+- **iOS** shows it as a communication notification, with the sender's picture over the app icon. Messages of one chat stack in one thread.
+
+<div className="grid gap-4 sm:grid-cols-2">
+  <Screenshot src="/media/notifications/android-conversation.webp" alt="Two Android conversation notifications from Flyck Chat. The Family group shows June Park's picture beside two of her messages and the user's reply between them, with a Reply button" />
+  <Screenshot src="/media/notifications/ios-communication.webp" alt="iOS communication notifications from Ilya Brandt and Lena Vogt, each with the sender's picture and the Flyck Chat icon in its corner" />
+</div>
+
+Long-pressing an Android conversation shows the conversation controls, which ordinary notifications don't have:
+
+<Screenshot src="/media/notifications/android-priority.webp" alt="The Saturday Climbing conversation's long-press menu on Android: Priority, Default and Silent" />
+
+```ts twoslash
+import { schedule } from "@flyck/notifications";
+declare const mayaAvatar: string;
+// ---cut---
+await schedule({
+  to: "/chats/$id",
+  params: { id: "maya" },
+  channel: "messages",
+  conversation: {
+    id: "maya",
+    messages: [{ text: "Coffee at 4?", sender: { id: "maya", name: "Maya Torres", avatar: mayaAvatar } }],
+    me: { name: "Sam" },
+  },
+  actions: [{ id: "reply", title: "Reply", textInput: { placeholder: "Message" } }],
+});
+```
+
+<TypeTable
+  type={{
+    "id": { type: "string", required: true, description: <>{"Stays the same for the chat. It names the Android conversation shortcut and the iOS thread, and the notification's id is "}<code>{"conversation:<id>"}</code>{" unless you pass "}<code>{"id"}</code>{"."}</> },
+    "messages": { type: "{ text: string; at?: Date | number; sender: ConversationPerson | \"me\" }[]", required: true, description: <>{"The new messages, oldest first. They are added to what the notification shows already, so pass only what arrived since the last one. "}<code>{"\"me\""}</code>{" is the user."}</> },
+    "title": { type: "string", description: <>{"The group's name. Required with "}<code>{"isGroup"}</code>{"."}</> },
+    "isGroup": { type: "boolean", default: "false", description: "A group chat: the title shows above each sender's name." },
+    "avatar": { type: "NotificationImage", description: "The group's picture." },
+    "me": { type: "{ name: string; avatar?: NotificationImage }", description: <>{"The user, shown beside their replies. "}<code>{"\"You\""}</code>{" when left out."}</> },
+  }}
+/>
+
+A `ConversationPerson` is `{ id, name, avatar? }`. Keep `id` the same for the same person. A `NotificationImage` is one of:
+
+- a bundled image: `import avatar from "./maya.png"`;
+- a file path or a `file://` URL;
+- an `https://` URL, downloaded off the main thread;
+- a `data:` URL.
+
+A picture that fails to load is left out, and the system shows its placeholder.
+
+With a `conversation`, `title` and `body` are optional. They are worked out from the messages, and only show where the platform has no conversation style.
+
+### Replies
+
+<Screenshot src="/media/notifications/android-reply.webp" alt="The Family conversation collapsed in the Android shade after an inline reply, showing Sam Rivera: On my way" />
+
+A `textInput` action replies to the conversation. As with other actions, the reply opens the app and goes to the target route's `onAction`. When `onAction` returns, the notification is posted again with the reply added as the user's message, which also ends Android's reply spinner. If `onAction` throws, or no route handles the reply, the notification is posted again as it was. `onAction` also gets the `conversationId`.
+
+```tsx twoslash
+import { createFileRoute } from "flyck";
+declare function sendMessage(chatId: string, text: string): Promise<void>;
+// ---cut---
+export const Route = createFileRoute("/chats/$id")({
+  notification: {
+    onAction: async ({ action, text, params }) => {
+      if (action === "reply" && text !== undefined) await sendMessage(params.id, text);
+    },
+  },
+});
+```
+
+### When the chat opens
+
+Call `clearConversation(id)` when the user opens the chat. It removes the chat's notifications and their history. On Android it also reports the conversation's shortcut as used, which Android uses to rank conversations.
+
+```tsx twoslash
+import { clearConversation } from "@flyck/notifications";
+import { useEffect } from "react";
+// ---cut---
+function Chat({ id }: { id: string }) {
+  useEffect(() => clearConversation(id), [id]);
+  return null;
+}
+```
+
+### While the app is open
+
+A message notification that arrives while the app is in the foreground goes through the route's [`notification.foreground`](#tap-routing), like any other notification. It gets `notification.conversationId`, so a chat can hide its own messages and show the others:
+
+```tsx twoslash
+import { createFileRoute } from "flyck";
+// ---cut---
+export const Route = createFileRoute("/chats/$id")({
+  notification: {
+    foreground: ({ params, notification }) => (notification.conversationId === params.id ? "none" : "banner"),
+  },
+});
+```
+
+- `"banner"`, the default, shows the system notification. On iOS that's a banner that is also added to Notification Center. On Android it pops up as a heads-up only on a channel with `importance: "high"`. On a lower channel it goes straight to the shade.
+- `"toast"` shows an in-app toast instead.
+- `"none"` drops it. On Android the chat's earlier messages stay in the shade.
+
+### Requirements
+
+- **iOS**: turn on `ios.communicationNotifications` and run `flyck setup`. The App ID needs the Communication Notifications capability, which Xcode's automatic signing adds. Without the entitlement, iOS shows the message as an ordinary notification, without the picture. Builds that aren't signed, such as `CODE_SIGNING_ALLOWED=NO` simulator builds, have no entitlements, so they show it that way too.
+- **Android**: nothing to set up. Each conversation gets a long-lived dynamic shortcut, which Android requires before it lists a notification under Conversations. Android shows conversations from Android 11; earlier versions show a messaging-style notification. Bubbles are not supported yet.
+
+### Push
+
+- **Android (FCM)**: send a data message with a `conversation` key holding the JSON of a `conversation`, with `at` in epoch milliseconds. The app shows it as a conversation whether it's running in the foreground or not. Picture URLs must be `https://`.
+- **iOS (APNs)**: a remote push needs a Notification Service Extension that builds the same `INSendMessageIntent` and calls `content.updating(from:)` before it shows. `@flyck/notifications` does not include that extension yet, so remote pushes show as ordinary notifications. Local message notifications work without it.
 
 ## Tap routing
 
