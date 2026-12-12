@@ -62,6 +62,25 @@ describe("flyck List", () => {
     expect(props.flyckListHandle).toEqual({ current: undefined });
   });
 
+  test("binds are timed only while onBind is set, and reach it with what the native list measured", () => {
+    const { create, act } = testRenderer;
+    const source = new ListDataSource();
+    act(() => {
+      create(<List dataSource={source as never} renderers={{}} />);
+    });
+    // Unit tests run without __DEV__, so the debug monitor is off: no timing at all.
+    expect(renderedLists.at(-1)!.onBind).toBeUndefined();
+    const seen: unknown[] = [];
+    act(() => {
+      create(<List dataSource={source as never} renderers={{}} onBind={(info) => seen.push(info)} />);
+    });
+    const onBind = renderedLists.at(-1)!.onBind as (info: unknown) => void;
+    const info = { type: "photo", index: 3, durationMs: 4.2, created: true };
+    onBind(info);
+    expect(seen).toEqual([info]);
+    expect(renderedLists.at(-1)!.prewarmRowsPerType).toBeUndefined();
+  });
+
   test("the ListView factory builds flyck's view for a flyck List and NitroUI's for any other", () => {
     render({});
     const factory = registry.factories.get("ListView")!;

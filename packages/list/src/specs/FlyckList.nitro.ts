@@ -82,6 +82,8 @@ export declare class FlyckListView extends View {
   setStickyItemIds(ids: string[]): void;
   showsVerticalScrollIndicator: boolean;
   showsHorizontalScrollIndicator: boolean;
+  /** The refresh rate of the display showing the list now, in Hz. Debug warnings take the frame budget from it. */
+  readonly refreshRate: number;
   applySnapshot(
     items: FlyckListItem[],
     animated: boolean,
@@ -104,6 +106,13 @@ export declare class FlyckListView extends View {
     onApplied: () => void,
   ): void;
   clearDataSource(): void;
+  /**
+   * iOS: cell roots to render ahead for each row type in the data that has fewer cells, bound to
+   * the nearest offscreen row of the type while the list is idle, so the first row of a type does
+   * not pay its first-use cost on screen. 0 turns it off. Default 1, at most 4. Android ignores it:
+   * a type's first bind costs no more there than any other.
+   */
+  setPrewarmRowsPerType(count: number): void;
   /** Scrolls to a scroll-axis offset in points, clamped to the content. Cancels the anchor. */
   scrollToOffset(offset: number, animated: boolean): void;
   /** @internal Device tests: behave as if a finger were (true) or were not (false) on the list. */

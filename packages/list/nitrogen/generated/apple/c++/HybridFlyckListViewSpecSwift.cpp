@@ -34,6 +34,10 @@ namespace margelo::nitro::flyck_list {
     return _swiftPart.setShowsHorizontalScrollIndicator(showsHorizontalScrollIndicator);
   }
 
+  double HybridFlyckListViewSpecSwift::getRefreshRate() {
+    return _swiftPart.getRefreshRate();
+  }
+
   // Methods
 
   void HybridFlyckListViewSpecSwift::setOnScroll(const swift::Optional<Callback<void(const ::FlyckList::FlyckListScrollEvent&)>>& callback) {
@@ -123,6 +127,13 @@ namespace margelo::nitro::flyck_list {
     }
   }
 
+  void HybridFlyckListViewSpecSwift::setPrewarmRowsPerType(double count) {
+    auto __result = _swiftPart.setPrewarmRowsPerType(count);
+    if (__result.hasError()) [[unlikely]] {
+      std::rethrow_exception(__result.error());
+    }
+  }
+
   void HybridFlyckListViewSpecSwift::scrollToOffset(double offset, bool animated) {
     auto __result = _swiftPart.scrollToOffset(offset, animated);
     if (__result.hasError()) [[unlikely]] {
@@ -153,6 +164,7 @@ namespace margelo::nitro::flyck_list {
     static const auto hybridClass = HybridClass::create<Class>([](HybridClass& clazz) {
       clazz.registerHybridProperty("showsVerticalScrollIndicator", &HybridFlyckListViewSpecSwift::getShowsVerticalScrollIndicator, &HybridFlyckListViewSpecSwift::setShowsVerticalScrollIndicator);
       clazz.registerHybridProperty("showsHorizontalScrollIndicator", &HybridFlyckListViewSpecSwift::getShowsHorizontalScrollIndicator, &HybridFlyckListViewSpecSwift::setShowsHorizontalScrollIndicator);
+      clazz.registerHybridProperty("refreshRate", &HybridFlyckListViewSpecSwift::getRefreshRate);
       clazz.registerHybridMethod("setOnScroll", &HybridFlyckListViewSpecSwift::setOnScroll);
       clazz.registerHybridMethod("setHorizontal", &HybridFlyckListViewSpecSwift::setHorizontal);
       clazz.registerHybridMethod("setRefreshControl", &HybridFlyckListViewSpecSwift::setRefreshControl);
@@ -164,6 +176,7 @@ namespace margelo::nitro::flyck_list {
       clazz.registerHybridMethod("applySnapshot", &HybridFlyckListViewSpecSwift::applySnapshot);
       clazz.registerHybridMethod("applySnapshotChanges", &HybridFlyckListViewSpecSwift::applySnapshotChanges);
       clazz.registerHybridMethod("clearDataSource", &HybridFlyckListViewSpecSwift::clearDataSource);
+      clazz.registerHybridMethod("setPrewarmRowsPerType", &HybridFlyckListViewSpecSwift::setPrewarmRowsPerType);
       clazz.registerHybridMethod("scrollToOffset", &HybridFlyckListViewSpecSwift::scrollToOffset);
       clazz.registerHybridMethod("simulateTouch", &HybridFlyckListViewSpecSwift::simulateTouch);
       clazz.registerHybridConstructor(&HybridFlyckListViewSpecSwift::constructor);

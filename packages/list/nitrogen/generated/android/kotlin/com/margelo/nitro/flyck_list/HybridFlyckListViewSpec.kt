@@ -41,6 +41,10 @@ abstract class HybridFlyckListViewSpec: com.margelo.nitro.renderer.HybridViewSpe
   @set:Keep
   abstract var showsHorizontalScrollIndicator: Boolean
 
+  @get:DoNotStrip
+  @get:Keep
+  abstract val refreshRate: Double
+
   // Methods
   @DoNotStrip
   @Keep
@@ -85,6 +89,10 @@ abstract class HybridFlyckListViewSpec: com.margelo.nitro.renderer.HybridViewSpe
   @DoNotStrip
   @Keep
   abstract fun clearDataSource(): Unit
+
+  @DoNotStrip
+  @Keep
+  abstract fun setPrewarmRowsPerType(count: Double): Unit
 
   @DoNotStrip
   @Keep

@@ -2,6 +2,8 @@ package com.margelo.nitro.flyck_list
 
 import android.content.Context
 import android.graphics.Color
+import android.hardware.display.DisplayManager
+import android.view.Display
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
@@ -204,6 +206,15 @@ class HybridFlyckListView private constructor(
   override var showsHorizontalScrollIndicator: Boolean
     get() = recycler.isHorizontalScrollBarEnabled
     set(value) { recycler.isHorizontalScrollBarEnabled = value }
+
+  // The current mode's rate: Power saving or an adaptive display can drop it to 60 Hz.
+  override val refreshRate: Double
+    get() {
+      val display = recycler.display
+        ?: (AndroidHost.context.getSystemService(Context.DISPLAY_SERVICE) as? DisplayManager)
+          ?.getDisplay(Display.DEFAULT_DISPLAY)
+      return (display?.refreshRate ?: 60f).toDouble()
+    }
 
   override fun setOnScroll(callback: Callback<(FlyckListScrollEvent) -> Unit>?) {
     onScroll = callback
@@ -853,6 +864,11 @@ class HybridFlyckListView private constructor(
     completion = null
     callback?.callSync()
   }
+
+  // iOS prewarms a cell per new row type (its first row of a type cost 6-16 ms). On Android the
+  // first bind of a type costs no more than any other bind into a new cell (0.4-0.9 ms for the
+  // list bench's photo row in a Release build), so prewarming there had nothing to save.
+  override fun setPrewarmRowsPerType(count: Double) {}
 
   override fun close() {
     if (closed) return
