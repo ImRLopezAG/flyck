@@ -169,7 +169,35 @@ export const Notification = createNotification("photo-message")({
 
 `notify` renders the view to the same JSON layout widgets use and sends it with the notification. No JavaScript runs when the notification is drawn.
 
-{/* notification-view-screenshots */}
+<DeviceShot
+  src="/media/notifications/android-system.webp"
+  alt="The Android notification shade with three chat notifications in the system's standard look: app icon, title, text and a Reply button"
+  caption="Android: without expanded, notifications keep the system's look"
+/>
+
+<DeviceShot
+  src="/media/notifications/android-expanded.webp"
+  alt="An expanded Android notification from Flyck Chat: a round avatar beside the name June and the group Family, a wide photo of a bicycle by a wooden wall, and a Reply button"
+  caption="Android: the expanded view, as RemoteViews inside the system's decoration"
+/>
+
+<DeviceShot
+  src="/media/notifications/android-dark.webp"
+  alt="The same expanded Android notification in dark mode, with light text on a dark background"
+  caption="Android: dark mode, switched natively without the app"
+/>
+
+<DeviceShot
+  src="/media/notifications/ios-banner.webp"
+  alt="An iOS banner from Flyck Chat reading Noor Haddad, Photo"
+  caption="iOS: the banner is always the system's"
+/>
+
+<DeviceShot
+  src="/media/notifications/ios-expanded.webp"
+  alt="A long-pressed iOS notification showing a round avatar, the name Noor Haddad, Photo, and a wide photo of a city street, above the reply field"
+  caption="iOS: long-pressed, the content extension draws the expanded view"
+/>
 
 | | Android | iOS |
 | --- | --- | --- |
