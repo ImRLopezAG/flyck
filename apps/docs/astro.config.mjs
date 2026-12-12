@@ -1,6 +1,3 @@
-import { createRequire } from "node:module";
-import { dirname } from "node:path";
-import { fileURLToPath } from "node:url";
 import { defineConfig } from "astro/config";
 import react from "@astrojs/react";
 import tailwindcss from "@tailwindcss/vite";
@@ -11,36 +8,14 @@ import { rehypeCodeDefaultOptions } from "fumadocs-core/mdx-plugins";
 import { transformerTwoslash } from "fumadocs-twoslash";
 import { createFileSystemTypesCache } from "fumadocs-twoslash/cache-fs";
 import { createFileSystemGeneratorCache, createGenerator } from "fumadocs-typescript";
-
-const packages = fileURLToPath(new URL("../../packages/", import.meta.url));
-// The docs app doesn't depend on Nitro UI; snippets resolve it where flyck does.
-const nitroRenderer = dirname(createRequire(`${packages}flyck/package.json`).resolve("nitro-ui-renderer/package.json"));
+import { twoslashCacheKey, twoslashOptions } from "./twoslash.config.mjs";
 
 // `ts twoslash` / `tsx twoslash` code blocks type-check against the workspace's source, so hover
 // types need no build.
 const twoslash = transformerTwoslash({
-  typesCache: createFileSystemTypesCache({ dir: "node_modules/.cache/twoslash" }),
-  twoslashOptions: {
-    // Snippets are fragments: a file route's path is only typed once a generated route tree
-    // registers it, so compiler errors don't fail the build. Hover types still resolve.
-    handbookOptions: { noErrors: true },
-    compilerOptions: {
-      jsx: "react-jsx",
-      moduleResolution: "bundler",
-      module: "esnext",
-      target: "esnext",
-      strict: true,
-      skipLibCheck: true,
-      paths: {
-        flyck: [`${packages}flyck/src/index.ts`],
-        "flyck/*": [`${packages}flyck/src/*/index.ts`, `${packages}flyck/src/*.ts`],
-        "@flyck/ui": [`${packages}ui/src/index.ts`],
-        "@flyck/ui/ios": [`${packages}ui/src/ios/index.ts`],
-        "@flyck/ui/android": [`${packages}ui/src/android/index.ts`],
-        "nitro-ui-renderer": [nitroRenderer],
-      },
-    },
-  },
+  // The cache is keyed by code alone, so its folder is keyed by the options.
+  typesCache: createFileSystemTypesCache({ dir: `node_modules/.cache/twoslash/${twoslashCacheKey}` }),
+  twoslashOptions,
 });
 
 // `<auto-type-table path name />` in MDX becomes a static TypeTable at build time.
