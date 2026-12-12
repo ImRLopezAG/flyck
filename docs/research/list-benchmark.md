@@ -14,6 +14,10 @@ gfx p90, and CPU on Android slow/prepend), and memory in most scenarios. The com
 NitroUI renders each row's React content on the UI thread. Simulator and emulator numbers;
 read them as relative.
 
+**Binary size.** What the native list adds to an app's download, next to FlashList and Legend List,
+is in [list-binary-cost.md](list-binary-cost.md): 62.5 KiB on Android and 83.1 KiB on iOS, now
+shipped only to apps that install `@flyck/list`.
+
 ## Fifth round (2026-12-11): the emulator settled, and what the losses are made of
 
 **Short version.** Most of round four's Android regression was the emulator, not Nitro UI 0.6.0
