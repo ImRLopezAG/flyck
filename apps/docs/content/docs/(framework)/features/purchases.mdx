@@ -40,12 +40,14 @@ import { purchaseOptions } from "../purchases";
 export const Route = createRootRoute({ purchases: purchaseOptions });
 ```
 
-| Option | What it does |
-| --- | --- |
-| `products` | Product id to `'subscription'`, `'nonConsumable'` or `'consumable'`. |
-| `entitlements` | Entitlement name to the product ids that grant it. |
-| `verify(transaction)` | Optional. Without it, purchases are verified on device (StoreKit 2 JWS on iOS, Play Billing on Android). With it, the receipt goes to your backend, which must check the signature, app identity, ownership, expiry and revocation. Its answer is cached for an hour per transaction and receipt, so a revocation on your backend shows within the hour. |
-| `deliver(transaction)` | Required to buy consumables. It runs before the purchase is finished, and may run again after a crash, so credit and de-duplicate by `transaction.id` atomically. Reject on failure and the store offers the transaction again. `buy` of a consumable without `deliver` rejects. |
+<TypeTable
+  type={{
+    "products": { type: "Record<string, ProductType>", required: true, description: <>{"Product id to "}<code>{"'subscription'"}</code>{", "}<code>{"'nonConsumable'"}</code>{" or "}<code>{"'consumable'"}</code>{"."}</> },
+    "entitlements": { type: "Record<string, string[]>", required: true, description: <>{"Entitlement name to the product ids that grant it."}</> },
+    "verify": { type: "(transaction: PurchaseTransaction) => Promise<boolean>", description: <>{"Without it, purchases are verified on device (StoreKit 2 JWS on iOS, Play Billing on Android). With it, the receipt goes to your backend, which must check the signature, app identity, ownership, expiry and revocation. Its answer is cached for an hour per transaction and receipt, so a revocation on your backend shows within the hour."}</> },
+    "deliver": { type: "(transaction: PurchaseTransaction) => Promise<void>", description: <>{"Required to buy consumables. It runs before the purchase is finished, and may run again after a crash, so credit and de-duplicate by "}<code>{"transaction.id"}</code>{" atomically. Reject on failure and the store offers the transaction again. "}<code>{"buy"}</code>{" of a consumable without "}<code>{"deliver"}</code>{" rejects."}</> },
+  }}
+/>
 
 A `PurchaseTransaction` is `{ id, productId, receipt, verified, expiresAt?, revoked? }`. The receipt is store-signed. Never send it to telemetry or logs.
 

@@ -51,11 +51,13 @@ export const Route = createRootRoute({
 });
 ```
 
-| Option | Values |
-| --- | --- |
-| `adapter` | A `FlagsAdapter`: `{ name, fetch({ userId }) }`, where `fetch` resolves with every flag for the user. A rejected fetch keeps the cached values. |
-| `cache` | `'mmkv'`, the only value. |
-| `refresh` | `'onForeground'`, the default. Flags are also fetched once at start. |
+<TypeTable
+  type={{
+    "adapter": { type: "FlagsAdapter", required: true, description: <><code>{"{ name, fetch({ userId }) }"}</code>{", where "}<code>{"fetch"}</code>{" resolves with every flag for the user. A rejected fetch keeps the cached values."}</> },
+    "cache": { type: "\"mmkv\"", description: <>{"Where values are kept for the next cold start. "}<code>{"'mmkv'"}</code>{" is the only value."}</> },
+    "refresh": { type: "\"onForeground\"", default: "\"onForeground\"", description: <>{"When values are fetched again. Flags are also fetched once at start."}</> },
+  }}
+/>
 
 Built-in adapters:
 

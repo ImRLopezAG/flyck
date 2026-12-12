@@ -49,12 +49,7 @@ Bar items and a bottom toolbar use `toolbarItems` and header bar items (`HeaderB
 
 Routes take TanStack's `onEnter`, `onStay` and `onLeave` per history entry, plus native events:
 
-| Option | Fires |
-| --- | --- |
-| `onFocus` | The screen became a visible top screen, including on a tab switch |
-| `onBlur` | The screen stopped being a visible top screen |
-| `onBeforeRemove` | Before removal by back, swipe, Android Back, sheet swipe or router `back`. Needs `navigationFixes`. |
-| `onTabPress` | On a tab route: the user tapped its bar item, before the tab is selected, or before the selected tab's re-tap pops its stack or scrolls to the top. `preventDefault()` cancels the tap. A router navigation into the tab does not fire it. Needs the patched nitro-ui-navigation. |
+<auto-type-table path="../../../../../../packages/flyck/src/router/augment.ts" name="NativeRouteEvents" />
 
 Pushing `/notes/42` blurs `/notes` without `onLeave`. Popping fires `onLeave` for `/notes/42` only.
 

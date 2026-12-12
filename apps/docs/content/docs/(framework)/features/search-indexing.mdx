@@ -39,12 +39,15 @@ export const Route = createFileRoute("/notes/$id")({
 });
 ```
 
-| Field | Notes |
-| --- | --- |
-| `title` | Required. An entry with an empty title is not indexed. |
-| `description`, `keywords` | Text and words that match the page. Long text is clipped at 500 characters, and at most 50 keywords are kept. |
-| `thumbnail` | An absolute path or `file://` URL of the result's image. |
-| `expires` | A `Date` or epoch milliseconds. An entry past it leaves the index. |
+<TypeTable
+  type={{
+    "title": { type: "string", required: true, description: <>{"An entry with an empty title is not indexed."}</> },
+    "description": { type: "string", description: <>{"Text that matches the page. Long text is clipped at 500 characters."}</> },
+    "keywords": { type: "string[]", description: <>{"Words that match the page. At most 50 are kept."}</> },
+    "thumbnail": { type: "string", description: <>{"An absolute path or "}<code>{"file://"}</code>{" URL of the result's image."}</> },
+    "expires": { type: "Date | number", description: <>{"A "}<code>{"Date"}</code>{" or epoch milliseconds. An entry past it leaves the index."}</> },
+  }}
+/>
 
 `index: false` keeps a route and its children out. A function returning `false` skips that page. A route that sets `linking: false` cannot be indexed, because a result would open it.
 

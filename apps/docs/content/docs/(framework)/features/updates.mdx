@@ -36,11 +36,9 @@ Put the printed public key and your manifest URL in app.json, then run `flyck se
 }]
 ```
 
-| Option | Notes |
-| --- | --- |
-| `url` | The manifest URL. `{platform}` becomes `ios` or `android` at setup; `{runtimeVersion}` becomes the binary's runtime version at runtime. Must be `https`, except on `127.0.0.1` or `localhost`. |
-| `publicKey` | Base64 of a raw ed25519 public key. With it, every manifest must carry a valid signature; without it updates are only hash-checked. Set it for production. |
-| `runtimeVersion` | Which binaries an update runs on. Defaults to the app version (`CFBundleShortVersionString` / `versionName`). Change it whenever native code, native dependencies, React or Nitro UI change. |
+<auto-type-table path="../../../../../../packages/updates/src/plugin/options.ts" name="UpdatesPluginOptions" />
+
+`{platform}` in `url` becomes `ios` or `android` at setup, and `{runtimeVersion}` becomes the binary's runtime version at runtime. The URL must be `https`, except on `127.0.0.1` or `localhost`. Without `publicKey`, updates are only hash-checked, so set it for production. Change `runtimeVersion` whenever native code, native dependencies, React or Nitro UI change.
 
 Setup writes these into Info.plist (`FlyckUpdatesURL`, `FlyckUpdatesPublicKey`, `FlyckUpdatesRuntimeVersion`) and AndroidManifest.xml meta-data, so the native side reads them before any JavaScript runs and a downloaded bundle cannot change them.
 

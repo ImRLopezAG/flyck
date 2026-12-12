@@ -62,15 +62,7 @@ export const Route = createFileRoute("/notes/filters")({
 });
 ```
 
-| Option | Notes |
-| --- | --- |
-| `detents` | The heights it rests at: `'medium'` (half the screen), `'large'` (all of it) or a fraction above 0 and at most 1. Defaults to `['medium', 'large']`. Android allows at most three. |
-| `initialDetent` | The height it opens at. Defaults to the lowest. |
-| `grabber` | Whether a grabber shows at its top edge. Defaults to `true`. |
-| `cornerRadius` | The radius of its top corners. Defaults to the platform's own. |
-| `dismissible` | `false` keeps the user from closing it: swipe-down, a tap outside it and Android Back do nothing, though the router can still go back. A dismissible sheet asks the route's `onBeforeRemove` first. Defaults to `true`. |
-| `backgroundInteraction` | Whether the screens below stay undimmed and take touches: `true` at every height, or a detent to allow it up to that height. iOS only distinguishes heights, and Android applies it at every height. |
-| `param` | The search param that holds the current detent, so `myapp://notes/filters?detent=large` opens the sheet at large. It is used when the route has a `validateSearch`, and `false` turns it off. Defaults to `detent`. |
+<auto-type-table path="../../../../../../packages/flyck/src/native/sheet.ts" name="SheetOptions" />
 
 Inside the sheet, `useSheet()` returns `{ detent, setDetent }`. `detent` follows the user's drags, and `setDetent` moves the sheet to one of its detents, through the URL when a search param is bound. A drag to another height is written back to that param, replacing the history entry.
 
@@ -94,13 +86,7 @@ export const Route = createFileRoute("/compose")({
 });
 ```
 
-| Option | Notes |
-| --- | --- |
-| `headerLeftItems` | Buttons at the leading edge, after the back button, in order, before `headerLeft`. |
-| `headerRightItems` | Buttons at the trailing edge, in order, before `headerRight`. Each is its own `UIBarButtonItem` (its own Liquid Glass capsule on iOS 26), and Material top-bar actions on Android, which moves those without room into the overflow menu. |
-| `toolbarItems` | A toolbar at the bottom of the screen: above the home indicator on iOS, a bottom bar on Android. |
-| `headerBackTitle` | The title of this screen's back button on iOS, in place of the previous screen's title. |
-| `headerBackVisible` | Whether the bar shows a back button. The iOS edge swipe still goes back. Defaults to `true`. |
+<auto-type-table path="../../../../../../packages/flyck/src/native/screenOptions.tsx" name="BarItemScreenOptions" />
 
 A bar item is `{ title, icon?, disabled?, style?, group?, onPress?, menu?, to?, params?, search?, ios?, android? }`. `style: "prominent"` marks the confirming action, such as Save: tinted Liquid Glass on iOS 26 and a text action in the primary colour on Android. On iOS 26 neighbouring items share one capsule until their `group` changes. `icon` is an SF Symbol name on iOS and a drawable name on Android. `menu` opens native menu entries instead of pressing, and `to` navigates. `ios` and `android` hold per-platform overrides, and `ios.systemItem` draws a system item such as `close`, `done`, `cancel`, `save`, `add` or `edit`.
 

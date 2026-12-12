@@ -51,10 +51,12 @@ flyck prepare: @flyck/device:   added: haptics, review
 flyck prepare: @flyck/device:   native code changed: rebuild the app (nitro-ui ios / nitro-ui android).
 ```
 
-| Option    | Default  | Meaning                                                                                                                                              |
-| --------- | -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `modules` | `"auto"` | A list of `audio`, `clipboard`, `haptics`, `image-picker`, `review`, or `"auto"` to link exactly what the code imports.                                  |
-| `strict`  | `false`  | A module in the list that nothing imports fails `flyck prepare` (and `--check`) instead of warning. The bundle never checks it (a test bundle sees only part of the app).                                                    |
+<TypeTable
+  type={{
+    "modules": { type: "\"auto\" | DeviceModuleName[]", default: "\"auto\"", description: <>{"A list of "}<code>{"audio"}</code>{", "}<code>{"clipboard"}</code>{", "}<code>{"haptics"}</code>{", "}<code>{"image-picker"}</code>{", "}<code>{"review"}</code>{", or "}<code>{"\"auto\""}</code>{" to link exactly what the code imports."}</> },
+    "strict": { type: "boolean", default: "false", description: <>{"A module in the list that nothing imports fails "}<code>{"flyck prepare"}</code>{" (and "}<code>{"--check"}</code>{") instead of warning. The bundle never checks it (a test bundle sees only part of the app)."}</> },
+  }}
+/>
 
 A list wins over the imports: a listed module is linked even when nothing imports it yet (a warning, or an error with `strict`). A module the code imports but the list leaves out is always an error, because the call would fail on the device. `flyck prepare --check` writes nothing and fails when app.json is out of date, for CI; `--skip-native` syncs app.json without running `nitro-ui prepare`.
 
@@ -121,11 +123,7 @@ The call resolves when the request is handed to the system. Neither system says 
 const photos = await imagePicker.pick({ media: "images", limit: 5, quality: 0.8 });
 ```
 
-| Option | Default | |
-| --- | --- | --- |
-| `media` | `"images"` | `"images"`, `"videos"` or `"all"`. |
-| `limit` | `1` | The most items to pick. The system picker can cap it lower. |
-| `quality` | `1` | JPEG quality from 0 to 1 for images. `1` keeps the original file. |
+<auto-type-table path="../../../../../../packages/flyck/src/device/imagePicker.ts" name="PickOptions" />
 
 It resolves to the items in the order the user chose them, or to an empty list when the user cancels. Each item is copied into the app's cache, so it has a path your code can read:
 

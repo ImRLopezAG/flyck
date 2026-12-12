@@ -86,16 +86,18 @@ describe("testing", () => {
 
 ### Options
 
-| Option | Type | What it does |
-| --- | --- | --- |
-| `routeTree` | `AnyRoute` | Required. The route tree to mount. |
-| `initialUrl` | string | Where the app starts. The target's outlet gets its root entry beneath it. |
-| `incomingUrl` | `{ url, source }` | A native URL available at cold start, before the router mounts. |
-| `context` | object | Router context. |
-| `navigationFixes` | boolean | The router opt-in for apps that apply the nitro-ui-navigation patch. |
-| `linking` | `RouterLinkingOptions` | Such as the `prefixes` `openUrl` accepts. |
-| `restoreState` | `RestoreStateOptions` | Lets `killAndRestore` hand saved state to the relaunched app. |
-| `slots` | `SlotDefinition[]` | The slots the app root attaches. Pass `appSlots`, the app's generated slots, with the app's own route tree. Without it `router.slots` stays empty. |
+<TypeTable
+  type={{
+    "routeTree": { type: "AnyRoute", required: true, description: <>{"The route tree to mount."}</> },
+    "initialUrl": { type: "string", description: <>{"Where the app starts. The target's outlet gets its root entry beneath it."}</> },
+    "incomingUrl": { type: "{ url, source }", description: <>{"A native URL available at cold start, before the router mounts."}</> },
+    "context": { type: "object", description: <>{"Router context."}</> },
+    "navigationFixes": { type: "boolean", description: <>{"The router opt-in for apps that apply the nitro-ui-navigation patch."}</> },
+    "linking": { type: "RouterLinkingOptions", description: <>{"Such as the "}<code>{"prefixes"}</code>{" "}<code>{"openUrl"}</code>{" accepts."}</> },
+    "restoreState": { type: "RestoreStateOptions", description: <>{"Lets "}<code>{"killAndRestore"}</code>{" hand saved state to the relaunched app."}</> },
+    "slots": { type: "SlotDefinition[]", description: <>{"The slots the app root attaches. Pass "}<code>{"appSlots"}</code>{", the app's generated slots, with the app's own route tree. Without it "}<code>{"router.slots"}</code>{" stays empty."}</> },
+  }}
+/>
 
 ### The returned app
 

@@ -67,17 +67,9 @@ The order applies to the native tab bar on both platforms and to the router's ta
 
 A tab's `screen` options and its layout's `screenOptions` take these tab bar options:
 
-| Option | Notes |
-| --- | --- |
-| `title`, `tabBarIcon` | The label and the icon. Use `Platform.select` for a different icon on each platform. |
-| `tabBarBadge` | A count, text, or `true` for Material's dot badge on Android. iOS has no dot badge, so `true` shows none there. |
-| `tabBarActiveTintColor`, `tabBarBackgroundColor` | The selected tab's colour and the bar's background. |
-| `tabBarMinimizeBehavior` | iOS 26 and later: when the bar shrinks as content scrolls, `'automatic'` (the default), `'never'`, `'onScrollDown'` or `'onScrollUp'`. Read from the focused tab. |
-| `tabBarLabelVisibility` | Android only: `'labeled'` (the default, every label), `'auto'` (Material's own, which drops unselected labels from four tabs), `'selected'` or `'unlabeled'`. |
-| `tabBarSeedColor` | Android only: the Material 3 colour the bar's roles are seeded from. The router seeds it from the theme's primary colour. |
-| `tabRole: 'search'` | Makes the tab the search tab: `UISearchTab`, the round search button at the trailing end of the bar, on iOS 18 and later, and a tab with the search icon on Android. |
-| `tabHidden` | Leaves the tab out of the tab bar. It still shows while it is selected, as when the router navigates to it. |
-| `tabBarHidden` | Set by a screen to hide the whole tab bar while it shows. |
+<auto-type-table path="../../../../../../packages/flyck/node_modules/nitro-ui-navigation/src/TabNavigationOptions.ts" name="TabNavigationOptions" />
+
+The router seeds `tabBarSeedColor` from the theme's primary colour. A screen in a tab's stack hides the whole tab bar while it shows with the stack option `tabBarHidden`.
 
 ```tsx twoslash
 import { createFileRoute } from "flyck";

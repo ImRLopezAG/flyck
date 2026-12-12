@@ -119,10 +119,12 @@ export const Route = createFileRoute("/chat/$id")({
 });
 ```
 
-| Option | What it does |
-| --- | --- |
-| `foreground({ data, params, notification })` | How a notification that arrives while this route is on screen shows: `'banner'` (the system banner), `'toast'` (an in-app [toast](/docs/ui/toast) whose tap opens it like a notification tap) or `'none'`. `params` are the route's. |
-| `onAction({ action, text, data, params, notificationId, url })` | Hears action buttons and replies, including text input, on notifications whose URL opens this route. |
+<TypeTable
+  type={{
+    "foreground": { type: "({ data, params, notification }) => \"banner\" | \"toast\" | \"none\"", default: "\"banner\"", description: <>{"How a notification that arrives while this route is on screen shows: "}<code>{"'banner'"}</code>{" (the system banner), "}<code>{"'toast'"}</code>{" (an in-app "}<a href="/docs/ui/toast">{"toast"}</a>{" whose tap opens it like a notification tap) or "}<code>{"'none'"}</code>{". "}<code>{"params"}</code>{" are the route's."}</> },
+    "onAction": { type: "({ action, text, data, params, notificationId, url }) => void | Promise<void>", description: <>{"Hears action buttons and replies, including text input, on notifications whose URL opens this route."}</> },
+  }}
+/>
 
 The nearest route that sets one wins, and `__root`'s is the default. Without any, foreground notifications show as banners.
 

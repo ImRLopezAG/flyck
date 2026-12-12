@@ -35,14 +35,16 @@ Only `image` is required. It is the iOS icon, and the Android foreground when `a
 
 With `image` alone, Android uses the full-bleed 1024 px icon as the foreground. The launcher crops it to its centre two thirds, so the glyph looks zoomed in and the white default background never shows. Set `android.foreground` for a proper adaptive icon.
 
-| Key | What it must be |
-| --- | --- |
-| `image` | A **1024×1024 opaque PNG**: no alpha channel, background edge to edge, no rounded corners or shadow. The system applies the mask. |
-| `ios.dark` | iOS 18 dark appearance. A 1024×1024 PNG with a **transparent background**: the system draws the dark backdrop. Keep the glyph in colour, a little brighter. |
-| `ios.tinted` | iOS 18 tinted appearance. A 1024×1024 **grayscale** PNG on transparency: white for the main shape, mid-greys for the secondary ones. The system multiplies the tint over its luminance. |
-| `android.foreground` | A square PNG of **at least 432 px**: the 108 dp canvas at xxxhdpi. Transparent around the glyph, and all artwork inside the centred **66 dp safe zone** (264 px of 432). Launchers crop the rest. |
-| `android.background` | A `#rrggbb` colour or a square PNG of at least 432 px, full bleed. Defaults to white. |
-| `android.monochrome` | Android 13 themed icons. One flat colour on alpha, same canvas and safe zone; the system recolours it. Without it, themed icons fall back to the normal icon. |
+<TypeTable
+  type={{
+    "image": { type: "string", required: true, description: <>{"A "}<strong>{"1024×1024 opaque PNG"}</strong>{": no alpha channel, background edge to edge, no rounded corners or shadow. The system applies the mask. It fills every slot the platform keys leave out."}</> },
+    "ios.dark": { type: "string", description: <>{"iOS 18 dark appearance. A 1024×1024 PNG with a "}<strong>{"transparent background"}</strong>{": the system draws the dark backdrop. Keep the glyph in colour, a little brighter."}</> },
+    "ios.tinted": { type: "string", description: <>{"iOS 18 tinted appearance. A 1024×1024 "}<strong>{"grayscale"}</strong>{" PNG on transparency: white for the main shape, mid-greys for the secondary ones. The system multiplies the tint over its luminance."}</> },
+    "android.foreground": { type: "string", default: "image", description: <>{"A square PNG of "}<strong>{"at least 432 px"}</strong>{": the 108 dp canvas at xxxhdpi. Transparent around the glyph, and all artwork inside the centred "}<strong>{"66 dp safe zone"}</strong>{" (264 px of 432). Launchers crop the rest."}</> },
+    "android.background": { type: "string", default: "\"#ffffff\"", description: <>{"A "}<code>{"#rrggbb"}</code>{" colour or a square PNG of at least 432 px, full bleed."}</> },
+    "android.monochrome": { type: "string", description: <>{"Android 13 themed icons. One flat colour on alpha, same canvas and safe zone; the system recolours it. Without it, themed icons fall back to the normal icon."}</> },
+  }}
+/>
 
 Leaving out `ios.dark` or `ios.tinted` lets iOS derive that appearance from `image`.
 

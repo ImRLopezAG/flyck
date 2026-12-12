@@ -37,10 +37,12 @@ It also forces router-core's client build of `isServer`. Router-core would other
 
 Typed, build-time environment variables. You declare them with `defineEnv` from `@flyck/env` in a schema module.
 
-| Option | Default | What it does |
-| --- | --- | --- |
-| `prefix` | `"NITRO_PUBLIC_"` | Only variables whose names start with this reach the bundle. |
-| `schema` | `"env.ts"` | The module that calls `defineEnv`, relative to `srcDirectory`. |
+<TypeTable
+  type={{
+    "prefix": { type: "string", default: "\"NITRO_PUBLIC_\"", description: <>{"Only variables whose names start with this reach the bundle."}</> },
+    "schema": { type: "string", default: "\"env.ts\"", description: <>{"The module that calls "}<code>{"defineEnv"}</code>{", relative to "}<code>{"srcDirectory"}</code>{"."}</> },
+  }}
+/>
 
 The schema module may export only `defineEnv` results, and each export name must be a plain identifier. Values are inlined as frozen objects.
 
@@ -52,12 +54,14 @@ The schema module may export only `defineEnv` results, and each export name must
 
 Extracts source-first messages, checks and rewrites them, and serves lazy per-locale catalogs. The runtime lives in `@flyck/i18n`.
 
-| Option | Default | What it does |
-| --- | --- | --- |
-| `locales` | required | Every locale the app ships, including `sourceLocale`. Non-empty. |
-| `sourceLocale` | `"en"` | The locale messages are written in. Must be one of `locales`. |
-| `catalogsDir` | `"locales"` | Where catalogs live, relative to `srcDirectory`: `messages.pot` for the source locale, `<locale>.po` for each other one. |
-| `include` | `["src/**/*.{ts,tsx}"]` | Globs of source files to extract. The default follows `srcDirectory`. |
+<TypeTable
+  type={{
+    "locales": { type: "string[]", required: true, description: <>{"Every locale the app ships, including "}<code>{"sourceLocale"}</code>{". Non-empty."}</> },
+    "sourceLocale": { type: "string", default: "\"en\"", description: <>{"The locale messages are written in. Must be one of "}<code>{"locales"}</code>{"."}</> },
+    "catalogsDir": { type: "string", default: "\"locales\"", description: <>{"Where catalogs live, relative to "}<code>{"srcDirectory"}</code>{": "}<code>{"messages.pot"}</code>{" for the source locale, "}<code>{"<locale>.po"}</code>{" for each other one."}</> },
+    "include": { type: "string[]", default: "[\"src/**/*.{ts,tsx}\"]", description: <>{"Globs of source files to extract. The default follows "}<code>{"srcDirectory"}</code>{"."}</> },
+  }}
+/>
 
 ```json title="app.json"
 ["@flyck/i18n/plugin", { "locales": ["en", "es"] }]
@@ -67,33 +71,39 @@ Extracts source-first messages, checks and rewrites them, and serves lazy per-lo
 
 Wires a Turso or Drizzle database into the router entry and bundles Drizzle migrations. The runtime lives in `@flyck/db`.
 
-| Option | Default | What it does |
-| --- | --- | --- |
-| `database` | required | App module default-exporting a Turso database, a Drizzle database, or a promise for either. |
-| `migrations` | `"drizzle"` | `drizzle-kit generate` output directory. Migrations are read at build time; drizzle-kit never runs on device. |
-| `routerEntry` | `"./router.tsx"` | Relative to `srcDirectory`. Must match `flyck/plugin`'s `routerEntry`. |
-| `srcDirectory` | `"src"` | Must match `flyck/plugin`'s `srcDirectory` when that is not the default. |
+<TypeTable
+  type={{
+    "database": { type: "string", required: true, description: <>{"App module default-exporting a Turso database, a Drizzle database, or a promise for either."}</> },
+    "migrations": { type: "string", default: "\"drizzle\"", description: <><code>{"drizzle-kit generate"}</code>{" output directory. Migrations are read at build time; drizzle-kit never runs on device."}</> },
+    "routerEntry": { type: "string", default: "\"./router.tsx\"", description: <>{"Relative to "}<code>{"srcDirectory"}</code>{". Must match "}<code>{"flyck/plugin"}</code>{"'s "}<code>{"routerEntry"}</code>{"."}</> },
+    "srcDirectory": { type: "string", default: "\"src\"", description: <>{"Must match "}<code>{"flyck/plugin"}</code>{"'s "}<code>{"srcDirectory"}</code>{" when that is not the default."}</> },
+  }}
+/>
 
 ## `@flyck/notifications/plugin`
 
 Validates notification settings that `flyck setup` writes natively.
 
-| Option | Type | What it does |
-| --- | --- | --- |
-| `ios.mode` | `"development"` \| `"production"` | APNs environment of the `aps-environment` entitlement. Defaults to `development`. |
-| `ios.provisional` | boolean | Ask for provisional authorization: notifications arrive quietly, without a prompt. |
-| `android.provider` | `"fcm"` | Turns on Firebase Cloud Messaging push. Local notifications work without it. |
-| `android.channels` | array of `{ id, name, importance?, description? }` | Android channels. `importance` is `min`, `low`, `default` or `high`. |
+<TypeTable
+  type={{
+    "ios.mode": { type: "\"development\" | \"production\"", description: <>{"APNs environment of the "}<code>{"aps-environment"}</code>{" entitlement. Defaults to "}<code>{"development"}</code>{"."}</> },
+    "ios.provisional": { type: "boolean", description: <>{"Ask for provisional authorization: notifications arrive quietly, without a prompt."}</> },
+    "android.provider": { type: "\"fcm\"", description: <>{"Turns on Firebase Cloud Messaging push. Local notifications work without it."}</> },
+    "android.channels": { type: "array of { id, name, importance?, description? }", description: <>{"Android channels. "}<code>{"importance"}</code>{" is "}<code>{"min"}</code>{", "}<code>{"low"}</code>{", "}<code>{"default"}</code>{" or "}<code>{"high"}</code>{"."}</> },
+  }}
+/>
 
 ## `@flyck/telemetry/plugin`
 
 Declares the native crash reporter and keeps telemetry in the bundle. List it yourself: `flyck add telemetry` installs the package but doesn't write the entry, because native crash reporting starts before your consent screen.
 
-| Option | Type | What it does |
-| --- | --- | --- |
-| `native.sentry` | `{ dsn, release?, environment? }` | Starts Sentry natively before JavaScript. `dsn` is a DSN or `{ "env": "NAME" }`. |
-| `posthog` | boolean | Keeps the PostHog adapter in the bundle. |
-| `sourceMaps` | boolean | Deprecated, and has no effect. Nitro UI 0.5.0 and later write Release source maps by themselves. |
+<TypeTable
+  type={{
+    "native.sentry": { type: "{ dsn, release?, environment? }", description: <>{"Starts Sentry natively before JavaScript. "}<code>{"dsn"}</code>{" is a DSN or "}<code>{"{ \"env\": \"NAME\" }"}</code>{"."}</> },
+    "posthog": { type: "boolean", description: <>{"Keeps the PostHog adapter in the bundle."}</> },
+    "sourceMaps": { type: "boolean", deprecated: true, description: <>{"Deprecated, and has no effect. Nitro UI 0.5.0 and later write Release source maps by themselves."}</> },
+  }}
+/>
 
 ```json title="app.json"
 ["@flyck/telemetry/plugin", { "native": { "sentry": { "dsn": { "env": "SENTRY_DSN" } } } }]

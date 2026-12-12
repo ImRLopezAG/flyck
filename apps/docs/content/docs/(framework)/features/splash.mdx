@@ -52,18 +52,20 @@ Image and video paths are relative to the app's [`public/` folder](/docs/getting
 ]
 ```
 
-| Key | Meaning |
-| --- | --- |
-| `backgroundColor` | The launch layer color, `#rrggbb`. |
-| `image` | The launch layer's centered image, relative to `public/`. |
-| `dark` | `backgroundColor` and `image` for dark mode. |
-| `intro.video` | A muted video played after launch. Needs `@flyck/splash`. |
-| `intro.image` | An image shown after launch instead of a video. |
-| `intro.resizeMode` | `"contain"` or `"cover"`. |
-| `intro.until` | `"ended"`: wait for the video to finish. |
-| `intro.minDurationMs` | The shortest time the intro shows. |
-| `intro.maxDurationMs` | Required. The overlay fades by then even if a loader is still pending. |
-| `intro.respectReduceMotion` | Skip the intro when reduced motion is on. |
+<TypeTable
+  type={{
+    "backgroundColor": { type: "string", description: <>{"The launch layer color, "}<code>{"#rrggbb"}</code>{"."}</> },
+    "image": { type: "string", description: <>{"The launch layer's centered image, relative to "}<code>{"public/"}</code>{"."}</> },
+    "dark": { type: "{ backgroundColor?: string; image?: string }", description: <><code>{"backgroundColor"}</code>{" and "}<code>{"image"}</code>{" for dark mode."}</> },
+    "intro.video": { type: "string", description: <>{"A muted video played after launch. Needs "}<code>{"@flyck/splash"}</code>{"."}</> },
+    "intro.image": { type: "string", description: <>{"An image shown after launch instead of a video."}</> },
+    "intro.resizeMode": { type: "\"contain\" | \"cover\"", description: <>{"How the intro fills the screen."}</> },
+    "intro.until": { type: "\"ended\"", description: <><code>{"\"ended\""}</code>{": wait for the video to finish."}</> },
+    "intro.minDurationMs": { type: "number", description: <>{"The shortest time the intro shows."}</> },
+    "intro.maxDurationMs": { type: "number", required: true, description: <>{"The overlay fades by then even if a loader is still pending. Required when "}<code>{"intro"}</code>{" is set."}</> },
+    "intro.respectReduceMotion": { type: "boolean", description: <>{"Skip the intro when reduced motion is on."}</> },
+  }}
+/>
 
 An intro needs either `video` or `image`.
 

@@ -126,13 +126,9 @@ createAuth(adapter, {
 });
 ```
 
-| Option | Notes |
-| --- | --- |
-| `enabled()` | Whether the lock is on, such as a user setting. Read on start, sign-in and each return from the background. |
-| `lockAfter` | How long the app may stay in the background before it locks: milliseconds or a string such as `'30s'`, `'5m'` or `'1h'`. Defaults to 0, so every return locks. |
-| `allowDeviceCredential` | Accepts the device passcode, PIN or pattern too. A new enrollment then keeps the session. |
-| `lockRoute` | A route that shows the lock screen. Locked navigations redirect to it with the target in `?redirect=`. Without it a built-in `LockScreen` covers the app. |
-| `prompt` | The prompt's text. Defaults to "Unlock". |
+<auto-type-table path="../../../../../../packages/auth/src/lock/createLock.ts" name="BiometricLockOptions" />
+
+`lockAfter` also takes a string such as `'30s'`, `'5m'` or `'1h'`.
 
 - On cold start the splash stays up until unlock succeeds, and a cancel shows the lock screen with a retry action.
 - After `lockAfter` in the background, the lock screen shows on return, and the app-switcher snapshot is obscured. The built-in lock screen also shows above every sheet, modal and toast.

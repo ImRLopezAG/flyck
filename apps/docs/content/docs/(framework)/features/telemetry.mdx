@@ -92,11 +92,13 @@ export const Route = createFileRoute("/notes/$id")({
 ["@flyck/telemetry/plugin", { "native": { "sentry": { "dsn": { "env": "SENTRY_DSN" } } }, "posthog": true }]
 ```
 
-| Option | What it does |
-| --- | --- |
-| `native.sentry.dsn` | A DSN, or `{ env: NAME }` to read it from an environment variable. The build fails clearly when the variable is missing. `release` and `environment` are optional strings. |
-| `posthog` | `true` when the app sends app interactions to PostHog, so the privacy manifest declares them. |
-| `sourceMaps` | Deprecated, and has no effect. Nitro UI 0.5.0 and later write a source map on every native Release build. |
+<TypeTable
+  type={{
+    "native.sentry": { type: "{ dsn: string | { env: string }; release?: string; environment?: string }", description: <><code>{"dsn"}</code>{" is a DSN, or "}<code>{"{ env: NAME }"}</code>{" to read it from an environment variable. The build fails clearly when the variable is missing. "}<code>{"release"}</code>{" and "}<code>{"environment"}</code>{" are optional strings."}</> },
+    "posthog": { type: "boolean", description: <><code>{"true"}</code>{" when the app sends app interactions to PostHog, so the privacy manifest declares them."}</> },
+    "sourceMaps": { type: "boolean", deprecated: true, description: <>{"Has no effect. Nitro UI 0.5.0 and later write a source map on every native Release build."}</> },
+  }}
+/>
 
 `flyck setup` adds sentry-cocoa and sentry-android and starts them at launch, before the bundle loads. Then add the adapters in `__root`:
 

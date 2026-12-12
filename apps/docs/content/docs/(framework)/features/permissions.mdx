@@ -29,11 +29,9 @@ List `@flyck/permissions/plugin` in `app.json` with a usage string for each perm
 ["@flyck/permissions/plugin", { "camera": "Scan receipts.", "photos": "Attach photos.", "location": { "whenInUse": "Find stores near you.", "always": "Notify you when you arrive." } }]
 ```
 
-| Option | What it declares |
-| --- | --- |
-| `camera`, `microphone`, `photos`, `contacts` | A usage string. It must be non-empty. |
-| `location` | `{ whenInUse, always? }`. `always` also declares background location. |
-| `notifications` | `true` when the app asks for notification permission. The notifications plugin declares it when both are used. |
+<auto-type-table path="../../../../../../packages/permissions/src/plugin/permissions.ts" name="PermissionsPluginOptions" />
+
+Each usage string must be non-empty.
 
 An unknown option fails the build with its name. `flyck setup` writes the usage strings to Info.plist and the Android manifest.
 

@@ -19,10 +19,12 @@ export const Route = createFileRoute("/_app/balance")({
 
 `secure: true` blocks screenshots and screen recordings of the screen and hides it in the app switcher. The object form picks each one:
 
-| Key | Values |
-| --- | --- |
-| `screenshots` | `false` blocks capture. |
-| `switcher` | `'blur'` hides the screen in the app switcher. `'none'` leaves it. |
+<TypeTable
+  type={{
+    "screenshots": { type: "boolean", description: <><code>{"false"}</code>{" blocks capture."}</> },
+    "switcher": { type: "\"blur\" | \"none\"", description: <><code>{"'blur'"}</code>{" hides the screen in the app switcher. "}<code>{"'none'"}</code>{" leaves it."}</> },
+  }}
+/>
 
 A child route's `secure` replaces its parent's, and `__root` sets the default for every screen. Leaving the secure screen restores normal capture.
 

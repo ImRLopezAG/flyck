@@ -25,14 +25,7 @@ export const Route = createFileRoute("/notes")({
 });
 ```
 
-| Option | Notes |
-| --- | --- |
-| `param` | The search param that holds the text. It is typed against the route's validated search params. |
-| `placeholder` | Shown in the empty field: a string, or a function of `{ t }` for a translated one. |
-| `scopes` | `{ param, items }`: the search param that holds the picked scope's `value`, and the scopes as `{ value, title }`. The first is picked when the param is empty. |
-| `hideWhenScrolling` | iOS: whether the bar slides away as the content scrolls up. Defaults to `true`. |
-| `autoFocus` | Whether the field takes focus when the screen first shows. Defaults to `false`. |
-| `debounceMs` | How long typing pauses before the text is written to the URL. Defaults to 300. |
+<auto-type-table path="../../../../../../packages/flyck/src/native/headerSearch.ts" name="HeaderSearchOptions" />
 
 - iOS: `UISearchController` with a scope bar.
 - Android: a Material 3 search field with filter chips for the scopes.

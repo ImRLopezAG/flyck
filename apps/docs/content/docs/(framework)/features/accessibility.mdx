@@ -21,11 +21,7 @@ export const Route = createFileRoute("/notes/$id")({
 });
 ```
 
-| Option | Values |
-| --- | --- |
-| `announce` | What the screen reader says: a string, a function of `{ params, loaderData, title }`, or `false` for nothing. Defaults to the screen's title. |
-| `focus` | Where focus lands: `'header'` (the navigation bar's title, the default), `'firstElement'` or `'none'`. |
-| `maxFontScale` | The largest text scale `useScaledFontSize` applies on this screen, such as `1.6`. |
+<auto-type-table path="../../../../../../packages/flyck/src/a11y/options.ts" name="A11yOptions" />
 
 A child route's options win over its parents', and `__root` sets the default for every screen.
 

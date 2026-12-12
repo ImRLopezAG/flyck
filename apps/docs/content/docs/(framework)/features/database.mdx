@@ -127,12 +127,14 @@ export const Route = createRootRoute({
 });
 ```
 
-| Option | What it does |
-| --- | --- |
-| `db` | A `SyncDatabase`: `{ path, push(), pull() }`, which a Turso database with sync configured provides. |
-| `pull` | When to pull: on returning to the foreground, on reconnect, and every N milliseconds. |
-| `push` | `{ debounce }` pushes that many milliseconds after the last change. |
-| `onPushError(error)` | Replaces the default error toast, for example to give localized text. |
+<TypeTable
+  type={{
+    "db": { type: "SyncDatabase", required: true, description: <><code>{"{ path, push(), pull() }"}</code>{", which a Turso database with sync configured provides."}</> },
+    "pull": { type: "{ onForeground?: boolean; onReconnect?: boolean; every?: number }", description: <>{"When to pull: on returning to the foreground, on reconnect, and every N milliseconds."}</> },
+    "push": { type: "{ debounce: number }", description: <>{"Pushes "}<code>{"debounce"}</code>{" milliseconds after the last change."}</> },
+    "onPushError": { type: "(error: unknown) => void", description: <>{"Replaces the default error toast, for example to give localized text."}</> },
+  }}
+/>
 
 Collection handlers report their writes automatically. After direct SQL writes, call `databaseChanged(db)`. `syncDatabase(db, { signal })` runs one sync, and suits a `defineTask` task or a [silent push](/docs/features/notifications#silent-pushes) handler. `createSync(policy)` opts one database into scheduling yourself. Sync durations become telemetry spans.
 
