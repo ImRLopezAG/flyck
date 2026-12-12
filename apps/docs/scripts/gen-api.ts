@@ -9,7 +9,8 @@
  * without a doc comment are listed at the end of their page. The output is committed so the docs
  * build does not depend on this script.
  *
- * Run with: bun run gen:api (from apps/docs). It runs on Node: TypeScript's API needs Node's pipes.
+ * Run with: bun run gen:api (from apps/docs). Under Bun, TypeScript's sync API talks to the compiler
+ * through FIFOs instead of Node's pipe handles: see patches/typescript@7.1.0-beta.patch.
  */
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";

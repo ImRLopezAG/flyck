@@ -17,10 +17,10 @@
     "provenance": true
   },
   "scripts": {
-    "gen:api": "node scripts/gen-api.ts",
-    "dev": "astro dev",
-    "build": "astro build",
-    "preview": "astro preview",
+    "gen:api": "bun scripts/gen-api.ts",
+    "dev": "bun --bun astro dev",
+    "build": "bun --bun astro build",
+    "preview": "bun --bun astro preview",
     "typecheck": "astro sync && tsc --noEmit",
     "gen:compat": "bun scripts/gen-compat.ts",
     "lint:docs": "bun scripts/lint-docs.ts",

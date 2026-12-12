@@ -1039,6 +1039,7 @@
     "nitro-ui-cli@0.6.0": "patches/nitro-ui-cli@0.6.0.patch",
     "nitro-core@1.0.0-alpha.nightly.137.gd4793c40b8b8": "patches/nitro-core@1.0.0-alpha.nightly.137.gd4793c40b8b8.patch",
     "gettext-parser@10.0.0": "patches/gettext-parser@10.0.0.patch",
+    "typescript@7.1.0-beta": "patches/typescript@7.1.0-beta.patch",
     "nitro-ui-navigation@0.6.0": "patches/nitro-ui-navigation@0.6.0.patch",
   },
   "packages": {
