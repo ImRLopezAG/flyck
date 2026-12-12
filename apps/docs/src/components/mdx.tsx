@@ -7,7 +7,7 @@ import * as Twoslash from "fumadocs-twoslash/ui";
 import type { MDXComponents } from "mdx/types";
 import { Status } from "./status";
 import { File, Files, Folder } from "./files";
-import { DeviceMedia } from "./device-media";
+import { DeviceMedia, DeviceShot, Screenshot } from "./device-media";
 import { ComponentPreview } from "./component-preview";
 import { FlyckVersion, StarterDependencies } from "./versions";
 import { ApiMeta, ApiTable } from "./api";
@@ -28,6 +28,8 @@ export function getMDXComponents(components?: MDXComponents) {
     FlyckVersion,
     StarterDependencies,
     DeviceMedia,
+    DeviceShot,
+    Screenshot,
     ComponentPreview,
     ApiMeta,
     ApiTable,
