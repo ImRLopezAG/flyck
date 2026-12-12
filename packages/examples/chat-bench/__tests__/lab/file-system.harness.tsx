@@ -147,6 +147,59 @@ describe("file system", () => {
     expect(await exists(to)).toBe(false);
   });
 
+  it("sends request headers with a download", async () => {
+    const to = `${cache}headers.txt`;
+    await download(`${SERVER}/headers`, to, { headers: { "x-flyck-test": "hello header" } }).promise;
+    expect(await readText(to)).toBe("hello header");
+  });
+
+  it("keeps the existing file when a download fails or is cancelled, and replaces it on success", async () => {
+    const to = `${cache}kept.bin`;
+    await writeText(to, "original");
+    await expect(download(`${SERVER}/missing.bin`, to).promise.catch(codeOf)).resolves.toBe("http");
+    expect(await readText(to)).toBe("original");
+    let started!: () => void;
+    const firstBytes = new Promise<void>((resolve) => (started = resolve));
+    const task = download(`${SERVER}/slow.bin`, to, { onProgress: () => started() });
+    await firstBytes;
+    task.cancel();
+    await expect(task.promise.catch(codeOf)).resolves.toBe("cancelled");
+    expect(await readText(to)).toBe("original");
+    await download(`${SERVER}/headers`, to, { headers: { "x-flyck-test": "replaced" } }).promise;
+    expect(await readText(to)).toBe("replaced");
+  });
+
+  it("refuses to download onto a directory and leaves it as it was", async () => {
+    const folder = `${cache}target-folder/`;
+    await makeDirectory(folder);
+    await writeText(`${folder}keep.txt`, "keep");
+    await expect(download(`${SERVER}/file.bin`, folder).promise.catch(codeOf)).resolves.toBe("is-a-directory");
+    expect(await readText(`${folder}keep.txt`)).toBe("keep");
+  });
+
+  it("keeps one whole value when two writes to one file overlap", async () => {
+    const uri = `${documents}race.txt`;
+    const a = "a".repeat(200_000);
+    const b = "b".repeat(200_000);
+    await Promise.all([writeText(uri, a), writeText(uri, b)]);
+    const text = await readText(uri);
+    expect(text === a || text === b).toBe(true);
+  });
+
+  it("refuses a copy into a missing folder or into the source itself", async () => {
+    const folder = `${documents}tree/`;
+    await makeDirectory(folder);
+    await expect(copy(folder, `${documents}nowhere/tree`).catch(codeOf)).resolves.toBe("not-found");
+    await expect(copy(folder, `${folder}inner`).catch(codeOf)).resolves.toBe("io");
+  });
+
+  it("handles names with spaces", async () => {
+    const uri = `${documents}my notes.txt`;
+    await writeText(uri, "spaced");
+    expect(await readText(uri)).toBe("spaced");
+    expect((await list(documents)).some((entry) => entry.name === "my notes.txt")).toBe(true);
+  });
+
   it("fails a 404 with code http and the status", async () => {
     const error = await download(`${SERVER}/missing.bin`, `${cache}missing.bin`).promise.catch((e: unknown) => e);
     expect(error).toBeInstanceOf(FileSystemError);

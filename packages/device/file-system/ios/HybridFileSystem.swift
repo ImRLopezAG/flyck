@@ -50,10 +50,16 @@ private final class Download: NSObject, URLSessionDownloadDelegate {
   let interval: TimeInterval
   let onProgress: (Double, Double) -> Void
   let promise: any Promise<NativeDownloadResult> = .pending()
+  private let lock = NSLock()
   private var lastReport: TimeInterval = 0
   private var total: Int64 = -1
   private var finished = false
-  var cancelled = false
+  private var cancelledFlag = false
+  /// Set from the JavaScript thread and read on the session's delegate queue.
+  var cancelled: Bool {
+    get { lock.lock(); defer { lock.unlock() }; return cancelledFlag }
+    set { lock.lock(); cancelledFlag = newValue; lock.unlock() }
+  }
   var onDone: (() -> Void)?
 
   init(destination: URL, interval: TimeInterval, onProgress: @escaping (Double, Double) -> Void) {
@@ -83,8 +89,17 @@ private final class Download: NSObject, URLSessionDownloadDelegate {
     do {
       let manager = FileManager.default
       try manager.createDirectory(at: destination.deletingLastPathComponent(), withIntermediateDirectories: true)
-      if manager.fileExists(atPath: destination.path) { try manager.removeItem(at: destination) }
-      try manager.moveItem(at: location, to: destination)
+      var isDirectory: ObjCBool = false
+      if manager.fileExists(atPath: destination.path, isDirectory: &isDirectory) {
+        if isDirectory.boolValue {
+          finish(.failure(failure("is-a-directory", "\(destination.absoluteString) is a directory.")))
+          return
+        }
+        // Replaces the old file in one step, so it stays until the new one is in place.
+        _ = try manager.replaceItemAt(destination, withItemAt: location)
+      } else {
+        try manager.moveItem(at: location, to: destination)
+      }
       let size = (try? manager.attributesOfItem(atPath: destination.path)[.size] as? NSNumber)?.doubleValue ?? 0
       onProgress(Double(size), total > 0 ? Double(total) : Double(size))
       finish(.success(NativeDownloadResult(status: Double(status), size: size)))
@@ -104,8 +119,11 @@ private final class Download: NSObject, URLSessionDownloadDelegate {
   }
 
   private func finish(_ result: Result<NativeDownloadResult, Error>) {
-    guard !finished else { return }
+    lock.lock()
+    let already = finished
     finished = true
+    lock.unlock()
+    guard !already else { return }
     switch result {
     case .success(let value): promise.resolve(result: value)
     case .failure(let error): promise.reject(error: error)
@@ -131,6 +149,7 @@ final class HybridFileSystem: HybridFileSystemSpec {
     let url = try fileURL(uri)
     return .async(.utility) {
       try coding(uri) {
+        try Self.requireFile(url, uri)
         let data = try Data(contentsOf: url)
         guard let text = String(data: data, encoding: .utf8) else {
           throw failure("io", "\(uri) is not UTF-8 text.")
@@ -147,7 +166,12 @@ final class HybridFileSystem: HybridFileSystemSpec {
 
   func readBytes(uri: String) throws -> any Promise<ArrayBuffer> {
     let url = try fileURL(uri)
-    return .async(.utility) { try coding(uri) { try ArrayBuffer.copy(data: try Data(contentsOf: url)) } }
+    return .async(.utility) {
+      try coding(uri) {
+        try Self.requireFile(url, uri)
+        return try ArrayBuffer.copy(data: try Data(contentsOf: url))
+      }
+    }
   }
 
   func writeBytes(uri: String, data: ArrayBuffer, append: Bool) throws -> any Promise<Void> {
@@ -236,7 +260,7 @@ final class HybridFileSystem: HybridFileSystemSpec {
     let destination = try fileURL(to)
     return .async(.utility) {
       try coding(from) {
-        try Self.requireAbsent(destination, to)
+        try Self.requireTransfer(source, from, destination, to)
         try FileManager.default.copyItem(at: source, to: destination)
       }
     }
@@ -247,7 +271,7 @@ final class HybridFileSystem: HybridFileSystemSpec {
     let destination = try fileURL(to)
     return .async(.utility) {
       try coding(from) {
-        try Self.requireAbsent(destination, to)
+        try Self.requireTransfer(source, from, destination, to)
         try FileManager.default.moveItem(at: source, to: destination)
       }
     }
@@ -261,6 +285,10 @@ final class HybridFileSystem: HybridFileSystemSpec {
       throw failure("network", "\(url) is not an http(s) URL.")
     }
     let destination = try fileURL(to)
+    var isDirectory: ObjCBool = false
+    if FileManager.default.fileExists(atPath: destination.path, isDirectory: &isDirectory), isDirectory.boolValue {
+      throw failure("is-a-directory", "\(to) is a directory.")
+    }
     let download = Download(destination: destination, interval: progressIntervalMs / 1000) { loaded, total in
       onProgress.callAndForget(loaded, total)
     }
@@ -303,6 +331,30 @@ final class HybridFileSystem: HybridFileSystemSpec {
       try handle.write(contentsOf: data)
     } else {
       try data.write(to: url, options: .atomic)
+    }
+  }
+
+  private static func requireFile(_ url: URL, _ uri: String) throws {
+    var isDirectory: ObjCBool = false
+    guard FileManager.default.fileExists(atPath: url.path, isDirectory: &isDirectory) else {
+      throw failure("not-found", "\(uri) does not exist.")
+    }
+    if isDirectory.boolValue { throw failure("is-a-directory", "\(uri) is a directory.") }
+  }
+
+  /// A copy or move can go ahead: the source exists, the destination doesn't, its folder does, and it isn't inside the source.
+  private static func requireTransfer(_ source: URL, _ from: String, _ destination: URL, _ to: String) throws {
+    let manager = FileManager.default
+    guard manager.fileExists(atPath: source.path) else { throw failure("not-found", "\(from) does not exist.") }
+    try requireAbsent(destination, to)
+    let parent = destination.deletingLastPathComponent()
+    var isDirectory: ObjCBool = false
+    guard manager.fileExists(atPath: parent.path, isDirectory: &isDirectory), isDirectory.boolValue else {
+      throw failure("not-found", "\(directoryString(parent)) does not exist.")
+    }
+    let sourcePath = source.resolvingSymlinksInPath().path
+    if destination.resolvingSymlinksInPath().path.hasPrefix(sourcePath + "/") {
+      throw failure("io", "\(to) is inside \(from).")
     }
   }
 

@@ -112,13 +112,21 @@ async function call<T>(run: () => Promise<T>): Promise<T> {
   }
 }
 
-/** `uri` if it is a `file://` URL; anything else is a mistake in the calling code. */
+/**
+ * `uri` if it is a `file://` URL; anything else is a mistake in the calling code. A raw space is
+ * encoded, since it is never valid in a URL. A raw `#` or `?` is refused: in a URL they start a
+ * fragment or query, so `paths.documents + "a#b.txt"` would name the file `a`.
+ */
 function fileUri(uri: string, name = "uri"): string {
   if (typeof uri !== "string" || !uri.startsWith("file://"))
     throw new TypeError(
       `flyck: file-system needs a file:// URL for \`${name}\`, such as \`paths.documents + "notes.txt"\`, not ${JSON.stringify(uri)}.`,
     );
-  return uri;
+  if (/[#?]/.test(uri))
+    throw new TypeError(
+      `flyck: \`${name}\` contains a raw "#" or "?", which a file:// URL reads as a fragment or query. Encode the name with encodeURIComponent: ${JSON.stringify(uri)}.`,
+    );
+  return uri.replaceAll(" ", "%20");
 }
 
 /** The app's directories, as `file://` URLs ending in `/`. */

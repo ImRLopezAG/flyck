@@ -28,7 +28,7 @@ Both are `file://` URLs ending in `/`, so a file's URL is `paths.documents + "no
 - **`documents`** keeps files until the app is deleted, and the system backs it up. Put the user's data here.
 - **`cache`** survives launches, but the system may empty it when the device runs low on space. Put anything you can fetch again here.
 
-Every function takes `file://` URLs. A plain path or a relative name rejects with a `TypeError`.
+Every function takes `file://` URLs. A plain path or a relative name rejects with a `TypeError`. A space in a name is encoded for you. A raw `#` or `?` rejects, because in a URL they start a fragment or a query, so `paths.documents + "a#b.txt"` would otherwise name the file `a`. Encode such names with `encodeURIComponent`.
 
 ## Reading and writing
 
@@ -55,7 +55,7 @@ await remove(folder, { recursive: true });
 | `list(uri)` | A directory's entries, sorted by name: `name`, `uri`, `isDirectory`, `size` (bytes) and `modifiedAt` (milliseconds since the epoch). |
 | `info(uri)`, `exists(uri)` | Whether a path exists, whether it is a directory, its size and when it changed. A missing path is `{ exists: false }`, not an error. |
 | `makeDirectory(uri, { intermediates })` | Creates a directory. With `intermediates` it also creates the missing ones above it, and an existing directory is fine. |
-| `copy(from, to)`, `move(from, to)` | Files or whole directories. Fails when `to` already exists. |
+| `copy(from, to)`, `move(from, to)` | Files or whole directories. Fails when `to` already exists, when its folder does not, or when `to` is inside `from`. |
 | `remove(uri, { recursive })` | Deletes a file, or a directory and everything in it with `recursive`. |
 
 Writes need the parent directory to exist; create it with `makeDirectory` first.
@@ -76,9 +76,9 @@ const { uri, status, size } = await task.promise;
 // task.cancel() stops it; the promise then rejects with code "cancelled".
 ```
 
-- The file is written next to its destination and moved into place only once it is complete, so `to` never holds half a download. A download over an existing file replaces it.
+- The file is written next to its destination and moved into place only once it is complete, so `to` never holds half a download. A download over an existing file replaces it, and the old file stays if the download fails or is cancelled. A destination that is a directory rejects with `is-a-directory`.
 - `onProgress` is called at most every 100 ms, and once more at the end. `total` is `null` while the server has not said how big the file is.
-- Redirects are followed. An HTTP status of 400 or more fails with code `http` and the `status`.
+- Redirects are followed, including between http and https. An HTTP status of 400 or more fails with code `http` and the `status`.
 
 Downloads run in the native networking stack rather than through `fetch`, because Nitro UI's `fetch` reports no progress and would pass every chunk through JavaScript. They stop when the system suspends the app. Background downloads are not supported yet.
 

@@ -3,6 +3,7 @@
 // - /file.bin: 2 MiB with a Content-Length, each byte its offset modulo 251.
 // - /nolength.bin: 256 KiB streamed in chunks with no Content-Length.
 // - /slow.bin: 2 MiB sent in 64 KiB chunks 100 ms apart, long enough to cancel.
+// - /headers: the request's x-flyck-test header as the body.
 // - anything else: 404.
 const PORT = 8125;
 const MIB = 1024 * 1024;
@@ -41,6 +42,7 @@ Bun.serve({
       return new Response(chunked(file, 64 * 1024, 100), {
         headers: { "content-type": "application/octet-stream", "content-length": String(file.length) },
       });
+    if (pathname === "/headers") return new Response(request.headers.get("x-flyck-test") ?? "");
     return new Response("not found\n", { status: 404 });
   },
 });

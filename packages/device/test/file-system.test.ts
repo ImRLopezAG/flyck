@@ -43,6 +43,15 @@ describe("file-system", () => {
     await expect(readText("notes.txt")).rejects.toThrow(TypeError);
     await expect(readText("/data/notes.txt")).rejects.toThrow(/file:\/\/ URL for `uri`/);
     await expect(copy("file:///a", "b")).rejects.toThrow(/for `to`/);
+    await expect(readText("file:///data/a#b.txt")).rejects.toThrow(/raw "#" or "\?"/);
+    await expect(readText("file:///data/a.txt?x")).rejects.toThrow(TypeError);
+  });
+
+  it("encodes raw spaces in paths", async () => {
+    const read: string[] = [];
+    fakeNative({ readText: async (uri: string) => (read.push(uri), "") });
+    await readText("file:///data/my notes.txt");
+    expect(read).toEqual(["file:///data/my%20notes.txt"]);
   });
 
   it("passes calls through and defaults append to false", async () => {
@@ -130,11 +139,12 @@ describe("file-system", () => {
   it("cancels a download by its id, and reports cancelled and http failures by code", async () => {
     const cancelled: string[] = [];
     let reject: ((error: Error) => void) | undefined;
+    const started: string[] = [];
     fakeNative({
       download: (id: string) =>
         new Promise((_, rejectDownload) => {
           reject = (error) => rejectDownload(error);
-          void id;
+          started.push(id);
         }),
       cancelDownload: (id: string) => {
         cancelled.push(id);
@@ -144,7 +154,8 @@ describe("file-system", () => {
     const task = download("https://example.com/big.bin", "file:///data/cache/big.bin");
     task.cancel();
     await expect(task.promise).rejects.toMatchObject({ code: "cancelled" });
-    expect(cancelled).toHaveLength(1);
+    expect(cancelled).toEqual(started);
+    expect(started).toHaveLength(1);
 
     fakeNative({
       download: async () => {

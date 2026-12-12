@@ -44,7 +44,10 @@ private fun <T> io(uri: String, body: () -> T): Promise<T> =
       } catch (error: FileSystemException) {
         throw error
       } catch (error: FileNotFoundException) {
-        throw FileSystemException("not-found", "$uri does not exist.")
+        // Also thrown for a file that exists but cannot be opened, such as without permission.
+        val missing = runCatching { !fileOf(uri).exists() }.getOrDefault(false)
+        throw if (missing) FileSystemException("not-found", "$uri does not exist.")
+        else FileSystemException("io", "$uri: ${error.message ?: "could not be opened"}")
       } catch (error: Exception) {
         throw FileSystemException("io", "$uri: ${error.message ?: error.javaClass.simpleName}")
       }
@@ -53,8 +56,13 @@ private fun <T> io(uri: String, body: () -> T): Promise<T> =
 
 /** Files in the app's own storage with `java.io`, and downloads with `HttpURLConnection`. */
 class HybridFileSystem : HybridFileSystemSpec() {
-  /** Running downloads by id, each with the flag that cancels it. */
-  private val downloads = ConcurrentHashMap<String, AtomicBoolean>()
+  /** A running download: the flag that cancels it, and its open connection, closed on cancel to abort a blocked read. */
+  private class Running {
+    val cancelled = AtomicBoolean(false)
+    @Volatile var connection: HttpURLConnection? = null
+  }
+
+  private val downloads = ConcurrentHashMap<String, Running>()
 
   override val documentDirectory: String
     get() = uriOf(AndroidHost.context.filesDir, directory = true)
@@ -154,8 +162,7 @@ class HybridFileSystem : HybridFileSystemSpec() {
     val source = fileOf(from)
     val destination = fileOf(to)
     return io(from) {
-      requireExists(source, from)
-      requireAbsent(destination, to)
+      requireTransfer(source, from, destination, to)
       if (!source.copyRecursively(destination)) throw FileSystemException("io", "$from could not be copied.")
     }
   }
@@ -164,12 +171,12 @@ class HybridFileSystem : HybridFileSystemSpec() {
     val source = fileOf(from)
     val destination = fileOf(to)
     return io(from) {
-      requireExists(source, from)
-      requireAbsent(destination, to)
+      requireTransfer(source, from, destination, to)
       // A rename fails across file systems; copy and delete then.
       if (!source.renameTo(destination)) {
         if (!source.copyRecursively(destination)) throw FileSystemException("io", "$from could not be moved.")
-        source.deleteRecursively()
+        if (!source.deleteRecursively())
+          throw FileSystemException("io", "$from was copied to $to, but could not be deleted afterwards.")
       }
     }
   }
@@ -186,28 +193,36 @@ class HybridFileSystem : HybridFileSystemSpec() {
     if (remote.protocol != "http" && remote.protocol != "https")
       throw FileSystemException("network", "$url is not an http(s) URL.")
     val destination = fileOf(to)
-    val cancelled = AtomicBoolean(false)
-    downloads[id] = cancelled
+    if (destination.isDirectory) throw FileSystemException("is-a-directory", "$to is a directory.")
+    val running = Running()
+    downloads[id] = running
     return Promise.async {
       withContext(Dispatchers.IO) {
         val partial = File(destination.parentFile ?: AndroidHost.context.cacheDir, ".${destination.name}.${id}.part")
         try {
-          fetch(remote, headers, partial, cancelled, progressIntervalMs.toLong(), onProgress).also {
-            destination.parentFile?.mkdirs()
-            if (destination.exists()) destination.delete()
-            if (!partial.renameTo(destination)) {
+          val result =
+            try {
+              fetch(remote, headers, partial, running, progressIntervalMs.toLong(), onProgress)
+            } catch (error: Exception) {
+              throw when {
+                running.cancelled.get() -> FileSystemException("cancelled", "The download was cancelled.")
+                error is FileSystemException -> error
+                else -> FileSystemException("network", error.message ?: error.javaClass.simpleName)
+              }
+            }
+          if (destination.isDirectory) throw FileSystemException("is-a-directory", "$to is a directory.")
+          destination.parentFile?.mkdirs()
+          // A rename replaces an existing file in one step, so the old file stays until the new one is complete.
+          if (!partial.renameTo(destination)) {
+            try {
               partial.copyTo(destination, overwrite = true)
-              partial.delete()
+            } catch (error: Exception) {
+              throw FileSystemException("io", "$to could not be written: ${error.message ?: error.javaClass.simpleName}")
             }
           }
-        } catch (error: Exception) {
-          partial.delete()
-          throw when {
-            cancelled.get() -> FileSystemException("cancelled", "The download was cancelled.")
-            error is FileSystemException -> error
-            else -> FileSystemException("network", error.message ?: error.javaClass.simpleName)
-          }
+          result
         } finally {
+          partial.delete()
           downloads.remove(id)
         }
       }
@@ -215,7 +230,31 @@ class HybridFileSystem : HybridFileSystemSpec() {
   }
 
   override fun cancelDownload(id: String) {
-    downloads[id]?.set(true)
+    val running = downloads[id] ?: return
+    running.cancelled.set(true)
+    running.connection?.disconnect()
+  }
+
+  /** Opens `remote`, following redirects, including between http and https, which `HttpURLConnection` won't. */
+  private fun open(remote: URL, headers: Map<String, String>, running: Running): HttpURLConnection {
+    var url = remote
+    repeat(MAX_REDIRECTS + 1) {
+      val connection = url.openConnection() as HttpURLConnection
+      running.connection = connection
+      if (running.cancelled.get()) throw IOException("cancelled")
+      connection.instanceFollowRedirects = false
+      connection.connectTimeout = 30_000
+      connection.readTimeout = 30_000
+      for ((name, value) in headers) connection.setRequestProperty(name, value)
+      val status = connection.responseCode
+      val location = connection.getHeaderField("Location")
+      if (status !in REDIRECTS || location == null) return connection
+      connection.disconnect()
+      url = URL(url, location)
+      if (url.protocol != "http" && url.protocol != "https")
+        throw FileSystemException("network", "$remote redirected to $url, which is not http(s).")
+    }
+    throw FileSystemException("network", "$remote redirected more than $MAX_REDIRECTS times.")
   }
 
   /** Streams `remote` into `partial`, reporting progress at most every `intervalMs`. */
@@ -223,16 +262,12 @@ class HybridFileSystem : HybridFileSystemSpec() {
     remote: URL,
     headers: Map<String, String>,
     partial: File,
-    cancelled: AtomicBoolean,
+    running: Running,
     intervalMs: Long,
     onProgress: Callback<(loaded: Double, total: Double) -> Unit>,
   ): NativeDownloadResult {
-    val connection = remote.openConnection() as HttpURLConnection
+    val connection = open(remote, headers, running)
     try {
-      connection.instanceFollowRedirects = true
-      connection.connectTimeout = 30_000
-      connection.readTimeout = 30_000
-      for ((name, value) in headers) connection.setRequestProperty(name, value)
       val status = connection.responseCode
       if (status !in 200..299) throw FileSystemException("http $status", "$remote returned $status.")
       val total = connection.contentLengthLong.takeIf { it > 0 } ?: -1L
@@ -243,7 +278,7 @@ class HybridFileSystem : HybridFileSystemSpec() {
         FileOutputStream(partial).use { output ->
           val buffer = ByteArray(64 * 1024)
           while (true) {
-            if (cancelled.get()) throw IOException("cancelled")
+            if (running.cancelled.get()) throw IOException("cancelled")
             val read = input.read(buffer)
             if (read < 0) break
             output.write(buffer, 0, read)
@@ -271,6 +306,16 @@ class HybridFileSystem : HybridFileSystemSpec() {
     if (file.exists()) throw FileSystemException("exists", "$uri already exists.")
   }
 
+  /** A copy or move from `source` to `destination` can go ahead: the source exists, the destination doesn't, its folder does, and it isn't inside the source. */
+  private fun requireTransfer(source: File, from: String, destination: File, to: String) {
+    requireExists(source, from)
+    requireAbsent(destination, to)
+    val parent = destination.parentFile
+    if (parent != null && !parent.isDirectory) throw FileSystemException("not-found", "${uriOf(parent, true)} does not exist.")
+    if (destination.canonicalPath.startsWith(source.canonicalPath + File.separator))
+      throw FileSystemException("io", "$to is inside $from.")
+  }
+
   private fun requireFile(file: File, uri: String): File {
     requireExists(file, uri)
     if (file.isDirectory) throw FileSystemException("is-a-directory", "$uri is a directory.")
@@ -284,17 +329,22 @@ class HybridFileSystem : HybridFileSystemSpec() {
     if (append) {
       file.appendBytes(bytes)
     } else {
-      // Written beside the file and renamed over it, so a reader never sees half a file.
-      val temporary = File(parent, ".${file.name}.tmp")
-      temporary.writeBytes(bytes)
-      if (!temporary.renameTo(file)) {
+      // Written beside the file and renamed over it, so a reader never sees half a file. Each write
+      // has its own temporary file, so two writes to one file never mix their bytes.
+      val temporary = File.createTempFile(".${file.name}.", ".tmp", parent)
+      try {
+        temporary.writeBytes(bytes)
+        if (!temporary.renameTo(file)) throw FileSystemException("io", "${uriOf(file)} could not be written.")
+      } finally {
         temporary.delete()
-        throw FileSystemException("io", "${uriOf(file)} could not be written.")
       }
     }
   }
 
   companion object : HybridFileSystemSpec.Companion {
+    private const val MAX_REDIRECTS = 10
+    private val REDIRECTS = setOf(301, 302, 303, 307, 308)
+
     override fun constructor() = HybridFileSystem()
   }
 }
