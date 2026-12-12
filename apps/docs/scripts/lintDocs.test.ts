@@ -34,6 +34,15 @@ describe("docs lint", () => {
     ]);
   });
 
+  test("a generated reference page's signatures may hold values that look like specifiers", () => {
+    const messages = lintDocs(resolve(import.meta.dirname, "__fixtures__/generated"), packages).map(
+      (problem) => `${problem.line}: ${problem.message}`,
+    );
+    expect(messages).toEqual([
+      '12: "flyck/purchases" is not an export of flyck. Features moved to their @flyck/* package.',
+    ]);
+  });
+
   test("the compatibility page matches the capability table", () => {
     const page = readFileSync(resolve(docsRoot, "content/docs/guides/nitro-ui-compatibility.mdx"), "utf8");
     expect(page).toBe(renderCompatibility());
