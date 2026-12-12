@@ -15,7 +15,7 @@ import { /* ... */ } from "@flyck/i18n/plugin";
 
 ### default
 
-<ApiMeta kind="function" path="packages/i18n/src/plugin/index.ts" line={97} />
+<ApiMeta kind="function" path="packages/i18n/src/plugin/index.ts" line={101} />
 
 `@flyck/i18n`'s bundler plugin, listed in app.json as `@flyck/i18n/plugin` with the app's
 locales. It registers the `locales` and `translator` types, loads the package's registration
@@ -29,7 +29,7 @@ function flyckI18n(context: I18nPluginContext, options: unknown): Plugin[]
 
 ### i18nPlugin
 
-<ApiMeta kind="function" path="packages/i18n/src/plugin/index.ts" line={110} />
+<ApiMeta kind="function" path="packages/i18n/src/plugin/index.ts" line={114} />
 
 Extracts, checks and rewrites source-first messages, and serves lazy per-locale catalogs.
 
@@ -41,7 +41,7 @@ function i18nPlugin(context: I18nPluginContext, options: unknown): Plugin
 
 ### readOptions
 
-<ApiMeta kind="function" path="packages/i18n/src/plugin/index.ts" line={58} />
+<ApiMeta kind="function" path="packages/i18n/src/plugin/index.ts" line={62} />
 
 Accepts only the known serializable fields and returns a frozen copy. `srcDirectory` is
 flyck/plugin's, relative to the app root; `catalogsDir` resolves from it.
@@ -72,7 +72,7 @@ interface I18nPluginContext { … }
 interface I18nPluginOptions { … }
 ```
 
-<ApiTable id="i18npluginoptions-properties" title="Properties" rows={[{"name":"sourceLocale","type":"string","fullType":"string | undefined","description":"The locale messages are written in. Must be one of `locales`. Defaults to `en`.","required":false},{"name":"locales","type":"readonly string[]","description":"Every locale the app ships, including `sourceLocale`.","required":true},{"name":"catalogsDir","type":"string","fullType":"string | undefined","description":"Where catalogs live, relative to `srcDirectory`. Defaults to `locales`. The default locale's\ntext is the `messages.pot` template; each other locale is `<locale>.po`.","required":false},{"name":"include","type":"readonly string[]","fullType":"readonly string[] | undefined","description":"Globs of source files to extract, relative to the app root. Defaults to every TS file under `srcDirectory`.","required":false}]} />
+<ApiTable id="i18npluginoptions-properties" title="Properties" rows={[{"name":"sourceLocale","type":"string","fullType":"string | undefined","description":"The locale messages are written in. Must be one of `locales`.","default":"\"en\"","required":false},{"name":"locales","type":"readonly string[]","description":"Every locale the app ships, including `sourceLocale`.","required":true},{"name":"catalogsDir","type":"string","fullType":"string | undefined","description":"Where catalogs live, relative to `srcDirectory`. The default locale's text is the `messages.pot`\ntemplate; each other locale is `<locale>.po`.","default":"\"locales\"","required":false},{"name":"include","type":"readonly string[]","fullType":"readonly string[] | undefined","description":"Globs of source files to extract, relative to the app root. Defaults to every TS file under `srcDirectory`.","required":false}]} />
 
 ## Undocumented
 

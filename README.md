@@ -101,6 +101,7 @@ Every package below is released together, at one shared version.
 | `flyck`                | The router: file routes, native stacks, tabs and sheets, middleware, linking, restore, theming, TanStack Store (`flyck/store`) and the `flyck` CLI |
 | `create-flyck`         | `bun create flyck`, the starter app                                                                                                                |
 | `@flyck/ui`            | Native iOS and Android controls, dialogs, toasts, and a recycling `List` with FlashList v2 / Legend List props                                     |
+| `@flyck/list`          | The native view behind `@flyck/ui`'s `List`, for apps that render one                                                                              |
 | `@flyck/style`         | Tailwind v4 and StyleX, compiled to native style props at build time                                                                               |
 | `@flyck/i18n`          | Source-first translations, locale switching and catalog tooling                                                                                    |
 | `@flyck/db`            | Local SQLite, Drizzle, collections and optional sync                                                                                               |

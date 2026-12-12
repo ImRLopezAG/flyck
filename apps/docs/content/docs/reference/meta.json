@@ -15,6 +15,7 @@
     "extensions",
     "state",
     "store",
+    "socket",
     "device",
     "polyfills",
     "splash-register",

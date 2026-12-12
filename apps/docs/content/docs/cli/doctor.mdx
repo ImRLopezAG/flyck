@@ -1,19 +1,59 @@
 ---
 icon: Stethoscope
 title: flyck doctor
-description: "Report where the native files differ from the app.json options. Use it in CI."
+description: "Check the toolchain, the native build, package versions, app.json and the native files, with the fix for each problem. Use it in CI."
+package: flyck
 ---
 
 <Status kind="implemented" />
 
 ```npm
-npx flyck doctor
+npx flyck doctor [--json] [--platform ios|android] [--skip-toolchain]
 ```
 
-Fails first when the app has no `public/` folder. Then it checks linking, the generated subscribers and each installed package's native settings against `app.json`, and prints each mismatch with `run flyck setup to fix`. Use it in CI.
+Prints one line per check, marked `pass`, `warn`, `fail` or `skip`, with the command that fixes each warning or failure under it. Any `fail` exits 1; warnings don't change the exit code. Use it in CI.
 
-It also checks that only one copy of `flyck` is installed, including in pnpm and bun isolated layouts, and that every `@flyck/*` package matches its version.
+| Option | What it does |
+| --- | --- |
+| `--json` | Prints `{ ok, summary, checks }` instead of text. Each check has an `id` (such as `native.stale`), `group`, `status`, `message` and, when something is wrong, `fix`. `ok` is false exactly when doctor exits 1. |
+| `--platform ios\|android` | Checks the tools of one platform only. Repeat it for both, which is the default. |
+| `--skip-toolchain` | Skips the tool checks, for a CI job that only checks the project. |
 
-It then lists each Flyck feature the installed Nitro UI lacks, with the release it needs and its upstream pull request. Doctor can't load native code, so it decides by the installed version. On stock Nitro UI 0.6.0 every gated feature is listed. These lines are warnings: they don't change the exit code.
+Doctor makes no network calls. It runs the tool queries at the same time, each with a 5-second limit; a full run takes about a second.
 
-**Exit code:** 0 when the native files match, 1 otherwise.
+**Toolchain.** Each requirement is read from the project, not hard-coded:
+
+- Xcode: installed, its version and build, and selected with `xcode-select`. Doctor names the fix when `xcode-select` points at the Command Line Tools, or the license isn't accepted. iOS checks are skipped off macOS.
+- SwiftPM: Nitro UI links iOS native code with Swift packages, so there is no CocoaPods step. The installed Swift must reach the highest `swift-tools-version` among the app's linked `Package.swift` files in `.nitro/`.
+- The iOS Simulator runtime that matches Xcode's iOS SDK, which `xcodebuild` builds simulator apps against. The fix is `xcodebuild -downloadPlatform iOS`.
+- The Android SDK from `ANDROID_HOME` (or `ANDROID_SDK_ROOT`, or `sdk.dir` in `local.properties`), with `adb` on `PATH`.
+- The Android platform (`compileSdk`), NDK (`ndkVersion`), CMake and build-tools versions from the app's Gradle files and from Nitro UI's runtime, each with its `sdkmanager` command.
+- A JDK that Gradle accepts: at least the Java version the sources compile for and the Android Gradle plugin needs (17 for AGP 8), and no newer than the wrapper's Gradle runs on. Doctor runs the `java` that Gradle would use: `org.gradle.java.home`, else `JAVA_HOME`, else `PATH`.
+- The package manager version that `packageManager` pins. An older one fails; a newer one warns. The Node version that `.nvmrc`, `.node-version` or `engines.node` pins, when there is one.
+
+**Native build.** Nitro UI links a package's native code (`nitro.json`, `ios/`, `android/`) only when `nitro-ui prepare` runs, and records what it linked in `.nitro/android/packages.json`. Doctor finds the packages that should be linked the way `nitro-ui prepare` does (direct dependencies with a bare `nitro.json`, and the `app.json` `modules` folders) and compares them with that record. A package added without relinking, such as `@flyck/list` after `bun add` with scripts off, fails with `Native build is stale`, and the fix is `bunx flyck prepare`, then the app's `ios` or `android` script. Doctor also compares the last local build (`.nitro/build` from `nitro-ui ios`, and the APK that `nitro-ui android` recorded) with the last change to the linked modules, and fails a build that is older. Builds made in Xcode or Android Studio go elsewhere, so doctor can't see them. It also runs each package's `flyck prepare` step in check mode, and fails when `app.json` `modules` is out of date.
+
+**Versions.**
+
+- `flyck` and every published `@flyck/*` package share one version, the changesets fixed group that the release check enforces, and only one copy of `flyck` is installed, including in pnpm and bun isolated layouts.
+- Every exact peer `flyck` declares (Nitro UI, `nitro-core`, React, React Navigation) is installed at that version, and Nitro UI's own packages, including those `nitro-ui-cli` brings, share one version.
+- Each `patchedDependencies` entry (or `pnpm.patchedDependencies`) targets an installed version, and the installed copy has the patch's changes. A patch keyed to a version that is no longer installed doesn't apply, so doctor fails it and names the `bun patch` command that redoes it.
+- Each Flyck feature that the installed Nitro UI lacks is listed as a warning, with the release it needs and its upstream pull request. Doctor can't load native code, so it decides by the installed version. On stock Nitro UI 0.6.0, every gated feature is listed.
+
+**App config.**
+
+- Every `app.json` plugin comes from an installed package, and that package is in `package.json`, not only installed through another package.
+- Every installed Flyck package whose plugin `flyck add` registers has its entry in `bundler.plugins`. The telemetry plugin is opt-in, so it isn't required.
+- Every permission the app requests has its iOS usage string: each one the Android manifest asks for (camera, microphone, contacts, photos, location), and the microphone when `@flyck/device/audio` is linked, which also needs `RECORD_AUDIO` on Android. Permissions declared in the `@flyck/permissions/plugin` entry are left to that package's own check, under native files.
+
+**Native files.** Fails first when the app has no `public/` folder. Then checks linking, the generated subscribers and each installed package's native settings against `app.json`, with `flyck setup` as the fix. Warnings that a package's check prints, such as a missing app icon, become `warn` lines.
+
+```text
+flyck doctor
+
+Native build
+  fail  Native build is stale: @flyck/list ships native code that the last `nitro-ui prepare` didn't link, so the app fails when the JS reaches it.
+        fix: bunx flyck prepare, then rebuild: bun run ios -- --device <simulator UDID> (or bun run android -- --device <adb serial>)
+```
+
+**Exit code:** 0 when no check fails, 1 otherwise. Warnings don't change it.

@@ -413,7 +413,7 @@ const incomingUrlSource: () => IncomingUrlSource | undefined
 
 ### inMatchScope
 
-<ApiMeta kind="function" path="packages/flyck/src/native/screenOptions.tsx" line={275} />
+<ApiMeta kind="function" path="packages/flyck/src/native/screenOptions.tsx" line={278} />
 
 Wraps the options that render views so they read the screen's own matches: a `headerTitle`
 calling `Route.useParams()` gets its route's params.
@@ -834,7 +834,7 @@ function safeRedirect(router: RouteMatcher, value: unknown): string
 
 ### scrollDismissMode
 
-<ApiMeta kind="function" path="packages/flyck/src/native/keyboard.ts" line={57} />
+<ApiMeta kind="function" path="packages/flyck/src/native/keyboard.ts" line={62} />
 
 How a scroll view on the screen hides the keyboard.
 
@@ -842,7 +842,7 @@ How a scroll view on the screen hides the keyboard.
 function scrollDismissMode(options: KeyboardOptions): "none" | "onDrag" | "interactive"
 ```
 
-<ApiTable id="scrolldismissmode-options" title="`options`" rows={[{"name":"dismissOnNavigate","type":"boolean","fullType":"boolean | undefined","description":"Hides the keyboard when the user navigates away from the screen. Defaults to `true`.","required":false},{"name":"dismissOnScroll","type":"\"interactive\" | boolean","fullType":"\"interactive\" | boolean | undefined","description":"Hides the keyboard when the user scrolls a flyck `ScrollView` on the screen: `true`\nas soon as the drag starts, `'interactive'` following the finger. Defaults to `false`.","required":false},{"name":"avoid","type":"\"inset\" | \"none\"","fullType":"\"inset\" | \"none\" | undefined","description":"`'inset'` adds the keyboard's height to the screen's bottom padding, so content stays above\nthe keyboard, in sheets too. Defaults to `'none'`.","required":false}]} />
+<ApiTable id="scrolldismissmode-options" title="`options`" rows={[{"name":"dismissOnNavigate","type":"boolean","fullType":"boolean | undefined","description":"Hides the keyboard when the user navigates away from the screen.","default":"true","required":false},{"name":"dismissOnScroll","type":"\"interactive\" | boolean","fullType":"\"interactive\" | boolean | undefined","description":"Hides the keyboard when the user scrolls a flyck `ScrollView` on the screen: `true` as soon as\nthe drag starts, `'interactive'` following the finger.","default":"false","required":false},{"name":"avoid","type":"\"inset\" | \"none\"","fullType":"\"inset\" | \"none\" | undefined","description":"`'inset'` adds the keyboard's height to the screen's bottom padding, so content stays above the\nkeyboard, in sheets too.","default":"\"none\"","required":false}]} />
 
 ### setIncomingUrlSource
 

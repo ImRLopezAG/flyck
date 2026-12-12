@@ -2,7 +2,8 @@
 
 _Measured 2026-12-09 on simulators/emulators, Release builds. Branch `feat/list-bench`. Second
 round: the first round's method had flaws (below), and flyck's `List` has changed since. The latest
-results are the fifth round (Nitro UI 0.6.0, cold-booted emulator), below._
+results are the sixth round (iOS first rows, measured on screen) and the fifth round (Nitro UI
+0.6.0, cold-booted emulator), below._
 
 **Short version.** Each list now runs in its own minimal app, and a native probe measures UI-thread
 frames and visible blank area the same way for all three. flyck's `List` showed **no blank area on screen (native probe) in
@@ -13,6 +14,302 @@ dropped frames against 0), Android's FlashList-style scroll, slow scroll and pre
 gfx p90, and CPU on Android slow/prepend), and memory in most scenarios. The common cause is that
 NitroUI renders each row's React content on the UI thread. Simulator and emulator numbers;
 read them as relative.
+
+**Binary size.** What the native list adds to an app's download, next to FlashList and Legend List,
+is in [list-binary-cost.md](list-binary-cost.md): 62.5 KiB on Android and 83.1 KiB on iOS, now
+shipped only to apps that install `@flyck/list`.
+
+## Sixth round (2026-12-11): iOS first rows
+
+**Short version.** Most of the iOS gap in time to first rows (flyck 60–73 ms against 10–36) comes
+from where each app stamps the moment, not from the list. The bench's `firstRowsSinceJsMs` is the
+first row's layout effect, which falls at a different point in each list:
+
+- **FlashList v2:** it fires at a JavaScript commit that holds one row, before the UI thread has
+  mounted anything.
+- **Legend List:** it fires at a commit whose rows stay at opacity 0 until the initial scroll lands.
+- **flyck:** it fires only after the native list has been created and laid out, and has bound the
+  row.
+
+A new probe metric now times the same moment for all three lists: the first Core Animation commit
+that puts a full viewport of rows on screen at the newest message. Pooled over the 18 cold launches
+of each list, flyck shows its rows **2,681 ms** after the launch command, against **2,595**
+(FlashList v2) and **2,616** (Legend List). That is 65–86 ms behind.
+
+flyck's first-row commit is actually the earliest of the three: 2,529 ms against 2,555–2,557. But
+its rows reach the screen 152 ms after that commit, where the others' take 40–59 ms.
+
+Of that time, the list's own work is about 35 ms. The rest is spent elsewhere:
+
+- The navigation stack attaches the bench screen to the window about 75 ms after the list has bound
+  its rows.
+- UIKit then draws its first frame of that screen.
+
+No change to the list moved the on-screen number, so none ships. This round's change is the
+measurement.
+
+### What FlashList v2 and Legend List do (read from their source)
+
+Both lists render **no rows in the screen's first commit**. A `useLayoutEffect` measures the list
+synchronously (Fabric `measure`/`measureLayout`) and sets state, and React commits the rows in a
+second commit in the same JavaScript task. Nothing waits for a native event.
+
+- **FlashList v2 2.3.3**, with no size props: until something is measured, every row is estimated at
+  200 pt (`MultiTypeAverageWindow(5, 200)`). `startRenderingFromBottom` turns into an initial
+  scroll index of the last row. The tracker's offset is set to that row's top, so the second commit
+  renders **only row 9,999**. Rows are rendered progressively. Visible ones go first, in batches that
+  start at 2. The draw distance (250 pt on iOS, split 30/70) waits for a `requestAnimationFrame`
+  after the first paint. Only mounted rows are measured, in a layout effect, and each measurement
+  updates the per-type average used for unmeasured rows.
+- **Legend List 3.9.4**, with `getFixedItemSize`: the first render walks all 10,000 items and takes
+  each size from `getFixedItemSize`, so positions are exact before anything mounts, and rows with a
+  known size skip `measure()`. With `initialScrollAtEnd` it renders the real last screen plus a
+  250 pt buffer (1.5× above, 0.5× below) in the second commit. Until the initial scroll has landed,
+  it keeps those rows in a container at opacity 0. That takes up to 8 frames.
+- Neither list can show rows sooner than its second commit plus a UI-thread mount. In React Native
+  both run on the JavaScript thread while the UI thread is free.
+
+flyck's `List` already does what applies. Sizes are declared, so nothing is measured. The anchored
+first snapshot is laid out at the newest message (round five), and only the rows on screen are bound
+before the first frame (12 here, no buffer). What flyck cannot borrow is the thread. In NitroUI,
+React renders on the main thread, so the list's work and the screen's first frame share one thread.
+
+### The measurement
+
+`firstRowsSinceJsMs` is kept for continuity. It runs from the bench screen's first render
+(`BenchSession` construction) to the first row's layout effect. This round adds, on iOS:
+
+- `firstRowsShownSinceJsMs`: from the same start to the end of the first Core Animation commit after
+  which rows cover the whole viewport with the list at its end.
+- `firstRowsShownMs`: the same moment, from the driver's launch command, like `coldStartMs`.
+
+The native probe logs `BENCH_FIRST_ROWS` from a `UIUpdateLink` action in the
+`afterCATransactionCommit` phase. It is passive (`requiresContinuousUpdates` stays false) and is
+switched off once the rows are seen. Two first attempts were wrong, both for flyck only:
+
+- **A display-link tick** saw flyck's rows 280–340 ms after the bench screen's first render, about
+  110 ms late. In flyck the screen renders while UIKit is still launching the app, and the main
+  thread stays busy after the commit that shows the rows. A tick cannot run until then.
+- **A run-loop observer** that waited for the next commit was late for the same reason.
+
+To check the update link, temporary probes inside flyck's list recorded when the list joined the
+window and when that commit ended (a post-commit handler). The update link logged 5–9 ms after that
+commit in every run. In the React Native apps the screen renders after launch, so the old and new
+probes agree within a frame.
+
+The JavaScript start is not the same moment in all three apps either. In flyck the bench screen
+renders during launch, before UIKit's first frame. In React Native it renders after the app has
+already drawn its first frame, so `…SinceJsMs` leaves that frame's cost out for them. Read
+`firstRowsShownMs`, from the launch command, as the end-to-end comparison.
+
+### Where flyck's time went
+
+Temporary marks in JavaScript and Swift, from the bench screen's first render, cold start, medians
+of 3 runs (`list-benchmark-v6-checks.jsonl`, check `timeline`):
+
+|       ms | What                                                                                                                                                                                                                                 |
+| -------: | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+|    0 → 6 | `DataList` builds 10,000 rows (`keyExtractor`, `getItemType`, `getFixedItemSize`, `replaceData`)                                                                                                                                     |
+|   6 → 14 | Creating the native list: the app's first `UICollectionView`, mostly UIKit's first-use cost                                                                                                                                          |
+|  14 → 29 | The rest of the screen's commit, and Yoga                                                                                                                                                                                            |
+|  29 → 33 | 10,000 descriptors to Swift (`applySnapshot`)                                                                                                                                                                                        |
+|  33 → 50 | The navigation stack's layout effects (`UINavigationBar`, `UINavigationController`), then the passive effects. The apply microtask runs after them                                                                                   |
+|  50 → 71 | The first apply: diff and id set (2 ms), anchor placement and the layout switch (4 ms), then 12 binds (4 ms for the first, about 0.4 ms for each other). The first row's layout effect is at 63–66 ms, which is `firstRowsSinceJsMs` |
+| 71 → 125 | Other queued main-thread work: timers, scene activation, a first UIKit update                                                                                                                                                        |
+|      125 | The stack's deferred update (`DispatchQueue.main.async`) calls `setViewControllers`                                                                                                                                                  |
+|      146 | The bench screen, and with it the list, joins the window                                                                                                                                                                             |
+|      175 | That commit ends, including the native navigation bar's first SwiftUI render                                                                                                                                                         |
+|      182 | The probe logs `BENCH_FIRST_ROWS`                                                                                                                                                                                                    |
+
+The list's own work adds up to about 35 ms: building rows (6), creating the view (8), the
+descriptors (4) and the apply (17–21). After joining the window it does nothing more: there is no
+second layout pass and no rebind. A Time Profiler trace of a cold launch (`xctrace`, all processes)
+agreed. The main thread's samples between the last bind and the commit were main-queue blocks, scene
+activation, the navigation update and UIKit's update sequence, and none were in the list.
+
+### What changed
+
+1. **The benchmark measures first rows on screen** (`firstRowsShownSinceJsMs`, `firstRowsShownMs`;
+   `BenchNativeProbe` in the three apps, `scripts/run-list-bench.ts`).
+2. Nothing in the list. Tried and reverted because the on-screen number did not move. This round
+   was measured before the native view moved from `@flyck/ui` to `@flyck/list` (#29); the code is
+   the same.
+   - **One React commit for the first apply's binds** instead of one `flushSync` per bound row (the
+     row's state updates were queued while the native list applied the snapshot and flushed at its
+     end, for rows with a declared size). The apply took 17.1 ms (16.7–22.8) against 18.7
+     (18.6–20.8), and rows reached the screen at 184 ms (176–293) against 182 (164–184).
+     (`batched-binds` in the checks file.)
+   - Not for the list, but to size what is left: the navigation stack's deferred update moved from
+     `DispatchQueue.main.async` to the run loop's next block phase (`CFRunLoopPerformBlock`).
+     `setViewControllers` then ran at 73 ms instead of 125, and rows reached the screen at **156 ms
+     (147–158) instead of 182**. UIKit still attaches the screen at its next layout pass. This
+     changes when every screen push applies, so it is a NitroUI navigation change to make on its own
+     with its own tests, not part of this round (`nav-update-early` in the checks file).
+
+### First rows, every list (all 18 cold launches per list: every scenario starts with one)
+
+Medians, with the interquartile range. `list-benchmark-v6-ios.jsonl`: all three lists interleaved,
+3 runs of each scenario, `--max-load 12`. Host load was 3–12 at launch in all but two runs. Those
+two saw it reach 46–55 during the run (another checkout's builds) and are kept; they are the 4–6 s
+outliers in the ranges below.
+
+| Metric (ms)                                                      | flyck               | FlashList v2        | Legend List         |
+| ---------------------------------------------------------------- | ------------------- | ------------------- | ------------------- |
+| coldStartMs (launch → first row's layout effect)                 | 2,529 (2,503–2,558) | 2,555 (2,535–2,683) | 2,557 (2,540–2,599) |
+| firstRowsSinceJsMs (screen's first render → that effect)         | 70 (67–74)          | 31 (28–33)          | 28 (26–30)          |
+| firstRowsShownSinceJsMs (screen's first render → rows on screen) | 226 (205–277)       | 72 (68–80)          | 87 (85–93)          |
+| firstRowsShownMs (launch → rows on screen)                       | 2,681 (2,660–2,752) | 2,595 (2,575–2,721) | 2,616 (2,593–2,661) |
+
+`firstRowsShownSinceJsMs` reads higher for flyck in these runs (226) than in the instrumented ones
+(182, above). Each launch here also accepts the "Open in…?" alert through the device harness, which
+works through accessibility. A trace of such a launch shows accessibility queries, and UIKit loading
+its accessibility bundles, on flyck's main thread while its screen is still launching.
+
+### Before → after: the first-rows numbers, old metric against the new one (medians of 3 runs, min–max)
+
+"Before" is what this benchmark reported until now, the first row's layout effect. "After" is the
+same launches timed on screen.
+
+| ios · scenario | flyck before → after        | FlashList v2 before → after | Legend List before → after |
+| -------------- | --------------------------- | --------------------------- | -------------------------- |
+| cold           | 68 (66–72) → 196 (187–216)  | 30 (29–33) → 72 (71–73)     | 30 (28–30) → 90 (86–93)    |
+| scroll         | 71 (69–72) → 269 (201–277)  | 30 (28–31) → 69 (67–72)     | 28 (28–29) → 86 (85–91)    |
+| fling          | 72 (66–74) → 231 (193–320)  | 32 (31–35) → 72 (71–91)     | 26 (26–31) → 85 (85–94)    |
+| slow           | 78 (67–108) → 221 (205–347) | 30 (28–35) → 80 (68–83)     | 26 (26–63) → 89 (66–184)   |
+| prepend        | 63 (60–85) → 240 (220–284)  | 9 (7–13) → 45 (44–56)       | 17 (14–19) → 57 (56–88)    |
+| append         | 68 (67–79) → 229 (222–298)  | 40 (31–49) → 94 (71–110)    | 27 (22–39) → 93 (77–127)   |
+
+### flyck: round five → round six (same list code)
+
+No list code changed, and the probe's new check is switched off once the rows are seen. Nothing got
+worse (round five's "after" column, against this round, medians). Append memory (50 MB against 56)
+and slow-scroll CPU (10% against 12.1) read lower with the same code; take that as simulator drift,
+not a gain:
+
+| ios · scenario | CPU %       | memory MB | dropped frames | blank frames |
+| -------------- | ----------- | --------- | -------------- | ------------ |
+| cold           | –           | 42 → 42   | –              | –            |
+| scroll         | 21.1 → 20.2 | 50 → 50   | 0 → 0          | 0 → 0        |
+| fling          | 19.3 → 19.9 | 69 → 69   | 0 → 1          | 0 → 0        |
+| slow           | 12.1 → 10   | 45 → 45   | 2 → 0          | 0 → 0        |
+| prepend        | 13.2 → 11.3 | 41 → 42   | 0 → 0          | 0 → 0        |
+| append         | 4.8 → 4.1   | 56 → 50   | 2 → 0          | 0 → 0        |
+
+### All scenarios (sixth round; all three lists interleaved, 3 runs)
+
+#### ios · cold (runs: flyck 3, FlashList v2 3, Legend List 3)
+
+| Metric                  | flyck            | FlashList v2     | Legend List      | flyck vs best other |
+| ----------------------- | ---------------- | ---------------- | ---------------- | ------------------- |
+| memoryMb                | 42 (42–42)       | 38 (38–38)       | 37 (37–37)       | **loses**           |
+| coldStartMs             | 2527 (2493–2558) | 2537 (2533–2568) | 2551 (2537–2599) | win/tie             |
+| firstRowsSinceJsMs      | 68 (66–72)       | 30 (29–33)       | 30 (28–30)       | **loses**           |
+| firstRowsShownSinceJsMs | 196 (187–216)    | 72 (71–73)       | 90 (86–93)       | **loses**           |
+| firstRowsShownMs        | 2671 (2623–2677) | 2581 (2575–2606) | 2614 (2593–2661) | **loses**           |
+
+#### ios · scroll (runs: flyck 3, FlashList v2 3, Legend List 3)
+
+| Metric                  | flyck            | FlashList v2     | Legend List      | flyck vs best other |
+| ----------------------- | ---------------- | ---------------- | ---------------- | ------------------- |
+| uiFpsAvg                | 60 (60–60)       | 60 (60–60)       | 60 (60–60)       | win/tie             |
+| uiFpsMin                | 60 (60–60)       | 60 (60–60)       | 60 (60–60)       | win/tie             |
+| uiDroppedFrames         | 0 (0–0)          | 0 (0–0)          | 0 (0–0)          | win/tie             |
+| nativeBlankFrames       | 0 (0–0)          | 0 (0–0)          | 0 (0–0)          | win/tie             |
+| cpuPercent              | 20.2 (20.1–21.1) | 27.3 (26.7–27.3) | 33.8 (33.8–34.4) | win/tie             |
+| memoryMb                | 50 (50–50)       | 59 (59–59)       | 59 (59–60)       | win/tie             |
+| coldStartMs             | 2544 (2488–2611) | 2535 (2528–2542) | 2540 (2521–2556) | **loses**           |
+| firstRowsSinceJsMs      | 71 (69–72)       | 30 (28–31)       | 28 (28–29)       | **loses**           |
+| firstRowsShownSinceJsMs | 269 (201–277)    | 69 (67–72)       | 86 (85–91)       | **loses**           |
+| firstRowsShownMs        | 2752 (2617–2809) | 2572 (2569–2583) | 2597 (2578–2619) | **loses**           |
+
+#### ios · fling (runs: flyck 3, FlashList v2 3, Legend List 3)
+
+| Metric                  | flyck            | FlashList v2     | Legend List      | flyck vs best other |
+| ----------------------- | ---------------- | ---------------- | ---------------- | ------------------- |
+| uiFpsAvg                | 60 (59.9–60)     | 56 (55.1–56.7)   | 60 (60–60)       | win/tie             |
+| uiFpsMin                | 59 (59–60)       | 51.1 (45–53)     | 60 (60–60)       | **loses**           |
+| uiDroppedFrames         | 1 (0–2)          | 108 (90–135)     | 0 (0–0)          | **loses**           |
+| nativeBlankFrames       | 0 (0–0)          | 123 (111–130)    | 0 (0–1)          | win/tie             |
+| cpuPercent              | 19.9 (19.4–20.1) | 44.5 (43.4–46.7) | 29.5 (29.4–29.5) | win/tie             |
+| memoryMb                | 69 (69–69)       | 61 (59–62)       | 53 (53–53)       | **loses**           |
+| coldStartMs             | 2504 (2503–2538) | 2699 (2490–2911) | 2575 (2558–2614) | win/tie             |
+| firstRowsSinceJsMs      | 72 (66–74)       | 32 (31–35)       | 26 (26–31)       | **loses**           |
+| firstRowsShownSinceJsMs | 231 (193–320)    | 72 (71–91)       | 85 (85–94)       | **loses**           |
+| firstRowsShownMs        | 2695 (2630–2752) | 2736 (2530–2970) | 2634 (2617–2677) | **loses**           |
+
+#### ios · slow (runs: flyck 3, FlashList v2 3, Legend List 3)
+
+| Metric                  | flyck            | FlashList v2     | Legend List      | flyck vs best other |
+| ----------------------- | ---------------- | ---------------- | ---------------- | ------------------- |
+| uiFpsAvg                | 60 (60–60)       | 60 (60–60)       | 60 (60–60)       | win/tie             |
+| uiFpsMin                | 60 (60–60)       | 60 (60–60)       | 60 (60–60)       | win/tie             |
+| uiDroppedFrames         | 0 (0–0)          | 0 (0–0)          | 0 (0–0)          | win/tie             |
+| nativeBlankFrames       | 0 (0–0)          | 0 (0–0)          | 0 (0–0)          | win/tie             |
+| cpuPercent              | 10 (9–11.2)      | 14.1 (11.7–14.2) | 13.8 (12–15.7)   | win/tie             |
+| memoryMb                | 45 (45–45)       | 42 (42–42)       | 42 (42–43)       | **loses**           |
+| coldStartMs             | 2532 (2490–3772) | 2561 (2557–2683) | 2558 (2548–6418) | win/tie             |
+| firstRowsSinceJsMs      | 78 (67–108)      | 30 (28–35)       | 26 (26–63)       | **loses**           |
+| firstRowsShownSinceJsMs | 221 (205–347)    | 80 (68–83)       | 89 (66–184)      | **loses**           |
+| firstRowsShownMs        | 2675 (2628–4011) | 2609 (2609–2721) | 2611 (2598–6539) | **loses**           |
+
+#### ios · prepend (runs: flyck 3, FlashList v2 3, Legend List 3)
+
+| Metric                  | flyck            | FlashList v2     | Legend List      | flyck vs best other |
+| ----------------------- | ---------------- | ---------------- | ---------------- | ------------------- |
+| uiFpsAvg                | 60 (60–60)       | 60 (60–60)       | 60 (60–60)       | win/tie             |
+| uiFpsMin                | 60 (60–60)       | 60 (60–60)       | 60 (60–60)       | win/tie             |
+| uiDroppedFrames         | 0 (0–0)          | 0 (0–0)          | 0 (0–0)          | win/tie             |
+| nativeBlankFrames       | 0 (0–0)          | 0 (0–0)          | 0 (0–0)          | win/tie             |
+| cpuPercent              | 11.3 (11–12.5)   | 19.4 (19.3–20.4) | 17.2 (17–17.8)   | win/tie             |
+| memoryMb                | 42 (41–42)       | 55 (55–56)       | 49 (49–49)       | win/tie             |
+| coldStartMs             | 2522 (2517–4497) | 2545 (2525–2560) | 2551 (2528–2557) | win/tie             |
+| firstRowsSinceJsMs      | 63 (60–85)       | 9 (7–13)         | 17 (14–19)       | **loses**           |
+| firstRowsShownSinceJsMs | 240 (220–284)    | 45 (44–56)       | 57 (56–88)       | **loses**           |
+| firstRowsShownMs        | 2699 (2677–4696) | 2594 (2557–2595) | 2589 (2567–2631) | **loses**           |
+| prepends                | 2 (2–2)          | 1 (1–1)          | 2 (2–2)          |                     |
+
+#### ios · append (runs: flyck 3, FlashList v2 3, Legend List 3)
+
+| Metric                  | flyck            | FlashList v2     | Legend List      | flyck vs best other |
+| ----------------------- | ---------------- | ---------------- | ---------------- | ------------------- |
+| uiFpsAvg                | 60 (60–60)       | 60 (60–60)       | 60 (60–60)       | win/tie             |
+| uiFpsMin                | 60 (59.7–60)     | 60 (60–60)       | 60 (60–60)       | win/tie             |
+| uiDroppedFrames         | 0 (0–0)          | 0 (0–0)          | 0 (0–0)          | win/tie             |
+| nativeBlankFrames       | 0 (0–0)          | 0 (0–0)          | 0 (0–0)          | win/tie             |
+| cpuPercent              | 4.1 (4–4.3)      | 6.2 (5.2–6.6)    | 5.3 (5–5.3)      | win/tie             |
+| memoryMb                | 50 (50–50)       | 46 (46–47)       | 49 (49–50)       | **loses**           |
+| coldStartMs             | 2530 (2498–4447) | 2826 (2552–2976) | 2630 (2514–2919) | win/tie             |
+| firstRowsSinceJsMs      | 68 (67–79)       | 40 (31–49)       | 27 (22–39)       | **loses**           |
+| firstRowsShownSinceJsMs | 229 (222–298)    | 94 (71–110)      | 93 (77–127)      | **loses**           |
+| firstRowsShownMs        | 2684 (2660–4666) | 2880 (2592–3037) | 2718 (2580–2974) | win/tie             |
+| pinnedAfterAppend       | 60 (60–60)       | 60 (60–60)       | 60 (60–60)       |                     |
+
+### What's still left
+
+- **The navigation stack.** In a flyck app, a screen's rows can be ready before the screen is in the
+  window. `HybridNavigationStack` applies a commit's children with `DispatchQueue.main.async`, so
+  `setViewControllers` waits behind whatever the main queue holds, about 55 ms here. UIKit then
+  attaches the screen at its next layout pass, and that commit also renders the native navigation
+  bar (SwiftUI inside UIKit) for the first time. Running the update in the run loop's next block
+  phase saved 26 ms. Attaching the screen in the same pass might save more. Both are changes to
+  NitroUI's navigation; see the experiment above.
+- **The list's own 35 ms**, all on the main thread before the first frame:
+  - 10,000 rows built and sent to Swift: about 12 ms of O(n) work. The React Native lists do theirs
+    on the JavaScript thread.
+  - The app's first `UICollectionView`: about 8 ms.
+  - Twelve row renders: about 14 ms.
+
+  Batching the renders saved 2 ms. Building and sending rows only for the screen's window would
+  need the native list to take a total size and an anchor without the rows, which is a larger
+  change than this round's gain allows.
+
+- **Unmatched starting points.** flyck renders the bench screen during UIKit's launch; the React
+  Native apps render theirs after their first frame. Compare `firstRowsShownMs` across lists, not
+  the `…SinceJsMs` figures.
+- **Android** has no on-screen first-rows metric yet; its probe still reports frames and blank
+  area only.
+- **As in round five:** memory in cold, fling, slow and append (42–69 MB against 37–61). In the
+  fling, 1 dropped frame and a 59 fps floor, against Legend List's 0 and 60.
 
 ## Fifth round (2026-12-11): the emulator settled, and what the losses are made of
 
@@ -1118,6 +1415,8 @@ AGENT_DEVICE=<…> bun scripts/run-list-bench.ts --platform ios --device <udid-2
 bun scripts/run-list-bench.ts --platform ios --summarize --by-device
 # Fifth round: wait for a quiet host before each launch (every row records hostLoad)
 AGENT_DEVICE=<…> bun scripts/run-list-bench.ts --platform android --device emulator-5554 --runs 3 --max-load 12
+# Sixth round: iOS rows also record firstRowsShownSinceJsMs / firstRowsShownMs (rebuild all three apps for the probe)
+AGENT_DEVICE=<…> bun scripts/run-list-bench.ts --platform ios --device <udid> --runs 3 --max-load 12
 ```
 
 ## All results (median, min–max of 3 runs)

@@ -15,7 +15,7 @@ import { /* ... */ } from "@flyck/ui/plugin";
 
 ### default
 
-<ApiMeta kind="function" path="packages/ui/src/plugin/index.ts" line={22} />
+<ApiMeta kind="function" path="packages/ui/src/plugin/index.ts" line={23} />
 
 `@flyck/ui`'s bundler plugin. flyck/plugin adds it for every app, since flyck ships with this
 package, so it needs no app.json entry: it registers the toast options and `Register` key, loads
@@ -29,6 +29,20 @@ function flyckUi(context: BuildContext, options: InjectRegistrationOptions = {})
 <ApiTable id="default-parameters" title="Parameters" rows={[{"name":"context","type":"BuildContext","required":true},{"name":"options","type":"InjectRegistrationOptions","default":"{}","required":false}]} />
 
 <ApiTable id="default-1-options" title="`options`" rows={[{"name":"module","type":"string","fullType":"string | undefined","description":"The module to import; `<packageName>/register` when unset.","required":false},{"name":"srcDirectory","type":"string","fullType":"string | undefined","description":"Must match flyck/plugin's `srcDirectory` when that is not the default.","required":false},{"name":"routerEntry","type":"string","fullType":"string | undefined","description":"Must match flyck/plugin's `routerEntry`, relative to `srcDirectory`.","required":false}]} />
+
+### listPackageGuard
+
+<ApiMeta kind="function" path="packages/ui/src/plugin/listPackageGuard.ts" line={23} />
+
+Fails a build whose bundle keeps `List` (or `SectionList`) while the app lacks `@flyck/list`.
+Without that package, List would render on Nitro UI's own list view and quietly lose exact item
+sizes, the kept reading position, anchoring and scrollToOffset.
+
+```ts
+function listPackageGuard(root: string, installed = hasListPackage(root)): Plugin
+```
+
+<ApiTable id="listpackageguard-parameters" title="Parameters" rows={[{"name":"root","type":"string","required":true},{"name":"installed","type":"boolean","default":"hasListPackage(root)","required":false}]} />
 
 ### platformImportGuard
 

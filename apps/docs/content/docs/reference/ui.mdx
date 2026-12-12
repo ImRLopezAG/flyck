@@ -365,7 +365,7 @@ function LazyVStack<Types>(props: ListProps<Types>): JSX.Element
 
 ### List
 
-<ApiMeta kind="component" path="packages/ui/src/List.tsx" line={855} />
+<ApiMeta kind="component" path="packages/ui/src/List.tsx" line={862} />
 
 A recycling native list with FlashList v2 / Legend List props: `data`, `renderItem`,
 `keyExtractor`, `getItemType`, headers, separators, edge callbacks, viewability and a scroll
@@ -567,7 +567,7 @@ Also takes `children` from `@types/react`; and `layout`, `gestureRecognizers`, `
 
 ### SectionList
 
-<ApiMeta kind="component" path="packages/ui/src/List.tsx" line={913} />
+<ApiMeta kind="component" path="packages/ui/src/List.tsx" line={920} />
 
 React Native's SectionList API on flyck's native List: sections are flattened into rows, and
 section headers stick natively (an overlay cell, no JavaScript per frame) when
@@ -750,7 +750,7 @@ function ZStack({ children, ...props }: ViewProps): JSX.Element
 
 ### useRecyclingState
 
-<ApiMeta kind="hook" path="packages/ui/src/List.tsx" line={292} />
+<ApiMeta kind="hook" path="packages/ui/src/List.tsx" line={299} />
 
 Like `useState`, but resets to its initial value when the recycled cell shows another item.
 Legend List's hook; only for rows of the `data` form of List.
@@ -787,7 +787,7 @@ function ringTiles(count: number, size: number, thickness: number, gap = 8): Rin
 
 ### simulateListTouch
 
-<ApiMeta kind="function" path="packages/ui/src/List.tsx" line={979} />
+<ApiMeta kind="function" path="packages/ui/src/List.tsx" line={986} />
 
 Makes the newest flyck List act as if a finger were on it (true) or not (false), for device
 tests, which cannot touch the screen. Not for app code.
@@ -1204,7 +1204,7 @@ Also has `layout`, `gestureRecognizers`, `isUserInteractionEnabled`, `pressedSty
 
 ### ListContentContainerStyle
 
-<ApiMeta kind="interface" path="packages/ui/src/List.tsx" line={170} />
+<ApiMeta kind="interface" path="packages/ui/src/List.tsx" line={177} />
 
 Padding of the scrolling content, the subset of a style that applies to a native list.
 
@@ -1216,7 +1216,7 @@ interface ListContentContainerStyle { … }
 
 ### ListDataProps
 
-<ApiMeta kind="interface" path="packages/ui/src/List.tsx" line={230} />
+<ApiMeta kind="interface" path="packages/ui/src/List.tsx" line={237} />
 
 The FlashList / Legend List form: an array and a render function.
 
@@ -1261,7 +1261,7 @@ Also has `layout`, `gestureRecognizers`, `isUserInteractionEnabled`, `pressedSty
 
 ### ListProps
 
-<ApiMeta kind="type" path="packages/ui/src/List.tsx" line={278} />
+<ApiMeta kind="type" path="packages/ui/src/List.tsx" line={285} />
 
 Props for List: the FlashList / Legend List form, or NitroUI's data-source form.
 
@@ -1271,7 +1271,7 @@ type ListProps<T> = ListDataProps<T> | ListSourceProps<T>
 
 ### ListRef
 
-<ApiMeta kind="interface" path="packages/ui/src/List.tsx" line={149} />
+<ApiMeta kind="interface" path="packages/ui/src/List.tsx" line={156} />
 
 The ref of a List. Method names and parameters follow FlashList v2 and Legend List.
 
@@ -1283,7 +1283,7 @@ interface ListRef<T = unknown> { … }
 
 ### ListRenderItemInfo
 
-<ApiMeta kind="interface" path="packages/ui/src/List.tsx" line={109} />
+<ApiMeta kind="interface" path="packages/ui/src/List.tsx" line={116} />
 
 What `renderItem` receives. Same shape as FlashList's and Legend List's.
 
@@ -1295,7 +1295,7 @@ interface ListRenderItemInfo<T> { … }
 
 ### ListScrollEvent
 
-<ApiMeta kind="interface" path="packages/ui/src/List.tsx" line={97} />
+<ApiMeta kind="interface" path="packages/ui/src/List.tsx" line={104} />
 
 A scroll event: NitroUI's `ScrollEvent` plus the metrics flyck's native list reports.
 
@@ -1309,7 +1309,7 @@ Also has `contentOffset` from `nitro-ui-renderer`.
 
 ### ListSection
 
-<ApiMeta kind="interface" path="packages/ui/src/List.tsx" line={868} />
+<ApiMeta kind="interface" path="packages/ui/src/List.tsx" line={875} />
 
 A section of a SectionList. React Native's shape.
 
@@ -1321,7 +1321,7 @@ interface ListSection<T> { … }
 
 ### ListSourceProps
 
-<ApiMeta kind="interface" path="packages/ui/src/List.tsx" line={266} />
+<ApiMeta kind="interface" path="packages/ui/src/List.tsx" line={273} />
 
 NitroUI's form: a `ListDataSource` and a renderer per row type. Still supported, for lists that
 mutate rows in place or need per-type renderers; the shared props work in both forms.
@@ -1506,7 +1506,7 @@ Also has `to`, `hash`, `state`, `from`, `unsafeRelative`, `search`, `params`, `m
 
 ### ScrollToIndexParams
 
-<ApiMeta kind="interface" path="packages/ui/src/List.tsx" line={139} />
+<ApiMeta kind="interface" path="packages/ui/src/List.tsx" line={146} />
 
 ```ts
 interface ScrollToIndexParams { … }
@@ -1560,7 +1560,7 @@ Also has `layout`, `style`, `gestureRecognizers`, `isUserInteractionEnabled`, `p
 
 ### SectionListProps
 
-<ApiMeta kind="interface" path="packages/ui/src/List.tsx" line={881} />
+<ApiMeta kind="interface" path="packages/ui/src/List.tsx" line={888} />
 
 Props for SectionList: React Native's SectionList on flyck's native List.
 
@@ -1919,7 +1919,7 @@ interface ToastVariant<TProps = any> extends ToastAppearance { … }
 
 ### ViewabilityConfig
 
-<ApiMeta kind="interface" path="packages/ui/src/List.tsx" line={132} />
+<ApiMeta kind="interface" path="packages/ui/src/List.tsx" line={139} />
 
 ```ts
 interface ViewabilityConfig { … }
@@ -1929,7 +1929,7 @@ interface ViewabilityConfig { … }
 
 ### ViewToken
 
-<ApiMeta kind="interface" path="packages/ui/src/List.tsx" line={125} />
+<ApiMeta kind="interface" path="packages/ui/src/List.tsx" line={132} />
 
 A row's visibility, as FlashList and Legend List report it.
 

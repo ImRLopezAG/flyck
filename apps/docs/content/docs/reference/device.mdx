@@ -61,7 +61,7 @@ const haptics: {
 
 ### imagePicker
 
-<ApiMeta kind="const" path="packages/flyck/src/device/imagePicker.ts" line={37} />
+<ApiMeta kind="const" path="packages/flyck/src/device/imagePicker.ts" line={46} />
 
 The system photo picker: PHPicker on iOS and the Photo Picker on Android. It needs no permission.
 
@@ -146,7 +146,7 @@ type PickerMedia = "images" | "videos" | "all"
 interface PickOptions { … }
 ```
 
-<ApiTable id="pickoptions-properties" title="Properties" rows={[{"name":"media","type":"PickerMedia","fullType":"PickerMedia | undefined","description":"What to offer. Defaults to `images`.","required":false},{"name":"limit","type":"number","fullType":"number | undefined","description":"The most items to pick. Defaults to 1; the system picker may cap it lower.","required":false},{"name":"quality","type":"number","fullType":"number | undefined","description":"JPEG quality from 0 to 1 for images, which re-encodes them; 1, the default, keeps the original.","required":false}]} />
+<ApiTable id="pickoptions-properties" title="Properties" rows={[{"name":"media","type":"PickerMedia","fullType":"PickerMedia | undefined","description":"What to offer.","default":"\"images\"","required":false},{"name":"limit","type":"number","fullType":"number | undefined","description":"The most items to pick. The system picker may cap it lower.","default":"1","required":false},{"name":"quality","type":"number","fullType":"number | undefined","description":"JPEG quality from 0 to 1 for images, which re-encodes them; 1 keeps the original.","default":"1","required":false}]} />
 
 ## Undocumented
 

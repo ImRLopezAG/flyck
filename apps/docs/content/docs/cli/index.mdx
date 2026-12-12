@@ -22,7 +22,7 @@ npx flyck setup
 | --- | --- |
 | [`add <name>`](/docs/cli/add) | Installs a feature package, adds its `app.json` entry and runs setup. |
 | [`setup`](/docs/cli/setup) | Writes Flyck's native settings from `app.json`. |
-| [`doctor`](/docs/cli/doctor) | Reports where the native files differ from the `app.json` options. |
+| [`doctor`](/docs/cli/doctor) | Checks the toolchain, the native build, package versions, `app.json` and the native files, and prints the fix for each problem. |
 | [`splash`](/docs/cli/splash) | Writes only the native launch layer from the `splash` option. |
 | [`prepare`](/docs/cli/prepare) | Syncs the native modules each package links into `app.json`, then runs `nitro-ui prepare`. |
 | [`release ios\|android`](/docs/cli/release) | Builds a signed `.ipa`, `.aab` or `.apk` into `dist/release/<platform>/`. |

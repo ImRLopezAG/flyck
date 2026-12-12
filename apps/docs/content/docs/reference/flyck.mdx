@@ -360,7 +360,7 @@ function useScreenCapture(callback?: (event: ScreenCaptureEvent) => void): Scree
 
 ### useScreenOptions
 
-<ApiMeta kind="hook" path="packages/flyck/src/native/screenOptions.tsx" line={396} />
+<ApiMeta kind="hook" path="packages/flyck/src/native/screenOptions.tsx" line={399} />
 
 Sets the current screen's options from component state, over the layout's and the route's.
 Applied in a layout effect, so they show on the first frame.
@@ -416,7 +416,7 @@ function useSelector<T, S>(
 
 ### useSheet
 
-<ApiMeta kind="hook" path="packages/flyck/src/native/sheet.ts" line={146} />
+<ApiMeta kind="hook" path="packages/flyck/src/native/sheet.ts" line={154} />
 
 The current sheet's detent, following the user's drags, and a way to move it. Call it inside
 a `presentation: 'sheet'` route's screen.
@@ -862,7 +862,7 @@ What a route's `a11y` option sets for its screen, and for the screens of its chi
 interface A11yOptions { … }
 ```
 
-<ApiTable id="a11yoptions-properties" title="Properties" rows={[{"name":"announce","type":"union","fullType":"string | false | ((args: { params: never; loaderData: unknown; title: string | undefined; }) => string) | undefined","description":"What the screen reader says when the screen shows: a string, a function of the route's\nparams, loader data and screen title, or `false` for nothing. Without it the screen's title.","required":false},{"name":"focus","type":"\"firstElement\" | \"header\" | \"none\"","fullType":"\"firstElement\" | \"header\" | \"none\" | undefined","description":"Where screen reader focus lands: the navigation bar's title, the screen's first element,\nor nowhere. Defaults to `header`.","required":false},{"name":"maxFontScale","type":"number","fullType":"number | undefined","description":"The largest text scale `useScaledFontSize` applies on this screen, such as `1.6`.","required":false}]} />
+<ApiTable id="a11yoptions-properties" title="Properties" rows={[{"name":"announce","type":"union","fullType":"string | false | ((args: { params: never; loaderData: unknown; title: string | undefined; }) => string) | undefined","description":"What the screen reader says when the screen shows: a string, a function of the route's params,\nloader data and screen title, or `false` for nothing. Without it the screen's title.","required":false},{"name":"focus","type":"\"firstElement\" | \"header\" | \"none\"","fullType":"\"firstElement\" | \"header\" | \"none\" | undefined","description":"Where screen reader focus lands: the navigation bar's title, the screen's first element, or\nnowhere.","default":"\"header\"","required":false},{"name":"maxFontScale","type":"number","fullType":"number | undefined","description":"The largest text scale `useScaledFontSize` applies on this screen, such as `1.6`.","required":false}]} />
 
 ### AccessibilityElementProps
 
@@ -920,7 +920,7 @@ Stack screen options that render native bar buttons.
 interface BarItemScreenOptions { … }
 ```
 
-<ApiTable id="baritemscreenoptions-properties" title="Properties" rows={[{"name":"headerLeftItems","type":"readonly HeaderBarItem[]","fullType":"readonly HeaderBarItem[] | undefined","description":"Buttons at the leading edge of the navigation bar, after the back button, in order, before\n`headerLeft`. A `fullScreen` screen can't be swiped away on iOS, so it needs one, such as Close.","required":false},{"name":"headerBackTitle","type":"string","fullType":"string | undefined","description":"The title of this screen's back button on iOS, in place of the previous screen's title.","required":false},{"name":"headerBackVisible","type":"boolean","fullType":"boolean | undefined","description":"Whether the navigation bar shows a back button. The iOS edge swipe still goes back. Defaults to true.","required":false},{"name":"headerRightItems","type":"readonly HeaderBarItem[]","fullType":"readonly HeaderBarItem[] | undefined","description":"Buttons at the trailing edge of the navigation bar, in order, before `headerRight`: each its\nown `UIBarButtonItem` (its own Liquid Glass capsule on iOS 26), and Material top-bar actions on\nAndroid, which moves those without room into the overflow menu.","required":false},{"name":"toolbarItems","type":"readonly HeaderBarItem[]","fullType":"readonly HeaderBarItem[] | undefined","description":"Buttons in a toolbar at the bottom of the screen: above the home indicator on iOS, a bottom bar on Android.","required":false}]} />
+<ApiTable id="baritemscreenoptions-properties" title="Properties" rows={[{"name":"headerLeftItems","type":"readonly HeaderBarItem[]","fullType":"readonly HeaderBarItem[] | undefined","description":"Buttons at the leading edge of the navigation bar, after the back button, in order, before\n`headerLeft`. A `fullScreen` screen can't be swiped away on iOS, so it needs one, such as Close.","required":false},{"name":"headerBackTitle","type":"string","fullType":"string | undefined","description":"The title of this screen's back button on iOS, in place of the previous screen's title.","required":false},{"name":"headerBackVisible","type":"boolean","fullType":"boolean | undefined","description":"Whether the navigation bar shows a back button. The iOS edge swipe still goes back.","default":"true","required":false},{"name":"headerRightItems","type":"readonly HeaderBarItem[]","fullType":"readonly HeaderBarItem[] | undefined","description":"Buttons at the trailing edge of the navigation bar, in order, before `headerRight`: each its\nown `UIBarButtonItem` (its own Liquid Glass capsule on iOS 26), and Material top-bar actions on\nAndroid, which moves those without room into the overflow menu.","required":false},{"name":"toolbarItems","type":"readonly HeaderBarItem[]","fullType":"readonly HeaderBarItem[] | undefined","description":"Buttons in a toolbar at the bottom of the screen: above the home indicator on iOS, a bottom bar on Android.","required":false}]} />
 
 ### BlockerArgs
 
@@ -1096,7 +1096,7 @@ interface HeaderBarItem { … }
 interface HeaderSearchOptions<TSearch = any> { … }
 ```
 
-<ApiTable id="headersearchoptions-properties" title="Properties" rows={[{"name":"param","type":"SearchParam<TSearch>","description":"The search param holding the text, such as `q`, so `myapp://notes?q=milk` opens with it filled in.","required":true},{"name":"placeholder","type":"union","fullType":"string | ((args: { t: SearchTranslate; }) => string) | undefined","description":"Shown in the empty field: a string, or a function of `{ t }` for a translated one.","required":false},{"name":"hideWhenScrolling","type":"boolean","fullType":"boolean | undefined","description":"iOS: whether the bar slides away as the content scrolls up. Defaults to true.","required":false},{"name":"scopes","type":"object","fullType":"{ param: SearchParam<TSearch>; items: readonly HeaderSearchScope[]; } | undefined","description":"The scopes and the search param holding the picked one's `value`. The first is picked when the param is empty.","required":false},{"name":"autoFocus","type":"boolean","fullType":"boolean | undefined","description":"Whether the field takes focus when the screen first shows. Defaults to false.","required":false},{"name":"debounceMs","type":"number","fullType":"number | undefined","description":"How long typing pauses before the text is written to the URL. Defaults to 300 ms.","required":false}]} />
+<ApiTable id="headersearchoptions-properties" title="Properties" rows={[{"name":"param","type":"SearchParam<TSearch>","description":"The search param holding the text, such as `q`, so `myapp://notes?q=milk` opens with it filled in.","required":true},{"name":"placeholder","type":"union","fullType":"string | ((args: { t: SearchTranslate; }) => string) | undefined","description":"Shown in the empty field: a string, or a function of `{ t }` for a translated one.","required":false},{"name":"hideWhenScrolling","type":"boolean","fullType":"boolean | undefined","description":"iOS: whether the bar slides away as the content scrolls up.","default":"true","required":false},{"name":"scopes","type":"object","fullType":"{ param: SearchParam<TSearch>; items: readonly HeaderSearchScope[]; } | undefined","description":"The scopes and the search param holding the picked one's `value`. The first is picked when the param is empty.","required":false},{"name":"autoFocus","type":"boolean","fullType":"boolean | undefined","description":"Whether the field takes focus when the screen first shows.","default":"false","required":false},{"name":"debounceMs","type":"number","fullType":"number | undefined","description":"How long typing pauses before the text is written to the URL.","default":"300","required":false}]} />
 
 ### HeaderSearchScope
 
@@ -1112,7 +1112,7 @@ interface HeaderSearchScope { … }
 
 ### HeaderSearchScreenOptions
 
-<ApiMeta kind="interface" path="packages/flyck/src/native/headerSearch.ts" line={46} />
+<ApiMeta kind="interface" path="packages/flyck/src/native/headerSearch.ts" line={55} />
 
 Stack screen options that show a native search bar.
 
@@ -1456,7 +1456,7 @@ type SecureOption = SecureSetting | (() => SecureSetting)
 
 ### SheetControls
 
-<ApiMeta kind="interface" path="packages/flyck/src/native/sheet.ts" line={135} />
+<ApiMeta kind="interface" path="packages/flyck/src/native/sheet.ts" line={143} />
 
 What useSheet returns.
 
@@ -1486,7 +1486,7 @@ How a `presentation: 'sheet'` route's sheet looks and behaves.
 interface SheetOptions<TSearch = any> { … }
 ```
 
-<ApiTable id="sheetoptions-properties" title="Properties" rows={[{"name":"detents","type":"readonly SheetDetent[]","fullType":"readonly SheetDetent[] | undefined","description":"The heights the sheet rests at. Defaults to `['medium', 'large']`. Android allows at most 3.","required":false},{"name":"initialDetent","type":"SheetDetent","fullType":"SheetDetent | undefined","description":"The height it opens at. Defaults to the lowest.","required":false},{"name":"grabber","type":"boolean","fullType":"boolean | undefined","description":"Whether a grabber shows at its top edge. Defaults to true.","required":false},{"name":"cornerRadius","type":"number","fullType":"number | undefined","description":"The radius of its top corners. Defaults to the platform's own.","required":false},{"name":"dismissible","type":"boolean","fullType":"boolean | undefined","description":"`false` keeps the user from closing it: swipe-down, a tap outside it and Android Back do\nnothing, though the router can still go back. A dismissible sheet asks the route's\n`onBeforeRemove` first. Defaults to true.","required":false},{"name":"backgroundInteraction","type":"boolean | SheetDetent","fullType":"boolean | SheetDetent | undefined","description":"Whether the screens below stay undimmed and take touches: `true` at every height, or a detent\nto allow it up to that height. iOS only distinguishes heights; Android applies it at every height.","required":false},{"name":"param","type":"false | SearchParam<TSearch>","fullType":"false | SearchParam<TSearch> | undefined","description":"The search param that holds the current detent, so a deep link such as\n`/filters?detent=large` opens the sheet there. It is used when the route has a\n`validateSearch`, and `false` turns it off. Defaults to `detent`.","required":false}]} />
+<ApiTable id="sheetoptions-properties" title="Properties" rows={[{"name":"detents","type":"readonly SheetDetent[]","fullType":"readonly SheetDetent[] | undefined","description":"The heights the sheet rests at. Android allows at most 3.","default":"['medium', 'large']","required":false},{"name":"initialDetent","type":"SheetDetent","fullType":"SheetDetent | undefined","description":"The height it opens at. Defaults to the lowest.","required":false},{"name":"grabber","type":"boolean","fullType":"boolean | undefined","description":"Whether a grabber shows at its top edge.","default":"true","required":false},{"name":"cornerRadius","type":"number","fullType":"number | undefined","description":"The radius of its top corners. Defaults to the platform's own.","required":false},{"name":"dismissible","type":"boolean","fullType":"boolean | undefined","description":"`false` keeps the user from closing it: swipe-down, a tap outside it and Android Back do\nnothing, though the router can still go back. A dismissible sheet asks the route's\n`onBeforeRemove` first.","default":"true","required":false},{"name":"backgroundInteraction","type":"boolean | SheetDetent","fullType":"boolean | SheetDetent | undefined","description":"Whether the screens below stay undimmed and take touches: `true` at every height, or a detent\nto allow it up to that height. iOS only distinguishes heights; Android applies it at every height.","required":false},{"name":"param","type":"false | SearchParam<TSearch>","fullType":"false | SearchParam<TSearch> | undefined","description":"The search param that holds the current detent, so a deep link such as\n`/filters?detent=large` opens the sheet there. It is used when the route has a\n`validateSearch`, and `false` turns it off.","default":"'detent'","required":false}]} />
 
 ### SlotElements
 

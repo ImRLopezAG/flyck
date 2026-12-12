@@ -293,7 +293,7 @@ interface AuthSummary { … }
 
 ### BiometricLock
 
-<ApiMeta kind="interface" path="packages/auth/src/lock/createLock.ts" line={27} />
+<ApiMeta kind="interface" path="packages/auth/src/lock/createLock.ts" line={36} />
 
 ```ts
 interface BiometricLock { … }
@@ -309,7 +309,7 @@ interface BiometricLock { … }
 interface BiometricLockOptions { … }
 ```
 
-<ApiTable id="biometriclockoptions-properties" title="Properties" rows={[{"name":"enabled","type":"() => boolean","description":"Whether the lock is on, such as a user setting. Read on start, sign-in and each return from the background.","required":true},{"name":"lockAfter","type":"Duration","fullType":"Duration | undefined","description":"How long the app may stay in the background before it locks. Defaults to 0: every return locks.","required":false},{"name":"allowDeviceCredential","type":"boolean","fullType":"boolean | undefined","description":"Accepts the device passcode, PIN or pattern too. A new enrollment then keeps the session.","required":false},{"name":"lockRoute","type":"string","fullType":"string | undefined","description":"A route that shows the lock screen, such as `/locked`. Locked navigations redirect to it\nwith the target in `?redirect=`. Without it, a built-in lock screen covers the app.","required":false},{"name":"prompt","type":"string","fullType":"string | undefined","description":"The text the biometric prompt shows. Defaults to \"Unlock\".","required":false}]} />
+<ApiTable id="biometriclockoptions-properties" title="Properties" rows={[{"name":"enabled","type":"() => boolean","description":"Whether the lock is on, such as a user setting. Read on start, sign-in and each return from the background.","required":true},{"name":"lockAfter","type":"Duration","fullType":"Duration | undefined","description":"How long the app may stay in the background before it locks. At 0, every return locks.","default":"0","required":false},{"name":"allowDeviceCredential","type":"boolean","fullType":"boolean | undefined","description":"Accepts the device passcode, PIN or pattern too. A new enrollment then keeps the session.","default":"false","required":false},{"name":"lockRoute","type":"string","fullType":"string | undefined","description":"A route that shows the lock screen, such as `/locked`. Locked navigations redirect to it\nwith the target in `?redirect=`. Without it, a built-in lock screen covers the app.","required":false},{"name":"prompt","type":"string","fullType":"string | undefined","description":"The text the biometric prompt shows.","default":"\"Unlock\"","required":false}]} />
 
 ### BiometricResult
 
@@ -378,7 +378,7 @@ type Duration = number | `${number}${"ms" | "s" | "m" | "h"}`
 
 ### LockCoverOptions
 
-<ApiMeta kind="interface" path="packages/auth/src/lock/createLock.ts" line={51} />
+<ApiMeta kind="interface" path="packages/auth/src/lock/createLock.ts" line={60} />
 
 The native lock screen's text and colors.
 
@@ -390,7 +390,7 @@ interface LockCoverOptions { … }
 
 ### LockStatus
 
-<ApiMeta kind="type" path="packages/auth/src/lock/createLock.ts" line={22} />
+<ApiMeta kind="type" path="packages/auth/src/lock/createLock.ts" line={31} />
 
 ```ts
 type LockStatus = "unlocked" | "locked"
@@ -467,7 +467,7 @@ type SignedInContext<TUser> = Extract<AuthState<TUser>, { status: "signedIn" }> 
 
 ### UnlockResult
 
-<ApiMeta kind="type" path="packages/auth/src/lock/createLock.ts" line={25} />
+<ApiMeta kind="type" path="packages/auth/src/lock/createLock.ts" line={34} />
 
 How an unlock attempt ended. `invalidated`: the enrollment changed and the session was ended.
 

@@ -15,6 +15,7 @@
     "store",
     "database",
     "offline",
+    "networking",
     "i18n",
     "flags",
     "env",
