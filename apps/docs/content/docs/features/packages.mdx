@@ -7,12 +7,13 @@ description: Every @flyck package with its install command, its app.json entry a
 
 The `flyck` package is the core. Each feature is its own `@flyck/*` package, versioned in lockstep with `flyck`. Add the ones your app uses and leave the rest out. [Adding features](/docs/guides/adding-features) explains what `flyck add` writes and how to remove a package.
 
-`flyck add <name>` works for every package here except the two development tools. It adds the dependency, installs it and runs setup. For packages with CLI parts it also writes the `app.json` entry listed here, unless the table says to add it by hand. Packages without CLI parts (`ui`, `list`, `style` and `forms`) get only the dependency, because they have no entry to write. `@flyck/devtools` and `@flyck/testing` are devDependencies, and `flyck add` writes only `dependencies`, so install those two with your package manager (`bun add -d`, `npm install -D`, `pnpm add -D` or `yarn add -D`).
+`flyck add <name>` works for every package here except the two development tools. It adds the dependency, installs it and runs setup. For packages with CLI parts it also writes the `app.json` entry listed here, unless the table says to add it by hand. Packages without CLI parts (`ui`, `list`, `camera`, `style` and `forms`) get only the dependency, because they have no entry to write. `@flyck/devtools` and `@flyck/testing` are devDependencies, and `flyck add` writes only `dependencies`, so install those two with your package manager (`bun add -d`, `npm install -D`, `pnpm add -D` or `yarn add -D`).
 
 | Package | Install | `app.json` entry in `bundler.plugins` | Guide |
 | --- | --- | --- | --- |
 | `@flyck/ui` | `flyck add ui` | None. `flyck/plugin` loads it. | [Native UI](/docs/features/ui) |
 | `@flyck/list` | `flyck add list` | None. Install it in apps that render a `List`: it holds the list's native view. | [List](/docs/features/list) |
+| `@flyck/camera` | `flyck add camera` | None. Install it in apps that show the camera or scan barcodes. Camera permission goes through `@flyck/permissions`. | [Camera](/docs/features/camera) |
 | `@flyck/style` | `flyck add style` | None for the core. Optional: `@flyck/style/plugin/tailwind` or `@flyck/style/plugin/stylex`, added by hand. | [Styling](/docs/features/styling) |
 | `@flyck/i18n` | `flyck add i18n` | `["@flyck/i18n/plugin", { "locales": ["en"] }]` | [Internationalization](/docs/features/i18n) |
 | `@flyck/db` | `flyck add db` | `@flyck/db/plugin` | [Database](/docs/features/database) |

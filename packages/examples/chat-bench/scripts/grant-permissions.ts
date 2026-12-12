@@ -1,7 +1,8 @@
 // A harness "server" (app.json `harness.servers`): `nitro-ui test` starts it after installing the
 // app and before launching it. It grants the microphone to the freshly installed app on every
-// booted iOS simulator and connected Android device, so the voice tests pass on a fresh install
-// without a system prompt, then listens on its port until the run stops it.
+// booted iOS simulator and connected Android device, and the camera on Android (the iOS Simulator
+// has none), so the voice and camera tests pass on a fresh install without a system prompt, then
+// listens on its port until the run stops it.
 //
 // nitro-ui ignores a server's stdout, so the results go to stderr (which it shows) and to
 // `.nitro/grant-permissions.log`. A device that has the app installed but refuses the grant fails
@@ -105,9 +106,12 @@ for (const line of listed.ok ? listed.out.split("\n").slice(1) : []) {
     "echo 'chrome --disable-fre --no-default-browser-check --no-first-run' > /data/local/tmp/chrome-command-line",
   ]);
   run(adb, ["-s", serial, "shell", "am", "set-debug-app", "--persistent", "com.android.chrome"]);
-  const grant = run(adb, ["-s", serial, "shell", "pm", "grant", ids.android, "android.permission.RECORD_AUDIO"]);
-  log(`Android ${serial}: RECORD_AUDIO ${grant.ok ? "granted" : `NOT granted: ${grant.err}`}`);
-  if (!grant.ok) failures.push(`Android ${serial}`);
+  // The camera harness runs the emulator's camera; granting, unlike revoking, doesn't stop the app.
+  for (const permission of ["RECORD_AUDIO", "CAMERA"]) {
+    const grant = run(adb, ["-s", serial, "shell", "pm", "grant", ids.android, `android.permission.${permission}`]);
+    log(`Android ${serial}: ${permission} ${grant.ok ? "granted" : `NOT granted: ${grant.err}`}`);
+    if (!grant.ok) failures.push(`Android ${serial}`);
+  }
 }
 
 if (failures.length > 0) {

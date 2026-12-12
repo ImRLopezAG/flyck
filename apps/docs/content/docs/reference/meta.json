@@ -22,6 +22,7 @@
     "auth-workos",
     "auth-oidc",
     "auth-better-auth",
+    "camera",
     "db",
     "db-plugin",
     "device-audio",
