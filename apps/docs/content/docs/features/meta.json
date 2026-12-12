@@ -17,6 +17,7 @@
     "auth",
     "deep-links",
     "permissions",
+    "location",
     "purchases",
     "flags",
     "secure-screens",

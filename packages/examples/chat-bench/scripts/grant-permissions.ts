@@ -11,7 +11,11 @@
 //
 // A simulator already holding the grant is left alone: changing an app's privacy grant kills it if
 // it is running, and every booted simulator is visited, so re-granting would kill the app under
-// test in another run on another simulator.
+// test in another run on another simulator. Set FLYCK_GRANT_DEVICES to a comma-separated list of
+// simulator UDIDs and emulator serials to visit only those.
+//
+// It also grants location and sets a fixed simulated position (SIMULATED_POSITION below) for the
+// location tests in __tests__/lab/location.harness.tsx.
 import { Database } from "bun:sqlite";
 import { spawnSync } from "node:child_process";
 import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -64,6 +68,14 @@ function iosGranted(udid: string, service: string, bundle: string): boolean {
   }
 }
 
+/** The position the location tests expect; Santo Domingo. */
+const SIMULATED_POSITION = { latitude: 18.4861, longitude: -69.9312 };
+const only = (process.env.FLYCK_GRANT_DEVICES ?? "")
+  .split(",")
+  .map((id) => id.trim())
+  .filter(Boolean);
+const visit = (id: string) => only.length === 0 || only.includes(id);
+
 const ids = appIds();
 const failures: string[] = [];
 
@@ -71,18 +83,26 @@ const simulators = run("xcrun", ["simctl", "list", "devices", "booted", "-j"]);
 if (simulators.ok) {
   const { devices } = JSON.parse(simulators.out) as { devices: Record<string, { udid: string; state: string }[]> };
   for (const device of Object.values(devices).flat()) {
-    if (device.state !== "Booted") continue;
+    if (device.state !== "Booted" || !visit(device.udid)) continue;
     if (!run("xcrun", ["simctl", "get_app_container", device.udid, ids.ios]).ok) {
       log(`iOS ${device.udid}: ${ids.ios} not installed, skipped`);
       continue;
     }
-    if (iosGranted(device.udid, "kTCCServiceMicrophone", ids.ios)) {
-      log(`iOS ${device.udid}: microphone already granted`);
-      continue;
+    for (const [service, name] of [
+      ["kTCCServiceMicrophone", "microphone"],
+      ["kTCCServiceLocation", "location"],
+    ] as const) {
+      if (iosGranted(device.udid, service, ids.ios)) {
+        log(`iOS ${device.udid}: ${name} already granted`);
+        continue;
+      }
+      const grant = run("xcrun", ["simctl", "privacy", device.udid, "grant", name, ids.ios]);
+      log(`iOS ${device.udid}: ${name} ${grant.ok ? "granted" : `NOT granted: ${grant.err}`}`);
+      if (!grant.ok) failures.push(`iOS ${device.udid}`);
     }
-    const grant = run("xcrun", ["simctl", "privacy", device.udid, "grant", "microphone", ids.ios]);
-    log(`iOS ${device.udid}: microphone ${grant.ok ? "granted" : `NOT granted: ${grant.err}`}`);
-    if (!grant.ok) failures.push(`iOS ${device.udid}`);
+    const { latitude, longitude } = SIMULATED_POSITION;
+    const located = run("xcrun", ["simctl", "location", device.udid, "set", `${latitude},${longitude}`]);
+    log(`iOS ${device.udid}: position ${located.ok ? "set" : `NOT set: ${located.err}`}`);
   }
 }
 
@@ -90,7 +110,7 @@ const adb = process.env.ANDROID_HOME ? `${process.env.ANDROID_HOME}/platform-too
 const listed = run(adb, ["devices"]);
 for (const line of listed.ok ? listed.out.split("\n").slice(1) : []) {
   const [serial, state] = line.trim().split(/\s+/);
-  if (serial === undefined || state !== "device") continue;
+  if (serial === undefined || state !== "device" || !visit(serial)) continue;
   if (!run(adb, ["-s", serial, "shell", "pm", "path", ids.android]).out.includes("package:")) {
     log(`Android ${serial}: ${ids.android} not installed, skipped`);
     continue;
@@ -105,9 +125,21 @@ for (const line of listed.ok ? listed.out.split("\n").slice(1) : []) {
     "echo 'chrome --disable-fre --no-default-browser-check --no-first-run' > /data/local/tmp/chrome-command-line",
   ]);
   run(adb, ["-s", serial, "shell", "am", "set-debug-app", "--persistent", "com.android.chrome"]);
-  const grant = run(adb, ["-s", serial, "shell", "pm", "grant", ids.android, "android.permission.RECORD_AUDIO"]);
-  log(`Android ${serial}: RECORD_AUDIO ${grant.ok ? "granted" : `NOT granted: ${grant.err}`}`);
-  if (!grant.ok) failures.push(`Android ${serial}`);
+  for (const permission of [
+    "android.permission.RECORD_AUDIO",
+    "android.permission.ACCESS_FINE_LOCATION",
+    "android.permission.ACCESS_COARSE_LOCATION",
+  ]) {
+    const grant = run(adb, ["-s", serial, "shell", "pm", "grant", ids.android, permission]);
+    log(`Android ${serial}: ${permission} ${grant.ok ? "granted" : `NOT granted: ${grant.err}`}`);
+    if (!grant.ok) failures.push(`Android ${serial}`);
+  }
+  if (serial.startsWith("emulator-")) {
+    // The emulator console takes longitude first.
+    const { latitude, longitude } = SIMULATED_POSITION;
+    const located = run(adb, ["-s", serial, "emu", "geo", "fix", String(longitude), String(latitude)]);
+    log(`Android ${serial}: position ${located.ok ? "set" : `NOT set: ${located.err}`}`);
+  }
 }
 
 if (failures.length > 0) {

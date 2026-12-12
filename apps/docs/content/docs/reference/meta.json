@@ -29,6 +29,7 @@
     "device-clipboard",
     "device-haptics",
     "device-image-picker",
+    "device-location",
     "device-review",
     "devtools",
     "devtools-plugin",

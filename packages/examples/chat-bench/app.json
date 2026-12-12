@@ -9,6 +9,7 @@
     "node_modules/@flyck/device/clipboard",
     "node_modules/@flyck/device/haptics",
     "node_modules/@flyck/device/image-picker",
+    "node_modules/@flyck/device/location",
     "node_modules/@flyck/device/review"
   ],
   "bundler": {
@@ -16,7 +17,7 @@
       [
         "@flyck/device/plugin",
         {
-          "modules": ["audio", "clipboard", "haptics", "image-picker", "review"],
+          "modules": ["audio", "clipboard", "haptics", "image-picker", "location", "review"],
           "strict": true
         }
       ],
