@@ -25,22 +25,29 @@ export interface NotificationAction {
   textInput?: boolean | { placeholder?: string; buttonTitle?: string };
 }
 
-export type ScheduleOptions<
-  TRouter extends AnyRouter = RegisteredRouter,
-  TTo extends string | undefined = string,
-> = RouteTarget<TRouter, TTo> & {
-  /** Replaces a pending notification with the same id. Generated when left out. */
-  id?: string;
+/** What a notification shows, besides the route a tap opens; what a `*.notification.tsx` file's `content` returns. */
+export interface NotificationFields {
   title: string;
   body?: string;
-  /** Shows it now when left out. */
-  trigger?: NotificationTrigger;
   /** The Android channel id from the plugin's `android.channels`; the first one when left out. */
   channel?: string;
   /** The app icon's badge count on iOS; the notification's count on Android. */
   badge?: number;
   actions?: NotificationAction[];
-};
+}
+
+/** When and as what a notification shows. */
+export interface NotificationTiming {
+  /** Replaces a pending or shown notification with the same id. Generated when left out. */
+  id?: string;
+  /** Shows it now when left out. */
+  trigger?: NotificationTrigger;
+}
+
+export type ScheduleOptions<
+  TRouter extends AnyRouter = RegisteredRouter,
+  TTo extends string | undefined = string,
+> = RouteTarget<TRouter, TTo> & NotificationFields & NotificationTiming;
 
 function required(): Notifications {
   const native = nativeNotifications();
@@ -122,17 +129,18 @@ export async function schedule<
   TRouter extends AnyRouter = RegisteredRouter,
   const TTo extends string | undefined = undefined,
 >(options: ScheduleOptions<TRouter, TTo>): Promise<string> {
-  const {
-    id = newId(),
-    title,
-    body,
-    trigger,
-    channel,
-    badge,
-    actions = [],
-    ...target
-  } = options as ScheduleOptions<AnyRouter, string | undefined>;
-  const request: NativeNotificationRequest = {
+  const request = toRequest(options as ScheduleOptions<AnyRouter, string | undefined>);
+  await required().schedule(request);
+  return request.id;
+}
+
+/** The native request of a notification's options. @internal */
+export function toRequest(
+  options: ScheduleOptions<AnyRouter, string | undefined>,
+  extra: Pick<NativeNotificationRequest, "kind" | "view"> = {},
+): NativeNotificationRequest {
+  const { id = newId(), title, body, trigger, channel, badge, actions = [], ...target } = options;
+  return {
     id,
     title,
     ...(body === undefined ? {} : { body }),
@@ -150,9 +158,15 @@ export async function schedule<
         ...(input.buttonTitle === undefined ? {} : { buttonTitle: input.buttonTitle }),
       };
     }),
+    ...(extra.kind === undefined ? {} : { kind: extra.kind }),
+    ...(extra.view === undefined ? {} : { view: extra.view }),
   };
+}
+
+/** Schedules a native request; the notification files' `notify` uses it. @internal */
+export async function scheduleRequest(request: NativeNotificationRequest): Promise<string> {
   await required().schedule(request);
-  return id;
+  return request.id;
 }
 
 /** Removes the notification with `id`, whether pending or already shown. */
@@ -173,6 +187,20 @@ export type {
   NotificationRouteOptions,
 } from "./routing";
 // notifications-routing — end
+
+// react-notifications — begin
+export {
+  getNotification,
+  notify,
+  registerNotifications,
+  type NotificationData,
+  type NotificationHandle,
+  type NotificationId,
+  type NotificationInput,
+  type NotifyOptions,
+  type RegisteredNotifications,
+} from "./views";
+// react-notifications — end
 
 // notifications-silent — begin
 export { onSilentPush, type SilentPush, type SilentPushHandler } from "./silent";

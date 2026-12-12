@@ -114,14 +114,24 @@ final class HybridNotifications: HybridNotificationsSpec {
     if let badge = request.badge { content.badge = NSNumber(value: Int(badge)) }
     content.sound = .default
     if let url = request.url { content.userInfo = ["url": url] }
+    // react-notifications — begin
+    // A custom view: the Notification Content Extension `flyck setup` adds draws it from userInfo
+    // when the notification is long-pressed. Its category names the notification's file.
+    let viewCategory = request.view != nil ? request.kind.map { "flyck.view.\($0)" } : nil
+    if let view = request.view { content.userInfo["flyck.view"] = view }
+    // react-notifications — end
     let trigger = try Self.trigger(of: request)
     let actions = request.actions
     let id = request.id
     return .async {
       let center = UNUserNotificationCenter.current()
-      if !actions.isEmpty {
+      // react-notifications — begin
+      if let viewCategory {
+        content.categoryIdentifier = await Self.register(actions, as: viewCategory)
+      } else if !actions.isEmpty {
         content.categoryIdentifier = try await Self.register(actions)
       }
+      // react-notifications — end
       try await center.add(UNNotificationRequest(identifier: id, content: content, trigger: trigger))
     }
   }
@@ -201,6 +211,41 @@ final class HybridNotifications: HybridNotificationsSpec {
     }
     return nil
   }
+
+  // react-notifications — begin
+  /// Registers the category `identifier` of a notification with a custom view, holding `actions`.
+  /// The content extension's categories are fixed at build time, so the actions are replaced:
+  /// the latest notification of a file sets them.
+  private static func register(_ actions: [NativeNotificationAction], as identifier: String) async -> String {
+    let center = UNUserNotificationCenter.current()
+    var categories = await center.notificationCategories()
+    let buttons = Self.buttons(actions)
+    if let existing = categories.first(where: { $0.identifier == identifier }),
+      existing.actions.map(\.identifier) == buttons.map(\.identifier)
+    {
+      return identifier
+    }
+    categories = categories.filter { $0.identifier != identifier }
+    categories.insert(UNNotificationCategory(identifier: identifier, actions: buttons, intentIdentifiers: []))
+    center.setNotificationCategories(categories)
+    return identifier
+  }
+
+  private static func buttons(_ actions: [NativeNotificationAction]) -> [UNNotificationAction] {
+    actions.map { action in
+      if action.textInput {
+        return UNTextInputNotificationAction(
+          identifier: action.id,
+          title: action.title,
+          options: [.foreground],
+          textInputButtonTitle: action.buttonTitle ?? "Send",
+          textInputPlaceholder: action.placeholder ?? ""
+        )
+      }
+      return UNNotificationAction(identifier: action.id, title: action.title, options: [.foreground])
+    }
+  }
+  // react-notifications — end
 
   /// Registers a category holding `actions`, named after them, beside the app's other categories.
   private static func register(_ actions: [NativeNotificationAction]) async throws -> String {

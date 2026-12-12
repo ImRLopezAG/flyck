@@ -100,7 +100,7 @@ internal object NotificationResponses {
 internal fun notificationData(values: Map<String, String>): String {
   val json = JSONObject()
   for ((key, value) in values) {
-    if (key == "url" || key == "title" || key == "body" || key.startsWith("google.") || key.startsWith("gcm.")) continue
+    if (key == "url" || key == "title" || key == "body" || key == "flyck.view" || key.startsWith("google.") || key.startsWith("gcm.")) continue
     json.put(key, value)
   }
   return json.toString()
@@ -117,6 +117,15 @@ class NotificationTestPushReceiver : BroadcastReceiver() {
     if (context.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE == 0) return
     val title = intent.getStringExtra("title") ?: "Test push"
     val data = intent.getStringExtra("data")?.let { runCatching { JSONObject(it).toString() }.getOrNull() } ?: "{}"
-    LocalNotifications.showPush(context, title, intent.getStringExtra("body"), intent.getStringExtra("url"), data)
+    LocalNotifications.showPush(
+      context,
+      title,
+      intent.getStringExtra("body"),
+      intent.getStringExtra("url"),
+      data,
+      // react-notifications — begin
+      intent.getStringExtra("view"),
+      // react-notifications — end
+    )
   }
 }

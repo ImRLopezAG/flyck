@@ -13,6 +13,7 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
+import android.os.Looper
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.app.RemoteInput
@@ -115,10 +116,11 @@ internal object LocalNotifications {
 
   // notifications-routing — begin
   /** Posts a notification now, as a push arriving: in the foreground, the app decides how it shows. */
-  fun showPush(context: Context, title: String, body: String?, url: String?, data: String) {
+  fun showPush(context: Context, title: String, body: String?, url: String?, data: String, view: String? = null) {
     val request = JSONObject().put("title", title).put("data", data)
     body?.let { request.put("body", it) }
     url?.let { request.put("url", it) }
+    view?.let { request.put("view", it) }
     present(context, "flyck-push-${System.currentTimeMillis()}", request)
   }
 
@@ -137,6 +139,24 @@ internal object LocalNotifications {
     ) {
       return
     }
+    // react-notifications — begin
+    // A custom view's images load before it posts, never on the main thread.
+    val view = NotificationViews.parse(request.optString("view"))
+    if (view != null && NotificationViews.imageUrls(view).isNotEmpty() && Looper.myLooper() == Looper.getMainLooper()) {
+      NotificationViews.executor.execute { post(context, id, request, view, NotificationViews.loadImages(context, view)) }
+      return
+    }
+    post(context, id, request, view, if (view == null) emptyMap() else NotificationViews.loadImages(context, view))
+  }
+
+  private fun post(
+    context: Context,
+    id: String,
+    request: JSONObject,
+    view: NotificationViews.View?,
+    images: Map<String, android.graphics.Bitmap>,
+  ) {
+    // react-notifications — end
     val fallback = ensureChannels(context)
     val channel = request.optString("channel").ifEmpty { fallback }
     val url = request.optString("url").ifEmpty { null }
@@ -148,6 +168,18 @@ internal object LocalNotifications {
         .setContentIntent(openIntent(context, id, url, null, mutable = false, data = request.optString("data")))
     request.optString("body").ifEmpty { null }?.let { builder.setContentText(it) }
     if (request.has("badge")) builder.setNumber(request.getInt("badge"))
+    // react-notifications — begin
+    if (view != null) {
+      val expanded = view.expanded?.let { NotificationViews.build(context, it, view, images) }
+      val collapsed = view.collapsed?.let { NotificationViews.build(context, it, view, images) }
+      if (expanded != null || collapsed != null) {
+        // Android 12 and later draw the app icon, name, time and chevron around the custom view.
+        builder.setStyle(NotificationCompat.DecoratedCustomViewStyle())
+        expanded?.let { builder.setCustomBigContentView(it) }
+        collapsed?.let { builder.setCustomContentView(it) }
+      }
+    }
+    // react-notifications — end
     val actions = request.optJSONArray("actions") ?: JSONArray()
     for (index in 0 until actions.length()) {
       val action = actions.getJSONObject(index)
@@ -246,6 +278,10 @@ internal object LocalNotifications {
     request.dailyMinute?.let { json.put("dailyMinute", it.toInt()) }
     request.channel?.let { json.put("channel", it) }
     request.badge?.let { json.put("badge", it.toInt()) }
+    // react-notifications — begin
+    request.kind?.let { json.put("kind", it) }
+    request.view?.let { json.put("view", it) }
+    // react-notifications — end
     val actions = JSONArray()
     for (action in request.actions) {
       val entry = JSONObject().put("id", action.id).put("title", action.title).put("textInput", action.textInput)
@@ -269,6 +305,14 @@ class NotificationBootReceiver : BroadcastReceiver() {
 class NotificationAlarmReceiver : BroadcastReceiver() {
   override fun onReceive(context: Context, intent: Intent) {
     val id = intent.getStringExtra(LocalNotifications.ID_EXTRA) ?: return
-    LocalNotifications.deliver(context, id)
+    // Off the main thread, so a custom view's images load before the process may stop.
+    val result = goAsync()
+    NotificationViews.executor.execute {
+      try {
+        LocalNotifications.deliver(context, id)
+      } finally {
+        result.finish()
+      }
+    }
   }
 }

@@ -43,6 +43,12 @@ export interface NativeNotificationRequest {
   /** The app icon's badge count (iOS), or the notification's count (Android). */
   badge?: number;
   actions: NativeNotificationAction[];
+  // react-notifications — begin
+  /** The `*.notification.tsx` id that built it, which names its iOS category when it has a view. */
+  kind?: string;
+  /** The custom view's layout JSON, drawn as RemoteViews on Android and by the content extension on iOS. */
+  view?: string;
+  // react-notifications — end
 }
 
 // notifications-routing — begin

@@ -27,10 +27,10 @@ namespace margelo::nitro::flyck_notifications {
   struct JNativeNotificationRequest final : public jni::JavaClass<JNativeNotificationRequest> {
     static constexpr auto kJavaDescriptor = "Lcom/margelo/nitro/flyck_notifications/NativeNotificationRequest;";
 
-    static jni::local_ref<JNativeNotificationRequest> create(jni::alias_ref<jni::JString> id, jni::alias_ref<jni::JString> title, jni::alias_ref<JOptional<jni::JString>> body, jni::alias_ref<JOptional<jni::JString>> url, jni::alias_ref<JOptional<jni::JDouble>> at, jni::alias_ref<JOptional<jni::JDouble>> seconds, jni::alias_ref<JOptional<jni::JDouble>> dailyHour, jni::alias_ref<JOptional<jni::JDouble>> dailyMinute, jni::alias_ref<JOptional<jni::JString>> channel, jni::alias_ref<JOptional<jni::JDouble>> badge, jni::alias_ref<jni::JArrayClass<JNativeNotificationAction>> actions) {
+    static jni::local_ref<JNativeNotificationRequest> create(jni::alias_ref<jni::JString> id, jni::alias_ref<jni::JString> title, jni::alias_ref<JOptional<jni::JString>> body, jni::alias_ref<JOptional<jni::JString>> url, jni::alias_ref<JOptional<jni::JDouble>> at, jni::alias_ref<JOptional<jni::JDouble>> seconds, jni::alias_ref<JOptional<jni::JDouble>> dailyHour, jni::alias_ref<JOptional<jni::JDouble>> dailyMinute, jni::alias_ref<JOptional<jni::JString>> channel, jni::alias_ref<JOptional<jni::JDouble>> badge, jni::alias_ref<jni::JArrayClass<JNativeNotificationAction>> actions, jni::alias_ref<JOptional<jni::JString>> kind, jni::alias_ref<JOptional<jni::JString>> view) {
       static const auto clazz = javaClassStatic();
-      static const auto create = clazz->getStaticMethod<JNativeNotificationRequest(jni::alias_ref<jni::JString>, jni::alias_ref<jni::JString>, jni::alias_ref<JOptional<jni::JString>>, jni::alias_ref<JOptional<jni::JString>>, jni::alias_ref<JOptional<jni::JDouble>>, jni::alias_ref<JOptional<jni::JDouble>>, jni::alias_ref<JOptional<jni::JDouble>>, jni::alias_ref<JOptional<jni::JDouble>>, jni::alias_ref<JOptional<jni::JString>>, jni::alias_ref<JOptional<jni::JDouble>>, jni::alias_ref<jni::JArrayClass<JNativeNotificationAction>>)>("fromCpp");
-      return create(clazz, id, title, body, url, at, seconds, dailyHour, dailyMinute, channel, badge, actions);
+      static const auto create = clazz->getStaticMethod<JNativeNotificationRequest(jni::alias_ref<jni::JString>, jni::alias_ref<jni::JString>, jni::alias_ref<JOptional<jni::JString>>, jni::alias_ref<JOptional<jni::JString>>, jni::alias_ref<JOptional<jni::JDouble>>, jni::alias_ref<JOptional<jni::JDouble>>, jni::alias_ref<JOptional<jni::JDouble>>, jni::alias_ref<JOptional<jni::JDouble>>, jni::alias_ref<JOptional<jni::JString>>, jni::alias_ref<JOptional<jni::JDouble>>, jni::alias_ref<jni::JArrayClass<JNativeNotificationAction>>, jni::alias_ref<JOptional<jni::JString>>, jni::alias_ref<JOptional<jni::JString>>)>("fromCpp");
+      return create(clazz, id, title, body, url, at, seconds, dailyHour, dailyMinute, channel, badge, actions, kind, view);
     }
 
     jni::local_ref<jni::JString> getId() const {
@@ -85,6 +85,16 @@ namespace margelo::nitro::flyck_notifications {
 
     jni::local_ref<jni::JArrayClass<JNativeNotificationAction>> getActions() const {
       static const auto field = javaClassStatic()->getField<jni::JArrayClass<JNativeNotificationAction>>("actions");
+      return getFieldValue(field);
+    }
+
+    jni::local_ref<JOptional<jni::JString>> getKind() const {
+      static const auto field = javaClassStatic()->getField<JOptional<jni::JString>>("kind");
+      return getFieldValue(field);
+    }
+
+    jni::local_ref<JOptional<jni::JString>> getView() const {
+      static const auto field = javaClassStatic()->getField<JOptional<jni::JString>>("view");
       return getFieldValue(field);
     }
   };

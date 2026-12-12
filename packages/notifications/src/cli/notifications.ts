@@ -1,7 +1,7 @@
 import { withAppDelegateBase } from "flyck/cli-kit";
 import { assertContained } from "flyck/cli-kit";
 import { withoutManifestBlock as withoutBlock } from "flyck/cli-kit";
-import { existsSync, readFileSync, rmSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, rmSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseNotifications, type NotificationsPluginOptions } from "../plugin/notifications";
@@ -9,6 +9,10 @@ import { findEntitlements } from "flyck/cli-kit";
 import { parsePlist, writePlist, type PlistValue } from "flyck/cli-kit";
 import { applySplash, type Output } from "flyck/cli-kit";
 import { iosAppFolder } from "flyck/cli-kit";
+// react-notifications — begin
+import { readRouterPluginEntry, type ConventionOptions } from "flyck/plugin";
+import { readNotificationDeclarations } from "../plugin/views";
+// react-notifications — end
 
 type Dict = Record<string, PlistValue>;
 
@@ -30,6 +34,11 @@ const SERVICE_CLASS = "dev.flyck.fcm.FlyckMessagingService";
 const SERVICE_FILE = "android/app/src/main/java/dev/flyck/fcm/FlyckMessagingService.kt";
 const CHANNELS_FILE = "android/app/src/main/res/raw/flyck_notifications.json";
 const GOOGLE_SERVICES_JSON = "android/app/google-services.json";
+// react-notifications — begin
+/** Where the RemoteViews layouts of notification views go: the library ships no resources of its own. */
+const VIEW_LAYOUTS = "android/app/src/main/res/layout";
+const VIEW_LAYOUT = /^flyck_nv_.+\.xml$/;
+// react-notifications — end
 const GRADLE_MARK = "// flyck notifications";
 const GOOGLE_SERVICES_VERSION = "4.4.2";
 const FIREBASE_MESSAGING_VERSION = "24.1.0";
@@ -257,6 +266,25 @@ export function planNotifications(root: string, options: NotificationsPluginOpti
   outputs.push({ path: manifestPath, text: withNotificationManifest(readFileSync(manifestPath, "utf8"), options) });
   if (options !== undefined) outputs.push({ path: join(root, CHANNELS_FILE), text: channelsJson(options) });
 
+  // react-notifications — begin
+  const layouts = join(packageRoot(), "android/res/layout");
+  const shipped = readdirSync(layouts).filter((name) => VIEW_LAYOUT.test(name));
+  if (options !== undefined) {
+    for (const name of shipped) outputs.push({ path: join(root, VIEW_LAYOUTS, name), copy: join(layouts, name) });
+    const views = readNotificationDeclarations(root, (readRouterPluginEntry(root) ?? {}) as ConventionOptions);
+    if (views.some((view) => view.expanded) && !hasActivityPlugin(root)) {
+      notes.push(
+        'ios: notification files with `expanded` views need "@flyck/activity/plugin" in app.json; its setup adds the content extension that draws them.',
+      );
+    }
+  } else {
+    for (const name of shipped) {
+      const path = join(root, VIEW_LAYOUTS, name);
+      if (existsSync(path)) removals.push(path);
+    }
+  }
+  // react-notifications — end
+
   const service = join(root, SERVICE_FILE);
   if (fcm) outputs.push({ path: service, copy: join(packageRoot(), "android/fcm/FlyckMessagingService.kt") });
   else if (existsSync(service)) removals.push(service);
@@ -274,6 +302,15 @@ export function planNotifications(root: string, options: NotificationsPluginOpti
   }
   return { outputs, removals, notes };
 }
+
+// react-notifications — begin
+function hasActivityPlugin(root: string): boolean {
+  const app = JSON.parse(readFileSync(join(root, "app.json"), "utf8")) as { bundler?: { plugins?: unknown[] } };
+  return (app.bundler?.plugins ?? []).some(
+    (entry) => entry === "@flyck/activity/plugin" || (Array.isArray(entry) && entry[0] === "@flyck/activity/plugin"),
+  );
+}
+// react-notifications — end
 
 /** Writes the notifications plan and removes the files it no longer wants. */
 export function applyNotifications(root: string): { written: string[]; notes: string[] } {
