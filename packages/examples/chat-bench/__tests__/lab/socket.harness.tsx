@@ -33,7 +33,7 @@ async function echo(socket: Socket, text: string) {
 const reaches = (socket: Socket, state: Socket["state"], timeout = 4000) =>
   waitFor(() => expect(socket.state).toBe(state), { timeout });
 
-const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+const pause = (ms: number) => new Promise<void>((resolve) => setTimeout(() => resolve(), ms));
 
 describe("flyck/socket", () => {
   it("opens and echoes a message", async () => {
