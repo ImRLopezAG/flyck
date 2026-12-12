@@ -1,0 +1,5 @@
+// The runtime project applies this file, so its dependencies reach the module's Kotlin sources.
+dependencies {
+  // Reads the orientation a photo carries, for the displayed size.
+  implementation "androidx.exifinterface:exifinterface:1.3.7"
+}

@@ -1,0 +1,153 @@
+import { useEffect, useMemo, useRef, useState, type ComponentProps } from "react";
+import { Image as NitroImage, View } from "nitro-ui-renderer";
+import type { Image as NativeImage, ImageView } from "nitro-ui-renderer/hybrids";
+import { entryFor, type CachePolicy, type ImageSource } from "./cache";
+import { resizeModeFor, type ContentFit, type ResizeMode, type Size } from "./contentFit";
+import { placeholderImage, type HashPlaceholder } from "./placeholder";
+
+/** What `onLoad` reports: the image's size in pixels. */
+export interface ImageLoadEvent {
+  width: number;
+  height: number;
+}
+
+/** What `onError` reports. `status` is the HTTP status for an error response. */
+export interface ImageErrorEvent {
+  message: string;
+  status?: number;
+}
+
+type NitroImageProps = ComponentProps<typeof NitroImage>;
+
+export interface ImageProps extends Omit<NitroImageProps, "image" | "resizeMode" | "recyclingKey"> {
+  /** An http(s) URL, a `file://` URL, or `{ uri, headers, cacheKey }`. Nothing shows for null or undefined. */
+  source: ImageSource | null | undefined;
+  /** Shown beneath the image while it loads, and kept when it fails: an image source, `{ blurhash }` or `{ thumbhash }`. */
+  placeholder?: ImageSource | HashPlaceholder;
+  /** How the image fills the view. Defaults to `cover`. */
+  contentFit?: ContentFit;
+  /** Where the image may be cached. Defaults to `memory-disk`. */
+  cachePolicy?: CachePolicy;
+  onLoad?: (event: ImageLoadEvent) => void;
+  onError?: (event: ImageErrorEvent) => void;
+}
+
+const FILL = { position: "absolute", top: 0, left: 0, right: 0, bottom: 0 } as const;
+
+function isHash(placeholder: ImageProps["placeholder"]): placeholder is HashPlaceholder {
+  return (
+    typeof placeholder === "object" && placeholder !== null && ("blurhash" in placeholder || "thumbhash" in placeholder)
+  );
+}
+
+function sourceId(source: ImageSource | null | undefined): string | undefined {
+  if (source === null || source === undefined) return undefined;
+  return typeof source === "string" ? source : `${source.cacheKey ?? source.uri}`;
+}
+
+function errorEvent(error: unknown): ImageErrorEvent {
+  const message = error instanceof Error ? error.message : String(error);
+  const status = /\bhttp (\d{3}):/.exec(message)?.[1];
+  return status === undefined ? { message } : { message, status: Number(status) };
+}
+
+/**
+ * An image with a disk and memory cache, built on Nitro UI's `Image` view: it decodes at the
+ * view's size, off the main thread on iOS. A URL is downloaded once into the app's cache directory
+ * and reused across launches; views showing the same image share one download and one decoded
+ * copy. A `placeholder` (another image, a BlurHash or a ThumbHash) shows beneath it while it loads.
+ */
+export function CachedImage(props: ImageProps) {
+  const {
+    source,
+    placeholder,
+    contentFit = "cover",
+    cachePolicy = "memory-disk",
+    onLoad,
+    onError,
+    layout,
+    style,
+    ...rest
+  } = props;
+  const id = sourceId(source);
+  const headersKey = typeof source === "object" && source !== null ? JSON.stringify(source.headers ?? {}) : "";
+  // Recreated only when the image itself changes, not on every render.
+  const entry = useMemo(
+    () => (source === null || source === undefined ? undefined : entryFor(source, cachePolicy)),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [id, headersKey, cachePolicy],
+  );
+  const placeholderId = isHash(placeholder)
+    ? JSON.stringify(placeholder)
+    : sourceId(placeholder as ImageSource | undefined);
+  const placeholderEntry = useMemo(
+    () => (placeholder === undefined || isHash(placeholder) ? undefined : entryFor(placeholder, cachePolicy)),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [placeholderId, cachePolicy],
+  );
+  const [hashImage, setHashImage] = useState<NativeImage | undefined>(undefined);
+  const [imageSize, setImageSize] = useState<Size | undefined>(undefined);
+  const [viewSize, setViewSize] = useState<Size | undefined>(undefined);
+  const view = useRef<ImageView>(null);
+  const callbacks = useRef({ onLoad, onError });
+  callbacks.current = { onLoad, onError };
+
+  useEffect(() => {
+    if (!isHash(placeholder)) return setHashImage(undefined);
+    let live = true;
+    try {
+      placeholderImage(placeholder).then(
+        (image) => live && setHashImage(image),
+        () => live && setHashImage(undefined),
+      );
+    } catch (error) {
+      console.warn(String(error instanceof Error ? error.message : error));
+    }
+    return () => {
+      live = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [placeholderId]);
+
+  useEffect(() => {
+    setImageSize(undefined);
+    if (entry === undefined) return;
+    let live = true;
+    entry.info().then(
+      (info) => {
+        if (!live) return;
+        setImageSize({ width: info.width, height: info.height });
+        if (contentFit === "scale-down") {
+          const frame = view.current?.getFrame();
+          if (frame !== undefined) setViewSize({ width: frame.width, height: frame.height });
+        }
+        callbacks.current.onLoad?.({ width: info.width, height: info.height });
+      },
+      (error: unknown) => live && callbacks.current.onError?.(errorEvent(error)),
+    );
+    return () => {
+      live = false;
+    };
+  }, [entry, contentFit]);
+
+  const resizeMode: ResizeMode = resizeModeFor(contentFit, imageSize, viewSize);
+  const main = (
+    <NitroImage
+      {...rest}
+      ref={view}
+      layout={placeholder === undefined ? layout : FILL}
+      style={placeholder === undefined ? style : undefined}
+      image={entry?.loader}
+      resizeMode={resizeMode}
+      recyclingKey={entry?.key}
+    />
+  );
+  if (placeholder === undefined) return main;
+  const below = hashImage ?? placeholderEntry?.loader;
+  return (
+    <View layout={layout} style={style as ComponentProps<typeof View>["style"]}>
+      {below === undefined ? null : <NitroImage layout={FILL} image={below} resizeMode="cover" />}
+      {main}
+    </View>
+  );
+}
