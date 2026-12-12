@@ -1,0 +1,34 @@
+---
+title: Divider
+description: "A thin line between content, like SwiftUI's Divider and Material's HorizontalDivider."
+platforms: [ios, android]
+source: packages/ui/src/Divider.tsx
+package: "@flyck/ui"
+---
+
+<ComponentPreview name="divider" title="Divider">
+
+<include>../../../../../packages/examples/chat-bench/\_\_tests\_\_/ui-gallery/demos/divider.tsx</include>
+
+</ComponentPreview>
+
+## Usage
+
+```tsx
+import { Divider } from "@flyck/ui";
+```
+
+```tsx
+<Divider />
+<Divider vertical color="#C7C7CC" />
+```
+
+A divider is a hairline in the platform's separator colour. `vertical` turns it into a vertical line, for use inside an `HStack`.
+
+## API reference
+
+### Divider
+
+<auto-type-table path="../../../../../packages/ui/src/Divider.tsx" name="DividerProps" />
+
+See [`Divider`](/docs/reference/ui#divider) in the API reference for every export.

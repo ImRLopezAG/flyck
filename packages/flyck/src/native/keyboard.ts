@@ -5,16 +5,21 @@ import { focusedEntries } from "./events";
 
 /** What a route's `keyboard` option sets for its screen, and for the screens of its children. */
 export interface KeyboardOptions {
-  /** Hides the keyboard when the user navigates away from the screen. Defaults to `true`. */
+  /**
+   * Hides the keyboard when the user navigates away from the screen.
+   * @defaultValue true
+   */
   dismissOnNavigate?: boolean;
   /**
-   * Hides the keyboard when the user scrolls a flyck `ScrollView` on the screen: `true`
-   * as soon as the drag starts, `'interactive'` following the finger. Defaults to `false`.
+   * Hides the keyboard when the user scrolls a flyck `ScrollView` on the screen: `true` as soon as
+   * the drag starts, `'interactive'` following the finger.
+   * @defaultValue false
    */
   dismissOnScroll?: boolean | "interactive";
   /**
-   * `'inset'` adds the keyboard's height to the screen's bottom padding, so content stays above
-   * the keyboard, in sheets too. Defaults to `'none'`.
+   * `'inset'` adds the keyboard's height to the screen's bottom padding, so content stays above the
+   * keyboard, in sheets too.
+   * @defaultValue "none"
    */
   avoid?: "inset" | "none";
 }

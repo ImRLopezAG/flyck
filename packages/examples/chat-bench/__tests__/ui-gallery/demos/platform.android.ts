@@ -8,19 +8,6 @@ import { SplitButtonLayoutDemo } from "./split-button-layout.android";
 import { SurfaceDemo } from "./surface.android";
 import { TooltipDemo } from "./tooltip.android";
 
-// badge, card, chip, overlay
-import { BadgeDemo } from "./badge.android";
-import { CardDemo } from "./card.android";
-import { ChipDemo } from "./chip.android";
-
-// button group, toggle button, collapsible
-import { ToggleButtonDemo } from "./toggle-button.android";
-
-// carousel
-
-// checkbox, radio group
-import { CheckboxDemo } from "./checkbox.android";
-
 export const platformDemos: Record<string, ComponentType> = {
   "floating-action-button": FloatingActionButtonDemo,
   "material-theme": MaterialThemeDemo,
@@ -29,17 +16,4 @@ export const platformDemos: Record<string, ComponentType> = {
   "split-button-layout": SplitButtonLayoutDemo,
   surface: SurfaceDemo,
   tooltip: TooltipDemo,
-
-  // badge, card, chip, overlay
-  badge: BadgeDemo,
-  card: CardDemo,
-  chip: ChipDemo,
-
-  // button group, toggle button, collapsible
-  "toggle-button": ToggleButtonDemo,
-
-  // carousel
-
-  // checkbox, radio group
-  checkbox: CheckboxDemo,
 };

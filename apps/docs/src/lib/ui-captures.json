@@ -1,0 +1,164 @@
+{
+  "action-sheet": {
+    "ios": ["light", "dark"],
+    "android": ["light", "dark"]
+  },
+  "alert": {
+    "ios": ["light", "dark"],
+    "android": ["light", "dark"]
+  },
+  "badge": {
+    "android": ["light", "dark"]
+  },
+  "bottom-sheet": {
+    "ios": ["light"],
+    "android": ["light"]
+  },
+  "button": {
+    "ios": ["light", "dark"],
+    "android": ["light", "dark"]
+  },
+  "card": {
+    "android": ["light"]
+  },
+  "carousel": {
+    "android": ["light", "dark"]
+  },
+  "checkbox": {
+    "android": ["light", "dark"]
+  },
+  "chip": {
+    "android": ["light", "dark"]
+  },
+  "collapsible-section": {
+    "ios": ["light"],
+    "android": ["light"]
+  },
+  "color-picker": {
+    "ios": ["light", "dark"]
+  },
+  "context-menu": {
+    "ios": ["light", "dark"],
+    "android": ["light", "dark"]
+  },
+  "control-group": {
+    "ios": ["light", "dark"]
+  },
+  "date-picker": {
+    "ios": ["light", "dark"],
+    "android": ["light", "dark"]
+  },
+  "disclosure-group": {
+    "ios": ["light"]
+  },
+  "divider": {
+    "ios": ["light"],
+    "android": ["light"]
+  },
+  "floating-action-button": {
+    "android": ["light", "dark"]
+  },
+  "form": {
+    "ios": ["light", "dark"],
+    "android": ["light", "dark"]
+  },
+  "gauge": {
+    "ios": ["light", "dark"]
+  },
+  "icon": {
+    "ios": ["light", "dark"],
+    "android": ["light", "dark"]
+  },
+  "label": {
+    "ios": ["light"],
+    "android": ["light"]
+  },
+  "list": {
+    "ios": ["light"],
+    "android": ["light"]
+  },
+  "list-item": {
+    "ios": ["light", "dark"],
+    "android": ["light", "dark"]
+  },
+  "material-theme": {
+    "android": ["light"]
+  },
+  "menu": {
+    "ios": ["light", "dark"],
+    "android": ["light", "dark"]
+  },
+  "overlay": {
+    "ios": ["light", "dark"]
+  },
+  "pager": {
+    "ios": ["light"],
+    "android": ["light"]
+  },
+  "picker": {
+    "ios": ["light", "dark"],
+    "android": ["light", "dark"]
+  },
+  "popover": {
+    "ios": ["light"]
+  },
+  "progress-view": {
+    "ios": ["light", "dark"],
+    "android": ["light", "dark"]
+  },
+  "radio-button": {
+    "android": ["light", "dark"]
+  },
+  "scroll-view": {
+    "ios": ["light"],
+    "android": ["light"]
+  },
+  "search-bar": {
+    "ios": ["light", "dark"],
+    "android": ["light", "dark"]
+  },
+  "segmented-control": {
+    "ios": ["light", "dark"],
+    "android": ["light", "dark"]
+  },
+  "segmented-ring": {
+    "ios": ["light", "dark"],
+    "android": ["light", "dark"]
+  },
+  "slider": {
+    "ios": ["light"],
+    "android": ["light"]
+  },
+  "snackbar": {
+    "android": ["light", "dark"]
+  },
+  "split-button-layout": {
+    "android": ["light", "dark"]
+  },
+  "stacks": {
+    "ios": ["light", "dark"],
+    "android": ["light", "dark"]
+  },
+  "surface": {
+    "android": ["light"]
+  },
+  "swipe-actions": {
+    "ios": ["light", "dark"],
+    "android": ["light", "dark"]
+  },
+  "switch": {
+    "ios": ["light", "dark"],
+    "android": ["light", "dark"]
+  },
+  "text-field": {
+    "ios": ["light", "dark"],
+    "android": ["light", "dark"]
+  },
+  "toast": {
+    "ios": ["light", "dark"],
+    "android": ["light", "dark"]
+  },
+  "toggle-button": {
+    "android": ["light", "dark"]
+  }
+}

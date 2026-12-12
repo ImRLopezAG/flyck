@@ -72,11 +72,26 @@
 	</dict>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>Flyck Chat records voice messages with the microphone.</string>
-	<key>FlyckUpdatesPublicKey</key>
-	<string>IoMqZI5X2LBFWqhntusK+U8//vIwSLs3D5M1U/AjFyo=</string>
 	<key>FlyckPermissions</key>
 	<array>
+		<string>NSCameraUsageDescription</string>
 		<string>NSMicrophoneUsageDescription</string>
+		<string>NSPhotoLibraryUsageDescription</string>
+		<string>NSContactsUsageDescription</string>
+		<string>NSLocationWhenInUseUsageDescription</string>
+		<string>NSLocationAlwaysAndWhenInUseUsageDescription</string>
 	</array>
+	<key>NSCameraUsageDescription</key>
+	<string>Flyck Chat takes photos to send in a chat.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Flyck Chat sends photos you pick.</string>
+	<key>NSContactsUsageDescription</key>
+	<string>Flyck Chat finds friends in your contacts.</string>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>Flyck Chat shares your location in a chat.</string>
+	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
+	<string>Flyck Chat shares your live location while you are away.</string>
+	<key>FlyckUpdatesPublicKey</key>
+	<string>IoMqZI5X2LBFWqhntusK+U8//vIwSLs3D5M1U/AjFyo=</string>
 </dict>
 </plist>
