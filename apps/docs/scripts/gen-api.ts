@@ -617,7 +617,11 @@ function fence(code: string): string {
 
 const jsx = (value: unknown) => JSON.stringify(value);
 
-const source = (pkg: string) => (pkg === "lib" ? "TypeScript's standard library" : `\`${pkg}\``);
+const source = (pkg: string) => {
+  if (pkg === "lib") return "TypeScript's standard library";
+  const product = tanstackProduct(pkg);
+  return product ? `[${product.name}](${product.url}) (\`${pkg}\`)` : `\`${pkg}\``;
+};
 
 function renderTable(id: string, table: ApiTableData): string {
   const out: string[] = [];
@@ -636,6 +640,93 @@ function renderTable(id: string, table: ApiTableData): string {
   return out.join("\n\n");
 }
 
+/** TanStack's product for a package, as its docs name it. */
+function tanstackProduct(pkg: string): { name: string; url: string } | undefined {
+  if (/^@tanstack\/(router-core|react-router|history|router-generator)$/.test(pkg))
+    return { name: "TanStack Router", url: "https://tanstack.com/router" };
+  if (/^@tanstack\/(react-)?store$/.test(pkg)) return { name: "TanStack Store", url: "https://tanstack.com/store" };
+  if (pkg.startsWith("@tanstack/db") || pkg.endsWith("-db-collection"))
+    return { name: "TanStack DB", url: "https://tanstack.com/db" };
+  if (/^@tanstack\/(react-)?query/.test(pkg)) return { name: "TanStack Query", url: "https://tanstack.com/query" };
+  if (/^@tanstack\/(react-)?form/.test(pkg)) return { name: "TanStack Form", url: "https://tanstack.com/form" };
+  return undefined;
+}
+
+/**
+ * The pages of TanStack Router's API reference (tanstack.com/router/latest/docs/framework/react/api/router),
+ * by export name. Exports without a page of their own link to the reference's index.
+ */
+const ROUTER_API_PAGES: Record<string, string> = Object.fromEntries([
+  ...[
+    "createFileRoute",
+    "createLazyFileRoute",
+    "createRootRoute",
+    "createRootRouteWithContext",
+    "createRoute",
+    "createLazyRoute",
+    "createRouteMask",
+    "createRouter",
+    "defer",
+    "getRouteApi",
+    "isNotFound",
+    "isRedirect",
+    "lazyRouteComponent",
+    "notFound",
+    "redirect",
+    "retainSearchParams",
+    "stripSearchParams",
+  ].map((name) => [name, `${name}Function`]),
+  ...[
+    "useAwaited",
+    "useBlocker",
+    "useChildMatches",
+    "useLinkProps",
+    "useLoaderData",
+    "useLoaderDeps",
+    "useLocation",
+    "useMatch",
+    "useMatchRoute",
+    "useMatches",
+    "useNavigate",
+    "useParentMatches",
+    "useParams",
+    "useRouteContext",
+    "useRouter",
+    "useRouterState",
+    "useSearch",
+  ].map((name) => [name, `${name}Hook`]),
+  ...[
+    "ActiveLinkOptions",
+    "AsyncRouteComponent",
+    "LinkOptions",
+    "LinkProps",
+    "MatchRouteOptions",
+    "NavigateOptions",
+    "NotFoundError",
+    "ParsedHistoryState",
+    "ParsedLocation",
+    "Redirect",
+    "Register",
+    "Route",
+    "RouteApi",
+    "RouteMask",
+    "RouteMatch",
+    "RouteOptions",
+    "Router",
+    "RouterEvents",
+    "RouterOptions",
+    "RouterState",
+    "ToMaskOptions",
+    "ToOptions",
+    "UseMatchRouteOptions",
+    "ViewTransitionOptions",
+  ].map((name) => [name, `${name}Type`]),
+  ["RegisteredRouter", "RegisterType"],
+  ["useCanGoBack", "useCanGoBack"],
+  ["linkOptions", "linkOptions"],
+  ["HistoryState", "historyStateInterface"],
+]);
+
 function externalHref(item: ExternalItem): string {
   const category = {
     function: "functions",
@@ -644,16 +735,14 @@ function externalHref(item: ExternalItem): string {
     type: "type-aliases",
     variable: "variables",
   }[item.kind];
-  if (item.from === "@tanstack/router-core" || item.from === "@tanstack/react-router")
-    return item.kind === "function"
-      ? `https://tanstack.com/router/latest/docs/framework/react/api/router/${item.name}Function`
-      : "https://tanstack.com/router/latest/docs/framework/react/api/router";
+  const product = tanstackProduct(item.from)?.name;
+  if (product === "TanStack Router")
+    return `https://tanstack.com/router/latest/docs/framework/react/api/router${ROUTER_API_PAGES[item.name] ? `/${ROUTER_API_PAGES[item.name]}` : ""}`;
   if (item.from === "@tanstack/store")
     return `https://tanstack.com/store/latest/docs/reference/${category}/${item.name}`;
   if (item.from === "@tanstack/react-store")
     return `https://tanstack.com/store/latest/docs/framework/react/reference/${category}/${item.name}`;
-  if (item.from.startsWith("@tanstack/db") || item.from.endsWith("-db-collection"))
-    return "https://tanstack.com/db/latest/docs/overview";
+  if (product === "TanStack DB") return "https://tanstack.com/db/latest/docs/overview";
   return `https://www.npmjs.com/package/${item.from}`;
 }
 
@@ -714,15 +803,28 @@ function renderPage(result: EntryResult): { body: string; undocumented: number }
 
   if (result.externals.length > 0) {
     const externals = result.externals.toSorted((a, b) => a.name.localeCompare(b.name));
-    const fromTanStack = externals.every((item) => item.from.startsWith("@tanstack/"));
-    sections.push(`## ${fromTanStack ? "Re-exported from TanStack" : "Re-exports"}`);
+    const products = [...new Set(externals.map((item) => tanstackProduct(item.from)?.name ?? "other"))];
+    const single = products.length === 1 && products[0] !== "other" ? products[0] : undefined;
+    sections.push(`## ${single ? `Re-exported from ${single}` : "Re-exports"}`);
+    const credits = [
+      ...new Map(
+        externals.flatMap((item) => {
+          const product = tanstackProduct(item.from);
+          return product ? [[product.name, `[${product.name}](${product.url})`] as const] : [];
+        }),
+      ).values(),
+    ];
     sections.push(
-      `${fromTanStack ? "These exports are TanStack's own, re-exported unchanged; their docs are on TanStack's site." : "These exports come unchanged from other packages; their docs are with those packages."}\n\n` +
+      `${
+        credits.length > 0
+          ? `These exports are ${credits.join(" and ")}'s own, re-exported unchanged, so their docs are on TanStack's site. Flyck's router is built on TanStack Router; see [Routing](/docs/routing) for what Flyck adds.`
+          : "These exports come unchanged from other packages; their docs are with those packages."
+      }\n\n` +
         externals
-          .map(
-            (item) =>
-              `- [\`${item.name}\`](${externalHref(item)}) from \`${item.from}\`${item.summary ? `: ${toMdx(item.summary, anchors)}` : ""}`,
-          )
+          .map((item) => {
+            const product = tanstackProduct(item.from)?.name;
+            return `- [\`${item.name}\`](${externalHref(item)}) from ${product ? `${product} (\`${item.from}\`)` : `\`${item.from}\``}${item.summary ? `: ${toMdx(item.summary, anchors)}` : ""}`;
+          })
           .join("\n"),
     );
   }
@@ -740,6 +842,11 @@ function renderPage(result: EntryResult): { body: string; undocumented: number }
 
 // ---------------------------------------------------------------- main
 
+// The sidebar's grouping (the `---Group---` separators) is curated by hand in meta.json; keep it.
+const metaPath = join(outDir, "meta.json");
+const previousPages: string[] = existsSync(metaPath)
+  ? ((JSON.parse(readFileSync(metaPath, "utf8")) as { pages?: string[] }).pages ?? [])
+  : [];
 rmSync(outDir, { recursive: true, force: true });
 mkdirSync(outDir, { recursive: true });
 
@@ -832,9 +939,32 @@ These entry points are for unit tests and harnesses only. Don't import them from
 ${testingRows.join("\n")}
 `,
 );
+/** The previous order, without pages that are gone, then new pages before the testing utilities. */
+function sidebarPages(): string[] {
+  const current = new Set(["index", ...pages, ...testingPages]);
+  const kept = previousPages.filter((entry) => entry.startsWith("---") || current.has(entry));
+  const added = (list: string[]) => list.filter((slug) => !kept.includes(slug));
+  const testing = kept.indexOf("---Testing utilities---");
+  const head = testing === -1 ? kept : kept.slice(0, testing);
+  const tail = testing === -1 ? ["---Testing utilities---"] : kept.slice(testing);
+  const result = [...head, ...added(pages), ...tail, ...added(testingPages)];
+  return result.includes("index") ? result : ["index", ...result];
+}
+
 writeFileSync(
-  join(outDir, "meta.json"),
-  `${JSON.stringify({ title: "API reference", pages: ["index", ...pages, "---Testing utilities---", ...testingPages] }, null, 2)}\n`,
+  metaPath,
+  `${JSON.stringify(
+    {
+      title: "API reference",
+      description: "Every export, generated from the TypeScript source",
+      icon: "Library",
+      // Its own sidebar tab, like the Framework, UI and CLI sections.
+      root: true,
+      pages: sidebarPages(),
+    },
+    null,
+    2,
+  )}\n`,
 );
 console.log(
   `\nWrote ${pages.length + testingPages.length} reference pages to ${relative(process.cwd(), outDir)}.` +

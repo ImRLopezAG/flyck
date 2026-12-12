@@ -948,7 +948,7 @@ type ButtonProps<
 
 <ApiTable id="buttonprops-properties" title="Properties" rows={[{"name":"title","type":"string","fullType":"string | undefined","description":"The label; an icon-only button reads it to accessibility.","required":false},{"name":"icon","type":"string","fullType":"string | undefined","description":"An SF Symbol name on iOS, a drawable resource name on Android.","required":false},{"name":"iconOnly","type":"boolean","fullType":"boolean | undefined","description":"Shows the icon alone.","required":false},{"name":"role","type":"\"cancel\" | \"destructive\" | \"normal\"","fullType":"\"cancel\" | \"destructive\" | \"normal\" | undefined","description":"`destructive` draws it in the error color; `cancel` gives it the platform's quiet style.","required":false},{"name":"size","type":"\"large\" | \"medium\" | \"small\"","fullType":"\"large\" | \"medium\" | \"small\" | undefined","required":false},{"name":"disabled","type":"boolean","fullType":"boolean | undefined","required":false},{"name":"loading","type":"boolean","fullType":"boolean | undefined","description":"Shows a spinner and ignores presses.","required":false},{"name":"onPressIn","type":"() => void","fullType":"(() => void) | undefined","description":"Called on touch-down, before the press is released.","required":false},{"name":"onPress","type":"() => boolean | void","fullType":"(() => boolean | void) | undefined","description":"Runs before navigating; navigation is skipped when it returns `false`.","required":false},{"name":"ios","type":"IosButtonOptions","fullType":"IosButtonOptions | undefined","required":false},{"name":"android","type":"AndroidButtonOptions","fullType":"AndroidButtonOptions | undefined","required":false}]} />
 
-Also has `layout`, `style`, `gestureRecognizers`, `isUserInteractionEnabled`, `pressedStyle` from `nitro-ui-renderer`; and `to`, `hash`, `state`, `from`, `unsafeRelative`, `search`, `params`, `mask` from `@tanstack/router-core`.
+Also has `layout`, `style`, `gestureRecognizers`, `isUserInteractionEnabled`, `pressedStyle` from `nitro-ui-renderer`; and `to`, `hash`, `state`, `from`, `unsafeRelative`, `search`, `params`, `mask` from [TanStack Router](https://tanstack.com/router) (`@tanstack/router-core`).
 
 ### CollapsibleSectionProps
 
@@ -1004,7 +1004,7 @@ type CustomToastOptions<
 
 <ApiTable id="customtoastoptions-properties" title="Properties" rows={[{"name":"position","type":"ToastPosition","fullType":"ToastPosition | undefined","required":false},{"name":"offset","type":"number","fullType":"number | undefined","description":"Distance from the safe area's edge, in points.","required":false},{"name":"width","type":"number | \"fill\" | \"fit\"","fullType":"number | \"fill\" | \"fit\" | undefined","description":"`fill` spans the screen, `fit` hugs the content, a number is points.","required":false},{"name":"maxWidth","type":"number","fullType":"number | undefined","required":false},{"name":"duration","type":"number | \"infinite\"","fullType":"number | \"infinite\" | undefined","description":"Milliseconds on screen, or `infinite` until dismissed.","required":false},{"name":"haptic","type":"ToastHaptic","fullType":"ToastHaptic | undefined","required":false},{"name":"swipeToDismiss","type":"boolean","fullType":"boolean | undefined","required":false}]} />
 
-Also has `to`, `hash`, `state`, `from`, `unsafeRelative`, `search`, `params`, `mask` from `@tanstack/router-core`.
+Also has `to`, `hash`, `state`, `from`, `unsafeRelative`, `search`, `params`, `mask` from [TanStack Router](https://tanstack.com/router) (`@tanstack/router-core`).
 
 ### DatePickerOptions
 
@@ -1354,7 +1354,7 @@ type MenuItem<
 
 <ApiTable id="menuitem-properties" title="Properties" rows={[{"name":"onPress","type":"() => boolean | void","fullType":"(() => boolean | void) | undefined","description":"Runs before navigating; navigation is skipped when it returns `false`.","required":false},{"name":"title","type":"string","required":true},{"name":"icon","type":"string | PlatformIcon","fullType":"string | PlatformIcon | undefined","description":"An SF Symbol name on iOS, a drawable resource name on Android, or one per platform.","required":false},{"name":"destructive","type":"boolean","fullType":"boolean | undefined","required":false},{"name":"disabled","type":"boolean","fullType":"boolean | undefined","required":false}]} />
 
-Also has `to`, `hash`, `state`, `from`, `unsafeRelative`, `search`, `params`, `mask` from `@tanstack/router-core`.
+Also has `to`, `hash`, `state`, `from`, `unsafeRelative`, `search`, `params`, `mask` from [TanStack Router](https://tanstack.com/router) (`@tanstack/router-core`).
 
 ### MenuItems
 
@@ -1502,7 +1502,7 @@ type RouteAction<
 
 <ApiTable id="routeaction-properties" title="Properties" rows={[{"name":"onPress","type":"() => boolean | void","fullType":"(() => boolean | void) | undefined","description":"Runs before navigating; navigation is skipped when it returns `false`.","required":false}]} />
 
-Also has `to`, `hash`, `state`, `from`, `unsafeRelative`, `search`, `params`, `mask` from `@tanstack/router-core`.
+Also has `to`, `hash`, `state`, `from`, `unsafeRelative`, `search`, `params`, `mask` from [TanStack Router](https://tanstack.com/router) (`@tanstack/router-core`).
 
 ### ScrollToIndexParams
 
@@ -1839,7 +1839,7 @@ type ToastOptions<
 
 <ApiTable id="toastoptions-properties" title="Properties" rows={[{"name":"icon","type":"string | PlatformIcon","fullType":"string | PlatformIcon | undefined","description":"An SF Symbol name on iOS and a drawable name on Android, or one per platform, as tab icons take.","required":false},{"name":"position","type":"ToastPosition","fullType":"ToastPosition | undefined","required":false},{"name":"offset","type":"number","fullType":"number | undefined","description":"Distance from the safe area's edge, in points.","required":false},{"name":"width","type":"number | \"fill\" | \"fit\"","fullType":"number | \"fill\" | \"fit\" | undefined","description":"`fill` spans the screen, `fit` hugs the content, a number is points.","required":false},{"name":"maxWidth","type":"number","fullType":"number | undefined","required":false},{"name":"style","type":"ToastStyle","fullType":"ToastStyle | undefined","required":false},{"name":"duration","type":"number | \"infinite\"","fullType":"number | \"infinite\" | undefined","description":"Milliseconds on screen, or `infinite` until dismissed.","required":false},{"name":"haptic","type":"ToastHaptic","fullType":"ToastHaptic | undefined","required":false},{"name":"swipeToDismiss","type":"boolean","fullType":"boolean | undefined","required":false},{"name":"title","type":"string","required":true},{"name":"description","type":"string","fullType":"string | undefined","required":false},{"name":"action","type":"ToastAction","fullType":"ToastAction | undefined","required":false},{"name":"onPress","type":"() => void","fullType":"(() => void) | undefined","description":"Runs when the toast is tapped, instead of navigating to `to`.","required":false}]} />
 
-Also has `to`, `hash`, `state`, `from`, `unsafeRelative`, `search`, `params`, `mask` from `@tanstack/router-core`.
+Also has `to`, `hash`, `state`, `from`, `unsafeRelative`, `search`, `params`, `mask` from [TanStack Router](https://tanstack.com/router) (`@tanstack/router-core`).
 
 ### ToastPosition
 

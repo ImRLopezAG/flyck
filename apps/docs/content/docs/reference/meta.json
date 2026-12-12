@@ -1,6 +1,8 @@
 {
   "title": "API reference",
+  "description": "Every export, generated from the TypeScript source",
   "icon": "Library",
+  "root": true,
   "pages": [
     "index",
     "---Core---",

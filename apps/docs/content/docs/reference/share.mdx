@@ -148,7 +148,7 @@ type ShareRouteOptions<
 
 <ApiTable id="sharerouteoptions-properties" title="Properties" rows={[{"name":"title","type":"string","fullType":"string | undefined","description":"The sheet's title on Android, and the subject of mail-like targets.","required":false},{"name":"message","type":"string","fullType":"string | undefined","required":false},{"name":"excludedActivities","type":"ShareActivity[]","fullType":"ShareActivity[] | undefined","description":"iOS activities to hide, such as `print`. Android has no equivalent and ignores it.","required":false},{"name":"anchor","type":"ShareAnchor | ShareAnchorView | null","fullType":"ShareAnchor | ShareAnchorView | null | undefined","description":"iPad: what the share popover points at, such as the button that opened it: a view ref, or a\nrectangle in the window in points. Without one it sits at the screen's centre. Phones ignore it.","required":false},{"name":"url","type":"undefined","required":false},{"name":"files","type":"undefined","required":false}]} />
 
-Also has `to`, `hash`, `state`, `from`, `unsafeRelative`, `search`, `params`, `mask` from `@tanstack/router-core`.
+Also has `to`, `hash`, `state`, `from`, `unsafeRelative`, `search`, `params`, `mask` from [TanStack Router](https://tanstack.com/router) (`@tanstack/router-core`).
 
 ### ShareUrlOptions
 
