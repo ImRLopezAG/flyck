@@ -1,4 +1,4 @@
-import { Carousel } from "@flyck/ui/android";
+import { Carousel } from "@flyck/ui";
 
 export function CarouselDemo() {
   return (

@@ -1,5 +1,7 @@
 import { registerView, viewPropsSetters, type SharedViewProps } from "nitro-ui-renderer";
 import type {
+  IosCarousel,
+  IosCarouselItem,
   IosColorPicker,
   IosDisclosure,
   IosGauge,
@@ -30,6 +32,14 @@ export interface NativeDisclosureProps extends SharedViewProps {
   onToggle: (expanded: boolean) => void;
 }
 
+export interface NativeIosCarouselProps extends SharedViewProps {
+  items: IosCarouselItem[];
+  itemWidth: number;
+  shapeRadius: number;
+  tintColor: number;
+  onItemPress: (index: number) => void;
+}
+
 export interface NativePopoverProps extends SharedViewProps {
   open: boolean;
   onDismiss: () => void;
@@ -41,6 +51,7 @@ declare module "nitro-ui-renderer" {
     FlyckIosGauge: { view: IosGauge; props: NativeGaugeProps };
     FlyckIosDisclosure: { view: IosDisclosure; props: NativeDisclosureProps };
     FlyckIosPopover: { view: IosPopover; props: NativePopoverProps };
+    FlyckIosCarousel: { view: IosCarousel; props: NativeIosCarouselProps };
   }
 }
 
@@ -75,3 +86,8 @@ export const NativePopover = registerView(
   } as never,
 );
 
+
+export const NativeIosCarousel = registerView("FlyckIosCarousel", () => create<IosCarousel>("IosCarousel"), {
+  ...viewPropsSetters,
+  ...setters<NativeIosCarouselProps>(["items", "itemWidth", "shapeRadius", "tintColor", "onItemPress"]),
+} as never);

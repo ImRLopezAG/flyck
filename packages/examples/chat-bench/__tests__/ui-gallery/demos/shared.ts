@@ -34,6 +34,7 @@ import { ToastDemo } from "./toast";
 // button group, toggle button, collapsible
 
 // carousel
+import { CarouselDemo } from "./carousel";
 
 // checkbox, radio group
 
@@ -71,6 +72,7 @@ export const sharedDemos: Record<string, ComponentType> = {
   // button group, toggle button, collapsible
 
   // carousel
+  carousel: CarouselDemo,
 
   // checkbox, radio group
 };

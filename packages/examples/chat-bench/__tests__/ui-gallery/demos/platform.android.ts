@@ -17,7 +17,6 @@ import { ChipDemo } from "./chip.android";
 import { ToggleButtonDemo } from "./toggle-button.android";
 
 // carousel
-import { CarouselDemo } from "./carousel.android";
 
 // checkbox, radio group
 import { CheckboxDemo } from "./checkbox.android";
@@ -40,7 +39,6 @@ export const platformDemos: Record<string, ComponentType> = {
   "toggle-button": ToggleButtonDemo,
 
   // carousel
-  carousel: CarouselDemo,
 
   // checkbox, radio group
   checkbox: CheckboxDemo,

@@ -30,6 +30,7 @@
 #include <FlyckUi/private/HybridIosGaugeSpecSwift.hpp>
 #include <FlyckUi/private/HybridIosDisclosureSpecSwift.hpp>
 #include <FlyckUi/private/HybridIosPopoverSpecSwift.hpp>
+#include <FlyckUi/private/HybridIosCarouselSpecSwift.hpp>
 #include <FlyckUi/private/HybridToastOverlaySpecSwift.hpp>
 
 namespace margelo::nitro::flyck_ui {
@@ -59,6 +60,7 @@ namespace margelo::nitro::flyck_ui {
     HybridClassRegistry::registerHybridClass("flyck_ui.IosGauge", HybridIosGaugeSpecSwift::Class::get());
     HybridClassRegistry::registerHybridClass("flyck_ui.IosDisclosure", HybridIosDisclosureSpecSwift::Class::get());
     HybridClassRegistry::registerHybridClass("flyck_ui.IosPopover", HybridIosPopoverSpecSwift::Class::get());
+    HybridClassRegistry::registerHybridClass("flyck_ui.IosCarousel", HybridIosCarouselSpecSwift::Class::get());
     HybridClassRegistry::registerHybridClass("flyck_ui.ToastOverlay", HybridToastOverlaySpecSwift::Class::get());
   }
 } // namespace margelo::nitro::flyck_ui

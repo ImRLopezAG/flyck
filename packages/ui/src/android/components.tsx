@@ -3,7 +3,6 @@ import { useStableCallback } from "../base/controlled";
 // each other, so those changes merge in any order.
 import { View, type ViewProps } from "nitro-ui-renderer";
 import type { SharedViewProps } from "nitro-ui-renderer";
-import { useMemo } from "react";
 import type { ReactNode } from "react";
 import type { AndroidSnackbar } from "../specs/AndroidControls.nitro";
 import { loadHybrid } from "../base/hybrid";
@@ -15,7 +14,6 @@ import {
   NativeCard,
   NativeToggleButton,
   NativeFab,
-  NativeCarousel,
   NativeRadioButton,
   NativeCheckbox,
   NativeSplitButton,
@@ -328,53 +326,8 @@ export function SplitButtonLayout(props: SplitButtonLayoutProps): ReactNode {
   );
 }
 
-/** One item of a {@link Carousel}. */
-export interface CarouselItem {
-  title: string;
-  /** The item's colour; the MaterialTheme's primary by default. */
-  color?: string;
-  /** A drawable resource name, drawn centred. */
-  icon?: string;
-}
-
-/** Props for a {@link Carousel}. */
-export interface CarouselProps extends Omit<SharedViewProps, "children"> {
-  items: readonly CarouselItem[];
-  /** Material's carousel strategies; defaults to `multiBrowse`. */
-  strategy?: "multiBrowse" | "hero" | "uncontained";
-  /** The width of a large item in dp; defaults to 186. */
-  itemWidth?: number;
-  /** Corner radius in dp; the MaterialTheme's large shape by default. */
-  radius?: number;
-  onItemPress?: (index: number) => void;
-}
-
-/** A Material carousel: a RecyclerView with CarouselLayoutManager, 196dp tall unless laid out otherwise. */
-export function Carousel(props: CarouselProps): ReactNode {
-  const { items, strategy, itemWidth, radius, onItemPress, layout, ...view } = props;
-  const theme = useMaterialTheme();
-  const primary = theme.colors.primary;
-  const nativeItems = useMemo(
-    () =>
-      items.map((item) => ({
-        title: item.title,
-        color: rgba(item.color ?? primary),
-        icon: item.icon ?? "",
-      })),
-    [items, primary],
-  );
-  return (
-    <NativeCarousel
-      {...view}
-      layout={{ height: 196, ...layout }}
-      items={nativeItems}
-      strategy={strategy ?? "multiBrowse"}
-      itemWidth={itemWidth ?? 186}
-      shapeRadius={radius ?? theme.shapes.large ?? -1}
-      onItemPress={useStableCallback(onItemPress)}
-    />
-  );
-}
+// Takes `strategy` directly; `Carousel` from @flyck/ui takes it under `android`.
+export { MaterialCarousel as Carousel, type CarouselItem, type MaterialCarouselProps as CarouselProps } from "../Carousel";
 
 /** What {@link Snackbar.show} shows. */
 export interface SnackbarOptions {

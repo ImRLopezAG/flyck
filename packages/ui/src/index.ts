@@ -90,6 +90,13 @@ export { SegmentedRing, ringTiles, type RingTile, type SegmentedRingProps } from
 // shared: button group, toggle button, collapsible
 
 // shared: carousel
+export {
+  Carousel,
+  type AndroidCarouselOptions,
+  type CarouselItem,
+  type CarouselOptions,
+  type CarouselProps,
+} from "./Carousel";
 
 // shared: checkbox, radio group
 
