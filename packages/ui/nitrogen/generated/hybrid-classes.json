@@ -327,34 +327,6 @@
         "language": "swift"
       }
     },
-    "FlyckListCellView": {
-      "android": {
-        "implementation": {
-          "className": "HybridFlyckListCellView"
-        },
-        "language": "kotlin"
-      },
-      "apple": {
-        "implementation": {
-          "className": "HybridFlyckListCellView"
-        },
-        "language": "swift"
-      }
-    },
-    "FlyckListView": {
-      "android": {
-        "implementation": {
-          "className": "HybridFlyckListView"
-        },
-        "language": "kotlin"
-      },
-      "apple": {
-        "implementation": {
-          "className": "HybridFlyckListView"
-        },
-        "language": "swift"
-      }
-    },
     "HostingProbe": {
       "android": {
         "implementation": {

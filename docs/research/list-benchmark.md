@@ -15,6 +15,10 @@ gfx p90, and CPU on Android slow/prepend), and memory in most scenarios. The com
 NitroUI renders each row's React content on the UI thread. Simulator and emulator numbers;
 read them as relative.
 
+**Binary size.** What the native list adds to an app's download, next to FlashList and Legend List,
+is in [list-binary-cost.md](list-binary-cost.md): 62.5 KiB on Android and 83.1 KiB on iOS, now
+shipped only to apps that install `@flyck/list`.
+
 ## Sixth round (2026-12-11): iOS first rows
 
 **Short version.** Most of the iOS gap in time to first rows (flyck 60–73 ms against 10–36) comes
@@ -127,7 +131,9 @@ activation, the navigation update and UIKit's update sequence, and none were in 
 
 1. **The benchmark measures first rows on screen** (`firstRowsShownSinceJsMs`, `firstRowsShownMs`;
    `BenchNativeProbe` in the three apps, `scripts/run-list-bench.ts`).
-2. Nothing in `@flyck/ui`. Tried and reverted because the on-screen number did not move:
+2. Nothing in the list. Tried and reverted because the on-screen number did not move. This round
+   was measured before the native view moved from `@flyck/ui` to `@flyck/list` (#29); the code is
+   the same.
    - **One React commit for the first apply's binds** instead of one `flushSync` per bound row (the
      row's state updates were queued while the native list applied the snapshot and flushed at its
      end, for rows with a declared size). The apply took 17.1 ms (16.7–22.8) against 18.7
