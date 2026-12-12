@@ -21,7 +21,22 @@ describe("image native sources", () => {
   });
 
   it("keep cached files in the caches directory, keyed by a hash of the cache key", () => {
-    expect(read(join(root, "ios/HybridImageCache.swift"))).toMatch(/cachesDirectory[\s\S]*SHA256\.hash/);
-    expect(read(join(kotlinDir, "HybridImageCache.kt"))).toMatch(/cacheDir[\s\S]*SHA-256/);
+    const swift = read(join(root, "ios/HybridImageCache.swift"));
+    const kotlin = read(join(kotlinDir, "HybridImageCache.kt"));
+    expect(swift).toMatch(
+      /urls\(for: \.cachesDirectory[^\n]*\n\s*return caches\.appendingPathComponent\("flyck-image"/,
+    );
+    expect(swift).toMatch(/SHA256\.hash/);
+    expect(kotlin).toMatch(/File\(AndroidHost\.context\.cacheDir, "flyck-image"\)/);
+    expect(kotlin).toMatch(/MessageDigest\.getInstance\("SHA-256"\)/);
+  });
+
+  it("keep temporary downloads inside the cache folder, so clearing it removes them", () => {
+    expect(read(join(root, "ios/HybridImageCache.swift"))).toMatch(
+      /folder\.appendingPathComponent\("tmp"[\s\S]*temporaryFolder\.appendingPathComponent\(UUID/,
+    );
+    expect(read(join(kotlinDir, "HybridImageCache.kt"))).toMatch(
+      /File\(folder, "tmp"\)[\s\S]*File\(temporaryFolder, UUID/,
+    );
   });
 });

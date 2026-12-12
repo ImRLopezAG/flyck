@@ -69,13 +69,19 @@ export function CachedImage(props: ImageProps) {
     style,
     ...rest
   } = props;
-  const id = sourceId(source);
-  const headersKey = typeof source === "object" && source !== null ? JSON.stringify(source.headers ?? {}) : "";
-  // Recreated only when the image itself changes, not on every render.
+  // The URL, headers and key: a new signed URL or new headers for the same key reuse the entry but
+  // retry a failed image with them.
+  const sourceKey =
+    source === null || source === undefined
+      ? ""
+      : typeof source === "string"
+        ? source
+        : JSON.stringify([source.uri, source.headers ?? {}, source.cacheKey]);
+  // Looked up only when the source changes, not on every render.
   const entry = useMemo(
     () => (source === null || source === undefined ? undefined : entryFor(source, cachePolicy)),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [id, headersKey, cachePolicy],
+    [sourceKey, cachePolicy],
   );
   const placeholderId = isHash(placeholder)
     ? JSON.stringify(placeholder)
@@ -101,6 +107,7 @@ export function CachedImage(props: ImageProps) {
         () => live && setHashImage(undefined),
       );
     } catch (error) {
+      setHashImage(undefined);
       console.warn(String(error instanceof Error ? error.message : error));
     }
     return () => {
@@ -117,10 +124,6 @@ export function CachedImage(props: ImageProps) {
       (info) => {
         if (!live) return;
         setImageSize({ width: info.width, height: info.height });
-        if (contentFit === "scale-down") {
-          const frame = view.current?.getFrame();
-          if (frame !== undefined) setViewSize({ width: frame.width, height: frame.height });
-        }
         callbacks.current.onLoad?.({ width: info.width, height: info.height });
       },
       (error: unknown) => live && callbacks.current.onError?.(errorEvent(error)),
@@ -128,7 +131,16 @@ export function CachedImage(props: ImageProps) {
     return () => {
       live = false;
     };
-  }, [entry, contentFit]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [entry, sourceKey]);
+
+  // scale-down compares the image with the view, so it reads the view's frame once the image's
+  // size is known.
+  useEffect(() => {
+    if (contentFit !== "scale-down" || imageSize === undefined) return;
+    const frame = view.current?.getFrame();
+    if (frame !== undefined) setViewSize({ width: frame.width, height: frame.height });
+  }, [contentFit, imageSize]);
 
   const resizeMode: ResizeMode = resizeModeFor(contentFit, imageSize, viewSize);
   const main = (

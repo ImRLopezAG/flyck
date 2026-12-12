@@ -67,10 +67,10 @@ The placeholder stays beneath the image, so it also shows through transparent pa
 | --- | --- | --- |
 | `memory-disk` | Yes | Yes |
 | `disk` | Yes | No: each view decodes it again |
-| `memory` | No | Yes |
-| `none` | No | No |
+| `memory` | Only for this launch | Yes |
+| `none` | Only for this launch | No |
 
-- **Disk:** the image file goes into `flyck-image/` in the app's cache directory, named after a SHA-256 of its URL or `cacheKey`. It stays across launches until the system clears the cache directory when the device runs low on space, or until `Image.clearDiskCache()`.
+- **Disk:** the image file goes into `flyck-image/` in the app's cache directory, named after a SHA-256 of its URL or `cacheKey`. It stays across launches until the system clears the cache directory when the device runs low on space, or until `Image.clearDiskCache()`. With `memory` and `none`, the download goes to `flyck-image/tmp/` instead. That folder is emptied at the next launch and by `Image.clearDiskCache()`.
 - **Memory:** views showing the same image share one download and one decoded copy. The 100 most recently used images stay decoded. `Image.setMemoryCacheSize(n)` changes that, and `Image.clearMemoryCache()` empties it.
 - A view that scrolls off screen lets Nitro UI drop its decoded pixels, and they are decoded again from the file on disk when it comes back.
 

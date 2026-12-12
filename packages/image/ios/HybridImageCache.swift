@@ -10,6 +10,14 @@ private let folder: URL = {
   return caches.appendingPathComponent("flyck-image", isDirectory: true)
 }()
 
+/// Downloads for the memory and none policies, which outlive no launch: the folder is emptied the
+/// first time it is used in a launch, and `clear()` removes it with the rest.
+private let temporaryFolder: URL = {
+  let url = folder.appendingPathComponent("tmp", isDirectory: true)
+  try? FileManager.default.removeItem(at: url)
+  return url
+}()
+
 /// The cached file for a key: the SHA-256 of the key, so any URL or custom key maps to a safe name.
 private func cachedURL(_ key: String) -> URL {
   let digest = SHA256.hash(data: Data(key.utf8)).map { String(format: "%02x", $0) }.joined()
@@ -39,7 +47,7 @@ final class HybridImageCache: HybridImageCacheSpec {
     guard let remote = URL(string: url), remote.scheme == "http" || remote.scheme == "https" else {
       throw RuntimeError("\(url) is not an http(s) URL.")
     }
-    let destination = persist ? cachedURL(key) : FileManager.default.temporaryDirectory.appendingPathComponent("flyck-image-\(UUID().uuidString)")
+    let destination = persist ? cachedURL(key) : temporaryFolder.appendingPathComponent(UUID().uuidString)
     return .async(.utility) {
       let manager = FileManager.default
       if persist, manager.fileExists(atPath: destination.path) { return describe(destination) }

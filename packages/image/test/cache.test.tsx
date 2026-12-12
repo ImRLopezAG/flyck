@@ -15,12 +15,21 @@ import {
 import type { ImageCache as NativeImageCache } from "../src/specs/ImageCache.nitro";
 
 /** A native cache that records calls and answers from a fake disk. */
-function fakeCache(options: { fail?: (url: string) => string | undefined } = {}) {
+function fakeCache(
+  options: {
+    fail?: (url: string) => string | undefined;
+    /** Holds each fetch until the test resolves it. */
+    hold?: Map<string, () => void>;
+    /** Fails reads of these paths once each. */
+    missing?: Set<string>;
+  } = {},
+) {
   const calls = { fetch: [] as unknown[][], read: [] as string[], probe: [] as string[], cleared: 0 };
   const disk = new Set<string>();
   const native = {
     async fetch(url: string, headers: Record<string, string>, key: string, persist: boolean) {
       calls.fetch.push([url, headers, key, persist]);
+      if (options.hold !== undefined) await new Promise<void>((resolve) => options.hold!.set(url, resolve));
       const failure = options.fail?.(url);
       if (failure !== undefined) throw new Error(failure);
       if (persist) disk.add(key);
@@ -32,6 +41,7 @@ function fakeCache(options: { fail?: (url: string) => string | undefined } = {})
     },
     async read(path: string) {
       calls.read.push(path);
+      if (options.missing?.delete(path)) throw new Error(`${path} does not exist.`);
       return new ArrayBuffer(4);
     },
     cachedPath: (key: string) => (disk.has(key) ? `/cache/${key}` : undefined),
@@ -141,6 +151,63 @@ describe("cache", () => {
     expect(getCachePath("https://example.com/a.jpg")).toBeUndefined();
   });
 
+  it("shares a download in flight between prefetch and a view, but not between disk and temporary files", async () => {
+    const calls = fakeCache();
+    await Promise.all([prefetch("https://example.com/a.jpg"), entryFor("https://example.com/a.jpg", "disk").info()]);
+    expect(calls.fetch).toHaveLength(1);
+    await Promise.all([
+      entryFor("https://example.com/b.jpg", "memory").info(),
+      entryFor("https://example.com/b.jpg", "memory-disk").info(),
+    ]);
+    expect(calls.fetch).toHaveLength(3);
+  });
+
+  it("lets Nitro UI keep decoded images only for the memory policies", () => {
+    fakeCache();
+    const caching = (["memory-disk", "disk", "memory", "none"] as const).map(
+      (policy) =>
+        (
+          entryFor(`https://example.com/${policy}.jpg`, policy).loader as unknown as {
+            options: { allowCaching: boolean };
+          }
+        ).options.allowCaching,
+    );
+    expect(caching).toEqual([true, false, true, false]);
+  });
+
+  it("retries a failed image with the newest URL and headers for its key", async () => {
+    let failing = true;
+    const calls = fakeCache({ fail: () => (failing ? "http 403: expired" : undefined) });
+    await expect(entryFor({ uri: "https://example.com/a.jpg?sig=1", cacheKey: "a" }).info()).rejects.toThrow(/403/);
+    failing = false;
+    const entry = entryFor({ uri: "https://example.com/a.jpg?sig=2", headers: { authorization: "y" }, cacheKey: "a" });
+    await entry.info();
+    expect(calls.fetch.at(-1)).toEqual(["https://example.com/a.jpg?sig=2", { authorization: "y" }, "a", true]);
+  });
+
+  it("downloads again when the file went missing before the loader read it", async () => {
+    const calls = fakeCache({ missing: new Set(["/cache/https://example.com/a.jpg"]) });
+    const entry = entryFor("https://example.com/a.jpg", "disk");
+    const loader = entry.loader as unknown as { load: () => Promise<ArrayBuffer> };
+    await expect(loader.load()).resolves.toBeInstanceOf(ArrayBuffer);
+    expect(calls.fetch).toHaveLength(2);
+    expect(calls.read).toHaveLength(2);
+  });
+
+  it("turns a native call that throws at once into a rejection", async () => {
+    setImageCacheNative({
+      fetch: () => {
+        throw new Error("not an http(s) URL");
+      },
+    } as unknown as NativeImageCache);
+    await expect(entryFor("https://example.com/a.jpg").info()).rejects.toThrow(/http\(s\)/);
+  });
+
+  it("refuses a memory cache size that is not a whole number of 0 or more", () => {
+    expect(() => setMemoryCacheSize(-1)).toThrow(RangeError);
+    expect(() => setMemoryCacheSize(1.5)).toThrow(RangeError);
+  });
+
   it("refuses a source that is not a URL", () => {
     fakeCache();
     expect(() => entryFor("/data/photo.jpg")).toThrow(TypeError);
@@ -202,6 +269,66 @@ describe("Image", () => {
     expect(images).toHaveLength(2);
     expect(images[0]!.props.image).toMatchObject({ width: 32, height: 32 });
     expect(renderer.root.findByType("NitroView" as never).props.layout).toEqual({ width: 100, height: 100 });
+  });
+
+  it("does not report the load again when contentFit changes", async () => {
+    fakeCache();
+    const loads: unknown[] = [];
+    const props = { source: "https://example.com/a.jpg", onLoad: (e: unknown) => loads.push(e) };
+    const renderer = render(createElement(Image, { ...props, contentFit: "cover" }));
+    await act(flush);
+    act(() => renderer.update(createElement(Image, { ...props, contentFit: "scale-down" })));
+    await act(flush);
+    expect(loads).toHaveLength(1);
+    expect(renderer.root.findByType("NitroImage" as never).props.resizeMode).toBe(resizeModeFor("none"));
+  });
+
+  it("reports only the newest source when an older one finishes later", async () => {
+    const hold = new Map<string, () => void>();
+    fakeCache({ hold });
+    const loads: string[] = [];
+    const show = (uri: string) =>
+      createElement(Image, { source: uri, onLoad: () => loads.push(uri), cachePolicy: "none" });
+    const renderer = render(show("https://example.com/a.jpg"));
+    act(() => renderer.update(show("https://example.com/b.jpg")));
+    await act(flush);
+    hold.get("https://example.com/b.jpg")!();
+    await act(flush);
+    hold.get("https://example.com/a.jpg")!();
+    await act(flush);
+    expect(loads).toEqual(["https://example.com/b.jpg"]);
+  });
+
+  it("drops a placeholder hash that turns invalid", async () => {
+    fakeCache();
+    const warn = console.warn;
+    const warnings: unknown[] = [];
+    console.warn = (message: unknown) => warnings.push(message);
+    try {
+      const props = { source: "https://example.com/a.jpg", layout: { width: 100, height: 100 } };
+      const renderer = render(
+        createElement(Image, { ...props, placeholder: { blurhash: "LEHV6nWB2yk8pyo0adR*.7kCMdnj" } }),
+      );
+      await act(flush);
+      expect(renderer.root.findAllByType("NitroImage" as never)).toHaveLength(2);
+      act(() => renderer.update(createElement(Image, { ...props, placeholder: { blurhash: "nope" } })));
+      await act(flush);
+      expect(renderer.root.findAllByType("NitroImage" as never)).toHaveLength(1);
+      expect(warnings).toHaveLength(1);
+    } finally {
+      console.warn = warn;
+    }
+  });
+
+  it("shows an image placeholder from its own cache entry beneath the image", async () => {
+    fakeCache();
+    const renderer = render(
+      createElement(Image, { source: "https://example.com/a.jpg", placeholder: "https://example.com/thumb.jpg" }),
+    );
+    await act(flush);
+    const [below, main] = renderer.root.findAllByType("NitroImage" as never);
+    expect(below!.props.image).toBe(entryFor("https://example.com/thumb.jpg").loader);
+    expect(main!.props.image).toBe(entryFor("https://example.com/a.jpg").loader);
   });
 
   it("shows nothing for a null source", () => {

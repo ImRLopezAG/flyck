@@ -6,8 +6,9 @@ import type { CachedImageFile, ImageCache as NativeImageCache } from "./specs/Im
  * Where an image may be kept:
  * - `memory-disk` (default): on disk across launches, and decoded in memory while recently used.
  * - `disk`: on disk only; each view decodes it again.
- * - `memory`: decoded in memory while recently used, but not kept on disk.
- * - `none`: neither; every view downloads and decodes it again.
+ * - `memory`: decoded in memory while recently used; the download is a temporary file, removed at
+ *   the next launch.
+ * - `none`: neither; every view downloads (to a temporary file) and decodes it again.
  */
 export type CachePolicy = "memory-disk" | "disk" | "memory" | "none";
 
@@ -36,9 +37,11 @@ export interface CacheEntry {
   key: string;
   loader: ImageLoader;
   info: () => Promise<ImageInfo>;
+  /** Fetches with this URL and these headers from now on, such as a newly signed URL for the same key. */
+  retarget: (source: Resolved) => void;
 }
 
-interface Resolved {
+export interface Resolved {
   uri: string;
   headers: Record<string, string>;
   key: string;
@@ -82,14 +85,19 @@ export function resolveSource(source: ImageSource): Resolved {
 /** Downloads in flight by key, so views showing one image share one download. */
 const inflight = new Map<string, Promise<CachedImageFile>>();
 
+/** Runs native work, turning a synchronous throw (no native module, a bad URL) into a rejection. */
+function call<T>(work: () => Promise<T>): Promise<T> {
+  return new Promise<T>((resolve) => resolve(work()));
+}
+
 function fetchFile(resolved: Resolved, persist: boolean): Promise<CachedImageFile> {
-  if (resolved.local) return native().probe(decodeURIComponent(resolved.uri.replace(/^file:\/\//i, "")));
+  if (resolved.local) return call(() => native().probe(decodeURIComponent(resolved.uri.replace(/^file:\/\//i, ""))));
   const id = `${persist ? "disk" : "temp"}:${resolved.key}`;
   const running = inflight.get(id);
   if (running !== undefined) return running;
-  const started = native()
-    .fetch(resolved.uri, resolved.headers, resolved.key, persist)
-    .finally(() => inflight.delete(id));
+  const started = call(() => native().fetch(resolved.uri, resolved.headers, resolved.key, persist)).finally(() =>
+    inflight.delete(id),
+  );
   inflight.set(id, started);
   return started;
 }
@@ -118,19 +126,35 @@ function trim() {
 
 function createEntry(resolved: Resolved, policy: CachePolicy): CacheEntry {
   const persist = policy === "memory-disk" || policy === "disk";
+  let current = resolved;
   let file: Promise<CachedImageFile> | undefined;
   // A failed fetch is forgotten, so the next view to show the image tries again.
   const info = () =>
-    (file ??= fetchFile(resolved, persist).catch((error: unknown) => {
+    (file ??= fetchFile(current, persist).catch((error: unknown) => {
       file = undefined;
       throw error;
     }));
   // The loader asks for the bytes each time a view needs them decoded: Nitro UI decodes them at
-  // the view's size, off the main thread.
-  const loader = new ImageLoader(async () => native().read((await info()).path), {
-    allowCaching: policy === "memory-disk" || policy === "memory",
-  });
-  return { key: resolved.key, loader, info };
+  // the view's size, off the main thread. A downloaded file may have gone since (clearDiskCache,
+  // or the system emptying the caches directory), so a failed read downloads it once more.
+  const read = async () => {
+    try {
+      return await native().read((await info()).path);
+    } catch (error) {
+      if (current.local) throw error;
+      file = undefined;
+      return native().read((await info()).path);
+    }
+  };
+  const loader = new ImageLoader(read, { allowCaching: policy === "memory-disk" || policy === "memory" });
+  return {
+    key: resolved.key,
+    loader,
+    info,
+    retarget: (next) => {
+      current = next;
+    },
+  };
 }
 
 /** The cache entry for a source under a policy: shared from memory when the policy allows. */
@@ -144,6 +168,7 @@ export function entryFor(source: ImageSource, policy: CachePolicy = "memory-disk
     // Most recently used goes last.
     memory.delete(id);
     memory.set(id, found);
+    found.retarget(resolved);
     return found;
   }
   const entry = createEntry(resolved, policy);

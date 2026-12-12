@@ -20,6 +20,12 @@ class HybridImageCache : HybridImageCacheSpec() {
   private val folder: File
     get() = File(AndroidHost.context.cacheDir, "flyck-image")
 
+  /**
+   * Downloads for the memory and none policies, which outlive no launch: the folder is emptied the
+   * first time it is used in a launch, and `clear()` removes it with the rest.
+   */
+  private val temporaryFolder: File by lazy { File(folder, "tmp").also { it.deleteRecursively() } }
+
   /** The cached file for a key: the SHA-256 of the key, so any URL or custom key maps to a safe name. */
   private fun cachedFile(key: String): File {
     val digest = MessageDigest.getInstance("SHA-256").digest(key.toByteArray(Charsets.UTF_8))
@@ -42,7 +48,7 @@ class HybridImageCache : HybridImageCacheSpec() {
   override fun fetch(url: String, headers: Map<String, String>, key: String, persist: Boolean): Promise<CachedImageFile> {
     val remote = URL(url)
     if (remote.protocol != "http" && remote.protocol != "https") throw IOException("$url is not an http(s) URL.")
-    val destination = if (persist) cachedFile(key) else File(AndroidHost.context.cacheDir, "flyck-image-tmp/${UUID.randomUUID()}")
+    val destination = if (persist) cachedFile(key) else File(temporaryFolder, UUID.randomUUID().toString())
     return Promise.async {
       withContext(Dispatchers.IO) {
         if (persist && destination.exists()) return@withContext describe(destination)

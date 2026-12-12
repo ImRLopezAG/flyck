@@ -1,5 +1,6 @@
 import "@flyck/ui/register";
 import { cleanup, describe, expect, it, render, waitFor } from "nitro-ui-harness";
+import { ImageFactory } from "nitro-ui-renderer/hybrids";
 import { Image, type ImageErrorEvent, type ImageLoadEvent } from "@flyck/image";
 
 // @flyck/image on the device, against scripts/image-server.ts on 127.0.0.1:8126, which serves PNG
@@ -34,7 +35,29 @@ describe("@flyck/image", () => {
     await waitFor(() => expect(loads).toEqual([{ width: 320, height: 240 }]), { timeout: 5000 });
     expect(errors).toEqual([]);
     expect(await served(url)).toBe(1);
-    expect(Image.getCachePath(url)).toBeTruthy();
+    // The cached file is the image itself, which Nitro UI decodes.
+    const decoded = await ImageFactory.loadFromFileAsync(Image.getCachePath(url)!);
+    expect([decoded.width, decoded.height]).toEqual([320, 240]);
+    cleanup();
+  });
+
+  it("follows a redirect", async () => {
+    const url = unique("redirect.png");
+    const { loads, errors } = await show({ source: url });
+    await waitFor(() => expect(loads).toEqual([{ width: 320, height: 240 }]), { timeout: 5000 });
+    expect(errors).toEqual([]);
+    cleanup();
+  });
+
+  it("sends the source's headers", async () => {
+    const denied = await show({ source: unique("private.png"), cachePolicy: "none" });
+    await waitFor(() => expect(denied.errors.map((error) => error.status)).toEqual([401]), { timeout: 5000 });
+    cleanup();
+    const allowed = await show({
+      source: { uri: unique("private.png"), headers: { authorization: "Bearer flyck" } },
+      cachePolicy: "none",
+    });
+    await waitFor(() => expect(allowed.loads).toEqual([{ width: 320, height: 240 }]), { timeout: 5000 });
     cleanup();
   });
 
@@ -86,7 +109,7 @@ describe("@flyck/image", () => {
     cleanup();
   });
 
-  it("shows a thumbhash placeholder beneath a loading image", async () => {
+  it("loads an image over a thumbhash placeholder", async () => {
     const url = unique("photo.png");
     const { loads, errors } = await show({
       source: url,
