@@ -2,8 +2,8 @@
 
 _Measured 2026-12-09 on simulators/emulators, Release builds. Branch `feat/list-bench`. Second
 round: the first round's method had flaws (below), and flyck's `List` has changed since. The latest
-results are the sixth round (iOS first rows, measured on screen) and the fifth round (Nitro UI
-0.6.0, cold-booted emulator), below._
+results are the seventh round (iOS navigation attach), the sixth round (iOS first rows, measured
+on screen) and the fifth round (Nitro UI 0.6.0, cold-booted emulator), below._
 
 **Short version.** Each list now runs in its own minimal app, and a native probe measures UI-thread
 frames and visible blank area the same way for all three. flyck's `List` showed **no blank area on screen (native probe) in
@@ -18,6 +18,153 @@ read them as relative.
 **Binary size.** What the native list adds to an app's download, next to FlashList and Legend List,
 is in [list-binary-cost.md](list-binary-cost.md): 62.5 KiB on Android and 83.1 KiB on iOS, now
 shipped only to apps that install `@flyck/list`.
+
+## Seventh round (2026-12-12): navigation attach
+
+**Short version.** The sixth round (PR #31) found that flyck's rows were ready well before its
+screen reached the window. The cause was in the patched `nitro-ui-navigation`: its iOS navigation
+stack applied each React commit's screens with `DispatchQueue.main.async`, behind everything already
+on the main queue. The stack now applies them in the run loop's next block phase
+(`CFRunLoopPerformBlock` on the main run loop, in common modes). It still applies all of a commit's
+changes as one update, outside the commit.
+
+On a cold launch of the list bench, flyck's rows reach the screen about **110 ms sooner**:
+`firstRowsShownSinceJsMs` fell from 289 ms to 177. On a quiet host, flyck's gap to the faster of
+FlashList v2 and Legend List fell from 183 ms to 39. Opening a conversation in chat-bench is
+unchanged for an ordinary chat (111 ms), and 19 ms faster at the median for the 10,000-message chat
+(132 → 114 ms). Android has no such hop and does not change.
+
+### Why the stack deferred its update
+
+Stock Nitro UI 0.6.0 calls `setViewControllers` from each `appendChild`, `insertBefore` and
+`removeChild`. A reset or a replace therefore showed UIKit every intermediate stack. UIKit then
+reported pops nobody asked for (nitro-ui #932, #955). Flyck's patch (`8997f3d1`, 2026-12-04)
+coalesces one commit's child changes into a single update. It does that by deferring the update
+until the commit has returned. Running it synchronously at the end of the commit is not an option:
+
+- React appends a new stack's screens before the stack is attached, so no child call knows the
+  commit is complete.
+- UIKit's show callbacks reach JavaScript synchronously (`notifyPop` uses `callSync`). Inside a
+  commit, that would re-enter React.
+
+So the update has to run after the JavaScript call that made the commit returns. The main queue was
+one way to get there, but not the only one. The main queue is FIFO. At launch it holds scene
+activation, timers and the first UIKit update, all queued ahead of the stack's update, so the update
+waited for all of them. A block registered with `CFRunLoopPerformBlock` gives the same guarantee:
+it runs only from the top of the run loop, never inside a commit, a layout pass or a UIKit callout.
+It skips the queue's backlog, and usually runs in the same turn of the run loop. The renderer's
+`LayoutRequests` already schedules its flush this way. Like that flush, the update calls
+`CFRunLoopWakeUp`, because a block does not wake the run loop on its own.
+
+What the change does not do: the stack still waits for an in-flight UIKit transition the way it did
+before. UIKit can drop a stack set during a transition, and `didShow` then applies the requested
+stack once the transition settles.
+
+**Android.** `HybridNavigationStack.kt` applies each child change synchronously with `commitNow()`.
+It has no hop to remove, so nothing changed there. Android was not measured again: its builds are
+identical before and after.
+
+### Safety checks (iOS simulator, Debug)
+
+- **Existing tests.** The navigation device tests (`navigation`, `stack-sync`, `navigators`,
+  `deep-links`, `restore`, `predictive-back`, `prevent-remove`, `sheet-detents`, `tab-press`,
+  `events`, `native-bars`, `bar-items`) pass. So does the rest of chat-bench's device suite: 289 of
+  291 tests. The other two are in `lab/notifications`, which can't schedule a notification on this
+  simulator: its notification permission is stored as denied. Unit tests pass.
+- **New device tests:** `__tests__/lab/stack-attach.harness.tsx`. Each screen carries its own bar
+  button, so `barItemsState()` checks which screen the native stack shows on top, not only what the
+  router expects. The cases:
+  - push;
+  - pop;
+  - two pushes in one task;
+  - two pushes a frame apart;
+  - replace;
+  - a native back while a push is still animating;
+  - a deep link opened while a push is still animating;
+  - a tab switch while a push is still animating;
+  - a sheet opened over a push that is still animating;
+  - a push while a sheet is open.
+
+  State restoration is covered by `restore`. Two pushes in one task check the coalescing that the
+  defer exists for.
+
+- **Real gestures**, on a Release build with agent-device:
+  - A back swipe that reverses halfway leaves the conversation in place, and Back still works.
+  - A full swipe pops.
+  - A swipe started right after tapping a chat: the push reached the screen, then the swipe popped
+    it, three times out of three.
+  - A deep link to another conversation goes through the system's "Open in…?" confirmation, so it
+    cannot land mid-push. The harness case covers that race. On the device, the link opened Maya
+    Torres, and Back returned to Chats.
+  - A tab tap 60 ms after a chat tap doesn't land, because the conversation hides the tab bar as it
+    pushes. Tabs and the stack kept working afterwards.
+
+### First rows on screen, iOS (cold launch, all three lists interleaved)
+
+The bench used the sixth round's probe and driver (PR #31), run on simulator `flyck-list-bench`
+(iOS 27.2). Six blocks of 4 cold launches per list alternated between the old patch and the new
+one: before, after, before, after, before, after. That gives 12 launches per list per build.
+Blocks 1–2 waited for a host load below 12, and block 3 for a load below 8. All rows are in
+`list-benchmark-v7-ios.jsonl`. Medians, with min–max in brackets:
+
+| ms (all 12 launches)                                          | flyck before        | flyck after         | FlashList v2 before → after               | Legend List before → after                |
+| ------------------------------------------------------------- | ------------------- | ------------------- | ----------------------------------------- | ----------------------------------------- |
+| `firstRowsShownMs` (launch → rows on screen)                  | 2,835 (2,703–5,936) | 2,686 (2,614–7,397) | 2,675 (2,589–4,118) → 2,598 (2,543–4,886) | 2,682 (2,598–4,005) → 2,610 (2,574–6,004) |
+| `firstRowsShownSinceJsMs` (screen's first render → on screen) | 289 (236–364)       | 177 (167–364)       | 93 (73–172) → 90 (72–162)                 | 90 (63–160) → 91 (59–103)                 |
+| `firstRowsSinceJsMs` (first row's layout effect)              | 80 (66–121)         | 73 (66–166)         | 42 (33–78) → 34 (31–67)                   | 25 (21–52) → 27 (22–44)                   |
+| flyck − faster other list, per launch (`firstRowsShownMs`)    | 202 (−149–3,255)    | 78 (−165–4,798)     |                                           |                                           |
+
+Block 3 ran on a quiet host (load 7–8), with 4 launches each:
+
+| ms (block 3)                                               | flyck before        | flyck after         | FlashList v2 before → after               | Legend List before → after                |
+| ---------------------------------------------------------- | ------------------- | ------------------- | ----------------------------------------- | ----------------------------------------- |
+| `firstRowsShownMs`                                         | 2,783 (2,762–2,910) | 2,628 (2,619–2,740) | 2,635 (2,592–2,689) → 2,581 (2,551–3,392) | 2,662 (2,648–2,864) → 2,619 (2,574–2,905) |
+| `firstRowsShownSinceJsMs`                                  | 286 (236–289)       | 177 (170–179)       | 93 (87–97) → 94 (77–110)                  | 86 (67–101) → 89 (84–97)                  |
+| flyck − faster other list, per launch (`firstRowsShownMs`) | 183 (101–262)       | 39 (−165–85)        |                                           |                                           |
+
+- **How to read the two metrics.** `firstRowsShownSinceJsMs` is the cleaner one. It starts at
+  flyck's own first render, so launch noise drops out. FlashList and Legend List did not move on it.
+- **The launch-relative number.** In blocks 1–2, `firstRowsShownMs` had multi-second outliers for
+  every list. FlashList v2 and Legend List, which did not change, read 72–77 ms slower at the median
+  in the before blocks, so that metric is reliable only per block. Block 3 is the clean comparison.
+- **Why it saved more than the sixth round's experiment.** That instrumented experiment saved 26 ms
+  (182 → 156 ms to screen). These runs started from 289, because the main queue held more work at
+  launch: each launch here also accepts the "Open in…?" alert through accessibility. The old update
+  waited for whatever the queue held, so the saving grows with that backlog.
+
+### Opening a conversation (chat-bench, iOS, Release)
+
+This used a temporary probe that wasn't committed. A window gesture recognizer recorded each
+touch-up. A `UIUpdateLink` action in the `afterCATransactionCommit` phase then logged the first
+commit with the conversation's view controller in the window. It identified that controller by the
+"Video call" bar item at the top of a navigation stack. That is push-to-first-frame: from the tap on
+the chat row to the first frame of the push animation.
+
+Four blocks alternated before, after, before, after. Each block relaunched the app, opened each chat
+once to warm up, then 8 more times, going back between opens: 16 opens per chat per build. Medians,
+with min–max in brackets (`list-benchmark-v7-push.jsonl`):
+
+| Chat                           | before        | after         |
+| ------------------------------ | ------------- | ------------- |
+| Ilya Brandt (a short chat)     | 111 (107–162) | 111 (105–141) |
+| Maya Torres (10,000 messages)  | 132 (101–211) | 114 (99–183)  |
+| First open after launch (Ilya) | 258, 255      | 267, 261      |
+| First open after launch (Maya) | 128, 136      | 137, 122      |
+
+- **A warm app.** The main queue is usually empty, so the old hop cost little. The short chat
+  doesn't change.
+- **The 10,000-message chat.** It queues its own main-thread work during the push, and the update no
+  longer waits behind it.
+- **First opens after launch.** They don't change; there are only two of each, so read them as noise.
+
+### What changed
+
+- `patches/nitro-ui-navigation@0.6.0.patch`: `HybridNavigationStack.scheduleUpdate()` uses
+  `CFRunLoopPerformBlock` on the main run loop in common modes, plus `CFRunLoopWakeUp`, instead of
+  `DispatchQueue.main.async`. The coalescing and the transition handling are unchanged.
+- `packages/examples/chat-bench/__tests__/lab/stack-attach.harness.tsx`: the device tests above.
+- Upstream: listed in `docs/upstream-watch.md` as a candidate to send to Nitro UI, together with the
+  coalescing it depends on.
 
 ## Sixth round (2026-12-11): iOS first rows
 
