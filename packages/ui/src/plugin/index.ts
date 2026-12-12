@@ -6,10 +6,11 @@ import {
   type BuildContext,
   type InjectRegistrationOptions,
 } from "flyck/plugin";
+import { listPackageGuard } from "./listPackageGuard";
 import { platformImportGuard } from "./platformImportGuard";
 import { stripPlatformProps } from "./stripPlatformProps";
 
-export { platformImportGuard, stripPlatformProps };
+export { listPackageGuard, platformImportGuard, stripPlatformProps };
 
 const PACKAGE = "@flyck/ui";
 
@@ -26,7 +27,7 @@ export default function flyckUi(context: BuildContext, options: InjectRegistrati
     register: { toastRoot: "typeof rootRouteImport" },
   }));
   declareOptionKeys(context, PACKAGE, { routeOptions: ["toast"], rootOptions: ["toast"] });
-  const plugins = [injectRegistration(context, PACKAGE, options)];
+  const plugins = [injectRegistration(context, PACKAGE, options), listPackageGuard(context.root)];
   if (context.platform === "ios" || context.platform === "android") {
     plugins.push(stripPlatformProps(context.platform), platformImportGuard(context.root, context.platform));
   }
