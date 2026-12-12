@@ -11,11 +11,20 @@ private func report(_ call: () throws -> Void) {
   do { try call() } catch { UIErrorHandler.report(error) }
 }
 
-/// Photos go here, inside the app's caches directory.
+/// Photos go here, inside the app's caches directory. The previous launch's photos are deleted
+/// before the first one of this launch, so they don't pile up; apps move a photo to keep it.
 private let photoFolder: URL = {
   let caches = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0]
-  return caches.appendingPathComponent("flyck-camera", isDirectory: true)
+  let folder = caches.appendingPathComponent("flyck-camera", isDirectory: true)
+  try? FileManager.default.removeItem(at: folder)
+  return folder
 }()
+
+/// The capture orientation for the interface's, before iOS 17's rotation coordinator.
+private func videoOrientation(_ window: UIWindow?) -> AVCaptureVideoOrientation {
+  let interface = window?.windowScene?.interfaceOrientation ?? .portrait
+  return AVCaptureVideoOrientation(rawValue: interface.rawValue) ?? .portrait
+}
 
 /// The view the preview layer fills.
 final class CameraContainerView: UIView {
@@ -39,6 +48,11 @@ final class CameraContainerView: UIView {
     CATransaction.begin()
     CATransaction.setDisableActions(true)
     previewLayer.frame = bounds
+    // Rotating the interface lays the view out again. From iOS 17 a rotation coordinator turns the
+    // preview instead.
+    if #unavailable(iOS 17.0), let connection = previewLayer.connection, connection.isVideoOrientationSupported {
+      connection.videoOrientation = videoOrientation(window)
+    }
     CATransaction.commit()
   }
 
@@ -50,10 +64,28 @@ final class CameraContainerView: UIView {
 
 /// Receives one photo, then calls back once with the file or the error.
 private final class PhotoCapture: NSObject, AVCapturePhotoCaptureDelegate {
-  let done: (Result<CameraPhoto, Error>) -> Void
+  private let callback: (Result<CameraPhoto, Error>) -> Void
+  private let lock = NSLock()
+  private var finished = false
 
   init(done: @escaping (Result<CameraPhoto, Error>) -> Void) {
-    self.done = done
+    self.callback = done
+  }
+
+  /// Calls back the first time only.
+  func done(_ result: Result<CameraPhoto, Error>) {
+    lock.lock()
+    let first = !finished
+    finished = true
+    lock.unlock()
+    if first { callback(result) }
+  }
+
+  /// Every capture ends here, also one that failed before producing a photo.
+  func photoOutput(
+    _ output: AVCapturePhotoOutput, didFinishCaptureFor resolvedSettings: AVCaptureResolvedPhotoSettings, error: Error?
+  ) {
+    done(.failure(RuntimeError("camera: \(error?.localizedDescription ?? "the camera returned no photo.")")))
   }
 
   func photoOutput(_ output: AVCapturePhotoOutput, didFinishProcessingPhoto photo: AVCapturePhoto, error: Error?) {
@@ -115,6 +147,12 @@ final class HybridFlyckCameraView: HybridFlyckCameraViewSpec {
   private var observers: [NSObjectProtocol] = []
   private var needsUpdate = true
   private var waitingForPermission = false
+  /// Whether the session runs for this view, as the main thread sees it: set once a start finishes,
+  /// cleared as soon as a stop is asked for.
+  private var running = false
+  /// iOS 17's `AVCaptureDevice.RotationCoordinator`, which follows the device's orientation.
+  private var rotationCoordinator: AnyObject?
+  private var rotationObservation: NSKeyValueObservation?
   /// Bumped on every start and stop, so a start that finishes after a newer change does nothing.
   private var generation = 0
 
@@ -142,8 +180,18 @@ final class HybridFlyckCameraView: HybridFlyckCameraViewSpec {
       },
       center.addObserver(forName: AVCaptureSession.runtimeErrorNotification, object: session, queue: .main) {
         [weak self] notification in
-        let error = notification.userInfo?[AVCaptureSessionErrorKey] as? Error
-        self?.fail("camera", error?.localizedDescription ?? "The camera stopped.")
+        guard let self else { return }
+        let error = notification.userInfo?[AVCaptureSessionErrorKey] as? AVError
+        self.running = false
+        // The system's media services restarted: start again, as Apple's samples do.
+        if error?.code == .mediaServicesWereReset { return self.update() }
+        self.fail("camera", error?.localizedDescription ?? "The camera stopped.")
+      },
+      // Another app, a call or multitasking took the camera for a while; it runs again by itself.
+      center.addObserver(forName: AVCaptureSession.interruptionEndedNotification, object: session, queue: .main) {
+        [weak self] _ in
+        guard let self, self.running else { return }
+        report { try self.onReady?.callSync(()) }
       },
     ]
   }
@@ -191,6 +239,8 @@ final class HybridFlyckCameraView: HybridFlyckCameraViewSpec {
         if !self.session.isRunning { self.session.startRunning() }
         DispatchQueue.main.async {
           guard started == self.generation, self.session.isRunning else { return }
+          self.running = true
+          self.followRotation(of: device)
           report { try self.onReady?.callSync(()) }
         }
       } catch {
@@ -221,13 +271,33 @@ final class HybridFlyckCameraView: HybridFlyckCameraViewSpec {
     metadataOutput.metadataObjectTypes = types.filter { available.contains($0) }
   }
 
+  /// From iOS 17, turns the preview with the device, and keeps the angle photos are taken at.
+  private func followRotation(of device: AVCaptureDevice) {
+    guard #available(iOS 17.0, *) else { return }
+    if let current = rotationCoordinator as? AVCaptureDevice.RotationCoordinator, current.device == device { return }
+    let coordinator = AVCaptureDevice.RotationCoordinator(device: device, previewLayer: view.previewLayer)
+    rotationCoordinator = coordinator
+    rotationObservation = coordinator.observe(\.videoRotationAngleForHorizonLevelPreview, options: [.initial, .new]) {
+      [weak self] coordinator, _ in
+      let angle = coordinator.videoRotationAngleForHorizonLevelPreview
+      DispatchQueue.main.async {
+        guard let connection = self?.view.previewLayer.connection, connection.isVideoRotationAngleSupported(angle)
+        else { return }
+        connection.videoRotationAngle = angle
+      }
+    }
+  }
+
   private func stop() {
     generation += 1
+    running = false
     let session = self.session
     sessionQueue.async { if session.isRunning { session.stopRunning() } }
   }
 
   private func received(_ objects: [AVMetadataObject]) {
+    // Frames already on their way when the camera stopped.
+    guard running else { return }
     let barcodes: [ScannedBarcode] = objects.compactMap { object in
       guard let code = view.previewLayer.transformedMetadataObject(for: object) as? AVMetadataMachineReadableCodeObject,
         let type = barcodeType(code.type), let data = code.stringValue
@@ -242,7 +312,7 @@ final class HybridFlyckCameraView: HybridFlyckCameraViewSpec {
 
   func takePhoto(quality: Double) throws -> any Promise<CameraPhoto> {
     let promise: any Promise<CameraPhoto> = .pending()
-    guard session.isRunning else {
+    guard running else {
       promise.reject(error: RuntimeError("camera: the camera isn't running."))
       return promise
     }
@@ -270,15 +340,26 @@ final class HybridFlyckCameraView: HybridFlyckCameraViewSpec {
     }
     captures[id] = capture
     let output = photoOutput
+    let session = self.session
+    // The photo is stored as the sensor sees it, with an EXIF orientation that shows it upright the
+    // way the device is held (before iOS 17, the way the interface is turned).
+    var angle: CGFloat = 90
+    if #available(iOS 17.0, *), let coordinator = rotationCoordinator as? AVCaptureDevice.RotationCoordinator {
+      angle = coordinator.videoRotationAngleForHorizonLevelCapture
+    }
+    let orientation = videoOrientation(view.window)
     sessionQueue.async {
-      // The photo is stored as the sensor sees it, with an EXIF orientation that shows it upright
-      // in portrait.
-      if let connection = output.connection(with: .video) {
-        if #available(iOS 17.0, *) {
-          if connection.isVideoRotationAngleSupported(90) { connection.videoRotationAngle = 90 }
-        } else if connection.isVideoOrientationSupported {
-          connection.videoOrientation = .portrait
-        }
+      // A stop or a failed reconfiguration queued before this leaves nothing to capture from, and
+      // capturePhoto would raise.
+      guard session.isRunning, let connection = output.connection(with: .video), connection.isActive,
+        connection.isEnabled
+      else {
+        return capture.done(.failure(RuntimeError("camera: the camera isn't running.")))
+      }
+      if #available(iOS 17.0, *) {
+        if connection.isVideoRotationAngleSupported(angle) { connection.videoRotationAngle = angle }
+      } else if connection.isVideoOrientationSupported {
+        connection.videoOrientation = orientation
       }
       output.capturePhoto(with: settings, delegate: capture)
     }

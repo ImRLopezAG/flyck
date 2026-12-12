@@ -10,13 +10,16 @@ import type {
   ScannedBarcode,
 } from "./specs/FlyckCamera.nitro";
 
-/** A photo saved as a JPEG in the app's cache directory. Move it somewhere else to keep it. */
+/**
+ * A photo saved as a JPEG in the app's cache directory, with an EXIF orientation that shows it
+ * upright. The folder is emptied before the first photo of each launch: move a photo to keep it.
+ */
 export interface CameraPhoto {
   /** `file://` URL of the photo. */
   uri: string;
   /** Plain file path of the photo. */
   path: string;
-  /** Pixels, as the photo displays. */
+  /** Pixels, as the photo displays (with its EXIF orientation applied). */
   width: number;
   height: number;
 }

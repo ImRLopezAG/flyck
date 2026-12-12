@@ -73,9 +73,13 @@ function Capture() {
 | `barcodeTypes` | `["qr"]` | The formats to scan for. |
 | `scanInterval` | `1000` | Milliseconds a barcode must be out of view before it is reported again. |
 
-The camera runs while the view is in a window and `active` is on, and stops when either changes. It also pauses while the app is in the background.
+The camera runs while the view is in a window and `active` is on, and stops when either changes. It also pauses while the app is in the background, or while another app or a call takes the camera, and `onReady` fires again when it runs again. On Android, an error after the camera started, such as another app taking it, is reported to `onError` with the code `camera`.
 
-`takePhoto` saves an upright JPEG in `flyck-camera/` in the app's cache directory and returns its `uri`, its `path` and its size in pixels. On iOS the file carries an EXIF orientation, which `Image` and other viewers apply. Move the file somewhere else to keep it, since the system can clear the cache directory.
+`takePhoto` saves a JPEG in `flyck-camera/` in the app's cache directory and returns its `uri`, its `path` and its size in pixels as it displays.
+
+- The file keeps the sensor's pixels, with an EXIF orientation that shows the photo upright. `Image` and other viewers apply it.
+- On iOS 17 and later the orientation follows how the device is held. Earlier, and on Android, it follows the interface.
+- The folder is emptied before the first photo of each launch, and the system can clear the cache directory too. Move a photo somewhere else to keep it.
 
 ## Scanning barcodes
 
@@ -103,7 +107,12 @@ Bounds are approximate. On Android they enclose the points ZXing found, which fo
 
 ## Size
 
-CameraX and ZXing add to the Android download. iOS uses `AVFoundation` and Vision, which are part of the system. SIZE_TABLE
+CameraX and ZXing add to the Android download. iOS uses `AVFoundation` and Vision, which are part of the system. Measured on the hello-world example in a release build, with one `CameraView` on screen, against the same app without the package:
+
+| | Added |
+| --- | --- |
+| Android download (arm64, from the App Bundle) | 459 KB |
+| iOS app (zipped) | 106 KB |
 
 ## Not supported yet
 

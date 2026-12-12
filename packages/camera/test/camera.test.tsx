@@ -95,6 +95,39 @@ describe("CameraView", () => {
     expect(seen).toEqual(["second:a"]);
   });
 
+  it("follows changes to the formats, and turns scanning off and on with onBarcodeScanned", () => {
+    const onBarcodeScanned = () => {};
+    const { renderer, view } = render({ onBarcodeScanned });
+    const first = view().barcodeTypes;
+    const update = (props: Parameters<typeof CameraView>[0]) =>
+      act(() => {
+        renderer.update(createElement(CameraView, props));
+      });
+    update({ onBarcodeScanned, barcodeTypes: ["ean13"] });
+    expect(view().barcodeTypes).toEqual(["ean13"]);
+    expect(view().barcodeTypes).not.toBe(first);
+    update({});
+    expect(view().barcodeTypes).toEqual([]);
+    expect(view().onBarcodes).toBeUndefined();
+    update({ onBarcodeScanned });
+    expect(view().barcodeTypes).toEqual(["qr"]);
+    expect(view().onBarcodes).toBeTypeOf("function");
+  });
+
+  it("uses a new scanInterval at once", () => {
+    const seen: string[] = [];
+    const onBarcodeScanned = (code: ScannedBarcode) => seen.push(code.data);
+    const { renderer, view } = render({ onBarcodeScanned });
+    view().onBarcodes!([qr("a")]);
+    view().onBarcodes!([qr("a")]);
+    act(() => {
+      renderer.update(createElement(CameraView, { onBarcodeScanned, scanInterval: 0 }));
+    });
+    view().onBarcodes!([qr("a")]);
+    view().onBarcodes!([qr("a")]);
+    expect(seen).toEqual(["a", "a", "a"]);
+  });
+
   it("reports ready and errors with a code", () => {
     const events: unknown[] = [];
     const { view } = render({ onReady: () => events.push("ready"), onError: (error) => events.push(error) });
@@ -160,6 +193,12 @@ describe("createScanFilter", () => {
     // Seen at 900, so still within the interval.
     expect(accept([qr("a")])).toHaveLength(0);
     now = 2900;
+    expect(accept([qr("a")])).toHaveLength(1);
+  });
+
+  it("reports every sighting with an interval of 0", () => {
+    const accept = createScanFilter(0, () => 5);
+    expect(accept([qr("a")])).toHaveLength(1);
     expect(accept([qr("a")])).toHaveLength(1);
   });
 

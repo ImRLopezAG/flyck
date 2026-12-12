@@ -5,10 +5,11 @@ import android.content.Context
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
-import android.graphics.Matrix
 import android.os.Handler
 import android.os.Looper
+import androidx.camera.core.Camera
 import androidx.camera.core.CameraSelector
+import androidx.camera.core.CameraState
 import androidx.camera.core.ImageAnalysis
 import androidx.camera.core.ImageCapture
 import androidx.camera.core.ImageCaptureException
@@ -18,7 +19,9 @@ import androidx.camera.core.UseCase
 import androidx.camera.lifecycle.ProcessCameraProvider
 import androidx.camera.view.PreviewView
 import androidx.core.content.ContextCompat
+import androidx.exifinterface.media.ExifInterface
 import androidx.lifecycle.DefaultLifecycleObserver
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.Observer
 import com.google.zxing.PlanarYUVLuminanceSource
@@ -47,34 +50,73 @@ private inline fun report(call: () -> Unit) {
   }
 }
 
-/** A frame's luminance, turned upright, and the size it has then. */
-private class UprightFrame(val luminance: ByteArray, val width: Int, val height: Int)
-
-/** Copies the Y plane of a YUV frame into a tight array, turned by `rotation` degrees clockwise. */
-private fun upright(image: ImageProxy, rotation: Int): UprightFrame {
-  val plane = image.planes[0]
-  val buffer = plane.buffer
-  val rowStride = plane.rowStride
-  val pixelStride = plane.pixelStride
-  val width = image.width
-  val height = image.height
-  val source = ByteArray(width * height)
-  for (row in 0 until height) {
-    for (column in 0 until width) source[row * width + column] = buffer.get(row * rowStride + column * pixelStride)
+/**
+ * Photos go to `flyck-camera/` in the cache directory. The previous launch's photos are deleted
+ * before the first one of this launch, so they don't pile up; apps move a photo to keep it.
+ */
+private val photoFolder: File by lazy {
+  File(AndroidHost.context.cacheDir, "flyck-camera").apply {
+    deleteRecursively()
+    mkdirs()
   }
-  return when (rotation) {
-    90 -> {
-      val out = ByteArray(source.size)
-      for (row in 0 until height) for (column in 0 until width) out[column * height + (height - 1 - row)] = source[row * width + column]
-      UprightFrame(out, height, width)
+}
+
+/** The EXIF orientation that shows a sensor image turned `degrees` clockwise. */
+private fun exifOrientation(degrees: Int): Int =
+  when (degrees) {
+    90 -> ExifInterface.ORIENTATION_ROTATE_90
+    180 -> ExifInterface.ORIENTATION_ROTATE_180
+    270 -> ExifInterface.ORIENTATION_ROTATE_270
+    else -> ExifInterface.ORIENTATION_NORMAL
+  }
+
+/**
+ * Turns the Y plane of YUV frames upright for ZXing, reusing its arrays from frame to frame. One
+ * per analyzer: the analyzer runs on a single thread.
+ */
+private class FrameReader {
+  private var source = ByteArray(0)
+  private var turned = ByteArray(0)
+  var width = 0
+    private set
+  var height = 0
+    private set
+
+  /** Reads the frame turned by `rotation` degrees clockwise, and returns its luminance. */
+  fun read(image: ImageProxy, rotation: Int): ByteArray {
+    val plane = image.planes[0]
+    val buffer = plane.buffer
+    val rowStride = plane.rowStride
+    val pixelStride = plane.pixelStride
+    val frameWidth = image.width
+    val frameHeight = image.height
+    val size = frameWidth * frameHeight
+    if (source.size != size) source = ByteArray(size)
+    if (pixelStride == 1) {
+      // A row at a time; the plane's rows may be padded past the frame's width.
+      for (row in 0 until frameHeight) {
+        buffer.position(row * rowStride)
+        buffer.get(source, row * frameWidth, frameWidth)
+      }
+    } else {
+      for (row in 0 until frameHeight) {
+        for (column in 0 until frameWidth) source[row * frameWidth + column] = buffer.get(row * rowStride + column * pixelStride)
+      }
     }
-    180 -> UprightFrame(source.reversedArray(), width, height)
-    270 -> {
-      val out = ByteArray(source.size)
-      for (row in 0 until height) for (column in 0 until width) out[(width - 1 - column) * height + row] = source[row * width + column]
-      UprightFrame(out, height, width)
+    if (rotation == 0) {
+      width = frameWidth
+      height = frameHeight
+      return source
     }
-    else -> UprightFrame(source, width, height)
+    if (turned.size != size) turned = ByteArray(size)
+    when (rotation) {
+      90 -> for (row in 0 until frameHeight) for (column in 0 until frameWidth) turned[column * frameHeight + (frameHeight - 1 - row)] = source[row * frameWidth + column]
+      270 -> for (row in 0 until frameHeight) for (column in 0 until frameWidth) turned[(frameWidth - 1 - column) * frameHeight + row] = source[row * frameWidth + column]
+      else -> for (index in 0 until size) turned[size - 1 - index] = source[index]
+    }
+    width = if (rotation == 180) frameWidth else frameHeight
+    height = if (rotation == 180) frameHeight else frameWidth
+    return turned
   }
 }
 
@@ -98,11 +140,15 @@ class HybridFlyckCameraView private constructor(
   private val photoExecutor: ExecutorService = Executors.newSingleThreadExecutor()
   private var provider: ProcessCameraProvider? = null
   private var bound: List<UseCase> = emptyList()
+  private var camera: Camera? = null
   private var imageCapture: ImageCapture? = null
+  /** The activity lifecycle observed while the view is in a window: the current activity's. */
+  private var observedLifecycle: Lifecycle? = null
   private var attached = false
   private var needsUpdate = true
   private var waitingForPermission = false
   private var readyReported = false
+  private var stateErrorReported = false
   private var closed = false
   /** Bumped on every bind and unbind, so a provider that arrives after a newer change does nothing. */
   private var generation = 0
@@ -139,11 +185,36 @@ class HybridFlyckCameraView private constructor(
       }
     }
 
+  /** Errors after binding, such as another app taking the camera or a policy disabling it. */
+  private val cameraState =
+    Observer<CameraState> { state ->
+      val error = state.error
+      if (error == null) {
+        if (state.type == CameraState.Type.OPEN) stateErrorReported = false
+        return@Observer
+      }
+      if (stateErrorReported) return@Observer
+      stateErrorReported = true
+      val reason =
+        when (error.code) {
+          CameraState.ERROR_CAMERA_IN_USE, CameraState.ERROR_MAX_CAMERAS_IN_USE -> "Another app is using the camera."
+          CameraState.ERROR_CAMERA_DISABLED -> "The camera is disabled on this device."
+          CameraState.ERROR_DO_NOT_DISTURB_MODE_ENABLED -> "Do Not Disturb is blocking the camera."
+          else -> "The camera stopped (error ${error.code})."
+        }
+      fail("camera", reason)
+    }
+
   private val lifecycle =
     object : DefaultLifecycleObserver {
       // Access granted in Settings or a prompt while the view waited: start now.
       override fun onResume(owner: LifecycleOwner) {
         if (waitingForPermission) update()
+      }
+
+      // CameraX stops the camera with the activity; onReady fires again when it streams again.
+      override fun onStop(owner: LifecycleOwner) {
+        readyReported = false
       }
     }
 
@@ -153,10 +224,13 @@ class HybridFlyckCameraView private constructor(
     shell.addView(previewView)
     shell.onAttached = { inWindow ->
       attached = inWindow
+      // Observed only while in a window, and always the current activity's: the activity holds the
+      // observer, so a view left off-window can be collected, and a recreated activity is followed.
+      observedLifecycle?.removeObserver(lifecycle)
+      observedLifecycle = if (inWindow) AndroidHost.activity.lifecycle.also { it.addObserver(lifecycle) } else null
       update()
     }
     previewView.previewStreamState.observeForever(streaming)
-    AndroidHost.activity.lifecycle.addObserver(lifecycle)
   }
 
   override fun afterUpdate() {
@@ -226,18 +300,24 @@ class HybridFlyckCameraView private constructor(
       analysis.setAnalyzer(analysisExecutor, scanner(barcodeTypes.copyOf(), facing == CameraFacing.FRONT, started))
       useCases += analysis
     }
-    try {
-      provider.bindToLifecycle(AndroidHost.activity, selector, *useCases.toTypedArray())
-    } catch (error: Exception) {
-      return fail("camera", error.message ?: "The camera couldn't start.")
-    }
+    val camera =
+      try {
+        provider.bindToLifecycle(AndroidHost.activity, selector, *useCases.toTypedArray())
+      } catch (error: Exception) {
+        return fail("camera", error.message ?: "The camera couldn't start.")
+      }
     this.provider = provider
+    this.camera = camera
     bound = useCases
     imageCapture = capture
     readyReported = false
+    stateErrorReported = false
+    camera.cameraInfo.cameraState.observeForever(cameraState)
   }
 
   private fun unbindUseCases() {
+    camera?.cameraInfo?.cameraState?.removeObserver(cameraState)
+    camera = null
     if (bound.isNotEmpty()) provider?.unbind(*bound.toTypedArray())
     bound = emptyList()
     imageCapture = null
@@ -251,23 +331,24 @@ class HybridFlyckCameraView private constructor(
   /** Reads barcodes from each analysis frame, off the main thread, and reports them in view points. */
   private fun scanner(types: Array<BarcodeType>, mirrored: Boolean, started: Int): ImageAnalysis.Analyzer {
     val decoder = BarcodeDecoder(types, tryHarder = false)
+    val reader = FrameReader()
     return ImageAnalysis.Analyzer { image ->
-      val found =
+      val decoded =
         try {
-          val frame = upright(image, image.imageInfo.rotationDegrees)
-          val luminance = PlanarYUVLuminanceSource(frame.luminance, frame.width, frame.height, 0, 0, frame.width, frame.height, false)
-          decoder.decode(luminance) to frame
+          val luminance = reader.read(image, image.imageInfo.rotationDegrees)
+          decoder.decode(PlanarYUVLuminanceSource(luminance, reader.width, reader.height, 0, 0, reader.width, reader.height, false))
         } catch (error: Exception) {
           android.util.Log.w("FlyckCamera", "Could not scan a frame.", error)
-          null
+          emptyList()
         } finally {
           image.close()
         }
-      if (found == null || found.first.isEmpty()) return@Analyzer
-      val (decoded, frame) = found
+      if (decoded.isEmpty()) return@Analyzer
+      val frameWidth = reader.width
+      val frameHeight = reader.height
       main.post {
         if (started != generation) return@post
-        report { onBarcodes?.callSync(toView(decoded, frame.width, frame.height, mirrored)) }
+        report { onBarcodes?.callSync(toView(decoded, frameWidth, frameHeight, mirrored)) }
       }
     }
   }
@@ -318,16 +399,24 @@ class HybridFlyckCameraView private constructor(
             val buffer = image.planes[0].buffer
             val bytes = ByteArray(buffer.remaining()).also { buffer.get(it) }
             image.close()
-            val decoded =
+            // Encoded again at the quality asked for. The pixels stay as the sensor sees them, with
+            // an EXIF orientation that shows them upright, as on iOS: one bitmap, not a turned copy.
+            val bitmap =
               BitmapFactory.decodeByteArray(bytes, 0, bytes.size) ?: throw IOException("camera: the camera returned no photo.")
-            // The sensor's pixels are turned upright, so the file needs no EXIF orientation.
-            val upright =
-              if (rotation == 0) decoded
-              else Bitmap.createBitmap(decoded, 0, 0, decoded.width, decoded.height, Matrix().apply { postRotate(rotation.toFloat()) }, true)
-            val folder = File(AndroidHost.context.cacheDir, "flyck-camera").apply { mkdirs() }
-            val file = File(folder, "${UUID.randomUUID()}.jpg")
-            FileOutputStream(file).use { upright.compress(Bitmap.CompressFormat.JPEG, jpegQuality, it) }
-            promise.resolve(CameraPhoto(path = file.path, width = upright.width.toDouble(), height = upright.height.toDouble()))
+            val turned = rotation % 180 != 0
+            val width = (if (turned) bitmap.height else bitmap.width).toDouble()
+            val height = (if (turned) bitmap.width else bitmap.height).toDouble()
+            val file = File(photoFolder, "${UUID.randomUUID()}.jpg")
+            try {
+              FileOutputStream(file).use { bitmap.compress(Bitmap.CompressFormat.JPEG, jpegQuality, it) }
+            } finally {
+              bitmap.recycle()
+            }
+            ExifInterface(file.path).apply {
+              setAttribute(ExifInterface.TAG_ORIENTATION, exifOrientation(rotation).toString())
+              saveAttributes()
+            }
+            promise.resolve(CameraPhoto(path = file.path, width = width, height = height))
           } catch (error: Throwable) {
             image.close()
             promise.reject(error)
@@ -352,7 +441,8 @@ class HybridFlyckCameraView private constructor(
     closed = true
     unbind()
     previewView.previewStreamState.removeObserver(streaming)
-    runCatching { AndroidHost.activity.lifecycle.removeObserver(lifecycle) }
+    observedLifecycle?.removeObserver(lifecycle)
+    observedLifecycle = null
     analysisExecutor.shutdown()
     photoExecutor.shutdown()
   }

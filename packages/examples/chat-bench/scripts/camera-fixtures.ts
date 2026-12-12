@@ -1,8 +1,13 @@
 // A harness server (app.json `harness.servers`) for __tests__/lab/camera.harness.tsx. `nitro-ui
 // test` starts it after installing the app and before launching it. It copies the barcode images
-// in fixtures/ (qr.png, ean13.png) into the app's cache directory on each target device, where
-// scanImage can read them, and answers where they went:
+// and files in fixtures/ (qr.png, qr-corner.png, ean13.png, notes.txt) into the app's cache
+// directory on each target device, where scanImage can read them, and answers where they went:
 // - GET /path?platform=ios|android&name=qr.png: the file's path on the device.
+//
+// On Android it also takes camera access away before launch, so the harness starts where a user
+// does, and gives it back on request:
+// - POST /grant: grants the camera, then sends the app to the background and back, as returning
+//   from the permission prompt or Settings does.
 //
 // Target devices are those named in FLYCK_GRANT_DEVICES (comma-separated simulator UDIDs and adb
 // serials), or every booted simulator and connected Android device when it is unset. On iOS the
@@ -18,7 +23,9 @@ const root = join(import.meta.dir, "..");
 const PORT = 8128;
 const LOG = join(root, ".nitro/camera-fixtures.log");
 const FOLDER = "flyck-camera-fixtures";
-const fixtures = readdirSync(join(import.meta.dir, "fixtures")).filter((name) => /^(qr|ean13)\.png$/.test(name));
+const fixtures = readdirSync(join(import.meta.dir, "fixtures")).filter((name) =>
+  /^(qr|qr-corner|ean13)\.png$|^notes\.txt$/.test(name),
+);
 const only = process.env.FLYCK_GRANT_DEVICES?.split(",")
   .map((id) => id.trim())
   .filter(Boolean);
@@ -49,6 +56,8 @@ function appIds(): { ios: string; android: string } {
 const ids = appIds();
 let iosFolder: string | undefined;
 const androidFolder = `/data/user/0/${ids.android}/cache/${FOLDER}`;
+const androidDevices: string[] = [];
+const CAMERA = "android.permission.CAMERA";
 
 const simulators = run("xcrun", ["simctl", "list", "devices", "booted", "-j"]);
 if (simulators.ok) {
@@ -72,6 +81,10 @@ for (const line of listed.ok ? listed.out.split("\n").slice(1) : []) {
   const [serial, state] = line.trim().split(/\s+/);
   if (serial === undefined || state !== "device" || !targeted(serial)) continue;
   if (!run(adb, ["-s", serial, "shell", "pm", "path", ids.android]).out.includes("package:")) continue;
+  androidDevices.push(serial);
+  // Revoking stops the app, which hasn't launched yet.
+  const revoked = run(adb, ["-s", serial, "shell", "pm", "revoke", ids.android, CAMERA]);
+  log(`Android ${serial}: camera ${revoked.ok ? "revoked" : `NOT revoked: ${revoked.err}`}`);
   // The app's own folder is private; run-as copies into it as the (debuggable) app.
   run(adb, ["-s", serial, "shell", "run-as", ids.android, "mkdir", "-p", `cache/${FOLDER}`]);
   for (const name of fixtures) {
@@ -86,8 +99,18 @@ try {
   Bun.serve({
     hostname: "127.0.0.1",
     port: PORT,
-    fetch(request) {
+    async fetch(request) {
       const url = new URL(request.url);
+      if (url.pathname === "/grant" && request.method === "POST") {
+        for (const serial of androidDevices) {
+          const granted = run(adb, ["-s", serial, "shell", "pm", "grant", ids.android, CAMERA]);
+          log(`Android ${serial}: camera ${granted.ok ? "granted" : `NOT granted: ${granted.err}`}`);
+          run(adb, ["-s", serial, "shell", "input", "keyevent", "KEYCODE_HOME"]);
+          await new Promise<void>((resolve) => setTimeout(() => resolve(), 1500));
+          run(adb, ["-s", serial, "shell", "monkey", "-p", ids.android, "-c", "android.intent.category.LAUNCHER", "1"]);
+        }
+        return new Response("granted\n");
+      }
       const name = url.searchParams.get("name") ?? "";
       if (url.pathname !== "/path" || !fixtures.includes(name)) return new Response("not found\n", { status: 404 });
       const folder = url.searchParams.get("platform") === "ios" ? iosFolder : androidFolder;

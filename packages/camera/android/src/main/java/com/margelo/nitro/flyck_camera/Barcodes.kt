@@ -45,6 +45,8 @@ internal class BarcodeDecoder(types: Array<BarcodeType>, tryHarder: Boolean) {
     buildMap {
       put(DecodeHintType.POSSIBLE_FORMATS, types.map { it.zxing() })
       if (tryHarder) put(DecodeHintType.TRY_HARDER, true)
+      // ZXing's ITF reads interleaved 2 of 5 codes of several lengths; ITF-14 is the 14-digit one.
+      if (BarcodeType.ITF14 in types) put(DecodeHintType.ALLOWED_LENGTHS, intArrayOf(14))
     }
   private val reader = MultiFormatReader().apply { setHints(hints) }
   private val multiple = GenericMultipleBarcodeReader(reader)
@@ -60,6 +62,7 @@ internal class BarcodeDecoder(types: Array<BarcodeType>, tryHarder: Boolean) {
       }
     return results.mapNotNull { result ->
       val type = result.barcodeFormat.flyck() ?: return@mapNotNull null
+      if (type == BarcodeType.ITF14 && result.text.length != 14) return@mapNotNull null
       val points = result.resultPoints?.filterNotNull().orEmpty()
       val box =
         if (points.isEmpty()) PixelBox(0f, 0f, 0f, 0f)

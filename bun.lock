@@ -891,6 +891,7 @@
       "devDependencies": {
         "@flyck/activity": "workspace:*",
         "@flyck/auth": "workspace:*",
+        "@flyck/camera": "workspace:*",
         "@flyck/db": "workspace:*",
         "@flyck/device": "workspace:*",
         "@flyck/devtools": "workspace:*",

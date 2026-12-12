@@ -40,7 +40,7 @@ export interface ScannedBarcode {
   height: number;
 }
 
-/** A photo the camera saved as a JPEG file, upright. */
+/** A photo the camera saved as a JPEG file, with an EXIF orientation that shows it upright. */
 export interface CameraPhoto {
   /** A plain file path in the app's cache directory. */
   path: string;
