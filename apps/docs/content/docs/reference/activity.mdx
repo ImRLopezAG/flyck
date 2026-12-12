@@ -32,7 +32,7 @@ function useUserActivity<
 
 ### useWidget
 
-<ApiMeta kind="hook" path="packages/activity/src/widget/store.ts" line={253} />
+<ApiMeta kind="hook" path="packages/activity/src/widget/store.ts" line={252} />
 
 A widget by id, from any screen: its last data, which re-renders the component when it changes,
 and `setData`, `reload` and `isInstalled`. Never import the widget's file; its id is enough.
@@ -59,7 +59,7 @@ function clearShortcuts(): void
 
 ### getWidget
 
-<ApiMeta kind="function" path="packages/activity/src/widget/store.ts" line={245} />
+<ApiMeta kind="function" path="packages/activity/src/widget/store.ts" line={244} />
 
 A widget by id, outside React: in tasks, push handlers and stores. Typed by the generated
 registry, so a wrong id or data shape is a type error.
@@ -72,7 +72,7 @@ function getWidget<const TId extends WidgetId>(id: TId): WidgetHandle<WidgetInpu
 
 ### registerWidgets
 
-<ApiMeta kind="function" path="packages/activity/src/widget/store.ts" line={237} />
+<ApiMeta kind="function" path="packages/activity/src/widget/store.ts" line={236} />
 
 Registers the app's widgets; the generated widget registry calls it.
 
@@ -218,7 +218,7 @@ type LiveSurface = "island" | "notification" | "none"
 
 ### RegisteredWidgets
 
-<ApiMeta kind="type" path="packages/activity/src/widget/store.ts" line={17} />
+<ApiMeta kind="type" path="packages/activity/src/widget/store.ts" line={19} />
 
 The app's widgets by id, as the generated `widgets.gen.ts` registers them.
 
@@ -284,7 +284,7 @@ Also has `to`, `hash`, `state`, `from`, `unsafeRelative`, `search`, `params`, `m
 
 ### WidgetData
 
-<ApiMeta kind="type" path="packages/activity/src/widget/store.ts" line={27} />
+<ApiMeta kind="type" path="packages/activity/src/widget/store.ts" line={29} />
 
 The data a widget draws, as `useWidget` returns it.
 
@@ -295,7 +295,7 @@ WidgetOf<TId> extends Widget<string, any, infer TData, any> ? TData : never
 
 ### WidgetHandle
 
-<ApiMeta kind="interface" path="packages/activity/src/widget/store.ts" line={31} />
+<ApiMeta kind="interface" path="packages/activity/src/widget/store.ts" line={33} />
 
 A widget's handle, from `useWidget` or `getWidget`.
 
@@ -307,7 +307,7 @@ interface WidgetHandle<TInput, TData> { … }
 
 ### WidgetId
 
-<ApiMeta kind="type" path="packages/activity/src/widget/store.ts" line={20} />
+<ApiMeta kind="type" path="packages/activity/src/widget/store.ts" line={22} />
 
 A widget id: a key of the registry, or any string before the app has widgets.
 
@@ -317,7 +317,7 @@ type WidgetId = keyof RegisteredWidgets & string
 
 ### WidgetInput
 
-<ApiMeta kind="type" path="packages/activity/src/widget/store.ts" line={24} />
+<ApiMeta kind="type" path="packages/activity/src/widget/store.ts" line={26} />
 
 What `setData` takes for a widget.
 

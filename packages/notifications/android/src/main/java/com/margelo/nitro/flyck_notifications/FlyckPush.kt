@@ -13,6 +13,10 @@ import org.json.JSONObject
 object FlyckPush {
   private const val PREFERENCES = "flyck.push"
   private const val TOKEN = "token"
+  // react-notifications — begin
+  /** The data key a push carries a rendered notification view under. */
+  const val VIEW_KEY = "flyck.view"
+  // react-notifications — end
 
   private val listeners = linkedMapOf<Int, (String) -> Unit>()
   private var nextId = 0
@@ -50,6 +54,17 @@ object FlyckPush {
     }
     if (title != null) LocalNotifications.showPush(context, title, body, data["url"], notificationData(data))
     // notifications-routing — end
+    // react-notifications — begin
+    // A data message with a rendered notification view (`flyck.view`, from renderNotificationView
+    // on the server) and its title: the system never draws a data message, so it posts here with
+    // the custom view, whether the app is in the foreground or not.
+    val view = data[VIEW_KEY]
+    val viewTitle = data["title"]
+    if (title == null && view != null && viewTitle != null) {
+      LocalNotifications.showPush(context, viewTitle, data["body"], data["url"], notificationData(data), view = view)
+      return
+    }
+    // react-notifications — end
     // notifications-silent — begin
     // Only a data-only message is silent: FCM also delivers a notification message here while the
     // app is in the foreground, and that one is not a silent push.

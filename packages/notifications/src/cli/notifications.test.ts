@@ -1,6 +1,6 @@
-import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { afterEach, beforeEach, describe, expect, test } from "vite-plus/test";
 import { parseOptions } from "flyck/cli-kit";
 import { doctorNotifications } from "./notifications";
@@ -171,6 +171,32 @@ describe("flyck setup: notifications", () => {
     setup();
     expect(manifest().match(/POST_NOTIFICATIONS"/g)).toHaveLength(1);
     expect(setup()).toEqual([]);
+  });
+});
+
+describe("flyck setup: notification views", () => {
+  const LAYOUT = "android/app/src/main/res/layout/flyck_nv_text.xml";
+
+  test("copies the RemoteViews layouts into the app, and removes them with the plugin", () => {
+    withNotifications({});
+    setup();
+    expect(read(LAYOUT)).toContain("<TextView");
+    expect(read("android/app/src/main/res/layout/flyck_nv_vstack.xml")).toContain('android:id="@+id/flyck_nv_root"');
+    withNotifications(undefined);
+    setup();
+    expect(existsSync(join(root, LAYOUT))).toBe(false);
+  });
+
+  test("notes that expanded views need the activity plugin for the iOS content extension", () => {
+    withNotifications({});
+    const file = join(root, "src/routes/chats/photo.notification.tsx");
+    mkdirSync(dirname(file), { recursive: true });
+    writeFileSync(
+      file,
+      'export const Notification = createNotification("photo")({ validateData: (d: object) => d, content: () => ({ title: "x" }), expanded: () => null });\n',
+    );
+    const notes = runSetup(root, parseOptions(readPluginEntry(root))).notes;
+    expect(notes.some((note) => note.includes('"@flyck/activity/plugin"'))).toBe(true);
   });
 });
 

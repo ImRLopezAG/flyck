@@ -13,7 +13,7 @@ const ROUTE_FILE = /\.(tsx|ts|jsx|js)$/;
  * and name start with neither a dot nor the ignore prefix, and which is not a suffix file. `slots` also admits `@name` slot files.
  */
 export function isScannedRouteFile(relativePath: string, ignorePrefix: string, slots = true): boolean {
-  // `*.widget.tsx` and `*.task.ts` sit among the routes but belong to their packages.
+  // `*.widget.tsx`, `*.notification.tsx` and `*.task.ts` sit among the routes but belong to their packages.
   if (!ROUTE_FILE.test(relativePath) || suffixKindOf(relativePath) !== undefined) return false;
   return relativePath
     .split(/[\\/]/)

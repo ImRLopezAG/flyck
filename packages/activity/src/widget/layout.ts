@@ -93,7 +93,23 @@ export interface LinkNode {
   children: LayoutNode[];
 }
 
-export type LayoutNode = StackNode | TextNode | GaugeNode | SpacerNode | LinkNode;
+/**
+ * An image. Added within version 1: the widget renderers skip it as an unknown node, and the
+ * notification renderers draw it. Sizes are points on iOS and dp on Android.
+ */
+export interface ImageNode {
+  type: "image";
+  /** An `http(s)://` or `file://` URL. */
+  src: string;
+  width?: number;
+  height?: number;
+  /** Clipped to a circle. */
+  round?: boolean;
+  /** `fill` crops to the frame (the default); `fit` letterboxes inside it. */
+  fit?: "fill" | "fit";
+}
+
+export type LayoutNode = StackNode | TextNode | GaugeNode | SpacerNode | LinkNode | ImageNode;
 
 /** A theme colour in both schemes, as `defineTheme` resolved it: a hex string, an RRGGBBAA number or a system name. */
 export interface PaletteColor {
@@ -110,6 +126,37 @@ export interface WidgetPayload<TData = unknown> {
   families: Partial<Record<WidgetFamily, LayoutNode>>;
   /** The theme colours the layout names, in both schemes. */
   palette?: Record<string, PaletteColor>;
+}
+
+/** The colour keys of `defineTheme` a layout can name as `theme.<key>`. */
+export const THEME_COLOR_KEYS = [
+  "primary",
+  "background",
+  "card",
+  "text",
+  "border",
+  "notification",
+  "secondaryText",
+] as const;
+
+/** A theme's colours, as `getTheme(scheme)` returns them. */
+export interface ThemeColors {
+  colors: Readonly<Record<(typeof THEME_COLOR_KEYS)[number], string | number>>;
+}
+
+/**
+ * The theme colours a rendered layout names, in both schemes, or undefined when it names none or
+ * the app has no theme. `layout` is the layout as JSON.
+ */
+export function layoutPalette(
+  layout: string,
+  light: ThemeColors | undefined,
+  dark: ThemeColors | undefined,
+): Record<string, PaletteColor> | undefined {
+  if (light === undefined || dark === undefined) return undefined;
+  const used = THEME_COLOR_KEYS.filter((key) => layout.includes(`"theme.${key}"`));
+  if (used.length === 0) return undefined;
+  return Object.fromEntries(used.map((key) => [`theme.${key}`, { light: light.colors[key], dark: dark.colors[key] }]));
 }
 
 /** The storage key of a widget's payload. */

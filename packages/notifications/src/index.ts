@@ -54,24 +54,33 @@ interface ConversationContent {
   conversation: NotificationConversation;
 }
 
+/**
+ * What a notification shows, besides the route a tap opens: what a `*.notification.tsx` file's
+ * `content` returns.
+ */
+export type NotificationFields = (PlainContent | ConversationContent) & {
+  /** The Android channel id from the plugin's `android.channels`; the first one when left out. */
+  channel?: string;
+  /** The app icon's badge count on iOS; the notification's count on Android. */
+  badge?: number;
+  actions?: NotificationAction[];
+};
+
+/** When and as what a notification shows. */
+export interface NotificationTiming {
+  /**
+   * Replaces a pending or shown notification with the same id. Generated when left out; a
+   * conversation's is `conversation:<id>`, so each message updates the chat's one notification.
+   */
+  id?: string;
+  /** Shows it now when left out. */
+  trigger?: NotificationTrigger;
+}
+
 export type ScheduleOptions<
   TRouter extends AnyRouter = RegisteredRouter,
   TTo extends string | undefined = string,
-> = RouteTarget<TRouter, TTo> &
-  (PlainContent | ConversationContent) & {
-    /**
-     * Replaces a pending or shown notification with the same id. Generated when left out; a
-     * conversation's is `conversation:<id>`, so each message updates the chat's one notification.
-     */
-    id?: string;
-    /** Shows it now when left out. */
-    trigger?: NotificationTrigger;
-    /** The Android channel id from the plugin's `android.channels`; the first one when left out. */
-    channel?: string;
-    /** The app icon's badge count on iOS; the notification's count on Android. */
-    badge?: number;
-    actions?: NotificationAction[];
-  };
+> = RouteTarget<TRouter, TTo> & NotificationFields & NotificationTiming;
 
 function required(): Notifications {
   const native = nativeNotifications();
@@ -153,6 +162,17 @@ export async function schedule<
   TRouter extends AnyRouter = RegisteredRouter,
   const TTo extends string | undefined = undefined,
 >(options: ScheduleOptions<TRouter, TTo>): Promise<string> {
+  const native = required();
+  const request = await toRequest(options as ScheduleOptions<AnyRouter, string | undefined>);
+  await native.schedule(request);
+  return request.id;
+}
+
+/** The native request of a notification's options. @internal */
+export async function toRequest(
+  options: ScheduleOptions<AnyRouter, string | undefined>,
+  extra: Pick<NativeNotificationRequest, "kind" | "view"> = {},
+): Promise<NativeNotificationRequest> {
   const {
     id: givenId,
     title: givenTitle,
@@ -163,15 +183,14 @@ export async function schedule<
     badge,
     actions = [],
     ...target
-  } = options as ScheduleOptions<AnyRouter, string | undefined>;
-  const native = required();
+  } = options;
   const conversation = givenConversation === undefined ? undefined : await nativeConversation(givenConversation);
   const fallback = conversation === undefined ? undefined : conversationText(conversation);
   const title = givenTitle ?? fallback?.title;
   if (typeof title !== "string") throw new Error("flyck: a notification needs a title.");
   const body = givenBody ?? fallback?.body;
   const id = givenId ?? (conversation === undefined ? newId() : conversationNotificationId(conversation.id));
-  const request: NativeNotificationRequest = {
+  return {
     id,
     title,
     ...(body === undefined ? {} : { body }),
@@ -190,9 +209,15 @@ export async function schedule<
       };
     }),
     ...(conversation === undefined ? {} : { conversation }),
+    ...(extra.kind === undefined ? {} : { kind: extra.kind }),
+    ...(extra.view === undefined ? {} : { view: extra.view }),
   };
-  await native.schedule(request);
-  return id;
+}
+
+/** Schedules a native request; the notification files' `notify` uses it. @internal */
+export async function scheduleRequest(request: NativeNotificationRequest): Promise<string> {
+  await required().schedule(request);
+  return request.id;
 }
 
 /**
@@ -222,6 +247,20 @@ export type {
   NotificationRouteOptions,
 } from "./routing";
 // notifications-routing — end
+
+// react-notifications — begin
+export {
+  getNotification,
+  notify,
+  registerNotifications,
+  type NotificationData,
+  type NotificationHandle,
+  type NotificationId,
+  type NotificationInput,
+  type NotifyOptions,
+  type RegisteredNotifications,
+} from "./views";
+// react-notifications — end
 
 // notifications-silent — begin
 export { onSilentPush, type SilentPush, type SilentPushHandler } from "./silent";

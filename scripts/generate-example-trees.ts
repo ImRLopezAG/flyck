@@ -29,7 +29,9 @@ for (const { directory } of packages.filter(({ directory }) => directory.include
   }
   // Factories register every footer before the core generator runs. Generating types
   // needs no native build, bundling, secret env files or app runtime.
-  for (const plugin of plugins.filter(({ name }) => name === "flyck:route-tree")) {
+  // The widget and notification registries' types come from the same hook.
+  const generators = new Set(["flyck:route-tree", "flyck:widgets", "flyck:notifications"]);
+  for (const plugin of plugins.filter(({ name }) => generators.has(name))) {
     const hook = typeof plugin.buildStart === "function" ? plugin.buildStart : plugin.buildStart?.handler;
     if (hook) await Reflect.apply(hook, { addWatchFile() {} }, [{}]);
   }

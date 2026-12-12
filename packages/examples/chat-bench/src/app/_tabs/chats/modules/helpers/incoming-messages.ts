@@ -1,6 +1,7 @@
-import { schedule } from "@flyck/notifications";
+import { notify, schedule } from "@flyck/notifications";
 import { permissions } from "@flyck/permissions";
 import { conversationMessages } from "./conversation";
+import { photoMessage } from "../../../../modules/helpers/photo-messages";
 import { ME, person } from "../../../../../lib/directory";
 import { getPreferences } from "../../../../../lib/preferences";
 import { chatStore, updateChat } from "../../../../../lib/store";
@@ -10,13 +11,16 @@ import { chatStore, updateChat } from "../../../../../lib/store";
 // its unread count goes up and, with notifications on and allowed, a message notification shows:
 // a conversation with the sender's name and picture (Android's Conversations section, an iOS
 // communication notification), whose Reply sends through the outbox (see the conversation
-// route's onAction) and then shows in the notification as the user's message.
+// route's onAction) and then shows in the notification as the user's message. Every third
+// arrival is a photo instead: it shows through chats/photo-message.notification.tsx, whose
+// expanded view draws the photo (see app/modules/helpers/photo-messages.ts).
 
 /** The words a notification shows, in the app's language, given by useChatsBackground (hooks/chats-background.ts). */
 export interface IncomingWords {
   reply: string;
   placeholder: string;
   send: string;
+  photo: string;
 }
 
 /** How often a message arrives in another chat, in milliseconds; tests and the harness change it. */
@@ -35,8 +39,17 @@ function nextText(): string {
   return "";
 }
 
-/** Delivers one simulated message to `chatId` (or a random chat) now. Resolves to the chat's id. */
-export async function deliverIncoming(words: IncomingWords, chatId?: string): Promise<string | undefined> {
+let arrivals = 0;
+
+/**
+ * Delivers one simulated message to `chatId` (or a random chat) now: a photo every third time, or
+ * when `kind` asks for one. Resolves to the chat's id.
+ */
+export async function deliverIncoming(
+  words: IncomingWords,
+  chatId?: string,
+  kind?: "text" | "photo",
+): Promise<string | undefined> {
   const chats = chatStore.get().filter((chat) => chat.benchmark !== true && !chat.archived);
   const chat =
     chatId === undefined ? chats[Math.floor(Math.random() * chats.length)] : chats.find((c) => c.id === chatId);
@@ -51,6 +64,10 @@ export async function deliverIncoming(words: IncomingWords, chatId?: string): Pr
   const from =
     chat.kind === "group" ? person(chat.members[replayed % Math.max(chat.members.length, 1)] ?? "") : person(chat.id);
   const sender = from === undefined ? { id: chat.id, name: chat.title, avatar: chat.avatar } : from;
+  if (kind === "photo" || (kind === undefined && ++arrivals % 3 === 0)) {
+    await notify({ from: "photo-message", data: photoMessage(chat, sender.name, replayed++, words) }).catch(() => {});
+    return chat.id;
+  }
   await schedule({
     to: "/chats/$chatId",
     params: { chatId: chat.id },

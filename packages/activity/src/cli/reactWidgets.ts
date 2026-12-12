@@ -22,8 +22,14 @@ function rendererFolder(): string {
   }
 }
 
-export const rendererSource = (file: "FlyckWidgetRenderer.swift" | "FlyckWidgetRenderer.kt") =>
-  readFileSync(join(rendererFolder(), file), "utf8");
+/** A prebuilt renderer file; `FlyckLayoutRenderer.swift` is shared by every extension that draws layouts. */
+export const rendererSource = (
+  file:
+    | "FlyckLayoutRenderer.swift"
+    | "FlyckWidgetRenderer.swift"
+    | "FlyckWidgetRenderer.kt"
+    | "NotificationViewController.swift",
+) => readFileSync(join(rendererFolder(), file), "utf8");
 
 const SWIFT_FAMILIES: Record<DeclaredFamily, string> = {
   small: ".systemSmall",
@@ -193,6 +199,7 @@ export function planReactWidgets(root: string): { outputs: Output[]; notes: stri
   outputs.push(...target.outputs);
   notes.push(...target.notes);
   const folder = join(root, "ios", REACT_WIDGETS_TARGET);
+  outputs.push({ path: join(folder, "FlyckLayoutRenderer.swift"), text: rendererSource("FlyckLayoutRenderer.swift") });
   outputs.push({ path: join(folder, "FlyckWidgetRenderer.swift"), text: rendererSource("FlyckWidgetRenderer.swift") });
   outputs.push({ path: join(folder, "FlyckWidgets.swift"), text: swiftWidgetBundle(widgets) });
 

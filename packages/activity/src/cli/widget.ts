@@ -80,20 +80,37 @@ export function withGroup(entitlements: Dict, appGroup: string, previous?: strin
 
 /** The Info.plist and entitlements of the widget extension in `folder`, with `appGroup`. */
 export function widgetPlistOutputs(folder: string, target: string, appGroup: string): Output[] {
+  return extensionPlistOutputs(folder, target, appGroup, (info) => withWidgetInfo(info, appGroup));
+}
+
+/**
+ * The Info.plist and entitlements of the extension in `folder`: `info` edits the Info.plist, and
+ * the entitlements carry `appGroup`, or none when undefined.
+ */
+export function extensionPlistOutputs(
+  folder: string,
+  target: string,
+  appGroup: string | undefined,
+  info: (plist: Dict) => Dict,
+): Output[] {
   const infoPath = join(folder, "Info.plist");
-  const info: PlistValue = existsSync(infoPath) ? parsePlist(readFileSync(infoPath, "utf8")) : {};
-  if (!isDict(info)) throw new Error(`${infoPath} is not a dictionary.`);
-  const previous = (info as Dict)[APP_GROUP_KEY];
+  const current: PlistValue = existsSync(infoPath) ? parsePlist(readFileSync(infoPath, "utf8")) : {};
+  if (!isDict(current)) throw new Error(`${infoPath} is not a dictionary.`);
+  const previous = (current as Dict)[APP_GROUP_KEY];
   const entitlementsPath = join(folder, `${target}.entitlements`);
   const entitlements: PlistValue = existsSync(entitlementsPath)
     ? parsePlist(readFileSync(entitlementsPath, "utf8"))
     : {};
   if (!isDict(entitlements)) throw new Error(`${entitlementsPath} is not a dictionary.`);
   return [
-    { path: infoPath, text: writePlist(withWidgetInfo(info as Dict, appGroup)) },
+    { path: infoPath, text: writePlist(info(current as Dict)) },
     {
       path: entitlementsPath,
-      text: writePlist(withGroup(entitlements as Dict, appGroup, typeof previous === "string" ? previous : undefined)),
+      text: writePlist(
+        appGroup === undefined
+          ? (entitlements as Dict)
+          : withGroup(entitlements as Dict, appGroup, typeof previous === "string" ? previous : undefined),
+      ),
     },
   ];
 }
@@ -400,6 +417,32 @@ export function widgetExtensionTarget(
   root: string,
   { target, key, title, appGroup }: { target: string; key: string; title: string; appGroup: string },
 ): { outputs: Output[]; notes: string[] } {
+  return extensionTarget(root, { target, key, title, appGroup, info: (plist) => withWidgetInfo(plist, appGroup) });
+}
+
+/**
+ * An app extension target `target` in the Xcode project, built from `ios/<target>`: `info` edits
+ * its Info.plist, and with `appGroup` the extension and the app both sign with the App Group.
+ */
+export function extensionTarget(
+  root: string,
+  {
+    target,
+    key,
+    title,
+    appGroup,
+    info,
+    extraSettings = {},
+  }: {
+    target: string;
+    key: string;
+    title: string;
+    appGroup: string | undefined;
+    info: (plist: Dict) => Dict;
+    /** Build settings beyond the shared ones, such as linker flags. */
+    extraSettings?: Readonly<Record<string, string | readonly string[]>>;
+  },
+): { outputs: Output[]; notes: string[] } {
   const outputs: Output[] = [];
   const notes: string[] = [];
   const pbxPath = xcodeProject(root);
@@ -427,15 +470,17 @@ export function widgetExtensionTarget(
     SWIFT_VERSION: "5.0",
     TARGETED_DEVICE_FAMILY: setting("TARGETED_DEVICE_FAMILY") ?? "1,2",
   };
+  Object.assign(settings, extraSettings);
   const team = setting("DEVELOPMENT_TEAM");
   if (team !== undefined) settings.DEVELOPMENT_TEAM = team;
   const appFolder = iosAppFolder(root);
-  const appEntitlements = findEntitlements(appFolder);
+  const appEntitlements = appGroup === undefined ? undefined : findEntitlements(appFolder);
   const signed =
     appEntitlements === undefined
       ? { text: pbxproj, others: [] }
       : withAppEntitlements(pbxproj, `${basename(appFolder)}/${basename(appEntitlements)}`);
-  if (appEntitlements === undefined) notes.push("ios: run flyck setup so the app's entitlements carry the App Group.");
+  if (appGroup !== undefined && appEntitlements === undefined)
+    notes.push("ios: run flyck setup so the app's entitlements carry the App Group.");
   for (const other of signed.others)
     notes.push(`ios: the app target signs with ${other}; add the ${appGroup} App Group there too.`);
   outputs.push({
@@ -448,7 +493,7 @@ export function widgetExtensionTarget(
       settings,
     }),
   });
-  outputs.push(...widgetPlistOutputs(join(root, "ios", target), target, appGroup));
+  outputs.push(...extensionPlistOutputs(join(root, "ios", target), target, appGroup, info));
   return { outputs, notes };
 }
 

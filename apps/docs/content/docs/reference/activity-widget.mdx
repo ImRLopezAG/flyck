@@ -15,7 +15,7 @@ import { /* ... */ } from "@flyck/activity/widget";
 
 ### Gauge
 
-<ApiMeta kind="component" path="packages/activity/src/widget/primitives.tsx" line={134} />
+<ApiMeta kind="component" path="packages/activity/src/widget/primitives.tsx" line={139} />
 
 How far a value is between `min` and `max`.
 
@@ -27,7 +27,7 @@ const Gauge: Primitive<GaugeProps>
 
 ### HStack
 
-<ApiMeta kind="component" path="packages/activity/src/widget/primitives.tsx" line={86} />
+<ApiMeta kind="component" path="packages/activity/src/widget/primitives.tsx" line={91} />
 
 Lays its children out side by side.
 
@@ -39,7 +39,7 @@ const HStack: Primitive<HStackProps>
 
 ### Link
 
-<ApiMeta kind="component" path="packages/activity/src/widget/primitives.tsx" line={180} />
+<ApiMeta kind="component" path="packages/activity/src/widget/primitives.tsx" line={185} />
 
 Opens a route of the app when tapped, typed against the route tree like flyck's `Link`. It opens
 through `widgetUrl`, so the app sees `source: 'widget'`. A small widget is one tap target: there
@@ -53,7 +53,7 @@ const Link: <TRouter extends AnyRouter = AnyRouter, const TTo extends string | u
 
 ### ProgressView
 
-<ApiMeta kind="component" path="packages/activity/src/widget/primitives.tsx" line={148} />
+<ApiMeta kind="component" path="packages/activity/src/widget/primitives.tsx" line={153} />
 
 A linear `Gauge`.
 
@@ -65,7 +65,7 @@ const ProgressView: Primitive<Omit<GaugeProps, "style">>
 
 ### Spacer
 
-<ApiMeta kind="component" path="packages/activity/src/widget/primitives.tsx" line={157} />
+<ApiMeta kind="component" path="packages/activity/src/widget/primitives.tsx" line={162} />
 
 Takes the free space along its stack.
 
@@ -77,7 +77,7 @@ const Spacer: Primitive<SpacerProps>
 
 ### Text
 
-<ApiMeta kind="component" path="packages/activity/src/widget/primitives.tsx" line={109} />
+<ApiMeta kind="component" path="packages/activity/src/widget/primitives.tsx" line={114} />
 
 A run of text.
 
@@ -89,7 +89,7 @@ const Text: Primitive<TextProps>
 
 ### VStack
 
-<ApiMeta kind="component" path="packages/activity/src/widget/primitives.tsx" line={74} />
+<ApiMeta kind="component" path="packages/activity/src/widget/primitives.tsx" line={79} />
 
 Lays its children out top to bottom.
 
@@ -124,6 +124,52 @@ function createWidget<const TId extends string>(id: TId): <const TFamilies exten
 
 <ApiTable id="createwidget-parameters" title="Parameters" rows={[{"name":"id","type":"TId","required":true}]} />
 
+### defined
+
+<ApiMeta kind="function" path="packages/activity/src/widget/primitives.tsx" line={56} />
+
+Copies the defined fields only, so the layout holds no `undefined` keys.
+
+```ts
+function defined<T extends object>(node: T): T
+```
+
+<ApiTable id="defined-parameters" title="Parameters" rows={[{"name":"node","type":"T","required":true}]} />
+
+### layoutPalette
+
+<ApiMeta kind="function" path="packages/activity/src/widget/layout.ts" line={151} />
+
+The theme colours a rendered layout names, in both schemes, or undefined when it names none or
+the app has no theme. `layout` is the layout as JSON.
+
+```ts
+function layoutPalette(
+  layout: string,
+  light: ThemeColors | undefined,
+  dark: ThemeColors | undefined,
+): Record<string, PaletteColor> | undefined
+```
+
+<ApiTable id="layoutpalette-parameters" title="Parameters" rows={[{"name":"layout","type":"string","required":true},{"name":"light","type":"ThemeColors | undefined","required":true},{"name":"dark","type":"ThemeColors | undefined","required":true}]} />
+
+### primitive
+
+<ApiMeta kind="function" path="packages/activity/src/widget/primitives.tsx" line={40} />
+
+Makes a layout primitive: a component the renderer turns into a node with `toNode` instead of
+calling it. For flyck packages that add primitives to the shared layout, such as notifications'
+`Image`.
+
+```ts
+function primitive<TProps>(
+  name: string,
+  toNode: (props: TProps, context: PrimitiveContext) => LayoutNode | undefined,
+): Primitive<TProps>
+```
+
+<ApiTable id="primitive-parameters" title="Parameters" rows={[{"name":"name","type":"string","required":true},{"name":"toNode","type":"function","fullType":"(props: TProps, context: PrimitiveContext) => LayoutNode | undefined","required":true}]} />
+
 ### renderLayout
 
 <ApiMeta kind="function" path="packages/activity/src/widget/render.ts" line={20} />
@@ -151,6 +197,16 @@ The layout version this build writes.
 
 ```ts
 const LAYOUT_VERSION: 1
+```
+
+### THEME_COLOR_KEYS
+
+<ApiMeta kind="const" path="packages/activity/src/widget/layout.ts" line={132} />
+
+The colour keys of `defineTheme` a layout can name as `theme.<key>`.
+
+```ts
+const THEME_COLOR_KEYS: readonly ["primary", "background", "card", "text", "border", "notification", "secondaryText"]
 ```
 
 ## Types
@@ -215,7 +271,7 @@ type FontWeight = "regular" | "medium" | "semibold" | "bold" | "heavy"
 
 ### GaugeProps
 
-<ApiMeta kind="interface" path="packages/activity/src/widget/primitives.tsx" line={120} />
+<ApiMeta kind="interface" path="packages/activity/src/widget/primitives.tsx" line={125} />
 
 ```ts
 interface GaugeProps { … }
@@ -225,7 +281,7 @@ interface GaugeProps { … }
 
 ### HStackProps
 
-<ApiMeta kind="interface" path="packages/activity/src/widget/primitives.tsx" line={68} />
+<ApiMeta kind="interface" path="packages/activity/src/widget/primitives.tsx" line={73} />
 
 ```ts
 interface HStackProps extends StackProps { … }
@@ -233,17 +289,30 @@ interface HStackProps extends StackProps { … }
 
 <ApiTable id="hstackprops-properties" title="Properties" rows={[{"name":"alignment","type":"\"bottom\" | \"center\" | \"top\"","fullType":"\"bottom\" | \"center\" | \"top\" | undefined","description":"How children line up across the stack. Defaults to center.","required":false},{"name":"spacing","type":"number","fullType":"number | undefined","description":"Points between children.","required":false},{"name":"padding","type":"number","fullType":"number | undefined","required":false},{"name":"background","type":"WidgetColor","fullType":"WidgetColor | undefined","required":false},{"name":"children","type":"ReactNode","required":false}]} />
 
-### LayoutNode
+### ImageNode
 
-<ApiMeta kind="type" path="packages/activity/src/widget/layout.ts" line={96} />
+<ApiMeta kind="interface" path="packages/activity/src/widget/layout.ts" line={100} />
+
+An image. Added within version 1: the widget renderers skip it as an unknown node, and the
+notification renderers draw it. Sizes are points on iOS and dp on Android.
 
 ```ts
-type LayoutNode = StackNode | TextNode | GaugeNode | SpacerNode | LinkNode
+interface ImageNode { … }
+```
+
+<ApiTable id="imagenode-properties" title="Properties" rows={[{"name":"type","type":"\"image\"","required":true},{"name":"src","type":"string","description":"An `http(s)://` or `file://` URL.","required":true},{"name":"width","type":"number","fullType":"number | undefined","required":false},{"name":"height","type":"number","fullType":"number | undefined","required":false},{"name":"round","type":"boolean","fullType":"boolean | undefined","description":"Clipped to a circle.","required":false},{"name":"fit","type":"\"fill\" | \"fit\"","fullType":"\"fill\" | \"fit\" | undefined","description":"`fill` crops to the frame (the default); `fit` letterboxes inside it.","required":false}]} />
+
+### LayoutNode
+
+<ApiMeta kind="type" path="packages/activity/src/widget/layout.ts" line={112} />
+
+```ts
+type LayoutNode = StackNode | TextNode | GaugeNode | SpacerNode | LinkNode | ImageNode
 ```
 
 ### LinkProps
 
-<ApiMeta kind="type" path="packages/activity/src/widget/primitives.tsx" line={161} />
+<ApiMeta kind="type" path="packages/activity/src/widget/primitives.tsx" line={166} />
 
 ```ts
 type LinkProps<
@@ -255,6 +324,42 @@ type LinkProps<
 <ApiTable id="linkprops-properties" title="Properties" rows={[{"name":"children","type":"ReactNode","required":false}]} />
 
 Also has `to`, `hash`, `state`, `from`, `unsafeRelative`, `search`, `params`, `mask` from [TanStack Router](https://tanstack.com/router) (`@tanstack/router-core`).
+
+### PaletteColor
+
+<ApiMeta kind="interface" path="packages/activity/src/widget/layout.ts" line={115} />
+
+A theme colour in both schemes, as `defineTheme` resolved it: a hex string, an RRGGBBAA number or a system name.
+
+```ts
+interface PaletteColor { … }
+```
+
+<ApiTable id="palettecolor-properties" title="Properties" rows={[{"name":"light","type":"string | number","required":true},{"name":"dark","type":"string | number","required":true}]} />
+
+### Primitive
+
+<ApiMeta kind="interface" path="packages/activity/src/widget/primitives.tsx" line={29} />
+
+A widget primitive: a component the renderer turns into a layout node instead of calling.
+
+```ts
+interface Primitive<TProps> { … }
+```
+
+<ApiTable id="primitive-1-properties" title="Properties" rows={[{"name":"displayName","type":"string","required":true}]} />
+
+### PrimitiveContext
+
+<ApiMeta kind="interface" path="packages/activity/src/widget/primitives.tsx" line={17} />
+
+What a primitive's `toNode` gets from the renderer.
+
+```ts
+interface PrimitiveContext { … }
+```
+
+<ApiTable id="primitivecontext-properties" title="Properties" rows={[{"name":"children","type":"(children: ReactNode) => LayoutNode[]","description":"Renders children to nodes.","required":true},{"name":"text","type":"(children: ReactNode) => string","description":"Renders children to their text, for `Text`.","required":true},{"name":"url","type":"function","fullType":"(target: RouteTarget<AnyRouter, string | undefined>) => string","description":"The URL a `Link` target opens.","required":true}]} />
 
 ### RenderOptions
 
@@ -268,7 +373,7 @@ interface RenderOptions { … }
 
 ### SpacerProps
 
-<ApiMeta kind="interface" path="packages/activity/src/widget/primitives.tsx" line={152} />
+<ApiMeta kind="interface" path="packages/activity/src/widget/primitives.tsx" line={157} />
 
 ```ts
 interface SpacerProps { … }
@@ -309,7 +414,7 @@ type TextFont =
 
 ### TextProps
 
-<ApiMeta kind="interface" path="packages/activity/src/widget/primitives.tsx" line={97} />
+<ApiMeta kind="interface" path="packages/activity/src/widget/primitives.tsx" line={102} />
 
 ```ts
 interface TextProps { … }
@@ -317,9 +422,21 @@ interface TextProps { … }
 
 <ApiTable id="textprops-properties" title="Properties" rows={[{"name":"font","type":"TextFont","fullType":"TextFont | undefined","description":"A text style that scales with the reader's text size. Defaults to body.","required":false},{"name":"weight","type":"FontWeight","fullType":"FontWeight | undefined","required":false},{"name":"color","type":"WidgetColor","fullType":"WidgetColor | undefined","description":"Defaults to primary, the system's label colour.","required":false},{"name":"lineLimit","type":"number","fullType":"number | undefined","required":false},{"name":"children","type":"ReactNode","description":"Strings and numbers, joined.","required":false}]} />
 
+### ThemeColors
+
+<ApiMeta kind="interface" path="packages/activity/src/widget/layout.ts" line={143} />
+
+A theme's colours, as `getTheme(scheme)` returns them.
+
+```ts
+interface ThemeColors { … }
+```
+
+<ApiTable id="themecolors-properties" title="Properties" rows={[{"name":"colors","type":"Readonly<Record<union, union>>","fullType":"Readonly<Record<\"background\" | \"border\" | \"card\" | \"notification\" | \"primary\" | \"secondaryText\" | \"text\", string | number>>","required":true}]} />
+
 ### VStackProps
 
-<ApiMeta kind="interface" path="packages/activity/src/widget/primitives.tsx" line={63} />
+<ApiMeta kind="interface" path="packages/activity/src/widget/primitives.tsx" line={68} />
 
 ```ts
 interface VStackProps extends StackProps { … }
@@ -380,7 +497,7 @@ interface WidgetOptions<
 
 ### WidgetPayload
 
-<ApiMeta kind="interface" path="packages/activity/src/widget/layout.ts" line={105} />
+<ApiMeta kind="interface" path="packages/activity/src/widget/layout.ts" line={121} />
 
 What is stored under `flyck.widget.<id>` in the storage the app shares with its widgets.
 

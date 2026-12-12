@@ -24,6 +24,8 @@ describe("suffix files", () => {
     expect(suffixFileId("sync.task.ts")).toBe("sync");
     expect(suffixKindOf("a/b.widget.tsx")).toBe("widget");
     expect(suffixKindOf("a/b.task.ts")).toBe("task");
+    expect(suffixKindOf("a/new-message.notification.tsx")).toBe("notification");
+    expect(suffixFileId("chats/new-message.notification.tsx")).toBe("new-message");
     expect(suffixKindOf("a/b.tsx")).toBeUndefined();
   });
 
@@ -34,8 +36,10 @@ describe("suffix files", () => {
       "orders/index.tsx": "",
       "orders/next-order.widget.tsx": "",
       "orders/sync.task.ts": "",
+      "orders/shipped.notification.tsx": "",
     });
     expect(scanRoutes(root, "-").map((route) => route.key)).toEqual(["index", "orders/index"]);
+    expect(isScannedRouteFile("orders/shipped.notification.tsx", "-")).toBe(false);
     expect(isScannedRouteFile("orders/next-order.widget.tsx", "-")).toBe(false);
     expect(isScannedRouteFile("orders/index.tsx", "-")).toBe(true);
   });

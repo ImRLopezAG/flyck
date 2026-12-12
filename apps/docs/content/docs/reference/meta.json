@@ -85,6 +85,7 @@
     "video",
     "camera",
     "activity-widget",
+    "notifications-notification",
     "---Testing utilities---",
     "testing",
     "kit-testing",

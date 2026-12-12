@@ -22,8 +22,10 @@ public struct NativeNotificationRequest: Equatable, Hashable, Sendable {
   public let badge: Double?
   public let actions: [NativeNotificationAction]
   public let conversation: NativeConversation?
+  public let kind: String?
+  public let view: String?
 
-  public init(id: String, title: String, body: String?, url: String?, at: Double?, seconds: Double?, dailyHour: Double?, dailyMinute: Double?, channel: String?, badge: Double?, actions: [NativeNotificationAction], conversation: NativeConversation?) {
+  public init(id: String, title: String, body: String?, url: String?, at: Double?, seconds: Double?, dailyHour: Double?, dailyMinute: Double?, channel: String?, badge: Double?, actions: [NativeNotificationAction], conversation: NativeConversation?, kind: String?, view: String?) {
     self.id = id
     self.title = title
     self.body = body
@@ -36,11 +38,13 @@ public struct NativeNotificationRequest: Equatable, Hashable, Sendable {
     self.badge = badge
     self.actions = actions
     self.conversation = conversation
+    self.kind = kind
+    self.view = view
   }
 
   @_spi(NitroCxx)
-  public static func init_cxx(_ id: String, _ title: String, _ body: String?, _ url: String?, _ at: Double?, _ seconds: Double?, _ dailyHour: Double?, _ dailyMinute: Double?, _ channel: String?, _ badge: Double?, _ actions: [NativeNotificationAction], _ conversation: NativeConversation?) -> Self {
-    return Self(id: id, title: title, body: body, url: url, at: at, seconds: seconds, dailyHour: dailyHour, dailyMinute: dailyMinute, channel: channel, badge: badge, actions: actions, conversation: conversation)
+  public static func init_cxx(_ id: String, _ title: String, _ body: String?, _ url: String?, _ at: Double?, _ seconds: Double?, _ dailyHour: Double?, _ dailyMinute: Double?, _ channel: String?, _ badge: Double?, _ actions: [NativeNotificationAction], _ conversation: NativeConversation?, _ kind: String?, _ view: String?) -> Self {
+    return Self(id: id, title: title, body: body, url: url, at: at, seconds: seconds, dailyHour: dailyHour, dailyMinute: dailyMinute, channel: channel, badge: badge, actions: actions, conversation: conversation, kind: kind, view: view)
   }
 
   @_spi(NitroCxx)
@@ -101,5 +105,15 @@ public struct NativeNotificationRequest: Equatable, Hashable, Sendable {
   @_spi(NitroCxx)
   public borrowing func getConversation_cxx() -> NativeConversation? {
     return self.conversation
+  }
+
+  @_spi(NitroCxx)
+  public borrowing func getKind_cxx() -> String? {
+    return self.kind
+  }
+
+  @_spi(NitroCxx)
+  public borrowing func getView_cxx() -> String? {
+    return self.view
   }
 }

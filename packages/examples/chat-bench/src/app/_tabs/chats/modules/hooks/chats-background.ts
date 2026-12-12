@@ -24,8 +24,8 @@ provideChatSender({
  */
 export function useChatsBackground(signedIn: boolean) {
   const t = useT();
-  const words = useRef({ reply: "", placeholder: "", send: "" });
-  words.current = { reply: t("Reply"), placeholder: t("Message"), send: t("Send") };
+  const words = useRef({ reply: "", placeholder: "", send: "", photo: "" });
+  words.current = { reply: t("Reply"), placeholder: t("Message"), send: t("Send"), photo: t("Photo") };
 
   useEffect(() => {
     if (!signedIn || !appRuntime.simulateIncoming) return;

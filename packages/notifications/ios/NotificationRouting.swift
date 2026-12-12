@@ -8,11 +8,12 @@ enum NotificationPayload {
     content.userInfo["url"] as? String
   }
 
-  /// The payload's keys other than `aps` and `url`, as a JSON object; `{}` when they are not JSON.
+  /// The payload's keys other than `aps`, `url` and a notification view's `flyck.view`, as a JSON object; `{}` when they are not JSON.
   static func data(of content: UNNotificationContent) -> String {
     var custom: [String: Any] = [:]
     for (key, value) in content.userInfo {
-      guard let key = key as? String, key != "aps", key != "url", key != "conversationId" else { continue }
+      guard let key = key as? String, key != "aps", key != "url", key != "conversationId", key != "flyck.view"
+      else { continue }
       custom[key] = value
     }
     guard JSONSerialization.isValidJSONObject(custom),

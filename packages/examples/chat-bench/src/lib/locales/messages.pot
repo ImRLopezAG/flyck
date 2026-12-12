@@ -335,6 +335,7 @@ msgid "Open Settings"
 msgstr ""
 
 #: src/app/_tabs/chats/modules/hooks/chats-background.ts
+#: src/app/settings/$page.tsx
 #: src/app/story.$id.tsx
 msgctxt "9HU8vw"
 msgid "Reply"
@@ -350,8 +351,14 @@ msgctxt "9P2yzU"
 msgid "Allow the camera"
 msgstr ""
 
+#: src/app/settings/$page.tsx
+msgctxt "9TGXVv"
+msgid "A photo from a chat arrives as a notification. Expand it to see the photo."
+msgstr ""
+
 #: src/app/_tabs/chats/$chatId/modules/components/conversation-screen.tsx
 #: src/app/_tabs/chats/modules/hooks/chats-background.ts
+#: src/app/settings/$page.tsx
 msgctxt "9WRlF4"
 msgid "Send"
 msgstr ""
@@ -881,6 +888,7 @@ msgstr ""
 #: src/app/_tabs/calls/$callId.tsx
 #: src/app/_tabs/chats/$chatId/modules/components/conversation-screen.tsx
 #: src/app/_tabs/chats/modules/hooks/chats-background.ts
+#: src/app/settings/$page.tsx
 msgctxt "T7Ry38"
 msgid "Message"
 msgstr ""
@@ -1057,6 +1065,8 @@ msgid "Clear"
 msgstr ""
 
 #: src/app/_tabs/chats/_lists/index.tsx
+#: src/app/_tabs/chats/modules/hooks/chats-background.ts
+#: src/app/settings/$page.tsx
 msgctxt "_b3UL8"
 msgid "Photo"
 msgstr ""
@@ -1698,6 +1708,11 @@ msgstr ""
 #: src/app/settings/$page.tsx
 msgctxt "ubNZG_"
 msgid "Sign out?"
+msgstr ""
+
+#: src/app/settings/$page.tsx
+msgctxt "ugEVnL"
+msgid "Send a test photo"
 msgstr ""
 
 #: src/app/_tabs/you/page.$page.tsx
