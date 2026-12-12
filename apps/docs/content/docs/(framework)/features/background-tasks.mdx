@@ -23,7 +23,12 @@ This adds the dependency, writes the native settings, and appends `@flyck/tasks/
 
 ## Declare a task
 
-Each file directly in `src/tasks/` that exports `Task = defineTask(...)` is a task. Its id is the file name without the extension, and may hold only letters, digits, `_` and `-`. Test files and files starting with `-` are skipped. `flyck/plugin`'s `tasksDirectory` option moves the folder (see [Configuration](/docs/guides/configuration)).
+A task is a file that exports `Task = defineTask(...)`. Put it in either of two places:
+
+- **Beside the feature that owns it**, as a `*.task.ts` file anywhere under the routes folder. `app/orders/sync-orders.task.ts` is the `"sync-orders"` task. The route tree skips these files, and so do folders `routeFileIgnorePattern` matches, such as `modules/`. See [Structuring an app](/docs/guides/structuring-an-app).
+- **In `src/tasks/`**, as before. Each file directly in that folder is a task, and its id is the file name without the extension. Test files and files starting with `-` are skipped. `flyck/plugin`'s `tasksDirectory` option moves the folder (see [Configuration](/docs/guides/configuration)).
+
+A `*.task.ts` id is lowercase words joined by hyphens, and a `src/tasks/` id may hold letters, digits, `_` and `-`. Ids are unique across both places, and two tasks with one id fail the build, naming both files.
 
 ```ts twoslash title="src/tasks/sync.ts"
 import { defineTask } from "@flyck/tasks";
@@ -46,6 +51,10 @@ export const Task = defineTask({
 - `schedule.network`: `"any"` or `"unmetered"`.
 - `schedule.charging`: run only while charging.
 - `run({ taskId, signal })`: `signal` aborts at the OS deadline.
+
+While the dev server runs, an empty new `*.task.ts` file is filled with a `defineTask` template.
+
+A task runs in a background launch with no screens, so its file must stand alone. It may import packages, types and helpers, but not route files, the router or modules that import them. The build fails with the import chain when it does.
 
 A task maps to `BGAppRefreshTask` or `BGProcessingTask` on iOS and to a periodic WorkManager job on Android. `every` is the shortest time between runs; the OS decides when it actually runs, and Android runs periodic work at most every 15 minutes.
 
