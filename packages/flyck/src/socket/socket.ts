@@ -1,5 +1,5 @@
 import { WebSocket } from "nitro-networking";
-import { subscribePrimaryAppState, type AppState } from "../state/appState";
+import { appStateOf, primaryWindow, subscribePrimaryAppState, type AppState } from "../state/appState";
 import { networkState, subscribeNetwork } from "../state/network";
 
 /**
@@ -85,7 +85,9 @@ export function createSocket(url: string, options: SocketOptions = {}): Socket {
   let connection: { socket: Native; subscriptions: { remove(): void }[] } | undefined;
   let timer: ReturnType<typeof setTimeout> | undefined;
   let attempt = 0;
-  let appState: AppState = "active";
+  // The default source reports only changes, so start from the first window's state when there is one.
+  const firstWindow = options.subscribeAppState === undefined ? primaryWindow() : undefined;
+  let appState: AppState = firstWindow === undefined ? "active" : appStateOf(firstWindow);
 
   function emit<E extends keyof SocketEvents>(event: E, ...args: Parameters<SocketEvents[E]>) {
     for (const listener of Array.from(listeners[event])) {
@@ -96,6 +98,9 @@ export function createSocket(url: string, options: SocketOptions = {}): Socket {
       }
     }
   }
+
+  /** Read through a call: a listener run by `setState` can close the socket, which narrowing can't see. */
+  const isClosed = () => state === "closed";
 
   function setState(next: SocketState) {
     if (next === state) return;
@@ -117,6 +122,8 @@ export function createSocket(url: string, options: SocketOptions = {}): Socket {
   function connect() {
     cancelTimer();
     setState("connecting");
+    // A "state" listener may have closed the socket.
+    if (isClosed()) return;
     const socket = new WebSocket(url);
     const current = () => connection?.socket === socket;
     connection = { socket, subscriptions: [] };
@@ -153,7 +160,7 @@ export function createSocket(url: string, options: SocketOptions = {}): Socket {
       setState("paused");
     } else {
       setState("waiting");
-      if (networkState().isConnected) timer = setTimeout(connect, reconnectDelay(attempt++));
+      if (!isClosed() && networkState().isConnected) timer = setTimeout(connect, reconnectDelay(attempt++));
     }
   }
 

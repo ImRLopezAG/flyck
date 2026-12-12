@@ -207,6 +207,69 @@ describe("createSocket", () => {
     socket.close();
   });
 
+  it("stays closed when a state listener closes it while waiting or connecting", () => {
+    for (const closeOn of ["waiting", "connecting"] as const) {
+      FakeSocket.created = [];
+      const socket = createSocket(URL);
+      last().open();
+      socket.on("state", (state) => {
+        if (state === closeOn) socket.close();
+      });
+      last().drop();
+      vi.advanceTimersByTime(60_000);
+      reportAppState("main", "background");
+      reportAppState("main", "active");
+      expect(socket.state).toBe("closed");
+      expect(FakeSocket.created).toHaveLength(1);
+    }
+  });
+
+  it("stays closed after close() while open or connecting, even when the native close fires at once", () => {
+    for (const opened of [true, false]) {
+      FakeSocket.created = [];
+      const socket = createSocket(URL);
+      const native = last();
+      native.close = () => {
+        native.closed = true;
+        native.drop();
+      };
+      if (opened) native.open();
+      socket.close();
+      expect(native.closed).toBe(true);
+      expect(native.listenerCount).toBe(0);
+      vi.advanceTimersByTime(60_000);
+      reportNetwork({ isConnected: false, type: "none", isExpensive: false });
+      reportNetwork({ isConnected: true, type: "wifi", isExpensive: false });
+      expect(FakeSocket.created).toHaveLength(1);
+      expect(socket.state).toBe("closed");
+    }
+  });
+
+  it("starts paused when created while the app is in the background", () => {
+    reportAppState("main", "background");
+    const socket = createSocket(URL);
+    last().drop();
+    expect(socket.state).toBe("paused");
+    vi.advanceTimersByTime(60_000);
+    expect(FakeSocket.created).toHaveLength(1);
+    reportAppState("main", "active");
+    expect(FakeSocket.created).toHaveLength(2);
+  });
+
+  it("keeps calling listeners after one throws", () => {
+    const socket = createSocket(URL);
+    const errors = vi.spyOn(console, "error").mockImplementation(() => {});
+    const received: unknown[] = [];
+    socket.on("message", () => {
+      throw new Error("listener bug");
+    });
+    socket.on("message", (data) => received.push(data));
+    last().open();
+    last().receive("still here");
+    expect(received).toEqual(["still here"]);
+    expect(errors).toHaveBeenCalledTimes(1);
+  });
+
   it("reports errors before the close", () => {
     const socket = createSocket(URL);
     const events: string[] = [];
@@ -266,7 +329,7 @@ describe("useSocket", () => {
     return null;
   }
 
-  it("tracks state and messages, and closes the socket on unmount", () => {
+  it("tracks state, messages and errors, and sends while open", () => {
     let result!: ReturnType<typeof useSocket>;
     let renderer!: ReturnType<typeof create>;
     act(() => {
@@ -277,6 +340,29 @@ describe("useSocket", () => {
     expect(result.state).toBe("open");
     act(() => native.receive("hello"));
     expect(result.lastMessage).toBe("hello");
+    let sent!: Promise<void>;
+    act(() => {
+      sent = result.send("ping");
+    });
+    return sent.then(() => {
+      expect(native.sent).toEqual(["ping"]);
+      act(() => native.drop(new Error("refused")));
+      expect(result.lastError?.message).toBe("refused");
+      act(() => {
+        vi.advanceTimersByTime(1_000);
+      });
+      act(() => last().open());
+      expect(result.lastError).toBeUndefined();
+      act(() => renderer.unmount());
+    });
+  });
+
+  it("closes the socket on unmount", () => {
+    let renderer!: ReturnType<typeof create>;
+    act(() => {
+      renderer = create(createElement(Probe, { url: URL, onResult: () => {} }));
+    });
+    const native = last();
     act(() => renderer.unmount());
     expect(native.closed).toBe(true);
   });
