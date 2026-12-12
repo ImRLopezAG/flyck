@@ -14,7 +14,6 @@ import { CardDemo } from "./card.android";
 import { ChipDemo } from "./chip.android";
 
 // button group, toggle button, collapsible
-import { ToggleButtonDemo } from "./toggle-button.android";
 
 // carousel
 import { CarouselDemo } from "./carousel.android";
@@ -37,7 +36,6 @@ export const platformDemos: Record<string, ComponentType> = {
   chip: ChipDemo,
 
   // button group, toggle button, collapsible
-  "toggle-button": ToggleButtonDemo,
 
   // carousel
   carousel: CarouselDemo,

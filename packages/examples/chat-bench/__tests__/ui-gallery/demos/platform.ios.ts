@@ -8,8 +8,6 @@ import { PopoverDemo } from "./popover.ios";
 import { OverlayDemo } from "./overlay.ios";
 
 // button group, toggle button, collapsible
-import { ControlGroupDemo } from "./control-group.ios";
-import { DisclosureGroupDemo } from "./disclosure-group.ios";
 
 export const platformDemos: Record<string, ComponentType> = {
   "color-picker": ColorPickerDemo,
@@ -20,6 +18,4 @@ export const platformDemos: Record<string, ComponentType> = {
   overlay: OverlayDemo,
 
   // button group, toggle button, collapsible
-  "control-group": ControlGroupDemo,
-  "disclosure-group": DisclosureGroupDemo,
 };

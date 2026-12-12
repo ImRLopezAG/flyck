@@ -32,6 +32,9 @@ import { ToastDemo } from "./toast";
 // badge, card, chip, overlay
 
 // button group, toggle button, collapsible
+import { ButtonGroupDemo } from "./button-group";
+import { CollapsibleDemo } from "./collapsible";
+import { ToggleButtonDemo } from "./toggle-button";
 
 // carousel
 
@@ -69,6 +72,9 @@ export const sharedDemos: Record<string, ComponentType> = {
   // badge, card, chip, overlay
 
   // button group, toggle button, collapsible
+  "button-group": ButtonGroupDemo,
+  collapsible: CollapsibleDemo,
+  "toggle-button": ToggleButtonDemo,
 
   // carousel
 

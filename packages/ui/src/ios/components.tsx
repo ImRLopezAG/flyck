@@ -1,9 +1,8 @@
 import { processColor, View, type SharedViewProps, type ViewProps } from "nitro-ui-renderer";
-import { useMemo, useState, type ReactNode } from "react";
+import { useMemo, type ReactNode } from "react";
 import { useControlTint } from "../base/controls";
 import {
   NativeColorPicker,
-  NativeDisclosure,
   NativeGauge,
   NativePopover,
 } from "./native";
@@ -65,61 +64,9 @@ export function Gauge(props: GaugeProps): ReactNode {
   );
 }
 
-/** Props for a {@link ControlGroup}. */
-export interface ControlGroupProps extends ViewProps {
-  children?: ReactNode;
-}
-
-/** Related controls, usually buttons, side by side on one rounded platter. */
-export function ControlGroup(props: ControlGroupProps): ReactNode {
-  const { layout, style, children, ...view } = props;
-  return (
-    <View
-      {...view}
-      layout={{
-        flexDirection: "row",
-        alignItems: "center",
-        justifyContent: "space-evenly",
-        padding: 4,
-        ...layout,
-      }}
-      style={{ background: "#7676801F", cornerRadius: 12, ...style }}
-    >
-      {children}
-    </View>
-  );
-}
-
-/** Props for a {@link DisclosureGroup}. */
-export interface DisclosureGroupProps extends ViewProps {
-  title: string;
-  /** Whether the content shows; without it the group keeps its own state. */
-  expanded?: boolean;
-  onExpandedChange?: (expanded: boolean) => void;
-  children?: ReactNode;
-}
-
-/** A title row with a chevron that shows or hides its children. */
-export function DisclosureGroup(props: DisclosureGroupProps): ReactNode {
-  const { title, expanded, onExpandedChange, children, ...view } = props;
-  const [own, setOwn] = useState(false);
-  const shown = expanded ?? own;
-  const tintColor = useControlTint();
-  return (
-    <View {...view}>
-      <NativeDisclosure
-        title={title}
-        expanded={shown}
-        tintColor={tintColor}
-        onToggle={(next) => {
-          setOwn(next);
-          onExpandedChange?.(next);
-        }}
-      />
-      {shown ? <View layout={{ paddingLeft: 16 }}>{children}</View> : null}
-    </View>
-  );
-}
+// ControlGroup and DisclosureGroup have Android counterparts, so they live in the shared layer.
+export { ControlGroup, type ControlGroupProps } from "../ButtonGroup";
+export { DisclosureGroup, type DisclosureGroupProps } from "../Collapsible";
 
 /** Props for a {@link Popover}. */
 export interface PopoverProps extends ViewProps {

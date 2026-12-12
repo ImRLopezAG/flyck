@@ -13,7 +13,6 @@ import {
   NativeBadge,
   NativeChip,
   NativeCard,
-  NativeToggleButton,
   NativeFab,
   NativeCarousel,
   NativeRadioButton,
@@ -270,32 +269,7 @@ export function Tooltip(props: TooltipProps): ReactNode {
   return <NativeTooltip {...view} layout={{ alignSelf: "flex-start", ...layout }} text={text} />;
 }
 
-/** Props for a {@link ToggleButton}. */
-export interface ToggleButtonProps extends Omit<SharedViewProps, "children"> {
-  title: string;
-  checked: boolean;
-  onChange?: (checked: boolean) => void;
-  /** A drawable resource name. */
-  icon?: string;
-  disabled?: boolean;
-}
-
-/** A checkable MaterialButton: tonal when off, in the primary colour when on. */
-export function ToggleButton(props: ToggleButtonProps): ReactNode {
-  const { title, checked, onChange, icon, disabled, ...view } = props;
-  const theme = useMaterialTheme();
-  return (
-    <NativeToggleButton
-      tintColor={rgba(theme.colors.primary)}
-      {...view}
-      title={title}
-      icon={icon ?? ""}
-      checked={checked}
-      disabled={disabled === true}
-      onChange={useStableCallback(onChange)}
-    />
-  );
-}
+export { ToggleButton, type ToggleButtonProps } from "../ToggleButton";
 
 /** Props for a {@link SplitButtonLayout}. */
 export interface SplitButtonLayoutProps extends Omit<SharedViewProps, "children"> {

@@ -88,6 +88,9 @@ export { SegmentedRing, ringTiles, type RingTile, type SegmentedRingProps } from
 // shared: badge, card, chip, overlay
 
 // shared: button group, toggle button, collapsible
+export { ButtonGroup, ControlGroup, type ButtonGroupProps, type ControlGroupProps } from "./ButtonGroup";
+export { ToggleButton, type ToggleButtonOptions, type ToggleButtonProps } from "./ToggleButton";
+export { Collapsible, DisclosureGroup, type CollapsibleProps, type DisclosureGroupProps } from "./Collapsible";
 
 // shared: carousel
 
