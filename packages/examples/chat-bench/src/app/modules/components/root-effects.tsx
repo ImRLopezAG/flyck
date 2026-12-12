@@ -2,13 +2,13 @@ import { useT } from "@flyck/i18n";
 import { permissions } from "@flyck/permissions";
 import { Alert } from "@flyck/ui";
 import { useEffect, useRef } from "react";
-import { useAuth } from "./account";
-import { startIncomingMessages } from "./incomingMessages";
-import { getPreferences, setPreference } from "../../lib/preferences";
-import { appRuntime } from "./runtime";
-import { clearChatIndex, indexChats } from "./search";
-import { chatStore } from "../../lib/store";
-import { setTelemetryConsent } from "../../lib/telemetry";
+import { useAuth } from "../hooks/account";
+import { startIncomingMessages } from "../helpers/incoming-messages";
+import { getPreferences, setPreference } from "../../../lib/preferences";
+import { appRuntime } from "../helpers/runtime";
+import { clearChatIndex, indexChats } from "../helpers/search";
+import { chatStore } from "../../../lib/store";
+import { setTelemetryConsent } from "../../../lib/telemetry";
 
 /**
  * What the app does around the signed-in session: indexes the chats for system search, asks once

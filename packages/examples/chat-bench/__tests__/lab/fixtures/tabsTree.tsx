@@ -2,7 +2,7 @@ import { createRootRoute, createRoute, useRouter } from "flyck";
 import type { SlotDefinition } from "@flyck/testing";
 import { Form, ListItem, Section } from "@flyck/ui";
 import { ScrollView, ScrollViewContent } from "nitro-ui-renderer";
-import { tabIcon } from "../../../src/app/_tabs/modules/tabIcon";
+import { tabIcon } from "../../../src/app/_tabs/modules/helpers/tab-icon";
 import { PlayerBar } from "./components/PlayerBar";
 import { Screen } from "./components/Screen";
 import { Text } from "./components/Text";

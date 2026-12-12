@@ -1,7 +1,7 @@
 import { biometrics } from "@flyck/auth";
 import { useSyncExternalStore } from "react";
-import { getPreferences, setPreference } from "../../lib/preferences";
-import { auth } from "../../lib/session";
+import { getPreferences, setPreference } from "../../../lib/preferences";
+import { auth } from "../../../lib/session";
 
 /** The session state, re-rendering on sign-in and sign-out. */
 export function useAuth() {

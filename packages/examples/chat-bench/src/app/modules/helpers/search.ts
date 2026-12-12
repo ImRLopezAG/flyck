@@ -1,6 +1,6 @@
 import { spotlight } from "@flyck/spotlight";
-import type { ChatSummary } from "../../lib/directory";
-import { getPreferences, setPreference } from "../../lib/preferences";
+import type { ChatSummary } from "../../../lib/directory";
+import { getPreferences, setPreference } from "../../../lib/preferences";
 
 // The chats in the system search: CoreSpotlight on iOS, an AppSearch corpus on Android. A result
 // opens the conversation through router.openUrl, so sign-in and the lock still apply.

@@ -4,11 +4,11 @@ import { useT } from "@flyck/i18n";
 import type { QueryClient } from "@tanstack/query-core";
 import { createRootRouteWithContext, Link, Outlet, useRouter } from "flyck";
 import { useCallback } from "react";
-import { useIncomingShares } from "./modules/incoming";
+import { useIncomingShares } from "./modules/store/incoming";
 import { Text, View } from "nitro-ui-renderer";
 import { auth } from "../lib/session";
 import { persistedStateLoaded } from "../lib/persist";
-import { RootEffects } from "./modules/RootEffects";
+import { RootEffects } from "./modules/components/root-effects";
 import { memoryAdapter } from "../lib/telemetry";
 import { purchaseOptions } from "../lib/purchases";
 

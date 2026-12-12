@@ -3,7 +3,7 @@ import { createFileRoute } from "flyck";
 import { Form, Icon, ListItem, Section, toast } from "@flyck/ui";
 import { ScrollView, ScrollViewContent } from "nitro-ui-renderer";
 import { ME } from "../lib/directory";
-import { signedIn } from "./modules/guard";
+import { signedIn } from "./modules/helpers/guard";
 import { useProfile } from "../lib/profile";
 import { ACCENT, Avatar, MyAvatar } from "../components/ui";
 

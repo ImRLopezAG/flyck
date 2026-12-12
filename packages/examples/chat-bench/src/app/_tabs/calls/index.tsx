@@ -4,7 +4,7 @@ import { Platform } from "nitro-ui-core";
 import { Form, IconButton, ListItem, Section } from "@flyck/ui";
 import { ScrollView, ScrollViewContent, View } from "nitro-ui-renderer";
 import { CALLS, FAVORITE_CONTACTS, person } from "../../../lib/directory";
-import { useListTime } from "../../modules/time";
+import { useListTime } from "../../modules/hooks/time";
 import { Avatar, icon, MISSED, Secondary, SmallIcon } from "../../../components/ui";
 
 // Calls: quick actions and favourites in a row, then the recent calls as native grouped rows.

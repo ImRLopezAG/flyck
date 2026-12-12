@@ -1,15 +1,15 @@
 /// <reference types="bun" />
 import { describe, expect, it } from "bun:test";
 import { ACTIONS, generateMessages, MESSAGE_COUNT, OPENERS } from "../scripts/generate-messages";
-import { ChatEngine, type Message, type MessageRow } from "../src/app/modules/chat/engine";
-import { clock, dayLabel, dayNumber, duration, wallNow, withMetaRoom } from "../src/app/modules/chat/format";
+import { ChatEngine, type Message, type MessageRow } from "../src/app/modules/helpers/engine";
+import { clock, dayLabel, dayNumber, duration, wallNow, withMetaRoom } from "../src/app/modules/helpers/format";
 import {
   chatLayout,
   photoHeight,
   photoRowHeight,
   textRowHeight,
   voiceRowHeight,
-} from "../src/app/modules/chat/metrics";
+} from "../src/app/modules/helpers/metrics";
 
 const messages = generateMessages() as Message[];
 // 2025-09-10 12:00 on the wall clock: the file ends 2025-08-31, so its days move by 9.

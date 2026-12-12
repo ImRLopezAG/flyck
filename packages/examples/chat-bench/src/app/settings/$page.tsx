@@ -10,11 +10,11 @@ import { Alert, Button, Form, ListItem, Section, SegmentedControl, Switch, toast
 import { ScrollView, ScrollViewContent } from "nitro-ui-renderer";
 import { useEffect, useState, type ReactNode } from "react";
 import flags from "../../lib/flags";
-import { setAppLock, signOut, useAuth } from "../modules/account";
+import { setAppLock, signOut, useAuth } from "../modules/hooks/account";
 import { clearMessages, storageUsage } from "../../lib/persist";
 import { getPreferences, setPreference, usePreferences, type Preferences } from "../../lib/preferences";
-import { settingsPage, type SettingsPageId } from "./modules/settingsPages";
-import { formatBytes } from "./modules/units";
+import { settingsPage, type SettingsPageId } from "./modules/helpers/settings-pages";
+import { formatBytes } from "./$page/modules/helpers/units";
 
 const SCHEMES: ColorSchemePreference[] = ["system", "light", "dark"];
 const WALLPAPERS: Preferences["wallpaper"][] = ["doodles", "plain"];

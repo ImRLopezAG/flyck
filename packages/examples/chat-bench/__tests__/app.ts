@@ -7,7 +7,7 @@ import "@flyck/permissions/register";
 import "@flyck/purchases/register";
 import "@flyck/spotlight/register";
 import "@flyck/telemetry/register";
-import { appRuntime } from "../src/app/modules/runtime";
+import { appRuntime } from "../src/app/modules/helpers/runtime";
 import { registerFlagDeclaration } from "@flyck/flags/register";
 import flags from "../src/lib/flags";
 import "@flyck/i18n/register";

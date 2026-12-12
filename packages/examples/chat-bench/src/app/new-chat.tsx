@@ -4,7 +4,7 @@ import { Form, ListItem, Section } from "@flyck/ui";
 import { ScrollView, ScrollViewContent } from "nitro-ui-renderer";
 import { CHATS, PEOPLE } from "../lib/directory";
 import { Avatar } from "../components/ui";
-import { signedIn } from "./modules/guard";
+import { signedIn } from "./modules/helpers/guard";
 
 // Starting a chat: a modal over the tabs listing the contacts.
 export const Route = createFileRoute("/new-chat")({

@@ -3,8 +3,8 @@ import { createFileRoute, notFound, useRouter } from "flyck";
 import { Form, ListItem, Section } from "@flyck/ui";
 import { ScrollView, ScrollViewContent } from "nitro-ui-renderer";
 import { findChat } from "../lib/store";
-import { signedIn } from "./modules/guard";
-import { usePickMedia } from "./modules/chat/pickMedia";
+import { signedIn } from "./modules/helpers/guard";
+import { usePickMedia } from "./modules/hooks/pick-media";
 
 /** What the composer's plus button can attach. */
 export const ATTACHMENTS = ["camera", "photo", "document", "location"] as const;

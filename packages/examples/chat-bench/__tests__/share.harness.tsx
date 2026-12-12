@@ -3,7 +3,7 @@ import { describe, expect, it, waitFor } from "nitro-ui-harness";
 import { renderRouter } from "@flyck/testing";
 import { takeIncomingShare } from "@flyck/share";
 import { routeTree } from "../src/routeTree.gen";
-import { receiveShare } from "../src/app/modules/incoming";
+import { receiveShare } from "../src/app/modules/store/incoming";
 import { storedMessages } from "../src/lib/persist";
 
 // Share in: content another app shared lands in "Share to…", and picking a chat sends it there.
@@ -21,7 +21,7 @@ describe("share", () => {
     await app.settle();
     expect(app.router.state.location.pathname).toBe("/share-to");
     // What the row's tap does: send, then open the chat.
-    const { chatFor, send } = await import("../src/app/modules/chat/conversation");
+    const { chatFor, send } = await import("../src/app/modules/helpers/conversation");
     send(chatFor("noor"), "noor", text);
     await waitFor(async () => {
       const stored = await storedMessages("noor");

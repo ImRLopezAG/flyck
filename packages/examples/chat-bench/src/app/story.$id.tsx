@@ -15,12 +15,12 @@ import {
 } from "nitro-ui-renderer";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ME } from "../lib/directory";
-import { signedIn } from "./modules/guard";
-import { useAgo } from "./modules/time";
+import { signedIn } from "./modules/helpers/guard";
+import { useAgo } from "./modules/hooks/time";
 import { Avatar, MyAvatar, Pressable } from "../components/ui";
 import { findChat } from "../lib/store";
-import { markSeen, statusOf, statusPeople, toggleLike, updatesStore, useUpdates } from "./modules/updates";
-import { storyPlayer, STORY_MS, type StoryControls } from "./modules/storyPlayer";
+import { markSeen, statusOf, statusPeople, toggleLike, updatesStore, useUpdates } from "./modules/store/updates";
+import { storyPlayer, STORY_MS, type StoryControls } from "./story.$id/modules/store/story-player";
 
 const WHITE = 0xffffffff;
 const DIM = 0xffffffb3;

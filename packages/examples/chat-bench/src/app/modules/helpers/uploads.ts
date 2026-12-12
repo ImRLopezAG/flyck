@@ -2,7 +2,7 @@ import { LiveActivity, type LiveActivityHandle } from "@flyck/activity";
 import { finishInBackground } from "@flyck/tasks";
 import type { PickedMedia } from "flyck/device";
 import { wallNow } from "./format";
-import { sendMedia } from "./outbox";
+import { sendMedia } from "../store/outbox";
 import { insertMessage, type StoredMessage } from "../../../lib/persist";
 
 // Sending a photo or video: it is stored as pending, uploaded with @flyck/tasks'

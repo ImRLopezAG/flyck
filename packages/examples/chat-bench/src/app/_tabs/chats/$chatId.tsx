@@ -1,8 +1,12 @@
 import { usePreferences } from "../../../lib/preferences";
 import { useT } from "@flyck/i18n";
 import { createFileRoute, notFound } from "flyck";
-import { chatFor, send } from "../../modules/chat/conversation";
-import { ConversationScreen, ConversationTitle, type ConversationPeer } from "./modules/ConversationScreen";
+import { chatFor, send } from "../../modules/helpers/conversation";
+import {
+  ConversationScreen,
+  ConversationTitle,
+  type ConversationPeer,
+} from "./$chatId/modules/components/conversation-screen";
 import { findChat } from "../../../lib/store";
 import { person } from "../../../lib/directory";
 

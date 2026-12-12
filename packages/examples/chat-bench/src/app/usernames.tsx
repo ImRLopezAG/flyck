@@ -3,7 +3,7 @@ import { createFileRoute } from "flyck";
 import { Form, ListItem, Section } from "@flyck/ui";
 import { ScrollView, ScrollViewContent } from "nitro-ui-renderer";
 import { ME } from "../lib/directory";
-import { signedIn } from "./modules/guard";
+import { signedIn } from "./modules/helpers/guard";
 import { useProfile } from "../lib/profile";
 
 // Every username on the account, opened from "and 2 more" on You.

@@ -2,7 +2,7 @@ import { useT } from "@flyck/i18n";
 import { createFileRoute, useRouter, useTheme } from "flyck";
 import { CollapsibleSection, Form, Icon, ListItem, Section, SegmentedRing, toast } from "@flyck/ui";
 import { ScrollView, ScrollViewContent, View } from "nitro-ui-renderer";
-import { useAgo } from "../../modules/time";
+import { useAgo } from "../../modules/hooks/time";
 import {
   CHANNEL_SUGGESTIONS,
   dismissSuggestion,
@@ -17,7 +17,7 @@ import {
   useUpdates,
   type ChannelSuggestion,
   type UpdatesGroup,
-} from "../../modules/updates";
+} from "../../modules/store/updates";
 import { ACCENT, Avatar, MyAvatar, Pill, Pressable, RoundIconButton, Secondary, Title } from "../../../components/ui";
 
 /** A status row's ring and avatar. */

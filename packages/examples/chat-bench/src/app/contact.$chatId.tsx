@@ -6,7 +6,7 @@ import { ScrollView, ScrollViewContent, View } from "nitro-ui-renderer";
 import { person } from "../lib/directory";
 import { findChat, updateChat } from "../lib/store";
 import { Avatar, Secondary, Title } from "../components/ui";
-import { signedIn } from "./modules/guard";
+import { signedIn } from "./modules/helpers/guard";
 
 // Chat info, opened from the conversation's header as a sheet.
 export const Route = createFileRoute("/contact/$chatId")({

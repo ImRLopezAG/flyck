@@ -4,7 +4,7 @@ import { renderRouter, simulateDeepLink } from "@flyck/testing";
 import { drawerSnapshots } from "flyck/internal";
 import { Platform } from "nitro-ui-core";
 import { routeTree } from "../src/routeTree.gen";
-import { CONTACT } from "../src/app/modules/chat/conversation";
+import { CONTACT } from "../src/app/modules/helpers/conversation";
 import { chatStore, resetChats, unreadChats, updateChat } from "../src/lib/store";
 
 // The app's navigation: five tabs, the chat list's filters, the conversation stack, the new-chat

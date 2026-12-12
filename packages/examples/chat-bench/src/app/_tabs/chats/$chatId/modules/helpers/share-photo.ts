@@ -1,6 +1,6 @@
 import { share, type ShareAnchorView } from "@flyck/share";
-import { photos } from "../../../../lib/assets";
-import { textMetrics } from "../../../modules/chat/conversation";
+import { photos } from "../../../../../../lib/assets";
+import { textMetrics } from "../../../../../modules/helpers/conversation";
 
 /**
  * Shares a photo message's image through the system share sheet. The photo is a bundled asset,
