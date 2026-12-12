@@ -15,13 +15,79 @@ import { /* ... */ } from "@flyck/notifications/plugin";
 
 ### default
 
-<ApiMeta kind="function" path="packages/notifications/src/plugin/index.ts" line={4} />
+<ApiMeta kind="function" path="packages/notifications/src/plugin/index.ts" line={25} />
 
 ```ts
 function plugin(context: BuildContext, options?: unknown): Plugin<any>[]
 ```
 
 <ApiTable id="default-parameters" title="Parameters" rows={[{"name":"context","type":"BuildContext","required":true},{"name":"options","type":"unknown","required":false}]} />
+
+### notificationsModule
+
+<ApiMeta kind="function" path="packages/notifications/src/plugin/views.ts" line={55} />
+
+The registry module the router entry imports: each notification file's `Notification`, registered by id.
+
+```ts
+function notificationsModule(files: readonly SuffixFile[]): string
+```
+
+<ApiTable id="notificationsmodule-parameters" title="Parameters" rows={[{"name":"files","type":"readonly SuffixFile[]","required":true}]} />
+
+### notificationsPlugins
+
+<ApiMeta kind="function" path="packages/notifications/src/plugin/views.ts" line={131} />
+
+The notification files' side of `@flyck/notifications/plugin`: serves the registry the router
+entry imports, keeps `notifications.gen.ts` current, scaffolds new files and checks each stands
+alone.
+
+```ts
+function notificationsPlugins(root: string, options: ConventionOptions = {}): Plugin[]
+```
+
+<ApiTable id="notificationsplugins-parameters" title="Parameters" rows={[{"name":"root","type":"string","required":true},{"name":"options","type":"ConventionOptions","default":"{}","required":false}]} />
+
+<ApiTable id="notificationsplugins-1-options" title="`options`" rows={[{"name":"srcDirectory","type":"string","fullType":"string | undefined","required":false},{"name":"routesDirectory","type":"string","fullType":"string | undefined","required":false},{"name":"generatedRouteTree","type":"string","fullType":"string | undefined","required":false},{"name":"routerEntry","type":"string","fullType":"string | undefined","required":false},{"name":"themeEntry","type":"string | false","fullType":"string | false | undefined","required":false},{"name":"flagsEntry","type":"string | false","fullType":"string | false | undefined","required":false},{"name":"tasksDirectory","type":"string | false","fullType":"string | false | undefined","required":false},{"name":"routeFileIgnorePattern","type":"string","fullType":"string | undefined","required":false}]} />
+
+### notificationTemplate
+
+<ApiMeta kind="function" path="packages/notifications/src/plugin/views.ts" line={114} />
+
+What an empty `*.notification.tsx` is filled with while the dev server runs.
+
+```ts
+function notificationTemplate(id: string): string
+```
+
+<ApiTable id="notificationtemplate-parameters" title="Parameters" rows={[{"name":"id","type":"string","required":true}]} />
+
+### notificationTypes
+
+<ApiMeta kind="function" path="packages/notifications/src/plugin/views.ts" line={73} />
+
+`notifications.gen.ts`: registers each notification's type on flyck's `Register`, as the route tree does for routes.
+
+```ts
+function notificationTypes(files: readonly SuffixFile[], typesFile: string): string
+```
+
+<ApiTable id="notificationtypes-parameters" title="Parameters" rows={[{"name":"files","type":"readonly SuffixFile[]","required":true},{"name":"typesFile","type":"string","required":true}]} />
+
+### notificationTypesPath
+
+<ApiMeta kind="function" path="packages/notifications/src/plugin/views.ts" line={69} />
+
+Where the notification types go: beside the generated route tree.
+
+```ts
+const notificationTypesPath: (root: string, options?: ConventionOptions) => string
+```
+
+<ApiTable id="notificationtypespath-parameters" title="Parameters" rows={[{"name":"root","type":"string","required":true},{"name":"options","type":"ConventionOptions","default":"{}","required":false}]} />
+
+<ApiTable id="notificationtypespath-1-options" title="`options`" rows={[{"name":"srcDirectory","type":"string","fullType":"string | undefined","required":false},{"name":"routesDirectory","type":"string","fullType":"string | undefined","required":false},{"name":"generatedRouteTree","type":"string","fullType":"string | undefined","required":false},{"name":"routerEntry","type":"string","fullType":"string | undefined","required":false},{"name":"themeEntry","type":"string | false","fullType":"string | false | undefined","required":false},{"name":"flagsEntry","type":"string | false","fullType":"string | false | undefined","required":false},{"name":"tasksDirectory","type":"string | false","fullType":"string | false | undefined","required":false},{"name":"routeFileIgnorePattern","type":"string","fullType":"string | undefined","required":false}]} />
 
 ### parseNotifications
 
@@ -34,6 +100,68 @@ function parseNotifications(input: unknown): NotificationsPluginOptions
 ```
 
 <ApiTable id="parsenotifications-parameters" title="Parameters" rows={[{"name":"input","type":"unknown","required":true}]} />
+
+### readNotificationDeclaration
+
+<ApiMeta kind="function" path="packages/notifications/src/plugin/views.ts" line={35} />
+
+Reads a notification file's `createNotification` id, which must match the file name, and its views.
+
+```ts
+function readNotificationDeclaration(root: string, { id, file }: SuffixFile): NotificationDeclaration
+```
+
+<ApiTable id="readnotificationdeclaration-parameters" title="Parameters" rows={[{"name":"root","type":"string","required":true},{"name":"__1","type":"SuffixFile","required":true}]} />
+
+### readNotificationDeclarations
+
+<ApiMeta kind="function" path="packages/notifications/src/plugin/views.ts" line={50} />
+
+```ts
+function readNotificationDeclarations(root: string, options: ConventionOptions = {}): NotificationDeclaration[]
+```
+
+<ApiTable id="readnotificationdeclarations-parameters" title="Parameters" rows={[{"name":"root","type":"string","required":true},{"name":"options","type":"ConventionOptions","default":"{}","required":false}]} />
+
+<ApiTable id="readnotificationdeclarations-1-options" title="`options`" rows={[{"name":"srcDirectory","type":"string","fullType":"string | undefined","required":false},{"name":"routesDirectory","type":"string","fullType":"string | undefined","required":false},{"name":"generatedRouteTree","type":"string","fullType":"string | undefined","required":false},{"name":"routerEntry","type":"string","fullType":"string | undefined","required":false},{"name":"themeEntry","type":"string | false","fullType":"string | false | undefined","required":false},{"name":"flagsEntry","type":"string | false","fullType":"string | false | undefined","required":false},{"name":"tasksDirectory","type":"string | false","fullType":"string | false | undefined","required":false},{"name":"routeFileIgnorePattern","type":"string","fullType":"string | undefined","required":false}]} />
+
+### scanNotifications
+
+<ApiMeta kind="function" path="packages/notifications/src/plugin/views.ts" line={17} />
+
+The app's `*.notification.tsx` files under the routes folder, by id.
+
+```ts
+function scanNotifications(root: string, options: ConventionOptions = {}): SuffixFile[]
+```
+
+<ApiTable id="scannotifications-parameters" title="Parameters" rows={[{"name":"root","type":"string","required":true},{"name":"options","type":"ConventionOptions","default":"{}","required":false}]} />
+
+<ApiTable id="scannotifications-1-options" title="`options`" rows={[{"name":"srcDirectory","type":"string","fullType":"string | undefined","required":false},{"name":"routesDirectory","type":"string","fullType":"string | undefined","required":false},{"name":"generatedRouteTree","type":"string","fullType":"string | undefined","required":false},{"name":"routerEntry","type":"string","fullType":"string | undefined","required":false},{"name":"themeEntry","type":"string | false","fullType":"string | false | undefined","required":false},{"name":"flagsEntry","type":"string | false","fullType":"string | false | undefined","required":false},{"name":"tasksDirectory","type":"string | false","fullType":"string | false | undefined","required":false},{"name":"routeFileIgnorePattern","type":"string","fullType":"string | undefined","required":false}]} />
+
+### syncNotificationTypes
+
+<ApiMeta kind="function" path="packages/notifications/src/plugin/views.ts" line={100} />
+
+Writes `notifications.gen.ts`, or removes it when the app has no notification files.
+
+```ts
+function syncNotificationTypes(root: string, options: ConventionOptions = {}): SuffixFile[]
+```
+
+<ApiTable id="syncnotificationtypes-parameters" title="Parameters" rows={[{"name":"root","type":"string","required":true},{"name":"options","type":"ConventionOptions","default":"{}","required":false}]} />
+
+<ApiTable id="syncnotificationtypes-1-options" title="`options`" rows={[{"name":"srcDirectory","type":"string","fullType":"string | undefined","required":false},{"name":"routesDirectory","type":"string","fullType":"string | undefined","required":false},{"name":"generatedRouteTree","type":"string","fullType":"string | undefined","required":false},{"name":"routerEntry","type":"string","fullType":"string | undefined","required":false},{"name":"themeEntry","type":"string | false","fullType":"string | false | undefined","required":false},{"name":"flagsEntry","type":"string | false","fullType":"string | false | undefined","required":false},{"name":"tasksDirectory","type":"string | false","fullType":"string | false | undefined","required":false},{"name":"routeFileIgnorePattern","type":"string","fullType":"string | undefined","required":false}]} />
+
+## Constants
+
+### NOTIFICATIONS
+
+<ApiMeta kind="const" path="packages/notifications/src/plugin/views.ts" line={13} />
+
+```ts
+const NOTIFICATIONS: "virtual:flyck/notifications"
+```
 
 ## Types
 
@@ -59,6 +187,18 @@ interface NotificationChannel { … }
 
 <ApiTable id="notificationchannel-properties" title="Properties" rows={[{"name":"id","type":"string","required":true},{"name":"name","type":"string","required":true},{"name":"importance","type":"ChannelImportance","fullType":"ChannelImportance | undefined","required":false},{"name":"description","type":"string","fullType":"string | undefined","required":false}]} />
 
+### NotificationDeclaration
+
+<ApiMeta kind="interface" path="packages/notifications/src/plugin/views.ts" line={25} />
+
+What setup and the build read from a notification file without running it.
+
+```ts
+interface NotificationDeclaration { … }
+```
+
+<ApiTable id="notificationdeclaration-properties" title="Properties" rows={[{"name":"id","type":"string","required":true},{"name":"file","type":"string","required":true},{"name":"expanded","type":"boolean","description":"Whether it declares an `expanded` view, which gets an iOS content extension category.","required":true},{"name":"collapsed","type":"boolean","description":"Whether it declares a `collapsed` view.","required":true}]} />
+
 ### NotificationsPluginOptions
 
 <ApiMeta kind="interface" path="packages/notifications/src/plugin/notifications.ts" line={18} />
@@ -73,6 +213,8 @@ interface NotificationsPluginOptions { … }
 
 ## Undocumented
 
-This export has no doc comment yet. Its section shows the signature and types only.
+These 3 exports have no doc comment yet. Their sections show the signature and types only.
 
 - [`default`](#default)
+- [`NOTIFICATIONS`](#notifications)
+- [`readNotificationDeclarations`](#readnotificationdeclarations)

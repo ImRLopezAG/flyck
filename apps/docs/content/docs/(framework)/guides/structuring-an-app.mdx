@@ -1,7 +1,7 @@
 ---
 icon: FolderTree
 title: Structuring an app
-description: A reference layout for a growing app, with routes in app/, per-route modules/ folders, feature-owned widgets and tasks, and global components, lib and server code.
+description: A reference layout for a growing app, with routes in app/, per-route modules/ folders, feature-owned widgets, notifications and tasks, and global components, lib and server code.
 ---
 
 <Status kind="implemented" />
@@ -26,6 +26,7 @@ The repo's `chat-bench` example app uses this layout: routes in `src/app` with `
     <File name="router.ts" note={"exports getRouter(); the only entry file"} />
     <File name="routeTree.gen.ts" note={"generated"} />
     <File name="widgets.gen.ts" note={"generated from *.widget.tsx"} />
+    <File name="notifications.gen.ts" note={"generated from *.notification.tsx"} />
     <Folder name="app" note={"routesDirectory"} defaultOpen>
       <File name="global.css" note={"the global stylesheet; never a route"} />
       <File name="__root.tsx" />
@@ -39,6 +40,7 @@ The repo's `chat-bench` example app uses this layout: routes in `src/app` with `
         <File name="index.tsx" note={"\"/orders/\""} />
         <File name="$id.tsx" note={"\"/orders/$id\""} />
         <File name="next-order.widget.tsx" note={"owned by orders: \"next-order\""} />
+        <File name="shipped.notification.tsx" note={"owned by orders: \"shipped\""} />
         <File name="sync-orders.task.ts" note={"owned by orders: \"sync-orders\""} />
         <Folder name="modules" note={"only orders uses these"} defaultOpen>
           <File name="OrderRow.tsx" />
@@ -94,20 +96,21 @@ The repo's `chat-bench` example app uses this layout: routes in `src/app` with `
 
 Import across folders with the `@/*` alias (`@/lib/db`, `@/app/orders/modules/eta`), so moving a file up a level doesn't break relative paths.
 
-## Widgets and tasks live with their feature
+## Widgets, notifications and tasks live with their feature
 
-Two suffixes mark files that sit among the routes without being routes:
+Three suffixes mark files that sit among the routes without being routes:
 
 - `*.widget.tsx` is a [home-screen widget](/docs/features/widgets). `app/orders/next-order.widget.tsx` is the `"next-order"` widget, owned by orders.
+- `*.notification.tsx` is a [notification](/docs/features/notifications#notifications-in-react): its content, and optionally a custom expanded view. `app/orders/shipped.notification.tsx` is the `"shipped"` notification.
 - `*.task.ts` is a [background task](/docs/features/background-tasks). `app/orders/sync-orders.task.ts` is the `"sync-orders"` task.
 
-The id is the file name without the suffix, and ids are global. Where the file sits is organization only: `today.widget.tsx` at the top of `app/` is app-wide, but a widget in `orders/` works just as well when the orders screen is closed. Use them anywhere by id, such as `useWidget({ from: "next-order" })` or `getWidget("next-order")`, and never import the file.
+The id is the file name without the suffix, and ids are global. Where the file sits is organization only: `today.widget.tsx` at the top of `app/` is app-wide, but a widget in `orders/` works just as well when the orders screen is closed. Use them anywhere by id, such as `useWidget({ from: "next-order" })`, `getWidget("next-order")` or `notify({ from: "shipped", data })`, and never import the file.
 
-A widget or task file must stand alone. It can import its feature's `modules/` helpers, `lib/` and packages, but not route files or anything that imports them. The build fails with the import chain when one does, so keep what a widget and a screen share in `modules/`.
+A widget, notification or task file must stand alone. It can import its feature's `modules/` helpers, `lib/` and packages, but not route files or anything that imports them. The build fails with the import chain when one does, so keep what a widget or notification and a screen share in `modules/`.
 
 Suffix files inside an ignored folder, such as `modules/`, are not collected.
 
-While the dev server runs, creating an empty route file, `*.widget.tsx` or `*.task.ts` fills it with a starter template.
+While the dev server runs, creating an empty route file, `*.widget.tsx`, `*.notification.tsx` or `*.task.ts` fills it with a starter template.
 
 ## The config options
 

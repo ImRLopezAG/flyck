@@ -297,7 +297,7 @@ function scanSuffixFiles(
 ): SuffixFile[]
 ```
 
-<ApiTable id="scansuffixfiles-parameters" title="Parameters" rows={[{"name":"routesDirectory","type":"string","required":true},{"name":"kind","type":"\"task\" | \"widget\"","required":true},{"name":"ignorePrefix","type":"string","default":"\"-\"","required":false},{"name":"isIgnored","type":"(path: string) => boolean","default":"() => false","required":false}]} />
+<ApiTable id="scansuffixfiles-parameters" title="Parameters" rows={[{"name":"routesDirectory","type":"string","required":true},{"name":"kind","type":"\"notification\" | \"task\" | \"widget\"","required":true},{"name":"ignorePrefix","type":"string","default":"\"-\"","required":false},{"name":"isIgnored","type":"(path: string) => boolean","default":"() => false","required":false}]} />
 
 ### standaloneError
 
@@ -309,7 +309,7 @@ The error a stand-alone check reports: the chain from the suffix file to what it
 function standaloneError(kind: SuffixKind, chain: readonly string[], root: string): string
 ```
 
-<ApiTable id="standaloneerror-parameters" title="Parameters" rows={[{"name":"kind","type":"\"task\" | \"widget\"","required":true},{"name":"chain","type":"readonly string[]","required":true},{"name":"root","type":"string","required":true}]} />
+<ApiTable id="standaloneerror-parameters" title="Parameters" rows={[{"name":"kind","type":"\"notification\" | \"task\" | \"widget\"","required":true},{"name":"chain","type":"readonly string[]","required":true},{"name":"root","type":"string","required":true}]} />
 
 ### subscribeCatalog
 
@@ -347,7 +347,7 @@ function suffixFilesPlugin(root: string, conventions: ConventionOptions, options
 
 <ApiTable id="suffixfilesplugin-parameters" title="Parameters" rows={[{"name":"root","type":"string","required":true},{"name":"conventions","type":"ConventionOptions","required":true},{"name":"options","type":"SuffixPluginOptions","required":true}]} />
 
-<ApiTable id="suffixfilesplugin-1-options" title="`options`" rows={[{"name":"kind","type":"\"task\" | \"widget\"","required":true},{"name":"template","type":"(id: string) => string","description":"The file a new, empty suffix file is filled with.","required":true},{"name":"onChange","type":"() => void","fullType":"(() => void) | undefined","description":"Called after a suffix file is added or removed, so the owner regenerates what lists them.","required":false}]} />
+<ApiTable id="suffixfilesplugin-1-options" title="`options`" rows={[{"name":"kind","type":"\"notification\" | \"task\" | \"widget\"","required":true},{"name":"template","type":"(id: string) => string","description":"The file a new, empty suffix file is filled with.","required":true},{"name":"onChange","type":"() => void","fullType":"(() => void) | undefined","description":"Called after a suffix file is added or removed, so the owner regenerates what lists them.","required":false}]} />
 
 ### suffixKindOf
 
@@ -412,12 +412,12 @@ const PUBLIC_DIRECTORY: "public"
 
 <ApiMeta kind="const" path="packages/flyck/src/plugin/suffixFiles.ts" line={10} />
 
-Suffix files: `name.widget.tsx` and `name.task.ts` anywhere under the routes folder. They sit
+Suffix files: `name.widget.tsx`, `name.notification.tsx` and `name.task.ts` anywhere under the routes folder. They sit
 beside the routes of the feature that owns them, but they are not routes: the route tree skips
 them, and the package that owns the suffix collects them by id, the file name without the suffix.
 
 ```ts
-const SUFFIX_KINDS: readonly ["widget", "task"]
+const SUFFIX_KINDS: readonly ["widget", "notification", "task"]
 ```
 
 ### THEME_COLOR_NAMES
@@ -610,7 +610,7 @@ type SuffixKind = (typeof SUFFIX_KINDS)[number]
 interface SuffixPluginOptions { … }
 ```
 
-<ApiTable id="suffixpluginoptions-properties" title="Properties" rows={[{"name":"kind","type":"\"task\" | \"widget\"","required":true},{"name":"template","type":"(id: string) => string","description":"The file a new, empty suffix file is filled with.","required":true},{"name":"onChange","type":"() => void","fullType":"(() => void) | undefined","description":"Called after a suffix file is added or removed, so the owner regenerates what lists them.","required":false}]} />
+<ApiTable id="suffixpluginoptions-properties" title="Properties" rows={[{"name":"kind","type":"\"notification\" | \"task\" | \"widget\"","required":true},{"name":"template","type":"(id: string) => string","description":"The file a new, empty suffix file is filled with.","required":true},{"name":"onChange","type":"() => void","fullType":"(() => void) | undefined","description":"Called after a suffix file is added or removed, so the owner regenerates what lists them.","required":false}]} />
 
 ## Undocumented
 
