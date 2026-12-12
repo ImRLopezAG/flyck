@@ -1,7 +1,7 @@
 {
   "name": "@flyck/device",
   "version": "0.0.1-alpha.0",
-  "description": "Device APIs for flyck: voice notes, clipboard, haptics, the system photo picker and review requests. Each one is a separate native module the app links only when it lists it.",
+  "description": "Device APIs for flyck: voice notes, clipboard, haptics, the system photo picker, location and review requests. Each one is a separate native module the app links only when it lists it.",
   "license": "MIT",
   "repository": {
     "type": "git",
@@ -27,6 +27,7 @@
     "./clipboard": "./clipboard/src/index.ts",
     "./haptics": "./haptics/src/index.ts",
     "./image-picker": "./image-picker/src/index.ts",
+    "./location": "./location/src/index.ts",
     "./review": "./review/src/index.ts",
     "./plugin": {
       "types": "./dist/plugin/index.d.ts",
@@ -40,7 +41,7 @@
   },
   "scripts": {
     "build": "vp pack",
-    "codegen": "for m in audio clipboard haptics image-picker review; do (cd $m && nitrogen) || exit 1; done",
+    "codegen": "for m in audio clipboard haptics image-picker location review; do (cd $m && nitrogen) || exit 1; done",
     "test": "vp test run",
     "typecheck": "tsc -p tsconfig.json --noEmit"
   },

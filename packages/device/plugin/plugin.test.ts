@@ -96,6 +96,11 @@ describe("plugin", () => {
 });
 
 describe("parseOptions", () => {
+  it("accepts location and names it in the list of modules", () => {
+    expect(parseOptions({ modules: ["review", "location"] }).modules).toEqual(["location", "review"]);
+    expect(() => parseOptions({ modules: ["gps"] })).toThrow(/image-picker, location, review/);
+  });
+
   it("defaults to auto and sorts a list", () => {
     expect(parseOptions(undefined)).toEqual({ modules: "auto", strict: false });
     expect(parseOptions({ modules: ["review", "audio"], strict: true })).toEqual({
@@ -114,6 +119,10 @@ describe("scanSource", () => {
       const lazy = () => import("@flyck/device/review");
     `;
     expect([...scanSource(code)].sort()).toEqual(["audio", "clipboard", "haptics", "review"]);
+  });
+
+  it("finds the location subpath", () => {
+    expect([...scanSource('import { getCurrentPosition } from "@flyck/device/location";')]).toEqual(["location"]);
   });
 
   it("ignores type-only imports and comments", () => {
