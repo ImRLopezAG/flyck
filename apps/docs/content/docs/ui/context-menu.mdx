@@ -1,0 +1,35 @@
+---
+title: ContextMenu
+description: "Wraps its children and opens a native menu on long press: a UIContextMenuInteraction on iOS and a PopupMenu on Android."
+platforms: [ios, android]
+source: packages/ui/src/ContextMenu.tsx
+package: "@flyck/ui"
+---
+
+<ComponentPreview name="context-menu" title="ContextMenu">
+
+<include>../../../../../packages/examples/chat-bench/\_\_tests\_\_/ui-gallery/demos/context-menu.tsx</include>
+
+</ComponentPreview>
+
+## Usage
+
+```tsx
+import { ContextMenu } from "@flyck/ui";
+```
+
+```tsx
+<ContextMenu items={[{ title: "Open", to: "/notes/$id", params: { id: "9" } }]}>
+  <ListItem title="Note 9" />
+</ContextMenu>
+```
+
+Each item takes `title`, `icon`, `destructive`, `disabled`, `onPress` and a typed route target (`to`, `params`, `search`). An item with `to` navigates when picked, and the menu's targets start loading when it opens.
+
+Every item is also an accessibility action on the wrapped view, so VoiceOver and TalkBack users reach them without a long press.
+
+For a menu behind a button, use [Menu](/docs/ui/menu).
+
+## API reference
+
+See [`ContextMenu`](/docs/reference/ui#contextmenu) in the API reference for every export.

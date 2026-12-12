@@ -6,6 +6,7 @@ import type {} from "@flyck/db/register";
 import type {} from "@flyck/device/audio";
 import type {} from "@flyck/device/audio/ui";
 import type {} from "@flyck/device/clipboard";
+import type {} from "@flyck/device/file-system";
 import type {} from "@flyck/device/haptics";
 import type {} from "@flyck/device/image-picker";
 import type {} from "@flyck/device/location";

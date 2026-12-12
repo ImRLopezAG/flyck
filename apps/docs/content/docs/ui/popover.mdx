@@ -1,0 +1,35 @@
+---
+title: Popover
+description: "Shows content in a popover pointing at its children."
+platforms: [ios]
+source: packages/ui/src/ios/components.tsx
+package: "@flyck/ui"
+---
+
+<ComponentPreview name="popover" title="Popover" platforms={["ios"]}>
+
+<include>../../../../../packages/examples/chat-bench/\_\_tests\_\_/ui-gallery/demos/popover.ios.tsx</include>
+
+</ComponentPreview>
+
+## Usage
+
+```tsx
+import { Popover } from "@flyck/ui/ios";
+```
+
+```tsx
+<Popover open={open} onDismiss={() => setOpen(false)} content={<Text>Synced</Text>}>
+  <Button title="Status" onPress={() => setOpen(true)} />
+</Popover>
+```
+
+The popover is controlled: set `open` to `false` in `onDismiss`. On iPhone it keeps the popover style instead of turning into a sheet.
+
+## API reference
+
+### Popover
+
+<auto-type-table path="../../../../../packages/ui/src/ios/components.tsx" name="PopoverProps" />
+
+See [`Popover`](/docs/reference/ui-ios#popover) in the API reference for every export.

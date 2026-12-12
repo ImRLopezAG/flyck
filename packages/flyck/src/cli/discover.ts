@@ -49,6 +49,7 @@ export interface DiscoveredModule {
 export interface PackageManifest {
   name?: string;
   version?: string;
+  private?: boolean;
   packageManager?: string;
   flyck?: string;
   dependencies?: Record<string, string>;

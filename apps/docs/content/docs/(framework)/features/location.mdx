@@ -1,0 +1,88 @@
+---
+title: Location
+description: The device's current position and position updates, with an accuracy option, through @flyck/device/location.
+platforms: [ios, android]
+package: "@flyck/device"
+---
+
+<Status kind="implemented" />
+
+`@flyck/device/location` reads where the device is: `CLLocationManager` on iOS and the framework `LocationManager` on Android. It does not use Google Play Services, so it also works on devices without them.
+
+It is one of the [device modules](/docs/features/device), linked only into apps that import it:
+
+```sh
+bunx flyck add device
+bunx flyck add permissions
+bunx flyck prepare
+```
+
+## Permission and usage strings
+
+Location access goes through [`@flyck/permissions`](/docs/features/permissions). Declare the usage string there, and `flyck setup` writes `NSLocationWhenInUseUsageDescription` and the Android `ACCESS_FINE_LOCATION` and `ACCESS_COARSE_LOCATION` permissions:
+
+```json title="app.json"
+{
+  "bundler": {
+    "plugins": [
+      ["@flyck/permissions/plugin", { "location": { "whenInUse": "Shows shops near you." } }],
+      "@flyck/device/plugin"
+    ]
+  }
+}
+```
+
+`getCurrentPosition` and `watchPosition` ask for the permission themselves the first time. Pass `requestPermission: false` to only check it, for example when you show your own explanation first and call `permissions.request("location")` yourself.
+
+## Current position
+
+```ts
+import { getCurrentPosition } from "@flyck/device/location";
+
+const { coords, timestamp, approximate } = await getCurrentPosition({ accuracy: "high" });
+console.log(coords.latitude, coords.longitude, coords.accuracy);
+```
+
+| Option | Default | Meaning |
+| --- | --- | --- |
+| `accuracy` | `"balanced"` | `lowest` (about city level), `low` (about a kilometre), `balanced` (about a hundred metres), `high` (about ten metres) or `best`. More precision is slower and uses more power. |
+| `maximumAge` | `0` | Accept the last known fix when it is at most this many milliseconds old, without waiting for a new one. |
+| `timeout` | `15000` | Give up after this many milliseconds with code `timeout`. |
+| `requestPermission` | `true` | Ask for permission when it was not answered yet. |
+
+`coords` carries `latitude`, `longitude`, `accuracy` (metres), and `altitude`, `altitudeAccuracy`, `heading` and `speed`, each `null` when the fix has none. `approximate` is true when the user allowed only approximate location: the system blurs the fix to a few kilometres, whatever `accuracy` asks for.
+
+## Watching the position
+
+```ts
+import { watchPosition } from "@flyck/device/location";
+
+const watch = watchPosition((position) => setHere(position.coords), {
+  accuracy: "high",
+  distanceInterval: 10, // metres between updates
+  onError: (error) => console.warn(error.code),
+});
+
+// Later, such as when the screen closes:
+watch.remove();
+```
+
+`timeInterval` asks for at most one update per that many milliseconds. Updates stop when `remove()` is called. Watching runs while the app is in the foreground; background location is not supported yet.
+
+## Errors
+
+Failures are a `LocationError` with a `code`:
+
+| `code` | When |
+| --- | --- |
+| `permission-denied` | The user refused location access, or it was refused before. Send them to Settings with `permissions.openSettings()`. |
+| `unavailable` | Location services are off, no provider can give a fix, or the device could not get one. |
+| `timeout` | No fix arrived within `timeout`. |
+
+## How Android picks a provider
+
+On Android 12 and later the system's fused provider is used. Earlier, `high` and `best` use GPS, and the lower accuracies use the network provider when it is on, else GPS. With approximate-only permission, only the network provider is used. This avoids a Google Play Services dependency, at the cost of a slower first fix on some older devices.
+
+## Testing
+
+`setLocationNatives({ native, permission })` swaps the native module and the permission check for fakes in unit tests, and `setLocationNatives()` restores them.

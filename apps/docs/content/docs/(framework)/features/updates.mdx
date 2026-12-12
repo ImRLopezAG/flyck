@@ -1,0 +1,138 @@
+---
+title: Over-the-air updates
+description: Ship JavaScript fixes without a store release, with signed manifests, verified downloads and automatic rollback, from @flyck/updates.
+platforms: [ios, android]
+package: "@flyck/updates"
+---
+
+<Status kind="implemented" />
+
+```ts twoslash
+import { fetchUpdate, markHealthy, reload } from "@flyck/updates";
+
+// Once the first screen has rendered and works, keep this update on later launches.
+markHealthy();
+
+// Download a newer compatible update and switch to it now (or let the next launch pick it up).
+const result = await fetchUpdate();
+if (result.isNew) reload();
+```
+
+`@flyck/updates` replaces the JavaScript bundle a Release build runs. It needs no Expo runtime: a small native module picks the bundle at launch, and `flyck update publish` writes a static directory you can host on any static host, S3 or CDN. Native code, images in the asset catalog, and React or Nitro UI themselves are compiled into the binary and need a store release.
+
+## Install
+
+```bash
+bunx flyck add updates
+bunx flyck update keygen --out keys   # writes keys/updates-private.pem; keep it out of git
+```
+
+Put the printed public key and your manifest URL in app.json, then run `flyck setup` and rebuild the app:
+
+```json
+["@flyck/updates/plugin", {
+  "url": "https://updates.example.com/{runtimeVersion}/{platform}/manifest.json",
+  "publicKey": "IoMqZI5X2LBFWqhntusK+U8//vIwSLs3D5M1U/AjFyo="
+}]
+```
+
+<auto-type-table path="../../../../../../packages/updates/src/plugin/options.ts" name="UpdatesPluginOptions" />
+
+`{platform}` in `url` becomes `ios` or `android` at setup, and `{runtimeVersion}` becomes the binary's runtime version at runtime. The URL must be `https`, except on `127.0.0.1` or `localhost`. Without `publicKey`, updates are only hash-checked, so set it for production. Change `runtimeVersion` whenever native code, native dependencies, React or Nitro UI change.
+
+Setup writes these into Info.plist (`FlyckUpdatesURL`, `FlyckUpdatesPublicKey`, `FlyckUpdatesRuntimeVersion`) and AndroidManifest.xml meta-data, so the native side reads them before any JavaScript runs and a downloaded bundle cannot change them.
+
+## Publishing
+
+```bash
+bunx flyck update publish --key keys/updates-private.pem --message "Fix checkout"
+```
+
+It builds each platform's Release bytecode exactly as the Release build does (the same rolldown and Hermes compiler, with React and Nitro UI split into the native framework) and writes:
+
+```
+dist/updates/
+  assets/<sha256>.hbc                          # content-addressed bundles
+  <runtimeVersion>/<platform>/manifest.json    # the latest update
+  <runtimeVersion>/<platform>/manifest.json.sig
+  <runtimeVersion>/<platform>/history/<id>.json
+```
+
+Upload the folder as is. The manifest points at its bundle with a relative URL, so the folder works under any path; `--base-url` writes absolute URLs instead, for bundles on another host. To roll everyone back, publish the earlier commit again: it gets a new id, so devices take it as a new update. `history/` keeps every manifest for reference.
+
+| Flag | Notes |
+| --- | --- |
+| `--platform ios\|android\|all` | Default `all`. |
+| `--out <dir>` | Default `dist/updates`. |
+| `--key <pem>` | The ed25519 private key; also read from `FLYCK_UPDATES_PRIVATE_KEY_FILE`. Required when app.json has a `publicKey`, and must match it. |
+| `--runtime-version <v>` | Overrides the plugin option and app.json `version`. |
+| `--base-url <url>` | Absolute asset URLs under this base. |
+| `--message <text>` | Stored in the manifest's `extra.flyck.message`. |
+| `--bundle <file>` | Publish a bundle you already built instead of building one. Needs a single `--platform`. Its framework hash is computed from the project's installed native framework, the same way a normal publish computes it, so build the bundle against the dependencies that are installed now. |
+| `--framework-hash <sha256>` | With `--bundle`, records this hash instead of computing one. Use it when the bundle was built against another framework, or when the project can't build one; without it, a hash that can't be computed fails the publish with a pointer to this flag. |
+
+Each manifest records a hash of the native framework it was compiled against. `publish` refuses a bundle whose framework differs from the last one published for the same runtime version: React or Nitro UI changed, and that bundle would crash the binaries in the field. Ship a new binary with a new `runtimeVersion` instead.
+
+## The manifest
+
+Manifests use the [Expo Updates protocol](https://docs.expo.dev/technical-specs/expo-updates-1/)'s fields:
+
+```json
+{
+  "id": "0b7b195f-d497-461a-9817-01988f9b1c96",
+  "createdAt": "2026-12-10T01:37:00.000Z",
+  "runtimeVersion": "1.0.0",
+  "launchAsset": { "key": "81a6…", "hash": "<base64url SHA-256>", "url": "../../assets/81a6….hbc", "contentType": "application/javascript" },
+  "assets": [],
+  "metadata": {},
+  "extra": { "flyck": { "platform": "ios", "frameworkHash": "b771…" } }
+}
+```
+
+The client sends the protocol's request headers (`expo-protocol-version: 1`, `expo-platform`, `expo-runtime-version`) and reads `application/json`, `application/expo+json` and `multipart/mixed` responses, so a self-hosted Expo Updates server can serve Flyck apps if it serves Flyck-built bundles. Differences:
+
+- The signature is ed25519 over the exact manifest bytes, as `sig="<base64>", keyid="main", alg="ed25519"`. It is read from a `flyck-signature` or `expo-signature` header (on the response or the multipart `manifest` part), else from `<manifest URL>.sig`, which is how a static host provides it. RSA signatures are not supported.
+- Only `launchAsset` is downloaded. `assets` is ignored: images live in the binary's asset catalog.
+- A `directive` part (`noUpdateAvailable`, `rollBackToEmbedded`) counts as no update. A 204 or 404 response does too.
+
+## Launch, health and rollback
+
+On every Release launch and every `reload()`, the native side picks the bundle before JavaScript starts:
+
+1. If the update that started last time never called `markHealthy()`, it crashed, hung or was killed: it is rolled back, deleted and never picked again.
+2. Otherwise it runs the pending download, else the last healthy update, else the embedded bundle.
+3. Before running a file it hashes it again and compares it with the signed manifest, so a bundle changed on disk is dropped.
+4. If the chosen bundle throws while it evaluates, the embedded bundle runs instead, in the same launch.
+
+So call `markHealthy()` once the app has shown its first screen and the things that matter work. An update that reloads itself before that is not treated as a crash. A new binary with another runtime version deletes all downloads.
+
+Debug builds load JavaScript from the dev server and never run downloaded bundles; the API still works there, which is how the tests exercise it.
+
+## API
+
+| Function | Notes |
+| --- | --- |
+| `checkForUpdate(options?)` | Fetches and verifies the manifest: `{ isAvailable: true, manifest }` or `{ isAvailable: false, reason }`, where `reason` is `noUpdate`, `sameUpdate`, `failedBefore` or `runtimeMismatch`. Rejects on a bad signature or a network error. |
+| `fetchUpdate(options?)` | Checks, downloads the bundle, compares its SHA-256 with the manifest and stages it: `{ isNew, manifest }`. |
+| `reload()` | Restarts JavaScript on the newest verified bundle. |
+| `markHealthy()` | Keeps the running update on later launches. |
+| `currentUpdate()` | `{ updateId, isEmbedded, createdAt, runtimeVersion, isPendingHealthCheck, rolledBackFrom, pendingUpdateId }`. |
+| `runtimeVersion()` | The binary's runtime version. |
+| `configureUpdates({ url, headers })` | Defaults for later calls, such as a channel header. |
+| `clearUpdates()` | Deletes every download; the next launch runs the embedded bundle. |
+
+`options` takes `url` and `headers`. Every check and download runs in native code, so a compromised bundle cannot skip the signature or hash checks.
+
+## How it hooks into Nitro UI
+
+Flyck patches `nitro-ui-runtime` with a bundle source: `NitroUIAppDelegate.bundleURLProvider` on iOS and `NitroRuntimeHost.bundleFileProvider` on Android, consulted on every Release start and reload, with a fallback to the embedded bundle when the picked file throws. `@flyck/updates` sets them from an `early` app-delegate subscriber and an activity listener. On Android, headless JavaScript (a background task) that starts before any activity runs the embedded bundle until the app opens.
+
+## Testing
+
+`chat-bench/__tests__/updates.harness.ts` runs on the simulator and the emulator against a server on `127.0.0.1:8123` (`scripts/updates-server.ts`): it rejects bad signatures, unsigned manifests, tampered bundles and other runtime versions, downloads a signed update, shows the next launch picks it, then rolls it back when it never marks itself healthy, and keeps an update that did.
+
+```bash
+cd packages/examples/chat-bench
+bun run test:ios updates
+bun run test:android updates
+```
