@@ -30,7 +30,7 @@ export const Route = createFileRoute("/_tabs/you/")({
         anchor: shareButton.current,
       }).catch(() => toast.error({ title: t("Could not share your profile") }));
     const external = (
-      <Text fontSize={17} color={colors.secondaryText}>
+      <Text fontSize={17} color={colors.secondaryText} numberOfLines={1} iosRenderer="core-text">
         ↗
       </Text>
     );
