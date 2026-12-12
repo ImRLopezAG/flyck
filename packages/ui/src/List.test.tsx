@@ -68,7 +68,7 @@ describe("flyck List", () => {
     factory({ horizontal: true, flyckNativeList: true });
     factory({ horizontal: false });
     expect(created).toEqual([
-      { name: "flyck_ui.FlyckListView", horizontal: true },
+      { name: "flyck_list.FlyckListView", horizontal: true },
       { name: "renderer.ListView", horizontal: false },
     ]);
   });

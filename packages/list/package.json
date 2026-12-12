@@ -1,0 +1,50 @@
+{
+  "name": "@flyck/list",
+  "version": "0.0.1-alpha.0",
+  "description": "The native view behind @flyck/ui's List: exact item sizes, a kept reading position and anchoring that yields to a drag.",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ImRLopezAG/flyck.git",
+    "directory": "packages/list"
+  },
+  "files": [
+    "README.md",
+    "src/specs",
+    "Package.swift",
+    "ios",
+    "android",
+    "nitrogen/generated",
+    "nitro.json"
+  ],
+  "type": "module",
+  "imports": {
+    "#nitro/*": "./nitrogen/generated/shared/javascript/*.cjs"
+  },
+  "exports": {
+    "./package.json": "./package.json"
+  },
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vp test run",
+    "codegen": "nitrogen"
+  },
+  "devDependencies": {
+    "@flyck/ts-config": "workspace:*",
+    "@types/node": "24.19.2",
+    "nitro-core": "1.0.0-alpha.nightly.137.gd4793c40b8b8",
+    "nitro-ui-renderer": "0.6.0",
+    "nitrogen": "1.0.0-alpha.nightly.137.gd4793c40b8b8",
+    "typescript": "7.0.2",
+    "vite-plus": "1.7.0"
+  },
+  "peerDependencies": {
+    "@flyck/ui": "workspace:*",
+    "nitro-core": "1.0.0-alpha.nightly.137.gd4793c40b8b8",
+    "nitro-ui-renderer": "0.6.0"
+  }
+}
