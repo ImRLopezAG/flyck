@@ -93,6 +93,10 @@ namespace FlyckUi { class HybridIosGaugeSpec_cxx; }
 namespace FlyckUi { class HybridIosDisclosureSpec_cxx; }
 // Forward declaration of `HybridIosPopoverSpec_cxx` to properly resolve imports.
 namespace FlyckUi { class HybridIosPopoverSpec_cxx; }
+// Forward declaration of `HybridIosCarouselSpec_cxx` to properly resolve imports.
+namespace FlyckUi { class HybridIosCarouselSpec_cxx; }
+// Forward declaration of `IosCarouselItem` to properly resolve imports.
+namespace FlyckUi { class IosCarouselItem; }
 // Forward declaration of `HybridToastOverlaySpec_cxx` to properly resolve imports.
 namespace FlyckUi { class HybridToastOverlaySpec_cxx; }
 // Forward declaration of `SnackbarHandle` to properly resolve imports.
@@ -154,6 +158,8 @@ namespace margelo::nitro::flyck_ui { class HybridIosGaugeSpecSwift; }
 namespace margelo::nitro::flyck_ui { class HybridIosDisclosureSpecSwift; }
 // Forward declaration of `HybridIosPopoverSpecSwift` to properly resolve imports.
 namespace margelo::nitro::flyck_ui { class HybridIosPopoverSpecSwift; }
+// Forward declaration of `HybridIosCarouselSpecSwift` to properly resolve imports.
+namespace margelo::nitro::flyck_ui { class HybridIosCarouselSpecSwift; }
 // Forward declaration of `HybridToastOverlaySpecSwift` to properly resolve imports.
 namespace margelo::nitro::flyck_ui { class HybridToastOverlaySpecSwift; }
 // Forward declaration of `HybridViewControllerSpecSwift` to properly resolve imports.
@@ -381,6 +387,14 @@ namespace margelo::nitro::flyck_ui::swift_bridge {
   std__shared_ptr_margelo__nitro__flyck_ui__HybridIosPopoverSpec_ create_std__shared_ptr_margelo__nitro__flyck_ui__HybridIosPopoverSpec_(void* NON_NULL pointer);
   void* NON_NULL get_std__shared_ptr_margelo__nitro__flyck_ui__HybridIosPopoverSpec_(const std::shared_ptr<HybridObject>& value);
   std::shared_ptr<margelo::nitro::renderer::HybridViewSpecSwift> upcast_IosPopover_to_View(const std__shared_ptr_margelo__nitro__flyck_ui__HybridIosPopoverSpec_& value);
+  using std__shared_ptr_margelo__nitro__flyck_ui__HybridIosCarouselSpec_ = std::shared_ptr<margelo::nitro::flyck_ui::HybridIosCarouselSpecSwift>;
+  using std__weak_ptr_margelo__nitro__flyck_ui__HybridIosCarouselSpec_ = std::weak_ptr<margelo::nitro::flyck_ui::HybridIosCarouselSpecSwift>;
+  inline std__weak_ptr_margelo__nitro__flyck_ui__HybridIosCarouselSpec_ weakify_std__shared_ptr_margelo__nitro__flyck_ui__HybridIosCarouselSpec_(const std__shared_ptr_margelo__nitro__flyck_ui__HybridIosCarouselSpec_& value) {
+    return value;
+  }
+  std__shared_ptr_margelo__nitro__flyck_ui__HybridIosCarouselSpec_ create_std__shared_ptr_margelo__nitro__flyck_ui__HybridIosCarouselSpec_(void* NON_NULL pointer);
+  void* NON_NULL get_std__shared_ptr_margelo__nitro__flyck_ui__HybridIosCarouselSpec_(const std::shared_ptr<HybridObject>& value);
+  std::shared_ptr<margelo::nitro::renderer::HybridViewSpecSwift> upcast_IosCarousel_to_View(const std__shared_ptr_margelo__nitro__flyck_ui__HybridIosCarouselSpec_& value);
   using std__shared_ptr_margelo__nitro__flyck_ui__HybridToastOverlaySpec_ = std::shared_ptr<margelo::nitro::flyck_ui::HybridToastOverlaySpecSwift>;
   using std__weak_ptr_margelo__nitro__flyck_ui__HybridToastOverlaySpec_ = std::weak_ptr<margelo::nitro::flyck_ui::HybridToastOverlaySpecSwift>;
   inline std__weak_ptr_margelo__nitro__flyck_ui__HybridToastOverlaySpec_ weakify_std__shared_ptr_margelo__nitro__flyck_ui__HybridToastOverlaySpec_(const std__shared_ptr_margelo__nitro__flyck_ui__HybridToastOverlaySpec_& value) {

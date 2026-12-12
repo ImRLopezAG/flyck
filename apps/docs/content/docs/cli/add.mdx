@@ -1,0 +1,30 @@
+---
+icon: PackagePlus
+title: flyck add
+description: "Install a feature package, add its app.json entry and run setup."
+---
+
+<Status kind="implemented" />
+
+```npm
+npx flyck add <name>
+```
+
+`flyck add <name>` takes a feature name (`notifications`) or its full package name (`@flyck/notifications`). It rejects URLs, git and file specifiers, and anything that isn't an `@flyck/*` package name.
+
+It does four things, in order:
+
+1. **Writes the dependency.** It adds `@flyck/<name>` to the app's own `package.json` `dependencies`, since Nitro UI links native modules only from the app's own dependencies. Inside a workspace it writes `workspace:*`; anywhere else it pins the exact version of the installed `flyck`.
+2. **Installs.** It runs the app's package manager (`bun`, `npm`, `pnpm` or `yarn`, from `packageManager` or the lockfile) with no shell, and skips this when the right version is already installed.
+3. **Adds the `app.json` plugin entry**, once, if the package declares a default plugin.
+4. **Runs [setup](/docs/cli/setup).** Commit what it writes.
+
+```npm
+npx flyck add notifications
+```
+
+A package with no CLI declaration (`ui`, `style` and `forms`) is added as a dependency only. `@flyck/devtools` and `@flyck/testing` are devDependencies, which `flyck add` doesn't write: install them with your package manager's `-d` flag.
+
+There is no `flyck remove`. [Adding features](/docs/guides/adding-features) covers what each package needs by hand, how removing a package cleans up, and why plugins are trusted code.
+
+**Exit code:** 0, or 1 on an error.

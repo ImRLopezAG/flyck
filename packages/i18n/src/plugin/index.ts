@@ -23,13 +23,17 @@ export interface I18nPluginContext {
 }
 
 export interface I18nPluginOptions {
-  /** The locale messages are written in. Must be one of `locales`. Defaults to `en`. */
+  /**
+   * The locale messages are written in. Must be one of `locales`.
+   * @defaultValue "en"
+   */
   sourceLocale?: string;
   /** Every locale the app ships, including `sourceLocale`. */
   locales: readonly string[];
   /**
-   * Where catalogs live, relative to `srcDirectory`. Defaults to `locales`. The default locale's
-   * text is the `messages.pot` template; each other locale is `<locale>.po`.
+   * Where catalogs live, relative to `srcDirectory`. The default locale's text is the `messages.pot`
+   * template; each other locale is `<locale>.po`.
+   * @defaultValue "locales"
    */
   catalogsDir?: string;
   /** Globs of source files to extract, relative to the app root. Defaults to every TS file under `srcDirectory`. */

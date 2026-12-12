@@ -1,0 +1,19 @@
+{
+  "version": 2,
+  "classes": {
+    "FileSystem": {
+      "android": {
+        "implementation": {
+          "className": "HybridFileSystem"
+        },
+        "language": "kotlin"
+      },
+      "apple": {
+        "implementation": {
+          "className": "HybridFileSystem"
+        },
+        "language": "swift"
+      }
+    }
+  }
+}

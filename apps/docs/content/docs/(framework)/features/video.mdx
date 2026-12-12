@@ -1,0 +1,96 @@
+---
+title: Video
+description: A video player view with native controls, and play, pause and seek from a ref, through @flyck/video.
+platforms: [ios, android]
+package: "@flyck/video"
+---
+
+<Status kind="implemented" />
+
+`@flyck/video` plays video in a view: `AVPlayer` on iOS and Media3 ExoPlayer on Android. It plays local files, progressive downloads and HLS streams, with the system playback controls or none.
+
+```sh
+bunx flyck add video
+```
+
+It is its own package because Media3 adds to an Android app's size (see [Size](#size)). Apps that don't play video don't ship it.
+
+## Playing a video
+
+```tsx
+import { useRef } from "react";
+import { Video, type VideoRef } from "@flyck/video";
+
+function Clip() {
+  const player = useRef<VideoRef>(null);
+  return (
+    <Video
+      ref={player}
+      source="https://example.com/clip.mp4"
+      controls
+      contentFit="contain"
+      layout={{ width: "100%", aspectRatio: 16 / 9 }}
+      onStatus={({ status, duration }) => console.log(status, duration)}
+      onProgress={({ currentTime }) => setTime(currentTime)}
+      onEnd={() => console.log("done")}
+    />
+  );
+}
+```
+
+| Prop | Default | Meaning |
+| --- | --- | --- |
+| `source` | | An `https://`, `http://` or `file://` URL, or `{ uri, headers }`. `null` unloads the video. |
+| `controls` | `false` | Shows the system controls: play and pause, the timeline, and on iOS AirPlay and the volume. |
+| `autoplay` | `false` | Starts playing as soon as the video is ready. |
+| `loop` | `false` | Starts again at the end. `onEnd` is still called each time. |
+| `muted` | `false` | |
+| `contentFit` | `"contain"` | `contain` shows the whole frame letterboxed, `cover` fills the view and crops, `fill` stretches. |
+| `onStatus` | | `{ status, duration, error? }` on each change of status. `duration` is in seconds, 0 until known. |
+| `onProgress` | | `{ currentTime, duration }` about four times a second while playing, and after each seek. |
+| `onEnd` | | Called when playback reaches the end. |
+
+`status` is one of `idle`, `loading`, `ready`, `playing`, `buffering` (a stall during playback), `paused`, `ended` or `error` (with `error` set to a message).
+
+## Controlling playback
+
+The ref plays, pauses and seeks:
+
+```ts
+player.current?.play();
+player.current?.pause();
+await player.current?.seek(30); // seconds, clamped to the video
+await player.current?.replay(); // back to the start, playing
+player.current?.currentTime; // seconds
+player.current?.duration; // seconds, 0 until known
+```
+
+- **`seek`** resolves once the player is at the new time.
+  - A seek made before the video is ready waits, and applies when the video is ready. A newer seek replaces it.
+  - It rejects when there is no source or after an error.
+- **`play`** after an error loads the source again, such as once the network is back.
+
+## On and off screen
+
+- **Leaving the window**, such as when the screen is popped, releases the player and its decoder. Coming back creates the player again at the same position, playing if it was.
+- **Off-screen views** that never appear don't create a player.
+- **On Android**, playback pauses while the app is in the background and resumes when the app returns.
+- **Audio:** an unmuted video takes audio focus on Android. On iOS it switches the audio session to playback, so it plays with the ring switch on silent; an audio category the app set for something else, such as recording, is left alone. A muted video leaves other apps' audio playing.
+
+## Size
+
+Media3's ExoPlayer, its UI and its HLS support add to the Android download. iOS uses AVKit, which is part of the system. Measured on the hello-world example in a release build, with one `Video` on screen, against the same app without the package:
+
+| | Added |
+| --- | --- |
+| Android download (arm64, from the App Bundle) | 714 KB |
+| iOS app (zipped) | 61 KB |
+
+## Not supported yet
+
+- Picture in picture, background audio, DRM and subtitles.
+- Full-screen playback from the controls. Lay the view out full screen instead.
+
+## Testing
+
+The native view needs the native runtime. In unit tests, render a stand-in or mock `@flyck/video`.

@@ -1,16 +1,22 @@
 import defaultMdxComponents from "fumadocs-ui/mdx";
-import { DocsBody } from "fumadocs-ui/layouts/notebook/page";
+import { DocsBody } from "fumadocs-ui/layouts/spacious/page";
 import { Tab, Tabs } from "fumadocs-ui/components/tabs";
 import { Step, Steps } from "fumadocs-ui/components/steps";
+import { TypeTable } from "fumadocs-ui/components/type-table";
+import * as Twoslash from "fumadocs-twoslash/ui";
 import type { MDXComponents } from "mdx/types";
 import { Status } from "./status";
 import { File, Files, Folder } from "./files";
 import { DeviceMedia } from "./device-media";
+import { ComponentPreview } from "./component-preview";
 import { FlyckVersion, StarterDependencies } from "./versions";
+import { ApiMeta, ApiTable } from "./api";
 
 export function getMDXComponents(components?: MDXComponents) {
   return {
     ...defaultMdxComponents,
+    ...Twoslash,
+    TypeTable,
     Tab,
     Tabs,
     Step,
@@ -22,6 +28,9 @@ export function getMDXComponents(components?: MDXComponents) {
     FlyckVersion,
     StarterDependencies,
     DeviceMedia,
+    ComponentPreview,
+    ApiMeta,
+    ApiTable,
     ...components,
   } satisfies MDXComponents;
 }
