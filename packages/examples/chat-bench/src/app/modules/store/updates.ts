@@ -1,8 +1,8 @@
 // Status updates and channels for the Updates tab, as a store. Every name, caption and place is
 // invented for the example; the pictures are the generated landscapes in public/photos.
 import { createStore, useSelector } from "flyck/store";
-import { photos } from "../../lib/assets";
-import { PEOPLE, type Avatar } from "../../lib/directory";
+import { photos } from "../../../lib/assets";
+import { PEOPLE, type Avatar } from "../../../lib/directory";
 
 const photoAt = (index: number) => photos[`photo_${String((index % 12) + 1).padStart(2, "0")}.png`]!;
 

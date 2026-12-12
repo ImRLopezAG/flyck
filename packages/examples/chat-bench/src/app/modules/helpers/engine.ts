@@ -1,6 +1,6 @@
 import type { ListItem } from "nitro-ui-renderer";
 import { clock, dayNumber, duration, metaRoom, withMetaRoom } from "./format";
-import { isPlain, parseRich, shownText, withPlainTail, type RichRun } from "./richText";
+import { isPlain, parseRich, shownText, withPlainTail, type RichRun } from "./rich-text";
 import {
   PHOTO_WIDTH,
   photoHeight,

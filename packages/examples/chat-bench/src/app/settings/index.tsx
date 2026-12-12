@@ -2,7 +2,7 @@ import { useT } from "@flyck/i18n";
 import { createFileRoute, useRouter } from "flyck";
 import { Form, ListItem, Section } from "@flyck/ui";
 import { ScrollView, ScrollViewContent } from "nitro-ui-renderer";
-import { SETTINGS_PAGES, useSettingsTitles, type SettingsPage } from "./modules/settingsPages";
+import { SETTINGS_PAGES, useSettingsTitles, type SettingsPage } from "./modules/helpers/settings-pages";
 
 // The settings home: a native search field in the bar filters the rows (`?q=`), and each row
 // pushes its page inside the modal.

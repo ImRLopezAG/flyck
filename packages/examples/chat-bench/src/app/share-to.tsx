@@ -4,11 +4,11 @@ import { createFileRoute, useRouter } from "flyck";
 import { Form, ListItem, Section } from "@flyck/ui";
 import { ScrollView, ScrollViewContent } from "nitro-ui-renderer";
 import { useEffect } from "react";
-import { signedIn } from "./modules/guard";
-import { clearIncomingShare, useIncomingShare } from "./modules/incoming";
+import { signedIn } from "./modules/helpers/guard";
+import { clearIncomingShare, useIncomingShare } from "./modules/store/incoming";
 import { useChats } from "../lib/store";
 import { Avatar } from "../components/ui";
-import { chatFor, send, sendPicked } from "./modules/chat/conversation";
+import { chatFor, send, sendPicked } from "./modules/helpers/conversation";
 import type { PickedMedia } from "flyck/device";
 
 // "Share to…": what another app shared, and the chats to send it to. Picking one sends it through

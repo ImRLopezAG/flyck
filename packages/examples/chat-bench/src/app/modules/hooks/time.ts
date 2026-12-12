@@ -1,6 +1,6 @@
 import { useLocale, useT } from "@flyck/i18n";
 import { useMemo } from "react";
-import { listTime, type TimeWords } from "../../lib/store";
+import { listTime, type TimeWords } from "../../../lib/store";
 
 /** `listTime` in the app's language: "Yesterday" and the weekdays translated. */
 export function useListTime(): (minutesAgo: number) => string {

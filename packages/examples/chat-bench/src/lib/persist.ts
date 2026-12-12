@@ -1,5 +1,5 @@
 import database from "./database";
-import type { SendStatus } from "../app/modules/chat/engine";
+import type { SendStatus } from "../app/modules/helpers/engine";
 import { CHATS, type ChatSummary } from "./directory";
 import {
   DEFAULT_PREFERENCES,

@@ -13,8 +13,8 @@ import {
   statusOf,
   toggleFollow,
   updatesStore,
-} from "../src/app/modules/updates";
-import { storyPlayer, STORY_MS } from "../src/app/modules/storyPlayer";
+} from "../src/app/modules/store/updates";
+import { storyPlayer, STORY_MS } from "../src/app/story.$id/modules/store/story-player";
 import { YOU_PAGES } from "../src/app/_tabs/you/page.$page";
 
 // The Updates tab (status groups, channels, the status viewer) and the You tab's rows.

@@ -2,7 +2,7 @@
 import { describe, expect, it } from "bun:test";
 import { CHATS } from "../src/lib/directory";
 import { mergeChatState, parseStored } from "../src/lib/persistRules";
-import { formatBytes } from "../src/app/settings/modules/units";
+import { formatBytes } from "../src/app/settings/$page/modules/helpers/units";
 
 describe("stored state", () => {
   it("puts stored flags over the directory's chats and ignores unknown chats", () => {

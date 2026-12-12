@@ -1,5 +1,5 @@
 import { createFileRoute } from "flyck";
-import { tabIcon } from "../modules/tabIcon";
+import { tabIcon } from "../modules/helpers/tab-icon";
 import { unreadCount } from "../../../lib/store";
 
 // The Chats tab's stack. Its badge counts unread chats; the list invalidates the router when

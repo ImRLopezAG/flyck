@@ -1,10 +1,10 @@
 import { stylex } from "@flyck/style";
 import { useExperiment } from "@flyck/flags";
 import { useT } from "@flyck/i18n";
-import { useListTime } from "../../../modules/time";
+import { useListTime } from "../../../modules/hooks/time";
 import { AccessibleView, createFileRoute, Link, openDrawer, useRouter, useTheme } from "flyck";
 import { Platform } from "nitro-ui-core";
-import { NewChatFab } from "./modules/NewChatFab";
+import { NewChatFab } from "./index/modules/components/new-chat-fab";
 import { ContextMenu, SwipeActions } from "@flyck/ui";
 import { ScrollView, ScrollViewContent, Text, TapGestureRecognizer, View } from "nitro-ui-renderer";
 import { useEffect, useMemo, useRef } from "react";

@@ -6,12 +6,12 @@ import { spotlight } from "@flyck/spotlight";
 import { routeTree } from "../src/routeTree.gen";
 import { env } from "../src/lib/env";
 import { chatStore } from "../src/lib/store";
-import { indexChats } from "../src/app/modules/search";
+import { indexChats } from "../src/app/modules/helpers/search";
 import { storedMessages } from "../src/lib/persist";
-import { countSend, REVIEW_AFTER_SENDS } from "../src/app/modules/chat/review";
+import { countSend, REVIEW_AFTER_SENDS } from "../src/app/modules/helpers/review";
 import { getPreferences, setPreference } from "../src/lib/preferences";
 import { setTelemetryConsent } from "../src/lib/telemetry";
-import { deliverIncoming } from "../src/app/modules/incomingMessages";
+import { deliverIncoming } from "../src/app/modules/helpers/incoming-messages";
 
 // The rest of the app's features: notification replies, system search, the calls screens,
 // configuration, the review request, usage-data consent and simulated arrivals.

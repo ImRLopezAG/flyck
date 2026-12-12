@@ -4,7 +4,7 @@ import { createFileRoute } from "flyck";
 import { Button, Form, ListItem, ProgressView, Section, toast } from "@flyck/ui";
 import { ScrollView, ScrollViewContent, View } from "nitro-ui-renderer";
 import { useState } from "react";
-import { signedIn } from "./modules/guard";
+import { signedIn } from "./modules/helpers/guard";
 
 // The Premium sheet, opened from You › Subscriptions: the subscription from the store (StoreKit 2
 // on iOS, with Premium.storekit for testing in Xcode; Play Billing on Android), buy, restore and

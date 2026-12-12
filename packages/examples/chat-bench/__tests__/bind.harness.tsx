@@ -2,8 +2,8 @@ import "./app";
 import { describe, expect, it, waitFor } from "nitro-ui-harness";
 import { renderRouter } from "@flyck/testing";
 import { routeTree } from "../src/routeTree.gen";
-import { CONTACT, resetChat } from "../src/app/modules/chat/conversation";
-import { bindStats, resetBindStats } from "../src/app/_tabs/chats/modules/bindStats";
+import { CONTACT, resetChat } from "../src/app/modules/helpers/conversation";
+import { bindStats, resetBindStats } from "../src/app/_tabs/chats/$chatId/modules/helpers/bind-stats";
 
 // Bind cost on device (debug build): jumps through two pages of history a screen at a time, so
 // every step binds a screenful of fresh rows, then reports per-type timings.

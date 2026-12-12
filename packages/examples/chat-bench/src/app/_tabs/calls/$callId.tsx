@@ -3,7 +3,7 @@ import { createFileRoute, notFound, useRouter } from "flyck";
 import { Form, ListItem, Section } from "@flyck/ui";
 import { ScrollView, ScrollViewContent, View } from "nitro-ui-renderer";
 import { CALLS, person } from "../../../lib/directory";
-import { useListTime } from "../../modules/time";
+import { useListTime } from "../../modules/hooks/time";
 import { Avatar, Title } from "../../../components/ui";
 
 const minutes = (seconds: number) => `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;

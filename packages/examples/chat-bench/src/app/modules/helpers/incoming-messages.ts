@@ -1,9 +1,9 @@
 import { schedule } from "@flyck/notifications";
 import { permissions } from "@flyck/permissions";
-import { conversationMessages } from "./chat/conversation";
-import { person } from "../../lib/directory";
-import { getPreferences } from "../../lib/preferences";
-import { chatStore, updateChat } from "../../lib/store";
+import { conversationMessages } from "./conversation";
+import { person } from "../../../lib/directory";
+import { getPreferences } from "../../../lib/preferences";
+import { chatStore, updateChat } from "../../../lib/store";
 
 // Messages from the other chats, simulated: the app has no server. Every so often one arrives in
 // a chat other than the benchmark conversation (which receives its own every second while open):

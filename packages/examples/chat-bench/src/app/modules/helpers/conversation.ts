@@ -7,7 +7,7 @@ import { wallNow } from "./format";
 import { chatLayout, FONT_SIZES } from "./metrics";
 import { getPreferences, onPreferencesChange } from "../../../lib/preferences";
 import { storedMessages } from "../../../lib/persist";
-import { failMessage, onMessageStatus, retry, sendText, sendVoice, type VoiceNote } from "./outbox";
+import { failMessage, onMessageStatus, retry, sendText, sendVoice, type VoiceNote } from "../store/outbox";
 import { onUploadProgress, uploadMedia, type UploadWords } from "./uploads";
 import type { PickedMedia } from "flyck/device";
 

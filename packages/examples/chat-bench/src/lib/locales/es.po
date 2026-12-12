@@ -27,7 +27,7 @@ msgid "Supervision"
 msgstr "Supervisión"
 
 #: src/app/settings/$page.tsx
-#: src/app/settings/modules/settingsPages.ts
+#: src/app/settings/modules/helpers/settings-pages.ts
 msgctxt "-mLiOr"
 msgid "Feature flags"
 msgstr "Funciones experimentales"
@@ -37,7 +37,7 @@ msgctxt "-teG98"
 msgid "The purchase did not go through"
 msgstr "La compra no se completó"
 
-#: src/app/_tabs/chats/modules/ConversationScreen.tsx
+#: src/app/_tabs/chats/$chatId/modules/components/conversation-screen.tsx
 msgctxt "040rfl"
 msgid "Jun"
 msgstr "jun"
@@ -49,7 +49,7 @@ msgctxt "0HT-Ib"
 msgid "Archived"
 msgstr "Archivados"
 
-#: src/app/modules/RootEffects.tsx
+#: src/app/modules/components/root-effects.tsx
 msgctxt "0JLibV"
 msgid "Share usage data?"
 msgstr "¿Compartir datos de uso?"
@@ -64,7 +64,7 @@ msgctxt "0mn2Gp"
 msgid "Clear sent messages?"
 msgstr "¿Borrar los mensajes enviados?"
 
-#: src/app/_tabs/chats/modules/ConversationScreen.tsx
+#: src/app/_tabs/chats/$chatId/modules/components/conversation-screen.tsx
 msgctxt "1Aday2"
 msgid "Sun"
 msgstr "dom"
@@ -100,12 +100,12 @@ msgid "Parental controls are coming in a later version."
 msgstr "El control parental llegará en una versión posterior."
 
 #: src/app/settings/$page.tsx
-#: src/app/settings/modules/settingsPages.ts
+#: src/app/settings/modules/helpers/settings-pages.ts
 msgctxt "2GURQY"
 msgid "Appearance"
 msgstr "Apariencia"
 
-#: src/app/_tabs/chats/modules/ConversationScreen.tsx
+#: src/app/_tabs/chats/$chatId/modules/components/conversation-screen.tsx
 msgctxt "2NqUgh"
 msgid "Wed"
 msgstr "mié"
@@ -120,7 +120,7 @@ msgctxt "2dn_6f"
 msgid "Group chats and people into lists."
 msgstr ""
 
-#: src/app/_tabs/chats/modules/ConversationScreen.tsx
+#: src/app/_tabs/chats/$chatId/modules/components/conversation-screen.tsx
 msgctxt "2eQSom"
 msgid "Aug"
 msgstr "ago"
@@ -146,7 +146,7 @@ msgctxt "39iqgC"
 msgid "The size of the messages in a conversation."
 msgstr "El tamaño de los mensajes en una conversación."
 
-#: src/app/_tabs/chats/modules/ConversationScreen.tsx
+#: src/app/_tabs/chats/$chatId/modules/components/conversation-screen.tsx
 msgctxt "3Hv4Fb"
 msgid "Sat"
 msgstr "sáb"
@@ -166,7 +166,7 @@ msgctxt "3cc4Ct"
 msgid "Light"
 msgstr "Claro"
 
-#: src/app/_tabs/chats/modules/ConversationScreen.tsx
+#: src/app/_tabs/chats/$chatId/modules/components/conversation-screen.tsx
 msgctxt "3mcx52"
 msgid "Jan"
 msgstr "ene"
@@ -187,7 +187,7 @@ msgctxt "450Fty"
 msgid "None"
 msgstr "Ninguna"
 
-#: src/app/_tabs/chats/modules/ConversationScreen.tsx
+#: src/app/_tabs/chats/$chatId/modules/components/conversation-screen.tsx
 #: src/app/new-chat.tsx
 #: src/app/settings/$page.tsx
 #: src/app/share-to.tsx
@@ -216,7 +216,7 @@ msgctxt "4gkEQd"
 msgid "Could not share the contact"
 msgstr "No se pudo compartir el contacto"
 
-#: src/app/_tabs/chats/modules/ConversationScreen.tsx
+#: src/app/_tabs/chats/$chatId/modules/components/conversation-screen.tsx
 msgctxt "4l6vz1"
 msgid "Copy"
 msgstr "Copiar"
@@ -256,13 +256,13 @@ msgctxt "6JtT-q"
 msgid "Keep chats archived"
 msgstr "Mantener chats archivados"
 
-#: src/app/_tabs/chats/modules/ConversationScreen.tsx
+#: src/app/_tabs/chats/$chatId/modules/components/conversation-screen.tsx
 msgctxt "6Uae_q"
 msgid "Oct"
 msgstr "oct"
 
-#: src/app/_tabs/chats/modules/ConversationScreen.tsx
-#: src/app/modules/time.ts
+#: src/app/_tabs/chats/$chatId/modules/components/conversation-screen.tsx
+#: src/app/modules/hooks/time.ts
 msgctxt "6dIxDP"
 msgid "Yesterday"
 msgstr "Ayer"
@@ -277,7 +277,7 @@ msgctxt "6uf9BU"
 msgid "Back to the chats"
 msgstr "Volver a los chats"
 
-#: src/app/_tabs/chats/modules/rows.tsx
+#: src/app/_tabs/chats/$chatId/modules/components/rows.tsx
 msgctxt "77c38U"
 msgid "Uploading… {percent}%"
 msgstr "Subiendo… {percent}%"
@@ -293,7 +293,7 @@ msgctxt "7KXsY9"
 msgid "Communities"
 msgstr "Comunidades"
 
-#: src/app/modules/RootEffects.tsx
+#: src/app/modules/components/root-effects.tsx
 msgctxt "7YoJqO"
 msgid "Flyck Chat shows a notification when a message arrives, with a Reply button."
 msgstr "Flyck Chat muestra una notificación cuando llega un mensaje, con un botón Responder."
@@ -313,7 +313,7 @@ msgctxt "8mpV8d"
 msgid "Reaction notifications"
 msgstr "Notificaciones de reacciones"
 
-#: src/app/_tabs/chats/modules/ConversationScreen.tsx
+#: src/app/_tabs/chats/$chatId/modules/components/conversation-screen.tsx
 msgctxt "8saYYE"
 msgid "Could not share the message"
 msgstr "No se pudo compartir el mensaje"
@@ -323,7 +323,7 @@ msgctxt "8xcozr"
 msgid "Custom chat themes"
 msgstr "Temas de chat personalizados"
 
-#: src/app/modules/RootEffects.tsx
+#: src/app/modules/components/root-effects.tsx
 #: src/app/story.$id.tsx
 msgctxt "9HU8vw"
 msgid "Reply"
@@ -334,8 +334,8 @@ msgctxt "9LwukY"
 msgid "last seen recently"
 msgstr "últ. vez recientemente"
 
-#: src/app/_tabs/chats/modules/ConversationScreen.tsx
-#: src/app/modules/RootEffects.tsx
+#: src/app/_tabs/chats/$chatId/modules/components/conversation-screen.tsx
+#: src/app/modules/components/root-effects.tsx
 msgctxt "9WRlF4"
 msgid "Send"
 msgstr "Enviar"
@@ -348,13 +348,13 @@ msgstr "Flyck Chat graba mensajes de voz con el micrófono."
 #: src/app/_tabs/chats/_lists/index.tsx
 #: src/app/_tabs/chats/route.tsx
 #: src/app/settings/$page.tsx
-#: src/app/settings/modules/settingsPages.ts
+#: src/app/settings/modules/helpers/settings-pages.ts
 msgctxt "ABAQyo"
 msgid "Chats"
 msgstr "Chats"
 
 #: src/app/_tabs/chats/_lists/index.tsx
-#: src/app/_tabs/chats/_lists/modules/NewChatFab.android.tsx
+#: src/app/_tabs/chats/_lists/index/modules/components/new-chat-fab.android.tsx
 #: src/app/new-chat.tsx
 msgctxt "ATDyLP"
 msgid "New chat"
@@ -381,7 +381,7 @@ msgctxt "BgPDno"
 msgid "Help centre"
 msgstr "Centro de ayuda"
 
-#: src/app/_tabs/chats/modules/ConversationScreen.tsx
+#: src/app/_tabs/chats/$chatId/modules/components/conversation-screen.tsx
 msgctxt "BgZV6K"
 msgid "Send voice message"
 msgstr "Enviar mensaje de voz"
@@ -396,7 +396,7 @@ msgctxt "Bst2wC"
 msgid "Unlike"
 msgstr ""
 
-#: src/app/_tabs/chats/modules/ConversationScreen.tsx
+#: src/app/_tabs/chats/$chatId/modules/components/conversation-screen.tsx
 msgctxt "C4ENlv"
 msgid "Tue"
 msgstr "mar"
@@ -439,13 +439,13 @@ msgid "Storage"
 msgstr "Almacenamiento"
 
 #: src/app/_tabs/you/profile.tsx
-#: src/app/modules/chat/pickMedia.ts
+#: src/app/modules/hooks/pick-media.ts
 msgctxt "DbcXpC"
 msgid "Could not open your photos"
 msgstr "No se pudieron abrir tus fotos"
 
 #: src/app/settings/$page.tsx
-#: src/app/settings/modules/settingsPages.ts
+#: src/app/settings/modules/helpers/settings-pages.ts
 msgctxt "DkEMxx"
 msgid "Help and feedback"
 msgstr "Ayuda y comentarios"
@@ -466,7 +466,7 @@ msgid "Restrict contacts"
 msgstr "Restringir contactos"
 
 #: src/app/settings/$page.tsx
-#: src/app/settings/modules/settingsPages.ts
+#: src/app/settings/modules/helpers/settings-pages.ts
 msgctxt "F0-sCj"
 msgid "Parental controls"
 msgstr "Control parental"
@@ -476,7 +476,7 @@ msgctxt "FA1ka8"
 msgid "{name} on Flyck Chat: {phone}"
 msgstr "{name} en Flyck Chat: {phone}"
 
-#: src/app/_tabs/chats/modules/ConversationScreen.tsx
+#: src/app/_tabs/chats/$chatId/modules/components/conversation-screen.tsx
 msgctxt "FC0AP4"
 msgid "Thu"
 msgstr "jue"
@@ -486,7 +486,7 @@ msgctxt "FhFxiO"
 msgid "Enter the {length}-digit code."
 msgstr "Introduce el código de {length} dígitos."
 
-#: src/app/_tabs/chats/modules/rows.tsx
+#: src/app/_tabs/chats/$chatId/modules/components/rows.tsx
 msgctxt "FtxQYf"
 msgid "Share photo"
 msgstr "Compartir foto"
@@ -502,7 +502,7 @@ msgctxt "G5_5eb"
 msgid "What's new"
 msgstr ""
 
-#: src/app/modules/time.ts
+#: src/app/modules/hooks/time.ts
 msgctxt "GGkrk7"
 msgid "{count}h ago"
 msgstr ""
@@ -595,7 +595,7 @@ msgid "Chat wallpaper"
 msgstr "Fondo de chat"
 
 #: src/app/_tabs/chats/_lists/index.tsx
-#: src/app/_tabs/chats/modules/ConversationScreen.tsx
+#: src/app/_tabs/chats/$chatId/modules/components/conversation-screen.tsx
 #: src/app/attach.$chatId.tsx
 msgctxt "J6ywQ3"
 msgid "Camera"
@@ -665,7 +665,7 @@ msgctxt "Lf81FX"
 msgid "{count, plural, one {# file} other {# files}}"
 msgstr "{count, plural, one {# archivo} other {# archivos}}"
 
-#: src/app/modules/RootEffects.tsx
+#: src/app/modules/components/root-effects.tsx
 msgctxt "LfvLvV"
 msgid "Don't share"
 msgstr "No compartir"
@@ -696,7 +696,7 @@ msgid "Flyck Chat shares your location in a chat."
 msgstr ""
 
 #: src/app/settings/$page.tsx
-#: src/app/settings/modules/settingsPages.ts
+#: src/app/settings/modules/helpers/settings-pages.ts
 msgctxt "NAidKb"
 msgid "Notifications"
 msgstr "Notificaciones"
@@ -706,7 +706,7 @@ msgctxt "Ns9FIs"
 msgid "Asks for Face ID, Touch ID or your fingerprint when you come back after 15 seconds away."
 msgstr "Pide Face ID, Touch ID o tu huella cuando vuelves tras 15 segundos fuera."
 
-#: src/app/_tabs/chats/modules/ConversationScreen.tsx
+#: src/app/_tabs/chats/$chatId/modules/components/conversation-screen.tsx
 msgctxt "Ntypeb"
 msgid "Mar"
 msgstr "mar"
@@ -726,14 +726,14 @@ msgctxt "OJv8zZ"
 msgid "Usernames"
 msgstr ""
 
-#: src/app/_tabs/chats/modules/ConversationScreen.tsx
+#: src/app/_tabs/chats/$chatId/modules/components/conversation-screen.tsx
 #: src/app/_tabs/you/index.tsx
-#: src/app/modules/RootEffects.tsx
+#: src/app/modules/components/root-effects.tsx
 msgctxt "OKhRC6"
 msgid "Share"
 msgstr "Compartir"
 
-#: src/app/_tabs/chats/modules/ConversationScreen.tsx
+#: src/app/_tabs/chats/$chatId/modules/components/conversation-screen.tsx
 msgctxt "OOkYHt"
 msgid "Nov"
 msgstr "nov"
@@ -743,7 +743,7 @@ msgctxt "OPIp6Z"
 msgid "Dismiss {name}"
 msgstr ""
 
-#: src/app/modules/RootEffects.tsx
+#: src/app/modules/components/root-effects.tsx
 msgctxt "OYIp8J"
 msgid "Anonymous screen views and performance timings help improve Flyck Chat. You can change this in Settings › Privacy."
 msgstr "Las vistas de pantalla anónimas y los tiempos de rendimiento ayudan a mejorar Flyck Chat. Puedes cambiarlo en Ajustes › Privacidad."
@@ -778,22 +778,22 @@ msgctxt "Pe0ogR"
 msgid "Theme"
 msgstr "Tema"
 
-#: src/app/modules/time.ts
+#: src/app/modules/hooks/time.ts
 msgctxt "PrTWWM"
 msgid "{count}m ago"
 msgstr ""
 
-#: src/app/_tabs/chats/modules/ConversationScreen.tsx
+#: src/app/_tabs/chats/$chatId/modules/components/conversation-screen.tsx
 msgctxt "QQmaeF"
 msgid "Record voice message"
 msgstr "Grabar mensaje de voz"
 
-#: src/app/modules/time.ts
+#: src/app/modules/hooks/time.ts
 msgctxt "QrihTZ"
 msgid "Friday"
 msgstr "Viernes"
 
-#: src/app/_tabs/chats/modules/ConversationScreen.tsx
+#: src/app/_tabs/chats/$chatId/modules/components/conversation-screen.tsx
 msgctxt "R2SNet"
 msgid "Stickers"
 msgstr "Stickers"
@@ -841,7 +841,7 @@ msgctxt "SXzcux"
 msgid "Group · {count, plural, one {# member} other {# members}}"
 msgstr "Grupo · {count, plural, one {# miembro} other {# miembros}}"
 
-#: src/app/_tabs/chats/modules/ConversationScreen.tsx
+#: src/app/_tabs/chats/$chatId/modules/components/conversation-screen.tsx
 msgctxt "Sbda6B"
 msgid "Pause recording"
 msgstr "Pausar grabación"
@@ -857,13 +857,13 @@ msgid "They are deleted from this device."
 msgstr "Se eliminan de este dispositivo."
 
 #: src/app/_tabs/calls/$callId.tsx
-#: src/app/_tabs/chats/modules/ConversationScreen.tsx
-#: src/app/modules/RootEffects.tsx
+#: src/app/_tabs/chats/$chatId/modules/components/conversation-screen.tsx
+#: src/app/modules/components/root-effects.tsx
 msgctxt "T7Ry38"
 msgid "Message"
 msgstr "Mensaje"
 
-#: src/app/_tabs/chats/modules/ConversationScreen.tsx
+#: src/app/_tabs/chats/$chatId/modules/components/conversation-screen.tsx
 msgctxt "T8JZHe"
 msgid "Mon"
 msgstr "lun"
@@ -873,7 +873,7 @@ msgctxt "TBEAxc"
 msgid "Flyck Chat takes photos to send in a chat."
 msgstr ""
 
-#: src/app/_tabs/chats/modules/ConversationScreen.tsx
+#: src/app/_tabs/chats/$chatId/modules/components/conversation-screen.tsx
 msgctxt "Tk0HD_"
 msgid "Slide to cancel"
 msgstr "Desliza para cancelar"
@@ -884,13 +884,13 @@ msgid "People see this name in chats and calls."
 msgstr "La gente ve este nombre en chats y llamadas."
 
 #: src/app/settings/$page.tsx
-#: src/app/settings/modules/settingsPages.ts
+#: src/app/settings/modules/helpers/settings-pages.ts
 msgctxt "Tt-GxH"
 msgid "Storage and data"
 msgstr "Almacenamiento y datos"
 
 #: src/app/settings/$page.tsx
-#: src/app/settings/modules/settingsPages.ts
+#: src/app/settings/modules/helpers/settings-pages.ts
 msgctxt "TwyMau"
 msgid "Account"
 msgstr "Cuenta"
@@ -910,7 +910,7 @@ msgctxt "Usub64"
 msgid "{name}, {count, plural, =0 {} one {# unread message,} other {# unread messages,}} {time}, {preview}"
 msgstr "{name}, {count, plural, =0 {} one {# mensaje sin leer,} other {# mensajes sin leer,}} {time}, {preview}"
 
-#: src/app/modules/chat/pickMedia.ts
+#: src/app/modules/hooks/pick-media.ts
 #: src/app/share-to.tsx
 msgctxt "V0D7AM"
 msgid "Uploading a video"
@@ -937,7 +937,7 @@ msgctxt "WKnizP"
 msgid "Chat settings"
 msgstr "Ajustes de chats"
 
-#: src/app/modules/time.ts
+#: src/app/modules/hooks/time.ts
 msgctxt "WMNHPh"
 msgid "Saturday"
 msgstr "Sábado"
@@ -964,7 +964,7 @@ msgctxt "Xzj6Jm"
 msgid "Photo & video library"
 msgstr "Fototeca y vídeos"
 
-#: src/app/modules/time.ts
+#: src/app/modules/hooks/time.ts
 msgctxt "YAgYL6"
 msgid "Tuesday"
 msgstr "Martes"
@@ -974,7 +974,7 @@ msgctxt "YDkqMJ"
 msgid "Incoming"
 msgstr "Entrante"
 
-#: src/app/_tabs/chats/modules/ConversationScreen.tsx
+#: src/app/_tabs/chats/$chatId/modules/components/conversation-screen.tsx
 #: src/app/attach.$chatId.tsx
 msgctxt "Ye0Clm"
 msgid "Attach"
@@ -1053,12 +1053,12 @@ msgctxt "aEXEQK"
 msgid "Require biometrics"
 msgstr "Pedir biometría"
 
-#: src/app/_tabs/chats/modules/ConversationScreen.tsx
+#: src/app/_tabs/chats/$chatId/modules/components/conversation-screen.tsx
 msgctxt "aV_c_P"
 msgid "Sep"
 msgstr "sept"
 
-#: src/app/modules/RootEffects.tsx
+#: src/app/modules/components/root-effects.tsx
 msgctxt "acrOoz"
 msgid "Continue"
 msgstr "Continuar"
@@ -1068,7 +1068,7 @@ msgctxt "aoeQ1h"
 msgid "Your chats stay on this device."
 msgstr "Tus chats se quedan en este dispositivo."
 
-#: src/app/modules/time.ts
+#: src/app/modules/hooks/time.ts
 msgctxt "azMsfM"
 msgid "Monday"
 msgstr "Lunes"
@@ -1083,7 +1083,7 @@ msgctxt "bnrJDv"
 msgid "Voice message ({duration})"
 msgstr "Mensaje de voz ({duration})"
 
-#: src/app/modules/time.ts
+#: src/app/modules/hooks/time.ts
 msgctxt "bxv59V"
 msgid "Just now"
 msgstr ""
@@ -1094,7 +1094,7 @@ msgid "Following"
 msgstr ""
 
 #: src/app/settings/$page.tsx
-#: src/app/settings/modules/settingsPages.ts
+#: src/app/settings/modules/helpers/settings-pages.ts
 msgctxt "cXBJ7U"
 msgid "Privacy"
 msgstr "Privacidad"
@@ -1109,7 +1109,7 @@ msgctxt "dISyHX"
 msgid "Find channels to follow"
 msgstr ""
 
-#: src/app/modules/RootEffects.tsx
+#: src/app/modules/components/root-effects.tsx
 msgctxt "dUCA4K"
 msgid "Not now"
 msgstr "Ahora no"
@@ -1126,7 +1126,7 @@ msgctxt "dy2PVR"
 msgid "Keypad"
 msgstr "Teclado"
 
-#: src/app/_tabs/chats/modules/ConversationScreen.tsx
+#: src/app/_tabs/chats/$chatId/modules/components/conversation-screen.tsx
 msgctxt "e1BheQ"
 msgid "Slide up to lock"
 msgstr "Desliza hacia arriba para bloquear"
@@ -1206,7 +1206,7 @@ msgctxt "g5pX-a"
 msgid "About"
 msgstr "Info."
 
-#: src/app/_tabs/chats/modules/ConversationScreen.tsx
+#: src/app/_tabs/chats/$chatId/modules/components/conversation-screen.tsx
 msgctxt "g7daoL"
 msgid "Dec"
 msgstr "dic"
@@ -1249,7 +1249,7 @@ msgctxt "hCdwQ_"
 msgid "Your lists"
 msgstr "Tus listas"
 
-#: src/app/_tabs/chats/modules/ConversationScreen.tsx
+#: src/app/_tabs/chats/$chatId/modules/components/conversation-screen.tsx
 msgctxt "hFYE2M"
 msgid "Fri"
 msgstr "vie"
@@ -1288,12 +1288,12 @@ msgctxt "hzmswI"
 msgid "Groups"
 msgstr "Grupos"
 
-#: src/app/_tabs/chats/modules/ConversationScreen.tsx
+#: src/app/_tabs/chats/$chatId/modules/components/conversation-screen.tsx
 msgctxt "i1Pl08"
 msgid "Delete recording"
 msgstr "Eliminar grabación"
 
-#: src/app/_tabs/chats/modules/ConversationScreen.tsx
+#: src/app/_tabs/chats/$chatId/modules/components/conversation-screen.tsx
 msgctxt "iPtQUl"
 msgid "Jul"
 msgstr "jul"
@@ -1328,7 +1328,7 @@ msgctxt "itPgxd"
 msgid "Profile"
 msgstr "Perfil"
 
-#: src/app/modules/chat/pickMedia.ts
+#: src/app/modules/hooks/pick-media.ts
 #: src/app/share-to.tsx
 msgctxt "iuv1Hg"
 msgid "Sending to Flyck Chat"
@@ -1370,7 +1370,7 @@ msgid "You"
 msgstr "Tú"
 
 #: src/app/settings/$page.tsx
-#: src/app/settings/modules/settingsPages.ts
+#: src/app/settings/modules/helpers/settings-pages.ts
 msgctxt "kMbI1q"
 msgid "Invite a friend"
 msgstr "Invitar a un amigo"
@@ -1390,7 +1390,7 @@ msgctxt "kjUNOW"
 msgid "Waiting for approval"
 msgstr "Esperando aprobación"
 
-#: src/app/_tabs/chats/modules/ConversationScreen.tsx
+#: src/app/_tabs/chats/$chatId/modules/components/conversation-screen.tsx
 msgctxt "knm7YZ"
 msgid "Resume recording"
 msgstr "Reanudar grabación"
@@ -1410,7 +1410,7 @@ msgctxt "lFK6jq"
 msgid "Doodles"
 msgstr "Dibujos"
 
-#: src/app/_tabs/chats/modules/ConversationScreen.tsx
+#: src/app/_tabs/chats/$chatId/modules/components/conversation-screen.tsx
 msgctxt "lsI6-i"
 msgid "Feb"
 msgstr "feb"
@@ -1420,7 +1420,7 @@ msgctxt "lwx9HN"
 msgid "Kept across launches."
 msgstr "Se mantiene entre inicios."
 
-#: src/app/modules/time.ts
+#: src/app/modules/hooks/time.ts
 msgctxt "lxblgl"
 msgid "Wednesday"
 msgstr "Miércoles"
@@ -1440,7 +1440,7 @@ msgctxt "mGwyjW"
 msgid "Flyck Chat sends photos you pick."
 msgstr ""
 
-#: src/app/modules/time.ts
+#: src/app/modules/hooks/time.ts
 msgctxt "mJR06P"
 msgid "Sunday"
 msgstr "Domingo"
@@ -1485,7 +1485,7 @@ msgctxt "p-ITMR"
 msgid "My Flyck Chat profile"
 msgstr "Mi perfil de Flyck Chat"
 
-#: src/app/_tabs/chats/modules/ConversationScreen.tsx
+#: src/app/_tabs/chats/$chatId/modules/components/conversation-screen.tsx
 msgctxt "p556q3"
 msgid "Copied"
 msgstr "Copiado"
@@ -1520,12 +1520,12 @@ msgctxt "qAF84R"
 msgid "Calling {name}…"
 msgstr "Llamando a {name}…"
 
-#: src/app/_tabs/chats/modules/ConversationScreen.tsx
+#: src/app/_tabs/chats/$chatId/modules/components/conversation-screen.tsx
 msgctxt "qAO-9_"
 msgid "Could not record a voice message"
 msgstr "No se pudo grabar el mensaje de voz"
 
-#: src/app/modules/time.ts
+#: src/app/modules/hooks/time.ts
 msgctxt "qAhUUO"
 msgid "Thursday"
 msgstr "Jueves"
@@ -1546,7 +1546,7 @@ msgctxt "qs1y2y"
 msgid "Switch account"
 msgstr ""
 
-#: src/app/_tabs/chats/modules/ConversationScreen.tsx
+#: src/app/_tabs/chats/$chatId/modules/components/conversation-screen.tsx
 msgctxt "qs4xBq"
 msgid "Send again"
 msgstr "Reenviar"
@@ -1556,7 +1556,7 @@ msgctxt "qtWLmt"
 msgid "Like"
 msgstr ""
 
-#: src/app/modules/chat/pickMedia.ts
+#: src/app/modules/hooks/pick-media.ts
 #: src/app/share-to.tsx
 msgctxt "r3ZaEo"
 msgid "Uploading a photo"
@@ -1619,7 +1619,7 @@ msgctxt "t6rucp"
 msgid "{name}, {direction} {kind, select, video {video call} other {voice call}}, {time}"
 msgstr "{name}, {kind, select, video {videollamada} other {llamada de voz}} {direction}, {time}"
 
-#: src/app/_tabs/chats/modules/rows.tsx
+#: src/app/_tabs/chats/$chatId/modules/components/rows.tsx
 msgctxt "tFFMkF"
 msgid "Pause"
 msgstr "Pausar"
@@ -1629,7 +1629,7 @@ msgctxt "tOdNiY"
 msgid "Dark"
 msgstr "Oscuro"
 
-#: src/app/_tabs/chats/modules/rows.tsx
+#: src/app/_tabs/chats/$chatId/modules/components/rows.tsx
 msgctxt "tRlrWM"
 msgid "Play voice message"
 msgstr "Reproducir mensaje de voz"
@@ -1649,7 +1649,7 @@ msgctxt "tzgfJP"
 msgid "Enter the {length}-digit code sent by SMS."
 msgstr "Introduce el código de {length} dígitos enviado por SMS."
 
-#: src/app/modules/RootEffects.tsx
+#: src/app/modules/components/root-effects.tsx
 msgctxt "uJgAoq"
 msgid "Get notified of new messages?"
 msgstr "¿Recibir avisos de mensajes nuevos?"
@@ -1679,7 +1679,7 @@ msgctxt "vDqDNM"
 msgid "Join me on Flyck Chat"
 msgstr "Únete a Flyck Chat"
 
-#: src/app/_tabs/chats/modules/ConversationScreen.tsx
+#: src/app/_tabs/chats/$chatId/modules/components/conversation-screen.tsx
 msgctxt "vICE_x"
 msgid "Apr"
 msgstr "abr"
@@ -1756,7 +1756,7 @@ msgid "App language"
 msgstr "Idioma de la app"
 
 #: src/app/settings/$page.tsx
-#: src/app/settings/modules/settingsPages.ts
+#: src/app/settings/modules/helpers/settings-pages.ts
 msgctxt "y1Z3or"
 msgid "Language"
 msgstr "Idioma"
@@ -1786,12 +1786,12 @@ msgctxt "zQvVDJ"
 msgid "All"
 msgstr "Todos"
 
-#: src/app/_tabs/chats/modules/ConversationScreen.tsx
+#: src/app/_tabs/chats/$chatId/modules/components/conversation-screen.tsx
 msgctxt "zUpHdf"
 msgid "May"
 msgstr "may"
 
-#: src/app/_tabs/chats/modules/ConversationScreen.tsx
+#: src/app/_tabs/chats/$chatId/modules/components/conversation-screen.tsx
 msgctxt "zWgbGg"
 msgid "Today"
 msgstr "Hoy"

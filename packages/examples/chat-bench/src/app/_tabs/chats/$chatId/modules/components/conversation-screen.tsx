@@ -1,9 +1,9 @@
 import { stylex } from "@flyck/style";
 import { Platform } from "nitro-ui-core";
 import { useFlag } from "@flyck/flags";
-import { usePreferences } from "../../../../lib/preferences";
+import { usePreferences } from "../../../../../../lib/preferences";
 import { useLocale, useT } from "@flyck/i18n";
-import type { DayWords } from "../../../modules/chat/format";
+import type { DayWords } from "../../../../../modules/helpers/format";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { Link, useTheme } from "flyck";
 import { ActionSheet, Icon, List, toast, type DialogAction, type PlatformIcon } from "@flyck/ui";
@@ -20,19 +20,19 @@ import {
   type TextInputRef,
   type ViewRef,
 } from "nitro-ui-renderer";
-import { Avatar, Secondary, Title } from "../../../../components/ui";
-import type { Avatar as AvatarImage } from "../../../../lib/directory";
-import { wallpaper } from "../../../../lib/assets";
-import { composerAction, composerHeight, composerTextWidth, type ComposerAction } from "./composer";
-import { LIST_PADDING, type ChatController } from "../../../modules/chat/controller";
-import { retrySent, send, sendVoiceNote, textMetrics } from "../../../modules/chat/conversation";
+import { Avatar, Secondary, Title } from "../../../../../../components/ui";
+import type { Avatar as AvatarImage } from "../../../../../../lib/directory";
+import { wallpaper } from "../../../../../../lib/assets";
+import { composerAction, composerHeight, composerTextWidth, type ComposerAction } from "../helpers/composer";
+import { LIST_PADDING, type ChatController } from "../../../../../modules/helpers/controller";
+import { retrySent, send, sendVoiceNote, textMetrics } from "../../../../../modules/helpers/conversation";
 import { useHoldToRecord, useVoiceRecorder, type VoiceRecording } from "@flyck/device/audio";
 import { VoiceLockHint, VoiceRecorderBar, type VoiceColors, type VoiceLabels } from "@flyck/device/audio/ui";
-import { metaRoom } from "../../../modules/chat/format";
-import { sharePhoto } from "./sharePhoto";
-import { usePickMedia } from "../../../modules/chat/pickMedia";
+import { metaRoom } from "../../../../../modules/helpers/format";
+import { sharePhoto } from "../helpers/share-photo";
+import { usePickMedia } from "../../../../../modules/hooks/pick-media";
 import { chatRenderers } from "./rows";
-import { paletteFor, type ChatPalette } from "./theme";
+import { paletteFor, type ChatPalette } from "../helpers/theme";
 
 function useTap(onTap: () => void) {
   return useMemo(() => {

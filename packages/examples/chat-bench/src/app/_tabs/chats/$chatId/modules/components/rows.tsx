@@ -3,7 +3,7 @@ import { useLayoutEffect, useMemo, useRef, type ReactNode } from "react";
 import { Icon, ProgressView } from "@flyck/ui";
 import { useVoicePlayer } from "@flyck/device/audio";
 import { VoiceNote } from "@flyck/device/audio/ui";
-import { fileImage } from "../../../../components/ui";
+import { fileImage } from "../../../../../../components/ui";
 import {
   Image,
   LongPressGestureRecognizer,
@@ -14,11 +14,11 @@ import {
   type ListRenderers,
   type ViewRef,
 } from "nitro-ui-renderer";
-import { icons, photos, waves } from "../../../../lib/assets";
-import { bindStatsEnabled, recordBind } from "./bindStats";
-import type { ChatController } from "../../../modules/chat/controller";
-import type { ChatRows, MessageRow } from "../../../modules/chat/engine";
-import { dayLabel, dayNumber, ENGLISH_DAY_WORDS, wallNow, type DayWords } from "../../../modules/chat/format";
+import { icons, photos, waves } from "../../../../../../lib/assets";
+import { bindStatsEnabled, recordBind } from "../helpers/bind-stats";
+import type { ChatController } from "../../../../../modules/helpers/controller";
+import type { ChatRows, MessageRow } from "../../../../../modules/helpers/engine";
+import { dayLabel, dayNumber, ENGLISH_DAY_WORDS, wallNow, type DayWords } from "../../../../../modules/helpers/format";
 import {
   CAPTION_PADDING,
   DAY_HEIGHT,
@@ -33,10 +33,10 @@ import {
   VOICE_WIDTH,
   rowGap,
   type ChatLayout,
-} from "../../../modules/chat/metrics";
-import { RichText } from "./RichTextView";
-import { sharePhoto } from "./sharePhoto";
-import type { ChatPalette } from "./theme";
+} from "../../../../../modules/helpers/metrics";
+import { RichText } from "./rich-text-view";
+import { sharePhoto } from "../helpers/share-photo";
+import type { ChatPalette } from "../helpers/theme";
 
 // Rows bind on the UI thread while the list scrolls, so a bind does as little as it can: every
 // string and every formatted run is made when a page is prepared (engine.ts), every layout and
