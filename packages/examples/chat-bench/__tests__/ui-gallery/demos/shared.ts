@@ -8,6 +8,7 @@ import { BottomSheetDemo } from "./bottom-sheet";
 import { ButtonDemo } from "./button";
 import { ButtonGroupDemo } from "./button-group";
 import { CardDemo } from "./card";
+import { CarouselDemo } from "./carousel";
 import { CheckboxDemo } from "./checkbox";
 import { ChipDemo } from "./chip";
 import { CollapsibleDemo } from "./collapsible";
@@ -46,6 +47,7 @@ export const sharedDemos: Record<string, ComponentType> = {
   button: ButtonDemo,
   "button-group": ButtonGroupDemo,
   card: CardDemo,
+  carousel: CarouselDemo,
   checkbox: CheckboxDemo,
   chip: ChipDemo,
   collapsible: CollapsibleDemo,

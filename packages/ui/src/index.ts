@@ -97,6 +97,13 @@ export { ToggleButton, type ToggleButtonOptions, type ToggleButtonProps } from "
 export { Collapsible, DisclosureGroup, type CollapsibleProps, type DisclosureGroupProps } from "./Collapsible";
 
 // shared: carousel
+export {
+  Carousel,
+  type AndroidCarouselOptions,
+  type CarouselItem,
+  type CarouselOptions,
+  type CarouselProps,
+} from "./Carousel";
 
 // shared: checkbox, radio group
 export { Checkbox, type CheckboxProps } from "./Checkbox";

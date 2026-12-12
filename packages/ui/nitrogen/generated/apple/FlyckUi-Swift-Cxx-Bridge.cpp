@@ -32,6 +32,7 @@
 #include <FlyckUi/private/HybridIosGaugeSpecSwift.hpp>
 #include <FlyckUi/private/HybridIosDisclosureSpecSwift.hpp>
 #include <FlyckUi/private/HybridIosPopoverSpecSwift.hpp>
+#include <FlyckUi/private/HybridIosCarouselSpecSwift.hpp>
 #include <FlyckUi/private/HybridToastOverlaySpecSwift.hpp>
 
 namespace margelo::nitro::flyck_ui::swift_bridge {
@@ -470,6 +471,20 @@ namespace margelo::nitro::flyck_ui::swift_bridge {
   }
 
   std::shared_ptr<margelo::nitro::renderer::HybridViewSpecSwift> upcast_IosPopover_to_View(const std__shared_ptr_margelo__nitro__flyck_ui__HybridIosPopoverSpec_& value) {
+    return value;
+  }
+
+  std__shared_ptr_margelo__nitro__flyck_ui__HybridIosCarouselSpec_ create_std__shared_ptr_margelo__nitro__flyck_ui__HybridIosCarouselSpec_(void* NON_NULL pointer) {
+    return std::make_shared<margelo::nitro::flyck_ui::HybridIosCarouselSpecSwift>(::FlyckUi::HybridIosCarouselSpec_cxx::fromUnsafe(pointer));
+  }
+
+  void* NON_NULL get_std__shared_ptr_margelo__nitro__flyck_ui__HybridIosCarouselSpec_(const std::shared_ptr<HybridObject>& value) {
+    auto wrapper = std::dynamic_pointer_cast<margelo::nitro::flyck_ui::HybridIosCarouselSpecSwift>(value);
+    if (!wrapper) throw std::runtime_error("HybridIosCarouselSpec is not implemented in Swift");
+    return wrapper->getSwiftPart().toUnsafe();
+  }
+
+  std::shared_ptr<margelo::nitro::renderer::HybridViewSpecSwift> upcast_IosCarousel_to_View(const std__shared_ptr_margelo__nitro__flyck_ui__HybridIosCarouselSpec_& value) {
     return value;
   }
 

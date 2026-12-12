@@ -1,37 +1,37 @@
 ---
 title: Carousel
-description: "A Material carousel: a RecyclerView with CarouselLayoutManager."
-platforms: [android]
-source: packages/ui/src/android/components.tsx
+description: "A horizontal row of tiles to browse: a snapping SwiftUI ScrollView on iOS and Material's carousel on Android."
+platforms: [ios, android]
+source: packages/ui/src/Carousel.tsx
 package: "@flyck/ui"
 ---
 
 <ComponentPreview name="carousel" title="Carousel" platforms={["android"]}>
 
-<include>../../../../../packages/examples/chat-bench/\_\_tests\_\_/ui-gallery/demos/carousel.android.tsx</include>
+<include>../../../../../packages/examples/chat-bench/\_\_tests\_\_/ui-gallery/demos/carousel.tsx</include>
 
 </ComponentPreview>
 
 ## Usage
 
 ```tsx
-import { Carousel } from "@flyck/ui/android";
+import { Carousel } from "@flyck/ui";
 ```
 
 ```tsx
-<Carousel items={[{ title: "Lisbon" }, { title: "Kyoto" }]} strategy="hero" />
+<Carousel items={[{ title: "Lisbon" }, { title: "Kyoto" }]} onItemPress={open} />
 ```
 
-`strategy` is Material's `multiBrowse` (the default), `hero` or `uncontained`. The carousel is 196dp tall unless laid out otherwise.
+It is 196 tall unless laid out otherwise. On iOS it snaps to its tiles on iOS 17 and later, and scrolls freely on iOS 16. On Android, Material's items shrink toward the edges; `android.strategy` is `multiBrowse` (the default), `hero` or `uncontained`.
 
 ## API reference
 
 ### Carousel
 
-<auto-type-table path="../../../../../packages/ui/src/android/components.tsx" name="CarouselProps" />
+<auto-type-table path="../../../../../packages/ui/src/Carousel.tsx" name="CarouselProps" />
 
 ### CarouselItem
 
-<auto-type-table path="../../../../../packages/ui/src/android/components.tsx" name="CarouselItem" />
+<auto-type-table path="../../../../../packages/ui/src/Carousel.tsx" name="CarouselItem" />
 
-See [`Carousel`](/docs/reference/ui-android#carousel) in the API reference for every export.
+See [`Carousel`](/docs/reference/ui#carousel) in the API reference for every export.

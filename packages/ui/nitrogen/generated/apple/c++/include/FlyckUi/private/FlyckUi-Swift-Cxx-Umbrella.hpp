@@ -81,6 +81,8 @@
 #include <FlyckUi/private/HybridIosGaugeSpec_cxx-Swift.hpp>
 #include <FlyckUi/private/HybridIosDisclosureSpec_cxx-Swift.hpp>
 #include <FlyckUi/private/HybridIosPopoverSpec_cxx-Swift.hpp>
+#include <FlyckUi/private/HybridIosCarouselSpec_cxx-Swift.hpp>
+#include <FlyckUi/private/IosCarouselItem-Swift.hpp>
 #include <FlyckUi/private/HybridToastOverlaySpec_cxx-Swift.hpp>
 #include <FlyckUi/private/SnackbarHandle-Swift.hpp>
 #include <NitroUIRenderer/private/HybridViewControllerSpec_cxx-Swift.hpp>
