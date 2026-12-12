@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { basename, join } from "node:path";
 import type { SetupOptions } from "./entries";
+import { appEntitlementsOutput, widgetExtensionFolders, widgetPlistOutputs } from "./widget";
 import { findEntitlements } from "flyck/cli-kit";
 import { parsePlist, writePlist, type PlistValue } from "flyck/cli-kit";
 import { iosAppFolder } from "flyck/cli-kit";
@@ -84,9 +85,18 @@ export function planActivity(root: string, options: SetupOptions): { outputs: Ou
     const current = existing === undefined ? {} : parsePlist(readFileSync(existing, "utf8"));
     if (!isDict(current)) throw new Error(`${basename(path)} is not a dictionary.`);
     outputs.push({ path, text: writePlist(withAppGroup(current, appGroup, owned)) });
+    if (appGroup !== undefined) {
+      const signing = appEntitlementsOutput(root, `${basename(ios)}/${basename(path)}`);
+      if (signing !== undefined) outputs.push(signing.output);
+      notes.push(...(signing?.notes ?? []));
+    }
   }
   if (appGroup !== undefined) {
-    notes.push(`ios: add the ${appGroup} App Group to the widget extension's entitlements too.`);
+    // Widget extensions `flyck add widget` made share the app's group, so they follow a change to it.
+    const extensions = widgetExtensionFolders(root);
+    for (const folder of extensions) outputs.push(...widgetPlistOutputs(folder, basename(folder), appGroup));
+    if (extensions.length === 0)
+      notes.push(`ios: widgets read the ${appGroup} App Group; create one with \`flyck add widget <name>\`.`);
   }
 
   const manifestPath = join(root, "android/app/src/main/AndroidManifest.xml");

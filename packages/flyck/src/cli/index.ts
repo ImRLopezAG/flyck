@@ -12,7 +12,7 @@ import { doctor } from "./doctor-run";
 import { release } from "./release";
 import { size } from "./size";
 import { parsePrepareArgs, runPrepare } from "./prepare";
-import { addFeature, ensureNativeDependencies, installDependencies } from "./add";
+import { addFeature, ensureNativeDependencies, installDependencies, runGenerator } from "./add";
 
 function report(command: string, root: string, written: readonly string[]) {
   console.log(
@@ -46,8 +46,14 @@ async function setup(root: string) {
 async function main(argv: readonly string[]): Promise<number> {
   const [command] = argv;
   const root = process.cwd();
+  if (command === "add" && argv.length === 3) {
+    const result = await runGenerator(root, argv[1]!, argv[2]!, await modulesFor(root));
+    report(command, root, result.written);
+    for (const note of result.notes) console.log(`  todo: ${note}`);
+    return 0;
+  }
   if (command === "add") {
-    if (argv.length !== 2) throw new Error("Usage: flyck add <name>");
+    if (argv.length !== 2) throw new Error("Usage: flyck add <feature> | flyck add <kind> <name>");
     const result = await addFeature(root, argv[1]!, { setup: () => setup(root) });
     report(command, root, result.written);
     for (const note of result.notes) console.log(`  todo: ${note}`);
@@ -70,6 +76,10 @@ async function main(argv: readonly string[]): Promise<number> {
   if (command === "prepare") return runPrepare(root, modules, parsePrepareArgs(argv.slice(1)));
   if (command === "doctor") return doctor(root, argv.slice(1), modules, () => pluginOptions(root));
   const commands = modules.flatMap(({ module }) => module.commands ?? []);
+  const generators = modules
+    .flatMap(({ module }) => module.generators ?? [])
+    .map((entry) => `  add ${entry.name} ${entry.argument}    ${entry.description}\n`)
+    .join("");
   const names = new Set(["add", "setup", "prepare", "doctor", "release", "size"]);
   for (const contribution of commands) {
     if (names.has(contribution.name)) throw new Error(`Duplicate CLI command: ${contribution.name}`);
@@ -78,7 +88,7 @@ async function main(argv: readonly string[]): Promise<number> {
   const contribution = commands.find((entry) => entry.name === command);
   if (contribution !== undefined) return contribution.run(root, argv.slice(1));
   console.log(
-    `Usage: flyck <command>\n\nCommands:\n  add <name>    Install a feature, register its plugin and run setup.\n  setup [--routes <dir>]    Write native settings and generated subscribers. Commit the result.\n  prepare [--check] [--skip-native]    Sync app.json native modules from package options and imports, then run nitro-ui prepare.\n  doctor [--json] [--platform ios|android] [--skip-toolchain]    Check the toolchain, native build, versions, app config and native files.\n  release ios|android    Build a signed .ipa, .aab or .apk into dist/release/<platform>/.\n  size [artifact]    Break down a release build: JS bundle, native libraries, resources, fonts.\n${commands.map((entry) => `  ${entry.name}    ${entry.description}`).join("\n")}`,
+    `Usage: flyck <command>\n\nCommands:\n  add <name>    Install a feature, register its plugin and run setup.\n${generators}  setup [--routes <dir>]    Write native settings and generated subscribers. Commit the result.\n  prepare [--check] [--skip-native]    Sync app.json native modules from package options and imports, then run nitro-ui prepare.\n  doctor [--json] [--platform ios|android] [--skip-toolchain]    Check the toolchain, native build, versions, app config and native files.\n  release ios|android    Build a signed .ipa, .aab or .apk into dist/release/<platform>/.\n  size [artifact]    Break down a release build: JS bundle, native libraries, resources, fonts.\n${commands.map((entry) => `  ${entry.name}    ${entry.description}`).join("\n")}`,
   );
   return command === undefined || command === "--help" ? 0 : 1;
 }

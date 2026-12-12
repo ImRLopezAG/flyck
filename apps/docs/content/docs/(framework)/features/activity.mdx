@@ -70,7 +70,7 @@ function NoteScreen({ id, title }: { id: string; title: string }) {
 
 ## Widgets
 
-Set the App Group in the `@flyck/activity/plugin` entry. `setup` writes the entitlement.
+Widgets show data the app writes. Set the App Group in the `@flyck/activity/plugin` entry, and `setup` writes the entitlement:
 
 ```json title="app.json"
 { "widgets": { "appGroup": "group.com.example.synclab" } }
@@ -79,13 +79,14 @@ Set the App Group in the `@flyck/activity/plugin` entry. `setup` writes the enti
 ```ts twoslash
 import { reloadWidgets, setWidgetData, widgetUrl } from "@flyck/activity";
 
-setWidgetData("today", { count: 3 });
-reloadWidgets(); // or reloadWidgets("today") for one kind
-
 const url = widgetUrl({ to: "/notes/$id", params: { id: "42" } });
+setWidgetData("today", { count: 3, url });
+reloadWidgets(); // or reloadWidgets("TodayWidget") for one kind
 ```
 
-`setWidgetData` writes JSON to the App Group's `UserDefaults` on iOS and to the `flyck.widgets` shared preferences on Android. `widgetUrl` builds the URL for a widget's `widgetURL` or `Link` from the app's first linking prefix, so the app needs a scheme or domain. The widget extension itself is app-owned code.
+`setWidgetData` writes JSON to the App Group's `UserDefaults` on iOS and to the `flyck.widgets` shared preferences on Android. `widgetUrl` builds the URL a widget opens on tap from the app's first linking prefix, so the app needs a scheme or domain.
+
+The widget itself is native code: SwiftUI in a WidgetKit extension on iOS, Glance on Android. `flyck add widget <name>` scaffolds both. [Home-screen widgets](/docs/features/widgets) covers the scaffold, the complete widget code and refresh limits.
 
 ## Live Activities
 

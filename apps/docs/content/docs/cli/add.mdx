@@ -1,7 +1,7 @@
 ---
 icon: PackagePlus
 title: flyck add
-description: "Install a feature package, add its app.json entry and run setup."
+description: "Install a feature package, add its app.json entry and run setup, or create a widget."
 ---
 
 <Status kind="implemented" />
@@ -24,6 +24,20 @@ npx flyck add notifications
 ```
 
 A package with no CLI declaration (`ui`, `style` and `forms`) is added as a dependency only. `@flyck/devtools` and `@flyck/testing` are devDependencies, which `flyck add` doesn't write: install them with your package manager's `-d` flag.
+
+## Create something in the app
+
+With two arguments, `flyck add <kind> <name>` creates something in the app instead of installing a package. An installed feature package provides each kind:
+
+```npm
+npx flyck add widget score
+```
+
+| Kind | Package | Creates |
+| --- | --- | --- |
+| `widget` | `@flyck/activity` | A home-screen widget: a WidgetKit extension target on iOS and a Glance widget on Android. See [Home-screen widgets](/docs/features/widgets). |
+
+If the package isn't installed, the command says which one to add first. Running it again writes nothing new.
 
 There is no `flyck remove`. [Adding features](/docs/guides/adding-features) covers what each package needs by hand, how removing a package cleans up, and why plugins are trusted code.
 
