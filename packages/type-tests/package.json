@@ -30,6 +30,7 @@
     "@flyck/flags": "workspace:*",
     "@flyck/forms": "workspace:*",
     "@flyck/i18n": "workspace:*",
+    "@flyck/image": "workspace:*",
     "@flyck/notifications": "workspace:*",
     "@flyck/permissions": "workspace:*",
     "@flyck/purchases": "workspace:*",

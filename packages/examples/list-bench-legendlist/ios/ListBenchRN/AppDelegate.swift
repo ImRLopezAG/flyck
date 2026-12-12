@@ -24,6 +24,15 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
 /// That reads what is on screen in UIKit, the same way for every list, rather than when each
 /// list's JavaScript committed a row. Each second it logs one BENCH_NATIVE line; the driver sums
 /// the seconds inside a scenario.
+///
+/// Once per launch it also logs BENCH_FIRST_ROWS: the end of the first Core Animation commit after
+/// which rendered rows cover the whole viewport with the list at its end (every scenario opens at
+/// the newest message). That is when the reader can see the conversation, measured the same way
+/// for the three lists. A list's own "first row" moment differs between them: in React Native a
+/// row's layout effect runs at its JavaScript commit, before the UI thread mounts it, and in flyck
+/// when the native list binds the row, which can be before its screen is in the window. A
+/// UIUpdateLink runs the check right after each commit UIKit makes, without asking for more; a
+/// display-link tick saw the rows late whenever the main thread stayed busy after that commit.
 final class BenchNativeProbe: NSObject {
   private static let rowHeights: [CGFloat] = [58, 80, 102, 124, 146, 175, 248, 303]
   private var link: CADisplayLink?
@@ -37,6 +46,8 @@ final class BenchNativeProbe: NSObject {
   private var blankArea: CGFloat = 0
   private var maxBlank: CGFloat = 0
   private let log: Logger
+  private var firstRowsSeen = false
+  private var updateLink: AnyObject?
 
   init(subsystem: String) {
     log = Logger(subsystem: subsystem, category: "bench")
@@ -46,9 +57,13 @@ final class BenchNativeProbe: NSObject {
     let link = CADisplayLink(target: self, selector: #selector(tick(_:)))
     link.add(to: .main, forMode: .common)
     self.link = link
+    NotificationCenter.default.addObserver(forName: UIScene.willConnectNotification, object: nil, queue: nil) {
+      [weak self] note in self?.watchCommits(in: note.object as? UIScene)
+    }
   }
 
   @objc private func tick(_ link: CADisplayLink) {
+    watchCommits()
     let now = link.timestamp
     let budget = link.targetTimestamp - link.timestamp
     if last > 0 {
@@ -103,6 +118,36 @@ final class BenchNativeProbe: NSObject {
       stack.append(contentsOf: view.subviews)
     }
     return best
+  }
+
+  /// Watches UIKit's commits from the moment the app's window scene connects.
+  private func watchCommits(in connecting: UIScene? = nil) {
+    guard updateLink == nil, #available(iOS 18.0, *),
+          let scene = (connecting ?? UIApplication.shared.connectedScenes.first) as? UIWindowScene else { return }
+    let link = UIUpdateLink(windowScene: scene)
+    link.addAction(to: .afterCATransactionCommit) { [weak self] link, _ in
+      guard let self, self.checkFirstRows() else { return }
+      link.isEnabled = false
+    }
+    link.isEnabled = true
+    updateLink = link
+  }
+
+  /// Logs BENCH_FIRST_ROWS the first time the committed views show a full viewport of rows at the end.
+  private func checkFirstRows() -> Bool {
+    guard !firstRowsSeen, let window, let list = listView(in: window), Self.showsEnd(list),
+          measureBlank() < 0.5 else { return firstRowsSeen }
+    firstRowsSeen = true
+    let epoch = Date().timeIntervalSince1970 * 1000
+    log.notice("BENCH_FIRST_ROWS epochMs=\(epoch, format: .fixed(precision: 1), privacy: .public)")
+    return true
+  }
+
+  /// The list has content taller than its viewport and is scrolled to the end of it.
+  private static func showsEnd(_ list: UIScrollView) -> Bool {
+    let height = list.bounds.height
+    let end = list.contentSize.height + list.adjustedContentInset.bottom
+    return height > 0 && list.contentSize.height > height && list.contentOffset.y + height >= end - 1
   }
 
   private static func isRowHeight(_ height: CGFloat) -> Bool {

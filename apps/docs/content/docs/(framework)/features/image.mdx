@@ -1,0 +1,108 @@
+---
+title: Images
+description: An image component with a disk and memory cache, BlurHash and ThumbHash placeholders, prefetch and contentFit, through @flyck/image.
+platforms: [ios, android]
+package: "@flyck/image"
+---
+
+<Status kind="implemented" />
+
+`@flyck/image` shows remote and local images with a cache. It builds on Nitro UI's `Image` view, which already decodes each image at the size of its view, off the main thread on iOS. It adds what that view lacks: loading URLs, a disk cache that survives launches, a memory cache shared between views, placeholders, prefetching and `contentFit`.
+
+```sh
+bunx flyck add image
+```
+
+It is its own package because it carries a native module (the disk cache). Apps that don't show remote images don't ship it.
+
+## Showing an image
+
+```tsx
+import { Image } from "@flyck/image";
+
+<Image
+  source="https://example.com/photo.jpg"
+  placeholder={{ blurhash: "LEHV6nWB2yk8pyo0adR*.7kCMdnj" }}
+  contentFit="cover"
+  layout={{ width: 200, height: 150 }}
+  style={{ cornerRadius: 12 }}
+  onLoad={({ width, height }) => console.log(width, height)}
+  onError={({ message, status }) => console.warn(status, message)}
+/>;
+```
+
+`Image` takes the same `layout` and `style` props as Nitro UI's `Image`, plus:
+
+| Prop | Default | Meaning |
+| --- | --- | --- |
+| `source` | | An `https://` or `http://` URL, a `file://` URL, or `{ uri, headers, cacheKey }`. `null` shows nothing. |
+| `placeholder` | none | Shown beneath the image while it loads, and kept if it fails: another image source, `{ blurhash, width?, height? }` or `{ thumbhash }`. |
+| `contentFit` | `"cover"` | How the image fills its view (below). |
+| `cachePolicy` | `"memory-disk"` | Where the image may be kept (below). |
+| `onLoad` | | Called with the image's size in pixels once its file is ready. |
+| `onError` | | Called with `{ message, status? }` when the image can't be loaded; `status` is the HTTP status of an error response. |
+
+`headers` go with the request, for images behind authentication. `cacheKey` caches the image under a key of your own instead of its URL. Use it when a URL carries a signature that changes while the image doesn't.
+
+## contentFit
+
+| `contentFit` | Like CSS `object-fit` | |
+| --- | --- | --- |
+| `cover` | `cover` | Fills the view, keeping the aspect ratio, and crops what overflows. |
+| `contain` | `contain` | Shows the whole image, keeping the aspect ratio. The rest of the view stays empty. |
+| `fill` | `fill` | Stretches the image to the view, changing its aspect ratio. |
+| `none` | `none` | The image at its own size, centered. |
+| `scale-down` | `scale-down` | `none` when the image is smaller than the view, otherwise `contain`. It compares the image's pixels with the view's points, so on a 3x screen a 150-pixel icon in a 100-point view counts as larger. |
+
+## Placeholders
+
+A [BlurHash](https://blurha.sh) or a [ThumbHash](https://evanw.github.io/thumbhash/) is a short string your server computes once per image and sends with its URL. It decodes in JavaScript into a small blurred preview in a few milliseconds, so the space isn't blank while the image downloads.
+
+- `{ blurhash: "…" }` is drawn at 32 by 32 pixels by default and stretched to the view; pass `width` and `height` to match the image's aspect ratio.
+- `{ thumbhash: "…" }` (base64) carries the image's aspect ratio and transparency.
+
+The placeholder stays beneath the image, so it also shows through transparent parts of the image and remains visible if the image fails to load.
+
+## Caching
+
+| `cachePolicy` | On disk | In memory |
+| --- | --- | --- |
+| `memory-disk` | Yes | Yes |
+| `disk` | Yes | No: each view decodes it again |
+| `memory` | Only for this launch | Yes |
+| `none` | Only for this launch | No |
+
+- **Disk:** the image file goes into `flyck-image/` in the app's cache directory, named after a SHA-256 of its URL or `cacheKey`. It stays across launches until the system clears the cache directory when the device runs low on space, or until `Image.clearDiskCache()`. With `memory` and `none`, the download goes to `flyck-image/tmp/` instead. That folder is emptied at the next launch and by `Image.clearDiskCache()`.
+- **Memory:** views showing the same image share one download and one decoded copy. The 100 most recently used images stay decoded. `Image.setMemoryCacheSize(n)` changes that, and `Image.clearMemoryCache()` empties it.
+- A view that scrolls off screen lets Nitro UI drop its decoded pixels, and they are decoded again from the file on disk when it comes back.
+
+```ts
+import { Image } from "@flyck/image";
+
+await Image.prefetch(["https://example.com/next-1.jpg", "https://example.com/next-2.jpg"]);
+Image.getCachePath("https://example.com/next-1.jpg"); // a file path, or undefined
+await Image.clearDiskCache();
+```
+
+`Image.prefetch` downloads into the disk cache, each URL once, so the image shows without waiting when its view appears.
+
+## App size
+
+Measured on the hello-world example in a release build, with one `Image` on screen, against the same app without the package:
+
+| | Added |
+| --- | --- |
+| Android download (arm64, from the App Bundle) | 41 KB |
+| iOS app (zipped) | 60 KB |
+
+Apps that don't install `@flyck/image` ship none of its native code.
+
+## What it doesn't do yet
+
+- Animated GIF or WebP: Nitro UI's `Image` view shows still images.
+- A crossfade from the placeholder to the image: the view reports no moment when the image is on screen.
+- A size limit for the disk cache: it lives in the cache directory, which the system clears when space runs low.
+
+## Testing
+
+`setImageCacheNative(fake)` replaces the native disk cache in unit tests, and `setImageCacheNative()` restores it.
