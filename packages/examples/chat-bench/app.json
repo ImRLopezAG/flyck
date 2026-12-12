@@ -7,6 +7,7 @@
     "Modules/*",
     "node_modules/@flyck/device/audio",
     "node_modules/@flyck/device/clipboard",
+    "node_modules/@flyck/device/file-system",
     "node_modules/@flyck/device/haptics",
     "node_modules/@flyck/device/image-picker",
     "node_modules/@flyck/device/review"
@@ -16,7 +17,7 @@
       [
         "@flyck/device/plugin",
         {
-          "modules": ["audio", "clipboard", "haptics", "image-picker", "review"],
+          "modules": ["audio", "clipboard", "file-system", "haptics", "image-picker", "review"],
           "strict": true
         }
       ],
@@ -149,6 +150,10 @@
       {
         "command": ["bun", "scripts/updates-server.ts"],
         "port": 8123
+      },
+      {
+        "command": ["bun", "scripts/file-server.ts"],
+        "port": 8125
       }
     ]
   }

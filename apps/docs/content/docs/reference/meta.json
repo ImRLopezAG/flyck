@@ -27,6 +27,7 @@
     "device-audio",
     "device-audio-ui",
     "device-clipboard",
+    "device-file-system",
     "device-haptics",
     "device-image-picker",
     "device-review",

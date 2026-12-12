@@ -1,9 +1,9 @@
 ---
 title: Device helpers
-description: Haptics, clipboard, review requests, the system photo picker, and voice notes.
+description: Haptics, clipboard, review requests, the system photo picker, voice notes, and files.
 ---
 
-Four small helpers for things most apps do: play a haptic, copy text, ask for a review and pick photos, plus voice notes. They all ship in one package, `@flyck/device`, but each is its own Nitro module, so an app links only the ones it lists.
+Four small helpers for things most apps do: play a haptic, copy text, ask for a review and pick photos, plus voice notes and [files](/docs/features/file-system). They all ship in one package, `@flyck/device`, but each is its own Nitro module, so an app links only the ones it lists.
 
 | Helper | Module | Native |
 | --- | --- | --- |
@@ -12,6 +12,7 @@ Four small helpers for things most apps do: play a haptic, copy text, ask for a 
 | `review` | `@flyck/device/review` | `AppStore.requestReview(in:)`, Play In-App Review |
 | `imagePicker` | `@flyck/device/image-picker` | `PHPickerViewController`, the Android Photo Picker |
 | [Voice notes](#voice-notes) | `@flyck/device/audio` | `AVAudioRecorder` and `AVAudioPlayer`, `MediaRecorder` and `MediaPlayer` |
+| [Files](/docs/features/file-system) | `@flyck/device/file-system` | `FileManager` and `URLSession`, `java.io` and `HttpURLConnection` |
 
 ```ts
 import { clipboard, haptics, imagePicker, review, useClipboard } from "flyck/device";
@@ -51,7 +52,7 @@ flyck prepare: @flyck/device:   native code changed: rebuild the app (nitro-ui i
 
 | Option    | Default  | Meaning                                                                                                                                              |
 | --------- | -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `modules` | `"auto"` | A list of `audio`, `clipboard`, `haptics`, `image-picker`, `review`, or `"auto"` to link exactly what the code imports.                                  |
+| `modules` | `"auto"` | A list of `audio`, `clipboard`, `file-system`, `haptics`, `image-picker`, `review`, or `"auto"` to link exactly what the code imports.                                  |
 | `strict`  | `false`  | A module in the list that nothing imports fails `flyck prepare` (and `--check`) instead of warning. The bundle never checks it (a test bundle sees only part of the app).                                                    |
 
 A list wins over the imports: a listed module is linked even when nothing imports it yet (a warning, or an error with `strict`). A module the code imports but the list leaves out is always an error, because the call would fail on the device. `flyck prepare --check` writes nothing and fails when app.json is out of date, for CI; `--skip-native` syncs app.json without running `nitro-ui prepare`.
