@@ -16,7 +16,7 @@ bunx flyck splash
 | Command | What it does |
 | --- | --- |
 | `setup` | Writes Flyck's native settings from `app.json`: linking URL schemes, associated domains and intent filters, the splash, the app icon, and what each installed feature package's entry asks for, such as static shortcuts from `@flyck/activity/plugin` or notifications from `@flyck/notifications/plugin`. Commit the result. |
-| `doctor` | Reports where the native files differ from the `flyck/plugin` options. Exits with 1 when they differ. |
+| `doctor` | Checks the toolchain, whether the native build is stale, package versions, `app.json` plugins and usage strings, and where the native files differ from the `flyck/plugin` options. Prints the fix for each problem and exits with 1 when a check fails. See [the CLI guide](/docs/guides/cli#doctor). |
 | `splash` | Writes only the native launch layer from the `splash` option. |
 
 `setup` and `doctor` fail if `app.json` has no `"flyck/plugin"` entry in `bundler.plugins`. `setup` creates the app's [`public/` folder](/docs/getting-started/project-structure#the-public-folder) when it is missing; `doctor` fails without it. Asset paths in the options below are relative to `public/`.
