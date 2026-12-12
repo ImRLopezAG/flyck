@@ -94,7 +94,9 @@ export function planNotificationViews(root: string): { outputs: Output[]; notes:
     info: (plist) => withNotificationViewsInfo(plist, ids, appGroup),
     // The extension uses no UserNotificationsUI symbol directly, so the linker would drop the
     // autolinked framework, and the system could not find the content extension's context class.
-    extraSettings: { OTHER_LDFLAGS: ["$(inherited)", "-Xlinker", "-needed_framework", "-Xlinker", "UserNotificationsUI"] },
+    extraSettings: {
+      OTHER_LDFLAGS: ["$(inherited)", "-Xlinker", "-needed_framework", "-Xlinker", "UserNotificationsUI"],
+    },
   });
   const folder = join(root, "ios", NOTIFICATION_VIEWS_TARGET);
   return {
