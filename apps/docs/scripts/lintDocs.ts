@@ -11,6 +11,9 @@ interface WorkspacePackage {
 /** Packages `flyck add` can't take: it writes only `dependencies`, and these belong in `devDependencies`. */
 const DEV_ONLY = new Set(["@flyck/devtools", "@flyck/testing"]);
 
+/** `flyck add <kind> <name>` forms, with the package that provides each kind, as `runGenerator` in flyck's CLI. */
+const GENERATORS: Readonly<Record<string, string>> = { widget: "@flyck/activity" };
+
 export interface DocsProblem {
   file: string;
   line: number;
@@ -85,8 +88,14 @@ export function lintDocs(contentRoot: string, packages: Map<string, WorkspacePac
       }
       if (inFence) {
         const add = ADD_LINE.exec(text);
-        if (add !== null) {
-          for (const word of (add[1] ?? "").trim().split(/\s+/).filter(Boolean)) {
+        const words = (add?.[1] ?? "").trim().split(/\s+/).filter(Boolean);
+        const generator = GENERATORS[words[0] ?? ""];
+        if (add !== null && generator !== undefined) {
+          // A generator's argument is a name in the app, not a package.
+          if (!packages.has(generator))
+            report(`\`flyck add ${words[0]}\` needs ${generator}, which is not in the workspace.`);
+        } else if (add !== null) {
+          for (const word of words) {
             if (word.startsWith("-") || word.startsWith("<")) continue;
             const target = word.startsWith("@flyck/") ? word : `@flyck/${word}`;
             const found = packages.get(target);

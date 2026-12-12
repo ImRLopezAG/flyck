@@ -1,0 +1,303 @@
+---
+title: Home-screen widgets
+description: Scaffold a WidgetKit and a Glance widget, feed them typed data from the app, and open a route on tap.
+platforms: [ios, android]
+package: "@flyck/activity"
+---
+
+<Status kind="implemented" />
+
+A home-screen widget is native code. The system runs it in its own process, outside your app, where there is no JavaScript runtime. A widget therefore can't run your React code or render Nitro UI components. On iOS it is a SwiftUI view in a WidgetKit extension. On Android it is an app widget receiver, which flyck writes with Jetpack Glance.
+
+The app and the widget share data instead:
+
+1. The app writes JSON with `setWidgetData(key, data)`.
+2. The app calls `reloadWidgets(kind)` so the system redraws the widget.
+3. The widget reads the JSON under the same key, decodes it into a typed value and draws it.
+4. A tap opens a `widgetUrl(...)` route in the app, with `source: 'widget'`.
+
+<DeviceShot
+  src="/media/activity/widget-ios.webp"
+  alt="An iPhone home screen with a small Score widget reading Flyck score, 63 pts"
+  caption="iOS: the starter WidgetKit widget, showing what the app wrote with setWidgetData"
+/>
+
+<DeviceShot
+  src="/media/activity/widget-android.webp"
+  alt="An Android home screen with a 2 by 2 Score widget reading Flyck score, 147 pts"
+  caption="Android: the starter Glance widget, reading the same key"
+/>
+
+## Set the App Group
+
+On iOS the app and the widget extension are separate processes and share data through an App Group. Set it in the `@flyck/activity/plugin` entry of `app.json`:
+
+```json title="app.json"
+["@flyck/activity/plugin", { "widgets": { "appGroup": "group.com.example.app" } }]
+```
+
+Then run setup:
+
+```npm
+npx flyck setup
+```
+
+`setup` adds the group to the app's entitlements, signs the app target with those entitlements, and names the group in Info.plist under `FlyckAppGroup`, where `setWidgetData` looks for it. It also keeps the group of every widget extension `flyck add widget` created in step with `app.json`, so changing `appGroup` later needs only another `setup`. Register the App Group for both bundle ids in your Apple Developer account before you build for a device.
+
+Android has no App Group. Widgets there run in the app's process and read the app's `flyck.widgets` shared preferences.
+
+## Create a widget
+
+```npm
+npx flyck add widget score
+```
+
+The name is the `setWidgetData` key. Use lowercase words joined by hyphens, such as `score` or `order-status`. The command needs `widgets.appGroup` in `app.json` and fails with the entry to add if it is missing.
+
+On iOS it creates:
+
+- `ios/ScoreWidget/ScoreWidget.swift`, the starter widget shown below.
+- `ios/ScoreWidget/Info.plist`, declaring a WidgetKit extension and naming the App Group.
+- `ios/ScoreWidget/ScoreWidget.entitlements`, with the App Group.
+- A `ScoreWidget` app extension target in the Xcode project, with the bundle id of the app plus `.score`. The app target depends on it and embeds it in an Embed Foundation Extensions phase. Xcode keeps the `ScoreWidget` folder in sync with the target, so new Swift files you add there are built without editing the project.
+
+On Android it creates:
+
+- `android/app/src/main/java/<namespace>/widgets/ScoreWidget.kt`, the starter Glance widget shown below.
+- `res/xml/score_widget_info.xml`, the `appwidget-provider` info, and `res/values/score_widget.xml`, its label and description.
+- The `<receiver>` in `AndroidManifest.xml`.
+- The Compose compiler plugin, at your Kotlin version, and the `androidx.glance:glance-appwidget` dependency in the Gradle files.
+
+The starter sources are yours to edit. Running the command again changes nothing: it writes only what is missing, so it never overwrites your Swift or Kotlin. A new extension or receiver needs a native build of the app, not a reload.
+
+Each widget is its own extension target on iOS and its own receiver on Android. Its kind, `ScoreWidget` here, is the same on both platforms, so `reloadWidgets("ScoreWidget")` refreshes it everywhere.
+
+## Write the data from the app
+
+Give the data a type and write it whenever it changes. The widget's Swift and Kotlin types decode the same JSON, so keep the three in step.
+
+```ts twoslash
+import { reloadWidgets, setWidgetData, widgetUrl } from "@flyck/activity";
+
+/** What the Score widget draws. */
+interface ScoreData {
+  title: string;
+  value: string;
+  /** The route a tap opens. */
+  url?: string;
+}
+
+export function publishScore(points: number) {
+  const data: ScoreData = {
+    title: "Today's score",
+    value: `${points} pts`,
+    url: widgetUrl({ to: "/notes/$id", params: { id: "42" } }),
+  };
+  setWidgetData("score", data);
+  reloadWidgets("ScoreWidget");
+}
+```
+
+`setWidgetData` writes JSON to the App Group's `UserDefaults` on iOS and to the `flyck.widgets` shared preferences on Android. `widgetUrl` builds the tap URL from the app's first linking prefix, so the app needs a linking scheme or domain. Its `to` and `params` are checked against your route tree. The app opens it through `router.openUrl` with `source: 'widget'`, which middleware can read.
+
+## The iOS widget
+
+The starter widget is complete: a `TimelineProvider` that decodes the key from the App Group, a SwiftUI view, and `widgetURL` for the tap.
+
+```swift title="ios/ScoreWidget/ScoreWidget.swift"
+import SwiftUI
+import WidgetKit
+
+/// What the app writes with `setWidgetData("score", …)`. Keep it in step with the app's type.
+struct ScoreData: Codable {
+  var title: String
+  var value: String
+  /// A `widgetUrl(…)` route the widget opens on tap.
+  var url: String?
+}
+
+struct ScoreEntry: TimelineEntry {
+  let date: Date
+  let data: ScoreData?
+}
+
+struct ScoreProvider: TimelineProvider {
+  /// Reads the JSON the app stored under "score" in the App Group named by Info.plist's FlyckAppGroup.
+  static func read() -> ScoreData? {
+    guard
+      let group = Bundle.main.object(forInfoDictionaryKey: "FlyckAppGroup") as? String,
+      let json = UserDefaults(suiteName: group)?.string(forKey: "score"),
+      let data = json.data(using: .utf8)
+    else { return nil }
+    return try? JSONDecoder().decode(ScoreData.self, from: data)
+  }
+
+  func placeholder(in context: Context) -> ScoreEntry {
+    ScoreEntry(date: .now, data: ScoreData(title: "Score", value: "42", url: nil))
+  }
+
+  func getSnapshot(in context: Context, completion: @escaping (ScoreEntry) -> Void) {
+    completion(ScoreEntry(date: .now, data: Self.read() ?? placeholder(in: context).data))
+  }
+
+  /// One entry, kept until the app calls `reloadWidgets("ScoreWidget")` after writing new data.
+  func getTimeline(in context: Context, completion: @escaping (Timeline<ScoreEntry>) -> Void) {
+    completion(Timeline(entries: [ScoreEntry(date: .now, data: Self.read())], policy: .never))
+  }
+}
+
+struct ScoreWidgetView: View {
+  let entry: ScoreEntry
+
+  var body: some View {
+    VStack(alignment: .leading, spacing: 4) {
+      Text(entry.data?.title ?? "Score")
+        .font(.caption)
+        .foregroundStyle(.secondary)
+      Text(entry.data?.value ?? "Open the app")
+        .font(.title.bold())
+        .minimumScaleFactor(0.5)
+      Spacer(minLength: 0)
+    }
+    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+    .widgetURL(entry.data?.url.flatMap(URL.init(string:)))
+    .widgetBackground()
+  }
+}
+
+extension View {
+  /// iOS 17 draws the widget's background itself; earlier versions need padding and a fill.
+  @ViewBuilder func widgetBackground() -> some View {
+    if #available(iOS 17.0, *) {
+      containerBackground(.fill.tertiary, for: .widget)
+    } else {
+      padding().background(Color(.secondarySystemBackground))
+    }
+  }
+}
+
+@main
+struct ScoreWidget: Widget {
+  var body: some WidgetConfiguration {
+    StaticConfiguration(kind: "ScoreWidget", provider: ScoreProvider()) { entry in
+      ScoreWidgetView(entry: entry)
+    }
+    .configurationDisplayName("Score")
+    .description("Shows the latest score from the app.")
+    .supportedFamilies([.systemSmall, .systemMedium])
+  }
+}
+```
+
+`widgetURL` makes the whole widget one tap target. For several targets in a medium or large widget, wrap each in `Link(destination:)` with its own `widgetUrl` from the data.
+
+## The Android widget
+
+The starter Glance widget reads the same key from the `flyck.widgets` shared preferences and opens the URL on tap. The receiver's class name is the kind `reloadWidgets` matches.
+
+```kotlin title="android/app/src/main/java/com/example/app/widgets/ScoreWidget.kt"
+package com.example.app.widgets
+
+import android.content.Context
+import android.content.Intent
+import android.content.SharedPreferences
+import android.net.Uri
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.glance.GlanceId
+import androidx.glance.GlanceModifier
+import androidx.glance.GlanceTheme
+import androidx.glance.action.clickable
+import androidx.glance.appwidget.GlanceAppWidget
+import androidx.glance.appwidget.GlanceAppWidgetReceiver
+import androidx.glance.appwidget.action.actionStartActivity
+import androidx.glance.appwidget.provideContent
+import androidx.glance.background
+import androidx.glance.layout.Column
+import androidx.glance.layout.fillMaxSize
+import androidx.glance.layout.padding
+import androidx.glance.text.FontWeight
+import androidx.glance.text.Text
+import androidx.glance.text.TextStyle
+import org.json.JSONObject
+
+/** What the app writes with `setWidgetData("score", …)`. Keep it in step with the app's type. */
+data class ScoreData(val title: String, val value: String, val url: String?) {
+  companion object {
+    const val KEY = "score"
+
+    /** The JSON the app stored under "score" in the `flyck.widgets` shared preferences. */
+    fun read(context: Context): ScoreData? {
+      val json = preferences(context).getString(KEY, null) ?: return null
+      return runCatching {
+        val value = JSONObject(json)
+        ScoreData(value.getString("title"), value.getString("value"), value.optString("url").ifEmpty { null })
+      }.getOrNull()
+    }
+
+    fun preferences(context: Context): SharedPreferences =
+      context.getSharedPreferences("flyck.widgets", Context.MODE_PRIVATE)
+  }
+}
+
+/** The receiver the manifest declares; `reloadWidgets("ScoreWidget")` updates it by this class name. */
+class ScoreWidget : GlanceAppWidgetReceiver() {
+  override val glanceAppWidget: GlanceAppWidget = ScoreGlanceWidget()
+}
+
+class ScoreGlanceWidget : GlanceAppWidget() {
+  override suspend fun provideGlance(context: Context, id: GlanceId) {
+    provideContent {
+      // Redrawn when the app writes the key while this widget's session is running.
+      val data by produceState(ScoreData.read(context)) {
+        val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, changed ->
+          if (changed == ScoreData.KEY) value = ScoreData.read(context)
+        }
+        val preferences = ScoreData.preferences(context)
+        preferences.registerOnSharedPreferenceChangeListener(listener)
+        awaitDispose { preferences.unregisterOnSharedPreferenceChangeListener(listener) }
+      }
+      GlanceTheme { ScoreContent(context, data) }
+    }
+  }
+}
+
+@Composable
+private fun ScoreContent(context: Context, data: ScoreData?) {
+  // A widgetUrl route opens through the app's linking intent filter; without one, the app opens.
+  val intent =
+    data?.url?.let { Intent(Intent.ACTION_VIEW, Uri.parse(it)).setPackage(context.packageName) }
+      ?: context.packageManager.getLaunchIntentForPackage(context.packageName)
+      ?: Intent()
+  Column(
+    modifier =
+      GlanceModifier.fillMaxSize()
+        .background(GlanceTheme.colors.widgetBackground)
+        .padding(16.dp)
+        .clickable(actionStartActivity(intent)),
+  ) {
+    Text(
+      text = data?.title ?: "Score",
+      style = TextStyle(color = GlanceTheme.colors.onSurfaceVariant, fontSize = 13.sp),
+    )
+    Text(
+      text = data?.value ?: "Open the app",
+      style = TextStyle(color = GlanceTheme.colors.onSurface, fontSize = 28.sp, fontWeight = FontWeight.Bold),
+    )
+  }
+}
+```
+
+Glance writes the widget with Compose-style functions and turns it into the `RemoteViews` the launcher draws, so the layout code reads like the rest of a modern Android app. It costs the Compose runtime in the APK. If an app can't take that, an `AppWidgetProvider` that builds `RemoteViews` itself reads the same preferences the same way.
+
+## When to reload, and refresh limits
+
+Call `reloadWidgets(kind)` after each `setWidgetData` whose change the user should see, or `reloadWidgets()` with no kind to refresh all of the app's widgets. Write and reload when the data changes, not on a timer: both systems ration widget updates.
+
+- **iOS.** `reloadWidgets` calls `WidgetCenter.reloadTimelines(ofKind:)`. WidgetKit gives each widget a daily budget of reloads, roughly 40 to 70, and reloads requested while your app is in the foreground don't count against it. The starter timeline uses the `.never` policy, so the widget changes only when the app asks. To refresh on a schedule as well, return entries with future dates and `.atEnd`, or `.after(date)`. WidgetKit treats these dates as hints and may run later.
+- **Android.** `reloadWidgets` broadcasts `ACTION_APPWIDGET_UPDATE` to the app's receivers whose class name is `kind`. The starter sets `android:updatePeriodMillis="0"`, so only the app updates it. A periodic update can't be more often than every 30 minutes, and each one wakes the device. For more frequent work, schedule it with WorkManager and call `GlanceAppWidget.updateAll(context)`.
+
+On both platforms the widget shows the last data the app wrote, even after the app is closed, until the app writes again.

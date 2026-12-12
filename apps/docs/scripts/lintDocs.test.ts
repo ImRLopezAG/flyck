@@ -31,6 +31,7 @@ describe("docs lint", () => {
       '16: "@flyck/ui/nowhere" is not an export of @flyck/ui.',
       // Dist-tags are stripped like versions: real packages pass, unknown ones still fail.
       "20: install snippet names @flyck/ghost, which is not in the workspace.",
+      // Line 24, `flyck add widget score`, names a generator and an app widget, not packages: no problem.
     ]);
   });
 
