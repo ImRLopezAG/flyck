@@ -31,8 +31,13 @@ Several components also carry the name Compose or SwiftUI gives them, such as `T
 <Cards>
   <Card title="ActionSheet" href="/docs/ui/action-sheet" description={"A list of actions that slides up: a UIAlertController action sheet on iOS and a bottom sheet of choices on Android."} />
   <Card title="Alert" href="/docs/ui/alert" description={"A modal dialog with a title, a message and buttons: a UIAlertController on iOS and a Material dialog on Android."} />
+  <Card title="Badge" href="/docs/ui/badge" description={"A count or a dot that marks something new: a red capsule on iOS and a Material 3 badge on Android."} />
   <Card title="BottomSheet" href="/docs/ui/bottom-sheet" description={"Content in a sheet over the app: a UISheetPresentationController on iOS and a BottomSheetDialog on Android."} />
   <Card title="Button" href="/docs/ui/button" description={"A native button that can navigate to a typed route. A UIButton on iOS and a MaterialButton on Android."} />
+  <Card title="ButtonGroup" href="/docs/ui/button-group" description={"Related buttons side by side: a SwiftUI ControlGroup on iOS and a Material button group on Android."} />
+  <Card title="Card" href="/docs/ui/card" description={"Grouped content on a card: a SwiftUI GroupBox on iOS and a MaterialCardView on Android."} />
+  <Card title="Chip" href="/docs/ui/chip" description={"A compact action, filter or entry: a capsule button on iOS and a Material Chip on Android."} />
+  <Card title="Collapsible" href="/docs/ui/collapsible" description={"A title row that shows or hides its children: a DisclosureGroup on iOS and an expandable row on Android."} />
   <Card title="CollapsibleSection" href="/docs/ui/collapsible-section" description={"A Form section under a tappable header with a chevron, showing its rows only while it is expanded."} />
   <Card title="ContextMenu" href="/docs/ui/context-menu" description={"Wraps its children and opens a native menu on long press: a UIContextMenuInteraction on iOS and a PopupMenu on Android."} />
   <Card title="DatePicker" href="/docs/ui/date-picker" description={"A date or time: a UIDatePicker on iOS, and on Android a field that opens the platform's date and time dialogs."} />
@@ -43,6 +48,7 @@ Several components also carry the name Compose or SwiftUI gives them, such as `T
   <Card title="List" href="/docs/ui/list" description={"flyck's recycling native List and SectionList, with FlashList v2 and Legend List props, on its own native view with fixes NitroUI 0.6.0 doesn't have yet."} />
   <Card title="ListItem" href="/docs/ui/list-item" description={"One row of a Section: an icon, a title and subtitle, and a trailing view such as a Switch or a value."} />
   <Card title="Menu" href="/docs/ui/menu" description={"A button that opens a native menu: a UIButton menu on iOS and a PopupMenu on Android."} />
+  <Card title="Overlay" href="/docs/ui/overlay" description={"Its children with another view drawn on top, aligned to a corner, an edge or the centre."} />
   <Card title="Pager" href="/docs/ui/pager" description={"Pages swiped side by side, one at a time: a paging scroll view on iOS and a snapping pager on Android."} />
   <Card title="Picker" href="/docs/ui/picker" description={"One option out of a list: a pop-up menu on iOS and an exposed dropdown menu on Android, or a segmented control."} />
   <Card title="ProgressView" href="/docs/ui/progress-view" description={"A bar for a known value and a spinner otherwise: UIProgressView or UIActivityIndicatorView on iOS, Material's progress indicators on Android."} />
@@ -56,6 +62,7 @@ Several components also carry the name Compose or SwiftUI gives them, such as `T
   <Card title="Switch" href="/docs/ui/switch" description={"An on/off switch: a UISwitch on iOS and a MaterialSwitch on Android."} />
   <Card title="TextField" href="/docs/ui/text-field" description={"Text input: a UITextField (a UITextView when multiline) on iOS and a Material outlined text field on Android."} />
   <Card title="Toast" href="/docs/ui/toast" description={"The toast API in @flyck/ui, with defaults set once in __root."} />
+  <Card title="ToggleButton" href="/docs/ui/toggle-button" description={"A button that stays on or off: a toggle button on iOS and a checkable MaterialButton on Android."} />
 </Cards>
 
 ## iOS-only components
@@ -64,10 +71,7 @@ Import them from `@flyck/ui/ios` in a `.ios.tsx` file or behind `Platform.OS ===
 
 <Cards>
   <Card title="ColorPicker" href="/docs/ui/color-picker" description={"A UIColorWell: tapping it opens the system colour picker."} />
-  <Card title="ControlGroup" href="/docs/ui/control-group" description={"Related controls, usually buttons, side by side on one rounded platter."} />
-  <Card title="DisclosureGroup" href="/docs/ui/disclosure-group" description={"A title row with a chevron that shows or hides its children."} />
   <Card title="Gauge" href="/docs/ui/gauge" description={"A value within a range, as a SwiftUI Gauge tinted with the theme."} />
-  <Card title="Overlay" href="/docs/ui/overlay" description={"Its children with another view drawn on top of them, like SwiftUI's .overlay(alignment:)."} />
   <Card title="Popover" href="/docs/ui/popover" description={"Shows content in a popover pointing at its children."} />
 </Cards>
 
@@ -76,18 +80,14 @@ Import them from `@flyck/ui/ios` in a `.ios.tsx` file or behind `Platform.OS ===
 Import them from `@flyck/ui/android` in a `.android.tsx` file or behind `Platform.OS === "android"`. An iOS build that still uses one fails and names the file.
 
 <Cards>
-  <Card title="Badge" href="/docs/ui/badge" description={"A Material 3 badge, a dot or a pill with a count, and BadgedBox to place it on an icon."} />
-  <Card title="Card" href="/docs/ui/card" description={"A MaterialCardView holding its children."} />
   <Card title="Carousel" href="/docs/ui/carousel" description={"A Material carousel: a RecyclerView with CarouselLayoutManager."} />
   <Card title="Checkbox" href="/docs/ui/checkbox" description={"A MaterialCheckBox that shows `checked` and reports taps through `onChange`."} />
-  <Card title="Chip" href="/docs/ui/chip" description={"A Material Chip: assist, filter, input or suggestion."} />
   <Card title="FloatingActionButton" href="/docs/ui/floating-action-button" description={"A Material FloatingActionButton, or an ExtendedFloatingActionButton with text."} />
   <Card title="MaterialTheme" href="/docs/ui/material-theme" description={"Material colour roles and shapes for the Android components inside it."} />
   <Card title="RadioButton" href="/docs/ui/radio-button" description={"A MaterialRadioButton: select it in onPress, and deselect the others of its group."} />
   <Card title="Snackbar" href="/docs/ui/snackbar" description={"Material's Snackbar: a short message at the bottom of the screen, with an optional action."} />
   <Card title="SplitButtonLayout" href="/docs/ui/split-button-layout" description={"A MaterialSplitButton: a leading action and a trailing chevron that opens a menu."} />
   <Card title="Surface" href="/docs/ui/surface" description={"A Material surface: a background in the surface colour, with an optional shape, outline and shadow."} />
-  <Card title="ToggleButton" href="/docs/ui/toggle-button" description={"A checkable MaterialButton: tonal when off, in the primary colour when on."} />
   <Card title="Tooltip" href="/docs/ui/tooltip" description={"Shows text in the platform tooltip when its children are long-pressed."} />
 </Cards>
 

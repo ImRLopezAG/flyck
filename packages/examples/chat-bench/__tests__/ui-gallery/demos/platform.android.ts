@@ -8,7 +8,6 @@ import { RadioButtonDemo } from "./radio-button.android";
 import { SnackbarDemo } from "./snackbar.android";
 import { SplitButtonLayoutDemo } from "./split-button-layout.android";
 import { SurfaceDemo } from "./surface.android";
-import { ToggleButtonDemo } from "./toggle-button.android";
 import { TooltipDemo } from "./tooltip.android";
 
 export const platformDemos: Record<string, ComponentType> = {
@@ -20,6 +19,5 @@ export const platformDemos: Record<string, ComponentType> = {
   snackbar: SnackbarDemo,
   "split-button-layout": SplitButtonLayoutDemo,
   surface: SurfaceDemo,
-  "toggle-button": ToggleButtonDemo,
   tooltip: TooltipDemo,
 };

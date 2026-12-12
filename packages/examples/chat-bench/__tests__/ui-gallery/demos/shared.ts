@@ -6,8 +6,10 @@ import { AlertDemo } from "./alert";
 import { BadgeDemo } from "./badge";
 import { BottomSheetDemo } from "./bottom-sheet";
 import { ButtonDemo } from "./button";
+import { ButtonGroupDemo } from "./button-group";
 import { CardDemo } from "./card";
 import { ChipDemo } from "./chip";
+import { CollapsibleDemo } from "./collapsible";
 import { CollapsibleSectionDemo } from "./collapsible-section";
 import { ContextMenuDemo } from "./context-menu";
 import { DatePickerDemo } from "./date-picker";
@@ -32,6 +34,7 @@ import { SwipeActionsDemo } from "./swipe-actions";
 import { SwitchDemo } from "./switch";
 import { TextFieldDemo } from "./text-field";
 import { ToastDemo } from "./toast";
+import { ToggleButtonDemo } from "./toggle-button";
 
 export const sharedDemos: Record<string, ComponentType> = {
   "action-sheet": ActionSheetDemo,
@@ -39,8 +42,10 @@ export const sharedDemos: Record<string, ComponentType> = {
   badge: BadgeDemo,
   "bottom-sheet": BottomSheetDemo,
   button: ButtonDemo,
+  "button-group": ButtonGroupDemo,
   card: CardDemo,
   chip: ChipDemo,
+  collapsible: CollapsibleDemo,
   "collapsible-section": CollapsibleSectionDemo,
   "context-menu": ContextMenuDemo,
   "date-picker": DatePickerDemo,
@@ -65,4 +70,5 @@ export const sharedDemos: Record<string, ComponentType> = {
   switch: SwitchDemo,
   "text-field": TextFieldDemo,
   toast: ToastDemo,
+  "toggle-button": ToggleButtonDemo,
 };

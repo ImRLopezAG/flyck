@@ -92,6 +92,9 @@ export { Chip, type AndroidChipOptions, type ChipOptions, type ChipProps } from 
 export { Overlay, type OverlayAlignment, type OverlayProps } from "./Overlay";
 
 // shared: button group, toggle button, collapsible
+export { ButtonGroup, ControlGroup, type ButtonGroupProps, type ControlGroupProps } from "./ButtonGroup";
+export { ToggleButton, type ToggleButtonOptions, type ToggleButtonProps } from "./ToggleButton";
+export { Collapsible, DisclosureGroup, type CollapsibleProps, type DisclosureGroupProps } from "./Collapsible";
 
 // shared: carousel
 

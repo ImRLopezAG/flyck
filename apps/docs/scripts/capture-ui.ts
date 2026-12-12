@@ -123,8 +123,8 @@ function perform(steps: Step[] = []) {
 const LIGHT_ONLY = new Set([
   "bottom-sheet",
   "card",
+  "collapsible",
   "collapsible-section",
-  "disclosure-group",
   "divider",
   "label",
   "list",
