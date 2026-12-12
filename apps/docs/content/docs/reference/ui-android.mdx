@@ -58,7 +58,7 @@ Also takes `layout`, `style`, `gestureRecognizers`, `isUserInteractionEnabled`, 
 
 ### Carousel
 
-<ApiMeta kind="component" path="packages/ui/src/android/components.tsx" line={215} />
+<ApiMeta kind="component" path="packages/ui/src/android/components.tsx" line={192} />
 
 A Material carousel: a RecyclerView with CarouselLayoutManager, 196dp tall unless laid out otherwise.
 
@@ -72,15 +72,17 @@ Also takes `layout`, `style`, `gestureRecognizers`, `isUserInteractionEnabled`, 
 
 ### Checkbox
 
-<ApiMeta kind="component" path="packages/ui/src/android/components.tsx" line={77} />
+<ApiMeta kind="component" path="packages/ui/src/Checkbox.tsx" line={27} />
 
-A MaterialCheckBox; it shows `checked` and reports taps through `onChange`.
+One of several choices that can each be on. iOS has no checkbox: with a `label` it is a row with
+a checkmark while checked, as multiple-choice lists in Settings are (put it in a `Section`), and
+without one it is a completion circle, as in Reminders. Android draws a MaterialCheckBox.
 
 ```ts
 function Checkbox(props: CheckboxProps): ReactNode
 ```
 
-<ApiTable id="checkbox-props" title="Props" rows={[{"name":"checked","type":"boolean","required":true},{"name":"onChange","type":"(checked: boolean) => void","fullType":"((checked: boolean) => void) | undefined","required":false},{"name":"label","type":"string","fullType":"string | undefined","required":false},{"name":"disabled","type":"boolean","fullType":"boolean | undefined","required":false}]} />
+<ApiTable id="checkbox-props" title="Props" rows={[{"name":"checked","type":"boolean","description":"Whether it is checked; the checkbox shows what this says.","required":true},{"name":"onChange","type":"(checked: boolean) => void","fullType":"((checked: boolean) => void) | undefined","required":false},{"name":"label","type":"string","fullType":"string | undefined","required":false},{"name":"disabled","type":"boolean","fullType":"boolean | undefined","required":false}]} />
 
 Also takes `layout`, `style`, `gestureRecognizers`, `isUserInteractionEnabled`, `pressedStyle` from `nitro-ui-renderer`.
 
@@ -100,7 +102,7 @@ Also takes `layout`, `style`, `gestureRecognizers`, `isUserInteractionEnabled`, 
 
 ### FloatingActionButton
 
-<ApiMeta kind="component" path="packages/ui/src/android/components.tsx" line={132} />
+<ApiMeta kind="component" path="packages/ui/src/android/components.tsx" line={109} />
 
 A Material FloatingActionButton, or an ExtendedFloatingActionButton with `text`.
 
@@ -127,7 +129,7 @@ function MaterialTheme(props: MaterialThemeProps): ReactNode
 
 ### RadioButton
 
-<ApiMeta kind="component" path="packages/ui/src/android/components.tsx" line={101} />
+<ApiMeta kind="component" path="packages/ui/src/android/components.tsx" line={78} />
 
 A MaterialRadioButton; select it in `onPress`, and deselect the others of its group.
 
@@ -141,7 +143,7 @@ Also takes `layout`, `style`, `gestureRecognizers`, `isUserInteractionEnabled`, 
 
 ### SplitButtonLayout
 
-<ApiMeta kind="component" path="packages/ui/src/android/components.tsx" line={176} />
+<ApiMeta kind="component" path="packages/ui/src/android/components.tsx" line={153} />
 
 A MaterialSplitButton: a leading action and a trailing chevron that opens a menu.
 
@@ -155,7 +157,7 @@ Also takes `layout`, `style`, `gestureRecognizers`, `isUserInteractionEnabled`, 
 
 ### Surface
 
-<ApiMeta kind="component" path="packages/ui/src/android/components.tsx" line={48} />
+<ApiMeta kind="component" path="packages/ui/src/android/components.tsx" line={47} />
 
 A Material surface: a background in the surface colour, with an optional shape, outline and shadow.
 
@@ -184,7 +186,7 @@ Also takes `layout`, `style`, `gestureRecognizers`, `isUserInteractionEnabled`, 
 
 ### Tooltip
 
-<ApiMeta kind="component" path="packages/ui/src/android/components.tsx" line={155} />
+<ApiMeta kind="component" path="packages/ui/src/android/components.tsx" line={132} />
 
 Shows `text` in the platform tooltip when its children are long-pressed.
 
@@ -212,7 +214,7 @@ function useMaterialTheme(): MaterialThemeValue
 
 ### Snackbar
 
-<ApiMeta kind="const" path="packages/ui/src/android/components.tsx" line={253} />
+<ApiMeta kind="const" path="packages/ui/src/android/components.tsx" line={230} />
 
 Material snackbars at the bottom of the screen.
 
@@ -268,7 +270,7 @@ Also has `layout`, `style`, `gestureRecognizers`, `isUserInteractionEnabled`, `p
 
 ### CarouselItem
 
-<ApiMeta kind="interface" path="packages/ui/src/android/components.tsx" line={194} />
+<ApiMeta kind="interface" path="packages/ui/src/android/components.tsx" line={171} />
 
 One item of a Carousel.
 
@@ -280,7 +282,7 @@ interface CarouselItem { … }
 
 ### CarouselProps
 
-<ApiMeta kind="interface" path="packages/ui/src/android/components.tsx" line={203} />
+<ApiMeta kind="interface" path="packages/ui/src/android/components.tsx" line={180} />
 
 Props for a Carousel.
 
@@ -294,7 +296,7 @@ Also has `layout`, `style`, `gestureRecognizers`, `isUserInteractionEnabled`, `p
 
 ### CheckboxProps
 
-<ApiMeta kind="interface" path="packages/ui/src/android/components.tsx" line={69} />
+<ApiMeta kind="interface" path="packages/ui/src/Checkbox.tsx" line={14} />
 
 Props for a Checkbox.
 
@@ -302,7 +304,7 @@ Props for a Checkbox.
 interface CheckboxProps extends Omit<SharedViewProps, "children"> { … }
 ```
 
-<ApiTable id="checkboxprops-properties" title="Properties" rows={[{"name":"checked","type":"boolean","required":true},{"name":"onChange","type":"(checked: boolean) => void","fullType":"((checked: boolean) => void) | undefined","required":false},{"name":"label","type":"string","fullType":"string | undefined","required":false},{"name":"disabled","type":"boolean","fullType":"boolean | undefined","required":false}]} />
+<ApiTable id="checkboxprops-properties" title="Properties" rows={[{"name":"checked","type":"boolean","description":"Whether it is checked; the checkbox shows what this says.","required":true},{"name":"onChange","type":"(checked: boolean) => void","fullType":"((checked: boolean) => void) | undefined","required":false},{"name":"label","type":"string","fullType":"string | undefined","required":false},{"name":"disabled","type":"boolean","fullType":"boolean | undefined","required":false}]} />
 
 Also has `layout`, `style`, `gestureRecognizers`, `isUserInteractionEnabled`, `pressedStyle` from `nitro-ui-renderer`.
 
@@ -322,7 +324,7 @@ Also has `layout`, `style`, `gestureRecognizers`, `isUserInteractionEnabled`, `p
 
 ### FloatingActionButtonProps
 
-<ApiMeta kind="interface" path="packages/ui/src/android/components.tsx" line={117} />
+<ApiMeta kind="interface" path="packages/ui/src/android/components.tsx" line={94} />
 
 Props for a FloatingActionButton.
 
@@ -384,7 +386,7 @@ interface MaterialThemeValue { … }
 
 ### RadioButtonProps
 
-<ApiMeta kind="interface" path="packages/ui/src/android/components.tsx" line={93} />
+<ApiMeta kind="interface" path="packages/ui/src/android/components.tsx" line={70} />
 
 Props for a RadioButton.
 
@@ -398,7 +400,7 @@ Also has `layout`, `style`, `gestureRecognizers`, `isUserInteractionEnabled`, `p
 
 ### SnackbarOptions
 
-<ApiMeta kind="interface" path="packages/ui/src/android/components.tsx" line={242} />
+<ApiMeta kind="interface" path="packages/ui/src/android/components.tsx" line={219} />
 
 What Snackbar.show shows.
 
@@ -410,7 +412,7 @@ interface SnackbarOptions { … }
 
 ### SplitButtonLayoutProps
 
-<ApiMeta kind="interface" path="packages/ui/src/android/components.tsx" line={163} />
+<ApiMeta kind="interface" path="packages/ui/src/android/components.tsx" line={140} />
 
 Props for a SplitButtonLayout.
 
@@ -424,7 +426,7 @@ Also has `layout`, `style`, `gestureRecognizers`, `isUserInteractionEnabled`, `p
 
 ### SurfaceProps
 
-<ApiMeta kind="interface" path="packages/ui/src/android/components.tsx" line={36} />
+<ApiMeta kind="interface" path="packages/ui/src/android/components.tsx" line={35} />
 
 Props for a Surface.
 
@@ -453,7 +455,7 @@ Also has `layout`, `style`, `gestureRecognizers`, `isUserInteractionEnabled`, `p
 
 ### TooltipProps
 
-<ApiMeta kind="interface" path="packages/ui/src/android/components.tsx" line={149} />
+<ApiMeta kind="interface" path="packages/ui/src/android/components.tsx" line={126} />
 
 Props for a Tooltip.
 

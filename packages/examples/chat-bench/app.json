@@ -163,6 +163,10 @@
       {
         "command": ["bun", "scripts/image-server.ts"],
         "port": 8126
+      },
+      {
+        "command": ["bun", "scripts/video-server.ts"],
+        "port": 8127
       }
     ]
   }

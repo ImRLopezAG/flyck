@@ -82,6 +82,7 @@
     "device-file-system",
     "device-location",
     "image",
+    "video",
     "---Testing utilities---",
     "testing",
     "kit-testing",

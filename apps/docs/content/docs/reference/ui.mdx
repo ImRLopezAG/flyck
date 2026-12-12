@@ -130,6 +130,22 @@ function Card(props: CardProps): ReactNode
 
 Also takes `layout`, `style`, `gestureRecognizers`, `isUserInteractionEnabled`, `pressedStyle` from `nitro-ui-renderer`; and `children` from `@types/react`.
 
+### Checkbox
+
+<ApiMeta kind="component" path="packages/ui/src/Checkbox.tsx" line={27} />
+
+One of several choices that can each be on. iOS has no checkbox: with a `label` it is a row with
+a checkmark while checked, as multiple-choice lists in Settings are (put it in a `Section`), and
+without one it is a completion circle, as in Reminders. Android draws a MaterialCheckBox.
+
+```ts
+function Checkbox(props: CheckboxProps): ReactNode
+```
+
+<ApiTable id="checkbox-props" title="Props" rows={[{"name":"checked","type":"boolean","description":"Whether it is checked; the checkbox shows what this says.","required":true},{"name":"onChange","type":"(checked: boolean) => void","fullType":"((checked: boolean) => void) | undefined","required":false},{"name":"label","type":"string","fullType":"string | undefined","required":false},{"name":"disabled","type":"boolean","fullType":"boolean | undefined","required":false}]} />
+
+Also takes `layout`, `style`, `gestureRecognizers`, `isUserInteractionEnabled`, `pressedStyle` from `nitro-ui-renderer`.
+
 ### Chip
 
 <ApiMeta kind="component" path="packages/ui/src/Chip.tsx" line={41} />
@@ -658,6 +674,21 @@ function ProgressView(props: ProgressViewProps): ReactNode
 <ApiTable id="progressview-props" title="Props" rows={[{"name":"value","type":"number","fullType":"number | undefined","description":"From 0 to 1; without it the view spins indeterminately.","required":false},{"name":"color","type":"ColorValue","fullType":"ColorValue | undefined","description":"The bar's or spinner's colour; the theme's primary by default.","required":false},{"name":"ios","type":"IosProgressViewOptions","fullType":"IosProgressViewOptions | undefined","required":false},{"name":"android","type":"AndroidProgressViewOptions","fullType":"AndroidProgressViewOptions | undefined","required":false}]} />
 
 Also takes `layout`, `style`, `gestureRecognizers`, `isUserInteractionEnabled`, `pressedStyle` from `nitro-ui-renderer`.
+
+### RadioGroup
+
+<ApiMeta kind="component" path="packages/ui/src/RadioGroup.tsx" line={27} />
+
+One choice of a few, all in view: an inline picker on iOS (a section of rows with a checkmark on
+the chosen one, as in Settings) and a column of MaterialRadioButtons on Android.
+
+```ts
+function RadioGroup(props: RadioGroupProps): ReactNode
+```
+
+<ApiTable id="radiogroup-props" title="Props" rows={[{"name":"options","type":"readonly string[]","description":"The choices, in order.","required":true},{"name":"selectedIndex","type":"number","description":"The chosen option's index; -1 for none. The group shows what this says.","required":true},{"name":"onChange","type":"(index: number) => void","fullType":"((index: number) => void) | undefined","description":"Called with the index of the option tapped.","required":false},{"name":"title","type":"string","fullType":"string | undefined","description":"Shown above the choices: the section header on iOS, a label on Android.","required":false},{"name":"disabled","type":"boolean","fullType":"boolean | undefined","required":false}]} />
+
+Also takes `layout`, `gestureRecognizers`, `isUserInteractionEnabled`, `pressedStyle`, `style` from `nitro-ui-renderer`.
 
 ### Row
 
@@ -1235,6 +1266,20 @@ CardOptions & {
 <ApiTable id="cardprops-properties" title="Properties" rows={[{"name":"title","type":"string","fullType":"string | undefined","description":"A heading above the content: GroupBox's label on iOS, a title-medium line on Android.","required":false},{"name":"containerColor","type":"string","fullType":"string | undefined","description":"The fill; the platform's grouped container colour by default.","required":false},{"name":"radius","type":"number","fullType":"number | undefined","description":"Corner radius; 8 on iOS as SwiftUI's GroupBox, the MaterialTheme's medium shape (12dp) on Android.","required":false},{"name":"onPress","type":"() => void","fullType":"(() => void) | undefined","description":"Makes the card tappable; Android shows a ripple.","required":false},{"name":"ios","type":"Partial<CardOptions>","fullType":"Partial<CardOptions> | undefined","required":false},{"name":"android","type":"AndroidCardOptions","fullType":"AndroidCardOptions | undefined","required":false}]} />
 
 Also has `layout`, `style`, `gestureRecognizers`, `isUserInteractionEnabled`, `pressedStyle` from `nitro-ui-renderer`; and `children` from `@types/react`.
+
+### CheckboxProps
+
+<ApiMeta kind="interface" path="packages/ui/src/Checkbox.tsx" line={14} />
+
+Props for a Checkbox.
+
+```ts
+interface CheckboxProps extends Omit<SharedViewProps, "children"> { … }
+```
+
+<ApiTable id="checkboxprops-properties" title="Properties" rows={[{"name":"checked","type":"boolean","description":"Whether it is checked; the checkbox shows what this says.","required":true},{"name":"onChange","type":"(checked: boolean) => void","fullType":"((checked: boolean) => void) | undefined","required":false},{"name":"label","type":"string","fullType":"string | undefined","required":false},{"name":"disabled","type":"boolean","fullType":"boolean | undefined","required":false}]} />
+
+Also has `layout`, `style`, `gestureRecognizers`, `isUserInteractionEnabled`, `pressedStyle` from `nitro-ui-renderer`.
 
 ### ChipOptions
 
@@ -1878,6 +1923,20 @@ ProgressViewOptions & { ios?: IosProgressViewOptions; android?: AndroidProgressV
 <ApiTable id="progressviewprops-properties" title="Properties" rows={[{"name":"value","type":"number","fullType":"number | undefined","description":"From 0 to 1; without it the view spins indeterminately.","required":false},{"name":"color","type":"ColorValue","fullType":"ColorValue | undefined","description":"The bar's or spinner's colour; the theme's primary by default.","required":false},{"name":"ios","type":"IosProgressViewOptions","fullType":"IosProgressViewOptions | undefined","required":false},{"name":"android","type":"AndroidProgressViewOptions","fullType":"AndroidProgressViewOptions | undefined","required":false}]} />
 
 Also has `layout`, `style`, `gestureRecognizers`, `isUserInteractionEnabled`, `pressedStyle` from `nitro-ui-renderer`.
+
+### RadioGroupProps
+
+<ApiMeta kind="interface" path="packages/ui/src/RadioGroup.tsx" line={11} />
+
+Props for a RadioGroup.
+
+```ts
+interface RadioGroupProps extends Omit<ViewProps, "children"> { … }
+```
+
+<ApiTable id="radiogroupprops-properties" title="Properties" rows={[{"name":"options","type":"readonly string[]","description":"The choices, in order.","required":true},{"name":"selectedIndex","type":"number","description":"The chosen option's index; -1 for none. The group shows what this says.","required":true},{"name":"onChange","type":"(index: number) => void","fullType":"((index: number) => void) | undefined","description":"Called with the index of the option tapped.","required":false},{"name":"title","type":"string","fullType":"string | undefined","description":"Shown above the choices: the section header on iOS, a label on Android.","required":false},{"name":"disabled","type":"boolean","fullType":"boolean | undefined","required":false}]} />
+
+Also has `layout`, `gestureRecognizers`, `isUserInteractionEnabled`, `pressedStyle`, `style` from `nitro-ui-renderer`.
 
 ### RingTile
 

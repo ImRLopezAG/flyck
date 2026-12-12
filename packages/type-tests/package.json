@@ -43,6 +43,7 @@
     "@flyck/testing": "workspace:*",
     "@flyck/ts-config": "workspace:*",
     "@flyck/ui": "workspace:*",
+    "@flyck/video": "workspace:*",
     "@tanstack/router-core": "1.172.0",
     "@types/node": "24.19.2",
     "@types/react": "19.3.0",

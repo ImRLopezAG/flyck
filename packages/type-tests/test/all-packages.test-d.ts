@@ -37,6 +37,7 @@ import type {} from "@flyck/testing";
 import type {} from "@flyck/ui";
 import type {} from "@flyck/ui/ios";
 import type {} from "@flyck/ui/android";
+import type {} from "@flyck/video";
 import { expectTypeOf, test } from "vite-plus/test";
 import { createRootRoute, createRoute } from "flyck";
 import type { RootRouteOptionsExtensions } from "@tanstack/router-core";

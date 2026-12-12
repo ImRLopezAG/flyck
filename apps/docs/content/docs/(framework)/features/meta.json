@@ -12,6 +12,7 @@
     "app-icons",
     "windows",
     "image",
+    "video",
     "---Data and state---",
     "store",
     "database",
