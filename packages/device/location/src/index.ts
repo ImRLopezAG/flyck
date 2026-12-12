@@ -197,16 +197,19 @@ export function watchPosition(
   const fail = (error: unknown) => {
     if (!removed) onError?.(toError(error));
   };
-  void permit(requestPermission).then((approximate) => {
-    if (removed) return;
-    id = native().watch(
-      { accuracy, distanceInterval, timeIntervalMs: timeInterval },
-      (fix) => {
-        if (!removed) callback(toPosition(fix, approximate));
-      },
-      (message) => fail(new Error(message)),
-    );
-  }, fail);
+  void permit(requestPermission)
+    .then((approximate) => {
+      if (removed) return;
+      id = native().watch(
+        { accuracy, distanceInterval, timeIntervalMs: timeInterval },
+        (fix) => {
+          if (!removed) callback(toPosition(fix, approximate));
+        },
+        (message) => fail(new Error(message)),
+      );
+    })
+    // Also catches a missing native module or a watch that fails to start.
+    .catch(fail);
   return {
     remove() {
       if (removed) return;

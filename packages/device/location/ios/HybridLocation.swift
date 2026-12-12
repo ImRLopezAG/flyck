@@ -105,6 +105,14 @@ private final class Watch: NSObject, CLLocationManagerDelegate {
     if (error as? CLError)?.code == .locationUnknown { return }
     onError(coded(error).description)
   }
+
+  /// Location access taken away during a watch, in Settings or by the system, ends its updates.
+  func locationManagerDidChangeAuthorization(_ manager: CLLocationManager) {
+    let status = manager.authorizationStatus
+    if status == .denied || status == .restricted {
+      onError(failure("permission-denied", "Location access was turned off.").description)
+    }
+  }
 }
 
 /// The device location through `CLLocationManager`. Managers are created and used on the main
@@ -115,8 +123,9 @@ final class HybridLocation: HybridLocationSpec {
   private var nextWatch: Double = 0
 
   func lastKnown() throws -> NativePosition? {
-    let read = { CLLocationManager().location.map(position) }
-    return Thread.isMainThread ? read() : DispatchQueue.main.sync(execute: read)
+    // Reading the cached location needs no delegate, so it is safe off the main thread, and a
+    // synchronous hop to the main thread could deadlock while it waits on JavaScript.
+    CLLocationManager().location.map(position)
   }
 
   func getCurrent(accuracy: LocationAccuracy, timeoutMs: Double) throws -> any Promise<NativePosition> {

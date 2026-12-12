@@ -4,8 +4,8 @@ import { permissions } from "@flyck/permissions";
 import { getCurrentPosition, watchPosition, type Position } from "@flyck/device/location";
 
 // @flyck/device/location on the device. scripts/grant-permissions.ts grants location and sets the
-// simulated position below before the app launches (`simctl location set` on iOS, `emu geo fix` on
-// the Android emulator), so no prompt shows and the fix is known. A first fix can take seconds,
+// simulated position below before the app launches (`simctl location set` on iOS, test location
+// providers through `cmd location` on the Android emulator), so no prompt shows and the fix is known. A first fix can take seconds,
 // so these tests allow 30 s.
 
 const SLOW = 30_000;

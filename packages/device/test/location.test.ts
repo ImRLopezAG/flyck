@@ -123,6 +123,38 @@ describe("getCurrentPosition", () => {
     });
   });
 
+  it("reads every native error code", async () => {
+    for (const [message, code] of [
+      ["timeout: No position within 5 ms.", "timeout"],
+      ["permission-denied: Location access is not allowed.", "permission-denied"],
+    ] as const) {
+      setLocationNatives({
+        native: fakeNative({
+          getCurrent: async () => {
+            throw new Error(`HybridLocation.getCurrent(...): ${message}`);
+          },
+        }),
+        permission: async () => "granted",
+      });
+      expect(await getCurrentPosition().catch((e: unknown) => e)).toMatchObject({ code });
+    }
+  });
+
+  it("asks native when there is no last known fix", async () => {
+    setLocationNatives({
+      native: fakeNative({ lastKnown: () => undefined, getCurrent: async () => fix({ latitude: 2 }) }),
+      permission: async () => "limited",
+    });
+    const position = await getCurrentPosition({ maximumAge: 60_000 });
+    expect(position.coords.latitude).toBe(2);
+    expect(position.approximate).toBe(true);
+  });
+
+  it("rejects a timeout that is not positive", async () => {
+    await expect(getCurrentPosition({ timeout: 0 })).rejects.toThrow(RangeError);
+    await expect(getCurrentPosition({ timeout: Number.NaN })).rejects.toThrow(RangeError);
+  });
+
   it("rejects an unknown accuracy", async () => {
     await expect(getCurrentPosition({ accuracy: "extreme" as never })).rejects.toThrow(RangeError);
   });
@@ -193,6 +225,33 @@ describe("watchPosition", () => {
     await vi.waitFor(() => expect(fail).toBeDefined());
     fail("unavailable: Location services are turned off.");
     expect(errors).toEqual(["permission-denied", "unavailable"]);
+  });
+});
+
+describe("watchPosition failures", () => {
+  it("reports a watch that fails to start through onError", async () => {
+    const errors: string[] = [];
+    setLocationNatives({
+      native: fakeNative({
+        watch: () => {
+          throw new Error("unavailable: No location provider is enabled.");
+        },
+      }),
+      permission: async () => "granted",
+    });
+    watchPosition(() => {}, { onError: (error) => errors.push(error.code) });
+    await vi.waitFor(() => expect(errors).toEqual(["unavailable"]));
+  });
+
+  it("reports a missing native module through onError", async () => {
+    const errors: string[] = [];
+    setLocationNatives({ permission: async () => "granted" });
+    watchPosition(() => {}, { onError: (error) => errors.push(error.message) });
+    await vi.waitFor(() => expect(errors[0]).toMatch(/List "location" in the @flyck\/device\/plugin/));
+  });
+
+  it("rejects an unknown accuracy", () => {
+    expect(() => watchPosition(() => {}, { accuracy: "extreme" as never })).toThrow(RangeError);
   });
 });
 

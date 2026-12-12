@@ -6,6 +6,8 @@ import android.content.pm.PackageManager
 import android.location.Location
 import android.location.LocationListener
 import android.location.LocationManager
+import android.location.LocationRequest
+import android.os.Bundle
 import android.os.Build
 import android.os.CancellationSignal
 import android.os.Handler
@@ -34,6 +36,30 @@ private fun position(location: Location): NativePosition {
     timestamp = location.time.toDouble(),
   )
 }
+
+/** The quality a fused-provider request asks for (Android 12+), from the accuracy level. */
+private fun quality(accuracy: LocationAccuracy): Int =
+  when (accuracy) {
+    LocationAccuracy.HIGH, LocationAccuracy.BEST -> LocationRequest.QUALITY_HIGH_ACCURACY
+    LocationAccuracy.BALANCED -> LocationRequest.QUALITY_BALANCED_POWER_ACCURACY
+    LocationAccuracy.LOW, LocationAccuracy.LOWEST -> LocationRequest.QUALITY_LOW_POWER
+  }
+
+/**
+ * A listener that implements every callback: below Android 11 they have no default bodies, so a
+ * lambda listener crashes with AbstractMethodError when the user turns a provider off.
+ */
+private fun listener(onLocation: (Location) -> Unit, onDisabled: () -> Unit) =
+  object : LocationListener {
+    override fun onLocationChanged(location: Location) = onLocation(location)
+
+    override fun onProviderEnabled(provider: String) {}
+
+    override fun onProviderDisabled(provider: String) = onDisabled()
+
+    @Deprecated("Deprecated in Java")
+    override fun onStatusChanged(provider: String?, status: Int, extras: Bundle?) {}
+  }
 
 /**
  * The device location through the framework `LocationManager`, without Google Play Services. The
@@ -103,13 +129,22 @@ class HybridLocation : HybridLocationSpec() {
     main.post {
       try {
         val provider = provider(accuracy)
-        if (Build.VERSION.SDK_INT >= 30) {
-          manager.getCurrentLocation(provider, cancel, context.mainExecutor) { location ->
-            if (location != null) settle(Result.success(position(location)))
-            else settle(Result.failure(LocationException("unavailable", "No position is available right now.")))
-          }
+        val answer = { location: Location? ->
+          if (location != null) settle(Result.success(position(location)))
+          else settle(Result.failure(LocationException("unavailable", "No position is available right now.")))
+        }
+        if (Build.VERSION.SDK_INT >= 31) {
+          // Only a LocationRequest carries the accuracy; the name-only call asks for balanced power.
+          val request = LocationRequest.Builder(0L).setQuality(quality(accuracy)).setDurationMillis(timeoutMs.toLong()).build()
+          manager.getCurrentLocation(provider, request, cancel, context.mainExecutor) { answer(it) }
+        } else if (Build.VERSION.SDK_INT >= 30) {
+          manager.getCurrentLocation(provider, cancel, context.mainExecutor) { answer(it) }
         } else {
-          val single = LocationListener { location -> settle(Result.success(position(location))) }
+          val single =
+            listener(
+              onLocation = { answer(it) },
+              onDisabled = { settle(Result.failure(LocationException("unavailable", "Location services are turned off."))) },
+            )
           listener = single
           manager.requestLocationUpdates(provider, 0L, 0f, single, Looper.getMainLooper())
         }
@@ -135,15 +170,28 @@ class HybridLocation : HybridLocationSpec() {
     main.post {
       try {
         val provider = provider(options.accuracy)
-        val listener = LocationListener { location -> onPosition.callAndForget(position(location)) }
-        watches[id] = listener
-        manager.requestLocationUpdates(
-          provider,
-          options.timeIntervalMs.toLong(),
-          options.distanceInterval.toFloat(),
-          listener,
-          Looper.getMainLooper(),
-        )
+        val watch =
+          listener(
+            onLocation = { location -> onPosition.callAndForget(position(location)) },
+            onDisabled = { onError.callAndForget("unavailable: Location services are turned off.") },
+          )
+        if (Build.VERSION.SDK_INT >= 31) {
+          val request =
+            LocationRequest.Builder(options.timeIntervalMs.toLong())
+              .setQuality(quality(options.accuracy))
+              .setMinUpdateDistanceMeters(options.distanceInterval.toFloat())
+              .build()
+          manager.requestLocationUpdates(provider, request, context.mainExecutor, watch)
+        } else {
+          manager.requestLocationUpdates(
+            provider,
+            options.timeIntervalMs.toLong(),
+            options.distanceInterval.toFloat(),
+            watch,
+            Looper.getMainLooper(),
+          )
+        }
+        watches[id] = watch
       } catch (error: Exception) {
         onError.callAndForget(error.message ?: error.javaClass.simpleName)
       }
