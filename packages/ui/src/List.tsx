@@ -56,6 +56,7 @@ type HostProps = { horizontal: boolean; [FLYCK_NATIVE]?: boolean; [FLYCK_HANDLE]
 const DEV = typeof __DEV__ !== "undefined" && __DEV__;
 
 let installed = false;
+let warnedMissing = false;
 let latest: NativeList | undefined;
 
 function nativeClass(name: string): NativeListClass | undefined {
@@ -75,7 +76,15 @@ function install() {
   if (installed) return;
   installed = true;
   const factory = (props: HostProps) => {
-    const flyck = props[FLYCK_NATIVE] === true ? nativeClass("flyck_ui.FlyckListView") : undefined;
+    const flyck = props[FLYCK_NATIVE] === true ? nativeClass("flyck_list.FlyckListView") : undefined;
+    if (DEV && props[FLYCK_NATIVE] === true && flyck === undefined && !warnedMissing) {
+      warnedMissing = true;
+      console.warn(
+        "flyck: List is rendering on Nitro UI's ListView because @flyck/list is not installed. " +
+          "Without it, exact item sizes, the kept reading position, anchoring and scrollToOffset are missing. " +
+          "Run `bunx flyck add list`.",
+      );
+    }
     const Native = flyck ?? nativeClass("renderer.ListView")!;
     const list = new Native(queueMicrotask);
     list.setHorizontal(props.horizontal);
