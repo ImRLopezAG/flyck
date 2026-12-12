@@ -9,8 +9,8 @@ package: "@flyck/video"
 
 `@flyck/video` plays video in a view: `AVPlayer` on iOS and Media3 ExoPlayer on Android. It plays local files, progressive downloads and HLS streams, with the system playback controls or none.
 
-```sh
-bunx flyck add video
+```npm
+npx flyck add video
 ```
 
 It is its own package because Media3 adds to an Android app's size (see [Size](#size)). Apps that don't play video don't ship it.

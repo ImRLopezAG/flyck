@@ -18,8 +18,8 @@ package: "@flyck/ui"
 
 `List` from `@flyck/ui` is a recycling native list. Its native view is flyck's own (`FlyckListView`: a `UICollectionView` on iOS and a `RecyclerView` on Android), which adds fixes that NitroUI 0.6.0's `List` doesn't have yet. That view lives in its own package, so apps without a list don't ship it. Install it in an app that renders a `List`:
 
-```sh
-bunx flyck add list
+```npm
+npx flyck add list
 ```
 
 Without `@flyck/list`, a build that renders `List` fails and names the fix, and a development build whose native app lacks it shows an error.

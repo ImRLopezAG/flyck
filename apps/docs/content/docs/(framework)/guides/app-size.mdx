@@ -9,11 +9,11 @@ description: "See what makes up a release build with flyck size, and what flyck 
 `flyck size` breaks a release build down into the JavaScript bundle, each native library, Dex,
 resources, images and fonts. Run it after `flyck release`, or let the release print it:
 
-```bash
-bunx flyck release android --report-size
-bunx flyck size                      # the newest artifact in dist/release/
-bunx flyck size path/to/App.aab      # or any .apk, .aab, .ipa, .app or .xcarchive
-bunx flyck size --json
+```npm
+npx flyck release android --report-size
+npx flyck size                      # the newest artifact in dist/release/
+npx flyck size path/to/App.aab      # or any .apk, .aab, .ipa, .app or .xcarchive
+npx flyck size --json
 ```
 
 ```text

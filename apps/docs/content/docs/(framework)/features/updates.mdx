@@ -22,9 +22,9 @@ if (result.isNew) reload();
 
 ## Install
 
-```bash
-bunx flyck add updates
-bunx flyck update keygen --out keys   # writes keys/updates-private.pem; keep it out of git
+```npm
+npx flyck add updates
+npx flyck update keygen --out keys   # writes keys/updates-private.pem; keep it out of git
 ```
 
 Put the printed public key and your manifest URL in app.json, then run `flyck setup` and rebuild the app:
@@ -44,8 +44,8 @@ Setup writes these into Info.plist (`FlyckUpdatesURL`, `FlyckUpdatesPublicKey`, 
 
 ## Publishing
 
-```bash
-bunx flyck update publish --key keys/updates-private.pem --message "Fix checkout"
+```npm
+npx flyck update publish --key keys/updates-private.pem --message "Fix checkout"
 ```
 
 It builds each platform's Release bytecode exactly as the Release build does (the same rolldown and Hermes compiler, with React and Nitro UI split into the native framework) and writes:

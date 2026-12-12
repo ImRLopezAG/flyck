@@ -6,9 +6,9 @@ description: "Make a signing key and publish over-the-air updates. Added by @fly
 
 <Status kind="implemented" />
 
-```bash
-bunx flyck update keygen [--out <dir>]
-bunx flyck update publish [--platform ios|android|all] [--out dist/updates] [--key <private.pem>]
+```npm
+npx flyck update keygen [--out <dir>]
+npx flyck update publish [--platform ios|android|all] [--out dist/updates] [--key <private.pem>]
   [--runtime-version <v>] [--base-url <url>] [--message <text>]
   [--bundle <file> [--framework-hash <sha256>]]
 ```

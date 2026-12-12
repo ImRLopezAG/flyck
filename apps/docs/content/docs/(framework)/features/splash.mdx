@@ -17,8 +17,8 @@ The splash never shows again in the same process. `router.invalidate()`, signing
 
 ## Install
 
-```bash
-bunx flyck add splash
+```npm
+npx flyck add splash
 ```
 
 This installs the package and adds `"@flyck/splash/plugin"` to `bundler.plugins` in `app.json`, then runs setup.
@@ -75,8 +75,8 @@ An intro needs either `video` or `image`.
 <Step>
 Run the splash command from the app root:
 
-```bash
-bunx flyck splash
+```npm
+npx flyck splash
 ```
 
 It writes `launch_screen.storyboard`, the Android `Theme.SplashScreen` style, and the light and dark assets. It also writes `UILaunchStoryboardName` and the activity theme when they are missing.
@@ -92,8 +92,8 @@ Commit the output. The command is idempotent, so a second run changes nothing.
 
 The video player is a separate Nitro module, so apps without a video intro do not ship it.
 
-```bash
-bun add @flyck/splash
+```npm
+npm i @flyck/splash
 ```
 
 Flyck loads it only when `splash.intro.video` is set. Without the package, the build fails with a message that names it. The video plays muted with no controls, using `AVPlayerLayer` on iOS and Media3 on Android.

@@ -25,8 +25,8 @@ import { clipboard, haptics, imagePicker, review, useClipboard } from "flyck/dev
 
 Add `@flyck/device` to the app and list the modules it uses in the `@flyck/device/plugin` options. That list is the source of truth; `flyck prepare` copies it into app.json `modules`, the folder list nitro-ui links native code from:
 
-```sh
-bunx flyck add device
+```npm
+npx flyck add device
 ```
 
 `flyck add device` writes a bare `"@flyck/device/plugin"` entry, which links what the code imports (`"modules": "auto"`). To pin the list, give it `modules`:
@@ -39,8 +39,8 @@ bunx flyck add device
 }
 ```
 
-```sh
-bunx flyck prepare
+```npm
+npx flyck prepare
 ```
 
 `flyck prepare` scans the app's imports of `@flyck/device/<module>` and of the `flyck/device` helpers with a real parser (type-only imports, comments and strings don't count; test files do, since `nitro-ui test` bundles them into the app), compares them with the list, rewrites only the device entries of app.json `modules` (other entries, such as `"Modules/*"`, stay where they are), writes `.nitro/flyck-device-modules.json`, then runs `nitro-ui prepare`. It prints each module as linked (`=`), added (`+`) or removed (`-`), and the modules that are unused but declared or used but undeclared:

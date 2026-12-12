@@ -11,8 +11,8 @@ Pages are added to the system search index: CoreSpotlight on iOS and an AppSearc
 
 ## Install
 
-```bash
-bunx flyck add spotlight
+```npm
+npx flyck add spotlight
 ```
 
 This adds the dependency, appends `"@flyck/spotlight/plugin"` to `bundler.plugins` in `app.json` once, and runs setup, which regenerates the native subscriber list. Nothing is left to do by hand.

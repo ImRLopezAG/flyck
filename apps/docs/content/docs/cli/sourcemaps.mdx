@@ -6,8 +6,8 @@ description: "Upload Release source maps and native debug symbols. Added by @fly
 
 <Status kind="implemented" />
 
-```bash
-bunx flyck sourcemaps upload --release 1.4.0 --dist ios-42 \
+```npm
+npx flyck sourcemaps upload --release 1.4.0 --dist ios-42 \
   --bundle main.hbc --map "$DERIVED_FILE_DIR/main.hbc.map"
 ```
 
