@@ -29,6 +29,14 @@ import { SwitchDemo } from "./switch";
 import { TextFieldDemo } from "./text-field";
 import { ToastDemo } from "./toast";
 
+// badge, card, chip, overlay
+
+// button group, toggle button, collapsible
+
+// carousel
+
+// checkbox, radio group
+
 export const sharedDemos: Record<string, ComponentType> = {
   "action-sheet": ActionSheetDemo,
   alert: AlertDemo,
@@ -57,4 +65,12 @@ export const sharedDemos: Record<string, ComponentType> = {
   switch: SwitchDemo,
   "text-field": TextFieldDemo,
   toast: ToastDemo,
+
+  // badge, card, chip, overlay
+
+  // button group, toggle button, collapsible
+
+  // carousel
+
+  // checkbox, radio group
 };
