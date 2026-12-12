@@ -6,10 +6,10 @@ import {
   composerHeight,
   composerTextWidth,
 } from "../src/app/_tabs/chats/$chatId/modules/helpers/composer";
-import { ChatEngine, type Message, type MessageRow } from "../src/app/modules/helpers/engine";
-import { metaRoom } from "../src/app/modules/helpers/format";
-import { chatLayout } from "../src/app/modules/helpers/metrics";
-import { isPlain, parseRich, shownText, type RichRun } from "../src/app/modules/helpers/rich-text";
+import { ChatEngine, type Message, type MessageRow } from "../src/app/_tabs/chats/modules/helpers/engine";
+import { metaRoom } from "../src/app/_tabs/chats/modules/helpers/format";
+import { chatLayout } from "../src/app/_tabs/chats/modules/helpers/metrics";
+import { isPlain, parseRich, shownText, type RichRun } from "../src/app/_tabs/chats/modules/helpers/rich-text";
 
 const styles = (runs: RichRun[]) =>
   runs.map((run) =>

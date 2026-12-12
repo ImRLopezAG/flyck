@@ -2,9 +2,9 @@ import { createOutbox } from "@flyck/db";
 import type { SendStatus } from "../helpers/engine";
 import { wallNow } from "../helpers/format";
 import { deliver } from "../helpers/mock-server";
-import { insertMessage, setMessageStatus, type StoredMessage } from "../../../lib/persist";
-import { getPreferences } from "../../../lib/preferences";
-import { queryClient } from "../../../lib/query-client";
+import { insertMessage, setMessageStatus, type StoredMessage } from "../../../../../lib/persist";
+import { getPreferences } from "../../../../../lib/preferences";
+import { queryClient } from "../../../../../lib/query-client";
 
 // Sending: a message is written to the database as pending, then goes through the outbox. While
 // offline the send waits in flyck's paused-mutation queue, which survives the app being killed,

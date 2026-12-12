@@ -5,11 +5,11 @@ import { Platform } from "nitro-ui-core";
 import { simulateListTouch } from "@flyck/ui";
 import { renderRouter } from "@flyck/testing";
 import { routeTree } from "../src/routeTree.gen";
-import { CONTACT, resetChat, textMetrics } from "../src/app/modules/helpers/conversation";
-import { FONT_SIZE } from "../src/app/modules/helpers/metrics";
-import type { RichRun } from "../src/app/modules/helpers/rich-text";
-import type { ChatController } from "../src/app/modules/helpers/controller";
-import type { MessageRow } from "../src/app/modules/helpers/engine";
+import { CONTACT, resetChat, textMetrics } from "../src/app/_tabs/chats/modules/helpers/conversation";
+import { FONT_SIZE } from "../src/app/_tabs/chats/modules/helpers/metrics";
+import type { RichRun } from "../src/app/_tabs/chats/modules/helpers/rich-text";
+import type { ChatController } from "../src/app/_tabs/chats/modules/helpers/controller";
+import type { MessageRow } from "../src/app/_tabs/chats/modules/helpers/engine";
 
 // The benchmark conversation on device: launch, arrivals, paging and the reader's position.
 

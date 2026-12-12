@@ -16,9 +16,9 @@ import {
 } from "nitro-ui-renderer";
 import { icons, photos, waves } from "../../../../../../lib/assets";
 import { bindStatsEnabled, recordBind } from "../helpers/bind-stats";
-import type { ChatController } from "../../../../../modules/helpers/controller";
-import type { ChatRows, MessageRow } from "../../../../../modules/helpers/engine";
-import { dayLabel, dayNumber, ENGLISH_DAY_WORDS, wallNow, type DayWords } from "../../../../../modules/helpers/format";
+import type { ChatController } from "../../../modules/helpers/controller";
+import type { ChatRows, MessageRow } from "../../../modules/helpers/engine";
+import { dayLabel, dayNumber, ENGLISH_DAY_WORDS, wallNow, type DayWords } from "../../../modules/helpers/format";
 import {
   CAPTION_PADDING,
   DAY_HEIGHT,
@@ -33,7 +33,7 @@ import {
   VOICE_WIDTH,
   rowGap,
   type ChatLayout,
-} from "../../../../../modules/helpers/metrics";
+} from "../../../modules/helpers/metrics";
 import { RichText } from "./rich-text-view";
 import { sharePhoto } from "../helpers/share-photo";
 import type { ChatPalette } from "../helpers/theme";

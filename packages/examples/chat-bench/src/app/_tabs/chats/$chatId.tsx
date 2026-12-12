@@ -1,7 +1,7 @@
 import { usePreferences } from "../../../lib/preferences";
 import { useT } from "@flyck/i18n";
 import { createFileRoute, notFound } from "flyck";
-import { chatFor, send } from "../../modules/helpers/conversation";
+import { chatFor, send } from "./modules/helpers/conversation";
 import {
   ConversationScreen,
   ConversationTitle,

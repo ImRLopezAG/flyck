@@ -2,7 +2,7 @@ import { useT } from "@flyck/i18n";
 import { imagePicker } from "flyck/device";
 import { toast } from "@flyck/ui";
 import { useCallback } from "react";
-import { chatFor, sendPicked } from "../helpers/conversation";
+import { sendMediaToChat } from "../helpers/send-to-chat";
 
 /**
  * Opens the system photo picker (PHPickerViewController, the Android Photo Picker) for up to
@@ -17,7 +17,7 @@ export function usePickMedia(chatId: string): () => Promise<number> {
   return useCallback(async () => {
     try {
       const picked = await imagePicker.pick({ media: "all", limit: 5, quality: 0.8 });
-      if (picked.length > 0) sendPicked(chatFor(chatId), chatId, picked, { title, photo, video });
+      if (picked.length > 0) sendMediaToChat(chatId, picked, { title, photo, video });
       return picked.length;
     } catch (error) {
       toast.error({ title: failed, ...(error instanceof Error ? { description: error.message } : {}) });

@@ -9,7 +9,7 @@ import {
 } from "./preferences";
 import { getProfile, onProfileChange, replaceProfile } from "./profile";
 import { chatStore } from "./store";
-import { columnText, mergeChatState, parseStored, type ChatState } from "./persistRules";
+import { columnText, mergeChatState, parseStored, type ChatState } from "./persist-rules";
 
 // What the user changes, kept in the local database (src/database.ts) and read back on launch:
 // the chats' flags, the messages they send, the settings and the profile. Writes go one at a

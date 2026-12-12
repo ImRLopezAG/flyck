@@ -6,7 +6,7 @@ import { refreshFlags } from "@flyck/flags";
 import { getTranslator } from "flyck/kit";
 import { isNotFound } from "@tanstack/router-core";
 import { routeTree } from "../src/routeTree.gen";
-import { chatFor } from "../src/app/modules/helpers/conversation";
+import { chatFor } from "../src/app/_tabs/chats/modules/helpers/conversation";
 import { flushWrites } from "../src/lib/persist";
 import { getPreferences, setPreference } from "../src/lib/preferences";
 

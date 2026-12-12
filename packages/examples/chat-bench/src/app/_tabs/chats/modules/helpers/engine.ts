@@ -1,5 +1,5 @@
 import type { ListItem } from "nitro-ui-renderer";
-import type { SendStatus } from "../../../lib/persist";
+import type { SendStatus } from "../../../../../lib/persist";
 import { clock, dayNumber, duration, metaRoom, withMetaRoom } from "./format";
 import { isPlain, parseRich, shownText, withPlainTail, type RichRun } from "./rich-text";
 import {
